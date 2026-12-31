@@ -61,10 +61,18 @@ export function SwerveRaceIntroExample() {
 /** How far the left thumb goes for a full stick (CSS px), and the rest in the middle where nothing happens. */
 const STICK_PX = 62,
   STICK_REST = 0.09;
-/** A flick: this far (CSS px) inside this long (ms), mostly one way; the next only after the thumb has settled this long. */
+/** A flick: this far (CSS px) inside this long (ms), mostly one way; the next only after the thumb has settled this long,
+ * and one straight back the other way only after longer: that is the thumb going home. */
 const FLICK_PX = 26,
   FLICK_MS = 130,
-  FLICK_AGAIN = 240;
+  FLICK_AGAIN = 240,
+  FLICK_BACK = 600;
+const BACK: Record<number, number> = {
+  [SVR_ROLL_LEFT]: SVR_ROLL_RIGHT,
+  [SVR_ROLL_RIGHT]: SVR_ROLL_LEFT,
+  [SVR_FLIP]: SVR_BOOST,
+  [SVR_BOOST]: SVR_FLIP,
+};
 /** A thumb landing out of a drift lights the engine after this long (ms, three ticks), or a little later if it is already moving: it may be a flick, and a flick keeps the drift. */
 const LIGHT_MS = 45,
   LIGHT_LATE_MS = 110;
@@ -117,6 +125,7 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
     down: number;
     before: number;
     flicked: number;
+    act: number;
     settle: ReturnType<typeof setTimeout> | null;
     trail: { t: number; x: number; y: number }[];
   } | null>(null);
@@ -208,6 +217,7 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
             down: e.timeStamp,
             before: controls.held.engine,
             flicked: -1e9,
+            act: 0,
             settle: null as ReturnType<typeof setTimeout> | null,
             trail: [{ t: e.timeStamp, ...p }],
           };
@@ -229,7 +239,8 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
           const p = at(e),
             t = e.timeStamp;
           f.trail.push({ t, ...p });
-          while (f.trail.length > 1 && f.trail[0]!.t < t - FLICK_MS) f.trail.shift();
+          // A resting thumb sends nothing, so it was still at a point until the one after it: a flick is measured from where it rested.
+          while (f.trail.length > 1 && f.trail[1]!.t < t - FLICK_MS) f.trail.shift();
           const o = f.trail[0]!,
             dx = p.x - o.x,
             dy = p.y - o.y,
@@ -246,6 +257,7 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
               : dy < 0
                 ? SVR_FLIP
                 : SVR_BOOST;
+          if (t - f.flicked < FLICK_BACK && act === BACK[f.act]) return;
           // A flick straight off the landing leaves the engine as it was before the thumb came down, until the thumb rests.
           const landing = t - f.down < FLICK_MS + 60 && f.before === 0;
           if (f.settle) {
@@ -258,6 +270,7 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
               if (right.current === f) controls.engine(send, true);
             }, 160);
           f.flicked = t;
+          f.act = act;
           f.x = p.x;
           f.y = p.y;
           f.trail = [{ t, ...p }];

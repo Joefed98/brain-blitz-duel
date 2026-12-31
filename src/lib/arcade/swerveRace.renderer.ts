@@ -475,10 +475,10 @@ export function drawSvrOverlay(
     text(ctx, `${Math.round(q.v)}`, W / 2, H - 74, 30, s.boostT ? SVR_GOLD : "#FFFFFF");
     text(ctx, "m/s", W / 2, H - 50, 12, "#D6CCFF", "center", 700);
   }
-  // What the last move did, rising off the ship.
+  // What the last move did, rising off the ship: only the newest, so no two ever lie on each other.
   const cam = svrCamera(q, size),
     at = project(cam, svrScene(q.p));
-  for (const w of view.words) {
+  for (const w of view.over > 0 ? [] : view.words.slice(-1)) {
     const age = (q.at - w.at) / 60;
     if (age < 0 || age > 0.95) continue;
     ctx.globalAlpha = clamp(age / 0.08) * clamp((0.95 - age) / 0.35);
@@ -494,7 +494,7 @@ export function drawSvrOverlay(
   ctx.globalAlpha = 1;
   // Off the way, in the dust: an arrow back.
   const wide = SVR_LEVELS[s.level].wide;
-  if (!s.done && !s.holdT && s.off / 256 > wide * 0.85) {
+  if (!s.done && !s.holdT && view.over <= 0 && s.off / 256 > wide * 0.85) {
     const t = svrAhead(q.course, s, 40).map((n) => n / 256) as V,
       d = unit(add(t, q.p, -1)),
       f = q.ahead,
@@ -506,7 +506,10 @@ export function drawSvrOverlay(
     if (z < 0.94) {
       ctx.save();
       ctx.globalAlpha = k;
-      ctx.translate(W / 2 + Math.cos(g) * (W / 2 - 52), H * 0.42 + Math.sin(g) * 170);
+      ctx.translate(
+        W / 2 + Math.cos(g) * (W / 2 - 52),
+        H * 0.36 + Math.sin(g) * Math.min(170, H * 0.17),
+      );
       ctx.rotate(g);
       ctx.fillStyle = SVR_GOLD;
       ctx.strokeStyle = "rgba(16,6,40,0.8)";
@@ -536,12 +539,12 @@ export function drawSvrOverlay(
       ctx,
       s.done ? "Finish" : "Out of time",
       W / 2,
-      H * 0.26 - (1 - k) * 12,
+      H * 0.125 - (1 - k) * 12,
       s.done ? 46 : 38,
       s.done ? SVR_GOLD : "#FFFFFF",
     );
-    text(ctx, s.done ? w.big : `${w.big} ${w.small}`, W / 2, H * 0.26 + 44, 22, "#FFFFFF");
-    if (s.done) text(ctx, w.small, W / 2, H * 0.26 + 72, 15, "#D6CCFF", "center", 700);
+    text(ctx, s.done ? w.big : `${w.big} ${w.small}`, W / 2, H * 0.125 + 44, 22, "#FFFFFF");
+    if (s.done) text(ctx, w.small, W / 2, H * 0.125 + 72, 15, "#D6CCFF", "center", 700);
     ctx.globalAlpha = 1 - k;
   }
   if (view.over < 0.45) drawThumbs(ctx, view, q, size);
@@ -827,14 +830,24 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
       });
   ctx.globalAlpha = 1;
   const end = C.parts.at(-1)!.ways[0]!,
-    o = end.posts.at(-1)!;
+    o = end.posts.at(-1)!,
+    at = end.nx.length - 1,
+    m = unit([end.nx[at]!, end.ny[at]!, end.nz[at]!]),
+    flat = Math.hypot(m[0], m[2]) || 1;
   ctx.strokeStyle = SVR_GOLD;
   ctx.lineWidth = 4;
   ctx.beginPath();
   let pen = false;
   for (let k = 0; k <= 40; k++) {
     const a = (k / 40) * TAU,
-      p = px([o.x / 256 + Math.cos(a) * 16, o.y / 256 + Math.sin(a) * 16, o.z / 256]);
+      // Square across the way in, as the 3D ring is.
+      e = Math.cos(a) * 16,
+      f = Math.sin(a) * 16,
+      p = px([
+        o.x / 256 + (e * m[2]) / flat - (f * m[0] * m[1]) / flat,
+        o.y / 256 + f * flat,
+        o.z / 256 - (e * m[0]) / flat - (f * m[2] * m[1]) / flat,
+      ]);
     if (p.z < 2 || p.z > 700) {
       pen = false;
       continue;

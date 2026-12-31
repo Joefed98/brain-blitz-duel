@@ -120,6 +120,21 @@ function stick(C: SvrCourse, s: SvrState, it: Intent, slip?: Slip): [number, num
   return [Math.round(a * 32), Math.round(b * 32)];
 }
 
+let hands = false,
+  fresh = -9;
+/**
+ * Plans inside `f` as two thumbs on glass can play it, which the intro's recorder needs: a flick out of a drift keeps the drift for nine
+ * ticks (LIGHT_MS's rule in swerveRace.tsx), where a key can light the engine on the same tick.
+ */
+export function withHands<T>(f: () => T): T {
+  hands = true;
+  try {
+    return f();
+  } finally {
+    hands = false;
+  }
+}
+
 /** Flies an intent for some ticks on a copy, and keeps the thumbs' log. */
 function run(
   C: SvrCourse,
@@ -129,15 +144,18 @@ function run(
   slip?: Slip,
 ): { s: SvrState; ev: Ev[] } {
   const s = svrClone(from),
-    ev: Ev[] = [];
+    ev: Ev[] = [],
+    // A thumb just told to come down takes a few ticks to light the engine too.
+    late = !hands || s.engine ? 0 : it.flick ? 9 : s.tick < fresh + 4 ? 5 : 0;
   for (let i = 0; i < ticks && !s.done && s.tick < SVR_RUN_TICKS; i++) {
     let e: Ev | null = null;
-    if (i % 5 === 0) {
+    if (i % 5 === 0 || (late && i === late)) {
       const [a, b] = stick(C, s, it, slip),
         flick = i === 0 ? it.flick : 0,
         count = flick ? (s.count + 1) & 3 : s.count,
-        c = it.eng + flick * 2 + count * 16;
-      if (a !== s.sa || b !== s.sb || it.eng !== s.engine || flick)
+        eng = i < late ? 0 : it.eng,
+        c = eng + flick * 2 + count * 16;
+      if (a !== s.sa || b !== s.sb || eng !== s.engine || flick)
         e = { t: s.tick + 1, k: 1, a, b, c, d: 0 };
     }
     svrStep(s, e);
@@ -373,6 +391,8 @@ export function fly(
   level: SvrLevel,
   p: Player,
   dice: number,
+  /** From this state on, and no further than this tick (the intro's recorder flies a race a stretch at a time). */
+  part: { from?: SvrState; until?: number } = {},
 ): { events: Ev[]; state: SvrState } {
   const C = svrCourse(seed, level),
     slip: Slip = { rng: (dice * 7919 + seed) | 0, ex: 0, ey: 0 },
@@ -381,10 +401,12 @@ export function fly(
     slip.rng = rngStep(slip.rng);
     return (rngValue(slip.rng) % 100000) / 100000;
   };
-  let s = svrInit(seed, level),
+  const until = part.until ?? SVR_RUN_TICKS;
+  fresh = part.from?.tick ?? -9;
+  let s = part.from ? svrClone(part.from) : svrInit(seed, level),
     lapse = 0,
     held: Intent = { eng: 1, aim: 48, ox: 0, oy: 0, flick: 0, gain: 2, way: -1 };
-  while (!s.done && s.tick < SVR_RUN_TICKS) {
+  while (!s.done && s.tick < until) {
     if (lapse > 0) lapse--;
     else if (roll() < p.lapse) lapse = 1 + Math.floor(roll() * 2);
     let path: Intent[] = [held];

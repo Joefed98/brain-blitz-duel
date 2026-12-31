@@ -1920,3 +1920,17 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
   eases where it used to cut. One line at the top always says what to do.
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
+
+## Swerve, the space race (31 Dec 2026): `swerveRev` 6
+
+Swerve stops being a shooter. The same name, a different game: a real 3D race seen from behind the ship, 90 seconds, no gun and no pickups. The left
+thumb points the nose, the right thumb is the engine, and lifting it is the drift. The brief: `docs/build-dec-2026/races-final-dec31.md`. Deal pin
+`swervePreRace`. Course 150 and Time 50 against each course's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/swerve.md` "swerveRev 6". Proof: `scripts/swerve-race-check.ts`; older runs: `scripts/swerve-race-legacy-check.ts`.
+
+- **Heavier than the drawing.** Joe found the drawing's play jumpy and its controls too sensitive. The stick, the nose, the course and the camera each
+  have their own ease, so nothing the thumb does arrives at once and the camera never turns more than 1.6° in a tick.
+- **More than one thing to master.** In the drawing the flip and burn was worth far more than the rest together. It is still the heart; rolls and
+  flips pay speed when done by rock, and the boost has to be earned by flying close.
+- **A 120 course deal a level**, each course with a kept run that scores 200 through the server.
+

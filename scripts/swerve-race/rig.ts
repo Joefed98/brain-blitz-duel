@@ -1,6 +1,6 @@
 /**
  * Films a computer player's race on the real view (swerveRev 6): what the camera, the ship and the thumbs really do.
- *   bun scripts/swerve-race/rig.ts <out dir> [--level=normal] [--deal=1] [--who=good] [--at=300,420] [--from=600 --to=900 --every=3] [--flat] [--scale=1] [--size=390x740]
+ *   bun scripts/swerve-race/rig.ts <out dir> [--level=normal] [--deal=1] [--who=good|best|proof] [--at=300,420] [--from=600 --to=900 --every=3] [--flat] [--scale=1] [--size=390x740]
  * `--at` takes stills at those ticks; `--from/--to/--every` a strip of frames (every 3 = 20 a second).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -9,6 +9,7 @@ import { chromium } from "playwright";
 import type { SvrLevel } from "../../src/lib/arcade/swerveRaceCourse";
 import { fly, prove } from "./pilot";
 import { PLAYERS, tuningSeed } from "./players";
+import { proofRun } from "./proofs";
 
 const arg = (k: string): string | undefined =>
   process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -19,9 +20,11 @@ const out = process.argv[2]!,
   seed = Number(arg("seed") ?? tuningSeed(deal));
 const [W, H] = (arg("size") ?? "390x740").split("x").map(Number) as [number, number];
 const events =
-  who === "best"
-    ? prove(seed, level, 24).events
-    : fly(seed, level, PLAYERS[who as "good"], deal + 1).events;
+  who === "proof"
+    ? proofRun(level, seed)
+    : who === "best"
+      ? prove(seed, level, 24).events
+      : fly(seed, level, PLAYERS[who as "good"], deal + 1).events;
 const built = await Bun.build({
   entrypoints: [new URL("rig-page.ts", import.meta.url).pathname],
   target: "browser",

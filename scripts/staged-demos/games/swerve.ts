@@ -1,74 +1,80 @@
 /**
- * Swerve's race (swerveRev 6): the example course's own proved run (scripts/fixtures/swerve-race-best.json.gz), flown with two real
- * thumbs on the page, and the five moments that teach it cut out of it. The right thumb, the engine, is the finger the demo shows; the left one is a
- * second pointer, and the game's own nose stick shows where it is.
+ * Swerve's race (swerveRev 6): the example course flown by the good computer player (scripts/swerve-race/players.ts), whose moves come one at a
+ * time as a person's do, with two real thumbs on the page. It plans a few seconds ahead from where the ship really is, and a clip is kept when
+ * the plan holds one of the five moments that teach the race. The right thumb, the engine, is the finger the demo shows; the left one is a second
+ * pointer, and the game's own nose stick shows where it is.
  */
 import {
   svrClone,
-  svrInit,
   svrStep,
   SVR_BOOST,
   SVR_FLIP,
   SVR_ROLL_LEFT,
   type SvrState,
 } from "../../../src/lib/arcade/swerveRace";
-import { proofRun } from "../../swerve-race/proofs";
+import { fly, withHands } from "../../swerve-race/pilot";
+import { PLAYERS } from "../../swerve-race/players";
 import type { Driver, Play } from "../lib";
 
+type Ev = ReturnType<typeof fly>["events"][number];
 interface Beat {
-  tick: number;
-  before: number;
-  after: number;
-  score: number;
+  from: number;
+  to: number;
 }
-/** Where in the run each thing is shown best: read from the sim, so another example finds its own. */
-function beats(
-  seed: number,
-  best: number,
-): { fly: Beat; burn: Beat; roll: Beat; flip: Beat; boost: Beat } {
-  const s = svrInit(seed, "normal", best),
-    ev = proofRun("normal", seed),
-    keep: Record<string, Beat | null> = {
-      fly: null,
-      burn: null,
-      roll: null,
-      flip: null,
-      boost: null,
-    };
-  const put = (k: string, tick: number, before: number, after: number, score: number): void => {
-    if (tick - before > 40 && score > (keep[k]?.score ?? 0))
-      keep[k] = { tick, before, after, score };
-  };
+type Kind = "fly" | "burn" | "roll" | "flip" | "boost";
+const SAY: Record<Kind, [say: string, place: number]> = {
+  fly: ["Hold right to fly, left to point", 1],
+  burn: ["Lift, swing the nose, press: a burn", 2],
+  roll: ["Flick sideways: roll through a gap", 3],
+  flip: ["Flick up: flip over a ridge", 4],
+  boost: ["Close passes fill it. Flick down: boost", 5],
+};
+/** A clip must begin this soon in its plan (ticks): the page can be a tick out now and then, and the ship drifts off a long one. */
+const NEAR = 120;
+/** A metre a second, in the sim's units. */
+const MSU = 65536 / 60;
+
+/** The first of the wanted moments in a planned stretch, shown well and with nothing hit in it. */
+function beat(
+  start: SvrState,
+  events: readonly Ev[],
+  until: number,
+  wanted: ReadonlySet<Kind>,
+): [Kind, Beat] | null {
+  const s = svrClone(start),
+    all: [Kind, Beat][] = [],
+    hits: number[] = [];
   let i = 0,
     was = svrClone(s),
     held = 0,
-    drift = 0,
-    start: SvrState | null = null,
-    startAt = 0,
-    trick = 0;
-  while (!s.done && s.tick < best) {
-    svrStep(s, ev[i]?.t === s.tick + 1 ? ev[i++]! : null);
-    held = s.engine && !s.burn && !s.rollT && !s.flipT && !s.boostT && !s.crashes ? held + 1 : 0;
-    if (held === 170) put("fly", s.tick - 170, 0, 170, 1 + Math.abs(s.sa));
-    if (s.burns > was.burns) {
-      start = svrClone(was);
-      startAt = s.tick;
-      drift = was.drift;
-    }
-    if (start && !s.burn && was.burn) {
-      const dot = (s.cx * start.cx + s.cy * start.cy + s.cz * start.cz) / 65536 / 65536;
-      if (drift < 60) put("burn", startAt, drift + 36, s.tick - startAt + 60, 1 - dot);
-      start = null;
+    trick = 0,
+    burn: { from: SvrState; tick: number } | null = null;
+  const put = (k: Kind, from: number, to: number): void => {
+    if (wanted.has(k) && from > start.tick + 8 && from < start.tick + NEAR && to < until - 40)
+      all.push([k, { from, to }]);
+  };
+  while (!s.done && s.tick < until) {
+    svrStep(s, events[i]?.t === s.tick + 1 ? events[i++]! : null);
+    held = s.engine && !s.burn && !s.rollT && !s.flipT && !s.boostT && !s.holdT ? held + 1 : 0;
+    if (held === 120) put("fly", s.tick - 120, s.tick);
+    if (s.crashes > was.crashes) hits.push(s.tick);
+    if (s.burns > was.burns) burn = { from: svrClone(was), tick: s.tick };
+    if (burn && !s.burn && was.burn) {
+      const o = burn.from,
+        dot = (s.cx * o.cx + s.cy * o.cy + s.cz * o.cz) / 65536 / 65536;
+      // Fifty-five degrees round or more, after a drift long enough to be seen.
+      if (o.drift >= 30 && o.drift < 90 && dot < 0.574)
+        put("burn", burn.tick - o.drift - 40, s.tick + 60);
+      burn = null;
     }
     if ((s.rollT && !was.rollT) || (s.flipT && !was.flipT)) trick = s.tick;
-    if (s.rolls > was.rolls) put("roll", trick, 50, 110, s.pay);
-    if (s.flips > was.flips) put("flip", trick, 50, 130, s.pay);
-    if (s.boosts > was.boosts) put("boost", s.tick, 80, 110, s.boostT);
+    if (s.rolls > was.rolls && s.pay > 9.5 * MSU) put("roll", trick - 60, trick + 110);
+    if (s.flips > was.flips && s.pay > 14 * MSU) put("flip", trick - 60, trick + 130);
+    if (s.boosts > was.boosts && s.boostT >= 70) put("boost", s.tick - 90, s.tick + 115);
     was = svrClone(s);
   }
-  for (const k of Object.keys(keep))
-    if (!keep[k]) throw new Error(`the example's run shows no ${k}`);
-  return keep as never;
+  const clear = all.filter(([, b]) => !hits.some((t) => t > b.from - 30 && t < b.to + 40));
+  return clear.sort((a, b) => a[1].from - b[1].from)[0] ?? null;
 }
 
 const ENGINE = "[data-swerve-engine]",
@@ -76,11 +82,12 @@ const ENGINE = "[data-swerve-engine]",
 /** The stick's own numbers (src/puzzles/swerveRace.tsx). */
 const STICK = 62,
   REST = 0.09;
+/** How far ahead it plans (ticks), and how much of a plan with nothing to show is flown before the next. */
+const AHEAD = 420,
+  ON = 90;
 
 export default (async (d: Driver) => {
-  const { seed, best } = d.puzzle as { seed: number; best: number },
-    events = proofRun("normal", seed),
-    show = beats(seed, best);
+  const { seed } = d.puzzle as { seed: number };
   const engine = (await d.page.locator(`[data-game-region] ${ENGINE}`).boundingBox())!,
     nose = (await d.page.locator(`[data-game-region] ${NOSE}`).boundingBox())!;
   const right: [number, number] = [engine.x + engine.width - 84, engine.y + engine.height - 118],
@@ -92,130 +99,161 @@ export default (async (d: Driver) => {
   const thumb = (type: string, x: number, y: number) =>
     d.page.evaluate(
       ([sel, t, cx, cy]) => {
-        document
-          .querySelector(sel as string)!
-          .dispatchEvent(
-            new PointerEvent(t as string, {
-              pointerId: 77,
-              pointerType: "touch",
-              bubbles: true,
-              cancelable: true,
-              clientX: cx as number,
-              clientY: cy as number,
-            }),
-          );
+        document.querySelector(sel as string)!.dispatchEvent(
+          new PointerEvent(t as string, {
+            pointerId: 77,
+            pointerType: "touch",
+            bubbles: true,
+            cancelable: true,
+            clientX: cx as number,
+            clientY: cy as number,
+          }),
+        );
       },
       [NOSE, type, x, y] as const,
     );
-  await thumb("pointerdown", ...left);
-  let down = false,
-    engineOn = 1,
-    a = 0,
-    b = 0;
-  const at = new Map<number, () => Promise<void>>();
-  const add = (t: number, f: () => Promise<void>): void => {
-    const had = at.get(t);
-    at.set(
-      t,
-      had
-        ? async () => {
-            await had();
-            await f();
-          }
-        : f,
-    );
-  };
-  // The engine starts lit; the thumb comes down on it at once.
-  add(3, async () => {
-    await d.press(right);
-    down = true;
-  });
-  let was = { a: 0, b: 0, e: 1, n: 0 };
-  for (const e of events) {
-    const on = e.c & 1,
-      act = (e.c >> 1) & 7,
-      n = e.c >> 4;
-    if (e.a !== was.a || e.b !== was.b)
-      add(e.t, async () => {
-        a = e.a / 32;
-        b = -e.b / 32;
-        const m = Math.min(1, Math.hypot(a, b)),
-          l = m ? (m * (1 - REST) + REST) * STICK * 0.999 : 0,
-          k = m ? l / Math.hypot(a, b) : 0;
-        await thumb("pointermove", left[0] + a * k, left[1] + b * k);
-      });
-    if (n !== was.n) {
-      const by: [number, number] =
-        act === SVR_BOOST
-          ? [0, 1]
-          : act === SVR_FLIP
-            ? [0, -1]
-            : act === SVR_ROLL_LEFT
-              ? [-1, 0]
-              : [1, 0];
-      add(e.t - 1, async () => {
-        if (!down) {
-          await d.press(right);
-          down = true;
-        }
-        await d.move([right[0] + by[0] * 13, right[1] + by[1] * 13]);
-      });
-      add(e.t, async () => {
-        await d.move([right[0] + by[0] * 34, right[1] + by[1] * 34]);
-      });
-      add(e.t + 8, async () => {
-        if (down) await d.move([right[0] + by[0] * 20, right[1] + by[1] * 20]);
-      });
-      add(e.t + 14, async () => {
-        if (down) await d.move(right);
-      });
-    }
-    if (on !== was.e) {
-      if (on)
-        add(e.t - 3, async () => {
+  let down = false;
+  /** What the fingers do for a planned stretch, by the tick each thing lands on. */
+  const hands = (start: SvrState, events: readonly Ev[]): Map<number, () => Promise<void>> => {
+    const at = new Map<number, () => Promise<void>>();
+    const add = (t: number, f: () => Promise<void>): void => {
+      const had = at.get(t);
+      at.set(
+        t,
+        had
+          ? async () => {
+              await had();
+              await f();
+            }
+          : f,
+      );
+    };
+    let was = { a: start.sa, b: start.sb, e: start.engine, n: start.count };
+    for (const e of events) {
+      const on = e.c & 1,
+        act = (e.c >> 1) & 7,
+        n = e.c >> 4;
+      if (e.a !== was.a || e.b !== was.b)
+        add(e.t, async () => {
+          const a = e.a / 32,
+            b = -e.b / 32,
+            m = Math.min(1, Math.hypot(a, b)),
+            l = m ? (m * (1 - REST) + REST) * STICK * 0.999 : 0,
+            k = m ? l / Math.hypot(a, b) : 0;
+          await thumb("pointermove", left[0] + a * k, left[1] + b * k);
+        });
+      if (n !== was.n) {
+        const by: [number, number] =
+          act === SVR_BOOST
+            ? [0, 1]
+            : act === SVR_FLIP
+              ? [0, -1]
+              : act === SVR_ROLL_LEFT
+                ? [-1, 0]
+                : [1, 0];
+        add(e.t - 1, async () => {
           if (!down) {
             await d.press(right);
             down = true;
           }
+          await d.move([right[0] + by[0] * 13, right[1] + by[1] * 13]);
         });
-      else
         add(e.t, async () => {
-          if (down) {
-            await d.release();
-            down = false;
-          }
+          if (!down) await d.press(right);
+          down = true;
+          await d.move([right[0] + by[0] * 34, right[1] + by[1] * 34]);
         });
-      engineOn = on;
+        // Still drifting: the thumb comes straight up again.
+        if (!on)
+          add(e.t + 3, async () => {
+            if (down) {
+              await d.release();
+              down = false;
+            }
+          });
+        else {
+          add(e.t + 8, async () => {
+            if (down) await d.move([right[0] + by[0] * 20, right[1] + by[1] * 20]);
+          });
+          add(e.t + 14, async () => {
+            if (down) await d.move(right);
+          });
+        }
+      }
+      if (on !== was.e) {
+        if (on)
+          add(e.t - 2, async () => {
+            if (!down) {
+              await d.press(right);
+              down = true;
+            }
+          });
+        else
+          add(e.t, async () => {
+            if (down) {
+              await d.release();
+              down = false;
+            }
+          });
+      }
+      was = { a: e.a, b: e.b, e: on, n };
     }
-    was = { a: e.a, b: e.b, e: on, n };
-  }
-  d.log("engine at the end", engineOn, JSON.stringify(show));
-  const want = (tick: number): SvrState => {
-    const s = svrInit(seed, "normal", best);
-    let i = 0;
-    while (s.tick < tick) svrStep(s, events[i]?.t === s.tick + 1 ? events[i++]! : null);
-    return s;
+    // A long step of the page's clock can run a tick over, and this ship never forgives a late touch: single steps before every one.
+    for (const t of [...at.keys()])
+      for (let k = 1; k <= 6; k++)
+        if (t > k && !at.has(t - k)) at.set(t - k, async () => undefined);
+    return at;
   };
-  const list = [
-    { ...show.fly, say: "Hold right to fly, left to point", place: 1 },
-    { ...show.burn, say: "Lift, swing the nose, press: a burn", place: 2 },
-    { ...show.roll, say: "Flick sideways: roll through a gap", place: 3 },
-    { ...show.flip, say: "Flick up: flip over a ridge", place: 4 },
-    { ...show.boost, say: "Close passes fill it. Flick down: boost", place: 5 },
-  ].sort((p, q) => p.tick - p.before - (q.tick - q.before));
-  let last = 0;
-  for (const c of list) {
-    const from = Math.max(last + 2, c.tick - c.before),
-      to = c.tick + c.after;
-    await d.follow(at, from);
-    await d.clip(c.say, () => d.follow(at, to), { place: c.place });
-    last = to;
-    const s = await d.state<SvrState>(),
-      w = want(s.tick);
+  // One tick at a time: the page draws a frame every 16 ms, so a step of a whole tick can now and then hold two.
+  const long = d.step.bind(d);
+  d.step = async (n = 1) => {
+    if (n !== 1) return long(n);
+    const from = await d.tick();
+    for (let i = 0; i < 12 && (await d.tick()) === from; i++) await d.page.clock.runFor(4);
+  };
+  await d.follow(new Map(), 20);
+  await thumb("pointerdown", ...left);
+  await d.press(right);
+  down = true;
+  const wanted = new Set<Kind>(["fly", "burn", "roll", "flip", "boost"]);
+  for (let n = 1; wanted.size; n++) {
+    const now = await d.state<SvrState>(),
+      until = now.tick + AHEAD;
+    let plan: readonly Ev[] = [],
+      found: ReturnType<typeof beat> = null;
+    // Three ways the same player might fly on from here: the first that has something to show.
+    for (let k = 0; k < 3 && !found; k++) {
+      plan = withHands(() =>
+        fly(seed, "normal", PLAYERS.good, n * 3 + k, { from: now, until }),
+      ).events;
+      found = beat(now, plan, until, wanted);
+    }
+    const at = hands(now, plan);
+    if (now.tick > 4400) throw new Error(`no good ${[...wanted].join(", ")} on this flight`);
+    if (!found) {
+      await d.follow(at, now.tick + ON);
+      continue;
+    }
+    const [kind, b] = found,
+      [say, place] = SAY[kind];
+    await d.follow(at, b.from);
+    const before = await d.state<SvrState>();
+    await d.clip(say, () => d.follow(at, b.to), { place });
+    const s = await d.state<SvrState>();
+    const w = svrClone(now);
+    for (let i = 0; w.tick < s.tick;) svrStep(w, plan[i]?.t === w.tick + 1 ? plan[i++]! : null);
     d.log(
-      c.say,
-      `ticks ${from} to ${s.tick}; ${s.x === w.x && s.z === w.z ? "on the proved run" : `off the proved run by ${Math.round(Math.hypot(s.x - w.x, s.y - w.y, s.z - w.z) / 65536)} m`}, hits ${s.crashes}`,
+      `${kind}: ${Math.round(Math.hypot(s.x - w.x, s.y - w.y, s.z - w.z) / 65536)} m off its plan, ticks ${before.tick} to ${s.tick}, hits ${s.crashes - before.crashes}`,
     );
-    if (s.crashes) throw new Error(`the ship was hit in "${c.say}"`);
+    if (s.crashes > before.crashes) throw new Error(`the ship was hit in "${say}"`);
+    const did = {
+      fly: s.engine,
+      burn: s.burns - before.burns,
+      roll: s.rolls - before.rolls,
+      flip: s.flips - before.flips,
+      boost: s.boosts - before.boosts,
+    };
+    if (!did[kind]) throw new Error(`"${say}" does not show it`);
+    wanted.delete(kind);
   }
 }) satisfies Play;
