@@ -2011,6 +2011,8 @@ export const PINBALL_FX: ArcadeFxSpec<PinState> = {
  * still draw in the world's own px (ARCADE_FX_SPECS). The box checks (room-practice-parity) read this first.
  */
 export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { width: number; height: number }>> = {
+  // Hover hoverRev 17 (31 Dec 2026, the agreed race): 390 x 760, taller than its effects world.
+  hover: { width: 390, height: 760 },
   blockfall: BF_VIEW,
   // The signed December looks (24 Dec 2026): Swish and Flightpath fill a phone's own height (before: 430 × 792 and
   // 390 × 800), and Ringer, Touchdown and Grappler draw a taller view than their effects world.

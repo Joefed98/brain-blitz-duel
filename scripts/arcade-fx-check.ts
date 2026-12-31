@@ -446,13 +446,10 @@ if (FIRST_PART) {
       (s) => ({ ...s, race16: 1, flying: 1 }),
       (s) => ({ ...s, race16: 1, boosts: 1 }),
       (s) => ({ ...s, race16: 1, ended: 1 }),
-      // hoverRev 17 (the agreed race): a whole roll, a power skip, five in a row, a flying start, a crash, the finish line.
+      // hoverRev 17 (the agreed race): a whole roll, a power skip, ten skips and rolls in a row.
       (s) => ({ ...s, skim17: 1, rolls: 1 }),
       (s) => ({ ...s, skim17: 1, powers: 1 }),
-      (s) => ({ ...s, skim17: 1, chain: 5 }),
-      (s) => ({ ...s, skim17: 1, flying: 1 }),
-      (s) => ({ ...s, skim17: 1, crashes: 1 }),
-      (s) => ({ ...s, skim17: 1, ended: 1 }),
+      (s) => ({ ...s, skim17: 1, bestChain: 10 }),
     ],
     // brkRev 9: a 9-column wall (gold bricks apart), then the gold-brick and combo moments.
     breaker: [

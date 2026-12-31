@@ -48,7 +48,7 @@ if (one) {
   console.log(JSON.stringify(hoverSkimProofs()[one].map((p): Proof => {
     const from = performance.now();
     const { raw, result: r } = hoverSkimProofRun(one, p);
-    return { seed: p.seed, best: p.best, score: r.score, flagged: r.flagged, seconds: r.raceSeconds, skips: r.state.skips, rolls: r.state.rolls, bytes: raw.length, ms: performance.now() - from };
+    return { seed: p.seed, best: p.best, score: r.score, flagged: r.flagged, seconds: hoverSkimTicks(r.state) / 60, skips: r.state.skips, rolls: r.state.rolls, bytes: raw.length, ms: performance.now() - from };
   })));
   process.exit(0);
 }

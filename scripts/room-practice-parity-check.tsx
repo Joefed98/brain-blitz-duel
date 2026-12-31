@@ -47,7 +47,7 @@ const PICTURE_CONTROLS: Record<string, string[]> = {
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],
   inkbridge: ["Undo", "Reset", "Release"],
-  hover: ["Swipe right to boost"],
+  hover: ["Left engine", "Right engine"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: ["Swipe right to boost"]
   chargebank: ["Charge", "Bank"],
   circuit: ["Hold for overdrive"],
   // Added 25 Dec 2026 (Joe's standing rule): Top Bins' signed picture has its two shots on the grass, Apex's its push button on the road.

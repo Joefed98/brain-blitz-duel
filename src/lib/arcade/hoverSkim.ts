@@ -248,6 +248,8 @@ function scrape(s: HoverSkimState, side: number): void {
   s.dive = 0;
   pop(s, HK_POP_SCRAPE, side);
 }
+/** The most a held ship is carried in a tick (1/256 px): a glide back into clear air, never a jump. */
+const HK_CARRY = 18 * 256;
 function crash(s: HoverSkimState): void {
   s.hold = HK_HOLD[Math.min(HK_HOLD.length - 1, s.crashes)]!;
   s.crashes += 1;
@@ -315,7 +317,9 @@ export function hoverSkimAdvance(s: HoverSkimState, act: number): void {
     // Held: it is righted and carried into clear air, and is there when it goes on.
     s.a = Math.trunc((hkWrap(s.a) * 9) / 10);
     s.w = 0;
-    s.y += Math.trunc((hkClear(s.course, s.x, s.y) - s.y) / Math.max(1, Math.min(8, s.hold)));
+    const way = hkClear(s.course, s.x, s.y) - s.y;
+    const most = Math.max(HK_CARRY, Math.ceil(Math.abs(way) / s.hold));
+    s.y += Math.max(-most, Math.min(most, Math.trunc(way / Math.max(1, Math.min(8, s.hold)))));
     s.hold -= 1;
     if (s.hold === 0) {
       s.safe = HK_SAFE_TICKS;
