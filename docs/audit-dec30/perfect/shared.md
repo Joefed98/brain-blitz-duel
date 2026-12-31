@@ -83,4 +83,129 @@ Read each cell **before → after**, in ms. Pairs are **390 × 844 touch / 1440 
 | Interlock | 6,621 / 6,372 → 3,434 / 3,468 | 1,337.3 / 1,196.1 → 93 / 99 | 25 / 50.4 → 16.9 / 19.4 | 21.8 / 32.1 → 17.1 / 19.6 | 46.4 / 17.2 → 46.3 / 3.3 | 56 / 19.2 → 55.6 / 16 |
 
 
-The raw data is in [quick-before.csv](quick-before.csv) and [quick-after.csv](quick-after.csv). See [the baseline](quick.md) for the method. Repeats for the slower individual measurements and a check through to the answer are still in progress.
+The raw data is in [quick-before.csv](quick-before.csv) and [quick-after.csv](quick-after.csv). See [the baseline](quick.md) for the method. The repeats and a real finish are below.
+
+### Repeating the slower measurements
+
+I repeated every game and size with a longer Play wait, longest opening frame, mean frame or p95 input delay. [Each row](quick-paired.csv) is the median of three runs per build in alternating order on the same two local servers. That is 120 starts, 720 contacts on stage, no sampled blank and no page exception. These are the 20 combinations selected for a slower result. They are a different sample from the 48 above.
+
+| Measure in ms | Before | First shared build | Lower in |
+|---|---:|---:|---:|
+| Play | 3,754.7 | 3,600.7 | 17 of 20 |
+| Longest start frame | 188.6 | 144.4 | 17 of 20 |
+| Mean frame | 18.1 | 17.5 | 19 of 20 |
+| Frame p95 | 25.9 | 23.1 | 15 of 20 |
+| Input p95 | 14.6 | 23.9 | 4 of 20 |
+| Next frame p95 | 41.5 | 50.2 | 7 of 20 |
+| Opening main thread | 1,948.4 | 1,308.9 | 20 of 20 |
+| Main thread per second in play | 197.3 | 250.8 | 3 of 20 |
+
+The first touch followed GO by 607.9 → 420.4 ms at the median, and the first mouse press by 693.7 → 445.7 ms. The original probe gets the board size from the browser before starting to send contacts. With less work at GO it starts sending them earlier. The median first event took 22.1 → 36.5 ms at 390 and 3.6 → 6.6 ms on desktop. For the following five together it was 15.2 → 15.0 ms and 2.7 → 2.6 ms. The animation at GO ends after 450 ms. To test this without the difference in start times, send contacts at 375 ms intervals measured from the actual GO frame, bypassing the intermediate measurement calls.
+
+### A full round through the server
+
+`quick-round.ts` reads the tiles in a live local Exact deal, solves the target with the actual controls and opens the answer. An initial three-pair check timed from outside the page. The largest gap during the finish went from 63 to 202 ms. To distinguish the work at the last move from the time the test spent polling, the follow-up records the click and the first DOM update in the page itself. I retained the external measures as well.
+
+| Three new pairs at 390, median ms | Before | First shared build |
+|---|---:|---:|
+| Play | 3,972.6 | 3,537.3 |
+| Longest gap during moves | 76 | 57 |
+| Frame p95 in the finish | 27.8 | 26.1 |
+| Longest gap during finish | 86 | 96 |
+| Last tile click to enabled performance button | 3,792 | 3,804 |
+| Continue click to rendered answer | 180 | 164 |
+| Before final test gesture to button found externally | 4,100 | 4,172 |
+| Before Continue test gesture to answer found externally | 754 | 673 |
+
+All six rounds showed the correct target and a solution. They had no page errors or sampled blank. Each switched from 378 scripts before the final move and none during the finish to none and 112, respectively. The later code has no game-art collection. The larger gap was in board measurement, described below.
+
+## Ready starts and desktop loading
+
+In all 48 runs in the first shared build, the loading picture still covered a ready 2D count. Its median hold was 289.2 ms, ranging from 203.5 to 727.3. On desktop all 24 rounds first asked for the DeskFrame script only 117.8 to 586.3 ms before input opened, with a median lead of 205.9 ms. The first contact was slower on the narrow viewport in several repeats. I will compare it separately from the later contacts.
+
+Joe asked for the ready-start approach in [Puzzles B, 16a7ae96d](https://github.com/Joefed98/brain-blitz-duel/commit/16a7ae96d). Remove the extra loader picture on a ready 2D count and start on a full-opacity intro. Retain the hold for instructions and a 3D scene. Keep the screen's timestamp rounding and the full countdown, and protect the timer display against an old menu sample. Check the same tick sequences against the original and examine the actual numbers shown by the built route.
+
+Use [the matching desktop load work from aed46074b](https://github.com/Joefed98/brain-blitz-duel/commit/aed46074b) so the computer has the whole count to prepare its frame. Reuse the loaded components and the unchanged side panels between timer updates. Verify panel geometry, text, timers and first input. The ten targets remain the ones identified in the first shared comparison, in that order. A further sample to check this common change does not open more games for tuning.
+
+A finish check also exposed a shared frame cost. On both builds the tray's animation-frame callback re-read the board geometry during Exact's finish. On one shared run Chromium attributed 129 of 132 ms there to forced style and layout. Both tray and puzzle-frame observers disconnected and reobserved the same elements on every change to the subtree, producing fresh measurement calls. I will test the size subscription and desktop key-label batching in the same Puzzles B change, keeping the existing placement rules and event handlers. A later test will separate what this removes from the work of drawing the finish.
+
+## The ready count in the same 24 games
+
+All 48 runs showed the count without a second loader cover. The first request for the desktop frame went from 205.9 to 3,365.3 ms ahead of input at the median (3,186.8–3,684.2 ms after the change). The median loading picture went from 744.4 ms originally to 416.2 in the first shared build and 146.8 here. The elapsed, capped clock still showed all three digits on exactly the original samples in 2,048 simulated sequences. The quick 2D starts had no initial hold. The full instructions retained theirs.
+
+[The latest 48 rows](quick-ready.csv) use the same fresh-browser procedure. I have kept the earlier measurements in [quick-after.csv](quick-after.csv). Compared with that first shared build, this separate run saved another 110 ms at Play. Median longest opening frame rose from 160.1 to 237.1 ms, in-play mean interval rose from 17.9 to 18.5 ms and p95 input delay rose from 24.3 to 32.5 ms. The individual starts include different deals and host load. Neither the first nor this screen is a paired speed test.
+
+The separate first request on a newly started local Node process took 4,409 ms for the Exact deal alone (7,743.6 ms to play, longest start frame 347.3 ms, mean frame 16.8 ms, input p95 18.8 ms). The following 390 Exact start took 4,536 ms to play, including a 420.8 ms loading picture and 3,949.5 ms in the count. This second visit uses the same warm-server condition as the other games. It is the one in the table. The average for Exact went up 2.5 ms against the original. In the matched runs below it fell from 3,708.6 to 3,296.1 ms at 390.
+
+The median of 48 Normal Practice starts went from **4,759.2 → 3,563.2 ms**. Median longest start frame **466.2 → 237.1 ms**, in-play mean frame 21.4 → 18.5 ms, p95 input delay 38.5 → 32.5 ms. 23/24 games had a shorter Play wait averaged over both sizes in this quick screen. 288/288 stage contacts, 0 ms longest sampled blank after the shared changes.
+
+Read each cell **before → after**, in ms. Pairs are **390 × 844 touch / 1440 × 900 mouse**, except the mean / p95 frame columns. Play stops at the first open stage. Input ends at pointer delivery, next frame at the following animation callback. Each value comes from one local Chromium run per size, with six contacts. This is a screen for deciding where to look, with no device tests. Numbers at left keep the ten longest two-size waits from the first shared comparison in order. The right-hand data includes the ready-count follow-up. † held for play review.
+
+| Game | Play | Longest start frame | 390 mean / p95 | Desktop mean / p95 | Input p95 | Next frame p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| **1** · Roundabout | 4,141 / 4,733 → 3,604 / 3,882 | 444.2 / 284.9 → 245.8 / 319.6 | 20.8 / 43.5 → 19 / 24.5 | 19.1 / 31.7 → 19.1 / 31 | 167.6 / 4.1 → 37.9 / 8.6 | 198.8 / 15.6 → 40.8 / 18.5 |
+| **2** · Kakuro | 4,789 / 5,552 → 4,308 / 3,679 | 654.5 / 818.2 → 499.7 / 253 | 21.3 / 34.8 → 27.6 / 57.2 | 20.7 / 51.4 → 18.2 / 29.9 | 147.2 / 25.3 → 78.1 / 8.9 | 152.4 / 76.8 → 80.2 / 27.3 |
+| **3** · Integer Pyramid | 5,102 / 3,875 → 3,697 / 3,932 | 646.5 / 324.9 → 282.9 / 207.4 | 19.4 / 26.2 → 17 / 25 | 21.6 / 51.2 → 20.8 / 38.4 | 21 / 9.4 → 36.7 / 22.5 | 32.7 / 36.9 → 46.5 / 31.7 |
+| Hundred Metres † | 4,819 / 4,382 → 3,864 / 3,863 | 516.1 / 453.5 → 341 / 279.1 | 21.7 / 40 → 21.3 / 42 | 24.5 / 66.9 → 17.2 / 23.9 | 402.2 / 15 → 175.3 / 7.6 | 423.5 / 137.7 → 322.5 / 25.4 |
+| **4** · Tenfall | 4,227 / 4,594 → 3,475 / 3,608 | 469.9 / 383.9 → 281.1 / 199.6 | 20.6 / 30.6 → 18.6 / 23.9 | 37.2 / 126.6 → 17.3 / 20.5 | 46.7 / 62.8 → 34.8 / 5 | 61.1 / 79 → 49.4 / 14.1 |
+| **5** · Snap | 4,265 / 5,087 → 3,334 / 3,384 | 443.1 / 462.5 → 176.8 / 147 | 17.2 / 21.4 → 16.9 / 22.1 | 38.5 / 141.5 → 18.7 / 34.4 | 21.5 / 25 → 30.9 / 4.4 | 34.3 / 77.6 → 50.1 / 26.3 |
+| True Colours † | 5,401 / 5,633 → 3,568 / 3,666 | 832.4 / 843.3 → 228.4 / 290.7 | 22.7 / 79.8 → 18.5 / 25.6 | 24.8 / 65.9 → 18.3 / 33.9 | 48.3 / 15.2 → 252.3 / 11.1 | 68.8 / 340.4 → 256 / 14 |
+| **6** · Who Blows First | 4,978 / 4,414 → 3,808 / 3,666 | 629.9 / 448.1 → 247.3 / 185.4 | 20.6 / 34.7 → 19.5 / 28.3 | 24.7 / 107.6 → 19 / 27.4 | 135.8 / 9.9 → 53.8 / 8.1 | 151.7 / 60.9 → 63.6 / 25.7 |
+| **7** · Word Thief | 3,856 / 4,330 → 3,223 / 3,728 | 331.1 / 400.7 → 104.9 / 391.3 | 18.2 / 22.5 → 18.6 / 19.3 | 22.6 / 63.4 → 18.5 / 24.6 | 47.9 / 72.2 → 48.5 / 6.1 | 62.3 / 89.6 → 58.8 / 16.9 |
+| **8** · Pull! | 4,948 / 5,184 → 3,417 / 3,550 | 580.9 / 691.5 → 149.6 / 372.8 | 18.3 / 33.4 → 17 / 25.4 | 21.6 / 45.6 → 25.1 / 54.1 | 69.1 / 5.6 → 46.9 / 38.5 | 93 / 24.3 → 64.2 / 51 |
+| **9** · Checkout | 5,390 / 4,786 → 3,325 / 3,599 | 427.9 / 541.1 → 102.5 / 304.5 | 23.7 / 54 → 18 / 23.4 | 20.4 / 46.8 → 18.4 / 31.6 | 45.7 / 8.1 → 44.1 / 32 | 93.1 / 50.3 → 61.9 / 74.9 |
+| **10** · Bonk | 4,406 / 4,401 → 3,289 / 3,505 | 352.5 / 285.9 → 93 / 147.4 | 23.2 / 27 → 17.1 / 24.3 | 21.8 / 33.2 → 20.2 / 38.3 | 657.5 / 8.5 → 34.7 / 11.2 | 695.3 / 238 → 49 / 30.6 |
+| Don’t Break the Chain † | 4,128 / 6,689 → 3,454 / 3,380 | 427 / 752.5 → 188.5 / 145.7 | 30.4 / 98.7 → 18.1 / 21.9 | 25.2 / 50.4 → 17.5 / 22.3 | 126.1 / 23.7 → 50.9 / 15.2 | 165.5 / 100 → 55.5 / 37.9 |
+| Strikeout | 6,126 / 4,100 → 3,529 / 3,586 | 555.3 / 224.7 → 179.7 / 272.8 | 21.5 / 33.6 → 17.8 / 28 | 17.9 / 29.4 → 20.6 / 49.1 | 38.1 / 6.1 → 21.8 / 18.6 | 469.7 / 22.1 → 41 / 76.6 |
+| Swapword | 4,323 / 5,452 → 3,321 / 3,500 | 446.7 / 408 → 118.2 / 192.8 | 20.8 / 32.1 → 21 / 37.8 | 26.1 / 86 → 19.6 / 30.3 | 45.7 / 108.5 → 33 / 15.9 | 98.5 / 197.5 → 152.6 / 67.9 |
+| Nucleus | 6,061 / 4,598 → 3,559 / 4,609 | 893.5 / 340.8 → 250.7 / 624.4 | 21 / 29.3 → 18.8 / 23.4 | 19.7 / 41.1 → 19.3 / 32.4 | 410.4 / 29.3 → 64.3 / 33.7 | 417.2 / 39.9 → 77.4 / 101.8 |
+| Exact | 4,082 / 3,951 → 4,536 / 3,502 | 424.7 / 245.6 → 520 / 159.2 | 17 / 26.7 → 19.2 / 23 | 18 / 26.9 → 17 / 21.6 | 39 / 4.7 → 18.4 / 8.5 | 53.7 / 23 → 193.8 / 24.7 |
+| Forage | 4,546 / 4,998 → 3,672 / 3,499 | 349.5 / 519.2 → 286.4 / 261 | 26.1 / 91.9 → 17.4 / 18.9 | 19.4 / 39.2 → 18.2 / 28.5 | 24 / 9.2 → 51.6 / 6.8 | 34.3 / 32.1 → 66.7 / 67.7 |
+| Counterweight | 5,171 / 5,578 → 3,326 / 3,446 | 800.6 / 800.5 → 151.7 / 223.9 | 20.8 / 30.6 → 16.6 / 18.1 | 22.4 / 51.6 → 17.8 / 23.3 | 121.5 / 55.5 → 44.9 / 7.1 | 127.7 / 63.4 → 57.8 / 19.8 |
+| Lookout | 5,361 / 6,186 → 3,421 / 3,439 | 591.7 / 848.8 → 140.1 / 199.4 | 28.3 / 78.7 → 17.1 / 23 | 20.5 / 50.9 → 17.6 / 35.8 | 20 / 8.7 → 44.6 / 6.2 | 85.3 / 113.6 → 76.2 / 49.3 |
+| Ascend | 4,479 / 3,931 → 4,015 / 3,876 | 405.5 / 243.4 → 465.2 / 462.2 | 25 / 46.1 → 21.5 / 30.9 | 18 / 22.7 → 18.6 / 38 | 160.4 / 3.7 → 45.5 / 9.6 | 171.7 / 24.5 → 72.6 / 42.4 |
+| Ballpark | 4,536 / 5,255 → 3,388 / 3,721 | 526.9 / 520 → 117.7 / 429.1 | 21.5 / 38.6 → 18.2 / 22.7 | 20.4 / 30.8 → 19.2 / 28.3 | 180 / 70.5 → 54.9 / 7.9 | 211.2 / 99.3 → 69.7 / 32.5 |
+| Fragile | 4,711 / 3,674 → 3,660 / 4,300 | 761.7 / 101.1 → 327.7 / 460.1 | 17.9 / 24.9 → 19 / 25 | 20.2 / 40.5 → 20.7 / 33.2 | 48.5 / 2.6 → 43.9 / 41.5 | 53.4 / 28.4 → 53.3 / 67.5 |
+| Interlock | 6,621 / 6,372 → 3,296 / 3,373 | 1,337.3 / 1,196.1 → 186.8 / 152 | 25 / 50.4 → 18.4 / 21.9 | 21.8 / 32.1 → 18.2 / 19.9 | 46.4 / 17.2 → 52.4 / 4.1 | 56 / 19.2 → 64.6 / 16.6 |
+
+### Contacts scheduled from GO
+
+`first-contact.ts` sends six contacts at 375 ms intervals from GO in fresh contexts. It does no intervening size lookup through Playwright. I alternated three pairs per game and size. The runs at 390 cover Roundabout, Snap, Exact and Bonk, those at 1440 Roundabout and Bonk. [Per-game figures](quick-contact.csv) include actual arrival times. This compares the original build with the ready countdown. The 216 contacts all landed on stage with no page exception or sampled blank.
+
+| Elapsed ms | 390 × 844 | 1440 × 900 |
+|---|---:|---:|
+| Play, median | 3,730.4 → 3,388.3 | 3,887.8 → 3,551.3 |
+| Mean frame in play, median | 17.9 → 16.9 | 18.4 → 17.8 |
+| First contact issued after GO, median | 389 → 377 | 378 → 378 |
+| First input delay, median | 34 → 31 | 6 → 4 |
+| Later input delays, median | 16 → 15 | 2 → 3 |
+| All input delays, p95 | 50 → 47 | 11 → 12 |
+| To following animation callback, p95 | 64 → 69 | 22 → 41 |
+
+The first-contact penalty in the 120 repeats did not recur at matched offsets. Tail latency to the next animation frame remains uneven. Both games in the mouse comparison are in the fixed ten.
+
+### What actually appeared
+
+[A separate pass at 390 × 844](quick-digits.csv) sampled the production route each animation frame from the Play click to the first open stage. All 24 showed `3`, `2`, `1` in order. The intro's opacity at the first visible digit was 1 every time. None had the extra loader cover, a blank sample or a page error. The first visible digit took 67–603 ms, median 117.5. The visible count lasted 3,139–3,495 ms, median 3,244.5. These figures include local scheduling and layout.
+
+Six more local Exact finishes reached the box and the answer with no exception or blank. At the median the first open stage came at 3,921.4 → 3,684.8 ms. The longest gap during play was 101 → 72 ms, the longest during the finish 129 → 244 ms, last click to box 3,784 → 4,074 ms and Next to answer 222 → 201 ms. The three slowest candidate finish frames landed at different places. In one, Chromium attributed 314 ms to a message callback. In another it found consecutive long frames, one with 71 ms in tray placement. Deferring downloads protects the opening, but the finish still has work to do.
+
+A fresh local Node process needed 2,355–5,267 ms to import the deal module across six starts. Three original starts had median 3,362 ms, three changed starts 3,983 ms. The same four seeded Exact deals took 10–324 ms apiece after import. In a separate 3,541 ms process profile, 1,690 ms went into compiling the module graph. This is a cold local Node cost. It does not measure a hosted worker or justify turning Play into a request for a speculative puzzle. I have parked splitting the generator graph.
+
+### Follow-up on frame costs
+
+I instrumented the DOM reads separately from the timings. In the 390 run, Tenfall and Word Thief each had 19 slow reads of the width of already fitted text in the two seconds after GO. Across Roundabout, Kakuro, Tenfall, Snap, Word Thief and Exact the counts also forced style and layout at GO by reading the layer's width, taking 9.2–21.5 ms at 390 and 9.8–26.8 ms on desktop. I will check whether the header can leave unchanged labels alone and whether the browser can start the same transition without that read. Preserve the full label, its refit on resize, both GO states, motion preferences and the first playable frame.
+
+### Local checks
+
+**First shared build**
+
+- **Pass** · production build, TypeScript (`tsc --noEmit`), `duel-start-check`, `game-code-split-check`, `intro-demo-check`, `intro-score-text-check`, `moments-countdown-check`, `moments-group2-check`, `reveal-score-check`, `reveal-views-check`, `round-end-check`, `round-release-check`, `sound-controls-check`, `sound-manifest-check`, `sound-moments-check`, `sound-on-demand-check`, `sound-settings-check`, `staged-demos-check`.
+- **Fail** · ESLint on the existing files, 522 → 509 errors with 10 warnings. None on the added lines.
+
+**Ready countdown and desktop panel**
+
+- **Pass** · production build, the 2,048 clock comparisons, 48 Normal starts (`performance.ts`), 36 matched starts (`first-contact.ts`), six local solves (`quick-round.ts`), 24 visible countdowns.
+- **Timeout** · I passed all 24 IDs to `puzzle-frame-check`, including arcade games that never render the puzzle tray. This invocation waited for a placed tray, which cannot appear on that screen. The check's own roster is the right way to test this frame.
+- **Pass** · TypeScript (`tsc --noEmit`), ESLint on `first-contact.ts`, stored-run comparison (452/452), `git diff --check`. The hash of `bun.lock` matches the original.
+- **Pass** · `design-lint-check`, `desktop-buttons-check`, `duel-start-check`, `frame-timer-check`, `game-code-split-check`, `game-guide-check`, `intro-demo-check`, `intro-score-text-check`, `moments-countdown-check`, `moments-group2-check`, `reveal-score-check`, `reveal-views-check`, `round-end-check`, `round-release-check`, `sound-controls-check`, `sound-manifest-check`.

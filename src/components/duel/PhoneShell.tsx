@@ -689,7 +689,8 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   // Computers only: a sideways tablet keeps its one panel (its touch screen has the phone's controls on the world).
   // The framed game screen (24 Dec 2026; lib/deskFrame/): a computer's live round of a game that is turned on.
   const framed = useDeskFrame(gameType, desktop && arena && !panelsHidden && !turnedPlay);
-  usePreloadDeskFrame(gameType, desktop && gameScreen && !play && !reveal);
+  // Practice, room and asynchronous intros use the bare shell with the upcoming game id.
+  usePreloadDeskFrame(gameType, desktop && (bare || gameScreen) && !play && !reveal);
   const deskMounts = useDeskMounts(Boolean(framed), framed?.at.sides === "one");
   const cabinetWanted = !framed && cabinetLeftOn() && desktop && arena && !panel && arcadePlay && modeInfo?.mode !== "rotate" && !turnedPlay;
   // Only where it draws the world no smaller than the single panel does (cabinetFits; read before paint, and on resize).

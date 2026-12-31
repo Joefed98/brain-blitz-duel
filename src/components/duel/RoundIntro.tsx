@@ -435,7 +435,7 @@ export function RoundIntro({
       ref={root}
       data-compact={compact}
       data-intro-accent={introAccent(type)}
-      className="round-intro flex min-h-0 flex-1 flex-col gap-2 overflow-hidden animate-round-in"
+      className={`round-intro flex min-h-0 flex-1 flex-col gap-2 overflow-hidden${practice && atCount ? "" : " animate-round-in"}`}
     >
       {/* The game frame's 60 px header (Polish batch R): back (practice), the name over the category dot and
           "{Category}, Practice / Round n of N", the best (practice), the room's "⋯" menu and the game menu (⋮). */}

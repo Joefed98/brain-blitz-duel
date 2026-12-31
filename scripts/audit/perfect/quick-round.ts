@@ -57,19 +57,29 @@ try {
       // result, on the page clock. Look only for children and button state.
       await page.evaluate(() => {
         const at = (window.resultAt = { tap: 0, box: 0, next: 0, answer: 0 });
-        document.addEventListener("click", (e) => {
-          if (!(e.target instanceof Element)) return;
-          if (e.target.closest("[data-round-end-box] button")) at.next = performance.now();
-          else if (e.target.closest("[data-game-stage] button[data-tile-id]")) at.tap = performance.now();
-        }, true);
+        document.addEventListener(
+          "click",
+          (e) => {
+            if (!(e.target instanceof Element)) return;
+            if (e.target.closest("[data-round-end-box] button")) at.next = performance.now();
+            else if (e.target.closest("[data-game-stage] button[data-tile-id]"))
+              at.tap = performance.now();
+          },
+          true,
+        );
         const observer = new MutationObserver(() => {
-          if (!at.box && document.querySelector("[data-round-end-box] button:enabled")) at.box = performance.now();
+          if (!at.box && document.querySelector("[data-round-end-box] button:enabled"))
+            at.box = performance.now();
           if (at.next && document.querySelector("[data-answer-reveal] [data-exact-reveal]")) {
             at.answer = performance.now();
             observer.disconnect();
           }
         });
-        observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ["disabled"] });
+        observer.observe(document.body, {
+          subtree: true,
+          childList: true,
+          attributeFilter: ["disabled"],
+        });
       });
       const now = () => page.evaluate(() => performance.now());
       let last = 0;
@@ -147,8 +157,11 @@ try {
             nextToAnswer: Math.round(at.answer - at.next),
             finishP95: (() => {
               const frames = trace.frames.filter((t) => t >= at.tap && t < at.box);
-              const gaps = frames.slice(1).map((t, i) => t - frames[i]!).sort((a,b)=>a-b);
-              return Math.round(10*(gaps[Math.ceil(gaps.length*.95)-1]??0))/10;
+              const gaps = frames
+                .slice(1)
+                .map((t, i) => t - frames[i]!)
+                .sort((a, b) => a - b);
+              return Math.round(10 * (gaps[Math.ceil(gaps.length * 0.95) - 1] ?? 0)) / 10;
             })(),
             finishGap: delays(last, pressAt),
             activeGap: delays(trace.go, last),
@@ -162,7 +175,7 @@ try {
       const file = process.argv.find((x) => x.startsWith("--trace="))?.slice(8);
       if (file) {
         const { writeFileSync } = await import("node:fs");
-        writeFileSync(file + "-" + run + ".json", JSON.stringify(outcome), {flag:"wx"});
+        writeFileSync(file + "-" + run + ".json", JSON.stringify(outcome), { flag: "wx" });
       }
       const { toPlay, routed, contacts, empty } = describeTrace(trace);
       console.log(
