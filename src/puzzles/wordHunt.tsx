@@ -138,13 +138,13 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const missed = (puzzle.words ?? []).filter((entry) => !mine.includes(entry.word)).sort((a, b) => b.word.length - a.word.length || b.points - a.points).slice(0, 8);
   const misses = num("misses");
   return (
-    <div data-word-reveal="wordhunt" data-wr-version="overhaul" className="wr">
-      {/* The word count is one of the figures now, so the board clears the fold (30 Dec 2026). */}
+    <div data-word-reveal="wordhunt" data-wr-version="overhaul" className="wr" data-wr-compact={play ? "" : undefined} data-reveal-whole={play ? "" : undefined}>
+      {/* The words are a number of their own beside the others: a heading above them took its height from the board. */}
       {play ? null : <RevealHeadline>{mine.length} {mine.length === 1 ? "word" : "words"}</RevealHeadline>}
       <RevealNumbers
         countAfterMs={dropEndsMs(yours.length)}
         items={play ? [
-          { id: "words", label: "Found", value: `${mine.length} ${mine.length === 1 ? "word" : "words"}` },
+          { id: "words", label: mine.length === 1 ? "Word" : "Words", value: mine.length },
           { id: "value", label: "Points", value: `${num("value") ?? 0}/${puzzle.target ?? 0}`, tone: (num("value") ?? 0) >= (puzzle.target ?? Infinity) ? "gold" : undefined },
           { id: "lit", label: "Tiles lit", value: `${num("lit") ?? 0}/${puzzle.grid.length}`, tone: (num("lit") ?? 0) >= (puzzle.lightFor ?? Infinity) ? "gold" : undefined },
           num("reachedAtMs") !== null ? { id: "reached", label: "Target reached", value: `${(num("reachedAtMs")! / 1000).toFixed(1)}s` } : null,
@@ -163,7 +163,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         {best ? <RevealLabel>Your best word: {best}</RevealLabel> : null}
         {play ? (
           // The December 2026 look carried into the reveal: the same woodland tiles, the best word traced in cyan.
-          <div className="fg-reveal"><ForageBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit ?? new Set()} style={{ inset: "8px 6px" }} /></div>
+          <div className="fg-reveal"><ForageBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit ?? new Set()} style={{ inset: 0, ["--puzzle-cell-radius" as string]: "8px" }} /></div>
         ) : <WordHuntBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit} values={false} />}
       </div>
       {yours.length > 0 ? (

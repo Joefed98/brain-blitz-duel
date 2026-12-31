@@ -88,6 +88,8 @@ interface ArcadeRevealProps {
   myReveal: ArcadeRevealData | null;
   players: RevealPlayer[];
   nearMissLine?: string | null;
+  /** A line at the foot of the reveal (the room's final round: "The winner is next"). */
+  footer?: ReactNode;
   /** Practice passes its own device-best verdict; rooms leave it out and use the room record. */
   personalBest?: boolean | undefined;
   /** Identifies this run for the room best record (one verdict per run). */
@@ -356,7 +358,7 @@ function useShortPhone(): boolean {
   return short;
 }
 
-export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null, sequence = false, roomViewAt }: ArcadeRevealProps) {
+export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null, footer, sequence = false, roomViewAt }: ArcadeRevealProps) {
   // The band-lined standard games read as the standard's part lines (arcadeBandStd.ts); display only.
   const myReveal = useMemo(() => {
     if (!storedReveal) return null;
@@ -602,6 +604,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
         onView={setView}
         stage={views ? undefined : picture}
         score={scoreCard}
+        footer={footer}
         breakdown={
         <>
           {/* On a computer the parts open in place of the line (PR 5: no sheet at this width), then the run's facts. */}

@@ -660,7 +660,10 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
         // Nucleus's ring 5 px): it stops where its smallest text is REVEAL_TEXT_MIN, as wide as the sides still allow, and
         // the reveal scrolls as it always did for a card too tall at half size.
         if (lo < 1) apply(1); // the lettering at full size, not at the search's last try
-        const readable = lo < 1 ? Math.min(1, REVEAL_TEXT_MIN / smallestText(boards)) : 0;
+        // A game whose reveal carries a list under its board marks itself `data-reveal-whole`: the board keeps its full size and
+        // the list is what scrolls (30 Dec 2026: Forage's and Lookout's words were making their boards smaller).
+        const whole = lo < 1 && card.querySelector("[data-reveal-whole]") !== null;
+        const readable = whole ? 1 : lo < 1 ? Math.min(1, REVEAL_TEXT_MIN / smallestText(boards)) : 0;
         if (lo < readable) {
           apply(readable);
           if (fits(true)) lo = readable;
@@ -882,6 +885,11 @@ function RevealPlayers({ players, secondsLeft }: { players: RevealPlayer[]; seco
       </FitText>
     </div>
   );
+}
+
+/** The final round's reveal shows my own score only, so its foot says what comes next (puzzles and arcade games alike). */
+function FinalRevealLine() {
+  return <p data-reveal-final="" data-one-line="" className="reveal-meta shrink-0 pb-1 text-center">The winner is next</p>;
 }
 
 /** The only score on the reveal: the server's stored number, never a local calculation. */
@@ -1418,6 +1426,7 @@ function LiveAnswerReveal({
           personalBest={practice ? false : undefined}
           round={round}
           roomViewAt={roomViewAt}
+          footer={finalRound && !practice && (players?.length ?? 0) <= 1 ? <FinalRevealLine /> : undefined}
           myReveal={(myExtra?.["reveal"] as ArcadeRevealData | undefined) ?? null}
           players={
             players ?? [
@@ -1543,7 +1552,7 @@ function LiveAnswerReveal({
           players && players.length > 1 ? (
             <RevealPlayers players={players} secondsLeft={secondsLeft} />
           ) : finalRound && !practice ? (
-            <p data-reveal-final="" className="reveal-meta shrink-0 pb-1 text-center">The winner is next</p>
+            <FinalRevealLine />
           ) : undefined
         }
       />

@@ -22,6 +22,12 @@ export interface LegacySpan {
   sha256: string;
 }
 
+/** Tempo's shared track of the day (beatRev 16, 22 Dec 2026): newer than the copy, dealt by all three loops since. */
+const TRACK = '...(type === "beat" ? { track: "rotation" as const } : {}),';
+const ROOM_TRACK: [string, string] = ["recentBankKeys: options.recentBankKeys,", `recentBankKeys: options.recentBankKeys, ${TRACK}`];
+const DAILY_TRACK: [string, string] = ["recentBankKeys: input.recentBankKeys,", `recentBankKeys: input.recentBankKeys, ${TRACK}`];
+const CHALLENGE_TRACK: [string, string] = ["bankSeed: input.seed }),", `bankSeed: input.seed, ${TRACK} }),`];
+
 export const SPANS: Omit<LegacySpan, "sha256">[] = [
   { id: "roomGrade", file: "src/lib/duel/roomGrade.server.ts", begin: "export interface RoomReceipt {", end: null, subs: [] },
   { id: "asyncWindow", file: "src/lib/duel/asyncRoom.ts", begin: "export interface AsyncRoundWindow {", end: "/** One round as its player sees it", subs: [] },
@@ -41,9 +47,9 @@ export const SPANS: Omit<LegacySpan, "sha256">[] = [
     subs: [["await insertRoundResult(client, {", "await captureRow(client, {"]],
   },
   { id: "practiceReceipt", file: "src/lib/duel/practiceReceipt.ts", begin: "export const PRACTICE_START_SLACK_MS", end: null, subs: [] },
-  { id: "buildRoomPuzzles", file: "src/lib/duel/generate.server.ts", begin: "/** Generated ONCE per room", end: "// Grading lives in", subs: [] },
-  { id: "dealDaily", file: "src/lib/duel/daily.server.ts", begin: "/** Deals one daily from its seed", end: "export async function dailyRoom(", subs: [] },
-  { id: "dealChallenge", file: "src/lib/duel/challenge.server.ts", begin: "/** Deals one challenge:", end: "function newCode", subs: [] },
+  { id: "buildRoomPuzzles", file: "src/lib/duel/generate.server.ts", begin: "/** Generated ONCE per room", end: "// Grading lives in", subs: [ROOM_TRACK] },
+  { id: "dealDaily", file: "src/lib/duel/daily.server.ts", begin: "/** Deals one daily from its seed", end: "export async function dailyRoom(", subs: [DAILY_TRACK] },
+  { id: "dealChallenge", file: "src/lib/duel/challenge.server.ts", begin: "/** Deals one challenge:", end: "function newCode", subs: [CHALLENGE_TRACK] },
   {
     id: "dealPractice",
     file: "src/lib/duel/practice.functions.ts",

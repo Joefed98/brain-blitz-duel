@@ -89,6 +89,11 @@ interface Props<S, C> {
   /** A responsive renderer that projects into the entire portrait slot. */
   fillSlot?: boolean;
   /**
+   * The game's own fixed world, where `worldW`/`worldH` are only its view of this screen's shape (Minefield's play area, Orbit's
+   * upright phone): what the slot declares, the same on every device. The arena is still laid out by the view.
+   */
+  playWorld?: { w: number; h: number } | undefined;
+  /**
    * The game's own scenery beyond the world on the arcade play screen (fitWorld only;
    * display only, painted once per size and per sceneKey, never per frame).
    */
@@ -893,7 +898,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       data-play-area=""
       data-fill-slot={props.fillSlot ? "" : undefined}
       data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
-      style={{ ...NO_SCROLL_STYLE, WebkitTouchCallout: "none", ...(props.overlayBelowWorld ? { overflow: "visible" } : null) }}
+      style={{ ...(props.playWorld ? { ["--arena-w" as string]: props.worldW, ["--arena-h" as string]: props.worldH } : null), ...NO_SCROLL_STYLE, WebkitTouchCallout: "none", ...(props.overlayBelowWorld ? { overflow: "visible" } : null) }}
       onContextMenu={(event) => event.preventDefault()}
     >
       {three.canvas && fillHost
@@ -948,6 +953,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       <ArcadeArenaSlot
         width={props.worldW}
         height={props.worldH}
+        playWorld={props.playWorld}
         portraitFill={props.portraitFill}
         centre={props.centreWorld}
         ambient={props.ambient}

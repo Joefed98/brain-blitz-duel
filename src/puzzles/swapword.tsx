@@ -33,6 +33,8 @@ import { useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import "@/polish-word/word-look.css";
 import "@/polish-word/swapword.css";
+import { useRevealHosted } from "@/components/duel/revealContext";
+import { Segmented } from "@/design/components/Segmented";
 import { BoardPair, RevealKey, RevealNumbers, stageWidth } from "@/components/puzzles/WordReveal";
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 
@@ -578,9 +580,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
  * (the shared Solution / Yours switch), your board in the clue colours (gold in place, teal in its word, grey neither),
  * and the numbers the score is made of: tiles in place, swaps used and the fewest that solve it.
  */
+/**
+ * One board at a time at the stage's full width; the repair used to stand under the pair, so both were drawn at half
+ * size. The switch stands where the pair's two labels did, inside the answer, so the answer's space is no smaller.
+ */
+const SWAPWORD_REVEAL_VIEWS = [
+  { id: "solution", label: "Solution" },
+  { id: "yours", label: "Yours" },
+  { id: "repair", label: "Repair" },
+] as const;
+
 function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
-  // One board at a time, at full size (30 Dec 2026): the shortest repair takes the pair's place when asked for.
-  const [repairing, setRepairing] = useState(false);
+  const repair = puzzle.type === "swapword" ? puzzle.repair : undefined;
+  const [view, setView] = useState<string>("solution");
+  // Outside the reveal's template there is no views control: every board is drawn, as before.
+  const oneAtATime = useRevealHosted() && Boolean(repair);
   if (puzzle.type !== "swapword") return null;
   const solution = puzzle.solution ?? "";
   const lattice = swLatticeOf(puzzle);
@@ -590,7 +604,10 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
   // G2 (21 Nov 2026): the board at the stage's width (was min(84vw, 340px)).
   const side = stageWidth(420);
   return (
-    <div data-word-reveal="swapword" data-wr-version="overhaul" className="wr">
+    <div data-word-reveal="swapword" data-wr-version="overhaul" data-sw-one-board={oneAtATime ? view : undefined} data-wr-compact={oneAtATime ? "" : undefined} className="wr">
+      {oneAtATime ? (
+        <Segmented label="Board shown" value={view} onChange={setView} data={{ "data-own-board-switch": view }} options={SWAPWORD_REVEAL_VIEWS.map((v) => ({ value: v.id, label: v.label }))} />
+      ) : null}
       <RevealNumbers
         countAfterMs={200}
         items={[
@@ -599,13 +616,20 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
           { id: "fewest", label: "Fewest possible", value: puzzle.minSwaps },
         ]}
       />
-      {repairing ? null : usesWordPlay(puzzle, "swapword") ? (
+      {usesWordPlay(puzzle, "swapword") ? (
         // The December 2026 look carried into the reveal: the same type in its sockets.
         <>
-          <BoardPair
+          {oneAtATime && view === "repair" ? <Repair puzzle={puzzle} repair={repair!} side={side} /> : oneAtATime ? (
+            <SwapBoard
+              letters={view === "yours" ? run.board : solution}
+              looks={view === "yours" ? marks : marks.map(() => 2)}
+              lattice={lattice}
+              style={revealBox(side)}
+            />
+          ) : <BoardPair
             solution={<SwapBoard letters={solution} looks={marks.map(() => 2)} lattice={lattice} style={revealBox(side)} />}
             yours={<SwapBoard letters={run.board} looks={marks} lattice={lattice} style={revealBox(side)} />}
-          />
+          />}
           <div data-wr-key="" className="sw-key">
             {([["gold", "In place"], ["mint", "In its word"], ["cream", "Neither"]] as const).map(([cap, label]) => <span key={cap}><i className="word-cap" data-cap={cap} />{label}</span>)}
           </div>
@@ -619,18 +643,13 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
           <RevealKey items={[{ tone: "gold", label: "In place" }, { tone: "teal", label: "In its word" }, { tone: "grey", label: "Neither" }]} />
         </>
       )}
-      {puzzle.repair && repairing ? <Repair puzzle={puzzle} repair={puzzle.repair} side={side} /> : null}
-      {puzzle.repair ? (
-        <Button type="button" variant="secondary" className="h-11 px-4" data-sw-repair-toggle="" aria-expanded={repairing} onClick={() => setRepairing(!repairing)}>
-          {repairing ? "Back to the boards" : "See the shortest repair"}
-        </Button>
-      ) : null}
+      {repair && !oneAtATime ? <Repair puzzle={puzzle} repair={repair} side={side} /> : null}
     </div>
   );
 }
 
 /** The reveal's board: the stage's width, its tiles a touch taller than wide. */
-const revealBox = (side: number | string): React.CSSProperties => ({ width: side, aspectRatio: "1 / 1.08" });
+const revealBox = (side: number | string): React.CSSProperties => ({ width: side, aspectRatio: "1 / 1.08", ["--puzzle-cell-radius" as string]: "8px" });
 
 /** swapwordRev 9's reveal: one shortest repair, a swap at a time; the next two tiles to swap are ringed. */
 function Repair({ puzzle, repair, side }: { puzzle: SwapwordPuzzleData; repair: string; side: number | string }) {
