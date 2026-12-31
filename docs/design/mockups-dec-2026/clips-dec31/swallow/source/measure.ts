@@ -1,0 +1,9 @@
+/** The numbers in the README: `bun measure.ts <what> <first seed> <how many>` prints one line of JSON a run; `bun measure.ts sum <files>` adds them up. */
+import { deal } from "./play"; import { BEGINNER, GOOD, MASTER, run, type Hand } from "./players";
+const [what, a, b] = process.argv.slice(2);
+const KINDS: Record<string, Hand> = {
+  master: MASTER, good: GOOD, beginner: BEGINNER,
+  "master, no moon shot": { ...MASTER, moons: false }, "master, no speed from a swing": { ...MASTER, plain: "sling" }, "master, skims at 30 px": { ...MASTER, gap: 30 }, "master, skims at 30 px and no moon shot": { ...MASTER, gap: 30, moons: false },
+};
+if (what !== "sum") { const h = KINDS[what!]!; for (let i = Number(a); i < Number(a) + Number(b); i++) { let at75 = 0, v = 0, n = 0; const r = run(deal(i), h, i, 150, (s) => { if (s.t <= 75) at75 = s.r; v += Math.hypot(s.vx, s.vy) * s.z; n++; }); const c = (k: string) => r.end.ev.filter((e) => e.k === k).length; console.log(JSON.stringify({ what, seed: i, time: r.done ? +r.done.toFixed(1) : 151, at75: +at75.toFixed(0), falls: r.end.falls, hits: c("hit"), v: +(v / n).toFixed(0), ate: c("eat") })); } }
+else { const rows = (await Promise.all(process.argv.slice(3).map((f) => Bun.file(f).text()))).join("\n").split("\n").filter(Boolean).map((l) => JSON.parse(l)); for (const k of Object.keys(KINDS)) { const q = rows.filter((r) => r.what === k); if (!q.length) continue; const s = (f: string) => q.map((r) => r[f]).sort((x, y) => x - y), p = (f: string, x: number) => s(f)[Math.floor(x * (q.length - 1))]!, m = (f: string) => (q.reduce((t, r) => t + r[f], 0) / q.length).toFixed(1); console.log(`${k.padEnd(40)} n${q.length} time 10% ${p("time", 0.1)} median ${p("time", 0.5)} 90% ${p("time", 0.9)} | in 75 s ${q.filter((r) => r.time <= 75).length} | size at 75 s ${p("at75", 0.5)} | falls ${m("falls")} | shots ${m("hits")} | speed ${m("v")}`); } }
