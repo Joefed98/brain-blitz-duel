@@ -155,6 +155,43 @@ Both starts improved, and the browser used less processor time in all four windo
 
 I also counted drawing operations such as fills, strokes, clips and image draws on the live board canvas from Play through the sample. The narrow board went from 16,583 to 9,982 operations, with 73 and 120 live intervals. Desktop went from 20,100 to 7,377, with 100 and 101 intervals. Instrumenting the canvas adds overhead, so I only used that run to count work.
 
+## Desktop follow-up at handoff
+
+The first production recheck passed at 18.2 ms. The repeat missed at 22.9 ms. In an alternating comparison on the same machine, pre-speed Tight Fit (`edfffe264`) missed at 23.4 and 20.2 ms and `03e50bd68` at 20.4 and 20.2 ms. All four ran at the full size. In a separate Chromium trace of the latter build at 1920 × 1080, the median time updating the layers was 8.1 ms of CPU time, before counting the frame's own JavaScript.
+
+I used the Normal deal for seed 41 at 630 × 1037, driving it with the turns and charge input from a different recorded deal. This exercises both approaches and collisions. I read a pixel between parts of the drawing to measure them separately. On a long charge, applying the same wide light repeatedly took around 1.2 ms per frame. The first few frames after a crash took a median 12.3 ms across the whole drawing. The camera shakes for 22 ticks, then the pieces keep moving while the glow behind them stays still.
+
+I will check whether the light can be reused when still, including after that shake. Keep the full shake, turn, charge, colour, fade, sparks and timing. Compare all colour channels and drop any change that alters the picture. The standard mouse check mostly turns the crystal. A separate play through the charge matters here.
+
+### Testing the charge and the impact
+
+I compared the renderer in `03e50bd68` with a trial that reuses one extra picture. It holds the charge light until impact, then the amber glow once the camera stops shaking. At most it uses 4 MiB for the current canvas. It leaves the moving glass alone.
+
+- **Fail** · I discarded two earlier versions. Moving the origin of the glow changed some channel values by one.
+- **Pass** · The next one kept the exact screen transform. All 1,683 ticks of the stored winning run matched at 390 × 776 and 526 × 863. Another 300 successive charged and crashing frames matched at 630 × 1037, 390 × 776 and 375 × 599 at double density. All 4,266 comparisons included every pixel and alpha. No fixture changed.
+- **Fail** · I ran `arcade-play-check tightfit --desktop` in the order current, trial, trial, current against two local production builds. The readings were 18.9, 18.8, 18.6 and 19.2 ms. All missed 18.3 ms.
+
+One tab alternated the renderers and read one pixel after each drawing. The first column of figures includes 900 samples per size with the charge held, including collisions. The other columns follow the stored winning run from start to finish, 1,683 samples per size. All figures in ms.
+
+| Canvas | Held input, median | Win, median | Win, 95th percentile |
+|---|---:|---:|---:|
+| 390 × 776 | 4.4 → 4.0 | 4.4 → 4.2 | 11.5 → 11.9 |
+| 526 × 863 | 7.0 → 6.0 | 5.3 → 4.8 | 13.1 → 13.8 |
+| 630 × 1037 | 8.5 → 7.2 | 7.2 → 6.5 | 17.5 → 18.0 |
+
+The median cost of drawing fell at all three sizes. The slow end of the winning run went up a little at all three. I checked how that carried over to playing with the mouse or simulated touch. Each visit lasted 6.1 seconds after the start. I turned once, held the charge into the wall and released it.
+
+Four pairs per size. The table gives medians in ms for the current board → trial.
+
+| Viewport | Play | Frame | P95 | Input | Task | Script | Style and layout |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | 3628→3676 | 20.6→18.5 | 33.4→25.0 | 57.6→40.5 | 4870→4130 | 1846→1578 | 233→219 |
+| 1440 × 900 | 3812→3540 | 19.3→21.5 | 33.3→41.7 | 14.7→9.2 | 4646→4760 | 1429→1802 | 214→256 |
+
+All 16 visits saw a turn, a charge, two impacts and a release. Both presses and releases reached the stage each time. The trial helped the narrow frame reading, but the desktop mean went from 19.3 to 21.5 ms. In the portions with a collision, the median of the four mean frame times rose from 18.3 to 21.9 ms at 390 and from 19.8 to 27.8 ms on desktop. Release to visible end of charge also took longer, from 29.5 to 46.8 ms and 10.2 to 16.5 ms respectively.
+
+**Decision** · Drop the extra picture. Keep the previous renderer, the keyboard fix and the gameplay from #1050. The [check log](checks.md#arcade-performance-at-handoff) includes all four desktop runs and the final checks.
+
 ## Approved stamp lines
 
 `scripts/arcade-standard-check.ts`
