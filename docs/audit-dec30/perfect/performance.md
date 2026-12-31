@@ -9,7 +9,7 @@ Figures are milliseconds, **before → after**. The [first sweep](https://github
 | Order | Game | 390 Play | Start max | Frame | Input | 1440 Play | Start max | Frame | Input |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Gridlock | 5034→3487 | 1063→267 | 69.0→23.6 | 157→33 | 5118→3918 | 1405→457 | 130.4→20.7 | 53→7 |
-| 2 | Codebreaker | 4908→3736 | 942→402 | 80.4→29.8 | 114→74 | 4130→3492 | 607→331 | 75.0→43.1 | 279→120 |
+| 2 | Codebreaker | 4908→4603 | 942→719 | 80.4→30.7 | 114→52 | 4130→4376 | 607→1236 | 75.0→63.1 | 279→98 |
 | 3 | Colour Flood | 5700→3330 | 890→192 | 51.7→20.2 | 105→69 | 4362→3280 | 622→163 | 47.6→43.0 | 86→91 |
 | 4 | Ball Tracker | 4389→3432 | 459→268 | 66.2→24.6 | 92→66 | 4522→3455 | 375→177 | 59.0→37.0 | 85→47 |
 | 5 † | Tight Fit | 3959→4858 | 361→920 | 29.0→29.7 | 120→82 | 6328→4314 | 1588→648 | 62.9→28.0 | 21→28 |
@@ -47,7 +47,7 @@ Figures are milliseconds, **before → after**. The [first sweep](https://github
 | – | Minefield | 3582→3195 | 208→132 | 22.6→16.7 | 45→44 | 3709→3270 | 131→114 | 19.5→18.7 | 11→19 |
 | – | Labyrinth | 3555→3520 | 177→508 | 16.9→20.2 | 31→33 | 3843→3276 | 301→157 | 19.8→20.3 | 13→10 |
 | – | Topsy-Turvy | 3572→3832 | 216→485 | 19.9→20.3 | 28→32 | 3616→3952 | 200→406 | 18.8→20.5 | 4→11 |
-| | **Median** | 3932→3428 | 267→267 | 21.8→20.2 | 47→40 | 3986→3485 | 340→331 | 25.2→22.6 | 27→29 |
+| | **Median** | 3932→3428 | 267→267 | 21.8→20.2 | 47→40 | 3986→3485 | 340→343 | 25.2→22.6 | 27→29 |
 
 ## What the numbers include
 
@@ -77,6 +77,7 @@ In the second desktop Blueprint sample two tasks ran for 784 and 2,894 ms shortl
 The after values include the individual work for these games. The linked notes compare it with the shared build, including alternating runs and samples with actual moves.
 
 1. [Gridlock](unblock.md)
+2. [Codebreaker](codebreaker.md)
 
 ## Repeat the sweep
 
