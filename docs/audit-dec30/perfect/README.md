@@ -2,11 +2,13 @@
 
 The 24 games are the playable Word, Number and Speed entries shared by the catalogue, display-name map and registry. Practice-only games count. The seven retired entries have no playable surface in this release. The [ranked briefs](../../design/game-briefs-dec30/README.md) informed the first pass.
 
+**Stopped at Joe’s request.** The 24-game screen, shared work and Combo king correction are pushed. Roundabout is incomplete. Games 2–10 have no individual pass in the new plan. Bonk’s earlier work and approved challenge correction are separate.
+
 ## Performance comparison across all 24
 
 Start with the [before and after table](quick-shared.md), [original measurements](quick.md) and [shared loading changes](shared.md). We took the ten longest two-size Play waits from the first shared build, excluding True Colours, Don’t Break the Chain and Hundred Metres, which Joe kept for review. Their order stays fixed through the follow-up checks.
 
-1. Roundabout
+1. [Roundabout](letterwheel.md) · unfinished, do not merge
 2. Kakuro
 3. Integer Pyramid
 4. Tenfall

@@ -76,7 +76,8 @@ export async function live(
       );
       return {
         puzzle: full,
-        answer,
+        // Practice returns the graded answer, with any draft timeline already stripped.
+        answer: graded.answer,
         isCorrect: graded.isCorrect,
         score: graded.score,
         msRemaining: left,

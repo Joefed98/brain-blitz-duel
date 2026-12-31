@@ -2,7 +2,7 @@ import { roomFor } from "@/lib/duel/longRound";
 import { useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { LW_JAR_DROPS, lwFreeMissesOf, lwDecode, lwDecodeLog, lwEncodeLog, lwGrade, lwJarDrops, lwJarKept, lwSlotCells, lwUsesJar, lwUsesLog, LW_MAX_TRACES } from "@/lib/duel/letterWheel";
 import { openCrossings, replayRoundabout, withExposedWords } from "@/lib/duel/wordPlay/roundabout";
@@ -282,7 +282,33 @@ export function letterWheelVerdictSound(
   return "wrong";
 }
 
+// The wheel uses the lock and the word verdicts. The header owns the clock.
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }: PuzzleStageProps) {
+  return (
+    <WheelRound
+      puzzle={puzzle}
+      locked={locked}
+      onSubmit={onSubmit}
+      onDraftAnswer={onDraftAnswer}
+      checkWord={checkWord}
+      stateKey={stateKey}
+    />
+  );
+}
+
+type WheelInputs = {
+  [
+    K in "puzzle" | "locked" | "onSubmit" | "onDraftAnswer" | "checkWord" | "stateKey"
+  ]: PuzzleStageProps[K];
+};
+const WheelRound = memo(function WheelRound({
+  puzzle,
+  locked,
+  onSubmit,
+  onDraftAnswer,
+  checkWord,
+  stateKey,
+}: WheelInputs) {
   const lockedNow = useRef(locked);
   lockedNow.current = locked;
   useEffect(() => {
@@ -402,6 +428,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const [compact, setCompact] = useState(false);
   const [wheelPx, setWheelPx] = useState(LW_WHEEL_MAX);
   useBeforePaint(() => {
+    // The current wheel sizes itself in CSS. Only the older puck needs these measurements.
+    if (play) return;
     const node = stageRef.current;
     if (!node) return;
     const measure = () => {
@@ -412,7 +440,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [play]);
   const tracing = useRef(false);
   useEffect(() => {
     if (path.length === 0 && !tracing.current) setGrown(false);
@@ -448,20 +476,33 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     loss: () => (data ? data.slots.flatMap((_, i) => (latestFilled.current[i] ? [] : [slotEls(i)])) : null),
   });
 
-  if (!data) return null;
+  // Tracing changes the hub and the line between the letters. The crossword
+  // only needs its new letters or a different selection.
+  const shown = useMemo(() => data && letterMap(data.cols, data.slots, filled), [data, filled]);
+  const slot = play && data && slotAt !== null ? data.slots[slotAt] : undefined;
+  const picked = useMemo(
+    () => (slot && data ? new Set(lwSlotCells(slot, data.cols)) : undefined),
+    [slot, data],
+  );
+  const pickCell = useCallback(
+    (cell: number) => {
+      if (!data) return;
+      const at = data.slots.flatMap((s, i) =>
+        lwSlotCells(s, data.cols).includes(cell) ? [i] : [],
+      );
+      // A crossing's square goes from one slot to the other, then to none.
+      const next = at.indexOf(slotAt ?? -1) + 1;
+      setSlotAt(next < at.length ? at[next]! : null);
+    },
+    [data, slotAt],
+  );
+
+  if (!data || !shown) return null;
   const done = locked || filledCount >= slotCount;
   const sideways = data.cols > data.rows;
   const current = path.map((i) => wheel[i]).join("");
   // wheelRev 7: a word already played (in the crossword or not) is marked before it goes in.
   const have = play && current.length >= 3 && (words.includes(current) || bonus.includes(current));
-  const slot = play && slotAt !== null ? data.slots[slotAt] : undefined;
-  const shown = letterMap(data.cols, data.slots, filled);
-  const pickCell = (cell: number) => {
-    const at = data.slots.flatMap((s, i) => (lwSlotCells(s, data.cols).includes(cell) ? [i] : []));
-    // A crossing's square goes from one slot to the other, then to none.
-    const next = at.indexOf(slotAt ?? -1) + 1;
-    setSlotAt(next < at.length ? at[next]! : null);
-  };
 
   const tapLetter = (i: number) => {
     if (done) return;
@@ -516,13 +557,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
           return next;
         });
         setSlotAt(null);
-        // Batch W: the toolkit's right-move glow on the slot's cells as the word lands (display only).
         const slot = data.slots[i];
-        if (slot) for (const cell of lwSlotCells(slot, data.cols)) rightMoveFlash(stageRef.current?.querySelector(`[data-lw-cell="${cell}"]`));
+        const cells = slot ? lwSlotCells(slot, data.cols) : [];
+        // Read the wheel once before the flashes write to the board.
+        const from =
+          slot && !lockedNow.current
+            ? stageRef.current?.querySelector("[data-lw-wheel]")?.getBoundingClientRect()
+            : undefined;
+        for (const cell of cells)
+          rightMoveFlash(stageRef.current?.querySelector(`[data-lw-cell="${cell}"]`));
         // Stage 2: the word's letters fly from the wheel into their squares, one after another.
         if (slot && !lockedNow.current) {
-          const from = stageRef.current?.querySelector("[data-lw-wheel]")?.getBoundingClientRect();
-          const cells = lwSlotCells(slot, data.cols);
           effectCue("letterwheel.fly");
           requestAnimationFrame(() => stagger(cells.length, 60, (k) => flyFrom(stageRef.current?.querySelector(`[data-lw-cell="${cells[k]}"]`), from)));
         }
@@ -578,7 +623,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     return (
       <RoundaboutLook
         root={stageRef} cols={data.cols} rows={data.rows} slots={data.slots} square={puzzleLevel(data) === "easy"} letters={shown} filled={filledCount}
-        picked={slot ? new Set(lwSlotCells(slot, data.cols)) : undefined} onCell={done ? undefined : pickCell}
+        picked={picked}
+        onCell={done ? undefined : pickCell}
         wheel={wheel} order={order} path={path} onPath={setPath} onRelease={release} onClear={clear} onTap={tapLetter}
         onShuffle={() => setOrder((previous) => shuffleLetterOrder(previous))}
         shake={shake} quietShake={quietShake} missFlash={missFlash} current={current} have={have} flash={flash} done={done} fin={fin}
@@ -704,7 +750,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       </div>
     </div>
   );
-}
+});
 
 /**
  * The Word overhaul's reveal (wheelRev 5+): the crossword large, the words you found gold and the letters of the words
