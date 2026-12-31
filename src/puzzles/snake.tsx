@@ -7,7 +7,7 @@ import { METEOR_FINISH_MS } from "@/lib/arcade/meteorLoops.renderer";
 import { isMeteorRush, meteorRushScore, SNAKE_REV_RUSH } from "@/lib/arcade/meteorRush";
 import { meteorView, setMeteorView, type MeteorView } from "@/lib/arcade/meteorView";
 import { METEOR_DRUM_ENABLED } from "@/config/meteorDrumConfig";
-import { Segmented } from "@/design/components";
+import { Segmented } from "@/design/components/Segmented";
 import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { SnakeBox } from "./snakeBox";
