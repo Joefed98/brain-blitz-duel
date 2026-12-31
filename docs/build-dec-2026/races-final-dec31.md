@@ -192,3 +192,16 @@ This replaces going through every arcade game one by one.
 **Swallow the Sun** "looks better, but I'm not sure it looks that skilful". Stays retired. Clips kept in PR 1058 in case a second real skill turns up.
 
 **Next for Roofbound and High Rise:** small playable prototype pages for Joe's phone, Roofbound first, before any stamped build.
+
+## The Divide (agreed 31 December; a playable prototype first)
+
+Joe: "super simple and super easy, not challenging or skilful but I like the premise". "Having more enemy sparks is important to make it more difficult."
+
+- **More sparks, by level:** roughly four on Easy, six on Normal, eight on Hard, ten on Expert (tuned by play), a mix of bouncers (predictable) and hunters (turn towards an exposed wire). Every path must be readable, so a hit is never a surprise.
+- **Big cuts are worth far more than strips.** One cut of a quarter of the board beats three strips of the same total. Strips still count but never win.
+- **Nowhere is safe for long:** a patrol runs round the player's own border.
+- **Sparks speed up as the open board shrinks,** so the last fifth is the hardest.
+- **Fire, not an instant cut:** a spark touching the wire sets it burning towards the player. Home before the fire keeps the cut.
+- **Caging (the signature move):** shut a spark in a small pocket and it goes out for good. The player is charged, and the next trip is one instant cut straight across the board that nothing can stop.
+- **The board is dealt fresh:** spark starts and kinds, three gold beacons, a few solid blocks to cut round and use as cage walls.
+- **Goal:** finish by claiming 75% of the board, with a time bonus, three lives, 75 seconds.
