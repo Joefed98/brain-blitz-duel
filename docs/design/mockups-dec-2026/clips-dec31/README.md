@@ -1,4 +1,41 @@
-# Roofbound and High Rise: clips, 31 December 2026
+# Roofbound and High Rise: clips and playable prototypes, 31 December 2026
+
+## Play them
+
+Two rough prototypes to judge with your thumbs, from "After the clips" in `docs/build-dec-2026/races-final-dec31.md`. Both are private pages. They are not the game: no app code uses them, and nothing has been tested on a phone.
+
+- [Roofbound prototype](https://claude.ai/artifact/UQ5jNhTRYkPKofsivHMpnc) (source: `roofbound/playable/`)
+- [High Rise prototype](https://claude.ai/artifact/9gVUMe7feg2WNkFDyGGuTq) (source: `high-rise/playable/`; `look.js` is made by `bun bundle.ts` from `look.ts` and the app's own painters, which it only reads)
+
+`node tune.mjs` in either folder replays the made-up players. The numbers below are theirs, so they are a guide only.
+
+### Roofbound, 20 caves of 2,300 metres, 90 seconds allowed
+
+| Player | Gets home | Middle time | Stumbles |
+| --- | --- | --- | --- |
+| Master | 20 of 20 | 71.8 s | 0.1 |
+| Good | 19 of 20 | 81.7 s | 1.6 |
+| Beginner | 2 of 20, usually 90% of the way | | 0.9 |
+
+What each skill is worth to the master: the late leap about 6.5 s, breaking walls with the charge about 8.5 s, the slide about 6 s.
+
+Still to settle: about half of all full charges are spent on an ordinary leap, because the next leap is always the dash. If that annoys, keep the charge until he leaps at a wall.
+
+### High Rise, 60 towers, 60 seconds
+
+| Player | Lowest | Middle | Highest | Roof at the end |
+| --- | --- | --- | --- | --- |
+| Master | 22 | 34 | 42 | 5.8 windows |
+| Good | 17 | 22 | 27 | 5.2 windows |
+| Beginner | 10 | 11 | 12 | 7.8 windows |
+
+The master takes 0.9 s a floor for the first ten and 2.6 s above thirty.
+
+- **Sway matters.** A master who ignores it misses 1.7 floors a round instead of 0.2, and in 14 rounds of 60 the third miss stops the crane.
+- **The wind matters less.** Ignoring it moves the middle score by only a floor, though misses go from 0.2 to 0.7.
+- **Leaning on purpose is worth about one floor.** A master who never leans builds 33. The clips' notes said 42 against 28, which was too generous to leaning: that made-up player also waited far too long for a perfect throw. With that put right the old rules give about 43 against 38.
+
+## The clips
 
 Drawings and clips only, made outside the app at 390 x 844 from the direction in `docs/build-dec-2026/races-final-dec31.md`. No game code and no check was changed.
 
@@ -6,7 +43,7 @@ The runs are played by made-up players on a rough copy of the rules, so the numb
 
 One drawing fault left in: as a flood drains away in Roofbound, the lava's back edge looks ragged for a moment.
 
-## Roofbound
+## Roofbound clips
 
 A sprint through a lava cave. Six surfaces, you tap one and he leaps to it. Blue crystal is fast, grey rubble is slow, plain rock is safe, bright orange hurts.
 
@@ -59,7 +96,7 @@ A sprint through a lava cave. Six surfaces, you tap one and he leaps to it. Blue
 
 Is it fun to read at speed? From the clips, yes up to about 35 metres a second. Above 40, with four or five surfaces shut, it gets busy. I would build one playable stretch next and judge it with your thumbs, before anything else.
 
-## High Rise
+## High Rise clips
 
 The floor keeps the crane's swing when you let go. It flies, lands, slides and stops. It has the signed look, drawn with the game's own pictures.
 
