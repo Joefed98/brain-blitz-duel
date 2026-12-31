@@ -1920,3 +1920,11 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
   eases where it used to cut. One line at the top always says what to do.
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
+
+## Meteor: the rush (31 Dec 2026): `snakeRev` 19
+
+Joe found the loop version (snakeRev 18) low stakes and simple, and asked for the original back, sharper. One star at a time, lanes,
+wormholes and vanishing gold stars again, on the flat board; loops score nothing. New: the skim (a burst of speed for passing right
+beside a rock or your own older tail), a tail that grows about three a star, and a star that is worth more the sooner it is reached.
+150 for stars and 50 for gold. Pin `snakePreRush` deals snakeRev 18. Page: `docs/arcade-standard/snake.md`. Checks: `meteor-rush-check`,
+`meteor-rush-deal-check`. Two practice challenges follow the stamp: Star eater (30 stars) and Golden comet (six gold stars).

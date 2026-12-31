@@ -1521,6 +1521,7 @@ const ENTRIES = {
   "snake.saved": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/snake.saved.mp3" },
   "blockfall.sweep": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/blockfall.sweep.mp3" },
   "snake.goldStar": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/snake.goldStar.mp3" },
+  "snake.goldHere": { channel: "effects", frequency: 0, ms: 160, url: null },
   "snake.warp": { channel: "effects", frequency: 0, ms: 438, url: "/sounds/snake.warp.mp3" },
   "snake.laneWhoosh": { channel: "effects", frequency: 0, ms: 475, url: "/sounds/snake.laneWhoosh.mp3" },
   "cross.jetPuff": { channel: "effects", frequency: 0, ms: 412, url: "/sounds/cross.jetPuff.mp3" },

@@ -34,6 +34,7 @@ import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
 import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
 import { isSnakeLoops, snakeLoopFalling } from "@/lib/arcade/snakeLoops";
+import { isMeteorRush, meteorRushFalling } from "@/lib/arcade/meteorRush";
 import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, BRK_RUN_TICKS, type BrkState } from "@/lib/arcade/breaker";
 import { RALLY_BUMPER2_FROM, RALLY_BUMPER_FROM, rallyPaddleW, rallyPaddleWOf, rallyTotalHits, RALLY_RUN_TICKS, type RallyState } from "@/lib/arcade/rally";
 import { PIN_BALLS, pinRunTicksOf, type PinState } from "@/lib/arcade/pinball";
@@ -697,7 +698,7 @@ export function snakeSounds(): GameSounds<SnakeState> {
     frame(state, running) {
       beginFrame("snake", state);
       start(running);
-      const snakeBanked = (n: SnakeState) => !n.lp?.done && !(n.queue.length > 0 && n.eaten >= n.queue.length) && (n.dead || n.tick >= SNAKE_RUN_TICKS);
+      const snakeBanked = (n: SnakeState) => !n.lp?.done && !n.ru?.done && !(n.queue.length > 0 && n.eaten >= n.queue.length) && (n.dead || n.tick >= SNAKE_RUN_TICKS);
       if (prev && state.tick >= prev.tick) retroFinishSound("snake", snakeBanked(state), snakeBanked(prev), state.dead ? 200 : 0);
       if (prev && state.tick > prev.tick) {
         if (state.dead && !prev.dead) { sfx("snake.dead", "arc_retro_explode"); feel("impact"); }
@@ -718,6 +719,17 @@ export function snakeSounds(): GameSounds<SnakeState> {
           if (state.lp.captures > prev.lp.captures) effectCue("snake.laneWhoosh", 300);
           if (state.lp.empties > prev.lp.empties) effectCue("snake.rockGraze", 200);
         }
+        // snakeRev 19 (the rush): a skim scrapes past, whooshes off and is felt in the hand; a gold star calls as it
+        // appears; the turn ticks the moment the thumb asks for it.
+        if (isMeteorRush(state) && isMeteorRush(prev) && !state.dead) {
+          if (state.ru.skims > prev.ru.skims) { effectCue("snake.rockGraze", 60); effectCue("snake.laneWhoosh", 120); feel("tick"); }
+          if ((state.gold ?? -1) >= 0 && state.ru.goldFrom !== prev.ru.goldFrom) sfx("snake.goldHere", "arc_retro_note", 0.7, 1.7);
+          if (state.ru.turns.length > prev.ru.turns.length || (state.dir !== prev.dir && prev.ru.turns.length === 0)) effectCue("snake.turn", 40);
+          const shadows = meteorRushFalling(state);
+          const before = meteorRushFalling(prev);
+          if (shadows.some((r) => r.tick > state.tick && !before.some((q) => q.cell === r.cell))) sfx("snake.rockWarn", "arc_retro_note", 0.4, 0.7);
+          if (shadows.some((r) => r.tick - prev!.tick > SNAKE_ROCK_FALL_TICKS && r.tick - state.tick <= SNAKE_ROCK_FALL_TICKS)) effectCue("snake.rockFalling", 300);
+        }
         // snakeRev 3 meteor shower: a low alarm as the three shadows appear.
         if ((state.showerDone ?? 0) > (prev.showerDone ?? 0)) sfx("snake.showerAlarm", "arc_retro_note", 0.7, 0.5, true);
         // The rock (or the shower) falls in over its last 0.8 s before impact.
@@ -726,12 +738,12 @@ export function snakeSounds(): GameSounds<SnakeState> {
         // A speed step on the 5th, 15th, 25th star (the 10th and 20th have the STREAK banner).
         if (!state.dead && snakeStepTicksOf(state) < snakeStepTicksOf(prev) && state.eaten % 10 !== 0) effectCue("snake.speedUp");
         // Stage 2: a turn ticks, the wrap (snakeRev 13) vwoops, a rock grazed beside the head scrapes.
-        if (!state.dead && state.dir !== prev.dir) effectCue("snake.turn", 60);
+        if (!state.dead && !state.ru && state.dir !== prev.dir) effectCue("snake.turn", 60);
         if ((state.goldsEaten ?? 0) > (prev.goldsEaten ?? 0)) effectCue("snake.goldStar");
         if ((state.warpsUsed ?? 0) > (prev.warpsUsed ?? 0)) effectCue("snake.warp", 150);
         if ((state.laneRides ?? 0) > (prev.laneRides ?? 0)) effectCue("snake.laneWhoosh", 300);
         if (!state.dead && snakeWrapped(prev, state)) effectCue("snake.wrap", 150);
-        if (!state.dead && snakeRockGraze(state) >= 0 && snakeRockGraze(state) !== snakeRockGraze(prev)) effectCue("snake.rockGraze", 200);
+        if (!state.dead && !state.ru && snakeRockGraze(state) >= 0 && snakeRockGraze(state) !== snakeRockGraze(prev)) effectCue("snake.rockGraze", 200);
       }
       prev = state;
     },

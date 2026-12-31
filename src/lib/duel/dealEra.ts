@@ -545,6 +545,8 @@ export const DEAL_PINS = {
    * Down, Stampede and Who Blows First on stamp 1, before stamp 2. Checks written for that stamp pin it.
    */
   newGamesPrePolish: { texts: false },
+  /** arcade.server.ts: Meteor snakeRev 18 (the bright tail and its loops), before snakeRev 19's rush (31 Dec 2026). snakePreLoops wins over it. */
+  snakePreRush: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

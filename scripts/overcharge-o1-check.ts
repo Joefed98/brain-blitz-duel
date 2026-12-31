@@ -19,7 +19,7 @@
  *
  *   bun scripts/overcharge-o1-check.ts [snake|blockfall|hover|burst|wavefront…]
  */
-import { SNAKE_REV_LOOPS } from "../src/lib/arcade/snakeLoops";
+import { SNAKE_REV_RUSH } from "../src/lib/arcade/meteorRush"; // snakeRev 19 (31 Dec 2026, the rush)
 import type { ArcadeGame } from "../src/lib/arcade/engine";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ocActive, ocWindow, OC_TICKS } from "../src/lib/arcade/overcharge";
@@ -84,7 +84,7 @@ interface Case {
   /** The stamp dealt before, at Normal and at a level (Blockzone's levels were blockfallRev 3). */
   before: (level: string) => number;
   pin: DealPin;
-  /** The stamp dealt since, and the pin that deals this one again (Meteor: snakeRev 18 deals no Overcharge). */
+  /** The stamp dealt since, and the pin that deals this one again (Meteor: snakeRev 18 and 19 deal no Overcharge). */
   since?: { rev: number; pin: DealPin };
   gameFor: (rev: number, level?: Level) => AnyGame;
   units: (s: AnyState) => number;
@@ -119,7 +119,7 @@ const CASES: Case[] = [
     rev: SNAKE_REV_OVERCHARGE,
     before: () => 16,
     pin: "snakePreOvercharge",
-    since: { rev: SNAKE_REV_LOOPS, pin: "snakePreLoops" },
+    since: { rev: SNAKE_REV_RUSH, pin: "snakePreLoops" },
     gameFor: g(snakeGameFor),
     units: s_(snakeCoreStars),
     core: (s) => snakeV16Parts(s as never).core,

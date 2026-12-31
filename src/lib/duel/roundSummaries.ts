@@ -1300,6 +1300,8 @@ const snakeSummary: SummaryBuilder = (result) => {
         : `${pellets} star${pellets === 1 ? "" : "s"}, crashed at ${ended.toFixed(1)}s`,
     detail: [
       result.extra?.["allIn"] === true ? "All 200 points in" : survived ? "Lasted the whole minute" : "Run ended early",
+      // snakeRev 19: the skims.
+      ...(result.extra?.["skims"] !== undefined ? [`${Number(result.extra["goldStars"] ?? 0)} gold, ${Number(result.extra["skims"])} skim${Number(result.extra["skims"]) === 1 ? "" : "s"}`] : []),
       // snakeRev 18: what the loops circled.
       ...(result.extra?.["enclosed"] !== undefined ? [`${Number(result.extra["enclosed"])} circled in ${Number(result.extra["loops"] ?? 0)} loop${Number(result.extra["loops"] ?? 0) === 1 ? "" : "s"}`] : []),
     ],

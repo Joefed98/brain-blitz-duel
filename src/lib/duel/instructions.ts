@@ -168,7 +168,7 @@ function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: st
 import { HR_BOOST_TICKS, HR_GO_TICKS, HR_RACE_TICKS, HR_STALL_TICKS } from "@/lib/arcade/hoverRace";
 import { INK_FLEX } from "@/lib/arcade/inkFlex";
 import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N, INK_ANCHOR_RUN_S, INK_V20_STD } from "@/lib/arcade/inkAnchors";
-import { LOOP_BRIGHT, LOOP_GROUP_MAX, LOOP_GROUP_MIN, LOOP_GROWTH, LOOP_HOLD_TICKS, SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
+import { METEOR_RUSH_LEVELS, RUSH_HOLD_TICKS, RUSH_SKIM_OLD, RUSH_SKIM_SQUARES, RUSH_WORTH_MAX, RUSH_WORTH_MIN } from "@/lib/arcade/meteorRushTuning";
 import { BEAT_V9_CAPS, BEAT_V9_SKILL_PAY } from "@/lib/arcade/beat";
 import {
   SLICE_V9_BAND_CURVE,
@@ -1312,26 +1312,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Refills", how: `every preview gem that falls in and makes a line, all of it at ${MATCHUP_V16_LEVELS.easy.full.refills} gems on Easy, ${MATCHUP_V16_LEVELS.normal.full.refills} Normal, ${MATCHUP_V16_LEVELS.hard.full.refills} Hard, ${MATCHUP_V16_LEVELS.expert.full.refills} Expert`, max: MATCHUP_V16_REFILL_MAX },
       ], { total: 200 }),
     },
-    // snakeRev 18 (22 Dec 2026, the bright tail and its loops; docs/arcade-standard/snake.md "snakeRev 18").
+    // snakeRev 19 (31 Dec 2026, the rush; docs/arcade-standard/snake.md "snakeRev 19").
     snake: {
-      goal: "Circle the stars with your tail.",
+      goal: "Race from star to star.",
       how: [
         { action: "Swipe to turn.", detail: "Off one edge, on at the other." },
-        { action: "Circle stars,", detail: "then cross your bright tail." },
-        { action: "Dark tail and rocks:", detail: "touch one and you crash." },
-        { action: "Bright tail:", detail: `up to ${LOOP_BRIGHT} squares behind you glow gold, pink and violet and are safe to cross. The rest is dark blue beads, and hitting it is a crash.`, helpOnly: true },
-        { action: "Closing a loop:", detail: "every star inside is yours at its usual points, plus 1 more each. The loop vanishes from your tail, so you get shorter.", helpOnly: true },
-        { action: "An empty loop", detail: "is safe but pays nothing, and the tail you crossed turns dark at once.", helpOnly: true },
-        { action: "The bright tail starts again", detail: "after any loop, after going round an edge and after a wormhole. A loop can’t use an edge or a wormhole.", helpOnly: true },
-        { action: "Star groups:", detail: `${LOOP_GROUP_MIN} to ${LOOP_GROUP_MAX} stars stand round a gold star. Circle the lot, or fly through them. The next group comes when the last one is gone.`, helpOnly: true },
-        { action: "Growing:", detail: `every star, gold or not, makes you ${LOOP_GROWTH} squares longer. You speed up as you eat.`, helpOnly: true },
-        { action: "Rocks hit only your head.", detail: "A red ring shows where one will land. Your tail passes over rocks, and a loop does nothing to them.", helpOnly: true },
-        { action: "Wormholes:", detail: "go into a mouth and you come out of the one in the same colour, still heading the same way. You can still crash as you come out.", helpOnly: true },
-        { action: "Field:", detail: "19 squares across and 34 down.", helpOnly: true },
-        { action: "A saved crash", detail: `holds you still for ${LOOP_HOLD_TICKS / 60} s, halves your tail and lets you clear it safely. With no saves left, a crash ends the run.`, helpOnly: true },
+        { action: "Get there fast:", detail: "stars fade as they wait." },
+        { action: "Skim for speed:", detail: "pass right beside a rock." },
+        { action: "One star at a time.", detail: `Its ring shows what it is still worth: ${RUSH_WORTH_MAX / RUSH_WORTH_MIN} times as much the moment it appears as after ${(RUSH_WORTH_MAX - RUSH_WORTH_MIN) / 60} seconds. Taking it brings the next.`, helpOnly: true },
+        { action: "Gold stars", detail: "are worth two fresh stars as they appear, fade fast and then vanish. Go for the gold, or take the sure one first. They add nothing to your tail.", helpOnly: true },
+        { action: "The skim:", detail: `fly past without touching, with a rock or a part of your tail at least ${RUSH_SKIM_OLD} squares behind you, on the very next square to your side. The next ${RUSH_SKIM_SQUARES} squares go by in half the time, and another skim starts the burst again.`, helpOnly: true },
+        { action: "Speed lanes:", detail: "the violet rows and columns with arrows are just as quick, whichever way you fly along them.", helpOnly: true },
+        { action: "Wormholes:", detail: "go into a mouth and you come out of the one in the same colour, still heading the same way.", helpOnly: true },
+        { action: "Your tail", detail: `grows with every star: ${METEOR_RUSH_LEVELS.easy.growth} squares on Easy, ${METEOR_RUSH_LEVELS.normal.growth} on Normal, ${METEOR_RUSH_LEVELS.hard.growth} on Hard and Expert. Hit it and you crash. You speed up as you eat.`, helpOnly: true },
+        { action: "Rocks hit only your head.", detail: "A red ring shows where one will land. Your tail passes over rocks.", helpOnly: true },
+        { action: "Field:", detail: "19 squares across and 34 down. All four edges join.", helpOnly: true },
+        { action: "A saved crash", detail: `holds you still for ${RUSH_HOLD_TICKS / 60} s, halves your tail and lets you clear it safely. With no saves left, a crash ends the run.`, helpOnly: true },
         { action: "All 200 points in:", detail: "the run ends there.", helpOnly: true },
-        { action: "Everyone gets", detail: "the same stars, wormholes and rocks, and every rock lands on the same square at the same moment.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has no wormholes, ${SNAKE_LOOP_LEVELS.easy.rockMax} rocks and ${SNAKE_LOOP_LEVELS.easy.recoveries} saves; Normal has one pair of wormholes, a shower of ${SNAKE_LOOP_LEVELS.normal.shower} rocks and ${SNAKE_LOOP_LEVELS.normal.recoveries} save; Hard starts with ${SNAKE_LOOP_LEVELS.hard.rocksAtStart} rocks and two pairs, with ${SNAKE_LOOP_LEVELS.hard.recoveries} save; Expert starts with ${SNAKE_LOOP_LEVELS.expert.rocksAtStart} rocks and three pairs, the quickest comet and no saves.`, helpOnly: true },
+        { action: "Everyone gets", detail: "the same stars, lanes, wormholes and rocks, and every rock lands on the same square at the same moment.", helpOnly: true },
+        { action: "Levels:", detail: `Easy starts with ${METEOR_RUSH_LEVELS.easy.rocksAtStart} groups of rocks, two pairs of wormholes and ${METEOR_RUSH_LEVELS.easy.recoveries} saves; Normal ${METEOR_RUSH_LEVELS.normal.rocksAtStart} groups, Hard ${METEOR_RUSH_LEVELS.hard.rocksAtStart} and Expert ${METEOR_RUSH_LEVELS.expert.rocksAtStart}, each with three pairs and ${METEOR_RUSH_LEVELS.normal.recoveries} save. Each level is quicker than the last, and its gold stars leave sooner.`, helpOnly: true },
       ],
       score: liveStdHelp("snake"),
     },

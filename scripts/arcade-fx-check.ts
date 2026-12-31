@@ -95,6 +95,7 @@ const { beatRev2Game } = await import("../src/lib/arcade/beat");
 const { snakeArtGame } = await import("../src/lib/arcade/snake.renderer");
 const { snakeRev3Game } = await import("../src/lib/arcade/snake");
 const { snakeLoopsFor } = await import("../src/lib/arcade/snakeLoops");
+const { meteorRushFor } = await import("../src/lib/arcade/meteorRush");
 const { burstArtGameFor } = await import("../src/lib/arcade/burst.renderer");
 const { wavefrontArtGameFor } = await import("../src/lib/arcade/wavefront.renderer");
 const { orbitArtGame } = await import("../src/lib/arcade/orbit.renderer");
@@ -480,6 +481,16 @@ if (FIRST_PART) {
       (s) => {
         const loops = snakeLoopsFor("normal").init(5) as import("../src/lib/arcade/snakeLoops").SnakeLoopsState;
         return { ...loops, tick: s.tick, lp: { ...loops.lp, captures: 1 } };
+      },
+      // snakeRev 19 (the rush): a skim beside a rock, and a gold star taken.
+      (s) => {
+        const rush = meteorRushFor("normal").init(5) as import("../src/lib/arcade/meteorRush").SnakeRushState;
+        return { ...rush, tick: s.tick, ru: { ...rush.ru, skims: 1, side: 1, burst: 7, skimAt: s.tick } };
+      },
+      (s) => {
+        const rush = meteorRushFor("normal").init(5) as import("../src/lib/arcade/meteorRush").SnakeRushState;
+        const cell = rush.body[0]!;
+        return { ...rush, tick: s.tick, goldsEaten: 1, ru: { ...rush.ru, goldWorth: 700, mark: { kind: "gold", tick: s.tick, cell, to: cell, worth: 700 } } };
       },
     ],
     burst: [

@@ -1,8 +1,88 @@
 # Meteor (`snake`): the arcade scoring standard
 
+## snakeRev 19 (31 Dec 2026): the rush
+
+Joe, 30 Dec 2026: the loop version felt low stakes and simple. This is the original game (snakeRev 9 to 17) made sharper, at
+every level: one star at a time and the fastest way to it, speed lanes, wormholes, gold stars that soon vanish. Loops score
+nothing. Rooms deal **`snakeRev 19`** (`SNAKE_REV_RUSH`), a sim of its own beside `snake.ts`: `src/lib/arcade/meteorRush.ts`.
+Every number is in `src/lib/arcade/meteorRushTuning.ts`; changing one needs a new stamp and a new deal. The look is
+`src/lib/arcade/meteorRush.renderer.ts`.
+
+| Part | Max | How |
+|---|---|---|
+| Stars | 150 | a star is worth 400 as it appears, one less every tick, 100 at the least; a straight line to the level's full |
+| Gold stars | 50 | worth 800 as one appears, falling to 80 as it goes; a straight line to 3,000 |
+
+No streaks, and nothing for lanes, wormholes, skims, loops or surviving: they save time, and time is what a star pays for. The
+run ends at 200, at a crash with no save left, or at 60 s. An untouched run is 0; a played one with no star is 1.
+
+### The rules as built
+
+- **The board** is 19 by 34 with all four edges joined, at every level.
+- **The skim:** the head comes to a square with a rock, or its own tail 8 or more squares old, on the very next square to its
+  side. The next 7 squares take half the time, and another skim starts them again. Coming out of a wormhole is never a skim.
+- **Speed lanes** are three whole rows or columns, one or two of each. Along one, a square takes half the time. A lane and a
+  burst do not add up. No square is ever quicker than 3 ticks.
+- **Wormholes** keep the direction and hold the comet 10 ticks, so the eye can find the way out.
+- **The tail** starts at 8 squares. Its own body ahead is a crash; the square the tail's end is just leaving is free, unless the
+  tail is still growing. A gold star adds nothing to it.
+- **Turns:** two are kept for the squares ahead, so a quick U turn is two swipes. A third changes the last.
+- **A saved crash** holds the comet 1 s, halves the tail (never under 6) and gives 5 squares clear of it. The score is kept.
+- **Gold stars:** eight a run, the first about 5 s in and then about every 6.5 s, on the room's clock.
+- **Rocks** come in groups of 1 to 4 squares and never touch another group, so no square is ever a dead end. Later groups fall
+  with a red ring first. Only the head can be hit.
+- **The deal:** the start, its heading, the lanes, wormholes, rocks, stars and gold stars are all drawn from the seed. One board
+  shares 2 to 4 % of its rock squares with another, on average.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Saves | 2 | 1 | 1 | 1 |
+| Ticks a square, start to quickest | 10 to 7 | 8 to 5 | 8 to 5 | 7 to 4 |
+| Tail a star | 2 | 3 | 4 | 4 |
+| Rock groups at the start, at most | 5, 9 | 7, 14 | 10, 17 | 10, 20 |
+| A rock's warning | 3 s | 2.5 s | 2 s | 1.7 s |
+| Wormhole pairs | 2 | 3 | 3 | 3 |
+| A gold star stays | 4.5 s | 3.8 s | 3.3 s | 2.8 s |
+| Star worth for 150 | 9,500 | 12,000 | 11,000 | 9,500 |
+
+### The 200 proof
+
+`bun scripts/meteor-rush-deal.ts` keeps a seed only when a planner held to 0.25 s to react and 0.15 s between presses scores
+exactly 200 through the server's grade. meteor-rush-deal-check replays every stored run.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Seeds dealt, left out | 240, 301 | 240, 106 | 240, 190 | 240, 302 |
+| 200 reached, earliest | 50.6 s | 48.2 s | 48.8 s | 38.5 s |
+| half by | 58.7 s | 58.1 s | 54.6 s | 50.2 s |
+
+### Three players
+
+Bots, not people (`scripts/meteor-rush-bot.ts`, `bun scripts/meteor-rush-players.ts`), 40 dealt boards a level, the same boards
+for each, scored by the server. The **beginner** sees late, slips and uses no lane, wormhole or skim on purpose. The **steady**
+player uses lanes and wormholes. The **strong** one also skims on purpose.
+
+| Mean (lowest to best) | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 76 (38 to 103) | 50 (10 to 94) | 39 (9 to 74) | 36 (4 to 81) |
+| Steady | 117 (97 to 142) | 110 (44 to 136) | 99 (40 to 149) | 89 (15 to 177) |
+| Strong | 182 (158 to 198) | 165 (95 to 200) | 153 (76 to 200) | 153 (68 to 200) |
+
+Skimming on purpose is worth 13 to 19 points to the strong player (30 to 40 boards a level, before the deal was chosen).
+
+- **The drum** (off: `METEOR_DRUM_ENABLED`, `src/config/meteorDrumConfig.ts`): the same run drawn as a tube,
+  `src/lib/arcade/meteorDrum.renderer.ts`. The rows go round it, the columns along it. No stamp, no rule, no deal of its own:
+  the stage turns each swipe a quarter (`drumTurn`) before it is queued, so the log is the flat board's. The test address has it
+  on, with a Flat / Drum switch on Meteor's intro. The finishes, replays and a turned computer board stay flat. Check:
+  `meteor-drum-check`.
+- **The deal:** `src/lib/duel/snakeDealV19.server.ts`. Older checks pin `snakePreRush`, which deals snakeRev 18 as before.
+- **Older stamps:** snakeRev 1 to 18 and unstamped rounds replay and score as before (meteor-rush-check: 332 runs recorded
+  before any change).
+- **Intro demo:** stopped until one is recorded on snakeRev 19.
+
 ## snakeRev 18 (22 Dec 2026): the bright tail and its loops
 
-The rules agreed in `docs/gameplay/games/snake.md`, at every level. Rooms deal **`snakeRev 18`** (`SNAKE_REV_LOOPS`), a sim
+The rules agreed in `docs/gameplay/games/snake.md`, at every level. Rooms dealt **`snakeRev 18`** until 31 Dec 2026 (`SNAKE_REV_LOOPS`), a sim
 of its own beside `snake.ts`: `src/lib/arcade/snakeLoops.ts`. Every trial number is a `LOOP_…` constant or a field of
 `SNAKE_LOOP_LEVELS` in `src/lib/arcade/snakeLoopsTuning.ts`. Gameplay only: the look comes later.
 
@@ -88,7 +168,6 @@ a run for all three. The scores differ little (24 is slightly ahead, as the bots
 - **The deal:** `src/lib/duel/snakeDealV18.server.ts`. Older checks pin `snakePreLoops`, which deals snakeRev 17 as before.
 - **Older stamps:** snakeRev 2 to 17 and unstamped rounds replay and score as before (meteor-loops-check, 232 runs recorded
   on main 73e2e2bc before any change).
-- **Intro demo:** stopped until one is recorded on snakeRev 18.
 
 ## snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026)
 

@@ -798,8 +798,8 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     {
       kind: "pop",
       count: (s) => s.rocks?.length ?? 0,
-      // snakeRev 18 lands up to 25 rocks a round: only one within two squares of the head is a dodge.
-      when: (s) => !s.dead && (!s.lp || snakeRockNear(s, 2)),
+      // snakeRev 18 and 19 land many rocks a round: only one within two squares of the head is a dodge.
+      when: (s) => !s.dead && ((!s.lp && !s.ru) || snakeRockNear(s, 2)),
       at: (s) => {
         const rock = s.rocks?.[s.rocks.length - 1] ?? 0;
         return { x: snakeBoardXOf(s) + snakeCol(rock, snakeColsOf(s)) * SNAKE_CELL + SNAKE_CELL / 2, y: SNAKE_BOARD_Y + snakeRow(rock, snakeColsOf(s)) * SNAKE_CELL - 6 };
@@ -823,8 +823,8 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     },
     {
       kind: "final",
-      // snakeRev 18: every star drawn is far more than a run eats; its end is all 200 points in.
-      count: (s) => ((s.queue.length > 0 && s.eaten >= s.queue.length) || s.lp?.done ? 1 : 0),
+      // snakeRev 18 on: every star drawn is far more than a run eats; its end is all 200 points in.
+      count: (s) => ((s.queue.length > 0 && s.eaten >= s.queue.length) || s.lp?.done || s.ru?.done ? 1 : 0),
       at: snakeHead,
       label: () => null,
     },

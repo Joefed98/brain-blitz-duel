@@ -77,7 +77,7 @@ import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
-import { SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
+import { METEOR_RUSH_LEVELS } from "@/lib/arcade/meteorRushTuning";
 
 /** How a level's boards are proven to have exactly one solution. */
 export type OneSolutionProof = { proof: string } | { open: string };
@@ -780,8 +780,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   wavefront: retroGameLevels(FLEET_LEVELS),
   // crossRev 18 (22 Dec 2026): the cargo run's levels (crossCargoTuning.ts).
   cross: retroGameLevels(CROSS_CARGO_LEVELS),
-  // snakeRev 18 (22 Dec 2026, the bright tail and its loops): the wormhole pairs, rocks, pace and recoveries.
-  snake: retroGameLevels(SNAKE_LOOP_LEVELS),
+  // snakeRev 19 (31 Dec 2026, the rush): the pace, the tail's growth, the rocks, wormhole pairs and recoveries.
+  snake: retroGameLevels(METEOR_RUSH_LEVELS),
   // The Reactor (reactorRev 2, 22 Dec 2026; docs/arcade-standard/reactor.md): the systems to run (3 heat, power,
   // pressure; 4 + the turbine; 5 + the coolant reserve; 6 + the backup), the bands' width, the drift (chevrons and its
   // pull a tick), the alarms and their steps and seconds, the turbine's window round the grid's demand and how often the
