@@ -25,9 +25,54 @@ export interface SvrLevelSettings {
 }
 
 export const SVR_LEVELS: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
-  easy: { base: 46, slot: 380, sharp: 88, gap: 48, clear: 820, wide: 40, bends: 3, needles: 2, ridges: 1, ridge: 420 },
-  normal: { base: 53, slot: 330, sharp: 100, gap: 40, clear: 700, wide: 36, bends: 4, needles: 2, ridges: 2, ridge: 520 },
-  hard: { base: 57, slot: 305, sharp: 106, gap: 36, clear: 620, wide: 34, bends: 4, needles: 3, ridges: 2, ridge: 580 },
-  expert: { base: 62, slot: 285, sharp: 112, gap: 32, clear: 560, wide: 32, bends: 5, needles: 3, ridges: 2, ridge: 620 },
+  easy: {
+    base: 45,
+    slot: 380,
+    sharp: 88,
+    gap: 48,
+    clear: 820,
+    wide: 40,
+    bends: 3,
+    needles: 2,
+    ridges: 1,
+    ridge: 420,
+  },
+  normal: {
+    base: 53,
+    slot: 330,
+    sharp: 100,
+    gap: 40,
+    clear: 700,
+    wide: 36,
+    bends: 4,
+    needles: 2,
+    ridges: 2,
+    ridge: 520,
+  },
+  hard: {
+    base: 58,
+    slot: 305,
+    sharp: 103,
+    gap: 38,
+    clear: 650,
+    wide: 34,
+    bends: 4,
+    needles: 3,
+    ridges: 2,
+    ridge: 580,
+  },
+  expert: {
+    base: 65,
+    slot: 285,
+    sharp: 110,
+    gap: 33,
+    clear: 575,
+    wide: 32,
+    bends: 4,
+    needles: 3,
+    ridges: 2,
+    ridge: 620,
+  },
 };
-export const svrLevelOf = (level?: string | null): SvrLevel => (level === "easy" || level === "hard" || level === "expert" ? level : "normal");
+export const svrLevelOf = (level?: string | null): SvrLevel =>
+  level === "easy" || level === "hard" || level === "expert" ? level : "normal";

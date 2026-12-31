@@ -11,8 +11,20 @@ import { stateHash } from "./comebacks-legacy-hash";
 import { stableFlipExtra } from "./flip-ladder-legacy-record";
 import { serverReplay } from "./replay-server-table";
 
-type Run = { label: string; puzzle: any; answer: string; score: number; correct: boolean; extra: string; hash: string };
-const data = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/swerve-race-legacy.json.gz", import.meta.url))).toString()) as { recorded: string; runs: Run[] };
+type Run = {
+  label: string;
+  puzzle: any;
+  answer: string;
+  score: number;
+  correct: boolean;
+  extra: string;
+  hash: string;
+};
+const data = JSON.parse(
+  gunzipSync(
+    readFileSync(new URL("./fixtures/swerve-race-legacy.json.gz", import.meta.url)),
+  ).toString(),
+) as { recorded: string; runs: Run[] };
 console.error = console.warn = () => {};
 let fails = 0;
 const counts = new Map<string, number>();
@@ -20,13 +32,21 @@ for (const r of data.runs) {
   const rev = r.puzzle.swerveRev ?? "lanes";
   counts.set(`rev ${rev}`, (counts.get(`rev ${rev}`) ?? 0) + 1);
   const g = gradeAnswer(r.puzzle, r.answer, 0) as any;
-  const extra = stateHash(stableFlipExtra(g.extra)) === r.extra, state = stateHash((serverReplay(r.puzzle, r.answer) as any).state) === r.hash;
+  const extra = stateHash(stableFlipExtra(g.extra)) === r.extra,
+    state = stateHash((serverReplay(r.puzzle, r.answer) as any).state) === r.hash;
   if (g.score !== r.score || g.isCorrect !== r.correct || !extra || !state) {
     fails++;
-    console.log(`FAIL ${r.label} seed ${r.puzzle.seed}: score ${g.score} (was ${r.score}), extra ${extra ? "same" : "differs"}, state ${state ? "same" : "differs"}`);
+    console.log(
+      `FAIL ${r.label} seed ${r.puzzle.seed}: score ${g.score} (was ${r.score}), extra ${extra ? "same" : "differs"}, state ${state ? "same" : "differs"}`,
+    );
   }
 }
-if (data.runs.length !== 152) { fails++; console.log(`FAIL ${data.runs.length} recorded runs (expected 152)`); }
+if (data.runs.length !== 152) {
+  fails++;
+  console.log(`FAIL ${data.runs.length} recorded runs (expected 152)`);
+}
 console.log([...counts].map(([k, n]) => `${k}: ${n}`).join(" · "));
-console.log(`${fails ? "FAIL" : "PASS"} swerve-race-legacy-check: ${data.runs.length - fails}/${data.runs.length} runs grade and replay identically (${data.recorded})`);
+console.log(
+  `${fails ? "FAIL" : "PASS"} swerve-race-legacy-check: ${data.runs.length - fails}/${data.runs.length} runs grade and replay identically (${data.recorded})`,
+);
 if (fails) process.exit(1);

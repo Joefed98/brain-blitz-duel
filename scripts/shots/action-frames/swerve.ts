@@ -3,7 +3,13 @@ import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import { preloadActionArt } from "@/lib/arcade/actionArt";
 import { svrClone, svrInit, svrStep } from "@/lib/arcade/swerveRace";
 import type { SvrLevel } from "@/lib/arcade/swerveRaceLevels";
-import { drawSvrOverlay, drawSvrReveal, drawSvrWorld, svrNewView, svrSee } from "@/lib/arcade/swerveRace.renderer";
+import {
+  drawSvrOverlay,
+  drawSvrReveal,
+  drawSvrWorld,
+  svrNewView,
+  svrSee,
+} from "@/lib/arcade/swerveRace.renderer";
 
 export function adapter(run: { seed: number; level: string }) {
   let s = svrInit(run.seed, run.level as SvrLevel);
@@ -11,9 +17,23 @@ export function adapter(run: { seed: number; level: string }) {
   return {
     ready: () => preloadActionArt("swerve"),
     tick: () => s.tick,
-    step: (e: ArcadeInputEvent | null) => { s = svrClone(s); svrStep(s, e); return s.done > 0; },
-    draw: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => { svrSee(view, s, (s.tick * 1000) / 60); drawSvrWorld(ctx, view, size); drawSvrOverlay(ctx, view, size); },
-    reveal: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => drawSvrReveal(ctx, s, size),
-    still: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => { const v = svrNewView(true); svrSee(v, svrInit(3, "normal"), 0); drawSvrWorld(ctx, v, size); drawSvrOverlay(ctx, v, size); },
+    step: (e: ArcadeInputEvent | null) => {
+      s = svrClone(s);
+      svrStep(s, e);
+      return s.done > 0;
+    },
+    draw: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => {
+      svrSee(view, s, (s.tick * 1000) / 60);
+      drawSvrWorld(ctx, view, size);
+      drawSvrOverlay(ctx, view, size);
+    },
+    reveal: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) =>
+      drawSvrReveal(ctx, s, size),
+    still: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => {
+      const v = svrNewView(true);
+      svrSee(v, svrInit(3, "normal"), 0);
+      drawSvrWorld(ctx, v, size);
+      drawSvrOverlay(ctx, v, size);
+    },
   };
 }

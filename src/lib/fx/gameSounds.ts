@@ -3318,7 +3318,10 @@ export function swerveRaceSounds(): GameSounds<SvrState> {
     frame(state, running) {
       beginFrame("swerve", state);
       const flying = running && !state.done && !state.holdT;
-      loopCue("swerve.engine", flying && state.engine === 1, 0.24);
+      const burning = flying && state.engine === 1;
+      loopCue("swerve.engine", burning, 0.24);
+      // The note climbs with the speed, and dips as a burn throws the ship round.
+      if (burning) setCueLoopRate("swerve.engine", Math.min(1.4, 0.72 + (state.speed * 60) / 65536 / 150 + (state.boostT ? 0.12 : 0) - (state.burn ? 0.1 : 0)));
       loopCue("swerve.boosting", flying && state.boostT > 0, 0.3);
       if (prev && state.tick > prev.tick) {
         if (state.crashes > prev.crashes) {
@@ -3334,7 +3337,7 @@ export function swerveRaceSounds(): GameSounds<SvrState> {
           else if (state.flips > prev.flips) sfx("swerve.flipPaid", "arc_pickup", 0.7, 0.85, true);
           else if (state.rollT > 0 && !prev.rollT) sfx("swerve.roll", "arc_thruster", 0.35, 1.2, true);
           else if (state.flipT > 0 && !prev.flipT) sfx("swerve.flip", "arc_thruster", 0.4, 1, true);
-          if (state.passes > prev.passes) sfx("swerve.pass", "swerve.nearMiss", 0.35, 1, true);
+          if (state.passes > prev.passes) sfx("swerve.pass", "arc_thruster", 0.35, 1, true);
           if (prev.holdT > 0 && !state.holdT) sfx("swerve.back", "arc_thruster", 0.4);
         }
       }
