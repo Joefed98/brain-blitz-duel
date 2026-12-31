@@ -11,7 +11,7 @@ import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
-import { cueHasFile, ensureCueLoop, ensureLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setLoopLevel, stopCueLoop, stopLoop, stopSlotLoop } from "@/lib/sound";
+import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setLoopLevel, stopCueLoop, stopSlotLoop } from "@/lib/sound";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
 import { haptic, type HapticPattern } from "@/lib/haptics";
 import type { SoundId } from "@/lib/fx/manifest";
@@ -617,18 +617,20 @@ function retroStart(cue: SoundId) {
 function skimSounds(): GameSounds<HoverSkimState> {
   let prev: HoverSkimState | null = null;
   let hum = -1;
+  let pitch = 1;
   const engine = (level: number) => {
     if (level <= 0) {
-      if (hum > 0) stopLoop("hover.engine", 160);
+      if (hum > 0) stopCueLoop("hover.engine", 160);
       hum = 0;
       return;
     }
-    if (hum <= 0) ensureLoop("hover.engine", level, 60);
-    else if (Math.abs(level - hum) > 0.015) setLoopLevel("hover.engine", level, 50);
+    if (hum <= 0) pitch = 1;
+    ensureCueLoop("hover.engine", level);
+    // The level goes over the loop's own slow fade in, so the hum answers the thumb at once.
+    if (hum <= 0 || Math.abs(level - hum) > 0.015) setLoopLevel("hover.engine", level, 50);
     hum = level;
   };
   /** The hum rises a little with the momentum. */
-  let pitch = 1;
   const tune = (gain: number) => {
     const want = 1 + (0.4 * gain) / HK_GAIN_MAX;
     if (hum <= 0 || Math.abs(want - pitch) < 0.02) return;

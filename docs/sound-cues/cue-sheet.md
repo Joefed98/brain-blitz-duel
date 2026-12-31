@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 186 | 0 | 1593 | 1779 |
+| game event | 186 | 0 | 1595 | 1781 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 108 | 112 |
-| UI tap | 3 | 0 | 74 | 77 |
-| ambience | 0 | 1 | 29 | 30 |
+| UI tap | 3 | 0 | 75 | 78 |
+| ambience | 0 | 1 | 30 | 31 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 220 | 220 |
-| **all** | 465 | 1 | 2587 | 3053 |
+| **all** | 465 | 1 | 2591 | 3057 |
 
 ## Silent and placeholder cues
 
@@ -3705,7 +3705,11 @@ Grouped by game or screen.
 | `hover.scrape` | Hover: The saucer's edge passes within 3 px of a gap's edge: sparks off the barrier (the Retro overhaul; hoverScrape in retroMoments.ts) [arcade.md] |  | 0–20 | recorded sound | `hover.scrape` | 150 | game event | `hover.scrape` |
 | `hover.deadCentre` | Hover: A tight gate threaded dead centre: its rims flash gold (hoverRev 9+, the Retro overhaul) [arcade.md] |  | 0–10 | recorded sound | `hover.deadCentre` | 250 | fail sting | `hover.deadCentre` |
 | `hover.shieldShatter` | Hover: A shield shatters in place of a crash: glass shards round the saucer (hoverRev 9+, the Retro overhaul; was hover.crash) [arcade.md] |  | 0–3 | recorded sound | `hover.shieldShatter` | 450 | game event | `hover.shieldShatter` |
+| `hover.skip` | Hover: The ship is thrown off a lit face like a stone off water, two semitones higher for each skip of the chain; quiet when it only brushes (hoverRev 17) [arcade.md] |  | 10–45 | recorded sound | `hover.skip` | 250 | UI tap | `hover.skip` |
+| `hover.powerSkip` | Hover: A skip after a dive driven upside down (hoverRev 17) [arcade.md] |  | 0–4 | recorded sound | `hover.powerSkip` | 460 | game event | `hover.powerSkip` |
+| `hover.roll` | Hover: A whole roll comes level (hoverRev 17) [arcade.md] |  | 0–25 | recorded sound | `hover.roll` | 430 | game event | `hover.roll` |
 | `arc_hover_tap` | Hover: Each tap that lifts the craft [core.md] |  | 50–200 | recorded sound | `arc_hover_tap` | 110 | UI tap | `arc_hover_tap` |
+| `hover.engine` | Hover: An engine held (0.15 for one, 0.3 for both), up to 1.4 times the pitch with the most momentum; stops with the engines [hover.md] |  | loop | recorded sound | `hover.engine` | loop | ambience | `hover.engine` |
 | `music.hover` | Hover: music_hover |  | loop | recorded sound | `music_hover` | loop | music | `music_hover` |
 | `hover.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `hover.finish.win` | 1000 | success sting | `hover.finish.win` |
 | `hover.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `hover.sting.win` | 200 | game event | `hover.sting.win` |
@@ -5922,6 +5926,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `skyline.wideBlock` | effects | `skyline.wideBlock` | 388 |
 | `skyline.trim` | effects | `skyline.trim` | 671 |
 | `skyline.sliver` | effects | `skyline.sliver` | 675 |
+| `hover.skip` | effects | `hover.skip` | 250 |
+| `hover.powerSkip` | effects | `hover.powerSkip` | 460 |
+| `hover.roll` | effects | `hover.roll` | 430 |
+| `hover.engine` | effects | `hover.engine` | 1000 |
 | `hover.start` | effects | `hover.start` | 475 |
 | `hover.crash` | effects | `hover.crash` | 388 |
 | `hover.gate` | effects | `hover.gate` | 476 |

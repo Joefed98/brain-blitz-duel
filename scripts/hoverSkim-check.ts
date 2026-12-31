@@ -205,7 +205,7 @@ const until = (s: HoverSkimState, stop: (s: HoverSkimState) => boolean, act: num
   ok(until(air({ y: 780 * FP }, [floor(800, 0)]), (v) => v.popAt === v.tick).s.crashes === 1, "an unlit face can't be skipped off");
   const under = until(air({ y: 330 * FP, a: 32_768, vy: -200_000 }, [roof(300)]), (v) => v.popAt === v.tick).s;
   ok(under.pop === HK_POP_SKIP && under.vy >= HK_KICK, "upside down it skips off the underside of a ledge");
-  const power = until(air({ y: 770 * FP, dive: 560_000, vy: 100_000 }, [floor(800)]), (v) => v.popAt === v.tick).s;
+  const power = until(air({ y: 780 * FP, dive: 640_000, vy: 100_000 }, [floor(800)]), (v) => v.popAt === v.tick).s;
   ok(power.pop === HK_POP_POWER && power.powers === 1 && power.gain === HK_SKIP_GAIN[0]! + HK_POWER_GAIN, "after a dive driven upside down the touch is a power skip, worth more");
 }
 

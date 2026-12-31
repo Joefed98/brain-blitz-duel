@@ -28,6 +28,8 @@ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { replayGameFor, REPLAY_TYPES } from "../src/lib/replay/steppers";
 import { Human } from "./arcade-skill-bands/human";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
+import { HOVER_REV_SKIM, hoverSkimLevelOf } from "../src/lib/arcade/hoverSkim";
+import { hoverSkimBestRun } from "./hoverSkim-proof";
 import type { SkillBot } from "./arcade-skill-bands/bot";
 
 /** The revision field each arcade puzzle stamps. */
@@ -314,7 +316,11 @@ async function main() {
     const puzzle = generatePuzzle(type as PuzzleType);
     const spec = GAME_BY_TYPE.get(type as never);
     let answer: string;
-    if (spec) {
+    if (type === "hover" && (puzzle as any).hoverRev === HOVER_REV_SKIM) {
+      // hoverRev 17: the course's own proved best run (the skill bot flies the older stamps).
+      const p = puzzle as any;
+      answer = hoverSkimBestRun(p.seed, hoverSkimLevelOf(p.level), p.raceBest).raw;
+    } else if (spec) {
       const rev = (puzzle as any)[REV_KEY[type]!] ?? null;
       const seed = (puzzle as any).seed as number;
       const mod = await import(
