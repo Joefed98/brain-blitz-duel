@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 
 import { FitText } from "@/components/app/FitText";
 
@@ -11,7 +11,13 @@ import "./header-line.css";
  * lines. `data-frame-name` stays on the text so the checks that judge the name still find it. The intro and the Cabinet panel
  * keep FrameName (GameFrame.tsx): this label is the live round's header only.
  */
-export function FrameLabel({ title }: { type?: string | undefined; title: ReactNode }) {
+// The timer ticks independently of the title. FitText still observes changes in width.
+export const FrameLabel = memo(function FrameLabel({
+  title,
+}: {
+  type?: string | undefined;
+  title: ReactNode;
+}) {
   return (
     <span data-frame-label className="game-frame-label">
       <FitText data-frame-name="" className="game-frame-label-text">
@@ -19,4 +25,4 @@ export function FrameLabel({ title }: { type?: string | undefined; title: ReactN
       </FitText>
     </span>
   );
-}
+});

@@ -1,4 +1,13 @@
-import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { FitText } from "@/components/app/FitText";
@@ -51,7 +60,13 @@ const px = (n: number) => `${Math.round(n * 100) / 100}px`;
  * The still pictures: the world, the side boards, the board's shade, the rails and the uprights. Nothing here is animated or filtered.
  * Until they arrive the window is the app's slate and each side board its plain backing: nothing moves when they do.
  */
-export const DeskFrameArt = memo(function DeskFrameArt({ spec, at }: { spec: DeskFrameSpec; at: DeskGeometry }) {
+export const DeskFrameArt = memo(function DeskFrameArt({
+  spec,
+  at,
+}: {
+  spec: DeskFrameSpec;
+  at: DeskGeometry;
+}) {
   const art = (part: DeskKitPart) => `url(${deskKitUrl(spec.kit, part)})`;
   const { board, right, side, face, frame, u } = at;
   const upright = DESK_KIT.upright * u;
@@ -90,7 +105,15 @@ const ONE_ROWS = [4, 3, 2, 2, 1] as const;
  * The side boards and the two grooves, over the pictures; in a room the right board is the room's (`children`: RoomPanel). In a
  * squarer window both are on the one side board, the figures above and the standings below: the same elements, so nothing remounts.
  */
-export const DeskFrameBoards = memo(function DeskFrameBoards({ at, mounts, children }: { at: DeskGeometry; mounts: DeskMounts; children?: ReactNode }) {
+export const DeskFrameBoards = memo(function DeskFrameBoards({
+  at,
+  mounts,
+  children,
+}: {
+  at: DeskGeometry;
+  mounts: DeskMounts;
+  children?: ReactNode;
+}) {
   const { board, face, u } = at;
   const one = at.sides === "one";
   const [wrap, steps] = useSteps(one ? ONE_ROWS.length - 1 : 0, `${face.w}x${face.h}`);
@@ -147,7 +170,14 @@ export function DeskFigures({ timer, ...sides }: DeskFigureProps) {
   const slot = sides.desk.timer;
   return (
     <>
-      {slot && timer ? createPortal(<TimerLookContext.Provider value={{ kind: "groove", place: "panel" }}>{timer}</TimerLookContext.Provider>, slot) : null}
+      {slot && timer
+        ? createPortal(
+            <TimerLookContext.Provider value={{ kind: "groove", place: "panel" }}>
+              {timer}
+            </TimerLookContext.Provider>,
+            slot,
+          )
+        : null}
       <DeskSides {...sides} />
     </>
   );

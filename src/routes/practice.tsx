@@ -501,7 +501,12 @@ function PracticeScreen() {
   );
   // The intro runs on its own clock (introClock.ts), so its numbers are never skipped.
   // The live ticker sleeps in the menu and during the count. Its last sample may predate this round.
-  const now = stage === "intro" ? startedAt + intro.elapsed : stage === "puzzle" ? Math.max(startedAt, ticked) : ticked;
+  const now =
+    stage === "intro"
+      ? startedAt + intro.elapsed
+      : stage === "puzzle"
+        ? Math.max(startedAt, ticked)
+        : ticked;
   useEffect(() => {
     if (stage !== "puzzle") return;
     return whenStarted(() => {

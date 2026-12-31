@@ -1,6 +1,23 @@
 # Word, Number and Speed · December play audit
 
-Use the [ranked briefs](../../design/game-briefs-dec30/README.md) to read the game notes in order. This pass covers the 24 playable entries shared by the catalogue, display-name map and registry. Practice-only games count. The seven retired entries have no playable surface in this release.
+The 24 games are the playable Word, Number and Speed entries shared by the catalogue, display-name map and registry. Practice-only games count. The seven retired entries have no playable surface in this release. The [ranked briefs](../../design/game-briefs-dec30/README.md) informed the first pass.
+
+## Performance comparison across all 24
+
+Start with the [before and after table](quick-shared.md), [original measurements](quick.md) and [shared loading changes](shared.md). We took the ten longest two-size Play waits from the first shared build, excluding True Colours, Don’t Break the Chain and Hundred Metres, which Joe kept for review. Their order stays fixed through the follow-up checks.
+
+1. Roundabout
+2. Kakuro
+3. Integer Pyramid
+4. Tenfall
+5. Snap
+6. Who Blows First
+7. Word Thief
+8. Pull!
+9. Checkout
+10. Bonk
+
+For these ten, each game's local comparison starts from the same build with the shared work in place. Each candidate includes the preceding games' changes. The two production servers use ports 5379 and 5378 respectively. Keep the same browser settings and record game-specific work with a seeded harness separately from the real Play waits. The details below also cover Fragile and Bonk's earlier comparisons.
 
 ## Performance pass from Fragile revision 2
 

@@ -424,7 +424,9 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
   mutations.observe(stage ?? region, { childList: true, subtree: true, characterData: true });
   const sizes = watchBoardSizes(
     region,
-    () => region.querySelector("[data-game-stage] [data-stage-column]") ?? region.querySelector("[data-game-stage]"),
+    () =>
+      region.querySelector("[data-game-stage] [data-stage-column]") ??
+      region.querySelector("[data-game-stage]"),
     update,
   );
   const rewatch = new MutationObserver(sizes.refresh);

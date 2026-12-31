@@ -93,7 +93,9 @@ export function releaseGo({ final = false }: GoOptions = {}): boolean {
   document.querySelectorAll(".countdown-digit").forEach((digit) => digit.setAttribute("data-go-hidden", ""));
   document.body.appendChild(el);
   layer = el;
-  void el.offsetWidth; // the first state is painted before the in-transition starts
+  // @starting-style supplies the first state when this layer joins the page.
+  // Older browsers need a layout read between the two states to start the transition.
+  if (typeof window === "undefined" || !("CSSStartingStyleRule" in window)) void el.offsetWidth;
   el.setAttribute("data-phase", "1");
   timers.push(
     setTimeout(() => el.setAttribute("data-phase", "2"), GO_HOLD_MS),

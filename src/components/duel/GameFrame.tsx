@@ -215,7 +215,11 @@ export function useBoardTray(region: { current: HTMLElement | null }, tray: { cu
     const later = () => {
       if (!frame) frame = requestAnimationFrame(place);
     };
-    const resize = watchBoardSizes(host, () => host.querySelector("[data-game-stage] [data-game-arena]"), later);
+    const resize = watchBoardSizes(
+      host,
+      () => host.querySelector("[data-game-stage] [data-game-arena]"),
+      later,
+    );
     // A board whose rows arrive or leave (a new stage): watch its new boxes and place again.
     const mutations = new MutationObserver(() => {
       resize.refresh();

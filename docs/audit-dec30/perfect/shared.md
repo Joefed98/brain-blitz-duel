@@ -133,7 +133,7 @@ A finish check also exposed a shared frame cost. On both builds the tray's anima
 
 All 48 runs showed the count without a second loader cover. The first request for the desktop frame went from 205.9 to 3,365.3 ms ahead of input at the median (3,186.8–3,684.2 ms after the change). The median loading picture went from 744.4 ms originally to 416.2 in the first shared build and 146.8 here. The elapsed, capped clock still showed all three digits on exactly the original samples in 2,048 simulated sequences. The quick 2D starts had no initial hold. The full instructions retained theirs.
 
-[The latest 48 rows](quick-ready.csv) use the same fresh-browser procedure. I have kept the earlier measurements in [quick-after.csv](quick-after.csv). Compared with that first shared build, this separate run saved another 110 ms at Play. Median longest opening frame rose from 160.1 to 237.1 ms, in-play mean interval rose from 17.9 to 18.5 ms and p95 input delay rose from 24.3 to 32.5 ms. The individual starts include different deals and host load. Neither the first nor this screen is a paired speed test.
+[The ready-count measurements](quick-ready.csv) use the same fresh-browser procedure. I have kept the earlier measurements in [quick-after.csv](quick-after.csv). Compared with that first shared build, this separate run saved another 110 ms at Play. Median longest opening frame rose from 160.1 to 237.1 ms, in-play mean interval rose from 17.9 to 18.5 ms and p95 input delay rose from 24.3 to 32.5 ms. The individual starts include different deals and host load. Neither the first nor this screen is a paired speed test.
 
 The separate first request on a newly started local Node process took 4,409 ms for the Exact deal alone (7,743.6 ms to play, longest start frame 347.3 ms, mean frame 16.8 ms, input p95 18.8 ms). The following 390 Exact start took 4,536 ms to play, including a 420.8 ms loading picture and 3,949.5 ms in the count. This second visit uses the same warm-server condition as the other games. It is the one in the table. The average for Exact went up 2.5 ms against the original. In the matched runs below it fell from 3,708.6 to 3,296.1 ms at 390.
 
@@ -209,3 +209,59 @@ I instrumented the DOM reads separately from the timings. In the 390 run, Tenfal
 - **Timeout** · I passed all 24 IDs to `puzzle-frame-check`, including arcade games that never render the puzzle tray. This invocation waited for a placed tray, which cannot appear on that screen. The check's own roster is the right way to test this frame.
 - **Pass** · TypeScript (`tsc --noEmit`), ESLint on `first-contact.ts`, stored-run comparison (452/452), `git diff --check`. The hash of `bun.lock` matches the original.
 - **Pass** · `design-lint-check`, `desktop-buttons-check`, `duel-start-check`, `frame-timer-check`, `game-code-split-check`, `game-guide-check`, `intro-demo-check`, `intro-score-text-check`, `moments-countdown-check`, `moments-group2-check`, `reveal-score-check`, `reveal-views-check`, `round-end-check`, `round-release-check`, `sound-controls-check`, `sound-manifest-check`.
+
+- **Pass** · `sound-on-demand-check`, `sound-settings-check`, `staged-demos-check`, `desktop-geometry-check` (112 geometries, including window resizing, keys and touch).
+- **Timeout** · `sound-moments-check` reached 300 s with concurrent checks. Its first shared run passed in 228 s.
+- **Fail** · ESLint on the ten existing source files (587 → 582 errors, 23 warnings each). Seven formatting findings touched changed lines and the new `boardSizes.ts` had one. I corrected just those hunks. ESLint passed on the three new or formatted audit scripts.
+- **Failed and interrupted** · `practice-flow-check` under concurrent load. In the first 375 × 667 start of Flip, a 3D game, the trace recorded 18,532 ms between the held count and a drawn arena, no GO sample and a gap of 1,850 ms. Both starts timed out and a grade check timed out. I stopped this run as unfinished contexts accumulated. The reported 14 passes and 21 failures include tests that then had no open browser.
+
+### Keeping the game name still while the timer moves
+
+The slow reads came from the title. I counted the React calls in a copy of the local harness bundle with an instrumented `FitText`. One quick start per game at 390 × 844, identical seed 41030 and stepped clock. The first interval ends 680 ms after the stage opens, followed by two seconds with no touches.
+
+| Game | Title renders through the start | During the next two seconds | Score renders during those two seconds |
+|---|---:|---:|---:|
+| Tenfall | 9 → 1 | 20 → 0 | 24 → 24 |
+| Word Thief | 10 → 1 | 20 → 0 | 20 → 20 |
+| Exact | 9 → 1 | 19 → 0 | 19 → 19 |
+
+`FrameLabel` now reuses the fitted title while its inputs stay the same. Its existing resize observer still measures changes in width. The score, timer and controls keep their own updates.
+
+At GO, the bolt and word use CSS `@starting-style` to enter from the original phase 0. Browsers without support keep the old layout read. In Chromium the previous path, new path and fallback all had identical transition properties, endpoint values and durations for regular, final, reduced-motion and reduced-motion final rounds. The word and bolt stayed transparent to pointer input. This probe used the real layer and CSS with a placeholder path inside the bolt and the edge-flash call stubbed. In each of the four cases the layer's forced width reads were 1 → 0, with 1 on fallback. The hold, exit and removal times and start gate are untouched.
+
+### Follow-up checks
+
+- **Pass** · `desktop-no-cut-check`, 25 screens, two sizes, 54 candidate texts. Its synthetic screens also logged missing arcade checkpoints, including Tenfall. Check that game with real recorded inputs.
+- **Fail** · `puzzle-frame-check` on its default roster reported one issue under load. In Strikeout the reduced-motion win was still at 0.2 opacity at the check's sample. Keep the assertion and check again in isolation.
+
+### A title that stayed small after resizing
+
+On both the ready build and the title reuse trial, narrowing 390 → 320 and returning to 390 left a long name at 17 px. It had started at 20 px. The example was Don’t Break the Chain in the shared header. At 320 the title shrank to exactly 179 px wide, and that same 179 px was all it measured when the parent widened again. Word Thief and Who Blows First did not need to shrink.
+
+Let the title take the available width inside its label. The observer can then see the width return. Check against the previous title and the production CSS at 390, 375, 390, 320 and 390, including long names, with the same game code and no change to the round header's height.
+
+The production build showed 20 → 20 → 20 → 17 → 20 px for Don’t Break the Chain. Word Thief, Who Blows First, Roundabout and Integer Pyramid all stayed at 20 px. All 25 measurements fitted the available width. Each start showed all six GO transitions with zero forced width reads by the GO layer.
+
+- **Pass** · `app-moments-check`, `design-lint-check`, `desktop-buttons-check`, `duel-start-check`, `frame-timer-check`, `game-motifs-check`, `haptics-check`, `header-line-check`, `header-overcharge-check`, `moments-countdown-check`, `moments-decisions-check`, `moments-final-check`, `practice-progress-check`, `score-bug-check`. Repeated the two header checks, timer, score, countdown and design lint after the CSS correction. All six passed.
+- **Timeout** · `celebrations-check` at 300 s.
+- **Fail** · ESLint on 12 existing files against the build before the countdown change, 588 → 576 errors, 23 warnings on each side. None reported on the new lines. **Pass** on `boardSizes.ts`, `quick-round.ts`, `whack-combo.ts` and `first-contact.ts`.
+
+### Final shared screen
+
+[All 24, before and after](quick-shared.md) compares the baseline `e7f235eeb` with this build. Same procedure as [the first screen](quick.md) with 48 fresh contexts on each side. No contact missed the stage and there were no sampled blank frames or page errors. These measurements cover the two viewport sizes in local Chromium.
+
+| Measure in ms, median across contexts | Original | Ready count | With title and GO work |
+|---|---:|---:|---:|
+| Play to open stage | 4,759.2 | 3,563.2 | 3,573.2 |
+| Longest start frame | 466.2 | 237.1 | 232.6 |
+| Mean frame during play | 21.4 | 18.5 | 18.2 |
+| Input p95 | 38.5 | 32.5 | 25.8 |
+
+All 24 games started sooner and had shorter worst opening frames when averaging their two sizes against the original. In play, 21 had a shorter average frame. The three with longer frames were Lookout (+2.2 ms), Pull! (+1.9 ms) and Fragile (+1.2 ms). The input tail still varied widely on six contacts. 13 games had shorter average p95 input delay and 17 had a shorter wait to the next animation callback. The medians on all 48 starts fell from 40.2 to 28.1 ms for p95 frame time and from 78.3 to 50.5 ms for p95 time to that next callback.
+
+A separate trace counted reads taking over 0.6 ms directly inside `FitText` in the two seconds after GO. At 390 × 844 across Roundabout, Kakuro, Tenfall, Snap, Word Thief and Exact the combined count fell from 45 to 3. Tenfall went from 19 to 0 and Word Thief from 19 to 1. At 1440 × 900 there were none in either build. The trace also showed some expensive board sizing during desktop start. This is a reason to look at the individual games.
+
+### Full round and desktop recheck
+
+- **Pass** · `quick-round.ts` on six different live local Exact deals at 390 × 844. Three alternating pairs, ready count → title and GO. All six earned “Spot on” and reached both the box and the answer. Each requested zero scripts during moves and 112 at the end. No page errors or sampled blank. Median ms from the last move to the box 4,052 → 3,969 and from Continue to the answer 242 → 225. The largest finish gap fell from 356 to 256 ms, but the p95 finish frame rose from 46.9 to 66.9 ms and the largest gap during moves rose from 79 to 150 ms. Those real waits still vary by deal and run.
+- **Fail → pass** · `arcade-play-check.ts fragile --desktop` against the local production stages, 18.7 → 17.0 ms with the existing 18.3 ms limit. This is one paired run at 1440 × 900 and 1920 × 1080. It doesn't erase earlier failures or establish a device frame rate. Neither build changed the incoming revision 2 game.

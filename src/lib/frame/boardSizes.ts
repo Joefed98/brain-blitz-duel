@@ -3,7 +3,11 @@
  * Disconnecting on every DOM mutation asks the browser for fresh initial size reports even
  * if no box changed. Keep existing observations, add new boxes and let removed ones go.
  */
-export function watchBoardSizes(host: Element, findBoard: () => Element | null, onResize: () => void) {
+export function watchBoardSizes(
+  host: Element,
+  findBoard: () => Element | null,
+  onResize: () => void,
+) {
   const sizes = new ResizeObserver(onResize);
   let watched = new Set<Element>();
   const refresh = () => {

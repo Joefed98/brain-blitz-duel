@@ -304,6 +304,19 @@
     transform 170ms ease-in;
 }
 
+/* Match phase 0 without forcing layout on the frame the board opens. */
+@starting-style {
+  .go-release[data-phase="1"] .go-release-bolt,
+  .go-release[data-final][data-phase="1"] .go-release-bolt {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  .go-release[data-phase="1"] .go-release-word {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+}
+
 /* Reduced motion: no movement. The bolt and the word fade (a short
    transient cue that ends hidden once the round is visible: it is removed with its layer; nothing is left on screen). */
 @media (prefers-reduced-motion: reduce) {
