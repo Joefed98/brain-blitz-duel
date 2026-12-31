@@ -192,6 +192,7 @@ const BEAT_END = SIGNATURE_DELAY_MS + SIGNATURE_MS;
 const SLACK = 250;
 /** One fake-clock step between samples. */
 const STEP_MS = 20;
+const BUZZER_IN_MS = 20_000;
 /**
  * How far the submission may land from the solve moment (and its msRemaining from the time
  * measured there), in fake-clock ms. Both stamps come from the page's own Date.now(), which is
@@ -283,8 +284,8 @@ async function play(opts: {
   const prep = puzzlePrepMs(opts.puzzle);
   const limit = puzzleTimeLimitMs(opts.puzzle);
   const now = Date.now();
-  // Room: the round has been running for a while; a buzzer case ends it 1.5 s from now.
-  const phaseStart = opts.buzzer ? now - puzzleDurationMs(opts.puzzle) + 1500 : now - prep - 2000;
+  // Room: the round has been running for a while; a buzzer case ends it BUZZER_IN_MS from now, however slowly the page opens.
+  const phaseStart = opts.buzzer ? now - puzzleDurationMs(opts.puzzle) + BUZZER_IN_MS : now - prep - 2000;
   const iso = (ms: number) => new Date(ms).toISOString();
   const player = (slot: number) => ({
     id: `p${slot}`,
@@ -447,7 +448,9 @@ async function play(opts: {
       };
     });
   if (opts.buzzer) {
-    // Step page time to the buzzer's own submission (the timeout path).
+    // Page time runs on to 1.5 s before the buzzer, then steps to the buzzer's own submission (the timeout path).
+    const wait = now + BUZZER_IN_MS - 1500 - (await read()).now;
+    if (wait > 0) await page.clock.runFor(wait);
     for (let i = 0; i < 400; i++) {
       if ((await read()).submissions > 0) break;
       await step();
