@@ -377,6 +377,24 @@
   "rMin": null,
   "rMax": null
  },
+ "codebreaker 375x667 low today": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319.56,
+  "h": 329.18,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "codebreaker 375x667 today": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319.56,
+  "h": 329.18,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
  "codebreaker 390x844": {
   "sw": 358,
   "sh": 654,
@@ -391,6 +409,24 @@
   "sh": 654,
   "w": 334.61,
   "h": 475.27,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "codebreaker 390x844 low today": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334.61,
+  "h": 456.09,
+  "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "codebreaker 390x844 today": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334.61,
+  "h": 456.09,
   "boards": 1,
   "rMin": null,
   "rMax": null
@@ -1133,6 +1169,24 @@
   "rMin": 4.916,
   "rMax": 5.233
  },
+ "nonogram 375x667 low today": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319,
+  "h": 306.81,
+  "boards": 1,
+  "rMin": 4.666,
+  "rMax": 4.666
+ },
+ "nonogram 375x667 today": {
+  "sw": 343,
+  "sh": 504,
+  "w": 319,
+  "h": 306.81,
+  "boards": 1,
+  "rMin": 4.666,
+  "rMax": 4.666
+ },
  "nonogram 390x844": {
   "sw": 358,
   "sh": 576,
@@ -1150,6 +1204,24 @@
   "boards": 1,
   "rMin": 5.163,
   "rMax": 5.495
+ },
+ "nonogram 390x844 low today": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334,
+  "h": 321.81,
+  "boards": 1,
+  "rMin": 4.928,
+  "rMax": 4.928
+ },
+ "nonogram 390x844 today": {
+  "sw": 358,
+  "sh": 654,
+  "w": 334,
+  "h": 321.81,
+  "boards": 1,
+  "rMin": 4.928,
+  "rMax": 4.928
  },
  "numhunt 375x667": {
   "sw": 343,
@@ -1333,39 +1405,39 @@
  },
  "pipes 375x667": {
   "sw": 343,
-  "sh": 375,
-  "w": 348.91,
-  "h": 348.91,
+  "sh": 452,
+  "w": 319,
+  "h": 319,
   "boards": 1,
-  "rMin": 6.453,
-  "rMax": 6.453
+  "rMin": null,
+  "rMax": null
  },
  "pipes 375x667 low": {
   "sw": 343,
-  "sh": 449,
-  "w": 354.89,
-  "h": 354.89,
+  "sh": 452,
+  "w": 319,
+  "h": 319,
   "boards": 1,
-  "rMin": 6.563,
-  "rMax": 6.563
+  "rMin": null,
+  "rMax": null
  },
  "pipes 390x844": {
   "sw": 358,
-  "sh": 514,
-  "w": 371.57,
-  "h": 371.57,
+  "sh": 592,
+  "w": 334,
+  "h": 334,
   "boards": 1,
-  "rMin": 6.897,
-  "rMax": 6.899
+  "rMin": null,
+  "rMax": null
  },
  "pipes 390x844 low": {
   "sw": 358,
-  "sh": 588,
-  "w": 371.57,
-  "h": 371.57,
+  "sh": 592,
+  "w": 334,
+  "h": 334,
   "boards": 1,
-  "rMin": 6.897,
-  "rMax": 6.899
+  "rMin": null,
+  "rMax": null
  },
  "push 375x667": {
   "sw": 343,
@@ -1945,39 +2017,39 @@
  },
  "tents 375x667": {
   "sw": 343,
-  "sh": 427,
-  "w": 311,
-  "h": 348.13,
+  "sh": 504,
+  "w": 315,
+  "h": 349.88,
   "boards": 1,
-  "rMin": 4.918,
-  "rMax": 4.918
+  "rMin": null,
+  "rMax": null
  },
  "tents 375x667 low": {
   "sw": 343,
-  "sh": 501,
-  "w": 311,
-  "h": 348.13,
+  "sh": 504,
+  "w": 315,
+  "h": 349.88,
   "boards": 1,
-  "rMin": 4.918,
-  "rMax": 4.918
+  "rMin": null,
+  "rMax": null
  },
  "tents 390x844": {
   "sw": 358,
-  "sh": 576,
-  "w": 326,
-  "h": 365,
+  "sh": 654,
+  "w": 330,
+  "h": 366.75,
   "boards": 1,
-  "rMin": 5.18,
-  "rMax": 5.18
+  "rMin": null,
+  "rMax": null
  },
  "tents 390x844 low": {
   "sw": 358,
-  "sh": 650,
-  "w": 326,
-  "h": 365,
+  "sh": 654,
+  "w": 330,
+  "h": 366.75,
   "boards": 1,
-  "rMin": 5.18,
-  "rMax": 5.18
+  "rMin": null,
+  "rMax": null
  },
  "tightfit 375x667": {
   "sw": 343,

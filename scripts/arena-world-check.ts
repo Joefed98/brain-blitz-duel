@@ -53,6 +53,9 @@ const DEVICES: { name: string; vp: ThemeViewport; arena: boolean }[] = [
 ];
 
 interface Seen {
+  /** The part of the world this screen draws, where the slot says so (Orbit, Minefield: `--arena-view-w/h`); else the world. */
+  viewW: number;
+  viewH: number;
   worldW: number;
   worldH: number;
   box: { x: number; y: number; w: number; h: number } | null;
@@ -92,6 +95,8 @@ function probe(): Seen {
     }
   }
   return {
+    viewW: Number(style?.getPropertyValue("--arena-view-w").trim() || worldW),
+    viewH: Number(style?.getPropertyValue("--arena-view-h").trim() || worldH),
     worldW,
     worldH,
     box: r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null,
@@ -133,7 +138,7 @@ try {
         if (s.turned !== wantRotate) failures.push(`${where}: world ${s.turned ? "turned" : "upright"}, want ${wantRotate ? "turned" : "upright"}`);
         if (s.turned && (s.crop !== 0 || s.cropB !== 0)) failures.push(`${where}: a turned game may not declare a cut band`); // Changed with Joe's approval, 28 Nov 2026
         // The visible area is exactly the world: the box's ratio is the world's (swapped when turned).
-        const [ww, wh] = s.turned ? [s.worldH, s.worldW] : [s.worldW, s.worldH];
+        const [ww, wh] = s.turned ? [s.viewH, s.viewW] : [s.viewW, s.viewH];
         // Whole pixels: the computer rounds the world's width down to 2 px and its height to 1 px, so the box matches the
         // world's ratio within 2.5 px along one of its sides.
         const offBy = Math.min(Math.abs((s.box.w * wh) / ww - s.box.h), Math.abs((s.box.h * ww) / wh - s.box.w));

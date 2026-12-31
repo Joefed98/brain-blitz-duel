@@ -457,7 +457,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     <div className="logic-reveal">
       <div className="logic-reveal-board">
         <div className="logic-potions-reveal">
-          <Tubes tubes={mine.tubes} compact layerHeight="clamp(10px, calc((100cqh - 56px) / 12), 18px)" />
+          <Tubes tubes={mine.tubes} compact layerHeight="clamp(10px, calc((100cqh / var(--rows) - 32px) / var(--cap)), 26px)" />
         </div>
       </div>
       <RevealFacts
