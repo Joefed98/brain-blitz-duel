@@ -23,8 +23,11 @@ export function RegionLinkBadge({ link, of, broken = false }: { link: number; of
 }
 
 /** Every link in words ("circle: 4 = ?"), for screen readers: the badges show it on the board. */
-export function regionLinkWords(puzzle: Pick<FillominoPuzzleData, "size" | "links">, values: readonly number[]): string {
-  const { group } = fillominoGroups(puzzle.size, values);
+export function regionLinkWords(
+  puzzle: Pick<FillominoPuzzleData, "size" | "links">,
+  values: readonly number[],
+  group: readonly number[] = fillominoGroups(puzzle.size, values).group,
+): string {
   const links = puzzle.links ?? [];
   return links
     .map((link, i) => {

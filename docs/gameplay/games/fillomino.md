@@ -34,7 +34,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 90 seconds on Normal. Choose a size, then tap or drag through cells. Erase, Undo or Reset to revise.
+**Trial** · 90 seconds on Normal. Choose a size, then tap or drag through cells. Erase a square or Undo a whole stroke. Reset clears your entries. One Undo immediately after Reset restores them all.
 
 ## Levels
 

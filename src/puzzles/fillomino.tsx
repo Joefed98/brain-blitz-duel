@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { FillominoBoard, regionsOnBoard, type Tone } from "@/components/puzzles/fillomino/RegionBoard";
+import { FillominoBoard, regionDisplay, type Tone } from "@/components/puzzles/fillomino/RegionBoard";
 import { RegionBlock } from "@/components/puzzles/fillomino/RegionBlock";
 import { RegionHaze, shortDress, useRegionWave, winDress } from "@/components/puzzles/fillomino/RegionFinish";
 import { useGridPointer } from "@/components/puzzles/GridDrag";
@@ -13,8 +13,6 @@ import {
   decodeFillomino,
   encodeFillomino,
   fillominoComplete,
-  fillominoGroups,
-  fillominoOversized,
   fillominoSolved,
 } from "@/lib/duel/fillomino";
 import { FILLOMINO_SIZE, FILLOMINO_TIME_MS, type FillominoPuzzleData } from "@/lib/duel/types";
@@ -105,8 +103,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const fxSeen = useRef<{ done: Set<number>; over: Set<number> } | null>(null);
 
   const values = useMemo(() => givens.map((g, c) => (g ? g : (entries[c] ?? 0))), [givens, entries]);
-  const encoded = encodeFillomino(values);
-  const solved = data !== null && fillominoSolved(data, encoded);
+  const encoded = useMemo(() => encodeFillomino(values), [values]);
+  const solved = useMemo(() => data !== null && fillominoSolved(data, encoded), [data, encoded]);
+  const tones = useMemo(() => givens.map<Tone>((g) => (g ? "given" : "entry")), [givens]);
+  const display = useMemo(() => regionDisplay(size, values, data?.links), [size, values, data?.links]);
+  const linkWords = useMemo(() => data?.links ? regionLinkWords(data, values, display.group) : "", [data, values, display]);
   const end = useLookFinish("fillomino");
   /** Changes made and still standing: Undo takes one back. Kept with the board, so a reload shows the same count. */
   const [moves, setMoves] = useStageState<number>(stateKey ?? "fillomino", "fillominoMoves", () => 0);
@@ -121,16 +122,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   // reduced motion).
   useEffect(() => {
     const root = boardRef.current;
-    const done = fillominoComplete(size, values);
-    const over = fillominoOversized(size, values);
+    const { done, over, regions } = display;
     const before = fxSeen.current;
     fxSeen.current = { done, over };
     if (!before || !root) return;
     // Each region newly the right size: its squares bounce and a few sparks fly off its first square. Several at once (a
     // solve, an undo) are left to the board's finish.
-    const fresh = fillominoGroups(size, values).cells.filter((m) => m.length === values[m[0]!] && !before.done.has(m[0]!));
+    const fresh = regions.filter((r) => r.done && !before.done.has(r.members[0]!));
     if (fresh.length <= 2)
-      fresh.forEach((members) => {
+      fresh.forEach(({ members }) => {
         members.forEach((c, i) => gameFx("tap", cellEl(c), { silent: true, noHaptic: true, delayMs: i * 30 }));
         gameFx("combo", cellEl(Math.min(...members)), { silent: true, noHaptic: true, count: Math.min(members.length, 8) });
       });
@@ -140,7 +140,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       for (const c of newOver) gameFx("wrong", cellEl(c), { silent: true, noHaptic: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [values]);
+  }, [display]);
 
   // fillominoRev 2 (the Logic overhaul, 15 Nov 2026): the draft is reported once a stroke ends, so one stroke over
   // wrong squares is one mistake; older stamps report every square as before.
@@ -234,7 +234,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const reset = () => {
     if (!active || submitted.current || !anyEntry) return;
     soundCue("fillomino.reset");
-    setHistory((h) => [...h, [...live.current]]);
+    // React may run the updater after Reset has cleared live.current.
+    const before = [...live.current];
+    setHistory((h) => [...h, before]);
     setMoves((n) => n + 1);
     const cleared = new Array<number>(size * size).fill(0);
     live.current = cleared;
@@ -295,7 +297,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   }, [data]);
 
   if (!data) return null;
-  const tones = givens.map((g) => (g ? "given" : "entry")) as Tone[];
   // fillominoRev 3 (the Logic redesign): the pad holds only the deal's sizes, in one row with the eraser; older stamps
   // keep 1–9 in two rows of five.
   const pad = fillominoPadSizes(data);
@@ -303,7 +304,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const square = size <= SQUARE_SIZE;
   const moveWords = `${moves} move${moves === 1 ? "" : "s"}`;
   // The loss: shadow falls into the squares still blank, or (none blank) into the regions still the wrong size.
-  const short = end && !end.win ? shortSquares(size, values) : null;
+  const short = end && !end.win ? shortSquares(values, display.regions) : null;
   const tool0 = (value: number, label: string, body: ReactNode) => (
     <button
       key={value}
@@ -343,14 +344,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             size={size}
             values={values}
             tones={tones}
+            display={display}
             selected={active ? cursor : null}
             pointer={pointer}
             finish={end ? (end.win ? "win" : "loss") : null}
             links={data.links}
             dress={end?.win ? winDress : short ? (c) => (short.has(c) ? shortDress(!values[c]) : null) : undefined}
-            boardRef={(el) => {
-              boardRef.current = el;
-            }}
+            boardRef={boardRef}
           />
         </div>
       </div>
@@ -373,7 +373,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       </PlayActions>
       {data.links ? (
         <p className="sr-only" aria-live="polite">
-          {regionLinkWords(data, values)}
+          {linkWords}
         </p>
       ) : null}
     </div>
@@ -381,9 +381,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 }
 
 /** The squares left short when the round ends: the blank ones, or with none blank those of every wrong-size region. */
-function shortSquares(size: number, values: readonly number[]): Set<number> {
+function shortSquares(values: readonly number[], regions: ReturnType<typeof regionDisplay>["regions"]): Set<number> {
   const blank = values.flatMap((v, c) => (v ? [] : [c]));
-  return new Set(blank.length ? blank : regionsOnBoard(size, values).flatMap((r) => (r.done ? [] : r.members)));
+  return new Set(blank.length ? blank : regions.flatMap((r) => (r.done ? [] : r.members)));
 }
 
 /** Stage 12's puzzle finish: what an answer achieved, in plain words (display only; src/lib/finish/achieved.ts). */

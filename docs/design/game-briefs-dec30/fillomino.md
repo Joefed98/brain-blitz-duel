@@ -10,7 +10,7 @@ Grow numbered territories without letting equal neighbours merge.
 
 **Estimated edge of 3–8 / 200**  An equality badge can settle a distant region before a stroke turns it red. Avoiding two such strokes protects ten points.
 
-**In play**  Pick a value and sweep cells. Gold boundaries give satisfying local closure, but a second region of the same size may still be illegal edge to edge.
+**In play**  Pick a value and sweep cells. A sweep is one undo step, and so is Reset. Gold boundaries give satisfying local closure, but a second region of the same size may still be illegal edge to edge.
 
 **Keep out**  A colouring worksheet.
 
