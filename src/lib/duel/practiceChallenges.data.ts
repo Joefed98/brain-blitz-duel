@@ -263,7 +263,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Bonk (whack): hits 180 + quick hits 20 (whackRev 8).
   ch("whack", "Hedgehog friendly", "Bonk 30 or more without a wrong hat or a hedgehog.", "C", "clean", false, all(f("hits", "gte", 30), f("wrong", "eq", 0), f("bombs", "eq", 0))),
   ch("whack", "Diamond geezer", "Bonk every gopher that wears the hat under Now.", "C", "fullset", false, all(f("hits", "gte", "@totalTargets"), f("totalTargets", "gte", 1))),
-  ch("whack", "Combo king", "Bonk 60 or more without one mistake.", "C", "combo", true, all(f("hits", "gte", 60), f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
+  ch("whack", "Combo king", "Bonk 60 (or all if fewer) without one mistake.", "C", "combo", true, all(f("totalTargets", "gt", 0), { c: "since", path: "totalTargets", from: 60, then: f("hits", "gte", 60), before: f("hits", "gte", "@totalTargets") }, f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
   // Pull! (clayshoot): clays 110 + quick hits 40 + doubles 14 + streak 36. clayRev 10 (the Speed overhaul, 15 Nov 2026): a
   // quick hit is full within 0.4 s (was a quarter second). clayRev 14 (22 Dec 2026): no streak or double points, so Dead
   // eye asks for every clay with nothing wasted, and Double trouble for every pair and triple.

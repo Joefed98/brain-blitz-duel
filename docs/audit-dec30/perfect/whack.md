@@ -95,3 +95,28 @@ The switch to a common 24-game measurement came after four complete pairs at 375
 The simulation counts use `--counter=taps` and pool individual contacts. No missing contact in either group. At 375 the median main-thread work over the contacts fell from 470 to 399 ms/s. The tail of the simulation delay rose. The single larger-screen pair went from 507 to 518 ms/s. Play took longer in these traces. These mixed results do not establish a faster start.
 
 **Fail** · `arcade-play-check whack --desktop` on each production build, 21.9 → 21.5 ms against 18.3 ms. No alteration to the limit. See the common screen for the next set of uniformly collected measurements.
+
+## Approved challenge correction
+
+The challenge has to be possible on **every** Classic course. Use the server's target count as the requirement only if the course has fewer than 60. Require a positive total and keep every mistake disqualifying. The challenge, its reward, the generator, the scores, the replay stamps and the check's minimum stay in place. Verify this against the known counterexample, generated deals, progress, offline grading and every possible target count.
+
+```diff
+-  ch("whack", "Combo king", "Bonk 60 or more without one mistake.", "C", "combo", true, all(f("hits", "gte", 60), f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
++  ch("whack", "Combo king", "Bonk 60 (or all if fewer) without one mistake.", "C", "combo", true, all(f("totalTargets", "gt", 0), { c: "since", path: "totalTargets", from: 60, then: f("hits", "gte", 60), before: f("hits", "gte", "@totalTargets") }, f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
+```
+
+The existing `since` comparator selects by a stored number. Here it reads the target count, with no new stamp. The usual progress scale stays at 60. A complete short course fills the bar. An incomplete one shows the actual clean hits below the target. The 100-coin reward, Classic eligibility and server check remain in place.
+
+### Why every Classic course has a legal path
+
+The revision 8 scheduler counts a target only while it is eligible. A matching hat has an active window of at least 36 ticks. At a switch, the generator changes short old-colour windows to the next colour and extends next-colour windows to at least 36 ticks after the switch. No new target starts in the final second. The dealer only offers courses proved to score 200 or its verified fallback, so each has a positive total.
+
+Sort the windows by opening time. At most three are open together, so the fourth start in any group of four must be at least 36 ticks after the first. Tap each 11 ticks after it opens or 12 ticks after the previous hit, whichever is later. In the first three windows this is at worst 35 ticks after opening. For any later window, the tap three places back is at most 35 ticks after its start by induction. The next 36 ticks of spacing therefore still fit by the same bound. A newer opening in between can delay the next tap by at most 11 plus twice 12 ticks. Every hit lands before the exclusive closing tick. Stopping after 60, or after the last target if sooner, has no mistakes. This proves existence of an input sequence, without claiming any specific human reaction speed.
+
+### Verification of the challenge
+
+- **Pass** · `bun scripts/audit/perfect/whack-combo.ts 300`. All 3,600 possible positive target counts in the run-length bound, missing and nonpositive totals, missing mistake counts, each fault, level eligibility, the bar and reward. The 302 distinct real schedules include the fallback and the counterexample. Counts ranged from 58 to 89. Both 1412332962 (58) and 912023106 (59) qualified on a sweep and missed one short. The old requirement was impossible on both.
+- **Pass** · The same probe made 909 calls to the server grader with encoded taps and checkpoints. For every deal the required clean hits earned it, one hit short failed, and the separate full-score path scored 200. The 58-target sweep failed with each of three extra taps, a wrong hat, a hedgehog and an empty burrow. The results agreed after stripping device timing for offline runs.
+- **Pass** · `challenge-catalogue-doc.ts --check` (only this row regenerated), `practice-challenge-fit-check` (3,023 assertions at 320 and 375), `practice-goals-check` (9,298 assertions and two sets of ten passing repeats with the decimal reader), ESLint on the replay probe and `git diff --check`.
+- **Fail** · `practice-challenges-check` (3,007 passed, 3 failed). Exactly the same failures before this correction at `e7f235eeb` (3,005 passed). Sudoku retained 40 speed points two seconds late. Exact's Countdown returned 30 of 35 speed points at 30 s. Both also failed at `6f473c338`. The held revision of Don't Break the Chain returns 28 of 30 at 33 s, which differs from the earlier reference. None is a Bonk failure.
+- **Fail** · ESLint on `practiceChallenges.data.ts` found 314 errors and one warning before and after. Prettier wants to split this row like the previous one. The exact approved line takes precedence. The independent minimum-of-60 assertion in `whack-agreed-check` remains unchanged and can still fail on a 59-target course.

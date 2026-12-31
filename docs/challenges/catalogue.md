@@ -265,7 +265,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Hedgehog friendly | Bonk 30 or more without a wrong hat or a hedgehog. | Classic | Clean | `hits` ≥ 30, `wrong` = 0, `bombs` = 0 |  | `whack.hedgehog-friendly` |
 | Diamond geezer | Bonk every gopher that wears the hat under Now. | Classic | Full set | `hits` ≥ `totalTargets`, `totalTargets` ≥ 1 |  | `whack.diamond-geezer` |
-| Combo king | Bonk 60 or more without one mistake. | Classic | Combo | `hits` ≥ 60, `wrong` = 0, `bombs` = 0, `empty` = 0 | ● | `whack.combo-king` |
+| Combo king | Bonk 60 (or all if fewer) without one mistake. | Classic | Combo | `totalTargets` > 0, from `totalTargets` 60: `hits` ≥ 60; before: `hits` ≥ `totalTargets`, `wrong` = 0, `bombs` = 0, `empty` = 0 | ● | `whack.combo-king` |
 
 #### Pull! (`clayshoot`)
 
