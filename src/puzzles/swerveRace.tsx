@@ -61,12 +61,15 @@ export function SwerveRaceIntroExample() {
 /** How far the left thumb goes for a full stick (CSS px), and the rest in the middle where nothing happens. */
 const STICK_PX = 62,
   STICK_REST = 0.09;
-/** A flick: this far (CSS px) inside this long (ms), mostly one way; the next only after the thumb has settled this long,
- * and one straight back the other way only after longer: that is the thumb going home. */
+/** A flick: this far (CSS px) inside this long (ms), mostly one way. The next comes no sooner than FLICK_NEXT, the same one
+ * again no sooner than FLICK_AGAIN. Straight after a flick the thumb goes home, and that is no flick the other way: until
+ * FLICK_BACK it must go this far (FLICK_PAST) on past where the last one started. */
 const FLICK_PX = 26,
   FLICK_MS = 130,
+  FLICK_NEXT = 150,
   FLICK_AGAIN = 240,
-  FLICK_BACK = 600;
+  FLICK_BACK = 600,
+  FLICK_PAST = 18;
 const BACK: Record<number, number> = {
   [SVR_ROLL_LEFT]: SVR_ROLL_RIGHT,
   [SVR_ROLL_RIGHT]: SVR_ROLL_LEFT,
@@ -126,6 +129,7 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
     before: number;
     flicked: number;
     act: number;
+    home: { x: number; y: number };
     settle: ReturnType<typeof setTimeout> | null;
     trail: { t: number; x: number; y: number }[];
   } | null>(null);
@@ -218,6 +222,7 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
             before: controls.held.engine,
             flicked: -1e9,
             act: 0,
+            home: { x: p.x, y: p.y },
             settle: null as ReturnType<typeof setTimeout> | null,
             trail: [{ t: e.timeStamp, ...p }],
           };
@@ -248,7 +253,7 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
             near = Math.min(Math.abs(dx), Math.abs(dy)),
             show = 40 / Math.max(40, Math.hypot(p.x - f.x, p.y - f.y));
           view.thumbs.engine = { x: f.x, y: f.y, dx: (p.x - f.x) * show, dy: (p.y - f.y) * show };
-          if (far < FLICK_PX || near > far * 0.7 || t - f.flicked < FLICK_AGAIN) return;
+          if (far < FLICK_PX || near > far * 0.7 || t - f.flicked < FLICK_NEXT) return;
           const act =
             Math.abs(dx) > Math.abs(dy)
               ? dx < 0
@@ -257,7 +262,14 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
               : dy < 0
                 ? SVR_FLIP
                 : SVR_BOOST;
-          if (t - f.flicked < FLICK_BACK && act === BACK[f.act]) return;
+          if (act === f.act && t - f.flicked < FLICK_AGAIN) return;
+          if (act === BACK[f.act] && t - f.flicked < FLICK_BACK) {
+            const past =
+              Math.abs(dx) > Math.abs(dy)
+                ? Math.sign(dx) * (p.x - f.home.x)
+                : Math.sign(dy) * (p.y - f.home.y);
+            if (past < FLICK_PAST) return;
+          }
           // A flick straight off the landing leaves the engine as it was before the thumb came down, until the thumb rests.
           const landing = t - f.down < FLICK_MS + 60 && f.before === 0;
           if (f.settle) {
@@ -271,6 +283,7 @@ function Thumbs({ controls, view, send }: { controls: Controls; view: SvrView; s
             }, 160);
           f.flicked = t;
           f.act = act;
+          f.home = { x: o.x, y: o.y };
           f.x = p.x;
           f.y = p.y;
           f.trail = [{ t, ...p }];
