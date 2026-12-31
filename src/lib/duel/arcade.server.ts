@@ -170,6 +170,8 @@ import { flight12DealSeed } from "./flightDealV12.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { swerveDealSeedV4 } from "./swerveDealV4.server";
 import { swerveDealSeedV5 } from "./swerveDealV5.server";
+import { swerveDealV6 } from "./swerveDealV6.server";
+import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
@@ -398,7 +400,16 @@ export function generateSwerve(level?: unknown): SwervePuzzleData {
   if (dealPinned("swervePreAuto")) return { type: "swerve", seed: swerveDealSeedV4(at, arcadeSeed()), swerveRev: SWERVE_REV_LANCE, ...(at === "normal" ? {} : { level: at }) };
   // swerveRev 5 (26 Dec 2026, docs/arcade-standard/swerve.md "swerveRev 5"): the gun fires by itself and the Lance pays by the
   // cut, from its own proved deal (swerveDealV5.server.ts).
-  return { type: "swerve", seed: swerveDealSeedV5(at, arcadeSeed()), swerveRev: SWERVE_REV_AUTO, ...(at === "normal" ? {} : { level: at }) };
+  if (dealPinned("swervePreRace")) return { type: "swerve", seed: swerveDealSeedV5(at, arcadeSeed()), swerveRev: SWERVE_REV_AUTO, ...(at === "normal" ? {} : { level: at }) };
+  // swerveRev 6 (31 Dec 2026, docs/arcade-standard/swerve.md "swerveRev 6"): the space race. Its own proved deal
+  // (swerveDealV6.server.ts) gives the course and its proved best run, which the time points are measured against.
+  const course = swerveDealV6(at, arcadeSeed());
+  return { type: "swerve", seed: course.seed, swerveRev: SWERVE_REV_RACE, best: course.best, timeLimitMs: SWERVE_RACE_TIME_MS, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for swerveRev 5: deal Swerve on the rock field as before the race, swerveRev 6 (returns the previous setting). */
+export function pinSwervePreRace(on: boolean): boolean {
+  return setDealPin("swervePreRace", on);
 }
 
 /** Checks written for swerveRev 4: deal Swerve with its Fire button as before swerveRev 5 (returns the previous setting). */

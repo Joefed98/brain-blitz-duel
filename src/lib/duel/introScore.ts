@@ -247,7 +247,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     tilt: "Finish the mazes; bonus points for beating each maze’s time. Up to {max}.",
     // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
     balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : dealsAgreed("balltrack") ? BALLTRACK_AGREED_INTRO : ballTrackLogicIntro(),
-    swerve: "Shards, near misses and Lance beams: the more one beam cuts, the more it pays. Up to {max}.",
+    swerve: "Fly the course for 150, and beat the clock for 50 more. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",
     ricochet: "Climb to score: 150 at the summit, plus up to 50 for a quick finish. Up to {max}.",

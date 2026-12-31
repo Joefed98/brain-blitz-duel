@@ -192,7 +192,7 @@ export const OUTCOMES = {
     losses: ["clock", "edge"],
     setback: "edge: `falls` above 0 (each fall goes back to the last checkpoint)",
   },
-  swerve: { win: "the buzzer is reached with a shield left", losses: ["shields"] },
+  swerve: { win: "the finish ring is flown through before the clock (the race); before that, the buzzer is reached with a shield left", losses: ["clock", "shields"] },
   goldrush: {
     win: "the run scores 150 or more",
     losses: ["clock"],

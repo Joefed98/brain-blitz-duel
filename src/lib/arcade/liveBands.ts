@@ -81,7 +81,7 @@ import { ST_STD_SPEC_V2, STAMPEDE_REV_DEALT } from "./stampede";
 import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V3, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT, VG_STD_SPEC_DRAG, VG_RACE_CURVE } from "./vertigo";
 import { ALLEYROLL_REV_FEEL, AR4_BAND_CURVE, AR5_STD_SPEC } from "./ringer3";
-import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC_V5 } from "./swerve2";
+import { SVR_BAND_CURVE, SVR_STD_SPEC, SWERVE_REV_RACE } from "./swerveRace";
 import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { BRINGDOWN_REV_TOUCH, BRINGDOWN2_STD_SPEC } from "./bringdown";
@@ -356,8 +356,8 @@ export const LIVE_BANDS = {
   alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_FEEL, curve: AR4_BAND_CURVE, std: AR5_STD_SPEC, born: true },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): born on the arcade standard (the unstamped lane runner had no band).
   // swerveRev 4 (22 Dec 2026, the Lance's own input and the final storm): the same parts on SV4's targets. swerveRev 5 (26 Dec 2026,
-  // the gun fires by itself) is the dealt stamp: 80, 50, 50 and 20.
-  swerve: { field: "swerveRev", rev: SWERVE_REV_LATEST, curve: SV_BAND_CURVE, std: SV_STD_SPEC_V5, born: true },
+  // the gun fires by itself): 80, 50, 50 and 20. swerveRev 6 (31 Dec 2026, the space race) is the dealt stamp: course 150, time 50.
+  swerve: { field: "swerveRev", rev: SWERVE_REV_RACE, curve: SVR_BAND_CURVE, std: SVR_STD_SPEC, born: true },
   // Gold Rush (Retro, Dec 2026): born on the arcade scoring standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
   // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (the deep dig): banked value only, one part of 200.
   goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV_DEEP, curve: stdCoreCurve(GOLDRUSH3_STD_SPEC), std: GOLDRUSH3_STD_SPEC, born: true },

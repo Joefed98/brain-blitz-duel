@@ -31,7 +31,11 @@ import {
   replaySwerveRun,
   type SwerveTap,
 } from "@/lib/duel/swerve";
-import { ARCADE_CRASH_FREEZE_MS, type SwervePuzzleData } from "@/lib/duel/types";
+import { ARCADE_CRASH_FREEZE_MS, SWERVE_RACE_TIME_MS, type SwervePuzzleData } from "@/lib/duel/types";
+import { isSvrState, SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
+import { SVR_END_MS } from "@/lib/arcade/swerveRace.renderer";
+import { replaySwerveRaceRun } from "@/lib/duel/swerveRace";
+import { SwerveRaceIntroExample, SwerveRaceStage } from "./swerveRace";
 import { haptic } from "@/lib/haptics";
 import { playWrong } from "@/lib/sound";
 
@@ -246,6 +250,8 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
 
 function Stage(props: PuzzleStageProps) {
   const rev = props.puzzle.type === "swerve" ? (props.puzzle.swerveRev ?? 0) : 0;
+  // swerveRev 6 (31 Dec 2026, the space race) plays on its own stage, swerveRace.tsx; the older stamps on the ones here.
+  if (props.puzzle.type === "swerve" && rev >= SWERVE_REV_RACE) return <SwerveRaceStage data={props.puzzle} stage={props} />;
   return rev >= SWERVE_REV_COMEBACK ? <Swerve2Stage {...props} /> : <LegacyStage {...props} />;
 }
 
@@ -443,6 +449,23 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "swerve") return null;
+  if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
+    // The race: how it ended, then what flew it.
+    const { state: s, finished, raceSeconds, flown } = replaySwerveRaceRun(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle), puzzle.best);
+    const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
+        <div className="flex flex-wrap justify-center gap-2">
+          {[count(s.burns, "burn"), count(s.rolls, "roll"), count(s.flips, "flip"), count(s.boosts, "boost")].map((pill) => (
+            <span key={pill} className="whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-sm font-bold text-foreground">{pill}</span>
+          ))}
+        </div>
+        <p className="shrink-0 text-center text-sm text-muted-foreground">
+          {finished ? `Finished in ${raceSeconds.toFixed(1)} s` : `${flown}% of the way`}, {count(s.crashes, "hit")} · same course for everyone
+        </p>
+      </div>
+    );
+  }
   if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_COMEBACK) {
     // The gallery's reveal pills: shards, near misses, Lance breaks; then how the run ended.
     const r = replaySwerve2Run(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle), puzzle.swerveRev);
@@ -480,18 +503,21 @@ export const swervePuzzle: PuzzleDefinition = {
   key: "swerve",
   name: "Swerve",
   category: "arcade",
-  timeLimitMs: (SWERVE_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
+  // The race's clock (swerveRev 6); an older deal carries no clock of its own and keeps its 60 seconds (SWERVE_TIME_MS).
+  timeLimitMs: SWERVE_RACE_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "swerve", seed: 1 }) satisfies SwervePuzzleData,
+  generate: () => ({ type: "swerve", seed: 15838, swerveRev: SWERVE_REV_RACE, best: 4200, timeLimitMs: SWERVE_RACE_TIME_MS }) satisfies SwervePuzzleData,
   check: () => false,
   revealHeading: "Your run",
-  IntroExample,
+  IntroExample: SwerveRaceIntroExample,
   Stage,
   Reveal,
   roundEnd: arcadeRoundEnd<SvState>({
     // An older deal ends as it did.
-    outcome: (s) => (s.rev >= SWERVE_REV_LANCE ? swerveOutcome(s) : null),
-    finishMs: { win: SWERVE_WIN_MS, loss: SWERVE_LOSS_MS },
+    // swerveRev 6, the race: through the ring, or short of it when the clock runs out.
+    outcome: (s) => (isSvrState(s) ? (s.done ? { result: "win" } : { result: "loss", cause: "clock" }) : s.rev >= SWERVE_REV_LANCE ? swerveOutcome(s) : null),
+    finishMs: { win: (s) => (isSvrState(s) ? SVR_END_MS : SWERVE_WIN_MS), loss: (s) => (isSvrState(s) ? SVR_END_MS : SWERVE_LOSS_MS) },
+    line: ({ extra }) => (typeof extra["raceSeconds"] !== "number" ? null : extra["finished"] === true ? `Home in ${extra["raceSeconds"].toFixed(1)} s` : `${Number(extra["flown"] ?? 0)}% of the way`),
     Box: SwerveBox,
   }),
 };

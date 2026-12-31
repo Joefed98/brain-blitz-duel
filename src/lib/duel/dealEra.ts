@@ -200,6 +200,8 @@ export const DEAL_PINS = {
   swervePreLance: { texts: false },
   /** arcade.server.ts: Swerve on swerveRev 4 (its own Fire button), before the gun that fires by itself (swerveRev 5, 26 Dec 2026). */
   swervePreAuto: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 5 (the rock field and the gun), before the space race (swerveRev 6, 31 Dec 2026). */
+  swervePreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
   vertigoPreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 2, before drag from anywhere (vertigoRev 3, 23 Dec 2026). */

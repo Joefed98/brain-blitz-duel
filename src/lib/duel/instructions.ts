@@ -8,6 +8,7 @@ import { HOMERUN_STD_SPEC_V5, HOMERUN_STD_SPEC_V7, HOMERUN_STD_SPEC_V8 } from "@
 import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V6 } from "@/lib/arcade/minigolf";
 import { poolStdSpecFor } from "@/lib/arcade/pool";
 import { PR_STD_SPEC, PR_STD_SPEC_V2 } from "@/lib/arcade/puckrush";
+import { SVR_FLY, SVR_RUN_TICKS } from "@/lib/arcade/swerveRace";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -1203,23 +1204,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("hover"),
     },
     swerve: {
-      // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the rock field in 3D.
-      goal: "Break teal rocks, collect shards.",
+      // The space race (swerveRev 6, 31 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 6").
+      goal: "Fly the course in 90 seconds.",
       how: [
-        { action: "Drag to steer:", detail: "the gun fires by itself." },
-        { action: "Fly close", detail: "past rocks to charge the Lance." },
-        { action: "Tap the blue button", detail: "to cut teal rocks in line: four pay most." },
-        { action: "Touch a rock", detail: "and you lose a shield (you have three) and whatever the Lance has charged.", helpOnly: true },
-        { action: "Teal rocks break:", detail: "a small one shatters, and a big one splits in two (on Easy it shatters too). Fly through the shards to collect them.", helpOnly: true },
-        { action: "Iron rocks", detail: "never break: dark, with no veins. Dodge them; they stop a bolt and the Lance.", helpOnly: true },
-        { action: "Near misses:", detail: "pass very close to a rock without touching it to fill one of the five parts of the Lance’s ring.", helpOnly: true },
-        { action: "The Lance:", detail: "five near misses fill the ring round the blue button. Then tap the blue button to send a beam straight ahead that breaks every teal rock on its line until iron stops it, and empties the ring. While the ring is full, the rocks the beam would cut light up. One rock pays 1, two pay 3, three pay 6, and four or more pay 10.", helpOnly: true },
-        { action: "Spend it or save it:", detail: "your gun never spends the charge, but it breaks a line of rocks one by one. Fire the Lance before the gun has eaten the line. An iron rock crosses in front of some lines: wait for it to clear.", helpOnly: true },
-        { action: "Orange rocks", detail: "with glowing cracks explode when shot. The blast shatters every teal rock near it, sets off other orange rocks, and leaves iron and your ship alone. Rocks a blast breaks spill shards but don’t count as Lance breaks.", helpOnly: true },
-        { action: "The final storm:", detail: "from 45 seconds to the end the field is thicker, more rocks drift, and more columns line up for the Lance.", helpOnly: true },
-        { action: "Relative drag:", detail: "the ship follows your finger’s movement, not its position. On a computer, the arrow keys steer, and Space or Shift fires the Lance.", helpOnly: true },
-        { action: "60 seconds", detail: "through the same seeded field for everyone in the room. The run ends early when the last shield goes.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has fewer rocks, shots that lock on (the rock’s veins flare), longer lines for the Lance and more room for a near miss; Normal adds splitting rocks and more iron; Hard adds turning clusters and iron canyons; Expert has turning clusters, drifting rocks and a debris storm, with the least room for a near miss.", helpOnly: true },
+        { action: "Left thumb", detail: "points the nose." },
+        { action: "Right thumb:", detail: "hold for the engine, lift to drift." },
+        { action: "Flick it:", detail: "sideways to roll, up to flip, down to boost." },
+        { action: "Engine on,", detail: "the ship comes round to its nose slowly: turns are wide and heavy.", helpOnly: true },
+        { action: "Engine off,", detail: "it keeps the way and the speed it had, and the nose swings free.", helpOnly: true },
+        { action: "The flip and burn:", detail: "lift your right thumb, swing the nose to where you want to go, then press. The engine throws the ship round to it, far tighter than a turn with the engine on.", helpOnly: true },
+        { action: "Roll", detail: "to go through a gap too thin for the wings. A roll close to rock gives you speed.", helpOnly: true },
+        { action: "Flip", detail: "to go up and over a ridge. A flip close to rock gives you more speed than a roll.", helpOnly: true },
+        { action: "In open space", detail: "a roll or a flip costs a little speed, and one straight after another pays less.", helpOnly: true },
+        { action: "Fly close", detail: "past rock to fill the ring round your right thumb. The closer you pass, the more it fills.", helpOnly: true },
+        { action: "The boost:", detail: "flick down once the ring is part full. A fuller ring burns longer.", helpOnly: true },
+        { action: "Hit a rock", detail: `and you lose all your speed and wait ${SVR_FLY.hold / 60} seconds, a little longer each time, up to ${SVR_FLY.holdMost / 60}.`, helpOnly: true },
+        { action: "More than one way:", detail: "blue lights mark the short way, which asks the most of you; gold and pink ones go round it. Fly anywhere you like: only rock stops you.", helpOnly: true },
+        { action: "The course", detail: `is the same for everyone in the room, and a new one every round. You have ${SVR_RUN_TICKS / 60} seconds to reach the gold ring.`, helpOnly: true },
+        { action: "On a computer:", detail: "the arrow keys point the nose, Space is the engine, A and D roll, W flips and S boosts.", helpOnly: true },
+        { action: "Levels:", detail: "each level up is faster, with thinner gaps, sharper bends, taller ridges and more rock in the way. The controls never change.", helpOnly: true },
       ],
       score: liveStdHelp("swerve"),
     },
@@ -3600,7 +3603,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   rummy: { how: "Draw a card, then throw one away." },
   safe: { how: "Tap a clue with a key on it to open it." },
   storm: { how: "Drag anywhere to move your spark." },
-  swerve: { how: "Drag to steer. Tap the blue button for the Lance." },
+  swerve: { how: "Left thumb points the nose. Hold your right for the engine, lift it to drift." },
   tents: { how: "Tap a square for a tent, again for grass." },
   tilt: { how: "Drag the dial to lean the table." },
   unblock: { how: "Slide the cars. Match each colour to its gate." },

@@ -7,6 +7,7 @@
 
 import { tdTargetsOf, TD_STREAM_POINTS, type TenDropState } from "./tenDrop";
 import { svShardsFull, SV_MARK, SV_SHIELDS } from "./swerve2";
+import { isSvrState } from "./swerveRace";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
 import { WHACK_AGREED, whackAgreedScore, whackDepthScore, whackOcText, type WhackState } from "./whack";
@@ -201,7 +202,19 @@ function freecellCosts(r: Run, s: number): ArcadeRevealData {
 const BUILDERS: Record<string, Builder> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
   // parts (svStdParts).
-  swerve: (r) => ({
+  // swerveRev 6 (31 Dec 2026, the space race): the way flown on the axis, the skills as tiles.
+  swerve: (r) => isSvrState(r["state"]) ? {
+    axis: { value: n(r, "flown"), max: 100, label: "% of the way" },
+    lines: [],
+    tiles: [
+      { label: b(r, "finished") ? "Finished in" : "Out of time", value: sec(n(r, "raceSeconds")) },
+      { label: "Burns", value: String(r["state"].burns) },
+      { label: "Rolls and flips", value: String(r["state"].rolls + r["state"].flips) },
+      { label: "Boosts", value: String(r["state"].boosts) },
+      { label: "Hits", value: String(r["state"].crashes) },
+    ],
+    outcome: b(r, "finished") ? "finish" : "time",
+  } : ({
     axis: { value: n(r, "shards"), max: svShardsFull((r["state"] as { rev?: number } | undefined)?.rev ?? 0), label: "Shards" },
     lines: [],
     tiles: [
@@ -1576,7 +1589,7 @@ export function buildArcadeReveal(type: string, run: unknown, score: number): Ar
   if (!builder || !run || typeof run !== "object") return null;
   if (type === "bastion" && (run as Run)["std"] !== true) return null;
   // Swerve: only the comeback's rounds (swerveRev 2) have a reveal; the five-lane rounds' stored extra stays as it was.
-  if (type === "swerve" && ((run as Run)["state"] as { sv?: number } | undefined)?.sv !== SV_MARK) return null;
+  if (type === "swerve" && !isSvrState((run as Run)["state"]) && ((run as Run)["state"] as { sv?: number } | undefined)?.sv !== SV_MARK) return null;
   const data = builder(run as Run, score);
   // The arcade scoring standard (arcadeStandard.ts): one line per part (core, then each feature) and the total.
   // Games scored on the standard outside ARCADE_STANDARD (revealStdParts.ts): their live stamps' parts too.

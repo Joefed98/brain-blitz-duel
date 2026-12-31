@@ -30,6 +30,7 @@ import { isCave } from "@/lib/arcade/flipCave";
 import { isRaceState, OR } from "@/lib/arcade/orbitRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
+import type { SvrState } from "@/lib/arcade/swerveRace";
 import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRECK, HR_POP_WRONG, HR_START_TICKS, isHoverRace, type HoverRaceState } from "@/lib/arcade/hoverRace";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
 import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
@@ -3302,6 +3303,47 @@ export function swerve2Sounds(): GameSounds<SvState> {
       prev = state;
     },
     stop: () => {},
+  };
+}
+
+/**
+ * Swerve's race (swerveRev 6): the engine's hum while it burns, the flip and burn, a roll and a flip and what each earned, a
+ * pass close to rock, the boost, a hit and the way back, and the line. New slots (docs/sound-cues/README.md) play a shared
+ * arcade sound until Joe's recordings; the hum is silent until then.
+ */
+export function swerveRaceSounds(): GameSounds<SvrState> {
+  let prev: SvrState | null = null;
+  const quietAll = (): void => { loopCue("swerve.engine", false); loopCue("swerve.boosting", false); };
+  return {
+    frame(state, running) {
+      beginFrame("swerve", state);
+      const flying = running && !state.done && !state.holdT;
+      loopCue("swerve.engine", flying && state.engine === 1, 0.24);
+      loopCue("swerve.boosting", flying && state.boostT > 0, 0.3);
+      if (prev && state.tick > prev.tick) {
+        if (state.crashes > prev.crashes) {
+          sfx("swerve.crash", "arc_crash");
+          feel("impact");
+        } else if (state.done && !prev.done) {
+          sfx("swerve.line", "arc_fair_sting");
+          feel("celebrate");
+        } else {
+          if (state.burns > prev.burns) sfx("swerve.burn", "arc_thruster", 0.6, 0.85, true);
+          if (state.boosts > prev.boosts) sfx("swerve.boost", "arc_laser_beam", 0.6);
+          if (state.rolls > prev.rolls) sfx("swerve.rollPaid", "arc_pickup", 0.6, 1, true);
+          else if (state.flips > prev.flips) sfx("swerve.flipPaid", "arc_pickup", 0.7, 0.85, true);
+          else if (state.rollT > 0 && !prev.rollT) sfx("swerve.roll", "arc_thruster", 0.35, 1.2, true);
+          else if (state.flipT > 0 && !prev.flipT) sfx("swerve.flip", "arc_thruster", 0.4, 1, true);
+          if (state.passes > prev.passes) sfx("swerve.pass", "swerve.nearMiss", 0.35, 1, true);
+          if (prev.holdT > 0 && !state.holdT) sfx("swerve.back", "arc_thruster", 0.4);
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      quietAll();
+      prev = null;
+    },
   };
 }
 

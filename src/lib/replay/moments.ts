@@ -158,6 +158,12 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("swerve", 1, "streak", "lance", 55, "The Lance fired"),
   fx("swerve", 2, "final", "full-shards", 80, "The core’s shards reached", "finish"),
   fx("swerve", 3, "perfect", "clean-run", 90, "Through the field without a scratch", "finish"),
+  // swerveRev 6 (31 Dec 2026, the space race): fire on its rounds only.
+  fx("swerve", 4, "streak", "flip-and-burn", 40, "A flip and burn"),
+  fx("swerve", 5, "pop", "roll-paid", 45, "A roll through rock"),
+  fx("swerve", 6, "pop", "flip-paid", 50, "A flip over a ridge"),
+  fx("swerve", 7, "streak", "race-boost", 35, "A boost"),
+  fx("swerve", 8, "final", "finish-ring", 90, "Through the finish ring", "finish"),
   // Touchdown (Dec 2026): TOUCHDOWN_FX in touchdown.renderer.ts.
   fx("touchdown", 0, "streak", "pad-landed", 40, "A pad landed"),
   fx("touchdown", 1, "clear", "every-pad", 80, "Every pad landed", "finish"),
