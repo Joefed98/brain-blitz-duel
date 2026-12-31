@@ -28,19 +28,18 @@ else. Older rounds, whose points differ, say nothing.
 | took the lead | every arcade game | the live scores, once a lead has lasted long enough for everyone to have been heard |
 | finished | every game | the stored result (`submitted_round`) |
 | is out | Breaker, Rally, Wavefront, Fission, Meteor, Spacewalk, Pinball, High Rise, Swerve, Outpost | the player's own stored result, sent as `o` in their next packet |
-| lost the base; was struck down; had a meltdown; crashed two planes | Iron Wall; The Storm; The Reactor; Landing Lights | the same |
+| lost the base; was struck down; crashed two planes | Iron Wall; The Storm; Landing Lights | the same |
 | reached the final sprint | Hover | position; rooms only |
 | started the last lap | Apex | position; rooms only |
 | is near the finish | Grappler, Vertigo | progress; rooms only |
 | is near the summit | Moon Climb | progress; rooms only |
 | reached the last checkpoint | Orbit | progress; rooms only |
 | banked a big haul | Gold Rush | one rise of the score |
-| made a double | Swish | one rise of the score |
-| hit the top corner | Top Bins | the total |
-| hit the gold cup | Ringer | one rise of the score |
 | built 30 floors | High Rise | the score |
 
 A game with no room for the strip (below) shows none of these.
+
+The games retired on 31 Dec 2026 say nothing of their own; their lines are commented out in `rules.ts` for a return.
 
 Swish and Ringer are read from how far a score rose between two packets. In a big room packets are four seconds apart and most
 rises could be made more than one way, so those two lines appear mostly in rooms of up to four. A sent moment would fix that.
