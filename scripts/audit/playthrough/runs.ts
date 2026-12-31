@@ -117,7 +117,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   storm: async (_p, l, s) => ({ events: full((await import("../../storm-oracle")).stormThreeRun(s, l).events) }),
   chargebank: async (_p, l, s) => { const { steadyRun } = await import("../../chargebank2-lib"); const r: any = steadyRun(s, l); return { events: full(r.events ?? ofRaw(r.raw)) }; },
   vertigo: async (_p, l, s) => ({ events: full(((await import("../../vertigo-drag-deal")).vertigoDragProof(s, l, "drag") as any).events) }),
-  swerve: async (p, l, s) => ({ events: full((await import("../../swerve2-oracle")).swerve2OracleRun(s, l, p.swerveRev).events) }),
+  swerve: async (_p, l, s) => ({ events: full((await import("../../swerve-race/proofs")).proofRun(l as never, s)) }),
   divide: async (_p, l, s) => { const r: any = (await import("../../divide2-lib")).deepRun(s, l); return { events: full(r.events) }; },
   onebolt: async (_p, l, s) => ({ events: full((await import("../../onebolt-lib")).proveRun(s, l)!.events) }),
   hitme: async (_p, l, s) => ({ events: full((await import("../../hitme-lib")).proveRun(s, l).events) }),

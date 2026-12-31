@@ -30,3 +30,4 @@ export const SVR_LEVELS: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
   hard: { base: 57, slot: 305, sharp: 106, gap: 36, clear: 620, wide: 34, bends: 4, needles: 3, ridges: 2, ridge: 580 },
   expert: { base: 62, slot: 285, sharp: 112, gap: 32, clear: 560, wide: 32, bends: 5, needles: 3, ridges: 2, ridge: 620 },
 };
+export const svrLevelOf = (level?: string | null): SvrLevel => (level === "easy" || level === "hard" || level === "expert" ? level : "normal");

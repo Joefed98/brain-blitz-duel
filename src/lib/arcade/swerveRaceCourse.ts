@@ -7,7 +7,7 @@
  * A rock is one or more chipped balls (a big one and a few lumps in its skin), so what is drawn is what is hit. Nothing here reads a
  * clock or a phone: the same seed and level always give the same course.
  */
-import { SVR_LEVELS, type SvrLevel, type SvrLevelSettings } from "./swerveRaceLevels";
+import { SVR_LEVELS, svrLevelOf, type SvrLevel, type SvrLevelSettings } from "./swerveRaceLevels";
 import { isqrt, rngStep, rngValue } from "./engine";
 import { icos, isin } from "./trig";
 
@@ -78,9 +78,8 @@ export interface SvrCourse {
   cells: Map<number, SvrRock[]>;
 }
 
-export { SVR_LEVELS, type SvrLevel, type SvrLevelSettings };
+export { SVR_LEVELS, svrLevelOf, type SvrLevel, type SvrLevelSettings };
 export const SVR_LEVEL_NAMES: readonly SvrLevel[] = ["easy", "normal", "hard", "expert"];
-export const svrLevelOf = (level?: string | null): SvrLevel => (level === "easy" || level === "hard" || level === "expert" ? level : "normal");
 
 const Q = 65536;
 const DEG = (d: number): number => Math.round((d * Q) / 360);

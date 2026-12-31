@@ -122,7 +122,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Tight Fit (Pattern, new 27 Dec 2026) | `tightfit` | `tightFitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Pattern | [tightfit.md](tightfit.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 4 (the agreed gameplay, 22 Dec 2026; 3 the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 11 (30 Dec 2026, the double jump flips; 9, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
-| Swerve | `swerve` | `swerveRev` 5 (26 Dec 2026, the gun fires by itself and a beam pays by its cut: Shards 80, Near misses 50, Lance breaks 50, Untouched 20; 4, 22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
+| Swerve | `swerve` | `swerveRev` 6 (31 Dec 2026, the space race: Course 150, Time 50; 2 to 5, the rock field and the gun, for stored rounds; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | Swallow the Sun | `swallow` | `swallowRev` 2 (30 Dec 2026, the thumb steers; born on 1) | Retro | [swallow.md](swallow.md) |

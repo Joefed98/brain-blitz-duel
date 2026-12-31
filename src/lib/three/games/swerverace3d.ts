@@ -13,7 +13,7 @@ import {
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { SVR_CUTS, SVR_RIDGE, SVR_SLOT } from "@/lib/arcade/swerveRaceCourse";
-import { drawSvrOverlay, svrCamera, svrMark, svrNewView, svrScene, svrSee, type SvrView } from "@/lib/arcade/swerveRace.renderer";
+import { drawSvrOverlay, SVR_SHIP, svrCamera, svrMark, svrNewView, svrScene, svrSee, type SvrView } from "@/lib/arcade/swerveRace.renderer";
 import { svrLiveView } from "@/lib/arcade/swerveRace.live";
 import { isSvrState, type SvrState } from "@/lib/arcade/swerveRace";
 import { createHost } from "../host";
@@ -120,7 +120,7 @@ const CUTS = [{ from: 0.16, detail: 22, room: 90 }, { from: 0.045, detail: 9, ro
 /** The hull's paint: today's orange, its panels, vents and stripe. Across −3.4 to 3.4 m, down from the nose to the tail over 5.2 m. */
 function hullPaint(): CanvasTexture {
   return paint(1024, 1024, (g) => {
-    const R = stream(9), X = (m: number): number => 512 + m * 150, Y = (z: number): number => (2.8 - z) * 197, f = g.createLinearGradient(0, 0, 0, 1024);
+    const R = stream(9), X = (m: number): number => 512 + m * 150, Y = (z: number): number => (SVR_SHIP.nose + 0.06 - z) * 187, f = g.createLinearGradient(0, 0, 0, 1024);
     f.addColorStop(0, "#FFB63A"); f.addColorStop(0.6, "#F39A1C"); f.addColorStop(1, "#CF6F10"); // design-lint-ignore: 3D game art
     g.fillStyle = f; g.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${R() > 0.5 ? "255,220,140" : "120,50,0"},${0.03 + R() * 0.07})`; g.fillRect(R() * 1024, R() * 1024, 4 + R() * 60, 2 + R() * 8); }
@@ -139,15 +139,15 @@ function hullPaint(): CanvasTexture {
 
 /** The ship, nose to +z, up +y, 6.25 m from tip to tip, as SVR_HULL has it. */
 function buildShip(dot: Texture): { ship: Group; flames: Group[]; cores: Mesh[]; halos: Sprite[] } {
-  const ship = new Group(), U = 40, C = 16, half = 3.1;
-  const lead = (u: number): number => 2.6 - 3.3 * Math.pow(Math.abs(u), 0.92), tail = (u: number): number => -1.75 - 0.55 * Math.abs(u) + (Math.abs(u) < 0.3 ? 0.25 * (1 - Math.abs(u) / 0.3) : 0);
+  const ship = new Group(), U = 40, C = 16, half = SVR_SHIP.half;
+  const lead = (u: number): number => SVR_SHIP.nose - 0.12 - 3.55 * Math.pow(Math.abs(u), 0.92), tail = (u: number): number => -1.75 - 0.55 * Math.abs(u) + (Math.abs(u) < 0.3 ? 0.25 * (1 - Math.abs(u) / 0.3) : 0);
   const pos: number[] = [], uv: number[] = [], ix: number[] = [];
   for (const top of [1, -1]) {
     const o = pos.length / 3;
     for (let i = 0; i <= U; i++) for (let j = 0; j <= C; j++) {
       const u = (i / U) * 2 - 1, k = j / C, z = mix(lead(u), tail(u), k), h = (0.62 * Math.pow(1 - Math.abs(u), 1.7) + 0.09) * Math.pow(Math.sin(Math.PI * clamp(k * 0.86 + 0.07)), 0.62);
       pos.push(u * half, h * (top > 0 ? 1 : 0.55) * top - 0.16 * Math.abs(u) ** 2, z);
-      uv.push(0.5 + (u * half * 150) / 1024, 1 - ((2.8 - z) * 197) / 1024);
+      uv.push(0.5 + (u * half * 150) / 1024, 1 - ((SVR_SHIP.nose + 0.06 - z) * 187) / 1024);
     }
     for (let i = 0; i < U; i++) for (let j = 0; j < C; j++) { const a = o + i * (C + 1) + j, b = a + C + 1; ix.push(...(top > 0 ? [a, a + 1, b, b, a + 1, b + 1] : [a, b, a + 1, b, b + 1, a + 1])); }
   }
@@ -156,7 +156,7 @@ function buildShip(dot: Texture): { ship: Group; flames: Group[]; cores: Mesh[];
   ship.add(new Mesh(wing, new MeshPhongMaterial({ map: hullPaint(), shininess: 70, specular: "#6B5230", side: DoubleSide }))); // design-lint-ignore: 3D game art
   const navy = new MeshPhongMaterial({ color: "#1B2B52", shininess: 140, specular: "#9FC4FF" }), white = new MeshPhongMaterial({ color: "#E9EEF8", emissive: "#8FA8D8", emissiveIntensity: 0.5 }); // design-lint-ignore: 3D game art
   const glass = new Mesh(new SphereGeometry(0.36, 24, 16), navy); glass.scale.set(1, 0.85, 2); glass.position.set(0, 0.42, 1.05); ship.add(glass);
-  const nose = new Mesh(new SphereGeometry(0.13, 12, 8), white); nose.position.set(0, 0, 2.65); ship.add(nose);
+  const nose = new Mesh(new SphereGeometry(0.13, 12, 8), white); nose.position.set(0, 0, SVR_SHIP.nose - 0.13); ship.add(nose);
   const flame = paint(32, 256, (g) => {
     for (let y = 0; y < 256; y++) {
       const k = y / 256, f = g.createLinearGradient(0, 0, 32, 0), a = Math.pow(1 - k, 1.4), h = 0.5 * (1 - k * 0.72);
@@ -166,14 +166,14 @@ function buildShip(dot: Texture): { ship: Group; flames: Group[]; cores: Mesh[];
   });
   const flames: Group[] = [], cores: Mesh[] = [], halos: Sprite[] = [];
   for (const e of [-1, 1]) {
-    const pod = new Mesh(new CylinderGeometry(0.42, 0.5, 1.5, 24).rotateX(Math.PI / 2), navy); pod.position.set(e * 0.72, 0.16, -1.5);
-    const ring = new Mesh(new TorusGeometry(0.47, 0.07, 10, 28), new MeshPhongMaterial({ color: "#5B6D96", shininess: 120 })); ring.position.set(e * 0.72, 0.16, -2.25); // design-lint-ignore: 3D game art
+    const pod = new Mesh(new CylinderGeometry(0.42, 0.5, 1.8, 24).rotateX(Math.PI / 2), navy); pod.position.set(e * 0.72, 0.16, SVR_SHIP.tail + 0.95);
+    const ring = new Mesh(new TorusGeometry(0.47, 0.07, 10, 28), new MeshPhongMaterial({ color: "#5B6D96", shininess: 120 })); ring.position.set(e * 0.72, 0.16, SVR_SHIP.tail + 0.07); // design-lint-ignore: 3D game art
     const fin = new Mesh(new BoxGeometry(0.07, 0.75, 0.7), new MeshPhongMaterial({ color: "#1A2440" })); fin.position.set(e * 1.95, 0.3, -1.4); // design-lint-ignore: 3D game art
     const tip = new Mesh(new BoxGeometry(0.16, 0.16, 0.7), white); tip.position.set(e * 3.05, -0.16, -1.2);
     const f = new Group();
     for (const r of [0, Math.PI / 2]) { const m = new Mesh(new PlaneGeometry(1, 1).translate(0, -0.5, 0).rotateX(Math.PI / 2), new MeshBasicMaterial({ map: flame, transparent: true, depthWrite: false, blending: AdditiveBlending, side: DoubleSide })); m.rotation.z = r; f.add(m); }
-    f.position.set(e * 0.72, 0.16, -2.28);
-    const core = new Mesh(new CircleGeometry(0.4, 24).rotateY(Math.PI), new MeshBasicMaterial({ color: "#FFFFFF" })); core.position.set(e * 0.72, 0.16, -2.27);
+    f.position.set(e * 0.72, 0.16, SVR_SHIP.tail + 0.03);
+    const core = new Mesh(new CircleGeometry(0.4, 24).rotateY(Math.PI), new MeshBasicMaterial({ color: "#FFFFFF" })); core.position.set(e * 0.72, 0.16, SVR_SHIP.tail + 0.04);
     const halo = new Sprite(new SpriteMaterial({ map: dot, color: "#5AA8FF", transparent: true, depthWrite: false, blending: AdditiveBlending })); halo.position.set(e * 0.72, 0.16, -2.5); // design-lint-ignore: 3D game art
     ship.add(pod, ring, fin, tip, f, core, halo);
     flames.push(f); cores.push(core); halos.push(halo);

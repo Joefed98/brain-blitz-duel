@@ -58,7 +58,7 @@ import { ST_CHECKPOINT_INTERVAL, stCheckpoint } from "@/lib/arcade/stampede";
 import { SNAKE_CHECKPOINT_INTERVAL, snakeCheckpoint } from "@/lib/arcade/snake";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
 import { STORM_CHECKPOINT_INTERVAL, stormCheckpoint } from "@/lib/arcade/storm";
-import { SV_CHECKPOINT_INTERVAL, svCheckpoint } from "@/lib/arcade/swerve2";
+import { SVR_CHECKPOINT_INTERVAL, svrCheckpoint } from "@/lib/arcade/swerveRace";
 import { SWING_CHECKPOINT_INTERVAL, swingCheckpoint } from "@/lib/arcade/swing";
 import { TD_CHECKPOINT_INTERVAL as TD_TEN, tenDropCheckpoint } from "@/lib/arcade/tenDrop";
 import { TILT_CHECKPOINT_INTERVAL, tiltCheckpoint } from "@/lib/arcade/tilt";
@@ -118,7 +118,7 @@ import { encodeSlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeStampedeRun } from "@/lib/duel/stampede";
 import { encodeSnakeRun } from "@/lib/duel/snake";
 import { encodeStormRun } from "@/lib/duel/storm";
-import { encodeSwerve2Run } from "@/lib/duel/swerve2";
+import { encodeSwerveRaceRun } from "@/lib/duel/swerveRace";
 import { encodeSwingRun } from "@/lib/duel/swing";
 import { encodeTenDropRun } from "@/lib/duel/tenDrop";
 import { encodeTiltRun } from "@/lib/duel/tilt";
@@ -152,7 +152,7 @@ interface PhoneLog {
 
 export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   hover: { stage: "hoverRace", names: ["hoverRaceCheckpoint", "HR_CHECKPOINT_INTERVAL", "encodeHoverRaceRun"], checkpoint: hoverRaceCheckpoint, interval: HR_CHECKPOINT_INTERVAL, encode: (run) => encodeHoverRaceRun(run) },
-  swerve: { stage: "swerve", names: ["svCheckpoint", "SV_CHECKPOINT_INTERVAL", "encodeSwerve2Run"], checkpoint: svCheckpoint, interval: SV_CHECKPOINT_INTERVAL, encode: (run) => encodeSwerve2Run(run) },
+  swerve: { stage: "swerveRace", names: ["svrCheckpoint", "SVR_CHECKPOINT_INTERVAL", "encodeSwerveRaceRun"], checkpoint: svrCheckpoint, interval: SVR_CHECKPOINT_INTERVAL, encode: (run) => encodeSwerveRaceRun(run) },
   skyline: { stage: "skyline", names: ["skylineCheckpoint", "SKYLINE_CHECKPOINT_INTERVAL", "encodeSkylineRun"], checkpoint: skylineCheckpoint, interval: SKYLINE_CHECKPOINT_INTERVAL, encode: (run) => encodeSkylineRun(run) },
   bintoss: { stage: "binToss", names: ["binTossCheckpoint", "BINTOSS_CHECKPOINT_INTERVAL", "encodeBinTossRun"], checkpoint: binTossCheckpoint, interval: BINTOSS_CHECKPOINT_INTERVAL, encode: (run) => encodeBinTossRun(run) },
   bullseye: { stage: "bullseye", names: ["fpCheckpoint", "FP_CHECKPOINT_INTERVAL", "encodeFlight10Run"], checkpoint: fpCheckpoint, interval: FP_CHECKPOINT_INTERVAL, encode: (run) => encodeFlight10Run(run) },

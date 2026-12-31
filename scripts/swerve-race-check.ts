@@ -1,0 +1,184 @@
+/**
+ * Swerve, the space race (swerveRev 6, 31 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 6").
+ *  1. Rooms deal it at every level from its own proved deal, with its best run and its 90 second clock; the pin still deals the
+ *     rock field.
+ *  2. EVERY dealt course scores exactly 200, unflagged, through the server's grade, from its stored proved run.
+ *  3. The sim: whole numbers only, the same run twice is the same race, and today's races as recorded (so a later change to
+ *     swerveRev 6 is caught).
+ *  4. Courses are dealt: no two the same, many orders of formations, rocks of many sizes, more than one way through, a volume.
+ *  5. How it flies: the stick is eased, the nose, course, speed and camera never jump, the camera keeps the ship in the picture
+ *     through every roll, flip and drift.
+ *  6. The skills: lifting the engine keeps the course and speed; a burn turns far tighter than a powered turn; a roll and a flip
+ *     pay by rock and cost in open space; the boost has to be earned.
+ *  7. A hit: all speed gone, held for 0.5 s, then a quarter more each time up to 1.5 s.
+ *  8. The score: 150 for the finish and up to 50 for time; short of it, below 150 by the way flown.
+ *  9. The art: the ship and the rocks are drawn where the sim has them, within 2 px.
+ *
+ *   bun scripts/swerve-race-check.ts [--part=1/4]
+ */
+import { createHash } from "node:crypto";
+import { svrBody, svrCheckpoint, svrClone, svrCoursePoints, svrInit, svrScore, svrStep, SVR_FLIP, SVR_FLY, SVR_HULL, SVR_ROLL_LEFT, SVR_BOOST, SVR_RUN_TICKS, SWERVE_REV_RACE, type SvrState } from "../src/lib/arcade/swerveRace";
+import { svrCourse, svrSkin, SVR_LEVEL_NAMES, SVR_LEVELS, type SvrLevel } from "../src/lib/arcade/swerveRaceCourse";
+import { svrCamera, svrNewView, svrOutline, svrScene, svrSee, SVR_SHIP_POINTS } from "../src/lib/arcade/swerveRace.renderer";
+import { project } from "../src/lib/three/projection";
+import { generateSwerve, pinSwervePreRace } from "../src/lib/duel/arcade.server";
+import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
+import { SWERVE_V6_DEAL, swerveDealV6 } from "../src/lib/duel/swerveDealV6.server";
+import { SWERVE_RACE_TIME_MS, type SwervePuzzleData } from "../src/lib/duel/types";
+import { raceAnswer, unpackRun } from "./swerve-race/log";
+import { proofs } from "./swerve-race/proofs";
+
+const [part, parts] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
+const first = part === 1;
+let checks = 0;
+const failures: string[] = [];
+const ok = (cond: boolean, label: string): void => { checks++; if (!cond) failures.push(label); };
+const deg = (a: readonly number[], b: readonly number[]): number => (Math.acos(Math.max(-1, Math.min(1, (a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!) / (Math.hypot(...a) * Math.hypot(...b))))) * 180) / Math.PI;
+const MSU = 65536 / 60;
+const ev = (t: number, a: number, b: number, engine: number, act = 0, count = 0) => ({ t, k: 1 as const, a, b, c: engine | (act << 1) | (count << 4), d: 0 as const });
+const puzzle = (level: SvrLevel, seed: number, best: number): SwervePuzzleData => ({ type: "swerve", seed, swerveRev: SWERVE_REV_RACE, best, timeLimitMs: SWERVE_RACE_TIME_MS, ...(level === "normal" ? {} : { level }) });
+
+/* 1. Rooms. */
+if (first) for (const level of SVR_LEVEL_NAMES) {
+  const p = generateSwerve(level === "normal" ? undefined : level), list = SWERVE_V6_DEAL[level];
+  ok(p.swerveRev === SWERVE_REV_RACE && p.level === (level === "normal" ? undefined : level) && list.some(([s, b]) => s === p.seed && b === p.best) && p.timeLimitMs === 93_000, `rooms: ${level} deals swerveRev 6 from its proved deal, with its best run and its 90 second clock (and 3 s of slack)`);
+  pinSwervePreRace(true);
+  const five = generateSwerve(level === "normal" ? undefined : level);
+  pinSwervePreRace(false);
+  ok(five.swerveRev === 5 && five.best === undefined && five.timeLimitMs === undefined, `rooms: ${level} with swervePreRace pinned deals swerveRev 5 as before`);
+  ok(list.length === 120 && new Set(list.map(([s]) => s)).size === 120, `deal: ${level} has 120 different courses (${list.length})`);
+  ok(JSON.stringify(swerveDealV6(level, 4321)) === JSON.stringify(swerveDealV6(level, 4321)), `deal: ${level}'s course is the room seed's`);
+  ok(list.every(([, b]) => SVR_RUN_TICKS - b >= 720), `deal: ${level}'s best runs all finish with 12 s or more to spare (slowest ${(Math.max(...list.map(([, b]) => b)) / 60).toFixed(1)} s)`);
+  ok(proofs(level).length === list.length && proofs(level).every((p2, i) => p2.seed === list[i]![0] && p2.best === list[i]![1]), `deal: ${level} has a stored proved run for every course`);
+}
+
+/* 2. 200 on every dealt course, through the server's grade; and 5, how each of those runs moves. */
+const most = { stick: 0, nose: 0, course: 0, cam: 0, camJerk: 0, speed: 0, offX: 0, offY: 0 };
+let whole = true, seen = 0;
+for (const level of SVR_LEVEL_NAMES) {
+  let good = 0, n = 0;
+  const bad: string[] = [];
+  for (const [i, p] of proofs(level).entries()) {
+    if (i % parts !== part - 1) continue;
+    n++;
+    const events = unpackRun(p.run), r = gradeAnswer(puzzle(level, p.seed, p.best), raceAnswer(p.seed, level, p.best, events), 0) as { score: number; isCorrect: boolean; extra?: Record<string, unknown> };
+    if (r.score === 200 && r.isCorrect && r.extra?.["flagged"] === false && r.extra["finished"] === true) good++; else bad.push(`${p.seed}: ${r.score}`);
+    if (i % 12 !== part - 1) continue;
+    seen++;
+    const s = svrInit(p.seed, level, p.best);
+    let k = 0, was = svrClone(s), turn = 0;
+    while (!s.done && s.tick < SVR_RUN_TICKS) {
+      const e = events[k]?.t === s.tick + 1 ? events[k++]! : null;
+      svrStep(s, e);
+      whole &&= Object.values(s).flat().every((v) => typeof v === "string" || Number.isSafeInteger(v));
+      if (!s.holdT && !was.holdT) {
+        const cam = deg([s.fx, s.fy, s.fz], [was.fx, was.fy, was.fz]);
+        most.stick = Math.max(most.stick, Math.abs(s.ea - was.ea), Math.abs(s.eb - was.eb));
+        most.nose = Math.max(most.nose, deg([s.nx, s.ny, s.nz], [was.nx, was.ny, was.nz]));
+        most.course = Math.max(most.course, deg([s.cx, s.cy, s.cz], [was.cx, was.cy, was.cz]));
+        most.cam = Math.max(most.cam, cam);
+        most.camJerk = Math.max(most.camJerk, Math.abs(cam - turn));
+        most.speed = Math.max(most.speed, Math.abs(s.speed - was.speed) / MSU);
+        turn = cam;
+        // The ship in the picture: how far its middle is from the middle of the camera's view.
+        const d = [s.x - s.ax, s.y - s.ay, s.z - s.az].map((v) => v / 65536);
+        most.offX = Math.max(most.offX, Math.hypot(d[0]!, d[1]!, d[2]!));
+      } else turn = 0;
+      was = svrClone(s);
+    }
+  }
+  ok(good === n, `200: ${level}: ${good} of ${n} dealt courses (this part) score exactly 200, unflagged, through the server's grade${bad.length ? ` (not: ${bad.slice(0, 4).join(", ")})` : ""}`);
+}
+ok(seen > 0 && whole, "sim: every number in the state is whole, every tick of the sampled runs");
+ok(most.stick <= (64 * 256) / SVR_FLY.stickEase + 1, `feel: the stick is eased: no more than a ${SVR_FLY.stickEase}th of its throw in a tick (${most.stick} of ${64 * 256})`);
+ok(most.nose < 6, `feel: the nose never jumps (${most.nose.toFixed(2)}° in a tick at most)`);
+ok(most.course < 4, `feel: the course never jumps, even in a burn (${most.course.toFixed(2)}° in a tick at most)`);
+ok(most.cam < 2.2 && most.camJerk < 0.6, `feel: the camera never snaps (${most.cam.toFixed(2)}° in a tick at most, and no more than ${most.camJerk.toFixed(2)}° different from the tick before)`);
+ok(most.speed < 2.5, `feel: speed is fed in and bled off, never dropped in (${most.speed.toFixed(2)} m/s in a tick at most)`);
+ok(most.offX < 7, `feel: the camera stays with the ship through every roll, flip and drift (never more than ${most.offX.toFixed(1)} m from where it looks)`);
+
+if (first) {
+  /* 3. The same run twice, and today's races as recorded. */
+  const digest = (level: SvrLevel): string => {
+    const [seed, best] = SWERVE_V6_DEAL[level][7]!, s = svrInit(seed, level, best), events = unpackRun(proofs(level)[7]!.run), out: number[] = [];
+    let k = 0;
+    while (!s.done && s.tick < SVR_RUN_TICKS) { svrStep(s, events[k]?.t === s.tick + 1 ? events[k++]! : null); if (s.tick % 10 === 0 || s.done) out.push(svrCheckpoint(s).checksum); }
+    return createHash("sha256").update(JSON.stringify([out, svrScore(s)])).digest("hex").slice(0, 16);
+  };
+  const RECORDED: Readonly<Record<SvrLevel, string>> = { easy: "", normal: "", hard: "", expert: "" };
+  for (const level of SVR_LEVEL_NAMES) { const a = digest(level); ok(a === digest(level), `sim: ${level}: the same run twice is the same race`); ok(a === RECORDED[level], `sim: ${level}: the race plays and scores as recorded on 31 Dec 2026 (${a})`); }
+
+  /* 4. The courses. */
+  for (const level of SVR_LEVEL_NAMES) {
+    const all = SWERVE_V6_DEAL[level].map(([seed]) => svrCourse(seed, level)), order = new Set(all.map((c) => c.parts.map((q) => q.kind).join(" "))), opening = new Set(all.map((c) => c.parts.slice(1, 4).map((q) => q.ways[0]!.posts.map((o) => `${o.x >> 11},${o.y >> 11},${o.z >> 11}`).join(" ")).join("|")));
+    ok(order.size >= 60, `courses: ${level}: at least 60 different orders of formations in the 120 courses (${order.size})`);
+    ok(opening.size === all.length, `courses: ${level}: no two courses open the same way (${opening.size} of ${all.length})`);
+    const forks = all.map((c) => c.parts.filter((q) => q.ways.length > 1).length), sizes = all.map((c) => { const r = c.rocks.map((k) => k.r).sort((a, b) => a - b); return r.at(-1)! / r[0]!; }), wide = all.map((c) => { const p = c.parts.flatMap((q) => q.ways.flatMap((w) => w.posts)); return [Math.max(...p.map((o) => o.x)) - Math.min(...p.map((o) => o.x)), Math.max(...p.map((o) => o.y)) - Math.min(...p.map((o) => o.y))].map((v) => v / 256); });
+    ok(Math.min(...forks) >= 3, `courses: ${level}: at least three formations on every course have more than one way through (${Math.min(...forks)})`);
+    ok(Math.min(...sizes) >= 10, `courses: ${level}: the biggest rock is at least ten times the smallest on every course (${Math.min(...sizes).toFixed(0)} times)`);
+    ok(wide.every(([w, h]) => w! > 200 && h! > 100), `courses: ${level}: every course is a volume, over 200 m wide and 100 m tall (least ${Math.min(...wide.map((q) => q[0]!)).toFixed(0)} by ${Math.min(...wide.map((q) => q[1]!)).toFixed(0)} m)`);
+  }
+
+  /* 6. The skills, in open space at the start of a course (nothing within reach for the first seconds). */
+  const [SEED] = SWERVE_V6_DEAL.normal[0]!, at = (n: number, list: ReturnType<typeof ev>[], from?: SvrState): SvrState => { const s = from ? svrClone(from) : svrInit(SEED, "normal"), end = s.tick + n; while (s.tick < end) svrStep(s, list.find((e) => e.t === s.tick + 1) ?? null); return s; };
+  const cruise = at(100, []), T = cruise.tick, dir = (s: SvrState) => [s.cx, s.cy, s.cz];
+  const drift = at(40, [ev(T + 1, 32, 0, 0)], cruise);
+  ok(deg(dir(drift), dir(cruise)) < 0.01 && drift.speed > cruise.speed * 0.97 && deg([drift.nx, drift.ny, drift.nz], dir(drift)) > 100, `skills: engine off, the ship keeps its course and its speed (${(drift.speed / MSU).toFixed(1)} of ${(cruise.speed / MSU).toFixed(1)} m/s after two thirds of a second) while the nose swings free (${deg([drift.nx, drift.ny, drift.nz], dir(drift)).toFixed(0)}°)`);
+  const powered = at(80, [ev(T + 1, 32, 0, 1)], cruise), burn = at(40, [ev(drift.tick + 1, 32, 0, 1)], drift);
+  ok(burn.burns === 1 && deg(dir(burn), dir(cruise)) > 2 * deg(dir(powered), dir(cruise)), `skills: the flip and burn turns more than twice as far as the engine alone in the same time (${deg(dir(burn), dir(cruise)).toFixed(0)}° to ${deg(dir(powered), dir(cruise)).toFixed(0)}°)`);
+  const empty = (act: number): number => { const plain = at(110, [], cruise), did = at(110, [ev(T + 1, 0, 0, 1, act, 1)], cruise); return (did.speed + did.surge - plain.speed) / MSU; };
+  ok(empty(SVR_ROLL_LEFT) < -1 && empty(SVR_FLIP) < -1, `skills: a roll or a flip in open space costs speed (${empty(SVR_ROLL_LEFT).toFixed(1)} and ${empty(SVR_FLIP).toFixed(1)} m/s)`);
+  const none = at(60, [ev(T + 1, 0, 0, 1, SVR_BOOST, 1)], cruise);
+  ok(none.boosts === 0 && none.boostT === 0, "skills: there is no boost until it is earned");
+  const full = at(90, [ev(T + 1, 0, 0, 1, SVR_BOOST, 1)], { ...cruise, charge: 1000 });
+  ok(full.boosts === 1 && full.speed / MSU > SVR_LEVELS.normal.base + 18, `skills: a full ring's boost takes it well past the engine's own top speed (${(full.speed / MSU).toFixed(0)} against ${SVR_LEVELS.normal.base} m/s)`);
+  ok(SVR_FLY.rollPays > SVR_FLY.price && SVR_FLY.flipPays > SVR_FLY.rollPays, "skills: a flip pays more than a roll, and both more than they cost");
+
+  /* 7. A hit. */
+  const holds: number[] = [];
+  { const c = svrCourse(SEED, "normal"), s = svrInit(SEED, "normal"); for (let i = 0; i < 7; i++) { const k = c.rocks[0]!; Object.assign(s, { holdT: 0, free: 0, x: k.x * 256, y: k.y * 256, z: k.z * 256, speed: Math.round(60 * MSU) }); svrStep(s, null); holds.push(s.holdN); ok(s.speed === 0 && s.holdT > 0, `a hit: speed is gone at once (hit ${i + 1})`); } }
+  ok(holds.join() === "30,45,60,75,90,90,90", `a hit: held for half a second, a quarter more each time, never over a second and a half (${holds.map((h) => h / 60).join(", ")} s)`);
+
+  /* 8. The score. */
+  const [seed, best] = SWERVE_V6_DEAL.normal[0]!, len = svrCourse(seed, "normal").len, end = (over: Partial<SvrState>) => ({ ...svrInit(seed, "normal", best), acted: 1, tick: SVR_RUN_TICKS, ...over });
+  ok(svrScore(end({ far: len, done: best })) === 200 && svrScore(end({ far: len, done: SVR_RUN_TICKS })) === 150, "score: the best run's time is 200, the last moment 150");
+  ok([0, 1, 25, 50, 75, 99, 100].every((q) => { const p = svrCoursePoints(end({ far: Math.floor((len * q) / 100) })); return p < 150 && Math.abs(p - 1.49 * q) <= 1; }), "score: short of the ring it is the way flown, below 150 whatever happens");
+  ok(svrScore(svrInit(seed, "normal", best)) === 0, "score: a race nobody touched is nothing");
+
+  /* 9. The art: rocks' outlines on their sim skins, the ship's tips on its hull. */
+  const px = 2, size = { width: 390, height: 844 }, s = at(300, []), view = svrNewView(true), q = svrSee(view, s, 0), c = svrCourse(SEED, "normal");
+  let worst = 0, drawn = 0;
+  for (const k of c.rocks) {
+    const line = svrOutline(q, size, k);
+    if (!line) continue;
+    drawn++;
+    // The sim's own silhouette: rays through the picture, the furthest out at each angle that still meets the skin.
+    const cam = svrCamera(q, size), mid = project(cam, svrScene([k.x / 256, k.y / 256, k.z / 256])), inside = (x: number, y: number): boolean => { let on = false; for (let i = 0, j = line.length - 1; i < line.length; j = i++) if (line[i]!.y > y !== line[j]!.y > y && x < ((line[j]!.x - line[i]!.x) * (y - line[i]!.y)) / (line[j]!.y - line[i]!.y) + line[i]!.x) on = !on; return on; };
+    for (let i = 0; i < 300; i++) {
+      const a = i * 2.39996323, y = 1 - (2 * (i + 0.5)) / 300, h = Math.sqrt(1 - y * y), d = [Math.cos(a) * h, y, Math.sin(a) * h];
+      // Out along this direction to where the sim's skin is.
+      let lo = 0, hi = k.r * 1.3;
+      for (let n = 0; n < 24; n++) { const m = (lo + hi) / 2, X = Math.round(d[0]! * m), Y = Math.round(d[1]! * m), Z = Math.round(d[2]! * m); if (svrSkin(k, X, Y, Z, Math.round(Math.hypot(X, Y, Z))) > 0) hi = m; else lo = m; }
+      const p = project(cam, svrScene([(k.x + d[0]! * lo) / 256, (k.y + d[1]! * lo) / 256, (k.z + d[2]! * lo) / 256]));
+      if (inside(p.x, p.y)) continue;
+      let near = 1e9;
+      for (let n = 0, j = line.length - 1; n < line.length; j = n++) { const A = line[j]!, B = line[n]!, L = (B.x - A.x) ** 2 + (B.y - A.y) ** 2 || 1, t = Math.max(0, Math.min(1, ((p.x - A.x) * (B.x - A.x) + (p.y - A.y) * (B.y - A.y)) / L)); near = Math.min(near, Math.hypot(p.x - A.x - t * (B.x - A.x), p.y - A.y - t * (B.y - A.y))); }
+      // Only rocks near enough to touch in the next second matter to the pixel; a far one is smaller than this anyway.
+      if (Math.hypot(p.x - mid.x, p.y - mid.y) < 4000) worst = Math.max(worst, near);
+    }
+  }
+  ok(drawn > 5 && worst <= px, `art: ${drawn} rocks on screen, every point of the sim's skin inside the drawn outline to ${px} px (worst ${worst.toFixed(2)} px)`);
+  // The ship from behind, 20.5 m off: metres to pixels there.
+  const scale = size.height / 2 / Math.tan((70 * Math.PI) / 360) / 20.5;
+  const reach = (axis: 0 | 1, sign: number): number => Math.max(...SVR_HULL.map(([n, w, r]) => (sign * [n, w][axis]! + r) / 256)), shown = (axis: 0 | 1, sign: number): number => Math.max(...SVR_SHIP_POINTS.map((p) => sign * p[axis === 0 ? 2 : 0]!));
+  for (const [name, axis, sign] of [["nose", 0, 1], ["tail", 0, -1], ["right wing", 1, 1], ["left wing", 1, -1]] as const) ok(Math.abs(reach(axis, sign) - shown(axis, sign)) * scale <= px, `art: the ship's ${name} is drawn within ${px} px of where it is hit (${(Math.abs(reach(axis, sign) - shown(axis, sign)) * scale).toFixed(1)} px)`);
+  const body = svrBody(cruise);
+  ok(Math.abs(Math.hypot(...body.r) - 65536) < 40 && Math.abs(body.n[0]! * body.r[0]! + body.n[1]! * body.r[1]! + body.n[2]! * body.r[2]!) / 65536 < 40, "art: the ship's own frame stays square");
+}
+
+if (failures.length) {
+  for (const f of failures) console.log(`  - ${f}`);
+  console.log(`FAIL swerve-race-check: ${failures.length} of ${checks} checks failed`);
+  process.exit(1);
+}
+console.log(`PASS swerve-race-check: ${checks} checks (part ${part} of ${parts})`);

@@ -212,6 +212,7 @@ import type {
   HotFloorPuzzleData,
   StroopPuzzleData,
 } from "./types";
+import { SWERVE_RACE_TIME_MS } from "./types";
 
 /** A fresh 32-bit seed from the platform CSPRNG. */
 export function arcadeSeed(): number {

@@ -41,8 +41,9 @@ let arcadeHeaders = 0;
 // Phones from the smallest supported to the tallest, plus a laptop window.
 /** Games whose signed picture draws its controls in the world: the touch areas over them, by name (24 Dec 2026). */
 const PICTURE_CONTROLS: Record<string, string[]> = {
+  // Changed 31 Dec 2026: swerveRev 6 (the race) is two thumbs, the nose and the engine; before: ["Lance"].
   // Changed 27 Dec 2026 (Joe's standing rule): on swerveRev 5 the gun fires itself, so the picture draws the Lance alone; before: ["Lance", "Fire"].
-  swerve: ["Lance"],
+  swerve: ["Point the nose", "Hold for the engine, flick to roll, flip or boost"],
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],

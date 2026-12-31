@@ -33,7 +33,6 @@ import {
 } from "@/lib/duel/swerve";
 import { ARCADE_CRASH_FREEZE_MS, SWERVE_RACE_TIME_MS, type SwervePuzzleData } from "@/lib/duel/types";
 import { isSvrState, SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
-import { SVR_END_MS } from "@/lib/arcade/swerveRace.renderer";
 import { replaySwerveRaceRun } from "@/lib/duel/swerveRace";
 import { SwerveRaceIntroExample, SwerveRaceStage } from "./swerveRace";
 import { haptic } from "@/lib/haptics";
@@ -515,8 +514,9 @@ export const swervePuzzle: PuzzleDefinition = {
   roundEnd: arcadeRoundEnd<SvState>({
     // An older deal ends as it did.
     // swerveRev 6, the race: through the ring, or short of it when the clock runs out.
-    outcome: (s) => (isSvrState(s) ? (s.done ? { result: "win" } : { result: "loss", cause: "clock" }) : s.rev >= SWERVE_REV_LANCE ? swerveOutcome(s) : null),
-    finishMs: { win: (s) => (isSvrState(s) ? SVR_END_MS : SWERVE_WIN_MS), loss: (s) => (isSvrState(s) ? SVR_END_MS : SWERVE_LOSS_MS) },
+    outcome: (state) => { const s: unknown = state; return isSvrState(s) ? (s.done ? { result: "win" } : { result: "loss", cause: "clock" }) : state.rev >= SWERVE_REV_LANCE ? swerveOutcome(state) : null; },
+    // The race's own finishes are the same two lengths (SVR_END_MS).
+    finishMs: { win: SWERVE_WIN_MS, loss: SWERVE_LOSS_MS },
     line: ({ extra }) => (typeof extra["raceSeconds"] !== "number" ? null : extra["finished"] === true ? `Home in ${extra["raceSeconds"].toFixed(1)} s` : `${Number(extra["flown"] ?? 0)}% of the way`),
     Box: SwerveBox,
   }),

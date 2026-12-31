@@ -161,7 +161,7 @@ export function SwerveRaceStage({ data, stage }: { data: SwervePuzzleData; stage
       renderAtCanvasSize
       view3d="swerverace"
       sounds={swerveRaceSounds}
-      endHoldMs={() => SVR_END_MS}
+      endHoldMs={(state) => (state.done ? SVR_END_MS.win : SVR_END_MS.loss)}
       seed={data.seed}
       enabled
       locked={locked}

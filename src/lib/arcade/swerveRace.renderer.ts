@@ -55,7 +55,7 @@ export interface SvrShown {
 }
 interface Word { text: string; at: number; gold: boolean }
 /** How long the end plays before the round goes on (ms): the ship away through the ring, or the engine dying with the clock. */
-export const SVR_END_MS = 2800;
+export const SVR_END_MS = { win: 3600, loss: 3400 } as const;
 export interface SvrView {
   thumbs: SvrThumbs;
   shown: SvrShown | null;
@@ -275,13 +275,16 @@ function drawThumbs(ctx: CanvasRenderingContext2D, view: SvrView, q: SvrShown, s
 
 /* --------------------------------------- the world in 2D ----------------------------------------- */
 
+/** The drawn ship's length and half span (m), on the hull the sim tests (SVR_HULL): nose, tail, wing tip. The 3D ship is built on them too. */
+export const SVR_SHIP = { nose: 2.98, tail: -2.68, half: 3.12 } as const;
 /** Three of the ship's faces a side: corners in metres [across, up, ahead], and its colour. */
 const HULL: readonly { p: readonly V[]; c: string }[] = [-1, 1].flatMap((e) => [
-  { p: [[0, 0.5, 2.7], [e * 1.6, 0.3, 0.7], [e * 1.5, 0.35, -1.9], [0, 0.55, -1.7]] as V[], c: "#FFB02E" },
-  { p: [[e * 1.6, 0.3, 0.7], [e * 3.1, -0.1, -0.75], [e * 3.05, -0.1, -1.7], [e * 1.5, 0.35, -1.9]] as V[], c: "#F39A1C" },
-  { p: [[0, -0.3, 2.7], [e * 3.1, -0.16, -0.75], [e * 3.05, -0.16, -1.7], [0, -0.35, -1.7]] as V[], c: "#A85410" },
-  { p: [[e * 0.4, 0.55, -0.9], [e * 1.05, 0.5, -0.9], [e * 1.05, 0.2, -2.3], [e * 0.4, 0.2, -2.3]] as V[], c: "#22335C" },
+  { p: [[0, 0.34, SVR_SHIP.nose], [e * 1.6, 0.3, 0.7], [e * 1.5, 0.35, -1.9], [0, 0.55, -1.7]] as V[], c: "#FFB02E" },
+  { p: [[e * 1.6, 0.3, 0.7], [e * SVR_SHIP.half, -0.1, -0.75], [e * 3.05, -0.1, -1.7], [e * 1.5, 0.35, -1.9]] as V[], c: "#F39A1C" },
+  { p: [[0, -0.2, SVR_SHIP.nose], [e * SVR_SHIP.half, -0.16, -0.75], [e * 3.05, -0.16, -1.7], [0, -0.35, -1.7]] as V[], c: "#A85410" },
+  { p: [[e * 0.4, 0.55, -0.9], [e * 1.05, 0.5, -0.9], [e * 1.05, 0.2, SVR_SHIP.tail], [e * 0.4, 0.2, SVR_SHIP.tail]] as V[], c: "#22335C" },
 ]); // design-lint-ignore: game art
+export const SVR_SHIP_POINTS: readonly V[] = HULL.flatMap((h) => h.p);
 const ROCKS = ["swerve/iron0", "swerve/iron1", "swerve/teal0", "swerve/teal1", "swerve/teal2"] as const;
 const VOID = "#1C0D45"; // design-lint-ignore: game art
 
@@ -349,7 +352,7 @@ function drawShip2d(ctx: CanvasRenderingContext2D, q: SvrShown, px: (p: V) => { 
   const at = (p: V): V => add(add(add(q.p, q.r, p[0]), q.u, p[1]), q.n, p[2]);
   // The trail, the flames, then the hull's faces from the back.
   if (q.flame > 0.05) for (const e of [-0.72, 0.72]) {
-    const a = px(at([e, 0.16, -2.2])), b = px(at([e, 0.16, -2.2 - (2.4 + 3.6 * q.boost + 1.6 * q.burn) * q.flame])), w = clamp(150 / a.z, 3, 13);
+    const a = px(at([e, 0.16, SVR_SHIP.tail + 0.1])), b = px(at([e, 0.16, SVR_SHIP.tail + 0.1 - (2.4 + 3.6 * q.boost + 1.6 * q.burn) * q.flame])), w = clamp(150 / a.z, 3, 13);
     const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y + 0.01); g.addColorStop(0, "rgba(240,252,255,0.95)"); g.addColorStop(0.4, "rgba(90,170,255,0.75)"); g.addColorStop(1, "rgba(50,110,255,0)");
     ctx.strokeStyle = g; ctx.lineCap = "round"; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   }

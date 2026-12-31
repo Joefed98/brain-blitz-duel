@@ -1399,7 +1399,6 @@ function gradeUnderRev(
         score = run.score;
         extraDetail = {
           hoverRev: puzzle.hoverRev,
-          swerveRev: puzzle.swerveRev,
           finished: run.finished,
           raceSeconds: run.raceSeconds,
           flown: run.flown,
@@ -1465,6 +1464,7 @@ function gradeUnderRev(
         correctCount = run.flown;
         score = run.score;
         extraDetail = {
+          swerveRev: puzzle.swerveRev,
           finished: run.finished,
           raceSeconds: run.raceSeconds,
           flown: run.flown,
