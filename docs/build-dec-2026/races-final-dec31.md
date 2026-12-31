@@ -164,3 +164,12 @@ Joe's own idea: play several positions, pass up the pitch to a teammate and scor
 - **Plays vary** and are dealt fresh from the seed: a through ball, a cross to a header or volley, a one-two round a defender, a free kick now and then.
 - **Scoring:** goals are most of the score, with extra for top corners, first-time finishes and plays finished in fewer touches. 200 reachable on every deal.
 - **No bending the ball after it is hit.** Proper physics.
+
+# Joe's sort of the arcade games (31 December, 17:25 and 17:29)
+
+This replaces going through every arcade game one by one.
+
+- **Retire now, fully (rooms, Ranked, tournaments, the Daily and Practice), the same way as Rummy Rush:** Touchdown, Swallow the Sun, Swish, Top Bins, Home Run, Ringer, Stampede, One Bolt, Bring It Down, The Reactor. Any of them can come back only through a rework Joe has seen drawn. Two have one on the table: Swallow the Sun (section above, clips being drawn) and Top Bins (section above).
+- **Keep, but they need improvement** (to go through one at a time): The Divide, Circuit Duel, Charge & Bank, Rainbow Bridge, Return to Sender, Night Shift, Flail.
+- **Everything else is good** and gets tweaks only, no redesign.
+- Reworks already agreed stand: Hover, Vertigo, Downhill, Swerve, Meteor, Grappler, Roofbound, High Rise, Outpost.
