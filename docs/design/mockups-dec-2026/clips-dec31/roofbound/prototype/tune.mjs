@@ -1,0 +1,8 @@
+import { deal, play, PLAYERS } from "./sim.js";
+const L = +(process.argv[2] ?? 1750), N = +(process.argv[3] ?? 12);
+const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const show = (label, name, tune) => { const R = []; for (let k = 0; k < N; k++) R.push(play(deal(100 + k, L), name, 7 + k, tune)); const fin = R.filter((s) => s.done !== null), t = fin.map((s) => s.done).sort((a, b) => a - b); console.log(label.padEnd(26), "home", `${fin.length}/${N}`, "time", t.length ? `${t[0].toFixed(1)} / ${t[t.length >> 1].toFixed(1)} / ${t.at(-1).toFixed(1)}` : "-", "dist%", (100 * avg(R.map((s) => Math.min(1, s.z / L)))).toFixed(0), "hits", avg(R.map((s) => s.hits)).toFixed(1), "leaps", avg(R.map((s) => s.leaps)).toFixed(0), "air%", (100 * avg(R.map((s) => s.air / s.t))).toFixed(0), "crystal%", (100 * avg(R.map((s) => s.on.crystal / s.t))).toFixed(0), "rough%", (100 * avg(R.map((s) => s.on.rough / s.t))).toFixed(0), "mean", avg(R.map((s) => s.z / s.t)).toFixed(1), "top", avg(R.map((s) => s.top)).toFixed(1)); };
+const A = process.argv[4];
+if (!A) for (const n of Object.keys(PLAYERS)) show(n, n);
+if (A === '1') { show('master', 'master'); show("master, ignores crystal", "master", { fast: 0 }); show("master, reads 24 m", "master", { sees: 24 }); show("master, good's hands", "master", { shake: PLAYERS.good.shake, slip: PLAYERS.good.slip }); }
+if (A === "2") { show("master, beginner's hands", "master", { shake: PLAYERS.beginner.shake, slip: PLAYERS.beginner.slip }); show("master, leaves early", "master", { edge: 0.3 }); show("beginner, master's hands", "beginner", { shake: .018, slip: .004 }); show("beginner, master's eyes", "beginner", { sees: 85, fast: 1, blind: 0 }); }
