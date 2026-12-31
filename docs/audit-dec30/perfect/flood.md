@@ -68,3 +68,9 @@ The six pairs improved Play by 94 and 28 ms. The narrow frame and input medians 
 The move test pours the first seven colours of the par route. All 56 presses reached the stage. Each sample showed seven moves used out of 16. I found no blank interval or game error. Chromium requested a missing favicon from the local harness. The renderer spent less time on script at both sizes. Desktop frames and the two input readings in that sample were slightly slower than the shared build.
 
 I also tried caching the edges of each separate paint patch. In a local React render comparison across 12 runs per build, the median time to update the whole sequence rose from 12.7 to 15.4 ms on Normal and from 20.6 to 22.4 ms on Expert. I discarded that experiment.
+
+### Extra checks of earlier versions
+
+- **Pass** · `logic-room-deadline-check` kept the four recorded moves at the deadline in both motion settings. `logic-1-levels-check` passed 1,297 checks.
+- **Fail** · `logic-1-steps-check` passed 52 assertions and failed four. The Colour Flood bot scored 190.6 on Hard and 189.6 on Expert. The check expects a drop of at least five points. The other three failures were Box Six. The renderer does not run in this check. I left the levels, scores and assertions alone.
+- **Same failure on main** · At `b6cdac5858` the full output of `logic-1-steps-check` matched byte for byte, including those four failures. On both builds the near-perfect bot still averaged 195.6 on Flood Expert and its best tenth reached 200. This gap alone does not show that a player loses unfairly.

@@ -70,3 +70,24 @@ The browser delivered all 234 presses in each sweep. Neither sweep reported a pa
 ## Layout and controls across the catalogue
 
 I loaded the same Normal public deals with a controlled browser clock, at 375 × 667, 390 × 844, 1280 × 800 and 1440 × 900. **Pass** · All 156 comparisons returned the same stage bounds, board bounds where present, visible text, text area, control positions and sizes. This included 2,106 reachable control centres, 224 controls with hit or key attributes, 118 keyboard badges and 584 cell radii. The samples showed no clipped DOM text. They cannot measure text painted inside a canvas. The only console errors were the local harness requesting a missing site icon.
+
+## Further checks
+
+- **Pass** · `puzzle-frame-check` checked the centring calculation in 400 spaces and 14 games at two sizes. This included the board finish with reduced motion and the games' own finishes for Gridlock and Labyrinth.
+- **Fail** · The full `practice-flow-check` passed 181 assertions and failed two. A 390 × 844 3D start at 1× had a 633 ms gap after GO, limit 500. The installed layout at 375 × 667 held the 3 for 1,884 ms, limit 1,800. The installed test uses Labyrinth. The remaining checks included the full intro, grading, stale deals, Back, offline, and memory over six rounds.
+- **Pass** · `moments-intro-check` passed all 474 checks across 26 games at 375 × 667, four at 320 × 568 and seven demo frames.
+
+### Separating cold development loads from frame times
+
+I ran the unchanged `practice-flow-check --only=start,calm` on the original app at `edfffe264` and on this branch. Both use local Vite and the same Chromium, with the pages requested ahead of the check. This is separate from the table's bundled public deals.
+
+- **Original build, pass** · 107 assertions. The longest interval after GO at 1× was 433 ms at 375 × 667 and 317 ms at 390 × 844. With 4× CPU throttling the readings were 750 and 1,133 ms. The 500 ms assertion applies at 1×.
+- The additional original-build trace used browser performance observers. Its first three cold requests showed “Making a puzzle” for over 40 seconds and hit the local diagnostic timeout. The earlier attempt also timed out on both builds. Once the development server had warmed, the trace showed the first installed-layout digit for 1,084 and 1,050 ms. The two 3D draws recorded peaks of 583 and 550 ms in the two seconds after GO. Within those samples a single `ArcadeCanvasStage` animation callback occupied 534 and 549 ms respectively. This 3D game is outside the 39. The observer, local compilation and host load make these unsuitable for a phone claim.
+- **This branch, pass** · All 107 assertions. The two 1× readings were 400 and 317 ms. With 4× CPU throttling they were 1,333 and 533 ms. The two earlier failures stay visible above.
+- The same diagnostic on this branch also timed out on all three cold requests. I had additional checks and a build running during part of the cold pass. A following 3D request at 375 wide took 43,156 ms through GO, with a response from the local development server after 38,412 ms. I cannot treat this as a fast cold start. The two installed-layout first digits took 1,483 and 1,183 ms. The two 3D peaks after GO were 383 and 433 ms. The results module began loading 340 and 245 ms after GO in the 3D traces and 916 and 901 ms after GO in the maze traces. It had started before GO in all four original traces.
+
+### What appears before play
+
+- **Pass** · `countdown-frames-check` sampled 5,027 frames across all 39 games at two sizes. 702 assertions passed. The faint board showed in 76 of 78 counts. At 375 × 667, Round Trip took 2,288 ms to remove the still image and its board appeared 83 ms before GO.
+- **Fail** · The first `countdown-preview-check` across these games timed out after 5,000 ms waiting for a visible digit. The locator found hidden 3 and 1 digits. Other jobs were running on the host.
+- **Pass on the isolated rerun** · `countdown-preview-check` passed all 394 assertions across the same 39 games. I used the same browser and timeouts and paused the separate bank rebuild.
