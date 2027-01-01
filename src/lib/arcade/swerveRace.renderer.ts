@@ -333,8 +333,8 @@ export const svrCamera = (q: SvrShown, size: CanvasSize): CameraMatrices =>
   cameraMatrices(svrPose(q), size.width, size.height);
 
 /** Points on each chipped shape's skin for a rock of radius 1 (and one more for each coarser look), to find its outline from. */
-const SKINS = new Map<string, V[]>();
-function skinPoints(cut: number, turn: number, n: number): V[] {
+const SKINS = new Map<string, Float64Array>();
+function skinPoints(cut: number, turn: number, n: number): Float64Array {
   const key = `${cut}:${turn}:${n}`,
     had = SKINS.get(key);
   if (had) return had;
@@ -408,8 +408,9 @@ function skinPoints(cut: number, turn: number, n: number): V[] {
       for (const t of ends) if (Math.abs(t) <= most + 1e-9) keep(add(at, way, t));
     }
   }
-  SKINS.set(key, out);
-  return out;
+  const flat = new Float64Array(out.flat());
+  SKINS.set(key, flat);
+  return flat;
 }
 /** A rock's outline on the screen (CSS px, a convex shape), or null when it is behind the camera or off the picture. */
 export function svrOutline(
@@ -433,37 +434,62 @@ export function svrOutline(
     big = r * g * 1.25;
   if (Math.abs(X * g) - big > size.width / 2 || Math.abs(Y * g) - big > size.height / 2)
     return null;
-  const all = skinPoints(
-    k.cut,
-    k.turn,
-    points ?? (r * g > 900 ? 3000 : r * g > 260 ? 1200 : r * g > 70 ? 420 : r * g > 18 ? 160 : 60),
-  )
-    .map((p) => {
-      const v: V = [p[0] * r, p[1] * r, p[2] * r],
-        z = foc / (Z + on(v, f));
-      return {
-        x: size.width / 2 + (X + on(v, right)) * z,
-        y: size.height / 2 - (Y + on(v, up)) * z,
-      };
-    })
-    .sort((a, b) => a.x - b.x || a.y - b.y);
-  const half = (list: typeof all): typeof all => {
-    const out: typeof all = [];
-    for (const p of list) {
-      while (
-        out.length > 1 &&
-        (out.at(-1)!.x - out.at(-2)!.x) * (p.y - out.at(-2)!.y) -
-          (out.at(-1)!.y - out.at(-2)!.y) * (p.x - out.at(-2)!.x) <=
-          0
-      )
-        out.pop();
-      out.push(p);
+  const px = r * g,
+    skin = skinPoints(
+      k.cut,
+      k.turn,
+      points ?? (px > 900 ? 3000 : px > 260 ? 1200 : px > 70 ? 420 : px > 18 ? 160 : 60),
+    ),
+    bins = px > 260 ? 180 : px > 70 ? 120 : px > 18 ? 72 : 40,
+    cx = X * g,
+    cy = Y * g;
+  // The furthest point out at each angle round the middle, and then only the corners that stick out: the outline, in order.
+  FAR.fill(-1, 0, bins);
+  for (let i = 0; i < skin.length; i += 3) {
+    const a = skin[i]! * r,
+      b = skin[i + 1]! * r,
+      c = skin[i + 2]! * r,
+      z = foc / (Z + a * f[0] + b * f[1] + c * f[2]),
+      x = (X + a * right[0] + b * right[1] + c * right[2]) * z - cx,
+      y = (Y + a * up[0] + b * up[1] + c * up[2]) * z - cy,
+      l = x * x + y * y,
+      // An angle from 0 to 4 without a square root or a tangent.
+      t = y / (Math.abs(x) + Math.abs(y) || 1),
+      at = Math.min(bins - 1, (((x < 0 ? 2 - t : y < 0 ? 4 + t : t) * bins) / 4) | 0);
+    if (l > FAR[at]!) {
+      FAR[at] = l;
+      OUT_X[at] = x;
+      OUT_Y[at] = y;
     }
-    out.pop();
-    return out;
-  };
-  return [...half(all), ...half(all.reverse())];
+  }
+  const out: { x: number; y: number }[] = [];
+  let start = 0;
+  for (let i = 1; i < bins; i++) if (FAR[i]! > FAR[start]!) start = i;
+  // From the furthest point of all, which is a corner for certain, once round and back to it.
+  for (let i = 0; i <= bins; i++) {
+    const at = (start + i) % bins;
+    if (FAR[at]! < 0) continue;
+    const x = OUT_X[at]!,
+      y = OUT_Y[at]!;
+    while (out.length > 1) {
+      const p = out[out.length - 1]!,
+        q = out[out.length - 2]!;
+      if ((p.x - q.x) * (y - q.y) - (p.y - q.y) * (x - q.x) > 0) break;
+      out.pop();
+    }
+    out.push({ x, y });
+  }
+  out.pop();
+  for (const q of out) {
+    q.x += size.width / 2 + cx;
+    q.y = size.height / 2 - (q.y + cy);
+  }
+  return out;
 }
+/** The outline's working room: the furthest point at each angle, and how far (squared). */
+const FAR = new Float64Array(180),
+  OUT_X = new Float64Array(180),
+  OUT_Y = new Float64Array(180);
 
 /* ----------------------------------- the layer over the world ------------------------------------ */
 
