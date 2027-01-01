@@ -2817,12 +2817,12 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     inkbridge: !(["strategyPreVisual", "inkPreFlex", "arcadePreB", "actionPreFeel", "inkPrePluck"] as const).some((pin) => dealPinned(pin)) ? {
       goal: "Get all six coins into the pot.",
       how: [
-        { action: "Draw a bridge,", detail: "then tap the gold button to drop." },
+        { action: "Draw a bridge,", detail: "then tap the gold button." },
         { action: "Pull anywhere", detail: "to bend it while the coin falls." },
         { action: "Let go", detail: "as the coin lands, and up it flies." },
         { action: `Six drops in ${INK_PLUCK_RUN_S} seconds:`, detail: "a plain ramp, a gap to cross, a pot above you, a pot that moves, a bird in the way, then two bridges for one drop. Each is a little harder.", helpOnly: true },
         { action: "Ink is firm.", detail: "However long the line, the coin lands on it and rolls. Only your pluck throws it.", helpOnly: true },
-        { action: "The pull:", detail: "touch any empty part of the screen once the coin is dropping and pull down. The further you pull, the harder the throw; the ring round your thumb shows how much. Lean the pull left or right to lean the throw.", helpOnly: true },
+        { action: "The pull:", detail: "touch any empty part of the screen once the coin is dropping and pull down. The further you pull, the harder the throw; the ring around your thumb shows how much. Lean the pull left or right to lean the throw.", helpOnly: true },
         { action: "The moment:", detail: "the ring on the bridge closes as the coin comes in. Let go as it lands for the whole throw. Early or late throws it less far, and pays less.", helpOnly: true },
         { action: "The dots", detail: "show the coin’s way if you leave the bridge alone, and the white arc a full pull. While you pull they show this pull’s throw, and turn green when it pots the coin. You see all of it on Easy, and less at each level up.", helpOnly: true },
         { action: "Ink target:", detail: "the rainbow bar at the top is the ink you have left. Pot the coin with the bar at or above its gold notch for the drop’s full ink points; more ink pays less, down to nothing.", helpOnly: true },

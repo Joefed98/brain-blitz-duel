@@ -578,6 +578,11 @@ export const SHARDS: Record<string, string[]> = {
     "action-feel-check.ts@3/4",
     "action-feel-check.ts@4/4",
     "action-feel-legacy-check.ts",
+    // Rainbow Bridge inkRev 22 (1 Jan 2027): every dealt seed through the server, the three players, and the runs of every older stamp.
+    "ink-pluck-check.ts@1/4",
+    "ink-pluck-check.ts@2/4",
+    "ink-pluck-check.ts@3/4",
+    "ink-pluck-check.ts@4/4",
     // The existing voice and crowd cues on their events (18 Nov 2026, the sound wiring; ~90 s, too slow for the catch-all).
     "voice-cues-check.ts",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.

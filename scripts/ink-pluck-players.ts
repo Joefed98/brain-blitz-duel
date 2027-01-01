@@ -61,10 +61,10 @@ function dice(seed: number): () => number {
 }
 const normal = (r: () => number) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
 const made = (l: Line): PluckBridge | null => pluckLine(Math.round(l[0] * 4) / 4, Math.round(l[1] * 4) / 4, Math.round(l[2] * 4) / 4, Math.round(l[3] * 4) / 4);
-const still = (d: InkLevel, x = d.bucketX, wide = 0): InkLevel => ({ ...d, bucketX: x, slideAmp: 0, potW: d.potW! + wide });
+export const still = (d: InkLevel, x = d.bucketX, wide = 0): InkLevel => ({ ...d, bucketX: x, slideAmp: 0, potW: d.potW! + wide });
 
 /** The pull and lean in the middle of what pots, from where the coin meets the bridge. */
-function aimFor(d: InkLevel, bridges: PluckBridge[], n: PluckLanding, quick = false): { pull: number; lean: number; room: number } | null {
+export function aimFor(d: InkLevel, bridges: PluckBridge[], n: PluckLanding, quick = false): { pull: number; lean: number; room: number } | null {
   const br = bridges[n.i]!;
   const [lo, hi] = pluckLeanRoom(br, pluckAlong(br, n.x, n.y));
   let best: { pull: number; lean: number; room: number } | null = null;

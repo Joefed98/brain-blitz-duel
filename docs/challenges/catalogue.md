@@ -1029,9 +1029,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Pot of gold | Pot all six coins. | Classic | Finish | line “Coins potted” = 120 of 120 |  | `inkbridge.pot-of-gold` |
-| Ink saver | Finish every level within ink par. | Classic | Par | line “Ink efficiency” = 48 of 48 |  | `inkbridge.ink-saver` |
-| Quick draw | Pot all six coins on Hard with 25 seconds left. | Hard | Max-out | line “Completion speed” = 32 of 32 |  | `inkbridge.quick-draw` |
+| Pot of gold | Pot all six coins. | Classic | Finish | line “Coins potted” = 60 of 60 |  | `inkbridge.pot-of-gold` |
+| Ink saver | Pot every coin within its ink target. | Classic | Par | line “Ink saved” = 54 of 54 |  | `inkbridge.ink-saver` |
+| Quick draw | Pot all six coins on Hard with 37 seconds left. | Hard | Max-out | line “Speed” = 31 of 31 |  | `inkbridge.quick-draw` |
 
 #### Gemstone (`matchup`)
 

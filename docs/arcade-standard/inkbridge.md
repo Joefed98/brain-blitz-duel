@@ -1,5 +1,54 @@
 # Rainbow Bridge on the arcade scoring standard (inkRev 12, 29 Oct 2026; inkRev 13, Nov 2026; inkRev 14, 3 Nov 2026)
 
+## inkRev 22 (firm ink and the pluck, 1 Jan 2027)
+
+Rooms, practice, rated play and the Daily deal **`inkRev 22`** (`INK_REV_PLUCK`; the sim `src/lib/arcade/inkPluck.ts`, the drops
+`inkPluckDeal.ts`, the finger `inkPluckHand.ts`, the picture `inkPluck.renderer.ts` and `inkPluckSay.ts`). Joe played the prototype
+(`docs/design/mockups-dec-2026/prototypes-dec31/rainbow/`) and passed it; the agreed design is "Rainbow Bridge" in
+`docs/build-dec-2026/races-final-dec31.md`.
+
+- **Ink is firm.** However long a line is, the coin lands on it and rolls. Nothing springs it back: over hundreds of straight bridges an
+  unplucked coin never rises at all (ink-pluck-check).
+- **The pluck.** Once the coin is dropping, touch any empty part of the screen and pull down ("Anywhere", the prototype page's own default
+  of its three ways of holding the bridge). A cord joins the bridge to a dial round the thumb. Let go as the coin lands and it is thrown
+  square off the bridge; the further the pull the harder, and leaning the pull leans the throw. A bridge has as much pull in it as it is long.
+- **Six drops in 75 seconds,** dealt from the seed, one of each kind in this order: a plain ramp, a gap to cross, a pot above the spout, a pot
+  that moves, a bird in the way, and two bridges for one drop. The pots narrow a little at each of the first five.
+- **A miss keeps the bridge** and says what went wrong in one line (let go early or late by how much, or how far off the coin fell). After
+  two misses a dashed bridge shows a place that works.
+
+| Part | Most | Paid for |
+|---|---|---|
+| Coins potted | 60 | 10 a coin |
+| Ink saved | 54 | 9 a coin potted within its ink target, falling to 0 at `inkZero` % of it |
+| Plucks | 55 | 11 for letting go right on the landing of a throw that pots, less the further off; the best five count, so the first drop may be rolled in |
+| Speed | 31 | all six with the level's seconds in hand, falling to 0 at the buzzer |
+
+| Level | Pots, drops 1 to 6 (px) | Whole throw within | Full pluck pay within | Path shown past the landing | Ink target, of the proved line | Speed full with |
+|---|---|---|---|---|---|---|
+| Easy | 130 112 108 108 108 118 | 8 ticks | 2 ticks | all of it | 112 % | 36 s |
+| Normal | 130 94 88 86 82 98 | 6 | 1 | 90 ticks | 105 % | 40 s |
+| Hard | 130 80 78 76 74 84 | 5 | 1 | 48 | 105 % | 37 s |
+| Expert | 130 70 68 66 64 72 | 4 | 1 | 30 | 104 % | 36 s |
+
+**The players** (`bun scripts/ink-pluck-players.ts "" 120`: the median of 120 dealt rounds a level, the middle four fifths in brackets, coins
+potted on average). They read the same dots a player does, draw and let go with a hand's own error, and learn from a miss.
+
+| Level | Beginner | Good | Master |
+|---|---|---|---|
+| Easy | 118 (88 to 147), 4.9 coins | 177 (165 to 187), 6.0 | 195 (190 to 199), 6.0 |
+| Normal | 91 (66 to 119), 4.4 | 156 (136 to 172), 6.0 | 186 (174 to 193), 6.0 |
+| Hard | 84 (55 to 111), 4.1 | 151 (121 to 168), 5.8 | 186 (177 to 193), 6.0 |
+| Expert | 75 (55 to 106), 3.7 | 144 (106 to 166), 5.6 | 185 (174 to 194), 6.0 |
+
+**The deal** (`inkPluckDeal.server.ts`, built by `scripts/ink-pluck-deal.ts`): 120 seeds a level, each proved to score exactly 200 through the
+server replay. Seeds were left out (13 on Easy, 2 on Normal, 1 each on Hard and Expert) where the oracle fell short of 200, a firm line rolled
+into a pluck's pot for under 1.1 times its target, or one bridge did the work of two.
+
+**The proof.** `ink-pluck-check` replays all 480 stored runs at 60 + 54 + 55 + 31, holds the firm ink, the pluck and the finger to what is
+written here, plays the three players, and replays 208 runs on inkRev 0 to 21 recorded on the code before this one
+(`scripts/fixtures/ink-pluck-legacy.json.gz`) to the same run string, score and end state. The pin `inkPrePluck` deals inkRev 21 as before.
+
 ## inkRev 21 (the way the coin will go, 30 Dec 2026)
 
 Rooms deal **`inkRev 21`** (`INK_REV_AIM`, `src/lib/arcade/inkAnchors.ts`). Joe: "since the bridge became bouncy it is very hard to get past level

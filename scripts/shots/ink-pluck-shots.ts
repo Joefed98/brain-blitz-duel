@@ -5,9 +5,11 @@
  * It saves the play moments, both finishes, and inkRev 21 beside them for the signed look, at 375x667 and 390x844.
  * `--gesture` instead plays one drop with a real finger on the live stage: a line, Drop, a pull and letting go.
  *
- *   bun scripts/shots/ink-pluck-shots.ts [--out=dir] [--scale=2] [--only=pull,win] [--size=390x844] [--gesture]
+ * `--still` instead exports the round intro's still from the staged demo.
+ *
+ *   bun scripts/shots/ink-pluck-shots.ts [--out=dir] [--scale=2] [--only=pull,win] [--size=390x844] [--gesture | --still]
  */
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
@@ -271,8 +273,33 @@ async function play(w: number, h: number, run: Run, moments: [string, number][],
   await ctx.close();
 }
 
+/** The round intro's still: the staged demo's second drop, the bridge pulled back as the coin falls (public/intro/inkbridge-v22.webp). */
+async function still(): Promise<void> {
+  const demo = JSON.parse(readFileSync("scripts/fixtures/staged-demos/inkbridge.json", "utf8")) as { puzzle: { seed: number }; log: { runs: string[] } };
+  const { p, ctx } = await open(390, 844, { seed: demo.puzzle.seed, rev: INK_REV_PLUCK, log: [] }, true);
+  // (Strings, so nothing in the page is bundled from here.)
+  const image = (await p.evaluate(`(async () => {
+    const { ARCADE_REVEAL_RENDERERS, revealWorldH } = await import("/src/lib/arcade/revealRenderers.ts");
+    const { runAtTick } = await import("/src/lib/arcade/introDemo.ts");
+    const puzzle = ${JSON.stringify(demo.puzzle)}, run = ${JSON.stringify(demo.log.runs[0])}, r = ARCADE_REVEAL_RENDERERS.inkbridge;
+    const c = document.createElement("canvas"), ctx = c.getContext("2d");
+    c.width = 420;
+    c.height = Math.round((c.width * revealWorldH(r, puzzle)) / r.worldW);
+    ctx.scale(c.width / r.worldW, c.width / r.worldW);
+    r.drawFinal(ctx, puzzle, runAtTick(run, ${Number(arg("tick") ?? 582)}), "demo");
+    for (let q = 90; q >= 40; q -= 4) {
+      const data = c.toDataURL("image/webp", q / 100).split(",")[1];
+      if (data.length < 80000) return data;
+    }
+    throw Error("still too large");
+  })()`)) as string;
+  writeFileSync("public/intro/inkbridge-v22.webp", Buffer.from(image, "base64"));
+  await ctx.close();
+}
+
 const sizes = (arg("size") ?? "375x667,390x844").split(",").map((s) => s.split("x").map(Number) as [number, number]);
-await Promise.all(
+if (process.argv.includes("--still")) await still();
+else await Promise.all(
   sizes.map(async ([w, h]) => {
     if (process.argv.includes("--gesture")) return gesture(w, h);
     await play(w, h, win.run, WIN_PLAY, "win");

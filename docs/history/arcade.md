@@ -1920,3 +1920,17 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
   eases where it used to cut. One line at the top always says what to do.
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
+
+## Rainbow Bridge: firm ink and the pluck (1 Jan 2027): `inkRev` 22
+
+Joe's old complaint was that lines bounced so much that level 1 was hard to pass. He played a prototype of the reworked game and passed it, with two things
+to fix: the last drop was very hard for a beginner, and an average and a strong player scored too close together (172 and 193 on Normal).
+
+- **The rules:** a drawn line is firm; only a pluck throws the coin (touch anywhere once it is dropping, pull, let go as it lands). Six drops in 75 s, one of
+  each kind, dealt from the seed. Less ink pays more. Parts: coins 60, ink saved 54, plucks 55 (the best five), speed 31.
+- **The two fixes:** the pots narrow gently, the last drop's is wider than the one before it, two misses show a dashed bridge that works, and ink and plucks now
+  hold 109 of the 200. Made-up players on Normal: a beginner 91 with 4.4 coins, a good player 156, a master 186 (`scripts/ink-pluck-players.ts`).
+- **Found on the way:** a coin rolling to the edge of the screen was pushed back up the line by the wall. It now stops there.
+- The pin `inkPrePluck` deals inkRev 21 as before. Proof: `scripts/ink-pluck-check.ts`; older runs: `scripts/fixtures/ink-pluck-legacy.json.gz` (208 runs, inkRev 0 to
+  21, recorded on 58b61cd2a by `scripts/ink-pluck-legacy-record.ts`). New deals: `scripts/ink-pluck-deal.ts`. Sounds: `scripts/sound-ink-pluck-jan1/make.py`.
+  Pictures: `scripts/shots/ink-pluck-shots.ts`. The older checks that read the live Rainbow Bridge now hold inkRev 21 under the pin.

@@ -127,9 +127,9 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   bubble: (_p, l, s) => bank("../../coral-roots-deal", "CORAL_BANK", l, s),
   outpost: (_p, l, s) => bank("../../outpost-crossing-deal", "OUTPOST_CROSSING_BANK", l, s),
   inkbridge: async (_p, l, s) => {
-    const { inkAnchorDeal } = await import("../../../src/lib/arcade/inkAnchors");
-    const { anchorWitnessEvents } = await import("../../ink-anchor-courses");
-    return { events: full(anchorWitnessEvents(l, inkAnchorDeal(s))) };
+    const { INK_PLUCK_WITNESS } = await import("../../ink-pluck-deal");
+    const { readFeelWitness, unpackEvents } = await import("../../feel-deal-lib");
+    return { events: full(unpackEvents(readFeelWitness(INK_PLUCK_WITNESS)[l].find((w) => w.seed === s)!.log)) };
   },
   circuit: async (_p, l, s) => ({ events: full((await import("../../circuit2-lib")).pacedEvents(s, l)) }),
 };

@@ -150,7 +150,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   wavefront: (p, a) => replayWavefrontRun(p.seed, a, p.wavRev),
   flip: (p, a) => replayFlipRun(p.seed, a, p.flipRev, p.level),
   junction: (p, a) => replayJunctionRun(p.seed, a, p.junctionRev),
-  inkbridge: (p, a) => replayInkBridgeRun(p.seed, a, p.inkRev),
+  inkbridge: (p, a) => replayInkBridgeRun(p.seed, a, p.inkRev, p.level),
   burst: (p, a) => replayBurstRun(p.seed, a, p.burstRev),
   orbit: (p, a) => replayOrbitRun(p.seed, a, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level),
   swing: (p, a) => replaySwingRun(p.seed, a, p.swingRev, undefined, p.level),

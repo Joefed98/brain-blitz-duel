@@ -81,9 +81,11 @@ for (const type of games) {
   ok(band?.field === p.field && (p.laterPin ? band.rev > p.rev : band.rev === p.rev && band.std === p.spec), "the live band reads the new stamp and spec");
   ok(p.laterPin ? (ARCADE_STANDARD as any)[type]?.spec.rev > p.rev : (ARCADE_STANDARD as any)[type]?.spec === p.spec, "the arcade standard's registry holds the new spec");
   const help = (PUZZLE_INSTRUCTIONS as any)[type];
-  ok(/Total 200\.$/.test(help.score) && p.spec.parts.every((x) => help.score.includes(x.label)), `the help names every part and the total: ${help.score}`);
+  // Changed 1 Jan 2027 (routine consequence of inkRev 22): a game dealt on since is held to its live stamp's parts.
+  ok(/Total 200\.$/.test(help.score) && (p.laterPin ? (band.std as typeof p.spec) : p.spec).parts.every((x) => help.score.includes(x.label)), `the help names every part and the total: ${help.score}`);
   ok(!/overcharge/i.test(JSON.stringify(help)), "the help says nothing of Overcharge");
-  if (p.levels) {
+  // Changed 1 Jan 2027 (routine consequence of inkRev 22): the mirror follows the live stamp (ink-pluck-check), as sports-gameplay-check has it.
+  if (p.levels && !p.laterPin) {
     const mirror = (GAME_LEVELS as any)[type]?.levels ?? {};
     for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(mirror[level]?.settings) === JSON.stringify(p.levels[level]), `gameLevels mirrors the sim's ${level} settings`);
   }
