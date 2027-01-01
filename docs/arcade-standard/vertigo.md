@@ -198,4 +198,5 @@ Measured again after the deal was built, three runs by each player on every cour
 Times are the averages of the runs that got home. One run differs from another by about 5 seconds either way, nearly all of it falls.
 
 A changed feel number needs the deal, the proofs and the intro's still (`scripts/vertigo-roll-still.ts`) built again.
+The intro film (`scripts/staged-demos-record.ts vertigo`) has to be recorded again with it.
 **Check**: `scripts/vertigo-roll-check.ts` (`--full` plays more of the deal).

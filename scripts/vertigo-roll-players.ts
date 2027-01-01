@@ -28,6 +28,8 @@ export interface Who {
   wraps: boolean;
   greed: number;
   margin: number;
+  /** What a change of push has to be worth (1.5 if not said): the intro demo's thumb changes it seldom. */
+  calm?: number;
   /** The height taken at three roads and at two. */
   three: number;
   two: number;
@@ -104,7 +106,7 @@ export class Planner {
   best(from: VrState): number[] {
     this.used = 0;
     type N = { s: VrState; back: N | null; a: number; w: number };
-    const c = this.c, w = this.who, deep = Math.round((w.ahead * 60) / w.grain);
+    const c = this.c, w = this.who, calm = w.calm ?? 1.5, deep = Math.round((w.ahead * 60) / w.grain);
     let row: N[] = [{ s: this.take(from), back: null, a: -1, w: 0 }];
     for (let d = 0; d < deep; d++) {
       const seen = new Map<number, N>();
@@ -113,7 +115,7 @@ export class Planner {
         for (const a of this.acts(n.s)) {
           const s = this.take(n.s);
           for (let i = 0; i < w.grain && !s.ended; i++) play(c, s, a, i === 0);
-          const v = this.worth(s) - (n.a >= 0 && n.a !== a ? 1.5 : 0), k = this.key(s), h = seen.get(k);
+          const v = this.worth(s) - (n.a >= 0 && n.a !== a ? calm : 0), k = this.key(s), h = seen.get(k);
           if (!h) seen.set(k, { s, back: n, a, w: v });
           else if (v > h.w) { h.s = s; h.back = n; h.a = a; h.w = v; this.used--; const last = this.pool[this.used]!; void last; this.used++; }
           else this.used--;
