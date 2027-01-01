@@ -3550,7 +3550,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   flail: { goal: "Swing the spiked ball and wreck all six waves.", how: "Drag to fly. Swing the ball back before it goes cold." },
   outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then pick a tower." },
   cross: { goal: "Deliver five cargoes before time runs out.", how: "Swipe to hop. Board a ship to take its cargo." },
-  ricochet: { goal: "Climb the temple. First to the summit wins.", how: "Tap to leap to the other wall." },
+  ricochet: { goal: "Climb the temple. First to the summit wins.", how: "Tap to leap. Tap mid-air to flip higher." },
   shikaku: { how: "Drag corner to corner." },
   lightup: { how: "A lamp lights its row and column." },
   wavefront: { goal: "Beat the waves and the mothership.", how: "Drag to move; firing is automatic." },
