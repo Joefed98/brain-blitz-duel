@@ -49,6 +49,7 @@ What the loop is worth, the middle of 24 dealt boards:
   the phone; the arrows at its foot until the first pulse starts). Lit dots on it are the tiles ready ahead. A loop that is
   ready is washed in gold with its count. The word over a loop is what it counts, never points.
 - **Sounds**: `circuit.gold`, `.armed`, `.split`, `.loop` (library sounds stand in until there are files).
+- **Tile and poster** (1 Jan 2027): photographed again from this game, a pulse split round a gold terminal (`photoSpecs.ts`).
 - Checks: circuit3-check (this stamp), circuit2-check, circuit-check. Pictures: `bun scripts/shots/circuit-shots.ts`.
 
 # circuitRev 2
