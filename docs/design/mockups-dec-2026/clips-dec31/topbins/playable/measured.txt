@@ -1,0 +1,20 @@
+beginner, easy: 24 rounds, average 71, middle 81, 0 to 175; 32 s a round; 2.5 goals; moved while drawing 0
+    through 18/40 45% | onetwo 19/49 39% | cross 7/31 23% | freekick 17/24 71% | all 61/144 42%
+    {"out":6,"goal":61,"cut out":45,"blocked":3,"saved":8,"offside":7,"keeper":10,"tackled":4} first time 0, corners 8, beaten 1.5 a round
+    scores 81 117 56 175 28 28 81 56 0 89 53 28 81 0 86 56 84 56 114 109 81 86 89 81
+beginner, normal: 24 rounds, average 57, middle 56, 0 to 137; 28 s a round; 2.0 goals; moved while drawing 0
+    through 11/40 28% | onetwo 11/49 22% | cross 11/31 35% | freekick 14/24 58% | all 47/144 33%
+    {"cut out":62,"saved":16,"goal":47,"tackled":14,"keeper":2,"out":2,"blocked":1} first time 0, corners 12, beaten 1.4 a round
+    scores 28 122 28 33 33 0 56 61 0 56 53 84 81 28 94 86 117 137 84 53 33 66 0 28
+master, hard: 24 rounds, average 164, middle 169, 96 to 200; 23 s a round; 4.9 goals; moved while drawing 0
+    through 30/40 75% | onetwo 39/49 80% | cross 26/31 84% | freekick 23/24 96% | all 118/144 82%
+    {"goal":118,"keeper":1,"cut out":20,"tackled":2,"blocked":1,"saved":1,"out":1} first time 51, corners 117, beaten 5.7 a round
+    scores 139 169 104 200 172 167 185 172 200 200 170 137 200 162 167 195 134 104 167 159 162 96 195 172
+master, normal: 24 rounds, average 168, middle 175, 99 to 200; 22 s a round; 5.1 goals; moved while drawing 0
+    through 34/40 85% | onetwo 35/49 71% | cross 30/31 97% | freekick 24/24 100% | all 123/144 85%
+    {"goal":123,"cut out":21} first time 34, corners 122, beaten 4.5 a round
+    scores 195 165 162 132 190 195 160 195 200 99 170 137 195 167 191 175 190 129 162 195 175 195 160 99
+regular, normal: 24 rounds, average 123, middle 126, 66 to 200; 27 s a round; 3.8 goals; moved while drawing 0
+    through 20/40 50% | onetwo 27/49 55% | cross 21/31 68% | freekick 23/24 96% | all 91/144 63%
+    {"goal":91,"keeper":8,"saved":3,"cut out":37,"blocked":1,"tackled":3,"out":1} first time 27, corners 64, beaten 3.4 a round
+    scores 99 162 94 137 96 132 117 132 66 132 99 96 154 139 91 101 134 190 200 157 94 71 124 126
