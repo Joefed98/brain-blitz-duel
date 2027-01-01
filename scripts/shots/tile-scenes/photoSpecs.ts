@@ -249,7 +249,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   flail: { shot: "win", at: 1175, cut: [84, 408, 252], patch: {} },
   rally: { shot: "win", at: 850, size: TALL, cut: [50, 52, 540] },
   beat: { shot: "win", at: 1900, size: [640, 610], cut: [85, 52, 470] },
-  snake: { shot: "win", at: 1400, cut: [128, 470, 250] },
+  snake: { shot: "win", at: 2407, cut: [58, 314, 196] },
   cross: { shot: "win", at: 500, cut: [0, 122, 270] },
   wavefront: { shot: "win", at: 1000, cut: [0, 120, 390] },
   burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 548, 390] },
