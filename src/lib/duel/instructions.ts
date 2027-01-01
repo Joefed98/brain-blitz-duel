@@ -3585,7 +3585,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   balance: { how: "Tap a weight, then a hole on any scale." },
   bintoss: { how: "Tap an object, then flick the ball at it." },
   bubble: { goal: "Cut the coral roots to free the treasure.", how: "Drag to aim, let go to shoot." },
-  bullseye: { how: "Drag to aim, lift to shoot." },
+  bullseye: { how: "Drag the dot to gold. Lift on green." },
   divide: { how: "Swipe to steer. Loop back to your land." },
   onebolt: { how: "Draw a line through the robots. Let go to strike." },
   hitme: { how: "Flick a card to a gun. Tap a gun to fire." },
