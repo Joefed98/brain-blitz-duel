@@ -194,6 +194,13 @@ const EXEMPT: Record<string, string> = {
   "bomb.caseSafe": "waits for its recording; plays bomb.solve until then",
   "bomb.blast": "waits for its recording; plays pz_bomb_explode until then",
   "blockparty.finish": "waits for its recording (silent until its file is set)",
+  // The Divide divideRev 3 (1 Jan 2027, follows from the new stamp): six new slots (docs/sound-cues/arcade.md).
+  "divide.lit": "waits for its recording; plays arc_retro_blip until then",
+  "divide.burn": "waits for its recording; plays arc_laser_beam until then",
+  "divide.saved": "waits for its recording; plays arc_retro_coin until then",
+  "divide.cage": "waits for its recording; plays arc_latch until then",
+  "divide.charged": "waits for its recording; plays arc_retro_note until then",
+  "divide.bolt": "waits for its recording; plays arc_blaster until then",
   // Lane D sound wiring (Joe's picks, 5 Dec 2026): the thirteen slots below got files, so they leave this list (a routine
   // consequence, as gravity.tilt did on 15 Nov 2026): hover.gate, hover.star, hover.thrust, breaker.powerUp, breaker.fireballLit,
   // breaker.laser, breaker.multiball, rally.hit, rally.edgeSave, burst.shot, burst.hit, burst.powerUp and pyramid.undo.

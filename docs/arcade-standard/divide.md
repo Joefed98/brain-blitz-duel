@@ -71,6 +71,10 @@ the finish time, as in the other timed games; stored rounds keep their old rule.
 **The stamps before.** divideRev 1 and 2 keep their own sim, grade, picture, clock (60 s) and help. Pin `dividePreCage` deals
 2, `joulzPreDec22` deals 1. `scripts/divide-rev2-legacy.ts` holds 28 runs and 82 pictures frozen from the code before.
 
+**Intro film, tile and poster:** the film is one board and one thumb, 16.2 s, five clips (`scripts/staged-demos/games/divide.ts`); players see
+it once it is saved after a deploy (`docs/build-dec-2026/intro-guide/SAVE.md`), the still stands in until then. The tile and poster
+are the same board's proving run at tick 636.
+
 Checks: divide3-check (this stamp), divide2-check, divide-check.
 
 The rest of this page is the older stamps' record.
