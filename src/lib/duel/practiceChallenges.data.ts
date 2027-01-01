@@ -491,9 +491,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("vertigo", "Rolling start", "Reach the gate by the target time.", "C", "speed", false, part("Speed", 50)),
   ch("vertigo", "Tightrope", "Reach the gate on Expert without a fall.", "E", "clean", true, all(f("finished", "eq", 1), f("falls", "eq", 0))),
   // The Divide (divideRev 3, 1 Jan 2027): cuts 110, cages 30, gold beacons 30, time 20, lives left 10.
-  ch("divide", "Land grab", "Claim three quarters without losing a life.", "C", "clean", false, all(f("won", "eq", 1), f("cuts", "eq", 0))),
+  ch("divide", "Land grab", "Win without losing a life.", "C", "clean", false, all(f("won", "eq", 1), f("cuts", "eq", 0))),
   ch("divide", "Beacon hill", "Take all three gold beacons.", "C", "fullset", false, all(f("beacons", "gte", 3))),
-  ch("divide", "Divide and conquer", "Claim three quarters on Expert.", "E", "finish", false, all(f("won", "eq", 1))),
+  ch("divide", "Divide and conquer", "Win on Expert.", "E", "finish", false, all(f("won", "eq", 1))),
   // One Bolt (27 Dec 2026): robots 130, first bolt 40, speed 30.
   ch("onebolt", "Short circuit", "Blow up every hall.", "C", "finish", false, all(f("cleared", "eq", 1))),
   ch("onebolt", "First strike", "Clear 4 halls with their first bolt.", "C", "clean", false, all(f("first", "gte", 4))),
