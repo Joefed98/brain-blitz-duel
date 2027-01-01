@@ -11,7 +11,7 @@
  * shared red edge pulse and, where a point is given, the puff at the miss.
  */
 import { CURLING_FX_V4, MINIGOLF_FX, POOL_FX } from "./sportsFx.renderer";
-import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
+import type { ArcadeFxEvent, ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
 import { mahjongCleared, mahjongLayoutOf, mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W, type MahjongState } from "./mahjong";
 import { DOWNHILL_FX, FREEKICK_FX, HOMERUN_FX, RACING_FX, SLIPSTREAM_FX } from "./sportsFx.renderer";
@@ -1383,8 +1383,8 @@ export function flipMoment(ctx: CanvasRenderingContext2D, m: ArcadeFxMoment): vo
 
 /** The lava sprint's state (flipRev 19), or null for an older cave's. */
 const sprint = (s: unknown): FrState | null => (isFrState(s) ? s : null);
-/** An older cave's event: nothing on a sprint. */
-const caveOnly = (e: ArcadeFxEvent<FlipState>): ArcadeFxEvent<FlipState> => ({ ...e, count: (s) => (sprint(s) ? 0 : e.count(s)) });
+/** An older cave's event: nothing on a sprint (a perfect landing already counts nothing there). */
+const caveOnly = (e: ArcadeFxEvent<FlipState>): ArcadeFxEvent<FlipState> => (e.count === flipSweetsTaken ? e : { ...e, count: (s) => (sprint(s) ? 0 : e.count(s)) });
 
 export const FLIP_FX: ArcadeFxSpec<FlipState> = {
   game: "flip",
@@ -2026,6 +2026,8 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   touchdown: { width: 390, height: 610 },
   swing: { width: 480, height: 844 },
   swerve: { width: 390, height: 792 },
+  // Roofbound's lava sprint (flipRev 19): the tunnel fills a phone's own height.
+  flip: { width: 390, height: 792 },
   minigolf: { width: 390, height: 720 },
   matchup: { width: 390, height: 760 },
   bubble: { width: 344, height: 646 },

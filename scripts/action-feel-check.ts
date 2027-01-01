@@ -12,6 +12,7 @@ import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engi
 import { BASTION_REV_PARTS, bastionValleyGameFor, VALLEY, valleyOpen, type ValleyState } from "../src/lib/arcade/bastionValley";
 import { BANK_REV_BEAT, cb2Init, cb2Step, CB2_PRESS_MISS, CB2_PRESS_ON, type Cb2State } from "../src/lib/arcade/chargebank2";
 import { CB3_LEVELS } from "../src/lib/arcade/chargebankLevels";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { flipGameFor } from "../src/lib/arcade/flip";
 import { CAVE_TO, CV_STEADY, type CaveState } from "../src/lib/arcade/flipCave";
 import { inkAimOf, inkAnchorGame, INK_ANCHOR_DEALS } from "../src/lib/arcade/inkAnchors";
@@ -278,6 +279,8 @@ const GAMES: { type: string; rev: number; deals: Readonly<Record<ActionLevel, re
   { type: "flip", rev: 18, deals: FLIP18_DEALS, rows: witness("flip18"), rules: flip },
   { type: "inkbridge", rev: 21, deals: { easy: inkSeeds, normal: inkSeeds, hard: inkSeeds, expert: inkSeeds }, rows: inkRows, rules: inkbridge },
 ];
+// Since 1 Jan 2027 rooms deal Roofbound's lava sprint (flipRev 19, flip-race-check): flipRev 18 is read on the deal before it.
+setDealPin("flipPreRace", true);
 const PART = /^--part=(\d+)\/(\d+)$/.exec(process.argv[2] ?? "");
 for (const [i, g] of GAMES.entries()) {
   if (PART && i % Number(PART[2]) !== Number(PART[1]) - 1) continue;

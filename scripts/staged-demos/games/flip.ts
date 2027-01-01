@@ -20,10 +20,10 @@ const SAY: Record<Kind, [say: string, place: number, ok: (now: FrState, was: FrS
   late: ["Leave late for a kick of speed", 2, (s, was) => s.lates > was.lates],
   ring: ["Run on crystal to fill the ring", 3, (s, was) => s.charge > was.charge],
   smash: ["Ring full: tap cracked rock to smash it", 4, (s, was) => s.smashes > was.smashes],
-  slide: ["Hold his own surface to slide", 5, (s, was) => s.unders > was.unders],
+  slide: ["Hold his own surface to slide", 5, (s, was) => s.under !== was.under],
 };
 
-/** The first good place for each moment, none of them overlapping, in the order they come. */
+/** The best place for each moment, none of them overlapping, in the order they come. */
 function beats(seed: number, level: unknown, events: ReturnType<typeof bestRun>): Beat[] {
   const s = frInit(seed, frLevelOf(level)),
     out: Beat[] = [];
@@ -34,17 +34,20 @@ function beats(seed: number, level: unknown, events: ReturnType<typeof bestRun>)
   while (!s.done && s.tick < 5400) {
     frStep(s, events[k]?.t === s.tick + 1 ? events[k++]! : null);
     const put = (kind: Kind, before: number, after: number): void => void (s.tick > before + 30 && all.push({ kind, from: s.tick - before, to: s.tick + after }));
-    if (s.cue & FR_SMASH) put("smash", 110, 80);
-    else if (s.cue & FR_LATE) put("late", 90, 70);
-    else if (s.leaps > was.leaps && !s.dash) put("leap", 70, 80);
-    if (s.cue & FR_UNDER) put("slide", 70, 70);
+    if (s.cue & FR_SMASH) put("smash", 120, 90);
+    else if (s.cue & FR_LATE) put("late", 100, 90);
+    if (s.leaps > was.leaps && !s.dash) put("leap", 50, 125);
+    if (s.cue & FR_UNDER) put("slide", 100, 62);
     rise = s.charge > was.charge ? rise + 1 : 0;
-    if (rise === 130) put("ring", 130, 30);
+    if (rise === 150) put("ring", 150, 40);
     was = frClone(s);
   }
-  // The rarest first, then whatever still has room.
+  // The calmest of each (the fewest touches, so each one is seen, and none in the first half second), the rarest first, then whatever still has room.
+  const rests = (b: Beat): boolean => !events.some((e) => e.b && e.t >= b.from && e.t < b.from + 30);
+  const taps = (b: Beat): number => events.filter((e) => e.b && e.t >= b.from && e.t <= b.to).length;
+  all.sort((a, b) => taps(a) - taps(b) || a.from - b.from);
   for (const kind of ["smash", "slide", "ring", "late", "leap"] as const) {
-    const fits = all.find((b) => b.kind === kind && out.every((o) => b.to < o.from - 2 || b.from > o.to + 2));
+    const fits = all.find((b) => b.kind === kind && b.to < s.tick - 300 && rests(b) && out.every((o) => b.to < o.from - 2 || b.from > o.to + 2));
     if (!fits) throw new Error(`no room for a ${kind} on this cave`);
     out.push(fits);
   }
@@ -62,6 +65,15 @@ export default (async (d: Driver) => {
     return [box.x + Math.max(26, Math.min(box.width - 26, p.x)), box.y + Math.max(30, Math.min(box.height - 30, p.y))];
   };
   const hands = new Map<number, () => Promise<void>>(events.map((e) => [e.t, () => (e.b ? d.press(at(e.a)) : d.release())]));
+  // A long step of the page's clock can run a tick over, and the run is proved to the tick: single steps before every touch.
+  for (const t of [...hands.keys()]) for (let k = 1; k <= 6; k++) if (t > k && !hands.has(t - k)) hands.set(t - k, async () => undefined);
+  // One tick at a time: the page draws a frame every 16 ms, so a step of a whole tick can hold two of them, or none.
+  const long = d.step.bind(d);
+  d.step = async (n = 1) => {
+    if (n !== 1) return long(n);
+    const was = await d.tick();
+    for (let i = 0; i < 12 && (await d.tick()) === was; i++) await d.page.clock.runFor(4);
+  };
   for (const { kind, from, to } of beats(seed, level, events)) {
     await d.follow(hands, from);
     const was = await d.state<FrState>(),

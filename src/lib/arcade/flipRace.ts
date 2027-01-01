@@ -456,7 +456,7 @@ export function frStdParts(s: FrState): StdPart[] {
 }
 export const frScore = (s: FrState): number => stdScore(frStdParts(s), s.acted === 1);
 /** The band curve (liveBands.ts): the way run, in per cent, on a straight line to the finish. */
-export const FR_BAND_CURVE = bandCurve([0, 100], [0, 150]);
+export const FLIP_V19_BAND_CURVE = bandCurve([0, 100], [0, 150]);
 export function frBandParts(s: FrState): BandParts {
   const parts = frStdParts(s);
   return { units: frPercent(s), points: parts[0]!.points, bonus: parts[1]!.points, penalty: 0, finished: s.done > 0, text: `${frPercent(s)}% of the way` };

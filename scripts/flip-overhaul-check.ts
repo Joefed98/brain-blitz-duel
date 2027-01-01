@@ -201,8 +201,8 @@ section("5. the challenges stay possible");
       ok(b.features[key] === part.max, `course ${seed}: ${label} full (${b.features[key]} of ${part.max})`);
     }
   }
-  // flipRev 17 (26 Dec 2026): the challenge is Solid gold, twenty gold landings (the ones that pay).
-  ok(mine.some((c) => c.id === "flip.sweet-spot" && /twenty gold landings/.test(c.text)), "Solid gold asks for the twenty gold landings that pay (flipRev 17)");
+  // flipRev 19 (1 Jan 2027): the challenge is Rock breaker, six rocks in one run; Solid gold's twenty gold landings on flipRev 17 and 18.
+  ok(mine.some((c) => c.id === "flip.sweet-spot" && /six rocks/.test(c.text)), "Rock breaker asks for six rocks smashed in one run (flipRev 19)");
 }
 
 section("6. the reveal");

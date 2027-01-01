@@ -14,7 +14,7 @@ Action · 90 s clock · Easy, Normal, Hard, Expert · written for `flipRev` 19 (
 
 **Run well**
 - Speed climbs for as long as you run clean. A stumble takes it.
-- What is dangerous glows before he gets there. One surface is always left open.
+- What is dangerous glows before he gets there. One surface is always left open, or has only a low bar to slide under.
 - Leap in the last stride before a danger for a kick of speed. The later, the bigger.
 - Blue crystal carries him fastest and fills the ring round him. Rough rock drags him back.
 - A full ring stays full until he leaps at cracked rock: he dashes through it, and the speed holds for four seconds.
@@ -30,9 +30,17 @@ Action · 90 s clock · Easy, Normal, Hard, Expert · written for `flipRev` 19 (
 
 ## 2. Intro demo
 
-Normal deal, about 14 s, then loops. One recording on `flipRev` 19, played in clips. The demo draws the finger marks; play shows only the light under the finger.
+Normal deal, 15.5 s, then loops. One recording on `flipRev` 19, played in clips. The demo draws the finger marks; play shows only the light under the finger.
 
-@@DEMO@@
+| Stage | Seconds | Caption | What the finger does |
+|---|---|---|---|
+| 1 | 2.9 | Tap a surface to leap to it | Taps surfaces; the Captain leaps to each one touched |
+| 2 | 3.2 | Leave late for a kick of speed | Waits for the last stride, then taps |
+| 3 | 3.2 | Run on crystal to fill the ring | Rests; the ring fills |
+| 4 | 3.5 | Ring full: tap cracked rock to smash it | Taps the cracked wall's surface |
+| 5 | 2.7 | Hold his own surface to slide | Holds the surface he is on until the bar is past |
+
+Script: `scripts/staged-demos/games/flip.ts` (the cave's proved best run, made with real touches).
 
 ## For Joe
 

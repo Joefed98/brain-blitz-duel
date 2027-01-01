@@ -150,10 +150,10 @@ ok(FLIP_V11.parts.reduce((a, p) => a + p.max, 0) === 200 && FLIP_V11_SAVE_COST =
   ok(intro.length === 3 && intro.every((l) => `${l.action} ${l.detail}`.length <= 110), "the intro HOW in three short lines");
   ok(!/Grab gold stars/.test(all), "the intro no longer asks for gold stars");
   const line = INTRO_SCORE.flip;
-  ok(line.length <= 90 && /each clean gate/.test(line) && line.includes("gold landing") && line.endsWith("Up to 200."), `the intro states the parts and the top in ≤ 90 characters: ${line}`);
+  ok(line.length <= 90 && /150/.test(line) && line.includes("the clock for 50") && line.endsWith("Up to 200."), `the intro states the parts and the top in ≤ 90 characters: ${line}`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
-  ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_STEADY) return null;'), "the intro demo plays only when recorded on flipRev 18 (the stamp rooms deal)");
+  ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_RACE) return null;'), "the intro demo plays only when recorded on flipRev 19 (the stamp rooms deal)");
   const art = readFileSync("src/lib/arcade/flipArt.renderer.ts", "utf8");
   // The Action HUD (3 Nov 2026): the flow streak as a chip.
   ok(art.includes("if (state.flow) drawFlowHud(ctx, state);") && art.includes('{ label: "FLOW", value: String(streak)'), "the HUD shows the flow streak on flipRev 11");

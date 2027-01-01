@@ -1,7 +1,7 @@
 # Sound cues: Roofbound, the lava sprint (flipRev 19, 1 Jan 2027)
 
-The sprint's sounds (src/lib/fx/gameSounds.ts `flipRaceSounds`, an observer: nothing here writes to the sim). The moments are in
-[arcade.md](arcade.md) under Roofbound; the three loops are here. Everything is a stand-in from the library until Joe records the sprint's own:
+The sprint's sounds (src/lib/fx/gameSounds.ts `flipRaceSounds`, an observer: nothing here writes to the sim). The moments that
+fall back on a shared arcade sound are in [arcade.md](arcade.md) under Roofbound; those on a file of their own, and the three loops, are here. Everything is a stand-in from the library until Joe records the sprint's own:
 each has its own manifest entry, so a recording drops in by changing that entry's url alone.
 
 | Cue | Game | Trigger | File | Per round | Length |
@@ -9,6 +9,11 @@ each has its own manifest entry, so a recording drops in by changing that entry'
 | `flip.wind` | Roofbound | Air past his ears over 12 m/s (loop; its note climbs with his speed) (a library stand-in until Joe's recording) | `racing.speedRush.mp3` | loop | 1307 ms |
 | `flip.crystalRun` | Roofbound | Running on crystal while the charge fills (loop; its note climbs with the charge) (a library stand-in until Joe's recording) | `vertigo.hum.mp3` | loop | 1988 ms |
 | `flip.slideScrape` | Roofbound | The slide (loop) (a library stand-in until Joe's recording) | `curling_slide_loop.mp3` | loop | 2177 ms |
+| `flip.lastStride` | Roofbound | The sprint: the last stride before the danger ahead of him begins (a library stand-in until Joe's recording) | `flip.sweetGold.mp3` | 20–60 | 405 ms |
+| `flip.lateLeap` | Roofbound | The sprint: a late leap pays its speed (a library stand-in until Joe's recording) | `flip.sweetLanding.mp3` | 5–45 | 388 ms |
+| `flip.charged` | Roofbound | The sprint: the crystal charge is full (a library stand-in until Joe's recording) | `chargebank.surge.mp3` | 2–8 | 468 ms |
+| `flip.smashRock` | Roofbound | The sprint: the pieces of it fall, under the break (a library stand-in until Joe's recording) | `cave.rockCrumble.mp3` | 0–8 | 528 ms |
+| `flip.underBar` | Roofbound | The sprint: a low bar goes by over a slide (a library stand-in until Joe's recording) | `flip.nearMiss.mp3` | 0–10 | 238 ms |
 
 ## What the sprint's own recordings should be
 

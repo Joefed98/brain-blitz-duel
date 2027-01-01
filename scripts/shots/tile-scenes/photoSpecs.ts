@@ -277,7 +277,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     grade: "brightness(1.3) contrast(1.12) saturate(1.45)",
     cut: [72, 262, 126],
   },
-  flip: { shot: "win", at: 300, size: TALL, wide: true, raise: 0.2, cut: [60, 60, 550] },
+  // The lava sprint (flipRev 19): the Captain on crystal, teeth closing round the way ahead.
+  flip: { shot: "win", at: 2400, cut: [0, 270, 390], patch: { "src/lib/arcade/flipRace.renderer.ts": [["const word = view.word;", "const word = null as typeof view.word;"]] } },
   orbit: { shot: "win", at: 1500, size: TALL, wide: true, cut: [100, 150, 470] },
   swing: { shot: "win", at: 900, cut: [15, 335, 205] },
   nightshift: { shot: "win", at: 400, cut: [150, 500, 240] },
