@@ -26,7 +26,7 @@ import { recordAsyncEvent, recordRoundRecordsFor, roundRecords } from "./betaRec
 import { asyncMode, playedMs, recordEvents } from "@/lib/data/events.server";
 import { dropLogRev } from "./brokenLog";
 import { dropFairRev } from "./fairRule";
-import { PLAY_ON_TYPES } from "./catalogue";
+import { ARCHIVE_OPEN_TYPES, PLAY_ON_TYPES } from "./catalogue";
 import { isPlayable, puzzleDef, puzzleTimeLimitMs } from "./registry";
 import { roundTimeUsedMs, type TieRound } from "./scoring";
 import { tieRoundFor } from "./tieBreak";
@@ -351,12 +351,13 @@ export async function insertAttemptRow(
  * A friend challenge or Daily archive replay that holds a retired game is closed (13 Nov 2026, Joe's rule: retired
  * games are out of the app; catalogue.ts isPlayable): no new attempt and no new round. Nothing stored changes, so it
  * opens again the moment the game returns. The Dailies and Score Attack are dealt from live games only. A challenge
- * whose only retired games are in catalogue.ts PLAY_ON_TYPES is not closed early; an archive replay always is.
+ * whose only retired games are in catalogue.ts PLAY_ON_TYPES is not closed early, nor is an archive replay with ARCHIVE_OPEN_TYPES.
  */
 export function retiredClosed(room: Pick<AsyncRoomRow, "kind" | "puzzles_public">): boolean {
   if (room.kind !== "challenge" && room.kind !== DAILY_ARCHIVE_KIND) return false;
+  const open = room.kind === "challenge" ? PLAY_ON_TYPES : ARCHIVE_OPEN_TYPES;
   const types: (string | undefined)[] = (room.puzzles_public ?? []).map((p) => p?.type);
-  return types.some((type) => !isPlayable(type) && !(room.kind === "challenge" && PLAY_ON_TYPES.has(type as PuzzleType)));
+  return types.some((type) => !isPlayable(type) && !open.has(type as PuzzleType));
 }
 
 export async function startAttempt(

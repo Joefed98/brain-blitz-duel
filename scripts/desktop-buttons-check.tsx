@@ -94,7 +94,7 @@ function backed(type: string, key: string): boolean {
   return Boolean(alt && alt.pattern.test(read(alt.file)));
 }
 const SAMPLE_TEXT: Record<string, string[]> = {
-  curling: ["↻ In", "↺ Out", "Throw"], homerun: ["Contact", "Power"], inkbridge: ["UNDO", "RESET", "RELEASE", "Drop again"],
+  curling: ["↻ In", "↺ Out", "Throw"], inkbridge: ["UNDO", "RESET", "RELEASE", "Drop again"],
   mahjong: ["↶ Undo · free", "⤺ Reset · free"], minigolf: ["Putt", "Chip"], orbit: ["SET CHECKPOINT"], pool: ["Spin: centre"],
   bridges: ["Undo", "Reset"], fences: ["Undo", "Reset"], bomb: ["Defuse", "Reset"], spotdiff: ["Next picture"], fillomino: ["5", "Eraser"],
   minesweeper: ["Reveal", "⚑ Flag"], safe: ["Try"], sudoku: ["4", "Pencil", "Clear"], tower: ["Undo", "Reset"], trail: ["Undo", "Reset"],
@@ -104,7 +104,7 @@ const SAMPLE_TEXT: Record<string, string[]> = {
   wordsearch: ["Done"], wordsmith: ["Enter", "Clear"],
   // Changed 25 Dec 2026 (Joe's standing rule): Tally, Operator, Brimful and Eagle Eye's buttons are retired with their games; the December games' buttons are read.
   circuit: ["Hold for overdrive"], flow: ["Undo", "Undo, free", "Reset"], rings: ["Undo", "Reset", "Turn left", "Turn right"],
-  bintoss: ["Drag here to cancel"], numpyramid: ["Undo", "Skip"], trio: ["Undo", "Reset"],
+  numpyramid: ["Undo", "Skip"], trio: ["Undo", "Reset"],
 };
 for (const [type, texts] of Object.entries(SAMPLE_TEXT)) {
   const line = desktopButtonsOf(type);

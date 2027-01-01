@@ -116,7 +116,7 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "reaction",
   // Joe's decision (26 Dec 2026, docs/roster-moves-dec26.md): Slider. Its stored rounds replay and grade as before.
   "wordslide",
-  // Joe's decision (31 Dec 2026, docs/roster-moves-dec26.md section 8): Rummy Rush and ten arcade games, one retirement. Their code,
+  // Joe's decision (31 Dec 2026, docs/roster-moves-dec26.md section 8): Rummy Rush and nine arcade games, one retirement. Their code,
   // art, sounds and docs stay for any that returns after a rework; their stored rounds replay and grade as before.
   "rummy",
   "touchdown",
@@ -126,7 +126,6 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "homerun",
   "alleyroll",
   "stampede",
-  "onebolt",
   "bringdown",
   "reactor",
 ]);
@@ -137,7 +136,7 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
  * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
  * comments in RETIRED_TYPES that say "practice only" mean retired.) One Match, Tight Fit, Past Lives and Return to Sender, Swallow the Sun and Flail start here (Joe, 27 Dec 2026).
  */
-export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "onematch", "tightfit", "hitme", "pastlives", "sender", "flail"]);
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "onematch", "tightfit", "onebolt", "hitme", "pastlives", "sender", "flail"]);
 
 /** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
 export const RANKED_OUT_TYPES = new Set<PuzzleType>([]);
@@ -148,8 +147,15 @@ export const RANKED_OUT_TYPES = new Set<PuzzleType>([]);
  * (rated/match.ts). Nothing new is dealt with them, so this only ever reaches what was open when they left.
  */
 export const PLAY_ON_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
-  "rummy", "touchdown", "swallow", "bintoss", "freekick", "homerun", "alleyroll", "stampede", "onebolt", "bringdown", "reactor",
+  "rummy", "touchdown", "swallow", "bintoss", "freekick", "homerun", "alleyroll", "stampede", "bringdown", "reactor",
 ]);
+
+/**
+ * The Daily archive keeps every past day until it ages out of its 30 days, a replay already started included (Joe, 1 Jan 2027).
+ * These are the retired games a day inside those 30 days can hold: the ten above, Flash and Slider. Every older retirement's days
+ * have aged out. A game retired later joins this list with its retirement.
+ */
+export const ARCHIVE_OPEN_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([...PLAY_ON_TYPES, "reaction", "wordslide"]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
 export const ARCADE_PHASE_SLACK_MS = 3000;

@@ -257,7 +257,7 @@ every deal draws from the same games as before they were added. With them the sh
 +ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
 ```
 
-## 8. Eleven games retired (31 Dec 2026)
+## 8. Ten games retired (31 Dec 2026)
 
 Joe, 31 Dec 2026, one retirement. Some may return after a rework, so nothing is deleted.
 
@@ -271,7 +271,6 @@ Joe, 31 Dec 2026, one retirement. Some may return after a rework, so nothing is 
 | Home Run | `homerun` | Sports; dealt everywhere |
 | Ringer | `alleyroll` | Sports; practice only |
 | Stampede | `stampede` | Action; practice only |
-| One Bolt | `onebolt` | Action; practice only |
 | Bring It Down | `bringdown` | Strategy; practice only |
 | The Reactor | `reactor` | Joulz (dealt under Action); dealt everywhere |
 
@@ -280,13 +279,14 @@ No stamp changed. `RANKED_OUT_TYPES` is empty now, because a retired game is out
 - **What was already dealt plays on** (`PLAY_ON_TYPES`, `catalogue.ts`). A room, a Daily, a Score Attack, an Arena duel or a cup match
   keeps every round and scores it as before, even when the games retire part way through. A friend challenge stays open to the end
   of its week, for a friend part way through and for one who hasn't opened the link (Slider's and Flash's closed at once). A ranked
-  match already dealt is still rated. Nothing new can hold one. `retired-mid-play-check` proves it for all eleven.
-- **Stars, bests and challenges** stay stored but hidden, and no longer count. The star total goes from 357 to 324, the All-Rounder
-  badge asks for 108 games, not 119, and 253 Practice challenges are live, not 278. Unlocked gems and badges stay.
+  match already dealt is still rated. Nothing new can hold one. `retired-mid-play-check` proves it for all ten.
+- **Stars, bests and challenges** stay stored but hidden, and no longer count. The star total goes from 357 to 327, the All-Rounder
+  badge asks for 109 games, not 119, and 255 Practice challenges are live, not 278. Unlocked gems and badges stay.
 - **What is left in each pick** (games a room deals; most rounds with the Joulz final round / without): Retro 12 to 11 (12 / 11),
   Sports 12 to 9 (10 / 9), Cards & Board 6 to 5 (6 / 5), Action 13 to 12 (10 / 9), Strategy 6 (6 / 5). The Joulz final round draws
   from four games, not five. Every Score Attack keeps its five different games.
-- **The Daily archive** hides a past day that held one: about a third of arcade days, for the 30 days the archive goes back.
+- **The Daily archive** keeps every past day until it ages out of its 30 days, a replay already started included (Joe, 1 Jan 2027;
+  `ARCHIVE_OPEN_TYPES`, which also covers Flash and Slider).
 - **Shop and pass.** Comet and Retro Leather (Top Bins) leave the shop's shelves. The pass still gives the Top Bins skin Neon football
   at premium level 16, as it gives Full House's at level 12. The Sports Day bundle still holds both Top Bins skins.
 - **Recorded opponents.** A recorded ranked run holding one is no longer offered.
@@ -299,5 +299,5 @@ No stamp changed. `RANKED_OUT_TYPES` is empty now, because a retired game is out
 2. Uncomment its lines: search `src/` for "retired 31 Dec 2026". Add it back to `OPEN_DEAL_TYPES` (`offlineScoresConfig.ts`).
 3. Take it out of `retired` in `docs/design/game-motifs/motifs.py`, run that and `scripts/game-motifs-build.ts`, and move its picture
    from `docs/design/game-motifs/tiles-416-retired/` to `public/tiles-416/` (its hash and spot go in `tileScenes.data.ts`; the spot
-   was `[0.5, 0.08]` for all eleven).
+   was `[0.5, 0.08]` for all ten).
 4. `bun scripts/score-row-build.ts --write`, a new migration for the retired list and star total, and the counts in the checks.

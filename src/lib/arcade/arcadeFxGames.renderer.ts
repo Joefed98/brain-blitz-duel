@@ -408,7 +408,6 @@ export const RETIRED_ARCADE_GAMES: readonly ArcadeFxGame[] = [
   "homerun",
   "alleyroll",
   "stampede",
-  "onebolt",
   "bringdown",
   "reactor",
 ];

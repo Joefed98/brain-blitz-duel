@@ -129,7 +129,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   slipstream: "none",
   // retired 31 Dec 2026, kept for its return: stampede: "none",
   storm: "none",
-  // retired 31 Dec 2026, kept for its return: onebolt: "none",
+  onebolt: "none",
   hitme: "none",
   swerve: "none",
   // retired 31 Dec 2026, kept for its return: touchdown: "none",

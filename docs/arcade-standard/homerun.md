@@ -1,6 +1,6 @@
 # Home Run on the arcade scoring standard (homerunRev 1, 30 Oct 2026; homerunRev 2, 31 Oct 2026; homerunRev 3, 1 Nov 2026; homerunRev 4, 3 Nov 2026)
 
-**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with ten others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
 sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
 
 ## homerunRev 10: three innings of 25 seconds (26 Dec 2026)

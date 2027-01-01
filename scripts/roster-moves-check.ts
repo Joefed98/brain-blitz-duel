@@ -35,15 +35,16 @@ ok([...PRACTICE_ONLY_TYPES].every((t) => isPlayable(t) && !isDealt(t)), `practic
 ok([...RETIRED_TYPES].every((t) => !isPlayable(t) && !isDealt(t)), `${RETIRED_TYPES.size} retired games are neither`);
 ok([...RANKED_OUT_TYPES].every((t) => isDealt(t) && !isRanked(t)), `dealt, but not in Ranked: ${names(RANKED_OUT_TYPES)}`);
 ok(!isPlayable("wordslide"), "Slider is retired");
-ok(["tower", "alleyroll", "truecolours"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Hanoi, Ringer and True Colours are practice only");
-ok(["blowfirst", "stampede"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Who Blows First and Stampede start as practice only (Joe, 27 Dec 2026)");
+ok(["rummy", "touchdown", "swallow", "bintoss", "freekick", "homerun", "alleyroll", "stampede", "bringdown", "reactor"].every((t) => RETIRED_TYPES.has(t as PuzzleType) && !PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "the ten of 31 Dec 2026 are retired, and not practice only");
+ok(["tower", "truecolours"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Hanoi and True Colours are practice only");
+ok(PRACTICE_ONLY_TYPES.has("blowfirst"), "Who Blows First starts as practice only (Joe, 27 Dec 2026)");
 // Fragile and Bring It Down (Joe, 27 Dec 2026): new games, practice only for now.
-ok(["fragile", "bringdown"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Fragile and Bring It Down are practice only");
+ok(PRACTICE_ONLY_TYPES.has("fragile"), "Fragile is practice only");
 ok(["onematch", "tightfit"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "One Match and Tight Fit, new on 27 Dec 2026, start practice only");
 ok(["onebolt", "hitme"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "One Bolt and Hit Me are practice only (27 Dec 2026)");
 ok(["pastlives", "sender"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Past Lives and Return to Sender are practice only"); // Joe, 27 Dec 2026
 // Joined the shelf when they were added (Joe, 27 Dec 2026).
-ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
+ok(PRACTICE_ONLY_TYPES.has("flail") && !isRanked("flail"), "Flail is practice only");
 ok(isRanked("sprint"), "Hundred Metres is dealt everywhere");
 
 const seen = new Set<PuzzleType>();

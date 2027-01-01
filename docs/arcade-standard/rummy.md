@@ -1,6 +1,6 @@
 # Rummy Rush on the arcade scoring standard (rummyRev 2, 22 Dec 2026)
 
-**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with ten others: in `RETIRED_TYPES`, so nothing new deals it. Its stored
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its stored
 rounds replay and score as before, and its checks stay.
 
 Built from `docs/gameplay/games/rummy.md`. rummyRev 1 (below, from "rummyRev 1") still replays and scores as it did.

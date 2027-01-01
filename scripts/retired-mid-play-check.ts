@@ -1,8 +1,8 @@
 /**
- * retired-mid-play-check (31 Dec 2026, Joe): what was dealt before the eleven games of 31 Dec 2026 retired plays on. A twelve-round
- * room and two friend challenges holding all eleven (each part played by one player, not opened yet by another), each game
- * sent as a one-game challenge, the day's Daily, a Score Attack, an Arena duel, a cup match and a ranked match are dealt with the
- * games live and started; all eleven are then retired (RETIRED_TYPES, the one switch) and each is played to its end through the
+ * retired-mid-play-check (31 Dec 2026, Joe): what was dealt before the ten games of 31 Dec 2026 retired plays on. An eleven-round
+ * room and two friend challenges holding all ten (each part played by one player, not opened yet by another), each game
+ * sent as a one-game challenge, the day's Daily, replays of a past Daily from the archive (one started, one not), a Score Attack, an Arena duel, a cup match and a ranked match are dealt with the
+ * games live and started; all ten are then retired (RETIRED_TYPES, the one switch) and each is played to its end through the
  * app's own server functions on a local PostgreSQL with every migration. The rounds are the stored runs of
  * scripts/fixtures/replay-runs.json, so each score is known. The same plays with the games never retired must store the same
  * rounds, scores, details, standings and ratings.
@@ -45,11 +45,12 @@ installClock();
 
 type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const S = 1000, MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-const GAMES = ["rummy", "touchdown", "swallow", "bintoss", "freekick", "homerun", "alleyroll", "stampede", "onebolt", "bringdown", "reactor"] as const;
+const GAMES = ["rummy", "touchdown", "swallow", "bintoss", "freekick", "homerun", "alleyroll", "stampede", "bringdown", "reactor"] as const;
 /** Which of them were practice only until then (a friend could still be sent one). */
-const WERE_PRACTICE_ONLY = ["swallow", "alleyroll", "stampede", "onebolt", "bringdown"] as const;
+const WERE_PRACTICE_ONLY = ["swallow", "alleyroll", "stampede", "bringdown"] as const;
 const stage = await startStage(NAME);
 const { q, player } = stage;
+const plusFns = await import("../src/lib/plus/plus.functions");
 const asyncFns = await import("../src/lib/duel/asyncRoom.functions");
 const dailyFns = await import("../src/lib/duel/daily.functions");
 const challengeFns = await import("../src/lib/duel/challenge.functions");
@@ -83,7 +84,7 @@ const retire = () => {
 
 type Run = { type: string; puzzle: PuzzleData; answer: string; score: number };
 const runs = (JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: Run[] }).runs;
-check(GAMES.every((g) => RETIRED_TYPES.has(g) && !isPlayable(g) && !isDealt(g)), "all eleven are retired");
+check(GAMES.every((g) => RETIRED_TYPES.has(g) && !isPlayable(g) && !isDealt(g)), "all ten are retired");
 /** A game's newest stored run the server doesn't flag (the oldest scripted ones carry no phone's checkpoint). */
 const clean = (g: string): Run => runs.filter((r) => r.type === g && gradeSubmission(r.puzzle, r.answer, 2 * S).extra?.["flagged"] !== true).at(-1)!;
 // Each game's newest clean run, and its lowest-scoring one (often an older stamp), so the scores differ.
@@ -99,8 +100,8 @@ const dealt = (list: readonly { puzzle: PuzzleData; answer: string; score: numbe
   want: [null, ...list.map((r) => r.score)],
 });
 const NEWEST = dealt(newest);
-/** A challenge holds at most ten rounds, so its eleven games go in two. */
-const LOWEST = [dealt(lowest.slice(0, 6)), dealt(lowest.slice(6))];
+/** A challenge holds at most ten rounds, so its ten games go in two. */
+const LOWEST = [dealt(lowest.slice(0, 5)), dealt(lowest.slice(5))];
 // The oldest scripted runs carry no phone's checkpoint, so their grade is flagged (on main too) and a tournament or a ranked
 // match gives a flagged run nothing. Theirs are each game's newest run that isn't, and a fresh Rummy Rush round, part done.
 const fresh = withSeededRandom(31, () => generatePuzzle("rummy")) as PuzzleData;
@@ -202,7 +203,7 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
   const out: Record<string, unknown> = {};
   const who = (n: string, coins = 400) => player(`${n}_${tag}`, { coins });
 
-  /* a room of all eleven, retired while its first one is on screen */
+  /* a room of all ten, retired while its first one is on screen */
   deal = NEWEST;
   live();
   at(base);
@@ -251,7 +252,7 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
     check(over.state === "closed", `${tag} challenge: it still ends with its week (${over.state})`);
   }
 
-  /* each of the eleven sent on its own from a room's round, opened after it retired */
+  /* each of the ten sent on its own from a room's round, opened after it retired */
   deal = NEWEST;
   live();
   at(base + 20 * DAY);
@@ -264,7 +265,7 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
     for (const round of rest()) {
       const one = await eve.call(challengeFns.challengeFromResultFn, { kind: "room", ref: `${room.id}:0:${round}`, displayName: eve.name });
       if (check(one.ok === true, `${tag} one game, ${GAMES[round - 2]}: sent (${one.message ?? one.code})`)) sentOn.push({ round, code: one.code });
-      q(`DELETE FROM rate_limit_hits`); // eleven in a row: this limit runs on the database's own clock
+      q(`DELETE FROM rate_limit_hits`); // ten in a row: this limit runs on the database's own clock
       if (round === 7) skip(DAY); // and only ten a day
     }
     leave();
@@ -281,7 +282,7 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
       stored.push(asyncRows(s.roomId, fin));
       skip(MIN);
     }
-    check(stored.length === GAMES.length, `${tag} one game: all eleven played (${stored.length})`);
+    check(stored.length === GAMES.length, `${tag} one game: all ten played (${stored.length})`);
     out["one game"] = stored;
   }
 
@@ -298,6 +299,29 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
     leave();
     for (const r of [2, 3]) await playAsync(gus, start.roomId, r, `${tag} Daily`);
     out["daily"] = asyncRows(start.roomId, gus);
+
+    // The same day from the archive, days later: one member's replay is part played when the games retire, one opens it after.
+    const day = q(`SELECT day FROM async_rooms WHERE id = '${start.roomId}'`);
+    live();
+    skip(2 * DAY);
+    const [pia, ivy] = [who("Pia"), who("Ivy")];
+    for (const p of [pia, ivy]) check((await p.call(plusFns.plusTestPurchaseFn, { plan: "monthly" })).ok === true, `${tag} archive: ${p.name} is a member`);
+    const replay = async (p: Player) => p.call(plusFns.dailyArchiveStartFn, { kind: "arcade", day });
+    const first = await replay(pia);
+    check(first.ok === true, `${tag} archive: a replay starts (${first.message ?? "yes"})`);
+    await playAsync(pia, first.roomId, 1, `${tag} archive, started before`);
+    leave();
+    for (const p of [pia, ivy]) {
+      const list = await p.call(plusFns.dailyArchiveFn, {});
+      check(list.ok === true && list.days.some((d: Any) => d.day === day && d.kind === "arcade" && d.available), `${tag} archive: ${p.name} still sees the day`);
+    }
+    const back = await replay(pia);
+    check(back.ok === true && back.roomId === first.roomId, `${tag} archive: the started replay opens again (${back.message ?? "yes"})`);
+    for (const r of [2, 3]) await playAsync(pia, first.roomId, r, `${tag} archive, started before`);
+    const after = await replay(ivy);
+    check(after.ok === true, `${tag} archive: a replay starts after the games retired (${after.message ?? "yes"})`);
+    for (const r of [1, 2, 3]) await playAsync(ivy, after.roomId, r, `${tag} archive, started after`);
+    out["archive"] = [asyncRows(first.roomId, pia), asyncRows(after.roomId, ivy)];
   }
 
   /* the tournaments, on the schedule's own next events */
@@ -420,7 +444,7 @@ try {
   const control = await playThrough("on", Date.parse("2026-12-26T09:00:00Z"), () => {});
   // The control's players and events stay on this database; the second run takes the weeks after them.
   const gone = await playThrough("off", Date.parse("2027-03-26T09:00:00Z"), retire);
-  check(Object.keys(gone).length === 10, `ten stories of play compared (${Object.keys(gone).join(", ")})`);
+  check(Object.keys(gone).length === 11, `eleven stories of play compared (${Object.keys(gone).join(", ")})`);
   for (const key of Object.keys(control)) check(JSON.stringify(gone[key]) === JSON.stringify(control[key]), `${key}: retired part way, the stored rounds are the same as if it never had been`);
   // And nothing new can be started with one.
   retire();

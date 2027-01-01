@@ -82,7 +82,7 @@ export const MOODS: readonly Mood[] = [
       // "reactor", retired 31 Dec 2026
       "swerve",
       // "stampede", retired 31 Dec 2026
-      // "onebolt", retired 31 Dec 2026
+      "onebolt",
     ],
   },
   {

@@ -1,6 +1,6 @@
 # Stampede (`stampede`, `stampedeRev` 1), an Action game
 
-**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with ten others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
 sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
 
 New on 27 Dec 2026 (one of the two games Joe picked from the idea rounds; pitch and mockup on PRs 986 and 1005). Five men run
