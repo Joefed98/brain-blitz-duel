@@ -1,27 +1,23 @@
-/** Hover's pictures by real play: the 200 proof's race, and the same race with the taps stopped short of the line. */
-import { hoverRaceGameFor, HR_POP_RIGHT, HR_RISE, HR_WORLD_W, type HoverRaceState } from "../../../src/lib/arcade/hoverRace";
-import { hoverRaceOracleRun } from "../../hoverRace-oracle";
+/** Hover's pictures by real play: the 200 proof's race, and the same race with the thumbs lifted short of the line. */
+import { HK_POP_SKIP, hoverSkimGameFor, type HoverSkimState } from "../../../src/lib/arcade/hoverSkim";
+import type { Level } from "../../../src/lib/levels/levels";
+import { hoverSkimBestRun, hoverSkimProofs } from "../../hoverSkim-proof";
 import { kept, mid, playedOut, stoppedAt } from "./play";
 import type { Recipes } from "./recipe";
 
-const game = hoverRaceGameFor("normal");
-const race = (seed: number) => hoverRaceOracleRun(seed, "normal")?.events ?? null;
-/** No current in sight, as in the picture. */
-const clear = (s: HoverRaceState) => !s.course.currents.some((c) => c.x < s.distance + HR_WORLD_W && c.x + c.w > s.distance - HR_WORLD_W / 2);
-/** The signed moment: just through a rising gate the right way, in a run of them, with the next gates in sight. */
-const passed = (level: "easy" | "expert") =>
-  mid<HoverRaceState>(
-    () => hoverRaceGameFor(level),
-    (seed) => hoverRaceOracleRun(seed, level)?.events ?? null,
-    (s) => s.pop === HR_POP_RIGHT && s.tick === s.popAt + 4 && s.next > 8 && s.charge > 1 && s.course.items[s.next - 1]?.ask === HR_RISE && clear(s),
+const bestOf = (level: Level, seed: number) => hoverSkimProofs()[level].find((p) => p.seed === seed)?.best ?? 60;
+const race = (seed: number, level: Level = "normal") => hoverSkimBestRun(seed, level, bestOf(level, seed)).events;
+/** The signed moment: just thrown off a lit ledge, right way up, the third or later of a chain. */
+const skipped = (level: "easy" | "expert") =>
+  mid<HoverSkimState>(
+    (seed) => hoverSkimGameFor(level, bestOf(level, seed)),
+    (seed) => race(seed, level),
+    (s) => s.pop === HK_POP_SKIP && s.popSide === 1 && s.tick === s.popAt + 4 && s.chain >= 3,
   );
 
 export default {
-  easy: { level: "easy", play: passed("easy") },
-  expert: { level: "expert", play: passed("expert") },
-  win: { audit: kept(race) },
-  "loss-clock": { audit: kept((seed) => {
-      const events = race(seed) ?? [];
-      return stoppedAt(2600, 120, (until) => playedOut(game, seed, events, until), (s) => s.ended !== 1);
-    }) },
+  easy: { level: "easy", play: skipped("easy") },
+  expert: { level: "expert", play: skipped("expert") },
+  win: { audit: kept((seed) => race(seed)) },
+  "loss-clock": { audit: kept((seed) => stoppedAt(2600, 120, (until) => playedOut(hoverSkimGameFor("normal", bestOf("normal", seed)), seed, race(seed), until), (s) => s.ended !== 1)) },
 } satisfies Recipes;

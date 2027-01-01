@@ -171,7 +171,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     dig: "Fill the drain with clean water for 100, more if you’re quick and use few digs.",
 
     // Arcade
-    // hoverRev 16 (the flight race): the distance, then the time.
+    // hoverRev 16 (the flight race) and 17 (the agreed race): the distance, then the time.
     hover: "Cross the finish line for 150, sooner for more. Up to {max}.",
     skyline: "Height is worth 160 and level floors 40: wholly on the roof, or balanced. Up to {max}.",
     bintoss: "Straight in 10, off an object 15, off the one you call 20, off two 25. Up to {max}.",
@@ -207,7 +207,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     storm: "Lasting pays up to 90, gold up to 90, and taking no hits 20 more. Up to {max}.",
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for your best streak and sparks kept. Up to {max}.",
-    downhill: "100 for reaching the finish, 60 for clean gates, the rest for your time. Up to {max}.",
+    downhill: dealPinned("downhillPreRace") ? "100 for reaching the finish, 60 for clean gates, the rest for your time. Up to {max}." : "Up to 149 for how far you get, 150 for finishing, then up to 50 more for a fast time.",
     slipstream: dealPinned("slipstreamPreAgreed") ? "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}." : "Up to 149 for distance, 150 for finishing, then up to 50 for beating the fastest rival.",
     puckrush: dealPinned("puckrushPreAgreed") ? "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}." : "Score your goals; more for few shots wasted and a fast finish. Up to {max}.",
     vertigo: "Score the distance you roll: 150 at the gate, plus up to 50 for a quick finish. Up to {max}.",
@@ -247,7 +247,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     tilt: "Finish the mazes; bonus points for beating each maze’s time. Up to {max}.",
     // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
     balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : dealsAgreed("balltrack") ? BALLTRACK_AGREED_INTRO : ballTrackLogicIntro(),
-    swerve: "Shards, near misses and Lance beams: the more one beam cuts, the more it pays. Up to {max}.",
+    swerve: "Fly the course for 150, and beat the clock for 50 more. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",
     ricochet: "Climb to score: 150 at the summit, plus up to 50 for a quick finish. Up to {max}.",

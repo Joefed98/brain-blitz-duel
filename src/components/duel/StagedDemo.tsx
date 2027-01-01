@@ -310,6 +310,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       const place = (x: number, y: number) => ({ x: (x * log.w - crop.x) * scale, y: (y * log.h - crop.y) * scale });
       drawLights(ctx, current.lights ?? [], elapsed, place, { w, h });
       drawThumb(ctx, thumbAt(current.touches, elapsed), place);
+      if (current.second) drawThumb(ctx, thumbAt(current.second, elapsed), place);
     };
 
     // A puzzle's fresh mount: the board as the clip opens, with nothing still popping in.

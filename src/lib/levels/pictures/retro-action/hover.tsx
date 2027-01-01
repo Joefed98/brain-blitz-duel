@@ -1,10 +1,10 @@
 /**
  * Hover's lever picture (D5, 23 Nov 2026; the lever-picture slot of the polish plan's section 6.1, Breaker's picture the
- * worked example): the height of the barriers' openings. Drawn from the level's own settings, HOVER_RACE_LEVELS (the table
- * hoverRev 16's sim reads): two barriers whose openings are the level's in the 671 px flight, an arrow for the motion they
- * ask for, and the saucer ringed once a shield it starts with.
+ * worked example): how much room there is to fly. Drawn from the level's own settings, HOVER_SKIM_LEVELS (the table hoverRev
+ * 17's sim reads): a gate with the level's opening and a tunnel with the level's height, each at the flight's scale, what stands
+ * in the tunnel, and the saucer coming in off a skip.
  */
-import { HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
+import { HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
 import type { Level } from "@/lib/levels/levels";
 
 /** The props the lever-picture slot passes (declared here: P2's slot is not on this branch yet). */
@@ -13,52 +13,49 @@ export interface HoverPictureProps {
   size: "l" | "s";
 }
 
-/** hoverRace.ts: the flight's height (HR_FLOOR 671 px). */
-const FLIGHT_H = 671;
+/** hoverSkimCourse.ts: the flight's height (HK_HIGH px). */
+const FLIGHT_H = 930;
 
 export function HoverPicture({ level, size }: HoverPictureProps) {
-  const lv = HOVER_RACE_LEVELS[level];
+  const lv = HOVER_SKIM_LEVELS[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const pad = 6;
-  const scale = (H - pad * 2) / FLIGHT_H;
-  // The opening at 1.6× the flight's scale, so a level's step reads at the row's small size too; capped inside the column.
-  const gap = Math.min(H - pad * 4, lv.gap * scale * 1.6);
-  const colW = size === "l" ? 16 : 12;
-  const xs = [W * 0.48, W * 0.8];
-  const centres = [H * 0.44, H * 0.56];
-  const disc = size === "l" ? 6 : 5;
-  const discX = W * 0.2;
-  const discY = H * 0.5;
-  const bars = xs.map((x, i) => {
-    const c = centres[i]!;
-    const top = c - gap / 2;
-    const bottom = c + gap / 2;
-    const d = i === 0 ? -1 : 1;
+  // The openings at 2.4× the flight's scale, so a level's step reads at the row's small size too; capped inside the picture.
+  const scale = ((H - pad * 2) / FLIGHT_H) * 2.4;
+  const mid = H * 0.5;
+  const wall = (x: number, w: number, open: number, key: string) => {
+    const gap = Math.min(H - pad * 4, open * scale);
+    const top = mid - gap / 2;
+    const bottom = mid + gap / 2;
     return (
-      <g key={i}>
-        <rect x={x - colW / 2} y={pad} width={colW} height={Math.max(0, top - pad)} rx={2} fill="var(--jz-cyan)" />
-        <rect x={x - colW / 2} y={bottom} width={colW} height={Math.max(0, H - pad - bottom)} rx={2} fill="var(--jz-cyan)" />
-        <path d={`M ${x - 4} ${c - d * 2.5} l 4 ${d * 5} l 4 ${-d * 5}`} stroke="var(--jz-text)" strokeWidth={1.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <g key={key}>
+        <rect x={x} y={pad} width={w} height={Math.max(0, top - pad)} rx={2} fill="var(--jz-cyan)" />
+        <rect x={x} y={bottom} width={w} height={Math.max(0, H - pad - bottom)} rx={2} fill="var(--jz-cyan)" />
       </g>
     );
-  });
-  const rings = Array.from({ length: lv.shields }, (_, k) => (
-    <circle key={k} cx={discX} cy={discY} r={disc + 3 + k * 3} fill="none" stroke="var(--jz-cyan)" strokeWidth={1.25} opacity={1 - k * 0.25} />
-  ));
+  };
+  const disc = size === "l" ? 6 : 5;
+  const floor = H - pad;
+  const tunnel = Math.min(H - pad * 4, lv.tunnel * scale);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-hover-picture={level}>
-      {bars}
-      {rings}
-      <circle cx={discX} cy={discY} r={disc} fill="var(--jz-gold)" />
+      {wall(76, size === "l" ? 14 : 11, lv.open, "gate")}
+      {wall(116, 56, lv.tunnel, "tunnel")}
+      {Array.from({ length: lv.blocks }, (_, i) => (
+        <rect key={i} x={124 + i * 15} y={mid + tunnel / 2 - 5} width={6} height={5} fill="var(--jz-text)" />
+      ))}
+      <rect x={6} y={floor - 3} width={54} height={3} rx={1.5} fill="var(--jz-cyan)" />
+      <path d={`M 10 ${mid} Q 18 ${mid + 4} 26 ${floor - 4} Q 36 ${mid - 8} 52 ${mid}`} stroke="var(--jz-text)" strokeWidth={1.5} strokeDasharray="2 4" fill="none" strokeLinecap="round" />
+      <circle cx={54} cy={mid} r={disc} fill="var(--jz-gold)" />
     </svg>
   );
 }
 
 /** The lever in a few words, from the same settings. */
 export function hoverWords(level: Level): string {
-  const lv = HOVER_RACE_LEVELS[level];
-  const base = HOVER_RACE_LEVELS.normal.gap;
-  const gaps = lv.gap > base ? "Wider openings" : lv.gap < base ? "Narrower openings" : "Normal openings";
-  return `${gaps}, ${lv.shields === 0 ? "no shield" : lv.shields === 1 ? "one shield" : `${lv.shields} shields`}`;
+  const lv = HOVER_SKIM_LEVELS[level];
+  const n = HOVER_SKIM_LEVELS.normal;
+  const gates = lv.open > n.open ? "Wider gates and tunnels" : lv.open < n.open ? "Narrower gates and tunnels" : "Normal gates and tunnels";
+  return `${gates}, ${lv.base > n.base ? "a quicker ship" : lv.base < n.base ? "a slower ship" : "normal pace"}`;
 }

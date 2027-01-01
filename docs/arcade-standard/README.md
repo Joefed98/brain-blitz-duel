@@ -70,7 +70,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Fission | `burst` | `burstRev` 10 | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 16 (planned refills, 22 Dec 2026; 12 to 15 before) | A | [matchup.md](matchup.md) |
 | Meteor | `snake` | `snakeRev` 12, live 18 | A | [snake.md](snake.md) |
-| Hover | `hover` | `hoverRev` 10, live 16 | A | [hover.md](hover.md) |
+| Hover | `hover` | `hoverRev` 10, live 17 | A | [hover.md](hover.md) |
 | High Rise | `skyline` | `skylineRev` 16 | B | [skyline.md](skyline.md) |
 | Swish | `bintoss` | `binRev` 11 (the agreed gameplay, 22 Dec 2026; 10 the comeback, 18 Dec 2026; 9 before) | B | [bintoss.md](bintoss.md) |
 | Flightpath | `bullseye` | `bullRev` 11 (the agreed gameplay, 22 Dec 2026; 10 the comeback, archery, 18 Dec 2026; 9 before) | B | [bullseye.md](bullseye.md) |
@@ -109,7 +109,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Curl Champ (was Curling) | `curling` | `curlRev` 8 (four stones, 26 Dec 2026; 1 to 7 for stored rounds) | Sports | [curling.md](curling.md) |
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 6 (22 Dec 2026, cascades and Hold: Rows 200; 1 to 5 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |
-| Downhill | `downhill` | `downhillRev` 4 (26 Dec 2026; 1 to 3 replay) | Sports | [downhill.md](downhill.md) |
+| Downhill | `downhill` | `downhillRev` 5 (31 Dec 2026, the race; 1 to 4 replay) | Sports | [downhill.md](downhill.md) |
 | Puck Rush | `puckrush` | `puckRev` 3 (23 Dec 2026; 1 and 2 replay) | Sports | [puckrush.md](puckrush.md) |
 | Vertigo | `vertigo` | `vertigoRev` 3 (23 Dec 2026, drag from anywhere; 1 and 2 replay) | Action | [vertigo.md](vertigo.md) |
 | Stampede | `stampede` | `stampedeRev` 2 (30 Dec 2026; 1 from 27 Dec 2026) | Action | [stampede.md](stampede.md) |
@@ -122,7 +122,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Tight Fit (Pattern, new 27 Dec 2026) | `tightfit` | `tightFitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Pattern | [tightfit.md](tightfit.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 4 (the agreed gameplay, 22 Dec 2026; 3 the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 11 (30 Dec 2026, the double jump flips; 9, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
-| Swerve | `swerve` | `swerveRev` 5 (26 Dec 2026, the gun fires by itself and a beam pays by its cut: Shards 80, Near misses 50, Lance breaks 50, Untouched 20; 4, 22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
+| Swerve | `swerve` | `swerveRev` 6 (31 Dec 2026, the space race: Course 150, Time 50; 2 to 5, the rock field and the gun, for stored rounds; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | Swallow the Sun | `swallow` | `swallowRev` 2 (30 Dec 2026, the thumb steers; born on 1) | Retro | [swallow.md](swallow.md) |
