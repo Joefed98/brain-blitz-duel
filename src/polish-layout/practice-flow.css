@@ -6,6 +6,17 @@
   align-items: center;
   justify-content: center;
 }
+.pr-making-game {
+  position: absolute;
+  bottom: calc(50% + var(--jz-space-32));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-8);
+  text-align: center;
+  color: var(--jz-text);
+  font-weight: 700;
+}
 /* Under the loading mark, out of the flow, so the mark never moves when it appears. */
 .pr-making-out {
   position: absolute;
