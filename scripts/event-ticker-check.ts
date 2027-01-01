@@ -52,7 +52,7 @@ const stream = (seed: number) => () => ((seed = (Math.imul(seed, 1103515245) + 1
   };
   check(j(Object.fromEntries(Object.entries(GAME_LINES).map(([t, l]) => [t, l!.map((x) => x.words)]))) === j(SIGNED), "the signed table's lines that phones can send today, word for word, and no others");
   check(j(WORDS) === j({ lead: "took the lead", done: "finished", out: "is out" }), "the shared words");
-  check(j(OUT_WORDS) === j({ breaker: "is out", rally: "is out", wavefront: "is out", burst: "is out", snake: "is out", cross: "is out", pinball: "is out", skyline: "is out", swerve: "is out", stampede: "fell short at a wall", outpost: "is out", bastion: "lost the base", storm: "was struck down", reactor: "had a meltdown", landing: "crashed two planes", fragile: "broke four globes", tightfit: "hit one wall too many" }), "how a run that ends early reads, game by game");
+  check(j(OUT_WORDS) === j({ breaker: "is out", rally: "is out", wavefront: "is out", burst: "is out", snake: "is out", cross: "is out", pinball: "is out", skyline: "is out", stampede: "fell short at a wall", outpost: "is out", bastion: "lost the base", storm: "was struck down", reactor: "had a meltdown", landing: "crashed two planes", fragile: "broke four globes", tightfit: "hit one wall too many" }), "how a run that ends early reads, game by game");
   check([...Object.keys(GAME_LINES), ...Object.keys(OUT_WORDS)].every((t) => (ACTIVE_PUZZLE_TYPES as string[]).includes(t)), "every game named is a live one");
   const PLACES = ["hover", "racing", "swing", "ricochet", "vertigo", "orbit"];
   for (const t of Object.keys(GAME_LINES) as PuzzleType[]) {

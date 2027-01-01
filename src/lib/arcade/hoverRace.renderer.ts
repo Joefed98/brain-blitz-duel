@@ -41,11 +41,11 @@ const ZOOM = HR_ZOOM_PCT / 100;
 const SHIP_X = px(HR_SHIP_X);
 const SHIP_R = px(HR_SHIP_R);
 /** The saucer is drawn 2 px bigger all round than the circle that collides, the most the bounds rule allows. */
-const SHOWN = (SHIP_R + 2 / ZOOM) / SHIP_R;
+export const SHOWN = (SHIP_R + 2 / ZOOM) / SHIP_R;
 
 /* ================================ The view ================================ */
 
-interface View {
+export interface View {
   W: number;
   H: number;
   /** Screen px a world px. */
@@ -116,7 +116,7 @@ function paintSpace(c: Ctx, W: number, H: number): void {
   }
 }
 /** The sky: still clouds, and two depths of square stars that slide slowly back as the race goes on. */
-function space(ctx: Ctx, W: number, H: number, flown: number, u: number): void {
+export function space(ctx: Ctx, W: number, H: number, flown: number, u: number): void {
   const ratio = pixelsPerUnit(ctx);
   const tile = Math.max(W, 390 * u);
   const [far, near] = [[27, 120, 0.03, 0.035], [71, 60, 0.12, 0.1]] as const;
@@ -535,7 +535,7 @@ function paintSaucer(c: Ctx, dead: boolean): void {
     }
   }
 }
-interface Craft {
+export interface Craft {
   x: number;
   y: number;
   /** Radians, nose up below 0. */
@@ -549,7 +549,7 @@ interface Craft {
   /** Size, 1 as it flies (a finish only). */
   z?: number;
 }
-function saucer(ctx: Ctx, { x, y, tilt = 0, shields = 0, dead = false, beam = 1, up = 0, ring = true, z = 1 }: Craft): void {
+export function saucer(ctx: Ctx, { x, y, tilt = 0, shields = 0, dead = false, beam = 1, up = 0, ring = true, z = 1 }: Craft): void {
   ctx.save();
   ctx.translate(x, y);
   if (z !== 1) ctx.scale(z, z);
@@ -630,7 +630,7 @@ function flying(ctx: Ctx, s: HoverRaceState): void {
   if (s.pop === HR_POP_WRONG && age < 30) for (const [o, q] of [[-10, 1], [-22, 2]] as const) puff(ctx, SHIP_X + o - age * 1.6, y + 10 - age * 0.3, 7 + age * 0.25, 0.7 * (1 - age / 30), 0.3, q);
   if (s.jumped && !s.started && waiting) for (const q of [1, 2, 3]) puff(ctx, SHIP_X - 6 * q, y + 14 + q * 3, 6 + q * 2, 0.55, 0, q);
 }
-function afterburn(ctx: Ctx, x: number, y: number, L: number): void {
+export function afterburn(ctx: Ctx, x: number, y: number, L: number): void {
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   for (const [h, col, a, l] of [[19, "#FF5A2A", 0.42, 1], [13, "#FFB52E", 0.7, 0.86], [6.5, "#FFF7D0", 1, 0.62]] as const) {
@@ -784,8 +784,8 @@ function lamp(ctx: Ctx, x: number, y: number, r: number, col: string, on: boolea
   if (on) glow(ctx, x, y, r * 3.6, col, 0.85);
 }
 /** The gantry and the launch deck; they fall away in the race's first moments. */
-const LAUNCH_GONE = 46;
-function launch(ctx: Ctx, s: HoverRaceState, v: View): void {
+export const LAUNCH_GONE = 46;
+export function launch(ctx: Ctx, s: Pick<HoverRaceState, "tick" | "y" | "jumped" | "distance"> & { course: { items: { length: number } } }, v: View): void {
   const race = s.tick - HR_START_TICKS;
   if (race >= LAUNCH_GONE) return;
   const { W, H } = v;
@@ -831,7 +831,7 @@ function launch(ctx: Ctx, s: HoverRaceState, v: View): void {
 
 const CHEQ = 12;
 /** The line, two squares across, centred where the saucer's centre crosses it. */
-function chequers(ctx: Ctx, x: number, y0: number, y1: number, q = CHEQ): void {
+export function chequers(ctx: Ctx, x: number, y0: number, y1: number, q = CHEQ): void {
   for (let j = 0; y0 + j * q < y1; j++) {
     const h = Math.min(q, y1 - y0 - j * q);
     for (let i = 0; i < 2; i++) {
@@ -841,7 +841,7 @@ function chequers(ctx: Ctx, x: number, y0: number, y1: number, q = CHEQ): void {
   }
 }
 /** The race so far along the top of the play area: the header's strip (every race game's; the finals' rule 7). */
-function strip(ctx: Ctx, W: number, p: number, u: number): void {
+export function strip(ctx: Ctx, W: number, p: number, u: number): void {
   const x0 = 16 * u;
   const x1 = W - 16 * u;
   const y = 14 * u;
@@ -917,7 +917,7 @@ function boostLine(ctx: Ctx, v: View, value: number, o: { add?: number; from?: n
 /* ================================ The finish ================================ */
 
 /** The signed finishes were drawn over 2.7 s; these are seconds into that. */
-const FINISH_S = 2.7;
+export const FINISH_S = 2.7;
 export const HOVER_FINISH_MS = 2_700;
 
 /** Light falling past the saucer: thin streaks, each stepping in and drawing out. */
@@ -977,7 +977,7 @@ function fan(ctx: Ctx, x: number, y: number, H: number, z: number, a: number): v
   glow(ctx, x, y, 74 * z, "#FFF07A", 0.8 * a);
 }
 
-function winFinish(ctx: Ctx, s: HoverRaceState, v: View, t: number, rest: number): void {
+export function winFinish(ctx: Ctx, s: Pick<HoverRaceState, "y" | "shields">, v: View, t: number, rest: number): void {
   const { W, H, u } = v;
   const y0 = v.top + px(s.y) * v.k;
   const go = easeOut(t / 0.55);
@@ -1015,7 +1015,7 @@ function winFinish(ctx: Ctx, s: HoverRaceState, v: View, t: number, rest: number
     starburst(ctx, x, 51 * u, 57 * u * star, star, GOLD);
   }
 }
-function lossFinish(ctx: Ctx, s: HoverRaceState, v: View, t: number, rest: number): void {
+export function lossFinish(ctx: Ctx, s: Pick<HoverRaceState, "y" | "vy">, v: View, t: number, rest: number): void {
   const { W, H, u } = v;
   const y0 = v.top + px(s.y) * v.k;
   const lineX = lerp(W + 40 * u, W * 0.838, easeOut(t / 0.45));
@@ -1191,7 +1191,7 @@ export function drawHoverRace(ctx: Ctx, s: HoverRaceState, size: FootSize): void
   if (end) banked(ctx, W, H, end, H * 0.163);
   ctx.restore();
 }
-function paintGhost(c: Ctx, x: number, y: number): void {
+export function paintGhost(c: Ctx, x: number, y: number): void {
   c.save();
   c.translate(x, y);
   paintSaucer(c, false);

@@ -21,6 +21,9 @@
   border-radius: 13px;
   background: var(--jz-scrim);
 }
+.dh-tally i[hidden] {
+  display: none;
+}
 /* Still to come: the pole, and its flag unlit. */
 .dh-tally i {
   position: relative;
