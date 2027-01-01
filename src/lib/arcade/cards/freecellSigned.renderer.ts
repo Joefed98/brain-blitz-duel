@@ -282,6 +282,15 @@ function table(
     const on = lit > 0 && (open || refused > 0) ? refused || 1 : 0;
     if (on) lit--;
     signedSlot(ctx, row.cellX(i), CELL_Y, row.w, row.h, { lit: on, warn });
+    if (open && !on) {
+      const x = row.cellX(i) + row.w / 2;
+      const y = CELL_Y + row.h / 2;
+      ctx.save();
+      ctx.fillStyle = "rgba(180,235,211,0.48)";
+      ctx.fillRect(x - 7, y - 1.5, 14, 3);
+      ctx.fillRect(x - 1.5, y - 7, 3, 14);
+      ctx.restore();
+    }
   }
   const { flights, homeShown } = fcFlights(state, layout);
   for (let s = 0; s < 4; s++) signedSlot(ctx, row.homeX(s), CELL_Y, row.w, row.h, { suit: s });
