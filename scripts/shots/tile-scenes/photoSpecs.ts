@@ -289,7 +289,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     cut: [72, 262, 126],
   },
   // The lava sprint (flipRev 19): the Captain on crystal, teeth closing round the way ahead.
-  flip: { shot: "win", at: 2400, cut: [0, 270, 390], patch: { "src/lib/arcade/flipRace.renderer.ts": [["const word = view.word;", "const word = null as typeof view.word;"]] } },
+  flip: { shot: "win", at: 1512, cut: [0, 165, 390], patch: { "src/lib/arcade/flipRace.renderer.ts": [["const word = view.word;", "const word = null;"]] } },
   orbit: { shot: "win", at: 1500, size: TALL, wide: true, cut: [100, 150, 470] },
   swing: { shot: "win", at: 900, cut: [15, 335, 205] },
   nightshift: { shot: "win", at: 400, cut: [150, 500, 240] },
