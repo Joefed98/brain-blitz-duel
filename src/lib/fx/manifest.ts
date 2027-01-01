@@ -1501,6 +1501,11 @@ const ENTRIES = {
   "skyline.wideBlock": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/skyline.wideBlock.mp3", fallback: "arc_pickup" },
   "skyline.trim": { channel: "effects", frequency: 0, ms: 671, url: "/sounds/skyline.trim.mp3", fallback: "arc_wood_knock" },
   "skyline.sliver": { channel: "effects", frequency: 0, ms: 675, url: "/sounds/skyline.sliver.mp3", fallback: "arc_clank" },
+  // hoverRev 17 (31 Dec 2026, the skimming race): made by scripts/sound-hover-dec31/build.py (docs/sound-cues/hover.md).
+  "hover.skip": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/hover.skip.mp3", fallback: "arc_bounce" },
+  "hover.powerSkip": { channel: "effects", frequency: 0, ms: 460, url: "/sounds/hover.powerSkip.mp3", fallback: "arc_bounce" },
+  "hover.roll": { channel: "effects", frequency: 0, ms: 430, url: "/sounds/hover.roll.mp3", fallback: "arc_retro_pickup" },
+  "hover.engine": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/hover.engine.mp3", loop: true },
   "hover.start": { channel: "effects", frequency: 0, ms: 475, url: "/sounds/hover.start.mp3" },
   "hover.crash": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/hover.crash.mp3" },
   "hover.gate": { channel: "effects", frequency: 0, ms: 476, url: "/sounds/hover.gate.mp3" },

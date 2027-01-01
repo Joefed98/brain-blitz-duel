@@ -145,6 +145,9 @@ import { encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
 import { encodeDualRun, replayDualRun } from "@/lib/duel/dual";
 import { encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
 import { hoverRaceCheckpoint, hoverRaceGameFor } from "@/lib/arcade/hoverRace";
+import { hoverSkimCheckpoint, hoverSkimGameFor } from "@/lib/arcade/hoverSkim";
+import { HOVER17_DEALS } from "@/lib/duel/hoverDealV17.server";
+import { encodeHoverSkimRun, replayHoverSkimRun } from "@/lib/duel/hoverSkim";
 import { HOVER16_DEALS } from "@/lib/duel/hoverDealV16.server";
 import { encodeHoverRaceRun, replayHoverRaceRun } from "@/lib/duel/hoverRace";
 import { encodeMatchupRun, replayMatchupRun } from "@/lib/duel/matchup";
@@ -1961,6 +1964,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/race-${level}`, interval: SVR_CHECKPOINT_INTERVAL, game: swerveRaceGame(level, 4200), checkpoint: svrCheckpoint, mode: "events" as const, rate: 10, seedFor: (seed: number) => swerveDealV6(level, seed).seed, encode: encodeSwerveRaceRun, replay: (seed: number, raw: string) => replaySwerveRaceRun(seed, raw, level, 4200) })),
   // Vertigo vertigoRev 4 (the rolling race, 31 Dec 2026) at every level on its proved courses, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `vertigo/roll-${lv}`, game: vertigoRollGameFor(lv), checkpoint: vrCheckpoint, mode: "events" as const, rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 4, lv), seedFor: (n: number) => VERTIGO_V4_DEAL[lv][n % VERTIGO_V4_DEAL[lv].length]! })),
+  // Hover hoverRev 17 (31 Dec 2026, the agreed race) at every level on its proved courses, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hover/skim-${lv}`, game: hoverSkimGameFor(lv), checkpoint: hoverSkimCheckpoint, mode: "events" as const, rate: 200, encode: encodeHoverSkimRun, replay: (seed: number, raw: string) => replayHoverSkimRun(seed, raw, lv), seedFor: (n: number) => HOVER17_DEALS[lv][n % HOVER17_DEALS[lv].length]![0] })),
 ];
 
 /** The same for orbitRev 21's course. */

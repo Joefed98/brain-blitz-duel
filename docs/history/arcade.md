@@ -1947,3 +1947,13 @@ the slab. The boost flick, gems, crumbling tiles and moving platforms are gone f
 - Found while building: the ball could be put across a kerb in one tick, and off a tight bend it could go sideways faster than it rolled.
   Both are fixed in the sim, and a course whose roads do not meet exactly is never dealt.
 - Check: `vertigo-roll-check`. Details in `docs/arcade-standard/vertigo.md`.
+
+## Hover, the agreed race (31 Dec 2026): `hoverRev` 17
+
+A new race with its own sim (`hoverSkim.ts`): an engine under each thumb, lit ledges the ship skips off like a stone, rolls that give speed,
+a scrape between a skim and a crash, no pickups, 90 seconds. Joe passed the drawings with two changes: rolling had to save real time (about a
+second for one roll now; about that over a whole race in the drawing), and the skim had to be a stone skipping, with a hit, a bounce and a rhythm.
+480 dealt courses, each scored for time against its own proved best run. Pin `hoverPreSkim` deals 16. Sounds: `docs/sound-cues/hover.md`. Proof:
+`hoverSkim-check`. Numbers and the three players' table: `docs/arcade-standard/hover.md`.
+
+The staged intro demos can now show a second thumb (`StagedClip.second`), for a game held with both.

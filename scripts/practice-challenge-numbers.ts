@@ -252,7 +252,7 @@ function expectations(): Record<string, Expect> {
     // crossRev 19 (26 Dec 2026): the open bays docked at are counted themselves; 20 is the rule crossRev 18's rounds were played under.
     "cross.express-delivery": { say: [[4, 4]], th: [[4, 4], [20, 20]] },
     "cross.keep-moving": { say: [[5, helpCount("cross", "deliveries")]] },
-    "hover.tight-squeeze": { say: [[4, HR_FORKS]], th: [[5, 5]] },
+    "hover.tight-squeeze": { say: [[2, 2]], th: [[1, 1], [4, HR_FORKS], [5, 5]] }, // Changed 31 Dec 2026 (routine consequence of hoverRev 17): two crashes at most over the line; 4 and 5 are the rules older rounds were played under
     "hover.chain-gang": { say: [[10, 10]], th: [[5, 5]] }, // Changed with Joe's approval, 26 Nov 2026: the unread th entry dropped (the goal counts starChains >= 5 on hoverRev 12)
     "hover.all-the-way": { th: [[1, 1]] },
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7 pays the whole

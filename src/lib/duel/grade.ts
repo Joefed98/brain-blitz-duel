@@ -138,6 +138,8 @@ import { decodeStampedeRun, replayStampedeRun } from "./stampede";
 import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./goldrush2";
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
+import { decodeHoverSkimRun, replayHoverSkimRun } from "./hoverSkim";
+import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeBringdownRun, replayBringdownRun } from "./bringdown";
 import { decodeFragileRun, replayFragileRun } from "./fragile";
@@ -1389,6 +1391,36 @@ function gradeUnderRev(
       // The run is replayed from the stored seed; the phone's own score is
       // never trusted, only recorded as a claim on the stored result.
       const replayStart = performance.now();
+      if (puzzle.hoverRev === HOVER_REV_SKIM) {
+        // hoverRev 17 (31 Dec 2026, the skimming race): the distance flown, and a finish's time against the course's best run.
+        const run = replayHoverSkimRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.raceBest);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.finished;
+        correctCount = run.state.skips;
+        score = run.score;
+        extraDetail = {
+          hoverRev: puzzle.hoverRev,
+          finished: run.finished,
+          raceSeconds: run.raceSeconds,
+          flown: run.flown,
+          skips: run.state.skips,
+          powerSkips: run.state.powers,
+          rolls: run.state.rolls,
+          bestChain: run.state.bestChain,
+          scrapes: run.state.scrapes,
+          crashes: run.state.crashes,
+          flyingStart: run.state.flying,
+          ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeHoverSkimRun(answer).events.length,
+        };
+        break;
+      }
       if (puzzle.hoverRev === HOVER_REV_RACE) {
         // hoverRev 16 (22 Dec 2026, the flight race): the distance flown, and the time of a finish.
         const run = replayHoverRaceRun(puzzle.seed, answer, puzzleLevel(puzzle));
