@@ -1432,6 +1432,10 @@ const ENTRIES = {
   "downhill.tuck": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/signals.whoosh.mp3", volume: 0.5 },
   "downhill.carve": { channel: "effects", frequency: 0, ms: 2177, url: "/sounds/curling_slide_loop.mp3", loop: true },
   "downhill.finish": { channel: "effects", frequency: 0, ms: 1357, url: "/sounds/racing_flag.mp3" },
+  // downhillRev 5: the skis thrown across, a heavy landing and a fall.
+  "downhill.skid": { channel: "effects", frequency: 0, ms: 788, url: "/sounds/racing.scrape.mp3", volume: 0.45, gapMs: 250 },
+  "downhill.land": { channel: "effects", frequency: 0, ms: 300, url: "/sounds/beat.missThud.mp3", volume: 0.5 },
+  "downhill.fall": { channel: "effects", frequency: 0, ms: 300, url: "/sounds/beat.missThud.mp3" },
   "downhill.underPar": { channel: "effects", frequency: 0, ms: 1995, url: "/sounds/curling_applause.mp3" },
   "downhill.lightsOut": { channel: "effects", frequency: 0, ms: 1995, url: "/sounds/sports_crowd_groan.mp3", volume: 0.45 },
   // Slipstream (Sports, Dec 2026; gameSounds.ts slipstreamSounds): each slot plays a library stand-in until Joe's

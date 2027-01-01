@@ -290,6 +290,7 @@ import { poolBankV8SeedFor } from "@/lib/duel/poolBankV8.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV, CURLING_REV_V9 } from "@/lib/arcade/curling";
 import { downhillCheckpoint, downhillGameFor } from "@/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
+import { DOWNHILL5_DEAL, downhill5DealRow } from "@/lib/duel/downhillDealV5.server";
 import { slipstreamCheckpoint, slipstreamGameFor } from "@/lib/arcade/slipstream";
 import { stampedeGameFor, stCheckpoint } from "@/lib/arcade/stampede";
 import { encodeStampedeRun, replayStampedeRun } from "@/lib/duel/stampede";
@@ -1952,7 +1953,14 @@ const GAMES: Game[] = [
   // Curl Champ curlRev 9 (30 Dec 2026): aim, push, sweep, on Normal and Expert.
   { key: "curling/v9", game: curlingGameFor(CURLING_REV_V9), seedFor: (n: number) => CURLING9_DEAL.normal[n % CURLING9_DEAL.normal.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9) },
   { key: "curling/v9-expert", game: curlingGameFor(CURLING_REV_V9, "expert"), seedFor: (n: number) => CURLING9_DEAL.expert[n % CURLING9_DEAL.expert.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9, "expert") },
+  // Downhill downhillRev 5 (31 Dec 2026, the race) at every level on its proved deal, with the par dealt beside the seed, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `downhill/race5-${level}`, game: downhillGameFor(level, 5), gameFor: (seed: number) => downhillGameFor(level, 5, downhill5Par(level, seed)), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 5, downhill5Par(level, seed)), seedFor: (n: number) => downhill5DealRow(level, n)[0]! })),
 ];
+
+/** The par Downhill's race deals beside a seed. */
+function downhill5Par(level: "easy" | "normal" | "hard" | "expert", seed: number): number[] {
+  return DOWNHILL5_DEAL[level].find((r) => r[0] === seed)!.slice(1);
+}
 
 /** The same for orbitRev 21's course. */
 function orbitCraftPuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: number) {

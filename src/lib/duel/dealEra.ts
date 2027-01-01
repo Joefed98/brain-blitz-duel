@@ -545,6 +545,8 @@ export const DEAL_PINS = {
    * Down, Stampede and Who Blows First on stamp 1, before stamp 2. Checks written for that stamp pin it.
    */
   newGamesPrePolish: { texts: false },
+  /** downhill.server.ts: Downhill downhillRev 4 (the clean run), before downhillRev 5 (the race, 31 Dec 2026). Checks written for downhillRev 4 pin it. */
+  downhillPreRace: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

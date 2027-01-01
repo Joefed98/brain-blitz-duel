@@ -8,7 +8,9 @@ import { mtnHill } from "../../../src/lib/three/games/downhillMtnLayout";
 import { dvHill } from "../../../src/lib/arcade/downhillView";
 import { dh3dPlayPose, dh3dS } from "../../../src/lib/three/games/downhill3dLayout";
 import { DownhillMtnView } from "../../../src/lib/three/games/downhillMtnView";
-import type { SkierPose } from "../../../src/lib/three/games/downhillCaptain";
+import { SkiCaptain, skierPose, type SkierPose } from "../../../src/lib/three/games/downhillCaptain";
+import { blockPose, pushPose } from "../../../src/lib/three/games/downhillRacePose";
+import type { SkiPose } from "../../../src/lib/three/games/sportsCaptainPose";
 import { CAST_SHINE } from "../../../src/lib/three/captain3d";
 import { CAPTAIN_3D_URL } from "../../../src/lib/three/captain3d.data";
 import { createHost } from "../../../src/lib/three/host";
@@ -48,10 +50,11 @@ view.world.sun.position.sub(view.world.sun.target.position).add({ x: 0, y, z: -S
 view.world.sun.target.position.set(0, y, -S);
 view.world.sun.target.updateMatrixWorld();
 const cuts: Cut[] = [];
-function man(name: string, p: Partial<SkierPose>, yaw: number): void {
-  withCharacter(who, () => view.cap.pose({ lean: 0, tuck: 0, plant: 0, drive: 0, rest: 0, ...p }, 0.35, 0.5, Math.atan(hill.slope(S)) * (Math.cos(yaw) - 0.6)));
-  view.cap.rotation.set(-Math.atan(hill.slope(S)) * 0.6, -yaw, 0, "YXZ");
-  view.cap.position.set(0, y, -S);
+const full = (p: Partial<SkierPose>): SkiPose => skierPose({ lean: 0, tuck: 0, plant: 0, drive: 0, rest: 0, ...p });
+function man(name: string, p: Partial<SkierPose>, yaw: number, cap = view.cap, q = full(p)): void {
+  withCharacter(who, () => cap.stand(q, 0.35, 0.5, Math.atan(hill.slope(S)) * (Math.cos(yaw) - 0.6)));
+  cap.rotation.set(-Math.atan(hill.slope(S)) * 0.6, -yaw, 0, "YXZ");
+  cap.position.set(0, y, -S);
   host.setCamera(cam);
   host.render(W, H, RATIO);
   const at = project(cam, [0, y, -S]), a = project(cam, [-0.5, y, -S]), b = project(cam, [0.5, y, -S]);
@@ -65,6 +68,25 @@ if (part === "skier") {
   man("plant", { plant: 1 }, 0);
   man("drive", { drive: 1 }, 0);
   man("rest", { rest: 1 }, 0);
+  pack(cuts, 1400, who ? 0.6 : 0.82);
+}
+
+// The race's skier (downhillRev 5): his dark poles, the push and the arm over a pole.
+if (part === "race") {
+  const him = new SkiCaptain(await loadProps(CAPTAIN_3D_URL), false, {}), rest = full({}), over = { x: 0, s: 0 };
+  host.scene.add(him);
+  view.cap.visible = false;
+  DOWNHILL_LEANS.forEach((lean, i) => DOWNHILL_YAWS.forEach((yaw, j) => man(`s${i}${j}`, { lean }, yaw, him)));
+  DOWNHILL_LEANS.forEach((lean, i) => man(`t${i}`, { lean, tuck: 1 }, lean * 0.12, him));
+  man("half", { tuck: 0.5 }, 0, him);
+  man("rest", { rest: 1 }, 0, him);
+  man("reach", {}, 0, him, pushPose(rest, null, 1, 0).q);
+  man("bite", {}, 0, him, pushPose(rest, { age: 0, let: -1, worth: 1, ...over }, 0, 0).q);
+  man("press", {}, 0, him, pushPose(rest, { age: 0.16, let: -1, worth: 1, ...over }, 0, 0.6).q);
+  man("flung", {}, 0, him, pushPose(rest, { age: 0.32, let: 0.17, worth: 1, ...over }, 0, 2).q);
+  man("overl", {}, 0, him, blockPose(full({ lean: -0.7 }), 1, -1));
+  man("overr", {}, 0, him, blockPose(full({ lean: 0.7 }), 1, 1));
+  him.visible = false;
   pack(cuts, 1400, who ? 0.6 : 0.82);
 }
 

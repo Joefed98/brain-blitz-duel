@@ -1607,6 +1607,13 @@ const downhillSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
   // downhillRev 2 (22 Dec 2026): the adjusted time, and how many gates it carries a second for (two each on downhillRev 3 on).
+  if (n("downhillRev") >= 5) {
+    const missed = n("missed"), falls = n("falls");
+    return {
+      summary: result.extra?.["finished"] ? `Down in ${secs(n("raceTime"))} (best run ${secs(n("par"))})` : `Course ${n("part_core")} of 150, out of time`,
+      detail: [missed === 0 ? "No gate missed" : `${missed} gate${missed === 1 ? "" : "s"} missed, ${missed * 2} s added`, falls === 0 ? "No falls" : `${falls} fall${falls === 1 ? "" : "s"}`, ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} knocked flat`] : [])],
+    };
+  }
   if (n("downhillRev") >= 2) {
     const missed = n("missed");
     return {

@@ -177,7 +177,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   sender: (p) => senderArtGame(levelOfPuzzle(p), senderRevOf(rev(p, "senderRev")) ?? undefined).draw as Draw,
   swallow: (p) => swallowArtGame(levelOfPuzzle(p), swallowRevOf(rev(p, "swallowRev"))).draw as Draw,
   flail: (p) => flailArtGame(levelOfPuzzle(p), p.type === "flail" ? p.flailRev : undefined).draw as Draw,
-  downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev")).draw as Draw,
+  downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev"), (p as { parAt?: number[] }).parAt).draw as Draw,
   slipstream: (p) => slipstreamArtGame(levelOfPuzzle(p), rev(p, "slipstreamRev")).draw as Draw,
   stampede: (p) => stampedeArtGame(levelOfPuzzle(p), rev(p, "stampedeRev"), {}).draw as Draw,
   goldrush: (p) => {

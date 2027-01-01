@@ -55,7 +55,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   onebolt: [["Hold and drag", "draw the bolt's line; let go to strike"], ["← → ↑ ↓", "draw; let go to strike"]],
   hitme: [["Drag / flick", "the card to a gun"], ["1 2 3 4", "deal to a gun"], ["Q W E R", "fire it early"], ["Click", "a gun: fire it early"]],
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],
-  downhill: [["← →", "lean"], ["↑ / Space", "pole push (on the beat)"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; swipe down to push"]],
+  downhill: [["← →", "lean"], ["↑ / Space", "push with both poles, in rhythm"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; flick down to push, drag down and hold to tuck"]],
   slipstream: [["Hold Space / ↑", "sprint"], ["← →", "change lane (cover an attack)"], ["W / S", "climb the banking / dive"], ["Mouse", "hold below to sprint, swipe to move"]],
   puckrush: [["Mouse", "the stick follows it: strike the puck"], ["← → ↑ ↓", "move the stick"], ["Space", "drive it forward"]],
   reactor: [["Hold A S D", "Rods, Coolant, Vent"], ["Hold Q W E", "Steam, Refill, Start"], ["1–6", "the alarm's steps"]],

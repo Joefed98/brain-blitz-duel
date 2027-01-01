@@ -2073,8 +2073,29 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // Downhill (Sports, Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md): lean, the pole push and the tuck. A race
     // on the adjusted time since downhillRev 2 (22 Dec 2026), down the long mountain since 3 (23 Dec 2026, docs/gameplay/games/downhill.md),
-    // and a shorter one where every clean gate pays since 4 (26 Dec 2026).
-    downhill: {
+    // and a shorter one where every clean gate pays since 4 (26 Dec 2026). The race since 5 (31 Dec 2026); downhillRev 4's words
+    // stay for a check that pins `downhillPreRace`.
+    downhill: !dealPinned("downhillPreRace") ? {
+      goal: "Race five others down one long mountain in 90 seconds. Miss a gate and two seconds are gone.",
+      how: [
+        { action: "Drag sideways", detail: "to lean. Start each turn early and hold one long arc." },
+        { action: "Swipe down and lift", detail: "to push with both poles while you are slow, in a steady rhythm." },
+        { action: "Drag down and hold", detail: "to tuck for speed, and to stay low over the rolls." },
+        { action: "Carving:", detail: "roll onto your edges smoothly and the skis cut a groove and keep your speed. Jerk your thumb across and they skid: you turn faster, but spray snow and slow down.", helpOnly: true },
+        { action: "The push:", detail: "drive down, lift, and let your arms come back: a push about every 0.6 seconds pays in full. Too soon and it is worth nothing. Once you are moving fast, pushing does nothing; tuck instead.", helpOnly: true },
+        { action: "The tuck:", detail: "faster on the straights, but it turns wide. Come up before a sharp gate.", helpOnly: true },
+        { action: "Gates:", detail: "your boots go inside the pole. Lean over it and your arm knocks the pole flat, for a little extra speed. Hit it standing upright and you fall. Miss a gate and two seconds are added at once.", helpOnly: true },
+        { action: "Falls", detail: "cost all your speed and a short wait, from half a second for the first up to a second and a half.", helpOnly: true },
+        { action: "The rolls:", detail: "drag down just before the lip and your legs soak it up. Stand tall and you fly, and lose speed when you land.", helpOnly: true },
+        { action: "Two ways:", detail: "over the rolls the straight line crosses the lips and the wide gates go round them. On the pitch, the narrow side of the trees is shorter and the far side is wider.", helpOnly: true },
+        { action: "Splits:", detail: "at the end of each part you see your time, how far you are from the leader and your place of six.", helpOnly: true },
+        { action: "Tilt:", detail: "tap the round phone icon, top right, to steer by tilting the phone; your finger still pushes and tucks.", helpOnly: true },
+        { action: "Keys:", detail: "← → lean, tap ↑ or Space to push, hold ↓ to tuck.", helpOnly: true },
+        { action: "The same course", detail: "for everyone, and a new one each round.", helpOnly: true },
+        { action: "Levels:", detail: "the mountain gets steeper, the gates narrower and closer together, and the rolls sharper from Easy to Expert. The skis are the same on all four.", helpOnly: true },
+      ],
+      score: liveStdHelp("downhill"),
+    } : {
       goal: "Race down the mountain, and take every gate clean. A missed gate loses its points and costs two seconds.",
       how: [
         { action: "Drag to lean", detail: "through each gate without touching a pole." },
@@ -3529,7 +3550,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   homerun: { goal: "Score runs in three short innings.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe as the ball arrives to swing." },
   freekick: { goal: "Score ten free kicks past the wall and keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : !dealPinned("sportsPreFeel") ? "Draw your shot from the ball to the goal." : "Flick through the ball to shoot." },
   racing: { goal: "Finish two laps before everyone else.", how: "Go when the lights go out. Push up to drive." },
-  downhill: { goal: "Ski through the gates to the finish, fast.", how: "Drag to lean, swipe down to push, hold to tuck." },
+  downhill: { goal: "Ski through the gates to the finish, fast.", how: dealPinned("downhillPreRace") ? "Drag to lean, swipe down to push, hold to tuck." : "Drag to lean, flick down to push, hold down to tuck." },
   slipstream: { goal: "Be first over the line after three laps.", how: "Hold low to sprint, swipe to change lane." },
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
   stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
