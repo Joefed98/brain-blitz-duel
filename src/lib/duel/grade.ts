@@ -2259,7 +2259,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Circuit Duel (circuitRev 1 and 2, Joulz, Dec 2026): the turn and overdrive log replayed on the stored seed and level.
+    // Circuit Duel (circuitRev 1 to 3, Joulz, Dec 2026): the turn and overdrive log replayed on the stored seed and level.
     case "circuit": {
       const replayStart = performance.now();
       const run = replayCircuitRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.circuitRev);
@@ -2276,6 +2276,7 @@ function gradeUnderRev(
         best: run.best,
         burns: run.burns,
         dead: run.dead,
+        ...run.split,
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,

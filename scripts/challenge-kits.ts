@@ -17,7 +17,7 @@ import { encodeRoundTrip, heldKarp, roundTripCosts, type RoundTripEvent } from "
 import { TC_FIRST_MS, TC_FLIP_MS, TC_LOCK_MS, encodeTrueColours, type TrueColoursTap } from "../src/lib/duel/trueColours";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { steadyRun } from "./chargebank2-lib";
-import { pacedRun } from "./circuit2-lib";
+import { provedRun3 } from "./circuit3-lib";
 import { cupsKitLog } from "./cups-kits";
 import { deepRun } from "./divide2-lib";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
@@ -102,7 +102,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   nightshift: (p) => run(nightshiftOracleRun(p.seed, "normal", p.shiftRev).raw),
   storm: (p) => run(stormThreeRun(p.seed, "normal").raw),
   chargebank: (p) => run(steadyRun(p.seed, "normal").raw),
-  circuit: (p) => run(pacedRun(p.seed).raw),
+  circuit: (p) => run(provedRun3(p.seed, puzzleLevel(p)).raw),
   landing: (p) => run(landingPhoneRun(p, dealLanding(p.seed, "normal", p.landingRev).events).answer),
   onematch: (p) => run(oneMatchPhoneRun(p, oneMatchLog(p, 90)).answer),
   tightfit: (p) => run(tightFitPhoneRun(p, tightFitLog(p, 12)).answer),

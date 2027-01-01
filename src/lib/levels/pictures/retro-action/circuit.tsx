@@ -1,10 +1,10 @@
 /**
  * Circuit Duel's lever picture (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md "Levels"): drawn from the level's own
  * settings (circuitLevels.ts, the table the sim reads): a row of tiles in the level's mix (straights, corners, crosses,
- * out of ten), the pulse's starting speed as the gold run along it, and the sparks you start with. Colours only through
+ * out of ten), the pulse's starting speed as the gold run along it, and the sparks you start with (three on every level since circuitRev 3). Colours only through
  * design tokens.
  */
-import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
+import { CIRCUIT_LEVELS_V3 } from "@/lib/arcade/circuitLevels";
 import type { Level } from "@/lib/levels/levels";
 
 export interface CircuitPictureProps {
@@ -12,11 +12,11 @@ export interface CircuitPictureProps {
   size: "l" | "s";
 }
 
-/** The fastest start of any level (Expert's 1.4 tiles a second), for the run's scale. */
-const FASTEST = 1_400;
+/** The fastest start of any level (Expert's 1.05 tiles a second), for the run's scale. */
+const FASTEST = 1_050;
 
 export function CircuitPicture({ level, size }: CircuitPictureProps) {
-  const lv = CIRCUIT_LEVELS_V2[level];
+  const lv = CIRCUIT_LEVELS_V3[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const n = 10;
@@ -54,6 +54,6 @@ export function CircuitPicture({ level, size }: CircuitPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function circuitWords(level: Level): string {
-  const lv = CIRCUIT_LEVELS_V2[level];
-  return `${(lv.speedStart / 1000).toFixed(2).replace(/0$/, "")} tiles a second at the start, ${lv.sparks} sparks`;
+  const lv = CIRCUIT_LEVELS_V3[level];
+  return `${(lv.speedStart / 1000).toFixed(2).replace(/0$/, "")} tiles a second at the start, ${lv.dead} dead square${lv.dead === 1 ? "" : "s"}`;
 }

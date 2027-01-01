@@ -1558,9 +1558,18 @@ const chargebankSummary: SummaryBuilder = (result) => {
 const circuitSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const burns = n("burns");
+  const ends = burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs";
+  // circuitRev 3 (1 Jan 2027): the loops closed, beside the wire.
+  if (n("circuitRev") >= 3) {
+    const loops = n("loops");
+    return {
+      summary: `${loops} loop${loops === 1 ? "" : "s"} closed, ${n("fresh")} fresh tiles`,
+      detail: [`${loops ? `best loop ${n("bestLoop")}, ` : ""}${ends}`],
+    };
+  }
   return {
     summary: `${n("fresh")} fresh tiles, best streak ${n("best")}`,
-    detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
+    detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${ends}`],
   };
 };
 const oneboltSummary: SummaryBuilder = (result) => {

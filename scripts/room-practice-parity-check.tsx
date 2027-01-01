@@ -49,7 +49,8 @@ const PICTURE_CONTROLS: Record<string, string[]> = {
   inkbridge: ["Undo", "Reset", "Release"],
   hover: ["Swipe right to boost"],
   chargebank: ["Charge", "Bank"],
-  circuit: ["Hold for overdrive"],
+  // Changed 1 Jan 2027 (follows from circuitRev 3): the rail's button that moves it to the other side, until the first pulse starts.
+  circuit: ["Hold for overdrive", "Move Overdrive to the left"],
   // Added 25 Dec 2026 (Joe's standing rule): Top Bins' signed picture has its two shots on the grass, Apex's its push button on the road.
   freekick: ["Direct", "Short pass"],
   racing: ["Push to pass"],

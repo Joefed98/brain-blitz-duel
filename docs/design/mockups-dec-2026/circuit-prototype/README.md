@@ -13,7 +13,7 @@ Run it from any web server (the page uses modules, so opening the file directly 
 | `sim.js` | The rules, the deal and every number worth tuning (`LEVELS`, `PAY`, `SURGE`) |
 | `art.js` | The drawing, redrawn by hand from the signed look |
 | `bots.mjs` | The made-up players. Not part of the published page |
-| `sounds/` | Copies of the game's own `circuit.*.mp3` files |
+| `public/sounds/` | The game's own `circuit.*.mp3` files (serve the repo's root to hear them; the copies were taken out on 1 Jan 2027) |
 
 ## The rules
 

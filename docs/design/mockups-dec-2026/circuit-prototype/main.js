@@ -23,7 +23,7 @@ function wake() {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
     ac = new A(); out = ac.createGain(); out.gain.value = soundOn ? 0.9 : 0; out.connect(ac.destination);
-    for (const f of FILES) fetch(`sounds/circuit.${f}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((b) => { files[f] = b; }).catch(() => {});
+    for (const f of FILES) fetch(`../../../../public/sounds/circuit.${f}.mp3`).then((r) => r.arrayBuffer()).then((b) => ac.decodeAudioData(b)).then((b) => { files[f] = b; }).catch(() => {});
   }
   if (ac.state !== "running") ac.resume().catch(() => {});
 }

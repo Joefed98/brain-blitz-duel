@@ -227,7 +227,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Charge & Bank (Joulz, 18 Dec 2026): born on the standard at bankRev 1 (pre-approved: follows from adding the game).
   { type: "chargebank", field: "bankRev", rev: 3, batch: "Joulz" },
   // Circuit Duel (Joulz, 18 Dec 2026): born on the standard at circuitRev 1 (pre-approved: follows from adding the game).
-  { type: "circuit", field: "circuitRev", rev: 2, batch: "Joulz" },
+  { type: "circuit", field: "circuitRev", rev: 3, batch: "Joulz" },
   // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1; landingRev 2 (22 Dec 2026).
   { type: "landing", field: "landingRev", rev: 2, batch: "Attention" },
   // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the standard at revision 1.

@@ -105,7 +105,8 @@ import { type SenderState } from "@/lib/arcade/sender";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
 import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
-import type { CtState } from "@/lib/arcade/circuit";
+import { isC3, type CtState } from "@/lib/arcade/circuit";
+import type { C3State } from "@/lib/arcade/circuit3";
 import { PR3_TRIAL, PR_LIVE, PUCKRUSH_REV_STICK, type PrState } from "@/lib/arcade/puckrush";
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
 import { BINTOSS_REV_ROUTE, SW11_FULL, SW_FLY, SW_READY, SW_THROWS, sw11Points, type SwState } from "@/lib/arcade/swish10";
@@ -3108,6 +3109,29 @@ export function slipstreamSounds(): GameSounds<SlipstreamState> {
   };
 }
 
+/** circuitRev 3 (1 Jan 2027): a terminal, a split and a loop closing have slots of their own; each thing that happened says so once. */
+function circuit3Sounds(s: C3State, from: number): void {
+  for (const e of s.events) {
+    if (e.t <= from) continue;
+    if (e.kind === "tile") {
+      // The pitch climbs with the Overdrive hold, as its worth does.
+      if (e.worth > 0) sfx("circuit.fresh", "arc_retro_coin", e.od ? 0.5 : 0.4, 1 + Math.min(0.5, (e.od ? s.held : 0) / 24), false, true);
+    } else if (e.kind === "gold") sfx("circuit.gold", "arc_retro_pickup", 0.8, 1.1);
+    else if (e.kind === "arm") sfx("circuit.armed", "arc_retro_blip", 0.7, 1.5);
+    else if (e.kind === "split") sfx("circuit.split", "arc_laser_beam", 0.6, 1.4);
+    else if (e.kind === "loop") {
+      sfx("circuit.loop", "arc_fair_sting", 0.9, 1 + Math.min(0.3, e.worth / 100));
+      feel("success");
+    } else if (e.kind === "turn" || e.kind === "aim") sfx("circuit.turn", "arc_retro_blip", 0.4);
+    else if (e.kind === "early" || e.kind === "locked") sfx("circuit.refused", "arc_retro_hit", 0.35, 0.7);
+    else if (e.kind === "go") sfx("circuit.launch", "arc_retro_note", 0.55);
+    else if (e.kind === "burn" && s.ended !== 2) {
+      sfx("circuit.burn", "arc_lose_life", 0.85);
+      feel("impact");
+    }
+  }
+}
+
 /**
  * Circuit Duel (Joulz, 18 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/circuit.md): a tile turned, a
  * turn refused, the pulse running a fresh tile, overdrive on (a loop while held with a pulse running), a burn-out (with
@@ -3120,7 +3144,9 @@ export function circuitSounds(): GameSounds<CtState> {
     frame(state, running) {
       beginFrame("circuit", state);
       loopCue("circuit.overdrive", running && state.od === 1 && state.pulse !== null);
-      if (prev && state.tick > prev.tick && running) {
+      if (isC3(state)) {
+        if (prev && state.tick > prev.tick && running) circuit3Sounds(state, prev.tick);
+      } else if (prev && state.tick > prev.tick && running) {
         const turned = state.turned.some((t, i) => t !== prev!.turned[i]);
         if (turned) sfx("circuit.turn", "arc_retro_blip", 0.4);
         if (state.refused > prev.refused) sfx("circuit.refused", "arc_retro_hit", 0.35, 0.7);

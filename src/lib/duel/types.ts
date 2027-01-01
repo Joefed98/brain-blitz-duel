@@ -2828,9 +2828,8 @@ export interface ChargebankPuzzleData {
 export interface CircuitPuzzleData {
   type: "circuit";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  /** 1: the first rounds; 2 (22 Dec 2026): no points for Overdrive, Fresh wire 150. */
-  circuitRev: 1 | 2;
+  /** 1: the first rounds; 2 (22 Dec 2026): no points for Overdrive, Fresh wire 150; 3 (1 Jan 2027): gold terminals, dead squares and the split. */
+  circuitRev: 1 | 2 | 3;
   /** Absent: Normal. */
   level?: Level;
 }

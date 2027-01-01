@@ -545,6 +545,8 @@ export const DEAL_PINS = {
    * Down, Stampede and Who Blows First on stamp 1, before stamp 2. Checks written for that stamp pin it.
    */
   newGamesPrePolish: { texts: false },
+  /** circuit.server.ts: Circuit Duel circuitRev 2, before the gold terminals, the dead squares and the split (circuitRev 3, 1 Jan 2027). */
+  circuitPreSplit: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

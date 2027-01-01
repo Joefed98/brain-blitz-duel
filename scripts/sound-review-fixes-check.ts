@@ -186,6 +186,8 @@ const DEC27_WAITING_CUES = [
   "tightfit.turn", "tightfit.charge", "tightfit.pass", "tightfit.neat", "tightfit.crash",
   "stampede.gate", "stampede.perfect", "stampede.men", "stampede.saw", "stampede.mob", "stampede.climb", "stampede.fan", "stampede.pack", "stampede.win", "stampede.short",
 ];
+/** Circuit Duel circuitRev 3 (1 Jan 2027; follows from the new stamp): its four new cues wait for their recordings. Each leaves this list when its file lands. */
+const CIRCUIT3_WAITING_CUES = ["circuit.gold", "circuit.armed", "circuit.split", "circuit.loop"];
 const EXEMPT: Record<string, string> = {
   // The Attention and Pattern redesigns (Dec 2026): slots written up for Joe's recordings (docs/sound-cues/attention-elevenlabs.md,
   // pattern-elevenlabs.md, stage12-elevenlabs.md); each entry fails here once its url is set, so it is removed with the file.
@@ -245,6 +247,7 @@ const EXEMPT: Record<string, string> = {
   ...Object.fromEntries(PAST_SENDER_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
   ...Object.fromEntries(DEC27_CUES.map((id) => [id, DEC27_CUES_PENDING])),
+  ...Object.fromEntries(CIRCUIT3_WAITING_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(DEC27_WAITING_CUES.map((id) => [id, "a new game's cue waits for its recording (url null until its file is set)"])),
 };
 const needed: string[] = [];
