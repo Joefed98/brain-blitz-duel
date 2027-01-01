@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 186 | 0 | 1613 | 1799 |
+| game event | 186 | 0 | 1614 | 1800 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 109 | 113 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 32 | 33 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 225 | 225 |
-| **all** | 465 | 1 | 2617 | 3083 |
+| **all** | 465 | 1 | 2618 | 3084 |
 
 ## Silent and placeholder cues
 
@@ -3812,6 +3812,7 @@ Grouped by game or screen.
 | `snake.start` | Meteor: The run starts [arcade.md] |  | 1 | recorded sound | `snake.start` | 120 | game event | `snake.start` |
 | `snake.dead` | Meteor: The snake dies [arcade.md] |  | 0–1 | recorded sound | `snake.dead` | 260 | fail sting | `snake.dead` |
 | `snake.eat` | Meteor: A star is eaten [arcade.md] |  | 10–40 | recorded sound | `snake.eat` | 50 | game event | `snake.eat` |
+| `snake.goldHere` | Meteor: A gold star appears for a moment (snakeRev 19, the rush) [arcade.md] |  | 5–8 | recorded sound | `snake.goldHere` | 240 | game event | `snake.goldHere` |
 | `snake.saved` | Meteor: A crash forgiven (snakeRev 15, the comet holds still) [arcade.md] |  | 0–2 | recorded sound | `snake.saved` | 400 | game event | `snake.saved` |
 | `snake.rockLand` | Meteor: A rock lands clear of the head (snakeRev 2+) [arcade.md] |  | 5–20 | recorded sound | `snake.rockLand` | 120 | game event | `snake.rockLand` |
 | `snake.rockWarn` | Meteor: A rock's shadow appears [arcade.md] |  | 5–20 | recorded sound | `snake.rockWarn` | 90 | game event | `snake.rockWarn` |
@@ -6004,6 +6005,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `snake.saved` | effects | `snake.saved` | 388 |
 | `blockfall.sweep` | effects | `blockfall.sweep` | 288 |
 | `snake.goldStar` | effects | `snake.goldStar` | 288 |
+| `snake.goldHere` | effects | `snake.goldHere` | 240 |
 | `snake.warp` | effects | `snake.warp` | 438 |
 | `snake.laneWhoosh` | effects | `snake.laneWhoosh` | 475 |
 | `cross.jetPuff` | effects | `cross.jetPuff` | 412 |
