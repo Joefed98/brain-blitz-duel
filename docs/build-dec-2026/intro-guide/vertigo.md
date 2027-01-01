@@ -51,19 +51,21 @@ Action · 45 s clock · Easy, Normal, Hard, Expert · written for `vertigoRev` 3
 
 ## 2. Intro demo
 
-Normal deal, about 21 s, then loops. This demo is the only place the controls are taught: the hint line at the foot of the play screen is gone. Show a thumb mark with a trail for the drag and the flick. When the player has picked Tilt, show a small phone leaning left and right in stage 1 in place of the drag, with "Lean the phone to steer" as the caption.
+Recorded again on 1 January 2027 for the rolling race (`vertigoRev` 4); sections 1 and 3 are still the plan for `vertigoRev` 3,
+and the race's own rules are in `docs/arcade-standard/vertigo.md`. Normal's intro example, 21.5 s, then loops. One thumb does
+everything: it slides to steer, lifts and taps to hop, and lands again in the air to swipe.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Steer | The ball rolls into a bend, a thumb drags the same way and it holds the inside line | Drag anywhere to steer | 4 |
-| 2. Hop | A gap comes up, a quick tap at the edge and the ball clears it | Tap to hop | 3 |
-| 3. Boost | The ball rolls along an amber strip, a light fills at the top right, a flick up and it shoots ahead | Ride amber, then flick up | 5 |
-| 4. Split | The road splits, a drag takes the narrow side, the ball stays on pale tiles while red ones drop | Narrow side: short but it falls | 5 |
-| 5. Fall | A bend pushes the ball over the edge, two seconds pass and it starts from the checkpoint | A fall costs two seconds | 4 |
+| 1. Steer | The ball rolls off the start, a thumb slides and it glances off a kerb twice, faster each time | Slide to steer, glance off kerbs | 4.3 |
+| 2. Hop | A gap comes up, a quick tap and the ball clears it | Tap to hop | 2.7 |
+| 3. Back spin | A jump straight into a sharp corner: a swipe down in the air, the ball lands slow and makes the turn | Swipe down in the air to slow | 4.2 |
+| 4. Side spin | A jump into a bend: a swipe left in the air and the ball hooks round it | Swipe sideways to hook a bend | 3.0 |
+| 5. Three ways | The road splits in three, the ball takes the low one, hops its gap and rides a strip | Low road: short, but no kerbs | 3.5 |
+| 6. Underside | A wall ahead: the ball rolls over the edge, along a strip underneath and back up past the wall | Go over the edge and underneath | 3.7 |
 
-Hard and Expert add: weak tiles in the bends and two sliding platforms.
-
-**Needs:** one new recording on `vertigoRev` 3, played in clips, and one leaning-phone overlay for Tilt. The demo draws the thumb marks; play does not.
+The script is `scripts/staged-demos/games/vertigo.ts`: the computer players' planner says where to push, and one thumb makes the
+run. It is checked tick for tick while it records.
 
 ## 3. Rules page lines (`docs/gameplay/games/vertigo.md`)
 

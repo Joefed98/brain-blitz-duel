@@ -18,7 +18,7 @@ import { DH3D, dh3dS, dh3dX, type Dh3dWidths } from "./downhill3dLayout";
 import { MTN_ARCH, MTN_MARK, mtnBeam, MTN_LINE, MTN_PALE, MTN_SPLIT_AHEAD, MTN_START, MTN_TRUSS } from "./downhillMtnLayout";
 import { canvasTex, clamp, crowd, dome, envFrom, fbm, glow, lerp, lit, merge, noise2, paint, painted, rng, smooth, sun, type Atlas, type Crowd, type Fan } from "./nightKit";
 
-const N = noise2(31);
+const N = noise2(31), UP = new Vector3(0, 1, 0);
 const RED = "#d3202f", BLUE = "#1c55c4", GOLD = "#e8b04a", NAVY = "#14265e", WHITE = "#f3f6fb", ORANGE = "#ff4a1c"; // design-lint-ignore: 3D game art (race paint)
 const HAZE = "#cfe3f6"; // design-lint-ignore: 3D game art (mountain haze)
 /** The far shapes stand this far round the camera, and move with it. */
@@ -136,6 +136,8 @@ function peaks(w: number, d: number, h: number, seed: number): BufferGeometry {
   return g;
 }
 /** A snow-laden spruce, unit height: `K` skirts of `n` boughs. */
+/** The furthest a branch reaches from the trunk, for each metre of its height: the race's trees keep inside their net by it. */
+const SPRUCE_REACH = 0.3;
 function spruce(seed: number, K: number, n: number): BufferGeometry {
   const R = rng(seed), P: number[] = [], C: number[] = [], Q: number[] = [];
   const tri = (a: number[], b: number[], c: number[], ca: RGB, cb: RGB, cc: RGB) => (P.push(...a, ...b, ...c), C.push(...ca, ...cb, ...cc));
@@ -310,6 +312,16 @@ export interface MtnGate {
   halos: Sprite[];
   line: Mesh;
 }
+/** The race's own mountain (downhillRev 5): its rolls, where each part ends, each gate's colour, and the netted trees that part its two ways. */
+export interface MtnRace {
+  /** What the rolls add to the snow's height at (x, s) metres. */
+  lift: (x: number, s: number) => number;
+  /** Where each part but the last ends (m). */
+  ends: readonly number[];
+  colours: readonly number[];
+  /** The trees' stand: from, to, across, and half its width at a place (m). */
+  trees: { from: number; to: number; x: number; half: (s: number) => number };
+}
 interface Near { from: number; to: number; what: Object3D[] }
 
 export class MountainWorld {
@@ -334,7 +346,7 @@ export class MountainWorld {
   private readonly lampNext = lit("#ffffff"); // design-lint-ignore: 3D game art (the next gate's lamps)
   private readonly dom = typeof document !== "undefined";
 
-  constructor(private readonly host: ThreeHost, course: { gates: readonly DownhillGate[]; finish: number; lv: DownhillLevel }, private readonly hill: DvHill, private readonly wide: Dh3dWidths) {
+  constructor(private readonly host: ThreeHost, course: { gates: readonly DownhillGate[]; finish: number; lv: DownhillLevel }, private readonly hill: DvHill, private readonly wide: Dh3dWidths, private readonly race?: MtnRace) {
     const s = host.scene, F = dh3dS(course.finish), full = !host.software;
     this.F = F;
     this.soft = !full;
@@ -367,7 +379,10 @@ export class MountainWorld {
     this.nets(F);
     this.start();
     course.gates.forEach((g, i) => this.gate(course.lv, g, i));
-    for (const k of downhillSplitGates(course.gates.length)) this.arch(dh3dS(course.gates[k - 1]!.y) + MTN_SPLIT_AHEAD);
+    if (race) {
+      for (const s of race.ends) this.arch(s + MTN_SPLIT_AHEAD);
+      this.island(race.trees);
+    } else for (const k of downhillSplitGates(course.gates.length)) this.arch(dh3dS(course.gates[k - 1]!.y) + MTN_SPLIT_AHEAD);
     this.finish(F);
     this.village(F);
   }
@@ -379,11 +394,11 @@ export class MountainWorld {
   }
   /** The start gate: a navy post each side with a gold cap and its lamps (the last one still dark), and the red wand he pushes through. */
   private start(): void {
-    const { x, tall, r, lamps, wand } = MTN_START, y = this.hill.y(0), what: Object3D[] = [];
+    const { x, tall, r, lamps, wand, raceBack } = MTN_START, back = this.race ? raceBack : 0, y = this.hill.y(0) + back * this.hill.slope(0), what: Object3D[] = [];
     const navy = this.std({ color: "#17235c", roughness: 0.35 }), gold = this.std({ color: "#c79a24", roughness: 0.4 }), red = this.std({ color: "#e0342a", roughness: 0.5 }), on = lit("#ff5a36", 1.25), off = this.std({ color: "#0d1536", roughness: 0.4 }); // design-lint-ignore: 3D game art (the start gate)
     const put = (g: BufferGeometry, m: Material, at: V3): Mesh => {
       const q = new Mesh(g, m);
-      q.position.set(...at);
+      q.position.set(at[0], at[1], at[2] + back);
       q.castShadow = !this.soft;
       what.push(q);
       return q;
@@ -410,7 +425,7 @@ export class MountainWorld {
     const d = Math.abs(x) - this.wide.fence - 1.5;
     const plain = 1 - smooth(this.F + 60, this.F + 170, s) * 0.92;
     // Past the village the ground falls away, so the peaks stand straight behind it.
-    return this.hill.y(s) - Math.max(0, s - this.F - 150) * 0.55 + (d > 0 ? plain * (Math.min(d, 60) * 0.15 + (fbm(N, x / 9 + 60, s / 9 + 40, 3) - 0.44) * Math.min(3, d * 0.5)) : 0);
+    return this.hill.y(s) - Math.max(0, s - this.F - 150) * 0.55 + (d > 0 ? plain * (Math.min(d, 60) * 0.15 + (fbm(N, x / 9 + 60, s / 9 + 40, 3) - 0.44) * Math.min(3, d * 0.5)) : 0) + (this.race ? this.race.lift(x, s) : 0);
   }
   private keep(from: number, to: number, ...what: Object3D[]): void {
     for (const o of what) this.host.scene.add(o);
@@ -444,7 +459,7 @@ export class MountainWorld {
     };
     for (let a = -40; a < F + 200; a += CHUNK * 2) {
       const b = a + CHUNK * 2;
-      sheet(a, b, 2.5, across, cord, 2.6, 5.2);
+      sheet(a, b, this.race ? 1.25 : 2.5, across, cord, 2.6, 5.2);
       sheet(a, b, 5, [...out].reverse().map((x) => -x), soft, 9, 9);
       sheet(a, b, 5, out, soft, 9, 9);
     }
@@ -456,7 +471,7 @@ export class MountainWorld {
     for (let a = -10; a < F + 8; a += CHUNK) {
       const b = Math.min(F + 8, a + CHUNK), n = Math.round((b - a) / 2), P: number[] = [], T: number[] = [], I: number[] = [], posts: V3[] = [];
       for (const e of [-1, 1]) for (let j = 0; j <= n; j++) {
-        const s = lerp(a, b, j / n), x = e * this.wide.fence, y = this.hill.y(s), k = P.length / 3;
+        const s = lerp(a, b, j / n), x = e * this.wide.fence, y = this.hill.y(s) + (this.race?.lift(x, s) ?? 0), k = P.length / 3;
         P.push(x, y + 0.05, -s, x, y + 1.55, -s);
         T.push(s / 3, 0, s / 3, 1);
         if (j) I.push(k - 2, k - 1, k, k - 1, k + 1, k);
@@ -483,7 +498,7 @@ export class MountainWorld {
   }
 
   private gate(lv: DownhillLevel, g: DownhillGate, i: number): void {
-    const s = dh3dS(g.y), [l, r] = downhillPoles(lv, g).map((p) => dh3dX(p / 256)) as [number, number], group = new Group(), solids: Mesh[] = [], lamps: Mesh[] = [], halos: Sprite[] = [], colour = (i % 2) as 0 | 1, y = this.hill.y(s);
+    const s = dh3dS(g.y), [l, r] = downhillPoles(lv, g).map((p) => dh3dX(p / 256)) as [number, number], group = new Group(), solids: Mesh[] = [], lamps: Mesh[] = [], halos: Sprite[] = [], colour = ((this.race?.colours[i] ?? i) % 2) as 0 | 1, y = this.hill.y(s) + (this.race?.lift(dh3dX(g.x), s) ?? 0);
     const pole = new CylinderGeometry(DH3D.poleR, DH3D.poleR, DH3D.poleH, 10), cap = new SphereGeometry(0.11, 12, 8), first = this.paint2[colour]![0]!;
     const w = DH3D.panelW - DH3D.poleR * 2, hi = DH3D.poleH - 0.12, tall = 0.7, cloth = new PlaneGeometry(w, tall, 8, 1), C = cloth.getAttribute("position");
     for (let k = 0; k < C.count; k++) C.setZ(k, Math.sin((C.getX(k) / w + 0.5) * Math.PI) * 0.04);
@@ -514,6 +529,63 @@ export class MountainWorld {
     group.add(line);
     this.host.scene.add(group);
     this.gates.push({ s, x: dh3dX(g.x), colour, group, solids, lamps, halos, line });
+  }
+
+  /**
+   * The race: leans gate `i`'s `side` pole and all it carries `a` radians over, the way his arm sends it (down the hill and out), and stands
+   * it up again at 0.
+   */
+  bend(i: number, side: -1 | 1, a: number): void {
+    const g = this.gates[i];
+    if (!g || (a === 0 && !this.bent.has(i))) return;
+    if (a === 0) this.bent.delete(i);
+    else this.bent.add(i);
+    const y = this.hill.y(g.s) + (this.race?.lift(g.x, g.s) ?? 0), up = new Vector3(side * 0.78 * Math.sin(a), Math.cos(a) - 0.62 * Math.sin(a) * this.hill.slope(g.s), -0.62 * Math.sin(a)), way = up.clone().normalize(), right = new Vector3(1, 0, 0), foot = new Vector3(), from = side < 0 ? 0 : 7;
+    for (const o of g.group.children.slice(from, from + 7)) {
+      const m = o as Mesh, home = (m.userData["home"] ??= [m.position.x, m.position.y - y]) as [number, number];
+      foot.set(home[0], y + (a ? 0.03 : 0), -g.s).addScaledVector(up, home[1]);
+      if ((m.geometry as PlaneGeometry | undefined)?.type === "PlaneGeometry") {
+        m.matrixAutoUpdate = false;
+        m.matrix.makeBasis(right, up, right.clone().cross(way)).setPosition(foot);
+        m.matrixWorldNeedsUpdate = true;
+        continue;
+      }
+      m.position.copy(foot);
+      m.quaternion.setFromUnitVectors(UP, way);
+    }
+  }
+  private readonly bent = new Set<number>();
+
+  /** The race's stand of spruces between its two ways down the pitch, netted on the line that stops him. */
+  private island(t: MtnRace["trees"]): void {
+    const M = new Matrix4(), Q = new Quaternion(), R = rng(29), net = this.std({ map: this.dom ? netTex() : null, color: "#f4d9d2", transparent: true, alphaTest: 0.04, depthWrite: false, side: DoubleSide, roughness: 0.7, emissive: ORANGE, emissiveIntensity: 0.1 }), post = this.std({ color: WHITE, roughness: 0.4 }); // design-lint-ignore: 3D game art (net)
+    const P: number[] = [], T: number[] = [], I: number[] = [], posts: V3[] = [], n = Math.round((t.to - t.from) / 2);
+    for (const e of [-1, 1]) for (let j = 0; j <= n; j++) {
+      const s = lerp(t.from, t.to, j / n), x = t.x + e * t.half(s), y = this.ground2(x, s), k = P.length / 3;
+      P.push(x, y + 0.05, -s, x, y + 1.55, -s);
+      T.push(s / 3, 0, s / 3, 1);
+      if (j) I.push(k - 2, k - 1, k, k - 1, k + 1, k);
+      if (j % 2 === 0 && t.half(s) > 0.15) posts.push([x - e * 0.1, y, -s]);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(P, 3));
+    g.setAttribute("uv", new Float32BufferAttribute(T, 2));
+    g.setIndex(I);
+    g.computeVertexNormals();
+    const poles = new InstancedMesh(new CylinderGeometry(0.045, 0.045, 2, 6).translate(0, 0.8, 0), post, posts.length);
+    posts.forEach((p, i) => poles.setMatrixAt(i, M.makeTranslation(...p)));
+    const count = Math.round((t.to - t.from) / 4), leaf = this.std({ vertexColors: true, roughness: 0.85, side: DoubleSide, envMapIntensity: 0.6 }), what: Object3D[] = [new Mesh(g, net), poles];
+    [2, 7, 12].forEach((seed, k) => {
+      const mine = Array.from({ length: count }, (_, i) => i).filter((i) => i % 3 === k), im = new InstancedMesh(spruce(seed, this.soft ? 5 : 7, 10), leaf, mine.length);
+      mine.forEach((i, j) => {
+        const s = lerp(t.from + 5, t.to - 5, (i + 0.5) / count), room = t.half(s), h = Math.min(3.4 + (i % 5) * 0.8, (room * 0.98) / SPRUCE_REACH), x = t.x + (R() - 0.5) * 2 * Math.max(0, room - h * SPRUCE_REACH);
+        im.setMatrixAt(j, M.compose(new Vector3(x, this.ground2(x, s) - 0.2, -s), Q.setFromAxisAngle(UP, i * 2.1), new Vector3(h, h, h)));
+      });
+      im.castShadow = im.receiveShadow = true;
+      what.push(im);
+    });
+    for (const o of what) o.frustumCulled = false;
+    this.keep(t.from, t.to, ...what);
   }
 
   /** A timing arch: a white truss higher than the camera rides, the time on its navy board. */
@@ -775,7 +847,7 @@ export class MountainWorld {
   }
 
   /** What stands round the camera for a skier `s` metres down, with `next` the gate he has to take. */
-  update(eye: V3, s: number, next: number, passed: (i: number) => boolean, t: number, cheer: number, hush: number): void {
+  update(eye: V3, s: number, next: number, passed: (i: number) => boolean, t: number, cheer: number, hush: number, rank?: (i: number) => number): void {
     // The far peaks keep to the snow line ahead, whatever the slope under him.
     const drop = (this.hill.y(s) - this.hill.y(s + 200)) / 200;
     this.far.position.set(eye[0], eye[1] - drop * FAR * 0.86, eye[2]);
@@ -790,7 +862,8 @@ export class MountainWorld {
     this.gates.forEach((g, i) => {
       g.group.visible = g.s > s - 14 && g.s < s + AHEAD;
       if (!g.group.visible) return;
-      const k = Math.min(MTN_PALE.length - 1, Math.max(0, i - next)), p = this.paint2[g.colour]![k]!, taken = i < next, lamp = taken ? passed(i) : i === next;
+      const after = rank ? rank(i) : i - next;
+      const k = Math.min(MTN_PALE.length - 1, Math.max(0, after)), p = this.paint2[g.colour]![k]!, taken = after < 0, lamp = taken ? passed(i) : after === 0;
       g.solids.forEach((m, j) => (m.material = j % 3 === 2 ? p.panel : p.pole));
       for (const m of g.lamps) {
         m.visible = lamp;
@@ -800,7 +873,7 @@ export class MountainWorld {
         h.visible = lamp;
         h.material.color.set(taken ? "#ff8a10" : "#ffffff"); // design-lint-ignore: 3D game art (lamp)
       }
-      g.line.visible = i === next;
+      g.line.visible = after === 0;
     });
     this.flags.forEach((f, i) => {
       const P = f.geometry.getAttribute("position");

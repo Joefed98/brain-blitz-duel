@@ -42,7 +42,7 @@ export interface SkiPose {
   ankle: readonly [V3, V3];
   boot: readonly [V3, V3];
 }
-interface SkiPlan {
+export interface SkiPlan {
   pelvis: V3;
   hips: V3;
   chest: V3;
@@ -55,7 +55,7 @@ interface SkiPlan {
   elbow: readonly [V3, V3];
   cape: CaptainCape;
 }
-function ski(p: SkiPlan): SkiPose {
+export function ski(p: SkiPlan): SkiPose {
   const hand = (k: 0 | 1): CaptainHand => fist(p.poles[k][0], sub(p.poles[k][1], p.poles[k][0]), p.poles[k][2], [k ? -1 : 1, 0.3, 0], p.elbow[k]);
   return {
     pose: { pelvis: [him(p.pelvis), rot(p.hips)], chest: rot(p.chest), head: rot(p.head), handL: hand(0), handR: hand(1), footL: foot(p.ankle[0], p.boot[0], p.knee[0]), footR: foot(p.ankle[1], p.boot[1], p.knee[1]), cape: p.cape },
@@ -66,7 +66,7 @@ function ski(p: SkiPlan): SkiPose {
   };
 }
 /** The same plan to the other side, so the bolt on his cape is never read backwards. */
-function mirror(p: SkiPlan): SkiPlan {
+export function mirror(p: SkiPlan): SkiPlan {
   const m = (v: V3): V3 => [-v[0], v[1], v[2]], r = (v: V3): V3 => [-v[0], v[1], -v[2]], two = (v: readonly [V3, V3]): [V3, V3] => [m(v[1]), m(v[0])], bar = (v: readonly [V3, V3, V3]): [V3, V3, V3] => [m(v[0]), m(v[1]), m(v[2])];
   const c = p.cape, y = (v: P3): P3 => [v[0], -v[1], v[2]], a = c.across ?? [0, 1, 0];
   return { pelvis: m(p.pelvis), hips: r(p.hips), chest: r(p.chest), head: r(p.head), ankle: two(p.ankle), boot: [r(p.boot[1]), r(p.boot[0])], poles: [bar(p.poles[1]), bar(p.poles[0])], knee: two(p.knee), elbow: two(p.elbow), cape: { ...c, pts: c.pts.map(y), across: [-a[0], a[1], -a[2]] } };
@@ -81,12 +81,12 @@ const even = (p: { pelvis: V3; hips: number; chest: number; head: number; half: 
 const STAND = even({ pelvis: [0, 0.84, -0.16], hips: 30, chest: 44, head: 6, half: 0.14, hand: [0.27, 1.0, 0.36], tip: [0.33, 0.05, -0.5], f: [-0.3, 0, 1], elbow: [0.44, -0.2, -0.9], cape: cape([[0, 1.16, -0.42], [0.01, 1.12, -0.76], [0.02, 1.18, -1.1]], 0.4, 1.4, [1, 0, 0]) });
 const TUCK = even({ pelvis: [0, 0.63, -0.2], hips: 46, chest: 70, head: 12, half: 0.16, hand: [0.12, 0.66, 0.66], tip: [0.36, 0.56, -0.74], f: [-0.5, 0.3, 0.8], elbow: [0.5, -0.8, -0.4], cape: cape([[0, 1, -0.3], [0.02, 0.98, -0.66], [0.03, 1.02, -1.06]], 0.6, 2, [1, 0, 0]) });
 /** The pole push: planted ahead, then driven back past his hips. */
-const PLANT = even({ pelvis: [0, 0.88, -0.12], hips: 22, chest: 36, head: 4, half: 0.14, hand: [0.27, 1.22, 0.62], tip: [0.33, 0.02, 0.36], f: [-0.3, 0, 1], elbow: [0.5, -0.3, -0.7], cape: cape([[0, 1.14, -0.46], [0, 0.86, -0.74], [0.01, 0.62, -1.0]], 0.2, 0.8, [1, 0, 0]) });
+export const PLANT = even({ pelvis: [0, 0.88, -0.12], hips: 22, chest: 36, head: 4, half: 0.14, hand: [0.27, 1.22, 0.62], tip: [0.33, 0.02, 0.36], f: [-0.3, 0, 1], elbow: [0.5, -0.3, -0.7], cape: cape([[0, 1.14, -0.46], [0, 0.86, -0.74], [0.01, 0.62, -1.0]], 0.2, 0.8, [1, 0, 0]) });
 const DRIVE = even({ pelvis: [0, 0.78, -0.24], hips: 38, chest: 60, head: 10, half: 0.14, hand: [0.28, 0.78, -0.42], tip: [0.34, 0.08, -1.2], f: [-0.2, -0.6, 0.4], elbow: [0.4, 0.5, -0.8], cape: cape([[0, 1.06, -0.4], [0, 0.94, -0.76], [0.01, 0.84, -1.12]], 0.9, 1.4, [1, 0, 0]) });
 /** Stopped at the end: upright, his poles hanging at his sides. */
 const REST = even({ pelvis: [0, 0.9, -0.04], hips: 8, chest: 10, head: 8, half: 0.14, hand: [0.3, 0.92, 0.2], tip: [0.34, 0.05, -0.6], f: [-0.2, -0.2, 1], elbow: [0.5, -0.2, -0.9], cape: cape([[0, 1.2, -0.4], [-0.03, 1.09, -0.66], [-0.08, 1.03, -0.9]], 0.4, 0.8, [1, 0, 0]) });
 /** Leaned hard into a turn to his left, the outside leg long, the inside hand brushing the snow. */
-const LEFT: SkiPlan = (() => {
+export const LEFT: SkiPlan = (() => {
   const t = 38, up = spin([0, 0, t], [0, 1, 0]), sd = spin([0, 0, t], [1, 0, 0]);
   const ft = (k: number, z: number): V3 => add(add(mul(sd, k), mul(up, SOLE)), [0, 0, z]);
   return {
