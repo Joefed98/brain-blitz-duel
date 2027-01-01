@@ -1488,7 +1488,7 @@ const STRAIN_HZ = 200, PLUCK_HZ = 223;
 const bridgeNote = (chord: number): number => Math.max(0.6, Math.min(1.45, (340 - 0.9 * chord) / PLUCK_HZ));
 
 /** A loop that follows the thumb: louder and higher the further the pull, with no slow fade in. */
-function strainCue(cue: string, level: number, rate: number): void {
+function strainCue(cue: "inkbridge.strain", level: number, rate: number): void {
   ensureCueLoop(cue, level);
   setLoopLevel(cue, level, 40);
   setCueLoopRate(cue, rate);

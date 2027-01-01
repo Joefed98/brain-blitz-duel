@@ -422,8 +422,8 @@ export function isleOf(lvl: InkLevel, tick: number): Isle {
   const lip = lvl.bucketY, foot = lip + (POT.foot - row) * ky;
   const half = (POT.w * kx) / 2;
   if (lvl.ask === "two") {
-    // inkRev 22's last drop has its bridges and birds on the pot's inner side: the island and the Captain keep to the outer one.
-    const out: 1 | -1 = lvl.bucketX > INK_WORLD_W / 2 ? 1 : -1, wall = out > 0 ? INK_WORLD_W + 14 : -14;
+    // inkRev 22's last drop has its bridges and birds on the pot's inner side: the island and the Captain keep to the outer one, whole inside the world (a small phone shows sky past its edge).
+    const out: 1 | -1 = lvl.bucketX > INK_WORLD_W / 2 ? 1 : -1, wall = out > 0 ? INK_WORLD_W - 1 : 1;
     const near = x - out * half * 0.86, iw = Math.abs(wall - near);
     return { x, lip, foot, kx, ky, row, ix: (near + wall) / 2, iw, grass: foot - 13, ih: iw * 0.55, cx: clamp(x + out * (half + 13), 22, INK_WORLD_W - 22), side: out };
   }
