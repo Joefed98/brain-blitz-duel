@@ -606,10 +606,11 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // and a fall (impact), as the older races' boost and fall: success 33 → 34, impact 54 → 55.
 // Downhill's race (downhillRev 5, 31 Dec 2026; follows from the new stamp): the poles driven down in full and a landing hit hard (impact), an off-beat
 // push and a gate's pole knocked flat (tick) and a fall (error): impact 54 → 56, tick 8 → 10, error 14 → 15.
+// Meteor's skim (snakeRev 19, 31 Dec 2026; Joe: easy to see, hear and feel): a tick as the burst starts: tick 10 → 11.
 // High Rise's thrown floor (skylineRev 16, 1 Jan 2027; follows from the new stamp, whose sounds are its own): a pair settling (success), an
 // overhang snapping (error), a miss and the last one (impact), a floor landing (tick) and a stone one (go): success 35 → 36,
-// error 16 → 17, impact 60 → 62, tick 10 → 11, go 2 → 3.
-const FEEL = { success: 36, error: 17, impact: 62, tick: 11, go: 3, celebrate: 9 };
+// error 16 → 17, impact 60 → 62, tick 11 → 12, go 2 → 3.
+const FEEL = { success: 36, error: 17, impact: 62, tick: 12, go: 3, celebrate: 9 };
 // Hover hoverRev 17 (31 Dec 2026, routine consequence of the new stamp): a skip (go 1 → 2), a power skip and a crash (impact 54 → 56), a roll (success 33 → 34), a scrape (error 14 → 15).
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.

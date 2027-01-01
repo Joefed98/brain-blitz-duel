@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Meteor in 3D: the clips</title>
+<meta name="claude:search" content="Phone page of short prototype clips for Meteor, a snake-like star-chasing game, on three 3D shapes: inside a glass box, on the outside of a cube, and round a drum. Watch each one played well, a beginner beside a master, two movement skills, and the control sheets. Dark purple space look.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:#0B0628;color:#F3F0FF;font:400 17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:12px}
+h1,h2{font-stretch:114%;font-weight:800;line-height:1.06;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,9vw,52px)}h2{font-size:clamp(28px,7.4vw,42px)}h3{font-size:20px;line-height:1.2;margin:30px 0 10px;font-weight:750}
+p{margin:12px 0;max-width:62ch}a{color:#8FD8FF}
+header,section{padding:34px 18px 40px}header>*,section>*{max-width:900px;margin-inline:auto}
+header{background:linear-gradient(#24105C,#0B0628)}#box{background:#0D2038}#cube{background:#2A0F4E}#drum{background:#0C2E38}#skill{background:#3A1147}#old{background:#0B0628}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}nav a{background:#F3F0FF;color:#150A3C;text-decoration:none;font-weight:700;padding:11px 16px;border-radius:999px}
+video,img{display:block;width:100%;height:auto;border-radius:18px;background:#05030F}
+.solo{max-width:390px;margin:18px auto 0}.duo{max-width:780px;margin:12px auto 0}.sheet{max-width:520px}
+ul{padding-left:20px;margin:10px auto;max-width:900px}li{margin:9px 0;max-width:62ch}
+.cap{font-size:15px;color:#CFC6F2;margin:10px auto 0}.solo+.cap{max-width:390px}
+.two{display:grid;gap:26px}@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+.b{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:9px 0;font-weight:600}.b i{display:block;height:20px;border-radius:5px;background:#8FD8FF}.b.g i{background:#FFC93D}
+.k{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.k button{flex:1 1 90px;min-height:44px;border:0;border-radius:12px;background:#F3F0FF;color:#150A3C;font:700 16px Archivo,system-ui,sans-serif;cursor:pointer}.k button[aria-pressed=true]{background:#FFC93D}
+:focus-visible{outline:3px solid #FFC93D;outline-offset:3px}
+</style></head><body>
+<header><h1>Should Meteor go 3D?</h1>
+<p>Not inside a box. The outside of a cube works, but it hides too much. A third shape does it better: the old board rolled into a drum. Of the skills, I would add the skim.</p>
+<p>These are drawn prototypes, not the app. Computer players are at the controls, and nothing here has been tested on a phone.</p>
+<p>Each clip plays as you reach it, with no sound. Tap it to pause.</p>
+<nav><a href="#box">Inside the box</a><a href="#cube">Outside the cube</a><a href="#drum">The drum</a><a href="#skill">The skill</a><a href="#old">The original</a></nav></header>
+
+<section id="box"><h2>Version 1: inside the box</h2>
+<div class="solo"><video data-v="1-box-played-well"></video></div>
+<p class="cap">22 seconds, played well: ten stars, two gold, one wormhole.</p>
+<h3>What works</h3><ul>
+<li>It is the best looking of the three, and flying down a lane or into a wormhole looks fast.</li>
+<li>Depth can be read, with help. A blue hoop runs round all four walls level with the star, so the plan becomes “fly to the hoop, then swipe”.</li>
+<li>A star above or behind gets an arrow at the screen edge with the number of squares. A double arrow means it is behind you.</li></ul>
+<h3>What does not</h3><ul>
+<li>Every turn wipes the picture. You cannot plan two moves ahead, so it becomes “follow the arrow”. That is the rush without the route choice.</li>
+<li>The view is turning quickly for about 40% of the run, even after I softened it. This is the one most likely to make people feel sick.</li>
+<li>It has to run much slower than the old board: about 4 squares a second at the start, where the old one ran at nearly 7.</li>
+<li>The tail matters less than on the other two, even growing four squares a star. There is nearly always a way over or under it.</li>
+<li>A phone held upright sees very little to either side, so half your turns are into what you cannot see.</li></ul>
+<h3>A beginner beside a master, same stars</h3>
+<div class="duo"><video data-v="1-box-beginner-and-master"></video></div>
+<p class="cap">2 stars against 10. They are close on the first star. The second takes the master 1 second and the beginner 6.5. Then the beginner crashes twice.</p>
+<h3>Controls</h3><a href="1-box-controls.jpg"><img class="sheet" src="1-box-controls.jpg" loading="lazy" width="1170" height="2421" alt="Control sheet for the box: swipe left and right to turn, up to climb, down to dive, with each marker on the screen explained"></a></section>
+
+<section id="cube"><h2>Version 2: outside of the cube</h2>
+<div class="solo"><video data-v="2-cube-played-well"></video></div>
+<p class="cap">22 seconds, played well: 15 stars, two gold, five wormholes, and the tail across the short way.</p>
+<h3>What works</h3><ul>
+<li>Today’s four swipes carry over with nothing to learn, and up on the screen is always up.</li>
+<li>The tail matters most here. It wraps round and closes off whole faces, and gets in the way of about one route in five.</li>
+<li>The roll can be made much calmer. It leans before the edge, starts a tenth of a second early and eases out, and the sky never moves. Its fastest moments are about a third of the speed of a plain quarter turn.</li>
+<li>A wormhole flies you through the middle with a zoom, never a spin.</li></ul>
+<h3>What does not</h3><ul>
+<li>You see one face well and little of the rest. Only about one new star in five is in plain sight when it appears.</li>
+<li>A star on the far side shows as a dotted star through the glass, with an arrow for the quickest way round. It works, but you are reading a sign, not seeing the board.</li>
+<li>A face is seven squares, so the cube rolls every second or so. One roll is fine. A minute of them may not be.</li>
+<li>A true cube seen from above hides its sides completely, so I had to round it.</li>
+<li>It only fills the middle of an upright phone, so squares are small and space is wasted above and below.</li></ul>
+<h3>A beginner beside a master, same stars</h3>
+<div class="duo"><video data-v="2-cube-beginner-and-master"></video></div>
+<p class="cap">4 stars against 17. Nearly every star is over an edge. The beginner crashes at two seconds, then needs 8.4 seconds for a star the master reached in 1.1.</p>
+<h3>Controls</h3><a href="2-cube-controls.jpg"><img class="sheet" src="2-cube-controls.jpg" loading="lazy" width="1170" height="2421" alt="Control sheet for the cube: the same four swipes as today, with each marker on the screen explained"></a></section>
+
+<section id="drum"><h2>A third shape: the drum</h2>
+<p>Take the old board and roll it into a glass drum. It is almost exactly the same size: 640 squares, where the original had 646.</p>
+<div class="solo"><video data-v="3-drum-played-well"></video></div>
+<p class="cap">22 seconds, played well: 15 stars, three gold, four wormholes.</p>
+<h3>Why I prefer it</h3><ul>
+<li>Every star asks a new question: left round, right round, or through the middle? That is the original’s route choice with one more answer.</li>
+<li>It only ever turns left and right, and gently. It never tips, so it is the calmest of the three.</li>
+<li>It fills an upright phone, and half the board is always in view. The rest shows through the glass.</li>
+<li>It can start at the original’s pace. Your own tail comes round the back to meet you.</li></ul>
+<h3>What does not</h3><ul>
+<li>Squares near the two sides are thin and hard to judge.</li>
+<li>With a long tail, the far side showing through gets busy. I dimmed it; it may need dimming more.</li>
+<li>It is less of a “wow” in the first second than the box.</li></ul>
+<h3>A beginner beside a master, same stars</h3>
+<div class="duo"><video data-v="3-drum-beginner-and-master"></video></div>
+<p class="cap">5 stars against 14. They are level for two stars. After that the master rides the lanes. The beginner never does, and crashes at 21 seconds.</p>
+<h3>Controls</h3><a href="3-drum-controls.jpg"><img class="sheet" src="3-drum-controls.jpg" loading="lazy" width="1170" height="2421" alt="Control sheet for the drum: the same four swipes as today, with each marker on the screen explained"></a></section>
+
+<section id="skill"><h2>The new skill: I would choose the skim</h2>
+<p>Both are shown on the drum. The pale ghost is the same route without the skill, and the green words say how much sooner the star was reached.</p>
+<div class="two"><div><h3>The skim (my choice)</h3><div class="solo"><video data-v="skill-a-skim"></video></div>
+<p>Pass right beside a rock or your own older tail and you get a burst of speed for four squares.</p></div>
+<div><h3>The corner cut</h3><div class="solo"><video data-v="skill-b-corner-cut"></video></div>
+<p>Swipe a moment early and you take the corner on the diagonal.</p></div></div>
+<h3>Stars in a minute, master, average of 80 deals</h3>
+<div class="b"><span>No skill</span><i style="width:84%"></i><span>28.7</span></div>
+<div class="b g"><span>Skim</span><i style="width:100%"></i><span>34.2</span></div>
+<div class="b"><span>Corner cut</span><i style="width:94.6%"></i><span>32.3</span></div>
+<ul><li>The skim changes the route. The fastest way is now sometimes the dangerous way, so it adds a choice to the hunt for each star.</li>
+<li>It gives the tail a second side: still the thing that kills you, and now the thing you want to be next to.</li>
+<li>The corner cut is worth having, but it is timing you do on nearly every turn. Once learned it is a habit and not a decision.</li>
+<li>I left out the fresh tail as a lane, because it rewards going back over your own path, and the dash, because it takes away the danger.</li></ul></section>
+
+<section id="old"><h2>What the original was</h2>
+<p>It was dealt from 25 October to 22 December, stamped snakeRev 9 to 17. The loop version, 18, replaced it.</p>
+<ul><li>A flat board of 19 by 34 squares, 60 seconds, four swipes, and one star at a time in an order set by the room.</li>
+<li>It started at nearly 7 squares a second and quickened every five stars, up to 15.</li>
+<li>Speed lanes: one row and, from the second version, two columns, quick in either direction. Two, later three, pairs of wormholes.</li>
+<li>A gold star about every 7 seconds, staying 3.5 seconds at first and 5 later. It was worth less the longer you took.</li>
+<li>Rocks fell with a two-second warning once the tail reached nine.</li></ul>
+<h3>Two things to know before going back</h3>
+<ul><li>The tail was never much of a hazard. It grew one square a star, so even a great run ended about 31 long on 646 squares. Growing that slowly on the drum, it was in the way of 5% of routes. At three squares a star it was 19%. If the tail is to be the danger, it has to grow faster than it did, whichever shape you pick.</li>
+<li>The score ran out of room at the top. The best computer players bunched at 171, 181 and 182 out of 200. Paying more for a faster star, as you have decided, fixes that.</li></ul>
+<h3>How far to trust the numbers</h3>
+<p>They come from computer players. The master uses the reaction times the app’s own test players use. The beginner’s mistakes are my guess at a beginner. The points on screen are placeholders. How it feels in the hand, and whether it makes anyone dizzy, only you can tell.</p></section>
+<script>{
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,vs=[...document.querySelectorAll('video')];
+for(const v of vs){const n=v.dataset.v,duo=n.includes('beginner');v.width=duo?780:390;v.height=duo?940:844;v.muted=v.loop=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.preload='none';v.poster=n+'.jpg';v.src=n+'.mp4';v.setAttribute('aria-label',n.slice(2).replaceAll('-',' '))}
+for(const v of vs){const k=document.createElement('div');k.className='k';
+const b=t=>{const e=document.createElement('button');e.textContent=t;k.append(e);return e};
+const go=b('Play'),top=b('Restart'),half=b('Half speed');half.setAttribute('aria-pressed','false');
+const flip=()=>{if(v.paused){v.dataset.off='';v.play().catch(()=>{})}else{v.dataset.off='1';v.pause()}};
+go.onclick=flip;v.onclick=flip;top.onclick=()=>{v.dataset.off='';v.currentTime=0;v.play().catch(()=>{})};
+half.onclick=()=>{const on=v.playbackRate===1;v.playbackRate=on?.5:1;half.setAttribute('aria-pressed',on)};
+v.onplay=()=>go.textContent='Pause';v.onpause=()=>go.textContent='Play';v.after(k)}
+const seen=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting&&!calm&&!e.target.dataset.off)e.target.play().catch(()=>{});else if(!e.isIntersecting)e.target.pause()}},{threshold:.6});
+vs.forEach(v=>seen.observe(v));
+}</script></body></html>

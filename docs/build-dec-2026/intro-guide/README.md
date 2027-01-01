@@ -149,7 +149,7 @@ These are about single games. Joe has not answered them yet.
 | Retro | Touchdown | [touchdown.md](touchdown.md) | App text: 5 lines to change. Rules page: right. Demo: 5 stages, 17 s, new recording. |
 | Retro | Rally | [rally.md](rally.md) | App text: 3 lines to change. Rules page: right. Demo: 5 stages, 17 s, new recording. |
 | Retro | Tempo | [beat.md](beat.md) | App text: 4 lines to change. Rules page: right. Demo: 5 stages, 17 s, new recording. |
-| Retro | Meteor | [snake.md](snake.md) | App text: 5 lines to change. Rules page: right. Demo: 5 stages, 18 s, new recording. |
+| Retro | Meteor | [snake.md](snake.md) | Rewritten for snakeRev 19 (1 Jan 2027). App text: right. Demo: 6 stages, 18 s, recorded. |
 | Retro | Spacewalk | [cross.md](cross.md) | App text: 1 line to change. Rules page: right. Demo: 5 stages, 19 s, new recording. |
 | Retro | Wavefront | [wavefront.md](wavefront.md) | App text: right today. Rules page: right. Demo: 4 stages, 16 s, new recording. |
 | Retro | Fission | [burst.md](burst.md) | App text: 3 lines to change. Rules page: right. Demo: 4 stages, 16 s, new recording. |

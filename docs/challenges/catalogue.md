@@ -788,9 +788,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Star eater | Eat 35 stars. | Classic | Target | from `snakeRev` 18: `pellets` ≥ 35; before: `meteorParts.core` ≥ 120 |  | `snake.star-eater` |
+| Star eater | Eat 30 stars. | Classic | Target | from `snakeRev` 19: `pellets` ≥ 30; before: from `snakeRev` 18: `pellets` ≥ 35; before: `meteorParts.core` ≥ 120 |  | `snake.star-eater` |
 | Comet tail | Score 165 or more. | Classic | Big score | `score` ≥ 165 |  | `snake.comet-tail` |
-| Golden comet | Eat eight gold stars. | Classic | Full set | from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStars` ≥ `goldStarsDealt`, from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStarsDealt` ≥ 7 |  | `snake.golden-comet` |
+| Golden comet | Eat six gold stars. | Classic | Full set | from `snakeRev` 19: `goldStars` ≥ 6; before: from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStars` ≥ `goldStarsDealt`, from `snakeRev` 19: `goldStars` ≥ 6; before: from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStarsDealt` ≥ 7 |  | `snake.golden-comet` |
 
 #### Wavefront (`wavefront`)
 
