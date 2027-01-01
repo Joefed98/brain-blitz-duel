@@ -79,7 +79,9 @@ Skimming on purpose is worth 13 to 19 points to the strong player (30 to 40 boar
 - **The deal:** `src/lib/duel/snakeDealV19.server.ts`. Older checks pin `snakePreRush`, which deals snakeRev 18 as before.
 - **Older stamps:** snakeRev 1 to 18 and unstamped rounds replay and score as before (meteor-rush-check: 332 runs recorded
   before any change).
-- **Intro demo:** stopped until one is recorded on snakeRev 19.
+- **Intro film:** recorded on snakeRev 19, 1 Jan 2027 (`scripts/staged-demos/games/snake.ts`, `scripts/fixtures/staged-demos/snake.json`): one
+  flight, 17.8 s, six clips. Players see it once it is saved after a deploy (`docs/build-dec-2026/intro-guide/SAVE.md`);
+  the still stands in until then. The tile and poster are the same board's proof run at tick 2407.
 
 ## snakeRev 18 (22 Dec 2026): the bright tail and its loops
 
