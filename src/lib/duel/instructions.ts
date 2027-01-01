@@ -3584,7 +3584,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   untangle: { goal: "Move the beads until no two threads cross.", how: "Drag a bead; its threads follow." },
   balance: { how: "Tap a weight, then a hole on any scale." },
   bintoss: { how: "Tap an object, then flick the ball at it." },
-  bubble: { goal: "Cut the coral roots to free the treasure.", how: "Drag to aim, let go to shoot." },
+  bubble: { goal: "Cut the coral roots to free the treasure.", how: "Drag and release to shoot. Tap the next bubble to swap." },
   bullseye: { how: "Drag the dot to gold. Lift on green." },
   divide: { how: "Swipe to steer. Loop back to your land." },
   onebolt: { how: "Draw a line through the robots. Let go to strike." },
