@@ -1,0 +1,158 @@
+[
+{
+"id": "turnwell",
+"at": 9.2,
+"as": {
+"acts": [
+0,
+1,
+2,
+3,
+4,
+5,
+6,
+7
+]
+},
+"secs": 4.5,
+"mark": 4
+},
+{
+"id": "turnbad",
+"at": 9.2,
+"script": [
+[
+0,
+1.0
+]
+],
+"as": {
+"acts": [
+0,
+1,
+2,
+3,
+4,
+5,
+6,
+7
+]
+},
+"hands": "good",
+"secs": 4.5,
+"mark": 4
+},
+{
+"id": "burnwell",
+"at": 19.6,
+"secs": 4.5,
+"mark": 4
+},
+{
+"id": "burnbad",
+"at": 19.6,
+"as": {
+"acts": [
+0,
+1,
+2,
+3,
+4,
+5,
+6,
+7
+]
+},
+"secs": 4.5,
+"mark": 4
+},
+{
+"id": "rollwell",
+"at": 45.6,
+"secs": 3
+},
+{
+"id": "rollhit",
+"at": 45.6,
+"as": {
+"rolls": 0
+},
+"hands": "beginner",
+"secs": 3
+},
+{
+"id": "rollopen",
+"at": 64.6,
+"script": [
+[
+17,
+0.05
+]
+],
+"as": {
+"rolls": 0
+},
+"secs": 3
+},
+{
+"id": "rollskip",
+"at": 64.6,
+"as": {
+"rolls": 0
+},
+"secs": 3
+},
+{
+"id": "crash",
+"at": 58.9,
+"as": {
+"rolls": 0
+},
+"hands": "beginner",
+"secs": 3
+},
+{
+"id": "flipwell",
+"at": 31.0,
+"secs": 3
+},
+{
+"id": "flipearly",
+"at": 30.6,
+"script": [
+[
+18,
+0.05
+]
+],
+"as": {
+"flips": 0,
+"rolls": 0
+},
+"secs": 3.4
+},
+{
+"id": "nearwell",
+"at": 10.8,
+"secs": 3.6
+},
+{
+"id": "nearbad",
+"at": 10.8,
+"as": {
+"margin": 9,
+"greed": 0,
+"boosts": 2
+},
+"secs": 3.6
+},
+{
+"id": "honest",
+"at": 19.6,
+"rules": {
+"bite": 0
+},
+"secs": 4.5,
+"mark": 4
+}
+]

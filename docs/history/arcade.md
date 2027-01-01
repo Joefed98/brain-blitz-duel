@@ -1921,6 +1921,64 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
 
+## Swerve, the space race (31 Dec 2026): `swerveRev` 6
+
+Swerve stops being a shooter. The same name, a different game: a real 3D race seen from behind the ship, 90 seconds, no gun and no pickups. The left
+thumb points the nose, the right thumb is the engine, and lifting it is the drift. The brief: `docs/build-dec-2026/races-final-dec31.md`. Deal pin
+`swervePreRace`. Course 150 and Time 50 against each course's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/swerve.md` "swerveRev 6". Proof: `scripts/swerve-race-check.ts`; older runs: `scripts/swerve-race-legacy-check.ts`.
+
+- **Heavier than the drawing.** Joe found the drawing's play jumpy and its controls too sensitive. The stick, the nose, the course and the camera each
+  have their own ease, so nothing the thumb does arrives at once and the camera never turns more than 1.6° in a tick.
+- **More than one thing to master.** In the drawing the flip and burn was worth far more than the rest together. It is still the heart; rolls and
+  flips pay speed when done by rock, and the boost has to be earned by flying close.
+- **A 120 course deal a level**, each course with a kept run that scores 200 through the server.
+
+
+## Vertigo, the rolling race (31 Dec 2026): `vertigoRev` 4
+
+Rebuilt as the race Joe agreed (`docs/build-dec-2026/races-final-dec31.md`), with his notes on the drawings: more off the wall from a kerb
+shot, jumps into corners only back spin can make, a smoother camera, the other heights out of the way, and nothing swapping sides under
+the slab. The boost flick, gems, crumbling tiles and moving platforms are gone from new rounds; the signed stone look stays.
+
+- A new sim and courses (`vertigoRoll.ts`, `vertigoRollCourse.ts`), a 90 second clock on the puzzle, Course 150 and Speed 50. Rooms deal
+  only courses with a stored best run of exactly 200 through the server's grade and three computer players' times where Joe asked for them
+  (`vertigoDealV4.server.ts`). Pin `vertigoPreRoll` deals `vertigoRev` 3 as before; revs 1 to 3 replay and score unchanged.
+- Found while building: the ball could be put across a kerb in one tick, and off a tight bend it could go sideways faster than it rolled.
+  Both are fixed in the sim, and a course whose roads do not meet exactly is never dealt.
+- Check: `vertigo-roll-check`. Details in `docs/arcade-standard/vertigo.md`.
+
+## Hover, the agreed race (31 Dec 2026): `hoverRev` 17
+
+A new race with its own sim (`hoverSkim.ts`): an engine under each thumb, lit ledges the ship skips off like a stone, rolls that give speed,
+a scrape between a skim and a crash, no pickups, 90 seconds. Joe passed the drawings with two changes: rolling had to save real time (about a
+second for one roll now; about that over a whole race in the drawing), and the skim had to be a stone skipping, with a hit, a bounce and a rhythm.
+480 dealt courses, each scored for time against its own proved best run. Pin `hoverPreSkim` deals 16. Sounds: `docs/sound-cues/hover.md`. Proof:
+`hoverSkim-check`. Numbers and the three players' table: `docs/arcade-standard/hover.md`.
+
+The staged intro demos can now show a second thumb (`StagedClip.second`), for a game held with both.
+
+## Downhill, the race (31 Dec 2026): `downhillRev` 5
+
+Joe's brief: `docs/build-dec-2026/races-final-dec31.md`. A new sim (`src/lib/arcade/downhillRace.ts`) under the same game: skis with edges, a push that is a swipe
+down and lift in rhythm, a tuck that is held down, rolls to soak up, poles that go flat, falls, five others and a split a part. Course 150, Time 50
+against a proved best run (`parAt` in the puzzle). Pin `downhillPreRace` deals downhillRev 4 and its help.
+
+- The drawing's master was just short of 15 s to spare on Expert; the village run in and the slopes were trimmed until he had 16 (table in
+  `docs/arcade-standard/downhill.md`).
+- The race's tree island drew spruces up to 0.5 m past their net; they are kept inside it now, in 3D and flat.
+- Proof: `downhill-race-check` (240 of 240 dealt mountains at 200 through the server), `downhill-race-legacy-check` (downhillRev 1 to 4 over
+  `scripts/fixtures/downhill-race-legacy.json.gz`). The intro demo (`scripts/staged-demos/games/downhill.ts`) was recorded again on the race.
+
+## Meteor: the rush (31 Dec 2026): `snakeRev` 19
+
+Joe found the loop version (snakeRev 18) low stakes and simple, and asked for the original back, sharper. One star at a time, lanes,
+wormholes and vanishing gold stars again, on the flat board; loops score nothing. New: the skim (a burst of speed for passing right
+beside a rock or your own older tail), a tail that grows about three a star, and a star that is worth more the sooner it is reached.
+150 for stars and 50 for gold. Pin `snakePreRush` deals snakeRev 18. Page: `docs/arcade-standard/snake.md`. Checks: `meteor-rush-check`,
+`meteor-rush-deal-check`. Two practice challenges follow the stamp: Star eater (30 stars) and Golden comet (six gold stars).
+- The intro film was recorded on snakeRev 19 and the tile and poster shot from it on 1 Jan 2027 (`scripts/staged-demos/games/snake.ts`, `photoSpecs.ts`).
+
 ## Circuit Duel reworked (1 Jan 2027): `circuitRev` 3
 
 The prototype Joe passed on 31 Dec 2026, built for real: gold terminals, dead squares, the split pulse and the closed loop, a

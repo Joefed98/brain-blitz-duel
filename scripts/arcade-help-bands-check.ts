@@ -44,10 +44,10 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   bubble: ["bubble"],
   cross: ["cross", "crossCargo"],
   rally: ["rally", "rallyAttack"],
-  snake: ["snake", "snakeLoops"],
+  snake: ["snake", "snakeLoops", "meteorRush"],
   bintoss: ["binToss"],
   snip: ["snip"],
-  hover: ["hover", "hoverRace"],
+  hover: ["hover", "hoverRace", "hoverSkim"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
   skyline: ["skyline"],
   junction: ["junction"],
   breaker: ["breaker"],
