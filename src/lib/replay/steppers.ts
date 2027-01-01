@@ -62,7 +62,8 @@ import { curlingGameFor } from "@/lib/arcade/curling";
 import { blockfallGameFor } from "@/lib/arcade/blockfall";
 import { alleyRollGameFor } from "@/lib/arcade/alleyroll";
 import { puckRushGameFor } from "@/lib/arcade/puckrush";
-import { vertigoGameFor } from "@/lib/arcade/vertigo";
+import { VERTIGO_REV_ROLL, vertigoGameFor, vgLevelOf } from "@/lib/arcade/vertigo";
+import { vertigoRollGameFor } from "@/lib/arcade/vertigoRoll";
 import { outpostGameFor } from "@/lib/arcade/outpost";
 import { rallyGameFor } from "@/lib/arcade/rally";
 import { sliceGameFor } from "@/lib/arcade/slice";
@@ -267,7 +268,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   curling: (p) => ({ game: curlingGameFor(rev(p, "curlRev") ?? 1, (p as { level?: unknown }).level) as AnyGame }),
   blockfall: (p) => ({ game: blockfallGameFor(rev(p, "blockfallRev"), puzzleLevel(p)) as AnyGame }),
   puckrush: (p) => ({ game: puckRushGameFor(puzzleLevel(p), rev(p, "puckRev")) as AnyGame }),
-  vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p), p.type === "vertigo" ? p.vertigoRev : undefined) as AnyGame }),
+  vertigo: (p) => ({ game: (p.type === "vertigo" && (p.vertigoRev ?? 1) >= VERTIGO_REV_ROLL ? vertigoRollGameFor(vgLevelOf(puzzleLevel(p))) : vertigoGameFor(puzzleLevel(p), p.type === "vertigo" ? p.vertigoRev : undefined)) as AnyGame }),
   alleyroll: (p) => ({ game: alleyRollGameFor(rev(p, "alleyRollRev"), puzzleLevel(p)) as AnyGame }),
   outpost: (p) => ({ game: outpostGameFor(puzzleLevel(p), rev(p, "outpostRev")) as AnyGame }),
   pool: (p) => ({ game: poolGameFor(rev(p, "poolRev"), undefined, (p as { level?: unknown }).level) as AnyGame }),

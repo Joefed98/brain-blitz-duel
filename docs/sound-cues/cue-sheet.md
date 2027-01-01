@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 186 | 0 | 1602 | 1788 |
+| game event | 186 | 0 | 1608 | 1794 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 109 | 113 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 31 | 32 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 225 | 225 |
-| **all** | 465 | 1 | 2604 | 3070 |
+| **all** | 465 | 1 | 2610 | 3076 |
 
 ## Silent and placeholder cues
 
@@ -4500,6 +4500,12 @@ Grouped by game or screen.
 | `vertigo.cell` | Vertigo: A boost cell filled on an edge strip [arcade.md] |  | 0–3 | recorded sound | `vertigo.cell` | 300 | game event | `vertigo.cell` |
 | `vertigo.boost` | Vertigo: A boost fired (with a success haptic) [arcade.md] |  | 0–4 | recorded sound | `vertigo.boost` | 600 | game event | `vertigo.boost` |
 | `vertigo.fall` | Vertigo: The ball goes over the edge (with an impact haptic) [arcade.md] |  | 0–1 | recorded sound | `vertigo.fall` | 700 | game event | `vertigo.fall` |
+| `vertigo.shot` | Vertigo: A kerb shot: the ball banks off a kerb with more speed than it came with (vertigoRev 4, with a success haptic) [arcade.md] |  | 2–20 | recorded sound | `arc_bounce` (shared) | 400 | game event | `vertigo.shot` |
+| `vertigo.square` | Vertigo: A kerb met too squarely: speed lost (vertigoRev 4) [arcade.md] |  | 0–15 | recorded sound | `arc_wood_knock` (shared) | 250 | game event | `vertigo.square` |
+| `vertigo.spin` | Vertigo: A spin given in the air (vertigoRev 4, overlapping) [arcade.md] |  | 0–25 | recorded sound | `arc_hover_tap` (shared) | 200 | game event | `vertigo.spin` |
+| `vertigo.bite` | Vertigo: The ball lands on back spin and bites (vertigoRev 4) [arcade.md] |  | 0–10 | recorded sound | `arc_clank` (shared) | 500 | game event | `vertigo.bite` |
+| `vertigo.hook` | Vertigo: The ball lands on side spin and hooks (vertigoRev 4) [arcade.md] |  | 0–10 | recorded sound | `arc_bounce` (shared) | 350 | game event | `vertigo.hook` |
+| `vertigo.run` | Vertigo: The ball lands on forward spin and runs on (vertigoRev 4) [arcade.md] |  | 0–15 | recorded sound | `combo` (shared) | 450 | game event | `vertigo.run` |
 | `music.vertigo` | Vertigo (arcade, Action): music_vertigo (music_vertigo.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_vertigo` | 38400 | music | `music_vertigo` |
 | `vertigo.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `vertigo.finish.win` | 1000 | success sting | `vertigo.finish.win` |
 | `vertigo.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `vertigo.finish.loss` | 1000 | success sting | `vertigo.finish.loss` |
@@ -4815,7 +4821,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `podium_fanfare` | effects | `podium_fanfare`, `flail.win`, `goldrush.escape`, `swallow.sun`, `touchdown.win` | 1368 |
 | `stage_complete` | effects | `stage_complete`, `junction.complete`, `reactor.held` | 250 |
 | `complete` | effects | `complete` | 833 |
-| `combo` | effects | `combo`, `pastlives.life` | 90 |
+| `combo` | effects | `combo`, `pastlives.life`, `vertigo.run` | 90 |
 | `warning_10` | effects | `warning_10` | 1000 |
 | `warning_tick` | effects | `warning_tick` | 250 |
 | `warning_tick_final` | effects | `warning_tick_final` | 250 |
@@ -4828,7 +4834,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `sender.lift`, `swerve.burn`, `swerve.roll`, `swerve.flip`, `swerve.back`, `arc_thruster` | 160 |
 | `arc_lose_life` | effects | `fragile.fade`, `bringdown.settle`, `bubble.reefLost`, `burst.lifeLost`, `flail.hurt`, `goldrush.hurt`, `hitme.land`, `onebolt.fizzle`, `onebolt.lost`, `pastlives.touch`, `pastlives.lastShield`, `sender.snap`, `swallow.tear`, `touchdown.dry` | 220 |
-| `arc_bounce` | effects | `onebolt.wall`, `onebolt.post`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook` | 80 |
+| `arc_bounce` | effects | `onebolt.wall`, `onebolt.post`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `vertigo.shot`, `vertigo.hook` | 80 |
 | `arc_retro_note` | effects | `flail.wave`, `sender.open`, `sender.wave`, `arc_retro_note` | 90 |
 | `arc_retro_pickup` | effects | `chargebank.buzzer`, `circuit.stillLive`, `hitme.won`, `onebolt.won`, `pastlives.lived`, `sender.saved`, `divide.won`, `storm.outlasted`, `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `flail.up`, `pastlives.ghost`, `sender.fire` | 50 |
@@ -4841,8 +4847,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_fair_sting` | effects | `bullseye.perfect`, `onebolt.wired`, `swerve.cleanRun`, `swerve.line`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `hitme.pack`, `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren` | 600 |
-| `arc_wood_knock` | effects | `balltrack.stray`, `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `hitme.deal`, `sender.armour`, `bintoss.spinnerKnock` | 90 |
-| `arc_clank` | effects | `fragile.rim`, `bringdown.clang`, `flail.clang`, `swing.rockShake`, `skyline.drop`, `hitme.jam`, `hitme.block`, `junction.newRoad`, `onebolt.steel` | 150 |
+| `arc_wood_knock` | effects | `balltrack.stray`, `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `hitme.deal`, `sender.armour`, `bintoss.spinnerKnock`, `vertigo.square` | 90 |
+| `arc_clank` | effects | `fragile.rim`, `bringdown.clang`, `flail.clang`, `swing.rockShake`, `skyline.drop`, `hitme.jam`, `hitme.block`, `junction.newRoad`, `onebolt.steel`, `vertigo.bite` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
 | `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `rings.gearPick`, `balltrack.flip`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `fragile.clink`, `rings.jewelOn`, `balltrack.marbleHome`, `balltrack.marbleIn`, `onebolt.zap`, `inkbridge.coinLand`, `tilt.cup` | 120 |
@@ -4854,7 +4860,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_rope_cut` | effects | `snip.cut` | 230 |
 | `arc_grapple` | effects | `swing.grapple`, `arc_grapple` | 450 |
 | `arc_gravity_flip` | effects | `flip.flipUp`, `flip.flipDown`, `arc_gravity_flip` | 330 |
-| `arc_hover_tap` | effects | `fragile.launch`, `bringdown.no`, `arc_hover_tap` | 110 |
+| `arc_hover_tap` | effects | `fragile.launch`, `bringdown.no`, `arc_hover_tap`, `vertigo.spin` | 110 |
 | `arc_gem_match` | effects | `fragile.smash`, `arc_gem_match` | 400 |
 | `arc_ketchup` | effects | `arc_ketchup` | 230 |
 | `arc_knife_slice` | effects | `slice.cut` | 300 |

@@ -67,7 +67,8 @@ import { BD_CHECKPOINT_INTERVAL, bringdownCheckpoint } from "@/lib/arcade/bringd
 import { FR_CHECKPOINT_INTERVAL, fragileCheckpoint } from "@/lib/arcade/fragile";
 import { SWALLOW_CHECKPOINT_INTERVAL, swallowCheckpoint } from "@/lib/arcade/swallow";
 import { FLAIL_CHECKPOINT_INTERVAL, flailCheckpoint } from "@/lib/arcade/flail";
-import { VG_CHECKPOINT_INTERVAL, vgCheckpoint } from "@/lib/arcade/vertigo";
+import { VG_CHECKPOINT_INTERVAL } from "@/lib/arcade/vertigo";
+import { vrCheckpoint } from "@/lib/arcade/vertigoRoll";
 import { WAV_CHECKPOINT_INTERVAL, wavCheckpoint } from "@/lib/arcade/wavefront";
 import { WHACK_CHECKPOINT_INTERVAL, whackCheckpoint } from "@/lib/arcade/whack";
 import { encodeAlleyRollRun } from "@/lib/duel/alleyroll";
@@ -173,7 +174,7 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   blockfall: { stage: "blockfall", names: ["bfCheckpoint", "BF_CHECKPOINT_INTERVAL", "encodeBlockfallRun"], checkpoint: bfCheckpoint, interval: BF_CHECKPOINT_INTERVAL, encode: (run) => encodeBlockfallRun(run) },
   alleyroll: { stage: "alleyroll", names: ["arCheckpoint", "AR_CHECKPOINT_INTERVAL", "encodeAlleyRollRun"], checkpoint: arCheckpoint, interval: AR_CHECKPOINT_INTERVAL, encode: (run) => encodeAlleyRollRun(run) },
   puckrush: { stage: "puckrush", names: ["prCheckpoint", "PR_CHECKPOINT_INTERVAL", "encodePuckRushRun"], checkpoint: prCheckpoint, interval: PR_CHECKPOINT_INTERVAL, encode: (run) => encodePuckRushRun(run) },
-  vertigo: { stage: "vertigo", names: ["vgCheckpoint", "VG_CHECKPOINT_INTERVAL", "encodeVertigoRun"], checkpoint: vgCheckpoint, interval: VG_CHECKPOINT_INTERVAL, encode: (run) => encodeVertigoRun(run) },
+  vertigo: { stage: "vertigo", names: ["vrCheckpoint", "VG_CHECKPOINT_INTERVAL", "encodeVertigoRun"], checkpoint: vrCheckpoint, interval: VG_CHECKPOINT_INTERVAL, encode: (run) => encodeVertigoRun(run) },
   fragile: { stage: "fragile", names: ["fragileCheckpoint", "FR_CHECKPOINT_INTERVAL", "encodeFragileRun"], checkpoint: fragileCheckpoint, interval: FR_CHECKPOINT_INTERVAL, encode: (run) => encodeFragileRun(run) },
   bringdown: { stage: "bringdown", names: ["bringdownCheckpoint", "BD_CHECKPOINT_INTERVAL", "encodeBringdownRun"], checkpoint: bringdownCheckpoint, interval: BD_CHECKPOINT_INTERVAL, encode: (run) => encodeBringdownRun(run) },
   touchdown: { stage: "touchdown", names: ["touchdownCheckpoint", "TD_CHECKPOINT_INTERVAL", "encodeTouchdownRun"], checkpoint: touchdownCheckpoint, interval: TD_TOUCH, encode: (run) => encodeTouchdownRun(run) },

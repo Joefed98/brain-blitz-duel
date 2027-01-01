@@ -1654,7 +1654,7 @@ const vertigoSummary: SummaryBuilder = (result) => {
   if (n("vertigoRev") >= 2) {
     return {
       summary: n("finished") ? `Through the gate in ${(Math.floor((n("finishTick") * 100) / 60) / 100).toFixed(2)} s` : `${n("coursePct")}% of the course`,
-      detail: [`${n("falls")} ${n("falls") === 1 ? "fall" : "falls"}, ${n("hops")} hops, ${n("boosts")} boosts`],
+      detail: [`${n("falls")} ${n("falls") === 1 ? "fall" : "falls"}, ${n("hops")} hops, ${n("vertigoRev") >= 4 ? `${n("spins")} spins, ${n("shots")} kerb ${n("shots") === 1 ? "shot" : "shots"}` : `${n("boosts")} boosts`}`],
     };
   }
   return {

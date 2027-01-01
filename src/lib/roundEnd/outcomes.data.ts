@@ -190,7 +190,7 @@ export const OUTCOMES = {
   vertigo: {
     win: "the finish gate is crossed",
     losses: ["clock", "edge"],
-    setback: "edge: `falls` above 0 (each fall goes back to the last checkpoint)",
+    setback: "edge: `falls` above 0 (each fall sets the ball down a little back, held for a moment)",
   },
   swerve: { win: "the finish ring is flown through before the clock (the race); before that, the buzzer is reached with a shield left", losses: ["clock", "shields"] },
   goldrush: {

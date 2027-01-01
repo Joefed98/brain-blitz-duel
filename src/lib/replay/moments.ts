@@ -150,8 +150,8 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("puckrush", 1, "streak", "beat-the-read", 50, "A goal that beat the keeper's read"),
   fx("puckrush", 2, "final", "target-reached", 90, "The level's goal target reached", "finish"),
   // Vertigo (Dec 2026)
-  fx("vertigo", 0, "pop", "gem-taken", 10, "A gem"),
-  fx("vertigo", 1, "streak", "boost-fired", 40, "A boost fired"),
+  fx("vertigo", 0, "pop", "gem-taken", 10, "A gem, or a spin landed"),
+  fx("vertigo", 1, "streak", "boost-fired", 40, "A boost fired, or a kerb shot"),
   fx("vertigo", 2, "final", "through-the-gate", 90, "Through the gate", "finish"),
   // Swerve's comeback (swerveRev 2, 18 Dec 2026)
   fx("swerve", 0, "pop", "near-miss", 10, "A near miss"),

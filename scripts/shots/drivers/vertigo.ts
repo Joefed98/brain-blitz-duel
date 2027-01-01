@@ -1,5 +1,5 @@
 /**
- * Vertigo (Dec 2026): the deal's own proved run (vertigoRev 1's vgOracleEvents; from vertigoRev 2 the race's vgRaceRun) played through the dev audit hook
+ * Vertigo (Dec 2026): the deal's own proved run (vertigoRev 1's vgOracleEvents; from vertigoRev 2 the race's vgRaceRun; from vertigoRev 4 the log stored with the deal) played through the dev audit hook
  * (ArcadeCanvasStage reads it). The mid-play frame: the first nine seconds, shot about 5.5 s in; the solve: the whole run, so the ball goes
  * through the gate, the finish plays and the run is sent to be graded. The "full" reveal swaps in the same run.
  */
@@ -8,11 +8,13 @@ import { vgLevelOf, vgOracleEvents } from "../../../src/lib/arcade/vertigo";
 import { vgRaceRun } from "../../../src/lib/arcade/vertigoRaceLine";
 import { vertigoOracleRun } from "../../vertigo-oracle";
 import { vertigoRaceProof } from "../../vertigo-race-deal";
+import { vertigoRollProof } from "../../vertigo-roll-line";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const races = (puzzle: any) => Number(puzzle.vertigoRev ?? 1) >= 2;
+const rolls = (puzzle: any) => Number(puzzle.vertigoRev ?? 1) >= 4;
 const eventsOf = (puzzle: any) =>
-  (races(puzzle)
+  (rolls(puzzle) ? vertigoRollProof(Number(puzzle.seed), puzzle.level).events : races(puzzle)
     ? vgRaceRun(Number(puzzle.seed), vgLevelOf(puzzle.level)).events
     : vgOracleEvents(Number(puzzle.seed), vgLevelOf(puzzle.level))
   ).map((e) => ({ ...e, d: e.d ?? 0 }));
@@ -38,7 +40,9 @@ export const vertigoDriver: Driver = {
   },
   solveShotsMs: [150, 900, 1800],
   answer: (puzzle) =>
-    races(puzzle)
+    rolls(puzzle)
+      ? vertigoRollProof(Number(puzzle.seed), puzzle.level).raw
+      : races(puzzle)
       ? vertigoRaceProof(Number(puzzle.seed), vgLevelOf(puzzle.level)).raw
       : vertigoOracleRun(Number(puzzle.seed), vgLevelOf(puzzle.level)).raw,
 };
