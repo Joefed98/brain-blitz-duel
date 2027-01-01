@@ -1928,8 +1928,8 @@ to fix: the last drop was very hard for a beginner, and an average and a strong 
 
 - **The rules:** a drawn line is firm; only a pluck throws the coin (touch anywhere once it is dropping, pull, let go as it lands). Six drops in 75 s, one of
   each kind, dealt from the seed. Less ink pays more. Parts: coins 60, ink saved 54, plucks 55 (the best five), speed 31.
-- **The two fixes:** the pots narrow gently, the last drop's is wider than the one before it, two misses show a dashed bridge that works, and ink and plucks now
-  hold 109 of the 200. Made-up players on Normal: a beginner 91 with 4.4 coins, a good player 156, a master 186 (`scripts/ink-pluck-players.ts`).
+- **The two fixes:** the pots narrow gently, the last drop's is as wide as the first (Easy and Normal), two misses show a dashed bridge that works, and ink and plucks now
+  hold 109 of the 200. Made-up players on Normal: a beginner 91 with 4.5 coins, a good player 158, a master 186 (`scripts/ink-pluck-players.ts`).
 - **Found on the way:** a coin rolling to the edge of the screen was pushed back up the line by the wall. It now stops there.
 - The pin `inkPrePluck` deals inkRev 21 as before. Proof: `scripts/ink-pluck-check.ts`; older runs: `scripts/fixtures/ink-pluck-legacy.json.gz` (208 runs, inkRev 0 to
   21, recorded on 58b61cd2a by `scripts/ink-pluck-legacy-record.ts`). New deals: `scripts/ink-pluck-deal.ts`. Sounds: `scripts/sound-ink-pluck-jan1/make.py`.

@@ -351,7 +351,7 @@ const balltrackWords = (level: Level) => {
 /* ------------------------------------------------------------------ Rainbow Bridge: the pot's width */
 
 /** inkRev 22's Normal: the pot's width on each drop (inkPluck.ts INK_PLUCK_LEVELS), the coin's 36 px diameter. */
-const INK_NORMAL = { potW: [130, 94, 88, 86, 82, 98] };
+const INK_NORMAL = { potW: [130, 94, 88, 86, 82, 130] };
 const INK_COIN = 36;
 const inkPot = (level: Level) => Math.min(...(at("inkbridge", level, INK_NORMAL).potW as number[]));
 function InkbridgePicture({ level, size }: LeverPictureProps) {

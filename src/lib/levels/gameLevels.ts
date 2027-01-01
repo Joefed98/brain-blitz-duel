@@ -997,9 +997,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // of the throw the dots show, the ink, the pot's slide and the birds' sway.
   inkbridge: {
     levels: {
-      easy: { settings: { potW: [130, 112, 108, 108, 108, 118], win: 8, perfect: 2, fade: 8, see: 400, parPct: 112, inkPct: 290, inkZero: 165, speedFullLeftS: 36, sway: 0, slide: 34, slidePeriod: 330 } },
-      hard: { settings: { potW: [130, 80, 78, 76, 74, 84], win: 5, perfect: 1, fade: 5, see: 48, parPct: 105, inkPct: 210, inkZero: 138, speedFullLeftS: 37, sway: 18, slide: 52, slidePeriod: 280 } },
-      expert: { settings: { potW: [130, 70, 68, 66, 64, 72], win: 4, perfect: 1, fade: 5, see: 30, parPct: 104, inkPct: 185, inkZero: 135, speedFullLeftS: 36, sway: 28, slide: 58, slidePeriod: 250 } },
+      easy: { settings: { potW: [130, 112, 108, 108, 108, 130], win: 8, perfect: 2, fade: 8, see: 400, parPct: 112, inkPct: 290, inkZero: 165, speedFullLeftS: 36, sway: 0, slide: 34, slidePeriod: 330 } },
+      hard: { settings: { potW: [130, 80, 78, 76, 74, 110], win: 5, perfect: 1, fade: 5, see: 48, parPct: 105, inkPct: 210, inkZero: 138, speedFullLeftS: 37, sway: 18, slide: 52, slidePeriod: 280 } },
+      expert: { settings: { potW: [130, 70, 68, 66, 64, 98], win: 4, perfect: 1, fade: 5, see: 30, parPct: 104, inkPct: 185, inkZero: 135, speedFullLeftS: 36, sway: 28, slide: 58, slidePeriod: 250 } },
     },
   },
   // Crazy Golf (golfRev 3, the Crazy Golf overhaul; docs/arcade-standard/minigolf.md "Levels"): each level's rules live

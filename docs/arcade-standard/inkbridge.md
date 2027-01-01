@@ -13,7 +13,8 @@ Rooms, practice, rated play and the Daily deal **`inkRev 22`** (`INK_REV_PLUCK`;
   of its three ways of holding the bridge). A cord joins the bridge to a dial round the thumb. Let go as the coin lands and it is thrown
   square off the bridge; the further the pull the harder, and leaning the pull leans the throw. A bridge has as much pull in it as it is long.
 - **Six drops in 75 seconds,** dealt from the seed, one of each kind in this order: a plain ramp, a gap to cross, a pot above the spout, a pot
-  that moves, a bird in the way, and two bridges for one drop. The pots narrow a little at each of the first five.
+  that moves, a bird in the way, and two bridges for one drop. The pots narrow a little at each of the first five; the last, the hardest
+  to work out, has a wide one.
 - **A miss keeps the bridge** and says what went wrong in one line (let go early or late by how much, or how far off the coin fell). After
   two misses a dashed bridge shows a place that works.
 
@@ -26,20 +27,23 @@ Rooms, practice, rated play and the Daily deal **`inkRev 22`** (`INK_REV_PLUCK`;
 
 | Level | Pots, drops 1 to 6 (px) | Whole throw within | Full pluck pay within | Path shown past the landing | Ink target, of the proved line | Speed full with |
 |---|---|---|---|---|---|---|
-| Easy | 130 112 108 108 108 118 | 8 ticks | 2 ticks | all of it | 112 % | 36 s |
-| Normal | 130 94 88 86 82 98 | 6 | 1 | 90 ticks | 105 % | 40 s |
-| Hard | 130 80 78 76 74 84 | 5 | 1 | 48 | 105 % | 37 s |
-| Expert | 130 70 68 66 64 72 | 4 | 1 | 30 | 104 % | 36 s |
+| Easy | 130 112 108 108 108 130 | 8 ticks | 2 ticks | all of it | 112 % | 36 s |
+| Normal | 130 94 88 86 82 130 | 6 | 1 | 90 ticks | 105 % | 40 s |
+| Hard | 130 80 78 76 74 110 | 5 | 1 | 48 | 105 % | 37 s |
+| Expert | 130 70 68 66 64 98 | 4 | 1 | 30 | 104 % | 36 s |
 
 **The players** (`bun scripts/ink-pluck-players.ts "" 120`: the median of 120 dealt rounds a level, the middle four fifths in brackets, coins
 potted on average). They read the same dots a player does, draw and let go with a hand's own error, and learn from a miss.
 
 | Level | Beginner | Good | Master |
 |---|---|---|---|
-| Easy | 118 (88 to 147), 4.9 coins | 177 (165 to 187), 6.0 | 195 (190 to 199), 6.0 |
-| Normal | 91 (66 to 119), 4.4 | 156 (136 to 172), 6.0 | 186 (174 to 193), 6.0 |
-| Hard | 84 (55 to 111), 4.1 | 151 (121 to 168), 5.8 | 186 (177 to 193), 6.0 |
-| Expert | 75 (55 to 106), 3.7 | 144 (106 to 166), 5.6 | 185 (174 to 194), 6.0 |
+| Easy | 120 (88 to 156), 4.9 coins | 177 (165 to 187), 6.0 | 195 (190 to 199), 6.0 |
+| Normal | 91 (66 to 123), 4.5 | 158 (140 to 173), 6.0 | 186 (175 to 193), 6.0 |
+| Hard | 84 (55 to 116), 4.1 | 153 (122 to 169), 5.8 | 187 (178 to 193), 6.0 |
+| Expert | 75 (55 to 105), 3.7 | 147 (112 to 168), 5.7 | 185 (174 to 194), 6.0 |
+
+How often one go pots on Normal, drop by drop: a beginner 91, 43, 43, 44, 29, 25 %; a good player 96, 70, 74, 71, 61, 65 %; a master 94, 96, 98, 90,
+88, 93 %. What stops a beginner at four or five coins is mostly the clock: about half of them reach the last drop, with some ten seconds left.
 
 **The deal** (`inkPluckDeal.server.ts`, built by `scripts/ink-pluck-deal.ts`): 120 seeds a level, each proved to score exactly 200 through the
 server replay. Seeds were left out (13 on Easy, 2 on Normal, 1 each on Hard and Expert) where the oracle fell short of 200, a firm line rolled
