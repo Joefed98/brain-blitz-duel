@@ -3588,7 +3588,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bullseye: { how: "Drag the dot to gold. Lift on green." },
   divide: { how: "Swipe to steer. Loop back to your land." },
   onebolt: { how: "Draw a line through the robots. Let go to strike." },
-  hitme: { how: "Flick a card to a gun. Tap a gun to fire." },
+  hitme: { how: "Flick cards to a gun. Tap to fire at 12–21." },
   flood: { how: "Tap paints to spread colour from both corners." },
   inkbridge: { goal: "Draw a bridge that rolls the coin into the pot.", how: "Draw a line, then drop the coin." },
   laser: { how: "Place mirrors, then tap Fire." },
