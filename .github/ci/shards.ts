@@ -566,6 +566,11 @@ export const SHARDS: Record<string, string[]> = {
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
     "arcade-self-replay-check.ts@4/8",
     "arcade-self-replay-check.ts@8/8",
+    // The Divide divideRev 3 (1 Jan 2027): a level a part, ~50 s each locally.
+    "divide3-check.ts@1/4",
+    "divide3-check.ts@2/4",
+    "divide3-check.ts@3/4",
+    "divide3-check.ts@4/4",
     "sports-gameplay-check.ts@3/3",
     // The natural controls of four Sports games (23 Dec 2026): Downhill ~80 s locally, Swish ~35 s, Top Bins ~40 s, Curl Champ ~20 s.
     "sports-controls-check.ts@1/4",

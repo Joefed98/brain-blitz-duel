@@ -1969,3 +1969,11 @@ against a proved best run (`parAt` in the puzzle). Pin `downhillPreRace` deals d
 - The race's tree island drew spruces up to 0.5 m past their net; they are kept inside it now, in 3D and flat.
 - Proof: `downhill-race-check` (240 of 240 dealt mountains at 200 through the server), `downhill-race-legacy-check` (downhillRev 1 to 4 over
   `scripts/fixtures/downhill-race-legacy.json.gz`). The intro demo (`scripts/staged-demos/games/downhill.ts`) was recorded again on the race.
+
+## The Divide, divideRev 3 (1 Jan 2027): sparks, fire and cages
+
+More sparks, solid blocks, a wire that smoulders and then burns towards you, small cages that put sparks out, and one stroke of
+lightning for a cage a wire shut. Kept from the prototype Joe passed: the smoulder, lightning's bigger cages, a block as home,
+points for lives left. 1,000 proved boards a level; 75 s; three quarters claimed wins. Cuts 110 (each worth its percent
+squared), Cages 30, Gold beacons 30, Time 20, Lives left 10. Pin `dividePreCage` deals divideRev 2. Rules, levels, scores by
+computer player and proofs: `docs/arcade-standard/divide.md`. Checks: divide3-check; divide-rev2-legacy.ts holds stamps 1 and 2.

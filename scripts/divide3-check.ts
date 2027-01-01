@@ -15,7 +15,8 @@
  *  7. Tampered and broken logs.
  *  8. The picture: what is drawn is what touches, nothing written to the state, every state drawn.
  *
- *   bun scripts/divide3-check.ts [--part=1/4]   # a part holds one level's deal and players; the rest is in part 1
+ *   bun scripts/divide3-check.ts [--part=1/4] [--full]   # a part holds one level's deal and players; the rest is in part 1.
+ *   Quick depth proves every tenth board and plays fewer rounds; --full (or CHECKS_FULL=1) proves all 4,000.
  */
 import { readFileSync } from "node:fs";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -41,6 +42,7 @@ console.error = () => {};
 console.warn = () => {};
 const [PART, PARTS] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
 const mine = (i: number) => i % PARTS === PART - 1;
+const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: boolean, label: string): void {
@@ -374,15 +376,18 @@ LEVELS.forEach((level, k) => {
   const boards = new Set<string>();
   const short: number[] = [];
   const close: number[] = [];
+  let proved = 0;
   seeds.forEach((seed, i) => {
+    const { plan } = divide3Init(seed, level);
+    boards.add(JSON.stringify([plan.blocks, plan.beacons]));
+    if (!FULL && i % 10) return;
+    proved++;
     const events = unpackRun(runs[i]!);
     const r = divide3Served(seed, level, events);
     if (r.flagged || r.score !== 200 || !r.won) short.push(i);
     if (events.some((e, n) => n > 0 && e.t - events[n - 1]!.t < DIVIDE3_SWIPE_GAP)) close.push(i);
-    const { plan } = divide3Init(seed, level);
-    boards.add(JSON.stringify([plan.blocks, plan.beacons]));
   });
-  ok(short.length === 0, `deal (${level}): every board's run is 200 through the server's replay (not: ${short.slice(0, 8).join(", ")})`);
+  ok(short.length === 0, `deal (${level}): ${proved} boards' runs are 200 through the server's replay (not: ${short.slice(0, 8).join(", ")})`);
   ok(close.length === 0, `deal (${level}): no proving run swipes twice within 150 ms (${close.slice(0, 8).join(", ")})`);
   ok(boards.size === seeds.length, `deal (${level}): no two boards have their blocks and beacons in the same places (${boards.size})`);
   const lv = DIVIDE_LEVELS_V3[level];
@@ -398,7 +403,7 @@ LEVELS.forEach((level, k) => {
 
 /* 6. The computer players, on the first boards each level deals: single runs swing widely, so the two quick ones play 120. */
 {
-  const ROUNDS: Record<Divide3BotName, number> = { beginner: 120, good: 120, master: 24, uncaged: 24, shaver: 24 };
+  const ROUNDS: Record<Divide3BotName, number> = FULL ? { beginner: 120, good: 120, master: 40, uncaged: 24, shaver: 24 } : { beginner: 120, good: 120, master: 20, uncaged: 12, shaver: 6 };
   const mean: Partial<Record<Level, Record<Divide3BotName, number>>> = {};
   LEVELS.forEach((level, k) => {
     if (!mine(k)) return;
