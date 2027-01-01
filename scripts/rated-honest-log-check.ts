@@ -86,7 +86,7 @@ const canFlag = (p: PuzzleData) => {
 const games = dealt.filter((t) => canFlag(deal(t, 0)));
 const without = games.filter((t) => !PHONE_LOGS[t]);
 check(without.length === 0, `every dealt game the server can flag has its phone's log here (missing: ${without.join(", ") || "none"})`);
-check(only.length > 0 || games.length >= 50, `the games the server can flag are found (${games.length})`);
+check(only.length > 0 || games.length >= 45, `the games the server can flag are found (${games.length})`);
 for (const t of games) {
   const row = PHONE_LOGS[t];
   if (!row) continue;

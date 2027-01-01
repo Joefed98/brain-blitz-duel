@@ -1,5 +1,8 @@
 # Top Bins (`freekick`) on the arcade scoring standard (freekickRev 1, 30 Oct 2026; freekickRev 2, 31 Oct 2026; freekickRev 3, 1 Nov 2026; freekickRev 4, 3 Nov 2026; freekickRev 5, 15 Nov 2026; freekickRev 6, 16 Nov 2026; freekickRev 8, 18 Dec 2026)
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
 ## Natural controls (freekickRev 10, 23 Dec 2026)
 
 From `docs/gameplay/games/freekick.md`. Rooms deal freekickRev 10 at every level; freekickRev 9 and older rounds replay and

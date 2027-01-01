@@ -1,5 +1,8 @@
 # Ringer (Alley Roll) on the arcade scoring standard
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
 ## The agreed gameplay (alleyRollRev 4, 22 Dec 2026)
 
 From `docs/gameplay/games/alleyroll.md`. Rooms deal rev 4 at every level; rev 3 and older rounds replay and score as

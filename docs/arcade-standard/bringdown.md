@@ -1,5 +1,8 @@
 # Bring It Down on the arcade scoring standard (`bringdownRev` 1)
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
 **Bring It Down** (`bringdown`, Strategy, new 27 Dec 2026) comes from Joe's idea rounds (pitch `docs/design/new-games-dec26/` on #986,
 mockup on #1005). A concrete city at dusk from above, teal shade turning to peach, one block at a time: topple a tower into the next, then swipe each rocking tower on before
 it settles, until the whole block is down with a single charge. **Strategy is a proposal for Joe**, and the name has not been searched
