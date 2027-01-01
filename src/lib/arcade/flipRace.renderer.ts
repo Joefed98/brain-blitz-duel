@@ -791,6 +791,42 @@ function air(ctx: Ctx, view: FrView, q: Shown): void {
     if (h.v === 0) glow(ctx, "ice", x, y, k * 0.6, 0.7 * (1 - age / 0.8));
   }
 }
+/** How far through the cave he is: a line with him on it and the flag at its end. In a room the header's strip says it with everyone on it; practice has only this. */
+function way(ctx: Ctx, x: number, y: number, k: number, run: number): void {
+  const half = 52 * k,
+    at = x - half + 2 * half * run;
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const [to, wide, colour] of [
+    [x + half, 7, "rgba(36,8,2,0.78)"],
+    [x + half, 3, "rgba(255,221,184,0.55)"],
+    [at, 3, FR_GOLD],
+  ] as const) {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = wide * k;
+    ctx.beginPath();
+    ctx.moveTo(x - half, y);
+    ctx.lineTo(to, y);
+    ctx.stroke();
+  }
+  // The flag: a pole and two rows of squares.
+  const fx = x + half + 7 * k,
+    c = 3 * k;
+  ctx.fillStyle = "rgba(36,8,2,0.78)";
+  ctx.fillRect(fx - 1.5 * k, y - 8.5 * k, 4 * c + 4 * k, 15 * k);
+  ctx.fillStyle = WHITE;
+  ctx.fillRect(fx, y - 7 * k, 1.5 * k, 12 * k);
+  for (let i = 0; i < 6; i++) if (i % 2 === 0) ctx.fillRect(fx + 1.5 * k + (i % 3) * c, y - 7 * k + Math.floor(i / 3) * c, c, c);
+  ctx.fillStyle = FR_GOLD;
+  ctx.strokeStyle = "rgba(36,8,2,0.9)";
+  ctx.lineWidth = 1.5 * k;
+  ctx.beginPath();
+  ctx.arc(at, y, 5 * k, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** What the player reads over the cave: his speed, the word of the moment, where the finger came down. */
 function over(ctx: Ctx, view: FrView, q: Shown): void {
   const { s, w, size } = { ...q, size: view.size },
@@ -813,6 +849,7 @@ function over(ctx: Ctx, view: FrView, q: Shown): void {
     const y = 30 * w.k;
     text(ctx, String(Math.round(q.v)), w.cx, y, 30 * w.k, s.burn > 0 ? ICE : q.v > 34 ? FR_GOLD : WHITE);
     text(ctx, "m/s", w.cx, y + 23 * w.k, 13 * w.k, "#FFDDB8", 700);
+    way(ctx, w.cx, y + 41 * w.k, w.k, clamp(s.z / q.c.len));
   }
   const word = view.word;
   if (word && q.end === 0) {
