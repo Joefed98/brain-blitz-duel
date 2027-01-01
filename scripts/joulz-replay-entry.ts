@@ -18,7 +18,7 @@ import type { LandingPuzzleData } from "../src/lib/duel/landing";
 import type { OneMatchPuzzleData } from "../src/lib/duel/onematch";
 import type { TightFitPuzzleData } from "../src/lib/duel/tightfit";
 import { TOUCHDOWN2_DEALS } from "../src/lib/duel/touchdownDealV2.server";
-import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
+import { DOWNHILL5_DEAL } from "../src/lib/duel/downhillDealV5.server";
 import { GOLDRUSH3_DEALS } from "../src/lib/duel/goldrushDealV3.server";
 import { CHARGEBANK4_DEALS } from "../src/lib/duel/chargebank4Deal.server";
 import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
@@ -33,7 +33,8 @@ import { SWALLOW_DEALS } from "../src/lib/duel/swallowDeal.server";
 import { flailThroughServer } from "./flail-deal";
 import { swallowThroughServer } from "./swallow-deal";
 import { flailProof, swallowProof } from "./space-runs";
-import { downhillEncodeAndReplay, downhillOracleEvents, ORACLE_MOVES } from "./downhill-oracle";
+import { bestEvents, proof as downhillRace } from "./downhill-race/proof";
+import { phoneAnswer } from "./sports-gameplay/proof";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
 import { stampedeBest } from "./stampede-players";
 import { STAMPEDE_DEAL } from "../src/lib/duel/stampedeDeal.server";
@@ -93,12 +94,8 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     return { seed, raw: touchdown2OracleRun(seed, "normal").raw, label: "proved run" };
   },
   downhill: () => {
-    const seed = DOWNHILL4_DEAL.normal[7]!;
-    for (const moves of ORACLE_MOVES) {
-      const r = downhillEncodeAndReplay(seed, downhillOracleEvents(seed, "normal", 4, moves, 4).events, "normal", 4);
-      if (r.result.score === 200) return { seed, raw: r.raw, label: "proved run" };
-    }
-    throw new Error("downhill: no proved run");
+    const seed = DOWNHILL5_DEAL.normal[7]![0]!;
+    return { seed, raw: phoneAnswer(downhillRace, "normal", downhillRace.puzzle("normal", seed), bestEvents("normal", seed)!).raw, label: "proved run" };
   },
   stampede: () => {
     const seed = STAMPEDE_DEAL.normal[7]!;

@@ -47,7 +47,7 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   snake: ["snake", "snakeLoops"],
   bintoss: ["binToss"],
   snip: ["snip"],
-  hover: ["hover", "hoverRace"],
+  hover: ["hover", "hoverRace", "hoverSkim"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
   skyline: ["skyline"],
   junction: ["junction"],
   breaker: ["breaker"],

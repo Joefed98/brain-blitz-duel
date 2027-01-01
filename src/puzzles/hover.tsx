@@ -46,13 +46,17 @@ import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
-import { HoverRaceIntroExample, hoverRoundEnd, HoverRaceStage } from "./hoverRace";
+import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
+import { replayHoverSkimRun } from "@/lib/duel/hoverSkim";
+import { hoverRoundEnd, HoverRaceStage } from "./hoverRace";
+import { HoverSkimIntroExample, HoverSkimStage } from "./hoverSkim";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { holdRoundEnd } from "@/lib/roundEnd/run";
 
-/** hoverRev 16 (22 Dec 2026, the flight race) plays on its own stage, hoverRace.tsx; the older stamps on the one below. */
+/** hoverRev 17 (31 Dec 2026, the skimming race) plays on its own stage, hoverSkim.tsx, and 16 (22 Dec 2026, the flight race) on hoverRace.tsx; the older stamps on the one below. */
 function Stage(props: PuzzleStageProps) {
   const data = props.puzzle.type === "hover" ? props.puzzle : null;
+  if (data?.hoverRev === HOVER_REV_SKIM) return <HoverSkimStage data={data} stage={props} />;
   if (data?.hoverRev === HOVER_REV_RACE) return <HoverRaceStage data={data} stage={props} />;
   return <HoverStage {...props} />;
 }
@@ -302,8 +306,9 @@ function HoverStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "hover") return null;
-  if (puzzle.hoverRev === HOVER_REV_RACE) {
-    const r = replayHoverRaceRun(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle));
+  if (puzzle.hoverRev === HOVER_REV_RACE || puzzle.hoverRev === HOVER_REV_SKIM) {
+    const level = puzzleLevel(puzzle);
+    const r = puzzle.hoverRev === HOVER_REV_SKIM ? replayHoverSkimRun(puzzle.seed, myAnswer ?? "", level, puzzle.raceBest) : replayHoverRaceRun(puzzle.seed, myAnswer ?? "", level);
     return (
       <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
         <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
@@ -343,13 +348,13 @@ export const hoverPuzzle: PuzzleDefinition = {
   key: "hover",
   name: gameDisplayName("hover"),
   category: "arcade",
-  // The flight race's clock; older rounds keep their 63 s (puzzleTimeLimitMs in catalogue.ts).
+  // The races' clock; older rounds keep their 63 s (puzzleTimeLimitMs in catalogue.ts).
   timeLimitMs: HOVER_RACE_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "hover", seed: 1, hoverRev: HOVER_REV_RACE, timeLimitMs: HOVER_RACE_TIME_MS }) satisfies HoverPuzzleData,
+  generate: () => ({ type: "hover", seed: 1, hoverRev: HOVER_REV_SKIM, timeLimitMs: HOVER_RACE_TIME_MS }) satisfies HoverPuzzleData,
   check: () => false,
   revealHeading: "Your run",
-  IntroExample: HoverRaceIntroExample,
+  IntroExample: HoverSkimIntroExample,
   Stage,
   Reveal,
   roundEnd: hoverRoundEnd,

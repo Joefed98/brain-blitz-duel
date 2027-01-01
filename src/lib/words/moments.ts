@@ -119,7 +119,7 @@ export const PERFECT_MOMENTS = {
   alleyroll: { name: "Gold cups", kept: false },
   bintoss: { name: "Called shots", kept: false },
   bullseye: { name: "Inner tens", kept: false },
-  swerve: { name: "No shield lost", kept: false },
+  swerve: { name: "Flip and burn", kept: false },
   stampede: { name: "Every split perfect", kept: false },
   racing: { name: "Clean lap", kept: false },
   minigolf: { name: "Hole in one", kept: false },

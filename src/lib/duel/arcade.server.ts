@@ -13,13 +13,14 @@ import { swing23DealSeed } from "./swingDeal23.server";
 import { flip18DealSeed } from "./flipDeal18.server";
 import { bastion9DealSeed } from "./bastionDeal9.server";
 import { BASTION_REV_PARTS, BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
-import { VERTIGO_REV, VERTIGO_REV_DEALT, VERTIGO_REV_RACE, vgLevelOf } from "@/lib/arcade/vertigo";
+import { VERTIGO_REV, VERTIGO_REV_DRAG, VERTIGO_REV_RACE, VERTIGO_REV_ROLL, vgLevelOf } from "@/lib/arcade/vertigo";
 import { SHIFT_REV_DEALT } from "@/lib/arcade/nightshift";
 import { nightshiftTimeMs, type NightshiftPuzzleData } from "./nightshift";
 import { generateNightshift } from "./nightshiftDeal.server";
 import { nightshiftDealSeedV2 } from "./nightshiftDealV2.server";
 import { vertigoDealSeedV2 } from "./vertigoDealV2.server";
 import { vertigoDealSeedV3 } from "./vertigoDealV3.server";
+import { vertigoDealSeedV4 } from "./vertigoDealV4.server";
 import { OUTPOST_REV, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
 import { OUTPOST_DEAL_CROSSING } from "./outpostDealCrossing.server";
 import type { Level } from "@/lib/levels/levels";
@@ -150,7 +151,7 @@ import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { breaker16DealSeed } from "./breakerDealV16.server";
 import { breaker17DealSeed } from "./breakerDealV17.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
-import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS } from "./types";
+import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, VERTIGO4_TIME_MS } from "./types";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE, FP_RUN_TICKS } from "@/lib/arcade/flight10";
@@ -170,6 +171,8 @@ import { flight12DealSeed } from "./flightDealV12.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { swerveDealSeedV4 } from "./swerveDealV4.server";
 import { swerveDealSeedV5 } from "./swerveDealV5.server";
+import { swerveDealV6 } from "./swerveDealV6.server";
+import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
@@ -210,6 +213,7 @@ import type {
   HotFloorPuzzleData,
   StroopPuzzleData,
 } from "./types";
+import { SWERVE_RACE_TIME_MS } from "./types";
 
 /** A fresh 32-bit seed from the platform CSPRNG. */
 export function arcadeSeed(): number {
@@ -398,7 +402,16 @@ export function generateSwerve(level?: unknown): SwervePuzzleData {
   if (dealPinned("swervePreAuto")) return { type: "swerve", seed: swerveDealSeedV4(at, arcadeSeed()), swerveRev: SWERVE_REV_LANCE, ...(at === "normal" ? {} : { level: at }) };
   // swerveRev 5 (26 Dec 2026, docs/arcade-standard/swerve.md "swerveRev 5"): the gun fires by itself and the Lance pays by the
   // cut, from its own proved deal (swerveDealV5.server.ts).
-  return { type: "swerve", seed: swerveDealSeedV5(at, arcadeSeed()), swerveRev: SWERVE_REV_AUTO, ...(at === "normal" ? {} : { level: at }) };
+  if (dealPinned("swervePreRace")) return { type: "swerve", seed: swerveDealSeedV5(at, arcadeSeed()), swerveRev: SWERVE_REV_AUTO, ...(at === "normal" ? {} : { level: at }) };
+  // swerveRev 6 (31 Dec 2026, docs/arcade-standard/swerve.md "swerveRev 6"): the space race. Its own proved deal
+  // (swerveDealV6.server.ts) gives the course and its proved best run, which the time points are measured against.
+  const course = swerveDealV6(at, arcadeSeed());
+  return { type: "swerve", seed: course.seed, swerveRev: SWERVE_REV_RACE, best: course.best, timeLimitMs: SWERVE_RACE_TIME_MS, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for swerveRev 5: deal Swerve on the rock field as before the race, swerveRev 6 (returns the previous setting). */
+export function pinSwervePreRace(on: boolean): boolean {
+  return setDealPin("swervePreRace", on);
 }
 
 /** Checks written for swerveRev 4: deal Swerve with its Fire button as before swerveRev 5 (returns the previous setting). */
@@ -890,8 +903,10 @@ export function pinShiftPreHeist(on: boolean): boolean {
 }
 
 export function generateVertigo(level?: unknown): VertigoPuzzleData {
+  // vertigoRev 4 (31 Dec 2026, docs/build-dec-2026/races-final-dec31.md): the rolling race, from its own proved deal.
+  if (!dealPinned("vertigoPreRace") && !dealPinned("vertigoPreDrag") && !dealPinned("vertigoPreRoll")) return { type: "vertigo", seed: vertigoDealSeedV4(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_ROLL, timeLimitMs: VERTIGO4_TIME_MS };
   // vertigoRev 3 (23 Dec 2026, docs/gameplay/games/vertigo.md): drag from anywhere, on the race's courses proved for drag and tilt.
-  if (!dealPinned("vertigoPreRace") && !dealPinned("vertigoPreDrag")) return { type: "vertigo", seed: vertigoDealSeedV3(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_DEALT };
+  if (!dealPinned("vertigoPreRace") && !dealPinned("vertigoPreDrag")) return { type: "vertigo", seed: vertigoDealSeedV3(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_DRAG };
   // vertigoRev 2 (22 Dec 2026): the race, from its own proved deal (vertigoDealV2.server.ts).
   if (!dealPinned("vertigoPreRace")) return { type: "vertigo", seed: vertigoDealSeedV2(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_RACE };
   // Vertigo (vertigoRev 1, Dec 2026): any seed. The deal (src/lib/arcade/vertigo.ts vgDeal) draws the level's course
@@ -907,6 +922,10 @@ export function pinVertigoPreRace(on: boolean): boolean {
 /** Checks written for vertigoRev 2: deal Vertigo as before drag from anywhere (returns the previous setting). */
 export function pinVertigoPreDrag(on: boolean): boolean {
   return setDealPin("vertigoPreDrag", on);
+}
+/** Checks written for vertigoRev 3: deal Vertigo as before the rolling race (returns the previous setting). */
+export function pinVertigoPreRoll(on: boolean): boolean {
+  return setDealPin("vertigoPreRoll", on);
 }
 
 export function generateOutpost(level?: Level): OutpostPuzzleData {

@@ -19,6 +19,7 @@ import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
 import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodeHoverRaceRun } from "@/lib/duel/hoverRace";
+import type { HoverSkimState } from "@/lib/arcade/hoverSkim";
 import type { HoverPuzzleData } from "@/lib/duel/types";
 import { hoverSounds } from "@/lib/fx/gameSounds";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
@@ -26,9 +27,9 @@ import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { HoverBox } from "./hoverBox";
 import type { PuzzleStageProps } from "./types";
 
-/** The end of a race: across the line, or short of it when the clock runs out. */
-export const hoverRoundEnd = arcadeRoundEnd<HoverRaceState>({
-  outcome: (s) => (!s.race16 ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: "clock" }),
+/** The end of a race: across the line, or short of it when the clock runs out (hoverRev 16 and 17). */
+export const hoverRoundEnd = arcadeRoundEnd<HoverRaceState | HoverSkimState>({
+  outcome: (s) => (!("race16" in s || "skim17" in s) ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: "clock" }),
   finishMs: { win: HOVER_FINISH_MS, loss: HOVER_FINISH_MS },
   // The signed result lines, from the stored finish.
   line: ({ extra }) => (extra["finished"] === true ? "Finish line crossed" : extra["finished"] === false ? "Short of the line" : null),
