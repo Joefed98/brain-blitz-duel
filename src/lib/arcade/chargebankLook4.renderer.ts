@@ -507,7 +507,7 @@ export function drawChargebank4(ctx: CanvasRenderingContext2D, given: Cb4State):
     const wave = after(u, s.caughtU, 340);
     glow(c, x, y + r, 120, PALE, burst);
     flare(c, x, y + r, 190 * (0.5 + 0.5 * easeOut(k)), 8, 8, "#FFFFFF", burst);
-    flare(c, x, y + r, 10, 120, 12, "#FFFFFF", burst);
+    flare(c, x, y + r, 12, 46, 12, "#FFFFFF", burst);
     if (!still) {
       // The doubling goes out from the dial in one ring.
       if (wave > 0) ringLight(c, x, y, r * lerp(1.5, 0.98, wave), GOLD, "#FFFBEA", 2 + 5 * wave, 10 + 14 * wave, wave);
