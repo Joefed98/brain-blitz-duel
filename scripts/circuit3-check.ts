@@ -270,12 +270,20 @@ const RING = { "2,2": NS, "2,3": CT_CROSS, "1,3": CT_E | CT_S, "3,3": CT_W | CT_
   }) as typeof ctx.fillText;
   const view = { ...ctNewView(3), size: { width: 375, height: 580 } };
   const art = circuitArtGame(view as never, "normal", 3);
+  let untouched = true;
+  let drawn = 0;
   let s = art.init(seed);
   while (!art.isOver(s)) {
     s = art.step(s, at.get(s.tick + 1) ?? null);
     const loop = isC3(s) && s.events.some((e) => e.kind === "loop" && s.tick - e.t < 30);
-    if (s.tick % 60 === 0 || (loop && s.tick % 10 === 0)) art.draw(ctx as unknown as CanvasRenderingContext2D, s, { width: 375, height: 580 } as never);
+    if (s.tick % 60 === 0 || (loop && s.tick % 10 === 0)) {
+      const was = JSON.stringify(s);
+      art.draw(ctx as unknown as CanvasRenderingContext2D, s, { width: 375, height: 580 } as never);
+      if (JSON.stringify(s) !== was) untouched = false;
+      drawn++;
+    }
   }
+  ok(untouched && drawn > 50, `picture: drawing only looks, it never changes the run (${drawn} frames)`);
   // The first frames can come before the stage is laid out (arcade-play-check's harness): a canvas of a few pixels draws, and never throws.
   {
     const real = ctx.arcTo.bind(ctx);
