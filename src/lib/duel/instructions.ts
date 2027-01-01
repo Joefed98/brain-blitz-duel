@@ -3534,7 +3534,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
   stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
-  tripeaks: { how: "Tap a card one higher or lower than the discard." },
+  tripeaks: { how: "Tap one higher or lower. Park one card on Ⅱ." },
   fivehands: dealPinned("fivehandsPreDraft") ? { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." } : { goal: "Fill the grid with poker hands, then pick a column.", how: "Take one of the two cards. Put it in any square." },
   pyramid: { goal: "Clear the pyramid in pairs of 13.", how: "Tap two uncovered cards that add to 13." },
   minigolf: { goal: "Hole all five holes in as few strokes as you can.", how: "Pull back from the ball, then let go." },
