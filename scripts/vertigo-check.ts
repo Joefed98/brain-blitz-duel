@@ -173,7 +173,7 @@ for (const level of VG_LEVEL_ORDER) {
   pinVertigoPreRace(false);
   ok(hard.level === "hard" && hard.vertigoRev === 1 && normal.level === undefined, "deal: the deal stamps a level other than Normal, and none at Normal");
   ok(gameDisplayName("vertigo") === "Vertigo", "name: Vertigo");
-  ok(!!PUZZLE_INSTRUCTIONS.vertigo && /hop/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.vertigo)) && /boost/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.vertigo)), "help: says how to steer, hop and boost");
+  ok(!!PUZZLE_INSTRUCTIONS.vertigo && /hop/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.vertigo)) && /spin/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.vertigo)), "help: says how to steer, hop and spin");
   ok(/Up to 200\./.test(INTRO_SCORE.vertigo ?? ""), "intro: the score line, up to 200");
   ok(["easy", "hard", "expert"].every((l) => !!LEVEL_NOTES.vertigo?.[l as "easy"]), "levels: a note for every level beyond Normal");
 }

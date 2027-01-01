@@ -67,8 +67,8 @@ type Kit = (p: any, by: KitPlayer, seed: number) => KitAnswer | Promise<KitAnswe
 const run = (raw: string): KitAnswer => ({ answer: raw, left: 0 });
 const named = (by: KitPlayer) => (by === "best" ? "perfect" : "good") as "perfect" | "good";
 /** A sports game's run by its own proof (scripts/sports-controls). */
-const sports = async (type: string, p: any): Promise<KitAnswer> => {
-  const { proof } = (await import(`./sports-controls/${type}.ts`)) as { proof: GameplayProof };
+const sports = async (type: string, p: any, from = `./sports-controls/${type}.ts`): Promise<KitAnswer> => {
+  const { proof } = (await import(from)) as { proof: GameplayProof };
   const events = proof.oracle("normal", p.seed);
   if (!events) throw new Error(`${type}: no proof run on seed ${p.seed}`);
   return run(phoneAnswer(proof, "normal", p, events).raw);
@@ -91,7 +91,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
     const played = OP_PROOF_STYLES.map((style) => playCrossing(deal, p.seed, "normal", style));
     return run(crossingRunString(p.seed, "normal", (played.find((r) => opFull(deal, r.state)) ?? played[0]!).events));
   },
-  downhill: (p) => sports("downhill", p),
+  downhill: (p) => sports("downhill", p, "./downhill-race/proof.ts"),
   stampede: (p) => run(stampedeBest(p.seed, "normal", p.stampedeRev).raw),
   slipstream: (p) => {
     const row = readWitness().normal.find((r) => r[0] === p.seed);

@@ -41,13 +41,14 @@ let arcadeHeaders = 0;
 // Phones from the smallest supported to the tallest, plus a laptop window.
 /** Games whose signed picture draws its controls in the world: the touch areas over them, by name (24 Dec 2026). */
 const PICTURE_CONTROLS: Record<string, string[]> = {
+  // Changed 31 Dec 2026: swerveRev 6 (the race): the engine is its one button, the nose stick no button at all; before: ["Lance"].
   // Changed 27 Dec 2026 (Joe's standing rule): on swerveRev 5 the gun fires itself, so the picture draws the Lance alone; before: ["Lance", "Fire"].
-  swerve: ["Lance"],
+  swerve: ["Hold for the engine"],
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],
   inkbridge: ["Undo", "Reset", "Release"],
-  hover: ["Swipe right to boost"],
+  hover: ["Left engine", "Right engine"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: ["Swipe right to boost"]
   chargebank: ["Charge", "Bank"],
   circuit: ["Hold for overdrive"],
   // Added 25 Dec 2026 (Joe's standing rule): Top Bins' signed picture has its two shots on the grass, Apex's its push button on the road.

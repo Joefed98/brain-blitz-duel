@@ -103,7 +103,7 @@ const SNAKE_V11_PARTS: readonly BandStdPart[] = [
 export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   hover: {
     field: "hoverRev",
-    // hoverRev 16 stores the standard's own part lines (standard/hover.ts).
+    // hoverRev 16 and 17 store the standard's own part lines (standard/hover.ts).
     parts: (rev) => (rev >= HOVER_REV_STANDARD && rev < HOVER_REV_RACE ? HOVER_V10_PARTS : null),
   },
   snake: {

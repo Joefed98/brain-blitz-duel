@@ -1,9 +1,74 @@
-# Downhill (`downhill`, `downhillRev` 4), a Sports game
+# Downhill (`downhill`, `downhillRev` 5), a Sports game
+
+## The race (downhillRev 5, 31 Dec 2026)
+
+From `docs/build-dec-2026/races-final-dec31.md`, drawn in `docs/design/mockups-dec-2026/races/downhill/`. One long mountain in parts, raced
+on a 90 s clock against five other skiers. Rooms deal downhillRev 5 at every level; 1 to 4 replay and score as before
+(`downhill-race-legacy-check`, era pin `downhillPreRace`). The sim is `src/lib/arcade/downhillRace.ts`; its Trial values are named in one
+place at the top, and the levels are `DOWNHILL_LEVELS_V5`.
+
+| Part | Max | How it pays |
+|---|--:|---|
+| Course | 150 | all of it at the finish; short of it, up to 149 by how far down you got |
+| Time | 50 | full at par, falling to none on the clock's last tick |
+
+**Par is a proved best run.** Every dealt mountain has been skied by the planner (`scripts/downhill-race-players.ts` `bestRun`); its run
+is stored (`scripts/fixtures/downhill-v5-best.json.gz`), its splits and finish are in the deal (`src/lib/duel/downhillDealV5.server.ts`),
+and par is that time plus half a second. The puzzle carries the splits as `parAt`.
+
+| Level | Length | Drop | Gates | Best runs | Village run in |
+|---|--:|--:|--:|--:|--:|
+| Easy | 1,484 m | 280 m | 37 | 68.3 to 71.7 s | 310 m |
+| Normal | 1,455 m | 320 m | 38 | 65.9 to 69.5 s | 310 m |
+| Hard | 1,411 m | 330 m | 40 | 65.1 to 69.4 s | 250 m |
+| Expert | 1,322 m | 325 m | 40 | 66.0 to 71.5 s | 190 m |
+
+- **The mountain**: the start hut, then wide gates, rolls, a steep pitch and a slalom in an order dealt by the seed, then the village. The
+  pitch forks round the trees: a tight, steep chute or a longer, easier way. Gates, gaps, sides, rolls and the fork are all dealt; 60
+  mountains a level. Every level's mountain is the same length whatever is dealt.
+- **The skis**: the lean asked for is where the edge is going, never where it is. A rolled edge carves and keeps its speed; ask for far more
+  edge than he has (`DR_JERK`) and the skis are thrown, scrape and lose it. The faster he goes, the longer the same lean's bend.
+- **The push**: down and lift. It pays in full from `DR_BEAT` ticks after the last one, less when slow, and nothing before the arms are back
+  (`DR_ARMS`). The lift is part of the drive. It fades to nothing by 9.5 m/s.
+- **The tuck**: down and held (`DR_FOLD`): little more than half the drag, and less turn.
+- **The rolls**: standing over a lip he flies and lands heavily; down just before it (`DR_LIP_TICKS`) he soaks it up and stays low.
+- **Gates**: boots inside the pole. Leaning over it he knocks it flat and gains 0.55 m/s; upright, he falls. Outside, the gate is missed:
+  2 s on the clock on that tick (`DR_MISS_TICKS`), shown in red as it happens. Missed gates run the clock down too.
+- **A fall** takes all his speed and holds him 0.5, 0.75, 1, 1.25, then 1.5 s (`DR_HOLDS`).
+- **The five others** (`downhillRivals.ts`) are drawn from the seed and shown only: nothing about them reaches the sim or the score.
+- **Splits**: a clock at the end of each part, against par and the others.
+- **Missing a gate on purpose**: `scripts/downhill-race/shortcuts.ts` times the planner's best line with a gate and without it, on the
+  gates that bend the line most. A mountain where one saves more than 1.8 s (`MISS_SAVES`) is not dealt, so against the two seconds it never
+  pays; `downhill-race-check` times two dealt mountains a level.
+
+### Computer players
+
+24 dealt mountains a level (`bun scripts/downhill-race-players.ts --dealt`). The three see, reach and slip differently and use the same thumb.
+
+| Level | Player | Home | To spare, middle | Range | Short of the finish |
+|---|---|--:|--:|--:|--:|
+| Easy | Master | 24/24 | 18.0 s | 0.3 to 19.6 s | |
+| Easy | Good | 24/24 | 9.3 s | 1.9 to 11.9 s | |
+| Easy | Beginner | 0/24 | | | 75% of the way |
+| Normal | Master | 24/24 | 17.0 s | 8.1 to 20.9 s | |
+| Normal | Good | 22/24 | 9.0 s | 2.3 to 14.8 s | |
+| Normal | Beginner | 0/24 | | | 83% of the way |
+| Hard | Master | 24/24 | 17.7 s | 9.2 to 20.3 s | |
+| Hard | Good | 24/24 | 10.1 s | 2.4 to 14.7 s | |
+| Hard | Beginner | 0/24 | | | 87% of the way |
+| Expert | Master | 24/24 | 15.9 s | 2.3 to 21.8 s | |
+| Expert | Good | 24/24 | 8.4 s | 3.0 to 16.1 s | |
+| Expert | Beginner | 1/24 | | | 89% of the way |
+
+The low ends of the masters' ranges are runs with a fall: it costs a master about nine seconds, most of it in getting his speed back.
+
+Proved deal: `bun scripts/downhill-race-deal.ts --write`. Checks: `downhill-race-check` (every dealt mountain at 200 through the server, and the
+rules above), `downhill-race-legacy-check` (downhillRev 1 to 4).
 
 ## The clean run (downhillRev 4, 26 Dec 2026)
 
 From the outside review of every game ("Game changes, Arcade B"): a fast skier could miss gates and lose nothing, and 120 s
-was long. Rooms deal downhillRev 4 at every level; 1 to 3 replay and score as before (`arcade-b-legacy-check`, era pin
+was long. Rooms dealt downhillRev 4 at every level until 31 Dec 2026; 1 to 3 replay and score as before (`arcade-b-legacy-check`, era pin
 `arcadePreB`). The slope, the skis, the lean, push, tuck, tilt and cameras are downhillRev 3's. Every number below is Trial,
 named in one place at the top of `src/lib/arcade/downhill.ts` (`DH4_*`) or in `DOWNHILL_LEVELS_V4`.
 

@@ -13,6 +13,8 @@ import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "@/lib/arcade/revealRender
 import { hoverArtGame } from "@/lib/arcade/hover.renderer";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { drawHoverRace } from "@/lib/arcade/hoverRace.renderer";
+import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
+import { drawHoverSkim } from "@/lib/arcade/hoverSkim.renderer";
 import { skylineArtGame } from "@/lib/arcade/skyline.renderer";
 import { binTossArtGame } from "@/lib/arcade/binTossArt.renderer";
 import { drawBullseye } from "@/lib/arcade/bullseye.renderer";
@@ -133,7 +135,7 @@ export interface PlaybackDrawer {
 }
 
 const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
-  hover: (p) => (rev(p, "hoverRev") === HOVER_REV_RACE ? drawHoverRace : hoverArtGame.draw) as Draw,
+  hover: (p) => (rev(p, "hoverRev") === HOVER_REV_SKIM ? drawHoverSkim : rev(p, "hoverRev") === HOVER_REV_RACE ? drawHoverRace : hoverArtGame.draw) as Draw,
   skyline: () => skylineArtGame.draw as Draw,
   bintoss: () => binTossArtGame.draw as Draw,
   // bullRev 10 on is another game (flight10.ts): its own live picture, on a view of its own (24 Dec 2026: it drew nothing here).
@@ -177,7 +179,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   sender: (p) => senderArtGame(levelOfPuzzle(p), senderRevOf(rev(p, "senderRev")) ?? undefined).draw as Draw,
   swallow: (p) => swallowArtGame(levelOfPuzzle(p), swallowRevOf(rev(p, "swallowRev"))).draw as Draw,
   flail: (p) => flailArtGame(levelOfPuzzle(p), p.type === "flail" ? p.flailRev : undefined).draw as Draw,
-  downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev")).draw as Draw,
+  downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev"), (p as { parAt?: number[] }).parAt).draw as Draw,
   slipstream: (p) => slipstreamArtGame(levelOfPuzzle(p), rev(p, "slipstreamRev")).draw as Draw,
   stampede: (p) => stampedeArtGame(levelOfPuzzle(p), rev(p, "stampedeRev"), {}).draw as Draw,
   goldrush: (p) => {

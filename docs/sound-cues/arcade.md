@@ -71,6 +71,9 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `hover.scrape` | Hover | The saucer's edge passes within 3 px of a gap's edge: sparks off the barrier (the Retro overhaul; `hoverScrape` in retroMoments.ts) | `arc_retro_blip` (0.45) | 0–20 | 150 ms |
 | `hover.deadCentre` | Hover | A tight gate threaded dead centre: its rims flash gold (hoverRev 9+, the Retro overhaul) | `arc_retro_coin` (0.6) | 0–10 | 250 ms |
 | `hover.shieldShatter` | Hover | A shield shatters in place of a crash: glass shards round the saucer (hoverRev 9+, the Retro overhaul; was `hover.crash`) | `arc_retro_hit` (0.9) | 0–3 | 450 ms |
+| `hover.skip` | Hover | The ship is thrown off a lit face like a stone off water, two semitones higher for each skip of the chain; quiet when it only brushes (hoverRev 17) | `arc_bounce` | 10–45 | 250 ms |
+| `hover.powerSkip` | Hover | A skip after a dive driven upside down (hoverRev 17) | `arc_bounce` | 0–4 | 460 ms |
+| `hover.roll` | Hover | A whole roll comes level (hoverRev 17) | `arc_retro_pickup` (0.9) | 0–25 | 430 ms |
 | `breaker.goldTang` | Breaker | Each hit on a gold brick that doesn't break it: a metallic tang, the brick's crack deepening (the Retro overhaul) | `arc_retro_coin` (0.6, ×1.6) | 0–12 | 200 ms |
 | `breaker.capsuleIcon` | Breaker | A caught power-up: its icon rises over the paddle (the Retro overhaul) | `arc_retro_blip` (0.45, ×1.5) | 0–8 | 120 ms |
 | `rally.fwip` | Rally | A swiped return starts a curl: a white swirl leaves the ball (the Retro overhaul) | `arc_retro_blip` (0.4, ×1.8) | 0–20 | 150 ms |
@@ -322,6 +325,12 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `vertigo.cell` | Vertigo | A boost cell filled on an edge strip | `combo` (0.7) | 0–3 | 300 ms |
 | `vertigo.boost` | Vertigo | A boost fired (with a `success` haptic) | `arc_thruster` (0.85) | 0–4 | 600 ms |
 | `vertigo.fall` | Vertigo | The ball goes over the edge (with an `impact` haptic) | `arc_fair_thud` (0.85) | 0–1 | 700 ms |
+| `vertigo.shot` | Vertigo | A kerb shot: the ball banks off a kerb with more speed than it came with (`vertigoRev` 4, with a `success` haptic) | `arc_bounce` (0.95, rate 1.15) | 2–20 | 400 ms |
+| `vertigo.square` | Vertigo | A kerb met too squarely: speed lost (`vertigoRev` 4) | `arc_wood_knock` (0.9, rate 0.7) | 0–15 | 250 ms |
+| `vertigo.spin` | Vertigo | A spin given in the air (`vertigoRev` 4, overlapping) | `arc_hover_tap` (0.6, rate 1.7) | 0–25 | 200 ms |
+| `vertigo.bite` | Vertigo | The ball lands on back spin and bites (`vertigoRev` 4) | `arc_clank` (0.6, rate 0.8) | 0–10 | 500 ms |
+| `vertigo.hook` | Vertigo | The ball lands on side spin and hooks (`vertigoRev` 4) | `arc_bounce` (0.6, rate 1.3) | 0–10 | 350 ms |
+| `vertigo.run` | Vertigo | The ball lands on forward spin and runs on (`vertigoRev` 4) | `combo` (0.8, rate 1.1) | 0–15 | 450 ms |
 | `outpost.build` | Outpost | A tower built on a socket | `place` (0.8) | 3–10 | 300 ms |
 | `outpost.upgrade` | Outpost | A tower upgraded down a path | `arc_fair_bell` (0.8) | 0–10 | 500 ms |
 | `outpost.bolt` | Outpost | A Bolt fires (overlapping) | `arc_laser_beam` (0.35, rate 1.2) | 100–400 | 150 ms |
@@ -342,6 +351,16 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `swerve.shieldHit` | Swerve | The shield takes a hit | `arc_clank` | 0–3 | 300 ms |
 | `swerve.hullBreached` | Swerve | The hull breached: the run ends | `arc_crash` | 0–1 | 600 ms |
 | `swerve.cleanRun` | Swerve | Through the field without a scratch | `arc_fair_sting` | 0–1 | 500 ms |
+| `swerve.burn` | Swerve | The race: a flip and burn catches and throws the ship round | `arc_thruster` (0.6) | 0–40 | 700 ms |
+| `swerve.boost` | Swerve | The race: the boost lit | `arc_laser_beam` (0.6) | 0–12 | 900 ms |
+| `swerve.roll` | Swerve | The race: a roll begins | `arc_thruster` (0.35) | 0–25 | 420 ms |
+| `swerve.rollPaid` | Swerve | The race: a roll close to rock pays its speed | `arc_pickup` (0.6) | 0–20 | 380 ms |
+| `swerve.flip` | Swerve | The race: a flip begins | `arc_thruster` (0.4) | 0–12 | 560 ms |
+| `swerve.flipPaid` | Swerve | The race: a flip close to rock pays its speed | `arc_pickup` (0.7) | 0–10 | 420 ms |
+| `swerve.pass` | Swerve | The race: rock passes close by the hull (overlapping; the near miss of the older game until its own is recorded) | `arc_thruster` (0.35) | 0–90 | 300 ms |
+| `swerve.crash` | Swerve | The race: the ship hits rock and all its speed is gone | `arc_crash` | 0–12 | 900 ms |
+| `swerve.back` | Swerve | The race: the hold after a hit ends and the ship flies again | `arc_thruster` (0.4) | 0–12 | 420 ms |
+| `swerve.line` | Swerve | The race: through the finish ring | `arc_fair_sting` | 0–1 | 1200 ms |
 | `outpost.heart` | Outpost | An orb reaches the outpost (a heart lost, with an `impact` haptic) | `arc_lose_life` (0.85) | 0–4 | 600 ms |
 | `outpost.fall` | Outpost | The outpost falls (the core snaps) | `arc_crash` (0.9) | 0–1 | 1200 ms |
 | `inkbridge.draw` | Rainbow Bridge | The first segment of each drawn stroke | `arc_rainbow` (0.6) | 10–30 | 910 ms |
