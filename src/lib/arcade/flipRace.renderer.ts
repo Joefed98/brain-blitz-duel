@@ -666,6 +666,19 @@ function runner(ctx: Ctx, view: FrView, q: Shown, me: Stand): void {
     glow(ctx, "ice", bx, by, 58 * w.k, 0.8);
     if (burn > 0 && !lean) for (let k = 3; k >= 1; k--) captain(ctx, w, me, 0.3 * burn * (1 - k / 4.5), 1 + k * 0.1, "lighter");
   }
+  // What his feet throw up is behind him.
+  if (me.slide)
+    for (let j = 0; j < (lean ? 7 : 16); j++) {
+      const ph = (t * (3 + hash(j) * 4) + hash(j, 1)) % 1,
+        p = frPoint(w, s.lane, -4.2 * ph, (j % 2 ? 1 : -1) * (0.16 + 0.5 * ph * hash(j, 2)), 3 + 46 * Math.sin(ph * 3) * hash(j, 3));
+      glow(ctx, j % 3 ? "white" : "fire", p.x, p.y, (7 * (1 - ph) + 2) * w.k, 1 - ph);
+    }
+  else if (!me.air && s.hold === 0 && q.v > 12)
+    for (let j = 0; j < (lean ? 3 : 7); j++) {
+      const ph = (t * (4 + hash(j) * 3) + hash(j, 1)) % 1,
+        p = frPoint(w, s.lane, -1.8 * ph, (hash(j, 2) - 0.5) * 0.34, 3 + 26 * ph * hash(j, 3));
+      glow(ctx, burn > 0 ? "ice" : "fire", p.x, p.y, (3.4 + 2 * fast) * w.k, (1 - ph) * (0.4 + fast * 0.6));
+    }
   captain(ctx, w, me, s.hold === 0 && s.safe > 0 && Math.floor(t * 14) % 2 && !view.still ? 0.55 : 1);
   if (s.hold === 0 && s.charge > 3000) {
     // The charge: a ring of crystal light that closes round him.
@@ -702,18 +715,6 @@ function runner(ctx: Ctx, view: FrView, q: Shown, me: Stand): void {
     }
     ctx.restore();
   }
-  if (me.slide)
-    for (let j = 0; j < (lean ? 7 : 16); j++) {
-      const ph = (t * (3 + hash(j) * 4) + hash(j, 1)) % 1,
-        p = frPoint(w, s.lane, -4.2 * ph, (j % 2 ? 1 : -1) * (0.16 + 0.5 * ph * hash(j, 2)), 3 + 46 * Math.sin(ph * 3) * hash(j, 3));
-      glow(ctx, j % 3 ? "white" : "fire", p.x, p.y, (7 * (1 - ph) + 2) * w.k, 1 - ph);
-    }
-  else if (!me.air && s.hold === 0 && q.v > 12)
-    for (let j = 0; j < (lean ? 3 : 7); j++) {
-      const ph = (t * (4 + hash(j) * 3) + hash(j, 1)) % 1,
-        p = frPoint(w, s.lane, -1.8 * ph, (hash(j, 2) - 0.5) * 0.34, 3 + 26 * ph * hash(j, 3));
-      glow(ctx, burn > 0 ? "ice" : "fire", p.x, p.y, (3.4 + 2 * fast) * w.k, (1 - ph) * (0.4 + fast * 0.6));
-    }
   for (const b of view.bursts) {
     const age = t - b.t,
       on = w.lanes[b.lane]!;
@@ -743,17 +744,24 @@ const text = (ctx: Ctx, words: string, x: number, y: number, px: number, colour:
   ctx.fillText(words, x, y);
 };
 /** Embers on the air, the rush of it at speed, and the rock he has broken. */
-function air(ctx: Ctx, view: FrView, q: Shown): void {
+function air(ctx: Ctx, view: FrView, q: Shown, me: Stand): void {
   const { w, v, fast } = q,
     t = view.t,
     lean = arcadeReducedEffects(),
-    calm = reducedMotion();
+    calm = reducedMotion(),
+    tall = TALL * Math.min(1, w.fy * 1.08) * w.k,
+    mx = w.cx + me.x * w.k + Math.sin(me.turn) * tall * 0.45,
+    my = w.cy + me.y * w.k - Math.cos(me.turn) * tall * 0.45;
+  /** Nothing in the air passes in front of him: 0 over him, 1 clear of him. */
+  const clear = (x: number, y: number): number => smooth(tall * 0.56, tall * 0.8, Math.hypot(x - mx, y - my));
   for (let i = 0; i < (lean ? 14 : 40); i++) {
     const ph = (hash(i) + t * (0.16 + hash(i, 1) * 0.2 + (calm ? 0 : v * 0.013))) % 1,
       a = hash(i, 2) * TAU + Math.sin(t + i) * 0.1,
       s = frScale(mix(60, -4.5, ph)),
       r = (40 + hash(i, 3) * 190) * s * w.k;
-    glow(ctx, i % 5 ? "fire" : "white", w.cx + Math.cos(a) * r, w.cy + Math.sin(a) * r * 1.3 - ph * 6, (1 + hash(i, 4) * 2.2) * Math.min(2.2, 0.6 + s) * 1.6 * w.k, 0.75 * smooth(0, 0.2, ph));
+    const x = w.cx + Math.cos(a) * r,
+      y = w.cy + Math.sin(a) * r * 1.3 - ph * 6;
+    glow(ctx, i % 5 ? "fire" : "white", x, y, (1 + hash(i, 4) * 2.2) * Math.min(2.2, 0.6 + s) * 1.6 * w.k, 0.75 * smooth(0, 0.2, ph) * clear(x, y));
   }
   if (fast > 0.02 && !calm) {
     ctx.save();
@@ -765,7 +773,9 @@ function air(ctx: Ctx, view: FrView, q: Shown): void {
         a = hash(i, 13) * TAU,
         r0 = mix(120, 470, ph * ph) * w.k,
         r1 = r0 + (14 + 90 * ph) * fast * w.k;
-      ctx.globalAlpha = 0.34 * fast * smooth(0, 0.3, ph) * (1 - smooth(0.85, 1, ph));
+      const off = Math.min(...[0, 0.5, 1].map((n) => clear(w.cx + Math.cos(a) * mix(r0, r1, n), w.cy + Math.sin(a) * mix(r0, r1, n) * 1.2)));
+      if (off <= 0) continue;
+      ctx.globalAlpha = 0.34 * fast * off * smooth(0, 0.3, ph) * (1 - smooth(0.85, 1, ph));
       ctx.lineWidth = (0.7 + 1.8 * ph) * w.k;
       ctx.beginPath();
       ctx.moveTo(w.cx + Math.cos(a) * r0, w.cy + Math.sin(a) * r0 * 1.2);
@@ -920,8 +930,7 @@ export function drawFr(ctx: Ctx, state: FrState, size: CanvasSize, view: FrView,
   if (s.to >= 0 && !view.still) view.trail.push({ t: view.t, x: me.x + Math.sin(me.turn) * 40, y: me.y - Math.cos(me.turn) * 40, ice: s.dash > 0 || s.burn > 0 });
   for (const list of [view.trail, view.bursts, view.shards] as unknown[][]) if (list.length > 80) list.splice(0, 40);
   things(ctx, view, q, out > 0.12 || dark > 0 ? null : me);
-  if (q.end > 0) finish(ctx, view, q, me, state);
-  air(ctx, view, q);
+  air(ctx, view, q, q.end > 0 ? finish(ctx, view, q, me, state) : me);
   ctx.restore();
   over(ctx, view, q);
   if (q.end > 0) endWords(ctx, view, q, state);
@@ -929,7 +938,7 @@ export function drawFr(ctx: Ctx, state: FrState, size: CanvasSize, view: FrView,
 
 /* ------------------------------------------------ the two finishes */
 /** Home: he runs out into the day and it closes round him. Out of time: he stops, spent, and the cave goes dark over the lava. */
-function finish(ctx: Ctx, view: FrView, q: Shown, me: Stand, state: FrState): void {
+function finish(ctx: Ctx, view: FrView, q: Shown, me: Stand, state: FrState): Stand {
   const { w, over: t } = q,
     size = view.size;
   if (state.done) {
@@ -959,12 +968,13 @@ function finish(ctx: Ctx, view: FrView, q: Shown, me: Stand, state: FrState): vo
     glow(ctx, "dark", w.cx + stand.x * w.k, w.cy + stand.y * w.k, 46 * w.k, 0.5 * down, "source-over");
     captain(ctx, w, stand);
     ctx.restore();
-    return;
+    return stand;
   }
   const on = w.lanes[state.lane]!,
     stand: Stand = { x: on.mid[0], y: on.mid[1], turn: on.up, name: t < 0.7 ? "skid" : "duck", spin: 0, lift: 0, air: false, tumbling: false, slide: false };
   glow(ctx, "fire", w.cx + stand.x * w.k - on.n[0] * 40 * w.k, w.cy + stand.y * w.k - on.n[1] * 40 * w.k, 120 * w.k, 0.5 * smooth(0.2, 1.4, t));
   captain(ctx, w, stand);
+  return stand;
 }
 export const frEndWords = (s: FrState): { big: string; small: string } =>
   s.done
