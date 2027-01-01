@@ -11,6 +11,7 @@ const browser = await chromium.launch({
   args: ["--disable-gpu"],
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
+let dropped = 0;
 async function open(path: string) {
   const page = await browser.newPage({
     viewport: { width, height: width === 390 ? 844 : 667 },
@@ -36,6 +37,24 @@ async function open(path: string) {
     );
     localStorage.setItem("duelz-first-game:v1", "1");
   });
+  // Simulate a dropped join broadcast. Keep the socket, heartbeats and all
+  // other room messages working so only the missing roster entry is tested.
+
+  if (mode === "lobby" && path === "/settings")
+    await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
+      const server = ws.connectToServer();
+      server.onMessage((msg) => {
+        if (
+          String(msg).includes("postgres_changes") &&
+          String(msg).includes("duel_players") &&
+          String(msg).includes("INSERT")
+        ) {
+          dropped++;
+          return;
+        }
+        ws.send(msg);
+      });
+    });
   await page.goto(origin + path, { waitUntil: "commit" });
   return page;
 }
@@ -56,23 +75,6 @@ try {
   if (mode === "lobby") {
     const host = await open("/settings");
     await host.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 60000 });
-    // Simulate a dropped join broadcast. Keep the socket, heartbeats and all
-    // other room messages working so only the missing roster entry is tested.
-    let dropped = 0;
-    await host.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
-      const server = ws.connectToServer();
-      server.onMessage((msg) => {
-        if (
-          String(msg).includes("postgres_changes") &&
-          String(msg).includes("duel_players") &&
-          String(msg).includes("INSERT")
-        ) {
-          dropped++;
-          return;
-        }
-        ws.send(msg);
-      });
-    });
     await host.evaluate(() => window.__TSR_ROUTER__!.navigate({ to: "/rooms" }));
     await host.fill("#name", "Ali");
     await host.getByRole("button", { name: "Create a room" }).click();
