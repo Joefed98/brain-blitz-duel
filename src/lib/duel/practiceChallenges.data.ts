@@ -120,8 +120,12 @@ const allBar = (bar: number, ...conds: ChallengeCond[]): ChallengeGoal => ({ kin
 
 const FIN: ChallengeCond = { c: "finish" };
 const f = (path: string, op: CmpOp, v: number | string): ChallengeCond => ({ c: "field", path, op, v });
+/** Swerve: the space race's rule (swerveRev 6), and the rule the rock field's rounds were played under. */
+const swerveRace = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "swerveRev", from: 6, then, before });
 /** Hover: the flight race's rule (hoverRev 16), and the rule older rounds were played under. */
 const hoverRace = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "hoverRev", from: 16, then, before });
+/** Hover: the skimming race's rule (hoverRev 17), and the older rounds' own. */
+const hoverSkim = (then: ChallengeCond, race: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "hoverRev", from: 17, then, before: hoverRace(race, before) });
 /**
  * Spacewalk: the timetable's rule (crossRev 19), and the rule older rounds were played under. A stored result carries no
  * crossRev, so the rule is read from `openBays`, which only the timetable's runs store (at 0 too).
@@ -131,6 +135,8 @@ const crossTimetable = (then: ChallengeCond, before: ChallengeCond): ChallengeCo
 const flipRace = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "flipRev", from: 19, then, before });
 /** Meteor: the loops' rule (snakeRev 18), and the rule older rounds were played under. */
 const meteorLoops = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "snakeRev", from: 18, then, before });
+/** Meteor: the rush's rule (snakeRev 19), and the rule older rounds were played under. */
+const meteorRush = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "snakeRev", from: 19, then, before });
 const sc = (op: CmpOp, v: number): ChallengeCond => ({ c: "score", op, v });
 const line = (label: string, op: CmpOp, v: number): ChallengeCond => ({ c: "line", label, op, v });
 const full = (label: string, max: number): ChallengeCond => ({ c: "full", label, max });
@@ -524,18 +530,18 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("cross", "Unscathed", "Make four deliveries without a hit.", "C", "clean", false, all(f("crossings", "gte", 4), f("livesLost", "eq", 0))),
   ch("cross", "Express delivery", "Dock at four open bays.", "C", "target", false, all(crossTimetable(f("openBays", "gte", 4), f("speed", "gte", 20)))),
   ch("cross", "Keep moving", "Make all five deliveries within 55 s.", "C", "speed", true, all(f("crossings", "gte", 5), f("endedSeconds", "lte", 55))),
-  // Hover (hover; hoverRev 16, the flight race: distance 150 + speed 50). Rounds on an older stamp keep the rule they were played under.
-  ch("hover", "Tight squeeze", "Fly the narrow lane of all four forks.", "C", "fullset", false, all(hoverRace(f("narrows", "gte", 4), f("tightGates", "gte", 5)))),
-  ch("hover", "Chain gang", "Cross ten barriers in a row with the right motion.", "C", "streak", false, all(hoverRace(f("bestRun", "gte", 10), f("starChains", "gte", 5)))),
+  // Hover (hover; hoverRev 17, the skimming race: distance 150 + speed 50). Rounds on an older stamp keep the rule they were played under.
+  ch("hover", "Tight squeeze", "Cross the line with two crashes at most.", "C", "clean", false, all(hoverSkim(f("finished", "eq", 1), f("narrows", "gte", 4), f("tightGates", "gte", 5)), hoverSkim(f("crashes", "lte", 2), f("narrows", "gte", 4), f("tightGates", "gte", 5)))),
+  ch("hover", "Chain gang", "Chain ten skips and rolls in a row.", "C", "streak", false, all(hoverSkim(f("bestChain", "gte", 10), f("bestRun", "gte", 10), f("starChains", "gte", 5)))),
   ch("hover", "All the way", "Cross the finish line.", "C", "finish", true, all(hoverRace(f("finished", "eq", 1), f("gates", "gte", "@totalGates")), hoverRace(f("finished", "eq", 1), f("totalGates", "gte", 1)))),
   // Stampede (stampede; stampedeRev 1, 27 Dec 2026): gates 100 + walls 50 + clean passes 30 + men picked up 20.
   ch("stampede", "Over the top", "Get over all three walls.", "C", "finish", false, part("Walls", 50)),
   ch("stampede", "All present", "Pass every saw and mob without losing a man.", "C", "clean", false, part("Clean passes", 30)),
   ch("stampede", "Strength in numbers", "Score 175 on Hard.", "H", "maxout", false, score(175)),
-  // Swerve (swerve; swerveRev 5, 26 Dec 2026): shards 80 + near misses 50 + Lance breaks 50 + untouched 20.
-  ch("swerve", "Close shave", "Make 50 near misses.", "C", "maxout", false, part("Near misses", 50)),
-  ch("swerve", "Lance through", "Break 20 teal rocks with the Lance.", "C", "fullset", false, all(f("lanceBreaks", "gte", 20))),
-  ch("swerve", "Clean through", "Fly through the field on Hard without losing a shield.", "H", "clean", true, part("Untouched", 20)),
+  // Swerve (swerve; swerveRev 6, 31 Dec 2026, the space race: course 150 + time 50). Rounds on an older stamp keep the rule they were played under.
+  ch("swerve", "Close shave", "Fly close past 50 rocks in one race.", "C", "maxout", false, all(swerveRace(f("passes", "gte", 50), full("Near misses", 50)))),
+  ch("swerve", "Over and through", "Finish with five flips that paid.", "C", "fullset", false, all(swerveRace(f("flips", "gte", 5), f("lanceBreaks", "gte", 20)), swerveRace(f("finished", "eq", 1), f("lanceBreaks", "gte", 20))), "swerve.lance-through"),
+  ch("swerve", "Clean through", "Finish the course on Hard without a hit.", "H", "clean", true, all(swerveRace(f("crashes", "eq", 0), full("Untouched", 20)), swerveRace(f("finished", "eq", 1), full("Untouched", 20)))),
   // Pinball (pinball, pinRev 11 and 12): general table 40 + letters 25 + drop targets 20 + skill shots 15 + called ramps 30 + combinations 30 + multiball 15 + jackpots 25.
   ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 15), "pinball.multiball"),
   ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 25), "pinball.joulz"),
@@ -545,11 +551,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rally", "Target practice", "Score four narrow finishes.", "C", "fullset", false, all(f("difficults", "gte", 4))),
   // rallyRev 17 (22 Dec 2026): the run ends at 200, so the goal is inside what a full run needs.
   ch("rally", "Rally king", "Return 15 gold balls on Hard.", "H", "target", false, all(f("goldHits", "gte", 15))),
-  // Meteor (snake; snakeRev 18, the bright tail and its loops: stars 140 + gold stars 40 + enclosed stars 20). Rounds on an
-  // older stamp keep the rule they were played under.
-  ch("snake", "Star eater", "Eat 35 stars.", "C", "target", false, all(meteorLoops(f("pellets", "gte", 35), f("meteorParts.core", "gte", 120)))),
+  // Meteor (snake; snakeRev 19, the rush: stars 150 + gold stars 50). Rounds on an older stamp keep the rule they were
+  // played under.
+  ch("snake", "Star eater", "Eat 30 stars.", "C", "target", false, all(meteorRush(f("pellets", "gte", 30), meteorLoops(f("pellets", "gte", 35), f("meteorParts.core", "gte", 120))))),
   ch("snake", "Comet tail", "Score 165 or more.", "C", "bigscore", false, score(165)), // Changed with Joe's approval, 26 Nov 2026 (question 4: 150 got easier on snakeRev 16)
-  ch("snake", "Golden comet", "Eat eight gold stars.", "C", "fullset", false, all(meteorLoops(f("goldStars", "gte", 8), f("goldStars", "gte", "@goldStarsDealt")), meteorLoops(f("goldStars", "gte", 8), f("goldStarsDealt", "gte", 7)))),
+  ch("snake", "Golden comet", "Eat six gold stars.", "C", "fullset", false, all(meteorRush(f("goldStars", "gte", 6), meteorLoops(f("goldStars", "gte", 8), f("goldStars", "gte", "@goldStarsDealt"))), meteorRush(f("goldStars", "gte", 6), meteorLoops(f("goldStars", "gte", 8), f("goldStarsDealt", "gte", 7))))),
   // Wavefront (wavefront, wavRev 19): waves 150 + gunship 20 + mothership 20 + completion speed 10.
   ch("wavefront", "Boss fight", "Destroy the mothership.", "C", "finish", false, all(f("bossKilled", "gte", 1))),
   ch("wavefront", "Saucer spotter", "Shoot down three saucers.", "C", "fullset", false, all(f("saucers", "gte", 3))),
@@ -642,9 +648,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("racing", "Two hundred club", "Average 200 km/h.", "C", "speed", false, all({ c: "since", path: "racingRev", from: 4, then: f("pace10", "gte", 2000), before: line("Pace", "gte", 110) })),
   ch("racing", "Grand slam", "Drive all eight sectors clean on Expert.", "E", "clean", false, all({ c: "since", path: "racingRev", from: 5, then: f("clean", "gte", 8), before: full("Clean sectors", 40) })),
 
-  // Downhill (24 Dec 2026): course 150, time 50; downhillRev 4 (26 Dec 2026): course 100, clean gates 60, time 40.
+  // Downhill (24 Dec 2026): course 150, time 50; downhillRev 4 (26 Dec 2026): course 100, clean gates 60, time 40; downhillRev 5 (31 Dec 2026):
+  // course 150, time 50 against the proved best run, so the goal is 30 of them.
   ch("downhill", "Between the poles", "Reach the finish without missing a gate.", "C", "clean", false, all(f("finished", "eq", 1), f("missed", "eq", 0))),
-  ch("downhill", "Racing line", "Finish at par time or faster.", "C", "speed", false, all({ c: "since", path: "downhillRev", from: 4, then: full("Time", 40), before: full("Time", 50) })),
+  ch("downhill", "Racing line", "Finish fast: 30 time points or more.", "C", "speed", false, all({ c: "since", path: "downhillRev", from: 5, then: line("Time", "gte", 30), before: { c: "since", path: "downhillRev", from: 4, then: full("Time", 40), before: full("Time", 50) } })),
   ch("downhill", "Black run", "Reach the finish on Expert.", "E", "finish", true, all(f("finished", "eq", 1))),
   // Slipstream (24 Dec 2026): race 150, finish time 50.
   ch("slipstream", "Off the front", "Finish ahead of all five rivals.", "C", "finish", false, all(f("finished", "eq", 1), f("beaten", "gte", "@rivals"))),

@@ -38,7 +38,7 @@ export function useVertigoIntro(vertigo: boolean, startedAt: number) {
   return {
     asking,
     // One line all the while the question is up, so an answer moves nothing; a phone that drags keeps the game's own line.
-    howLine: asking ? "Tap to hop, swipe up to boost." : mine && steer === "tilt" ? "Tilt to steer, tap to hop, swipe up to boost." : undefined,
+    howLine: asking ? "Tap to hop, swipe in the air to spin." : mine && steer === "tilt" ? "Tilt to steer, tap to hop, swipe in the air to spin." : undefined,
     onReadyTap: () => {
       if (mine && steer === "tilt") void takeStraight();
     },

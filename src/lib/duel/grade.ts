@@ -64,12 +64,15 @@ import { decodeSwerve2Run, replaySwerve2Run } from "./swerve2";
 import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
 import { decodeFlipRaceRun, replayFlipRaceRun } from "./flipRace";
 import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
+import { decodeSwerveRaceRun, replaySwerveRaceRun } from "./swerveRace";
+import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
 import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
 import { isSnakeLoops, snakeLoopsParts } from "@/lib/arcade/snakeLoops";
+import { isMeteorRush, meteorRushParts } from "@/lib/arcade/meteorRush";
 import { decodeBreakerRun, replayBreakerRun } from "./breaker";
 import { breakerStdParts, brk16Bricks, brkArcParts, brkGoldDealt, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
 import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
@@ -138,6 +141,8 @@ import { decodeStampedeRun, replayStampedeRun } from "./stampede";
 import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./goldrush2";
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
+import { decodeHoverSkimRun, replayHoverSkimRun } from "./hoverSkim";
+import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeBringdownRun, replayBringdownRun } from "./bringdown";
 import { decodeFragileRun, replayFragileRun } from "./fragile";
@@ -1389,6 +1394,36 @@ function gradeUnderRev(
       // The run is replayed from the stored seed; the phone's own score is
       // never trusted, only recorded as a claim on the stored result.
       const replayStart = performance.now();
+      if (puzzle.hoverRev === HOVER_REV_SKIM) {
+        // hoverRev 17 (31 Dec 2026, the skimming race): the distance flown, and a finish's time against the course's best run.
+        const run = replayHoverSkimRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.raceBest);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.finished;
+        correctCount = run.state.skips;
+        score = run.score;
+        extraDetail = {
+          hoverRev: puzzle.hoverRev,
+          finished: run.finished,
+          raceSeconds: run.raceSeconds,
+          flown: run.flown,
+          skips: run.state.skips,
+          powerSkips: run.state.powers,
+          rolls: run.state.rolls,
+          bestChain: run.state.bestChain,
+          scrapes: run.state.scrapes,
+          crashes: run.state.crashes,
+          flyingStart: run.state.flying,
+          ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeHoverSkimRun(answer).events.length,
+        };
+        break;
+      }
       if (puzzle.hoverRev === HOVER_REV_RACE) {
         // hoverRev 16 (22 Dec 2026, the flight race): the distance flown, and the time of a finish.
         const run = replayHoverRaceRun(puzzle.seed, answer, puzzleLevel(puzzle));
@@ -1451,6 +1486,42 @@ function gradeUnderRev(
       break;
     }
     case "swerve": {
+      if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
+        // swerveRev 6 (31 Dec 2026, the space race): the stored course at the stored level; only the server's replay scores.
+        const replayStart = performance.now();
+        const run = replaySwerveRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        if (arcadeDiag.replayMs > 500)
+          console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+        const s = run.state;
+        isCorrect = run.finished;
+        correctCount = run.flown;
+        score = run.score;
+        extraDetail = {
+          swerveRev: puzzle.swerveRev,
+          finished: run.finished,
+          raceSeconds: run.raceSeconds,
+          flown: run.flown,
+          crashes: s.crashes,
+          burns: s.burns,
+          rolls: s.rolls,
+          flips: s.flips,
+          boosts: s.boosts,
+          passes: s.passes,
+          coursePts: run.coursePts,
+          timePts: run.timePts,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeSwerveRaceRun(answer).events.length,
+          claimedScore: decodeSwerveRaceRun(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_COMEBACK) {
         // swerveRev 2 (Swerve's comeback, 18 Dec 2026): the rock field at the deal's level; only the server's replay scores.
         const replayStart = performance.now();
@@ -1567,6 +1638,17 @@ function gradeUnderRev(
               loops: run.state.lp.captures,
               emptyLoops: run.state.lp.empties,
               allIn: run.state.lp.done === 1,
+              recoveriesUsed: run.state.graceUsed ?? 0,
+            }
+          : {}),
+        // snakeRev 19 (31 Dec 2026, the rush): the two parts' points, the skims and what else the run did.
+        ...(isMeteorRush(run.state)
+          ? {
+              ...Object.fromEntries((meteorRushParts(run.state) ?? []).map((p) => [`part_${p.key}`, p.points])),
+              goldStars: run.state.goldsEaten ?? 0,
+              skims: run.state.ru.skims,
+              warps: run.state.warpsUsed ?? 0,
+              allIn: run.state.ru.done === 1,
               recoveriesUsed: run.state.graceUsed ?? 0,
             }
           : {}),
@@ -2197,7 +2279,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Vertigo (Dec 2026; vertigoRev 2, a race, 22 Dec 2026; 3 the same race): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
+    // Vertigo (Dec 2026; vertigoRev 2, a race, 22 Dec 2026; 3 the same race; 4 the rolling race, 31 Dec 2026): the steering, hops, boosts and spins are replayed on the stored seed and level; only that scores.
     case "vertigo": {
       const replayStart = performance.now();
       const run = replayVertigoRun(puzzle.seed, answer, puzzle.vertigoRev, puzzle.level);
@@ -2213,7 +2295,8 @@ function gradeUnderRev(
         ...(vertigoRace ? { falls: run.falls, finishTick: run.finishTick ?? 0 } : { gems: run.gems, gemsTotal: run.gemsTotal }),
         coursePct: run.coursePct,
         hops: run.hops,
-        boosts: run.boosts,
+        // vertigoRev 4 has no boost: its spins, kerb shots and time underneath instead.
+        ...(run.roll ? { spins: run.roll.spins, shots: run.roll.shots, unders: run.roll.unders } : { boosts: run.boosts }),
         finished: run.finished,
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
@@ -2359,7 +2442,7 @@ function gradeUnderRev(
     // Downhill (Sports, Dec 2026, downhillRev 1): the lean / push / tuck log replayed on the stored seed and level.
     case "downhill": {
       const replayStart = performance.now();
-      const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.downhillRev);
+      const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.downhillRev, puzzle.parAt);
       // downhillRev 2 (22 Dec 2026, the agreed gameplay) on: a race on the adjusted time (a second for each gate missed, two on downhillRev 3 on), which
       // orders the players who finished; short of the finish the score is the way down.
       const race = puzzle.downhillRev >= 2;
@@ -2383,7 +2466,8 @@ function gradeUnderRev(
         finished: run.finished,
         time: run.time,
         par: run.par,
-        ...(puzzle.downhillRev >= 4 ? { clean: run.clean } : {}),
+        ...(puzzle.downhillRev === 4 ? { clean: run.clean } : {}),
+        ...(puzzle.downhillRev >= 5 ? { falls: run.falls, skids: run.skids, lows: run.lows } : {}),
         ...(race ? { missed: run.missed, raceTime: run.raceTime, splits: [...run.splits] } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,

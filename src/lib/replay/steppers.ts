@@ -23,10 +23,13 @@ import type { PuzzleData } from "@/lib/duel/types";
 
 import { hoverGameFor } from "@/lib/arcade/hover";
 import { HOVER_REV_RACE, hoverRaceGameFor } from "@/lib/arcade/hoverRace";
+import { HOVER_REV_SKIM, hoverSkimGameFor } from "@/lib/arcade/hoverSkim";
 import { skylineGameFor } from "@/lib/arcade/skyline";
 import { binTossGameFor } from "@/lib/arcade/binToss";
 import { bullseyeGame, bullseyeInitFor } from "@/lib/arcade/bullseye";
 import { SWERVE_REV_COMEBACK, svLevelOf, swerveGame2 } from "@/lib/arcade/swerve2";
+import { SWERVE_REV_RACE, SVR_RUN_TICKS, swerveRaceGame } from "@/lib/arcade/swerveRace";
+import { svrLevelOf } from "@/lib/arcade/swerveRaceCourse";
 import { BULLSEYE_REV_COMEBACK, flightGame, fpLevelOf } from "@/lib/arcade/flight10";
 import { matchupGameFor } from "@/lib/arcade/matchup";
 import { breakerGameFor } from "@/lib/arcade/breaker";
@@ -60,7 +63,8 @@ import { curlingGameFor } from "@/lib/arcade/curling";
 import { blockfallGameFor } from "@/lib/arcade/blockfall";
 import { alleyRollGameFor } from "@/lib/arcade/alleyroll";
 import { puckRushGameFor } from "@/lib/arcade/puckrush";
-import { vertigoGameFor } from "@/lib/arcade/vertigo";
+import { VERTIGO_REV_ROLL, vertigoGameFor, vgLevelOf } from "@/lib/arcade/vertigo";
+import { vertigoRollGameFor } from "@/lib/arcade/vertigoRoll";
 import { outpostGameFor } from "@/lib/arcade/outpost";
 import { rallyGameFor } from "@/lib/arcade/rally";
 import { sliceGameFor } from "@/lib/arcade/slice";
@@ -230,7 +234,7 @@ function orbitSource(p: PuzzleData): GameSource {
 /** One entry per replayable type: the arcade games plus Letterfall, Tenfall, Bonk, Pull! and Mixed Signals. */
 const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   // hoverRev 16 (the flight race): its own sim, and events (taps and boosts); a tap list before it.
-  hover: (p) => rev(p, "hoverRev") === HOVER_REV_RACE ? { game: hoverRaceGameFor(puzzleLevel(p)) as AnyGame } : ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
+  hover: (p) => rev(p, "hoverRev") === HOVER_REV_SKIM ? { game: hoverSkimGameFor(puzzleLevel(p), rev(p, "raceBest")) as AnyGame } : rev(p, "hoverRev") === HOVER_REV_RACE ? { game: hoverRaceGameFor(puzzleLevel(p)) as AnyGame } : ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   skyline: (p) => ({ game: skylineGameFor(rev(p, "skylineRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p), p.type === "bintoss" ? p.swCalls : undefined) as AnyGame }),
   // bullRev 10 (Flightpath's comeback): the archery sim at the deal's level; older revs the darts stall.
@@ -267,7 +271,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   curling: (p) => ({ game: curlingGameFor(rev(p, "curlRev") ?? 1, (p as { level?: unknown }).level) as AnyGame }),
   blockfall: (p) => ({ game: blockfallGameFor(rev(p, "blockfallRev"), puzzleLevel(p)) as AnyGame }),
   puckrush: (p) => ({ game: puckRushGameFor(puzzleLevel(p), rev(p, "puckRev")) as AnyGame }),
-  vertigo: (p) => ({ game: vertigoGameFor(puzzleLevel(p), p.type === "vertigo" ? p.vertigoRev : undefined) as AnyGame }),
+  vertigo: (p) => ({ game: (p.type === "vertigo" && (p.vertigoRev ?? 1) >= VERTIGO_REV_ROLL ? vertigoRollGameFor(vgLevelOf(puzzleLevel(p))) : vertigoGameFor(puzzleLevel(p), p.type === "vertigo" ? p.vertigoRev : undefined)) as AnyGame }),
   alleyroll: (p) => ({ game: alleyRollGameFor(rev(p, "alleyRollRev"), puzzleLevel(p)) as AnyGame }),
   outpost: (p) => ({ game: outpostGameFor(puzzleLevel(p), rev(p, "outpostRev")) as AnyGame }),
   pool: (p) => ({ game: poolGameFor(rev(p, "poolRev"), undefined, (p as { level?: unknown }).level) as AnyGame }),
@@ -284,7 +288,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p), senderRevOf(rev(p, "senderRev")) ?? undefined) as AnyGame }),
   swallow: (p) => ({ game: swallowGameFor(levelOfPuzzle(p), swallowRevOf(rev(p, "swallowRev"))) as AnyGame }),
   flail: (p) => ({ game: flailGameFor(levelOfPuzzle(p), rev(p, "flailRev")) as AnyGame }),
-  downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev")) as AnyGame }),
+  downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev"), (p as { parAt?: number[] }).parAt) as AnyGame }),
   slipstream: (p) => ({ game: slipstreamGameFor(levelOfPuzzle(p), rev(p, "slipstreamRev")) as AnyGame }),
   stampede: (p) => ({ game: stampedeGameFor(levelOfPuzzle(p), rev(p, "stampedeRev")) as AnyGame }),
   goldrush: (p) => {
@@ -330,8 +334,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   }),
   wordfall: (p) => ({ game: wordfallGameFor(rev(p, "wordfallRev")) as AnyGame, needsDict: true }),
   stroop: (p) => ({ game: colourClashGameFor(clashVariantOf(p as never)) as AnyGame }),
-  // Swerve's comeback (swerveRev 2) replays on its engine; the unstamped lane runner has no engine replay.
-  swerve: (p) => ((rev(p, "swerveRev") ?? 0) >= SWERVE_REV_COMEBACK ? { game: swerveGame2(svLevelOf(puzzleLevel(p)), rev(p, "swerveRev")) as AnyGame } : null),
+  // Swerve's race (swerveRev 6, 31 Dec 2026) replays on its own sim. Swerve's comeback (swerveRev 2) replays on its engine; the unstamped lane runner has no engine replay.
+  swerve: (p) => ((rev(p, "swerveRev") ?? 0) >= SWERVE_REV_RACE ? { game: swerveRaceGame(svrLevelOf(puzzleLevel(p)), (p.type === "swerve" && p.best) || SVR_RUN_TICKS) as AnyGame } : (rev(p, "swerveRev") ?? 0) >= SWERVE_REV_COMEBACK ? { game: swerveGame2(svLevelOf(puzzleLevel(p)), rev(p, "swerveRev")) as AnyGame } : null),
 };
 
 /** Types a stored round can be replayed for. */

@@ -17,7 +17,6 @@ import { generatePuzzle } from "../../src/lib/duel/generate.server";
 import { withSeededRandom } from "../../src/lib/duel/random";
 import { splitPuzzle } from "../../src/lib/duel/secrets";
 import type { PuzzleType } from "../../src/lib/duel/types";
-import { downhillOracleEvents } from "../downhill-oracle";
 import { moonRacePlan } from "../moon-race-oracle";
 import { startSafeAreaServer } from "../safe-area-server";
 import { swingRacePlan } from "../swing-race-oracle";
@@ -33,8 +32,8 @@ type Scene = { type: PuzzleType; tick: number; three?: boolean; events?: (seed: 
 const SCENES: Record<string, Scene> = {
   swing: { type: "swing", tick: 210, events: (seed) => swingRacePlan(swingRaceInit(seed, "normal", SWING_REV_HERO)).events },
   ricochet: { type: "ricochet", tick: 246, events: (seed) => moonRacePlan(seed, "normal", 40, 12, MOON_REV_HERO).events },
-  downhill: { type: "downhill", tick: 470, three: true, events: (seed) => downhillOracleEvents(seed, null).events },
-  "downhill-flat": { type: "downhill", tick: 470, events: (seed) => downhillOracleEvents(seed, null).events },
+  downhill: { type: "downhill", tick: 1500, three: true },
+  "downhill-flat": { type: "downhill", tick: 1500 },
   inkbridge: { type: "inkbridge", tick: 420 },
   nightshift: { type: "nightshift", tick: 300 },
   flip: { type: "flip", tick: 420, three: true },

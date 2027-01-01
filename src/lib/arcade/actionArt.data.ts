@@ -122,6 +122,8 @@ export const ACTION_ART = {
   "swerve/orange0": "740e8df91f",
   "swerve/planet": "aa1893badd",
   "swerve/pod": "84320fed42",
+  "swerve/race-rock": "f8184c415e",
+  "swerve/race-sky": "1379677099",
   "swerve/ship0": "0706817b42",
   "swerve/ship1": "fc5813994b",
   "swerve/ship2": "041e903ceb",

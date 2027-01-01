@@ -10,6 +10,12 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Arcade · Action**  
 **Agreed** · 21 December 2026 · gameplay decision
 
+> **Superseded for new rounds, 31 December 2026.** Vertigo is now the rolling race Joe agreed in
+> [races-final-dec31.md](../../build-dec-2026/races-final-dec31.md) (`vertigoRev` 4): a 90 second clock, weight and drift, kerb shots,
+> spin in the air, the slab's underside, three heights. No boost, gems, crumbling tiles or moving platforms. Its rules and numbers are
+> in [the scoring page](../../arcade-standard/vertigo.md#vertigorev-4-the-rolling-race-31-dec-2026). What follows is `vertigoRev` 1 to 3,
+> kept for their stored rounds.
+
 ## Objective
 
 **Agreed** · Race a metal ball along a suspended track in a green setting (the hero and the setting: Joe, 22 December 2026). The ball rolls forward, its rotation matching its speed, leans into bends, and hops with a squash on take-off and landing, its shadow staying on the track beneath it (Joe, 23 December 2026). First through the finish gate wins. Keep the 45-second limit. The skill is holding a fast line through bends and choosing when to risk the edge for a boost or a shortcut.

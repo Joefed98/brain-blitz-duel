@@ -32,7 +32,7 @@ import { FR_CHECKPOINT_INTERVAL, frCheckpoint } from "@/lib/arcade/flipRace";
 import { FREEKICK_CHECKPOINT_INTERVAL, freekickCheckpoint } from "@/lib/arcade/freekick";
 import { GR2_CHECKPOINT_INTERVAL, goldrush2Checkpoint } from "@/lib/arcade/goldrush2";
 import { HOMERUN_CHECKPOINT_INTERVAL, homerunCheckpoint } from "@/lib/arcade/homerun";
-import { HR_CHECKPOINT_INTERVAL, hoverRaceCheckpoint } from "@/lib/arcade/hoverRace";
+import { HK_CHECKPOINT_INTERVAL, hoverSkimCheckpoint } from "@/lib/arcade/hoverSkim";
 import { INK_CHECKPOINT_INTERVAL, inkCheckpoint } from "@/lib/arcade/inkBridge";
 import { OM_CHECKPOINT_INTERVAL, oneMatchCheckpoint } from "@/lib/arcade/onematch";
 import { TF_CHECKPOINT_INTERVAL, tightFitCheckpoint } from "@/lib/arcade/tightfit";
@@ -58,7 +58,7 @@ import { ST_CHECKPOINT_INTERVAL, stCheckpoint } from "@/lib/arcade/stampede";
 import { SNAKE_CHECKPOINT_INTERVAL, snakeCheckpoint } from "@/lib/arcade/snake";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
 import { STORM_CHECKPOINT_INTERVAL, stormCheckpoint } from "@/lib/arcade/storm";
-import { SV_CHECKPOINT_INTERVAL, svCheckpoint } from "@/lib/arcade/swerve2";
+import { SVR_CHECKPOINT_INTERVAL, svrCheckpoint } from "@/lib/arcade/swerveRace";
 import { SWING_CHECKPOINT_INTERVAL, swingCheckpoint } from "@/lib/arcade/swing";
 import { TD_CHECKPOINT_INTERVAL as TD_TEN, tenDropCheckpoint } from "@/lib/arcade/tenDrop";
 import { TILT_CHECKPOINT_INTERVAL, tiltCheckpoint } from "@/lib/arcade/tilt";
@@ -67,7 +67,8 @@ import { BD_CHECKPOINT_INTERVAL, bringdownCheckpoint } from "@/lib/arcade/bringd
 import { FR_CHECKPOINT_INTERVAL, fragileCheckpoint } from "@/lib/arcade/fragile";
 import { SWALLOW_CHECKPOINT_INTERVAL, swallowCheckpoint } from "@/lib/arcade/swallow";
 import { FLAIL_CHECKPOINT_INTERVAL, flailCheckpoint } from "@/lib/arcade/flail";
-import { VG_CHECKPOINT_INTERVAL, vgCheckpoint } from "@/lib/arcade/vertigo";
+import { VG_CHECKPOINT_INTERVAL } from "@/lib/arcade/vertigo";
+import { vrCheckpoint } from "@/lib/arcade/vertigoRoll";
 import { WAV_CHECKPOINT_INTERVAL, wavCheckpoint } from "@/lib/arcade/wavefront";
 import { WHACK_CHECKPOINT_INTERVAL, whackCheckpoint } from "@/lib/arcade/whack";
 import { encodeAlleyRollRun } from "@/lib/duel/alleyroll";
@@ -93,7 +94,7 @@ import { encodeFlipRaceRun } from "@/lib/duel/flipRace";
 import { encodeFreekickRun } from "@/lib/duel/freekick";
 import { encodeGoldrush2Run } from "@/lib/duel/goldrush2";
 import { encodeHomerunRun } from "@/lib/duel/homerun";
-import { encodeHoverRaceRun } from "@/lib/duel/hoverRace";
+import { encodeHoverSkimRun } from "@/lib/duel/hoverSkim";
 import { encodeInkBridgeRun } from "@/lib/duel/inkBridge";
 import { encodeOneMatchRun } from "@/lib/duel/onematch";
 import { encodeTightFitRun } from "@/lib/duel/tightfit";
@@ -118,7 +119,7 @@ import { encodeSlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeStampedeRun } from "@/lib/duel/stampede";
 import { encodeSnakeRun } from "@/lib/duel/snake";
 import { encodeStormRun } from "@/lib/duel/storm";
-import { encodeSwerve2Run } from "@/lib/duel/swerve2";
+import { encodeSwerveRaceRun } from "@/lib/duel/swerveRace";
 import { encodeSwingRun } from "@/lib/duel/swing";
 import { encodeTenDropRun } from "@/lib/duel/tenDrop";
 import { encodeTiltRun } from "@/lib/duel/tilt";
@@ -151,8 +152,8 @@ interface PhoneLog {
 }
 
 export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
-  hover: { stage: "hoverRace", names: ["hoverRaceCheckpoint", "HR_CHECKPOINT_INTERVAL", "encodeHoverRaceRun"], checkpoint: hoverRaceCheckpoint, interval: HR_CHECKPOINT_INTERVAL, encode: (run) => encodeHoverRaceRun(run) },
-  swerve: { stage: "swerve", names: ["svCheckpoint", "SV_CHECKPOINT_INTERVAL", "encodeSwerve2Run"], checkpoint: svCheckpoint, interval: SV_CHECKPOINT_INTERVAL, encode: (run) => encodeSwerve2Run(run) },
+  hover: { stage: "hoverSkim", names: ["hoverSkimCheckpoint", "HK_CHECKPOINT_INTERVAL", "encodeHoverSkimRun"], checkpoint: hoverSkimCheckpoint, interval: HK_CHECKPOINT_INTERVAL, encode: (run) => encodeHoverSkimRun(run) },
+  swerve: { stage: "swerveRace", names: ["svrCheckpoint", "SVR_CHECKPOINT_INTERVAL", "encodeSwerveRaceRun"], checkpoint: svrCheckpoint, interval: SVR_CHECKPOINT_INTERVAL, encode: (run) => encodeSwerveRaceRun(run) },
   skyline: { stage: "skyline", names: ["skylineCheckpoint", "SKYLINE_CHECKPOINT_INTERVAL", "encodeSkylineRun"], checkpoint: skylineCheckpoint, interval: SKYLINE_CHECKPOINT_INTERVAL, encode: (run) => encodeSkylineRun(run) },
   bintoss: { stage: "binToss", names: ["binTossCheckpoint", "BINTOSS_CHECKPOINT_INTERVAL", "encodeBinTossRun"], checkpoint: binTossCheckpoint, interval: BINTOSS_CHECKPOINT_INTERVAL, encode: (run) => encodeBinTossRun(run) },
   bullseye: { stage: "bullseye", names: ["fpCheckpoint", "FP_CHECKPOINT_INTERVAL", "encodeFlight10Run"], checkpoint: fpCheckpoint, interval: FP_CHECKPOINT_INTERVAL, encode: (run) => encodeFlight10Run(run) },
@@ -173,7 +174,7 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   blockfall: { stage: "blockfall", names: ["bfCheckpoint", "BF_CHECKPOINT_INTERVAL", "encodeBlockfallRun"], checkpoint: bfCheckpoint, interval: BF_CHECKPOINT_INTERVAL, encode: (run) => encodeBlockfallRun(run) },
   alleyroll: { stage: "alleyroll", names: ["arCheckpoint", "AR_CHECKPOINT_INTERVAL", "encodeAlleyRollRun"], checkpoint: arCheckpoint, interval: AR_CHECKPOINT_INTERVAL, encode: (run) => encodeAlleyRollRun(run) },
   puckrush: { stage: "puckrush", names: ["prCheckpoint", "PR_CHECKPOINT_INTERVAL", "encodePuckRushRun"], checkpoint: prCheckpoint, interval: PR_CHECKPOINT_INTERVAL, encode: (run) => encodePuckRushRun(run) },
-  vertigo: { stage: "vertigo", names: ["vgCheckpoint", "VG_CHECKPOINT_INTERVAL", "encodeVertigoRun"], checkpoint: vgCheckpoint, interval: VG_CHECKPOINT_INTERVAL, encode: (run) => encodeVertigoRun(run) },
+  vertigo: { stage: "vertigo", names: ["vrCheckpoint", "VG_CHECKPOINT_INTERVAL", "encodeVertigoRun"], checkpoint: vrCheckpoint, interval: VG_CHECKPOINT_INTERVAL, encode: (run) => encodeVertigoRun(run) },
   fragile: { stage: "fragile", names: ["fragileCheckpoint", "FR_CHECKPOINT_INTERVAL", "encodeFragileRun"], checkpoint: fragileCheckpoint, interval: FR_CHECKPOINT_INTERVAL, encode: (run) => encodeFragileRun(run) },
   bringdown: { stage: "bringdown", names: ["bringdownCheckpoint", "BD_CHECKPOINT_INTERVAL", "encodeBringdownRun"], checkpoint: bringdownCheckpoint, interval: BD_CHECKPOINT_INTERVAL, encode: (run) => encodeBringdownRun(run) },
   touchdown: { stage: "touchdown", names: ["touchdownCheckpoint", "TD_CHECKPOINT_INTERVAL", "encodeTouchdownRun"], checkpoint: touchdownCheckpoint, interval: TD_TOUCH, encode: (run) => encodeTouchdownRun(run) },

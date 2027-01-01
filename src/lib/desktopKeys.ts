@@ -24,7 +24,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   cross: [["← → ↑ ↓", "step"]],
   // Roofbound (flipRev 19, 1 Jan 2027): a key for each of the cave's six surfaces, laid out as they lie.
   flip: [["Q / E", "up top"], ["A / D", "the walls"], ["Z / C", "the floor"], ["Hold Space", "slide"]],
-  hover: [["Space", "rise"], ["→", "boost"]],
+  hover: [["←", "left engine"], ["→", "right engine"], ["Space", "both"]],
   homerun: [["Mouse swipe", "swing: faster hits further"], ["Space", "swing (hold ← / → to aim, ↑ for a full swing)"]],
   inkbridge: [["Mouse", "draw"], ["Enter", "release"], ["Z", "undo"], ["R", "reset"], ["D", "drop again"]],
   matchup: [["← → ↑ ↓", "move"], ["Space", "pick"], ["Arrow", "swap picked gem"]],
@@ -56,7 +56,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   onebolt: [["Hold and drag", "draw the bolt's line; let go to strike"], ["← → ↑ ↓", "draw; let go to strike"]],
   hitme: [["Drag / flick", "the card to a gun"], ["1 2 3 4", "deal to a gun"], ["Q W E R", "fire it early"], ["Click", "a gun: fire it early"]],
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],
-  downhill: [["← →", "lean"], ["↑ / Space", "pole push (on the beat)"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; swipe down to push"]],
+  downhill: [["← →", "lean"], ["↑ / Space", "push with both poles, in rhythm"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; flick down to push, drag down and hold to tuck"]],
   slipstream: [["Hold Space / ↑", "sprint"], ["← →", "change lane (cover an attack)"], ["W / S", "climb the banking / dive"], ["Mouse", "hold below to sprint, swipe to move"]],
   puckrush: [["Mouse", "the stick follows it: strike the puck"], ["← → ↑ ↓", "move the stick"], ["Space", "drive it forward"]],
   reactor: [["Hold A S D", "Rods, Coolant, Vent"], ["Hold Q W E", "Steam, Refill, Start"], ["1–6", "the alarm's steps"]],
@@ -71,15 +71,15 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   curling: [["Arrows", "target"], ["A D", "slide the stone"], ["I / O", "turn"], ["− / +", "set the power"], ["Enter", "throw"], ["Space (moving)", "brush"]],
   skyline: [["Space", "drop"]],
   snake: [["← → ↑ ↓", "turn"]],
-  // Swerve (swerveRev 5, 26 Dec 2026): free steering and the Lance; the gun fires by itself.
-  swerve: [["← → ↑ ↓", "steer"], ["Space", "Lance"], ["Shift", "Lance"]],
+  // Swerve (swerveRev 6, 31 Dec 2026): the space race.
+  swerve: [["← → ↑ ↓", "point the nose"], ["Hold Space", "engine; let go to drift"], ["A / D", "roll"], ["W", "flip"], ["S", "boost"]],
   stampede: [["← → / A D", "steer"], ["Space (hold)", "pack tight"], ["Let go", "fan out"], ["Mouse", "drag to steer, let go to fan out"]],
   swing: [["Space (hold)", "catch a vine, let go to fly"], ["↑ ↓", "shorter / longer vine"]],
   tilt: [["← → ↑ ↓", "lean the table"]],
   wavefront: [["← →", "move"], ["Space", "hold, let go: blast"]],
   // Arcade, practice only
   beat: [["D F J K", "lanes (D F Space J K on five, F Space J on three, S D F J K L on six)"], ["← →", "flick"]],
-  vertigo: [["← → / A D", "steer"], ["Space / ↑", "hop"], ["Shift / W", "boost"]],
+  vertigo: [["← → / A D", "steer"], ["Space / ↑", "hop"], ["↑ ↓ ← →", "spin in the air"]],
   bastion: [["Mouse", "aim"], ["Click", "fire"], ["R", "reload"], ["Space", "fast reload"]],
   dual: [["← / F", "left jump"], ["→ / J", "right jump"]],
   hotfloor: [["Mouse", "tiles"], ["Enter", "go"], ["Z", "undo"], ["C", "clear"]],

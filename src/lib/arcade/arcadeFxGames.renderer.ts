@@ -52,6 +52,7 @@ import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
 import { isHoverRace, type HoverRaceState } from "./hoverRace";
+import { isHoverSkim, type HoverSkimState } from "./hoverSkim";
 import { HOVER_DISC_X, HOVER_EXPAND_H, HOVER_TALL_H, HOVER_WORLD_H, HOVER_WORLD_W, hoverWorldH, type HoverState } from "./hover";
 
 /** hoverRev 2: passed barriers of one kind (original courses have none, so these stay 0). */
@@ -461,6 +462,8 @@ export function rallyHeat(s: RallyState): number {
 
 /** A count on hoverRev 16's own state (hoverRace.ts); 0 on every other round's. */
 const hoverRaceCount = (s: unknown, of: (r: HoverRaceState) => number): number => (isHoverRace(s) ? of(s) : 0);
+/** A count on hoverRev 17's own state (hoverSkim.ts); 0 on every other round's. */
+const hoverSkimCount = (s: unknown, of: (r: HoverSkimState) => number): number => (isHoverSkim(s) ? of(s) : 0);
 
 export const HOVER_FX: ArcadeFxSpec<HoverState> = {
   game: "hover",
@@ -563,14 +566,18 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     },
     // hoverRev 16 (22 Dec 2026, the flight race; counts stay 0 on every earlier round): a flying start, a boost, the line.
     // Border light only: the race writes its own words by the saucer.
-    { kind: "pop", count: (s) => hoverRaceCount(s, (r) => r.flying), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#4BFF7A"], strong: true } },
+    { kind: "pop", count: (s) => hoverRaceCount(s, (r) => r.flying) + hoverSkimCount(s, (r) => r.flying), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#4BFF7A"], strong: true } },
     { kind: "streak", count: (s) => hoverRaceCount(s, (r) => r.boosts), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
-    { kind: "final", count: (s) => hoverRaceCount(s, (r) => (r.ended === 1 ? 1 : 0)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true } },
+    { kind: "final", count: (s) => hoverRaceCount(s, (r) => (r.ended === 1 ? 1 : 0)) + hoverSkimCount(s, (r) => (r.ended === 1 ? 1 : 0)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true } },
+    // hoverRev 17 (31 Dec 2026, the skimming race; counts stay 0 on every earlier round): a roll, a power skip, every tenth link of a chain.
+    { kind: "streak", count: (s) => hoverSkimCount(s, (r) => r.rolls), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], level: HOVER_ZONE_LIGHT } },
+    { kind: "perfect", count: (s) => hoverSkimCount(s, (r) => r.powers), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
+    { kind: "combo", count: (s) => hoverSkimCount(s, (r) => Math.floor(r.bestChain / 10)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#8FE8FF"], strong: true } },
   ],
   misses: [
     { count: (s) => (s.crashed ? 1 : 0), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
     // hoverRev 9: a shield breaking in place of a crash.
-    { count: (s) => s.shieldBreaks ?? hoverRaceCount(s, (r) => r.used + r.wrecks), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
+    { count: (s) => s.shieldBreaks ?? hoverRaceCount(s, (r) => r.used + r.wrecks) + hoverSkimCount(s, (r) => r.crashes), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
   ],
 };
 
@@ -799,8 +806,8 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     {
       kind: "pop",
       count: (s) => s.rocks?.length ?? 0,
-      // snakeRev 18 lands up to 25 rocks a round: only one within two squares of the head is a dodge.
-      when: (s) => !s.dead && (!s.lp || snakeRockNear(s, 2)),
+      // snakeRev 18 and 19 land many rocks a round: only one within two squares of the head is a dodge.
+      when: (s) => !s.dead && ((!s.lp && !s.ru) || snakeRockNear(s, 2)),
       at: (s) => {
         const rock = s.rocks?.[s.rocks.length - 1] ?? 0;
         return { x: snakeBoardXOf(s) + snakeCol(rock, snakeColsOf(s)) * SNAKE_CELL + SNAKE_CELL / 2, y: SNAKE_BOARD_Y + snakeRow(rock, snakeColsOf(s)) * SNAKE_CELL - 6 };
@@ -824,8 +831,8 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     },
     {
       kind: "final",
-      // snakeRev 18: every star drawn is far more than a run eats; its end is all 200 points in.
-      count: (s) => ((s.queue.length > 0 && s.eaten >= s.queue.length) || s.lp?.done ? 1 : 0),
+      // snakeRev 18 on: every star drawn is far more than a run eats; its end is all 200 points in.
+      count: (s) => ((s.queue.length > 0 && s.eaten >= s.queue.length) || s.lp?.done || s.ru?.done ? 1 : 0),
       at: snakeHead,
       label: () => null,
     },
@@ -2017,6 +2024,8 @@ export const PINBALL_FX: ArcadeFxSpec<PinState> = {
  * still draw in the world's own px (ARCADE_FX_SPECS). The box checks (room-practice-parity) read this first.
  */
 export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { width: number; height: number }>> = {
+  // Hover hoverRev 17 (31 Dec 2026, the agreed race): 390 x 760, taller than its effects world.
+  hover: { width: 390, height: 760 },
   blockfall: BF_VIEW,
   // The signed December looks (24 Dec 2026): Swish and Flightpath fill a phone's own height (before: 430 × 792 and
   // 390 × 800), and Ringer, Touchdown and Grappler draw a taller view than their effects world.

@@ -1,4 +1,88 @@
-# Swerve (`swerve`) on the arcade scoring standard — swerveRev 5
+# Swerve (`swerve`) on the arcade scoring standard — swerveRev 6
+
+## swerveRev 6, the space race (31 Dec 2026)
+
+Joe: “Swerve does not work as designed. It becomes a race, and the gun goes. The mechanics and physics should carry the game.” The brief is
+[`races-final-dec31.md`](../build-dec-2026/races-final-dec31.md), the drawings Joe passed are in
+[`mockups-dec-2026/races/swerve/`](../design/mockups-dec-2026/races/swerve/). It is a different game under the same name: a heavy ship seen
+from behind, one engine, and deep space full of rock, against a 90 second clock. Rooms deal swerveRev 6 at every level from its own proved
+deal. Deal pin `swervePreRace`. Unstamped rounds and rev 2 to 5 replay, score and draw as before (`swerve-race-legacy-check`: 152 runs recorded
+before the race was built). Sim `src/lib/arcade/swerveRace.ts`, courses `swerveRaceCourse.ts`, levels `swerveRaceLevels.ts`, 2D and overlay
+`swerveRace.renderer.ts`, 3D `src/lib/three/games/swerverace3d.ts`, stage `src/puzzles/swerveRace.tsx`.
+
+| Part   | Max | How it pays                                                                                                    |
+| ------ | --: | -------------------------------------------------------------------------------------------------------------- |
+| Course | 150 | all of it at the finish ring; short of it, the share of the way flown, 149 at most                               |
+| Time   |  50 | only for a finish: all 50 at the course's proved best run or faster, in a straight line to none at 90 s          |
+
+**How it flies.** Everything is in one object, `SVR_FLY`, and is the same at every level.
+
+- **The nose and the course are two things.** The left thumb holds the nose away from the course, up to 40° with the engine on and 135°
+  adrift. The stick is eased (7 ticks), then the nose follows it through two eases of 15 ticks (9 adrift), so nothing the thumb does arrives at once.
+- **Engine on**, the course comes round to the nose at a grip of 46 m/s²: at 53 m/s a full turn of the thumb is a wide arc. Sliding sideways
+  on the engine scrubs speed.
+- **Engine off**, the course and the speed stay as they were and the nose swings free.
+- **The flip and burn.** Adrift for a quarter of a second or more with the nose 22° or more off the course, the engine catches as a burn: the
+  whole course is thrown round to the nose, easing in over 16 ticks to 3.55° a tick. It costs about 5% of the speed for every radian.
+- **A roll** (54 ticks) puts the ship on its edge, thin enough for a slot; **a flip** (66 ticks) carries it 14 m over a ridge. Done within
+  2.8 m of rock they pay 15 and 24 m/s, less a price of 4 every time, so one in open space loses speed. The pay is full once in 4.7 s and a share of it sooner.
+- **The boost** is filled only by rock passed close (4.5 m; twice for 2 m, or in a roll or a flip). From three tenths full it can be spent: up to
+  2.8 s at 30 m/s over the engine's own top speed.
+- **A hit** takes all the speed and holds the ship 0.5 s, a quarter of a second more each time, to 1.5 s. It costs no points.
+- **The camera** is part of the sim, because the stick is read on the picture the player sees. It turns after the ship on eases of its own: over the
+  proved runs, hits and holds included, it never turns more than 1.6° in a tick, and never more than 0.3° differently from the tick before.
+
+**The courses.** A course is nine parts drawn from twelve kinds (arc, needles, switchback, ridge, well, ways, knot, giant, hoops, pillars, and the
+launch and the run home), in an order, heading, side, height and size dealt from the seed: 3.6 to 4.8 km long, over 280 m wide and 370 m tall from rock to rock. The
+first way through a part is short and asks for a roll, a flip or a burn; the others go round it. About 1,100 rocks stand on it, from 4 m across to giants of 86 m. Nothing but
+rock stops the ship: off every way it is only slower, in the dust.
+
+| Level | Engine's top speed | Slot, wing to rock | Bends | Rock every | Clear space |
+| --- | --: | --: | --: | --: | --: |
+| Easy | 45 m/s | 3.8 m either side | 88% | 48 m | 8.2 m |
+| Normal | 53 m/s | 3.3 m | 100% | 40 m | 7.0 m |
+| Hard | 58 m/s | 3.05 m | 103% | 38 m | 6.5 m |
+| Expert | 65 m/s | 2.85 m | 110% | 33 m | 5.75 m |
+
+The ship is 3.15 m from its middle to a wing tip and half a metre on its edge.
+
+**The proved deal.** `bun scripts/swerve-race-deal.ts`: 120 courses a level (`src/lib/duel/swerveDealV6.server.ts`), each with the fastest run a wide
+search finds through the real controls. A course is kept only if that run finishes with 12 s or more to spare and scores exactly 200, unflagged,
+through the server's replay. The runs are kept (`scripts/fixtures/swerve-race-best.json.gz`), and swerve-race-check grades all 480 again.
+The best runs take 57.1 to 72.9 s on Easy, 57.7 to 73.2 on Normal, 57.3 to 70.7 on Hard and 54.6 to 69.4 on Expert.
+
+**Computer players**, 20 courses a level that are not in the deal (`bun scripts/swerve-race/players.ts 20`). They use the real controls and see only the
+way ahead. They differ in how far ahead they look, how long they commit, how much their thumbs slip and how often they lapse; the beginner does not flip.
+
+| Level | Player | Home | Time, mean (quickest to slowest) | To spare | Way flown | Hits | Burns | Rolls | Flips | Boosts |
+| --- | --- | --: | --- | --: | --: | --: | --: | --: | --: | --: |
+| Easy | master | 20/20 | 74.5 s (61.8 to 85.3) | 15.5 s | 100% | 3.5 | 23.1 | 14.4 | 6.5 | 9.0 |
+| Easy | good | 16/20 | 79.1 s (67.0 to 88.2) | 10.9 s | 99% | 4.4 | 20.9 | 10.7 | 8.0 | 6.2 |
+| Easy | beginner | 0/20 | – | – | 78% | 10.0 | 12.0 | 10.5 | 0.0 | 4.3 |
+| Normal | master | 20/20 | 73.8 s (63.7 to 79.0) | 16.2 s | 100% | 3.0 | 27.4 | 15.4 | 7.0 | 9.8 |
+| Normal | good | 15/20 | 81.9 s (71.7 to 88.6) | 8.1 s | 99% | 5.2 | 25.0 | 12.2 | 8.3 | 7.2 |
+| Normal | beginner | 0/20 | – | – | 75% | 10.4 | 12.8 | 11.0 | 0.0 | 4.7 |
+| Hard | master | 20/20 | 72.4 s (64.6 to 79.1) | 17.6 s | 100% | 2.9 | 29.4 | 13.9 | 6.5 | 10.3 |
+| Hard | good | 16/20 | 82.4 s (72.1 to 89.2) | 7.6 s | 99% | 4.8 | 26.2 | 11.5 | 7.9 | 7.5 |
+| Hard | beginner | 0/20 | – | – | 72% | 11.3 | 14.3 | 12.3 | 0.0 | 5.0 |
+| Expert | master | 20/20 | 72.2 s (63.3 to 78.2) | 17.8 s | 100% | 3.5 | 30.3 | 14.9 | 5.5 | 10.4 |
+| Expert | good | 18/20 | 80.9 s (69.8 to 89.9) | 9.1 s | 99% | 5.7 | 27.1 | 13.4 | 7.3 | 8.2 |
+| Expert | beginner | 0/20 | – | – | 74% | 12.5 | 13.9 | 12.6 | 0.0 | 5.5 |
+
+The time and the time to spare are of the runs that finished.
+
+**What each skill is worth.** The master on Normal with one skill taken away (`bun scripts/swerve-race/players.ts 10 normal
+master,master-burn,master-tricks,master-boost`): how much longer the whole course takes at that pace.
+
+| The master on Normal, 10 courses | Whole course | Costs |
+| --- | --: | --: |
+| with everything | 72.8 s | |
+| never burns | 86.8 s | 14.0 s |
+| never boosts | 83.9 s | 11.1 s |
+| never rolls or flips | 81.1 s | 8.3 s |
+
+Check: `swerve-race-check` (rooms and pin; 200 on every dealt course; whole numbers and determinism; the courses' variety; that nothing snaps; the
+skills; hits; the score; the art's bounds). `swerve-race-legacy-check`, `swerve-auto-check`, `swerve4-check` and `swerve2-check` keep the older stamps.
 
 ## swerveRev 5, the gun fires by itself (26 Dec 2026)
 
