@@ -1,7 +1,7 @@
 /** Two local test accounts on the disposable room-playthrough stage. Never use a hosted database. */
 import { chromium, type Page } from "playwright";
 import postgres from "postgres";
-import { accountToken } from "./server-fn-harness";
+import { accountToken, startRestServer, ANON_KEY, SERVICE_KEY } from "./server-fn-harness";
 import { pageSampler } from "./room-playthrough/sampler";
 
 const state = await Bun.file(process.argv[2] || "/tmp/room-playthrough.json").json();
@@ -10,6 +10,28 @@ if (
   !/^\/tmp\/room-playthrough-[\w-]+$/.test(state.socketDir)
 )
   throw Error("Local stage required");
+// For the optional sign-in tour only, use a local GoTrue stand-in backed by
+// the same disposable stage. Its in-memory inbox never sends a real email.
+const inbox = process.argv.includes("--signin") ? await startRestServer(state.socketDir) : null;
+// Both the server-side send and the browser-side verify need the same fake inbox.
+// Run from the stage build directory or set PACE_BUILD to that directory.
+const app = inbox
+  ? Bun.spawn(["node", ".output/server/index.mjs"], {
+      cwd: process.env.PACE_BUILD ?? process.cwd(),
+      stdout: "ignore",
+      stderr: "inherit",
+      env: {
+        ...process.env,
+        PORT: "4408",
+        HOST: "127.0.0.1",
+        NITRO_PORT: "4408",
+        NITRO_HOST: "127.0.0.1",
+        SUPABASE_URL: inbox.url,
+        SUPABASE_PUBLISHABLE_KEY: ANON_KEY,
+        SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
+      },
+    })
+  : null;
 const sql = postgres({
   path: state.socketDir + "/.s.PGSQL.5432",
   user: "postgres",
@@ -58,25 +80,33 @@ async function seat(width: number) {
         "duelz-terms:v1",
         JSON.stringify({ version: 1, agreedAt: "2026-10-20T12:00:00.000Z" }),
       );
-      localStorage.setItem("sb-127-auth-token", JSON.stringify(s));
+      if (s) localStorage.setItem("sb-127-auth-token", JSON.stringify(s));
     },
-    {
-      user: {
-        id,
-        email,
-        is_anonymous: false,
-        aud: "authenticated",
-        role: "authenticated",
-        app_metadata: { provider: "email" },
-        user_metadata: {},
-      },
-      expires_at: Math.floor(Date.now() / 1000) + 3600,
-      expires_in: 3600,
-      refresh_token: "test-" + id,
-      token_type: "bearer",
-      access_token: accountToken(id),
-    },
+    inbox
+      ? null
+      : {
+          user: {
+            id,
+            email,
+            is_anonymous: false,
+            aud: "authenticated",
+            role: "authenticated",
+            app_metadata: { provider: "email" },
+            user_metadata: {},
+          },
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          expires_in: 3600,
+          refresh_token: "test-" + id,
+          token_type: "bearer",
+          access_token: accountToken(id),
+        },
   );
+  if (inbox) {
+    await page.route(state.gateUrl + "/auth/v1/**", (route) => {
+      const u = new URL(route.request().url());
+      return route.continue({ url: inbox.url + u.pathname + u.search });
+    });
+  }
   await page.goto(state.origin + "/settings", { waitUntil: "commit" });
   await page.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 90000 });
   const visit = async (url: string, sel: string) => {
@@ -94,6 +124,26 @@ async function seat(width: number) {
       await page.evaluate(() => document.body.innerText.slice(0, 90)),
     ]);
   };
+  if (inbox) {
+    await visit("/account", "[data-account-email]");
+    const step = async (name: string, perform: () => Promise<void>, selector: string) => {
+      const t = Date.now();
+      await perform();
+      await page.waitForSelector(selector);
+      log(width, name, Date.now() - t);
+    };
+    await step("email", () => page.click("[data-account-email]"), "#account-email");
+    await page.fill("#account-email", email);
+    await step("inbox", () => page.click("[data-account-send]"), "#account-code");
+    const mail = inbox.mail.find((m) => m.to === email);
+    if (!mail) throw Error("Local test delivery missing");
+    await step(
+      "welcome",
+      () => page.fill("#account-code", mail.token),
+      "[data-account-screen=welcome]",
+    );
+    return page;
+  }
   await visit("/shop", "[data-shop-page=shop]");
   await visit("/shop?part=pass", "[data-shop-page=pass]");
   return page;
@@ -167,9 +217,25 @@ async function play(p: Page, daily: boolean) {
 }
 try {
   // Warm the two seats independently. Start the search together.
+  if (app) {
+    state.origin = "http://127.0.0.1:4408";
+    for (let i = 0; i < 120; i++) {
+      if (app.exitCode !== null) throw Error("Sign-in test server exited");
+      if (
+        await fetch(state.origin + "/terms").then(
+          (r) => r.ok,
+          () => false,
+        )
+      )
+        break;
+      await Bun.sleep(250);
+    }
+  }
   const pages = [await seat(390), await seat(375)];
-  await Promise.all(pages.map((p) => play(p, process.argv.includes("--daily"))));
+  if (!inbox) await Promise.all(pages.map((p) => play(p, process.argv.includes("--daily"))));
 } finally {
   await browser.close();
+  app?.kill("SIGKILL");
+  await inbox?.stop();
   await sql.end();
 }

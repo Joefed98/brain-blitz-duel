@@ -1,5 +1,5 @@
 /** Local Node production stage only. Run after room-playthrough/stage.ts --build.
- * bun scripts/pace-tour.ts 390 pages|word|games [game ids...] > observations.ndjson
+ * bun scripts/pace-tour.ts 390 pages|word|games|sample [game ids...] > observations.ndjson
  */
 import { chromium } from "playwright";
 import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/catalogue";
@@ -136,7 +136,7 @@ try {
           await window.__TSR_ROUTER__!.navigate({ to: "/settings" });
         });
         await p.waitForSelector("[data-settings-page]", { timeout: 5000 });
-        const row = await p.evaluate(async (id) => {
+        const row = await p.evaluate(async ({ id, sampleMs }) => {
           const start = performance.now();
           const seen: Record<string, number> = {};
           const clock = Date.now;
@@ -167,7 +167,7 @@ try {
               ) {
                 mark("play");
                 if (t - seen.play > 250 && !seen.end) frames.push(t);
-                if (t - seen.play > 2250 && !seen.end) {
+                if (t - seen.play > 250 + sampleMs && !seen.end) {
                   mark("end");
                   Date.now = () => clock() + 600000;
                 }
@@ -212,7 +212,7 @@ try {
             p95: Math.round(gaps[Math.floor(gaps.length * 0.95)] ?? NaN),
             last: document.body.innerText.slice(0, 65),
           };
-        }, game);
+        }, { id: game, sampleMs: mode === "sample" ? 6000 : 2000 });
         console.log(JSON.stringify({ width, game, ...row }));
       } catch (e) {
         console.error(game, String(e));
