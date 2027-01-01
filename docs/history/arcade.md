@@ -1969,3 +1969,15 @@ against a proved best run (`parAt` in the puzzle). Pin `downhillPreRace` deals d
 - The race's tree island drew spruces up to 0.5 m past their net; they are kept inside it now, in 3D and flat.
 - Proof: `downhill-race-check` (240 of 240 dealt mountains at 200 through the server), `downhill-race-legacy-check` (downhillRev 1 to 4 over
   `scripts/fixtures/downhill-race-legacy.json.gz`). The intro demo (`scripts/staged-demos/games/downhill.ts`) was recorded again on the race.
+
+## Charge & Bank, the beat and the catch (1 Jan 2027): `bankRev` 4
+
+Joe passed the prototype of 31 Dec and asked for it as a real game, kinder to beginners. A new sim (`src/lib/arcade/chargebank4.ts`): a beat that
+quickens with the multiplier, a miss costing one step, no part banking, and the catch, which doubles the dial or loses it. Pin
+`chargebankPreCatch` deals bankRev 3. Rules, tuning table and proof: `docs/arcade-standard/chargebank.md`.
+
+- **Changed from the prototype:** the beat's window is wider (28 to 23 % of a beat, was 20 to 15), a good tap pays 42 (was 40), the dial fills to
+  6,000 and a catch to 12,000 (was 8,000 and 16,000), the late bank's extra is 5 % (was 25 %, which made the catch a poor bet at six in ten) and
+  the 200 target is a share of the deal's best line.
+- **Time is kept in sixteenths of a tick.** An input carries how long before its tick's end the finger landed, so a beat is judged to about a
+  millisecond and the answer is drawn and heard with the tap (`chargebank4Hand.ts`).

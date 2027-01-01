@@ -10,3 +10,14 @@ This table holds its two identity slots. Its music bed is `music_chargebank` ([m
 | --- | --- | --- | --- |
 | `chargebank.signature` | the game's own short signature: the intro's title and its perfect moment (identity slot) | silent until recorded | 0.8 s |
 | `chargebank.finish` | the game's designed finish, after the score is locked (identity slot) | silent until recorded | 1.2 s |
+
+## The beat (bankRev 4, 1 Jan 2027)
+
+The beat changes pace with the multiplier, so it can't be a recording: `src/lib/fx/chargebankBeat.ts` makes it on the audio clock. It has no slots
+in the manifest.
+
+- **The pulse** on every beat, booked ahead so it lands as the ring closes, and climbing a step with the multiplier.
+- **The answer** to a tap: a bright hit (brighter when perfect) or a dull miss, played with the tap.
+- **The bolts:** the pulse stops, a climb runs to the instant they meet, with a short hush just before it.
+- **The catch:** a boom over `chargebank.clutch`. Banks, wipes, lights, false alarms and the two finishes keep their own recordings.
+- **The round's music** goes quiet while the beat plays and comes back after it.

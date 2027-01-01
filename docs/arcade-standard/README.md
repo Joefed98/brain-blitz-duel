@@ -133,7 +133,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
 | Past Lives | `pastlives` | `pastRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
 | Return to Sender | `sender` | `senderRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
-| Charge & Bank (Joulz) | `chargebank` | `bankRev` 3 (30 Dec 2026, a steady beat; 1 and 2 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
+| Charge & Bank (Joulz) | `chargebank` | `bankRev` 4 (1 Jan 2027, the beat and the catch; 1 to 3 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
 | Circuit Duel (Joulz) | `circuit` | `circuitRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
 
 The batches land one at a time on top of this; each adds its games' entries, pages and its summary section below.

@@ -23,6 +23,8 @@ export default (async (d) => {
   const beats = async (to: number, skip = 0) => {
     for (let n = 1; ; n++) {
       const s = await d.state<Cb4State>();
+      // No beat falls while the bolts run; after a bank the first tap starts it again.
+      if (s.beatU < 0 && s.charge > 0) return;
       const at = s.beatU < 0 ? s.tick + 1 : Math.round(s.beatU / UNIT);
       if (at > to) return;
       if (n === skip) await till(at + 22);
@@ -58,11 +60,11 @@ export default (async (d) => {
   await d.clip("Or tap as the bolts meet: doubled", async () => {
     await beats(1450);
     await press(CHARGE, 1506);
-    await till(1536);
-    await press(BANK, 1544);
-    await till(1574);
+    await beats(1545);
+    await press(BANK, 1556);
+    await till(1584);
   }, { place: 5 });
-  await till(1580);
+  await till(1590);
   await beats(2310);
   await till(2316);
   await d.clip("Miss the catch, and it is gone", async () => {
