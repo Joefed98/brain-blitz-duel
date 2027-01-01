@@ -18,6 +18,6 @@ in the manifest.
 
 - **The pulse** on every beat, booked ahead so it lands as the ring closes, and climbing a step with the multiplier.
 - **The answer** to a tap: a bright hit (brighter when perfect) or a dull miss, played with the tap.
-- **The bolts:** the pulse stops, a climb runs to the instant they meet, with a short hush just before it.
+- **The bolts:** the pulse stops, a climb runs to its top as they meet.
 - **The catch:** a boom over `chargebank.clutch`. Banks, wipes, lights, false alarms and the two finishes keep their own recordings.
 - **The round's music** goes quiet while the beat plays and comes back after it.
