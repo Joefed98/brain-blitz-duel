@@ -53,7 +53,7 @@ The cost is that what a lift throws leaves about a quarter of a second after the
 | Hard | 19 | 2.4 | 6.5 s | 74 px | no | 6 | heavies | 4 |
 | Expert | 20 | 2.7 | 6.2 s | 56 px | no | 7 | heavies | 4 |
 
-### Parts of rev 1 and 2 (200 in all)
+### Parts (200 in all)
 
 | Part | Max | How it pays |
 | --- | ---: | --- |
