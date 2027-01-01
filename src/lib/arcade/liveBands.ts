@@ -75,7 +75,7 @@ import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
 import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
 import { BOLT_REV_DEALT, ONEBOLT2_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
-import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
+import { DOWNHILL_REV, DOWNHILL_STD_SPEC, DOWNHILL_STD_SPEC_V4 } from "./downhill";
 import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V2_STD_SPEC } from "./slipstream";
 import { ST_STD_SPEC_V2, STAMPEDE_REV_DEALT } from "./stampede";
 import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V3, PR_BAND_CURVE } from "./puckrush";
@@ -342,7 +342,7 @@ export const LIVE_BANDS = {
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
   // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40);
   // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50); 3 since 23 Dec 2026 (the long mountain, the same parts);
-  // 4 since 26 Dec 2026 (the clean run: course 100, clean gates 60, time 40).
+  // 4 since 26 Dec 2026 (the clean run: course 100, clean gates 60, time 40); 5 since 31 Dec 2026 (the race: course 150, time 50).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
   slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V2_STD_SPEC), std: SLIPSTREAM_V2_STD_SPEC, born: true },
@@ -434,6 +434,7 @@ export function liveStdHelp(game: LiveBandGame, lead = ""): string {
   if (game === "tripeaks" && dealPinned("tripeaksPrePark")) return stdHelp(TP_STOCK_SPEC, lead);
   if (game === "mahjong" && dealPinned("mahjongPreBridges")) return stdHelp(MAHJONG_TURTLE_SPEC, lead);
   if (game === "mahjong" && dealPinned("arcadePreB")) return stdHelp(MAHJONG_BRIDGE_SPEC, lead);
+  if (game === "downhill" && dealPinned("downhillPreRace")) return stdHelp(DOWNHILL_STD_SPEC_V4, lead);
   if (game === "fivehands" && (dealPinned("fivehandsPreDraft") || dealPinned("fivehandsPre128"))) return stdHelp(FH_STD_SPEC, lead);
   if (game === "rummy" && dealPinned("rummyPrePar")) return stdHelp(RUMMY_STD_SPEC, lead);
   return stdHelp(live.std, lead);

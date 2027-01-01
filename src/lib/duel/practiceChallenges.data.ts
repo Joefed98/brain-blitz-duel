@@ -644,9 +644,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("racing", "Two hundred club", "Average 200 km/h.", "C", "speed", false, all({ c: "since", path: "racingRev", from: 4, then: f("pace10", "gte", 2000), before: line("Pace", "gte", 110) })),
   ch("racing", "Grand slam", "Drive all eight sectors clean on Expert.", "E", "clean", false, all({ c: "since", path: "racingRev", from: 5, then: f("clean", "gte", 8), before: full("Clean sectors", 40) })),
 
-  // Downhill (24 Dec 2026): course 150, time 50; downhillRev 4 (26 Dec 2026): course 100, clean gates 60, time 40.
+  // Downhill (24 Dec 2026): course 150, time 50; downhillRev 4 (26 Dec 2026): course 100, clean gates 60, time 40; downhillRev 5 (31 Dec 2026):
+  // course 150, time 50 against the proved best run, so the goal is 30 of them.
   ch("downhill", "Between the poles", "Reach the finish without missing a gate.", "C", "clean", false, all(f("finished", "eq", 1), f("missed", "eq", 0))),
-  ch("downhill", "Racing line", "Finish at par time or faster.", "C", "speed", false, all({ c: "since", path: "downhillRev", from: 4, then: full("Time", 40), before: full("Time", 50) })),
+  ch("downhill", "Racing line", "Finish fast: 30 time points or more.", "C", "speed", false, all({ c: "since", path: "downhillRev", from: 5, then: line("Time", "gte", 30), before: { c: "since", path: "downhillRev", from: 4, then: full("Time", 40), before: full("Time", 50) } })),
   ch("downhill", "Black run", "Reach the finish on Expert.", "E", "finish", true, all(f("finished", "eq", 1))),
   // Slipstream (24 Dec 2026): race 150, finish time 50.
   ch("slipstream", "Off the front", "Finish ahead of all five rivals.", "C", "finish", false, all(f("finished", "eq", 1), f("beaten", "gte", "@rivals"))),

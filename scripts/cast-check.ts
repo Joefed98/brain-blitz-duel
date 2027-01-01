@@ -53,7 +53,7 @@ const HERO_GAMES: Record<string, string[]> = {
   inkbridge: ["src/lib/arcade/inkRainbow.renderer.ts"],
   nightshift: ["src/lib/arcade/nightshift2Captain.renderer.ts"],
   flip: ["src/lib/three/games/flipCave3d.ts", "src/lib/arcade/flipCaveArt.renderer.ts"],
-  downhill: ["src/lib/three/games/downhillCaptain.ts", "src/lib/arcade/downhillFlat.data.ts"],
+  downhill: ["src/lib/three/games/downhillCaptain.ts", "src/lib/arcade/downhillFlat.data.ts", "src/lib/arcade/downhillRaceFlat.renderer.ts"],
   slipstream: ["src/lib/three/games/slipstreamRiders.ts", "src/lib/arcade/slipstreamFlat.data.ts"],
   minigolf: ["src/lib/three/games/minigolf3dCaptain.ts"],
   sprint: ["src/puzzles/sprintLook.renderer.ts"],
@@ -98,6 +98,8 @@ if (PART === 1) {
     for (const view of flat) ok(existsSync(`public/captain/cast/${who}/${view}.webp`), `${who}: no ${view} picture`);
     ok(readFileSync(`public${CAST_MODEL_URL[who].split("?")[0]}`).length === corners * 3, `${who}: a colour for every corner of today's model (rebuild with scripts/three-art/cast/suit3d.py)`);
     ok(existsSync(`public${CAST_SHEETS.downhill[who].split("?")[0]}`), `${who}: no Downhill sheet`);
+    // Downhill's race (downhillRev 5, 31 Dec 2026) has its own flat sheet: pushes, tucks and falls.
+    ok(existsSync(`public${CAST_SHEETS.downhillRace[who].split("?")[0]}`), `${who}: no sheet for Downhill's race`);
     ok(CAST_PAINT[who].armour.length === 3 && CAST_PAINT[who].cloth.length === 3, `${who}: no plain colours`);
     for (const v of ["full", "head"]) ok(existsSync(`public/captain/cast/${who}/${v}.webp`), `${who}: no ${v} picture for the Squad page`);
   }

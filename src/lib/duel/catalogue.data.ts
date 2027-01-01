@@ -109,7 +109,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   tendrop: { name: "Tenfall", category: "speed", timeLimitMs: 93000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Hit all ten targets exactly." },
   wordfall: { name: "Letterfall", category: "word", timeLimitMs: 93000, revealMs: 8000, arcadeRun: true, revealHeading: "Your run", goal: "Make words to clear the falling letters." },
   clayshoot: { name: "Pull!", category: "speed", timeLimitMs: 63000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Shoot all 25 clays. Miss the birds." },
-  downhill: { name: "Downhill", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Race down the mountain, and take every gate clean. A missed gate loses its points and costs two seconds." },
+  downhill: { name: "Downhill", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Race five others down one long mountain in 90 seconds. Miss a gate and two seconds are gone." },
   slipstream: { name: "Slipstream", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your race", goal: "Three laps in a pack of six: be the first over the line." },
   goldrush: { name: "Gold Rush", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Bring the most valuable haul back to the depot before time runs out." },
   stampede: { name: "Stampede", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Build a crowd big enough to get over three walls." },

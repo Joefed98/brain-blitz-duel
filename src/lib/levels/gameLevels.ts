@@ -1172,16 +1172,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { reds: 2, thrown: 1, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
     },
   },
-  // Downhill (Dec 2026, downhillRev 4 since 26 Dec 2026, the clean run; docs/arcade-standard/downhill.md "Levels"): one
-  // hill length and drop for all; the levers are the number of gates (25 / 30 (Normal) / 33 / 36), their width (132 / 112
-  // (Normal) / 98 / 88 px), the skis' speed, and the runs of close gates to link turns through (0 / 2 (Normal) / 3 / 4). Plain
-  // data mirroring the sim's DOWNHILL_LEVELS_V4 (arcade-b-check proves they agree); each level deals from its own
-  // proved bank (downhillDealV4.server.ts), every seed at 200.
+  // Downhill (Dec 2026, downhillRev 5 since 31 Dec 2026, the race; docs/arcade-standard/downhill.md "Levels"): one length of
+  // mountain, one pair of skis and one 90 s clock for all; the levers are its steepness, the gates of each part (how many, metres/10 between
+  // them, across and half their width), how sharp the rolls' lips are and how far a gate is dealt off its place. Plain data mirroring the
+  // sim's DOWNHILL_LEVELS_V5 (downhill-race-check proves they agree); each level deals from its own proved bank
+  // (downhillDealV5.server.ts), every seed at 200.
   downhill: {
     levels: {
-      easy: { settings: { gates: 25, gateW: 132, swing: [90, 210], spacing: [760, 920], goldOff: [0, 0], links: 0, linkSpacing: [760, 920], linkSwing: [90, 210], grav: 10, top: 1660, lat: 1088, turn: 64, carve: 18, push: 144, tuckTop: 1880, tuckTurn: 34, parSpeed: 0, parPace: 956, opens: 2, openSpacing: [900, 1040], openSwing: [20, 70] } },
-      hard: { settings: { gates: 33, gateW: 98, swing: [140, 280], spacing: [590, 730], goldOff: [0, 0], links: 3, linkSpacing: [430, 500], linkSwing: [104, 176], grav: 11, top: 2200, lat: 1376, turn: 78, carve: 18, push: 176, tuckTop: 2480, tuckTurn: 42, parSpeed: 0, parPace: 1040, opens: 2, openSpacing: [720, 860], openSwing: [20, 70] } },
-      expert: { settings: { gates: 36, gateW: 88, swing: [150, 270], spacing: [550, 680], goldOff: [0, 0], links: 4, linkSpacing: [400, 460], linkSwing: [110, 180], grav: 13, top: 2500, lat: 1536, turn: 96, carve: 17, push: 192, tuckTop: 2800, tuckTurn: 54, parSpeed: 0, parPace: 1114, opens: 2, openSpacing: [680, 810], openSwing: [20, 70] } },
+      easy: { settings: { steep: 900, wide: [7, 470, 65, 46], chute: [5, 440, 45, 38], slalom: [12, 170, 20, 25], rollHalf: 42, roundHalf: 48, lip: [130, 160], village: 3100, loose: 10 } },
+      hard: { settings: { steep: 1095, wide: [7, 430, 80, 38], chute: [6, 400, 53, 32], slalom: [13, 147, 23, 22], rollHalf: 33, roundHalf: 40, lip: [160, 200], village: 2500, loose: 14 } },
+      expert: { settings: { steep: 1150, wide: [7, 415, 84, 36], chute: [6, 380, 55, 31], slalom: [13, 140, 24, 21], rollHalf: 30, roundHalf: 36, lip: [170, 215], village: 1900, loose: 16 } },
     },
   },
 };

@@ -131,7 +131,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   // Swallow the Sun and Flail (27 Dec 2026): on the stored level.
   swallow: (p, a) => replaySwallowRun(p.seed, a, p.level, undefined, p.swallowRev),
   flail: (p, a) => replayFlailRun(p.seed, a, p.level, undefined, p.flailRev),
-  downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev),
+  downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev, p.parAt),
   slipstream: (p, a) => replaySlipstreamRun(p.seed, a, p.level, p.slipstreamRev),
   stampede: (p, a) => replayStampedeRun(p.seed, a, p.level, p.stampedeRev),
   goldrush: (p, a) => (p.goldrushRev === 3 ? replayGoldrush3Run(p.seed, a, p.level) : p.goldrushRev === 2 ? replayGoldrush2Run(p.seed, a, p.level) : replayGoldrushRun(p.seed, a, p.level)),

@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 186 | 0 | 1610 | 1796 |
+| game event | 186 | 0 | 1613 | 1799 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 109 | 113 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 32 | 33 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 225 | 225 |
-| **all** | 465 | 1 | 2614 | 3080 |
+| **all** | 465 | 1 | 2617 | 3083 |
 
 ## Silent and placeholder cues
 
@@ -3371,6 +3371,9 @@ Grouped by game or screen.
 | `downhill.halfPush` | Downhill: A half push, early or late (a library stand-in until Joe's recording) [downhill.md] |  | 0–30 | recorded sound | `downhill.halfPush` | 528 | game event | `downhill.halfPush` |
 | `downhill.tuck` | Downhill: The skier drops into a tuck (a library stand-in until Joe's recording) [downhill.md] |  | 0–10 | recorded sound | `downhill.tuck` | 528 | game event | `downhill.tuck` |
 | `downhill.carve` | Downhill: Skis on edge in a hard carve (loop) (a library stand-in until Joe's recording) [downhill.md] |  | loop | recorded sound | `downhill.carve` | loop | ambience | `downhill.carve` |
+| `downhill.skid` | Downhill: The race: the skis are thrown and scrape (a library stand-in until Joe's recording) [downhill.md] |  | 0–20 | recorded sound | `downhill.skid` | 788 | game event | `downhill.skid` |
+| `downhill.land` | Downhill: The race: a heavy landing off a roll (a library stand-in until Joe's recording) [downhill.md] |  | 0–10 | recorded sound | `downhill.land` | 300 | game event | `downhill.land` |
+| `downhill.fall` | Downhill: The race: a fall (a library stand-in until Joe's recording) [downhill.md] |  | 0–10 | recorded sound | `downhill.fall` | 300 | game event | `downhill.fall` |
 | `downhill.finish` | Downhill: Across the finish line (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.finish` | 1357 | success sting | `downhill.finish` |
 | `downhill.underPar` | Downhill: The win finish: down under par (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.underPar` | 1995 | game event | `downhill.underPar` |
 | `downhill.lightsOut` | Downhill: The loss finish: the clock runs out on the hill (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.lightsOut` | 1995 | game event | `downhill.lightsOut` |
@@ -5923,6 +5926,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `downhill.tuck` | effects | `downhill.tuck` | 528 |
 | `downhill.carve` | effects | `downhill.carve` | 2177 |
 | `downhill.finish` | effects | `downhill.finish` | 1357 |
+| `downhill.skid` | effects | `downhill.skid` | 788 |
+| `downhill.land` | effects | `downhill.land` | 300 |
+| `downhill.fall` | effects | `downhill.fall` | 300 |
 | `downhill.underPar` | effects | `downhill.underPar` | 1995 |
 | `downhill.lightsOut` | effects | `downhill.lightsOut` | 1995 |
 | `slipstream.draftIn` | effects | `slipstream.draftIn` | 836 |

@@ -4082,12 +4082,16 @@ export const DOWNHILL_TIME_MS = 63_000;
 export const DOWNHILL3_TIME_MS = 123_000;
 /** downhillRev 4's (26 Dec 2026, the clean run): the 75 s run + 3 s, carried by the dealt puzzle. */
 export const DOWNHILL4_TIME_MS = 78_000;
+/** downhillRev 5's (31 Dec 2026, the race): the 90 s run + 3 s, carried by the dealt puzzle. */
+export const DOWNHILL5_TIME_MS = 93_000;
 
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain), 4 since 26 Dec 2026 (the clean run; downhillDealV4.server.ts). */
-  downhillRev: 1 | 2 | 3 | 4;
+  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain), 4 since 26 Dec 2026 (the clean run), 5 since 31 Dec 2026 (the race; downhillDealV5.server.ts). */
+  downhillRev: 1 | 2 | 3 | 4 | 5;
+  /** downhillRev 5: par, the proved best run's clock at the end of each part of the mountain (ticks; the last is the finish). */
+  parAt?: readonly number[];
   /** The round's own clock (downhillRev 3 on); absent, DOWNHILL_TIME_MS. */
   timeLimitMs?: number;
   /** Absent = Normal. */

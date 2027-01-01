@@ -99,6 +99,7 @@ import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { rummyArrange, type RummyState } from "@/lib/arcade/cards/rummy";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
+import { DR_MS } from "@/lib/arcade/downhillRace";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
@@ -3075,21 +3076,30 @@ export function nightshiftSounds(): GameSounds<NsState> {
 /**
  * Downhill (Sports, Dec 2026): a clean gate, a missed one, a pole, a gold flag, the fence's scrape, the pole push (full
  * or half) and the tuck, the snow's hiss while he carves, and the finish (applause under par) or the lights going out at
- * the buzzer. Every slot plays a library stand-in until Joe's recordings (manifest.ts "Downhill").
+ * the buzzer. Every slot plays a library stand-in until Joe's recordings (manifest.ts "Downhill"). On the race (downhillRev 5) a pole is a
+ * knock he wants, the push lands with weight, and the skid, the fall and the landing have their own.
  */
 export function downhillSounds(): GameSounds<DownhillState> {
   let prev: DownhillState | null = null;
   return {
     frame(state, running) {
       beginFrame("downhill", state);
-      const carving = running && !state.ended && Math.abs(state.vx) > DH_FLAT_VX * 2;
+      const q = state.ski;
+      const carving = running && !state.ended && (q ? !q.air && !q.hold && Math.abs(q.edge) > 900 && q.v > 6 * DR_MS : Math.abs(state.vx) > DH_FLAT_VX * 2);
       loopCue("downhill.carve", carving, SURFACE_VOLUME);
       if (prev && state.tick > prev.tick) {
         for (const p of state.pops) {
           if (p.t <= prev.tick) continue;
           // Haptics (Dec 2026): a missed gate and the buzzer err, a pole or the fence knocks, gold succeeds, a perfect
           // push ticks, and the finish succeeds (celebrates under par).
-          if (p.k === 1) effectCue("downhill.gate", 60);
+          if (q && p.k === 3) { effectCue("downhill.pole", 80); effectCue("downhill.gate", 60); feel("tick"); }
+          else if (q && p.k === 7) { effectCue("downhill.push"); feel("impact"); }
+          else if (q && p.k === 8) { effectCue("downhill.halfPush"); feel("tick"); }
+          else if (p.k === 13) { effectCue("downhill.fall"); feel("error"); }
+          else if (p.k === 16) { effectCue("downhill.land", 200); feel("impact"); }
+          else if (p.k === 17) effectCue("downhill.tuck", 200);
+          else if (p.k === 18) effectCue("downhill.skid", 250);
+          else if (p.k === 1) effectCue("downhill.gate", 60);
           else if (p.k === 2) { effectCue("downhill.miss", 120); feel("error"); }
           else if (p.k === 3) { effectCue("downhill.pole", 80); feel("impact"); }
           else if (p.k === 4) { effectCue("downhill.gold", 60); feel("success"); }

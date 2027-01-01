@@ -1957,3 +1957,15 @@ second for one roll now; about that over a whole race in the drawing), and the s
 `hoverSkim-check`. Numbers and the three players' table: `docs/arcade-standard/hover.md`.
 
 The staged intro demos can now show a second thumb (`StagedClip.second`), for a game held with both.
+
+## Downhill, the race (31 Dec 2026): `downhillRev` 5
+
+Joe's brief: `docs/build-dec-2026/races-final-dec31.md`. A new sim (`src/lib/arcade/downhillRace.ts`) under the same game: skis with edges, a push that is a swipe
+down and lift in rhythm, a tuck that is held down, rolls to soak up, poles that go flat, falls, five others and a split a part. Course 150, Time 50
+against a proved best run (`parAt` in the puzzle). Pin `downhillPreRace` deals downhillRev 4 and its help.
+
+- The drawing's master was just short of 15 s to spare on Expert; the village run in and the slopes were trimmed until he had 16 (table in
+  `docs/arcade-standard/downhill.md`).
+- The race's tree island drew spruces up to 0.5 m past their net; they are kept inside it now, in 3D and flat.
+- Proof: `downhill-race-check` (240 of 240 dealt mountains at 200 through the server), `downhill-race-legacy-check` (downhillRev 1 to 4 over
+  `scripts/fixtures/downhill-race-legacy.json.gz`). The intro demo (`scripts/staged-demos/games/downhill.ts`) was recorded again on the race.
