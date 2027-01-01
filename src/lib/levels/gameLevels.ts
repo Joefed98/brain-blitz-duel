@@ -992,14 +992,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { mazes: 4, sizes: [13, 13, 15, 15], routes: [30, 32, 34, 36], pits: [3, 3, 4, 4], ice: [3, 3, 4, 4], twoMazes: [1, 2, 3, 4], plateMazes: [1, 2, 3, 4], keyMazes: [1, 2, 3, 4], parScale: 112 } },
     },
   },
-  // Rainbow Bridge: inkRev 20's levels (26 Dec 2026), a copy of INK_ANCHOR_LEVELS in src/lib/arcade/inkAnchors.ts, which the
-  // sim reads (ink-anchor-check proves the two agree); the courses themselves differ too: still pots on Easy, one that moves on
-  // level 5 of Normal and level 3 of Hard and Expert, live drawing from `liveFrom` (7: none), birds that sway on Expert.
+  // Rainbow Bridge: inkRev 22's levels (1 Jan 2027), a copy of INK_PLUCK_LEVELS in src/lib/arcade/inkPluck.ts, which the sim
+  // reads (ink-pluck-check proves the two agree): the pot's width on each of the six drops, how exact a pluck must be, how much
+  // of the throw the dots show, the ink, the pot's slide and the birds' sway.
   inkbridge: {
     levels: {
-      easy: { settings: { potW: 88, inkPct: 250, parPct: 140, speedFullLeftS: 30, liveFrom: 7 } },
-      hard: { settings: { potW: 58, inkPct: 160, parPct: 118, speedFullLeftS: 25, liveFrom: 5 } },
-      expert: { settings: { potW: 58, inkPct: 135, parPct: 112, speedFullLeftS: 22, liveFrom: 5 } },
+      easy: { settings: { potW: [130, 112, 108, 108, 108, 118], win: 8, perfect: 2, fade: 8, see: 400, parPct: 112, inkPct: 290, inkZero: 165, speedFullLeftS: 36, sway: 0, slide: 34, slidePeriod: 330 } },
+      hard: { settings: { potW: [130, 80, 78, 76, 74, 84], win: 5, perfect: 1, fade: 5, see: 48, parPct: 105, inkPct: 210, inkZero: 138, speedFullLeftS: 37, sway: 18, slide: 52, slidePeriod: 280 } },
+      expert: { settings: { potW: [130, 70, 68, 66, 64, 72], win: 4, perfect: 1, fade: 5, see: 30, parPct: 104, inkPct: 185, inkZero: 135, speedFullLeftS: 36, sway: 28, slide: 58, slidePeriod: 250 } },
     },
   },
   // Crazy Golf (golfRev 3, the Crazy Golf overhaul; docs/arcade-standard/minigolf.md "Levels"): each level's rules live

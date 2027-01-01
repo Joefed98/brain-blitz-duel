@@ -1,4 +1,5 @@
 import { ONEMATCH_TIME_MS } from "./onematch";
+import { INK_REV_PLUCK } from "@/lib/arcade/inkBridge";
 import { TIGHTFIT_TIME_MS } from "./tightfit";
 import { spotPlay } from "./attentionPlay/doubleTake";
 import { bombPlay } from "./attentionPlay/bombDefusal";
@@ -2219,6 +2220,7 @@ const inkBridgeSummary: SummaryBuilder = (result, puzzle) => {
   const levels = Number(result.extra?.["levels"] ?? 0);
   const total = Number(result.extra?.["total"] ?? 10);
   const rev = puzzle.type === "inkbridge" ? puzzle.inkRev : undefined;
+  if (rev === INK_REV_PLUCK) return { summary: `${levels} of ${total} coins, ${result.score} ${result.score === 1 ? "point" : "points"}`, detail: ["Same six drops for everyone"] };
   const current = levels < total ? levels + 1 : total;
   let phase = "";
   if (rev === 3 && levels < total) {

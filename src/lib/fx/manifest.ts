@@ -1776,6 +1776,11 @@ const ENTRIES = {
   "inkbridge.fail": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/move.softFall.mp3" },
   "inkbridge.inkOut": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/ui.nope.mp3" },
   "inkbridge.reject": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/ui.nope.mp3" },
+  // inkRev 22's pluck (scripts/sound-ink-pluck-jan1/make.py).
+  "inkbridge.snap": { channel: "effects", frequency: 0, ms: 150, url: "/sounds/inkbridge.snap.mp3" },
+  "inkbridge.pluck": { channel: "effects", frequency: 0, ms: 620, url: "/sounds/inkbridge.pluck.mp3" },
+  "inkbridge.pluckDull": { channel: "effects", frequency: 0, ms: 220, url: "/sounds/inkbridge.pluckDull.mp3" },
+  "inkbridge.strain": { channel: "effects", frequency: 0, ms: 1500, url: "/sounds/inkbridge.strain.mp3", loop: true },
   "slice.slicedStreak": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/banner.streak.mp3" },
   "slice.mayoSqueeze": { channel: "effects", frequency: 0, ms: 450, url: "/sounds/slice.mayo.mp3", volume: 0.8 },
   "slice.manyInOne": { channel: "effects", frequency: 0, ms: 648, url: "/sounds/banner.combo.mp3" },

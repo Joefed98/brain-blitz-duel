@@ -237,7 +237,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     wavefront: "Five waves 150, gunship 20, mothership 20, speed 10. Up to {max}.",
     flip: "Score 3 for each clean gate, and 4 more for a gold landing. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
-    inkbridge: "Pot every coin; points for using little ink and for finishing fast. Up to {max}.",
+    inkbridge: "Pot every coin; points for little ink, clean plucks and finishing fast. Up to {max}.",
     burst: "Clear all five waves; clear speed adds 30, accuracy 20. Up to {max}.",
     orbit: "Get far to score: 150 at the sun, plus up to 50 for a quick finish. Up to {max}.",
     snip: "Points for fruit fed and leaves; golden apples, few cuts and speed add more. Up to {max}.",

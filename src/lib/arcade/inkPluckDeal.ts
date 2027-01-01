@@ -153,7 +153,8 @@ function two(d: Dice, r: InkPluckRules, potW: number): InkLevel | null {
   const pull = Math.trunc((br.most * d(76, 92)) / 100);
   const way = pluckThrowWay(l, all, 1, lands[1].x, lands[1].y, pull, 0, 1024, lands[1].at, 320);
   const down = fallsAt(way.path, potY);
-  if (!down || down.x < 290 || down.x > W - Math.trunc(potW / 2) - 20) return null;
+  // Clear of the flock, with room for the Captain on its outer side.
+  if (!down || down.x < 258 || down.x > W - Math.trunc(((potW + 8) * 2) / 3) - 24) return null;
   const put: InkLevel = { ...l, bucketX: down.x, bucketY: potY };
   return kind(put, all, 1, lands[1].x, lands[1].y, pull, lands[1].at) ? priced(put, [one, second], r, pull) : null;
 }

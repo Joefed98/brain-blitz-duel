@@ -11,7 +11,7 @@ import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
-import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, stopCueLoop, stopSlotLoop } from "@/lib/sound";
+import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setLoopLevel, stopCueLoop, stopSlotLoop } from "@/lib/sound";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
 import { haptic, type HapticPattern } from "@/lib/haptics";
 import type { SoundId } from "@/lib/fx/manifest";
@@ -1479,6 +1479,64 @@ export function inkBridgeSounds(): GameSounds<InkState> {
       prev = state;
     },
     stop: () => stopCueLoop("inkbridge.coinRoll"),
+  };
+}
+
+/** What the strain loop's file hums at (Hz), and the pitch the pluck's string was made at. */
+const STRAIN_HZ = 200, PLUCK_HZ = 223;
+/** A bridge's own note: lower the longer it is. */
+const bridgeNote = (chord: number): number => Math.max(0.6, Math.min(1.45, (340 - 0.9 * chord) / PLUCK_HZ));
+
+/** Rainbow Bridge inkRev 22 (the pluck): the strain under the thumb, the snap as it lets go, and the string that throws the coin. */
+export function inkPluckSounds(): GameSounds<InkState> {
+  let prev: InkState | null = null;
+  const quietAll = (): void => {
+    stopCueLoop("inkbridge.coinRoll");
+    stopCueLoop("inkbridge.strain", 60);
+  };
+  return {
+    frame(state, running) {
+      beginFrame("inkbridge", state);
+      const p = state.pluck, was = prev?.pluck;
+      if (!p) return;
+      loopCue("inkbridge.coinRoll", running && !!state.dropping && p.coin.on >= 0 && !p.bag && Math.abs(state.ball.sp) > INK_ROLL_SPEED, 0.25);
+      const pull = running && p.hold ? p.hold.pull / 1024 : 0;
+      if (pull > 0.04) {
+        ensureCueLoop("inkbridge.strain", 0.1 + 0.3 * pull);
+        setLoopLevel("inkbridge.strain", 0.1 + 0.3 * pull, 40);
+        setCueLoopRate("inkbridge.strain", (120 + 190 * pull) / STRAIN_HZ);
+      } else stopCueLoop("inkbridge.strain", 40);
+      if (prev && was && state.tick > prev.tick) {
+        // A line begun, set down, or out of ink.
+        if (p.raw.length && !was.raw.length) sfx("inkbridge.draw", "arc_rainbow", 0.5);
+        if (p.dryAt !== was.dryAt && p.dryAt - was.dryAt > 20) effectCue("inkbridge.inkOut", 400);
+        if (state.dropping && !prev.dropping) {
+          effectCue("inkbridge.release");
+          effectCue("inkbridge.coinWobble");
+        }
+        // Let go: the cord snaps free at once, whenever the coin lands.
+        if (was.hold && !p.hold && was.hold.pull > 50 && state.dropping) effectCue("inkbridge.snap");
+        const m = p.made[p.made.length - 1];
+        if (m && p.made.length > was.made.length && m.share >= 62) {
+          const rate = bridgeNote((p.bridges[m.i]?.chord ?? 0) / 4096) * (1 + 0.08 * (m.pull / 1024)), clean = m.share >= 1020;
+          effectCue(clean ? "inkbridge.pluck" : "inkbridge.pluckDull", 0, rate);
+          if (clean) feel("tick");
+        } else if (p.landAt !== was.landAt && p.landAt > 0) effectCue("inkbridge.coinLand", 120, Math.max(0.75, 1.15 - p.into / 4096 / 30));
+        if (state.flashTick > prev.flashTick) {
+          if (state.flashKind === 1) {
+            sfx("inkbridge.pot", "arc_rainbow_pot");
+            feel("success");
+            if ((state.parLevels ?? 0) > (prev.parLevels ?? 0)) later(BONUS_AFTER_MS, () => effectCue("inkbridge.parFlourish"));
+          } else if (p.missed?.how === "bird") effectCue("inkbridge.birdScatter");
+          else effectCue("inkbridge.fail");
+        }
+        const lvl = state.list[Math.min(state.level, state.list.length - 1)];
+        // Past the rim with nothing ahead to land on.
+        if (lvl && state.dropping && p.lost === 1) effectCue("inkbridge.missWhistle", 600);
+      }
+      prev = state;
+    },
+    stop: quietAll,
   };
 }
 

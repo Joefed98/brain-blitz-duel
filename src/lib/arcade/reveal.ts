@@ -1058,6 +1058,19 @@ const BUILDERS: Record<string, Builder> = {
     }
     const starLevels = n(r, "starLevels");
     const bonus = 2 * n(r, "stars");
+    // inkRev 22 (the pluck): six coins, how many kept to their ink target, and the perfect plucks.
+    if (rev >= 22)
+      return {
+        axis: { value: levels, max: total, label: "Coins" },
+        lines: [head(`${levels} / ${total} coins`, s, done)],
+        tiles: [
+          { label: "Coins", value: String(levels) },
+          { label: "Within ink target", value: `${n(r, "parLevels")} / ${levels}` },
+          { label: "Perfect plucks", value: String(n(r, "perfect")) },
+          { label: "Misses", value: String(n(r, "fails")) },
+        ],
+        outcome: done ? "finish" : "time",
+      };
     return {
       axis: { value: levels, max: total, label: "Levels" },
       lines:

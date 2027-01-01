@@ -6163,6 +6163,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `inkbridge.fail` | effects | `inkbridge.fail` | 528 |
 | `inkbridge.inkOut` | effects | `inkbridge.inkOut` | 528 |
 | `inkbridge.reject` | effects | `inkbridge.reject` | 528 |
+| `inkbridge.snap` | effects | **unused** | 150 |
+| `inkbridge.pluck` | effects | **unused** | 620 |
+| `inkbridge.pluckDull` | effects | **unused** | 220 |
+| `inkbridge.strain` | effects | **unused** | 1500 |
 | `slice.slicedStreak` | effects | `slice.slicedStreak` | 528 |
 | `slice.mayoSqueeze` | effects | `slice.mayoSqueeze` | 450 |
 | `slice.manyInOne` | effects | `slice.manyInOne` | 648 |

@@ -130,7 +130,7 @@ export const INK_PLUCK_DEAL: Readonly<Record<Level, readonly number[]>> = {
     1986220858,
     1408222098,
   ],
-  // 3 dropped.
+  // 2 dropped.
   normal: [
     1222930146,
     274516849,
@@ -214,6 +214,7 @@ export const INK_PLUCK_DEAL: Readonly<Record<Level, readonly number[]>> = {
     1671247549,
     16347901,
     1782391796,
+    1946564656,
     1826418015,
     1832536853,
     1424933693,
@@ -249,7 +250,6 @@ export const INK_PLUCK_DEAL: Readonly<Record<Level, readonly number[]>> = {
     429053004,
     1290728971,
     1663158670,
-    650797280,
     1570258604,
     1481533291,
   ],

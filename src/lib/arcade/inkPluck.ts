@@ -309,7 +309,7 @@ export function pluckMove(c: PluckCoin, lvl: InkLevel, bridges: readonly PluckBr
   const REACH = INK_PLUCK.reach * U;
   let landed = false;
   if (c.on >= 0) {
-    const segs = bridges[c.on]!.segs;
+    const segs = bridges[c.on]!.segs, was = { seg: c.seg, u: c.u };
     let s = segs[c.seg]!;
     c.sp += over(INK_PLUCK.gravity * s.ty, Q);
     c.sp -= over(c.sp * INK_PLUCK.drag, 256);
@@ -330,9 +330,20 @@ export function pluckMove(c: PluckCoin, lvl: InkLevel, bridges: readonly PluckBr
       c.seg = j;
       s = n;
     }
-    const u = clampInt(c.u, 0, s.l);
-    c.x = s.x + over(s.tx * u + s.ty * REACH, Q);
-    c.y = s.y + over(s.ty * u - s.tx * REACH, Q);
+    const u = clampInt(c.u, 0, s.l), right = c.sp > 0;
+    const x = s.x + over(s.tx * u + s.ty * REACH, Q);
+    // The screen's sides stop a rolling coin too, and so does a gap beside them too narrow to drop through: it waits there.
+    const side = s.x + over(s.tx * u, Q);
+    const shut = off && (right ? s.ty >= 0 && side > W * U - R - REACH : s.ty <= 0 && side < R + REACH);
+    if (shut || (x < R && x < c.x) || (x > W * U - R && x > c.x)) {
+      c.seg = was.seg;
+      c.u = was.u;
+      c.sp = 0;
+      off = false;
+    } else {
+      c.x = x;
+      c.y = s.y + over(s.ty * u - s.tx * REACH, Q);
+    }
     c.still = Math.abs(c.sp) < 205 ? c.still + 1 : 0;
     if (off) {
       c.vx = over(s.tx * c.sp, Q);
@@ -517,7 +528,7 @@ export interface InkPluckState {
   /** Ticks left of watching a potted coin. */
   cheer: number;
   /** The last drop that missed on this level: how, its plucks and its way. */
-  missed: { how: PluckEnd; made: PluckMade[]; trail: number[]; coin: PluckCoin; tick: number; top: number; lands: number } | null;
+  missed: { how: PluckEnd; made: PluckMade[]; trail: number[]; coin: PluckCoin; tick: number; landAt: number; top: number; lands: number } | null;
   /** Each potted coin's pluck points (per mille; 0 where it rolled in) and ink points (per mille). */
   plucks: number[];
   inks: number[];
@@ -700,7 +711,7 @@ function settle(s: InkState, p: InkPluckState, how: PluckEnd, tick: number): voi
     s.flashKind = 2;
     s.flashTick = tick;
     s.failedBall = { x: over(p.coin.x, 16), y: over(p.coin.y, 16) };
-    p.missed = { how, made: p.made, trail: p.trail, coin: p.coin, tick, top: p.top, lands: p.lands };
+    p.missed = { how, made: p.made, trail: p.trail, coin: p.coin, tick, landAt: p.landAt, top: p.top, lands: p.lands };
     Object.assign(p, freshDrop(s.list[s.level]!));
     return;
   }

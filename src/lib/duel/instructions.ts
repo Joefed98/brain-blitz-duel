@@ -167,6 +167,7 @@ function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: st
 }
 import { HR_BOOST_TICKS, HR_GO_TICKS, HR_RACE_TICKS, HR_STALL_TICKS } from "@/lib/arcade/hoverRace";
 import { INK_FLEX } from "@/lib/arcade/inkFlex";
+import { INK_PLUCK_LEVELS, INK_PLUCK_RUN_S } from "@/lib/arcade/inkPluck";
 import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N, INK_ANCHOR_RUN_S, INK_V20_STD } from "@/lib/arcade/inkAnchors";
 import { LOOP_BRIGHT, LOOP_GROUP_MAX, LOOP_GROUP_MIN, LOOP_GROWTH, LOOP_HOLD_TICKS, SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
 import { BEAT_V9_CAPS, BEAT_V9_SKILL_PAY } from "@/lib/arcade/beat";
@@ -2812,8 +2813,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveBandHelp("junction", "Each car counts 2 units and each bus 3; an ambulance through adds 4 units and one stopped takes 4 off; a driver who gives up takes 1 unit off (never below 0 units).", { more: "More traffic through", good: (u) => `counts ${u} units`, finish: "Lasting the minute adds 10." }),
     },
-    // inkRev 21 (30 Dec 2026; docs/arcade-standard/inkbridge.md "inkRev 21"): inkRev 20's six anchor puzzles, on inkRev 19's flexible ink.
-    inkbridge: {
+    // inkRev 22 (1 Jan 2027; docs/arcade-standard/inkbridge.md "inkRev 22"): firm ink, six drops, and the pluck.
+    inkbridge: !(["strategyPreVisual", "inkPreFlex", "arcadePreB", "actionPreFeel", "inkPrePluck"] as const).some((pin) => dealPinned(pin)) ? {
+      goal: "Get all six coins into the pot.",
+      how: [
+        { action: "Draw a bridge,", detail: "then tap the gold button to drop." },
+        { action: "Pull anywhere", detail: "to bend it while the coin falls." },
+        { action: "Let go", detail: "as the coin lands, and up it flies." },
+        { action: `Six drops in ${INK_PLUCK_RUN_S} seconds:`, detail: "a plain ramp, a gap to cross, a pot above you, a pot that moves, a bird in the way, then two bridges for one drop. Each is a little harder.", helpOnly: true },
+        { action: "Ink is firm.", detail: "However long the line, the coin lands on it and rolls. Only your pluck throws it.", helpOnly: true },
+        { action: "The pull:", detail: "touch any empty part of the screen once the coin is dropping and pull down. The further you pull, the harder the throw; the ring round your thumb shows how much. Lean the pull left or right to lean the throw.", helpOnly: true },
+        { action: "The moment:", detail: "the ring on the bridge closes as the coin comes in. Let go as it lands for the whole throw. Early or late throws it less far, and pays less.", helpOnly: true },
+        { action: "The dots", detail: "show the coin’s way if you leave the bridge alone, and the white arc a full pull. While you pull they show this pull’s throw, and turn green when it pots the coin. You see all of it on Easy, and less at each level up.", helpOnly: true },
+        { action: "Ink target:", detail: "the rainbow bar at the top is the ink you have left. Pot the coin with the bar at or above its gold notch for the drop’s full ink points; more ink pays less, down to nothing.", helpOnly: true },
+        { action: "Undo and Clear", detail: "give ink back. Up to four bridges on a drop.", helpOnly: true },
+        { action: "A miss", detail: "keeps your bridge and shows what went wrong: how far off, and whether you let go early or late. Miss twice and a dashed bridge shows a place that works. Try again until the clock runs out.", helpOnly: true },
+        { action: "Birds", detail: "stop the coin, not your ink.", helpOnly: true },
+        { action: "Levels:", detail: `the pots narrow to ${Math.min(...INK_PLUCK_LEVELS.easy.potW)} px on Easy, ${Math.min(...INK_PLUCK_LEVELS.normal.potW)} on Normal, ${Math.min(...INK_PLUCK_LEVELS.hard.potW)} on Hard and ${Math.min(...INK_PLUCK_LEVELS.expert.potW)} on Expert. Higher levels want a closer moment, give less ink and show less of the throw, and on Hard and Expert the birds sway.`, helpOnly: true },
+      ],
+      score: liveStdHelp("inkbridge"),
+    } : {
+      // inkRev 21 (30 Dec 2026; docs/arcade-standard/inkbridge.md "inkRev 21"): inkRev 20's six anchor puzzles, on inkRev 19's flexible ink.
       goal: "Roll the coin into the pot.",
       how: [
         { action: "Draw a line,", detail: "then tap the gold button to drop." },
@@ -3590,7 +3610,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   onebolt: { how: "Draw a line through the robots. Let go to strike." },
   hitme: { how: "Flick a card to a gun. Tap a gun to fire." },
   flood: { how: "Tap paints to spread colour from both corners." },
-  inkbridge: { goal: "Draw a bridge that rolls the coin into the pot.", how: "Draw a line, then drop the coin." },
+  inkbridge: { goal: "Draw a bridge and throw the coin into the pot.", how: "Draw a line, drop the coin, pull and let go." },
   laser: { how: "Place mirrors, then tap Fire." },
   letterwheel: { how: "Drag across the letters and let go." },
   matchup: { how: "Swap two gems to line up three of a colour." },
