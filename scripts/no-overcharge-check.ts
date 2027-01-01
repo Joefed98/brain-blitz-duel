@@ -111,7 +111,7 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   divide: (p) => divideGameFor(levelOfPuzzle(p), num(p, "divideRev")),
   onebolt: (p) => oneboltGameFor(levelOfPuzzle(p), num(p, "boltRev")),
   hitme: (p) => hitmeGameFor(levelOfPuzzle(p), num(p, "hitRev")),
-  downhill: (p) => downhillGameFor(levelOfPuzzle(p), num(p, "downhillRev")),
+  downhill: (p) => downhillGameFor(levelOfPuzzle(p), num(p, "downhillRev"), (p as unknown as { parAt?: number[] }).parAt),
   dual: () => dualGame,
   goldrush: (p) => goldrush2GameFor(levelOfPuzzle(p), num(p, "goldrushRev") as 2 | 3),
   hotfloor: () => hotFloorGame,

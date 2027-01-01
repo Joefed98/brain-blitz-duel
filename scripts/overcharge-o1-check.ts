@@ -63,7 +63,7 @@ setDealPin("hoverPreZoom", true); // hoverRev 13
 setDealPin("burstPreRedesign", true); // burstRev 15
 setDealPin("wavPreRedesign", true); // wavRev 17
 /** The stamps rooms deal today (each has its own check). */
-const LIVE_REV: Partial<Record<string, number>> = { blockfall: 6, hover: 16, burst: 18, wavefront: 19 };
+const LIVE_REV: Partial<Record<string, number>> = { blockfall: 6, hover: 17, burst: 18, wavefront: 19 }; // Changed 31 Dec 2026 (routine consequence of hoverRev 17: hover was 16)
 
 let checks = 0;
 const failures: string[] = [];
