@@ -87,7 +87,8 @@ import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { BRINGDOWN_REV_TOUCH, BRINGDOWN2_STD_SPEC } from "./bringdown";
 import { FRAGILE_REV_TOUCH, FRAGILE2_STD_SPEC } from "./fragile";
 import { PAST_REV, PAST_STD_SPEC } from "./pastlives";
-import { SENDER_REV, SENDER_STD_SPEC } from "./sender";
+import { SENDER_REV } from "./sender";
+import { VOLLEY_STD_SPEC } from "./senderVolley";
 import { FLAIL_REV_DEALT, FLAIL_STD_SPEC_V2 } from "./flail";
 import { SWALLOW2_STD_SPEC, SWALLOW_REV2 } from "./swallow";
 import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
@@ -370,8 +371,8 @@ export const LIVE_BANDS = {
   bringdown: { field: "bringdownRev", rev: BRINGDOWN_REV_TOUCH, curve: stdCoreCurve(BRINGDOWN2_STD_SPEC), std: BRINGDOWN2_STD_SPEC, born: true },
   // Past Lives (Action, 27 Dec 2026): born on the arcade scoring standard at pastRev 1; pastRev 2 (30 Dec 2026) pays the same (cells 150, shields 20, speed 30).
   pastlives: { field: "pastRev", rev: PAST_REV, curve: stdCoreCurve(PAST_STD_SPEC), std: PAST_STD_SPEC, born: true },
-  // Return to Sender (Action, 27 Dec 2026): born on the arcade scoring standard at senderRev 1; senderRev 2 (30 Dec 2026) pays the same (ships 130, to sender 50, city 20).
-  sender: { field: "senderRev", rev: SENDER_REV, curve: stdCoreCurve(SENDER_STD_SPEC), std: SENDER_STD_SPEC, born: true },
+  // Return to Sender (Action, 27 Dec 2026): born on the arcade scoring standard at senderRev 1; senderRev 2 (30 Dec 2026) paid the same (ships 130, to sender 50, city 20); senderRev 3 (1 Jan 2027), one at a time: to sender 100, ships 60, full houses 20, city 20.
+  sender: { field: "senderRev", rev: SENDER_REV, curve: stdCoreCurve(VOLLEY_STD_SPEC), std: VOLLEY_STD_SPEC, born: true },
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the arcade scoring standard at rev 1 (worlds 80, skims 40, the
   // sun 50, speed 30; wrecked 130, big swings 30, shields 20, speed 20).
   swallow: { field: "swallowRev", rev: SWALLOW_REV2, curve: stdCoreCurve(SWALLOW2_STD_SPEC), std: SWALLOW2_STD_SPEC, born: true },

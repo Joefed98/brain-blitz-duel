@@ -545,6 +545,8 @@ export const DEAL_PINS = {
    * Down, Stampede and Who Blows First on stamp 1, before stamp 2. Checks written for that stamp pin it.
    */
   newGamesPrePolish: { texts: false },
+  /** Return to Sender on senderRev 2 and its own deal, before one at a time (senderRev 3, 1 Jan 2027). */
+  senderPreVolley: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

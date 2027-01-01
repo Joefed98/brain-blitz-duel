@@ -2631,7 +2631,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Return to Sender (Action, senderRev 2, 30 Dec 2026): the well's log replayed on the stored seed, level and stamp.
+    // Return to Sender (Action, senderRev 3, 1 Jan 2027): the well's log replayed on the stored seed, level and stamp.
     case "sender": {
       const replayStart = performance.now();
       const run = replaySenderRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.senderRev);
@@ -2649,6 +2649,7 @@ function gradeUnderRev(
         returned: run.returned,
         ships: run.ships,
         domes: run.domes,
+        ...(run.full === undefined ? {} : { full: run.full, best: run.best, blinks: run.blinks, lifts: run.lifts }),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,

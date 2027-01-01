@@ -188,6 +188,8 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("pastlives", "every-life", 90, "Every life lived", "finish"),
   own("sender", "returned", 40, "A ship sunk by its own missile"),
   own("sender", "city-saved", 90, "Every wave cleared", "finish"),
+  // senderRev 3 (1 Jan 2027): its signature move. Older runs never count one.
+  own("sender", "full-house", 65, "A whole volley sent home"),
   // Follow and the highlights for eight more (24 Dec 2026): these four declare no success events, so their own counters.
   own("chargebank", "last-light-bank", 35, "Banked on the last warning light", "near-miss"),
   own("chargebank", "target-banked", 90, "The whole target banked", "finish"),
@@ -563,6 +565,7 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
     case "sender":
       return [
         { row: row("returned"), count: (s) => s.returned, label: () => "RETURNED TO SENDER!" },
+        { row: row("full-house"), count: (s) => s.full ?? 0, label: () => "FULL HOUSE!" },
         { row: row("city-saved"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "CITY SAVED!" },
       ];
     case "chargebank":

@@ -212,6 +212,7 @@ import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
+import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
 import { CROSS_CARGO_LEVELS, CROSS_TIMETABLE_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { FLEET_STD } from "@/lib/arcade/wavefrontFleet";
@@ -2304,8 +2305,28 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("pastlives"),
     },
-    // Return to Sender (Action, senderRev 2, 30 Dec 2026; docs/arcade-standard/sender.md): a gravity well, and their own missiles.
-    sender: {
+    // Return to Sender (Action, senderRev 3, 1 Jan 2027; docs/arcade-standard/sender.md): one at a time. A check that pins
+    // `senderPreVolley` reads senderRev 2's words.
+    sender: !dealPinned("senderPreVolley") ? {
+      goal: "Send the ships’ own missiles back to them and save the city.",
+      how: [
+        { action: "Hold anywhere", detail: "to open a gravity well. Missiles that fall into its ring are caught and swing round it." },
+        { action: "Blink,", detail: "thumb off and straight back on, to throw one. The outside one always goes first, and the rest stay." },
+        { action: "Lift", detail: "to throw them all at once." },
+        { action: "Match the colour:", detail: "a ship hit by its own missile goes down in one. Only the next one to go shows its line, and its ship is ringed." },
+        { action: "Full house:", detail: "send a whole volley of three or more home, none wasted. Two in a run pay in full." },
+        { action: "The longer it swings", detail: "the harder it flies. Three laps close a gold ring: only that goes through steel.", helpOnly: true },
+        { action: "The ships move,", detail: "so throw as the line comes round to where the ship is now. A shot that only just misses its own ship is helped onto it, less on the harder levels.", helpOnly: true },
+        { action: "The dots", detail: "over the well are what it holds, next to go first. They turn gold as the volley gets home.", helpOnly: true },
+        { action: "Hold too long", detail: "and the well snaps: the ring round its middle shows how long is left.", helpOnly: true },
+        { action: "Another ship’s missile", detail: "takes more hits to sink it, pays less and breaks the full house.", helpOnly: true },
+        { action: "Each dome", detail: "cracks at the first hit and falls at the second. All three down and the run ends.", helpOnly: true },
+        { action: "The flagship", detail: `is last. It takes ${VOLLEY_LEVELS.normal.plates} of its own missiles on Easy and Normal and ${VOLLEY_LEVELS.expert.plates} on Hard and Expert.`, helpOnly: true },
+        { action: "The same waves and shots", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "on Easy and Normal the line turns gold when the shot is going home; on Hard and Expert you judge it. Each level up is faster, with more ships that move more. Steel starts on Normal.", helpOnly: true },
+      ],
+      score: liveStdHelp("sender"),
+    } : {
       goal: "Fling the ships’ own missiles back at them and save the city.",
       how: [
         { action: "Hold anywhere", detail: "to open a gravity well. Missiles inside its ring are caught and swing round it." },
@@ -3545,7 +3566,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bringdown: { goal: "Bring down every tower in five blocks.", how: "Swipe a tower to topple it into the next." },
   touchdown: { goal: "Land all five pads, slow, level and central.", how: "Left thumb turns. Hold the flame to burn." },
   pastlives: { goal: "Collect every cell, and dodge your own past lives.", how: "Drag to run. Don’t touch a ghost." },
-  sender: { goal: "Fling the ships’ own missiles back at them.", how: "Hold to catch, lift to let go." },
+  sender: { goal: "Send the ships’ own missiles back to them.", how: dealPinned("senderPreVolley") ? "Hold to catch, lift to let go." : "Hold to catch. Blink to throw one, lift to throw all." },
   swallow: { goal: "Eat your way up until you can swallow the sun.", how: "Drag to steer. Eat smaller worlds, fly round bigger ones." },
   flail: { goal: "Swing the spiked ball and wreck all six waves.", how: "Drag to fly. Swing the ball back before it goes cold." },
   outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then pick a tower." },

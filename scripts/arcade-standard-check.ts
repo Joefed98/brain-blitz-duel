@@ -202,9 +202,10 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Touchdown (Retro, Dec 2026): born on the standard at touchdownRev 1 (pads landed 120, soft 30, centre 30, fuel 20).
   // touchdownRev 2 (22 Dec 2026, the gameplay record): one tank for five pads, graded landings (100 / 60 / 20 / 20).
   { type: "touchdown", field: "touchdownRev", rev: 2, batch: "Retro" },
-  // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard at revision 1.
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard at revision 1. senderRev 3 (1 Jan 2027, one at a time):
+  // to sender 100, ships 60, full houses 20, city 20.
   { type: "pastlives", field: "pastRev", rev: 2, batch: "Action" },
-  { type: "sender", field: "senderRev", rev: 2, batch: "Action" },
+  { type: "sender", field: "senderRev", rev: 3, batch: "Action" },
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the standard at swallowRev 1 (worlds 80, skims 40, the sun 50, speed 30)
   // and flailRev 1 (wrecked 130, big swings 30, shields 20, speed 20).
   { type: "swallow", field: "swallowRev", rev: 2, batch: "Retro" },

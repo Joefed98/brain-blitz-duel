@@ -44,7 +44,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   blockfall: [["← →", "move"], ["↑ / Z", "turn / back"], ["↓", "fall faster"], ["Space", "drop"], ["Shift", "hold"]],
   storm: [["Drag", "move your spark"], ["← → ↑ ↓", "move your spark"]],
   pastlives: [["Mouse drag", "run"], ["← → ↑ ↓ / W A S D", "run"]],
-  sender: [["Hold the mouse", "open a gravity well there"], ["Drag", "move it"], ["Let go", "fling what it holds"]],
+  sender: [["Hold the mouse", "open a gravity well there"], ["Drag", "move it"], ["Off and straight back on", "throw one"], ["Let go", "throw them all"]],
   chargebank: [["Space / J", "charge"], ["B / Enter", "bank"]],
   circuit: [["Click", "turn a tile"], ["Arrows / Space", "pick a tile / turn it"], ["Hold Shift / O", "overdrive"]],
   goldrush: [["← → ↑ ↓ / WASD (hold)", "dig and move"], ["Space", "TNT"], ["R (hold 2 s)", "recovery"]],

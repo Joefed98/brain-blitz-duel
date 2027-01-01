@@ -1,10 +1,10 @@
 /**
- * Return to Sender's stage, reveal and intro example (senderRev 2, Action, 30 Dec 2026; docs/arcade-standard/sender.md).
+ * Return to Sender's stage, reveal and intro example (senderRev 3, Action, 1 Jan 2027; docs/arcade-standard/sender.md).
  *
- * The control: hold anywhere to open the well, drag to move it, lift to let go. Under a thumb the well opens a little above it,
- * so what is swinging stays in sight; a mouse has it at the pointer. The stage sends the well's place (kind 1, whole world px)
- * only on ticks where it changes, and the lift (kind 2). A well that snapped needs a new press; a press while the next one is
- * not ready yet opens it as soon as it is, and a finger that slips off and is back at once keeps the well it had (senderRev 2).
+ * The control: hold anywhere to open the well, drag to move it. Thumb off and straight back on is a blink, which throws one; off for
+ * longer is a lift, which throws them all. Under a thumb the well opens a little above it, so what is swinging stays in sight; a mouse
+ * has it at the pointer. SenderThumb (senderThumb.ts) turns the touches into the sim's inputs by the touches' own times, one a tick
+ * and none merged, so a blink is a blink whatever the frames are doing. senderRev 1 and 2 keep the control they were played with.
  */
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -12,9 +12,11 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { actionArtVersion, onActionArt } from "@/lib/arcade/actionLook.renderer";
 import { clampInt, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  SENDER_CHECKPOINT_INTERVAL, SENDER_H, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_REV, SENDER_W, SENDER_WELL_BOTTOM, SENDER_WELL_LEFT, SENDER_WELL_RIGHT, SENDER_WELL_TOP, senderCheckpoint, senderRegrasp, type SenderState,
+  SENDER_CHECKPOINT_INTERVAL, SENDER_H, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_REV, SENDER_W, SENDER_WELL_BOTTOM, SENDER_WELL_LEFT, SENDER_WELL_RIGHT, SENDER_WELL_TOP, isVolley, senderCheckpoint, senderRegrasp, type SenderAnyState, type SenderState,
 } from "@/lib/arcade/sender";
 import { SENDER_BG, SENDER_FINISH_LOSS_MS, SENDER_FINISH_WIN_MS, senderArtGame, senderScene, senderSceneKey } from "@/lib/arcade/sender.renderer";
+import { knowsBlink, learnedBlink, SenderThumb } from "@/lib/arcade/senderThumb";
+import { volleyHints } from "@/lib/arcade/senderVolley.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodeSenderRun, replaySenderRun, SENDER_TIME_MS, senderDealOf, type SenderResult } from "@/lib/duel/sender";
 import type { SenderPuzzleData } from "@/lib/duel/types";
@@ -28,18 +30,18 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 export const SENDER_THUMB_LIFT = 70;
 const LIFT: PointerPayload = { k: SENDER_INPUT_LIFT, a: 0, b: 0, c: 0 };
 
-/** The intro still's autopilot: a well beside the lowest missile, held (for the picture only). */
-function introInput(s: SenderState): ArcadeInputEvent | null {
-  if (s.well || s.tick < 200) return null;
-  const m = s.missiles.find((q) => q.y > 360 * 256 && q.x > 110 * 256 && q.x < 280 * 256);
-  return m ? { t: s.tick + 1, k: SENDER_INPUT_HOLD, a: (m.x >> 8) + 52, b: (m.y >> 8) + 62, c: 0, d: 0 } : null;
+/** The intro still's autopilot: a well under the first volley, held until they swing (for the picture only). */
+function introInput(s: SenderAnyState): ArcadeInputEvent | null {
+  if (!isVolley(s) || s.well || !s.falling.length || s.falling.some((m) => m.y < 330 * 256)) return null;
+  const mid = (of: (m: { x: number; y: number }) => number) => s.falling.reduce((n, m) => n + of(m), 0) / s.falling.length / 256;
+  return { t: s.tick + 1, k: SENDER_INPUT_HOLD, a: Math.round(mid((m) => m.x)) + 20, b: Math.round(mid((m) => m.y)) + 70, c: 0, d: 0 };
 }
 const noArt = () => 0;
 
 function SenderIntroExample() {
   const game = useMemo(() => senderArtGame("easy", SENDER_REV), []);
   const art = useSyncExternalStore(onActionArt, actionArtVersion, noArt);
-  return <ArtStill key={art} game={game} worldW={SENDER_W} worldH={SENDER_H} seed={5} ticks={330} input={introInput} caption="Hold to open a gravity well. It catches missiles and swings them round. Lift to fling them back at the ship of their colour." />;
+  return <ArtStill key={art} game={game} worldW={SENDER_W} worldH={SENDER_H} seed={5} ticks={330} input={introInput} caption="Hold to catch missiles in a gravity well. Blink, thumb off and straight back on, to throw one back at the ship of its colour. Lift to throw them all." />;
 }
 
 function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -52,6 +54,8 @@ function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
   const press = useRef<{ x: number; y: number; openedAt: number | null } | null>(null);
   const lifted = useRef(false);
   const touched = useRef(false);
+  const thumb = useRef<SenderThumb | null>(null);
+  thumb.current ??= new SenderThumb();
   useEffect(() => {
     const note = (e: PointerEvent) => {
       mouse.current = e.pointerType === "mouse";
@@ -60,8 +64,22 @@ function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     return () => window.removeEventListener("pointerdown", note, true);
   }, []);
 
-  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+  // The blink is taught until it has been made twice in a run on this device.
+  const taught = useRef(true);
+  useEffect(() => {
+    if (rev !== SENDER_REV || knowsBlink()) return;
+    taught.current = false;
+    volleyHints(true);
+    return () => volleyHints(false);
+  }, [rev]);
+
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number, when: number): PointerPayload | null => {
     const at = { x: clampInt(Math.round(x), SENDER_WELL_LEFT, SENDER_WELL_RIGHT), y: clampInt(Math.round(y - (mouse.current ? 0 : SENDER_THUMB_LIFT)), SENDER_WELL_TOP, SENDER_WELL_BOTTOM) };
+    if (rev === SENDER_REV) {
+      touched.current = true;
+      thumb.current!.touch(kind, at.x, at.y, when, performance.now());
+      return LIFT;
+    }
     if (kind === "down") {
       press.current = { ...at, openedAt: null };
       touched.current = true;
@@ -75,8 +93,15 @@ function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     return LIFT;
   };
   /** What the finger asks of this tick (it always answers once the screen has been touched, so `pointer`'s own is never read). */
-  const tickInput = (state: SenderState): PointerPayload | null => {
+  const tickInput = (state: SenderAnyState): PointerPayload | null => {
     if (!touched.current) return null;
+    if (isVolley(state)) {
+      if (!taught.current && state.blinks >= 2) {
+        taught.current = true;
+        learnedBlink();
+      }
+      return thumb.current!.next(Boolean(state.well?.off), performance.now());
+    }
     if (lifted.current) {
       lifted.current = false;
       return LIFT;
@@ -94,7 +119,7 @@ function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     <ArcadeCanvasStage
       diagKey="sender"
       sounds={senderSounds}
-      label={`${gameDisplayName("sender")}: hold to open a gravity well, drag to move it, lift to fling missiles back`}
+      label={`${gameDisplayName("sender")}: hold to catch missiles in a gravity well, blink to throw one back, lift to throw them all`}
       background={SENDER_BG}
       fitWorld
       wholeSlot
@@ -118,9 +143,9 @@ function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
 }
 
 /** The reveal's headline for a replayed run. */
-export function senderLine(r: Pick<SenderResult, "cleared" | "sunk" | "returned" | "ships" | "domes">): string {
+export function senderLine(r: Pick<SenderResult, "cleared" | "sunk" | "returned" | "ships" | "domes" | "full">): string {
   const how = r.cleared ? "Every wave cleared" : r.domes === 0 ? "The city fell" : "Time ran out";
-  return `${how} · ${r.sunk} of ${r.ships} sunk · ${r.returned} returned to sender`;
+  return `${how} · ${r.sunk} of ${r.ships} sunk · ${r.returned} returned to sender${r.full ? ` · ${r.full} full ${r.full === 1 ? "house" : "houses"}` : ""}`;
 }
 function SenderReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = senderDealOf(puzzle);
@@ -132,6 +157,8 @@ function SenderReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 export function senderBoxLine({ extra }: StoredRun): string | null {
   const [sunk, returned, ships] = [extra["sunk"], extra["returned"], extra["ships"]];
   if (typeof sunk !== "number" || typeof returned !== "number" || typeof ships !== "number") return null;
+  const full = extra["full"];
+  if (typeof full === "number" && full > 0) return `${full} full ${full === 1 ? "house" : "houses"}, ${returned} of ${ships} sunk by their own fire`;
   return extra["cleared"] === true ? `${returned} of ${ships} sunk by their own fire` : `${sunk} of ${ships} ships sunk`;
 }
 
@@ -146,7 +173,7 @@ export const senderPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your run",
   generate: () => ({ type: "sender", seed: 1, senderRev: SENDER_REV }) satisfies SenderPuzzleData,
-  roundEnd: arcadeRoundEnd<SenderState>({
+  roundEnd: arcadeRoundEnd<SenderAnyState>({
     outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? "city" : "clock" }),
     finishMs: { win: SENDER_FINISH_WIN_MS, loss: SENDER_FINISH_LOSS_MS },
     Box: SenderBox,
