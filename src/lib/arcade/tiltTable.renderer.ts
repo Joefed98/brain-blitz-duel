@@ -591,6 +591,20 @@ function cupArt(c: Ctx, n: number, lit: boolean): void {
   g.addColorStop(0, well);
   g.addColorStop(1, "#05060F");
   disc(c, 0.68, g);
+  if (!lit) {
+    // Pick out an empty destination among the brass studs and pressure plates.
+    c.save();
+    c.strokeStyle = "#FFF5C2";
+    c.lineWidth = 0.1;
+    c.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = i * TAU / 4;
+      c.moveTo(Math.cos(a - 0.46) * 0.89, Math.sin(a - 0.46) * 0.89);
+      c.arc(0, 0, 0.89, a - 0.46, a + 0.46);
+    }
+    c.stroke();
+    c.restore();
+  }
 }
 const cupPics = new Map<string, HTMLCanvasElement>();
 /** A cup, painted once at twice its size on the screen (`r` device px). */
