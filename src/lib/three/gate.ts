@@ -201,6 +201,7 @@ export function loadThreeView(game: string): Promise<ThreeViewModule<never> | nu
  * Only a head start: files that can't be had now (no signal) fail quietly, and the view itself then falls back to 2D.
  */
 export function preloadThreeView(game: string): void {
-  if (!threeViewWanted(game)) return;
+  // Roofbound is dealt as the lava sprint (flipRev 19), drawn in 2D: its 3D view is for the older caves, which no intro deals.
+  if (game === "flip" || !threeViewWanted(game)) return;
   loadThreeView(game).then((m) => m?.preload()).catch(() => undefined);
 }

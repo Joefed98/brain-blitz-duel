@@ -62,6 +62,8 @@ import { decodeHoverRun, replayHoverRun } from "./hover";
 import { decodeSwerveRun, replaySwerveRun } from "./swerve";
 import { decodeSwerve2Run, replaySwerve2Run } from "./swerve2";
 import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
+import { decodeFlipRaceRun, replayFlipRaceRun } from "./flipRace";
+import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
 import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
@@ -3628,6 +3630,40 @@ function gradeUnderRev(
       break;
     }
     case "flip": {
+      if ((puzzle.flipRev ?? 0) >= FLIP_REV_RACE) {
+        // flipRev 19 (1 Jan 2027, the lava sprint): the stored cave at the stored level; only the server's replay scores.
+        const replayStart = performance.now();
+        const run = replayFlipRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        if (arcadeDiag.replayMs > 500)
+          console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+        const s = run.state;
+        isCorrect = run.finished;
+        correctCount = run.way;
+        score = run.score;
+        extraDetail = {
+          flipRev: puzzle.flipRev,
+          finished: run.finished,
+          raceSeconds: run.raceSeconds,
+          way: run.way,
+          hits: s.hits,
+          lates: s.lates,
+          slides: s.slides,
+          smashes: s.smashes,
+          coursePts: run.coursePts,
+          timePts: run.timePts,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeFlipRaceRun(answer).events.length,
+          claimedScore: decodeFlipRaceRun(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const replayStart = performance.now();
       const run = replayFlipRun(puzzle.seed, answer, puzzle.flipRev, puzzleLevel(puzzle));
       revealRun = run;

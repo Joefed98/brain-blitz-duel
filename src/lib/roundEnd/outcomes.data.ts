@@ -165,7 +165,7 @@ export const OUTCOMES = {
     readFrom: "phone score",
   },
   flip: {
-    win: "the run scores 150 or more",
+    win: "the Captain is out of the cave before the clock (the sprint); before that, the run scores 150 or more",
     losses: ["clock"],
     readFrom: "phone score",
   },

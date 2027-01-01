@@ -3248,13 +3248,21 @@ export interface RooftopPuzzleData {
 
 /** Flip (Roofbound): a fixed 60-second run; the round clock adds three of slack. */
 export const FLIP_TIME_MS = 63_000;
+/** Roofbound's lava sprint (flipRev 19, 1 Jan 2027): the 90 second clock and three of slack. */
+export const FLIP_RACE_TIME_MS = 93_000;
 
 export interface FlipPuzzleData {
   type: "flip";
   /** Draws the whole corridor — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; 17 = its paired gates, 26 Dec 2026; 18 = the cave that stands still, 30 Dec 2026; flipCave.ts); absent = original. */
+  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; 17 = its paired gates, 26 Dec 2026; 18 = the cave that stands still, 30 Dec 2026; flipCave.ts; 19 = the lava sprint, 1 Jan 2027, flipRace.ts); absent = original. */
   flipRev?: number;
+  /** flipRev 19: the cave's proved best run (ticks), which the time points are measured against. */
+  best?: number;
+  /** flipRev 19: the sprint's own clock (FLIP_RACE_TIME_MS). */
+  timeLimitMs?: number;
+  /** The level the cave was dealt at (absent = Normal). */
+  level?: "easy" | "hard" | "expert";
 }
 
 /** Junction: a fixed 60-second run; Ink Bridge: 120 seconds, 75 from inkRev 20. The round clock adds three of slack. */

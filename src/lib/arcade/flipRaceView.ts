@@ -81,6 +81,6 @@ export function frPoint(w: FrWay, lane: number, z: number, across = 0, up = 0): 
 }
 /** A surface with no way along it stands in towards the middle by this much. */
 export const FR_RAISED = 0.88;
-/** How far ahead a danger begins to glow (m), and a boulder to drop its dust: a second and a half and more at his fastest. */
+/** How far ahead a danger begins to glow (m), and a boulder to drop its dust: a second and a half at 40 m/s, and never under a second and a quarter. */
 export const FR_WARN = 62,
   FR_DUST = 58;

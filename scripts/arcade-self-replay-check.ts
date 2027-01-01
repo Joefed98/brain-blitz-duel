@@ -16,6 +16,9 @@
  *   bun scripts/arcade-self-replay-check.ts [runsPerGame] [keys,…] [--part=k/n]
  */
 
+import { FR_CHECKPOINT_INTERVAL, flipRaceGame, frCheckpoint } from "@/lib/arcade/flipRace";
+import { encodeFlipRaceRun, replayFlipRaceRun } from "@/lib/duel/flipRace";
+import { flipDealV19 } from "@/lib/duel/flipDealV19.server";
 import { bastion9DealSeed } from "@/lib/duel/bastionDeal9.server";
 import { chargebank3DealSeed } from "@/lib/duel/chargebank3Deal.server";
 import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
@@ -1952,6 +1955,8 @@ const GAMES: Game[] = [
   // Curl Champ curlRev 9 (30 Dec 2026): aim, push, sweep, on Normal and Expert.
   { key: "curling/v9", game: curlingGameFor(CURLING_REV_V9), seedFor: (n: number) => CURLING9_DEAL.normal[n % CURLING9_DEAL.normal.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9) },
   { key: "curling/v9-expert", game: curlingGameFor(CURLING_REV_V9, "expert"), seedFor: (n: number) => CURLING9_DEAL.expert[n % CURLING9_DEAL.expert.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9, "expert") },
+  // Roofbound flipRev 19 (1 Jan 2027, the lava sprint), every level on its own dealt caves, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/race-${level}`, interval: FR_CHECKPOINT_INTERVAL, game: flipRaceGame(level, 4300), checkpoint: frCheckpoint, mode: "events" as const, rate: 20, seedFor: (seed: number) => flipDealV19(level, seed).seed, encode: encodeFlipRaceRun, replay: (seed: number, raw: string) => replayFlipRaceRun(seed, raw, level, 4300) })),
 ];
 
 /** The same for orbitRev 21's course. */

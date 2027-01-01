@@ -101,7 +101,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // flipRev 12 (3 Nov 2026): flipRev 11's game dealt only on its proved courses (flip-deal-check).
   // flipRev 13 (15 Nov 2026, the Action overhaul): grace, the retuned parts, its own proved deal (flip-overhaul-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the roster line follows the stamp.
-  { type: "flip", field: "flipRev", rev: 18, batch: "C" }, // The paired gates, 26 Dec 2026 (was rev: 16)
+  { type: "flip", field: "flipRev", rev: 19, batch: "C" }, // The lava sprint, 1 Jan 2027: Distance 150, Time 50 (was rev: 18)
   // Rainbow Bridge deals inkRev 14 since 3 Nov 2026 (inkRev 13's clovers, ink par and parts with a bigger coin, clovers and
   // birds, from a proved deal; ink-v14-check).
   { type: "inkbridge", field: "inkRev", rev: 21, batch: "C" }, // Changed 26 Dec 2026 (routine consequence of inkRev 20): 19 → 20. Changed 22 Dec 2026 (routine consequence of inkRev 19): 18 → 19. Changed with Joe's approval, 27 Nov 2026 (D6): inkRev 16, inkRev 15's world on each level's own figures; inkRev 15 before it, since the Strategy overhaul (15 Nov 2026), Joe's approval (routine consequence)
@@ -297,11 +297,12 @@ const dir = new URL("./arcade-standard/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && f !== "entry.ts").sort();
 const entries: StdEntry[] = [];
 for (const f of files) {
-  const { entry: e, earlier } = (await import(new URL(f, dir).href)) as { entry?: StdEntry; earlier?: StdEntry };
+  const { entry: e, earlier } = (await import(new URL(f, dir).href)) as { entry?: StdEntry; earlier?: StdEntry | StdEntry[] };
   ok(!!e && f === `${e.type}.ts`, `${f}: exports \`entry\` for its own game`);
   if (e) entries.push(currentEntry(e));
   // A re-stamped game keeps the proofs of the revision before (its own `earlier` entry), as an archive.
-  if (earlier) historicalEntries.push(currentEntry(earlier));
+  // A game may keep more than one (1 Jan 2027: Roofbound keeps flipRev 18 and 16). Was: if (earlier) historicalEntries.push(currentEntry(earlier));
+  for (const e2 of earlier ? [earlier].flat() : []) historicalEntries.push(currentEntry(e2));
 }
 
 /* The roster: every game dealt on its standard revision has an entry; every entry is on the roster. */

@@ -269,8 +269,17 @@ const slab = (hot: boolean): Sprite =>
       if (hot) x.stroke();
     }
   });
+/** Every picture the sprint draws: the Captain, the cave's five, and the daylight at its mouth. */
+const SHEETS = ["roofbound/captain", "roofbound/wall", "roofbound/rock", "roofbound/rough", "roofbound/crystal", "roofbound/lava", "flip/day"] as const;
+/** Resolves once the sprint's pictures have loaded (at most four seconds), its painted pieces made on the way. */
+export async function frArtReady(): Promise<void> {
+  if (typeof Image === "undefined") return;
+  warmFr();
+  for (let n = 0; n < 40 && SHEETS.some((s) => !actionImage(s)); n++) await new Promise((done) => setTimeout(done, 100));
+}
 /** Everything painted once, asked for before the first frame that needs it. */
 export function warmFr(): void {
+  for (const s of SHEETS) actionImage(s);
   for (let v = 0; v < 4; v++) teethOf(v);
   for (let v = 0; v < 3; v++) boulderOf(v);
   beam();
@@ -302,7 +311,8 @@ export interface FrView {
   shards: Shard[];
   trail: { t: number; x: number; y: number; ice: boolean }[];
   flash: { t: number; light: Light; a: number; len: number } | null;
-  word: { t: number; text: string; colour: string; big: boolean } | null;
+  /** `low`: under the middle, while he is on a top surface. */
+  word: { t: number; text: string; colour: string; big: boolean; low: boolean } | null;
   seed: number;
   over: number;
 }
@@ -314,7 +324,7 @@ const ICE = "#9FEBFF",
 function heard(view: FrView, w: FrWay, s: FrState, e: FrHappened): void {
   const burst = (n: number, light: Light, big = false, lane = e.lane): void => void view.bursts.push({ t: view.t, lane, n, light, big, k: (view.seed += 40) }),
     flash = (light: Light, a: number, len: number): void => void (view.flash = { t: view.t, light, a, len }),
-    word = (text: string, colour: string, big = false): void => void (view.word = { t: view.t, text, colour, big });
+    word = (text: string, colour: string, big = false): void => void (view.word = { t: view.t, text, colour, big, low: [2, 3].includes(s.to >= 0 ? s.to : s.lane) });
   const push = (n: number): void => void (view.punch = Math.max(view.punch, n));
   if (e.what === "land") burst(9, "fire");
   else if (e.what === "late" || e.what === "stride") {
@@ -410,15 +420,16 @@ function see(view: FrView, state: FrState, size: CanvasSize, now: number): Shown
   if (ended) z = state.z / FR_M + (state.done ? v * over : v * 0.5 * (1 - Math.exp(-over / 0.5)));
   const beat = state.hold > 0 || ended && !state.done && over > 1 ? 0 : 1.15 + v * 0.055;
   if (!view.still) view.beat += beat * dt;
-  return { s, c: frCourse(state.seed, state.level), w, at: view.at, z, v, fast: smooth(15, 36, v), burn: ended ? 0 : smooth(0, 30, s.burn), over, end };
+  return { s, c: frCourse(state.seed, state.level), w, at: view.at, z, v, fast: smooth(15, 36, v) * (1 - smooth(0.1, 0.9, over)), burn: ended ? 0 : smooth(0, 30, s.burn), over, end };
 }
 
-interface Stand { x: number; y: number; turn: number; name: string; lift: number; air: boolean; tumbling: boolean; slide: boolean }
+/** `turn` is how he stands on his surface; `spin` is how far a tumble has rolled him about his own middle. */
+interface Stand { x: number; y: number; turn: number; spin: number; name: string; lift: number; air: boolean; tumbling: boolean; slide: boolean }
 /** Where he is, how he is turned and which picture of him it is. */
 function him(view: FrView, q: Shown): Stand {
   const { s, w, at } = q,
     L = w.lanes,
-    still: Omit<Stand, "x" | "y" | "turn" | "name"> = { lift: 0, air: false, tumbling: false, slide: false };
+    still: Omit<Stand, "x" | "y" | "turn" | "name"> = { spin: 0, lift: 0, air: false, tumbling: false, slide: false };
   const turnTo = (a: number, b: number): number => {
     let d = b - a;
     while (d > Math.PI) d -= TAU;
@@ -436,7 +447,7 @@ function him(view: FrView, q: Shown): Stand {
       x = mix(from.mid[0], to.mid[0], over) - to.n[0] * hop,
       y = mix(from.mid[1], to.mid[1], over) - to.n[1] * hop,
       fall = p < 0.62;
-    return { ...still, x, y, turn: from.up + turnTo(from.up, to.up) * over + (fall ? (p / 0.62) * TAU : 0), name: fall ? `tumble${Math.floor(age / 5) % 4}` : p < 0.84 ? "skid" : "land1", lift: fall ? 40 : 0, tumbling: fall };
+    return { ...still, x, y, turn: from.up + turnTo(from.up, to.up) * over, spin: fall ? (p / 0.62) * TAU : 0, name: fall ? `tumble${Math.floor(age / 5) % 4}` : p < 0.84 ? "skid" : "land1", lift: fall ? 40 : 0, tumbling: fall };
   }
   if (s.to >= 0) {
     const a = L[s.lane]!,
@@ -487,6 +498,11 @@ function captain(ctx: Ctx, w: FrWay, p: Stand, a = 1, s = 1, op?: GlobalComposit
   if (op) ctx.globalCompositeOperation = op;
   ctx.translate(w.cx + p.x * s * w.k, w.cy + p.y * s * w.k);
   ctx.rotate(p.turn);
+  if (p.spin) {
+    ctx.translate(0, -40 * s * w.k);
+    ctx.rotate(p.spin);
+    ctx.translate(0, 40 * s * w.k);
+  }
   if (!img) {
     // His picture has not arrived: a plain runner in his colours, as tall.
     if (!op) {
@@ -518,7 +534,7 @@ export function frRowsOf(s: FrSpan): number[] {
 }
 
 function things(ctx: Ctx, view: FrView, q: Shown, me: Stand | null): void {
-  const { s, c, w, z, at, fast, burn } = q,
+  const { s, c, w, z } = q,
     t = view.t,
     lean = arcadeReducedEffects();
   const list: { z: number; kind: number; span: FrSpan | null; i: number }[] = [];
@@ -550,7 +566,8 @@ function things(ctx: Ctx, view: FrView, q: Shown, me: Stand | null): void {
       raw = frScale(dz) * (kind === FR_SHUT ? FR_RAISED : 1),
       sc = raw * w.k;
     if (raw < 0.045 || dz < -4.4) continue;
-    const near = dz < 0 ? clamp(1 + dz / 4) : 1;
+    // What he has passed is gone quickly: a bar or a rock at once, teeth within a few metres.
+    const near = dz < 0 ? clamp(1 + dz / (kind === FR_BAR || kind === FR_CRACKED ? 1.1 : 3)) : 1;
     if (near <= 0) continue;
     const x = w.cx + l.mid[0] * sc,
       y = w.cy + l.mid[1] * sc,
@@ -613,9 +630,6 @@ function things(ctx: Ctx, view: FrView, q: Shown, me: Stand | null): void {
     }
     ctx.restore();
   }
-  void at;
-  void fast;
-  void burn;
 }
 
 /** The Captain and everything that is his: shadow, trail, charge, sparks. */
@@ -656,7 +670,8 @@ function runner(ctx: Ctx, view: FrView, q: Shown, me: Stand): void {
   if (s.hold === 0 && s.charge > 3000) {
     // The charge: a ring of crystal light that closes round him.
     const part = s.charge / FR_RUN.charge,
-      r = 72 * w.k;
+      // Never off the side of a narrow screen.
+      r = Math.min(72 * w.k, Math.max(52 * w.k, Math.min(bx, 2 * w.cx - bx) - 5 * w.k));
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineWidth = 7 * w.k;
@@ -807,7 +822,7 @@ function over(ctx: Ctx, view: FrView, q: Shown): void {
       ctx.save();
       ctx.globalAlpha = clamp(age / 0.06) * clamp((len - age) / 0.3);
       const pop = 1 + 0.35 * (1 - smooth(0, 0.14, age));
-      text(ctx, word.text, w.cx, w.cy - 158 * w.fy * w.k, (word.big ? 40 : 26) * pop * w.k, word.colour);
+      text(ctx, word.text, w.cx, w.cy + (word.low ? 158 : -158) * w.fy * w.k, (word.big ? 40 : 26) * pop * w.k, word.colour);
       ctx.restore();
     }
   }
@@ -889,16 +904,16 @@ function finish(ctx: Ctx, view: FrView, q: Shown, me: Stand, state: FrState): vo
         side = Math.max(size.width, size.height) * grow;
       ctx.save();
       ctx.globalAlpha = open;
-      ctx.drawImage(img, w.cx - side * 0.5, w.cy - side * 0.6, side, side);
+      ctx.drawImage(img, w.cx - side * 0.5, (size.height - side) * 0.8, side, side);
       ctx.restore();
     }
-    glow(ctx, "white", w.cx, w.cy, size.height * (0.5 + t * 0.4), 0.95 * (1 - smooth(0.3, 1.5, t)) * smooth(0, 0.15, t));
+    glow(ctx, "white", w.cx, w.cy, size.height * (0.5 + t * 0.4), 0.95 * (1 - smooth(0.25, 1.1, t)) * smooth(0, 0.15, t));
     // Off the last surface he lands upright on the path, runs a few strides up it, and turns his stride down to a stop.
     const down = smooth(0, 0.45, t),
       foot = w.lanes[0]!.mid[1] + 44 * w.fy,
       turn = (((me.turn + Math.PI) % TAU) + TAU) % TAU - Math.PI,
       far = smooth(0.35, 2.3, t),
-      stand: Stand = { x: mix(me.x, 0, down), y: mix(me.y, foot - 96 * far * w.fy, down), turn: mix(turn, 0, down), name: t > 2.35 ? "push" : down < 1 && Math.abs(turn) > 0.4 ? "tuck0" : `run${Math.floor((((view.beat % 1) + 1) % 1) * 24)}`, lift: down < 1 && Math.abs(turn) > 0.4 ? 26 : 0, air: down < 1 && Math.abs(turn) > 0.4, tumbling: false, slide: false },
+      stand: Stand = { x: mix(me.x, 0, down), y: mix(me.y, foot - 96 * far * w.fy, down), turn: mix(turn, 0, down), name: t > 2.35 ? "push" : down < 1 && Math.abs(turn) > 0.4 ? "tuck0" : `run${Math.floor((((view.beat % 1) + 1) % 1) * 24)}`, spin: 0, lift: down < 1 && Math.abs(turn) > 0.4 ? 26 : 0, air: down < 1 && Math.abs(turn) > 0.4, tumbling: false, slide: false },
       k = mix(1, 0.72, far);
     ctx.save();
     ctx.translate(w.cx + stand.x * w.k, w.cy + stand.y * w.k);
@@ -910,7 +925,7 @@ function finish(ctx: Ctx, view: FrView, q: Shown, me: Stand, state: FrState): vo
     return;
   }
   const on = w.lanes[state.lane]!,
-    stand: Stand = { x: on.mid[0], y: on.mid[1], turn: on.up, name: t < 0.7 ? "skid" : "duck", lift: 0, air: false, tumbling: false, slide: false };
+    stand: Stand = { x: on.mid[0], y: on.mid[1], turn: on.up, name: t < 0.7 ? "skid" : "duck", spin: 0, lift: 0, air: false, tumbling: false, slide: false };
   glow(ctx, "fire", w.cx + stand.x * w.k - on.n[0] * 40 * w.k, w.cy + stand.y * w.k - on.n[1] * 40 * w.k, 120 * w.k, 0.5 * smooth(0.2, 1.4, t));
   captain(ctx, w, stand);
 }

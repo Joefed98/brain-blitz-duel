@@ -2181,6 +2181,14 @@ const rooftopSummary: SummaryBuilder = (result) => {
 };
 
 const flipSummary: SummaryBuilder = (result) => {
+  // flipRev 19, the lava sprint: home and its time, or how far, and the skills used.
+  if (result.extra?.["raceSeconds"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0), some = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+    return {
+      summary: result.extra["finished"] === true ? `Home in ${x("raceSeconds").toFixed(1)}s` : `${x("way")}% of the way`,
+      detail: [`${some(x("lates"), "late leap")}, ${some(x("smashes"), "smash", "smashes")}, ${some(x("slides"), "slide")}`, x("hits") === 0 ? "No stumbles" : some(x("hits"), "stumble")],
+    };
+  }
   // flipRev 16, the cave of gates.
   if (result.extra?.["clean"] !== undefined) {
     const golds = Number(result.extra["golds"] ?? 0);

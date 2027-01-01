@@ -121,7 +121,7 @@ const moves = (s: FlipState) =>
   ok((generatePuzzle("flip") as any).flipRev === FLIP_REV_FLOW + 1 && flipGameFor(FLIP_REV_FLOW + 1) === flipGameFor(FLIP_REV_FLOW) && FLIP_REV_FLOW === FLIP_REV_STD + 1, "rooms deal flipRev 12, flipRev 11's game (flipRev 10 before 3 Nov 2026; flipRev 13 since 15 Nov 2026)");
   pinFlipPreGrace(was);
 }
-ok(LIVE_BANDS.flip.rev === 18 && LIVE_BANDS.flip.std?.rev === 18, "the help reads flipRev 18's own spec (the cave that stands still)");
+ok(LIVE_BANDS.flip.rev === 19 && LIVE_BANDS.flip.std?.rev === 19, "the help reads flipRev 19's own spec (the lava sprint)");
 ok(JSON.stringify(FLIP_V11_BAND_CURVE.units) === JSON.stringify([0, 120]) && JSON.stringify(FLIP_V11_BAND_CURVE.points) === JSON.stringify([0, 100]), "the help's curve is the straight line 0 → 0, 120 → 100");
 ok(ROUND_MAX.flip === 200, "ROUND_MAX: Roofbound is 200");
 ok(flipWorldHFor(FLIP_REV_FLOW) === FLIP_V8_WORLD_H, "flipRev 11 plays in flipRev 8's 730 px world");
@@ -145,7 +145,7 @@ ok(FLIP_V11.parts.reduce((a, p) => a + p.max, 0) === 200 && FLIP_V11_SAVE_COST =
   ok(hasScorePart(score, "Perfect landings", 60) && score.includes("12 for each perfect landing") && hasScorePart(score, "Double flips", 20) && hasScorePart(score, "Flow streak", 20) && score.endsWith("Total 200."), `the help states every feature and the 200: ${score}`);
   ok(!/gold star|Star trails up to|Time survived/.test(score), "the help no longer pays stars, trails or time survived");
   const all = help.how.map((l) => `${l.action} ${l.detail}`).join(" ");
-  ok(/Gold landings: twelve gates/.test(all) && /The other way is always safe/.test(all) && /A crash loses that gate and your streak/.test(all) && !/PERFECT|flow streak|10 s/.test(all), "the help explains the gold landings, the safe way and what a crash costs (flipRev 16; no PERFECT, flow streak or 10 s)");
+  ok(/one surface is always left open/.test(all) && /A stumble takes his speed/.test(all) && /You are never out/.test(all) && !/PERFECT|flow streak|10 s/.test(all), "the help explains the open surface and what a stumble costs (flipRev 19; no PERFECT, flow streak or 10 s)");
   const intro = help.how.filter((l) => !l.helpOnly);
   ok(intro.length === 3 && intro.every((l) => `${l.action} ${l.detail}`.length <= 110), "the intro HOW in three short lines");
   ok(!/Grab gold stars/.test(all), "the intro no longer asks for gold stars");

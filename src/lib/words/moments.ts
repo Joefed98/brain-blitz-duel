@@ -100,7 +100,7 @@ export const PERFECT_MOMENTS = {
   skyline: { name: "Perfect in the wind", kept: true },
   ricochet: { name: "Flow", kept: true },
   bastion: { name: "Wall held", kept: true },
-  flip: { name: "Perfect", kept: true },
+  flip: { name: "Late leap", kept: false },
   orbit: { name: "Perfect orbit", kept: true },
   nightshift: { name: "Clean sweep", kept: false },
   swing: { name: "Over the lava", kept: true },

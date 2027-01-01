@@ -1,3 +1,5 @@
+import { FR_RUN } from "@/lib/arcade/flipRace";
+import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { speedPreRedesignPinned } from "./speedRedesign";
 import { puzzlesALive, puzzlesANumbersLive } from "./puzzlesA";
 import { speedPreAgreedPinned } from "./speedGameplay";
@@ -2776,23 +2778,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: "The longer you last, the more you score – the full minute is {max}.",
     },
+    // The lava sprint (flipRev 19, 1 Jan 2027; docs/arcade-standard/flip.md "flipRev 19").
     flip: {
-      goal: "Get through the cave’s 40 gates without a crash.",
+      goal: "Get out of the cave in 90 seconds.",
       how: [
-        { action: "Tap", detail: "to cross to the opposite wall." },
-        { action: "Swipe", detail: "left or right, up or down, at the wall you want." },
-        { action: "Follow the lit way.", detail: "Blue is safe. The gold in a gate pays extra, and turns the next one harder." },
-        { action: "Gates:", detail: "each one leaves a way through. In the air, everything passes under you: only what you land on or run into can hurt.", helpOnly: true },
-        { action: "What you jump from", detail: "decides the jump. Stone is the normal one.", helpOnly: true },
-        { action: "Crystal (blue)", detail: "makes the crossing about twice as quick.", helpOnly: true },
-        { action: "Rough rock (grey)", detail: "keeps you in the air twice as long, enough to pass over a bed of spikes on every wall.", helpOnly: true },
-        { action: "Crumbling rock (tan, with cracks)", detail: "breaks under you after three quarters of a second.", helpOnly: true },
-        { action: "Gold landings:", detail: "twelve gates have a second, harder way through: a short gold stretch between two rows of spikes. Land on it, then leave before it ends. The other way is always safe.", helpOnly: true },
-        { action: "A turned gate:", detail: "touch a gold landing and the next gate turns. Its open wall shuts and another opens, and its last row ends on a second gold landing. Leave the gold alone and that gate stays one long open wall. Crash before you are clear of the first gate and the next one turns back.", helpOnly: true },
-        { action: "A moment’s grace:", detail: "a press just before you land is kept, and one just after your boots touch spikes still saves you.", helpOnly: true },
-        { action: "A crash", detail: "loses that gate and your streak, then carries you to a wall that is clear at the next gate. You are never out.", helpOnly: true },
-        { action: "On a computer:", detail: "Space flips across, and each arrow key goes to its own wall.", helpOnly: true },
-        { action: "Levels:", detail: "Easy leaves two walls clear at about a third of the gates, with no rough or crumbling rock. Normal keeps to spikes, lava and crystal. Hard and Expert add rough and crumbling rock, nearly always leave one, change it more often inside a gate and make the gold shorter.", helpOnly: true },
+        { action: "Tap a surface", detail: "and he leaps to it. Hold his own to slide under a low bar." },
+        { action: "Leap late,", detail: "in the last stride before a danger, for a kick of speed." },
+        { action: "Run on crystal", detail: "to charge up, then leap at cracked rock to smash it." },
+        { action: "Speed", detail: "climbs for as long as you run clean. In the air it falls a little, so leap when you need to, not all the time.", helpOnly: true },
+        { action: "What is dangerous glows", detail: "before he gets there, brighter as it nears. Spikes, lava, fire, boulders and walls of rock all throw him down, and one surface is always left open, or has only a low bar to slide under.", helpOnly: true },
+        { action: "The late leap:", detail: "the closer the danger when you leave, the bigger the kick. Leave too late and it is a stumble.", helpOnly: true },
+        { action: "Crystal (blue)", detail: "carries him fastest, and faster the further he stays on one vein. Rough rock (broken and grey) drags him back.", helpOnly: true },
+        { action: "The charge:", detail: "the ring round him fills on crystal. Once it is full it stays full until he leaps at cracked rock: the leap turns into a dash, the rock breaks, and the speed holds for four seconds. An ordinary leap never spends it.", helpOnly: true },
+        { action: "The slide:", detail: "keep your finger down on the surface he is on, and lift it to stand up again. A slide builds no speed.", helpOnly: true },
+        { action: "A stumble", detail: `takes his speed and costs ${FR_RUN.hold / 60} seconds on the ground, a little longer each time, up to ${FR_RUN.holdMost / 60}. Nothing can touch him for a moment after it. You are never out.`, helpOnly: true },
+        { action: "Tap early", detail: "if you like: a tap while he is in the air is kept until he lands.", helpOnly: true },
+        { action: "The cave", detail: "is the same for everyone in the room, and a new one every round.", helpOnly: true },
+        { action: "On a computer:", detail: "Q and E are the roof, A and D the walls, Z and C the floor, and Space slides. The arrow keys work too.", helpOnly: true },
+        { action: "Levels:", detail: `a row shuts ${FR_LEVELS.easy.shut} of the six surfaces on Easy, ${FR_LEVELS.normal.shut} on Normal and Hard, and ${FR_LEVELS.expert.shut} on Expert. Each level up is faster, with the rows closer together and a longer cave.`, helpOnly: true },
       ],
       score: liveStdHelp("flip"),
     },
@@ -3558,7 +3561,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   burst: { goal: "Clear five waves of atoms.", how: "Hold low to move, tap high to fire." },
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
   nightshift: { goal: "Take the gold from three floors and reach the van.", how: "Tap a tile to walk there; keep out of the light." },
-  flip: { goal: "Get through the cave’s 40 gates without a crash.", how: "Swipe at the wall you want. Tap to flip across." },
+  flip: { goal: "Get out of the cave in 90 seconds.", how: "Tap a surface to leap to it. Hold his own to slide." },
   swing: { how: "Hold to grab, let go to fly." },
   // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
   balltrack: { how: "Tap paddles, then press Go." },

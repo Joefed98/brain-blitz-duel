@@ -59,6 +59,7 @@ import { isRaceState } from "./orbitRace";
 import { isSwingRaceState, swingRaceStdParts } from "./swingRace";
 import { ORBIT_TOTAL } from "./orbit";
 import { caveStdParts, isCave } from "./flipCave";
+import { frStdParts, isFrState } from "./flipRace";
 
 /** "1 gate" / "3 gates" (or the plural given). */
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -67,9 +68,11 @@ const of = (got: number, total: number, many: string) => `${got} of ${total} ${m
 /** Ticks as seconds, one decimal, "45.2 s". */
 const secs = (ticks: number) => `${(Math.max(0, ticks) / 60).toFixed(1)} s`;
 
-/* ---- Roofbound: flipRev 11, 12 and 13 (states carry `flow`; 13 also `grace`) ---- */
+/* ---- Roofbound: flipRev 19 (the lava sprint), 16 to 18 (the gates), and 11, 12 and 13 (states carry `flow`; 13 also `grace`) ---- */
 
 function flipParts(s: FlipState): StdPart[] | null {
+  const race: unknown = s;
+  if (isFrState(race)) return frStdParts(race);
   if (isCave(s)) return caveStdParts(s);
   if (!s.flow) return null;
   // flipRev 13 (grace): every crash costs 10 s of clean time and none ends the run.

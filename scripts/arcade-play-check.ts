@@ -250,6 +250,14 @@ const EXTRACT = String.raw`
     }
     case "flip": {
       const lift = s.rev === 2 ? 18 : 14, F = m.flip;
+      // flipRev 19 (1 Jan 2027, the lava sprint): where he stands on the screen's own six surfaces, or is between two of them; a stumble can throw him next door.
+      if (s.fr) {
+        const V = m.flipView, w = V.frWay({ width: 390, height: 792 }), at = V.frPoint(w, s.lane, 0);
+        const f = s.to >= 0 ? (s.tick - s.t0) / (s.t1 - s.t0) : 0, to = s.to >= 0 ? V.frPoint(w, s.to, 0) : at;
+        P.push(["runner", at.x + (to.x - at.x) * f, at.y + (to.y - at.y) * f]);
+        reset = String(s.hits);
+        break;
+      }
       // flipRev 8: the cave's height changes along the run, so the drawn point comes from the game's own geometry.
       if (s.exp || s.cave) { P.push(["runner", 0, F.flipRunnerPoint(s).y]); break; }
       const target = s.side === 0 ? F.FLIP_FLOOR_Y - lift : F.FLIP_CEIL_Y + lift;
@@ -1128,12 +1136,12 @@ async function playOne(browser: import("playwright").Browser, origin: string, ga
         const w = window as unknown as Record<string, unknown>;
         w.__extract = (0, eval)(src);
         const imp = (p: string) => import(/* @vite-ignore */ p);
-        const [cross, slice, flip, snake, bt, curlingRenderer] = await Promise.all([
-          imp("/src/lib/arcade/cross.ts"), imp("/src/lib/arcade/slice.ts"), imp("/src/lib/arcade/flip.ts"),
+        const [cross, slice, flip, flipView, snake, bt, curlingRenderer] = await Promise.all([
+          imp("/src/lib/arcade/cross.ts"), imp("/src/lib/arcade/slice.ts"), imp("/src/lib/arcade/flip.ts"), imp("/src/lib/arcade/flipRaceView.ts"),
           imp("/src/lib/arcade/snake.ts"), imp("/src/lib/arcade/ballTrackArt.renderer.ts"), imp("/src/lib/arcade/curling.renderer.ts"),
         ]);
         // Only turned tiles (state.turned) can swing a marble, so every cell may count as rotatable here.
-        w.__mods = { cross, slice, flip, snake, bt, curlingRenderer, btRot: { has: () => true } };
+        w.__mods = { cross, slice, flip, flipView, snake, bt, curlingRenderer, btRot: { has: () => true } };
         w.__arcadeLog = { game: g, frames: [], errors: [] };
         w.__frameGaps = [];
       }, { src: EXTRACT, g: game });

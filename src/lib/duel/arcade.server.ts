@@ -170,6 +170,9 @@ import { flight12DealSeed } from "./flightDealV12.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { swerveDealSeedV4 } from "./swerveDealV4.server";
 import { swerveDealSeedV5 } from "./swerveDealV5.server";
+import { flipDealV19 } from "./flipDealV19.server";
+import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
+import { frLevelOf } from "@/lib/arcade/flipRaceLevels";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
@@ -210,6 +213,7 @@ import type {
   HotFloorPuzzleData,
   StroopPuzzleData,
 } from "./types";
+import { FLIP_RACE_TIME_MS } from "./types";
 
 /** A fresh 32-bit seed from the platform CSPRNG. */
 export function arcadeSeed(): number {
@@ -982,6 +986,12 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   // Checks written for flipRev 12 pin it (pinFlipPreGrace).
   // flipRev 16 (22 Dec 2026, docs/gameplay/games/flip.md): the cave of forty gates, from its own proved deal (flipDealV16.server.ts).
   // flipRev 17 (26 Dec 2026): the paired gates (a gold landing turns the next gate), from its own proved deal (flipDealV17.server.ts).
+  // flipRev 19 (1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): the lava sprint. Its own proved deal (flipDealV19.server.ts)
+  // gives the cave and its proved best run, which the time points are measured against. Any older pin deals as it did.
+  if (!(["flipPreRace", "flipPrePairs", "flipPreCave", "flipPreCorridor", "flipPreLadder", "flipPreGrace", "actionPreFeel"] as const).some((p) => dealPinned(p))) {
+    const cave = flipDealV19(frLevelOf(level), arcadeSeed());
+    return { type: "flip", seed: cave.seed, flipRev: FLIP_REV_RACE, best: cave.best, timeLimitMs: FLIP_RACE_TIME_MS };
+  }
   if (!(["flipPreCave", "flipPreCorridor", "flipPreLadder", "flipPreGrace"] as const).some((p) => dealPinned(p)))
     // flipRev 18 (30 Dec 2026): the cave that stands still, from its own proved deal.
     return !dealPinned("actionPreFeel") && !dealPinned("flipPrePairs")
@@ -999,6 +1009,11 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   if (!dealPinned("flipPreCorridor") && !dealPinned("flipPreLadder")) return { type: "flip", seed: arcadeSeed(), flipRev: 15 };
   if (isFlipLevel(level)) return { type: "flip", seed: flipLadderDealSeed(level, arcadeSeed()), flipRev: FLIP_REV_LADDER };
   return { type: "flip", seed: flipDealSeedV13(arcadeSeed()), flipRev: FLIP_REV_GRACE };
+}
+
+/** Checks written for flipRev 18: deal the cave of gates as before the lava sprint (returns the previous setting). */
+export function pinFlipPreRace(on: boolean): boolean {
+  return setDealPin("flipPreRace", on);
 }
 
 /** Checks written for flipRev 16: deal the cave of forty gates as before the paired gates (returns the previous setting). */

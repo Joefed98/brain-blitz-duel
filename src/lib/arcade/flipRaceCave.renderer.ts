@@ -154,7 +154,7 @@ void main() {
   vec3 hot = mix(vec3(1.,.36,.06), vec3(1.,.80,.36), smoothstep(110., 4., length(p))); c = mix(c, hot, far * .80 * (kind == 1 && !sea ? .72 : 1.)); c += glow;
   c *= 1. - .62 * smoothstep(1., 2.5, rho); c += vec3(1.,.55,.2) * exp(-length(p) / 34.) * .75;
   if (uDay > 0.) { vec3 sky = mix(vec3(1.,.97,.86), vec3(.74,.90,1.), smoothstep(-40., 60., -p.y / max(.05, sOf(uMouth)) * .4)); float out_ = z > uMouth ? 1. : 0.; c = mix(c, sky, out_); c = mix(c, c * .75 + vec3(.95,.86,.62) * .8, (1. - out_) * uDay * (.25 + .75 * exp(-max(0., uMouth - z) / 14.))); }
-  c = mix(c, c * vec3(.86,1.02,1.18), uHeat * .25); c = mix(c, c * vec3(.62,.92,1.25) + vec3(.0,.05,.14) * smoothstep(.5, 2.2, rho), uBurn * .7);
+  c = mix(c, c * vec3(.86,1.02,1.18), uHeat * .25); c = mix(c, c * vec3(.62,.92,1.25) + vec3(.0,.05,.14) * smoothstep(.5, 2.2, rho), uBurn * .42);
   c *= 1. - uDark * .82; c += vec3(.45,.07,.0) * uDark * .35 * smoothstep(0., 300., p.y);
   o = vec4(pow(clamp(c, 0., 1.), vec3(.94)), 1.);
 }`;

@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 186 | 0 | 1593 | 1779 |
+| game event | 186 | 0 | 1602 | 1788 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 108 | 112 |
 | UI tap | 3 | 0 | 74 | 77 |
-| ambience | 0 | 1 | 29 | 30 |
+| ambience | 0 | 1 | 32 | 33 |
 | room moment | 0 | 0 | 85 | 85 |
-| replay | 0 | 0 | 220 | 220 |
-| **all** | 465 | 1 | 2587 | 3053 |
+| replay | 0 | 0 | 224 | 224 |
+| **all** | 465 | 1 | 2603 | 3069 |
 
 ## Silent and placeholder cues
 
@@ -1726,6 +1726,10 @@ Grouped by game or screen.
 | `flip.saved` | A crash saved by a checkpoint: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flip.saved` | 250 | replay | `flip.saved` |
 | `flip.speed-zone` | Into a speed zone: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flip.speed-zone` | 250 | replay | `flip.speed-zone` |
 | `flip.sweet-spot` | A sweet landing on a roof's sweet spot: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flip.sweet-spot` | 250 | replay | `flip.sweet-spot` |
+| `flip.late-leap` | A late leap: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flip.late-leap` | 250 | replay | `flip.late-leap` |
+| `flip.rock-smashed` | A dash through a wall of rock: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flip.rock-smashed` | 250 | replay | `flip.rock-smashed` |
+| `flip.bar-slid` | A slide under a bar: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flip.bar-slid` | 250 | replay | `flip.bar-slid` |
+| `flip.out-of-the-cave` | Out of the cave: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flip.out-of-the-cave` | 250 | replay | `flip.out-of-the-cave` |
 | `swing.distance` | Distance (every 100 m): the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swing.distance` | 250 | replay | `swing.distance` |
 | `swing.star` | Star: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swing.star` | 250 | replay | `swing.star` |
 | `swing.dodged` | Stalactite dodged: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swing.dodged` | 250 | replay | `swing.dodged` |
@@ -4121,7 +4125,19 @@ Grouped by game or screen.
 | `flip.flip` | Roofbound: Gravity flips [arcade.md] |  | 20–60 | recorded sound | `flip.flip` | 330 | game event | `flip.flip` |
 | `flip.flipUp` | Roofbound: Gravity flips and the runner rises to the roof (flipRev 11–13; the Action overhaul, Joe's file to come) [arcade.md] |  | 10–30 | recorded sound | `arc_gravity_flip` (shared) | 300 | game event | `flip.flipUp` |
 | `flip.flipDown` | Roofbound: Gravity flips and the runner drops to the floor (flipRev 11–13; Joe's file to come) [arcade.md] |  | 10–30 | recorded sound | `arc_gravity_flip` (shared) | 300 | game event | `flip.flipDown` |
+| `flip.leap` | Roofbound: The sprint: he leaps to the surface touched [arcade.md] |  | 25–55 | recorded sound | `arc_gravity_flip` (shared) | 330 | game event | `flip.leap` |
+| `flip.lastStride` | Roofbound: The sprint: the last stride before the danger ahead of him begins (a library stand-in until Joe's recording) [arcade.md] |  | 20–60 | recorded sound | `flip.lastStride` | 405 | game event | `flip.lastStride` |
+| `flip.lateLeap` | Roofbound: The sprint: a late leap pays its speed (a library stand-in until Joe's recording) [arcade.md] |  | 5–45 | recorded sound | `flip.lateLeap` | 388 | game event | `flip.lateLeap` |
+| `flip.charged` | Roofbound: The sprint: the crystal charge is full (a library stand-in until Joe's recording) [arcade.md] |  | 2–8 | recorded sound | `flip.charged` | 468 | game event | `flip.charged` |
+| `flip.dash` | Roofbound: The sprint: a full charge turns a leap at cracked rock into a dash [arcade.md] |  | 0–8 | recorded sound | `arc_laser_beam` (shared) | 420 | game event | `flip.dash` |
+| `flip.smash` | Roofbound: The sprint: the rock breaks [arcade.md] |  | 0–8 | recorded sound | `arc_crash` (shared) | 600 | game event | `flip.smash` |
+| `flip.smashRock` | Roofbound: The sprint: the pieces of it fall, under the break (a library stand-in until Joe's recording) [arcade.md] |  | 0–8 | recorded sound | `flip.smashRock` | 528 | game event | `flip.smashRock` |
+| `flip.underBar` | Roofbound: The sprint: a low bar goes by over a slide (a library stand-in until Joe's recording) [arcade.md] |  | 0–10 | recorded sound | `flip.underBar` | 238 | game event | `flip.underBar` |
+| `flip.stumble` | Roofbound: The sprint: he hits something and goes down [arcade.md] |  | 0–10 | recorded sound | `arc_crash` (shared) | 420 | game event | `flip.stumble` |
 | `music.flip` | Roofbound: music_flip |  | loop | recorded sound | `music_flip` | loop | music | `music_flip` |
+| `flip.wind` | Roofbound: Air past his ears over 12 m/s (loop; its note climbs with his speed) (a library stand-in until Joe's recording) [roofbound.md] |  | loop | recorded sound | `flip.wind` | loop | ambience | `flip.wind` |
+| `flip.crystalRun` | Roofbound: Running on crystal while the charge fills (loop; its note climbs with the charge) (a library stand-in until Joe's recording) [roofbound.md] |  | loop | recorded sound | `flip.crystalRun` | loop | ambience | `flip.crystalRun` |
+| `flip.slideScrape` | Roofbound: The slide (loop) (a library stand-in until Joe's recording) [roofbound.md] |  | loop | recorded sound | `flip.slideScrape` | loop | ambience | `flip.slideScrape` |
 | `flip.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `flip.finish.win` | 1000 | success sting | `flip.finish.win` |
 | `flip.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `flip.sting.win` | 200 | game event | `flip.sting.win` |
 | `flip.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `flip.finish.loss` | 1000 | success sting | `flip.finish.loss` |
@@ -4806,7 +4822,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `time_up` | effects | `time_up` | 1200 |
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
-| `arc_crash` | effects | `bringdown.hit`, `flail.bossHit`, `swing.crash`, `junction.crash`, `onebolt.crack`, `orbit.crash`, `outpost.fall`, `flip.crash`, `slice.bomb`, `swerve.hullBreached`, `reactor.meltdown`, `tilt.pitFall` | 200 |
+| `arc_crash` | effects | `bringdown.hit`, `flail.bossHit`, `swing.crash`, `junction.crash`, `onebolt.crack`, `orbit.crash`, `outpost.fall`, `flip.crash`, `flip.smash`, `flip.stumble`, `slice.bomb`, `swerve.hullBreached`, `reactor.meltdown`, `tilt.pitFall` | 200 |
 | `arc_pickup` | effects | `pastlives.cell`, `sender.catch`, `flip.starTaken`, `flip.trailStar`, `swallow.eat` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `sender.lift`, `arc_thruster` | 160 |
@@ -4836,12 +4852,12 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_rainbow` | effects | `arc_rainbow` | 910 |
 | `arc_rope_cut` | effects | `snip.cut` | 230 |
 | `arc_grapple` | effects | `swing.grapple`, `arc_grapple` | 450 |
-| `arc_gravity_flip` | effects | `flip.flipUp`, `flip.flipDown`, `arc_gravity_flip` | 330 |
+| `arc_gravity_flip` | effects | `flip.flipUp`, `flip.flipDown`, `flip.leap`, `arc_gravity_flip` | 330 |
 | `arc_hover_tap` | effects | `fragile.launch`, `bringdown.no`, `arc_hover_tap` | 110 |
 | `arc_gem_match` | effects | `fragile.smash`, `arc_gem_match` | 400 |
 | `arc_ketchup` | effects | `arc_ketchup` | 230 |
 | `arc_knife_slice` | effects | `slice.cut` | 300 |
-| `arc_laser_beam` | effects | `hitme.fire`, `onebolt.launch`, `arc_laser_beam` | 370 |
+| `arc_laser_beam` | effects | `hitme.fire`, `onebolt.launch`, `flip.dash`, `arc_laser_beam` | 370 |
 | `arc_multiball` | effects | `hitme.allGuns`, `arc_multiball` | 64 |
 | `arc_mustard` | effects | `arc_mustard` | 410 |
 | `arc_slice_combo` | effects | `slice.comboUp` | 721 |
@@ -5219,6 +5235,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `flip.saved` | effects | `flip.saved` | 409 |
 | `flip.speed-zone` | effects | `flip.speed-zone` | 409 |
 | `flip.sweet-spot` | effects | `flip.sweet-spot` | 409 |
+| `flip.late-leap` | effects | `flip.late-leap` | 409 |
+| `flip.rock-smashed` | effects | `flip.rock-smashed` | 409 |
+| `flip.bar-slid` | effects | `flip.bar-slid` | 409 |
+| `flip.out-of-the-cave` | effects | `flip.out-of-the-cave` | 409 |
 | `swing.distance` | effects | `swing.distance` | 409 |
 | `swing.star` | effects | `swing.star` | 409 |
 | `swing.dodged` | effects | `swing.dodged` | 409 |
@@ -6008,6 +6028,14 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `rally.lifeLost` | effects | `rally.lifeLost` | 475 |
 | `rally.serve` | effects | `rally.serve` | 228 |
 | `rally.spinShot` | effects | `rally.spinShot` | 472 |
+| `flip.wind` | effects | `flip.wind` | 1307 |
+| `flip.crystalRun` | effects | `flip.crystalRun` | 1988 |
+| `flip.slideScrape` | effects | `flip.slideScrape` | 2177 |
+| `flip.lateLeap` | effects | `flip.lateLeap` | 388 |
+| `flip.lastStride` | effects | `flip.lastStride` | 405 |
+| `flip.charged` | effects | `flip.charged` | 468 |
+| `flip.smashRock` | effects | `flip.smashRock` | 528 |
+| `flip.underBar` | effects | `flip.underBar` | 238 |
 | `flip.flip` | effects | `flip.flip` | 255 |
 | `flip.respawn` | effects | `flip.respawn` | 475 |
 | `flip.land` | effects | `flip.land` | 168 |

@@ -58,6 +58,7 @@ import { bastionTankCheckpoint, BASTION_REV_TANK } from "./bastionTank";
 import { isValley, valleyCheckpoint } from "./bastionValley";
 import { roofCheckpoint } from "./rooftop";
 import { flipCheckpoint } from "./flip";
+import { frCheckpoint, isFrState } from "./flipRace";
 import { juncCheckpoint } from "./junction";
 import { inkCheckpoint } from "./inkBridge";
 import { burstCheckpoint } from "./burst";
@@ -150,7 +151,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   // bastionRev 2's state carries `rev`; the original Bastion's has none.
   bastion: (state: { rev?: number }) => (isValley(state) ? valleyCheckpoint(state) : (state.rev ?? 0) >= BASTION_REV_TANK ? bastionTankCheckpoint(state as never) : basCheckpoint(state as never)),
   rooftop: roofCheckpoint,
-  flip: flipCheckpoint,
+  flip: (s: any) => (isFrState(s) ? frCheckpoint(s) : flipCheckpoint(s)),
   junction: juncCheckpoint,
   inkbridge: inkCheckpoint,
   burst: burstCheckpoint,

@@ -101,7 +101,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   tripeaks: (p) => recipe("tripeaks", p),
   fivehands: (p) => recipe("fivehands", p),
   rummy: (p) => recipe("rummy", p),
-  flip: async (_p, l, s) => ({ events: full((await import("../../flip-cave-oracle")).caveSolve(s, l)!.events) }),
+  flip: async (_p, l, s) => ({ events: full((await import("../../flip-race/best")).bestRun(l as never, s)) }),
   swing: async (p) => {
     const { swingRaceInit, SWING_REV_HERO } = await import("../../../src/lib/arcade/swingRace");
     return { events: full((await import("../../swing-race-oracle")).swingRacePlan(swingRaceInit(p.seed, puzzleLevel(p) as never, SWING_REV_HERO)).events) };

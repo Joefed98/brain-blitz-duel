@@ -583,6 +583,11 @@ if (FIRST_PART) {
       (s) => ({ ...s, saves: (s.saves ?? 0) + 1 }),
       (s) => ({ ...s, tick: s.v8.zones[0] + 1 }),
       (s) => ({ ...s, sweetGot: (s.sweetGot ?? 0) | 1, sweetT: s.tick }),
+      // The lava sprint (flipRev 19, 1 Jan 2027): a late leap, a rock smashed, a slide, out of the cave.
+      (s) => ({ ...s, fr: 19, lates: 1 }),
+      (s) => ({ ...s, fr: 19, smashes: 1 }),
+      (s) => ({ ...s, fr: 19, slides: 1 }),
+      (s) => ({ ...s, fr: 19, done: s.tick }),
     ],
     swing: [
       (s) => ({ ...s, maxX: s.maxX + 100 * 256 * 40 }),

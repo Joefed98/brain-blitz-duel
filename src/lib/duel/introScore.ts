@@ -235,7 +235,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
     beat: "Hit notes on the beat; five choices pay up to 6 on Standard, 10 on Advanced. Up to {max}.",
     wavefront: "Five waves 150, gunship 20, mothership 20, speed 10. Up to {max}.",
-    flip: "Score 3 for each clean gate, and 4 more for a gold landing. Up to {max}.",
+    flip: "Get out of the cave for 150, and beat the clock for 50 more. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
     inkbridge: "Pot every coin; points for using little ink and for finishing fast. Up to {max}.",
     burst: "Clear all five waves; clear speed adds 30, accuracy 20. Up to {max}.",
