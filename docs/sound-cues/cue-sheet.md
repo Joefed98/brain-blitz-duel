@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 186 | 0 | 1593 | 1779 |
+| game event | 186 | 0 | 1602 | 1788 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
-| fail sting | 4 | 0 | 108 | 112 |
+| fail sting | 4 | 0 | 109 | 113 |
 | UI tap | 3 | 0 | 74 | 77 |
-| ambience | 0 | 1 | 29 | 30 |
+| ambience | 0 | 1 | 31 | 32 |
 | room moment | 0 | 0 | 85 | 85 |
-| replay | 0 | 0 | 220 | 220 |
-| **all** | 465 | 1 | 2587 | 3053 |
+| replay | 0 | 0 | 225 | 225 |
+| **all** | 465 | 1 | 2604 | 3070 |
 
 ## Silent and placeholder cues
 
@@ -1661,6 +1661,11 @@ Grouped by game or screen.
 | `swerve.lance` | The Lance fired: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.lance` | 250 | replay | `swerve.lance` |
 | `swerve.full-shards` | The core's shards reached: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.full-shards` | 250 | replay | `swerve.full-shards` |
 | `swerve.clean-run` | Through the field without a scratch: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.clean-run` | 250 | replay | `swerve.clean-run` |
+| `swerve.flip-and-burn` | A flip and burn: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.flip-and-burn` | 250 | replay | `swerve.flip-and-burn` |
+| `swerve.roll-paid` | A roll through rock: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.roll-paid` | 250 | replay | `swerve.roll-paid` |
+| `swerve.flip-paid` | A flip over a ridge: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.flip-paid` | 250 | replay | `swerve.flip-paid` |
+| `swerve.race-boost` | A boost: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.race-boost` | 250 | replay | `swerve.race-boost` |
+| `swerve.finish-ring` | Through the finish ring: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.finish-ring` | 250 | replay | `swerve.finish-ring` |
 | `outpost.wave-held` | A wave held: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `outpost.wave-held` | 250 | replay | `outpost.wave-held` |
 | `outpost.special-fired` | A special fired: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `outpost.special-fired` | 250 | replay | `outpost.special-fired` |
 | `outpost.outpost-held` | The outpost held: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `outpost.outpost-held` | 250 | replay | `outpost.outpost-held` |
@@ -4269,11 +4274,23 @@ Grouped by game or screen.
 | `swerve.shieldHit` | Swerve: The shield takes a hit [arcade.md] |  | 0–3 | recorded sound | `swerve.shieldHit` | 300 | game event | `swerve.shieldHit` |
 | `swerve.hullBreached` | Swerve: The hull breached: the run ends [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 600 | game event | `swerve.hullBreached` |
 | `swerve.cleanRun` | Swerve: Through the field without a scratch [arcade.md] |  | 0–1 | recorded sound | `arc_fair_sting` (shared) | 500 | game event | `swerve.cleanRun` |
+| `swerve.burn` | Swerve: The race: a flip and burn catches and throws the ship round [arcade.md] |  | 0–40 | recorded sound | `arc_thruster` (shared) | 700 | game event | `swerve.burn` |
+| `swerve.boost` | Swerve: The race: the boost lit [arcade.md] |  | 0–12 | recorded sound | `arc_laser_beam` (shared) | 900 | game event | `swerve.boost` |
+| `swerve.roll` | Swerve: The race: a roll begins [arcade.md] |  | 0–25 | recorded sound | `arc_thruster` (shared) | 420 | game event | `swerve.roll` |
+| `swerve.rollPaid` | Swerve: The race: a roll close to rock pays its speed [arcade.md] |  | 0–20 | recorded sound | `arc_pickup` (shared) | 380 | game event | `swerve.rollPaid` |
+| `swerve.flip` | Swerve: The race: a flip begins [arcade.md] |  | 0–12 | recorded sound | `arc_thruster` (shared) | 560 | game event | `swerve.flip` |
+| `swerve.flipPaid` | Swerve: The race: a flip close to rock pays its speed [arcade.md] |  | 0–10 | recorded sound | `arc_pickup` (shared) | 420 | game event | `swerve.flipPaid` |
+| `swerve.pass` | Swerve: The race: rock passes close by the hull (overlapping; the near miss of the older game until its own is recorded) [arcade.md] |  | 0–90 | recorded sound | `swerve.pass` | 300 | game event | `swerve.pass` |
+| `swerve.crash` | Swerve: The race: the ship hits rock and all its speed is gone [arcade.md] |  | 0–12 | recorded sound | `arc_crash` (shared) | 900 | fail sting | `swerve.crash` |
+| `swerve.back` | Swerve: The race: the hold after a hit ends and the ship flies again [arcade.md] |  | 0–12 | recorded sound | `arc_thruster` (shared) | 420 | game event | `swerve.back` |
+| `swerve.line` | Swerve: The race: through the finish ring [arcade.md] |  | 0–1 | recorded sound | `arc_fair_sting` (shared) | 1200 | game event | `swerve.line` |
 | `music.swerve` | Swerve (arcade, Action): music_swerve (music_swerve.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_swerve` | 54000 | music | `music_swerve` |
 | `swerve.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `swerve.finish.win` | 1000 | success sting | `swerve.finish.win` |
 | `swerve.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `swerve.sting.win` | 200 | game event | `swerve.sting.win` |
 | `swerve.finish.loss` |  [round-end.md] |  | 0–1 | recorded sound | `swerve.finish.loss` | 1000 | success sting | `swerve.finish.loss` |
 | `swerve.sting.loss` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `swerve.sting.loss` | 200 | game event | `swerve.sting.loss` |
+| `swerve.engine` | Swerve: The engine held on (loop; its note climbs with the speed, and it stops in a drift) (a library stand-in until Joe's recording) [swerve.md] |  | loop | recorded sound | `swerve.engine` | loop | ambience | `swerve.engine` |
+| `swerve.boosting` | Swerve: The boost burning, over the engine (loop) (a library stand-in until Joe's recording) [swerve.md] |  | loop | recorded sound | `swerve.boosting` | loop | ambience | `swerve.boosting` |
 
 ### Swish
 
@@ -4806,10 +4823,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `time_up` | effects | `time_up` | 1200 |
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
-| `arc_crash` | effects | `bringdown.hit`, `flail.bossHit`, `swing.crash`, `junction.crash`, `onebolt.crack`, `orbit.crash`, `outpost.fall`, `flip.crash`, `slice.bomb`, `swerve.hullBreached`, `reactor.meltdown`, `tilt.pitFall` | 200 |
-| `arc_pickup` | effects | `pastlives.cell`, `sender.catch`, `flip.starTaken`, `flip.trailStar`, `swallow.eat` | 100 |
+| `arc_crash` | effects | `bringdown.hit`, `flail.bossHit`, `swing.crash`, `junction.crash`, `onebolt.crack`, `orbit.crash`, `outpost.fall`, `flip.crash`, `slice.bomb`, `swerve.hullBreached`, `swerve.crash`, `reactor.meltdown`, `tilt.pitFall` | 200 |
+| `arc_pickup` | effects | `pastlives.cell`, `sender.catch`, `flip.starTaken`, `flip.trailStar`, `swallow.eat`, `swerve.rollPaid`, `swerve.flipPaid` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
-| `arc_thruster` | effects | `orbit.launch`, `sender.lift`, `arc_thruster` | 160 |
+| `arc_thruster` | effects | `orbit.launch`, `sender.lift`, `swerve.burn`, `swerve.roll`, `swerve.flip`, `swerve.back`, `arc_thruster` | 160 |
 | `arc_lose_life` | effects | `fragile.fade`, `bringdown.settle`, `bubble.reefLost`, `burst.lifeLost`, `flail.hurt`, `goldrush.hurt`, `hitme.land`, `onebolt.fizzle`, `onebolt.lost`, `pastlives.touch`, `pastlives.lastShield`, `sender.snap`, `swallow.tear`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `onebolt.wall`, `onebolt.post`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook` | 80 |
 | `arc_retro_note` | effects | `flail.wave`, `sender.open`, `sender.wave`, `arc_retro_note` | 90 |
@@ -4821,7 +4838,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_fair_thud` | effects | `wordsmith.empty`, `goldrush.rockLand`, `puckrush.buzzer`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `onebolt.hall`, `slipstream.bell`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `arc_fair_bucket` | 200 |
-| `arc_fair_sting` | effects | `bullseye.perfect`, `onebolt.wired`, `swerve.cleanRun`, `bintoss.perfect` | 300 |
+| `arc_fair_sting` | effects | `bullseye.perfect`, `onebolt.wired`, `swerve.cleanRun`, `swerve.line`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `hitme.pack`, `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren` | 600 |
 | `arc_wood_knock` | effects | `balltrack.stray`, `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `hitme.deal`, `sender.armour`, `bintoss.spinnerKnock` | 90 |
@@ -4841,7 +4858,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_gem_match` | effects | `fragile.smash`, `arc_gem_match` | 400 |
 | `arc_ketchup` | effects | `arc_ketchup` | 230 |
 | `arc_knife_slice` | effects | `slice.cut` | 300 |
-| `arc_laser_beam` | effects | `hitme.fire`, `onebolt.launch`, `arc_laser_beam` | 370 |
+| `arc_laser_beam` | effects | `hitme.fire`, `onebolt.launch`, `swerve.boost`, `arc_laser_beam` | 370 |
 | `arc_multiball` | effects | `hitme.allGuns`, `arc_multiball` | 64 |
 | `arc_mustard` | effects | `arc_mustard` | 410 |
 | `arc_slice_combo` | effects | `slice.comboUp` | 721 |
@@ -5128,6 +5145,11 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `swerve.lance` | effects | `swerve.lance` | 409 |
 | `swerve.full-shards` | effects | `swerve.full-shards` | 409 |
 | `swerve.clean-run` | effects | `swerve.clean-run` | 409 |
+| `swerve.flip-and-burn` | effects | `swerve.flip-and-burn` | 409 |
+| `swerve.roll-paid` | effects | `swerve.roll-paid` | 409 |
+| `swerve.flip-paid` | effects | `swerve.flip-paid` | 409 |
+| `swerve.race-boost` | effects | `swerve.race-boost` | 409 |
+| `swerve.finish-ring` | effects | `swerve.finish-ring` | 409 |
 | `stampede.perfect-split` | effects | `stampede.perfect-split` | 409 |
 | `stampede.wall-down` | effects | `stampede.wall-down` | 409 |
 | `stampede.last-wall` | effects | `stampede.last-wall` | 409 |
@@ -5844,6 +5866,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `swerve.nearMiss` | effects | `swerve.nearMiss` | 288 |
 | `swerve.lanceFire` | effects | `swerve.lanceFire` | 668 |
 | `swerve.shieldHit` | effects | `swerve.shieldHit` | 388 |
+| `swerve.engine` | effects | `swerve.engine` | 1332 |
+| `swerve.boosting` | effects | `swerve.boosting` | 1307 |
+| `swerve.pass` | effects | `swerve.pass` | 288 |
 | `swing.starTaken` | effects | `swing.starTaken` | 184 |
 | `swing.dragon` | effects | `swing.dragon` | 604 |
 | `skyline.perfect` | effects | `skyline.perfect` | 483 |

@@ -62,6 +62,8 @@ import { decodeHoverRun, replayHoverRun } from "./hover";
 import { decodeSwerveRun, replaySwerveRun } from "./swerve";
 import { decodeSwerve2Run, replaySwerve2Run } from "./swerve2";
 import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
+import { decodeSwerveRaceRun, replaySwerveRaceRun } from "./swerveRace";
+import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
 import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
@@ -1449,6 +1451,42 @@ function gradeUnderRev(
       break;
     }
     case "swerve": {
+      if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
+        // swerveRev 6 (31 Dec 2026, the space race): the stored course at the stored level; only the server's replay scores.
+        const replayStart = performance.now();
+        const run = replaySwerveRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        if (arcadeDiag.replayMs > 500)
+          console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+        const s = run.state;
+        isCorrect = run.finished;
+        correctCount = run.flown;
+        score = run.score;
+        extraDetail = {
+          swerveRev: puzzle.swerveRev,
+          finished: run.finished,
+          raceSeconds: run.raceSeconds,
+          flown: run.flown,
+          crashes: s.crashes,
+          burns: s.burns,
+          rolls: s.rolls,
+          flips: s.flips,
+          boosts: s.boosts,
+          passes: s.passes,
+          coursePts: run.coursePts,
+          timePts: run.timePts,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeSwerveRaceRun(answer).events.length,
+          claimedScore: decodeSwerveRaceRun(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_COMEBACK) {
         // swerveRev 2 (Swerve's comeback, 18 Dec 2026): the rock field at the deal's level; only the server's replay scores.
         const replayStart = performance.now();

@@ -2481,6 +2481,8 @@ export interface HoverPuzzleData {
 
 /** Both arcade runs are a fixed 60 seconds; the round clock adds three seconds. */
 export const SWERVE_TIME_MS = 63_000;
+/** Swerve's race (swerveRev 6, 31 Dec 2026): the 90 second clock and three of slack. */
+export const SWERVE_RACE_TIME_MS = 93_000;
 export const SKYLINE_TIME_MS = 63_000;
 /** How long a crash or a miss sits on screen before the run is submitted. */
 export const ARCADE_CRASH_FREEZE_MS = 800;
@@ -2489,8 +2491,12 @@ export interface SwervePuzzleData {
   type: "swerve";
   /** Drives every row of the course — identical for everyone in the room. */
   seed: number;
-  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); 5 = the gun fires by itself, the Lance pays by the cut (26 Dec 2026); absent = the five-lane runner. */
+  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); 5 = the gun fires by itself, the Lance pays by the cut (26 Dec 2026); 6 = the space race (31 Dec 2026, src/lib/arcade/swerveRace.ts); absent = the five-lane runner. */
   swerveRev?: number;
+  /** swerveRev 6: the course's proved best run (ticks), which the time points are measured against. */
+  best?: number;
+  /** swerveRev 6: the race's own clock (SWERVE_RACE_TIME_MS). */
+  timeLimitMs?: number;
   /** The level the comeback's field was dealt at (absent = Normal). */
   level?: "easy" | "hard" | "expert";
 }

@@ -24,6 +24,9 @@ import { FP_MARK, type FpState } from "./flight10";
 import { drawFlightReveal } from "./flight10.renderer";
 import { SV_MARK, SWERVE_REV_COMEBACK, type SvState } from "./swerve2";
 import { drawSwerveReveal } from "./swerve2.renderer";
+import { isSvrState, SWERVE_REV_RACE } from "./swerveRace";
+import { drawSvrReveal } from "./swerveRace.renderer";
+import { replaySwerveRaceRun } from "@/lib/duel/swerveRace";
 import { replaySwerve2Run } from "@/lib/duel/swerve2";
 import { swerveGame, SWERVE_WORLD_H, SWERVE_WORLD_W } from "./swerve";
 import { replaySwerveRun } from "@/lib/duel/swerve";
@@ -364,8 +367,9 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): the open space after the field, the ship close up and the run's pills
   // (reveal B, frame 06), 390 × 600; an older round draws its own lanes' final frame (390 × 560), as its sim left it.
   swerve: simple("#2ED3B7", SWERVE_WORLD_W, SWERVE_WORLD_H,
-    { draw: (ctx, state, size) => ((state as unknown as SvState).sv === SV_MARK ? drawSwerveReveal(ctx, state as unknown as SvState, size) : swerveGame.draw(ctx, state as never, size)) },
-    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level, p.swerveRev) as never) : (replaySwerveRun(seedOf(p), a) as never)),
+    // swerveRev 6 (31 Dec 2026, the space race): the ship where its run ended, and how it ended.
+    { draw: (ctx, state, size) => (isSvrState(state) ? drawSvrReveal(ctx, state, size) : (state as unknown as SvState).sv === SV_MARK ? drawSwerveReveal(ctx, state as unknown as SvState, size) : swerveGame.draw(ctx, state as never, size)) },
+    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? (replaySwerveRaceRun(seedOf(p), a, p.level, p.best) as never) : p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level, p.swerveRev) as never) : (replaySwerveRun(seedOf(p), a) as never)),
     undefined, undefined, (p) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? 600 : SWERVE_WORLD_H)),
   matchup: simple(GOLD, 390, 560, matchupGame, (p, a) => replayMatchupRun(seedOf(p), a, p.type === "matchup" ? p.matchupRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => matchupWorldHFor(p.type === "matchup" ? p.matchupRev : undefined)),
   breaker: {

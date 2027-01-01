@@ -342,6 +342,16 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `swerve.shieldHit` | Swerve | The shield takes a hit | `arc_clank` | 0–3 | 300 ms |
 | `swerve.hullBreached` | Swerve | The hull breached: the run ends | `arc_crash` | 0–1 | 600 ms |
 | `swerve.cleanRun` | Swerve | Through the field without a scratch | `arc_fair_sting` | 0–1 | 500 ms |
+| `swerve.burn` | Swerve | The race: a flip and burn catches and throws the ship round | `arc_thruster` (0.6) | 0–40 | 700 ms |
+| `swerve.boost` | Swerve | The race: the boost lit | `arc_laser_beam` (0.6) | 0–12 | 900 ms |
+| `swerve.roll` | Swerve | The race: a roll begins | `arc_thruster` (0.35) | 0–25 | 420 ms |
+| `swerve.rollPaid` | Swerve | The race: a roll close to rock pays its speed | `arc_pickup` (0.6) | 0–20 | 380 ms |
+| `swerve.flip` | Swerve | The race: a flip begins | `arc_thruster` (0.4) | 0–12 | 560 ms |
+| `swerve.flipPaid` | Swerve | The race: a flip close to rock pays its speed | `arc_pickup` (0.7) | 0–10 | 420 ms |
+| `swerve.pass` | Swerve | The race: rock passes close by the hull (overlapping; the near miss of the older game until its own is recorded) | `arc_thruster` (0.35) | 0–90 | 300 ms |
+| `swerve.crash` | Swerve | The race: the ship hits rock and all its speed is gone | `arc_crash` | 0–12 | 900 ms |
+| `swerve.back` | Swerve | The race: the hold after a hit ends and the ship flies again | `arc_thruster` (0.4) | 0–12 | 420 ms |
+| `swerve.line` | Swerve | The race: through the finish ring | `arc_fair_sting` | 0–1 | 1200 ms |
 | `outpost.heart` | Outpost | An orb reaches the outpost (a heart lost, with an `impact` haptic) | `arc_lose_life` (0.85) | 0–4 | 600 ms |
 | `outpost.fall` | Outpost | The outpost falls (the core snaps) | `arc_crash` (0.9) | 0–1 | 1200 ms |
 | `inkbridge.draw` | Rainbow Bridge | The first segment of each drawn stroke | `arc_rainbow` (0.6) | 10–30 | 910 ms |

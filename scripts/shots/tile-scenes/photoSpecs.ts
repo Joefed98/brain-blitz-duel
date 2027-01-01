@@ -255,7 +255,18 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 548, 390] },
   goldrush: { shot: "win", at: 700, cut: [85, 355, 240] },
   // Action
-  swerve: { cut: [90, 420, 300] },
+  // The race (swerveRev 6): the ship going into its course, rock on every side.
+  swerve: {
+    shot: "win",
+    at: 400,
+    cut: [25, 420, 340],
+    patch: {
+      "src/lib/arcade/swerveRace.renderer.ts": [
+        ["if (hudInWorld())", "if (false)"],
+        ["if (view.over < .45)", "if (false)"],
+      ],
+    },
+  },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
   pastlives: { shot: "win", at: 1700, cut: [40, 400, 330] },
   sender: { shot: "win", at: 1500, cut: [60, 130, 330] },

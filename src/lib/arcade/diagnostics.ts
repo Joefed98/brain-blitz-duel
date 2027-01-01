@@ -48,6 +48,7 @@ import { snakeCheckpoint } from "./snake";
 import { stdCheckpoint } from "./steady";
 import { swerveCheckpoint } from "./swerve";
 import { SV_MARK, svCheckpoint, type SvState } from "./swerve2";
+import { isSvrState, svrCheckpoint } from "./swerveRace";
 import { whackCheckpoint } from "./whack";
 import { tenDropCheckpoint } from "./tenDrop";
 import { wordfallCheckpoint } from "./wordfall";
@@ -141,7 +142,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   reactor: rcCheckpoint as never,
   snake: snakeCheckpoint,
   steady: stdCheckpoint,
-  swerve: (s: any) => (s && (s as SvState).sv === SV_MARK ? svCheckpoint(s) : swerveCheckpoint(s)),
+  swerve: (s: any) => (isSvrState(s) ? svrCheckpoint(s) : s && (s as SvState).sv === SV_MARK ? svCheckpoint(s) : swerveCheckpoint(s)),
   whack: whackCheckpoint,
   tendrop: tenDropCheckpoint,
   wordfall: wordfallCheckpoint,

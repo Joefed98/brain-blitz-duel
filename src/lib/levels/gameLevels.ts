@@ -76,6 +76,7 @@ import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
 import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
+import { SVR_LEVELS } from "@/lib/arcade/swerveRaceLevels";
 import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
 import { SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
 
@@ -1051,17 +1052,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...STAMPEDE_LEVELS.expert } },
     },
   },
-  // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the near-miss band (u),
-  // Easy's lock-on sight, splitting rocks, iron near misses, the decoys a wave, Hard's turning clusters and iron canyons,
-  // Expert's drifting rocks and debris storm. A copy of SV_LEVELS in src/lib/arcade/swerve2.ts (the sim reads its own;
-  // swerve2-check proves the two match). Each level deals from its own proved deal (swerveDealV5.server.ts); swerveRev 5's near-miss rocks are iron on Easy too.
-  swerve: {
-    levels: {
-      easy: { settings: { band: 14, lock: true, split: false, ironNear: false, decoys: 1, ironDecoys: 0, clusters: false, canyons: false, drift: false, storm: false } },
-      hard: { settings: { band: 8, lock: false, split: true, ironNear: true, decoys: 2, ironDecoys: 2, clusters: true, canyons: true, drift: false, storm: false } },
-      expert: { settings: { band: 6, lock: false, split: true, ironNear: true, decoys: 2, ironDecoys: 2, clusters: true, canyons: false, drift: true, storm: true } },
-    },
-  },
+  // Swerve's space race (swerveRev 6, 31 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 6"): the ship's speed, the slots, the
+  // bends, the ridges and how much rock stands in the way, from the race's own table. The older stamps read SV_LEVELS (swerve2.ts).
+  swerve: retroGameLevels(SVR_LEVELS),
   // Home Run (homerunRev 5, the Home Run and Top Bins overhaul, 15 Nov 2026): the innings' pitch speeds, balls in the
   // first 24 pitches, the Contact / Power windows, the PERFECT window, the curveball's bend and the fielders' reach.
   // A mirror of HR_LEVEL_SETTINGS in src/lib/arcade/homerunInnings.ts (the sim reads its own; homerun-innings-check

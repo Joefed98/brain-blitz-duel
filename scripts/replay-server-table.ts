@@ -17,6 +17,8 @@ import { replayBullseyeRun } from "../src/lib/duel/bullseye";
 import { replayFlight10Run } from "../src/lib/duel/flight10";
 import { BULLSEYE_REV_COMEBACK } from "../src/lib/arcade/flight10";
 import { replaySwerve2Run } from "../src/lib/duel/swerve2";
+import { replaySwerveRaceRun } from "../src/lib/duel/swerveRace";
+import { SWERVE_REV_RACE } from "../src/lib/arcade/swerveRace";
 import { replayMatchupRun } from "../src/lib/duel/matchup";
 import { replayBreakerRun } from "../src/lib/duel/breaker";
 import { replayPinballRun } from "../src/lib/duel/pinball";
@@ -93,8 +95,8 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev, p.level),
   bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev, p.level, p.swCalls),
   bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level, p.bullRev) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
-  // Swerve: only the comeback (swerveRev 2) has an engine replay.
-  swerve: (p, a) => replaySwerve2Run(p.seed, a, p.level, p.swerveRev),
+  // Swerve: the race (swerveRev 6) and the rock field (swerveRev 2 to 5) have an engine replay; the lane runner has none.
+  swerve: (p, a) => (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? replaySwerveRaceRun(p.seed, a, puzzleLevel(p), p.best) : replaySwerve2Run(p.seed, a, p.level, p.swerveRev),
   matchup: (p, a) => replayMatchupRun(p.seed, a, p.matchupRev),
   breaker: (p, a) => replayBreakerRun(p.seed, a, p.brkRev),
   pinball: (p, a) => replayPinballRun(p.seed, a, p.pinRev),

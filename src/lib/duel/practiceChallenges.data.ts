@@ -120,6 +120,8 @@ const allBar = (bar: number, ...conds: ChallengeCond[]): ChallengeGoal => ({ kin
 
 const FIN: ChallengeCond = { c: "finish" };
 const f = (path: string, op: CmpOp, v: number | string): ChallengeCond => ({ c: "field", path, op, v });
+/** Swerve: the space race's rule (swerveRev 6), and the rule the rock field's rounds were played under. */
+const swerveRace = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "swerveRev", from: 6, then, before });
 /** Hover: the flight race's rule (hoverRev 16), and the rule older rounds were played under. */
 const hoverRace = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "hoverRev", from: 16, then, before });
 /**
@@ -530,10 +532,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("stampede", "Over the top", "Get over all three walls.", "C", "finish", false, part("Walls", 50)),
   ch("stampede", "All present", "Pass every saw and mob without losing a man.", "C", "clean", false, part("Clean passes", 30)),
   ch("stampede", "Strength in numbers", "Score 175 on Hard.", "H", "maxout", false, score(175)),
-  // Swerve (swerve; swerveRev 5, 26 Dec 2026): shards 80 + near misses 50 + Lance breaks 50 + untouched 20.
-  ch("swerve", "Close shave", "Make 50 near misses.", "C", "maxout", false, part("Near misses", 50)),
-  ch("swerve", "Lance through", "Break 20 teal rocks with the Lance.", "C", "fullset", false, all(f("lanceBreaks", "gte", 20))),
-  ch("swerve", "Clean through", "Fly through the field on Hard without losing a shield.", "H", "clean", true, part("Untouched", 20)),
+  // Swerve (swerve; swerveRev 6, 31 Dec 2026, the space race: course 150 + time 50). Rounds on an older stamp keep the rule they were played under.
+  ch("swerve", "Close shave", "Fly close past 50 rocks in one race.", "C", "maxout", false, all(swerveRace(f("passes", "gte", 50), full("Near misses", 50)))),
+  ch("swerve", "Over and through", "Finish with five flips that paid.", "C", "fullset", false, all(swerveRace(f("flips", "gte", 5), f("lanceBreaks", "gte", 20)), swerveRace(f("finished", "eq", 1), f("lanceBreaks", "gte", 20))), "swerve.lance-through"),
+  ch("swerve", "Clean through", "Finish the course on Hard without a hit.", "H", "clean", true, all(swerveRace(f("crashes", "eq", 0), full("Untouched", 20)), swerveRace(f("finished", "eq", 1), full("Untouched", 20)))),
   // Pinball (pinball, pinRev 11 and 12): general table 40 + letters 25 + drop targets 20 + skill shots 15 + called ramps 30 + combinations 30 + multiball 15 + jackpots 25.
   ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 15), "pinball.multiball"),
   ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 25), "pinball.joulz"),

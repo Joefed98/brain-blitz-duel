@@ -70,8 +70,8 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   curling: [["Arrows", "target"], ["A D", "slide the stone"], ["I / O", "turn"], ["− / +", "set the power"], ["Enter", "throw"], ["Space (moving)", "brush"]],
   skyline: [["Space", "drop"]],
   snake: [["← → ↑ ↓", "turn"]],
-  // Swerve (swerveRev 5, 26 Dec 2026): free steering and the Lance; the gun fires by itself.
-  swerve: [["← → ↑ ↓", "steer"], ["Space", "Lance"], ["Shift", "Lance"]],
+  // Swerve (swerveRev 6, 31 Dec 2026): the space race.
+  swerve: [["← → ↑ ↓", "point the nose"], ["Hold Space", "engine; let go to drift"], ["A / D", "roll"], ["W", "flip"], ["S", "boost"]],
   stampede: [["← → / A D", "steer"], ["Space (hold)", "pack tight"], ["Let go", "fan out"], ["Mouse", "drag to steer, let go to fan out"]],
   swing: [["Space (hold)", "catch a vine, let go to fly"], ["↑ ↓", "shorter / longer vine"]],
   tilt: [["← → ↑ ↓", "lean the table"]],

@@ -240,7 +240,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
   // swerveRev 4 (22 Dec 2026, the agreed gameplay changes, docs/gameplay/games/swerve.md): the same parts on new targets.
   // swerveRev 5 (26 Dec 2026, the gun fires by itself): Shards 80, Near misses 50, Lance breaks 50, Untouched 20.
-  { type: "swerve", field: "swerveRev", rev: 5, batch: "Action" },
+  // swerveRev 6 (31 Dec 2026, the space race): Course 150, Time 50. Was rev: 5.
+  { type: "swerve", field: "swerveRev", rev: 6, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
   { type: "divide", field: "divideRev", rev: 2, batch: "Joulz" },
   // One Bolt and Hit Me (27 Dec 2026): born on the standard (Robots 130, First bolt 40, Speed 30; Ships 90, Twenty-ones 90, Unhurt 20).
@@ -297,11 +298,12 @@ const dir = new URL("./arcade-standard/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && f !== "entry.ts").sort();
 const entries: StdEntry[] = [];
 for (const f of files) {
-  const { entry: e, earlier } = (await import(new URL(f, dir).href)) as { entry?: StdEntry; earlier?: StdEntry };
+  const { entry: e, earlier } = (await import(new URL(f, dir).href)) as { entry?: StdEntry; earlier?: StdEntry | StdEntry[] };
   ok(!!e && f === `${e.type}.ts`, `${f}: exports \`entry\` for its own game`);
   if (e) entries.push(currentEntry(e));
   // A re-stamped game keeps the proofs of the revision before (its own `earlier` entry), as an archive.
-  if (earlier) historicalEntries.push(currentEntry(earlier));
+  // Swerve keeps two (swerveRev 6, 31 Dec 2026: rev 5's and rev 4's). Was: if (earlier) historicalEntries.push(currentEntry(earlier));
+  for (const e2 of earlier ? [earlier].flat() : []) historicalEntries.push(currentEntry(e2));
 }
 
 /* The roster: every game dealt on its standard revision has an entry; every entry is on the roster. */

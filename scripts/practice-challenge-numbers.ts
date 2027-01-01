@@ -24,7 +24,6 @@ import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { HITME_LEVELS, HITME_STD_SPEC } from "../src/lib/arcade/hitme";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { CVP, PAIRS_STD_SPEC } from "../src/lib/arcade/flipCave";
-import { SV5 } from "../src/lib/arcade/swerve2";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
@@ -272,9 +271,9 @@ function expectations(): Record<string, Expect> {
     // alleyRollRev 4 (22 Dec 2026) has one part, so the three read the stored counts (4 banks, 5 in a row, 5 gold cups).
     // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
     "alleyroll.hot-hand": { say: [[6, arBoardPoints(ALLEYROLL_REV_SUM, AR3_STREAK_AT)]], th: [[5, 5]] },
-    // Swerve (swerveRev 5, 26 Dec 2026): near misses against the live spec; 20 broken is five beams that pay in full.
-    "swerve.close-shave": { say: [[50, of("swerve", "Near misses")]] },
-    "swerve.lance-through": { say: [[20, (SV5.cutPays.length - 1) * (SV5.lanceMax / SV5.cutPays[4]!)]] },
+    // Swerve (swerveRev 6, 31 Dec 2026): the race's three read the stored counts (50 close passes, 5 paid flips, no hits).
+    "swerve.close-shave": { say: [[50, 50]] },
+    "swerve.lance-through": { th: [[5, 5], [1, 1]] },
     "minigolf.birdie": { say: [[1, 1]], th: [[1, 1], [4, 4]] }, // golfRev 6: a stored birdie, no longer its points
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, 53]] }, // golfRev 6: the stored finish time (no Speed part)

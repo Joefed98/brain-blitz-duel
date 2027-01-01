@@ -1180,6 +1180,14 @@ const hoverSummary: SummaryBuilder = (result) => {
 };
 
 const swerveSummary: SummaryBuilder = (result) => {
+  // swerveRev 6 (31 Dec 2026, the space race): the finish and its time, or how far, and the skills used.
+  if (result.extra?.["raceSeconds"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0), some = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+    return {
+      summary: result.extra["finished"] === true ? `Finished in ${x("raceSeconds").toFixed(1)}s` : `${x("flown")}% of the way`,
+      detail: [`${some(x("burns"), "burn")}, ${some(x("rolls"), "roll")}, ${some(x("flips"), "flip")}, ${some(x("boosts"), "boost")}`, x("crashes") === 0 ? "No hits" : some(x("crashes"), "hit")],
+    };
+  }
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards, near misses and the Lance.
   if (result.extra?.["shards"] !== undefined) {
     const shards = Number(result.extra?.["shards"] ?? 0);
