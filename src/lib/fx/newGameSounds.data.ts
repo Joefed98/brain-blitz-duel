@@ -61,6 +61,7 @@ export const NEW_GAME_SOUND_RECORDINGS = [
   { file: "burst.shot.mp3", slots: [], ms: 373, bytes: 3551, lufs: -22.8, target: -22.7, truePeak: -2.6, loop: false, what: "a shot fired: a short, high pew" },
   { file: "burst.freezeCaught.mp3", slots: ["burst.freezeCaught"], ms: 487, bytes: 4387, lufs: -17.4, target: -17.5, truePeak: -4.7, loop: false, what: "a freeze caught: an icy shimmer of high notes" },
   { file: "snake.eat.mp3", slots: ["snake.eat"], ms: 146, bytes: 1670, lufs: -22.9, target: -22.7, truePeak: -4.1, loop: false, what: "a star eaten: a tiny two-note blip, up" },
+  { file: "snake.goldHere.mp3", slots: ["snake.goldHere"], ms: 240, bytes: 3761, lufs: -22.7, target: -22.7, truePeak: -12.0, loop: false, what: "a gold star appears: three quick bright notes, up, the last left ringing" },
   { file: "snake.rockLand.mp3", slots: ["snake.rockLand"], ms: 300, bytes: 2924, lufs: -17.7, target: -17.5, truePeak: -2.4, loop: false, what: "a rock landing: a low chip thud with grit" },
   { file: "snake.rockWarn.mp3", slots: ["snake.rockWarn"], ms: 300, bytes: 2924, lufs: -17.4, target: -17.5, truePeak: -6.5, loop: false, what: "a rock incoming: a short warning beep" },
   { file: "snake.showerAlarm.mp3", slots: ["snake.showerAlarm"], ms: 886, bytes: 7522, lufs: -17.2, target: -17.1, truePeak: -2.4, loop: false, what: "a meteor shower: a two-tone alarm" },

@@ -29,7 +29,7 @@ import { MAHJONG_BRIDGE_SPEC, MAHJONG_REV_TWO, MAHJONG_TURTLE_SPEC, MAHJONG_TWO_
 import { RALLY_REV_STRICT } from "./rally";
 import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rallyAttack";
 import { SNAKE_REV_STRICT } from "./snake";
-import { SNAKE_LOOPS_STD_SPEC, SNAKE_REV_LOOPS, SNAKE_V18_BAND_CURVE } from "./snakeLoops";
+import { METEOR_RUSH_STD_SPEC, SNAKE_REV_RUSH, SNAKE_V19_BAND_CURVE } from "./meteorRush";
 import { BINTOSS_REV_STRICT } from "./binToss";
 import { BINTOSS_REV_FLICK, SW11_BAND_CURVE, SW12_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
@@ -187,7 +187,8 @@ export const LIVE_BANDS = {
   // snakeRev 16 (D5's ladder, 23 Nov 2026): snakeRev 15's play and core line; the feature lines lowered (snake.ts SNAKE_V16_LINES).
   // snakeRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): snakeRev 16's play and lines, with one seeded 8 s window where core stars count twice.
   // snakeRev 18 (22 Dec 2026, the bright tail and its loops): stars 140, gold stars 40, enclosed stars 20.
-  snake: { field: "snakeRev", rev: SNAKE_REV_LOOPS, curve: SNAKE_V18_BAND_CURVE, strictRev: SNAKE_REV_STRICT, std: SNAKE_LOOPS_STD_SPEC },
+  // snakeRev 19 (31 Dec 2026, the rush): stars 150, each worth more the sooner it is reached, gold stars 50.
+  snake: { field: "snakeRev", rev: SNAKE_REV_RUSH, curve: SNAKE_V19_BAND_CURVE, strictRev: SNAKE_REV_STRICT, std: METEOR_RUSH_STD_SPEC },
   // Swish (binRev 11, 22 Dec 2026, the agreed gameplay): each basket pays for its route; one part.
   bintoss: { field: "binRev", rev: BINTOSS_REV_FLICK, curve: SW11_BAND_CURVE, strictRev: BINTOSS_REV_STRICT, std: SW12_STD_SPEC },
   snip: { field: "snipRev", rev: SNIP_REV_EXPAND, curve: SNIP_V11_BAND_CURVE, strictRev: SNIP_REV_STRICT },

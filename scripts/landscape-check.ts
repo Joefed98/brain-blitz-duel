@@ -288,7 +288,7 @@ if (!process.argv.includes("--no-browser")) {
     console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
     process.exit(1);
   }
-  const puzzles = { snake: splitPuzzle(withSeededRandom(41, () => generatePuzzle("snake" as never))).pub };
+  const puzzles = { snake: splitPuzzle(withSeededRandom(42, () => generatePuzzle("snake" as never))).pub }; // 31 Dec 2026 (snakeRev 19; was 41): a board the blind circles below live through
   const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-landscape", buildId: "landscape-check" });
   fixThemeClock();
   const { chromium } = await import("playwright");

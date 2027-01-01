@@ -187,14 +187,18 @@ const PLANS: Record<string, Plan> = {
     trackers: [
       { kind: "good", count: (s) => num(s.eaten) },
       { kind: "gold", count: (s) => num(s.goldsEaten) },
-      // snakeRev 18 (loops): a crash a recovery forgave is marked too.
-      { kind: "miss", count: (s) => (s.dead ? 1 : 0) + (s.lp ? num(s.graceUsed) : 0) },
+      // snakeRev 18 on: a crash a recovery forgave is marked too.
+      { kind: "miss", count: (s) => (s.dead ? 1 : 0) + (s.lp || s.ru ? num(s.graceUsed) : 0) },
     ],
     legend: { good: "star", gold: "gold star", miss: "crash" },
     stats: (s) => s.lp ? [
       { label: "Stars eaten", value: `${num(s.eaten)}` },
       { label: "Gold stars", value: `${num(s.goldsEaten)}` },
       { label: "Stars circled", value: `${num((s.lp as { enclosed?: number }).enclosed)}` },
+    ] : s.ru ? [
+      { label: "Stars eaten", value: `${num(s.eaten)}` },
+      { label: "Gold stars", value: `${num(s.goldsEaten)}` },
+      { label: "Skims", value: `${num((s.ru as { skims?: number }).skims)}` },
     ] : [
       { label: "Stars eaten", value: `${num(s.eaten)}` },
       { label: "Gold stars", value: `${num(s.goldsEaten)}` },
