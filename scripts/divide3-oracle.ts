@@ -84,7 +84,10 @@ if (import.meta.main) {
   let short = 0;
   for (let i = 0; i < n; i++) {
     const r = divide3Prove(from + i, level);
-    if (divide3Score(r.state) !== 200) short++, console.log(`${level} ${from + i}: ${divide3Score(r.state)} ${divide3StdParts(r.state).map((p) => p.points)}`);
+    if (divide3Score(r.state) !== 200) {
+      short++;
+      console.log(`${level} ${from + i}: ${divide3Score(r.state)} ${divide3StdParts(r.state).map((p) => p.points)}`);
+    }
     goes.push(r.goes);
   }
   console.log(`${level}: ${n - short} of ${n} at 200, goes ${goes.sort((a, b) => a - b)[n >> 1]} (most ${goes[n - 1]}), ${((Date.now() - t0) / n).toFixed(0)} ms each`);
