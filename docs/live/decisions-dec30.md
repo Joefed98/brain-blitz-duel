@@ -37,6 +37,7 @@
 | 14 | Which way of attacking? (`attack/`, a page to play) | **Trade:** what you clear goes straight over, and clearing takes off what is coming |
 | 15 | The live screens of Puck Rush, Cue Ball and Curl Champ (`next-live/`) | Build them as drawn |
 | 16 | May a live Puck Rush round be dealt? It needs the two check lines in part D | Yes, with its screens |
+| 17 | May the TV's files be on the list of those that touch the live code? (part E) | Yes. One check fails until then |
 
 **Ready but for their screens: Cue Ball and Curl Champ.** `live-next-room-check` plays each through a whole room of two, from the lobby to the final
 results. They need no check line changed. **Puck Rush** needs one more line in the deal, and part D. **Blockzone versus** waits for 14: its rules change.
@@ -103,4 +104,15 @@ check(plain([["puckrushlive@1"], ["puckrushlive@1"]], ON, { ...rally, type: "puc
 check(users.length === 0, `switch: nothing in the app imports Puck Rush live (${users.join(", ")})`);
 // new
 check(same([...users].sort(), ["lib/live/match/gate.ts", "lib/live/match/screens.ts", "lib/live/match/tvGames.ts"]), `switch: only the lists that read its switch or load its screens name Puck Rush live (${users.join(", ")})`);
+```
+
+**E. Waits for your yes, now.** `scripts/live-field-check.ts`, the same line as C: the list of app files that may touch the two-player code. The TV's view adds
+the TV's own files. They read whether the round is live, ask for a ticket to watch, and draw. None of them can send a move. **Until you say yes this one check
+fails.** Nothing is taken off the list. With the new line the whole check passes.
+
+```ts
+// old
+const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
+// new
+const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "components/tv/versus/TvVersus.tsx: live/field/game", "components/tv/versus/TvVersus.tsx: live/field/games", "components/tv/versus/TvVersus.tsx: live/field/phone", "components/tv/versus/TvVersus.tsx: live/field/watch", "components/tv/versus/TvVersusResult.tsx: live/field/round", "components/tv/versus/TvVersusResult.tsx: live/games/rally/Story", "components/tv/versus/TvVersusResult.tsx: live/games/rally/match", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "lib/tv/tv.functions.ts: config/liveFieldConfig", "lib/tv/tv.functions.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/round", "lib/tv/tv.server.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/ticket.server", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
 ```
