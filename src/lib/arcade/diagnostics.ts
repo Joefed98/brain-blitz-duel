@@ -87,7 +87,7 @@ import { bringdownCheckpoint } from "./bringdown";
 import { fragileCheckpoint } from "./fragile";
 import { pastCheckpoint } from "./pastlives";
 import { senderCheckpoint } from "./sender";
-import { flailCheckpoint } from "./flail";
+import { flailAnyCheckpoint } from "./flailGame";
 import { swallowCheckpoint } from "./swallow";
 import { opCheckpoint } from "./outpost";
 import type { InputDiag } from "./engine";
@@ -176,7 +176,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   pastlives: pastCheckpoint,
   sender: senderCheckpoint,
   swallow: swallowCheckpoint,
-  flail: flailCheckpoint,
+  flail: flailAnyCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026
   onebolt: oneboltCheckpoint, // Action, 27 Dec 2026
   hitme: hitmeCheckpoint, // Cards & Board, 27 Dec 2026

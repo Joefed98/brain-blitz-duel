@@ -28,11 +28,11 @@ import { PAST_DEALS } from "../src/lib/duel/pastlivesDeal.server";
 import { SENDER_DEALS } from "../src/lib/duel/senderDeal.server";
 import { pastOracleRun } from "./pastlives-oracle";
 import { senderOracleRun } from "./sender-oracle";
-import { FLAIL_DEALS } from "../src/lib/duel/flailDeal.server";
+import { FLAIL_THROW_DEALS } from "../src/lib/duel/flailDealV3.server";
 import { SWALLOW_DEALS } from "../src/lib/duel/swallowDeal.server";
-import { flailThroughServer } from "./flail-deal";
+import { flailThrowProof, flailThrowThroughServer } from "./flail-throw-deal";
 import { swallowThroughServer } from "./swallow-deal";
-import { flailProof, swallowProof } from "./space-runs";
+import { swallowProof } from "./space-runs";
 import { downhillEncodeAndReplay, downhillOracleEvents, ORACLE_MOVES } from "./downhill-oracle";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
 import { stampedeBest } from "./stampede-players";
@@ -85,8 +85,8 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     return { seed, raw: swallowThroughServer(seed, "normal", swallowProof(seed)).raw, label: "proved run" };
   },
   flail: () => {
-    const seed = FLAIL_DEALS.normal[7]!;
-    return { seed, raw: flailThroughServer(seed, "normal", flailProof(seed, "normal", 2), 2).raw, label: "proved run" };
+    const seed = FLAIL_THROW_DEALS.normal[7]!;
+    return { seed, raw: flailThrowThroughServer(seed, "normal", flailThrowProof(seed)).raw, label: "proved run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;

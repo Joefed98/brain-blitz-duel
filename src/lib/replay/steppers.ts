@@ -71,7 +71,7 @@ import { bringdownGameFor, bringdownRevOf } from "@/lib/arcade/bringdown";
 import { fragileGameFor, fragileRevOf } from "@/lib/arcade/fragile";
 import { pastGameFor, pastRevOf } from "@/lib/arcade/pastlives";
 import { senderGameFor, senderRevOf } from "@/lib/arcade/sender";
-import { flailGameFor } from "@/lib/arcade/flail";
+import { flailAnyGameFor } from "@/lib/arcade/flailGame";
 import { swallowGameFor, swallowRevOf } from "@/lib/arcade/swallow";
 import { downhillGameFor } from "@/lib/arcade/downhill";
 import { slipstreamGameFor } from "@/lib/arcade/slipstream";
@@ -281,7 +281,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   pastlives: (p) => ({ game: pastGameFor(levelOfPuzzle(p), pastRevOf(rev(p, "pastRev")) ?? undefined) as AnyGame }),
   sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p), senderRevOf(rev(p, "senderRev")) ?? undefined) as AnyGame }),
   swallow: (p) => ({ game: swallowGameFor(levelOfPuzzle(p), swallowRevOf(rev(p, "swallowRev"))) as AnyGame }),
-  flail: (p) => ({ game: flailGameFor(levelOfPuzzle(p), rev(p, "flailRev")) as AnyGame }),
+  flail: (p) => ({ game: flailAnyGameFor(levelOfPuzzle(p), rev(p, "flailRev")) as AnyGame }),
   downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev")) as AnyGame }),
   slipstream: (p) => ({ game: slipstreamGameFor(levelOfPuzzle(p), rev(p, "slipstreamRev")) as AnyGame }),
   stampede: (p) => ({ game: stampedeGameFor(levelOfPuzzle(p), rev(p, "stampedeRev")) as AnyGame }),

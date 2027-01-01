@@ -1920,3 +1920,12 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
   eases where it used to cut. One line at the top always says what to do.
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
+
+## Flail thrown (1 Jan 2027): `flailRev` 3
+
+Joe played the boomerang prototype (`docs/prototypes/flail-dec31/`) and passed it. Hold and circle to swing, let go to throw, touch to call the ball home
+through everything in its path; the going-cold rule, the fire, guards, twins and your own ball's bite are gone. A new sim beside the old one
+(`flailThrow.ts`; `flailGame.ts` picks by the stamp), its own proved deal (`flailDealV3.server.ts`) and the pin `flailPreThrow` for flailRev 2.
+Wrecked 30, Big cuts 40, Few throws 50, Speed 60, Shields 20. Few throws is new: with it the two weakest computer players fell from the prototype's 115
+and 141 on Normal to 50 and 83 with no hazard made harsher. Hit-stop is in the sim. Practice only, as before. Check: flail-throw-check;
+`docs/arcade-standard/flail.md` "flailRev 3".

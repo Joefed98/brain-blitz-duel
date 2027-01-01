@@ -2691,7 +2691,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Flail (Retro, Dec 2026, flailRev 1): the drag log replayed on the stored seed and level.
+    // Flail (Retro, Dec 2026, flailRev 1 to 3): the thumb's log replayed on the stored seed, level and stamp.
     case "flail": {
       const replayStart = performance.now();
       const run = replayFlailRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.flailRev);
@@ -2708,6 +2708,7 @@ function gradeUnderRev(
         total: run.total,
         bigs: run.bigs,
         bestSwing: run.bestSwing,
+        ...(run.throws ? { throws: run.throws } : {}),
         shields: run.shields,
         maxShields: run.maxShields,
         wave: run.wave,

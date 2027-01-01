@@ -168,7 +168,8 @@ import { SENDER_H, SENDER_W } from "./sender";
 import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame, touchdownRevealArt } from "./touchdown.renderer";
 import { flailDealOf, replayFlailRun } from "@/lib/duel/flail";
 import { replaySwallowRun, swallowDealOf } from "@/lib/duel/swallow";
-import { FLAIL_H, FLAIL_W, type FlailState } from "./flail";
+import { FLAIL_H, FLAIL_W } from "./flail";
+import type { FlailAnyState } from "./flailGame";
 import { flailArtGame } from "./flail.renderer";
 import { SWALLOW_H, SWALLOW_W, type SwallowState } from "./swallow";
 import { swallowArtGame } from "./swallow.renderer";
@@ -425,7 +426,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     const d = swallowDealOf(p);
     return replaySwallowRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.swallowRev);
   }),
-  flail: simple("#FFC890", FLAIL_W, FLAIL_H, { draw: (ctx, state: FlailState, size) => flailArtGame().draw(ctx, state, size) }, (p, a) => {
+  flail: simple("#FFC890", FLAIL_W, FLAIL_H, { draw: (ctx, state: FlailAnyState, size) => flailArtGame().draw(ctx, state, size) }, (p, a) => {
     const d = flailDealOf(p);
     return replayFlailRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.flailRev);
   }),

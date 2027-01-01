@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { ARCADE_INPUT_DRAG } from "../src/lib/arcade/engine";
 import { ARMOUR, BOSS, DRONE, FLAIL_BALL_R, FLAIL_BLAST_SHIP, FLAIL_BRUSH, FLAIL_EMBER, FLAIL_INV_FAIR, FLAIL_LEVELS, FLAIL_R, FLAIL_REV, FLAIL_REV_DEALT, FLAIL_REV_FAIR, FLAIL_SHIP_HURT_R, FLAIL_SHIP_R, flailChecksum, flailClampTarget, flailCold, flailGameFor, flailHot, flailInit, flailStep, HURT_BALL, HURT_MINE, HURT_TOUCH, MINE, type FlailEnemy, type FlailKind, type FlailState } from "../src/lib/arcade/flail";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { flailDealOf } from "../src/lib/duel/flail";
 import { FLAIL_DEALS } from "../src/lib/duel/flailDeal.server";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
@@ -95,12 +96,15 @@ const said = (s: FlailState, k: string) => s.events.some((e) => e.k === k);
 }
 
 /* 3. */
-ok(FLAIL_REV_DEALT === 2 && LIVE_BANDS.flail.rev === 2 && LIVE_BANDS.flail.std!.rev === 2, "flailRev 2 is the stamp dealt and the live score's");
+// flailRev 3 (1 Jan 2027) is dealt now (flail-throw-check): flailRev 2 is what was dealt before it, behind flailPreThrow.
+ok(FLAIL_REV_DEALT === 3 && LIVE_BANDS.flail.rev === 3 && LIVE_BANDS.flail.std!.rev === 3, "flailRev 3 is the stamp dealt and the live score's");
+const wasPinned = setDealPin("flailPreThrow", true);
 for (const level of LEVELS) {
   const p = generatePuzzle("flail", { bankSeed: 11, ...(level === "normal" ? {} : { level }) } as never) as unknown as { seed: number; flailRev: number };
-  ok(p.flailRev === 2 && FLAIL_DEALS[level].includes(p.seed) && flailDealOf(p) !== null, `${level}: generatePuzzle deals flailRev 2 on a proved seed`);
+  ok(p.flailRev === 2 && FLAIL_DEALS[level].includes(p.seed) && flailDealOf(p) !== null, `${level}: generatePuzzle dealt flailRev 2 on a proved seed`);
 }
-ok(flailDealOf({ type: "flail", seed: 1, flailRev: 1 }) !== null && flailDealOf({ type: "flail", seed: 1, flailRev: 3 }) === null && flailDealOf({ type: "flail", seed: 1 }) === null, "a flailRev 1 round is still read, an unknown stamp is not");
+setDealPin("flailPreThrow", wasPinned);
+ok(flailDealOf({ type: "flail", seed: 1, flailRev: 1 }) !== null && flailDealOf({ type: "flail", seed: 1, flailRev: 4 }) === null && flailDealOf({ type: "flail", seed: 1 }) === null, "a flailRev 1 round is still read, an unknown stamp is not");
 for (const k of kept.filter((r) => r.level === "normal")) {
   const log = unpackLog(k.log, ARCADE_INPUT_DRAG);
   for (const rev of [1, 2]) {

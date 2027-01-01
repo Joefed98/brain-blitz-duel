@@ -166,7 +166,7 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("swallow", "world-skimmed", 50, "A bigger world skimmed and eaten"),
   own("swallow", "sun-eaten", 90, "The sun swallowed", "finish"),
   own("flail", "ship-wrecked", 10, "A ship wrecked"),
-  own("flail", "big-swing", 55, "Four wrecked in one swing"),
+  own("flail", "big-swing", 55, "A big swing, or from flailRev 3 a big cut: five wrecked in one throw"),
   own("flail", "boss-down", 90, "The last wave cleared", "finish"),
   // Outpost (Dec 2026)
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),
@@ -488,7 +488,8 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
     case "flail":
       return [
         { row: row("ship-wrecked"), count: (s) => s.killed, label: () => "WRECKED" },
-        { row: row("big-swing"), count: (s) => s.bigs, label: () => "BIG SWING!" },
+        // flailRev 3 throws the ball: its big cuts, out and home.
+        { row: row("big-swing"), count: (s) => s.cuts ?? s.bigs, label: (s) => (s.cuts === undefined ? "BIG SWING!" : "BIG CUT!") },
         { row: row("boss-down"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "BOSS DOWN!" },
       ];
     case "whack":

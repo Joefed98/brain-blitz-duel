@@ -4200,8 +4200,8 @@ export interface SwallowPuzzleData {
 export interface FlailPuzzleData {
   type: "flail";
   seed: number;
-  /** Rules revision (1 = the first rules; 2, 30 Dec 2026: a fairer hurt, and the fire holds a moment). */
-  flailRev: 1 | 2;
+  /** Rules revision (1 = the first rules; 2, 30 Dec 2026: a fairer hurt, and the fire holds a moment; 3, 1 Jan 2027: the ball is thrown and called home). */
+  flailRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

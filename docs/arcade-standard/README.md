@@ -126,7 +126,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | Swallow the Sun | `swallow` | `swallowRev` 2 (30 Dec 2026, the thumb steers; born on 1) | Retro | [swallow.md](swallow.md) |
-| Flail | `flail` | `flailRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Retro | [flail.md](flail.md) |
+| Flail | `flail` | `flailRev` 3 (1 Jan 2027, the ball is thrown; 2, 30 Dec 2026, and 1, 27 Dec 2026, the swing, born on the standard) | Retro | [flail.md](flail.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 | One Bolt (new 27 Dec 2026) | `onebolt` | `boltRev` 2 (30 Dec 2026, the finger draws the line; born on 1) | Action | [onebolt.md](onebolt.md) |
 | Hit Me (new 27 Dec 2026) | `hitme` | `hitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Cards & Board | [hitme.md](hitme.md) |
@@ -518,6 +518,12 @@ A small black hole eats its way up a solar system, peels what is still too big b
 Worlds 80 (34 of the 37), Skims 40 (six worlds that were bigger than you), The sun 50, Speed 30 (full at 52 s, 0 at 72 s), at Easy,
 Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replaySwallowRun` (swallow-check).
 [swallow.md](swallow.md) has the rules, the levels and the skill bands.
+
+## Flail (Retro): `flailRev` 3 (1 Jan 2027), the thrown ball
+
+Hold and circle to swing, let go to throw, touch to call it home: Wrecked 30 (every ship), Big cuts 40 (ten; five or more in one throw, out and
+home), Few throws 50 and Speed 60 (earned a wave at a time), Shields 20 (full with one lost, and only with the last wave cleared). Every dealt seed (120 a
+level) reaches exactly 200 through `replayFlailRun` (flail-throw-check). [flail.md](flail.md) "flailRev 3" has the rules, the levels and the skill table.
 
 ## Flail (Retro): `flailRev` 1 (27 Dec 2026)
 

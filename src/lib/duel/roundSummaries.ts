@@ -1746,7 +1746,8 @@ const flailSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
     summary: `${n("killed")} of ${n("total")} wrecked${result.extra?.["cleared"] ? "" : `, wave ${n("wave")} of 6`}`,
-    detail: [`${n("bigs")} big ${n("bigs") === 1 ? "swing" : "swings"}, best ${n("bestSwing")}`, `${n("shields")} of ${n("maxShields")} shields left`],
+    // flailRev 3 stores its throws; its big cuts and best cut are the same two numbers.
+    detail: [n("throws") ? `${n("throws")} ${n("throws") === 1 ? "throw" : "throws"}, ${n("bigs")} big ${n("bigs") === 1 ? "cut" : "cuts"}, best ${n("bestSwing")}` : `${n("bigs")} big ${n("bigs") === 1 ? "swing" : "swings"}, best ${n("bestSwing")}`, `${n("shields")} of ${n("maxShields")} shields left`],
   };
 };
 const reactorSummary: SummaryBuilder = (result) => {
