@@ -466,14 +466,14 @@ function paintWords(ctx: Ctx, state: ValleyState, aim: Aimed | null): void {
     const t = state.tanks.reduce((a, b) => (valleyTankRects(b).z < valleyTankRects(a).z ? b : a));
     const r = valleyTankRects(t);
     const right = r.cx < W / 2;
-    const x = right ? r.hull[2] + 34 : r.hull[0] - 34;
+    const x = right ? r.hull[2] + 58 : r.hull[0] - 58;
     const y = (r.hull[1] + r.hull[3]) / 2;
-    if (VALLEY_KINDS.shot[t.kind]! > 0) say(PART_LOOK.turret.name, x, y - 17, PART_LOOK.turret.color, 12);
-    say(PART_LOOK.hull.name, x, y, PART_LOOK.hull.color, 12);
-    say(PART_LOOK.tracks.name, x, y + 17, PART_LOOK.tracks.color, 12);
+    if (VALLEY_KINDS.shot[t.kind]! > 0) say("Silence cannon", x, y - 18, PART_LOOK.turret.color, 12);
+    say("Damage hull", x, y, PART_LOOK.hull.color, 12);
+    say("Cut tracks", x, y + 18, PART_LOOK.tracks.color, 12);
   } else if (aim) {
     const t = state.tanks.find((q) => q.i === aim.i);
-    if (t) say(valleyOpen(t, aim.part) ? "OPEN" : aim.part === "turret" && VALLEY_KINDS.shot[t.kind] === 0 ? "HULL" : PART_LOOK[aim.part].name, state.aimX, state.aimY + 32, valleyOpen(t, aim.part) ? "#FFB25E" : PART_LOOK[aim.part].color, 13);
+    if (t) say(valleyOpen(t, aim.part) ? "OPEN ×2" : aim.part === "turret" && VALLEY_KINDS.shot[t.kind] === 0 ? "HULL" : PART_LOOK[aim.part].name, state.aimX, state.aimY + 32, valleyOpen(t, aim.part) ? "#FFB25E" : PART_LOOK[aim.part].color, 13);
   }
   for (const m of state.marks) {
     const age = state.tick - m.t;
