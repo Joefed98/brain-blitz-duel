@@ -24,6 +24,9 @@ import { FP_MARK, type FpState } from "./flight10";
 import { drawFlightReveal } from "./flight10.renderer";
 import { SV_MARK, SWERVE_REV_COMEBACK, type SvState } from "./swerve2";
 import { drawSwerveReveal } from "./swerve2.renderer";
+import { isSvrState, SWERVE_REV_RACE } from "./swerveRace";
+import { drawSvrReveal } from "./swerveRace.renderer";
+import { replaySwerveRaceRun } from "@/lib/duel/swerveRace";
 import { replaySwerve2Run } from "@/lib/duel/swerve2";
 import { swerveGame, SWERVE_WORLD_H, SWERVE_WORLD_W } from "./swerve";
 import { replaySwerveRun } from "@/lib/duel/swerve";
@@ -91,6 +94,9 @@ import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
 import type { HoverState } from "./hover";
 import { HOVER_REV_RACE, isHoverRace } from "./hoverRace";
 import { drawHoverRace } from "./hoverRace.renderer";
+import { replayHoverSkimRun } from "@/lib/duel/hoverSkim";
+import { HOVER_REV_SKIM, isHoverSkim } from "./hoverSkim";
+import { drawHoverSkim } from "./hoverSkim.renderer";
 import { replaySkylineRun } from "@/lib/duel/skyline";
 import { replayHomerunRun } from "@/lib/duel/homerun";
 import { replayFreekickRun } from "@/lib/duel/freekick";
@@ -343,12 +349,12 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   vertigo: simple(GOLD, 390, 730, vertigoRevealArt, (p, a) => replayVertigoRun(seedOf(p), a, p.type === "vertigo" ? p.vertigoRev : undefined, puzzleLevel(p))),
   alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined, p.type === "alleyroll" ? p.level : undefined)),
   outpost: simple(GOLD, 359, 426, outpostRevealArt, (p, a) => replayOutpostRun(seedOf(p), a, p.type === "outpost" ? p.outpostRev : undefined, puzzleLevel(p))),
-  // hoverRev 16 (22 Dec 2026): the flight race's own sim and renderer.
+  // hoverRev 16 (22 Dec 2026): the flight race's own sim and renderer; hoverRev 17 (31 Dec 2026): the skimming race's.
   hover: simple("#2ED3B7", 390, 560,
-    { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverGame.draw(ctx, state, size)) },
-    (p, a) => (p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
+    { draw: (ctx, state: HoverState, size) => (isHoverSkim(state) ? drawHoverSkim(ctx, state, size) : isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverGame.draw(ctx, state, size)) },
+    (p, a) => (p.type === "hover" && p.hoverRev === HOVER_REV_SKIM ? (replayHoverSkimRun(seedOf(p), a, puzzleLevel(p), p.raceBest) as never) : p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
     undefined,
-    { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverRevealGame.draw(ctx, state, size)) },
+    { draw: (ctx, state: HoverState, size) => (isHoverSkim(state) ? drawHoverSkim(ctx, state, size) : isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverRevealGame.draw(ctx, state, size)) },
     (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
   skyline: simple(GOLD, 390, 560, skylineGame, (p, a) => replaySkylineRun(seedOf(p), a, p.type === "skyline" ? p.skylineRev : undefined, puzzleLevel(p)), undefined, skylineRevealGame, (p) => skylineWorldHFor(p.type === "skyline" ? p.skylineRev : undefined)),
   // binRev 7: the wider fairground (430 × 728) drawn at 390 wide, so 660 tall.
@@ -364,8 +370,9 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): the open space after the field, the ship close up and the run's pills
   // (reveal B, frame 06), 390 × 600; an older round draws its own lanes' final frame (390 × 560), as its sim left it.
   swerve: simple("#2ED3B7", SWERVE_WORLD_W, SWERVE_WORLD_H,
-    { draw: (ctx, state, size) => ((state as unknown as SvState).sv === SV_MARK ? drawSwerveReveal(ctx, state as unknown as SvState, size) : swerveGame.draw(ctx, state as never, size)) },
-    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level, p.swerveRev) as never) : (replaySwerveRun(seedOf(p), a) as never)),
+    // swerveRev 6 (31 Dec 2026, the space race): the ship where its run ended, and how it ended.
+    { draw: (ctx, state, size) => (isSvrState(state) ? drawSvrReveal(ctx, state, size) : (state as unknown as SvState).sv === SV_MARK ? drawSwerveReveal(ctx, state as unknown as SvState, size) : swerveGame.draw(ctx, state as never, size)) },
+    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? (replaySwerveRaceRun(seedOf(p), a, p.level, p.best) as never) : p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level, p.swerveRev) as never) : (replaySwerveRun(seedOf(p), a) as never)),
     undefined, undefined, (p) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? 600 : SWERVE_WORLD_H)),
   matchup: simple(GOLD, 390, 560, matchupGame, (p, a) => replayMatchupRun(seedOf(p), a, p.type === "matchup" ? p.matchupRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => matchupWorldHFor(p.type === "matchup" ? p.matchupRev : undefined)),
   breaker: {
@@ -396,7 +403,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // frame for the backdrop and the demo.
   downhill: simple(GOLD, DOWNHILL_WORLD_W, DOWNHILL_WORLD_H, downhillArtGame(), (p, a) => {
     const d = downhillDealOf(p);
-    return replayDownhillRun(d?.seed ?? seedOf(p), a, d?.level ?? null, d?.downhillRev);
+    return replayDownhillRun(d?.seed ?? seedOf(p), a, d?.level ?? null, d?.downhillRev, d?.parAt);
   }),
   // Gold Rush (Dec 2026): the last cave as a map, lit, the route walked in gold (the demo draws the last frame of play).
   goldrush: simple(GOLD, GOLDRUSH_WORLD_W, GOLDRUSH_WORLD_H,

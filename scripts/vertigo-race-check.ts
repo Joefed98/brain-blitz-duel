@@ -295,7 +295,7 @@ for (const level of ACTION_LEVELS) {
   ok(sum.falls!.length === r.falls && r.falls > 0 && sum.line.filter((p) => p.cut).length >= r.falls - 1 && vgSummaryWords(sum).title === "Out of time", "reveal: the board marks every fall and starts the line again at the checkpoint");
   ok(COURSE_PROGRESS_GAMES.has("vertigo"), "strip: a room's strip goes on Vertigo's progress");
   const words = JSON.stringify(PUZZLE_INSTRUCTIONS.vertigo);
-  ok(/splits/.test(words) && /two seconds/.test(words) && /boosted hop/.test(words) && !/gems arc/.test(words), "help: the split, the bridge and the two-second fall; no gem scoring");
+  ok(/splits/.test(words) && /half a second/.test(words) && /underneath/.test(words) && !/gems|boost/i.test(words), "help: the split, the way underneath and what a fall costs; no gems and no boost");
   ok(vertigoStdParts(vgInit(seed, "normal", R2)) !== undefined && vgRouteOf(vgDeal(seed, "normal", R2), { route: 1 })?.kind === "wide", "routes: a state's route is read from the deal");
   ok(VG_BACK === 3, "phases: the wait at a checkpoint is its own phase");
 }

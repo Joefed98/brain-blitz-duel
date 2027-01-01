@@ -81,6 +81,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("hover", 10, "pop", "flying-start", 40, "A flying start"),
   fx("hover", 11, "streak", "boost", 35, "A stored boost used"),
   fx("hover", 12, "final", "finish-line", 90, "Across the finish line", "finish"),
+  // hoverRev 17 (31 Dec 2026, the skimming race): fire on its rounds only (the flying start and the line are the race's own, above).
+  fx("hover", 13, "streak", "roll", 20, "A whole roll"),
+  fx("hover", 14, "perfect", "power-skip", 45, "A power skip"),
+  fx("hover", 15, "combo", "skip-chain", 50, "Ten skips and rolls in a row"),
   // Breaker
   fx("breaker", 0, "perfect", "power-up", 25, "Power-up caught"),
   fx("breaker", 1, "streak", "bricks", 20, "Bricks streak (every 10)"),
@@ -150,14 +154,20 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("puckrush", 1, "streak", "beat-the-read", 50, "A goal that beat the keeper's read"),
   fx("puckrush", 2, "final", "target-reached", 90, "The level's goal target reached", "finish"),
   // Vertigo (Dec 2026)
-  fx("vertigo", 0, "pop", "gem-taken", 10, "A gem"),
-  fx("vertigo", 1, "streak", "boost-fired", 40, "A boost fired"),
+  fx("vertigo", 0, "pop", "gem-taken", 10, "A gem, or a spin landed"),
+  fx("vertigo", 1, "streak", "boost-fired", 40, "A boost fired, or a kerb shot"),
   fx("vertigo", 2, "final", "through-the-gate", 90, "Through the gate", "finish"),
   // Swerve's comeback (swerveRev 2, 18 Dec 2026)
   fx("swerve", 0, "pop", "near-miss", 10, "A near miss"),
   fx("swerve", 1, "streak", "lance", 55, "The Lance fired"),
   fx("swerve", 2, "final", "full-shards", 80, "The core’s shards reached", "finish"),
   fx("swerve", 3, "perfect", "clean-run", 90, "Through the field without a scratch", "finish"),
+  // swerveRev 6 (31 Dec 2026, the space race): fire on its rounds only.
+  fx("swerve", 4, "streak", "flip-and-burn", 40, "A flip and burn"),
+  fx("swerve", 5, "pop", "roll-paid", 45, "A roll through rock"),
+  fx("swerve", 6, "pop", "flip-paid", 50, "A flip over a ridge"),
+  fx("swerve", 7, "streak", "race-boost", 35, "A boost"),
+  fx("swerve", 8, "final", "finish-ring", 90, "Through the finish ring", "finish"),
   // Touchdown (Dec 2026): TOUCHDOWN_FX in touchdown.renderer.ts.
   fx("touchdown", 0, "streak", "pad-landed", 40, "A pad landed"),
   fx("touchdown", 1, "clear", "every-pad", 80, "Every pad landed", "finish"),

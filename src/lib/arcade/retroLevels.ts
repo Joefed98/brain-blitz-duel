@@ -456,6 +456,28 @@ export const HOVER_RACE_LEVELS: Readonly<Record<Level, HoverRaceLevel>> = {
   expert: { shields: 0, gap: 164, narrow: 110, level: 560, swing: 230, current: 60 },
 };
 
+/** Hover on hoverRev 17 (31 Dec 2026, the race Joe agreed; docs/arcade-standard/hover.md "hoverRev 17"): Trial numbers, Normal's
+ * included, read by hoverSkim.ts and hoverSkimCourse.ts. */
+export interface HoverSkimLevel {
+  /** The speed it settles to half way up, with no momentum (px a second). */
+  base: number;
+  /** The course, start to line (px). */
+  len: number;
+  /** A gate's opening, and a tunnel's height (px). */
+  open: number;
+  tunnel: number;
+  /** How far heights change from one gate or ledge to the next (per cent of Normal's). */
+  swing: number;
+  /** How much is packed into the narrow ways, 0 to 3. */
+  blocks: number;
+}
+export const HOVER_SKIM_LEVELS: Readonly<Record<Level, HoverSkimLevel>> = {
+  easy: { base: 178, len: 20_000, open: 240, tunnel: 176, swing: 75, blocks: 0 },
+  normal: { base: 182, len: 20_000, open: 200, tunnel: 148, swing: 100, blocks: 1 },
+  hard: { base: 193, len: 20_000, open: 172, tunnel: 128, swing: 112, blocks: 2 },
+  expert: { base: 208, len: 21_800, open: 150, tunnel: 112, swing: 125, blocks: 3 },
+};
+
 /** Every Retro game's table, by game id. */
 export const RETRO_LEVEL_TABLES = {
   breaker: BREAKER_LEVELS,
