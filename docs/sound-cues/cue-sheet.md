@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 186 | 0 | 1613 | 1799 |
+| game event | 186 | 0 | 1619 | 1805 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 109 | 113 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 32 | 33 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 225 | 225 |
-| **all** | 465 | 1 | 2617 | 3083 |
+| **all** | 465 | 1 | 2623 | 3089 |
 
 ## Silent and placeholder cues
 
@@ -4357,6 +4357,12 @@ Grouped by game or screen.
 | `divide.cut` | The Divide: A spark cuts the wire: a life lost (with the impact haptic) [arcade.md] |  | 0–2 | recorded sound | `divide.cut` | 600 | game event | `divide.cut` |
 | `divide.target` | The Divide: The level's land target is reached [arcade.md] |  | 0–1 | recorded sound | `divide.target` | 900 | game event | `divide.target` |
 | `divide.patrol` | The Divide: Expert: the edge patrol comes out for the last 15 s [arcade.md] |  | 0–1 | recorded sound | `divide.patrol` | 700 | game event | `divide.patrol` |
+| `divide.lit` | The Divide: divideRev 3: a spark touches the wire, which starts to smoulder [arcade.md] |  | 0–12 | recorded sound | `arc_retro_blip` (shared) | 300 | game event | `divide.lit` |
+| `divide.burn` | The Divide: divideRev 3: the smoulder is up and the fire runs along the wire [arcade.md] |  | 0–10 | recorded sound | `arc_laser_beam` (shared) | 500 | game event | `divide.burn` |
+| `divide.saved` | The Divide: divideRev 3: home ahead of the fire [arcade.md] |  | 0–8 | recorded sound | `arc_retro_coin` (shared) | 500 | game event | `divide.saved` |
+| `divide.cage` | The Divide: divideRev 3: a spark shut in a small cage goes out [arcade.md] |  | 0–9 | recorded sound | `arc_latch` (shared) | 500 | game event | `divide.cage` |
+| `divide.charged` | The Divide: divideRev 3: the cage leaves you charged for lightning [arcade.md] |  | 0–6 | recorded sound | `arc_retro_note` (shared) | 600 | game event | `divide.charged` |
+| `divide.bolt` | The Divide: divideRev 3: lightning crosses the board (with the impact haptic) [arcade.md] |  | 0–6 | recorded sound | `arc_blaster` (shared) | 700 | game event | `divide.bolt` |
 | `divide.won` | The Divide: The run ends with the target reached (the gold finish) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `divide.won` |
 | `divide.lost` | The Divide: The last life is lost (the red finish, with the impact haptic) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_explode` (shared) | 1200 | fail sting | `divide.lost` |
 | `music.divide` | The Divide (arcade, Joulz): music_divide (shared with Charge & Bank, music_chargebank.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_divide` | 60000 | music | `music_divide` |
@@ -4842,10 +4848,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_thruster` | effects | `orbit.launch`, `sender.lift`, `swerve.burn`, `swerve.roll`, `swerve.flip`, `swerve.back`, `arc_thruster` | 160 |
 | `arc_lose_life` | effects | `fragile.fade`, `bringdown.settle`, `bubble.reefLost`, `burst.lifeLost`, `flail.hurt`, `goldrush.hurt`, `hitme.land`, `onebolt.fizzle`, `onebolt.lost`, `pastlives.touch`, `pastlives.lastShield`, `sender.snap`, `swallow.tear`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `onebolt.wall`, `onebolt.post`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `vertigo.shot`, `vertigo.hook` | 80 |
-| `arc_retro_note` | effects | `flail.wave`, `sender.open`, `sender.wave`, `arc_retro_note` | 90 |
+| `arc_retro_note` | effects | `flail.wave`, `sender.open`, `sender.wave`, `divide.charged`, `arc_retro_note` | 90 |
 | `arc_retro_pickup` | effects | `chargebank.buzzer`, `circuit.stillLive`, `hitme.won`, `onebolt.won`, `pastlives.lived`, `sender.saved`, `divide.won`, `storm.outlasted`, `arc_retro_pickup` | 100 |
-| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `flail.up`, `pastlives.ghost`, `sender.fire` | 50 |
-| `arc_retro_coin` | effects | `sender.yours`, `arc_retro_coin` | 120 |
+| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `flail.up`, `pastlives.ghost`, `sender.fire`, `divide.lit` | 50 |
+| `arc_retro_coin` | effects | `sender.yours`, `divide.saved`, `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `bringdown.home`, `circuit.dead`, `flail.blast`, `goldrush.tnt`, `hitme.kill`, `pastlives.over`, `sender.burst`, `sender.sunk`, `sender.returnedSunk`, `sender.domeDown`, `sender.lost`, `divide.lost`, `storm.struck`, `touchdown.crash` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `flail.kill`, `hitme.dent`, `sender.hit`, `sender.dome`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `goldrush.rockLand`, `puckrush.buzzer`, `word.boardMiss` | 160 |
@@ -4857,7 +4863,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_wood_knock` | effects | `balltrack.stray`, `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `hitme.deal`, `sender.armour`, `bintoss.spinnerKnock`, `vertigo.square` | 90 |
 | `arc_clank` | effects | `fragile.rim`, `bringdown.clang`, `flail.clang`, `swing.rockShake`, `skyline.drop`, `hitme.jam`, `hitme.block`, `junction.newRoad`, `onebolt.steel`, `vertigo.bite` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
-| `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `rings.gearPick`, `balltrack.flip`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
+| `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `rings.gearPick`, `balltrack.flip`, `safe.tryIn`, `pinball.bankReset`, `divide.cage`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `fragile.clink`, `rings.jewelOn`, `balltrack.marbleHome`, `balltrack.marbleIn`, `onebolt.zap`, `inkbridge.coinLand`, `tilt.cup` | 120 |
 | `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
@@ -4871,12 +4877,12 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_gem_match` | effects | `fragile.smash`, `arc_gem_match` | 400 |
 | `arc_ketchup` | effects | `arc_ketchup` | 230 |
 | `arc_knife_slice` | effects | `slice.cut` | 300 |
-| `arc_laser_beam` | effects | `hitme.fire`, `onebolt.launch`, `swerve.boost`, `arc_laser_beam` | 370 |
+| `arc_laser_beam` | effects | `hitme.fire`, `onebolt.launch`, `swerve.boost`, `divide.burn`, `arc_laser_beam` | 370 |
 | `arc_multiball` | effects | `hitme.allGuns`, `arc_multiball` | 64 |
 | `arc_mustard` | effects | `arc_mustard` | 410 |
 | `arc_slice_combo` | effects | `slice.comboUp` | 721 |
 | `arc_big_explode` | effects | `bringdown.land`, `hitme.lost`, `onebolt.blow`, `arc_big_explode` | 810 |
-| `arc_blaster` | effects | `arc_blaster`, `onebolt.strike` | 140 |
+| `arc_blaster` | effects | `arc_blaster`, `onebolt.strike`, `divide.bolt` | 140 |
 | `arc_gem_zap` | effects | `arc_gem_zap` | 450 |
 | `arc_gem_bomb` | effects | `arc_gem_bomb`, `hitme.twentyOne` | 722 |
 | `arc_gem_star` | effects | `arc_gem_star` | 800 |

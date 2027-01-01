@@ -200,6 +200,12 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `divide.cut` | The Divide | A spark cuts the wire: a life lost (with the impact haptic) | `arc_lose_life` (0.85) | 0–2 | 600 ms |
 | `divide.target` | The Divide | The level's land target is reached | `arc_fair_bell` (0.8) | 0–1 | 900 ms |
 | `divide.patrol` | The Divide | Expert: the edge patrol comes out for the last 15 s | `arc_siren` (0.5) | 0–1 | 700 ms |
+| `divide.lit` | The Divide | divideRev 3: a spark touches the wire, which starts to smoulder | `arc_retro_blip` (0.8, rate 0.55) | 0–12 | 300 ms |
+| `divide.burn` | The Divide | divideRev 3: the smoulder is up and the fire runs along the wire | `arc_laser_beam` (0.7, rate 0.8) | 0–10 | 500 ms |
+| `divide.saved` | The Divide | divideRev 3: home ahead of the fire | `arc_retro_coin` (0.8, rate 1.25) | 0–8 | 500 ms |
+| `divide.cage` | The Divide | divideRev 3: a spark shut in a small cage goes out | `arc_latch` (0.9) | 0–9 | 500 ms |
+| `divide.charged` | The Divide | divideRev 3: the cage leaves you charged for lightning | `arc_retro_note` (0.8, rate 1.3) | 0–6 | 600 ms |
+| `divide.bolt` | The Divide | divideRev 3: lightning crosses the board (with the impact haptic) | `arc_blaster` (0.9) | 0–6 | 700 ms |
 | `divide.won` | The Divide | The run ends with the target reached (the gold finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
 | `divide.lost` | The Divide | The last life is lost (the red finish, with the impact haptic) | `arc_retro_explode` (0.9) | 0–1 | 1200 ms |
 | `onebolt.launch` | One Bolt | The bolt sets off | `arc_laser_beam` (0.5, rate 1.2) | 5–12 | 350 ms |

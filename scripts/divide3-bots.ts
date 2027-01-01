@@ -188,12 +188,12 @@ function slip(plan: Turn[], P: Divide3Bot, r: () => number): void {
 
 /** `hits`: lives lost to the fire and to the patrol. */
 export interface Divide3Play { state: Divide3State; events: ArcadeInputEvent[]; hits: [number, number] }
-export function playDivide3(seed: number, level: Level, P: Divide3Bot, salt = 13): Divide3Play {
+export function playDivide3(seed: number, level: Level, P: Divide3Bot, salt = 13, from = 30): Divide3Play {
   const s = divide3Thaw(divide3Init(seed, level));
   const r = prng(Math.imul(seed, 977) + salt);
   const events: ArcadeInputEvent[] = [];
   let plan: Turn[] = [];
-  let next = 30;
+  let next = from;
   let waited = 0;
   let seen = -1;
   let seenAt = 0;
