@@ -281,7 +281,14 @@ function build(): Painter | null {
 
 /** The cave, over the whole of `size`. */
 export function paintFrCave(ctx: CanvasRenderingContext2D, m: FrMoment, size: CanvasSize): void {
-  if (painter === undefined) painter = build();
+  if (painter === undefined) {
+    // A canvas may refuse WebGL by throwing, not only by saying no: the plain cave either way.
+    try {
+      painter = build();
+    } catch {
+      painter = null;
+    }
+  }
   const got = frPlainOnly.on ? null : (painter?.paint(m, size) ?? null);
   if (got) ctx.drawImage(got, 0, 0, size.width, size.height);
   else paintPlain(ctx, m, size);
