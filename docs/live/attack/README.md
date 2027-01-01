@@ -3,7 +3,7 @@
 For Joe to choose from. Nothing here is in the app, and no live switch is touched.
 
 - **Play it:** `index.html`. One file, no network, touch or keys. Choose the option along the top, then 2 or 5 players.
-- **Watch it:** clips `clip-throw.webm`, `clip-trade.webm`, `clip-bell.webm`; stills `sheet-throw.webp`, `sheet-trade.webp`, `sheet-bell.webp`.
+- **Watch it:** clips `clip-throw.mp4`, `clip-trade.mp4`, `clip-bell.mp4`; stills `sheet-throw.webp`, `sheet-trade.webp`, `sheet-bell.webp`.
 
 The falling pieces, clears and points are the app's own Blockzone. The rivals are scripted.
 

@@ -11,12 +11,12 @@ const LEN = { throw: [13.5], trade: [13, 8], bell: [12.5] };
     const dir = path.join(tmp, o); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     let n = 0;
     for (let s = 0; s < LEN[o].length; s++) { const p = await open(o, s, 820, 900, 1); for (let f = 0; f < LEN[o][s] * 30; f++) { await p.evaluate(() => attack.step(2)); await p.screenshot({ path: `${dir}/${String(n++).padStart(4, "0")}.jpg`, type: "jpeg", quality: 92 }); } await p.close(); }
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "30", "-i", `${dir}/%04d.jpg`, "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "36", "-row-mt", "1", "-cpu-used", "4", "-pix_fmt", "yuv420p", `${out}/clip-${o}.webm`]);
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "30", "-i", `${dir}/%04d.jpg`, "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", `${out}/clip-${o}.mp4`]);
     const list = []; let p, was = -1;
     for (const [s, t] of STILLS[o]) { if (s !== was) { await p?.close(); p = await open(o, s, 390, 936, 2); was = s; } await p.evaluate((u) => { while (attack.play.t < u) attack.step(1); }, t); const f = `${dir}/s${list.length}.png`; await p.screenshot({ path: f }); list.push(f); }
     await p.close();
     fs.writeFileSync(`${dir}/list.json`, JSON.stringify(list));
-    console.log(o, n, "frames", (fs.statSync(`${out}/clip-${o}.webm`).size / 1024).toFixed(0), "KB");
+    console.log(o, n, "frames", (fs.statSync(`${out}/clip-${o}.mp4`).size / 1024).toFixed(0), "KB");
   }
   await b.close();
 })();
