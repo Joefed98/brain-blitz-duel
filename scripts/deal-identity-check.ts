@@ -181,7 +181,7 @@ tasks.push({
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinballPreOvercharge, rallyPreOvercharge, beatPreOvercharge, crossPreOvercharge, 96.
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoPreOvercharge, bastionPreOvercharge, orbitPreOvercharge, bubblePreOvercharge, balltrackPreOvercharge, 101.
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongPreOvercharge, tripeaksPreOvercharge, pyramidPreOvercharge, clayPreOvercharge, whackPreOvercharge, 106.
-    ok(names.size === 232, `232 era switches (${names.size})`); // Changed under Joe's rule of 24 Dec 2026 (was 106; 215 before swingPreHero, ricoPreHero and clayPreBody; 218 before orbitPreCraft; 219 before #970's roomPreJoulzFinal; 220 before #989; 221 before #990; 222 before #991; 228 before #992)
+    ok(names.size === 233, `233 era switches (${names.size})`); // Changed 1 Jan 2027 (routine consequence of inkRev 22): 232 before inkPrePluck. Changed under Joe's rule of 24 Dec 2026 (was 106; 215 before swingPreHero, ricoPreHero and clayPreBody; 218 before orbitPreCraft; 219 before #970's roomPreJoulzFinal; 220 before #989; 221 before #990; 222 before #991; 228 before #992)
   },
 });
 

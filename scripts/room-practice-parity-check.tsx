@@ -46,7 +46,7 @@ const PICTURE_CONTROLS: Record<string, string[]> = {
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],
-  inkbridge: ["Undo", "Reset", "Release"],
+  inkbridge: ["Undo", "Clear", "Drop"], // Changed 1 Jan 2027 (routine consequence of inkRev 22): was ["Undo", "Reset", "Release"]
   hover: ["Swipe right to boost"],
   chargebank: ["Charge", "Bank"],
   circuit: ["Hold for overdrive"],

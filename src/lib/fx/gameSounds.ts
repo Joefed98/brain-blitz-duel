@@ -1487,6 +1487,13 @@ const STRAIN_HZ = 200, PLUCK_HZ = 223;
 /** A bridge's own note: lower the longer it is. */
 const bridgeNote = (chord: number): number => Math.max(0.6, Math.min(1.45, (340 - 0.9 * chord) / PLUCK_HZ));
 
+/** A loop that follows the thumb: louder and higher the further the pull, with no slow fade in. */
+function strainCue(cue: string, level: number, rate: number): void {
+  ensureCueLoop(cue, level);
+  setLoopLevel(cue, level, 40);
+  setCueLoopRate(cue, rate);
+}
+
 /** Rainbow Bridge inkRev 22 (the pluck): the strain under the thumb, the snap as it lets go, and the string that throws the coin. */
 export function inkPluckSounds(): GameSounds<InkState> {
   let prev: InkState | null = null;
@@ -1502,9 +1509,7 @@ export function inkPluckSounds(): GameSounds<InkState> {
       loopCue("inkbridge.coinRoll", running && !!state.dropping && p.coin.on >= 0 && !p.bag && Math.abs(state.ball.sp) > INK_ROLL_SPEED, 0.25);
       const pull = running && p.hold ? p.hold.pull / 1024 : 0;
       if (pull > 0.04) {
-        ensureCueLoop("inkbridge.strain", 0.1 + 0.3 * pull);
-        setLoopLevel("inkbridge.strain", 0.1 + 0.3 * pull, 40);
-        setCueLoopRate("inkbridge.strain", (120 + 190 * pull) / STRAIN_HZ);
+        strainCue("inkbridge.strain", 0.1 + 0.3 * pull, (120 + 190 * pull) / STRAIN_HZ);
       } else stopCueLoop("inkbridge.strain", 40);
       if (prev && was && state.tick > prev.tick) {
         // A line begun, set down, or out of ink.
@@ -1519,8 +1524,10 @@ export function inkPluckSounds(): GameSounds<InkState> {
         const m = p.made[p.made.length - 1];
         if (m && p.made.length > was.made.length && m.share >= 62) {
           const rate = bridgeNote((p.bridges[m.i]?.chord ?? 0) / 4096) * (1 + 0.08 * (m.pull / 1024)), clean = m.share >= 1020;
-          effectCue(clean ? "inkbridge.pluck" : "inkbridge.pluckDull", 0, rate);
-          if (clean) feel("tick");
+          if (clean) {
+            effectCue("inkbridge.pluck", 0, rate);
+            feel("tick");
+          } else effectCue("inkbridge.pluckDull", 0, rate);
         } else if (p.landAt !== was.landAt && p.landAt > 0) effectCue("inkbridge.coinLand", 120, Math.max(0.75, 1.15 - p.into / 4096 / 30));
         if (state.flashTick > prev.flashTick) {
           if (state.flashKind === 1) {

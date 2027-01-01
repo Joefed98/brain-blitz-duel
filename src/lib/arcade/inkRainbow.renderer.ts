@@ -402,6 +402,8 @@ export interface Isle {
   foot: number;
   kx: number;
   ky: number;
+  /** The picture's row that lies at the lip. */
+  row?: number;
   /** The island's middle and its size. */
   ix: number;
   iw: number;
@@ -415,18 +417,20 @@ export function isleOf(lvl: InkLevel, tick: number): Isle {
   const x = inkBucketX(lvl, tick), mouth = lvl.potW ?? 64;
   // The lip runs cap to cap (the sim's 4 px caps either side of the mouth). A wide pot is squat, not taller.
   const kx = (mouth + 8) / POT.lipW, ky = Math.min(kx, 0.34);
-  const lip = lvl.bucketY, foot = lip + (POT.foot - POT.lipY) * ky;
+  // inkRev 22's pots go to 130 px, where the lip's rounded top came 2.5 px short: its full width lies at the rim's height there.
+  const row = lvl.spoutY === undefined ? POT.lipY : 48;
+  const lip = lvl.bucketY, foot = lip + (POT.foot - row) * ky;
   const half = (POT.w * kx) / 2;
   if (lvl.ask === "two") {
     // inkRev 22's last drop has its bridges and birds on the pot's inner side: the island and the Captain keep to the outer one.
     const out: 1 | -1 = lvl.bucketX > INK_WORLD_W / 2 ? 1 : -1, wall = out > 0 ? INK_WORLD_W + 14 : -14;
     const near = x - out * half * 0.86, iw = Math.abs(wall - near);
-    return { x, lip, foot, kx, ky, ix: (near + wall) / 2, iw, grass: foot - 13, ih: iw * 0.55, cx: clamp(x + out * (half + 13), 22, INK_WORLD_W - 22), side: out };
+    return { x, lip, foot, kx, ky, row, ix: (near + wall) / 2, iw, grass: foot - 13, ih: iw * 0.55, cx: clamp(x + out * (half + 13), 22, INK_WORLD_W - 22), side: out };
   }
   const side: 1 | -1 = lvl.bucketX > INK_WORLD_W / 2 ? -1 : 1;
   const iw = Math.max(212, POT.w * kx * 0.6 + 150);
   const ix = clamp(x + side * 40, iw / 2, INK_WORLD_W - iw / 2);
-  return { x, lip, foot, kx, ky, ix, iw, grass: foot - 13, ih: iw * 0.55, cx: x + side * (half + 26), side };
+  return { x, lip, foot, kx, ky, row, ix, iw, grass: foot - 13, ih: iw * 0.55, cx: x + side * (half + 26), side };
 }
 export function drawIsland(c: Ctx, at: Isle, height: number, k: number): void {
   // Its rock keeps clear of the foot of the screen: it is drawn shallower on a short one.
@@ -440,7 +444,7 @@ export function drawPot(c: Ctx, at: Isle): void {
   if (!i) return;
   c.save();
   c.imageSmoothingQuality = "high";
-  c.drawImage(i, at.x - POT.lipX * at.kx, at.lip - POT.lipY * at.ky, POT.w * at.kx, POT.h * at.ky);
+  c.drawImage(i, at.x - POT.lipX * at.kx, at.lip - (at.row ?? POT.lipY) * at.ky, POT.w * at.kx, POT.h * at.ky);
   c.restore();
 }
 /** Only the gold heaped in the pot, over a dimmed screen. */
@@ -451,7 +455,7 @@ function drawGold(c: Ctx, at: Isle, a: number): void {
   c.ellipse(at.x, at.lip - 1 * at.ky, 100 * at.kx, 44 * at.ky, 0, 0, TAU);
   c.clip();
   const i = strategyImage("bow-pot");
-  if (i) c.drawImage(i, at.x - POT.lipX * at.kx, at.lip - POT.lipY * at.ky, POT.w * at.kx, POT.h * at.ky);
+  if (i) c.drawImage(i, at.x - POT.lipX * at.kx, at.lip - (at.row ?? POT.lipY) * at.ky, POT.w * at.kx, POT.h * at.ky);
   c.restore();
 }
 
