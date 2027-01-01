@@ -78,20 +78,28 @@ function paintKerbs(v: Scene, w: VrFrame["w"], i: number, a: number, b: number):
   const near = (v.eye[0] - mid[0]) * Math.cos(h) - (v.eye[1] - mid[1]) * Math.sin(h) > 0 ? 1 : -1;
   for (const e of [-near, near]) {
     if (b > L - 0.01) cap(L, e);
+    const at = (s: number, q: { in: number; h: number }, out: number, y: number) => vrPt(w, i, s, e * (q.in + out), y * q.h);
+    const places = c.map((s) => {
+      const q = vrKerbAt(i, w, s)!, o = at(s, q, VR_KERB.w, 1), th = vrHead(w, i, s);
+      return { s, q, side: ((v.eye[0] - o[0]) * Math.cos(th) - (v.eye[1] - o[1]) * Math.sin(th)) * e, d: Math.hypot(v.eye[0] - o[0], v.eye[1] - o[1], v.eye[2] - o[2]) };
+    });
+    // Which of its faces is turned to the eye: the one the ball meets, the outer one, or its top alone.
+    const turned = (k: number) => (places[k]!.side < -VR_KERB.w ? 1 : places[k]!.side > 0 ? 2 : 0);
+    const low = (k: number) => places[k]!.q.h < 0.02 && places[k + 1]!.q.h < 0.02;
     for (let k = c.length - 2; k >= 0; k--) {
-      const s0 = c[k]!, s1 = c[k + 1]!, k0 = vrKerbAt(i, w, s0)!, k1 = vrKerbAt(i, w, s1)!;
-      if (k0.h < 0.02 && k1.h < 0.02) continue;
-      const at = (s: number, q: { in: number; h: number }, out: number, y: number) => vrPt(w, i, s, e * (q.in + out), y * q.h);
-      const outer = [at(s0, k0, VR_KERB.w, -1.15), at(s1, k1, VR_KERB.w, -1.15), at(s1, k1, VR_KERB.w, 1), at(s0, k0, VR_KERB.w, 1)];
-      const inner = [at(s0, k0, 0, 0), at(s1, k1, 0, 0), at(s1, k1, 0, 1), at(s0, k0, 0, 1)];
-      const tone = (k + Math.floor(s0)) & 1;
-      // Each face only from its own side of it.
-      const o = outer[3]!, th = vrHead(w, i, s0), side = ((v.eye[0] - o[0]) * Math.cos(th) - (v.eye[1] - o[1]) * Math.sin(th)) * e;
-      if (side < -VR_KERB.w) quad(v, inner, e < 0 ? "#8D7C63" : "#BBA683");
-      if (side > 0) quad(v, outer, "#7C6C55");
-      quad(v, [at(s0, k0, 0, 1), at(s1, k1, 0, 1), at(s1, k1, VR_KERB.w, 1), at(s0, k0, VR_KERB.w, 1)], tone ? "#D6C6A6" : "#CBB996");
+      if (low(k)) continue;
+      // From the far end in. Off from the eye, a run that shares its face and its haze is one shape a side.
+      let j = k;
+      const { d } = places[k]!, face = turned(k), band = Math.floor(d / 7);
+      if (d > 7) while (j > 0 && !low(j - 1) && turned(j - 1) === face && places[j - 1]!.d > 7 && Math.floor(places[j - 1]!.d / 7) === band) j--;
+      const run = places.slice(j, k + 2);
+      const band4 = (x0: number, y0: number, x1: number, y1: number, col: string) => quad(v, [...run.map((p) => at(p.s, p.q, x0, y0)), ...run.map((p) => at(p.s, p.q, x1, y1)).reverse()], col);
+      if (face === 1) band4(0, 0, 0, 1, e < 0 ? "#8D7C63" : "#BBA683");
+      if (face === 2) band4(VR_KERB.w, -1.15, VR_KERB.w, 1, "#7C6C55");
+      band4(0, 1, VR_KERB.w, 1, j < k ? "#D0BF9F" : (k + Math.floor(places[k]!.s)) & 1 ? "#D6C6A6" : "#CBB996");
       // Its bronze rail, on the edge the ball meets.
-      if (side < -VR_KERB.w && o[2] - v.eye[2] > -30 && Math.hypot(o[0] - v.eye[0], o[1] - v.eye[1]) < 30) quad(v, [at(s0, k0, 0, 0.72), at(s1, k1, 0, 0.72), at(s1, k1, 0, 1), at(s0, k0, 0, 1)], "#B87A42");
+      if (face === 1 && d < 30) band4(0, 0.72, 0, 1, "#B87A42");
+      k = j;
     }
     if (a < 0.01) cap(0, e);
   }
@@ -104,7 +112,12 @@ function paintStripOn(v: Scene, w: VrFrame["w"], i: number): void {
   if (t.under && v.eye[2] > under[2]) return;
   const [a, b, lo, hi] = [uu(t.a), uu(t.b), uu(t.lo), uu(t.hi)], y = t.under ? -2 * VR_ROUND - 0.006 : 0.007, c = marks(v, w, i, a, b, 0.06);
   const at = (s: number, u: number) => vrPt(w, i, s, u, y);
-  for (let k = c.length - 2; k >= 0; k--) quad(v, [at(c[k]!, lo), at(c[k + 1]!, lo), at(c[k + 1]!, hi), at(c[k]!, hi)], "#FFA91A");
+  const along = (x: number, z: number, col: string) => {
+    // In one shape where all of it is seen; else what of it is.
+    if (c.length > 2 && quad(v, [...c.map((s) => at(s, x)), ...c.map((s) => at(s, z)).reverse()], col)) return;
+    for (let k = c.length - 2; k >= 0; k--) quad(v, [at(c[k]!, x), at(c[k + 1]!, x), at(c[k + 1]!, z), at(c[k]!, z)], col);
+  };
+  along(lo, hi, "#FFA91A");
   const mid = (lo + hi) / 2, r = (hi - lo) * 0.36;
   for (let s = b - 0.4; s > a; s -= 0.42) {
     const m = see(v, at(s, mid));
@@ -112,7 +125,7 @@ function paintStripOn(v: Scene, w: VrFrame["w"], i: number): void {
     v.ctx.fillStyle = "#FFF1BE";
     if (shape(v.ctx, [[-r, 0], [0, 0.2], [r, 0], [r, 0.12], [0, 0.32], [-r, 0.12]].map(([u, d]) => see(v, vrPt(w, i, s + d!, mid + u!, y + (t.under ? -0.004 : 0.004)))))) v.ctx.fill();
   }
-  for (const e of [lo, hi]) for (let k = c.length - 2; k >= 0; k--) quad(v, [at(c[k]!, e - 0.02), at(c[k + 1]!, e - 0.02), at(c[k + 1]!, e + 0.02), at(c[k]!, e + 0.02)], "#8A5A2C");
+  for (const e of [lo, hi]) along(e - 0.02, e + 0.02, "#8A5A2C");
 }
 /** The rounded slab, faces turned to the eye only, the far ones first. */
 function paintSlab(v: Scene, w: VrFrame["w"], i: number, a: number, b: number): void {
@@ -226,6 +239,8 @@ export function paintRollWorld(v: Scene, gate: GateAt, from: number, to: number,
   if (v.low === v.H) paintBack(v);
   const f = (v.s as VrRace).frame!, w = f.w, c = w.c, over = v.s.ended !== 0, ctx = v.ctx;
   const ahead = (p: V3) => (p[0] - v.eye[0]) * v.fwd[0] + (p[1] - v.eye[1]) * v.fwd[1] + (p[2] - v.eye[2]) * v.fwd[2];
+  // The strip under the stage shows the ground by the ball and no more: nothing further off is laid in it.
+  const foot = v.low !== v.H;
   const items: { d: number; draw: () => void }[] = [], alphas = c.pieces.map((_, i) => (over ? (f.path.spot[i]! >= 0 ? 1 : 0) : vrShown(c, f.s, i)));
   c.pieces.forEach((p, i) => {
     const a = alphas[i]!;
@@ -234,7 +249,7 @@ export function paintRollWorld(v: Scene, gate: GateAt, from: number, to: number,
     const near = f.path.spot[i]! >= 0 ? clamp(from - s0, 0, len) : 0, far = f.path.spot[i]! >= 0 ? clamp(to - s0, 0, len) : len;
     if (far - near < 0.02) return;
     const m = ahead(vrPt(w, i, (near + far) / 2, 0)), ends = [ahead(vrPt(w, i, near, 0)), ahead(vrPt(w, i, far, 0))];
-    if (Math.max(...ends, m) < -0.5 || Math.min(...ends) > 62) return;
+    if (Math.max(...ends, m) < -0.5 || Math.min(...ends) > (foot ? 8 : 62)) return;
     const N = (k + 1 < P.as.length ? P.as[k + 1]! : L.course.pieces.length - 1) - P.as[k]!;
     if (shown && !shown(L.course.pieces[P.as[k]!]!)) return;
     items.push({ d: m, draw: () => {
@@ -264,8 +279,9 @@ export function paintRollWorld(v: Scene, gate: GateAt, from: number, to: number,
   if (end.s1 / 1024 < to) items.push({ d: ahead(vgPt(v.L, end.s1 / 1024 + 5, 0)), draw: () => paintDeck(v, last, end.s1 / 1024, end.s2 / 1024) });
   for (const q of islesOf(v.L)) {
     const d = ahead([q.w[0], q.w[1], q.w[2]]);
-    if (d < -q.R || d > 95) continue;
+    if (d < -q.R || d > (v.lean ? 46 : 95)) continue;
     const under = q.w[2] < v.eye[2] - 6;
+    if (foot) { const z = see(v, [q.w[0], q.w[1], q.w[2] - q.R * 2.4]); if (z && z.y < v.H) continue; }
     items.push({ d: d + (under ? 14 : 0), draw: () => { paintIsle(v, q); if (q.pier !== undefined && under) paintPiers(v, q); } });
   }
   for (const [s, R, lift, seed] of [[1.2, 3.9, -0.42, 3], [end.s1 / 1024 + 6.5, 7, -0.62, 9]] as const) {

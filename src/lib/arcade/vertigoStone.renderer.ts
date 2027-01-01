@@ -9,7 +9,7 @@
  */
 import { actionFoot } from "./action.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
-import { framesBehind, framesLate } from "./slowFrames";
+import { framesBehind, framesHeavy, framesLate } from "./slowFrames";
 import { reducedMotion } from "./art.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
@@ -87,6 +87,8 @@ export interface Scene {
   still: boolean;
   /** A slow phone: the same scene with less laid in it. */
   lite: boolean;
+  /** The rolling race on a phone that still cannot keep up: a softer sky, fewer far islands. */
+  lean?: boolean;
   /** The finish: tiles before this place have already dropped. */
   gone?: number;
   /** 0 to 1: how bright the gate's lamps burn; 1.6 and up on the win. */
@@ -104,6 +106,7 @@ export function sceneOf(ctx: Ctx, s: VgState, size: CanvasSize, spec?: VgCamSpec
   const H = size.height;
   const L = vgLaid(s);
   const c = spec ?? vgCamSpec(L, s, W / Math.max(1, H));
+  const lean = (s as VgLaidState).laid !== undefined && framesHeavy(ctx);
   const cam = cameraMatrices({ eye: c.eye, target: c.target, up: c.up, fovY: c.fovY, near: 0.05, far: 400 }, W, H);
   const v = cam.view;
   // The scene's frame is (x, up, −ahead); the course's (x, ahead, up).
@@ -112,7 +115,7 @@ export function sceneOf(ctx: Ctx, s: VgState, size: CanvasSize, spec?: VgCamSpec
   return {
     ctx, L, s, W, H, low: H, cam, f: (H / 2) * cam.proj[5]!, dpr: m ? Math.max(1, Math.hypot(m.a, m.b)) : 1,
     eye: [c.eye[0], -c.eye[2], c.eye[1]], right: axis(0), up: axis(1), fwd: axis(2, -1),
-    at: vgDartAt(s).s, still: reducedMotion(), lite: arcadeReducedEffects() || framesBehind(ctx) || framesLate(ctx), lamps: 0.55,
+    at: vgDartAt(s).s, still: reducedMotion(), lite: arcadeReducedEffects() || framesBehind(ctx) || framesLate(ctx) || lean, lean, lamps: 0.55,
   };
 }
 
@@ -279,7 +282,7 @@ export function paintBack(v: Scene): void {
     if (made) backs.set(node, (g = made));
   }
   if (!g) return paintSky(v);
-  const k = Math.min(1, (v.lite ? 165 : v.dpr > 1.4 ? 300 : 235) / v.W);
+  const k = Math.min(1, (v.lean ? 120 : v.lite ? 165 : v.dpr > 1.4 ? 300 : 235) / v.W);
   const w = Math.ceil(v.W * k);
   const h = Math.ceil(v.H * k);
   if (g.canvas.width !== w || g.canvas.height !== h) [g.canvas.width, g.canvas.height] = [w, h];
@@ -1058,7 +1061,8 @@ export function pierAt(L: VgLayout, q: Isle): number | null {
 /** Piers under the road, down to the island that carries it. */
 export function paintPiers(v: Scene, q: Isle): void {
   const { ctx, L } = v;
-  const best = pierAt(L, q);
+  // The rolling race's islands say where (vertigoRoll.renderer.ts).
+  const best = L.isles && q.pier !== undefined ? q.pier : pierAt(L, q);
   if (best === null) return;
   for (const u of [-0.5, 0.5]) {
     const top = vgPt(L, best, u, -0.4);
