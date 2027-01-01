@@ -76,7 +76,7 @@ import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
 import { BOLT_REV_DEALT, ONEBOLT2_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
-import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V2_STD_SPEC } from "./slipstream";
+import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V3_STD_SPEC } from "./slipstream";
 import { ST_STD_SPEC_V2, STAMPEDE_REV_DEALT } from "./stampede";
 import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V3, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT, VG_STD_SPEC_DRAG, VG_RACE_CURVE } from "./vertigo";
@@ -343,7 +343,7 @@ export const LIVE_BANDS = {
   // 4 since 26 Dec 2026 (the clean run: course 100, clean gates 60, time 40).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
-  slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V2_STD_SPEC), std: SLIPSTREAM_V2_STD_SPEC, born: true },
+  slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V3_STD_SPEC), std: SLIPSTREAM_V3_STD_SPEC, born: true },
   // Stampede (Action, 27 Dec 2026): born on the arcade scoring standard at stampedeRev 1 (gates 100, walls 50, clean passes 30, men 20); stampedeRev 2 (30 Dec 2026) scores the same.
   stampede: { field: "stampedeRev", rev: STAMPEDE_REV_DEALT, curve: stdCoreCurve(ST_STD_SPEC_V2), std: ST_STD_SPEC_V2, born: true },
   // Puck Rush (puckRev 3, 23 Dec 2026; born on the standard at puckRev 1): goals, accuracy and speed at every level.

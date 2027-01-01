@@ -185,7 +185,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "downhill", field: "downhillRev", rev: 4, batch: "Sports" },
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
   // slipstreamRev 2 since 22 Dec 2026 (the agreed gameplay decisions: the race 150, its finish time 50).
-  { type: "slipstream", field: "slipstreamRev", rev: 2, batch: "Sports" },
+  { type: "slipstream", field: "slipstreamRev", rev: 3, batch: "Sports" },
   // Stampede (Action, 27 Dec 2026): born on the standard at stampedeRev 1 (gates 100, walls 50, clean passes 30, men picked up 20).
   { type: "stampede", field: "stampedeRev", rev: 2, batch: "Action" },
   // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.

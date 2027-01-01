@@ -2102,7 +2102,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
         { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
         { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
-        { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to dive: at the gold arrows on the high boards for the biggest burst." },
+        { action: "Swipe up in a bend", detail: "to climb the banking. Swipe down from the top for speed. Dive at the gold arrows for the biggest burst." },
         { action: "The bar at the bottom is your energy.", detail: "The white mark is what a sprint held from here to the line would take; the bar turns amber when you have less than that. The bell rings for the last lap.", helpOnly: true },
         { action: "Slingshots:", detail: "pull out of a rival’s slipstream, or swoop, and pass him while the speed lasts. It scores nothing by itself: it gets you to the line sooner.", helpOnly: true },
         { action: "Keys:", detail: "hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.", helpOnly: true },
