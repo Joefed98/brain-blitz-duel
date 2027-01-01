@@ -13,7 +13,7 @@ import { SWING_REV_FLOW } from "@/lib/arcade/swingRace";
 import { FLIP_REV_STEADY } from "@/lib/arcade/flipCave";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
-import { INK_REV_AIM } from "@/lib/arcade/inkBridge";
+import { INK_REV_PLUCK } from "@/lib/arcade/inkBridge";
 import { CLAY_REV_BODY } from "@/lib/arcade/clayShoot";
 import { WHACK_REV_AGREED } from "@/lib/arcade/whack";
 import { fillominoEverySizeGiven } from "./regionsSizes";
@@ -364,7 +364,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // levels: only a demo recorded on inkRev 14 plays.
   // D6: inkRev 16 is inkRev 15's world and play (only the scoring moved), so an inkRev 15 demo still shows the round.
   // The taller world changes the drop, and inkRev 20 the courses: only a demo recorded on the live stamp plays.
-  if (data.type === "inkbridge" && demo?.puzzle.type === "inkbridge" && demo.puzzle.inkRev !== INK_REV_AIM) return null;
+  if (data.type === "inkbridge" && demo?.puzzle.type === "inkbridge" && demo.puzzle.inkRev !== INK_REV_PLUCK) return null;
   // Speed gallery. Old logs remain replayable with their stored rules, but would teach
   // different controls, timings or layouts in a new intro. Fall back to the still.
   if (demo && ["reaction", "numhunt", "chain", "whack", "tendrop", "clayshoot"].includes(type)) {

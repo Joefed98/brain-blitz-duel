@@ -316,7 +316,7 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   downhill: DOWNHILL4_TIME_MS,
   // Home Run's homerunRev 10 (three innings, 26 Dec 2026) deals every level on an 80 s run.
   homerun: HOMERUN10_TIME_MS,
-  // Rainbow Bridge's inkRev 20 (six anchor puzzles, 26 Dec 2026) deals every level on a 75 s run.
+  // Rainbow Bridge's inkRev 20 (six anchor puzzles, 26 Dec 2026) and inkRev 22 (the pluck, 1 Jan 2027) deal every level on a 75 s run.
   inkbridge: INKBRIDGE_ANCHORS_TIME_MS,
 };
 
