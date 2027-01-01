@@ -6,7 +6,7 @@
  *  2. The deal: every level deals rev 3 from its own proved list; the two pins deal the older stamps from theirs.
  *  3. 200 on every dealt deal: the run stored for each of the 1,200 seeds scores exactly 200 through the server's own grade, unflagged.
  *  4. The thumb: thousands of blinks and lifts on a made-up phone at 60, 30 and 20 frames a second and with stalls. A thumb back within
- *     200 ms is a blink, one off for longer is a lift, and neither is ever read as the other.
+ *     200 ms is a blink, one off for longer is a lift, and neither is ever read as the other, however late the phone hands the touches over.
  *  5. The rules, on every stored run: a blink throws one and keeps the rest, a lift throws them all, a missile sent to its own ship sinks it in
  *     one (steel needs a heavy shot), more laps fly harder, and a full house is a whole volley of three or more.
  *  6. Whole numbers only, and the parts add up to the score and to 200.
@@ -237,12 +237,14 @@ if (first) {
         thumb.touch("down", held.well!.x >> 8, held.well!.y >> 8, 0, 0);
         thumb.next(false, 0);
         const up = 100 + (phase * frame) / 3;
-        thumb.touch("up", 195, 470, up, up);
+        thumb.touch("up", 195, 470, up, up + [0, 40, 80][phase]!);
+        // The phone hands the touch over a little late: a frame, or up to 80 ms when it is busy (the up before it just as late).
+        const late = [0, 40, 80][phase]!;
         let s = held;
         let back = false;
         let ran = 0;
         for (let now = 100 + frame; now < up + off + 400; now += frame) {
-          if (!back && up + off <= now) {
+          if (!back && up + off + late <= now) {
             thumb.touch("down", held.well!.x >> 8, held.well!.y >> 8, up + off, now);
             back = true;
           }
@@ -256,7 +258,7 @@ if (first) {
         if (off < SENDER_BLINK_MS ? !blinked : !lifted) wrong.push(`${off} ms at ${Math.round(1000 / frame)} fps`);
       }
     }
-  ok(wrong.length === 0, `thumb: ${tried} single blinks and lifts from 20 to 420 ms off, at 120 down to 11 frames a second, each read as what it was (${wrong.slice(0, 6).join(", ") || "none misread"})`);
+  ok(wrong.length === 0, `thumb: ${tried} single blinks and lifts from 20 to 420 ms off, at 120 down to 11 frames a second and touches up to 80 ms late, each read as what it was (${wrong.slice(0, 6).join(", ") || "none misread"})`);
   ok(SENDER_VOLLEY_RANGES.length === 2 && JSON.stringify(SENDER_VOLLEY_RANGES[1]).includes("1"), "thumb: the two inputs are all a phone can send");
 
   /* 7. The players. */

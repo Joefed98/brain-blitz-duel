@@ -3817,7 +3817,7 @@ function volleySounds(): GameSounds<VolleyState> {
             } else sfx("sender.sunk", "arc_retro_explode", 0.65, 1.15);
           } else if (m.k === "chain") sfx("sender.chain", "arc_retro_coin", 0.7, SENDER_LADDER[Math.min(4, m.n - 1)]!, true);
           else if (m.k === "full") {
-            sfx("sender.full", "arc_gem_star", 1, 1, true);
+            sfx("sender.full", "arc_fair_sting", 1, 1, true);
             feel("celebrate");
           } else if (m.k === "crack") {
             sfx("sender.dome", "arc_retro_hit", 0.85, 0.8);

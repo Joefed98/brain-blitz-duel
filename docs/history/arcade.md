@@ -1920,3 +1920,15 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
   eases where it used to cut. One line at the top always says what to do.
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
+
+## Return to Sender, one at a time (1 Jan 2027): `senderRev` 3
+
+Joe passed the prototype (`docs/design/prototypes-dec-2026/sender/`) and it became the game: the well fills with a whole volley, a blink throws
+the front one and keeps the rest, a lift throws them all, the swing's speed is the throw's, a ship's own missile sinks it in one, and a
+volley all sent home is a full house. The ships move. To sender 100, Ships 60, Full house 20, City 20; 300 proved deals a level.
+
+- **The blink** is judged on the touches' own times (`src/lib/arcade/senderThumb.ts`). A lift is only called once a touch made in time
+  would have arrived: a browser test had slow blinks read as lifts because the touch back came up to 60 ms late.
+- **Older rounds**: `scripts/fixtures/sender-legacy-runs.json` holds 56 runs on `senderRev` 1 and 2, recorded before the change; they replay tick for tick.
+  The pin `senderPreVolley` deals `senderRev` 2, and `newGamesPrePolish` still deals 1.
+- Checks: `sender-blink-check` (new); `sender-check` and `sender-polish-check` keep the older stamps. Details: `docs/arcade-standard/sender.md`.

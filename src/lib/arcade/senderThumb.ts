@@ -5,6 +5,8 @@
  *  - Every down and every up gets a tick of its own, in the order they happened. Two touches that arrive in one frame are never merged.
  *  - Blink or lift is judged on the touches' own times, not on when a frame got round to them. A thumb back within SENDER_BLINK_MS is
  *    sent as it is, and the sim still has the well open for it. Once it has been off longer, the sim is told so before anything else.
+ *  - A phone hands a touch over a little after it happened (a frame or two, more when it is busy), so a lift is only called once a touch
+ *    made in time would have arrived: the lateness this phone has lately shown, and a little over.
  *
  * No drawing and no wall clock of its own: the stage passes the time in, so the check runs the same code the phone does.
  */
@@ -24,6 +26,9 @@ interface Touch {
 }
 /** A touch's own time is trusted unless it is nowhere near now (some old browsers count from another start). */
 const ODD_MS = 2000;
+/** How long past a blink to wait for a touch still on its way: never less than the first, never more than the second (the sim waits 300 ms in all). */
+const LEAST_WAIT_MS = 34;
+const MOST_WAIT_MS = 90;
 
 export class SenderThumb {
   private queue: Touch[] = [];
@@ -32,11 +37,14 @@ export class SenderThumb {
   private down = false;
   /** When the thumb last came off, while the sim may still be waiting for it. */
   private offAt: number | null = null;
+  /** How late this phone's touches arrive: the worst lately, easing off as they come in sooner. */
+  private lateness = 0;
   /** How long the thumb was off in each return so far, ms (diagnostics alone). */
   readonly offs: number[] = [];
 
   touch(kind: "down" | "move" | "up", x: number, y: number, at: number, now: number): void {
     const when = Math.abs(now - at) < ODD_MS ? Math.min(at, now) : now;
+    this.lateness = Math.max(now - when, this.lateness * 0.97);
     if (kind === "move") {
       // A drag only ever moves the press it belongs to.
       const last = this.queue[this.queue.length - 1];
@@ -51,8 +59,8 @@ export class SenderThumb {
   next(waiting: boolean, now: number): ThumbInput | null {
     const head = this.queue[0];
     if (this.offAt !== null && !this.down) {
-      const back = head?.kind === "down" ? head.at : now;
-      const late = back - this.offAt > SENDER_BLINK_MS;
+      const wait = Math.min(MOST_WAIT_MS, Math.max(LEAST_WAIT_MS, this.lateness * 1.25 + 17));
+      const late = head?.kind === "down" ? head.at - this.offAt > SENDER_BLINK_MS : now - this.offAt > SENDER_BLINK_MS + wait;
       if (waiting && late) {
         this.offAt = null;
         return { k: 2, a: SENDER_LIFT_GONE, b: 0, c: 0 };

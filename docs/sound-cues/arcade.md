@@ -416,7 +416,7 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `sender.returnedSunk` | Return to Sender | A ship goes down by its own missile | `arc_retro_explode` (0.85) | 0–20 | 900 ms |
 | `sender.yours` | Return to Sender | With it, a coin | `arc_retro_coin` (0.35) | 0–20 | 260 ms |
 | `sender.chain` | Return to Sender | Each more of the same volley home, up a scale | `arc_retro_coin` (0.7, rate 1 to 1.68) | 0–20 | 300 ms |
-| `sender.full` | Return to Sender | A full house | `arc_gem_star` (1) | 0–6 | 1.2 s |
+| `sender.full` | Return to Sender | A full house | `arc_fair_sting` (1) | 0–6 | 1.2 s |
 | `sender.dome` | Return to Sender | A dome cracks | `arc_retro_hit` (0.85, rate 0.8) | 0–3 | 700 ms |
 | `sender.domeDown` | Return to Sender | A dome falls | `arc_retro_explode` (1, rate 0.8) | 0–3 | 1 s |
 | `sender.wave` | Return to Sender | A new wave arrives | `arc_retro_note` (0.5, rate 1.2) | 1–6 | 800 ms |

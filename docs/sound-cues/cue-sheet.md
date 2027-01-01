@@ -4069,7 +4069,7 @@ Grouped by game or screen.
 | `sender.returnedSunk` | Return to Sender: A ship goes down by its own missile [arcade.md] |  | 0–20 | recorded sound | `arc_retro_explode` (shared) | 900 | game event | `sender.returnedSunk` |
 | `sender.yours` | Return to Sender: With it, a coin [arcade.md] |  | 0–20 | recorded sound | `arc_retro_coin` (shared) | 260 | game event | `sender.yours` |
 | `sender.chain` | Return to Sender: Each more of the same volley home, up a scale [arcade.md] |  | 0–20 | recorded sound | `arc_retro_coin` (shared) | 300 | game event | `sender.chain` |
-| `sender.full` | Return to Sender: A full house [arcade.md] |  | 0–6 | recorded sound | `arc_gem_star` (shared) | 1200 | game event | `sender.full` |
+| `sender.full` | Return to Sender: A full house [arcade.md] |  | 0–6 | recorded sound | `arc_fair_sting` (shared) | 1200 | game event | `sender.full` |
 | `sender.dome` | Return to Sender: A dome cracks [arcade.md] |  | 0–3 | recorded sound | `arc_retro_hit` (shared) | 700 | game event | `sender.dome` |
 | `sender.domeDown` | Return to Sender: A dome falls [arcade.md] |  | 0–3 | recorded sound | `arc_retro_explode` (shared) | 1000 | game event | `sender.domeDown` |
 | `sender.wave` | Return to Sender: A new wave arrives [arcade.md] |  | 1–6 | recorded sound | `arc_retro_note` (shared) | 800 | game event | `sender.wave` |
@@ -4827,7 +4827,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_fair_thud` | effects | `wordsmith.empty`, `goldrush.rockLand`, `puckrush.buzzer`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `onebolt.hall`, `slipstream.bell`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `arc_fair_bucket` | 200 |
-| `arc_fair_sting` | effects | `bullseye.perfect`, `onebolt.wired`, `swerve.cleanRun`, `bintoss.perfect` | 300 |
+| `arc_fair_sting` | effects | `bullseye.perfect`, `onebolt.wired`, `sender.full`, `swerve.cleanRun`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `hitme.pack`, `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren` | 600 |
 | `arc_wood_knock` | effects | `balltrack.stray`, `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `hitme.deal`, `sender.armour`, `sender.strip`, `bintoss.spinnerKnock` | 90 |
@@ -4855,7 +4855,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_blaster` | effects | `arc_blaster`, `onebolt.strike` | 140 |
 | `arc_gem_zap` | effects | `arc_gem_zap` | 450 |
 | `arc_gem_bomb` | effects | `arc_gem_bomb`, `hitme.twentyOne` | 722 |
-| `arc_gem_star` | effects | `arc_gem_star`, `sender.full` | 800 |
+| `arc_gem_star` | effects | `arc_gem_star` | 800 |
 | `arc_chilli_bell` | effects | `slice.bombBell` | 1832 |
 | `arc_honk` | effects | `junction.busCleared` | 380 |
 | `pz_laser_gem` | effects | `pz_laser_gem` | 1012 |

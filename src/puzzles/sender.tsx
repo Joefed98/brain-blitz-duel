@@ -44,7 +44,7 @@ function SenderIntroExample() {
   return <ArtStill key={art} game={game} worldW={SENDER_W} worldH={SENDER_H} seed={5} ticks={330} input={introInput} caption="Hold to catch missiles in a gravity well. Blink, thumb off and straight back on, to throw one back at the ship of its colour. Lift to throw them all." />;
 }
 
-function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const data = senderDealOf(puzzle);
   const level = data?.level ?? null;
   const rev = data?.senderRev ?? SENDER_REV;
@@ -64,14 +64,14 @@ function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     return () => window.removeEventListener("pointerdown", note, true);
   }, []);
 
-  // The blink is taught until it has been made twice in a run on this device.
+  // The blink is taught until it has been made twice in a run on this device. The intro's demo has captions of its own.
   const taught = useRef(true);
   useEffect(() => {
-    if (rev !== SENDER_REV || knowsBlink()) return;
+    if (rev !== SENDER_REV || stateKey?.startsWith("intro-demo") || knowsBlink()) return;
     taught.current = false;
     volleyHints(true);
     return () => volleyHints(false);
-  }, [rev]);
+  }, [rev, stateKey]);
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number, when: number): PointerPayload | null => {
     const at = { x: clampInt(Math.round(x), SENDER_WELL_LEFT, SENDER_WELL_RIGHT), y: clampInt(Math.round(y - (mouse.current ? 0 : SENDER_THUMB_LIFT)), SENDER_WELL_TOP, SENDER_WELL_BOTTOM) };

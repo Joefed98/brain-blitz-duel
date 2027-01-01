@@ -1723,13 +1723,15 @@ const pastlivesSummary: SummaryBuilder = (result) => {
   const end = result.extra?.["finished"] ? `${left} shield${left === 1 ? "" : "s"} left` : left === 0 ? "Out of shields" : "Out of time";
   return { summary: `${n("livesDone")} of ${n("lives")} lives lived`, detail: [`${n("cells")} of ${n("cellsDealt")} cells`, end] };
 };
-/** Return to Sender (27 Dec 2026): the ships sunk, how many by their own missiles, and the city, as the grader stored them. */
+/** Return to Sender (27 Dec 2026): the ships sunk, how many by their own missiles, and the city, as the grader stored them. senderRev 3
+ *  (1 Jan 2027) stores its full houses too. */
 const senderSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const up = n("domes");
+  const full = n("full");
   return {
     summary: `${n("sunk")} of ${n("ships")} ships sunk, ${n("returned")} by their own fire`,
-    detail: [result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
+    detail: [...(full ? [`${full} full ${full === 1 ? "house" : "houses"}`] : []), result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
   };
 };
 /** Swallow the Sun (Dec 2026): what was eaten and how the run ended, as the grader stored it. */

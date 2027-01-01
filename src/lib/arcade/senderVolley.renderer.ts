@@ -368,8 +368,16 @@ function paintFull(c: Ctx, s: VolleyState, f: VolleyMoment, still: boolean, low:
   const paths = f.paths ?? [];
   const n = paths.length;
   const a = 1 - span(age, 1900, 2500);
-  c.fillStyle = `rgba(0,8,8,${(0.62 * Math.min(span(age, 0, 120), a)).toFixed(3)})`;
-  c.fillRect(0, 0, W, H);
+  // Dimmed round the moment, and gone by the sky's own edges: on a short phone the scene carries on past them.
+  const dim = 0.72 * Math.min(span(age, 0, 120), a);
+  c.save();
+  c.translate(W / 2, 350);
+  c.scale(1, 2.1);
+  const dark = c.createRadialGradient(0, 0, 0, 0, 0, W / 2);
+  for (const [at, k] of [[0, 1], [0.55, 0.9], [0.8, 0.5], [1, 0]] as const) dark.addColorStop(at, `rgba(0,8,8,${(dim * k).toFixed(3)})`);
+  c.fillStyle = dark;
+  c.fillRect(-W / 2, -350 / 2.1, W, H / 2.1);
+  c.restore();
   additive(c, true);
   const from = { x: f.x / U, y: f.y / U };
   paths.forEach((p, j) => {

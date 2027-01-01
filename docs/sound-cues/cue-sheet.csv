@@ -2569,7 +2569,7 @@ sender.sunk,Return to Sender,Return to Sender: A ship goes down to another's mis
 sender.returnedSunk,Return to Sender,Return to Sender: A ship goes down by its own missile [arcade.md],,0–20,recorded sound,arc_retro_explode (shared),900,game event,sender.returnedSunk,
 sender.yours,Return to Sender,"Return to Sender: With it, a coin [arcade.md]",,0–20,recorded sound,arc_retro_coin (shared),260,game event,sender.yours,
 sender.chain,Return to Sender,"Return to Sender: Each more of the same volley home, up a scale [arcade.md]",,0–20,recorded sound,arc_retro_coin (shared),300,game event,sender.chain,
-sender.full,Return to Sender,Return to Sender: A full house [arcade.md],,0–6,recorded sound,arc_gem_star (shared),1200,game event,sender.full,
+sender.full,Return to Sender,Return to Sender: A full house [arcade.md],,0–6,recorded sound,arc_fair_sting (shared),1200,game event,sender.full,
 sender.dome,Return to Sender,Return to Sender: A dome cracks [arcade.md],,0–3,recorded sound,arc_retro_hit (shared),700,game event,sender.dome,
 sender.domeDown,Return to Sender,Return to Sender: A dome falls [arcade.md],,0–3,recorded sound,arc_retro_explode (shared),1000,game event,sender.domeDown,
 sender.wave,Return to Sender,Return to Sender: A new wave arrives [arcade.md],,1–6,recorded sound,arc_retro_note (shared),800,game event,sender.wave,
