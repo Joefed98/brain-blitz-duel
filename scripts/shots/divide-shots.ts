@@ -134,8 +134,8 @@ const main = findRun("master", (s, at) => {
 // A run that burns for its third life with a good part of the board claimed, and one the buzzer stops.
 const lost = findRun("beginner", (s, at) => {
   if (s.fires.some((f) => !f.hold) && s.trail.length > 8 && divide3Head(s) - divide3Front(s) < 1200) at["burning"] ??= s.tick;
-}, (end, at) => end.ended === 2 && end.hit?.why === 1 && end.land > 120 && at["burning"]! > 0);
-const late = findRun("beginner", () => {}, (end) => end.ended === 3 && end.land > 200);
+}, (end, at) => end.ended === 2 && end.hit?.why === 1 && end.land > 60 && at["burning"]! > 0);
+const late = findRun("uncaged", () => {}, (end) => end.ended === 3);
 const answer = divide3Raw(main.seed, "normal", main.events);
 const graded = replayDivideRun(main.seed, answer, "normal", undefined, DIVIDE_REV_CAGE);
 console.log(`main: seed ${main.seed}, ${graded.score}, ${JSON.stringify(main.at)}, ends ${main.end.tick}; loss: seed ${lost.seed} at ${lost.end.tick}; clock: seed ${late.seed}`);

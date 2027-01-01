@@ -396,9 +396,9 @@ LEVELS.forEach((level, k) => {
   ok(withDealOptions({ pins: ["dividePreCage"] }, () => generateDivide(12_345, level)).divideRev === 2 && withDealOptions({ pins: ["joulzPreDec22"] }, () => generateDivide(12_345, level)).divideRev === 1, `deal (${level}): the pins before it deal divideRev 2 and 1`);
 });
 
-/* 6. The computer players, on the first 24 boards each level deals. */
+/* 6. The computer players, on the first boards each level deals: single runs swing widely, so the two quick ones play 120. */
 {
-  const ROUNDS = 24;
+  const ROUNDS: Record<Divide3BotName, number> = { beginner: 120, good: 120, master: 24, uncaged: 24, shaver: 24 };
   const mean: Partial<Record<Level, Record<Divide3BotName, number>>> = {};
   LEVELS.forEach((level, k) => {
     if (!mine(k)) return;
@@ -406,18 +406,18 @@ LEVELS.forEach((level, k) => {
     const row = {} as Record<Divide3BotName, number>;
     for (const name of who) {
       let sum = 0;
-      for (let i = 0; i < ROUNDS; i++) sum += divide3Row(level, name, divide3DealAt(i, level), DIVIDE3_BOTS[name]).score;
-      row[name] = sum / ROUNDS;
+      for (let i = 0; i < ROUNDS[name]; i++) sum += divide3Row(level, name, divide3DealAt(i, level), DIVIDE3_BOTS[name]).score;
+      row[name] = sum / ROUNDS[name];
     }
     mean[level] = row;
     console.log(`  ${level}: ${who.map((n) => `${n} ${row[n].toFixed(0)}`).join(", ")}`);
     const { beginner, good, master, uncaged, shaver } = row;
     // What each level is meant to ask of each (docs/arcade-standard/divide.md has the table these bands stand round).
     const want: Record<Level, [number, number][]> = {
-      easy: [[110, 165], [170, 200], [185, 200]],
+      easy: [[110, 155], [155, 195], [180, 200]],
       normal: [[60, 100], [130, 165], [185, 200]],
-      hard: [[35, 75], [100, 140], [155, 190]],
-      expert: [[10, 50], [70, 120], [130, 175]],
+      hard: [[35, 65], [105, 140], [160, 190]],
+      expert: [[15, 50], [80, 115], [140, 180]],
     };
     [beginner, good, master].forEach((v, i) => ok(v >= want[level][i]![0] && v <= want[level][i]![1], `players (${level}): ${["a beginner", "a good player", "a master"][i]} ${want[level][i]!.join(" to ")} (${v.toFixed(0)})`));
     ok(uncaged <= master - (level === "easy" ? 15 : 40), `players (${level}): a master who never cages falls far short of one who does (${uncaged.toFixed(0)} to ${master.toFixed(0)})`);

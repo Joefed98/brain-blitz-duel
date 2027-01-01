@@ -400,7 +400,10 @@ function drawNews(c: Ctx, L: DivideLayout, s: Divide3State, still: boolean): voi
     const big = clamp01(pct / 25);
     const life = 54 + 42 * big;
     if (age < 0 || age >= life) continue;
-    const a = Math.min(1, ((life - age) / life) * 3);
+    // The next cut's words take over from these.
+    const next = s.loops[i + 1];
+    const a = Math.min(1, ((life - age) / life) * 3) * (next ? 1 - clamp01((t - next.t) / 10) : 1);
+    if (a <= 0) continue;
     const [x, y] = at(L, { x: (divide3X(lp.c0) + divide3X(lp.c1)) / 2, y: (divide3Y(lp.r0 * DIVIDE3_COLS) + divide3Y(lp.r1 * DIVIDE3_COLS)) / 2 });
     const points = paid(s, i);
     const notes = [points > 0 && `+${points}`, lp.caged > 0 && (lp.caged > 1 ? `${lp.caged} caged` : "caged"), lp.saved === 1 && "beat the fire"].filter(Boolean).join(", ");
