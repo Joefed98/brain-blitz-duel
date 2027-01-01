@@ -2460,7 +2460,7 @@ export interface RingsPuzzleData {
 
 /** The run is a fixed 60 seconds; the round clock adds three seconds of slack (hoverRev 1 to 14). */
 export const HOVER_TIME_MS = 63_000;
-/** hoverRev 16's race: three lights, 90 s, and the three seconds of slack; stored on each round (`timeLimitMs`). */
+/** hoverRev 16's and 17's race: three lights, 90 s, and the three seconds of slack; stored on each round (`timeLimitMs`). */
 export const HOVER_RACE_TIME_MS = 96_000;
 /** How long the crash sits on screen before the run is submitted. */
 export const HOVER_CRASH_FREEZE_MS = 800;
@@ -2469,18 +2469,22 @@ export interface HoverPuzzleData {
   type: "hover";
   /** Drives every pillar of the run — identical for everyone in the room. */
   seed: number;
-  /** Course revision (2 = gold stars, two-gap and moving barriers; 3 = score bands; 4 = about 10% lower, Tuning C; 5 = taller world; 6 = scoring targets; 7 = score bands; 9 = the 200 expansion: tight gates, centre lines, star chains, shields; 16 = the flight race, src/lib/arcade/hoverRace.ts); absent = original course. */
+  /** Course revision (2 = gold stars, two-gap and moving barriers; 3 = score bands; 4 = about 10% lower, Tuning C; 5 = taller world; 6 = scoring targets; 7 = score bands; 9 = the 200 expansion: tight gates, centre lines, star chains, shields; 16 = the flight race, src/lib/arcade/hoverRace.ts; 17 = the skimming race, src/lib/arcade/hoverSkim.ts); absent = original course. */
   hoverRev?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
-  /** hoverRev 16: the race's own clock (HOVER_RACE_TIME_MS). */
+  /** hoverRev 16 and 17: the race's own clock (HOVER_RACE_TIME_MS). */
   timeLimitMs?: number;
+  /** hoverRev 17: this course's proved best run (whole seconds), which the time is scored against. */
+  raceBest?: number;
 }
 
 /* ============================ Swerve / Skyline =========================== */
 
 /** Both arcade runs are a fixed 60 seconds; the round clock adds three seconds. */
 export const SWERVE_TIME_MS = 63_000;
+/** Swerve's race (swerveRev 6, 31 Dec 2026): the 90 second clock and three of slack. */
+export const SWERVE_RACE_TIME_MS = 93_000;
 export const SKYLINE_TIME_MS = 63_000;
 /** How long a crash or a miss sits on screen before the run is submitted. */
 export const ARCADE_CRASH_FREEZE_MS = 800;
@@ -2489,8 +2493,12 @@ export interface SwervePuzzleData {
   type: "swerve";
   /** Drives every row of the course — identical for everyone in the room. */
   seed: number;
-  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); 5 = the gun fires by itself, the Lance pays by the cut (26 Dec 2026); absent = the five-lane runner. */
+  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); 5 = the gun fires by itself, the Lance pays by the cut (26 Dec 2026); 6 = the space race (31 Dec 2026, src/lib/arcade/swerveRace.ts); absent = the five-lane runner. */
   swerveRev?: number;
+  /** swerveRev 6: the course's proved best run (ticks), which the time points are measured against. */
+  best?: number;
+  /** swerveRev 6: the race's own clock (SWERVE_RACE_TIME_MS). */
+  timeLimitMs?: number;
   /** The level the comeback's field was dealt at (absent = Normal). */
   level?: "easy" | "hard" | "expert";
 }
@@ -2563,7 +2571,7 @@ export interface SnakePuzzleData {
   type: "snake";
   /** Draws the whole star queue (and rock schedule) — identical for everyone in the room. */
   seed: number;
-  /** Rule revision (2 = asteroids; 3 = shower; 4 = score bands; 5 = taller grid, Tuning E; 6 = more rocks, Tuning F; 18 = the bright tail and its loops, 22 Dec 2026); absent = original rules. */
+  /** Rule revision (2 = asteroids; 3 = shower; 4 = score bands; 5 = taller grid, Tuning E; 6 = more rocks, Tuning F; 18 = the bright tail and its loops, 22 Dec 2026; 19 = the rush, 31 Dec 2026); absent = original rules. */
   snakeRev?: number;
 }
 
@@ -2848,13 +2856,18 @@ export interface PuckRushPuzzleData {
 }
 /** Vertigo: a race of about 30 s (at most 45; it ends at the gate, on vertigoRev 1 also over the edge), plus three of slack. */
 export const VERTIGO_TIME_MS = 48_000;
+/** The rolling race (vertigoRev 4, 31 Dec 2026): 90 s, plus three of slack; carried by each of its puzzles. */
+export const VERTIGO4_TIME_MS = 93_000;
 
 export interface VertigoPuzzleData {
   type: "vertigo";
   /** The run's seed: the course's pieces, turns, weak tiles, platform timing, strips and gems (each course proved). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40; 2 = the race, 22 Dec 2026: split routes, a fall costs two seconds, Course 150, Speed 50; 3 = the race steered by dragging anywhere on the play area, 23 Dec 2026). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40; 2 = the race, 22 Dec 2026: split routes, a fall costs two seconds, Course 150, Speed 50; 3 = the race steered by dragging anywhere on the play area, 23 Dec 2026;
+   * 4 = the rolling race, 31 Dec 2026: push, hop and spin, three heights, the underside; the seed also carries the course's target time). */
   vertigoRev?: number;
+  /** vertigoRev 4 on: its own clock. Absent: VERTIGO_TIME_MS. */
+  timeLimitMs?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
   level?: "easy" | "hard" | "expert";
 }
@@ -4069,12 +4082,16 @@ export const DOWNHILL_TIME_MS = 63_000;
 export const DOWNHILL3_TIME_MS = 123_000;
 /** downhillRev 4's (26 Dec 2026, the clean run): the 75 s run + 3 s, carried by the dealt puzzle. */
 export const DOWNHILL4_TIME_MS = 78_000;
+/** downhillRev 5's (31 Dec 2026, the race): the 90 s run + 3 s, carried by the dealt puzzle. */
+export const DOWNHILL5_TIME_MS = 93_000;
 
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain), 4 since 26 Dec 2026 (the clean run; downhillDealV4.server.ts). */
-  downhillRev: 1 | 2 | 3 | 4;
+  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain), 4 since 26 Dec 2026 (the clean run), 5 since 31 Dec 2026 (the race; downhillDealV5.server.ts). */
+  downhillRev: 1 | 2 | 3 | 4 | 5;
+  /** downhillRev 5: par, the proved best run's clock at the end of each part of the mountain (ticks; the last is the finish). */
+  parAt?: readonly number[];
   /** The round's own clock (downhillRev 3 on); absent, DOWNHILL_TIME_MS. */
   timeLimitMs?: number;
   /** Absent = Normal. */

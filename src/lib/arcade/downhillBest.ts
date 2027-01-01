@@ -4,6 +4,7 @@
  * split and at the finish (ticks). Display only: the HUD's split line and the reveal read it; no score does.
  */
 import { DOWNHILL_REV, DOWNHILL_REV_V3, downhillLevelOf, downhillSplitPar, downhillTime, type DownhillState } from "./downhill";
+import { downhillStanding } from "./downhillRivals";
 
 export interface DownhillBest {
   /** The finish against par (ticks). */
@@ -65,7 +66,8 @@ export function downhillGap(ticks: number): string {
 export function downhillSplitShown(s: Pick<DownhillState, "splits" | "plan" | "level" | "rev">, i: number): { time: string; gap: string; good: boolean } | null {
   const t = s.splits?.[i];
   if (t === undefined) return null;
-  const gap = downhillSplitGaps(s)[i]! - (downhillBestShown(s.level, s.rev)?.splits[i] ?? 0);
+  // The race's arches say what its board does: how he stands to the quickest of the other five.
+  const gap = downhillStanding(s as DownhillState, i)?.gap ?? downhillSplitGaps(s)[i]! - (downhillBestShown(s.level, s.rev)?.splits[i] ?? 0);
   const cs = (ticks: number) => Math.trunc((Math.abs(ticks) * 100) / 60), two = (n: number) => String(n % 100).padStart(2, "0"), c = cs(t), g = cs(gap);
   const whole = Math.trunc(c / 100), time = whole < 60 ? `${whole}.${two(c)}` : `${Math.trunc(whole / 60)}:${String(whole % 60).padStart(2, "0")}.${two(c)}`;
   return { time, gap: `${gap < 0 && g > 0 ? "−" : "+"}${Math.trunc(g / 100)}.${two(g)}`, good: gap <= 0 };

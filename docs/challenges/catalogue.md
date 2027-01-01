@@ -748,8 +748,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Tight squeeze | Fly the narrow lane of all four forks. | Classic | Full set | from `hoverRev` 16: `narrows` ≥ 4; before: `tightGates` ≥ 5 |  | `hover.tight-squeeze` |
-| Chain gang | Cross ten barriers in a row with the right motion. | Classic | Streak | from `hoverRev` 16: `bestRun` ≥ 10; before: `starChains` ≥ 5 |  | `hover.chain-gang` |
+| Tight squeeze | Cross the line with two crashes at most. | Classic | Clean | from `hoverRev` 17: `finished` and `crashes` ≤ 2; on 16: `narrows` ≥ 4; before: `tightGates` ≥ 5 |  | `hover.tight-squeeze` |
+| Chain gang | Chain ten skips and rolls in a row. | Classic | Streak | from `hoverRev` 17: `bestChain` ≥ 10; on 16: `bestRun` ≥ 10; before: `starChains` ≥ 5 |  | `hover.chain-gang` |
 | All the way | Cross the finish line. | Classic | Finish | from `hoverRev` 16: `finished` = 1; before: `gates` ≥ `totalGates`, from `hoverRev` 16: `finished` = 1; before: `totalGates` ≥ 1 | ● | `hover.all-the-way` |
 
 #### Stampede (`stampede`)
@@ -764,9 +764,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Close shave | Make 50 near misses. | Classic | Max-out | line “Near misses” = 50 of 50 |  | `swerve.close-shave` |
-| Lance through | Break 20 teal rocks with the Lance. | Classic | Full set | `lanceBreaks` ≥ 20 |  | `swerve.lance-through` |
-| Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 20 of 20 | ● | `swerve.clean-through` |
+| Close shave | Fly close past 50 rocks in one race. | Classic | Max-out | `passes` ≥ 50 |  | `swerve.close-shave` |
+| Over and through | Finish with five flips that paid. | Classic | Full set | `flips` ≥ 5, `finished` = 1 |  | `swerve.lance-through` |
+| Clean through | Finish the course on Hard without a hit. | Hard | Clean | `crashes` = 0, `finished` = 1 | ● | `swerve.clean-through` |
 
 #### Pinball (`pinball`)
 
@@ -788,9 +788,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Star eater | Eat 35 stars. | Classic | Target | from `snakeRev` 18: `pellets` ≥ 35; before: `meteorParts.core` ≥ 120 |  | `snake.star-eater` |
+| Star eater | Eat 30 stars. | Classic | Target | from `snakeRev` 19: `pellets` ≥ 30; before: from `snakeRev` 18: `pellets` ≥ 35; before: `meteorParts.core` ≥ 120 |  | `snake.star-eater` |
 | Comet tail | Score 165 or more. | Classic | Big score | `score` ≥ 165 |  | `snake.comet-tail` |
-| Golden comet | Eat eight gold stars. | Classic | Full set | from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStars` ≥ `goldStarsDealt`, from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStarsDealt` ≥ 7 |  | `snake.golden-comet` |
+| Golden comet | Eat six gold stars. | Classic | Full set | from `snakeRev` 19: `goldStars` ≥ 6; before: from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStars` ≥ `goldStarsDealt`, from `snakeRev` 19: `goldStars` ≥ 6; before: from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStarsDealt` ≥ 7 |  | `snake.golden-comet` |
 
 #### Wavefront (`wavefront`)
 

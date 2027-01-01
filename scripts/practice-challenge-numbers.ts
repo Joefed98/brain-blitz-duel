@@ -24,7 +24,6 @@ import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { HITME_LEVELS, HITME_STD_SPEC } from "../src/lib/arcade/hitme";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { CVP, PAIRS_STD_SPEC } from "../src/lib/arcade/flipCave";
-import { SV5 } from "../src/lib/arcade/swerve2";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
@@ -41,6 +40,7 @@ import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { FR_JUGGLE_OF } from "../src/lib/arcade/fragile";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS } from "../src/lib/arcade/snake";
+import { METEOR_RUSH_LEVELS, RUSH_WORTH_MAX } from "../src/lib/arcade/meteorRushTuning";
 import { LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "../src/lib/arcade/snakeLoopsTuning";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
 import { CROSS_V11_CLOSE_MAX, CROSS_V11_FLOW_EACH, CROSS_V11_FLOW_MAX } from "../src/lib/arcade/cross";
@@ -253,7 +253,7 @@ function expectations(): Record<string, Expect> {
     // crossRev 19 (26 Dec 2026): the open bays docked at are counted themselves; 20 is the rule crossRev 18's rounds were played under.
     "cross.express-delivery": { say: [[4, 4]], th: [[4, 4], [20, 20]] },
     "cross.keep-moving": { say: [[5, helpCount("cross", "deliveries")]] },
-    "hover.tight-squeeze": { say: [[4, HR_FORKS]], th: [[5, 5]] },
+    "hover.tight-squeeze": { say: [[2, 2]], th: [[1, 1], [4, HR_FORKS], [5, 5]] }, // Changed 31 Dec 2026 (routine consequence of hoverRev 17): two crashes at most over the line; 4 and 5 are the rules older rounds were played under
     "hover.chain-gang": { say: [[10, 10]], th: [[5, 5]] }, // Changed with Joe's approval, 26 Nov 2026: the unread th entry dropped (the goal counts starChains >= 5 on hoverRev 12)
     "hover.all-the-way": { th: [[1, 1]] },
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7 pays the whole
@@ -264,17 +264,18 @@ function expectations(): Record<string, Expect> {
     "rally.rally-king": { say: [[15, 15]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14: the goal counts goldHits >= 23)
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): snakeRev 13's core is full at
     // 36 core stars (snakeRev 12: 28), so the goal's text says 36.
-    "snake.star-eater": { say: [[35, LOOP_STARS_FULL]], th: [[35, LOOP_STARS_FULL], [120, SNAKE_STD_CORE_MAX]] },
-    "snake.golden-comet": { say: [[8, LOOP_GOLDS_FULL]], th: [[8, LOOP_GOLDS_FULL], [7, SNAKE_STD_GOLDS]] },
+    // snakeRev 19 (31 Dec 2026, the rush): 30 is the fewest stars that can fill the stars part; six of the eight gold stars.
+    "snake.star-eater": { say: [[30, METEOR_RUSH_LEVELS.normal.starsFull / RUSH_WORTH_MAX]], th: [[30, METEOR_RUSH_LEVELS.normal.starsFull / RUSH_WORTH_MAX], [35, LOOP_STARS_FULL], [120, SNAKE_STD_CORE_MAX]] },
+    "snake.golden-comet": { say: [[6, 6]], th: [[6, 6], [8, LOOP_GOLDS_FULL], [7, SNAKE_STD_GOLDS]] },
     "wavefront.boss-fight": { th: [[1, 1]] },
     "wavefront.not-a-scratch": { th: [[1, 1], [3, WAV_LIVES]] },
     // Comebacks build 1 (18 Dec 2026): Ringer's and Swish's challenges for their comeback stamps.
     // alleyRollRev 4 (22 Dec 2026) has one part, so the three read the stored counts (4 banks, 5 in a row, 5 gold cups).
     // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
     "alleyroll.hot-hand": { say: [[6, arBoardPoints(ALLEYROLL_REV_SUM, AR3_STREAK_AT)]], th: [[5, 5]] },
-    // Swerve (swerveRev 5, 26 Dec 2026): near misses against the live spec; 20 broken is five beams that pay in full.
-    "swerve.close-shave": { say: [[50, of("swerve", "Near misses")]] },
-    "swerve.lance-through": { say: [[20, (SV5.cutPays.length - 1) * (SV5.lanceMax / SV5.cutPays[4]!)]] },
+    // Swerve (swerveRev 6, 31 Dec 2026): the race's three read the stored counts (50 close passes, 5 paid flips, no hits).
+    "swerve.close-shave": { say: [[50, 50]] },
+    "swerve.lance-through": { th: [[5, 5], [1, 1]] },
     "minigolf.birdie": { say: [[1, 1]], th: [[1, 1], [4, 4]] }, // golfRev 6: a stored birdie, no longer its points
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, 53]] }, // golfRev 6: the stored finish time (no Speed part)

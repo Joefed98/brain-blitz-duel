@@ -3,7 +3,7 @@
  *
  *  1. Rooms: rooms deal swerveRev 2 from the proved deal at every level (the level stamped off Normal); before the
  *     comeback's deal pin, the five-lane runner exactly as before (unstamped, no level).
- *  2. Levels: GAME_LEVELS mirrors SV_LEVELS; Easy no iron near misses, splits, clusters, canyons or drift; Normal splits
+ *  2. Levels: GAME_LEVELS mirrors the race's SVR_LEVELS (swerveRev 6); Easy no iron near misses, splits, clusters, canyons or drift; Normal splits
  *     and iron; Hard clusters and canyons; Expert drift and the storm; the near-miss band narrows level by level.
  *  3. The proved deal: dealt seeds at every level reach exactly 200 through the server's grade of the dealt puzzle,
  *     unflagged (a sample of each level; every seed with CHECKS_FULL=1 or --full).
@@ -17,6 +17,8 @@
  * field is rev 2's waves with smaller rocks and many more decoys (mostly teal); rev 2's deal still proves 200 on rev 2's
  * field, which the sim deals unchanged for rev 2 rounds.
  */
+import { SWERVE_REV_RACE } from "../src/lib/arcade/swerveRace";
+import { SVR_LEVELS } from "../src/lib/arcade/swerveRaceLevels";
 import { readFileSync } from "node:fs";
 
 import "../src/lib/duel/wordfallDict.server";
@@ -61,7 +63,7 @@ function ok(cond: boolean, label: string): void {
   pinSwervePreComeback(false);
   ok(before.swerveRev === undefined && before.level === undefined, "rooms: before the comeback's pin, the five-lane runner exactly as before (unstamped, no level)");
   pinSwervePreLance(false);
-  ok(LIVE_BANDS.swerve?.rev === SWERVE_REV_AUTO && LIVE_BANDS.swerve?.std?.rev === SWERVE_REV_AUTO, "LIVE_BANDS carries the dealt stamp (swerveRev 5) and its spec");
+  ok(LIVE_BANDS.swerve?.rev === SWERVE_REV_RACE && LIVE_BANDS.swerve?.std?.rev === SWERVE_REV_RACE, "LIVE_BANDS carries the dealt stamp (swerveRev 6, the race) and its spec");
   const kept = SV_LEVEL_NAMES.map((l) => SWERVE_V2_DEAL[l].length);
   ok(kept.every((n) => n >= 250), `the proved deal keeps at least 250 of the 260 candidates at every level (${kept.join(" / ")})`);
   const kept3 = SV_LEVEL_NAMES.map((l) => SWERVE_V3_DEAL[l].length);
@@ -72,7 +74,7 @@ function ok(cond: boolean, label: string): void {
 {
   const mirror = GAME_LEVELS["swerve"]?.levels as Record<string, { settings: unknown }> | undefined;
   for (const level of ["easy", "hard", "expert"] as const)
-    ok(JSON.stringify(mirror?.[level]?.settings) === JSON.stringify(SV_LEVELS[level]), `levels: GAME_LEVELS mirrors SV_LEVELS.${level}`);
+    ok(JSON.stringify(mirror?.[level]?.settings) === JSON.stringify(SVR_LEVELS[level]), `levels: GAME_LEVELS mirrors the race's SVR_LEVELS.${level}`);
   const sample = (level: SvLevel) => Array.from({ length: 30 }, (_, s) => svSetup(s * 7919 + 3, level));
   const has = (level: SvLevel, role: number) => sample(level).every((st) => st.rocks.some((k) => k.role === role));
   const none = (level: SvLevel, role: number) => sample(level).every((st) => st.rocks.every((k) => k.role !== role));
@@ -178,12 +180,12 @@ function ok(cond: boolean, label: string): void {
 {
   const help = PUZZLE_INSTRUCTIONS.swerve!;
   const how = JSON.stringify(help.how);
-  ok(/Drag/.test(how) && /Fire/.test(how) && /Lance/.test(how) && /[Ii]ron/.test(how) && /Levels/.test(how) && !/coin|lane/i.test(how), "help: drag, Fire, the Lance, iron and the levels are named; no coins or lanes");
+  ok(/Left thumb/.test(how) && /Right thumb/.test(how) && /flip and burn/.test(how) && /Roll/.test(how) && /Levels/.test(how) && !/coin|lane|gun|Lance|shard/i.test(how), "help: the two thumbs, the flip and burn, the roll and the levels are named; nothing of the lanes or the rock field");
   ok(help.goal.length <= 34 && help.how.filter((h) => !h.helpOnly).length <= 3, `help: the goal fits (${help.goal.length} characters) and three lines show before play`);
-  ok(/Shards/.test(help.score) && /Near misses/.test(help.score) && /Lance/.test(help.score) && /Untouched/.test(help.score) && /200/.test(help.score), `help: the parts and 200: ${help.score}`);
+  ok(/Course/.test(help.score) && /150/.test(help.score) && /Time/.test(help.score) && /50/.test(help.score) && /200/.test(help.score), `help: the parts and 200: ${help.score}`);
   const intro = INTRO_SCORE.swerve ?? "";
-  ok(intro.replace("{max}", "200").length <= 90 && /shards/i.test(intro) && /near misses/.test(intro) && /Lance/.test(intro) && !/coin/.test(intro), `intro: the score line names shards, near misses and the Lance within 90 characters (${intro})`);
-  ok(JSON.stringify(DESKTOP_KEYS.swerve) === JSON.stringify([["← → ↑ ↓", "steer"], ["Space", "Lance"], ["Shift", "Lance"]]), "keys: arrows steer, Space and Shift fire the Lance (swerveRev 5's gun fires by itself)");
+  ok(intro.replace("{max}", "200").length <= 90 && /course/i.test(intro) && /150/.test(intro) && /clock/.test(intro) && !/coin|shard|Lance/.test(intro), `intro: the score line names the course, its 150 and the clock within 90 characters (${intro})`);
+  ok(JSON.stringify(DESKTOP_KEYS.swerve) === JSON.stringify([["← → ↑ ↓", "point the nose"], ["Hold Space", "engine; let go to drift"], ["A / D", "roll"], ["W", "flip"], ["S", "boost"]]), "keys: the arrows point the nose, Space is the engine, A and D roll, W flips, S boosts");
 }
 
 if (failures.length) {

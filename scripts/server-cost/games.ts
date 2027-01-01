@@ -29,7 +29,7 @@ const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
   divide: (p) => divideGameFor(puzzleLevel(p), p.divideRev),
   onebolt: (p) => oneboltGameFor(puzzleLevel(p), p.boltRev),
   hitme: (p) => hitmeGameFor(puzzleLevel(p), p.hitRev),
-  downhill: (p) => downhillGameFor(p.level ?? null, p.downhillRev),
+  downhill: (p) => downhillGameFor(p.level ?? null, p.downhillRev, p.parAt),
   slipstream: (p) => slipstreamGameFor(p.level ?? null, p.slipstreamRev),
   stampede: (p) => stampedeGameFor(p.level ?? null, p.stampedeRev),
   goldrush: (p) => goldrush2GameFor(p.level ?? null, p.goldrushRev),

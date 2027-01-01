@@ -74,9 +74,11 @@ export const cross = {
 export const hover = {
   ...GHOST_RULES.hover,
   read: (raw) => {
-    const s = raw as { distance?: unknown; y?: unknown };
-    if (!s || !num(s.distance) || !num(s.y)) return null;
-    return { gx: s.distance, gy: s.y };
+    // hoverRev 17 keeps its place along the course in `x`; every older round in `distance`.
+    const s = raw as { distance?: unknown; skim17?: unknown; x?: unknown; y?: unknown };
+    const gx = s?.skim17 ? s.x : s?.distance;
+    if (!s || !num(gx) || !num(s.y)) return null;
+    return { gx, gy: s.y };
   },
 } satisfies CourseGhost;
 

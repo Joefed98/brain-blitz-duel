@@ -8,7 +8,8 @@
  * Changed on 22 Dec 2026 (the agreed gameplay, docs/gameplay/games/downhill.md): the entry follows the dealt stamp,
  * downhillRev 2; everything asserted about downhillRev 1 is still asserted on it (gameplayEntry). Since 23 Dec 2026 it
  * follows downhillRev 3 the same way (scripts/sports-controls/downhill.ts), and downhillRev 2's own assertions still hold;
- * since 26 Dec 2026 downhillRev 4 (scripts/arcade-b/downhill.ts), on top of downhillRev 3's.
+ * since 26 Dec 2026 downhillRev 4 (scripts/arcade-b/downhill.ts), on top of downhillRev 3's; since 31 Dec 2026 downhillRev 5,
+ * the race (scripts/downhill-race/proof.ts), on top of downhillRev 4's.
  */
 import { DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_RUN_TICKS, DH_SPEED_GAP, DH_SPEED_MAX, DOWNHILL_STD_SPEC_V1, downhillGame, downhillInit, downhillStdParts, type DownhillState } from "../../src/lib/arcade/downhill";
 import { DOWNHILL_DEAL } from "../../src/lib/duel/downhillDeal.server";
@@ -17,7 +18,8 @@ import type { StdEntry } from "../entry";
 import { gameplayEntry } from "../sports-gameplay/entry";
 import { proof as race } from "../sports-gameplay/downhill";
 import { proof as mountain } from "../sports-controls/downhill";
-import { proof } from "../arcade-b/downhill";
+import { proof as clean } from "../arcade-b/downhill";
+import { proof } from "../downhill-race/proof";
 
 const rec = (s: DownhillState) => Object.fromEntries((downhillStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: DownhillState) => Object.fromEntries((downhillStdParts(s) ?? []).map((p) => [p.key, p.max]));
@@ -71,4 +73,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(mountain, gameplayEntry(race, before)));
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(clean, gameplayEntry(mountain, gameplayEntry(race, before))));
