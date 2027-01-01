@@ -206,12 +206,12 @@ const racingWords = (level: Level) => (level === "normal" ? "Today's road" : `Th
 
 /* ------------------------------------------------------------------ Downhill: the gates' width */
 
-/** downhillRev 1's Normal: gates 100 px between the poles (downhill.ts DOWNHILL_LEVELS.normal.gateW). */
-const DH_NORMAL = { gateW: 100 };
-const dhGate = (level: Level) => at("downhill", level, DH_NORMAL).gateW as number;
+/** downhillRev 5's Normal: the wide gates' half width, 40 dm (downhillRace.ts DOWNHILL_LEVELS_V5.normal.wide). */
+const DH_NORMAL = { wide: [7, 440, 75, 40] };
+const dhGate = (level: Level) => (at("downhill", level, DH_NORMAL).wide as unknown as number[])[3]!;
 function DownhillPicture({ level, size }: LeverPictureProps) {
   const H = heightOf(size);
-  // Two gates down a slope, their width to scale (Easy's 124 px is the widest drawn, 64 units).
+  // Two gates down a slope, their width to scale (Easy's 46 is the widest drawn, 64 units).
   const gate = (cx: number, y: number, w: number, colour: string) => (
     <g>
       <rect x={cx - w / 2 - 2} y={y} width={4} height={24} rx={2} fill={colour} />
@@ -219,7 +219,7 @@ function DownhillPicture({ level, size }: LeverPictureProps) {
       <rect x={cx - w / 2 + 2} y={y + 2} width={w - 4} height={9} rx={2} fill={colour} opacity={0.85} />
     </g>
   );
-  const w = (64 * dhGate(level)) / 124;
+  const w = (64 * dhGate(level)) / 46;
   return (
     <svg {...svgProps(H, "downhill", level)}>
       <rect x={0} y={0} width={W} height={H} fill="var(--jz-well)" />
@@ -228,7 +228,7 @@ function DownhillPicture({ level, size }: LeverPictureProps) {
     </svg>
   );
 }
-const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 112) * 100)} % of Normal's width`);
+const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 40) * 100)} % of Normal's width`);
 /* ------------------------------------------------------------------ Slipstream: the cover window */
 
 /** slipstreamRev 1's Normal: 66 ticks to cover an attack (slipstream.ts SLIPSTREAM_LEVELS.normal.coverTicks). */

@@ -200,10 +200,14 @@ export const DEAL_PINS = {
   swervePreLance: { texts: false },
   /** arcade.server.ts: Swerve on swerveRev 4 (its own Fire button), before the gun that fires by itself (swerveRev 5, 26 Dec 2026). */
   swervePreAuto: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 5 (the rock field and the gun), before the space race (swerveRev 6, 31 Dec 2026). */
+  swervePreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
   vertigoPreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 2, before drag from anywhere (vertigoRev 3, 23 Dec 2026). */
   vertigoPreDrag: { texts: false },
+  /** arcade.server.ts: Vertigo on vertigoRev 3, before the rolling race (vertigoRev 4, 31 Dec 2026). */
+  vertigoPreRoll: { texts: false },
   /** arcade.server.ts: High Rise on skylineRev 14, before the planned pairs (skylineRev 15, 22 Dec 2026). */
   skylinePrePairs: { texts: false },
   /** arcade.server.ts: Iron Wall on bastionRev 7, before River Valley (bastionRev 8, 22 Dec 2026). */
@@ -498,6 +502,8 @@ export const DEAL_PINS = {
   breakerPreLaunch: { texts: false },
   /** hover.server.ts: Hover hoverRev 14 (and older, by their own pins), before hoverRev 16's flight race (22 Dec 2026). */
   hoverPreRace: { texts: false },
+  /** hover.server.ts: Hover hoverRev 16 (and older, by their own pins), before hoverRev 17's skimming race (31 Dec 2026). */
+  hoverPreSkim: { texts: false },
   /**
    * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
@@ -545,6 +551,10 @@ export const DEAL_PINS = {
    * Down, Stampede and Who Blows First on stamp 1, before stamp 2. Checks written for that stamp pin it.
    */
   newGamesPrePolish: { texts: false },
+  /** downhill.server.ts: Downhill downhillRev 4 (the clean run), before downhillRev 5 (the race, 31 Dec 2026). Checks written for downhillRev 4 pin it. */
+  downhillPreRace: { texts: true },
+  /** arcade.server.ts: Meteor snakeRev 18 (the bright tail and its loops), before snakeRev 19's rush (31 Dec 2026). snakePreLoops wins over it. */
+  snakePreRush: { texts: false },
   /** arcade.server.ts: Rainbow Bridge inkRev 21 (flexible ink), before inkRev 22 (firm ink and the pluck, 1 Jan 2027). Checks written for it pin it. */
   inkPrePluck: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;

@@ -14,6 +14,7 @@
  * Every rock is drawn at its sim centre with its sim radius at its place along the track, the shard clouds at theirs and
  * the ship inside its touch circle (CLAUDE.md rule 3): where a rock meets the ship on screen is where the sim says.
  */
+import { isSvrState, type SvrState } from "./swerveRace";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
   SV4, SV_BIG, SV_BLAST, SV_CHARGE, SV_IRON, SV_LANCE_RANGE, SV_LEVELS, SV_LOCK_R, SV_RANGE, SV_ROLE_CLUSTER, SV_ROLE_DRIFT, SV_ROLE_MOVER, SV_ROLE_WALL, SV_RUN_TICKS,
@@ -1310,6 +1311,7 @@ export const svSeconds = (s: SvState): number => Math.floor((s.ended ? s.endedTi
  * its breaks, the shards' core filled, a clean run; a shield lost is the miss. The art draws its own tags and finishes,
  * so the stage does not wrap this spec round the draw.
  */
+const race = (s: unknown): SvrState | null => (isSvrState(s) ? s : null);
 export const SWERVE_FX: ArcadeFxSpec<SvState> = {
   game: "swerve",
   world: "space",
@@ -1322,6 +1324,12 @@ export const SWERVE_FX: ArcadeFxSpec<SvState> = {
     { kind: "streak", count: (s) => s.lances ?? 0, label: (s) => `LANCE! ${s.lastLance?.breaks ?? 0} BROKEN`, neon: true },
     { kind: "final", count: (s) => ((s.shards ?? 0) >= svShardsFull(s.rev) ? 1 : 0), label: () => "FULL SHARDS!" },
     { kind: "perfect", count: (s) => (s.ended === 1 && s.hits === 0 ? 1 : 0), label: () => "CLEAN RUN!" },
+    // swerveRev 6 (31 Dec 2026, the space race): its own states only; its renderer says its own words.
+    { kind: "streak", count: (s) => race(s)?.burns ?? 0, label: () => null },
+    { kind: "pop", count: (s) => race(s)?.rolls ?? 0, label: () => null },
+    { kind: "pop", count: (s) => race(s)?.flips ?? 0, label: () => null },
+    { kind: "streak", count: (s) => race(s)?.boosts ?? 0, label: () => null },
+    { kind: "final", count: (s) => (race(s)?.done ? 1 : 0), label: () => null },
   ],
-  misses: [{ count: (s) => s.hits ?? 0, at: () => null }],
+  misses: [{ count: (s) => race(s)?.crashes ?? s.hits ?? 0, at: () => null }],
 };

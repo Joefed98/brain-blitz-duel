@@ -10,11 +10,11 @@ import { vertigoSetback } from "@/lib/roundEnd/setbacks";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 
 import type { CanvasSize } from "./engine";
-import { VG_FALL, VG_GAP, VG_MOVER, VG_TILES, VG_U, vgDealOf, type VgState } from "./vertigo";
+import { VG_FALL, VG_GAP, VG_MOVER, VG_TILES, VG_U, type VgState } from "./vertigo";
 import { vgGlow } from "./vertigoArt.renderer";
 import { VG_BALL, vgBallAt } from "./vertigoBall";
 import { gateOf, ISLE_R, lampFace, LAMPS, on, overClear, paintBall, paintCells, paintShadow, paintWorld, sceneOf, see, shape, solid, vignette, type GateAt, type Isle, type Pt, type Scene } from "./vertigoStone.renderer";
-import { vgCamSpec, vgDartAt, vgLayout, vgPieceLayout, vgPt, vgScenePt, vgStateLayout, type VgCamSpec, type VgLayout } from "./vertigoView";
+import { vgDartAt, vgLaid, vgPieceLayout, vgPt, vgScenePt, vgSeen, vgStateLayout, type VgCamSpec, type VgLayout } from "./vertigoView";
 
 type Ctx = CanvasRenderingContext2D;
 export const VERTIGO_FINISH_MS: FinishLengths = { win: 3400, loss: { edge: 3400, clock: 3400 } };
@@ -58,7 +58,7 @@ function roadLight(v: Scene, L: VgLayout, from: number, to: number, hw: number, 
 }
 
 export function paintVertigoWin(ctx: Ctx, s: VgState, size: CanvasSize, p: number): void {
-  const L = vgLayout(vgDealOf(s));
+  const L = vgLaid(s);
   const g = sim(L.course.gate);
   const roll = 1 - (1 - part(p, 0, 0.36)) ** 2;
   const at = Math.max(g, vgDartAt(s).s) + 0.8 * roll;
@@ -67,7 +67,7 @@ export function paintVertigoWin(ctx: Ctx, s: VgState, size: CanvasSize, p: numbe
   const big = lerp(1, 1.32, ease(roll));
   // A squarer stage takes a longer lens, so the ball and the arch keep their size.
   const square = part(size.width / size.height, 0.51, 0.61);
-  const v = sceneOf(ctx, s, size, camTo(vgCamSpec(L, s, size.width / size.height), spec(L, [g - 4.3, 0, 1.08], [g + 2.1, 0, 1.16 + 0.44 * square], lens(73 - 9 * square, size)), ease(part(p, 0, 0.3))));
+  const v = sceneOf(ctx, s, size, camTo(vgSeen(L, s, size.width / size.height), spec(L, [g - 4.3, 0, 1.08], [g + 2.1, 0, 1.16 + 0.44 * square], lens(73 - 9 * square, size)), ease(part(p, 0, 0.3))));
   const blaze = ease(part(p, 0.3, 0.52));
   const cast = overClear() > 1;
   v.at = g;
@@ -168,7 +168,7 @@ function nightfall(v: Scene, c: Pt, r: number, dark: number, pool: number): void
 }
 
 export function paintVertigoShut(ctx: Ctx, s: VgState, size: CanvasSize, p: number): void {
-  const main = vgLayout(vgDealOf(s));
+  const main = vgLaid(s);
   const c = main.course;
   const d = vgDartAt(s);
   // On the road it had reached; in the air, on the road it was going to.
@@ -187,7 +187,7 @@ export function paintVertigoShut(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
   const at = p < 0.3 ? lerp(from, strike, go) : lerp(strike, from - 0.95, back);
   const u = lerp(u0, mid, ease(go)) - 0.16 * Math.sin(back * Math.PI);
   const cam = spec(L, [from - 3.5, mid * 0.6, 1.3], [from + 4, mid * 0.6, 1.25], lens(70, size));
-  const v = sceneOf(ctx, s, size, camTo(vgCamSpec(main, s, size.width / size.height), cam, ease(part(p, 0, 0.2))));
+  const v = sceneOf(ctx, s, size, camTo(vgSeen(main, s, size.width / size.height), cam, ease(part(p, 0, 0.2))));
   v.at = from;
   v.lamps = lerp(0.3, 0, part(p, 0.4, 0.6));
   const fallen = part(p, 0.03, 0.29);
@@ -235,7 +235,7 @@ export function paintVertigoShut(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
 
 /** Where the last fall went over: its place, side and piece (the sim keeps the place and the side; a fall on a route is shown on its short one). */
 function overAt(s: VgState): { i: number; at: number; side: number; L: VgLayout } {
-  const L = vgLayout(vgDealOf(s));
+  const L = vgLaid(s);
   const c = L.course;
   const falling = s.phase === VG_FALL;
   let i = s.pi;
@@ -264,7 +264,7 @@ function landUnder(v: Scene, L: VgLayout, lip: number, road: number): Isle {
   return { w, i: 0, k, R: 7.3, flip: false, pier };
 }
 export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: number): void {
-  const main = vgLayout(vgDealOf(s));
+  const main = vgLaid(s);
   const { i, at, side, L } = overAt(s);
   const c = main.course;
   const q = c.pieces[i]!;
@@ -349,5 +349,6 @@ export function drawVertigoFinish(ctx: Ctx, s: VgState, size: CanvasSize, end: R
   if (end.result === "win") paintVertigoWin(ctx, s, size, p);
   else if (end.cause === "edge") paintVertigoEdge(ctx, s, size, p);
   else paintVertigoShut(ctx, s, size, p);
-  paintCells({ ctx, W: size.width, s } as Scene, 1 - 0.6 * part(p, 0.4, 0.7));
+  // The rolling race (vertigoRev 4) brings its own road, and has no boost to count.
+  if (!("laid" in s)) paintCells({ ctx, W: size.width, s } as Scene, 1 - 0.6 * part(p, 0.4, 0.7));
 }

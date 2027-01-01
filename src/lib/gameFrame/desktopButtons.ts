@@ -110,7 +110,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   trio: { mode: "keep", hints: [], note: "Undo and Reset have no key" },
   blueprint: { mode: "keep", hints: [Z, BACK(/^remove$/i), ENTER(/^(check|done)$/i)] },
   sprint: { mode: "keep", hints: [], note: "the two thumb halves draw nothing: the keys are in the Controls list (F / J or ← →, Space, S)" },
-  vertigo: { mode: "keep", hints: [], note: "the strip is a thumb's own; the keys are in the Controls list (← → / A D, Space, Shift)" },
+  vertigo: { mode: "keep", hints: [], note: "the thumbs are a phone's own; the keys are in the Controls list (← → / A D, Space, the arrows in the air)" },
 };
 
 export function desktopButtonsOf(type: string | undefined): DesktopButtons | null {

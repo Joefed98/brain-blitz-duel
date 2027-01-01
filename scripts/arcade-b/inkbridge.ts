@@ -20,6 +20,7 @@ export const proof: GameplayProof = {
   rev: INK_REV_AIM,
   // inkRev 22 (1 Jan 2027, the pluck) deals on from it: ink-pluck-check is its own.
   laterPin: "inkPrePluck",
+  laterLevels: true,
   spec: INK_V21_STD,
   game: (level) => inkAnchorGame(level, INK_REV_AIM),
   checkpoint: inkCheckpoint,

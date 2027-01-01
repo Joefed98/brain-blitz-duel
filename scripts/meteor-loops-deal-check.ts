@@ -5,12 +5,13 @@
  *  2. every stored run, through the server's own grade of the puzzle a room deals: 200, unflagged, all three parts full
  *     (140 + 40 + 20) inside 60 s, the presses at least 0.15 s apart and the first at least 0.25 s in.
  *  3. the tail grows back: every capture closes on a bright tail built since the last reset.
- *  4. rooms deal the level's list and nothing else, the same for the same room seed.
+ *  4. rooms dealt (snakePreRush: before snakeRev 19) the level's list and nothing else, the same for the same room seed.
  */
 import { readFileSync } from "node:fs";
 import { SNAKE_RUN_TICKS } from "../src/lib/arcade/snake";
 import { isSnakeLoops, snakeLoopBright, snakeLoopsFor, snakeLoopsParts, SNAKE_REV_LOOPS } from "../src/lib/arcade/snakeLoops";
 import { LOOP_BRIGHT } from "../src/lib/arcade/snakeLoopsTuning";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { SNAKE18_DEALS } from "../src/lib/duel/snakeDealV18.server";
@@ -71,7 +72,7 @@ for (const level of LEVELS) {
   const dealt = new Set<number>();
   let same = true;
   for (let n = 0; n < 600; n++) {
-    const deal = () => withSeededRandom(7100 + n, () => generatePuzzle("snake", level === "normal" ? undefined : ({ level } as never))) as unknown as { seed: number; snakeRev: number; level?: string };
+    const deal = () => withSeededRandom(7100 + n, () => withDealOptions({ pins: ["snakePreRush"] }, () => generatePuzzle("snake", level === "normal" ? undefined : ({ level } as never)))) as unknown as { seed: number; snakeRev: number; level?: string };
     const p = deal();
     dealt.add(p.seed);
     if (n < 40 && JSON.stringify(deal()) !== JSON.stringify(p)) same = false;

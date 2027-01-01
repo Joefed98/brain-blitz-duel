@@ -12,7 +12,7 @@
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { CURLING8_TIME_MS, DOWNHILL4_TIME_MS, FIVEHANDS_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { CURLING8_TIME_MS, DOWNHILL5_TIME_MS, FIVEHANDS_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, SWERVE_TIME_MS, VERTIGO4_TIME_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
 import { gameTheme, type GameTheme } from "../fx/theme";
 
@@ -312,12 +312,14 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   curling: CURLING8_TIME_MS,
   // Mahjong's mahjongRev 7 (two bridges, 26 Dec 2026) deals every level on a 75 s run.
   mahjong: MAHJONG_TWO_TIME_MS,
-  // Downhill's downhillRev 4 (the clean run, 26 Dec 2026) deals every level on a 75 s run.
-  downhill: DOWNHILL4_TIME_MS,
+  // Downhill's downhillRev 5 (the race, 31 Dec 2026) deals every level on a 90 s run.
+  downhill: DOWNHILL5_TIME_MS,
   // Home Run's homerunRev 10 (three innings, 26 Dec 2026) deals every level on an 80 s run.
   homerun: HOMERUN10_TIME_MS,
   // Rainbow Bridge's inkRev 20 (six anchor puzzles, 26 Dec 2026) and inkRev 22 (the pluck, 1 Jan 2027) deal every level on a 75 s run.
   inkbridge: INKBRIDGE_ANCHORS_TIME_MS,
+  // Vertigo's vertigoRev 4 (the rolling race, 31 Dec 2026) deals every level on a 90 s run.
+  vertigo: VERTIGO4_TIME_MS,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */
@@ -329,6 +331,8 @@ export function shownTimeLimitMs(type: PuzzleType): number {
 const STORED_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Before the draft (fiveHandsRev 5, 22 Dec 2026), whose every deal carries its clock.
   fivehands: FIVEHANDS_TIME_MS,
+  // Before the race (swerveRev 6, 31 Dec 2026), whose every deal carries its clock.
+  swerve: SWERVE_TIME_MS,
 };
 
 /**

@@ -235,11 +235,12 @@ async function matches(db: LocalDb): Promise<void> {
       await submit(m.room, m.a, tempo.answer, 0);
       check(scoreOf(m.room, 1, 1) <= 0, `early: a whole run kept in the first second is no run (${scoreOf(m.room, 1, 1)})`);
     }
-    // Honest: a crash 16 s in ends the run there, and counts the moment it lands.
+    // Honest: a crash early on ends the run there, and counts the moment it lands. (Flail since 31 Dec 2026, Swerve before: a crash in
+    // Swerve's race, swerveRev 6, no longer ends the run.)
     {
-      const swerve = dealOf("swerve")!.puzzle;
-      const crash = honestRun(swerve, () => null, []).at(-1)!;
-      const m = await begin(["swerve", "maze", "tower"]);
+      const flail = dealOf("flail")!.puzzle;
+      const crash = honestRun(flail, () => null, []).at(-1)!;
+      const m = await begin(["flail", "maze", "tower"]);
       at(m.room, (crash.tick * 1000) / 60 + 150);
       const sent = await submit(m.room, m.a, crash.answer, 0);
       check(sent.ok && stored(m.room) && crash.tick < 2_000, `early: a crash ${Math.round(crash.tick / 60)} s in counts at once (${JSON.stringify(sent)})`);

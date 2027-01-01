@@ -230,7 +230,7 @@ const EXTRACT = String.raw`
     case "snip": P.push(["candy", fp(s.sx), fp(s.sy)]); reset = s.eaten + ":" + s.level; break;
     case "tilt": P.push(["ball", fp(s.x), fp(s.y)]); reset = s.level + ":" + s.mazes + ":" + s.caught; break;
     // snakeRev 9 (expansion E2): the wider grid's columns, and a wormhole trip is a jump by the rules.
-    case "snake": { const head = s.body[0] ?? 0; const cols = m.snake.snakeColsOf(s); P.push(["head", m.snake.snakeCol(head, cols) * m.snake.SNAKE_CELL, m.snake.snakeRow(head, cols) * m.snake.SNAKE_CELL]); reset = s.dead + ":" + (s.warpsUsed ?? 0) + ":" + (s.lp?.wraps ?? 0) /* Changed with Joe's approval, 22 Dec 2026 (snakeRev 18: an edge wrap is a jump, like a wormhole) */; break; }
+    case "snake": { const head = s.body[0] ?? 0; const cols = m.snake.snakeColsOf(s); P.push(["head", m.snake.snakeCol(head, cols) * m.snake.SNAKE_CELL, m.snake.snakeRow(head, cols) * m.snake.SNAKE_CELL]); reset = s.dead + ":" + (s.warpsUsed ?? 0) + ":" + (s.lp?.wraps ?? 0) /* Changed with Joe's approval, 22 Dec 2026 (snakeRev 18: an edge wrap is a jump, like a wormhole) */ + (s.ru && s.body.length > 1 && Math.abs(m.snake.snakeCol(head, cols) - m.snake.snakeCol(s.body[1], cols)) + Math.abs(m.snake.snakeRow(head, cols) - m.snake.snakeRow(s.body[1], cols)) > 1 ? ":" + head : "") /* 31 Dec 2026 (snakeRev 19 keeps no wrap count: a head that is not beside its own neck has just crossed an edge) */; break; }
     case "junction": for (const c of s.cars) P.push(["car" + c.id, fp(c.s), 0]); break;
     case "cross": {
       const C = m.cross;
