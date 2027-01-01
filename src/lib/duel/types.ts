@@ -2744,8 +2744,9 @@ export const STORM_TIME_MS = 93_000;
 export const CHARGEBANK_TIME_MS = 63_000;
 /** Circuit Duel's round clock: the 75 s run + 3 s (circuitRev 1). */
 export const CIRCUIT_TIME_MS = 78_000;
-/** The Divide's round clock: the 60 s run + 3 s (divideRev 1). */
-export const DIVIDE_TIME_MS = 63_000;
+/** The Divide's round clock: divideRev 3's 75 s run + 3 s (1 Jan 2027). divideRev 1 and 2 rounds end themselves at 60 s
+ * (Blockfall's precedent: the definition's clock is the live stamp's). */
+export const DIVIDE_TIME_MS = 78_000;
 /** Ringer (Alley Roll): nine balls or 60 seconds, plus three of slack. */
 export const ALLEYROLL_TIME_MS = 63_000;
 
@@ -2889,8 +2890,9 @@ export interface DividePuzzleData {
   type: "divide";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  /** 1: any loop of 5 % or more joined the chain (stored rounds); 2 (22 Dec 2026): only a deep one does. */
-  divideRev: 1 | 2;
+  /** 1: any loop of 5 % or more joined the chain (stored rounds); 2 (22 Dec 2026): only a deep one does; 3 (1 Jan 2027): more
+   * sparks, fire, cages and lightning (divide3.ts). */
+  divideRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: Level;
 }
