@@ -5,7 +5,8 @@ const FILES = ["bank", "clutch", "wipe", "surge", "light", "fizzle", "finish-win
 const STEPS = [0, 3, 5, 7, 10, 12];
 const raw = {};
 const buffers = {};
-for (const f of FILES) raw[f] = fetch(`assets/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+// The recordings are the app's own (public/sounds), so the page is served from the repo's root.
+for (const f of FILES) raw[f] = fetch(`../../../public/sounds/chargebank.${f.replace("-", ".")}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
 
 let ctx = null;
 let out = null;

@@ -69,7 +69,7 @@ import { FH_STD_SPEC } from "./cards/fiveHands";
 import { FH_REV_DRAFT, FH_STD_SPEC_V5 } from "./cards/fiveHandsDraft";
 import { BF_CASCADE_SPEC, BLOCKFALL_REV_CASCADE } from "./blockfall";
 import { STORM_REV_THREE, STORM_STD_SPEC_V3 } from "./storm";
-import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V3 } from "./chargebank2";
+import { BANK_REV_CATCH, CHARGEBANK_STD_SPEC_V4 } from "./chargebank4";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
 import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
 import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
@@ -389,7 +389,8 @@ export const LIVE_BANDS = {
   storm: { field: "stormRev", rev: STORM_REV_THREE, curve: stdCoreCurve(STORM_STD_SPEC_V3), std: STORM_STD_SPEC_V3, born: true },
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): born on the arcade scoring standard at bankRev 1.
   // bankRev 2 (22 Dec 2026): one part, energy secured, on a straight line to 200 at each deal's own target.
-  chargebank: { field: "bankRev", rev: BANK_REV_DEALT, curve: stdCoreCurve(CHARGEBANK_STD_SPEC_V3), std: CHARGEBANK_STD_SPEC_V3, born: true },
+  // bankRev 4 (1 Jan 2027): the beat and the catch, on the same one measure.
+  chargebank: { field: "bankRev", rev: BANK_REV_CATCH, curve: stdCoreCurve(CHARGEBANK_STD_SPEC_V4), std: CHARGEBANK_STD_SPEC_V4, born: true },
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): born on the arcade scoring standard at circuitRev 1;
   // circuitRev 2 (22 Dec 2026): Fresh wire 150, no points for Overdrive.
   circuit: { field: "circuitRev", rev: CIRCUIT_REV_DEALT, curve: stdCoreCurve(CIRCUIT_STD_SPEC_V2), std: CIRCUIT_STD_SPEC_V2, born: true },

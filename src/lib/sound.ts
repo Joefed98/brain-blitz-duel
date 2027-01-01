@@ -1556,6 +1556,18 @@ export function playTone(
   }
 }
 
+/**
+ * The effects channel's own audio clock, for sounds that have to land on a moment to come rather than now (Charge & Bank's beat,
+ * src/lib/fx/chargebankBeat.ts): null while nothing may sound. `lag` is what the speaker adds (seconds), so a sound sent that
+ * much early is heard on time.
+ */
+export function effectsClock(): { ctx: AudioContext; out: AudioNode; lag: number } | null {
+  if (demoHushed()) return null;
+  if (isMuted() || !ready() || !ctx || !effectsGain) return null;
+  const lag = ctx.outputLatency || ctx.baseLatency || 0;
+  return { ctx, out: effectsGain, lag: Number.isFinite(lag) ? Math.max(0, Math.min(0.25, lag)) : 0 };
+}
+
 export const playTick = (volume = 1) => playCue("tick", volume);
 export const playCorrect = () => playCue("correct");
 export const playWrong = () => playCue("wrong");
@@ -2186,14 +2198,24 @@ export function releaseRoomMusic(): void {
    Tracks prepare even when muted; at most two are held and released on stop. */
 let roundTrack: { id: SoundId; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let roundLevel = 0.2;
+/** A game whose own beat is the music (Charge & Bank, bankRev 4) turns the bed down while it is played; 1 otherwise. */
+let roundBed = 1;
 let roundArcade = false;
 /** Round tracks decoded or decoding, oldest first; never more than two. */
 const roundBuffers: SoundId[] = [];
 let pendingRoundMusic: SoundId | null = null;
 
+/** The share of the round's bed that plays under a game keeping its own beat (0 none, 1 all of it). Set it back to 1 as the run ends. */
+export function setRoundBed(share: number): void {
+  const next = Math.max(0, Math.min(1, share));
+  if (next === roundBed) return;
+  roundBed = next;
+  applyRoundLevel(0.5);
+}
+
 function applyRoundLevel(rampSeconds: number): void {
   if (!ctx || !roundTrack) return;
-  const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(roundTrack.id);
+  const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(roundTrack.id) * roundBed;
   const g = roundTrack.gain.gain;
   const t = ctx.currentTime;
   try {
@@ -2396,7 +2418,7 @@ function startRoundTrack(id: SoundId): void {
   try {
     const source = loopingSource(id, buffer);
     const gain = ctx.createGain();
-    const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(id);
+    const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(id) * roundBed;
     gain.gain.setValueAtTime(late ? 0 : target, ctx.currentTime);
     if (late) gain.gain.linearRampToValueAtTime(target, ctx.currentTime + ROUND_LATE_FADE_S);
     source.connect(gain).connect(masterGain);

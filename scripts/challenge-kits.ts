@@ -16,7 +16,7 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { encodeRoundTrip, heldKarp, roundTripCosts, type RoundTripEvent } from "../src/lib/duel/roundTrip";
 import { TC_FIRST_MS, TC_FLIP_MS, TC_LOCK_MS, encodeTrueColours, type TrueColoursTap } from "../src/lib/duel/trueColours";
 import type { PuzzleData } from "../src/lib/duel/types";
-import { steadyRun } from "./chargebank2-lib";
+import { bestRun4 } from "./chargebank4-lib";
 import { pacedRun } from "./circuit2-lib";
 import { cupsKitLog } from "./cups-kits";
 import { deepRun } from "./divide2-lib";
@@ -101,7 +101,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   rummy: (p) => run(playRummyKit("witness", p.seed, null, p.seed, p.rummyRev).answer),
   nightshift: (p) => run(nightshiftOracleRun(p.seed, "normal", p.shiftRev).raw),
   storm: (p) => run(stormThreeRun(p.seed, "normal").raw),
-  chargebank: (p) => run(steadyRun(p.seed, "normal").raw),
+  chargebank: (p) => run(bestRun4(p.seed).raw),
   circuit: (p) => run(pacedRun(p.seed).raw),
   landing: (p) => run(landingPhoneRun(p, dealLanding(p.seed, "normal", p.landingRev).events).answer),
   onematch: (p) => run(oneMatchPhoneRun(p, oneMatchLog(p, 90)).answer),

@@ -190,6 +190,8 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("sender", "city-saved", 90, "Every wave cleared", "finish"),
   // Follow and the highlights for eight more (24 Dec 2026): these four declare no success events, so their own counters.
   own("chargebank", "last-light-bank", 35, "Banked on the last warning light", "near-miss"),
+  // bankRev 4 (1 Jan 2027): the catch.
+  own("chargebank", "surge-caught", 50, "A surge caught, and the dial doubled"),
   own("chargebank", "target-banked", 90, "The whole target banked", "finish"),
   own("circuit", "wire-streak", 35, "Ten more fresh tiles without a burn-out"),
   own("circuit", "no-burn-out", 85, "The buzzer without a burn-out", "finish"),
@@ -567,7 +569,8 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
       ];
     case "chargebank":
       return [
-        { row: row("last-light-bank"), count: (s) => s.clutches, label: () => "CLUTCH!" },
+        { row: row("last-light-bank"), count: (s) => s.clutches, label: (s) => (s.rev >= 4 ? "JUST IN TIME!" : "CLUTCH!") },
+        { row: row("surge-caught"), count: (s) => s.catches ?? 0, label: () => "CAUGHT!" },
         { row: row("target-banked"), count: (s) => (s.target > 0 && s.banked >= s.target ? 1 : 0), label: () => "TARGET BANKED!" },
       ];
     case "circuit":

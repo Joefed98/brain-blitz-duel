@@ -7,14 +7,17 @@
  * Drawn in units 390 across whatever the box's shape, so the dial stays round: `cbLook2Layout` places everything for a box
  * of any height, and the touch zones over the controls (ChargebankPads) read the same function, so what is seen is what
  * takes the press. Display only: the sim is read, never written.
+ *
+ * bankRev 4's rounds (1 Jan 2027) stand on the same console: chargebankLook4.renderer.ts draws them from the pieces exported here.
  */
 import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { WIN_SCORE } from "@/lib/roundEnd/types";
 
 import { reducedMotion } from "./art.renderer";
-import { CB_CLUTCH_DEN, CB_CLUTCH_NUM, CB_CMAX, CB_LIGHTS, CB_SEAL_TICKS, CB_SURGE_TICKS, cbMult, cbNum, cbPhase, cbValue } from "./chargebank";
+import { CB_CLUTCH_DEN, CB_CLUTCH_NUM, CB_CMAX, CB_LIGHTS, CB_SEAL_TICKS, CB_SURGE_TICKS, cbMult, cbNum, cbPhase, cbValue, type CbState } from "./chargebank";
 import { CB2_PRESS_MISS, CB2_PRESS_ON, chargebank2Score, type Cb2State } from "./chargebank2";
+import { chargebank4Score, isCb4 } from "./chargebank4";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
   additive, boltMark, boltPath, clamp, clamp01, dash, drawSprite, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, pulse, radial, rgba, ringPath, rrect, screenScale, screenScaleY, shards, softLight, span, sprite,
@@ -25,16 +28,16 @@ import { boltsIn, keepIn, lay, newBolts, stamp } from "./joulzKept.renderer";
 
 /** The world the stage lays out (chargebank.renderer.ts's CB_WORLD_W × CB_WORLD_H; kept here so neither imports the other). */
 const WORLD_W = 390;
-const WORLD_H = 720;
+export const WORLD_H = 720;
 
 export const CB_FINISH_WIN_MS = 3600;
 export const CB_FINISH_LOSS_MS = 3400;
 
-const CYAN: Rgb = [30, 222, 248];
-const GOLD: Rgb = [255, 206, 98];
+export const CYAN: Rgb = [30, 222, 248];
+export const GOLD: Rgb = [255, 206, 98];
 /** The light round a win's lightning: nearly white, as signed. */
-const PALE: Rgb = [255, 232, 178];
-const RED: Rgb = [255, 44, 82];
+export const PALE: Rgb = [255, 232, 178];
+export const RED: Rgb = [255, 44, 82];
 const WHITE_BLUE: Rgb = [170, 214, 255];
 
 export interface CbBox {
@@ -106,9 +109,9 @@ export function cbLook2Zones(width: number, height: number): { key: "charge" | "
 
 /* ============================== Pieces ============================== */
 
-const mix = (a: Rgb, b: Rgb, k: number): Rgb => [0, 1, 2].map((i) => Math.round(lerp(a[i]!, b[i]!, k))) as unknown as Rgb;
+export const mix = (a: Rgb, b: Rgb, k: number): Rgb => [0, 1, 2].map((i) => Math.round(lerp(a[i]!, b[i]!, k))) as unknown as Rgb;
 /** A ring of smooth light, `reach` out from its core each way: one gradient in one band, however wide it glows. */
-function ringLight(c: Ctx, x: number, y: number, r: number, rgb: Rgb, core: string, width: number, reach: number, a = 1): void {
+export function ringLight(c: Ctx, x: number, y: number, r: number, rgb: Rgb, core: string, width: number, reach: number, a = 1): void {
   if (a <= 0.004 || r <= 1) return;
   const r0 = Math.max(0, r - reach);
   const r1 = r + reach;
@@ -130,7 +133,7 @@ function ringLight(c: Ctx, x: number, y: number, r: number, rgb: Rgb, core: stri
   c.globalAlpha = was;
 }
 
-function words(c: Ctx, s: string, x: number, y: number, size: number, colour: string, weight = 900, max = 0): void {
+export function words(c: Ctx, s: string, x: number, y: number, size: number, colour: string, weight = 900, max = 0): void {
   let px = size;
   c.textAlign = "center";
   c.textBaseline = "middle";
@@ -146,7 +149,7 @@ function words(c: Ctx, s: string, x: number, y: number, size: number, colour: st
   c.fillText(s, x, y);
 }
 /** Lit figures: a soft bloom, then the figures. */
-function lit(c: Ctx, s: string, x: number, y: number, size: number, rgb: Rgb, core: string, a = 1, max = 0): void {
+export function lit(c: Ctx, s: string, x: number, y: number, size: number, rgb: Rgb, core: string, a = 1, max = 0): void {
   c.save();
   c.globalAlpha *= a;
   c.shadowColor = rgba(rgb, 0.95);
@@ -157,11 +160,11 @@ function lit(c: Ctx, s: string, x: number, y: number, size: number, rgb: Rgb, co
   c.restore();
 }
 /** Lit figures that stand still for a while, kept as a picture (the bloom is a blur: the dearest thing on the screen). */
-function litKept(c: Ctx, slot: string, s: string, x: number, y: number, size: number, rgb: Rgb, core: string, a: number, max: number, unit: number): void {
+export function litKept(c: Ctx, slot: string, s: string, x: number, y: number, size: number, rgb: Rgb, core: string, a: number, max: number, unit: number): void {
   const w = Math.min(390, max + size * 2.4);
   keepIn(c, { x: x - w / 2, y: y - size * 1.3, w, h: size * 2.6 }, slot, `${s}:${size.toFixed(1)}:${core}`, a, unit, (g) => lit(g, s, x, y, size, rgb, core, 1, max));
 }
-const poly = (c: Ctx, pts: readonly (readonly [number, number])[]) => {
+export const poly = (c: Ctx, pts: readonly (readonly [number, number])[]) => {
   c.beginPath();
   pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
 };
@@ -234,7 +237,7 @@ function windowIn(c: Ctx, b: CbBox, r: number): void {
 /* ============================== The cables' runs ============================== */
 
 type Run = readonly (readonly [number, number])[];
-function runs(L: CbLook2): { rails: Run[]; feeds: Run[]; toCharge: Run; toBank: Run } {
+export function runs(L: CbLook2): { rails: Run[]; feeds: Run[]; toCharge: Run; toBank: Run } {
   const top = L.strip.y + L.strip.h + 3;
   const { x, y, r } = L.dial;
   const m0 = L.modules[0];
@@ -519,7 +522,7 @@ function paintControls(c: Ctx, L: CbLook2): void {
   c.fill();
 }
 
-function paintConsole(c: Ctx, L: CbLook2, foot: number): void {
+export function paintConsole(c: Ctx, L: CbLook2, foot: number): void {
   paintField(c, 0, 0, 390, foot);
   paintTraces(c, L, foot);
   const R = runs(L);
@@ -548,7 +551,7 @@ function paintConsole(c: Ctx, L: CbLook2, foot: number): void {
   windowIn(c, { x: L.strip.x + 7, y: L.strip.y + 5.6, w: L.strip.w - 14, h: L.strip.h - 11.6 }, 5);
   for (const x of L.lampX) paintDeadLamp(c, L, x);
 }
-function paintDeadLamp(c: Ctx, L: CbLook2, x: number): void {
+export function paintDeadLamp(c: Ctx, L: CbLook2, x: number): void {
     c.fillStyle = linear(c, 0, L.lampY - L.lampR, 0, L.lampY + L.lampR, [[0, "#0D1620"], [1, "#1C2D3A"]]);
     c.beginPath();
     c.arc(x, L.lampY, L.lampR, 0, TAU);
@@ -563,13 +566,13 @@ function paintDeadLamp(c: Ctx, L: CbLook2, x: number): void {
     c.stroke();
 }
 /** What stands over the cables: the side banks and the two controls. */
-function paintFront(c: Ctx, L: CbLook2): void {
+export function paintFront(c: Ctx, L: CbLook2): void {
   for (const y of L.modules) for (const x of [20.4, 369.6]) paintModule(c, x, y);
   paintControls(c, L);
 }
 
 /** Where paintFront paints: the side modules in two narrow strips, then the controls across the foot. */
-function frontParts(L: CbLook2, foot: number): CbBox[] {
+export function frontParts(L: CbLook2, foot: number): CbBox[] {
   const top = L.modules[0]! - 40;
   const tall = L.modules.at(-1)! + 40 - top;
   const low = Math.min(L.charge.y - L.charge.r, L.bank.y) - 24;
@@ -586,7 +589,7 @@ interface Power {
   red: number;
 }
 
-const GOLD_CORE = "#FFFBE6";
+export const GOLD_CORE = "#FFFBE6";
 /** On a picture of its own: what lies behind the dial, taken out (a clip round the dial slows every stroke under it). */
 function cutDial(g: Ctx, L: CbLook2): void {
   g.save();
@@ -642,7 +645,7 @@ function paintGoldBlaze(c: Ctx, L: CbLook2): void {
   }
 }
 
-function lights(c: Ctx, L: CbLook2, P: Power, t: number, seed: number, foot: number, unit: number): void {
+export function lights(c: Ctx, L: CbLook2, P: Power, t: number, seed: number, foot: number, unit: number): void {
   const R = runs(L);
   const y0 = L.strip.y + L.strip.h + 8;
   const y1 = L.dial.y - L.dial.r + 6;
@@ -711,7 +714,7 @@ function lights(c: Ctx, L: CbLook2, P: Power, t: number, seed: number, foot: num
   }
 }
 
-function paintBraid(c: Ctx, L: CbLook2, t: number, a: number, live: number, unit: number): void {
+export function paintBraid(c: Ctx, L: CbLook2, t: number, a: number, live: number, unit: number): void {
   const y = L.screen.y + L.screen.h / 2 - 2;
   const f = Math.floor(t * 8);
   const ft = f / 8;
@@ -772,7 +775,7 @@ function keep(c: Ctx, L: CbLook2, slot: string, key: string, a: number, unit: nu
   const half = L.dial.r + 30;
   (slot === "ring-gold" ? boltsIn : keepIn)(c, { x: L.dial.x - half, y: L.dial.y - half, w: half * 2, h: half * 2 }, slot, key, a, unit, paint);
 }
-function paintCells(c: Ctx, L: CbLook2, share: number, gold: boolean, a: number, unit: number): void {
+export function paintCells(c: Ctx, L: CbLook2, share: number, gold: boolean, a: number, unit: number): void {
   const n = Math.round(clamp01(share) * SEGMENTS);
   if (n > 0) keep(c, L, gold ? "cells-gold" : "cells", `${n}`, a, unit, (g) => cellsArt(g, L, n, gold ? GOLD : CYAN, gold ? "#FFD98A" : "#22F2FF"));
 }
@@ -812,20 +815,20 @@ function ringArt(c: Ctx, L: CbLook2, heat: number, t: number, seed: number, rgb:
 }
 
 /** One of the two screen-size pictures (the console, what stands in front of the lights). */
-function sheet(c: Ctx, key: string, foot: number, paint: (g: Ctx) => void, ratio: number, parts?: readonly CbBox[]): void {
+export function sheet(c: Ctx, key: string, foot: number, paint: (g: Ctx) => void, ratio: number, parts?: readonly CbBox[]): void {
   const art = sprite(key, 390, foot, paint, ratio);
   if (art && typeof c.drawImage === "function") lay(c, art, 0, 0, ratio, parts);
   else paint(c);
 }
 
 /** The ring jumps 6 to 17 times a second, so most frames find it painted. */
-function paintRing(c: Ctx, L: CbLook2, heatNow: number, t: number, seed: number, rgb: Rgb, core: string, a: number, low: boolean, unit: number): void {
+export function paintRing(c: Ctx, L: CbLook2, heatNow: number, t: number, seed: number, rgb: Rgb, core: string, a: number, low: boolean, unit: number): void {
   const heat = Math.ceil(heatNow * 40) / 40;
   const beat = heat > 0.05 ? `${Math.floor(t * 11)}:${Math.floor(t * 5)}:${Math.floor(t * 1.5)}` : Math.floor(t * (heat > 0.02 ? 11 : 6));
   keep(c, L, rgb === PALE ? "ring-gold" : "ring", `${seed}:${heat}:${beat}:${low}`, a, unit, (g) => ringArt(g, L, heat, t, seed, rgb, core, low));
 }
 
-function paintLamps(c: Ctx, L: CbLook2, n: number, rgb: Rgb, core: string, a: number): void {
+export function paintLamps(c: Ctx, L: CbLook2, n: number, rgb: Rgb, core: string, a: number): void {
   if (n <= 0 || a <= 0) return;
   c.save();
   c.globalAlpha = a;
@@ -863,7 +866,7 @@ function paintLamps(c: Ctx, L: CbLook2, n: number, rgb: Rgb, core: string, a: nu
 }
 
 /** The chevrons either side: pointing in for a real surge, out for a false alarm. The same strokes but for their points. */
-function paintChevrons(c: Ctx, L: CbLook2, inward: boolean, a: number, t: number): void {
+export function paintChevrons(c: Ctx, L: CbLook2, inward: boolean, a: number, t: number): void {
   c.save();
   c.lineCap = "butt";
   c.lineJoin = "miter";
@@ -912,7 +915,7 @@ function chargeLit(c: Ctx, x: number, y: number, r: number, gold: number): void 
   c.arc(x, y, r * 0.965, 0, TAU);
   c.fill();
 }
-function paintCharge(c: Ctx, L: CbLook2, pad: Pad, ring: number, mark: { lit: number; hit: number; miss: number; band?: { out: number; in: number } | null; follow?: number | null; groove?: number }, unit: number): void {
+export function paintCharge(c: Ctx, L: CbLook2, pad: Pad, ring: number, mark: { lit: number; hit: number; miss: number; band?: { out: number; in: number } | null; follow?: number | null; groove?: number }, unit: number): void {
   const { x, y, r } = L.charge;
   const gold = pad.gold;
   const rgb = mix(CYAN, GOLD, gold);
@@ -1031,7 +1034,7 @@ function rrectOn(c: Ctx, x: number, y: number, w: number, h: number, r: number):
   c.closePath();
 }
 
-function paintBank(c: Ctx, L: CbLook2, pad: Pad, unit: number): void {
+export function paintBank(c: Ctx, L: CbLook2, pad: Pad, unit: number): void {
   const b = L.bank;
   const x = b.x + b.w / 2;
   const y = b.y + b.h / 2 - 1;
@@ -1090,23 +1093,24 @@ function paintBank(c: Ctx, L: CbLook2, pad: Pad, unit: number): void {
 /* ============================== The finishes ============================== */
 
 /** Won at 150 and up (Joe, 24 Dec 2026: a score-only game); lost to the last surge that took anything, else to the clock. */
-export function chargebankOutcome(s: Cb2State): "win" | "surge" | "time" {
-  if (chargebank2Score(s) >= WIN_SCORE) return "win";
+export function chargebankOutcome(s: CbState): "win" | "surge" | "time" {
+  if ((isCb4(s) ? chargebank4Score(s) : chargebank2Score(s)) >= WIN_SCORE) return "win";
   return s.wipes > 0 || s.lostEnd > 0 ? "surge" : "time";
 }
-export function chargebank2HoldMs(s: Cb2State): number {
+export function chargebank2HoldMs(s: CbState): number {
   if (!s.ended) return 0;
   return chargebankOutcome(s) === "win" ? CB_FINISH_WIN_MS : CB_FINISH_LOSS_MS;
 }
 
-function progress(c: Ctx, s: Cb2State, still: boolean): number {
+/** How far through its finish an ended run is, 0 to 1. */
+export function finishProgress(c: Ctx, s: CbState, still: boolean): number {
   const end = roundEndNow("chargebank");
   if (end) return end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1;
   if (still) return 1;
   return clamp01(finishPlaqueAge(c, ((s.seed ^ s.banked) >>> 0) + 7) / chargebank2HoldMs(s));
 }
 
-function winFinish(c: Ctx, L: CbLook2, p: number, t: number, low: boolean, unit: number): void {
+export function winFinish(c: Ctx, L: CbLook2, p: number, t: number, low: boolean, unit: number): void {
   const { x, y, r } = L.dial;
   const f = Math.floor(t * 8) * 17;
   // Lightning wound round the disc, thinning as it settles.
@@ -1233,7 +1237,7 @@ function winFinish(c: Ctx, L: CbLook2, p: number, t: number, low: boolean, unit:
 }
 
 /** Fine straight rays out from a point, no two the same length. */
-function rays(c: Ctx, x: number, y: number, n: number, r0: number, r1: number, seed: number, rgb: Rgb, core: string, a: number): void {
+export function rays(c: Ctx, x: number, y: number, n: number, r0: number, r1: number, seed: number, rgb: Rgb, core: string, a: number): void {
   if (a <= 0.01) return;
   c.beginPath();
   for (let i = 0; i < n; i++) {
@@ -1247,7 +1251,7 @@ function rays(c: Ctx, x: number, y: number, n: number, r0: number, r1: number, s
 }
 
 /** The dial while a surge runs through it: its cells' line broken and red, its steel dark, red where the surge comes in. */
-function paintFault(c: Ctx, L: CbLook2): void {
+export function paintFault(c: Ctx, L: CbLook2): void {
   const { x, y, r } = L.dial;
   const ring = (at: number, w: number, col: string) => {
     c.strokeStyle = col;
@@ -1291,7 +1295,7 @@ function paintFault(c: Ctx, L: CbLook2): void {
   dash(c, []);
 }
 /** The total's cells, lit: warm light all round them, then the cells. */
-function paintBar(c: Ctx, L: CbLook2, n: number): void {
+export function paintBar(c: Ctx, L: CbLook2, n: number): void {
   const w = L.bar.w / 29;
   const { x, y, h } = L.bar;
   for (let i = 9; i > 0; i--) {
@@ -1340,7 +1344,7 @@ function shoulders(c: Ctx, L: CbLook2, t: number, a: number): void {
 }
 
 /** Both, on one picture between their jumps. */
-function strike(c: Ctx, L: CbLook2, t: number, a: number, thick: number, low: boolean, unit: number): void {
+export function strike(c: Ctx, L: CbLook2, t: number, a: number, thick: number, low: boolean, unit: number): void {
   const { x, y, r } = L.dial;
   const f = Math.floor(t * 8);
   const top = L.lampY - 12;
@@ -1350,7 +1354,7 @@ function strike(c: Ctx, L: CbLook2, t: number, a: number, thick: number, low: bo
   });
 }
 
-function lossFinish(c: Ctx, L: CbLook2, cause: "surge" | "time", p: number, t: number, low: boolean, unit: number): void {
+export function lossFinish(c: Ctx, L: CbLook2, cause: "surge" | "time", p: number, t: number, low: boolean, unit: number): void {
   const { x, y, r } = L.dial;
   const on = span(p, 0.02, 0.1);
   const fade = lerp(1, 0.3, span(p, 0.56, 0.9));
@@ -1481,7 +1485,7 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
   const foot = (WORLD_H * sy) / unit;
   const L = cbLook2Layout(foot);
   const ratio = typeof window === "undefined" ? 1 : arcadeCanvasRatio();
-  const p = s.ended ? progress(c, s, still) : 0;
+  const p = s.ended ? finishProgress(c, s, still) : 0;
   const outcome = s.ended ? chargebankOutcome(s) : null;
   const len = outcome === "win" ? CB_FINISH_WIN_MS : CB_FINISH_LOSS_MS;
   const t = still ? 1.2 : (s.tick + (p * len) / (1000 / 60)) / 60;
@@ -1734,7 +1738,7 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
 }
 
 /** The console dimmed: all of it under the panel, or (a win) only behind the controls' light. */
-function dim(c: Ctx, L: CbLook2, foot: number, a: number, which: "all" | "under"): void {
+export function dim(c: Ctx, L: CbLook2, foot: number, a: number, which: "all" | "under"): void {
   if (a <= 0) return;
   if (which === "under") {
     c.fillStyle = linear(c, 0, L.gain.y - 10, 0, foot, [[0, "rgba(2,3,7,0)"], [0.4, `rgba(2,3,7,${(a * 0.8).toFixed(3)})`], [1, `rgba(2,3,7,${a.toFixed(3)})`]]);

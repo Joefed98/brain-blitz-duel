@@ -11,7 +11,8 @@ import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
-import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, stopCueLoop, stopSlotLoop } from "@/lib/sound";
+import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setRoundBed, stopCueLoop, stopSlotLoop } from "@/lib/sound";
+import { beatDrop, beatHit, beatMiss, beatPulse, catchBoom, surgeClimb, surgeHush } from "@/lib/fx/chargebankBeat";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
 import { haptic, type HapticPattern } from "@/lib/haptics";
 import type { SoundId } from "@/lib/fx/manifest";
@@ -103,6 +104,10 @@ import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LA
 import { type PastState } from "@/lib/arcade/pastlives";
 import { type SenderState } from "@/lib/arcade/sender";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
+import {
+  CB4_BANKED, CB4_CAUGHT, CB4_EARLY, CB4_GONE, CB4_GOOD, CB4_LATE, CB4_PERFECT, CB4_UNIT, CB4_WIPE_EARLY, CB4_WIPE_LATE, CB4_WIPE_NONE, cb4MultOf, cb4Running, isCb4, type Cb4State,
+} from "@/lib/arcade/chargebank4";
+import { cb4FrameNow, type Cb4Hand } from "@/lib/arcade/chargebank4Hand";
 import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 import type { CtState } from "@/lib/arcade/circuit";
@@ -2810,6 +2815,118 @@ export function chargebankSounds(): GameSounds<CbState> {
     },
     stop() {
       prev = null;
+    },
+  };
+}
+
+/**
+ * Charge & Bank, bankRev 4 (1 Jan 2027; docs/sound-cues/chargebank.md "The beat"). `answer` is called from the tap itself with the
+ * state as that tap leaves it, so its sound and its touch never wait for a frame; `frame` says whatever no tap brought (a
+ * beat gone by, a surge not caught) and keeps the beat, the lights and the climb. The beat is the round's music, so the bed
+ * goes quiet under it.
+ */
+export function chargebank4Sounds(hand: Cb4Hand): GameSounds<CbState> & { answer: (state: Cb4State) => void } {
+  let prev: Cb4State | null = null;
+  let heard = 0;
+  let sent = -1;
+  let climbing = -1;
+  const answer = (s: Cb4State): void => {
+    if (s.says === heard) return;
+    heard = s.says;
+    switch (s.say) {
+      case CB4_PERFECT:
+      case CB4_GOOD:
+        beatHit(cb4MultOf(s.notch, s.tune), s.say === CB4_PERFECT, s.upU === s.sayU);
+        feel(s.upU === s.sayU ? "go" : "tick");
+        break;
+      case CB4_EARLY:
+      case CB4_GONE:
+      case CB4_LATE:
+        beatMiss();
+        break;
+      case CB4_BANKED: {
+        surgeHush();
+        const late = s.lastBankClutch === 1;
+        if (late) sfx("chargebank.clutch", "arc_retro_pickup", 0.95);
+        else sfx("chargebank.bank", "arc_retro_coin", 0.8);
+        feel(late ? "success" : "go");
+        break;
+      }
+      case CB4_CAUGHT:
+        surgeHush();
+        sfx("chargebank.clutch", "arc_retro_pickup", 1);
+        sfx("chargebank.surge", "arc_retro_hit", 0.7, 1, true);
+        catchBoom();
+        feel("success");
+        break;
+      case CB4_WIPE_EARLY:
+      case CB4_WIPE_LATE:
+      case CB4_WIPE_NONE:
+        surgeHush();
+        sfx("chargebank.wipe", "arc_retro_explode", 0.9);
+        feel("impact");
+        break;
+    }
+  };
+  const quietAll = (): void => {
+    beatDrop();
+    surgeHush();
+    sent = -1;
+    climbing = -1;
+  };
+  return {
+    answer,
+    frame(state, running) {
+      beginFrame("chargebank", state);
+      if (!isCb4(state)) return;
+      hand.see(running ? state : null);
+      if (!running || state.ended) {
+        if (prev && state.ended !== 0 && prev.ended === 0) sfx("chargebank.buzzer", "arc_retro_pickup", 0.8, 0.8);
+        quietAll();
+        setRoundBed(1);
+        prev = state;
+        return;
+      }
+      setRoundBed(0);
+      const s = hand.ahead(state);
+      const now = cb4FrameNow();
+      if (!prev || state.tick < prev.tick) heard = s.says;
+      else {
+        answer(s);
+        const lit = cbPhase(state.cycles, state.ci, state.tick);
+        const was = cbPhase(prev.cycles, prev.ci, prev.tick);
+        // The lights rise in pitch for a real surge and fall for a false alarm (the chevrons already say it).
+        if (lit.lit > was.lit) sfx("chargebank.light", "arc_retro_note", 0.55, lit.cycle?.surge ? 0.9 + lit.lit * 0.12 : 1.26 - lit.lit * 0.12, false, true);
+        if (lit.fizzledAgo !== null && was.fizzledAgo === null) sfx("chargebank.fizzle", "arc_retro_blip", 0.45, 0.6);
+        // A surge through an empty dial takes nothing.
+        if (state.surges > prev.surges && state.wipes === prev.wipes && state.catches === prev.catches) sfx("chargebank.surge", "arc_retro_hit", 0.5);
+      }
+      // The next beat, put on the audio clock just ahead of time. One called off before it fell is taken back; one tapped a little early still falls.
+      if (sent >= 0 && s.beatU !== sent && s.prevU !== sent && s.beatU !== s.prevU) {
+        beatDrop();
+        sent = -1;
+      }
+      if (s.beatU >= 0 && s.beatU !== sent) {
+        const ms = hand.msTo(state, s.beatU, now);
+        if (ms !== null && beatPulse(ms, cb4MultOf(s.notch, s.tune))) sent = s.beatU;
+      }
+      // The bolts away with something to take: the climb to their meeting.
+      const bolts = s.charge > 0 ? cb4Running(s, state.tick * CB4_UNIT) : null;
+      if (bolts && climbing !== s.ci) {
+        const ms = hand.msTo(state, bolts.end * CB4_UNIT, now);
+        if (ms !== null) {
+          climbing = s.ci;
+          surgeClimb(ms);
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      hand.see(null);
+      quietAll();
+      setRoundBed(1);
+      prev = null;
+      heard = 0;
     },
   };
 }

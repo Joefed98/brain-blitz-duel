@@ -285,7 +285,8 @@ for (const [i, g] of GAMES.entries()) {
   let full = 0;
   for (const level of LEVELS) {
     for (let n = 0; n < 12; n++) {
-      const deal = () => generatePuzzle(g.type as never, (level === "normal" ? undefined : { level }) as never) as unknown as Record<string, number>;
+      // (Rooms deal Charge & Bank's bankRev 4 since 1 Jan 2027: bankRev 3 is asked for by its era.)
+      const deal = () => generatePuzzle(g.type as never, (level === "normal" ? undefined : { level }) as never, g.type === "chargebank" ? { pins: ["chargebankPreCatch"] } : undefined) as unknown as Record<string, number>;
       const [a, b] = [withSeededRandom(7300 + n, deal), withSeededRandom(7300 + n, deal)];
       ok(a[field] === g.rev && g.deals[level].includes(a["seed"]!), `${g.type} ${level} ${n}: rooms deal ${field} ${g.rev} from the proved list`);
       ok(JSON.stringify(a) === JSON.stringify(b), `${g.type} ${level} ${n}: the room's seed alone decides the deal`);

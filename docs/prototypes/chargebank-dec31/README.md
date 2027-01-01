@@ -3,7 +3,7 @@
 A rough page for Joe's thumb, from the section agreed in `docs/build-dec-2026/races-final-dec31.md`. Nothing in the app imports it and
 no app code or check changed. Not tested on a phone.
 
-Open `index.html` through any local web server, or the private page Joe was sent.
+Serve the repo's root with any local web server and open `docs/prototypes/chargebank-dec31/index.html` (its recordings are the app's own, in `public/sounds/`), or the private page Joe was sent.
 
 | File | What it is |
 | --- | --- |

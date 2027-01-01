@@ -20,7 +20,7 @@ import type { TightFitPuzzleData } from "../src/lib/duel/tightfit";
 import { TOUCHDOWN2_DEALS } from "../src/lib/duel/touchdownDealV2.server";
 import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
 import { GOLDRUSH3_DEALS } from "../src/lib/duel/goldrushDealV3.server";
-import { CHARGEBANK2_DEALS } from "../src/lib/duel/chargebank2Deal.server";
+import { CHARGEBANK4_DEALS } from "../src/lib/duel/chargebank4Deal.server";
 import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
 import { DIVIDE_DEALS } from "../src/lib/duel/divideDeal.server";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
@@ -39,7 +39,7 @@ import { stampedeBest } from "./stampede-players";
 import { STAMPEDE_DEAL } from "../src/lib/duel/stampedeDeal.server";
 import { planOf, readWitness } from "./slipstream-witness-v2";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
-import { steadyRun } from "./chargebank2-lib";
+import { bestRun4 } from "./chargebank4-lib";
 import { pacedRun } from "./circuit2-lib";
 import { deepRun } from "./divide2-lib";
 import { proveRun as proveHit } from "./hitme-lib";
@@ -114,8 +114,8 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     return { seed, raw: goldrush2OracleRun(seed, "normal", 3).raw, label: "proved run" };
   },
   chargebank: () => {
-    const seed = CHARGEBANK2_DEALS.normal[7]!;
-    return { seed, raw: steadyRun(seed, "normal").raw, label: "steady run" };
+    const seed = CHARGEBANK4_DEALS.normal[7]!;
+    return { seed, raw: bestRun4(seed).raw, label: "the deal's best run" };
   },
   circuit: () => {
     const seed = CIRCUIT_DEALS.normal[7]!;

@@ -2819,8 +2819,9 @@ export interface ChargebankPuzzleData {
   type: "chargebank";
   seed: number;
   /** Rules revision (1 = the first rules; 2, 22 Dec 2026 = timed pulses, true and false warnings, one scoring measure;
-   * 3, 30 Dec 2026 = a steady beat, a late-friendly window, Charge open straight after a bank). */
-  bankRev: 1 | 2 | 3;
+   * 3, 30 Dec 2026 = a steady beat, a late-friendly window, Charge open straight after a bank; 4, 1 Jan 2027 = a beat that
+   * follows your thumb and quickens with the multiplier, and the catch). */
+  bankRev: 1 | 2 | 3 | 4;
   /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
 }

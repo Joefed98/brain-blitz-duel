@@ -517,6 +517,11 @@ export const DEAL_PINS = {
    * Wall, Grappler, Roofbound and Rainbow Bridge on the stamps before that batch. Checks written for those stamps pin it.
    */
   actionPreFeel: { texts: false },
+  /**
+   * generate.server.ts: Charge & Bank bankRev 3 (and older, by their own pins), before bankRev 4's beat and catch (1 Jan 2027).
+   * Checks written for bankRev 3 pin it.
+   */
+  chargebankPreCatch: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
   /**
