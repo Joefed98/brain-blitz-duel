@@ -2820,7 +2820,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Draw a bridge,", detail: "then tap the gold button." },
         { action: "Pull anywhere", detail: "to bend it while the coin falls." },
         { action: "Let go", detail: "as the coin lands, and up it flies." },
-        { action: `Six drops in ${INK_PLUCK_RUN_S} seconds:`, detail: "a plain ramp, a gap to cross, a pot above you, a pot that moves, a bird in the way, then two bridges for one drop. Each is a little harder.", helpOnly: true },
+        { action: `Six drops in ${INK_PLUCK_RUN_S} seconds:`, detail: "a plain ramp, a gap to cross, a pot above you, a pot that moves, a bird in the way, then two bridges for one drop. Each is a little harder, with the pot in a new place.", helpOnly: true },
         { action: "Ink is firm.", detail: "However long the line, the coin lands on it and rolls. Only your pluck throws it.", helpOnly: true },
         { action: "The pull:", detail: "touch any empty part of the screen once the coin is dropping and pull down. The further you pull, the harder the throw; the ring around your thumb shows how much. Lean the pull left or right to lean the throw.", helpOnly: true },
         { action: "The moment:", detail: "the ring on the bridge closes as the coin comes in. Let go as it lands for the whole throw. Early or late throws it less far, and pays less.", helpOnly: true },

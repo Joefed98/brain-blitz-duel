@@ -61,7 +61,8 @@ people (a beginner’s let-go is about 0.1 s out, a strong player’s 0.03 s), s
 
 ## Files
 
-`sim.js` rules, `play.js` page, `deal.js` deals off the main thread, `art/` and `snd/` copies from the app. Tools, run
+`sim.js` rules, `play.js` page, `deal.js` deals off the main thread, `art/` copies from the app; the sounds are read
+from `public/sounds/`, so serve the page from the repo root. Tools, run
 from this folder unless said: `tools/shots.mjs <outdir> [WxH] [level] [#grip-ring|#grip-bridge]` plays a round by touch and takes
 pictures, `tools/fits.mjs <outdir>` tries four phone sizes and the switches, `tools/run-players.sh <folder>` runs the
 players (about two minutes), `tools/bake.mjs` remakes `art/` (from the repo root).

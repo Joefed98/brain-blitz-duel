@@ -33,7 +33,12 @@
   const sound = (() => {
     let on = keep.get("sound", "1") === "1", ctx = null, out = null, roll = null, creak = null;
     const bufs = {};
-    const names = ["bird", "draw", "fail", "land", "loss", "nope", "par", "pot", "release", "roll", "whistle", "win", "wobble"];
+    // The app's own files (the page kept its own copies in snd/ on the prototype branch; sound-manifest-check wants one copy of each, in public/).
+    const files = {
+      bird: "inkbridge.birdScatter", draw: "inkbridge.draw", fail: "move.softFall", land: "arc_marble_clink", loss: "inkbridge.finish.loss", nope: "ui.nope", par: "inkbridge.parFlourish",
+      pot: "inkbridge.pot", release: "marble.release", roll: "arc_marble_roll", whistle: "inkbridge.missWhistle", win: "inkbridge.finish.win", wobble: "inkbridge.coinWobble",
+    };
+    const names = Object.keys(files);
     function wake() {
       if (!on) return;
       if (!ctx) {
@@ -43,7 +48,7 @@
         out = ctx.createGain();
         out.gain.value = 0.8;
         out.connect(ctx.destination);
-        for (const n of names) fetch(`snd/${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { bufs[n] = b; }).catch(() => {});
+        for (const n of names) fetch(`../../../../../public/sounds/${files[n]}.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).then((b) => { bufs[n] = b; }).catch(() => {});
       }
       if (ctx.state !== "running") ctx.resume().catch(() => {});
     }
