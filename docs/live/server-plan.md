@@ -770,7 +770,8 @@ says how a match ended, and the app asks again before it stores it.
 **A game becomes dealt when** its change adds it to both `LIVE_STAGES` and `LIVE_SCREENS` (`match/screens.ts`), with its result and its replay, behind a
 switch of its own. While `LIVE_STAGES` is empty nothing in the list above runs, whatever the other switches say.
 
-`LIVE_DEALS` has Rally, Cue Ball and Curl Champ for two and Hundred Metres for 3 to 16. A Hundred Metres is never drawn in an ordinary room, so that
+`LIVE_DEALS` has Rally, Cue Ball and Curl Champ for two and Hundred Metres for 3 to 16. Cue Ball and Curl Champ wait only for their
+screens: `scripts/live-next-room-check.ts` plays each through a whole room. A Hundred Metres is never drawn in an ordinary room, so that
 one waits for party rooms.
 
 **The show channel** (section 13) needs no more code: the TV and the phones use it as soon as `SHOW_CHANNEL_ENABLED` and the server's `LIVE_SHOW` are on, and
@@ -864,7 +865,7 @@ one: it needs a line in `TV_GAMES` (`match/tvGames.ts`) with how its table is dr
 
 **Never shown:** a rated or tournament room's match, or a last round that is kept dark. The app gives no ticket for one and the live server refuses it too.
 
-**Against the mockups** (`rally-live/tv-*.webp`). What differs:
+**Against the mockups** (`rally-live/tv-compare.webp`: mockup on the left, built on the right). What differs:
 
 | Where | Mockup | Built, and why |
 |---|---|---|

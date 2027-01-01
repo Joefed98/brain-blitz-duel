@@ -30,8 +30,16 @@
 |---|---|---|
 | 13 | In a friendly room of two, is **every** Rally round a live match, or does the host choose? | Every one, when both phones and the server can. If either can't, the round is ordinary Rally, as today. No setting to explain. It is built that way, and off |
 
-Not dealt yet, whatever is switched on: Puck Rush and Blockzone versus. Their checks say no app code may name them, so adding them to the deal
-needs a changed line each. I'll bring you those lines when their screens are due.
+## New on 1 January
+
+| | Decision | Recommendation |
+|---|---|---|
+| 14 | Which way of attacking? (`attack/`, a page to play) | **Trade:** what you clear goes straight over, and clearing takes off what is coming |
+| 15 | The live screens of Puck Rush, Cue Ball and Curl Champ (`next-live/`) | Build them as drawn |
+| 16 | May a live Puck Rush round be dealt? It needs the two check lines in part D | Yes, with its screens |
+
+**Ready but for their screens: Cue Ball and Curl Champ.** `live-next-room-check` plays each through a whole room of two, from the lobby to the final
+results. They need no check line changed. **Puck Rush** needs one more line in the deal, and part D. **Blockzone versus** waits for 14: its rules change.
 
 ## Check lines
 
@@ -80,3 +88,19 @@ check((await ask(together.id, together.code, { crowdOn: false })).body.crowd ===
 ```
 
 The checks that the server's own settings file says off stay as they are: `scripts/live-server.sh` sends the settings with the deploy.
+
+**D. Waits for your yes, and for Puck Rush's screens.** Two checks say nothing in the app uses live Puck Rush. Its screens have to. Neither line is changed yet.
+The second of the first pair is added, so that Puck Rush is still proved to be dealt only where it may be.
+
+```ts
+// scripts/live-deal-check.tsx, old
+check(plain([["puckrushlive@1"], ["puckrushlive@1"]], { ...ON, stages: ["puckrushlive@1"] }, { ...rally, type: "puckrush" } as PuzzleData), "Puck Rush and Blockzone versus, with their own switches, are dealt by nothing here");
+// new
+check(plain([["blockzonelive@1"], ["blockzonelive@1"]], { ...ON, stages: ["blockzonelive@1"] }, { ...rally, type: "blockfall" } as PuzzleData), "Blockzone versus, with its own switch, is dealt by nothing here");
+check(plain([["puckrushlive@1"], ["puckrushlive@1"]], ON, { ...rally, type: "puckrush" } as PuzzleData) && !plain([["puckrushlive@1"], ["puckrushlive@1"]], { ...ON, stages: ["puckrushlive@1"] }, { ...rally, type: "puckrush" } as PuzzleData), "Puck Rush only where its own switch has put it on the list");
+
+// scripts/live-puck-rush-check.ts, old
+check(users.length === 0, `switch: nothing in the app imports Puck Rush live (${users.join(", ")})`);
+// new
+check(same([...users].sort(), ["lib/live/match/gate.ts", "lib/live/match/screens.ts", "lib/live/match/tvGames.ts"]), `switch: only the lists that read its switch or load its screens name Puck Rush live (${users.join(", ")})`);
+```
