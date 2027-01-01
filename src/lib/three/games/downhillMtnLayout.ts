@@ -20,8 +20,8 @@ export function mtnHill(hill: DvHill, finishS: number): DvHill {
 
 /** The red arch stands this far past the line; a timing arch this far past its split's gate, so its time can be read. */
 export const MTN_ARCH = 58;
-/** The start gate he leaves: a lamp post each side of him this far out, this tall and this thick (m); its lamps up it, and the red wand's height. */
-export const MTN_START = { x: 1.2, tall: 1.3, r: 0.13, lamps: [1.06, 0.84, 0.62], wand: 0.5 } as const;
+/** The start gate he leaves: a lamp post each side of him this far out, this tall and this thick (m); its lamps up it, and the red wand's height. In the race (downhillRev 5) it stands `raceBack` behind the row, clear of the five beside him. */
+export const MTN_START = { x: 1.2, tall: 1.3, r: 0.13, lamps: [1.06, 0.84, 0.62], wand: 0.5, raceBack: 0.8 } as const;
 export const MTN_SPLIT_AHEAD = 52;
 /**
  * How high a timing arch's beam stands over the snow at `s` (m): above the chase camera's own path as it rides under, so

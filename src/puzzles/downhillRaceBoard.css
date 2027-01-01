@@ -1,0 +1,79 @@
+/* The race's split panel and the missed gate's two seconds (downhillRev 5), over the top of the hill. */
+.dh-race {
+  position: absolute;
+  z-index: 9;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding-top: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  font-family: var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+.dh-race > [hidden] {
+  display: none;
+}
+.dh-race-split {
+  box-sizing: border-box;
+  width: 200px;
+  height: 58px;
+  padding: 7px 16px;
+  border-radius: 12px;
+  display: grid;
+  grid-template: 1fr 1fr / auto auto;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--jz-scrim);
+}
+.dh-race-split > b {
+  grid-row: 1 / 3;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--jz-text);
+}
+.dh-race-split > span {
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+  color: #ffb0a0; /* design-lint-ignore: game art (behind the quickest) */
+}
+.dh-race-split > span[data-ahead="true"] {
+  color: #7cf29a; /* design-lint-ignore: game art (ahead of them all) */
+}
+.dh-race-split > i {
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  text-align: right;
+  color: var(--jz-text-2);
+}
+.dh-race-miss {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: #c62f35; /* design-lint-ignore: game art (the missed gate's plate) */
+  color: #ffffff; /* design-lint-ignore: game art (the missed gate's plate) */
+  font-size: 15px;
+  font-weight: 700;
+  animation: dh-race-miss 260ms ease-out;
+}
+.dh-race-miss > b {
+  font-size: 24px;
+}
+@keyframes dh-race-miss {
+  from {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-race-miss {
+    animation: none;
+  }
+}

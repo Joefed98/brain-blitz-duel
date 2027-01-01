@@ -40,6 +40,7 @@ async function main(): Promise<void> {
   const made = run(LEVEL, INPUT, opt("seed") ? Number(opt("seed")) : null);
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium" });
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE });
+  page.on("console", (m) => { if (m.type() === "error") console.log("console", m.text().slice(0, 300)); });
   page.on("pageerror", (e) => console.log("pageerror", e.message.split("\n")[0]));
   await page.route("**/__action-frames", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><meta charset=utf-8><style>@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;src:url(/fonts/archivo-var-latin.woff2)}body{margin:0;background:#06080f}canvas{display:block}#h{height:52px}</style><div id=h></div><canvas id=c></canvas>" }));
   await page.goto(`${ORIGIN}/__action-frames`);
@@ -99,6 +100,8 @@ async function main(): Promise<void> {
     },
     { game, made, W, H: H - HEADER, SCALE },
   );
+  // A 3D view is made in its own time.
+  if (made.data?.["solid"]) await page.waitForFunction(() => (window as unknown as Record<string, unknown>)["__ready"] === true, undefined, { timeout: 90_000 });
   const tag = `${game}-${LEVEL}-${INPUT}-${W}x${H}`;
   const call = (fn: string, ...a: number[]) => page.evaluate(([f, b]) => (window as unknown as Record<string, (...x: number[]) => unknown>)[f as string]!(...(b as number[])), [fn, a] as const);
   for (const t of opt("ticks").split(",").filter(Boolean).map(Number).sort((a, b) => a - b)) {
