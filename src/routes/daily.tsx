@@ -175,9 +175,13 @@ function DailyScreen() {
   useEffect(() => {
     // The round alone: the results bring every game's art, and a Play tap would wait behind all of it (24 Dec 2026).
     const warm = () => void loadRun().catch(() => undefined);
-    const idle = (window as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    if (idle) idle(warm, { timeout: 2000 });
-    else window.setTimeout(warm, 800);
+    // A quick visit used to start a round download in the middle of the next page's slide.
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(warm, 800);
+    return () => window.clearTimeout(timer);
   }, []);
   // The results screen: once a Daily is done (its card offers Results), else while a round is being played.
   const resultsSoon = status?.puzzle.state === "done" || status?.arcade.state === "done" ? 0 : mode.kind === "run" ? RESULTS_WARM_MS : null;
