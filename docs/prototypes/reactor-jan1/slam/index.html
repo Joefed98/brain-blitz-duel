@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Reactor: Slam</title>
+<meta name="claude:search" content="A rough playable phone timing game about five climbing fuel rods. Hold a rod to hold it back, let go to slam it, and chain slams into rolls for a score out of 200 in a minute. Dark navy, cyan and gold reactor look.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#06080f;color:#eef2ff;font:16px/1.45 Archivo,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{height:100%;max-width:min(100vw,66vh);min-width:min(100vw,320px);margin:0 auto;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#bar{display:flex;align-items:center;gap:12px;padding:max(6px,env(safe-area-inset-top)) 12px 6px;background:#06080f;border-bottom:1px solid #1e2640}
+#bar svg{width:42px;height:42px;flex:none}#bar b{flex:1;font-size:18px;font-weight:800;line-height:1.1}#bar b small{display:block;font-size:13px;font-weight:600;color:#8f9bbf}#score{font-size:28px;font-weight:900;font-stretch:118%;color:#e2c07a;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;min-height:46px;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #22e4ff;outline-offset:2px}#quit{width:44px;flex:none;font-size:22px;color:#8f9bbf}
+#stage{flex:1;position:relative;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.66);padding:14px;touch-action:auto}
+#card{width:min(350px,100%);max-height:100%;overflow:auto;touch-action:pan-y;background:#0f1424;border:1px solid #2c3658;border-radius:18px;padding:18px}
+h1{font-size:28px;line-height:1.05;margin:0 0 8px;font-weight:900}#card p{margin:0 0 10px;color:#c3ccea}#card p.lead{color:#eef2ff;font-size:18px;font-weight:650;line-height:1.3}#big{font-size:66px;line-height:.95;font-weight:900;font-stretch:118%;color:#e2c07a;margin:2px 0 10px}
+dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0 0 14px}dt{color:#a9b4d6}dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+#go{width:100%;min-height:54px;font-weight:850;font-size:18px;color:#06080f;background:#e6c67e;border-radius:12px;box-shadow:0 4px 0 #a8843e;margin-bottom:12px}.row{display:flex;gap:8px}.row button{flex:1;background:#1e2640;border-radius:12px;font-weight:700;font-size:15px;line-height:1.15;padding:6px}
+</style>
+</head>
+<body>
+<div id="app"><header id="bar"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="18" fill="none" stroke="#1e2640" stroke-width="4"/><circle id="clock" cx="21" cy="21" r="18" fill="none" stroke="#35c46a" stroke-width="4" stroke-dasharray="113.1" transform="rotate(-90 21 21)"/><g fill="none" stroke="#ff4d5e" stroke-width="2.4" stroke-linecap="round"><circle cx="21" cy="21" r="8.5"/><path d="M17.5 17.5v7M21 16.5v9M24.500 17.500v7"/></g></svg><b>The Reactor<small id="sub"></small></b><span id="score" aria-live="off">0</span><button id="quit" aria-label="Stop this round">✕</button></header>
+<main id="stage"><canvas id="cv"></canvas><div id="over"><div id="card"></div></div></main></div>
+<script>
+/* Shared by the three rough pages and the test players. */
+globalThis.G = globalThis.G || {};
+var K = {
+  rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
+  ri: (r, a, b) => a + Math.floor(r() * (b - a + 1)),
+  shuffle(r, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  clamp: (v, a, b) => v < a ? a : v > b ? b : v,
+  lerp: (a, b, t) => a + (b - a) * t,
+  line: (max, got, of) => Math.floor(max * K.clamp(got / of, 0, 1) + 1e-9),
+  /* Lamps pay only what the power has earned twice over, so sitting still is worth nothing. */
+  lamps: (s, each, power) => s.over === "held" ? Math.min(s.lamps * each, Math.floor(power / 2)) : 0,
+  gauss(r) { return r() + r() + r() + r() - 2; },
+  total: (parts) => K.clamp(parts.reduce((n, p) => n + p[1], 0), 0, 200),
+};
+globalThis.K = K;
+
+/* Idea 3, "Slam": five fuel rods climb by themselves. Hold a rod to hold it. Let go to slam it. A slam kicks the rods beside it up.
+   One fixed step is a sixtieth of a second. Same seed and same touches give the same round. */
+{
+const S = {
+  id: "slam", secs: 60, n: 5, WARM: .5, HOT: .8,
+  CREEP: .3,        // how much of its climb a held rod keeps
+  KICK: .14, KICKWARM: .05, ROLL: 32, // ticks between slams that still count as one roll
+  PAY: { warm: 1, brink: 6 } /* gold pays 2, 3 or 4 by height */, FUSE: 24, FULL: 1050, LAMPS: 4, MULT: [0, 1, 2, 4, 7, 12],
+};
+const create = (seed) => {
+  const r = K.rng(seed * 7919 + 13), n = S.n, phases = [];
+  // The deal: every six seconds each rod gets a new climbing speed; surges are announced 1.4 s ahead.
+  for (let p = 0; p < 11; p++) { const quick = K.ri(r, 0, n - 1), slow = (quick + K.ri(r, 1, n - 1)) % n; phases.push(Array.from({ length: n }, (_, i) => (i === quick ? .185 : i === slow ? .08 : .1 + r() * .045) * (.75 + p * .105) / 60)); }
+  const surges = []; for (let t = 9 * 60; t < 57 * 60; t += K.ri(r, 200, 380)) surges.push({ t, i: K.ri(r, 0, n - 1) });
+  return { t: 0, phases, surges, h: Array.from({ length: n }, () => .3 + r() * .35), down: Array(n).fill(false), drop: Array(n).fill(0), kick: Array(n).fill(0), pw: 0, lamps: S.LAMPS, roll: 0, rollAt: -999, last: -1, rolled: 0, full: 0, best: 0, slams: 0, hots: 0, colds: 0, over: null, ev: [], dead: Array(n).fill(0), fuse: Array(n).fill(0), brinks: 0 };
+};
+const speed = (s, i) => s.phases[Math.min(s.phases.length - 1, Math.floor(s.t / 360))][i];
+const slam = (s, i) => {
+  const h = s.h[i], brink = s.fuse[i] > 0, zone = h >= S.HOT ? 2 : h >= S.WARM ? 1 : 0; s.slams++; s.h[i] = 0; s.fuse[i] = 0; if (brink) s.brinks++; s.drop[i] = 10;
+  let chain = 1;
+  if (zone === 2) {
+    s.hots++; const live = s.t - s.rollAt <= S.ROLL && !(s.rolled & (1 << i));
+    if (live) { s.roll++; s.rolled |= 1 << i; } else { s.roll = 1; s.rolled = 1 << i; }
+    s.rollAt = s.t; chain = s.roll; s.best = Math.max(s.best, chain); if (chain === S.n) { s.full++; s.roll = 0; s.rollAt = -999; }
+  } else { s.roll = 0; s.rollAt = -999; if (!zone) s.colds++; }
+  const got = zone === 2 ? (brink ? S.PAY.brink : 2 + Math.floor((h - S.HOT) / (1 - S.HOT) * 3)) * S.MULT[chain] : zone ? S.PAY.warm : 0; s.pw += got;
+  const k = zone === 2 ? S.KICK : zone ? S.KICKWARM : 0;
+  if (k) for (const j of [i - 1, i + 1]) if (j >= 0 && j < S.n && !s.dead[j]) s.kick[j] += k;
+  s.ev.push(["slam", i, h, zone, chain, got, brink]);
+};
+/* inp.pads: five true/false, which rods a finger is on now. */
+const step = (s, inp) => {
+  if (s.over) return; s.ev = []; s.t++;
+  for (const q of s.surges) if (q.t === s.t) { if (!s.dead[q.i]) s.kick[q.i] += .2; s.ev.push(["surge", q.i]); }
+  for (let i = 0; i < S.n; i++) {
+    const now = !!inp.pads[i], was = s.down[i]; s.down[i] = now && !s.dead[i];
+    if (s.dead[i]) { s.dead[i]--; s.h[i] = 0; s.kick[i] = 0; continue; }
+    if (s.drop[i]) s.drop[i]--;
+    if (was && !now) { slam(s, i); continue; }
+    if (now && !was) s.ev.push(["grab", i]);
+    s.h[i] += speed(s, i) * (now ? S.CREEP : 1);
+    if (s.kick[i] > 0) { const d = Math.min(s.kick[i], .03); s.h[i] = Math.min(1, s.h[i] + d); s.kick[i] -= d; }
+    if (s.h[i] >= 1) { s.h[i] = 1; if (!s.fuse[i]) s.ev.push(["brink", i]); s.fuse[i]++; }
+    if (s.fuse[i] > S.FUSE) { s.fuse[i] = 0; s.h[i] = 0; s.kick[i] = 0; s.dead[i] = 100; s.down[i] = false; s.lamps--; s.roll = 0; s.rollAt = -999; s.ev.push(["blow", i]); if (s.lamps <= 0) { s.over = "melt"; return; } }
+  }
+  if (s.t >= S.secs * 60) s.over = "held";
+};
+const score = (s) => { const p = K.line(130, s.pw, S.FULL); return [["Power", p, 130], ["Full rolls", Math.min(30, s.full * 3), 30], ["Lamps left", K.lamps(s, 10, p), 40]]; };
+const warn = (s, i) => { const q = s.surges.find(q => q.i === i && q.t > s.t && q.t - s.t < 84); return q ? 1 - (q.t - s.t) / 84 : 0; };
+
+/* Test players. They see the rods a little late and a little wrong, and never have more than two thumbs down.
+   beginner: taps the tallest rod once it looks high. good: also holds one rod back and follows a slam with any other rod already in the gold.
+   master: holds two, and only starts a roll when it can see where the kicks will carry it. */
+const SK = {
+  beginner: { see: 27, err: .05, gap: 27, hold: 0, lim: .9, want: 1 },
+  good: { see: 17, err: .03, gap: 14, hold: 1, lim: .93, want: 3 },
+  master: { see: 11, err: .015, gap: 9, hold: 2, lim: .955, want: 5 },
+};
+const chainFrom = (h, first, gap, rate) => { h = h.slice(); let done = 0, n = 0, i = first; const order = []; while (i != null && h[i] >= S.HOT + .01) { done |= 1 << i; n++; order.push(i); h[i] = 0; for (const j of [i - 1, i + 1]) if (j >= 0 && j < 5) h[j] += S.KICK; h = h.map((v, j) => v + rate[j] * gap); i = [0, 1, 2, 3, 4].filter(j => !(done & (1 << j)) && h[j] >= S.HOT + .01).sort((a, b) => h[b] - h[a])[0]; } return { n, order }; };
+const bot = (kind, seed) => {
+  const k = SK[kind], r = K.rng(seed * 31 + 7), hist = [], hit = [-99, -99, -99, -99, -99]; let held = [], wait = 0, run = null, off = [0, 0, 0, 0, 0], tap = null;
+  return (s) => {
+    hist.push(s.h.slice()); if (hist.length > k.see + 1) hist.shift(); if (s.t % 24 === 0) off = off.map(() => K.gauss(r) * k.err);
+    const rate = [0, 1, 2, 3, 4].map(i => speed(s, i) * (held.includes(i) ? S.CREEP : 1));
+    const h = s.h.map((now, i) => s.dead[i] ? -1 : s.t - hit[i] <= k.see + 2 ? now : hist[0][i] + off[i] + (kind === "beginner" ? 0 : rate[i] * k.see) + (kind === "master" ? s.kick[i] : 0));
+    held = held.filter(i => !s.dead[i]); const out = () => { const pads = Array(5).fill(false); held.forEach(i => pads[i] = true); return { pads }; };
+    const go = (i) => { if (held.includes(i)) { held = held.filter(j => j !== i); hit[i] = s.t; tap = null; wait = k.gap; } else { if (held.length >= 2) held = held.slice().sort((a, b) => h[b] - h[a]).slice(0, 1); held.push(i); tap = i; wait = 3; } };
+    if (wait > 0) { wait--; return out(); }
+    if (tap != null) { if (held.includes(tap)) { go(tap); } tap = null; return out(); }
+    const up = [0, 1, 2, 3, 4].sort((a, b) => h[b] - h[a]), lead = up[0];
+    if (run && (s.t - run.at > S.ROLL || !run.order.length)) run = null;
+    if (run) { const j = run.order[0]; if (h[j] >= S.HOT + .005) { run.order.shift(); run.at = s.t; go(j); } return out(); }
+    const soon = (i) => h[i] + (k.want > 1 && warn(s, i) > .25 ? .2 : 0);
+    const edge = up.find(i => soon(i) > k.lim);
+    if (kind === "beginner") { if (h[lead] > .74 + .12 * r()) go(lead); return out(); }
+    let best = { n: 0 }; for (let i = 0; i < 5; i++) { const c = chainFrom(h, i, k.gap + 4, rate); if (c.n > best.n) best = c; }
+    if (best.n >= k.want || (edge != null && best.n >= 2 && best.order.indexOf(edge) >= 0 && best.order.indexOf(edge) < 2)) { run = { order: best.order.slice(0, kind === "good" ? 3 : 5), at: s.t }; return out(); }
+    if (edge != null) { go(edge); return out(); }
+    for (const j of up.filter(i => h[i] > (k.hold > 1 ? .84 : .86)).slice(0, k.hold)) if (!held.includes(j) && held.length < k.hold) { held.push(j); wait = 4; break; }
+    return out();
+  };
+};
+const note = (o) => "| gold slams " + (o.reduce((n, s) => n + s.hots, 0) / o.length).toFixed(0) + ", best roll " + (o.reduce((n, s) => n + s.best, 0) / o.length).toFixed(1) + ", power " + (o.reduce((n, s) => n + s.pw, 0) / o.length).toFixed(0);
+const roller = (every) => () => { let n = 0; return () => { const c = n++ % (every * 5), pads = Array(5).fill(false); if (c % every < 4) pads[Math.floor(c / every)] = true; return { pads }; }; };
+const mindless = { "left to right, slow": roller(50), "left to right, quick": roller(20) };
+G.slam = { ...S, S, create, step, score, warn, speed, bot, note, mindless, idle: () => ({ pads: Array(5).fill(false) }) };
+}
+
+/* The Reactor's signed look, cut down for the rough pages: the same steel, lamps, traces and light as reactor2.renderer.ts. */
+var L = (() => {
+  const TAU = Math.PI * 2, CY = [34, 221, 246], GO = [255, 200, 92], RE = [255, 74, 104], WH = [255, 255, 255], INK = "#EAF6FB";
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${K.clamp(a, 0, 1)})`, mix = (a, b, t) => a.map((v, i) => Math.round(K.lerp(v, b[i], K.clamp(t, 0, 1))));
+  const lin = (c, x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach(q => g.addColorStop(q[0], q[1])); return g; };
+  const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, r)); };
+  const glows = {}; const glow = (c, x, y, r, col, a) => { if (a <= .01 || r <= 0) return; const k = col.join(); let g = glows[k]; if (!g) { g = glows[k] = document.createElement("canvas"); g.width = g.height = 128; const q = g.getContext("2d"), d = q.createRadialGradient(64, 64, 0, 64, 64, 64); d.addColorStop(0, rgba(col, 1)); d.addColorStop(.35, rgba(col, .42)); d.addColorStop(.7, rgba(col, .1)); d.addColorStop(1, rgba(col, 0)); q.fillStyle = d; q.fillRect(0, 0, 128, 128); } const o = c.globalAlpha; c.globalAlpha = o * K.clamp(a, 0, 1); c.drawImage(g, x - r, y - r, r * 2, r * 2); c.globalAlpha = o; };
+  const words = (c, t, x, y, s, col, al = "center", w = 800) => { c.font = `${w} ${s}px Archivo, system-ui, sans-serif`; c.textAlign = al; c.textBaseline = "alphabetic"; c.fillStyle = col; c.fillText(t, x, y + s * .355); return c.measureText(t).width; };
+  const steel = (c, x, y, w, h, r, face, edge = 1.5, inner = 2.2) => {
+    rr(c, x - .5, y + 2.6, w + 1, h, r); c.fillStyle = "rgba(0,0,0,.78)"; c.fill();
+    rr(c, x, y, w, h, r); c.fillStyle = lin(c, 0, y, 0, y + h, [[0, "#6F8391"], [.05, "#506575"], [.3, "#2E4253"], [.7, "#2C4050"], [.92, "#42596A"], [1, "#5F7685"]]); c.fill();
+    rr(c, x + edge, y + edge, w - edge * 2, h - edge * 2, r - edge); c.fillStyle = face || lin(c, 0, y, 0, y + h, [[0, "#080E17"], [.5, "#03060B"], [1, "#050A12"]]); c.fill();
+    if (inner) { const e = edge + inner; rr(c, x + e, y + e, w - e * 2, h - e * 2, r - e); c.strokeStyle = "rgba(128,158,176,.28)"; c.lineWidth = .8; c.stroke(); }
+  };
+  const lamp = (c, x, y, r, on, ring) => {
+    if (on) glow(c, x, y, r * 2.3, on, .6); c.fillStyle = lin(c, x, y - r, x, y + r, [[0, "#A3B6C1"], [.18, "#5E7482"], [.5, "#1D2B37"], [.8, "#22323F"], [1, "#6F8794"]]); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.fillStyle = "#060B12"; c.beginPath(); c.arc(x, y, r * .8, 0, TAU); c.fill();
+    c.strokeStyle = ring || "rgba(38,116,140,.75)"; c.lineWidth = r * .12; c.beginPath(); c.arc(x, y, r * .5, 0, TAU); c.stroke(); if (!on) return; const g = c.createRadialGradient(x, y, 0, x, y, r * .7); g.addColorStop(0, "#fff"); g.addColorStop(.4, "#fff"); g.addColorStop(.6, rgba(on, 1)); g.addColorStop(1, rgba(on, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r * .7, 0, TAU); c.fill();
+  };
+  const lamps = (c, x, y, n, left, col) => { for (let i = 0; i < n; i++) lamp(c, x + (i - (n - 1) / 2) * 27, y, 11, i < left ? (left === 1 ? RE : col || CY) : null, i < left ? null : "rgba(196,44,72,.8)"); };
+  const pill = (c, x, y, w, parts, lit) => { rr(c, x - w / 2, y - 12, w, 24, 12); c.fillStyle = lin(c, 0, y - 12, 0, y + 12, [[0, "#0A121B"], [1, "#101D29"]]); c.fill(); c.strokeStyle = lit ? rgba(lit, .55) : "rgba(74,102,120,.4)"; c.lineWidth = 1; c.stroke(); c.font = "800 14px Archivo, system-ui, sans-serif"; const ws = parts.map(p => { c.font = `800 ${p[1]}px Archivo, system-ui, sans-serif`; return c.measureText(p[0]).width; }); let at = x - (ws.reduce((a, b) => a + b, 0) + 7 * (parts.length - 1)) / 2; parts.forEach((p, i) => { words(c, p[0], at, y, p[1], p[2], "left"); at += ws[i] + 7; }); };
+  const jag = (c, x0, y0, x1, y1, amp, n = 7) => { c.beginPath(); c.moveTo(x0, y0); const d = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / d, ny = (x1 - x0) / d; for (let i = 1; i < n; i++) { const t = i / n, o = (Math.random() - .5) * 2 * amp; c.lineTo(K.lerp(x0, x1, t) + nx * o, K.lerp(y0, y1, t) + ny * o); } c.lineTo(x1, y1); };
+  const light = (c, col, w, a = 1) => { c.lineJoin = c.lineCap = "round"; for (const [k, q] of [[5, .12], [2.6, .3]]) { c.strokeStyle = rgba(col, q * a); c.lineWidth = w * k; c.stroke(); } c.strokeStyle = `rgba(255,255,255,${.92 * a})`; c.lineWidth = w; c.stroke(); };
+  /* The collar and ring of light round the signed core. `share` 0..1 lights its segments gold from the top; `mark` is a tick. */
+  const collar = (c, x, y, r, col, share, mark) => {
+    glow(c, x, y, r * 1.5, col, .42); c.fillStyle = "rgba(0,0,0,.66)"; c.beginPath(); c.arc(x, y + 4, r * 1.01, 0, TAU); c.fill(); c.fillStyle = lin(c, 0, y - r, 0, y + r, [[0, "#4E7282"], [.3, "#1B2C39"], [.7, "#141F2A"], [1, "#3E5667"]]); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.fillStyle = "#050B12"; c.beginPath(); c.arc(x, y, r - 2.5, 0, TAU); c.fill();
+    const n = Math.round(r / 3.2); c.lineWidth = Math.max(3, r * .034); c.lineCap = "butt"; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i / n) * TAU, on = i / n < share; c.strokeStyle = on ? rgba(share >= mark ? [255, 232, 160] : GO, 1) : rgba(col, .26); c.beginPath(); c.arc(x, y, r - 6.5, a, a + (TAU / n) * .7); c.stroke(); }
+    if (mark) { const a = -Math.PI / 2 + mark * TAU; c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + Math.cos(a) * (r - 11), y + Math.sin(a) * (r - 11)); c.lineTo(x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3)); c.stroke(); }
+  };
+  /* The small signed core: glass, seven bars, arcs. */
+  const core = (c, x, y, r, col, fill, wild, t) => {
+    collar(c, x, y, r, col, 0, 0); const g = r * .8; c.save(); c.beginPath(); c.arc(x, y, g, 0, TAU); c.clip(); const q = c.createRadialGradient(x, y + g * .3, 0, x, y, g * 1.15); q.addColorStop(0, rgba(mix(col, WH, .5), 1)); q.addColorStop(.25, rgba(col, .95)); q.addColorStop(.6, rgba(col, .45)); q.addColorStop(1, rgba(col, .16)); c.fillStyle = q; c.fillRect(x - g, y - g, g * 2, g * 2);
+    for (let i = 0; i < 7; i++) { const p = g * .238, bx = x + (i - 3) * p, h = g * 2 * K.clamp(.1 + .8 * fill * (1 - .4 * Math.abs(i - 3) / 3 * (1 - fill)) + Math.sin(t * .11 + i * 1.7) * .03, .06, .94); c.fillStyle = "#EFFEFF"; rr(c, bx - p * .18, y + g * .88 - h * .9, p * .36, h, p * .18); c.fill(); } c.restore();
+    c.beginPath(); for (let i = 0; i <= 40; i++) { const a = (i / 40) * TAU, d = g * (1 + (Math.random() - .5) * (.05 + .16 * wild)); c[i ? "lineTo" : "moveTo"](x + Math.cos(a) * d, y + Math.sin(a) * d); } light(c, col, 1.5 + wild, .9);
+    if (wild > .15) for (let i = 0; i < 5; i++) { const a = Math.random() * TAU; jag(c, x + Math.cos(a) * g, y + Math.sin(a) * g, x + Math.cos(a + .3) * r * (1 + .5 * wild), y + Math.sin(a + .3) * r * (1 + .5 * wild), 5, 5); light(c, col, 1.3, wild); }
+  };
+  const corners = (c, x, y, w, h, n, col, lw = 2) => { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = "butt"; c.beginPath(); for (const [a, b, p, q] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) { c.moveTo(a, b + n * q); c.lineTo(a, b); c.lineTo(a + n * p, b); } c.stroke(); };
+  const room = (c, W, H) => { c.fillStyle = lin(c, 0, 0, 0, H, [[0, "#0B1621"], [.32, "#0B1722"], [.62, "#060D15"], [1, "#0A141E"]]); c.fillRect(0, 0, W, H); c.fillStyle = "rgba(120,170,190,.03)"; for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1); c.lineWidth = 1; for (let i = 0; i < 11; i++) for (const s of [0, 1]) { const x = s ? W - 9 - i * 4.4 : 9 + i * 4.4, e = 40 + i * 14; c.strokeStyle = i % 3 ? "rgba(50,84,98,.5)" : "rgba(84,130,146,.46)"; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, e); c.moveTo(x, H - 30 - i * 8); c.lineTo(x, H); c.stroke(); if (i < 5) { c.strokeStyle = "rgba(112,150,166,.6)"; c.beginPath(); c.arc(x, e + 2, 2, 0, TAU); c.stroke(); } } };
+  /* Sparks, rings, words that rise, bolts. */
+  let fx = [], shake = 0, flash = 0, flashCol = RE;
+  const F = {
+    clear() { fx = []; shake = flash = 0; }, shake: (n) => { shake = Math.max(shake, n); }, flash: (col, a) => { flash = Math.max(flash, a); flashCol = col; },
+    spark(x, y, n, col, v = 4, g = .08) { for (let i = 0; i < n && fx.length < 320; i++) { const a = Math.random() * TAU, q = v * (.25 + Math.random()); fx.push({ k: 0, x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, g, t: 28, n: 28, col }); } },
+    ring(x, y, r0, r1, col, n = 22) { fx.push({ k: 1, x, y, r0, r1, col, t: n, n }); }, say(t, x, y, s, col, n = 42) { fx.push({ k: 2, x, y, text: t, s, col, t: n, n }); }, bolt(x0, y0, x1, y1, col, n = 12) { fx.push({ k: 3, x: x0, y: y0, x1, y1, col, t: n, n }); },
+    tick() { fx = fx.filter(f => { if (!f.k) { f.x += f.vx; f.y += f.vy; f.vx *= .94; f.vy = f.vy * .94 + f.g; } return --f.t > 0; }); shake = shake > .4 ? shake * .86 : 0; flash = flash > .02 ? flash * .9 : 0; }, get shakeBy() { return shake; },
+    draw(c, W, H) { for (const f of fx) { const a = f.t / f.n; if (!f.k) { c.fillStyle = rgba(f.col, a); c.beginPath(); c.arc(f.x, f.y, .8 + 2.4 * a, 0, TAU); c.fill(); } else if (f.k === 1) { c.beginPath(); c.arc(f.x, f.y, K.lerp(f.r1, f.r0, a * a), 0, TAU); light(c, f.col, 2.4 * a + .3, a); } else if (f.k === 2) { c.globalAlpha = Math.min(1, a * 2.2); const s = f.s * (1 + .5 * Math.max(0, (a - .8) * 5)); c.lineWidth = 5; c.lineJoin = "round"; c.strokeStyle = "rgba(3,6,11,.9)"; c.font = `900 ${s}px Archivo, system-ui, sans-serif`; c.textAlign = "center"; const y = f.y - (1 - a) * 26; c.strokeText(f.text, f.x, y + s * .355); words(c, f.text, f.x, y, s, f.col, "center", 900); c.globalAlpha = 1; } else { jag(c, f.x, f.y, f.x1, f.y1, 9); light(c, f.col, 2.2 * a + .5, a); } } if (flash) { const g = c.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, H * .7); g.addColorStop(0, rgba(flashCol, flash * .15)); g.addColorStop(1, rgba(flashCol, flash)); c.fillStyle = g; c.fillRect(-20, -20, W + 40, H + 40); } },
+  };
+  return { TAU, CY, GO, RE, WH, INK, rgba, mix, lin, rr, glow, words, steel, lamp, lamps, pill, jag, light, collar, core, corners, room, F };
+})();
+
+{
+const g = G.slam, S = g.S, F = L.F; let M = null; const pop = Array(5).fill(0);
+g.title = "Slam"; g.say = "Hold a rod to hold it back. Let go to slam it."; g.tips = ["Slam in the gold. The later you let go, the better.", "Each slam kicks the rods beside it up. Slam those too before the light fades and the roll pays ×2, ×4, ×7, ×12."];
+g.master = "Holds two rods back while the rest catch up, then lets them go so each kick lifts the next into the gold: all five in one roll.";
+g.layout = (W, H) => { const gap = 6, w = (W - 24 - gap * 4) / 5, core = { x: W / 2, y: K.lerp(84, 110, K.clamp((H - 600) / 180, 0, 1)), r: K.lerp(46, 62, K.clamp((H - 600) / 180, 0, 1)) }, top = core.y + core.r + 40, pad = 84; M = { W, H, w, core, cols: [0, 1, 2, 3, 4].map(i => 12 + i * (w + gap)), top, foot: H - pad - 18, pad, tt: top + 12, tf: H - pad - 30 }; };
+const Y = (h) => K.lerp(M.tf, M.tt + 10, h);
+g.back = (c) => { for (const x of M.cols) { L.steel(c, x, M.top, M.w, M.foot - M.top, 9); const mx = x + M.w / 2; L.steel(c, mx - 21, M.tt, 42, M.tf - M.tt + 4, 5, "#03060B", 1.5, 0); const n = 34, st = (M.tf - M.tt) / n; for (let i = 0; i < n; i++) { c.fillStyle = L.lin(c, mx - 17, 0, mx + 17, 0, [[0, "#101A27"], [.5, "#223141"], [1, "#101A27"]]); c.fillRect(mx - 17, M.tt + i * st + 2.4, 34, st - 1.3); } } };
+const at = (i) => [M.cols[i] + M.w / 2, M.H - M.pad / 2 - 6];
+g.draw = (c, s, t) => {
+  const live = s.t - s.rollAt <= S.ROLL && s.roll > 0, hot = live ? s.roll / 5 : 0; L.lamps(c, M.W / 2, 20, S.LAMPS, s.lamps);
+  L.core(c, M.core.x, M.core.y, M.core.r, L.mix(L.CY, L.GO, hot ? .4 + hot * .6 : 0), Math.min(1, s.pw / S.FULL), hot, t);
+  L.pill(c, M.W / 2, M.core.y + M.core.r + 20, 138, [["Output", 12, "#B9CAD6"], [Math.min(100, Math.floor(100 * s.pw / S.FULL)) + "%", 15, "#9BF1F8"], ["×" + (live ? S.MULT[Math.min(5, s.roll + 1)] : 1), 14, live ? "#FFD584" : L.INK]], live ? L.GO : null);
+  for (let i = 0; i < 5; i++) {
+    const x = M.cols[i], mx = x + M.w / 2, h = s.h[i], gold = h >= S.HOT, warm = h >= S.WARM, brink = s.fuse[i] > 0, y = Y(h), yh = Y(S.HOT), yt = Y(1), held = s.down[i], dx = (brink ? 3 : held && gold ? 1.2 : 0) * Math.sin(t * 1.9 + i); pop[i] *= .86;
+    c.fillStyle = "rgba(255,200,92,.13)"; c.fillRect(x + 4, yt, M.w - 8, yh - yt); L.corners(c, x + 6, yt, M.w - 12, yh - yt, 9, "rgba(255,214,130,.9)", 1.8); c.fillStyle = L.rgba(L.RE, brink ? .6 + .4 * Math.sin(t * .9) : .9); c.fillRect(mx - 21, yt - 1.5, 42, 3);
+    if (s.dead[i]) { const a = s.dead[i] / 100; L.glow(c, mx, M.tf - 20, 60, L.RE, a); c.globalAlpha = .5 + .5 * Math.sin(t * .4); L.words(c, "Blown", mx, (M.tt + M.tf) / 2, 14, "#FF7086"); c.globalAlpha = 1; }
+    else {
+      const col = brink ? [255, 236, 240] : gold ? L.GO : warm ? L.CY : [58, 124, 148]; L.glow(c, mx + dx, y, gold ? 62 : 44, brink ? L.RE : col, warm ? .6 : .25);
+      c.save(); c.beginPath(); c.rect(mx - 17 + dx, y, 34, M.tf - y + 2); c.clip(); c.fillStyle = L.lin(c, mx - 17, 0, mx + 17, 0, [[0, L.rgba(L.mix(col, [0, 0, 0], .45), 1)], [.28, L.rgba(col, 1)], [.5, L.rgba(L.mix(col, L.WH, .62), 1)], [.72, L.rgba(col, 1)], [1, L.rgba(L.mix(col, [0, 0, 0], .45), 1)]]); c.fillRect(mx - 20, y, 40, M.tf - y + 2); c.fillStyle = "rgba(3,8,14,.55)"; const st = (M.tf - M.tt) / 34; for (let q = 0; q < 35; q++) c.fillRect(mx - 20, M.tt + q * st + 1, 40, 1.3); c.restore();
+      c.fillStyle = "#fff"; L.rr(c, mx - 22 + dx, y - 2.5, 44, 5, 2.5); c.fill();
+      if (held) { c.strokeStyle = gold ? "#FFE7A8" : "#9BF1F8"; c.lineWidth = 3; for (const q of [-1, 1]) { c.beginPath(); c.moveTo(mx + q * 31, y - 8); c.lineTo(mx + q * 25, y); c.lineTo(mx + q * 31, y + 8); c.stroke(); } }
+    }
+    const wn = g.warn(s, i); if (wn) { c.lineWidth = 2.4; c.lineCap = "round"; for (let q = 0; q < 3; q++) { const u = (t / 40 + q / 3) % 1, yy = K.lerp(M.tf - 10, yh + 20, u); c.strokeStyle = L.rgba(L.RE, Math.min(1, u * 5, (1 - u) * 5)); c.beginPath(); for (const e of [-1, 1]) { c.moveTo(mx + e * 27 - 4, yy + 3); c.lineTo(mx + e * 27, yy - 3); c.lineTo(mx + e * 27 + 4, yy + 3); } c.stroke(); } }
+    const py = M.H - M.pad - 8 + (held ? 3 : 0), can = live && !(s.rolled & (1 << i)) && gold; L.steel(c, x, py, M.w, M.pad - 6, 10, held ? L.lin(c, 0, py, 0, py + 78, [[0, "#1B5266"], [1, "#0C2A38"]]) : can || gold ? L.lin(c, 0, py, 0, py + 78, [[0, "#7A5B22"], [1, "#3A2A10"]]) : L.lin(c, 0, py, 0, py + 78, [[0, "#1D3040"], [1, "#0D1824"]])); if (held) { L.rr(c, x + 1, py + 1, M.w - 2, M.pad - 8, 9); L.light(c, L.CY, 1.6, .9); } if (can) { L.rr(c, x + 1, py + 1, M.w - 2, M.pad - 8, 9); L.light(c, L.GO, 1.8, .6 + .4 * Math.sin(t * .6)); }
+    c.fillStyle = gold ? "#F9CC74" : warm ? "#7FE9F8" : "#6F8896"; for (const q of [-8, 0, 8]) { L.rr(c, mx + q - 2.4, py + 22, 4.8, 32, 2); c.fill(); }
+  }
+  if (live) { const u = 1 - (s.t - s.rollAt) / S.ROLL; c.fillStyle = L.rgba(L.GO, .9); L.rr(c, M.W / 2 - 80 * u, M.top - 9, 160 * u, 4, 2); c.fill(); }
+};
+g.fx = (e, s, snd) => {
+  const [k, i, h, z, chain, got, brink] = e, mx = i != null ? M.cols[i] + M.w / 2 : 0;
+  if (k === "slam") { const y = M.tf; L.F.shake(z === 2 ? 3 + chain * 1.6 : 1.5); if (z === 2) { F.ring(mx, y, 8, 46 + chain * 10, L.GO); F.spark(mx, Y(h), 8 + chain * 5, L.GO, 3 + chain); F.say(chain > 1 ? "×" + S.MULT[chain] : brink ? "Brink!" : "+" + got, mx, Y(.72), chain > 1 ? 24 + chain * 5 : 20, brink ? "#FFF" : "#FFDf98"); for (const j of [i - 1, i + 1]) if (j >= 0 && j < 5) F.bolt(mx, y - 10, M.cols[j] + M.w / 2, Y(s.h[j]) + 20, L.GO); if (chain === 5) { F.flash(L.GO, .7); F.say("Full roll", M.W / 2, M.core.y, 40, "#FFF3CF", 70); snd(880, .5, .12, "triangle", 1.6); } } else F.spark(mx, y - 6, 5, z ? L.CY : [110, 136, 150], 2.4); snd(z === 2 ? 170 * Math.pow(1.19, chain - 1) : z ? 120 : 80, z === 2 ? .22 : .12, z === 2 ? .2 : .1, "triangle", .45); if (z === 2) snd(520 * Math.pow(1.19, chain - 1), .16, .06, "square", 1.02); }
+  else if (k === "blow") { F.flash(L.RE, .8); F.shake(14); F.spark(mx, M.tt + 20, 40, L.RE, 7); F.spark(mx, M.tt + 20, 16, L.WH, 5); snd(90, .6, .3, "sawtooth", .3); } else if (k === "surge") { F.ring(mx, M.tf - 20, 6, 40, L.RE); snd(260, .2, .08, "sawtooth", 2); } else if (k === "brink") snd(1200, .1, .07, "square", 1); else if (k === "grab") snd(340, .04, .04, "square", 1.1);
+};
+/* Two thumbs: each finger keeps the column it landed on. */
+const fing = new Map(); g.reset = () => fing.clear(); g.down = (id, x) => { const i = K.clamp(Math.floor((x - 9) / (M.w + 6)), 0, 4); fing.set(id, i); }; g.move = () => {}; g.up = (id) => fing.delete(id); g.input = () => { const pads = Array(5).fill(false); for (const i of fing.values()) pads[i] = true; return { pads }; }; g.key = (k, on) => { const i = "12345".indexOf(k) >= 0 ? "12345".indexOf(k) : "asdfg".indexOf(k); if (i >= 0) { if (on) fing.set("k" + i, i); else fing.delete("k" + i); } };
+g.thumbs = (i) => i.pads.map((p, j) => p ? at(j) : null).filter(Boolean); g.keys = "On a computer: hold A, S, D, F, G.";
+}
+
+</script>
+<script>
+{
+const g = G["slam"], $ = id => document.getElementById(id), cv = $("cv"), c = cv.getContext("2d"), F = L.F, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W = 390, H = 720, k = 1, back = null, s, seed = 1, run = false, demo = null, last = 0, acc = 0, t = 0, ac = null, hum = null, mute = false, ended = 0, thumbs = [], seen = 0;
+const key = "reactor-jan1:" + g.id, store = (n, v) => { try { if (v === undefined) return localStorage.getItem(key + ":" + n); localStorage.setItem(key + ":" + n, v); } catch (e) { return null; } }; mute = store("mute") === "1";
+const fit = () => { const b = $("stage").getBoundingClientRect(); if (!b.width) return; const d = Math.min(2, devicePixelRatio || 1); W = 390; H = b.height * 390 / b.width; k = b.width / 390 * d; cv.width = Math.round(b.width * d); cv.height = Math.round(b.height * d); g.layout(W, H); back = document.createElement("canvas"); back.width = cv.width; back.height = cv.height; const q = back.getContext("2d"); q.scale(k, k); L.room(q, W, H); g.back(q); };
+const snd = (f, d, v, type, slide) => { if (!ac || mute) return; try { const o = ac.createOscillator(), a = ac.createGain(), n = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), n + d); a.gain.setValueAtTime(v, n); a.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(a).connect(ac.destination); o.start(); o.stop(n + d + .02); } catch (e) {} };
+const wake = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} };
+const paint = () => { const z = calm ? 0 : F.shakeBy; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back, 0, 0); c.setTransform(k, 0, 0, k, (Math.random() - .5) * z * k, (Math.random() - .5) * z * k); g.draw(c, s, t); F.draw(c, W, H); if (demo) for (const [x, y] of thumbs) { c.fillStyle = "rgba(255,255,255,.28)"; c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 22, 0, 6.3); c.fill(); c.stroke(); } };
+const hud = () => { const left = 1 - s.t / (g.secs * 60); $("clock").style.strokeDashoffset = 113.1 * (1 - left); $("clock").style.stroke = left < .17 ? "#ff3b5c" : left < .4 ? "#f4c542" : "#35c46a"; $("score").textContent = K.total(g.score(s)); };
+const one = () => { t++; F.tick(); if (!run) { if (ended && --ended === 0) done(); return; } const i = demo ? demo(s) : g.input(); if (demo) thumbs = g.thumbs(i); g.step(s, i); for (const e of s.ev) g.fx(e, s, snd); if (s.over) { run = false; ended = 55; if (s.over === "melt") { F.flash(L.RE, 1); F.shake(22); F.say("Meltdown", W / 2, H / 2, 46, "#FF9DAD", 80); snd(60, 1.2, .35, "sawtooth", .4); } else { F.flash(L.GO, .7); F.say("Held", W / 2, H / 2, 52, "#FFF3CF", 80); snd(440, .7, .14, "triangle", 2); } } };
+const frame = (n) => { requestAnimationFrame(frame); if (!last) last = n; acc += Math.min(100, n - last); last = n; let m = 0; while (acc >= 16.667 && m++ < 6) { acc -= 16.667; one(); } if (!back || !s) return; paint(); if (t !== seen) { seen = t; hud(); } };
+const card = (h) => { $("card").innerHTML = h; $("over").style.display = "flex"; $("quit").style.visibility = "hidden"; $("go").onclick = () => start(seed); $("new").onclick = () => start(1 + Math.floor(Math.random() * 99999)); $("watch").onclick = () => start(seed, true); $("mute").onclick = () => { mute = !mute; store("mute", mute ? "1" : "0"); $("mute").textContent = mute ? "Sound is off" : "Sound is on"; }; };
+const foot = () => `<div class="row"><button id="new">New deal</button><button id="watch">Watch the master test player</button><button id="mute">${mute ? "Sound is off" : "Sound is on"}</button></div>`;
+const intro = () => { g.reset(); demo = null; run = false; ended = 0; s = g.create(seed); F.clear(); hud(); $("sub").textContent = g.title; card(`<h1>${g.title}</h1><p class="lead">${g.say}</p>${g.tips.map(q => `<p>${q}</p>`).join("")}<button id="go">Play</button>${foot()}`); };
+const start = (n, watch) => { wake(); seed = n; s = g.create(seed); g.reset(); F.clear(); thumbs = []; demo = watch ? g.bot("master", seed) : null; run = true; ended = 0; $("over").style.display = "none"; $("quit").style.visibility = "visible"; $("sub").textContent = watch ? "Test player, deal " + seed : g.title + ", deal " + seed; };
+const done = () => { const p = g.score(s), n = K.total(p), was = demo; let best = +(store("best") || 0); if (!was && n > best) { best = n; store("best", n); } g.reset(); demo = null; card(`<h1>${s.over === "melt" ? "Meltdown" : "Reactor held"}</h1>${was ? "<p>That was the master test player.</p>" : ""}<div id="big">${n}</div><dl>${p.map(q => `<dt>${q[0]}</dt><dd>${q[1]} of ${q[2]}</dd>`).join("")}${best ? `<dt>Your best so far</dt><dd>${best}</dd>` : ""}</dl><p><b>A master:</b> ${g.master}</p><button id="go">Same deal again</button>${foot()}`); };
+const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * 390 / b.width, (e.clientY - b.top) * 390 / b.width]; }, st = $("stage"), mine = e => run && !demo && !e.target.closest("button");
+st.addEventListener("pointerdown", e => { if (!mine(e)) return; e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (q) {} g.down(e.pointerId, ...pos(e), s); });
+st.addEventListener("pointermove", e => { if (run && !demo) g.move(e.pointerId, ...pos(e), s); });
+for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) st.addEventListener(n, e => g.up(e.pointerId, s, n !== "pointerup"));
+document.addEventListener("touchmove", e => { if (!e.target.closest("#card")) e.preventDefault(); }, { passive: false }); document.addEventListener("contextmenu", e => e.preventDefault()); document.addEventListener("dblclick", e => e.preventDefault());
+addEventListener("keydown", e => { if (!e.repeat && run && !demo && g.key) g.key(e.key.toLowerCase(), true); }); addEventListener("keyup", e => { if (g.key) g.key(e.key.toLowerCase(), false); });
+$("quit").onclick = intro; new ResizeObserver(fit).observe(st); document.addEventListener("visibilitychange", () => { last = 0; g.reset(); });
+fit(); intro(); requestAnimationFrame(frame); window.__r = { g, get s() { return s; }, start, one, get run() { return run; } };
+}
+</script>
+</body>
+</html>
