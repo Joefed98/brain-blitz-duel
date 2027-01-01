@@ -199,7 +199,10 @@ function TvPage() {
   const loadReplay = (round: number) =>
     import("@/lib/tv/tv.functions").then(({ tvReplayFn }) => tvReplayFn({ data: { code: code ?? "", round } })) as Promise<import("@/lib/replay/replay.server").ReplayRound | null>;
 
-  if (code && view) return <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} loadReplay={loadReplay} lost={fails >= TV_FAILS_BEFORE_LINE} />;
+  // The ticket to watch a live match of two (the server refuses it where nobody may look on).
+  const watchMatch = (round: number) => import("@/lib/tv/tv.functions").then(({ tvWatchFn }) => tvWatchFn({ data: { code: code ?? "", round } }));
+
+  if (code && view) return <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} loadReplay={loadReplay} watchMatch={watchMatch} lost={fails >= TV_FAILS_BEFORE_LINE} />;
   const submit = () => {
     const next = normaliseTvCode(typed);
     if (!next) {

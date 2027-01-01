@@ -1,5 +1,8 @@
 # The test address: https://test.joulz.uk
 
+**Dropped by Joe on 1 January 2027: it isn't being set up, and nothing depends on it.** Live games go on joulz.uk itself (`docs/live/go-live.md`). The page and
+its scripts are kept in case a private copy is ever wanted.
+
 30 December 2026. A private second copy of Joulz. Any branch can be put on it, so you can play a batch on your phone before it goes to
 joulz.uk. It has its own Workers and its own database: nothing done there reaches joulz.uk's players, rooms, ratings or stored rounds.
 

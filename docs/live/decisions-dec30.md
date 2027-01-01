@@ -1,16 +1,16 @@
 # Live server: what only Joe can decide
 
-30 December 2026. **Joe answered the same day: yes to 2 to 12.** Decision 1 changed: the test copy first. 13: yes too.
+30 December 2026. **Joe answered the same day: yes to 2 to 12.** Decision 1 changed: the test copy first. 13: yes too. **On 1 January 2027 he changed 1 again.**
 
 ## Now
 
 | | Decision | Recommendation |
 |---|---|---|
-| 1 | When does the server go up? | **Changed by Joe:** on the test copy first (test.joulz.uk), switched on, for two phones. joulz.uk only after that has gone well (`go-live.md`) |
+| 1 | When does the server go up? | **Changed by Joe, 1 January:** on joulz.uk, with live rounds only in rooms he hosts. There is no test address (`go-live.md`) |
 | 2 | How much before an email? A hard stop too? | $50, and no hard stop: it would end every live match for the rest of the month |
 | 3 | How long is the trial, and what is a pass? | A week, 200 matches, none wrong. One wrong match stops it until it is explained |
 | 4 | What is the first thing players get? | The show channel: the TV updates at once instead of every 2 seconds. It needs no new screens, decides nothing, and the TV goes back to asking every 2 seconds if it fails |
-| 5 | Which live game gets its screens first? | Rally. It is the simplest and the most tested. Its mockups ([PR 993](https://github.com/Joefed98/brain-blitz-duel/pull/993)) are passed as a first test, and its screens are built (30 December), on only at the test address |
+| 5 | Which live game gets its screens first? | Rally. It is the simplest and the most tested. Its mockups ([PR 993](https://github.com/Joefed98/brain-blitz-duel/pull/993)) are passed as a first test, and its screens are built |
 | 6 | Friendly or ranked first? | Friendly only, for at least a month of real matches |
 | 7 | The older plan to judge ordinary Blockzone rounds as they are played (Wave 0): finish it? | Not now. Its door is closed. Look again when the live games run, and take it out if nothing needs it |
 
@@ -54,7 +54,7 @@ const ALLOWED = ["lib/duel/duel.functions.ts: live/field/round", "lib/rated/rate
 const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
 ```
 
-**B. Waits for step 12 of `go-live.md`** (it was step 8). Four lines say the app's two switches are off. Tried here with both switches on: only these four fail, and with
+**B. Waits until live games open to everybody** (`go-live.md`, "Later"). Joe's own rooms don't need it: the switches stay off in the repo. Four lines say the app's two switches are off. Tried here with both switches on: only these four fail, and with
 the new lines all four checks pass. Not changed yet.
 
 ```ts

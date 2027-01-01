@@ -41,6 +41,8 @@ import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { raceMarks } from "@/lib/live/crowd/scores";
+import { liveFieldOf } from "@/lib/live/field/round";
+import type { LiveTicketAnswer } from "@/lib/live/field/ticket.server";
 import { lastRoundShown, lookingOnDark } from "@/lib/live/lastRound";
 import { liveScoreMax } from "@/lib/live/packet";
 import { liveTopic } from "@/lib/live/topics";
@@ -164,7 +166,7 @@ export async function tvReadFor(client: Db, code: string, nowMs: number, sound =
   const players = room.status === "finished" || room.phase === "winner_reveal" ? await withPresence(client, room.id, inRoom) : inRoom;
   const resultRows = orThrow(await readRoomResults(client, room.id), "tv results");
   // A rated or tournament room keeps its rivals' live scores and its last round off the TV (its hidden finish); asked only when it matters.
-  const match = (tvLiveRound(room) !== null || lastScoresShown(room, false)) && (await isMatchRoom(client, room.id));
+  const match = (tvLiveRound(room) !== null || tvVersus(room, false) !== null || lastScoresShown(room, false)) && (await isMatchRoom(client, room.id));
   return { answer: buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room)), room };
 }
 
@@ -203,6 +205,22 @@ export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "cur
   if (!puzzle || start === null || !LIVE_SCORE_GAMES.has(puzzle.type)) return null;
   const topic = liveTopic(room.id, round, lookingOnDark(room, round, room.round_count, false));
   return topic ? { topic, scoreMax: liveScoreMax(puzzle.type), startMs: start, endMs: start + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle) } : null;
+}
+
+/** The live match of two this round is, while it is played and at its results, when the TV may show it; else null (tv.ts `versus`). */
+export function tvVersus(room: Pick<DuelRow, "status" | "phase" | "current_round" | "round_count" | "puzzles_public" | "selected_categories">, match: boolean): { game: string; rev: number } | null {
+  if (match || room.status !== "in_progress" || !["puzzle", "result"].includes(room.phase)) return null;
+  const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
+  const stamp = liveFieldOf(pubs[room.current_round - 1]);
+  return stamp && !lookingOnDark(room, room.current_round, room.round_count, match) ? { game: stamp.id, rev: stamp.rev } : null;
+}
+
+/** The TV's ticket to watch the round's live match (../live/field/ticket.server.ts), for the room its code opens. */
+export async function tvWatchFor(client: Db, code: string, round: number, nowMs: number, secret: string, watcher?: string): Promise<LiveTicketAnswer> {
+  const open = await openedBy(client, code, nowMs, watcher);
+  if (typeof open === "string" || open.room.current_round !== round) return { ok: false, message: "That round is over." };
+  const { watchTicketFor } = await import("@/lib/live/field/ticket.server");
+  return watchTicketFor(client, open.room, { secret, match: await isMatchRoom(client, open.room.id) });
 }
 
 /**
@@ -324,6 +342,7 @@ export function buildTvView(
   const finalShown = room.status === "finished" || room.phase === "winner_reveal";
   const nameOf = new Map(players.map((p) => [p.player_slot, p.display_name?.trim() || "Player"]));
   const lastShown = lastScoresShown(room, match);
+  const versus = tvVersus(room, match);
   const roundOpen = round >= 1 && (lastShown || replayRoundClosed(room, round));
   return {
     ok: true,
@@ -381,6 +400,7 @@ export function buildTvView(
       : null,
     finalHeld: playing && round >= 1 && !lastShown && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
     live: match ? null : tvLiveRound(room),
+    ...(versus ? { versus } : {}),
   };
 }
 

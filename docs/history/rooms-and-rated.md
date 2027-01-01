@@ -830,3 +830,7 @@
   second-pass mockups: `docs/live/server-plan.md` section 19. No stamp is new: a live round's stamp is `liveField` as before, and nothing stored changes.
   A live round's intro has no 3-2-1 of its own (`advancePhaseFn`, `readyUpFn`). Checks: live-rally-feel-check, live-rally-screen-check,
   live-rally-room-check.
+- **Live Rally on joulz.uk, for the rooms of chosen hosts only** (1 Jan 2027, off in the repo). The test address is dropped. A build made with
+  `JOULZ_LIVE_HOSTS=1` has live Rally in it, and the one row of `live_door` says whose rooms may be dealt it; unticking `open` is the off switch.
+  `docs/live/server-plan.md` section 20, `docs/live/go-live.md`. Check: live-door-check.
+- **A live match on the room's TV** (1 Jan 2027, off with the rest): section 21. `TvView.versus`, `tvWatchFn`, `TV_GAMES`. Check: live-tv-match-check.
