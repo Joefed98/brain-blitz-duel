@@ -150,7 +150,7 @@ if (!source) throw new Error(`no entry for "${type}": ${Object.keys(SOURCES).joi
 const live = generatePuzzle(type as "storm") as unknown as Record<string, unknown>;
 const { seed, raw, label, puzzle: dealt } = source();
 const puzzle = { ...(dealt ?? live), seed } as unknown as Parameters<typeof gradeAnswer>[0];
-const entry = { type, label: `${label}, today's revision (added 2026-12-27)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
+const entry = { type, label: `${label}, today's revision (added 2027-01-01)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
 if (process.argv.includes("--append")) {
   const file = new URL("./fixtures/replay-runs.json", import.meta.url).pathname;
   const text = readFileSync(file, "utf8");

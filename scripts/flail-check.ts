@@ -20,7 +20,7 @@ import { generateFlail } from "../src/lib/duel/flail.server";
 import { FLAIL_DEALS } from "../src/lib/duel/flailDeal.server";
 import { FLAIL_LEVELS_PLAIN, FLAIL_NORMAL_PLAIN } from "../src/lib/levels/spaceLevels.data";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
-import { entry } from "./arcade-standard/flail";
+import { entry } from "./flail-swing-entry";
 import { SKILLS } from "./flail-bots";
 import { FLAIL_WITNESS, flailThroughServer } from "./flail-deal";
 import { playFlail } from "./flail-skill";
