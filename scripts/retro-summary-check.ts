@@ -63,7 +63,7 @@ for (const type of RETRO_SUMMARY_TYPES) {
       check(value("Perfect") === String(f["perfect"]), `beat: Perfect is the sim's count`);
       check(value("Missed") === String(f["misses"]), `beat: Missed is the sim's count`);
     }
-    if (type === "snake") check(value("Stars eaten") === String(f["eaten"]) && (f["lp"] ? value("Stars circled") === String((f["lp"] as { enclosed: number }).enclosed) : value("Comet length") === String(f.body?.length)), `snake: stars and circled stars (the length before snakeRev 18) are the sim's`);
+    if (type === "snake") check(value("Stars eaten") === String(f["eaten"]) && (f["ru"] ? value("Skims") === String((f["ru"] as { skims: number }).skims) && value("Gold stars") === String(f["goldsEaten"]) : f["lp"] ? value("Stars circled") === String((f["lp"] as { enclosed: number }).enclosed) : value("Comet length") === String(f.body?.length)), `snake: stars, gold stars and skims (circled stars on snakeRev 18, the length before it) are the sim's`);
     if (type === "blockfall") check(value("Lines") === String(f["lines"]), `blockfall: Lines is the sim's count`);
     // brkRev 16 (22 Dec 2026): the wall has gaps from the start, which were never bricks.
     const gaps = (state: { bricks?: number[] }) => state.bricks!.filter((hp) => hp <= 0).length;
