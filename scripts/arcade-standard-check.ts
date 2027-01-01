@@ -65,10 +65,10 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): snakeRev 13, wrap-around edges;
   // then snakeRev 14, rocks in three sizes.
   // then snakeRev 15 (stage 3, 16 Nov 2026), the first crash forgiven. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
-  { type: "snake", field: "snakeRev", rev: 18, batch: "A" }, // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "snake", field: "snakeRev", rev: 19, batch: "A" }, // snakeRev 19 (31 Dec 2026, the rush); Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // hoverRev 11 (16 Nov 2026, the Retro overhaul stage 3): hoverRev 10 starting shielded. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
   // hoverRev 16 (22 Dec 2026, the gameplay record): the flight race (distance 150, speed 50). 15 is an undealt prototype.
-  { type: "hover", field: "hoverRev", rev: 16, batch: "A" }, // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "hover", field: "hoverRev", rev: 17, batch: "A" }, // Changed 31 Dec 2026 (routine consequence of hoverRev 17, the agreed race) // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // skylineRev 10 (Nov 2026, the scoring audit): skylineRev 9's play; perfect drops counted, so more floors never score less.
   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul).
@@ -182,7 +182,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // blockfallRev 6 (22 Dec 2026, the gameplay record): cascades and Hold, one part (200).
   { type: "blockfall", field: "blockfallRev", rev: 6, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Downhill (Sports, Dec 2026): born on the standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
-  { type: "downhill", field: "downhillRev", rev: 4, batch: "Sports" },
+  // downhillRev 5 since 31 Dec 2026 (the race: course 150, time 50).
+  { type: "downhill", field: "downhillRev", rev: 5, batch: "Sports" },
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
   // slipstreamRev 2 since 22 Dec 2026 (the agreed gameplay decisions: the race 150, its finish time 50).
   { type: "slipstream", field: "slipstreamRev", rev: 3, batch: "Sports" },
@@ -191,8 +192,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.
   // puckRev 2 since 22 Dec 2026 (the agreed gameplay decisions: goals 150, accuracy by progress 30, speed 20).
   { type: "puckrush", field: "puckRev", rev: 3, batch: "Sports" },
-  // Vertigo (Dec 2026): born on the standard at vertigoRev 1; vertigoRev 2 (22 Dec 2026) is the race, two parts at every level; vertigoRev 3 (23 Dec 2026) its drag from anywhere.
-  { type: "vertigo", field: "vertigoRev", rev: 3, batch: "Action" },
+  // Vertigo (Dec 2026): born on the standard at vertigoRev 1; vertigoRev 2 (22 Dec 2026) is the race, two parts at every level; vertigoRev 3 (23 Dec 2026) its drag from anywhere; vertigoRev 4 (31 Dec 2026) the rolling race, two parts at every level.
+  { type: "vertigo", field: "vertigoRev", rev: 4, batch: "Action" },
   // Ringer (alleyRollRev 4, 22 Dec 2026, the agreed gameplay; rev 3 the comeback, 18 Dec 2026): the balls' values summed.
   { type: "alleyroll", field: "alleyRollRev", rev: 5, batch: "Sports" },
   // Gold Rush (Retro, Dec 2026): born on the standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
@@ -240,7 +241,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
   // swerveRev 4 (22 Dec 2026, the agreed gameplay changes, docs/gameplay/games/swerve.md): the same parts on new targets.
   // swerveRev 5 (26 Dec 2026, the gun fires by itself): Shards 80, Near misses 50, Lance breaks 50, Untouched 20.
-  { type: "swerve", field: "swerveRev", rev: 5, batch: "Action" },
+  // swerveRev 6 (31 Dec 2026, the space race): Course 150, Time 50. Was rev: 5.
+  { type: "swerve", field: "swerveRev", rev: 6, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
   { type: "divide", field: "divideRev", rev: 2, batch: "Joulz" },
   // One Bolt and Hit Me (27 Dec 2026): born on the standard (Robots 130, First bolt 40, Speed 30; Ships 90, Twenty-ones 90, Unhurt 20).
@@ -297,11 +299,14 @@ const dir = new URL("./arcade-standard/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && f !== "entry.ts").sort();
 const entries: StdEntry[] = [];
 for (const f of files) {
-  const { entry: e, earlier } = (await import(new URL(f, dir).href)) as { entry?: StdEntry; earlier?: StdEntry };
+  const { entry: e, earlier, earlierToo } = (await import(new URL(f, dir).href)) as { entry?: StdEntry; earlier?: StdEntry; earlierToo?: StdEntry | StdEntry[] };
   ok(!!e && f === `${e.type}.ts`, `${f}: exports \`entry\` for its own game`);
   if (e) entries.push(currentEntry(e));
   // A re-stamped game keeps the proofs of the revision before (its own `earlier` entry), as an archive.
-  if (earlier) historicalEntries.push(currentEntry(earlier));
+  // Swerve keeps two (swerveRev 6, 31 Dec 2026: rev 5's and rev 4's). Was: if (earlier) historicalEntries.push(currentEntry(earlier));
+  for (const e2 of earlier ? [earlier].flat() : []) historicalEntries.push(currentEntry(e2));
+  // (Hover keeps two: hoverRev 13 and hoverRev 16.)
+  if (earlierToo) historicalEntries.push(currentEntry(earlierToo));
 }
 
 /* The roster: every game dealt on its standard revision has an entry; every entry is on the roster. */

@@ -11,7 +11,7 @@ import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
-import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, stopCueLoop, stopSlotLoop } from "@/lib/sound";
+import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setLoopLevel, stopCueLoop, stopSlotLoop } from "@/lib/sound";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
 import { haptic, type HapticPattern } from "@/lib/haptics";
 import type { SoundId } from "@/lib/fx/manifest";
@@ -30,10 +30,13 @@ import { isCave } from "@/lib/arcade/flipCave";
 import { isRaceState, OR } from "@/lib/arcade/orbitRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
+import type { SvrState } from "@/lib/arcade/swerveRace";
 import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRECK, HR_POP_WRONG, HR_START_TICKS, isHoverRace, type HoverRaceState } from "@/lib/arcade/hoverRace";
+import { HK_BOTH, HK_GAIN_MAX, HK_LIGHT_TICKS, HK_POP_BRUSH, HK_POP_CRASH, HK_POP_FLYING, HK_POP_POWER, HK_POP_ROLL, HK_POP_SCRAPE, HK_POP_SKIP, HK_START_TICKS, isHoverSkim, type HoverSkimState } from "@/lib/arcade/hoverSkim";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
 import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
 import { isSnakeLoops, snakeLoopFalling } from "@/lib/arcade/snakeLoops";
+import { isMeteorRush, meteorRushFalling } from "@/lib/arcade/meteorRush";
 import { brkPaddleWOf, BRK_SLIDE_STARTS, brkDestroyed, brkIsGold, brkPaddleY, BRK_RUN_TICKS, type BrkState } from "@/lib/arcade/breaker";
 import { RALLY_BUMPER2_FROM, RALLY_BUMPER_FROM, rallyPaddleW, rallyPaddleWOf, rallyTotalHits, RALLY_RUN_TICKS, type RallyState } from "@/lib/arcade/rally";
 import { PIN_BALLS, pinRunTicksOf, type PinState } from "@/lib/arcade/pinball";
@@ -97,6 +100,7 @@ import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { rummyArrange, type RummyState } from "@/lib/arcade/cards/rummy";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
+import { DR_MS } from "@/lib/arcade/downhillRace";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
@@ -108,6 +112,7 @@ import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET
 import type { CtState } from "@/lib/arcade/circuit";
 import { PR3_TRIAL, PR_LIVE, PUCKRUSH_REV_STICK, type PrState } from "@/lib/arcade/puckrush";
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
+import { VR_EV, VR_U, type VrState } from "@/lib/arcade/vertigoRoll";
 import { BINTOSS_REV_ROUTE, SW11_FULL, SW_FLY, SW_READY, SW_THROWS, sw11Points, type SwState } from "@/lib/arcade/swish10";
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
 import { SWERVE_REV_AUTO, type SvState } from "@/lib/arcade/swerve2";
@@ -608,9 +613,66 @@ function retroStart(cue: SoundId) {
   };
 }
 
+/**
+ * hoverRev 17 (31 Dec 2026, the skimming race). Every contact is heard and felt: a skip's stone-on-water tock climbs two semitones
+ * with each link of its chain, a power skip lands deeper, a roll whips round. The engines hum under it, as loud as the thumbs
+ * press, with a puff as each comes on.
+ */
+function skimSounds(): GameSounds<HoverSkimState> {
+  let prev: HoverSkimState | null = null;
+  let hum = -1;
+  let pitch = 1;
+  const engine = (level: number) => {
+    if (level <= 0) {
+      if (hum > 0) stopCueLoop("hover.engine", 160);
+      hum = 0;
+      return;
+    }
+    if (hum <= 0) pitch = 1;
+    ensureCueLoop("hover.engine", level);
+    // The level goes over the loop's own slow fade in, so the hum answers the thumb at once.
+    if (hum <= 0 || Math.abs(level - hum) > 0.015) setLoopLevel("hover.engine", level, 50);
+    hum = level;
+  };
+  /** The hum rises a little with the momentum. */
+  const tune = (gain: number) => {
+    const want = 1 + (0.4 * gain) / HK_GAIN_MAX;
+    if (hum <= 0 || Math.abs(want - pitch) < 0.02) return;
+    pitch = want;
+    setCueLoopRate("hover.engine", want);
+  };
+  const start = retroStart("hover.start");
+  const step = (chain: number) => Math.pow(2, Math.min(chain - 1, 7) / 6);
+  return {
+    frame(s, running) {
+      const last = prev;
+      prev = s;
+      start(running && s.tick >= HK_START_TICKS);
+      engine(running && s.hold === 0 && !s.ended ? (0.3 * (s.left + s.right)) / 512 : 0);
+      tune(s.gain);
+      if (!last || s.tick <= last.tick) return;
+      const light = (q: HoverSkimState) => (q.tick < HK_START_TICKS ? Math.floor(q.tick / HK_LIGHT_TICKS) : -1);
+      if (s.tick < HK_START_TICKS && light(s) > light(last)) sfx("hover.thrust", "arc_retro_blip", 0.6, 0.7, true);
+      if (s.act & ~last.act && s.hold === 0) sfx("hover.thrust", "arc_retro_blip", 0.14, s.act === HK_BOTH ? 0.7 : 0.9, true);
+      if (s.popAt <= last.popAt) return;
+      if (s.pop === HK_POP_SKIP) { sfx("hover.skip", "arc_bounce", 1, step(s.chain), true, true); feel("go"); }
+      else if (s.pop === HK_POP_POWER) { sfx("hover.powerSkip", "arc_bounce", 1, 1, true); feel("impact"); }
+      else if (s.pop === HK_POP_ROLL) { sfx("hover.roll", "arc_retro_pickup", 0.9, 0.94 + 0.03 * Math.min(s.chain, 6), true); feel("success"); }
+      else if (s.pop === HK_POP_BRUSH) sfx("hover.skip", "arc_bounce", 0.3, 0.7, true, true);
+      else if (s.pop === HK_POP_SCRAPE) { sfx("hover.scrape", "arc_retro_blip", 0.9, 0.8, true); feel("error"); }
+      else if (s.pop === HK_POP_CRASH) { sfx("hover.crash", "arc_retro_explode"); feel("impact"); }
+      else if (s.pop === HK_POP_FLYING) sfx("hover.star", "arc_retro_pickup", 0.9, 1.25);
+      else if (s.ended === 1) effectCue("hover.flyOff");
+    },
+    stop: () => engine(0),
+  };
+}
+
 /** hoverRev 16 (22 Dec 2026, the flight race) plays the same cues: the thrust's blip counts the lights, the gate's chime
- * climbs with each right motion in a row, the scrape for a wrong one, the coins for a boost, a narrow lane and a shield. */
-export function hoverSounds(): GameSounds<HoverState | HoverRaceState> {
+ * climbs with each right motion in a row, the scrape for a wrong one, the coins for a boost, a narrow lane and a shield.
+ * hoverRev 17 (31 Dec 2026, the skimming race) has its own skip, power skip, roll and engine (skimSounds). */
+export function hoverSounds(): GameSounds<HoverState | HoverRaceState | HoverSkimState> {
+  const skim = skimSounds();
   let prev: HoverState | null = null;
   let was: HoverRaceState | null = null;
   const crash = () => { sfx("hover.crash", "arc_retro_explode"); feel("impact"); };
@@ -622,6 +684,7 @@ export function hoverSounds(): GameSounds<HoverState | HoverRaceState> {
   return {
     frame(state, running) {
       beginFrame("hover", state);
+      if (isHoverSkim(state)) return skim.frame(state, running);
       if (isHoverRace(state)) {
         const last = was;
         was = state;
@@ -683,7 +746,7 @@ export function hoverSounds(): GameSounds<HoverState | HoverRaceState> {
       }
       prev = state;
     },
-    stop: () => {},
+    stop: skim.stop,
   };
 }
 
@@ -697,7 +760,7 @@ export function snakeSounds(): GameSounds<SnakeState> {
     frame(state, running) {
       beginFrame("snake", state);
       start(running);
-      const snakeBanked = (n: SnakeState) => !n.lp?.done && !(n.queue.length > 0 && n.eaten >= n.queue.length) && (n.dead || n.tick >= SNAKE_RUN_TICKS);
+      const snakeBanked = (n: SnakeState) => !n.lp?.done && !n.ru?.done && !(n.queue.length > 0 && n.eaten >= n.queue.length) && (n.dead || n.tick >= SNAKE_RUN_TICKS);
       if (prev && state.tick >= prev.tick) retroFinishSound("snake", snakeBanked(state), snakeBanked(prev), state.dead ? 200 : 0);
       if (prev && state.tick > prev.tick) {
         if (state.dead && !prev.dead) { sfx("snake.dead", "arc_retro_explode"); feel("impact"); }
@@ -718,6 +781,17 @@ export function snakeSounds(): GameSounds<SnakeState> {
           if (state.lp.captures > prev.lp.captures) effectCue("snake.laneWhoosh", 300);
           if (state.lp.empties > prev.lp.empties) effectCue("snake.rockGraze", 200);
         }
+        // snakeRev 19 (the rush): a skim scrapes past, whooshes off and is felt in the hand; a gold star calls as it
+        // appears; the turn ticks the moment the thumb asks for it.
+        if (isMeteorRush(state) && isMeteorRush(prev) && !state.dead) {
+          if (state.ru.skims > prev.ru.skims) { effectCue("snake.rockGraze", 60); effectCue("snake.laneWhoosh", 120); feel("tick"); }
+          if ((state.gold ?? -1) >= 0 && state.ru.goldFrom !== prev.ru.goldFrom) sfx("snake.goldHere", "arc_retro_note", 0.7, 1.7);
+          if (state.ru.turns.length > prev.ru.turns.length || (state.dir !== prev.dir && prev.ru.turns.length === 0)) effectCue("snake.turn", 40);
+          const shadows = meteorRushFalling(state);
+          const before = meteorRushFalling(prev);
+          if (shadows.some((r) => r.tick > state.tick && !before.some((q) => q.cell === r.cell))) sfx("snake.rockWarn", "arc_retro_note", 0.4, 0.7);
+          if (shadows.some((r) => r.tick - prev!.tick > SNAKE_ROCK_FALL_TICKS && r.tick - state.tick <= SNAKE_ROCK_FALL_TICKS)) effectCue("snake.rockFalling", 300);
+        }
         // snakeRev 3 meteor shower: a low alarm as the three shadows appear.
         if ((state.showerDone ?? 0) > (prev.showerDone ?? 0)) sfx("snake.showerAlarm", "arc_retro_note", 0.7, 0.5, true);
         // The rock (or the shower) falls in over its last 0.8 s before impact.
@@ -726,12 +800,12 @@ export function snakeSounds(): GameSounds<SnakeState> {
         // A speed step on the 5th, 15th, 25th star (the 10th and 20th have the STREAK banner).
         if (!state.dead && snakeStepTicksOf(state) < snakeStepTicksOf(prev) && state.eaten % 10 !== 0) effectCue("snake.speedUp");
         // Stage 2: a turn ticks, the wrap (snakeRev 13) vwoops, a rock grazed beside the head scrapes.
-        if (!state.dead && state.dir !== prev.dir) effectCue("snake.turn", 60);
+        if (!state.dead && !state.ru && state.dir !== prev.dir) effectCue("snake.turn", 60);
         if ((state.goldsEaten ?? 0) > (prev.goldsEaten ?? 0)) effectCue("snake.goldStar");
         if ((state.warpsUsed ?? 0) > (prev.warpsUsed ?? 0)) effectCue("snake.warp", 150);
         if ((state.laneRides ?? 0) > (prev.laneRides ?? 0)) effectCue("snake.laneWhoosh", 300);
         if (!state.dead && snakeWrapped(prev, state)) effectCue("snake.wrap", 150);
-        if (!state.dead && snakeRockGraze(state) >= 0 && snakeRockGraze(state) !== snakeRockGraze(prev)) effectCue("snake.rockGraze", 200);
+        if (!state.dead && !state.ru && snakeRockGraze(state) >= 0 && snakeRockGraze(state) !== snakeRockGraze(prev)) effectCue("snake.rockGraze", 200);
       }
       prev = state;
     },
@@ -3014,21 +3088,30 @@ export function nightshiftSounds(): GameSounds<NsState> {
 /**
  * Downhill (Sports, Dec 2026): a clean gate, a missed one, a pole, a gold flag, the fence's scrape, the pole push (full
  * or half) and the tuck, the snow's hiss while he carves, and the finish (applause under par) or the lights going out at
- * the buzzer. Every slot plays a library stand-in until Joe's recordings (manifest.ts "Downhill").
+ * the buzzer. Every slot plays a library stand-in until Joe's recordings (manifest.ts "Downhill"). On the race (downhillRev 5) a pole is a
+ * knock he wants, the push lands with weight, and the skid, the fall and the landing have their own.
  */
 export function downhillSounds(): GameSounds<DownhillState> {
   let prev: DownhillState | null = null;
   return {
     frame(state, running) {
       beginFrame("downhill", state);
-      const carving = running && !state.ended && Math.abs(state.vx) > DH_FLAT_VX * 2;
+      const q = state.ski;
+      const carving = running && !state.ended && (q ? !q.air && !q.hold && Math.abs(q.edge) > 900 && q.v > 6 * DR_MS : Math.abs(state.vx) > DH_FLAT_VX * 2);
       loopCue("downhill.carve", carving, SURFACE_VOLUME);
       if (prev && state.tick > prev.tick) {
         for (const p of state.pops) {
           if (p.t <= prev.tick) continue;
           // Haptics (Dec 2026): a missed gate and the buzzer err, a pole or the fence knocks, gold succeeds, a perfect
           // push ticks, and the finish succeeds (celebrates under par).
-          if (p.k === 1) effectCue("downhill.gate", 60);
+          if (q && p.k === 3) { effectCue("downhill.pole", 80); effectCue("downhill.gate", 60); feel("tick"); }
+          else if (q && p.k === 7) { effectCue("downhill.push"); feel("impact"); }
+          else if (q && p.k === 8) { effectCue("downhill.halfPush"); feel("tick"); }
+          else if (p.k === 13) { effectCue("downhill.fall"); feel("error"); }
+          else if (p.k === 16) { effectCue("downhill.land", 200); feel("impact"); }
+          else if (p.k === 17) effectCue("downhill.tuck", 200);
+          else if (p.k === 18) effectCue("downhill.skid", 250);
+          else if (p.k === 1) effectCue("downhill.gate", 60);
           else if (p.k === 2) { effectCue("downhill.miss", 120); feel("error"); }
           else if (p.k === 3) { effectCue("downhill.pole", 80); feel("impact"); }
           else if (p.k === 4) { effectCue("downhill.gold", 60); feel("success"); }
@@ -3217,6 +3300,46 @@ export function vertigoSounds(): GameSounds<VgState> {
   };
 }
 
+/**
+ * Vertigo's rolling race (vertigoRev 4): the hum rises and falls with the ball's speed, so its weight is heard; each thing the
+ * ball does has its own sound. A kerb shot and a fall are also felt.
+ */
+export function vertigoRollSounds(): GameSounds<VrState> {
+  let prev: VrState | null = null;
+  const finish = plaqueFinish("vertigo"), E = VR_EV;
+  return {
+    frame(state, running) {
+      beginFrame("vertigo", state);
+      finish(state.ended === 1);
+      const rolls = running && state.phase === 1 && !state.ended && !state.air;
+      loopCue("vertigo.hum", rolls, SURFACE_VOLUME);
+      if (rolls) setCueLoopRate("vertigo.hum", 0.62 + Math.min(9, (state.v * 60) / VR_U) * 0.09);
+      if (prev && state.tick > prev.tick && !state.ended) {
+        if (state.hops > prev.hops) sfx("vertigo.hop", "arc_hover_tap", 0.8, 1.2);
+        if (state.spins > prev.spins) sfx("vertigo.spin", "arc_hover_tap", 0.6, 1.7, true);
+        if (state.shots > prev.shots) {
+          sfx("vertigo.shot", "arc_bounce", 0.95, 1.15);
+          feel("success");
+        }
+        if (state.bites > prev.bites) sfx("vertigo.bite", "arc_clank", 0.6, 0.8);
+        else if (state.hooks > prev.hooks) sfx("vertigo.hook", "arc_bounce", 0.6, 1.3);
+        else if (state.runs > prev.runs) sfx("vertigo.run", "combo", 0.8, 1.1);
+        else if (prev.air === 1 && state.air === 0 && state.phase === 1) sfx("vertigo.land", "arc_wood_knock", 0.6, 1.1, true);
+        if (state.evT > prev.evT) {
+          if (state.ev === E.square) sfx("vertigo.square", "arc_wood_knock", 0.9, 0.7);
+          else if (state.ev === E.strip) sfx("vertigo.boost", "arc_thruster", 0.85);
+        }
+        if (state.falls > prev.falls) {
+          sfx("vertigo.fall", "arc_fair_thud", 0.85);
+          feel("impact");
+        }
+      }
+      prev = state;
+    },
+    stop: () => loopCue("vertigo.hum", false),
+  };
+}
+
 /* Pyramid, Golf Solitaire and Muggins (1 Nov 2026): the existing card and tile recordings (manifest slots of their own,
    files shared); Undo and Reset as Mahjong's (tick, zap). */
 
@@ -3302,6 +3425,50 @@ export function swerve2Sounds(): GameSounds<SvState> {
       prev = state;
     },
     stop: () => {},
+  };
+}
+
+/**
+ * Swerve's race (swerveRev 6): the engine's hum while it burns, the flip and burn, a roll and a flip and what each earned, a
+ * pass close to rock, the boost, a hit and the way back, and the line. New slots (docs/sound-cues/README.md) play a shared
+ * arcade sound until Joe's recordings.
+ */
+export function swerveRaceSounds(): GameSounds<SvrState> {
+  let prev: SvrState | null = null;
+  const quietAll = (): void => { loopCue("swerve.engine", false); loopCue("swerve.boosting", false); };
+  return {
+    frame(state, running) {
+      beginFrame("swerve", state);
+      const flying = running && !state.done && !state.holdT;
+      const burning = flying && state.engine === 1;
+      loopCue("swerve.engine", burning, 0.24);
+      // The note climbs with the speed, and dips as a burn throws the ship round.
+      if (burning) setCueLoopRate("swerve.engine", Math.min(1.4, 0.72 + (state.speed * 60) / 65536 / 150 + (state.boostT ? 0.12 : 0) - (state.burn ? 0.1 : 0)));
+      loopCue("swerve.boosting", flying && state.boostT > 0, 0.3);
+      if (prev && state.tick > prev.tick) {
+        if (state.crashes > prev.crashes) {
+          sfx("swerve.crash", "arc_crash");
+          feel("impact");
+        } else if (state.done && !prev.done) {
+          sfx("swerve.line", "arc_fair_sting");
+          feel("celebrate");
+        } else {
+          if (state.burns > prev.burns) sfx("swerve.burn", "arc_thruster", 0.6, 0.85, true);
+          if (state.boosts > prev.boosts) sfx("swerve.boost", "arc_laser_beam", 0.6);
+          if (state.rolls > prev.rolls) sfx("swerve.rollPaid", "arc_pickup", 0.6, 1, true);
+          else if (state.flips > prev.flips) sfx("swerve.flipPaid", "arc_pickup", 0.7, 0.85, true);
+          else if (state.rollT > 0 && !prev.rollT) sfx("swerve.roll", "arc_thruster", 0.35, 1.2, true);
+          else if (state.flipT > 0 && !prev.flipT) sfx("swerve.flip", "arc_thruster", 0.4, 1, true);
+          if (state.passes > prev.passes) sfx("swerve.pass", "arc_thruster", 0.35, 1, true);
+          if (prev.holdT > 0 && !state.holdT) sfx("swerve.back", "arc_thruster", 0.4);
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      quietAll();
+      prev = null;
+    },
   };
 }
 

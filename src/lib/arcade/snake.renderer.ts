@@ -14,6 +14,8 @@ import {
 } from "./snake";
 import { isSnakeLoops } from "./snakeLoops";
 import { drawMeteorLoops } from "./meteorLoops.renderer";
+import { isMeteorRush } from "./meteorRush";
+import { drawMeteorRush } from "./meteorRush.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
@@ -773,6 +775,7 @@ function drawBorder(ctx: CanvasRenderingContext2D, rows: number, cols: number = 
  *    (drawBorder), so nothing on the bottom edge changes but the game's own content.
  */
 function draw(ctx: CanvasRenderingContext2D, state: SnakeState, size: CanvasSize): void {
+  if (isMeteorRush(state)) return drawMeteorRush(ctx, state, size);
   if (isSnakeLoops(state)) return drawMeteorLoops(ctx, state, size);
   if(state.oc)return portrait(ctx,size,468,h=>arcadeFx(ctx,{...snakeFxFor(state),height:h},state,()=>drawOrbit(ctx,state,h,size.width/468)));
   const rows = snakeRowsOf(state);
