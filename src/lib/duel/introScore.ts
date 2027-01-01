@@ -173,7 +173,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // Arcade
     // hoverRev 16 (the flight race): the distance, then the time.
     hover: "Cross the finish line for 150, sooner for more. Up to {max}.",
-    skyline: "Five points for every floor you land, trimmed or not. Up to {max} at 40 floors.",
+    skyline: "Height is worth 160 and level floors 40: wholly on the roof, or balanced. Up to {max}.",
     bintoss: "Straight in 10, off an object 15, off the one you call 20, off two 25. Up to {max}.",
     bullseye: "Each arrow scores its ring one and a half times; each X adds 2. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice

@@ -78,7 +78,7 @@ const STOPPED: Record<import("./action-demos-lib").ActionDemoType, (number | und
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Expert): bastionRev 4's Normal is dealt, so
   // a demo recorded on rev 3 (today's game, now Expert) stays stopped too.
   bastion: [7, 5, 3, 2, undefined],
-  skyline: [14, 12, 9, 8, undefined],
+  skyline: [15, 14, 12, 9, 8, undefined], // 15 since 1 Jan 2027 (routine consequence of skylineRev 16)
   orbit: [19, 17, 14, 13, 12],
 };
 

@@ -1482,6 +1482,13 @@ const ENTRIES = {
   "skyline.lifeLost": { channel: "effects", frequency: 0, ms: 481, url: "/sounds/skyline.lifeLost.mp3", fallback: "arc_lose_life" },
   "skyline.wideBlock": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/skyline.wideBlock.mp3", fallback: "arc_pickup" },
   "skyline.trim": { channel: "effects", frequency: 0, ms: 671, url: "/sounds/skyline.trim.mp3", fallback: "arc_wood_knock" },
+  // skylineRev 16 (1 Jan 2027, the thrown floor): the floor leaving the crane, a stone one coming down, a pair settling, the steel
+  // straining under an overhang, and it snapping. Existing recordings, until High Rise has its own.
+  "skyline.release": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/arrow.whoosh.mp3", volume: 0.45 },
+  "skyline.heavy": { channel: "effects", frequency: 0, ms: 160, url: "/sounds/arc_fair_thud.mp3" },
+  "skyline.balance": { channel: "effects", frequency: 0, ms: 382, url: "/sounds/skyline.goldChime.mp3" },
+  "skyline.strain": { channel: "effects", frequency: 0, ms: 522, url: "/sounds/swing.vineCreak.mp3", volume: 0.7 },
+  "skyline.snap": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/cave.stoneCrack.mp3" },
   "skyline.sliver": { channel: "effects", frequency: 0, ms: 675, url: "/sounds/skyline.sliver.mp3", fallback: "arc_clank" },
   "hover.start": { channel: "effects", frequency: 0, ms: 475, url: "/sounds/hover.start.mp3" },
   "hover.crash": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/hover.crash.mp3" },

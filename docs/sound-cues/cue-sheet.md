@@ -5921,6 +5921,11 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `skyline.lifeLost` | effects | `skyline.lifeLost` | 481 |
 | `skyline.wideBlock` | effects | `skyline.wideBlock` | 388 |
 | `skyline.trim` | effects | `skyline.trim` | 671 |
+| `skyline.release` | effects | **unused** | 528 |
+| `skyline.heavy` | effects | **unused** | 160 |
+| `skyline.balance` | effects | **unused** | 382 |
+| `skyline.strain` | effects | **unused** | 522 |
+| `skyline.snap` | effects | **unused** | 528 |
 | `skyline.sliver` | effects | `skyline.sliver` | 675 |
 | `hover.start` | effects | `hover.start` | 475 |
 | `hover.crash` | effects | `hover.crash` | 388 |

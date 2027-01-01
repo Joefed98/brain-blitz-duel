@@ -18,6 +18,7 @@ import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, 
 import type { ArcadeGame } from "./engine";
 import { stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { ocBonus, ocWindow, type OcWindow } from "./overcharge";
+import { SKYLINE_REV_THROW, THR, throwGust, throwHookX as throwHookOf, throwInit, throwRoof, throwRulesOf, throwStep, throwWidth, THROW_RULES, type SkylineThrow, type ThrowLevel } from "./skylineThrow";
 
 /* ============================== Constants ============================== */
 
@@ -60,6 +61,8 @@ export interface SkylineBlock {
 export interface SkylineState extends BandFields, SkylineExpandFields {
   /** skylineRev 15 only: the planned pairs of floors and their supports (SKYLINE_REV_PAIRS). */
   pairs?: SkylinePairs;
+  /** skylineRev 16 only: the thrown floor (src/lib/arcade/skylineThrow.ts). */
+  thr?: SkylineThrow;
   /** Rev 14 counts all landed golds, with a second unit for a perfect. */
   perfectGold?: number;
   tick: number;
@@ -257,6 +260,12 @@ export function skylineCheckpoint(state: SkylineState): SkylineCheckpoint {
   if (state.perfectGold !== undefined) values.push(14, state.perfectGold);
   // skylineRev 15: the level, the pair in progress and its supports, last.
   if (state.pairs) values.push(15, state.pairs.lv, state.pairs.roof, state.pairs.bx, state.pairs.bw, state.pairs.flush);
+  // skylineRev 16: the crane, the floor in flight, the lean and the sway, last.
+  if (state.thr) {
+    const t = state.thr;
+    values.push(SKYLINE_REV_THROW, t.lv, t.i, t.fly, t.mode, t.ft, t.fx, t.fv, t.hang, t.side, t.ph, t.rate, t.reach, t.pass, t.mid, t.amp, t.sph, t.brace, t.both, t.pairs, t.snaps);
+    values.push(t.lean?.pull ?? 0, t.lean?.from ?? 0, t.lean?.hold ?? 0, t.floors.length);
+  }
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -464,6 +473,7 @@ function initRev2(seed: number): SkylineState {
 
 export const skylineRev2Game: ArcadeGame<SkylineState> = { ...skylineGame, init: initRev2 };
 export function skylineGameFor(rev?: number | null, level?: string | null): ArcadeGame<SkylineState> {
+  if (rev === SKYLINE_REV_THROW) return skylineThrowGameFor(level);
   if (rev === SKYLINE_REV_PAIRS) return skylinePairsGameFor(level);
   // Overcharge (29 Nov 2026): skylineRev 13, skylineRev 12's play at every level with one seeded 8 s window of double floors.
   if (rev === 14) {
@@ -526,7 +536,7 @@ export const skylineTallGame: ArcadeGame<SkylineState> = { ...skylineBandGame, i
 
 /** The view height (px) a stored round's skylineRev draws in. */
 export function skylineWorldHFor(rev?: number | null): number {
-  if (rev === SKYLINE_REV_EXPAND || rev === SKYLINE_REV_LIFT || rev === SKYLINE_REV_STD || rev === SKYLINE_REV_COUNT || rev === SKYLINE_REV_LIVES || rev === SKYLINE_REV_FLOORS || rev === 14 || rev === SKYLINE_REV_PAIRS || rev === SKYLINE_REV_OVERCHARGE) return SKYLINE_SKY_H;
+  if (rev === SKYLINE_REV_EXPAND || rev === SKYLINE_REV_LIFT || rev === SKYLINE_REV_STD || rev === SKYLINE_REV_COUNT || rev === SKYLINE_REV_LIVES || rev === SKYLINE_REV_FLOORS || rev === 14 || rev === SKYLINE_REV_PAIRS || rev === SKYLINE_REV_THROW || rev === SKYLINE_REV_OVERCHARGE) return SKYLINE_SKY_H;
   return rev === SKYLINE_REV_TALL || rev === SKYLINE_REV_TARGET || rev === SKYLINE_REV_STRICT ? SKYLINE_TALL_H : SKYLINE_WORLD_H;
 }
 
@@ -956,6 +966,7 @@ export function skylineShownMult(state: SkylineState, streak: number = state.str
 
 /** skylineRev 9's scored parts (null on every older revision). */
 export function skylineStdParts(state: SkylineState): StdPart[] | null {
+  if (state.thr) return skylineThrowParts(state);
   if (state.pairs) return skylinePairParts(state);
   if (state.expandRev !== SKYLINE_REV_STD) return null;
   const placed = state.placed;
@@ -1173,7 +1184,8 @@ export function skylineTolOf(state: Pick<SkylineState, "lvl" | "ladder" | "pairs
 }
 
 /** The blocks placed before gusts blow on this state (SKYLINE_WIND_FROM at Normal). */
-export function skylineWindFrom(state: Pick<SkylineState, "lvl" | "ladder" | "pairs">): number {
+export function skylineWindFrom(state: Pick<SkylineState, "lvl" | "ladder" | "pairs" | "thr">): number {
+  if (state.thr) return throwRulesOf(state.thr).gustFrom;
   const pair = skylinePairRulesOf(state);
   if (pair) return pair.windFrom ?? Number.MAX_SAFE_INTEGER;
   const r = levelRulesOf(state);
@@ -1723,6 +1735,121 @@ export function skylinePairsGameFor(level?: string | null): ArcadeGame<SkylineSt
       score: (s) => stdScore(skylinePairParts(s), Boolean(s.acted)),
     };
     skylinePairGames.set(key, game);
+  }
+  return game;
+}
+
+/* ================= The thrown floor (skylineRev 16, 1 Jan 2027, Joe's agreed design) ================= */
+
+/** skylineRev 16's parts: the height against the level's full line, and the floors laid flush, balanced or paired. */
+export const SKYLINE_V16_HEIGHT_MAX = 160;
+export const SKYLINE_V16_LEVEL_MAX = 40;
+/** Floors that count as level: wholly on the roof, sitting evenly over both edges, or paired (both floors of a settled pair). */
+export function skylineLevelFloors(t: Pick<SkylineThrow, "flush" | "both" | "pairs">): number {
+  return t.flush + t.both + t.pairs * 2;
+}
+function skylineThrowParts(state: SkylineState): StdPart[] {
+  const r = throwRulesOf(state.thr!);
+  const level = skylineLevelFloors(state.thr!);
+  return [
+    stdPart(SKYLINE_STD_SPEC_V16, "core", stdLine(SKYLINE_V16_HEIGHT_MAX, state.placed, r.fullFloors), `${state.placed} of ${r.fullFloors} floors`),
+    stdPart(SKYLINE_STD_SPEC_V16, "level", stdLine(SKYLINE_V16_LEVEL_MAX, level, r.fullLevel), `${level} of ${r.fullLevel} level floors`),
+  ];
+}
+const throwLines = (key: "fullFloors" | "fullLevel") => (["easy", "normal", "hard", "expert"] as const).map((l) => `${THROW_RULES[l][key]} on ${l[0]!.toUpperCase()}${l.slice(1)}`).join(", ").replace(/, ([^,]*)$/, " and $1");
+export const SKYLINE_STD_SPEC_V16: StdSpec = {
+  field: "skylineRev",
+  rev: SKYLINE_REV_THROW,
+  parts: [
+    { key: "core", label: "Height", max: SKYLINE_V16_HEIGHT_MAX, how: `an equal share for every floor that stands, all of it at ${throwLines("fullFloors")}` },
+    { key: "level", label: "Level floors", max: SKYLINE_V16_LEVEL_MAX, how: `for floors that sit wholly on the roof or evenly over both edges, and both floors of a pair that settles, all of it at ${throwLines("fullLevel")}` },
+  ],
+};
+/** skylineRev 16's height line at Normal. */
+export const SKYLINE_V16_BAND_CURVE = bandCurve([0, THROW_RULES.normal.fullFloors], [0, SKYLINE_V16_HEIGHT_MAX]);
+
+function isOverThrow(state: SkylineState): boolean {
+  return isOver(state);
+}
+
+function stepThrow(state: SkylineState, tapped: boolean): SkylineState {
+  if (isOverThrow(state)) return state;
+  const tick = state.tick + 1;
+  const s = throwStep(state.thr!, tick, state.placed, tapped);
+  // The buzzer waits for a floor in the air: it comes down as it would have, and counts.
+  if (tick >= SKYLINE_RUN_TICKS && s.t.mode > 0) {
+    for (let n = 1; n <= 240 && s.t.mode > 0; n++) {
+      const q = throwStep(s.t, tick + n, state.placed, false);
+      s.t = q.t;
+      s.up = q.up;
+      s.lost = q.lost;
+    }
+    if (s.up) s.t.marks = { ...s.t.marks, late: 1 };
+  }
+  const t = s.t;
+  const next: SkylineState = { ...state, tick, thr: t, acted: state.acted || s.acted ? 1 : 0 };
+  const show = t.fly >= 0 ? t.fly : t.i;
+  next.w = throwWidth(t.plan, show);
+  next.x = (t.mode > 0 ? t.fx : throwHookOf(t)) - (next.w >> 1);
+  next.dir = t.side;
+  if (s.up) {
+    next.placed = state.placed + 1;
+    next.perfects = skylineLevelFloors(t);
+    if (next.perfects > state.perfects) {
+      if (throwGust(t, state.placed, t.marks.drop)) next.gustPerfects = (state.gustPerfects ?? 0) + 1;
+      next.perfectTick = tick;
+      next.lastPerfect = tick;
+      next.streak = (state.streak ?? 0) + 1;
+      next.bestStreak = Math.max(state.bestStreak ?? 0, next.streak);
+    } else next.streak = 0;
+  }
+  if (t.floors !== state.thr!.floors) next.blocks = t.floors.map((f) => ({ x: f.l, w: f.r - f.l }));
+  if (s.lost) {
+    next.lives = state.lives! - 1;
+    next.livesLost = state.livesLost! + 1;
+    next.lostTick = tick;
+    next.lostX = t.marks.lostX - (t.marks.lostW >> 1);
+    next.lostW = t.marks.lostW;
+    if (next.lives <= 0) return { ...next, missed: true, endedTick: tick };
+  }
+  return tick >= SKYLINE_RUN_TICKS ? { ...next, endedTick: tick } : next;
+}
+
+const skylineThrowGames = new Map<string, ArcadeGame<SkylineState>>();
+/** skylineRev 16 at a level (Normal when none). */
+export function skylineThrowGameFor(level?: string | null): ArcadeGame<SkylineState> {
+  const key: ThrowLevel = isSkylineLevel(level) ? level : "normal";
+  let game = skylineThrowGames.get(key);
+  if (!game) {
+    game = {
+      ...skylineGame,
+      init: (seed: number): SkylineState => {
+        const thr = throwInit(seed, key);
+        const roof = throwRoof(thr);
+        const w = throwWidth(thr.plan, 1);
+        return {
+          ...init(seed),
+          rev: SKYLINE_REV,
+          streak: 0,
+          bestStreak: 0,
+          streakPoints: 0,
+          gustPerfects: 0,
+          blocks: [{ x: roof.l, w: roof.r - roof.l }],
+          w,
+          x: throwHookOf(thr) - (w >> 1),
+          dir: thr.side,
+          worldH: SKYLINE_SKY_H,
+          lives: THR.lamps,
+          livesLost: 0,
+          acted: 0,
+          thr,
+        };
+      },
+      step: stepThrow,
+      isOver: isOverThrow,
+      score: (s) => stdScore(skylineThrowParts(s), Boolean(s.acted)),
+    };
+    skylineThrowGames.set(key, game);
   }
   return game;
 }

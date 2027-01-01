@@ -52,6 +52,7 @@ import { RACING_CAR_HALF, RACING_KMH_AT_VMAX, RACING_LAP, RACING_ROAD_X, RACING_
 import { btEventCountdown, btMovesOf, type BtCourse, type BtState } from "@/lib/arcade/ballTrack";
 import { JUNC_BUILD_EVERY, JUNC_BUILDS, type JuncState } from "@/lib/arcade/junction";
 import type { RcState } from "@/lib/arcade/reactor";
+import { throwGust, throwTrue, THROW_HEAVY, THROW_WARN, type SkylineThrow } from "@/lib/arcade/skylineThrow";
 import { skylineEnded, skylineFlagAt, skylineGustAt, skylineShownMult, SKYLINE_REV_STD, SKYLINE_V9_STREAK_MAX, type SkylineState } from "@/lib/arcade/skyline";
 import { INK_BUCKET_H, INK_LIVE_PRE_CAP, inkBirdDx, inkBlockH, inkLiveNow, type InkState } from "@/lib/arcade/inkBridge";
 import { bubbleNearLine } from "@/lib/arcade/strategyFx";
@@ -1372,6 +1373,54 @@ export function skylinePerfectRate(streak: number): number {
   return 2 ** (Math.max(0, Math.min(7, streak - 1)) / 12);
 }
 
+/** How heavy a floor sounds: a light one rings, a stone one thuds low (the landing's pitch and volume). */
+const THROW_LAND = [[1.45, 0.5], [1, 0.75], [0.62, 1]] as const;
+/** The strain under an overhang: the steel groans as it starts and again, higher, as its time runs out (shares of it). */
+const THROW_GROANS = [0.5, 0.75, 0.9] as const;
+/** skylineRev 16, the thrown floor: everything reads the sim's own marks (skylineThrow.ts ThrowMarks). */
+function throwSounds(state: SkylineState, prev: SkylineState, t: SkylineThrow): void {
+  const q = t.marks;
+  const was = prev.thr!.marks;
+  const now = (k: "drop" | "land" | "flush" | "both" | "level" | "lean" | "snap" | "set" | "lost") => q[k] > was[k];
+  if (now("drop")) effectCue("skyline.release");
+  if (now("land")) {
+    const [rate, volume] = THROW_LAND[q.landK]!;
+    sfx("skyline.drop", "arc_clank", volume, rate, true, true);
+    if (q.landK === THROW_HEAVY) effectCue("skyline.heavy");
+    // A light tap in the hand as a floor comes down; a stone one is the longer buzz.
+    feel(q.landK === THROW_HEAVY ? "go" : "tick");
+  }
+  if (now("level")) {
+    // The pair settles: the one moment that rings.
+    effectCue("skyline.balance");
+    sfx("skyline.perfect", "correct", 1, skylinePerfectRate(state.streak ?? 1), false, true);
+    feel("success");
+  } else if ((now("flush") && throwTrue(t)) || now("both")) sfx("skyline.perfect", "correct", 0.8, skylinePerfectRate(state.streak ?? 1), false, true);
+  if (now("lean")) ownCue("skyline.sliver", "arc_clank", 0.5);
+  else if (t.lean && prev.thr!.lean && t.lean.from === prev.thr!.lean.from) {
+    const age = (tick: number) => (tick - t.lean!.from) / t.lean!.hold;
+    if (THROW_GROANS.some((g) => age(state.tick) >= g && age(prev.tick) < g)) effectCue("skyline.strain", 0, 0.9 + 0.4 * age(state.tick));
+  }
+  if (now("snap")) {
+    ownCue("skyline.trim", "arc_wood_knock", 0.9);
+    effectCue("skyline.snap");
+    feel("error");
+  }
+  if (now("set")) ownCue("skyline.wideBlock", "arc_pickup", 0.6);
+  if (now("lost") && !state.missed) {
+    ownCue("skyline.lifeLost", "arc_lose_life");
+    feel("impact");
+  }
+  if (state.missed && !prev.missed) {
+    sfx("skyline.miss", "arc_crash");
+    feel("impact");
+  }
+  // The wind: the sock turns as it is on its way, then it blows.
+  const gust = (s: SkylineState, ahead: number) => throwGust(s.thr!, s.placed, s.tick + ahead) !== 0;
+  if (gust(state, 0) && !gust(prev, 0)) effectCue("skyline.gust");
+  else if (gust(state, THROW_WARN) && !gust(prev, THROW_WARN)) effectCue("skyline.gustWarn");
+}
+
 export function skylineSounds(): GameSounds<SkylineState> {
   let prev: SkylineState | null = null;
   const finish = plaqueFinish("skyline");
@@ -1379,7 +1428,10 @@ export function skylineSounds(): GameSounds<SkylineState> {
     frame(state) {
       beginFrame("skyline", state);
       finish(skylineEnded(state));
-      if (prev && state.tick > prev.tick) {
+      if (prev?.thr && state.thr && state.tick > prev.tick) {
+        throwSounds(state, prev, state.thr);
+        if (skylineEnded(state) && !skylineEnded(prev)) later(state.missed ? TALLY_AFTER_CRASH_MS : 0, () => effectCue("skyline.endCount"));
+      } else if (prev && state.tick > prev.tick) {
         if (state.blocks.length > prev.blocks.length) {
           sfx("skyline.drop", "arc_clank", 0.8, 1, true);
           // Stage 2: the tock rises with the perfect streak (streak is absent on unstamped rounds: the base pitch).

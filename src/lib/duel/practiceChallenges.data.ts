@@ -455,12 +455,12 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("ricochet", "Moonlit summit", "Climb to the summit, 190 m up.", "C", "fullset", false, all(f("metres", "gte", 190)), "ricochet.scroll-keeper"),
   ch("ricochet", "Lantern lift", "Ride three sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 3))),
   ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 200))),
-  // High Rise (skyline; the pairs, skylineRev 15, 22 Dec 2026): five a floor, 200 at 40. Every Normal deal has six pairs or more.
-  ch("skyline", "Topping out", "Build all 40 floors.", "C", "fullset", false, all(f("blocks", "gte", 40)), "skyline.gold"),
-  ch("skyline", "Thirty perfect", "Make 30 perfect drops.", "C", "target", false, all(f("perfects", "gte", 30)), "skyline.perfects"),
-  ch("skyline", "Steady crane", "Make ten perfect drops in a row.", "C", "streak", false, all(f("bestStreak", "gte", 10))),
-  // skylineRev 15 ends a run at 40 floors, so the Skyscraper is the whole tower (61 before).
-  ch("skyline", "Skyscraper", "Build all 40 floors on Expert.", "E", "maxout", true, all(f("blocks", "gte", 40))),
+  // High Rise (skyline; the thrown floor, skylineRev 16, 1 Jan 2027): every deal's proved run is past 56 floors on Normal and
+  // 48 on Expert; `perfects` counts its level floors (flush, balanced or paired) and `pairs` the pairs that settled.
+  ch("skyline", "Topping out", "Build 40 floors.", "C", "target", false, all(f("blocks", "gte", 40)), "skyline.gold"),
+  ch("skyline", "Spirit level", "Lay 30 level floors.", "C", "target", false, all(f("perfects", "gte", 30)), "skyline.perfects"),
+  ch("skyline", "Steady crane", "Balance six pairs.", "C", "target", false, all(f("pairs", "gte", 6)), "skyline.steady-crane"),
+  ch("skyline", "Skyscraper", "Build 40 floors on Expert.", "E", "maxout", true, all(f("blocks", "gte", 40))),
   // Slice (slice): food 120 + combos 40 + golden fruit 20 + bread tickets 10 + dodges 10.
   ch("slice", "Mild", "Score 100 without cutting a chilli.", "C", "clean", false, all(sc("gte", 100), f("bombsHit", "eq", 0))),
   ch("slice", "Golden delicious", "Slice every golden fruit.", "C", "fullset", false, all(f("goldenSliced", "gte", "@goldenDealt"), f("goldenDealt", "gte", 1))),

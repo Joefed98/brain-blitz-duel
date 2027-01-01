@@ -1920,3 +1920,16 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
   eases where it used to cut. One line at the top always says what to do.
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
+
+## High Rise, the thrown floor (1 Jan 2027): `skylineRev` 16
+
+Joe passed the prototype (`docs/design/mockups-dec-2026/clips-dec31/high-rise/`) and asked for two fixes: leaning on purpose was
+worth only a floor, and the wind hardly mattered. The pin `skylinePreThrow` deals skylineRev 15. Rules, numbers and the players'
+table: `docs/arcade-standard/skyline.md` "skylineRev 16". Proof: `scripts/skyline-throw-check.ts`.
+
+- **Why leaning pays now:** a pair widens the roof and the building steps in every ten floors or so, so width keeps having to be won
+  back; a wide roof takes an early throw at full swing. Worth 7 to 15 floors to the made-up master.
+- **Why the wind matters now:** it pushes a floor for its whole fall, harder with height and on light floors. Ignoring it costs the
+  master 7 to 11 floors.
+- The crane waits 3 s after a miss, and an overhang's time waits with it, so a miss never costs the overhang as well.
+- A floor in the air at the buzzer comes down and counts: the last throw is always worth making.

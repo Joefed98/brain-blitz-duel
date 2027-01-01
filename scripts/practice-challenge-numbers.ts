@@ -37,7 +37,6 @@ import { TILT_LEVELS_V15, TILT_V15_PAR } from "../src/lib/arcade/tiltPlates";
 import { SWING_RACE_OF, SWING_RACE_STD_SPEC } from "../src/lib/arcade/swingRace";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_AGREED_NORMAL, CLAY_QUICK_FULL_TICKS } from "../src/lib/arcade/clayShoot";
-import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { FR_JUGGLE_OF } from "../src/lib/arcade/fragile";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS } from "../src/lib/arcade/snake";
@@ -234,9 +233,10 @@ function expectations(): Record<string, Expect> {
     // ricoRev 9 (22 Dec 2026, the race): the summits of Normal and Hard, the lantern rides counted themselves.
     "ricochet.scroll-keeper": { say: [[190, MOON_RACE_LEVELS.normal.summit / 40]] },
     "ricochet.moonwalker": { th: [[200, MOON_RACE_LEVELS.hard.summit / 40]] },
-    "skyline.gold": { say: [[40, SKY15.floors]] },
-    "skyline.steady-crane": { say: [[10, SKYLINE_V9_STREAK_MAX]] },
-    "skyline.skyscraper": { say: [[40, SKY15.floors]] },
+    // skylineRev 16 (1 Jan 2027): no last floor; every dealt tower's proved run is past these (were 40 of SKY15.floors, 10 of SKYLINE_V9_STREAK_MAX).
+    "skyline.gold": {},
+    "skyline.steady-crane": {},
+    "skyline.skyscraper": {},
     "slice.combo-chef": { say: [[110, SLICE_V12_COMBO_FULL]] },
     "slice.golden-delicious": { th: [[1, 1]] },
     "orbit.slingshot": { say: [[4, ORBIT_RACE_LEVELS.normal.moons]] },

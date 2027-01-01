@@ -34,7 +34,8 @@ import { BINTOSS_REV_STRICT } from "./binToss";
 import { BINTOSS_REV_FLICK, SW11_BAND_CURVE, SW12_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
-import { SKYLINE_REV_PAIRS, SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V15, SKYLINE_V15_BAND_CURVE } from "./skyline";
+import { SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V16, SKYLINE_V16_BAND_CURVE } from "./skyline";
+import { SKYLINE_REV_THROW } from "./skylineThrow";
 import { HOVER_REV_STRICT } from "./hover";
 import { HR_V16_BAND_CURVE, HOVER_RACE_STD_SPEC, HOVER_REV_RACE } from "./hoverRace";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
@@ -201,7 +202,8 @@ export const LIVE_BANDS = {
   // perfect streak at 5 in a row and gold blocks at 2 of the 5; the block-width ladder at the other levels (own lines).
   // skylineRev 13 (Overcharge, 29 Nov 2026): skylineRev 12's play and lines, with one seeded 8 s window where floors count twice.
   // skylineRev 15 (22 Dec 2026): the pairs of floors; five points a floor, 200 at 40.
-  skyline: { field: "skylineRev", rev: SKYLINE_REV_PAIRS, curve: SKYLINE_V15_BAND_CURVE, strictRev: SKYLINE_REV_STRICT, std: SKYLINE_STD_SPEC_V15 },
+  // skylineRev 16 (1 Jan 2027): the thrown floor; the height on a straight line to 160, then the level floors.
+  skyline: { field: "skylineRev", rev: SKYLINE_REV_THROW, curve: SKYLINE_V16_BAND_CURVE, strictRev: SKYLINE_REV_STRICT, std: SKYLINE_STD_SPEC_V16 },
   junction: { field: "junctionRev", rev: JUNC_REV_BAND, curve: JUNC_BAND_CURVE },
   // brkRev 11 (the arcade scoring standard): the bricks' straight line to 140; clear 10, speed 20 and gold 30 on top (the help says so).
   // brkRev 12 (the Retro overhaul, 15 Nov 2026): the 9-row wall, its core on the board's 81 bricks.
