@@ -1448,9 +1448,11 @@ function throwSounds(state: SkylineState, prev: SkylineState, t: SkylineThrow): 
   if (now("land")) {
     const [rate, volume] = THROW_LAND[q.landK]!;
     sfx("skyline.drop", "arc_clank", volume, rate, true, true);
-    if (q.landK === THROW_HEAVY) effectCue("skyline.heavy");
-    // A light tap in the hand as a floor comes down; a stone one is the longer buzz.
-    feel(q.landK === THROW_HEAVY ? "go" : "tick");
+    // A light tap in the hand as a floor comes down; a stone one thuds and is the longer buzz.
+    if (q.landK === THROW_HEAVY) {
+      effectCue("skyline.heavy");
+      feel("go");
+    } else feel("tick");
   }
   if (now("level")) {
     // The pair settles: the one moment that rings.

@@ -10,9 +10,12 @@
  *  5. The end and the score; 6. the replay (deterministic, tamper-proof, whole numbers).
  *  7. Three strengths of player on dealt towers: the gaps, what leaning is worth and what the wind costs.
  *  8. The roof and the hanging floor are drawn where they collide; 9. the words.
+ *  10. Every older stamp: 150 runs recorded before skylineRev 16 (skyline-throw-legacy-record.ts) grade and play tick by tick as they did.
  *
- *   bun scripts/skyline-throw-check.ts [--full] [--part=rules|deal|players]
+ *   bun scripts/skyline-throw-check.ts [--full] [--part=rules|deal|players|legacy]
  */
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { createCanvas } from "@napi-rs/canvas";
 import {
   skylineCheckpoint, skylineEnded, skylineGameFor, skylineLevelFloors, skylineStands, skylineStdParts, SKYLINE_REV_PAIRS, SKYLINE_RUN_TICKS, SKYLINE_STD_SPEC_V16, type SkylineState,
@@ -31,6 +34,7 @@ import { skylineRunSummary } from "../src/lib/duel/skylineSummary";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { SKYLINE_PICTURE_NORMAL } from "../src/lib/levels/pictures/retro-action/skyline";
 import { ACTION_LEVELS, graded } from "./action-gameplay-lib";
+import { LEGACY_DEALS, legacyOutcome, SKYLINE_THROW_LEGACY, type ThrowLegacyRun } from "./skyline-throw-legacy-record";
 import { HANDS, playThrow } from "./skyline-throw-players";
 import { throwOracle, throwProof, throwPuzzle, THROW_SETTLE } from "./skyline-throw-deal";
 
@@ -311,6 +315,19 @@ if (part("players"))
     ok(master - windless >= 4, `players: ${level}: not allowing for the wind costs a master four floors or more (${say})`);
     ok(points < 130, `players: ${level}: a good, steady player is well short of the top (${points.toFixed(0)})`);
   }
+
+/* 10. Older stamps. */
+if (part("legacy")) {
+  const { runs } = JSON.parse(gunzipSync(readFileSync(SKYLINE_THROW_LEGACY)).toString()) as { runs: ThrowLegacyRun[] };
+  for (const [rev, level] of LEGACY_DEALS) {
+    const own = runs.filter((r) => ((r.puzzle as { skylineRev?: number }).skylineRev ?? null) === rev && ((r.puzzle as { level?: string }).level ?? "normal") === level);
+    const same = own.filter((r) => {
+      const now = legacyOutcome(r.puzzle, r.raw);
+      return now.score === r.score && now.tick === r.tick && now.extra === r.extra && now.states === r.states;
+    }).length;
+    ok(own.length === 5 && same === 5, `legacy: skylineRev ${rev ?? "none"} ${level}: ${same} of ${own.length} recorded runs grade and play as before`);
+  }
+}
 
 for (const f of failures) console.log(`FAIL ${f}`);
 console.log(`skyline-throw-check${PART ? ` (${PART})` : ""}: ${checks - failures.length} passed, ${failures.length} failed`);
