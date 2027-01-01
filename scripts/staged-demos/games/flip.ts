@@ -19,7 +19,7 @@ const SAY: Record<Kind, [say: string, place: number, ok: (now: FrState, was: FrS
   leap: ["Tap a surface to leap to it", 1, (s, was) => s.leaps > was.leaps],
   late: ["Leave late for a kick of speed", 2, (s, was) => s.lates > was.lates],
   ring: ["Run on crystal to fill the ring", 3, (s, was) => s.charge > was.charge],
-  smash: ["Ring full: tap cracked rock to smash it", 4, (s, was) => s.smashes > was.smashes],
+  smash: ["Ring full: smash the cracked rock", 4, (s, was) => s.smashes > was.smashes],
   slide: ["Hold his own surface to slide", 5, (s, was) => s.under !== was.under],
 };
 

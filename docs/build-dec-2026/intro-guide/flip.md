@@ -37,7 +37,7 @@ Normal deal, 15.5 s, then loops. One recording on `flipRev` 19, played in clips.
 | 1 | 2.9 | Tap a surface to leap to it | Taps surfaces; the Captain leaps to each one touched |
 | 2 | 3.2 | Leave late for a kick of speed | Waits for the last stride, then taps |
 | 3 | 3.2 | Run on crystal to fill the ring | Rests; the ring fills |
-| 4 | 3.5 | Ring full: tap cracked rock to smash it | Taps the cracked wall's surface |
+| 4 | 3.5 | Ring full: smash the cracked rock | Taps the cracked wall's surface |
 | 5 | 2.7 | Hold his own surface to slide | Holds the surface he is on until the bar is past |
 
 Script: `scripts/staged-demos/games/flip.ts` (the cave's proved best run, made with real touches).
