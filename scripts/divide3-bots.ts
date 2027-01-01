@@ -4,12 +4,13 @@
  * decide, how well they guess, how many routes they picture, how exactly they turn and how much they dare. They say how the
  * rules pay, not how it feels under a thumb. Every run is encoded as the phone does and scored by the server's replay.
  *
- *   bun scripts/divide3-bots.ts [rounds=24] [levels] [players] [--from=0]    # the table, on the level's dealt seeds
+ *   bun scripts/divide3-bots.ts [rounds=24] [levels] [players] [--from=1000]    # the table, on the boards each level deals first (or on seeds from there on)
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   divide3Advance, divide3CanGo, divide3Init, divide3Next, divide3Score, divide3StdParts, divide3Thaw, divide3X, divide3Y, DIVIDE3_BEACON, DIVIDE3_CAGE, DIVIDE3_CAGES, DIVIDE3_CUTS_MAX, type Divide3State,
 } from "../src/lib/arcade/divide3";
+import { divide3DealAt } from "../src/lib/duel/divide3Deal.server";
 import type { Level } from "../src/lib/levels/levels";
 
 export interface Divide3Bot {
@@ -312,9 +313,9 @@ if (import.meta.main) {
     console.log(JSON.stringify(jobs.map(([level, who, seed]) => divide3Row(level, who, seed, DIVIDE3_BOTS[who]))));
   } else {
     const [rounds = "24", levels = "easy,normal,hard,expert", who = Object.keys(DIVIDE3_BOTS).join()] = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-    const from = Number(process.argv.find((a) => a.startsWith("--from="))?.slice(7) ?? 1000);
+    const from = Number(process.argv.find((a) => a.startsWith("--from="))?.slice(7) ?? -1);
     const t0 = Date.now();
-    const seeds = Object.fromEntries(levels.split(",").map((l) => [l, Array.from({ length: Number(rounds) }, (_, i) => from + i)])) as Record<Level, number[]>;
+    const seeds = Object.fromEntries(levels.split(",").map((l) => [l, Array.from({ length: Number(rounds) }, (_, i) => (from < 0 ? divide3DealAt(i, l as Level) : from + i))])) as Record<Level, number[]>;
     const rows = await divide3Rows(seeds, who.split(",") as Divide3BotName[]);
     console.log(divide3Table(rows));
     console.log(`${rows.length} rounds in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

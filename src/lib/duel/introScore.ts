@@ -222,7 +222,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     sender: "Sink the ships, most of it with their own missiles, and keep the domes up. Up to {max}.",
     swallow: "Eat worlds, skim six bigger than you, then swallow the sun, fast. Up to {max}.",
     flail: "Wreck every ship; bonuses for big swings, shields kept and speed. Up to {max}.",
-    divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
+    divide: "Big cuts pay most; cages, gold beacons, time and lives left add more. Up to {max}.",
     reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",
     // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.
     outpost: "Destroy every enemy, keep your hearts and win waves you called early. Up to {max}.",

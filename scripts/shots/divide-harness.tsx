@@ -10,7 +10,7 @@ import { DivideIntroExample, DivideReveal, DivideStage } from "../../src/puzzles
 import type { PuzzleData } from "../../src/lib/duel/types";
 import { arcadeClockEnded, arcadeMsRemaining } from "../../src/lib/arcade/clock";
 import { TICK_MS } from "../../src/lib/arcade/engine";
-import { DIVIDE_RUN_TICKS } from "../../src/lib/arcade/divide";
+import { DIVIDE3_RUN_TICKS as DIVIDE_RUN_TICKS } from "../../src/lib/arcade/divide3";
 
 interface DivideHarness {
   mode: "stage" | "reveal" | "intro";
@@ -46,7 +46,7 @@ function Page() {
             <div>{H.verdict ?? ""}</div>
           </div>
           <div style={{ display: "flex", flex: 1, minHeight: 0, marginTop: 6 }}>
-            <DivideReveal puzzle={puzzle} myAnswer={H.answer ?? ""} myCorrect={false} myReactionAvgMs={null} timeLimitMs={63_000} />
+            <DivideReveal puzzle={puzzle} myAnswer={H.answer ?? ""} myCorrect={false} myReactionAvgMs={null} timeLimitMs={78_000} />
           </div>
           <div data-standin="buttons" style={{ height: 44, marginTop: 10, flexShrink: 0, display: "flex", gap: 10 }}>
             <div style={{ flex: 1, background: "#101A33" }} />

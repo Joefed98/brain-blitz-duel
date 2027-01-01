@@ -2164,7 +2164,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // The Divide (divideRev 1, Joulz, 19 Dec 2026): the swipe log replayed on the stored seed at the stored level.
+    // The Divide (divideRev 1 to 3, Joulz): the swipe log replayed on the stored seed at the stored level.
     case "divide": {
       const replayStart = performance.now();
       const run = replayDivideRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.divideRev);
@@ -2182,7 +2182,8 @@ function gradeUnderRev(
         beacons: run.beacons,
         chainPts: run.chainPts,
         loops: run.loops.length,
-        ...(puzzle.divideRev >= 2 ? { deep: run.loops.filter((l) => l.chain > 0).length } : {}),
+        ...(puzzle.divideRev === 2 ? { deep: run.loops.filter((l) => l.chain > 0).length } : {}),
+        ...(puzzle.divideRev >= 3 ? { cages: run.cages, saves: run.saves, biggest: run.biggest } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,

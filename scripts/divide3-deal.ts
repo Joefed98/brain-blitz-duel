@@ -16,7 +16,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { divide3Score } from "../src/lib/arcade/divide3";
 import { divideCheckpoint, divideGameFor, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_REV_CAGE, type DivideCheckpoint } from "../src/lib/arcade/divide";
 import { encodeDivideRun, replayDivideRun, type DivideResult } from "../src/lib/duel/divide";
-import { DIVIDE3_DEAL_SIZE, divide3HashSeed } from "../src/lib/duel/divide3Deal.server";
+import { DIVIDE3_DEAL_SIZE, divide3DealAt, divide3HashSeed } from "../src/lib/duel/divide3Deal.server";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { divide3Prove } from "./divide3-oracle";
 
@@ -50,6 +50,18 @@ export function unpackRun(run: readonly number[]): ArcadeInputEvent[] {
   return run.map((v) => ({ t: (t += v >> 3), k: 11, a: v & 7, b: 0, c: 0, d: 0 }));
 }
 export const divide3Witness = (): Record<Level, Divide3Witness> => JSON.parse(gunzipSync(readFileSync(WITNESS)).toString("utf8"));
+
+let proofs: Map<string, number[]> | null = null;
+/** A dealt board's stored run of 200, through the server's replay (any other seed: proved afresh). */
+export function divide3Proof(seed: number, level: Level): ReturnType<typeof divide3Served> & { events: ArcadeInputEvent[] } {
+  if (!proofs) {
+    const w = divide3Witness();
+    proofs = new Map(LEVELS.flatMap((l) => w[l].runs.map((run, i) => [`${l}${divide3DealAt(i, l)}`, run] as const)));
+  }
+  const kept = proofs.get(`${level}${seed}`);
+  const events = kept ? unpackRun(kept) : divide3Prove(seed, level, 120).events;
+  return { ...divide3Served(seed, level, events), events };
+}
 
 function prove(level: Level, from: number, step: number, count: number): [number, number[] | null][] {
   const out: [number, number[] | null][] = [];

@@ -17,7 +17,7 @@ import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 export type { DividePuzzleData } from "./types";
 import type { DividePuzzleData } from "./types";
 
-/** The round's clock: the 60 s run + 3 s, as the other arcade games (kept in types.ts with the other clocks). */
+/** The round's clock: divideRev 3's 75 s run + 3 s (kept in types.ts with the other clocks). */
 export { DIVIDE_TIME_MS } from "./types";
 
 /** A stored puzzle read as The Divide's, or null. */
@@ -58,6 +58,10 @@ export interface DivideResult extends FlatReplay<DivideState, DivideCheckpoint> 
   beacons: number;
   chainPts: number;
   loops: readonly DivideLoop[];
+  /** divideRev 3: sparks caged, cuts brought home alight, and the biggest cut (percent). Absent before it. */
+  cages?: number;
+  saves?: number;
+  biggest?: number;
   parts: StdPart[];
 }
 
@@ -74,6 +78,9 @@ export function replayDivideRun(seed: number, raw: string, level?: Level | null,
     beacons: s.beacons,
     chainPts: s.chainPts,
     loops: s.loops,
+    ...(isDivide3(s)
+      ? { cages: (s as Divide3State).cages, saves: (s as Divide3State).saves, biggest: dividePct(s.loops.reduce((n, l) => Math.max(n, l.n), 0), divideFieldOf(s)) }
+      : {}),
     parts: divideStdParts(s) ?? [],
   };
 }
@@ -102,7 +109,12 @@ export function divideRunSummary(seed: number, raw: string, level?: Level | null
       const p = s.pops[s.pops.length - 1];
       if (p && p.k === 3) nearMarks.push({ tick: s.tick, x: p.x, y: p.y });
     }
-    if (s.cuts > cuts && s.cut) cutMarks.push({ tick: s.tick, x: s.cut.x, y: s.cut.y });
+    if (s.cuts > cuts) {
+      // divideRev 3 can lose a life on your own land (the patrol), with no wire to mark.
+      const hit = isDivide3(s) ? (s as Divide3State).hit : null;
+      if (hit) cutMarks.push({ tick: s.tick, x: hit.x >> 8, y: hit.y >> 8 });
+      else if (s.cut) cutMarks.push({ tick: s.tick, x: s.cut.x, y: s.cut.y });
+    }
     nears = s.nears;
     cuts = s.cuts;
   }, rev);

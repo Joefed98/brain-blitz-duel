@@ -71,7 +71,7 @@ import { BF_CASCADE_SPEC, BLOCKFALL_REV_CASCADE } from "./blockfall";
 import { STORM_REV_THREE, STORM_STD_SPEC_V3 } from "./storm";
 import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V3 } from "./chargebank2";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
-import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
+import { DIVIDE_REV_CAGE, DIVIDE_STD_SPEC_V3 } from "./divide3";
 import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
 import { BOLT_REV_DEALT, ONEBOLT2_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
@@ -397,7 +397,8 @@ export const LIVE_BANDS = {
   // bastionRev 8 (22 Dec 2026, Joe's agreed gameplay): River Valley; armour and the base's health, rooms' Normal here.
   bastion: { field: "bastionRev", rev: BASTION_REV_PARTS, curve: stdCoreCurve(BASTION_STD_SPEC_V9.normal), std: BASTION_STD_SPEC_V9.normal, born: true },
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): born on the arcade scoring standard at divideRev 1.
-  divide: { field: "divideRev", rev: DIVIDE_REV_DEEP, curve: stdCoreCurve(DIVIDE_STD_SPEC_V2), std: DIVIDE_STD_SPEC_V2, born: true },
+  // divideRev 3 (1 Jan 2027): big cuts, cages, gold beacons, time and lives left.
+  divide: { field: "divideRev", rev: DIVIDE_REV_CAGE, curve: stdCoreCurve(DIVIDE_STD_SPEC_V3), std: DIVIDE_STD_SPEC_V3, born: true },
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): born on the arcade scoring standard at rev 1.
   onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT2_STD_SPEC), std: ONEBOLT2_STD_SPEC, born: true },
   hitme: { field: "hitRev", rev: HIT_REV_DEALT, curve: stdCoreCurve(HITME_STD_SPEC_V2), std: HITME_STD_SPEC_V2, born: true },

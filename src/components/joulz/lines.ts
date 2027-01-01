@@ -3,7 +3,7 @@
  * keeps the reveal's own line: that is where the stored result does not hold the signed line's fact (what struck you in
  * The Storm; whether Circuit Duel's last spark went to the break or off the board).
  */
-import { DIVIDE_BEACONS, DIVIDE_LIVES } from "@/lib/arcade/divide";
+import { DIVIDE_BEACONS, DIVIDE_LIVES, DIVIDE_REV_CAGE } from "@/lib/arcade/divide";
 import { puzzleLevel } from "@/lib/levels/levels";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { WIN_SCORE } from "@/lib/roundEnd/types";
@@ -30,6 +30,12 @@ export function circuitBoxLine(run: StoredRun): string | null {
 export function divideBoxLine(run: StoredRun): string | null {
   const pct = figure(run, "pct");
   if (!Number.isFinite(pct)) return null;
+  // divideRev 3 ends the moment three quarters is yours: that is its win.
+  if (figure(run, "divideRev") >= DIVIDE_REV_CAGE) {
+    const cages = figure(run, "cages");
+    if (run.extra["won"] === true) return cages > 0 ? `${pct}% claimed. ${cages} spark${cages === 1 ? "" : "s"} caged.` : `${pct}% claimed.`;
+    return figure(run, "cuts") >= DIVIDE_LIVES ? `Out of lives. You held ${pct}%.` : `${pct}% held at the buzzer.`;
+  }
   if (run.score >= WIN_SCORE) return figure(run, "beacons") >= DIVIDE_BEACONS ? `${pct}% claimed. All beacons held.` : `${pct}% claimed.`;
   return figure(run, "cuts") >= DIVIDE_LIVES ? `Wire cut. You kept ${pct}%.` : `${pct}% held at the buzzer.`;
 }

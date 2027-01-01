@@ -500,7 +500,7 @@ export function divide3Line(s: Pick<Divide3State, "owned">, cell: number, dir: n
   return null;
 }
 
-/** The cuts' full figure: three cuts of a quarter of the field. */
+/** The cuts' full figure: about two cuts of a quarter of the field, or three of a fifth. */
 export const DIVIDE3_UNITS_FULL = 1200;
 /** What a cut of `cells` is worth: its percent of the field, squared (a quarter of it is 625). */
 export function divide3CutUnits(cells: number, field: number): number {
@@ -1015,7 +1015,7 @@ export const DIVIDE_STD_SPEC_V3: StdSpec = {
   field: "divideRev",
   rev: DIVIDE_REV_CAGE,
   parts: [
-    { key: "core", label: "Cuts", max: DIVIDE3_CUTS_MAX, of: DIVIDE3_UNITS_FULL, item: "unit", how: "a cut counts its size squared, so twice the land pays four times as much; full at three cuts of a quarter of the board" },
+    { key: "core", label: "Cuts", max: DIVIDE3_CUTS_MAX, of: DIVIDE3_UNITS_FULL, item: "unit", how: "a cut counts its size squared, so twice the land pays four times as much; two cuts of a quarter of the board fill it" },
     { key: "cages", label: "Cages", max: DIVIDE3_CAGE * DIVIDE3_CAGES, of: DIVIDE3_CAGES, item: "spark", how: `${DIVIDE3_CAGE} for each spark you cage, the first ${DIVIDE3_CAGES}` },
     { key: "beacons", label: "Gold beacons", max: 3 * DIVIDE3_BEACON, of: 3, item: "beacon", how: `${DIVIDE3_BEACON} for each of the three gold beacons you take` },
     { key: "time", label: "Time", max: DIVIDE3_TIME_MAX, of: 1, item: "run", how: `claim three quarters: full by ${DIVIDE3_TIME_FULL / 60} seconds, to 0 at the buzzer` },

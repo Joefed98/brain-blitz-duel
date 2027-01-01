@@ -341,6 +341,8 @@ export function puzzleTimeLimitMs(puzzle: PuzzleData | undefined): number {
   if (typeof own === "number" && own > 0) return own;
   // Hover before the flight race (hoverRev 16, 22 Dec 2026) stored no clock of its own: those rounds keep their 63 s.
   if (puzzle.type === "hover") return 63_000;
+  // The Divide before divideRev 3 (75 s, 1 Jan 2027) ran 60 s: those stored rounds keep their 63 s.
+  if (puzzle.type === "divide" && puzzle.divideRev < 3) return 63_000;
   return STORED_CLOCK_MS[puzzle.type] ?? typeTimeLimitMs(puzzle.type);
 }
 
