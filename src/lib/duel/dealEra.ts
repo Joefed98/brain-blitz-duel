@@ -558,6 +558,8 @@ export const DEAL_PINS = {
   newGamesPrePolish: { texts: false },
   /** downhill.server.ts: Downhill downhillRev 4 (the clean run), before downhillRev 5 (the race, 31 Dec 2026). Checks written for downhillRev 4 pin it. */
   downhillPreRace: { texts: true },
+  /** arcade.server.ts: Meteor snakeRev 18 (the bright tail and its loops), before snakeRev 19's rush (31 Dec 2026). snakePreLoops wins over it. */
+  snakePreRush: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

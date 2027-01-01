@@ -167,6 +167,7 @@ import { FLIP_V17_DEAL } from "../src/lib/duel/flipDealV17.server";
 import { swerveDealSeedV5 } from "@/lib/duel/swerveDealV5.server";
 import { encodeSnakeRun, replaySnakeRun } from "@/lib/duel/snake";
 import { SNAKE18_DEALS } from "@/lib/duel/snakeDealV18.server";
+import { SNAKE19_DEALS } from "@/lib/duel/snakeDealV19.server";
 import { encodeSteadyRun, replaySteadyRun } from "@/lib/duel/steady";
 import { encodeSwerveRun, replaySwerveRun } from "@/lib/duel/swerve";
 import { wavCheckpoint, wavefrontGame, wavefrontGameFor, WAV_REV } from "@/lib/arcade/wavefront";
@@ -1971,6 +1972,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hover/skim-${lv}`, game: hoverSkimGameFor(lv), checkpoint: hoverSkimCheckpoint, mode: "events" as const, rate: 200, encode: encodeHoverSkimRun, replay: (seed: number, raw: string) => replayHoverSkimRun(seed, raw, lv), seedFor: (n: number) => HOVER17_DEALS[lv][n % HOVER17_DEALS[lv].length]![0] })),
   // Downhill downhillRev 5 (31 Dec 2026, the race) at every level on its proved deal, with the par dealt beside the seed, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `downhill/race5-${level}`, game: downhillGameFor(level, 5), gameFor: (seed: number) => downhillGameFor(level, 5, downhill5Par(level, seed)), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 5, downhill5Par(level, seed)), seedFor: (n: number) => downhill5DealRow(level, n)[0]! })),
+  // Meteor snakeRev 19 (31 Dec 2026, the rush): turns at each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `snake/rush-${lv}`, game: snakeGameFor(19, lv), checkpoint: snakeCheckpoint, mode: "events" as const, rate: 60, encode: encodeSnakeRun, replay: (seed: number, raw: string) => replaySnakeRun(seed, raw, 19, lv), seedFor: (n: number) => SNAKE19_DEALS[lv][n % SNAKE19_DEALS[lv].length]! })),
   // Charge & Bank bankRev 4 (1 Jan 2027, the beat and the catch), each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `chargebank/v4-${level}`, game: chargebankGameOf(level, 4), checkpoint: cb4Checkpoint, mode: "events" as const, rate: 12, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, level, undefined, 4), seedFor: (n: number) => chargebank4DealSeed(n, level) })),
 ];

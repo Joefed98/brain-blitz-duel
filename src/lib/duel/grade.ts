@@ -70,6 +70,7 @@ import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_R
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
 import { isSnakeLoops, snakeLoopsParts } from "@/lib/arcade/snakeLoops";
+import { isMeteorRush, meteorRushParts } from "@/lib/arcade/meteorRush";
 import { decodeBreakerRun, replayBreakerRun } from "./breaker";
 import { breakerStdParts, brk16Bricks, brkArcParts, brkGoldDealt, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
 import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
@@ -1636,6 +1637,17 @@ function gradeUnderRev(
               loops: run.state.lp.captures,
               emptyLoops: run.state.lp.empties,
               allIn: run.state.lp.done === 1,
+              recoveriesUsed: run.state.graceUsed ?? 0,
+            }
+          : {}),
+        // snakeRev 19 (31 Dec 2026, the rush): the two parts' points, the skims and what else the run did.
+        ...(isMeteorRush(run.state)
+          ? {
+              ...Object.fromEntries((meteorRushParts(run.state) ?? []).map((p) => [`part_${p.key}`, p.points])),
+              goldStars: run.state.goldsEaten ?? 0,
+              skims: run.state.ru.skims,
+              warps: run.state.warpsUsed ?? 0,
+              allIn: run.state.ru.done === 1,
               recoveriesUsed: run.state.graceUsed ?? 0,
             }
           : {}),

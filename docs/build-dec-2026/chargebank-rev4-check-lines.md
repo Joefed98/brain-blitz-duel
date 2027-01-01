@@ -44,8 +44,8 @@ The dealt entry is bankRev 4's; the one it replaces is kept under another name.
 ## `scripts/deal-identity-check.ts` and `scripts/deal-identity-lib.ts`
 
 ```diff
-- ok(names.size === 236, `236 era switches (${names.size})`);
-+ ok(names.size === 237, `237 era switches (${names.size})`);
+- ok(names.size === 237, `237 era switches (${names.size})`);
++ ok(names.size === 238, `238 era switches (${names.size})`);
 ```
 
 `POST_RECORDING_PINS` gains `"chargebankPreCatch"` at its end.
@@ -55,8 +55,8 @@ The dealt entry is bankRev 4's; the one it replaces is kept under another name.
 The new stamp's sounds are their own, with a success (a catch or a last-moment bank) and an impact (a wipe), as the older stamps' have.
 
 ```diff
-- const FEEL = { success: 35, error: 16, impact: 60, tick: 10, go: 2, celebrate: 9 };
-+ const FEEL = { success: 36, error: 16, impact: 61, tick: 10, go: 2, celebrate: 9 };
+- const FEEL = { success: 35, error: 16, impact: 60, tick: 11, go: 2, celebrate: 9 };
++ const FEEL = { success: 36, error: 16, impact: 61, tick: 11, go: 2, celebrate: 9 };
 ```
 
 ## Added, with nothing taken away
