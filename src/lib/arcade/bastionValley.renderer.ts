@@ -467,7 +467,11 @@ function paintWords(ctx: Ctx, state: ValleyState, aim: Aimed | null): void {
     const r = valleyTankRects(t);
     const right = r.cx < W / 2;
     const x = right ? r.hull[2] + 58 : r.hull[0] - 58;
-    const y = (r.hull[1] + r.hull[3]) / 2;
+    const middle = (r.hull[1] + r.hull[3]) / 2;
+    // The sight extends 23 units and the three labels span 54. Keep the
+    // crosshair clear when the player leads a tank into the key.
+    const crowded = Math.abs(state.aimX - x) < 80 && Math.abs(state.aimY - middle) < 52;
+    const y = crowded ? middle + (state.aimY <= middle ? 54 : -54) : middle;
     if (VALLEY_KINDS.shot[t.kind]! > 0) say("Silence cannon", x, y - 18, PART_LOOK.turret.color, 12);
     say("Damage hull", x, y, PART_LOOK.hull.color, 12);
     say("Cut tracks", x, y + 18, PART_LOOK.tracks.color, 12);
