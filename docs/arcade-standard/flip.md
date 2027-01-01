@@ -70,6 +70,17 @@ The time and the time to spare are of the runs that got home.
 **What each skill is worth** to the master on Normal (73.4 s with everything): without the late leap 78.9 s, without planning for the charge 78.5 s, without the slide
 79.2 s, and keeping off crystal 82.6 s.
 
+**Beside the prototype** ([the sheet](../design/roofbound-sprint-jan-2027/beside-the-prototype.jpg), 375 × 667 and 390 × 844). The cave, its materials, the dangers and the
+Captain are the prototype's. What is different:
+
+- A full charge stays until he leaps at cracked rock (Joe's one change), and the ring round him says how full it is; the prototype had none.
+- His speed stands at the top of the cave, with a small track and flag under it. The header shows the score in practice, and the strip with everyone on it in a room; the
+  prototype's header had the track alone.
+- "Last stride" shows the moment a late leap pays. Crystal goes from dull to bright along a vein, and is white hot under a dash.
+- Cracked rock glows blue when the charge is full. Low bars have yellow arrows pointing down the tunnel.
+- He is a little larger, and on the two side walls his heels can touch the screen's edge.
+- Home is the day outside the cave, with his time; out of time is the cave going dark, with how far he got.
+
 Check: `flip-race-check` (rooms and pin; 200 on every dealt cave, both ways round; whole numbers and determinism; the caves' variety; a finger anywhere gives the surface
 under it; the three skills; the kept charge; stumbles; the score; the art's bounds). `flip-race-legacy-check` and the older stamps' own checks keep what came before.
 

@@ -246,7 +246,8 @@ function build(): Painter | null {
       for (let i = 0; i < PICTURES.length; i++) all = load(i) && all;
       if (!all) return null;
       const way = frWay(size),
-        fine = software ? 0.6 : Math.min(batterySaverOn() ? 1 : 1.6, arcadeCanvasRatio()),
+        // With no graphics chip the cave is painted no bigger on a monitor than on a phone.
+        fine = software ? Math.min(0.6, Math.sqrt(110_000 / (size.width * size.height))) : Math.min(batterySaverOn() ? 1 : 1.6, arcadeCanvasRatio()),
         w = Math.round(size.width * fine),
         h = Math.round(size.height * fine);
       if (canvas.width !== w || canvas.height !== h) {
