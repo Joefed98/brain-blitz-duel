@@ -22,7 +22,9 @@ const destinations: Record<string, string> = {
 export function RouteWait() {
   const pending = useRouterState({
     select: ({ isLoading, location, resolvedLocation }) =>
-      isLoading && resolvedLocation && location.pathname !== resolvedLocation.pathname ? location.pathname : null,
+      isLoading && resolvedLocation && location.pathname !== resolvedLocation.pathname
+        ? location.pathname
+        : null,
   });
   const [shown, setShown] = useState<string | null>(null);
   useEffect(() => {
