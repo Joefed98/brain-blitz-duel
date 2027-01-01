@@ -33,7 +33,7 @@ So one lazy pass to a marked man fails about 4 times in 10, and a play needs two
 ## The gaps from the clips
 
 - **A goal in every play.** 720 deals were played by a hand that slips 4 px; the 648 it scored at least twice in four tries or fewer are the only ones the page deals (`prove.ts`, `proved.json`).
-- **Possible for a beginner.** Open play went from 2 of 60 to 36 of 120 on Normal. See below.
+- **Possible for a beginner.** Open play went from 2 of 60 to 33 of 120 on Normal. See below.
 - **The picture holds still.** It does not move while a finger is down: 0 ticks in every round measured. If a thumb goes down early, the picture stops where it is, even part way to its place.
 
 ## Measured
