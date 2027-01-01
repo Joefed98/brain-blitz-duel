@@ -1,9 +1,76 @@
-# Top Bins as a football game in small: clips, 31 December 2026
+# Top Bins as a football game in small: playable page and clips
 
-Drawings and clips only, for the Top Bins section of [races-final-dec31.md](../../../../build-dec-2026/races-final-dec31.md). No game code is built and no check is changed.
-**Nothing here is tested on a phone.** A made-up player drew every line in a working prototype with real rules; nobody has played it with a finger.
+For the Top Bins section of [races-final-dec31.md](../../../../build-dec-2026/races-final-dec31.md). No app code is built and no check is changed.
+**Nothing here is tested on a phone.** It has been driven by made-up players and by touches in a desktop browser.
 
-**[Open the page to watch the clips](https://claude.ai/artifact/BT7NoFr4hb2KhXnvCxrHng)** (private to Joe). [index.html](index.html) is the same page.
+- **[Play it](https://claude.ai/artifact/BiJRSQBvSvvtmPV8V7S1eA)** (1 January 2027, private to Joe). Built into [play/](play/) from [playable/](playable/).
+- **[Watch the clips](https://claude.ai/artifact/BT7NoFr4hb2KhXnvCxrHng)** (31 December 2026, private to Joe). They show the first version, with the old defenders.
+
+# The playable page (1 January 2027)
+
+Six plays, at most 75 seconds, Camera A, the dip for a lift. Easy, Normal and Hard; a full round or one kind of play. The round's number is on the last screen, so a round can be named.
+
+## The defenders
+
+- **Shape.** The back line moves up when the ball is pressed or played back, drops when it is not, and slides across with the ball.
+- **Jobs, chosen again ten times a second.** One man goes to the ball, goal side and a step toward the pass he fears most. The others mark or run with the most dangerous men, and one always stays to cover. The midfielder stands in the likeliest passing lane.
+- **Beaten.** A man passed on the run sprints goal side before he turns. A man who goes for a ball he cannot reach ends on the ground for three quarters of a second.
+- **The keeper** stands on the line that splits the angle, comes out when a man is through, and starts late if he is moving the wrong way.
+- **Fair.** They act on what the pitch looked like a moment ago (0.5 s on Easy, 0.4 on Normal, 0.27 on Hard) and see a struck ball only after that. `fair.ts` plays 358 moments on with no line and with 5 to 8 different ones: nobody in red moved differently before the boot, or inside that time after it. Cases where two men bumped are left out of that count.
+
+The first pass of 120 moments on each level, by a steady hand:
+
+| Pass | Easy | Normal |
+| --- | --- | --- |
+| Marked man, straight to his feet, slowly | 65% arrive | 60% |
+| Marked man, straight to his feet | 60% | 66% |
+| Marked man, ahead of his run | 80% | 69% |
+| Free man, straight to his feet | 92% | 78% |
+| The right line to a marked man exists (place, weight or bend) | 99% | 100% |
+
+So one lazy pass to a marked man fails about 4 times in 10, and a play needs two or three to come off.
+
+## The gaps from the clips
+
+- **A goal in every play.** 720 deals were played by a hand that slips 4 px; the 648 it scored at least twice in four tries or fewer are the only ones the page deals (`prove.ts`, `proved.json`).
+- **Possible for a beginner.** Open play went from 2 of 60 to 36 of 120 on Normal. See below.
+- **The picture holds still.** It does not move while a finger is down: 0 ticks in every round measured. If a thumb goes down early, the picture stops where it is, even part way to its place.
+
+## Measured
+
+Made-up players, 24 rounds each, the same 24 rounds on Normal. They slip by about 15, 10 and 5 px.
+
+| Player | Average score | Range | Through ball | One-two | Cross | Free kick | All |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Beginner, Normal | 57 | 0 to 137 | 11 of 40 (28%) | 11 of 49 (22%) | 11 of 31 (35%) | 14 of 24 (58%) | 33% |
+| Regular, Normal | 123 | 66 to 200 | 20 of 40 (50%) | 27 of 49 (55%) | 21 of 31 (68%) | 23 of 24 (96%) | 63% |
+| Master, Normal | 168 | 99 to 200 | 34 of 40 (85%) | 35 of 49 (71%) | 30 of 31 (97%) | 24 of 24 (100%) | 85% |
+| Beginner, Easy | 71 | 0 to 175 | 18 of 40 (45%) | 19 of 49 (39%) | 7 of 31 (23%) | 17 of 24 (71%) | 42% |
+| Master, Hard | 164 | 96 to 200 | 30 of 40 (75%) | 39 of 49 (80%) | 26 of 31 (84%) | 23 of 24 (96%) | 82% |
+
+The beginner is cheap to run, so 200 rounds as well: **48 on Normal** (27%, 25%, 24%, 37%) and **81 on Easy** (50%, 47%, 40%, 56%). Trust those over his 24. Every score is in [measured.txt](playable/measured.txt).
+
+## Not solved
+
+- **Hard is not harder for the master** (164 against 168). He sees everything; a person may not.
+- **The clock never bites.** Rounds use 22 to 32 of the 75 seconds.
+- **The master scores nearly every goal in a top corner**, so that bonus does not separate good from very good.
+- **Free kicks are too easy** for anyone steady.
+- **A cross need not be a cross.** If a through ball is open in that deal it can be played.
+- **The men are still drawn up to 1.8 times life size** from high up, as in the clips.
+- **Speed on a phone is unknown.** The page softens the picture if frames come slowly; it never slows the game.
+
+```bash
+cd playable
+bun fair.ts 20                          # nobody in red knows the line
+bun lazy.ts normal 20                   # lazy passes against good ones
+bun prove.ts normal cross 1 16          # one line a deal; bank.py gathers them
+bun measure.ts master normal 1 7        # rounds; `measure.ts sum <files>` adds up
+bun build.ts                            # writes ../play
+node drive-live.mjs <folder>            # the page, by real touches
+```
+
+# The clips (31 December 2026)
 
 The phone clips are 390 x 844, saved at twice that size, in the signed stadium: the same ground, men, keeper, ball and header as today's game.
 
@@ -65,9 +132,9 @@ Made-up players on Normal, so a guide and no more:
 | Master | 20 of 20 | 16 of 20 | 12 of 20 | 20 of 20 |
 | Beginner | 0 of 20 | 2 of 20 | 0 of 20 | 8 of 20 |
 
-**It is still too hard for a beginner in open play**, and Easy did not help the made-up one (3 of 60). The build needs kinder deals on Easy: fewer defenders, slower closing, shorter passes. The beginner's goal in the rounds clip is a real result, but a lucky one.
+**That first version was too hard for a beginner in open play**, and Easy did not help the made-up one (3 of 60). The build needs kinder deals on Easy: fewer defenders, slower closing, shorter passes. The beginner's goal in the rounds clip is a real result, but a lucky one.
 
-**Not every deal is fair yet.** Even the master lost 8 of 20 crosses and 4 of 20 one-twos to a defender, so some deals may have no goal in them. The build has to prove every deal can be scored.
+**Not every deal was fair.** Even the master lost 8 of 20 crosses and 4 of 20 one-twos to a defender, so some deals may have no goal in them. The build has to prove every deal can be scored.
 
 ## Suggested scoring, to 200
 
