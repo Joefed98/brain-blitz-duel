@@ -3,6 +3,8 @@
 **One Match** (`onematch`, Logic, new 27 Dec 2026) is built from the pitch and mockup Joe chose on PR 1003. Five boards of
 bombs, one burning match each: find the one bomb whose chain clears the board, drag the match to it and let go.
 
+Practice only at first; dealt in rooms, the Daily, tournaments and Ranked since 1 Jan 2027 (`docs/rated/roster-jan1.md`). No stamp changed.
+
 The name has not been searched; it is for Joe's adviser.
 
 ## Which standard

@@ -256,3 +256,84 @@ every deal draws from the same games as before they were added. With them the sh
 # scripts/roster-moves-check.ts
 +ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
 ```
+
+## 9. The Ranked roster, and One Match dealt (1 January 2027)
+
+Ranked deals only `RANKED_ROSTER` now (`docs/rated/roster-jan1.md`), and One Match is off the practice only shelf. Section 8 is the ten
+retirements of 31 Dec 2026, on their own branch. `RANKED_OUT_TYPES` stays and works as in section 1.
+
+### The check lines that follow the roster (approved by Joe, 1 Jan 2027)
+
+```diff
+# scripts/roster-moves-check.ts
+-ok(["onematch", "tightfit"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "One Match and Tight Fit, new on 27 Dec 2026, start practice only");
++ok(PRACTICE_ONLY_TYPES.has("tightfit"), "Tight Fit, new on 27 Dec 2026, starts practice only");
++ok(isDealt("onematch") && isRanked("onematch"), "One Match is dealt everywhere, Ranked included (Joe, 1 Jan 2027)");
+-ok(isRanked("sprint"), "Hundred Metres is dealt everywhere");
++ok(isDealt("sprint") && !isRanked("sprint"), "Hundred Metres is dealt everywhere but Ranked");
+# scripts/ranked-fairness-check.ts (the two runs are now on roster games)
+-check(first === (i === 0 ? "tilegrid" : "maze"), `seen: a player who has met one run's boards is given the other run (${first})`);
++check(first === (i === 0 ? "pairmatch" : "maze"), `seen: a player who has met one run's boards is given the other run (${first})`);
+```
+
+The rest of the roster part of `roster-moves-check` is new lines only. Scripted matches used as recorded opponents now play roster games in
+`rated-phones.ts` (Pinball for Nucleus), `ranked-fairness-check` and `rated-server-check`; `rated-honest-log-check` still covers every dealt
+arcade game, not only the ranked ones.
+
+### Three fixtures waiting for Joe's yes (not re-recorded)
+
+With One Match put back on the practice only shelf, every value below but `ranked` is the recorded one exactly, so rooms, the Daily and
+tournaments draw as before and only the new game moves them. `ranked` follows the roster. Record them once, after the ten retirements are merged too:
+the values will differ from these, since those change the same lists.
+
+```diff
+# scripts/fixtures/joulz-finale-old-deals.json (joulz-finale-check)
+-  "rooms": "53bd818ff7125c77030ac269add3e8b5777fc1e37a85279aebe8a3d69e8a88d5"
++  "rooms": "9017f678a291456c381feead852b7413171b106d267d9e09d1134b415e4c0ef8"
+-  "legacy": "73a9efe4d3b5fe7ba4c9d631af49439ec9ed3e3880c07f2361af13d87ea27b2f"
++  "legacy": "f41af82499315e9c14fca6c12fea0de8e66128d7ee1ba0362e460d26a1213246"
+-  "daily": "15ee09879a877ac6c18a4d03f7c1368a454b62364852e0d74f43e723a817a95b"
++  "daily": "2ed6a5f319b3e5b2bc25fa0c0057d381f90c13b0e7a73a2a8827e25880c46061"
+-  "ranked": "e62b0f2ba2fb6b76c5f138cfbb58fd9def02464eda110235bfe27f2ac3d61bda"
++  "ranked": "383fb2ac4709b4293c36dc30bfca06dd79b302f3d8721f5cdc923ca5c6845976"
+-  "tournaments": "ec4d543212ec6f0c218c503086b8844c0dcc5bdffe84d3833f9086ff8befaf47"
++  "tournaments": "90322fc6c73c09022a41c881049b066016d6acbcdad508dac30d7284c037ed47"
+-  "ratingCategories": "22280fc80b43813da4a50fd3167962e915b48c8854705dcd8baeccdfdd2e151c"
++  "ratingCategories": "3fa3d7003fb6f79efd46a102592e2d4995720bbf1db5a9049b72d6372f2c8901"
+# scripts/fixtures/room-settings-legacy.json (room-settings-check)
+-  "digest": "1c2936398f67ad4ce33e117354be2fb8cd1618c8bc95426c4c4ff6d4e9076c63"
++  "digest": "5dc64ff98b6b7b94079823ea75b6823d9d9c4f00a317a384a02722c41e6d9057"
+# scripts/fixtures/deal-identity.json.gz, "rooms" (deal-identity-check part 4): the 16 whole rooms, by seed
+-  "11": "07b69b19bcc450df3b671ed5"
++  "11": "34ba9e4558020815bdee42b4"
+-  "12": "39dc7c98d759ddb982a3c50d"
++  "12": "4973cf2d35136a35d2a5e13f"
+-  "13": "9b3be58796eb48e2591f68b2"
++  "13": "a318b856794f9cd0e6c18ea9"
+-  "14": "699fb93c4e7a9ef65046f176"
++  "14": "cb35ad213a7618b49024f8be"
+-  "15": "f4329b4b41c1f6226a4a247d"
++  "15": "f4d2f2a0037398ab5267de50"
+-  "16": "8fff463176a61f67e8213cb8"
++  "16": "eecc8e5c662a3ccf0d8c8d14"
+-  "17": "bd231921af3e301be93c6cea"
++  "17": "f319d4e029d3829c545b50d4"
+-  "18": "1f1cda1814902b803f615209"
++  "18": "d07185e606648d61a9d74694"
+-  "19": "60d45c29914261d1b922fb35"
++  "19": "29e08ea9f4e6a6c9cde609b7"
+-  "20": "557ca33ea68849c73601f00e"
++  "20": "347b1d4cb22c629f97d56b8a"
+-  "21": "db75a7863c2f5e4d7ca4a910"
++  "21": "b17866dc07f623fb094cee1f"
+-  "22": "a68d042237390d5004b59499"
++  "22": "d8e7e3bdbe6b3baa03186111"
+-  "23": "25ab3515c0bee5c29715ab7c"
++  "23": "3710fdb4a92db1b31825c656"
+-  "24": "332ac24501b5f4ad9fa064c1"
++  "24": "6896e312c00e2091951189d2"
+-  "25": "af03b85468c72f47b9609dca"
++  "25": "81d39c07dda333f39782db87"
+-  "26": "6bb8cfd561ed477e4e6e2810"
++  "26": "114933ca3776a22ba337265a"
+```

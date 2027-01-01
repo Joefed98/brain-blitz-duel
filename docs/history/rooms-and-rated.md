@@ -860,3 +860,11 @@
 - Rivals, mastery, seasons and best moments, from Joe's signed final set (draft PR 1010); for testers, like the rest of Ranked;
   no stamps, no stored result changed. Rules and places: `docs/rated/story.md`. Migrations `20261230100000`, `20261230110000`,
   `20261230130000`. Check: ranked-story-check.
+
+## The Ranked roster (1 Jan 2027)
+
+- Ranked deals only Joe's 49 games (`RANKED_ROSTER`, `src/lib/duel/rankedRoster.ts`; a place is held for Word Thief). 55 dealt games left
+  Ranked and nothing else. One Match left the practice only shelf. Page: `docs/rated/roster-jan1.md`.
+- A ranked match draws its categories by the roster games each holds; rooms, the Daily and tournaments draw as before. No stamp, no
+  migration, no stored match, run or rating changed.
+- Checks: roster-moves-check (the roster part), ranked-story-check.
