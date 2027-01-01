@@ -36,17 +36,28 @@ export function liveWord(now: number = Date.now()): string[] | null {
   return heard && now - heard.at < HOLD_MS ? heard.games : [];
 }
 
+/** The room the server has said is let in (door.server.ts): until it has, this phone asks the live server nothing. */
+let invitedTo: string | null = null;
+/** The heartbeat's answer. True when it is news, so the word is worth sending at once. */
+export function liveInvited(roomId: string, invited: boolean): boolean {
+  const news = invited && invitedTo !== roomId;
+  if (invited) invitedTo = roomId;
+  else if (invitedTo === roomId) invitedTo = null;
+  return news;
+}
+const mayAsk = (roomId: string | null): boolean => !liveDealing()?.door || (roomId !== null && invitedTo === roomId);
+
 let dueIn: string | null = null;
 /** The room this phone is in, and whether it is one still to be dealt: only there is the word said. */
 export function liveWordFor(roomId: string, due: boolean): void {
   dueIn = due ? roomId : null;
 }
 /** What to say with this room's heartbeat, or null. */
-export const liveWordIn = (roomId: string): string[] | null => (dueIn === roomId ? liveWord() : null);
+export const liveWordIn = (roomId: string): string[] | null => (dueIn === roomId && mayAsk(roomId) ? liveWord() : null);
 
 /** Once the first answer is in: true when there is something to say, so a room that starts at once isn't dealt without it. */
 export async function liveWordReady(): Promise<boolean> {
-  if (!liveWord()) return false;
+  if (!mayAsk(dueIn) || !liveWord()) return false;
   await asking;
   return !!liveWord()?.length;
 }
