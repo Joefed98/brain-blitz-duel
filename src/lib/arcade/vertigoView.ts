@@ -10,7 +10,7 @@
  * looking 3.4 ahead (0.1 up), 70° vertical field of view, banking into turns.
  */
 import { cameraMatrices, project, type CameraMatrices, type Vec3 } from "@/lib/three/projection";
-import { VG_FALL, VG_GAP, VG_MOVER, VG_START, VG_FINISH, VG_U, vgHopH, type VgCourse, type VgPiece, type VgRoute, type VgState } from "./vertigo";
+import { VG_FALL, VG_GAP, VG_MOVER, VG_START, VG_FINISH, VG_U, vgDealOf, vgHopH, type VgCourse, type VgPiece, type VgRoute, type VgState } from "./vertigo";
 
 export const VG_DS = 0.05;
 const S_BEFORE = 8;
@@ -34,6 +34,8 @@ export interface VgLayout {
   G?: Float64Array;
   /** Where a high bridge starts (its floor steps up there). */
   step?: number;
+  /** Its islands, where the course has laid them itself (vertigoRev 4: clear of every one of its roads). */
+  isles?: { w: readonly [number, number, number]; i: number; k: number; R: number; flip: boolean; pier?: number | null | undefined }[];
 }
 
 const layouts = new WeakMap<VgCourse, VgLayout>();
@@ -245,6 +247,15 @@ export function vgBendAt(L: VgLayout, s: number): number {
 
 /** The height the camera, the trail and the gems ride at above the deck (course units); the ball itself sits on the deck (vertigoBall.ts). */
 export const VG_HOVER = 0.16;
+
+/**
+ * A state that brings its own laid-out course, camera and world with it (the rolling race, vertigoRev 4: vertigoRollView.ts), so
+ * the look's gate, islands and finishes are drawn on it by the same functions.
+ */
+export type VgLaidState = VgState & { laid?: VgLayout; eye?: VgCamSpec; world?: (v: never, gate: never, from: number, to: number, shown?: (p: VgPiece) => boolean) => void };
+/** The course a state is drawn on, and the camera it is seen through. */
+export const vgLaid = (s: VgState): VgLayout => (s as VgLaidState).laid ?? vgLayout(vgDealOf(s));
+export const vgSeen = (L: VgLayout, s: VgState, aspect: number): VgCamSpec => (s as VgLaidState).eye ?? vgCamSpec(L, s, aspect);
 
 /** Where the Dart is drawn (course units): distance, across, lift (hover + hop, or its fall). */
 export function vgDartAt(s: VgState): { s: number; u: number; lift: number } {

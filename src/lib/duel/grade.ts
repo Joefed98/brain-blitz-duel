@@ -2195,7 +2195,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Vertigo (Dec 2026; vertigoRev 2, a race, 22 Dec 2026; 3 the same race): the steering, hops and boosts are replayed on the stored seed and level; only that scores.
+    // Vertigo (Dec 2026; vertigoRev 2, a race, 22 Dec 2026; 3 the same race; 4 the rolling race, 31 Dec 2026): the steering, hops, boosts and spins are replayed on the stored seed and level; only that scores.
     case "vertigo": {
       const replayStart = performance.now();
       const run = replayVertigoRun(puzzle.seed, answer, puzzle.vertigoRev, puzzle.level);
@@ -2211,7 +2211,8 @@ function gradeUnderRev(
         ...(vertigoRace ? { falls: run.falls, finishTick: run.finishTick ?? 0 } : { gems: run.gems, gemsTotal: run.gemsTotal }),
         coursePct: run.coursePct,
         hops: run.hops,
-        boosts: run.boosts,
+        // vertigoRev 4 has no boost: its spins, kerb shots and time underneath instead.
+        ...(run.roll ? { spins: run.roll.spins, shots: run.roll.shots, unders: run.roll.unders } : { boosts: run.boosts }),
         finished: run.finished,
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,

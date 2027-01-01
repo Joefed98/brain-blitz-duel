@@ -108,6 +108,7 @@ import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET
 import type { CtState } from "@/lib/arcade/circuit";
 import { PR3_TRIAL, PR_LIVE, PUCKRUSH_REV_STICK, type PrState } from "@/lib/arcade/puckrush";
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
+import { VR_EV, VR_U, type VrState } from "@/lib/arcade/vertigoRoll";
 import { BINTOSS_REV_ROUTE, SW11_FULL, SW_FLY, SW_READY, SW_THROWS, sw11Points, type SwState } from "@/lib/arcade/swish10";
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
 import { SWERVE_REV_AUTO, type SvState } from "@/lib/arcade/swerve2";
@@ -3207,6 +3208,46 @@ export function vertigoSounds(): GameSounds<VgState> {
           feel("success");
         }
         if (state.phase === VG_FALL && prev.phase !== VG_FALL) {
+          sfx("vertigo.fall", "arc_fair_thud", 0.85);
+          feel("impact");
+        }
+      }
+      prev = state;
+    },
+    stop: () => loopCue("vertigo.hum", false),
+  };
+}
+
+/**
+ * Vertigo's rolling race (vertigoRev 4): the hum rises and falls with the ball's speed, so its weight is heard; each thing the
+ * ball does has its own sound. A kerb shot and a fall are also felt.
+ */
+export function vertigoRollSounds(): GameSounds<VrState> {
+  let prev: VrState | null = null;
+  const finish = plaqueFinish("vertigo"), E = VR_EV;
+  return {
+    frame(state, running) {
+      beginFrame("vertigo", state);
+      finish(state.ended === 1);
+      const rolls = running && state.phase === 1 && !state.ended && !state.air;
+      loopCue("vertigo.hum", rolls, SURFACE_VOLUME);
+      if (rolls) setCueLoopRate("vertigo.hum", 0.62 + Math.min(9, (state.v * 60) / VR_U) * 0.09);
+      if (prev && state.tick > prev.tick && !state.ended) {
+        if (state.hops > prev.hops) sfx("vertigo.hop", "arc_hover_tap", 0.8, 1.2);
+        if (state.spins > prev.spins) sfx("vertigo.spin", "arc_hover_tap", 0.6, 1.7, true);
+        if (state.shots > prev.shots) {
+          sfx("vertigo.shot", "arc_bounce", 0.95, 1.15);
+          feel("success");
+        }
+        if (state.bites > prev.bites) sfx("vertigo.bite", "arc_clank", 0.6, 0.8);
+        else if (state.hooks > prev.hooks) sfx("vertigo.hook", "arc_bounce", 0.6, 1.3);
+        else if (state.runs > prev.runs) sfx("vertigo.run", "combo", 0.8, 1.1);
+        else if (prev.air === 1 && state.air === 0 && state.phase === 1) sfx("vertigo.land", "arc_wood_knock", 0.6, 1.1, true);
+        if (state.evT > prev.evT) {
+          if (state.ev === E.square) sfx("vertigo.square", "arc_wood_knock", 0.9, 0.7);
+          else if (state.ev === E.strip) sfx("vertigo.boost", "arc_thruster", 0.85);
+        }
+        if (state.falls > prev.falls) {
           sfx("vertigo.fall", "arc_fair_thud", 0.85);
           feel("impact");
         }

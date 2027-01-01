@@ -245,6 +245,8 @@ const EXEMPT: Record<string, string> = {
   ...Object.fromEntries(PAST_SENDER_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
   ...Object.fromEntries(DEC27_CUES.map((id) => [id, DEC27_CUES_PENDING])),
+  // Vertigo's rolling race (vertigoRev 4, 31 Dec 2026): its new moments play a library sound until their recordings come.
+  ...Object.fromEntries(["shot", "square", "spin", "bite", "hook", "run"].map((id) => [`vertigo.${id}`, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(DEC27_WAITING_CUES.map((id) => [id, "a new game's cue waits for its recording (url null until its file is set)"])),
 };
 const needed: string[] = [];

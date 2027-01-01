@@ -1,8 +1,7 @@
 # Vertigo on the arcade scoring standard
 
-Live stamp: **`vertigoRev` 3**, the race steered by dragging anywhere (23 Dec 2026, [below](#vertigorev-3-drag-from-anywhere-23-dec-2026)),
-on the race's own rules ([`vertigoRev` 2](#vertigorev-2-the-race-22-dec-2026)). `vertigoRev` 1 and 2 replay and score as they
-always did; rev 1's rules come first. Since 23 Dec 2026 the hero is drawn as a ball on every stamp; "the Dart" below is the same hero.
+Live stamp: **`vertigoRev` 4**, the rolling race (31 Dec 2026, [below](#vertigorev-4-the-rolling-race-31-dec-2026)), a sim of its own.
+`vertigoRev` 1, 2 and 3 replay and score as they always did; rev 1's rules come first. Since 23 Dec 2026 the hero is drawn as a ball on every stamp; "the Dart" below is the same hero.
 
 **Vertigo** (`vertigo`, `vertigoRev` 1, Dec 2026; Action) flies the Dart, a small light craft, down a course hung
 above the clouds, built to Joe's signed round-3 mockup (#752: `docs/mockups/new-games-dec-2026/vertigo.html`,
@@ -128,3 +127,75 @@ are the same, so the same log ends the same on both. What is new is how a phone'
   is in the air, with none over a gap. It reads the sim's state and writes nothing to it. The ball has no weight or momentum of
   its own yet: that is a later stamp.
 - **Check**: `scripts/vertigo-drag-check.ts` (`--full` proves every course dealt).
+
+## vertigoRev 4: the rolling race (31 Dec 2026)
+
+Joe's agreed race (`docs/build-dec-2026/races-final-dec31.md`, "Vertigo" and his view of the drawings; the drawings are in
+`docs/design/mockups-dec-2026/races/vertigo/`). A new sim, `src/lib/arcade/vertigoRoll.ts`, on courses of its own,
+`src/lib/arcade/vertigoRollCourse.ts`. Every feel number is in one table, `VR`, in units and seconds.
+
+- **The ball.** A push is a sideways force, not a place to be: the ball leans into it, keeps its drift when the push stops, and turns
+  less the faster it rolls (`heavy`). It comes back up to the level's own speed slowly, loses little above it, gains downhill and
+  scrubs a little in a hard turn. In the air the push does nothing.
+- **Kerb shot.** Under 20 degrees off a raised kerb the ball springs away with 0.8 to 1.5 units a second more, from the course's own
+  speed; the gain tapers to nothing at twice that speed. 20 to 40 degrees costs a third. Squarer than that it goes over the top.
+- **Spin**, one a hop. **Back** lands at about 2 units a second with three quarters more grip for 1.6 seconds, then winds back up to the
+  speed it came with. **Side** hooks the ball round for 0.8 seconds. **Forward** adds a little on the flat and much more after a drop.
+- **The back spin corner.** A long jump that needs speed, two units of road, then a sharp bend one way and straight back. Only back
+  spin slows the ball enough to make it: the builder tries every other move at racing speed on every one of a course's
+  (`scripts/vertigo-roll-sharp.ts`) and refuses the course if any makes it; `vertigo-roll-check` tries them again.
+- **Over the edge.** A rounded slab with a wall across the top. At 4.3 units a second or more the ball rolls round the side and along
+  the underside, past the wall; slower it drops off, and the door through the wall is the safe, slow way. The push is always along
+  the surface, so one push held takes the ball over, under and up again without changing sides.
+- **Speed strips** lie to one side of the road or the other, dealt, so a strip is steered for and never just rolled over.
+- **Three heights.** A split has two or three roads side by side at three heights; they rejoin. The low road is the short, narrow one with no
+  kerbs, the high road the long, safe one.
+- **Falls** cost all speed and a hold of 30, 45, 60, 75, then 90 ticks; the ball is set down where it went over at 1 unit a
+  second; past a wall, or past a gap it hopped for and fell short of, on the far side. A ball that only rolled off the end is back on the
+  near side, 5.5 units before the gap, so nobody is carried round the course by falling (31 Dec 2026: before this a ball never
+  touched reached 80% of the course; now it averages about a quarter).
+- **Input**, one kind (k2): `a` the push, -100 to 100, `b` a hop, `c` a spin (1 forward, 2 back, 3 left, 4 right). On a phone
+  (`vertigoRollThumbs.ts`) a slide from where the thumb lands pushes, the whole push at 58 px; a tap or a second thumb hops; a quick
+  swipe while in the air spins. Tilt pushes with the phone and leaves the thumb the hop and the spin. Computer: ← → or A D push,
+  Space hops, and in the air ↑ ↓ ← → spin.
+- **Camera** (`vertigoRollView.ts`, display only): its heading is the road's own averaged over the stretch it looks at, a longer stretch
+  the faster the ball goes, so it turns into a bend before the ball and swings evenly. Everything it does has weight; after a fall,
+  or on another road, it goes from where it was and settles, and never cuts. Round the slab it turns with the ball, once.
+- **The other roads** of a split are gone within four units of taking one and come back as the roads meet again.
+- **The clock** is 90 s (5,400 ticks), carried by each puzzle (`timeLimitMs` 93,000).
+
+| Part | Max | How it pays |
+| --- | ---: | --- |
+| Course (core) | 150 | a straight line over the furthest point reached: 150 at the gate, never more than 149 short of it |
+| Speed | 50 | a finish only: all of it at the course's target time, none at the 90 second buzzer |
+
+| Level | Speed (units/s) | Road half width | Short way | Slab | Back spin bend | Gaps |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Easy | 3.60 | 1.22 | 0.92 | 0.84 | 1.14 (longer: 1.90 to 2.05 round) | 1.60 to 1.90 |
+| Normal | 3.94 | 1.08 | 0.80 | 0.76 | 1.25 | 1.85 to 2.15 |
+| Hard | 4.20 | 0.98 | 0.71 | 0.70 | 1.34 | 2.00 to 2.35 |
+| Expert | 4.55 | 0.88 | 0.62 | 0.64 | 1.42 | 2.15 to 2.50 |
+
+**The deal** (`src/lib/duel/vertigoDealV4.server.ts`, built by `scripts/vertigo-roll-deal.ts`). A course is about a dozen sections from a
+dozen kinds in a dealt order with dealt turns, lengths, gaps and strips. The seed carries the course's target time, the best run
+proved on it; that run's own log is stored (`scripts/fixtures/vertigo-roll-proof.json.gz`) and scores exactly 200 through the server's
+grade. Every course is dealt as drawn and in a mirror. Dealt: 105 Easy, 106 Normal, 105 Hard, 102 Expert.
+
+A course is dealt only when four computer players (`scripts/vertigo-roll-players.ts`) say it is the race Joe asked for: eight runs by each
+of a beginner (steers and hops), a good player (forward and back spin, the short way of two) and a master (everything, over the edge,
+the short ways). The beginner must miss the clock in all eight, the good player and the master must get home in all eight, with 1 to 9.5
+and 15 to 20 seconds left on the average. A course on which a ball nobody touches gets past 60% is refused too. They are a way to test that a course leaves room between players, never a claim about a person.
+
+Measured again after the deal was built, three runs by each player on every course drawn (54 a level), on dice the builder never used:
+
+| Level | Master home | Time | To spare | Good player home | Time | To spare | Beginner home | Gets to |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Easy | 162 of 162 | 71.0 s | 19.0 s | 144 of 162 | 83.1 s | 6.9 s | 7 of 162 | 89% |
+| Normal | 162 of 162 | 71.4 s | 18.6 s | 143 of 162 | 82.9 s | 7.1 s | 5 of 162 | 89% |
+| Hard | 162 of 162 | 71.4 s | 18.6 s | 143 of 162 | 82.1 s | 7.9 s | 8 of 162 | 88% |
+| Expert | 162 of 162 | 71.5 s | 18.5 s | 141 of 162 | 82.1 s | 7.9 s | 8 of 162 | 88% |
+
+Times are the averages of the runs that got home. One run differs from another by about 5 seconds either way, nearly all of it falls.
+
+A changed feel number needs the deal, the proofs and the intro's still (`scripts/vertigo-roll-still.ts`) built again.
+**Check**: `scripts/vertigo-roll-check.ts` (`--full` plays more of the deal).

@@ -204,6 +204,8 @@ export const DEAL_PINS = {
   vertigoPreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 2, before drag from anywhere (vertigoRev 3, 23 Dec 2026). */
   vertigoPreDrag: { texts: false },
+  /** arcade.server.ts: Vertigo on vertigoRev 3, before the rolling race (vertigoRev 4, 31 Dec 2026). */
+  vertigoPreRoll: { texts: false },
   /** arcade.server.ts: High Rise on skylineRev 14, before the planned pairs (skylineRev 15, 22 Dec 2026). */
   skylinePrePairs: { texts: false },
   /** arcade.server.ts: Iron Wall on bastionRev 7, before River Valley (bastionRev 8, 22 Dec 2026). */

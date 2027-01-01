@@ -267,6 +267,8 @@ import { encodePuckRushRun, replayPuckRushRun } from "@/lib/duel/puckrush";
 import { vertigoGameFor, vgCheckpoint } from "@/lib/arcade/vertigo";
 import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
 import { VERTIGO_V3_DEAL } from "@/lib/duel/vertigoDealV3.server";
+import { VERTIGO_V4_DEAL } from "@/lib/duel/vertigoDealV4.server";
+import { vertigoRollGameFor, vrCheckpoint } from "@/lib/arcade/vertigoRoll";
 import { opCheckpoint, outpostGameFor, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
 import { OUTPOST_DEAL_CROSSING } from "@/lib/duel/outpostDealCrossing.server";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
@@ -1952,6 +1954,8 @@ const GAMES: Game[] = [
   // Curl Champ curlRev 9 (30 Dec 2026): aim, push, sweep, on Normal and Expert.
   { key: "curling/v9", game: curlingGameFor(CURLING_REV_V9), seedFor: (n: number) => CURLING9_DEAL.normal[n % CURLING9_DEAL.normal.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9) },
   { key: "curling/v9-expert", game: curlingGameFor(CURLING_REV_V9, "expert"), seedFor: (n: number) => CURLING9_DEAL.expert[n % CURLING9_DEAL.expert.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9, "expert") },
+  // Vertigo vertigoRev 4 (the rolling race, 31 Dec 2026) at every level on its proved courses, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `vertigo/roll-${lv}`, game: vertigoRollGameFor(lv), checkpoint: vrCheckpoint, mode: "events" as const, rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 4, lv), seedFor: (n: number) => VERTIGO_V4_DEAL[lv][n % VERTIGO_V4_DEAL[lv].length]! })),
 ];
 
 /** The same for orbitRev 21's course. */

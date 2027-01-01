@@ -322,6 +322,12 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `vertigo.cell` | Vertigo | A boost cell filled on an edge strip | `combo` (0.7) | 0–3 | 300 ms |
 | `vertigo.boost` | Vertigo | A boost fired (with a `success` haptic) | `arc_thruster` (0.85) | 0–4 | 600 ms |
 | `vertigo.fall` | Vertigo | The ball goes over the edge (with an `impact` haptic) | `arc_fair_thud` (0.85) | 0–1 | 700 ms |
+| `vertigo.shot` | Vertigo | A kerb shot: the ball banks off a kerb with more speed than it came with (`vertigoRev` 4, with a `success` haptic) | `arc_bounce` (0.95, rate 1.15) | 2–20 | 400 ms |
+| `vertigo.square` | Vertigo | A kerb met too squarely: speed lost (`vertigoRev` 4) | `arc_wood_knock` (0.9, rate 0.7) | 0–15 | 250 ms |
+| `vertigo.spin` | Vertigo | A spin given in the air (`vertigoRev` 4, overlapping) | `arc_hover_tap` (0.6, rate 1.7) | 0–25 | 200 ms |
+| `vertigo.bite` | Vertigo | The ball lands on back spin and bites (`vertigoRev` 4) | `arc_clank` (0.6, rate 0.8) | 0–10 | 500 ms |
+| `vertigo.hook` | Vertigo | The ball lands on side spin and hooks (`vertigoRev` 4) | `arc_bounce` (0.6, rate 1.3) | 0–10 | 350 ms |
+| `vertigo.run` | Vertigo | The ball lands on forward spin and runs on (`vertigoRev` 4) | `combo` (0.8, rate 1.1) | 0–15 | 450 ms |
 | `outpost.build` | Outpost | A tower built on a socket | `place` (0.8) | 3–10 | 300 ms |
 | `outpost.upgrade` | Outpost | A tower upgraded down a path | `arc_fair_bell` (0.8) | 0–10 | 500 ms |
 | `outpost.bolt` | Outpost | A Bolt fires (overlapping) | `arc_laser_beam` (0.35, rate 1.2) | 100–400 | 150 ms |

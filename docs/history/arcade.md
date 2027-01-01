@@ -1920,3 +1920,16 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
   eases where it used to cut. One line at the top always says what to do.
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
+
+## Vertigo, the rolling race (31 Dec 2026): `vertigoRev` 4
+
+Rebuilt as the race Joe agreed (`docs/build-dec-2026/races-final-dec31.md`), with his notes on the drawings: more off the wall from a kerb
+shot, jumps into corners only back spin can make, a smoother camera, the other heights out of the way, and nothing swapping sides under
+the slab. The boost flick, gems, crumbling tiles and moving platforms are gone from new rounds; the signed stone look stays.
+
+- A new sim and courses (`vertigoRoll.ts`, `vertigoRollCourse.ts`), a 90 second clock on the puzzle, Course 150 and Speed 50. Rooms deal
+  only courses with a stored best run of exactly 200 through the server's grade and three computer players' times where Joe asked for them
+  (`vertigoDealV4.server.ts`). Pin `vertigoPreRoll` deals `vertigoRev` 3 as before; revs 1 to 3 replay and score unchanged.
+- Found while building: the ball could be put across a kerb in one tick, and off a tight bend it could go sideways faster than it rolled.
+  Both are fixed in the sim, and a course whose roads do not meet exactly is never dealt.
+- Check: `vertigo-roll-check`. Details in `docs/arcade-standard/vertigo.md`.

@@ -2848,13 +2848,18 @@ export interface PuckRushPuzzleData {
 }
 /** Vertigo: a race of about 30 s (at most 45; it ends at the gate, on vertigoRev 1 also over the edge), plus three of slack. */
 export const VERTIGO_TIME_MS = 48_000;
+/** The rolling race (vertigoRev 4, 31 Dec 2026): 90 s, plus three of slack; carried by each of its puzzles. */
+export const VERTIGO4_TIME_MS = 93_000;
 
 export interface VertigoPuzzleData {
   type: "vertigo";
   /** The run's seed: the course's pieces, turns, weak tiles, platform timing, strips and gems (each course proved). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40; 2 = the race, 22 Dec 2026: split routes, a fall costs two seconds, Course 150, Speed 50; 3 = the race steered by dragging anywhere on the play area, 23 Dec 2026). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Course 120, Gems 40, Pace 40; 2 = the race, 22 Dec 2026: split routes, a fall costs two seconds, Course 150, Speed 50; 3 = the race steered by dragging anywhere on the play area, 23 Dec 2026;
+   * 4 = the rolling race, 31 Dec 2026: push, hop and spin, three heights, the underside; the seed also carries the course's target time). */
   vertigoRev?: number;
+  /** vertigoRev 4 on: its own clock. Absent: VERTIGO_TIME_MS. */
+  timeLimitMs?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
   level?: "easy" | "hard" | "expert";
 }

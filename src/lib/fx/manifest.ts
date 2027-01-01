@@ -2239,6 +2239,12 @@ const ENTRIES = {
   "vertigo.cell": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/vertigo.cell.mp3" },
   "vertigo.boost": { channel: "effects", frequency: 0, ms: 540, url: "/sounds/vertigo.boost.mp3" },
   "vertigo.fall": { channel: "effects", frequency: 0, ms: 779, url: "/sounds/vertigo.fall.mp3" },
+  "vertigo.shot": { channel: "effects", frequency: 0, ms: 400, url: null },
+  "vertigo.square": { channel: "effects", frequency: 0, ms: 250, url: null },
+  "vertigo.spin": { channel: "effects", frequency: 0, ms: 200, url: null },
+  "vertigo.bite": { channel: "effects", frequency: 0, ms: 500, url: null },
+  "vertigo.hook": { channel: "effects", frequency: 0, ms: 350, url: null },
+  "vertigo.run": { channel: "effects", frequency: 0, ms: 450, url: null },
   "vertigo.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   // Outpost (Dec 2026): its own slots, library sounds until Joe's files (url null).
   "outpost.build": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/outpost.build.mp3" },

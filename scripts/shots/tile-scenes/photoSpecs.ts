@@ -259,7 +259,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
   pastlives: { shot: "win", at: 1700, cut: [40, 400, 330] },
   sender: { shot: "win", at: 1500, cut: [60, 130, 330] },
-  vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
+  vertigo: { shot: "win", at: 240, size: SHORT, wide: true, cut: [40, 112, 562] },
   // The squad astride the line between two gates, a step from them.
   stampede: { shot: "win", at: 1130, size: SHORT, wide: true, cut: [140, 92, 356] },
   reactor: {
