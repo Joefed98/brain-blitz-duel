@@ -56,7 +56,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   bintoss: {"goal":"Bounce paper balls into a bucket.","how":["Tap an object to call it, or two in order.","Flick the ball at it to bounce it in.","Sink it that way for 20, or 25 off two."]},
   bullseye: {"goal":"Put the dot on the gold.","how":["Press and drag to aim.","Hold until the ring closes.","Lift to shoot. It hits the dot."]},
   matchup: {"goal":"Meet the goals, bring chests down.","how":["Swap neighbours to make a line of three.","Look above the board: those gems fall in next.","Bring chests down: clear the gems below them."]},
-  snake: {"goal":"Circle the stars with your tail.","how":["Swipe to turn. Off one edge, on at the other.","Circle stars, then cross your bright tail.","Dark tail and rocks: touch one and you crash."]},
+  snake: {"goal":"Race from star to star.","how":["Swipe to turn. Off one edge, on at the other.","Get there fast: stars fade as they wait.","Skim for speed: pass right beside a rock."]},
   cross: {"goal":"Deliver five cargoes before time runs out.","how":["Swipe to hop. Dodge the rockets and rest on the two decks with green lights.","Board a ship to take its cargo. Its symbol shows which bay to dock in.","Pick your order. Each bay’s bars slide left. When one arrives, the bay opens and a safe bridge runs to it."]},
   dual: {"goal":"Keep both runners alive.","how":["Left thumb jumps the left runner.","Right thumb jumps the right runner. Tap again in the air to double jump.","Same course for everyone."]},
   breaker: {"goal":"Clear the wall before time runs out.","how":["Drag the paddle; tap to launch or use a power.","Stand still early: the ball leaves charged.","Last three: catch still, drag to aim, let go."]},

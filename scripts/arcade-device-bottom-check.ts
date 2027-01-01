@@ -271,8 +271,8 @@ const METEOR_INIT = `(() => {
     if (p && !over && !s.dead) {
       if (p.t0 == null) p.t0 = s.tick;
       const rel = s.tick - p.t0;
-      // snakeRev 18 (the loops): rocks and showers fall from one timed list. The board's own rocks are cleared off the bot's way.
-      if (s.lp && !p.rock) {
+      // snakeRev 18 (the loops) and 19 (the rush): rocks and showers fall from one timed list. The board's own rocks are cleared off the bot's way.
+      if ((s.lp || s.ru) && !p.rock) {
         const at = (land, cell) => ({ tick: s.tick + land + p.warn, cell });
         s.rocks = []; s.rockSlot = 0;
         s.rockSlots = [at(p.rockAt, p.rockCell), ...p.showerCells.map((cell) => at(p.showerAt, cell))];
@@ -291,7 +291,7 @@ const METEOR_INIT = `(() => {
     const fxKey = (s.showerDone ?? 0) + ":" + Math.floor((s.eaten ?? 0) / 10) + ":" + dodged;
     if (window.__meteorFxKey !== undefined && window.__meteorFxKey !== fxKey) window.__meteorFxAt = performance.now();
     window.__meteorFxKey = fxKey;
-    window.__meteor = { tick: s.tick, head: s.body[0], nextDir: s.nextDir, rows: s.rows ?? 20, cols: s.cols ?? 15, rocks: (s.rocks ?? []).length, dead: !!s.dead, over: !!over, loops: !!s.lp, t0: p ? p.t0 : null, fxAt: window.__meteorFxAt ?? null };
+    window.__meteor = { tick: s.tick, head: s.body[0], nextDir: s.nextDir, rows: s.rows ?? 20, cols: s.cols ?? 15, rocks: (s.rocks ?? []).length, dead: !!s.dead, over: !!over, loops: !!(s.lp || s.ru), t0: p ? p.t0 : null, fxAt: window.__meteorFxAt ?? null };
   };
 })();`;
 const METEOR_DPR = 2;
@@ -449,7 +449,7 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
       return;
     }
     const rows = start.rows;
-    // snakeRev 18 (the loops) fills the screen and has no border: its bottom rows are judged for blinks and for being painted.
+    // snakeRev 18 (the loops) and 19 (the rush) fill the screen and have no border: its bottom rows are judged for blinks and for being painted.
     const loops = start.loops;
     // snakeRev 9 (expansion E2): the wider grid's columns, world width and board edge.
     const SNAKE_COLS = start.cols;
@@ -649,7 +649,7 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
       failures.push(`${where}: the border did not pulse and step colour (${glowFrames} glowing frame(s) of ${pulseFrames} in a pulse; ${[...restColours].join(", ") || "none"} seen at rest)`);
     for (const e of errors) failures.push(`${where}: page error: ${e}`);
     const borderNote = loops
-      ? "no border (snakeRev 18): the sky painted to the last row"
+      ? "no border (snakeRev 18 on): the sky painted to the last row"
       : hold
       ? `the border held ${[...restColours].join(", ")} with no pulse`
       : `the border stepped ${[...restColours].join(" → ")} with ${glowFrames} glowing pulse frame(s)`;

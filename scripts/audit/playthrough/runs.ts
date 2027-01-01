@@ -60,7 +60,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   cross: (_p, l, s) => wins("../../cross18-deal", l, s),
   pinball: (_p, l, s) => wins("../../pinball13-deal", l, s),
   beat: async (_p, l, s) => ({ events: full((await import("../../beat-song-player")).playEvents(s, l)) }),
-  snake: async (_p, l, s) => ({ events: full((await import("../../meteor-loops-deal")).readLoopsWitnesses().witnesses.find((w: any) => w.level === l && w.seed === s)!.events) }),
+  snake: async (_p, l, s) => ({ events: full((await import("../../meteor-rush-deal")).readRushWitnesses().witnesses.find((w: any) => w.level === l && w.seed === s)!.events) }),
   blockfall: async (_p, l, s) => { const r: any = (await import("../../blockzone6-oracle")).blockzone6OracleRun(s, l); return { events: full(r.events) }; },
   goldrush: async (_p, l, s) => { const r: any = (await import("../../goldrush2-oracle")).goldrush2OracleRun(s, l, 3 as never); return { events: full(r.events) }; },
   fragile: async (p, l, s) => ({ events: full((await import("../../fragile-player")).fragileOracle(s, l, (p as { fragileRev?: 1 | 2 }).fragileRev)!.events) }),

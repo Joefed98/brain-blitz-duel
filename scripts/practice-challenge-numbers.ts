@@ -40,6 +40,7 @@ import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { FR_JUGGLE_OF } from "../src/lib/arcade/fragile";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS } from "../src/lib/arcade/snake";
+import { METEOR_RUSH_LEVELS, RUSH_WORTH_MAX } from "../src/lib/arcade/meteorRushTuning";
 import { LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "../src/lib/arcade/snakeLoopsTuning";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
 import { CROSS_V11_CLOSE_MAX, CROSS_V11_FLOW_EACH, CROSS_V11_FLOW_MAX } from "../src/lib/arcade/cross";
@@ -263,8 +264,9 @@ function expectations(): Record<string, Expect> {
     "rally.rally-king": { say: [[15, 15]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14: the goal counts goldHits >= 23)
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): snakeRev 13's core is full at
     // 36 core stars (snakeRev 12: 28), so the goal's text says 36.
-    "snake.star-eater": { say: [[35, LOOP_STARS_FULL]], th: [[35, LOOP_STARS_FULL], [120, SNAKE_STD_CORE_MAX]] },
-    "snake.golden-comet": { say: [[8, LOOP_GOLDS_FULL]], th: [[8, LOOP_GOLDS_FULL], [7, SNAKE_STD_GOLDS]] },
+    // snakeRev 19 (31 Dec 2026, the rush): 30 is the fewest stars that can fill the stars part; six of the eight gold stars.
+    "snake.star-eater": { say: [[30, METEOR_RUSH_LEVELS.normal.starsFull / RUSH_WORTH_MAX]], th: [[30, METEOR_RUSH_LEVELS.normal.starsFull / RUSH_WORTH_MAX], [35, LOOP_STARS_FULL], [120, SNAKE_STD_CORE_MAX]] },
+    "snake.golden-comet": { say: [[6, 6]], th: [[6, 6], [8, LOOP_GOLDS_FULL], [7, SNAKE_STD_GOLDS]] },
     "wavefront.boss-fight": { th: [[1, 1]] },
     "wavefront.not-a-scratch": { th: [[1, 1], [3, WAV_LIVES]] },
     // Comebacks build 1 (18 Dec 2026): Ringer's and Swish's challenges for their comeback stamps.

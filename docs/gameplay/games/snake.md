@@ -7,6 +7,9 @@
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
 
+> **Replaced 31 December 2026.** Joe took Meteor back to its original design, made sharper: `snakeRev` 19, the rush
+> (`docs/arcade-standard/snake.md`). The loops below are the record of `snakeRev` 18, which older rounds still replay on.
+
 **Arcade · Retro**  
 **Agreed** · 20–21 December 2026 · Arcade record
 
