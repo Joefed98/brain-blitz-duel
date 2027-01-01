@@ -35,6 +35,8 @@ export interface StagedClip {
   caption: string;
   ms: number;
   touches: StagedTouch[];
+  /** Arcade: the other thumb's, for a game held with both (Hover). Only drawn: an arcade clip's inputs are its run's. */
+  second?: StagedTouch[];
   lights?: StagedLight[];
   /** Arcade: which of `runs`, and the sim tick the clip starts from (its state after that tick). */
   run?: number;

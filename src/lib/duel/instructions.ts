@@ -8,6 +8,7 @@ import { HOMERUN_STD_SPEC_V5, HOMERUN_STD_SPEC_V7, HOMERUN_STD_SPEC_V8 } from "@
 import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V6 } from "@/lib/arcade/minigolf";
 import { poolStdSpecFor } from "@/lib/arcade/pool";
 import { PR_STD_SPEC, PR_STD_SPEC_V2 } from "@/lib/arcade/puckrush";
+import { SVR_FLY, SVR_RUN_TICKS } from "@/lib/arcade/swerveRace";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -165,7 +166,7 @@ import { towerScatterDealt } from "./towerScatter";
 function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: string[] = []): string {
   return scoreList(spec.parts.map((p) => ({ label: p.label, how: hows[p.key] ?? "", max: p.max })), { penalties, total: stdSpecMax(spec) });
 }
-import { HR_BOOST_TICKS, HR_GO_TICKS, HR_RACE_TICKS, HR_STALL_TICKS } from "@/lib/arcade/hoverRace";
+import { HK_CHAIN_TICKS, HK_GO_TICKS, HK_HOLD, HK_RACE_TICKS } from "@/lib/arcade/hoverSkim";
 import { INK_FLEX } from "@/lib/arcade/inkFlex";
 import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N, INK_ANCHOR_RUN_S, INK_V20_STD } from "@/lib/arcade/inkAnchors";
 import { METEOR_RUSH_LEVELS, RUSH_HOLD_TICKS, RUSH_SKIM_OLD, RUSH_SKIM_SQUARES, RUSH_WORTH_MAX, RUSH_WORTH_MIN } from "@/lib/arcade/meteorRushTuning";
@@ -210,7 +211,7 @@ import { BURST_FUSION_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
 import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
+import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
 import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
 import { CROSS_CARGO_LEVELS, CROSS_TIMETABLE_LEVELS } from "@/lib/arcade/crossCargoTuning";
@@ -1185,41 +1186,45 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: partialCreditDealt() ? PARTIAL_PATTERN_HELP.rings : PATTERN_STD_HELP.rings,
     },
     hover: {
-      goal: "Build speed, reach the finish.",
+      goal: "Skip and roll to the line.",
       how: [
-        { action: "Tap to rise;", detail: "let go to fall." },
-        { action: "Follow the arrows:", detail: "rise, fall or fly level." },
-        { action: "Bar full?", detail: "Swipe right along it to boost." },
-        { action: "The start:", detail: `three red lights, then green. A first tap within ${HR_GO_TICKS / 60} s of green is a flying start, a second of extra speed; a tap on red loses it. A later tap starts you at normal speed.`, helpOnly: true },
-        { action: "Barriers:", detail: "an arrow up means cross while rising, down while falling, sideways while flying nearly level. The right motion makes you faster and fills a quarter of the energy bar; the wrong one slows you down.", helpOnly: true },
-        { action: "The boost:", detail: `a full bar stores one boost, ${HR_BOOST_TICKS / 60} seconds of extra speed. Swiping never lifts the saucer, so the other thumb keeps tapping. The bar fills again once the boost is used.`, helpOnly: true },
-        { action: "Forks:", detail: "the wide lane makes you a little faster, the narrow lane much more. One narrow lane holds a spare shield.", helpOnly: true },
-        { action: "Currents:", detail: "green arrows lift you, orange ones pull you down, for as long as you are inside.", helpOnly: true },
-        { action: "Hitting something", detail: `costs a shield, and nothing slows. Without one you stall for ${HR_STALL_TICKS / 60} seconds and start again from base speed. It never ends the race.`, helpOnly: true },
-        { action: "Sky:", detail: "the flight area fills your screen, and openings sit anywhere from near the top to near the bottom. The faint stars behind are scenery only.", helpOnly: true },
-        { action: "The race", detail: `is the same course for everyone, with ${HR_RACE_TICKS / 60} seconds to reach the line.`, helpOnly: true },
-        { action: "Levels:", detail: `${LEVELS.map((level) => { const { shields } = HOVER_RACE_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${shields === 0 ? "no shields" : shields === 1 ? "one shield" : `${shields} shields`}`; }).join("; ")}. The openings get smaller, the currents stronger and level flight stricter as the level rises.`, helpOnly: true },
+        { action: "Hold both sides", detail: "to climb; let go to fall." },
+        { action: "Hold one side", detail: "to tip. Right round is a roll." },
+        { action: "Skim lit ledges:", detail: "touch, bounce, touch again." },
+        { action: "The engines:", detail: "your left thumb runs the left engine, your right thumb the right one. Both lift you and bring you level. One alone lifts and tips you away from it, and right over if you keep holding.", helpOnly: true },
+        { action: "A skip:", detail: "like a stone on water: come down flat onto a glowing ledge and you are thrown off it, faster. Give both engines a short press in the hop, then let the ship fall for the next touch. Ledges above you work too, upside down.", helpOnly: true },
+        { action: "A roll:", detail: "every time you go right over and come back level you surge forward. It needs room: leave enough air to come out of it.", helpOnly: true },
+        { action: "Chains:", detail: `each skip or roll within ${Math.round(HK_CHAIN_TICKS / 60)} seconds of the last gives more speed than the one before, up to five in a row. Speed fades all the time, so keep feeding it.`, helpOnly: true },
+        { action: "A power skip:", detail: "turn upside down and drive at the ledge with both engines, then land flat. It gives the most speed of all.", helpOnly: true },
+        { action: "Sky:", detail: "you fly faster low down than high up. Where the way splits, the low or narrow way is the quick one.", helpOnly: true },
+        { action: "A scrape", detail: "is a touch that is a little too steep or tipped. It costs some speed and the chain.", helpOnly: true },
+        { action: "A crash", detail: `costs all your speed and holds you for ${HK_HOLD[0]! / 60} seconds, longer each time, up to ${HK_HOLD.at(-1)! / 60}. It never ends the race.`, helpOnly: true },
+        { action: "The start:", detail: `three red lights, then green. Press both engines within ${HK_GO_TICKS / 60} s of green for a flying start.`, helpOnly: true },
+        { action: "The race", detail: `is the same course for everyone, with ${HK_RACE_TICKS / 60} seconds to reach the line. Every round deals a new one.`, helpOnly: true },
+        { action: "Levels:", detail: "the gates and tunnels get tighter, more stands in them, and the course gets longer and quicker as the level rises.", helpOnly: true },
       ],
       score: liveStdHelp("hover"),
     },
     swerve: {
-      // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the rock field in 3D.
-      goal: "Break teal rocks, collect shards.",
+      // The space race (swerveRev 6, 31 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 6").
+      goal: "Fly the course in 90 seconds.",
       how: [
-        { action: "Drag to steer:", detail: "the gun fires by itself." },
-        { action: "Fly close", detail: "past rocks to charge the Lance." },
-        { action: "Tap the blue button", detail: "to cut teal rocks in line: four pay most." },
-        { action: "Touch a rock", detail: "and you lose a shield (you have three) and whatever the Lance has charged.", helpOnly: true },
-        { action: "Teal rocks break:", detail: "a small one shatters, and a big one splits in two (on Easy it shatters too). Fly through the shards to collect them.", helpOnly: true },
-        { action: "Iron rocks", detail: "never break: dark, with no veins. Dodge them; they stop a bolt and the Lance.", helpOnly: true },
-        { action: "Near misses:", detail: "pass very close to a rock without touching it to fill one of the five parts of the Lance’s ring.", helpOnly: true },
-        { action: "The Lance:", detail: "five near misses fill the ring round the blue button. Then tap the blue button to send a beam straight ahead that breaks every teal rock on its line until iron stops it, and empties the ring. While the ring is full, the rocks the beam would cut light up. One rock pays 1, two pay 3, three pay 6, and four or more pay 10.", helpOnly: true },
-        { action: "Spend it or save it:", detail: "your gun never spends the charge, but it breaks a line of rocks one by one. Fire the Lance before the gun has eaten the line. An iron rock crosses in front of some lines: wait for it to clear.", helpOnly: true },
-        { action: "Orange rocks", detail: "with glowing cracks explode when shot. The blast shatters every teal rock near it, sets off other orange rocks, and leaves iron and your ship alone. Rocks a blast breaks spill shards but don’t count as Lance breaks.", helpOnly: true },
-        { action: "The final storm:", detail: "from 45 seconds to the end the field is thicker, more rocks drift, and more columns line up for the Lance.", helpOnly: true },
-        { action: "Relative drag:", detail: "the ship follows your finger’s movement, not its position. On a computer, the arrow keys steer, and Space or Shift fires the Lance.", helpOnly: true },
-        { action: "60 seconds", detail: "through the same seeded field for everyone in the room. The run ends early when the last shield goes.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has fewer rocks, shots that lock on (the rock’s veins flare), longer lines for the Lance and more room for a near miss; Normal adds splitting rocks and more iron; Hard adds turning clusters and iron canyons; Expert has turning clusters, drifting rocks and a debris storm, with the least room for a near miss.", helpOnly: true },
+        { action: "Left thumb", detail: "points the nose." },
+        { action: "Right thumb:", detail: "hold for the engine, lift to drift." },
+        { action: "Flick it:", detail: "sideways to roll, up to flip, down to boost." },
+        { action: "Engine on,", detail: "the ship comes round to its nose slowly: turns are wide and heavy.", helpOnly: true },
+        { action: "Engine off,", detail: "it keeps the way and the speed it had, and the nose swings free.", helpOnly: true },
+        { action: "The flip and burn:", detail: "lift your right thumb, swing the nose to where you want to go, then press. The engine throws the ship round to it, far tighter than a turn with the engine on.", helpOnly: true },
+        { action: "Roll", detail: "to go through a gap too thin for the wings. A roll close to rock gives you speed.", helpOnly: true },
+        { action: "Flip", detail: "to go up and over a ridge. A flip close to rock gives you more speed than a roll.", helpOnly: true },
+        { action: "In open space", detail: "a roll or a flip costs a little speed, and one straight after another pays less.", helpOnly: true },
+        { action: "Fly close", detail: "past rock to fill the ring round your right thumb. The closer you pass, the more it fills.", helpOnly: true },
+        { action: "The boost:", detail: "flick down once the ring is part full. A fuller ring burns longer.", helpOnly: true },
+        { action: "Hit a rock", detail: `and you lose all your speed and wait ${SVR_FLY.hold / 60} seconds, a little longer each time, up to ${SVR_FLY.holdMost / 60}.`, helpOnly: true },
+        { action: "More than one way:", detail: "blue lights mark the short way, which asks the most of you; gold and pink ones go round it. Fly anywhere you like: only rock stops you.", helpOnly: true },
+        { action: "The course", detail: `is the same for everyone in the room, and a new one every round. You have ${SVR_RUN_TICKS / 60} seconds to reach the gold ring.`, helpOnly: true },
+        { action: "On a computer:", detail: "the arrow keys point the nose, Space is the engine, A and D roll, W flips and S boosts.", helpOnly: true },
+        { action: "Levels:", detail: "each level up is faster, with thinner gaps, sharper bends, taller ridges and more rock in the way. The controls never change.", helpOnly: true },
       ],
       score: liveStdHelp("swerve"),
     },
@@ -2072,8 +2077,29 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // Downhill (Sports, Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md): lean, the pole push and the tuck. A race
     // on the adjusted time since downhillRev 2 (22 Dec 2026), down the long mountain since 3 (23 Dec 2026, docs/gameplay/games/downhill.md),
-    // and a shorter one where every clean gate pays since 4 (26 Dec 2026).
-    downhill: {
+    // and a shorter one where every clean gate pays since 4 (26 Dec 2026). The race since 5 (31 Dec 2026); downhillRev 4's words
+    // stay for a check that pins `downhillPreRace`.
+    downhill: !dealPinned("downhillPreRace") ? {
+      goal: "Race five others down one long mountain in 90 seconds. Miss a gate and two seconds are gone.",
+      how: [
+        { action: "Drag sideways", detail: "to lean. Start each turn early and hold one long arc." },
+        { action: "Swipe down and lift", detail: "to push with both poles while you are slow, in a steady rhythm." },
+        { action: "Drag down and hold", detail: "to tuck for speed, and to stay low over the rolls." },
+        { action: "Carving:", detail: "roll onto your edges smoothly and the skis cut a groove and keep your speed. Jerk your thumb across and they skid: you turn faster, but spray snow and slow down.", helpOnly: true },
+        { action: "The push:", detail: "drive down, lift, and let your arms come back: a push about every 0.6 seconds pays in full. Too soon and it is worth nothing. Once you are moving fast, pushing does nothing; tuck instead.", helpOnly: true },
+        { action: "The tuck:", detail: "faster on the straights, but it turns wide. Come up before a sharp gate.", helpOnly: true },
+        { action: "Gates:", detail: "your boots go inside the pole. Lean over it and your arm knocks the pole flat, for a little extra speed. Hit it standing upright and you fall. Miss a gate and two seconds are added at once.", helpOnly: true },
+        { action: "Falls", detail: "cost all your speed and a short wait, from half a second for the first up to a second and a half.", helpOnly: true },
+        { action: "The rolls:", detail: "drag down just before the lip and your legs soak it up. Stand tall and you fly, and lose speed when you land.", helpOnly: true },
+        { action: "Two ways:", detail: "over the rolls the straight line crosses the lips and the wide gates go round them. On the pitch, the narrow side of the trees is shorter and the far side is wider.", helpOnly: true },
+        { action: "Splits:", detail: "at the end of each part you see your time, how far you are from the leader and your place of six.", helpOnly: true },
+        { action: "Tilt:", detail: "tap the round phone icon, top right, to steer by tilting the phone; your finger still pushes and tucks.", helpOnly: true },
+        { action: "Keys:", detail: "← → lean, tap ↑ or Space to push, hold ↓ to tuck.", helpOnly: true },
+        { action: "The same course", detail: "for everyone, and a new one each round.", helpOnly: true },
+        { action: "Levels:", detail: "the mountain gets steeper, the gates narrower and closer together, and the rolls sharper from Easy to Expert. The skis are the same on all four.", helpOnly: true },
+      ],
+      score: liveStdHelp("downhill"),
+    } : {
       goal: "Race down the mountain, and take every gate clean. A missed gate loses its points and costs two seconds.",
       how: [
         { action: "Drag to lean", detail: "through each gate without touching a pole." },
@@ -2168,20 +2194,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     vertigo: {
       goal: "Race the ball to the finish gate.",
       how: [
-        { action: "Drag anywhere", detail: "to steer: the ball follows your thumb." },
-        { action: "Tap to hop", detail: "a gap, a sliding platform or a crumbling tile." },
-        { action: "Flick up to boost:", detail: "each light at the top right is one boost. Ride an amber edge strip to fill another." },
-        { action: "Pick a side", detail: "where the course splits: the wide road is longer, the narrow one is short and crumbles." },
-        { action: "Tilt or drag:", detail: "on a phone, choose in the game menu (⋮) or Settings → Game controls. With tilt, lean the phone to steer, tap anywhere to hop and swipe up to boost.", helpOnly: true },
-        { action: "Two thumbs:", detail: "keep one steering while the other taps to hop or flicks up to boost.", helpOnly: true },
-        { action: "A high bridge", detail: "is the short road on some splits: only a boosted hop, taken at the edge, reaches it.", helpOnly: true },
-        { action: "Going over the edge", detail: "costs two seconds: you start again from the last checkpoint and the clock keeps running.", helpOnly: true },
+        { action: "Slide a thumb", detail: "to steer. The ball has weight, so lean in early." },
+        { action: "Tap to hop", detail: "a gap. A second thumb hops at once." },
+        { action: "Swipe in the air to spin:", detail: "down bites for a sharp corner, sideways hooks round a bend, up runs on, most of all off a drop." },
+        { action: "Glance off a kerb", detail: "at a narrow angle and it throws the ball on faster. Hit it square and you lose speed." },
+        { action: "Amber strips", detail: "on the road speed the ball up.", helpOnly: true },
+        { action: "Where the road splits,", detail: "low is short, narrow and has no kerbs; high is long and safe; the middle is between them.", helpOnly: true },
+        { action: "A road with round edges", detail: "can be rolled right round. With speed, go over the edge and race along underneath: past the wall, on a strip. Too slow and the ball drops off.", helpOnly: true },
+        { action: "A fall", detail: "costs all your speed and holds the ball: half a second the first time, up to one and a half. Roll off at a gap without a hop and you go back for another try.", helpOnly: true },
+        { action: "Tilt or drag:", detail: "on a phone, choose in the game menu (⋮) or Settings → Game controls. With tilt, lean the phone to steer; tap and swipe as before.", helpOnly: true },
         { action: "The first through the gate wins;", detail: "short of it, the furthest along.", helpOnly: true },
-        { action: "Turns push you wide:", detail: "steer in to hold the inside line. Gems mark the line; they score nothing.", helpOnly: true },
-        { action: "Weak tiles are red and cracked,", detail: "and drop as you reach them: stay on the pale ones or hop.", helpOnly: true },
-        { action: "On a computer:", detail: "Left and Right or A and D steer, Space or Up hops, and Shift or W boosts.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is slow and wide with few weak tiles and nothing moving; Normal has more weak tiles and a sliding platform; Hard is narrower, with two sliding platforms and tiles in turns; Expert is the fastest and narrowest, with the longest gap.", helpOnly: true },
-        { action: "The same course", detail: "for everyone.", helpOnly: true },
+        { action: "On a computer:", detail: "Left and Right or A and D steer, Space or Up hops. In the air Up, Down, Left and Right spin the ball.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has the widest roads and the gentlest corners; each level after it is quicker and narrower, with sharper corners and longer gaps.", helpOnly: true },
+        { action: "The same course", detail: "for everyone in a room, and a new one every time.", helpOnly: true },
       ],
       score: liveStdHelp("vertigo"),
     },
@@ -3528,7 +3553,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   homerun: { goal: "Score runs in three short innings.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe as the ball arrives to swing." },
   freekick: { goal: "Score ten free kicks past the wall and keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : !dealPinned("sportsPreFeel") ? "Draw your shot from the ball to the goal." : "Flick through the ball to shoot." },
   racing: { goal: "Finish two laps before everyone else.", how: "Go when the lights go out. Push up to drive." },
-  downhill: { goal: "Ski through the gates to the finish, fast.", how: "Drag to lean, swipe down to push, hold to tuck." },
+  downhill: { goal: "Ski through the gates to the finish, fast.", how: dealPinned("downhillPreRace") ? "Drag to lean, swipe down to push, hold to tuck." : "Drag to lean, flick down to push, hold down to tuck." },
   slipstream: { goal: "Be first over the line after three laps.", how: "Hold low to sprint, swipe to change lane." },
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
   stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
@@ -3599,11 +3624,11 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   rummy: { how: "Draw a card, then throw one away." },
   safe: { how: "Tap a clue with a key on it to open it." },
   storm: { how: "Drag anywhere to move your spark." },
-  swerve: { how: "Drag to steer. Tap the blue button for the Lance." },
+  swerve: { how: "Left thumb points the nose. Hold your right for the engine, lift it to drift." },
   tents: { how: "Tap a square for a tent, again for grass." },
   tilt: { how: "Drag the dial to lean the table." },
   unblock: { how: "Slide the cars. Match each colour to its gate." },
-  vertigo: { how: "Drag to steer, tap to hop, flick up to boost." },
+  vertigo: { how: "Slide to steer, tap to hop, swipe in the air to spin." },
   whack: { how: "Tap gophers in the Now hat." },
   wordsmith: { how: "Tap letters, then Enter. Use the centre letter." },
   // 19 Dec 2026 (new-games batch): the two longest intro texts, which took the demo box under its 47 % of the screen

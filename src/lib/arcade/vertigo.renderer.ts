@@ -14,7 +14,7 @@ import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPla
 import { reducedMotion } from "./art.renderer";
 import {
   VG_BOOST_TICKS, VG_CELL_TICKS, VG_GEM_R, VG_FALL, VG_FINISH, VG_GAP, VG_GLASS, VG_LAUNCH, VG_LAUNCH_TICKS, VG_MOVER,
-  VG_MOVER_LEAD, VG_MOVER_PW, VG_START, VG_TILES, VG_TILE_COLS, VG_U, vertigoGameFor, vertigoScore, VERTIGO_REV_RACE, VG_BACK, vgAfterGap, vgDealOf, vgGot,
+  VG_MOVER_LEAD, VG_MOVER_PW, VG_START, VG_TILES, VG_TILE_COLS, VG_U, vertigoGameFor, vertigoScore, VERTIGO_REV_RACE, VERTIGO_REV_ROLL, VG_BACK, vgAfterGap, vgDealOf, vgGot,
   vgLevelAt, vgLevelOf, vgMoverX, vgNext, vgReached, vgStep, type VgCourse, type VgPiece, type VgState,
 } from "./vertigo";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
@@ -23,6 +23,10 @@ import { drawVertigoStone } from "./vertigoStone.renderer";
 import { VG_HOVER, vgCamera, vgDartAt, vgLayout, vgPieceLayout, vgPt, vgStateLayout, type VgLayout } from "./vertigoView";
 import { VG_BALL, vgBallMemory, vgBallPanel, vgBallPose, vgNoteBall, type VgBallMemory } from "./vertigoBall";
 import { vgRaceRun } from "./vertigoRaceLine";
+import { VR_STILL } from "./vertigoRollStill.data";
+import { VR_INPUT, vertigoRollGameFor, type VrState } from "./vertigoRoll";
+import { drawVertigoRoll } from "./vertigoRoll.renderer";
+import { vrNewView, type VrView } from "./vertigoRollView";
 import type { CameraMatrices } from "@/lib/three/projection";
 
 /* ================================ Look ================================ */
@@ -67,6 +71,8 @@ export interface VgView {
   trail: { t: number; s: number; u: number; lift: number; boost: boolean; route?: number }[];
   /** Display memory: the ball's way of travel and its last landing (vertigoBall.ts). */
   ball: VgBallMemory;
+  /** The rolling race's camera, ball and line (vertigoRev 4). */
+  roll: VrView;
 }
 
 /** The ball's memory for a picture drawn with no view (a reveal, a replay): one a canvas. */
@@ -78,7 +84,7 @@ function ballOn(ctx: CanvasRenderingContext2D): VgBallMemory {
 }
 
 export function vgNewView(): VgView {
-  return { size: { width: 390, height: 730 }, trail: [], ball: vgBallMemory() };
+  return { size: { width: 390, height: 730 }, trail: [], ball: vgBallMemory(), roll: vrNewView() };
 }
 
 /** The live stage's view (display only), so the 3D view's overlay shows the same trail as the 2D renderer. */
@@ -921,6 +927,9 @@ export function drawVertigoOverlay(ctx: CanvasRenderingContext2D, s: VgState, si
   }
 }
 
+/** On the rolling race the moments are its own: a spin landed, a kerb shot. */
+const landedSpins = (s: VgState) => { const q = s as unknown as VrState; return q.bites + q.hooks + q.runs; };
+
 export const VERTIGO_FX: ArcadeFxSpec<VgState> = {
   game: "vertigo",
   world: "realworld",
@@ -930,9 +939,9 @@ export const VERTIGO_FX: ArcadeFxSpec<VgState> = {
   shake: false,
   events: [
     // The burst only: the "+1 gem" word is the overlay's own (the mockup's one word, not two).
-    { kind: "pop", count: (s) => s.gems, label: () => null },
+    { kind: "pop", count: (s) => (s.rev >= VERTIGO_REV_ROLL ? landedSpins(s) : s.gems), label: () => null },
     // The burst only: the overlay already says "Boost ×1.5" while it burns.
-    { kind: "streak", count: (s) => s.boosts, label: () => null, neon: true },
+    { kind: "streak", count: (s) => (s.rev >= VERTIGO_REV_ROLL ? (s as unknown as VrState).shots : s.boosts), label: () => null, neon: true },
     { kind: "final", count: (s) => (s.ended === 1 ? 1 : 0), label: () => "THROUGH!" },
   ],
   // Going over the edge is the miss: the shared miss puff where the Dart went over (the spec's 390 × 730 camera).
@@ -967,6 +976,12 @@ export function vgNoteTrail(view: VgView, s: VgState): void {
 
 /** The whole picture in 2D (the fallback), with the success layer. */
 export function drawVertigo(ctx: CanvasRenderingContext2D, s: VgState, size: CanvasSize, view: VgView | null): void {
+  // The rolling race (vertigoRev 4) has its own course, ball and camera.
+  if (s.rev >= VERTIGO_REV_ROLL) {
+    if (view) view.size = { width: size.width, height: size.height };
+    drawVertigoRoll(ctx, s as unknown as VrState, size, view?.roll ?? null);
+    return;
+  }
   if (view) {
     view.size = { width: size.width, height: size.height };
     vgNoteTrail(view, s);
@@ -991,8 +1006,17 @@ export const vertigoRevealArt = { draw: (ctx: CanvasRenderingContext2D, s: VgSta
 
 /** The stage's game: the sim at the level with this renderer (canvas-size drawing). */
 export function vertigoArtGame(view: VgView | null, level?: unknown, rev?: number | null): ArcadeGame<VgState, ArcadeInputEvent | null> {
-  const base = vertigoGameFor(level, rev);
+  // On vertigoRev 4 the state is the rolling race's own; everything here only draws it, by its rev.
+  const base = (rev ?? 1) >= VERTIGO_REV_ROLL ? (vertigoRollGameFor(vgLevelOf(level)) as unknown as ArcadeGame<VgState, ArcadeInputEvent | null>) : vertigoGameFor(level, rev);
   return { ...base, draw: (ctx, s, size) => drawVertigo(ctx, s, size, view) };
+}
+
+/** The rolling race's still (vertigoRev 4), for the intro and the tile: a proved run stopped over a gap, a sharp corner ahead. */
+export function vgRollStill(until: number = VR_STILL.tick): VgState {
+  const g = vertigoRollGameFor("normal"), by = new Map(VR_STILL.events.map(([t, a, b, c]) => [t, { t, k: VR_INPUT, a, b, c, d: 0 }]));
+  let s = g.init(VR_STILL.seed);
+  while (s.tick < Math.min(until, VR_STILL.tick)) s = g.step(s, by.get(s.tick + 1) ?? null);
+  return s as unknown as VgState;
 }
 
 /** A still of a deal: the reference run stepped `ticks` ticks (intro, shots). */

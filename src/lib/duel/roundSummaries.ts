@@ -1157,6 +1157,13 @@ const hoverSummary: SummaryBuilder = (result) => {
   if (result.extra?.["raceSeconds"] !== undefined) {
     const n = (key: string) => Number(result.extra?.[key] ?? 0);
     const wrecks = n("wrecks");
+    const some = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : word === "crash" ? "es" : "s"}`;
+    // hoverRev 17 (31 Dec 2026, the agreed race): what its speed came from, and what it lost.
+    if (result.extra?.["crashes"] !== undefined)
+      return {
+        summary: result.extra["finished"] === true ? `Finished in ${n("raceSeconds").toFixed(1)}s` : `${n("flown")}% of the course`,
+        detail: [`${some(n("skips"), "skip")} and ${some(n("rolls"), "roll")}`, n("crashes") ? some(n("crashes"), "crash") : "Never crashed"],
+      };
     return {
       summary: result.extra?.["finished"] === true ? `Finished in ${n("raceSeconds").toFixed(1)}s` : `${n("flown")}% of the course`,
       detail: [`${n("boosts")} ${n("boosts") === 1 ? "boost" : "boosts"}`, wrecks ? `${wrecks} ${wrecks === 1 ? "stall" : "stalls"}` : "Never stalled"],
@@ -1180,6 +1187,14 @@ const hoverSummary: SummaryBuilder = (result) => {
 };
 
 const swerveSummary: SummaryBuilder = (result) => {
+  // swerveRev 6 (31 Dec 2026, the space race): the finish and its time, or how far, and the skills used.
+  if (result.extra?.["raceSeconds"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0), some = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+    return {
+      summary: result.extra["finished"] === true ? `Finished in ${x("raceSeconds").toFixed(1)}s` : `${x("flown")}% of the way`,
+      detail: [`${some(x("burns"), "burn")}, ${some(x("rolls"), "roll")}, ${some(x("flips"), "flip")}, ${some(x("boosts"), "boost")}`, x("crashes") === 0 ? "No hits" : some(x("crashes"), "hit")],
+    };
+  }
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards, near misses and the Lance.
   if (result.extra?.["shards"] !== undefined) {
     const shards = Number(result.extra?.["shards"] ?? 0);
@@ -1609,6 +1624,13 @@ const downhillSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
   // downhillRev 2 (22 Dec 2026): the adjusted time, and how many gates it carries a second for (two each on downhillRev 3 on).
+  if (n("downhillRev") >= 5) {
+    const missed = n("missed"), falls = n("falls");
+    return {
+      summary: result.extra?.["finished"] ? `Down in ${secs(n("raceTime"))} (best run ${secs(n("par"))})` : `Course ${n("part_core")} of 150, out of time`,
+      detail: [missed === 0 ? "No gate missed" : `${missed} gate${missed === 1 ? "" : "s"} missed, ${missed * 2} s added`, falls === 0 ? "No falls" : `${falls} fall${falls === 1 ? "" : "s"}`, ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} knocked flat`] : [])],
+    };
+  }
   if (n("downhillRev") >= 2) {
     const missed = n("missed");
     return {
@@ -1648,7 +1670,7 @@ const vertigoSummary: SummaryBuilder = (result) => {
   if (n("vertigoRev") >= 2) {
     return {
       summary: n("finished") ? `Through the gate in ${(Math.floor((n("finishTick") * 100) / 60) / 100).toFixed(2)} s` : `${n("coursePct")}% of the course`,
-      detail: [`${n("falls")} ${n("falls") === 1 ? "fall" : "falls"}, ${n("hops")} hops, ${n("boosts")} boosts`],
+      detail: [`${n("falls")} ${n("falls") === 1 ? "fall" : "falls"}, ${n("hops")} hops, ${n("vertigoRev") >= 4 ? `${n("spins")} spins, ${n("shots")} kerb ${n("shots") === 1 ? "shot" : "shots"}` : `${n("boosts")} boosts`}`],
     };
   }
   return {

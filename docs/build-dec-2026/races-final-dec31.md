@@ -164,3 +164,105 @@ Joe's own idea: play several positions, pass up the pitch to a teammate and scor
 - **Plays vary** and are dealt fresh from the seed: a through ball, a cross to a header or volley, a one-two round a defender, a free kick now and then.
 - **Scoring:** goals are most of the score, with extra for top corners, first-time finishes and plays finished in fewer touches. 200 reachable on every deal.
 - **No bending the ball after it is hit.** Proper physics.
+
+# Joe's sort of the arcade games (31 December, 17:25 and 17:29)
+
+This replaces going through every arcade game one by one.
+
+- **Retire now, fully (rooms, Ranked, tournaments, the Daily and Practice), the same way as Rummy Rush:** Touchdown, Swallow the Sun, Swish, Top Bins, Home Run, Ringer, Stampede, One Bolt, Bring It Down, The Reactor. Any of them can come back only through a rework Joe has seen drawn. Two have one on the table: Swallow the Sun (section above, clips being drawn) and Top Bins (section above).
+- **Keep, but they need improvement** (to go through one at a time): The Divide, Circuit Duel, Charge & Bank, Rainbow Bridge, Return to Sender, Night Shift, Flail.
+- **Everything else is good** and gets tweaks only, no redesign.
+- Reworks already agreed stand: Hover, Vertigo, Downhill, Swerve, Meteor, Grappler, Roofbound, High Rise, Outpost.
+
+# After the clips (Joe, 31 December 17:41 and 17:44; PRs 1058 and 1059)
+
+**Roofbound** "looks quite good, maybe lacking a skill feature or 2". Agreed additions:
+- **The late leap:** leave a surface in the last stride before a hazard and you get a kick of speed. Leaving early gives nothing.
+- **Crystal charge:** running on crystal fills a charge. When full, the next leap is a dash that smashes through one rock wall. Some stretches put a wall across the fast line, so arriving charged is the reward for planning.
+- **The slide:** hold your own surface to slide under a low bar.
+- Tunnel drawn three a side. It was too hard as drawn (a good player got home 5 times in 12), so it is eased until the race rule's spread holds.
+
+**High Rise** "looks good, but looks a little easy and not that challenging". Agreed: it gets harder as it rises.
+- The tower sways more the taller it is and the more it leans, so the roof is a moving target.
+- The crane speeds up with height.
+- The wind is real: gusts push a floor in flight.
+- An unbalanced overhang snaps sooner the higher you are; a floor that misses the roof costs time as well as the floor.
+- The crane follows the tower; floors keep their own widths.
+
+**Swallow the Sun** "looks better, but I'm not sure it looks that skilful". Stays retired. Clips kept in PR 1058 in case a second real skill turns up.
+
+**Next for Roofbound and High Rise:** small playable prototype pages for Joe's phone, Roofbound first, before any stamped build.
+
+## The Divide (agreed 31 December; a playable prototype first)
+
+Joe: "super simple and super easy, not challenging or skilful but I like the premise". "Having more enemy sparks is important to make it more difficult."
+
+- **More sparks, by level:** roughly four on Easy, six on Normal, eight on Hard, ten on Expert (tuned by play), a mix of bouncers (predictable) and hunters (turn towards an exposed wire). Every path must be readable, so a hit is never a surprise.
+- **Big cuts are worth far more than strips.** One cut of a quarter of the board beats three strips of the same total. Strips still count but never win.
+- **Nowhere is safe for long:** a patrol runs round the player's own border.
+- **Sparks speed up as the open board shrinks,** so the last fifth is the hardest.
+- **Fire, not an instant cut:** a spark touching the wire sets it burning towards the player. Home before the fire keeps the cut.
+- **Caging (the signature move):** shut a spark in a small pocket and it goes out for good. The player is charged, and the next trip is one instant cut straight across the board that nothing can stop.
+- **The board is dealt fresh:** spark starts and kinds, three gold beacons, a few solid blocks to cut round and use as cage walls.
+- **Goal:** finish by claiming 75% of the board, with a time bonus, three lives, 75 seconds.
+
+## Circuit Duel (agreed 31 December; a playable prototype first)
+
+Today there is one line and any line will do, so a round is one small job repeated.
+
+- **Somewhere to go:** gold terminals dealt onto the board; routing the pulse through them is where the big points are.
+- **Split and close the loop (the signature move):** tap a crossing as the pulse arrives and it splits in two. Both must be kept alive. Bring them back together and every tile inside the loop counts. Small loops are nearly safe, big ones are hard.
+- **Speed that pays:** wire run at overdrive scores more, so the skill is how far ahead you have built before holding it.
+- **It gets faster** through the round.
+- **The speed control moves to the side** of the board, away from the bottom row of tiles.
+- **Dealt fresh:** tiles, terminals and a few dead squares to route round. 75 seconds, three sparks as lives.
+
+## Charge & Bank (agreed 31 December; a playable prototype first)
+
+Joe's play note: the charging timing does not feel good. The reviews: the greed runs out, the right play is always the same.
+
+- **Charging is a rhythm you can feel:** one tap on each beat, a pulse you can see and hear. The beat quickens as the multiplier climbs. A missed beat knocks the multiplier down a step; it does not empty the dial.
+- **Catch the surge (the signature move):** do not bank; hit Charge at the instant the bolts meet. A catch **doubles** what is on the dial (Joe: double, not half as much again). Miss and it is all gone.
+- **Surges dealt fresh:** real and false warnings stay readable, but when they come and how long they run changes every round.
+- **No partial banking** (Joe turned "bank some, risk some" down). A bank takes everything, as now.
+- 60 seconds. All of the score is energy secured, against the best possible on that deal.
+
+## Rainbow Bridge (agreed 31 December; a playable prototype first)
+
+Joe's play note: very hard to get past level 1 because of the way the bridge flexes and bounces.
+
+- **A line is solid unless you make it spring.** What is drawn is firm; the coin rolls and drops off it exactly as it looks. No hidden bounce.
+- **The pluck (the skill):** take hold of a bridge, pull it down like a bowstring and let go as the coin lands. Further is harder, off centre throws sideways. Plucking costs no ink.
+- **Less ink is better.** A short line and a good pluck beats a long safe ramp. Some pots can only be reached with a pluck.
+- **Each drop asks something new, gently:** a plain ramp, a gap, a pot above, a moving pot, a bird in the way, two bridges in one drop. Positions dealt fresh.
+- Six drops in 75 seconds. Scoring as today: coins, ink saved, speed.
+
+## Return to Sender (agreed 31 December; a playable prototype first)
+
+Today one lift throws every missile in the well, so the busiest moments are the least skilful.
+
+- **One at a time:** a quick blink of the thumb, off and straight back on, releases only the front missile and keeps the rest swinging. A full lift still throws everything.
+- **The swing is the power:** a missile speeds up every lap. Three laps is a fast, heavy shot that goes through armour, but the well snaps after its hold time.
+- **Its own sender is the prize:** a ship hit by its own missile goes down in one; another ship's only wears it down.
+- **The full house (the signature move):** catch a whole volley and send every missile back to its own ship without letting the well go.
+- **Ships move** more by level, so shots must be led.
+- The sky is dealt fresh. 75 seconds, three domes as lives, today's scoring with more of it on returns to sender.
+
+## Night Shift (Joe, 31 December): "mostly okay"
+
+No rework. It moves to the tweaks list. Ideas drawn for it (draw the getaway, walk in his shadow, noise as a tool) are parked, not agreed.
+
+## Flail (agreed 31 December; a playable prototype first)
+
+Joe: "a boomerang type motion sounds good."
+
+- **Let go (the signature move):** lift the thumb and the ball flies off the way it was travelling; touch again and it comes home through everything in between. It should read as one flowing boomerang: out, and back to wherever the ship now is.
+- **Unarmed while it is away:** the player flies bare through the wave to set up the return line.
+- **The swing is the power:** the faster the ball when released, the further it flies and the more it breaks; a full-speed throw goes through armour.
+- **Circling still works but is the slow way.** The "going cold" rule goes.
+- **Waves built to be cut:** lines, rings and clusters, dealt fresh.
+- 75 seconds, six waves, speed worth more of the score.
+
+# Where the seven "keep but improve" games ended up (31 December)
+
+The Divide, Circuit Duel, Charge & Bank, Rainbow Bridge, Return to Sender and Flail each get a playable prototype page for Joe's phone before any stamped build. Night Shift stays as it is.

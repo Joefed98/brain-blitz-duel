@@ -37,6 +37,7 @@ import { crossCheckpoint } from "./cross";
 import { dualCheckpoint } from "./dual";
 import { hoverCheckpoint } from "./hover";
 import { hoverRaceCheckpoint, isHoverRace } from "./hoverRace";
+import { hoverSkimCheckpoint, isHoverSkim } from "./hoverSkim";
 import { matchupCheckpoint } from "./matchup";
 import { rallyCheckpoint } from "./rally";
 import { ricoCheckpoint } from "./ricochet";
@@ -48,6 +49,7 @@ import { snakeCheckpoint } from "./snake";
 import { stdCheckpoint } from "./steady";
 import { swerveCheckpoint } from "./swerve";
 import { SV_MARK, svCheckpoint, type SvState } from "./swerve2";
+import { isSvrState, svrCheckpoint } from "./swerveRace";
 import { whackCheckpoint } from "./whack";
 import { tenDropCheckpoint } from "./tenDrop";
 import { wordfallCheckpoint } from "./wordfall";
@@ -79,7 +81,8 @@ import { downhillCheckpoint } from "./downhill";
 import { slipstreamCheckpoint } from "./slipstream";
 import { stCheckpoint } from "./stampede";
 import { prCheckpoint } from "./puckrush";
-import { vgCheckpoint } from "./vertigo";
+import { VERTIGO_REV_ROLL, vgCheckpoint, type VgState } from "./vertigo";
+import { vrCheckpoint, type VrState } from "./vertigoRoll";
 import { goldrushCheckpoint } from "./goldrush";
 import { goldrush2Checkpoint, isGoldrush2 } from "./goldrush2";
 import { touchdownCheckpoint } from "./touchdown";
@@ -97,6 +100,9 @@ import type { ArcadeCounters } from "./diagnosticsWire";
 export type { ArcadeCounters } from "./diagnosticsWire";
 export { appendClientCounters, splitClientCounters } from "./diagnosticsWire";
 import { splitClientCounters } from "./diagnosticsWire";
+
+/** Vertigo's checkpoint: the rolling race (vertigoRev 4) has its own state. */
+const vgCheckpointAny = (s: VgState) => (s.rev >= VERTIGO_REV_ROLL ? vrCheckpoint(s as unknown as VrState) : vgCheckpoint(s));
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const SNAPSHOTS: Record<string, (state: any) => object> = {
@@ -124,14 +130,14 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   blockfall: bfCheckpoint,
   alleyroll: arCheckpoint,
   puckrush: prCheckpoint,
-  vertigo: vgCheckpoint,
+  vertigo: vgCheckpointAny,
   outpost: opCheckpoint,
   bubble: bubCheckpoint,
   // bullRev 10 (Flightpath's comeback) is its own sim (flight10.ts), marked by `fp`.
   bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),
   cross: crossCheckpoint,
   dual: dualCheckpoint,
-  hover: (s: any) => (isHoverRace(s) ? hoverRaceCheckpoint(s) : hoverCheckpoint(s)),
+  hover: (s: any) => (isHoverSkim(s) ? hoverSkimCheckpoint(s) : isHoverRace(s) ? hoverRaceCheckpoint(s) : hoverCheckpoint(s)),
   matchup: matchupCheckpoint,
   rally: rallyCheckpoint,
   // Ricochet: Moon Climb (ricoRev 3), the ninja wall-climb (ricoRev 2) or the original shaft.
@@ -141,7 +147,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   reactor: rcCheckpoint as never,
   snake: snakeCheckpoint,
   steady: stdCheckpoint,
-  swerve: (s: any) => (s && (s as SvState).sv === SV_MARK ? svCheckpoint(s) : swerveCheckpoint(s)),
+  swerve: (s: any) => (isSvrState(s) ? svrCheckpoint(s) : s && (s as SvState).sv === SV_MARK ? svCheckpoint(s) : swerveCheckpoint(s)),
   whack: whackCheckpoint,
   tendrop: tenDropCheckpoint,
   wordfall: wordfallCheckpoint,
