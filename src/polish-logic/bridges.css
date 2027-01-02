@@ -61,13 +61,8 @@
 /* ------------------------------------------------------------------ spans */
 .il-span-shade {
   stroke: rgb(3 29 46 / 0.54); /* design-lint-ignore: game art (a span's shadow) */
-  stroke-width: 14;
+  stroke-width: 15;
   transform: translate(0.4px, 1.7px);
-}
-.il-span-soft {
-  stroke-opacity: 0.55;
-  stroke-width: 18;
-  transform: translate(0.4px, 2.2px);
 }
 .il-span-side {
   stroke: #35211a; /* design-lint-ignore: game art (a span's side) */

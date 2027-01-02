@@ -25,3 +25,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 29.9 → 32.6, p95 83.3 → 116.6 (156 → 143 intervals)
 - Expert 390 × 844 — Median 33.3 → 16.8, mean 67.2 → 76.7, p95 216.7 → 250.1 (277 → 306 intervals)
+
+## Rendering cost
+
+Combine two bridge shadow strokes into one contact line.

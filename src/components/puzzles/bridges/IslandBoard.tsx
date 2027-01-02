@@ -50,7 +50,6 @@ function Timber({ at, horizontal, wrong = false, lay = false }: { at: Span; hori
   const to = (o: number): Span => (horizontal ? { ...at, y1: at.y1 + o, y2: at.y2 + o } : { ...at, x1: at.x1 + o, x2: at.x2 + o });
   return (
     <g className={`il-span ${horizontal ? "il-h" : "il-v"}`} data-lay={lay ? "" : undefined}>
-      <line className="il-span-shade il-span-soft" {...at} />
       <line className="il-span-shade" {...at} />
       <line className="il-span-side" {...at} />
       <line className={`bridges-line il-span-deck${wrong ? " logic2-bridge-wrong" : ""}${lay ? " logic2-lay" : ""}`} {...(lay ? { pathLength: 1 } : {})} {...at} />
