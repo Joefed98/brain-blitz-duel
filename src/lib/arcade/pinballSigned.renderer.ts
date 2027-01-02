@@ -287,6 +287,8 @@ function field(c: Ctx, cab: SignedCabinet, h: number, t: number): void {
 }
 
 /** A star bumper. `hit` is 1 as it is struck, falling to 0. */
+const IMPACTS = [["lock", GOLD, 44], ["save", GOLD, 34], ["jack", "#FF9BE8", 70], ["drop", "#FFB36A", 26], ["skill", GOLD, 40]] as const;
+
 function bumper(c: Ctx, x: number, y: number, R: number, hit: number): void {
   const mix = (a: string, b: string) => (hit > 0.15 ? b : a);
   pool(c, x, y, R * 1.95, hit > 0.15 ? `rgba(150,190,255,${(0.35 + 0.4 * hit).toFixed(2)})` : "rgba(255,96,170,.7)");
@@ -297,7 +299,8 @@ function bumper(c: Ctx, x: number, y: number, R: number, hit: number): void {
   light(c, mix("#FF4DE8", "#9AD8FF"), 12 + 16 * hit);
   const rim = c.createLinearGradient(x - R, y - R, x + R, y + R);
   rim.addColorStop(0, mix("#FF9BF2", "#E7D6FF"));
-  rim.addColorStop(0.5, mix("#FF45DD", "#B79BFF"));
+  rim.addColorStop(0.18, mix("#FFE5FA", "#F2FBFF"));
+  rim.addColorStop(0.44, mix("#FF45DD", "#B79BFF"));
   rim.addColorStop(1, mix("#B31AA4", "#6F8CF0"));
   c.fillStyle = rim;
   c.beginPath();
@@ -369,6 +372,26 @@ function flipper(c: Ctx, x: number, y: number, tx: number, ty: number, flash: nu
 }
 
 /** A chrome ball with a cyan tail behind it; the light in it turns as it rolls. */
+const steelByContext = new WeakMap<Ctx, { r: number; halo: CanvasGradient; steel: CanvasGradient }>();
+function ballPaint(c: Ctx, r: number) {
+  const cached = steelByContext.get(c);
+  if (cached?.r === r) return cached;
+  const halo = c.createRadialGradient(0, 0, r * 0.6, 0, 0, r + 9);
+  halo.addColorStop(0, "rgba(191,233,255,0.76)");
+  halo.addColorStop(1, "rgba(191,233,255,0)");
+  const steel = c.createRadialGradient(-r * 0.34, -r * 0.4, r * 0.08, -r * 0.1, -r * 0.1, r * 1.06);
+  steel.addColorStop(0, "#FFFFFF");
+  steel.addColorStop(0.38, "#E8FBFF");
+  // The purple deck reflected just below the horizon of the curved steel.
+  steel.addColorStop(0.57, "#90B7E9");
+  steel.addColorStop(0.65, "#352B60");
+  steel.addColorStop(0.88, "#2B3560");
+  steel.addColorStop(1, "#90CFFF");
+  const paint = { r, halo, steel };
+  steelByContext.set(c, paint);
+  return paint;
+}
+
 function ball(c: Ctx, x: number, y: number, r: number, tail: { x: number; y: number } | null, roll: number): void {
   if (tail) {
     const dx = tail.x - x, dy = tail.y - y, d = Math.hypot(dx, dy);
@@ -387,19 +410,17 @@ function ball(c: Ctx, x: number, y: number, r: number, tail: { x: number; y: num
       c.fill();
     }
   }
-  // The dark edge separates steel from lit rails. Keep it within the ball.
-  light(c, "#BFE9FF", 10);
-  const steel = c.createRadialGradient(x - r * 0.34, y - r * 0.4, r * 0.08, x - r * 0.1, y - r * 0.1, r * 1.06);
-  steel.addColorStop(0, "#FFFFFF");
-  steel.addColorStop(0.44, "#F5FBFF");
-  steel.addColorStop(0.7, "#90B7E9");
-  steel.addColorStop(0.88, "#2B3560");
-  steel.addColorStop(1, "#4A5A8C");
+  // Keep the highlight fixed relative to the ball while its seam rolls.
+  c.save();
+  c.translate(x, y);
+  x = y = 0;
+  const { steel, halo } = ballPaint(c, r);
+  c.fillStyle = halo;
+  c.fillRect(-r - 9, -r - 9, 2 * r + 18, 2 * r + 18);
   c.fillStyle = steel;
   c.beginPath();
   c.arc(x, y, r, 0, TAU);
   c.fill();
-  unlight(c);
   c.strokeStyle = "#121332";
   c.lineWidth = r * 0.3;
   c.beginPath();
@@ -414,6 +435,7 @@ function ball(c: Ctx, x: number, y: number, r: number, tail: { x: number; y: num
   c.beginPath();
   c.arc(x - r * 0.32, y - r * 0.36, r * 0.24, 0, TAU);
   c.fill();
+  c.restore();
 }
 
 const MARKS: Record<keyof typeof PIN_CALL_MAX, readonly string[]> = {
@@ -938,7 +960,7 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
     const a = (pinFlipAngle(side, s.flips[side] ?? 0) * Math.PI) / 32768;
     const len = pinFlipLenOf(s);
     const flash = fx.latest(`flip${side}`, 5);
-    flipper(c, x, y(v), x + len * Math.cos(a), y(v + len * Math.sin(a)), flash ? 1 - flash.age : 0, unit);
+    flipper(c, x, y(v), x + len * Math.cos(a), y(v + len * Math.sin(a)), flash ? (1 - flash.age) ** 2 : 0, unit);
   }
   // The plunger.
   const dip = quiet ? 0 : cab.twitch;
@@ -976,12 +998,12 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
   if (!over) {
     table.bumpers.forEach(([x, v], i) => {
       const hit = 1 - (s.tick - (s.bumperAt[i] ?? -999)) / 14;
-      if (hit > 0) star(c, x, y(v), 16 + 20 * hit, "#CFE8FF", hit);
+      if (hit > 0) star(c, x, y(v), quiet ? 16 : 16 + 20 * hit * hit, "#CFE8FF", hit);
     });
-    for (const [name, ink, size] of [["lock", GOLD, 44], ["save", GOLD, 34], ["jack", "#FF9BE8", 70], ["drop", "#FFB36A", 26], ["skill", GOLD, 40]] as const)
+    for (const [name, ink, size] of IMPACTS)
       fx.each(name, 28, (e, age) => {
         if (!quiet) ring(c, ink, 1 - age, 2, e.x, y(e.y), 8 + size * ease(age));
-        star(c, e.x, y(e.y), size * 0.7 * (1 - age), ink, 1 - age);
+        star(c, e.x, y(e.y), size * (quiet ? 0.35 : 0.7 * (1 - age) ** 2), ink, 1 - age);
       });
   }
   if (over && end) {
@@ -1002,13 +1024,14 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
     const k = from(end.ms, 0, 430);
     if (!end.still && k < 1) ball(c, MID, y(table.pivots[0]![1]) + (h + 4 - y(table.pivots[0]![1])) * (0.25 + 0.75 * k * k), ballR, { x: MID, y: y(table.pivots[0]![1]) - 30 }, k * 6);
   } else if (!won) {
-    const balls = [...(s.live ? [s as unknown as P4Ball] : []), ...s.extras];
-    balls.forEach((b, i) => {
+    const liveCount = s.live ? 1 : 0;
+    for (let i = 0; i < liveCount + s.extras.length; i++) {
+      const b = i < liveCount ? (s as unknown as P4Ball) : s.extras[i - liveCount]!;
       const p = cab.ballPoint(b);
       const trail = retroTrail(c, s.tick, `signed${i}`, p.x, p.y, 6);
       const tail = trail[0]!;
       ball(c, p.x, y(p.y), ballR, { x: tail.x, y: y(tail.y) }, (p.x + p.y) / 9);
-    });
+    }
     if (waiting) ball(c, s.x / 256, y(s.y / 256 + dip), ballR, null, 0.4);
   }
   if (end) {

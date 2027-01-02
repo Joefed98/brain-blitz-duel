@@ -186,7 +186,9 @@ function brickArt(w: number, h: number, col: string, m: number, crack: number): 
           else if (j === 1 && i > 1 && i < w - 2) q = mix(col, WHITE, 0.86);
           else if (j === 2 && i > 4 && i < 11) q = mix(col, WHITE, 0.92);
           else {
-            if (sheen(i, j)) q = mix(q, WHITE, 0.17);
+            if (sheen(i, j)) q = mix(q, WHITE, 0.22);
+            // Light reflected back up through the lower lip of the glass.
+            if (j === h - 3 && i > 2 && i < w - 4) q = mix(q, col, 0.58);
             if (i === 1 || i === 2) q = mix(q, WHITE, 0.24 - (i - 1) * 0.06);
             if (i > w - 4) q = mix(q, DARK, 0.16);
           }
@@ -389,7 +391,9 @@ function ball(ctx: Ctx, x: number, y: number, col: string, u: number, a = 1): vo
     k.fillStyle = css(mix(col, "#05103A", 0.3));
     k.fillRect(-4.5, 3, 9, 1.5);
     k.fillStyle = WHITE;
-    k.fillRect(-4.5, -4.5, 5.2, 5.2);
+    k.fillRect(-4.5, -4.5, 5.2, 3.4);
+    k.fillRect(-4.5, -1.1, 3.4, 1.8);
+    k.fillRect(3, 1.5, 1.5, 1.5);
   });
   if (!art) return;
   ctx.save();
@@ -628,15 +632,29 @@ function watch(s: BrkState, v: View, m: Memo): void {
   m.moments = m.moments.filter((e) => s.tick - e.tick < 42).slice(-24);
 }
 /** Square chips of the broken brick, thrown out and falling. */
+// Keep the spray with the visual event. A fragment shows a narrow edge as it tumbles.
+const sprays = new WeakMap<Moment, { dx: number; dy: number; size: number; colour: string | Rgb }[]>();
 function chips(ctx: Ctx, e: Moment, t: number, u: number, n: number): void {
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU + hash(i, e.tick) * 1.2;
-    const d = (12 + 34 * hash(i, e.tick, 3)) * easeOut(t) * u;
-    const x = e.x + Math.cos(a) * d * 1.3;
-    const y = e.y + Math.sin(a) * d * 0.7 + 60 * t * t * u;
-    const q = (2 + 3.4 * hash(i, e.tick, 5)) * u * (1 - t * 0.5);
-    ctx.fillStyle = css(i % 3 ? e.col : mix(e.col, WHITE, 0.7), 1 - easeIn(t));
-    ctx.fillRect(Math.round(x - q / 2), Math.round(y - q / 2), Math.ceil(q), Math.ceil(q));
+  let spray = sprays.get(e);
+  if (!spray || spray.length !== n) {
+    spray = Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * TAU + hash(i, e.tick) * 1.2;
+      const d = 12 + 34 * hash(i, e.tick, 3);
+      return {
+        dx: Math.cos(a) * d * 1.3,
+        dy: Math.sin(a) * d * 0.7,
+        size: 2 + 3.4 * hash(i, e.tick, 5),
+        colour: i % 3 ? e.col : mix(e.col, WHITE, 0.7),
+      };
+    });
+    sprays.set(e, spray);
+  }
+  const travel = easeOut(t) * u, fall = 60 * t * t * u, alpha = 1 - easeIn(t);
+  for (const piece of spray) {
+    const q = piece.size * u * (1 - t * 0.5);
+    const h = Math.ceil(q * (0.3 + 1.4 * Math.abs((t * piece.size) % 1 - 0.5)));
+    ctx.fillStyle = css(piece.colour, alpha);
+    ctx.fillRect(Math.round(e.x + piece.dx * travel - q / 2), Math.round(e.y + piece.dy * travel + fall - h / 2), Math.ceil(q), h);
   }
 }
 function moments(ctx: Ctx, s: BrkState, m: Memo, v: View): void {
@@ -644,7 +662,14 @@ function moments(ctx: Ctx, s: BrkState, m: Memo, v: View): void {
   const still = reducedMotion();
   const low = arcadeReducedEffects();
   // One ring a run of hits: a charged ball breaks brick after brick, and stacked rings would only turn to white.
-  const big = m.moments.filter((e) => e.kind === "broken" && e.big).at(-1);
+  let big: Moment | undefined;
+  for (let i = m.moments.length - 1; i >= 0; i--) {
+    const hit = m.moments[i]!;
+    if (hit.kind === "broken" && hit.big) {
+      big = hit;
+      break;
+    }
+  }
   for (const e of m.moments) {
     const age = s.tick - e.tick;
     if (e.kind === "broken") {
