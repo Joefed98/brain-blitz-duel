@@ -106,6 +106,9 @@ function useLoadReveal(after: number | null, type: string): void {
  */
 export function RoundIntro(props: ComponentProps<Parts["RoundIntro"]>) {
   const [reading] = useState(() => INTRO_MS - (Date.now() - props.startedAt) > INTRO_COUNTDOWN_MS + 2 * REVEAL_AFTER_INTRO_MS);
+  // The final table uses the game's own art. Give it the count as well,
+  // including on quick starts where the answer group waits for play.
+  useEffect(() => warmCardsPicture(props.type), [props.type]);
   useLoadReveal(reading ? REVEAL_AFTER_INTRO_MS : null, props.type);
   return <Intro {...props} />;
 }
