@@ -41,9 +41,9 @@ export const outpostValleysEntry: StdEntry = {
   extra: (ok) => {
     ok(vyScore(after({})) === 200, "outpost: a whole base, every enemy stopped, the coins kept and the waves sent early are 200");
     ok([100, 80, 33, 1].every((hp) => rec(after({ hp }))["core"] === hp), "outpost: a point for each health left");
-    ok(rec(after({ stopped: Math.trunc(deal.weight / 2) }))["stopped"] === 30, "outpost: enemies stopped by weight, on a straight line");
+    ok(rec(after({ stopped: Math.ceil(deal.weight / 2) }))["stopped"] === 30, "outpost: enemies stopped by weight, on a straight line");
     ok(rec(after({ coins: 0 }))["coins"] === 0 && rec(after({ ended: 2, hp: 0 }))["coins"] === 0, "outpost: no coins part for a fallen base");
-    ok(rec(after({ saved: 0 }))["early"] === 0 && rec(after({ saved: Math.trunc(vyEarlyFull(deal.rules) / 2) }))["early"] === 10, "outpost: sent early on a straight line");
+    ok(rec(after({ saved: 0 }))["early"] === 0 && rec(after({ saved: Math.ceil(vyEarlyFull(deal.rules) / 2) }))["early"] === 10, "outpost: sent early on a straight line");
     ok(replayValleysRun(SEED, valleysRunString(SEED, "normal", [{ t: 40, k: VY_INPUT, a: VY_BUILD, b: 0, c: deal.shop[0]!, d: 0 }]), "normal").score >= 1, "outpost: a played run scores at least 1");
   },
 };

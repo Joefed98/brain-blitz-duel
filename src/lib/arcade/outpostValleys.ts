@@ -1020,7 +1020,7 @@ export const VY_STD: StdSpec = {
   field: "outpostRev",
   rev: OUTPOST_REV_VALLEYS,
   parts: [
-    { key: "core", label: "Base health", max: 100, how: "health the base has left", of: VY_BASE },
+    { key: "core", label: "Base health", max: 100, how: "health the base has left" },
     { key: "stopped", label: "Enemies stopped", max: 60, how: "every enemy, big ones count more" },
     { key: "coins", label: "Coins left", max: 20, how: "coins unspent when the last wave is held" },
     { key: "early", label: "Sent early", max: 20, how: "waves you start early and hold without a scratch" },

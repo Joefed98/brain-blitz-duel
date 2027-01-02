@@ -5,7 +5,7 @@ import {
   OP_BUILD, OP_CHECKPOINT_INTERVAL, OP_COSTS, OP_HEARTS, OP_INPUT, OP_PATH_NAMES, OP_PATH_WHAT, OP_SEND, OP_SEND_COINS, OP_SPECIAL, OP_SPECIAL_NAMES,
   OP_TOWER_NAMES, OP_UPGRADE, OUTPOST_REV_CROSSING, opCanSend, opCanUpgrade, opCheckpoint, opDealOf, opMapKeyAt, type OpState,
 } from "@/lib/arcade/outpost";
-import { OP_BG, OP_STILL, drawOutpost, opNewView, opPadAt, opSetLiveView, opStill, outpostArtGame } from "@/lib/arcade/outpost.renderer";
+import { OP_BG, opNewView, opPadAt, opSetLiveView, outpostArtGame } from "@/lib/arcade/outpost.renderer";
 import { drawValleyRoundEnd, valleyMeadow, valleyTapCentres, VALLEY_FINISH_MS } from "@/lib/arcade/outpostValley.renderer";
 import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
 import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";

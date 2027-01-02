@@ -280,7 +280,21 @@ refused. `bun scripts/outpost-valleys-deal.ts --check` replays all 480 and rebui
 
 ## The made-up players
 
-@@TABLE@@
+Means over all 120 dealt deals a level (`bun scripts/outpost-valleys-player.ts 120 all all deals --valleys --fights`, 2 Jan 2027); low and high are the 10th and 90th hundredths.
+
+| Player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| beginner | 114 (64 to 163) | 89 (43 to 134) | 75 (17 to 126) | 59 (8 to 116) |
+| good | 153 (117 to 180) | 138 (112 to 166) | 129 (102 to 160) | 116 (86 to 152) |
+| master | 197 (188 to 200) | 192 (178 to 200) | 191 (172 to 200) | 187 (167 to 200) |
+| master, never upgrades | 188 (172 to 200) | 180 (156 to 200) | 175 (149 to 200) | 166 (134 to 192) |
+| master, ignores the next wave | 192 (178 to 200) | 183 (157 to 200) | 176 (143 to 200) | 165 (120 to 196) |
+| master, never uses the bridge | 190 (163 to 200) | 180 (150 to 200) | 172 (146 to 197) | 168 (131 to 194) |
+
+- **Seeing it through.** Beginners see the last wave in 96%, 99%, 98%, 96% of rounds (Easy to Expert), and their base falls in 0%, 1%, 8%, 19%.
+- **The three skills.** What a master loses without each, Easy to Expert: upgrades 9, 12, 16, 21; the next wave 5, 9, 15, 22; the bridge 7, 12, 19, 19.
+- **The valleys** are within ten points of each other for a good player and for a master (Normal).
+- **A list learned by heart** (`bun scripts/outpost-valleys-learned.ts normal`): the best three of 300 fixed lists, each with its own habit with the bridge, on 60 dealt deals they never saw, mean 149, 152 and 142 against a master's 189, and reach 185 in 4, 9 and 7 rounds of 60 (about one in nine) against a master's 45. The prototype's did in about one in three. No valley is theirs: their best is the Horseshoe, 3 or 4 of 16.
 
 ## What was settled
 
