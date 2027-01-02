@@ -38,6 +38,8 @@ import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { FR_JUGGLE_OF } from "../src/lib/arcade/fragile";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS } from "../src/lib/arcade/snake";
+import { CVP } from "../src/lib/arcade/flipCave";
+import { SV5 } from "../src/lib/arcade/swerve2";
 import { METEOR_RUSH_LEVELS, RUSH_WORTH_MAX } from "../src/lib/arcade/meteorRushTuning";
 import { LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "../src/lib/arcade/snakeLoopsTuning";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
@@ -225,8 +227,8 @@ function expectations(): Record<string, Expect> {
     // bastionRev 8 (22 Dec 2026): Iron Wall's goals read the counts themselves (silenced, fast, cut).
     // Changed with Joe's approval, 26 Nov 2026: "bastion.weak-at-the-knees" removed (the goal counts weak >= 30 itself on bastionRev 5).
     // flipRev 19 (1 Jan 2027): six rocks is a good run's five and one more; the stumbles are counted themselves.
-    "flip.sweet-spot": { say: [[6, 6]] },
-    "flip.flow-rider": { say: [[1, 1]] },
+    "flip.sweet-spot": { say: [[6, 6]], th: [[6, 6], [20, CVP.hardCap]] }, // 20 gold landings is the rule older rounds were played under
+    "flip.flow-rider": { say: [[1, 1]], th: [[1, 1], [2, 2]] }, // two crashes is the rule older rounds were played under
     "swing.gatecrasher": { th: [[1000, SWING_RACE_OF]] },
     "swing.king-of-the-swingers": { th: [[1000, SWING_RACE_OF]] },
     "swing.vine-time": { say: [[24, 3 * SWING_V17_STREAK_BLOCK]], th: [[3, 24 / SWING_V17_STREAK_BLOCK]] },
@@ -273,8 +275,8 @@ function expectations(): Record<string, Expect> {
     // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
     "alleyroll.hot-hand": { say: [[6, arBoardPoints(ALLEYROLL_REV_SUM, AR3_STREAK_AT)]], th: [[5, 5]] },
     // Swerve (swerveRev 6, 31 Dec 2026): the race's three read the stored counts (50 close passes, 5 paid flips, no hits).
-    "swerve.close-shave": { say: [[50, 50]] },
-    "swerve.lance-through": { th: [[5, 5], [1, 1]] },
+    "swerve.close-shave": { say: [[50, 50], [1, 1]] }, // "one" race
+    "swerve.lance-through": { th: [[5, 5], [1, 1], [20, (SV5.cutPays.length - 1) * (SV5.lanceMax / SV5.cutPays[4]!)]] }, // 20 is the rule older rounds were played under
     "minigolf.birdie": { say: [[1, 1]], th: [[1, 1], [4, 4]] }, // golfRev 6: a stored birdie, no longer its points
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, 53]] }, // golfRev 6: the stored finish time (no Speed part)
