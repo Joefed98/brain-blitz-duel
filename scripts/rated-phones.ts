@@ -130,8 +130,8 @@ export async function ratedPhones(name: string, q: (sql: string) => string, chec
 
   const stored = (JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: { type: PuzzleType; puzzle: PuzzleData; answer: string; score: number }[] }).runs;
   type Deal = { puzzle: PuzzleData; answer: string; score: number | null };
-  /** The games every scripted match plays unless it says otherwise. */
-  const TRIO: PuzzleType[] = ["burst", "breaker", "racing"];
+  /** The games every scripted match plays unless it says otherwise: on Ranked's roster, or its recorded runs are no opponents. */
+  const TRIO: PuzzleType[] = ["pinball", "breaker", "racing"];
   const deals = new Map<PuzzleType, Deal | null>();
   /** A deal of the game on today's stamp with a real answer to it: a stored run, or the fairness kits' play. */
   const dealOf = (type: PuzzleType): Deal | null => {

@@ -1,3 +1,5 @@
+import { FR_RUN } from "@/lib/arcade/flipRace";
+import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { speedPreRedesignPinned } from "./speedRedesign";
 import { puzzlesALive, puzzlesANumbersLive } from "./puzzlesA";
 import { speedPreAgreedPinned } from "./speedGameplay";
@@ -169,6 +171,7 @@ function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: st
 }
 import { HK_CHAIN_TICKS, HK_GO_TICKS, HK_HOLD, HK_RACE_TICKS } from "@/lib/arcade/hoverSkim";
 import { INK_FLEX } from "@/lib/arcade/inkFlex";
+import { INK_PLUCK_LEVELS, INK_PLUCK_RUN_S } from "@/lib/arcade/inkPluck";
 import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N, INK_ANCHOR_RUN_S, INK_V20_STD } from "@/lib/arcade/inkAnchors";
 import { METEOR_RUSH_LEVELS, RUSH_HOLD_TICKS, RUSH_SKIM_OLD, RUSH_SKIM_SQUARES, RUSH_WORTH_MAX, RUSH_WORTH_MIN } from "@/lib/arcade/meteorRushTuning";
 import { BEAT_V9_CAPS, BEAT_V9_SKILL_PAY } from "@/lib/arcade/beat";
@@ -214,6 +217,7 @@ import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
+import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
 import { CROSS_CARGO_LEVELS, CROSS_TIMETABLE_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { FLEET_STD } from "@/lib/arcade/wavefrontFleet";
@@ -1974,37 +1978,43 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("storm"),
     },
-    // Charge & Bank (bankRev 3, Joulz, 30 Dec 2026; docs/arcade-standard/chargebank.md).
+    // Charge & Bank (bankRev 4, Joulz, 1 Jan 2027; docs/arcade-standard/chargebank.md).
     chargebank: {
       goal: "Bank as much charge as you can in 60 seconds.",
       how: [
-        { action: "Tap Charge", detail: "as the ring crosses the gold band. The longer you hold what you gain, the more it is worth, up to ×6. Tap Bank to keep it." },
-        { action: "Chevrons pointing in:", detail: "a real surge. It wipes whatever you haven’t banked. Bank after the third light, before it hits, for 25 % extra." },
-        { action: "Chevrons pointing out:", detail: "a false alarm. Hold on: nothing is lost." },
-        { action: "Only the first tap", detail: "of each ring counts. In the band earns the full charge; just early or just late earns part. The beat holds steady and quickens after each real surge.", helpOnly: true },
-        { action: "Bank", detail: "starts the multiplier again. Bank under a real surge and Charge stays shut until it has passed. The meter leaks a little while you hold.", helpOnly: true },
-        { action: "The last surge", detail: "is always real and hits on the buzzer. Anything unbanked then is lost.", helpOnly: true },
-        { action: "Same rings, same warnings, same target,", detail: "for everyone.", helpOnly: true },
+        { action: "Tap Charge", detail: "on every beat. Good beats raise the multiplier, up to ×6, and the beat quickens with it. A missed beat costs one step. Tap Bank to keep what is on the dial." },
+        { action: "Chevrons pointing in:", detail: "a real surge. After the third light two bolts run round the dial. Bank before they meet, or the surge takes the lot." },
+        { action: "The catch:", detail: "tap Charge just as the bolts meet and the dial doubles. Miss it and you lose everything on the dial." },
+        { action: "Chevrons pointing out:", detail: "a false alarm. Keep to the beat: nothing is lost.", helpOnly: true },
+        { action: "The beat", detail: "waits for your first tap, then follows your thumb: it learns whether you run early or late. Two good beats make a step, and a tap dead on the beat earns a little more.", helpOnly: true },
+        { action: "Bank", detail: "starts the multiplier again. Banking while the bolts run earns 5 % extra.", helpOnly: true },
+        { action: "A catch", detail: "keeps your multiplier, and the beat picks up from it. Tapping fills the dial to 6,000; only a catch takes it further, up to 12,000.", helpOnly: true },
+        { action: "The last surge", detail: "is always real and comes just before the buzzer. Anything still on the dial at the buzzer is lost.", helpOnly: true },
+        { action: "Same warnings, same target,", detail: "for everyone.", helpOnly: true },
         { action: "On a computer:", detail: "Space or J is Charge, and B or Enter is Bank.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has slower rings, a wider band and the warnings named in words; Hard and Expert have faster rings, a narrower band and shorter gaps between warnings.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a slower beat, more room round it and the warnings named in words; Hard and Expert have a faster beat, less room, a shorter catch and more warnings.", helpOnly: true },
       ],
       score: liveStdHelp("chargebank"),
     },
-    // Circuit Duel (circuitRev 1, Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md).
+    // Circuit Duel (circuitRev 3, Joulz, 1 Jan 2027; docs/arcade-standard/circuit.md).
     circuit: {
-      goal: "Keep the pulse running through fresh wire.",
+      goal: "Wire the pulse through gold, split it and close loops.",
       how: [
         { action: "Tap a tile", detail: "to turn it a quarter. The tile the pulse is heading into is outlined in gold." },
-        { action: "Hold the Overdrive bar", detail: "under the board to run the pulse nearly twice as fast. It scores nothing itself: it fits more fresh wire into the time." },
-        { action: "A dead end or the edge", detail: "burns out a spark (three on Normal, four on Easy); a new source starts the pulse again." },
-        { action: "Used wire", detail: "is replaced a few seconds after the pulse runs through it. Running it again earns nothing, but keeps your streak.", helpOnly: true },
-        { action: "The next two tiles", detail: "on the pulse’s route are outlined in blue, with a red spark where it would burn out.", helpOnly: true },
-        { action: "The pulse speeds up", detail: "over the run.", helpOnly: true },
-        { action: "On a computer:", detail: "the arrows pick a tile, Space turns it, and Shift or O holds Overdrive.", helpOnly: true },
-        { action: "At the buzzer", detail: "only tiles the pulse has finished count.", helpOnly: true },
-        { action: "The same tiles and sources", detail: "for everyone.", helpOnly: true },
-        { action: "Fresh wire", detail: "is full at 120 fresh tiles on Normal (101 on Easy, 139 on Hard, 158 on Expert).", helpOnly: true },
-        { action: "Levels:", detail: "Easy is slower, with longer countdowns, a fourth spark and more crosses; Hard and Expert are faster, with shorter countdowns, fewer crosses and used wire replaced sooner.", helpOnly: true },
+        { action: "Tap a ringed crossing", detail: "to split the pulse there. Bring the two halves together and the loop closes: every tile on it counts, and every tile inside it counts twice." },
+        { action: "Steer through the gold terminals.", detail: "One inside a loop counts as two." },
+        { action: "Hold Overdrive", detail: "beside the board to run faster. Fresh tiles count twice while you hold it, then three times, then four." },
+        { action: "Broken wire, a dead square or the edge", detail: "burns out one of your three sparks. Lose either half of a split and the loop goes with it." },
+        { action: "A gold wash", detail: "means the loop is ready: split at the crossing and it will close. The number is what it counts.", helpOnly: true },
+        { action: "After a loop", detail: "the pulse waits where the halves met. Tap it to turn its arrow.", helpOnly: true },
+        { action: "The dots on the Overdrive rail", detail: "are the tiles ready ahead. A red spark on the board marks where the pulse would burn out.", helpOnly: true },
+        { action: "Used wire", detail: "is replaced a few seconds after the pulse runs through it. Running it again earns nothing.", helpOnly: true },
+        { action: "The pulse speeds up", detail: "over the run, most of all in the last 20 seconds.", helpOnly: true },
+        { action: "The arrows at the foot of the rail", detail: "move it to the other side before the first pulse starts.", helpOnly: true },
+        { action: "On a computer:", detail: "the arrows pick a tile, Space taps it, and Shift or O holds Overdrive.", helpOnly: true },
+        { action: "The same tiles, terminals and sources", detail: "for everyone.", helpOnly: true },
+        { action: "Full marks", detail: "on Normal take 100 tiles of wire (90 on Easy, 110 on Hard, 120 on Expert), 108 from loops (96 on Easy, 114 on Hard and Expert) and 8 terminals.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is slower, with longer countdowns, more crossings and one dead square. Hard and Expert are faster, with fewer crossings, three and four dead squares, and used wire replaced sooner.", helpOnly: true },
       ],
       score: liveStdHelp("circuit"),
     },
@@ -2043,21 +2053,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("hitme"),
     },
-    // The Divide (divideRev 2, Joulz, 22 Dec 2026; docs/arcade-standard/divide.md).
+    // The Divide (divideRev 3, 1 Jan 2027; docs/arcade-standard/divide.md).
     divide: {
-      goal: "Loop out from your land and claim the ground inside.",
+      goal: "Cut the board away, cage the sparks and claim three quarters of it.",
       how: [
-        { action: "Swipe anywhere", detail: "to steer your spark." },
-        { action: "Off your land", detail: "you lay a wire. A red spark that touches it cuts it: you lose a life and go back to where you left your land." },
-        { action: "Back on your land", detail: "the loop closes and the ground you cut off is yours, unless a spark is in it." },
-        { action: "Claim the land target", detail: "and enclose the three gold beacons. Three lives, 60 seconds." },
-        { action: "Go deep to chain:", detail: "your wire turns gold when you are far enough out, three cells clear of your land. Claim at least 5 % of the field with it. The ring round your spark counts 6 seconds: close the next deep loop in time for ×2, then ×3." },
-        { action: "A shallow capture", detail: "still wins its land and any beacon, but never counts for the chain or resets its clock. A cut ends the chain.", helpOnly: true },
-        { action: "At the buzzer", detail: "an open wire earns nothing.", helpOnly: true },
+        { action: "Swipe anywhere", detail: "to steer. Off your land you lay a wire." },
+        { action: "Back on your land", detail: "the loop closes: every pocket with no spark in it is yours. A wire that reaches a solid block is home too." },
+        { action: "Cut big:", detail: "a cut counts its size squared, so one big cut beats many small ones." },
+        { action: "A spark on your wire", detail: "lights it. It smoulders, then the fire runs after you: get home first and the cut still counts." },
+        { action: "Cage a spark", detail: "in a small pocket and it goes out. Your next trip is then lightning: one instant cut straight across the board, and it cages in bigger pockets." },
+        { action: "The run ends", detail: "with three quarters claimed, three lives gone or 75 seconds. Take the three gold beacons on the way." },
+        { action: "Red sparks", detail: "fly straight and bounce. Violet ones turn towards your open wire. All of them speed up as you claim more.", helpOnly: true },
+        { action: "The orange patrol", detail: "runs along the edge of your land and costs a life if it meets you there.", helpOnly: true },
+        { action: "While you draw,", detail: "the part you would take is shaded with its share, and a pocket small enough says Cage.", helpOnly: true },
         { action: "On a keyboard:", detail: "the arrows steer and Space stops you.", helpOnly: true },
-        { action: "A tap", detail: "stops your spark on your own land; you can never turn straight back or cross your own wire.", helpOnly: true },
-        { action: "The same field", detail: "for everyone: the sparks run on fixed routes and none aims at you.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has one slow spark and a 55 % target; Normal two sparks and 65 %; Hard three sparks that bounce off the walls and 72 %; Expert four faster sparks, 78 % and an edge patrol on your own ground for the last 15 s.", helpOnly: true },
+        { action: "A tap", detail: "stops you on your own land; you can never turn straight back or cross your own wire.", helpOnly: true },
+        { action: "The same board", detail: "for everyone in the room, and a new one every round.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 4 slow sparks, 1 of them violet; Normal 6, 2 violet; Hard 8, 3 violet; Expert 10, 4 violet. Each level's fire is quicker and its cages must be smaller.", helpOnly: true },
       ],
       score: liveStdHelp("divide"),
     },
@@ -2128,7 +2140,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
         { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
         { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
-        { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to dive: at the gold arrows on the high boards for the biggest burst." },
+        { action: "Swipe up in a bend", detail: dealPinned("slipstreamPreDive")
+          ? "to climb the banking, then swipe down as you leave it to dive: at the gold arrows on the high boards for the biggest burst."
+          : "to climb the banking. Swipe down from the top for speed. Dive at the gold arrows for the biggest burst." },
         { action: "The bar at the bottom is your energy.", detail: "The white mark is what a sprint held from here to the line would take; the bar turns amber when you have less than that. The bell rings for the last lap.", helpOnly: true },
         { action: "Slingshots:", detail: "pull out of a rival’s slipstream, or swoop, and pass him while the speed lasts. It scores nothing by itself: it gets you to the line sooner.", helpOnly: true },
         { action: "Keys:", detail: "hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.", helpOnly: true },
@@ -2329,8 +2343,28 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("pastlives"),
     },
-    // Return to Sender (Action, senderRev 2, 30 Dec 2026; docs/arcade-standard/sender.md): a gravity well, and their own missiles.
-    sender: {
+    // Return to Sender (Action, senderRev 3, 1 Jan 2027; docs/arcade-standard/sender.md): one at a time. A check that pins
+    // `senderPreVolley` reads senderRev 2's words.
+    sender: !dealPinned("senderPreVolley") ? {
+      goal: "Send the ships’ own missiles back to them and save the city.",
+      how: [
+        { action: "Hold anywhere", detail: "to open a gravity well. Missiles that fall into its ring are caught and swing round it." },
+        { action: "Blink,", detail: "thumb off and straight back on, to throw one. The outside one always goes first, and the rest stay." },
+        { action: "Lift", detail: "to throw them all at once." },
+        { action: "Match the colour:", detail: "a ship hit by its own missile goes down in one. Only the next one to go shows its line, and its ship is ringed." },
+        { action: "Full house:", detail: "send a whole volley of three or more home, none wasted. Two in a run pay in full." },
+        { action: "The longer it swings", detail: "the harder it flies. Three laps close a gold ring: only that goes through steel.", helpOnly: true },
+        { action: "The ships move,", detail: "so throw as the line comes round to where the ship is now. A shot that only just misses its own ship is helped onto it, less on the harder levels.", helpOnly: true },
+        { action: "The dots", detail: "over the well are what it holds, next to go first. They turn gold as the volley gets home.", helpOnly: true },
+        { action: "Hold too long", detail: "and the well snaps: the ring round its middle shows how long is left.", helpOnly: true },
+        { action: "Another ship’s missile", detail: "takes more hits to sink it, pays less and breaks the full house.", helpOnly: true },
+        { action: "Each dome", detail: "cracks at the first hit and falls at the second. All three down and the run ends.", helpOnly: true },
+        { action: "The flagship", detail: `is last. It takes ${VOLLEY_LEVELS.normal.plates} of its own missiles on Easy and Normal and ${VOLLEY_LEVELS.expert.plates} on Hard and Expert.`, helpOnly: true },
+        { action: "The same waves and shots", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "on Easy and Normal the line turns gold when the shot is going home; on Hard and Expert you judge it. Each level up is faster, with more ships that move more. Steel starts on Normal.", helpOnly: true },
+      ],
+      score: liveStdHelp("sender"),
+    } : {
       goal: "Fling the ships’ own missiles back at them and save the city.",
       how: [
         { action: "Hold anywhere", detail: "to open a gravity well. Missiles inside its ring are caught and swing round it." },
@@ -2367,23 +2401,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("swallow"),
     },
-    // Flail (Retro, flailRev 1, 27 Dec 2026; flailRev 2, 30 Dec 2026; docs/arcade-standard/flail.md): fly, swing, armour, big swings; the levels.
+    // Flail (Retro, flailRev 1, 27 Dec 2026; flailRev 3, 1 Jan 2027; docs/arcade-standard/flail.md): swing, throw, call it home, big cuts; the levels.
     flail: {
-      goal: "Swing the spiked ball and wreck all six waves.",
+      goal: "Throw the spiked ball through all six waves and call it home.",
       how: [
-        { action: "Drag anywhere", detail: "to fly. The ball swings behind you: circle to build speed, turn hard to whip it." },
-        { action: "A fast ball", detail: "wrecks what it hits. Armour only breaks when the ball burns." },
-        { action: "Keep clear", detail: "of the ships and mines. From Normal, your own burning ball costs a shield too." },
-        { action: "Swing back", detail: "before the ring round the ball runs out. Too long one way and it goes cold: it only shoves until you swing it the other way." },
-        { action: "Big swings", detail: "every four ships wrecked in one swing count. Four studs over the ball light up as you go." },
+        { action: "Hold and circle", detail: "to swing the ball. The ring round it closes as it speeds up." },
+        { action: "Let go", detail: "to throw it along the dotted line. At full speed it goes through everything; a slow one stops at the first ship." },
+        { action: "Touch", detail: "to call it home through whatever is in its way. Until it is back you have nothing to hit with." },
+        { action: "Big cuts", detail: "one throw that wrecks five or more, out and home together." },
+        { action: "Few throws", detail: "score best. A ship hit on the chain counts as a throw, and stops the swing." },
+        { action: "Keep flying", detail: "while it comes: its way home bends to you, so you choose what it cuts.", helpOnly: true },
+        { action: "Armour", detail: "stops anything but a full-speed throw.", helpOnly: true },
         { action: "Mines", detail: "blow up when the ball hits them and take everything near with them, you too.", helpOnly: true },
         { action: "Chargers", detail: "line up on you, then dash straight. Step aside once the line stops moving.", helpOnly: true },
-        { action: "Guards", detail: "carry a plate. Hit them from behind it.", helpOnly: true },
-        { action: "Twins", detail: "get up again unless both go down almost together.", helpOnly: true },
-        { action: "The boss", detail: "comes last and takes several burning hits.", helpOnly: true },
-        { action: "Keys:", detail: "arrows or WASD fly the ship.", helpOnly: true },
+        { action: "The boss", detail: "comes last and takes several full-speed hits, one on the way out and one on the way home.", helpOnly: true },
+        { action: "On a computer:", detail: "hold the mouse button and circle, or fly with the arrows or WASD. Space throws the ball, and calls it home.", helpOnly: true },
         { action: "The same waves", detail: "for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "On Easy your own ball is harmless; Normal sends more armour and the ball bites; Hard adds chargers and guards, and a plate on the boss; Expert adds twins.", helpOnly: true },
+        { action: "Levels:", detail: "Easy waves come slowly and bend your throw most towards the best cut; Normal waves turn as they come; Hard adds mines and more armour; Expert adds chargers and helps your aim least.", helpOnly: true },
       ],
       score: liveStdHelp("flail"),
     },
@@ -2589,7 +2623,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap a lane", detail: "as its note reaches the line." },
         { action: "Hold long ones,", detail: "swipe arrows, tap pairs twice." },
         { action: "Tap a panel:", detail: "left is easier, right pays more." },
-        { action: "The track:", detail: "75 seconds in six sections, the same notes for everyone. Rooms, the Daily and ranked games share one track a day; in Practice pick one, or shuffle.", helpOnly: true },
+        { action: "The track:", detail: "75 seconds in six sections, the same notes for everyone. Rooms and the Daily share one track a day; in Practice pick one, or shuffle.", helpOnly: true },
         { action: "The five choices:", detail: "one in every section after the intro. The panels show both parts first. While they are lit, tap any lane on the left half for Standard (blue) or on the right half for Advanced (gold); a middle lane is neither. The part starts a bar later.", helpOnly: true },
         { action: "Not choosing", detail: "plays Standard with one missed note.", helpOnly: true },
         { action: "Closer is better:", detail: "Perfect scores all of a note, Good three quarters, OK a quarter, a miss nothing.", helpOnly: true },
@@ -2801,23 +2835,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: "The longer you last, the more you score – the full minute is {max}.",
     },
+    // The lava sprint (flipRev 19, 1 Jan 2027; docs/arcade-standard/flip.md "flipRev 19").
     flip: {
-      goal: "Get through the cave’s 40 gates without a crash.",
+      goal: "Get out of the cave in 90 seconds.",
       how: [
-        { action: "Tap", detail: "to cross to the opposite wall." },
-        { action: "Swipe", detail: "left or right, up or down, at the wall you want." },
-        { action: "Follow the lit way.", detail: "Blue is safe. The gold in a gate pays extra, and turns the next one harder." },
-        { action: "Gates:", detail: "each one leaves a way through. In the air, everything passes under you: only what you land on or run into can hurt.", helpOnly: true },
-        { action: "What you jump from", detail: "decides the jump. Stone is the normal one.", helpOnly: true },
-        { action: "Crystal (blue)", detail: "makes the crossing about twice as quick.", helpOnly: true },
-        { action: "Rough rock (grey)", detail: "keeps you in the air twice as long, enough to pass over a bed of spikes on every wall.", helpOnly: true },
-        { action: "Crumbling rock (tan, with cracks)", detail: "breaks under you after three quarters of a second.", helpOnly: true },
-        { action: "Gold landings:", detail: "twelve gates have a second, harder way through: a short gold stretch between two rows of spikes. Land on it, then leave before it ends. The other way is always safe.", helpOnly: true },
-        { action: "A turned gate:", detail: "touch a gold landing and the next gate turns. Its open wall shuts and another opens, and its last row ends on a second gold landing. Leave the gold alone and that gate stays one long open wall. Crash before you are clear of the first gate and the next one turns back.", helpOnly: true },
-        { action: "A moment’s grace:", detail: "a press just before you land is kept, and one just after your boots touch spikes still saves you.", helpOnly: true },
-        { action: "A crash", detail: "loses that gate and your streak, then carries you to a wall that is clear at the next gate. You are never out.", helpOnly: true },
-        { action: "On a computer:", detail: "Space flips across, and each arrow key goes to its own wall.", helpOnly: true },
-        { action: "Levels:", detail: "Easy leaves two walls clear at about a third of the gates, with no rough or crumbling rock. Normal keeps to spikes, lava and crystal. Hard and Expert add rough and crumbling rock, nearly always leave one, change it more often inside a gate and make the gold shorter.", helpOnly: true },
+        { action: "Tap a surface", detail: "and he leaps to it. Hold his own to slide under a low bar." },
+        { action: "Leap late,", detail: "in the last stride before a danger, for a kick of speed." },
+        { action: "Run on crystal", detail: "to charge up, then leap at cracked rock to smash it." },
+        { action: "Speed", detail: "climbs for as long as you run clean. In the air it falls a little, so leap when you need to, not all the time.", helpOnly: true },
+        { action: "What is dangerous glows", detail: "before he gets there, brighter as it nears. Spikes, lava, fire, boulders and walls of rock all throw him down, and one surface is always left open, or has only a low bar to slide under.", helpOnly: true },
+        { action: "The late leap:", detail: "the closer the danger when you leave, the bigger the kick. Leave too late and it is a stumble.", helpOnly: true },
+        { action: "Crystal (blue)", detail: "carries him fastest, and faster the further he stays on one vein. Rough rock (broken and grey) drags him back.", helpOnly: true },
+        { action: "The charge:", detail: "the ring round him fills on crystal. Once it is full it stays full until he leaps at cracked rock: the leap turns into a dash, the rock breaks, and the speed holds for four seconds. An ordinary leap never spends it.", helpOnly: true },
+        { action: "The slide:", detail: "keep your finger down on the surface he is on, and lift it to stand up again. A slide builds no speed.", helpOnly: true },
+        { action: "A stumble", detail: `takes his speed and costs ${FR_RUN.hold / 60} seconds on the ground, a little longer each time, up to ${FR_RUN.holdMost / 60}. Nothing can touch him for a moment after it. You are never out.`, helpOnly: true },
+        { action: "Tap early", detail: "if you like: a tap while he is in the air is kept until he lands.", helpOnly: true },
+        { action: "The cave", detail: "is the same for everyone in the room, and a new one every round.", helpOnly: true },
+        { action: "On a computer:", detail: "Q and E are the roof, A and D the walls, Z and C the floor, and Space slides. The arrow keys work too.", helpOnly: true },
+        { action: "Levels:", detail: `a row shuts ${FR_LEVELS.easy.shut} of the six surfaces on Easy, ${FR_LEVELS.normal.shut} on Normal and Hard, and ${FR_LEVELS.expert.shut} on Expert. Each level up is faster, with the rows closer together and a longer cave.`, helpOnly: true },
       ],
       score: liveStdHelp("flip"),
     },
@@ -2837,8 +2872,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveBandHelp("junction", "Each car counts 2 units and each bus 3; an ambulance through adds 4 units and one stopped takes 4 off; a driver who gives up takes 1 unit off (never below 0 units).", { more: "More traffic through", good: (u) => `counts ${u} units`, finish: "Lasting the minute adds 10." }),
     },
-    // inkRev 21 (30 Dec 2026; docs/arcade-standard/inkbridge.md "inkRev 21"): inkRev 20's six anchor puzzles, on inkRev 19's flexible ink.
-    inkbridge: {
+    // inkRev 22 (1 Jan 2027; docs/arcade-standard/inkbridge.md "inkRev 22"): firm ink, six drops, and the pluck.
+    inkbridge: !(["strategyPreVisual", "inkPreFlex", "arcadePreB", "actionPreFeel", "inkPrePluck"] as const).some((pin) => dealPinned(pin)) ? {
+      goal: "Get all six coins into the pot.",
+      how: [
+        { action: "Draw a bridge,", detail: "then tap the gold button." },
+        { action: "Pull anywhere", detail: "to bend it while the coin falls." },
+        { action: "Let go", detail: "as the coin lands, and up it flies." },
+        { action: `Six drops in ${INK_PLUCK_RUN_S} seconds:`, detail: "a plain ramp, a gap to cross, a pot above you, a pot that moves, a bird in the way, then two bridges for one drop. Each is a little harder, with the pot in a new place.", helpOnly: true },
+        { action: "Ink is firm.", detail: "However long the line, the coin lands on it and rolls. Only your pluck throws it.", helpOnly: true },
+        { action: "The pull:", detail: "touch any empty part of the screen once the coin is dropping and pull down. The further you pull, the harder the throw; the ring around your thumb shows how much. Lean the pull left or right to lean the throw.", helpOnly: true },
+        { action: "The moment:", detail: "the ring on the bridge closes as the coin comes in. Let go as it lands for the whole throw. Early or late throws it less far, and pays less.", helpOnly: true },
+        { action: "The dots", detail: "show the coin’s way if you leave the bridge alone, and the white arc a full pull. While you pull they show this pull’s throw, and turn green when it pots the coin. You see all of it on Easy, and less at each level up.", helpOnly: true },
+        { action: "Ink target:", detail: "the rainbow bar at the top is the ink you have left. Pot the coin with the bar at or above its gold notch for the drop’s full ink points; more ink pays less, down to nothing.", helpOnly: true },
+        { action: "Undo and Clear", detail: "give ink back. Up to four bridges on a drop.", helpOnly: true },
+        { action: "A miss", detail: "keeps your bridge and shows what went wrong: how far off, and whether you let go early or late. Miss twice and a dashed bridge shows a place that works. Try again until the clock runs out.", helpOnly: true },
+        { action: "Birds", detail: "stop the coin, not your ink.", helpOnly: true },
+        { action: "Levels:", detail: `the pots narrow to ${Math.min(...INK_PLUCK_LEVELS.easy.potW)} px on Easy, ${Math.min(...INK_PLUCK_LEVELS.normal.potW)} on Normal, ${Math.min(...INK_PLUCK_LEVELS.hard.potW)} on Hard and ${Math.min(...INK_PLUCK_LEVELS.expert.potW)} on Expert. Higher levels want a closer moment, give less ink and show less of the throw, and on Hard and Expert the birds sway.`, helpOnly: true },
+      ],
+      score: liveStdHelp("inkbridge"),
+    } : {
+      // inkRev 21 (30 Dec 2026; docs/arcade-standard/inkbridge.md "inkRev 21"): inkRev 20's six anchor puzzles, on inkRev 19's flexible ink.
       goal: "Roll the coin into the pot.",
       how: [
         { action: "Draw a line,", detail: "then tap the gold button to drop." },
@@ -3528,7 +3582,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   tilegrid: { how: "Tap a tile, then a square." },
   wordhunt: { goal: "Reach the target, then light the tiles.", how: "Drag or tap through touching letters." },
   swapword: { goal: "Swap tiles until every word reads.", how: "Drag a tile onto another." },
-  chargebank: { goal: "Bank as much charge as you can in 60 seconds.", how: "Tap Charge as the ring meets the mark." },
+  chargebank: { goal: "Bank as much charge as you can in 60 seconds.", how: "Tap Charge on the beat." },
   wordslide: { how: "Swipe a row or column." },
   equation: { how: "Signs go in circles, numbers in squares." },
   reaction: { how: "Ignore amber and the word GOLD." },
@@ -3561,7 +3615,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
   stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
-  tripeaks: { how: "Tap a card one higher or lower than the discard." },
+  tripeaks: { how: "Tap one higher or lower. Park one card on Ⅱ." },
   fivehands: dealPinned("fivehandsPreDraft") ? { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." } : { goal: "Fill the grid with poker hands, then pick a column.", how: "Take one of the two cards. Put it in any square." },
   pyramid: { goal: "Clear the pyramid in pairs of 13.", how: "Tap two uncovered cards that add to 13." },
   minigolf: { goal: "Hole all five holes in as few strokes as you can.", how: "Pull back from the ball, then let go." },
@@ -3572,12 +3626,12 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bringdown: { goal: "Bring down every tower in five blocks.", how: "Swipe a tower to topple it into the next." },
   touchdown: { goal: "Land all five pads, slow, level and central.", how: "Left thumb turns. Hold the flame to burn." },
   pastlives: { goal: "Collect every cell, and dodge your own past lives.", how: "Drag to run. Don’t touch a ghost." },
-  sender: { goal: "Fling the ships’ own missiles back at them.", how: "Hold to catch, lift to let go." },
+  sender: { goal: "Send the ships’ own missiles back to them.", how: dealPinned("senderPreVolley") ? "Hold to catch, lift to let go." : "Hold to catch. Blink to throw one, lift to throw all." },
   swallow: { goal: "Eat your way up until you can swallow the sun.", how: "Drag to steer. Eat smaller worlds, fly round bigger ones." },
-  flail: { goal: "Swing the spiked ball and wreck all six waves.", how: "Drag to fly. Swing the ball back before it goes cold." },
+  flail: { goal: "Throw the spiked ball through all six waves and call it home.", how: "Circle to swing, let go to throw, touch to call it home." },
   outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then pick a tower." },
   cross: { goal: "Deliver five cargoes before time runs out.", how: "Swipe to hop. Board a ship to take its cargo." },
-  ricochet: { goal: "Climb the temple. First to the summit wins.", how: "Tap to leap to the other wall." },
+  ricochet: { goal: "Climb the temple. First to the summit wins.", how: "Tap to leap. Tap mid-air to flip higher." },
   shikaku: { how: "Drag corner to corner." },
   lightup: { how: "A lamp lights its row and column." },
   wavefront: { goal: "Beat the waves and the mothership.", how: "Drag to move; firing is automatic." },
@@ -3585,7 +3639,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   burst: { goal: "Clear five waves of atoms.", how: "Hold low to move, tap high to fire." },
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
   nightshift: { goal: "Take the gold from three floors and reach the van.", how: "Tap a tile to walk there; keep out of the light." },
-  flip: { goal: "Get through the cave’s 40 gates without a crash.", how: "Swipe at the wall you want. Tap to flip across." },
+  flip: { goal: "Get out of the cave in 90 seconds.", how: "Tap a surface to leap to it. Hold his own to slide." },
   swing: { how: "Hold to catch, drag down to pull, lift to fly." },
   // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
   balltrack: { how: "Tap paddles, then press Go." },
@@ -3611,13 +3665,13 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   untangle: { goal: "Move the beads until no two threads cross.", how: "Drag a bead; its threads follow." },
   balance: { how: "Tap a weight, then a hole on any scale." },
   bintoss: { how: "Tap an object, then flick the ball at it." },
-  bubble: { goal: "Cut the coral roots to free the treasure.", how: "Drag to aim, let go to shoot." },
-  bullseye: { how: "Drag to aim, lift to shoot." },
+  bubble: { goal: "Cut the coral roots to free the treasure.", how: "Drag and release to shoot. Tap the next bubble to swap." },
+  bullseye: { how: "Drag the dot to gold. Lift on green." },
   divide: { how: "Swipe to steer. Loop back to your land." },
   onebolt: { how: "Draw a line through the robots. Let go to strike." },
-  hitme: { how: "Flick a card to a gun. Tap a gun to fire." },
+  hitme: { how: "Flick cards to a gun. Tap to fire at 12–21." },
   flood: { how: "Tap paints to spread colour from both corners." },
-  inkbridge: { goal: "Draw a bridge that rolls the coin into the pot.", how: "Draw a line, then drop the coin." },
+  inkbridge: { goal: "Draw a bridge and throw the coin into the pot.", how: "Draw a line, drop the coin, pull and let go." },
   laser: { how: "Place mirrors, then tap Fire." },
   letterwheel: { how: "Drag across the letters and let go." },
   matchup: { how: "Swap two gems to line up three of a colour." },
@@ -3637,5 +3691,5 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   // 19 Dec 2026 (new-games batch): the two longest intro texts, which took the demo box under its 47 % of the screen
   // (moments-intro-check); the full goal and every how line stay in the "?" help and on the game's page.
   alleyroll: { goal: "Roll nine balls up the lane into the cups.", how: "Swipe up; a curve adds spin." },
-  circuit: { goal: "Keep the pulse running through fresh wire.", how: "Tap a tile to turn it." },
+  circuit: { goal: "Wire the pulse, split it and close loops.", how: "Tap a tile to turn it." },
 };

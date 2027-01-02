@@ -2752,8 +2752,9 @@ export const STORM_TIME_MS = 93_000;
 export const CHARGEBANK_TIME_MS = 63_000;
 /** Circuit Duel's round clock: the 75 s run + 3 s (circuitRev 1). */
 export const CIRCUIT_TIME_MS = 78_000;
-/** The Divide's round clock: the 60 s run + 3 s (divideRev 1). */
-export const DIVIDE_TIME_MS = 63_000;
+/** The Divide's round clock: divideRev 3's 75 s run + 3 s (1 Jan 2027). divideRev 1 and 2 rounds end themselves at 60 s
+ * (Blockfall's precedent: the definition's clock is the live stamp's). */
+export const DIVIDE_TIME_MS = 78_000;
 /** Ringer (Alley Roll): nine balls or 60 seconds, plus three of slack. */
 export const ALLEYROLL_TIME_MS = 63_000;
 
@@ -2806,8 +2807,8 @@ export interface PastLivesPuzzleData {
 export interface SenderPuzzleData {
   type: "sender";
   seed: number;
-  /** The rules it was dealt on (2 since 30 Dec 2026: the send-off, the second hold, the double return). */
-  senderRev: 1 | 2;
+  /** The rules it was dealt on (2 from 30 Dec 2026: the send-off, the second hold, the double return; 3 since 1 Jan 2027: one at a time). */
+  senderRev: 1 | 2 | 3;
   /** Absent on Normal. */
   level?: Level;
 }
@@ -2827,8 +2828,9 @@ export interface ChargebankPuzzleData {
   type: "chargebank";
   seed: number;
   /** Rules revision (1 = the first rules; 2, 22 Dec 2026 = timed pulses, true and false warnings, one scoring measure;
-   * 3, 30 Dec 2026 = a steady beat, a late-friendly window, Charge open straight after a bank). */
-  bankRev: 1 | 2 | 3;
+   * 3, 30 Dec 2026 = a steady beat, a late-friendly window, Charge open straight after a bank; 4, 1 Jan 2027 = a beat that
+   * follows your thumb and quickens with the multiplier, and the catch). */
+  bankRev: 1 | 2 | 3 | 4;
   /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
 }
@@ -2836,9 +2838,8 @@ export interface ChargebankPuzzleData {
 export interface CircuitPuzzleData {
   type: "circuit";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  /** 1: the first rounds; 2 (22 Dec 2026): no points for Overdrive, Fresh wire 150. */
-  circuitRev: 1 | 2;
+  /** 1: the first rounds; 2 (22 Dec 2026): no points for Overdrive, Fresh wire 150; 3 (1 Jan 2027): gold terminals, dead squares and the split. */
+  circuitRev: 1 | 2 | 3;
   /** Absent: Normal. */
   level?: Level;
 }
@@ -2902,8 +2903,9 @@ export interface DividePuzzleData {
   type: "divide";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  /** 1: any loop of 5 % or more joined the chain (stored rounds); 2 (22 Dec 2026): only a deep one does. */
-  divideRev: 1 | 2;
+  /** 1: any loop of 5 % or more joined the chain (stored rounds); 2 (22 Dec 2026): only a deep one does; 3 (1 Jan 2027): more
+   * sparks, fire, cages and lightning (divide3.ts). */
+  divideRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -3261,13 +3263,21 @@ export interface RooftopPuzzleData {
 
 /** Flip (Roofbound): a fixed 60-second run; the round clock adds three of slack. */
 export const FLIP_TIME_MS = 63_000;
+/** Roofbound's lava sprint (flipRev 19, 1 Jan 2027): the 90 second clock and three of slack. */
+export const FLIP_RACE_TIME_MS = 93_000;
 
 export interface FlipPuzzleData {
   type: "flip";
   /** Draws the whole corridor — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; 17 = its paired gates, 26 Dec 2026; 18 = the cave that stands still, 30 Dec 2026; flipCave.ts); absent = original. */
+  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; 17 = its paired gates, 26 Dec 2026; 18 = the cave that stands still, 30 Dec 2026; flipCave.ts; 19 = the lava sprint, 1 Jan 2027, flipRace.ts); absent = original. */
   flipRev?: number;
+  /** flipRev 19: the cave's proved best run (ticks), which the time points are measured against. */
+  best?: number;
+  /** flipRev 19: the sprint's own clock (FLIP_RACE_TIME_MS). */
+  timeLimitMs?: number;
+  /** The level the cave was dealt at (absent = Normal). */
+  level?: "easy" | "hard" | "expert";
 }
 
 /** Junction: a fixed 60-second run; Ink Bridge: 120 seconds, 75 from inkRev 20. The round clock adds three of slack. */
@@ -3285,7 +3295,7 @@ export interface JunctionPuzzleData {
 
 export interface InkBridgePuzzleData {
   type: "inkbridge";
-  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C); 19 = flexible ink; 21 = 20 with the coin's way shown, 30 Dec 2026; 20 = six anchor puzzles in 75 s. Absent = original blocks. */
+  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C); 19 = flexible ink; 21 = 20 with the coin's way shown, 30 Dec 2026; 20 = six anchor puzzles in 75 s. 22 = firm ink and the pluck, 1 Jan 2027. Absent = original blocks. */
   inkRev?: number;
   /** Draws the drops and bucket moves — identical for everyone. */
   seed: number;
@@ -4114,7 +4124,7 @@ export interface SlipstreamPuzzleData {
   type: "slipstream";
   seed: number;
   /** 2 since 22 Dec 2026 (ranked by finish time; Normal's energy on Hard and Expert). */
-  slipstreamRev: 1 | 2;
+  slipstreamRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
@@ -4221,8 +4231,8 @@ export interface SwallowPuzzleData {
 export interface FlailPuzzleData {
   type: "flail";
   seed: number;
-  /** Rules revision (1 = the first rules; 2, 30 Dec 2026: a fairer hurt, and the fire holds a moment). */
-  flailRev: 1 | 2;
+  /** Rules revision (1 = the first rules; 2, 30 Dec 2026: a fairer hurt, and the fire holds a moment; 3, 1 Jan 2027: the ball is thrown and called home). */
+  flailRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

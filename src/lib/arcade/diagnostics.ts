@@ -60,6 +60,7 @@ import { bastionTankCheckpoint, BASTION_REV_TANK } from "./bastionTank";
 import { isValley, valleyCheckpoint } from "./bastionValley";
 import { roofCheckpoint } from "./rooftop";
 import { flipCheckpoint } from "./flip";
+import { frCheckpoint, isFrState } from "./flipRace";
 import { juncCheckpoint } from "./junction";
 import { inkCheckpoint } from "./inkBridge";
 import { burstCheckpoint } from "./burst";
@@ -91,7 +92,7 @@ import { bringdownCheckpoint } from "./bringdown";
 import { fragileCheckpoint } from "./fragile";
 import { pastCheckpoint } from "./pastlives";
 import { senderCheckpoint } from "./sender";
-import { flailCheckpoint } from "./flail";
+import { flailAnyCheckpoint } from "./flailGame";
 import { swallowCheckpoint } from "./swallow";
 import { opCheckpoint } from "./outpost";
 import type { InputDiag } from "./engine";
@@ -157,7 +158,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   // bastionRev 2's state carries `rev`; the original Bastion's has none.
   bastion: (state: { rev?: number }) => (isValley(state) ? valleyCheckpoint(state) : (state.rev ?? 0) >= BASTION_REV_TANK ? bastionTankCheckpoint(state as never) : basCheckpoint(state as never)),
   rooftop: roofCheckpoint,
-  flip: flipCheckpoint,
+  flip: (s: any) => (isFrState(s) ? frCheckpoint(s) : flipCheckpoint(s)),
   junction: juncCheckpoint,
   inkbridge: inkCheckpoint,
   burst: burstCheckpoint,
@@ -183,7 +184,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   pastlives: pastCheckpoint,
   sender: senderCheckpoint,
   swallow: swallowCheckpoint,
-  flail: flailCheckpoint,
+  flail: flailAnyCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026
   onebolt: oneboltCheckpoint, // Action, 27 Dec 2026
   hitme: hitmeCheckpoint, // Cards & Board, 27 Dec 2026

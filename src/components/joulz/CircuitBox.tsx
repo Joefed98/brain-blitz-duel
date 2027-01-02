@@ -1,8 +1,8 @@
-/** Circuit Duel's performance box: the words on its chips (src/lib/arcade/circuit2Box.renderer.ts). */
+/** Circuit Duel's performance box: the words on its chips (src/lib/arcade/circuit2Box.renderer.ts), one for each part (three before circuitRev 3, four on it). */
 import { useCallback, useRef } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { CIRCUIT_BOX as B, paintCircuitBox } from "@/lib/arcade/circuit2Box.renderer";
+import { CIRCUIT_BOX as B, circuitChips, paintCircuitBox } from "@/lib/arcade/circuit2Box.renderer";
 import type { JoulzBoxFrame } from "@/lib/arcade/joulzBox.renderer";
 
 import { BoxButton, BoxLine, BoxScore, BoxWords, JoulzBox, partFigure, partSays, partName } from "./JoulzBox";
@@ -10,21 +10,21 @@ import { BoxButton, BoxLine, BoxScore, BoxWords, JoulzBox, partFigure, partSays,
 export function CircuitBox() {
   const now = usePerformanceBox();
   const figures = useRef<string[]>([]);
-  figures.current = now.parts.slice(0, 3).map(partFigure);
+  figures.current = now.parts.slice(0, 4).map(partFigure);
   const paint = useCallback((c: CanvasRenderingContext2D, frame: JoulzBoxFrame) => paintCircuitBox(c, frame, figures.current), []);
   return (
     <JoulzBox game="circuit" width={B.w} height={B.h} paint={paint}>
       {(box, done) => (
         <>
           <BoxScore box={box} x={B.score.x} y={B.score.y} width={140} colour={B.figure} />
-          {box.parts.slice(0, 3).map((part, i) => {
+          {box.parts.slice(0, 4).map((part, i) => {
             const name = partName(part);
-            const chip = B.chips[i]!;
+            const chip = circuitChips(box.parts.length)[i]!;
             const says = partSays(part, 20);
             return (
               <p key={part.name}>
-                <BoxWords x={chip.x + chip.w / 2} y={chip.y + 59} width={chip.w - 14} size={name.length > 13 ? 12 : 13} colour={B.figure} hidden={says.hidden || (!done && !box.score.shown)}>{name}</BoxWords>
-                {part.shown === null ? <BoxWords x={chip.x + chip.w / 2} y={chip.y + 34} width={chip.w - 8} size={says.size} weight={900} colour={B.figure}>{says.text}</BoxWords> : <span className="sr-only">{says.text}</span>}
+                <BoxWords x={chip.x + chip.w / 2} y={chip.y + chip.h * 0.72} width={chip.w - 14} size={name.length > 13 ? 12 : 13} colour={B.figure} hidden={says.hidden || (!done && !box.score.shown)}>{name}</BoxWords>
+                {part.shown === null ? <BoxWords x={chip.x + chip.w / 2} y={chip.y + chip.h * 0.415} width={chip.w - 8} size={says.size} weight={900} colour={B.figure}>{says.text}</BoxWords> : <span className="sr-only">{says.text}</span>}
               </p>
             );
           })}

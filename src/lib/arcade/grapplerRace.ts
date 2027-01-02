@@ -91,7 +91,7 @@ export const GR_MOVE = {
   behind: u(215),
   ease: u(1.6),
   /** The hardest the camera brakes when he is stopped dead at full speed. */
-  brake: u(6.5),
+  brake: u(9),
 } as const;
 const M = GR_MOVE;
 /** The tops of the trees: he brushes through the leaves here and goes no higher. */

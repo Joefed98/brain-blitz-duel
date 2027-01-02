@@ -350,14 +350,15 @@ const balltrackWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Rainbow Bridge: the pot's width */
 
-/** inkRev 20's Normal: the pot 64 px wide (inkAnchors.ts INK_ANCHOR_LEVELS), the coin's 20 px diameter. */
-const INK_NORMAL = { potW: 64 };
-const INK_COIN = 20;
+/** inkRev 22's Normal: the pot's width on each drop (inkPluck.ts INK_PLUCK_LEVELS), the coin's 36 px diameter. */
+const INK_NORMAL = { potW: [130, 94, 88, 86, 82, 130] };
+const INK_COIN = 36;
+const inkPot = (level: Level) => Math.min(...(at("inkbridge", level, INK_NORMAL).potW as number[]));
 function InkbridgePicture({ level, size }: LeverPictureProps) {
-  const potW = at("inkbridge", level, INK_NORMAL).potW as number;
+  const potW = inkPot(level);
   const H = heightOf(size);
-  // 88 px (Easy's, the widest) spans most of the width; every pot and the coin on that one scale.
-  const k = (W - 30) / 88;
+  // 108 px (Easy's, the widest) spans most of the width; every pot and the coin on that one scale.
+  const k = (W - 30) / 108;
   const w = potW * k;
   const x = (W - w) / 2;
   const y = H / 2;
@@ -368,7 +369,7 @@ function InkbridgePicture({ level, size }: LeverPictureProps) {
     </svg>
   );
 }
-const inkbridgeWords = (level: Level) => `A pot ${at("inkbridge", level, INK_NORMAL).potW as number} px wide`;
+const inkbridgeWords = (level: Level) => `Pots down to ${inkPot(level)} px wide`;
 
 export const LEVER_PICTURES: Partial<Record<string, LeverPictureEntry>> = {
   inkbridge: { Picture: InkbridgePicture, words: inkbridgeWords },

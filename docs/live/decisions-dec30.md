@@ -1,16 +1,16 @@
 # Live server: what only Joe can decide
 
-30 December 2026. **Joe answered the same day: yes to 2 to 12.** Decision 1 changed: the test copy first. 13: yes too.
+30 December 2026. **Joe answered the same day: yes to 2 to 12.** Decision 1 changed: the test copy first. 13: yes too. **On 1 January 2027 he changed 1 again.**
 
 ## Now
 
 | | Decision | Recommendation |
 |---|---|---|
-| 1 | When does the server go up? | **Changed by Joe:** on the test copy first (test.joulz.uk), switched on, for two phones. joulz.uk only after that has gone well (`go-live.md`) |
+| 1 | When does the server go up? | **Changed by Joe, 1 January:** on joulz.uk, with live rounds only in rooms he hosts. There is no test address (`go-live.md`) |
 | 2 | How much before an email? A hard stop too? | $50, and no hard stop: it would end every live match for the rest of the month |
 | 3 | How long is the trial, and what is a pass? | A week, 200 matches, none wrong. One wrong match stops it until it is explained |
 | 4 | What is the first thing players get? | The show channel: the TV updates at once instead of every 2 seconds. It needs no new screens, decides nothing, and the TV goes back to asking every 2 seconds if it fails |
-| 5 | Which live game gets its screens first? | Rally. It is the simplest and the most tested. Its mockups ([PR 993](https://github.com/Joefed98/brain-blitz-duel/pull/993)) are passed as a first test, and its screens are built (30 December), on only at the test address |
+| 5 | Which live game gets its screens first? | Rally. It is the simplest and the most tested. Its mockups ([PR 993](https://github.com/Joefed98/brain-blitz-duel/pull/993)) are passed as a first test, and its screens are built |
 | 6 | Friendly or ranked first? | Friendly only, for at least a month of real matches |
 | 7 | The older plan to judge ordinary Blockzone rounds as they are played (Wave 0): finish it? | Not now. Its door is closed. Look again when the live games run, and take it out if nothing needs it |
 
@@ -30,8 +30,17 @@
 |---|---|---|
 | 13 | In a friendly room of two, is **every** Rally round a live match, or does the host choose? | Every one, when both phones and the server can. If either can't, the round is ordinary Rally, as today. No setting to explain. It is built that way, and off |
 
-Not dealt yet, whatever is switched on: Puck Rush and Blockzone versus. Their checks say no app code may name them, so adding them to the deal
-needs a changed line each. I'll bring you those lines when their screens are due.
+## New on 1 January
+
+| | Decision | Recommendation |
+|---|---|---|
+| 14 | Which way of attacking? (`attack/`, a page to play) | **Trade:** what you clear goes straight over, and clearing takes off what is coming |
+| 15 | The live screens of Puck Rush, Cue Ball and Curl Champ (`next-live/`) | Build them as drawn |
+| 16 | May a live Puck Rush round be dealt? It needs the two check lines in part D | Yes, with its screens |
+| 17 | May the TV's files be on the list of those that touch the live code? (part E) | Yes. One check fails until then |
+
+**Ready but for their screens: Cue Ball and Curl Champ.** `live-next-room-check` plays each through a whole room of two, from the lobby to the final
+results. They need no check line changed. **Puck Rush** needs one more line in the deal, and part D. **Blockzone versus** waits for 14: its rules change.
 
 ## Check lines
 
@@ -54,7 +63,7 @@ const ALLOWED = ["lib/duel/duel.functions.ts: live/field/round", "lib/rated/rate
 const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
 ```
 
-**B. Waits for step 12 of `go-live.md`** (it was step 8). Four lines say the app's two switches are off. Tried here with both switches on: only these four fail, and with
+**B. Waits until live games open to everybody** (`go-live.md`, "Later"). Joe's own rooms don't need it: the switches stay off in the repo. Four lines say the app's two switches are off. Tried here with both switches on: only these four fail, and with
 the new lines all four checks pass. Not changed yet.
 
 ```ts
@@ -80,3 +89,30 @@ check((await ask(together.id, together.code, { crowdOn: false })).body.crowd ===
 ```
 
 The checks that the server's own settings file says off stay as they are: `scripts/live-server.sh` sends the settings with the deploy.
+
+**D. Waits for your yes, and for Puck Rush's screens.** Two checks say nothing in the app uses live Puck Rush. Its screens have to. Neither line is changed yet.
+The second of the first pair is added, so that Puck Rush is still proved to be dealt only where it may be.
+
+```ts
+// scripts/live-deal-check.tsx, old
+check(plain([["puckrushlive@1"], ["puckrushlive@1"]], { ...ON, stages: ["puckrushlive@1"] }, { ...rally, type: "puckrush" } as PuzzleData), "Puck Rush and Blockzone versus, with their own switches, are dealt by nothing here");
+// new
+check(plain([["blockzonelive@1"], ["blockzonelive@1"]], { ...ON, stages: ["blockzonelive@1"] }, { ...rally, type: "blockfall" } as PuzzleData), "Blockzone versus, with its own switch, is dealt by nothing here");
+check(plain([["puckrushlive@1"], ["puckrushlive@1"]], ON, { ...rally, type: "puckrush" } as PuzzleData) && !plain([["puckrushlive@1"], ["puckrushlive@1"]], { ...ON, stages: ["puckrushlive@1"] }, { ...rally, type: "puckrush" } as PuzzleData), "Puck Rush only where its own switch has put it on the list");
+
+// scripts/live-puck-rush-check.ts, old
+check(users.length === 0, `switch: nothing in the app imports Puck Rush live (${users.join(", ")})`);
+// new
+check(same([...users].sort(), ["lib/live/match/gate.ts", "lib/live/match/screens.ts", "lib/live/match/tvGames.ts"]), `switch: only the lists that read its switch or load its screens name Puck Rush live (${users.join(", ")})`);
+```
+
+**E. Waits for your yes, now.** `scripts/live-field-check.ts`, the same line as C: the list of app files that may touch the two-player code. The TV's view adds
+the TV's own files. They read whether the round is live, ask for a ticket to watch, and draw. None of them can send a move. **Until you say yes this one check
+fails.** Nothing is taken off the list. With the new line the whole check passes.
+
+```ts
+// old
+const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
+// new
+const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "components/tv/versus/TvVersus.tsx: live/field/game", "components/tv/versus/TvVersus.tsx: live/field/games", "components/tv/versus/TvVersus.tsx: live/field/phone", "components/tv/versus/TvVersus.tsx: live/field/watch", "components/tv/versus/TvVersusResult.tsx: live/field/round", "components/tv/versus/TvVersusResult.tsx: live/games/rally/Story", "components/tv/versus/TvVersusResult.tsx: live/games/rally/match", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "lib/tv/tv.functions.ts: config/liveFieldConfig", "lib/tv/tv.functions.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/round", "lib/tv/tv.server.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/ticket.server", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
+```

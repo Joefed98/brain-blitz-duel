@@ -38,6 +38,8 @@ import { replaySnakeRun } from "../src/lib/duel/snake";
 import { replayCrossRun } from "../src/lib/duel/cross";
 import { replayWavefrontRun } from "../src/lib/duel/wavefront";
 import { replayFlipRun } from "../src/lib/duel/flip";
+import { replayFlipRaceRun } from "../src/lib/duel/flipRace";
+import { FLIP_REV_RACE } from "../src/lib/arcade/flipRace";
 import { replayJunctionRun } from "../src/lib/duel/junction";
 import { replayInkBridgeRun } from "../src/lib/duel/inkBridge";
 import { replayBurstRun } from "../src/lib/duel/burst";
@@ -154,9 +156,9 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   snake: (p, a) => replaySnakeRun(p.seed, a, p.snakeRev, p.level),
   cross: (p, a) => replayCrossRun(p.seed, a, p.crossRev),
   wavefront: (p, a) => replayWavefrontRun(p.seed, a, p.wavRev),
-  flip: (p, a) => replayFlipRun(p.seed, a, p.flipRev, p.level),
+  flip: (p, a) => (p.flipRev ?? 0) >= FLIP_REV_RACE ? replayFlipRaceRun(p.seed, a, p.level, p.best) : replayFlipRun(p.seed, a, p.flipRev, p.level),
   junction: (p, a) => replayJunctionRun(p.seed, a, p.junctionRev),
-  inkbridge: (p, a) => replayInkBridgeRun(p.seed, a, p.inkRev),
+  inkbridge: (p, a) => replayInkBridgeRun(p.seed, a, p.inkRev, p.level),
   burst: (p, a) => replayBurstRun(p.seed, a, p.burstRev),
   orbit: (p, a) => replayOrbitRun(p.seed, a, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level),
   swing: (p, a) => (p.swingRev ?? 0) >= SWING_REV_FOREST ? replayGrapplerRun(p.seed, a, puzzleLevel(p), p.best) : replaySwingRun(p.seed, a, p.swingRev, undefined, p.level),

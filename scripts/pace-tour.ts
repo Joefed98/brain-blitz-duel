@@ -1,0 +1,224 @@
+/** Local Node production stage only. Run after room-playthrough/stage.ts --build.
+ * bun scripts/pace-tour.ts 390 pages|word|games|sample [game ids...] > observations.ndjson
+ */
+import { chromium } from "playwright";
+import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/catalogue";
+
+const [, , size, mode, ...subset] = process.argv;
+const width = Number(size);
+const origin = "http://127.0.0.1:" + (process.env.PACE_PORT || "4400");
+const browser = await chromium.launch({
+  args: ["--disable-gpu"],
+  executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
+});
+async function open(path: string) {
+  const page = await browser.newPage({
+    viewport: { width, height: width === 390 ? 844 : 667 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  page.on("pageerror", (e) => console.error(path, page.url(), e.message));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 2 });
+  await cdp.send("Network.enable");
+  await cdp.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 80,
+    downloadThroughput: 1250000,
+    uploadThroughput: 250000,
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "webdriver", { get: () => false });
+    localStorage.setItem(
+      "duelz-terms:v1",
+      JSON.stringify({ version: 1, agreedAt: "2026-10-20T12:00:00.000Z" }),
+    );
+    localStorage.setItem("duelz-first-game:v1", "1");
+  });
+  await page.goto(origin + path, { waitUntil: "commit" });
+  return page;
+}
+const pages = {
+  "/": "[data-hp-banner]:not([data-hp-banner=pending])",
+  "/account": "[data-account-flow]",
+  "/practice": "[data-games-catalogue][data-hydrated]",
+  "/daily": "[data-daily-state]",
+  "/rated": "[data-rated-phase]",
+  "/rooms": "#name",
+  "/profile": "[data-profile-page]",
+  "/leaderboards": "[data-board-picker]",
+  "/tournaments": "[data-tournaments-tab]",
+  "/settings": "[data-settings-page]",
+  "/practice?game=numhunt": "[data-intro-header]",
+};
+try {
+  if (mode === "word") {
+    const p = await open("/practice?game=wordsmith&quick=1");
+    await p.waitForFunction(
+      () =>
+        !document.querySelector("[data-start-hold], .intro-count") &&
+        document.querySelector(".nu-actions"),
+      undefined,
+      { timeout: 90000 },
+    );
+    await p.waitForTimeout(2200);
+    for (const i of [4, 1, 2, 3, 0]) {
+      await p
+        .locator('[data-wordsmith-tile="' + i + '"]')
+        .first()
+        .click();
+    }
+    const sample = await p.evaluate(async () => {
+      const button = document.querySelector<HTMLButtonElement>(".nu-actions button:last-child")!;
+      const start = performance.now();
+      button.click();
+      let pending: number | undefined, disabled: number | undefined;
+      while (performance.now() - start < 8000) {
+        await new Promise(requestAnimationFrame);
+        const ms = Math.round(performance.now() - start);
+        if (button.disabled) disabled ??= ms;
+        if (document.querySelector(".nu-word [data-jz=loading]")) pending ??= ms;
+        if (!button.disabled && (disabled || document.querySelector("[data-ws-message]")))
+          return { pending, disabled, ms, word: document.querySelector(".nu-word")?.textContent };
+      }
+      return { pending, disabled, fail: true };
+    });
+    console.log(JSON.stringify({ width, ...sample }));
+  } else if (mode === "pages") {
+    for (const path of ["/daily", "/practice?game=numhunt", "/"]) {
+      const p = await open(path);
+      for (const [target, sel] of Object.entries(pages)) {
+        if (path !== "/" && target !== path) continue;
+        const t =
+          target === path
+            ? 0
+            : await p.evaluate((to) => {
+                const t = performance.now();
+                void window.__TSR_ROUTER__!.navigate({ href: to });
+                return t;
+              }, target);
+        try {
+          await p.waitForFunction(
+            (s) => document.querySelector(s) && document.querySelector("[data-launch][data-done]"),
+            sel,
+            { timeout: 60000 },
+          );
+          console.log(
+            JSON.stringify({
+              width,
+              target,
+              cold: !t,
+              ...(await p.evaluate(
+                (start) => ({
+                  style: document.getElementById("app-styles")?.getAttribute("media"),
+                  paint: performance.getEntriesByType("paint").map((x) => x.startTime),
+                  ms: Math.round(performance.now() - start),
+                  text: document.body.innerText.slice(0, 80),
+                }),
+                t,
+              )),
+            }),
+          );
+        } catch {
+          console.error(target, await p.evaluate(() => document.body?.innerText.slice(0, 140)));
+        }
+        await p.waitForTimeout(500);
+      }
+      await p.close();
+    }
+  } else {
+    const p = await open("/settings");
+    await p.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 60000 });
+    for (const game of subset.length ? subset : ACTIVE_PUZZLE_TYPES) {
+      try {
+        await p.evaluate(async () => {
+          await window.__TSR_ROUTER__!.navigate({ to: "/settings" });
+        });
+        await p.waitForSelector("[data-settings-page]", { timeout: 5000 });
+        const row = await p.evaluate(async ({ id, sampleMs }) => {
+          const start = performance.now();
+          const seen: Record<string, number> = {};
+          const clock = Date.now;
+          const frames: number[] = [];
+          void window.__TSR_ROUTER__!.navigate({
+            to: "/practice",
+            search: { game: id, quick: "1" },
+          });
+          await new Promise<void>((resolve) => {
+            function sample() {
+              const t = performance.now() - start;
+              const mark = (name: string) => {
+                seen[name] ??= Math.round(t);
+              };
+              if (!seen.play && document.querySelector("[data-making-puzzle]")) mark("loading");
+              const digit = seen.play
+                ? null
+                : (document.querySelector("[data-countdown-stage]")?.getAttribute("data-count") ??
+                  document.querySelector(".intro-countdown-number")?.textContent);
+              if (digit) {
+                mark("digit" + digit);
+                if (!document.querySelector(".intro-count[data-held], [data-start-hold=loader]"))
+                  mark("seen" + digit);
+              }
+              if (
+                (seen.play || document.querySelector("[data-round-layout] [data-game-stage]")) &&
+                !digit
+              ) {
+                mark("play");
+                if (t - seen.play > 250 && !seen.end) frames.push(t);
+                if (t - seen.play > 250 + sampleMs && !seen.end) {
+                  mark("end");
+                  Date.now = () => clock() + 600000;
+                }
+              }
+              if (!seen.end && t > 45000) {
+                resolve();
+                return;
+              }
+              if (!seen.end) {
+                requestAnimationFrame(sample);
+                return;
+              }
+              if (document.querySelector("[data-board-held]")) mark("held");
+              const box = document.querySelector("[data-round-end-box]");
+              if (box) mark("box");
+              if (box?.getAttribute("data-stage") === "ready" && !seen.continue) {
+                mark("continue");
+                box.querySelector("button")?.click();
+              }
+              if (document.querySelector("[data-reveal-screen]")) {
+                mark("reveal");
+                resolve();
+                return;
+              }
+              if (t > 45000 || (seen.end && t - seen.end > 20000)) {
+                resolve();
+                return;
+              }
+              requestAnimationFrame(sample);
+            }
+            requestAnimationFrame(sample);
+          });
+          Date.now = clock;
+          const gaps = frames
+            .slice(1)
+            .map((v, i) => v - frames[i])
+            .sort((a, b) => a - b);
+          return {
+            ...seen,
+            n: gaps.length,
+            mean: Math.round((10 * (frames.at(-1)! - frames[0])) / gaps.length) / 10,
+            p95: Math.round(gaps[Math.floor(gaps.length * 0.95)] ?? NaN),
+            last: document.body.innerText.slice(0, 65),
+          };
+        }, { id: game, sampleMs: mode === "sample" ? 6000 : 2000 });
+        console.log(JSON.stringify({ width, game, ...row }));
+      } catch (e) {
+        console.error(game, String(e));
+      }
+    }
+  }
+} finally {
+  await browser.close();
+}

@@ -177,7 +177,8 @@ import { SENDER_H, SENDER_W } from "./sender";
 import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame, touchdownRevealArt } from "./touchdown.renderer";
 import { flailDealOf, replayFlailRun } from "@/lib/duel/flail";
 import { replaySwallowRun, swallowDealOf } from "@/lib/duel/swallow";
-import { FLAIL_H, FLAIL_W, type FlailState } from "./flail";
+import { FLAIL_H, FLAIL_W } from "./flail";
+import type { FlailAnyState } from "./flailGame";
 import { flailArtGame } from "./flail.renderer";
 import { SWALLOW_H, SWALLOW_W, type SwallowState } from "./swallow";
 import { swallowArtGame } from "./swallow.renderer";
@@ -200,6 +201,9 @@ import { replayCrossRun } from "@/lib/duel/cross";
 import { crossWorldHFor } from "./cross";
 import { replayWavefrontRun } from "@/lib/duel/wavefront";
 import { replayFlipRun } from "@/lib/duel/flip";
+import { replayFlipRaceRun } from "@/lib/duel/flipRace";
+import { FLIP_REV_RACE, isFrState } from "./flipRace";
+import { drawFr, frNewView } from "./flipRace.renderer";
 import { replayJunctionRun } from "@/lib/duel/junction";
 import { replayReactorRun } from "@/lib/duel/reactor";
 import { reactorArtGame, reactorRevealArt } from "./reactor.renderer";
@@ -435,7 +439,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     const d = swallowDealOf(p);
     return replaySwallowRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.swallowRev);
   }),
-  flail: simple("#FFC890", FLAIL_W, FLAIL_H, { draw: (ctx, state: FlailState, size) => flailArtGame().draw(ctx, state, size) }, (p, a) => {
+  flail: simple("#FFC890", FLAIL_W, FLAIL_H, { draw: (ctx, state: FlailAnyState, size) => flailArtGame().draw(ctx, state, size) }, (p, a) => {
     const d = flailDealOf(p);
     return replayFlailRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.flailRev);
   }),
@@ -462,7 +466,8 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     (p) => wavefrontWorldHFor(p.type === "wavefront" ? p.wavRev : undefined),
   ),
   // flipRev 8 (the expansion): the 730 px cave.
-  flip: simple("#FF4D5E", 390, 620, flipGame, (p, a) => replayFlipRun(seedOf(p), a, p.type === "flip" ? p.flipRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => flipWorldHFor(p.type === "flip" ? p.flipRev : undefined)),
+  // flipRev 19 (1 Jan 2027, the lava sprint): the cave where the run ended, down the tunnel.
+  flip: simple("#FF4D5E", 390, 620, { draw: (ctx, state, size) => (isFrState(state) ? drawFr(ctx, state, size, frNewView(true)) : flipGame.draw(ctx, state as never, size)) }, (p, a) => p.type === "flip" && (p.flipRev ?? 0) >= FLIP_REV_RACE ? (replayFlipRaceRun(seedOf(p), a, puzzleLevel(p), p.best) as never) : (replayFlipRun(seedOf(p), a, p.type === "flip" ? p.flipRev : undefined, puzzleLevel(p)) as never), undefined, undefined, (p) => flipWorldHFor(p.type === "flip" ? p.flipRev : undefined)),
   // The Reactor (19 Dec 2026): the reveal draws the run as traces, one lane per system (#745 B); the demo the control room.
   reactor: simple("#22E4FF", 390, 660, reactorArtGame, (p, a) => replayReactorRun(seedOf(p), a, p.type === "reactor" ? p.reactorRev : undefined, p.type === "reactor" ? levelOfPuzzle(p) : undefined), undefined, reactorRevealArt),
   junction: simple("#22C55E", 390, 620, junctionGame, (p, a) => replayJunctionRun(seedOf(p), a, p.type === "junction" ? p.junctionRev : undefined), undefined, junctionRevealGame),

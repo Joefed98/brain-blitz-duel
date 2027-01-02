@@ -109,7 +109,7 @@ reason given. "Practice" marks games retired to practice.
 | Meteor (`snake`) | Drag-flick to turn | ← → ↑ ↓ / WASD turn |
 | Orbit (`orbit`) | Click to release; SET CHECKPOINT button | Space releases; C sets a checkpoint (when the button shows) |
 | Pinball (`pinball`) | Hold the left or right half (one flipper at a time) | ← or Z left flipper, → or M right flipper, both at once (existing) |
-| Rainbow Bridge (`inkbridge`) | Drag to draw; the four buttons | Mouse draws. Enter or Space = Release, Z or Backspace = Undo, R = Reset, D = Drop again |
+| Rainbow Bridge (`inkbridge`) | Drag to draw; three buttons; pull anywhere as the coin falls | Mouse draws, and pulls while the coin falls. Enter or Space = Drop, Z or Backspace = Undo, R = Clear |
 | Rally (`rally`) | Drag (or hover) to move the paddle | ← → / A D move the paddle (7 px a tick) |
 | Roofbound (`flip`) | Click to flip | Space, ↑ or W flips |
 | Scrumper (`snip`) | Drag across a rope to cut | None: cutting is an aimed stroke, and a key cut would be aim assist |

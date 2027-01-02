@@ -43,7 +43,7 @@ import {
   type StoredRival,
 } from "@/lib/data/story.server";
 import { isRegisteredType } from "@/lib/duel/arcadeGroups";
-import { ACTIVE_PUZZLE_TYPES, isDealt, RANKED_OUT_TYPES } from "@/lib/duel/catalogue";
+import { ACTIVE_PUZZLE_TYPES, isRanked } from "@/lib/duel/catalogue";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 import { isOnline } from "@/lib/friends/friends";
@@ -124,8 +124,6 @@ async function rivalRecord(client: Db, userId: string, rival: string, nowMs: num
 
 const LEVEL_STEP: Record<string, Step> = { easy: "easy", classic: "normal", hard: "hard" };
 const ORDER: readonly Step[] = ["easy", "normal", "hard", "proven", "master"];
-/** Whether Ranked deals the game today: its two stars can be earned. */
-const inRanked = (type: string): boolean => isDealt(type as PuzzleType) && !RANKED_OUT_TYPES.has(type as PuzzleType);
 
 const earnedOf = (g: StoredMastery): Step[] => {
   const got = new Set<Step>(g.levels.flatMap((l) => LEVEL_STEP[l] ?? []));
@@ -144,7 +142,8 @@ function masteryOf(rows: readonly StoredMastery[], userId: string, plates: Plate
     const mine = all.find((r) => r.player === userId);
     // A game the player has never scored or earned anything in isn't theirs to list.
     if (!mine || (!mine.levels.length && !mine.n && !mine.proven && !mine.masterWins)) continue;
-    const open = ORDER.filter((s) => (s === "proven" || s === "master" ? inRanked(type) : offersLevel(type, s)));
+    const ranked = isRanked(type as PuzzleType);
+    const open = ORDER.filter((s) => (s === "proven" || s === "master" ? ranked : offersLevel(type, s)));
     const earned = earnedOf(mine);
     const average = averageOf(mine);
     const friends = all
@@ -155,6 +154,7 @@ function masteryOf(rows: readonly StoredMastery[], userId: string, plates: Plate
       type,
       earned,
       open: ORDER.filter((s) => open.includes(s) || earned.includes(s)),
+      ranked,
       masterWins: mine.masterWins,
       count: mine.n,
       average,

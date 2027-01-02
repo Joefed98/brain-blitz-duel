@@ -5,7 +5,23 @@
   z-index: 12;
   display: grid;
   place-items: center;
+}
+/* The board remains where the last move landed. Only its pool of light
+   settles under the game's own object. Continue never moves with it. */
+.round-end-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background-image: var(--box-pool, none);
+  pointer-events: none;
+  transition: opacity var(--jz-slow) var(--jz-ease);
+}
+@starting-style {
+  .round-end-box::before { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .round-end-box::before { transition: none; }
 }
 
 /* A reflected pool of light behind the object, leaving the held finish visible.

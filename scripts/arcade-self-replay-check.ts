@@ -16,8 +16,13 @@
  *   bun scripts/arcade-self-replay-check.ts [runsPerGame] [keys,…] [--part=k/n]
  */
 
+import { FR_CHECKPOINT_INTERVAL, flipRaceGame, frCheckpoint } from "@/lib/arcade/flipRace";
+import { encodeFlipRaceRun, replayFlipRaceRun } from "@/lib/duel/flipRace";
+import { flipDealV19 } from "@/lib/duel/flipDealV19.server";
 import { bastion9DealSeed } from "@/lib/duel/bastionDeal9.server";
 import { chargebank3DealSeed } from "@/lib/duel/chargebank3Deal.server";
+import { chargebank4DealSeed } from "@/lib/duel/chargebank4Deal.server";
+import { cb4Checkpoint } from "@/lib/arcade/chargebank4";
 import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
 import { moon11DealSeed } from "@/lib/duel/moonDeal11.server";
 import { onebolt2DealSeed } from "@/lib/duel/oneboltDeal2.server";
@@ -85,13 +90,15 @@ import { CHARGEBANK_DEALS } from "@/lib/duel/chargebankDeal.server";
 import { BANK_REV_PULSE, cb2Checkpoint, chargebankGameOf } from "@/lib/arcade/chargebank2";
 import { CHARGEBANK2_DEALS } from "@/lib/duel/chargebank2Deal.server";
 // Circuit Duel (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
-import { CIRCUIT_REV_WIRE, circuitGameFor, ctCheckpoint } from "@/lib/arcade/circuit";
+import { CIRCUIT_REV_SPLIT, CIRCUIT_REV_WIRE, circuitGameFor, ctCheckpoint } from "@/lib/arcade/circuit";
 import { encodeCircuitRun, replayCircuitRun } from "@/lib/duel/circuit";
 import { CIRCUIT_DEALS } from "@/lib/duel/circuitDeal.server";
+import { CIRCUIT3_DEALS } from "@/lib/duel/circuit3Deal.server";
 // The Divide (Joulz, 19 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
-import { DIVIDE_REV_DEEP, divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
+import { DIVIDE_REV_CAGE, DIVIDE_REV_DEEP, divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
 import { encodeDivideRun, replayDivideRun } from "@/lib/duel/divide";
 import { DIVIDE_DEALS } from "@/lib/duel/divideDeal.server";
+import { divide3DealAt } from "@/lib/duel/divide3Deal.server";
 // One Bolt and Hit Me (27 Dec 2026): their level entries are appended at the end of the list (pre-approved: follows from adding the games).
 import { HM_CHECKPOINT_INTERVAL, hitmeCheckpoint, hitmeGameFor } from "@/lib/arcade/hitme";
 import { OB_CHECKPOINT_INTERVAL, oneboltCheckpoint, oneboltGameFor } from "@/lib/arcade/onebolt";
@@ -119,6 +126,7 @@ import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCH
 import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { INK_REV_ANCHORS, INK_REV_FLEX } from "@/lib/arcade/inkBridge";
 import { INK_ANCHOR_DEALS } from "@/lib/arcade/inkAnchors";
+import { inkPluckDealSeed } from "@/lib/duel/inkPluckDeal.server";
 import { tiltGameForLevel, TILT_REV_PLATES } from "@/lib/arcade/tilt";
 import { TILT_DEAL_PLATES } from "@/lib/duel/tiltDealPlates.server";
 import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
@@ -312,7 +320,8 @@ import { fragileCheckpoint, fragileGameFor } from "@/lib/arcade/fragile";
 import { PAST_CHECKPOINT_INTERVAL, pastCheckpoint, pastGameFor } from "@/lib/arcade/pastlives";
 import { encodePastRun, replayPastRun } from "@/lib/duel/pastlives";
 import { PAST_DEALS } from "@/lib/duel/pastlivesDeal.server";
-import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint, senderGameFor } from "@/lib/arcade/sender";
+import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint, senderGameFor, senderVolleyGameFor } from "@/lib/arcade/sender";
+import { SENDER_VOLLEY_DEALS } from "@/lib/duel/senderVolleyDeal.server";
 import { encodeSenderRun, replaySenderRun } from "@/lib/duel/sender";
 import { SENDER_DEALS } from "@/lib/duel/senderDeal.server";
 import { encodeTouchdownRun, replayTouchdownRun } from "@/lib/duel/touchdown";
@@ -324,6 +333,8 @@ import { SWALLOW_DEALS } from "@/lib/duel/swallowDeal.server";
 import { flailCheckpoint, flailGameFor } from "@/lib/arcade/flail";
 import { encodeFlailRun, replayFlailRun } from "@/lib/duel/flail";
 import { FLAIL_DEALS } from "@/lib/duel/flailDeal.server";
+import { flailAnyCheckpoint, flailAnyGameFor } from "@/lib/arcade/flailGame";
+import { flailThrowDealSeed } from "@/lib/duel/flailDealV3.server";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
@@ -1975,6 +1986,21 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `downhill/race5-${level}`, game: downhillGameFor(level, 5), gameFor: (seed: number) => downhillGameFor(level, 5, downhill5Par(level, seed)), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 5, downhill5Par(level, seed)), seedFor: (n: number) => downhill5DealRow(level, n)[0]! })),
   // Meteor snakeRev 19 (31 Dec 2026, the rush): turns at each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `snake/rush-${lv}`, game: snakeGameFor(19, lv), checkpoint: snakeCheckpoint, mode: "events" as const, rate: 60, encode: encodeSnakeRun, replay: (seed: number, raw: string) => replaySnakeRun(seed, raw, 19, lv), seedFor: (n: number) => SNAKE19_DEALS[lv][n % SNAKE19_DEALS[lv].length]! })),
+  // The Divide (divideRev 3, 1 Jan 2027): sparks, fire and cages; one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `divide/v3-${level}`, game: divideGameFor(level, DIVIDE_REV_CAGE), checkpoint: divideCheckpoint, mode: "events" as const, rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, level, undefined, DIVIDE_REV_CAGE), seedFor: (n: number) => divide3DealAt(n, level) })),
+  // Circuit Duel circuitRev 3 (1 Jan 2027: gold terminals, dead squares and the split), one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `circuit/v3-${level}`, game: circuitGameFor(level, CIRCUIT_REV_SPLIT), checkpoint: ctCheckpoint, mode: "events" as const, rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, level, undefined, CIRCUIT_REV_SPLIT), seedFor: (n: number) => CIRCUIT3_DEALS[level][n % CIRCUIT3_DEALS[level].length]! })),
+  // Charge & Bank bankRev 4 (1 Jan 2027, the beat and the catch), each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `chargebank/v4-${level}`, game: chargebankGameOf(level, 4), checkpoint: cb4Checkpoint, mode: "events" as const, rate: 12, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, level, undefined, 4), seedFor: (n: number) => chargebank4DealSeed(n, level) })),
+  // Rainbow Bridge inkRev 22 (1 Jan 2027: firm ink and the pluck) on its proved deal at every level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `inkbridge/pluck-${level}`, game: inkBridgeGameFor(22, level), checkpoint: inkCheckpoint, mode: "events" as const, rate: 60, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 22, level), seedFor: (n: number) => inkPluckDealSeed(n, level) })),
+  // Return to Sender senderRev 3 (1 Jan 2027, one at a time) at every level on its proved deal, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `sender3/${lv}`, interval: SENDER_CHECKPOINT_INTERVAL, game: senderVolleyGameFor(lv), checkpoint: senderCheckpoint, mode: "events" as const, rate: 60, encode: encodeSenderRun, replay: (seed: number, raw: string) => replaySenderRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => SENDER_VOLLEY_DEALS[lv][n % SENDER_VOLLEY_DEALS[lv].length]! })),
+  // Flail flailRev 3 (1 Jan 2027), the ball that is thrown: every level on its own proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `flail3/${lv}`, game: flailAnyGameFor(lv, 3), checkpoint: flailAnyCheckpoint, mode: "events" as const, rate: 20, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => flailThrowDealSeed(n, lv) })),
+  // Roofbound flipRev 19 (1 Jan 2027, the lava sprint), every level on its own dealt caves, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/race-${level}`, interval: FR_CHECKPOINT_INTERVAL, game: flipRaceGame(level, 4300), checkpoint: frCheckpoint, mode: "events" as const, rate: 20, seedFor: (seed: number) => flipDealV19(level, seed).seed, encode: encodeFlipRaceRun, replay: (seed: number, raw: string) => replayFlipRaceRun(seed, raw, level, 4300) })),
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `slipstream/v3-${level}`, game: slipstreamGameFor(level, 3), checkpoint: slipstreamCheckpoint, mode: "events" as const, rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, level, 3) })),
   // Grappler swingRev 24 (2 Jan 2027, the race through the forest): holds, pulls and lifts at each level on its proved courses, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swing/forest-${level}`, interval: GR_CHECKPOINT_INTERVAL, game: grapplerRaceGame(level, 3900), checkpoint: grCheckpoint, mode: "events" as const, rate: 20, seedFor: (seed: number) => swingDeal24(level, seed).seed, encode: encodeGrapplerRun, replay: (seed: number, raw: string) => replayGrapplerRun(seed, raw, level, 3900) })),
 ];

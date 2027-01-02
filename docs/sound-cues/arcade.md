@@ -62,6 +62,10 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `flip.flip` | Roofbound | Gravity flips | `arc_gravity_flip` (0.7) | 20–60 | 330 ms |
 | `flip.flipUp` | Roofbound | Gravity flips and the runner rises to the roof (flipRev 11–13; the Action overhaul, Joe's file to come) | `arc_gravity_flip` (0.7) | 10–30 | 300 ms |
 | `flip.flipDown` | Roofbound | Gravity flips and the runner drops to the floor (flipRev 11–13; Joe's file to come) | `arc_gravity_flip` (0.7) | 10–30 | 300 ms |
+| `flip.leap` | Roofbound | The sprint: he leaps to the surface touched | `arc_gravity_flip` (0.55) | 25–55 | 330 ms |
+| `flip.dash` | Roofbound | The sprint: a full charge turns a leap at cracked rock into a dash | `arc_laser_beam` (0.6) | 0–8 | 420 ms |
+| `flip.smash` | Roofbound | The sprint: the rock breaks | `arc_crash` | 0–8 | 600 ms |
+| `flip.stumble` | Roofbound | The sprint: he hits something and goes down | `arc_crash` | 0–10 | 420 ms |
 | `ricochet.leap` | Moon Climb | The ninja leaps off a wall, a ledge or a sky lantern (ricoRev 2–3) | `arc_gravity_flip` (0.5) | 80–140 | 330 ms |
 | `ricochet.doubleJump` | Moon Climb | The double jump in the air (ricoRev 2–3) | `arc_gravity_flip` (0.6, ×1.25) | 10–60 | 330 ms |
 | `ricochet.hit` | Moon Climb | A katana or shuriken knocks the ninja down (ricoRev 2–3) | `arc_crash` | 0–20 | 200 ms |
@@ -209,6 +213,12 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `divide.cut` | The Divide | A spark cuts the wire: a life lost (with the impact haptic) | `arc_lose_life` (0.85) | 0–2 | 600 ms |
 | `divide.target` | The Divide | The level's land target is reached | `arc_fair_bell` (0.8) | 0–1 | 900 ms |
 | `divide.patrol` | The Divide | Expert: the edge patrol comes out for the last 15 s | `arc_siren` (0.5) | 0–1 | 700 ms |
+| `divide.lit` | The Divide | divideRev 3: a spark touches the wire, which starts to smoulder | `arc_retro_blip` (0.8, rate 0.55) | 0–12 | 300 ms |
+| `divide.burn` | The Divide | divideRev 3: the smoulder is up and the fire runs along the wire | `arc_laser_beam` (0.7, rate 0.8) | 0–10 | 500 ms |
+| `divide.saved` | The Divide | divideRev 3: home ahead of the fire | `arc_retro_coin` (0.8, rate 1.25) | 0–8 | 500 ms |
+| `divide.cage` | The Divide | divideRev 3: a spark shut in a small cage goes out | `arc_latch` (0.9) | 0–9 | 500 ms |
+| `divide.charged` | The Divide | divideRev 3: the cage leaves you charged for lightning | `arc_retro_note` (0.8, rate 1.3) | 0–6 | 600 ms |
+| `divide.bolt` | The Divide | divideRev 3: lightning crosses the board (with the impact haptic) | `arc_blaster` (0.9) | 0–6 | 700 ms |
 | `divide.won` | The Divide | The run ends with the target reached (the gold finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
 | `divide.lost` | The Divide | The last life is lost (the red finish, with the impact haptic) | `arc_retro_explode` (0.9) | 0–1 | 1200 ms |
 | `onebolt.launch` | One Bolt | The bolt sets off | `arc_laser_beam` (0.5, rate 1.2) | 5–12 | 350 ms |
@@ -420,6 +430,10 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `circuit.fresh` | Circuit Duel | The pulse runs a fresh tile (pitch rises with the streak) | `arc_retro_coin` (only until its file loads) | per event | 0.2 s |
 | `circuit.burn` | Circuit Duel | A burn-out with sparks left (haptic `impact`) | `arc_lose_life` (only until its file loads) | per event | 0.6 s |
 | `circuit.launch` | Circuit Duel | A source releases the pulse | `arc_retro_note` (only until its file loads) | per event | 0.4 s |
+| `circuit.gold` | Circuit Duel | The pulse runs through a gold terminal | `arc_retro_pickup` (slot silent until recorded) | per event | 0.4 s |
+| `circuit.armed` | Circuit Duel | A crossing is tapped: the pulse will split there (higher than a turn) | `arc_retro_blip` (slot silent until recorded) | per event | 0.2 s |
+| `circuit.split` | Circuit Duel | The pulse splits in two | `arc_laser_beam` (slot silent until recorded) | per event | 0.4 s |
+| `circuit.loop` | Circuit Duel | The halves meet and the loop closes, higher for a bigger loop (haptic `success`) | `arc_fair_sting` (slot silent until recorded) | per event | 0.8 s |
 | `circuit.dead` | Circuit Duel | The last spark burns out (haptic `impact`) | `arc_retro_explode` (slot silent until recorded) | per event | 1.2 s |
 | `circuit.stillLive` | Circuit Duel | The buzzer with the pulse still live | `arc_retro_pickup` (slot silent until recorded) | per event | 1.5 s |
 | `pastlives.cell` | Past Lives | A power cell taken, a step higher for each one of the life | `arc_pickup` (0.7) | 0–68 | 260 ms |
@@ -429,20 +443,25 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `pastlives.lastShield` | Past Lives | The touch that leaves one shield | `arc_lose_life` (0.95, rate 0.85) | 0–1 | 500 ms |
 | `pastlives.lived` | Past Lives | Every life lived | `arc_retro_pickup` (0.9) | 0–1 | 900 ms |
 | `pastlives.over` | Past Lives | The shields gone (with an `impact` haptic), or the clock | `arc_retro_explode` (0.85) | 0–1 | 900 ms |
-| `sender.fire` | Return to Sender | A ship fires | `arc_retro_blip` (0.3, rate 0.7) | 20–60 | 300 ms |
-| `sender.open` | Return to Sender | The well opens | `arc_retro_note` (0.45, rate 0.8) | 10–40 | 260 ms |
-| `sender.catch` | Return to Sender | A missile is caught | `arc_pickup` (0.6, rate 0.9) | 10–40 | 220 ms |
-| `sender.yours` | Return to Sender | It has swung far enough to be yours | `arc_retro_coin` (0.45) | 10–40 | 260 ms |
-| `sender.lift` | Return to Sender | The lift lets go | `arc_thruster` (0.6, rate 1.2) | 10–40 | 300 ms |
+| `sender.fire` | Return to Sender | A ship fires | `arc_retro_blip` (0.22, rate 0.7) | 20–60 | 300 ms |
+| `sender.open` | Return to Sender | The well opens | `arc_retro_note` (0.4, rate 0.8) | 10–40 | 260 ms |
+| `sender.catch` | Return to Sender | A missile is caught, a little higher for each one held | `arc_pickup` (0.5, rate 0.85 to 1.25) | 10–40 | 220 ms |
+| `sender.lap` | Return to Sender | The next one to go finishes a lap, a step higher each time up to three | `arc_retro_note` (0.4, rate 1.32 to 1.76) | 10–60 | 260 ms |
+| `sender.blink` | Return to Sender | A blink throws one | `arc_retro_blip` (0.5, rate 1.7) | 5–40 | 200 ms |
+| `sender.lift` | Return to Sender | One leaves the well, louder and lower the more laps it swung | `arc_thruster` (0.4 to 0.76, rate 1.5 to 1.02) | 10–60 | 300 ms |
 | `sender.snap` | Return to Sender | The hold runs out | `arc_lose_life` (0.6, rate 1.1) | 0–8 | 500 ms |
-| `sender.burst` | Return to Sender | A missile bursts the well, or lands between the domes | `arc_retro_explode` (0.7, rate 1.1) | 0–20 | 600 ms |
-| `sender.hit` | Return to Sender | A hit that wears a ship down | `arc_retro_hit` (0.7) | 0–12 | 400 ms |
-| `sender.armour` | Return to Sender | Another ship's missile stops at the armour | `arc_wood_knock` (0.6, rate 1.3) | 0–10 | 300 ms |
-| `sender.sunk` | Return to Sender | A ship goes down | `arc_retro_explode` (0.75, rate 1.15) | 0–15 | 700 ms |
-| `sender.returnedSunk` | Return to Sender | A ship goes down by its own missile | `arc_retro_explode` (0.95) | 0–15 | 900 ms |
+| `sender.burst` | Return to Sender | A missile lands between the domes, or two meet | `arc_retro_explode` (0.35, rate 1.3) | 0–20 | 600 ms |
+| `sender.hit` | Return to Sender | A hit that wears a ship down | `arc_retro_hit` (0.6) | 0–12 | 400 ms |
+| `sender.armour` | Return to Sender | A shot stops at a steel plate | `arc_wood_knock` (0.6, rate 1.3) | 0–10 | 300 ms |
+| `sender.strip` | Return to Sender | A heavy shot takes a steel plate off | `arc_wood_knock` (0.75, rate 0.8) | 0–10 | 400 ms |
+| `sender.sunk` | Return to Sender | A ship goes down to another's missile | `arc_retro_explode` (0.65, rate 1.15) | 0–20 | 700 ms |
+| `sender.returnedSunk` | Return to Sender | A ship goes down by its own missile | `arc_retro_explode` (0.85) | 0–20 | 900 ms |
+| `sender.yours` | Return to Sender | With it, a coin | `arc_retro_coin` (0.35) | 0–20 | 260 ms |
+| `sender.chain` | Return to Sender | Each more of the same volley home, up a scale | `arc_retro_coin` (0.7, rate 1 to 1.68) | 0–20 | 300 ms |
+| `sender.full` | Return to Sender | A full house | `arc_fair_sting` (1) | 0–6 | 1.2 s |
 | `sender.dome` | Return to Sender | A dome cracks | `arc_retro_hit` (0.85, rate 0.8) | 0–3 | 700 ms |
 | `sender.domeDown` | Return to Sender | A dome falls | `arc_retro_explode` (1, rate 0.8) | 0–3 | 1 s |
-| `sender.wave` | Return to Sender | A new wave arrives | `arc_retro_note` (0.55, rate 1.2) | 1–6 | 800 ms |
+| `sender.wave` | Return to Sender | A new wave arrives | `arc_retro_note` (0.5, rate 1.2) | 1–6 | 800 ms |
 | `sender.saved` | Return to Sender | The flagship down, the city saved | `arc_retro_pickup` (0.95) | 0–1 | 900 ms |
 | `sender.lost` | Return to Sender | The city lost, or the clock | `arc_retro_explode` (0.9, rate 0.85) | 0–1 | 1 s |
 

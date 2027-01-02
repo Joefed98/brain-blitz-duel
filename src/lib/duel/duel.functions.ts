@@ -722,7 +722,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     puzzles = puzzles.map((puzzle) => stampPlaceSeats(puzzle, players.length));
     // Rounds every phone here can play live are dealt live (live/match/deal.server.ts). Off, or on any doubt: as they are.
     if (liveDealing() && !formatStart && !stored.legacy)
-      puzzles = await (await import("@/lib/live/match/deal.server")).dealLiveRounds(client, room.id, players.map((p) => p.player_slot), puzzles, Date.now());
+      puzzles = await (await import("@/lib/live/match/deal.server")).dealLiveRounds(client, room.id, players.map((p) => p.player_slot), puzzles, Date.now(), room.host_user_id);
     roomLevel = stored.legacy ? NORMAL : roomLevelOf(stored.settings);
     console.log(
       `[room-selection] room=${room.room_code} ${stored.legacy ? `categories=${categories.join(",")}` : `settings=${encodeRoomSettings(stored.settings).join(",")}`} recentRooms=${recent.length} order=${roundOrder.join(",")}`,
@@ -1749,7 +1749,9 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     if (!shown) return { ok: true as const };
     // The show channel (docs/live/server-plan.md section 13): a TV is showing the room, so the phone opens its line. Off: nothing said.
     const show = SHOW_CHANNEL_ENABLED && (await (await import("@/lib/live/show/app.server")).showWanted(client, data.roomId, Date.now()).catch(() => false));
-    return { ok: true as const, seen: shown, tv, ...(show ? { show: true as const } : {}) };
+    // The room's host is let in (live/match/door.server.ts): its phones say what they can play live. Any other room: nothing said.
+    const live = !!liveDealing()?.door && (await (await import("@/lib/live/match/door.server")).roomLetIn(client, data.roomId, Date.now()));
+    return { ok: true as const, seen: shown, tv, ...(show ? { show: true as const } : {}), ...(live ? { live: true as const } : {}) };
   });
 
 /**

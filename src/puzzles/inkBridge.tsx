@@ -14,6 +14,8 @@ import {
   INK_INPUT_STROKE,
   INK_STEP_PX,
   INK_WORLD_W,
+  INK_SKY_H,
+  INK_REV_PLUCK,
   inkWorldH,
   inkWorldHFor,
   INK_REV_HILLS,
@@ -26,15 +28,17 @@ import { inkAnchorLiveFrom } from "@/lib/arcade/inkAnchors";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "@/lib/duel/inkBridge";
 import { INKBRIDGE_TIME_MS, type InkBridgePuzzleData } from "@/lib/duel/types";
 import { inkRunClosed, drawInkRainbowExample, inkArenaScene, inkBridgeArtGameFor, inkSceneGround, inkShowsFinish, inkSunset, INK_ART_BG } from "@/lib/arcade/inkBridge.renderer";
-import { BOW_FINISH_MS, bowFinishLight, bowPoint, bowSky, drawBowRoundEnd } from "@/lib/arcade/inkRainbow.renderer";
+import { BOW_FINISH_MS, bowFinishLight, bowLayout, bowPoint, bowSky, drawBowRoundEnd } from "@/lib/arcade/inkRainbow.renderer";
 import { useArenaMount } from "@/lib/gameFrame/arena";
 import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
 import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
-import { InkBridgeBox, INKBRIDGE_BOX_PARTS } from "./inkBridgeBox";
+import { InkBridgeBox } from "./inkBridgeBox";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
-import { inkBridgeSounds } from "@/lib/fx/gameSounds";
+import { INK_INPUT_PEN } from "@/lib/arcade/inkPluck";
+import { InkPluckHand } from "@/lib/arcade/inkPluckHand";
+import { inkBridgeSounds, inkPluckSounds } from "@/lib/fx/gameSounds";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { Button } from "@/components/ui/button";
 import { InkInputQueue, type InkPayload } from "@/lib/arcade/inkInputQueue";
@@ -45,8 +49,8 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 
 /** Fixed intro shares the rainbow sprites without changing demo inputs. */
 function IntroExample() {
-  // A fixed frame of today's recording (scripts/fixtures/staged-demos/inkbridge.json), exported by scripts/shots/strategy-intros.ts.
-  return <FrameStill type="inkbridge" src="/intro/inkbridge-v20.webp" ratio={730 / 390} caption="Draw a long line: the dots show where the coin will bounce." />;
+  // A fixed frame of today's recording (scripts/fixtures/staged-demos/inkbridge.json), exported by scripts/shots/ink-pluck-shots.ts --still.
+  return <FrameStill type="inkbridge" src="/intro/inkbridge-v22.webp" ratio={730 / 390} caption="Pull the bridge back as the coin falls, then let go." />;
 }
 
 const artGames = new Map<string, ReturnType<typeof inkBridgeArtGameFor>>();
@@ -102,6 +106,14 @@ const DOCK_GOLD: React.CSSProperties = {
   boxShadow: "inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -2px 0 rgba(120,70,0,0.25), 0 6px 16px rgba(245,184,46,0.35)",
 };
 
+/** The finish's light, and the box's dim, on the sky behind the play canvas. */
+const bowEndLight = (ctx: CanvasRenderingContext2D, view: Parameters<typeof bowFinishLight>[1]): void => {
+  const end = roundEndNow("inkbridge");
+  if (!end) return;
+  bowFinishLight(ctx, view, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1);
+  drawBoxDim(ctx, "inkbridge", performance.now());
+};
+
 /** inkRev 19's round buttons (December 2026): Undo and Reset at the left, Drop again (only while a coin falls) and Release at the right. */
 const BOW_TOOLS = [
   { k: INK_INPUT_UNDO, label: "Undo", side: { left: 14 }, art: <path d="M-8.5-3H2.5a5.5 5.5 0 0 1 0 11H-4M-3.6-8.4-9-3l5.4 5.4" /> },
@@ -127,7 +139,116 @@ const BOW_TOOL: React.CSSProperties = {
 };
 const BOW_TOOL_GOLD: React.CSSProperties = { ...BOW_TOOL, color: "#4A2703", background: "linear-gradient(180deg, #FFF0A8 0%, #FFC936 50%, #F39A14 100%)", boxShadow: "inset 0 0 0 1.6px #FFFBE0, 0 5px 14px rgba(10,20,80,.45)" };
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+/** inkRev 22's round buttons: nothing but these on the play screen, and gone while a coin is dropping. */
+const PLUCK_TOOLS = [BOW_TOOLS[0], { ...BOW_TOOLS[1], label: "Clear" }, { ...BOW_TOOLS[3], label: "Drop" }] as const;
+
+/** inkRev 22 (inkPluck.ts): draw firm bridges, drop the coin, then pull down anywhere and let go as it lands. */
+function PluckStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data = puzzle.type === "inkbridge" ? puzzle : null;
+  const hand = useRef(new InkPluckHand());
+  const root = useRef<HTMLDivElement | null>(null);
+  const reduced = useReducedMotion();
+  // What the buttons need of the run: whether they show, and whether there is a bridge to take away or drop on.
+  const [idle, setIdle] = useState(true);
+  const [drawn, setDrawn] = useState(false);
+  const [ended, setEnded] = useState(false);
+  useEffect(() => {
+    hand.current = new InkPluckHand();
+    setEnded(false);
+  }, [data?.seed]);
+  const fills = !useArenaMount().arena;
+  const roundEnd = useRoundEnd("inkbridge");
+  const show = idle && !ended;
+  /** A touch in world px, as fine as the screen gives it, and how deep the screen is there. */
+  const placeOf = (x: number, y: number): { x: number; y: number; foot: number } => {
+    const box = fills ? root.current?.querySelector("[data-game-arena]")?.getBoundingClientRect() : null;
+    if (!box || !box.width) return { x, y, foot: INK_SKY_H };
+    const at = bowLayout(box);
+    return { x: ((x / INK_WORLD_W) * box.width - at.x) / at.k, y: ((y / INK_SKY_H) * box.height) / at.k, foot: box.height / at.k };
+  };
+  const press = (k: (typeof PLUCK_TOOLS)[number]["k"]) => hand.current.press(k);
+  return (
+    <div ref={root} data-stage-column="2" className={`flex min-h-0 w-full flex-1 flex-col ${fills ? "" : "gap-2"}`}>
+      <ArcadeCanvasStage
+        diagKey="inkbridge"
+        label={gameDisplayName("inkbridge")}
+        background="transparent"
+        fitWorld
+        fillSlot={fills}
+        renderAtCanvasSize
+        wholeSlot={fills}
+        {...(roundEnd ? { ambient: { region: "all" as const, draw: bowEndLight } } : {})}
+        scene={(ctx, view) => bowSky(ctx, view)}
+        sceneKey={() => "bow"}
+        seed={data?.seed ?? 1}
+        enabled={data !== null}
+        locked={locked}
+        worldW={INK_WORLD_W}
+        worldH={INK_SKY_H}
+        game={inkBirdsArt(data?.inkRev, (data as { level?: unknown } | null)?.level)}
+        sounds={inkPluckSounds}
+        checkpoint={inkCheckpoint}
+        interval={INK_CHECKPOINT_INTERVAL}
+        encodeRun={encodeInkBridgeRun}
+        endHoldMs={() => {
+          setEnded(true);
+          return 0;
+        }}
+        inputKind={INK_INPUT_PEN}
+        tickInput={(state) => {
+          const waiting = (state.pluck?.cheer ?? 0) > 0 || state.ended === 1;
+          const free = !state.dropping && !waiting, some = state.segs.length > 0;
+          if (free !== idle) setIdle(free);
+          if (some !== drawn) setDrawn(some);
+          return hand.current.next(state.dropping ? "drop" : waiting ? "wait" : "draw");
+        }}
+        pointer={(kind, x, y, at) => {
+          const p = placeOf(x, y);
+          return hand.current.pointer(kind, p.x, p.y, at, p.foot);
+        }}
+        cancelPointer={() => hand.current.cancel()}
+        keys={(kind, key, _send, _state, event) => {
+          const k = key === "z" || key === "Backspace" ? INK_INPUT_UNDO : key === "r" ? INK_INPUT_RESET : key === "Enter" || key === " " ? INK_INPUT_RELEASE : null;
+          if (k === null) return false;
+          if (kind === "down" && !event.repeat) press(k);
+          return true;
+        }}
+        onSubmit={(answer) => onSubmit(answer)}
+        onDraftAnswer={onDraftAnswer}
+        overlay={fills && (
+          <div data-game-controls="tools" className="pointer-events-none absolute inset-0" style={{ opacity: show ? 1 : 0, visibility: show ? "visible" : "hidden", transition: reduced || !ended ? undefined : "opacity .4s, visibility 0s .4s" }}>
+            {PLUCK_TOOLS.map(({ k, label, side, art }) => (
+              <button key={k} type="button" aria-label={label} disabled={locked || !drawn} className="pointer-events-auto disabled:opacity-60" style={{ ...(k === INK_INPUT_RELEASE ? BOW_TOOL_GOLD : BOW_TOOL), ...side }} onPointerDown={(e) => {
+                e.preventDefault();
+                press(k);
+              }}>
+                <svg viewBox="-13 -13 26 26" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{art}</svg>
+              </button>
+            ))}
+          </div>
+        )}
+      />
+      {fills ? null : (
+        <div data-home-bar-clear="4" data-game-controls="tools" className="flex h-12 shrink-0 gap-1.5" style={{ position: "relative", marginInline: 12, visibility: show ? "visible" : "hidden" }}>
+          <span aria-hidden="true" className="pointer-events-none absolute -inset-x-1 -inset-y-1 rounded-2xl" style={DOCK_BACKING} />
+          {PLUCK_TOOLS.map(({ k, label }) => (
+            <Button key={k} type="button" data-home-bar-fill="" disabled={locked || !drawn} variant={k === INK_INPUT_RELEASE ? "default" : "outline"} className="h-12 min-w-0 flex-1 rounded-xl px-1 text-xs font-bold" style={k === INK_INPUT_RELEASE ? DOCK_GOLD : DOCK_NAVY} onPointerDown={(e) => {
+              e.preventDefault();
+              press(k);
+            }}>{label}</Button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stage(props: PuzzleStageProps) {
+  return props.puzzle.type === "inkbridge" && props.puzzle.inkRev === INK_REV_PLUCK ? <PluckStage {...props} /> : <DrawStage {...props} />;
+}
+
+/** Every stamp before inkRev 22. */
+function DrawStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: InkBridgePuzzleData | null = puzzle.type === "inkbridge" ? puzzle : null;
   // Stroke points and button presses waiting to be sent, one a tick (see InkInputQueue).
   const input = useRef(new InkInputQueue());
@@ -175,7 +296,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         fillSlot={fills}
         renderAtCanvasSize={bow}
         wholeSlot={fills}
-        {...(bow && roundEnd ? { ambient: { region: "all" as const, draw: (ctx, view) => { const end = roundEndNow("inkbridge"); if (end) { bowFinishLight(ctx, view, end.outcome.result === "win", end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1); drawBoxDim(ctx, "inkbridge", performance.now()); } } } } : {})}
+        {...(bow && roundEnd ? { ambient: { region: "all" as const, draw: bowEndLight } } : {})}
         scene={(ctx, view, state) => {
           if (inkFlexRev(state.rev)) return bowSky(ctx, view);
           inkArenaScene(ctx, view, inkSceneGround(state), inkWorldH(state), inkSunset(state));
@@ -296,6 +417,8 @@ export function inkBridgeLine(r: { levels: number; total: number; score: number;
     (r.starLevels ? ` · ${r.stars ?? 0} / ${r.starLevels} ${r.silverTotal ? "ink" : "gold"} stars` : "") +
     (r.cloudLevels ? ` · ${r.tricks ?? 0} / ${r.cloudLevels} trick shots` : "") +
     (r.silverTotal ? ` · ${r.silver ?? 0} / ${r.silverTotal} silver${r.shamrock ? " · shamrock" : ""}` : "");
+  // inkRev 22: six drops, each a coin.
+  if (rev === INK_REV_PLUCK) return r.levels >= r.total ? `All ${r.total} coins potted` : `${r.levels} of ${r.total} coins potted`;
   if (r.levels >= r.total) return `All ${r.total} levels${stars}`;
   if (rev === undefined || rev < 3) return `Level ${r.levels}${stars}`;
   // inkRev 20: six levels, each its own question, so no word fits a run of them.
@@ -313,7 +436,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
         {inkBridgeLine(result, puzzle.inkRev, inkLiveFromOf(puzzle))}
       </p>
-      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same levels for everyone</p>
+      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{puzzle.inkRev === INK_REV_PLUCK ? "Same six drops for everyone" : "Same levels for everyone"}</p>
     </div>
   );
 }
@@ -321,6 +444,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 /** Stage 3: the first live level (0-based) of the stored puzzle's level (today's 8 on Normal and every older round). */
 function inkLiveFromOf(puzzle: InkBridgePuzzleData): number {
   const level = (puzzle as { level?: unknown }).level;
+  if (puzzle.inkRev === INK_REV_PLUCK) return 7;
   if (inkSixRev(puzzle.inkRev)) return inkAnchorLiveFrom(isInkDiff(level) ? level : "normal");
   return (puzzle.inkRev === INK_REV_HILLS || puzzle.inkRev === INK_REV_D6 || inkSkyWorld(puzzle.inkRev)) && isInkDiff(level) ? INK_LEVEL_SETS[level].liveFrom : 8;
 }
@@ -349,7 +473,6 @@ export const inkBridgePuzzle: PuzzleDefinition = {
     finishMs: BOW_FINISH_MS,
     line: potLine,
     Box: InkBridgeBox,
-    boxParts: INKBRIDGE_BOX_PARTS,
   }),
   IntroExample,
   Stage,

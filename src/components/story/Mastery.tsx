@@ -38,7 +38,7 @@ export function MasteryRow({ game, onOpen }: { game: GameMastery; onOpen: (type:
   );
 }
 
-const unplayed = (type: string): GameMastery => ({ type, earned: [], open: [], masterWins: 0, count: 0, average: null, move: null, scores: [], top: null, friends: [] });
+const unplayed = (type: string): GameMastery => ({ type, earned: [], open: [], ranked: false, masterWins: 0, count: 0, average: null, move: null, scores: [], top: null, friends: [] });
 
 /** The Games tab: three figures and every game played, the furthest first; "All" adds the ones still to play. */
 export function MasteryTab({ games, gameCount, onGame }: { games: readonly GameMastery[]; gameCount: number; onGame: (type: string) => void }) {
@@ -92,7 +92,7 @@ function LastTen({ game, height }: { game: GameMastery; height: number }) {
   // From 140, or lower where a score is: every bar holds its own number.
   const lo = Math.min(140, ...scores.map((s) => s - 10));
   const y = (s: number) => height - 4 - ((Math.max(lo, s) - lo) / (200 - lo)) * (height - 8);
-  const full = scores.length === AVERAGE_OF;
+  const full = game.ranked && scores.length === AVERAGE_OF;
   return (
     <svg className="sy-chart" viewBox={`0 0 ${W} ${height}`} role="img" aria-label={`Your last ${scores.length} scores, the oldest first: ${scores.join(", ")}`} style={{ "--g": colourOf(game.type) } as CSSProperties}>
       {scores.map((s, i) => {
@@ -158,6 +158,8 @@ export interface GamePageProps {
   /** To Ranked, or to a Practice level. */
   onPlay: (next: NextStar | null) => void;
 }
+/** For a game that left Ranked (rankedRoster.ts): nothing here asks for a score it can no longer give. */
+const LEFT_RANKED = "Not in Ranked right now. What you earned stays yours.";
 const LEVEL_WORD = { easy: "Easy", normal: "Normal", hard: "Hard" } as const;
 /** A game's own page: the next goal first, then the ladder, the average with the score that drops out next, and friends. */
 export function GamePage({ game, tier, onBack, onAll, onPlay }: GamePageProps) {
@@ -165,7 +167,7 @@ export function GamePage({ game, tier, onBack, onAll, onPlay }: GamePageProps) {
   const next = nextStar(game);
   const friends = game.friends.length > 1;
   const height = friends ? (short ? 66 : (next?.title.length ?? 0) > 18 ? 78 : 96) : short ? 130 : 210;
-  const ranked = next ? next.level === null : game.open.includes("master");
+  const ranked = next ? next.level === null : game.ranked;
   return (
     <StoryPage
       tier={tier}
@@ -186,13 +188,13 @@ export function GamePage({ game, tier, onBack, onAll, onPlay }: GamePageProps) {
       }
     >
       <div className="sy-goal" data-story-goal={next?.step ?? "done"}>
-        <h1 data-wrap-ok="">{next ? next.title : isMaster(game) ? "You’re a Master" : "Every star earned"}</h1>
-        <p>{next ? next.how : game.average === null ? "Five Ranked scores make an average" : "Your average is what’s left to raise"}</p>
+        <h1 data-wrap-ok="">{next ? next.title : isMaster(game) ? "You’re a Master" : game.ranked ? "Every star earned" : "Every Practice star earned"}</h1>
+        <p>{next ? next.how : !game.ranked ? LEFT_RANKED : game.average === null ? "Five Ranked scores make an average" : "Your average is what’s left to raise"}</p>
       </div>
       <div className="cr-panel sy-panel jz-lit">
         <Ladder game={game} next={next?.step ?? null} part={next?.part ?? 0} />
       </div>
-      <Standing game={game} />
+      {game.ranked || game.average !== null ? <Standing game={game} /> : null}
       {game.scores.length ? (
         <div className="cr-panel sy-panel sy-tens jz-lit">
           <div className="cr-chart-head">
@@ -200,7 +202,9 @@ export function GamePage({ game, tier, onBack, onAll, onPlay }: GamePageProps) {
             <small>Ranked</small>
           </div>
           <LastTen game={game} height={height} />
-          {game.scores.length === AVERAGE_OF ? (
+          {!game.ranked ? (
+            next ? <p className="sy-drop">{LEFT_RANKED}</p> : null
+          ) : game.scores.length === AVERAGE_OF ? (
             <p className="sy-drop">
               <b>{game.scores[0]} drops out next.</b> Beat it to lift your average.
             </p>

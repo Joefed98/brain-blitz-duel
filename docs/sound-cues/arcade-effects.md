@@ -300,6 +300,10 @@ Already sounded: gravity flip (`flip.flip`), crash into the pool (`flip.crash`).
 | `inkbridge.trickShot` | The coin is potted after bouncing off a cloud (inkRev 10) | A TRICK SHOT! pop over the pot | `sfx_spark_chime.mp3` | 0–5 | 600 ms |
 | `inkbridge.silverCoin` | The coin in flight takes a silver coin (inkRev 10; at most one per 60 ms) | The silver coin goes | `pop.perfect.mp3` (higher, quieter) | 0–25 | 150 ms |
 | `inkbridge.shamrock` | The coin in flight takes the run's shamrock (inkRev 10) | The shamrock goes; a SHAMROCK +20! pop when the coin is potted | `sfx_spark_chime.mp3` (a little higher) | 0–1 | 600 ms |
+| `inkbridge.snap` | The pulled bridge is let go (inkRev 22), whenever the coin lands | The cord springs back to the thumb's dial and the bridge flicks | its own file | 5–20 | 150 ms |
+| `inkbridge.pluck` | The coin is thrown by a bridge let go right on the landing (inkRev 22): higher off a shorter bridge and a harder pull | The bridge rings, Perfect or Good over it | its own file | 3–8 | 620 ms |
+| `inkbridge.pluckDull` | The same, let go a little early or late (inkRev 22) | The bridge rings less, Early or Late over it, with its share | its own file | 0–10 | 220 ms |
+| `inkbridge.strain` | While a bridge is pulled (inkRev 22): higher and louder the further the pull | The bridge bends to the thumb, the dial fills | its own file | loop | loop |
 
 Already sounded: drawing (`inkbridge.draw`), pot of gold and level clear (`inkbridge.pot`), stopped on a block (`inkbridge.bump`).
 

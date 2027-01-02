@@ -128,6 +128,11 @@ export interface TvView {
    */
   live: { topic: string; scoreMax: number; startMs: number; endMs: number } | null;
   /**
+   * A live match of two (docs/live/server-plan.md section 21): which game, while it is played and at its results. Absent in
+   * every other round, in a rated or tournament room, and in a last round nobody may look on at. The TV then asks to watch it.
+   */
+  versus?: { game: string; rev: number };
+  /**
    * The show (5 Dec 2026): the standings one open round earlier (empty before round 2's), so the TV counts totals up
    * and slides each card from its old place to its new one, as the phones' standings do.
    */

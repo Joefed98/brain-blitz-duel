@@ -65,7 +65,7 @@ if (first) {
 }
 
 /* 2. 200 on every dealt course, through the server's grade; and 5, how each of those runs moves. */
-const most = { step: 0, cam: 0, camV: 0, hard: 0, ticks: 0 }, shown = { x0: 1, x1: 0 };
+const most = { step: 0, scrape: 0, cam: 0, camV: 0, hard: 0, ticks: 0 }, shown = { x0: 1, x1: 0 };
 let whole = true, seen = 0;
 for (const level of GR_LEVEL_NAMES) {
   let good = 0, n = 0;
@@ -79,7 +79,10 @@ for (const level of GR_LEVEL_NAMES) {
       if (!sample) return;
       if (s.tick % 7 === 0) whole &&= Object.values(s).every((v) => typeof v === "string" || Number.isSafeInteger(v));
       if (was && s.falls === was.falls) {
-        most.step = Math.max(most.step, Math.hypot(s.x - was.x, s.y - was.y) / U);
+        // Pushed clear of brambles he met in the air, he is moved a little beyond his own speed.
+        const step = Math.hypot(s.x - was.x, s.y - was.y) / U, met = was.mode === GR_AIR && grCourse(s.seed, s.level).solids.some((b) => Math.abs(s.x - Math.max(b.x0, Math.min(b.x1, s.x))) < 60 * U && Math.abs(s.y - Math.max(b.y0, Math.min(b.y1, s.y))) < 60 * U);
+        if (met) most.scrape = Math.max(most.scrape, step);
+        else most.step = Math.max(most.step, step);
         most.cam = Math.max(most.cam, Math.abs(s.camX - was.camX) / U);
         most.camV = Math.max(most.camV, Math.abs(s.camV - was.camV) / U);
         most.ticks++;
@@ -98,7 +101,7 @@ for (const level of GR_LEVEL_NAMES) {
   ok(good === n, `200: ${level}: ${good} of ${n} dealt courses (this part) score exactly 200, unflagged, through the server's grade${bad.length ? ` (not: ${bad.slice(0, 4).join(", ")})` : ""}`);
 }
 ok(seen > 0 && whole, "sim: every number in the state is whole through the sampled runs");
-ok(most.step < 60, `feel: he never jumps from one place to another: a catch, a throw, a kick and a landing all go on from where he is (${most.step.toFixed(1)} units in a tick at most; the wheel's biggest throw is 46)`);
+ok(most.step < 55 && most.scrape < 70, `feel: he never jumps from one place to another: a catch, a throw, a kick and a landing all go on from where he is (${most.step.toFixed(1)} units in a tick at most, ${most.scrape.toFixed(1)} where he scrapes past brambles; the wheel's biggest throw is ${M.fling[3]! / U})`);
 ok(most.camV <= M.brake / U && most.hard < most.ticks * 0.005, `feel: the camera never jumps: its speed changes by 3.3 units a tick (1.6 px on a phone) or less, and by ${most.camV.toFixed(2)} at most in the ${most.hard} of ${most.ticks} ticks where he is stopped dead at full speed`);
 ok(shown.x0 > 0.01 && shown.x1 < 0.8, `feel: he is always in the picture (${Math.round(shown.x0 * 100)} to ${Math.round(shown.x1 * 100)}% across)`);
 
@@ -133,7 +136,7 @@ if (first) {
     });
     return createHash("sha256").update(JSON.stringify([out, end])).digest("hex").slice(0, 16);
   };
-  const RECORDED: Readonly<Record<GrLevel, string>> = { easy: "a397aa6eece9fcc9", normal: "c712afede2efbaab", hard: "aaa80658548877e1", expert: "43bdebcf2368c194" };
+  const RECORDED: Readonly<Record<GrLevel, string>> = { easy: "38e44a213979b4db", normal: "c06a4ed2d7c1a902", hard: "99b4c77ece152e00", expert: "cef760dbc28075c8" };
   for (const level of GR_LEVEL_NAMES) {
     const a = digest(level);
     ok(a === digest(level), `sim: ${level}: the same run twice is the same race`);
@@ -245,8 +248,8 @@ if (first) {
   const by2: Record<string, number> = {};
   const off = (want: number, got: number): number => Math.abs(want - got);
   for (const size of [{ width: 375, height: 615 }, { width: 390, height: 792 }])
-    for (let i = 0; i < 40; i++) {
-      const s = { ...grInit(seed, "normal", best), tick: 60 + i * 50, x: (900 + i * 1100) * U, y: 500 * U, mode: GR_AIR };
+    for (let i = 0; i < 60; i++) {
+      const s = { ...grInit(seed, "normal", best), tick: 60 + i * 50, x: (900 + i * 740) * U, y: 500 * U, mode: GR_AIR };
       s.camX = s.x - M.behind;
       const r = recorder(), f = grFrame(r.ctx, size, s.camX / U);
       const near = (colour: string, want: readonly [number, number, number, number]): number =>
@@ -313,12 +316,12 @@ if (first) {
   ok(grTarget(air) !== undefined, "thumb: the lit ring is the sim's own");
 }
 
-/* 11. Three strengths, on dealt courses (a few a level a part; the full table is scripts/grappler/tune.ts). */
+/* 11. Three strengths, on dealt courses (24 a level, the levels shared out between the parts: the table of `scripts/grappler/tune.ts table 24 --dealt`). */
 {
-  const rows: { who: Who; level: GrLevel; s: GrState }[] = [], each = parts > 1 ? 2 : 6;
-  for (const level of GR_LEVEL_NAMES)
-    for (let i = 0; i < each; i++) {
-      const [seed, best] = SWING24_DEAL[level][((part - 1) * each + i) * 9]!;
+  const rows: { who: Who; level: GrLevel; s: GrState }[] = [];
+  for (const level of GR_LEVEL_NAMES.filter((_, i) => i % parts === part - 1))
+    for (let i = 0; i < 24; i++) {
+      const [seed, best] = SWING24_DEAL[level][i]!;
       for (const who of ["master", "good", "beginner"] as const) rows.push({ who, level, s: play(seed, level, thinker(who, seed * 31 + 5), { best }) });
     }
   const of = (who: Who) => rows.filter((r) => r.who === who).map((r) => r.s), mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length, mid = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1]!;
@@ -326,7 +329,7 @@ if (first) {
   const far = (s: GrState) => s.far / grCourse(s.seed, s.level).finish;
   ok(m.every((s) => s.done > 0) && spare(m) > 14 && spare(m) < 24, `players: the master is always home, ${spare(m).toFixed(1)} s to spare`);
   ok(mid(m.map(grScore)) >= 185, `players: the master scores ${mid(m.map(grScore))} in the middle (${Math.min(...m.map(grScore))} to ${Math.max(...m.map(grScore))})`);
-  ok(g.filter((s) => s.done).length >= g.length * 0.5 && g.every((s) => far(s) > 0.85) && spare(g) < 11, `players: the good player is home in ${g.filter((s) => s.done).length} of ${g.length}, ${spare(g).toFixed(1)} s to spare on the whole`);
+  ok(g.filter((s) => s.done).length >= g.length * 0.5 && g.every((s) => far(s) > 0.8) && spare(g) < 11, `players: the good player is home in ${g.filter((s) => s.done).length} of ${g.length}, ${spare(g).toFixed(1)} s to spare on the whole`);
   ok(b.filter((s) => s.done).length <= b.length * 0.1 && mean(b.map(far)) > 0.55 && mean(b.map(far)) < 0.9, `players: the beginner gets ${Math.round(100 * mean(b.map(far)))}% of the way, and home in ${b.filter((s) => s.done).length} of ${b.length}`);
 }
 

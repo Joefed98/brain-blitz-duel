@@ -27,6 +27,7 @@ import {
 import {
   BANK_REV_BEAT, BANK_REV_DEALT, BANK_REV_PULSE, CB2_LEVELS, CB2_TARGET_TYPICAL, CB2_TUNE, cb2Checkpoint, cb2Deal, cb2Init, cb2LongestHold, cb2Press, cb2Step, chargebankGameOf, type Cb2State,
 } from "../src/lib/arcade/chargebank2";
+import { BANK_REV_CATCH } from "../src/lib/arcade/chargebank4";
 import { chargebankDealOf, replayChargebankRun } from "../src/lib/duel/chargebank";
 import { chargebankTimeline } from "../src/lib/duel/chargebankTimeline";
 import { CHARGEBANK2_DEALS, generateChargebank2 } from "../src/lib/duel/chargebank2Deal.server";
@@ -255,7 +256,7 @@ const beat = (tick: number, s: Cb2State) => (s.pulses.some((p) => p.hit === tick
 
 /* 7. Every deal. */
 {
-  ok(BANK_REV_DEALT === BANK_REV_BEAT, "deal: new rounds are dealt on bankRev 3");
+  ok(BANK_REV_DEALT === BANK_REV_CATCH && BANK_REV_BEAT === 3, "deal: new rounds are dealt on bankRev 4, after bankRev 3");
   for (const level of LEVELS) {
     const list = CHARGEBANK2_DEALS[level];
     ok(list.length === 300 && new Set(list).size === list.length, `deal (${level}): 300 distinct seeds`);
@@ -267,7 +268,7 @@ const beat = (tick: number, s: Cb2State) => (s.pulses.some((p) => p.hit === tick
     const p = generateChargebank2(12_345, level);
     ok(p.bankRev === 2 && list.includes(p.seed) && (level === "normal" ? !("level" in p) : p.level === level) && JSON.stringify(chargebankDealOf(p)) === JSON.stringify(p), `deal (${level}): the stored puzzle, and the stage reads it`);
   }
-  ok(chargebankDealOf({ type: "chargebank", seed: 5, bankRev: 1 })?.bankRev === 1 && chargebankDealOf({ type: "chargebank", seed: 5, bankRev: 4 }) === null, "deal: bankRev 1 rounds still open, an unknown stamp does not");
+  ok(chargebankDealOf({ type: "chargebank", seed: 5, bankRev: 1 })?.bankRev === 1 && chargebankDealOf({ type: "chargebank", seed: 5, bankRev: 5 }) === null, "deal: bankRev 1 rounds still open, an unknown stamp does not");
   let same = false;
   try {
     execFileSync("bun", ["scripts/chargebank2-deal.ts", "--check"], { stdio: "pipe" });
