@@ -100,3 +100,59 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 Draw each track chevron in one pass. Use fewer faces on the distant roof ribs on software WebGL. Let the current race switch to the existing 2D view when the slow-frame detector trips.
 
 PASS three-slipstream-check, slipstream-looks-check, arcade-play-check.
+
+## Before reducing software texture filtering
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 187.2 → 192.3 → 199.2
+- Median — 183.3 → 183.3 → 183.3
+- 95th percentile — 283.3 → 300.0 → 316.8
+- Compared with the original, the combined build was slower in 9 of 12 pairs. Mean paired difference when the combined build ran first +7.9 ms, when it ran second +16.2 ms.
+- Compared with the frame-rate branch, the combined build was slower in 7 of 12 pairs. Mean paired difference when the combined build ran first -2.2 ms, when it ran second +15.9 ms.
+
+### 375 × 667
+
+- Mean — 183.6 → 189.1 → 189.7
+- Intervals — 437 → 436 → 437
+- Original run means — 178.5, 179.4, 167.8, 212.8, 184.0, 180.5
+- Frame-rate branch run means — 177.0, 182.2, 191.1, 207.3, 177.6, 200.2
+- Combined run means — 172.3, 194.0, 171.8, 180.8, 200.9, 220.3
+
+### 390 × 844
+
+- Mean — 190.7 → 195.5 → 208.7
+- Intervals — 440 → 440 → 436
+- Original run means — 189.9, 204.3, 181.3, 190.7, 180.2, 198.2
+- Frame-rate branch run means — 206.9, 190.3, 191.2, 175.5, 190.5, 219.6
+- Combined run means — 186.6, 231.5, 200.9, 195.1, 229.0, 208.8
+
+## Software rendering
+
+On software WebGL the track, boards and arrows keep their mipmaps without extra angular filtering. The other riders use diffuse lighting and retain their jersey maps and vertex colours. Hardware GPU materials and texture settings are unchanged.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 203.3 → 192.1 → 179.9
+- Median — 183.4 → 183.3 → 166.7
+- 95th percentile — 333.3 → 300.0 → 299.9
+- Compared with the original, the combined build was slower in 3 of 12 pairs. Mean paired difference when the combined build ran first -29.4 ms, when it ran second -18.2 ms.
+- Compared with the frame-rate branch, the combined build was slower in 2 of 12 pairs. Mean paired difference when the combined build ran first -5.9 ms, when it ran second -19.0 ms.
+
+### 375 × 667
+
+- Mean — 190.2 → 172.5 → 165.8
+- Intervals — 441 → 449 → 443
+- Original run means — 185.1, 182.2, 222.8, 166.9, 220.1, 168.7
+- Frame-rate branch run means — 173.5, 173.6, 171.4, 149.1, 176.7, 192.5
+- Combined run means — 148.7, 177.4, 157.3, 179.6, 161.4, 171.3
+
+### 390 × 844
+
+- Mean — 217.2 → 212.8 → 194.2
+- Intervals — 418 → 428 → 435
+- Original run means — 226.0, 205.3, 198.1, 210.2, 255.1, 208.3
+- Frame-rate branch run means — 216.0, 215.3, 208.3, 217.4, 225.5, 193.5
+- Combined run means — 209.4, 202.2, 183.1, 216.4, 185.2, 171.2

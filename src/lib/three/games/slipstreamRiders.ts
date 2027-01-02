@@ -3,7 +3,7 @@
  * rigged riders and track bike (riders.glb), one body in five painted suits. They pedal, get out of the saddle, sit up
  * and throw their arms wide by moving their hips, hands and feet; athleteRig.ts solves the rest.
  */
-import { Group, Mesh, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Skeleton, type Texture } from "three";
+import { Group, Mesh, MeshLambertMaterial, MeshStandardMaterial, SRGBColorSpace, TextureLoader, type Skeleton, type Texture } from "three";
 import { captain3D, type Captain3D } from "../captain3d";
 import type { PropSet } from "../loader";
 import { mixPose, Rig, rigMesh, rigPaint, rigRot, rigSkeleton, type Pose, type RigData, type V3 } from "./athleteRig";
@@ -75,7 +75,7 @@ const paintOf = (skin: string, sock: string, more: Readonly<Record<string, strin
 };
 
 /** The track bike's pieces on `g`: its wheels and cranks each turned about their own axle. */
-function trackBike(g: Group, props: PropSet, paint: (i: number) => string | null, steel: MeshStandardMaterial, shadows: boolean): { crank: Mesh; wheels: Mesh[] } {
+function trackBike(g: Group, props: PropSet, paint: (i: number) => string | null, steel: MeshStandardMaterial | MeshLambertMaterial, shadows: boolean): { crank: Mesh; wheels: Mesh[] } {
   const part = (name: string, y: number, z: number): Mesh => {
     const x = new Mesh(rigPaint(need(props, `bike_${name}`), paint).translate(0, -y, -z), steel);
     x.position.set(0, y, z);
@@ -126,7 +126,9 @@ export class TrackRider {
   private readonly bike: { crank: Mesh; wheels: Mesh[] };
   constructor(props: PropSet, suit: Texture | null, i: number, shadows: boolean) {
     const [skin, sock] = CAST[i]!, paint = paintOf(skin, sock);
-    const m = (rough: number, map: Texture | null = null, metal = 0) => new MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, map, envMapIntensity: 0.9 });
+    const m = (rough: number, map: Texture | null = null, metal = 0) => shadows
+      ? new MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, map, envMapIntensity: 0.9 })
+      : new MeshLambertMaterial({ vertexColors: true, map });
     this.g.add(rigMesh(rigPaint(need(props, "rider_suit"), () => null), m(0.62, suit), this.sk, shadows), rigMesh(rigPaint(need(props, "rider_kit"), paint), m(0.42), this.sk, shadows));
     this.bike = trackBike(this.g, props, paint, m(0.34, null, 0.1), shadows);
   }
@@ -137,7 +139,7 @@ export class TrackRider {
     if (this.opacity === k) return;
     this.opacity = k;
     this.g.traverse((o) => {
-      const m = (o as Mesh).material as MeshStandardMaterial | undefined;
+      const m = (o as Mesh).material as MeshStandardMaterial | MeshLambertMaterial | undefined;
       if (!m || !("vertexColors" in m) || !m.vertexColors) return;
       const clear = k < 0.995;
       if (m.transparent !== clear) {

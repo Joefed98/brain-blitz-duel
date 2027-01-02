@@ -200,6 +200,9 @@ export class DayVelodrome {
   constructor(host: ThreeHost, props: PropSet | null) {
     const { scene: s, renderer, software } = host, full = !software, N = noise2(23);
     const add = (g: BufferGeometry, m: Material, cast = false, recv = full): Mesh => {
+      // Retain the track texture and its mipmaps without eight samples along
+      // the banking for each fragment on a software renderer.
+      if (software && m instanceof MeshStandardMaterial && m.map) m.map.anisotropy = 1;
       const x = mesh(g, m, undefined, cast && full, recv);
       s.add(x);
       return x;
@@ -458,7 +461,7 @@ export class Threads {
 export class Chevrons {
   readonly bands: { mesh: Mesh<BufferGeometry, MeshStandardMaterial>; s0: number; s1: number; perfect: boolean }[] = [];
   private readonly inks: MeshStandardMaterial[];
-  constructor(scene: { add(o: Mesh): unknown }, lv: { swoopPerfect: number; swoopGood: number }) {
+  constructor(scene: { add(o: Mesh): unknown }, lv: { swoopPerfect: number; swoopGood: number }, software = false) {
     const t = typeof document === "undefined" ? null : repeat(canvasTex(256, 128, (g) => {
       g.lineCap = "round";
       g.lineJoin = "round";
@@ -475,6 +478,7 @@ export class Chevrons {
         }
       }
     }));
+    if (software && t) t.anisotropy = 1;
     this.inks = [1, 0].map(() => new MeshStandardMaterial({ map: t, color: "#ffc53d", roughness: 0.5, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); // design-lint-ignore: 3D game art (arrows)
     // Each painted strip lies flat on the track. There is no second layer to sort.
     for (const ink of this.inks) ink.forceSinglePass = true;

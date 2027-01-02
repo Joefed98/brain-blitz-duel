@@ -93,7 +93,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
   constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement | null, props: PropSet | null, captain: PropSet | null, suits: readonly Texture[], state: Readonly<SlipstreamState>) {
     const s = host.scene, full = !host.software;
     this.world = new DayVelodrome(host, props);
-    this.chev = new Chevrons(s, state.lv);
+    this.chev = new Chevrons(s, state.lv, host.software);
     this.ring = new Mesh(new RingGeometry(SS3D.ringR0, SS3D.ringR1, 40), new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.95, depthWrite: false, side: 2, fog: false }));
     this.ring.visible = false;
     this.ring.renderOrder = 4;
