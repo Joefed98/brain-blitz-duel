@@ -80,7 +80,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "bullseye", field: "bullRev", rev: 13, batch: "B" }, // 12 before the difficulty pass (2 Jan 2027). The agreed gameplay (bullRev 11, 22 Dec 2026; was the comeback, bullRev 10)
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7, one J-O-U-L-Z set.
   // pinRev 8 (16 Nov 2026, the Retro overhaul stage 3): pinRev 7's play with the outlane saves counted. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
-  { type: "pinball", field: "pinRev", rev: 13, batch: "B" }, // pinRev 13 since 23 Dec 2026 (the plunger; was rev: 12); Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  { type: "pinball", field: "pinRev", rev: 14, batch: "B" }, // pinRev 14 since 2 Jan 2027 (the build; was rev: 13); pinRev 13 since 23 Dec 2026 (the plunger; was rev: 12); Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rallyRev 13, two lives and spin
   // shots.
   { type: "rally", field: "rallyRev", rev: 18, batch: "B" }, // 17 before the difficulty pass (2 Jan 2027). The gameplay build, 22 Dec 2026 (setups and finishes; was rev: 16); Changed with Joe's approval, 18 Dec 2026 (the Rally redesign's rallyRev 16) (was rev: 15); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
@@ -224,7 +224,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // ricoRev 4 (15 Nov 2026, the bigger ninja; rev 3's parts). Changed with Joe's approval, 15 Nov 2026 (routine
   // consequence of the Action overhaul).
   // ricoRev 5 (22 Nov 2026, D5): the 30 × 60 ninja. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5).
-  { type: "ricochet", field: "ricoRev", rev: 11, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  { type: "ricochet", field: "ricoRev", rev: 12, batch: "Action" }, // 11 before the difficulty pass (2 Jan 2027). // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // The Storm (Joulz, 18 Dec 2026): born on the standard at stormRev 1 (pre-approved: follows from adding the game).
   // stormRev 2 (22 Dec 2026, the agreed gameplay changes: survival 140, no close-call points).
   // stormRev 3 (26 Dec 2026, the next gameplay batch: three storms, survived 90, gold cells 90): was rev: 2.

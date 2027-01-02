@@ -52,7 +52,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   homerun: { name: "Home Run", category: "arcade", timeLimitMs: 120000, revealMs: 6000, revealHeading: "Your run", goal: "Score runs in three innings of 25 seconds, and keep your outs." },
   freekick: { name: "Top Bins", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Score ten free kicks past the wall and the keeper." },
   racing: { name: "Apex", category: "arcade", timeLimitMs: 99000, revealMs: 6000, revealHeading: "Your run", goal: "Finish two laps before everyone else." },
-  freecell: { name: "Free Cell", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Get all 40 cards home in few moves, in two minutes." },
+  freecell: { name: "Free Cell", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Get all 36 cards home in few moves, in two minutes." },
   tripeaks: { name: "Summit", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Clear the three peaks in long runs, with few stock cards." },
   pokersquares: { name: "Full House", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Build poker hands in every row and column." },
   fivehands: { name: "Five Hands", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Fill the grid with poker hands, then pick a column." },

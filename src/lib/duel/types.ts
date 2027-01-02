@@ -2595,9 +2595,13 @@ export interface RicoPuzzleData {
   type: "ricochet";
   /** Lays out the whole shaft of spikes (or, on ricoRev 2, the whole tower) — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts; 11 = the double jump that flips, 30 Dec 2026); absent = the original ball-and-spikes shaft. */
+  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts; 11 = the double jump that flips, 30 Dec 2026; 12 = the 90 second climb at the signed sizes, 2 Jan 2027); absent = the original ball-and-spikes shaft. */
   ricoRev?: number;
+  /** ricoRev 12: the round's own clock; absent, 63 s. */
+  timeLimitMs?: number;
 }
+/** ricoRev 12's: the 90 s climb + 3 s. */
+export const MOON_TALL_TIME_MS = 93_000;
 
 /* =================== Breaker / Rally / Steady ============================ */
 
@@ -2619,12 +2623,17 @@ export interface BreakerPuzzleData {
 /** pinRev 1–4's fixed 60-second, three-ball run; the round clock adds three of slack (63 s). pinRev 5 runs 90 s on a 93 s clock (src/puzzles/pinball.tsx). */
 export const PINBALL_TIME_MS = 63_000;
 
+/** pinRev 14 (2 Jan 2027): a 115 s run and the same slack. */
+export const PINBALL14_TIME_MS = 118_000;
+
 export interface PinballPuzzleData {
   type: "pinball";
   /** Stored like every arcade seed; the table itself is fixed, so it plays the same for everyone whatever the seed. */
   seed: number;
-  /** Rules revision (1 = the first table, scored on the Oct 2026 band shape; 4 the taller table; 5 it for 90 s). */
+  /** Rules revision (1 = the first table, scored on the Oct 2026 band shape; 4 the taller table; 5 it for 90 s; 14 its own levels and points for 115 s). */
   pinRev?: number;
+  /** pinRev 14 on: the round clock (PINBALL14_TIME_MS). Older rounds: the game's own 93 s. */
+  timeLimitMs?: number;
 }
 
 /* ====================== Cards & Board (30 Oct 2026) ====================== */

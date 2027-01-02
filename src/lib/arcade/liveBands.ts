@@ -53,7 +53,7 @@ import { BURST_REV_STRICT } from "./burst";
 import { BURST_REV_DEALT, BURST_STEPS_STD, BURST_V19_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
 import { BULLSEYE_REV_BUILD, FP13_BAND_CURVE, FP13_STD_SPEC } from "./flight10";
-import { PIN_CALL_STD_V13, PIN_REV_PLUNGER, PIN_V11_BAND_CURVE } from "./pinballCalls";
+import { PIN_V14_BAND_CURVE, PIN_BUILD_STD, PIN_REV_BUILD } from "./pinballCalls";
 import { PIN_REV_STRICT } from "./pinball";
 import { HOMERUN_REV_10, HOMERUN_STD_SPEC_V10, HOMERUN_V10_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_11, FREEKICK_V9_BAND_CURVE, FREEKICK_V11_STD_SPEC } from "./freekickV8";
@@ -95,7 +95,7 @@ import { FLAIL_REV_THROW, FLAIL_THROW_SPEC } from "./flailThrow";
 import { SWALLOW2_STD_SPEC, SWALLOW_REV2 } from "./swallow";
 import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
 import { OP_X_STD } from "./outpostCrossing";
-import { MOON_FLIP_STD_SPEC, MOON_RACE_CURVE, MOON_REV_FLIP } from "./moonRace";
+import { MOON_RACE_CURVE, MOON_REV_TALL, MOON_TALL_STD_SPEC } from "./moonRace";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
 import { RUMMY_REV_PAR, RUMMY_STD_SPEC, RUMMY_STD_SPEC_V2 } from "./cards/rummy";
@@ -268,7 +268,7 @@ export const LIVE_BANDS = {
   // pinRev 10 (Overcharge, stage 12 O2, 4 Dec 2026): pinRev 9's play and lines, one seeded 8 s window of double table points.
   // pinRev 11 (the gameplay build, 22 Dec 2026): the general table 40; the other seven objectives add up to 160 more.
   // pinRev 13 (23 Dec 2026): pinRev 11's rules and parts on pinRev 12's taller table, launched by a plunger.
-  pinball: { field: "pinRev", rev: PIN_REV_PLUNGER, curve: PIN_V11_BAND_CURVE, strictRev: PIN_REV_STRICT, std: PIN_CALL_STD_V13 },
+  pinball: { field: "pinRev", rev: PIN_REV_BUILD, curve: PIN_V14_BAND_CURVE, strictRev: PIN_REV_STRICT, std: PIN_BUILD_STD },
   // Cards & Board (30 Oct 2026), on the arcade scoring standard from their first revision: the core's straight line
   // (Minesweeper in per mille of the safe squares beyond the opening, Mahjong in pairs) and fixed features to 200.
   // minesRev 2 (13 Nov 2026): 20 mines, the same straight core line.
@@ -323,7 +323,7 @@ export const LIVE_BANDS = {
   // ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): ricoRev 5's play and lines, one seeded 8 s window of double metres.
   // ricoRev 9 (22 Dec 2026): the race to the summit, Climb 150 and Speed 50.
   // ricoRev 10 (24 Dec 2026): the bigger Captain, the same race and parts.
-  ricochet: { field: "ricoRev", rev: MOON_REV_FLIP, curve: MOON_RACE_CURVE, std: MOON_FLIP_STD_SPEC, born: true },
+  ricochet: { field: "ricoRev", rev: MOON_REV_TALL, curve: MOON_RACE_CURVE, std: MOON_TALL_STD_SPEC, born: true },
   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026): born on the arcade scoring standard.
   // pyramidRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): pyramidRev 4's play and lines, one seeded 8 s window of double cards.
   pyramid: { field: "pyramidRev", rev: PY_REV_OC, curve: PY_V2_BAND_CURVE, std: PY_OC_STD_SPEC, born: true },

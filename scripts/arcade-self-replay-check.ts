@@ -25,6 +25,7 @@ import { chargebank4DealSeed } from "@/lib/duel/chargebank4Deal.server";
 import { cb4Checkpoint } from "@/lib/arcade/chargebank4";
 import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
 import { moon11DealSeed } from "@/lib/duel/moonDeal11.server";
+import { moon12DealSeed } from "@/lib/duel/moonDeal12.server";
 import { onebolt2DealSeed } from "@/lib/duel/oneboltDeal2.server";
 import { onebolt3DealSeed } from "@/lib/duel/oneboltDeal3.server";
 import { swallow2DealSeed } from "@/lib/duel/swallowDeal2.server";
@@ -377,7 +378,7 @@ import { breakerLevelDealSeed } from "@/lib/duel/breakerLevelDeals.server"; // C
 import { PIN_REV_LADDER } from "@/lib/arcade/pinball"; // Changed with Joe's approval, 27 Nov 2026
 import { pinball11For, pinball9For, pinball10For } from "@/lib/arcade/pinball4"; // Changed with Joe's approval, 27 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinball10For
 import { pinball12For } from "@/lib/arcade/pinball4";
-import { pinball13For } from "@/lib/arcade/pinball4";
+import { pinball13For, pinball14For } from "@/lib/arcade/pinball4";
 import { pinballLevelDealSeed } from "@/lib/duel/pinballLevelDeals.server"; // Changed with Joe's approval, 27 Nov 2026
 import { SKYLINE_V12_DEAL } from "@/lib/duel/skylineDealV12.server"; // Changed with Joe's approval, 27 Nov 2026
 import { FLIP_LADDER_DEALS } from "@/lib/duel/flipLadderDeals.server"; // Changed with Joe's approval, 27 Nov 2026
@@ -2031,6 +2032,10 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `freecell/reach-${level}`, game: freecellV8Game(level, 9), checkpoint: fcCheckpoint, mode: "events" as const, rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 9, level) })),
   // Gemstone matchupRev 17.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `matchup/v17/${lv}`, game: matchupGameFor(MATCHUP_REV_LEVELS, lv), checkpoint: matchupCheckpoint, mode: "events" as const, rate: 60, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_LEVELS, lv), seedFor: (n: number) => MATCHUP_DEAL_V17[lv][n % MATCHUP_DEAL_V17[lv].length]! })),
+  // Pinball pinRev 14.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/build-${lv}`, game: pinball14For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 14, lv) })),
+  // Moon Climb ricoRev 12.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `ricochet/tall-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level, 12), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 12, level), seedFor: (n: number) => moon12DealSeed(n, level) })),
   // Breaker brkRev 18.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `breaker/v18/${lv}`, game: breakerGameFor(18, lv), checkpoint: brkCheckpoint, mode: "events" as const, rate: 240, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 18, lv), seedFor: (n: number) => BREAKER18_DEALS[lv][n % BREAKER18_DEALS[lv].length]! })),
 ];

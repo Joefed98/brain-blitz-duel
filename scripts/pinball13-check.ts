@@ -24,7 +24,7 @@ import { PIN_CALL_STD, PIN_CALL_STD_V13, pinCallDone } from "../src/lib/arcade/p
 import { pinballArtGameForAny, plungeNames, plungerTwitch } from "../src/lib/arcade/pinball4.renderer";
 import { decodePinballRun, encodePinballRun, replayPinballRun } from "../src/lib/duel/pinball";
 import { PINBALL_PLUNGER_DEALS } from "../src/lib/duel/pinballPlungerDeals.server";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import type { PinballPuzzleData } from "../src/lib/duel/types";
 import { dealAt } from "./level-tune";
@@ -38,7 +38,8 @@ const wins = readWins();
 const flip = (t: number, a: number) => ({ t, k: PIN_INPUT_FLIPPERS, a, b: 0, c: 0, d: 0 });
 const pulled = (t: number, a: number, b: number, c = 0) => ({ t, k: PIN_INPUT_PLUNGER, a, b, c, d: 0 });
 
-/* 1. The deal. */
+/* 1. The deal (rooms deal pinRev 14 since 2 Jan 2027). */
+setDealPin("arcadePreDifficulty", true);
 assert.equal(readFileSync(PINBALL13_DEAL, "utf8"), dealSource(wins), "the deal is what its witnesses build");
 for (const level of LEVELS) {
   const puzzle = dealAt("pinball", level, 11) as PinballPuzzleData;

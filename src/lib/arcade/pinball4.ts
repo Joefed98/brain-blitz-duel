@@ -36,7 +36,7 @@ import type { Level } from "@/lib/levels/levels";
 import { clampInt, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { bandCurve, bandInit, bandPoints, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
-import { pinCallBandParts, pinCallDone, pinCallDrain, pinCallFold, pinCallInit, pinCallLaunch, pinCallPlunge, pinCallLv, pinCallParts, pinCallPress, pinCallRamp, pinCallScore, pinCallTick, type PinCall } from "./pinballCalls";
+import { pinCallBandParts, pinCallDone, pinCallDrain, pinCallFold, pinCallInit, pinCallLaunch, pinCallPlunge, pinCallLv, pinBuildLv, pinCallParts, pinCallPress, pinCallRamp, pinCallScore, pinCallTick, type PinCall } from "./pinballCalls";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { icos, isin, isqrt, TRIG_ONE } from "./trig";
 import { PLUNGER_SINK_PX } from "./pinballPlungerTuning";
@@ -81,12 +81,14 @@ import {
   PIN_REV_CALLS,
   PIN_REV_TALL,
   PIN_REV_PLUNGER,
+  PIN_REV_BUILD,
   PIN_INPUT_PLUNGER,
   PIN_PLUNGER_RANGES,
   PIN_PULL_MAX,
   PIN_RIGHT,
   PIN_RUN_TICKS,
   PIN_V5_RUN_TICKS,
+  PIN_BUILD_RUN_TICKS,
   PIN_SLING,
   PIN_SLING_KICK,
   PIN_TARGET,
@@ -107,7 +109,7 @@ import {
   type Seg,
 } from "./pinball";
 
-export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_CALLS, PIN_REV_TALL, PIN_REV_PLUNGER };
+export { PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_JOULZ, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_CALLS, PIN_REV_TALL, PIN_REV_PLUNGER, PIN_REV_BUILD };
 
 /* ============================== Constants ============================== */
 
@@ -639,6 +641,7 @@ function init(seed: number): Pin4State {
 
 /** The run's length in ticks: 90 s on pinRev 5, 60 s on pinRev 4. */
 export function p4RunTicks(state: Pin4State): number {
+  if (state.call?.build) return PIN_BUILD_RUN_TICKS;
   return state.rev5 ? PIN_V5_RUN_TICKS : PIN_RUN_TICKS;
 }
 
@@ -918,6 +921,8 @@ function simulateBall(s: Pin4State, b: P4Ball, flipsFrom: number[], ev: BallEven
     if (ev.ramp || ev.rail) break;
   }
   capSpeed(b);
+  // pinRev 14: a ball square on top of a bumper bounced there for the rest of the round; it now leaves to one side.
+  if (s.call?.build && hits.bumper >= 0 && b.vx === 0) b.vx = s.tick % 2 === 0 ? 96 : -96;
   score(s, hits);
 }
 
@@ -1742,6 +1747,26 @@ export function pinball13For(level?: Level | null): ArcadeGame<Pin4State, Arcade
   return game;
 }
 
+/* ============ The build (pinRev 14, 2 Jan 2027) ============ */
+
+const pinball14ByLevel = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent | null>>();
+/** pinRev 14 at a level (Normal when none): pinRev 13's table, launch and rules on its own levels and points (pinballCallTuning.ts). */
+export function pinball14For(level?: Level | null): ArcadeGame<Pin4State, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = pinball14ByLevel.get(key);
+  if (!game) {
+    const base = pinball13For(level);
+    const { comboS, ...lv } = pinBuildLv(level);
+    game = {
+      ...base,
+      runTicks: PIN_BUILD_RUN_TICKS,
+      init: (seed) => ({ ...base.init(seed), lv: { ...lv, fullAt: 0 }, call: { ...pinCallInit(), build: 1 }, comboTicks: comboS * TICKS_PER_SECOND }),
+    };
+    pinball14ByLevel.set(key, game);
+  }
+  return game;
+}
+
 /** A state's flipper length in whole px (the art reads it; Normal and every earlier revision PIN_FLIP_LEN). */
 export function pinFlipLenOf(state: { lv?: PinballLv }): number {
   return state.lv?.flipLen ?? PIN_FLIP_LEN;
@@ -1754,6 +1779,7 @@ export const P4_MAX_SPEED = PIN_MAX_SPEED;
 
 /** The game for any stored pinRev: pinRev 6 the standard, pinRev 5 the 90-second table, pinRev 4 this table, anything else pinball.ts's (pinballGameFor). */
 export function pinballGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
+  if (rev === PIN_REV_BUILD) return pinball14For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_PLUNGER) return pinball13For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_TALL) return pinball12For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
   if (rev === PIN_REV_CALLS) return pinball11For(level) as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;

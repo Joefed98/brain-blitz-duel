@@ -16,7 +16,6 @@ import {
   ninjaBodyFor,
   ninjaMetres,
   NINJA_PX_PER_M,
-  NINJA_RUN_TICKS,
   type MoonState,
 } from "@/lib/arcade/ricochetNinja";
 import { moonAnyGameFor } from "@/lib/arcade/moonRace";
@@ -53,9 +52,10 @@ export function moonRunSummary(seed: number, raw: string, rev?: number | null, l
   // (ricoRev 4's levels: the stored level's tower and rules, as replayMoonRun.)
   const game = moonAnyGameFor(rev ?? MOON_REV, level) as unknown as ReturnType<typeof moonGameFor>;
   const run = decodeMoonRun(raw);
-  const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, NINJA_RUN_TICKS) : 0;
-  const lastTick = endTick > 0 && endTick < NINJA_RUN_TICKS ? endTick : NINJA_RUN_TICKS;
-  const check = checkInputEvents(run.events, NINJA_RUN_TICKS, game.inputRanges ?? []);
+  const ticks = game.runTicks;
+  const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, ticks) : 0;
+  const lastTick = endTick > 0 && endTick < ticks ? endTick : ticks;
+  const check = checkInputEvents(run.events, ticks, game.inputRanges ?? []);
   const events = new Map<number, ArcadeInputEvent>();
   for (const e of check.events) events.set(e.t, e);
   let state: MoonState = game.init(seed);

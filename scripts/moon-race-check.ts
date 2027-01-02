@@ -20,7 +20,7 @@ import {
   moonCheckpoint, moonFullM, moonSkyAt, NINJA_BODY, NINJA_INPUT_TAP, NINJA_RUN_TICKS, MODE_CLING, MODE_FLIGHT, MODE_RIDE, MODE_STUN, SURF_ICE, SURF_MOSS, SURF_STONE,
 } from "../src/lib/arcade/ricochetNinja";
 import {
-  MOON_RACE_LEVELS, MOON_RACE_STD_SPEC, MOON_REV_RACE, moonRaceBody, moonRaceGames, moonRaceInit, moonRaceMetres, moonRaceRise, moonRaceScore, moonRaceShare, moonRaceStdParts, moonRaceStep, moonRaceSummitM,
+  MOON_RACE_LEVELS, MOON_RACE_STD_SPEC, MOON_REV_RACE, MOON_TALL_LEVELS, moonRaceBody, moonRaceGames, moonRaceInit, moonRaceMetres, moonRaceRise, moonRaceScore, moonRaceShare, moonRaceStdParts, moonRaceStep, moonRaceSummitM,
   moonRaceSurface, moonRaceTower, MR, SURF_VINE, type MoonRaceState,
 } from "../src/lib/arcade/moonRace";
 import { generateRicochet, pinRicoPreRace } from "../src/lib/duel/arcade.server";
@@ -69,12 +69,13 @@ for (const level of ACTION_LEVELS) {
   const p = withDealOptions({ pins: ["actionPreFeel"] }, () => generateRicochet(level === "normal" ? undefined : level));
   ok(p.ricoRev === 10 && MOON_V10_DEAL[level].includes(p.seed), `rooms: ${level} with actionPreFeel pinned, deals ricoRev 10 from its proved deal`);
   ok(MOON_V9_DEAL[level].length >= 100 && new Set(MOON_V9_DEAL[level]).size === MOON_V9_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${MOON_V9_DEAL[level].length})`);
-  const cfg = MOON_RACE_LEVELS[level];
-  const shown = gameLevelSettings<Record<string, number>>("ricochet", level) ?? { ...RICOCHET_NORMAL, targetS: 34, knockM: 4.5 };
+  // The display copy is the live stamp's (ricoRev 12 since 2 Jan 2027; its blades' gap is the one at the top of the tower).
+  const cfg = MOON_TALL_LEVELS[level];
+  const shown = gameLevelSettings<Record<string, number>>("ricochet", level) ?? { ...RICOCHET_NORMAL, targetS: 4400 / 60, knockM: 4 };
   const patches = cfg.mix[1] + cfg.mix[2] + cfg.mix[3];
   ok(
-    shown["summitM"] === cfg.summit / 40 && shown["targetS"] === cfg.target / 60 && shown["bladeGapPx"] === cfg.blade[0] && shown["knockM"] === cfg.knock / 40 && shown["lanterns"] === cfg.chain && Math.abs(shown["ice"]! - cfg.mix[1] / patches) < 0.01,
-    `levels: ${level}: gameLevels.ts mirrors MOON_RACE_LEVELS`,
+    shown["summitM"] === cfg.summit / 40 && shown["targetS"] === cfg.target / 60 && shown["bladeGapPx"] === cfg.bladeTop![0] && shown["knockM"] === cfg.knock / 40 && shown["lanterns"] === cfg.chain && Math.abs(shown["ice"]! - cfg.mix[1] / patches) < 0.01,
+    `levels: ${level}: gameLevels.ts mirrors MOON_TALL_LEVELS`,
   );
 }
 pinRicoPreRace(true);
@@ -83,7 +84,7 @@ pinRicoPreRace(false);
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.ricochet);
   ok(!/overcharge|scroll|flow/i.test(help), "help: no Overcharge, scrolls or flow");
-  for (const word of ["crouch", "Ice", "Moss", "Vines", "Ledges", "lantern", "summit", "150 m", "190 m", "200 m", "210 m"]) ok(help.includes(word), `help: says "${word}"`);
+  for (const word of ["crouch", "Ice", "Moss", "Vines", "Ledges", "lantern", "summit", "550 m", "525 m", "490 m", "480 m"]) ok(help.includes(word), `help: says "${word}"`);
 }
 
 /* 2. The proved deal. */
