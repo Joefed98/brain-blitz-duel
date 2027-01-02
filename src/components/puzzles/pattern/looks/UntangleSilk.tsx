@@ -80,7 +80,7 @@ function paintBead(g: Ctx, look: Look): void {
   g.fill();
   const rim = g.createLinearGradient(-12, -12, 12, 12);
   rim.addColorStop(0, "#f3dcff");
-  rim.addColorStop(0.5, "#a995bb");
+  rim.addColorStop(0.42, "#967eaa");
   rim.addColorStop(0.8, "#c9bccb");
   rim.addColorStop(1, "#a89dae");
   circle(g, 0, 0, BEAD - 1.1);
@@ -92,11 +92,11 @@ function paintBead(g: Ctx, look: Look): void {
   // The glass turns away into its own shade, and the metal cup takes over round its lower right.
   const ball = g.createRadialGradient(-9.5, -11, 0, -9.5, -11, 34);
   ball.addColorStop(0, light);
-  ball.addColorStop(0.2, body);
-  ball.addColorStop(0.5, deep);
+  ball.addColorStop(0.16, body);
+  ball.addColorStop(0.47, deep);
   ball.addColorStop(0.69, edge);
-  ball.addColorStop(0.78, "#51445c");
-  ball.addColorStop(0.9, "#7b6d80");
+  ball.addColorStop(0.76, "#473657");
+  ball.addColorStop(0.91, "#907a9c");
   ball.addColorStop(1, "#8d8190");
   g.fillStyle = ball;
   g.fillRect(-r, -r, r * 2, r * 2);
@@ -335,7 +335,7 @@ class SilkPainter implements LookPainter<SilkProps> {
 
   private paintBeadAt(g: Ctx, k: number, [x0, y]: P2, f: { win: boolean; loss: boolean; turn: number; light: number; held?: boolean }): void {
     const { scene } = this.props, pin = scene.pins.includes(k), s = 44;
-    const x = x0 + (scene.shake?.k === k ? Math.sin(scene.shake.t * Math.PI * 5) * 5 * (1 - scene.shake.t) : 0);
+    const x = x0 + (scene.shake?.k === k ? Math.sin(scene.shake.t * Math.PI * 5) * 2 * (1 - scene.shake.t) ** 2 : 0);
     // The contact shadow leaves the silk as the bead lifts.
     if (f.held) glow(g, x + 4, y + 13, 28, "4,1,12", 0.68);
     else glow(g, x + 2, y + 5, BEAD * 1.35, "4,2,12", 0.8);
@@ -370,7 +370,7 @@ class SilkPainter implements LookPainter<SilkProps> {
 
   /** One light along every thread, setting out from the last bead's side. */
   private paintRunners(g: Ctx, ms: number, home: number): void {
-    const u = between(ms, 250, 2600), t = u * 0.6 + easeInOut(u) * 0.4;
+    const u = between(ms, 250, 2600), t = u * 0.33 + easeInOut(u) * 0.67;
     if (t <= 0 || t >= 1) return;
     const { px } = this.seen, a = Math.min(1, t * 8, (1 - t) * 8), from = px[home];
     const far = (p: P2) => (from ? Math.hypot(p[0] - from[0], p[1] - from[1]) : p[1]);
