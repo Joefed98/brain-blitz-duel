@@ -19,6 +19,8 @@ interface Shot {
   to: number;
 }
 interface Plan {
+  /** The planned race, tick by tick, to hold the real one against. */
+  seen: GrState[];
   moves: Move[];
   plain: Shot;
   pump: Shot;
@@ -30,6 +32,8 @@ interface Plan {
 /** The pump is shown from this tick; before it he only swings. */
 const PUMP_AT = 420;
 const LAST = 3600;
+/** No touch before this: the round's first moments go by before the recorder's thumb is ready. */
+const READY = 84;
 const DONE = Symbol("planned");
 
 /** One way of playing the course, and where in it each thing to show happens. Null when something is missing or goes wrong. */
@@ -57,13 +61,15 @@ function plan(seed: number, level: GrLevel, go: number): Plan | null {
       if (dry && clear) drop = s.tick;
     }
     // The master goes over the top of a wheel; the good player kicks and leaps more.
-    let to = s.tick < PUMP_AT ? plain(s) : wheel && s.tick > wheel.to ? kicks(s) : over(s);
+    let to = s.tick < READY ? { down: false, pull: 0 } : s.tick < PUMP_AT ? plain(s) : wheel && s.tick > wheel.to ? kicks(s) : over(s);
     if (drop && !floor) {
       // No thumb until he has landed and run a while; then the good player takes the next low vine.
       if (!landed && s.mode === GR_RUN) landed = s.tick;
       if (!landed || s.tick - landed < 70) to = { down: false, pull: 0 };
       if (a && a.mode !== GR_ROPE && s.mode === GR_ROPE && landed > 0) floor = { from: drop - 30, to: s.tick + 50 };
     }
+    // As the real thumb has it: a press starts with no pull, and there is none to make until he has hold of a ring.
+    if (to.pull && (!was.down || s.mode !== GR_ROPE || a?.mode !== GR_ROPE)) to = { ...to, pull: 0 };
     if (to.down !== was.down || (to.down && to.pull !== was.pull)) moves.push({ t: s.tick + 1, ...to });
     was = to;
     return to;
@@ -83,7 +89,7 @@ function plan(seed: number, level: GrLevel, go: number): Plan | null {
   };
   if (one.to > PUMP_AT || two.to - two.from > 420 || [w, f].some((q) => q.from < two.to) || (w.from < f.to && f.from < w.to)) return null;
   if ([one, two, w, f, g].some((q) => slips(q.to) !== slips(q.from))) return null;
-  return { moves, plain: one, pump: two, wheel: w, feet: f, floor: g, kick };
+  return { seen, moves, plain: one, pump: two, wheel: w, feet: f, floor: g, kick };
 }
 
 /** The first plan, over a few ways of playing, that has everything in it; the shortest if there are several. */
@@ -105,6 +111,8 @@ export default (async (d) => {
     const was = down, y = thumb[1] + (m.pull ? DEAD + ((FULL - DEAD) * m.pull) / GR_PULL + 0.5 : 0);
     down = m.down;
     touches.set(m.t, async () => {
+      const on = await d.state<GrState>(), want = p.seen.find((q) => q.tick === on.tick);
+      if (want && want.x !== on.x) throw new Error(`off the plan at tick ${on.tick} (touch ${m.t}): ${JSON.stringify([want.x, want.len, want.pull, want.down, on.x, on.len, on.pull, on.down])}`);
       if (!m.down) return d.release();
       if (!was) return d.press(thumb);
       return d.move([thumb[0], y]);
