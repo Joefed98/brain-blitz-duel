@@ -51,11 +51,11 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
   hotpotato: {
     how: [
       { action: "You have it?", detail: "Aim, and throw it at somebody in the circle." },
-      { action: "The circle shrinks", detail: "as time runs out. Nobody knows when." },
-      { action: "Three lamps each.", detail: "Burn once, lose one." },
+      { action: "It glows white", detail: "when it may go at any moment." },
+      { action: "Three lamps each.", detail: "If it goes off in the hands you threw it to, their lamp is yours." },
       { action: "Out of lamps?", detail: "You are back with one, until the last stretch.", helpOnly: true },
     ],
-    score: "20 for each lamp left, up to 70 for lasting longest, 4 a throw, and 10 for every one that goes off just after you threw it.",
+    score: "20 for each lamp left, up to 50 for lasting longest, 15 for every lamp you take, and 3 a throw.",
   },
   brink: {
     how: [
@@ -80,18 +80,18 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
       { action: "Hold to run", detail: "for the diamond." },
       { action: "Let go to freeze.", detail: "If the light sees you move, back you go." },
       { action: "Reach it", detail: "and the searchlight is yours." },
-      { action: "Nobody reaches it?", detail: "The light goes to whoever has the fewest points.", helpOnly: true },
+      { action: "Behind?", detail: "You start nearer. In the last run the leader has the light, and the diamond is double.", helpOnly: true },
     ],
-    score: "30 for reaching the diamond, 6 for everyone you catch, and up to 62 for the ground you cover.",
+    score: "20 for the diamond, 40 in the last run, 6 for everyone you catch, 5 for stopping just in time, and up to 32 for the ground you cover.",
   },
   deflect: {
     how: [
       { action: "Slide your shield", detail: "and send the ball back." },
-      { action: "Three lamps each.", detail: "Miss one, lose one." },
-      { action: "The end of the shield", detail: "sends it off at an angle." },
-      { action: "Sealed?", detail: "Four saves running and you are back, until the last stretch.", helpOnly: true },
+      { action: "Catch it in the middle", detail: "and it goes back burning." },
+      { action: "Three lamps each.", detail: "Beat somebody with a burning ball and theirs is yours." },
+      { action: "Sealed?", detail: "Two saves running and you are back, until the last stretch.", helpOnly: true },
     ],
-    score: "20 for each lamp left, up to 60 for lasting longest, 3 a save, and 6 for each one you put past somebody.",
+    score: "20 for each lamp left, up to 50 for lasting longest, 2 a save, and 10 for each one you put past somebody.",
   },
   blastmaze: {
     how: [
@@ -119,6 +119,24 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
       { action: "Express lifts", detail: "start at the fifth go: every climb is one floor more.", helpOnly: true },
     ],
     score: "10 a floor, up to 80 for your place, and 10 for each time your lift was the emptiest.",
+  },
+  bluff: {
+    how: [
+      { action: "Your dice", detail: "are on your phone. Nobody else sees them." },
+      { action: "Say how many", detail: "of a number there are under every cup. A bolt counts as any number." },
+      { action: "Raise it, or call the lie.", detail: "Whoever is right takes three chips." },
+      { action: "Not in the call?", detail: "Back a side for a chip. The last hands pay double.", helpOnly: true },
+    ],
+    score: "10 a chip, up to 120, and up to 80 for your place.",
+  },
+  decoys: {
+    how: [
+      { action: "Which one is you?", detail: "Move your stick and see who turns." },
+      { action: "Touch all five lamps", detail: "without being noticed. A lit one is no use until it goes dark." },
+      { action: "Expose", detail: "whoever you’re facing if they walk like a person. Get it wrong and it’s you who is shown." },
+      { action: "Found out?", detail: "You’re somebody else in the crowd, and you keep your lamps. Two races, the second for double.", helpOnly: true },
+    ],
+    score: "8 a lamp, 16 in the second race. 10 for everyone you find, up to 40. 10 for being first to all five, and 30 the second time.",
   },
 };
 export const PARTY_WORDS: Readonly<Record<string, LiveWords>> = Object.fromEntries(

@@ -65,6 +65,8 @@ export interface PartyPart {
 export interface PartySim<S extends PartyState = PartyState> extends CrowdGame<S> {
   /** What a seat's score is made of: whole numbers whose mosts come to 200. */
   parts(state: S, seat: number): PartyPart[];
+  /** True while nobody may be told how the match stands, in a game where that is a secret: every seat reads as level on nought. */
+  hush?(state: S): boolean;
 }
 export type AnyPartySim = PartySim<PartyState>;
 
@@ -161,18 +163,24 @@ export function along(x: number, y: number, long: number): [number, number] {
 export interface Body { x: number; y: number }
 /** Figures closer than `reach` edge apart, each by a `share`th of the overlap a tick. From where everybody stood, so no seat has an edge. */
 export function edgeApart(bodies: readonly Body[], reach: number, share: number): void {
-  const stood = bodies.map(({ x, y }) => [x, y] as const);
-  bodies.forEach((p, k) => {
-    for (const [n, [x, y]] of stood.entries()) {
-      if (n === k) continue;
-      const [dx, dy] = [stood[k]![0] - x, stood[k]![1] - y];
+  const xs = bodies.map((b) => b.x);
+  const ys = bodies.map((b) => b.y);
+  const n = bodies.length;
+  for (let k = 0; k < n; k++) {
+    const p = bodies[k]!;
+    for (let i = 0; i < n; i++) {
+      if (i === k) continue;
+      const dx = xs[k]! - xs[i]!;
+      const dy = ys[k]! - ys[i]!;
+      // Most are nowhere near, which needs no root.
+      if (dx >= reach || dx <= -reach || dy >= reach || dy <= -reach) continue;
       const gap = far(dx, dy);
       if (gap >= reach) continue;
-      const [ox, oy] = gap ? along(dx, dy, part(reach - gap, 1, share)) : [k < n ? 900 : -900, 0];
+      const [ox, oy] = gap ? along(dx, dy, part(reach - gap, 1, share)) : [k < i ? 900 : -900, 0];
       p.x += ox;
       p.y += oy;
     }
-  });
+  }
 }
 /** How far angle `b` is from angle `a`, the short way: -32,768 up to 32,767. */
 export const turnOf = (a: number, b: number): number => ((((b - a + 32_768) % 65_536) + 65_536) % 65_536) - 32_768;
@@ -204,7 +212,7 @@ export function partySim<S extends PartyState>(game: Omit<PartySim<S>, "delayTic
     late: "queue",
     inputRanges: [PARTY_INPUT],
     standing: (s) => {
-      const points = s.seats.map((_, seat) => total(s, seat));
+      const points = s.seats.map((_, seat) => (game.hush?.(s) ? 0 : total(s, seat)));
       return { points, places: placesOf(points, s.seats.map(Boolean)) };
     },
   };

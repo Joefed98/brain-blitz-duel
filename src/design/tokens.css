@@ -234,6 +234,17 @@
   --jz-party-room-blastmaze: #8A5226;
   --jz-party-room-spitfire: #8A4A2C;
   --jz-party-room-goingup: #7C5A26;
+  --jz-party-room-bluff: #0C5C44;
+  --jz-party-room-decoys: #0E5A60;
+  /* Bluff's dice and its two answers on the phone. */
+  --jz-party-ivory: #F1ECDD;
+  --jz-party-ivory-low: #C9BEA4;
+  --jz-party-ivory-side: #A89473;
+  --jz-party-pip: #17130F;
+  --jz-party-gold-high: #F7D58A;
+  --jz-party-gold-low: #C4934A;
+  --jz-party-lie-high: #C42E20;
+  --jz-party-lie-low: #7E140E;
   /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
   /*
    * Ranked story's pages (Joe, 27 Dec 2026; DESIGN.md hard rule 5's tier light): near black, the tier's own light behind

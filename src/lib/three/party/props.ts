@@ -18,6 +18,8 @@ export const PAINT = {
   clay: "#C98A4C", clayLine: "#7E4B26", clayWall: "#B8693A", clayDark: "#4A2A1C", glaze: "#178A8E", glazeTop: "#2FB3AE", wood: "#8E5228", woodDark: "#2A170E", fire: "#FF7A1E", fireDeep: "#FF3C0A", fireHot: "#FFE08A",
   skyTop: "#12246E", skyMid: "#5A4AA0", sunset: "#FF8A3A", sunGold: "#FFD27A", sea: "#3A2E78", seaFar: "#8A4E8E", hull: "#7E88B4", hullDark: "#4C5480",
   shade: "#0B0E22", shadeBlue: "#141A3E",
+  hallSky: "#4FB4EE", hallWall: "#8FA9AC", marbleSea: "#28726F", marbleSeaDeep: "#1F6262", marbleCream: "#A38E6E", marbleHoney: "#977F5A", column: "#0F5A5C", columnDark: "#083638", columnLight: "#2A8C88", postBlack: "#14161C", globeDark: "#23272F", globeLit: "#FFF4DC",
+  cloth: "#1F8A57", clothDeep: "#0F5A3A", clothLight: "#3FB878", cardWood: "#7A2F1A", cardWall: "#1E3A30", cardFloor: "#26343C", cardDark: "#0A1412", cardNight: "#1A2660", cardDusk: "#34407E", cardPlate: "#16120F", cup: "#2E2320", ivory: "#F2EBD8", pip: "#15110E", boltInk: "#C0701C", diceLit: "#FFF0B8", diceDim: "#A39B8C",
 } as const;
 /* design-lint-ignore-end */
 

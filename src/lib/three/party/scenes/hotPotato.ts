@@ -3,10 +3,10 @@
  * beside a teal pond, with bamboo behind. The core is the only warm thing in it. Display only.
  */
 import { AdditiveBlending, CircleGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, RingGeometry, SphereGeometry, TorusGeometry } from "three";
-import { aimedAt, gardenOf, hotPotato, POTATO, POTATO_EVENT, reachOf, type PotatoState } from "@/lib/live/games/party/hotPotato";
+import { aimedAt, gardenOf, glows, hotPotato, POTATO, POTATO_EVENT, reachOf, type PotatoState } from "@/lib/live/games/party/hotPotato";
 import { winnersOf } from "@/lib/live/games/party/kit";
 import { box, matt, PAINT, painted } from "../props";
-import { lerp, many, metres, type PartyScene } from "../stage";
+import { lampFlight, lerp, many, metres, type PartyScene } from "../stage";
 
 const BIG = 1.5;
 
@@ -91,6 +91,9 @@ export const scene: PartyScene<PotatoState> = {
         hoop.rotation.set(i === 2 ? Math.PI / 2 : 0, (i * Math.PI) / 2, 0);
         return hoop;
       }));
+      // White-hot: it may go at any moment.
+      const glare = new Mesh(new SphereGeometry(0.86, 20, 14), new MeshBasicMaterial({ color: PAINT.white, transparent: true, toneMapped: false }));
+      ball.add(glare);
       const lit = new PointLight(PAINT.orange, 30, 9, 1.5);
       const disc = new Mesh(new CircleGeometry(1, 72).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: PAINT.orange, transparent: true, opacity: 0.3, depthWrite: false }));
       const rim = new Mesh(new RingGeometry(0.955, 1, 72).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: PAINT.orange, toneMapped: false }));
@@ -107,7 +110,7 @@ export const scene: PartyScene<PotatoState> = {
           shape.needsUpdate = true;
         }
       };
-      return { ball, lit, disc, rim, spread };
+      return { ball, glare, lit, disc, rim, spread };
     });
     const aims = Array.from({ length: 6 }, () => {
       const m = new Mesh(new RingGeometry(1.12, 1.42, 4, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: PAINT.yellow, toneMapped: false, transparent: true, blending: AdditiveBlending, side: DoubleSide, depthWrite: false }));
@@ -115,6 +118,7 @@ export const scene: PartyScene<PotatoState> = {
       world.add(m);
       return m;
     });
+    const lamps = lampFlight(kit, BIG);
     let flash = 0;
     const scorch = Array.from({ length: 8 }, () => {
       const m = new Mesh(new CircleGeometry(metres(POTATO.blast) * 0.62, 24).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: PAINT.shade, transparent: true, opacity: 0, depthWrite: false }));
@@ -136,7 +140,8 @@ export const scene: PartyScene<PotatoState> = {
           const m = scorch[marks++ % scorch.length]!;
           m.position.set(x, 0.012 + marks * 0.0004, z);
           m.material.opacity = 0.5;
-        } else if (kind === POTATO_EVENT.back) kit.burst([x, 0.4, z], { ink: kit.ink(seat), n: 18, speed: 4, up: 7 });
+        } else if (kind === POTATO_EVENT.take) lamps.give([x, 1.6, z], seat);
+        else if (kind === POTATO_EVENT.back) kit.burst([x, 0.4, z], { ink: kit.ink(seat), n: 18, speed: 4, up: 7 });
         else if (kind === POTATO_EVENT.catch) kit.burst([x, 2.4, z], { ink: PAINT.orange, n: 9, speed: 3, up: 4, size: 0.11 });
       },
       draw({ s, n, k, tick }) {
@@ -162,9 +167,15 @@ export const scene: PartyScene<PotatoState> = {
           c.ball.rotation.set(time / 500, time / 700, 0);
           // It beats faster as it gets older. Nobody is told when.
           const beat = Math.sin(((q.lit + k) * (q.lit + k)) / 9_000 + (q.lit + k) / 9);
-          c.ball.scale.setScalar(size * (0.82 + 0.09 * beat));
+          const white = glows(q);
+          const blink = 0.5 + 0.5 * Math.sin(time / 34);
+          c.glare.visible = white;
+          c.glare.material.opacity = 0.35 + 0.6 * blink;
+          c.ball.scale.setScalar(size * (white ? 1.02 + 0.2 * blink : 0.82 + 0.09 * beat));
           c.lit.position.copy(c.ball.position);
-          c.lit.intensity = 34 + 22 * beat;
+          c.lit.color.set(white ? PAINT.white : PAINT.orange);
+          c.lit.intensity = white ? 70 + 50 * blink : 34 + 22 * beat;
+          c.rim.material.color.set(white ? PAINT.white : PAINT.orange);
           const reach = metres(reachOf(q));
           c.disc.visible = c.rim.visible = q.who >= 0;
           c.disc.position.y = 0.022 + i * 0.002;
@@ -181,6 +192,10 @@ export const scene: PartyScene<PotatoState> = {
         });
         for (const m of scorch) m.material.opacity *= Math.exp(-kit.dt / 9_000);
 
+        lamps.draw((seat) => {
+          const p = s.part === 1 ? n.seats[seat] : null;
+          return p?.here ? [metres(p.x), 1.4, metres(p.y)] : null;
+        });
         for (const { seat } of kit.players) {
           const [a, p] = [s.seats[seat] ?? n.seats[seat], n.seats[seat]];
           if (!a || !p?.here) continue;
@@ -203,7 +218,7 @@ export const scene: PartyScene<PotatoState> = {
           const [x, z] = [metres(lerp(jump ? p.x : a.x, p.x, k)), metres(lerp(jump ? p.y : a.y, p.y, k))];
           const fast = Math.hypot(p.vx, p.vy) / 65_536;
           const has = n.cores.some((c) => c.who === seat);
-          const pose = s.part === 2 ? "sad" : p.stun > 20 ? "fall" : p.stun ? "hit" : has && fast < 0.02 ? "aim" : fast > 0.02 ? "run" : "ready";
+          const pose = s.part === 2 ? "sad" : p.stun > 20 ? "fall" : p.stun ? "hit" : has && fast < 0.02 ? "aim" : fast > 0.02 ? "run" : lamps.won(seat) ? "cheer" : "ready";
           const thrown = p.stun > 26 ? Math.sin(((p.stun - 26) / 40) * Math.PI) * 2.2 : 0;
           kit.who(seat, { x, z, y: thrown, ground: 0, pose, size: BIG, lifted: thrown > 0.2, lamps: [p.lamps, POTATO.lamps], ...(s.part === 2 ? { face: Math.PI / 2 } : has ? { face: (p.face / 65_536) * Math.PI * 2 } : {}) });
         }

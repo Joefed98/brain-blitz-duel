@@ -3,7 +3,7 @@
  * northern lights. One player stands at the searchlight; the rest creep across to the diamond. Display only.
  */
 import { AdditiveBlending, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, RingGeometry, BoxGeometry } from "three";
-import { deadStill, lightOf, STILL, STILL_EVENT, yardOf, type StillState } from "@/lib/live/games/party/deadStill";
+import { deadStill, lightOf, STILL, STILL_EVENT, worthNow, yardOf, type StillState } from "@/lib/live/games/party/deadStill";
 import { winnersOf } from "@/lib/live/games/party/kit";
 import { box, matt, PAINT, painted } from "../props";
 import { lerp, many, metres, podium, type PartyScene } from "../stage";
@@ -74,6 +74,10 @@ export const scene: PartyScene<StillState> = {
     gem.add(crown);
     gem.position.set(L / 2 + 0.9, 1.95, 0);
     world.add(box(1.9, 0.95, 1.9, matt(PAINT.crate, { rough: 0.9 }), [L / 2 + 0.9, 0.48, 0]), gem);
+    // A second one for the last run, when it is worth two.
+    const twin = gem.clone();
+    twin.visible = false;
+    world.add(twin);
     const pool = new Mesh(new CircleGeometry(2, 40).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: PAINT.brass, transparent: true, opacity: 0.55 }));
     pool.position.set(L / 2 + 0.9, 0.016, 0);
     const twinkle = new PointLight(PAINT.rim, 26, 9);
@@ -116,6 +120,10 @@ export const scene: PartyScene<StillState> = {
           kit.star([x, 1.5, z], 1.7, kit.ink(seat));
           kit.burst([x, 0.3, z], { ink: PAINT.white, n: 18, speed: 5, up: 6, size: 0.14 });
           kit.shake(0.35);
+        } else if (kind === STILL_EVENT.close) {
+          kit.burst([x, 2.9, z], { ink: PAINT.white, n: 10, speed: 2.6, up: 4, size: 0.11 });
+        } else if (kind === STILL_EVENT.last) {
+          kit.burst([L / 2 + 0.9, 2.4, 0], { ink: PAINT.gold, n: 40, speed: 7, up: 11, size: 0.2, ms: 1_000 });
         } else if (kind === STILL_EVENT.diamond) {
           kit.burst([L / 2 + 0.9, 2.4, 0], { ink: PAINT.rim, n: 44, speed: 8, up: 10, size: 0.2, ms: 1_000 });
           kit.burst([L / 2 + 0.9, 2.4, 0], { ink: kit.ink(seat), n: 24, speed: 6, up: 12, size: 0.17, ms: 1_000 });
@@ -126,6 +134,13 @@ export const scene: PartyScene<StillState> = {
       draw({ s, n, k }) {
         const time = kit.time;
         gem.rotation.y = time / 1_400;
+        const two = s.part === 1 && worthNow(s) > 1;
+        twin.visible = two;
+        twin.rotation.y = -time / 1_400;
+        gem.scale.setScalar(two ? 0.86 : 1);
+        twin.scale.setScalar(0.86);
+        gem.position.z = two ? -0.95 : 0;
+        twin.position.z = 0.95;
         twinkle.intensity = 26 + Math.sin(time / 230) * 9;
         train.position.x = s.part === 2 ? (s.at + k) ** 2 / 190 : 0;
         many(flurry, Array.from({ length: flakes }, (_, i) => ({ at: [(((i * 73) % flakes) / flakes - 0.5) * 46 + Math.sin(time / 900 + i) * 0.5, 13 * (1 - ((time / (5_200 + (i % 9) * 500) + i * 0.137) % 1)), (((i * 41) % flakes) / flakes - 0.5) * 24 - 5] as const, size: 0.7 + (i % 4) * 0.25 })));

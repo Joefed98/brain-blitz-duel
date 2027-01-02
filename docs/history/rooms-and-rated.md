@@ -891,6 +891,10 @@
   accounts let in plays a game live when it has a live form and both phones can play it; Rally first (`RANKED_LIVE_GAMES`). New stamp on a dealt live round,
   `liveField.toWin: 1`: level at time, the next point wins. A live round without it, and every ordinary round, plays and scores as before. Rules and reasons:
   `docs/rated/live-ranked.md`. Checks `live-ranked-check`, `live-ranked-match-check`, `live-ranked-screen-check`.
+- **TV party games** (2 Jan 2027, `docs/live/party-games.md`): fifteen games a whole room of 3 to 16 plays on one field on the TV, on the live
+  server's crowd match. Each behind its own switch (`src/config/party<Name>Config.ts`, all off). Every game is `rev` 1 and none has been dealt, so
+  Hot Potato, Dead Still and Deflect had their rules changed in place the same day after Joe asked for the thirteen built so far to be judged again
+  (`docs/live/party-games/review-jan2.md`). Bluff and Decoys came after it, on the live server's secrets. Checks: party-games-check, party-rooms-worker-check, party-round-check, party-screens-check.
 
 ## The kind of room, Connect a TV, and watching (2 January 2027)
 

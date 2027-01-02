@@ -4,7 +4,8 @@
  */
 import { CROWD_SEATS, type CrowdSetup } from "../../src/lib/live/crowd/game";
 import { PAD_AGAIN_MS, type PartySim, type PartyState } from "../../src/lib/live/games/party/kit";
-import { simRandom } from "../live-field-sim";
+import { SecretDraw } from "../../src/lib/live/match/draw";
+import { SIM_ROOM, SIM_SECRET, simRandom } from "../live-field-sim";
 
 export interface PadNow { x: number; y: number; held: boolean; pick?: number }
 export interface Mind {
@@ -15,12 +16,16 @@ export interface Mind {
   note: Record<string, number>;
   /** The tick of the field it is looking at. */
   tick: number;
+  /** The TV's picture, in a game that keeps some of it from the phones; null when there is no TV to look at. */
+  tv: PartyState | null;
+  /** What only its own phone is told (a game with secrets): this hand's numbers. */
+  own: readonly number[];
 }
 /** What a bot would do with the field as it sees it. Asked about ten times a second. */
 export type Play<S> = (s: S, seat: number, mind: Mind) => PadNow;
 
 export const SETUP: CrowdSetup = { level: "normal", deal: [], rules: 1 };
-export const mindOf = (seed: number, skill: number): Mind => ({ skill, roll: simRandom(seed), note: {}, tick: 0 });
+export const mindOf = (seed: number, skill: number): Mind => ({ skill, roll: simRandom(seed), note: {}, tick: 0, tv: null, own: [] });
 /** A stick pushed toward (x, y), as the phone sends it. */
 export function stick(x: number, y: number, push = 1): { x: number; y: number } {
   const long = Math.hypot(x, y);
@@ -39,6 +44,9 @@ export function playSim<S extends PartyState>(game: PartySim<S>, play: Play<S>, 
   const states: S[] = keep ? [s] : [];
   const hands: PadNow[][] = keep ? [pads] : [];
   let [ms, worst] = [0, 0];
+  // Hidden things are drawn as the live server does, and a bot is told only its own; in a game with a `view` it sees only that.
+  const draw = game.secrets ? new SecretDraw(SIM_SECRET, { room: SIM_ROOM, gi: 0, round: 1, game: game.id, rev: game.rev, seed }) : null;
+  const ownOf = (view: S, seat: number): number[] => (game.secrets?.held(view) ?? []).flatMap((ask) => (ask.seat === seat ? draw!.draw(ask) : []));
   const each = Math.round((PAD_AGAIN_MS * 60) / 1000);
   while (!game.isOver(s)) {
     const t = s.tick + 1;
@@ -49,7 +57,9 @@ export function playSim<S extends PartyState>(game: PartySim<S>, play: Play<S>, 
       if ((t + i * 3) % 6 === 0) {
         const view = seen[Math.max(0, seen.length - late)]!;
         m.tick = view.tick;
-        if (view.seats[i]) pads[i] = play(view, i, m);
+        m.own = ownOf(view, i);
+        if (game.view) m.tv = game.view(view, -1);
+        if (view.seats[i]) pads[i] = play(game.view ? game.view(view, i) : view, i, m);
       }
       const p = pads[i]!;
       const word = `${p.x},${p.y},${p.held},${p.pick ?? 0}`;
@@ -58,8 +68,9 @@ export function playSim<S extends PartyState>(game: PartySim<S>, play: Play<S>, 
       saidAt[i] = t;
       return { t, k: 1, a: p.x, b: p.y, c: p.held ? 1 : 0, d: p.pick ?? 0 };
     });
+    const asks = game.secrets?.opens(s) ?? [];
     const from = performance.now();
-    s = game.step(s, { inputs, enter: t === 1 ? Array.from({ length: seats }, (_, i) => i) : [], leave: [] });
+    s = game.step(s, { inputs, enter: t === 1 ? Array.from({ length: seats }, (_, i) => i) : [], leave: [], ...(draw ? { opened: asks.length ? draw.open(asks) : null } : {}) });
     const took = performance.now() - from;
     ms += took;
     worst = Math.max(worst, took);

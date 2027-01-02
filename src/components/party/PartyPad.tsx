@@ -15,12 +15,14 @@ import { FitName } from "@/design/identity/NameFit";
 import { partyFeel } from "@/lib/fx/gameSounds";
 import { CROWD_AWAY_MS } from "@/lib/live/crowd/protocol";
 import type { CrowdPhone } from "@/lib/live/crowd/phone";
+import { bidPad, type Bid } from "@/lib/live/games/party/bluff";
 import { PAD_AGAIN_MS, PAD_REACH, PARTY_INPUT, type PartyState } from "@/lib/live/games/party/kit";
 import type { LiveScreenProps } from "@/lib/live/match/screens";
 import { liveKeyOf } from "@/lib/live/match/words";
 import { colourOf, inkOf, markOf } from "@/lib/party/look";
 import { WATCH, type PadOf, type PadRead } from "@/lib/party/pad";
 import { PARTY_PADS, partyTypeOfKey } from "@/lib/party/screens";
+import { BluffHands, DiceTray } from "./BluffHands";
 import { PartyPortrait } from "./PartyPortrait";
 import "./party.css";
 
@@ -32,6 +34,8 @@ const TRAVEL = 46;
 const STILL = 0.16;
 /** "Find me" may be asked this often: the TV's answer lasts about as long. */
 const FIND_MS = 2_500;
+/** A tap of an answer is a press this long: the match sees it go down whatever the line does to the message after it. */
+const TAP_MS = 170;
 
 interface Shown extends PadRead {
   mode: "wait" | "count" | "play" | "over" | "lost" | "elsewhere";
@@ -63,7 +67,7 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
   }, [puzzle]);
 
   /** The pad as the thumbs have it, and where the stick was put down. */
-  const pad = useRef({ x: 0, y: 0, held: false, stick: -1, at: [0, 0] as [number, number], button: -1, since: 0 });
+  const pad = useRef({ x: 0, y: 0, held: false, stick: -1, at: [0, 0] as [number, number], button: -1, pick: 0 });
   const knob = useRef<HTMLDivElement | null>(null);
   const ring = useRef<SVGCircleElement | null>(null);
   const button = useRef<HTMLButtonElement | null>(null);
@@ -77,7 +81,7 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
   const say = (now = Date.now()): void => {
     const { x, y, held } = pad.current;
     // A secret choice is said only when the match asks for it (pad.ts).
-    const pick = choose.current?.send ? choice.current + 1 : 0;
+    const pick = choose.current?.send ? choice.current + 1 : pad.current.pick;
     const word = `${x},${y},${held},${pick}`;
     if (word === said.current.word && now - said.current.at < PAD_AGAIN_MS) return;
     if (phone.phase !== "playing" || !phone.playing) return;
@@ -88,6 +92,27 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
     const timer = setInterval(() => say(), SAY_MS);
     return () => clearInterval(timer);
   }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const names = useRef<(seat: number) => string>(() => "They");
+  names.current = (at) => people.find((p) => p.slot === at + 1)?.name ?? "They";
+  const tapping = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(tapping.current), []);
+  /** One of the match's own answers (BluffHands), with a bid where there is one. */
+  const tap = (pick: number, bid?: Bid): void => {
+    clearTimeout(tapping.current);
+    const p = pad.current;
+    if (p.held) {
+      p.held = false;
+      say();
+    }
+    Object.assign(p, { ...(bid ? bidPad(...bid) : { x: 0, y: 0 }), pick, held: true });
+    partyFeel("press");
+    say();
+    tapping.current = setTimeout(() => {
+      p.held = false;
+      say();
+    }, TAP_MS);
+  };
 
   useEffect(() => {
     let felt: PadRead | null = null;
@@ -105,7 +130,7 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
       else if (phone.phase === "done") next = { ...WAITING, mode: "over", head: "That’s it!", sub: "Look at the TV" };
       else if (phone.phase !== "playing" || !s || !read) next = { ...WAITING, status: phone.here.length > 1 ? `${phone.here.length} in` : "" };
       else if (begins > 0) next = { ...WAITING, mode: "count", count: Math.ceil(begins / 1000), head: "Look at the TV", sub: "You steer from here" };
-      else next = { ...(phone.playing || s.seats[phone.seat] ? read(s, phone.seat) : WATCH), mode: "play", count: 0 };
+      else next = { ...(phone.playing || s.seats[phone.seat] ? read(s, phone.seat, { own: phone.own, name: names.current }) : WATCH), mode: "play", count: 0 };
       if (next.mode === "play") {
         if (felt && (next.hit ?? 0) > (felt.hit ?? 0)) partyFeel("hit");
         else if (felt && (next.knock ?? 0) > (felt.knock ?? 0)) partyFeel("knock");
@@ -156,7 +181,7 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
     return event.clientX - box.left < box.width * 0.54 ? "stick" : "button";
   };
   const down = (event: React.PointerEvent): void => {
-    if ((event.target as HTMLElement).closest("[data-party-top]")) return;
+    if ((event.target as HTMLElement).closest("[data-party-top], [data-party-free]")) return;
     event.preventDefault();
     if (lifts) {
       // The whole screen is the row: a quarter of it each, so a thumb needn't look.
@@ -233,7 +258,7 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
     const keys = new Set<string>();
     const on = (event: KeyboardEvent): void => {
       const key = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "n", s: "n", " ": "b", Enter: "b" }[event.key];
-      if (!key || event.repeat || (event.target as HTMLElement).closest?.("[data-party-top], [role='alertdialog']")) return;
+      if (!key || event.repeat || (event.target as HTMLElement).closest?.("[data-party-top], [data-party-free], [role='alertdialog']")) return;
       event.preventDefault();
       if (event.type === "keydown") keys.add(key);
       else keys.delete(key);
@@ -292,17 +317,19 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
           <span className="party-who">
             <FitName text={me.name} className="party-name" />
             {shown.lives ? (
-              <span className="party-lives" role="img" aria-label={`${shown.lives[0]} of ${shown.lives[1]} left`}>
-                {Array.from({ length: shown.lives[1] }, (_, i) => <i key={i} data-on={i < shown.lives![0] ? "" : undefined} />)}
+              <span className="party-lives" role="img" aria-label={`${shown.lives[0]} of ${shown.lives[1]} ${shown.lit === undefined ? "left" : "lit"}`}>
+                {Array.from({ length: shown.lives[1] }, (_, i) => <i key={i} data-on={(shown.lit === undefined ? i < shown.lives![0] : (shown.lit >> i) & 1) ? "" : undefined} />)}
               </span>
             ) : (
               <span className="party-status">{shown.status}</span>
             )}
           </span>
         </button>
-        <button type="button" className="party-find" onClick={find} disabled={finding || mode !== "play"}>
-          {finding ? "On the TV" : "Find me"}
-        </button>
+        {shown.unseen ? null : (
+          <button type="button" className="party-find" onClick={find} disabled={finding || mode !== "play"}>
+            {finding ? "On the TV" : "Find me"}
+          </button>
+        )}
       </header>
       <div className="party-say" role="status">
         <FitName text={shown.head} className="party-head" />
@@ -310,7 +337,9 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
         {shown.bar !== undefined ? <span className="party-bar"><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, shown.bar))})` }} /></span> : null}
         {mode === "count" ? <b className="party-count">{shown.count}</b> : null}
       </div>
-      <div className="party-hands" data-hands={lifts ? "lifts" : both ? "both" : pull ? "pull" : track ? "slide" : stick ? "stick" : act ? "button" : "none"}>
+      <div className="party-hands" data-hands={shown.dice || shown.bid || shown.sides ? "table" : lifts ? "lifts" : both ? "both" : pull ? "pull" : track ? "slide" : stick ? "stick" : act ? "button" : "none"}>
+        {shown.dice ? <DiceTray dice={shown.dice} face={shown.face ?? 0} /> : null}
+        {shown.bid || shown.sides ? <BluffHands bid={shown.bid} sides={shown.sides} left={shown.left ?? 1} say={tap} /> : null}
         {lifts ? (
           <div className="party-hand party-lifts">
             <div className="party-doors" role="radiogroup" aria-label="Lifts">

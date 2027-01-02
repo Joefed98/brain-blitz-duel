@@ -76,7 +76,7 @@ async function phone(type: PartyType, size: (typeof SIZES)[number]): Promise<voi
     await page.evaluate((t) => (window as never as Theatre).theatre.draw(t), Math.round((ticks * i) / (moments - 1)));
     await page.waitForTimeout(190);
     for (const w of await page.evaluate(wordsWrong, ".party-pad")) wrong.add(w);
-    const found = await page.evaluate(() => [[".party-stick", 110], [".party-jewel", 76], [".party-slab", 200], [".party-pull svg", 200], [".party-arc", 240], [".party-doors", 240]].flatMap(([sel, least]) => {
+    const found = await page.evaluate(() => [[".party-stick", 110], [".party-jewel", 76], [".party-slab", 200], [".party-pull svg", 200], [".party-arc", 240], [".party-doors", 240], [".party-tray", 240], [".party-bid", 240]].flatMap(([sel, least]) => {
       const box = document.querySelector(sel as string)?.getBoundingClientRect();
       return box ? [{ sel: sel as string, at: [box.left, box.top, box.width].map(Math.round).join(), ok: box.width >= (least as number) && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight, both: !!document.querySelector("[data-hands='both']") }] : [];
     }));

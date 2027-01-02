@@ -7,10 +7,12 @@ export const tv: PartyTv<DeflectState> = {
     if (s.part === 0) return { big: "Find yourself", small: "Slide your shield, guard your stretch" };
     if (s.part === 2) return winCall(winnersOf(deflect, s), name);
     if (s.at < 45) return { big: "Go!" };
-    return s.at >= DEFLECT.lastStretch && s.at < DEFLECT.lastStretch + 110 ? { big: "Last stretch", small: "Out is out" } : null;
+    return s.at >= DEFLECT.lastStretch && s.at < DEFLECT.lastStretch + 110 ? { big: "Last stretch", small: "Out? Only a burning ball brings you back" } : null;
   },
   sounds: {
     [DEFLECT_EVENT.save]: ["pinball.bumperHit", 0.5],
+    [DEFLECT_EVENT.burn]: ["pinball.bumperHit", 0.9],
+    [DEFLECT_EVENT.take]: ["homerun.roar", 0.35],
     [DEFLECT_EVENT.past]: ["sprint.knock", 0.9],
     [DEFLECT_EVENT.out]: ["bullseye.thud", 0.9],
     [DEFLECT_EVENT.back]: ["sprint.go", 0.5],

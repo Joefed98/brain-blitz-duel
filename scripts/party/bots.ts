@@ -4,7 +4,7 @@ import { middleOf, isFloor, plateAt, RING, type RingState } from "../../src/lib/
 import { ARM_ONE, armSpeed, type JumpState } from "../../src/lib/live/games/party/jumpStart";
 import { inStrike, roofOf, type StormState } from "../../src/lib/live/games/party/storm";
 import { FLOOR, stoneAt, stoneSpot, type FloorState } from "../../src/lib/live/games/party/lastFloor";
-import { coreOf, gardenOf, reachOf, type PotatoState } from "../../src/lib/live/games/party/hotPotato";
+import { coreOf, gardenOf, glows, reachOf, type PotatoState } from "../../src/lib/live/games/party/hotPotato";
 import { BRINK, pulled, type BrinkState } from "../../src/lib/live/games/party/brink";
 import { lightOf, STILL, type StillState } from "../../src/lib/live/games/party/deadStill";
 import { DEFLECT, halfShield, rimOf, wayOf, type DeflectState } from "../../src/lib/live/games/party/deflect";
@@ -12,6 +12,8 @@ import { atPile, gapNow, GOLD, isOut, vaultOf, type GoldState } from "../../src/
 import { MAZE, mazeSize, SQUARE, squareOf, wallOrder, type MazeState } from "../../src/lib/live/games/party/blastMaze";
 import { type UpState } from "../../src/lib/live/games/party/goingUp";
 import { leader, SKY, type SkyState } from "../../src/lib/live/games/party/spitfire";
+import { BLUFF_SAY, bidPad, counts, diceOut, fewest, maySide, type Bid, type BluffState } from "../../src/lib/live/games/party/bluff";
+import { DECOY, FINE, postsOf, type DecoyState } from "../../src/lib/live/games/party/decoys";
 import { UNIT } from "../../src/lib/live/games/party/kit";
 import { stick, type Play } from "./play";
 
@@ -210,10 +212,17 @@ export const potatoPlay: Play<PotatoState> = (s, seat, m) => {
   if (core) {
     const can = others.filter(({ i }) => !coreOf(s, i) && !(core.from === i && s.tick - core.fromAt < 90));
     if (!can.length) return { x: 0, y: 0, held: false };
-    const { q } = can.reduce((a, b) => (Math.hypot(b.q.x - p.x, b.q.y - p.y) < Math.hypot(a.q.x - p.x, a.q.y - p.y) ? b : a));
+    // The nearest; a good one, when it glows, whoever in reach has nobody by them to pass it on to.
+    const lonely = ({ q, i }: (typeof can)[number]): number => Math.min(...others.flatMap((o) => (o.i === i ? [] : [Math.hypot(o.q.x - q.x, o.q.y - q.y)])), 9 * UNIT);
+    const worth = (o: (typeof can)[number]): number => {
+      const far = Math.hypot(o.q.x - p.x, o.q.y - p.y);
+      return m.skill > 0.7 && glows(core) && far < reachOf(core) * 0.95 ? -lonely(o) : far;
+    };
+    const { q } = can.reduce((a, b) => (worth(b) < worth(a) ? b : a));
     const gap = Math.hypot(q.x - p.x, q.y - p.y);
-    // A good one holds on a moment, to hand it over when it is nearly gone.
-    const ready = core.held > 24 + (m.skill > 0.7 ? 20 : 0) + (1 - m.skill) * 70;
+    // A good one holds on until it glows; a weak one is rid of it as soon as it can be.
+    m.note["nerve"] ??= m.roll(100);
+    const ready = core.held > 24 && (core.lit >= core.white + Math.round(Math.max(0, m.skill - 0.5) * 80) || (m.skill < 0.35 + m.note["nerve"]! / 400 && core.held > 24 + (1 - m.skill) * 70));
     return { ...turned(q.x + q.vx * 8 - p.x, q.y + q.vy * 8 - p.y), held: ready && gap < reachOf(core) * 0.97 && !p.held };
   }
   const [w, d] = gardenOf(s.n);
@@ -305,11 +314,13 @@ export const stillPlay: Play<StillState> = (s, seat, m) => {
     const wob = (1 - m.skill) * UNIT * 1.4;
     return { ...stick(dx + ((m.roll(201) - 100) / 100) * wob, dy + ((m.roll(201) - 100) / 100) * wob, Math.min(1, Math.hypot(dx, dy) / (1.6 * UNIT))), held: false };
   }
-  // Stops when the light will be on them by the time they have: the better, the finer.
-  const late = (24 - 10 * m.skill) + 9;
-  const [lx, ly] = [s.x + s.vx * late, s.y + s.vy * late];
-  const from = Math.min(Math.hypot(lx - p.x, ly - p.y), Math.hypot(s.x - p.x, s.y - p.y));
-  const care = reach + UNIT * (0.35 + 0.5 * m.skill + ((m.roll(201) - 100) / 100) * 1.5 * (1 - m.skill));
+  // Stops when the light will be on them by the time they have. The better, the finer: a good one runs up to its very edge, and
+  // off again the moment it goes the other way; a weak one misjudges it both ways, and is slow to see it go.
+  const late = 13 + 9 * (1 - m.skill);
+  const reached = (at: number): number => Math.hypot(s.x + s.vx * at - p.x - p.vx * Math.min(at, 9) * 0.6, s.y + s.vy * at - p.y);
+  const from = Math.min(reached(0), reached(late / 2), reached(late));
+  if (m.tick % 30 === 0) m.note["eye"] = ((m.roll(201) - 100) / 100) * 2.2 * (1 - m.skill);
+  const care = reach + UNIT * (0.15 + (m.note["eye"] ?? 0) + 0.5 * (1 - m.skill));
   return { x: 0, y: 0, held: from > care || !!s.swap };
 };
 
@@ -450,4 +461,140 @@ export const upPlay: Play<UpState> = (s, seat, m) => {
     m.note["to"] = m.roll(100) < m.skill * 80 && s.go ? poor : m.roll(100) < 55 ? m.note["fav"]! : m.roll(2) ? well : Math.max(0, me.lift);
   }
   return { ...still, pick: 1 + m.note["to"]! };
+};
+
+/** The chances of 0, 1, 2… out of `n` dice that each count with chance `p`. */
+function odds(n: number, p: number): number[] {
+  const out = [(1 - p) ** n];
+  for (let i = 0; i < n; i++) out.push((out[i]! * (n - i) * p) / ((i + 1) * (1 - p)));
+  return out;
+}
+/** Knows only its own dice. It reckons the rest by the odds, a good one nearly rightly, and believes a bid a little. */
+export const bluffPlay: Play<BluffState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  const still = { x: 0, y: 0, held: false };
+  const own = m.own.map((v) => v + 1);
+  const all = diceOut(s);
+  const has = (face: number): number => own.filter((d) => counts(d, face)).length;
+  const noise = 0.34 - 0.33 * m.skill;
+  const off = (): number => ((m.roll(2_001) - 1_000) / 1_000) * noise;
+  // A beginner forgets how much the bolts add to everybody else's dice.
+  const like = 1 / 3 - 0.11 * (1 - m.skill);
+  // A good player listens: whoever has bid on a number probably has some, and has fewer of the others.
+  if (s.bid && (m.note["heard"] !== s.hand * 1_000 + s.bid[0] * 10 + s.bid[1])) Object.assign(m.note, { heard: s.hand * 1_000 + s.bid[0] * 10 + s.bid[1], [`said${s.bidder}`]: s.hand * 10 + s.bid[1] });
+  /** The chance that there are `count` of a face: its own, and the rest by the odds. */
+  const least = (face: number, count: number): number => {
+    let rest = [1];
+    s.seats.forEach((q, i) => {
+      if (!q?.cup || i === seat) return;
+      const said = m.note[`said${i}`] ?? -1;
+      const theirs = odds(q.cup, Math.min(0.85, like + (Math.floor(said / 10) === s.hand ? m.skill * (said % 10 === face ? 0.9 / (q.cup + 1) : -0.06) : 0)));
+      const both = Array<number>(rest.length + q.cup).fill(0);
+      rest.forEach((x, j) => theirs.forEach((y, k) => (both[j + k]! += x * y)));
+      rest = both;
+    });
+    return rest.slice(Math.max(0, count - has(face))).reduce((x, y) => x + y, 0);
+  };
+  if (s.part === 3 && maySide(s, seat)) {
+    if (m.note["sided"] !== s.hand) Object.assign(m.note, { sided: s.hand, side: least(s.bid![1], s.bid![0]) + off() > 0.5 ? BLUFF_SAY.holds : BLUFF_SAY.liar, sideAt: m.tick + 25 + m.roll(110) });
+    const t = m.tick - m.note["sideAt"]!;
+    return { ...still, pick: m.note["side"]!, held: t > 0 && t < 20 };
+  }
+  if (s.part !== 2 || s.spot !== seat || !p.cup || !own.length) return still;
+  const key = s.hand * 1_000 + (s.bid ? s.bid[0] * 10 + s.bid[1] : 0);
+  if (m.note["turn"] !== key) Object.assign(m.note, { turn: key, at: m.tick + 70 + m.roll(170), pick: 0 });
+  const t = m.tick - m.note["at"]!;
+  if (t < 0) return still;
+  if (!m.note["pick"]) {
+    const faces = [2, 3, 4, 5, 6];
+    let best: Bid = [1, 2];
+    if (!s.bid) {
+      // Opens on its best face, or now and then on one it hasn't got, about as high as is safe.
+      const like = faces.map((f) => has(f) + m.roll(300) / 1_000);
+      const face = m.roll(100) < 14 * m.skill ? 2 + m.roll(5) : faces[like.indexOf(Math.max(...like))]!;
+      let n = 1;
+      while (n < all && least(face, n + 1) + off() / 2 > 0.6 + m.roll(20) / 100) n++;
+      best = [n, face];
+      m.note["pick"] = BLUFF_SAY.bid;
+    } else {
+      const lie = 1 - least(s.bid[1], s.bid[0]) + off();
+      let worth = -1;
+      for (const face of faces)
+        for (let c = fewest(s.bid, face), k = 0; c <= all && k < 2; c++, k++) {
+          const w = (least(face, c) + off()) * 0.7 + 0.12;
+          if (w > worth) [worth, best] = [w, [c, face]];
+        }
+      m.note["pick"] = s.last || lie > worth ? BLUFF_SAY.lie : BLUFF_SAY.bid;
+    }
+    const pad = bidPad(...best);
+    Object.assign(m.note, { px: pad.x, py: pad.y });
+  }
+  return { x: m.note["px"]!, y: m.note["py"]!, pick: m.note["pick"]!, held: t % 50 > 6 && t % 50 < 26 };
+};
+
+/**
+ * Isn't told which figure it is, as nobody is. It holds its stick one way, watches the TV for who turns that way, and only then makes
+ * for its lamps, a good one for those that are dark and have company; it watches the lamps that glow for who was by them. A weak one sees less, and presses on a whim.
+ */
+export const decoyPlay: Play<DecoyState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  const tv = m.tv as DecoyState | null;
+  const n = m.note;
+  const still = { x: 0, y: 0, held: false };
+  if (s.part >= 2 || p.out) {
+    for (const k of Object.keys(n)) delete n[k];
+    return still;
+  }
+  if ((n["till"] ?? 0) <= m.tick) Object.assign(n, { way: m.roll(65_536), held: m.tick, till: m.tick + 70 + m.roll(50) });
+  const push = (way: number): { x: number; y: number } => ({ x: Math.round(Math.cos((way / 65_536) * Math.PI * 2) * 16), y: Math.round(Math.sin((way / 65_536) * Math.PI * 2) * 16) });
+  if (!tv?.x.length) return { ...push(n["way"]!), held: false };
+  const count = tv.x.length;
+  const turn = (a: number, b: number): number => Math.abs(((((b - a + 32_768) % 65_536) + 65_536) % 65_536) - 32_768);
+  // Who is going the way the stick has been held for a while?
+  const posts = postsOf(tv.n);
+  const gap = 9_000 - 5_000 * m.skill;
+  if (m.tick - n["held"]! > 46 + 16 * (1 - m.skill) && m.tick - (n["saw"] ?? 0) >= 8) {
+    n["saw"] = m.tick;
+    for (let i = 0; i < count; i++) {
+      // Nobody watches everybody at once.
+      if (m.roll(1_000) > 350 + 620 * m.skill) continue;
+      n[`e${i}`] = Math.max(-4, Math.min(9, (n[`e${i}`] ?? 0) + (turn(tv.a[i]!, n["way"]!) < gap ? 1 : -2)));
+    }
+  }
+  // Who was by a lamp as it lit up?
+  tv.lit.forEach((t, k) => {
+    if (t <= (n[`l${k}`] ?? 0)) return void (n[`l${k}`] = t);
+    n[`l${k}`] = t;
+    // A weak one was looking elsewhere.
+    if (m.roll(1_000) > 250 + 750 * m.skill) return;
+    const by = tv.x.flatMap((x, i) => (Math.hypot(x - posts[k]![0], tv.y[i]! - posts[k]![1]) < DECOY.touch * 1.15 ? [i] : []));
+    for (const i of by) n[`u${i}`] = (n[`u${i}`] ?? 0) + 1 / by.length;
+  });
+  const order = Array.from({ length: count }, (_, i) => i).sort((a, b) => (n[`e${b}`] ?? 0) - (n[`e${a}`] ?? 0));
+  const [me, other] = [order[0]!, order[1]!];
+  const sure = (n[`e${me}`] ?? 0) >= 4 && (n[`e${me}`] ?? 0) - (n[`e${other}`] ?? 0) >= 2;
+  if (!sure) {
+    // Another way, so that those who only happened to go the same one drop out.
+    if (m.tick - n["held"]! > 100) Object.assign(n, { way: (n["way"]! + 16_384 + m.roll(32_768)) % 65_536, held: m.tick, till: m.tick + 130 });
+    const whim = s.part === 1 && !p.ready && m.skill < 0.3 && m.roll(160) === 0;
+    return { ...push(n["way"]!), held: whim };
+  }
+  const [x, y] = [tv.x[me]!, tv.y[me]!];
+  const want = posts.flatMap(([px, py], k) => ((p.lamps >> k) & 1 ? [] : [[px, py, Math.hypot(px - x, py - y) + m.skill * (2 * Math.max(0, tv.lit[k]! * DECOY.march - Math.hypot(px - x, py - y)) - 500 * Math.min(3, tv.x.filter((ox, i) => i !== me && Math.hypot(ox - px, tv.y[i]! - py) < DECOY.touch * 1.15).length))] as const])).sort((a, b) => a[2] - b[2])[0];
+  if (want && m.tick - n["held"]! > 62) {
+    // Steers round whatever lamp stands between, and a good one not too straight.
+    const way = Math.round((Math.atan2(want[1] - y, want[0] - x) / (Math.PI * 2)) * 65_536) + (m.roll(2) ? 1 : -1) * Math.round(m.skill * 1_500) + (Math.hypot(want[0] - x, want[1] - y) < FINE * 2.2 ? 0 : m.roll(3_000) - 1_500);
+    Object.assign(n, { way: ((way % 65_536) + 65_536) % 65_536, held: m.tick, till: m.tick + 200 });
+  }
+  let held = false;
+  if (s.part === 1 && !p.ready) {
+    const near = tv.x.flatMap((ox, i) => {
+      const d = Math.hypot(ox - x, tv.y[i]! - y);
+      const at = Math.round((Math.atan2(tv.y[i]! - y, ox - x) / (Math.PI * 2)) * 65_536);
+      return i !== me && d < DECOY.reach * 0.95 && turn(tv.a[me]!, at) < DECOY.wide * 0.9 ? [[i, d] as const] : [];
+    }).sort((a, b) => a[1] - b[1])[0];
+    const doubt = near ? (n[`u${near[0]}`] ?? 0) : 0;
+    held = !!near && (doubt > 0.42 + m.skill * (16 - tv.n) * 0.022 || (m.skill < 0.4 && m.roll(140) === 0));
+  }
+  return { ...push(n["way"]!), held };
 };

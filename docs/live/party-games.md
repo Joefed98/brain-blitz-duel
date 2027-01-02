@@ -1,12 +1,14 @@
 # The TV party games (2 January 2027)
 
-A whole room, 3 to 16 players, on one field on the television, each steering their own figure from their phone. Thirteen are built.
+A whole room, 3 to 16 players, on one field on the television, each steering their own figure from their phone. Fifteen are built.
 **Every one is off in the repo.** Nothing here has been tried on a real TV or a real phone.
 
 Signed pictures: `claude/party-tv-mockups-dec27` (fourteen games) and `claude/party-games-mockups-dec24` (the older eight and their
 rules). Neither is merged. How the live server works: `server-plan.md` section 12. This page is what the party games add to it.
 
 ## The games
+
+The first thirteen were played again and judged on 2 January, and three were fixed: `party-games/review-jan2.md`.
 
 In the order they were built. Off Balance is the pilot and Ring Out the second, as asked. After that each one needed one new shared
 piece and was easier for the last, and the games a stranger understands quickest came first.
@@ -17,7 +19,7 @@ piece and was easier for the last, and the games a stranger understands quickest
 | Ring Out | `ringout` | Hold, let go, and shove them off the edge. | Held presses, shoves, a floor that falls away |
 | Join the Storm | `joinstorm` | Get off the red before the bolt lands on it. | Being out is a job, and a way back in |
 | Jump Start | `jumpstart` | Tap to jump the red arm. Hold to duck the amber one. | Timing with one thumb, lamps, forgiving the TV's delay |
-| Hot Potato | `hotpotato` | Throw the core to somebody else before it goes off. | Aiming at people, more cores for more players |
+| Hot Potato | `hotpotato` | Throw the core to somebody else before it goes off. It goes white first: hold on, and their lamp is yours. | Aiming at people, more cores for more players |
 | Last Floor | `lastfloor` | Every stone you step off sinks. Be the last one dry. | A floor of pieces that remember |
 | Brink | `brink` | Slide, and stop as near the edge as you dare. | Pull back and let go |
 | Gold Grab | `goldgrab` | Grab the gold and get out before the doors shut. | Carrying, barging, raids |
@@ -26,12 +28,21 @@ piece and was easier for the last, and the games a stranger understands quickest
 | Blast Maze | `blastmaze` | Drop a bomb and get round the corner. | Walls, squares, things to find |
 | Spitfire | `spitfire` | Get behind a rival and lift your thumb to fire. | Two players to one figure |
 | Going Up | `goingup` | Four lifts. The emptiest climbs highest. | A choice nobody else can see |
+| Bluff | `bluff` | Raise the bid, or say they're lying. Everybody else backs a side. | Secrets: dice only their owner is sent |
+| Decoys | `decoys` | A hall of Captains all alike. Find yourself, touch five posts, and don't look like a player. | A secret kept from its own player, and a crowd in one draw |
+
+**Secrets.** Bluff and Decoys use the live server's own way of keeping one (`server-plan.md` section 24). A phone in Bluff is sent its own dice and
+nobody else's, and the TV none. A phone in Decoys isn't sent the hall at all: where everybody is, which figure is theirs and who has how many
+lamps are only on the TV, and the TV isn't told who is who. Both show everything when the cups come off or somebody is found. The dice and the
+hall are drawn by the server as they are needed and written in the record, so the app replays the same match. A game that hides who is ahead says so
+(`hush` in the kit), and then the room's running order reads nought for everybody until it may be told.
+
+**The crowd** in Decoys (`src/lib/three/party/marchers.ts`) is up to 48 Captains in one draw, baked from the signed model. A new cast needs its own
+bake there as well as its figures.
 
 **Not built**
 
-- **Bluff** and **Decoys** (both signed 27 December) depend on one player knowing what the others must not. The live server can keep
-  a secret since 2 January (`server-plan.md` section 24, with toy games to copy from). Neither game is built on it yet.
-- **Roll Over** and **Live Wire** were in the eight of 24 December and not in the fourteen of 27 December.
+- **Roll Over** and **Live Wire** (only in the eight of 24 December) are not wanted (Joe, 2 January).
 
 Going Up is the one game with no skill in it, as signed ("a grandparent can beat a gamer").
 
@@ -105,7 +116,7 @@ The build for Joe's own rooms (`JOULZ_LIVE_HOSTS=1`, `docs/live/go-live.md`) has
 
 Run `party-rooms-worker-check` two or three games at a time: every room has its own server object and plays in real time.
 
-Tools, not checks: `scripts/party/tune.ts` and `skill.ts` (how a game goes over many matches), `where.ts`, `clips.ts`, `stills.ts`, `portraits.ts`,
+Tools, not checks: `scripts/party/judge.ts` (is it funny, does skill show, can the last come back, for every game and size), `tune.ts` and `skill.ts` (how a game goes over many matches), `where.ts`, `clips.ts`, `stills.ts`, `portraits.ts`,
 `theatre/shots.ts` (any moment of a match, as a picture).
 
 ## What a local run cannot prove
@@ -120,4 +131,5 @@ Tools, not checks: `scripts/party/tune.ts` and `skill.ts` (how a game goes over 
 
 - Hot Potato's hidden time left is in the field every phone holds. The app never shows it, but an altered phone could read it.
 - Going Up's choices reach the other phones only while the doors are shutting, 1.3 seconds in which nobody can change theirs.
+- Decoys can't be played from a phone alone, by design: it needs the TV in sight.
 - The names haven't been searched. Joe's adviser should clear them before anything is public, Spitfire first.

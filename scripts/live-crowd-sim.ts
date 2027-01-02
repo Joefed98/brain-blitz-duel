@@ -18,6 +18,8 @@ import { SIM_ROOM, SIM_SECRET, simRandom, type Link } from "./live-field-sim";
 export interface CrowdBot<S extends { tick: number }> {
   readonly phone: CrowdPhone<S>;
   frame(now: number): void;
+  /** Given the TV of the room, when there is one: for a game whose phones are not sent the field. */
+  watches?(tv: CrowdPhone<S>): void;
 }
 
 export function crowdTicket<S extends { tick: number }>(game: CrowdGame<S>, seed: number, setup: CrowdSetup, over: Partial<CrowdTicket>, secret = SIM_SECRET): Promise<string> {
@@ -94,6 +96,7 @@ export async function playCrowd<S extends { tick: number }>(m: SimCrowd<S>): Pro
     crowdTicket(m.game, m.seed, m.setup, { slot: 0, role: "tv", slots: known }, m.secret),
   ]);
   const tv = m.tvAt === undefined ? null : new CrowdPhone(m.game);
+  if (tv) for (const b of m.bots) b.watches?.(tv);
   const screens = [...m.bots.map((b) => b.phone), ...(tv ? [tv] : [])];
   const counts = { in: 0, out: 0, outChars: 0, written: 0, alarms: 0, joins: 0, ms: 0, hostMs: 0, worstFrame: 0, worstStart: 0, worstTick: 0 };
   const conn = screens.map(() => false);

@@ -440,3 +440,44 @@ export function podium(kit: SceneKit, winners: readonly number[], seat: number, 
   kit.who(seat, { x: x + (i - (winners.length - 1) / 2) * 1.75 * size, z, y: y + (1 - t) ** 2 * 8, ground: y, pose: t < 1 ? "jump" : "proud", size, lifted: t < 0.92, face: Math.PI / 2, ...more });
   return true;
 }
+
+/** A lamp somebody has won: it flies from whoever lost it to whoever has it now, so that everybody sees where it went. */
+export function lampFlight(kit: SceneKit, size: number): { give(from: Vec3, seat: number): void; won(seat: number): boolean; draw(home: (seat: number) => Vec3 | null): void } {
+  const MS = 800;
+  const shape = new BoxGeometry(0.95 * size, 0.36 * size, 0.5 * size);
+  const flights = Array.from({ length: 6 }, () => {
+    const mesh = new Mesh(shape, new MeshBasicMaterial({ color: WHITE, toneMapped: false }));
+    mesh.visible = false;
+    kit.scene.add(mesh);
+    return { mesh, from: [0, 0, 0] as Vec3, seat: -1, born: 0 };
+  });
+  const landed = new Map<number, number>();
+  let next = 0;
+  return {
+    give(from, seat) {
+      const f = flights[next++ % flights.length]!;
+      Object.assign(f, { from, seat, born: kit.time });
+      f.mesh.material.color.set(kit.ink(seat));
+    },
+    won: (seat) => kit.time - (landed.get(seat) ?? -1e9) < 1_100,
+    draw(home) {
+      for (const f of flights) {
+        const to = f.seat >= 0 ? home(f.seat) : null;
+        f.mesh.visible = !!to;
+        if (!to) {
+          f.seat = -1;
+          continue;
+        }
+        const t = Math.min(1, (kit.time - f.born) / MS);
+        const ease = t * t * (3 - 2 * t);
+        f.mesh.position.set(lerp(f.from[0], to[0], ease), lerp(f.from[1], to[1], ease) + Math.sin(t * Math.PI) * 3.4, lerp(f.from[2], to[2], ease));
+        f.mesh.rotation.set(kit.time / 130, kit.time / 190, 0);
+        if (t < 1) continue;
+        kit.burst(to, { ink: kit.ink(f.seat), n: 20, speed: 5, up: 7, size: 0.16 });
+        kit.star(to, 1.1, kit.ink(f.seat));
+        landed.set(f.seat, kit.time);
+        f.seat = -1;
+      }
+    },
+  };
+}

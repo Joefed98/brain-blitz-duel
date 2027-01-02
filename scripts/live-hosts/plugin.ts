@@ -33,6 +33,8 @@ export const HOSTS_SWITCHES: Readonly<Record<string, string>> = {
   "src/config/partyDeadStillConfig.ts": "PARTY_DEAD_STILL_ENABLED",
   "src/config/partyDeflectConfig.ts": "PARTY_DEFLECT_ENABLED",
   "src/config/partyGoingUpConfig.ts": "PARTY_GOING_UP_ENABLED",
+  "src/config/partyBluffConfig.ts": "PARTY_BLUFF_ENABLED",
+  "src/config/partyDecoysConfig.ts": "PARTY_DECOYS_ENABLED",
   "src/config/partyGoldGrabConfig.ts": "PARTY_GOLD_GRAB_ENABLED",
   "src/config/partyHotPotatoConfig.ts": "PARTY_HOT_POTATO_ENABLED",
   "src/config/partyJumpStartConfig.ts": "PARTY_JUMP_START_ENABLED",
