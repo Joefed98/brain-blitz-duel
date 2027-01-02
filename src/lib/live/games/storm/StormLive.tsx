@@ -88,11 +88,11 @@ export default function StormLive({ seat, state, mySlot, people, head, final, on
       }
       const next = words.read(line.current, view, now);
       show(next);
-      const frame = action.frame(view ?? { mine: EMPTY.seats[0], theirs: EMPTY.seats[1], tick: 0 }, now, { still, running: view !== null && next.mode === "play" });
+      const frame = action.frame(view ?? { mine: EMPTY.seats[0], theirs: EMPTY.seats[1], tick: 0 }, now, { still, running: view !== null && next.mode === "play", rival: rival.name });
       reportArcadeTick(view ? Math.max(0, view.tick) : 0);
       return (ctx, size) => drawStormLiveArena(ctx, view ? frame : { ...frame, other: null }, size);
     };
-  }, [phone, words]);
+  }, [phone, words, rival.name]);
 
   const at = (event: React.PointerEvent<HTMLCanvasElement>): { x: number; y: number } | null => {
     const box = wrap.current?.getBoundingClientRect();

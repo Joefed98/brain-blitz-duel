@@ -102,16 +102,16 @@ const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "lib/duel/du
 const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "components/tv/versus/TvVersus.tsx: live/field/game", "components/tv/versus/TvVersus.tsx: live/field/games", "components/tv/versus/TvVersus.tsx: live/field/phone", "components/tv/versus/TvVersus.tsx: live/field/watch", "components/tv/versus/TvVersusResult.tsx: live/field/round", "components/tv/versus/TvVersusResult.tsx: live/games/rally/Story", "components/tv/versus/TvVersusResult.tsx: live/games/rally/match", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "lib/tv/tv.functions.ts: config/liveFieldConfig", "lib/tv/tv.functions.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/round", "lib/tv/tv.server.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/ticket.server", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
 ```
 
-**F. Waits for your yes.** `scripts/live-field-check.ts`, the same list as C and E. The TV's result screen no longer reads Rally's files itself (each game now brings its
-own line and chart), so two entries come off. Nothing is added. Until you say yes, `live-field-check` fails on this one line.
+**F. Done.** Approved on 2 January and changed exactly so. `scripts/live-field-check.ts`, the same list as C and E. The TV's result screen no longer reads Rally's files itself (each game now brings its
+own line and chart), so two entries come off. Nothing is added. 
 
 ```ts
 // taken off the list, nothing else changed
 "components/tv/versus/TvVersusResult.tsx: live/games/rally/Story", "components/tv/versus/TvVersusResult.tsx: live/games/rally/match",
 ```
 
-**G. Waits for your yes, 2 January.** Six checks say things that were true while only Rally could be dealt. Each new line was tried on a copy of its check, and the copy
-passes. Until you say yes these six fail, on these lines and no others. No limit changes. `live-gate-check` also keeps a record of how each game plays; the new games'
+**G. Done.** Approved on 2 January and changed exactly so. Six checks say things that were true while only Rally could be dealt. Each new line was tried on a copy of its check, and the copy
+passes. No limit changes. `live-gate-check` also keeps a record of how each game plays; the new games'
 records are added to it and none that was there is changed.
 
 `scripts/live-door-check.ts`. The build for your rooms now has six games in it, not Rally alone.
@@ -175,4 +175,19 @@ import { Curl2SimBot, CURL2_SKILLS } from "./live-curlchamp-v2-bots";
 check(answer.ok && same(answer.versus, { game: mine!.type, rev: mine!.rev }) && !TV_GAMES[key], `${name}: a TV is told of it, and has no picture for it yet`);
 // new
   check(answer.ok && same(answer.versus, { game: mine!.type, rev: mine!.rev }) && !!TV_GAMES[key], `${name}: a TV is told of it, and has its picture`);
+```
+
+**H. Done.** Approved on 2 January and changed exactly so. `scripts/live-bundle-check.ts` holds the live server under 100 files and 200 KiB zipped. This branch passes, at 78
+files and 118 KiB. With the races added it is at 99 files and 197 KiB, so the new versus games and the party games will not fit. Both limits are
+our own: Cloudflare's is 64 MiB, and the size costs nothing. The checks beside them, which stop a package, a screen or a timer getting in, stay as they are.
+
+```ts
+// old
+check(files.length < 100, `${files.length} source files in its graph (budget 100)`);
+// new
+check(files.length < 250, `${files.length} source files in its graph (budget 250)`);
+// old
+check(bytes > 10_000 && gz < 200 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 200 KiB gzipped)`);
+// new
+check(bytes > 10_000 && gz < 500 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 500 KiB gzipped)`);
 ```

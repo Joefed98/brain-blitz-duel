@@ -150,9 +150,14 @@ export function stormLiveWith(T: StormLiveTuning): FieldGame<StormLiveState> {
       const tick = s.tick + 1;
       const a = turn(s.seats[0], inputs[0] ?? null, tick);
       const b = turn(s.seats[1], inputs[1] ?? null, tick);
-      // Nobody out of a storm is sent anything.
-      const gets = (seat: StormSeat, n: number, from: number): StormSeat => (n && seatIn(seat) ? { ...seat, lane: attackComes(seat.lane, n, from, tick) } : seat);
-      return { tick, seats: [gets(a.seat, b.send, 1), gets(b.seat, a.send, 0)] };
+      // Nobody out of a storm is sent anything, and what had nobody to go to was never sent.
+      const after = (me: typeof a, other: typeof a, from: number): StormSeat => {
+        let { lane } = me.seat;
+        if (me.send && !seatIn(other.seat)) lane = { ...lane, sent: lane.sent - me.send };
+        if (other.send && seatIn(me.seat)) lane = attackComes(lane, other.send, from, tick);
+        return lane === me.seat.lane ? me.seat : { ...me.seat, lane };
+      };
+      return { tick, seats: [after(a, b, 1), after(b, a, 0)] };
     },
     isOver: (s) => s.seats.every((p) => p.run.ended !== 0),
     // The Storm's own points, then who lasted longer over the three storms, then a draw.

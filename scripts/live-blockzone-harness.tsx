@@ -1,33 +1,39 @@
 /** The page behind live-blockzone-screen-check and its compare sheets (live-bench-page.ts): the two players of a live Blockzone, scripted. */
 import { BF_INPUT_DROP, BF_INPUT_HOLD, BF_INPUT_MOVE, BF_INPUT_TURN } from "../src/lib/arcade/blockfall";
 import { blockzoneLayout } from "../src/lib/arcade/blockzoneNeon.renderer";
-import { BLOCKZONE_TRADE, blockzoneTradeGame, type BlockzoneTradeState } from "../src/lib/live/games/blockzone/trade";
+import { BLOCKZONE_TRADE, blockzoneTradeGame, blockzoneTradeWith, type BlockzoneTradeState } from "../src/lib/live/games/blockzone/trade";
 import { BOT_SHARP, BOT_SLOW, BOT_STEADY, BotThumb, type Press } from "./live-blockzone-bot";
 import { liveBenchPage, type LiveScene } from "./live-bench-page";
 
-/** How one plays: as the bots do, dropping piece on piece until the well is full, the same as the other and clearing nothing until extra time, or not at all. */
+/** How one plays: as the bots do, dropping piece on piece until the well is full, touching nothing until extra time, or not at all. */
 export type Hand = "sharp" | "steady" | "slow" | "stack" | "level" | "none";
 export interface BlockzoneScene extends LiveScene {
   me: Hand;
   them: Hand;
   /** From this tick a "stack" hand starts; until then it plays as "steady". */
   stackFrom?: number;
+  /** The match's clock (90 by default). */
+  seconds?: number;
 }
-const SKILLS = { sharp: BOT_SHARP, steady: BOT_STEADY, slow: BOT_SLOW, stack: BOT_STEADY, level: { react: 130, gap: 8, slips: 0, fours: true, never: true }, none: BOT_SLOW };
+const SKILLS = { sharp: BOT_SHARP, steady: BOT_STEADY, slow: BOT_SLOW, stack: BOT_STEADY, level: BOT_SHARP, none: BOT_SLOW };
+// A match with a short clock, so that two who touch nothing are still level when it runs out. Every screen reads these same two objects.
+const short = (window as unknown as { __blockzone?: { scene?: BlockzoneScene } }).__blockzone?.scene?.seconds;
+if (short) {
+  BLOCKZONE_TRADE.seconds = short;
+  Object.assign(blockzoneTradeGame, blockzoneTradeWith(BLOCKZONE_TRADE));
+}
 const FULL = BLOCKZONE_TRADE.seconds * 60;
 
 /** One press at most for each tick of this player's own well. */
 function hand(how: Hand, seed: number, from: number): (s: BlockzoneTradeState, seat: 0 | 1) => Press | null {
-  // Two "level" players make the same plan from the same well, so neither is ever ahead.
-  const thumb = new BotThumb(how === "level" ? 1 : seed, SKILLS[how]);
-  const after = new BotThumb(seed, BOT_SHARP);
+  const thumb = new BotThumb(seed, SKILLS[how]);
   let tick = 0;
   return (s, seat) => {
     const { well } = s.seats[seat];
-    if (how === "none" || s.tick <= tick || well.ended) return null;
+    if (how === "none" || (how === "level" && s.tick <= FULL) || s.tick <= tick || well.ended) return null;
     tick = s.tick;
     if (how === "stack" && tick >= from) return tick % 14 === 0 && !well.chain ? { k: BF_INPUT_DROP, a: 0 } : null;
-    return (how === "level" && tick > FULL ? after : thumb).press(well, tick);
+    return thumb.press(well, tick);
   };
 }
 /** A press as a finger makes it on the page's own well: a drag across, a tap, a flick down, a tap on the mark or the box. */

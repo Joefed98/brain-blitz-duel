@@ -29,7 +29,9 @@ try {
       const show = CURL_SHOWS[name]();
       const { page, context, errors } = await openCurl(browser, bench.origin, show.scene, { ...size, scale: 1 });
       const missed = await walk(page, show, async ({ n }, seen) => {
-        await page.waitForTimeout(700);
+        // The drawing's moment: the last stone, on its way.
+        if (n === 23) for (let i = 0; i < 14; i++) await page.getByRole("button", { name: "The next stone" }).click();
+        await page.waitForTimeout(n === 23 ? 9_000 : 700);
         await page.screenshot({ path: `${out}/${size.w}/k-${String(n).padStart(2, "0")}.png` });
         console.log(size.w, n, seen.mode, seen.say);
       }, Number(arg("fast") ?? 2));
