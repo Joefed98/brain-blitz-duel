@@ -6,7 +6,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 
 export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   alleyroll: "6da44391bc",
-  balance: "aafe889af3",
+  balance: "1827bd48e6",
   balltrack: "7a46721672",
   bastion: "5bd17d4f64",
   beat: "7a7d0d0ac8",
@@ -152,7 +152,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
 
 /** The active games' larger tile (public/tiles-416/<type>.webp, 416 px), never kept offline, and its content hash. */
 export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
-  balance: "e3c86090fb",
+  balance: "6a4ba2fddf",
   balltrack: "9931287c24",
   bastion: "5f4b1a8134",
   beat: "6d5f269107",
