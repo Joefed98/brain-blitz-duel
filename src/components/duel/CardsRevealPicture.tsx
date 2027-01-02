@@ -17,9 +17,9 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { drawFreecell, fcColStep, FC_BTN_ROW_Y, FC_COL_H, FC_COL_Y, FC_WORLD_W } from "@/lib/arcade/cards/freecell.renderer";
 import { fcSignedLayout } from "@/lib/arcade/cards/freecellSigned.renderer";
 import { SIGNED_W } from "@/lib/arcade/cards/signedDeck.renderer";
-import { FC_REV_COSTS, fcCardsOf } from "@/lib/arcade/cards/freecell";
+import { fcCardsOf, isFcCosts } from "@/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "@/lib/levels/levels";
-import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
+import { isSummitPark, TP_REV_PLAN } from "@/lib/arcade/cards/tripeaks";
 import { drawTripeaks, TP_PILE_H, TP_PILE_Y, TP_WORLD_W } from "@/lib/arcade/cards/tripeaks.renderer";
 import { drawPyramid, PY_PILE_H, PY_PILE_Y, PY_WORLD_W } from "@/lib/arcade/cards/pyramid.renderer";
 import { pyCardsOf, pyPairsFullOf } from "@/lib/arcade/cards/pyramid";
@@ -95,7 +95,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
       const s = r.state;
       const all = fcCardsOf(s);
       const longest = Math.max(1, ...s.cols.map((c) => c.length));
-      const signed = s.rev === FC_REV_COSTS ? fcSignedLayout(s, SIGNED_REVEAL_H, 1) : null;
+      const signed = isFcCosts(s.rev) ? fcSignedLayout(s, SIGNED_REVEAL_H, 1) : null;
       const bottom = signed ? signed.top + (longest - 1) * signed.signed!.step + signed.h + 10 : Math.min(FC_BTN_ROW_Y - 4, FC_COL_Y + (longest - 1) * fcColStep(longest) + FC_COL_H + 10);
       return {
         worldW: signed ? SIGNED_W : FC_WORLD_W,
@@ -105,7 +105,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
         facts: [
           { label: "Home", value: `${r.home}/${all}`, best: r.finished },
           { label: "Moves", value: `${r.moves} (par ${r.par})`, best: r.finished && r.moves <= r.par },
-          r.finished ? { label: "Time", value: secs(r.finishSeconds) } : puzzle.freecellRev === FC_REV_COSTS ? { label: "Left", value: `${all - r.home}` } : { label: "Sorted", value: `${r.sorted}` },
+          r.finished ? { label: "Time", value: secs(r.finishSeconds) } : isFcCosts(puzzle.freecellRev) ? { label: "Left", value: `${all - r.home}` } : { label: "Sorted", value: `${r.sorted}` },
         ],
         marks: { label: "Cards home", filled: r.home, of: all },
       };
@@ -115,7 +115,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
       const s = r.state;
       return {
         // tripeaksRev 8 on its signed table; a clear shows the finish's three mountains.
-        ...(puzzle.tripeaksRev === TP_REV_PARK
+        ...(isSummitPark(puzzle.tripeaksRev)
           ? { worldW: SIGNED_W, top: 6, bottom: SIGNED_REVEAL_H, draw: (ctx: CanvasRenderingContext2D) => drawTripeaks(ctx, s, { width: SIGNED_W, height: SIGNED_REVEAL_H }) }
           : {
               worldW: TP_WORLD_W,
@@ -127,8 +127,8 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
             }),
         facts: [
           { label: "Cleared", value: `${r.cleared}/28`, best: r.finished },
-          puzzle.tripeaksRev === TP_REV_PARK ? { label: "Park", value: ["Not used", "Played", "Still parked"][r.parked ?? 0]! } : { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
-          (puzzle.tripeaksRev ?? 1) >= 2 ? { label: "Stock", value: `${r.stockTurns} (par ${r.stockPar})`, best: r.finished && r.stockTurns <= r.stockPar } : { label: "Time", value: r.finished ? secs(r.finishSeconds) : "–" },
+          isSummitPark(puzzle.tripeaksRev) ? { label: "Park", value: ["Not used", "Played", "Still parked"][r.parked ?? 0]! } : { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
+          (puzzle.tripeaksRev ?? 1) >= 2 ? { label: "Stock", value: `${r.stockTurns} (${puzzle.tripeaksRev === TP_REV_PLAN ? "target" : "par"} ${r.stockPar})`, best: r.finished && r.stockTurns <= r.stockPar } : { label: "Time", value: r.finished ? secs(r.finishSeconds) : "–" },
         ],
         marks: { label: `Best run ${r.bestRun}`, filled: Math.min(10, r.bestRun), of: 10 },
       };

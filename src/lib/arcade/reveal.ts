@@ -28,9 +28,9 @@ import { stdLines } from "./arcadeStandard";
 import { psCoreFullFor } from "./cards/pokerSquares";
 import { fhCoreFullFor } from "./cards/fiveHands";
 import { curlStonesFor } from "./curling";
-import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK } from "./cards/tripeaks";
+import { isSummitPark, summitLevelOf, summitSeconds, TP_REV_PLAN } from "./cards/tripeaks";
 import { mahjongBridged, mahjongBridgesLeft, type MahjongState } from "./mahjong";
-import { fcCardsFor, fcCoreUnitsFor, FC_REV_COSTS, FC_V8_HOME_MAX, FC_V8_TABLE, fcPlayLevelOf } from "./cards/freecell";
+import { fcCardsFor, fcCoreUnitsFor, FC_REV_REACH, FC_V8_HOME_MAX, FC_V9_HOME_MAX, fcPlayLevelOf, fcPlayTable, isFcCosts } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
 import { rummyArrange, rummyCardPoints } from "./cards/rummy";
@@ -172,13 +172,13 @@ function mahjongBridges6(r: Run, m: MahjongState, s: number): ArcadeRevealData {
 
 /** Summit tripeaksRev 8 (22 Dec 2026): the longest run, the stock against par and the park; nothing for peak tops or speed. */
 function summitPark8(r: Run, s: number): ArcadeRevealData {
-  const seconds = SUMMIT_SECONDS[summitLevelOf(r["level"] as string | undefined)];
+  const seconds = summitSeconds(summitLevelOf(r["level"] as string | undefined), n(r, "tripeaksRev"));
   return {
     axis: { value: n(r, "cleared"), max: 28, label: "Cards cleared" },
     lines: [`${n(r, "cleared")} / 28 cleared → ${s}`],
     tiles: [
       { label: "Longest run", value: String(n(r, "bestRun")) },
-      { label: "Stock drawn", value: `${n(r, "stockTurns")} · par ${n(r, "stockPar")}` },
+      { label: "Stock drawn", value: `${n(r, "stockTurns")} · ${n(r, "tripeaksRev") === TP_REV_PLAN ? "target" : "par"} ${n(r, "stockPar")}` },
       { label: "Park", value: ["Not used", "Played", "Still parked"][n(r, "parked")] ?? "Not used" },
       { label: "Time", value: b(r, "finished") ? sec(n(r, "finishSeconds")) : "—" },
     ],
@@ -186,12 +186,13 @@ function summitPark8(r: Run, s: number): ArcadeRevealData {
   };
 }
 
-/** Free Cell freecellRev 8 (22 Dec 2026): cards home, then a finish's moves and time; nothing for sorted runs. */
+/** Free Cell freecellRev 8 and 9: cards home, then a finish's moves and time; nothing for sorted runs. */
 function freecellCosts(r: Run, s: number): ArcadeRevealData {
-  const cards = 4 * FC_V8_TABLE[fcPlayLevelOf(r["level"] as string | undefined)].topRank;
+  const rev = n(r, "freecellRev");
+  const cards = 4 * fcPlayTable(rev)[fcPlayLevelOf(r["level"] as string | undefined)].topRank;
   return {
     axis: { value: n(r, "home"), max: cards, label: "Cards home" },
-    lines: [`${n(r, "home")} of ${cards} home, up to ${FC_V8_HOME_MAX} points → ${s}`],
+    lines: [`${n(r, "home")} of ${cards} home, up to ${rev === FC_REV_REACH ? FC_V9_HOME_MAX : FC_V8_HOME_MAX} points → ${s}`],
     tiles: [
       { label: "Moves", value: `${n(r, "moves")} · par ${n(r, "par")}` },
       { label: "Undo and Reset", value: String(n(r, "undos") + n(r, "resets")) },
@@ -289,7 +290,7 @@ const BUILDERS: Record<string, Builder> = {
   // Outpost (Dec 2026): the waves held on the axis, the parts from the standard; outpostRev 2: the enemies destroyed.
   outpost: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 2 ? "Enemy points" : "Wave points", (q) => b(q, "finished"))(r, s),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
-  freecell: (r, s) => (n(r, "freecellRev") === FC_REV_COSTS ? freecellCosts(r, s) : {
+  freecell: (r, s) => (isFcCosts(n(r, "freecellRev")) ? freecellCosts(r, s) : {
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },
     // freecellRev 3: the core is full at FC_CORE_UNITS_V3 units (home 2 each, sorted 1 each), well before all 52;
     // freecellRev 4: the 40-card deal, full at FC_CORE_UNITS_V4.
@@ -303,7 +304,7 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "finished") ? "finish" : "time",
   }),
-  tripeaks: (r, s) => (n(r, "tripeaksRev") === TP_REV_PARK ? summitPark8(r, s) : {
+  tripeaks: (r, s) => (isSummitPark(n(r, "tripeaksRev")) ? summitPark8(r, s) : {
     axis: { value: n(r, "cleared"), max: 28, label: "Cards cleared" },
     lines: [`${n(r, "cleared")} / 28 cleared → ${s}`],
     tiles: [

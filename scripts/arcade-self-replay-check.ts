@@ -2009,6 +2009,10 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `onebolt/v3-${lv}`, interval: OB_CHECKPOINT_INTERVAL, game: oneboltGameFor(lv, 3), checkpoint: oneboltCheckpoint, mode: "events" as const, rate: 60, encode: encodeOneboltRun, replay: (seed: number, raw: string) => replayOneboltRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => onebolt3DealSeed(n, lv) })),
   // Gold Rush goldrushRev 4.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/size-${lv}`, game: goldrush2GameFor(lv, 4), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush4Run(seed, raw, lv), seedFor: (n: number) => GOLDRUSH4_DEALS[lv][n % GOLDRUSH4_DEALS[lv].length]! })),
+  // Summit tripeaksRev 9.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `tripeaks/plan-${level}`, game: summitParkGame(level, 9), checkpoint: tpCheckpoint, mode: "events" as const, rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 9, level) })),
+  // Free Cell freecellRev 9 (2 Jan 2027, the difficulty pass: deals a level apart, its own weights), each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `freecell/reach-${level}`, game: freecellV8Game(level, 9), checkpoint: fcCheckpoint, mode: "events" as const, rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 9, level) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

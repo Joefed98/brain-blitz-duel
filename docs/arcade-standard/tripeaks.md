@@ -1,6 +1,27 @@
-# Summit (`tripeaks`) on the arcade scoring standard (tripeaksRev 8, 22 Dec 2026; tripeaksRev 3, 7 Nov 2026; tripeaksRev 2, 3 Nov 2026; tripeaksRev 1, 30 Oct 2026)
+# Summit (`tripeaks`) on the arcade scoring standard (tripeaksRev 9, 2 Jan 2027; tripeaksRev 8, 22 Dec 2026; tripeaksRev 3, 7 Nov 2026; tripeaksRev 2, 3 Nov 2026; tripeaksRev 1, 30 Oct 2026)
 
-## tripeaksRev 8 (the park, 22 Dec 2026, `docs/gameplay/games/tripeaks.md`: what rooms deal)
+## tripeaksRev 9 (2 Jan 2027, the difficulty pass: what rooms deal)
+
+The play, the park and the peaks are tripeaksRev 8's. What changed makes looking ahead pay (`docs/arcade-difficulty-jan2027.md`): on
+tripeaksRev 8 a player who planned the stock and the park scored about what one who took the longest run in sight did.
+
+| Part | Max | How |
+| --- | --- | --- |
+| Cards cleared (core) | 112 | 4 a card; a parked card counts once it is played |
+| Longest run | 40 | 4 a card in the longest run, full at ten |
+| Stock target | 48 | a clear only: full at the target or fewer draws, 6 off for each draw over |
+
+- **Three stock cards are on show** (`SUMMIT9_SEEN`), the next to come lowest: enough to choose what to open for a card that is coming. It was one.
+- **The target** is the deal's fewest draws and 6, 6, 5 or 4 more (`SUMMIT9_SLACK`, Easy to Expert). Nobody plays the fewest without seeing
+  the whole stock, so the old par was out of reach on most deals.
+- **Clocks:** 90 / 60 / 50 / 40 s (were 90 / 60 / 45 / 32). The stock is still 23 / 23 / 18 / 14 cards.
+- **The deals** (`summitPlanDeals.data.ts`, `scripts/summit-plan-deals.ts`): the 120 of each level's 200 on which planning and not planning
+  end furthest apart. Each keeps its proved line, so each still reaches 200 through the server (arcade-difficulty-check tripeaks).
+- Pin `arcadePreDifficulty` deals tripeaksRev 8.
+
+@@TPTABLE@@
+
+## tripeaksRev 8 (the park, 22 Dec 2026, `docs/gameplay/games/tripeaks.md`)
 
 Three peaks of 28 cards. Play a card one higher or lower than the discard, changing direction freely; an Ace goes with a
 King and a Two on every level. No speed points, no Overcharge, no undo and no hints.

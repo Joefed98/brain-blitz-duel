@@ -895,10 +895,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // level's deals are proved clearable by cards-levels-check (banks re-solved, built deals proved by their witnesses).
   freecell: {
     levels: {
-      // freecellRev 8 (22 Dec 2026, FC_V8_TABLE): the lever is free cells 5 / 4 (Normal) / 3 / 2; one set of costs.
-      easy: { settings: { cards: 32, cells: 5, undo: "a move", hints: "practice", parFull: "par", speedFullS: 60 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      hard: { settings: { cards: 40, cells: 3, undo: "a move", hints: "practice", parFull: "par", speedFullS: 33 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      expert: { settings: { cards: 48, cells: 2, undo: "a move", hints: "practice", parFull: "par", speedFullS: 40, parMax: 38 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      // freecellRev 9 (2 Jan 2027, FC_V9_TABLE, FC_V9_SPEED_S): 28 / 36 (Normal) / 40 / 44 cards on 5 / 5 / 4 / 2 free cells.
+      easy: { settings: { cards: 28, cells: 5, undo: "a move", hints: "practice", parFull: "a quarter over par", speedFullS: 15 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      hard: { settings: { cards: 40, cells: 4, undo: "a move", hints: "practice", parFull: "a quarter over par", speedFullS: 36 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      expert: { settings: { cards: 44, cells: 2, undo: "a move", hints: "practice", parFull: "a quarter over par", speedFullS: 42, parMax: 36 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
     },
   },
   mahjong: {
@@ -912,10 +912,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   tripeaks: {
     levels: {
-      // tripeaksRev 8 (22 Dec 2026, SUMMIT_SECONDS, SUMMIT_DRAWS): the lever is seconds on the clock 90 / 60 (Normal) / 45 / 32; one park a game.
+      // tripeaksRev 9 (2 Jan 2027, SUMMIT9_SECONDS, SUMMIT_DRAWS): the lever is seconds on the clock 90 / 60 (Normal) / 50 / 40; one park a game.
       easy: { settings: { seconds: 90, stockTurns: 23, glow: true, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
-      hard: { settings: { seconds: 45, stockTurns: 18, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
-      expert: { settings: { seconds: 32, stockTurns: 14, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
+      hard: { settings: { seconds: 50, stockTurns: 18, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
+      expert: { settings: { seconds: 40, stockTurns: 14, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
     },
   },
   fivehands: {

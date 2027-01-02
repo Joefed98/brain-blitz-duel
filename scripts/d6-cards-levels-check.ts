@@ -121,9 +121,9 @@ console.log("1. The rules: the lever and figures, the registry, no hints on Hard
     const fhS = reg.fivehands!.levels[l]!.settings;
     check(fhS.guide === (l === "easy" ? "marked squares" : "none") && fhS.seconds === FH_DRAFT_SECONDS[l], `fivehands ${l}: the registry's guidance and clock match the sim`);
     const fcS = reg.freecell!.levels[l]!.settings;
-    check(fcS.cells === FC.FC_LEVEL_RULES_V6[l].cells && fcS.cards === 4 * FC.FC_LEVEL_RULES_V6[l].topRank && fcS.speedFullS === FC.FC_LEVEL_RULES_V6[l].speedFullS, `freecell ${l}: the registry's cells, cards and speed match the sim`);
+    check(fcS.cells === FC.FC_V9_TABLE[l].cells && fcS.cards === 4 * FC.FC_V9_TABLE[l].topRank && fcS.speedFullS === FC.FC_V9_SPEED_S[l][0], `freecell ${l}: the registry's cells, cards and speed match the sim`);
     const tpS = reg.tripeaks!.levels[l]!.settings;
-    check(tpS.seconds === TP.TP_LEVEL_RULES_V4[l].seconds && tpS.stockTurns === TP.TP_LEVEL_RULES_V4[l].stockTurns && tpS.speedFullS === undefined && tpS.glow === TP.TP_LEVEL_RULES_V4[l].glow, `tripeaks ${l}: the registry's clock, stock and glow match the sim`);
+    check(tpS.seconds === TP.SUMMIT9_SECONDS[l] && tpS.stockTurns === TP.TP_LEVEL_RULES_V4[l].stockTurns && tpS.speedFullS === undefined && tpS.glow === TP.TP_LEVEL_RULES_V4[l].glow, `tripeaks ${l}: the registry's clock, stock and glow match the sim`);
   }
 }
 

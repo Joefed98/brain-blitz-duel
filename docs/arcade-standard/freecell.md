@@ -1,6 +1,31 @@
-# Free Cell (`freecell`) on the arcade scoring standard (freecellRev 8, 22 Dec 2026; rev 5 7 Nov 2026; rev 4 3 Nov 2026; rev 3 1 Nov 2026; rev 2 31 Oct 2026; rev 1 30 Oct 2026)
+# Free Cell (`freecell`) on the arcade scoring standard (freecellRev 9, 2 Jan 2027; freecellRev 8, 22 Dec 2026; rev 5 7 Nov 2026; rev 4 3 Nov 2026; rev 3 1 Nov 2026; rev 2 31 Oct 2026; rev 1 30 Oct 2026)
 
-## freecellRev 8 (22 Dec 2026, `docs/gameplay/games/freecell.md`: what rooms deal)
+## freecellRev 9 (2 Jan 2027, the difficulty pass: what rooms deal)
+
+freecellRev 8's play, costs and 120 seconds, on deals a level apart, with a newcomer able to finish Easy
+(`docs/arcade-difficulty-jan2027.md`).
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Cards (Ace to) | 28 (7) | 36 (9) | 40 (10) | 44 (Jack) |
+| Free cells | 5 | 5 | 4 | 2 |
+| Par | 9 to 16 | 15 to 25 | Normal's of before | 24 to 36 |
+| Speed full by, nothing at (s) | 15, 60 | 28, 90 | 36, 85 | 42, 112 |
+| freecellRev 8: cards, cells | 32, 5 | 40, 4 | 40, 3 | 48, 2 |
+
+| Part | Max | How |
+| --- | --- | --- |
+| Cards home (core) | 90 | every card home alike |
+| Efficiency | 40 | a finish only: full in up to a quarter more moves than par, falling to nothing at one and a half times par |
+| Speed | 70 | a finish only, on the level's figures above |
+
+- **The deals:** `freecellDealsV9.data.ts` (`scripts/freecell-reach-bank.ts`, 120 a level, each solved on the start rooms play); Hard plays
+  Normal's 300 of before. Every one replays its stored line to 200 through the server (arcade-difficulty-check freecell).
+- Pin `arcadePreDifficulty` deals freecellRev 8.
+
+@@FCTABLE@@
+
+## freecellRev 8 (22 Dec 2026, `docs/gameplay/games/freecell.md`)
 
 The deals and the play are freecellRev 7's at every level (120 s; cards and free cells 32/5, 40/4, 40/3, 48/2). What changed
 is what things cost, and what pays:

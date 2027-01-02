@@ -9,7 +9,7 @@
  *   bun scripts/card-table-foot-check.ts
  */
 import { signedView, SIGNED_W, type SignedBox } from "../src/lib/arcade/cards/signedDeck.renderer";
-import { freecellGameAt, FC_REV_COSTS, type FcState } from "../src/lib/arcade/cards/freecell";
+import { freecellGameAt, FC_REV_DEALT, type FcState } from "../src/lib/arcade/cards/freecell";
 import { fcSignedButtons, fcSignedLayout } from "../src/lib/arcade/cards/freecellSigned.renderer";
 import { mahjongGameAt, mahjongLayoutFor, MAHJONG_REV_BRIDGES, MAHJONG_TWO_STACKS } from "../src/lib/arcade/mahjong";
 import { mahjongSignedButtons, mahjongSignedRect, mahjongSignedTable } from "../src/lib/arcade/cards/mahjongSigned.renderer";
@@ -42,7 +42,7 @@ for (const [w, h] of SCREENS) {
     ok(b.y >= 0 && b.x >= -1 && b.x + b.w <= SIGNED_W + 1, `${w}x${h} ${what}: runs off the table`);
   };
   for (const level of LEVELS) {
-    const fc = freecellGameAt(FC_REV_COSTS, level).init(7) as FcState;
+    const fc = freecellGameAt(FC_REV_DEALT, level).init(7) as FcState;
     // The longest column a table can hold too: a dealt one with a whole run on it.
     const long = { ...fc, cols: fc.cols.map((c, i) => (i ? c : [...c, ...c].slice(0, 14))) };
     for (const [name, state] of [["dealt", fc], ["a long column", long]] as const) {

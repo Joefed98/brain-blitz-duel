@@ -63,8 +63,8 @@ import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from
 import { RACING_REV_DEALT, RACING_V6_STD_SPEC } from "./racing";
 import { dealPinned } from "../duel/dealEra";
 import { logicDec22Live } from "../duel/logicDec22/live";
-import { FC_STD_SPEC_V6, FC_STD_SPEC, FC_REV_COSTS, FC_STD_SPEC_V8 } from "./cards/freecell";
-import { TP_OC_STD_SPEC, TP_STOCK_SPEC, SUMMIT_BAND_CURVE, SUMMIT_STD_SPEC, TP_REV_PARK } from "./cards/tripeaks";
+import { FC_STD_SPEC_V6, FC_STD_SPEC, FC_REV_DEALT, FC_STD_SPEC_V9 } from "./cards/freecell";
+import { TP_OC_STD_SPEC, TP_STOCK_SPEC, SUMMIT9_BAND_CURVE, SUMMIT9_STD_SPEC, TP_REV_DEALT } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_STD_SPEC } from "./cards/fiveHands";
 import { FH_REV_DRAFT, FH_STD_SPEC_V5 } from "./cards/fiveHandsDraft";
@@ -301,12 +301,13 @@ export const LIVE_BANDS = {
   // freecellRev 4 (3 Nov 2026): the 40-card deal (Ace to 10), cards 60 + par 50 + speed 90.
   // freecellRev 5 (7 Nov 2026): cards 105 to all 40 home + par 50 + speed 45.
   // freecellRev 8 (22 Dec 2026): cards home 130 + efficiency 50 + speed 20.
-  freecell: { field: "freecellRev", rev: FC_REV_COSTS, curve: stdCoreCurve(FC_STD_SPEC_V8), std: FC_STD_SPEC_V8, born: true },
+  freecell: { field: "freecellRev", rev: FC_REV_DEALT, curve: stdCoreCurve(FC_STD_SPEC_V9), std: FC_STD_SPEC_V9, born: true },
   // tripeaksRev 2 (3 Nov 2026): the stock par part, the parts re-fitted.
   // tripeaksRev 3 (7 Nov 2026): cards 105, speed 25 (half the speed moved onto the cards).
   // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's play and lines, one seeded 8 s window of double cards.
   // tripeaksRev 8 (22 Dec 2026, docs/gameplay/games/tripeaks.md): cards 140, longest run 30, stock par 30; no speed, no Overcharge.
-  tripeaks: { field: "tripeaksRev", rev: TP_REV_PARK, curve: SUMMIT_BAND_CURVE, std: SUMMIT_STD_SPEC, born: true },
+  // tripeaksRev 9 (2 Jan 2027, the difficulty pass): cards 112, longest run 40, the stock target 48.
+  tripeaks: { field: "tripeaksRev", rev: TP_REV_DEALT, curve: SUMMIT9_BAND_CURVE, std: SUMMIT9_STD_SPEC, born: true },
   // pokerSquaresRev 2 (Full House, 31 Oct 2026): the core full at the elite median.
   pokersquares: { field: "pokerSquaresRev", rev: PS_REV, curve: PS_V2_BAND_CURVE, std: PS_STD_SPEC, born: true },
   // Five Hands (31 Oct 2026): born on the arcade scoring standard at revision 1.

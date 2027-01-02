@@ -965,7 +965,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| All home | Get all 40 cards home. | Classic | Finish | line “Cards” = 105 of 105 |  | `freecell.all-home` |
+| All home | Get all 36 cards home. | Classic | Finish | line “Cards” = 105 of 105 |  | `freecell.all-home` |
 | By the book | Finish within an eighth over par. | Classic | Par | line “Par moves” = 50 of 50 |  | `freecell.by-the-book` |
 | Card sharp | Finish within 32 s. | Classic | Speed | line “Speed” = 45 of 45 | ● | `freecell.card-sharp` |
 

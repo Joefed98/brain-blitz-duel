@@ -4,10 +4,10 @@
  */
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 import {
-  fcCheckpoint, fcHomeCount, fcSortedCards, freecellGameFor, freecellLevelGame, freecellV8Game, fcPlayLevelOf, FC_REV_COSTS, type FcPlayLevel, FC_CHECKPOINT_INTERVAL, FC_CHECKPOINT_KEYS, type FcCheckpoint, type FcLevelName, type FcState,
+  fcCheckpoint, fcHomeCount, fcSortedCards, freecellGameFor, freecellLevelGame, freecellV8Game, fcPlayLevelOf, FC_REV_COSTS, isFcCosts, type FcPlayLevel, FC_CHECKPOINT_INTERVAL, FC_CHECKPOINT_KEYS, type FcCheckpoint, type FcLevelName, type FcState,
 } from "@/lib/arcade/cards/freecell";
 import {
-  tpCheckpoint, tripeaksGameFor, tripeaksLevelGame, tripeaksOcGame, TP_REV_OC, TP_CHECKPOINT_INTERVAL, TP_CHECKPOINT_KEYS, type TpCheckpoint, type TpState, summitLevelOf, summitParkGame, TP_REV_PARK, type SummitLevel,
+  tpCheckpoint, tripeaksGameFor, tripeaksLevelGame, tripeaksOcGame, TP_REV_OC, TP_CHECKPOINT_INTERVAL, TP_CHECKPOINT_KEYS, type TpCheckpoint, type TpState, summitLevelOf, summitParkGame, isSummitPark,
 } from "@/lib/arcade/cards/tripeaks";
 import {
   psCheckpoint, psTotals, pokerSquaresGameFor, PS_CHECKPOINT_INTERVAL, PS_CHECKPOINT_KEYS, type PsCheckpoint, type PsState,
@@ -111,12 +111,13 @@ function fcLevelRun(level: FcLevelName, rev: number | null | undefined) {
   return r;
 }
 
-/** freecellRev 8 (22 Dec 2026): one run a level, the same wire format. */
-const fcV8Runs = new Map<FcPlayLevel, typeof fcRun>();
-function fcV8Run(level: string | null | undefined): typeof fcRun {
+/** freecellRev 8 (22 Dec 2026) and 9: one run a level, the same wire format. */
+const fcV8Runs = new Map<string, typeof fcRun>();
+function fcV8Run(level: string | null | undefined, rev: number = FC_REV_COSTS): typeof fcRun {
   const name = fcPlayLevelOf(level);
-  let r = fcV8Runs.get(name);
-  if (!r) fcV8Runs.set(name, (r = makeArcadeRun<FcState, FcCheckpoint>({ tag: "freecell", game: freecellV8Game(name), checkpoint: fcCheckpoint, keys: FC_CHECKPOINT_KEYS, interval: FC_CHECKPOINT_INTERVAL })));
+  const key = `${rev}:${name}`;
+  let r = fcV8Runs.get(key);
+  if (!r) fcV8Runs.set(key, (r = makeArcadeRun<FcState, FcCheckpoint>({ tag: "freecell", game: freecellV8Game(name, rev), checkpoint: fcCheckpoint, keys: FC_CHECKPOINT_KEYS, interval: FC_CHECKPOINT_INTERVAL })));
   return r;
 }
 
@@ -137,7 +138,7 @@ export interface FreecellResult extends FlatReplay<FcState, FcCheckpoint> {
 /** The single place a FreeCell score is worked out (no stamp: freecellRev 1; a level deal on its level's game). */
 export function replayFreecellRun(seed: number, raw: string, rev?: number | null, level?: string | null): FreecellResult {
   const v = rev ?? 1;
-  const r = (rev === FC_REV_COSTS ? fcV8Run(level) : isLevelName(level) ? fcLevelRun(level, rev) : v === 7 ? fcRun7 : v >= 6 ? fcRun6 : v >= 5 ? fcRun5 : v >= 4 ? fcRun4 : v >= 3 ? fcRun3 : v >= 2 ? fcRun2 : fcRun).replay(seed, raw);
+  const r = (isFcCosts(rev) ? fcV8Run(level, rev!) : isLevelName(level) ? fcLevelRun(level, rev) : v === 7 ? fcRun7 : v >= 6 ? fcRun6 : v >= 5 ? fcRun5 : v >= 4 ? fcRun4 : v >= 3 ? fcRun3 : v >= 2 ? fcRun2 : fcRun).replay(seed, raw);
   const s = r.state;
   return {
     ...r, home: fcHomeCount(s), sorted: fcSortedCards(s.cols), moves: s.moves, par: s.par, finished: s.ended === 1, finishSeconds: s.finishTick / 60,
@@ -163,12 +164,13 @@ export interface TripeaksResult extends FlatReplay<TpState, TpCheckpoint> {
 }
 
 const tpLevelRuns = new Map<string, ReturnType<typeof makeArcadeRun<TpState, TpCheckpoint>>>();
-const tpParkRuns = new Map<SummitLevel, ReturnType<typeof makeArcadeRun<TpState, TpCheckpoint>>>();
-/** tripeaksRev 8's run (the park, 22 Dec 2026) at a level; a deal without one is Normal's. */
-function tpParkRun(level: string | null | undefined) {
+const tpParkRuns = new Map<string, ReturnType<typeof makeArcadeRun<TpState, TpCheckpoint>>>();
+/** A park round's run (tripeaksRev 8, 22 Dec 2026, and 9) at a level; a deal without one is Normal's. */
+function tpParkRun(level: string | null | undefined, rev: number) {
   const name = summitLevelOf(level);
-  let r = tpParkRuns.get(name);
-  if (!r) tpParkRuns.set(name, (r = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: summitParkGame(name), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL })));
+  const key = `${rev}:${name}`;
+  let r = tpParkRuns.get(key);
+  if (!r) tpParkRuns.set(key, (r = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: summitParkGame(name, rev), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL })));
   return r;
 }
 /** A level deal's run: tripeaksRev 4's are D6's levels (23 Nov 2026), any earlier stamp the levels before them. */
@@ -184,7 +186,7 @@ function tpLevelRun(level: LevelName, rev: number | null | undefined) {
 
 /** The single place a Summit score is worked out (no stamp: tripeaksRev 1; a level deal on its level's game). */
 export function replayTripeaksRun(seed: number, raw: string, rev?: number | null, level?: string | null): TripeaksResult {
-  const r = (rev === TP_REV_PARK ? tpParkRun(level) : isLevelName(level) ? tpLevelRun(level, rev) : rev === 7 ? tpRun7 : rev === 6 ? tpRun6 : rev === TP_REV_OC ? tpRun5 : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
+  const r = (isSummitPark(rev) ? tpParkRun(level, rev!) : isLevelName(level) ? tpLevelRun(level, rev) : rev === 7 ? tpRun7 : rev === 6 ? tpRun6 : rev === TP_REV_OC ? tpRun5 : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
   const s = r.state;
   return {
     ...r, cleared: s.clearedCount, peaks: s.peaks, bestRun: s.bestRun, finished: s.ended === 1, finishSeconds: s.finishTick / 60, stockLeft: s.stock.length - s.stockPos,

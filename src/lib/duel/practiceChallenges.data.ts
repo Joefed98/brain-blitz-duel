@@ -669,7 +669,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 170 → 160.
   ch("fivehands", "High roller", "Score 160 or more on Hard.", "H", "bigscore", true, score(160)),
   // Free Cell (freecell): cards 105 + par moves 50 + speed 45 (32 s).
-  ch("freecell", "All home", "Get all 40 cards home.", "C", "finish", false, part("Cards", 105)),
+  ch("freecell", "All home", "Get all 36 cards home.", "C", "finish", false, part("Cards", 105)),
   ch("freecell", "By the book", "Finish within an eighth over par.", "C", "par", false, part("Par moves", 50)),
   ch("freecell", "Card sharp", "Finish within 32 s.", "C", "speed", true, part("Speed", 45)),
   // Mahjong Solitaire (mahjong): pairs 150 + no shuffles 20 + speed 30 (65 s).
