@@ -232,7 +232,8 @@ try {
     }
   }
   const pages = [await seat(390), await seat(375)];
-  if (!inbox) await Promise.all(pages.map((p) => play(p, process.argv.includes("--daily"))));
+  if (!inbox && !process.argv.includes("--shop"))
+    await Promise.all(pages.map((p) => play(p, process.argv.includes("--daily"))));
 } finally {
   await browser.close();
   app?.kill("SIGKILL");
