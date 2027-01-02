@@ -241,7 +241,7 @@ export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
   sudoku: "0505859961",
   swapword: "ba25b8082c",
   swerve: "d38fa6a91e",
-  swing: "2a22c7b072",
+  swing: "18371023a3",
   target: "eb7d83171b",
   tendrop: "d6d894ca55",
   tents: "eb52f2195b",
