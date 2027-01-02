@@ -448,7 +448,7 @@ export default function PartyPad({
       onPointerCancel={up}
       onContextMenu={(event) => event.preventDefault()}
     >
-      {room === "offbalance" && <div aria-hidden="true" ref={pulse} className="party-pulse" />}
+      {(room === "offbalance" || room === "ringout") && <div aria-hidden="true" ref={pulse} className="party-pulse" />}
       <header className="party-top" data-party-top="">
         <button type="button" className="party-me" onClick={onHelp} aria-label="How to play">
           <PartyPortrait colour={colour} mark={markOf(colour)} />

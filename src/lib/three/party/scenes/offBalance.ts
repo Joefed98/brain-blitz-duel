@@ -123,6 +123,7 @@ const tonne = (): ReturnType<typeof painted> =>
 export const scene: PartyScene<BalanceState> = {
   light: "studio",
   frameCast: true,
+  staticSurfaces: true,
   bright: 0.72,
   air: { colour: "#A9DDF6", near: 60, far: 150 }, // design-lint-ignore: 3D game art
   make(kit) {

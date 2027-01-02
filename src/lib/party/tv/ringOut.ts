@@ -1,13 +1,12 @@
-import { winnersOf } from "@/lib/live/games/party/kit";
-import { RING_EVENT, ringOut, type RingState } from "@/lib/live/games/party/ringOut";
-import { winCall, type PartyTv } from "../tvCall";
+import { RING, RING_EVENT, ringOut, type RingState } from "@/lib/live/games/party/ringOut";
+import { finishCall, type PartyTv } from "../tvCall";
 
 export const tv: PartyTv<RingState> = {
   call(s, name) {
-    if (s.part === 0) return { big: "Find yourself", small: "Hold, let go, shove" };
+    if (s.part === 0) return { big: s.at < RING.readyTicks - 180 ? "Ring Out" : String(Math.ceil((RING.readyTicks - s.at) / 60)), small: "Hold to charge. Release to shove." };
     if (s.part === 1) return s.at < 50 ? { big: "Go!" } : null;
     if (s.part === 2) return s.at < 100 ? { big: "Last stand", small: "Off is off" } : null;
-    return winCall(winnersOf(ringOut, s), name);
+    return finishCall(ringOut.standing(s).places, name);
   },
   sounds: {
     [RING_EVENT.shove]: ["bullseye.thud", 0.35],

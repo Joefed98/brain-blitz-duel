@@ -111,6 +111,8 @@ export interface PartyScene<S extends PartyState = PartyState> {
   light: LightingPreset;
   /** Keep airborne riders in the shot as well as players on the ground. */
   frameCast?: boolean;
+  /** Only scenes without live material changes can swap all their surfaces. */
+  staticSurfaces?: boolean;
   /** The exposure, for a field of pale things (1 as it is). A sunlit field also has no dark plate under the players, only their ring. */
   bright?: number;
   /** The air: what is behind everything, and where it closes in. */
@@ -266,7 +268,7 @@ export class PartyStage<S extends PartyState> {
     if (!host) return null;
     const stage = new PartyStage<S>(host, host.software, scene, players, first.n);
     stage.world = scene.make(stage.kit, first);
-    if (stage.lite && scene.frameCast) liteMaterials(host.scene);
+    if (stage.lite && scene.staticSurfaces) liteMaterials(host.scene);
     for (const p of players) stage.figure(p);
     return stage;
   }
