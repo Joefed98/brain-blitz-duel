@@ -271,7 +271,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const boardTop = (box: DOMRect) => (stream && strip.current ? Math.max(0, strip.current.getBoundingClientRect().bottom - box.top) : 0);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
-  const state = useRef<TenDropState>(tenDropInit(seed, scoreRev, levelStages));
+  const [initial] = useState(() => tenDropInit(seed, scoreRev, levelStages));
+  const state = useRef<TenDropState>(initial);
   // Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2: the race strip).
   useLiveScorePublisher(() => tenDropGame.score(state.current));
   // Stage 3 PR 8: the log a finished player follows (read only).
@@ -452,7 +453,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const next = stream ? tdIncoming(s) : [];
       const nextTarget = stream ? (s.plan.targets[s.stage + 1] ?? null) : null;
       for (const [id, hold] of held.current) if (!s.tiles.some((t) => t.id === hold.id)) held.current.delete(id);
-      const holding = [...held.current.values()].at(-1);
+      const holding = held.current.size ? [...held.current.values()].at(-1) : undefined;
       const holdTile = holding ? s.tiles.find((t) => t.id === holding.id) : undefined;
       const landing = holdTile && !tenDropGame.isOver(s) ? tdLanding(holdTile.tile, s.total, target) : "";
       const key = `${next.join()}|${landing}|${target}|${s.total}|${s.cleared}|${Math.ceil((tenDropGame.runTicks - s.tick) / 60)}|${flash}`;

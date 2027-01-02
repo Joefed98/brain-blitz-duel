@@ -147,11 +147,18 @@ export function arcadeScreenTickMs(ms: number): number {
  */
 export function workRunsLong(frames: readonly FrameWork[], now: number): boolean {
   if (crawls(frames, now)) return true;
-  const counted = frames.filter((f) => f.workMs <= STALL_MS);
-  if (!counted.length || now - counted[0]!.at < WINDOW_MS) return false;
-  const recent = counted.filter((f) => f.at > now - WINDOW_MS);
-  if (recent.length < MIN_FRAMES) return false;
-  return recent.filter((f) => f.workMs > SLOW_WORK_MS).length >= SLOW_SHARE * recent.length;
+  // Count in place. Allocating several filtered frame histories every frame costs
+  // the most on the devices where this observer is needed.
+  let first: number | undefined, recent = 0, slow = 0;
+  for (const f of frames) {
+    if (f.workMs > STALL_MS) continue;
+    first ??= f.at;
+    if (f.at > now - WINDOW_MS) {
+      recent++;
+      if (f.workMs > SLOW_WORK_MS) slow++;
+    }
+  }
+  return first !== undefined && now - first >= WINDOW_MS && recent >= MIN_FRAMES && slow >= SLOW_SHARE * recent;
 }
 
 /** Mostly long frames, one after another, for the whole of CRAWL_MS: they fill the time as well as the count. */
@@ -166,15 +173,19 @@ function crawls(frames: readonly FrameWork[], now: number): boolean {
       return f.workMs > STALL_MS && (!next || f.workMs >= SLOW_SHARE * (next.at - f.at));
     });
   }
-  const recent = frames.filter((f) => f.at >= now - CRAWL_MS);
-  const from = frames.length > recent.length ? now - CRAWL_MS : (frames[0]?.at ?? now);
-  if (now - from < CRAWL_MS) return false;
-  // With no frame past the stall limit nothing was thrown out: the counted window alone decides, as before.
-  if (!recent.some((f) => f.workMs > STALL_MS)) return false;
-  const slow = recent.filter((f) => f.workMs > SLOW_WORK_MS);
-  if (slow.length < CRAWL_FRAMES || slow.length < SLOW_SHARE * recent.length) return false;
-  // The latest frame runs on past the window's end, so only the frames before it fill it.
-  return slow.reduce((sum, f) => sum + Math.min(f.workMs, now - f.at), 0) >= SLOW_SHARE * CRAWL_MS;
+  if (!frames.length || now - frames[0]!.at < CRAWL_MS) return false;
+  let recent = 0, slow = 0, busy = 0, stalled = false;
+  for (const f of frames) {
+    if (f.at < now - CRAWL_MS) continue;
+    recent++;
+    if (f.workMs > STALL_MS) stalled = true;
+    if (f.workMs > SLOW_WORK_MS) {
+      slow++;
+      // Only count work up to the end of the window.
+      busy += Math.min(f.workMs, now - f.at);
+    }
+  }
+  return stalled && slow >= CRAWL_FRAMES && slow >= SLOW_SHARE * recent && busy >= SLOW_SHARE * CRAWL_MS;
 }
 
 /** Watches frame work while an arena is mounted; returns the stop function. */
@@ -187,7 +198,7 @@ export function watchArcadeFrames(): () => void {
     arenas--;
     for (const fn of listeners) fn(level);
   };
-  if ((window as { __duelzEffects?: unknown }).__duelzEffects === "full") return unmount;
+  if (level === 2 || (window as { __duelzEffects?: unknown }).__duelzEffects === "full") return unmount;
   let raf = 0;
   let judgeFrom = performance.now() + SETTLE_MS;
   let frames: FrameWork[] = [];
@@ -221,6 +232,8 @@ export function watchArcadeFrames(): () => void {
   // Battery (31 Oct 2026): the watcher's frames follow the arena's (lib/battery.ts arenaFrame): none while
   // hidden, one a second once the run is over or the stage locked, so it never keeps a parked screen awake.
   const frame = (t: number) => {
+    // Levels never climb back up. Once at the floor there is no more work to judge.
+    if (level === 2) return;
     raf = arenaFrame(frame);
     if (channel) channel.port2.postMessage(t);
   };
@@ -231,7 +244,11 @@ export function watchArcadeFrames(): () => void {
     cancelArenaFrame(frame, raf);
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("pageshow", restart);
-    if (channel) channel.port1.onmessage = null;
+    if (channel) {
+      channel.port1.onmessage = null;
+      channel.port1.close();
+      channel.port2.close();
+    }
     unmount();
   };
 }
