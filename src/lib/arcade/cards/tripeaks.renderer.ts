@@ -502,7 +502,7 @@ export function tpLevelButtons(state: Pick<TpState, "lv"> & { rev?: number }): r
 }
 /** The level button under a point (its input kind), 0 for none. */
 export function tpButtonHit(state: Pick<TpState, "lv"> & { rev?: number }, x: number, y: number): number {
-  if (summitPark(state)) return inButton(TP_PARK_BUTTON, x, y) ? TP_INPUT_PARK : 0;
+  if (summitPark({ rev: state.rev ?? 0 })) return inButton(TP_PARK_BUTTON, x, y) ? TP_INPUT_PARK : 0;
   for (const b of tpLevelButtons(state)) if (inButton(b.box, x, y)) return b.kind;
   return 0;
 }
