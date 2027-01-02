@@ -8,7 +8,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   alleyroll: "6da44391bc",
   balance: "1827bd48e6",
   balltrack: "adec49fce9",
-  bastion: "5bd17d4f64",
+  bastion: "122126d972",
   beat: "e09d7686e4",
   bintoss: "b1a224ac0e",
   blockfall: "8aef4a7235",
@@ -154,7 +154,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
 export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
   balance: "6a4ba2fddf",
   balltrack: "ed386d7db9",
-  bastion: "5f4b1a8134",
+  bastion: "99682605a5",
   beat: "a3abb9db74",
   blockfall: "f4f50e0719",
   blockparty: "cb3e7580de",
