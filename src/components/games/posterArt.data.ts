@@ -54,7 +54,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   hover: "bb04a79ab0",
   iceslide: "0d2b9078c9",
   inkbridge: "eadfa2135e",
-  kakuro: "7bd198f9e8",
+  kakuro: "dde47fc097",
   landing: "4d34181275",
   laser: "a8e5c0fe25",
   letterwheel: "5a8744b0f0",
