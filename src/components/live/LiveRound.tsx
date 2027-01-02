@@ -35,9 +35,9 @@ export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, peopl
   /** How it ended has been said. */
   const told = useRef(false);
   const over = useRef(onOver);
-  over.current = (how) => {
+  over.current = (how, record) => {
     told.current = true;
-    onOver(how);
+    onOver(how, record);
   };
   // Mounted once a round (the caller's key), so the puzzle is the round's own.
   useEffect(() => {
