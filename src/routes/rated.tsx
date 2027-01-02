@@ -222,7 +222,12 @@ function RatedScreen() {
     };
   }, [search.match]);
 
-  const again = (p: RatedPick, n: RatedFormat) => void navigate({ to: "/rated" as never, search: { pick: p, format: n } as never, replace: true }).then(() => void startSearch(p, n));
+  // The next match's own search: the page's address changes with it, which is not a second search to start (2 Jan 2027: two at
+  // once from one phone, and both ended in "No match this time").
+  const again = (p: RatedPick, n: RatedFormat) => {
+    started.current = true;
+    void navigate({ to: "/rated" as never, search: { pick: p, format: n } as never, replace: true }).then(() => void startSearch(p, n));
+  };
 
   // Ranked story (30 Dec 2026): what this match was in it. Asked for with the result, so nothing moves on the page.
   const storyOpen = useRatedPlayOpen();

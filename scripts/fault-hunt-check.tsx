@@ -8,7 +8,9 @@
  *  4. the round's results keep the replay's place from their first frame, and give it back when there is no replay;
  *  5. a late panel (Compete's ladder, Happening now, You's ratings) has its last height kept until its answer is in, and no longer;
  *  6. Ranked's radar reads its places on its own canvas, so a page still sliding in can't send it off the screen;
- *  7. a perfect puzzle's moment name is on the screen and clear of the header, wherever the score stands.
+ *  7. a perfect puzzle's moment name is on the screen and clear of the header, wherever the score stands;
+ *  8. Prepare to Duel stands the players blank while the room's cards are on their way, never as guests, and not for long;
+ *  9. Ranked's next match is one search: a search begun as another is being left keeps its place in the queue.
  *
  *   bun scripts/fault-hunt-check.tsx
  */
@@ -193,6 +195,68 @@ const mount = () => {
   const middle = place({ left: 140, top: 300, width: 110, height: 60 });
   check(!!middle && middle.x === 195 && middle.top === 270, `over a score in the middle the moment's name has moved to ${JSON.stringify(middle)}`);
   real.getBoundingClientRect = before;
+}
+
+/* 8. The room's cards on their way. */
+{
+  const cards = await import("../src/lib/identity/useRoomCards");
+  const { CardSlot } = await import("../src/components/moments/show/CardSlot");
+  let answer: (a: unknown) => void = () => undefined;
+  cards.setRoomCardsFetcher(() => new Promise((r) => (answer = r as never)));
+  const Seat = ({ room }: { room: string }) => {
+    const got = cards.useRoomCards(room, ["s1", "s2"]);
+    return h(CardSlot, { player: { kind: "guest", name: "Ross" }, blank: cards.useRoomCardsComing(room, got), play: false });
+  };
+  const page = mount();
+  await page.draw(h(Seat, { room: "r1" }));
+  check(!!page.el.querySelector("[data-blank]") && !/Ross/.test(page.el.textContent ?? ""), "before the room's cards arrive a player is drawn as a guest");
+  await act(async () => { answer({ cards: {}, hiddenOutside: [] }); await sleep(20); });
+  check(!page.el.querySelector("[data-blank]"), "the cards are in and the player is still blank");
+  await page.draw(h(Seat, { key: "2", room: "r2" }));
+  await act(async () => void (await sleep(cards.ROOM_CARDS_WAIT_MS + 150)));
+  check(!page.el.querySelector("[data-blank]"), "with no answer the player stays blank for good");
+  await page.end();
+  cards.setRoomCardsFetcher(null);
+  check((readFileSync("src/components/moments/show/ShowPrepare.tsx", "utf8").match(/blank=\{!!\w+\.coming\}/g) ?? []).length === 3 && /coming: cardsComing/.test(readFileSync("src/routes/duel.$code.tsx", "utf8")), "Prepare to Duel no longer waits for the room's cards");
+}
+
+/* 9. One search at a time. */
+{
+  const { afterLastSearch, searchUntilOver } = await import("../src/lib/rated/searchLoop");
+  // The server's queue: one place a player, and leaving takes it away whoever asks.
+  let place = false;
+  let clashes = 0;
+  const search = (ctrl: AbortController, polls = 4) =>
+    afterLastSearch(async () => {
+      await sleep(5);
+      if (place) clashes++;
+      place = true;
+      let n = 0;
+      return searchUntilOver<string>(
+        {
+          poll: async () => (await sleep(3), !place ? { state: "idle" } : ++n >= polls ? { state: "found", match: "m" } : { state: "searching", waitedMs: n * 10, band: 50 }),
+          leave: async () => { await sleep(20); place = false; },
+          sleep: () => sleep(8),
+          now: () => Date.now(),
+        },
+        () => undefined,
+        ctrl.signal,
+      );
+    }, ctrl.signal);
+  const first = new AbortController();
+  const one = search(first, 999);
+  await sleep(25);
+  first.abort();
+  const two = search(new AbortController());
+  const [was, now] = await Promise.all([one, two]);
+  check(was === null && !!now && "match" in now && clashes === 0, `a search begun as the last one is being left ends in ${JSON.stringify(now)} (${clashes} clashes)`);
+  const gone = new AbortController();
+  gone.abort();
+  let ran = false;
+  check((await afterLastSearch(async () => (ran = true), gone.signal)) === null && !ran, "a search cancelled before its turn still joins the queue");
+  const route = readFileSync("src/routes/rated.tsx", "utf8");
+  check(/const again = [^{]*\{\s*started\.current = true;/.test(route), "the next match starts a second search when the page's address changes");
+  check(/search: \(pick, format, progress, signal\) => afterLastSearch\(/.test(readFileSync("src/lib/rated/w3Binding.ts", "utf8")), "Ranked's search no longer waits for the one before it");
 }
 
 if (failures.length) {

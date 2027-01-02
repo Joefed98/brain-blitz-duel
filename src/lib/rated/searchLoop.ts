@@ -20,6 +20,27 @@ const NOBODY: Refused = { ok: false, nobody: true, message: "Nobody your level i
 const STOPPED: Refused = { ok: false, message: "The search stopped. Try again." };
 const LOST: Refused = { ok: false, message: "We lost the connection, so the search stopped. Try again when you’re back online." };
 
+/** The longest a new search waits for the one before it to have left the queue (a phone with no signal). */
+export const LEAVING_MS = 4_000;
+let leaving: Promise<unknown> = Promise.resolve();
+
+/**
+ * One search at a time from this phone (2 Jan 2027, the fault hunt). A search that is cancelled leaves the server's queue a
+ * moment later, and a player has one place in it: a second search begun in that moment lost its place to the first one's
+ * goodbye ("The search stopped") or met it still there ("Couldn't find a match"). `run` joins once the last has gone.
+ */
+export function afterLastSearch<T>(run: () => Promise<T>, signal: AbortSignal): Promise<T | null> {
+  const before = leaving;
+  const mine = (async () => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([before, new Promise((r) => (timer = setTimeout(r, LEAVING_MS)))]);
+    clearTimeout(timer);
+    return signal.aborted ? null : run();
+  })();
+  leaving = mine.catch(() => undefined);
+  return mine;
+}
+
 export async function searchUntilOver<M>(port: SearchPort<M>, progress: (p: SearchProgress) => void, signal: AbortSignal): Promise<{ match: M } | Refused | null> {
   let heardAt = port.now();
   let last: SearchProgress | null = null;

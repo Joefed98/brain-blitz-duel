@@ -41,7 +41,7 @@ import type {
   SideRating,
 } from "./backend";
 import { REMATCH_WINDOW_MS, type RatedFormat } from "./matchmaking";
-import { searchUntilOver } from "./searchLoop";
+import { afterLastSearch, searchUntilOver } from "./searchLoop";
 import { betterThan, tierMove, type RankView } from "./tierDisplay";
 
 /** The name accounts.forget_user leaves on a removed account's seats and runs. */
@@ -323,7 +323,7 @@ export async function bindW3(): Promise<RatedBackend> {
       } satisfies RatedStatus;
     },
 
-    async search(pick, format, progress, signal) {
+    search: (pick, format, progress, signal) => afterLastSearch(async () => {
       const joined = await rated.ratedQueueJoinFn({ data: { format, choice: pick } });
       if (!joined.ok) {
         if (joined.reason === "in_match") {
@@ -347,7 +347,7 @@ export async function bindW3(): Promise<RatedBackend> {
         signal,
       );
       return over && "match" in over ? toMatch(over.match) : over;
-    },
+    }, signal),
 
     async match(matchId) {
       const v = await rated.ratedMatchFn({ data: { matchId } });
