@@ -56,7 +56,7 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 | A room of 8 (three phones, five without screens), a rematch with the host gone | An earlier build | To the end. Same board on two phones |
 | A room of 16 (two phones, fourteen without screens, the TV), six rounds | An earlier build | To the final board, the same on both phones. Its rematch wasn't played |
 | Ranked: search, match, refresh in a round, result, next match | The last build but one | To the next match's first round |
-| The Daily (puzzle and arcade), a tournament of five games, a friend challenge, the shop and a purchase with coins, settings | Earlier builds | To the end |
+| The Daily (puzzle and arcade), a tournament of five games, a friend challenge, the shop and a purchase with coins, settings | Earlier builds; the arcade Daily and a first visit also on the last | To the end |
 | Practice with a challenge, sent and answered (a puzzle and an arcade game) | The last build (puzzle), the one before (arcade) | To the end |
 | Every page as a guest and as a member, light theme, phone on its side | The last build but one for the last two | Every page drawn; nothing cut off |
 
