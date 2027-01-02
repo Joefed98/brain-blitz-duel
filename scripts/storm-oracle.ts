@@ -20,7 +20,7 @@ import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   stormCheckpoint, stormClampTarget, stormClear, stormDodged, stormGameFor, stormLive, stormMove, stormWindowFrom, STORM_DODGE_TICKS,
   STORM_CELL_R, STORM_CHECKPOINT_INTERVAL, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_F_DONE, STORM_F_SPENT, STORM_F_TOUCH, STORM_INPUT_TARGET,
-  STORM_SPARK_R, STORM_TOP, STORM_W, STORM_H, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, STORM_WALL, stormLaneBand, type StormState, type StormThreat, STORM_REV, STORM_REV_SURVIVAL, STORM_REV_THREE,
+  STORM_SPARK_R, STORM_TOP, STORM_W, STORM_H, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, STORM_WALL, stormLaneBand, stormThree, type StormState, type StormThreat, STORM_REV, STORM_REV_SURVIVAL, STORM_REV_THREE,
   STORM_THREE_CELLS, STORM_THREE_STORMS, STORM_THREE_TICKS, type StormRev,
 } from "../src/lib/arcade/storm";
 import { encodeStormRun, replayStormRun } from "../src/lib/duel/storm";
@@ -202,7 +202,7 @@ export function stormPlanTarget(s: StormState, o: PlanOpts): { x: number; y: num
       const cell = s.plan.cells[c]!;
       if (s.got & (1 << c) || cell.end <= s.tick || cell.t0 > s.tick + o.horizon || (o.seesCell && !o.seesCell(c, s.tick))) continue;
       cands.push([cell.x >> 8, cell.y >> 8]);
-      if (s.rev !== STORM_REV_THREE) continue;
+      if (!stormThree(s.rev)) continue;
       const at = { x: cell.x >> 8, y: cell.y >> 8, t0: cell.t0, end: cell.end };
       // Between a pair's two cells one stop takes both.
       for (const o2 of reachable) if (Math.hypot(o2.x - at.x, o2.y - at.y) < 2 * (STORM_CELL_R + STORM_SPARK_R - 1)) grabs.push({ x: (o2.x + at.x) >> 1, y: (o2.y + at.y) >> 1, t0: Math.max(o2.t0, at.t0), end: Math.min(o2.end, at.end), near: 0, ticks: 0 });
@@ -415,8 +415,8 @@ export const THREE_PLANS: readonly (readonly [PlanOpts, number])[] = [
  * stormRev 3's proof run: the three storms one after another, each from where the last one left the spark. A storm no plan
  * takes cleanly keeps its best (fewest hits, then most gold), and the run falls short of 200.
  */
-export function stormThreeEvents(seed: number, level?: Level | null): { events: ArcadeInputEvent[]; state: StormState } {
-  const game = stormGameFor(level, STORM_REV_THREE);
+export function stormThreeEvents(seed: number, level?: Level | null, rev: StormRev = STORM_REV_THREE): { events: ArcadeInputEvent[]; state: StormState } {
+  const game = stormGameFor(level, rev);
   const need = STORM_THREE_CELLS / STORM_THREE_STORMS;
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
@@ -453,9 +453,9 @@ export function stormThreeEvents(seed: number, level?: Level | null): { events: 
 }
 
 /** stormRev 3's proof of a deal: the run above as the phone encodes it and its server replay. */
-export function stormThreeRun(seed: number, level?: Level | null) {
-  const { events } = stormThreeEvents(seed, level);
-  return { events, ...stormEncodeAndReplay(seed, events, level, STORM_REV_THREE) };
+export function stormThreeRun(seed: number, level?: Level | null, rev: StormRev = STORM_REV_THREE) {
+  const { events } = stormThreeEvents(seed, level, rev);
+  return { events, ...stormEncodeAndReplay(seed, events, level, rev) };
 }
 
 /** The oracle's log as the phone encodes it and its server replay. stormRev 2 pays nothing for a close call, so there it seeks none. */

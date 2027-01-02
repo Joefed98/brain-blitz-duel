@@ -26,7 +26,7 @@ import {
   MAHJONG_BUTTON_RESET,
   MAHJONG_BUTTON_UNDO,
   MAHJONG_LV_EASY,
-  MAHJONG_REV_TWO,
+  mahjongTwoRev,
   type MahjongLayout,
   type MahjongState,
 } from "../mahjong";
@@ -721,7 +721,7 @@ function barOf(
  */
 function capsOf(s: MahjongState, slot: number, lay: MahjongLayout): number[] {
   const key = s.keys!.findIndex((k) => k.includes(slot));
-  if (key < 0 || (s.rev !== MAHJONG_REV_TWO && lay.coverers[slot]!.some((c) => s.face[c]! >= 0))) return [];
+  if (key < 0 || (!mahjongTwoRev(s.rev) && lay.coverers[slot]!.some((c) => s.face[c]! >= 0))) return [];
   return s.bridges!.flatMap((b, i) => (b.key === key ? [i] : []));
 }
 
@@ -810,7 +810,7 @@ function draw(
     shade: free(slot) ? 0 : 1,
     lit: lay.slots[slot]!.x2 < (lay.cols ?? 6),
     caps: capsOf(s, slot, lay),
-    high: lay.slots[slot]!.z >= (s.rev === MAHJONG_REV_TWO ? 2 : 3),
+    high: lay.slots[slot]!.z >= (mahjongTwoRev(s.rev) ? 2 : 3),
   });
   const moving = Boolean(
     wrong || opened || back || (s.sel >= 0 && view) || freed || (end && !end.win),

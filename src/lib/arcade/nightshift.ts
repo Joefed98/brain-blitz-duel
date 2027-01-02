@@ -41,8 +41,10 @@ import { hashInts } from "./cards/cards";
 export const SHIFT_REV = 1;
 /** The bank heist (22 Dec 2026). */
 export const SHIFT_REV_HEIST = 2;
+/** The same heist with its speed paid against the floors' own fastest way (2 Jan 2027). */
+export const SHIFT_REV_PACE = 3;
 /** The stamp rooms deal. */
-export const SHIFT_REV_DEALT = SHIFT_REV_HEIST;
+export const SHIFT_REV_DEALT = SHIFT_REV_PACE;
 
 export const NS_COLS = 12;
 export const NS_ROWS = 19;
@@ -75,6 +77,8 @@ export interface NsLevel {
   runTicks: number;
   /** Par: the oracle's clearing time × parPct ÷ 100 (Time is full by then). */
   parPct: number;
+  /** shiftRev 3: nothing for speed from the oracle's clearing time × this ÷ 100 (absent: the buzzer). */
+  nonePct?: number;
   /** shiftRev 2: the bank's security. */
   heist?: NsHeistLevel;
 }
@@ -143,9 +147,23 @@ export const NS_HEIST_LEVELS: Readonly<Record<Level, NsLevel>> = {
   },
 };
 
+/**
+ * shiftRev 3's levels. Easy and Normal keep rev 2's floors; Hard stands half way between rev 2's Normal and Hard, and Expert has rev 2's
+ * Hard floors on its own shorter clock. Speed is full near the floors' fastest way out and gone at about twice it.
+ */
+export const NS_PACE_LEVELS: Readonly<Record<Level, NsLevel>> = {
+  easy: { ...NS_HEIST_LEVELS.easy, parPct: 108, nonePct: 200 },
+  normal: { ...NS_HEIST_LEVELS.normal, parPct: 115, nonePct: 200 },
+  hard: {
+    ...NS_HEIST_LEVELS.hard, guards: [1, 2, 2], parPct: 125, nonePct: 250,
+    heist: { ...NS_HEIST_LEVELS.hard.heist!, cameras: [0, 1, 1], lights: [1, 1, 1], doors: [1, 1, 1], cameraSpread: 1, lightSpread: 1 },
+  },
+  expert: { ...NS_HEIST_LEVELS.hard, runTicks: NS_LEVELS.expert.runTicks, parPct: 125, nonePct: 250 },
+};
+
 /** The levels' numbers on a stamp (none: 1). */
 export function nsLevelsFor(rev?: number | null): Readonly<Record<Level, NsLevel>> {
-  return (rev ?? SHIFT_REV) >= SHIFT_REV_HEIST ? NS_HEIST_LEVELS : NS_LEVELS;
+  return (rev ?? SHIFT_REV) >= SHIFT_REV_PACE ? NS_PACE_LEVELS : rev === SHIFT_REV_HEIST ? NS_HEIST_LEVELS : NS_LEVELS;
 }
 
 export function nsLevelOf(level?: Level | null): Level {
@@ -181,7 +199,17 @@ export const NIGHTSHIFT_STD_SPEC_HEIST: StdSpec = {
     { key: "unseen", label: "Unseen", max: NS_UNSEEN_MAX, of: NS_FLOORS, item: "floor", how: `${NS_UNSEEN_FLOOR} for each floor escaped without being spotted, ${NS_UNSEEN_ALL} more for a perfect heist, all three` },
   ],
 };
-export const nightshiftStdSpec = (rev?: number | null): StdSpec => ((rev ?? SHIFT_REV) >= SHIFT_REV_HEIST ? NIGHTSHIFT_STD_SPEC_HEIST : NIGHTSHIFT_STD_SPEC);
+/** shiftRev 3: the same parts; speed runs out long before the buzzer. */
+export const NIGHTSHIFT_STD_SPEC_PACE: StdSpec = {
+  field: "shiftRev",
+  rev: SHIFT_REV_PACE,
+  parts: [
+    NIGHTSHIFT_STD_SPEC_HEIST.parts[0]!,
+    { key: "time", label: "Speed", max: NS_TIME_MAX, of: 1, item: "clear", how: "all three floors escaped; full by the deal’s target time, which is just over the quickest way through, and less for every moment after it" },
+    NIGHTSHIFT_STD_SPEC_HEIST.parts[2]!,
+  ],
+};
+export const nightshiftStdSpec = (rev?: number | null): StdSpec => ((rev ?? SHIFT_REV) >= SHIFT_REV_PACE ? NIGHTSHIFT_STD_SPEC_PACE : rev === SHIFT_REV_HEIST ? NIGHTSHIFT_STD_SPEC_HEIST : NIGHTSHIFT_STD_SPEC);
 
 /* ================================ Floors ================================ */
 
@@ -1189,16 +1217,18 @@ export const nsStep = step;
 
 export function nightshiftStdParts(s: NsState): StdPart[] {
   const clearedAll = s.fi >= NS_FLOORS;
-  const time = clearedAll ? stdSpeedInt(NS_TIME_MAX, s.lv.runTicks - s.finishTick, s.lv.runTicks - s.parTicks, 0) : 0;
+  const none = s.lv.nonePct ? Math.trunc((s.parTicks * s.lv.nonePct) / s.lv.parPct) : s.lv.runTicks;
+  const time = clearedAll ? stdSpeedInt(NS_TIME_MAX, none - s.finishTick, none - s.parTicks, 0) : 0;
   const unseen = Math.min(NS_UNSEEN_MAX, s.unseenFloors * NS_UNSEEN_FLOOR + (clearedAll && s.unseenFloors === NS_FLOORS ? NS_UNSEEN_ALL : 0));
   if (s.rev >= SHIFT_REV_HEIST) {
+    const spec = nightshiftStdSpec(s.rev);
     const t = (ticks: number) => `${Math.trunc(ticks / 60)}.${Math.trunc(((ticks % 60) * 10) / 60)} s`;
     const out = Math.min(s.fi, NS_FLOORS);
     const bars = out + (s.battery && out < NS_FLOORS ? 1 : 0);
     return [
-      stdPart(NIGHTSHIFT_STD_SPEC_HEIST, "core", stdLine(NS_CORE_MAX, s.units, NS_CORE_UNITS), `${bars} of ${NS_FLOORS} bars, ${out} of ${NS_FLOORS} escapes`),
-      stdPart(NIGHTSHIFT_STD_SPEC_HEIST, "time", time, clearedAll ? `out in ${t(s.finishTick)} (target ${t(s.parTicks)})` : "not out in time"),
-      stdPart(NIGHTSHIFT_STD_SPEC_HEIST, "unseen", unseen, clearedAll && s.unseenFloors === NS_FLOORS ? "a perfect heist" : `${s.unseenFloors} of ${NS_FLOORS} floors unseen`),
+      stdPart(spec, "core", stdLine(NS_CORE_MAX, s.units, NS_CORE_UNITS), `${bars} of ${NS_FLOORS} bars, ${out} of ${NS_FLOORS} escapes`),
+      stdPart(spec, "time", time, clearedAll ? `out in ${t(s.finishTick)} (target ${t(s.parTicks)})` : "not out in time"),
+      stdPart(spec, "unseen", unseen, clearedAll && s.unseenFloors === NS_FLOORS ? "a perfect heist" : `${s.unseenFloors} of ${NS_FLOORS} floors unseen`),
     ];
   }
   const secs = (ticks: number) => `${Math.trunc(ticks / 60)}.${Math.trunc(((ticks % 60) * 10) / 60)} s`;

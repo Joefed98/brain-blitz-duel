@@ -112,7 +112,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   freecell: (p, a) => replayFreecellRun(p.seed, a, p.freecellRev),
   tripeaks: (p, a) => replayTripeaksRun(p.seed, a, p.tripeaksRev),
   pokersquares: (p, a) => replayPokerSquaresRun(p.seed, a, p.pokerSquaresRev),
-  fivehands: (p, a) => replayFiveHandsRun(p.seed, a, p.fiveHandsRev),
+  fivehands: (p, a) => replayFiveHandsRun(p.seed, a, p.fiveHandsRev, p.level),
   // Ricochet: the ninja wall-climb on ricoRev 2, else the original shaft.
   ricochet: (p, a) => (isMoonRev(p.ricoRev) ? replayMoonRun(p.seed, a, p.ricoRev, p.level) : isNinjaRev(p.ricoRev) ? replayNinjaRun(p.seed, a) : replayRicoRun(p.seed, a)),
   // Bastion: bastionRev 2's tank game; the original turret for unstamped rounds.

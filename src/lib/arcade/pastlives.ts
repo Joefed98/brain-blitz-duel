@@ -21,16 +21,17 @@ import { ARCADE_INPUT_DRAG, clampInt, inputRange, rngBelow, type ArcadeGame, typ
 import { stdLine, stdPart, stdScore, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
 import { isqrt } from "./trig";
-import { PAST_LEVELS, type PastLevel } from "./pastlivesLevels";
+import { PAST_LEVELS, PAST_LEVELS_V3, type PastLevel } from "./pastlivesLevels";
 
-export { PAST_LEVELS, type PastLevel } from "./pastlivesLevels";
+export { PAST_LEVELS, PAST_LEVELS_V3, type PastLevel } from "./pastlivesLevels";
 
-/** The stamp dealt today, and the first one: rounds dealt on it replay and score exactly as they did. */
-export const PAST_REV = 2;
+/** The stamp dealt today, and the two before it: rounds dealt on them replay and score exactly as they did. */
+export const PAST_REV = 3;
+export const PAST_REV_CORNERS = 2;
 export const PAST_REV_FIRST = 1;
-export type PastRev = typeof PAST_REV | typeof PAST_REV_FIRST;
+export type PastRev = typeof PAST_REV | typeof PAST_REV_CORNERS | typeof PAST_REV_FIRST;
 /** A stored stamp this app can play, or null. */
-export const pastRevOf = (v: unknown): PastRev | null => (v === PAST_REV || v === PAST_REV_FIRST ? v : null);
+export const pastRevOf = (v: unknown): PastRev | null => (v === PAST_REV || v === PAST_REV_CORNERS || v === PAST_REV_FIRST ? v : null);
 
 export const PAST_W = 390;
 export const PAST_H = 780;
@@ -128,14 +129,15 @@ export interface PastState {
 export function pastLevelOf(level?: Level | null): Level {
   return level && level in PAST_LEVELS ? level : "normal";
 }
-export const pastLevelData = (level?: Level | null): PastLevel => PAST_LEVELS[pastLevelOf(level)];
+/** A level's settings on a stamp. */
+export const pastLevelAt = (level: Level, rev: PastRev): PastLevel => (rev === PAST_REV ? PAST_LEVELS_V3 : PAST_LEVELS)[level];
 
 /* ================================ The deal ================================ */
 
 const inWall = (walls: readonly PastWall[], x: number, y: number, m: number) => walls.some((w) => x > w.x - m && x < w.x + w.w + m && y > w.y - m && y < w.y + w.h + m);
 
-export function pastPlan(seed: number, level: Level): PastPlan {
-  const o = PAST_LEVELS[level];
+export function pastPlan(seed: number, level: Level, rev: PastRev = PAST_REV_FIRST): PastPlan {
+  const o = pastLevelAt(level, rev);
   let s = seed | 0;
   const r = (n: number): number => {
     const d = rngBelow(s, n);
@@ -170,8 +172,8 @@ export function pastPlan(seed: number, level: Level): PastPlan {
 
 export function pastInit(seed: number, level: Level = "normal", rev: PastRev = PAST_REV_FIRST): PastState {
   return {
-    rev, level, plan: pastPlan(seed, level), tick: 0, x: PAST_START_X * U, y: PAST_START_Y * U, tx: PAST_START_X, ty: PAST_START_Y, life: 0, lt: 0, got: 0, count: 0,
-    shields: PAST_LEVELS[level].shields, cover: PAST_COVER_LIFE, path: [], ghosts: [], ended: 0, endTick: 0, by: -1, acted: 0, moments: [],
+    rev, level, plan: pastPlan(seed, level, rev), tick: 0, x: PAST_START_X * U, y: PAST_START_Y * U, tx: PAST_START_X, ty: PAST_START_Y, life: 0, lt: 0, got: 0, count: 0,
+    shields: pastLevelAt(level, rev).shields, cover: PAST_COVER_LIFE, path: [], ghosts: [], ended: 0, endTick: 0, by: -1, acted: 0, moments: [],
   };
 }
 
@@ -289,7 +291,7 @@ export interface PastMeeting {
 }
 /** Display only: the meeting coming within PAST_CROSS_AHEAD, or null. A touch while he is still covered is not one. */
 export function pastMeeting(s: PastState, g: PastGhost): PastMeeting | null {
-  const o = PAST_LEVELS[s.level];
+  const o = pastLevelAt(s.level, s.rev);
   const touch2 = (pastTouch(s.rev) * U) ** 2;
   let { x, y } = s;
   let near: PastMeeting | null = null;
@@ -306,7 +308,7 @@ export function pastMeeting(s: PastState, g: PastGhost): PastMeeting | null {
 }
 /** Display only: ticks until ghost `g` and the Captain come close if he runs on as he is, or 0 when they don't within PAST_CROSS_AHEAD. */
 export function pastCrossing(s: PastState, g: PastGhost): number {
-  const o = PAST_LEVELS[s.level];
+  const o = pastLevelAt(s.level, s.rev);
   let { x, y } = s;
   for (let k = 1; k <= PAST_CROSS_AHEAD; k++) {
     ({ x, y } = pastMove(s.plan.walls, x, y, s.tx, s.ty, o.speed, s.rev));
@@ -333,7 +335,7 @@ const MOMENT_TICKS = 120;
 
 export function pastStep(state: PastState, input: ArcadeInputEvent | null): PastState {
   if (state.ended) return state;
-  const o = PAST_LEVELS[state.level];
+  const o = pastLevelAt(state.level, state.rev);
   const s: PastState = { ...state, tick: state.tick + 1, lt: state.lt + 1 };
   const moments = state.moments.length && state.moments[0]!.t < s.tick - MOMENT_TICKS ? state.moments.slice(1) : state.moments;
   let added: PastMoment[] | null = null;
@@ -414,13 +416,28 @@ export const PAST_CELLS_MAX = 150;
 export const PAST_SHIELDS_MAX = 20;
 export const PAST_SPEED_MAX = 30;
 
+/** pastRev 1 and 2. */
 export const PAST_STD_SPEC: StdSpec = {
   field: "pastRev",
-  rev: PAST_REV,
+  rev: PAST_REV_CORNERS,
   parts: [
     { key: "core", label: "Cells", max: PAST_CELLS_MAX, how: "an even share for every power cell of every life" },
     { key: "shields", label: "Shields", max: PAST_SHIELDS_MAX, how: "an even share for every shield you still have when you finish the last life" },
     { key: "speed", label: "Speed", max: PAST_SPEED_MAX, how: `finish the last life in ${PAST_LEVELS.normal.fullAt / 60} s for all of it, less the longer you take` },
+  ],
+};
+
+/** pastRev 3: a life lived to the end is most of the score, and how well you lived it the rest. */
+export const PAST3_CELLS_MAX = 110;
+export const PAST3_SHIELDS_MAX = 50;
+export const PAST3_SPEED_MAX = 40;
+export const PAST_STD_SPEC_V3: StdSpec = {
+  field: "pastRev",
+  rev: PAST_REV,
+  parts: [
+    { key: "core", label: "Cells", max: PAST3_CELLS_MAX, how: "an even share for every power cell of every life" },
+    { key: "shields", label: "Shields", max: PAST3_SHIELDS_MAX, how: `finish the last life with ${PAST_LEVELS_V3.normal.keep} shields left for all of it, an even share for each below that` },
+    { key: "speed", label: "Speed", max: PAST3_SPEED_MAX, how: `finish the last life in ${PAST_LEVELS_V3.normal.fullAt / 60} s for all of it, less the longer you take` },
   ],
 };
 
@@ -432,8 +449,16 @@ export function pastSeconds(ticks: number): string {
 
 export function pastStdParts(state: PastState): StdPart[] | null {
   if (!state || !pastRevOf(state.rev)) return null;
-  const o = PAST_LEVELS[state.level];
+  const o = pastLevelAt(state.level, state.rev);
   const done = state.ended === 1;
+  if (state.rev === PAST_REV) {
+    const spec = PAST_STD_SPEC_V3;
+    return [
+      stdPart(spec, "core", stdLine(PAST3_CELLS_MAX, state.count, state.plan.total), `${state.count} of ${state.plan.total}`),
+      stdPart(spec, "shields", done ? stdLine(PAST3_SHIELDS_MAX, Math.min(state.shields, o.keep!), o.keep!) : 0, done ? `${state.shields} left` : "not finished"),
+      stdPart(spec, "speed", done ? stdSpeedInt(PAST3_SPEED_MAX, state.endTick, o.fullAt, o.noneAt!) : 0, done ? pastSeconds(state.endTick) : "not finished"),
+    ];
+  }
   return [
     stdPart(PAST_STD_SPEC, "core", stdLine(PAST_CELLS_MAX, state.count, state.plan.total), `${state.count} of ${state.plan.total}`),
     stdPart(PAST_STD_SPEC, "shields", done ? stdLine(PAST_SHIELDS_MAX, state.shields, o.shields) : 0, done ? `${state.shields} of ${o.shields}` : "not finished"),

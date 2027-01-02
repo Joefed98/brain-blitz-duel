@@ -5,7 +5,7 @@
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
-import { PAST_CHECKPOINT_INTERVAL, PAST_CHECKPOINT_KEYS, PAST_LEVELS, PAST_REV_FIRST, pastCheckpoint, pastGameFor, pastLevelOf, pastRevOf, pastStdParts, type PastCheckpoint, type PastRev, type PastState } from "@/lib/arcade/pastlives";
+import { PAST_CHECKPOINT_INTERVAL, PAST_CHECKPOINT_KEYS, PAST_REV_FIRST, pastCheckpoint, pastGameFor, pastLevelAt, pastLevelOf, pastRevOf, pastStdParts, type PastCheckpoint, type PastRev, type PastState } from "@/lib/arcade/pastlives";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 import type { PastLivesPuzzleData } from "./types";
@@ -61,7 +61,7 @@ export function replayPastRun(seed: number, raw: string, level?: Level | null, o
     cells: s.count,
     cellsDealt: s.plan.total,
     shields: s.shields,
-    shieldsDealt: PAST_LEVELS[s.level].shields,
+    shieldsDealt: pastLevelAt(s.level, s.rev).shields,
     parts: pastStdParts(s) ?? [],
   };
 }

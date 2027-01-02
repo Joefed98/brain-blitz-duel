@@ -23,6 +23,9 @@ export const proof: GameplayProof = {
   type: "mahjong",
   field: "mahjongRev",
   rev: MAHJONG_REV_TWO,
+  // mahjongRev 8 (2 Jan 2027): the same deals on a clock for each level.
+  laterPin: "arcadePreDifficulty",
+  laterLevels: true,
   spec: MAHJONG_TWO_SPEC,
   game: (level) => mahjongBridgeGame(level, MAHJONG_REV_TWO),
   checkpoint: mahjongCheckpoint,

@@ -24,7 +24,7 @@ import {
   FH_CORE_FULL, FH_CORE_FULL_V2, FH_CORE_MAX, FH_CORE_MAX_V2, FH_HAND_EACH, fhDeal, fhTotals, fiveHandsGameFor, fiveHandsStdParts, type FhState,
 } from "../../src/lib/arcade/cards/fiveHands";
 import { replayFiveHandsRun } from "../../src/lib/duel/cards";
-import { FH_DRAFT_LEVELS, FH_REV_DRAFT, fhStdPartsOf, fiveHandsDraftGame } from "../../src/lib/arcade/cards/fiveHandsDraft";
+import { FH_DRAFT_LEVELS, FH_REV_DRAFT, FH_REV_TIMED, fhStdPartsOf, fiveHandsDraftGame } from "../../src/lib/arcade/cards/fiveHandsDraft";
 import { fhDraftProofRun } from "../cards/fiveHandsDraftBots";
 import { fhBest } from "../cards/fiveHandsBest";
 import { fiveHandsFlawless } from "../cards/flawless";
@@ -39,6 +39,7 @@ const at128 = (total: number) => Math.min(200, Math.floor((total * 200) / 112));
 const game = fiveHandsGameFor(3);
 const game4 = fiveHandsGameFor(4);
 const game5 = fiveHandsDraftGame("normal");
+const game6 = fiveHandsDraftGame("normal", FH_REV_TIMED);
 const rec5 = (s: FhState) => Object.fromEntries((fhStdPartsOf(s) ?? []).map((p) => [p.key, p.points]));
 const rec = (s: FhState) => Object.fromEntries((fiveHandsStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: FhState) => Object.fromEntries((fiveHandsStdParts(s) ?? []).map((p) => [p.key, p.max]));
@@ -53,17 +54,17 @@ export const entry: StdEntry = {
   type: "fivehands",
   field: "fiveHandsRev",
   // Changed with Joe's approval, 23 Nov 2026 (D6): fiveHandsRev 4 (rev 3 before it).
-  // fiveHandsRev 5 since 22 Dec 2026 (rev 4 before it).
-  rev: FH_REV_DRAFT,
+  // fiveHandsRev 6 since 2 Jan 2027; fiveHandsRev 5 from 22 Dec 2026 (rev 4 before it).
+  rev: FH_REV_TIMED,
   before: 4,
   parts: spec.parts,
   spec,
   liveSpec: true,
   perfect: () => [
-    ...FH_DRAFT_LEVELS.flatMap((level) => [0, 57].map((k) => {
-      const run = fhDraftProofRun(level, k);
-      return { label: `fiveHandsRev 5, ${level} deck ${k}'s proof line through the server replay`, score: run.score, want: 200, parts: rec5(run.state), partMaxes: Object.fromEntries((fhStdPartsOf(run.state) ?? []).map((p) => [p.key, p.max])) };
-    })),
+    ...[FH_REV_TIMED, FH_REV_DRAFT].flatMap((rev) => FH_DRAFT_LEVELS.flatMap((level) => [0, 57].map((k) => {
+      const run = fhDraftProofRun(level, k, rev);
+      return { label: `fiveHandsRev ${rev}, ${level} deck ${k}'s proof line through the server replay`, score: run.score, want: 200, parts: rec5(run.state), partMaxes: Object.fromEntries((fhStdPartsOf(run.state) ?? []).map((p) => [p.key, p.max])) };
+    }))),
     ...[0, 1, 2, 77].map((seed) => {
       const best = fhBest(seed, 3);
       // Changed with Joe's approval, 23 Nov 2026 (D6): rev 3's exact best played on rev 4, scored on the 128 line.
@@ -76,8 +77,9 @@ export const entry: StdEntry = {
   played: () => [
     { label: "a tap that placed nothing", score: game4.score({ ...game4.init(4), acted: 1 }), want: 1 },
     { label: "fiveHandsRev 5: a tap that placed nothing", score: game5.score({ ...game5.init(4), acted: 1 }), want: 1 },
+    { label: "fiveHandsRev 6: a tap that placed nothing", score: game6.score({ ...game6.init(4), acted: 1 }), want: 1 },
   ],
-  idle: () => [{ label: "an untouched init(12)", score: game4.score(game4.init(12)) }, { label: "fiveHandsRev 5: an untouched init(12)", score: game5.score(game5.init(12)) }],
+  idle: () => [{ label: "an untouched init(12)", score: game4.score(game4.init(12)) }, { label: "fiveHandsRev 5: an untouched init(12)", score: game5.score(game5.init(12)) }, { label: "fiveHandsRev 6: an untouched init(12)", score: game6.score(game6.init(12)) }],
   // Changed with Joe's approval, 23 Nov 2026 (D6: fiveHandsRev 4 tuned to 200 at 112 hand points before it shipped).
   help: { terms: ["hands", "pair 15", "straight flush 50", "complete hands only"] },
   extra(ok) {
@@ -107,6 +109,12 @@ export const entry: StdEntry = {
     // Rev 5: a row counts only once it is complete, and the hand points are the score, capped at 200.
     const open5 = { ...game5.init(SEED), acted: 1 };
     ok(game5.score({ ...open5, rows: [flushes[0]!, [], [], [], []] }) === 50 && game5.score({ ...open5, rows: flushes }) === 200, "fivehands rev 5: one complete straight flush pays 50 alone, five are capped at 200");
+    // Rev 6: the same hand points pay 150 at 200, and naming the column quickly up to 50 more, by the share of the 200 made.
+    const open6 = { ...game6.init(SEED), acted: 1 };
+    const won6 = { ...open6, rows: flushes, turn: 20, pick: 0, ended: 1 };
+    ok(game6.score({ ...open6, rows: [flushes[0]!, [], [], [], []] }) === 37 && game6.score({ ...open6, rows: flushes }) === 150, "fivehands rev 6: one complete straight flush pays 37 (50 of 200 hand points), five pay 150 with no column named");
+    ok([1800, 3150, 4500].map((finishTick) => game6.score({ ...won6, finishTick })).join() === "200,175,150", "fivehands rev 6: the speed part in full at 30 s, half at 52.5 s, nothing at 75 s");
+    ok(JSON.stringify({ ...game6.init(SEED), rev: 5 }) === JSON.stringify(game5.init(SEED)), "fivehands rev 6: rev 5's deck and opening state exactly");
     // Rev 2 (stored rounds): its one part, full at FH_CORE_FULL_V2, exactly as before.
     const v2 = fiveHandsGameFor(2);
     const w2 = fhDeal(SEED, 2).witness;

@@ -68,11 +68,15 @@ export const STORM_REV = 1;
 export const STORM_REV_SURVIVAL = 2;
 /** stormRev 3 (26 Dec 2026): three storms of 30 s, a shared return at each, gold in the strikes' way. What rooms deal. */
 export const STORM_REV_THREE = 3;
-export type StormRev = typeof STORM_REV | typeof STORM_REV_SURVIVAL | typeof STORM_REV_THREE;
+/** stormRev 4 (2 Jan 2027): the same three storms on gentler settings (`STORM_THREE_V4`), and Untouched is paid by the hit. What rooms deal. */
+export const STORM_REV_KINDER = 4;
+export type StormRev = typeof STORM_REV | typeof STORM_REV_SURVIVAL | typeof STORM_REV_THREE | typeof STORM_REV_KINDER;
+/** The stamps whose round is three storms. */
+export const stormThree = (rev: number): boolean => rev >= STORM_REV_THREE;
 
 /** A stored stamp as a revision the sim plays (anything unknown is stormRev 1's rules). */
 export function stormRevOf(rev?: number | null): StormRev {
-  return rev === STORM_REV_SURVIVAL || rev === STORM_REV_THREE ? rev : STORM_REV;
+  return rev === STORM_REV_SURVIVAL || rev === STORM_REV_THREE || rev === STORM_REV_KINDER ? rev : STORM_REV;
 }
 
 /* ================================ World ================================ */
@@ -120,8 +124,11 @@ export const STORM_GHOST_OUT = -1_000_000;
 /* ================================ Levels ================================ */
 
 // The levels' plain data live in ./stormLevels (so the level selector and the levels registry never load the sim).
-import { STORM_LEVELS, STORM_THREE, type StormLevel, type StormThree } from "./stormLevels";
-export { STORM_LEVELS, STORM_THREE, type StormLevel, type StormThree };
+import { STORM_LEVELS, STORM_THREE, STORM_THREE_V4, type StormLevel, type StormThree } from "./stormLevels";
+export { STORM_LEVELS, STORM_THREE, STORM_THREE_V4, type StormLevel, type StormThree };
+
+/** How a level cuts its storm into three, on a stamp. */
+export const stormThreeAt = (level: Level, rev: number): StormThree => (rev === STORM_REV_KINDER ? STORM_THREE_V4 : STORM_THREE)[level];
 
 /** The level a run was dealt at (absent on a deal = Normal). */
 export function stormLevelOf(level?: Level | null): Level {
@@ -459,10 +466,10 @@ function lerpPower(pair: readonly [number, number], power: number): number {
  * storm's strength runs from its own calm start to its fierce end on the level's settings (`STORM_THREE[level].power`,
  * 0 = STORM 1's figures of the first rules, 1000 = STORM 5's).
  */
-export function stormPlan3(seed: number, levelName: Level = "normal"): StormPlan & { rng: number; leads: readonly StormLead[] } {
+export function stormPlan3(seed: number, levelName: Level = "normal", rev: number = STORM_REV_THREE): StormPlan & { rng: number; leads: readonly StormLead[] } {
   const level = stormLevelOf(levelName);
   const lv = STORM_LEVELS[level];
-  const three = STORM_THREE[level];
+  const three = stormThreeAt(level, rev);
   let rng = (seed ^ 0x3c0e5) | 0;
   const r = (n: number) => {
     const d = rngBelow(rng, n);
@@ -918,8 +925,8 @@ export function stormCellsDealt(rev: number): number {
 
 export function stormInit(seed: number, levelName?: Level | null, rev: StormRev = STORM_REV): StormState {
   const level = stormLevelOf(levelName);
-  const lv = rev === STORM_REV_THREE ? { ...STORM_LEVELS[level], hits: STORM_THREE[level].hits } : STORM_LEVELS[level];
-  const plan = rev === STORM_REV_THREE ? stormPlan3(seed, level) : stormPlan(seed, level);
+  const lv = stormThree(rev) ? { ...STORM_LEVELS[level], hits: stormThreeAt(level, rev).hits } : STORM_LEVELS[level];
+  const plan = stormThree(rev) ? stormPlan3(seed, level, rev) : stormPlan(seed, level);
   const sx = STORM_START_X;
   const sy = STORM_START_Y;
   return {
@@ -945,7 +952,7 @@ export function stormInit(seed: number, levelName?: Level | null, rev: StormRev 
     pops: [],
     hitTick: -1000,
     trail: new Array<number>(STORM_DODGE_TICKS * 2).fill(0).map((_, i) => (i & 1 ? sy * 256 : sx * 256)),
-    ...(rev === STORM_REV_THREE ? { down: 0, out: 0, lived: [0, 0, 0] } : {}),
+    ...(stormThree(rev) ? { down: 0, out: 0, lived: [0, 0, 0] } : {}),
   };
 }
 
@@ -957,7 +964,7 @@ function pushPop(pops: readonly StormPop[], pop: StormPop): StormPop[] {
 
 export function stormStep(state: StormState, input: ArcadeInputEvent | null): StormState {
   if (state.ended) return state;
-  if (state.rev === STORM_REV_THREE) return stormStep3(state, input);
+  if (stormThree(state.rev)) return stormStep3(state, input);
   const tick = state.tick + 1;
   let tx = state.tx;
   let ty = state.ty;
@@ -1191,6 +1198,19 @@ export const STORM_STD_SPEC_V3: StdSpec = {
   ],
 };
 
+/** stormRev 4's parts (2 Jan 2027): as stormRev 3's, with Untouched paid by the hit. */
+export const STORM_HIT_COSTS = 5;
+
+export const STORM_STD_SPEC_V4: StdSpec = {
+  field: "stormRev",
+  rev: STORM_REV_KINDER,
+  parts: [
+    STORM_STD_SPEC_V3.parts[0]!,
+    STORM_STD_SPEC_V3.parts[1]!,
+    { key: "untouched", label: "Untouched", max: STORM_UNTOUCHED_MAX, of: 1, item: "run", how: `be in at the end of the last storm, less ${STORM_HIT_COSTS} for each hit you took` },
+  ],
+};
+
 /** Ticks survived: the whole run once outlasted, the struck-down tick, else the tick reached. */
 export function stormSurvived(state: StormState): number {
   if (state.lived) return state.lived.reduce((a, b) => a + b, 0);
@@ -1204,9 +1224,17 @@ export function stormSeconds(ticks: number): string {
 }
 
 export function stormStdParts(state: StormState): StdPart[] | null {
-  if (!state || (state.rev !== STORM_REV && state.rev !== STORM_REV_SURVIVAL && state.rev !== STORM_REV_THREE)) return null;
+  if (!state || (state.rev !== STORM_REV && state.rev !== STORM_REV_SURVIVAL && !stormThree(state.rev))) return null;
   const survived = stormSurvived(state);
   const untouched = state.ended === 1 && state.hits === 0;
+  if (state.rev === STORM_REV_KINDER) {
+    const clean = state.ended === 1 ? Math.max(0, STORM_UNTOUCHED_MAX - STORM_HIT_COSTS * state.hits) : 0;
+    return [
+      stdPart(STORM_STD_SPEC_V4, "core", stdLine(STORM_CORE_MAX_V3, survived, STORM_RUN_TICKS), stormSeconds(survived)),
+      stdPart(STORM_STD_SPEC_V4, "cells", stdLine(STORM_CELLS_MAX_V3, state.cells, STORM_THREE_CELLS), `${state.cells} of ${STORM_THREE_CELLS}`),
+      stdPart(STORM_STD_SPEC_V4, "untouched", clean, untouched ? "no hits" : state.ended === 1 ? `${state.hits} hit${state.hits === 1 ? "" : "s"}` : "not outlasted"),
+    ];
+  }
   if (state.rev === STORM_REV_THREE) {
     const hits = state.hits ? `${state.hits} hit${state.hits === 1 ? "" : "s"}` : "not outlasted";
     return [

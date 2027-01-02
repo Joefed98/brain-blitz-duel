@@ -84,6 +84,7 @@ import { stormGameFor, stormCheckpoint } from "@/lib/arcade/storm";
 import { encodeStormRun, replayStormRun } from "@/lib/duel/storm";
 import { STORM_DEALS } from "@/lib/duel/stormDeal.server";
 import { STORM_THREE_DEALS } from "@/lib/duel/stormThreeDeal.server";
+import { STORM_V4_DEALS } from "../src/lib/duel/stormDealV4.server";
 // Charge & Bank (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
 import { chargebankGameFor, cbCheckpoint } from "@/lib/arcade/chargebank";
 import { encodeChargebankRun, replayChargebankRun } from "@/lib/duel/chargebank";
@@ -105,6 +106,7 @@ import { HM_CHECKPOINT_INTERVAL, hitmeCheckpoint, hitmeGameFor } from "@/lib/arc
 import { OB_CHECKPOINT_INTERVAL, oneboltCheckpoint, oneboltGameFor } from "@/lib/arcade/onebolt";
 import { encodeHitmeRun, replayHitmeRun } from "@/lib/duel/hitme";
 import { HITME_DEALS } from "@/lib/duel/hitmeDeal.server";
+import { HITME_DEALS_V3 } from "@/lib/duel/hitmeDealV3.server";
 import { encodeOneboltRun, replayOneboltRun } from "@/lib/duel/onebolt";
 import { ONEBOLT_DEALS } from "@/lib/duel/oneboltDeal.server";
 import { beatCheckpoint, beatGame, beatGameFor, BEAT_REV } from "@/lib/arcade/beat";
@@ -322,6 +324,7 @@ import { fragileCheckpoint, fragileGameFor } from "@/lib/arcade/fragile";
 import { PAST_CHECKPOINT_INTERVAL, pastCheckpoint, pastGameFor } from "@/lib/arcade/pastlives";
 import { encodePastRun, replayPastRun } from "@/lib/duel/pastlives";
 import { PAST_DEALS } from "@/lib/duel/pastlivesDeal.server";
+import { pastDealtV3 } from "@/lib/duel/pastlives.server";
 import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint, senderGameFor, senderVolleyGameFor } from "@/lib/arcade/sender";
 import { SENDER_VOLLEY_DEALS } from "@/lib/duel/senderVolleyDeal.server";
 import { encodeSenderRun, replaySenderRun } from "@/lib/duel/sender";
@@ -397,6 +400,7 @@ import { nightshiftGameFor, nsCheckpoint } from "@/lib/arcade/nightshift";
 import { encodeNightshiftRun, replayNightshiftRun } from "@/lib/duel/nightshift";
 import { NIGHTSHIFT_DEALS } from "@/lib/duel/nightshiftDeal.server";
 import { NIGHTSHIFT_V2_DEAL } from "@/lib/duel/nightshiftDealV2.server";
+import { NIGHTSHIFT_V3_DEAL } from "@/lib/duel/nightshiftDealV3.server";
 import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
 import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";
@@ -2013,6 +2017,18 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `tripeaks/plan-${level}`, game: summitParkGame(level, 9), checkpoint: tpCheckpoint, mode: "events" as const, rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 9, level) })),
   // Free Cell freecellRev 9 (2 Jan 2027, the difficulty pass: deals a level apart, its own weights), each level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `freecell/reach-${level}`, game: freecellV8Game(level, 9), checkpoint: fcCheckpoint, mode: "events" as const, rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 9, level) })),
+  // The Storm stormRev 4.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `storm/kinder-${level}`, game: stormGameFor(level, 4), checkpoint: stormCheckpoint, mode: "events" as const, rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, level, undefined, 4), seedFor: (n: number) => STORM_V4_DEALS[level][n % STORM_V4_DEALS[level].length]! })),
+  // Night Shift shiftRev 3.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `nightshift/pace-${level}`, game: nightshiftGameFor(level, 3), checkpoint: nsCheckpoint, mode: "events" as const, rate: 60, encode: encodeNightshiftRun, replay: (seed: number, raw: string) => replayNightshiftRun(seed, raw, level, undefined, 3), seedFor: (n: number) => NIGHTSHIFT_V3_DEAL[level][n % NIGHTSHIFT_V3_DEAL[level].length]! })),
+  // Past Lives pastRev 3.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pastlives3/${lv}`, interval: PAST_CHECKPOINT_INTERVAL, game: pastGameFor(lv, 3), checkpoint: pastCheckpoint, mode: "events" as const, rate: 60, encode: encodePastRun, replay: (seed: number, raw: string) => replayPastRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => pastDealtV3(lv)[n % pastDealtV3(lv).length]! })),
+  // Hit Me hitRev 3.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hitme3/${lv}`, interval: HM_CHECKPOINT_INTERVAL, game: hitmeGameFor(lv, 3), checkpoint: hitmeCheckpoint, mode: "events" as const, rate: 30, encode: encodeHitmeRun, replay: (seed: number, raw: string) => replayHitmeRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => HITME_DEALS_V3[lv][n % HITME_DEALS_V3[lv].length]! })),
+  // Five Hands fiveHandsRev 6.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `fivehands/quick-${level}`, game: fiveHandsDraftGame(level, 6), checkpoint: fhCheckpoint, mode: "events" as const, rate: 90, encode: encodeFiveHandsRun, replay: (seed: number, raw: string) => replayFiveHandsRun(seed, raw, 6, level), seedFor: (n: number) => FH_DRAFT_DECKS[level][n % FH_DRAFT_DECKS[level].length]! })),
+  // Mahjong Solitaire mahjongRev 8.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `mahjong/clock-${level}`, game: mahjongBridgeGame(level, 8), checkpoint: mahjongCheckpoint, mode: "events" as const, rate: 120, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 8, level), seedFor: (n: number) => MAHJONG_TWO_DEALS[level][n % MAHJONG_TWO_DEALS[level].length]! })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

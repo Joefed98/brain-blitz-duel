@@ -27,8 +27,8 @@ export function fhDraftProofs(level: FhDraftLevel): { seed: number; line: FhDraf
 }
 
 /** Plays a line (and names its best column) as the phone records it, `gap` ticks an input, and encodes the run. */
-export function fhDraftEncode(seed: number, level: FhDraftLevel, line: FhDraftLine, gap = 24, claim?: number): string {
-  const game = fiveHandsDraftGame(level);
+export function fhDraftEncode(seed: number, level: FhDraftLevel, line: FhDraftLine, gap = 24, claim?: number, rev: number = FH_REV_DRAFT): string {
+  const game = fiveHandsDraftGame(level, rev);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   const checkpoints: ReturnType<typeof fhCheckpoint>[] = [];
@@ -49,9 +49,9 @@ export function fhDraftEncode(seed: number, level: FhDraftLevel, line: FhDraftLi
 }
 
 /** Deck `k` of a level's proof line through the server's replay. */
-export function fhDraftProofRun(level: FhDraftLevel, k: number) {
+export function fhDraftProofRun(level: FhDraftLevel, k: number, rev: number = FH_REV_DRAFT) {
   const { seed, line } = fhDraftProofs(level)[k]!;
-  return replayFiveHandsRun(seed, fhDraftEncode(seed, level, line), FH_REV_DRAFT, level);
+  return replayFiveHandsRun(seed, fhDraftEncode(seed, level, line, 24, undefined, rev), rev, level);
 }
 
 export function fhRng(seed: number): () => number {

@@ -15,7 +15,7 @@ import {
 import {
   fhCheckpoint, fhColumn, fhPickedHand, fhRowHand, fhTotals, FH_ROWS, FH_SLOTS, fiveHandsGameFor, fiveHandsLevelGame, FH_CHECKPOINT_INTERVAL, FH_CHECKPOINT_KEYS, type FhCheckpoint, type FhState,
 } from "@/lib/arcade/cards/fiveHands";
-import { FH_REV_DRAFT, fhDraftLevelOf, fiveHandsDraftGame } from "@/lib/arcade/cards/fiveHandsDraft";
+import { FH_REV_DRAFT, fhDraftLevelOf, fhDraftRev, fiveHandsDraftGame } from "@/lib/arcade/cards/fiveHandsDraft";
 import {
   pyCheckpoint, pyramidGameFor, pyramidLevelGame, pyramidOcGame, PY_REV_OC, PY_CHECKPOINT_INTERVAL, PY_REV_ROWS, PY_CHECKPOINT_KEYS, type PyCheckpoint, type PyState,
 } from "@/lib/arcade/cards/pyramid";
@@ -87,10 +87,11 @@ export const encodePokerSquaresRun = psRun.encode;
 export const decodePokerSquaresRun = psRun.decode;
 /** fiveHandsRev 5 (the draft, 22 Dec 2026): one run a level, the same wire format. */
 const fhDraftRuns = new Map<string, typeof fhRun>();
-function fhDraftRun(level: string | null | undefined): typeof fhRun {
+function fhDraftRun(level: string | null | undefined, rev: number = FH_REV_DRAFT): typeof fhRun {
   const name = fhDraftLevelOf(level);
-  let r = fhDraftRuns.get(name);
-  if (!r) fhDraftRuns.set(name, (r = makeArcadeRun<FhState, FhCheckpoint>({ tag: "fivehands", game: fiveHandsDraftGame(name), checkpoint: fhCheckpoint, keys: FH_CHECKPOINT_KEYS, interval: FH_CHECKPOINT_INTERVAL })));
+  const key = `${rev}:${name}`;
+  let r = fhDraftRuns.get(key);
+  if (!r) fhDraftRuns.set(key, (r = makeArcadeRun<FhState, FhCheckpoint>({ tag: "fivehands", game: fiveHandsDraftGame(name, rev), checkpoint: fhCheckpoint, keys: FH_CHECKPOINT_KEYS, interval: FH_CHECKPOINT_INTERVAL })));
   return r;
 }
 export const encodeFiveHandsRun = fhRun.encode;
@@ -232,7 +233,7 @@ function fhLevelRun(level: LevelName, rev: number | null | undefined) {
 
 /** The single place a Five Hands score is worked out (no stamp: fiveHandsRev 1; a level deal on its level's game). */
 export function replayFiveHandsRun(seed: number, raw: string, rev?: number | null, level?: string | null): FiveHandsResult {
-  const r = (rev === FH_REV_DRAFT ? fhDraftRun(level) : isLevelName(level) ? fhLevelRun(level, rev) : rev === 4 ? fhRun4 : (rev ?? 1) >= 3 ? fhRun3 : (rev ?? 1) >= 2 ? fhRun2 : fhRun).replay(seed, raw);
+  const r = (fhDraftRev(rev) ? fhDraftRun(level, rev!) : isLevelName(level) ? fhLevelRun(level, rev) : rev === 4 ? fhRun4 : (rev ?? 1) >= 3 ? fhRun3 : (rev ?? 1) >= 2 ? fhRun2 : fhRun).replay(seed, raw);
   const s = r.state;
   const t = fhTotals(s.rows, s.rev);
   const col = fhPickedHand(s);

@@ -42,14 +42,14 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
   },
   "mahjong": {
     "easy": {
-      "goal": "Lift both bridges and clear all 48 tiles in 75 seconds.",
+      "goal": "Lift both bridges and clear all 48 tiles in 110 seconds.",
       "how": [
         "All four gold-capped tiles are free from the start: lift the bridge whose tiles you can match.",
         "2 faces appear four times, so pick which pair to take carefully.",
         "Hints are free: the Hint button lights one good pair, and it lights by itself after 8 s without a pair."
       ],
       "intro": "Lift both bridges and clear all 48 tiles, with a big bonus for speed. Up to 200.",
-      "score": "Pairs: clear the 24 pairs, 6 each, up to 144. Speed: clear the board within 45 s for all of it, falling to 0 at the buzzer, up to 56. Total 200."
+      "score": "Pairs: clear the 24 pairs, 6 each, up to 144. Speed: clear the board within 50 s for all of it, falling to 0 at the 110 s buzzer, up to 56. Total 200."
     },
     "hard": {
       "goal": "Lift both bridges and clear all 48 tiles in 75 seconds.",
@@ -59,17 +59,17 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "No hints. Undo and Reset are free."
       ],
       "intro": "Lift both bridges and clear all 48 tiles, with a big bonus for speed. Up to 200.",
-      "score": "Pairs: clear the 24 pairs, 6 each, up to 144. Speed: clear the board within 50 s for all of it, falling to 0 at the buzzer, up to 56. Total 200."
+      "score": "Pairs: clear the 24 pairs, 6 each, up to 144. Speed: clear the board within 48 s for all of it, falling to 0 at the 75 s buzzer, up to 56. Total 200."
     },
     "expert": {
-      "goal": "Lift both bridges and clear all 48 tiles in 75 seconds.",
+      "goal": "Lift both bridges and clear all 48 tiles in 65 seconds.",
       "how": [
         "The gold-capped tiles are buried deepest, and lifting the wrong bridge first can leave you stuck until you undo.",
         "9 faces appear four times, so pick which pair to take carefully.",
         "No hints. Undo and Reset are free."
       ],
       "intro": "Lift both bridges and clear all 48 tiles, with a big bonus for speed. Up to 200.",
-      "score": "Pairs: clear the 24 pairs, 6 each, up to 144. Speed: clear the board within 50 s for all of it, falling to 0 at the buzzer, up to 56. Total 200."
+      "score": "Pairs: clear the 24 pairs, 6 each, up to 144. Speed: clear the board within 46 s for all of it, falling to 0 at the 65 s buzzer, up to 56. Total 200."
     }
   },
   "tripeaks": {
@@ -111,8 +111,8 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "120 seconds for your 20 cards and the column; decks where good hands come readily.",
         "Take up a card and the squares that suit it best are marked."
       ],
-      "intro": "Make poker hands in five rows, then pick a column. Up to 200.",
-      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
+      "intro": "Make poker hands in five rows, then pick a column. Finishing quickly adds more. Up to 200.",
+      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50); all of it at 200 hand points, up to 150. Speed: name your column within 30 s for all of it, falling to nothing at 75 s, times your share of the 200 hand points, up to 50. Total 200."
     },
     "hard": {
       "goal": "Draft five poker hands, then pick a column, in 75 seconds.",
@@ -120,8 +120,8 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "75 seconds for your 20 cards and the column; decks whose cards pull between hands.",
         "No squares are marked; the hands are worth the same as on Normal."
       ],
-      "intro": "Make poker hands in five rows, then pick a column. Up to 200.",
-      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
+      "intro": "Make poker hands in five rows, then pick a column. Finishing quickly adds more. Up to 200.",
+      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50); all of it at 200 hand points, up to 150. Speed: name your column within 30 s for all of it, falling to nothing at 75 s, times your share of the 200 hand points, up to 50. Total 200."
     },
     "expert": {
       "goal": "Draft five poker hands, then pick a column, in 60 seconds.",
@@ -129,8 +129,8 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "60 seconds for your 20 cards and the column; decks that ask you to give hands up.",
         "No squares are marked; the hands are worth the same as on Normal."
       ],
-      "intro": "Make poker hands in five rows, then pick a column. Up to 200.",
-      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50), up to 200. Total 200."
+      "intro": "Make poker hands in five rows, then pick a column. Finishing quickly adds more. Up to 200.",
+      "score": "Hand points: your five rows’ hands plus the column you pick, complete hands only (pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50); all of it at 200 hand points, up to 150. Speed: name your column within 30 s for all of it, falling to nothing at 75 s, times your share of the 200 hand points, up to 50. Total 200."
     }
   },
   "pyramid": {

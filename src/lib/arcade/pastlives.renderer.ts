@@ -26,7 +26,7 @@ import { aboveWalkLarge } from "./captain2d/aboveWalkLarge.data";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import { additive, clamp01, dash, drawSprite, easeInOut, easeOut, glow, hash, lerp, radial, rgba, screenScale, screenScaleY, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
-import { PAST_BODY, PAST_CELL, PAST_H, PAST_LEVELS, PAST_W, pastGameFor, PAST_CROSS_AHEAD, pastGhostAt, pastGhostStep, pastMeeting, pastRingCell, type PastGhost, type PastPlan, type PastRev, type PastState } from "./pastlives";
+import { PAST_BODY, PAST_CELL, PAST_H, PAST_W, pastGameFor, PAST_CROSS_AHEAD, pastGhostAt, pastGhostStep, pastLevelAt, pastMeeting, pastRingCell, type PastGhost, type PastPlan, type PastRev, type PastState } from "./pastlives";
 
 const W = PAST_W;
 const H = PAST_H;
@@ -137,7 +137,7 @@ function paintHand(c: Ctx, s: PastState, still: boolean): void {
   s.ghosts.forEach((g, i) => {
     if (g.burnt) return;
     const end = (((g.path.length >> 1) % DIAL_LAP) / DIAL_LAP) * TAU;
-    const past = !PAST_LEVELS[s.level].back && s.lt > g.path.length >> 1;
+    const past = !pastLevelAt(s.level, s.rev).back && s.lt > g.path.length >> 1;
     c.beginPath();
     c.arc(Math.sin(end) * (DIAL_R + 6.5), -Math.cos(end) * (DIAL_R + 6.5), 3.4, 0, TAU);
     c.fillStyle = rgba(pastHue(i), past ? 0.22 : 0.85);
@@ -434,7 +434,7 @@ function drawPastWorld(ctx: CanvasRenderingContext2D, s: PastState, size: Canvas
 
   // The shields and the lives, in screen px.
   c.scale(1 / sx, 1 / sy);
-  const o = PAST_LEVELS[s.level];
+  const o = pastLevelAt(s.level, s.rev);
   if (livesOnCanvas(s.shields)) for (let i = 0; i < o.shields; i++) {
     const p = livesSlot(i, { size: 16, gap: 3 });
     paintShield(c, p.x - 2, p.y, 16, i < s.shields);
@@ -453,7 +453,7 @@ function drawPastWorld(ctx: CanvasRenderingContext2D, s: PastState, size: Canvas
 }
 
 function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
-  const o = PAST_LEVELS[s.level];
+  const o = pastLevelAt(s.level, s.rev);
   const { lt, tick } = s;
   const x = s.x / U;
   const y = s.y / U;
@@ -593,7 +593,7 @@ function paintMoments(c: Ctx, s: PastState, low: boolean): void {
     additive(c, false);
     const was = c.globalAlpha;
     c.globalAlpha = was * a;
-    const step = pastGhostStep(g, s.lt - (s.tick - m.t), PAST_LEVELS[s.level].back);
+    const step = pastGhostStep(g, s.lt - (s.tick - m.t), pastLevelAt(s.level, s.rev).back);
     const p: Pt = step >= 0 ? at(g.path, step) : [m.x / U, m.y / U];
     paintShattered(c, p[0], p[1], step >= 0 ? pathHeading(g.path, step) : -Math.PI / 2, m.n % PAST_HUES.length, easeOut(k * 1.6), 3);
     c.globalAlpha = was;
@@ -680,7 +680,7 @@ function paintFinish(c: Ctx, s: PastState, p: number, still: boolean, low: boole
   } else if (s.ended === 2) {
     const hue = pastHue(s.by);
     const g = s.ghosts[s.by];
-    const back = PAST_LEVELS[s.level].back;
+    const back = pastLevelAt(s.level, s.rev).back;
     const step = g ? pastGhostStep(g, s.lt, back) : -1;
     const q = g && step >= 0 ? at(g.path, step) : ([x, y] as Pt);
     const k = still ? 1 : span(p, 0, 0.42);
@@ -716,7 +716,7 @@ export const PAST_FX: ArcadeFxSpec<PastState> = {
   shake: false,
   edgeGlow: false,
   events: [],
-  misses: [{ count: (s) => PAST_LEVELS[s.level].shields - s.shields }],
+  misses: [{ count: (s) => pastLevelAt(s.level, s.rev).shields - s.shields }],
 };
 /** The sim game with this art: what the stage and the stills draw. */
 export function pastArtGame(level?: Level | null, rev?: PastRev): ArcadeGame<PastState, ArcadeInputEvent | null> {

@@ -1,5 +1,5 @@
 /**
- * The Storm's round plumbing (stormRev 1 to 3, Joulz, Dec 2026; docs/arcade-standard/storm.md): the phone sends its target
+ * The Storm's round plumbing (stormRev 1 to 4, Joulz, Dec 2026; docs/arcade-standard/storm.md): the phone sends its target
  * log; the server replays it on the STORED seed (a seed from the level's proved deal, stormDeal.server.ts) at the
  * stored level and keeps its own score (makeArcadeRun).
  *
@@ -8,7 +8,7 @@
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
-import { stormCheckpoint, stormGameFor, stormCellsDealt, stormIsOut, stormLevelOf, stormStage, stormStdParts, stormSurvived, stormThreeOf, STORM_CHECKPOINT_INTERVAL, STORM_CHECKPOINT_KEYS, STORM_REV, STORM_REV_SURVIVAL, STORM_REV_THREE, STORM_RUN_TICKS, STORM_THREE_TICKS, stormRevOf, type StormCheckpoint, type StormState } from "@/lib/arcade/storm";
+import { stormCheckpoint, stormGameFor, stormCellsDealt, stormIsOut, stormLevelOf, stormStage, stormStdParts, stormSurvived, stormThreeOf, STORM_CHECKPOINT_INTERVAL, STORM_CHECKPOINT_KEYS, STORM_REV, STORM_REV_KINDER, STORM_REV_SURVIVAL, STORM_REV_THREE, STORM_RUN_TICKS, STORM_THREE_TICKS, stormRevOf, type StormCheckpoint, type StormState } from "@/lib/arcade/storm";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
@@ -22,7 +22,7 @@ export { STORM_TIME_MS } from "./types";
 export function stormDealOf(puzzle: unknown): StormPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "storm" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["stormRev"] !== STORM_REV && p["stormRev"] !== STORM_REV_SURVIVAL && p["stormRev"] !== STORM_REV_THREE)) return null;
+  if (p["type"] !== "storm" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["stormRev"] !== STORM_REV && p["stormRev"] !== STORM_REV_SURVIVAL && p["stormRev"] !== STORM_REV_THREE && p["stormRev"] !== STORM_REV_KINDER)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as StormPuzzleData;

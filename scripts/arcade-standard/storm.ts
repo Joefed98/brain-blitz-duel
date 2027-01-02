@@ -1,6 +1,6 @@
 /**
- * arcade-standard-check's entries for `storm` (The Storm, Joulz, Dec 2026; docs/arcade-standard/storm.md): stormRev 3, the three
- * storms (`entry`): survived 90 on a straight line, gold cells 3 each of 30, untouched 20; and stormRev 2 before it (`earlier`),
+ * arcade-standard-check's entries for `storm` (The Storm, Joulz, Dec 2026; docs/arcade-standard/storm.md): stormRev 4, the three
+ * storms (`entry`): survived 90 on a straight line, gold cells 3 each of 30, untouched 20 less 5 a hit; and stormRev 2 before it (`earlier`),
  * born on the standard. Moved up from the joulz/ subfolder when the game was registered (the second half, 18 Dec 2026),
  * with its STANDARD_ROSTER line; storm-check also runs these assertions (parts 1, 3, 4 and the core line).
  *
@@ -8,9 +8,9 @@
  * on a straight line, full at the whole 90 s; gold cells 2 each of 20; untouched 20. stormRev 1 (100 for survival, close
  * calls 4 each up to 10) keeps its entry as `entryV1`: storm-check runs both.
  */
-import { STORM_CELLS, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_REV_SURVIVAL, STORM_REV_THREE, STORM_RUN_TICKS, STORM_STD_SPEC, STORM_STD_SPEC_V2, STORM_STD_SPEC_V3, STORM_THREE_CELLS, STORM_THREE_TICKS, STORM_UNTOUCHED_MAX, stormGame, stormGameFor, stormInit, stormStdParts, type StormState } from "../../src/lib/arcade/storm";
+import { STORM_CELLS, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_REV_KINDER, STORM_REV_SURVIVAL, STORM_RUN_TICKS, STORM_STD_SPEC, STORM_STD_SPEC_V2, STORM_STD_SPEC_V4, STORM_THREE_CELLS, STORM_THREE_TICKS, STORM_UNTOUCHED_MAX, stormGame, stormGameFor, stormInit, stormStdParts, type StormState } from "../../src/lib/arcade/storm";
 import { STORM_DEAL } from "../../src/lib/duel/stormDeal.server";
-import { STORM_THREE_DEAL } from "../../src/lib/duel/stormThreeDeal.server";
+import { STORM_V4_DEAL } from "../../src/lib/duel/stormDealV4.server";
 import { stormOracleRun, stormThreeRun } from "../storm-oracle";
 import type { StdEntry } from "./entry";
 
@@ -100,29 +100,29 @@ export const earlier: StdEntry = {
   },
 };
 
-const game3 = stormGameFor("normal", STORM_REV_THREE);
-/** A stormRev 3 state that lasted so many ticks in each of the three storms, one hit taken so nothing is untouched. */
+const game3 = stormGameFor("normal", STORM_REV_KINDER);
+/** A stormRev 4 state that lasted so many ticks in each of the three storms, hit often enough that nothing is untouched. */
 let base3: StormState | null = null;
 function three(lived: readonly [number, number, number], over: Partial<StormState> = {}): StormState {
-  const s = (base3 ??= stormInit(3, "normal", STORM_REV_THREE));
+  const s = (base3 ??= stormInit(3, "normal", STORM_REV_KINDER));
   const last = lived[2] >= STORM_THREE_TICKS;
   const tick = last ? STORM_RUN_TICKS : 2 * STORM_THREE_TICKS + lived[2];
-  return { ...s, tick, ended: last ? 1 : 2, endTick: tick, hits: 1, acted: 1, lived, ...over };
+  return { ...s, tick, ended: last ? 1 : 2, endTick: tick, hits: 4, acted: 1, lived, ...over };
 }
 const storms = (ticks: number): [number, number, number] => [0, 1, 2].map((i) => Math.max(0, Math.min(STORM_THREE_TICKS, ticks - i * STORM_THREE_TICKS))) as [number, number, number];
 
 export const entry: StdEntry = {
   type: "storm",
   field: "stormRev",
-  rev: STORM_REV_THREE,
+  rev: STORM_REV_KINDER,
   before: STORM_REV_SURVIVAL,
-  parts: STORM_STD_SPEC_V3.parts,
-  spec: STORM_STD_SPEC_V3,
+  parts: STORM_STD_SPEC_V4.parts,
+  spec: STORM_STD_SPEC_V4,
   liveSpec: true,
   perfect: () =>
     STORM_ENTRY_SEEDS.map((i) => {
-      const seed = STORM_THREE_DEAL[i]!;
-      const r = stormThreeRun(seed, "normal").result;
+      const seed = STORM_V4_DEAL[i]!;
+      const r = stormThreeRun(seed, "normal", STORM_REV_KINDER).result;
       return { label: `Normal deal seed ${seed}'s oracle run through the server replay`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
     }),
   played: () => [
@@ -130,7 +130,7 @@ export const entry: StdEntry = {
     { label: "a drag and 10 s lasted in each storm", score: game3.score(three([600, 600, 600])), want: 30 },
   ],
   idle: () => [
-    { label: "an untouched init(12)", score: game3.score(stormInit(12, "normal", STORM_REV_THREE)) },
+    { label: "an untouched init(12)", score: game3.score(stormInit(12, "normal", STORM_REV_KINDER)) },
     { label: "no input, struck out of every storm at 10 s", score: game3.score(three([600, 600, 600], { acted: 0 })) },
   ],
   help: { terms: ["second", "Gold", "Untouched"] },
@@ -141,6 +141,6 @@ export const entry: StdEntry = {
     ok(part(three(all, { cells: 1 }), "cells") === 3 && part(three(all, { cells: STORM_THREE_CELLS }), "cells") === 90, "storm: 3 for each of the 30 gold cells, 90 for all");
     ok(part(three([STORM_THREE_TICKS, 0, 0]), "core") === 30 && part(three([0, STORM_THREE_TICKS, 0]), "core") === 30 && part(three([900, 900, 900]), "core") === 45, "storm: 30 for each storm lasted, whichever it is");
     ok(game3.score(three(all, { hits: 0 })) === 110, "storm: hiding through all three storms without a hit is 110");
-    ok(part(three(all, { hits: 0 }), "untouched") === STORM_UNTOUCHED_MAX && part(three(all), "untouched") === 0, "storm: untouched 20 only for all three storms with no hit");
+    ok(part(three(all, { hits: 0 }), "untouched") === STORM_UNTOUCHED_MAX && part(three(all, { hits: 1 }), "untouched") === 15 && part(three(all), "untouched") === 0 && part(three([900, 900, 900], { hits: 0 }), "untouched") === 0, "storm: untouched 20 at the end of the last storm, 5 less for each hit");
   },
 };
