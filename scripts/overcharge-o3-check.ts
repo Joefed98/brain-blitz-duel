@@ -112,7 +112,7 @@ const CASES: Case[] = [
     rev: MOON_OC_REV,
     before: 5,
     pin: "ricoPreOvercharge",
-    after: { pin: "ricoPreVines", rev: 11, dropped: true }, // Changed 25 Dec 2026 (Joe's standing rule): rooms deal ricoRev 10 (the bigger Captain, 24 Dec 2026); before: rev: 9.
+    after: { pin: "ricoPreVines", rev: 12, dropped: true }, // Changed 25 Dec 2026 (Joe's standing rule): rooms deal ricoRev 10 (the bigger Captain, 24 Dec 2026); before: rev: 9.
     gameFor: (p, rev) => moonGameFor(rev, lvl(p)) as never,
     units: (s) => ninjaMetres(s as never),
     core: (s) => coreOf(moonStdParts(s as never)),
