@@ -29,3 +29,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 25.0 → 34.2, p95 66.6 → 116.7 (130 → 101 intervals)
 - Expert 390 × 844 — Median 16.7 → 16.7, mean 39.1 → 32.4, p95 133.3 → 133.2 (96 → 109 intervals)
+
+## Rendering cost
+
+Remove the icon filters. Fade the lock by opacity without animating paint colours.
