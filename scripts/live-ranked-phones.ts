@@ -48,20 +48,38 @@ export async function rankedLive(name: string, q: (sql: string) => string, check
   const client = await adminDb();
   const origin = worker.base.replace(/\/live$/, "");
   const { fns, duel } = phones;
+  const { ratedOfferAnswerFn } = await import("../src/lib/rated/before.functions");
 
   const letIn = (...users: string[]) => void q(`INSERT INTO public.live_ranked_players (user_id) VALUES ${users.map((u) => `('${u}')`).join(", ")}`);
   const door = (open: boolean, ranked: boolean) => void q(`UPDATE public.live_door SET open = ${open}, ranked = ${ranked}`);
   /** What a phone here says it can play, having asked the live server and tried its line. */
   const word = () => rankedGamesHere({ origin, fetch, socket: WebSocket, now: () => performance.now() });
 
-  /** Both search as a phone does, each with its word (undefined: it says nothing), and the match they are found in. */
-  const search = async (a: string, b: string, words: readonly [string[] | undefined, string[] | undefined], choice = "arcade") => {
-    for (const [u, live] of [[a, words[0]], [b, words[1]]] as const) {
-      const joined = await call(fns.ratedQueueJoinFn, { format: "bo3", choice, ...(live ? { live } : {}) }, userToken(u));
+  type Words = readonly [string[] | undefined, string[] | undefined];
+  /** Both search as a phone does, each with its word (undefined: it says nothing). `knows`: whether its page knows Accept and Decline. */
+  const join = async (a: string, b: string, words: Words, knows: readonly boolean[], choice = "arcade") => {
+    for (const [u, live, accepts] of [[a, words[0], knows[0]], [b, words[1], knows[1]]] as const) {
+      const joined = await call(fns.ratedQueueJoinFn, { format: "bo3", choice, ...(accepts ? { accepts } : {}), ...(live ? { live } : {}) }, userToken(u));
       if (!joined.ok) throw new Error(`the queue refused a player: ${joined.message}`);
     }
-    const mine = await call(fns.ratedQueuePollFn, words[0] ? { live: words[0] } : undefined, userToken(a));
-    const theirs = await call(fns.ratedQueuePollFn, undefined, userToken(b));
+  };
+  const poll = (u: string, live?: string[]) => call(fns.ratedQueuePollFn, live ? { live } : undefined, userToken(u));
+  const answer = (u: string, matchId: string, accept: boolean) => call(ratedOfferAnswerFn, { matchId, accept }, userToken(u));
+  /** Two searching players, and the match both are offered. */
+  const offered = async (a: string, b: string, words: Words, knows: readonly boolean[] = [true, true]) => {
+    await join(a, b, words, knows);
+    const [mine, theirs] = [await poll(a, words[0]), await poll(b, words[1])];
+    if (mine.state !== "offer" || (knows[1] && (theirs.state !== "offer" || theirs.match.matchId !== mine.match.matchId))) throw new Error(`no offer (${mine.state}, ${theirs.state})`);
+    return { id: mine.match.matchId as string, mine, theirs };
+  };
+  /** Both search, whoever is asked accepts, and the match they are found in. */
+  const search = async (a: string, b: string, words: Words, knows: readonly boolean[] = [true, true]) => {
+    if (knows.some(Boolean)) {
+      const { id } = await offered(a, b, words, knows);
+      for (const [i, u] of [a, b].entries()) if (knows[i]) await answer(u, id, true);
+    } else await join(a, b, words, knows);
+    const mine = await poll(a, words[0]);
+    const theirs = await poll(b);
     if (mine.state !== "found" || theirs.state !== "found" || mine.match.matchId !== theirs.match.matchId) throw new Error(`no pair (${mine.state}, ${theirs.state})`);
     const m = { id: mine.match.matchId as string, room: mine.match.roomId as string };
     return { ...m, a, b };
@@ -173,7 +191,7 @@ export async function rankedLive(name: string, q: (sql: string) => string, check
     const p = await phones.until(m.room, here, (x) => x.phase === "puzzle" && x.round === round);
     if (p.phase !== "puzzle" || p.round !== round) throw new Error(`game ${round} never started (${JSON.stringify(p)})`);
   };
-  return { ...phones, client, letIn, door, word, search, games, setGames, sit, playLive, rows, ended, ratedTimes, toGame, liveFieldOf, origin };
+  return { ...phones, client, letIn, door, word, offered, accept: answer, poll, search, games, setGames, sit, playLive, rows, ended, ratedTimes, toGame, liveFieldOf, origin };
 }
 export type RankedLive = Awaited<ReturnType<typeof rankedLive>>;
 export type { LiveSeat };

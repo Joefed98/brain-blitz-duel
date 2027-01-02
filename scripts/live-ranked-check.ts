@@ -148,6 +148,7 @@ async function matches(db: LocalDb, api: string): Promise<void> {
   const { ratedPhones } = await import("./rated-phones");
   const phones = await ratedPhones("live-ranked-check", q, (ok, label) => (check(ok, label), ok));
   const { fns, player } = phones;
+  const { ratedOfferAnswerFn } = await import("../src/lib/rated/before.functions");
   const { adminDb } = await import("../src/lib/data/db.server");
   const { dealRankedLive } = await import("../src/lib/live/match/ranked.server");
   const client = await adminDb();
@@ -223,11 +224,20 @@ async function matches(db: LocalDb, api: string): Promise<void> {
   await call(fns.ratedQueueJoinFn, { format: "bo3", choice: "arcade", live: [RALLY] }, stranger);
   check(says(joe) === `{${RALLY}}true` && q("SELECT count(*) FROM public.live_ranked_players") === "2", "a search keeps the phone's word, the list's games only; a stranger's is kept nowhere");
   clear();
-  const inQueue = async (a: string, b: string, live: string[] | undefined): Promise<PuzzleData[]> => {
+  /** `ring`: both phones know Accept and Decline, and this is what goes on between the offer and the last Accept. */
+  const inQueue = async (a: string, b: string, live: string[] | undefined, ring?: () => Promise<unknown>): Promise<PuzzleData[]> => {
     clear();
     for (const u of [a, b]) {
-      const joined = await call(fns.ratedQueueJoinFn, { format: "bo3", choice: "arcade", ...(live ? { live } : {}) }, u);
+      const joined = await call(fns.ratedQueueJoinFn, { format: "bo3", choice: "arcade", ...(live ? { live } : {}), ...(ring ? { accepts: true } : {}) }, u);
       if (!joined.ok) throw new Error(joined.message);
+    }
+    if (ring) {
+      const offer = await call(fns.ratedQueuePollFn, live ? { live } : undefined, a);
+      if (offer.state !== "offer") throw new Error(`not offered: ${offer.state}`);
+      await call(fns.ratedQueuePollFn, live ? { live } : undefined, b);
+      await call(ratedOfferAnswerFn, { matchId: offer.match.matchId, accept: true }, a);
+      await ring();
+      await call(ratedOfferAnswerFn, { matchId: offer.match.matchId, accept: true }, b);
     }
     const found = await call(fns.ratedQueuePollFn, live ? { live } : undefined, a);
     if (found.state !== "found") throw new Error(`not found: ${found.state}`);
@@ -237,9 +247,9 @@ async function matches(db: LocalDb, api: string): Promise<void> {
     return out;
   };
   // The games a match has are its own draw: until one has Rally in it.
-  const withRally = async (a: string, b: string, live: string[] | undefined) => {
+  const withRally = async (a: string, b: string, live: string[] | undefined, ring?: () => Promise<unknown>) => {
     for (let i = 0; i < 80; i++) {
-      const puzzles = await inQueue(a, b, live);
+      const puzzles = await inQueue(a, b, live, ring);
       if (puzzles.some((p) => p.type === "rally")) return puzzles;
     }
     throw new Error("no match had Rally in eighty");
@@ -247,6 +257,17 @@ async function matches(db: LocalDb, api: string): Promise<void> {
   const lives = (puzzles: PuzzleData[]) => puzzles.every((p) => !!liveFieldOf(p) === (p.type === "rally"));
   check(lives(await withRally(joe, friend, [RALLY])), "found through the queue: Rally is live and every other game is today's");
   check((await withRally(joe, stranger, [RALLY])).every((p) => !liveFieldOf(p)), "the same search against a stranger: today's match");
+
+  // Accept and Decline (docs/rated/accept.md): the match is made, and dealt, by the last Accept.
+  const aged = async () => void q("UPDATE public.live_ranked_players SET seen_at = seen_at - interval '30 seconds'");
+  const saying = async () => {
+    await aged();
+    for (const u of [joe, friend]) await call(fns.ratedQueuePollFn, { live: [RALLY] }, u);
+  };
+  check(lives(await withRally(joe, friend, [RALLY], async () => {})), "both accept: Rally is live and every other game is today's");
+  check(lives(await withRally(joe, friend, [RALLY], saying)), "a phone goes on saying what it can play while the ring runs, so a slow Accept is live all the same");
+  check((await withRally(joe, friend, [RALLY], aged)).every((p) => !liveFieldOf(p)), "both phones went quiet before the last Accept: today's match");
+  check((await withRally(joe, stranger, [RALLY], async () => {})).every((p) => !liveFieldOf(p)), "accepted against a stranger: today's match");
 
   /* 5. */
   turn(false);
