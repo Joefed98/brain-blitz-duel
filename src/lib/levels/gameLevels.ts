@@ -26,7 +26,7 @@ import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
-import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
+import { FUSION19_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { FLEET20_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
 import { checkOverride } from "@/lib/checkOverride";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -829,8 +829,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
   // for each level.
   beat: retroGameLevels(SONG17_LEVELS),
-  // burstRev 18 (22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
-  burst: retroGameLevels(FUSION_LEVELS),
+  // burstRev 19 (2 Jan 2027; 18 since 22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
+  burst: retroGameLevels(FUSION19_LEVELS),
   // rallyRev 18 (2 Jan 2027): setups and finishes' levels (rallyAttackTuning.ts).
   rally: retroGameLevels(RALLY_BUILD_LEVELS),
   // Roofbound (flipRev 19, 1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): how fast the ground carries the Captain, how close

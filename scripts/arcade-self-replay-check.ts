@@ -2013,6 +2013,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `rally/build-${lv}`, game: rallyGameFor(18, lv), checkpoint: rallyCheckpoint, mode: "events" as const, rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 18, lv) })),
   // Wavefront wavRev 20.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `wavefront/v20/${lv}`, game: wavefrontGameFor(20, lv), checkpoint: wavCheckpoint, mode: "events" as const, rate: 300, encode: encodeWavefrontRun, replay: (seed: number, raw: string) => replayWavefrontRun(seed, raw, 20, lv) })),
+  // Fission burstRev 19.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `burst/v19/${lv}`, game: burstGameFor(19, lv), checkpoint: burstCheckpoint, mode: "events" as const, rate: 120, controls: (s: any, w: ArcadeInputEvent) => burstEdge(s, w.k === BURST_INPUT_FIRE ? s.heldDir : (((Math.abs(w.a) % 3) - 1) as -1 | 0 | 1), w.k === BURST_INPUT_FIRE), encode: encodeBurstRun, replay: (seed: number, raw: string) => replayBurstRun(seed, raw, 19, lv) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

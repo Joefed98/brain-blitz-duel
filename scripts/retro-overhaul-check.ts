@@ -287,12 +287,12 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Rooms deal burstRev 13 (bigger atoms, its own section below); burstRev 12's rules stay proved here on its own stamp.
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
-  ok((generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE + 3 /* burstRev 18, the gameplay build, 22 Dec 2026 (was BURST_REV_OVERCHARGE); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && BURST_REV_SMALL === BURST_REV_BIG + 1 && BURST_REV_BIG === BURST_REV_WIDE + 1 && BURST_REV_WIDE === BURST_REV_AIM + 1, "burst: rooms deal burstRev 18 (burstRev 14, 13 and 12 follow each other)");
+  ok((generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE + 4 /* burstRev 19, the difficulty pass, 2 Jan 2027 (was + 3); burstRev 18, the gameplay build, 22 Dec 2026 (was BURST_REV_OVERCHARGE); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && BURST_REV_SMALL === BURST_REV_BIG + 1 && BURST_REV_BIG === BURST_REV_WIDE + 1 && BURST_REV_WIDE === BURST_REV_AIM + 1, "burst: rooms deal burstRev 18 (burstRev 14, 13 and 12 follow each other)");
   pinPreRetro(true);
   ok((generatePuzzle("burst") as any).burstRev === BURST_REV_AIM, "burst: preRetro deals burstRev 11");
   pinPreRetro(false);
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
-  ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE + 3 /* burstRev 18, the gameplay build, 22 Dec 2026 (was BURST_REV_OVERCHARGE); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && playRevOf("burst", BURST_REV_WIDE) === playRevOf("burst", BURST_REV_AIM), "burst: LIVE_BANDS reads burstRev 18; burstRev 12 keeps burstRev 11's play");
+  ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE + 4 /* burstRev 19, the difficulty pass, 2 Jan 2027 (was + 3); burstRev 18, the gameplay build, 22 Dec 2026 (was BURST_REV_OVERCHARGE); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && playRevOf("burst", BURST_REV_WIDE) === playRevOf("burst", BURST_REV_AIM), "burst: LIVE_BANDS reads burstRev 18; burstRev 12 keeps burstRev 11's play");
   ok(/for each wave you clear quickly/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.burst)), "burst: the help says each wave cleared quickly pays"); // burstRev 18, the gameplay build, 22 Dec 2026 (was /down to 0 at three times that/, "the help says the bonus runs out at three times the quick time")
   ok(burstGameFor(BURST_REV_WIDE).runTicks <= 120 * TICKS_PER_SECOND, "burst: the run is at most 120 s");
   const q = 200;

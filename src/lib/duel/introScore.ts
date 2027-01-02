@@ -238,7 +238,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     flip: "Get out of the cave for 150, and beat the clock for 50 more. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
     inkbridge: "Pot every coin; points for little ink, clean plucks and finishing fast. Up to {max}.",
-    burst: "Clear all five waves; clear speed adds 30, accuracy 20. Up to {max}.",
+    burst: "Clear all five waves; clear speed adds 50, accuracy 20. Up to {max}.",
     orbit: "Get far to score: 150 at the sun, plus up to 50 for a quick finish. Up to {max}.",
     snip: "Points for fruit fed and leaves; golden apples, few cuts and speed add more. Up to {max}.",
     swing: "Get far to score: 150 over the line, plus up to 50 for a quick finish. Up to {max}.",

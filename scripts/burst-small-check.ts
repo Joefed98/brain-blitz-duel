@@ -27,7 +27,7 @@
  *   bun scripts/burst-small-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "../src/lib/arcade/burstFusion";
+import { BURST_STEPS_STD, BURST_REV_STEPS, BURST_V19_BAND_CURVE } from "../src/lib/arcade/burstFusion";
 import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import "./retro-render-lib";
 import { createHash } from "node:crypto";
@@ -131,12 +131,12 @@ section("burstRev 13 (every level) and 12 start, replay and grade exactly as rec
 section("Rooms and every level deal burstRev 14; burstPreSmall deals burstRev 13");
 {
   ok(BURST_REV_SMALL === 14 && BURST_REV_SMALL === BURST_REV_BIG + 1, "burstRev 14 is one above burstRev 13");
-  ok(generateBurst().burstRev === BURST_REV_FUSION && (generatePuzzle("burst") as any).burstRev === BURST_REV_FUSION, "rooms deal burstRev 18 (splits, fusions and a boss)");
+  ok(generateBurst().burstRev === BURST_REV_STEPS && (generatePuzzle("burst") as any).burstRev === BURST_REV_STEPS, "rooms deal burstRev 19 (splits, fusions and a boss)");
   ok(inEra(() => generateBurst().burstRev === BURST_REV_OVERCHARGE && (generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE), "burstPreRedesign deals burstRev 15 (burstRev 14's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   for (const level of ["easy", "hard", "expert"] as const) {
     const p = inEra(() => generatePuzzle("burst", { level })) as any;
     const live = generatePuzzle("burst", { level }) as any;
-    ok(live.burstRev === BURST_REV_FUSION && live.level === level, `${level}: rooms deal the level on burstRev 18 (${live.burstRev}, ${live.level})`);
+    ok(live.burstRev === BURST_REV_STEPS && live.level === level, `${level}: rooms deal the level on burstRev 19 (${live.burstRev}, ${live.level})`);
     ok(p.burstRev === BURST_REV_OVERCHARGE && p.level === level, `${level}: the level deal is burstRev 15 (${p.burstRev}, ${p.level})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   }
   ok("burstPreSmall" in DEAL_PINS && DEAL_PINS.burstPreSmall.texts === false && DEAL_PIN_NAMES.includes("burstPreSmall"), "DEAL_PINS holds burstPreSmall (no text rebuild)"); // Changed with Joe's approval, 23 Nov 2026 (the other D5 stamps add their pins after it)
@@ -157,12 +157,12 @@ section("Rooms and every level deal burstRev 14; burstPreSmall deals burstRev 13
   ok(withDealOptions({ pins: ["preRetro", "burstPreSmall"] }, () => (generatePuzzle("burst") as any).burstRev) === BURST_REV_AIM, "preRetro wins over burstPreSmall (burstRev 11)");
   ok(activeDealPins().length === 0, "nothing left pinned");
   // Changed 25 Dec 2026 (Joe's standing rule): the bands, the practice definition, the intro still, the demo rule and the practice stamps follow burstRev 18; before: BURST_REV_OVERCHARGE with BURST_V10_BAND_CURVE, burstRev 14 for the definition and the still, demos on 14 and 15, /burstRev=15\b/.
-  ok(LIVE_BANDS.burst.rev === BURST_REV_FUSION && LIVE_BANDS.burst.curve === BURST_V18_BAND_CURVE && LIVE_BANDS.burst.std === BURST_FUSION_STD && LIVE_BANDS.burst.strictRev === BURST_REV_STRICT && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 18 (its own core line and parts, the same strict revision); ROUND_MAX 200");
-  ok((burstPuzzle.generate() as any).burstRev === BURST_REV_FUSION, "the practice definition deals burstRev 18");
+  ok(LIVE_BANDS.burst.rev === BURST_REV_STEPS && LIVE_BANDS.burst.curve === BURST_V19_BAND_CURVE && LIVE_BANDS.burst.std === BURST_STEPS_STD && LIVE_BANDS.burst.strictRev === BURST_REV_STRICT && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 19 (its own core line and parts, the same strict revision); ROUND_MAX 200");
+  ok((burstPuzzle.generate() as any).burstRev === BURST_REV_STEPS, "the practice definition deals burstRev 19");
   const page = readFileSync("src/puzzles/burst.tsx", "utf8");
-  ok(/game=\{burstArtGameFor\(BURST_REV_FUSION\)\}/.test(page) && /worldH=\{burstWorldHFor\(BURST_REV_FUSION\)\}/.test(page), "the intro still is drawn on burstRev 18");
-  ok(JSON.stringify(SAME_PLAY_DEMO_REVS.burst) === JSON.stringify([BURST_REV_FUSION]) && demoRevAccepted("burst", BURST_REV_FUSION) && ![BURST_REV_OVERCHARGE, BURST_REV_SMALL, BURST_REV_BIG].some((rev) => demoRevAccepted("burst", rev)), "only an intro demo recorded on burstRev 18 plays (burstRev 15, 14 and 13's stopped)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-  ok(/burstRev=18\b/.test(PRACTICE_STAMPS.burst ?? ""), `the practice stamps name burstRev 18 (${PRACTICE_STAMPS.burst})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(/game=\{burstArtGameFor\(BURST_REV_DEALT\)\}/.test(page) && /worldH=\{burstWorldHFor\(BURST_REV_DEALT\)\}/.test(page), "the intro still is drawn on burstRev 19");
+  ok(JSON.stringify(SAME_PLAY_DEMO_REVS.burst) === JSON.stringify([BURST_REV_STEPS]) && demoRevAccepted("burst", BURST_REV_STEPS) && ![BURST_REV_STEPS - 1, BURST_REV_OVERCHARGE, BURST_REV_SMALL, BURST_REV_BIG].some((rev) => demoRevAccepted("burst", rev)), "only an intro demo recorded on burstRev 19 plays (burstRev 18, 15, 14 and 13's stopped)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  ok(/burstRev=19\b/.test(PRACTICE_STAMPS.burst ?? ""), `the practice stamps name burstRev 19 (${PRACTICE_STAMPS.burst})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   ok(burstWorldHFor(BURST_REV_SMALL) === BURST_TALL_H && burstWorldHFor(BURST_REV_SMALL) === burstWorldHFor(BURST_REV_BIG), "burstRev 14 plays in burstRev 13's 390 × 650 world");
   const art14 = burstArtGameFor(BURST_REV_SMALL);
   ok(art14 !== burstArtGameFor(BURST_REV_BIG) && art14 === burstArtGameFor(BURST_REV_SMALL) && (art14.init(5) as BurstState).small === 1, "the stage's art game for burstRev 14 is its own (cached) and starts with the middle atoms");

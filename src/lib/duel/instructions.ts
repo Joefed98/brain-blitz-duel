@@ -211,8 +211,8 @@ import {
 import { RALLY_BUILD_PTS } from "@/lib/arcade/rallyAttack";
 import { RALLY_ATTACK_TUNING, RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 
-import { BURST_FUSION_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
-import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
+import { BURST_FUSION_STD, BURST_STEPS_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
+import { FUSION19_LEVELS, FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
@@ -2929,16 +2929,17 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hold the arrows to move,", detail: "tap higher up to fire." },
         { action: "Hit the left side to send both halves right,", detail: "the right side to send them left, the middle to part them." },
         { action: "Atoms in a broken ring", detail: "fuse with another of their size. Both go." },
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "The marks under an atom:", detail: "the lit bar is the side your beam would hit now, and the dots are where its halves would go. Easy shows the dots on every atom.", helpOnly: true as const }]),
         { action: "One beam at a time.", detail: "A miss climbs to the top before you can fire again. The smallest atoms vanish when hit.", helpOnly: true },
         { action: "A side hit", detail: "sends one half off fast and low, the other slow and high. Walls and the ceiling bounce atoms back exactly.", helpOnly: true },
         { action: "A fusion counts everything", detail: "the two atoms would still have split into. Twins from the same split don’t fuse with each other, and plain atoms pass through.", helpOnly: true },
-        { action: "Shield:", detail: "the first fusion of a wave gives you one if you have none. It stays until an atom touches you.", helpOnly: true },
+        { action: "Shield:", detail: dealPinned("arcadePreDifficulty") ? "the first fusion of a wave gives you one if you have none. It stays until an atom touches you." : "the first fusion of a wave gives you a dome if you have none. It stays until an atom touches it.", helpOnly: true },
         { action: "Arrows on atoms:", detail: "up bounces higher, down stays lower. Their halves do the same.", helpOnly: true },
         { action: "Wave 5 is one big atom", detail: `with ${FUSION_BOSS_RINGS} whole gold rings. Break them, then aim the third hit: it splits in two.`, helpOnly: true },
         { action: "A touch costs a life, never points.", detail: "You are safe for a second and the atoms keep moving. The run ends when all five waves are clear, your last life goes or the 90 seconds are up.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has bigger, fewer atoms and ${FUSION_LEVELS.easy.lives} lives. Normal and Hard give ${FUSION_LEVELS.normal.lives} lives, Expert ${FUSION_LEVELS.expert.lives}. Harder waves mix high and low bounces.`, helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? `Easy has bigger, fewer atoms and ${FUSION_LEVELS.easy.lives} lives. Normal and Hard give ${FUSION_LEVELS.normal.lives} lives, Expert ${FUSION_LEVELS.expert.lives}. Harder waves mix high and low bounces.` : `Easy has bigger atoms that split fewer times, and ${FUSION19_LEVELS.easy.lives} lives. Normal gives ${FUSION19_LEVELS.normal.lives} lives, Hard and Expert ${FUSION19_LEVELS.hard.lives}. Harder waves mix high and low bounces.`, helpOnly: true },
       ],
-      score: stdHelp(BURST_FUSION_STD),
+      score: stdHelp(dealPinned("arcadePreDifficulty") ? BURST_FUSION_STD : BURST_STEPS_STD),
     },
     orbit: {
       goal: "First to the sun wins the race.",

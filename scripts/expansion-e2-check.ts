@@ -21,7 +21,7 @@
 import { SNAKE_REV_RUSH, SNAKE_V19_BAND_CURVE } from "../src/lib/arcade/meteorRush"; // snakeRev 19 (31 Dec 2026, the rush)
 import { SNAKE_REV_OVERCHARGE } from "../src/lib/arcade/snake"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { BEAT_BUILD_STD, BEAT_REV_DEALT, BEAT_REV_SONG } from "../src/lib/arcade/beatSong";
-import { BURST_REV_FUSION } from "../src/lib/arcade/burstFusion";
+import { BURST_REV_STEPS } from "../src/lib/arcade/burstFusion";
 import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -86,8 +86,8 @@ ok(liveStrictRev("snake") === SNAKE_REV_STRICT && liveStrictRev("beat") === BEAT
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): burstRev 12 keeps burstRev 11's play.
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal burstRev 13 (bigger atoms).
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
-// Changed 25 Dec 2026 (Joe's standing rule): rooms deal burstRev 18 (splits, fusions and a boss, 22 Dec 2026); before: burstRev === BURST_REV_OVERCHARGE.
-ok((generatePuzzle("burst") as any).burstRev === BURST_REV_FUSION && BURST_REV_FUSION === BURST_REV_OVERCHARGE + 3 && ROUND_MAX.burst === 200 && liveStrictRev("burst") === BURST_REV_STRICT && BURST_V6_BAND_CURVE.points.at(-1) === 140, "Fission is not E2's: burstRev 6 stays its strict revision (its strict curve, 140 at the top); rooms deal burstRev 18 (splits, fusions and a boss, after D5's middle atoms on burstRev 14 and the Retro overhaul's 13; burstRev 11 before it, burstRev 10's play, the arcade scoring standard, after E9's burstRev 8 and the phone-test notes' 9) at 200");
+// Changed 25 Dec 2026 (Joe's standing rule): rooms deal burstRev 19 (splits, fusions and a boss, 22 Dec 2026); before: burstRev === BURST_REV_OVERCHARGE.
+ok((generatePuzzle("burst") as any).burstRev === BURST_REV_STEPS && BURST_REV_STEPS === BURST_REV_OVERCHARGE + 4 && ROUND_MAX.burst === 200 && liveStrictRev("burst") === BURST_REV_STRICT && BURST_V6_BAND_CURVE.points.at(-1) === 140, "Fission is not E2's: burstRev 6 stays its strict revision (its strict curve, 140 at the top); rooms deal burstRev 19 (splits, fusions and a boss, after D5's middle atoms on burstRev 14 and the Retro overhaul's 13; burstRev 11 before it, burstRev 10's play, the arcade scoring standard, after E9's burstRev 8 and the phone-test notes' 9) at 200");
 ok(SNAKE_V9_CAPS.gold + SNAKE_V9_CAPS.combo + SNAKE_V9_CAPS.lane + SNAKE_V9_CAPS.warp === 50, "Meteor's caps add to 50");
 ok(BEAT_V9_CAPS.fever + BEAT_V9_CAPS.gold + BEAT_V9_CAPS.double + BEAT_V9_CAPS.streak === 50, "Tempo's caps add to 50");
 

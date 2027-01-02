@@ -1,4 +1,4 @@
-import { BURST_REV_FUSION } from "../../../src/lib/arcade/burstFusion";
+import { BURST_REV_STEPS } from "../../../src/lib/arcade/burstFusion";
 import { roomSeed } from "../../arcade-skill-bands/games";
 import type { LiveScene } from "../looks-retro-b-live";
 
@@ -15,6 +15,6 @@ function hands(until: number): NonNullable<LiveScene["keys"]> {
 }
 export async function live(): Promise<LiveScene[]> {
   const seed = roomSeed(0);
-  const puzzle = { type: "burst", seed, burstRev: BURST_REV_FUSION };
+  const puzzle = { type: "burst", seed, burstRev: BURST_REV_STEPS };
   return [{ name: "play", puzzle, events: [], keys: hands(60), shots: [3, 6], clip: [6.2, 26] }];
 }
