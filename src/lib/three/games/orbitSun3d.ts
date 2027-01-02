@@ -312,7 +312,12 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
   }
 
   private map(id: string, sheet: "worlds" | "relief", row: number, colour: boolean): { value: Texture | null } {
-    if (!this.maps.has(id)) this.maps.set(id, strip(sheet, row, colour));
+    if (!this.maps.has(id)) {
+      const texture = strip(sheet, row, colour);
+      // The small globes still use mipmaps. Avoid extra angular samples on CPU WebGL.
+      if (this.host.software) texture.anisotropy = 1;
+      this.maps.set(id, texture);
+    }
     return { value: this.maps.get(id)! };
   }
   private readonly mapsOf = (w: World) => {

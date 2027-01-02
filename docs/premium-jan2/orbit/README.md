@@ -91,3 +91,59 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 Race to the Sun now reuses the ship basis, planet rotations, rock transforms and light colours. Empty instance batches skip uploads. The globe material and trail changes above apply to older courses only.
 
 PASS three-orbit-check, orbit-craft-check, orbit-race-check, arcade-play-check. FAIL arcade-lowend-check.
+
+## Before reducing software texture filtering
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 128.3 → 129.3 → 132.3
+- Median — 116.7 → 116.7 → 116.7
+- 95th percentile — 216.7 → 216.6 → 216.6
+- Compared with the original, the combined build was slower in 6 of 12 pairs. Mean paired difference when the combined build ran first +6.5 ms, when it ran second +1.2 ms.
+- Compared with the frame-rate branch, the combined build was slower in 7 of 12 pairs. Mean paired difference when the combined build ran first +8.4 ms, when it ran second -2.9 ms.
+
+### 375 × 667
+
+- Mean — 119.2 → 122.9 → 132.0
+- Intervals — 467 → 469 → 451
+- Original run means — 129.1, 140.3, 101.9, 108.5, 121.9, 113.6
+- Frame-rate branch run means — 121.5, 151.7, 112.7, 109.2, 116.0, 130.3
+- Combined run means — 120.3, 169.2, 129.2, 116.9, 121.5, 136.0
+
+### 390 × 844
+
+- Mean — 137.6 → 135.8 → 132.5
+- Intervals — 461 → 459 → 449
+- Original run means — 139.2, 123.7, 127.1, 131.6, 135.1, 171.3
+- Frame-rate branch run means — 138.3, 126.4, 135.6, 131.6, 150.7, 132.9
+- Combined run means — 145.1, 124.6, 124.6, 123.5, 122.1, 156.8
+
+## Software rendering
+
+Planet textures use mipmaps without the four extra angular samples on software WebGL. Hardware filtering stays at 4×.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 131.5 → 138.7 → 136.9
+- Median — 116.7 → 116.8 → 116.7
+- 95th percentile — 216.7 → 233.3 → 249.9
+- Compared with the original, the combined build was slower in 8 of 12 pairs. Mean paired difference when the combined build ran first +12.3 ms, when it ran second -1.5 ms.
+- Compared with the frame-rate branch, the combined build was slower in 4 of 12 pairs. Mean paired difference when the combined build ran first +2.6 ms, when it ran second -6.5 ms.
+
+### 375 × 667
+
+- Mean — 125.1 → 127.9 → 134.6
+- Intervals — 456 → 462 → 451
+- Original run means — 157.9, 118.6, 117.6, 118.5, 120.5, 118.5
+- Frame-rate branch run means — 132.1, 107.3, 134.8, 131.6, 141.3, 121.7
+- Combined run means — 114.3, 134.9, 150.6, 135.8, 152.1, 120.7
+
+### 390 × 844
+
+- Mean — 138.0 → 149.5 → 139.1
+- Intervals — 451 → 458 → 469
+- Original run means — 137.8, 134.6, 151.0, 144.9, 124.1, 134.6
+- Frame-rate branch run means — 153.8, 159.1, 152.2, 154.9, 138.7, 139.0
+- Combined run means — 141.7, 148.9, 147.6, 139.4, 128.4, 129.0
