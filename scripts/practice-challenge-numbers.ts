@@ -23,11 +23,9 @@ import { readFileSync } from "node:fs";
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { HITME_LEVELS, HITME_STD_SPEC } from "../src/lib/arcade/hitme";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
-import { CVP, PAIRS_STD_SPEC } from "../src/lib/arcade/flipCave";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
-import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
-import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N } from "../src/lib/arcade/inkAnchors";
+import { INK_PLUCK_DROPS, INK_PLUCK_LEVELS, INK_V22_STD } from "../src/lib/arcade/inkPluck";
 import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
 import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
@@ -82,7 +80,8 @@ import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
 import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
 import { SS_RIVALS } from "../src/lib/arcade/slipstream";
 import { STORM_THREE_STORMS } from "../src/lib/arcade/storm";
-import { FLAIL_LEVELS, FLAIL_SPARE, FLAIL_WAVES } from "../src/lib/arcade/flail";
+import { FLAIL_SPARE, FLAIL_WAVES } from "../src/lib/arcade/flail";
+import { FLAIL_THROW_LEVELS } from "../src/lib/arcade/flailThrow";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -119,11 +118,9 @@ function helpCount(type: string, noun: string): number {
 /** A live arcade spec's part (ARCADE_STANDARD, LIVE_BANDS std, or the reveal's own specs). */
 function specPart(type: string, label: string): { max: number; of?: number; how?: string } | null {
   const specs: any[] = type === "mahjong" ? [MAHJONG_STD_SPEC] : [ARCADE_STANDARD[type]?.spec, (LIVE_BANDS as any)[type]?.std];
-  // The live spec is flipRev 17's (26 Dec 2026).
-  if (type === "flip") specs.push(PAIRS_STD_SPEC);
   if (type === "balltrack") specs.push(BT_STD);
   if (type === "orbit") specs.push(ORBIT_RACE_STD_SPEC);
-  if (type === "inkbridge") specs.push(inkStdSpecFor(19));
+  if (type === "inkbridge") specs.push(INK_V22_STD);
   if (type === "swing") specs.push(SWING_RACE_STD_SPEC);
   if (type === "matchup")
     // matchupRev 16 (22 Dec 2026): Normal's full figures; Treasure hunter is an Expert challenge, whose chests are the same two.
@@ -227,8 +224,9 @@ function expectations(): Record<string, Expect> {
     // Arcade: counts from the spec parts' `of`.
     // bastionRev 8 (22 Dec 2026): Iron Wall's goals read the counts themselves (silenced, fast, cut).
     // Changed with Joe's approval, 26 Nov 2026: "bastion.weak-at-the-knees" removed (the goal counts weak >= 30 itself on bastionRev 5).
-    // flipRev 17 (26 Dec 2026): the gold landings that pay in full; the crashes are counted themselves.
-    "flip.sweet-spot": { say: [[20, CVP.hardCap]] },
+    // flipRev 19 (1 Jan 2027): six rocks is a good run's five and one more; the stumbles are counted themselves.
+    "flip.sweet-spot": { say: [[6, 6]] },
+    "flip.flow-rider": { say: [[1, 1]] },
     "swing.gatecrasher": { th: [[1000, SWING_RACE_OF]] },
     "swing.king-of-the-swingers": { th: [[1000, SWING_RACE_OF]] },
     "swing.vine-time": { say: [[24, 3 * SWING_V17_STREAK_BLOCK]], th: [[3, 24 / SWING_V17_STREAK_BLOCK]] },
@@ -331,8 +329,9 @@ function expectations(): Record<string, Expect> {
     "bubble.every-shot-counts": { say: [[24, BUB_V16_LEVELS.hard.par]] },
     // Changed 22 Dec 2026 (routine consequence of inkRev 19): the speed part for the trick shots.
     // Changed 26 Dec 2026 (routine consequence of inkRev 20): six levels, and Hard's own seconds left.
-    "inkbridge.pot-of-gold": { say: [[6, INK_ANCHOR_LEVELS_N]] },
-    "inkbridge.quick-draw": { say: [[6, INK_ANCHOR_LEVELS_N], [25, INK_ANCHOR_LEVELS.hard.speedFullLeftS]] },
+    // Changed 1 Jan 2027 (routine consequence of inkRev 22): its six drops and Hard's seconds left.
+    "inkbridge.pot-of-gold": { say: [[6, INK_PLUCK_DROPS]] },
+    "inkbridge.quick-draw": { say: [[6, INK_PLUCK_DROPS], [37, INK_PLUCK_LEVELS.hard.speedFullLeftS]] },
     "matchup.forward-planner": {},
     "matchup.goal-getter": { say: [[5, of("matchup", "Colour goals")]] },
     "matchup.treasure-hunter": { say: [[2, of("matchup", "Treasure")]] },
@@ -371,8 +370,8 @@ function expectations(): Record<string, Expect> {
     "pastlives.standing-room-only": { say: [[12, PAST_LEVELS.hard.lives.length]] },
     "swallow.star-supper": { th: [[1, 1]] }, // the sun eaten: a yes / no
     "flail.wrecking-ball": { say: [[6, FLAIL_WAVES]] },
-    "flail.bowled-over": { say: [[1, 1]] }, // one swing
-    "flail.shields-up": { say: [[3, FLAIL_LEVELS.hard.shields - FLAIL_SPARE]], th: [[3, FLAIL_LEVELS.hard.shields - FLAIL_SPARE]] }, // every one the score asks for
+    "flail.bowled-over": { say: [[1, 1]] }, // one throw
+    "flail.shields-up": { say: [[3, FLAIL_THROW_LEVELS.hard.shields - FLAIL_SPARE]], th: [[3, FLAIL_THROW_LEVELS.hard.shields - FLAIL_SPARE]] }, // every one the score asks for
     // stormRev 3 (26 Dec 2026): the three storms.
     "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },
     "storm.dry-as-a-bone": { say: [[3, STORM_THREE_STORMS]] },

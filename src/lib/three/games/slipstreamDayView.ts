@@ -1,3 +1,4 @@
+import { diveRails } from "@/lib/arcade/slipstreamDive.renderer";
 /**
  * Slipstream's signed look (slipstreamRev 2; looks build, December 2026; display only, never read by the sim): the lower
  * camera behind him on the boards of the daylight velodrome (slipstreamDayWorld.ts), five numbered riders ahead, the
@@ -216,6 +217,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.clearRect(0, 0, w, h);
     if (dim > 0) slipstreamShade(g, w, h, on.x, on.y, dim);
+    diveRails(g, w, h, state);
     slipstreamEnergyBar(g, w, h, state.energy / SS_E_MAX, slipstreamSprintNeed(state) / SS_E_MAX, bar);
   }
   /** The review shots' frame grab (dev builds only), as racing3d.ts's. */

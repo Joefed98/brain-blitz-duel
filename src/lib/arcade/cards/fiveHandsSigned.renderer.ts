@@ -514,7 +514,17 @@ function discards(
 ): void {
   const b = t.discard;
   const thrown = state.thrown!;
-  if (!thrown.length) return signedSlot(ctx, b.x, b.y, b.w, b.h);
+  if (!thrown.length) {
+    signedSlot(ctx, b.x, b.y, b.w, b.h);
+    ctx.save();
+    ctx.fillStyle = "#B7D0C3";
+    ctx.font = "bold 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Discard", b.x + b.w / 2, b.y + b.h / 2, b.w - 6);
+    ctx.restore();
+    return;
+  }
   // As the pile fades only its top card is left, or the ones under would show through it.
   for (let i = Math.max(0, thrown.length - (away < 0.97 ? 1 : 3)); i < thrown.length; i++)
     cards.card(thrown[i]!, thrown[i]!, b.x, b.y, b.w, b.h, { turn: LEAN[i % 3]! });

@@ -250,7 +250,7 @@ section("The help and intro say what changed");
   };
   // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): the reef hangs from roots, its size the seed's own.
   ok(/Drag to aim, further for speed/i.test(text("bubble")) && /same path/.test(text("bubble")) && /Coral roots on the ceiling hold the reef up/.test(text("bubble")), "Coral Pop's help explains the fast shot and the coral roots");
-  ok(/pot moves between levels/i.test(text("inkbridge")), "Rainbow Bridge's help says the pot moves between levels");
+  ok(/the pot in a new place/i.test(text("inkbridge")), "Rainbow Bridge's help says each drop has the pot in a new place"); // Changed 1 Jan 2027 (routine consequence of inkRev 22)
   ok(/treasure chest/i.test(text("matchup")) && /Bring chests down/.test(text("matchup")) && /swap it with a neighbour/.test(text("matchup")), "Gemstone's intro and help explain how to bring the treasure chest down");
   const intro = (type: string) => (PUZZLE_INSTRUCTIONS[type as keyof typeof PUZZLE_INSTRUCTIONS] as { how: { helpOnly?: boolean }[] }).how.filter((x) => !x.helpOnly).length;
   for (const type of ["tilt", "matchup", "bubble", "inkbridge", "balltrack"]) ok(intro(type) <= 4, `${type}: at most four intro HOW lines`);

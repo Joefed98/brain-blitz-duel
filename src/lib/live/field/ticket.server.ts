@@ -22,7 +22,7 @@ import type { FieldManifest } from "../attempt/round";
 import { lookingOnDark } from "../lastRound";
 import { liveRulesOf } from "../match/rules";
 import { TICKET_AGAIN } from "../match/line";
-import { signLiveTicket } from "../match/ticket";
+import { signLiveTicket, type LiveTicket } from "../match/ticket";
 import { fieldGameFor, type FieldGameLookup } from "./games";
 import { liveDecider, liveFieldOf } from "./round";
 
@@ -85,6 +85,32 @@ export async function fieldManifest(
   };
 }
 
+/** What a ticket says of a match's terms: the same for everybody in it, whoever they are. `until`: the attempt's own deadlines. */
+function ticketOf(terms: FieldManifest, match: Pick<LiveTicket, "room" | "gi" | "round">, who: Pick<LiveTicket, "seat" | "role">, until: { joinBy: number; playBy: number } | null, close: number): LiveTicket {
+  const { decider, mustWin, level, rules } = terms.setup;
+  return {
+    ...match, ...who, type: terms.game, rev: terms.rev, seed: terms.seed, level, t0: terms.t0, dark: terms.dark, quiet: 1000, exp: until ? until.playBy : close,
+    field: { decider, ranked: terms.ranked, slots: terms.slots, ...(mustWin ? { mustWin } : {}), ...(rules ? { rules } : {}), ...(until ?? {}) },
+  };
+}
+
+/**
+ * The room TV's ticket to watch the round's match (docs/live/server-plan.md section 21). Only for a match that is open and may
+ * be looked on: never a rated or a tournament room's, and never a last round that is kept dark. The live server refuses a
+ * dark one too, and gives whoever watches no seat and nothing to say.
+ */
+export async function watchTicketFor(client: Db, room: DuelRow, { secret, match }: { secret: string; /** A rated or tournament room. */ match: boolean }): Promise<LiveTicketAnswer> {
+  const no = (message: string): LiveTicketAnswer => ({ ok: false, message });
+  const [gi, round] = [gameIndexOf(room), room.current_round];
+  if (match || room.status !== "in_progress" || room.phase !== "puzzle" || lookingOnDark(room, round, room.round_count ?? 0, match)) return no("This round isn’t shown.");
+  const { data: attempt, error } = await readLiveAttempt(client, { duel_id: room.id, game_index: gi, round_number: round });
+  if (error) return no(TICKET_AGAIN);
+  const terms = attempt?.manifest;
+  if (!attempt || attempt.state !== "open" || terms?.kind !== "field" || terms.dark || terms.ranked) return no("This round isn’t shown.");
+  const until = { joinBy: Date.parse(attempt.join_by), playBy: Date.parse(attempt.play_by) };
+  return { ok: true, ticket: await signLiveTicket(ticketOf(terms, { room: room.id, gi, round }, { seat: 1, role: "watch" }, until, until.playBy), secret) };
+}
+
 /** A player's ticket: from the round's attempt, or, for a room that has none, from the same terms worked out now. */
 export async function liveTicketFor(client: Db, userId: string, roomId: string, round: number, { secret, ranked, tournament, now, games = fieldGameFor }: { secret: string; ranked: boolean; tournament: boolean; now: number; games?: FieldGameLookup }): Promise<LiveTicketAnswer> {
   const no = (message: string): LiveTicketAnswer => ({ ok: false, message });
@@ -108,17 +134,8 @@ export async function liveTicketFor(client: Db, userId: string, roomId: string, 
     if (terms.kind !== "field") return no("This round isn’t played live.");
     const seat = terms.slots.indexOf(me.player_slot) + 1;
     if (!seat) return no("You are not in this match.");
-    const { decider, mustWin, level, rules } = terms.setup;
     const until = attempt && { joinBy: Date.parse(attempt.join_by), playBy: Date.parse(attempt.play_by) };
-    const ticket = await signLiveTicket(
-      {
-        room: room.id, gi, round, seat, role: "player", type: terms.game, rev: terms.rev, seed: terms.seed, level,
-        t0: terms.t0, dark: terms.dark, quiet: 1000, exp: until ? until.playBy : Math.max(now, start) + puzzleDurationMs(puzzle),
-        field: { decider, ranked: terms.ranked, slots: terms.slots, ...(mustWin ? { mustWin } : {}), ...(rules ? { rules } : {}), ...(until ?? {}) },
-      },
-      secret,
-    );
-    return { ok: true, ticket };
+    return { ok: true, ticket: await signLiveTicket(ticketOf(terms, { room: room.id, gi, round }, { seat, role: "player" }, until, Math.max(now, start) + puzzleDurationMs(puzzle)), secret) };
   } catch (error) {
     console.error("[live] no ticket", error);
     return no(TICKET_AGAIN);

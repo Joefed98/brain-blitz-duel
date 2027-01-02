@@ -88,12 +88,13 @@ const POOL: Record<string, number> = { word: 8, number: 7, speed: 9, attention: 
 for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
 // Ringer, Swish, Flightpath and Swerve back in rooms on 18 Dec 2026 (comebacks build 1: alleyRollRev 3, binRev 10, bullRev 10, swerveRev 2).
-for (const type of ["alleyroll", "bintoss", "bullseye", "swerve"] as const) expect(type, "arcade", false);
+for (const type of ["bullseye", "swerve"] as const) expect(type, "arcade", false);
+for (const type of ["alleyroll", "bintoss"] as const) expect(type, "arcade", true);
 for (const type of ["pyramid"] as const) expect(type, "arcade", true);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins is back in Arcade (freekickRev 8).
-expect("freekick", "arcade", false);
+expect("freekick", "arcade", true);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Home Run is back in Arcade (homerunRev 7).
-expect("homerun", "arcade", false);
+expect("homerun", "arcade", true);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is back as a Logic puzzle (btRev 11).
 expect("balltrack", "logic", false);
 for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade", false);
@@ -101,16 +102,17 @@ for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade"
 expect("puckrush", "arcade", false);
 // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: practice only for now (catalogue.ts), so live games no deal picks.
 expect("fragile", "speed", false);
-expect("bringdown", "arcade", false);
+expect("bringdown", "arcade", true);
 for (const type of ["symscan", "countup"] as const) expect(type, "attention", true);
 for (const type of ["equation", "measure"] as const) expect(type, "number", true);
 expect("codeword", "word", true);
 expect("snap", "speed", false);
 // Who Blows First (Number) and Stampede (Action), 27 Dec 2026 (Joe's standing pre-approval, 18 Dec 2026: counts that follow from adding a game).
 expect("blowfirst", "number", false);
-expect("stampede", "arcade", false);
+expect("stampede", "arcade", true);
 expect("reaction", "speed", true);
 expect("wordslide", "word", true);
+expect("rummy", "arcade", true);
 expect("trio", "pattern", false);
 expect("onematch", "logic", false);
 expect("tightfit", "pattern", false);
@@ -128,8 +130,8 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
 // Swallow the Sun and Flail joined Retro (27 Dec 2026; pre-approved: follows from adding the games): 54 arcade, 117 active.
-if (ACTIVE_ARCADE_GAMES.length !== 56) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 56`); // Past Lives and Return to Sender, 27 Dec 2026: 52 → 54
-if (ACTIVE_PUZZLE_TYPES.length !== 119) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 119`); // the same two: 115 → 117
+if (ACTIVE_ARCADE_GAMES.length !== 46) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 46`); // Past Lives and Return to Sender, 27 Dec 2026: 52 → 54
+if (ACTIVE_PUZZLE_TYPES.length !== 109) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 109`); // the same two: 115 → 117
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

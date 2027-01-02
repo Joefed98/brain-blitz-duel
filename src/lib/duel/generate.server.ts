@@ -9,6 +9,7 @@ import { generateSlipstream } from "./slipstream.server";
 import { generateStorm } from "./storm.server";
 import { generateChargebank2 } from "./chargebank2Deal.server";
 import { chargebank3DealSeed } from "./chargebank3Deal.server";
+import { chargebank4DealSeed } from "./chargebank4Deal.server";
 import { generateCircuit } from "./circuit.server";
 import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf, generatePool } from "./sports.server";
 import { generateGoldrush } from "./goldrush.server";
@@ -556,9 +557,11 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "chargebank") {
     const level = context.level ?? "normal";
     const roomSeed = gameSeed("chargebank", context);
-    // bankRev 3 (30 Dec 2026): the steady beat, from its own proved deal.
     if (dealPinned("joulzPreDec22") || dealPinned("actionPreFeel")) return generateChargebank2(roomSeed, level);
-    return stampLevel<Extract<PuzzleData, { type: "chargebank" }>>({ type: "chargebank", seed: chargebank3DealSeed(roomSeed, level), bankRev: 3 }, level);
+    // bankRev 3 (30 Dec 2026): the steady beat.
+    if (dealPinned("chargebankPreCatch")) return stampLevel<Extract<PuzzleData, { type: "chargebank" }>>({ type: "chargebank", seed: chargebank3DealSeed(roomSeed, level), bankRev: 3 }, level);
+    // bankRev 4 (1 Jan 2027): the beat that follows your thumb, and the catch, from its own proved deal.
+    return stampLevel<Extract<PuzzleData, { type: "chargebank" }>>({ type: "chargebank", seed: chargebank4DealSeed(roomSeed, level), bankRev: 4 }, level);
   }
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): a seed from the level's proved deal, picked by
   // the room seed (salted by type) in rooms and practice.
@@ -580,7 +583,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Swallow the Sun and Flail (Retro, Dec 2026): a seed from the level's proved deal, each proved at 200.
   if (type === "swallow") return (dealPinned("actionPreFeel") ? generateSwallow : generateSwallow2)(gameSeed(type, context), context.level);
   if (type === "flail") return generateFlail(gameSeed(type, context), context.level);
-  // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
+  // The Divide (divideRev 3, 1 Jan 2027; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
   // room seed (salted by type) in rooms and practice.
   if (type === "divide") return generateDivide(gameSeed("divide", context), context.level);
   // One Bolt and Hit Me (27 Dec 2026): a seed from the level's proved deal (oneboltDeal.server.ts, hitmeDeal.server.ts), each proved at 200.

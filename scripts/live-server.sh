@@ -12,6 +12,11 @@
 #
 # Only for joulz.uk (scripts/deploy-test.sh does these for the test copy):
 #
+#   … stop        THE OFF SWITCH: no room is dealt a live round any more, from the next one. Nothing is deployed
+#   … host CODE   live rounds are for rooms hosted by whoever hosts room CODE now, and nobody else
+#   … open        those rooms may be dealt them
+#   … who         whether it is open; changes nothing
+#
 #   … secret      gives the live server and the app the one secret they share; only while the live server is off
 #   … route       leads joulz.uk/live/* to it
 #   … unroute     takes that away: no phone can reach it, at once
@@ -35,7 +40,8 @@ case "$COPY" in
 esac
 shift
 MODE="${1:-}"; shift || true
-SHOW="off"; DRY=""
+SHOW="off"; DRY=""; CODE=""
+if [ "$MODE" = host ]; then CODE="${1:-}"; shift || true; case "$CODE" in ""|--*) fail "say the code of a room the host has open: host ABCD" ;; esac; fi
 for arg in "$@"; do
   case "$arg" in
     show) [ "$MODE" = on ] || fail "\"show\" goes with \"on\""; SHOW="on" ;;
@@ -45,8 +51,8 @@ for arg in "$@"; do
 done
 case "$MODE" in
   look|on|off|drain) ;;
-  secret|route|unroute|key) [ "$COPY" = joulz.uk ] || fail "the test copy has no $MODE of its own to set: scripts/deploy-test.sh gives it its secret, and its app leads to its live server (docs/test-address.md)" ;;
-  *) fail "say what to do after \"$COPY\": look, on, on show, off or drain (and for joulz.uk: secret, route, unroute, key)" ;;
+  secret|route|unroute|key|host|open|stop|who) [ "$COPY" = joulz.uk ] || fail "the test copy has no $MODE of its own to set: scripts/deploy-test.sh gives it its secret, and its app leads to its live server (docs/test-address.md)" ;;
+  *) fail "say what to do after \"$COPY\": look, on, on show, off or drain (and for joulz.uk: stop, host, open, who, secret, route, unroute, key)" ;;
 esac
 printf 'POINTED AT: %s\n  Address:     %s/live/\n  Live server: %s\n\n' "$WHAT" "$SITE" "$WORKER"
 
@@ -63,10 +69,27 @@ look() {
     esac
     [ "$kind" = field ] && echo "  Two-player matches: $on" || echo "  Whole-room matches: $on"
   done
+  # The app's own address for finished matches answers an empty post with 401; a build without live rounds has no such address.
+  case "$(curl -s -m 15 -o /dev/null -w '%{http_code}' -X POST "$SITE/api/live/settle" || true)" in
+    401) echo "  The app's half: in this build" ;;
+    *) echo "  The app's half: not in this build, so no room is dealt a live round" ;;
+  esac
 }
 if [ "$MODE" = look ]; then look; exit 0; fi
 
 cd "$(git rev-parse --show-toplevel)"
+confirm() {
+  printf 'This changes %s (%s). Type %s to go on: ' "$1" "$2" "$COPY"
+  read -r answer || answer=""
+  [ "$answer" = "$COPY" ] || fail "not confirmed"
+}
+# The door (scripts/live-door.ts) is a row of the database. Shutting it must never wait for a clean checkout or a newer main.
+case "$MODE" in
+  who) exec bun scripts/live-door.ts who ;;
+  stop|open|host)
+    [ -n "$DRY" ] || confirm "whose rooms on joulz.uk may be dealt live rounds" "$MODE${CODE:+ $CODE}"
+    exec bun scripts/live-door.ts "$MODE" $CODE $DRY ;;
+esac
 if [ -z "$DRY" ]; then
   for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
     [ -n "${!name:-}" ] || fail "$name isn't set here. Run this in the cloud environment \"Joulz deploy\""
@@ -81,9 +104,7 @@ if [ -z "$DRY" ]; then
     grep -q "^$(git rev-parse HEAD)" <<<"$HEADS" || fail "this commit isn't the newest one of any branch on GitHub; push it first"
   fi
   if [ "$MODE" != key ]; then
-    printf 'This changes %s (%s%s). Type %s to go on: ' "$WORKER" "$MODE" "$([ "$SHOW" = on ] && echo ' show' || true)" "$COPY"
-    read -r answer || answer=""
-    [ "$answer" = "$COPY" ] || fail "not confirmed"
+    confirm "$WORKER" "$MODE$([ "$SHOW" = on ] && echo ' show' || true)"
   fi
 fi
 

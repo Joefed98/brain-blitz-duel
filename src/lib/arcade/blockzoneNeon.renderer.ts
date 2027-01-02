@@ -232,6 +232,15 @@ function trays(ctx: Ctx, s: BfState, L: BlockzoneLayout): void {
   });
   if (box) ctx.drawImage(box, hold.x - 12 * u, hold.y - 12 * u, hold.w + 24 * u, hold.h + 24 * u);
   if (s.hold >= 0) mini(ctx, s.hold, hold.x + hold.w / 2, hold.y + hold.h / 2, (L.top ? 12 : 12.5) * u, s.held ? 0.4 : 1);
+  else {
+    ctx.save();
+    ctx.fillStyle = "#E5DBFF";
+    ctx.font = `bold ${14 * u}px system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("HOLD", hold.x + hold.w / 2, hold.y + hold.h / 2, hold.w - 8 * u);
+    ctx.restore();
+  }
   const n = bfPreviewsOf(s);
   const tight = n > 3 ? 3.4 / n : 1;
   let at = 34 * u;

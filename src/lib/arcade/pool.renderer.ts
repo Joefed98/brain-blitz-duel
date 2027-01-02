@@ -1832,6 +1832,25 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
   // The strike (stage 2): the cue's thrust through the ball and the chalk puff, under the moving cue ball.
   if (!aiming) drawStrike(ctx, s);
   if (cue) {
+    if (!aiming && !s.over && s.phase === 0) {
+      // Keep the locator outside the cue and off the shot line during aim.
+      ctx.save();
+      ctx.translate(px(cue.x), px(cue.y));
+      ctx.beginPath();
+      const r = DRAW_R + 5;
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2;
+        ctx.moveTo(r * Math.cos(a - 0.42), r * Math.sin(a - 0.42));
+        ctx.arc(0, 0, r, a - 0.42, a + 0.42);
+      }
+      ctx.strokeStyle = "#06372B";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = "#FFF6B8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
     const sh = poolShiver(s, POOL_CUE);
     drawFoulGlow(ctx, s, px(cue.x) + sh.dx, px(cue.y) + sh.dy);
     drawTableBall(ctx, s, cue, px(cue.x) + sh.dx, px(cue.y) + sh.dy);

@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/design/components/LoadingMark";
 import { inLongRound } from "@/lib/duel/longRound";
 import { FitText } from "@/components/app/FitText";
 import { useGameKeys } from "@/lib/desktop";
@@ -355,6 +356,7 @@ export function WordHuntPuzzle({
   );
 
   const pending = useRef(new Set<string>());
+  const [checking, setChecking] = useState<string | null>(null);
   const finish = useCallback(async () => {
     if (closed.current) return;
     const cells = livePath.current;
@@ -377,11 +379,15 @@ export function WordHuntPuzzle({
       return;
     }
     pending.current.add(word);
+    setChecking(word);
     const verdict = await checkWord(
       word,
       foundRef.current.map((entry) => entry.word),
       cells,
-    ).catch(() => null).finally(() => pending.current.delete(word));
+    ).catch(() => null).finally(() => {
+      pending.current.delete(word);
+      setChecking((latest) => latest === word ? null : latest);
+    });
     if (closed.current) return;
     if (!verdict) {
       setMessage("Try again");
@@ -659,6 +665,11 @@ export function WordHuntPuzzle({
                     <FitText as="span" className="min-w-0" data-fg-word-text="">{traced}</FitText>
                     {traced.length >= wordHuntMinLength(puzzle) ? <span data-fg-word-value="" data-tone={banked ? "banked" : undefined}>{banked ? "Banked" : `+${worthOf(path).value}`}</span> : null}
                   </>
+                ) : checking ? (
+                  <>
+                    <FitText as="span" className="min-w-0">{checking}</FitText>
+                    <LoadingMark size={20} label="Checking word" />
+                  </>
                 ) : message ? (
                   <FitText as="span" className="min-w-0" data-tone="wrong">{message}</FitText>
                 ) : last ? (
@@ -668,7 +679,7 @@ export function WordHuntPuzzle({
                   </>
                 ) : null}
               </ForagePlaque>
-              <span className="sr-only" role="status" data-live-summary="wordhunt">{traced || message || acceptedWord || ""}</span>
+              <span className="sr-only" role="status" data-live-summary="wordhunt">{traced || (checking ? "Checking " + checking : message || acceptedWord || "")}</span>
             </>
           );
         }}

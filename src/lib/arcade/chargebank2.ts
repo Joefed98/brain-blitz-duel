@@ -25,6 +25,7 @@ import {
   CB_CLUTCH_DEN, CB_CLUTCH_NUM, CB_CMAX, CB_INPUT_BANK, CB_INPUT_CHARGE, CB_INPUT_RANGES, CB_LEVELS, CB_LIGHTS, CB_RUN_TICKS, CB_SEAL_TICKS, CB_SURGE_TICKS, CB_TAP_GAP,
   cbCheckpoint, cbCycleAt, cbLerp, cbLevelOf, cbNum, cbPhase, cbValue, chargebankGameFor, chargebankStdParts, type CbCheckpoint, type CbCycle, type CbState,
 } from "./chargebank";
+import { BANK_REV_CATCH, CB4_INPUT_RANGES, cb4Checkpoint, cb4Dial, cb4Init, cb4Step, chargebank4Score, chargebank4StdParts, isCb4, type Cb4State } from "./chargebank4";
 import { CB2_LEVELS, CB2_TUNE, CB3_LEVELS, type Cb2Level, type CbRange } from "./chargebankLevels";
 
 export { CB2_LEVELS, CB2_TUNE, CB3_LEVELS, type Cb2Level };
@@ -36,8 +37,8 @@ export const BANK_REV_PULSE = 2;
  * longer after the mark than before it, a stray press that no longer spends a ring, and no lock on Charge after a bank.
  */
 export const BANK_REV_BEAT = 3;
-/** The stamp new rounds are dealt on. */
-export const BANK_REV_DEALT = BANK_REV_BEAT;
+/** The stamp new rounds are dealt on: bankRev 4, the beat and the catch (chargebank4.ts, a sim of its own). */
+export const BANK_REV_DEALT = BANK_REV_CATCH;
 /** A rev 2 or 3 round's levels. */
 export const cb2LevelOf = (level: Level, rev: number): Cb2Level => (rev >= BANK_REV_BEAT ? CB3_LEVELS : CB2_LEVELS)[level];
 
@@ -314,8 +315,9 @@ export interface Cb2State extends CbState {
   scuffed: number;
 }
 
+/** bankRev 2 and 3 (bankRev 4 is isCb4). */
 export function isCb2(state: CbState): state is Cb2State {
-  return state.rev >= BANK_REV_PULSE;
+  return state.rev === BANK_REV_PULSE || state.rev === BANK_REV_BEAT;
 }
 
 export function cb2Init(seed: number, level?: Level | null, rev: number = BANK_REV_PULSE): Cb2State {
@@ -347,6 +349,7 @@ export function cb2PulseAt(pulses: readonly Cb2Pulse[], pi: number, t: number): 
 
 /** The points a run is holding unbanked: what banking now would add to its score (the room's TV shows it; display only). */
 export function cb2AtRisk(state: CbState): number {
+  if (isCb4(state)) return state.ended ? 0 : chargebank4Score({ ...state, deposits: state.deposits + 1, banked: state.banked + cb4Dial(state) } as Cb4State) - chargebank4Score(state);
   if (!isCb2(state) || state.ended) return 0;
   const safe = chargebank2Score(state);
   return chargebank2Score({ ...state, acted: 1, deposits: state.deposits + 1, banked: state.banked + cbValue(state.charge, state.held, state.lv.multTicks) }) - safe;
@@ -484,6 +487,19 @@ export function cb2Checkpoint(state: CbState): CbCheckpoint {
 }
 
 const games = new Map<string, ArcadeGame<CbState, ArcadeInputEvent | null>>();
+function game4(level: Level | null | undefined): ArcadeGame<CbState, ArcadeInputEvent | null> {
+  const name = cbLevelOf(level);
+  const key = `${name}:${BANK_REV_CATCH}`;
+  let g = games.get(key);
+  if (!g) {
+    g = {
+      key: "chargebank", runTicks: CB_RUN_TICKS, init: (seed) => cb4Init(seed, name), step: (s, ev) => cb4Step(s as Cb4State, ev), isOver: (state) => state.ended !== 0, score: chargebank4Score,
+      draw: () => {}, inputRanges: CB4_INPUT_RANGES,
+    };
+    games.set(key, g);
+  }
+  return g;
+}
 function game2(level: Level | null | undefined, rev: number): ArcadeGame<CbState, ArcadeInputEvent | null> {
   const name = cbLevelOf(level);
   const key = `${name}:${rev}`;
@@ -499,14 +515,15 @@ function game2(level: Level | null | undefined, rev: number): ArcadeGame<CbState
 }
 
 export function bankRevOf(value: unknown): number {
-  return value === BANK_REV_PULSE || value === BANK_REV_BEAT ? value : 1;
+  return value === BANK_REV_PULSE || value === BANK_REV_BEAT || value === BANK_REV_CATCH ? value : 1;
 }
 
 /** The game on a stored round's own stamp (bankRev 1's is chargebank.ts's, as it was). */
 export function chargebankGameOf(level: Level | null | undefined, rev: number): ArcadeGame<CbState, ArcadeInputEvent | null> {
+  if (rev === BANK_REV_CATCH) return game4(level);
   return rev >= BANK_REV_PULSE ? game2(level, bankRevOf(rev)) : chargebankGameFor(level);
 }
 
 /** The parts and the checkpoint on a state's own stamp. */
-export const chargebankPartsOf = (state: CbState): StdPart[] => (isCb2(state) ? chargebank2StdParts(state) : chargebankStdParts(state));
-export const chargebankCheckpointOf = (state: CbState): CbCheckpoint => (isCb2(state) ? cb2Checkpoint(state) : cbCheckpoint(state));
+export const chargebankPartsOf = (state: CbState): StdPart[] => (isCb4(state) ? chargebank4StdParts(state) : isCb2(state) ? chargebank2StdParts(state) : chargebankStdParts(state));
+export const chargebankCheckpointOf = (state: CbState): CbCheckpoint => (isCb4(state) ? cb4Checkpoint(state) : isCb2(state) ? cb2Checkpoint(state) : cbCheckpoint(state));

@@ -132,9 +132,10 @@ interface Props<S, C> {
   tickInput?: (state: S) => PointerPayload | null;
   /**
    * Discrete stages only (3 Nov 2026, Blockzone's soft drop): called every tick before the queue is read;
-   * a non-null payload joins the queue like a gesture's (tickInput is not read in discrete mode).
+   * a non-null payload joins the queue like a gesture's (tickInput is not read in discrete mode). `endsAt`: when the tick about
+   * to run ends, on performance.now()'s clock, for a game that places a press inside its tick (Charge & Bank, bankRev 4).
    */
-  discreteTick?: (state: S) => PointerPayload | null;
+  discreteTick?: (state: S, endsAt: number) => PointerPayload | null;
   /** The game's own completion cue when it fires as the run ends (state: the last frame), else null; see completeFx. */
   completeCue?: (state: S) => string | null;
   /** Render-side sound observer, created per run and stopped on teardown. */
@@ -551,7 +552,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
           if (propsRef.current.discrete) {
-            const extra = propsRef.current.discreteTick?.(state.current);
+            const extra = propsRef.current.discreteTick?.(state.current, time - accumulator - (ticks - 1 - i) * TICK_MS);
             if (extra && queue.current.length < 4) queue.current.push(extra);
             const next = queue.current.shift();
             if (next) {

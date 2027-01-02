@@ -93,7 +93,9 @@ export function drawSpeedDial(ctx: Ctx, height: number, kmh: number): void {
   ctx.textBaseline = "alphabetic";
   ctx.font = `800 19px ${FONT}`;
   ctx.fillStyle = INK;
-  ctx.fillText(String(kmh), cx, cy + 7);
+  ctx.fillText(String(kmh), cx, cy + 2);
+  ctx.font = `700 10px ${FONT}`;
+  ctx.fillText("km/h", cx, cy + 16);
   ctx.restore();
 }
 /** The stick, faint and only under the thumb that holds it. */

@@ -74,7 +74,7 @@ type SharedMoment = import("../src/lib/rated/story").SharedMoment;
 
 /* ------------------------------------------------------------------ the server */
 const LOGIC = catalogue.ACTIVE_PUZZLE_TYPES.filter((t) => mt.gamePool(t) === "puzzles" && mt.gameCategory(t) === "logic" && catalogue.isDealt(t));
-const [ONE, TWO, THREE] = [LOGIC[0]!, LOGIC[1]!, "freekick"] as const;
+const [ONE, TWO, THREE] = [LOGIC[0]!, LOGIC[1]!, "minigolf"] as const;
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const [A, B, C, D, STRANGER] = [100, 101, 102, 103, 104].map(uid) as [string, string, string, string, string];
 const NAME = (id: string) => `Story_${Number(id.slice(-3))}`;

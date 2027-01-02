@@ -1,76 +1,100 @@
-import {
-  SENDER_CORE,
-  SENDER_INPUT_HOLD,
-  SENDER_REV,
-  senderAim,
-  senderGameFor,
-  type SenderState,
-} from "../../../src/lib/arcade/sender";
-import { hintsOf, senderOracleEvents } from "../../sender-oracle";
+import { SENDER_INPUT_HOLD } from "../../../src/lib/arcade/sender";
+import { SENDER_BLINK, SENDER_LIFT_GONE, SENDER_LIFT_OFF, VOLLEY_READY, volleyInit, volleyStep, type VolleyMoment, type VolleyState } from "../../../src/lib/arcade/senderVolley";
+import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
+import { Human } from "../../arcade-skill-bands/human";
+import { volleyPlayFrom, type VolleyHand } from "../../sender-volley-bots";
 import type { Play } from "../lib";
 
 /** The well opens this far above the thumb (src/puzzles/sender.tsx). */
 const ABOVE = 70;
 
-/** The game's own planner wins the example with a double return on the way (sender-oracle.ts); the thumb makes its holds. */
+interface Plan {
+  events: ArcadeInputEvent[];
+  said: VolleyMoment[];
+  /** The first hold, its two thumbs off and the last ship of it going down. */
+  open: number;
+  blinks: number[];
+  down: number;
+  /** The hold that sends a whole volley home. */
+  from: number;
+  full: number;
+}
+
+/** A steady hand, its blinks slow enough to see. */
+const HAND: VolleyHand = { blink: 1, gather: 1, lead: 1, power: 1, mix: 0, timing: 0.4, place: 1, notice: 0.9, off: 8, offSd: 0 };
+
+/** That hand on the example: a first hold that sends two home one at a time, then a whole volley from one short hold soon after. */
+function planned(seed: number): Plan {
+  for (let t = 0; t < 400; t++) {
+    const human = new Human("sender-demo", t, "elite");
+    const { events } = volleyPlayFrom(volleyInit(seed, "normal"), HAND, human, 1, (s) => s.full > 2 || s.tick > 2400);
+    const said: VolleyMoment[] = [];
+    const at = new Map(events.map((e) => [e.t, e]));
+    for (let s = volleyInit(seed, "normal"); s.tick < (events.at(-1)?.t ?? 0) + 120 && !s.ended; ) {
+      s = volleyStep(s, at.get(s.tick + 1) ?? null);
+      said.push(...s.moments.filter((m) => m.t === s.tick));
+    }
+    const open = said.find((m) => m.k === "well")!.t;
+    const second = said.filter((m) => m.k === "sunk" && m.own)[1]?.t ?? Infinity;
+    const offs = events.filter((e) => e.k === 2 && e.a === SENDER_LIFT_OFF && e.t < second).map((e) => e.t);
+    if (offs.length !== 2) continue;
+    // A full house whose three ships all went down from one short hold, with nothing missed before it.
+    const house = said
+      .filter((m) => m.k === "full")
+      .map((m) => ({ full: m.t, from: said.findLast((w) => w.k === "well" && w.t < m.t)!.t }))
+      .find(({ full, from }) => from > second && full - from <= 330 && said.filter((m) => m.k === "sunk" && m.own && m.t > from && m.t <= full).length === 3);
+    if (!house || said.some((m) => ["wide", "crack", "burst"].includes(m.k) && m.t < house.full)) continue;
+    const { from, full } = house;
+    return { events, said, open, blinks: offs, down: second, from, full };
+  }
+  throw new Error("sender: no planned run sends a whole volley home soon enough");
+}
+
+/** A lift that sends everything still held home at once, which takes some finding: the touches up to it, and when the last goes down. */
+function liftBoth(seed: number): { events: ArcadeInputEvent[]; lift: number; down: number } {
+  for (let t = 0; t < 60; t++) {
+    const { events } = volleyPlayFrom(volleyInit(seed, "normal"), HAND, new Human("sender-demo", t, "elite"), 1, (s) => s.tick > 1600);
+    const at = new Map(events.map((e) => [e.t, e]));
+    const good: { lift: number; down: number }[] = [];
+    for (let s = volleyInit(seed, "normal"); s.tick < 1600 && !s.ended; ) {
+      s = volleyStep(s, at.get(s.tick + 1) ?? null);
+      if (s.held.length < 2 || !s.well || s.well.off || s.held.some((m) => m.swept < VOLLEY_READY)) continue;
+      let q = volleyStep(s, { t: s.tick + 1, k: 2, a: SENDER_LIFT_OFF, b: 0, c: 0, d: 0 });
+      while (q.tick < s.tick + 170 && q.returned < s.returned + s.held.length) q = volleyStep(q, q.tick === s.tick + 1 + SENDER_BLINK ? { t: q.tick + 1, k: 2, a: SENDER_LIFT_GONE, b: 0, c: 0, d: 0 } : null);
+      if (q.returned === s.returned + s.held.length) good.push({ lift: s.tick + 1, down: q.tick });
+    }
+    const mid = good[good.length >> 1];
+    if (mid && good.length > 2) return { events: events.filter((e) => e.t < mid.lift), ...mid };
+  }
+  throw new Error("sender: no lift sends everything home");
+}
+
+/** The planner's own run sends two home one at a time and then a whole volley; the thumb makes its holds. The lift and the mistake are fresh rounds. */
 export default (async (d) => {
   const { seed } = d.puzzle as { seed: number };
-  const { events } = senderOracleEvents(
-    seed,
-    "normal",
-    40,
-    51,
-    60,
-    SENDER_REV,
-    hintsOf(seed, "normal"),
-  );
-  const sim = senderGameFor("normal", SENDER_REV);
-  const said: { t: number; k: string; own?: number }[] = [];
-  const at = new Map(events.map((e) => [e.t, e]));
-  for (let s = sim.init(seed); !sim.isOver(s);) {
-    s = sim.step(s, at.get(s.tick + 1) ?? null);
-    said.push(...s.moments.filter((m) => m.t === s.tick));
-  }
-  const next = (k: string, from: number) =>
-    said.find((m) => m.k === k && m.t > from)?.t ?? Infinity;
-  // The first hold; then the double's, its lift and its end; then a plain one a wave later.
-  const well1 = next("well", 0);
-  const double = next("double", 0);
-  const lift2 = said.findLast((m) => m.k === "lift" && m.t < double - 40)!.t;
-  const well2 = said.findLast((m) => m.k === "well" && m.t < lift2)!.t;
-  const well3 = next("well", next("wave", double));
-  const [lift3, sunk3] = [next("lift", well3), next("sunk", well3)];
-  if (double > 1200 || sunk3 > 1400)
-    throw new Error(`sender: the planned run has no early double (${double}, ${sunk3})`);
-
-  // The second time the held missile's line comes round to gold on that first hold: the first goes by unused, so the gold is seen
-  // before the thumb lifts.
-  const gold: { from: number; to: number }[] = [];
-  for (let s = sim.init(seed); !sim.isOver(s) && s.tick < well1 + 160;) {
-    s = sim.step(s, s.tick + 1 === well1 ? at.get(well1)! : null);
-    const m = s.missiles.find((q) => q.caught && q.yours);
-    if (!m || !senderAim(s.ships, m, "normal", SENDER_REV)?.home) continue;
-    const last = gold.at(-1);
-    if (last && last.to === s.tick - 1) last.to = s.tick;
-    else gold.push({ from: s.tick, to: s.tick });
-  }
-  d.log(`gold on the first hold: ${gold.map((g) => `${g.from} to ${g.to}`).join(", ")}`);
-  if (gold.length < 2)
-    throw new Error("sender: the first missile's line comes round to gold only once");
-
-  // The match is the last thing shown of this run: once it is let go of, the thumb stays away.
-  const thumb = new Map(
-    events
-      .filter((e) => e.t <= lift3)
-      .map(
-        (e) =>
-          [
-            e.t,
-            async () =>
-              e.k === SENDER_INPUT_HOLD ? d.press(await d.world(e.a, e.b + ABOVE)) : d.release(),
-          ] as const,
-      ),
-  );
+  const plan = planned(seed);
+  d.log(`open ${plan.open}, blinks ${plan.blinks.join(" ")}, down ${plan.down}, volley from ${plan.from} to ${plan.full}`);
+  /** The thumb's part of a log: the sim's own "gone" is the phone's to send. */
+  const fingers = (events: readonly ArcadeInputEvent[]) => {
+    let down = false;
+    return new Map(
+      events
+        .filter((e) => !(e.k === 2 && e.a === SENDER_LIFT_GONE))
+        .map((e) => [
+          e.t,
+          async () => {
+            if (e.k !== SENDER_INPUT_HOLD) {
+              down = false;
+              return d.release();
+            }
+            const to = await d.world(e.a, e.b + ABOVE);
+            await (down ? d.move(to) : d.press(to));
+            down = true;
+          },
+        ]),
+    );
+  };
+  const thumb = fingers(plan.events.filter((e) => e.t <= plan.full));
   /** A tick at a time, each touch just before the tick it lands on (a step can run two: the one it went past is made then). */
   const play = async (touches: Map<number, () => Promise<void>>, until: number) => {
     for (let now = await d.tick(); now < until; now = await d.tick()) {
@@ -82,69 +106,43 @@ export default (async (d) => {
       await d.step();
     }
   };
-  const to = (tick: number) => play(thumb, tick);
   const same = async (what: string) => {
-    const s = await d.state<SenderState>();
-    d.log(
-      `tick ${s.tick} after ${what}: ${s.returned} returned, ${s.sunk} sunk, domes ${s.domes.join("")}`,
-    );
-    if (s.sunk !== said.filter((m) => m.k === "sunk" && m.t <= s.tick).length)
-      throw new Error(`sender: the round left the plan at ${what}`);
+    const s = await d.state<VolleyState>();
+    d.log(`tick ${s.tick} after ${what}: ${s.returned} returned, ${s.full} full, domes ${s.domes.join("")}`);
+    if (s.returned !== plan.said.filter((m) => m.k === "sunk" && m.own && m.t <= s.tick).length) throw new Error(`sender: the round left the plan at ${what}`);
   };
-  await to(well2 - 34);
-  await d.clip("Fling two home for a double", () => to(double + 66), { place: 4 });
-  await same("the double");
-  await to(well3 - 34);
-  await d.clip("Send it to the ship of its colour", () => to(sunk3 + 36), { place: 3 });
-  await same("the match");
-  // The start, in a new round of its own.
+  await play(thumb, plan.open - 34);
+  await d.clip("Hold, and the swing catches them", () => play(thumb, plan.blinks[0]! - 26), { place: 1 });
+  await d.clip("Blink: the front one goes back", () => play(thumb, plan.down + 40), { place: 2 });
+  await same("the first two");
+  await play(thumb, plan.from - 30);
+  await d.clip("All of one volley: a full house", () => play(thumb, plan.full + 78), { place: 4 });
+  await same("the full house");
+  // Everything at once, in a new round of its own.
   await d.open();
-  const hold = at.get(well1)!;
-  const first = new Map([[well1, async () => d.press(await d.world(hold.a, hold.b + ABOVE))]]);
-  await play(first, well1 - 44);
-  await d.clip("Hold beside a missile to catch it", () => play(first, gold[0]!.from - 12), {
-    place: 1,
-  });
-  await d.clip(
-    "Lift as it points at its own ship",
-    async () => {
-      // Past the first gold, then up as soon as it is gold again.
-      await play(first, gold[0]!.to + 6);
-      await d.skipTo(
-        (s: SenderState) =>
-          s.missiles.some(
-            (m) => m.caught && m.yours && senderAim(s.ships, m, "normal", SENDER_REV)?.home,
-          ),
-        90,
-      );
-      await d.release();
-      if (!(await d.skipTo((s: SenderState) => s.returned > 0, 150)))
-        throw new Error("sender: the first shot missed");
-      await d.step(36);
-    },
-    { place: 2 },
-  );
-  // On purpose, in another: the well opened right on a missile.
+  const both = liftBoth(seed);
+  d.log(`the lift on ${both.lift}, home by ${both.down}`);
+  const all = fingers([...both.events, { t: both.lift, k: 2, a: SENDER_LIFT_OFF, b: 0, c: 0, d: 0 }]);
+  await play(all, both.lift - 76);
+  const before = (await d.state<VolleyState>()).returned;
+  await d.clip("Lift, and the rest go at once", () => play(all, both.down + 40), { place: 3 });
+  if ((await d.state<VolleyState>()).returned < before + 2) throw new Error("sender: the lift missed a ship");
+  // On purpose, in another: held until the swing gives out.
   await d.open();
-  await d.skipTo((s: SenderState) => (s.missiles[0]?.y ?? 0) > 250 * 256, 900);
+  const hold = plan.events.find((e) => e.t === plan.open)!;
+  const long = new Map([[plan.open, async () => d.press(await d.world(hold.a, hold.b + ABOVE))]]);
+  const snap = (() => {
+    let s = volleyInit(seed, "normal");
+    while (!s.moments.some((m) => m.k === "snap")) s = volleyStep(s, s.tick + 1 === hold.t ? hold : null);
+    return s.tick;
+  })();
+  await play(long, snap - 84);
   await d.clip(
-    "On top of a missile, it blows up",
+    "Hold too long and they all fall",
     async () => {
-      await d.step(44);
-      const m = (await d.state<SenderState>()).missiles[0]!;
-      const a = (m.angle / 65536) * Math.PI * 2;
-      await d.press(
-        await d.world(
-          m.x / 256 + (Math.cos(a) * m.speed) / 256,
-          m.y / 256 + (Math.sin(a) * m.speed) / 256 + ABOVE,
-        ),
-      );
-      await d.step(8);
-      if (!(await d.state<SenderState>()).moments.some((q) => q.k === "burst"))
-        throw new Error(`sender: the well missed the missile (${SENDER_CORE} px)`);
-      await d.step(20);
+      await play(long, snap + 24);
       await d.release();
-      await d.step(80);
+      await d.step(64);
     },
     { place: 5 },
   );

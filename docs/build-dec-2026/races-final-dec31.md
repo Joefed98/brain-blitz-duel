@@ -229,6 +229,8 @@ Joe's play note: the charging timing does not feel good. The reviews: the greed 
 
 ## Rainbow Bridge (agreed 31 December; a playable prototype first)
 
+**Built 1 January 2027 as `inkRev` 22** (`docs/arcade-standard/inkbridge.md`). The score gained a fourth part, plucks, and ink pays more, as Joe asked after playing the prototype.
+
 Joe's play note: very hard to get past level 1 because of the way the bridge flexes and bounces.
 
 - **A line is solid unless you make it spring.** What is drawn is firm; the coin rolls and drops off it exactly as it looks. No hidden bounce.

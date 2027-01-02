@@ -5,14 +5,21 @@
  * share of three), Clean 25 (with the target reached, less 10 a cut), Chain 20 (5 a ×2 loop, 10 a ×3), Speed 15 (the
  * target by par). divide-check also runs these assertions on every level.
  *
- * divideRev 2 (22 Dec 2026) is the dealt entry (`entry`): the same maximums, the chain fed by deep captures alone, its
+ * divideRev 2 (22 Dec 2026) is `entryV2`: the same maximums, the chain fed by deep captures alone, its
  * perfect runs the paced player's (divide2-lib.ts). divideRev 1's entry stays as `entryV1`.
+ *
+ * divideRev 3 (1 Jan 2027) is the dealt entry (`entry`): Cuts 110, Cages 30, Gold beacons 30, Time 20, Lives left 10. Its
+ * core measure is the cuts' units (a cut's percent of the field, squared), and the core a straight line of those; its
+ * perfect runs are two of the deal's own proving runs. divideRev 2's entry stays as `entryV2`, run by divide2-check.
  */
 import {
   divideGame, divideInit, divideStdParts, divideTargetCells, divideGameFor, DIVIDE_LEVELS, DIVIDE_LEVELS_V2, DIVIDE_REV_DEEP, DIVIDE_RUN_TICKS, DIVIDE_STD_SPEC, DIVIDE_STD_SPEC_V2, type DivideState,
 } from "../../src/lib/arcade/divide";
 import { DIVIDE_DEALS } from "../../src/lib/duel/divideDeal.server";
+import { DIVIDE3_TIME_FULL, DIVIDE3_RUN_TICKS, DIVIDE3_UNITS_FULL, DIVIDE_REV_CAGE, DIVIDE_STD_SPEC_V3, divide3CutUnits, divide3GameFor, divide3Init, divide3StdParts, type Divide3State } from "../../src/lib/arcade/divide3";
+import { divide3DealAt } from "../../src/lib/duel/divide3Deal.server";
 import { deepRun } from "../divide2-lib";
+import { divide3Proof } from "../divide3-deal";
 import { divideOracleRun } from "../divide-oracle";
 import type { StdEntry } from "./entry";
 
@@ -70,8 +77,8 @@ const init2 = (seed: number) => divideInit(seed, "normal", DIVIDE_REV_DEEP);
 const TARGET2 = divideTargetCells(DIVIDE_LEVELS_V2.normal);
 const over = (seed: number): DivideState => ({ ...init2(seed), tick: DIVIDE_RUN_TICKS, ended: 3, endTick: DIVIDE_RUN_TICKS, acted: 1 });
 
-/** divideRev 2, dealt from 22 Dec 2026. */
-export const entry: StdEntry = {
+/** divideRev 2, dealt from 22 Dec 2026 to 1 Jan 2027: run by divide2-check. */
+export const entryV2: StdEntry = {
   type: "divide",
   field: "divideRev",
   rev: DIVIDE_REV_DEEP,
@@ -102,5 +109,45 @@ export const entry: StdEntry = {
     ok(part({ ...s, cuts: 0 }, "clean") === 0, "divide rev 2: no Clean captures without the target");
     ok(part({ ...s, chainPts: 5 }, "chain") === 5 && part({ ...s, chainPts: 20 }, "chain") === 20, "divide rev 2: the chain counts its points, 20 at most");
     ok(part({ ...s, targetTick: DIVIDE_LEVELS_V2.normal.par, land: TARGET2 }, "speed") === 15 && part({ ...s, targetTick: DIVIDE_RUN_TICKS, land: TARGET2 }, "speed") === 0, "divide rev 2: Speed 15 by par, 0 at the buzzer");
+  },
+};
+
+const game3 = divide3GameFor("normal");
+const over3 = (seed: number): Divide3State => ({ ...divide3Init(seed, "normal"), tick: DIVIDE3_RUN_TICKS, ended: 3, endTick: DIVIDE3_RUN_TICKS, acted: 1 });
+
+/** divideRev 3, dealt from 1 Jan 2027. */
+export const entry: StdEntry = {
+  type: "divide",
+  field: "divideRev",
+  rev: DIVIDE_REV_CAGE,
+  parts: DIVIDE_STD_SPEC_V3.parts,
+  spec: DIVIDE_STD_SPEC_V3,
+  liveSpec: true,
+  perfect: () =>
+    [0, 1].map((i) => {
+      const seed = divide3DealAt(i, "normal");
+      const r = divide3Proof(seed, "normal");
+      return { label: `Normal board ${i}'s proving run through the server replay`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+    }),
+  played: () => [
+    { label: "a swipe, then the buzzer with nothing claimed", score: game3.score(over3(4)), want: 1 },
+    { label: "a swipe and three lives lost at once", score: game3.score({ ...over3(4), tick: 300, ended: 2, endTick: 300, lives: 0, cuts: 3 }), want: 1 },
+  ],
+  idle: () => [
+    { label: "an untouched init(12)", score: game3.score(divide3Init(12, "normal")) },
+    { label: "no input, the buzzer", score: game3.score({ ...over3(12), acted: 0 }) },
+  ],
+  help: { terms: ["cut", "cage", "beacon", "life"] },
+  core: { fullAt: DIVIDE3_UNITS_FULL, at: (units) => ({ ...over3(3), units }), parts: divide3StdParts },
+  older: () => divideStdParts({ ...divide3Init(5, "normal"), rev: 0, acted: 1 } as never) === null,
+  extra(ok) {
+    const s = over3(5);
+    const part = (st: Divide3State, key: string) => divide3StdParts(st).find((p) => p.key === key)!.points;
+    ok([0, 1, 2, 3, 5].map((n) => part({ ...s, cages: n }, "cages")).join() === "0,10,20,30,30", "divide rev 3: 10 a spark caged, the first three");
+    ok([0, 1, 2, 3].map((n) => part({ ...s, beacons: n }, "beacons")).join() === "0,10,20,30", "divide rev 3: 10 a gold beacon");
+    const won = { ...s, ended: 1, endTick: 1800, lives: 3 };
+    ok(part(won, "time") === 20 && part({ ...won, endTick: DIVIDE3_TIME_FULL }, "time") === 20 && part({ ...won, endTick: DIVIDE3_RUN_TICKS }, "time") === 0 && part({ ...won, ended: 3 }, "time") === 0, "divide rev 3: Time 20 by 40 s, 0 at the buzzer, none without the target");
+    ok([3, 2, 1].map((lives) => part({ ...won, lives }, "lives")).join() === "10,5,0" && part({ ...won, ended: 2 }, "lives") === 0, "divide rev 3: Lives left 5 each, only with the target");
+    ok(divide3CutUnits(170, 680) === 625 && divide3CutUnits(85, 680) * 4 <= 628 && divide3CutUnits(85, 680) * 4 >= 620, "divide rev 3: a cut is worth its size squared, so twice the land pays four times as much");
   },
 };

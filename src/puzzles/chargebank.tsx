@@ -1,6 +1,7 @@
 /**
  * Charge & Bank's stage, reveal and intro example (bankRev 1, Dec 2026; bankRev 2, 22 Dec 2026: timed pulses, true and
- * false warnings). The stage reads its stored puzzle through
+ * false warnings; bankRev 4, 1 Jan 2027: the beat and the catch, each press placed and answered by chargebank4Hand.ts). The
+ * stage reads its stored puzzle through
  * `chargebankDealOf` (a guard). The look is the signed gallery's (14 Dec 2026): the world fills the play box down to the
  * two thumb pads, the scene strips carry the board around it, and the run ends in a drawn win (gold) or loss (red)
  * finish and the RUN BANKED card before submit (`endHoldMs`). See docs/arcade-standard/chargebank.md, "Look".
@@ -8,7 +9,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
-import { chargebankSounds } from "@/lib/fx/gameSounds";
+import { chargebank4Sounds, chargebankSounds } from "@/lib/fx/gameSounds";
 import { revealOverflow } from "@/components/duel/revealOverflow";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
@@ -16,7 +17,9 @@ import { ChargebankPads } from "@/components/puzzles/ChargebankPads";
 import {
   CB_CHECKPOINT_INTERVAL, CB_INPUT_BANK, CB_INPUT_CHARGE, cbCycleAt, cbNum, cbPhase, type CbState,
 } from "@/lib/arcade/chargebank";
-import { BANK_REV_DEALT, bankRevOf, cb2AtRisk, cb2Init, cb2Press, cb2Step, chargebank2Score, chargebankCheckpointOf, isCb2, type Cb2State } from "@/lib/arcade/chargebank2";
+import { BANK_REV_DEALT, bankRevOf, cb2AtRisk, cb2Press, chargebank2Score, chargebankCheckpointOf, isCb2 } from "@/lib/arcade/chargebank2";
+import { BANK_REV_CATCH, cb4Init, cb4Steady, cb4Step, chargebank4Score, isCb4 } from "@/lib/arcade/chargebank4";
+import { Cb4Hand, holdCb4 } from "@/lib/arcade/chargebank4Hand";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
   CB_BG, CB_RUN_MIN_H, CB_WORLD_H, CB_WORLD_W, chargebankArtGame, chargebankEndHoldMs, chargebankScene, chargebankSceneKey, chargebankWon, paintChargebankRun,
@@ -38,17 +41,14 @@ const BANK: PointerPayload = { k: CB_INPUT_BANK, a: 0, b: 0, c: 0 };
 
 /** The intro still's seed (its first warning is a real surge), and the first tick of its run with two warning lights lit. */
 export const CB_STILL_SEED = 7;
-/** The still's run: every pulse met on the mark. */
-const onTheBeat = (state: CbState): ArcadeInputEvent | null => {
-  const t = state.tick + 1;
-  return (state as Cb2State).pulses.some((p) => p.hit === t) ? { t, k: CB_INPUT_CHARGE, a: 0, b: 0, c: 0, d: 0 } : null;
-};
+/** The still's run: every beat met on the mark. */
+const onTheBeat = (state: CbState): ArcadeInputEvent | null => (isCb4(state) ? cb4Steady(state) : null);
 let stillTicks: number | null = null;
 export function chargebankStillTicks(): number {
   if (stillTicks !== null) return stillTicks;
-  let s = cb2Init(CB_STILL_SEED, null, BANK_REV_DEALT);
+  let s = cb4Init(CB_STILL_SEED);
   for (let t = 1; t < 1800; t++) {
-    s = cb2Step(s, onTheBeat(s));
+    s = cb4Step(s, onTheBeat(s));
     if (t > 60 && s.cycles[s.ci]?.surge && cbPhase(s.cycles, cbCycleAt(s.cycles, s.ci, t), t).lit === 2) {
       stillTicks = t + 4;
       return stillTicks;
@@ -58,7 +58,7 @@ export function chargebankStillTicks(): number {
   return stillTicks;
 }
 
-/** The intro still: the game's own renderer on a fixed seed, every pulse met, a real warning two lights in. */
+/** The intro still: the game's own renderer on a fixed seed, every beat met, a real warning two lights in. */
 function ChargebankIntroExample() {
   return (
     <ArtStill
@@ -81,13 +81,29 @@ function ChargebankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   // The presses waiting for the next tick: one event a tick, and a bank that has something to bank goes before a charge
   // pressed on the same tick (the charge is then dropped).
   const waiting = useRef({ bank: false, charge: false });
+  // bankRev 4: the hand places each press on the run's own clock and answers it at once, in the picture and the sound.
+  const beat = useMemo(() => {
+    if (rev < BANK_REV_CATCH) return null;
+    const hand = new Cb4Hand();
+    return { hand, sounds: chargebank4Sounds(hand) };
+  }, [rev, game, data?.seed]);
   useEffect(() => {
     waiting.current = { bank: false, charge: false };
-  }, [game, data?.seed]);
-  const press = (kind: "bank" | "charge") => {
-    waiting.current[kind] = true;
+    return beat && data ? holdCb4(beat.hand, data.seed) : undefined;
+  }, [game, data?.seed, beat]);
+  const press = (kind: "bank" | "charge", at: number) => {
+    if (!beat) {
+      waiting.current[kind] = true;
+      return;
+    }
+    // The event's own time, unless the browser's clock for it is not ours.
+    const now = performance.now();
+    const when = now - at >= 0 && now - at < 250 ? at : now;
+    const told = beat.hand.press(kind === "bank" ? CB_INPUT_BANK : CB_INPUT_CHARGE, when);
+    if (told) beat.sounds.answer(told);
   };
-  const nextPress = (state: CbState): PointerPayload | null => {
+  const nextPress = (state: CbState, endsAt: number): PointerPayload | null => {
+    if (beat) return isCb4(state) ? beat.hand.next(state, endsAt) : null;
     const k = cb2Press(waiting.current.bank, waiting.current.charge, state.charge);
     if (k !== null) waiting.current = { bank: false, charge: false };
     return k === null ? null : k === CB_INPUT_BANK ? BANK : CHARGE;
@@ -97,9 +113,9 @@ function ChargebankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   const pointer = (): PointerPayload | null => null;
   return (
     <ArcadeCanvasStage
-      sounds={chargebankSounds}
+      sounds={beat ? () => beat.sounds : chargebankSounds}
       diagKey="chargebank"
-      label={`${CHARGEBANK_NAME}: tap Charge as the ring meets the mark to fill the meter, tap Bank to keep it before a real surge hits`}
+      label={`${CHARGEBANK_NAME}: ${rev >= BANK_REV_CATCH ? "tap Charge on the beat to fill the dial, tap Bank to keep it before a real surge hits, or tap Charge as the bolts meet to double it" : "tap Charge as the ring meets the mark to fill the meter, tap Bank to keep it before a real surge hits"}`}
       background={CB_BG}
       fitWorld
       fillSlot={rev >= 2}
@@ -125,7 +141,7 @@ function ChargebankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
         const bank = key === "b" || key === "B" || key === "Enter";
         if (!charge && !bank) return false;
         // Held keys don't repeat: every counted press is a real press.
-        if (kind === "down" && !event.repeat && !locked) press(charge ? "charge" : "bank");
+        if (kind === "down" && !event.repeat && !locked) press(charge ? "charge" : "bank", event.timeStamp);
         return true;
       }}
       onSubmit={(answer) => onSubmit(answer)}
@@ -136,8 +152,9 @@ function ChargebankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
 }
 
 /** The reveal's one line (screen readers, the room's text summaries): what was banked, in how many deposits, the clutches. */
-export function chargebankLine(r: { banked: number; deposits: number; clutches: number; wipes: number }): string {
-  return `${cbNum(r.banked)} banked in ${r.deposits} deposit${r.deposits === 1 ? "" : "s"} · ${r.clutches} clutch · ${r.wipes} wiped`;
+export function chargebankLine(r: { banked: number; deposits: number; clutches: number; wipes: number; catches?: number | undefined }): string {
+  const counted = r.catches === undefined ? `${r.clutches} clutch` : `${r.catches} caught`;
+  return `${cbNum(r.banked)} banked in ${r.deposits} deposit${r.deposits === 1 ? "" : "s"} · ${counted} · ${r.wipes} wiped`;
 }
 
 /** The nearest ancestor that scrolls (the reveal's body column), else the page. */
@@ -208,7 +225,7 @@ function RunCanvas({ timeline }: { timeline: ChargebankTimeline }) {
         style={{ height: size?.h ?? 240 }}
         role="img"
         data-chargebank-run-picture=""
-        aria-label={`Your run: ${chargebankLine({ banked: t.banked, deposits: t.deposits.length, clutches: t.clutches, wipes: t.wipes.length })}`}
+        aria-label={`Your run: ${chargebankLine({ banked: t.banked, deposits: t.deposits.length, clutches: t.clutches, wipes: t.wipes.length, catches: t.catches?.length })}`}
       />
     </div>
   );
@@ -219,7 +236,7 @@ const TILE = { background: "color-mix(in srgb, var(--jz-surface) 70%, transparen
 
 /**
  * Charge & Bank's picture of the run (PuzzleDefinition.RunPicture's shape, and the game's own Reveal), as the signed
- * gallery: BANKED, the one big figure, three small ones (Clutched, Biggest, Under a light; bankRev 2: Wiped), then the minute drawn as one
+ * gallery: BANKED, the one big figure, three small ones (Clutched, Biggest, Under a light; bankRev 2: Wiped; bankRev 4: Caught for Clutched), then the minute drawn as one
  * picture filling the spare height, a short key, the parts small and what was lost. Everything comes from the stored log
  * replayed through the real sim on the phone (chargebankTimeline); no score is shown or worked out here (the reveal's
  * own score is the stored one).
@@ -227,7 +244,7 @@ const TILE = { background: "color-mix(in srgb, var(--jz-surface) 70%, transparen
 export function ChargebankRunView({ timeline }: { timeline: ChargebankTimeline }) {
   const t = timeline;
   const stats: { key: string; value: string; label: string }[] = [
-    { key: "clutch", value: `${t.clutches} / ${t.chances}`, label: "Clutched" },
+    t.catches ? { key: "caught", value: `${t.catches.length} / ${t.tries ?? 0}`, label: "Caught" } : { key: "clutch", value: `${t.clutches} / ${t.chances}`, label: "Clutched" },
     { key: "biggest", value: cbNum(t.biggest), label: "Biggest" },
     t.rev >= 2 ? { key: "wiped", value: `${t.wipes.length}`, label: "Wiped" } : { key: "pressure", value: `${t.pressured}`, label: "Under a light" },
   ];
@@ -258,7 +275,7 @@ export function ChargebankRunView({ timeline }: { timeline: ChargebankTimeline }
       <div data-chargebank-run-key="" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 14, rowGap: 4, fontSize: 13, fontWeight: 600, color: "var(--jz-text-2)" }}>
         <span style={KEY_ITEM}>
           <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M0 -5.5L5.5 0L0 5.5L-5.5 0Z" fill="var(--jz-gold)" /></svg>
-          Clutch
+          {t.catches ? "Surge caught" : "Clutch"}
         </span>
         <span style={KEY_ITEM}>
           <svg width="11" height="11" viewBox="-5.5 -5.5 11 11" aria-hidden="true"><circle r={5.5} fill="var(--jz-gold)" /></svg>
@@ -339,7 +356,7 @@ export const chargebankPuzzleParts = {
   /** The finish is drawn by chargebankLook2.renderer.ts on the round end's moment; bankRev 1's rounds end as they did. */
   roundEnd: arcadeRoundEnd<CbState>({
     // No win on its page, so 150 or more is the win (Joe, 24 Dec 2026); below it, the surge if one ever took a charge.
-    outcome: (s) => (isCb2(s) ? scoreOutcome(chargebank2Score(s), chargebankOutcome(s) === "time" ? "clock" : "wiped") : null),
+    outcome: (s) => (isCb4(s) ? scoreOutcome(chargebank4Score(s), chargebankOutcome(s) === "time" ? "clock" : "wiped") : isCb2(s) ? scoreOutcome(chargebank2Score(s), chargebankOutcome(s) === "time" ? "clock" : "wiped") : null),
     finishMs: { win: CB_FINISH_WIN_MS, loss: CB_FINISH_LOSS_MS },
     Box: ChargebankBox,
     line: chargebankBoxLine,

@@ -336,6 +336,17 @@ export function paintCell(c: Ctx, x: number, y: number, lit: boolean, beat = 0, 
   c.strokeStyle = rgba(PAST_AMBER, 0.9);
   c.lineWidth = 2;
   c.stroke();
+  // Only live pickups carry a charge mark. Next life's sockets stay hollow.
+  c.fillStyle = "#833600";
+  c.beginPath();
+  c.moveTo(x + 1, y - 6);
+  c.lineTo(x - 4, y + 1);
+  c.lineTo(x, y + 1);
+  c.lineTo(x - 1, y + 6);
+  c.lineTo(x + 4, y - 1);
+  c.lineTo(x, y - 1);
+  c.closePath();
+  c.fill();
 }
 
 /** The next life's first cell: a wide hollow ring, nothing in it to pick up yet. */

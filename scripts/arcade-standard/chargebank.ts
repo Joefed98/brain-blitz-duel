@@ -10,21 +10,23 @@
  * light, full at the level's `pressureFull` (Normal 9). Wipes cost nothing extra.
  *
  * bankRev 2 (22 Dec 2026) is the dealt entry (`entry`): one part, energy secured, on a straight line to 200 at each
- * deal's own target; nothing without a deposit. bankRev 1's entry stays below as `entryV1`.
+ * deal's own target; nothing without a deposit. bankRev 1's entry stays below as `entryV1`. bankRev 4 (1 Jan 2027) is the dealt
+ * entry on the same one line; bankRev 3's is `entryV3`, run by chargebank4-legacy-check.
  */
 import { CHARGEBANK_STD_SPEC_V3 } from "../../src/lib/arcade/chargebank2";
 import { BANK_REV_BEAT } from "../../src/lib/arcade/chargebank2";
+import { BANK_REV_CATCH, CB4_TARGET_TYPICAL, cb4Init, CHARGEBANK_STD_SPEC_V4, chargebank4StdParts, type Cb4State } from "../../src/lib/arcade/chargebank4";
 import { feelPerfect } from "../feel-standard";
 import {
-  CB_CLUTCH_MAX, CB_CORE_MAX, CB_DEPOSIT_MAX, CB_PRESSURE_MAX, CB_LEVELS, CHARGEBANK_STD_SPEC, cbInit, chargebankGame, chargebankStdParts,
+  CB_CLUTCH_MAX, CB_CORE_MAX, CB_DEPOSIT_MAX, CB_PRESSURE_MAX, CB_INPUT_BANK, CB_LEVELS, CHARGEBANK_STD_SPEC, cbInit, chargebankGame, chargebankStdParts,
   type CbState,
 } from "../../src/lib/arcade/chargebank";
 import { CHARGEBANK_DEALS } from "../../src/lib/duel/chargebankDeal.server";
 import { BANK_REV_PULSE, CB2_TARGET_TYPICAL, CHARGEBANK_STD_SPEC_V2, cb2Init, chargebank2StdParts, chargebankGameOf, type Cb2State } from "../../src/lib/arcade/chargebank2";
-import { CHARGEBANK2_DEALS } from "../../src/lib/duel/chargebank2Deal.server";
 import { LEVELS } from "../../src/lib/levels/levels";
 import { phoneRun2, STRATEGIES, steadyRun } from "../chargebank2-lib";
 import { chargebankOracleRun } from "../chargebank-oracle";
+import { bestRun4, phoneRun4 } from "../chargebank4-lib";
 import type { StdEntry } from "./entry";
 
 const spec = CHARGEBANK_STD_SPEC;
@@ -88,8 +90,8 @@ const game2 = chargebankGameOf("normal", BANK_REV_PULSE);
 const rec2 = (s: CbState) => Object.fromEntries(chargebank2StdParts(s as Cb2State).map((p) => [p.key, p.points]));
 const maxes2 = (s: CbState) => Object.fromEntries(chargebank2StdParts(s as Cb2State).map((p) => [p.key, p.max]));
 
-/** bankRev 2, dealt from 22 Dec 2026: the steady player's runs (a human's timing) on deal seeds at every level. */
-export const entry: StdEntry = {
+/** bankRev 3 (30 Dec 2026) on bankRev 2's figures, run by chargebank4-legacy-check since bankRev 4: the steady player's runs (a human's timing) on deal seeds at every level. */
+export const entryV3: StdEntry = {
   type: "chargebank",
   field: "bankRev",
   rev: BANK_REV_BEAT,
@@ -113,5 +115,36 @@ export const entry: StdEntry = {
     ok(chargebank2StdParts(s).length === 1, "chargebank rev 2: one part only");
     ok(pts({ ...s, banked: s.target }) === 200 && pts({ ...s, banked: s.target - 1 }) === 199 && pts({ ...s, banked: s.target * 3 }) === 200, "chargebank rev 2: 200 only from the deal's own target, rounded down, capped");
     ok(pts({ ...s, banked: 9000, clutches: 9, biggest: 7500, pressured: 9, wipes: 0 }) === pts({ ...s, banked: 9000, clutches: 0, biggest: 0, pressured: 0, wipes: 5 }), "chargebank rev 2: clutches, the biggest deposit, deposits under a light and wipes pay and cost nothing themselves");
+  },
+};
+
+const spec4 = CHARGEBANK_STD_SPEC_V4;
+const game4 = chargebankGameOf("normal", BANK_REV_CATCH);
+
+/** bankRev 4, dealt from 1 Jan 2027 (the beat and the catch): the deals' best lines through the server at every level. */
+export const entry: StdEntry = {
+  type: "chargebank",
+  field: "bankRev",
+  rev: BANK_REV_CATCH,
+  parts: spec4.parts,
+  spec: spec4,
+  perfect: () => feelPerfect("chargebank", BANK_REV_CATCH, "chargebank4"),
+  played: () => [
+    { label: "one small deposit", score: game4.score({ ...cb4Init(4), banked: 1, deposits: 1, acted: 1, ended: 1 }), want: 1 },
+    { label: "the best run with every deposit left out (no points without one)", score: phoneRun4(4, "normal", bestRun4(4).events.filter((e) => e.k !== CB_INPUT_BANK)).result.score, want: 0 },
+  ],
+  idle: () => [{ label: "an untouched init(12)", score: game4.score(cb4Init(12)) }],
+  core: {
+    fullAt: CB4_TARGET_TYPICAL,
+    at: (banked) => ({ ...cb4Init(3), target: CB4_TARGET_TYPICAL, banked, deposits: 1, acted: 1, ended: 1 }),
+    parts: (s: Cb4State) => chargebank4StdParts(s),
+  },
+  help: { terms: ["target", "deposit"] },
+  extra(ok) {
+    const s = { ...cb4Init(5), acted: 1, ended: 1, deposits: 1 };
+    const pts = (st: Cb4State) => chargebank4StdParts(st)[0]!.points;
+    ok(chargebank4StdParts(s).length === 1, "chargebank rev 4: one part only");
+    ok(pts({ ...s, banked: s.target }) === 200 && pts({ ...s, banked: s.target - 1 }) === 199 && pts({ ...s, banked: s.target * 3 }) === 200, "chargebank rev 4: 200 only from the deal's own target, rounded down, capped");
+    ok(pts({ ...s, banked: 9000, catches: 6, perfects: 90, topMult: 6, biggest: 7500 }) === pts({ ...s, banked: 9000, catches: 0, perfects: 0, topMult: 1, biggest: 0, wipes: 5 }), "chargebank rev 4: catches, perfect beats, the multiplier and wipes pay and cost nothing themselves");
   },
 };

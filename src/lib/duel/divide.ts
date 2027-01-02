@@ -1,5 +1,5 @@
 /**
- * The Divide's round plumbing (divideRev 1 and 2, Joulz, Dec 2026; docs/arcade-standard/divide.md): the phone sends its swipe
+ * The Divide's round plumbing (divideRev 1, 2 and 3, Joulz; docs/arcade-standard/divide.md): the phone sends its swipe
  * log; the server replays it on the STORED seed (a seed from the level's proved deal, divideDeal.server.ts) at the
  * stored level and keeps its own score (makeArcadeRun). `divideDealOf` reads a stored puzzle defensively (the stage and
  * reveal accept any puzzle).
@@ -7,27 +7,31 @@
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  divideCheckpoint, divideGameFor, divideGridAt, divideLevelOf, divideStdParts, divideWon, dividePct, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_CHECKPOINT_KEYS, DIVIDE_REV, DIVIDE_REV_DEEP,
+  divideCheckpoint, divideGameFor, divideGridAt, divideLevelOf, divideStdParts, divideWon, dividePct, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_CHECKPOINT_KEYS, DIVIDE_REV, DIVIDE_REV_CAGE, DIVIDE_REV_DEEP,
   type DivideCheckpoint, type DivideLoop, type DivideState,
 } from "@/lib/arcade/divide";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
+import { isDivide3, type Divide3State } from "@/lib/arcade/divide3";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
 export type { DividePuzzleData } from "./types";
 import type { DividePuzzleData } from "./types";
 
-/** The round's clock: the 60 s run + 3 s, as the other arcade games (kept in types.ts with the other clocks). */
+/** The round's clock: divideRev 3's 75 s run + 3 s (kept in types.ts with the other clocks). */
 export { DIVIDE_TIME_MS } from "./types";
 
 /** A stored puzzle read as The Divide's, or null. */
 export function divideDealOf(puzzle: unknown): DividePuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "divide" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["divideRev"] !== DIVIDE_REV && p["divideRev"] !== DIVIDE_REV_DEEP)) return null;
+  if (p["type"] !== "divide" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["divideRev"] !== DIVIDE_REV && p["divideRev"] !== DIVIDE_REV_DEEP && p["divideRev"] !== DIVIDE_REV_CAGE)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as DividePuzzleData;
 }
+
+/** The open cells a run's percentages are of (divideRev 3: less the deal's solid blocks). */
+export const divideFieldOf = (s: DivideState): number => (isDivide3(s) ? (s as Divide3State).field : divideGridAt(s.rev).field);
 
 const runs = new Map<string, ReturnType<typeof makeArcadeRun<DivideState, DivideCheckpoint>>>();
 function runFor(level?: Level | null, rev: number = DIVIDE_REV) {
@@ -54,6 +58,10 @@ export interface DivideResult extends FlatReplay<DivideState, DivideCheckpoint> 
   beacons: number;
   chainPts: number;
   loops: readonly DivideLoop[];
+  /** divideRev 3: sparks caged, cuts brought home alight, and the biggest cut (percent). Absent before it. */
+  cages?: number;
+  saves?: number;
+  biggest?: number;
   parts: StdPart[];
 }
 
@@ -63,13 +71,16 @@ export function replayDivideRun(seed: number, raw: string, level?: Level | null,
   const s = r.state;
   return {
     ...r,
-    pct: dividePct(s.land, divideGridAt(s.rev).field),
+    pct: dividePct(s.land, divideFieldOf(s)),
     land: s.land,
     won: divideWon(s),
     cuts: s.cuts,
     beacons: s.beacons,
     chainPts: s.chainPts,
     loops: s.loops,
+    ...(isDivide3(s)
+      ? { cages: (s as Divide3State).cages, saves: (s as Divide3State).saves, biggest: dividePct(s.loops.reduce((n, l) => Math.max(n, l.n), 0), divideFieldOf(s)) }
+      : {}),
     parts: divideStdParts(s) ?? [],
   };
 }
@@ -98,7 +109,12 @@ export function divideRunSummary(seed: number, raw: string, level?: Level | null
       const p = s.pops[s.pops.length - 1];
       if (p && p.k === 3) nearMarks.push({ tick: s.tick, x: p.x, y: p.y });
     }
-    if (s.cuts > cuts && s.cut) cutMarks.push({ tick: s.tick, x: s.cut.x, y: s.cut.y });
+    if (s.cuts > cuts) {
+      // divideRev 3 can lose a life on your own land (the patrol), with no wire to mark.
+      const hit = isDivide3(s) ? (s as Divide3State).hit : null;
+      if (hit) cutMarks.push({ tick: s.tick, x: hit.x >> 8, y: hit.y >> 8 });
+      else if (s.cut) cutMarks.push({ tick: s.tick, x: s.cut.x, y: s.cut.y });
+    }
     nears = s.nears;
     cuts = s.cuts;
   }, rev);

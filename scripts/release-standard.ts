@@ -53,6 +53,7 @@ import { outpostCrossingEntry } from "./outpost-crossing-entry";
 import type { StdEntry } from "./arcade-standard/entry";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { inkAnchorEntry } from "./ink-anchor-entry";
+import { inkPluckEntry } from "./ink-pluck-entry";
 import { inkFlexEntry } from "./ink-flex-entry";
 import { leanEntry } from "./arcade-standard/tilt";
 const load = (file: string) =>
@@ -430,8 +431,10 @@ export function currentEntry(old: StdEntry): StdEntry {
     // Changed 26 Dec 2026 (routine consequence of inkRev 20): the live entry is inkRev 20's (ink-anchor-entry.ts); inkRev 19's
     // proofs all still run, archived, but for the help and the live band, which are inkRev 20's now.
     const { help: _was, liveSpec: _band, ...flex } = inkFlexEntry;
-    historicalEntries.push(ribbon, flex);
-    return inkAnchorEntry;
+    // Changed 1 Jan 2027 (routine consequence of inkRev 22): the same for inkRev 21's, now ink-pluck-entry.ts is the live one.
+    const { help: _said, liveSpec: _band21, ...anchors } = inkAnchorEntry;
+    historicalEntries.push(ribbon, flex, anchors);
+    return inkPluckEntry;
   }
   return entry;
 }

@@ -10,15 +10,13 @@ import {
   FLIP_BG,
   FLIP_CHECKPOINT_INTERVAL,
   FLIP_INPUT_TAP,
-  FLIP_REV_GRACE,
   FLIP_WORLD_W,
   flipWorldHFor,
   type FlipState,
 } from "@/lib/arcade/flip";
 import { encodeFlipRun, replayFlipRun } from "@/lib/duel/flip";
-import { FLIP_TIME_MS, type FlipPuzzleData } from "@/lib/duel/types";
+import { FLIP_RACE_TIME_MS, type FlipPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
-import { ArtStill } from "@/components/puzzles/ArtStill";
 import { flipArenaSceneFor, flipArtGameFor } from "@/lib/arcade/flipArt.renderer";
 import { captainRunSheet } from "@/lib/arcade/captainRunSheet";
 import { CAVE_TO, caveCourseShare, FLIP_REV_CAVE, FLIP_REV_STEADY, type CaveState } from "@/lib/arcade/flipCave";
@@ -32,6 +30,9 @@ import { flipRunTimeline } from "@/lib/duel/flipTimeline";
 import { FlipRunPicture } from "@/components/puzzles/FlipRunPicture";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
+import { FLIP_REV_RACE, isFrState } from "@/lib/arcade/flipRace";
+import { replayFlipRaceRun } from "@/lib/duel/flipRace";
+import { FlipRaceIntroExample, FlipRaceStage } from "./flipRace";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 
@@ -42,33 +43,15 @@ function useCaveArt(): number {
   return useSyncExternalStore(onFlipCaveArt, flipCaveArtVersion, noArt);
 }
 
-/**
- * The intro still (the Action overhaul, 15 Nov 2026; was a flat drawing that looked nothing like the cave): the live
- * stamp's own art (flipRev 13, the lava cave) on a fixed course 1.5 s in, drawn by the game's renderer (ArtStill).
- */
-function IntroExample() {
-  const art = useCaveArt();
-  return (
-    <ArtStill
-      key={art}
-      game={flipArtGameFor(FLIP_REV_STEADY)}
-      worldW={FLIP_WORLD_W}
-      worldH={flipWorldHFor(FLIP_REV_GRACE)}
-      seed={FLIP_STILL_SEED}
-      ticks={90}
-      input={null}
-      caption="Swipe to the wall the lit way is on. Tap to flip straight across."
-    />
-  );
-}
-
-/** A dealt course whose first seconds show a spike row ahead of the runner. */
-const FLIP_STILL_SEED = 301794028;
-
 /** The header's strip: his share of the cave, and nothing of which face he is on. */
 const caveProgress = (state: unknown) => ({ gx: 0, gy: 0, pr: Math.round(caveCourseShare(state as CaveState) * PROGRESS_MAX) });
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage(props: PuzzleStageProps) {
+  // flipRev 19 (1 Jan 2027, the lava sprint) plays on its own stage, flipRace.tsx; the older caves on the one here.
+  return props.puzzle.type === "flip" && (props.puzzle.flipRev ?? 0) >= FLIP_REV_RACE ? <FlipRaceStage data={props.puzzle} stage={props} /> : <CaveStage {...props} />;
+}
+
+function CaveStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: FlipPuzzleData | null = puzzle.type === "flip" ? puzzle : null;
   // Levels (15 Nov 2026): the stored puzzle's level picks the level's course (Normal: none, as before).
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -162,7 +145,7 @@ export function flipLine(r: { survived: boolean; survivedSeconds: number }): str
  */
 function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const flip = puzzle.type === "flip" ? puzzle : null;
-  const timeline = useMemo(() => (flip ? flipRunTimeline(flip.seed, myAnswer, flip.flipRev, puzzleLevel(flip)) : null), [flip, myAnswer]);
+  const timeline = useMemo(() => (flip && (flip.flipRev ?? 0) < FLIP_REV_RACE ? flipRunTimeline(flip.seed, myAnswer, flip.flipRev, puzzleLevel(flip)) : null), [flip, myAnswer]);
   if (!timeline) return null;
   return (
     <div data-run-picture="flip" className="flex w-full shrink-0 justify-center animate-fade-in">
@@ -176,10 +159,27 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   // Stage 2 of the Action overhaul (15 Nov 2026): the flow revisions (flipRev 11–13) draw the run as a picture, replayed
   // from the stored log with the real sim; earlier revisions keep their lines.
   const timeline = useMemo(
-    () => (flip && myAnswer ? flipRunTimeline(flip.seed, myAnswer, flip.flipRev, puzzleLevel(flip)) : null),
+    () => (flip && myAnswer && (flip.flipRev ?? 0) < FLIP_REV_RACE ? flipRunTimeline(flip.seed, myAnswer, flip.flipRev, puzzleLevel(flip)) : null),
     [flip, myAnswer],
   );
   if (!flip) return null;
+  if ((flip.flipRev ?? 0) >= FLIP_REV_RACE) {
+    // The sprint: what ran it, then how it ended.
+    const { state: s, finished, raceSeconds, way } = replayFlipRaceRun(flip.seed, myAnswer ?? "", puzzleLevel(flip), flip.best);
+    const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
+        <div className="flex flex-wrap justify-center gap-2">
+          {[count(s.lates, "late leap"), count(s.smashes, "smash", "smashes"), count(s.slides, "slide")].map((pill) => (
+            <span key={pill} className="whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-sm font-bold text-foreground">{pill}</span>
+          ))}
+        </div>
+        <p className="shrink-0 text-center text-sm text-muted-foreground">
+          {finished ? `Home in ${raceSeconds.toFixed(1)} s` : `${way}% of the way`}, {count(s.hits, "stumble")} · same cave for everyone
+        </p>
+      </div>
+    );
+  }
   if (timeline) return <FlipRunPicture timeline={timeline} />;
   const result = replayFlipRun(flip.seed, myAnswer ?? "", flip.flipRev, puzzleLevel(flip));
   return (
@@ -202,15 +202,22 @@ export const flipPuzzle: PuzzleDefinition = {
   key: "flip",
   name: gameDisplayName("flip"),
   category: "arcade",
-  timeLimitMs: FLIP_TIME_MS,
+  // The sprint's clock (flipRev 19); an older deal carries no clock of its own and keeps its 60 seconds (FLIP_TIME_MS).
+  timeLimitMs: FLIP_RACE_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "flip", seed: 1 }) satisfies FlipPuzzleData,
+  generate: () => ({ type: "flip", seed: 2039765270, flipRev: FLIP_REV_RACE, best: 4303, timeLimitMs: FLIP_RACE_TIME_MS }) satisfies FlipPuzzleData,
   check: () => false,
   revealHeading: "Your run",
-  IntroExample,
+  IntroExample: FlipRaceIntroExample,
   Stage,
   Reveal,
   RunPicture,
-  // The cave of forty gates (every round dealt now). Older caves keep their own end.
-  roundEnd: arcadeRoundEnd<CaveState>({ outcome: flipOutcome, finishMs: FLIP_FINISH_MS, Box: FlipBox, boxParts: ["Clean gates", "Gold landings"] }),
+  // The sprint (every round dealt now): home, or short of it when the clock runs out. The gates before it, as they ended; older caves keep their own end.
+  roundEnd: arcadeRoundEnd<CaveState>({
+    outcome: (state) => { const s: unknown = state; return isFrState(s) ? (s.done ? { result: "win" } : { result: "loss", cause: "clock" }) : flipOutcome(state); },
+    // The sprint's own finishes are the same two lengths (FR_END_MS).
+    finishMs: FLIP_FINISH_MS,
+    line: ({ extra }) => (typeof extra["raceSeconds"] !== "number" ? null : extra["finished"] === true ? `Home in ${extra["raceSeconds"].toFixed(1)} s` : `${Number(extra["way"] ?? 0)}% of the way`),
+    Box: FlipBox,
+  }),
 };

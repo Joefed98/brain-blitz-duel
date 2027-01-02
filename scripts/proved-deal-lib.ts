@@ -58,6 +58,10 @@ export interface DealSpec {
   dealSeedName: string;
   /** The winning log at 200 through the server replay, or null. */
   prove: (seed: number, level: Level) => ArcadeInputEvent[] | null;
+  /** How the log is stored (packLog when absent). */
+  pack?: (log: readonly ArcadeInputEvent[]) => number[];
+  /** When it was built ("Dec 2026" when absent). */
+  when?: string;
 }
 
 const CHUNK = 8;
@@ -71,7 +75,7 @@ export async function buildDeal(spec: DealSpec): Promise<void> {
       rng = rngStep(rng);
       const seed = rngValue(rng) & 0x7fffffff;
       const log = spec.prove(seed, level);
-      return { seed, log: log ? packLog(log) : null };
+      return { seed, log: log ? (spec.pack ?? packLog)(log) : null };
     });
     await new Promise<void>((done) => process.stdout.write(JSON.stringify(got), () => done()));
     return;
@@ -102,7 +106,7 @@ export async function buildDeal(spec: DealSpec): Promise<void> {
   }
   const name = (l: Level) => `${spec.constant}_DEAL_${l.toUpperCase()}`;
   let text = `/**
- * ${spec.name}'s deal (${spec.stamp}, Dec 2026): ${DEAL_SIZE} seeds a level, each proved by the oracle (${spec.oracle}) to score
+ * ${spec.name}'s deal (${spec.stamp}, ${spec.when ?? "Dec 2026"}): ${DEAL_SIZE} seeds a level, each proved by the oracle (${spec.oracle}) to score
  * exactly 200 through the server replay at that level. Built by \`bun ${spec.script.replace(/^.*\/scripts\//, "scripts/")}\`, whose winning logs are in
  * ${spec.witness}: the game's check replays every one. Rooms deal the level's list at
  * [room seed % length]. Server-only.

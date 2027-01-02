@@ -77,7 +77,7 @@ import { bringdownGameFor, bringdownRevOf } from "@/lib/arcade/bringdown";
 import { fragileGameFor, fragileRevOf } from "@/lib/arcade/fragile";
 import { pastGameFor, pastRevOf } from "@/lib/arcade/pastlives";
 import { senderGameFor, senderRevOf } from "@/lib/arcade/sender";
-import { flailGameFor } from "@/lib/arcade/flail";
+import { flailAnyGameFor } from "@/lib/arcade/flailGame";
 import { swallowGameFor, swallowRevOf } from "@/lib/arcade/swallow";
 import { downhillGameFor } from "@/lib/arcade/downhill";
 import { slipstreamGameFor } from "@/lib/arcade/slipstream";
@@ -98,6 +98,8 @@ import { snakeGameFor } from "@/lib/arcade/snake";
 import { crossGameFor } from "@/lib/arcade/cross";
 import { wavefrontGameFor } from "@/lib/arcade/wavefront";
 import { flipGameFor } from "@/lib/arcade/flip";
+import { FLIP_REV_RACE, FR_RUN_TICKS, flipRaceGame } from "@/lib/arcade/flipRace";
+import { frLevelOf } from "@/lib/arcade/flipRaceLevels";
 import { junctionGameFor } from "@/lib/arcade/junction";
 import { inkBridgeGameFor } from "@/lib/arcade/inkBridge";
 import { burstGameFor } from "@/lib/arcade/burst";
@@ -287,7 +289,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   pastlives: (p) => ({ game: pastGameFor(levelOfPuzzle(p), pastRevOf(rev(p, "pastRev")) ?? undefined) as AnyGame }),
   sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p), senderRevOf(rev(p, "senderRev")) ?? undefined) as AnyGame }),
   swallow: (p) => ({ game: swallowGameFor(levelOfPuzzle(p), swallowRevOf(rev(p, "swallowRev"))) as AnyGame }),
-  flail: (p) => ({ game: flailGameFor(levelOfPuzzle(p), rev(p, "flailRev")) as AnyGame }),
+  flail: (p) => ({ game: flailAnyGameFor(levelOfPuzzle(p), rev(p, "flailRev")) as AnyGame }),
   downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev"), (p as { parAt?: number[] }).parAt) as AnyGame }),
   slipstream: (p) => ({ game: slipstreamGameFor(levelOfPuzzle(p), rev(p, "slipstreamRev")) as AnyGame }),
   stampede: (p) => ({ game: stampedeGameFor(levelOfPuzzle(p), rev(p, "stampedeRev")) as AnyGame }),
@@ -309,7 +311,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   snake: (p) => ({ game: snakeGameFor(rev(p, "snakeRev"), puzzleLevel(p)) as AnyGame }),
   cross: (p) => ({ game: crossGameFor(rev(p, "crossRev"), puzzleLevel(p)) as AnyGame }),
   wavefront: (p) => ({ game: wavefrontGameFor(rev(p, "wavRev"), puzzleLevel(p)) as AnyGame }),
-  flip: (p) => ({ game: flipGameFor(rev(p, "flipRev"), puzzleLevel(p)) as AnyGame }),
+  // flipRev 19 (1 Jan 2027, the lava sprint) replays on its own sim.
+  flip: (p) => ({ game: ((rev(p, "flipRev") ?? 0) >= FLIP_REV_RACE ? flipRaceGame(frLevelOf(puzzleLevel(p)), (p.type === "flip" && p.best) || FR_RUN_TICKS) : flipGameFor(rev(p, "flipRev"), puzzleLevel(p))) as AnyGame }),
   junction: (p) => ({ game: junctionGameFor(rev(p, "junctionRev")) as AnyGame }),
   inkbridge: (p) => ({ game: inkBridgeGameFor(rev(p, "inkRev"), (p as { level?: unknown }).level) as AnyGame }),
   burst: (p) => ({ game: burstGameFor(rev(p, "burstRev"), puzzleLevel(p)) as AnyGame }),
