@@ -351,6 +351,7 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
 
   return (
     <ArcadeCanvasStage
+      fingers="next"
       diagKey="downhill"
       rival={rivalRead}
       label={race ? `${DOWNHILL_NAME}: drag left or right to lean the skier through the gates; swipe down and lift to push with the poles, drag down and hold to tuck` : `${DOWNHILL_NAME}: drag left or right to lean the skier through the gates; swipe down to push, hold still to tuck`}

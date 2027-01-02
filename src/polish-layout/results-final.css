@@ -773,8 +773,19 @@
 }
 
 /* ---- two players: the order, every round, my three figures */
+/* The rows keep one height: the play of the game comes and goes below them, and they never squash and stretch around it. */
 .rsx-duel-finish .rsx-duel-table {
-  flex: 4 1 auto;
+  flex: none;
+}
+/* The room to spare is the play's, so what follows it stands at the foot and holds still too. */
+.rsx-duel-finish::after {
+  content: "";
+  min-height: 0;
+  flex: 1;
+  order: 1;
+}
+.rsx-duel-finish > .rsx-stats ~ :not([data-podium-awards], [data-replay-panel]) {
+  order: 2;
 }
 .rsx-rounds {
   display: flex;

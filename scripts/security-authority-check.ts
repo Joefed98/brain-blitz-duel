@@ -252,6 +252,18 @@ await withRoomHarness(t, "security-authority-check", [HOST, GUEST, LEFT, OUT, R1
     check(queued.status === "graded" && q(`SELECT count(*) FROM public.hill_runs WHERE user_id = '${OUT}'`) === "0", `a run the server never timed is graded for the player alone, never on the hill (${JSON.stringify(queued).slice(0, 60)})`);
   });
 
+  /* ------------------------------------------------------------ 4b. Leave in the middle of a round */
+  await section("leave during a round", async () => {
+    const roomId = await started([GUEST]);
+    q(`UPDATE public.duels SET phase = 'puzzle', phase_started_at = now(), round_started_at = now() WHERE id = '${roomId}'`);
+    const room = () => q(`SELECT status || ',' || (disbanded_at IS NULL) FROM public.duels WHERE id = '${roomId}'`);
+    await call(duel.leaveRoomFn, { roomId, playOn: true }, token(HOST));
+    check(statusOf(roomId, HOST) === "left" && room() === "in_progress,true", `a host who leaves during a round is out, and the others play on (${statusOf(roomId, HOST)}, ${room()})`);
+    check(scoreOf(roomId, HOST) <= 0, `and has nothing scored for that round (${scoreOf(roomId, HOST)})`);
+    await call(duel.leaveRoomFn, { roomId, playOn: true }, token(GUEST));
+    check(room().endsWith(",false"), `the last one out closes the room (${room()})`);
+  });
+
   /* ------------------------------------------------------------ 5. rated */
   await section("rated", async () => {
     const rated = await import("../src/lib/rated/rated.server");

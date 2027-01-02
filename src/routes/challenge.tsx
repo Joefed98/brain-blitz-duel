@@ -16,7 +16,7 @@ import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { Podium } from "@/components/duel/Podium";
 import { APP_NAME } from "@/lib/brand";
-import { STANDARD_CATEGORIES } from "@/lib/duel/categories";
+import { MIXED_CATEGORIES } from "@/lib/duel/categories";
 import { asyncAttempt } from "@/lib/duel/asyncApi";
 import type { AsyncAttemptView } from "@/lib/duel/asyncRoom";
 import {
@@ -149,7 +149,7 @@ function ChallengeScreen() {
     setSuggestions([]);
   };
   const [look, setLook] = useState<PlayerLook>({ colour: 0, icon: null });
-  const [categories, setCategories] = useState<PuzzleCategory[]>([...STANDARD_CATEGORIES]);
+  const [categories, setCategories] = useState<PuzzleCategory[]>([...MIXED_CATEGORIES]);
   const [rounds, setRounds] = useState(6);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

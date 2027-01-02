@@ -189,6 +189,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeCanvasStage
+      fingers="taps"
+      cancelPointer={() => {
+        draftPress.current = null;
+        start.current = null;
+        pickStart.current = -1;
+        hintPress.current = false;
+        Object.assign(view, { drag: null, square: -1, pressed: -1, pressedCol: -1, hintHeld: false });
+      }}
       diagKey="fivehands"
       label={`${gameDisplayName("fivehands")}: ${fhDraftRev(rev) ? "take a card and tap an empty square, then a column to add" : `tap a row to place your card${rev >= FH_REV_FLAT ? ", then a column to add" : ""}`}`}
       background={signed ? SIGNED_BG : FH_BG}

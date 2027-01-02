@@ -167,7 +167,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   /** The overdrive the player is holding (touch area, the canvas strip or a key); the tick sends it when the sim's differs. */
   const wantOd = useRef(false);
   const lastOdSend = useRef(-100);
-  const canvasOd = useRef(false);
+  /** The finger holding the canvas strip, if one is. */
+  const canvasOd = useRef<number | null>(null);
 
   const discreteTick = (state: CtState): PointerPayload | null => {
     if (waiting && (state.pulse !== null || state.burns > 0 || wantOd.current)) setWaiting(false);
@@ -177,18 +178,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return { k: CT_INPUT_OVERDRIVE, a: want, b: 0, c: 0 };
   };
 
-  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number, finger: number): PointerPayload | null => {
     if (kind === "down") {
       if (ctOnOverdrive(x, y, view)) {
-        canvasOd.current = true;
+        canvasOd.current = finger;
         wantOd.current = true;
         return null;
       }
       const cell = ctCellAt(x, y, view);
       return cell ? { k: CT_INPUT_TURN, a: cell.x, b: cell.y, c: 0 } : null;
     }
-    if (kind === "up" && canvasOd.current) {
-      canvasOd.current = false;
+    if (kind === "up" && canvasOd.current === finger) {
+      canvasOd.current = null;
       wantOd.current = false;
     }
     return null;
@@ -220,7 +221,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       encodeRun={encodeCircuitRun}
       discrete
       inputKind={CT_INPUT_TURN}
-      pointer={pointer}
+      // Two thumbs on two tiles turn two tiles.
+      fingers="each"
+      pointer={(kind, x, y, _at, finger) => pointer(kind, x, y, finger)}
       discreteTick={discreteTick}
       overlay={
         <>

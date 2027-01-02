@@ -43,21 +43,21 @@ import { CODEBREAKER_PACE_LEVELS } from "@/lib/duel/puzzlesB/codebreakerLevels";
 import { BLUEPRINT_KEPT_LEVELS } from "@/lib/duel/puzzlesB/blueprint";
 import { UNTANGLE_PACE_LEVELS } from "@/lib/duel/untangleLevels";
 import { SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
-import { BOMB_PLAY_LEVELS } from "@/lib/duel/attentionPlay/bombDefusal";
-import { COMMON_GROUND_PACE_LEVELS } from "@/lib/duel/attentionPlay/commonGround";
+import { BOMB_PACE2_LEVELS } from "@/lib/duel/attentionPlay/bombDefusal";
+import { COMMON_GROUND_PACE2_LEVELS } from "@/lib/duel/attentionPlay/commonGround";
 import { MAZE_PLAY_LEVELS } from "@/lib/duel/attentionPlay/labyrinth";
 import { PAIR_PLAY_LEVELS } from "@/lib/duel/attentionPlay/matchmaker";
 import { SPOT_PLAY_LEVELS } from "@/lib/duel/attentionPlay/doubleTake";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
 const groundSettings = (l: "easy" | "hard" | "expert") => {
-  const { order, goal, fullByS } = COMMON_GROUND_PACE_LEVELS[l];
+  const { order, goal, fullByS } = COMMON_GROUND_PACE2_LEVELS[l];
   return { order, fullAt: goal, fullByS };
 };
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
 const BALLTRACK_OPEN = { open: "Every deal is proved solvable at exactly its par by brute force (balltrack-logic-check); a single answer only is not claimed." } as const;
 import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
-import { LANDING_PACE_SPECS } from "@/lib/arcade/landing";
+import { LANDING_PACE2_SPECS } from "@/lib/arcade/landing";
 import { ONE_MATCH_LEVEL_SPECS, ONE_MATCH_PACE_BURN } from "@/lib/arcade/onematch";
 import { TIGHT_FIT_PACE_SPECS } from "@/lib/arcade/tightfit";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
@@ -622,30 +622,30 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // each step, the clock and speed's full-by. Every deal is proved by search to have exactly one answer.
   bomb: {
     levels: {
-      easy: { settings: { ...BOMB_PLAY_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
-      hard: { settings: { ...BOMB_PLAY_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
-      expert: { settings: { ...BOMB_PLAY_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+      easy: { settings: { ...BOMB_PACE2_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
+      hard: { settings: { ...BOMB_PACE2_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
+      expert: { settings: { ...BOMB_PACE2_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
     },
   },
-  // Landing Lights (landingRev 3, 2 Jan 2027; lib/arcade/landing.ts LANDING_PACE_SPECS): runways in use, the most planes
+  // Landing Lights (landingRev 4, 2 Jan 2027; lib/arcade/landing.ts LANDING_PACE2_SPECS): runways in use, the most planes
   // in the air, the goal, jets and helicopters, low-fuel planes and the gap between arrivals. A real-time game: every
   // dealt schedule is built with a planner's path log that lands every plane with no close call, and
   // scripts/landing-200-check.ts sends that log through the server's replay to 200 at every level.
   landing: {
     levels: {
-      easy: { settings: { ...LANDING_PACE_SPECS.easy }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
-      hard: { settings: { ...LANDING_PACE_SPECS.hard }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
-      expert: { settings: { ...LANDING_PACE_SPECS.expert }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+      easy: { settings: { ...LANDING_PACE2_SPECS.easy }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+      hard: { settings: { ...LANDING_PACE2_SPECS.hard }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+      expert: { settings: { ...LANDING_PACE2_SPECS.expert }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
     },
   },
-  // Fragile (fragileRev 3, 2 Jan 2027; docs/arcade-standard/fragile.md "Levels"): plain data mirroring the sim's
-  // FRAGILE_PACE_LEVELS (fragile-check proves they agree): globes, how many up at once, gravity, the ring's half width and travel,
+  // Fragile (fragileRev 4, 2 Jan 2027; docs/arcade-standard/fragile.md "Levels"): plain data mirroring the sim's
+  // FRAGILE_PACE2_LEVELS (fragile-check proves they agree): globes, how many up at once, gravity, the ring's half width and travel,
   // the ticks a gold globe stays gold (0 for good) and the heavy globes. Every dealt seed is proved at 200.
   fragile: {
     levels: {
-      easy: { settings: { globes: 9, up: 3, gravity: 22, ring: 66, travel: 24, gold: 0, heavy: 0 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
-      hard: { settings: { globes: 22, up: 5, gravity: 33, ring: 50, travel: 105, gold: 330, heavy: 0 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
-      expert: { settings: { globes: 22, up: 5, gravity: 34, ring: 50, travel: 115, gold: 330, heavy: 3 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
+      easy: { settings: { globes: 7, up: 3, gravity: 20, ring: 74, travel: 12, gold: 0, heavy: 0 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
+      hard: { settings: { globes: 20, up: 5, gravity: 31, ring: 54, travel: 85, gold: 360, heavy: 0 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
+      expert: { settings: { globes: 21, up: 5, gravity: 33, ring: 52, travel: 120, gold: 360, heavy: 4 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
     },
   },
   // One Match (oneMatchRev 3, Jan 2027; lib/arcade/onematch.ts ONE_MATCH_LEVEL_SPECS and ONE_MATCH_PACE_BURN): the board, its bombs and arms, the gaps

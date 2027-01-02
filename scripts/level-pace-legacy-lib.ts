@@ -16,18 +16,22 @@ import { dealAt } from "./level-tune";
 import { lastSent } from "./standard-lib";
 
 export const LEGACY_FIXTURE = new URL("./fixtures/level-pace-legacy.json.gz", import.meta.url);
+/** The first lap's rounds (paceRev 1), recorded on 9bc8c56d2 before the second lap (paceRev 2, 2 Jan 2027). */
+export const LEGACY_FIXTURE_2 = new URL("./fixtures/level-pace-1.json.gz", import.meta.url);
 export const LEGACY_SEEDS = [101, 102, 103] as const;
 export interface LegacyAnswer { answer: string; msLeft: number; grade: string }
 export interface LegacyCase { type: PuzzleType; level: Level; n: number; puzzle: PuzzleData; answers: LegacyAnswer[] }
 
 /** The deal as rooms made it before the level pace. */
 export const dealBefore = (type: PuzzleType, level: Level, n: number): PuzzleData => withDealOptions({ pins: ["preLevelPace"] }, () => dealAt(type, level, n));
+/** The deal as rooms made it on the first lap (paceRev 1). */
+export const dealLapOne = (type: PuzzleType, level: Level, n: number): PuzzleData => withDealOptions({ pins: ["preLevelPace2"] }, () => dealAt(type, level, n));
 /** The whole grade, less the one field that is the server's own stopwatch (how long its replay took). */
 export const gradeHash = (puzzle: PuzzleData, answer: string, msLeft: number): string =>
   createHash("sha256").update(JSON.stringify(gradeAnswer(structuredClone(puzzle), answer, msLeft), (key, v: unknown) => (key === "replayMs" ? undefined : v))).digest("hex").slice(0, 20);
 
-export function recordCase(type: PuzzleType, level: Level, n: number): LegacyCase {
-  const puzzle = JSON.parse(JSON.stringify(dealBefore(type, level, n))) as PuzzleData;
+export function recordCase(type: PuzzleType, level: Level, n: number, dealt: (type: PuzzleType, level: Level, n: number) => PuzzleData = dealBefore): LegacyCase {
+  const puzzle = JSON.parse(JSON.stringify(dealt(type, level, n))) as PuzzleData;
   const limit = puzzleTimeLimitMs(puzzle);
   const answers: LegacyAnswer[] = [];
   const keep = (answer: string, msLeft: number) => {

@@ -11,7 +11,7 @@ import { activeDealPins, dealPinned, setDealPin } from "./dealEra";
 import { STANDARD_FINISH, STANDARD_MAX } from "./standard/shape";
 
 /** The changes after this one (puzzlesA.ts, puzzlesB.ts): the deal before each is this one's. */
-const LATER: readonly string[] = ["prePuzzlesA", "prePuzzlesB", "preLevelPace"];
+const LATER: readonly string[] = ["prePuzzlesA", "prePuzzlesB", "preLevelPace", "preLevelPace2"];
 
 /** Checks written for the deals before 22 Dec 2026 pin them (returns the previous setting). */
 export function pinPreNumberDec22(on: boolean): boolean {

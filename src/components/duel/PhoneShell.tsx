@@ -13,6 +13,7 @@ import { puzzleDef } from "@/lib/duel/catalogue";
 import { usePuzzleSurfaces } from "@/components/puzzles/usePuzzleSurfaces";
 import { GameLayoutDevOverlay } from "./GameLayoutDevOverlay";
 import { GameColumnLayout } from "@/components/puzzles/gameColumn";
+import { useTwoThumbTaps } from "@/components/puzzles/useTwoThumbTaps";
 import { usePuzzleHaptics } from "@/components/puzzles/usePuzzleHaptics";
 import { usePuzzleRejections } from "@/components/puzzles/usePuzzleRejections";
 import { AppTabBar, type AppTab } from "@/components/app/AppTabBar";
@@ -228,7 +229,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   header?: ReactNode;
   /**
    * A ranked 1v1's score bar (components/rated/DuelScoreBar.tsx), in the header's and the ticker's place on phones: it draws the
-   * round's timer and the game menu itself, and says Overcharge in its own event line. Never in the arena.
+   * round's timer and the game menu itself, and says Overcharge itself, in the 52 px the header has. Never in the arena.
    */
   bar?: ((parts: { timer: ReactNode; menu: ReactNode }) => ReactNode) | undefined;
 }) {
@@ -251,6 +252,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   const scheme = layoutMode === "desktop" ? chosen : null;
   // On-screen buttons on a computer (stage 2a PR 5): a direction-only pad hides, a choice pad gets key hints; both null / off elsewhere.
   const padHidden = frame ? hiddenPadFor(type, scheme) : null;
+  useTwoThumbTaps(regionRef, Boolean(frame && type), arcade);
   useKeyHints(regionRef, type, Boolean(frame) && keyHintsOn(type, scheme));
   // The thumb row (stage 2a PR 3): the frame's row for a game that has on-screen buttons; empty, and not drawn, until a game moves its buttons in.
   const thumbRowOn = Boolean(frame && type && hasThumbRow(type));

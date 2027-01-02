@@ -145,6 +145,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
   return (
     <ArcadeCanvasStage
+      fingers="next"
       diagKey="landing"
       label={`${gameDisplayName("landing")} airfield`}
       background={BG}

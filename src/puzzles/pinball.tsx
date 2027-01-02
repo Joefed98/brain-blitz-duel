@@ -87,6 +87,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const thumbs = useRef(pinHeldTracker());
   /** pinRev 13: the thumbs on the plunger. A touch while a ball waits pulls it; any other touch is a flipper. */
   const plunger = useRef(pinPlungerTracker());
+  /** Every finger down, whichever of the two has it, and whether the plunger had them last. */
+  const fingers = useRef(new Map<number, { side: number; y: number }>());
+  const wasPulling = useRef(false);
   const pulling = () => Boolean((state.current as Partial<Pin4State>).plunge) && !state.current.live;
   /** The held set the sim was last told about. */
   const sent = useRef(0);
@@ -161,6 +164,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
           // One event a tick, only when the held set changes; logged on the tick it applies.
+          // A thumb still down as the ball leaves holds its flipper, and one still down as the plunger comes back may pull it.
+          if (pulling() !== wasPulling.current) {
+            wasPulling.current = pulling();
+            for (const [id, f] of fingers.current) {
+              if (wasPulling.current) plunger.current.down(id, f.side, f.y);
+              else thumbs.current.down(id, f.side);
+            }
+          }
           const mask = thumbs.current.takeTick();
           if (mask !== sent.current) {
             const event = { t: state.current.tick + 1, k: PIN_INPUT_FLIPPERS, a: mask, b: 0, c: 0, d: 0 };
@@ -266,18 +277,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   /** A height on the screen in table px (the table is drawn at the box's full width). */
   const tableY = (clientY: number) => (clientY * PIN_WORLD_W) / Math.max(1, wrap.current?.getBoundingClientRect().width ?? PIN_WORLD_W);
-  const drag = (event: React.PointerEvent<HTMLCanvasElement>) => plunger.current.move(event.pointerId, tableY(event.clientY));
+  const drag = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const f = fingers.current.get(event.pointerId);
+    if (f) f.y = tableY(event.clientY);
+    plunger.current.move(event.pointerId, tableY(event.clientY));
+  };
   const press = (event: React.PointerEvent<HTMLCanvasElement>) => {
     event.preventDefault();
     if (locked || submitted.current || game.isOver(state.current)) return;
     // Each finger holds the half it went down on until it lifts: two fingers, two flippers.
     const box = wrap.current?.getBoundingClientRect();
     const side = pinSideOf(box, event.clientX);
+    fingers.current.set(event.pointerId, { side, y: tableY(event.clientY) });
     if (pulling()) plunger.current.down(event.pointerId, side, tableY(event.clientY));
     else thumbs.current.down(event.pointerId, side);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    fingers.current.delete(event.pointerId);
     thumbs.current.up(event.pointerId);
     // A touch the phone takes away springs the plunger back; only a lifted thumb lets it go.
     if (event.type === "pointercancel") plunger.current.cancel(event.pointerId);

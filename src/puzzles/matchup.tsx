@@ -119,6 +119,27 @@ function IntroExample() {
 /** The velvet round the board, past its canvas, takes the box's dusk with it. */
 const BOX_DUSK = { region: "all" as const, draw: (ctx: CanvasRenderingContext2D) => drawBoxDim(ctx, "matchup", performance.now()) };
 
+/** The last fraction of a second of a fall, when a swipe is for the board about to settle whatever is still landing. */
+const LANDING_TICKS = 15;
+
+/**
+ * Whether the gems at these cells are the ones that will be there when the board settles: none of the falls and clears still to
+ * be seen touches them (the sim settles a cascade at once and waits for its picture). A swipe at a gem still on the move
+ * would swap a different one, so it is not kept.
+ */
+export function matchupCellsRest(state: MatchupState, cells: readonly number[]): boolean {
+  const left = (state.busyUntil ?? 0) - state.tick;
+  if (left <= LANDING_TICKS) return true;
+  const starts = matchupStepOffsets(state.lastAnimation);
+  const total = matchupAnimationDuration(state.lastAnimation);
+  const leftMs = (left * 1000) / TICKS_PER_SECOND;
+  return state.lastAnimation.every((step, i) => {
+    const after = total - (starts[i + 1] ?? total);
+    if (after >= leftMs) return true;
+    return !cells.some((cell) => step.cleared.includes(cell) || step.moves.some((m) => m.toRow * MATCHUP_SIZE + m.toCol === cell && (m.fromRow !== m.toRow || m.fromCol !== m.toCol)));
+  });
+}
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const ended = useRoundEnd("matchup") !== null;
   const hudDraw = useArenaHudDraw();
@@ -151,6 +172,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof matchupCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
+  /** The swipe made while the gems were falling, played as the board comes to rest. */
+  const kept = useRef<ArcadeInputEvent | null>(null);
   const selected = useRef<{ row: number; col: number } | null>(null);
   const animStart = useRef(0);
   const animUntil = useRef(0);
@@ -191,6 +214,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     events.current = [];
     checkpoints.current = [];
     pending.current = [];
+    kept.current = null;
     selected.current = null;
     animStart.current = 0;
     animUntil.current = 0;
@@ -247,6 +271,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (ticks > MAX_CATCH_UP_TICKS) ticks = MAX_CATCH_UP_TICKS;
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
+          if (kept.current && !pending.current.length && !matchupBusy(state.current)) {
+            pending.current.push(kept.current);
+            kept.current = null;
+          }
           const queued = pending.current.shift() ?? null;
           const applied = queued ? { ...queued, t: state.current.tick + 1 } : null;
           const before = state.current;
@@ -457,9 +485,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     matchupGame.isOver(state.current) ||
     (waitPlay ? matchupBusy(state.current) || pending.current.length > 0 : !constantPlay && performance.now() < animUntil.current);
 
+  /** Nothing more is played: the round is locked, sent or over (or, in rounds before the wait, the board is animating). */
+  const closed = () => (waitPlay ? locked || submitted.current || matchupGame.isOver(state.current) : busy());
+
   const trySwap = (a: { row: number; col: number }, b: { row: number; col: number }) => {
     if (Math.abs(a.row - b.row) + Math.abs(a.col - b.col) !== 1) return false;
-    pending.current.push({ t: 0, k: 3, a: a.row, b: a.col, c: b.row, d: b.col });
+    const swap = { t: 0, k: 3, a: a.row, b: a.col, c: b.row, d: b.col };
+    // A swipe made while gems fall waits for the board (2 Jan 2027: it was thrown away); the newest one is the one kept.
+    if (!waitPlay || !busy()) pending.current.push(swap);
+    else if (!pending.current.length && matchupCellsRest(state.current, [a.row * MATCHUP_SIZE + a.col, b.row * MATCHUP_SIZE + b.col])) kept.current = swap;
     return true;
   };
 
@@ -472,7 +506,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       return true;
     }
     if (key === " " || key === "Enter") {
-      if (kind === "down" && !event.repeat && !busy()) {
+      if (kind === "down" && !event.repeat && !closed()) {
         const at = cursor.show();
         const pick = selected.current;
         if (pick && pick.row === at.row && pick.col === at.col) selected.current = null;
@@ -489,7 +523,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     if (kind !== "down") return true;
     const pick = selected.current;
     if (pick && cursor.cell && pick.row === cursor.cell.row && pick.col === cursor.cell.col) {
-      if (busy()) return true;
+      if (closed()) return true;
       const to = { row: pick.row + (dir === "up" ? -1 : dir === "down" ? 1 : 0), col: pick.col + (dir === "left" ? -1 : dir === "right" ? 1 : 0) };
       if (to.row >= 0 && to.row < MATCHUP_ROWS && to.col >= 0 && to.col < MATCHUP_SIZE && trySwap(pick, to)) selected.current = null;
       return true;
@@ -510,7 +544,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           aria-label={gameDisplayName("matchup")}
           onPointerDown={(event) => {
             event.preventDefault();
-            if (busy()) return;
+            if (closed()) return;
             const cell = cellFrom(event);
             if (!cell) return;
             const pick = selected.current;
@@ -524,9 +558,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           }}
           onPointerMove={(event) => {
             const pick = selected.current;
-            if (!pick || busy()) return;
-            const cell = cellFrom(event);
+            if (!pick || closed()) return;
+            let cell = cellFrom(event);
             if (!cell) return;
+            // A quick swipe can pass the next gem between two readings: it still means the one beside it, that way.
+            const [down, across] = [cell.row - pick.row, cell.col - pick.col];
+            if (Math.abs(down) + Math.abs(across) > 1 && Math.abs(down) !== Math.abs(across) && event.currentTarget.hasPointerCapture(event.pointerId))
+              cell = Math.abs(down) > Math.abs(across) ? { row: pick.row + Math.sign(down), col: pick.col } : { row: pick.row, col: pick.col + Math.sign(across) };
             if (trySwap(pick, cell)) selected.current = null;
           }}
           onPointerUp={(event) => {

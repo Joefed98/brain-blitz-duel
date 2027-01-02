@@ -216,7 +216,7 @@ export function NucleusLook(p: NucleusLookProps) {
           ) : null}
         </div>
         <div data-game-arena="word" data-word-first="" className="nu-arena">
-          <div ref={p.ring} className="nu-place" inert={p.busy || undefined}>
+          <div ref={p.ring} className="nu-place">
             {fin ? (
               <svg className="nu-rays" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style={{ clipPath: `inset(-400px -400px ${-shape.under.toFixed(0)}px)` }}>
                 {RAYS.map((ray, k) => <path key={k} d={ray.d} data-broad={ray.broad ? "" : undefined} />)}

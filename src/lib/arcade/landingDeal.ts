@@ -150,7 +150,9 @@ function holdsClear(s: LandingState, events: Map<number, ArcadeInputEvent>, id: 
 
 function tryDeal(seed: number, level: LandingLevel, attempt: number, rev: number): LandingDeal | null {
   const spec = landingLevelSpec(level, rev);
-  const rng = seededRng(saltSeed(seed, `landing${rev >= LANDING_REV_RECORD ? rev : ""}:${level}:${attempt}`));
+  // Revision 4 leaves Normal and Hard as revision 3 has them, so they keep its boards too.
+  const salt = rev === 4 && (level === "normal" || level === "hard") ? 3 : rev;
+  const rng = seededRng(saltSeed(seed, `landing${rev >= LANDING_REV_RECORD ? salt : ""}:${level}:${attempt}`));
   const rws = landingRunways(level);
   const arrivals: LandingArrival[] = [];
   const events = new Map<number, ArcadeInputEvent>();

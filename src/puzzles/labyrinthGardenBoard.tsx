@@ -120,6 +120,12 @@ export function GardenBoard({ maze, w, h, path, taken = [], exitShown = true, cl
     return () => window.clearInterval(id);
   }, [live, maze, knocked]);
 
+  const finger = useRef<number | null>(null);
+  const letGo = (event: { pointerId: number }) => {
+    if (finger.current !== event.pointerId) return;
+    finger.current = null;
+    onRelease?.();
+  };
   const cellAt = (event: { clientX: number; clientY: number }) => {
     const cell = gridCellAt(grid.current, event.clientX, event.clientY, maze.cols, rows);
     if (cell !== null) onCell?.(cell);
@@ -133,6 +139,9 @@ export function GardenBoard({ maze, w, h, path, taken = [], exitShown = true, cl
       onPointerDown={(event) => {
         if (!onCell) return;
         event.preventDefault();
+        // A second finger beside the one drawing neither leads the marble nor lets it go.
+        if (finger.current !== null && !event.isPrimary) return;
+        finger.current = event.pointerId;
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
@@ -141,10 +150,10 @@ export function GardenBoard({ maze, w, h, path, taken = [], exitShown = true, cl
         cellAt(event);
       }}
       onPointerMove={(event) => {
-        if (onCell && event.buttons !== 0) cellAt(event);
+        if (onCell && event.buttons !== 0 && finger.current === event.pointerId) cellAt(event);
       }}
-      onPointerUp={() => onRelease?.()}
-      onPointerCancel={() => onRelease?.()}
+      onPointerUp={letGo}
+      onPointerCancel={letGo}
     >
       <canvas ref={canvas} aria-hidden="true" />
       <div ref={grid} data-maze-board="" style={{ left: fit.x, top: fit.y, width: fit.cw * fit.cols, height: fit.ch * fit.rows }} />

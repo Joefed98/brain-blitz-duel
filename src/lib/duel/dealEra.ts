@@ -606,6 +606,8 @@ export const DEAL_PINS = {
   roomPreDraft: { texts: false },
   /** levelPace.ts: every live puzzle's clock, full-speed time and level boards before the level pace (2 Jan 2027). Checks written for the stamps before pin it. */
   preLevelPace: { texts: true },
+  /** levelPace.ts: the level pace's first lap (paceRev 1), before the second retuned some games (paceRev 2, 2 Jan 2027). */
+  preLevelPace2: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

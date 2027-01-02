@@ -110,7 +110,9 @@ function thumb() {
     },
     up(x: number, y: number, ms = 0): number {
       if (!at) return 0;
-      const dir = this.move(x, y);
+      let dir = this.move(x, y);
+      // Let go on a slant: the longer way is the turn (2 Jan 2027: it was no turn at all).
+      if (!dir && !last && Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) >= THUMB_WORLD) dir = divideSwipeDir(x - at.x, y - at.y);
       const tapped = !dir && !last && ms - since <= THUMB_TAP_MS;
       at = null;
       return dir || (tapped ? DIVIDE_TAP : 0);
@@ -305,6 +307,7 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
 
   return (
     <ArcadeCanvasStage
+      fingers="next"
       diagKey="divide"
       sounds={sounds}
       label={`${DIVIDE_NAME}: ${rev >= DIVIDE_REV_CAGE ? "swipe to lay a wire off your land and back to claim what you cut off; a spark on your wire lights it, a spark in a small pocket is caged" : "swipe to steer your spark off your land and back to claim what you enclose; a red spark touching your wire cuts it"}`}

@@ -47,7 +47,7 @@ export const TILEGRID_LEVELS: GameLevels | null = {
 
 /** One plain line per level beyond Normal: what changes (the game page, the intro and the help say it). */
 export const TILEGRID_LEVEL_ABOUT: Partial<Record<Exclude<Level, "normal">, string>> = {
-  easy: "Eight tiles and one cross to fill on a small 6 by 6 board.",
-  hard: "Nineteen tiles on an 8 by 8 board, and one cross that needs its own letter.",
-  expert: "Twenty-three tiles, three linked crosses, and words checked only on Done.",
+  easy: "Ten tiles and one cross to fill on a small 6 by 6 board, with 120 seconds.",
+  hard: "Nineteen tiles on an 8 by 8 board, one cross that needs its own letter, and 90 seconds.",
+  expert: "Twenty-three tiles, three linked crosses, words checked only on Done, and 70 seconds.",
 };

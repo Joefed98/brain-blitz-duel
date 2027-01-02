@@ -301,11 +301,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       pointer={(kind, x, y) => {
         if (scheme !== "stick") return null;
         if (kind === "down") {
-          if (y < RACING_STICK_TOP) return null;
           // The stick's base appears under the thumb (kept inside the world).
           const o = {
             x: Math.max(reach, Math.min(RACING_WORLD_W - reach, x)),
-            y: Math.max(RACING_STICK_TOP, Math.min(RACING_WORLD_H - RACING_STICK_R / 2, y)),
+            y: Math.max(reach, Math.min(RACING_WORLD_H - RACING_STICK_R / 2, y)),
           };
           origin.current = o;
           setRacingStick(o);

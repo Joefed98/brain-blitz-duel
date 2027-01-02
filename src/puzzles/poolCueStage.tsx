@@ -163,6 +163,8 @@ export function usePoolCue(refs: CueRefs) {
       }
       return null;
     }
+    // A finger that came down while the balls still rolled takes hold as they stop.
+    if (!held.current && kind === "move") return pointer("down", wx, wy, at);
     const h = held.current;
     if (!h) return null;
     h.moved += Math.hypot(x - h.x, y - h.y);

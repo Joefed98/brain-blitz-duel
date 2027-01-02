@@ -270,6 +270,8 @@ export function fcCardPointer(state: FcState, view: FcView, kind: "down" | "move
   view.lastTry = { pile: s.pile, index: s.index };
   if (!s.moved) return { k: FC_INPUT_TAP, a: s.pile, b: s.index, c: 0 };
   const dest = fcDropPile(state, x, y, view.layout, s);
+  // Let go close to where it was picked up: a tap that slid (2 Jan 2027, the fault hunt).
+  if ((dest < 0 || dest === s.pile) && Math.hypot(x - s.x, y - s.y) <= 20) return { k: FC_INPUT_TAP, a: s.pile, b: s.index, c: 0 };
   if (dest < 0 || dest === s.pile) return null;
   return { k: FC_INPUT_MOVE, a: s.pile, b: s.index, c: dest };
 }

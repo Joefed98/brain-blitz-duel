@@ -73,6 +73,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeCanvasStage
+      fingers="taps"
       diagKey="tripeaks"
       label={`${gameDisplayName("tripeaks")}: tap a card one higher or lower than the discard, or the stock`}
       background={signed ? SIGNED_BG : TP_BG}

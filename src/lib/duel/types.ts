@@ -3090,7 +3090,7 @@ export interface WordfallPuzzleData {
 
 export interface ClayShootPuzzleData {
   /** The Speed overhaul's levels (15 Nov 2026): the level's clays (clayShoot.ts ClayLevel); absent = today's 25. */
-  pullLevel?: { clays: number; singles: number; groups: number[]; golds: number; birds: number; speedPct: number; overlap: boolean; fly?: { offset: number; offsetSpan: number; cross: boolean; heightGap: number } };
+  pullLevel?: { clays: number; singles: number; groups: number[]; golds: number; birds: number; speedPct: number; overlap: boolean; spare?: number; fly?: { offset: number; offsetSpan: number; cross: boolean; heightGap: number } };
   type: "clayshoot";
   /** Draws the whole launch schedule — identical for everyone. */
   seed: number;
@@ -4206,7 +4206,7 @@ export interface FragilePuzzleData {
   type: "fragile";
   seed: number;
   /** 2 since 30 Dec 2026 (the kinder touch); a stored 1 replays as it was. */
-  fragileRev: 1 | 2 | 3;
+  fragileRev: 1 | 2 | 3 | 4;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

@@ -90,7 +90,7 @@ import { SVR_BAND_CURVE, SVR_STD_SPEC, SWERVE_REV_LEVELS } from "./swerveRace";
 import { GOLDRUSH_REV_SIZE, GOLDRUSH4_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { BRINGDOWN_REV_TOUCH, BRINGDOWN2_STD_SPEC } from "./bringdown";
-import { FRAGILE_REV_PACE, FRAGILE3_STD_SPEC } from "./fragile";
+import { FRAGILE_REV_PACE2, FRAGILE4_STD_SPEC } from "./fragile";
 import { PAST_REV, PAST_STD_SPEC_V3 } from "./pastlives";
 import { SENDER_REV } from "./sender";
 import { VOLLEY_STD_SPEC } from "./senderVolley";
@@ -386,7 +386,7 @@ export const LIVE_BANDS = {
   touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
   // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the arcade scoring standard at revision 1; revision 2
   // (30 Dec 2026) reads a touch more kindly and pays the same parts.
-  fragile: { field: "fragileRev", rev: FRAGILE_REV_PACE, curve: stdCoreCurve(FRAGILE3_STD_SPEC), std: FRAGILE3_STD_SPEC, born: true },
+  fragile: { field: "fragileRev", rev: FRAGILE_REV_PACE2, curve: stdCoreCurve(FRAGILE4_STD_SPEC), std: FRAGILE4_STD_SPEC, born: true },
   bringdown: { field: "bringdownRev", rev: BRINGDOWN_REV_TOUCH, curve: stdCoreCurve(BRINGDOWN2_STD_SPEC), std: BRINGDOWN2_STD_SPEC, born: true },
   // Past Lives (Action, 27 Dec 2026): born on the arcade scoring standard at pastRev 1; pastRev 2 (30 Dec 2026) pays the same (cells 150, shields 20, speed 30); pastRev 3 (2 Jan 2027) pays cells 110, shields 50, speed 40.
   pastlives: { field: "pastRev", rev: PAST_REV, curve: stdCoreCurve(PAST_STD_SPEC_V3), std: PAST_STD_SPEC_V3, born: true },

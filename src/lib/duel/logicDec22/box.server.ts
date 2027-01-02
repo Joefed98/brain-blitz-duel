@@ -11,8 +11,8 @@ import { seededRng } from "../seededRng";
 import { SUDOKU_CELLS, SUDOKU_COLS, type SudokuPuzzleData } from "../types";
 import BANK from "./boxBank.server.json";
 import PACE_BANK from "./boxPaceBank.server.json";
-import { levelPaceLive } from "../levelPace";
-import { BOX_LEVELS, BOX_PACE_LEVELS, SUDOKU_REV_VARIED } from "./boxRules";
+import { levelPace2Live, levelPaceLive } from "../levelPace";
+import { BOX_LEVELS, BOX_PACE2_SHOWN, BOX_PACE_LEVELS, SUDOKU_REV_VARIED } from "./boxRules";
 import type { LogicDec22Context } from "./deal.server";
 import type { LogicDec22Level } from "./live";
 
@@ -29,6 +29,11 @@ export function dealBox(base: Record<string, unknown>, context: LogicDec22Contex
   const pool = bankOf(context.level);
   const at = context.pick(pool.length * 4);
   const { givens, solution, cages } = unpackKiller(pool[at >> 2]!, at & 3);
+  for (let k = levelPace2Live() ? (BOX_PACE2_SHOWN[context.level] ?? 0) : 0; k > 0; k--) {
+    const blanks = givens.flatMap((d, i) => (d ? [] : [i]));
+    const square = blanks[context.pick(blanks.length)]!;
+    givens[square] = solution[square]!;
+  }
   const puzzle: SudokuPuzzleData = {
     type: "sudoku",
     sudokuRev: SUDOKU_REV_VARIED,

@@ -87,7 +87,11 @@ interface Gesture {
   moved: boolean;
   /** A press that started on a pad (HOLD, TURN, DROP): a tap there sends that input, and no drag moves the piece. */
   pad: BfPadId | "back" | null;
-  trail: { y: number; at: number }[];
+  trail: { x: number; y: number; at: number }[];
+  /** Blockzone: where the next drag down is measured from: the last column crossed, or the first touch. */
+  from: { x: number; y: number };
+  /** It has already moved the piece: a lift is no longer a tap. */
+  sent: boolean;
   /** Blockzone: the soft drop sent on for this drag. */
   soft: boolean;
   /** The finger's latest y (a lock mid-drag measures the next drag down from here). */
@@ -98,6 +102,9 @@ interface Gesture {
 const FLICK_SPEED = 0.7;
 const FLICK_MIN = 40;
 const TAP_MOVE = 10;
+/** Blockzone: a quick stroke down this long in this time drops too, however softly it ends. */
+const STROKE_MIN = 110;
+const STROKE_MS = 300;
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: BlockfallPuzzleData | null = puzzle.type === "blockfall" ? puzzle : null;
@@ -129,6 +136,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     if (!gesture) return;
     gesture.soft = false;
     gesture.y = gesture.lastY;
+    gesture.from = { x: gesture.trail.at(-1)?.x ?? gesture.x, y: gesture.lastY };
   };
   const softOn = (by: "drag" | "key"): PointerPayload => soft.on(by);
   const softOff = (): PointerPayload | null => soft.off();
@@ -145,7 +153,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // Blockzone has no pads: the whole screen is for gestures.
       // blockfallRev 6: the reserve and the turn-back button in the top band.
       const pad = six ? padAt(wx, y) : zone ? null : bfPadAt(x, y);
-      g.current = { x, y, at: now, cols: 0, rows: 0, moved: false, pad, trail: [{ y, at: now }], soft: false, lastY: y };
+      // The other thumb takes over (fingers="next"): a soft drop the first one held ends with it.
+      if (g.current && zone) soft.lifted();
+      g.current = { x, y, at: now, cols: 0, rows: 0, moved: false, pad, trail: [{ x, y, at: now }], from: { x, y }, sent: false, soft: false, lastY: y };
       view.pressed = pad === "back" ? null : pad;
       return null;
     }
@@ -154,7 +164,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const dx = x - s.x;
     const dy = y - s.y;
     if (Math.abs(dx) > TAP_MOVE || Math.abs(dy) > TAP_MOVE) s.moved = true;
-    s.trail.push({ y, at: now });
+    s.trail.push({ x, y, at: now });
     s.lastY = y;
     while (s.trail.length > 2 && now - s.trail[0]!.at > 120) s.trail.shift();
     if (kind === "move") {
@@ -167,13 +177,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (cols !== s.cols && Math.abs(dx) >= Math.abs(dy) * 0.7) {
         const step = cols - s.cols;
         s.cols = cols;
+        s.sent = true;
+        // A slide, then down, in one stroke: the way down is measured from here, not from the first touch (2 Jan 2027).
+        if (!s.soft) s.from = { x, y };
         return { k: BF_INPUT_MOVE, a: step, b: 0, c: 0 };
       }
       // Blockzone: a drag down holds the soft drop on (the piece falls fast) until the finger lifts or turns back.
       if (zone) {
-        const down = dy > cell * 0.6 && dy > Math.abs(dx);
+        const below = y - s.from.y;
+        const down = below > cell * (s.cols === 0 ? 0.6 : 1) && below > Math.abs(x - s.from.x);
         if (down !== s.soft) {
           s.soft = down;
+          s.sent = true;
           return down ? softOn("drag") : softOff();
         }
         return null;
@@ -201,6 +216,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const first = s.trail[0]!;
     const speed = (y - first.y) / Math.max(1, now - first.at);
     if (dy > FLICK_MIN && dy > Math.abs(dx) && speed > FLICK_SPEED) return { k: BF_INPUT_DROP, a: 0, b: 0, c: 0 };
+    if (zone) {
+      // The flick that ends a slide, read from its own last 120 ms; a quick stroke down; and a tap whose thumb slid a little.
+      const last = y - first.y;
+      if (last > FLICK_MIN && last > 1.5 * Math.abs(x - first.x) && speed > FLICK_SPEED) return { k: BF_INPUT_DROP, a: 0, b: 0, c: 0 };
+      if (dy > STROKE_MIN && dy > 1.5 * Math.abs(dx) && now - s.at < STROKE_MS) return { k: BF_INPUT_DROP, a: 0, b: 0, c: 0 };
+      if (!s.sent && now - s.at < STROKE_MS && Math.max(Math.abs(dx), Math.abs(dy)) < cell * 0.6) return { k: BF_INPUT_TURN, a: 1, b: 0, c: 0 };
+    }
     // Blockzone: the finger lifted off a slow drag down: the soft drop ends.
     if (zone) return softOff();
     return null;
@@ -232,6 +254,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // sent first; display only).
       endHoldMs={() => retroFinishHoldMs("blockfall")}
       discrete
+      // The other thumb plays at once, the first still down or not.
+      fingers={zone ? "next" : undefined}
       inputKind={BF_INPUT_MOVE}
       pointer={pointer}
       discreteTick={discreteTick}

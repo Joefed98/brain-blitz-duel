@@ -98,6 +98,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const worldH = tiltWorldHFor(data?.tiltRev);
   return (
     <ArcadeCanvasStage
+      fingers="next"
       diagKey="tilt"
       label={gameDisplayName("tilt")}
       // The board's oak (tiltRev 12: its walnut), so the sub-pixel sliver at the centred world's edges is wood, not a dark line (17 Oct 2026).
