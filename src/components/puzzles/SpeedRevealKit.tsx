@@ -33,7 +33,7 @@ export function RevealNumbers({ items, testId }: { items: readonly (RevealNumber
       data-reveal-facts=""
       className="reveal-facts sr-numbers"
       data-count={shown.length}
-      style={{ ["--reveal-facts-n" as string]: Math.min(4, Math.max(1, shown.length)) }}
+      style={{ ["--reveal-facts-n" as string]: shown.length === 5 ? 5 : Math.min(4, Math.max(1, shown.length)) }}
     >
       {shown.map((item) => (
         // Four tiles across a phone hold about five figures at full size, three about eight: "14 of 14", "Not reached" and EPSILON are drawn smaller to stay in their tile.
@@ -80,13 +80,14 @@ export interface RevealBar {
 /** A small bar chart (Flash's reactions): one bar per item, its figure over it. */
 export function RevealBars({ bars, testId, label }: { bars: readonly RevealBar[]; testId: string; label: string }) {
   return (
-    // Past ten bars one row is wider than a phone's panel, so they take two rows of half each (Snap's 14 to 24 matches).
+    // Past ten bars one row is wider than a phone's panel, so they take two rows of half each (Snap's 14 to 24 matches), and
+    // past 24 four rows (Who Blows First's 40 bombs), where a number of two figures still fits under its bar.
     <ol
       data-speed-reveal-bars={testId}
       aria-label={label}
       className="sr-bars"
-      data-rows={bars.length > 10 ? 2 : undefined}
-      style={{ ["--sr-cols" as string]: Math.ceil(bars.length / 2) }}
+      data-rows={bars.length > 24 ? 4 : bars.length > 10 ? 2 : undefined}
+      style={{ ["--sr-cols" as string]: Math.ceil(bars.length / (bars.length > 24 ? 4 : 2)) }}
     >
       {bars.map((bar, i) => (
         <li key={i} aria-label={bar.label} className="sr-bar" data-tone={bar.tone} style={{ ["--sr-i" as string]: i }}>

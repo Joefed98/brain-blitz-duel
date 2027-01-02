@@ -12,6 +12,7 @@
  */
 export type CheckOverrideName =
   | "__DUELZ_ACCOUNT_FIXTURE__"
+  | "__DUELZ_STORY__"
   | "__DUELZ_ALLOW_ANALYTICS__"
   | "__DUELZ_ALLOW_CHALLENGES__"
   | "__DUELZ_ALLOW_COUNTDOWN_PREVIEW__"

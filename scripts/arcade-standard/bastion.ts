@@ -14,6 +14,9 @@
  * 22 Dec 2026 (the agreed gameplay changes): the entry follows bastionRev 8, River Valley; bastionRev 7's proofs stay in
  * `extra`.
  */
+import { BASTION_REV_PARTS } from "../../src/lib/arcade/bastionValley";
+import { BASTION_STD_SPEC_V9 } from "../../src/lib/arcade/bastionValley";
+import { feelPerfect } from "../feel-standard";
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import {
@@ -80,12 +83,12 @@ function riverRun(seed: number, events: ArcadeInputEvent[], label: string, level
 export const entry: StdEntry = {
   type: "bastion",
   field: "bastionRev",
-  rev: BASTION_REV_VALLEY,
-  before: BASTION_REV_BIG,
-  parts: BASTION_STD_SPEC_V8.normal.parts,
+  rev: BASTION_REV_PARTS,
+  before: BASTION_REV_VALLEY,
+  parts: BASTION_STD_SPEC_V9.normal.parts,
   spec: ARCADE_STANDARD.bastion!.spec!,
   liveSpec: true,
-  perfect: () => BASTION_V8_DEAL.normal.slice(0, 7).map((seed) => riverRun(seed, valleyRun(seed, "normal", PROOF_HANDS).events, `the proof run on seed ${seed}`)),
+  perfect: () => feelPerfect("bastion", BASTION_REV_PARTS, "bastion9"),
   played: () => {
     const events: ArcadeInputEvent[] = [];
     recordInput(events, { t: 5, k: BT2_INPUT_AIM, a: 195, b: 400, c: 1, d: 0 }, BT2_INPUT_RANGES);

@@ -22,6 +22,8 @@ setDealPin("preLogicDec22", true);
 
 setDealPin("tubesPreAgreed", true); // Polypotions tubesRev 4 (22 Dec 2026) is tubes-agreed-check's
 setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
+setDealPin("preKiller", true); // Box Six before it became Killer Sudoku (14 Dec 2026), which killer-sudoku-check proves
+setDealPin("floodPreWide", true); // Colour Flood before the wide boards (14 Dec 2026), which flood-wide-check proves
 
 export const SEEDS = 20;
 export const EASY_STEP = 1;

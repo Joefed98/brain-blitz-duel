@@ -8,15 +8,19 @@
  *  - `moments:1:again`  a room played again with nobody new in it (Prepare to Duel's short form);
  *  - `moments:1:match`  a rated or tournament match (games won decide it, so no lead change on points).
  * A room without it (every room started before) keeps the lengths it always had, whatever screen it is on now.
+ *
+ * `pace:1`, just before it, is Joe's pace between rounds (30 Dec 2026), written for rooms alone: never a rated or
+ * tournament match. A room started before it keeps the lengths below without it ("the pace between rounds").
  */
 import { knockoutStateOf } from "./roomFormats/knockout";
 import { roomTieRounds } from "./tieBreak";
-import { roomRevealMs } from "./catalogue";
+import { puzzleDef, roomRevealMs } from "./catalogue";
+import { ROOM_BOX_MIN_MS, ROOM_BOX_MS, ROUND_END_FINISH_MAX_MS } from "@/lib/roundEnd/timing";
 import { FINAL_SCORES_IN_MS } from "./roomFlow";
 import { standings, type Standing } from "./scoring";
 import { roomScoringMode } from "./scoringMode";
 import { DUEL_START_MS, ROUND_TITLE_MS } from "./startPresentation";
-import { STANDINGS_MS, TOTAL_ROUNDS, type DuelPlayerRow, type DuelRow, type PuzzleData, type RoundResultRow } from "./types";
+import { NEXT_ROUND_AUTO_MS, STANDINGS_MS, TOTAL_ROUNDS, type DuelPlayerRow, type DuelRow, type PuzzleData, type RoundResultRow } from "./types";
 
 export type MomentsForm = "room" | "again" | "match";
 const TOKEN = /^moments:1(?::(again|match))?$/;
@@ -79,6 +83,70 @@ export const foundWaitMs = (rematch: boolean) => FOUND_HEAR_MS + foundMomentMs(r
 type Timed = Pick<DuelRow, "selected_categories" | "round_count" | "current_round">;
 const total = (room: Timed) => room.round_count ?? TOTAL_ROUNDS;
 
+/* ------------------------------------------------------------------ the pace between rounds (30 Dec 2026) */
+
+const PACE_TOKEN = "pace:1";
+/** The answer reveal, for everyone from the same moment. */
+export const PACE_ANSWER_MS = 8_000;
+/** The race lanes (a room of two: the head to head). None in the final round. */
+export const PACE_ROOM_VIEW_MS = 6_000;
+/** The round's own leaderboard, the overall one (after any lead change), and the round's title. */
+export const PACE_ROUND_MS = 5_000;
+export const PACE_OVERALL_MS = 8_000;
+export const PACE_TITLE_MS = 5_000;
+/**
+ * The last player's finish and performance box, before anyone's reveal: it used to eat into theirs, so the player who
+ * finished last had race lanes for under a second. An arcade run plays its finish before it is sent, so only its box is left.
+ */
+export const PACE_SETTLE_PUZZLE_MS = ROUND_END_FINISH_MAX_MS + ROOM_BOX_MIN_MS;
+export const PACE_SETTLE_ARCADE_MS = ROOM_BOX_MS;
+/**
+ * The server takes the end of the 3-2-1 this early, and starts the round as it ends, so the news is there by GO. Nothing can
+ * change once the count has begun; most of it is allowed for a phone that is slow, or an ask that has to be made twice.
+ */
+export const PACE_GO_EARLY_MS = 2_500;
+
+/** Whether this room has the pace: never a rated or tournament match. */
+export const pacedRoom = (room: Pick<DuelRow, "selected_categories">): boolean =>
+  Array.isArray(room.selected_categories) && (room.selected_categories as unknown[]).includes(PACE_TOKEN) && ["room", "again"].includes(momentsOf(room.selected_categories) ?? "");
+
+/** A room's stored settings with both stamps, as it starts. */
+export function stampRoom(selectedCategories: unknown, form: "room" | "again"): string[] {
+  const values = Array.isArray(selectedCategories) ? selectedCategories.filter((v): v is string => typeof v === "string" && v !== PACE_TOKEN && !v.startsWith("moments:")) : [];
+  return stampMoments([...values, PACE_TOKEN], form);
+}
+
+/** From the reveal phase's start to "Round over": the last finish and its box. 0 without the pace. */
+export function settleMs(room: Timed, puzzle: PuzzleData | undefined): number {
+  if (!pacedRoom(room)) return 0;
+  return puzzle && puzzleDef(puzzle.type).category === "arcade" ? PACE_SETTLE_ARCADE_MS : PACE_SETTLE_PUZZLE_MS;
+}
+
+/** The reveal's own length, after "Round over": the answer, then the room's view (no room's view in the final round). */
+export function answerRevealMs(room: Timed, puzzle: PuzzleData | undefined): number {
+  if (!pacedRoom(room)) return roomRevealMs(puzzle);
+  return PACE_ANSWER_MS + (room.current_round >= total(room) ? 0 : PACE_ROOM_VIEW_MS);
+}
+
+/**
+ * How much longer (or, below 0, shorter) the pace makes a phase than the same room without it. The server, every phone and
+ * the TV add this one figure to the lengths they already count to. 0 without the pace, and for every other phase.
+ */
+export function paceShiftMs(room: Timed, phase: string | null | undefined, puzzle: PuzzleData | undefined): number {
+  if (!pacedRoom(room)) return 0;
+  if (phase === "reveal") return settleMs(room, puzzle) + answerRevealMs(room, puzzle) - roomRevealMs(puzzle);
+  if (phase === "result") return room.current_round >= total(room) ? 0 : PACE_ROUND_MS - NEXT_ROUND_AUTO_MS;
+  if (phase === "standings") return PACE_OVERALL_MS - STANDINGS_MS;
+  return 0;
+}
+
+/** When a paced round's play begins, while its 3-2-1 is still counting on `nowMs`; null once it has begun. */
+export function countingToMs(room: Pick<DuelRow, "selected_categories" | "phase" | "phase_started_at"> | null | undefined, nowMs: number): number | null {
+  if (!room || room.phase !== "puzzle" || !pacedRoom(room)) return null;
+  const at = Date.parse(room.phase_started_at ?? "");
+  return Number.isFinite(at) && nowMs < at ? at : null;
+}
+
 export const PREPARE_AGAIN_MS = 2_500;
 export const TITLE_SHORT_MS = 1_200;
 export const FINAL_TITLE_MS = 4_000;
@@ -92,9 +160,10 @@ export function prepareMs(room: Timed): number {
   return momentsOf(room.selected_categories) === "again" ? PREPARE_AGAIN_MS : DUEL_START_MS;
 }
 
-/** The round's title: 3 s in round 1, 1.2 s between, 4 s for the final. */
+/** The round's title: 3 s in round 1, 1.2 s between, 4 s for the final; 5 s for every round with the pace. */
 export function titleMs(room: Timed, round = room.current_round): number {
   if (!momentsOf(room.selected_categories)) return ROUND_TITLE_MS;
+  if (pacedRoom(room)) return PACE_TITLE_MS;
   if (round >= total(room)) return FINAL_TITLE_MS;
   return round <= 1 ? ROUND_TITLE_MS : TITLE_SHORT_MS;
 }

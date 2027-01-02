@@ -3,6 +3,7 @@ import { hudInWorld, noteHud } from "./hudPlacement";
 import { INK_FLEX, inkBendDepth, inkFlexGiveAt, inkFlexReach } from "./inkFlex";
 import { inkFlexRev, INK_REV_RIBBON, INK_RIBBON_HALF, INK_RIBBON_BIRD_W, INK_RIBBON_BIRD_H, inkSkyWorld, INK_SKY_H } from "./inkBridge";
 import { bowSky, drawBowPlay } from "./inkRainbow.renderer";
+import { drawPluckPlay } from "./inkPluck.renderer";
 import { seaDeviceScale, seaLayer } from "./seas.renderer";
 import { island, skyBackdrop, sideBird, skyPot, skyPotDepth, flightBird, cloudBank } from "./inkSky.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
@@ -543,7 +544,8 @@ export function drawInkBridgeArt(c: CanvasRenderingContext2D, state: InkState, s
       seaLayer(c, "bow-sky", w, h, seaDeviceScale(c), (q) => bowSky(q, { left: 0, right: w, bottom: h }));
     } else c.clearRect(0, 0, size.width, size.height);
     // Its own moments replace the shared layer's words and rings (no labels over the play).
-    drawBowPlay(c, state, size);
+    if (state.pluck) drawPluckPlay(c, state, size);
+    else drawBowPlay(c, state, size);
     return;
   }
   arcadeFx(c, inkBridgeFxFor(state), state, () => drawInkBridgeArtWorld(c, state, size, introDock), size);

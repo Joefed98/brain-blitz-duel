@@ -1141,6 +1141,20 @@ export function drawBreakerArc(ctx: Ctx, s: BrkState, size: FootSize): void {
     ctx.fillStyle = GOLD;
     ctx.fillRect(x - w / 2, y + 2.2 * u, w, 2.2 * u);
   }
+  // Keep the charge readable even in the centre of the gold bloom.
+  if (full && !ended) {
+    ctx.save();
+    ctx.translate(x, y + 5 * u);
+    ctx.scale(u, u);
+    ctx.fillStyle = "#4E280B";
+    for (const side of [-1, 1]) {
+      const d = side * 19;
+      ctx.fillRect(d - 1, -4, 5, 3);
+      ctx.fillRect(d - 3, -1, 6, 2);
+      ctx.fillRect(d - 4, 1, 4, 3);
+    }
+    ctx.restore();
+  }
   orbs(ctx, s, x, y, u);
   if (!ended && brk17Ready(s)) catcher(ctx, s, x, y, brkPaddleWOf(s) * k, full, u);
   if (!ended && s.hold) aimLine(ctx, s, v);

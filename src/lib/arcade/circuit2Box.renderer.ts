@@ -23,6 +23,15 @@ export const CIRCUIT_BOX = {
   figure: "#FFF1CC",
 } as const;
 
+/** circuitRev 3 has four parts: four chips down the right side, a little shorter, stepping in under the big one. */
+const FOUR = [
+  { x: 226, y: 4, w: 104, h: 66 },
+  { x: 216, y: 79, w: 104, h: 66 },
+  { x: 206, y: 154, w: 104, h: 66 },
+  { x: 196, y: 229, w: 104, h: 66 },
+] as const;
+export const circuitChips = (parts: number): readonly { x: number; y: number; w: number; h: number }[] => (parts > 3 ? FOUR : CIRCUIT_BOX.chips);
+
 const PIN = [[0, "#B9803C"], [0.34, "#FFEDBE"], [0.62, "#F0C678"], [1, "#8A5522"]] as const;
 
 /** Gold legs along an edge. */
@@ -71,8 +80,8 @@ function smallChip(c: Ctx, b: { x: number; y: number; w: number; h: number }, ba
   c.strokeStyle = "#7DBBCB";
   c.lineWidth = 1.1;
   c.stroke();
-  pinsDown(c, b.x + 0.6, b.y + 26, 7, 32, 3);
-  pinsDown(c, b.x + b.w - 7.6, b.y + 26, 7, 32, 3);
+  pinsDown(c, b.x + 0.6, b.y + b.h / 2 - 15, 7, 32, 3);
+  pinsDown(c, b.x + b.w - 7.6, b.y + b.h / 2 - 15, 7, 32, 3);
   cutRect(c, b.x + 8.5, b.y + 8.5, b.w - 17, b.h - 17, 10);
   c.fillStyle = "#05070D";
   c.fill();
@@ -98,7 +107,8 @@ function smallChip(c: Ctx, b: { x: number; y: number; w: number; h: number }, ba
 export type CircuitBoxFigures = readonly (string | null)[];
 
 export function paintCircuitBox(c: Ctx, f: JoulzBoxFrame, figures: CircuitBoxFigures): void {
-  const [A, B, D] = CIRCUIT_BOX.chips;
+  const chips = circuitChips(figures.length);
+  const last = chips.length - 1;
   const M = CIRCUIT_BOX.main;
   c.save();
   c.globalAlpha = easeOut(f.t / 240);
@@ -114,15 +124,15 @@ export function paintCircuitBox(c: Ctx, f: JoulzBoxFrame, figures: CircuitBoxFig
     c.fillRect(M.x + M.w - 1, y, 34 + Math.max(0, i - 5) * 8, 1.7);
     c.fillRect(M.x + M.w - 1, y + 92, i > 5 ? 92 : 18, 1.7);
   }
-  for (const [x, y, k] of [[A.x + 42, A.y + A.h, lit(1)], [B.x + 34, B.y + B.h, lit(2)]] as const) {
+  for (const [x, y, k] of chips.slice(0, last).map((b, i) => [b.x + (i ? 34 : 42), b.y + b.h, lit(i + 1)] as const)) {
     c.strokeStyle = `rgba(41,220,240,${(0.2 + 0.8 * k).toFixed(3)})`;
     c.lineWidth = 2;
     for (let j = 0; j < 4; j++) {
       c.beginPath();
       c.moveTo(x + j * 7.4, y);
       c.lineTo(x + j * 7.4, y + 4);
-      c.lineTo(x + j * 7.4 - 13, y + 16);
-      c.lineTo(x + j * 7.4 - 13, y + 21);
+      c.lineTo(x + j * 7.4 - (last > 2 ? 5 : 13), y + (last > 2 ? 7 : 16));
+      c.lineTo(x + j * 7.4 - (last > 2 ? 5 : 13), y + (last > 2 ? 11 : 21));
       c.stroke();
     }
   }
@@ -162,17 +172,15 @@ export function paintCircuitBox(c: Ctx, f: JoulzBoxFrame, figures: CircuitBoxFig
 
   // The three part chips.
   const CYAN: Rgb = [41, 220, 240];
-  const zero = f.done && figures[2] === "0";
-  smallChip(c, A, CYAN, lit(0));
-  smallChip(c, B, [240, 200, 124], lit(1));
-  smallChip(c, D, zero ? [255, 52, 88] : CYAN, lit(2));
-  [A, B, D].forEach((b, i) => {
+  const zero = f.done && figures[last] === "0";
+  chips.forEach((b, i) => smallChip(c, b, i === last && zero ? [255, 52, 88] : i > 0 && i < last ? [240, 200, 124] : CYAN, lit(i)));
+  chips.forEach((b, i) => {
     const text = figures[i];
     if (!text) return;
-    const red = i === 2 && zero;
+    const red = i === last && zero;
     c.save();
     c.globalAlpha *= lit(i);
-    paintDigits(c, text, b.x + b.w / 2, b.y + 33, 23, red ? [255, 60, 92] : [70, 130, 150], red ? "#FF5473" : "#E6FAFF", 0.86);
+    paintDigits(c, text, b.x + b.w / 2, b.y + b.h * 0.4, last > 2 ? 19 : 23, red ? [255, 60, 92] : [70, 130, 150], red ? "#FF5473" : "#E6FAFF", 0.86);
     c.restore();
   });
 

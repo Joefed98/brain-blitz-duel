@@ -2,7 +2,6 @@
  * Preloads a game's world art by puzzle type. Presentation only: never
  * imported by a sim or the server.
  */
-import { captainRunSheet } from "./captainRunSheet";
 import { preloadSceneImages } from "./skins/sceneImages";
 import { COURSE_IMAGES } from "./skins/minigolfCourse";
 /** Captain Joulz on the Crazy Golf course (minigolf.renderer.ts drawCaptain). */
@@ -20,8 +19,6 @@ export function preloadGameArt(type: string): Promise<void> {
   const world = arcadeWorldOf(type);
   const art = isArtWorld(world) ? preloadArtWorld(world) : Promise.resolve();
   // Crazy Golf's rendered course and Captain Joulz's sprites (Blender WebPs, ~100 KB in all).
-  // Roofbound's runner: Captain Joulz's run sheet from the A1 rig (stage 12 N3).
-  if (type === "flip") captainRunSheet();
   if (type === "minigolf") return Promise.all([art, preloadSceneImages([...COURSE_IMAGES, ...CAPTAIN_IMAGES])]).then(() => undefined);
   // Iron Wall's field (public/action/bastion), from the game's own chunk.
   if (type === "bastion") return Promise.all([art, import("./bastionField.renderer").then((m) => m.fieldArtReady())]).then(() => undefined);
@@ -29,8 +26,8 @@ export function preloadGameArt(type: string): Promise<void> {
   if (type === "orbit") return Promise.all([art, import("./orbitArt.renderer").then((m) => m.orbitArtReady())]).then(() => undefined);
   // Vertigo's road, islands, valley and gate (public/action/vertigo), from the game's own chunk.
   if (type === "vertigo") return Promise.all([art, import("./vertigoArt.renderer").then((m) => m.vertigoArtReady())]).then(() => undefined);
-  // Roofbound's cave and its runner (public/action/flip), from the game's own chunk.
-  if (type === "flip") return Promise.all([art, import("./flipCaveArt.renderer").then((m) => m.flipCaveArtReady())]).then(() => undefined);
+  // Roofbound's lava sprint (flipRev 19, public/action/roofbound), from the game's own chunk. The older caves ask for theirs as they are drawn.
+  if (type === "flip") return Promise.all([art, import("./flipRace.renderer").then((m) => m.frArtReady())]).then(() => undefined);
   // Sports' signed looks (December 2026): the pieces each game's picture is drawn from (public/sports/<folder>/).
   const look = SPORTS_LOOKS[type];
   if (look) return Promise.all([art, whenSportsSprites(look.game, look.names)]).then(() => undefined);

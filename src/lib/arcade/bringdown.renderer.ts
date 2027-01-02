@@ -4,6 +4,11 @@
  * bottom left. The ground, walls, roofs, wreckage, homes and the box are baked pictures (public/action/bringdown/, models in
  * docs/design/new-games-f-dec27/blender/bringdown_art.py). The towers are real boxes seen from the sim's own camera, 62 storeys
  * over the middle: they stand, lean and come down in depth, their feet exactly where the sim has them.
+ *
+ * 30 Dec 2026: the ground is dusk, softer and darker, and rubble goes cold, so the towers still up are the brightest things
+ * on it. While one rocks (or a finger rests on one still standing) the ground shows how far it falls, and each tower it can
+ * reach says so on its roof: whole gold for any fall, broken gold for the long fall with the lean. A hit jolts, a landing
+ * throws dust along its whole length, the chain's count grows, and a chain that dies says why.
  */
 import type { ArcadeFxSpec } from "./arcadeFx.renderer";
 import { hudInWorld, noteHud } from "@/lib/arcade/hudPlacement";
@@ -14,8 +19,8 @@ import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { actionArtVersion, actionCanvas, actionGlow, actionHash, actionImage, actionSprite, clamp01, ramp } from "./actionArt";
 import {
-  bdReach, BD_BLOCKS, BD_CAM, BD_DOWN, BD_FALL, BD_FALL_TICKS, BD_H, BD_HALF, BD_MID_X, BD_MID_Y, BD_POP, BD_ROCK, BD_W, BRINGDOWN_LEVELS, bringdownBlock, bringdownInit, bringdownLean, bringdownStep, bringdownWon,
-  type BdStanding, type BdTower, type BringdownState,
+  bdDir, bdHits, bdReach, BD_BLOCKS, BD_CAM, BD_DOWN, BD_FALL, BD_FALL_TICKS, BD_H, BD_HALF, BD_MID_X, BD_MID_Y, BD_PICK_UP, BD_POP, BD_ROCK, BD_UP, BD_W, BRINGDOWN_LEVELS, bringdownBlock, bringdownInit, bringdownLean, bringdownOff, bringdownStep, bringdownWon,
+  type BdBlock, type BdStanding, type BdTower, type BringdownState,
 } from "./bringdown";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
@@ -188,6 +193,10 @@ function paintTower(ctx: CanvasRenderingContext2D, p: Pose, h: number, style: nu
       ctx.drawImage(roof, 0, 0, 1, 1);
       ctx.restore();
     }
+    // The last of the sun is on the roofs.
+    quad(ctx, f);
+    ctx.fillStyle = "rgba(255,226,192,0.34)";
+    ctx.fill();
     if (h1 < h) continue;
     // The roof's rim of light.
     const inset = P.map(([x, y]) => {
@@ -195,7 +204,7 @@ function paintTower(ctx: CanvasRenderingContext2D, p: Pose, h: number, style: nu
       return [m[0] + (x - m[0]) * 0.93, m[1] + (y - m[1]) * 0.93] as const;
     });
     ctx.lineJoin = "round";
-    for (const [w0, c0] of [[4.6, rgba(SHADE, 0.55)], [2.6, neon]] as const) {
+    for (const [w0, c0] of [[6.2, rgba(SHADE, 0.8)], [3.2, neon]] as const) {
       ctx.beginPath();
       inset.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
       ctx.closePath();
@@ -286,10 +295,40 @@ function standing(ctx: CanvasRenderingContext2D, scope: string, t: BdTower, bloc
 
 /* ---- The street ---- */
 
+let quiet: { from: HTMLImageElement; canvas: HTMLCanvasElement } | null = null;
+/** The street as play wants it, painted once: trees, roofs and traffic softened into the ground and all of it a stop darker. */
+function quietCity(img: HTMLImageElement): HTMLImageElement | HTMLCanvasElement {
+  if (quiet?.from === img) return quiet.canvas;
+  const N = 2;
+  const made = actionCanvas(CITY.w * N, CITY.h * N);
+  const small = actionCanvas(CITY.w / 9, CITY.h / 9);
+  if (!made || !small) return img;
+  small.ctx.drawImage(img, 0, 0, small.canvas.width, small.canvas.height);
+  const c = made.ctx;
+  c.scale(N, N);
+  c.imageSmoothingQuality = "high";
+  c.drawImage(img, 0, 0, CITY.w, CITY.h);
+  c.globalAlpha = 0.6;
+  c.drawImage(small.canvas, 0, 0, CITY.w, CITY.h);
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = "multiply";
+  const dusk = c.createLinearGradient(0, 0, 0, CITY.h);
+  for (const [at, a] of [[0, "#92b6bd"], [0.42, "#9db0ae"], [0.72, "#c4a897"], [1, "#d2aa92"]] as const) dusk.addColorStop(at, a);
+  c.fillStyle = dusk;
+  c.fillRect(0, 0, CITY.w, CITY.h);
+  // A little dusk haze takes the edge off the colour.
+  c.globalCompositeOperation = "source-over";
+  c.fillStyle = "rgba(86,92,98,0.14)";
+  c.fillRect(0, 0, CITY.w, CITY.h);
+  quiet = { from: img, canvas: made.canvas };
+  return made.canvas;
+}
+
 function drawCity(ctx: CanvasRenderingContext2D, v: BringdownView): void {
   ctx.fillStyle = BRINGDOWN_BG;
   ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
-  const img = actionImage("bringdown/city");
+  const baked = actionImage("bringdown/city");
+  const img = baked && quietCity(baked);
   if (!img) {
     ctx.fillStyle = "#8f8880";
     for (let x = -72; x < v.right; x += 90) for (let y = -88; y < v.bottom; y += 91) ctx.fillRect(x, y, 75, 76);
@@ -343,7 +382,23 @@ function drawFallen(ctx: CanvasRenderingContext2D, t: BdTower, o: BdStanding, st
     }
     ctx.restore();
   }
+  // The fire goes out of it: cold rubble sinks into the dusk, and the last to fall stay warm a while.
+  const cold = still ? 1 : ramp(40, 220, age);
+  ctx.fillStyle = rgba(SHADE, 0.2 + 0.36 * cold);
+  ctx.fillRect(-14, -BD_HALF - 7, o.len + 26, 2 * BD_HALF + 14);
   ctx.restore();
+  // Dust thrown out along the whole length as it lands, then gone.
+  if (!still && age < 34 && !arcadeReducedEffects()) {
+    const gone = age / 34;
+    const out = 1 - (1 - gone) ** 2;
+    for (let q = 0; q < 12; q++) {
+      const side = q % 2 ? 1 : -1;
+      const d = o.len * ((q + 0.7) / 12.4);
+      const w = (12 + 34 * out) * side;
+      softTint(ctx, t.x + ux * d - uy * w, t.y + uy * d + ux * w, 15 + 22 * out, "#e8c7a4", 0.62 * (1 - gone));
+    }
+    softTint(ctx, t.x + ux * (o.len + 16 * out), t.y + uy * (o.len + 16 * out), 26 + 26 * out, "#ffe0b8", 0.75 * (1 - gone));
+  }
   // Smoke over it, thinning as it settles.
   const old = still ? 0.6 : clamp01(age / 260);
   const smokes = [actionImage("bringdown/smoke0"), actionImage("bringdown/smoke1")] as const;
@@ -393,6 +448,86 @@ function drawHome(ctx: CanvasRenderingContext2D, x: number, y: number, hit: bool
     ctx.lineWidth = 2.5;
     ctx.strokeRect(x - 21, y - 21, 42, 42);
   }
+}
+
+/** How a tower still standing can be hit from another: 1 by any fall that way, 2 only by the long one with the lean, 0 not at all. */
+function reachOf(B: BdBlock, k: number, q: number, plain: boolean, lean: boolean): 0 | 1 | 2 {
+  const p = B.towers[k]!;
+  const t = B.towers[q]!;
+  const u = bdDir(t.x - p.x, t.y - p.y);
+  if (plain && !p.steel && bdHits(p, u, p.h, t)) return 1;
+  return lean && bdHits(p, u, bdReach(p.h), t) ? 2 : 0;
+}
+
+/** On the ground round a tower that can fall: a pool of light as far as it falls, and with a lean the long fall's line beyond it. */
+function drawReach(ctx: CanvasRenderingContext2D, t: BdTower, lean: boolean): void {
+  const plain = t.h + 13;
+  const far = bdReach(t.h) + 13;
+  if (!t.steel || !lean) {
+    const g = ctx.createRadialGradient(t.x, t.y, 30, t.x, t.y, plain);
+    g.addColorStop(0, "rgba(255,206,130,0.05)");
+    g.addColorStop(0.85, "rgba(255,206,130,0.12)");
+    g.addColorStop(1, "rgba(255,206,130,0.2)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, plain, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,224,170,0.6)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  if (!lean) return;
+  ctx.strokeStyle = "rgba(255,224,170,0.55)";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 9]);
+  ctx.beginPath();
+  ctx.arc(t.x, t.y, far, 0, TAU);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+/** On the roof of a tower that can be hit now: a whole gold square, or a broken one where only the long fall gets there. */
+function drawTarget(ctx: CanvasRenderingContext2D, t: BdTower, how: 1 | 2, tick: number): void {
+  const [x, y] = project([t.x, t.y, t.h]);
+  const w = (BD_HALF * BD_CAM) / (BD_CAM - t.h) + 5;
+  const beat = arcadeReducedEffects() ? 1 : 0.8 + 0.2 * Math.sin(tick * 0.16);
+  actionGlow(ctx, x, y, 44, "#ffb52e", (how === 1 ? 0.6 : 0.34) * beat);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const [lw, c] of [[7, rgba(SHADE, 0.9)], [3.6, rgba(how === 1 ? "#ffcf3e" : "#fff0c4", beat)]] as const) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw;
+    if (how === 1) ctx.strokeRect(x - w, y - w, 2 * w, 2 * w);
+    else {
+      ctx.beginPath();
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+        ctx.moveTo(x + a * w, y + b * (w - 9));
+        ctx.lineTo(x + a * w, y + b * w);
+        ctx.lineTo(x + a * (w - 9), y + b * w);
+      }
+      ctx.stroke();
+    }
+  }
+}
+
+/** Why a chain has just died, and where, or null: a ring that ran out, or a fall that met nothing. */
+function chainDied(s: BringdownState, B: BdBlock): { x: number; y: number; why: string; age: number } | null {
+  if (s.wait || s.chain || s.towers.some((t) => t.st === BD_ROCK || t.st === BD_FALL)) return null;
+  const p = lastPop(s, BD_POP.settle, BD_POP.land);
+  if (!p) return null;
+  const t = B.towers[p.z]!;
+  const late = p.k === BD_POP.settle;
+  return { x: late ? t.x : p.x, y: late ? t.y : p.y, why: late ? "Too late" : "Hit nothing", age: s.tick - p.t };
+}
+
+/** A few plain words over the street, kept inside the screen. */
+function tag(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, colour: string, k: number): void {
+  if (k <= 0) return;
+  const half = text.length * size * 0.32;
+  ctx.save();
+  ctx.globalAlpha *= k;
+  lightText(ctx, text, Math.max(half + 6, Math.min(BD_W - half - 6, x)), Math.max(84, Math.min(BD_H - 24, y)), size, colour);
+  ctx.restore();
 }
 
 /** A rocking tower's time left, as a ring round its foot, and the way it leans now. */
@@ -506,9 +641,27 @@ function drawHud(ctx: CanvasRenderingContext2D, s: BringdownState, size: CanvasS
   if (s.chain > 1 && !over) {
     const p = lastPop(s, BD_POP.topple, BD_POP.far);
     const age = p ? s.tick - p.t : 99;
-    lightText(ctx, `Chain ${s.chain}`, size.width / 2, y + 26, 22 + (reducedMotion() ? 0 : 6 * (1 - ramp(0, 10, age))), GOLD);
+    // Bigger and hotter as it goes on.
+    const big = 20 + Math.min(16, s.chain * 1.7);
+    lightText(ctx, `Chain ${s.chain}`, size.width / 2, y + 24 + big * 0.2, big + (reducedMotion() ? 0 : 9 * (1 - ramp(0, 12, age))), s.chain >= 8 ? "#ffa53a" : s.chain >= 5 ? "#ffc23a" : GOLD);
   }
 }
+
+/** The standing tower a resting finger is on, by the sim's own measure, or -1. */
+function pressed(s: BringdownState, B: BdBlock): number {
+  let best = -1;
+  let bestD = BD_PICK_UP;
+  B.towers.forEach((t, k) => {
+    const d = s.towers[k]!.st === BD_UP ? bringdownOff(t, s.fx, s.fy) : BD_PICK_UP;
+    if (d < bestD) {
+      bestD = d;
+      best = k;
+    }
+  });
+  return best;
+}
+/** The block on screen at a tick a pop still remembers. */
+const blockAt = (s: BringdownState, t: number): number => s.block - s.pops.filter((p) => p.k === BD_POP.block && p.t > t).length;
 
 /* ---- The frame ---- */
 
@@ -525,9 +678,13 @@ export function drawBringdownWorld(ctx: CanvasRenderingContext2D, s: BringdownSt
   const lost = end?.result === "loss";
   const won = end?.result === "win";
   const calm = reducedMotion();
-  /* A landing shakes the street a little. */
+  /* A hit knocks the street and a landing shakes it, a long tower's most. */
   let shake = 0;
-  for (const p of s.pops) if (p.k === BD_POP.land && s.tick - p.t < 10) shake = Math.max(shake, 1 - (s.tick - p.t) / 10);
+  for (const p of s.pops) {
+    const age = s.tick - p.t;
+    if (p.k === BD_POP.land && age < 15) shake = Math.max(shake, (0.8 + 0.8 * clamp01(((s.towers[p.z]?.len ?? 100) - 90) / 90)) * (1 - age / 15));
+    else if (p.k === BD_POP.hit && age < 7) shake = Math.max(shake, 0.6 * (1 - age / 7));
+  }
   ctx.save();
   if (shake > 0 && !calm && !end) ctx.translate((actionHash(s.tick, 1) - 0.5) * 3.4 * shake, (actionHash(s.tick, 2) - 0.5) * 3.4 * shake);
   drawCity(ctx, v);
@@ -548,6 +705,18 @@ export function drawBringdownWorld(ctx: CanvasRenderingContext2D, s: BringdownSt
   // Those farther out first: a tower nearer the middle leans over them.
   const order = B.towers.map((t, k) => ({ t, k, d: (t.x - BD_MID_X) ** 2 + (t.y - BD_MID_Y) ** 2 })).filter(({ k }) => s.towers[k]!.st !== BD_DOWN).sort((a, b) => b.d - a.d);
   for (const { t, k } of order) if (s.towers[k]!.st !== BD_FALL) shadow(ctx, t.x, t.y, t.h * rise);
+  /* What can be hit now: from each rocking tower, or from the one a finger rests on before its charge. */
+  const live = s.towers.some((t) => t.st === BD_ROCK || t.st === BD_FALL);
+  const from: { k: number; lean: boolean }[] = [];
+  if (!end && !s.wait) {
+    s.towers.forEach((o, k) => {
+      if (o.st === BD_ROCK && s.towers.some((e, j) => j !== k && e.st !== BD_DOWN)) from.push({ k, lean: true });
+    });
+    const held = !live && s.grab === 1 && s.charges > 0 ? pressed(s, B) : -1;
+    if (held >= 0) from.push({ k: held, lean: false });
+  }
+  for (const f of from) drawReach(ctx, B.towers[f.k]!, f.lean);
+
   const moving: (() => void)[] = [];
   for (const { t, k } of order) {
     const o = s.towers[k]!;
@@ -575,10 +744,25 @@ export function drawBringdownWorld(ctx: CanvasRenderingContext2D, s: BringdownSt
       });
     } else if (o.st === BD_ROCK) {
       const a = (bringdownLean(s.level, k, o, s.tick) / 65536) * TAU;
-      const settle = end ? 0.4 : 1;
+      // Struck: it goes over too far, comes back and finds its swing.
+      const hit = s.tick - o.at;
+      const settle = end ? 0.4 : calm ? 1 : Math.min(1, hit / 4) * (1 + 0.75 * Math.exp(-hit / 7) * Math.cos(hit * 0.42));
       paintTower(ctx, { x: t.x, y: t.y, ux: Math.cos(a), uy: Math.sin(a), phi: LEAN * settle }, t.h, style, "#ffc24a", 1, 7);
     } else if (rise < 1) paintTower(ctx, { x: t.x, y: t.y, ux: 1, uy: 0, phi: 0 }, Math.max(2, t.h * rise), style, neon, 0, 5);
     else standing(ctx, `${s.level}/${s.seed}/${s.block}`, t, s.block, k, scale);
+  }
+  for (const { t, k } of order) {
+    if (s.towers[k]!.st !== BD_UP) continue;
+    const how = from.reduce<0 | 1 | 2>((best, f) => {
+      const h = f.k === k ? 0 : reachOf(B, f.k, k, true, f.lean);
+      return best === 1 || h === 0 ? best : h;
+    }, 0);
+    if (how) drawTarget(ctx, t, how, s.tick);
+    // A swipe that came early waits on this one.
+    if (!end && s.kind?.k === k) {
+      const [x, y] = project([t.x, t.y, t.h]);
+      lightRing(ctx, x, y, 30, 3, "#ffffff", 0.95);
+    }
   }
   for (const draw of moving) draw();
   if (!end)
@@ -599,6 +783,9 @@ export function drawBringdownWorld(ctx: CanvasRenderingContext2D, s: BringdownSt
       if (p.k === BD_POP.far && age < 26) lit(ctx, () => lightRing(ctx, p.x, p.y, 24 + age * 3.2, 2, GOLD, 1 - age / 26));
     } else if (p.k === BD_POP.land) blast(ctx, seed, p.x, p.y, 34, age / 50);
     else if (p.k === BD_POP.hit && age < 22) {
+      // The knock itself: a white flash for a moment, then the fire and a ring of dust.
+      softTint(ctx, p.x, p.y, 54, "#ffffff", 0.95 * (1 - age / 5));
+      lightRing(ctx, p.x, p.y, 22 + age * 2, 3, "#ffe0b8", 0.85 * (1 - age / 22));
       blast(ctx, seed, p.x, p.y, 19, age / 24);
     } else if (p.k === BD_POP.clang && age < 16) {
       lit(ctx, () => {
@@ -609,12 +796,24 @@ export function drawBringdownWorld(ctx: CanvasRenderingContext2D, s: BringdownSt
     else if (p.k === BD_POP.home && age < 40) {
       blast(ctx, seed, p.x, p.y, 26, age / 40);
       lit(ctx, () => lightRing(ctx, p.x, p.y, 26 + age * 1.6, 2, "#ff2f4a", 1 - age / 40));
+      if (!end) tag(ctx, "Home hit", p.x, p.y - 40 - age * 0.3, 20, "#ff9aa6", 1 - ramp(28, 40, age));
     } else if (p.k === BD_POP.clear && p.z === 1 && age < 50 && !end) {
       lit(ctx, () => {
         lightRing(ctx, p.x, p.y, 20 + 420 * (1 - (1 - age / 50) ** 2), 2.4, GOLD, 1 - age / 50);
         sparkBurst(ctx, seed, p.x, p.y, 46, 330, "#ffe0a0", age / 50, 1.8);
       });
     }
+  }
+  if (!end) {
+    /* The count goes up off each tower as it goes, and a dead chain says why. */
+    const died = chainDied(s, B);
+    for (const p of s.pops) {
+      const age = s.tick - p.t;
+      if ((p.k === BD_POP.topple || p.k === BD_POP.far) && p.z > 1 && age < 40 && s.block === blockAt(s, p.t))
+        tag(ctx, String(p.z), p.x, p.y - 34 - (calm ? 0 : age * 0.7), 20 + Math.min(16, p.z * 1.6), p.k === BD_POP.far ? "#fff0c4" : GOLD, 1 - ramp(26, 40, age));
+      else if (p.k === BD_POP.clang && age < 44 && !died) tag(ctx, "Steel: swipe with its lean", p.x, p.y - 60, 17, "#e6f4ff", 1 - ramp(32, 44, age));
+    }
+    if (died && died.age < 88 && s.towers.some((t) => t.st === BD_UP)) tag(ctx, died.why, died.x, died.y - 44, 30 + (calm ? 0 : 6 * (1 - ramp(0, 10, died.age))), "#ffb09a", ramp(0, 5, died.age) * (1 - ramp(74, 88, died.age)));
   }
   ctx.restore();
 

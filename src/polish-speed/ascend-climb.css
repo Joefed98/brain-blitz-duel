@@ -101,3 +101,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ascend-box:not([data-still]) .ascend-stone > i { animation: none; }
 }
+
+/* Light the edge of a found disc. Keep the next number clean. */
+.ascend-field:not([data-end]) .ascend-coin[data-disc="done"] {
+  box-shadow: 0 2px 9px color-mix(in srgb, var(--jz-gold) 42%, transparent);
+}
+.ascend-coin[data-disc="wrong"] { box-shadow: 0 0 10px var(--jz-loss); }
+.ascend-spot:active .ascend-coin::before { filter: brightness(0.88); }

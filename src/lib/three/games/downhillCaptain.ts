@@ -3,7 +3,7 @@
  * (../captain3d.ts) on gold race skis with thin white poles, in the signed mockup's own poses (sportsCaptainPose.ts). He
  * faces -z with his boots either side of the origin, as the old skier did, and carves by pose: never by tipping him over.
  */
-import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from "three";
 import { captain3D, type Captain3D } from "../captain3d";
 import type { PropSet } from "../loader";
 import { rigRot, type V3 } from "./athleteRig";
@@ -11,6 +11,8 @@ import { smooth } from "./nightKit";
 import { CAP_M, SKI_POSES, mixSki, type SkiPose } from "./sportsCaptainPose";
 
 const GOLD = "#f0ac1c", WHITE = "#e6ecf6", DARK = "#14171c"; // design-lint-ignore: 3D game art (his skis and poles)
+/** The race's poles. */
+const RACE_POLE = "#2a3140"; // design-lint-ignore: 3D game art (his poles)
 const SOLE = 0.108 * CAP_M, LONG = 1.72;
 
 /** One race ski, its boot's sole over the origin, tip towards +z (the mockup's gear.py). */
@@ -57,7 +59,8 @@ export class SkiCaptain extends Group {
   readonly him: Captain3D | null;
   private readonly skis: Mesh[];
   private readonly poles: { shaft: Mesh; grip: Mesh; basket: Mesh }[];
-  constructor(captain: PropSet | null, lite: boolean) {
+  /** `race` (downhillRev 5): dark poles, thicker than the white ones, as the push is all in the poles and white cannot be seen on snow; `cape`, a rival's own. */
+  constructor(captain: PropSet | null, lite: boolean, race?: { cape?: string }) {
     super();
     const kit = new Group();
     // His kit is laid out x to his left and z the way he faces; the view has him face -z.
@@ -70,7 +73,7 @@ export class SkiCaptain extends Group {
       kit.add(this.him.root);
     }
     const mat = (color: string, roughness: number, metalness: number) => new MeshStandardMaterial({ color, roughness, metalness: lite ? 0 : metalness, side: DoubleSide });
-    const gold = mat(GOLD, 0.28, 0.2), white = mat(WHITE, 0.3, 0.4), dark = mat(DARK, 0.6, 0);
+    const gold = mat(GOLD, 0.28, 0.2), white = mat(race ? RACE_POLE : WHITE, 0.3, 0.4), dark = mat(DARK, 0.6, 0);
     const add = (g: BufferGeometry, m: MeshStandardMaterial, name: string): Mesh => {
       const x = new Mesh(g, m);
       x.name = name;
@@ -81,11 +84,31 @@ export class SkiCaptain extends Group {
     const plank = skiShape(), rod = new CylinderGeometry(0.0085, 0.006, 1, 8), top = new CylinderGeometry(0.018, 0.015, 0.17, 10), cup = new CylinderGeometry(0.01, 0.045, 0.02, 14);
     this.skis = [0, 1].map(() => add(plank, gold, "ski"));
     this.poles = [0, 1].map(() => ({ shaft: add(rod, white, "pole"), grip: add(top, dark, "pole"), basket: add(cup, white, "pole") }));
+    if (race) for (const p of this.poles) {
+      p.shaft.scale.x = p.shaft.scale.z = 2.1;
+      p.basket.scale.setScalar(1.7);
+    }
+    if (race?.cape && this.him) this.dye(race.cape);
     this.pose({ lean: 0, tuck: 0, plant: 0, drive: 0, rest: 0 }, 0);
+  }
+  /** His cape and its gold in another colour (his own materials, so nobody else's change). */
+  private dye(colour: string): void {
+    this.him!.root.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || !/^(cape|collar|capein|gold|bolt)/.test(m.name)) return;
+      const of = m.material as MeshStandardMaterial, own = of.clone();
+      own.onBeforeCompile = of.onBeforeCompile;
+      own.customProgramCacheKey = of.customProgramCacheKey;
+      own.color = new Color(colour).multiplyScalar(m.name === "capein" ? 0.75 : 1);
+      m.material = own;
+    });
   }
   /** `t` seconds, for the cape: it ripples with `speed` (0…1). `lie`: how much steeper the snow is than he is pitched (radians): his skis lie flat on it. */
   pose(p: SkierPose, t: number, speed = 0, lie = 0): void {
-    const q = skierPose(p);
+    this.stand(skierPose(p), t, speed, lie);
+  }
+  /** Him in a pose of his own, kit and all. */
+  stand(q: SkiPose, t: number, speed = 0, lie = 0): void {
     this.him?.pose(q.pose, Math.sin(t * 9) * 0.5 * (0.2 + speed) + t * 3 * speed);
     q.ankle.forEach((a, i) => {
       const m = rigRot(q.boot[i as 0]), at = (v: V3): V3 => [a[0] + m[0] * v[0] + m[1] * v[1] + m[2] * v[2], a[1] + m[3] * v[0] + m[4] * v[1] + m[5] * v[2], a[2] + m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];

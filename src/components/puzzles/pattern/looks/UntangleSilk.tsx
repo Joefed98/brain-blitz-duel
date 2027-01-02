@@ -323,8 +323,8 @@ class SilkPainter implements LookPainter<SilkProps> {
     scene.dots.forEach((_, k) => k !== lifted && this.paintBeadAt(g, k, px[k]!, { win, loss, turn, light }));
     if (lifted >= 0) {
       const [x, y] = px[lifted]!, held = scene.delta !== null && scene.delta !== undefined;
-      if (held) glow(g, x + 3, y + 13, 27, "4,1,12", 0.75);
-      this.paintBeadAt(g, lifted, [x, y], { win, loss, turn, light });
+
+      this.paintBeadAt(g, lifted, [x, y], { win, loss, turn, light, held });
       g.strokeStyle = "rgba(255,255,255,.72)";
       g.lineWidth = 1.5;
       circle(g, x, y, 24);
@@ -333,10 +333,12 @@ class SilkPainter implements LookPainter<SilkProps> {
     g.restore();
   }
 
-  private paintBeadAt(g: Ctx, k: number, [x0, y]: P2, f: { win: boolean; loss: boolean; turn: number; light: number }): void {
+  private paintBeadAt(g: Ctx, k: number, [x0, y]: P2, f: { win: boolean; loss: boolean; turn: number; light: number; held?: boolean }): void {
     const { scene } = this.props, pin = scene.pins.includes(k), s = 44;
     const x = x0 + (scene.shake?.k === k ? Math.sin(scene.shake.t * Math.PI * 5) * 5 * (1 - scene.shake.t) : 0);
-    glow(g, x + 2, y + 5, BEAD * 1.35, "4,2,12", 0.8);
+    // The contact shadow leaves the silk as the bead lifts.
+    if (f.held) glow(g, x + 4, y + 13, 28, "4,1,12", 0.68);
+    else glow(g, x + 2, y + 5, BEAD * 1.35, "4,2,12", 0.8);
     const draw = (look: Look, a: number) => {
       if (a <= 0) return;
       g.globalAlpha = a;

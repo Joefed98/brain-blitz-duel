@@ -6,7 +6,7 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { BT2_INPUT_FIRE, BT2_INPUT_RELOAD, BT2_INPUT_TAP, BT2_MAG, BT2_RELOAD_TICKS, type BastionLadderLevel } from "../src/lib/arcade/bastionTank";
-import { bastionValleyGames, valleyFlight, valleyStep, valleyTankRects, VALLEY_LENGTH, VALLEY_LEVELS, type ValleyRect, type ValleyState, type ValleyTank } from "../src/lib/arcade/bastionValley";
+import { bastionValleyGamesOf, valleyFlight, valleyOpen, valleyStep, valleyTankRects, VALLEY_LENGTH, VALLEY_LEVELS, type ValleyRect, type ValleyState, type ValleyTank } from "../src/lib/arcade/bastionValley";
 
 export interface ValleyHands {
   /** Ticks from one shot to the next: finding the tank, dragging and lifting. */
@@ -35,6 +35,7 @@ export const VALLEY_SKILLS: Readonly<Record<"weak" | "average" | "good" | "great
   perfect: PROOF_HANDS,
 };
 
+const isOpen = (t: ValleyTank, part: "tracks" | "turret") => valleyOpen(t, part);
 type Part = "tracks" | "hull" | "turret";
 const mid = (a: number, b: number) => Math.floor((a + b) / 2);
 
@@ -72,6 +73,8 @@ function aimAt(s: ValleyState, i: number, part: Part): { x: number; y: number } 
   return null;
 }
 
+/** Shells a tank still takes (bastionRev 9: half as many through an open part). */
+const shells = (s: ValleyState, t: ValleyTank): number => (s.rev >= 9 && (isOpen(t, "tracks") || isOpen(t, "turret")) ? Math.ceil(t.hp / 2) : t.hp);
 /** The next shot worth taking, or null. */
 function choose(s: ValleyState, seen: ReadonlyMap<number, number>, h: ValleyHands): { x: number; y: number } | null {
   // The field once the shells in the air have landed.
@@ -91,12 +94,16 @@ function choose(s: ValleyState, seen: ReadonlyMap<number, number>, h: ValleyHand
   let clock = 30;
   let late = false;
   for (const e of list) {
-    clock += e.t.hp * h.reckon;
+    clock += shells(s, e.t) * h.reckon;
     if (clock > e.due) late = true;
   }
   for (const e of list) {
-    const kill = 30 + e.t.hp * h.reckon;
+    const kill = 30 + shells(s, e.t) * h.reckon;
     if (h.parts && e.t.hp > 1 && Number.isFinite(e.due) && (late || kill > e.due)) wants.push({ t: e.t, part: e.shot <= e.breach ? "turret" : "tracks" });
+    // bastionRev 9: an open part first (double), and a tough tank opened up before its hull is worn down.
+    if (s.rev >= 9 && isOpen(e.t, "tracks")) wants.push({ t: e.t, part: "tracks" });
+    if (s.rev >= 9 && isOpen(e.t, "turret")) wants.push({ t: e.t, part: "turret" });
+    if (s.rev >= 9 && h.parts && e.t.hp >= 4) wants.push({ t: e.t, part: e.t.gun ? "turret" : "tracks" });
     wants.push({ t: e.t, part: "hull" });
   }
   for (const w of wants) {
@@ -107,8 +114,8 @@ function choose(s: ValleyState, seen: ReadonlyMap<number, number>, h: ValleyHand
 }
 
 /** A whole run: its inputs and the state it ends on. */
-export function valleyRun(seed: number, level: BastionLadderLevel, h: ValleyHands, rand: () => number = () => 0.5): { events: ArcadeInputEvent[]; state: ValleyState } {
-  const game = bastionValleyGames[level];
+export function valleyRun(seed: number, level: BastionLadderLevel, h: ValleyHands, rand: () => number = () => 0.5, rev: number = 8): { events: ArcadeInputEvent[]; state: ValleyState } {
+  const game = bastionValleyGamesOf(rev)[level];
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   const seen = new Map<number, number>();

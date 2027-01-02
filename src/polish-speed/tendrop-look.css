@@ -207,3 +207,9 @@
   .tdl-box, .tdl-box * { animation: none !important; transition: none !important; }
   .tdl-box:not([data-still]) .tdl-box-was { animation: none; }
 }
+
+/* Carry the result of the drop up to the total, even under the thumb. */
+.tdl-strip[data-flash="gold"] .tdl-total { text-shadow: 0 0 10px var(--jz-gold); }
+.tdl-strip[data-flash="red"] .tdl-total { text-shadow: 0 0 8px var(--jz-loss); }
+.tdl-pips i[data-on] { box-shadow: 0 1px 5px color-mix(in srgb, var(--jz-gold) 50%, transparent); }
+.tdl-board .tdl-clear:enabled:active { filter: brightness(0.88) saturate(1.24); }

@@ -3,7 +3,7 @@
  * on the standard. The perfect runs are the perfect player's on the dealt seeds at every level, through the server replay
  * (stampede-check proves the whole deal).
  */
-import { ST_RUN_TICKS, ST_STD_SPEC, stampedeGameFor, stInit, stRoad, stStdParts, type StState } from "../../src/lib/arcade/stampede";
+import { ST_RUN_TICKS, ST_STD_SPEC_V2, STAMPEDE_REV_DEALT, stampedeGameFor, stInit, stRoad, stStdParts, type StState } from "../../src/lib/arcade/stampede";
 import { replayStampedeRun } from "../../src/lib/duel/stampede";
 import { STAMPEDE_DEAL } from "../../src/lib/duel/stampedeDeal.server";
 import { stampedeBest } from "../stampede-players";
@@ -20,13 +20,13 @@ const gatesOnly = (v: number): StState => ({ ...stInit(SEED), tick: ST_RUN_TICKS
 export const entry: StdEntry = {
   type: "stampede",
   field: "stampedeRev",
-  rev: 1,
-  parts: ST_STD_SPEC.parts,
-  spec: ST_STD_SPEC,
+  rev: STAMPEDE_REV_DEALT,
+  parts: ST_STD_SPEC_V2.parts,
+  spec: ST_STD_SPEC_V2,
   perfect: () =>
     (["easy", "normal", "hard", "expert"] as const).flatMap((level) =>
       STAMPEDE_DEAL[level].slice(0, 3).map((seed) => {
-        const r = replayStampedeRun(seed, stampedeBest(seed, level).raw, level);
+        const r = replayStampedeRun(seed, stampedeBest(seed, level, STAMPEDE_REV_DEALT).raw, level, STAMPEDE_REV_DEALT);
         return { label: `${level} deal seed ${seed}'s perfect player through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
       }),
     ),

@@ -1167,7 +1167,7 @@ export function TopsyReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtr
           "Round". Each board's tilts are the stored grade's `boardTilts`, its home count the grader's own replay. */}
       <div ref={result} className="topsy-board-sum" data-topsy-board-sum="" data-board={index + 1}>
         <p className="topsy-board-line">
-          Board {index + 1} · <span data-outcome={b.outcome}>{OUTCOME_TEXT[b.outcome]}</span>
+          <span className="topsy-board-name">Board {index + 1} · </span><span data-outcome={b.outcome}>{OUTCOME_TEXT[b.outcome]}</span>
         </p>
         <div className="topsy-key-pills" data-own-count="" data-topsy-board-pills="">
           <span className="topsy-key" data-key="tilts"><span>Tilts</span> <b>{b.tilts}</b></span>

@@ -15,12 +15,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 
 import { BAS_TURRET_X, BAS_TURRET_Y, BAS_STEP_DEG_X256, type BasState } from "@/lib/arcade/bastion";
 import { encodeBastionRun, encodeBastionTankRun, encodeBastionValleyRun, isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "@/lib/duel/bastion";
-import { valleyArmour, valleyCheckpoint, valleyTankCount, BASTION_REV_VALLEY, VALLEY, VALLEY_CHECKPOINT_INTERVAL, type ValleyState } from "@/lib/arcade/bastionValley";
+import { valleyArmour, valleyCheckpoint, valleyTankCount, BASTION_REV_PARTS, VALLEY, VALLEY_CHECKPOINT_INTERVAL, type ValleyState } from "@/lib/arcade/bastionValley";
 import { BASTION_FINISH_MS, bastionOutcome } from "@/lib/arcade/bastionFinish.renderer";
 import { fieldArtVersion, onFieldArt, preloadFieldArt } from "@/lib/arcade/bastionField.renderer";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { BastionBox } from "@/components/puzzles/boxes/BastionBox";
-import { bastionValleyArtGames, paintValleySummary, valleyEndHoldMs, valleyScene, valleySceneKey, valleySummaryRows, VALLEY_SUMMARY_H, VALLEY_SUMMARY_W } from "@/lib/arcade/bastionValley.renderer";
+import { bastionPartsArtGames, bastionValleyArtGames, paintValleySummary, valleyEndHoldMs, valleyScene, valleySceneKey, valleySummaryRows, VALLEY_SUMMARY_H, VALLEY_SUMMARY_W } from "@/lib/arcade/bastionValley.renderer";
 import {
   bastionLadderLevelOf,
   bastionTankCheckpoint,
@@ -374,7 +374,7 @@ function TankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps
 /** bastionRev 8 (22 Dec 2026): River Valley, drawn on the sim's own screen places, so a touch is the point it hits. */
 function ValleyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: BastionPuzzleData | null = puzzle.type === "bastion" ? puzzle : null;
-  const game = bastionValleyArtGames[bastionLadderLevelOf((data as { level?: unknown } | null)?.level)];
+  const game = ((data?.bastionRev ?? 0) >= BASTION_REV_PARTS ? bastionPartsArtGames : bastionValleyArtGames)[bastionLadderLevelOf((data as { level?: unknown } | null)?.level)];
   const gun = useGun(true);
   useEffect(preloadFieldArt, []);
   return (
@@ -419,14 +419,14 @@ function Reveal(props: PuzzleRevealProps) {
   const { puzzle, myAnswer } = props;
   if (puzzle.type !== "bastion") return null;
   if (!isBastionTank(puzzle.bastionRev)) return <LegacyReveal {...props} />;
-  if (isBastionValley(puzzle.bastionRev)) return <ValleyReveal seed={puzzle.seed} answer={myAnswer ?? ""} level={(puzzle as { level?: unknown }).level} />;
+  if (isBastionValley(puzzle.bastionRev)) return <ValleyReveal seed={puzzle.seed} answer={myAnswer ?? ""} level={(puzzle as { level?: unknown }).level} rev={puzzle.bastionRev} />;
   return <TankReveal seed={puzzle.seed} answer={myAnswer ?? ""} rev={puzzle.bastionRev} level={(puzzle as { level?: unknown }).level} />;
 }
 
 /** The arcade reveal's run picture (PuzzleDefinition.RunPicture): the tank shooter's only; the original turret has none. */
 function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   if (puzzle.type !== "bastion" || !isBastionTank(puzzle.bastionRev)) return null;
-  if (isBastionValley(puzzle.bastionRev)) return <ValleyReveal seed={puzzle.seed} answer={myAnswer} level={(puzzle as { level?: unknown }).level} />;
+  if (isBastionValley(puzzle.bastionRev)) return <ValleyReveal seed={puzzle.seed} answer={myAnswer} level={(puzzle as { level?: unknown }).level} rev={puzzle.bastionRev} />;
   return <TankReveal seed={puzzle.seed} answer={myAnswer} rev={puzzle.bastionRev} level={(puzzle as { level?: unknown }).level} />;
 }
 
@@ -464,8 +464,8 @@ function TankReveal({ seed, answer, rev, level }: { seed: number; answer: string
 }
 
 /** bastionRev 8's: the armour, the tanks and the base's health, then the five waves in one picture. */
-function ValleyReveal({ seed, answer, level }: { seed: number; answer: string; level?: unknown }) {
-  const state: ValleyState = useMemo(() => replayBastionValleyRun(seed, answer, level).state, [seed, answer, level]);
+function ValleyReveal({ seed, answer, level, rev }: { seed: number; answer: string; level?: unknown; rev?: number | null | undefined }) {
+  const state: ValleyState = useMemo(() => replayBastionValleyRun(seed, answer, level, rev).state, [seed, answer, level, rev]);
   const art = useFieldArt();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- painted again as each picture arrives
   const paint = useMemo(() => (ctx: CanvasRenderingContext2D) => paintValleySummary(ctx, state), [state, art]);
@@ -528,7 +528,7 @@ export const bastionPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: BASTION_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "bastion", seed: 1, bastionRev: BASTION_REV_VALLEY }) satisfies BastionPuzzleData,
+  generate: () => ({ type: "bastion", seed: 1, bastionRev: BASTION_REV_PARTS }) satisfies BastionPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

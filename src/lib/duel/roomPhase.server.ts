@@ -45,8 +45,9 @@ export async function setPhase(
   round: number,
   from: DuelPhase,
   to: DuelPhase,
+  /** The new phase's start when it isn't now (a paced round's, on the last beat of its 3-2-1). */
+  at: string = nowIso(),
 ): Promise<string | null> {
-  const at = nowIso();
   // A failed move is said as one: null means another call moved the room, never that this one couldn't.
   const data = orThrow(await movePhase(client, roomId, round, from, to, at), `phase ${from} to ${to}`);
   return Array.isArray(data) && data.length > 0 ? at : null;

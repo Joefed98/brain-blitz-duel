@@ -86,3 +86,11 @@
   .skid-fall,
   .skid-break { animation: none; visibility: hidden; }
 }
+
+/* The moving ball leaves a cool reflection. The contact patch tightens at the wall. */
+.skid-at[data-sliding] .skid-ball-art { filter: drop-shadow(0 3px 4px var(--jz-cyan)); }
+.skid-at .skid-ball[data-kind="settle"] .skid-ball-art { filter: drop-shadow(0 2px 1px var(--jz-bg)); }
+.skid-at .skid-ball[data-kind="bump"] .skid-ball-art { filter: drop-shadow(0 0 4px var(--jz-red)); }
+.skid-board {
+  box-shadow: 0 2px 2px var(--jz-bg), 0 6px 18px color-mix(in srgb, var(--jz-bg) 45%, transparent);
+}

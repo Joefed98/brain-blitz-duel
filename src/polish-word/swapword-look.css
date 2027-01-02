@@ -3,8 +3,9 @@
  * sockets on a ribbed green ground. This game keeps its gold. Display only.
  */
 [data-puzzle-play][data-puzzle-surface="swapword"]:has([data-word-scene="swapword"]) > .screen-background {
-  /* The ribs: one line of noise drawn down the page, sandy where it is high and dark where it is low, under a fine grain. */
-  --sw-ribs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='80'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42 .0001' numOctaves='2' seed='5'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='.01 .77'/%3E%3CfeFuncG type='discrete' tableValues='.1 .7'/%3E%3CfeFuncB type='discrete' tableValues='.11 .5'/%3E%3CfeFuncA type='table' tableValues='.5 .38 .18 0 .16 .36 .5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .55 0 0 0 0 .5 .8 0 0 0 -.4'/%3E%3C/filter%3E%3Crect width='400' height='80' filter='url(%23s)'/%3E%3Crect width='400' height='80' filter='url(%23g)'/%3E%3C/svg%3E");
+  /* The ribs: one line of noise drawn down the page, sandy where it is high and dark where it is low, under a fine grain,
+     soft enough that no row of it steps from the next at the foot of the screen (bottom-clearance-check). */
+  --sw-ribs: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='80'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42 .0001' numOctaves='2' seed='5'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='discrete' tableValues='.01 .77'/%3E%3CfeFuncG type='discrete' tableValues='.1 .7'/%3E%3CfeFuncB type='discrete' tableValues='.11 .5'/%3E%3CfeFuncA type='table' tableValues='.5 .38 .18 0 .16 .36 .5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Cfilter id='g' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='1' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .55 0 0 0 0 .5 .36 0 0 0 -.18'/%3E%3C/filter%3E%3Crect width='400' height='80' filter='url(%23s)'/%3E%3Crect width='400' height='80' filter='url(%23g)'/%3E%3C/svg%3E");
   background:
     var(--sw-ribs),
     radial-gradient(95% 52% at 10% 7%, rgb(84 150 130 / 0.24), transparent),
@@ -29,7 +30,7 @@
 .sw-place:has([data-slam]) { z-index: 4; }
 .sw-place[data-lifted] { opacity: 0.3; }
 .sw-place[data-sw-lit] > .word-cap { filter: drop-shadow(0 0 1px #d8fff2) drop-shadow(0 0 5px rgb(122 240 207 / 0.95)); }
-.word-scene[data-word-scene="swapword"] .word-cap, .wr .sw-board .word-cap { --wt-up: -1.2px; --wt-r: 8px; --wt-lip: clamp(5px, calc(100cqh / var(--sw-rows) * 0.085), 10px); }
+.word-scene[data-word-scene="swapword"] .word-cap, .wr .sw-board .word-cap { --wt-up: -1.2px; --wt-r: var(--puzzle-cell-radius, 8px); --wt-lip: clamp(5px, calc(100cqh / var(--sw-rows) * 0.085), 10px); }
 .sw-board .word-cap[data-cap="gold"], .sw-ghost.word-cap[data-cap="gold"] {
   --wt: 240 176 40;
   --wt-dark: #613e06;

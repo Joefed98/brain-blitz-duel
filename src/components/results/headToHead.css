@@ -1,0 +1,145 @@
+/* The head to head (HeadToHead.tsx, 30 Dec 2026): a room of two's "who's ahead" in the reveal. On the reveal's own gradient,
+   dark in either theme, as the race lanes: white words, a thin dark edge round every shape. Mine is gold (gold means you). */
+.h2h {
+  --h2h-edge: color-mix(in srgb, var(--screen-edge) 60%, transparent);
+  display: flex;
+  width: 100%;
+  max-width: 420px;
+  max-height: 420px;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  margin-inline: auto;
+  font-family: var(--jz-font);
+}
+.h2h-line {
+  height: 28px;
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--jz-white);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+  text-align: center;
+  text-shadow: 0 1px 2px var(--h2h-edge);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 240ms ease-out,
+    transform 240ms ease-out;
+}
+.h2h-line[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.h2h-field {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  flex: 1 1 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 44px;
+  padding: 0 var(--jz-space-12);
+}
+.h2h-side {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+}
+/* 0 at the foot to 200 at the top; the badge's upper half may stand over the top. */
+.h2h-track {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 0;
+  margin-top: 24px;
+  border-bottom: 2px solid color-mix(in srgb, var(--jz-white) 45%, transparent);
+}
+.h2h-col {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.h2h-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: min(64px, 70%);
+  margin-left: calc(min(64px, 70%) / -2);
+  border-radius: var(--jz-radius-md) var(--jz-radius-md) 0 0;
+  background: linear-gradient(to bottom, var(--h2h-c), color-mix(in srgb, var(--h2h-c) 45%, transparent));
+  box-shadow: 0 0 0 1px var(--h2h-edge);
+}
+.h2h-head {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  display: flex;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--screen-edge), 0 0 0 4px var(--h2h-c);
+  transform: translate(-50%, 0);
+}
+.h2h-side[data-lead] .h2h-head {
+  box-shadow: 0 0 0 2px var(--screen-edge), 0 0 0 5px var(--h2h-c), 0 0 22px 6px color-mix(in srgb, var(--h2h-c) 65%, transparent);
+}
+.h2h-name {
+  width: 100%;
+  height: 24px;
+  flex-shrink: 0;
+  /* Clear of a badge standing at 0, whose lower half hangs under the line. */
+  margin-top: 30px;
+  color: var(--jz-white);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+  text-shadow: 0 1px 2px var(--h2h-edge);
+}
+.h2h-side[data-h2h-side="me"] .h2h-name {
+  color: var(--jz-gold);
+}
+/* The guides cross both columns, their marks in the gap between them. */
+.h2h-guides {
+  position: absolute;
+  inset: 24px 0 56px;
+}
+.h2h-guide {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  height: 0;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px dashed color-mix(in srgb, var(--jz-white) 14%, transparent);
+  color: var(--jz-white);
+}
+.h2h-guide[data-h2h-guide="star"] {
+  border-top-color: color-mix(in srgb, var(--jz-white) 32%, transparent);
+}
+.h2h-guide[data-h2h-guide="flag"] {
+  border-top: 1px solid color-mix(in srgb, var(--jz-white) 55%, transparent);
+}
+.h2h-guide > svg {
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 3px var(--screen-edge)) drop-shadow(0 1px 1px var(--h2h-edge));
+}
+.h2h-flag-pole {
+  fill: none;
+  stroke: var(--jz-white);
+  stroke-width: 1.5;
+}
+.h2h-flag-cloth {
+  fill: var(--jz-white);
+}
+@media (prefers-reduced-motion: reduce) {
+  .h2h-line {
+    transition: none;
+    transform: none;
+  }
+}

@@ -56,7 +56,7 @@ export function HitmeBox() {
         <button
           type="button"
           onClick={box.button.onPress}
-          style={{ position: "absolute", left: "28.5%", top: "90.6%", width: "43%", height: "9.2%", minHeight: 44, border: 0, padding: 0, cursor: "pointer", borderRadius: 12, background: "linear-gradient(180deg, #F2D9A0, #D9B46A)", color: "#1A1430", fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 800, fontSize: 17 }}
+          style={{ position: "absolute", left: "28.5%", top: "90.6%", width: "43%", height: "9.2%", minHeight: 44, border: 0, padding: 0, cursor: "pointer", borderRadius: 12, background: "linear-gradient(180deg, #F2D9A0, #D9B46A)", color: "#2a1500", fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 800, fontSize: 17 }}
         >
           {box.button.label}
         </button>

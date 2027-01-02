@@ -293,7 +293,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 }
 
 /** The run picture's canvas height (CSS px): room for 70 floors at 3 px and a sparse tower at 14 px a floor. */
-const SKYLINE_PICTURE_H = 240;
+const SKYLINE_PICTURE_H = 310;
 
 /** One big number with its short label. */
 function RunStat({ value, label, name }: { value: number; label: string; name: string }) {

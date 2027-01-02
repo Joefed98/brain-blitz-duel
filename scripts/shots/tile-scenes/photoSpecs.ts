@@ -230,7 +230,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   codebreaker: { size: WIDE, cut: [214, 40, 528] },
   // Retro
-  hover: { shot: "win", at: 2700, size: SHORT, wide: true, cut: [178, 136, 250] },
+  hover: { shot: "win", at: 921, size: SHORT, wide: true, cut: [198, 252, 230] },
   breaker: { cut: [50, 120, 230] },
   pinball: {
     shot: "win",
@@ -246,20 +246,32 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   fragile: { shot: "tile", cut: [25, 112, 340] },
   bringdown: { shot: "expert", cut: [138, 404, 252] },
   swallow: { shot: "win", at: 2640, cut: [98, 316, 278] },
-  flail: { shot: "win", at: 1175, cut: [84, 408, 252], patch: { "src/lib/arcade/flail.renderer.ts": [['spaceLabel(c, "Big swing",', 'spaceLabel(c, "",']] } },
+  // The tile kept is the swing's (flailRev 2): taken again, this names a moment of flailRev 3.
+  flail: { shot: "win", at: 1175, cut: [84, 408, 252], patch: {} },
   rally: { shot: "win", at: 850, size: TALL, cut: [50, 52, 540] },
   beat: { shot: "win", at: 1900, size: [640, 610], cut: [85, 52, 470] },
-  snake: { shot: "win", at: 1400, cut: [128, 470, 250] },
+  snake: { shot: "win", at: 2407, cut: [58, 314, 196] },
   cross: { shot: "win", at: 500, cut: [0, 122, 270] },
   wavefront: { shot: "win", at: 1000, cut: [0, 120, 390] },
   burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 548, 390] },
   goldrush: { shot: "win", at: 700, cut: [85, 355, 240] },
   // Action
-  swerve: { cut: [90, 420, 300] },
+  // The race (swerveRev 6): the ship going into its course, rock on every side.
+  swerve: {
+    shot: "win",
+    at: 400,
+    cut: [25, 420, 340],
+    patch: {
+      "src/lib/arcade/swerveRace.renderer.ts": [
+        ["if (hudInWorld())", "if (false)"],
+        ["if (view.over < .45)", "if (false)"],
+      ],
+    },
+  },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
   pastlives: { shot: "win", at: 1700, cut: [40, 400, 330] },
   sender: { shot: "win", at: 1500, cut: [60, 130, 330] },
-  vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
+  vertigo: { shot: "win", at: 240, size: SHORT, wide: true, cut: [40, 112, 562] },
   // The squad astride the line between two gates, a step from them.
   stampede: { shot: "win", at: 1130, size: SHORT, wide: true, cut: [140, 92, 356] },
   reactor: {
@@ -277,7 +289,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     grade: "brightness(1.3) contrast(1.12) saturate(1.45)",
     cut: [72, 262, 126],
   },
-  flip: { shot: "win", at: 300, size: TALL, wide: true, raise: 0.2, cut: [60, 60, 550] },
+  // The lava sprint (flipRev 19): the Captain on crystal, teeth closing round the way ahead.
+  flip: { shot: "win", at: 1512, cut: [0, 165, 390], patch: { "src/lib/arcade/flipRace.renderer.ts": [["const word = view.word;", "const word = null;"]] } },
   orbit: { shot: "win", at: 1500, size: TALL, wide: true, cut: [100, 150, 470] },
   swing: { shot: "win", at: 900, cut: [15, 335, 205] },
   nightshift: { shot: "win", at: 400, cut: [150, 500, 240] },
@@ -292,7 +305,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
       lift(machine, [30, 250, 360, 578], 6, 8, 246, 123); lift(machine, [10, 638, 192, 820], 258, 8, 122, 61); lift(machine, [238, 670, 360, 788], 260, 138, 118, 12);`,
     cut: [0, 0, 390], glow: "light",
   },
-  divide: { shot: "win", at: 362, cut: [0, 440, 390] },
+  divide: { shot: "win", at: 636, cut: [60, 218, 290] },
   // One Bolt: the bolt about to strike a dome, its chain of robots behind it. Hit Me: a 21 going up a full lane, the guns and the cards under it.
   onebolt: { shot: "win", at: 862, cut: [88, 200, 262] },
   hitme: { shot: "tile", at: 2138, cut: [0, 262, 390] },
@@ -321,7 +334,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   bubble: { cut: [0, 80, 215] },
   inkbridge: { shot: "win", at: 2000, size: SHORT, cut: [191, 183, 256] },
   tilt: { cut: [60, 215, 270] },
-  circuit: { shot: "win", at: 2000, cut: [36, 72, 326] },
+  // circuitRev 3 (1 Jan 2027): a pulse split in two round a gold terminal, without the loop's count.
+  circuit: { shot: "win", at: 3034, live: 3.3, cut: [2, 122, 322], patch: { "src/lib/arcade/circuit3.renderer.ts": [["`Loop ${ready.worth}`", '""']] } },
   // Cards
   mahjong: { size: [640, 700], cut: [116, 62, 520] },
   freecell: { size: WIDE, cut: [415, 8, 406] },

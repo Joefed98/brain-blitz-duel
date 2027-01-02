@@ -1,5 +1,22 @@
 # Iron Wall (id `bastion`) on the arcade scoring standard (bastionRev 2, 1 Nov 2026; bastionRev 3, 3 Nov 2026)
 
+## bastionRev 9 (weak spots you can read, 30 Dec 2026)
+
+Rooms deal **`bastionRev 9`** (`BASTION_REV_PARTS`, `VALLEY_PARTS`). Joe: "I cannot read where a tank's weak spots are." The valley, the waves,
+the shells and the score are bastionRev 8's.
+
+- **The part is named before you fire:** the crosshair says CANNON, HULL or TRACKS for what a shell sent now would hit, by the sim's own flight
+  and the tank's own road, and that part lights up (picture only, `valleyAimed`).
+- **A broken part is a weak spot:** it glows, and a shell through it takes 2 armour, not 1.
+- **Far tanks are larger,** in the sim and the picture alike, so what is drawn is still what is hit.
+- **An early shot is kept** for 14 ticks and goes as soon as the gun is ready.
+- **Armour pips** over a tank show what is left; the three part names stay on screen until the second hit.
+- **Kinder than bastionRev 8** by its own scripted hands (median score, bastionRev 8 then 9): Normal average 156 and 166, good 193 and 200;
+  Hard average 123 and 133, good 163 and 192; Expert average 69 and 99, good 128 and 154.
+
+**The proof.** 120 seeds a level, built by `bun scripts/bastion-parts-deal.ts` with their winning logs in `scripts/fixtures/bastion9-deal-witness.json.gz`; every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals bastionRev 8 as before.
+
 ## bastionRev 8: River Valley (22 Dec 2026)
 
 Joe's agreed gameplay of 21 December 2026 (`docs/gameplay/games/bastion.md`), **stage 1**: tracks, turret and hull, and the

@@ -51,9 +51,9 @@ export function mustHold(jump: number, want: number, values: readonly number[], 
 const jumpOf = (r: Reading) => (r.sc !== null && r.prevSc !== null ? r.sc - r.prevSc : 0);
 
 /** Swish (swish10.ts SW11_POINTS; a throw is 72 ticks down to the rim and 40 shown, then a new flick). */
-const SWISH = { double: 25, all: [10, 15, 20, 25], apartMs: 2150 } as const;
+// retired 31 Dec 2026, kept for its return: const SWISH = { double: 25, all: [10, 15, 20, 25], apartMs: 2150 } as const;
 /** Ringer (ringer3.ts rev 4 values; the quickest proved run rolls a ball every 131 ticks). */
-const RINGER = { gold: 24, all: [2, 4, 6, 8, 10, 12, 20, 24], apartMs: 2150 } as const;
+// retired 31 Dec 2026, kept for its return: const RINGER = { gold: 24, all: [2, 4, 6, 8, 10, 12, 20, 24], apartMs: 2150 } as const;
 
 /** Top Bins from freekickRev 9: 16 a goal, 10 more for each of the first four into a top corner, so the total names both. */
 export function topCorners(sc: number): number | null {
@@ -73,13 +73,13 @@ export const GAME_LINES: Readonly<Partial<Record<PuzzleType, readonly GameLine[]
   /** Planet 35 of 40, the last checkpoint. */
   orbit: [{ words: "reached the last checkpoint", place: true, is: past(875) }],
   goldrush: [{ words: "banked a big haul", from: ["goldrushRev", 2], is: haul }],
-  bintoss: [{ words: "made a double", from: ["binRev", 11], is: (r) => mustHold(jumpOf(r), SWISH.double, SWISH.all, r.gapMs, SWISH.apartMs) }],
-  freekick: [{ words: "hit the top corner", from: ["freekickRev", 9], is: (r) => r.sc !== null && (topCorners(r.sc) ?? 0) > 0 }],
-  alleyroll: [{ words: "hit the gold cup", from: ["alleyRollRev", 4], is: (r) => mustHold(jumpOf(r), RINGER.gold, RINGER.all, r.gapMs, RINGER.apartMs) }],
+  // retired 31 Dec 2026, kept for its return: bintoss: [{ words: "made a double", from: ["binRev", 11], is: (r) => mustHold(jumpOf(r), SWISH.double, SWISH.all, r.gapMs, SWISH.apartMs) }],
+  // retired 31 Dec 2026, kept for its return: freekick: [{ words: "hit the top corner", from: ["freekickRev", 9], is: (r) => r.sc !== null && (topCorners(r.sc) ?? 0) > 0 }],
+  // retired 31 Dec 2026, kept for its return: alleyroll: [{ words: "hit the gold cup", from: ["alleyRollRev", 4], is: (r) => mustHold(jumpOf(r), RINGER.gold, RINGER.all, r.gapMs, RINGER.apartMs) }],
   /** Five points a floor. */
   skyline: [{ words: "built 30 floors", from: ["skylineRev", 15], is: (r) => r.sc !== null && r.sc >= 150 }],
   /** Twenty points a card in a set or run: six of the seven. */
-  rummy: [{ words: "needs one card", from: ["rummyRev", 2], is: (r) => r.sc !== null && r.sc >= 120 && r.sc < 140 }],
+  // retired 31 Dec 2026, kept for its return: rummy: [{ words: "needs one card", from: ["rummyRev", 2], is: (r) => r.sc !== null && r.sc >= 120 && r.sc < 140 }],
 };
 
 /** The game's lines for this round's own stamp; a ranked match leaves out the ones read from the course. */
@@ -102,12 +102,11 @@ export const OUT_WORDS: Readonly<Partial<Record<PuzzleType, string>>> = {
   cross: WORDS.out,
   pinball: WORDS.out,
   skyline: WORDS.out,
-  swerve: WORDS.out,
-  stampede: "fell short at a wall",
+  // retired 31 Dec 2026, kept for its return: stampede: "fell short at a wall",
   outpost: WORDS.out,
   bastion: "lost the base",
   storm: "was struck down",
-  reactor: "had a meltdown",
+  // retired 31 Dec 2026, kept for its return: reactor: "had a meltdown",
   landing: "crashed two planes",
   fragile: "broke four globes",
   tightfit: "hit one wall too many",

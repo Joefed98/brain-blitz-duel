@@ -1,6 +1,6 @@
 /**
  * Flail (Retro, Dec 2026; docs/arcade-standard/flail.md): a small ship drags a spiked iron ball on a chain through six
- * waves of enemies, the boss last. Born on the arcade scoring standard (`flailRev` 1), from the pitch and mockup Joe
+ * waves of enemies, the boss last. Born on the arcade scoring standard (`flailRev` 1; 2 since 30 Dec 2026), from the pitch and mockup Joe
  * chose (PR 986, docs/design/new-games-dec26/).
  *
  * The control is one relative drag: the ship flies to the target at a capped speed. The ball is never steered. It has
@@ -27,6 +27,17 @@ import { stdEach, stdLine, stdPart, stdScore, stdSpeedInt, type StdPart, type St
 import { hashInts } from "./cards/cards";
 
 export const FLAIL_REV = 1;
+/**
+ * flailRev 2 (30 Dec 2026): fairer hurts and a fire that holds. The waves, the flying, the ball's weight and the score are
+ * flailRev 1's; what changes is only this:
+ *   - the fire holds FLAIL_EMBER ticks after the ball drops under its heat, so a hit on armour a moment late still breaks it;
+ *   - what touches the ship costs a shield FLAIL_BRUSH ticks later, and nothing if the ball has wrecked it by then;
+ *   - the ship is hit from 2 px inside its drawn hull, your own ball only bites when it is coming at you (one brushing past or
+ *     on its way out does not), and the cover after a hit is longer.
+ */
+export const FLAIL_REV_FAIR = 2;
+/** What rooms and Practice deal: flailRev 3, the thrown ball (1 Jan 2027), whose rules are flailThrow.ts. This file is the older two. */
+export const FLAIL_REV_DEALT = 3;
 
 /* ================================ World ================================ */
 
@@ -53,7 +64,8 @@ const MINE_KNOCK = 384;
 /** 8 px a tick, measured against the ship: the ball hurts you (Normal up). */
 export const FLAIL_SELF_HURT = 2048;
 export const FLAIL_BLAST = 92;
-const BLAST_SHIP = 62;
+/** How near a mine going off costs a shield. */
+export const FLAIL_BLAST_SHIP = 62;
 /** Kills no further apart than this belong to one swing. */
 export const FLAIL_SWING_TICKS = 40;
 export const FLAIL_SWING_KILLS = 4;
@@ -69,6 +81,13 @@ export const FLAIL_WARY = 250;
 /** The last this many ships of a wave stop hanging back. */
 export const FLAIL_BRAVE = 3;
 const INV_TICKS = 80;
+/** flailRev 2's numbers (ticks, px, 1/256 px a tick). */
+export const FLAIL_INV_FAIR = 100;
+export const FLAIL_EMBER = 8;
+export const FLAIL_BRUSH = 6;
+export const FLAIL_SHIP_HURT_R = 11;
+/** Your own ball bites when it closes on the ship at 4 px a tick or more. */
+export const FLAIL_SELF_CLOSE = 1024;
 /** A wave gives way to the next after this long even with ships left. */
 export const FLAIL_WAVE_TICKS = 560;
 export const FLAIL_WAVES = 6;
@@ -233,7 +252,7 @@ export interface FlailEnemy {
 }
 
 /** Something that happened, for the picture and the sound only (never read by the rules, not in the checksum). */
-export type FlailEventKind = "kill" | "clang" | "plate" | "down" | "up" | "hurt" | "big" | "wave" | "blast" | "bossHit" | "relit" | "win" | "lost";
+export type FlailEventKind = "kill" | "clang" | "plate" | "down" | "up" | "hurt" | "big" | "wave" | "blast" | "bossHit" | "relit" | "cold" | "brush" | "save" | "win" | "lost";
 export interface FlailEvent {
   t: number;
   k: FlailEventKind;
@@ -290,6 +309,11 @@ export interface FlailState {
   nextId: number;
   shields: number;
   inv: number;
+  /** flailRev 2: ticks the fire still holds; the ship that has touched this one, what it is, and the ticks until it costs a shield. */
+  ember: number;
+  brush: number;
+  brushWhy: number;
+  brushLeft: number;
   killed: number;
   /** This swing's kills and the ticks left to add to it. */
   combo: number;
@@ -304,13 +328,13 @@ export interface FlailState {
   trail: readonly (readonly [number, number, number])[];
 }
 
-export function flailInit(seed: number, level?: Level | null): FlailState {
+export function flailInit(seed: number, level?: Level | null, rev: number = FLAIL_REV): FlailState {
   const plan = flailPlan(seed, level);
   const sx = FLAIL_START.x * FP;
   const sy = FLAIL_START.y * FP;
   return {
-    rev: FLAIL_REV, plan, tick: 0, acted: 0, tx: FLAIL_START.x, ty: FLAIL_START.y, sx, sy, svx: 0, svy: 0, mx: sx, my: sy, spin: 0, wind: 0, back: 0, knock: 0, bx: sx, by: sy + 90 * FP, bvx: 0, bvy: 0, speed: 0,
-    wave: -1, waveTick: 0, come: 0, enemies: [], nextId: 1, shields: FLAIL_LEVELS[plan.level].shields, inv: 0, killed: 0, combo: 0, comboLeft: 0, bestSwing: 0, bigs: 0, ended: 0, cause: 0,
+    rev, plan, tick: 0, acted: 0, tx: FLAIL_START.x, ty: FLAIL_START.y, sx, sy, svx: 0, svy: 0, mx: sx, my: sy, spin: 0, wind: 0, back: 0, knock: 0, bx: sx, by: sy + 90 * FP, bvx: 0, bvy: 0, speed: 0,
+    wave: -1, waveTick: 0, come: 0, enemies: [], nextId: 1, shields: FLAIL_LEVELS[plan.level].shields, inv: 0, ember: 0, brush: 0, brushWhy: 0, brushLeft: 0, killed: 0, combo: 0, comboLeft: 0, bestSwing: 0, bigs: 0, ended: 0, cause: 0,
     events: [], trail: [],
   };
 }
@@ -333,7 +357,7 @@ export function flailCold(state: FlailState): boolean {
 }
 /** Is the ball burning at this level? */
 export function flailHot(state: FlailState): boolean {
-  return !flailCold(state) && state.speed >= FLAIL_LEVELS[state.plan.level].hot;
+  return !flailCold(state) && (state.speed >= FLAIL_LEVELS[state.plan.level].hot || state.ember > 0);
 }
 /** Does the plate of an enemy facing (fx, fy) cover something in the direction (dx, dy) from it (length d)? */
 function plated(fx: number, fy: number, dx: number, dy: number, d: number): boolean {
@@ -346,6 +370,8 @@ export function flailStep(prev: FlailState, input: ArcadeInputEvent | null): Fla
   if (prev.ended) return prev;
   const s: FlailState = { ...prev, tick: prev.tick + 1 };
   const lv = FLAIL_LEVELS[s.plan.level];
+  const fair = s.rev >= FLAIL_REV_FAIR;
+  const shipR = fair ? FLAIL_SHIP_HURT_R : FLAIL_SHIP_R;
   const cutoff = s.tick - EVENT_KEEP;
   const events: FlailEvent[] = prev.events.length && prev.events[0]!.t < cutoff ? prev.events.filter((e) => e.t >= cutoff) : prev.events.slice();
   s.events = events;
@@ -421,6 +447,10 @@ export function flailStep(prev: FlailState, input: ArcadeInputEvent | null): Fla
     s.wind = div(s.wind * 15, 16);
   }
   const cold = Math.abs(s.wind) >= lv.turns * 65536;
+  if (fair && cold) {
+    s.ember = 0;
+    if (Math.abs(prev.wind) < lv.turns * 65536) say("cold", bx, by);
+  }
   s.spin = speed >= FLAIL_KILL ? Math.min(60, s.spin + 1) : Math.max(0, s.spin - 2);
   const ready = s.spin >= 30 && !cold;
 
@@ -460,8 +490,9 @@ export function flailStep(prev: FlailState, input: ArcadeInputEvent | null): Fla
   const hurt = (why: number) => {
     if (s.inv || s.ended) return;
     s.shields--;
-    s.inv = INV_TICKS;
+    s.inv = fair ? FLAIL_INV_FAIR : INV_TICKS;
     s.cause = why;
+    s.brushLeft = 0;
     say("hurt", s.sx, s.sy, why);
     if (s.shields <= 0) {
       s.ended = 2;
@@ -515,7 +546,7 @@ export function flailStep(prev: FlailState, input: ArcadeInputEvent | null): Fla
           if (q.hp <= 0) wreck(q);
         } else wreck(q);
       }
-      if (len(s.sx - e.x, s.sy - e.y) < BLAST_SHIP * FP) hurt(HURT_MINE);
+      if (len(s.sx - e.x, s.sy - e.y) < FLAIL_BLAST_SHIP * FP) hurt(HURT_MINE);
     }
   };
 
@@ -613,7 +644,7 @@ export function flailStep(prev: FlailState, input: ArcadeInputEvent | null): Fla
       const need = e.kind === MINE ? MINE_KNOCK : e.kind === ARMOUR || e.kind === BOSS ? lv.hot : FLAIL_KILL;
       const guarded = (e.kind === GUARD || (e.kind === BOSS && lv.bossTurn > 0)) && plated(e.fx, e.fy, cx, cy, cd);
       const into = div(bvx * cx + bvy * cy, cd);
-      if (speed >= need && !guarded && (!cold || e.kind === MINE)) {
+      if ((speed >= need || (need === lv.hot && s.ember > 0)) && !guarded && (!cold || e.kind === MINE)) {
         if (e.kind === BOSS) {
           e.hp--;
           e.hit = 16;
@@ -639,6 +670,7 @@ export function flailStep(prev: FlailState, input: ArcadeInputEvent | null): Fla
         if (speed > FLAIL_KILL) say("clang", bx, by, e.kind);
       } else {
         s.knock = KNOCK_TICKS;
+        s.ember = 0;
         if (into < 0) {
           bvx -= div(div(into * 16, 10) * cx, cd);
           bvy -= div(div(into * 16, 10) * cy, cd);
@@ -657,10 +689,17 @@ export function flailStep(prev: FlailState, input: ArcadeInputEvent | null): Fla
       const ex = s.sx - e.x;
       const ey = s.sy - e.y;
       const ed = Math.max(1, len(ex, ey));
-      if (ed < (r + FLAIL_SHIP_R) * FP) {
+      if (ed < (r + shipR) * FP) {
         if (e.kind === MINE) wreck(e);
         else {
-          hurt(e.kind === CHARGER ? HURT_CHARGER : e.kind === BOSS ? HURT_BOSS : HURT_TOUCH);
+          const why = e.kind === CHARGER ? HURT_CHARGER : e.kind === BOSS ? HURT_BOSS : HURT_TOUCH;
+          if (!fair) hurt(why);
+          else if (!s.inv && !s.brushLeft) {
+            s.brush = e.id;
+            s.brushWhy = why;
+            s.brushLeft = FLAIL_BRUSH;
+            say("brush", s.sx + div(-ex * shipR * FP, ed), s.sy + div(-ey * shipR * FP, ed), e.kind);
+          }
           e.vx = -div(ex * 1280, ed);
           e.vy = -div(ey * 1280, ed);
         }
@@ -668,8 +707,21 @@ export function flailStep(prev: FlailState, input: ArcadeInputEvent | null): Fla
     }
   }
 
+  // What has touched the ship costs its shield now, unless the ball got it first.
+  if (s.brushLeft > 0) {
+    const by = enemies.find((e) => e.id === s.brush);
+    if (!by || dead.has(by.id) || by.down) {
+      s.brushLeft = 0;
+      say("save", s.sx, s.sy);
+    } else if (--s.brushLeft === 0) hurt(s.brushWhy);
+  }
+
   // Your own ball coming back at you.
-  if (lv.selfHurt && !cold && speed >= lv.hot && s.tick > 60 && len(s.sx - bx, s.sy - by) < (FLAIL_BALL_R + FLAIL_SHIP_R) * FP && len(bvx - s.svx, bvy - s.svy) > FLAIL_SELF_HURT) hurt(HURT_BALL);
+  if (lv.selfHurt && !cold && speed >= lv.hot && s.tick > 60 && len(s.sx - bx, s.sy - by) < (FLAIL_BALL_R + shipR) * FP && len(bvx - s.svx, bvy - s.svy) > FLAIL_SELF_HURT) {
+    const closing = div((bvx - s.svx) * (s.sx - bx) + (bvy - s.svy) * (s.sy - by), Math.max(1, len(s.sx - bx, s.sy - by)));
+    if (!fair || closing >= FLAIL_SELF_CLOSE) hurt(HURT_BALL);
+  }
+  if (fair) s.ember = cold ? 0 : speed >= lv.hot ? FLAIL_EMBER : Math.max(0, s.ember - 1);
 
   if (dead.size) enemies = enemies.filter((e) => !dead.has(e.id));
   s.enemies = enemies;
@@ -701,8 +753,11 @@ export const FLAIL_STD_SPEC: StdSpec = {
   ],
 };
 
+/** flailRev 2's: the same parts. */
+export const FLAIL_STD_SPEC_V2: StdSpec = { ...FLAIL_STD_SPEC, rev: FLAIL_REV_FAIR };
+
 export function flailStdParts(s: FlailState): StdPart[] | null {
-  if (!s || s.rev !== FLAIL_REV) return null;
+  if (!s || (s.rev !== FLAIL_REV && s.rev !== FLAIL_REV_FAIR)) return null;
   const won = s.ended === 1;
   const max = FLAIL_LEVELS[s.plan.level].shields;
   return [
@@ -728,7 +783,7 @@ export interface FlailCheckpoint {
 }
 export function flailChecksum(s: FlailState): number {
   const e = s.enemies.flatMap((q) => [q.id, q.x, q.y, q.vx, q.vy, q.hp, q.hit, q.clock, q.fx, q.fy, q.down]);
-  return hashInts([s.tick, s.acted, s.tx, s.ty, s.sx, s.sy, s.mx, s.my, s.spin, s.wind, s.back, s.knock, s.bx, s.by, s.bvx, s.bvy, s.wave, s.waveTick, s.come, s.shields, s.inv, s.killed, s.combo, s.comboLeft, s.bigs, s.ended, ...e]);
+  return hashInts([s.tick, s.acted, s.tx, s.ty, s.sx, s.sy, s.mx, s.my, s.spin, s.wind, s.back, s.knock, s.bx, s.by, s.bvx, s.bvy, s.wave, s.waveTick, s.come, s.shields, s.inv, s.killed, s.combo, s.comboLeft, s.bigs, s.ended, ...(s.rev >= FLAIL_REV_FAIR ? [s.ember, s.brush, s.brushLeft] : []), ...e]);
 }
 export function flailCheckpoint(s: FlailState): FlailCheckpoint {
   return { tick: s.tick, killed: s.killed, ended: s.ended, checksum: flailChecksum(s) };
@@ -739,14 +794,15 @@ export function flailCheckpoint(s: FlailState): FlailCheckpoint {
 export const FLAIL_INPUT_RANGES = [inputRange(ARCADE_INPUT_DRAG, [0, FLAIL_W], [0, FLAIL_H])] as const;
 export type FlailGame = ArcadeGame<FlailState, ArcadeInputEvent | null>;
 
-const games = new Map<Level, FlailGame>();
+const games = new Map<string, FlailGame>();
 /** Flail at a level (Normal when absent): what the phone plays and the server replays. */
-export function flailGameFor(levelName?: Level | null): FlailGame {
+export function flailGameFor(levelName?: Level | null, rev: number = FLAIL_REV): FlailGame {
   const level = flailLevelOf(levelName);
-  let g = games.get(level);
+  const key = `${rev}:${level}`;
+  let g = games.get(key);
   if (!g) {
-    g = { key: "flail", runTicks: FLAIL_RUN_TICKS, init: (seed: number) => flailInit(seed, level), step: flailStep, isOver: (s) => s.ended !== 0, score: flailScore, draw: () => {}, inputRanges: FLAIL_INPUT_RANGES };
-    games.set(level, g);
+    g = { key: "flail", runTicks: FLAIL_RUN_TICKS, init: (seed: number) => flailInit(seed, level, rev), step: flailStep, isOver: (s) => s.ended !== 0, score: flailScore, draw: () => {}, inputRanges: FLAIL_INPUT_RANGES };
+    games.set(key, g);
   }
   return g;
 }

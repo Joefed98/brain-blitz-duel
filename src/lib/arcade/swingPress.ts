@@ -7,7 +7,7 @@
  * tick it was missed) to tint it red for a beat. Replays, demos and reveals never note a press, so never show it.
  * Nothing here reads or writes the sim's state beyond looking at it.
  */
-import { isSwingRaceState, SR } from "./swingRace";
+import { isSwingRaceState, SR, SWING_FLOW } from "./swingRace";
 import { swingAnchorAt, swingHookLit, swingReworkRange, type SwingState } from "./swing";
 
 /** How long (ticks) the vine stays tinted red (half a second). */
@@ -56,7 +56,7 @@ export function observeSwingPress(s: SwingState): boolean {
     pressAnchors = s.ceil;
     return false;
   }
-  if (pressTick < 0 || pressAnchors !== s.ceil || s.tick < pressTick + JUDGE_AFTER + (s.race ? SR.buffer : 0)) return false;
+  if (pressTick < 0 || pressAnchors !== s.ceil || s.tick < pressTick + JUDGE_AFTER + (s.race ? (s.flow ? SWING_FLOW.buffer : SR.buffer) : 0)) return false;
   const at = pressTick;
   pressTick = -1;
   const grabbed = s.grabTick > at || s.rope >= 0;

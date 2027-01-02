@@ -36,8 +36,10 @@ export const POLICIES = {
   clock: { timeoutMs: 3_000, attempts: 1 },
   /** An answer: retried by the room's sender (roomSend.ts), never here. */
   submit: { timeoutMs: 10_000, attempts: 1 },
-  /** The 4 s presence beat: the next one follows. */
-  heartbeat: { timeoutMs: 5_000, attempts: 1 },
+  /** The 4 s presence beat: the next one follows its answer, so a slow answer is waited for (it still proves the connection). */
+  heartbeat: { timeoutMs: 8_000, attempts: 1 },
+  /** A live round's sealed play: the next one follows. */
+  commit: { timeoutMs: 5_000, attempts: 1 },
   /** Phase steps, READY and Continue: each phone asks again on its own schedule. */
   step: { timeoutMs: 8_000, attempts: 1 },
   /**

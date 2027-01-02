@@ -69,6 +69,8 @@
   justify-content: center;
   container-type: size;
 }
+/* Mosaic's board keeps its own height (30 Dec 2026), so the reveal's fit sees all of it and it never runs under the figures. */
+.logic-reveal-board:has(> .logic-nono-pair) { flex: 1 0 auto; container-type: inline-size; }
 .logic-reveal-text {
   flex: none;
   font-size: 16px;
@@ -703,7 +705,7 @@
 }
 .logic-nono-pair {
   display: flex;
-  width: min(100cqw, 420px);
+  width: min(100cqw, 420px, max(180px, var(--nono-fit, 420px)));
   align-items: flex-start;
   justify-content: center;
   gap: 12px;

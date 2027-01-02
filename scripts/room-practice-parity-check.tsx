@@ -41,15 +41,17 @@ let arcadeHeaders = 0;
 // Phones from the smallest supported to the tallest, plus a laptop window.
 /** Games whose signed picture draws its controls in the world: the touch areas over them, by name (24 Dec 2026). */
 const PICTURE_CONTROLS: Record<string, string[]> = {
+  // Changed 31 Dec 2026: swerveRev 6 (the race): the engine is its one button, the nose stick no button at all; before: ["Lance"].
   // Changed 27 Dec 2026 (Joe's standing rule): on swerveRev 5 the gun fires itself, so the picture draws the Lance alone; before: ["Lance", "Fire"].
-  swerve: ["Lance"],
+  swerve: ["Hold for the engine"],
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],
-  inkbridge: ["Undo", "Reset", "Release"],
-  hover: ["Swipe right to boost"],
+  inkbridge: ["Undo", "Clear", "Drop"], // Changed 1 Jan 2027 (routine consequence of inkRev 22): was ["Undo", "Reset", "Release"]
+  hover: ["Left engine", "Right engine"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: ["Swipe right to boost"]
   chargebank: ["Charge", "Bank"],
-  circuit: ["Hold for overdrive"],
+  // Changed 1 Jan 2027 (follows from circuitRev 3): the rail's button that moves it to the other side, until the first pulse starts.
+  circuit: ["Hold for overdrive", "Move Overdrive to the left"],
   // Added 25 Dec 2026 (Joe's standing rule): Top Bins' signed picture has its two shots on the grass, Apex's its push button on the road.
   freekick: ["Direct", "Short pass"],
   racing: ["Push to pass"],

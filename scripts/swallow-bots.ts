@@ -3,7 +3,7 @@
  * `Hunter` is the one set of knobs; the oracle searches over it, the skill table names three of them.
  */
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { DUST, FLARE_HALF, FLARE_LEN, flareAngle, SUN, SWALLOW_LEVELS, SWALLOW_WORLDS, swallowAt, swallowClampStick, type SwallowState } from "../src/lib/arcade/swallow";
+import { DUST, FLARE_HALF, FLARE_LEN, flareAngle, SUN, SWALLOW_FEEL, SWALLOW_LEVELS, SWALLOW_WORLDS, swallowAt, swallowClampStick, swallowRevOf, type SwallowState } from "../src/lib/arcade/swallow";
 import { gauss, rndOf, type Rnd } from "./flail-bots";
 export { rndOf, type Rnd };
 
@@ -44,6 +44,7 @@ export function hunt(s: SwallowState, m: Mind, p: Hunter, r: Rnd): ArcadeInputEv
   if (s.tick - m.seen < p.look && m.seen >= 0) return null;
   m.seen = s.tick;
   const lv = SWALLOW_LEVELS[s.plan.level];
+  const stick = SWALLOW_FEEL[swallowRevOf(s.rev)].stick;
   const hx = s.x / 256;
   const hy = s.y / 256;
   const hr = s.r / 256;
@@ -144,8 +145,8 @@ export function hunt(s: SwallowState, m: Mind, p: Hunter, r: Rnd): ArcadeInputEv
     }
   }
   const a = Math.atan2(ay, ax) + gauss(r) * p.noise;
-  const g = Math.max(0.35, Math.min(1, Math.hypot(ax, ay))) * 46;
-  const st = swallowClampStick(Math.round(Math.cos(a) * g), Math.round(Math.sin(a) * g));
+  const g = Math.max(0.35, Math.min(1, Math.hypot(ax, ay))) * stick;
+  const st = swallowClampStick(Math.round(Math.cos(a) * g), Math.round(Math.sin(a) * g), stick);
   if (st.x === m.ax && st.y === m.ay) return null;
   m.ax = st.x;
   m.ay = st.y;
