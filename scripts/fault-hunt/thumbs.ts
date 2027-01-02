@@ -32,7 +32,9 @@ async function into(h: Hunt, pace: Pace, page: string): Promise<{ p: Phone; f: H
   await p.go(`/practice?page=${page}`, "text=/^Play/");
   await p.tap(/^play (normal|easy|hard)/i, { quiet: true });
   for (let i = 0; i < 40 && (await roundScreen(p)) !== "game"; i++) { await p.tap(/^(ready|i.m in|let.s go|got it|skip|continue)\b/i, { may: true, ms: 500, quiet: true }); await sleep(400); }
-  await sleep(2500);
+  // The countdown lies over the board and takes any touch until it is over.
+  await p.page.waitForFunction(() => ![...document.querySelectorAll(".intro-count")].some((e) => e.getClientRects().length > 0), null, { timeout: 20_000 }).catch(() => undefined);
+  await sleep(1200);
   await p.shot("dealt");
   return { p, f: hand(await p.context.newCDPSession(p.page)) };
 }
@@ -59,10 +61,10 @@ export async function words(h: Hunt, pace: Pace) {
   }
   {
     const { p, f } = await into(h, pace, "letterwheel");
-    const at = await places(p, "[data-lw-wheel] button");
-    h.write({ who: p.who, wheel: at.map((a) => a.text) });
-    const letters = at.filter((a) => /^[A-Z]$/i.test(a.text));
-    if (letters.length > 1) { await f.both(letters[0]!, letters[2] ?? letters[1]!); expect(h, p, "two overlapping taps are two letters", (await count(p, "[data-lw-picked='true'], [data-lw-picked='']")) === 2, await places(p, "[data-lw-picked]").then((x) => x.map((y) => `${y.text}:${y.data["lwPicked"]}`))); }
+    const letters = (await places(p, "[data-lw-wheel] *")).filter((l) => /^[A-Z]$/.test(l.text));
+    await f.both(letters[0]!, letters.find((l) => l.text !== letters[0]!.text)!);
+    const word = /(\b[A-Z]{1,7})$/.exec((await p.text()).trim())?.[1] ?? "";
+    expect(h, p, "two overlapping taps are two letters", word.length === 2, word);
     await p.shot("two-taps");
   }
   {
@@ -80,9 +82,9 @@ export async function words(h: Hunt, pace: Pace) {
     const { p, f } = await into(h, pace, "wordsmith");
     const at = (await places(p, "[data-wordsmith-tile]")).filter((t) => t.w > 20);
     await f.both(at[0]!, at[2]!);
-    const word = await p.text();
+    const word = / ([A-Z]+) Shuffle/.exec(await p.text())?.[1] ?? "";
     await p.shot("two-taps");
-    h.write({ who: p.who, tiles: at.map((t) => t.text), word: word.slice(0, 300) });
+    expect(h, p, "two overlapping taps are two letters", word === `${at[0]!.text}${at[2]!.text}`, word);
   }
 }
 
@@ -105,18 +107,64 @@ export async function boards(h: Hunt, pace: Pace) {
   }
   {
     const { p, f } = await into(h, pace, "numpyramid");
-    await p.shot("pyramid");
-    const at = await places(p, "[data-np-stone]");
-    h.write({ who: p.who, stones: at.map((s) => ({ t: s.text, ...s.data })) });
-    void f;
+    const stones = await places(p, "[data-np-stone]"), cells = (await places(p, "[data-np-pair-cell]")).filter((c) => !c.text);
+    await f.both(stones[0]!, cells[0]!);
+    await p.shot("two-taps");
+    const left = await count(p, "[data-np-stone]");
+    expect(h, p, "a stone and then its place, two overlapping taps, sets it", left === stones.length - 1, { was: stones.length, left });
   }
   {
     const { p, f } = await into(h, pace, "fences");
     const box = (await places(p, "[data-game-stage] svg")).sort((a, b) => b.w * b.h - a.w * a.h)[0]!;
-    const shape = () => p.page.evaluate(() => [...document.querySelectorAll("[data-game-stage] svg *")].length);
-    const was = await shape();
     await f.both({ x: box.x - box.w / 4, y: box.y }, { x: box.x + box.w / 4, y: box.y });
     await p.shot("two-taps");
-    h.write({ who: p.who, shapes: [was, await shape()] });
+    const moves = /(\d+) moves/.exec(await p.text())?.[1];
+    expect(h, p, "two overlapping taps draw two lines", moves === "2", moves);
+  }
+}
+
+export async function more(h: Hunt, pace: Pace) {
+  {
+    const { p, f } = await into(h, pace, "flow");
+    const at = await places(p, "[data-flow-pair]");
+    // From the topmost dot, one fast stroke two squares down: the squares between are drawn too.
+    const d = [...at].sort((x, y) => x.y - y.y)[0]!, cell = Math.min(...at.flatMap((x, i) => at.slice(i + 1).map((y) => Math.max(Math.abs(x.x - y.x), Math.abs(x.y - y.y)))).filter((n) => n > 20));
+    const before = await p.page.evaluate(() => document.querySelector("[data-game-stage]")!.innerHTML.length);
+    await f.down(1, d); await sleep(40); await f.move(1, { x: d.x, y: d.y + cell * 2 }); await sleep(40); await f.up(1); await sleep(400);
+    h.write({ who: p.who, cell, before, after: await p.page.evaluate(() => document.querySelector("[data-game-stage]")!.innerHTML.length) });
+    await p.shot("fast-stroke");
+  }
+  {
+    const { p, f } = await into(h, pace, "trail");
+    const at = await places(p, "[data-trail-cell]");
+    h.write({ who: p.who, cells: at.slice(0, 12).map((c) => ({ t: c.text, ...c.data })) });
+    await p.shot("board");
+    void f;
+  }
+  {
+    const { p, f } = await into(h, pace, "tilegrid");
+    const rack = await places(p, "[data-tg-loose]"), cells = await places(p, "[data-tg-cell]");
+    await f.both(rack[0]!, cells[Math.floor(cells.length / 2)]!);
+    await p.shot("two-taps");
+    const left = await count(p, "[data-tg-loose]");
+    expect(h, p, "a tile and then its square, two overlapping taps, sets it", left === rack.length - 1, { was: rack.length, left });
+  }
+  {
+    const { p, f } = await into(h, pace, "checkout");
+    const [board] = await places(p, "[data-game-arena]");
+    const darts = () => p.page.evaluate(() => document.querySelector("[data-checkout-darts]")?.textContent ?? "");
+    const was = await darts();
+    await p.shot("board");
+    await f.both({ x: board!.x - 60, y: board!.y }, { x: board!.x + 60, y: board!.y });
+    await sleep(900);
+    await p.shot("two-taps");
+    h.write({ who: p.who, darts: [was, await darts()] });
+  }
+  {
+    const { p, f } = await into(h, pace, "numline");
+    const [line] = await places(p, "[data-numline-board], [data-game-arena]");
+    await f.tap({ x: line!.x, y: line!.y });
+    await p.shot("placed");
+    void line;
   }
 }

@@ -24,7 +24,7 @@ export async function call(fn: string, data: unknown, user: string): Promise<Any
   return callServerFn<Any>(fns[fn] as never, data as never, userToken(user));
 }
 
-type Trouble = "reload" | "offline" | "hide" | "rotate" | "back" | "second tab" | "close" | "leave" | "blip" | "slow";
+type Trouble = "reload" | "offline" | "hide" | "rotate" | "back" | "second tab" | "close" | "leave" | "blip" | "slow" | "leave by the game menu";
 export interface Night {
   picks: string[];
   rounds: number;
@@ -220,6 +220,22 @@ export async function night(h: Hunt, pace: Pace, plan: Night): Promise<void> {
           await q.go(`/duel/${code}`);
           await q.strip("returned", [1500, 4000, 8000]);
         }
+        if (trouble === "leave by the game menu") {
+          await p.tap("button[aria-label='Game menu']", { quiet: true });
+          await sleep(500); await p.shot("game-menu");
+          await p.tap("[data-game-menu-leave]", { quiet: true });
+          await sleep(500); await p.shot("leave-sure");
+          h.write({ who: one.name, asked: (await p.text()).slice(-300) });
+          await p.tap(/^leave$/i, { quiet: true });
+          await p.strip("left", [800, 3000]);
+          const [seat] = await sql`SELECT status::text AS s, player_slot AS slot FROM public.duel_players WHERE duel_id = ${id} AND display_name = ${one.name}`;
+          const [now] = await sql`SELECT status::text AS s, disbanded_at FROM public.duels WHERE id = ${id}`;
+          const rows = await sql`SELECT score FROM public.round_results WHERE duel_id = ${id} AND round_number = ${room.round} AND player_slot = ${seat["slot"]}`;
+          h.write({ who: one.name, left: seat["s"], room: now, scored: rows.map((r: Any) => r["score"]), url: p.page.url(), text: (await p.text()).slice(0, 300) });
+          if (seat["s"] !== "left") h.fault(one.name, "could not leave", "Leave in the game's menu did not take the player out");
+          if (now["s"] !== "in_progress" || now["disbanded_at"]) h.fault(one.name, "game stopped", "the others' game ended as one player left");
+          gone.add(one.name);
+        }
         if (trouble === "leave") {
           await p.tap(/room menu|more|options|menu/i, { may: true, ms: 3000, quiet: true });
           await sleep(500);
@@ -318,3 +334,5 @@ export const two = (h: Hunt, pace: Pace) => night(h, pace, { picks: ["word", "nu
 export const four = (h: Hunt, pace: Pace) => night(h, pace, { picks: ["retro", "sports", "cards", "action", "strategy"], rounds: 6, scoring: "total", bots: 1, tv: true, phones: [{ name: "Ann", plays: "hands" }, { name: "Ben", size: small, trouble: { 1: "close", 3: "offline", 4: "hide", 5: "reload" } }, { name: "Cy", plays: "never", size: [360, 640] }], again: { rounds: 3, hostLeaves: true } });
 export const eight = (h: Hunt, pace: Pace) => night(h, pace, { picks: ["action", "strategy", "cards", "word", "number", "attention"], rounds: 6, scoring: "placings", bots: 5, phones: [{ name: "Ann", size: small }, { name: "Ben", trouble: { 1: "blip", 2: "rotate", 4: "leave" } }, { name: "Cy", reduced: true, trouble: { 3: "reload" } }], again: { rounds: 3, hostLeaves: true } });
 export const sixteen = (h: Hunt, pace: Pace) => night(h, pace, { picks: ["word", "number", "speed", "attention", "pattern", "logic", "retro", "sports", "cards", "action", "strategy"], rounds: 6, scoring: "placings", bots: 14, tv: true, phones: [{ name: "Ann" }, { name: "Ben", size: small, trouble: { 2: "close", 4: "back" } }] });
+/** Three on arcade games: the host leaves by the game's menu in the middle of round 2, and the other two play on to the end. */
+export const leaver = (h: Hunt, pace: Pace) => night(h, pace, { picks: ["retro", "action", "sports"], rounds: 4, scoring: "total", bots: 0, phones: [{ name: "Ann", plays: "hands", trouble: { 2: "leave by the game menu" } }, { name: "Ben", size: small, plays: "hands" }, { name: "Cy", plays: "hands" }] });
