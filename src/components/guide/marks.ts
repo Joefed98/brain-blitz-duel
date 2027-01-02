@@ -12,10 +12,28 @@ export function drawMarks(ctx: CanvasRenderingContext2D, part: GuidePart, wall: 
     if (mark.kind === "way") drawWay(ctx, mark, always ? 1 : Math.min(1, into / 700), Math.min(1, (mark.ms - into) / 200), (x, y) => place(x / region.w, y / region.h));
     else if (mark.kind !== "say") {
       const at = mark.on.map(([x, y, w, h]): GuideBox => [x / region.w, y / region.h, w / region.w, h / region.h]);
+      if (lightOf(mark) !== "dim") drawRim(ctx, at, Boolean(mark.round), Math.min(1, into / 200, (mark.ms - into) / 200), place);
       drawLights(ctx, [{ kind: lightOf(mark), t: 0, ms: mark.ms, at, ...(mark.round ? { round: true } : {}) }], into, place, size);
     }
     if (mark.say && mark.on.length) drawWords(ctx, mark, Math.min(1, into / 180, (mark.ms - into) / 180), (x, y) => place(x / region.w, y / region.h), size);
   }
+}
+
+/** A soft dark band under a ring, so a white one also stands out on a pale board (cream paper, white squares). */
+function drawRim(ctx: CanvasRenderingContext2D, boxes: readonly GuideBox[], round: boolean, alpha: number, place: Place): void {
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, alpha);
+  ctx.strokeStyle = "rgba(6,8,15,0.5)";
+  ctx.lineWidth = 9;
+  for (const [x, y, w, h] of boxes) {
+    const a = place(x, y);
+    const b = place(x + w, y + h);
+    ctx.beginPath();
+    if (round) ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, (b.x - a.x) / 2 + 4, (b.y - a.y) / 2 + 4, 0, 0, Math.PI * 2);
+    else ctx.roundRect(a.x - 4, a.y - 4, b.x - a.x + 8, b.y - a.y + 8, 9);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** Where something goes, from its sim's own path: dashes running out along it. */
