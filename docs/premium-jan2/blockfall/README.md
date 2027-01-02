@@ -15,3 +15,10 @@ RequestAnimationFrame intervals while playing the same run at 4× CPU slowdown, 
 
 - [Normal 375 × 667](normal-375.webp) — 16.7 → 16.7, 26.7 → 21.6, 50.0 → 50.0
 - [Normal 390 × 844](normal-390.webp) — 33.3 → 16.7, 37.0 → 26.6, 83.2 → 66.6
+
+## Paired repeat
+
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+
+- Normal 375 × 667 — Median 16.7 → 16.7, mean 26.0 → 25.9, p95 50.0 → 50.0 (153 → 155 intervals)
+- Normal 390 × 844 — Median 16.8 → 16.7, mean 30.1 → 26.4, p95 50.1 → 50.0 (133 → 151 intervals)

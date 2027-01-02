@@ -25,3 +25,10 @@ Before caching the background, the second sample gave the following results.
 
 - [Normal 375 × 667](normal-375.webp) — 33.3 → 50.0, 39.4 → 56.1, 66.7 → 100.1
 - [Normal 390 × 844](normal-390.webp) — 49.9 → 50.0, 48.8 → 54.6, 83.4 → 100.0
+
+## Paired repeat
+
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+
+- Normal 375 × 667 — Median 33.3 → 33.3, mean 35.6 → 34.0, p95 66.7 → 66.7 (112 → 117 intervals)
+- Normal 390 × 844 — Median 33.4 → 33.3, mean 40.3 → 34.5, p95 66.7 → 66.7 (98 → 115 intervals)

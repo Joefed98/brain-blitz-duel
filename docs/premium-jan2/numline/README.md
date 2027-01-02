@@ -19,3 +19,10 @@ RequestAnimationFrame intervals while playing the same seeded deal at 4× CPU sl
 - [Expert 390 × 844](expert-390.webp) — 16.7 → 16.7, 33.2 → 24.8, 100.0 → 83.3
 
 These final samples alternate two builds of the same local browser harness, one from a6bbe3823f and one with the changes. The old build ran first at 375 and second at 390. The PR combines the recorded frame intervals across the four scenes. Each strip shows a different deal from the signed illustration, with the same deal before and after.
+
+## Paired repeat
+
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+
+- Easy 375 × 667 — Median 16.7 → 16.7, mean 31.2 → 26.9, p95 133.3 → 66.6 (140 → 153 intervals)
+- Expert 390 × 844 — Median 16.7 → 16.7, mean 27.4 → 31.5, p95 66.7 → 100.0 (146 → 137 intervals)

@@ -20,3 +20,10 @@ The draft row reports the latest sample. The first run on this worker gave the f
 - Normal 390 × 844 — 183.4 → 199.9, 200.0 → 196.6, 250.1 → 250.0
 
 The repeat at 390 reached the results screen while collecting software-rendered frames. The 390 strip shows the earlier play sample. The repeat timing includes that transition.
+
+## Paired repeat
+
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+
+- Normal 375 × 667 — Median 133.4 → 166.6, mean 146.4 → 168.1, p95 233.3 → 233.5 (79 → 71 intervals)
+- Normal 390 × 844 — Median 150.1 → 166.6, mean 165.2 → 180.7, p95 216.8 → 333.3 (79 → 71 intervals)

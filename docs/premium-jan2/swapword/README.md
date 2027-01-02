@@ -17,3 +17,10 @@ Chromium at 4× CPU slowdown. The first gesture captures were too short for reli
 
 - 375 × 667 — median 16.7 → 16.7 ms, mean 36.2 → 24.8 ms, p95 133.4 → 66.6 ms
 - 390 × 844 — median 16.7 → 16.7 ms, mean 48.8 → 35.9 ms, p95 183.3 → 116.6 ms
+
+## Paired repeat
+
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+
+- Easy 375 × 667 — Median 16.7 → 16.7, mean 32.4 → 37.3, p95 83.4 → 116.6 (226 → 195 intervals)
+- Expert 390 × 844 — Median 16.7 → 16.7, mean 35.3 → 40.9, p95 116.6 → 133.4 (203 → 171 intervals)

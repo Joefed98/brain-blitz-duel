@@ -17,3 +17,10 @@ RequestAnimationFrame intervals while playing the same seeded deal at 4× CPU sl
 - [Expert 390 × 844](expert-390.webp) — 33.3 → 33.4, 46.1 → 69.9, 116.6 → 216.7
 
 The two builds ran in alternating order at the two widths while checks were running on the same worker. The 375 px means fell and both 390 px means rose. The Easy 375 tail also rose. This comparison does not establish performance parity. The same seed advances at different points during the Expert shuffle because the actual timer runs throughout.
+
+## Paired repeat
+
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+
+- Easy 375 × 667 — Median 16.7 → 16.7, mean 24.4 → 24.9, p95 50.0 → 66.7 (135 → 138 intervals)
+- Expert 390 × 844 — Median 50.0 → 66.6, mean 66.0 → 71.5, p95 183.3 → 183.3 (142 → 130 intervals)

@@ -11,3 +11,10 @@ RequestAnimationFrame intervals while playing the same seeded deal at 4× CPU sl
 
 - [Easy 375 × 667](easy-375.webp) — 33.3 → 50.0, 67.9 → 97.3, 216.5 → 316.6
 - [Expert 390 × 844](expert-390.webp) — 83.3 → 100.0, 164.1 → 236.1, 533.4 → 783.2
+
+## Paired repeat
+
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+
+- Easy 375 × 667 — Median 16.7 → 16.7, mean 25.9 → 28.8, p95 66.7 → 83.4 (165 → 163 intervals)
+- Expert 390 × 844 — Median 16.8 → 16.8, mean 62.6 → 63.6, p95 199.9 → 200.0 (303 → 283 intervals)
