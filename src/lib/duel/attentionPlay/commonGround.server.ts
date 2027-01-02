@@ -6,7 +6,7 @@
 import type { Level } from "@/lib/levels/levels";
 import { COMMON_GROUND_SEQUENCE, commonSymbol, type CommonGroundPuzzleData } from "../commonGround";
 import { COMMON_GROUND_LOOKALIKES } from "../commonGroundLookalikes.data";
-import { COMMON_GROUND_PLAY_LEVELS, COMMON_GROUND_REV_PLAY } from "./commonGround";
+import { commonGroundPlayLevels, COMMON_GROUND_REV_PLAY } from "./commonGround";
 
 const ALIKE = new Set(COMMON_GROUND_LOOKALIKES.flatMap(([a, b]) => [`${a},${b}`, `${b},${a}`]));
 
@@ -40,7 +40,7 @@ function facing(cards: readonly number[][], deck: number, want: number): number[
 }
 
 export function dealCommonGroundPlay(p: CommonGroundPuzzleData, level: Level): CommonGroundPuzzleData {
-  const { goal, order, fullByS, sizes, lookalikes } = COMMON_GROUND_PLAY_LEVELS[level];
+  const { goal, order, fullByS, sizes, lookalikes } = commonGroundPlayLevels()[level];
   if (p.order !== order) throw new Error(`Common Ground ${level}: dealt order ${p.order}, not ${order}`);
   return {
     ...p,

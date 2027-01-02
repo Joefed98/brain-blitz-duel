@@ -10,6 +10,7 @@
  *   bun scripts/roundtrip-200-check.ts            40 room seeds a level (~3 s)
  *   CHECKS_FULL=1 bun scripts/roundtrip-200-check.ts   300 room seeds a level
  */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { splitPuzzle } from "../src/lib/duel/secrets";
@@ -24,6 +25,9 @@ import {
   type RoundTripPuzzleData,
 } from "../src/lib/duel/roundTrip";
 import type { PuzzleData } from "../src/lib/duel/types";
+
+// The level pace (2 Jan 2027) has its own check (level-pace-check); this one keeps reading the deals it was written for.
+setDealPin("preLevelPace", true);
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 const SEEDS = FULL ? 300 : 40;

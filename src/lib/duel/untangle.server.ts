@@ -36,7 +36,8 @@ import {
   type UntanglePuzzleData,
 } from "./untangle";
 import { prePatternDec22Pinned } from "./patternDec22";
-import { untangleLevelOf, untangleMinPar, type UntangleLevelName } from "./untangleLevels";
+import { levelPaceLive } from "./levelPace";
+import { UNTANGLE_PACE_LEVELS, untangleLevelOf, untangleMinPar, type UntangleLevelName } from "./untangleLevels";
 
 type Pt = [number, number];
 
@@ -204,7 +205,9 @@ export function untangleLegalOrder(dots: readonly number[][], edges: readonly nu
  */
 export function generateUntangle(seed: number, levelName?: UntangleLevelName | null): UntanglePuzzleData {
   const legal = !prePatternDec22Pinned();
-  const level = untangleLevelOf(levelName);
+  const pace = legal && levelPaceLive();
+  const name = untangleLevelOf(levelName).name;
+  const level = pace ? UNTANGLE_PACE_LEVELS[name] : untangleLevelOf(name);
   const rng = seededRng(seed);
   const { n } = level;
   // untangleRev 2's Expert moves only as many beads as par needs, so the layout they came from proves it.

@@ -35,6 +35,7 @@
  *
  *   bun scripts/pattern-overhaul-gravity-check.ts
  */
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { Window } from "happy-dom";
@@ -367,7 +368,7 @@ const asV8 = (p: GravityPuzzleData): GravityPuzzleData => ({ ...p, gravityRev: 8
 {
   // The definition keeps the 90 s older stored rounds fall back to; screens before a deal show the dealt 120 s
   // (DEALT_CLOCK_MS, main's pattern for games whose dealt clock differs; tie-break-check reads the definition).
-  check(CATALOGUE_DATA.gravity.timeLimitMs === 90_000 && typeTimeLimitMs("gravity") === 90_000 && shownTimeLimitMs("gravity") === 120_000, "the Games page doesn't show the dealt 120 s, or the definition left 90 s");
+  check(CATALOGUE_DATA.gravity.timeLimitMs === 90_000 && typeTimeLimitMs("gravity") === 90_000 && shownTimeLimitMs("gravity") === LEVEL_PACE.gravity!.normal.timeS * 1000, "the Games page doesn't show the dealt clock (the level pace's, 2 Jan 2027), or the definition left 90 s");
   const live = withSeededRandom(5, () => generatePuzzle("gravity", { bankSeed: 5 })) as GravityPuzzleData;
   check(puzzleTimeLimitMs(live) === 120_000, "a live deal isn't 120 s");
   const classic = { type: "gravity", walls: [], starts: [0, 8, 72, 80], targets: [40, 41, 39, 31], minMoves: 5, solution: "UDLRU" } as unknown as GravityPuzzleData;

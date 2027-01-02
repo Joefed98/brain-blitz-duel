@@ -17,8 +17,7 @@ const OUT = "src/lib/duel/towerScatterBank.server.ts";
 const BANK_SIZE = 300;
 const SEED = 20261214;
 
-export function buildScatterBank(table: Uint8Array): string[] {
-  const expert = TOWER_SCATTER_LEVELS.find((l) => l.level === "expert")!;
+export function buildScatterBank(table: Uint8Array, expert = TOWER_SCATTER_LEVELS.find((l) => l.level === "expert")!, keep: (code: number) => boolean = () => true): string[] {
   const n = expert.discs;
   const rnd = seededRng(SEED);
   const seen = new Set<number>();
@@ -32,6 +31,7 @@ export function buildScatterBank(table: Uint8Array): string[] {
     seen.add(code);
     const min = table[code]!;
     if (min < expert.minMoves[0] || min > expert.minMoves[1]) continue;
+    if (!keep(code)) continue;
     // One shortest route: from each spread the first move (from, then to, in order) that steps one nearer.
     let at = code;
     let route = "";

@@ -17,6 +17,7 @@ import {
   puzzleTimeLimitMs,
   shownTimeLimitMs,
   typeTimeLimitMs,
+  puzzleInfo,
   usesArcadeClock,
 } from "../src/lib/duel/catalogue";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -52,7 +53,7 @@ for (const type of Object.keys(DEALT_CLOCK_MS)) check((ACTIVE_PUZZLE_TYPES as st
 {
   const { puzzleLimits } = await import("../src/lib/badges/badges.server");
   const limits = puzzleLimits();
-  for (const [type, ms] of Object.entries(DEALT_CLOCK_MS)) check(limits[type] === (usesArcadeClock(type as never) ? undefined : ms), `badge clocks: ${type} reads ${limits[type]} ms, dealt ${ms} ms`); // Spacewalk (22 Dec 2026) is the first arcade game listed; the badge clocks are the puzzles' only
+  for (const [type, ms] of Object.entries(DEALT_CLOCK_MS)) check(limits[type] === (puzzleInfo(type as never).category === "arcade" ? undefined : ms), `badge clocks: ${type} reads ${limits[type]} ms, dealt ${ms} ms`); // Spacewalk (22 Dec 2026) is the first arcade game listed; the badge clocks are the puzzles' only
   const settings = readFileSync("src/lib/duel/roomSettings.ts", "utf8");
   const avg = settings.slice(settings.indexOf("function averageLimitS"), settings.indexOf("export function estimateRoomMinutes"));
   check(/shownTimeLimitMs\(t\)/.test(avg) && !/timeLimitMs \?\?/.test(avg), "the room estimate reads shownTimeLimitMs (the dealt clock)");

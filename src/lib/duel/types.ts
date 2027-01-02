@@ -4185,7 +4185,7 @@ export interface FragilePuzzleData {
   type: "fragile";
   seed: number;
   /** 2 since 30 Dec 2026 (the kinder touch); a stored 1 replays as it was. */
-  fragileRev: 1 | 2;
+  fragileRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

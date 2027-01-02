@@ -5,7 +5,7 @@
  */
 import { cupsDealProblems, type CupsMove, type CupsPuzzleData, type CupsRound } from "../cups";
 import { randInt, shuffled } from "../random";
-import { CUPS_HEAT, CUPS_HEAT_CHARGE_SHARE, CUPS_HEAT_CLOCK_MS, CUPS_HEAT_LEVELS, CUPS_HEAT_NEED, CUPS_HEAT_SLOWEST_MS, CUPS_HEAT_SWAPS_MS, CUPS_HEATS, CUPS_REV_HEATS } from "./cupsHeats";
+import { CUPS_HEAT, CUPS_HEAT_CHARGE_SHARE, CUPS_HEAT_CLOCK_MS, cupsHeatLevels, CUPS_HEAT_NEED, CUPS_HEAT_SLOWEST_MS, CUPS_HEAT_SWAPS_MS, CUPS_HEATS, CUPS_REV_HEATS } from "./cupsHeats";
 import { CUPS_CLOSE_REV, CUPS_PLAY_STD, CUPS_REV_PLAY, cupsReach } from "./threeCups";
 
 function follow(round: CupsRound): CupsRound {
@@ -65,7 +65,7 @@ function dealHeat(cups: number, moves: number, fakes: number, doubles: number): 
 
 /** `cupsRev 3`: eight heats on a fixed beat (cupsHeats.ts), in place of the twelve rounds the older deal made. */
 export function dealCupsHeats(p: CupsPuzzleData): CupsPuzzleData {
-  const l = CUPS_HEAT_LEVELS[p.level ?? "normal"];
+  const l = cupsHeatLevels()[p.level ?? "normal"];
   const fakes = new Array<number>(CUPS_HEATS).fill(0);
   const heats = Array.from({ length: CUPS_HEATS - l.fakesFrom }, (_, i) => l.fakesFrom + i);
   // One fake a heat, and a second only once every heat that can has its first.
@@ -79,7 +79,7 @@ export function dealCupsHeats(p: CupsPuzzleData): CupsPuzzleData {
     timeLimitMs: CUPS_HEAT_CLOCK_MS,
     rounds,
     allowedErrors: CUPS_HEATS - CUPS_HEAT_NEED,
-    play: { fullPickMs: CUPS_PLAY_STD.fullPickMs, closeRev: CUPS_CLOSE_REV, heat: { ...CUPS_HEAT } },
+    play: { fullPickMs: CUPS_PLAY_STD.fullPickMs, closeRev: CUPS_CLOSE_REV, heat: { ...CUPS_HEAT, ...(l.pickMs ? { pickMs: l.pickMs } : {}) } },
   };
   const problems = cupsDealProblems(out);
   if (problems.length) throw new Error(`Three Cups deal broke its rules: ${problems.join("; ")}`);

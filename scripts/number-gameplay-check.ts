@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
 import { gradeAnswer } from "../src/lib/duel/generate.server";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { roundFinishOnce } from "../src/lib/duel/numberGameplay";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import type { Level } from "../src/lib/levels/levels";
@@ -26,6 +26,9 @@ import { numlineSection } from "./number-gameplay/numline";
 import { kakuroSection } from "./number-gameplay/kakuro";
 import { numpyramidSection } from "./number-gameplay/numpyramid";
 import { targetSection } from "./number-gameplay/target";
+
+// The level pace (2 Jan 2027) has its own check (level-pace-check); this one keeps reading the deals it was written for.
+setDealPin("preLevelPace", true);
 
 const SECTIONS: Readonly<Record<string, () => void | Promise<void>>> = {
   // Ballpark and Integer Pyramid stay on the stamps of 22 Dec 2026 here: ballparkRev 3 and depthRev 5 are puzzles-a-check's.

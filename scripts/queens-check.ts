@@ -15,6 +15,7 @@
  *     speed; no timeline, no clean bonus; unfinished capped at 130 and on the grid shape; random play near 0; guessing
  *     never pays (queens everywhere, a queen in every row at random, a row of queens per column…).
  */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { readFileSync } from "node:fs";
 import {
   QUEENS_CROSS,
@@ -43,6 +44,9 @@ import { gradeQueens } from "../src/lib/duel/standard/queens.server";
 import { encodeTimeline, type TimedDraft } from "../src/lib/duel/standard/timeline";
 import { seededRng } from "../src/lib/duel/seededRng";
 import { BANK_PATH, bankEntry } from "./queens-expert-bank";
+
+// The boards dealt before the level pace (2 Jan 2027); wide-boards-check proves the ones since.
+setDealPin("preLevelPace", true);
 
 const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
 let failures = 0;

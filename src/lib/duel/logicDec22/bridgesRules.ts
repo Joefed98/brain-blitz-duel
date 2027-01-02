@@ -30,6 +30,13 @@ export const REEF_LEVELS: Readonly<Record<LogicDec22Level, ReefLevel>> = {
   expert: { size: 8, islands: [18, 22], full: 2, partial: 1, parallel: false, openings: 2, person: [3, 24], timeLimitMs: 120_000, fullByS: 83 },
 };
 
+/** The level pace's boards (paceRev 1, 2 Jan 2027): Hard and Expert have fewer islands. `fullByS` here is only the time the proof allows a person-style solver; the round's clock and par are levelPace.data.ts's. */
+export const REEF_PACE_LEVELS: Readonly<Record<LogicDec22Level, ReefLevel>> = {
+  ...REEF_LEVELS,
+  hard: { size: 7, islands: [12, 14], full: 2, partial: 0, parallel: true, openings: 2, person: [1, 2], timeLimitMs: 120_000, fullByS: 51 },
+  expert: { size: 8, islands: [13, 15], full: 2, partial: 1, parallel: false, openings: 2, person: [1, 4], timeLimitMs: 120_000, fullByS: 65 },
+};
+
 /** A partial reef's length in squares. */
 export const PARTIAL_REEF = [3, 5] as const;
 

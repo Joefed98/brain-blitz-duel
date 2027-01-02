@@ -6,7 +6,7 @@
 import { activeDealPins } from "../dealEra";
 
 /** Switches none of these games read (Ball Tracker's old marble run, for the arcade checks; puzzlesA.ts), and puzzlesB.ts's, whose pin deals exactly these stamps. */
-const UNRELATED: readonly string[] = ["balltrackPreLogic", "prePuzzlesA", "prePuzzlesB"];
+const UNRELATED: readonly string[] = ["balltrackPreLogic", "prePuzzlesA", "prePuzzlesB", "preLevelPace"];
 
 /** True while new deals carry the agreed changes: no older era pinned. */
 export function logicDec22Live(): boolean {

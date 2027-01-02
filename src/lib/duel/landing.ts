@@ -92,7 +92,7 @@ export function replayLandingRun(puzzle: LandingPuzzleData, raw: string, observe
     ...r,
     landed: s.landings.length,
     pts: s.pts,
-    goal: landingLevelSpec(s.level).goal,
+    goal: landingLevelSpec(s.level, s.rev ?? 1).goal,
     fuelLanded: s.landings.filter((l) => l.fuel).length,
     close: s.close,
     diverted: s.diverts.length,

@@ -88,7 +88,8 @@ export async function onlyLocal(page: Page): Promise<void> {
 }
 
 let builtNames: Record<string, string> | null = null;
-function serverFnName(url: string): string {
+/** A server function's name from its URL, on the dev server or on the built one (staged-demos-serve.ts). */
+export function serverFnName(url: string): string {
   const id = url.split("/_serverFn/")[1]?.split("?")[0] ?? "";
   if (/^[0-9a-f]{64}$/.test(id)) return (builtNames ??= JSON.parse(readFileSync(FN_NAMES, "utf8")) as Record<string, string>)[id] ?? id;
   try {
@@ -238,6 +239,7 @@ export class Driver {
 
   /** Opens a fresh round of the example, up to its first live tick. A second call starts another run. */
   async open(): Promise<void> {
+    this.followed = -1; // a fresh round counts its ticks from the start
     const { page } = this;
     this.idle = false;
     // A thumb still down as a page goes is never felt on the next one.

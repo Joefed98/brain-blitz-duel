@@ -14,6 +14,7 @@
  */
 import { roomFor, timeDigits } from "./longRound";
 import type { Level } from "@/lib/levels/levels";
+import { levelPaceLive } from "./levelPace";
 
 /** The stamp: Ball Tracker as a Logic puzzle. Every btRev below it is the arcade marble run. */
 export const BT_REV_LOGIC = 11;
@@ -342,29 +343,34 @@ export function btlDealOf(p: { btRev?: number | undefined; level?: unknown; colo
 
 /* ------------------------------------------------------------------ the deal (pure: the caller supplies the randomness) */
 
+/** How many paddles a level-pace deal (paceRev 1, 2 Jan 2027) needs changed, drawn evenly from its level's list: more on Easy and Normal, fewer on Expert. */
+export const BTL_PACE_PAR: Readonly<Record<BtlLevel, readonly number[]>> = { easy: [1, 2], normal: [2, 3], hard: [3], expert: [3] };
+
 /**
  * One deal from a source of random numbers: a seeded solving start gives the marble order (every cup used), the shown
  * start is `par` distinct tap groups away, and the exact par (brute force) must be the level's. Null if `rand` never
  * finds one in `tries` (never seen; the caller tries again).
  */
-export function btlDeal(level: BtlLevel, rand: () => number, tries = 4000): (BtlDeal & { solution: number[] }) | null {
+export function btlDeal(level: BtlLevel, rand: () => number, tries = 4000, pars = levelPaceLive() ? BTL_PACE_PAR[level] : [BTL_BOARDS[level].par]): (BtlDeal & { solution: number[] }) | null {
   const b = BTL_BOARDS[level];
   const n = b.s.length;
   const groups = btlGroups(b);
+  // One number of changes takes no draw, so the deals before the level pace are unmoved.
+  const par = pars.length > 1 ? pars[Math.floor(rand() * pars.length)]! : pars[0]!;
   for (let t = 0; t < tries; t++) {
     const sol = Array.from({ length: n }, () => (rand() < 0.5 ? 0 : 1));
     const colours = btlSimulate(b, sol).map((r) => r.cup);
     if (new Set(colours).size !== b.cups.length) continue;
     const start = sol.slice();
     const picked: number[] = [];
-    while (picked.length < b.par) {
+    while (picked.length < par) {
       const g = groups[Math.floor(rand() * groups.length)]!;
       if (!picked.includes(g)) picked.push(g);
     }
     for (const g of picked) btlTap(b, start, g);
     const solved = btlSolve(b, start, colours);
-    if (!solved || solved.par !== b.par) continue;
-    return { level, colours, start, par: b.par, solution: solved.solution };
+    if (!solved || solved.par !== par) continue;
+    return { level, colours, start, par: par, solution: solved.solution };
   }
   return null;
 }
