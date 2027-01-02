@@ -7,6 +7,8 @@ Built 24 December 2026, now on ricoRev 10 (the bigger Captain), second pass the 
 
 ## Needs Joe's decision
 
+Items 1 and 2 were done on 2 January 2027 (ricoRev 12): see `../../arcade-difficulty-jan2027/ricochet-differences.md`.
+
 1. **In play the Captain is 65 to 71 px tall; signed, about 113.** He was 48 to 55 px before ricoRev 10
    (`../hero-size/README.md`). That is the largest body that leaves the climb playing the same; more needs wider gaps
    between the blades, so another game. In the finishes nothing can hit him, so he comes forward to 104 px.

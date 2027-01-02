@@ -1,9 +1,9 @@
 import { NINJA_INPUT_TAP, type MoonState } from "./ricochetNinja";
-import { moonRaceGameFor } from "./moonRace";
+import { MOON_REV_TALL, moonRaceGameFor } from "./moonRace";
 
-/** The race's intro still (ricoRev 9): two seconds up seed 1's tower, a leap off the first crouch under way. */
+/** The race's intro still (ricoRev 12): two seconds up seed 1's tower, a leap off the first crouch under way. */
 export function moonRaceIntroState(): MoonState {
-  const game = moonRaceGameFor("normal");
+  const game = moonRaceGameFor("normal", MOON_REV_TALL);
   let s = game.init(1);
   for (const t of [20, 60]) {
     while (s.tick < t) s = game.step(s, null);

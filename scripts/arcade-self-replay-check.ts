@@ -25,6 +25,7 @@ import { chargebank4DealSeed } from "@/lib/duel/chargebank4Deal.server";
 import { cb4Checkpoint } from "@/lib/arcade/chargebank4";
 import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
 import { moon11DealSeed } from "@/lib/duel/moonDeal11.server";
+import { moon12DealSeed } from "@/lib/duel/moonDeal12.server";
 import { onebolt2DealSeed } from "@/lib/duel/oneboltDeal2.server";
 import { swallow2DealSeed } from "@/lib/duel/swallowDeal2.server";
 import { swing23DealSeed } from "@/lib/duel/swingDeal23.server";
@@ -2015,6 +2016,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `wavefront/v20/${lv}`, game: wavefrontGameFor(20, lv), checkpoint: wavCheckpoint, mode: "events" as const, rate: 300, encode: encodeWavefrontRun, replay: (seed: number, raw: string) => replayWavefrontRun(seed, raw, 20, lv) })),
   // Slipstream slipstreamRev 4.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `slipstream/v4-${level}`, game: slipstreamGameFor(level, 4), checkpoint: slipstreamCheckpoint, mode: "events" as const, rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, level, 4) })),
+  // Moon Climb ricoRev 12.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `ricochet/tall-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level, 12), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 12, level), seedFor: (n: number) => moon12DealSeed(n, level) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

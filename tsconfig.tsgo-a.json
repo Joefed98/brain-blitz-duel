@@ -1,1 +1,0 @@
-{"extends":"/home/user/w-a/tsconfig.json","compilerOptions":{"noEmit":true,"paths":{"@/*":["/home/user/w-a/src/*"]}},"include":["/home/user/w-a/src/**/*.ts","/home/user/w-a/src/**/*.tsx"],"files":["/home/user/w-a/scripts/arcade-difficulty/second/slipstream.ts"]}

@@ -459,10 +459,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),
   ch("swing", "Vine time", "Catch 24 new vines in a row without a fall.", "C", "streak", false, all(f("streakBlocks", "gte", 3))),
   ch("swing", "King of the swingers", "Cross the line on Expert.", "E", "maxout", false, all(f("permille", "gte", 1000))),
-  // Moon Climb (ricochet; the race, ricoRev 9, 22 Dec 2026): Normal's summit is 190 m, Hard's 200 m.
-  ch("ricochet", "Moonlit summit", "Climb to the summit, 190 m up.", "C", "fullset", false, all(f("metres", "gte", 190)), "ricochet.scroll-keeper"),
+  // Moon Climb (ricochet; the 90 second race, ricoRev 12, 2 Jan 2027): Normal's summit is 525 m, Hard's 490 m.
+  ch("ricochet", "Moonlit summit", "Climb to the summit, 525 m up.", "C", "fullset", false, all(f("metres", "gte", 525)), "ricochet.scroll-keeper"),
   ch("ricochet", "Lantern lift", "Ride three sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 3))),
-  ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 200))),
+  ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 490))),
   // High Rise (skyline; the pairs, skylineRev 15, 22 Dec 2026): five a floor, 200 at 40. Every Normal deal has six pairs or more.
   ch("skyline", "Topping out", "Build all 40 floors.", "C", "fullset", false, all(f("blocks", "gte", 40)), "skyline.gold"),
   ch("skyline", "Thirty perfect", "Make 30 perfect drops.", "C", "target", false, all(f("perfects", "gte", 30)), "skyline.perfects"),

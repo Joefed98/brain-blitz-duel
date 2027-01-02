@@ -2,10 +2,11 @@ import { retroDeal } from "./retroDeals.server";
 import { checkOverride } from "@/lib/checkOverride";
 import { dealPinned, setDealPin, type DealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
-import { MOON_REV_FLIP, MOON_REV_HERO, MOON_REV_RACE, moonRaceLevelOf } from "@/lib/arcade/moonRace";
+import { MOON_REV_FLIP, MOON_REV_HERO, MOON_REV_RACE, MOON_REV_TALL, moonRaceLevelOf } from "@/lib/arcade/moonRace";
 import { moonDealSeedV9 } from "./moonDealV9.server";
 import { moonDealSeedV10 } from "./moonDealV10.server";
 import { moon11DealSeed } from "./moonDeal11.server";
+import { moon12DealSeed } from "./moonDeal12.server";
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { bastionDealSeedV8 } from "./bastionDealV8.server";
@@ -181,6 +182,7 @@ import { frLevelOf } from "@/lib/arcade/flipRaceLevels";
 import { swerveDealV6 } from "./swerveDealV6.server";
 import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
+import { MOON_TALL_TIME_MS } from "./types";
 import type {
   BinTossPuzzleData,
   BullseyePuzzleData,
@@ -594,7 +596,9 @@ export function generateRicochet(level?: Level): RicoPuzzleData {
       ? { type: "ricochet", seed: moonDealSeedV9(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_RACE }
       : dealPinned("actionPreFeel")
         ? { type: "ricochet", seed: moonDealSeedV10(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_HERO }
-        : { type: "ricochet", seed: moon11DealSeed(arcadeSeed(), moonRaceLevelOf(level)), ricoRev: MOON_REV_FLIP }; // 30 Dec 2026: the second jump that flips
+        : dealPinned("arcadePreDifficulty")
+          ? { type: "ricochet", seed: moon11DealSeed(arcadeSeed(), moonRaceLevelOf(level)), ricoRev: MOON_REV_FLIP } // 30 Dec 2026: the second jump that flips
+          : { type: "ricochet", seed: moon12DealSeed(arcadeSeed(), moonRaceLevelOf(level)), ricoRev: MOON_REV_TALL, timeLimitMs: MOON_TALL_TIME_MS }; // 2 Jan 2027: the 90 second climb at the signed sizes
   const seed = arcadeSeed();
   const ricoRev = dealPinned("ricoPreBig") ? MOON_REV : dealPinned("ricoPreMid") ? MOON_BIG_REV : dealPinned("ricoPreOvercharge") ? MOON_MID_REV : dealPinned("ricoPreVines") ? MOON_OC_REV : dealPinned("ricoPreGestures") ? 7 : MOON_GESTURE_REV;
   // Verify the resolved difficulty before the room receives its seed. Only

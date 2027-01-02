@@ -1,26 +1,23 @@
 /**
  * arcade-standard-check's entry for `ricochet` (Moon Climb, ricoRev 9, the race to the summit, Action; docs/arcade-standard/ricochet.md
- * "ricoRev 9"). Perfect runs are the planner's (moon-race-oracle.ts) through the server's grade on dealt seeds at every
+ * "ricoRev 9"; ricoRev 12 since 2 Jan 2027, the taller tower on a 90 second clock). Perfect runs are the planner's (moon-race-oracle.ts) through the server's grade on dealt seeds at every
  * level; the core is the height climbed on a straight line, under 150 short of the summit and 150 at it; speed 50 for a
  * finish, all of it at the level's target, none at the buzzer. The older stamps' entries (ricoRev 6 and 8) are proved
  * beside it (scripts/arcade-standard-archive/ricochet.ts, release-standard.ts).
  */
 import { feelPerfect } from "../feel-standard";
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
-import { MOON_RACE_LEVELS, MOON_RACE_LEVELS_LIST, MOON_REV_FLIP, moonRaceGameFor, moonRaceInit, moonRaceStdParts, type MoonRaceState } from "../../src/lib/arcade/moonRace";
-import { moonDeal, moonGameFor, MOON_GESTURE_REV, NINJA_RUN_TICKS } from "../../src/lib/arcade/ricochetNinja";
-import { MOON_V10_DEAL } from "../../src/lib/duel/moonDealV10.server";
-import { moonRaceProof } from "../moon-race-deal";
-import { moonRacePlan } from "../moon-race-oracle";
+import { MOON_REV_TALL, MOON_TALL_LEVELS, MOON_TALL_TICKS, moonRaceGameFor, moonRaceInit, moonRaceStdParts, type MoonRaceState } from "../../src/lib/arcade/moonRace";
+import { moonDeal, moonGameFor, MOON_GESTURE_REV } from "../../src/lib/arcade/ricochetNinja";
 import type { StdEntry } from "./entry";
 
 const spec = ARCADE_STANDARD.ricochet!.spec!;
 const rec = (s: MoonRaceState) => Object.fromEntries(moonRaceStdParts(s).map((p) => [p.key, p.points]));
 const maxes = (s: MoonRaceState) => Object.fromEntries(moonRaceStdParts(s).map((p) => [p.key, p.max]));
-const cfg = MOON_RACE_LEVELS.normal;
+const cfg = MOON_TALL_LEVELS.normal;
 /** Normal's tower climbed to `px`, or (the whole summit) topped at `tick`. */
-const climbed = (px: number, tick = NINJA_RUN_TICKS): MoonRaceState => {
-  const s = moonRaceInit(1, "normal", MOON_REV_FLIP);
+const climbed = (px: number, tick = MOON_TALL_TICKS): MoonRaceState => {
+  const s = moonRaceInit(1, "normal", MOON_REV_TALL);
   const at = Math.min(px, cfg.summit);
   return { ...s, acted: 1, best: s.best + at * 256, tick, ended: at === cfg.summit ? 2 : 1 };
 };
@@ -28,14 +25,14 @@ const climbed = (px: number, tick = NINJA_RUN_TICKS): MoonRaceState => {
 export const entry: StdEntry = {
   type: "ricochet",
   field: "ricoRev",
-  rev: MOON_REV_FLIP,
-  before: 10,
+  rev: MOON_REV_TALL,
+  before: 11,
   parts: spec.parts,
   spec,
   liveSpec: true,
-  perfect: () => feelPerfect("ricochet", MOON_REV_FLIP, "moon11"),
-  played: () => [{ label: "a tap that won nothing", score: moonRaceGameFor("normal", MOON_REV_FLIP).score(climbed(0)), want: 1 }],
-  idle: () => [{ label: "an untouched init(12)", score: moonRaceGameFor("normal", MOON_REV_FLIP).score(moonRaceInit(12, "normal", MOON_REV_FLIP)) }],
+  perfect: () => feelPerfect("ricochet", MOON_REV_TALL, "moon12"),
+  played: () => [{ label: "a tap that won nothing", score: moonRaceGameFor("normal", MOON_REV_TALL).score(climbed(0)), want: 1 }],
+  idle: () => [{ label: "an untouched init(12)", score: moonRaceGameFor("normal", MOON_REV_TALL).score(moonRaceInit(12, "normal", MOON_REV_TALL)) }],
   help: { terms: ["summit", "highest point"] },
   core: { fullAt: cfg.summit, at: (v: number) => climbed(v), parts: (s: MoonRaceState) => moonRaceStdParts(s) },
   extra(ok) {

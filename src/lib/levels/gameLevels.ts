@@ -867,15 +867,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { reachPx: 138, movingVines: 6, narrowPx: 64, chase: "first vine", chasePx100: 195, targetS: 3200 / 60 } },
     },
   },
-  // Moon Climb (ricoRev 9 to 11, the race; docs/arcade-standard/ricochet.md "ricoRev 9" and "ricoRev 11"): the sim reads the stored
-  // level (moonRace.ts MOON_RACE_LEVELS, mirrored; moon-race-check holds them equal): the summit, the time for all the
-  // speed points, the least gap between blades (px), the share of the wall patches' weight that is ice (Normal 1 in 3 of
-  // ice, moss and vines), the knock-down and the lanterns in a chain. Normal: 190 m, 34 s, 230 px, 4.5 m, one lantern.
+  // Moon Climb (ricoRev 12, the 90 second race; docs/arcade-standard/ricochet.md "ricoRev 12"): the sim reads the stored
+  // level (moonRace.ts MOON_TALL_LEVELS, mirrored; moon-race-check holds them equal): the summit, the time for all the
+  // speed points, the least gap between blades at the top (px), the share of the wall patches' weight that is ice (Normal 1 in 3 of
+  // ice, moss and vines), the knock-down and the lanterns in a chain. Normal: 525 m, 73 s, 330 px, 4 m, one lantern.
   ricochet: {
     levels: {
-      easy: { settings: { summitM: 150, targetS: 30, bladeGapPx: 360, ice: 0.17, knockM: 3, lanterns: 1 } },
-      hard: { settings: { summitM: 200, targetS: 36, bladeGapPx: 180, ice: 0.5, knockM: 5.5, lanterns: 2 } },
-      expert: { settings: { summitM: 210, targetS: 38, bladeGapPx: 150, ice: 0.5, knockM: 6, lanterns: 2 } },
+      easy: { settings: { summitM: 550, targetS: 4400 / 60, bladeGapPx: 420, ice: 0.17, knockM: 3, lanterns: 1 } },
+      hard: { settings: { summitM: 490, targetS: 4400 / 60, bladeGapPx: 240, ice: 0.5, knockM: 5, lanterns: 1 } },
+      expert: { settings: { summitM: 480, targetS: 4400 / 60, bladeGapPx: 210, ice: 0.5, knockM: 6, lanterns: 2 } },
     },
   },
   // Orbit (orbitRev 20, the race to the sun, 22 Dec 2026; docs/arcade-standard/orbit.md "orbitRev 20"): the sim reads the

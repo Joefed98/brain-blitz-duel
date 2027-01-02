@@ -2595,9 +2595,13 @@ export interface RicoPuzzleData {
   type: "ricochet";
   /** Lays out the whole shaft of spikes (or, on ricoRev 2, the whole tower) — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts; 11 = the double jump that flips, 30 Dec 2026); absent = the original ball-and-spikes shaft. */
+  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts; 11 = the double jump that flips, 30 Dec 2026; 12 = the 90 second climb at the signed sizes, 2 Jan 2027); absent = the original ball-and-spikes shaft. */
   ricoRev?: number;
+  /** ricoRev 12: the round's own clock; absent, 63 s. */
+  timeLimitMs?: number;
 }
+/** ricoRev 12's: the 90 s climb + 3 s. */
+export const MOON_TALL_TIME_MS = 93_000;
 
 /* =================== Breaker / Rally / Steady ============================ */
 

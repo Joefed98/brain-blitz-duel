@@ -4,8 +4,8 @@
  * dealt towers and plays the archive's perfect run. Never closer than GAP ticks between two inputs: a thumb's pace.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { MODE_CLING, MODE_FLIGHT, MODE_RIDE, NINJA_INPUT_TAP, NINJA_RUN_TICKS } from "../src/lib/arcade/ricochetNinja";
-import { MOON_REV_RACE, moonRaceInit, moonRaceStep, moonRaceSurface, SURF_VINE, type MoonRaceLevel, type MoonRaceState } from "../src/lib/arcade/moonRace";
+import { MODE_CLING, MODE_FLIGHT, MODE_RIDE, NINJA_INPUT_TAP } from "../src/lib/arcade/ricochetNinja";
+import { MOON_REV_RACE, moonRaceInit, moonRaceStep, moonRaceSurface, moonRaceTicks, MOON_REV_TALL, SURF_VINE, type MoonRaceLevel, type MoonRaceState } from "../src/lib/arcade/moonRace";
 
 /** Ticks between a press and its release, and from a release to the next press, at least. */
 export const PRESS = 4;
@@ -31,6 +31,21 @@ function play(n: Node, events: ArcadeInputEvent[]): Node | null {
   }
   return { s, free: last + GAP, from: n, events };
 }
+/** Waits on a wall; on the tall tower a few longer ones too, to let a star go by. */
+const WAITS = [0, 4, 9, 15, 24] as const, WAITS_TALL = [0, 4, 9, 15, 24, 36, 50] as const;
+/** The `keep` furthest ahead, but never more than four from the same stretch of the same wall, so one dead end can't fill the list. */
+function spread(nodes: readonly Node[], keep: number): Node[] {
+  const from = new Map<string, number>();
+  const out: Node[] = [];
+  for (const n of nodes) {
+    const k = `${n.s.wall}:${n.s.ledge}:${n.s.y >> 14}`;
+    const had = from.get(k) ?? 0;
+    if (had >= 4) continue;
+    from.set(k, had + 1);
+    if (out.push(n) >= keep) break;
+  }
+  return out;
+}
 function moves(n: Node): ArcadeInputEvent[][] {
   const out: ArcadeInputEvent[][] = [];
   const t0 = Math.max(n.s.tick + 1, n.free);
@@ -47,7 +62,7 @@ function moves(n: Node): ArcadeInputEvent[][] {
     }
     return out;
   }
-  for (const w of [0, 4, 9, 15, 24]) for (const d of [0, 8, 12, 16]) out.push(d ? [...tap(t0 + w), ...tap(t0 + w + d)] : tap(t0 + w));
+  for (const w of (n.s.rev ?? 0) >= MOON_REV_TALL ? WAITS_TALL : WAITS) for (const d of [0, 8, 12, 16]) out.push(d ? [...tap(t0 + w), ...tap(t0 + w + d)] : tap(t0 + w));
   return out;
 }
 
@@ -59,12 +74,15 @@ export interface MoonRacePlan {
 export function moonRacePlan(seed: number, level: MoonRaceLevel, keep = 60, from = 12, rev = MOON_REV_RACE): MoonRacePlan {
   let beam: Node[] = [{ s: moonRaceInit(seed, level, rev), free: from, from: null, events: [] }];
   let best: Node | null = null;
-  for (let g = 0; g < 160 && beam.length; g++) {
+  // ricoRev 12's tower is nearly three times as tall, and its leaps a fifth longer.
+  const tall = rev >= MOON_REV_TALL;
+  const pace = tall ? 1260 : 1050;
+  for (let g = 0; g < (tall ? 320 : 160) && beam.length; g++) {
     const next = new Map<string, Node>();
     for (const n of beam)
       for (const m of moves(n)) {
         const c = play(n, m);
-        if (!c || c.s.tick >= (best?.s.tick ?? NINJA_RUN_TICKS)) continue;
+        if (!c || c.s.tick >= (best?.s.tick ?? moonRaceTicks(rev))) continue;
         if (c.s.ended === 2) {
           best = c;
           continue;
@@ -75,7 +93,8 @@ export function moonRacePlan(seed: number, level: MoonRaceLevel, keep = 60, from
         if (!was || c.s.tick < was.s.tick) next.set(key, c);
       }
     // The pace a clean climb holds is about 4 px a tick: keep the positions furthest ahead of it.
-    beam = [...next.values()].sort((a, b) => b.s.y - b.s.tick * 1050 - (a.s.y - a.s.tick * 1050) || a.s.tick - b.s.tick).slice(0, keep);
+    const order = [...next.values()].sort((a, b) => b.s.y - b.s.tick * pace - (a.s.y - a.s.tick * pace) || a.s.tick - b.s.tick);
+    beam = tall ? spread(order, keep) : order.slice(0, keep);
   }
   const events: ArcadeInputEvent[] = [];
   for (let n: Node | null = best; n; n = n.from) events.unshift(...n.events);

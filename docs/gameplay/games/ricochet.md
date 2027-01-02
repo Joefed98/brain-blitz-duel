@@ -12,7 +12,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Objective
 
-**Agreed** · Race rivals to the summit of a moonlit temple in 60 seconds. Everyone starts together on the same seeded tower. A fixed summit replaces the endless climb. Players can see who is ahead and chase a rival through the final jumps.
+**Agreed** · Race rivals to the summit of a moonlit temple in 90 seconds (60 before ricoRev 12, 2 January 2027). Everyone starts together on the same seeded tower. A fixed summit replaces the endless climb. Players can see who is ahead and chase a rival through the final jumps.
 
 ## Keep
 

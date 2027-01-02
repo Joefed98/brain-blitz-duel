@@ -80,9 +80,14 @@ export async function buildFeelDeal(d: FeelDeal): Promise<void> {
     console.log(JSON.stringify(rows));
     return;
   }
-  const parts = await Promise.all(Array.from({ length: WORKERS }, async (_, w) => {
-    const p = Bun.spawn(["bun", d.script, `--part=${w}`], { stdout: "pipe", stderr: "inherit" });
-    return JSON.parse((await new Response(p.stdout).text()).trim().split("\n").pop()!) as Record<Level, { n: number; seed: number; log: number[] | null }[]>;
+  // FEEL_JOBS: how many of the workers run at once (the same seeds and the same file whatever it is).
+  const jobs = Math.max(1, Math.min(WORKERS, Number(process.env["FEEL_JOBS"]) || WORKERS));
+  const parts: Record<Level, { n: number; seed: number; log: number[] | null }[]>[] = [];
+  await Promise.all(Array.from({ length: jobs }, async (_, j) => {
+    for (let w = j; w < WORKERS; w += jobs) {
+      const p = Bun.spawn(["bun", d.script, `--part=${w}`], { stdout: "pipe", stderr: "inherit" });
+      parts[w] = JSON.parse((await new Response(p.stdout).text()).trim().split("\n").pop()!) as Record<Level, { n: number; seed: number; log: number[] | null }[]>;
+    }
   }));
   const witness = {} as Record<Level, Witness[]>;
   const dropped = {} as Record<Level, number>;
