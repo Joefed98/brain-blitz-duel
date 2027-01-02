@@ -3,7 +3,7 @@
  * its own settings (oneboltLevels.ts, the table the sim reads): the robots on one line, a ring round each dome (half of it
  * heavy where it is steel, an arrow where the steel turns) and the posts. Colours only through design tokens.
  */
-import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
+import { ONEBOLT3_LEVELS } from "@/lib/arcade/oneboltLevels";
 import type { Level } from "@/lib/levels/levels";
 
 export interface OneboltPictureProps {
@@ -12,7 +12,7 @@ export interface OneboltPictureProps {
 }
 
 export function OneboltPicture({ level, size }: OneboltPictureProps) {
-  const lv = ONEBOLT_LEVELS[level];
+  const lv = ONEBOLT3_LEVELS[level];
   const n = lv.halls[lv.halls.length - 1]!;
   const W = 180;
   const H = size === "l" ? 112 : 80;
@@ -40,7 +40,7 @@ export function OneboltPicture({ level, size }: OneboltPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function oneboltWords(level: Level): string {
-  const lv = ONEBOLT_LEVELS[level];
+  const lv = ONEBOLT3_LEVELS[level];
   const n = lv.halls.reduce((a, b) => a + b, 0);
   return `${n} robots, ${lv.halls.length} halls${lv.steel ? (lv.steelTurn ? ", turning steel" : ", half-steel domes") : ""}`;
 }

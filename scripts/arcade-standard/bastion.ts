@@ -14,8 +14,8 @@
  * 22 Dec 2026 (the agreed gameplay changes): the entry follows bastionRev 8, River Valley; bastionRev 7's proofs stay in
  * `extra`.
  */
-import { BASTION_REV_PARTS } from "../../src/lib/arcade/bastionValley";
-import { BASTION_STD_SPEC_V9 } from "../../src/lib/arcade/bastionValley";
+import { BASTION_REV_ARMOUR, BASTION_REV_PARTS } from "../../src/lib/arcade/bastionValley";
+import { BASTION_STD_SPEC_V10 } from "../../src/lib/arcade/bastionValley";
 import { feelPerfect } from "../feel-standard";
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
@@ -83,12 +83,12 @@ function riverRun(seed: number, events: ArcadeInputEvent[], label: string, level
 export const entry: StdEntry = {
   type: "bastion",
   field: "bastionRev",
-  rev: BASTION_REV_PARTS,
-  before: BASTION_REV_VALLEY,
-  parts: BASTION_STD_SPEC_V9.normal.parts,
+  rev: BASTION_REV_ARMOUR,
+  before: BASTION_REV_PARTS,
+  parts: BASTION_STD_SPEC_V10.normal.parts,
   spec: ARCADE_STANDARD.bastion!.spec!,
   liveSpec: true,
-  perfect: () => feelPerfect("bastion", BASTION_REV_PARTS, "bastion9"),
+  perfect: () => feelPerfect("bastion", BASTION_REV_ARMOUR, "bastion10"),
   played: () => {
     const events: ArcadeInputEvent[] = [];
     recordInput(events, { t: 5, k: BT2_INPUT_AIM, a: 195, b: 400, c: 1, d: 0 }, BT2_INPUT_RANGES);
@@ -96,7 +96,7 @@ export const entry: StdEntry = {
   },
   idle: () => [riverRun(32, [], "no input at all")],
   help: { terms: ["armour", "five waves"] },
-  core: { fullAt: valleyArmour("normal"), at: (v) => river({ destroyedHp: v }), parts: valleyParts },
+  core: { fullAt: valleyArmour("normal", BASTION_REV_ARMOUR), at: (v) => river({ rev: BASTION_REV_ARMOUR, destroyedHp: v }), parts: valleyParts },
   older: () => bastionStdParts(bastionGame.init(5) as unknown as BastionTankState) === null,
   extra(ok) {
     // bastionRev 8: the base's health scores only once all five waves are survived; disables and fast reloads never do.

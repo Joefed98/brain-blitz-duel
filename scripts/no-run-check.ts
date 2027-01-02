@@ -118,8 +118,8 @@ for (const raw of ["5|0||600|", "5|5||0|", "5|0||0|60:1"]) {
 ok(GAMES.length > 50, `every arcade-engine game is covered (${GAMES.length})`);
 ok(wasFlagged.size > 40, `older rounds of ${wasFlagged.size} games still flag an empty answer`);
 ok(idleScored.size > 0, "some games' replays score with nobody playing");
-// Slipstream since 31 Dec 2026: Downhill's race (downhillRev 5) no longer reaches the finish with nobody playing.
-ok(idleWon.has("tilt") && idleFinished.has("slipstream"), "some games' replays win or finish with nobody playing");
+// Curl Champ since 2 Jan 2027: Slipstream's longer race (slipstreamRev 4) no longer reaches the finish with nobody playing.
+ok(idleWon.has("tilt") && idleFinished.has("curling"), "some games' replays win or finish with nobody playing");
 
 // A puzzle is no arcade round, and an older era deals without the stamp.
 ok(!("noRunZero" in generatePuzzle("sudoku", { unblockRow: null, bankSeed: 101 })), "a puzzle carries no stamp");

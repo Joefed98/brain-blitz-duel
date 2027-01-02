@@ -283,6 +283,8 @@ const GAMES: { type: string; rev: number; deals: Readonly<Record<ActionLevel, re
 ];
 // Since 1 Jan 2027 rooms deal Roofbound's lava sprint (flipRev 19, flip-race-check): flipRev 18 is read on the deal before it.
 setDealPin("flipPreRace", true);
+// Since 2 Jan 2027 (the difficulty pass) rooms deal newer stamps of some of these: each one here is read on the deal before it.
+setDealPin("arcadePreDifficulty", true);
 const PART = /^--part=(\d+)\/(\d+)$/.exec(process.argv[2] ?? "");
 for (const [i, g] of GAMES.entries()) {
   if (PART && i % Number(PART[2]) !== Number(PART[1]) - 1) continue;

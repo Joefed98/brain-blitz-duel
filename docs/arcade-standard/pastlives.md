@@ -1,7 +1,29 @@
 # Past Lives on the arcade scoring standard
 
-Live stamp: **`pastRev` 2** (30 Dec 2026; see "Rev 2" below). Rounds stamped `pastRev` 1 (27 Dec 2026, born on the standard) replay
-and score as they always did.
+Live stamp: **`pastRev` 3** (2 Jan 2027; see "Rev 3" below). Rounds stamped `pastRev` 2 (30 Dec 2026, "Rev 2") and 1 (27 Dec 2026, born
+on the standard) replay and score as they always did.
+
+## Rev 3 (shields that pay, 2 Jan 2027: what is dealt)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). A master finished every life, yet scored no more than a good player: the cells
+paid 150 for anyone who finished, and lives and shields were too few on the upper levels for most runs to finish at all.
+**`pastRev` 3** (`PAST_LEVELS_V3`) keeps the decks, the running, the ghosts and the touch rules:
+
+| Part | Max | How |
+|---|---|---|
+| Cells (core) | 110 | an even share for every cell of every life |
+| Shields | 50 | finish the last life with four shields left on Easy, three on the rest, for all of it; an even share below that |
+| Speed | 40 | finish the last life quickly; nothing from the second figure below |
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Lives to run | 9 | 10 | 10 | 10 |
+| Shields | 5 | 4 | 5 | 4 |
+| Full Speed by / none from | 40 / 60 s | 45 / 60 s | 50 / 60 s | 45 / 72 s |
+
+- **The deal** is pastRev 2's less the seeds a player who only stops for every ghost takes to 190 (`PAST_LEFT_OUT_V3`: 4 on Easy, 1 on
+  Normal, 8 on Hard). Every one left is proved at 200 through the server's grade (`arcade-difficulty-check pastlives --full`).
+- `arcadePreDifficulty` deals pastRev 2. Rounds on the stamps before replay and grade as before.
 
 **Past Lives** (`pastlives`; Action) is a run of short lives on one deck. Every life you finish runs again beside you as a
 ghost, step for step as you ran it, so the maze you dodge is the one you drew. Built from Joe's pick of the December idea

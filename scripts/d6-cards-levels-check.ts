@@ -121,9 +121,9 @@ console.log("1. The rules: the lever and figures, the registry, no hints on Hard
     const fhS = reg.fivehands!.levels[l]!.settings;
     check(fhS.guide === (l === "easy" ? "marked squares" : "none") && fhS.seconds === FH_DRAFT_SECONDS[l], `fivehands ${l}: the registry's guidance and clock match the sim`);
     const fcS = reg.freecell!.levels[l]!.settings;
-    check(fcS.cells === FC.FC_LEVEL_RULES_V6[l].cells && fcS.cards === 4 * FC.FC_LEVEL_RULES_V6[l].topRank && fcS.speedFullS === FC.FC_LEVEL_RULES_V6[l].speedFullS, `freecell ${l}: the registry's cells, cards and speed match the sim`);
+    check(fcS.cells === FC.FC_V9_TABLE[l].cells && fcS.cards === 4 * FC.FC_V9_TABLE[l].topRank && fcS.speedFullS === FC.FC_V9_SPEED_S[l][0], `freecell ${l}: the registry's cells, cards and speed match the sim`);
     const tpS = reg.tripeaks!.levels[l]!.settings;
-    check(tpS.seconds === TP.TP_LEVEL_RULES_V4[l].seconds && tpS.stockTurns === TP.TP_LEVEL_RULES_V4[l].stockTurns && tpS.speedFullS === undefined && tpS.glow === TP.TP_LEVEL_RULES_V4[l].glow, `tripeaks ${l}: the registry's clock, stock and glow match the sim`);
+    check(tpS.seconds === TP.SUMMIT9_SECONDS[l] && tpS.stockTurns === TP.TP_LEVEL_RULES_V4[l].stockTurns && tpS.speedFullS === undefined && tpS.glow === TP.TP_LEVEL_RULES_V4[l].glow, `tripeaks ${l}: the registry's clock, stock and glow match the sim`);
   }
 }
 
@@ -258,7 +258,7 @@ console.log("5. Mahjong mahjongRev 3: tiles in the stack, the layouts on the sam
     check((minW * 375) / MJ.MAHJONG_WORLD_W >= 36, `mahjong ${l}: tiles at least 36 px wide on a 375 px phone (${((minW * 375) / MJ.MAHJONG_WORLD_W).toFixed(1)} px)`);
     const reg2 = reg.mahjong!.levels[l]!.settings;
     const now = MJ.MAHJONG_TWO_RULES[l]; // Changed 26 Dec 2026 (routine consequence of mahjongRev 7): MAHJONG_BRIDGE_RULES before
-    check(reg2.tiles === MJ.MAHJONG_TWO_TILES && reg2.quads === now.quads && reg2.bridges === MJ.MAHJONG_TWO_STACKS[0]!.rows.length && reg2.speedFullS === now.speedFullS && reg2.seconds === MJ.MAHJONG_TWO_SECONDS, `mahjong ${l}: the registry mirrors the sim`);
+    check(reg2.tiles === MJ.MAHJONG_TWO_TILES && reg2.quads === now.quads && reg2.bridges === MJ.MAHJONG_TWO_STACKS[0]!.rows.length && reg2.speedFullS === MJ.MAHJONG_CLOCKS[l].speedFullS && reg2.seconds === MJ.MAHJONG_CLOCKS[l].seconds, `mahjong ${l}: the registry mirrors the sim`);
     check((r.hintLimit === 0) === (l !== "easy") && MJ.mahjongLevelGame(l, MJ.MAHJONG_REV_LEVELS).init(5).face.length === lay.tiles, `mahjong ${l}: ${l === "easy" ? "free hints" : "no hints"}, the board dealt on its layout`);
     if (l !== "easy") check(run(MJ.mahjongLevelGame(l, MJ.MAHJONG_REV_LEVELS), 5, [mv(MJ.MAHJONG_INPUT_BUTTON, MJ.MAHJONG_BUTTON_HINT)]).hints === 0, `mahjong ${l}: a hint input counts nothing`);
     for (let n = 0; n < 6; n++) {

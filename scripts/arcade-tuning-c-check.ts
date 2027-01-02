@@ -19,6 +19,7 @@
  *   bun scripts/arcade-tuning-c-check.ts          (TUNING_C_ONLY=matchup,tilt,…)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { TILT_REV_TIMED } from "../src/lib/arcade/tiltPlates";
 import { SWING_REV_FOREST } from "../src/lib/arcade/grapplerRace";
 import { stdHelpLines } from "../src/lib/arcade/arcadeStandard";
 import { hasScorePart } from "../src/lib/duel/scoreList";
@@ -55,7 +56,7 @@ import { hoverGameFor, HOVER_BAND_CURVE, HOVER_REV_BAND, HOVER_REV_TALL, HOVER_R
 import { inkBridgeGameFor, INK_BAND_CURVE, INK_REV_BAND, INK_REV_SPREAD, INK_REV_STRICT, INK_REV_TUNEC, INK_V6_BAND_CURVE } from "../src/lib/arcade/inkBridge";
 import { flipGameFor, flipWarpAmp, FLIP_BAND_CURVE, FLIP_REV, FLIP_REV_BAND, FLIP_REV_TUNEC, FLIP_V4_BAND_CURVE, FLIP_WARP_FROM_V4 } from "../src/lib/arcade/flip";
 import { beatGameFor, BEAT_BAND_CURVE, BEAT_REV_BAND, BEAT_REV_TUNEC, BEAT_REV_TUNEF, BEAT_STD_SPEC, BEAT_V4_BAND_CURVE } from "../src/lib/arcade/beat";
-import { BEAT_SONG_STD } from "../src/lib/arcade/beatSong";
+import { BEAT_BUILD_STD } from "../src/lib/arcade/beatSong";
 import { SWING_REV_HERO } from "../src/lib/arcade/swingRace";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import {
@@ -83,7 +84,6 @@ import {
   TILT_REV_BAND,
   TILT_REV_EXPAND,
   TILT_REV_BIG,
-  TILT_REV_PLATES,
   TILT_REV_TUNEC,
   TILT_STARS_PER_MAZE,
   TILT_STAR_MOUTH,
@@ -193,7 +193,8 @@ section("New rounds carry the Tuning C stamps; Junction is practice only");
     // covers it. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul).
     // Changed with Joe's approval, 27 Nov 2026 (D6): matchupRev 14.
     // Changed 22 Dec 2026 (routine consequence of matchupRev 16): PAR + 8 → PAR + 10; gemstone-queue-check covers it.
-    ["matchup", playRevOf("matchup", generateMatchup().matchupRev), MATCHUP_REV_PAR + 10],
+    // Changed 2 Jan 2027 (matchupRev 17, the difficulty pass): PAR + 10 → PAR + 11; gemstone17-check covers it.
+    ["matchup", playRevOf("matchup", generateMatchup().matchupRev), MATCHUP_REV_PAR + 11],
     // Taller worlds batch 3 (16 Oct 2026) then moved Grappler on to its taller cavern (swingRev 9); arcade-tuning-g3-check covers it.
     // Grappler's 200 expansion (26 Oct 2026) moved Grappler on to swingRev 13 (after swingRev 9's taller cavern); swing-x200-check covers it.
     // The assault course (27 Oct 2026) moved it on to swingRev 14 (swing-assault-check), the swinging course (29 Oct 2026)
@@ -229,7 +230,7 @@ section("New rounds carry the Tuning C stamps; Junction is practice only");
     // tiltRev 12 (3 Nov 2026) then made the marbles and keys bigger (its own play); tilt-rev12-check covers it.
     // Changed with Joe's approval, 27 Nov 2026 (D6's Normal scoring stamp): tiltRev 13, three mazes; d6-normal-stamps-check covers it.
     // Changed 22 Dec 2026 (routine consequence of tiltRev 15): pressure plates; tilt-plates-check covers it.
-    ["tilt", playRevOf("tilt", generateTilt().tiltRev), TILT_REV_PLATES],
+    ["tilt", playRevOf("tilt", generateTilt().tiltRev), TILT_REV_TIMED],
     // World expansion E5 (25 Oct 2026) moved Slice on to its larger board (sliceRev 9); expansion-e5-check covers it.
     // sliceRev 10 (27 Oct 2026, Joe's phone notes): sliceRev 9 with bigger onions and golden fruit; expansion-e5-check covers it.
     // sliceRev 12 (3 Nov 2026, bigger food; slice-food-check) plays on its own (bigger hit sizes), so it is not lifted to 10.
@@ -299,7 +300,7 @@ section("Grappler, Hover, Rainbow Bridge and Tempo: same play, new curves");
   // Changed 2 Jan 2027 (routine consequence of swingRev 24): Grappler's live help names the part "Time" (was "Speed"), still 50.
   // Changed 25 Dec 2026 (Joe's standing rule): Tempo's help reads beatRev 16's spec and Grappler's live help is the race's (Course 150, Speed 50), both read here beside the archived swingRev 20 help; before: beat.score.includes(stdHelpLines(BEAT_STD_SPEC_V13)).
   // Changed 1 Jan 2027 (routine consequence of inkRev 22): Rainbow Bridge's "Coins potted" is 60 (was 120).
-  ok(hasScorePart(SWING_V20_HELP.score, "Course", 110) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Course", 150) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Time", 50) && hasScorePart(PUZZLE_INSTRUCTIONS.inkbridge.score, "Coins potted", 60) && PUZZLE_INSTRUCTIONS.beat.score.includes(stdHelpLines(BEAT_SONG_STD)), "the \"?\" help states the parts rooms deal");
+  ok(hasScorePart(SWING_V20_HELP.score, "Course", 110) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Course", 150) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Time", 50) && hasScorePart(PUZZLE_INSTRUCTIONS.inkbridge.score, "Coins potted", 60) && PUZZLE_INSTRUCTIONS.beat.score.includes(stdHelpLines(BEAT_BUILD_STD)), "the \"?\" help states the parts rooms deal");
 }
 
 /* ================================ 4a. Gemstone ================================ */
@@ -310,8 +311,8 @@ if (want("matchup")) {
   // The live help shows the curve rooms deal today (Tuning F: 150 at 2,800; expansion E6: 150 at 3,200, e6-check;
   // matchupRev 10: 150 at 4,200, gemstone-rev10-check; matchupRev 11: gems cleared to 110, then fixed parts to 200,
   // gemstone-standard-check).
-  // Changed 22 Dec 2026 (routine consequence of matchupRev 16): Gems 108 → 40.
-  ok(hasScorePart(PUZZLE_INSTRUCTIONS.matchup.score, "Gems", 40) && PUZZLE_INSTRUCTIONS.matchup.how.some((h) => h.detail.includes("wait")), "the \"?\" help and intro say so");
+  // Changed 22 Dec 2026 (routine consequence of matchupRev 16): Gems 108 → 40. 2 Jan 2027 (matchupRev 17): 40 → 50.
+  ok(hasScorePart(PUZZLE_INSTRUCTIONS.matchup.score, "Gems", 50) && PUZZLE_INSTRUCTIONS.matchup.how.some((h) => h.detail.includes("wait")), "the \"?\" help and intro say so");
   // Find a valid swap on a fresh board, make it, then check the wait.
   const swaps: [number, number, number, number][] = [];
   for (let r = 0; r < MATCHUP_ROWS; r++)

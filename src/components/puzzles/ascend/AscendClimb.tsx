@@ -2,7 +2,7 @@
  * Ascend's signed play screen (ascendRev 2, December 2026): the coins on the night field, the reshuffle dial, and the two
  * finishes. Display only: a tap goes back as the coin's place in the counting order, as before.
  */
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
@@ -21,13 +21,13 @@ export interface ClimbSpot {
 }
 
 /** One coin's face, `size` px across. */
-export function AscendCoin({ n, state, size }: { n: number; state: "todo" | "done" | "wrong"; size: number }) {
+export const AscendCoin = memo(function AscendCoin({ n, state, size }: { n: number; state: "todo" | "done" | "wrong"; size: number }) {
   return (
     <span data-disc={state} className="ascend-coin" style={{ width: size, height: size, fontSize: Math.round(size * 4.4) / 10 }}>
       {n}
     </span>
   );
-}
+});
 
 /** The seconds until the coins move, and the way to count: an arrow up, or down on Expert. */
 function Dial({ at, seconds, left, down, slides }: { at: { x: number; y: number; r: number; arrow: number }; seconds: number; left: number; down: boolean; slides: boolean }) {
@@ -49,7 +49,7 @@ function Dial({ at, seconds, left, down, slides }: { at: { x: number; y: number;
 }
 
 /** The rows that slide next, lit, with arrows between the places the way they will go. Brighter in the last two seconds. */
-function LitRows({ rows, state, found, places, size, soon }: { rows: AscendRows; state: AscendRowState; found: number; places: readonly { x: number; y: number }[]; size: number; soon: boolean }) {
+const LitRows = memo(function LitRows({ rows, state, found, places, size, soon }: { rows: AscendRows; state: AscendRowState; found: number; places: readonly { x: number; y: number }[]; size: number; soon: boolean }) {
   const shift = rows.shifts[state.landed];
   if (!shift) return null;
   return shift.rows.map((row) => {
@@ -67,7 +67,7 @@ function LitRows({ rows, state, found, places, size, soon }: { rows: AscendRows;
       </div>
     );
   });
-}
+});
 
 export function AscendClimb({ spots, next, flash, locked, elapsed, limitMs, moveMs, slides = null, down, onTap, arenaRef }: {
   spots: readonly ClimbSpot[];

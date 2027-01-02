@@ -20,7 +20,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
-import { BEAT_REV_SONG, beatSongBandParts, beatSongFold, beatSongGame, beatSongParts, songLanes, type BeatSongState } from "./beatSong";
+import { beatSongBandParts, beatSongFold, beatSongGame, beatSongParts, beatSongRev, songLanes, type BeatSongState } from "./beatSong";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 
@@ -765,7 +765,7 @@ export const beatRev2Game: ArcadeGame<BeatState, ArcadeInputEvent | null> = { ..
 /** Takes puzzle.beatRev; anything else is the original game. */
 export function beatGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BeatState, ArcadeInputEvent | null> {
   // beatRev 16 (22 Dec 2026): the original tracks and their choices (beatSong.ts).
-  if (rev === BEAT_REV_SONG) return beatSongGame(level);
+  if (beatSongRev(rev)) return beatSongGame(level, rev!);
   // beatRev 14 (Overcharge, stage 12 O2): beatRev 13 at the level, with one seeded window of double judged notes.
   if (rev === BEAT_REV_OVERCHARGE) return beatOverchargeFor(level);
   // beatRev 15 (the Retro redesign, 18 Dec 2026): beatRev 14 at the level, the Perfect streak worth 25.
@@ -938,7 +938,7 @@ export const beatTallGame: ArcadeGame<BeatState, ArcadeInputEvent | null> = {
 
 /** The world height (px) a stored round's beatRev plays in. */
 export function beatWorldHFor(rev?: number | null): number {
-  return rev === BEAT_REV_SONG || rev === BEAT_REV_OVERCHARGE || rev === BEAT_REV_LANES || rev === BEAT_REV_FLOOR || rev === BEAT_REV_STD || rev === BEAT_REV_EASE || rev === BEAT_REV_200 || rev === BEAT_REV_TALL || rev === BEAT_REV_TARGET || rev === BEAT_REV_STRICT ? BEAT_TALL_H : BEAT_WORLD_H;
+  return beatSongRev(rev) || rev === BEAT_REV_OVERCHARGE || rev === BEAT_REV_LANES || rev === BEAT_REV_FLOOR || rev === BEAT_REV_STD || rev === BEAT_REV_EASE || rev === BEAT_REV_200 || rev === BEAT_REV_TALL || rev === BEAT_REV_TARGET || rev === BEAT_REV_STRICT ? BEAT_TALL_H : BEAT_WORLD_H;
 }
 
 /* ================= Scoring targets (beatRev 7, 18 Oct 2026) ================= */

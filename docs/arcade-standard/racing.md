@@ -1,7 +1,7 @@
 # Apex (`racing`) on the arcade scoring standard (racingRev 1, 30 Oct 2026; racingRev 2, 31 Oct 2026; racingRev 3, 3 Nov 2026; racingRev 6, 22 Dec 2026)
 
-Rooms deal **`racingRev 6`** since 22 Dec 2026: see
-[racingRev 6](#racingrev-6-the-agreed-gameplay-decisions-22-dec-2026-what-rooms-deal). What follows is the record of the
+Rooms deal **`racingRev 7`** since 2 Jan 2027 (below), and dealt `racingRev 6` from 22 Dec 2026: see
+[racingRev 6](#racingrev-6-the-agreed-gameplay-decisions-22-dec-2026). What follows is the record of the
 older stamps, in the order they were made.
 
 **Apex** (shown as "Racing" until 31 Oct 2026; the id stays `racing`). Rooms deal **`racingRev 3`** since 3 Nov 2026
@@ -17,6 +17,64 @@ Files: sim `src/lib/arcade/racing.ts`, art `src/lib/arcade/racing.renderer.ts`, 
 `src/lib/duel/racingDeal.server.ts` (built by `scripts/racing-deal.ts`), phone `src/puzzles/racing.tsx`, sounds
 `src/lib/fx/racingSounds.ts`, oracle `scripts/racing-oracle.ts`, bots `scripts/arcade-skill-bands/bots/racing.ts`,
 bands `scripts/racing-bands.ts`, check `scripts/racing-check.ts`.
+
+## racingRev 7: clean exits, and the race rule (2 Jan 2027, the difficulty pass: what rooms deal)
+
+Before it a master beat a good player by 7 to 10 points, came home with 7 s of the 90 in hand and scored no more than a good
+player on Expert (`docs/arcade-difficulty-jan2027.md`). racingRev 6 and older rounds replay exactly as before;
+`arcadePreDifficulty` deals racingRev 6.
+
+- **Clean exits.** The sim keeps the slowest speed the car has in a corner with a speed sign. Leave it with the wheels on the
+  road all the way and at least `near` % of the sign's speed kept, and the car pulls harder for `surge` ticks; `close` % gives
+  a short surge; anything slower, or a touch of the gravel or the wall, gives none. So braking late, and only as much as the
+  corner needs, pays again on the straight after it. Exits score nothing by themselves.
+- **Running wide costs** (re-tuned the same day, before the stamp was dealt). The ranked review's driver who never brakes and
+  only steers to the middle came home in 80 to 88 s on Normal, 171 to 195 points: the gravel never took a car below 105 km/h,
+  the tyres pulled twice as hard after it, and a wall left three quarters of the speed. Now the stones drag the car down to
+  `gravel`, 1/`drag` of its speed a tick, so the longer the slide the more it costs; back on the road the dusty tyres pull at
+  `recover` sixteenths until the car is at the speed it left the road at (or at `clear`); and the first touch of the tyre wall
+  leaves `wall` sixteenths of the speed. A wheel over the edge costs about 1.2 s and a long slide 7.5 s (0.8 and 3.4 s on Easy).
+  The speed dial is red, and dust trails from the wheels, until the tyres are clean. In return a full surge is worth more and
+  the race is a little longer.
+- **One length of race.** `road` is how much of the road a tick covers on each circuit, so the three take about the same time
+  (Ridge Loop took 8 to 13 s longer before), and Hard and Expert are longer.
+- **The time part** is full at each circuit's own target: one to three seconds behind the best driven run.
+- **On screen.** From 60 segments before a signed corner until it ends, a gold mark on the speed dial shows the speed to keep.
+  During a surge the dial's ring is gold and the camera pulls back half as far as for the push button.
+
+| Part            |     Max | How it pays                                                            |
+| --------------- | ------: | ---------------------------------------------------------------------- |
+| Race (core)     |     150 | up to 149 by course progress, 150 for finishing                        |
+| Finish time     |      50 | all of it at the circuit's target, in a straight line to none at 90 s  |
+| **Total**       | **200** | clean exits, clean sectors and the push score nothing of their own     |
+
+`RACING_V7_LEVELS` in `src/lib/arcade/racing.ts` is the source; the road's width, the walls' places and the aids are racingRev 6's.
+
+| Lever                                       | Easy          | Normal        | Hard          | Expert        |
+| ------------------------------------------- | ------------- | ------------- | ------------- | ------------- |
+| Share of the sign's speed, full / short     | 62 / 48 %     | 70 / 58 %     | 72 / 60 %     | 74 / 66 %     |
+| Surge, full / short                         | 2.0 / 0.6 s   | 3.3 / 1.0 s   | 3.7 / 0.8 s   | 5.0 / 0.7 s   |
+| Pull / top speed in a surge                 | 46 / 312 km/h | 70 / 352 km/h | 75 / 352 km/h | 80 / 352 km/h |
+| The gravel's speed, and 1/n of speed a tick | 49 km/h, 40   | 20 km/h, 50   | 20 km/h, 50   | 20 km/h, 50   |
+| Dusty tyres' pull, until at most            | 8/16, 156 km/h | 4/16, 166 km/h | 4/16, 186 km/h | 4/16, 205 km/h |
+| Speed left by a first wall touch            | 8/16          | 6/16          | 6/16          | 4/16          |
+| Road a tick covers (of 256), by circuit     | 264, 258, 287 | 247, 242, 269 | 240, 234, 259 | 235, 229, 251 |
+| Full time at (s), by circuit                | 72.3, 69.3, 72.0 | 73.5, 70.6, 73.1 | 74.8, 71.9, 75.8 | 76.8, 74.5, 76.1 |
+
+The deals are racingRev 4 and 5's proved lists (a seed only picks the circuit). `racing-v7-check` and
+`arcade-difficulty-check racing` drive every circuit at every level to 200 and replay it on every dealt seed.
+
+**How it plays** (`bun scripts/arcade-difficulty.ts racing`, 20 room deals a level, medians, racingRev 6 then 7):
+
+| | Never brakes (best rule) | Beginner | Good | Master | Master's spare |
+|---|---|---|---|---|---|
+| Easy | 200 → 140 | 133 → 135 | 163 → 172 | 200 → 200 | 11.9 → 18.1 s |
+| Normal | 200 → 96 | 133 → 125 | 162 → 159 | 200 → 195 | 11.9 → 15.4 s |
+| Hard | 200 → 93 | 132 → 121 | 163 → 148 | 200 → 193 | 11.9 → 13.2 s |
+| Expert | 179 → 91 | 130 → 114 | 156 → 139 | 200 → 190 | 10.0 → 11.1 s |
+
+The first column is the best of nine rules in `scripts/arcade-difficulty/players/racing.ts` (`noSkill`), and
+`arcade-difficulty-check racing` holds it at 100 or less on Normal.
 
 ## The game
 
@@ -501,7 +559,7 @@ before. The level settings live in the sim and are mirrored in `src/lib/levels/g
 (`d6-normal-stamps-check`, `d6-cards-levels-check`, `d6-sports-levels-check`, `d6-strategy-levels-check`) prove the
 deals, the proofs and the mirror.
 
-## racingRev 6: the agreed gameplay decisions (22 Dec 2026; what rooms deal)
+## racingRev 6: the agreed gameplay decisions (22 Dec 2026)
 
 **Rooms deal racingRev 6** at every level (`docs/gameplay/games/racing.md`), on the seeds racingRev 5 was dealt. The three
 circuits, the lights, the car, the kerbs, the gravel and the signs are unchanged: off the lane and without the push the car

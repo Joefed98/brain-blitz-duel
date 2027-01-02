@@ -15,7 +15,7 @@ import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming"
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { pinballGlowFill, PIN_COLOURS } from "@/lib/arcade/pinball.renderer";
 import { pinball4Scene, pinballArtGameForAny, pinballWorldHFor } from "@/lib/arcade/pinball4.renderer";
-import { pinballGameForAny, pinCheckpointAny, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL, pinBallsOf, type Pin4State } from "@/lib/arcade/pinball4";
+import { pinballGameForAny, pinCheckpointAny, PIN_REV_BUILD, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL, pinBallsOf, type Pin4State } from "@/lib/arcade/pinball4";
 import { pinballSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { inputAt, recordInput } from "@/lib/arcade/engine";
@@ -23,20 +23,19 @@ import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/cl
 import { pinCallLetters } from "@/lib/arcade/pinballCalls";
 import { useEffect, useRef, useState, useMemo } from "react";
 
-import { MAX_CATCH_UP_TICKS, TICK_MS, TICKS_PER_SECOND, type ArcadeInputEvent, type CanvasSize } from "@/lib/arcade/engine";
+import { MAX_CATCH_UP_TICKS, TICK_MS, type ArcadeInputEvent, type CanvasSize } from "@/lib/arcade/engine";
 import {
   PIN_BALLS,
   PIN_CHECKPOINT_INTERVAL,
   PIN_INPUT_FLIPPERS,
   PIN_INPUT_PLUNGER,
   pinIsExpanded,
-  PIN_V5_RUN_TICKS,
   PIN_WORLD_W,
   type PinState,
 } from "@/lib/arcade/pinball";
 import { replayPinballRun, encodePinballRun } from "@/lib/duel/pinball";
 import { pinHeldTracker, pinPlungerTracker, pinSideOf } from "@/lib/arcade/pinballInput";
-import type { PinballPuzzleData } from "@/lib/duel/types";
+import { PINBALL14_TIME_MS, type PinballPuzzleData } from "@/lib/duel/types";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -55,9 +54,9 @@ import { holdRoundEnd } from "@/lib/roundEnd/run";
 function IntroExample() {
   return (
     <ArtStill
-      game={pinballArtGameForAny(PIN_REV_PLUNGER)}
+      game={pinballArtGameForAny(PIN_REV_BUILD)}
       worldW={PIN_WORLD_W}
-      worldH={pinballWorldHFor(PIN_REV_PLUNGER)}
+      worldH={pinballWorldHFor(PIN_REV_BUILD)}
       ticks={30}
       input={null}
       caption="Pull down and let go to launch. The side you pull lights a ramp: make it, then the other."
@@ -305,12 +304,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeArenaSlot width={PIN_WORLD_W} height={pinballWorldHFor(data.pinRev)} scene={pinIsExpanded(data.pinRev) ? pinball4Scene : pinballGlowFill} ambient={pinIsExpanded(data.pinRev) ? undefined : pinballAmbient} playCentre>
-      <div ref={wrap} data-retro-view={data.pinRev === 10 || data.pinRev === PIN_REV_CALLS || data.pinRev === PIN_REV_TALL || data.pinRev === PIN_REV_PLUNGER ? "pinball" : undefined} data-fill-slot={data.pinRev === PIN_REV_TALL || data.pinRev === PIN_REV_PLUNGER ? "" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
+      <div ref={wrap} data-retro-view={data.pinRev === 10 || data.pinRev === PIN_REV_CALLS || data.pinRev === PIN_REV_TALL || data.pinRev === PIN_REV_PLUNGER || data.pinRev === PIN_REV_BUILD ? "pinball" : undefined} data-fill-slot={data.pinRev === PIN_REV_TALL || data.pinRev === PIN_REV_PLUNGER || data.pinRev === PIN_REV_BUILD ? "" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"
           style={{ background: "#000000", ...NO_SCROLL_STYLE }}
-          aria-label={`${gameDisplayName("pinball")}: hold the left or right half to flip${data.pinRev === PIN_REV_PLUNGER ? "; pull down and let go to launch" : ""}`}
+          aria-label={`${gameDisplayName("pinball")}: hold the left or right half to flip${data.pinRev === PIN_REV_PLUNGER || data.pinRev === PIN_REV_BUILD ? "; pull down and let go to launch" : ""}`}
           onPointerDown={press}
           onPointerMove={drag}
           onPointerUp={release}
@@ -370,9 +369,10 @@ export const pinballPuzzle: PuzzleDefinition = {
   name: gameDisplayName("pinball"),
   category: "arcade",
   // pinRev 5's 90 s run (older rounds run 60 s and end there; their clock shows the extra 30 s unused, as Tempo's beatRev 9).
-  timeLimitMs: (PIN_V5_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
+  // The clock of stored rounds without their own; pinRev 14 carries its own (PINBALL14_TIME_MS).
+  timeLimitMs: 93_000,
   revealMs: 6_000,
-  generate: () => ({ type: "pinball", seed: 1, pinRev: PIN_REV_PLUNGER }) satisfies PinballPuzzleData,
+  generate: () => ({ type: "pinball", seed: 1, pinRev: PIN_REV_BUILD, timeLimitMs: PINBALL14_TIME_MS }) satisfies PinballPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,
@@ -382,12 +382,12 @@ export const pinballPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.plunge ? pinballOutcome(s) : null),
     finishMs: PINBALL_FINISH_MS,
     Box: PinballBox,
-    // The eight stored parts in the signed picture's four pairs, so the bumpers add up to the stored score.
+    // The stored parts in the signed picture's four pairs (pinRev 14's ball bonus beside multiball and the jackpots), so the bumpers add up to the stored score.
     boxParts: [
       { name: "Table + skill", of: ["General table", "Skill shots"] },
       { name: "Letters + drops", of: ["Letters", "Drop targets"] },
       { name: "Ramps + combos", of: ["Called ramps", "Combinations"] },
-      { name: "Multi + jackpots", of: ["Multiball", "Jackpots"] },
+      { name: "Multi + bonus", of: ["Multiball", "Jackpots", "Ball bonus"] },
     ],
     marquee: true,
     line: pinballBoxLine,

@@ -15,9 +15,9 @@ import { bastionBaseMax } from "@/lib/arcade/bastionTank";
 import { bastionSpecFor, BASTION_REV_VALLEY, VALLEY } from "@/lib/arcade/bastionValley";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
-import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
+import { isSummitPark, TP_REV_PLAN } from "@/lib/arcade/cards/tripeaks";
 import { mahjongBridged } from "@/lib/arcade/mahjong";
-import { FC_REV_COSTS, FC_V8_TABLE, fcPlayLevelOf } from "@/lib/arcade/cards/freecell";
+import { fcPlayLevelOf, fcPlayTable, isFcCosts } from "@/lib/arcade/cards/freecell";
 import { CV } from "@/lib/arcade/flipCave";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
 import { FREEKICK_REV_9, FREEKICK_V8_STD_SPEC } from "@/lib/arcade/freekickV8";
@@ -1464,8 +1464,8 @@ const breakerSummary: SummaryBuilder = (result) => {
 const freecellSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const done = result.extra?.["finished"] === true;
-  if (n("freecellRev") === FC_REV_COSTS) {
-    const cards = 4 * FC_V8_TABLE[fcPlayLevelOf(result.extra?.["level"] as string | undefined)].topRank;
+  if (isFcCosts(n("freecellRev"))) {
+    const cards = 4 * fcPlayTable(n("freecellRev"))[fcPlayLevelOf(result.extra?.["level"] as string | undefined)].topRank;
     return {
       summary: done ? `All ${cards} home, ${n("moves")} moves (par ${n("par")})` : `${n("home")} of ${cards} home`,
       detail: [done ? `Finished in ${n("finishSeconds").toFixed(1)} s` : `${n("moves")} moves, par ${n("par")}`],
@@ -1480,10 +1480,10 @@ const freecellSummary: SummaryBuilder = (result) => {
 const tripeaksSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const done = result.extra?.["finished"] === true;
-  if (n("tripeaksRev") === TP_REV_PARK)
+  if (isSummitPark(n("tripeaksRev")))
     return {
       summary: `${n("cleared")} of 28 cleared, best run ${n("bestRun")}`,
-      detail: [done ? `Cleared with ${n("stockTurns")} stock cards (par ${n("stockPar")})` : n("parked") === 2 ? "A card still parked" : `${n("stockLeft")} stock cards left`],
+      detail: [done ? `Cleared with ${n("stockTurns")} stock cards (${n("tripeaksRev") === TP_REV_PLAN ? "target" : "par"} ${n("stockPar")})` : n("parked") === 2 ? "A card still parked" : `${n("stockLeft")} stock cards left`],
     };
   return {
     summary: `${n("cleared")} of 28 cleared, ${n("peaks")} peak tops, best run ${n("bestRun")}`,
@@ -1557,7 +1557,7 @@ const mugginsSummary: SummaryBuilder = (result) => {
 
 const blockfallSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
-  if (n("blockfallRev") === 6) {
+  if (n("blockfallRev") >= 6) {
     const end = result.score === 200 ? "Full score" : result.extra?.["toppedOut"] ? "The way in was blocked" : "Played to the buzzer";
     return { summary: `${n("lines")} rows, ${n("quads")} four at once`, detail: [end, `${n("chained")} row${n("chained") === 1 ? "" : "s"} by cascade`] };
   }

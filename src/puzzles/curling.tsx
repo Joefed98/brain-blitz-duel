@@ -20,10 +20,10 @@ import {
   CURL_TRAVEL,
   CURL_WEIGHT_MAX,
   CU,
-  CURL9_PAUSE_MS,
+  CURL10_PAUSE_MS,
   CURL7_PUSH_MAX,
   CURL7_PUSH_MIN,
-  CURLING_REV_V9,
+  CURLING_REV_V10,
   CURLING_RUN_TICKS,
   CURLING_H_V5,
   CURLING_W,
@@ -33,6 +33,7 @@ import {
   curlAidsFor,
   curlAimPath,
   curlDrawZone,
+  curlGhostStart,
   curlPushWeight,
   curlWeightFromSwipeV3,
   HOG_NEAR,
@@ -76,7 +77,7 @@ import { CurlFxTracker, curlEndHoldMs } from "@/lib/arcade/curlingFx";
 import { demoHushed, playSlotOr } from "@/lib/sound";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { CURLING8_TIME_MS, type CurlingPuzzleData } from "@/lib/duel/types";
+import { CURLING10_TIME_MS, type CurlingPuzzleData } from "@/lib/duel/types";
 
 import { CURL_FINISH_MS, CURL_HALL_PICTURES } from "@/lib/arcade/curlingHall.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
@@ -179,9 +180,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (rev >= 9) {
         const h = hold9.current;
         if (state.phase === CURL_AIM && state.thrown !== stone9.current) {
-          // Each stone starts from the button, its push from nothing; the turn and the start stay as they were left.
+          // Each stone starts from the button (curlRev 10: out to one side, so a line has to be chosen), its push from nothing;
+          // the turn and the start stay as they were left.
           stone9.current = state.thrown;
-          h.ghost = { x: 0, y: 0 };
+          h.ghost = curlGhostStart(state);
           h.pushPx = null;
           h.nudge = 0;
         }
@@ -877,7 +879,7 @@ export const curlingPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (CURLING_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "curling", seed: 1, curlRev: CURLING_REV_V9, pauseMs: CURL9_PAUSE_MS, timeLimitMs: CURLING8_TIME_MS }) satisfies CurlingPuzzleData,
+  generate: () => ({ type: "curling", seed: 1, curlRev: CURLING_REV_V10, pauseMs: CURL10_PAUSE_MS, timeLimitMs: CURLING10_TIME_MS }) satisfies CurlingPuzzleData,
   check: () => false,
   revealHeading: "Your stones",
   // A level other than Normal says what it changes on the intro (levelNotes.ts; the "?" help shows the same line).

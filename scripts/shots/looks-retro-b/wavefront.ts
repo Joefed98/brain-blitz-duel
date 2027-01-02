@@ -1,14 +1,14 @@
 import { wavefrontArtGameFor } from "../../../src/lib/arcade/wavefront.renderer";
 import { wavefrontGameFor, type WavState } from "../../../src/lib/arcade/wavefront";
-import { ATK_BARRICADE, ATK_VOLLEY, WAV_REV_FLEET } from "../../../src/lib/arcade/wavefrontFleet";
+import { ATK_BARRICADE, ATK_VOLLEY, WAV_REV_BUILD } from "../../../src/lib/arcade/wavefrontFleet";
 import { WAVEFRONT_FINISH_MS } from "../../../src/lib/arcade/wavefrontSigned.renderer";
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { decodeWavefrontRun } from "../../../src/lib/duel/wavefront";
 import type { Level } from "../../../src/lib/levels/levels";
-import { readWins } from "../../wavefront19-deal";
+import { readWins } from "../../wavefront20-deal";
 import type { Scene } from "../looks-retro-b";
 
-const draw = (s: WavState): Scene["draw"] => (ctx, size) => wavefrontArtGameFor(WAV_REV_FLEET, "normal").draw(ctx, s, size);
+const draw = (s: WavState): Scene["draw"] => (ctx, size) => wavefrontArtGameFor(WAV_REV_BUILD, "normal").draw(ctx, s, size);
 const wins = readWins();
 /** A dealt seed with the proof player's own 200-point run on it. */
 export const dealt = (level: Level, n = 0) => {
@@ -19,7 +19,7 @@ export const dealt = (level: Level, n = 0) => {
 export function run(level: Level, n = 0, until = Infinity, then: (s: WavState) => number | null = () => null): WavState[] {
   const { seed, events } = dealt(level, n);
   const by = new Map(events.filter((e) => e.t < until).map((e) => [e.t, e]));
-  const game = wavefrontGameFor(WAV_REV_FLEET, level);
+  const game = wavefrontGameFor(WAV_REV_BUILD, level);
   const out = [game.init(seed)];
   while (!game.isOver(out.at(-1)!)) {
     const t = out.length;
@@ -30,7 +30,7 @@ export function run(level: Level, n = 0, until = Infinity, then: (s: WavState) =
 }
 /** A formation brought down to the line: a real wave's state, its ships a step above it. */
 function breach(all: WavState[]): WavState[] {
-  const game = wavefrontGameFor(WAV_REV_FLEET, "normal");
+  const game = wavefrontGameFor(WAV_REV_BUILD, "normal");
   const at = all.findIndex((s) => s.fleet!.stage === 4 && s.tick > s.fleet!.from + 200);
   const s0 = structuredClone(all[at]!);
   const low = Math.max(...s0.shapes.map((c, i) => (c ? s0.fleet!.slots[i]![1] : 0)));

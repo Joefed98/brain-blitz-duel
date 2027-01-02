@@ -397,7 +397,7 @@ export class Threads {
         for (const o of [0, -512]) {
           const q = g.createLinearGradient(0, y + o, 0, y + o + L);
           q.addColorStop(0, "rgba(190,246,255,0)"); // design-lint-ignore: 3D game art (light air)
-          q.addColorStop(0.35, `rgba(190,246,255,${a.toFixed(2)})`); // design-lint-ignore: 3D game art (light air)
+          q.addColorStop(0.22, `rgba(210,250,255,${a.toFixed(2)})`); // design-lint-ignore: 3D game art (light air)
           q.addColorStop(1, "rgba(190,246,255,0)"); // design-lint-ignore: 3D game art (light air)
           // Each thread curls across the lane as it streams back.
           g.strokeStyle = q;
@@ -433,12 +433,13 @@ export class Threads {
     if (!b || !this.mesh.visible) return;
     const g = this.mesh.geometry, P = g.getAttribute("position") as BufferAttribute, U = g.getAttribute("uv") as BufferAttribute, C = g.getAttribute("color") as BufferAttribute, n = Threads.N;
     for (let i = 0; i <= n; i++) {
-      const k = i / n, s = lerp(b.s1, b.s0, k), v = -(b.s1 - s) / 5 + t * 1.6, a = op * smooth(0, 0.12, k) * (1 - 0.65 * smooth(0.55, 1, k));
-      [b.e0, b.e1].forEach((e, j) => {
+      const k = i / n, s = lerp(b.s1, b.s0, k), v = -(b.s1 - s) / 5 + t * 1.6, a = op * smooth(0, 0.16, k) * (1 - smooth(0.54, 1, k));
+      for (let j = 0; j < 2; j++) {
+        const e = j ? b.e1 : b.e0;
         P.setXYZ(i * 2 + j, ...dayOn(s, Math.max(0.02, e), 0.03));
         U.setXY(i * 2 + j, j, v);
         C.setXYZW(i * 2 + j, 1, 1, 1, a);
-      });
+      }
     }
     P.needsUpdate = U.needsUpdate = C.needsUpdate = true;
   }

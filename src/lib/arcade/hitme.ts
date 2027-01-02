@@ -17,11 +17,11 @@
 import { stdFinal, stdLine, stdPart, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts, rankOf, shuffledDeck } from "./cards/cards";
 import { inputRange, rngStep, rngValue, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent } from "./engine";
-import { HITME_LEVELS, type HitmeLevel } from "./hitmeLevels";
+import { HITME_LEVELS, HITME_LEVELS_V3, type HitmeLevel } from "./hitmeLevels";
 import type { BandParts } from "./scoreBands";
 import type { Level } from "@/lib/levels/levels";
 
-export { HITME_LEVELS, type HitmeLevel };
+export { HITME_LEVELS, HITME_LEVELS_V3, type HitmeLevel };
 
 export const HIT_REV = 1;
 /**
@@ -30,7 +30,11 @@ export const HIT_REV = 1;
  * already on its way to its lane. The deal, the pace, the shots and the score are hitRev 1's.
  */
 export const HIT_REV_QUEUE = 2;
-export const HIT_REV_DEALT = HIT_REV_QUEUE;
+/** hitRev 3 (2 Jan 2027): hitRev 2's play on the levels of `HITME_LEVELS_V3`, with more of the score on twenty-ones. */
+export const HIT_REV_COUNT = 3;
+export const HIT_REV_DEALT = HIT_REV_COUNT;
+/** A level's numbers on a stamp. */
+export const hitmeLevelAt = (level: Level, rev: number): HitmeLevel => (rev >= HIT_REV_COUNT ? HITME_LEVELS_V3 : HITME_LEVELS)[level];
 
 const P = 256;
 /** The world, px: the sky, the line the ships must not cross, the guns, the four hands, the pack. */
@@ -165,8 +169,8 @@ function clear(a: HmShip, b: HmShip): boolean {
   return true;
 }
 
-export function hitmeDeal(seed: number, level: Level): HmDeal {
-  const lv = HITME_LEVELS[level];
+export function hitmeDeal(seed: number, level: Level, rev: number = HIT_REV): HmDeal {
+  const lv = hitmeLevelAt(level, rev);
   const cards: number[] = [];
   for (let k = 0; k < HM_PACKS; k++) cards.push(...shuffledDeck(hashInts([seed >>> 0, 0x21, k])).deck);
   let rng = hashInts([seed >>> 0, 0x417, level.length * 7 + level.charCodeAt(0)]) | 0;
@@ -213,12 +217,12 @@ export function hitmeDeal(seed: number, level: Level): HmDeal {
 }
 
 const deals = new Map<string, HmDeal>();
-function dealOf(seed: number, level: Level): HmDeal {
-  const key = `${level}:${seed >>> 0}`;
+function dealOf(seed: number, level: Level, rev: number): HmDeal {
+  const key = `${rev >= HIT_REV_COUNT ? 3 : 1}:${level}:${seed >>> 0}`;
   let d = deals.get(key);
   if (!d) {
     if (deals.size > 24) deals.clear();
-    d = hitmeDeal(seed, level);
+    d = hitmeDeal(seed, level, rev);
     deals.set(key, d);
   }
   return d;
@@ -245,8 +249,8 @@ export const hmPower = (total: number): number => (total >= 20 ? 3 : total >= 17
 
 export function hitmeInit(seed: number, level?: Level | null, rev: number = HIT_REV): HmState {
   const at = hitmeLevelOf(level);
-  const lv = HITME_LEVELS[at];
-  const d = dealOf(seed, at);
+  const lv = hitmeLevelAt(at, rev);
+  const d = dealOf(seed, at, rev);
   return {
     tick: 0, seed, rev, level: at, lv, cards: d.cards, ships: d.ships, at: 0, skip: 0,
     y: d.ships.map(() => HM_TOP * P), hp: d.ships.map((s) => s.hp), sh: d.ships.map((s) => (s.shield ? 1 : 0)),
@@ -526,7 +530,28 @@ export const HITME_STD_SPEC: StdSpec = {
 /** hitRev 2's: the same parts. */
 export const HITME_STD_SPEC_V2: StdSpec = { ...HITME_STD_SPEC, rev: HIT_REV_QUEUE };
 
+/** hitRev 3: fewer points for shooting, more for twenty-ones, which start past what any hand gets by luck. */
+export const HITME3_SHIPS_MAX = 70;
+export const HITME3_GOALS_MAX = 110;
+export const HITME_STD_SPEC_V3: StdSpec = {
+  field: "hitRev",
+  rev: HIT_REV_COUNT,
+  parts: [
+    { key: "core", label: "Ships", max: HITME3_SHIPS_MAX, how: "an even share for each ship you shoot down" },
+    { key: "goals", label: "Twenty-ones", max: HITME3_GOALS_MAX, how: `an even share for each ship shot down by a 21 after the first ${HITME_LEVELS_V3.normal.from}, all of it at ${HITME_LEVELS_V3.normal.goal}` },
+    { key: "unhurt", label: "Unhurt", max: 20, how: "the lives you have left once every ship is dealt with" },
+  ],
+};
+
 export function hitmeStdParts(s: HmState): StdPart[] | null {
+  if (s?.rev === HIT_REV_COUNT) {
+    const from = s.lv.from ?? 0;
+    return [
+      stdPart(HITME_STD_SPEC_V3, "core", stdLine(HITME3_SHIPS_MAX, s.killed, s.ships.length), `${s.killed} of ${s.ships.length}`),
+      stdPart(HITME_STD_SPEC_V3, "goals", stdLine(HITME3_GOALS_MAX, Math.max(0, Math.min(s.by21, s.lv.goal) - from), s.lv.goal - from), `${Math.min(s.by21, s.lv.goal)} of ${s.lv.goal}`),
+      stdPart(HITME_STD_SPEC_V3, "unhurt", s.ended === 1 ? stdLine(20, s.lives, s.lv.lives) : 0, s.ended === 1 ? `${s.lives} of ${s.lv.lives} lives` : "ships left"),
+    ];
+  }
   if (s?.rev !== HIT_REV && s?.rev !== HIT_REV_QUEUE) return null;
   const goals = Math.min(s.by21, s.lv.goal);
   return [

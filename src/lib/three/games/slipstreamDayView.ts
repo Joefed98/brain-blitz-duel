@@ -7,7 +7,7 @@ import { diveRails } from "@/lib/arcade/slipstreamDive.renderer";
  */
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, LineSegments, LineBasicMaterial, type Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3, type Texture } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { rivalAt, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, slipstreamSprintNeed, type SlipstreamState } from "@/lib/arcade/slipstream";
+import { rivalAt, slipstreamLaps, slipstreamLapsLit, SS_E_MAX, SS_LAP, SS_M, SS_RIVALS, slipstreamSprintNeed, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamEnergyBar, slipstreamOutcome, slipstreamShade, SLIPSTREAM2_FINISH_MS, type SlipstreamLossCause } from "@/lib/arcade/slipstream2End";
 import { slipstreamBellTick, slipstreamOpenAttack } from "@/lib/arcade/slipstreamHud.renderer";
 import { slipstreamRideE, trackE } from "@/lib/arcade/slipstreamView";
@@ -53,8 +53,8 @@ class Wind {
 
 /** A rival at a display tick (between the sim's ticks: their places eased between the two). */
 function rivalNow(s: Readonly<SlipstreamState>, i: number, t: number): { pos: number; lat: number; v: number } {
-  const a = Math.min(SS_RUN_TICKS, Math.floor(t)), k = t - a, o = rivalAt(s.rivals, i, a);
-  if (k <= 0 || a >= SS_RUN_TICKS) return o;
+  const a = Math.min(s.rivals.run, Math.floor(t)), k = t - a, o = rivalAt(s.rivals, i, a);
+  if (k <= 0 || a >= s.rivals.run) return o;
   const p = rivalAt(s.rivals, i, a + 1);
   return { pos: lerp(o.pos, p.pos, k), lat: lerp(o.lat, p.lat, k), v: lerp(o.v, p.v, k) };
 }
@@ -172,7 +172,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     for (let i = 0; i < SS_RIVALS; i++) {
       const o = rivalNow(state, i, tick), rs = o.pos / SS_M, re = trackE(o.lat), gap = rs - s, seen = gap > -4.4 && gap < 130;
       const lit = state.draft === i && !over;
-      this.drafts[i]!.set(!over && o.pos < SS_DIST && gap > 0 && gap < 40 ? ss3dDraftBound(o.pos / SS_M, o.lat, state.lv) : null, lit ? 0.95 : 0.22, clock);
+      this.drafts[i]!.set(!over && o.pos < state.rivals.dist && gap > 0 && gap < 40 ? ss3dDraftBound(o.pos / SS_M, o.lat, state.lv) : null, lit ? 0.95 : 0.22, clock);
       const r = this.rivals[i];
       if (!r) continue;
       r.g.visible = seen;
@@ -200,10 +200,10 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
 
     // The bell: struck as the leader starts the last lap, and again over a win.
     const bt = slipstreamBellTick(state), since = bt < 0 ? null : (state.tick - bt) / 60 + t, gold = win ? smooth(0.05, 0.35, t) * (1 - 0.82 * smooth(1, 2.6, t)) : 0;
-    const laps = state.ended === 1 ? SS_LAPS : Math.min(SS_LAPS, Math.floor(state.pos / SS_LAP));
+    const laps = slipstreamLapsLit(state);
     this.world.bell.set(laps, since === null || (over && !win) ? null : win ? t : since, gold);
     this.world.judge?.pose(since === null ? 0 : smooth(0, 0.5, since), clock);
-    const home = smooth(2.3, 3, state.pos / SS_LAP), up = over ? (win ? 1 : lerp(home, 0.15, smooth(0.2, 1.4, t))) : 0.25 + 0.6 * home;
+    const home = smooth(slipstreamLaps(state.lv) - 0.7, slipstreamLaps(state.lv), state.pos / SS_LAP), up = over ? (win ? 1 : lerp(home, 0.15, smooth(0.2, 1.4, t))) : 0.25 + 0.6 * home;
     this.world.update(pose.eye as V3, pose.target as V3, clock, up, over && !win ? smooth(0.2, 1.6, t) : 0, gold);
     aimSun(this.world.sun, dayFlat(s + 8, 2, 0));
 

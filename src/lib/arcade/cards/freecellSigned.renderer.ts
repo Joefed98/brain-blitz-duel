@@ -238,10 +238,10 @@ function table(
   };
   const cards = new CardLayer<SignedCardLook>(ctx, view?.motion ?? null, paint);
 
-  const wobble = view?.fx?.at<{ pile: number; index: number } | null>("wobble") ?? null;
+  const wobble = reducedMotion() ? null : view?.fx?.at<{ pile: number; index: number } | null>("wobble") ?? null;
   const wobbleX = (pile: number, index: number) =>
     wobble?.data && wobble.data.pile === pile && index >= wobble.data.index
-      ? shakeX(wobble.k, 5)
+      ? shakeX(wobble.k, 2)
       : 0;
   const dragging = view?.drag ?? null;
   const pressed = view?.pressed ?? null;
@@ -250,7 +250,7 @@ function table(
     (dragging && dragging.pile === pile && index >= dragging.index);
   const fresh =
     state.lastTick > 0 && state.tick - state.lastTick < 18
-      ? 1 - (state.tick - state.lastTick) / 18
+      ? (1 - (state.tick - state.lastTick) / 18) ** 2
       : 0;
 
   // The storage preview: the free cells the held run needs, coral when there are not enough of them.
@@ -286,7 +286,11 @@ function table(
       const x = row.cellX(i) + row.w / 2;
       const y = CELL_Y + row.h / 2;
       ctx.save();
-      ctx.fillStyle = "rgba(180,235,211,0.48)";
+      // Recessed plus cut into the free cell, with a pale lower edge.
+      ctx.fillStyle = "rgba(1,19,13,0.68)";
+      ctx.fillRect(x - 7, y - 2.5, 14, 3);
+      ctx.fillRect(x - 1.5, y - 8, 3, 14);
+      ctx.fillStyle = "rgba(180,235,211,0.59)";
       ctx.fillRect(x - 7, y - 1.5, 14, 3);
       ctx.fillRect(x - 1.5, y - 7, 3, 14);
       ctx.restore();
@@ -304,6 +308,7 @@ function table(
       const glow = r !== top ? 0 : homeGold || (state.lastTo === FC_PILE_HOME ? fresh * 0.6 : 0);
       cards.card(card, card, row.homeX(s), CELL_Y, row.w, row.h, {
         glow,
+        flat: r < top,
         mint: r === top ? homeMint : 0,
       });
     }
@@ -319,7 +324,7 @@ function table(
     const wx = wobbleX(pile, 0);
     const turn = turned(loss, sweepAt(i, -1));
     if (turn.lift) {
-      paint(ctx, card, row.cellX(i), CELL_Y - 7 * turn.lift, row.w, row.h, turn);
+      paint(ctx, card, row.cellX(i), CELL_Y - 2 * turn.lift, row.w, row.h, turn);
       continue;
     }
     cards.card(
@@ -363,7 +368,7 @@ function table(
       const turn = turned(loss, sweepAt(c, i));
       // Mid-turn it is drawn here: the layer only turns a card face up.
       if (turn.lift) {
-        paint(ctx, col[i]!, box.x, box.y - 7 * turn.lift, box.w, box.h, turn);
+        paint(ctx, col[i]!, box.x, box.y - 2 * turn.lift, box.w, box.h, turn);
         continue;
       }
       cards.card(

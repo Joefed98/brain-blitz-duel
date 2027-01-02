@@ -6,7 +6,7 @@
  */
 import { isLevel, type Level } from "@/lib/levels/levels";
 import {
-  NS_CHECKPOINT_INTERVAL, NS_CHECKPOINT_KEYS, NS_LEVELS, SHIFT_REV, SHIFT_REV_HEIST, nightshiftGameFor, nightshiftStdParts, nsCheckpoint, nsLevelOf,
+  NS_CHECKPOINT_INTERVAL, NS_CHECKPOINT_KEYS, NS_LEVELS, SHIFT_REV, SHIFT_REV_HEIST, SHIFT_REV_PACE, nightshiftGameFor, nightshiftStdParts, nsCheckpoint, nsLevelOf,
   type NsCheckpoint, type NsState,
 } from "@/lib/arcade/nightshift";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -16,7 +16,7 @@ import type { Graded } from "./resultShape";
 export interface NightshiftPuzzleData {
   type: "nightshift";
   seed: number;
-  shiftRev: 1 | 2;
+  shiftRev: 1 | 2 | 3;
   /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
   /** The round's clock at the deal's level (the run plus 3 s). */
@@ -32,7 +32,7 @@ export function nightshiftTimeMs(level?: Level | null): number {
 export function nightshiftDealOf(puzzle: unknown): NightshiftPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "nightshift" || (p["shiftRev"] !== SHIFT_REV && p["shiftRev"] !== SHIFT_REV_HEIST)) return null;
+  if (p["type"] !== "nightshift" || (p["shiftRev"] !== SHIFT_REV && p["shiftRev"] !== SHIFT_REV_HEIST && p["shiftRev"] !== SHIFT_REV_PACE)) return null;
   const seed = p["seed"];
   if (typeof seed !== "number" || !Number.isInteger(seed)) return null;
   const level = p["level"];

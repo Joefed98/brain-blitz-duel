@@ -619,7 +619,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Moonlit summit | Climb to the summit, 190 m up. | Classic | Full set | `metres` ≥ 190 |  | `ricochet.scroll-keeper` |
+| Moonlit summit | Climb to the summit, 525 m up. | Classic | Full set | `metres` ≥ 525 |  | `ricochet.scroll-keeper` |
 | Lantern lift | Ride three sky lanterns. | Classic | Full set | `rides` ≥ 3 |  | `ricochet.lantern-lift` |
 | Moonwalker | Climb to the summit on Hard. | Hard | Max-out | `metres` ≥ 200 |  | `ricochet.moonwalker` |
 
@@ -838,7 +838,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Nine lives | Live nine lives. | Classic | Target | `livesDone` ≥ 9 |  | `pastlives.nine-lives` |
 | Keep your distance | Live every life without touching a ghost. | Classic | Clean | `finished` = 1, `shields` ≥ `shieldsDealt` |  | `pastlives.keep-your-distance` |
-| Standing room only | Live all 12 lives on Hard. | Hard | Finish | `finished` = 1 | ● | `pastlives.standing-room-only` |
+| Standing room only | Live all 10 lives on Hard. | Hard | Finish | `finished` = 1 | ● | `pastlives.standing-room-only` |
 
 #### Return to Sender (`sender`)
 
@@ -910,7 +910,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Shot stone | Finish holding shot. | Classic | Target | `holding` = 1 |  | `curling.shot-stone` |
-| House party | Finish with four stones nearer than every red. | Classic | Max-out | line “Final house” = 80 of 80 |  | `curling.house-clearance` |
+| House party | Finish with three stones nearer than every red. | Classic | Max-out | line “Final house” = 80 of 80 |  | `curling.house-clearance` |
 | Red ring circus | Stop all four stones in the red ring. | Classic | Full set | from `curlRev` 8: `inFourFoot` = 4; before: `inFourFoot` = 8 | ● | `curling.red-ring-circus` |
 
 #### Home Run (`homerun`)
@@ -973,9 +973,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| All home | Get all 40 cards home. | Classic | Finish | line “Cards” = 105 of 105 |  | `freecell.all-home` |
+| All home | Get all 36 cards home. | Classic | Finish | line “Cards” = 105 of 105 |  | `freecell.all-home` |
 | By the book | Finish within an eighth over par. | Classic | Par | line “Par moves” = 50 of 50 |  | `freecell.by-the-book` |
-| Card sharp | Finish within 32 s. | Classic | Speed | line “Speed” = 45 of 45 | ● | `freecell.card-sharp` |
+| Card sharp | Finish within 28 s. | Classic | Speed | line “Speed” = 45 of 45 | ● | `freecell.card-sharp` |
 
 #### Mahjong Solitaire (`mahjong`)
 
@@ -1022,7 +1022,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Hold the table | Deal with every ship and keep all 3 lives. | Classic | Clean | `cleared` = 1, `lives` ≥ 3 |  | `hitme.hold-the-table` |
-| Card counter | Shoot down 26 ships with hands of 21. | Classic | Max-out | `part_goals` ≥ 90 |  | `hitme.card-counter` |
+| Card counter | Shoot down 30 ships with hands of 21. | Classic | Max-out | `part_goals` ≥ 110 |  | `hitme.card-counter` |
 | Last card standing | Deal with every ship on Expert. | Expert | Finish | `cleared` = 1 |  | `hitme.last-card-standing` |
 
 #### Coral Pop (`bubble`)

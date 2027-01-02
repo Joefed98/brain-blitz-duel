@@ -969,7 +969,8 @@ class MinigolfView implements ThreeView<MinigolfState> {
   private readonly captain: SweepCaptain;
   private fit = { w: 0, h: 0, ox: 0, oy: 0, key: "", frames: 0 };
   private roll = 0;
-  private lastBall = { x: 0, y: 0 };
+  private readonly rollAxis = new Vector3();
+  private readonly lastBall = { x: 0, y: 0 };
   private last: { pose: CameraPose; key: string } | null = null;
   private cut: { from: CameraPose; at: number } | null = null;
   private map = { k: 0, at: 0 };
@@ -981,10 +982,10 @@ class MinigolfView implements ThreeView<MinigolfState> {
     host.renderer.toneMappingExposure = 1.06;
     if (!soft) scene.environment = duskEnvironment(host.renderer, this.owned);
     scene.environmentIntensity = 0.72;
-    scene.fog = new Fog("#b77f86", 40, 420);
+    scene.fog = new Fog("#b48296", 36, 400);
     const world = (this.world = buildPier(c, this.p, this.owned, this.gain));
     scene.add(world);
-    world.add(new HemisphereLight("#a9b2ff", "#6a4a58", soft ? 1.7 : 0.75));
+    world.add(new HemisphereLight("#a5bdff", "#71464f", soft ? 1.7 : 0.75));
     this.sun = new DirectionalLight("#ffd0a0", 3.1);
     this.sun.position.set(-7.5, 9, 3.2);
     this.sun.target.position.set(0, 0, -3.4);
@@ -1009,7 +1010,7 @@ class MinigolfView implements ThreeView<MinigolfState> {
 
     const room = soft ? null : roomEnvironment(host.renderer, this.owned);
     const own = <T extends { dispose(): void }>(x: T): T => (this.owned.push(x), x);
-    this.ball = new Mesh(new SphereGeometry(MG3D_BALL_R, 40, 28), own(new MeshStandardMaterial({ color: "#e4f2ff", emissive: "#a9bcd6", emissiveIntensity: 0.13, roughness: 0.3, bumpMap: textureOf(c.dimples, this.owned, { linear: true }), bumpScale: 1.6, envMap: room, envMapIntensity: 0.9 })));
+    this.ball = new Mesh(new SphereGeometry(MG3D_BALL_R, 40, 28), own(new MeshStandardMaterial({ color: "#e4f2ff", emissive: "#a9bcd6", emissiveIntensity: 0.09, roughness: 0.24, bumpMap: textureOf(c.dimples, this.owned, { linear: true }), bumpScale: 1.85, envMap: room, envMapIntensity: 0.9 })));
     this.ball.castShadow = true;
     this.ballShade = contact(this.owned, 0.75);
     this.ballShade.scale.setScalar(0.3);
@@ -1167,8 +1168,9 @@ class MinigolfView implements ThreeView<MinigolfState> {
     const vx = (s.x - this.lastBall.x) / 256;
     const vy = (s.y - this.lastBall.y) / 256;
     const moved = Math.hypot(vx, vy);
-    if (moved > 0 && moved < 40) this.ball.rotateOnWorldAxis(new Vector3(vy / moved, 0, -vx / moved), (moved * M) / MG3D_BALL_R);
-    this.lastBall = { x: s.x, y: s.y };
+    if (moved > 0 && moved < 40) this.ball.rotateOnWorldAxis(this.rollAxis.set(vy / moved, 0, -vx / moved), (moved * M) / MG3D_BALL_R);
+    this.lastBall.x = s.x;
+    this.lastBall.y = s.y;
     this.skin.follow(0.011, nowMs);
     this.ballShade.visible = !holedNow;
     this.ballShade.position.set(bp[0], 0.009, bp[2]);
@@ -1176,8 +1178,8 @@ class MinigolfView implements ThreeView<MinigolfState> {
     // of the key light's offset on the green so height reads in motion.
     const gap = Math.min(1, lift);
     this.ballShade.position.x += gap * 0.13;
-    this.ballShade.scale.setScalar(0.3 * (1 + gap * 0.8));
-    (this.ballShade.material as MeshBasicMaterial).opacity = 0.75 / (1 + lift * 3);
+    this.ballShade.scale.setScalar(0.3 * (1 + gap * 0.96));
+    (this.ballShade.material as MeshBasicMaterial).opacity = 0.82 / (1 + lift * 3.8);
 
     // The club, the power round the ball and the short line of the shot.
     const settled = sweep < 0;

@@ -11,15 +11,15 @@
 .nps::before { content: ""; position: absolute; inset: 1.5px; border-radius: 4px; background: url("/number/numpyramid/grain.webp") center / 170px 136px; pointer-events: none; }
 .nps > span { position: relative; letter-spacing: -0.01em; }
 .nps[data-long] > span { font-size: 0.86em; }
-.nps[data-tone="sand"] { color: #3a2210; background: linear-gradient(170deg, #dfcba5, #ceb389 38%, #b9976a 74%, #916f44); box-shadow: 0 0 0 0.6px rgb(74 50 26 / 0.8), inset 0 -1.7px 0 #7d522c, inset 0 1.7px 0 #e9d8ab, inset 0 0 0 1.7px #c6a871, inset 0 -3.3px 0 #d2b680, inset 2.8px 0 1.2px rgb(140 104 60 / 0.6), inset -3.4px 0 2px rgb(118 86 46 / 0.62), inset 0 -9px 5px -2px rgb(104 72 32 / 0.55), 0 3px 4px rgb(14 8 28 / 0.55); text-shadow: 0 1.2px 0 rgb(240 220 176 / 0.8); }
-.nps[data-tone="teal"] { color: #06302c; background: linear-gradient(170deg, #97dfcc, #58bdaa 36%, #42a394 58%, #327a6e 82%, #2c665b); box-shadow: 0 0 0 0.7px #17433c, inset 0 -1.3px 0 #2f5547, inset 0 2.4px 0 #cdeac4, inset 0 0 0 1.6px #a4c79c, inset 0 -3px 0 #a0b58c, inset 0 0 0 2.6px rgb(20 84 76 / 0.32), 0 3px 4px rgb(14 8 28 / 0.55); text-shadow: 0 1.2px 0 rgb(170 238 216 / 0.6); }
+.nps[data-tone="sand"] { color: #3a2210; background: linear-gradient(170deg, #e8d5ad, #d1b789 32%, #bc996b 69%, #876039); box-shadow: 0 0 0 0.6px rgb(74 50 26 / 0.8), inset 0 -1.7px 0 #7d522c, inset 0 1.7px 0 #e9d8ab, inset 0 0 0 1.7px #c6a871, inset 0 -3.3px 0 #d2b680, inset 2.8px 0 1.2px rgb(140 104 60 / 0.6), inset -3.4px 0 2px rgb(118 86 46 / 0.62), inset 0 -9px 5px -2px rgb(104 72 32 / 0.55), 0 3px 4px rgb(14 8 28 / 0.55); text-shadow: 0 1.2px 0 rgb(240 220 176 / 0.8); }
+.nps[data-tone="teal"] { color: #06302c; background: linear-gradient(170deg, #adead8, #5abfac 29%, #42a394 58%, #327a6e 82%, #2c665b); box-shadow: 0 0 0 0.7px #17433c, inset 0 -1.3px 0 #2f5547, inset 0 2.4px 0 #cdeac4, inset 0 0 0 1.6px #a4c79c, inset 0 -3px 0 #a0b58c, inset 0 0 0 2.6px rgb(20 84 76 / 0.32), 0 3px 4px rgb(14 8 28 / 0.55); text-shadow: 0 1.2px 0 rgb(170 238 216 / 0.6); }
 .nps[data-tone="clay"] { color: #06302c; background: linear-gradient(170deg, #efb899, #e59d7c 40%, #dd9173 70%, #cd8a70); box-shadow: 0 0 0 0.7px #6d3626, inset 0 -1.3px 0 #8a5638, inset 0 2.4px 0 #fbe0b4, inset 0 0 0 1.6px #e6c094, inset 0 -3px 0 #c79c6a, inset 0 0 0 2.6px rgb(150 74 50 / 0.28), 0 3px 4px rgb(14 8 28 / 0.55); text-shadow: 0 1.2px 0 rgb(248 206 178 / 0.8); }
 .nps:is([data-tone="blue"], [data-tone="pink"], [data-tone="socket-blue"], [data-tone="socket-pink"]) { inset: -0.5px -1.5px -2px; border-radius: 7px; }
 .nps:is([data-tone="blue"], [data-tone="pink"], [data-tone="socket-blue"], [data-tone="socket-pink"])::before { inset: 5px; border-radius: 3px; background: none; box-shadow: inset 0 0 0 1.4px rgb(18 44 78 / 0.66); }
 .nps[data-tone="blue"] { color: #05303a; background: linear-gradient(172deg, #aee9ff, #62bbf9 52%, #3b87de); box-shadow: inset 0 0 0 5px #66bcff, 0 0 7px rgb(90 172 255 / 0.45), 0 2px 4px rgb(10 14 40 / 0.5); text-shadow: 0 1.4px 0 rgb(190 236 255 / 0.75); }
 .nps[data-tone="pink"] { color: #05303a; background: linear-gradient(172deg, #ffcbe6, #ff96ce 50%, #e0559f); box-shadow: inset 0 0 0 5px #ff77c3, 0 0 7px rgb(255 110 190 / 0.45), 0 2px 4px rgb(10 14 40 / 0.5); text-shadow: 0 1.4px 0 rgb(255 214 236 / 0.75); }
 .nps[data-tone="socket"] { background: linear-gradient(#17111a, #0f0a12); box-shadow: 0 0 0 0.8px rgb(116 96 98 / 0.5), inset 0 0 0 1px #0f0a13, 0 2px 3px rgb(14 8 28 / 0.4); }
-.nps[data-tone="socket"]::before { inset: 3.4px; border: solid; border-width: min(6px, 0.24em) min(6.4px, 0.26em); border-color: #2d2427 #261f23 #32292d #241d21; border-radius: 3px; background: linear-gradient(140deg, #302b31, #1f1a21 46%, #171219) padding-box; box-shadow: inset 0 1.6px 0 0.6px #0b070d, inset 0 0 0 1.4px #110c13; }
+.nps[data-tone="socket"]::before { inset: 3.4px; border: solid; border-width: min(6px, 0.24em) min(6.4px, 0.26em); border-color: #2d2427 #261f23 #32292d #241d21; border-radius: 3px; background: linear-gradient(140deg, #28232c, #171319 40%, #100b15) padding-box; box-shadow: inset 0 1.6px 0 0.6px #0b070d, inset 0 0 0 1.4px #110c13; }
 .nps[data-tone="socket-blue"] { background: linear-gradient(150deg, #1b4672, #143860); box-shadow: inset 0 0 0 5px #66bcff, 0 0 7px rgb(90 172 255 / 0.4), 0 2px 4px rgb(10 14 40 / 0.5); }
 .nps[data-tone="socket-pink"] { background: linear-gradient(150deg, #6a1c49, #5a143c); box-shadow: inset 0 0 0 5px #ff77c3, 0 0 7px rgb(255 110 190 / 0.4), 0 2px 4px rgb(10 14 40 / 0.5); }
 /* The tray a linked brick's stone comes out of: a pip in that tray's colour. */
@@ -30,9 +30,10 @@
 .nps-ghost { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; font-weight: 800; color: #fff8dc; background: rgb(9 40 48 / 0.72); box-shadow: inset 0 0 0 2.4px #fff8dc; }
 .nps[data-join] { animation: nps-join 260ms ease-out; }
 @keyframes nps-join {
-  from { transform: translateY(-5px) scale(1.1); filter: brightness(1.3); }
+  from { transform: translateY(-4px) scale(1.06); }
   58% { transform: translateY(1px) scale(1.02, 0.96); }
-  to { transform: none; filter: none; }
+  81% { transform: translateY(-0.5px); }
+  to { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .nps[data-join] { animation: none; } }
 /* A sum a failed Check found wrong. */

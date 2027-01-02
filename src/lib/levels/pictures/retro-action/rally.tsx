@@ -1,11 +1,11 @@
 /**
  * Rally's lever pictures (rallyRev 17, 22 Dec 2026; the lever is the paddle's width): drawn from the level's own settings
- * (RALLY_ATTACK_LEVELS in src/lib/arcade/rallyAttackTuning.ts, the table the sim reads): the court, the two finish
+ * (RALLY_BUILD_LEVELS in src/lib/arcade/rallyAttackTuning.ts, the table the sim reads): the court, the two finish
  * panels at their widths, the paddle at its starting width and, inside it, the narrowest it shrinks to, both bumpers when
  * they are on court from the first serve (faint when they arrive later, none when the level has none), a gold ball for
  * each in play at once and the lives as small balls.
  */
-import { RALLY_ATTACK_LEVELS } from "@/lib/arcade/rallyAttackTuning";
+import { RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 import type { Level } from "@/lib/levels/levels";
 
 /** The picture slot's props (P2's LeverPictureProps, declared here until that slot is on main). */
@@ -18,7 +18,7 @@ const COURT_W = 420;
 const RUN_S = 60;
 
 export function RallyPicture({ level, size }: LeverPictureProps) {
-  const lv = RALLY_ATTACK_LEVELS[level];
+  const lv = RALLY_BUILD_LEVELS[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const pad = 6;
@@ -49,7 +49,7 @@ export function RallyPicture({ level, size }: LeverPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function rallyWords(level: Level): string {
-  const lv = RALLY_ATTACK_LEVELS[level];
+  const lv = RALLY_BUILD_LEVELS[level];
   const share = Math.round((100 * lv.paddleStart) / COURT_W);
   if (level === "normal") return `A paddle ${share} % of the court`;
   return `A ${share} % paddle, ${lv.goldAtS.length > 1 ? "two gold balls" : "no bumpers"}`;

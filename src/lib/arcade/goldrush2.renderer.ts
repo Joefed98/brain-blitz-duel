@@ -14,7 +14,7 @@ import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { drawGoldrushDeep } from "./goldrushDeep.renderer";
 import { drawHudPill, HUD_PILL_GAP, HUD_PILL_H, hudPillWidth } from "./hudPill.renderer";
 import {
-  goldrush2GameFor, goldrush2LayerOf, goldrush2LayerTop, GOLDRUSH_REV_DEEP, gr2IsGem, GR2_BED, GR2_BLAST_RADIUS, GR2_COLS, GR2_CRATE, GR2_DEPOT,
+  goldrush2GameFor, goldrush2LayerOf, goldrush2LayerTop, goldrushIsDeep, GOLDRUSH_REV_DEALT, gr2IsGem, GR2_BED, GR2_BLAST_RADIUS, GR2_COLS, GR2_CRATE, GR2_DEPOT,
   GR2_FALL_TICKS, GR2_FUSE_TICKS, GR2_GEM, GR2_LEFT, GR2_RECOVER_TICKS, GR2_ROCK, GR2_SOIL, type Goldrush2State, type GoldrushDepotRev,
 } from "./goldrush2";
 import type { Level } from "@/lib/levels/levels";
@@ -55,7 +55,7 @@ const FLOOR_ROWS = 3;
 
 /** The first row shown (in rows, a fraction while moving). */
 export function goldrush2Camera(s: Goldrush2State): number {
-  const deep = s.rev === GOLDRUSH_REV_DEEP;
+  const deep = goldrushIsDeep(s.rev);
   const shown = (GOLDRUSH2_WORLD_H - TOP) / (C * (deep ? DEEP_SCALE : 1));
   return clamp(goldrush2VehicleAt(s).y - shown * 0.45, 0, Math.max(0, s.rows + (deep ? FLOOR_ROWS : 0) - shown));
 }
@@ -203,7 +203,7 @@ export function drawGoldrush2(ctx: CanvasRenderingContext2D, s: Goldrush2State, 
 
   ctx.save();
   // The reveal shows the whole cave (a deep one is too tall to read whole); play follows the vehicle.
-  const deep = s.rev === GOLDRUSH_REV_DEEP;
+  const deep = goldrushIsDeep(s.rev);
   const all = Boolean(opts.reveal) && !deep;
   const whole = deep ? DEEP_SCALE : all ? Math.min(1, (GOLDRUSH2_WORLD_H - TOP) / (s.rows * C)) : 1;
   const cam = all ? 0 : goldrush2Camera(s);
@@ -334,12 +334,12 @@ export function drawGoldrush2(ctx: CanvasRenderingContext2D, s: Goldrush2State, 
 }
 
 /** The sim with this renderer's draw. */
-export function goldrush2ArtGame(level?: Level | null, rev: GoldrushDepotRev = GOLDRUSH_REV_DEEP): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> {
-  return { ...goldrush2GameFor(level, rev), draw: rev === GOLDRUSH_REV_DEEP ? (ctx, state, size) => drawGoldrushDeep(ctx, state, size) : (ctx, state, size) => drawGoldrush2(ctx, state, size) };
+export function goldrush2ArtGame(level?: Level | null, rev: GoldrushDepotRev = GOLDRUSH_REV_DEALT): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> {
+  return { ...goldrush2GameFor(level, rev), draw: goldrushIsDeep(rev) ? (ctx, state, size) => drawGoldrushDeep(ctx, state, size) : (ctx, state, size) => drawGoldrush2(ctx, state, size) };
 }
 
 /** A finished round's last frame in its own revision's look (the reveal, the run summary, the demo); a goldrushRev 2 cave whole. */
 export function drawGoldrushDepot(ctx: CanvasRenderingContext2D, s: Goldrush2State, size: CanvasSize, reveal = false): void {
-  if (s.rev === GOLDRUSH_REV_DEEP) drawGoldrushDeep(ctx, s, size);
+  if (goldrushIsDeep(s.rev)) drawGoldrushDeep(ctx, s, size);
   else drawGoldrush2(ctx, s, size, { reveal });
 }

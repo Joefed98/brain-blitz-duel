@@ -467,10 +467,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),
   ch("swing", "Vine time", "Catch 24 new vines in a row without a fall.", "C", "streak", false, all(f("streakBlocks", "gte", 3))),
   ch("swing", "King of the swingers", "Cross the line on Expert.", "E", "maxout", false, all(f("permille", "gte", 1000))),
-  // Moon Climb (ricochet; the race, ricoRev 9, 22 Dec 2026): Normal's summit is 190 m, Hard's 200 m.
-  ch("ricochet", "Moonlit summit", "Climb to the summit, 190 m up.", "C", "fullset", false, all(f("metres", "gte", 190)), "ricochet.scroll-keeper"),
+  // Moon Climb (ricochet; the 90 second race, ricoRev 12, 2 Jan 2027): Normal's summit is 525 m, Hard's 490 m.
+  ch("ricochet", "Moonlit summit", "Climb to the summit, 525 m up.", "C", "fullset", false, all(f("metres", "gte", 525)), "ricochet.scroll-keeper"),
   ch("ricochet", "Lantern lift", "Ride three sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 3))),
-  ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 200))),
+  ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 490))),
   // High Rise (skyline; the thrown floor, skylineRev 16, 1 Jan 2027): every deal's proved run is at 50 floors or more on Normal and
   // 42 on Expert; `perfects` counts its level floors (flush, balanced or paired) and `pairs` the pairs that settled.
   ch("skyline", "Topping out", "Build 40 floors.", "C", "target", false, all(f("blocks", "gte", 40)), "skyline.gold"),
@@ -486,7 +486,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("orbit", "Slingshot", "Pull all four slingshots.", "C", "fullset", false, all(f("slings", "gte", "@slingsTotal"), f("slingsTotal", "gte", 4))),
   ch("orbit", "Stargazer", "Fly into two black holes on Hard.", "H", "fullset", false, all(f("jumps", "gte", 2))),
 
-  // The Storm (stormRev 3, 26 Dec 2026): survived 90 over three storms, gold cells 90, untouched 20.
+  // The Storm (stormRev 4, 2 Jan 2027): survived 80 over three storms, gold cells 90, untouched 30 less 6 a hit.
   ch("storm", "Weathered", "Outlast all three storms.", "C", "finish", false, all(f("outlasted", "eq", 1))),
   ch("storm", "Silver lining", "Collect all 30 gold cells.", "C", "fullset", false, all(f("cells", "gte", 30))),
   ch("storm", "Dry as a bone", "Outlast all three storms without a single hit.", "C", "clean", true, all(f("outlasted", "eq", 1), f("hits", "eq", 0))),
@@ -529,7 +529,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("blockfall", "Thirty rows", "Clear 30 rows.", "C", "target", false, all(f("lines", "gte", 30)), "blockfall.thirty-lines"),
   ch("blockfall", "Low rider", "Clear 10 rows and finish within the bottom four rows.", "C", "clean", false, all(f("height", "lte", 4), f("lines", "gte", 10)), "blockfall.low"),
   ch("blockfall", "Multi-tasker", "Clear four rows at once twice.", "C", "combo", false, all(f("quads", "gte", 2)), "blockfall.multi"),
-  // Breaker (breaker; brkRev 17, 26 Dec 2026): bricks 100 + charged hits 60 + clear 20 + speed 20.
+  // Breaker (breaker; brkRev 18, 2 Jan 2027): bricks 85 + charged hits 55 + clear 35 + speed 25.
   ch("breaker", "Twenty-four carat", "Break every gold brick.", "C", "fullset", false, all(f("goldBroken", "gte", "@goldDealt"), f("goldDealt", "gte", 1))),
   ch("breaker", "No drops", "Break 55 bricks without losing a life.", "C", "clean", false, all(f("bricks", "gte", 55), f("losses", "eq", 0))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the bricks themselves on brkRev 13)
   ch("breaker", "Wall breaker", "Clear the whole wall on Hard.", "H", "finish", false, all(f("cleared", "eq", 1))),
@@ -555,10 +555,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("swerve", "Over and through", "Finish with five flips that paid.", "C", "fullset", false, all(swerveRace(f("flips", "gte", 5), f("lanceBreaks", "gte", 20)), swerveRace(f("finished", "eq", 1), f("lanceBreaks", "gte", 20))), "swerve.lance-through"),
   ch("swerve", "Clean through", "Finish the course on Hard without a hit.", "H", "clean", true, all(swerveRace(f("crashes", "eq", 0), full("Untouched", 20)), swerveRace(f("finished", "eq", 1), full("Untouched", 20)))),
   // Pinball (pinball, pinRev 11 and 12): general table 40 + letters 25 + drop targets 20 + skill shots 15 + called ramps 30 + combinations 30 + multiball 15 + jackpots 25.
-  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 15), "pinball.multiball"),
-  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 25), "pinball.joulz"),
+  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 25), "pinball.multiball"),
+  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 20), "pinball.joulz"),
   ch("pinball", "Jackpot", "Hit three jackpots.", "C", "fullset", true, all(f("jackpots", "gte", 3))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the jackpots themselves on pinRev 9)
-  // Rally (rally, rallyRev 17): finishes 80 + gold returns 50 + setups 40 + blue returns 30.
+  // Rally (rally, rallyRev 18): finishes 130 + gold returns 30 + setups 20 + blue returns 20.
   ch("rally", "Pink pong", "Strike pink pads five times.", "C", "target", false, all(f("targetHits", "gte", 5))), // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
   ch("rally", "Target practice", "Score four narrow finishes.", "C", "fullset", false, all(f("difficults", "gte", 4))),
   // rallyRev 17 (22 Dec 2026): the run ends at 200, so the goal is inside what a full run needs.
@@ -568,10 +568,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("snake", "Star eater", "Eat 30 stars.", "C", "target", false, all(meteorRush(f("pellets", "gte", 30), meteorLoops(f("pellets", "gte", 35), f("meteorParts.core", "gte", 120))))),
   ch("snake", "Comet tail", "Score 165 or more.", "C", "bigscore", false, score(165)), // Changed with Joe's approval, 26 Nov 2026 (question 4: 150 got easier on snakeRev 16)
   ch("snake", "Golden comet", "Eat six gold stars.", "C", "fullset", false, all(meteorRush(f("goldStars", "gte", 6), meteorLoops(f("goldStars", "gte", 8), f("goldStars", "gte", "@goldStarsDealt"))), meteorRush(f("goldStars", "gte", 6), meteorLoops(f("goldStars", "gte", 8), f("goldStarsDealt", "gte", 7))))),
-  // Wavefront (wavefront, wavRev 19): waves 150 + gunship 20 + mothership 20 + completion speed 10.
+  // Wavefront (wavefront, wavRev 20): waves 75, leaders first 45, clean fights 50, gunship 5, mothership 20, completion speed 5. Older rounds started with three lives.
   ch("wavefront", "Boss fight", "Destroy the mothership.", "C", "finish", false, all(f("bossKilled", "gte", 1))),
   ch("wavefront", "Saucer spotter", "Shoot down three saucers.", "C", "fullset", false, all(f("saucers", "gte", 3))),
-  ch("wavefront", "Not a scratch", "Destroy the mothership without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), f("lives", "gte", 3))),
+  ch("wavefront", "Not a scratch", "Destroy the mothership without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), { c: "since", path: "wavRev", from: 20, then: f("livesLost", "lte", 0), before: f("lives", "gte", 3) })),
 
   // Circuit Duel (24 Dec 2026): fresh wire 150, best streak 30, sparks retained 20.
   ch("circuit", "Fully wired", "Light 120 fresh tiles.", "C", "target", false, all(f("fresh", "gte", 120))),
@@ -588,7 +588,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Past Lives (27 Dec 2026): cells 150, shields 20, speed 30.
   ch("pastlives", "Nine lives", "Live nine lives.", "C", "target", false, all(f("livesDone", "gte", 9))),
   ch("pastlives", "Keep your distance", "Live every life without touching a ghost.", "C", "clean", false, all(f("finished", "eq", 1), f("shields", "gte", "@shieldsDealt"))),
-  ch("pastlives", "Standing room only", "Live all 12 lives on Hard.", "H", "finish", true, all(f("finished", "eq", 1))),
+  ch("pastlives", "Standing room only", "Live all 10 lives on Hard.", "H", "finish", true, all(f("finished", "eq", 1))),
   // Return to Sender (27 Dec 2026): ships 130, to sender 50, city 20.
   ch("sender", "Wrong address", "Sink six ships with their own missiles.", "C", "target", false, all(f("returned", "gte", 6))),
   ch("sender", "City limits", "Clear every wave with all three domes up.", "C", "clean", false, all(f("cleared", "eq", 1), f("domes", "gte", 3))),
@@ -616,27 +616,27 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bintoss", "Trick shots", "Sink five called shots.", "C", "fullset", false, all(f("called", "gte", 5)), "bintoss.hoops"),
   ch("bintoss", "Nothing but bucket", "Sink eight throws.", "C", "clean", false, all(f("baskets", "gte", 8)), "bintoss.finish"),
   ch("bintoss", "Bank manager", "Sink three double calls on Hard.", "H", "maxout", true, all(f("doubles", "gte", 3))),
-  // Flightpath (bullseye; bullRev 11, 22 Dec 2026): arrow total 180 + inner tens 20. The three kept ids carry the live
+  // Flightpath (bullseye; bullRev 13, 2 Jan 2027): arrow total 140 + inner tens 60. The three kept ids carry the live
   // stamp's challenges in their places, so a player's stored completions stay on the same three slots.
   ch("bullseye", "Calm hands", "Score 100 ring points.", "C", "fullset", false, all(f("total", "gte", 100)), "bullseye.on-a-roll"),
-  ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, part("Inner tens", 20), "bullseye.dead"),
+  ch("bullseye", "Dead centre", "Put ten arrows in the X.", "C", "maxout", false, all(f("xs", "gte", 10)), "bullseye.dead"),
   ch("bullseye", "Read the wind", "Put six arrows in the X on Hard.", "H", "fullset", true, all(f("xs", "gte", 6)), "bullseye.one-hundred-and-twelve"),
   // Crazy Golf (minigolf): holes 120 + par 40 + under par 20 + speed 20 (53 s).
   // golfRev 6 (22 Dec 2026): birdies and time no longer score, so those goals read the counts stored with the run.
   ch("minigolf", "Birdie", "Hole one under par.", "C", "par", false, all({ c: "since", path: "golfRev", from: 6, then: f("birdies", "gte", 1), before: line("Under par", "gte", 4) })),
-  ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Par", 40) })),
+  ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, all({ c: "since", path: "golfRev", from: 8, then: full("Par", 120), before: { c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Par", 40) } })),
   ch("minigolf", "Quick round", "Hole all five within 53 s.", "C", "speed", false, all({ c: "since", path: "golfRev", from: 6, then: f("holed", "gte", 5), before: full("Speed", 20) }, { c: "since", path: "golfRev", from: 6, then: f("finishS", "lte", 53), before: full("Speed", 20) })),
   // golfRev 3 (15 Nov 2026): Hard's par is the best route, so its under-par bonus is for holing in par.
-  ch("minigolf", "Under, under", "Hole all five in par or better on Hard.", "H", "par", true, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Under par", 20) })),
+  ch("minigolf", "Under, under", "Hole all five in par or better on Hard.", "H", "par", true, all({ c: "since", path: "golfRev", from: 8, then: full("Par", 120), before: { c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Under par", 20) } })),
   // Cue Ball (pool): your balls 140 + black 10 + pots in a row 30 + speed 20 (69 s).
   // poolRev 8 (22 Dec 2026): the black pays 30 and pots in a row no longer score, so Run out reads the stored count.
   ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }), "pool.black"),
   ch("pool", "Clean break", "Pot the black without a foul.", "C", "clean", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }, f("fouls", "eq", 0))),
   ch("pool", "Run out", "Pot a ball straight after another, six times.", "C", "streak", false, all({ c: "since", path: "poolRev", from: 8, then: f("follows", "gte", 6), before: full("Pots in a row", 30) }), "pool.streak"),
-  // Curl Champ (curling; curlRev 6, 22 Dec 2026): stones 120 + final house 80 (curlRev 8, 26 Dec 2026: four stones, not eight). The three kept ids carry the live stamp's
+  // Curl Champ (curling; curlRev 10, 2 Jan 2027): stones 140 + final house 60 (curlRev 8, 26 Dec 2026: four stones, not eight). The three kept ids carry the live stamp's
   // challenges in their places, so a player's stored completions stay on the same three slots.
   ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, all(f("holding", "eq", 1)), "curling.shot-stone"),
-  ch("curling", "House party", "Finish with four stones nearer than every red.", "C", "maxout", false, part("Final house", 80), "curling.house-clearance"),
+  ch("curling", "House party", "Finish with three stones nearer than every red.", "C", "maxout", false, part("Final house", 60), "curling.house-clearance"),
   ch("curling", "Red ring circus", "Stop all four stones in the red ring.", "C", "fullset", true, all({ c: "since", path: "curlRev", from: 8, then: f("inFourFoot", "eq", 4), before: f("inFourFoot", "eq", 8) }), "curling.red-ring-circus"),
   // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
   // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
@@ -669,7 +669,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("slipstream", "Off the front", "Finish ahead of all five rivals.", "C", "finish", false, all(f("finished", "eq", 1), f("beaten", "gte", "@rivals"))),
   ch("slipstream", "Catapult", "Make three slingshots.", "C", "target", false, all(f("slingshots", "gte", 3))),
   ch("slipstream", "Gold medal", "Finish ahead of every rival on Hard.", "H", "finish", false, all(f("finished", "eq", 1), f("beaten", "gte", "@rivals"))),
-  // Puck Rush (24 Dec 2026): goals 150, accuracy 30, speed 20.
+  // Puck Rush (24 Dec 2026; puckRev 4): goals 140, first shots 20, speed 40.
   ch("puckrush", "Double hat-trick", "Score six goals.", "C", "target", false, all(f("goals", "gte", 6))),
   ch("puckrush", "Clinical", "Reach the target and score with every shot.", "C", "clean", false, all(f("finished", "eq", 1), f("goals", "gte", "@shots"))),
   ch("puckrush", "Power play", "Reach the target within 30 s.", "C", "speed", false, all(f("finished", "eq", 1), f("endedSeconds", "lte", 30))),
@@ -680,10 +680,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("fivehands", "Pick of the bunch", "Pick the best bonus column on the table.", "C", "par", false, all(f("column", "gte", 0), f("columnPoints", "gte", "@bestColumnPoints"))),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 170 → 160.
   ch("fivehands", "High roller", "Score 160 or more on Hard.", "H", "bigscore", true, score(160)),
-  // Free Cell (freecell): cards 105 + par moves 50 + speed 45 (32 s).
-  ch("freecell", "All home", "Get all 40 cards home.", "C", "finish", false, part("Cards", 105)),
+  // Free Cell (freecell): cards 105 + par moves 50 + speed 45 (28 s).
+  ch("freecell", "All home", "Get all 36 cards home.", "C", "finish", false, part("Cards", 105)),
   ch("freecell", "By the book", "Finish within an eighth over par.", "C", "par", false, part("Par moves", 50)),
-  ch("freecell", "Card sharp", "Finish within 32 s.", "C", "speed", true, part("Speed", 45)),
+  ch("freecell", "Card sharp", "Finish within 28 s.", "C", "speed", true, part("Speed", 45)),
   // Mahjong Solitaire (mahjong): pairs 150 + no shuffles 20 + speed 30 (65 s).
   // Renamed 22 Dec 2026 (mahjongRev 6 has no Shuffle); it keeps the id its stored progress is under.
   ch("mahjong", "Clean sweep", "Clear every pair before time runs out.", "C", "clean", false, all(full("Pairs", 150), full("No shuffles", 20)), "mahjong.no-shuffle"),
@@ -711,7 +711,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rummy", "Melding mind", "Go out within par on Hard.", "H", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
   // Hit Me (27 Dec 2026): ships 90, twenty-ones 90, unhurt 20.
   ch("hitme", "Hold the table", "Deal with every ship and keep all 3 lives.", "C", "clean", false, all(f("cleared", "eq", 1), f("lives", "gte", 3))),
-  ch("hitme", "Card counter", "Shoot down 26 ships with hands of 21.", "C", "maxout", false, all(f("part_goals", "gte", 90))),
+  ch("hitme", "Card counter", "Shoot down 30 ships with hands of 21.", "C", "maxout", false, all(f("part_goals", "gte", 110))),
   ch("hitme", "Last card standing", "Deal with every ship on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
 
   /* ================================================================ Strategy */
@@ -725,15 +725,15 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("inkbridge", "Pot of gold", "Pot all six coins.", "C", "finish", false, all(full("Coins potted", 60))),
   ch("inkbridge", "Ink saver", "Pot every coin within its ink target.", "C", "par", false, all(full("Ink saved", 54))),
   ch("inkbridge", "Quick draw", "Pot all six coins on Hard with 37 seconds left.", "H", "maxout", false, all(full("Speed", 31))),
-  // Gemstone (matchup): goals 65 + treasure 65 + gems 40 + refills 30 (matchupRev 16, 22 Dec 2026).
-  ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 30))),
-  ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 65))),
-  ch("matchup", "Treasure hunter", "Bring two treasure chests down on Expert.", "E", "fullset", false, all(full("Treasure", 65))),
-  // Tilt (tilt): mazes 170 + par times 30 (tiltRev 15, 22 Dec 2026). A clean run and speed no longer score, so those two
+  // Gemstone (matchup): goals 60 + treasure 50 + gems 50 + refills 40 (matchupRev 17, 2 Jan 2027).
+  ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 40))),
+  ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 60))),
+  ch("matchup", "Treasure hunter", "Bring two treasure chests down on Expert.", "E", "fullset", false, all(full("Treasure", 50))),
+  // Tilt (tilt): mazes 130 + par times 70 (tiltRev 16, 2 Jan 2027). A clean run and speed no longer score, so those two
   // challenges read the run's own falls and finish time.
-  ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Mazes", 170), f("falls", "eq", 0))),
-  ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par times", 30))),
-  ch("tilt", "Marble madness", "Finish all four Hard mazes within 58 s.", "H", "speed", true, all(full("Mazes", 170), f("endedSeconds", "lte", 58))),
+  ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Mazes", 130), f("falls", "eq", 0))),
+  ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par times", 70))),
+  ch("tilt", "Marble madness", "Finish all four Hard mazes within 58 s.", "H", "speed", true, all(full("Mazes", 130), f("endedSeconds", "lte", 58))),
   // Outpost (24 Dec 2026): enemies destroyed 120, hearts kept 40, early waves defended 40.
   // Bring It Down (27 Dec 2026): towers 110, one charge 50, homes safe 20, speed 20.
   ch("bringdown", "Falling into place", "Bring down every tower.", "C", "finish", false, all(f("won", "eq", 1))),

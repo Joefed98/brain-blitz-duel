@@ -4,8 +4,8 @@ import type { Play, Pt } from "../lib";
 
 /** Hover hoverRev 17: the example's own proof run, both thumbs, cut to the start, the skip, the roll and the low way. */
 export default (async (d) => {
-  const p = d.puzzle as { seed: number; raceBest: number };
-  const { events } = hoverSkimBestRun(p.seed, "normal", p.raceBest);
+  const p = d.puzzle as { seed: number; raceBest: number; hoverRev: number };
+  const { events } = hoverSkimBestRun(p.seed, "normal", p.raceBest, p.hoverRev);
   const left: Pt = await d.world(82, 600);
   const right: Pt = await d.world(308, 600);
   await d.bothThumbs();

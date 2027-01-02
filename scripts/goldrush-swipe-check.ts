@@ -6,23 +6,25 @@
  *     lets go, a flick seen only as it lifts still counts, and with two thumbs the newest counts;
  *  2. in the real sim a flick lifted within 150 ms moves one tile (in a tunnel and in every layer), a held one keeps
  *     going, and a hold ends where the digger is blocked (rock, bedrock, the edge) and nowhere else;
- *  3. every dealt cave of goldrushRev 3 reaches exactly 200 through the server's replay and grader, six seconds to spare,
+ *  3. every dealt cave of goldrushRev 4 (and 3, dealt before it) reaches exactly 200 through the server's replay and grader, six seconds to spare,
  *     at a swipe's pace: directions at least 150 ms apart, the finger lifted before every new flick; and fingers making
  *     those flicks send that very log;
  *  4. it is mapping only: the sim, the replay and the grader never read it, it sends only inputs the pad already sends, and
- *     the round's stamp is goldrushRev 3; the four-way pad is off unless chosen, and the choice is kept on the device.
+ *     the round's stamp is goldrushRev 4; the four-way pad is off unless chosen, and the choice is kept on the device.
  *
  *   bun scripts/goldrush-swipe-check.ts
  */
 import { readFileSync } from "node:fs";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  goldrush2Init, goldrush2LayerTop, goldrush2Step, GOLDRUSH3_RULES, GOLDRUSH_REV_DEEP, GR2_BED, GR2_COLS as W, GR2_DOWN, GR2_EMPTY, GR2_INPUT, GR2_LEFT, GR2_RELEASE, GR2_RIGHT, GR2_ROCK,
+  goldrush2Init, goldrush2LayerTop, goldrush2Step, GOLDRUSH3_RULES, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_SIZE, GR2_BED, GR2_COLS as W, GR2_DOWN, GR2_EMPTY, GR2_INPUT, GR2_LEFT, GR2_RELEASE, GR2_RIGHT, GR2_ROCK,
   GR2_SOIL, GR2_UP, type Goldrush2State,
 } from "../src/lib/arcade/goldrush2";
 import { GR2_FLICK_PX, GOLDRUSH_PAD_KEY, goldrushFlick, goldrushHoldBlocked, goldrushPadOn, GoldrushSwipe, setGoldrushPad } from "../src/lib/arcade/goldrushSwipe";
 import { generateGoldrush } from "../src/lib/duel/goldrush.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { GOLDRUSH3_DEALS } from "../src/lib/duel/goldrushDealV3.server";
+import { GOLDRUSH4_DEALS } from "../src/lib/duel/goldrushDealV4.server";
 import { gradeSubmission } from "../src/lib/duel/grade";
 import { LEVELS } from "../src/lib/levels/levels";
 import { goldrush2OracleRun, GR2_ORACLE_BY, GR2_SWIPE_GAP, GR2_SWIPE_LIFT } from "./goldrush2-oracle";
@@ -113,16 +115,16 @@ for (const [dir, x, y] of DIRS) {
 }
 
 /* 3. 200 at a swipe's pace, on every dealt cave. */
-for (const level of LEVELS) {
-  const list = GOLDRUSH3_DEALS[level];
+for (const [rev, deals] of [[GOLDRUSH_REV_SIZE, GOLDRUSH4_DEALS], [GOLDRUSH_REV_DEEP, GOLDRUSH3_DEALS]] as const) for (const level of LEVELS) {
+  const list = deals[level];
   let proved = 0;
   let last = 0;
   let closest = Infinity;
   for (const [i, seed] of list.entries()) {
-    const o = goldrush2OracleRun(seed, level, GOLDRUSH_REV_DEEP, "swipe");
+    const o = goldrush2OracleRun(seed, level, rev, "swipe");
     const r = o.result;
-    const tag = `${level} deal seed ${seed}`;
-    const g = gradeSubmission(generateGoldrush(i, level), o.raw, 3_000);
+    const tag = `goldrushRev ${rev} ${level} deal seed ${seed}`;
+    const g = gradeSubmission(withDealOptions({ pins: rev === GOLDRUSH_REV_DEEP ? ["arcadePreDifficulty"] : [] }, () => generateGoldrush(i, level)), o.raw, 3_000);
     const banks = r.score === 200 && !r.flagged && r.complete && r.state.tick <= GR2_ORACLE_BY;
     ok(banks, `${tag}: ${r.score} through the server replay at tick ${r.state.tick}`);
     ok(g.score === 200 && g.isCorrect === true && (g.extra as { flagged?: boolean }).flagged === false, `${tag}: the server's grader gives ${g.score}`);
@@ -150,15 +152,15 @@ for (const level of LEVELS) {
     last = Math.max(last, r.state.tick);
     if (banks && g.score === 200 && paced) proved += 1;
   }
-  ok(proved === list.length && list.length === 120, `${level}: ${proved} of ${list.length} proved`);
-  console.log(`  ${level}: ${proved} of ${list.length} dealt caves reach 200 at a swipe's pace through the server replay, the slowest at ${(last / 60).toFixed(1)} s, directions at least ${Math.round((closest * 1000) / 60)} ms apart`);
+  ok(proved === list.length && list.length === 120, `goldrushRev ${rev} ${level}: ${proved} of ${list.length} proved`);
+  console.log(`  goldrushRev ${rev} ${level}: ${proved} of ${list.length} dealt caves reach 200 at a swipe's pace through the server replay, the slowest at ${(last / 60).toFixed(1)} s, directions at least ${Math.round((closest * 1000) / 60)} ms apart`);
 }
 
 /* 4. Mapping only, and the pad's choice. */
 {
   const src = (f: string): string => readFileSync(`src/${f}`, "utf8");
   for (const f of ["lib/arcade/goldrush2.ts", "lib/duel/goldrush2.ts", "lib/duel/goldrush.ts", "lib/duel/goldrush.server.ts", "lib/duel/grade.ts"]) ok(!/goldrushSwipe|goldrush-pad/i.test(src(f)), `${f} never reads the controls`);
-  ok(generateGoldrush(3, "normal").goldrushRev === 3 && /"goldrush": "goldrushRev=3 /.test(src("lib/duel/practiceStamps.data.ts")), "the round's stamp is still goldrushRev 3");
+  ok(generateGoldrush(3, "normal").goldrushRev === 4 && /"goldrush": "goldrushRev=4 /.test(src("lib/duel/practiceStamps.data.ts")), "the round's stamp is goldrushRev 4, the controls no part of it");
   ok(goldrushPadOn() === false, "the four-way pad is off unless chosen");
   const store = new Map<string, string>();
   (globalThis as unknown as { window: unknown }).window = { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) } };

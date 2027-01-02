@@ -9,7 +9,7 @@
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  popcount, slipstreamCheckpoint, slipstreamGameFor, slipstreamLevelOf, slipstreamStdParts, SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_3, SS_CHECKPOINT_INTERVAL, SS_CHECKPOINT_KEYS, SS_RIVALS,
+  popcount, slipstreamCheckpoint, slipstreamGameFor, slipstreamLevelOf, slipstreamStdParts, SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_3, SLIPSTREAM_REV_4, SS_CHECKPOINT_INTERVAL, SS_CHECKPOINT_KEYS, SS_RIVALS,
   type SlipstreamCheckpoint, type SlipstreamState,
 } from "@/lib/arcade/slipstream";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -18,14 +18,14 @@ import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 export type { SlipstreamPuzzleData } from "./types";
 import type { SlipstreamPuzzleData } from "./types";
 
-/** The round's clock: the 75 s run + 3 s, as the other arcade games. */
-export { SLIPSTREAM_TIME_MS } from "./types";
+/** The round's clock: the 75 s run + 3 s, as the other arcade games; slipstreamRev 4's 90 s + 3 s. */
+export { SLIPSTREAM_TIME_MS, SLIPSTREAM4_TIME_MS } from "./types";
 
 /** A stored puzzle read as Slipstream's, or null (an unregistered stage reads its puzzle through this). */
 export function slipstreamDealOf(puzzle: unknown): SlipstreamPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "slipstream" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["slipstreamRev"] !== SLIPSTREAM_REV && p["slipstreamRev"] !== SLIPSTREAM_REV_2 && p["slipstreamRev"] !== SLIPSTREAM_REV_3)) return null;
+  if (p["type"] !== "slipstream" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["slipstreamRev"] !== SLIPSTREAM_REV && p["slipstreamRev"] !== SLIPSTREAM_REV_2 && p["slipstreamRev"] !== SLIPSTREAM_REV_3 && p["slipstreamRev"] !== SLIPSTREAM_REV_4)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as SlipstreamPuzzleData;

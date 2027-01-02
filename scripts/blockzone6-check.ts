@@ -22,15 +22,18 @@ import {
   BF6_CLEAR_TICKS, BF6_EXTRA_CAP, BF6_ROW_POINTS, BF6_START_SQUARE, BF_CHECKPOINT_INTERVAL, BF_H, BF_HIDDEN, BF_INPUT_DROP, BF_INPUT_HOLD, BF_INPUT_MOVE, BF_INPUT_SOFT, BF_INPUT_TURN,
   BF_ROWS, BF_W, BF_ZONE_RUN_TICKS, bf6Drop, bf6FullRows, bf6Groups, bf6Init, bf6Resolve, bf6StartBoard, bfCells, bfCheckpoint, bfPreviewsOf, blockfallGameFor, BLOCKFALL_REV_CASCADE, type BfState,
 } from "../src/lib/arcade/blockfall";
-import { BLOCKFALL6_LEVELS } from "../src/lib/arcade/retroLevels";
+import { BLOCKFALL6_LEVELS, BLOCKFALL7_LEVELS } from "../src/lib/arcade/retroLevels";
 import { generateBlockfall } from "../src/lib/duel/arcade.server";
 import { encodeBlockfallRun, replayBlockfallRun } from "../src/lib/duel/blockfall";
 import { BLOCKFALL6_DEALS } from "../src/lib/duel/blockfallDealV6.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { blockzone6OracleRun } from "./blockzone6-oracle";
 import { GAP_TICKS, REACT_TICKS } from "./blockfall-limited-oracle";
 
+// blockfallRev 7 (2 Jan 2027, the difficulty pass) is a later deal: this check proves blockfallRev 6.
+setDealPin("arcadePreDifficulty", true);
 const DEAL_SIZE = 120;
 let checks = 0;
 const failures: string[] = [];
@@ -347,7 +350,7 @@ for (const level of ["normal", "expert"] as const) {
   }
 }
 for (const level of ["easy", "hard", "expert"] as const)
-  ok(JSON.stringify(GAME_LEVELS.blockfall!.levels[level]!.settings) === JSON.stringify(BLOCKFALL6_LEVELS[level]), `${level}: the registry's row is the sim's`);
+  ok(JSON.stringify(GAME_LEVELS.blockfall!.levels[level]!.settings) === JSON.stringify(BLOCKFALL7_LEVELS[level]), `${level}: the registry's row is the sim's`);
 
 if (failures.length) {
   for (const f of failures.slice(0, 40)) console.log(`  - ${f}`);

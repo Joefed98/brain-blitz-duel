@@ -4,8 +4,8 @@
  * and lets go inside the steady window on a tick at which the dot is in the X.
  */
 import {
-  BULLSEYE_REV_TRUE, FP12_DRAW_TICKS, FP12_LEVELS, FP12_OVERHOLD_TICKS, FP12_STD_SPEC, FP_AIM_MAX, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_DRAW, FP_DRAW_MAX, FP_FLY, FP_INPUT_HOLD,
-  FP_INPUT_RELEASE, FP_READY, FP_RUN_TICKS, FP_SHOW, flightGame, fpBossAt, fpCheckpoint, fpFlight12, fpGust12, fpInit, fpLean, fpReticle, fpSetup, fpStdParts, fpStep, fpSway,
+  BULLSEYE_REV_TRUE, FP12_DRAW_TICKS, FP12_LEVELS, FP12_OVERHOLD_TICKS, FP12_STD_SPEC, FP13_LEVELS, FP_AIM_MAX, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_DRAW, FP_DRAW_MAX, FP_FLY, FP_INPUT_HOLD,
+  FP_INPUT_RELEASE, FP_READY, FP_RUN_TICKS, FP_SHOW, flightGame, fpBossAt, fpCheckpoint, fpFlight12, fpGust12, fpInit, fpLean, fpReticle, fpSettings, fpSetup, fpStdParts, fpStep, fpSway,
   fpSwayAmp, type FpArrow, type FpLevel, type FpState,
 } from "../../src/lib/arcade/flight10";
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
@@ -22,16 +22,17 @@ const loose = (t: number, b: number, c: number): ArcadeInputEvent => ({ t, k: FP
 export function flight12Aim(s: FpState, tr: number): { b: number; c: number } | null {
   const plan = s.setup.arrows[s.arrowIndex]!;
   const boss = fpBossAt(plan, tr + fpFlight12(plan.d));
-  const held = { ...s, tick: tr, drawV: FP_DRAW_MAX, breathUsed: 1, steady: FP12_LEVELS[LEVELS[s.level]!].steady };
+  const held = { ...s, tick: tr, drawV: FP_DRAW_MAX, breathUsed: 1, steady: fpSettings(s).steady! };
   const w = fpSway(held);
   const b = Math.round((boss.x - w.x - fpLean(held)) / 64);
   const c = Math.round((boss.y - w.y) / 64);
   return Math.abs(b) > FP_AIM_MAX || Math.abs(c) > FP_AIM_MAX ? null : { b, c };
 }
 
-export function flight12Oracle(level: FpLevel, seed: number): ArcadeInputEvent[] | null {
-  const L = FP12_LEVELS[level];
-  let s = fpInit(seed, level, R);
+/** `rev`: bullRev 13 (the difficulty pass, 2 Jan 2027) is shot the same way on its own levels. */
+export function flight12Oracle(level: FpLevel, seed: number, rev: number = R): ArcadeInputEvent[] | null {
+  const L = rev > R ? FP13_LEVELS[level] : FP12_LEVELS[level];
+  let s = fpInit(seed, level, rev);
   const events: ArcadeInputEvent[] = [];
   const play = (at: FpState, evs: readonly ArcadeInputEvent[], until: (x: FpState) => boolean): FpState => {
     let x = at;
@@ -69,6 +70,7 @@ export const proof: GameplayProof = {
   type: "bullseye",
   field: "bullRev",
   rev: R,
+  laterPin: "arcadePreDifficulty",
   spec: FP12_STD_SPEC,
   game: (level) => flightGame(level, R),
   checkpoint: fpCheckpoint,
@@ -76,7 +78,7 @@ export const proof: GameplayProof = {
   interval: FP_CHECKPOINT_INTERVAL,
   parts: fpStdParts,
   puzzle: (level, seed) => ({ type: "bullseye", seed, winds: [], bullRev: R, ...(level === "normal" ? {} : { level }), timeLimitMs: 63_000 }) as PuzzleData,
-  oracle: flight12Oracle,
+  oracle: (level, seed) => flight12Oracle(level, seed),
   seeds: (level) => dealt.FLIGHT12_DEAL[level],
   dealFile: "src/lib/duel/flightDealV12.server.ts",
   dealName: "flight12",

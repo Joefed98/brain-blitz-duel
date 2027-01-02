@@ -29,6 +29,7 @@ import {
   tiltWorldHFor,
   type TiltState,
 } from "@/lib/arcade/tilt";
+import { TILT_REV_TIMED } from "@/lib/arcade/tiltPlates";
 import { encodeTiltRun, replayTiltRun } from "@/lib/duel/tilt";
 import { TILT_TIME_MS, type TiltPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
@@ -60,7 +61,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const pad = useRef<{ x: number } | null>(null);
   // tiltRev 14 (the Strategy redesign build): the pad leans the disc. A touch that starts on the pad (or near it) leans
   // from the pad's centre; one anywhere else leans from where it went down. Letting go levels the disc.
-  const lean = data?.tiltRev === TILT_REV_LEAN || data?.tiltRev === TILT_REV_PLATES;
+  const lean = data?.tiltRev === TILT_REV_LEAN || data?.tiltRev === TILT_REV_PLATES || data?.tiltRev === TILT_REV_TIMED;
   const anchor = useRef<{ x: number; y: number } | null>(null);
   const keysHeld = useRef(new Set<string>());
   const keyLean = useRef<string>("");
@@ -76,7 +77,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return { k: TILT_INPUT_LEAN, a: lx + TILT_LEAN_R, b: ly + TILT_LEAN_R, c: 0 };
   };
   // tiltRev 15: the signed walnut table (Dec 2026), filling the slot with its pad on the bench below it.
-  const table = data?.tiltRev === TILT_REV_PLATES;
+  const table = data?.tiltRev === TILT_REV_PLATES || data?.tiltRev === TILT_REV_TIMED;
   // A computer's slot is wider than the world, so there the world keeps its own shape (its HUD band sizes it: hudBands.ts).
   const { arena } = useArenaMount();
   const roundEnd = useRoundEnd("tilt");

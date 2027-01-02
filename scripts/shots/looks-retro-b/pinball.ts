@@ -1,5 +1,5 @@
 import { pinballArtGameForAny } from "../../../src/lib/arcade/pinball4.renderer";
-import { PIN_REV_PLUNGER, pinballGameForAny, p4JackpotLit, p4RunTicks, type Pin4State } from "../../../src/lib/arcade/pinball4";
+import { PIN_REV_BUILD, pinballGameForAny, p4JackpotLit, p4RunTicks, type Pin4State } from "../../../src/lib/arcade/pinball4";
 import { pinCallScore } from "../../../src/lib/arcade/pinballCalls";
 import { PIN_INPUT_FLIPPERS, PIN_INPUT_PLUNGER } from "../../../src/lib/arcade/pinball";
 import { PINBALL_FINISH_MS } from "../../../src/lib/arcade/pinballSigned.renderer";
@@ -9,7 +9,7 @@ import type { Level } from "../../../src/lib/levels/levels";
 import { readWins } from "../../pinball13-deal";
 import type { Scene } from "../looks-retro-b";
 
-const draw = (s: Pin4State): Scene["draw"] => (ctx, size) => pinballArtGameForAny(PIN_REV_PLUNGER).draw(ctx, s, size);
+const draw = (s: Pin4State): Scene["draw"] => (ctx, size) => pinballArtGameForAny(PIN_REV_BUILD).draw(ctx, s, size);
 const wins = readWins();
 /** A dealt seed with the proof player's own 200-point run on it. */
 export const dealt = (level: Level, n = 0) => {
@@ -21,7 +21,7 @@ export function run(level: Level, n = 0, until = Infinity): Pin4State[] {
   const { seed, events } = dealt(level, n);
   const by = new Map<number, ArcadeInputEvent[]>();
   for (const e of events) if (e.t < until) by.set(e.t, [...(by.get(e.t) ?? []), e]);
-  const game = pinballGameForAny(PIN_REV_PLUNGER, level) as unknown as { init: (n: number) => Pin4State; step: (s: Pin4State, e: ArcadeInputEvent | null) => Pin4State; isOver: (s: Pin4State) => boolean };
+  const game = pinballGameForAny(PIN_REV_BUILD, level) as unknown as { init: (n: number) => Pin4State; step: (s: Pin4State, e: ArcadeInputEvent | null) => Pin4State; isOver: (s: Pin4State) => boolean };
   const out = [game.init(seed)];
   while (!game.isOver(out.at(-1)!)) {
     const s = out.at(-1)!, t = out.length;

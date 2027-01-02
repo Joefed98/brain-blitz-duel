@@ -1,7 +1,7 @@
 /**
- * Moon Climb's lever picture (ricoRev 9, the race, 22 Dec 2026; the lever-picture slot, src/lib/levels/leverPicture.tsx):
+ * Moon Climb's lever picture (ricoRev 12, the 90 second race, 2 Jan 2027; the lever-picture slot, src/lib/levels/leverPicture.tsx):
  * the tower to the summit. Drawn from the level's own settings (GAME_LEVELS.ricochet, the display copy of moonRace.ts
- * MOON_RACE_LEVELS); Normal is mirrored here, so the Games page never loads the sim. Two temple walls to the level's own
+ * MOON_TALL_LEVELS); Normal is mirrored here, so the Games page never loads the sim. Two temple walls to the level's own
  * summit line, the blades by their gap, the ice, and a lantern or a pair of them.
  */
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
@@ -19,10 +19,10 @@ interface MoonSettings {
   ice: number;
   lanterns: number;
 }
-/** Normal (moonRace.ts MOON_RACE_LEVELS.normal). */
-export const RICOCHET_NORMAL: MoonSettings = { summitM: 190, bladeGapPx: 230, ice: 0.33, lanterns: 1 };
+/** Normal (moonRace.ts MOON_TALL_LEVELS.normal). */
+export const RICOCHET_NORMAL: MoonSettings = { summitM: 525, bladeGapPx: 405, ice: 0.33, lanterns: 1 };
 /** Every level is drawn against the tallest tower. */
-const TALLEST_M = 210;
+const TALLEST_M = 550;
 
 function settingsAt(level: Level): MoonSettings {
   return (level === "normal" ? null : gameLevelSettings<MoonSettings>("ricochet", level)) ?? RICOCHET_NORMAL;
@@ -37,7 +37,7 @@ export function RicochetPicture({ level, size }: RicochetPictureProps) {
   const blade = size === "l" ? 22 : 18;
   const rows = ((H - pad * 2) * lv.summitM) / TALLEST_M;
   const top = H - pad - rows;
-  const blades = Math.round(1400 / lv.bladeGapPx);
+  const blades = Math.round(2100 / lv.bladeGapPx);
   const parts = [];
   for (const [w, x] of [[0, pad], [1, W - pad - wallW]] as const) {
     parts.push(<rect key={`wall-${w}`} x={x} y={top} width={wallW} height={rows} rx={2} fill="var(--jz-surface-3)" />);

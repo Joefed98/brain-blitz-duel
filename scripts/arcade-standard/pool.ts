@@ -41,10 +41,11 @@ const witnessV7 = JSON.parse(readFileSync(new URL("../fixtures/pool-witness-v7.j
 const witnessV8 = JSON.parse(readFileSync(POOL_WITNESS_V8, "utf8")) as Record<string, number[][]>;
 /** A poolRev 8 bank layout's witness shots, played at a second's pause through the server's replay. */
 const shotsV8 = (level: PoolLevelName, seed: number) => (witnessV8[`${level}:${seed}`] ?? []).map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! }));
-const runV8 = (level: PoolLevelName, seed: number) => {
+const runV8 = (level: PoolLevelName, seed: number, rev = 8) => {
   const shots = shotsV8(level, seed);
-  return replayPoolRun(seed, playV8(seed, shots, level).raw, 8, level === "normal" ? undefined : level);
+  return replayPoolRun(seed, playV8(seed, shots, level).raw, rev, level === "normal" ? undefined : level);
 };
+const game9 = poolGameFor(9);
 const game7 = poolGameFor(7);
 const game4 = poolGameFor(4);
 // poolRev 5's lines (the D6 stamp, stored rounds since poolRev 6) on poolRev 5's own game.
@@ -66,15 +67,20 @@ const stdCase: StdCase = {
   extra(ok) {
     // poolRev 9 (23 Dec 2026): poolRev 8's parts on the new stamp.
     ok(POOL_BANK_V8.normal.slice(0, 6).every((seed) => replayPoolRun(seed, playV8(seed, shotsV8("normal", seed), "normal").raw, 9).score === 200), "pool: poolRev 9 scores poolRev 8's proved runs 200");
+    // poolRev 10 (2 Jan 2027): your balls 154, the black 16, positions as before, lighter fouls.
+    ok(POOL_STD_SPEC.parts.map((p) => `${p.key} ${p.max}`).join(",") === "core 154,black 16,position 30", "pool: poolRev 10's parts are Your balls 154, Black 16 and Position 30");
+    for (let n = 0; n <= 7; n++) ok(part(final({ spotsDown: n }), "core") === 22 * n, `pool: poolRev 10, ${n} of your seven → ${22 * n}`);
+    ok(game.score(final({ spotsDown: 2, fouls: 1 })) === 39 && (["easy", "hard", "expert"] as const).map((level) => poolGameFor(10, undefined, level).score(final({ spotsDown: 5, fouls: 1, level }, poolGameFor(10, undefined, level)))).join() === "149,102,100", "pool: poolRev 10, a foul costs 5 at Easy and Normal, 8 at Hard, 10 at Expert");
+    ok((["normal", "expert"] as const).every((level) => POOL_BANK_V8[level].slice(0, 6).every((seed) => replayPoolRun(seed, playV8(seed, shotsV8(level, seed), level).raw, 10, level === "normal" ? undefined : level).score === 200)), "pool: poolRev 10 scores the proved runs 200");
     // poolRev 8 (22 Dec 2026).
-    ok(POOL_REV === 9 && POOL_STD_SPEC.parts.map((p) => `${p.key} ${p.max}`).join(",") === "core 140,black 30,position 30", "pool: poolRev 8's parts are Your balls 140, Black 30 and Position 30");
-    for (let n = 0; n <= 7; n++) ok(part(final({ spotsDown: 7, positions: n }), "position") === Math.min(30, 6 * n), `pool: poolRev 8, ${n} positions → ${Math.min(30, 6 * n)}`);
-    for (let n = 0; n <= 7; n++) ok(part(final({ spotsDown: n }), "core") === 20 * n, `pool: poolRev 8, ${n} of your seven → ${20 * n}`);
+    ok(POOL_REV === 10 && poolStdSpecFor(9).parts.map((p) => `${p.key} ${p.max}`).join(",") === "core 140,black 30,position 30", "pool: poolRev 8's parts are Your balls 140, Black 30 and Position 30");
+    for (let n = 0; n <= 7; n++) ok(part(final({ spotsDown: 7, positions: n }, game9), "position") === Math.min(30, 6 * n), `pool: poolRev 8, ${n} positions → ${Math.min(30, 6 * n)}`);
+    for (let n = 0; n <= 7; n++) ok(part(final({ spotsDown: n }, game9), "core") === 20 * n, `pool: poolRev 8, ${n} of your seven → ${20 * n}`);
     const easy8 = poolGameFor(8, undefined, "easy");
     for (let n = 0; n <= 7; n++) ok(part(final({ spotsDown: n, level: "easy" }, easy8), "core") === Math.min(140, 28 * n), `pool: poolRev 8 at Easy, ${n} down → ${Math.min(140, 28 * n)}`);
-    ok(part(final({ spotsDown: 7, black: 1 }), "black") === 30 && part(final({ spotsDown: 3, black: 2 }), "black") === 0, "pool: poolRev 8, the legal black pays 30, too soon none");
-    ok(game.score(final({ spotsDown: 2, fouls: 1 })) === 30 && easy8.score(final({ spotsDown: 2, fouls: 1, level: "easy" }, easy8)) === 51, "pool: poolRev 8, a foul costs 10 at Normal and 5 at Easy");
-    ok(game.score(final({ spotsDown: 2, follows: 6, streakBest: 7, finishAt: 600 })) === 40, "pool: poolRev 8, nothing for pots in a row or speed");
+    ok(part(final({ spotsDown: 7, black: 1 }, game9), "black") === 30 && part(final({ spotsDown: 3, black: 2 }, game9), "black") === 0, "pool: poolRev 8, the legal black pays 30, too soon none");
+    ok(game9.score(final({ spotsDown: 2, fouls: 1 }, game9)) === 30 && easy8.score(final({ spotsDown: 2, fouls: 1, level: "easy" }, easy8)) === 51, "pool: poolRev 8, a foul costs 10 at Normal and 5 at Easy");
+    ok(game9.score(final({ spotsDown: 2, follows: 6, streakBest: 7, finishAt: 600 }, game9)) === 40, "pool: poolRev 8, nothing for pots in a row or speed");
     let v8 = 0, all8 = 0;
     for (const level of POOL_V8_LEVELS)
       for (const seed of POOL_BANK_V8[level]) {
@@ -193,9 +199,9 @@ export const entry: StdEntry = {
   perfect: async () => [
     ...(await base.perfect()),
     ...POOL_V8_LEVELS.flatMap((level) => POOL_BANK_V8[level].slice(0, 4).map((seed) => ({ level, seed }))).map(({ level, seed }) => {
-      // poolRev 8: the perfect runs are poolRev 8's bank witnesses, four a level.
-      const run = runV8(level, seed);
-      return { label: `poolRev 8 ${level} bank layout ${seed}'s witness (server replay)`, score: run.flagged ? -1 : run.score, parts: Object.fromEntries((poolStdParts(run.state) ?? []).map((p) => [p.key, p.points])) };
+      // poolRev 10 (2 Jan 2027): the perfect runs are poolRev 8's bank witnesses, four a level, on its points (extra holds poolRev 8 to them all).
+      const run = runV8(level, seed, POOL_REV);
+      return { label: `poolRev 10 on poolRev 8's ${level} bank layout ${seed}'s witness (server replay)`, score: run.flagged ? -1 : run.score, parts: Object.fromEntries((poolStdParts(run.state) ?? []).map((p) => [p.key, p.points])) };
     }),
   ],
 };

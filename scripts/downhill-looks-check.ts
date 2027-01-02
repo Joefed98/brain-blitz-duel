@@ -24,6 +24,7 @@ import { DV3_CAM, dvHill, dvX } from "../src/lib/arcade/downhillView";
 import { DOWNHILL3_DEAL } from "../src/lib/duel/downhillDealV3.server";
 import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
 import { DOWNHILL5_DEAL } from "../src/lib/duel/downhillDealV5.server";
+import { DOWNHILL6_DEAL } from "../src/lib/duel/downhillDealV6.server";
 import { mtnRace } from "../src/lib/three/games/downhillRaceLayer";
 import { ROUND_END_FINISH_MAX_MS, ROUND_END_FINISH_MIN_MS } from "../src/lib/roundEnd/timing";
 import { finishLength } from "../src/lib/roundEnd/types";
@@ -47,10 +48,10 @@ const ok = (good: boolean, msg: string) => {
 const PX = DV3_CAM.focal / Math.hypot(DV3_CAM.back - 1, DV3_CAM.up - 2);
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 let sides = 0, worst = 0, inside = 0, things = 0, netOff = 0, low = Infinity;
-const RACE_DEAL = Object.fromEntries(LEVELS.map((l) => [l, DOWNHILL5_DEAL[l].slice(0, 1).map((r) => r[0]!)])) as unknown as typeof DOWNHILL4_DEAL;
+const raceDeal = (deal: typeof DOWNHILL5_DEAL) => Object.fromEntries(LEVELS.map((l) => [l, deal[l].slice(0, 1).map((r) => r[0]!)])) as unknown as typeof DOWNHILL4_DEAL;
 /** How far the race's trees reach past the line the sim stops him on (m), and how many of them were measured. */
 let trees = 0, treesOver = 0;
-for (const [rev, deal] of [[3, DOWNHILL3_DEAL], [4, DOWNHILL4_DEAL], [5, RACE_DEAL]] as const) for (const level of LEVELS) {
+for (const [rev, deal] of [[3, DOWNHILL3_DEAL], [4, DOWNHILL4_DEAL], [5, raceDeal(DOWNHILL5_DEAL)], [6, raceDeal(DOWNHILL6_DEAL)]] as const) for (const level of LEVELS) {
   const seed = deal[level]?.[0];
   if (seed === undefined) continue;
   const s = downhillGameFor(level, rev).init(seed) as DownhillState, scene = new Scene(), F = dh3dS(s.plan.finish), hill = mtnHill(dvHill(s.plan), F), wide = dh3dWidths(rev);

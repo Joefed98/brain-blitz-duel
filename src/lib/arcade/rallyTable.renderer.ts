@@ -11,6 +11,7 @@ import { scoreOutcome, type FinishLengths, type RoundOutcome } from "@/lib/round
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   RALLY_BUMPER_R,
+  RALLY_HUD_H,
   RALLY_RUN_TICKS,
   RALLY_TARGET_W,
   RALLY_V13_RELAUNCH,
@@ -22,9 +23,11 @@ import {
   rallyTargetLeft,
   rallyWorldH,
   rallyWorldW,
+  type RallyBall,
   type RallyState,
 } from "./rally";
 import { RALLY_KIND_DIFFICULT, RALLY_KIND_MISSED, RALLY_KIND_STANDARD, RALLY_LANES, rallyAttackLit, rallyAttackParts } from "./rallyAttack";
+import { RALLY_ATTACK_TUNING } from "./rallyAttackTuning";
 import { courtAt, type RallyCourtCam } from "./rallyCourt";
 import { stdScore } from "./arcadeStandard";
 import { reducedMotion } from "./art.renderer";
@@ -275,7 +278,9 @@ function panel(c: Ctx, v: View, l: Lamp): void {
   box(4, inkMix(l.deep, l.ink, l.hit * 0.8 + (l.lit ? 0.2 : 0)));
   box(4 + t, bright);
   box(4 + t * 2, l.hit > 0.4 ? "#FFFFFF" : inkMix(l.deep, "#000820", 0.2));
+  // A line of reflected light on the inside of the lower bevel.
   c.fillStyle = inkMix(l.ink, "#FFFFFF", 0.55);
+  c.fillRect(x0 + 4, y1 - 5, w - 8, 1);
   c.fillRect(x0 - 1, y1, w + 2, 2);
 }
 
@@ -394,6 +399,59 @@ export interface Paint {
 const BLUE_BALL: Paint = { core: "#FFFFFF", light: "#A4E8FF", ink: "#4C9CFF", deep: "#1C3CA8" };
 const GOLD_BALL: Paint = { core: "#FFFFF0", light: "#FFF88C", ink: "#FFE024", deep: "#C87C10" };
 
+/** rallyRev 18: a lit gold ball burns white. */
+const LIT_BALL: Paint = { core: "#FFFFFF", light: "#FFFFFF", ink: "#FFF6CC", deep: "#E89A18" };
+
+/** How close to the paddle (share of the court) a gold ball is when its way back is drawn. */
+const AIM_NEAR = 0.42;
+/**
+ * rallyRev 18: where a gold ball about to be returned would go from a paddle held where it is now, as points up the court (world
+ * px): off the paddle at the angle the sim gives its contact point, mirrored by the side walls, and ending at a bumper in its
+ * way or at the far wall. Empty when the ball is far off or the paddle would miss it.
+ */
+export function rallyAimPath(s: RallyState, g: RallyBall): { x: number; y: number }[] {
+  const line = rallyPaddleY(s) - RALLY_V16_BALL_R;
+  const y = g.y / 256;
+  if (g.vy <= 0 || y >= line || line - y > (line - RALLY_HUD_H) * AIM_NEAR) return [];
+  const lo = RALLY_WALL + RALLY_V16_BALL_R;
+  const span = rallyWorldW(s) - 2 * lo;
+  const fold = (x: number) => {
+    const k = (((x - lo) % (2 * span)) + 2 * span) % (2 * span);
+    return lo + (k > span ? 2 * span - k : k);
+  };
+  const x0 = fold(g.x / 256 + ((line - y) * g.vx) / g.vy);
+  const half = Math.trunc(rallyPaddleWOf(s) / 2);
+  const off = x0 - s.paddleX;
+  if (Math.abs(off) > half + RALLY_V16_BALL_R) return [];
+  const r = (Math.max(-half, Math.min(half, off)) / half) * (RALLY_ATTACK_TUNING.steer / 256);
+  const lean = r / Math.sqrt(1 - r * r);
+  const top = RALLY_HUD_H + RALLY_WALL + RALLY_V16_BALL_R;
+  const blocks = [s.bumper, s.bumper2].filter((b, i) => b && s.tick >= rallyBumperFromTick(s, i as 0 | 1));
+  const out: { x: number; y: number }[] = [];
+  for (let d = 0; line - d > top; d += 6) {
+    const p = { x: fold(x0 + d * lean), y: line - d };
+    out.push(p);
+    if (blocks.some((b) => Math.hypot(b!.x - p.x, b!.y - p.y) < RALLY_BUMPER_R + RALLY_V16_BALL_R)) return out;
+  }
+  out.push({ x: fold(x0 + (line - top) * lean), y: top });
+  return out;
+}
+
+/** The way back, in faint dots that grow towards the paddle, with a small bar where it meets the far wall. */
+function aim(c: Ctx, v: View, path: readonly { x: number; y: number }[], ink: string): void {
+  if (path.length < 2) return;
+  for (let i = 2; i < path.length - 1; i += 3) {
+    const p = v.at(path[i]!.x, path[i]!.y);
+    c.fillStyle = inkAt(ink, 0.62);
+    c.beginPath();
+    c.arc(p.x, p.y, 2.4 * p.s + 0.6, 0, TAU);
+    c.fill();
+  }
+  const e = v.at(path.at(-1)!.x, path.at(-1)!.y);
+  c.fillStyle = inkAt(ink, 0.9);
+  c.fillRect(e.x - RALLY_V16_BALL_R * e.s, e.y - 1.5, 2 * RALLY_V16_BALL_R * e.s, 3);
+}
+
 export function trail(c: Ctx, v: View, path: readonly { x: number; y: number }[], paint: Paint): void {
   const n = path.length;
   if (n < 3) return;
@@ -470,10 +528,16 @@ export function paddle(c: Ctx, v: View, x: number, w: number, y: number, struck:
   };
   c.save();
   c.globalCompositeOperation = "lighter";
-  for (let i = 1; i < 6; i++) bar(-i * 5, -i * 4, wide + i * 10, ph + i * 8, inkAt(ink, 0.045 + struck * 0.05));
+  const light = inkAt(ink, 0.074 + struck * 0.08);
+  for (let i = 1; i < 6; i += 2) bar(-i * 5, -i * 4, wide + i * 10, ph + i * 8, light);
   c.restore();
   bar(0, 8, wide, ph, inkAt(inkMix(look.low, "#6A4A08", gold), 0.85));
-  bar(0, 0, wide, ph, wash(c, 0, y0, 0, y0 + ph, [[0, "#FFFFFF"], [0.35, inkMix(ink, "#FFFFFF", 0.75 + struck * 0.25)], [1, inkMix(ink, "#FFFFFF", struck)]]));
+  bar(0, 0, wide, ph, wash(c, 0, y0, 0, y0 + ph, [
+    [0, "#FFFFFF"],
+    [0.25, inkMix(ink, "#FFFFFF", 0.75 + struck * 0.25)],
+    [0.72, inkMix(ink, "#FFFFFF", struck)],
+    [1, inkMix(ink, look.low, 0.38)],
+  ]));
   const band = Math.min(10, wide * 0.1);
   c.fillStyle = inkMix(look.mark, "#F0A010", gold);
   for (const bx of [a.x + band, a.x + wide - band - 4]) c.fillRect(bx, y0, 4, ph);
@@ -559,6 +623,12 @@ function remember(ctx: object, s: RallyState): Memo {
 }
 
 /** A strike's burst of light. */
+const flare = Array.from({ length: 20 }, (_, i) => {
+  const a = (i / 20) * TAU;
+  const d = i % 2 ? 0.45 : 0.85 + ((i * 7) % 5) * 0.09;
+  return { x: Math.cos(a) * d, y: Math.sin(a) * d };
+});
+
 function burst(c: Ctx, v: View, h: Hit, age: number): void {
   const still = reducedMotion();
   const k = age / 22;
@@ -584,23 +654,19 @@ function burst(c: Ctx, v: View, h: Hit, age: number): void {
   c.beginPath();
   c.arc(p.x, p.y, (still ? 26 : 12 + 32 * ease(k)) * big, 0, TAU);
   c.stroke();
-  const r = 13 * big * (1 - k * 0.6);
+  const r = 13 * big * (still ? 1 : 1 - ease(k) * 0.6);
   c.fillStyle = "#FFFFFF";
   c.globalAlpha = 1 - k;
   c.beginPath();
-  for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * TAU;
-    const d = i % 2 ? r * 0.45 : r * (0.85 + ((i * 7) % 5) * 0.09);
-    c.lineTo(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d);
-  }
+  for (const point of flare) c.lineTo(p.x + point.x * r, p.y + point.y * r);
   c.closePath();
   c.fill();
   if (!still)
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU + h.tick;
-      const d = (16 + 30 * ease(k)) * big;
+      const d = (16 + (i % 2 ? 24 : 33) * ease(k)) * big;
       c.fillStyle = i % 2 ? "#FFFFFF" : h.ink;
-      c.fillRect(p.x + Math.cos(a) * d - 1, p.y + Math.sin(a) * d - 1, 3, 3);
+      c.fillRect(p.x + Math.cos(a) * d - 1, p.y + Math.sin(a) * d + k * k * 14 - 1, 3, 3);
     }
   c.globalAlpha = 1;
 }
@@ -944,7 +1010,7 @@ function brokenPaddle(c: Ctx, n: Scene, t: number): void {
 
 /* ------------------------------------------------------------------ the frame */
 
-/** Rally's whole table for rallyRev 17, in the arena's box (CSS px). */
+/** Rally's whole table for rallyRev 17 and 18, in the arena's box (CSS px). */
 export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; height: number }): void {
   const scale = size.width / W;
   const h = size.height / scale;
@@ -999,7 +1065,8 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
       const path = memo.balls.get(id)?.path ?? [];
       return short ? path.slice(-8) : path;
     };
-    const drawn = [...s.golds.map((g) => ({ id: g.id ?? 0, x: g.x, y: g.y, paint: GOLD_BALL, spin: g.spin ?? 0, lit: g.lit === 1 })), ...(waiting || s.dead ? [] : [{ id: -1, x: s.x, y: s.y, paint: BLUE_BALL, spin: s.spin ?? 0, lit: false }])];
+    const drawn = [...s.golds.map((g) => ({ id: g.id ?? 0, x: g.x, y: g.y, paint: g.lit === 1 && s.atk!.rev ? LIT_BALL : GOLD_BALL, spin: g.spin ?? 0, lit: g.lit === 1 })), ...(waiting || s.dead ? [] : [{ id: -1, x: s.x, y: s.y, paint: BLUE_BALL, spin: s.spin ?? 0, lit: false }])];
+    if (!end && s.atk!.rev) for (const g of s.golds) aim(c, v, rallyAimPath(s, g), g.lit ? "#FFFFFF" : "#FFE024");
     for (const b of drawn) trail(c, v, tails(b.id), b.paint);
     if (n && end!.cause === "drain") brokenPaddle(c, n, end!.ms);
     else {

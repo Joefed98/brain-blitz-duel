@@ -25,7 +25,7 @@ import {
 } from "@/lib/arcade/slipstream";
 import { slipstreamSounds } from "@/lib/fx/gameSounds";
 import { ordinal, SLIPSTREAM_BG, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamAmbient, slipstreamDayGround, slipstreamPlayGame, slipstreamScene } from "@/lib/arcade/slipstream.renderer";
-import { encodeSlipstreamRun, slipstreamDealOf, SLIPSTREAM_TIME_MS, type SlipstreamResult } from "@/lib/duel/slipstream";
+import { encodeSlipstreamRun, slipstreamDealOf, SLIPSTREAM4_TIME_MS, SLIPSTREAM_TIME_MS, type SlipstreamResult } from "@/lib/duel/slipstream";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { SlipstreamPuzzleData } from "@/lib/duel/types";
@@ -219,14 +219,14 @@ export const slipstreamPuzzleParts = {
   check: () => false,
   revealHeading: "Your race",
   instructions: {
-    goal: "Three laps in a pack of six: be the first over the line.",
+    goal: "Five laps in a pack of six: be the first over the line.",
     how: [
       { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
       { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
       { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
-      { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to dive: at the gold arrows on the high boards for the biggest burst." },
+      { action: "Swipe up in a bend", detail: "to climb the banking, then down when the arrows turn gold: a big burst, and energy back." },
     ],
-    score: "Race: up to 149 for how far you get, 150 for finishing. Finish time: up to 50 more, all of it for crossing before the fastest rival. Total 200.",
+    score: "Race: up to 110 for how far you get. Over the line: 40 for finishing. Finish time: up to 50 more, all of it for crossing before the fastest rival. Total 200.",
   } satisfies PuzzleInstructions,
   IntroExample: SlipstreamIntroExample,
   Stage: SlipstreamStage,
@@ -243,5 +243,5 @@ export const slipstreamPuzzle: PuzzleDefinition = {
   ...slipstreamPuzzleParts,
   name: gameDisplayName("slipstream"),
   roundEnd: arcadeRoundEnd(slipstreamRoundEnd),
-  generate: () => ({ type: "slipstream", seed: 1, slipstreamRev: SLIPSTREAM_REV_DEALT }) satisfies SlipstreamPuzzleData,
+  generate: () => ({ type: "slipstream", seed: 1, slipstreamRev: SLIPSTREAM_REV_DEALT, timeLimitMs: SLIPSTREAM4_TIME_MS }) satisfies SlipstreamPuzzleData,
 };

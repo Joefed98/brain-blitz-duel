@@ -6,7 +6,7 @@
  *  - wait: stands still at the start of a life until every ghost has gone, then the same.
  *  - pause: the same, but stands still whenever a ghost is about to cross, seen perfectly 24 ticks ahead.
  */
-import { PAST_BODY, PAST_INPUT_TARGET, PAST_LEVELS, PAST_REV_FIRST, pastGameFor, pastGhostAt, pastMove, type PastRev, type PastState } from "../src/lib/arcade/pastlives";
+import { PAST_BODY, PAST_INPUT_TARGET, PAST_REV_FIRST, pastGameFor, pastGhostAt, pastLevelAt, pastMove, type PastRev, type PastState } from "../src/lib/arcade/pastlives";
 import type { Level } from "../src/lib/levels/levels";
 import { pastWay } from "./pastlives-bots";
 
@@ -17,7 +17,7 @@ export const PAST_LAZY_MOST = 190;
 
 const U = 256;
 export function pastLazyRun(seed: number, level: Level, play: PastLazy, rev: PastRev = PAST_REV_FIRST): PastState {
-  const o = PAST_LEVELS[level];
+  const o = pastLevelAt(level, rev);
   const game = pastGameFor(level, rev);
   let s = game.init(seed);
   while (!game.isOver(s)) {

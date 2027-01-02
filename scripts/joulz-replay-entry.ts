@@ -18,7 +18,7 @@ import type { LandingPuzzleData } from "../src/lib/duel/landing";
 import type { OneMatchPuzzleData } from "../src/lib/duel/onematch";
 import type { TightFitPuzzleData } from "../src/lib/duel/tightfit";
 import { TOUCHDOWN2_DEALS } from "../src/lib/duel/touchdownDealV2.server";
-import { DOWNHILL5_DEAL } from "../src/lib/duel/downhillDealV5.server";
+import { DOWNHILL6_DEAL } from "../src/lib/duel/downhillDealV6.server";
 import { GOLDRUSH3_DEALS } from "../src/lib/duel/goldrushDealV3.server";
 import { CHARGEBANK4_DEALS } from "../src/lib/duel/chargebank4Deal.server";
 import { CIRCUIT3_DEALS } from "../src/lib/duel/circuit3Deal.server";
@@ -61,14 +61,14 @@ import { bringdownOracle } from "./bringdown-player";
 import { fragileOracle } from "./fragile-player";
 import { BRINGDOWN_DEAL } from "../src/lib/duel/bringdownDeal.server";
 import { FRAGILE_DEAL } from "../src/lib/duel/fragileDeal.server";
-import { SWERVE_V7_DEAL } from "../src/lib/duel/swerveDealV7.server";
+import { SWERVE_V8_DEAL } from "../src/lib/duel/swerveDealV8.server";
 import { fly } from "./swerve-race/pilot";
 import { PLAYERS } from "./swerve-race/players";
 import { raceAnswer } from "./swerve-race/log";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string; puzzle?: PuzzleData }> = {
   swerve: () => {
-    const [seed, best] = SWERVE_V7_DEAL.normal[7]!;
+    const [seed, best] = SWERVE_V8_DEAL.normal[7]!;
     const flown = fly(seed, "normal", PLAYERS.good, 8);
     const puzzle = { ...(generatePuzzle("swerve") as SwervePuzzleData), seed, best } as PuzzleData;
     return { seed, raw: raceAnswer(seed, "normal", best, flown.events), label: "good player", puzzle };
@@ -110,7 +110,7 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     return { seed, raw: touchdown2OracleRun(seed, "normal").raw, label: "proved run" };
   },
   downhill: () => {
-    const seed = DOWNHILL5_DEAL.normal[7]![0]!;
+    const seed = DOWNHILL6_DEAL.normal[7]![0]!;
     return { seed, raw: phoneAnswer(downhillRace, "normal", downhillRace.puzzle("normal", seed), bestEvents("normal", seed)!).raw, label: "proved run" };
   },
   stampede: () => {

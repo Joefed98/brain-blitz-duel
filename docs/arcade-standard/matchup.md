@@ -5,6 +5,33 @@ before). Every older stamp replays and scores exactly as before. gemstone-standa
 on main before the change (`scripts/fixtures/gemstone-standard-legacy.json`, from `scripts/gemstone-standard-legacy.ts`),
 covering unstamped rounds and `matchupRev 2`–`10`, and gets the same score and final state for each.
 
+## matchupRev 17 (levels that step up, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). Every level deals **`matchupRev 17`** (`MATCHUP_REV_LEVELS`):
+matchupRev 16's board, previews, specials, chests, stones, hints and clock, with targets and points of its own
+(`MATCHUP_V17_LEVELS`). The targets ask for more on the easy boards and for no more than a master can finish on the hard ones.
+Each colour has its own goal, and the goals climb: the first is near, the last is far.
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Goals, gems of a colour, nearest to furthest | 16, 22, 28, 34, 40 | 18, 22, 26, 30, 34, 38 | 14, 16, 18, 20, 22, 24, 26 | 14, 16, 17, 18, 20, 21, 22, 24 |
+| Goals that fill the part | 5 | 5 | 4 | 4 |
+| Chests | 2 | 2 | 2 | 2 |
+| Gems cleared | 280 (was 260) | 220 (240) | 185 (200) | 165 (180) |
+| Refills | 38 (32) | 20 (24) | 10 (12) | 8 |
+| Frozen cells | 5 | 10 | 18 | 14 (18) |
+
+| Part | Points | matchupRev 16 |
+| --- | --- | --- |
+| Colour goals | 60 | 65 |
+| Gems cleared (the core) | 50 | 40 |
+| Treasure | 50 | 65 |
+| Refills | 40 | 30 |
+
+**The proof** (`scripts/gemstone17-deal.ts`, `gemstone17-check`): 60 seeds a level of its own, each with a stored run by the planner
+(a swap no sooner than 30 ticks after the board settles) that the server grades exactly 200 with every part full.
+`arcadePreDifficulty` deals 16, which keeps its own 120 seeds a level, targets and points and replays as before.
+
 ## matchupRev 16 (planned refills, Stage 1, 22 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`matchupRev 16`** (`MATCHUP_REV_REFILL`, `matchupRefillGameFor(level)`),

@@ -1,20 +1,20 @@
 /**
- * arcade-standard-check's entry for `orbit` (orbitRev 21, the race to the sun with the bigger craft, Action; docs/arcade-standard/orbit.md
- * "orbitRev 20"). Perfect runs are the bank's proved ones (orbit-craft-deal.ts) through the server's grade on dealt courses at every
+ * arcade-standard-check's entry for `orbit` (orbitRev 22, the longer race to the sun, Action; docs/arcade-standard/orbit.md
+ * "orbitRev 20"). Perfect runs are the proved ones (orbit-paced-deal.ts) through the server's grade on dealt courses at every
  * level; the core is the furthest point on a straight line and speed falls from 50 at the level's target to 0 at the buzzer.
  * The older stamps' entry (orbitRev 19) is proved beside it (scripts/arcade-standard-archive/orbit.ts, release-standard.ts).
  */
-import { ORBIT_REV_CRAFT, ORBIT_TOTAL } from "../../src/lib/arcade/orbit";
-import { OR, ORBIT_RACE_LEVELS, ORBIT_RACE_LEVELS_LIST, ORBIT_RACE_OF, ORBIT_CRAFT_STD_SPEC, type OrbitRaceState } from "../../src/lib/arcade/orbitRace";
+import { ORBIT_REV_PACED, ORBIT_TOTAL } from "../../src/lib/arcade/orbit";
+import { OR, ORBIT_PACED_LEVELS, ORBIT_PACED_STD_SPEC, ORBIT_RACE_LEVELS_LIST, ORBIT_RACE_OF, type OrbitRaceState } from "../../src/lib/arcade/orbitRace";
 import { orbitRev3Game, orbitStartForPuzzle } from "../../src/lib/arcade/orbitRev3";
 import { revealStdParts } from "../../src/lib/arcade/revealStdParts";
-import { ORBIT_CRAFT_EXTRAS } from "../../src/lib/duel/orbitCraftBank.server";
 import type { ActionLevel } from "../action-gameplay-lib";
-import { craftRow, orbitCraftProof, orbitCraftPuzzle, orbitCraftWitness } from "../orbit-craft-deal";
+import { orbitCraftProof } from "../orbit-craft-deal";
+import { orbitPacedPuzzle, orbitPacedWitness } from "../orbit-paced-deal";
 import { tapAt } from "../orbit-race-oracle";
 import type { StdEntry } from "./entry";
 
-const deal = (level: ActionLevel, n = 0) => orbitCraftPuzzle(craftRow(n, level, ORBIT_CRAFT_EXTRAS[level][n]!), level);
+const deal = (level: ActionLevel, n = 0) => orbitPacedPuzzle(level, n);
 const start = (level: ActionLevel, n = 0) => orbitStartForPuzzle(deal(level, n))!() as OrbitRaceState;
 const parts = (s: OrbitRaceState) => revealStdParts("orbit", s)!;
 const rec = (s: OrbitRaceState) => Object.fromEntries(parts(s).map((p) => [p.key, p.points]));
@@ -22,20 +22,20 @@ const maxes = (s: OrbitRaceState) => Object.fromEntries(parts(s).map((p) => [p.k
 /** Normal's race with so many sixteenths of a planet flown, or the sun at a tick. */
 const at = (units: number, tick: number = OR.runTicks): OrbitRaceState =>
   ({ ...start("normal"), acted: 1, tick, ended: 1, endedTick: tick, finished: units >= ORBIT_RACE_OF ? 1 : 0, best: Math.min(ORBIT_TOTAL, units >> 4), reach: units >= ORBIT_RACE_OF ? 0 : units & 15 }) as OrbitRaceState;
-const target = ORBIT_RACE_LEVELS.normal.target;
+const target = ORBIT_PACED_LEVELS.normal.target;
 
 export const entry: StdEntry = {
   type: "orbit",
   field: "orbitRev",
-  rev: ORBIT_REV_CRAFT,
-  before: 20,
-  parts: ORBIT_CRAFT_STD_SPEC.parts,
-  spec: ORBIT_CRAFT_STD_SPEC,
+  rev: ORBIT_REV_PACED,
+  before: 21,
+  parts: ORBIT_PACED_STD_SPEC.parts,
+  spec: ORBIT_PACED_STD_SPEC,
   liveSpec: true,
   perfect: () =>
     ORBIT_RACE_LEVELS_LIST.flatMap((level) =>
       [0, 1].map((n) => {
-        const r = orbitCraftProof(deal(level, n), orbitCraftWitness()[level][n]!.map(tapAt));
+        const r = orbitCraftProof(deal(level, n), orbitPacedWitness()[level][n]!.map(tapAt));
         return { label: `${level} course ${n}'s planned run through the server's grade`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
       }),
     ),

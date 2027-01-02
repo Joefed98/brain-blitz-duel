@@ -6,13 +6,13 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { innerLobe, ORBIT_INPUT_TAP, ORBIT_TOTAL } from "../src/lib/arcade/orbit";
-import { OR, raceFlight, raceStep, type OrbitRaceState, type RaceCourse, type RaceFlight } from "../src/lib/arcade/orbitRace";
+import { OR, raceFlight, raceLit, raceStep, type OrbitRaceState, type RaceCourse, type RaceFlight } from "../src/lib/arcade/orbitRace";
 
 /** What the planner allows itself: a thumb's limits. */
 export const OP = { steady: 2, react: 12, look: 190, wait: 600, beam: 4 } as const;
 
 export const tapAt = (t: number): ArcadeInputEvent => ({ t, k: ORBIT_INPUT_TAP, a: 0, b: 0, c: 0, d: 0 });
-export const raceStateCourse = (s: OrbitRaceState): RaceCourse => ({ planets: s.planets, holes: s.holes!, moons: s.moons as never, fields: s.fields as never, ...(s.race.body === undefined ? {} : { body: s.race.body }) });
+export const raceStateCourse = (s: OrbitRaceState): RaceCourse => ({ planets: s.planets, holes: s.holes!, moons: s.moons as never, fields: s.fields as never, ...(s.race.body === undefined ? {} : { body: s.race.body }), ...(s.race.paced ? { paced: s.race.paced } : {}) });
 
 export interface RaceOption {
   /** The tick of the tap, and the flight it makes. */
@@ -29,7 +29,7 @@ export function raceOptions(s0: OrbitRaceState, look: number = OP.look): RaceOpt
   let s = s0;
   for (let n = 0; n < look && !s.ended; n++) {
     const next = raceStep(s, null);
-    if (!(s.hold ?? 0) && !(s.warp ?? 0) && s.flying === 0) {
+    if (!(s.hold ?? 0) && !(s.warp ?? 0) && s.flying === 0 && raceLit(s.race)) {
       const here = s.race.here;
       const flight: RaceFlight = innerLobe(here, s.angle)
         ? { hit: "crash", to: -1, ticks: 0, depth: 0, slung: false, x: s.x, y: s.y }

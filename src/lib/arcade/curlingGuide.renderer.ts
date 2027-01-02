@@ -125,20 +125,28 @@ function fit(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, 
 
 function card(ctx: CanvasRenderingContext2D, g: CurlGuide): void {
   if (!g.say) return;
-  const { x, y, w, h } = CARD;
+  const { x, y: y0, w } = CARD;
+  // curlRev 10's brief has a small line over the other two.
+  const over = g.top ? 17 : 0;
+  const h = CARD.h + over;
   const edge = g.tone === "good" ? GUIDE.good : g.tone === "warn" ? GUIDE.warn : g.tone === "red" ? GUIDE.red : g.tone === "gold" ? GUIDE.gold : "rgba(255,255,255,0.4)";
   ctx.fillStyle = "rgba(6,12,32,0.86)";
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 12);
+  ctx.roundRect(x, y0, w, h, 12);
   ctx.fill();
   ctx.fillStyle = edge;
   ctx.beginPath();
-  ctx.roundRect(x, y, 6, h, [12, 0, 0, 12]);
+  ctx.roundRect(x, y0, 6, h, [12, 0, 0, 12]);
   ctx.fill();
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
+  if (g.top) {
+    ctx.fillStyle = GUIDE.gold;
+    fit(ctx, g.top, x + 17, y0 + 15, w - 28, 12, 700);
+  }
+  const y = y0 + over;
   ctx.fillStyle = GUIDE.white;
-  fit(ctx, g.say, x + 17, y + (g.sub ? 19 : h / 2), w - 28, 19, 800);
+  fit(ctx, g.say, x + 17, y + (g.sub ? 19 : CARD.h / 2), w - 28, 19, 800);
   if (g.sub) {
     ctx.fillStyle = "rgba(224,234,252,0.92)";
     fit(ctx, g.sub, x + 17, y + 39, w - 28, 13, 600);
@@ -194,6 +202,26 @@ function rail(ctx: CanvasRenderingContext2D, g: CurlGuide, aids: Curl9Aids): voi
   ctx.fill();
 }
 
+/** curlRev 10: the place for this stone, a green ring on the ice with its name over it, until the gold stone is on it. */
+function place(ctx: CanvasRenderingContext2D, g: CurlGuide, v: CurlView, now: number): void {
+  if (!g.spot || g.push) return;
+  const near = Math.abs(g.ghost.x - g.spot.x) <= 10 && Math.abs(g.ghost.y - g.spot.y) <= 14;
+  const beat = reducedMotion() ? 0 : Math.sin(now / 190) * 3;
+  ring(ctx, g.spot.x, g.spot.y, GHOST_R + 9 + (near ? 0 : beat), 7, GUIDE.good, v);
+  if (near) return;
+  const p = curlProject(g.spot.x + GHOST_R + 16, g.spot.y, v);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.font = FONT(13);
+  const w = ctx.measureText("Here").width + 14;
+  ctx.fillStyle = "rgba(6,12,32,0.86)";
+  ctx.beginPath();
+  ctx.roundRect(p.sx, p.sy - 11, w, 22, 8);
+  ctx.fill();
+  ctx.fillStyle = GUIDE.white;
+  ctx.fillText("Here", p.sx + 7, p.sy + 0.5);
+}
+
 /** The marker over what is aimed at: gold over the ghost stone, red over the red to knock away. */
 function pointer(ctx: CanvasRenderingContext2D, s: CurlingState, g: CurlGuide, v: CurlView, now: number): void {
   const red = g.strike && g.lit >= 0 && !!s.live[g.lit];
@@ -215,6 +243,7 @@ function pointer(ctx: CanvasRenderingContext2D, s: CurlingState, g: CurlGuide, v
 export function drawCurlGuideHud(ctx: CanvasRenderingContext2D, s: CurlingState, g: CurlGuide, aids: Curl9Aids, v: CurlView, now: number): void {
   if (s.over) return;
   ctx.save();
+  if (s.phase === CURL_AIM) place(ctx, g, v, now);
   if (s.phase === CURL_AIM) pointer(ctx, s, g, v, now);
   if (g.push) rail(ctx, g, aids);
   card(ctx, g);

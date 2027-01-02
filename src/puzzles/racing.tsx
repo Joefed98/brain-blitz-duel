@@ -64,7 +64,7 @@ import { canvasRatio } from "@/lib/battery";
 import { racingFinishHoldMs } from "@/lib/arcade/racingFx.renderer";
 import { useDesktopPresentation } from "@/lib/desktopPresentation";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { levelNote, RACING_D6_NOTES, RACING_V6_NOTES } from "@/lib/levels/levelNotes";
+import { levelNote, RACING_D6_NOTES, RACING_V6_NOTES, RACING_V7_NOTES } from "@/lib/levels/levelNotes";
 
 /** Fixed intro still: a real frame of today's game (racingRev 6 at Sunset Park's fork; scripts/shots/looks-stills.ts). */
 function IntroExample() {
@@ -294,7 +294,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         : {})}
       // The 3D view (the Sports redesign, Dec 2026; display only): the gallery's chase-camera circuit on racingRev 5 and 6,
       // filling the play area to the screen's foot; the 2D renderer stays the fallback.
-      view3d={data?.racingRev === RACING_REV_5 || data?.racingRev === RACING_REV_6 ? "racing" : undefined}
+      view3d={(data?.racingRev ?? 1) >= RACING_REV_5 ? "racing" : undefined}
       view3dFill
       overlayBelowWorld={v6}
       look3d={lookRef}
@@ -382,7 +382,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       ))}
       {v6 && result.state.splits?.length ? (
         <p className="shrink-0 text-center font-mono text-sm text-foreground">
-          Sectors: {result.state.splits.map((t, i, all) => ((t - (all[i - 1] ?? 0)) / 60).toFixed(1)).join(" · ")} s
+          {puzzle.racingRev === RACING_REV_6 ? "" : `Clean exits: ${(result.state.exits ?? 0) + (result.state.shorts ?? 0)} · `}Sectors: {result.state.splits.map((t, i, all) => ((t - (all[i - 1] ?? 0)) / 60).toFixed(1)).join(" · ")} s
         </p>
       ) : null}
       <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">Same circuit for everyone</p>
@@ -402,7 +402,7 @@ export const racingPuzzle: PuzzleDefinition = {
   // racingRev 5's levels (D6) have their own lines.
   introLine: (puzzle) => {
     const level = puzzleLevel(puzzle);
-    if (level !== "normal" && puzzle.type === "racing" && puzzle.racingRev === RACING_REV_6) return RACING_V6_NOTES[level];
+    if (level !== "normal" && puzzle.type === "racing" && (puzzle.racingRev ?? 1) >= RACING_REV_6) return (puzzle.racingRev === RACING_REV_6 ? RACING_V6_NOTES : RACING_V7_NOTES)[level];
     if (level !== "normal" && puzzle.type === "racing" && puzzle.racingRev === RACING_REV_5) return RACING_D6_NOTES[level];
     return levelNote("racing", level);
   },

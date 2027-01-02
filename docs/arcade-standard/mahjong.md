@@ -1,6 +1,22 @@
-# Mahjong Solitaire on the arcade scoring standard (mahjongRev 7, 26 Dec 2026; mahjongRev 6, 22 Dec 2026; mahjongRev 1, 30 Oct 2026; mahjongRev 2, 31 Oct 2026)
+# Mahjong Solitaire on the arcade scoring standard (mahjongRev 8, 2 Jan 2027; mahjongRev 7, 26 Dec 2026; mahjongRev 6, 22 Dec 2026; mahjongRev 1, 30 Oct 2026; mahjongRev 2, 31 Oct 2026)
 
-## mahjongRev 7 (two bridges, 26 Dec 2026, "Game changes, Arcade B": what rooms deal)
+## Rev 8 (a clock for each level, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). On mahjongRev 7 every level gave 75 s, so a beginner scored 60 and a good player about
+120 whichever they chose. **`mahjongRev 8`** (`MAHJONG_REV_CLOCKS`, `MAHJONG_CLOCKS`) is rev 7's stacks, bridges, deals and points (Pairs 144,
+Speed 56 for a clear) on a clock for each level:
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| The run | 110 s | 90 s | 75 s | 65 s |
+| Full Speed by | 50 s | 48 s | 48 s | 46 s |
+
+- **The deals are rev 7's**, 200 a level; each one's own clearing order, a tap every 0.9 s, clears it in 43.3 s and scores exactly 200 through
+  the server's grade (`arcade-difficulty-check mahjong --full`).
+- "Tile rush" stays a Hard clear within 75 s, which is Hard's whole clock.
+- `arcadePreDifficulty` deals mahjongRev 7. Rounds on the stamps before replay and grade as before.
+
+## mahjongRev 7 (two bridges, 26 Dec 2026, "Game changes, Arcade B")
 
 The outside review: the best decision, which bridge to lift first, was buried under a two-minute tidy-up. So: 24 pairs, two
 bridges, 75 seconds, at every level. Matching, bridges, Undo, Reset, hold to preview and no Shuffle are as on mahjongRev 6.

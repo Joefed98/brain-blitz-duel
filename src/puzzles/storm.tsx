@@ -1,5 +1,5 @@
 /**
- * The Storm's stage, reveal and intro example (stormRev 1 to 3, Joulz, Dec 2026; docs/arcade-standard/storm.md).
+ * The Storm's stage, reveal and intro example (stormRev 1 to 4, Joulz, Dec 2026; docs/arcade-standard/storm.md).
  *
  * The control: a relative drag. Wherever the finger goes down, the spark's target moves by the finger's movement × 1.35
  * from where the target was, so the thumb never covers the spark; the stage sends the target (kind 7, whole world px)
@@ -11,7 +11,7 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  stormClampTarget, stormSeconds, stormStage, stormCellsDealt, stormIsOut, STORM_CHECKPOINT_INTERVAL, STORM_INPUT_TARGET, STORM_START_X, STORM_START_Y, stormCheckpoint, stormLaneBand, STORM_REV_SURVIVAL, STORM_REV_THREE, STORM_LANES, STORM_LANE_COUNT, STORM_TOP, type StormState,
+  stormClampTarget, stormSeconds, stormStage, stormCellsDealt, stormIsOut, STORM_CHECKPOINT_INTERVAL, STORM_INPUT_TARGET, STORM_START_X, STORM_START_Y, stormCheckpoint, stormLaneBand, STORM_REV_KINDER, STORM_REV_SURVIVAL, STORM_REV_THREE, STORM_LANES, STORM_LANE_COUNT, STORM_TOP, type StormState,
 } from "@/lib/arcade/storm";
 import {
   drawStormRunPicture, drawStormTimeline, STORM_ARENA_H, STORM_BG, STORM_RUN_COLOURS, STORM_STAGE_PATH, STORM_TIMELINE_H, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormEndHoldMs, stormScene,
@@ -62,7 +62,7 @@ function introInput(state: StormState): ArcadeInputEvent | null {
 }
 
 function StormIntroExample() {
-  const game = useMemo(() => stormArtGame(null, STORM_REV_THREE), []);
+  const game = useMemo(() => stormArtGame(null, STORM_REV_KINDER), []);
   return (
     <ArtStill
       game={game}
@@ -79,7 +79,7 @@ function StormIntroExample() {
 function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = stormDealOf(puzzle);
   const level = data?.level ?? null;
-  const rev = data?.stormRev ?? STORM_REV_THREE;
+  const rev = data?.stormRev ?? STORM_REV_KINDER;
   const game = useMemo(() => stormArtGame(level, rev), [level, rev]);
   const latest = useRef<StormState | null>(null);
   const target = useRef<{ x: number; y: number } | null>(null);
@@ -390,7 +390,7 @@ export const stormPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...stormPuzzleParts,
   name: gameDisplayName("storm"),
-  generate: () => ({ type: "storm", seed: 1, stormRev: STORM_REV_THREE }) satisfies StormPuzzleData,
+  generate: () => ({ type: "storm", seed: 1, stormRev: STORM_REV_KINDER }) satisfies StormPuzzleData,
 };
 
 export { StormStage, StormReveal, StormIntroExample };

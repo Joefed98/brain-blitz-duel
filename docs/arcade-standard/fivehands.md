@@ -1,6 +1,22 @@
-# Five Hands on the arcade scoring standard (fiveHandsRev 5, 22 Dec 2026; rev 4 23 Nov 2026; rev 3, 3 Nov 2026; rev 2 1 Nov 2026; rev 1 31 Oct 2026)
+# Five Hands on the arcade scoring standard (fiveHandsRev 6, 2 Jan 2027; rev 5, 22 Dec 2026; rev 4 23 Nov 2026; rev 3, 3 Nov 2026; rev 2 1 Nov 2026; rev 1 31 Oct 2026)
 
-## fiveHandsRev 5 (22 Dec 2026, `docs/gameplay/games/fivehands.md`: what rooms deal)
+## Rev 6 (finishing quickly pays, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). On fiveHandsRev 5 the hand points were the score, and a good player's hands are
+nearly as good as a master's: what a master does is see them at once. **`fiveHandsRev 6`** (`FH_REV_TIMED`) is rev 5's table, decks, clocks
+and hands, scored on two parts:
+
+| Part | Max | How |
+| --- | --- | --- |
+| Hand points (core) | 150 | the rows' hands and the column's on a straight line, all of it at 200 hand points |
+| Speed | 50 | name the column within 30 s for all of it, falling to nothing at 75 s, times the share of the 200 hand points made |
+
+- The share keeps haste honest: a grid filled at random in a few seconds earns about 40 for its hands and 15 for its speed.
+- **The decks are rev 5's**, 200 a level, each with a line worth 200 hand points or more. The same lines, a card every 0.4 s, score exactly 200
+  on all 800 through the server's grade (`arcade-difficulty-check fivehands --full`).
+- `arcadePreDifficulty` deals fiveHandsRev 5. Rounds on the stamps before replay and grade as before.
+
+## fiveHandsRev 5 (22 Dec 2026, `docs/gameplay/games/fivehands.md`)
 
 The draft (`src/lib/arcade/cards/fiveHandsDraft.ts`), a new game on the same table:
 

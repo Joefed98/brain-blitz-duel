@@ -13,8 +13,9 @@ import { hoverLevelDealSeed } from "./hoverLevelDeals.server";
 import { randomBelow } from "./random";
 import { hover16DealSeed } from "./hoverDealV16.server";
 import { hover17Deal } from "./hoverDealV17.server";
+import { hover18Deal } from "./hoverDealV18.server";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
-import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
+import { HOVER_REV_LEVELS, HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
 import { HOVER_RACE_TIME_MS, type HoverPuzzleData } from "./types";
 
 /** A fresh 32-bit seed from the platform CSPRNG. */
@@ -26,6 +27,11 @@ export function generateHover(level?: Level): HoverPuzzleData {
   const race = !dealPinned("hoverPreRace") && !dealPinned("preRetro") && !dealPinned("hoverPreFit") && !dealPinned("hoverPreOvercharge") && !dealPinned("hoverPreZoom");
   // hoverRev 17 (31 Dec 2026, the race Joe agreed): two engines, the skim and the roll, each level on its own proved courses
   // with each course's best run (hoverPreSkim, or any older pin: the rounds before it).
+  // hoverRev 18 (2 Jan 2027): the same race on levels that really differ, from its own proved courses (hoverPreLevels: hoverRev 17).
+  if (race && !dealPinned("hoverPreSkim") && !dealPinned("hoverPreLevels")) {
+    const { seed, best } = hover18Deal(hoverSeed(), level ?? "normal");
+    return { type: "hover", seed, hoverRev: HOVER_REV_LEVELS, timeLimitMs: HOVER_RACE_TIME_MS, raceBest: best };
+  }
   if (race && !dealPinned("hoverPreSkim")) {
     const { seed, best } = hover17Deal(hoverSeed(), level ?? "normal");
     return { type: "hover", seed, hoverRev: HOVER_REV_SKIM, timeLimitMs: HOVER_RACE_TIME_MS, raceBest: best };

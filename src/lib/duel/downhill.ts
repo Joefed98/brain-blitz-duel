@@ -5,12 +5,12 @@
  *
  * Registered (the second half, Dec 2026): the puzzle shape is types.ts's DownhillPuzzleData; `downhillDealOf` reads a
  * stored puzzle and refuses anything that is not a Downhill deal on downhillRev 1, 2 (22 Dec 2026: the race), 3 (23 Dec 2026: the long mountain),
- * 4 (26 Dec 2026: the clean run) or 5 (31 Dec 2026: the race, which carries its par).
+ * 4 (26 Dec 2026: the clean run), 5 (31 Dec 2026: the race, which carries its par) or 6 (2 Jan 2027: its levels made steps).
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  downhillCheckpoint, downhillGameFor, downhillLevelOf, downhillStdParts, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_REV_V2, DOWNHILL_REV_V3, DOWNHILL_REV_V4, downhillClean, downhillGateCount, downhillTime,
+  downhillCheckpoint, downhillGameFor, downhillLevelOf, downhillStdParts, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_REV_V2, DOWNHILL_REV_V3, DOWNHILL_REV_V4, DOWNHILL_REV_V5, downhillClean, downhillGateCount, downhillTime,
   type DownhillCheckpoint, type DownhillState,
 } from "@/lib/arcade/downhill";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -26,7 +26,7 @@ export { DOWNHILL3_TIME_MS, DOWNHILL4_TIME_MS, DOWNHILL5_TIME_MS, DOWNHILL_TIME_
 export function downhillDealOf(puzzle: unknown): DownhillPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "downhill" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["downhillRev"] !== DOWNHILL_REV && p["downhillRev"] !== DOWNHILL_REV_V4 && p["downhillRev"] !== DOWNHILL_REV_V3 && p["downhillRev"] !== DOWNHILL_REV_V2 && p["downhillRev"] !== DOWNHILL_REV_V1)) return null;
+  if (p["type"] !== "downhill" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["downhillRev"] !== DOWNHILL_REV && p["downhillRev"] !== DOWNHILL_REV_V5 && p["downhillRev"] !== DOWNHILL_REV_V4 && p["downhillRev"] !== DOWNHILL_REV_V3 && p["downhillRev"] !== DOWNHILL_REV_V2 && p["downhillRev"] !== DOWNHILL_REV_V1)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   const parAt = p["parAt"];
@@ -39,7 +39,7 @@ const runOf = (level: Level | null | undefined, rev: number, parAt?: readonly nu
   makeArcadeRun<DownhillState, DownhillCheckpoint>({ tag: "downhill", game: downhillGameFor(level, rev, parAt), checkpoint: downhillCheckpoint, keys: DH_CHECKPOINT_KEYS, interval: DH_CHECKPOINT_INTERVAL });
 function runFor(level?: Level | null, rev: number = DOWNHILL_REV_V1, parAt?: readonly number[]) {
   // The race's par is its own deal's.
-  if (parAt && rev >= DOWNHILL_REV) return runOf(level, rev, parAt);
+  if (parAt && rev >= DOWNHILL_REV_V5) return runOf(level, rev, parAt);
   const key = `${downhillLevelOf(level)}:${rev}`;
   let r = runs.get(key);
   if (!r) {

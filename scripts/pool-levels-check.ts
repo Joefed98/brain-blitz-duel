@@ -5,7 +5,7 @@
  *   1. Normal is today's game byte for byte: a Normal deal is the deal with no levels at all (the registry stood out),
  *      on many seeds, and a Normal run's state carries no `level`.
  *   2. Each level stamps `level` on the same deal (the layouts never change with the level).
- *   3. The registry (gameLevels.ts) mirrors the sim's tables: Easy 5, Normal 10, Hard 10, Expert 15 a foul, and each
+ *   3. The registry (gameLevels.ts) mirrors the sim's tables (poolRev 10's fouls since 2 Jan 2027: Easy 5, Normal 5, Hard 8, Expert 10), and each
  *      level's preview.
  *   4. A foul's cost is graded from the stored puzzle's level: the same run of fouls, graded at each level through the
  *      server's own gradeAnswer, differs by exactly fouls × the cost; Normal grades exactly as an unlevelled puzzle.
@@ -22,7 +22,7 @@
 import { readFileSync } from "node:fs";
 import { createCanvas, Path2D as NapiPath2D } from "@napi-rs/canvas";
 
-import { poolBlackOpen, poolGameFor, poolGameForPuzzle, poolPenalty, POOL_CUE, POOL_LEVEL_BLACK_AT, POOL_LEVEL_FOUL, POOL_SPOTS, POOL_LEVEL_PREVIEW, POOL_W, POOL_H, type PoolState } from "../src/lib/arcade/pool";
+import { poolBlackOpen, poolGameFor, poolGameForPuzzle, poolPenalty, POOL_CUE, POOL_LEVEL_BLACK_AT, POOL_LEVEL_FOUL, POOL_SPOTS, POOL_LEVEL_PREVIEW, POOL_V10_FOUL, POOL_W, POOL_H, type PoolState } from "../src/lib/arcade/pool";
 import { drawPool, poolBlackStatus, type PoolAim } from "../src/lib/arcade/pool.renderer";
 import { replayPoolRun } from "../src/lib/duel/pool";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
@@ -81,7 +81,7 @@ for (const lv of LEVELS) {
 console.log("3. The registry mirrors the sim");
 for (const lv of LEVELS) {
   const s = gameLevelSettings<{ foul: number; preview: string }>("pool", lv);
-  ok(!!s && s.foul === POOL_LEVEL_FOUL[lv] && s.preview === POOL_LEVEL_PREVIEW[lv], `${lv}: a foul costs ${POOL_LEVEL_FOUL[lv]}, the preview "${POOL_LEVEL_PREVIEW[lv]}"`);
+  ok(!!s && s.foul === POOL_V10_FOUL[lv] && s.preview === POOL_LEVEL_PREVIEW[lv], `${lv}: a foul costs ${POOL_V10_FOUL[lv]}, the preview "${POOL_LEVEL_PREVIEW[lv]}"`);
 }
 ok(POOL_LEVEL_FOUL.easy === 5 && POOL_LEVEL_FOUL.normal === 10 && POOL_LEVEL_FOUL.hard === 10 && POOL_LEVEL_FOUL.expert === 15, "Joe's foul costs: Easy 5, Normal 10, Hard 10, Expert 15");
 

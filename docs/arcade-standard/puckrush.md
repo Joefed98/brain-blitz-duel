@@ -1,6 +1,6 @@
 # Puck Rush on the arcade scoring standard
 
-**Puck Rush** (`puckrush`, `puckRev` 3; 1 and 2 replay; Dec 2026; Sports) is air hockey against a keeper bot, built to Joe's signed
+**Puck Rush** (`puckrush`, `puckRev` 4; 1 to 3 replay; Dec 2026; Sports) is air hockey against a keeper bot, built to Joe's signed
 round-3 mockup (#752: `docs/mockups/new-games-dec-2026/puckrush.html`, `games/puckrush.md`, the Blender scene in
 `src/3d/puckrush.py`). Born on the standard. Sim `src/lib/arcade/puckrush.ts`, camera
 `src/lib/arcade/puckrushView.ts`, 2D art (the fallback and the overlay) `puckrush.renderer.ts`, 3D view
@@ -8,9 +8,64 @@ round-3 mockup (#752: `docs/mockups/new-games-dec-2026/puckrush.html`, `games/pu
 `replayPuckRushRun(seed, raw, rev, level)`, checks `scripts/puckrush-check.ts`, `scripts/puckrush-v2-check.ts`, `scripts/puckrush-v3-check.ts`, `scripts/three-puckrush-check.ts`
 and `scripts/three-puckrush-stick-check.ts`, oracle `scripts/puckrush-oracle.ts`.
 
+## puckRev 4: the signed size, and a table that builds (2 Jan 2027)
+
+**Rooms deal puckRev 4** at every level. Joe: the pieces were built at about half the size he signed, and nobody scored between
+hopeless and perfect (a beginner 1, a good player 79, a master 200 on Normal). Both are one stamp. puckRev 1 to 3 replay, score and
+look exactly as before (arcade-difficulty-check, sports-six-legacy-check, sports-controls-legacy-check); checks written for
+puckRev 3 pin `arcadePreDifficulty`. The sim's figures are `PR4_BODY`, `PR4_LEVELS` and `PR4_TILT`.
+
+**The sizes** (radius in table units; across on screen in px at 375x667 and 390x844, at the same place on the table):
+
+| | puckRev 3 | px | signed px | puckRev 4 | px |
+|---|---|---|---|---|---|
+| Stick | 0.15 | 66, 72 | 163, 181 | 0.34 | 164, 182 |
+| Puck (halfway) | 0.085 | 29, 31 | 53, 61 | 0.148 | 55, 61 |
+| Keeper | 0.14 to 0.155 | 36, 38 | 61, 67 | 0.228 | 60, 67 |
+| Pillar | 0.07 | 20, 21 | 30, 34 | 0.1 | 31, 34 |
+| Lamps | 8, 10 or 12 | 21, 26 | 23, 28 | always 10 | 23, 26 |
+
+- **The camera** (`puckrushView.ts`, "near") is the same eye zoomed in until the hood, the halfway line and the far rail are as
+  large and as high as in the signed pictures. The touch mapping reads the same camera. The thumb is still 0.2 behind the
+  stick's middle and the stick's front edge 0.34 ahead of it, so the puck it strikes is always clear of the thumb.
+- **Your half** is narrower for a wide stick (its middle stays within 0.66 of the middle and between -1.46 and -0.425), and serves
+  drop between -0.64 and -0.46, so there is room to swing.
+- **Your end slopes.** A slow puck below -0.95 or out past 0.56 drifts back to the middle of your half and settles there: a
+  wide stick cannot dig a puck out of a corner, and the corners are off the screen.
+
+**The play.** The goal and its mouth are as before (and as signed), so a keeper this wide would fill it standing still.
+It now **glides to one side of its goal, waits there a moment, and glides across to the other** until the puck is struck: shoot for
+the side it has left. It still reacts `delay` ticks after the hit, and a hard strike gets there first.
+
+**It has to be looked at.** The ranked review's players who never look ("straight up the table, hard, every time", and "at the middle of
+the goal") came within 16 points of a good player on puckRev 3 and beat one on Hard. Two things stop them. Pucks drop 0.4 to 0.5 to
+one side (`PR4_SPOT_IN`), where straight up the table meets the end wall; and the keeper never goes further out than its own width
+(0.36 to 0.38, it was 0.4 to 0.52), so the middle of the goal is never open. The better of the two
+now scores 67 / 69 / 74 / 69 from Easy to Expert (medians of 40 deals), where the review's good player scores 166 / 152 / 133 / 95;
+`arcade-difficulty-check puckrush` holds them at or under 100 on Normal. Aiming at the corner the keeper is further from is the game's skill,
+not a way round it: with a master's hands it scores 147 on Normal, under the good player, who also looks for the open line.
+
+**It builds.** A run is ten goals in quarters (after 3, 5 and 8 goals): each quarter's keeper glides, dashes and reacts
+quicker, and the obstacles come out (`PR4_LEVELS`; `quarters` in gameLevels.ts). Which quarter a serve is played in is fixed when it
+drops. The deal re-rolls each of the first ten serves until one plain strike scores on it in its own quarter with 1.3 to 3.3 degrees
+and three ticks to spare either way, so every deal reaches 200. The proof is home inside
+24 s too, which is where Speed is full: the last three serves would be drawn again in a deal where it was not (`PR4_PROOF_END`; none in 4,600).
+
+**The score only ever rises.** Joe: it went down during play, which reads as a mistake (accuracy was a share of the shots, so every miss
+took some back). Each part now only adds, and the figure on screen is the server's own at every tick (`arcade-standard-check puckrush`
+plays runs with misses at each level and asks). puckRev 3 and older keep their own scores and their own display.
+
+| Part | Max | How |
+|---|---|---|
+| Goals | 140 | 14 for each of ten goals; a saved shot earns 3, for the first ten shots on target |
+| First shots | 20 | 2 more for each goal scored with the first shot after the puck drops |
+| Speed | 40 | the tenth goal inside 24 s, a straight line to none at 50 s |
+
+Speed is where a master's last points are: a good player makes the ten goals, but not at that pace, so 200 is a master's.
+
 ## puckRev 3: the stick (23 Dec 2026)
 
-**Rooms deal puckRev 3** at every level (`PUCKRUSH_REV_DEALT`; `docs/gameplay/games/puckrush.md`): Joe's rule that the control
+Dealt until 2 Jan 2027 at every level (`PUCKRUSH_REV_STICK`; `docs/gameplay/games/puckrush.md`): Joe's rule that the control
 is the action the hand would naturally make. Every figure is in `PR3_TRIAL`. Parts, quotas, courses, the keeper's speed, reach
 and delay, the ring and the end are puckRev 2's. puckRev 1 and 2 replay and score exactly as before
 (sports-six-legacy-check, sports-controls-legacy-check). What changed:

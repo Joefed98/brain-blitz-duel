@@ -67,6 +67,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Recover** after a crash or a flight that misses every reachable planet. Return to the latest sector checkpoint after a brief delay. Retain the furthest recorded progress. No lives or elimination.
 
+**2 Jan 2027** · `orbitRev=22`. A longer race: flights and the charge are slower, the dots ahead of the rocket show how far this launch goes, and a crash goes back to the furthest planet reached, not a sector's checkpoint. 200 is home in 70 s. See [the scoring page](../../arcade-standard/orbit.md).
+
 ## Open details
 
 **Agreed** · **Open for testing** — Compare immediate, partial and full-power routes so that always waiting for maximum energy cannot dominate. Test whether arrival depth offers a meaningful choice and whether ghosts, figure-eight paths and upcoming hazards remain legible on a phone. Set the energy curve and starting energy on capture, the missed-flight limit, recovery delay and first-sector fallback. Define furthest progress across skips and unfinished flights, the speed curve and the exact finish and buzzer rules. Verify a human-feasible route to 200 on each deal.

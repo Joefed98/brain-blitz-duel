@@ -4,7 +4,7 @@
  * vertigo-roll-check.
  */
 import type { VgLevel } from "../src/lib/arcade/vertigo";
-import { VR_BACK, VR_GAP, VR_U, vrInit, vrRoll } from "../src/lib/arcade/vertigoRoll";
+import { VR_BACK, VR_GAP, VR_U, vrInit, vrRoll, type VrRev } from "../src/lib/arcade/vertigoRoll";
 import { vrCourse } from "../src/lib/arcade/vertigoRollCourse";
 
 const uu = (v: number) => v / VR_U;
@@ -15,8 +15,8 @@ export const SHARP_SPEEDS = [6, 6.6, 7.2] as const;
  * Every sharp corner of a course (the first `most` of them) at each speed: how many can be made on back spin, and how many on any
  * other move. Hops at every other tick of the run up, a spread of leans, and lines through both bends held as well as the push can.
  */
-export function sharpCorners(seed: number, level: VgLevel, most = 99): { corners: number; back: number; other: number } {
-  const c = vrCourse(seed, level), next = (i: number) => c.pieces[i]!.nx[0]?.to ?? 0, sum = { corners: 0, back: 0, other: 0 };
+export function sharpCorners(seed: number, level: VgLevel, most = 99, rev: VrRev = 4): { corners: number; back: number; other: number } {
+  const c = vrCourse(seed, level, rev), next = (i: number) => c.pieces[i]!.nx[0]?.to ?? 0, sum = { corners: 0, back: 0, other: 0 };
   let here = 0;
   c.pieces.forEach((p, i) => {
     if (p.kind !== VR_GAP || here >= most) return;
@@ -33,7 +33,7 @@ export function sharpCorners(seed: number, level: VgLevel, most = 99): { corners
             for (const when of [0, 10, 20])
               for (const one of [-0.6, 0, 0.6])
                 for (const two of [-0.6, 0, 0.6]) {
-                  const s = vrInit(seed, level);
+                  const s = vrInit(seed, level, rev);
                   Object.assign(s, { tick: 100, phase: 1, pi: from, at: Math.max(0, c.pieces[from]!.len - 3 * VR_U), v: Math.round((speed * VR_U) / 60) });
                   let down = false;
                   for (let n = 0; n < 420 && !s.falls; n++) {

@@ -94,7 +94,7 @@ function TiltSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answer: s
           <span key={i} className="srs-cell" data-done={done ? "" : undefined} data-under-par={t?.under ? "" : undefined}>
             <span className="srs-disc">
               {/* tiltRev 15: the walnut table of the December 2026 look. */}
-              <Piece name={puzzle.type === "tilt" && puzzle.tiltRev === 15 ? "tilt-table" : "tilt-disc"} size={56} dim={!done} />
+              <Piece name={puzzle.type === "tilt" && (puzzle.tiltRev ?? 0) >= 15 ? "tilt-table" : "tilt-disc"} size={56} dim={!done} />
               {done ? (
                 <span className="srs-tick">
                   <Icon name="check" size={18} />

@@ -9,6 +9,7 @@
  * with them the marbles, keep the sim's sizes against its walls.
  */
 import { cameraMatrices, project, unproject, type CameraMatrices, type CameraPose, type Vec3 } from "@/lib/three/projection";
+import { tiltTimeLeftPoints } from "./tiltPlates";
 import { TILT_B_CUP, TILT_LEAN_R, TILT_X_FALL_HOLD, tiltCellCentre, tiltParLeftX, type Maze, type TiltState } from "./tilt";
 import { halfOf, wallEdges } from "./tiltEdges";
 import { TILT_PLATE } from "./tiltPlates";
@@ -393,9 +394,13 @@ export function tableNow(s: Readonly<TiltState>, mem: TableMemory, still = false
   };
 }
 
-/** The par time left on the brass plate: "0:08", or a dash once it is gone. */
+/** The par time left on the brass plate: "0:08", or a dash once it is gone; on tiltRev 16 the points still on offer, "+14", before the dash. */
 export function parText(s: Readonly<TiltState>): string {
   const left = Math.ceil(tiltParLeftX(s as TiltState) / 60);
+  if (left <= 0 && s.timed) {
+    const points = tiltTimeLeftPoints(s as TiltState);
+    return points > 0 ? `+${points}` : "—";
+  }
   return left > 0 ? `${Math.trunc(left / 60)}:${String(left % 60).padStart(2, "0")}` : "—";
 }
 /** The jewels in the frame's foot: each maze's place, and the par plate's at its head (TS). */

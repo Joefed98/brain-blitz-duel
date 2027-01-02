@@ -606,10 +606,10 @@ function fakeHost(): Host {
   if (heavy.length) fail(`loading: ${heavy.join(", ")} import three.js`);
   else pass(`loading: the light modules (${light.length}) never import three.js`);
   const stage = readFileSync("src/puzzles/racing.tsx", "utf8");
-  if (/view3d=\{data\?\.racingRev === RACING_REV_5 \|\| data\?\.racingRev === RACING_REV_6 \? "racing" : undefined\}/.test(stage)) pass("switch: the Apex stage asks for its 3D view on racingRev 5 and today's stamp (racingRev 6) only");
-  else fail("switch: the Apex stage's view3d is not gated on racingRev 5 and 6");
+  if (/view3d=\{\(data\?\.racingRev \?\? 1\) >= RACING_REV_5 \? "racing" : undefined\}/.test(stage)) pass("switch: the Apex stage asks for its 3D view from racingRev 5 to today's stamp (racingRev 7)");
+  else fail("switch: the Apex stage's view3d does not start at racingRev 5");
   const revs = [1, 2, 3, 4, 5, 6, 7].filter((rev) => racing3dSupports({ rev }));
-  if (revs.join() === "5,6") pass("switch: the view supports racingRev 5 and 6 only");
+  if (revs.join() === "5,6,7") pass("switch: the view supports racingRev 5, 6 and 7 only");
   else fail(`switch: the view supports racingRev ${revs.join(", ")}`);
 }
 

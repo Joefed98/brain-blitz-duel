@@ -7,14 +7,14 @@ import { NORMAL, type Level } from "./levels";
 
 export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = {
   puckrush: {
-    easy: "Easy: a slower, smaller keeper that reacts later, no pillars or bar, and 8 goals to score.",
-    hard: "Hard: a quicker keeper with more reach, and a pillar and a sliding bar together on every serve.",
-    expert: "Expert: the quickest keeper, two pillars, a bar sliding across the middle, and 12 goals to score.",
+    easy: "Easy: an open table, and a slow keeper that leaves one side wide open.",
+    hard: "Hard: a quicker keeper, a pillar from the start, then the sliding bar, then both at once.",
+    expert: "Expert: the quickest keeper, two pillars or a wide bar from the start, and all of them from your sixth goal.",
   },
   vertigo: {
-    easy: "Easy: the widest roads, the gentlest corners and the shortest gaps.",
-    hard: "Hard: narrower and quicker, with sharper corners, longer gaps and one more test on the way.",
-    expert: "Expert: the narrowest roads, the quickest ball, the sharpest corners and the longest gaps.",
+    easy: "Easy: a short course, the widest roads, the gentlest corners and the shortest gaps.",
+    hard: "Hard: narrower and quicker, more of the hard tests packed closer together, and a low road that bends.",
+    expert: "Expert: the longest course, the narrowest roads, the quickest ball, the sharpest corners and the longest gaps.",
   },
   fragile: {
     easy: "Easy: 7 slower globes, a wide ring that barely moves, and three kept up is a juggle.",
@@ -63,6 +63,13 @@ export const RACING_V6_NOTES: Readonly<Record<Exclude<Level, "normal">, string>>
   easy: "Easy: a wider road and lane, the gravel keeps 80 % of your speed, and braking points are painted before each sharp corner.",
   hard: "Hard: a narrower road and lane, and the gravel keeps half your speed.",
   expert: "Expert: the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), the gravel keeps about a third of your speed, and only the corner speed signs help (no braking boards or racing line).",
+};
+
+/** racingRev 7's lines (2 Jan 2027): racingRev 6's road, and how much speed a corner asks for its surge. */
+export const RACING_V7_NOTES: Readonly<Record<Exclude<Level, "normal">, string>> = {
+  easy: "Easy: a wider road and lane, corners give their surge at a slower speed, the gravel lets go of your tyres sooner, and braking points are painted before each sharp corner.",
+  hard: "Hard: a longer race on a narrower road and lane, corners ask for more speed, and gravel sticks to your tyres for longer.",
+  expert: "Expert: the longest race on the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), corners ask for the most speed, gravel and walls cost the most, and only the corner speed signs help (no braking boards or racing line).",
 };
 
 /** The line for a game at a level, or null (Normal, or a game with no note). */

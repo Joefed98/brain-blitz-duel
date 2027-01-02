@@ -107,7 +107,7 @@ import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
 import { DR_MS } from "@/lib/arcade/downhillRace";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
-import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
+import { rivalAt, slipstreamLaps, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
 import { type PastState } from "@/lib/arcade/pastlives";
 import { isVolley, type SenderAnyState, type SenderState } from "@/lib/arcade/sender";
@@ -229,7 +229,7 @@ export function orbitSounds(): GameSounds<OrbitState> {
         if (state.releaseTick !== prev.releaseTick && state.flying > 0) sfx("orbit.launch", "arc_thruster");
         const race = isRaceState(state) ? state.race : null;
         // orbitRev 20: every sector's checkpoint sounds as it is reached.
-        if (race ? state.checkpoint > prev.checkpoint : prev.checkpoint < 0 && state.checkpoint >= 0) sfx("orbit.checkpoint", "arc_pickup");
+        if (race ? !race.paced && state.checkpoint > prev.checkpoint : prev.checkpoint < 0 && state.checkpoint >= 0) sfx("orbit.checkpoint", "arc_pickup");
         // The Action overhaul (15 Nov 2026): an empty tank has its own sputter (orbitRev 14+), a crash keeps the crash.
         const fuelState = state as OrbitState & { fuel?: number; dry?: number; hold?: number; finished?: number; tank?: number };
         const fuelPrev = prev as typeof fuelState;
@@ -2623,7 +2623,8 @@ export function racingSounds(): GameSounds<RacingState> {
         const hard = c !== 0 && !state.off && state.v * 1000 >= limit * SQUEAL_AT;
         if (hard && !squealing) effectCue("racing.squeal", 1500);
         squealing = hard;
-        if (state.clean > prev.clean) {
+        // racingRev 7: a surge out of a corner has the same bright note as a clean sector.
+        if (state.clean > prev.clean || (state.exits ?? 0) > (prev.exits ?? 0)) {
           sfx("racing.sector", "arc_retro_coin", 0.6);
           feel("success");
         }
@@ -3530,7 +3531,7 @@ export function slipstreamSounds(): GameSounds<SlipstreamState> {
           else if (p.k === 10) effectCue("slipstream.missDive");
           else if (p.k === 11) effectCue("slipstream.climb", 300);
         }
-        if (slipstreamLeader(state, state.tick) >= 2 * SS_LAP && slipstreamLeader(prev, prev.tick) < 2 * SS_LAP) effectCue("slipstream.bell");
+        if (slipstreamLeader(state, state.tick) >= (slipstreamLaps(state.lv) - 1) * SS_LAP && slipstreamLeader(prev, prev.tick) < (slipstreamLaps(state.lv) - 1) * SS_LAP) effectCue("slipstream.bell");
         if (state.ended && !prev.ended) {
           if (state.ended === 1) effectCue("slipstream.finish");
           const won = state.ended === 1 && slipstreamPlace(state) === 1;

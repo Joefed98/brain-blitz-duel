@@ -2,7 +2,7 @@
 
 | Type id | Category in the record | Stamps dealt |
 |---|---|---|
-| `downhill` | Arcade · Sports | `downhillRev=5` `puzzleScoreRev=3` `speedPar=1` |
+| `downhill` | Arcade · Sports | `downhillRev=6` `puzzleScoreRev=3` `speedPar=1` |
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
@@ -52,6 +52,14 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | Gates | 37 | 38 | 40 | 40 |
 | Best run, about | 70 s | 68 s | 67 s | 69 s |
 
+**Trial** · 2 January 2027 · Levels that really differ (`downhillRev` 6), after the ranked review found the level changed nothing. The same race and skis; each level is a longer mountain with more gates, set narrower and wider across.
+
+| Trial, `downhillRev` 6 | Easy | Normal | Hard | Expert |
+|---|--:|--:|--:|--:|
+| Length | 1,544 m | 1,629 m | 1,694 m | 1,796 m |
+| Gates | 37 | 42 | 49 | 54 |
+| Best run, about | 68 s | 73 s | 75 s | 80 s |
+
 ## Cut
 
 **Agreed** · Drop gold flags, collection and gate points. (26 December 2026: points for clean gates are back, see Keep.)
@@ -72,7 +80,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Levels
 
-**Agreed** · Tighten linked turns and spacing, on the same hill. The gates by level are in the table above (Trial).
+**Agreed** · Tighten linked turns and spacing. From `downhillRev` 6 (2 January 2027) each level is also a longer mountain with more gates on it, so a harder level leaves less time to spare. The gates by level are in the table above (Trial).
 
 ## Scoring
 

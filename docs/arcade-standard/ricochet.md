@@ -1,8 +1,73 @@
 # Moon Climb: ricoRev 5's lines, limits and levels (D5, 23 Nov 2026)
 
+## ricoRev 12 (the 90 second climb at the signed sizes, 2 Jan 2027)
+
+Rooms, practice, rated play and the Daily deal **`ricoRev 12`** (`MOON_REV_TALL`, `MOON_TALL_LEVELS`, `MR_TALL`, `MOON_TALL_BODY`). Joe:
+"Moon Climb should be a race up, where pace is what scores", and "the Captain is about 60 per cent of his signed height. Bring him up
+to it." Both are in this one stamp.
+
+- **A 90 second clock and a tower about three times as tall,** the race rule of `docs/build-dec-2026/races-final-dec31.md`. 150 at the
+  summit and up to 50 for the time, all of it at 73.3 s; a run that stops short scores on its height, 149 at most. The parts are ricoRev 9's.
+- **It gets busier as you climb.** The gap between blades and the chance of a throwing star go in a straight line from their floor figures
+  to their summit ones.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Summit | 550 m | 525 m | 490 m | 480 m |
+| Least gap between blades, floor to summit (px) | 600 to 445 | 560 to 405 | 420 to 260 | 320 to 200 |
+| Chance of a star a lane, floor to summit (first, second) | 0 to 15 %, none | 20 to 60 %, 0 to 25 % | 40 to 85 %, 0 to 40 % | 60 to 95 %, 20 to 60 % |
+| A star's crossing (ticks, at least) | 160 | 130 | 115 | 100 |
+| A hit knocks him down | 5 m | 7 m | 7 m | 8 m |
+| Lanterns together | 1 | 1 | 1 | 2 |
+
+- **Drumming no longer climbs** (2 Jan 2027, the ranked review: a thumb drumming four times a second scored 168 on ricoRev 11, above a
+  beginner, and up to 146 on this stamp's first tuning). The second jump always gave its full lift, so two hasty taps climbed nearly as
+  well as one judged leap. Now **the second jump is as strong as the crouch he leapt from** (`MR_FLIP_TALL`): at least 2040, or 552 more
+  than he has, after a full crouch; at least 1200, or 100 more, after none. A hasty leap leaves at 2400 (was 2520) and one from a full
+  crouch at 4200 (was 3758). A hit costs more height, and Easy and Normal have more room between blades, so a player who looks is
+  hit less and is paid for it.
+- **The moves go a fifth further up and down** (the leaps, the second jump, the slides, the vine, the lantern's ride), because he is two
+  fifths taller. Their times, and so their feel, are ricoRev 11's. A full crouch now takes 16 px off his height instead of 12.
+- **The pin** `arcadePreDifficulty` deals ricoRev 11 as before. Older rounds keep their sizes, their 60 seconds and their scores.
+
+**The signed sizes.** CSS px, measured in the signed pictures and in the built game in the same frame. What collides is as big as what is
+drawn, within 2 px.
+
+| | Signed 390x844 | ricoRev 11 | ricoRev 12 | Signed 375x667 | ricoRev 11 | ricoRev 12 |
+|---|---|---|---|---|---|---|
+| The Captain braced on the wall, top of his hood to his boots | 85 | 60 | 82 | 82 | 58 | 79 |
+| ... and the height he is drawn at (standing straight) | 113 | 71 | 113.5 (7 % narrower) | 109 | 68 | 109 |
+| Leaping, head to trailing boot | 91 | 58 | 83 | 87 | 56 | 80 |
+| A throwing star, point to point | 34 | 24 | 33 | 33 | 24 | 32 |
+| The sky lantern, across | 56 | 31 | 56 | 54 | 30 | 53 |
+| The hanging ledge's caps, across | 38 | 20 | 38 | 37 | 19 | 36 |
+| A blade past the wall | 67 | 53 | 68 | 64 | 51 | 65 |
+
+**How it plays** (`bun scripts/arcade-difficulty.ts ricochet`, 20 room deals a level; medians, then seconds to spare):
+
+| | Beginner | Good | Master | Best player with no skill |
+|---|---|---|---|---|
+| Easy | 123 | 184 (11.6 s) | 200 (22.0 s) | 117.5 |
+| Normal | 105.5 | 155 (7.6 s) | 200 (18.9 s) | 89 |
+| Hard | 88 | 135 (5.2 s) | 200 (20.3 s) | 56 |
+| Expert | 80 | 131.5 (5.3 s) | 200 (18.3 s) | 42.5 |
+| Easy, second hands | 119 | 139 (5.4 s) | 185 (11.9 s) | |
+| Normal, second hands | 81.5 | 130.5 | 180 (11.4 s) | |
+| Hard, second hands | 60 | 115.5 | 171.5 (8.7 s) | |
+| Expert, second hands | 58.5 | 105.5 | 178 (10.2 s) | |
+
+The master beats the good player on 18, 19, 19 and 19 of 20 deals. The players with no skill (`noSkill` in
+`scripts/arcade-difficulty/players/ricochet.ts`, `bun scripts/arcade-difficulty/noSkill.ts ricochet`) are the ranked review's drummers and
+blind leapers and their near relatives: three to six beats a second, and five set waits. The best drum scores 56.5 on Normal.
+arcade-difficulty-check keeps the best of all of them at or under 100 on Normal.
+
+**The deal.** 120 seeds a level (`moonDeal12.server.ts`), built by `bun scripts/moon-tall-deal.ts` with each one's winning run in
+`scripts/fixtures/moon12-deal-witness.json.gz`. `moon-tall-check` replays them through the server at exactly 200, and holds the sizes,
+the clock, the way the tower fills in and the older stamps.
+
 ## ricoRev 11 (the double jump flips, 30 Dec 2026)
 
-Rooms deal **`ricoRev 11`** (`MOON_REV_FLIP`, `MR_FLIP`). Joe: "a double tap should show a proper double-jump flip." On ricoRev 10 a quick
+Rooms dealt **`ricoRev 11`** until ricoRev 12 (`MOON_REV_FLIP`, `MR_FLIP`). Joe: "a double tap should show a proper double-jump flip." On ricoRev 10 a quick
 second tap gave him less speed than he already had. The towers, blades, targets and score are ricoRev 10's.
 
 - **The second jump always kicks him up:** at least 1700, or 460 more than he has.

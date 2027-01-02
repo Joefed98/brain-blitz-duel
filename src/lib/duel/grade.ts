@@ -142,11 +142,11 @@ import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { raceStoredMs } from "./raceTime";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeStampedeRun, replayStampedeRun } from "./stampede";
-import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./goldrush2";
+import { decodeGoldrush2Run, goldrushDepotReplay } from "./goldrush2";
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeHoverSkimRun, replayHoverSkimRun } from "./hoverSkim";
-import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
+import { isHoverSkimRev } from "@/lib/arcade/hoverSkim";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeBringdownRun, replayBringdownRun } from "./bringdown";
 import { decodeFragileRun, replayFragileRun } from "./fragile";
@@ -1401,9 +1401,9 @@ function gradeUnderRev(
       // The run is replayed from the stored seed; the phone's own score is
       // never trusted, only recorded as a claim on the stored result.
       const replayStart = performance.now();
-      if (puzzle.hoverRev === HOVER_REV_SKIM) {
-        // hoverRev 17 (31 Dec 2026, the skimming race): the distance flown, and a finish's time against the course's best run.
-        const run = replayHoverSkimRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.raceBest);
+      if (isHoverSkimRev(puzzle.hoverRev)) {
+        // hoverRev 17 and 18 (31 Dec 2026, the skimming race): the distance flown, and a finish's time against the course's best run.
+        const run = replayHoverSkimRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.raceBest, undefined, puzzle.hoverRev);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         isCorrect = run.finished;
@@ -2157,7 +2157,7 @@ function gradeUnderRev(
         height: run.height,
         toppedOut: run.toppedOut,
         pieces: run.pieces,
-        ...(puzzle.blockfallRev === 6 ? { chained: run.chained } : {}),
+        ...((puzzle.blockfallRev ?? 1) >= 6 ? { chained: run.chained } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -2199,7 +2199,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // One Bolt (boltRev 1 and 2, Action, Dec 2026): the steering log replayed on the stored seed at the stored level.
+    // One Bolt (boltRev 1 to 3, Action, Dec 2026): the steering log replayed on the stored seed at the stored level.
     case "onebolt": {
       const replayStart = performance.now();
       const run = replayOneboltRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.boltRev);
@@ -2599,9 +2599,9 @@ function gradeUnderRev(
     // Gold Rush (Retro, Dec 2026): the move log replayed on the stored seed and level, by the round's own sim.
     case "goldrush": {
       const replayStart = performance.now();
-      if (puzzle.goldrushRev === 2 || puzzle.goldrushRev === 3) {
-        // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (23 Dec 2026, the deep dig): only banked value scores.
-        const run = (puzzle.goldrushRev === 3 ? replayGoldrush3Run : replayGoldrush2Run)(puzzle.seed, answer, puzzle.level ?? null);
+      if (puzzle.goldrushRev >= 2) {
+        // goldrushRev 2 (22 Dec 2026, the surface depot) 3 (23 Dec 2026, the deep dig) and 4 (2 Jan 2027, the signed size): only banked value scores.
+        const run = goldrushDepotReplay(puzzle.goldrushRev)(puzzle.seed, answer, puzzle.level ?? null);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         isCorrect = run.complete;
@@ -2620,7 +2620,7 @@ function gradeUnderRev(
           recoveries: run.recoveries,
           blasts: run.blasts,
           deepest: run.deepest,
-          ...(puzzle.goldrushRev === 3 ? { rows: run.state.rows } : {}),
+          ...(puzzle.goldrushRev >= 3 ? { rows: run.state.rows } : {}),
           ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
           endedSeconds: run.endedSeconds,
           flagged: run.flagged,
@@ -3656,6 +3656,8 @@ function gradeUnderRev(
         ...(puzzle.wavRev ? { wavRev: puzzle.wavRev, bossHits: run.bossHits, bossKilled: run.bossKilled, rammed: run.rammed } : {}),
         // wavRev 19: each boss's hits dealt, and how the run ended.
         ...(run.state.fleet ? { gunship: run.state.fleet.dmg[3], gunshipOf: run.state.fleet.tot[3], mothership: run.state.fleet.dmg[6], mothershipOf: run.state.fleet.tot[6], breached: run.state.fleet.breached, turned: run.state.fleet.turned } : {}),
+        // wavRev 20: lives lost (its levels start with different numbers of them).
+        ...(run.state.fleet?.lost ? { livesLost: run.state.fleet.lost.reduce((a, b) => a + b, 0) } : {}),
         lives: run.lives,
         survived: run.survived,
         endedSeconds: run.endedSeconds,
@@ -3941,7 +3943,7 @@ function gradeUnderRev(
         // burstRev 9 (phone-test notes): waves cleared with a time bonus, golden atoms and the features' points.
         // burstRev 10 (the arcade scoring standard): each part's points, golden atoms of the five dealt, and whether all five waves were cleared.
         // burstRev 18 (splits and fusions): each part's points, the fusions and shields, and the beams.
-        ...(run.state.fu ? (() => { const fu = run.state.fu, [core, speed, accuracy] = burstFusionParts(run.state)!; const sum = (list: number[]) => list.reduce((a, b) => a + b, 0); return { core: core!.points, speedPts: speed!.points, accuracyPts: accuracy!.points, fusions: fu.fusions, shields: fu.shields, beamsHit: sum(fu.landed), beamsMissed: sum(fu.missed), done: run.state.done ?? 0 }; })() :
+        ...(run.state.fu ? (() => { const fu = run.state.fu, [core, speed, accuracy, kept] = burstFusionParts(run.state)!; const sum = (list: number[]) => list.reduce((a, b) => a + b, 0); return { core: core!.points, speedPts: speed!.points, accuracyPts: accuracy!.points, ...(kept ? { livesPts: kept.points } : {}), fusions: fu.fusions, shields: fu.shields, beamsHit: sum(fu.landed), beamsMissed: sum(fu.missed), done: run.state.done ?? 0 }; })() :
         run.state.std ? (() => { const p = burstStdParts(run.state); return { quickWaves: run.state.quickWaves ?? 0, goldens: burstGoldenCount(run.state), goldensDealt: BURST_V10_GOLDENS, atoms: p.atoms, core: p.core, clearPts: p.clear, goldPts: p.gold, lifeCost: p.lives, ...(run.state.aim ? { missCost: p.misses, wastedBeams: run.state.whiffs ?? 0 } : {}), done: run.state.done ?? 0, skill: p.clear + p.gold }; })() : run.state.carry ? { quickWaves: run.state.quickWaves ?? 0, goldens: burstGoldenCount(run.state), skill: burstCarryBonus(run.state).total } : run.state.exp ? { cleanWaves: run.state.cleanWaves ?? 0, goldens: burstGoldenCount(run.state), skill: burstCleanBonus(run.state).total } : {}),
         survived: run.survived,
         survivedSeconds: run.survivedSeconds,

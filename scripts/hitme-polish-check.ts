@@ -14,6 +14,7 @@ import { gunzipSync } from "node:zlib";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { HIT_REV, HIT_REV_DEALT, HIT_REV_QUEUE, HM_DEAL_REST, HM_EV, HM_JAM_SOON, HM_LATE, HM_LINE, hitmeAdvance, hitmeCheckpoint, hitmeInit, hmTotal, type HmShip, type HmState } from "../src/lib/arcade/hitme";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { hitmeDealOf } from "../src/lib/duel/hitme";
 import { HITME_DEALS } from "../src/lib/duel/hitmeDeal.server";
@@ -98,12 +99,13 @@ ok(hands(four) === "5,6,0,7" && four.at === 3, "two cards wait, no more: a third
 }
 
 /* 3. */
-ok(HIT_REV_DEALT === 2 && LIVE_BANDS.hitme.rev === 2 && LIVE_BANDS.hitme.std!.rev === 2, "hitRev 2 is the stamp dealt and the live score's");
+ok(HIT_REV_DEALT === 3 && LIVE_BANDS.hitme.rev === 3 && LIVE_BANDS.hitme.std!.rev === 3, "hitRev 3 is the stamp dealt and the live score's (hitRev 2 before it, dealt below)");
+setDealPin("arcadePreDifficulty", true);
 for (const level of LEVELS) {
   const p = generatePuzzle("hitme", { bankSeed: 11, ...(level === "normal" ? {} : { level }) } as never) as unknown as { seed: number; hitRev: number };
   ok(p.hitRev === 2 && HITME_DEALS[level].includes(p.seed) && hitmeDealOf(p) !== null, `${level}: generatePuzzle deals hitRev 2 on a proved seed`);
 }
-ok(hitmeDealOf({ type: "hitme", seed: 1, hitRev: 1 }) !== null && hitmeDealOf({ type: "hitme", seed: 1, hitRev: 3 }) === null && hitmeDealOf({ type: "hitme", seed: 1 }) === null, "a hitRev 1 round is still read, an unknown stamp is not");
+ok(hitmeDealOf({ type: "hitme", seed: 1, hitRev: 1 }) !== null && hitmeDealOf({ type: "hitme", seed: 1, hitRev: 4 }) === null && hitmeDealOf({ type: "hitme", seed: 1 }) === null, "a hitRev 1 round is still read, an unknown stamp is not");
 {
   // One log, both stamps, graded as a room does: each on its own rules.
   const seed = HITME_DEALS.normal[3]!;

@@ -1,0 +1,19 @@
+# Swapword
+
+Each strip reads signed, before, after. Both builds use the December Word A boards and hold the second tile. The reference is the matching crop of the print shop sheet in the signed pack.
+
+- Midgame at [375 × 667](swapword-mid-375x667.webp) and [390 × 844](swapword-mid-390x844.webp)
+- Expert at [375 × 667](swapword-expert-mid-375x667.webp) and [390 × 844](swapword-expert-mid-390x844.webp)
+
+## What differs
+
+At both sizes and both levels the green ribbing has a different grain. The live counter has a small divider. The arrows follow the same corners but the mark at the destination was buried in a larger white-green glow. The live tiles have a slightly darker, deeper foot and sharper reflection. The same words, swaps left, crossings and positions are shown. The app leaves the control clearance at the bottom. The live board does not stretch to fill an Easy deal with square cells.
+
+The selection now uses a narrow mint edge and a short shadow in place of two blur filters. Gold enamel catches a diagonal highlight and the letter has a pale engraved edge. The dark socket catches light at the lower rim. The dragged tile's original face fades into the socket as the duplicate lifts. The arrow tip settles through 2 px. Reduced motion omits both moves. The end plates and exchange path stay as before.
+
+## Timing
+
+Chromium at 4× CPU slowdown. The first gesture captures were too short for reliable tail measurements (30 to 49 frames, including the server harness). In a separate paint test on the same Expert board, alternate original, changed, changed, original CSS and toggle the selected and lifted states every ten frames. Sample 300 requestAnimationFrame intervals per version at each size. This measures the tile states in isolation, excluding the swap solver and the moving pointer.
+
+- 375 × 667 — median 16.7 → 16.7 ms, mean 36.2 → 24.8 ms, p95 133.4 → 66.6 ms
+- 390 × 844 — median 16.7 → 16.7 ms, mean 48.8 → 35.9 ms, p95 183.3 → 116.6 ms

@@ -18,7 +18,7 @@ import type { Level } from "@/lib/levels/levels";
 import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
 import { reducedMotion } from "./art.renderer";
 import { polyPath, project, projectPoly, type ChaseCam, type Projected, type V3 } from "./chaseCam";
-import { rivalAt, slipstreamGameFor, slipstreamPlace, SLIPSTREAM_REV_2, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
+import { rivalAt, slipstreamGameFor, slipstreamPlace, SLIPSTREAM_REV_2, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
 import { drawSlipstreamDay, slipstreamDayScene } from "./slipstream2.renderer";
 import { drawSlipstreamHud, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "./slipstreamHud.renderer";
 import { holdsWorld, opaque, showWorld } from "./onePicture.renderer";
@@ -401,7 +401,7 @@ function drawView(ctx: CanvasRenderingContext2D, s: SlipstreamState, b: Bounds):
   // The drafts behind every rival still racing.
   for (let i = 0; i < SS_RIVALS; i++) {
     const o = rivalAt(s.rivals, i, tick);
-    if (o.pos >= SS_DIST) continue;
+    if (o.pos >= s.rivals.dist) continue;
     const gap = o.pos - s.pos;
     if (gap < -8 * SS_M) continue;
     drawDraft(ctx, cam, o.pos / SS_M, trackE(o.lat), s.lv.draftGap / SS_M, s.draft === i, tick, still);
@@ -411,7 +411,7 @@ function drawView(ctx: CanvasRenderingContext2D, s: SlipstreamState, b: Bounds):
   const riders: { z: number; draw: () => void }[] = [];
   for (let i = 0; i < SS_RIVALS; i++) {
     const o = rivalAt(s.rivals, i, tick);
-    if (o.pos >= SS_DIST + 40 * SS_M) continue;
+    if (o.pos >= s.rivals.dist + 40 * SS_M) continue;
     const p = project(cam, trackPoint(o.pos / SS_M, trackE(o.lat)));
     if (!p) continue;
     const colour = SLIPSTREAM_RIVAL_COLOURS[i]!;

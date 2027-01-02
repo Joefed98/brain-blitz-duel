@@ -6,7 +6,7 @@
  *
  *   bun scripts/gemstone-queue-oracle.ts <level> [seeds=20] [gap=30] [beam=12]     (a calibration table)
  */
-import { MATCHUP_INPUT_SWAP, MATCHUP_ROWS, MATCHUP_SIZE, MATCHUP_TREASURE, matchupGoalsMet, matchupRefillGameFor, matchupStdScore, matchupSwapOkV16, matchupV16RulesOf, MATCHUP_V16_CHEST_ROW, MATCHUP_V16_CORE_MAX, MATCHUP_V16_GOALS_MAX, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX, type MatchupState } from "../src/lib/arcade/matchup";
+import { MATCHUP_INPUT_SWAP, MATCHUP_ROWS, MATCHUP_SIZE, MATCHUP_TREASURE, matchupGoalsMet, matchupGameFor, MATCHUP_REV_REFILL, MATCHUP_V17_CORE_MAX, MATCHUP_V17_GOALS_MAX, MATCHUP_V17_MARK, MATCHUP_V17_REFILL_MAX, MATCHUP_V17_TREASURE_MAX, matchupStdScore, matchupSwapOkV16, matchupV16RulesOf, MATCHUP_V16_CHEST_ROW, MATCHUP_V16_CORE_MAX, MATCHUP_V16_GOALS_MAX, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX, type MatchupState } from "../src/lib/arcade/matchup";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 
 export interface GemRun {
@@ -18,21 +18,26 @@ export interface GemRun {
 /** How far along a state is, in points held exactly, with a little for work under way (goal gems, chests on their way). */
 function worth(s: MatchupState): number {
   const full = matchupV16RulesOf(s).full;
+  const steps = s.queue16 === MATCHUP_V17_MARK;
+  const CORE = steps ? MATCHUP_V17_CORE_MAX : MATCHUP_V16_CORE_MAX;
+  const CHESTS = steps ? MATCHUP_V17_TREASURE_MAX : MATCHUP_V16_TREASURE_MAX;
+  const GOALS = steps ? MATCHUP_V17_GOALS_MAX : MATCHUP_V16_GOALS_MAX;
+  const REFILLS = steps ? MATCHUP_V17_REFILL_MAX : MATCHUP_V16_REFILL_MAX;
   const need = s.goalNeed ?? [];
   const left = s.goalLeft ?? [];
   const goals = matchupGoalsMet(s);
-  let v = (MATCHUP_V16_GOALS_MAX * Math.min(goals, full.goals)) / full.goals;
-  v += (MATCHUP_V16_TREASURE_MAX * Math.min(s.treasures ?? 0, full.treasure)) / full.treasure;
-  v += (MATCHUP_V16_CORE_MAX * Math.min(s.gemsCleared ?? 0, full.gems)) / full.gems;
-  v += (MATCHUP_V16_REFILL_MAX * Math.min(s.refills ?? 0, full.refills)) / full.refills;
+  let v = (GOALS * Math.min(goals, full.goals)) / full.goals;
+  v += (CHESTS * Math.min(s.treasures ?? 0, full.treasure)) / full.treasure;
+  v += (CORE * Math.min(s.gemsCleared ?? 0, full.gems)) / full.gems;
+  v += (REFILLS * Math.min(s.refills ?? 0, full.refills)) / full.refills;
   if (goals < full.goals) {
     // The goals nearest to done are the ones still needed.
     const open = left.map((l, i) => ({ l, n: need[i] ?? 1 })).filter((g) => g.l > 0).sort((x, y) => x.l - y.l).slice(0, full.goals - goals);
-    for (const g of open) v += (0.7 * MATCHUP_V16_GOALS_MAX * (1 - g.l / g.n)) / full.goals;
+    for (const g of open) v += (0.7 * GOALS * (1 - g.l / g.n)) / full.goals;
   }
   if ((s.treasures ?? 0) < full.treasure) {
     const at = s.cells.indexOf(MATCHUP_TREASURE);
-    if (at >= 0) v += (0.95 * MATCHUP_V16_TREASURE_MAX * Math.max(0, Math.trunc(at / MATCHUP_SIZE) - MATCHUP_V16_CHEST_ROW)) / ((MATCHUP_ROWS - 1 - MATCHUP_V16_CHEST_ROW) * full.treasure);
+    if (at >= 0) v += (0.95 * CHESTS * Math.max(0, Math.trunc(at / MATCHUP_SIZE) - MATCHUP_V16_CHEST_ROW)) / ((MATCHUP_ROWS - 1 - MATCHUP_V16_CHEST_ROW) * full.treasure);
   }
   return v;
 }
@@ -49,10 +54,10 @@ export function legalSwaps(s: MatchupState): [number, number, number, number][] 
   return out;
 }
 
-export function gemOracle(seed: number, level: string, opts: { gap?: number; beam?: number } = {}): GemRun {
+export function gemOracle(seed: number, level: string, opts: { gap?: number; beam?: number; rev?: number } = {}): GemRun {
   const gap = opts.gap ?? 30;
   const width = opts.beam ?? 12;
-  const game = matchupRefillGameFor(level);
+  const game = matchupGameFor(opts.rev ?? MATCHUP_REV_REFILL, level);
   const last = game.maxTicks;
   type Node = { s: MatchupState; from: Node | null; e: ArcadeInputEvent | null; v: number };
   let beam: Node[] = [{ s: game.init(seed), from: null, e: null, v: 0 }];

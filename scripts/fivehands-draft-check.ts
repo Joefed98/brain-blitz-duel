@@ -24,7 +24,7 @@ import { fhHitPair, fhHitSquare, fhOnTableButton, fhSquareBox, FH_NEXT_Y, FH_TAB
 import { replayFiveHandsRun } from "../src/lib/duel/cards";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeSubmission } from "../src/lib/duel/grade";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { FH_DRAFT_DECKS } from "../src/lib/duel/fiveHandsDraftDecks.server";
 import type { FiveHandsPuzzleData } from "../src/lib/duel/types";
 import { FH_DRAFT_PLAYERS, fhDraftEncode, fhDraftPlay, fhDraftProofs, fhDraftSolve } from "./cards/fiveHandsDraftBots";
@@ -40,6 +40,8 @@ const ok = (cond: boolean, label: string) => {
 };
 const levelArg = (name: string) => (name === "normal" ? undefined : name) as never;
 
+// The checks below are fiveHandsRev 5's; fiveHandsRev 6 (2 Jan 2027), the same table scored on two parts, is arcade-difficulty-check's and arcade-standard-check's.
+setDealPin("arcadePreDifficulty", true);
 ok(stdSpecMax(FH_STD_SPEC_V5) === 200, "the parts sum to exactly 200");
 
 /* 1 and 2. */

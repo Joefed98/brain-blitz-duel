@@ -15,13 +15,14 @@
  *  5. The plumbing: rooms deal tiltRev 14 at every level from TILT_DEAL_LEAN; the pin tiltPreLean deals tiltRev 13 as
  *     before; LIVE_BANDS and the practice stamps carry tiltRev 14.
  */
+import { TILT_REV_TIMED } from "../src/lib/arcade/tiltPlates";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { inputAt, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   tiltCheckpoint, tiltGameFor, tiltGameForLevel, tiltLeanEvent, tiltLeanOf, tiltMazesL13, tiltMazesLean, tiltMazesT, tiltParT,
   TILT_INPUT_DRAG, TILT_INPUT_LEAN, TILT_INPUT_RANGES, TILT_LEAN_INPUT_RANGES, TILT_LEAN_R, TILT_LEVELS_V13, TILT_LEVEL_NAMES, TILT_L_BALL, TILT_L_PAR_PCT,
-  TILT_REV_LEAN, TILT_REV_PLATES, TILT_REV_THREE, TILT_T_PAR_SCALE, type TiltLevel, type TiltState,
+  TILT_REV_LEAN, TILT_REV_THREE, TILT_T_PAR_SCALE, type TiltLevel, type TiltState,
 } from "../src/lib/arcade/tilt";
 import { replayTiltRun } from "../src/lib/duel/tilt";
 import { TILT_DEAL_LEAN } from "../src/lib/duel/tiltDealLean.server";
@@ -149,9 +150,9 @@ function TILT_LEAN_DEAL_OF(deal: (typeof TILT_LEAN_DEALS)[number]): readonly num
   setDealPin("tiltPreLean", false);
   ok(pinned.every((p) => p.tiltRev === TILT_REV_THREE), "deal: the pin tiltPreLean deals tiltRev 13 at every level as before");
   // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
-  ok(LIVE_BANDS.tilt?.rev === TILT_REV_PLATES, "plumbing: LIVE_BANDS carries tiltRev 15");
+  ok(LIVE_BANDS.tilt?.rev === TILT_REV_TIMED, "plumbing: LIVE_BANDS carries tiltRev 16");
   // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
-  ok(/tiltRev=15\b/.test(json(PRACTICE_STAMPS)), "plumbing: the practice stamps carry tiltRev 15");
+  ok(/tiltRev=16\b/.test(json(PRACTICE_STAMPS)), "plumbing: the practice stamps carry tiltRev 16");
   void TILT_LEVEL_NAMES;
 }
 

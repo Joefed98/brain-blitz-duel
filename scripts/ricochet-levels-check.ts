@@ -33,7 +33,8 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { challengesFor, goalMet } from "../src/lib/duel/practiceChallenges";
 import { gameLevelSettings, levelsOf } from "../src/lib/levels/gameLevels";
-import { MOON_RACE_LEVELS } from "../src/lib/arcade/moonRace";
+import { MOON_TALL_LEVELS } from "../src/lib/arcade/moonRace";
+import { proof as moonProof } from "./arcade-difficulty/proofs/ricochet";
 import { MAX_ROUND_CLOCK_MS, puzzleLevel } from "../src/lib/levels/levels";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { pinRicoPreMid } from "../src/lib/duel/arcade.server"; // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
@@ -111,9 +112,9 @@ const dealAt = (n: number, level?: string) => withSeededRandom(roomSeed(n), () =
     const reg = gameLevelSettings<{ summitM: number; targetS: number; bladeGapPx: number; knockM: number; lanterns: number }>("ricochet", lv)!;
     // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's ricoRev 5): the registry states the dealt stamp's
     // levels (MOON_MID_LEVELS: full at 220 / 190 / 160 m, Hard's knock-down 3.5 m); this check proves ricoRev 4's towers.
-    // 22 Dec 2026 (ricoRev 9, the race): the dealt stamp's levels are MOON_RACE_LEVELS.
-    const m = MOON_RACE_LEVELS[lv];
-    ok(reg.summitM * NINJA_PX_PER_M === m.summit && reg.targetS * 60 === m.target && reg.bladeGapPx === m.blade[0] && reg.knockM * NINJA_PX_PER_M === m.knock && reg.lanterns === m.chain, `2b ${lv}: the registry's settings are the sim's (ricoRev 9's MOON_RACE_LEVELS)`);
+    // 22 Dec 2026 (ricoRev 9, the race): the dealt stamp's levels are MOON_RACE_LEVELS; 2 Jan 2027 (ricoRev 12): MOON_TALL_LEVELS.
+    const m = MOON_TALL_LEVELS[lv];
+    ok(reg.summitM * NINJA_PX_PER_M === m.summit && reg.targetS * 60 === m.target && reg.bladeGapPx === m.bladeTop![0] && reg.knockM * NINJA_PX_PER_M === m.knock && reg.lanterns === m.chain, `2b ${lv}: the registry's settings are the sim's (ricoRev 12's MOON_TALL_LEVELS)`);
     const p = dealAt(3, lv);
     ok(puzzleLevel(p) === lv && p.ricoRev === MOON_BIG_REV && json({ ...p, level: undefined }) === json({ ...dealAt(3), level: undefined }), `2c ${lv}: the deal stamps level "${lv}" on ricoRev 4's puzzle (seed and stamp as Normal's)`);
     const s = moonGameFor(p.ricoRev, p.level).init(p.seed) as MoonState;
@@ -167,6 +168,9 @@ for (const lv of [null, ...LEVELS] as (MoonLevel | null)[]) {
 }
 
 /* 5. 200 reachable at every level, 6. identical worlds, 7. Moonwalker. */
+/** Is the goal met by the stored proof of each sampled live Hard tower (ricoRev 12: the goal is its whole 490 m)? */
+const liveWalks = (goal: Parameters<typeof goalMet>[0]): string[] =>
+  Array.from({ length: N }, (_, n) => ({ n, w: moonProof.win("hard", n) })).flatMap(({ n, w }) => { const g = gradeAnswer(w.puzzle, w.raw, 0); return goalMet(goal, { score: g.score, extra: g.extra as never }) ? [] : [String(n)]; });
 const moonwalker = challengesFor("ricochet").find((c) => c.name === "Moonwalker")!;
 ok(moonwalker?.level === "hard", "7a: Moonwalker is the Hard challenge");
 for (const lv of LEVELS) {
@@ -178,10 +182,15 @@ for (const lv of LEVELS) {
     const graded = gradeAnswer(p, raw(p.seed, d.witness.map((e) => tap(e.t, e.a)), lv), 0);
     const extra = graded.extra as any;
     if (graded.score !== 200 || extra?.flagged || extra?.hits !== 0 || extra?.rideTotal !== MOON_LEVELS[lv].sky || extra?.fullM !== MOON_LEVELS[lv].fullM) bad.push(`${p.seed}: ${graded.score}`);
-    if (lv === "hard" && !(goalMet(moonwalker.goal, { score: graded.score, extra: graded.extra as never }) && extra.metres >= 245)) walks.push(String(p.seed));
+    if (lv === "hard" && !(extra.metres >= 245)) walks.push(String(p.seed));
   }
   ok(bad.length === 0, `5 ${lv}: every sampled tower's witness scores exactly 200 through the server's grade, no hit (${N} towers)${bad.length ? `: ${bad.join(", ")}` : ""}`);
-  if (lv === "hard") ok(walks.length === 0, `7b: Moonwalker's goal is met on every sampled Hard tower (${N})${walks.length ? `: not on ${walks.join(", ")}` : ""}`);
+  if (lv === "hard") {
+    pinRicoPreMid(false);
+    walks.push(...liveWalks(moonwalker.goal));
+    pinRicoPreMid(true);
+  }
+  if (lv === "hard") ok(walks.length === 0, `7b: every sampled ricoRev 4 Hard tower is climbed to 245 m, and Moonwalker's goal is met on every sampled live one (${N})${walks.length ? `: not on ${walks.join(", ")}` : ""}`);
   const fresh = moonBuildDeal(roomSeed(2), MOON_BIG_REV, lv);
   ok(json(fresh) === json(moonDeal(roomSeed(2), MOON_BIG_REV, lv)) && json(dealAt(2, lv)) === json(dealAt(2, lv)), `6a ${lv}: the same seed and level deal the same puzzle and tower, built fresh or from the cache`);
   ok(json(moonDeal(roomSeed(2), MOON_BIG_REV, lv).tower) !== json(moonDeal(roomSeed(2), MOON_BIG_REV).tower), `6b ${lv}: the level's tower is its own (not Normal's)`);

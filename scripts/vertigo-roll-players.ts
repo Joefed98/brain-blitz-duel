@@ -9,7 +9,7 @@
  * most runs that way, which no person who has met one gap would), and the good player takes the short way of two roads.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { VR_BALL, VR_FORWARD, VR_GAP, VR_INPUT, VR_LAUNCH_TICKS, VR_ROAD, VR_RUN_TICKS, VR_SLAB, VR_U, vrGirth, vrHalf, vrInit, vrRing, vrRoll, vrUnder, type VrState } from "../src/lib/arcade/vertigoRoll";
+import { VR_BALL, VR_FORWARD, VR_GAP, VR_INPUT, VR_LAUNCH_TICKS, VR_ROAD, VR_RUN_TICKS, VR_SLAB, VR_U, vrGirth, vrHalf, vrInit, vrRing, vrRoll, vrUnder, type VrRev, type VrState } from "../src/lib/arcade/vertigoRoll";
 import { VR_ALL, vrCourse, type VrCourse } from "../src/lib/arcade/vertigoRollCourse";
 import type { VgLevel } from "../src/lib/arcade/vertigo";
 
@@ -133,8 +133,8 @@ export class Planner {
 
 export interface Race { s: VrState; events: ArcadeInputEvent[]; states?: VrState[] }
 /** A whole race by a player: the last state and the input log the phone would have sent. */
-export function race(seed: number, level: VgLevel, who: Who, dice = 1, watch?: (s: VrState) => void): Race {
-  const c = vrCourse(seed, level), s = vrInit(seed, level), plan = new Planner(c, who), events: ArcadeInputEvent[] = [];
+export function race(seed: number, level: VgLevel, who: Who, dice = 1, watch?: (s: VrState) => void, rev: VrRev = 4): Race {
+  const c = vrCourse(seed, level, rev), s = vrInit(seed, level, rev), plan = new Planner(c, who), events: ArcadeInputEvent[] = [];
   const r = rand(dice), gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.283185 * r());
   let held = 0;
   const tick = (a: number, first: boolean) => {

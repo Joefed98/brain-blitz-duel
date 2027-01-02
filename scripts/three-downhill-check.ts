@@ -34,6 +34,7 @@ import { project as project2 } from "../src/lib/arcade/chaseCam";
 import { DOWNHILL3_DEAL } from "../src/lib/duel/downhillDealV3.server";
 import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
 import { DOWNHILL5_DEAL } from "../src/lib/duel/downhillDealV5.server";
+import { DOWNHILL6_DEAL } from "../src/lib/duel/downhillDealV6.server";
 import { DOWNHILL_DEALS } from "../src/lib/duel/downhillDeal.server";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { applyToThreeCamera, type ThreeHost } from "../src/lib/three/host";
@@ -59,7 +60,8 @@ const SIZES = [
 ] as const;
 const TOL = 2;
 /** The race's dealt seeds, and its levels as every downhill state carries them. */
-const RACE_SEEDS = Object.fromEntries(Object.entries(DOWNHILL5_DEAL).map(([l, rows]) => [l, rows.map((r) => r[0]!)])) as unknown as Record<Level, number[]>;
+const seedsOf = (deal: typeof DOWNHILL5_DEAL) => Object.fromEntries(Object.entries(deal).map(([l, rows]) => [l, rows.map((r) => r[0]!)])) as unknown as Record<Level, number[]>;
+const RACE_SEEDS = seedsOf(DOWNHILL5_DEAL), LEVELS_SEEDS = seedsOf(DOWNHILL6_DEAL);
 const RACE_LEVELS = Object.fromEntries((Object.keys(RACE_SEEDS) as Level[]).map((l) => [l, downhillGameFor(l, 5).init(RACE_SEEDS[l][0]!).lv])) as unknown as typeof DOWNHILL_LEVELS_V4;
 const fakeWorldHost = (scene: Scene) => ({ scene, software: true, renderer: null }) as unknown as ThreeHost;
 
@@ -309,12 +311,14 @@ const outside = (drawn: Rect, bound: Rect) => Math.max(bound.x0 - drawn.x0, draw
   else fail(`switch: three.js imported by ${heavy.join(", ")}`);
 }
 
-// ------------------------------------------------------------------------------------------------- 5. downhillRev 3, 4 and 5's camera
+// ------------------------------------------------------------------------------------------------- 5. downhillRev 3 to 6's camera
 for (const { rev, deal, plan: planOf, levels, metres } of [
   { rev: DOWNHILL_REV_V3, deal: DOWNHILL3_DEAL, plan: downhillPlanV3, levels: DOWNHILL_LEVELS_V3, metres: 1700 },
   { rev: DOWNHILL_REV_V4, deal: DOWNHILL4_DEAL, plan: downhillPlanV4, levels: DOWNHILL_LEVELS_V4, metres: 1050 },
   // The race (31 Dec 2026): its own camera, over the plain slope its gates stand on (its small rolls lie on top).
   { rev: 5, deal: RACE_SEEDS, plan: (seed: number, level: Level) => downhillGameFor(level, 5).init(seed).plan, levels: RACE_LEVELS, metres: 1250 },
+  // The same race on levels that really differ (2 Jan 2027): longer mountains.
+  { rev: 6, deal: LEVELS_SEEDS, plan: (seed: number, level: Level) => downhillGameFor(level, 6).init(seed).plan, levels: RACE_LEVELS, metres: 1400 },
 ]) {
   const LEVELS = ["easy", "normal", "hard", "expert"] as const;
   const W = 390;

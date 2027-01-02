@@ -70,7 +70,12 @@ export const DOWNHILL_REV_V4 = 4;
  * clock, on skis with weight (downhillRace.ts owns the skis and the deal). The finish pays 150 and the time 50 against a proved best run,
  * whose time at the end of each part is dealt with the seed.
  */
-export const DOWNHILL_REV = 5;
+export const DOWNHILL_REV_V5 = 5;
+/**
+ * downhillRev 6 (2 Jan 2027, docs/arcade-standard/downhill.md "Levels that are steps"): the same race, the same skis and the same scoring on
+ * mountains that ask for more at each level (downhillRace.ts DOWNHILL_LEVELS_V6), each level with its own proved deal.
+ */
+export const DOWNHILL_REV = 6;
 
 /* ---- downhillRev 4's Trial values (Joe tunes these; the levels' own are in DOWNHILL_LEVELS_V4) ---- */
 /** The course's length (px: 1,050 m), the same on every deal. */
@@ -299,7 +304,7 @@ const WORLD_V4: DownhillWorld = { ...WORLD_V3, runTicks: DH4_RUN_TICKS, missTick
 /** The race: `timeGap` is not used (its time part runs from the deal's par to the end of the clock). */
 const WORLD_V5: DownhillWorld = { ...WORLD_V3, fenceL: DH_START_X - DR_HALF, fenceR: DH_START_X + DR_HALF, runTicks: DR_RUN_TICKS, missTicks: DR_MISS_TICKS, timeGap: 0 };
 export function downhillWorld(rev: number): DownhillWorld {
-  return rev >= DOWNHILL_REV ? WORLD_V5 : rev >= DOWNHILL_REV_V4 ? WORLD_V4 : downhillMountain(rev) ? WORLD_V3 : WORLD_V1;
+  return rev >= DOWNHILL_REV_V5 ? WORLD_V5 : rev >= DOWNHILL_REV_V4 ? WORLD_V4 : downhillMountain(rev) ? WORLD_V3 : WORLD_V1;
 }
 
 /** The gates a split is taken at: a third and two thirds of the way through them (8 and 16 of 24). */
@@ -763,7 +768,7 @@ export interface DownhillState {
 
 /** The stamp a game asked for `rev` is played on. */
 function downhillRevOf(rev: number): number {
-  return rev >= DOWNHILL_REV ? DOWNHILL_REV : rev >= DOWNHILL_REV_V4 ? DOWNHILL_REV_V4 : downhillMountain(rev) ? DOWNHILL_REV_V3 : downhillRace(rev) ? DOWNHILL_REV_V2 : DOWNHILL_REV_V1;
+  return rev >= DOWNHILL_REV ? DOWNHILL_REV : rev >= DOWNHILL_REV_V5 ? DOWNHILL_REV_V5 : rev >= DOWNHILL_REV_V4 ? DOWNHILL_REV_V4 : downhillMountain(rev) ? DOWNHILL_REV_V3 : downhillRace(rev) ? DOWNHILL_REV_V2 : DOWNHILL_REV_V1;
 }
 
 /** Whether a stamp is the race (downhillRev 2 on): the adjusted time, no gold flags. */
@@ -800,7 +805,7 @@ export function downhillGateLit(state: Pick<DownhillState, "rev" | "gmask" | "gm
 
 export function downhillInit(seed: number, levelName?: Level | null, rev: number = DOWNHILL_REV_V1, parAt?: readonly number[] | null): DownhillState {
   const level = downhillLevelOf(levelName);
-  if (rev >= DOWNHILL_REV) return raceInit(seed, level, parAt);
+  if (rev >= DOWNHILL_REV_V5) return raceInit(seed, level, downhillRevOf(rev), parAt);
   const race = downhillRace(rev);
   const long = downhillMountain(rev);
   const clean = rev >= DOWNHILL_REV_V4;
@@ -854,12 +859,12 @@ function raceParAt(p: DownhillRacePlan): number[] {
 }
 
 /** The race's start. `parAt`: the proved best run's clock at the end of each part (ticks), dealt with the seed. */
-function raceInit(seed: number, level: Level, parAt?: readonly number[] | null): DownhillState {
-  const { rng, ...race } = downhillRaceDeal(seed, level);
+function raceInit(seed: number, level: Level, rev: number, parAt?: readonly number[] | null): DownhillState {
+  const { rng, ...race } = downhillRaceDeal(seed, level, rev);
   const par = parAt && parAt.length === race.parts.length ? parAt : raceParAt(race);
   const ski = skiStart();
   return {
-    rev: DOWNHILL_REV,
+    rev,
     splits: [],
     vr: 0,
     gmaskHi: 0,
@@ -1185,7 +1190,7 @@ export function downhillParAt(plan: DownhillPlan, y: number): number {
 
 function raceSpec(rev: number): StdSpec {
   const w = downhillWorld(rev);
-  if (rev >= DOWNHILL_REV)
+  if (rev >= DOWNHILL_REV_V5)
     return {
       field: "downhillRev",
       rev,
@@ -1205,6 +1210,7 @@ function raceSpec(rev: number): StdSpec {
   };
 }
 export const DOWNHILL_STD_SPEC: StdSpec = raceSpec(DOWNHILL_REV);
+export const DOWNHILL_STD_SPEC_V5: StdSpec = raceSpec(DOWNHILL_REV_V5);
 export const DOWNHILL_STD_SPEC_V4: StdSpec = raceSpec(DOWNHILL_REV_V4);
 export const DOWNHILL_STD_SPEC_V3: StdSpec = raceSpec(DOWNHILL_REV_V3);
 export const DOWNHILL_STD_SPEC_V2: StdSpec = raceSpec(DOWNHILL_REV_V2);
@@ -1233,10 +1239,10 @@ export function downhillSeconds(ticks: number): string {
 }
 
 export function downhillStdParts(state: DownhillState): StdPart[] | null {
-  if (!state || (state.rev !== DOWNHILL_REV && state.rev !== DOWNHILL_REV_V4 && state.rev !== DOWNHILL_REV_V3 && state.rev !== DOWNHILL_REV_V2 && state.rev !== DOWNHILL_REV_V1)) return null;
+  if (!state || (state.rev !== DOWNHILL_REV && state.rev !== DOWNHILL_REV_V5 && state.rev !== DOWNHILL_REV_V4 && state.rev !== DOWNHILL_REV_V3 && state.rev !== DOWNHILL_REV_V2 && state.rev !== DOWNHILL_REV_V1)) return null;
   const finished = state.ended === 1;
   if (downhillRace(state.rev)) {
-    const spec = state.rev === DOWNHILL_REV ? DOWNHILL_STD_SPEC : state.rev === DOWNHILL_REV_V4 ? DOWNHILL_STD_SPEC_V4 : state.rev === DOWNHILL_REV_V3 ? DOWNHILL_STD_SPEC_V3 : DOWNHILL_STD_SPEC_V2;
+    const spec = state.rev === DOWNHILL_REV ? DOWNHILL_STD_SPEC : state.rev === DOWNHILL_REV_V5 ? DOWNHILL_STD_SPEC_V5 : state.rev === DOWNHILL_REV_V4 ? DOWNHILL_STD_SPEC_V4 : state.rev === DOWNHILL_REV_V3 ? DOWNHILL_STD_SPEC_V3 : DOWNHILL_STD_SPEC_V2;
     const w = downhillWorld(state.rev);
     const total = state.plan.gates.length;
     const time = downhillTime(state);
@@ -1300,8 +1306,8 @@ const games = new Map<string, ArcadeGame<DownhillState, ArcadeInputEvent | null>
 /** Downhill at a level (Normal when absent) and stamp (downhillRev 1 when absent): what the phone plays and the server replays. */
 export function downhillGameFor(levelName?: Level | null, rev: number = DOWNHILL_REV_V1, parAt?: readonly number[] | null): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
   const level = downhillLevelOf(levelName);
-  // downhillRev 5: the deal's par is its own, so its game is too (only the course's stand-in par is kept).
-  if (rev >= DOWNHILL_REV && parAt) return gameOf(level, rev, parAt);
+  // downhillRev 5 on: the deal's par is its own, so its game is too (only the course's stand-in par is kept).
+  if (rev >= DOWNHILL_REV_V5 && parAt) return gameOf(level, rev, parAt);
   const key = `${level}:${downhillRevOf(rev)}`;
   let g = games.get(key);
   if (!g) games.set(key, (g = gameOf(level, rev)));

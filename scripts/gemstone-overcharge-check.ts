@@ -63,8 +63,8 @@ for (const level of LEVELS) {
   // Changed 22 Dec 2026 (routine consequence of matchupRev 16): matchupPreRefill deals matchupRev 15 as rooms did.
   ok(same === 12, `${level}: 12 of 12 deals are matchupRev 15 on matchupRev 14's seed; matchupPreOvercharge deals matchupRev 14 (${same})`);
 }
-ok(LIVE_BANDS.matchup!.rev === MATCHUP_REV_OVERCHARGE + 1, "LIVE_BANDS lists matchupRev 16, matchupRev 15's successor"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md)
-ok(/matchupRev=16\b/.test(PRACTICE_STAMPS.matchup ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.matchup})`);
+ok(LIVE_BANDS.matchup!.rev === MATCHUP_REV_OVERCHARGE + 2, "LIVE_BANDS lists matchupRev 17, matchupRev 15's successor"); // Changed 2 Jan 2027 (matchupRev 17, the difficulty pass); // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md)
+ok(/matchupRev=17\b/.test(PRACTICE_STAMPS.matchup ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.matchup})`);
 
 /* 2. The window */
 {

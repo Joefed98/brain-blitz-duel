@@ -1,5 +1,21 @@
 # Blockzone
 
+## blockfallRev 7 (its own levels, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). On blockfallRev 6 a good player scored about 82 and a master 148 at every level:
+the levels were no harder than each other and 200 was out of reach. Rooms, practice, rated play and the Daily deal
+**`blockfallRev 7`** (`BLOCKFALL_REV_LADDER`, `BLOCKFALL7_LEVELS`). The play, the controls and what a row earns are blockfallRev 6's.
+
+- **Every run starts calm and ends fast.** Ticks a row, a step every 15 s: Easy 72 to 36, Normal 56 to 22, Hard 40 to 6, Expert 34 to 4.
+- **The score fills at the level's own points** (`full`): Easy 108, Normal 112, Hard 125, Expert 140 (200 at every level before). The
+  run ends when it is full, as before.
+- **Easy has no stepped shapes**: in every bag they come as a square and a bar. Hard starts with columns up to 2 high (4 before),
+  Expert up to 5 with three covered gaps (7 before).
+- **The deal** is blockfallRev 6's 120 seeds a level, each proved again to exactly 200 through the server's grade
+  (`arcade-difficulty-check --full`). `arcadePreDifficulty` deals blockfallRev 6, which replays and grades as before.
+- The welcome page's board and the live duel stay on blockfallRev 6.
+
+
 ## blockfallRev 6 (cascades and Hold, 22 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`blockfallRev 6`** (`BLOCKFALL_REV_CASCADE`), the rules agreed in

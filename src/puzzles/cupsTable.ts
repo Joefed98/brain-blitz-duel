@@ -740,15 +740,15 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
   const orbY = g.base - g.cupW * 0.3 + g.orb * 0.72 + byCups(g.cups, 1, -4);
   const chargeX = pic.charge ? cupsTableX(g, pic.charge.slot) : g.cx;
   const shadow = (x: number, y: number, rise: number, s: number) => {
-    const a = 1 - Math.min(1, rise) * 0.62;
+    const a = 1 - Math.min(1, rise) * 0.71;
     // The far shade falls away from the lamp, the near one lies under the lip.
     ctx.save();
     ctx.translate(x + (x - g.cx) * 0.055, y - 5 * s);
     ctx.scale(g.cupW * s, g.cupW * s * 0.32);
-    const penumbra = ctx.createRadialGradient(0, 0, 0.15, 0, 0, 0.68 + 0.12 * rise);
+    const penumbra = ctx.createRadialGradient(0, 0, 0.15, 0, 0, 0.63 + 0.18 * rise);
     penumbra.addColorStop(0, "black");
     penumbra.addColorStop(1, "transparent");
-    ctx.globalAlpha *= 0.56 * a;
+    ctx.globalAlpha *= 0.62 * a;
     ctx.fillStyle = penumbra;
     ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
@@ -772,15 +772,17 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
     return { x: cupsTableX(g, c.slot), y: g.base + (c.arc < 0 ? g.back : g.front) * c.arc, s };
   };
   // Behind the row first, in front of it last: a swap's front cup passes over the back one.
+  const positions = pic.cups.map(seat);
   const order = pic.cups.map((_, i) => i).sort((a, b) => (pic.cups[a]!.tip ?? 0) - (pic.cups[b]!.tip ?? 0) || pic.cups[a]!.arc - pic.cups[b]!.arc);
   for (const i of order) {
     const c = pic.cups[i]!;
-    if (!(c.tip && c.tip > 0)) shadow(seat(c).x, seat(c).y, c.raise, seat(c).s);
+    const at = positions[i]!;
+    if (!(c.tip && c.tip > 0)) shadow(at.x, at.y, c.raise, at.s);
   }
   if (pic.charge && !L.narrow && !(L.spots && L.spots.on > 0.5)) drawCharge(ctx, chargeX, orbY, orbR, pic.t);
   for (const i of order) {
     const c = pic.cups[i]!;
-    const at = seat(c);
+    const at = positions[i]!;
     if (c.tip && c.tip > 0) {
       // The empty cup rocks, falls towards the front and rolls to rest, its mouth to the middle.
       const side = at.x > g.cx + 1 ? -1 : 1;
@@ -841,7 +843,7 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
       beam(ctx, from, 54, 7, wide + (x - wide) * m, y, rx, ry, "255,234,176", 0.64 * on, 0.5, "244,240,226");
       glow(ctx, from, 52, 32, 32, "rgba(214,186,104,0.95)", 0.7 * on, false);
       // The light spills a little past its pool.
-      glow(ctx, wide + (x - wide) * m, y + 14, rx * 1.5, ry * 1.9, "rgba(255,240,196,0.8)", (0.34 - 0.16 * m) * on);
+      glow(ctx, wide + (x - wide) * m, y + 14, rx * 1.5, ry * 1.9, "rgba(255,240,196,0.8)", (0.39 - 0.21 * m) * on);
       ctx.beginPath();
       ctx.arc(from, 52, 5.4, 0, TAU);
       ctx.fillStyle = `rgba(255,214,130,${on})`;
@@ -852,7 +854,7 @@ export function drawCupsTable(ctx: Ctx, g: CupsTable, ratio: number, art: TableA
       ctx.fill();
     }
     glow(ctx, x, y + 34, 92, 74, "rgba(255,240,160,0.7)", 0.55 * m * on);
-    glow(ctx, x, y, 62, 17, "rgba(255,252,240,0.9)", 0.2 * m * on, false);
+    glow(ctx, x, y, 55, 14, "rgba(255,252,240,0.9)", 0.27 * m * on, false);
     if (L.rays) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";

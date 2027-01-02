@@ -5,7 +5,7 @@
  * uncovers, blurred by the level's judgement; near-perfect and elite players also search the whole deal when it is
  * small enough to see through. Slips: now and then a hasty pick, or turning the stock with a play still showing.
  */
-import { TP_CARDS, TP_INPUT_TAP, TP_STOCK_PILE, TP_REV_PARK, tpApply, tpFree, tpGlows, tpPlayable, type TpState } from "../../../src/lib/arcade/cards/tripeaks";
+import { TP_CARDS, TP_INPUT_TAP, TP_STOCK_PILE, isSummitPark, tpApply, tpFree, tpGlows, tpPlayable, type TpState } from "../../../src/lib/arcade/cards/tripeaks";
 import { SUMMIT_PLAYERS, summitChoice, summitLineAct, summitParkLine, summitRandom } from "../../cards/summitParkBots";
 import { driveEvents, type SkillBot } from "../bot";
 import { tripeaksParSolution, tripeaksSolution } from "../../cards/solutions";
@@ -42,8 +42,8 @@ export const bot: SkillBot = ({ game, seed, human }) => {
   const init = game.init(seed) as TpState;
   // tripeaksRev 8 (the park): players who read the covered ranks and the next stock card (cards/summitParkBots.ts); flawless
   // plays the deal's stored line.
-  if (init.rev === TP_REV_PARK) {
-    const line = level === "perfect" ? summitParkLine("normal", init.deal) : null;
+  if (isSummitPark(init.rev)) {
+    const line = level === "perfect" ? summitParkLine("normal", init.deal, init.rev) : null;
     const player = SUMMIT_PLAYERS[level === "weak" ? "weak" : level === "average" ? "average" : level === "good" ? "good" : "great"];
     const rnd = summitRandom(seed);
     let due = human.thinkTicks(THINK_MS * 1.5);

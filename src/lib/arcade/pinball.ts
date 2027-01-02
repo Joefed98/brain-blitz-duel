@@ -1022,6 +1022,12 @@ export const PIN_REV_CALLS = 11;
 export const PIN_REV_TALL = 12;
 /** The plunger (23 Dec 2026, pinballPlungerTuning.ts): pinRev 12's table and rules; the ball launches when a pull is let go. */
 export const PIN_REV_PLUNGER = 13;
+/** The build (2 Jan 2027, pinballCalls.ts): pinRev 13's table and launch; its own levels, and multiball and its jackpots pay the most. */
+export const PIN_REV_BUILD = 14;
+
+/** pinRev 14's run: 115 s (pinRev 5 to 13: 90). */
+export const PIN_BUILD_RUN_SECONDS = 115;
+export const PIN_BUILD_RUN_TICKS = PIN_BUILD_RUN_SECONDS * TICKS_PER_SECOND;
 
 /**
  * The plunger's input (pinRev 13 only): `a` how far it is pulled (0 not past the cancel distance, else its power + 1),
@@ -1034,15 +1040,17 @@ export const PIN_PLUNGER_RANGES: readonly InputRange[] = [...PIN_INPUT_RANGES, i
 
 /** The taller table (pinball4.ts) plays on pinRev 4 and every later revision. */
 export function pinIsExpanded(rev?: number | null): boolean {
-  return rev === PIN_REV_EXPAND || rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE || rev === PIN_REV_CALLS || rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER;
+  return rev === PIN_REV_EXPAND || rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE || rev === PIN_REV_CALLS || rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER || rev === PIN_REV_BUILD;
 }
 
 /** The run length of a stored pinRev: 90 s on pinRev 5 and 6, 60 s on every older revision. */
 export function pinRunTicksFor(rev?: number | null): number {
+  if (rev === PIN_REV_BUILD) return PIN_BUILD_RUN_TICKS;
   return rev === PIN_REV_LONG || rev === PIN_REV_STD || rev === PIN_REV_JOULZ || rev === PIN_REV_SAVE || rev === PIN_REV_LADDER || rev === PIN_REV_OVERCHARGE || rev === PIN_REV_CALLS || rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER ? PIN_V5_RUN_TICKS : PIN_RUN_TICKS;
 }
 
 /** The run length of a live state (pinRev 5's and 6's states carry `rev5`). */
 export function pinRunTicksOf(state: PinState): number {
+  if ((state as PinState & { call?: { build?: number } }).call?.build) return PIN_BUILD_RUN_TICKS;
   return (state as PinState & { rev5?: number }).rev5 ? PIN_V5_RUN_TICKS : PIN_RUN_TICKS;
 }

@@ -10,7 +10,7 @@ import { speedBonusCurve } from "../duel/speedPar";
  * the seeded generator carried in the state.
  */
 
-import { BREAKER16_LEVELS, BREAKER17_LEVELS, BREAKER_LEVELS_V12, retroLevelSettings, withRetroLevel, type Breaker16Lv, type BreakerLv } from "./retroLevels";
+import { BREAKER16_LEVELS, BREAKER17_LEVELS, BREAKER18_LEVELS, BREAKER_LEVELS_V12, retroLevelSettings, withRetroLevel, type Breaker16Lv, type BreakerLv } from "./retroLevels";
 import type { Level } from "@/lib/levels/levels";
 import {
   clampInt,
@@ -276,7 +276,7 @@ export interface BrkState extends BandFields {
   /** brkRev 17 only (26 Dec 2026, the last launch): the marker; the wall's hits taken by charged balls; the ticks since a
    * brick last broke with BRK17_LAST or fewer left (0 with more); the ticks left of a ball held on the paddle (0 none; the
    * held ball is the one standing still); and the launches fired. Absent on every earlier round. */
-  fin?: 1;
+  fin?: 1 | 2;
   rode?: number;
   dry?: number;
   hold?: number;
@@ -986,6 +986,7 @@ const breakerGameV2: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...breake
 /** The game for a stored brkRev (absent = the original board and power-ups). */
 export function breakerGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
   // Overcharge (29 Nov 2026): brkRev 14, brkRev 13's play at every level with one seeded 8 s window of double bricks.
+  if (rev === BRK_REV_DRILL) return breakerDrillGameFor(level);
   if (rev === BRK_REV_LAUNCH) return breakerLaunchGameFor(level);
   if (rev === BRK_REV_CHARGE) return breakerChargeGameFor(level);
   if (rev === BRK_REV_SMOOTH) {
@@ -1092,13 +1093,13 @@ export const breakerTallGame: ArcadeGame<BrkState, ArcadeInputEvent | null> = {
 
 /** The world height (px) a stored round's brkRev plays in. */
 export function breakerWorldHFor(rev?: number | null): number {
-  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE || rev === BRK_REV_LAUNCH) return BRK_V9_H;
+  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE || rev === BRK_REV_LAUNCH || rev === BRK_REV_DRILL) return BRK_V9_H;
   return rev === BRK_REV_TALL || rev === BRK_REV_TARGET || rev === BRK_REV_STRICT ? BRK_TALL_H : BRK_WORLD_H;
 }
 
 /** The court width (px) a stored round's brkRev plays in. */
 export function breakerWorldWFor(rev?: number | null): number {
-  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE || rev === BRK_REV_LAUNCH ? BRK_V9_W : BRK_WORLD_W;
+  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE || rev === BRK_REV_LAUNCH || rev === BRK_REV_DRILL ? BRK_V9_W : BRK_WORLD_W;
 }
 
 /* ================= Scoring targets (brkRev 7, 18 Oct 2026) ================= */
@@ -2445,7 +2446,7 @@ function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
     else if (input.k === ARCADE_INPUT_BUTTON) press = clampInt(input.a, 0, 3);
   }
   // brkRev 17: with a ball held on it the paddle stands, and the drag turns the aim instead.
-  const fin = state.fin === 1;
+  const fin = (state.fin ?? 0) > 0;
   let hold = state.hold ?? 0;
   const paddleX = hold > 0 ? state.paddleX : clampInt(aimX, BRK_WALL + half, W - BRK_WALL - half);
   const next: BrkState = { ...state, tick, aimX, paddleX, beam: Math.max(0, state.beam - 1) };
@@ -2608,7 +2609,7 @@ function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
           chain = 0;
           c = next.settle! >= still ? pierce : 0;
           // brkRev 17: the last few bricks have stood long enough, so this still catch keeps the ball for a launch.
-          if (c > 0 && fin && hold === 0 && !fired && state.dry! >= BRK17_WAIT_TICKS) {
+          if (c > 0 && fin && hold === 0 && !fired && state.dry! >= brkWaitOf(state)) {
             hold = BRK17_HOLD_TICKS;
             x = clampInt(x, (paddleX - half) * 256 + BRK_BALL_R_FP, (paddleX + half) * 256 - BRK_BALL_R_FP);
             vx = 0;
@@ -2655,12 +2656,13 @@ function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
   next.chain = chain;
   next.bestChain = Math.max(state.bestChain ?? 0, chain);
   if (fin) {
+    const wait = brkWaitOf(state);
     let left = 0;
     for (const hp of bricks) if (hp > 0) left += 1;
     next.rode = rode;
     next.hold = hold;
     // The wait: from the last brick broken, or the last launch. A launch that hits a brick earns the next one at once.
-    next.dry = left > BRK17_LAST ? 0 : found ? BRK17_WAIT_TICKS : broke || fired ? 0 : Math.min(BRK17_WAIT_TICKS, state.dry! + 1);
+    next.dry = left > brkLastOf(state) ? 0 : found ? wait : broke || fired ? 0 : Math.min(wait, state.dry! + 1);
   }
   if (next.cleared || tick >= BRK_RUN_TICKS || next.out) next.endedTick = tick;
   return next;
@@ -2722,6 +2724,9 @@ export const BRK17_SPEC: StdSpec = {
   ],
 };
 
+/** The bricks left that start the wait for a launch, and that wait, in ticks (brkRev 18 reads both from its level). */
+export const brkLastOf = (state: Pick<BrkState, "lv16">): number => state.lv16?.last ?? BRK17_LAST;
+export const brkWaitOf = (state: Pick<BrkState, "lv16">): number => state.lv16?.wait ?? BRK17_WAIT_TICKS;
 /** The ball standing on the paddle in a hold: the only one of a ball in play that does not move. */
 export function brk17Held(ball: BrkBall): boolean {
   return ball.vx === 0 && ball.vy === 0;
@@ -2732,7 +2737,7 @@ export function brk17Aim(aimX: number, paddleX: number): [number, number] {
 }
 /** True once the next ball caught still will be held for a launch. */
 export function brk17Ready(state: BrkState): boolean {
-  return state.fin === 1 && !(state.hold! > 0) && state.dry! >= BRK17_WAIT_TICKS;
+  return Boolean(state.fin) && !(state.hold! > 0) && state.dry! >= brkWaitOf(state);
 }
 /**
  * Display only: where a held ball would go if it were fired this tick, in px, a point a tick: the sim itself played on, up to
@@ -2778,7 +2783,7 @@ export function brk17Parts(state: BrkState): StdPart[] {
 
 /** The parts of a brkRev 16 or 17 run, by its own stamp. */
 export function brkArcParts(state: BrkState): StdPart[] {
-  return state.fin ? brk17Parts(state) : brk16Parts(state);
+  return state.fin === 2 ? brk18Parts(state) : state.fin ? brk17Parts(state) : brk16Parts(state);
 }
 
 /** The core's straight line, on the points it pays (the help's listed curve). */
@@ -2797,6 +2802,61 @@ export function breakerLaunchGameFor(level?: Level | null): ArcadeGame<BrkState,
       score: (state) => stdScore(brk17Parts(state), Boolean(state.acted)),
     };
     breakerLaunchByLevel.set(key, game);
+  }
+  return game;
+}
+
+/* ================= The levels step up (brkRev 18, 2 Jan 2027) ================= */
+
+/**
+ * brkRev 18 (docs/arcade-standard/breaker.md "brkRev 18"): brkRev 17's rules on levels of their own. Each level says how few
+ * bricks bring the launch and how short the wait for it is (`last`, `wait`), so the end of a wall is played and not waited
+ * for, and the charged hits ask for a bigger share of the wall.
+ */
+export const BRK_REV_DRILL = 18;
+/** The latest clear that pays all of the speed, in seconds. */
+export const BRK18_SPEED_FULL_S = 75;
+export const BRK18_SPEC: StdSpec = {
+  field: "brkRev",
+  rev: BRK_REV_DRILL,
+  parts: [
+    { key: "core", label: "Bricks", max: 90, how: "the share of the wall\u2019s hits you take out" },
+    { key: "charge", label: "Charged hits", max: 60, how: "hits made by a charged ball, all of it for the level\u2019s share of the wall" },
+    { key: "clear", label: "Wall cleared", max: 25, how: "every brick gone" },
+    { key: "speed", label: "Speed", max: 25, how: `a clear by ${BRK18_SPEED_FULL_S} s pays it all, falling to 0 at the buzzer` },
+  ],
+};
+export function brk18Parts(state: BrkState): StdPart[] {
+  const { got, of } = brk16Removed(state);
+  const { broken, dealt } = brk16Bricks(state);
+  const full = brk17RodeFull(state);
+  const rode = state.rode ?? 0;
+  const max = (key: string) => stdSpecPart(BRK18_SPEC, key).max;
+  const left = BRK_RUN_TICKS - clampInt(state.endedTick, 0, BRK_RUN_TICKS);
+  const speed = state.cleared ? stdSpeedInt(max("speed"), left, BRK_RUN_TICKS - BRK18_SPEED_FULL_S * TICKS_PER_SECOND, 0) : 0;
+  return [
+    stdPart(BRK18_SPEC, "core", stdLine(max("core"), got, of), `${broken} of ${dealt} bricks, ${got} of ${of} hits`),
+    stdPart(BRK18_SPEC, "charge", stdLine(max("charge"), rode, full), `${Math.min(rode, full)} of ${full} charged hits`),
+    stdPart(BRK18_SPEC, "clear", state.cleared ? max("clear") : 0, state.cleared ? "every brick" : "not cleared"),
+    stdPart(BRK18_SPEC, "speed", speed, state.cleared ? `cleared at ${Math.trunc(state.endedTick / TICKS_PER_SECOND)} s` : "not cleared"),
+  ];
+}
+/** The core's straight line, on the points it pays (the help's listed curve). */
+export const BRK_V18_BAND_CURVE = bandCurve([0, 100], [0, 90]);
+
+const breakerDrillByLevel = new Map<string, ArcadeGame<BrkState, ArcadeInputEvent | null>>();
+/** brkRev 18 at a level (Normal when none), one cached object a level. */
+export function breakerDrillGameFor(level?: Level | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = breakerDrillByLevel.get(key);
+  if (!game) {
+    const lv = BREAKER18_LEVELS[key];
+    game = {
+      ...breakerChargeGameFor(level),
+      init: (seed) => ({ ...initCharge(seed, lv), fin: 2, rode: 0, dry: 0, hold: 0, shots: 0 }),
+      score: (state) => stdScore(brk18Parts(state), Boolean(state.acted)),
+    };
+    breakerDrillByLevel.set(key, game);
   }
   return game;
 }

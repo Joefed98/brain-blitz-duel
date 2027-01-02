@@ -31,7 +31,7 @@ import {
   type RicoState,
 } from "@/lib/arcade/ricochet";
 import { decodeRicoRun, encodeRicoRun, replayRicoRun } from "@/lib/duel/ricochet";
-import { ARCADE_CRASH_FREEZE_MS, type RicoPuzzleData } from "@/lib/duel/types";
+import { ARCADE_CRASH_FREEZE_MS, MOON_TALL_TIME_MS, type RicoPuzzleData } from "@/lib/duel/types";
 import { haptic } from "@/lib/haptics";
 import { playWrong } from "@/lib/sound";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
@@ -67,7 +67,7 @@ import {
 } from "@/lib/arcade/ricochetNinja";
 import { drawMoonRunPicture, drawNinjaFrame, moonArtGameFor, moonLiveGameFor, MOON_RUN_COLOURS, ninjaArtGame, NINJA_BG } from "@/lib/arcade/ricochetNinja.renderer";
 import { moonRunSummary } from "@/lib/duel/moonSummary";
-import { isMoonRace, MOON_REV_FLIP, type MoonRaceState } from "@/lib/arcade/moonRace";
+import { isMoonRace, MOON_REV_TALL, type MoonRaceState } from "@/lib/arcade/moonRace";
 import { moonRaceIntroState } from "@/lib/arcade/moonRaceStill";
 import { RicochetBox } from "./boxes/ricochetBox";
 import { ninjaScene } from "@/lib/arcade/ricochetNinjaScene.renderer";
@@ -555,7 +555,7 @@ export const ricochetPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (NINJA_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "ricochet", seed: 1, ricoRev: MOON_REV_FLIP }) satisfies RicoPuzzleData,
+  generate: () => ({ type: "ricochet", seed: 1, ricoRev: MOON_REV_TALL, timeLimitMs: MOON_TALL_TIME_MS }) satisfies RicoPuzzleData,
   check: () => false,
   revealHeading: "Your climb",
   IntroExample,

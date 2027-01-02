@@ -30,11 +30,11 @@ interface Node {
   hope: Record<number, number>;
   events: { e: ArcadeInputEvent[]; up: Node["events"] | null };
 }
-const drag = (t: number, a: number): ArcadeInputEvent => ({ t, k: ARCADE_INPUT_DRAG, a, b: 0, c: 0, d: 0 });
-const sum = (s: RallyState) => rallyAttackParts(s)!.reduce((n, p) => n + p.points, 0);
+export const drag = (t: number, a: number): ArcadeInputEvent => ({ t, k: ARCADE_INPUT_DRAG, a, b: 0, c: 0, d: 0 });
+export const sum = (s: RallyState) => rallyAttackParts(s)!.reduce((n, p) => n + p.points, 0);
 
 /** The next ball to reach the paddle's line if nothing moves: when, where and which (-1 blue). */
-function nextArrival(game: Game, from: RallyState): { tick: number; x: number; id: number } | null {
+export function nextArrival(game: Game, from: RallyState): { tick: number; x: number; id: number } | null {
   // The paddle's touch changes the ball, so look at each ball the tick it crosses the line.
   let s = from;
   while (!game.isOver(s)) {
@@ -47,15 +47,15 @@ function nextArrival(game: Game, from: RallyState): { tick: number; x: number; i
 }
 
 /** What a gold ball's flight up the court will bring, looked at on its own: the score it ends on. */
-function flightScore(game: Game, s: RallyState, id: number): number {
+export function flightScore(game: Game, s: RallyState, id: number): number {
   let t: RallyState = { ...s, relaunch: NEVER, golds: s.golds.filter((g) => g.id === id) };
   for (let i = 0; i < 400 && t.golds[0]?.ret === 1 && !game.isOver(t); i++) t = game.step(t, null);
   // A lit chance is worth part of the finish it opens.
-  return sum(t) + (t.golds[0]?.lit ? 9 : 0);
+  return sum(t) + (t.golds[0]?.lit ? (s.atk!.rev ? 16 : 9) : 0);
 }
 
 /** How badly the balls' next arrivals crowd each other: two a finger cannot get between cost the run. */
-function crowded(game: Game, s: RallyState): number {
+export function crowded(game: Game, s: RallyState): number {
   const at: { t: number; x: number }[] = [];
   const see = (id: number) => {
     let t: RallyState = { ...s, golds: id < 0 ? [] : s.golds.filter((g) => g.id === id), relaunch: id < 0 ? s.relaunch ?? 0 : NEVER, atk: { ...s.atk!, due: [0, 0] } };
@@ -83,8 +83,9 @@ function crowded(game: Game, s: RallyState): number {
 
 export interface AttackRun { score: number; state: RallyState; events: ArcadeInputEvent[]; raw: string }
 
-export function playAttack(seed: number, level: Level, beam = 8): AttackRun {
-  const game = rallyGameFor(RALLY_REV_ATTACK, level);
+/** `rev`: rallyRev 18 (the difficulty pass, 2 Jan 2027) is played the same way on its own levels. */
+export function playAttack(seed: number, level: Level, beam = 8, rev = RALLY_REV_ATTACK): AttackRun {
+  const game = rallyGameFor(rev, level);
   let nodes: Node[] = [{ s: game.init(seed), free: REACT, value: 0, hope: {}, events: { e: [], up: null } }];
   let best: Node = nodes[0]!;
   while (nodes.length) {
@@ -129,12 +130,12 @@ export function playAttack(seed: number, level: Level, beam = 8): AttackRun {
   }
   const events: ArcadeInputEvent[] = [];
   for (let e: Node["events"] | null = best.events; e; e = e.up) events.unshift(...e.e);
-  return finishRun(seed, level, events);
+  return finishRun(seed, level, events, rev);
 }
 
 /** The log played through the phone's sim, with its checkpoints. */
-export function finishRun(seed: number, level: Level, events: ArcadeInputEvent[]): AttackRun {
-  const game = rallyGameFor(RALLY_REV_ATTACK, level);
+export function finishRun(seed: number, level: Level, events: ArcadeInputEvent[], rev = RALLY_REV_ATTACK): AttackRun {
+  const game = rallyGameFor(rev, level);
   const by = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const checkpoints = [];
@@ -146,7 +147,7 @@ export function finishRun(seed: number, level: Level, events: ArcadeInputEvent[]
   return { score: game.score(s), state: s, events: kept, raw: encodeRallyRun({ seed, claimedScore: game.score(s), events: kept, endTick: s.tick, checkpoints }) };
 }
 
-export const serverAttack = (seed: number, level: Level, raw: string) => replayRallyRun(seed, raw, RALLY_REV_ATTACK, level);
+export const serverAttack = (seed: number, level: Level, raw: string, rev = RALLY_REV_ATTACK) => replayRallyRun(seed, raw, rev, level);
 
 if (import.meta.main) {
   const { roomSeed } = await import("./arcade-skill-bands/games");

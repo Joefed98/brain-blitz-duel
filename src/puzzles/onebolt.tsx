@@ -17,7 +17,7 @@ import { ActionStill } from "@/components/puzzles/ActionStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { RunEndPicture } from "@/components/puzzles/RunEndPicture";
 import { iatan2 } from "@/lib/arcade/trig";
-import { OB_CHECKPOINT_INTERVAL, OB_H, OB_INPUT, OB_LIFT, OB_W, BOLT_REV_DRAW, oneboltCheckpoint, oneboltInit, oneboltStep, type ObState } from "@/lib/arcade/onebolt";
+import { OB_CHECKPOINT_INTERVAL, OB_H, OB_INPUT, OB_LIFT, OB_W, BOLT_REV_DEALT, BOLT_REV_DRAW, oneboltCheckpoint, oneboltInit, oneboltStep, type ObState } from "@/lib/arcade/onebolt";
 import { drawOnebolt, ONEBOLT_BG, ONEBOLT_LOSS_MS, ONEBOLT_WIN_MS, oneboltArtGame, oneboltEndHoldMs, oneboltScene, oneboltSceneKey } from "@/lib/arcade/onebolt.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodeOneboltRun, oneboltDealOf, replayOneboltRun, type OneboltResult } from "@/lib/duel/onebolt";
@@ -41,7 +41,7 @@ let still: ObState | null = null;
 /** The intro still: a fixed hall, the bolt swinging through its first robots (flown for the picture only). */
 function introState(): ObState {
   if (still) return still;
-  let s = oneboltInit(11, "normal", BOLT_REV_DRAW);
+  let s = oneboltInit(11, "normal", BOLT_REV_DEALT);
   for (let t = 1; t <= 230 && s.wired.length < 3 && !s.blast && !s.wait; t++) {
     const bots = s.halls[s.hall]!.bots;
     let to = -1;
@@ -81,7 +81,7 @@ const KEY_Y: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, w: -1, s: 1, 
 function OneboltStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = oneboltDealOf(puzzle);
   const level = data?.level ?? null;
-  const rev = data?.boltRev ?? BOLT_REV_DRAW;
+  const rev = data?.boltRev ?? BOLT_REV_DEALT;
   const draws = rev >= BOLT_REV_DRAW;
   const game = useMemo(() => oneboltArtGame(level, rev), [level, rev]);
   const stick = useRef<{ from: { x: number; y: number }; at: { x: number; y: number } } | null>(null);
@@ -293,7 +293,7 @@ export const oneboltPuzzle: PuzzleDefinition = {
   Stage: OneboltStage,
   Reveal: OneboltReveal,
   RunPicture: OneboltRunPicture,
-  generate: () => ({ type: "onebolt", seed: 1, boltRev: BOLT_REV_DRAW }) satisfies OneboltPuzzleData,
+  generate: () => ({ type: "onebolt", seed: 1, boltRev: BOLT_REV_DEALT }) satisfies OneboltPuzzleData,
 };
 
 export { OneboltStage, OneboltReveal, IntroExample as OneboltIntroExample };

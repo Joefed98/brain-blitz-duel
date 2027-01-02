@@ -2462,7 +2462,7 @@ export interface RingsPuzzleData {
 
 /** The run is a fixed 60 seconds; the round clock adds three seconds of slack (hoverRev 1 to 14). */
 export const HOVER_TIME_MS = 63_000;
-/** hoverRev 16's and 17's race: three lights, 90 s, and the three seconds of slack; stored on each round (`timeLimitMs`). */
+/** hoverRev 16's to 18's race: three lights, 90 s, and the three seconds of slack; stored on each round (`timeLimitMs`). */
 export const HOVER_RACE_TIME_MS = 96_000;
 /** How long the crash sits on screen before the run is submitted. */
 export const HOVER_CRASH_FREEZE_MS = 800;
@@ -2475,9 +2475,9 @@ export interface HoverPuzzleData {
   hoverRev?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
-  /** hoverRev 16 and 17: the race's own clock (HOVER_RACE_TIME_MS). */
+  /** hoverRev 16 to 18: the race's own clock (HOVER_RACE_TIME_MS). */
   timeLimitMs?: number;
-  /** hoverRev 17: this course's proved best run (whole seconds), which the time is scored against. */
+  /** hoverRev 17 and 18: this course's proved best run (whole seconds), which the time is scored against. */
   raceBest?: number;
 }
 
@@ -2557,7 +2557,7 @@ export interface MatchupPuzzleData {
   type: "matchup";
   /** Draws the board and each column's refill queue — identical for everyone. */
   seed: number;
-  /** Rule revision (2 = Jackpot gem, constant play, own par; 3 = original fall speed; 4 = score bands; 5 = wait for gems to fall, par 2,500, Tuning C; 9 = the taller board with goals, ice and treasure; 10 = 9 over 90 s, swaps into and out of ice that make a line, ice laid once); absent = original rules. */
+  /** Rule revision (2 = Jackpot gem, constant play, own par; 3 = original fall speed; 4 = score bands; 5 = wait for gems to fall, par 2,500, Tuning C; 9 = the taller board with goals, ice and treasure; 10 = 9 over 90 s, swaps into and out of ice that make a line, ice laid once; 16 = planned refills; 17 = 16 with levels that step up); absent = original rules. */
   matchupRev?: number;
 }
 
@@ -2597,9 +2597,13 @@ export interface RicoPuzzleData {
   type: "ricochet";
   /** Lays out the whole shaft of spikes (or, on ricoRev 2, the whole tower) — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts; 11 = the double jump that flips, 30 Dec 2026); absent = the original ball-and-spikes shaft. */
+  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts; 11 = the double jump that flips, 30 Dec 2026; 12 = the 90 second climb at the signed sizes, 2 Jan 2027); absent = the original ball-and-spikes shaft. */
   ricoRev?: number;
+  /** ricoRev 12: the round's own clock; absent, 63 s. */
+  timeLimitMs?: number;
 }
+/** ricoRev 12's: the 90 s climb + 3 s. */
+export const MOON_TALL_TIME_MS = 93_000;
 
 /* =================== Breaker / Rally / Steady ============================ */
 
@@ -2621,12 +2625,17 @@ export interface BreakerPuzzleData {
 /** pinRev 1–4's fixed 60-second, three-ball run; the round clock adds three of slack (63 s). pinRev 5 runs 90 s on a 93 s clock (src/puzzles/pinball.tsx). */
 export const PINBALL_TIME_MS = 63_000;
 
+/** pinRev 14 (2 Jan 2027): a 115 s run and the same slack. */
+export const PINBALL14_TIME_MS = 118_000;
+
 export interface PinballPuzzleData {
   type: "pinball";
   /** Stored like every arcade seed; the table itself is fixed, so it plays the same for everyone whatever the seed. */
   seed: number;
-  /** Rules revision (1 = the first table, scored on the Oct 2026 band shape; 4 the taller table; 5 it for 90 s). */
+  /** Rules revision (1 = the first table, scored on the Oct 2026 band shape; 4 the taller table; 5 it for 90 s; 14 its own levels and points for 115 s). */
   pinRev?: number;
+  /** pinRev 14 on: the round clock (PINBALL14_TIME_MS). Older rounds: the game's own 93 s. */
+  timeLimitMs?: number;
 }
 
 /* ====================== Cards & Board (30 Oct 2026) ====================== */
@@ -2651,14 +2660,16 @@ export interface MinesweeperPuzzleData {
 export const MAHJONG_TIME_MS = 123_000;
 /** mahjongRev 7's 75 s run on every level's deal (26 Dec 2026), plus three of slack; older rounds keep their own. */
 export const MAHJONG_TWO_TIME_MS = 78_000;
+/** mahjongRev 8's 90 s run on Normal (2 Jan 2027), plus three of slack; every deal carries its own. */
+export const MAHJONG_CLOCKS_TIME_MS = 93_000;
 
 export interface MahjongPuzzleData {
   type: "mahjong";
   /** Deals the faces (built backwards, so the board clears) in the sim, identical for everyone. */
   seed: number;
-  /** Rules revision (1 = the first stack, on the arcade scoring standard; 2 = the same with Undo and Reset; 7 = 24 pairs round two bridges). */
+  /** Rules revision (1 = the first stack, on the arcade scoring standard; 2 = the same with Undo and Reset; 7 = 24 pairs round two bridges; 8 = the same on a clock for each level). */
   mahjongRev?: number;
-  /** The deal's own clock (mahjongRev 6 and 7, and older Expert deals); every other revision runs on the definition's. */
+  /** The deal's own clock (mahjongRev 6 to 8, and older Expert deals); every other revision runs on the definition's. */
   timeLimitMs?: number;
 }
 
@@ -2800,7 +2811,7 @@ export interface PastLivesPuzzleData {
   type: "pastlives";
   seed: number;
   /** The rules it was dealt on (2 since 30 Dec 2026: rounded corners, a brush is a near miss). */
-  pastRev: 1 | 2;
+  pastRev: 1 | 2 | 3;
   /** Absent on Normal. */
   level?: Level;
 }
@@ -2821,7 +2832,7 @@ export interface StormPuzzleData {
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 22 Dec 2026 = survival 140, no close-call points;
    * 3, 26 Dec 2026 = three storms of 30 s with a shared return, gold in the strikes' way). */
-  stormRev: 1 | 2 | 3;
+  stormRev: 1 | 2 | 3 | 4;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -2852,7 +2863,7 @@ export interface PuckRushPuzzleData {
   type: "puckrush";
   /** The run's seed: every serve's spot, the keeper's pace and lag, the bar's period (each serve proved winnable). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Read beaten 40, Speed 25, Accuracy 15). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Read beaten 40, Speed 25, Accuracy 15; 2 = the agreed trial; 3 = the stick; 4 = the signed sizes, a gliding keeper and a run in quarters). */
   puckRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's table (src/lib/arcade/puckrush.ts PR_LEVELS). */
   level?: "easy" | "hard" | "expert";
@@ -2875,15 +2886,15 @@ export interface VertigoPuzzleData {
   level?: "easy" | "hard" | "expert";
 }
 
-/** One Bolt's round clock: the 75 s run + 3 s (boltRev 1 and 2). */
+/** One Bolt's round clock: the 75 s run + 3 s (every boltRev). */
 export const ONEBOLT_TIME_MS = 78_000;
 /** One Bolt (27 Dec 2026; docs/arcade-standard/onebolt.md): a seed from the level's proved deal (oneboltDeal.server.ts). */
 export interface OneboltPuzzleData {
   type: "onebolt";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  /** 1; 2 (30 Dec 2026) is the drawn line. */
-  boltRev: 1 | 2;
+  /** 1; 2 (30 Dec 2026) is the drawn line; 3 (2 Jan 2027) has more halls a round. */
+  boltRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -2906,8 +2917,9 @@ export const HITME_TIME_MS = 78_000;
 export interface HitmePuzzleData {
   type: "hitme";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 30 Dec 2026: flicks and taps wait their turn). */
-  hitRev: 1 | 2;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 30 Dec 2026: flicks and taps wait their turn; 3, 2 Jan 2027: levels further
+   * apart, more of the score on twenty-ones). */
+  hitRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -3904,6 +3916,8 @@ export const POOL_TIME_MS = 123_000;
 export const CURLING_TIME_MS = 123_000;
 /** curlRev 8 (26 Dec 2026): four stones on the player's own 70 s, and the same slack. */
 export const CURLING8_TIME_MS = 73_000;
+/** curlRev 10 (2 Jan 2027): the same four stones on 100 s of aiming, and the same slack. */
+export const CURLING10_TIME_MS = 103_000;
 
 export interface MinigolfPuzzleData {
   type: "minigolf";
@@ -3953,6 +3967,8 @@ export interface CurlingPuzzleData {
    * curlRev 8 (26 Dec 2026, dealt from curlingDealV8.server.ts): four stones on the player's own 70 s, two reds and one
    * scheduled red throw; Stones 120 (30 each, all four) and Final house 80. curlRev 9 (30 Dec 2026, dealt from
    * curlingDealV9.server.ts): the same sheets and scoring; frost to sweep on each stone's way, and the 70 s run only while you aim.
+   * curlRev 10 (2 Jan 2027, the same proved seeds): 100 s of aiming and three to read before each stone, more frost stone by stone, Stones 140
+   * (35 each, a miss worth how near it came) and Final house 60.
    */
   curlRev?: number;
   /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */
@@ -4116,9 +4132,9 @@ export const DOWNHILL5_TIME_MS = 93_000;
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain), 4 since 26 Dec 2026 (the clean run), 5 since 31 Dec 2026 (the race; downhillDealV5.server.ts). */
-  downhillRev: 1 | 2 | 3 | 4 | 5;
-  /** downhillRev 5: par, the proved best run's clock at the end of each part of the mountain (ticks; the last is the finish). */
+  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain), 4 since 26 Dec 2026 (the clean run), 5 since 31 Dec 2026 (the race; downhillDealV5.server.ts), 6 since 2 Jan 2027 (its levels made steps; downhillDealV6.server.ts). */
+  downhillRev: 1 | 2 | 3 | 4 | 5 | 6;
+  /** downhillRev 5 on: par, the proved best run's clock at the end of each part of the mountain (ticks; the last is the finish). */
   parAt?: readonly number[];
   /** The round's own clock (downhillRev 3 on); absent, DOWNHILL_TIME_MS. */
   timeLimitMs?: number;
@@ -4133,12 +4149,16 @@ export interface DownhillPuzzleData {
  */
 /** Slipstream's round clock: the 75 s run + 3 s, as the other arcade games. */
 export const SLIPSTREAM_TIME_MS = 78_000;
+/** slipstreamRev 4's: the 90 s run + 3 s. */
+export const SLIPSTREAM4_TIME_MS = 93_000;
 
 export interface SlipstreamPuzzleData {
   type: "slipstream";
   seed: number;
-  /** 2 since 22 Dec 2026 (ranked by finish time; Normal's energy on Hard and Expert). */
-  slipstreamRev: 1 | 2 | 3;
+  /** 2 since 22 Dec 2026 (ranked by finish time; Normal's energy on Hard and Expert), 3 since 2 Jan 2027 (the dive from the top), 4 since 2 Jan 2027 (the race rule: five laps, 90 s). */
+  slipstreamRev: 1 | 2 | 3 | 4;
+  /** slipstreamRev 4: the round's own clock; absent, SLIPSTREAM_TIME_MS. */
+  timeLimitMs?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
@@ -4148,6 +4168,7 @@ export interface SlipstreamPuzzleData {
  * goldrushRev 2 (22 Dec 2026, the gameplay record): one cave under a surface depot, only banked value scores
  * (src/lib/arcade/goldrush2.ts; seeds from goldrushDealV2.server.ts). Rev 1 rounds replay on their own sim.
  * goldrushRev 3 (23 Dec 2026, the deep dig): the same sim on its own rules (GOLDRUSH3_RULES; goldrushDealV3.server.ts).
+ * goldrushRev 4 (2 Jan 2027, the signed size and the difficulty pass): GOLDRUSH4_RULES; goldrushDealV4.server.ts.
  */
 /** Gold Rush's round clock: the 90 s run + 3 s. */
 export const GOLDRUSH_TIME_MS = 93_000;
@@ -4155,7 +4176,7 @@ export const GOLDRUSH_TIME_MS = 93_000;
 export interface GoldrushPuzzleData {
   type: "goldrush";
   seed: number;
-  goldrushRev: 1 | 2 | 3;
+  goldrushRev: 1 | 2 | 3 | 4;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

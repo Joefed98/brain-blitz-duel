@@ -27,6 +27,7 @@ import {
   MATCHUP_REV_SIX,
   MATCHUP_REV_D6,
   MATCHUP_REV_OVERCHARGE,
+  MATCHUP_REV_LEVELS,
   MATCHUP_REV_REFILL,
   MATCHUP_REV_ICE2,
   matchupAnimationDuration,
@@ -150,10 +151,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const MATCHUP_ROWS = matchupRowsFor(data?.matchupRev);
   /** matchupRev 12: its board is drawn zoomed (matchup.renderer SIX_ZOOM, display only). */
   // matchupRev 14 (D6) keeps matchupRev 12 and 13's six-goal board.
-  const six = data?.matchupRev === MATCHUP_REV_SIX || data?.matchupRev === MATCHUP_REV_ICE2 || data?.matchupRev === MATCHUP_REV_D6 || data?.matchupRev === MATCHUP_REV_OVERCHARGE || data?.matchupRev === MATCHUP_REV_REFILL;
+  const six = data?.matchupRev === MATCHUP_REV_SIX || data?.matchupRev === MATCHUP_REV_ICE2 || data?.matchupRev === MATCHUP_REV_D6 || data?.matchupRev === MATCHUP_REV_OVERCHARGE || data?.matchupRev === MATCHUP_REV_REFILL || data?.matchupRev === MATCHUP_REV_LEVELS;
   const MATCHUP_WORLD_H = matchupWorldHFor(data?.matchupRev);
   /** matchupRev 16 on: the December 2026 look, which fills the whole slot (matchupCut.renderer.ts). */
-  const cut = data?.matchupRev === MATCHUP_REV_REFILL;
+  const cut = data?.matchupRev === MATCHUP_REV_REFILL || data?.matchupRev === MATCHUP_REV_LEVELS;
   /** On a phone or an upright tablet it fills the slot; the sideways arena keeps the world's own shape. */
   const fills = !useArenaMount().arena && cut;
   /** matchupRev 2–4: keep swapping while gems clear and fall; each resolution step animates on its own. */
@@ -653,7 +654,7 @@ export const matchupPuzzle: PuzzleDefinition = {
   revealHeading: "Your board",
   roundEnd: arcadeRoundEnd<MatchupState>({
     // The page names no win, so 150 or more is one (Joe, 24 Dec 2026). An older deal keeps the end it always had.
-    outcome: (state) => (state.queue16 ? scoreOutcome(matchupGameFor(MATCHUP_REV_REFILL).score(state)) : null),
+    outcome: (state) => (state.queue16 ? scoreOutcome(matchupGameFor(MATCHUP_REV_LEVELS).score(state)) : null),
     finishMs: MATCHUP_FINISH_MS,
     Box: MatchupBox,
     boxParts: MATCHUP_BOX_PARTS,

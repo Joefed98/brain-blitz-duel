@@ -21,8 +21,8 @@
  */
 import { readFileSync } from "node:fs";
 import {
-  PR_INPUT_SHOT, PR_LEVELS, PR_LEVEL_ORDER, PR_ORACLE_WAIT, PR_OUT_GOAL, PR_PROOF_MAX_TICKS, PR_RUN_TICKS, PR_U, PR_VMAX,
-  PR2_TRIAL, PUCKRUSH_REV, prDeal, prInit, prShotAt, prStep, prTryShot, puckRushGameFor, puckRushScore, type PrLevel, type PrState,
+  PR_INPUT_SHOT, PR_LEVELS, PR_LEVEL_ORDER, PR_ORACLE_WAIT, PR_OUT_GOAL, PR_PROOF_MAX_TICKS, PR_RUN_TICKS, PR_VMAX,
+  PUCKRUSH_REV, prDeal, prInit, prShotAt, prStep, prTryShot, puckRushGameFor, puckRushScore, type PrLevel, type PrState,
 } from "../src/lib/arcade/puckrush";
 import { decodePuckRushRun, encodePuckRushRun, replayPuckRushRun } from "../src/lib/duel/puckrush";
 import { generatePuckRush } from "../src/lib/duel/sports.server";
@@ -31,6 +31,7 @@ import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVEL_NOTES } from "../src/lib/levels/levelNotes";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { setDealPin } from "../src/lib/duel/dealEra";
+import { proof as build } from "./arcade-difficulty/proofs/puckrush";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { puckRushOracleRun } from "./puckrush-oracle";
@@ -47,23 +48,10 @@ function ok(cond: boolean, label: string): void {
 }
 
 /* 1. The levels. */
-const tu = (v: number) => Math.round((v / PR_U) * 1000) / 1000;
 for (const level of ["easy", "hard", "expert"] as const) {
-  const plain = GAME_LEVELS.puckrush?.levels[level]?.settings as Record<string, unknown> | undefined;
-  const r = PR_LEVELS[level];
-  ok(
-    !!plain &&
-      plain["goal"] === tu(2 * r.goalHalf) &&
-      plain["keeper"] === tu(r.keeperR) &&
-      plain["reach"] === tu(r.reach) &&
-      plain["keeperSpeed"] === tu(r.keeperSpeed) &&
-      plain["delay"] === r.delay &&
-      plain["spin"] === r.spinAcc &&
-      plain["target"] === PR2_TRIAL[level].target &&
-      plain["pillars"] === PR2_TRIAL[level].pillars.length &&
-      plain["bar"] === (PR2_TRIAL[level].bar !== null),
-    `levels: GAME_LEVELS.puckrush.${level} mirrors PR_LEVELS.${level} and puckRev 2's PR2_TRIAL.${level}`,
-  );
+  // Since puckRev 4 (2 Jan 2027) the plain data is the sim's PR4_LEVELS, quarter by quarter (arcade-difficulty/proofs/puckrush.ts).
+  const plain = GAME_LEVELS.puckrush?.levels[level]?.settings;
+  ok(!!plain && JSON.stringify(plain) === JSON.stringify(build.levels![level]), `levels: GAME_LEVELS.puckrush.${level} mirrors PR4_LEVELS.${level}`);
 }
 for (let i = 1; i < PR_LEVEL_ORDER.length; i++) {
   const a = PR_LEVELS[PR_LEVEL_ORDER[i - 1]!];

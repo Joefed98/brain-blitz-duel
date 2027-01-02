@@ -1,10 +1,10 @@
 /**
  * Pinball's lever picture (docs/arcade-standard/pinball.md): the two flippers at rest at the level's own length
- * (PIN_CALL_LEVELS' `flipLen`, the table the sim reads on pinRev 11), the drain between their tips, and the balls the level
+ * (PIN_BUILD_LEVELS' `flipLen`, the table the sim reads on pinRev 14), the drain between their tips, and the balls the level
  * gives. The pivots are 136 px apart and the bats rest 30° down (P4_FLIP_PIVOTS, PIN_FLIP_REST), mirrored here so the Games
  * page never loads the sim. Colours through design tokens only.
  */
-import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
+import { PIN_BUILD_LEVELS } from "@/lib/arcade/pinballCallTuning";
 import type { Level } from "@/lib/levels/levels";
 
 /** The props a lever picture takes (P2's slot, `src/lib/levels/leverPicture.tsx`, declared here until it lands on main). */
@@ -20,8 +20,8 @@ const PIVOT_GAP = 136;
 const REST_COS = Math.cos(Math.PI / 6);
 const REST_SIN = Math.sin(Math.PI / 6);
 
-const NORMAL_FLIP_LEN = PIN_CALL_LEVELS.normal.flipLen;
-const settingsAt = (level: Level): { flipLen: number; balls: number } => PIN_CALL_LEVELS[level];
+const NORMAL_FLIP_LEN = PIN_BUILD_LEVELS.normal.flipLen;
+const settingsAt = (level: Level): { flipLen: number; balls: number } => PIN_BUILD_LEVELS[level];
 
 /** The drain between the flippers' tips at rest, px (the bats' own round tips taken off). */
 export function pinballDrainPx(level: Level): number {

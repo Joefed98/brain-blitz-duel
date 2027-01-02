@@ -275,7 +275,9 @@ export function currentEntry(old: StdEntry): StdEntry {
     // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Coral Pop's proof run here is bubbleRev 15's, kept on it
     // (coral-roots-check replays bubbleRev 16's).
     // High Rise's archive (its proof, parts and pinned prefix) is skylineRev 14's; skylineRev 15's own entry proves the dealt game.
-    const proofRev = id === "bubble" ? 15 : id === "skyline" ? 14 : old.rev;
+    // Changed 2 Jan 2027 (the arcade difficulty pass): Free Cell's and Summit's proof run here is revision 8's, kept on it
+    // (arcade-difficulty-check replays revision 9's).
+    const proofRev = id === "bubble" ? 15 : id === "skyline" ? 14 : 8;
     return {
       ...old,
       extra: async (ok) => {

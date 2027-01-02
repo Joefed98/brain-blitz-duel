@@ -23,7 +23,7 @@ import {
   HR_MOMENTUM_GATES, HR_MOVE_VY, HR_NARROW_STEPS, HR_OPENING, HR_RISE, HR_RUN_TICKS, HR_SAFE_TICKS, HR_SHIP_R, HR_SHIP_X, HR_SLALOM_GAP, HR_SLALOM_GATES, HR_SPRINT_GATES, HR_STALL_TICKS,
   HR_START_HOLD_TICKS, HR_START_TICKS, HR_STEP_SPEED, HR_STEPS, HR_TAP, HR_WIDE_STEPS, HR_WRONG_STEPS, type HoverRaceState, type HrItem,
 } from "../src/lib/arcade/hoverRace";
-import { HOVER_SKIM_LEVELS } from "../src/lib/arcade/retroLevels";
+import { HOVER_SKIM_LEVELS_V18 } from "../src/lib/arcade/retroLevels";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { HOVER16_DEALS } from "../src/lib/duel/hoverDealV16.server";
 import { encodeHoverRaceRun, replayHoverRaceRun } from "../src/lib/duel/hoverRace";
@@ -266,7 +266,7 @@ const tol = HOVER_RACE_LEVELS.normal.level;
   ok(liar.flagged && liar.score === good.score, "a claimed score is flagged and never used");
   ok(replayHoverRaceRun(seed, send({ checkpoints: checkpoints.map((c, i) => (i === 4 ? { ...c, checksum: c.checksum ^ 1 } : c)) }), "normal").desyncTick === checkpoints[4]!.tick, "a changed checkpoint is caught at its tick");
   ok(raw.length < 12_000, `the longest log is short enough to send (${raw.length})`);
-  for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(GAME_LEVELS["hover"]!.levels[level]!.settings) === JSON.stringify(HOVER_SKIM_LEVELS[level]), `${level}: the registry's settings are hoverRev 17's, the race dealt now`); // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
+  for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(GAME_LEVELS["hover"]!.levels[level]!.settings) === JSON.stringify(HOVER_SKIM_LEVELS_V18[level]), `${level}: the registry's settings are hoverRev 18's, the race dealt now`); // Changed 2 Jan 2027 (routine consequence of hoverRev 18); before: hoverRev 17's. Changed 31 Dec 2026 (routine consequence of hoverRev 17)
 }
 
 if (failures.length) {

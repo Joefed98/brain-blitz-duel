@@ -6,6 +6,9 @@
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
+> **Changed 2 Jan 2027** (the difficulty pass, `fiveHandsRev` 6): the draft's hand points pay up to 150 (all of it at 200 hand points) and
+> naming the column quickly up to 50 more: full within 30 seconds, nothing from 75, times the share of the 200 hand points made. **Trial.**
+> Where it differs from the record below, this is what rooms deal. [The page](../../arcade-standard/fivehands.md) has the proofs.
 
 **Arcade · Cards & Board**  
 **Agreed** · 20–21 December 2026 · Arcade record

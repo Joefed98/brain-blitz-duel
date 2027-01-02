@@ -8,7 +8,7 @@ import { isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun,
 import type { PuzzleData } from "../src/lib/duel/types";
 import { clashVariantOf } from "../src/lib/arcade/colourClash";
 import { HOVER_REV_RACE } from "../src/lib/arcade/hoverRace";
-import { HOVER_REV_SKIM } from "../src/lib/arcade/hoverSkim";
+import { isHoverSkimRev } from "../src/lib/arcade/hoverSkim";
 import { replayHoverRun } from "../src/lib/duel/hover";
 import { replayHoverRaceRun } from "../src/lib/duel/hoverRace";
 import { replayHoverSkimRun } from "../src/lib/duel/hoverSkim";
@@ -76,7 +76,7 @@ import { replayDownhillRun } from "../src/lib/duel/downhill";
 import { replaySlipstreamRun } from "../src/lib/duel/slipstream";
 import { replayStampedeRun } from "../src/lib/duel/stampede";
 import { replayGoldrushRun } from "../src/lib/duel/goldrush";
-import { replayGoldrush2Run, replayGoldrush3Run } from "../src/lib/duel/goldrush2";
+import { goldrushDepotReplay } from "../src/lib/duel/goldrush2";
 import { replayChargebankRun } from "../src/lib/duel/chargebank";
 import { replayCircuitRun } from "../src/lib/duel/circuit";
 import { replayDivideRun } from "../src/lib/duel/divide";
@@ -99,7 +99,7 @@ export interface ServerReplay {
 }
 
 const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
-  hover: (p, a) => (p.hoverRev === HOVER_REV_SKIM ? replayHoverSkimRun(p.seed, a, puzzleLevel(p), p.raceBest) : p.hoverRev === HOVER_REV_RACE ? replayHoverRaceRun(p.seed, a, puzzleLevel(p)) : replayHoverRun(p.seed, a, p.hoverRev)),
+  hover: (p, a) => (isHoverSkimRev(p.hoverRev) ? replayHoverSkimRun(p.seed, a, puzzleLevel(p), p.raceBest, undefined, p.hoverRev) : p.hoverRev === HOVER_REV_RACE ? replayHoverRaceRun(p.seed, a, puzzleLevel(p)) : replayHoverRun(p.seed, a, p.hoverRev)),
   skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev, p.level),
   bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev, p.level, p.swCalls),
   bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level, p.bullRev) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
@@ -116,7 +116,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   freecell: (p, a) => replayFreecellRun(p.seed, a, p.freecellRev),
   tripeaks: (p, a) => replayTripeaksRun(p.seed, a, p.tripeaksRev),
   pokersquares: (p, a) => replayPokerSquaresRun(p.seed, a, p.pokerSquaresRev),
-  fivehands: (p, a) => replayFiveHandsRun(p.seed, a, p.fiveHandsRev),
+  fivehands: (p, a) => replayFiveHandsRun(p.seed, a, p.fiveHandsRev, p.level),
   // Ricochet: the ninja wall-climb on ricoRev 2, else the original shaft.
   ricochet: (p, a) => (isMoonRev(p.ricoRev) ? replayMoonRun(p.seed, a, p.ricoRev, p.level) : isNinjaRev(p.ricoRev) ? replayNinjaRun(p.seed, a) : replayRicoRun(p.seed, a)),
   // Bastion: bastionRev 2's tank game; the original turret for unstamped rounds.
@@ -140,7 +140,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev, p.parAt),
   slipstream: (p, a) => replaySlipstreamRun(p.seed, a, p.level, p.slipstreamRev),
   stampede: (p, a) => replayStampedeRun(p.seed, a, p.level, p.stampedeRev),
-  goldrush: (p, a) => (p.goldrushRev === 3 ? replayGoldrush3Run(p.seed, a, p.level) : p.goldrushRev === 2 ? replayGoldrush2Run(p.seed, a, p.level) : replayGoldrushRun(p.seed, a, p.level)),
+  goldrush: (p, a) => (p.goldrushRev >= 2 ? goldrushDepotReplay(p.goldrushRev)(p.seed, a, p.level) : replayGoldrushRun(p.seed, a, p.level)),
   chargebank: (p, a) => replayChargebankRun(p.seed, a, p.level, undefined, p.bankRev),
   circuit: (p, a) => replayCircuitRun(p.seed, a, p.level, undefined, p.circuitRev),
   divide: (p, a) => replayDivideRun(p.seed, a, p.level, undefined, p.divideRev),

@@ -1,8 +1,26 @@
-# Cue Ball (`pool`, was Speed Pool; `poolRev` 9, `poolRev` 8, 7, 6, 5, 4, 3, 2 and 1 for stored rounds)
+# Cue Ball (`pool`, was Speed Pool; `poolRev` 10, `poolRev` 9, 8, 7, 6, 5, 4, 3, 2 and 1 for stored rounds)
 
 The Sports group (30 Oct 2026; shown as Cue Ball since 31 Oct). A full-width table, top down, 90 s since poolRev 4
 (120 s before): pot your seven, spots or stripes (the deal's set since poolRev 4; spots before), then the black. Sim `src/lib/arcade/pool.ts`, art `pool.renderer.ts`, stage `src/puzzles/pool.tsx`, plumbing
 `src/lib/duel/pool.ts` on the Sports kit.
+
+## What the balls pay (poolRev 10, 2 Jan 2027)
+
+Every level deals **`poolRev` 10** (`POOL_REV_BUILD`): poolRev 9's table, cue, physics, layouts and rules exactly, from the same proved
+banks. Only the points move. Stored rounds on 9 and older score as before (`arcade-difficulty-check pool`); checks written for 9 pin
+`arcadePreDifficulty`.
+
+**What was wrong.** A beginner who pots two or three of seven in 90 seconds lost half of it again to fouls, and on Expert three fouls in a
+cleared table cost a master 45.
+
+| | poolRev 9 | poolRev 10 |
+| --- | --- | --- |
+| Your balls | 140: 20 each (Easy 28) | 154: 22 each (Easy about 31) |
+| Black | 30 | 16 |
+| Position | 30: 6 each of five | 30: 6 each of five |
+| A foul, Easy / Normal / Hard / Expert | 5 / 10 / 10 / 15 | 5 / 5 / 8 / 10 |
+
+Live Cue Ball keeps poolRev 9's points.
 
 ## Play
 

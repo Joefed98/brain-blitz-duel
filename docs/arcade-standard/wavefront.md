@@ -1,4 +1,61 @@
-# Wavefront on the arcade scoring standard (wavRev 12, 29 Oct 2026; wavRev 19, 22 Dec 2026)
+# Wavefront on the arcade scoring standard (wavRev 12, 29 Oct 2026; wavRev 19, 22 Dec 2026; wavRev 20, 2 Jan 2027)
+
+## wavRev 20 (the signed sizes, and a run that builds, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`) and Joe's signed sizes, in one stamp. Every level deals **`wavRev 20`**
+(`WAV_REV_BUILD`): wavRev 19's game, controls and attacks, with bodies, levels and points of its own (`FLEET_BODY_20`,
+`FLEET20_LEVELS`, `FLEET20_POINTS`). `arcadePreDifficulty` deals 19, which keeps its sizes on screen and replays as before.
+
+**Sizes**, CSS px at 390x844, drawn and hit alike (at 375x667 the whole field is drawn a little smaller):
+
+| | Signed | wavRev 20 | wavRev 19 |
+| --- | --- | --- | --- |
+| Gold leader | 82 x 68 | 82 x 68 | 48 |
+| The player's ship | 66 x 50 | 66 x 50 (hit: 64 x 48) | 54 x 42 |
+| Armoured ship | 52 x 45 | 52 x 45 | 48 |
+| Plain ship | 48 | 48 (hit: 44) | 48 |
+| Between ships | 62 | 62 | 54 |
+| Mothership | 390 wide | 390 | 334 |
+
+A formation is as wide as the screen now, so it slides only 16 px before it drops; it drops 9 px a time (12 on Expert) where
+wavRev 19's dropped 16 to 24. The places on either side of a leader stay open.
+
+**A run builds.** Each level starts calm and moves to its `late` figures (`FLEET_BUILD`: 0, 40 and 90 per cent for waves one to
+three, then all the way).
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Lives | 5 | 4 | 4 | 3 |
+| A shot every, s (start → end) | 3.3 → 1.4 | 2.8 → 0.9 | 2.2 → 0.6 | 1.7 → 0.6 |
+| An attack every, s | 7.0 → 4.3 | 5.8 → 3.2 | 4.7 → 2.3 | 4.0 → 2.5 |
+| Its warning, s | 1.1 → 1.0 | 1.1 → 0.8 | 1.0 → 0.7 | 0.8 → 0.7 |
+| Bolt speed, px a tick | 3.6 → 6.3 | 3.7 → 8.3 | 5.1 → 10.2 | 3.5 → 9.8 |
+| A barricade's gap, px | 155 → 131 | 155 → 120 | 155 → 112 | 155 → 112 |
+| The mothership down by, s, for all the speed points | 57 | 57 | 57 | 58 |
+| Hits: leader / cannon / gunship core | 2 / 3 / 6 | 2 / 4 / 6 | 2 / 5 / 6 | 2 / 5 / 8 |
+| Hits: generator / weapon / mothership core | 3 / 2 / 8 | 3 / 2 / 8 | 3 / 2 / 8 | 3 / 2 / 12 |
+
+| Part | Points |
+| --- | --- |
+| Waves (the core) | 20, 20, 15, 10, 10: the share of each wave's hits dealt, 75 |
+| Gunship | 5, by the share of its hits dealt |
+| Mothership | 20, by the share of its hits dealt |
+| Leaders first | 45: 5, 5, 5 and 10 for the leaders of waves one to four, 10 for each of the last two. Each pays by how many of its linked ships still stand when it falls: all of it at six of seven (four of five), nothing at one or none |
+| Clean fights | 50: 10 for wave three, 10 for the gunship, 15 and 5 for waves four and five and 10 for the mothership, each for clearing it without losing a life in it |
+| Completion speed | 5 at the level's par, falling to 0 at 90 s |
+
+**What the points reward.** Shooting ships pays enough to let a beginner in. What tells players apart is knowing what to shoot
+first and seeing a shot in time, so that is where the rest sits. Good hands that ignore the leaders used to lose nothing by it.
+The late waves are hard enough to hit a good player about once each and a master seldom; a player who is hit still fights on,
+with a life more than before. Nothing is ever taken away: every part is added when it is earned.
+
+**The proof** (`scripts/wavefront20-deal.ts`, `wavefront20-check`): 60 seeds a level of its own, each with a 200-point run through
+the server by the player held to human limits, no life lost and every leader shot down first.
+
+**Two pairs of hands.** The deal-proof player used to measure the strengths read a dive's whole path and never misjudged one; it
+was too good. It now sees dives only as they drift, watches a few bolts at a time and misreads by a few pixels
+(`scripts/arcade-difficulty/players/wavefront.ts`). A second player that shares none of its code
+(`scripts/arcade-difficulty/second/wavefront.ts`) plays by feel. The pass is tuned to both.
 
 ## wavRev 19 (linked leaders, 22 Dec 2026)
 

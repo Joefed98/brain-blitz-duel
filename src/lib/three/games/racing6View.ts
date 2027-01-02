@@ -12,7 +12,7 @@ import { racingSetback } from "@/lib/roundEnd/setbacks";
 import { drawRacing6Hud, type Racing6Hud } from "@/lib/arcade/racing6Hud.renderer";
 import type { HudBox } from "@/lib/arcade/racing3dHud.renderer";
 import type { GameLook } from "@/lib/arcade/skins/look";
-import { RACING_LAP, RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_V6_TRIAL, RACING_WORLD_W, racingAltMouth, racingAltOf, racingAltZone, racingIsOver, racingKmh, racingLightsOn, racingTrackOf, type RacingState } from "@/lib/arcade/racing";
+import { RACING_LAP, RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_V6_TRIAL, RACING_WORLD_W, racingAltMouth, racingAltOf, racingAltZone, racingDusty, racingIsOver, racingKmh, racingLightsOn, racingTrackOf, type RacingState } from "@/lib/arcade/racing";
 import { nearestRacingGhosts, racingGhostsNow, type RacingGhostView } from "@/lib/arcade/racing.renderer";
 import { setRacingSteerLive } from "@/lib/arcade/racingSteer";
 import type { ThreeHost } from "../host";
@@ -249,7 +249,7 @@ export class Racing6View implements ThreeView<RacingState> {
     }
     roll = ease(this.mem, "roll", roll, dt, 90);
     pitch = ease(this.mem, "pitch", pitch, dt, 80);
-    const kick = ease(this.mem, "kick", !over && state.push ? 1 : 0, dt, !over && state.push ? 110 : 380);
+    const kick = ease(this.mem, "kick", over ? 0 : state.push ? 1 : state.surge ? 0.5 : 0, dt, !over && (state.push || state.surge) ? 110 : 380);
     this.ensure(s);
 
     // The car, on the sim's own edges while anything can be hit.
@@ -300,21 +300,28 @@ export class Racing6View implements ThreeView<RacingState> {
     const bite = c.slide > 0.04 && c.speed > 4 ? Math.min(1, c.slide * 1.5) : 0;
     // Fade the contact haze in as the rear tyres start to slide.
     const puff = bite * smooth(0.04, 0.16, c.slide);
-    if (puff > 0) for (const w of W) this.smoke.emit(w, back, 42 * puff, dt, now, { big: 1.0 + puff * 0.6 });
+    if (puff > 0) for (const w of W) this.smoke.emit(w, back, 42 * puff, dt, now, { big: 0.82 + puff * 0.78 });
     if (!c.over && state.off && c.speed > 4) for (const w of W) this.dust.emit(w, back, 30, dt, now, { big: 1.3, life: 0.9 });
+    else if (!c.over && racingDusty(state) && c.speed > 4) for (const w of W) this.dust.emit(w, back, 12, dt, now, { big: 0.8, life: 0.6 });
     this.smoke.update(now, dt);
     this.dust.update(now, dt);
     // The ribbons are the way the wing tips have just come: straight on a straight, curling out of a corner.
-    const tips = this.car.tips(), quick = smooth(34, 62, c.speed);
-    tips.forEach((p, k) => {
-      const pts: V3[] = [p];
-      for (let j = 1; j <= 5; j++) {
-        const back6 = c.s - (j * 1.1 * CAR6_SCALE) / S_M, o = pointAt(this.path, back6, c.x), r = headingAt(this.path, back6), q = (k ? -1 : 1) * -(0.5 + j * 0.045) * CAR6_SCALE;
-        const base = 2.35 * CAR6_SCALE;
-        pts.push([o[0] - Math.sin(r) * base + Math.cos(r) * -q * -1, o[1] + (0.95 + j * 0.05) * CAR6_SCALE, o[2] + Math.cos(r) * base + Math.sin(r) * -q * -1]);
-      }
-      this.car.wakes[k]!.set(pts, eye, quick);
-    });
+    const quick = smooth(34, 62, c.speed);
+    // The wake is invisible at low speed. Skip both sets of track projections.
+    if (!quick) {
+      for (const wake of this.car.wakes) wake.mesh.visible = false;
+    } else {
+      const tips = this.car.tips();
+      tips.forEach((p, k) => {
+        const pts: V3[] = [p];
+        for (let j = 1; j <= 5; j++) {
+          const back6 = c.s - (j * 1.1 * CAR6_SCALE) / S_M, o = pointAt(this.path, back6, c.x), r = headingAt(this.path, back6), q = (k ? -1 : 1) * -(0.5 + j * 0.045) * CAR6_SCALE;
+          const base = 2.35 * CAR6_SCALE;
+          pts.push([o[0] - Math.sin(r) * base + Math.cos(r) * -q * -1, o[1] + (0.95 + j * 0.05) * CAR6_SCALE, o[2] + Math.cos(r) * base + Math.sin(r) * -q * -1]);
+        }
+        this.car.wakes[k]!.set(pts, eye, quick);
+      });
+    }
     // Over the line: a wide flash of the finish's lights ahead, their beams on the road, sparks at the wheels.
     const on = c.over && c.win ? smooth(0.08, 0.3, c.t) * (1 - smooth(0.7, 2.6, c.t)) : 0;
     this.shine.visible = this.flare.visible = this.bank.visible = on > 0.004;

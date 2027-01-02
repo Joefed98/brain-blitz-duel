@@ -7,7 +7,9 @@
  * It is built in parts, so it can stop and go on: each part proves its own share of the hash and keeps what it knows in a
  * work folder, and the merge writes the file once the parts reach far enough.
  *
- *   bun scripts/storm-three-deal.ts --work=<dir> --level=easy,normal --part=1/2   # prove one part (carries on where it stopped)
+ * With --rev=4 it is stormRev 4's deal (2 Jan 2027), the same rule on that stamp's storms: src/lib/duel/stormDealV4.server.ts.
+ *
+ *   bun scripts/storm-three-deal.ts [--rev=4] --work=<dir> --level=easy,normal --part=1/2   # prove one part (carries on where it stopped)
  *   bun scripts/storm-three-deal.ts --work=<dir> --merge                          # write the file from the parts
  *   bun scripts/storm-three-deal.ts --work=<dir> --merge --check                  # the file is what the parts make
  */
@@ -18,7 +20,8 @@ import type { Level } from "../src/lib/levels/levels";
 
 export const STORM_THREE_DEAL_SIZE = 120;
 export const STORM_THREE_LEVELS = ["easy", "normal", "hard", "expert"] as const satisfies readonly Level[];
-const FILE = new URL("../src/lib/duel/stormThreeDeal.server.ts", import.meta.url);
+const REV: 3 | 4 = import.meta.main && process.argv.includes("--rev=4") ? 4 : 3;
+const FILE = new URL(REV === 4 ? "../src/lib/duel/stormDealV4.server.ts" : "../src/lib/duel/stormThreeDeal.server.ts", import.meta.url);
 const SALT: Record<Level, number> = { easy: 0x3e45, normal: 0x3000, hard: 0x3a7d, expert: 0x39e7 };
 
 export function stormThreeHashSeed(n: number, level: Level): number {
@@ -30,12 +33,13 @@ export function stormThreeHashSeed(n: number, level: Level): number {
 }
 
 /** The oracle's stored score on `seed` at `level` through the server replay (−1 when the replay flags it). */
-export function stormThreeProvedScore(seed: number, level: Level): number {
-  const r = stormThreeRun(seed, level).result;
+export function stormThreeProvedScore(seed: number, level: Level, rev: 3 | 4 = 3): number {
+  const r = stormThreeRun(seed, level, rev).result;
   return r.flagged ? -1 : r.score;
 }
 
-const NAME: Record<Level, string> = { easy: "STORM_THREE_DEAL_EASY", normal: "STORM_THREE_DEAL", hard: "STORM_THREE_DEAL_HARD", expert: "STORM_THREE_DEAL_EXPERT" };
+const LIST = REV === 4 ? "STORM_V4_DEAL" : "STORM_THREE_DEAL";
+const NAME: Record<Level, string> = { easy: `${LIST}_EASY`, normal: LIST, hard: `${LIST}_HARD`, expert: `${LIST}_EXPERT` };
 
 function fileText(built: Record<Level, { seeds: number[]; dropped: number }>): string {
   const lists = STORM_THREE_LEVELS.map((level) => {
@@ -46,25 +50,25 @@ ${b.seeds.map((s) => `  ${s},`).join("\n")}
 ];`;
   }).join("\n\n");
   return `/**
- * The Storm's deal on stormRev 3 (26 Dec 2026): ${STORM_THREE_DEAL_SIZE} seeds a level, each proved by the oracle
+ * The Storm's deal on stormRev ${REV} (${REV === 4 ? "2 Jan 2027" : "26 Dec 2026"}): ${STORM_THREE_DEAL_SIZE} seeds a level, each proved by the oracle
  * (scripts/storm-oracle.ts) to score exactly 200 through the server replay at that level. Built by
- * \`bun scripts/storm-three-deal.ts\`; storm-three-check re-proves them (a sample, all with CHECKS_FULL=1).
+ * \`bun scripts/storm-three-deal.ts${REV === 4 ? " --rev=4" : ""}\`; ${REV === 4 ? "arcade-difficulty-check re-proves them (a sample, all with --full)" : "storm-three-check re-proves them (a sample, all with CHECKS_FULL=1)"}.
  */
 import type { Level } from "@/lib/levels/levels";
 
 ${lists}
 
 /** Each level's proved list. */
-export const STORM_THREE_DEALS: Readonly<Record<Level, readonly number[]>> = {
-  easy: STORM_THREE_DEAL_EASY,
-  normal: STORM_THREE_DEAL,
-  hard: STORM_THREE_DEAL_HARD,
-  expert: STORM_THREE_DEAL_EXPERT,
+export const ${LIST}S: Readonly<Record<Level, readonly number[]>> = {
+  easy: ${NAME.easy},
+  normal: ${NAME.normal},
+  hard: ${NAME.hard},
+  expert: ${NAME.expert},
 };
 
 /** The proved seed a room deals for its own random seed at a level. */
-export function stormThreeDealSeed(roomSeed: number, level: Level = "normal"): number {
-  const list = STORM_THREE_DEALS[level];
+export function ${REV === 4 ? "stormV4DealSeed" : "stormThreeDealSeed"}(roomSeed: number, level: Level = "normal"): number {
+  const list = ${LIST}S[level];
   return list[(roomSeed >>> 0) % list.length]!;
 }
 `;
@@ -114,7 +118,7 @@ if (import.meta.main) {
       // A little over its share, so the merge has no gap however the misses fall.
       for (let n = k - 1; good < Math.ceil(STORM_THREE_DEAL_SIZE / of) + 6; n += of) {
         if (mine[n] !== undefined) continue;
-        const ok = stormThreeProvedScore(stormThreeHashSeed(n, level), level) === 200;
+        const ok = stormThreeProvedScore(stormThreeHashSeed(n, level), level, REV) === 200;
         mine[n] = ok;
         if (ok) good++;
         writeFileSync(file, JSON.stringify(mine));

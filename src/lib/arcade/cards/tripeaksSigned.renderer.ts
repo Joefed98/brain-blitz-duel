@@ -37,6 +37,10 @@ import {
   TP_PARK_PILE,
   TP_ROWS,
   TP_STOCK_PILE,
+  summitSeen,
+  TP_REV_PLAN,
+  summitLevelOfState,
+  summitRunPay,
   tpFree,
   tpGlows,
   tpPlayable,
@@ -65,6 +69,8 @@ export interface SummitTable {
   slot: SignedBox;
   /** How far the next stock card stands above the back. */
   peek: number;
+  /** tripeaksRev 9: how far the first of the three stock cards on show stands above the back, and each after it above that. */
+  fan: { first: number; step: number };
   /** How far a playable parked card stands out of its slot. */
   lift: number;
 }
@@ -96,6 +102,7 @@ export function summitTable(h: number): SummitTable {
     waste: { x: mix(137, 132.3), y: pileY, w: pw, h: ph },
     slot: { x: mix(290, 286.4), y: pileY, w: pw, h: ph },
     peek: mix(52, 57.5),
+    fan: { first: (lift + 8) * 0.4, step: (lift + 8) * 0.3 },
     lift,
   };
 }
@@ -132,7 +139,8 @@ export function summitSignedHit(state: TpState, x: number, y: number, t: SummitT
     if (!state.cleared[i] && inside(summitCardBox(i, t), x, y)) return i;
   if (x >= t.slot.x - 12 && y >= Math.min(t.slot.y, summitParkBox(state, t).y) - 10)
     return TP_PARK_PILE;
-  if (x <= t.stock.x + t.stock.w + 12 && y >= t.stock.y - t.peek - 8) return TP_STOCK_PILE;
+  if (x <= t.stock.x + t.stock.w + 12 && y >= t.stock.y - (summitSeen(state) > 1 ? t.fan.first + 2 * t.fan.step : t.peek) - 8)
+    return TP_STOCK_PILE;
   return -1;
 }
 
@@ -238,7 +246,15 @@ function table(
   if (left > 0) {
     const next = state.stock[state.stockPos]!;
     const drew = view ? stamp(view, "drew", state.stockPos, now) : 0;
-    const rise = left > 1 ? t.peek * (still ? 1 : beat(now, drew, 260)) : 0;
+    const up = still ? 1 : beat(now, drew, 260);
+    // tripeaksRev 9: the two after it stand behind it, each showing its rank; all three move down a place as one is drawn.
+    const seen = Math.min(summitSeen(state), left);
+    const first = summitSeen(state) > 1 ? t.fan.first : t.peek;
+    const place = (k: number) => (k < 0 ? 0 : first + k * t.fan.step);
+    const from = (k: number) => (k === seen - 1 ? place(k - 1) : place(k + 1));
+    const riseOf = (k: number) => (left > 1 ? from(k) + (place(k) - from(k)) * up : 0);
+    const rise = riseOf(0);
+    for (let k = seen - 1; k > 0; k--) drawSignedCard(ctx, state.stock[state.stockPos + k]!, stock.x, stock.y - riseOf(k), stock.w, stock.h, { index: PILE_INDEX, dim });
     const held = view?.pressed === TP_STOCK_PILE;
     const glow = held ? 1 : 0;
     if (left === 1) under(ctx, stock, 1, dim);
@@ -298,10 +314,10 @@ function table(
     // A refused card leans towards the waste and springs back.
     let nx = 0;
     let ny = 0;
-    if (nudge?.data === i) {
+    if (!still && nudge?.data === i) {
       const dx = waste.x - b.x;
       const dy = waste.y - b.y;
-      const push = (Math.sin(Math.PI * nudge.k) * 12) / (Math.hypot(dx, dy) || 1);
+      const push = (Math.sin(Math.PI * nudge.k) * 2) / (Math.hypot(dx, dy) || 1);
       nx = dx * push;
       ny = dy * push;
     }
@@ -315,7 +331,7 @@ function table(
       b.w,
       b.h,
       {
-        shade: free ? (still ? 0 : 1 - beat(now, bare, 280)) : 1,
+        shade: free ? (still ? 0 : (1 - beat(now, bare, 280)) ** 2) : 1,
         dim: 0.7 * shadeAt(b.y + b.h / 2),
         glow: up || parkable ? 1 : playable ? 0.55 : 0,
         lift: up ? 1 : 0,
@@ -327,7 +343,7 @@ function table(
   const age = state.tick - state.lastTick;
   const landed = state.ended === 0 && state.lastTick > 0 && age < 16 ? 1 - age / 16 : 0;
   cards.card(state.top, state.top, waste.x, waste.y, waste.w, waste.h, {
-    glow: landed * 0.9,
+    glow: landed * landed * 0.96,
     dim: kept > 0 ? 0 : dim,
     mint: kept,
   });
@@ -378,9 +394,9 @@ function under(ctx: CanvasRenderingContext2D, b: SignedBox, n: number, dim: numb
     for (let i = n; i > 0; i--) {
       c.beginPath();
       c.roundRect(0.5, i * 2 + 1, b.w - 1, b.h, b.w * 0.085);
-      c.fillStyle = i % 2 ? "#FFFBF0" : "#F4ECD8";
+      c.fillStyle = i % 2 ? "#FFFBF0" : "#E9DCC1";
       c.fill();
-      c.strokeStyle = "rgba(60,48,26,0.55)";
+      c.strokeStyle = "rgba(60,48,26,0.62)";
       c.lineWidth = 0.7;
       c.stroke();
     }
@@ -401,7 +417,7 @@ function counts(
 ): void {
   noteHud({ label: "CLEARED", value: `${state.clearedCount}/${TP_CARDS}` });
   noteHud({ label: "DRAWN", value: String(state.turns) });
-  noteHud({ label: "STOCK PAR", value: String(state.stockPar) });
+  noteHud({ label: state.rev === TP_REV_PLAN ? "STOCK TARGET" : "STOCK PAR", value: String(state.stockPar) });
   if (!hudInWorld()) return;
   ctx.save();
   ctx.globalAlpha *= 1 - 0.55 * quiet;
@@ -423,6 +439,9 @@ function counts(
   ctx.scale(s, s);
   // The reveal draws the table smaller (no view): 17 stays 10 px there.
   signedCount(ctx, `Run ${state.run}`, 0, 0, view ? 15 : 17, t.slot.x - from - 6);
+  // tripeaksRev 9: what this run's last card paid for its length, under the count.
+  const pay = state.rev === TP_REV_PLAN ? summitRunPay(summitLevelOfState(state), state.run) : 0;
+  if (pay > 0) signedCount(ctx, `+${pay}`, 0, view ? 19 : 21, view ? 15 : 17, t.slot.x - from - 6);
   ctx.restore();
 }
 

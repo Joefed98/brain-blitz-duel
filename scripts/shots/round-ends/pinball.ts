@@ -1,6 +1,6 @@
 /** Pinball's pictures by real play: the 200 proof's run, then the same run with the flippers put down, or held up to cradle the ball. */
 import { PIN_INPUT_FLIPPERS, PIN_INPUT_PLUNGER } from "../../../src/lib/arcade/pinball";
-import { PIN_REV_PLUNGER, pinballGameForAny, type Pin4State } from "../../../src/lib/arcade/pinball4";
+import { PIN_REV_BUILD, pinballGameForAny, type Pin4State } from "../../../src/lib/arcade/pinball4";
 import type { ArcadeGame, ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { decodePinballRun } from "../../../src/lib/duel/pinball";
 import type { Level } from "../../../src/lib/levels/levels";
@@ -11,7 +11,7 @@ import type { Recipes } from "./recipe";
 
 const wins = readWins();
 const run = (seed: number, level: Level = "normal") => [...decodePinballRun(rawOf(wins, level, seed))!.events] as ArcadeInputEvent[];
-const game = pinballGameForAny(PIN_REV_PLUNGER, "normal") as unknown as ArcadeGame<Pin4State, ArcadeInputEvent | null>;
+const game = pinballGameForAny(PIN_REV_BUILD, "normal") as unknown as ArcadeGame<Pin4State, ArcadeInputEvent | null>;
 /** Each ball pulled up as it comes; the flippers then up for good, or up past the ball save and let go. */
 const hands = (cradle: boolean) => (s: Pin4State, t: number) => {
   const pull = s.plunge!.pull;

@@ -14,7 +14,7 @@
  *   bun scripts/three-tilt-browser-check.ts [--url=<origin>]
  */
 import type { Browser, Page } from "playwright";
-import { TILT_REV_PLATES } from "../src/lib/arcade/tilt";
+import { TILT_REV_TIMED } from "../src/lib/arcade/tiltPlates";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { INTRO_EXAMPLE_SEED } from "../src/lib/duel/puzzleDemo";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -35,7 +35,7 @@ const pass = (m: string) => console.log(`PASS ${m}`);
 
 const example = withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle("tilt", {})) as unknown as { seed: number; tiltRev: number };
 // Changed 22 Dec 2026 (routine consequence of tiltRev 15): the example and the oracle's run are tiltRev 15's.
-if (example.tiltRev !== TILT_REV_PLATES) fail(`the intro example deals tiltRev ${example.tiltRev}, not today's ${TILT_REV_PLATES}`);
+if (example.tiltRev !== TILT_REV_TIMED) fail(`the intro example deals tiltRev ${example.tiltRev}, not today's ${TILT_REV_TIMED}`);
 const oracle = { raw: tiltPlatesRunString(example.seed, "normal", tiltPlatesRun(example.seed, undefined, 9).events) };
 const oracleEvents = decodeTiltRun(oracle.raw).events;
 
@@ -167,7 +167,7 @@ try {
   // 1. Same run, 3D on and off.
   const on = await play(browser, origin, { three: true, audit: true });
   const off = await play(browser, origin, { audit: true });
-  const server = replayTiltRun(example.seed, oracle.raw, TILT_REV_PLATES);
+  const server = replayTiltRun(example.seed, oracle.raw, TILT_REV_TIMED);
   const want = JSON.stringify(server.state);
   if (!on.answer || !off.answer) fail(`same run: the run did not end (3D ${on.answer ? "yes" : "no"}, 2D ${off.answer ? "yes" : "no"})`);
   else if (on.answer !== off.answer) {

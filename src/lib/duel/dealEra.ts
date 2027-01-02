@@ -208,12 +208,16 @@ export const DEAL_PINS = {
   swervePreRace: { texts: false },
   /** arcade.server.ts: Swerve on swerveRev 6 (the space race as first built), before it could be read and was tuned again (swerveRev 7, 2 Jan 2027). */
   swervePreSight: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 7 (the race made readable), before its levels really differed (swerveRev 8, 2 Jan 2027). */
+  swervePreLevels: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
   vertigoPreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 2, before drag from anywhere (vertigoRev 3, 23 Dec 2026). */
   vertigoPreDrag: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 3, before the rolling race (vertigoRev 4, 31 Dec 2026). */
   vertigoPreRoll: { texts: false },
+  /** arcade.server.ts: Vertigo vertigoRev 4, before its levels really differed (vertigoRev 5, 2 Jan 2027). */
+  vertigoPreLevels: { texts: false },
   /** arcade.server.ts: High Rise on skylineRev 14, before the planned pairs (skylineRev 15, 22 Dec 2026). */
   skylinePrePairs: { texts: false },
   /** arcade.server.ts: High Rise on skylineRev 15 (the planned pairs), before the thrown floor (skylineRev 16, 1 Jan 2027). */
@@ -518,6 +522,8 @@ export const DEAL_PINS = {
   hoverPreRace: { texts: false },
   /** hover.server.ts: Hover hoverRev 16 (and older, by their own pins), before hoverRev 17's skimming race (31 Dec 2026). */
   hoverPreSkim: { texts: false },
+  /** hover.server.ts: Hover hoverRev 17, before its levels really differed (hoverRev 18, 2 Jan 2027). */
+  hoverPreLevels: { texts: false },
   /**
    * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
@@ -565,6 +571,8 @@ export const DEAL_PINS = {
    * Ringer alleyRollRev 4, before bullRev 12, freekickRev 11, curlRev 9 and alleyRollRev 5. Checks written for those stamps pin it.
    */
   sportsPreFeel: { texts: true },
+  /** Every arcade game's stamp before the difficulty pass (2 Jan 2027; docs/arcade-difficulty-jan2027.md). */
+  arcadePreDifficulty: { texts: true },
   /**
    * The ten new games' polish (30 Dec 2026): Hit Me, Flail, Return to Sender, Past Lives, One Match, Tight Fit, Fragile, Bring It
    * Down, Stampede and Who Blows First on stamp 1, before stamp 2. Checks written for that stamp pin it.
@@ -572,6 +580,8 @@ export const DEAL_PINS = {
   newGamesPrePolish: { texts: false },
   /** downhill.server.ts: Downhill downhillRev 4 (the clean run), before downhillRev 5 (the race, 31 Dec 2026). Checks written for downhillRev 4 pin it. */
   downhillPreRace: { texts: true },
+  /** downhill.server.ts: Downhill downhillRev 5 (the race as first built), before its levels really differed (downhillRev 6, 2 Jan 2027). */
+  downhillPreLevels: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 18 (the bright tail and its loops), before snakeRev 19's rush (31 Dec 2026). snakePreLoops wins over it. */
   snakePreRush: { texts: false },
   /** divide.server.ts: The Divide divideRev 2 (deep loops and chains), before divideRev 3's sparks, fire and cages (1 Jan 2027). */

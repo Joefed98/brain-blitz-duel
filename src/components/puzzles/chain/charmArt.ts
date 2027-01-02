@@ -29,9 +29,9 @@ export function charmSvg(shape: ChainShape, colour: ChainColour, hung = true): s
   const [light, body, deep, edge] = GEMS[colour], tri = shape === "triangle";
   const loop = tri ? "<circle cy='-35' r='7.700' fill='none' stroke='url(#l)' stroke-width='4.200'/>" : "<path d='M-7.600-33V-35.500A7.600 7.600 0 0 1 7.600-35.500V-33' fill='none' stroke='url(#l)' stroke-width='4'/>";
   return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 112'><defs>`
-    + `<radialGradient id='g' cx='.36' cy='.27' r='.86'><stop stop-color='${light}'/><stop offset='.36' stop-color='${body}'/><stop offset='.68' stop-color='${deep}'/><stop offset='1' stop-color='${edge}'/></radialGradient>`
+    + `<radialGradient id='g' cx='.29' cy='.24' r='.91'><stop stop-color='${light}'/><stop offset='.32' stop-color='${body}'/><stop offset='.74' stop-color='${deep}'/><stop offset='1' stop-color='${edge}'/></radialGradient>`
     + `<linearGradient id='b' x1='.2' x2='.7' y1='0' y2='1'><stop stop-color='#fff4c4'/><stop offset='.5' stop-color='#ffe3a0'/><stop offset='1' stop-color='#f0b75f'/></linearGradient>`
-    + `<linearGradient id='l' x1='0' x2='1' y1='0' y2='.9'><stop stop-color='#ffd36c'/><stop offset='.5' stop-color='#c98324'/><stop offset='1' stop-color='#8a5010'/></linearGradient>`
+    + `<linearGradient id='l' x1='0' x2='1' y1='0' y2='.9'><stop stop-color='#ffd36c'/><stop offset='.25' stop-color='#ffebae'/><stop offset='.54' stop-color='#c98324'/><stop offset='1' stop-color='#8a5010'/></linearGradient>`
     + `<linearGradient id='w' x1='0' x2='1' y1='.6' y2='.1'><stop stop-color='#fff' stop-opacity='.95'/><stop offset='1' stop-color='#fff' stop-opacity='.5'/></linearGradient></defs>`
     + `<g transform='translate(52 58)'>${hung ? `<ellipse cx='6' cy='8' rx='40' ry='38.500' fill='#01050f' fill-opacity='.56'/>${loop}` : ""}`
     + `${outline(shape, tri ? 32.5 : 34)} fill='#3f2318' stroke='#3f2318' stroke-width='3'/>${outline(shape, tri ? 30.8 : 32.4)} fill='url(#b)' stroke='url(#b)' stroke-width='.800'/>`

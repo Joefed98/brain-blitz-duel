@@ -155,6 +155,8 @@ export function playCargo(seed: number, level: Level, rev: number, skill: SkillL
           if (!m || (bay >= 0 && m.carry >= 0 && m.carry !== bay)) continue;
           const f = first === -2 ? act : first;
           if (goal === 9 && m.row >= 9 && m.carry < 0) continue;
+          // Easy's four rows are one ship: one with no cargo to give has nowhere to go but off the edge, so nobody boards it.
+          if (level === "easy" && m.row >= 5 && m.row <= 8 && m.carry < 0 && bridgeAt(s.timetable, s.cargo!.bays, m.col, m.drift, s.tick + (t + 1) * step) < 0) continue;
           if (m.row >= goal) {
             // Somewhere they can stand a moment longer, to think about the next one.
             let rest: Spot | null = m;

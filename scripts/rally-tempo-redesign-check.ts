@@ -33,9 +33,9 @@ import {
   rallyV16Corner,
   type RallyState,
 } from "../src/lib/arcade/rally";
-import { BEAT_REV_SONG, BEAT_SONG_STD } from "../src/lib/arcade/beatSong";
+import { BEAT_BUILD_STD, BEAT_REV_DEALT } from "../src/lib/arcade/beatSong";
 import { BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25, BEAT_STD_SPEC_V15, beatGameFor, beatStdParts } from "../src/lib/arcade/beat";
-import { RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "../src/lib/arcade/rallyAttack";
+import { RALLY_BUILD_STD, RALLY_REV_BUILD } from "../src/lib/arcade/rallyAttack";
 import { setDealPin } from "../src/lib/duel/dealEra";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
@@ -81,13 +81,13 @@ setDealPin("beatPreSong", true);
 stampSection("beat", "beatRev", BEAT_REV_STREAK25, BEAT_REV_OVERCHARGE, "beatPreRedesign");
 section("2b. The help, the reveal and practice read the new stamps");
 {
-  ok(LIVE_BANDS.rally.rev === RALLY_REV_ATTACK && LIVE_BANDS.rally.std === RALLY_ATTACK_STD, `LIVE_BANDS: Rally on rallyRev ${RALLY_REV_ATTACK} with its spec`);
-  ok(LIVE_BANDS.beat.rev === BEAT_REV_SONG && LIVE_BANDS.beat.std === BEAT_SONG_STD, `LIVE_BANDS: Tempo on beatRev ${BEAT_REV_SONG} with its spec`);
-  ok(ARCADE_STANDARD.rally.spec === RALLY_ATTACK_STD && ARCADE_STANDARD.beat.spec === BEAT_SONG_STD, "the standard entries' specs are the dealt stamps'");
+  ok(LIVE_BANDS.rally.rev === RALLY_REV_BUILD && LIVE_BANDS.rally.std === RALLY_BUILD_STD, `LIVE_BANDS: Rally on rallyRev ${RALLY_REV_BUILD} with its spec`);
+  ok(LIVE_BANDS.beat.rev === BEAT_REV_DEALT && LIVE_BANDS.beat.std === BEAT_BUILD_STD, `LIVE_BANDS: Tempo on beatRev ${BEAT_REV_DEALT} with its spec`);
+  ok(ARCADE_STANDARD.rally.spec === RALLY_BUILD_STD && ARCADE_STANDARD.beat.spec === BEAT_BUILD_STD, "the standard entries' specs are the dealt stamps'");
   ok(stdSpecMax(RALLY_STD_SPEC_V16) === 200 && stdSpecMax(BEAT_STD_SPEC_V15) === 200, `each spec's parts sum to 200 (${stdSpecMax(RALLY_STD_SPEC_V16)}, ${stdSpecMax(BEAT_STD_SPEC_V15)})`);
   ok(json(RALLY_STD_SPEC_V16.parts.map((p) => [p.key, p.max])) === json([["core", 150], ["streak", 50]]), "Rally: Points 150 + Best streak 50");
   ok(json(BEAT_STD_SPEC_V15.parts.map((p) => [p.key, p.max])) === json([["core", 120], ["fever", 25], ["gold", 15], ["double", 15], ["streak", 25]]), "Tempo: the Perfect streak 25 (was 15), accuracy 120 (was 130)");
-  ok(PRACTICE_STAMPS.rally?.includes(`rallyRev=${RALLY_REV_ATTACK}`) && PRACTICE_STAMPS.beat?.includes(`beatRev=${BEAT_REV_SONG}`), "practice deals the new stamps");
+  ok(PRACTICE_STAMPS.rally?.includes(`rallyRev=${RALLY_REV_BUILD}`) && PRACTICE_STAMPS.beat?.includes(`beatRev=${BEAT_REV_DEALT}`), "practice deals the new stamps");
 }
 
 dealSection(RALLY_REDESIGN_DEAL_PLAN);

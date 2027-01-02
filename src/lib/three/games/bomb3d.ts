@@ -129,6 +129,11 @@ class BombView implements ThreeView<BombCaseState> {
 
   private tinted(name: string, hex: string, emissive = 0): MeshStandardMaterial {
     const t = tint(this.prop(name).material, hex, emissive);
+    // The soft sheen on vinyl follows the existing light around each bend.
+    if (name === "wire") {
+      t.roughness = 0.34;
+      t.metalness = 0;
+    }
     this.tints.push(t);
     return t;
   }

@@ -39,7 +39,7 @@
  *   bun scripts/retro-overhaul-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { WAV_REV_FLEET } from "../src/lib/arcade/wavefrontFleet"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { WAV_REV_BUILD } from "../src/lib/arcade/wavefrontFleet"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { SNAKE_REV_RUSH, SNAKE_V19_BAND_CURVE } from "../src/lib/arcade/meteorRush"; // snakeRev 19 (31 Dec 2026)
 import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
@@ -117,12 +117,12 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 /* ============================ Tempo beatRev 12 ============================ */
 {
   // 1. Wiring.
-  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 3 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1, "beat: rooms deal beatRev 16, the tracks and choices, one above the redesign's beatRev 15"); // The gameplay build, 22 Dec 2026 (was BEAT_REV_LANES + 2); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 4 && BEAT_REV_LANES === BEAT_REV_FLOOR + 1 && BEAT_REV_FLOOR === BEAT_REV_STD + 1, "beat: rooms deal beatRev 17, the tracks and choices on levels of their own, two above the redesign's beatRev 15"); // The gameplay build, 22 Dec 2026 (was BEAT_REV_LANES + 2); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   pinPreRetro(true);
   ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_STD, "beat: preRetro deals beatRev 11");
   pinPreRetro(false);
-  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 3, "beat: unpinned again, rooms deal beatRev 16"); // The gameplay build, 22 Dec 2026 (was BEAT_REV_LANES + 2); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
-  ok(LIVE_BANDS.beat.rev === BEAT_REV_LANES + 3 && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 3 && ARCADE_STANDARD.beat.spec === LIVE_BANDS.beat.std && JSON.stringify(LIVE_BANDS.beat.std?.parts.map((p) => p.key)) === JSON.stringify(["core", "choices"]) && JSON.stringify(BEAT_STD_SPEC_V15.parts.map((p) => p.key)) === JSON.stringify(BEAT_STD_SPEC_V13.parts.map((p) => p.key)), "beat: the help and the reveal read beatRev 16's spec; beatRev 15 keeps beatRev 13's part names"); // The gameplay build, 22 Dec 2026 (was BEAT_REV_LANES + 2, on beatRev 15's spec); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (parts → part keys: beatRev 15 moves 10 from Accuracy to Perfect streak); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("beat") as any).beatRev === BEAT_REV_LANES + 4, "beat: unpinned again, rooms deal beatRev 17"); // The gameplay build, 22 Dec 2026 (was BEAT_REV_LANES + 2); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(LIVE_BANDS.beat.rev === BEAT_REV_LANES + 4 && LIVE_BANDS.beat.std?.rev === BEAT_REV_LANES + 4 && ARCADE_STANDARD.beat.spec === LIVE_BANDS.beat.std && JSON.stringify(LIVE_BANDS.beat.std?.parts.map((p) => p.key)) === JSON.stringify(["core", "choices"]) && JSON.stringify(BEAT_STD_SPEC_V15.parts.map((p) => p.key)) === JSON.stringify(BEAT_STD_SPEC_V13.parts.map((p) => p.key)), "beat: the help and the reveal read beatRev 16's spec; beatRev 15 keeps beatRev 13's part names"); // The gameplay build, 22 Dec 2026 (was BEAT_REV_LANES + 2, on beatRev 15's spec); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (parts → part keys: beatRev 15 moves 10 from Accuracy to Perfect streak); Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   ok(/missed note scores nothing/.test(BEAT_STD_SPEC_V12.parts[0]!.how), "beat: the help says a missed note scores nothing");
   ok(playRevOf("beat", BEAT_REV_FLOOR) === playRevOf("beat", BEAT_REV_STD), "beat: playRevOf maps beatRev 12 to beatRev 11's play");
   const g11 = beatGameFor(BEAT_REV_STD);
@@ -199,11 +199,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   const g12 = rallyGameFor(RALLY_REV_STD);
   const g13 = rallyGameFor(RALLY_REV_LIVES);
-  ok((generatePuzzle("rally") as any).rallyRev === RALLY_REV_LADDER + 3 && RALLY_REV_LADDER === RALLY_REV_LIVES + 1 && RALLY_REV_LIVES === RALLY_REV_STD + 1, "rally: rooms deal rallyRev 17, setups and finishes, one above the redesign's rallyRev 16"); // The gameplay build, 22 Dec 2026 (was RALLY_REV_LADDER + 2); Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("rally") as any).rallyRev === RALLY_REV_LADDER + 4 && RALLY_REV_LADDER === RALLY_REV_LIVES + 1 && RALLY_REV_LIVES === RALLY_REV_STD + 1, "rally: rooms deal rallyRev 18, the difficulty pass, two above the redesign's rallyRev 16"); // rallyRev 18, 2 Jan 2027 (was RALLY_REV_LADDER + 3). The gameplay build, 22 Dec 2026 (was RALLY_REV_LADDER + 2); Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   pinPreRetro(true);
   ok((generatePuzzle("rally") as any).rallyRev === RALLY_REV_STD, "rally: preRetro deals rallyRev 12");
   pinPreRetro(false);
-  ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER + 3 && LIVE_BANDS.rally.std?.rev === RALLY_REV_LADDER + 3 && ARCADE_STANDARD.rally.spec === LIVE_BANDS.rally.std && ARCADE_STANDARD.rally.specFor?.(RALLY_REV_LADDER + 1)?.rev === RALLY_REV_LADDER + 1, "rally: the help and the reveal read rallyRev 17's spec; a rallyRev 15 round keeps its own"); // The gameplay build, 22 Dec 2026 (was RALLY_REV_LADDER + 2); Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(LIVE_BANDS.rally.rev === RALLY_REV_LADDER + 4 && LIVE_BANDS.rally.std?.rev === RALLY_REV_LADDER + 4 && ARCADE_STANDARD.rally.spec === LIVE_BANDS.rally.std && ARCADE_STANDARD.rally.specFor?.(RALLY_REV_LADDER + 1)?.rev === RALLY_REV_LADDER + 1, "rally: the help and the reveal read rallyRev 18's spec; a rallyRev 15 round keeps its own"); // rallyRev 18, 2 Jan 2027 (was RALLY_REV_LADDER + 3 twice). The gameplay build, 22 Dec 2026 (was RALLY_REV_LADDER + 2); Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   ok(ARCADE_STANDARD.rally.specFor?.(RALLY_REV_STD)?.parts.length === 3 && ARCADE_STANDARD.rally.specFor?.(RALLY_REV_LIVES)?.parts.length === 4, "rally: a rallyRev 12 round keeps its three part names");
   ok(g13.runTicks <= 120 * TICKS_PER_SECOND, "rally: the run is at most 120 s");
   ok(RALLY_V13_LIVES >= 2, "rally: Normal has a life to spare");
@@ -287,12 +287,12 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Rooms deal burstRev 13 (bigger atoms, its own section below); burstRev 12's rules stay proved here on its own stamp.
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
-  ok((generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE + 3 /* burstRev 18, the gameplay build, 22 Dec 2026 (was BURST_REV_OVERCHARGE); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && BURST_REV_SMALL === BURST_REV_BIG + 1 && BURST_REV_BIG === BURST_REV_WIDE + 1 && BURST_REV_WIDE === BURST_REV_AIM + 1, "burst: rooms deal burstRev 18 (burstRev 14, 13 and 12 follow each other)");
+  ok((generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE + 4 /* burstRev 19, the difficulty pass, 2 Jan 2027 (was + 3); burstRev 18, the gameplay build, 22 Dec 2026 (was BURST_REV_OVERCHARGE); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && BURST_REV_SMALL === BURST_REV_BIG + 1 && BURST_REV_BIG === BURST_REV_WIDE + 1 && BURST_REV_WIDE === BURST_REV_AIM + 1, "burst: rooms deal burstRev 18 (burstRev 14, 13 and 12 follow each other)");
   pinPreRetro(true);
   ok((generatePuzzle("burst") as any).burstRev === BURST_REV_AIM, "burst: preRetro deals burstRev 11");
   pinPreRetro(false);
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
-  ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE + 3 /* burstRev 18, the gameplay build, 22 Dec 2026 (was BURST_REV_OVERCHARGE); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && playRevOf("burst", BURST_REV_WIDE) === playRevOf("burst", BURST_REV_AIM), "burst: LIVE_BANDS reads burstRev 18; burstRev 12 keeps burstRev 11's play");
+  ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE + 4 /* burstRev 19, the difficulty pass, 2 Jan 2027 (was + 3); burstRev 18, the gameplay build, 22 Dec 2026 (was BURST_REV_OVERCHARGE); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && playRevOf("burst", BURST_REV_WIDE) === playRevOf("burst", BURST_REV_AIM), "burst: LIVE_BANDS reads burstRev 18; burstRev 12 keeps burstRev 11's play");
   ok(/for each wave you clear quickly/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.burst)), "burst: the help says each wave cleared quickly pays"); // burstRev 18, the gameplay build, 22 Dec 2026 (was /down to 0 at three times that/, "the help says the bonus runs out at three times the quick time")
   ok(burstGameFor(BURST_REV_WIDE).runTicks <= 120 * TICKS_PER_SECOND, "burst: the run is at most 120 s");
   const q = 200;
@@ -335,11 +335,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal pinRev 8 (pinRev 7's play, the outlane saves counted) since stage 3.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's pinRev 9): this line and the help's below.
-  ok((generatePuzzle("pinball") as any).pinRev === PIN_REV_JOULZ + 6 && PIN_REV_JOULZ === PIN_REV_STD + 1, "pinball: rooms deal pinRev 13 (pinRev 7 six below it)"); // pinRev 11, the gameplay build, 22 Dec 2026 (was PIN_REV_JOULZ + 3); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok((generatePuzzle("pinball") as any).pinRev === PIN_REV_JOULZ + 7 && PIN_REV_JOULZ === PIN_REV_STD + 1, "pinball: rooms deal pinRev 14 (pinRev 7 seven below it)"); // pinRev 14, 2 Jan 2027 (was PIN_REV_JOULZ + 6). pinRev 11, the gameplay build, 22 Dec 2026 (was PIN_REV_JOULZ + 3); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   pinPreRetro(true);
   ok((generatePuzzle("pinball") as any).pinRev === PIN_REV_STD, "pinball: preRetro deals pinRev 6");
   pinPreRetro(false);
-  ok(LIVE_BANDS.pinball.rev === PIN_REV_JOULZ + 6 && ARCADE_STANDARD.pinball.spec?.rev === PIN_REV_JOULZ + 6 && playRevOf("pinball", PIN_REV_JOULZ + 3) === playRevOf("pinball", PIN_REV_STD), "pinball: the help reads pinRev 13; pinRev 10 keeps pinRev 6's play"); // pinRev 11, the gameplay build, 22 Dec 2026 (was PIN_REV_JOULZ + 3 twice); // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(LIVE_BANDS.pinball.rev === PIN_REV_JOULZ + 7 && ARCADE_STANDARD.pinball.spec?.rev === PIN_REV_JOULZ + 7 && playRevOf("pinball", PIN_REV_JOULZ + 3) === playRevOf("pinball", PIN_REV_STD), "pinball: the help reads pinRev 14; pinRev 10 keeps pinRev 6's play"); // pinRev 14, 2 Jan 2027 (was PIN_REV_JOULZ + 6 twice). pinRev 11, the gameplay build, 22 Dec 2026 (was PIN_REV_JOULZ + 3 twice); // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   ok(pinballGameForAny(PIN_REV_JOULZ).runTicks <= 120 * TICKS_PER_SECOND, "pinball: the run is at most 120 s");
   const spec = GAME_BY_TYPE.get("pinball" as never)!;
   const play = (rev: number, seed: number, events: any[]) => {
@@ -580,11 +580,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 /* ============================ Breaker brkRev 12 ============================ */
 {
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's brkRev 13): this line and the help's below.
-  ok((generatePuzzle("breaker") as any).brkRev === BRK_REV_CLEAR + 5 && BRK_REV_CLEAR === BRK_REV_STD + 1, "breaker: rooms deal brkRev 17 (brkRev 12 five below it)"); // 26 Dec 2026 (the last launch; was + 4) // Changed under Joe's rule of 24 Dec 2026 (brkRev 16 is dealt; was + 2) // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
+  ok((generatePuzzle("breaker") as any).brkRev === BRK_REV_CLEAR + 6 && BRK_REV_CLEAR === BRK_REV_STD + 1, "breaker: rooms deal brkRev 18 (brkRev 12 six below it)"); // 2 Jan 2027 (the difficulty pass; was + 5) // // 26 Dec 2026 (the last launch; was + 4) // Changed under Joe's rule of 24 Dec 2026 (brkRev 16 is dealt; was + 2) // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
   pinPreRetro(true);
   ok((generatePuzzle("breaker") as any).brkRev === BRK_REV_STD, "breaker: preRetro deals brkRev 11");
   pinPreRetro(false);
-  ok(LIVE_BANDS.breaker.rev === BRK_REV_CLEAR + 5, "breaker: the help reads brkRev 17"); // 26 Dec 2026 (the last launch; was + 4) // Changed under Joe's rule of 24 Dec 2026 (was + 2) // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
+  ok(LIVE_BANDS.breaker.rev === BRK_REV_CLEAR + 6, "breaker: the help reads brkRev 18"); // 2 Jan 2027 (the difficulty pass; was + 5) // // 26 Dec 2026 (the last launch; was + 4) // Changed under Joe's rule of 24 Dec 2026 (was + 2) // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
   // The stage's arena and its tap mapping read the stamp's world (brkRev 12 plays brkRev 11's 420 × 784 court).
   ok(breakerWorldWFor(BRK_REV_CLEAR) === breakerWorldWFor(BRK_REV_STD) && breakerWorldHFor(BRK_REV_CLEAR) === breakerWorldHFor(BRK_REV_STD) && breakerWorldWFor(BRK_REV_CLEAR) === 420, "breaker: brkRev 12's arena is brkRev 11's 420 × 784 world");
   ok(/multi-ball/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.breaker)) && /9 rows/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.breaker)), "breaker: the help describes the 9-row wall and the multi-ball");
@@ -636,11 +636,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal wavRev 15 (wavRev 14 with larger hit cells) since stage 3; 14 stays proved here on its own stamp.
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16, the wider formation): rooms deal wavRev 16.
-  ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_FLEET /* Changed under Joe's rule of 24 Dec 2026 (wavRev 19 is dealt; was WAV_REV_OVERCHARGE) */ /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && WAV_REV_CHARGE === WAV_REV_KEEP + 1, "wavefront: rooms deal wavRev 19 (wavRev 14 one above wavRev 13)");
+  ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_BUILD /* Changed under Joe's rule of 24 Dec 2026 (wavRev 19 is dealt; was WAV_REV_OVERCHARGE) */ /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && WAV_REV_CHARGE === WAV_REV_KEEP + 1, "wavefront: rooms deal wavRev 20 (wavRev 14 one above wavRev 13)");
   pinPreRetro(true);
   ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_KEEP, "wavefront: preRetro deals wavRev 13");
   pinPreRetro(false);
-  ok(LIVE_BANDS.wavefront.rev === WAV_REV_FLEET, "wavefront: the help reads wavRev 19"); /* Changed under Joe's rule of 24 Dec 2026 (was WAV_REV_OVERCHARGE) */ /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16)
+  ok(LIVE_BANDS.wavefront.rev === WAV_REV_BUILD, "wavefront: the help reads wavRev 20"); /* Changed under Joe's rule of 24 Dec 2026 (was WAV_REV_OVERCHARGE) */ /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16)
   ok(/heavy blast/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.wavefront)), "wavefront: the intro and help teach the charged shot");
   const g13 = wavefrontGameFor(WAV_REV_KEEP);
   const g14 = wavefrontGameFor(WAV_REV_CHARGE);

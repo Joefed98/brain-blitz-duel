@@ -120,6 +120,8 @@ export interface DownhillRaceLevel {
   village: number;
   /** How much of its place a gate may be dealt off (1/100). */
   loose: number;
+  /** downhillRev 6: the way round the trees: how many gates, and how far from the middle the near and the far ones stand (on downhillRev 5 two fewer than the chute's, at 105 and 168). */
+  round?: readonly [number, number, number];
 }
 
 export const DOWNHILL_LEVELS_V5: Readonly<Record<Level, DownhillRaceLevel>> = {
@@ -128,6 +130,19 @@ export const DOWNHILL_LEVELS_V5: Readonly<Record<Level, DownhillRaceLevel>> = {
   hard: { steep: 1095, wide: [7, 430, 80, 38], chute: [6, 400, 53, 32], slalom: [13, 147, 23, 22], rollHalf: 33, roundHalf: 40, lip: [160, 200], village: 2500, loose: 14 },
   expert: { steep: 1150, wide: [7, 415, 84, 36], chute: [6, 380, 55, 31], slalom: [13, 140, 24, 21], rollHalf: 30, roundHalf: 36, lip: [170, 215], village: 1900, loose: 16 },
 };
+
+/**
+ * downhillRev 6 (2 Jan 2027): the same skis on mountains that ask for more level by level: longer, with more gates, set closer, wider
+ * across and narrower, and on Hard and Expert more of them round the trees. On downhillRev 5 a harder mountain was steeper, which made him
+ * faster, and shorter, which took the harder course back again, so every level came out the same.
+ */
+export const DOWNHILL_LEVELS_V6: Readonly<Record<Level, DownhillRaceLevel>> = {
+  easy: { steep: 1040, wide: [7, 480, 62, 48], chute: [5, 450, 46, 41], slalom: [12, 178, 20, 27], rollHalf: 42, roundHalf: 48, lip: [130, 160], village: 3500, loose: 10 },
+  normal: { steep: 1060, wide: [10, 498, 68, 41], chute: [5, 437, 47, 39], slalom: [14, 166, 18, 25], rollHalf: 35, roundHalf: 42, lip: [155, 190], village: 2600, loose: 13 },
+  hard: { steep: 1070, wide: [11, 495, 70, 39], chute: [5, 435, 48, 38], slalom: [17, 160, 18, 24], rollHalf: 32, roundHalf: 36, lip: [160, 200], village: 2400, loose: 14, round: [6, 95, 180] },
+  expert: { steep: 1090, wide: [14, 485, 73, 38], chute: [6, 425, 49, 37], slalom: [17, 159, 18, 24], rollHalf: 30, roundHalf: 33, lip: [170, 215], village: 1700, loose: 16, round: [7, 90, 187] },
+};
+export const downhillRaceLevel = (level: Level, rev = 5): DownhillRaceLevel => (rev >= 6 ? DOWNHILL_LEVELS_V6 : DOWNHILL_LEVELS_V5)[level];
 
 /* ================================ The deal ================================ */
 
@@ -194,8 +209,8 @@ export const DR_LIP_BEFORE = 160;
 export const DR_LIP_AFTER = 320;
 
 /** The whole mountain, from the seed and the level alone. The hut opens it and the village ends it; the four parts between come in a dealt order, each mirrored or not and every gate dealt off its place. */
-export function downhillRaceDeal(seed: number, levelName: Level): DownhillRacePlan & { rng: number } {
-  const lv = DOWNHILL_LEVELS_V5[levelName];
+export function downhillRaceDeal(seed: number, levelName: Level, rev = 5): DownhillRacePlan & { rng: number } {
+  const lv = downhillRaceLevel(levelName, rev);
   let rng = (seed ^ 0x5d5e) | 0;
   const below = (n: number): number => {
     const r = rngBelow(rng, n);
@@ -268,8 +283,8 @@ export function downhillRaceDeal(seed: number, levelName: Level): DownhillRacePl
         const mid = 75;
         // The chute: swung gates down the narrow side; the way round: fewer, wider and further.
         swing(i, top, 420, lv.chute, -flip * mid, { way: 1 }, 0);
-        const rounds = lv.chute[0] - 2;
-        for (let n = 0; n < rounds; n++) gates.push({ x: MID + px(flip * (n % 2 ? between(160, 175) : between(95, 115))), y: top + px(500 + Math.trunc(((last - 500) * n) / (rounds - 1)) + between(-20, 20)), hw: px(lv.roundHalf), part: i, way: 2 });
+        const [rounds, near, far] = lv.round ?? [lv.chute[0] - 2, 105, 168];
+        for (let n = 0; n < rounds; n++) gates.push({ x: MID + px(flip * (n % 2 ? between(far - 8, far + 7) : between(near - 10, near + 10))), y: top + px(500 + Math.trunc(((last - 500) * n) / (rounds - 1)) + between(-20, 20)), hw: px(lv.roundHalf), part: i, way: 2 });
         // The chute's inner poles stand clear of the trees' net.
         const trees = MID + px(flip * 26), clear = px(17) + 8;
         for (const g of gates.slice(first)) if (g.way === 1 && (g.x - trees) * -flip < g.hw + clear) g.x = trees - flip * (g.hw + clear);

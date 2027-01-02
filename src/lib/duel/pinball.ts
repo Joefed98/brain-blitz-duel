@@ -15,7 +15,7 @@ import {
   PIN_CHECKPOINT_INTERVAL,
   PIN_INPUT_RANGES,
   PIN_RUN_TICKS,
-  PIN_V5_RUN_TICKS,
+  PIN_BUILD_RUN_TICKS,
   type PinCheckpoint,
   type PinState,
 } from "@/lib/arcade/pinball";
@@ -49,7 +49,7 @@ export function decodePinballRun(raw: string): PinballRun {
   const checkpoints = checkpointPart
     .split(",")
     .filter(Boolean)
-    .slice(0, Math.ceil(PIN_V5_RUN_TICKS / PIN_CHECKPOINT_INTERVAL))
+    .slice(0, Math.ceil(PIN_BUILD_RUN_TICKS / PIN_CHECKPOINT_INTERVAL))
     .map((encoded) => encoded.split(":").map((part) => Number.parseInt(part, 10)))
     .filter((values) => values.length === CHECKPOINT_FIELDS.length && values.every(Number.isInteger))
     .map((values) => {
@@ -104,7 +104,7 @@ export interface PinballResult {
 export function replayPinballRun(seed: number, raw: string, rev?: number | null, level?: Level | null): PinballResult {
   const game = pinballGameForAny(rev, level);
   const run = decodePinballRun(raw);
-  // The run's own length: 60 s, or 90 s on pinRev 5 (game.runTicks).
+  // The run's own length: 60 s, 90 s on pinRev 5 to 13, 115 s on pinRev 14 (game.runTicks).
   const runTicks = game.runTicks;
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, runTicks) : 0;
   const clientLag = endTick > 0 && endTick < runTicks;

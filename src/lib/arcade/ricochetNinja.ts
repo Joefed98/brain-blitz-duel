@@ -329,17 +329,16 @@ export function ninjaBoxD2(x: number, ypx: number, px: number, py: number, b: Ni
 }
 
 /** True when the ninja's body box at (x, ypx), grown by `slack`, overlaps this katana's blade. */
-export function katanaTouches(k: NinjaKatana, x: number, ypx: number, slack = 0, b: NinjaBody = NINJA_BODY): boolean {
-  const x0 = k.wall === 0 ? NINJA_WALL_L : NINJA_WALL_R - KATANA_LEN;
-  const x1 = k.wall === 0 ? NINJA_WALL_L + KATANA_LEN : NINJA_WALL_R;
-  return x + b.hw + slack > x0 && x - b.hw - slack < x1 && ypx + b.hh + slack > k.y - KATANA_HALF && ypx - b.hh - slack < k.y + KATANA_HALF;
+export function katanaTouches(k: NinjaKatana, x: number, ypx: number, slack = 0, b: NinjaBody = NINJA_BODY, len = KATANA_LEN, half = KATANA_HALF): boolean {
+  const x0 = k.wall === 0 ? NINJA_WALL_L : NINJA_WALL_R - len;
+  const x1 = k.wall === 0 ? NINJA_WALL_L + len : NINJA_WALL_R;
+  return x + b.hw + slack > x0 && x - b.hw - slack < x1 && ypx + b.hh + slack > k.y - half && ypx - b.hh - slack < k.y + half;
 }
 
-const SHURIKEN_HIT = SHURIKEN_R - 1;
-export function shurikenTouches(sh: NinjaShuriken, tick: number, x: number, ypx: number, slack = 0, b: NinjaBody = NINJA_BODY): boolean {
+export function shurikenTouches(sh: NinjaShuriken, tick: number, x: number, ypx: number, slack = 0, b: NinjaBody = NINJA_BODY, star = SHURIKEN_R): boolean {
   if (Math.abs(ypx - sh.y0 - (sh.dy >> 1)) > Math.abs(sh.dy) + 80) return false;
   const p = shurikenAt(sh, tick);
-  const r = SHURIKEN_HIT + slack;
+  const r = star - 1 + slack;
   return ninjaBoxD2(x, ypx, p.x, p.y, b) < r * r;
 }
 
@@ -933,9 +932,27 @@ export const MOON_REV_RACE = 9;
 export const MOON_REV_HERO = 10;
 /** ricoRev 11 (30 Dec 2026): a second jump that kicks and flips, and a tap a moment early that still leaps (moonRace.ts). */
 export const MOON_REV_FLIP = 11;
+/**
+ * ricoRev 12 (2 Jan 2027; docs/arcade-standard/ricochet.md "ricoRev 12"): the Captain, the blades, the throwing stars, the sky
+ * lantern and the hanging ledge at their signed sizes, in a 90 second race up a taller tower that gets busier on the way.
+ */
+export const MOON_REV_TALL = 12;
 export const MOON_HERO_HW = 22;
 export const MOON_HERO_HH = NINJA_HH;
 export const MOON_HERO_BODY: NinjaBody = makeBody(MOON_HERO_HW, MOON_HERO_HH);
+/** ricoRev 12's box, 70 x 72: the signed Captain braced on the wall, 82 px tall and 80 px out from it at 390 px wide. */
+export const MOON_TALL_BODY: NinjaBody = makeBody(35, 36);
+/** What else stands in the shaft, px: a blade's reach and half thickness, a star's radius, a sky lantern's, a ledge's half width. */
+export interface MoonSizes {
+  blade: number;
+  bladeHalf: number;
+  star: number;
+  sky: number;
+  ledge: number;
+}
+const MOON_SIZES: MoonSizes = { blade: KATANA_LEN, bladeHalf: KATANA_HALF, star: SHURIKEN_R, sky: 14, ledge: 9 };
+const MOON_TALL_SIZES: MoonSizes = { blade: 61, bladeHalf: 5, star: 15, sky: 25, ledge: 17 };
+export const moonSizesOf = (rev: number | null | undefined): MoonSizes => ((rev ?? 0) >= MOON_REV_TALL ? MOON_TALL_SIZES : MOON_SIZES);
 export function moonHasVines(rev: number | null | undefined): rev is 7 | 8 {
   return rev === 7 || rev === MOON_GESTURE_REV;
 }
@@ -943,6 +960,7 @@ export function moonHasVines(rev: number | null | undefined): rev is 7 | 8 {
 /** Both vine stamps use the original 26 × 52 body. */
 export function ninjaBodyFor(rev: number | null | undefined): NinjaBody {
   const r = rev ?? 0;
+  if (r >= MOON_REV_TALL) return MOON_TALL_BODY;
   if (r >= MOON_REV_HERO) return MOON_HERO_BODY;
   return moonHasVines(r) || r === MOON_REV_RACE ? NINJA_BODY : r >= MOON_MID_REV ? MOON_MID_BODY : r >= MOON_BIG_REV ? MOON_BIG_BODY : NINJA_BODY;
 }
@@ -1051,7 +1069,7 @@ export function moonStdSpecFor(rev: number | null | undefined, level: MoonLevel 
 }
 /** How far (px) below a ridden lantern's centre the ninja hangs on this stamp (display; MOON_RIDE_HANG on rev 3). */
 export function moonRideHang(rev: number | null | undefined): number {
-  return MOON_SKY_R + ninjaBodyFor(rev).hh - 4;
+  return moonSizesOf(rev).sky + ninjaBodyFor(rev).hh - 4;
 }
 
 export interface MoonLedge {
@@ -1086,8 +1104,8 @@ export function moonSkyAt(l: MoonSky, tick: number): NinjaPoint | null {
 }
 
 /** The x the ninja clings at on a ledge's side: side 0 its left face (heading right), 1 its right face. */
-export function moonLedgeX(l: MoonLedge, side: number, b: NinjaBody = NINJA_BODY): number {
-  return side === 0 ? l.x - MOON_LEDGE_HW - b.hw : l.x + MOON_LEDGE_HW + b.hw;
+export function moonLedgeX(l: MoonLedge, side: number, b: NinjaBody = NINJA_BODY, hw = MOON_LEDGE_HW): number {
+  return side === 0 ? l.x - hw - b.hw : l.x + hw + b.hw;
 }
 
 /** The sideways ticks a leap of this many px takes (a wall-to-wall leap NINJA_LEAP_TICKS, for this body's gap). */
@@ -1134,6 +1152,8 @@ export interface MoonRaceFields {
   back: number[];
   /** The summit (1/256 px, the climber's centre). */
   top: number;
+  /** ricoRev 12: the crouch the leap in the air left from, which his second jump has too. */
+  from?: number;
 }
 export type MoonState = NinjaState & MoonFields & OcFields & { tower: NinjaTower & { ledges: MoonLedge[]; sky: MoonSky[] } };
 

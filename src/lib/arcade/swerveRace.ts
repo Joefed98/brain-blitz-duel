@@ -29,8 +29,10 @@ import {
 
 /** The race as first built (31 Dec 2026), and everything from it on. */
 export const SWERVE_REV_RACE = 6;
-/** The race made readable and tuned again (2 Jan 2027): the stamp rooms deal. */
+/** The race made readable and tuned again (2 Jan 2027). */
 export const SWERVE_REV_SIGHT = 7;
+/** The same race on levels that really differ (2 Jan 2027): the stamp rooms deal. */
+export const SWERVE_REV_LEVELS = 8;
 export const SVR_RUN_TICKS = 5400;
 export const SVR_CHECKPOINT_INTERVAL = 60;
 /** The stick's reach in the log: whole steps either side of the middle. */
@@ -284,7 +286,7 @@ export interface SvrState {
 }
 
 export const isSvrState = (s: unknown): s is SvrState =>
-  !!s && ((s as SvrState).svr === 6 || (s as SvrState).svr === 7);
+  !!s && ((s as SvrState).svr === 6 || (s as SvrState).svr === 7 || (s as SvrState).svr === 8);
 export const svrLen = (x: number, y: number, z: number): number => isqrt(x * x + y * y + z * z);
 
 /** How far along a leg of a way a point is, and how far off it (1/256 m). */
@@ -1042,10 +1044,10 @@ const secs = (ticks: number): string => {
   const t = Math.floor(ticks / 6);
   return `${Math.floor(t / 10)}.${t % 10} s`;
 };
-/** The race on the arcade scoring standard (arcadeStandard.ts): two parts, 200. swerveRev 6 and 7 score alike; the stamp named is the dealt one. */
+/** The race on the arcade scoring standard (arcadeStandard.ts): two parts, 200. swerveRev 6, 7 and 8 score alike; the stamp named is the dealt one. */
 export const SVR_STD_SPEC: StdSpec = {
   field: "swerveRev",
-  rev: SWERVE_REV_SIGHT,
+  rev: SWERVE_REV_LEVELS,
   parts: [
     {
       key: "core",

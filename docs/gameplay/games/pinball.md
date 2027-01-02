@@ -18,6 +18,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · 90 seconds. Keep the physical table, independent flippers, skill launch (a plunger since 23 December, not a timed meter), letters, bumpers, slingshots, spinner, drops, ramps, locks, ball saves, outlane recoveries and three-ball 20-second multiball. Avoid unrestricted incidental farming.
 
+**Changed** · 2 January 2027, `pinRev` 14 · 115 seconds and three balls at every level, a 30-second multiball, and a ball save at every level (the agreed page above says 90 and 20 seconds). What the ball strikes by itself pays less; called ramps and combinations pay 15 each in all, multiball 25, one jackpot 15, and a new ball bonus pays 45 when the run ends with no ball lost (40 with one lost, 15 with two). A ball can no longer bounce on one bumper for ever. Numbers: `docs/arcade-standard/pinball.md`.
+
 ## Table
 
 **Agreed** · 22 December 2026 · A taller table that fills the play box from top to bottom at full width on a 390 × 844 phone, so the ball travels further and there is more time to aim. Every feature, rule and score stays as above. The extra length goes in the middle, between the slingshots and the drops and bumpers. The eight objective lamps are lit inserts on the table, with nothing above it.

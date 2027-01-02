@@ -18,7 +18,7 @@
  * three, 12 for four); a low stack at the buzzer up to 20 (full with the highest block in the bottom 4 rows, 0 from
  * row 10 up, a straight line between). Any run that played scores at least 1; no input scores 0.
  */
-import { BLOCKFALL6_LEVELS, BLOCKFALL_LEVELS, BLOCKFALL_LEVELS_V3, withRetroLevel, type BlockfallLv, type Blockzone6Lv } from "./retroLevels";
+import { BLOCKFALL6_LEVELS, BLOCKFALL7_LEVELS, BLOCKFALL_LEVELS, BLOCKFALL_LEVELS_V3, withRetroLevel, type BlockfallLv, type Blockzone6Lv } from "./retroLevels";
 import type { Level } from "@/lib/levels/levels";
 import { clampInt, inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
@@ -275,7 +275,7 @@ export function bfInit(seed: number): BfState {
 
 /** Locks the piece where it is, clears full rows and brings in the next piece. */
 function lockPiece(s: BfState): BfState {
-  if (s.rev === BLOCKFALL_REV_CASCADE) return cascadeLock(s);
+  if (bfCascades(s.rev)) return cascadeLock(s);
   const board = s.board.slice();
   const p = s.piece;
   let above = true;
@@ -362,7 +362,7 @@ export function bfApply(s: BfState, ev: Pick<ArcadeInputEvent, "k" | "a">): BfSt
 
 function step(state: BfState, input: ArcadeInputEvent | null): BfState {
   if (state.rev === BLOCKFALL_REV_ZONE) return stepZone(state, input);
-  if (state.rev === BLOCKFALL_REV_CASCADE) return stepCascade(state, input);
+  if (bfCascades(state.rev)) return stepCascade(state, input);
   if (state.ended) return state;
   let s: BfState = { ...state, tick: state.tick + 1 };
   if (input && input.k >= BF_INPUT_MOVE && input.k <= BF_INPUT_DOWN) {
@@ -391,7 +391,7 @@ function step(state: BfState, input: ArcadeInputEvent | null): BfState {
 export function blockfallStdParts(state: BfState): StdPart[] | null {
   if (!state || !state.std) return null;
   if (state.rev === BLOCKFALL_REV_ZONE) return zoneStdParts(state);
-  if (state.rev === BLOCKFALL_REV_CASCADE) return [stdPart(BF_CASCADE_SPEC, "core", state.pts ?? 0, `${state.lines} rows, ${state.chained ?? 0} by cascade`)];
+  if (bfCascades(state.rev)) return [stdPart(state.rev === BLOCKFALL_REV_LADDER ? BF_LADDER_SPEC : BF_CASCADE_SPEC, "core", stdLine(BF6_CORE_MAX, state.pts ?? 0, bfFullPoints(state)), `${state.lines} rows, ${state.chained ?? 0} by cascade`)];
   const multi = bfMultiPoints(state);
   const clears = state.doubles + state.triples + state.quads;
   // A topped-out stack has reached the hidden rows: no low-stack points.
@@ -432,7 +432,7 @@ export function bfCheckpoint(state: BfState): BfCheckpoint {
   if (state.oc) flat.push(state.oc.from, state.ocExtra ?? 0);
   if (state.backToBack !== undefined) flat.push(state.lastMulti ?? 0, state.backToBack);
   // blockfallRev 6: the points, the cascade rows and the chain in progress.
-  if (state.rev === BLOCKFALL_REV_CASCADE) {
+  if (bfCascades(state.rev)) {
     const c = state.chain;
     flat.push(state.soft ?? 0, state.lock, state.resets, state.fall, state.held, state.pts ?? 0, state.chained ?? 0);
     if (c) flat.push(c.phase, c.wait, c.link, c.placed, ...c.rows, ...c.groups);
@@ -462,7 +462,7 @@ export function blockfallGameFor(rev?: number | null, level?: Level | null): Arc
   // D5's ladder (23 Nov 2026): blockfallRev 3, Blockzone's play on its level deals' own table (BLOCKFALL_LEVELS_V3);
   // blockfallRev 2 keeps its table (BLOCKFALL_LEVELS), so its stored level rounds replay as before.
   if ((rev ?? 1) < BLOCKFALL_REV_ZONE) return blockfallGame;
-  if (rev === BLOCKFALL_REV_CASCADE) return cascadeGameFor(level);
+  if (bfCascades(rev)) return cascadeGameFor(level, rev!);
   // blockfallRev 4 (Overcharge, stage 12 O1): blockfallRev 2's Normal and blockfallRev 3's levels with one seeded window.
   if (rev === BLOCKFALL_REV_CHAIN) {
     const base = blockfallOverchargeFor(level);
@@ -521,7 +521,7 @@ export const BF_ZONE_STD_SPEC: StdSpec = {
 };
 
 /** Blockzone's clock and gravity steps: blockfallRev 2's (3 to 5 play on it) and blockfallRev 6's. */
-const isZone = (rev: number | null | undefined): boolean => rev === BLOCKFALL_REV_ZONE || rev === BLOCKFALL_REV_CASCADE;
+const isZone = (rev: number | null | undefined): boolean => rev === BLOCKFALL_REV_ZONE || bfCascades(rev);
 
 /** The gravity step on a tick, by stamp. */
 export function bfLevelFor(tick: number, rev: number | null | undefined): number {
@@ -685,6 +685,12 @@ export const BF_CHAIN_SPEC: StdSpec = {
  *   resolves in full first) or a blocked entry.
  */
 export const BLOCKFALL_REV_CASCADE = 6;
+/** blockfallRev 7 (2 Jan 2027): blockfallRev 6's play on its own levels (BLOCKFALL7_LEVELS) and row points. */
+export const BLOCKFALL_REV_LADDER = 7;
+/** The stamp rooms deal. */
+export const BLOCKFALL_REV_DEALT = BLOCKFALL_REV_LADDER;
+/** True on the cascade stamps, blockfallRev 6 and 7. */
+export const bfCascades = (rev: number | null | undefined): boolean => rev === BLOCKFALL_REV_CASCADE || rev === BLOCKFALL_REV_LADDER;
 export const BF6_CORE_MAX = 200;
 /** A placement's own rows cleared at once pay this (index = rows). */
 export const BF6_ROW_POINTS = [0, 3, 7, 12, 18] as const;
@@ -692,6 +698,8 @@ export const BF6_ROW_POINTS = [0, 3, 7, 12, 18] as const;
 export const BF6_CHAIN_ROW = 3;
 export const BF6_CHAIN_EXTRA = 1;
 export const BF6_EXTRA_CAP = 15;
+/** blockfallRev 7, Easy: the two stepped shapes of every bag come as a square and a bar. */
+const BF7_PLAIN = [0, 1, 2, 1, 0, 5, 6] as const;
 /** Trial: ticks the full rows show before they go, and ticks a row the loose groups fall. */
 export const BF6_CLEAR_TICKS = 10;
 export const BF6_FALL_TICKS = 2;
@@ -703,6 +711,18 @@ export const BF_CASCADE_SPEC: StdSpec = {
   rev: BLOCKFALL_REV_CASCADE,
   parts: [
     { key: "core", label: "Rows", max: BF6_CORE_MAX, of: BF6_CORE_MAX, item: "point", how: `one placement clearing 1, 2, 3 or 4 rows earns 3, 7, 12 or 18; every row a cascade clears earns 3, and 1 more for the first ${BF6_EXTRA_CAP}` },
+  ],
+};
+
+/** The row points that make 200: blockfallRev 6 counts to 200 itself, blockfallRev 7 to its level's own figure. */
+export const bfFullPoints = (s: Pick<BfState, "lv6">): number => s.lv6?.full ?? BF6_CORE_MAX;
+
+/** blockfallRev 7: the same one part and the same points a row, all of it at the level's own figure. */
+export const BF_LADDER_SPEC: StdSpec = {
+  field: "blockfallRev",
+  rev: BLOCKFALL_REV_LADDER,
+  parts: [
+    { key: "core", label: "Rows", max: BF6_CORE_MAX, of: BLOCKFALL7_LEVELS.normal.full!, item: "point", how: `one placement clearing 1, 2, 3 or 4 rows earns 3, 7, 12 or 18 points; every row a cascade clears earns 3, and 1 more for the first ${BF6_EXTRA_CAP}; ${BLOCKFALL7_LEVELS.normal.full} points fill it` },
   ],
 };
 
@@ -867,7 +887,7 @@ function cascadeLock(s: BfState): BfState {
 
 function cascadeNext(s: BfState): BfState {
   const t = takeNext(s);
-  return spawn({ ...s, queue: t.queue, rng: t.rng, chain: null }, t.shape);
+  return spawn({ ...s, queue: s.lv6?.plain ? t.queue.map((q) => BF7_PLAIN[q]!) : t.queue, rng: t.rng, chain: null }, t.shape);
 }
 
 /** One step of the chain: its rows go, its loose groups fall a row, or it is over. */
@@ -881,7 +901,7 @@ function chainStep(s: BfState): BfState {
   if (drop) return { ...s, board: drop.board, chain: { ...c, wait: 0, groups: drop.groups } };
   const rows = bf6FullRows(s.board);
   if (rows.length) return { ...countRows(s, rows, 1), chain: { ...c, phase: 1, wait: 0, rows, link: 1, groups: [] } };
-  if ((s.pts ?? 0) >= BF6_CORE_MAX) return { ...s, chain: null, ended: 1, endTick: c.placed };
+  if ((s.pts ?? 0) >= bfFullPoints(s)) return { ...s, chain: null, ended: 1, endTick: c.placed };
   return cascadeNext(s);
 }
 
@@ -929,22 +949,27 @@ function stepCascade(state: BfState, input: ArcadeInputEvent | null): BfState {
 
 /** Ticks a row at a gravity step, for a state's level. */
 export function bf6Gravity(s: Pick<BfState, "lv6">, step: number): number {
+  if (s.lv6?.fall) return s.lv6.fall[step]!;
   return Math.max(1, Math.round((BF_ZONE_GRAVITY[step]! * (s.lv6 ?? BLOCKFALL6_LEVELS.normal).gravityPct) / 100));
 }
 
-export function bf6Init(seed: number, level?: Level | null): BfState {
-  const lv6 = BLOCKFALL6_LEVELS[level ?? "normal"];
-  return { ...bfInit(seed), rev: BLOCKFALL_REV_CASCADE, soft: 0, lv6, board: bf6StartBoard(seed | 0, lv6), pts: 0, chained: 0, chain: null };
+export function bf6Init(seed: number, level?: Level | null, rev: number = BLOCKFALL_REV_CASCADE): BfState {
+  const lv6 = (rev === BLOCKFALL_REV_LADDER ? BLOCKFALL7_LEVELS : BLOCKFALL6_LEVELS)[level ?? "normal"];
+  const first = bfInit(seed);
+  // Mapping twice changes nothing, so a queue can go through it again at every new bag.
+  const plain = lv6.plain ? { ...first, queue: first.queue.map((q) => BF7_PLAIN[q]!) } : first;
+  const start = lv6.plain && plain.piece.shape !== BF7_PLAIN[plain.piece.shape] ? spawn(plain, BF7_PLAIN[plain.piece.shape]!) : plain;
+  return { ...start, rev, soft: 0, lv6, board: bf6StartBoard(seed | 0, lv6), pts: 0, chained: 0, chain: null };
 }
 
 const cascadeByLevel = new Map<string, ArcadeGame<BfState, ArcadeInputEvent | null>>();
-function cascadeGameFor(level?: Level | null): ArcadeGame<BfState, ArcadeInputEvent | null> {
-  const key = level ?? "normal";
+function cascadeGameFor(level?: Level | null, rev: number = BLOCKFALL_REV_CASCADE): ArcadeGame<BfState, ArcadeInputEvent | null> {
+  const key = `${rev}:${level ?? "normal"}`;
   let game = cascadeByLevel.get(key);
   if (!game) {
     game = {
       ...blockzoneGame,
-      init: (seed) => bf6Init(seed, level),
+      init: (seed) => bf6Init(seed, level, rev),
       inputRanges: [
         inputRange(BF_INPUT_MOVE, [-(BF_W - 1), BF_W - 1]),
         inputRange(BF_INPUT_TURN, [-1, 1]),

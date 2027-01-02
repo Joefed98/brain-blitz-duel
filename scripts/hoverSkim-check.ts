@@ -23,7 +23,8 @@ import {
 } from "../src/lib/arcade/hoverSkim";
 import type { HkCourse, HkSolid } from "../src/lib/arcade/hoverSkimCourse";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
+import { HOVER_SKIM_LEVELS_V18 } from "../src/lib/arcade/retroLevels";
 import { generateHover } from "../src/lib/duel/hover.server";
 import { hover17Deal, HOVER17_DEALS } from "../src/lib/duel/hoverDealV17.server";
 import { encodeHoverSkimRun, replayHoverSkimRun } from "../src/lib/duel/hoverSkim";
@@ -31,6 +32,9 @@ import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { hkPlay, type HkFlight } from "./hoverSkim-players";
 import { hoverSkimProofRun, hoverSkimProofs } from "./hoverSkim-proof";
+
+// Since 2 Jan 2027 rooms deal hoverRev 18 (hover-levels-check); this check keeps hoverRev 17, dealt under its pin.
+setDealPin("hoverPreLevels", true);
 
 const DEAL_SIZE = 120;
 const FP = 256;
@@ -116,7 +120,7 @@ for (const level of LEVELS) {
   ok(whole, `${level}: every size a whole number`);
   ok(clear, `${level}: a way through everywhere`);
   ok(all.filter((c) => c.parts.some((p) => p.ways.length === 3)).length > DEAL_SIZE * 0.9, `${level}: three ways through somewhere in nearly every course`);
-  if (level !== "normal") ok(JSON.stringify(GAME_LEVELS["hover"]!.levels[level]!.settings) === JSON.stringify(lv), `${level}: the registry's settings are the sim's`);
+  if (level !== "normal") ok(JSON.stringify(GAME_LEVELS["hover"]!.levels[level]!.settings) === JSON.stringify(HOVER_SKIM_LEVELS_V18[level]), `${level}: the registry's settings are hoverRev 18's, the race dealt now`); // Changed 2 Jan 2027 (routine consequence of hoverRev 18)
 }
 
 /* The rest on Normal, in open air made for the purpose. */

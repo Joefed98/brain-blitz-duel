@@ -9,11 +9,11 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
-import { FC_V8_TABLE, fcV8Spec } from "../src/lib/arcade/cards/freecell";
-import { mahjongBridgeSpec, MAHJONG_REV_TWO, MAHJONG_TWO_RULES, MAHJONG_TWO_SECONDS, MAHJONG_TWO_TILES } from "../src/lib/arcade/mahjong";
-import { SUMMIT_DRAWS, SUMMIT_SECONDS, SUMMIT_STD_SPEC } from "../src/lib/arcade/cards/tripeaks";
+import { FC_V9_TABLE, fcV9Spec } from "../src/lib/arcade/cards/freecell";
+import { mahjongBridgeSpec, MAHJONG_CLOCKS, MAHJONG_REV_CLOCKS, MAHJONG_TWO_RULES, MAHJONG_TWO_TILES } from "../src/lib/arcade/mahjong";
+import { SUMMIT_DRAWS, SUMMIT9_SECONDS, SUMMIT9_STD_SPEC } from "../src/lib/arcade/cards/tripeaks";
 import { FH_TURNS } from "../src/lib/arcade/cards/fiveHands";
-import { FH_DRAFT_SECONDS, FH_STD_SPEC_V5 } from "../src/lib/arcade/cards/fiveHandsDraft";
+import { FH_DRAFT_SECONDS, FH_STD_SPEC_V6 } from "../src/lib/arcade/cards/fiveHandsDraft";
 import { PY_LEVEL_RULES_V4, PY_REV_ROWS, pyCardsIn, pyLevelSpec } from "../src/lib/arcade/cards/pyramid";
 
 const OUT = "src/lib/levels/cardLevelText.data.ts";
@@ -26,7 +26,7 @@ const hintLine = (cost: number, limit: number, idle: boolean) =>
 
 const text: Record<string, Record<L, Text>> = { freecell: {} as Record<L, Text>, mahjong: {} as Record<L, Text>, tripeaks: {} as Record<L, Text>, fivehands: {} as Record<L, Text>, pyramid: {} as Record<L, Text> };
 for (const l of LV) {
-  const fc = FC_V8_TABLE[l];
+  const fc = FC_V9_TABLE[l];
   const cards = 4 * fc.topRank;
   text.freecell[l] = {
     goal: `Get all ${cards} cards home in few moves, in two minutes.`,
@@ -35,32 +35,32 @@ for (const l of LV) {
       "Undo and Reset cost one move each, as often as you like.",
     ],
     intro: `Move all ${cards} cards home; bonuses for few moves and speed. Up to 200.`,
-    score: stdHelp(fcV8Spec(l)),
+    score: stdHelp(fcV9Spec(l)),
   };
-  // mahjongRev 7 (26 Dec 2026): two bridges and 48 tiles at every level; how deep the gold-capped tiles lie, and hints on Easy alone.
+  // mahjongRev 8 (2 Jan 2027; the stacks since 26 Dec 2026): each level's clock, two bridges and 48 tiles at every level; how deep the gold-capped tiles lie, and hints on Easy alone.
   const mj = MAHJONG_TWO_RULES[l];
   text.mahjong[l] = {
-    goal: `Lift both bridges and clear all ${MAHJONG_TWO_TILES} tiles in ${MAHJONG_TWO_SECONDS} seconds.`,
+    goal: `Lift both bridges and clear all ${MAHJONG_TWO_TILES} tiles in ${MAHJONG_CLOCKS[l].seconds} seconds.`,
     how: [
       l === "easy" ? "All four gold-capped tiles are free from the start: lift the bridge whose tiles you can match." : l === "hard" ? "All four gold-capped tiles have something in their way, so choose which bridge to dig for first." : "The gold-capped tiles are buried deepest, and lifting the wrong bridge first can leave you stuck until you undo.",
       `${mj.quads} faces appear four times, so pick which pair to take carefully.`,
       mj.hints ? hintLine(0, -1, true).replace("move", "pair").replace("a move", "a pair") : "No hints. Undo and Reset are free.",
     ],
     intro: `Lift both bridges and clear all ${MAHJONG_TWO_TILES} tiles, with a big bonus for speed. Up to 200.`,
-    score: stdHelp(mahjongBridgeSpec(l, MAHJONG_REV_TWO)),
+    score: stdHelp(mahjongBridgeSpec(l, MAHJONG_REV_CLOCKS)),
   };
-  // tripeaksRev 8 (22 Dec 2026): the park; no undo, hints or speed at any level.
+  // tripeaksRev 9 (2 Jan 2027; the park since 22 Dec 2026): no undo, hints or speed at any level.
   text.tripeaks[l] = {
-    goal: `Clear the three peaks, one up or down from the discard, in ${SUMMIT_SECONDS[l]} seconds.`,
+    goal: `Clear the three peaks, one up or down from the discard, in ${SUMMIT9_SECONDS[l]} seconds.`,
     how: [
-      `${SUMMIT_SECONDS[l]} seconds and ${SUMMIT_DRAWS[l]} stock cards; ${l === "easy" ? "the easiest deals" : l === "hard" ? "deals with fewer ways through" : "the deals with the fewest ways through"}.`,
+      `${SUMMIT9_SECONDS[l]} seconds and ${SUMMIT_DRAWS[l]} stock cards; runs pay from ${l === "easy" ? "the third" : "the fifth"} card.`,
       `${l === "easy" ? "Playable cards glow" : "No glow: find the playable cards yourself"}; an Ace goes with a King and a Two.`,
       "Park one card a game: your run carries on, and you play it back like any other card.",
     ],
     intro: "Clear the peaks in long runs, with few stock cards. Up to 200.",
-    score: stdHelp(SUMMIT_STD_SPEC),
+    score: stdHelp(SUMMIT9_STD_SPEC),
   };
-  // fiveHandsRev 5 (22 Dec 2026): the draft; the clock, the decks and Easy's marked squares.
+  // fiveHandsRev 6 (2 Jan 2027; the draft since 22 Dec 2026): the clock, the decks and Easy's marked squares.
   const secs = FH_DRAFT_SECONDS[l];
   text.fivehands[l] = {
     goal: `Draft five poker hands, then pick a column, in ${secs} seconds.`,
@@ -68,8 +68,8 @@ for (const l of LV) {
       `${secs} seconds for your ${FH_TURNS} cards and the column; ${l === "easy" ? "decks where good hands come readily" : l === "hard" ? "decks whose cards pull between hands" : "decks that ask you to give hands up"}.`,
       l === "easy" ? "Take up a card and the squares that suit it best are marked." : "No squares are marked; the hands are worth the same as on Normal.",
     ],
-    intro: "Make poker hands in five rows, then pick a column. Up to 200.",
-    score: stdHelp(FH_STD_SPEC_V5),
+    intro: "Make poker hands in five rows, then pick a column. Finishing quickly adds more. Up to 200.",
+    score: stdHelp(FH_STD_SPEC_V6),
   };
   // D6 (23 Nov 2026): pyramidRev 4's rows, the stock left and the Kings.
   const py = PY_LEVEL_RULES_V4[l];

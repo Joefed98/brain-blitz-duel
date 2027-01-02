@@ -115,3 +115,14 @@ export const STORM_THREE: Readonly<Record<Level, StormThree>> = {
   hard: { hits: 2, power: [[100, 600], [300, 800], [500, 1000]], pace: 70, doubleAt: 350, orbsAt: 250, twinAt: 400, oneAt: 350, goldLife: 48 },
   expert: { hits: 1, power: [[100, 600], [300, 800], [500, 1000]], pace: 80, doubleAt: 300, orbsAt: 150, twinAt: 350, oneAt: 100, goldLife: 42 },
 };
+
+/**
+ * stormRev 4 (2 Jan 2027; docs/arcade-standard/storm.md "stormRev 4"): every level opens calmer and climbs further apart from the next,
+ * and a storm forgives more hits. Only Expert still reaches the fiercest figures.
+ */
+export const STORM_THREE_V4: Readonly<Record<Level, StormThree>> = {
+  easy: { hits: 4, power: [[0, 300], [150, 500], [300, 700]], pace: 95, doubleAt: 1001, orbsAt: 400, twinAt: 1001, oneAt: 1001, goldLife: 62 },
+  normal: { hits: 3, power: [[0, 350], [200, 650], [400, 950]], pace: 80, doubleAt: 500, orbsAt: 300, twinAt: 550, oneAt: 1001, goldLife: 56 },
+  hard: { hits: 3, power: [[0, 400], [250, 700], [450, 1000]], pace: 80, doubleAt: 450, orbsAt: 250, twinAt: 500, oneAt: 600, goldLife: 50 },
+  expert: { hits: 2, power: [[0, 450], [250, 800], [500, 1000]], pace: 85, doubleAt: 400, orbsAt: 200, twinAt: 450, oneAt: 500, goldLife: 44 },
+};

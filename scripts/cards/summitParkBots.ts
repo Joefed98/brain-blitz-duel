@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { TP_CARDS, TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, TP_STOCK_PILE, tpCheckpoint, tpFree, type TpState } from "../../src/lib/arcade/cards/tripeaks";
-import { summitApply, summitCanPark, summitParkGame, summitParkPlays, TP_INPUT_PARK, TP_PARK_PILE, type SummitLevel } from "../../src/lib/arcade/cards/tripeaks";
+import { summitApply, summitCanPark, summitParkGame, summitParkPlays, TP_INPUT_PARK, TP_PARK_PILE, TP_REV_PLAN, type SummitLevel } from "../../src/lib/arcade/cards/tripeaks";
 import { encodeTripeaksRun } from "../../src/lib/duel/cards";
 
 export interface SummitPlayer { look: number; gap: number; parks: boolean; slip: number }
@@ -59,8 +59,8 @@ export function summitRandom(seed: number): () => number {
 }
 
 /** One run on a level's deal, an action every `gap` ticks. */
-export function summitPlay(level: SummitLevel, seed: number, next: (s: TpState, k: number) => { k: number; a: number } | null, gap: number): { raw: string; state: TpState } {
-  const game = summitParkGame(level);
+export function summitPlay(level: SummitLevel, seed: number, next: (s: TpState, k: number) => { k: number; a: number } | null, gap: number, rev?: number): { raw: string; state: TpState } {
+  const game = summitParkGame(level, rev);
   let state = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   const checkpoints: ReturnType<typeof tpCheckpoint>[] = [];
@@ -77,8 +77,15 @@ export function summitPlay(level: SummitLevel, seed: number, next: (s: TpState, 
 /** A stored line's actions (summitParkSolver.ts) as inputs. */
 export const summitLineAct = (a: number) => (a >= 100 ? { k: TP_INPUT_PARK, a: a - 100 } : { k: TP_INPUT_TAP, a });
 
-/** The stored line of a level's bank deal (scripts/fixtures/summit-park-deals.json): its par in draws, a run of ten in it. */
-export function summitParkLine(level: SummitLevel, index: number): number[] {
+/**
+ * The stored line of a level's bank deal that scores 200: tripeaksRev 8's (scripts/fixtures/summit-park-deals.json) is its par in
+ * draws with a run of ten in it, tripeaksRev 9's (summit-plan-lines.json, scripts/summit-plan-deals.ts) fills the long runs too.
+ */
+export function summitParkLine(level: SummitLevel, index: number, rev?: number): number[] {
+  if (rev === TP_REV_PLAN) {
+    const lines = JSON.parse(readFileSync(new URL("../fixtures/summit-plan-lines.json", import.meta.url), "utf8")) as Record<SummitLevel, string[]>;
+    return lines[level][index]!.split(",").map(Number);
+  }
   const lines = JSON.parse(readFileSync(new URL("../fixtures/summit-park-deals.json", import.meta.url), "utf8")) as Record<SummitLevel, { line: string }[]>;
   return lines[level][index]!.line.split(",").map(Number);
 }

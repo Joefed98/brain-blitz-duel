@@ -10,7 +10,7 @@
  *   bun scripts/pastlives-bots.ts [seeds=30] [level…] [--rev=1]   the medians
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { PAST_BODY, PAST_INPUT_TARGET, PAST_LEVELS, PAST_REV_FIRST, pastClampTarget, pastGameFor, pastGhostAt, pastLevelOf, pastMove, pastRevOf, pastStdParts, type PastRev, type PastState } from "../src/lib/arcade/pastlives";
+import { PAST_BODY, PAST_INPUT_TARGET, PAST_REV_FIRST, pastClampTarget, pastGameFor, pastGhostAt, pastLevelAt, pastLevelOf, pastMove, pastRevOf, pastStdParts, type PastRev, type PastState } from "../src/lib/arcade/pastlives";
 import type { Level } from "../src/lib/levels/levels";
 import { ALL_LEVELS, Human, type SkillLevel } from "./arcade-skill-bands/human";
 import { pastOracleEvents } from "./pastlives-oracle";
@@ -101,7 +101,7 @@ export function pastBotEvents(seed: number, levelName: Level | null, skill: Skil
   const level = pastLevelOf(levelName);
   if (skill === "perfect") return pastOracleEvents(seed, level, 6, rev);
   const shape = SHAPES[skill];
-  const o = PAST_LEVELS[level];
+  const o = pastLevelAt(level, rev);
   const game = pastGameFor(level, rev);
   const sees = Math.max(shape.recall, Math.min(o.look, shape.horizon));
   let s = game.init(seed);
@@ -125,8 +125,15 @@ export function pastBotEvents(seed: number, levelName: Level | null, skill: Skil
       // Where the finger's lag leaves him, then each way he could go from there.
       let sx = s.x;
       let sy = s.y;
-      for (let k = 0; k < lag; k++) ({ x: sx, y: sy } = pastMove(s.plan.walls, sx, sy, s.tx, s.ty, o.speed, rev));
+      let on = { x: s.tx, y: s.ty };
+      for (let k = 0; k < lag; k++) {
+        for (const q of pending) if (q[0] === s.tick + 1 + k) on = { x: q[1], y: q[2] };
+        ({ x: sx, y: sy } = pastMove(s.plan.walls, sx, sy, on.x, on.y, o.speed, rev));
+      }
       const need = (2 * PAST_BODY + shape.room) * U;
+      // Where they run once this cell is theirs (from good up): they look past it, so they don't run into a ghost just behind it.
+      const rest = cells.map((_, i) => i).filter((i) => i !== goal && !(s.got & (1 << i)));
+      const after = shape.plan && rest.length ? cells[rest.sort((a, b) => Math.hypot(cells[a]!.x - c.x, cells[a]!.y - c.y) - Math.hypot(cells[b]!.x - c.x, cells[b]!.y - c.y))[0]!]! : null;
       const ghosts = s.ghosts.filter((g) => !g.burnt);
       // A way to go: toward (tx, ty) for the whole look ahead, or for `turn` ticks and then on to the cell.
       const worth = (tx: number, ty: number, stay = false, turn = 1000): number => {
@@ -134,8 +141,9 @@ export function pastBotEvents(seed: number, levelName: Level | null, skill: Skil
         let x = sx;
         let y = sy;
         let cost = 0;
+        let there = 0;
         for (let k = 1; k <= shape.horizon; k++) {
-          if (k === turn + 1) t = pastClampTarget(c.x, c.y);
+          if (k === turn + 1 && !there) t = pastClampTarget(c.x, c.y);
           ({ x, y } = pastMove(s.plan.walls, x, y, t.x, t.y, o.speed, rev));
           const lt = s.lt + lag + k;
           if (lag + k < s.cover) continue;
@@ -149,8 +157,14 @@ export function pastBotEvents(seed: number, levelName: Level | null, skill: Skil
             const d = Math.hypot(p.x + (q ? ((p.x - q.x) / 4) * on : 0) - x, p.y + (q ? ((p.y - q.y) / 4) * on : 0) - y);
             if (d < need) cost += (d < 2 * PAST_BODY * U ? shape.fear : 14) / (4 + k);
           }
-          if (Math.hypot(c.x * U - x, c.y * U - y) < 25 * U) return cost * 10 + k;
+          if (there && k >= there + 14) return cost * 10 + there;
+          if (!there && Math.hypot(c.x * U - x, c.y * U - y) < 25 * U) {
+            if (!after || c.x !== cell.x || c.y !== cell.y) return cost * 10 + k;
+            there = k;
+            t = pastClampTarget(after.x, after.y);
+          }
         }
+        if (there) return cost * 10 + there;
         return cost * 10 + shape.horizon + Math.hypot(c.x * U - x, c.y * U - y) / o.speed + (stay ? 1 : 0);
       };
       let best = { v: worth(c.x, c.y), x: c.x, y: c.y };
@@ -173,7 +187,8 @@ export function pastBotEvents(seed: number, levelName: Level | null, skill: Skil
         best = { v: 0, x: sx / U + Math.cos(a) * 80, y: sy / U + Math.sin(a) * 80 };
       }
       const t = pastClampTarget(Math.round(best.x + human.aim(1, shape.aimScale)), Math.round(best.y + human.aim(1, shape.aimScale)));
-      pending.push([s.tick + 1 + lag, t.x, t.y]);
+      // One finger: a move never lands before the one decided ahead of it.
+      pending.push([Math.max(s.tick + 1 + lag, pending.at(-1)?.[0] ?? 0), t.x, t.y]);
       think = s.tick + human.thinkTicks(shape.thinkMs);
     }
     let take: [number, number, number] | null = null;

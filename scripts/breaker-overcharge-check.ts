@@ -69,9 +69,9 @@ for (const level of LEVELS) {
   }
   ok(same === 12, `${level}: 12 of 12 deals are brkRev 14 on brkRev 13's seed; breakerPreOvercharge deals brkRev 13 (${same})`);
 }
-// brkRev 17 (26 Dec 2026, the last launch) is the live stamp; Overcharge went with brkRev 16.
-ok(LIVE_BANDS.breaker!.rev === 17, "LIVE_BANDS lists brkRev 17");
-ok(/brkRev=17\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.breaker})`);
+// brkRev 18 (2 Jan 2027, the difficulty pass) is the live stamp; Overcharge went with brkRev 16.
+ok(LIVE_BANDS.breaker!.rev === 18, "LIVE_BANDS lists brkRev 18");
+ok(/brkRev=18\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.breaker})`);
 
 /* 2. The window */
 {
@@ -164,9 +164,9 @@ ok(gradeAnswer(demo.puzzle, demo.run, 0).score === demo.score, `the intro demo's
 }
 
 /* 5. Intro eligibility is separate from replay grading. */
-for (const rev of [12, 13, 14, 15, 16, 17]) {
+for (const rev of [12, 13, 14, 15, 16, 17, 18]) {
   const row = { puzzle: { ...demo.puzzle, brkRev: rev }, input_log: { run: demo.run } } as never;
-  ok((acceptIntroDemo("breaker", row) !== null) === (rev === 17), `Breaker intro accepts only brkRev 17 (tested ${rev})`);
+  ok((acceptIntroDemo("breaker", row) !== null) === (rev === 18), `Breaker intro accepts only brkRev 18 (tested ${rev})`);
 }
 ok(acceptIntroDemo("breaker", { puzzle: { ...demo.puzzle, brkRev: 11 }, input_log: { run: demo.run } } as never) === null, "a demo on brkRev 11 stays stopped, as before");
 
@@ -176,7 +176,7 @@ ok(acceptIntroDemo("breaker", { puzzle: { ...demo.puzzle, brkRev: 11 }, input_lo
   ok(!/overcharge/i.test(JSON.stringify(help)), "the help no longer names Overcharge (brkRev 16)");
   ok(!/fireball/i.test(JSON.stringify(help)), "nor Fireball");
   ok(help.how.filter((h) => !h.helpOnly).length <= 3, "the intro keeps its three HOW lines");
-  ok(/Bricks: [^.]*, up to 100\./.test(help.score), "the score list pays the bricks up to 100 (brkRev 17)");
+  ok(/Bricks: [^.]*, up to 90\./.test(help.score), "the score list pays the bricks up to 90 (brkRev 18)");
   const events = new Map(decodeBreakerRun(demo.run).events.map((e) => [e.t, e]));
   const r = stepBoth(demo.puzzle.seed, "normal", events, "the reveal's run");
   if (r && (r.b.ocExtra ?? 0) > 0) {

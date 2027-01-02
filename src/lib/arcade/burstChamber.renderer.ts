@@ -12,11 +12,11 @@ import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { BURST_PLAYER_H, BURST_SHORT_LEN, burstCeilingOf, burstRadius, type BurstBall, type BurstState } from "./burst";
 import { FUSION_WAVES } from "./burstFusion";
-import { BOUNCE_HEAVY, BOUNCE_LIGHT, FUSION_TUNING } from "./burstFusionTuning";
+import { BOUNCE_HEAVY, BOUNCE_LIGHT, FUSION_TUNING, type FusionBody } from "./burstFusionTuning";
 import { reducedMotion } from "./art.renderer";
 import { ditherWash, halo, inkAt, inkMix, pixelStage, wash, type PixelPass } from "./pixelStage.renderer";
 import { verticalCamera } from "./retroOrbit.renderer";
-import { fusionRadius } from "./burstFusion";
+import { fusionAim, fusionBody, fusionRadius, fusionSplitPaths } from "./burstFusion";
 import { bankedSign, boxDim, signedEnd, type SignedEnd } from "./signedEnd.renderer";
 
 type Ctx = CanvasRenderingContext2D;
@@ -216,13 +216,45 @@ function cannon(c: Ctx, g: number, x: number, floor: number, hot: number): void 
   c.fillRect(left - g / 2, top, g, g * 2);
 }
 
+/** burstRev 19's cannon: the signed one, drawn on the boxes the atoms strike (69 x 78 px): a foot, a ledge, four steps and a white nozzle. */
+function signedCannon(c: Ctx, g: number, x: number, floor: number, hot: number, { boxes }: FusionBody): void {
+  const left = Math.round(x / g) * g;
+  const box = (x0: number, up0: number, x1: number, up1: number, ink: string) => {
+    c.fillStyle = ink;
+    c.fillRect(left + x0, floor - up1, x1 - x0, up1 - up0);
+  };
+  const tip = boxes[boxes.length - 1]![1];
+  halo(c, x, floor - 10, 84, "#FFC83C", 0.2 + hot * 0.12);
+  boxes.forEach(([half, high], i) => {
+    const low = i ? boxes[i - 1]![1] : 13;
+    if (half < 5) {
+      box(-half, low, half, high, "#6E5630");
+      box(-half + 1, low, half - 1, high - 1, "#FFFFCD");
+      box(-half + 1, high - 7, half - 1, high - 1, "#FFFFFF");
+      return;
+    }
+    const w = half * 2;
+    for (const [from, to, ink] of [[0, 0.26, "#FFFFB0"], [0.26, 0.6, "#FFF44B"], [0.6, 0.84, "#FFC23C"], [0.84, 1, "#C98E28"]] as const) box(-half + Math.round(w * from), low, -half + Math.round(w * to), high, ink);
+    box(-half, high - 2, half - 6, high, "#FFFFEC");
+    if (i === 4) box(-3, high - 10, 3, high - 5, "#775C16");
+    if (i === 2) for (const [x0, x1] of [[-half + 6, -half + 12], [-3, 3], [half - 12, half]] as const) box(x0, low, x1, low + 5, "#B5892B");
+  });
+  const half = boxes[0]![0];
+  box(-half + 1, 11, half - 1, 13, "#877123");
+  box(-half, 9, half, 11, "#FFD84E");
+  box(-half, 0, half, 9, "#C19C3D");
+  halo(c, x, floor - tip, 16 + hot * 4, "#FFF2B0", 0.75);
+}
+
 /** The finishes' cannon, half as wide again as it grows out of the one in play: six gold steps in a dark outline, four studs. */
 const GRAND = [10, 18, 26, 34, 42, 50] as const;
-function grandCannon(c: Ctx, g: number, x: number, floor: number, k: number): void {
+function grandCannon(c: Ctx, g: number, x: number, floor: number, k: number, { boxes }: FusionBody): void {
+  /** What it grows out of, in squares from its top step down: the signed cannon's steps, or the smaller one's. */
+  const was = boxes.length > 1 ? [...boxes].reverse().map(([half, high], i, all) => ({ n: (half * 2) / g, rows: (high - (all[i + 1]?.[1] ?? 0)) / g })) : CANNON.map((n) => ({ n, rows: STEP }));
   const mix = (a: number, b: number) => Math.round(a + (b - a) * k);
   const left = Math.round(x / g) * g;
   halo(c, x, floor - 30, 60 + 24 * k, "#FFC83C", 0.3);
-  const steps = GRAND.map((n, i) => ({ n: mix(CANNON[i]!, n), rows: mix(STEP, i === 0 || i === 5 ? 7 : 6) }));
+  const steps = GRAND.map((n, i) => ({ n: mix(was[i]!.n, n), rows: mix(was[i]!.rows, i === 0 || i === 5 ? 7 : 6) }));
   for (const line of [true, false]) {
     let y = floor;
     for (let i = 5; i >= 0; i--) {
@@ -370,10 +402,13 @@ function remember(ctx: object, s: BurstState): Memo {
   return m;
 }
 
-function beam(c: Ctx, x: number, top: number, foot: number, alpha = 1): void {
+/** The signed beam: a white core 10 px wide in a cyan edge of 16; burstRev 18's, 6 in 12. */
+const BEAM_SIGNED = [[18, "rgba(30,170,210,0.16)"], [12, "rgba(40,200,230,0.3)"], [8, "#4CEBFF"], [5, "#FFFFFF"]] as const;
+const BEAM_SLIM = [[13, "rgba(30,170,210,0.16)"], [9, "rgba(40,200,230,0.3)"], [6, "#4CEBFF"], [3, "#FFFFFF"]] as const;
+function beam(c: Ctx, x: number, top: number, foot: number, alpha = 1, signed = false): void {
   c.save();
   c.globalAlpha *= alpha;
-  for (const [half, ink] of [[13, "rgba(30,170,210,0.16)"], [9, "rgba(40,200,230,0.3)"], [6, "#4CEBFF"], [3, "#FFFFFF"]] as const) {
+  for (const [half, ink] of signed ? BEAM_SIGNED : BEAM_SLIM) {
     c.fillStyle = ink;
     c.fillRect(x - half, top, half * 2, foot - top);
   }
@@ -402,6 +437,47 @@ function dome(c: Ctx, x: number, floor: number, r: number, alpha: number): void 
   c.arc(x, floor, r, Math.PI, TAU);
   c.stroke();
   c.restore();
+}
+
+/**
+ * burstRev 19's aiming marks, as signed (docs/mockups/signature-2-dec-2026/burst): under the atom the cannon is under, three
+ * bars, the one the beam would meet lit, with arrows for the way its halves would go; and a dot every 5 ticks along the next
+ * second of each half's flight, from the game's own step. Easy shows every other atom's halves too, struck in the middle.
+ */
+const AIM = "#58FFAD";
+const AIM_TICKS = 60;
+const AIM_EVERY = 5;
+const CHEVRON = { right: ["X..X..", ".X..X.", "..X..X", ".X..X.", "X..X.."], left: ["..X..X", ".X..X.", "X..X..", ".X..X.", "..X..X"], up: ["..XX..", ".X..X.", "X.XX.X", ".X..X.", "X....X"] } as const;
+function splitDots(c: Ctx, g: number, s: BurstState, b: BurstBall, side: number, y: (v: number) => number, ink: string, light: number): void {
+  for (const half of fusionSplitPaths(s, b, side, AIM_TICKS, AIM_EVERY)) {
+    half.at.forEach(([px, py], i) => {
+      c.fillStyle = inkAt(ink, light * (1 - (i / half.at.length) * 0.72));
+      c.fillRect(Math.round(px / g - 1) * g, Math.round(y(py) / g - 1) * g, 2 * g, 2 * g);
+    });
+  }
+}
+function aimMarks(c: Ctx, g: number, s: BurstState, y: (v: number) => number, easy: boolean): void {
+  const aim = fusionAim(s);
+  if (easy) for (const b of s.balls) if (b !== aim?.ball) splitDots(c, g, s, b, 0, y, ATOMS[Math.min(3, b.size + 1)]!.light, 0.5);
+  if (!aim || aim.ball.ring || aim.ball.size >= 3) return;
+  const { ball, side } = aim;
+  splitDots(c, g, s, ball, side, y, AIM, 0.95);
+  const snap = (v: number) => Math.round(v / g) * g;
+  const x = ball.x / FP;
+  const r = fusionRadius(s, ball);
+  const edge = (r * FUSION_TUNING.centrePct) / 100;
+  const at = snap(y(ball.y / FP + r) + 7);
+  for (const [n, x0, x1] of [[-1, -r, -edge], [0, -edge, edge], [1, edge, r]] as const) {
+    const lit = n === side;
+    if (lit) halo(c, x + (x0 + x1) / 2, at + 3, (x1 - x0) / 2 + 9, AIM, 0.55);
+    c.fillStyle = lit ? AIM : "rgba(52,140,104,0.72)";
+    const left = snap(x + x0) + (n < 0 ? 0 : g / 2);
+    c.fillRect(left, at, snap(x + x1) - (n > 0 ? 0 : g / 2) - left, 3 * g);
+    if (!lit) continue;
+    const mark = CHEVRON[side < 0 ? "right" : side ? "left" : "up"];
+    c.fillStyle = "#EFFFF8";
+    mark.forEach((row, j) => [...row].forEach((q, i) => q === "X" && c.fillRect(snap(x + (x0 + x1) / 2) + (i - 3) * g, at + (5 + j) * g, g + 0.05, g + 0.05)));
+  }
 }
 
 /* ------------------------------------------------------------------ the finishes (neon, over the pixels) */
@@ -788,7 +864,11 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
   const x = s.x / FP;
   // Nothing strikes the cannon once the run is over: under the finish's flash it grows to the signed finish's size.
   const grown = end ? 1 + 1.2 * ease(from(end.ms, 140, 460)) : 1;
-  const top = floor - BURST_PLAYER_H * grown;
+  const body = fusionBody(s);
+  /** burstRev 19: the signed sizes. */
+  const signed = body.dome > 0;
+  const domeR = body.dome || 42;
+  const top = floor - (signed ? body.boxes[body.boxes.length - 1]![1] : BURST_PLAYER_H * grown);
   const turn = still ? 0.6 : s.tick / 17;
 
   // The atom the clock's finish is about: the nearest to the middle of the chamber.
@@ -821,11 +901,11 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     halo(c, x, floor + 8, 60, "#D8C050", 0.3);
 
     // The beam, and where it struck.
-    for (const shot of s.shots) beam(c, shot.x / FP, y(shot.top / FP), shot.short ? y(shot.top / FP + BURST_SHORT_LEN) : floor);
+    for (const shot of s.shots) beam(c, shot.x / FP, y(shot.top / FP), shot.short ? y(shot.top / FP + BURST_SHORT_LEN) : floor, 1, signed);
     if (s.miss && s.tick - s.miss.tick < 16 && !end) {
       const k = (s.tick - s.miss.tick) / 16;
       const my = y(s.miss.y / FP);
-      beam(c, s.miss.x / FP, my, floor, (1 - k) * 0.4);
+      beam(c, s.miss.x / FP, my, floor, (1 - k) * 0.4, signed);
       c.fillStyle = inkAt("#9AB8C0", 0.7 * (1 - k));
       for (let i = 0; i < 6; i++) c.fillRect(s.miss.x / FP + (i - 2.5) * (5 + 7 * k) - 2, my + 4 + ((i * 5) % 9) + k * 14, 3, 3);
     }
@@ -844,15 +924,18 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
       c.globalAlpha = 1;
     }
 
+    if (signed && !end) aimMarks(c, grid.g, s, y, s.fu!.lv.ghosts === 1);
+
     const hitAge = m.strike ? (s.tick - m.strike.tick) / 20 : 1;
     if (m.strike && hitAge < 1 && !(end && end.ms > 500)) {
       const sy = y(m.strike.y);
       const k = still ? 0.4 : hitAge;
-      if (hitAge < 0.45) beam(c, m.beamX, sy, floor, 1 - (hitAge / 0.45) ** 2);
-      halo(c, m.beamX, sy, 78, "#28C8E8", 0.8 * (1 - hitAge));
+      if (hitAge < 0.45) beam(c, m.beamX, sy, floor, 1 - (hitAge / 0.45) ** 2, signed);
+      halo(c, m.beamX, sy, 58 + 23 * k, "#28C8E8", 0.94 * (1 - hitAge));
       c.strokeStyle = inkAt("#7CF4FF", 1 - hitAge ** 2);
-      c.lineWidth = 2.6;
-      oval(c, m.beamX, sy, 16 + 26 * ease(k * 1.4), 16 + 26 * ease(k * 1.4));
+      c.lineWidth = 3.1 - 1.7 * k;
+      const radius = 16 + 26 * ease(k * 1.4);
+      oval(c, m.beamX, sy, radius, radius);
       strikeStar(c, m.beamX, sy, 27 * (1 - hitAge * 0.5), 1 - hitAge ** 2);
     }
     // Two atoms fused: both light, and a ring opens.
@@ -860,7 +943,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     if (fuse < 1 && !(end && end.ms > 500)) {
       const [fx, fy] = [s.fu!.fuseX / FP, y(s.fu!.fuseY / FP)];
       const k = still ? 0.4 : fuse;
-      halo(c, fx, fy, 60 + 40 * k, GOLD, 0.8 * (1 - fuse));
+      halo(c, fx, fy, 49 + 51 * k, GOLD, 0.92 * (1 - fuse));
       for (const [grow, ink] of [[1, "#FFF2B0"], [0.6, "#6CF8FA"]] as const) {
         c.strokeStyle = inkAt(ink, 1 - fuse);
         c.lineWidth = 3;
@@ -869,8 +952,8 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
       fireball(c, fx, fy, 22 * (1 - k * 0.6), 1 - fuse, 0.4);
     }
 
-    // The shield stands just clear of the box the atoms strike.
-    if (s.shield && !end) dome(c, x, floor, 42, 0.85 + (still ? 0 : 0.15 * Math.sin(s.tick / 14)));
+    // The shield: its dome is what an atom meets (before burstRev 19 it stood just clear of the box the atoms strike).
+    if (s.shield && !end) dome(c, x, floor, domeR, 0.85 + (still ? 0 : 0.15 * Math.sin(s.tick / 14)));
     if (end) finishNeon({ c, under: true }, end);
     if (!end && s.tick < 150 && !s.shots.length) {
       c.save();
@@ -880,7 +963,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
       c.beginPath();
       for (const side of [-1, 1]) {
         if (x + side * 60 < 0 || x + side * 60 > W) continue;
-        for (const d of [42, 52]) {
+        for (const d of signed ? [46, 56] : [42, 52]) {
           c.moveTo(x + side * d, floor - 22);
           c.lineTo(x + side * (d + 7), floor - 15);
           c.lineTo(x + side * d, floor - 8);
@@ -891,18 +974,19 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     }
     // The cannon: it blinks while a lost life protects it.
     const hot = s.shots.length || (end && end.won) ? 1 : 0;
-    const blink = s.invuln > 0 && !end && !still && Math.floor(s.tick / 5) % 2 === 1;
+    const blink = s.invuln > 0 && !(signed && s.shield) && !end && !still && Math.floor(s.tick / 5) % 2 === 1;
     c.globalAlpha = blink ? 0.42 : 1;
-    if (grown > 1) grandCannon(c, grid.g, x, floor, (grown - 1) / 1.2);
+    if (grown > 1) grandCannon(c, grid.g, x, floor, (grown - 1) / 1.2, body);
+    else if (signed) signedCannon(c, grid.g, x, floor, hot, body);
     else cannon(c, grid.g, x, floor, hot);
     c.globalAlpha = 1;
     const broke = m.broke ? (s.tick - m.broke.tick) / 26 : 1;
-    if (m.broke && broke < 1 && !end) dome(c, m.broke.x, floor, 42 + (still ? 0 : 34 * ease(broke)), 1 - broke);
+    if (m.broke && broke < 1 && !end) dome(c, m.broke.x, floor, domeR + (still ? 0 : 34 * ease(broke)), 1 - broke);
     // A life lost: the blast at the cannon, and gold pieces thrown from it.
     const lost = m.lost ? (s.tick - m.lost.tick) / 38 : 1;
     if (m.lost && lost < 1 && !end) {
       const k = still ? 0.4 : lost;
-      halo(c, m.lost.x, floor - 18, 90, "#FF9A3C", 0.8 * (1 - lost));
+      halo(c, m.lost.x, floor - 18, 78, "#FFAC4A", 0.88 * (1 - lost));
       fireball(c, m.lost.x, floor - 18, 34 * ease(k * 3), 1 - lost, k);
       c.strokeStyle = inkAt("#FFE08A", 0.8 * (1 - lost));
       c.lineWidth = 2.4;

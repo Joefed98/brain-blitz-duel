@@ -1,5 +1,18 @@
 # Tempo (`beat`) on the arcade scoring standard: beatRev 11
 
+## beatRev 17 (its own levels, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). On beatRev 16 every kind of player scored nearly the same at all four
+levels. Every level now deals **`beatRev 17`** (`BEAT_REV_BUILD`): beatRev 16's tracks, choices, controls, fever and points, with
+charts, timing and worth of its own (`SONG17_LEVELS`, `SONG17_WORTH`, `BEAT_CHARTS_17`).
+
+- **The song builds.** The verse is plain and sparse, and each section asks for more up to a busy finale.
+- **More notes by level** (all Advanced, both tracks together): Easy 289, Normal 412, Hard 481, Expert 517.
+- **Tighter timing by level** (Perfect / Good / OK, ticks): Easy 3 / 8 / 13, Normal 2 / 6 / 10, Hard 2 / 5 / 8, Expert 2 / 3 / 5.
+- **A note is worth** 100 % for a Perfect, 50 for a Good, 10 for an OK (75 and 25 before), nothing for a miss.
+- `arcadePreDifficulty` deals beatRev 16, which replays and grades as before. The charts are in `beatSongs17.data.ts`, written by
+  the same `charts.ts`; the audio is unchanged.
+
 ## beatRev 16 (original tracks and choices, 22 Dec 2026)
 
 Every level deals **`beatRev 16`** (`BEAT_REV_SONG`, `src/lib/arcade/beatSong.ts`), built from `docs/gameplay/games/beat.md`:

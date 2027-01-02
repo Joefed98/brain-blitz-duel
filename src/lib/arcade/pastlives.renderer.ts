@@ -26,7 +26,7 @@ import { aboveWalkLarge } from "./captain2d/aboveWalkLarge.data";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import { additive, clamp01, dash, drawSprite, easeInOut, easeOut, glow, hash, lerp, radial, rgba, screenScale, screenScaleY, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
-import { PAST_BODY, PAST_CELL, PAST_H, PAST_LEVELS, PAST_W, pastGameFor, PAST_CROSS_AHEAD, pastGhostAt, pastGhostStep, pastMeeting, pastRingCell, type PastGhost, type PastPlan, type PastRev, type PastState } from "./pastlives";
+import { PAST_BODY, PAST_CELL, PAST_H, PAST_W, pastGameFor, PAST_CROSS_AHEAD, pastGhostAt, pastGhostStep, pastLevelAt, pastMeeting, pastRingCell, type PastGhost, type PastPlan, type PastRev, type PastState } from "./pastlives";
 
 const W = PAST_W;
 const H = PAST_H;
@@ -137,7 +137,7 @@ function paintHand(c: Ctx, s: PastState, still: boolean): void {
   s.ghosts.forEach((g, i) => {
     if (g.burnt) return;
     const end = (((g.path.length >> 1) % DIAL_LAP) / DIAL_LAP) * TAU;
-    const past = !PAST_LEVELS[s.level].back && s.lt > g.path.length >> 1;
+    const past = !pastLevelAt(s.level, s.rev).back && s.lt > g.path.length >> 1;
     c.beginPath();
     c.arc(Math.sin(end) * (DIAL_R + 6.5), -Math.cos(end) * (DIAL_R + 6.5), 3.4, 0, TAU);
     c.fillStyle = rgba(pastHue(i), past ? 0.22 : 0.85);
@@ -320,7 +320,7 @@ export function paintCell(c: Ctx, x: number, y: number, lit: boolean, beat = 0, 
     return;
   }
   additive(c, true);
-  glow(c, x, y, 42 + 3 * beat, PAST_AMBER, 0.7 * a);
+  glow(c, x, y, 38 + 4 * beat, PAST_AMBER, 0.66 * a);
   additive(c, false);
   c.beginPath();
   c.arc(x, y, PAST_CELL, 0, TAU);
@@ -434,7 +434,7 @@ function drawPastWorld(ctx: CanvasRenderingContext2D, s: PastState, size: Canvas
 
   // The shields and the lives, in screen px.
   c.scale(1 / sx, 1 / sy);
-  const o = PAST_LEVELS[s.level];
+  const o = pastLevelAt(s.level, s.rev);
   if (livesOnCanvas(s.shields)) for (let i = 0; i < o.shields; i++) {
     const p = livesSlot(i, { size: 16, gap: 3 });
     paintShield(c, p.x - 2, p.y, 16, i < s.shields);
@@ -453,7 +453,7 @@ function drawPastWorld(ctx: CanvasRenderingContext2D, s: PastState, size: Canvas
 }
 
 function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
-  const o = PAST_LEVELS[s.level];
+  const o = pastLevelAt(s.level, s.rev);
   const { lt, tick } = s;
   const x = s.x / U;
   const y = s.y / U;
@@ -528,7 +528,7 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
     const gy = p.y / U;
     const near = Boolean(meets[i]?.hit);
     additive(c, true);
-    glow(c, gx, gy, near ? 46 : 36, near ? PAST_CORAL : pastHue(i), near ? 0.9 : 0.42);
+    glow(c, gx, gy, near ? 46 : 32, near ? PAST_CORAL : pastHue(i), near ? 0.9 : 0.34);
     additive(c, false);
     paintRunner(c, gx, gy, heading((k) => (lt - k >= 1 ? ghostPoint(g, lt - k, o.back) : null)), Math.floor((lt + i * 5) / 12) % 2 === 0, hue, 1, near ? 1 : 0.86);
   });
@@ -555,7 +555,7 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
   // The Captain, lifted off everything under him: covered (a life beginning, or just touched) he stands in a gold ring that runs out.
   glow(c, x, y, 40, [2, 6, 24], 0.85);
   additive(c, true);
-  glow(c, x, y, 62, PAST_GOLD, 0.72);
+  glow(c, x, y, 51, PAST_GOLD, 0.8);
   additive(c, false);
   const moving = n > 2 && (s.path[2 * n] !== s.path[2 * (n - 1)] || s.path[2 * n + 1] !== s.path[2 * (n - 1) + 1]);
   const turn = n > 6 ? pathHeading(s.path, n) : carriedHeading(s, n);
@@ -593,7 +593,7 @@ function paintMoments(c: Ctx, s: PastState, low: boolean): void {
     additive(c, false);
     const was = c.globalAlpha;
     c.globalAlpha = was * a;
-    const step = pastGhostStep(g, s.lt - (s.tick - m.t), PAST_LEVELS[s.level].back);
+    const step = pastGhostStep(g, s.lt - (s.tick - m.t), pastLevelAt(s.level, s.rev).back);
     const p: Pt = step >= 0 ? at(g.path, step) : [m.x / U, m.y / U];
     paintShattered(c, p[0], p[1], step >= 0 ? pathHeading(g.path, step) : -Math.PI / 2, m.n % PAST_HUES.length, easeOut(k * 1.6), 3);
     c.globalAlpha = was;
@@ -625,8 +625,8 @@ function paintMoments(c: Ctx, s: PastState, low: boolean): void {
     } else if (m.k === "touch" && age < 46) {
       const k = age / 46;
       const hue = PAST_CORAL;
-      glow(c, x, y, 110, hue, 0.8 * (1 - k));
-      lightRing(c, x, y, 18 + 60 * easeOut(k), 2.4, hue, 1 - k);
+      glow(c, x, y, 86 + 26 * k, hue, 0.94 * (1 - k) * (1 - k));
+      lightRing(c, x, y, 18 + 60 * easeOut(k), 3 - 1.6 * k, hue, 1 - k);
       sparks(c, x, y, low ? 16 : 40, 96, k, hue, 1 - k, m.t, 1.9);
     }
   }
@@ -670,7 +670,7 @@ function paintFinish(c: Ctx, s: PastState, p: number, still: boolean, low: boole
     const k = still ? 1 : easeOut(span(p, 0.3, 0.62));
     additive(c, true);
     glow(c, x, y, 190, [255, 217, 138], 0.9 * Math.max(k, still ? 1 : span(p, 0, 0.1) * 0.5));
-    lightRing(c, x, y, 74 * k, 2.4, PAST_GOLD, 0.9 * k);
+    lightRing(c, x, y, 74 * easeOut(k), 2.4, PAST_GOLD, 0.9 * k);
     lightRing(c, x, y, 128 * k, 1.4, pastHue(2), 0.5 * k);
     sparks(c, x, y, low ? 30 : 90, 150, k, [255, 226, 160], still ? 1 : 1 - 0.35 * span(p, 0.7, 1), 7, 1.8);
     additive(c, false);
@@ -680,7 +680,7 @@ function paintFinish(c: Ctx, s: PastState, p: number, still: boolean, low: boole
   } else if (s.ended === 2) {
     const hue = pastHue(s.by);
     const g = s.ghosts[s.by];
-    const back = PAST_LEVELS[s.level].back;
+    const back = pastLevelAt(s.level, s.rev).back;
     const step = g ? pastGhostStep(g, s.lt, back) : -1;
     const q = g && step >= 0 ? at(g.path, step) : ([x, y] as Pt);
     const k = still ? 1 : span(p, 0, 0.42);
@@ -716,7 +716,7 @@ export const PAST_FX: ArcadeFxSpec<PastState> = {
   shake: false,
   edgeGlow: false,
   events: [],
-  misses: [{ count: (s) => PAST_LEVELS[s.level].shields - s.shields }],
+  misses: [{ count: (s) => pastLevelAt(s.level, s.rev).shields - s.shields }],
 };
 /** The sim game with this art: what the stage and the stills draw. */
 export function pastArtGame(level?: Level | null, rev?: PastRev): ArcadeGame<PastState, ArcadeInputEvent | null> {

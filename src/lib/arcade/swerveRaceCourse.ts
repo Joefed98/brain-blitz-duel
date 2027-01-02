@@ -206,6 +206,8 @@ interface Plan {
   giants?: { a: number; b: number; c: number; r: number }[];
 }
 
+/** What a longer course adds to the seven, in turn: a flip or a roll in a short space, then a burn or a cave. */
+const EXTRA: readonly (readonly [SvrPartKind, SvrPartKind])[] = [["needles", "ridge"], ["well", "ways"]];
 const NAMES: Record<SvrPartKind, string> = {
   launch: "Launch",
   arc: "The long arc",
@@ -221,8 +223,11 @@ const NAMES: Record<SvrPartKind, string> = {
   home: "Run home",
 };
 
-/** The formations between the launch and the run home: three that ask for a burn, two for a roll, one for a flip and one for flow. */
-function order(draw: (lo: number, hi: number) => number): SvrPartKind[] {
+/**
+ * The formations between the launch and the run home: three that ask for a burn, two for a roll, one for a flip and one for flow.
+ * swerveRev 8 flies as many as its level says: an eighth is needles or a ridge, a ninth a well or a fork.
+ */
+function order(draw: (lo: number, hi: number) => number, n = 7): SvrPartKind[] {
   const shuffle = <T>(list: T[]): T[] => {
     for (let i = list.length - 1; i > 0; i--) {
       const j = draw(0, i);
@@ -237,6 +242,7 @@ function order(draw: (lo: number, hi: number) => number): SvrPartKind[] {
   const rolls = shuffle<SvrPartKind>(["needles", "ways", "arc", "needles"]).slice(0, 2);
   const flow = shuffle<SvrPartKind>(["giant", "hoops", "pillars", "giant"]).slice(0, 1);
   const list: SvrPartKind[] = [...burns, ...rolls, "ridge", ...flow];
+  for (let i = 7; i < n; i++) list.push(EXTRA[(i - 7) % EXTRA.length]![draw(0, 1)]!);
   // No formation twice running.
   for (let tries = 0; tries < 40; tries++) {
     shuffle(list);
@@ -575,7 +581,7 @@ function build(seed: number, level: SvrLevel, rev: SvrRev): SvrCourse {
     oz = 0,
     heading = 0,
     from = 0;
-  const kinds: SvrPartKind[] = ["launch", ...order(draw), "home"];
+  const kinds: SvrPartKind[] = ["launch", ...order(draw, L.parts), "home"];
   kinds.forEach((kind, i) => {
     const p = plan(kind, heading),
       h = DEG(heading),

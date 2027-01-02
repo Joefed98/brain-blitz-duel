@@ -1,0 +1,13 @@
+# Orbit
+
+Signed, before and after from left to right. The example is earlier in its flight at both screen sizes. Planet types, rocks, orbit diameters, arrangement and the sun’s angle depend on the course. The actual rocket is smaller against the nearest planet. Its nose and charge stay registered to the flight path.
+
+The night side is a little darker to separate the rim of each world from the path. The charge remains readable through a smaller variation in engine length. The gold trail now fades quickly towards its tip. Two fixed buffers carry forty points, replacing fresh geometry and colour arrays on every frame. The separate reduced-motion view is unchanged.
+
+
+## Slowed Chromium
+
+RequestAnimationFrame intervals while playing the same run at 4× CPU slowdown, using the example deal and its proof inputs for four seconds or longer. The 3D runs wait for at least 60 frame intervals. Each line gives the median, mean and 95th percentile in milliseconds. These runs include the app and test harness on a shared desktop worker.
+
+- [Normal 375 × 667](normal-375.webp) — 133.4 → 116.7, 147.9 → 127.8, 283.3 → 166.6
+- [Normal 390 × 844](normal-390.webp) — 133.4 → 149.9, 153.3 → 153.3, 266.7 → 250.0

@@ -13,8 +13,8 @@ import { dealMain, type BankLevel, type DealBank } from "./strategy-deal-lib";
 export const GEM_GAP_TICKS = 30;
 
 /** The run string the phone sends for these inputs, played to its end, and the shortest pause before a swap. */
-export function gemRunString(seed: number, level: BankLevel, events: readonly ArcadeInputEvent[]): { raw: string; pause: number } {
-  const game = matchupGameFor(MATCHUP_REV_REFILL, level);
+export function gemRunString(seed: number, level: BankLevel, events: readonly ArcadeInputEvent[], rev = MATCHUP_REV_REFILL): { raw: string; pause: number } {
+  const game = matchupGameFor(rev, level);
   const at = new Map(events.map((e) => [e.t, e]));
   const checkpoints: MatchupCheckpoint[] = [];
   let s = game.init(seed);

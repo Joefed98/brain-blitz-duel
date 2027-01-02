@@ -67,6 +67,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · The agreed split replaces the [existing 140 / 24 / 12 / 24 scoring](https://github.com/Joefed98/brain-blitz-duel/blob/8b4fba8aa63985c8c986169c7b3a31e3671ec3ab/docs/arcade-standard/tilt.md). Opening a gate or toggling a plate earns no separate award. Use identical independent tables.
 
+**2 Jan 2027** · `tiltRev=16`. Mazes pay 130 and maze times 70. Each maze's time is tighter and pays by how quick you were: all of its share inside the time, then less with every second until it is gone. See [the scoring page](../../arcade-standard/tilt.md).
+
 ## At time or failure
 
 **Agreed** · At expiry credit completed mazes and meaningful progress in the current maze. A fall costs time and can lose that maze’s par. The exact last crossing and partial calculation remain open.

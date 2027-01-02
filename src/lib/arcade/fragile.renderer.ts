@@ -421,12 +421,15 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
 function drawShards(ctx: CanvasRenderingContext2D, seed: number, x: number, y: number, colour: string, age: number, rest = false): void {
   const n = arcadeReducedEffects() ? 7 : 16;
   const t = age / 60;
+  const fade = rest ? 1 : 1 - ramp(50, 88, age);
+  if (fade <= 0) return;
+  const fall = 420 * t * t;
   for (let k = 0; k < n; k++) {
     const h = (q: number) => actionHash(seed * 131 + k, q);
-    const vx = (h(0) - 0.5) * 260;
-    const vy = -90 - 210 * h(1);
+    const vx = (h(0) - 0.5) * 284;
+    const vy = -76 - 232 * h(1);
     let px = x + vx * t;
-    let py = y + vy * t + 420 * t * t;
+    let py = y + vy * t + fall;
     const land = FR_FLOOR_Y + 9 + h(5) * 6;
     let turn = h(2) * TAU + t * (h(3) - 0.5) * 16;
     if (py > land) {
@@ -437,14 +440,12 @@ function drawShards(ctx: CanvasRenderingContext2D, seed: number, x: number, y: n
       py = land;
       turn = h(2) * TAU + tl * (h(3) - 0.5) * 16;
     }
-    const fade = rest ? 1 : 1 - ramp(50, 88, age);
-    if (fade <= 0) return;
-    const z = 3 + 6 * h(4);
+    const z = 2.2 + 7.2 * h(4);
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(turn);
     ctx.globalAlpha *= fade;
-    ctx.fillStyle = rgba(colour, 0.78);
+    ctx.fillStyle = rgba(colour, k % 3 ? 0.74 : 0.91);
     ctx.strokeStyle = "rgba(255,255,255,0.95)";
     ctx.lineWidth = 0.8;
     ctx.beginPath();
@@ -552,7 +553,7 @@ function homecoming(ctx: CanvasRenderingContext2D, s: FragileState, rx: number, 
   if (!arcadeReducedEffects()) {
     for (const [from, w] of [[0, 4.2], [7, 2.4]] as const) {
       const q = clamp01((age - from) / 26);
-      if (q > 0 && q < 1) lightRing(ctx, rx, FR_RING_Y, half + 96 * (1 - (1 - q) ** 2), w, q < 0.3 ? "#ffffff" : GOLD, 1 - q, 0.4);
+      if (q > 0 && q < 1) lightRing(ctx, rx, FR_RING_Y, half + 96 * (1 - (1 - q) ** 2), w * (1.16 - 0.5 * q), q < 0.3 ? "#ffffff" : GOLD, 1 - q, 0.4);
     }
     for (const side of [-1, 1]) sparkBurst(ctx, p.t * 7 + side, rx + side * half, FR_RING_Y, 16, 96, side < 0 ? "#ffd45e" : "#f08a00", t, 2.2, side < 0 ? 2.2 : -0.9, side < 0 ? 4.1 : 0.9, 60);
     sparkBurst(ctx, p.t * 5, rx, FR_RING_Y + 8, 18, 110, "#ffc23a", t, 2, 0.3, 2.84, 50);

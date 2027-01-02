@@ -17,7 +17,7 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  PAST_BODY, PAST_BOTTOM, PAST_CELL, PAST_COVER_HIT, PAST_CROSS_NEAR, PAST_INPUT_TARGET, PAST_LEFT, PAST_LEVELS, PAST_RIGHT, PAST_RUN_TICKS, PAST_START_X, PAST_START_Y, PAST_TOP, pastCrossing, pastGameFor, pastGhostAt, pastPlan, pastRingCell, pastStdParts, pastStep, type PastState,
+  PAST_BODY, PAST_BOTTOM, PAST_CELL, PAST_COVER_HIT, PAST_CROSS_NEAR, PAST_INPUT_TARGET, PAST_LEFT, PAST_LEVELS, PAST_LEVELS_V3, PAST_RIGHT, PAST_RUN_TICKS, PAST_START_X, PAST_START_Y, PAST_TOP, pastCrossing, pastGameFor, pastGhostAt, pastPlan, pastRingCell, pastStdParts, pastStep, type PastState,
 } from "../src/lib/arcade/pastlives";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -137,9 +137,10 @@ for (const level of LEVELS) {
   ok(L.every((l, i) => i === 0 || (l.lives.length >= L[i - 1]!.lives.length && cells[i]! >= cells[i - 1]! && l.walls >= L[i - 1]!.walls && l.look <= L[i - 1]!.look && l.speed > L[i - 1]!.speed)), "levels: each asks as much or more of lives, cells, walls and memory");
   ok(L.map((l) => l.look).join() === "60,30,0,0" && L.map((l) => l.back).join() === "false,false,false,true", "levels: the trails shorten, then go, then the ghosts run back");
   const how = JSON.stringify(PUZZLE_INSTRUCTIONS.pastlives);
-  ok(how.includes(`Easy is ${L[0]!.lives.length} lives`) && how.includes(`Normal is ${L[1]!.lives.length}`) && how.includes(`Hard is ${L[2]!.lives.length}`), "levels: the help says the same lives");
+  const now = LEVELS.map((l) => PAST_LEVELS_V3[l].lives.length);
+  ok(how.includes(`Easy is ${now[0]} lives`) && how.includes(`Normal is ${now[1]}`) && how.includes(`Hard is ${now[2]}`), "levels: the help says the same lives");
   ok(how.includes("hollow ring") && how.includes("once two cells are left"), "levels: the help says what the hollow ring is");
-  ok(how.includes(`finish the last life in ${PAST_LEVELS.normal.fullAt / 60} s`), "levels: the help's target time is Normal's own");
+  ok(how.includes(`finish the last life in ${PAST_LEVELS_V3.normal.fullAt / 60} s`), "levels: the help's target time is Normal's own");
 }
 
 /* 5. The deal, through the server's own grade. */
@@ -157,7 +158,7 @@ for (const level of LEVELS) {
   const dealt = LEVELS.map((level) => generatePastLives(123456, level));
   ok(dealt.every((p, i) => PAST_DEALS[LEVELS[i]!].includes(p.seed) && pastDealOf(p)?.seed === p.seed), "deal: a room is dealt from its level's proved list");
   ok(JSON.stringify(generatePastLives(77)) === JSON.stringify(generatePastLives(77)) && generatePastLives(77).level === undefined, "deal: the same room seed deals the same round, and Normal stores no level");
-  ok(pastDealOf({ type: "pastlives", seed: 5, pastRev: 3 } as never) === null, "deal: a revision this app does not know is refused");
+  ok(pastDealOf({ type: "pastlives", seed: 5, pastRev: 4 } as never) === null, "deal: a revision this app does not know is refused");
 }
 
 /* 6. The server. */

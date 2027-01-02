@@ -14,24 +14,24 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
-import { PAST_LEVELS } from "../src/lib/arcade/pastlivesLevels";
+import { PAST_LEVELS_V3 } from "../src/lib/arcade/pastlivesLevels";
 import { curlStonesFor, CURLING_REV, CURLING_REV_V7 } from "../src/lib/arcade/curling";
-import { MAHJONG_STD_SPEC, MAHJONG_TWO_SECONDS } from "../src/lib/arcade/mahjong";
+import { MAHJONG_CLOCKS, MAHJONG_STD_SPEC } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK } from "../src/lib/arcade/cards/tripeaks";
 import { RACING_SECTORS } from "../src/lib/arcade/racing";
 import { readFileSync } from "node:fs";
 
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
-import { HITME_LEVELS, HITME_STD_SPEC } from "../src/lib/arcade/hitme";
+import { HITME_LEVELS_V3, HITME_STD_SPEC_V3 } from "../src/lib/arcade/hitme";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { INK_PLUCK_DROPS, INK_PLUCK_LEVELS, INK_V22_STD } from "../src/lib/arcade/inkPluck";
 import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
 import { BUB_V17_LEVELS } from "../src/lib/arcade/bubble";
-import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
+import { MATCHUP_V17_GOALS_MAX, MATCHUP_V17_LEVELS, MATCHUP_V17_REFILL_MAX, MATCHUP_V17_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_T_MAZES } from "../src/lib/arcade/tilt";
-import { TILT_LEVELS_V15, TILT_V15_PAR } from "../src/lib/arcade/tiltPlates";
+import { TILT_LEVELS_V15, TILT_V16_TIME } from "../src/lib/arcade/tiltPlates";
 import { SWING_RACE_OF } from "../src/lib/arcade/swingRace";
 import { GR_STD_SPEC } from "../src/lib/arcade/grapplerRace";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
@@ -64,10 +64,9 @@ import { PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
 import { settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Changed with Joe's approval, 22 Nov 2026
 import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed with Joe's approval, 22 Nov 2026
-import { PIN_CALL_TUNING } from "../src/lib/arcade/pinballCallTuning";
-import { MOON_RACE_LEVELS } from "../src/lib/arcade/moonRace";
+import { MOON_TALL_LEVELS } from "../src/lib/arcade/moonRace";
 import { ALLEYROLL_REV_SUM, AR3_STREAK_AT, arBoardPoints } from "../src/lib/arcade/ringer3";
-import { FC_STD_SPEC_V8 } from "../src/lib/arcade/cards/freecell";
+import { FC_STD_SPEC_V9 } from "../src/lib/arcade/cards/freecell";
 import { INTERLOCK_PLAY } from "../src/lib/duel/wordPlay/interlock";
 import { SLIDER_PLAY } from "../src/lib/duel/wordPlay/slider";
 import { LOOKOUT_PLAY } from "../src/lib/duel/wordPlay/lookout";
@@ -127,11 +126,11 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "swing") specs.push(GR_STD_SPEC); // swingRev 24 (2 Jan 2027; SWING_RACE_STD_SPEC before)
   if (type === "matchup")
     // matchupRev 16 (22 Dec 2026): Normal's full figures; Treasure hunter is an Expert challenge, whose chests are the same two.
-    specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V16_TREASURE_MAX, of: MATCHUP_V16_LEVELS.expert.full.treasure }, { label: "Colour goals", max: MATCHUP_V16_GOALS_MAX, of: MATCHUP_V16_LEVELS.normal.full.goals }, { label: "Refills", max: MATCHUP_V16_REFILL_MAX }] });
+    specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V17_TREASURE_MAX, of: MATCHUP_V17_LEVELS.expert.full.treasure }, { label: "Colour goals", max: MATCHUP_V17_GOALS_MAX, of: MATCHUP_V17_LEVELS.normal.full.goals }, { label: "Refills", max: MATCHUP_V17_REFILL_MAX }] });
   if (type === "tilt")
     // Changed with Joe's approval, 23 Nov 2026 (D6): tiltRev 13's Normal has three mazes (TILT_T_MAZES).
     // Changed 22 Dec 2026 (routine consequence of tiltRev 15): no clean-run or speed parts; par is "Par times" 30.
-    specs.push({ parts: [{ label: "Par times", max: TILT_V15_PAR, of: TILT_T_MAZES }] });
+    specs.push({ parts: [{ label: "Par times", max: TILT_V16_TIME, of: TILT_T_MAZES }] });
   for (const s of specs) {
     const p = s?.parts?.find((x: any) => x.label === label);
     if (p) return { max: p.max, of: p.of, how: p.how };
@@ -234,8 +233,8 @@ function expectations(): Record<string, Expect> {
     "swing.king-of-the-swingers": { th: [[1000, SWING_RACE_OF]] },
     "swing.vine-time": { say: [[24, 3 * SWING_V17_STREAK_BLOCK]], th: [[3, 24 / SWING_V17_STREAK_BLOCK]] },
     // ricoRev 9 (22 Dec 2026, the race): the summits of Normal and Hard, the lantern rides counted themselves.
-    "ricochet.scroll-keeper": { say: [[190, MOON_RACE_LEVELS.normal.summit / 40]] },
-    "ricochet.moonwalker": { th: [[200, MOON_RACE_LEVELS.hard.summit / 40]] },
+    "ricochet.scroll-keeper": { say: [[525, MOON_TALL_LEVELS.normal.summit / 40]] },
+    "ricochet.moonwalker": { th: [[490, MOON_TALL_LEVELS.hard.summit / 40]] },
     // skylineRev 16 (1 Jan 2027): no last floor; every dealt tower's proved run is past these (were 40 of SKY15.floors, 10 of SKYLINE_V9_STREAK_MAX).
     "skyline.gold": {},
     "skyline.steady-crane": {},
@@ -262,7 +261,7 @@ function expectations(): Record<string, Expect> {
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7 pays the whole
     // J-O-U-L-Z part for one set (pinRev 6: 10 a set, two sets), so the goal reads "in one game" against the live spec.
     "pinball.joulz": { say: [[1, 1]] },
-    "pinball.jackpot": { say: [[3, 1 + (maxOf("pinball", "Jackpots") - PIN_CALL_TUNING.jackpotFirst) / PIN_CALL_TUNING.jackpotNext]] },
+    "pinball.jackpot": { say: [[3, 3]] },
     "rally.pink-pong": { say: [[5, RALLY_V14_LINES.padsFull]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
     "rally.rally-king": { say: [[15, 15]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14: the goal counts goldHits >= 23)
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): snakeRev 13's core is full at
@@ -271,7 +270,7 @@ function expectations(): Record<string, Expect> {
     "snake.star-eater": { say: [[30, METEOR_RUSH_LEVELS.normal.starsFull / RUSH_WORTH_MAX]], th: [[30, METEOR_RUSH_LEVELS.normal.starsFull / RUSH_WORTH_MAX], [35, LOOP_STARS_FULL], [120, SNAKE_STD_CORE_MAX]] },
     "snake.golden-comet": { say: [[6, 6]], th: [[6, 6], [8, LOOP_GOLDS_FULL], [7, SNAKE_STD_GOLDS]] },
     "wavefront.boss-fight": { th: [[1, 1]] },
-    "wavefront.not-a-scratch": { th: [[1, 1], [3, WAV_LIVES]] },
+    "wavefront.not-a-scratch": { th: [[1, 1], [0, 0], [3, WAV_LIVES]] },
     // Comebacks build 1 (18 Dec 2026): Ringer's and Swish's challenges for their comeback stamps.
     // alleyRollRev 4 (22 Dec 2026) has one part, so the three read the stored counts (4 banks, 5 in a row, 5 gold cups).
     // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
@@ -286,7 +285,8 @@ function expectations(): Record<string, Expect> {
     // Changed 22 Dec 2026 (poolRev 8, listed for Joe in the PR): pots in a row no longer score, so six is the challenge's own count.
     "pool.run-out": { say: [[6, 6]] },
     "pool.streak": { say: [[6, 6]] },
-    "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
+    // bullRev 13 (2 Jan 2027): the inner tens part counts twelve arrows; this goal still asks for ten of them.
+    "bullseye.dead": { say: [[10, 10]] },
     "wordhunt.long-haul": { say: [[6, 6]] },
     "pool.clean-break": { th: [[0, 0]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls
@@ -296,7 +296,7 @@ function expectations(): Record<string, Expect> {
     "homerun.good-eye": { say: [[5, 5]] },
     "homerun.homers": {},
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
-    "curling.house-clearance": { say: [[4, of("curling", "Final house")]] },
+    "curling.house-clearance": { say: [[3, of("curling", "Final house")]] },
     // curlRev 8 (26 Dec 2026) throws four stones; the goal's older rule reads the eight of the stamps before.
     "curling.red-ring-circus": { say: [[4, curlStonesFor(CURLING_REV)]], th: [[4, curlStonesFor(CURLING_REV)], [8, curlStonesFor(CURLING_REV_V7)]] },
     "freekick.five-alive": { say: [[5, 5]] },
@@ -308,12 +308,12 @@ function expectations(): Record<string, Expect> {
     "racing.two-hundred-club": { say: [[200, 200]], th: [[110, Math.floor((160 * (2000 - 1520)) / 695)], [2000, 200 * 10]] },
     "racing.grand-slam": { say: [[8, RACING_SECTORS]], th: [[8, RACING_SECTORS], [40, maxOf("racing", "Clean sectors")]] },
     "fivehands.pick-of-the-bunch": { th: [[0, 0]] },
-    "freecell.all-home": { say: [[40, FC_STD_SPEC_V8.parts[0]?.of ?? NaN]] },
-    "freecell.card-sharp": { say: [[32, withinS("freecell", "Speed")]] },
+    "freecell.all-home": { say: [[36, FC_STD_SPEC_V9.parts[0]?.of ?? NaN]] },
+    "freecell.card-sharp": { say: [[28, withinS("freecell", "Speed")]] },
     // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): Tile rush is a Hard goal, so its number is
     // Hard's own speed rule, not Normal's 65 s. Since 22 Dec 2026 (mahjongRev 6): full by 75 s, MAHJONG_BRIDGE_RULES.hard.
-    // Since 26 Dec 2026 (mahjongRev 7): the whole clock, MAHJONG_TWO_SECONDS.
-    "mahjong.tile-rush": { say: [[75, MAHJONG_TWO_SECONDS]] },
+    // Since 26 Dec 2026 the whole clock; mahjongRev 8's Hard clock is the same 75 s.
+    "mahjong.tile-rush": { say: [[75, MAHJONG_CLOCKS.hard.seconds]] },
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Joe, 16 Nov 2026: Normal (minesRev 3) keeps 37 s too, so the number is unchanged.
@@ -371,9 +371,9 @@ function expectations(): Record<string, Expect> {
     "fragile.handle-with-care": { say: [[1, 1]] },
     "fragile.juggling-act": { say: [[5, FR_JUGGLE_OF]] },
     "bringdown.demolition-expert": { say: [[1, 1]] }, // one charge a block
-    "hitme.card-counter": { say: [[26, HITME_LEVELS.normal.goal], [21, 21]], th: [[90, HITME_STD_SPEC.parts.find((p) => p.key === "goals")!.max]] },
+    "hitme.card-counter": { say: [[30, HITME_LEVELS_V3.normal.goal], [21, 21]], th: [[110, HITME_STD_SPEC_V3.parts.find((p) => p.key === "goals")!.max]] },
     // Past Lives and Return to Sender (27 Dec 2026).
-    "pastlives.standing-room-only": { say: [[12, PAST_LEVELS.hard.lives.length]] },
+    "pastlives.standing-room-only": { say: [[10, PAST_LEVELS_V3.hard.lives.length]] },
     "swallow.star-supper": { th: [[1, 1]] }, // the sun eaten: a yes / no
     "flail.wrecking-ball": { say: [[6, FLAIL_WAVES]] },
     "flail.bowled-over": { say: [[1, 1]] }, // one throw

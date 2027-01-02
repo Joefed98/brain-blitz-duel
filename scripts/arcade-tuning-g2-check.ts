@@ -46,7 +46,7 @@ pinRev1Shape(true);
 import { bandPoints, bandTop, BAND_FINISH_BONUS, BAND_PARTIAL_TOP, type BandCurve } from "../src/lib/arcade/scoreBands";
 import { ARCADE_FX_SPECS, BEAT_FX, BUBBLE_FX, SLICE_FX, beatFxFor, bubbleFxFor, sliceFxFor } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "../src/lib/arcade/revealRenderers";
-import { BEAT_REV_SONG } from "../src/lib/arcade/beatSong";
+import { BEAT_REV_DEALT } from "../src/lib/arcade/beatSong";
 import {
   beatCheckpoint,
   beatFallPxPerTick,
@@ -213,7 +213,7 @@ section("New rounds: stamps, start states, checksums, worlds by revision");
   // Phone notes (27 Oct 2026): then beatRev 10, an easier chart and wider windows on the same lanes (tempo-ease-check).
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's beatRev 13): rooms deal beatRev 13.
   // Changed 25 Dec 2026 (Joe's standing rule): rooms deal beatRev 16 (the six-section song with its choices, 22 Dec 2026); before: === BEAT_REV_TALL + 7.
-  ok(playRevOf("beat", generateBeat().beatRev) === BEAT_REV_SONG, "rooms deal beatRev 16 (the song and its choices, after beatRev 13, 12, 11, 10, 9 and 6)");
+  ok(playRevOf("beat", generateBeat().beatRev) === BEAT_REV_DEALT, "rooms deal beatRev 17 (the song and its choices, after beatRev 16, 13, 12, 11, 10, 9 and 6)");
   // World expansion E5 (25 Oct 2026) moved Slice on to its larger board (sliceRev 9); expansion-e5-check covers it.
   // sliceRev 10 (27 Oct 2026) keeps sliceRev 9 with bigger onions and golden fruit; expansion-e5-check covers it too.
   // sliceRev 12 (3 Nov 2026, the Action polish: bigger food; slice-food-check) after those.
@@ -550,8 +550,8 @@ section("Intro demos stay stopped until re-recorded on the taller revision");
       // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's beatRev 13): 13 plays 12 exactly at Normal, so the list is 12 and 13.
       // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): 14 plays 13 with Overcharge, so the list is 12, 13 and 14.
       // Changed 25 Dec 2026 (Joe's standing rule): beatRev 16 is another game (the song and its choices), so the list is 16 alone; before: [BEAT_REV_STD + 1, BEAT_REV_STD + 2, BEAT_REV_STD + 3].
-      [...SAME_PLAY_DEMO_REVS.beat].sort((a, b) => a - b).join() === [BEAT_REV_SONG].join(),
-    "Tempo's demo plays only on beatRev 16 (the song and its choices; beatRev 14 and below before it)",
+      [...SAME_PLAY_DEMO_REVS.beat].sort((a, b) => a - b).join() === [BEAT_REV_DEALT].join(),
+    "Tempo's demo plays only on beatRev 17 (the song and its choices; beatRev 14 and below before it)",
   );
   ok(/data\.type === "slice" && demo\?\.puzzle\.type === "slice" && demo\.puzzle\.sliceRev !== SLICE_REV_TALL\) return null/.test(src), "Slice's demo plays only on sliceRev 6");
   // Expansion E6: Coral Pop's demo now plays only on bubbleRev 8 (e6-check).

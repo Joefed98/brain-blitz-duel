@@ -43,3 +43,14 @@ export const ONEBOLT_LEVELS: Readonly<Record<Level, OneboltLevel>> = {
   hard: { halls: [5, 6, 7, 8, 9, 11], domes: 3, posts: 3, patrol: 25, steel: true, steelTurn: 0, keep: 215, speed: 740, gain: 36, turn: 920, spare: 5, aim: 0, par: 40 * 60 },
   expert: { halls: [5, 7, 8, 10, 11, 13], domes: 4, posts: 4, patrol: 30, steel: true, steelTurn: 110, keep: 205, speed: 740, gain: 36, turn: 920, spare: 5, aim: 0, par: 47 * 60 },
 };
+
+/**
+ * boltRev 3 (2 Jan 2027, the difficulty pass): the same four levels with enough halls to fill the clock, so the score is how many
+ * robots you wire and not only how quickly the last hall goes. Each level starts on small halls and ends on its biggest.
+ */
+export const ONEBOLT3_LEVELS: Readonly<Record<Level, OneboltLevel>> = {
+  easy: { ...ONEBOLT_LEVELS.easy, halls: [3, 4, 5, 6, 7, 8, 9, 10, 10, 10], keep: 240, par: 66 * 60 },
+  normal: { ...ONEBOLT_LEVELS.normal, halls: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13], keep: 150, par: 66 * 60 },
+  hard: { ...ONEBOLT_LEVELS.hard, halls: [5, 6, 7, 8, 10, 11, 12, 13, 13], keep: 200, par: 66 * 60 },
+  expert: { ...ONEBOLT_LEVELS.expert, halls: [5, 7, 8, 10, 11, 12, 13, 14], spare: 9, keep: 200, par: 70 * 60 },
+};

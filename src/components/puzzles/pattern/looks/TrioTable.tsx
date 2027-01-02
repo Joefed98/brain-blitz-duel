@@ -3,7 +3,7 @@
  * enamel marks. Tiles, not cards: no corner number and no suit. The amber outline is the picked mark and nothing else.
  * It draws the table the shared rules decided (lib/duel/trio.ts) and writes nothing.
  */
-import { useId, useState, type CSSProperties } from "react";
+import { memo, useId, useState, type CSSProperties } from "react";
 
 import { TRIO_NUMBER, TRIO_SHAPE, trioValues } from "@/lib/duel/trio";
 import { useMoreContrast } from "@/lib/motion";
@@ -42,7 +42,7 @@ function Mark({ shape, colour, fill, line }: { shape: number; colour: number; fi
     </svg>
   );
 }
-function Marks({ card, easy }: { card: number; easy: boolean }) {
+const Marks = memo(function Marks({ card, easy }: { card: number; easy: boolean }) {
   const [shape, colour, number, fill] = trioValues(card), n = easy ? 1 : number + 1;
   const letters = useMoreContrast();
   return (
@@ -54,7 +54,7 @@ function Marks({ card, easy }: { card: number; easy: boolean }) {
       ))}
     </span>
   );
-}
+});
 
 export type TrioTileState = "picked" | "wrong" | "new";
 /** A tile that turns over in the win: `card` is the one that was claimed there, `last` marks the trio that won it. */

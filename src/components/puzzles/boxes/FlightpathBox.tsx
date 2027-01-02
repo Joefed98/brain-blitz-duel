@@ -6,7 +6,7 @@
 import { useRef } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { BULLSEYE_REV_SETS } from "@/lib/arcade/flight10";
+import { BULLSEYE_REV_BUILD, BULLSEYE_REV_SETS } from "@/lib/arcade/flight10";
 
 import { scoreSize, useArrival, type Arrival } from "./arrive";
 
@@ -42,10 +42,11 @@ export function FlightpathBox() {
   const box = usePerformanceBox();
   const root = useRef<HTMLDivElement | null>(null);
   useArrival(root, box.still, ARRIVE);
-  // The signed second lines, from the stored rings and inner tens (bullRev 11: a ring counts one and a half times).
+  // The signed second lines, from the stored rings and inner tens (bullRev 11: a ring counts one and a half times; bullRev 13 pays gold points, its own part's name).
   const { total, xs, bullRev } = box.stored;
   const sets = typeof bullRev === "number" && bullRev >= BULLSEYE_REV_SETS;
-  const under = [sets && typeof total === "number" ? `${total} × 1.5` : null, sets && typeof xs === "number" ? `${xs} inner X` : null];
+  const gold = sets && (bullRev as number) >= BULLSEYE_REV_BUILD;
+  const under = [sets && !gold && typeof total === "number" ? `${total} × 1.5` : null, sets && typeof xs === "number" ? `${xs} inner X` : null];
   const parts = box.parts.slice(0, 2);
   return (
     <div ref={root} data-box="bullseye" style={{ position: "relative", width: W, height: H, color: INK, fontWeight: 700 }}>

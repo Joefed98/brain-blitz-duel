@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
 import { looksEndMoving, looksEndSeconds } from "@/components/puzzles/attention/looksEnd";
 import { gridCellAt } from "@/components/puzzles/GridDrag";
+import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { canvasRatio } from "@/lib/battery";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
 import { drawGarden, gardenFit, MAZE_FINISH_MS, paintGarden, type GardenMaze } from "./labyrinthGarden";
@@ -55,8 +56,9 @@ export function GardenBoard({ maze, w, h, path, taken = [], exitShown = true, cl
     if (!ctx || !ground.current) return false;
     const t = performance.now();
     const p = now.current;
-    const rolled = Math.min(1, (t - roll.current.at) / ROLL_MS);
-    const bump = knocked ? (t - knocked.current) / KNOCK_MS : 1;
+    const still = reducedMotion();
+    const rolled = still ? 1 : Math.min(1, (t - roll.current.at) / ROLL_MS);
+    const bump = !still && knocked ? (t - knocked.current) / KNOCK_MS : 1;
     const ratio = canvas.current!.width / w;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     drawGarden(ctx, ground.current, maze, fit, {

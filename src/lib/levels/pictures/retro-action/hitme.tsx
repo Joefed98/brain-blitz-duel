@@ -3,7 +3,7 @@
  * ships coming down them, drawn from its own settings (hitmeLevels.ts, the table the sim reads): one, two or three bars for the
  * hits each takes, a ring for a shield, a dotted path for one that changes lane, and the cards you can see. Tokens only.
  */
-import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
+import { HITME_LEVELS_V3 } from "@/lib/arcade/hitmeLevels";
 import type { Level } from "@/lib/levels/levels";
 
 export interface HitmePictureProps {
@@ -12,7 +12,7 @@ export interface HitmePictureProps {
 }
 
 export function HitmePicture({ level, size }: HitmePictureProps) {
-  const lv = HITME_LEVELS[level];
+  const lv = HITME_LEVELS_V3[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const n = Math.round(lv.ships / 4);
@@ -51,6 +51,6 @@ export function HitmePicture({ level, size }: HitmePictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function hitmeWords(level: Level): string {
-  const lv = HITME_LEVELS[level];
+  const lv = HITME_LEVELS_V3[level];
   return `${lv.ships} ships${lv.shield ? ", gold shields" : ""}${lv.swing ? ", lane changers" : ""}`;
 }

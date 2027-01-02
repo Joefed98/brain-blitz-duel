@@ -1,4 +1,53 @@
-# Pinball on the arcade scoring standard (`pinRev 6`, 29 Oct 2026; `pinRev 11` and `pinRev 12`, 22 Dec 2026; `pinRev 13`, 23 Dec 2026)
+# Pinball on the arcade scoring standard (`pinRev 6`, 29 Oct 2026; `pinRev 11` and `pinRev 12`, 22 Dec 2026; `pinRev 13`, 23 Dec 2026; `pinRev 14`, 2 Jan 2027)
+
+## pinRev 14 (the build, 2 Jan 2027)
+
+Every level deals **`pinRev 14`** (`PIN_REV_BUILD`) for 115 s, from pinRev 13's proved seeds. The table, the ball, the plunger and the
+rules are pinRev 13's: no wall or target moved. Its own levels and points are in `src/lib/arcade/pinballCallTuning.ts`
+(`PIN_BUILD_LEVELS`, `PIN_BUILD_TUNING`, all **Trial**). Stored rounds on 13 and older replay and score as before
+(`arcade-difficulty-check pinball`, `pinball13-check`); checks written for 13 pin `arcadePreDifficulty`.
+
+**What was wrong.** What a ball strikes by itself (bumpers, slingshots, drop targets, letters) was worth 85 of the 200, so Easy paid a
+beginner 170. The end of the round, multiball and its jackpots, was where a master fell short: one jackpot in a short multiball paid 5 of
+25, and 90 seconds seldom held all eight goals. Expert's two balls on a steeper table than Hard's were over before a good player had
+made a combination.
+
+| Part | pinRev 13 | pinRev 14 |
+| --- | --- | --- |
+| General table | 40, up to 14 from any one toy | 30, up to 10 from any one toy |
+| Letters | 25: 5 each | 20: 4 each |
+| Drop targets | 20: 5 each | 20: 5 each |
+| Skill shots | 15: 5 each | 15: 5 each |
+| Called ramps | 30: 10 each | 15: 5 each |
+| Combinations | 30: 15 each way | 15: 10 for the first, 5 for the other way |
+| Multiball | 15 | 25 |
+| Jackpots | 25: 5, then 10 and 10 | 15 for one |
+| Ball bonus, paid when the run ends | none | 45 with no ball lost, 40 with one lost, 15 with two lost |
+
+| Level | Balls | Ball save | Multiball | Combination | Gravity, flippers |
+| --- | --- | --- | --- | --- | --- |
+| Easy | 3 (was 4) | 7 s (was 10) | 30 s | 16 s (was 15) | 57 px (was 62) |
+| Normal | 3 | 5 s | 30 s | 15 s (was 12) | as before |
+| Hard | 3 | 3 s (was none) | 30 s | 13 s (was 9) | 107 % and 53 px (was 110 %, 52 px) |
+| Expert | 3 (was 2) | 2 s (was none) | 30 s | 9 s (was 7) | 107 % and 52 px (was 115 %, 50 px) |
+
+Multiball lasted 20 s before.
+
+**Why a ball bonus.** Both pairs of hands below make much the same goals at "good" and at "master"; what sets them apart is the ball. In the
+first twenty Normal rounds the good player lost one to three balls in every round of the first pair and 16 of the second, and the master lost
+none in 14 and 11. The bonus is no goal: the eight goals still light the table and end the run. A ball the save gives back is not lost.
+
+**A ball that bounced for ever.** A ball that came off the top rail square above a bumper bounced straight up and down on it for the rest
+of the round, out of reach of both flippers (two of the first twenty rounds measured). On pinRev 14 a ball that leaves a bumper dead straight
+goes 96/256 px a tick to one side.
+
+**The proof.** `scripts/pinball14-deal.ts` plays pinRev 13's own proved runs on pinRev 14; those that no longer make every goal (a longer
+multiball rests the calls for longer) are found again by the same planner with a person's limits. Every dealt seed has a run to exactly 200
+through the server's replay (`scripts/fixtures/pinball14-wins.json.gz`).
+
+**Two pairs of hands.** `scripts/arcade-difficulty/players/pinball.ts` tries its flips in the real table before it makes one, which no
+person can do: its master was already at 199 on pinRev 13. `second/pinball.ts` sees the table late and misjudges, as the review's
+player does. The levels and points are set so that both keep the three strengths apart.
 
 ## pinRev 13 (the plunger, 23 Dec 2026)
 

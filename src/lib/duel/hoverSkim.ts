@@ -1,22 +1,22 @@
 /**
- * Hover's round plumbing for hoverRev 17 (docs/arcade-standard/hover.md "hoverRev 17"): the phone sends its input log; the server
+ * Hover's round plumbing for hoverRev 17 and 18 (docs/arcade-standard/hover.md "hoverRev 17"): the phone sends its input log; the server
  * replays it on the STORED seed, level and best run and keeps its own score (makeArcadeRun). hoverRev 16 is hoverRace.ts, 1 to 14
  * hover.ts, both unchanged.
  */
 import type { Level } from "@/lib/levels/levels";
 import {
   HK_BEST_DEFAULT, HK_CHECKPOINT_INTERVAL, HK_CHECKPOINT_KEYS, hoverSkimCheckpoint, hoverSkimFlown, hoverSkimGameFor, hoverSkimLength, hoverSkimLevelOf, hoverSkimStdParts,
-  hoverSkimTicks, type HoverSkimCheckpoint, type HoverSkimState,
+  hoverSkimTicks, HOVER_REV_SKIM, type HoverSkimCheckpoint, type HoverSkimState,
 } from "@/lib/arcade/hoverSkim";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
 const runs = new Map<string, ReturnType<typeof makeArcadeRun<HoverSkimState, HoverSkimCheckpoint>>>();
-function runFor(level?: Level | null, best?: number | null) {
-  const key = `${hoverSkimLevelOf(level)}:${best ?? HK_BEST_DEFAULT}`;
+function runFor(level?: Level | null, best?: number | null, rev: number = HOVER_REV_SKIM) {
+  const key = `${rev}:${hoverSkimLevelOf(level)}:${best ?? HK_BEST_DEFAULT}`;
   let r = runs.get(key);
   if (!r) {
-    r = makeArcadeRun<HoverSkimState, HoverSkimCheckpoint>({ tag: "hover", game: hoverSkimGameFor(level, best), checkpoint: hoverSkimCheckpoint, keys: HK_CHECKPOINT_KEYS, interval: HK_CHECKPOINT_INTERVAL });
+    r = makeArcadeRun<HoverSkimState, HoverSkimCheckpoint>({ tag: "hover", game: hoverSkimGameFor(level, best, rev), checkpoint: hoverSkimCheckpoint, keys: HK_CHECKPOINT_KEYS, interval: HK_CHECKPOINT_INTERVAL });
     runs.set(key, r);
   }
   return r;
@@ -34,9 +34,9 @@ export interface HoverSkimResult extends FlatReplay<HoverSkimState, HoverSkimChe
   parts: StdPart[];
 }
 
-/** The single place a hoverRev 17 score is worked out. */
-export function replayHoverSkimRun(seed: number, raw: string, level?: Level | null, best?: number | null, observe?: (state: HoverSkimState) => void): HoverSkimResult {
-  const r = runFor(level, best).replay(seed, raw, observe);
+/** The single place a hoverRev 17 or 18 score is worked out. */
+export function replayHoverSkimRun(seed: number, raw: string, level?: Level | null, best?: number | null, observe?: (state: HoverSkimState) => void, rev?: number | null): HoverSkimResult {
+  const r = runFor(level, best, rev ?? HOVER_REV_SKIM).replay(seed, raw, observe);
   const s = r.state;
   return {
     ...r,

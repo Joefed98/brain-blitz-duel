@@ -77,8 +77,8 @@ const pyramidWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Free Cell: free cells */
 
-/** freecellRev 6's Normal: four free cells (cards/freecell.ts FC_CELLS) on 40 cards (FC_V4 Ace to 10). */
-const FC_NORMAL = { cells: 4, cards: 40 };
+/** freecellRev 9's Normal: five free cells on 36 cards, Ace to 9 (cards/freecell.ts FC_V9_TABLE). */
+const FC_NORMAL = { cells: 5, cards: 36 };
 function FreecellPicture({ level, size }: LeverPictureProps) {
   const s = at("freecell", level, FC_NORMAL);
   const cells = s.cells as number;
@@ -100,8 +100,8 @@ const freecellWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Summit: seconds on the clock */
 
-/** tripeaksRev 8's Normal: 60 s, 23 stock cards to draw (cards/tripeaks.ts SUMMIT_SECONDS, SUMMIT_DRAWS). */
-const TP_NORMAL = { seconds: 60, stockTurns: 23 };
+/** tripeaksRev 9's Normal: 75 s, 23 stock cards to draw (cards/tripeaks.ts SUMMIT9_SECONDS, SUMMIT_DRAWS). */
+const TP_NORMAL = { seconds: 75, stockTurns: 23 };
 function TripeaksPicture({ level, size }: LeverPictureProps) {
   const s = at("tripeaks", level, TP_NORMAL);
   const H = heightOf(size);
@@ -206,12 +206,12 @@ const racingWords = (level: Level) => (level === "normal" ? "Today's road" : `Th
 
 /* ------------------------------------------------------------------ Downhill: the gates' width */
 
-/** downhillRev 5's Normal: the wide gates' half width, 40 dm (downhillRace.ts DOWNHILL_LEVELS_V5.normal.wide). */
-const DH_NORMAL = { wide: [7, 440, 75, 40] };
+/** downhillRev 6's Normal: the wide gates' half width, 43 dm (downhillRace.ts DOWNHILL_LEVELS_V6.normal.wide). */
+const DH_NORMAL = { wide: [9, 500, 66, 43] };
 const dhGate = (level: Level) => (at("downhill", level, DH_NORMAL).wide as unknown as number[])[3]!;
 function DownhillPicture({ level, size }: LeverPictureProps) {
   const H = heightOf(size);
-  // Two gates down a slope, their width to scale (Easy's 46 is the widest drawn, 64 units).
+  // Two gates down a slope, their width to scale (Easy's 48 is the widest drawn, 64 units).
   const gate = (cx: number, y: number, w: number, colour: string) => (
     <g>
       <rect x={cx - w / 2 - 2} y={y} width={4} height={24} rx={2} fill={colour} />
@@ -219,7 +219,7 @@ function DownhillPicture({ level, size }: LeverPictureProps) {
       <rect x={cx - w / 2 + 2} y={y + 2} width={w - 4} height={9} rx={2} fill={colour} opacity={0.85} />
     </g>
   );
-  const w = (64 * dhGate(level)) / 46;
+  const w = (64 * dhGate(level)) / 48;
   return (
     <svg {...svgProps(H, "downhill", level)}>
       <rect x={0} y={0} width={W} height={H} fill="var(--jz-well)" />
@@ -228,7 +228,7 @@ function DownhillPicture({ level, size }: LeverPictureProps) {
     </svg>
   );
 }
-const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 40) * 100)} % of Normal's width`);
+const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / DH_NORMAL.wide[3]!) * 100)} % of Normal's width`);
 /* ------------------------------------------------------------------ Slipstream: the cover window */
 
 /** slipstreamRev 1's Normal: 66 ticks to cover an attack (slipstream.ts SLIPSTREAM_LEVELS.normal.coverTicks). */
@@ -279,7 +279,7 @@ const allrounderWords = (level: Level) => (level === "normal" ? "Today\u2019s go
 
 /* ------------------------------------------------------------------ Gemstone: colours on the board */
 
-/** matchupRev 16's Normal: six colours (matchup.ts MATCHUP_V16_LEVELS.normal). */
+/** matchupRev 17's Normal: six colours (matchup.ts MATCHUP_V17_LEVELS.normal). */
 const MU_NORMAL = { colours: 6 };
 /** The gem colours in the board's order (player palette tokens; the art is the game's own). */
 const GEM_TONES = ["--jz-player-0", "--jz-player-2", "--jz-player-4", "--jz-player-6", "--jz-player-8", "--jz-player-1", "--jz-player-3", "--jz-text"];

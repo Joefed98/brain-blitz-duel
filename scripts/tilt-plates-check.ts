@@ -39,8 +39,10 @@ console.log("1. The deal");
 for (const level of BANK_LEVELS)
   for (let n = 0; n < 8; n++) {
     const deal = () => generatePuzzle("tilt", level === "normal" ? undefined : ({ level } as never)) as unknown as { seed: number; tiltRev: number; level?: string };
-    const now = withSeededRandom(2200 + n, deal);
-    const again = withSeededRandom(2200 + n, deal);
+    // tiltRev 16 since 2 Jan 2027 (tilt-timed-check); the pin deals tiltRev 15.
+    const before = () => withDealOptions({ pins: ["arcadePreDifficulty"] }, deal);
+    const now = withSeededRandom(2200 + n, before);
+    const again = withSeededRandom(2200 + n, before);
     const old = withSeededRandom(2200 + n, () => withDealOptions({ pins: ["tiltPrePlates"] }, deal));
     ok(now.tiltRev === 15 && TILT_DEAL_PLATES[level].includes(now.seed), `${level} ${n}: rooms deal tiltRev 15 from its proved list`);
     ok(now.level === (level === "normal" ? undefined : level), `${level} ${n}: the level is stamped off Normal only`);
@@ -84,7 +86,7 @@ for (const seed of TILT_DEAL_PLATES.easy) ok(P.tiltMazesPlates(seed, "easy").eve
 for (const seed of TILT_DEAL_PLATES.normal) ok(P.tiltMazesPlates(seed).every((m, i) => (m.start2 ?? -1) >= 0 === (i === 2) && !m.plates), `normal ${seed}: the amber marble on maze 3 only, no plates`);
 const plateMazes: Maze[] = [];
 for (const level of ["hard", "expert"] as const) {
-  ok(json(GAME_LEVELS.tilt!.levels[level]!.settings) === json(P.tiltV15LevelSettings(level)), `${level}: the level registry is the sim's own settings`);
+  ok(json(GAME_LEVELS.tilt!.levels[level]!.settings) === json(P.tiltV16LevelSettings(level)), `${level}: the level registry is the sim's own settings`);
   for (const seed of TILT_DEAL_PLATES[level]) {
     const list = P.tiltMazesPlates(seed, level);
     const specs = P.TILT_LEVELS_V15[level];

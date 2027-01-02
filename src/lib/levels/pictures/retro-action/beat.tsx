@@ -1,11 +1,11 @@
 /**
- * Tempo's lever picture (docs/arcade-standard/beat.md "beatRev 16"): the lanes, the level's headline lever. Drawn from the
- * level's own row of SONG_LEVELS (src/lib/arcade/beatSongTuning.ts, the table the sim reads): one column a lane with its
+ * Tempo's lever picture (docs/arcade-standard/beat.md "beatRev 17"): the lanes, the level's headline lever. Drawn from the
+ * level's own row of SONG17_LEVELS (src/lib/arcade/beatSongTuning.ts, the table the sim reads): one column a lane with its
  * button on the hit line, and falling notes, more of them the busier the level's charts, spaced by its fall time; chords
  * drawn as notes side by side. Normal's fifth lane, from the Instrumental, is drawn dashed. Colours only through the
  * design tokens.
  */
-import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
+import { SONG17_LEVELS } from "@/lib/arcade/beatSongTuning";
 import type { Level } from "@/lib/levels/levels";
 
 /** The lever picture's props (P2's slot, src/lib/levels/leverPicture.tsx, declares the same shape). */
@@ -17,15 +17,15 @@ export interface BeatPictureProps {
 /** The lanes' colours (the game's teal, gold, violet, blue, pink and orange lanes), from the player palette's tokens. */
 const LANE_COLOURS = ["--jz-player-26", "--jz-player-19", "--jz-player-4", "--jz-player-6", "--jz-player-14", "--jz-player-1"];
 
-/** How busy each level's charts are, per cent of Expert's (both tracks with every gold part: beat16-check). */
-const NOTES: Record<Level, number> = { easy: 53, normal: 80, hard: 84, expert: 100 };
+/** How busy each level's charts are, per cent of Expert's (both tracks with every gold part: beat17-check). */
+const NOTES: Record<Level, number> = { easy: 56, normal: 80, hard: 93, expert: 100 };
 
 export function beatNotesShare(level: Level): number {
   return NOTES[level];
 }
 
 export function BeatPicture({ level, size }: BeatPictureProps) {
-  const s = SONG_LEVELS[level];
+  const s = SONG17_LEVELS[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const pad = 8;
@@ -36,7 +36,7 @@ export function BeatPicture({ level, size }: BeatPictureProps) {
   const noteH = size === "l" ? 5 : 4;
   // The busier the chart, the more notes in view; the shorter the fall, the closer they come (Normal 90 ticks).
   const perLane = Math.max(1, Math.round(NOTES[level] / 20));
-  const spacing = ((hitY - pad - 8) / (perLane + 0.5)) * Math.min(1.2, s.fall / SONG_LEVELS.normal.fall);
+  const spacing = ((hitY - pad - 8) / (perLane + 0.5)) * Math.min(1.2, s.fall / SONG17_LEVELS.normal.fall);
   const chords = level !== "easy";
   const parts = [];
   for (let lane = 0; lane < slots; lane++) {
@@ -67,6 +67,6 @@ export function BeatPicture({ level, size }: BeatPictureProps) {
 /** The lever in a few words, from the same settings. */
 export function beatWords(level: Level): string {
   const names = ["", "One", "Two", "Three", "Four", "Five", "Six"];
-  if (level === "normal") return `${names[SONG_LEVELS.normal.lanes]} lanes, then five`;
-  return `${names[SONG_LEVELS[level].lanes]} lanes${level === "easy" ? ", the fewest notes" : level === "hard" ? ", busier and tighter" : ", the busiest parts"}`;
+  if (level === "normal") return `${names[SONG17_LEVELS.normal.lanes]} lanes, then five`;
+  return `${names[SONG17_LEVELS[level].lanes]} lanes${level === "easy" ? ", the fewest notes" : level === "hard" ? ", busier and tighter" : ", the busiest parts"}`;
 }

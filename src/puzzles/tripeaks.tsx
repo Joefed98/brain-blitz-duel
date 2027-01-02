@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { summitPark, TP_CHECKPOINT_INTERVAL, TP_INPUT_PARK, TP_INPUT_TAP, TP_REV_PARK, TP_STOCK_PILE, tpCheckpoint, type TpState } from "@/lib/arcade/cards/tripeaks";
+import { isSummitPark, summitPark, TP_CHECKPOINT_INTERVAL, TP_INPUT_PARK, TP_INPUT_TAP, TP_REV_DEALT, TP_REV_PLAN, TP_STOCK_PILE, tpCheckpoint, type TpState } from "@/lib/arcade/cards/tripeaks";
 import { drawTripeaks, tpButtonHit, tpCancelPointer, tpCardPointer, tpNewView, tpParkPress, TP_BG, TP_WORLD_H, TP_WORLD_W, tripeaksArtGame } from "@/lib/arcade/cards/tripeaks.renderer";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
@@ -29,7 +29,7 @@ import { preloadRealArt } from "@/lib/arcade/cards/realArt.renderer";
 if (typeof window !== "undefined") preloadRealArt(["cards", "felt"]);
 
 function IntroExample() {
-  return <CardStill width={SIGNED_W} height={SIGNED_H} draw={(ctx, size) => drawTripeaks(ctx, tripeaksArtGame(undefined, TP_REV_PARK).init(0), size)} caption="Play a card one higher or lower than the discard; draw from the stock when stuck. Park one card a game." />;
+  return <CardStill width={SIGNED_W} height={SIGNED_H} draw={(ctx, size) => drawTripeaks(ctx, tripeaksArtGame(undefined, TP_REV_DEALT).init(0), size)} caption="Play a card one higher or lower than the discard; draw from the stock when stuck. Park one card a game." />;
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -46,7 +46,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   }, [view, rev, level, lookRef]);
 
   // tripeaksRev 8 is the signed table (24 Dec 2026): it fills the play space.
-  const signed = rev === TP_REV_PARK;
+  const signed = isSummitPark(rev);
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const state = latest.current;
@@ -118,8 +118,8 @@ export function tripeaksLine(r: { cleared: number; finished: boolean; finishSeco
 }
 
 /** tripeaksRev 2's stock line: stock cards turned against the deal's par. */
-export function tripeaksStockLine(r: { stockTurns: number; stockPar: number }): string {
-  return `${r.stockTurns} stock card${r.stockTurns === 1 ? "" : "s"} turned · par ${r.stockPar}`;
+export function tripeaksStockLine(r: { stockTurns: number; stockPar: number }, rev?: number): string {
+  return `${r.stockTurns} stock card${r.stockTurns === 1 ? "" : "s"} turned · ${rev === TP_REV_PLAN ? "target" : "par"} ${r.stockPar}`;
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
@@ -128,8 +128,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{tripeaksLine(result)}</p>
-      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{puzzle.tripeaksRev === TP_REV_PARK ? `best run ${result.bestRun}${result.parked === 2 ? " · a card still parked" : ""}` : `${result.peaks} of 3 peak tops · best run ${result.bestRun}`}</p>
-      {(puzzle.tripeaksRev ?? 1) >= 2 && <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{tripeaksStockLine(result)}</p>}
+      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{isSummitPark(puzzle.tripeaksRev) ? `best run ${result.bestRun}${result.parked === 2 ? " · a card still parked" : ""}` : `${result.peaks} of 3 peak tops · best run ${result.bestRun}`}</p>
+      {(puzzle.tripeaksRev ?? 1) >= 2 && <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{tripeaksStockLine(result, puzzle.tripeaksRev)}</p>}
       <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same deal for everyone</p>
     </div>
   );
@@ -141,7 +141,7 @@ export const tripeaksPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: TRIPEAKS_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "tripeaks", seed: 0, tripeaksRev: TP_REV_PARK }) satisfies TripeaksPuzzleData,
+  generate: () => ({ type: "tripeaks", seed: 0, tripeaksRev: TP_REV_DEALT }) satisfies TripeaksPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

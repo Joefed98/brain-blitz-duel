@@ -26,7 +26,7 @@ setDealPin("balltrackPreAgreed", true); // Ball Tracker btRev 12 (22 Dec 2026) i
 // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): an Overcharge game's demo stays on the stamp below
 // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
 // against that stamp's example deal (the era pin); the dealt Overcharge stamp must keep the demo stamp's play.
-const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { balltrack: "balltrackPreOvercharge" }; // 22 Dec 2026: Gemstone and Coral Pop were re-recorded on the stamps rooms deal (Joe, 22 Dec 2026), so no pin. // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Coral Pop's and Ball Tracker's, as Gemstone's
+const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { balltrack: "balltrackPreOvercharge", matchup: "arcadePreDifficulty" }; // 2 Jan 2027: Gemstone's demo is matchupRev 16's, and rooms deal 17. 22 Dec 2026: Gemstone and Coral Pop were re-recorded on the stamps rooms deal (Joe, 22 Dec 2026), so no pin. // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Coral Pop's and Ball Tracker's, as Gemstone's
 
 // Changed with Joe's approval, 23 Nov 2026 (D6): Tilt's demo was re-recorded on today's stamp (tiltRev 13), so the check deals today's game, no pin.
 // Changed with Joe's approval, 19 Dec 2026: re-recorded again on tiltRev 14 (the Strategy redesign build); still today's game, no pin.
@@ -69,7 +69,7 @@ for (const demo of demos) {
   ok(!("level" in demo.puzzle), `${demo.type}: the example deal is Normal (no level)`);
   // The stamp rooms deal: the example deal carries the game's live stamps.
   // Ball Tracker: the arcade era's stamps, as main's practice stamps had them before btRev 11 (comebacks build 2).
-  const sig = demo.type === "balltrack" ? "btRev=10 puzzleScoreRev=3 speedPar=1" : dealtSignature(demo.type);
+  const sig = demo.type === "balltrack" ? "btRev=10 puzzleScoreRev=3 speedPar=1" : demo.type === "matchup" ? "matchupRev=16 puzzleScoreRev=3 speedPar=1" /* 2 Jan 2027: rooms deal 17, the same rules, and the intro accepts both */ : dealtSignature(demo.type);
   const stamps = sig.split(" ").filter(Boolean);
   const sameStamp = (k: string, v: string) => String((demo.puzzle as Record<string, unknown>)[k]) === v || (!!pin && playRevOf(demo.type, Number(v)) === playRevOf(demo.type, Number((demo.puzzle as Record<string, unknown>)[k])));
   ok(stamps.every((kv) => { const [k, v] = kv.split("="); return sameStamp(k!, v!); }), `${demo.type}: on the stamps rooms deal${pin ? " or the Overcharge stamp's play" : ""} (${sig})`);
@@ -86,8 +86,8 @@ for (const demo of demos) {
 
 // The version rules: each game's rule names today's stamp, and a demo at another level never plays.
 // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build: Tilt's demo re-recorded on the dealt tiltRev 14).
-ok(/data\.type === "tilt" && demo\?\.puzzle\.type === "tilt" && demo\.puzzle\.tiltRev !== TILT_REV_PLATES/.test(rules), "Tilt: only a tiltRev 15 demo plays"); // Changed 22 Dec 2026 (routine consequence of tiltRev 15)
-ok(/data\.type === "matchup" && demo\?\.puzzle\.type === "matchup" && demo\.puzzle\.matchupRev !== MATCHUP_REV_REFILL/.test(rules), "Gemstone: only a matchupRev 16 demo plays"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16); // Changed with Joe's approval, 27 Nov 2026
+ok(/data\.type === "tilt" && demo\?\.puzzle\.type === "tilt" && demo\.puzzle\.tiltRev !== TILT_REV_TIMED/.test(rules), "Tilt: only a tiltRev 16 demo plays"); // Changed 22 Dec 2026 (routine consequence of tiltRev 15)
+ok(/data\.type === "matchup" && demo\?\.puzzle\.type === "matchup" && demo\.puzzle\.matchupRev !== MATCHUP_REV_LEVELS && demo\.puzzle\.matchupRev !== MATCHUP_REV_REFILL\) return null/.test(rules), "Gemstone: only a matchupRev 16 or 17 demo plays (the same rules)"); // Changed 2 Jan 2027 (matchupRev 17, the difficulty pass); // Changed 22 Dec 2026 (routine consequence of matchupRev 16); // Changed with Joe's approval, 27 Nov 2026
 ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_SHOTS/.test(rules), "Coral Pop: only a bubbleRev 17 demo plays"); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17); Changed 22 Dec 2026 (routine consequence of bubbleRev 16)
 ok(/data\.type === "inkbridge" && demo\?\.puzzle\.type === "inkbridge" && demo\.puzzle\.inkRev !== INK_REV_PLUCK/.test(rules), "Rainbow Bridge: only an inkRev 22 demo plays"); // Changed 1 Jan 2027 (routine consequence of inkRev 22). Changed 26 Dec 2026 (routine consequence of inkRev 20). Changed 22 Dec 2026 (routine consequence of inkRev 19)
 ok(/data\.type === "balltrack" && demo\?\.puzzle\.type === "balltrack" && !btIsV7Play\(demo\.puzzle\.btRev\)/.test(rules), "Ball Tracker: only a btRev 7+ demo plays");

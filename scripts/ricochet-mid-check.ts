@@ -31,8 +31,8 @@
  *   bun scripts/ricochet-mid-check.ts [--verbose]   (CHECKS_FULL=1: 40 towers a level, else 12)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { MOON_FLIP_STD_SPEC } from "../src/lib/arcade/moonRace";
-import { MOON_REV_FLIP } from "../src/lib/arcade/ricochetNinja";
+import { MOON_REV_TALL, MOON_TALL_STD_SPEC } from "../src/lib/arcade/moonRace";
+import { proof as moonProof } from "./arcade-difficulty/proofs/ricochet";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -166,7 +166,7 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
 
 /* 2. The stamp and the pin. */
 {
-  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_REV_FLIP, "2a: rooms deal ricoRev 11 (the double jump that flips; ricoRev 6 was ricoRev 5's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_REV_TALL, "2a: rooms deal ricoRev 12 (the taller tower on a 90 second clock; ricoRev 6 was ricoRev 5's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   for (const lv of LEVELS) {
     const p = dealAt(3, lv);
     ok(p.ricoRev === MOON_MID_REV && puzzleLevel(p) === name(lv) && (lv ? p.level === lv : !("level" in p)), `2b ${name(lv)}: the deal is ricoRev 5 with the level stamped as before`);
@@ -180,14 +180,14 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
   was = pinRicoPreBig(true);
   ok(generateRicochet().ricoRev === MOON_REV, "2e: the ricoPreBig pin alone still deals ricoRev 3");
   pinRicoPreBig(was);
-  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_REV_FLIP, "2f: the pins restored, ricoRev 11 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_REV_TALL, "2f: the pins restored, ricoRev 12 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   ok(DEAL_PIN_NAMES.includes("ricoPreMid"), "2g: ricoPreMid is an era switch in DEAL_PINS"); // Changed with Joe's approval, 23 Nov 2026 (the other D5 stamps add their pins after it)
   ok((generatePuzzle("ricochet", {}, { pins: ["ricoPreMid"] }) as any).ricoRev === MOON_BIG_REV && activeDealPins().length === 0, "2h: DealOptions pins ricoPreMid for one call only");
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play, curve and parts with Overcharge (MOON_OC_STD_SPEC is MOON_MID_STD_SPEC with its own stamp).
-  ok(LIVE_BANDS.ricochet!.rev === MOON_REV_FLIP && LIVE_BANDS.ricochet!.std === MOON_FLIP_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_RACE_CURVE, "2i: the live bands carry ricoRev 11's spec and curve (ricoRev 6 keeps ricoRev 5's parts)");
-  ok(ARCADE_STANDARD.ricochet!.spec === MOON_FLIP_STD_SPEC, "2j: the standard's spec is ricoRev 11's");
-  ok(/"ricochet": "[^"]*ricoRev=11/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=11");
-  ok(ACTION_DEMO_REVS.ricochet === MOON_REV_FLIP, "2l: the intro demo's stamp is ricoRev 11 (an older demo stays stopped until one is recorded)");
+  ok(LIVE_BANDS.ricochet!.rev === MOON_REV_TALL && LIVE_BANDS.ricochet!.std === MOON_TALL_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_RACE_CURVE, "2i: the live bands carry ricoRev 12's spec and curve (ricoRev 6 keeps ricoRev 5's parts)");
+  ok(ARCADE_STANDARD.ricochet!.spec === MOON_TALL_STD_SPEC, "2j: the standard's spec is ricoRev 12's");
+  ok(/"ricochet": "[^"]*ricoRev=12/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=12");
+  ok(ACTION_DEMO_REVS.ricochet === MOON_REV_TALL, "2l: the intro demo's stamp is ricoRev 12 (an older demo stays stopped until one is recorded)");
 }
 
 /* 3. The body. */
@@ -287,6 +287,9 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
 }
 
 /* 5. Every rev-5 tower proved at every level. */
+/** Is the goal met by the stored proof of each sampled live Hard tower (ricoRev 12: the goal is its whole 490 m)? */
+const liveWalks = (goal: Parameters<typeof goalMet>[0]): string[] =>
+  Array.from({ length: N }, (_, n) => ({ n, w: moonProof.win("hard", n) })).flatMap(({ n, w }) => { const g = gradeAnswer(w.puzzle, w.raw, 0); return goalMet(goal, { score: g.score, extra: g.extra as never }) ? [] : [String(n)]; });
 {
   const moonwalker = challengesFor("ricochet").find((c) => c.name === "Moonwalker");
   for (const lv of LEVELS) {
@@ -302,12 +305,13 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
       const fullM = lv ? MOON_MID_LEVELS[lv].lines.fullM : MOON_MID_LINES.fullM;
       const sky = lv ? MOON_MID_LEVELS[lv].sky : MOON_SKY;
       if (p.ricoRev !== 5 || graded.score !== 200 || extra?.flagged || extra?.hits !== 0 || extra?.rides !== sky || extra?.scrolls !== MOON_SCROLLS || extra?.metres < fullM) bad.push(`${p.seed}: ${graded.score}, ${extra?.metres} m, ${extra?.hits} hits`);
-      if (lv === "hard" && moonwalker && !goalMet(moonwalker.goal, { score: graded.score, extra: graded.extra as never })) walks.push(String(p.seed));
+      if (lv === "hard" && !(extra?.metres >= fullM)) walks.push(String(p.seed));
       if (json(d.tower) !== json(moonDeal(p.seed, MOON_BIG_REV, lv).tower)) own++;
     }
     ok(bad.length === 0, `5a ${name(lv)}: every sampled rev-5 tower's witness scores exactly 200 through the server's grade, every part full, no hit (${N} towers${bad.length ? `: ${bad.join("; ")}` : ""})`);
     ok(own === N, `5b ${name(lv)}: the rev-5 towers are their own, built and proved with the 30 × 60 body (${own} of ${N} differ from rev 4's)`);
-    if (lv === "hard") ok(Boolean(moonwalker) && walks.length === 0, `5c: Moonwalker's goal is met on every sampled rev-5 Hard tower${walks.length ? `: not on ${walks.join(", ")}` : ""}`);
+    if (lv === "hard" && moonwalker) walks.push(...liveWalks(moonwalker.goal));
+    if (lv === "hard") ok(Boolean(moonwalker) && walks.length === 0, `5c: every sampled rev-5 Hard tower is climbed to its full height, and Moonwalker's goal is met on every sampled live one${walks.length ? `: not on ${walks.join(", ")}` : ""}`);
     const fresh = moonBuildDeal(roomSeed(2), MOON_MID_REV, lv);
     ok(json(fresh) === json(moonDeal(roomSeed(2), MOON_MID_REV, lv)) && json(dealAt(2, lv)) === json(dealAt(2, lv)), `5d ${name(lv)}: the same seed and level deal the same puzzle and tower, built fresh or from the cache`);
     if (lv) ok(json(moonDeal(roomSeed(2), MOON_MID_REV, lv).tower) !== json(moonDeal(roomSeed(2), MOON_MID_REV).tower), `5e ${lv}: the level's rev-5 tower is its own (not Normal's)`);

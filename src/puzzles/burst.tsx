@@ -35,7 +35,7 @@ import {
   BURST_WORLD_W,
   type BurstState,
 } from "@/lib/arcade/burst";
-import { burstFusionParts, BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
+import { burstFusionParts, burstFusionRev, BURST_REV_DEALT } from "@/lib/arcade/burstFusion";
 import { encodeBurstRun, replayBurstRun } from "@/lib/duel/burst";
 import { BURST_TIME_MS, type BurstPuzzleData } from "@/lib/duel/types";
 import { burstArtGameFor, burstScene } from "@/lib/arcade/burst.renderer";
@@ -69,9 +69,9 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 function IntroExample() {
   return (
     <ArtStill
-      game={burstArtGameFor(BURST_REV_FUSION)}
+      game={burstArtGameFor(BURST_REV_DEALT)}
       worldW={BURST_WORLD_W}
-      worldH={burstWorldHFor(BURST_REV_FUSION)}
+      worldH={burstWorldHFor(BURST_REV_DEALT)}
       ticks={150}
       input={null}
       caption="Aim each split: atoms in a broken ring fuse with others of their size."
@@ -107,7 +107,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const retro = isBurstRetro(data?.burstRev);
   const directional = burstDirectional(data?.burstRev);
   /** burstRev 18: the signed December 2026 look (burstChamber.renderer.ts). */
-  const signed = data?.burstRev === BURST_REV_FUSION;
+  const signed = burstFusionRev(data?.burstRev);
   const thumb = useFissionThumb() && !retro;
   const controls = useMemo(burstControls, [data?.seed, data?.burstRev, puzzleLevel(data)]);
   useEffect(() => {
@@ -164,7 +164,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }} data-stage-column="2" className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={retro ? { containerType: "size", gap: 0 } : undefined}>
     <ArcadeCanvasStage
       diagKey="burst"
-      scene={data?.burstRev === BURST_REV_FUSION ? fissionSides(burstWorldHFor(data.burstRev)) : burstScene(burstWorldHFor(data?.burstRev))}
+      scene={burstFusionRev(data?.burstRev) ? fissionSides(burstWorldHFor(data?.burstRev)) : burstScene(burstWorldHFor(data?.burstRev))}
       label={gameDisplayName("burst")}
       background="#000000"
       fitWorld
@@ -311,7 +311,7 @@ export const burstPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: BURST_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "burst", seed: 1, burstRev: BURST_REV_FUSION }) satisfies BurstPuzzleData,
+  generate: () => ({ type: "burst", seed: 1, burstRev: BURST_REV_DEALT }) satisfies BurstPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

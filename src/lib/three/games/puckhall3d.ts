@@ -9,10 +9,10 @@ import {
   AdditiveBlending, SphereGeometry, Vector2, Vector3, type Sprite, type Material, type MeshPhysicalMaterial, type Object3D,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { PR2_TRIAL, PR3_TRIAL, PR_PILLAR_R, PR_PR, PR_U, prBarX, prDealOf, prLevelAt, type PrState } from "@/lib/arcade/puckrush";
-import { drawPuckLookOver, plFrame, plGlassLights, plKeeper, plKnobFlex, plLampGlow, plPuckShown, type PlFrame } from "@/lib/arcade/puckrushLook.renderer";
+import { PR2_TRIAL, PR3_TRIAL, PR_U, prBarX, prDealOf, prLevelAt, type PrState } from "@/lib/arcade/puckrush";
+import { drawPuckLookOver, plFrame, plGlassLights, plKeeper, plKnobFlex, plLampGlow, plPuckShown, plSizes, type PlFrame } from "@/lib/arcade/puckrushLook.renderer";
 import { prLiveView } from "@/lib/arcade/puckrush.renderer";
-import { prBarClock, prCamera, prCamPose, prPuckLift } from "@/lib/arcade/puckrushView";
+import { prBarClock, prCamera, prCamPose, prPlayCam, prPuckLift } from "@/lib/arcade/puckrushView";
 import type { ThreeHost } from "../host";
 import type { ThreeView } from "../view";
 import { b, FloorLights, LookKit, StillMirror, type LookParts } from "./lookKit3d";
@@ -27,7 +27,6 @@ const [HW, HL, RAIL_H] = [1, 1.8, 0.13];
 /** The goal's half width and the hood's front, as modelled; the hood's lamps sit this high, this far apart. */
 const GOAL = { half: 0.3575, y: 2 };
 const LAMPS = { y: GOAL.y - 0.02, z: 0.44, gap: 0.216, wide: 2.16 };
-const R = { puck: tu(PR_PR), stick: tu(PR3_TRIAL.stickR), pillar: tu(PR_PILLAR_R) };
 /** The panorama was packed over this. */
 const ENV_SCALE = 8;
 const RING = 96;
@@ -59,8 +58,12 @@ class PuckHall implements ThreeView<PrState> {
   private readonly lamps: Lamp[] = [];
   private readonly lampParts: Object3D[] = [];
   private readonly streak: Mesh;
+  private readonly warmTrail = new Color("#ffbe6e");
+  private readonly coolTrail = new Color("#96d2ff");
   private readonly moving: Object3D[];
   private mirrored = "";
+  /** The pieces' radii, the sim's own. */
+  private readonly R: ReturnType<typeof plSizes>;
 
   constructor(
     private readonly host: ThreeHost,
@@ -68,6 +71,7 @@ class PuckHall implements ThreeView<PrState> {
     state: Readonly<PrState>,
   ) {
     const kit = (this.kit = new LookKit(host, parts));
+    const R = (this.R = plSizes(state));
     const { scene } = host;
     const rules = prDealOf(state as PrState).rules;
     kit.panorama(parts.pictures["env"], ENV_SCALE, 1);
@@ -127,7 +131,7 @@ class PuckHall implements ThreeView<PrState> {
         m.emissive.set(CYAN);
         m.emissiveIntensity = 1.5;
       });
-      p.scale.set(R.pillar / 1.03, 0.105, R.pillar / 1.03);
+      p.scale.set(R.pillar / 1.03, 1.5 * R.pillar, R.pillar / 1.03);
       p.position.copy(b(tu(x), tu(y), 0));
       this.pillars.push(p);
     }
@@ -269,7 +273,7 @@ class PuckHall implements ThreeView<PrState> {
 
   /** The stick: its dish, the ring of light its speed fills, and its knob (cut from the one model, so it can flex). */
   private buildStick(): void {
-    const { kit } = this;
+    const { kit, R } = this;
     const whole = kit.prop("striker");
     const g0 = whole.geometry;
     const pos = g0.getAttribute("position");
@@ -309,7 +313,7 @@ class PuckHall implements ThreeView<PrState> {
       g.setIndex(ix);
       const m = kit.own(new MeshBasicMaterial({ color: new Color(colour), transparent: true, opacity: a, side: DoubleSide, depthWrite: false, toneMapped: false, ...(add ? { blending: AdditiveBlending } : {}) }));
       const ring = kit.mesh(g, m);
-      ring.position.y = 0.0415 / R.stick;
+      ring.position.y = 0.0415 / tu(PR3_TRIAL.stickR);
       ring.renderOrder = 10;
       this.rings.push(ring);
       this.stick.add(ring);
@@ -349,17 +353,18 @@ class PuckHall implements ThreeView<PrState> {
     if (!this.streak.visible) return;
     const g = this.streak.geometry;
     const [p, c] = [g.getAttribute("position") as BufferAttribute, g.getAttribute("color") as BufferAttribute];
-    const col = new Color();
     let [nx, ny] = [1, 0];
     pts.forEach((q, i) => {
       const [a, e] = [pts[Math.max(0, i - 1)]!, pts[Math.min(pts.length - 1, i + 1)]!];
       const d = Math.hypot(e.x - a.x, e.y - a.y);
       if (d > 0.004) [nx, ny] = [-(e.y - a.y) / d, (e.x - a.x) / d];
-      const w = (R.puck * 0.92 * i) / (pts.length - 1);
+      const t = i / (pts.length - 1);
+      const w = this.R.puck * 0.92 * t * (2 - t);
       p.setXYZ(i * 2, q.x - nx * w, 0.004, -(q.y - ny * w));
       p.setXYZ(i * 2 + 1, q.x + nx * w, 0.004, -(q.y + ny * w));
-      col.set(q.back ? "#ffbe6e" : "#96d2ff").multiplyScalar(0.5 * (i / pts.length) ** 1.5);
-      for (const j of [0, 1]) c.setXYZ(i * 2 + j, col.r, col.g, col.b);
+      const col = q.back ? this.warmTrail : this.coolTrail;
+      const light = 0.56 * t * t;
+      for (let j = 0; j < 2; j++) c.setXYZ(i * 2 + j, col.r * light, col.g * light, col.b * light);
     });
     p.needsUpdate = c.needsUpdate = true;
     g.setDrawRange(0, (pts.length - 1) * 6);
@@ -394,7 +399,9 @@ class PuckHall implements ThreeView<PrState> {
       const a = plLampGlow(s, f.fin, i);
       l.bulb.material = a > 0 ? l.on : l.off;
       l.glow.visible = l.shine.visible = a > 0;
-      l.glow.material.opacity = Math.min(1, a);
+      const heat = Math.min(1, a);
+      l.glow.material.opacity = heat;
+      l.shine.material.opacity = 0.42 * heat * (2 - heat);
     });
     this.glass.set(plGlassLights(s, f));
     this.layStreak(f);
@@ -404,8 +411,9 @@ class PuckHall implements ThreeView<PrState> {
   draw(state: Readonly<PrState>, size: CanvasSize, ratio: number): void {
     const s = state as PrState;
     this.place(s, this);
-    const cam = prCamera(size.width, size.height, "stick");
-    const pose = prCamPose(size.width, size.height, "stick");
+    const which = prPlayCam(s);
+    const cam = prCamera(size.width, size.height, which);
+    const pose = prCamPose(size.width, size.height, which);
     this.kit.look(cam, pose.eye);
     const key = `${size.width}x${size.height}@${ratio}`;
     // Pull the back row forward on short phones, keeping the playing surface and touch projection fixed.

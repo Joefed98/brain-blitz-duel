@@ -236,6 +236,10 @@ export interface Breaker16Lv {
    * wall's hits, per cent, that charged balls must take to fill their part. */
   settle?: number;
   ridePct?: number;
+  /** brkRev 18 only: the last launch comes with this many bricks left or fewer, after this many ticks without a break
+   * (absent: brkRev 17's three bricks and five seconds). */
+  last?: number;
+  wait?: number;
 }
 /** Every value Trial. */
 export const BREAKER16_LEVELS: Readonly<Record<Level, Breaker16Lv>> = {
@@ -251,6 +255,14 @@ export const BREAKER17_LEVELS: Readonly<Record<Level, Breaker16Lv & Required<Pic
   normal: { ...BREAKER16_LEVELS.normal, settle: 36, ridePct: 50 },
   hard: { ...BREAKER16_LEVELS.hard, settle: 28, ridePct: 45 },
   expert: { ...BREAKER16_LEVELS.expert, settle: 22, ridePct: 40 },
+};
+/** Breaker's levels on brkRev 18 (2 Jan 2027; docs/arcade-standard/breaker.md "brkRev 18"): walls a strong player can clear in
+ * time, with the last launch sooner, and more of the wall by charged balls. */
+export const BREAKER18_LEVELS: Readonly<Record<Level, Breaker16Lv & Required<Pick<Breaker16Lv, "settle" | "ridePct" | "last" | "wait">>>> = {
+  easy: { ...BREAKER17_LEVELS.easy, ridePct: 78, last: 4, wait: 120 },
+  normal: { ...BREAKER17_LEVELS.normal, reinforced: 12, heavy: 4, ridePct: 52, last: 6, wait: 60 },
+  hard: { ...BREAKER17_LEVELS.hard, rows: 10, reinforced: 16, heavy: 6, gold: 3, ridePct: 68, last: 8, wait: 45 },
+  expert: { ...BREAKER17_LEVELS.expert, rows: 10, reinforced: 18, heavy: 9, gold: 4, ridePct: 76, last: 10, wait: 45 },
 };
 /** Breaker's levels on brkRev 12 (stage 3 of the Retro overhaul, 16 Nov 2026): the rounds dealt before brkRev 13 replay
  * on this table exactly (breakerGameFor reads it for brkRev 12). */
@@ -397,6 +409,11 @@ export interface Blockzone6Lv {
   startMax: number;
   startGaps: number;
   startRowMax: number;
+  /** blockfallRev 7: the row points that make 200, and 1 where the two stepped shapes come as a square and a bar. */
+  full?: number;
+  plain?: 1;
+  /** blockfallRev 7: the level's own ticks a row, a step every 15 s (`gravityPct` is then only its first step against Normal's old 48). */
+  fall?: readonly number[];
 }
 /** Every value Trial: how fast the pieces fall, the lock wait and the board to dig out of. Three previews at every level. */
 export const BLOCKFALL6_LEVELS: Readonly<Record<Level, Blockzone6Lv>> = {
@@ -404,6 +421,16 @@ export const BLOCKFALL6_LEVELS: Readonly<Record<Level, Blockzone6Lv>> = {
   normal: { gravityPct: 100, lockDelay: 30, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0 },
   hard: { gravityPct: 60, lockDelay: 24, previews: 3, startMin: 0, startMax: 4, startGaps: 0, startRowMax: 5 },
   expert: { gravityPct: 35, lockDelay: 18, previews: 3, startMin: 0, startMax: 7, startGaps: 3, startRowMax: 5 },
+};
+/**
+ * blockfallRev 7 (2 Jan 2027, the difficulty pass): the same levers. Hard and Expert quicken until a good player has to
+ * place a piece before it lands by itself; every run starts calm and is at full pace for its last 15 seconds.
+ */
+export const BLOCKFALL7_LEVELS: Readonly<Record<Level, Blockzone6Lv>> = {
+  easy: { gravityPct: 150, lockDelay: 45, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0, full: 108, plain: 1, fall: [72, 64, 56, 48, 42, 36] },
+  normal: { gravityPct: 117, lockDelay: 30, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0, full: 112, fall: [56, 48, 40, 33, 27, 22] },
+  hard: { gravityPct: 83, lockDelay: 24, previews: 3, startMin: 0, startMax: 2, startGaps: 0, startRowMax: 5, full: 125, fall: [40, 30, 22, 15, 10, 6] },
+  expert: { gravityPct: 71, lockDelay: 20, previews: 3, startMin: 0, startMax: 5, startGaps: 3, startRowMax: 5, full: 140, fall: [34, 24, 16, 10, 6, 4] },
 };
 export const HOVER_LEVELS: Table<HoverLv> = {
   easy: { shield: 1, gapPct: 115, scrollPct: 100 },
@@ -470,12 +497,23 @@ export interface HoverSkimLevel {
   swing: number;
   /** How much is packed into the narrow ways, 0 to 3. */
   blocks: number;
+  /** hoverRev 18: how long everything is, and how far apart, for its pace (per cent of hoverRev 17's, absent there). */
+  pack?: number;
+  /** hoverRev 18: how far behind the course's best run a finish still pays all of the time part (seconds; absent: none). */
+  grace?: number;
 }
 export const HOVER_SKIM_LEVELS: Readonly<Record<Level, HoverSkimLevel>> = {
   easy: { base: 178, len: 20_000, open: 240, tunnel: 176, swing: 75, blocks: 0 },
   normal: { base: 182, len: 20_000, open: 200, tunnel: 148, swing: 100, blocks: 1 },
   hard: { base: 193, len: 20_000, open: 172, tunnel: 128, swing: 112, blocks: 2 },
   expert: { base: 208, len: 21_800, open: 150, tunnel: 112, swing: 125, blocks: 3 },
+};
+/** Hover on hoverRev 18 (2 Jan 2027, the levels made real; docs/arcade-standard/hover.md "hoverRev 18"): the same race. */
+export const HOVER_SKIM_LEVELS_V18: Readonly<Record<Level, HoverSkimLevel>> = {
+  easy: { base: 178, len: 18_000, open: 250, tunnel: 180, swing: 70, blocks: 0, pack: 105, grace: 8 },
+  normal: { base: 182, len: 20_600, open: 200, tunnel: 148, swing: 100, blocks: 1, pack: 100, grace: 5 },
+  hard: { base: 187, len: 22_100, open: 186, tunnel: 138, swing: 108, blocks: 2, pack: 99, grace: 3 },
+  expert: { base: 200, len: 25_000, open: 166, tunnel: 124, swing: 118, blocks: 3, pack: 98, grace: 2 },
 };
 
 /** Every Retro game's table, by game id. */
