@@ -301,4 +301,7 @@
 - **Nothing read while the page is still settling**: countdown-preview-check waits in real time for a page whose clock is held, and
   opens an intro afresh when the app gave its picture up; event-ticker-room-check has fresh news for each size and leaves out of its
   comparison whatever changes by itself.
+- **The machine's load is not the player's**: duel-bar-room-check starts the round's clock afresh before its event (a ranked round's
+  last fifth keeps the other player's news private, and a slow page load could reach it); landscape-check makes Meteor's moves again on
+  a fresh run when the run in hand crashed part way; three-switch-check runs in quarters, as 19 games no longer fit one run's limit.
 - **Swerve left the event ticker**: from swerveRev 6 its whole screen steers, so the strip shrank it (`docs/live/ticker.md`).
