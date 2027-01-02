@@ -4,10 +4,14 @@
  *
  *   bun scripts/arcade-difficulty.ts orbit racing [--level=normal] [--deals=20] [--from=0] [--json=<path>]
  *
+ * --second plays the game's second pair of hands (arcade-difficulty/second/<type>.ts); --before deals the rounds from before
+ * the pass (the arcadePreDifficulty era), so old and new can be measured in one tree.
+ *
  * Each game and level plays in its own process (three at a time; --jobs=N).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { levelsOf } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import type { PuzzleType } from "../src/lib/duel/types";
@@ -30,7 +34,8 @@ const deals = Number(opt("deals") ?? 20);
 const from = Number(opt("from") ?? 0);
 
 async function measure(type: PuzzleType): Promise<Cell[]> {
-  const player = await playerFor(type);
+  const player = await playerFor(type, args.includes("--second"));
+  if (args.includes("--before")) setDealPin("arcadePreDifficulty", true);
   const cells: Cell[] = [];
   const levels = opt("level")!.split(",") as Level[];
   for (const level of levels)
@@ -50,7 +55,7 @@ async function measure(type: PuzzleType): Promise<Cell[]> {
 export function cellLine(c: Cell): string {
   const s = c.spare;
   const home = s?.filter((x): x is number => x !== null) ?? [];
-  return `${c.game.padEnd(11)} ${c.level.padEnd(7)} ${c.strength.padEnd(9)} median ${String(median(c.scores)).padStart(5)}  p10 ${String(quantile(c.scores, 0.1)).padStart(3)}  p90 ${String(quantile(c.scores, 0.9)).padStart(3)}  max ${String(Math.max(...c.scores)).padStart(3)}  at 200: ${c.scores.filter((x) => x >= 200).length}/${c.scores.length}${s ? `  home ${home.length}/${s.length}, spare ${home.length ? median(home).toFixed(1) : "-"} s` : ""}`;
+  return `${c.game.padEnd(11)} ${c.level.padEnd(7)} ${c.strength.padEnd(9)} median ${String(median(c.scores)).padStart(5)}  average ${String(Math.round(c.scores.reduce((a, b) => a + b, 0) / c.scores.length)).padStart(3)}  p10 ${String(quantile(c.scores, 0.1)).padStart(3)}  p90 ${String(quantile(c.scores, 0.9)).padStart(3)}  max ${String(Math.max(...c.scores)).padStart(3)}  at 200: ${c.scores.filter((x) => x >= 200).length}/${c.scores.length}${s ? `  home ${home.length}/${s.length}, spare ${home.length ? median(home).toFixed(1) : "-"} s` : ""}`;
 }
 
 if (import.meta.main) {
@@ -72,7 +77,7 @@ if (import.meta.main) {
       for (let job = queue.shift(); job; job = queue.shift()) {
         const [g, l] = job;
         const started = performance.now();
-        const p = Bun.spawn([process.execPath, import.meta.path, g, "--child", `--level=${l}`, ...args.filter((a) => /^--(deals|from)=/.test(a))], { stdout: "pipe", stderr: "pipe" });
+        const p = Bun.spawn([process.execPath, import.meta.path, g, "--child", `--level=${l}`, ...args.filter((a) => /^--(deals|from)=|^--(second|before)$/.test(a))], { stdout: "pipe", stderr: "pipe" });
         const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
         if ((await p.exited) !== 0) {
           console.log(`${g} ${l}: FAILED ${err.trim().split("\n").filter((l) => /error|Error/.test(l)).slice(0, 3).join(" | ").slice(0, 400)}`);
@@ -80,7 +85,8 @@ if (import.meta.main) {
         }
         const cells = JSON.parse(out.trim().split("\n").at(-1)!) as Cell[];
         save(cells);
-        console.log(cells.map(cellLine).join("\n") + `\n  (${((performance.now() - started) / 1000).toFixed(0)} s)`);
+        const [good, master] = [cells[1]!.scores, cells[2]!.scores];
+        console.log(cells.map(cellLine).join("\n") + `\n  the master beats the good player on ${master.filter((x, i) => x > good[i]!).length} of ${good.length} deals` + `\n  (${((performance.now() - started) / 1000).toFixed(0)} s)`);
       }
     };
     await Promise.all(Array.from({ length: Number(opt("jobs") ?? 3) }, worker));

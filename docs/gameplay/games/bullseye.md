@@ -42,6 +42,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · Ring scores 0–10 summed and multiplied by 1.5 for 180. Inner X gives 2 extra capped at 20. Ten X and two tens achieve 200. Practice repeats identical sets. Resolve half points consistently.
 
+**Changed 2 Jan 2027 (bullRev 13, the difficulty pass):** the gold pays: gold points up to 140 (a 10 twice a 9, outer rings nothing) and 5 for each X up to 60. Steady windows are 3/2.5/1.8/1.3 seconds and every level builds set by set.
+
 ## At time or failure
 
 **Agreed** · Count credited arrows when the quiver or clock runs out.

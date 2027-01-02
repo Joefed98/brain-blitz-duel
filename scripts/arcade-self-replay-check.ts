@@ -382,7 +382,7 @@ import { SWING_V13_BANK } from "@/lib/duel/swingBankV13.server";
 import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/arcade/bullseye";
 // Changed with Joe's approval, 27 Nov 2026 (D6): the btRev 9, inkRev 16 and golfRev 4 entries at the end.
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
-import { BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE, flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
+import { BULLSEYE_REV_SETS, BULLSEYE_REV_BUILD, BULLSEYE_REV_TRUE, flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
@@ -2001,6 +2001,8 @@ const GAMES: Game[] = [
   // The difficulty pass (2 Jan 2027; docs/arcade-difficulty-jan2027.md): each re-tuned game's new stamp at each level, appended last.
   // Blockzone blockfallRev 7.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `blockfall/ladder-${lv}`, game: blockfallGameFor(7, lv), checkpoint: bfCheckpoint, mode: "events" as const, rate: 120, encode: encodeBlockfallRun, replay: (seed: number, raw: string) => replayBlockfallRun(seed, raw, 7, lv), seedFor: (n: number) => BLOCKFALL6_DEALS[lv][n % BLOCKFALL6_DEALS[lv].length]! })),
+  // Flightpath bullRev 13.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `bullseye/build-${level}`, game: flightGame(level, BULLSEYE_REV_BUILD), checkpoint: fpCheckpoint, mode: "events" as const, rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, level, BULLSEYE_REV_BUILD) })),
   // Tempo beatRev 17.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `beat/v17/${lv}`, game: beatGameFor(17, lv), checkpoint: beatCheckpoint, mode: "events" as const, rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 17, lv) })),
 ];

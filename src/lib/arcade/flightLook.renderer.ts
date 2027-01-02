@@ -111,7 +111,7 @@ export function fpStandShift(s: FpState): Pt {
 export function fpWindNow(s: FpState): number {
   const plan = s.setup.arrows[Math.min(FP_ARROWS - 1, s.arrowIndex)]!;
   const i = Math.min(FP_ARROWS - 1, s.arrowIndex);
-  if (s.rev >= BULLSEYE_REV_TRUE) return plan.wind * 2 + fpGust12(s.rng, fpLevelName(s), s.tick, i).flag * 2;
+  if (s.rev >= BULLSEYE_REV_TRUE) return plan.wind * 2 + fpGust12(s.rng, fpLevelName(s), s.tick, i, s.rev).flag * 2;
   return plan.wind * 2 + fpGustAt(s.rng, fpLevelName(s), s.tick, s.rev, Math.min(FP_ARROWS - 1, s.arrowIndex));
 }
 

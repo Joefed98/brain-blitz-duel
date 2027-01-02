@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import "../src/lib/duel/wordfallDict.server";
 import { BULLSEYE_REV_STD } from "../src/lib/arcade/bullseye";
 import {
-  BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE, FP11_LEVELS, FP12_LEVELS, FP_ARROWS, FP_CH, FP_D, FP_D_FAR, FP_DRAW_MAX, FP_FACE_R, FP_FLY, FP_HOOP_Z, FP_INPUT_HOLD,
+  BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, BULLSEYE_REV_BUILD, FP11_LEVELS, FP13_LEVELS, FP_ARROWS, FP_CH, FP_D, FP_D_FAR, FP_DRAW_MAX, FP_FACE_R, FP_FLY, FP_HOOP_Z, FP_INPUT_HOLD,
   FP_INPUT_RANGES, FP_INPUT_RELEASE, FP_LEVELS, FP_LEVEL_NAMES, FP_READY, FP_RING, FP_RUN_TICKS, FP_X_R, flightGame,
   fpBossAt, fpInit, fpRingAt, fpSetup, fpStep, fpTotals, type FpLevel,
 } from "../src/lib/arcade/flight10";
@@ -60,7 +60,7 @@ function ok(cond: boolean, label: string): void {
   const before = generateBullseye("hard") as { bullRev?: number; level?: string; winds: number[]; timeLimitMs?: number };
   pinBullseyePreComeback(false);
   ok(before.bullRev === BULLSEYE_REV_STD && before.level === undefined && before.winds.length > 0 && before.timeLimitMs === undefined, "rooms: before the comeback's pin, bullRev 9 exactly as before (winds, no level, no clock)");
-  ok(LIVE_BANDS.bullseye.rev === BULLSEYE_REV_TRUE && LIVE_BANDS.bullseye.std?.rev === BULLSEYE_REV_TRUE, "LIVE_BANDS carries the stamp and spec rooms deal since 30 Dec 2026 (rev 12; sports-feel-check)");
+  ok(LIVE_BANDS.bullseye.rev === BULLSEYE_REV_BUILD && LIVE_BANDS.bullseye.std?.rev === BULLSEYE_REV_BUILD, "LIVE_BANDS carries the stamp and spec rooms deal since 2 Jan 2027 (rev 13; arcade-difficulty-check)");
   const kept = FP_LEVEL_NAMES.map((l) => FLIGHT_V10_DEAL[l].length);
   ok(kept.every((n) => n >= 250), `the proved deal keeps at least 250 of the 260 candidates at every level (${kept.join(" / ")})`);
 }
@@ -69,7 +69,7 @@ function ok(cond: boolean, label: string): void {
 {
   const mirror = GAME_LEVELS["bullseye"]?.levels as Record<string, { settings: unknown }> | undefined;
   for (const level of ["easy", "hard", "expert"] as const)
-    ok(JSON.stringify(mirror?.[level]?.settings) === JSON.stringify(FP12_LEVELS[level]), `levels: GAME_LEVELS mirrors FP12_LEVELS.${level}, the dealt stamp's`);
+    ok(JSON.stringify(mirror?.[level]?.settings) === JSON.stringify(FP13_LEVELS[level]), `levels: GAME_LEVELS mirrors FP13_LEVELS.${level}, the dealt stamp's`);
   const sample = (level: FpLevel) => Array.from({ length: 40 }, (_, s) => fpSetup(s * 7919 + 3, level));
   const E = sample("easy"), N = sample("normal"), H = sample("hard"), X = sample("expert");
   const ends = (st: ReturnType<typeof fpSetup>, end: number) => st.arrows.slice((end - 1) * 3, end * 3);
@@ -178,7 +178,7 @@ function ok(cond: boolean, label: string): void {
   ok(/Press and drag/.test(how) && /ring closes/.test(how) && /breath/.test(how) && /wind/.test(how) && !/hoop/i.test(how) && /four sets of three/.test(how) && /Levels/.test(how), "help: the drag, the ring, the breath, the wind, the sets and the levels are named, and no hoops (rev 12 has none)");
   ok(/X/.test(help.score) && !/hoop|calm/i.test(help.score) && /200/.test(help.score), `help: rev 11's parts and 200, no part it has not: ${help.score}`);
   const intro = INTRO_SCORE.bullseye ?? "";
-  ok(intro.replace("{max}", "200").length <= 90 && /its ring one and a half times/.test(intro) && /each X adds 2/.test(intro), `intro: the score line names the rings and the X within 90 characters (${intro})`);
+  ok(intro.replace("{max}", "200").length <= 90 && /the 10 pays twice a 9/.test(intro) && /each X adds 5/.test(intro), `intro: the score line names the rings and the X within 90 characters (${intro})`);
 }
 
 if (failures.length) {
