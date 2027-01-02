@@ -169,6 +169,29 @@
   --jz-live-dock: #0F1526;
   --jz-live-key: #1C2A52;
   --jz-live-page: #0E1320;
+  /* The TV game show (signed 25 Dec 2026, docs/live/tv-show.md): its slate light, the same in a round's last ten seconds, with the
+     lights out and for the winner (each from the top down), and its quieter words. A TV's screen is dark in every theme. */
+  --jz-show-high: #435068;
+  --jz-show-mid: #2A364D;
+  --jz-show-low: #182132;
+  --jz-show-last-high: #623A46;
+  --jz-show-last-mid: #442B39;
+  --jz-show-last-low: #251D2A;
+  --jz-show-dark-high: #1A202E;
+  --jz-show-dark-mid: #131927;
+  --jz-show-dark-low: #0E131F;
+  --jz-show-gold-high: #7A6236;
+  --jz-show-gold-mid: #3C3834;
+  --jz-show-gold-low: #1B2231;
+  --jz-show-text: #E6ECFA;
+  --jz-show-quiet: #B9C6E2;
+  --jz-show-place: #DCE4F8;
+  --jz-show-live: #FF8792;
+  --jz-show-line: #111A2B;
+  --jz-show-track: #0F1727;
+  --jz-show-panel: #141C2C;
+  --jz-show-on-cyan: #0B1220;
+  --jz-show-shadow: rgb(5 7 14 / 0.6);
   /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
   /*
    * Ranked story's pages (Joe, 27 Dec 2026; DESIGN.md hard rule 5's tier light): near black, the tier's own light behind

@@ -24,4 +24,6 @@ export const TEST_SWITCHES: Readonly<Record<string, readonly string[]>> = {
   "src/config/meteorDrumConfig.ts": ["METEOR_DRUM_ENABLED"],
   // Ranked, for guests too, so two phones can play it without accounts.
   "src/config/ratedConfig.ts": ["RATED_PLAY_FOR_EVERYONE"],
+  // The TV game show (docs/live/tv-show.md), for the rooms the test database's own door lets in.
+  "src/config/tvShowConfig.ts": ["TV_SHOW_ENABLED"],
 };
