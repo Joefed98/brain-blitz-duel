@@ -216,7 +216,7 @@ import { FUSION19_LEVELS, FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { SLIPSTREAM_V3_STD_SPEC } from "@/lib/arcade/slipstream";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
+import { BREAKER18_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
 import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
@@ -230,7 +230,6 @@ import {
   BRK16_LASER_BRICKS,
   BRK16_MAX_BALLS,
   BRK17_PIERCE,
-  BRK17_WAIT_TICKS,
 } from "@/lib/arcade/breaker";
 import {
   FLIP_V8_COMBO_CAP,
@@ -1381,22 +1380,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: "The longer both survive, the more you score: all 60 seconds = 150, 45 s ≈ 84, 30 s ≈ 37.",
     },
-// Breaker (brkRev 17, 26 Dec 2026; docs/arcade-standard/breaker.md "brkRev 17"): charged returns, stored powers and the last launch.
+// Breaker (brkRev 18, 2 Jan 2027; docs/arcade-standard/breaker.md "brkRev 18"): charged returns, stored powers and the last launch.
     breaker: {
       goal: "Clear the wall before time runs out.",
       how: [
         { action: "Drag the paddle;", detail: "tap to launch or use a power." },
-        { action: "Stand still early:", detail: "the ball leaves charged." },
-        { action: "Last three:", detail: "catch still, drag to aim, let go." },
-        { action: "A charged ball:", detail: `keep the paddle still for about half a second before the ball lands. It then passes through up to ${BRK17_PIERCE} glass bricks, or breaks the first tougher one outright. Moving the paddle starts the charge again, and each ball carries its own.`, helpOnly: true },
+        { action: "Stand still to charge:", detail: "the ball drills through." },
+        { action: "Last few bricks:", detail: "catch still, drag to aim, let go." },
+        { action: "A charged ball:", detail: `keep the paddle still for about half a second before the ball lands and it fills with gold. The ball then passes through up to ${BRK17_PIERCE} glass bricks, or breaks the first tougher one outright. Moving the paddle starts the charge again, and each ball carries its own.`, helpOnly: true },
         { action: "Aim:", detail: "where the ball lands on the paddle sets its angle: the middle sends it straight up, the ends out to the sides.", helpOnly: true },
         { action: "Bricks:", detail: `glass takes 1 hit, steel 2, chrome 3 and gold ${BRK_V10_GOLD_HITS}. A brick cracks more with each hit.`, helpOnly: true },
         { action: "Powers:", detail: `two Double Balls (one more ball each), a Triple Ball (up to ${BRK16_MAX_BALLS} balls) and a Laser (one hit on up to ${BRK16_LASER_BRICKS} bricks straight above the paddle). A caught power is stored until you tap; with ${BRK16_MAX_BALLS} balls in play the multi-balls wait in store and the tap uses the Laser.`, helpOnly: true },
-        { action: "The last three bricks:", detail: `when none has broken for ${BRK17_WAIT_TICKS / TICKS_PER_SECOND} seconds, two lights stand on the paddle and the next ball you catch standing still stays there. Drag to aim along the beads and let go to fire it charged; it goes by itself after two and a half seconds. Hit a brick and the next still catch gives you another shot; miss and the wait starts again.`, helpOnly: true },
+        { action: "The last few bricks:", detail: `with ${BREAKER18_LEVELS.easy.last} left on Easy, ${BREAKER18_LEVELS.normal.last} on Normal, ${BREAKER18_LEVELS.hard.last} on Hard or ${BREAKER18_LEVELS.expert.last} on Expert, and none broken for a second or two, two lights stand on the paddle and the next ball you catch standing still stays there. Drag to aim along the beads and let go to fire it charged; it goes by itself after two and a half seconds. Hit a brick and the next still catch gives you another shot; miss and the wait starts again.`, helpOnly: true },
         { action: "Your powers", detail: "sit on the paddle as small orbs. The gold one is used next.", helpOnly: true },
         { action: "Losing your last ball", detail: `costs a life and every stored power, and the clock keeps running. Tap to launch the next one; it goes by itself after ${BRK16_AUTO_TICKS / TICKS_PER_SECOND} seconds.`, helpOnly: true },
         { action: "The run", detail: `lasts ${BRK_RUN_SECONDS} seconds. The ball speeds up with every hit and with time.`, helpOnly: true },
-        { action: "Levels:", detail: LEVELS.map((level) => { const lv = BREAKER17_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows === 0 ? "nothing" : lv.slideRows === 1 ? "one row" : `${lv.slideRows} rows`} sliding`; }).join("; ") + ". The paddle narrows, the ball speeds up and more bricks are tough as the level rises, and the quicker ball charges sooner.", helpOnly: true },
+        { action: "Levels:", detail: LEVELS.map((level) => { const lv = BREAKER18_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows === 0 ? "nothing" : lv.slideRows === 1 ? "one row" : `${lv.slideRows} rows`} sliding`; }).join("; ") + ". The paddle narrows, the ball speeds up and more bricks are tough as the level rises, and the quicker ball charges sooner.", helpOnly: true },
       ],
       score: liveStdHelp("breaker"),
     },

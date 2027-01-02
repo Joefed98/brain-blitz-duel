@@ -65,7 +65,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Game | Type | Stamp | Batch | Page |
 | --- | --- | --- | --- | --- |
 | Slice | `slice` | `sliceRev` 12 (11 before 3 Nov 2026) | A | [slice.md](slice.md) |
-| Breaker | `breaker` | `brkRev` 11, live 17 | A | [breaker.md](breaker.md) |
+| Breaker | `breaker` | `brkRev` 11, live 18 | A | [breaker.md](breaker.md) |
 | Tilt | `tilt` | `tiltRev` 15 (pressure plates, 22 Dec 2026; 10 to 14 before) | A | [tilt.md](tilt.md) |
 | Fission | `burst` | `burstRev` 19 (2 Jan 2027, the signed sizes, the aiming marks and levels that step up; older rounds replay) | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 17 (levels that step up, 2 Jan 2027; 16, planned refills, before) | A | [matchup.md](matchup.md) |

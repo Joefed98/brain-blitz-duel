@@ -1,10 +1,10 @@
 /**
  * Breaker's lever pictures (P2, 22 Nov 2026: the worked example for the lever-picture slot, src/lib/levels/leverPicture.tsx).
- * Drawn from the level's own settings (BREAKER17_LEVELS in src/lib/arcade/retroLevels.ts, the table brkRev 17's sim reads):
+ * Drawn from the level's own settings (BREAKER18_LEVELS in src/lib/arcade/retroLevels.ts, the table brkRev 18's sim reads):
  * the wall's rows, its open lanes, how many of its bricks take more than one hit, and the paddle's width as a share of the
  * world's. The nine columns (BRK_V9_COLS) and the 420 px world (BRK_V9_W) are mirrored so the Games page never loads the sim.
  */
-import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
+import { BREAKER18_LEVELS } from "@/lib/arcade/retroLevels";
 import type { Level } from "@/lib/levels/levels";
 
 import type { LeverPictureProps, LeverPictures } from "../leverPicture";
@@ -16,7 +16,7 @@ const WORLD_W = 420;
 const ROW_COLOURS = ["--jz-player-2", "--jz-player-1", "--jz-player-0", "--jz-player-8", "--jz-player-7", "--jz-player-6", "--jz-player-4", "--jz-player-3", "--jz-player-2"];
 
 function BreakerPicture({ level, size }: LeverPictureProps) {
-  const lv = BREAKER17_LEVELS[level];
+  const lv = BREAKER18_LEVELS[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const pad = 8;
@@ -59,7 +59,7 @@ function BreakerPicture({ level, size }: LeverPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 function breakerWords(level: Level): string {
-  const lv = BREAKER17_LEVELS[level];
+  const lv = BREAKER18_LEVELS[level];
   return `${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows || "none"} sliding`;
 }
 

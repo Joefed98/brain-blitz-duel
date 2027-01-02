@@ -290,6 +290,7 @@ import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
 import { BREAKER17_DEALS } from "../src/lib/duel/breakerDealV17.server";
+import { BREAKER18_DEALS } from "../src/lib/duel/breakerDealV18.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor } from "@/lib/arcade/minigolf";
@@ -2030,6 +2031,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `freecell/reach-${level}`, game: freecellV8Game(level, 9), checkpoint: fcCheckpoint, mode: "events" as const, rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 9, level) })),
   // Gemstone matchupRev 17.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `matchup/v17/${lv}`, game: matchupGameFor(MATCHUP_REV_LEVELS, lv), checkpoint: matchupCheckpoint, mode: "events" as const, rate: 60, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_LEVELS, lv), seedFor: (n: number) => MATCHUP_DEAL_V17[lv][n % MATCHUP_DEAL_V17[lv].length]! })),
+  // Breaker brkRev 18.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `breaker/v18/${lv}`, game: breakerGameFor(18, lv), checkpoint: brkCheckpoint, mode: "events" as const, rate: 240, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 18, lv), seedFor: (n: number) => BREAKER18_DEALS[lv][n % BREAKER18_DEALS[lv].length]! })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

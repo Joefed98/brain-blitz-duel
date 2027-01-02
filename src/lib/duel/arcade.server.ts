@@ -86,7 +86,7 @@ import { swishDealRow } from "./swishDealV11.server";
 import { swish12DealRow } from "./swishDealV12.server";
 import { swishDealSeedV10 } from "./swishDealV10.server";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
-import { BRK_REV_CHARGE, BRK_REV_LAUNCH, BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
+import { BRK_REV_CHARGE, BRK_REV_DRILL, BRK_REV_LAUNCH, BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
 import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE, BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { breakerLevelDealSeed } from "./breakerLevelDeals.server";
 import { PIN_REV_TARGET, PIN_REV_STRICT, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE } from "@/lib/arcade/pinball";
@@ -156,6 +156,7 @@ import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { breaker16DealSeed } from "./breakerDealV16.server";
 import { breaker17DealSeed } from "./breakerDealV17.server";
+import { breaker18DealSeed } from "./breakerDealV18.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
 import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, VERTIGO4_TIME_MS } from "./types";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
@@ -651,7 +652,9 @@ export function generateBreaker(level?: Level): BreakerPuzzleData {
   // powers, each level its own wall from its own proved seeds (breakerPreCharge: brkRev 15 as before).
   // brkRev 17 (26 Dec 2026, "brkRev 17"): a longer stand for a stronger charge, which is paid, and a held ball to aim at the
   // last three bricks, from its own proved seeds (breakerPreLaunch: brkRev 16 as before).
+  // brkRev 18 (2 Jan 2027, "brkRev 18"): levels of their own and the last launch sooner (arcadePreDifficulty: brkRev 17 as before).
   const older = dealPinned("breakerPreCharge") || dealPinned("breakerPreOvercharge") || dealPinned("breakerPreSmooth");
+  if (!older && !dealPinned("breakerPreLaunch") && !dealPinned("arcadePreDifficulty")) return { type: "breaker", seed: breaker18DealSeed(arcadeSeed(), level ?? "normal"), brkRev: BRK_REV_DRILL };
   if (!older && !dealPinned("breakerPreLaunch")) return { type: "breaker", seed: breaker17DealSeed(arcadeSeed(), level ?? "normal"), brkRev: BRK_REV_LAUNCH };
   if (!older) return { type: "breaker", seed: breaker16DealSeed(arcadeSeed(), level ?? "normal"), brkRev: BRK_REV_CHARGE };
   if (!dealPinned("breakerPreOvercharge") && !dealPinned("breakerPreSmooth")) return { type: "breaker", seed: retroDeal("breaker", level, arcadeSeed()), brkRev: BRK_REV_SMOOTH };
