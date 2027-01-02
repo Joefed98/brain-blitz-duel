@@ -1,0 +1,73 @@
+# Vertigo (`vertigo`), Action
+
+## Where the copies came from
+
+### look/
+
+- Branch: `claude/action-mockups-a-dec22`
+- Commit: `810bc8e0ef1b0a3f6ae66c4a607fe4e0ce715e14`
+- Original path: `docs/design/mockups-dec-2026/claude/action/vertigo/`
+- Copied (21):
+  - `look/fall-375.jpg` from `fall-375.jpg`
+  - `look/fall.jpg` from `fall.jpg`
+  - `look/loss-1-375.jpg` from `loss-1-375.jpg`
+  - `look/loss-1.jpg` from `loss-1.jpg`
+  - `look/loss-2-375.jpg` from `loss-2-375.jpg`
+  - `look/loss-2.jpg` from `loss-2.jpg`
+  - `look/loss-3-375.jpg` from `loss-3-375.jpg`
+  - `look/loss-3.jpg` from `loss-3.jpg`
+  - `look/mid-375.jpg` from `mid-375.jpg`
+  - `look/mid.jpg` from `mid.jpg`
+  - `look/plat-375.jpg` from `plat-375.jpg`
+  - `look/plat.jpg` from `plat.jpg`
+  - `look/sheet.jpg` from `sheet.jpg`
+  - `look/start-375.jpg` from `start-375.jpg`
+  - `look/start.jpg` from `start.jpg`
+  - `look/win-1-375.jpg` from `win-1-375.jpg`
+  - `look/win-1.jpg` from `win-1.jpg`
+  - `look/win-2-375.jpg` from `win-2-375.jpg`
+  - `look/win-2.jpg` from `win-2.jpg`
+  - `look/win-3-375.jpg` from `win-3-375.jpg`
+  - `look/win-3.jpg` from `win-3.jpg`
+
+### finish/
+
+- Branch: `design/action-finishes-dec26`
+- Commit: `a706edcb5942af8406cb0384030293a91e60a87e`
+- Original path: `docs/design/mockups-dec-2026/finishes/action/vertigo/final-3/`
+- Copied (9):
+  - `finish/loss-edge-375x667.png` from `loss-edge-375x667.png`
+  - `finish/loss-edge-390x844.mp4` from `loss-edge-390x844.mp4`
+  - `finish/loss-edge-390x844.png` from `loss-edge-390x844.png`
+  - `finish/loss-time-375x667.png` from `loss-time-375x667.png`
+  - `finish/loss-time-390x844.mp4` from `loss-time-390x844.mp4`
+  - `finish/loss-time-390x844.png` from `loss-time-390x844.png`
+  - `finish/win-375x667.png` from `win-375x667.png`
+  - `finish/win-390x844.mp4` from `win-390x844.mp4`
+  - `finish/win-390x844.png` from `win-390x844.png`
+
+### box/
+
+- Branch: `design/action-finishes-dec26`
+- Commit: `a706edcb5942af8406cb0384030293a91e60a87e`
+- Original path: `docs/design/mockups-dec-2026/finishes/action/vertigo/performance-box/`
+- Copied (6):
+  - `box/loss-edge-375x667.png` from `loss-edge-375x667.png`
+  - `box/loss-edge-390x844.png` from `loss-edge-390x844.png`
+  - `box/loss-time-375x667.png` from `loss-time-375x667.png`
+  - `box/loss-time-390x844.png` from `loss-time-390x844.png`
+  - `box/win-375x667.png` from `win-375x667.png`
+  - `box/win-390x844.png` from `win-390x844.png`
+
+## The block from `docs/build-dec-2026/arcade-finals.md`, word for word
+
+The rules for every arcade game at the top of that file apply too.
+
+### Vertigo (`vertigo`)
+- **Drawn:** 3D
+- **Look:** branch `claude/action-mockups-a-dec22` (PR 825, 810bc8e0), `claude/action/vertigo/`
+- **Finish:** branch `design/action-finishes-dec26` (PR 830, a706edcb), `finishes/action/vertigo/` folder final-3
+- **Box:** `finishes/action/vertigo/performance-box/`, newest set
+- Hero is a rolling metal ball: rolls with speed, leans in bends, squashes on hop, shadow stays on the track.
+- No control strip: drag anywhere, tap to hop, flick up to boost (vertigoRev 3, PR 848). Optional tilt.
+- Ball weight and momentum are left for a later stamp.
