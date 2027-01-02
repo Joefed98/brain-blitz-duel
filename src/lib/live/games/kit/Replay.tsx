@@ -33,6 +33,8 @@ export interface LiveReplayShellProps {
   /** The game's name, and the line under it from this player's end. */
   name: string;
   sub: string;
+  /** The game, for its own colours. */
+  type?: string;
   me: LivePerson;
   rival: LivePerson;
   end: number;
@@ -56,7 +58,7 @@ export interface LiveReplayShellProps {
 export const LEAD_TICKS = 150;
 
 export function LiveReplayShell(props: LiveReplayShellProps) {
-  const { name, sub, me, rival, end, starts, step, moment, story, onJump, turns = true, mark, onClose } = props;
+  const { name, sub, type, me, rival, end, starts, step, moment, story, onJump, turns = true, mark, onClose } = props;
   const [playing, setPlaying] = useState(true);
   const [half, setHalf] = useState(false);
   const [turned, setTurned] = useState(false);
@@ -102,7 +104,7 @@ export function LiveReplayShell(props: LiveReplayShellProps) {
   const far = turned ? me : rival;
   const ink = turned ? "var(--jz-live-you)" : "var(--jz-live-them)";
   return createPortal(
-    <div className="rll-replay" role="dialog" aria-modal="true" aria-label={`${name} replay`} data-live-replay={playing ? "playing" : "paused"} {...(mark ? { [mark]: playing ? "playing" : "paused" } : {})} data-tick={tick}>
+    <div className="rll-replay" data-live-game={type} role="dialog" aria-modal="true" aria-label={`${name} replay`} data-live-replay={playing ? "playing" : "paused"} {...(mark ? { [mark]: playing ? "playing" : "paused" } : {})} data-tick={tick}>
       <div className="rll-replay-head">
         <button type="button" className="rll-back press" aria-label="Close replay" onClick={onClose}>
           <Icon name="back" size={24} />

@@ -24,6 +24,19 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
     score: "40 for each point. Whoever wins the match takes the higher score.",
     seconds: 60,
   },
+  "puckrushlive@1": {
+    goal: "First to five goals.",
+    how: [
+      { action: "Slide your stick", detail: "with your thumb and strike the puck into their goal. Guard your own." },
+      { action: "A faster stick", detail: "sends a faster shot. Bounce it off the rails to get past them.", helpOnly: true },
+      { action: "Your half is yours:", detail: "neither stick can cross the middle.", helpOnly: true },
+      { action: "Keep the puck seven seconds", detail: "and it goes to the other player.", helpOnly: true },
+      { action: "After 60 seconds", detail: "whoever is ahead wins. Level is a draw, except in a last round that has to settle the room: then the next goal wins.", helpOnly: true },
+      { action: "Gone for ten seconds", detail: "and the match goes to the other player.", helpOnly: true },
+    ],
+    score: "40 for each goal. Whoever wins the match takes the higher score.",
+    seconds: 60,
+  },
 };
 
 /** `<id>@<rev>` of a round dealt live, or null. */
