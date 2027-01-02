@@ -7,9 +7,9 @@
  *  - No choice made in time: the winner throws second, and so has the first end's last stone.
  */
 import { rngBelow, type ArcadeInputEvent } from "@/lib/arcade/engine";
-import { CURL7_SLIDE_TICKS, CURL_TRAVEL_CAP, curlDist, type CurlingState } from "@/lib/arcade/curling";
+import { curlDist, type CurlingState } from "@/lib/arcade/curling";
 import type { OpenerSpec } from "../opener";
-import { clearSheet, handsOff, sheetAtRest, sheetSums, stepSheet } from "./sheet";
+import { CURL_ICE_V7, CURL_OPENER_END, handsOff, sheetAtRest, sheetSums, type CurlIce } from "./sheet";
 import { CURL_CHAMP_LIVE_TUNING, type CurlChampLiveTuning } from "./tuning";
 
 /** Input kind 5: the opener's winner chooses. a = 0 to throw first, 1 to throw second and have the first end's last stone. */
@@ -32,11 +32,16 @@ export interface CurlOpener {
   first: number | null;
 }
 
-const fresh = (seed: number, since: number, retakes: number, last: CurlOpener["last"]): Omit<CurlOpener, "tick"> => ({
-  seed, since, retakes, sheets: [clearSheet(seed), clearSheet(seed + 1)], stage: [0, 0], last, winner: null, wonAt: 0, first: null,
+const fresh = (ice: CurlIce, seed: number, since: number, retakes: number, last: CurlOpener["last"]): Omit<CurlOpener, "tick"> => ({
+  seed, since, retakes, sheets: openerSheets(ice, seed, retakes), stage: [0, 0], last, winner: null, wonAt: 0, first: null,
 });
 
-export function curlOpener(t: CurlChampLiveTuning = CURL_CHAMP_LIVE_TUNING): OpenerSpec<CurlOpener> {
+/** A sheet each: clear on curlRev 7 (numbered apart, as rev 1 has them), and with the same frost for both on curlRev 9. */
+function openerSheets(ice: CurlIce, seed: number, retakes: number): CurlingState[] {
+  return [0, 1].map((seat) => ice.clear(seed, null, ice === CURL_ICE_V7 ? seat : CURL_OPENER_END + retakes));
+}
+
+export function curlOpener(t: CurlChampLiveTuning = CURL_CHAMP_LIVE_TUNING, ice: CurlIce = CURL_ICE_V7): OpenerSpec<CurlOpener> {
   const window = t.openerSeconds * 60 + t.graceTicks;
   const showTicks = t.showSeconds * 60;
   const chooseTicks = t.chooseSeconds * 60;
@@ -44,14 +49,14 @@ export function curlOpener(t: CurlChampLiveTuning = CURL_CHAMP_LIVE_TUNING): Ope
     const last = s.sheets.map((sheet, i) => (sheet.live[0] && s.stage[i] === 2 ? curlDist(sheet.x[0]!, sheet.y[0]!) : -1));
     const [a, b] = [last[0]!, last[1]!];
     const level = a === b;
-    if (level && s.retakes < t.openerRetakes) return { ...fresh(s.seed, s.tick + showTicks, s.retakes + 1, last), tick: s.tick };
+    if (level && s.retakes < t.openerRetakes) return { ...fresh(ice, s.seed, s.tick + showTicks, s.retakes + 1, last), tick: s.tick };
     const winner = level ? rngBelow((s.seed ^ 0x70552a11) | 0, 2).value : b < 0 || (a >= 0 && a < b) ? 0 : 1;
     return { ...s, last, winner, wonAt: s.tick };
   };
   return {
-    maxTicks: (t.openerRetakes + 1) * (window + CURL7_SLIDE_TICKS + CURL_TRAVEL_CAP + 2) + t.openerRetakes * showTicks + chooseTicks,
+    maxTicks: (t.openerRetakes + 1) * (window + ice.slideTicks + ice.travelCap + 2) + t.openerRetakes * showTicks + chooseTicks,
     showTicks,
-    init: (seed) => ({ ...fresh(seed, 0, 0, null), tick: 0 }),
+    init: (seed) => ({ ...fresh(ice, seed, 0, 0, null), tick: 0 }),
     step: (s, inputs) => {
       const tick = s.tick + 1;
       if (tick <= s.since || s.first !== null) return { ...s, tick };
@@ -64,7 +69,7 @@ export function curlOpener(t: CurlChampLiveTuning = CURL_CHAMP_LIVE_TUNING): Ope
       const stage = [...s.stage];
       const sheets = s.sheets.map((sheet, i) => {
         if (stage[i] === 2) return sheet;
-        const next = stepSheet(sheet, (inputs[i] ?? null) as ArcadeInputEvent | null);
+        const next = ice.step(sheet, (inputs[i] ?? null) as ArcadeInputEvent | null);
         if (stage[i] === 0) stage[i] = !sheetAtRest(next) ? 1 : late ? 2 : 0;
         else if (sheetAtRest(next)) stage[i] = 2;
         return stage[i] === 2 ? handsOff(next) : next;

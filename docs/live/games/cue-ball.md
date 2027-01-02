@@ -84,6 +84,8 @@ A match on the slowest test line sent at most 2,303 messages (135 billed request
 - **The break is struck at 180%** of the hardest normal shot. At 100% the pack hardly opened and nothing was ever potted.
 - **The winner of the lag breaks.** Winner chooses would need one more screen.
 
-## Not built
+## On screen
 
-The round screen in the app (the try-it page is not its look), sounds, the result screen, and a room dealing the game.
+The round screen, its sounds, the result, the replay and the TV's view are in `src/lib/live/games/cueball/`, behind `LIVE_CUE_BALL_ENABLED`
+(off). What differs from the drawn sheets, and how late the rival is drawn: `docs/live/next-live/built/cue-ball.md`. Checks:
+`live-cueball-check`, `live-cueball-feel-check`, `live-cueball-screen-check`.
