@@ -55,6 +55,5 @@ export function generateSprint(seed: number, levelName?: SprintLevelName | null)
 /** The live deal: the same race stamped sprintRev 2 (the agreed gameplay), or sprintRev 1 with the older era pinned. */
 export function generateSprintLive(seed: number, levelName?: SprintLevelName | null): SprintPuzzleData {
   const puzzle = generateSprint(seed, levelName);
-  // The live race always runs its own 25 s (sprintLiveGame.runTicks), whatever the solo round's clock.
-  return speedPreAgreedPinned() ? puzzle : { ...puzzle, sprintRev: SPRINT_REV_AGREED, timeLimitMs: SPRINT_TIME_MS };
+  return speedPreAgreedPinned() ? puzzle : { ...puzzle, sprintRev: SPRINT_REV_AGREED };
 }
