@@ -7,9 +7,10 @@ import { CUE_BALL_INPUT_LAG } from "../src/lib/live/games/cueball/lag";
 import { cueBallCamera, cueBallShow, type CueBallShown } from "../src/lib/live/games/cueball/view";
 import { liveBenchPage, type LiveScene } from "./live-bench-page";
 import { CUE_SKILLS, CueBallBot } from "./live-cueball-bots";
+import { pottingShot } from "./live-cueball-potter";
 
-/** One turn: the best shot a good player sees, a soft one into nothing (a foul), or none at all (the time runs out). */
-export type Go = "good" | "foul" | "none";
+/** One turn: the best shot a good player sees, one tried out first until it pots, a soft one into nothing (a foul), or none at all (the time runs out). */
+export type Go = "good" | "pots" | "foul" | "none";
 export interface CueScene extends LiveScene {
   /** Each player's turns in order; after the last, the last again. */
   me: Go[];
@@ -56,6 +57,7 @@ class Mind {
       if (!this.next || this.next.k === 2) {
         this.next = this.bot.press(s);
         this.placed = this.next?.k === 2;
+        if (go === "pots" && this.next?.k === POOL_INPUT_SHOT && !s.play.table.breaking) this.next = pottingShot(s, this.seat, this.next);
         if (go === "foul" && this.next?.k === POOL_INPUT_SHOT) this.next = { k: POOL_INPUT_SHOT, p: [0, 4096, 60, this.next.p[3]!] };
       }
     }

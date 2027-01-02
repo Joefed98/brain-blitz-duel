@@ -48,18 +48,51 @@ interface Now {
   won: string | null;
   page: string;
 }
-const look = (page: Page): Promise<Now> =>
-  page.evaluate(() => {
-    const q = <T extends HTMLElement>(s: string) => document.querySelector<T>(s);
-    const live = q("[data-cueball-live]");
-    const result = q("[data-cueball-result]");
-    const say = (n: HTMLElement | null) => (n?.innerText ?? "").replace(/\s+/g, " ").trim();
-    return {
-      tick: (window as unknown as { __cue?: { tick?: number } }).__cue?.tick ?? -1, mode: live?.dataset["cueballLive"] ?? null, turn: q(".cbl-head")?.dataset["turn"] ?? null, shot: q(".cbl-head")?.dataset["shot"] ?? null,
-      title: say(q(".cbl-title")), small: say(q(".cbl-words small")), head: say(q(".rll-head")), text: say(live), controls: !!q("[data-pool-view]"), edge: !!q(".cbl-edge path"), headH: q(".rll-head")?.getBoundingClientRect().height ?? 0,
-      above: q("[data-pool-view]")?.dataset["view"] === "above", result: result?.dataset["cueballResult"] ?? null, won: result?.dataset["won"] ?? null, page: say(result),
-    };
-  });
+/** What the page shows now. It runs in the page. */
+const LOOK = (): Now => {
+  const q = <T extends HTMLElement>(s: string) => document.querySelector<T>(s);
+  const live = q("[data-cueball-live]");
+  const result = q("[data-cueball-result]");
+  const say = (n: HTMLElement | null) => (n?.innerText ?? "").replace(/\s+/g, " ").trim();
+  return {
+    tick: (window as unknown as { __cue?: { tick?: number } }).__cue?.tick ?? -1, mode: live?.dataset["cueballLive"] ?? null, turn: q(".cbl-head")?.dataset["turn"] ?? null, shot: q(".cbl-head")?.dataset["shot"] ?? null,
+    title: say(q(".cbl-title")), small: say(q(".cbl-words small")), head: say(q(".rll-head")), text: say(live), controls: !!q("[data-pool-view]"), edge: !!q(".cbl-edge path"), headH: q(".rll-head")?.getBoundingClientRect().height ?? 0,
+    above: q("[data-pool-view]")?.dataset["view"] === "above", result: result?.dataset["cueballResult"] ?? null, won: result?.dataset["won"] ?? null, page: say(result),
+  };
+};
+interface Watcher {
+  left: string[];
+  /** The state the clock is held on. */
+  held: string | null;
+  heights: number[];
+  go(): void;
+}
+/** Watches the page from inside, and holds its clock on each state it is waiting for, so a busy machine misses none. It runs in the page. */
+const WATCH = (look: () => Now, states: [string, (s: Now, rival: string) => boolean, number][], rival: string, warps: [number, number][]): void => {
+  const w = window as unknown as { __warp: (n: number) => void; __watch: Watcher };
+  let speed = 1;
+  const since = new Map<string, number>();
+  const me: Watcher = (w.__watch = { left: states.map(([id]) => id), held: null, heights: [], go: () => ((me.left = me.left.filter((id) => id !== me.held)), (me.held = null), w.__warp(speed)) });
+  setInterval(() => {
+    if (me.held) return;
+    const s = look();
+    if (s.headH && !me.heights.includes(s.headH)) me.heights.push(s.headH);
+    if (warps[0] && s.tick >= warps[0][0]) w.__warp((speed = warps.shift()![1]));
+    for (const [id, test, settle] of states) {
+      if (!me.left.includes(id)) continue;
+      if (!test(s, rival)) {
+        // One that was over before it had settled was still on the screen.
+        if (since.has(id)) me.left = me.left.filter((x) => x !== id);
+        continue;
+      }
+      if (!since.has(id)) since.set(id, Date.now());
+      if (Date.now() - since.get(id)! < settle) continue;
+      w.__warp(0);
+      me.held = id;
+      return;
+    }
+  }, 30);
+};
 /** Every state of the signed sheets, and what shows that it is on the screen. */
 const STATES: Record<string, [string, (s: Now, rival: string) => boolean]> = {
   "c-01": ["waiting for the rival", (s, r) => s.mode === "wait" && s.text.includes(`${r} is connecting`) && /You’re in/.test(s.text)],
@@ -115,8 +148,6 @@ const spills = (page: Page): Promise<string[]> =>
 const bench = await startCueBench();
 const browser = await chromium.launch({ executablePath: CHROMIUM_PATHS.find((p) => p && existsSync(p)) });
 if (shots) mkdirSync(shots, { recursive: true });
-const warp = (page: Page, k: number) => page.evaluate((n) => (window as unknown as { __warp: (n: number) => void }).__warp(n), k);
-
 interface Plan {
   scene: CueScene;
   rival?: string;
@@ -129,38 +160,28 @@ interface Plan {
 async function match(size: Size, { scene, rival = "Marlowe", ids, warps = [], ms = 100_000 }: Plan, after?: (page: Page, at: string, cut: string[]) => Promise<void>): Promise<void> {
   const at = `${size.w} x ${size.h}`;
   const { page, context, errors } = await openCue(browser, bench.origin, scene, { ...size, scale: shots ? 2 : 1 }, { rival });
-  const left = new Set(ids);
-  const since = new Map<string, number>();
   const cut: string[] = [];
-  const heights = new Set<number>();
+  await page.evaluate(`(${WATCH})(${LOOK}, [${ids.map((id) => `["${id}", ${STATES[id]![1]}, ${SETTLE[id] ?? 0}]`).join()}], ${JSON.stringify(rival)}, ${JSON.stringify(warps)})`);
   const end = Date.now() + ms;
-  const next = [...warps];
+  let left = ids;
   let last = 0;
-  while (left.size && Date.now() < end) {
-    const s = await look(page);
-    if (s.headH) heights.add(s.headH);
-    if (next[0] && s.tick >= next[0][0]) await warp(page, next.shift()![1]);
-    for (const id of [...left]) {
-      if (!STATES[id]![1](s, rival)) {
-        // A state too short to be settled in was still on the screen.
-        if (since.has(id)) left.delete(id);
-        continue;
-      }
-      if (!since.has(id)) since.set(id, Date.now());
-      if (Date.now() - since.get(id)! < (SETTLE[id] ?? 0)) continue;
-      if (shots) await page.screenshot({ path: `${shots}/${id}.png` });
+  while (left.length && Date.now() < end) {
+    const held = await page.evaluate(() => (window as unknown as { __watch: Watcher }).__watch.held);
+    if (held) {
+      await page.waitForTimeout(120);
+      if (shots) await page.screenshot({ path: `${shots}/${held}.png` });
       cut.push(...(await spills(page)));
-      left.delete(id);
-    }
-    if (Date.now() - last > 900) {
+      await page.evaluate(() => (window as unknown as { __watch: Watcher }).__watch.go());
+    } else if (Date.now() - last > 900) {
       last = Date.now();
       cut.push(...(await spills(page)));
-    }
-    await page.waitForTimeout(40);
+    } else await page.waitForTimeout(40);
+    left = await page.evaluate(() => (window as unknown as { __watch: Watcher }).__watch.left);
   }
-  for (const id of ids) check(!left.has(id), `${at}: ${STATES[id]![0]}${left.has(id) ? ` (never seen; last: ${JSON.stringify(await look(page)).slice(0, 220)})` : ""}`);
-  if (heights.size) check(heights.size === 1 && heights.has(52), `${at}: the header is 52 px high all through (${[...heights].join()})`);
-  if (!left.size) await after?.(page, at, cut);
+  const heights = await page.evaluate(() => (window as unknown as { __watch: Watcher }).__watch.heights);
+  for (const id of ids) check(!left.includes(id), `${at}: ${STATES[id]![0]}${left.includes(id) ? ` (never seen; last: ${JSON.stringify(await page.evaluate(LOOK)).slice(0, 220)})` : ""}`);
+  if (heights.length) check(heights.join() === "52", `${at}: the header is 52 px high all through (${heights.join()})`);
+  if (!left.length) await after?.(page, at, cut);
   check(cut.length === 0, `${at}: nothing is cut or spills (${[...new Set(cut)].slice(0, 3).join(" | ")})`);
   check(errors.length === 0, `${at}: no page error (${errors.slice(0, 2).join(" | ")})`);
   await context.close();
@@ -203,11 +224,11 @@ async function again(page: Page, at: string, cut: string[]): Promise<void> {
   check(stays === 1 && (await page.locator("[data-cueball-replay]").count()) === 0, `${at}: it stays up over the room's next screen until it is closed`);
 }
 
-const win: Plan = { scene: { seed: 120, me: ["good"], them: ["good", "foul"], lag: [600, 300], rivalAfter: 900 }, ids: ["c-01", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08", "c-09", "c-10", "c-11", "c-13b", "c-15", "c-22"] };
-const lose: Plan = { scene: { seed: 7, me: ["foul"], them: ["good"], lag: [300, 600] }, ids: ["c-05b", "c-12", "c-13", "c-16", "c-23"] };
-const drop: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600], drops: [{ who: "them", tick: 2_100, forMs: 5_000 }, { who: "me", tick: 2_700, forMs: 5_500 }] }, ids: ["c-14", "c-17", "c-18", "c-19"] };
-const level: Plan = { scene: { seed: 7, me: ["foul", "none"], them: ["none"], lag: [600, 300] }, ids: ["c-20", "c-24"], warps: [[300, 5], [9_000, 1], [9_900, 3]] };
-const extra: Plan = { scene: { seed: 7, me: ["foul", "none"], them: ["none"], lag: [600, 300], decider: true }, ids: ["c-21"], warps: [[300, 5], [8_650, 1]] };
+const win: Plan = { scene: { seed: 12, me: ["good", "pots"], them: ["good", "foul"], lag: [600, 300], rivalAfter: 2_500 }, ids: ["c-01", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08", "c-09", "c-10", "c-11", "c-13b", "c-15", "c-22"] };
+const lose: Plan = { scene: { seed: 14, me: ["foul"], them: ["good", "pots"], lag: [300, 600] }, ids: ["c-05b", "c-12", "c-13", "c-16", "c-23"] };
+const drop: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600], drops: [{ who: "them", tick: 1_950, forMs: 3_800 }, { who: "me", tick: 2_700, forMs: 5_500 }] }, ids: ["c-14", "c-17", "c-18", "c-19"] };
+const level: Plan = { scene: { seed: 7, me: ["foul", "none"], them: ["none"], lag: [600, 300] }, ids: ["c-20", "c-24"], warps: [[300, 5]] };
+const extra: Plan = { scene: { seed: 7, me: ["foul", "none"], them: ["none"], lag: [600, 300], decider: true }, ids: ["c-21"], warps: [[300, 5], [8_640, 1]] };
 const never: Plan = { scene: { seed: 7, me: [], them: [], rivalAfter: null }, ids: ["c-02", "c-26"] };
 
 async function intro(size: Size): Promise<void> {
