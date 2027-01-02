@@ -118,7 +118,11 @@ export function grMemory(c: object, s: GrState): GrMemory {
     if (s.leaps > p.leaps) say("leap", 1, p.x, p.y + GR_MOVE.foot);
     if (s.overs > p.overs) say("over", s.turns, s.ax, s.ay);
     if (s.flings > p.flings) say("fling", s.flung);
-    if (s.falls > p.falls) say("fall", 0, p.x + p.vx, GR_WATER * FP);
+    if (s.falls > p.falls) {
+      // In the water on the near side of the bank he climbs out on, also when he met that bank's face.
+      const bank = grCourse(s.seed, s.level).plats[s.on];
+      say("fall", 0, bank ? Math.min(p.x + p.vx, bank.x0 - 24 * FP) : p.x + p.vx, GR_WATER * FP);
+    }
     if (s.knocks > p.knocks) say("knock");
     if (s.birds > p.birds) say("bird");
     if (s.slips > p.slips) say("slip");
