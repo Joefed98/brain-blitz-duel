@@ -220,7 +220,11 @@ function eye(c: FairCtx, x: number, y: number, r: number): void {
   oval(c, x, y, r, r * 1.13);
   c.fillStyle = radial(c, x - r * 0.2, y - r * 0.3, 0, x, y, r * 1.15, [[0, "#2c201c"], [0.6, "#100a09"], [1, "#060303"]]);
   c.fill();
-  oval(c, x - r * 0.36, y - r * 0.44, r * 0.34, r * 0.34);
+  // The bulb above and a much dimmer reflection from the lawn below.
+  oval(c, x + r * 0.44, y + r * 0.48, r * 0.21, r * 0.14);
+  c.fillStyle = "#86b8a1";
+  c.fill();
+  oval(c, x - r * 0.36, y - r * 0.44, r * 0.36, r * 0.36);
   c.fillStyle = "#fffdf2";
   c.fill();
 }
@@ -428,6 +432,14 @@ export function paintFairBurrow(c: FairCtx, seed: number): void {
     c.lineWidth = 0.8;
     c.stroke();
   }
+  // Light catches the back edge of the cut earth and the inside of the near rim.
+  c.beginPath();
+  c.ellipse(0, 0, rx - 1, ry - 1, 0, Math.PI * 1.09, Math.PI * 1.7);
+  c.moveTo(m.rx + 1, 0);
+  c.ellipse(0, 0, m.rx + 1, m.ry + 1, 0, 0, Math.PI * 0.56);
+  c.lineWidth = 1.65;
+  c.strokeStyle = "rgba(255,209,139,0.64)";
+  c.stroke();
   // The mouth: the dark, then the far wall's lip of earth above it. Paths, not clips, so its edge is smooth at any scale.
   c.save();
   c.scale(1, m.ry / m.rx);
@@ -540,13 +552,13 @@ export function paintFairGround(c: FairCtx, w: number, h: number): void {
     c.lineTo(x + 1 - lean, h);
     c.lineTo(x - 1 - lean, h);
     c.closePath();
-    c.fillStyle = "rgba(10,60,54,0.125)";
+    c.fillStyle = "rgba(10,60,54,0.075)";
     c.fill();
   }
   // Blades, flecks and shadows.
   const next = fairNoise(41);
   const count = Math.round((w * g) / 58);
-  for (const [colour, share, width] of [["rgba(168,196,104,0.2)", 1, 0.8], ["rgba(4,32,26,0.2)", 1, 0.9], ["rgba(120,176,120,0.13)", 1.2, 0.9]] as const) {
+  for (const [colour, share, width] of [["rgba(183,202,119,0.28)", 1, 0.8], ["rgba(4,32,26,0.29)", 1, 0.9], ["rgba(120,176,120,0.13)", 1.2, 0.9]] as const) {
     c.beginPath();
     for (let i = 0; i < count * share; i++) {
       const x = next() * w, y = sky + next() * g, len = 1.2 + next() * 2;
