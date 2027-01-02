@@ -133,7 +133,7 @@ export async function portraits(): Promise<void> {
   const rim = new THREE.DirectionalLight("#CFE0FF", 2.2);
   rim.position.set(-6, 6, -8);
   host.scene.add(rim);
-  host.setCamera(cameraMatrices({ eye: [0.9, 1.75, 2.5], target: [0.02, 1.52, 0], up: [0, 1, 0], fovY: 24 }, 150, 150));
+  host.setCamera(cameraMatrices({ eye: [0.9, 1.85, 2.5], target: [0.02, 1.66, 0], up: [0, 1, 0], fovY: 16.5 }, 150, 150));
   theatre["portrait"] = (colour: number) => {
     const him = PARTY_CAST_3D.figure(0, inkOf(colour), { lite: false, shadow: false });
     him.root.rotation.y = -Math.PI / 2 + 0.25;

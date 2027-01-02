@@ -12,7 +12,7 @@ const WATER = -3.3;
 /** How long a fall is watched before the block brings them back, ticks. */
 const SPLASH_TICKS = 44;
 const BACK_TICKS = 84;
-const HANG = 5.4;
+const HANG = 4.3;
 const BIG = 1.55;
 
 /** The plate's top: wedges of pale blue and cream timber, a red and white rim, a blue ring and the bolt. */
@@ -329,7 +329,7 @@ export const scene: PartyScene<BalanceState> = {
         const [mx, mz] = left.length ? [left.reduce((v, p) => v + metres(p!.x), 0) / left.length, left.reduce((v, p) => v + metres(p!.y), 0) / left.length] : [0, 0];
         const won = s.part === 2 && left.length === 1;
         if (won) kit.camera({ at: [mx, 1.4, mz], back: 11, down: 0.3, ease: 520 });
-        else kit.camera({ at: [mx * (few ? 0.3 : 0.12), few ? 0.9 : 1.1, mz * 0.15 + R * 0.05], back: R * (few ? 2.35 : 2.62) + 1.5, down: few ? 0.44 : 0.5, ease: 900 });
+        else kit.camera({ at: [mx * (few ? 0.3 : 0.12), few ? 0.7 : 0.8, mz * 0.15 + R * 0.06], back: R * (few ? 2.5 : 2.78) + 2.2, down: few ? 0.44 : 0.5, ease: 900 });
       },
     };
   },

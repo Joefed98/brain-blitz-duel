@@ -229,7 +229,7 @@ function playOn(s: BalanceState, pressed: readonly boolean[]): void {
     }
     if (pressed[i] && !p.wait && !p.stun) Object.assign(p, { hop: BALANCE.hopTicks, wait: BALANCE.againTicks });
     // On its own it walks for the high side and the middle, no faster than it must.
-    const [gx, gy] = onItsOwn(p) ? within(-p.x - part(s.sx, 9 * UNIT, SLOPE), -p.y - part(s.sy, 9 * UNIT, SLOPE), part(BALANCE.run, 7, 10)) : wanted(p, BALANCE.run);
+    const [gx, gy] = onItsOwn(p) ? within(-p.x - part(s.sx, 9 * UNIT, SLOPE), -p.y - part(s.sy, 9 * UNIT, SLOPE), part(BALANCE.run, 4, 10)) : wanted(p, BALANCE.run);
     const hold = p.stun ? 14 : wet;
     p.vx += part(gx - p.vx, p.stun ? 0 : hold, 1024) - (p.stun ? part(p.vx, hold, 1024) : 0) + part(s.sx, BALANCE.gravity, SLOPE);
     p.vy += part(gy - p.vy, p.stun ? 0 : hold, 1024) - (p.stun ? part(p.vy, hold, 1024) : 0) + part(s.sy, BALANCE.gravity, SLOPE);
@@ -261,6 +261,7 @@ function playOn(s: BalanceState, pressed: readonly boolean[]): void {
   });
 
   // The blocks. They stand where they land, and go back up.
+  const hung = s.seats.flatMap((p, i) => (p?.here && p.out && !p.fall && !p.rest ? [[i, [p.x, p.y]] as const] : []));
   s.seats.forEach((p, i) => {
     if (!p?.here || !p.out) return;
     if (p.rest > 0) {
@@ -282,6 +283,17 @@ function playOn(s: BalanceState, pressed: readonly boolean[]): void {
       return;
     }
     const [gx, gy] = onItsOwn(p) ? [0, 0] : wanted(p, BALANCE.swing);
+    // Two hanging blocks shoulder each other aside.
+    for (const [j, [x, y]] of hung) {
+      if (j === i) continue;
+      const [dx, dy] = [p.x - x, p.y - y];
+      const gap = far(dx, dy);
+      const wide = 2 * BALANCE.blockReach;
+      if (gap >= wide) continue;
+      const [ox, oy] = gap ? along(dx, dy, part(wide - gap, 1, 14)) : [i < j ? 900 : -900, 0];
+      p.x += ox;
+      p.y += oy;
+    }
     p.vx += part(gx - p.vx, 150, 1024);
     p.vy += part(gy - p.vy, 150, 1024);
     [p.x, p.y] = within(p.x + p.vx, p.y + p.vy, R - BALANCE.blockReach);

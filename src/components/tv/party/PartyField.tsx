@@ -50,7 +50,11 @@ export function spread(names: readonly (NameAt & { w: number; h: number })[]): {
       if (!over) break;
       at.y = over.y - over.h - 3;
     }
-    at.y = Math.max(h + 8, at.y);
+    if (at.y < h + 8) {
+      // No room left above: beside the ones already up there.
+      at.y = h + 8;
+      for (const q of [...put].filter((q) => q.y - q.h < at.y + 2).sort((a, b) => a.x - b.x)) if (Math.abs(q.x - at.x) < (q.w + w) / 2 + 4) at.x = q.x + (q.w + w) / 2 + 6;
+    }
     put.push(at);
     return { seat, x: at.x, y: at.y };
   });

@@ -158,6 +158,25 @@ export function along(x: number, y: number, long: number): [number, number] {
   return now ? [part(x, long, now), part(y, long, now)] : [0, long];
 }
 
+export interface Body { x: number; y: number }
+/** Figures closer than `reach` edge apart, each by a `share`th of the overlap a tick. From where everybody stood, so no seat has an edge. */
+export function edgeApart(bodies: readonly Body[], reach: number, share: number): void {
+  const stood = bodies.map(({ x, y }) => [x, y] as const);
+  bodies.forEach((p, k) => {
+    for (const [n, [x, y]] of stood.entries()) {
+      if (n === k) continue;
+      const [dx, dy] = [stood[k]![0] - x, stood[k]![1] - y];
+      const gap = far(dx, dy);
+      if (gap >= reach) continue;
+      const [ox, oy] = gap ? along(dx, dy, part(reach - gap, 1, share)) : [k < n ? 900 : -900, 0];
+      p.x += ox;
+      p.y += oy;
+    }
+  });
+}
+/** How far angle `b` is from angle `a`, the short way: -32,768 up to 32,767. */
+export const turnOf = (a: number, b: number): number => ((((b - a + 32_768) % 65_536) + 65_536) % 65_536) - 32_768;
+
 /** 1 for the most points, shared when level; 0 for a seat nobody plays. */
 export function placesOf(points: readonly number[], plays: readonly boolean[]): number[] {
   return points.map((mine, seat) => (plays[seat] ? 1 + points.filter((other, i) => plays[i] && other > mine).length : 0));
