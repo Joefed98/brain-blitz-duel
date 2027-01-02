@@ -42,7 +42,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Result.** First over the line. Progress 0–149 before finishing, 150 plus up to 50 on time. A ring of four arcs shows the lap; no sector times are drawn. Photo finishes. Add solid-looking non-contact rivals when supported. Later test gentle contact and anti-ram safeguards in 1v1.
 
-**2 Jan 2027** · `racingRev=7`. Keep your speed through a signed corner without touching the gravel and the car surges out of it. The gold mark on the speed dial shows the speed to keep. The three circuits take about the same time, Hard and Expert are longer, and the time part is full at each circuit's own target. Exits score nothing by themselves. See [the scoring page](../../arcade-standard/racing.md).
+**2 Jan 2027** · `racingRev=7`. Keep your speed through a signed corner without touching the gravel and the car surges out of it. The gold mark on the speed dial shows the speed to keep. The three circuits take about the same time, Hard and Expert are longer, and the time part is full at each circuit's own target. Exits score nothing by themselves. Running wide costs by how long it lasts: the gravel drags the car to a crawl and its tyres stay dusty and slow until the speed dial turns white again, so never braking loses clearly to careful driving. See [the scoring page](../../arcade-standard/racing.md).
 
 ## At time or failure
 

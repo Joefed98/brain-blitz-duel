@@ -28,9 +28,17 @@ player on Expert (`docs/arcade-difficulty-jan2027.md`). racingRev 6 and older ro
   road all the way and at least `near` % of the sign's speed kept, and the car pulls harder for `surge` ticks; `close` % gives
   a short surge; anything slower, or a touch of the gravel or the wall, gives none. So braking late, and only as much as the
   corner needs, pays again on the straight after it. Exits score nothing by themselves.
+- **Running wide costs** (re-tuned the same day, before the stamp was dealt). The ranked review's driver who never brakes and
+  only steers to the middle came home in 80 to 88 s on Normal, 171 to 195 points: the gravel never took a car below 105 km/h,
+  the tyres pulled twice as hard after it, and a wall left three quarters of the speed. Now the stones drag the car down to
+  `gravel`, 1/`drag` of its speed a tick, so the longer the slide the more it costs; back on the road the dusty tyres pull at
+  `recover` sixteenths until the car is at the speed it left the road at (or at `clear`); and the first touch of the tyre wall
+  leaves `wall` sixteenths of the speed. A wheel over the edge costs about 1.2 s and a long slide 7.5 s (0.8 and 3.4 s on Easy).
+  The speed dial is red, and dust trails from the wheels, until the tyres are clean. In return a full surge is worth more and
+  the race is a little longer.
 - **One length of race.** `road` is how much of the road a tick covers on each circuit, so the three take about the same time
   (Ridge Loop took 8 to 13 s longer before), and Hard and Expert are longer.
-- **The time part** is full at each circuit's own target: about half a second behind the best driven run.
+- **The time part** is full at each circuit's own target: one to three seconds behind the best driven run.
 - **On screen.** From 60 segments before a signed corner until it ends, a gold mark on the speed dial shows the speed to keep.
   During a surge the dial's ring is gold and the camera pulls back half as far as for the push button.
 
@@ -40,27 +48,33 @@ player on Expert (`docs/arcade-difficulty-jan2027.md`). racingRev 6 and older ro
 | Finish time     |      50 | all of it at the circuit's target, in a straight line to none at 90 s  |
 | **Total**       | **200** | clean exits, clean sectors and the push score nothing of their own     |
 
-`RACING_V7_LEVELS` in `src/lib/arcade/racing.ts` is the source; the road, gravel, walls and aids are racingRev 6's.
+`RACING_V7_LEVELS` in `src/lib/arcade/racing.ts` is the source; the road's width, the walls' places and the aids are racingRev 6's.
 
 | Lever                                       | Easy          | Normal        | Hard          | Expert        |
 | ------------------------------------------- | ------------- | ------------- | ------------- | ------------- |
-| Share of the sign's speed, full / short     | 62 / 48 %     | 70 / 58 %     | 72 / 60 %     | 74 / 64 %     |
-| Surge, full / short                         | 2.0 / 0.6 s   | 2.0 / 0.6 s   | 2.5 / 0.4 s   | 3.3 / 0.3 s   |
-| Pull / top speed in a surge                 | 46 / 312 km/h | 46 / 312 km/h | 50 / 337 km/h | 64 / 337 km/h |
-| Road a tick covers (of 256), by circuit     | 264, 258, 287 | 259, 253, 282 | 249, 243, 268 | 247, 241, 264 |
-| Full time at (s), by circuit                | 72.3, 69.3, 72.0 | 73.5, 70.6, 73.1 | 74.8, 71.9, 75.8 | 76.8, 73.0, 76.1 |
+| Share of the sign's speed, full / short     | 62 / 48 %     | 70 / 58 %     | 72 / 60 %     | 74 / 66 %     |
+| Surge, full / short                         | 2.0 / 0.6 s   | 3.3 / 1.0 s   | 3.7 / 0.8 s   | 5.0 / 0.7 s   |
+| Pull / top speed in a surge                 | 46 / 312 km/h | 70 / 352 km/h | 75 / 352 km/h | 80 / 352 km/h |
+| The gravel's speed, and 1/n of speed a tick | 49 km/h, 40   | 20 km/h, 50   | 20 km/h, 50   | 20 km/h, 50   |
+| Dusty tyres' pull, until at most            | 8/16, 156 km/h | 4/16, 166 km/h | 4/16, 186 km/h | 4/16, 205 km/h |
+| Speed left by a first wall touch            | 8/16          | 6/16          | 6/16          | 4/16          |
+| Road a tick covers (of 256), by circuit     | 264, 258, 287 | 247, 242, 269 | 240, 234, 259 | 235, 229, 251 |
+| Full time at (s), by circuit                | 72.3, 69.3, 72.0 | 73.5, 70.6, 73.1 | 74.8, 71.9, 75.8 | 76.8, 74.5, 76.1 |
 
 The deals are racingRev 4 and 5's proved lists (a seed only picks the circuit). `racing-v7-check` and
 `arcade-difficulty-check racing` drive every circuit at every level to 200 and replay it on every dealt seed.
 
 **How it plays** (`bun scripts/arcade-difficulty.ts racing`, 20 room deals a level, medians, racingRev 6 then 7):
 
-| | Beginner | Good | Master | Master's spare |
-|---|---|---|---|---|
-| Easy | 133 → 136 | 163 → 173 | 200 → 200 | 11.9 → 17.9 s |
-| Normal | 133 → 133 | 162 → 168 | 200 → 200 | 11.9 → 16.7 s |
-| Hard | 132 → 129 | 163 → 158 | 200 → 198 | 11.9 → 14.5 s |
-| Expert | 130 → 126 | 156 → 149 | 200 → 197 | 10.0 → 12.9 s |
+| | Never brakes (best rule) | Beginner | Good | Master | Master's spare |
+|---|---|---|---|---|---|
+| Easy | 200 → 140 | 133 → 135 | 163 → 172 | 200 → 200 | 11.9 → 18.1 s |
+| Normal | 200 → 96 | 133 → 125 | 162 → 159 | 200 → 195 | 11.9 → 15.4 s |
+| Hard | 200 → 93 | 132 → 121 | 163 → 148 | 200 → 193 | 11.9 → 13.2 s |
+| Expert | 179 → 91 | 130 → 114 | 156 → 139 | 200 → 190 | 10.0 → 11.1 s |
+
+The first column is the best of nine rules in `scripts/arcade-difficulty/players/racing.ts` (`noSkill`), and
+`arcade-difficulty-check racing` holds it at 100 or less on Normal.
 
 ## The game
 
