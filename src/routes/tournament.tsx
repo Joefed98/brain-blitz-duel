@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { AsyncRun } from "@/components/async/AsyncRun";
+import { AsyncRun, useRunWarm } from "@/components/async/runScreens";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { TournamentEventScreen } from "@/components/tournaments/TournamentEvent";
 import { Button } from "@/design/components";
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/tournament")({
 
 function TournamentPage() {
   useHomeBed();
+  useRunWarm();
   const router = useRouter();
   const { id } = Route.useSearch();
   const [run, setRun] = useState<{ roomId: string; title: string } | null>(null);
