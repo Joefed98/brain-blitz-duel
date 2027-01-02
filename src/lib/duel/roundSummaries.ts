@@ -179,6 +179,7 @@ import {
   DIVIDE_TIME_MS,
   HITME_TIME_MS,
   ONEBOLT_TIME_MS,
+  ALLROUNDER_TIME_MS,
   REACTOR_TIME_MS,
   OUTPOST_TIME_MS,
 } from "./types";
@@ -245,6 +246,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   divide: DIVIDE_TIME_MS,
   onebolt: ONEBOLT_TIME_MS,
   hitme: HITME_TIME_MS,
+  allrounder: ALLROUNDER_TIME_MS,
   reactor: REACTOR_TIME_MS,
   outpost: OUTPOST_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
@@ -1224,6 +1226,20 @@ const skylineSummary: SummaryBuilder = (result) => {
   const perfects = Number(result.extra?.["perfects"] ?? 0);
   const survived = result.extra?.["survived"] === true;
   const ended = Number(result.extra?.["endedSeconds"] ?? 0);
+  // skylineRev 16 (1 Jan 2027): the thrown floor.
+  if (Number(result.extra?.["skylineRev"] ?? 0) >= 16) {
+    const pairs = Number(result.extra?.["pairs"] ?? 0);
+    const snaps = Number(result.extra?.["snaps"] ?? 0);
+    return {
+      summary: survived ? `${blocks} floor${blocks === 1 ? "" : "s"}, still standing` : `${blocks} floor${blocks === 1 ? "" : "s"}, a third miss at ${ended.toFixed(1)}s`,
+      detail: [
+        `${pairs} pair${pairs === 1 ? "" : "s"} balanced`,
+        `${perfects} level floor${perfects === 1 ? "" : "s"}`,
+        `${snaps} overhang${snaps === 1 ? "" : "s"} snapped`,
+        `${Number(result.extra?.["livesLost"] ?? 0)} of 3 floors missed`,
+      ],
+    };
+  }
   // skylineRev 15 (22 Dec 2026): the pairs.
   if (Number(result.extra?.["skylineRev"] ?? 0) >= 15)
     return {
@@ -1607,6 +1623,19 @@ const hitmeSummary: SummaryBuilder = (result) => {
   };
 };
 
+/** All-Rounder (2 Jan 2027): the five marks, as the stadium shows them (1/100 s for the sprint, cm for the rest, -1 none). */
+const allrounderSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? -1);
+  const mark = (key: string, unit: string) => {
+    const v = n(key);
+    return v < 0 ? "no mark" : `${Math.trunc(v / 100)}.${String(v % 100).padStart(2, "0")} ${unit}`;
+  };
+  return {
+    summary: `100 m ${mark("sprint", "s")}, long jump ${mark("long", "m")}`,
+    detail: [`High jump ${mark("high", "m")}, hammer ${mark("hammer", "m")}, pole vault ${mark("vault", "m")}`],
+  };
+};
+
 const divideSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const cuts = n("cuts");
@@ -1803,6 +1832,12 @@ const reactorSummary: SummaryBuilder = (result) => {
 };
 const outpostSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  // outpostRev 3 (2 Jan 2027): the base's health and the bridge.
+  if (n("outpostRev") === 3)
+    return {
+      summary: `${n("health") > 0 ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("health")} of 100 health`,
+      detail: [`${n("built")} towers, ${n("upgrades")} upgrades, bridge raised ${n("raises")} times`],
+    };
   return {
     summary: `${n("finished") ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("hearts")} of 4 hearts`,
     detail: [`${n("specials")} specials, ${n("upgrades")} upgrades, ${n("earlyHeld")} ${n("outpostRev") === 2 ? "early waves defended" : "sent early"}`],
@@ -2326,6 +2361,14 @@ const snipSummary: SummaryBuilder = (result) => {
 };
 
 const swingSummary: SummaryBuilder = (result) => {
+  // swingRev 24 (the race through the forest): the time over the line or how far, and the skills used.
+  if (result.extra?.["overs"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0), at = x("finishTick"), some = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+    return {
+      summary: at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${Math.trunc(x("permille") / 10)} % of the course at the buzzer`,
+      detail: [`${some(x("high"), "high vine")}, ${x("overs")} over the top, ${some(x("kicks"), "kick")}`, x("falls") === 0 ? "No falls" : some(x("falls"), "fall")],
+    };
+  }
   // swingRev 21 (the race through the jungle): the time over the line, or how far.
   if (result.extra?.["finishTick"] !== undefined) {
     const at = Number(result.extra["finishTick"]);
@@ -2792,6 +2835,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   divide: divideSummary,
   onebolt: oneboltSummary,
   hitme: hitmeSummary,
+  allrounder: allrounderSummary,
   reactor: reactorSummary,
   outpost: outpostSummary,
   minigolf: minigolfSummary,
@@ -2946,6 +2990,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   divide: () => null,
   onebolt: () => null,
   hitme: () => null,
+  allrounder: () => null,
   reactor: () => null,
   outpost: () => null,
   minigolf: () => null,

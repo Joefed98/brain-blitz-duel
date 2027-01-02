@@ -5,6 +5,7 @@
  * Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): the case follows the dealt stamp.
  * Changed 22 Dec 2026 (routine consequence of bubbleRev 16): the case is bubbleRev 16's (coral roots, Stage 1); every
  * assertion about bubbleRev 12's play, the mine and bubbleRev 10 and 11 still runs in `extra`.
+ * Changed 2 Jan 2027 (routine consequence of bubbleRev 17): the case is bubbleRev 17's (the earned shots); bubbleRev 16's whole case runs in `extra`.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
@@ -31,10 +32,13 @@ import {
   BUB_V11_SPEED_FULL_LEFT,
   BUB_REV_LAGOON,
   BUB_REV_ROOTS,
+  BUB_REV_SHOTS,
   BUB_V16_LEVELS,
+  BUB_V17_LEVELS,
   type BubState,
 } from "../../src/lib/arcade/bubble";
 import { BUBBLE_DEAL_V16 } from "../../src/lib/duel/bubbleDealV16.server";
+import { BUBBLE_DEAL_V17 } from "../../src/lib/duel/bubbleDealV17.server";
 import { TICKS_PER_SECOND } from "../../src/lib/arcade/engine";
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { caseEntry, type StdCase } from "./entry";
@@ -66,14 +70,26 @@ const start16 = game16.init(BUBBLE_DEAL_V16.normal[0]!) as BubState;
 const TOTAL16 = start16.origTotal!;
 const played16 = (patch: Partial<BubState> = {}): BubState => ({ ...start16, acted: 1, tick: 600, ...patch });
 
+const game17 = bubbleGameFor(BUB_REV_SHOTS);
+const start17 = game17.init(BUBBLE_DEAL_V17.normal[0]!) as BubState;
+const TOTAL17 = start17.origTotal!;
+const played17 = (patch: Partial<BubState> = {}): BubState => ({ ...start17, acted: 1, tick: 600, ...patch });
+
 export const stdCase: StdCase = {
-  game: game16,
-  fullAt: TOTAL16,
-  perfect: () => played16({ cleared: true, origCleared: TOTAL16, chests: 6, shots: BUB_V16_LEVELS.normal.par }),
-  idle: () => played16(),
-  core: (v) => played16({ origCleared: Math.min(TOTAL16, v) }),
+  game: game17,
+  fullAt: TOTAL17,
+  perfect: () => played17({ cleared: true, origCleared: TOTAL17, chests: 6, shots: BUB_V17_LEVELS.normal.par }),
+  idle: () => played17(),
+  core: (v) => played17({ origCleared: Math.min(TOTAL17, v) }),
   older: () => bubbleGameFor(BUB_REV_BLAST).init(SEED),
   extra(ok) {
+    // bubbleRev 16 (dealt before): its perfect run, its idle one and its core, as its own case had them.
+    ok(game16.score(played16({ cleared: true, origCleared: TOTAL16, chests: 6, shots: BUB_V16_LEVELS.normal.par })) === 200, "bubbleRev 16's perfect run is 200");
+    ok(bubbleStdParts(played16())!.every((p) => p.points === 0), "bubbleRev 16's idle run earns nothing");
+    for (let v = 0; v <= TOTAL16; v++) ok(part(played16({ origCleared: v }), "core") === Math.floor((120 * v) / TOTAL16 + 1e-9), `bubbleRev 16's core at ${v} bubbles`);
+    // An earned shot pays nothing for itself: fired, held or earned, the same reef scores the same.
+    for (const patch of [{ specials: 4 }, { earned: 6 }, { swung: 3 }, { seats: [1, 1, 1] }, { run: 4, pair: 1 }] as Partial<BubState>[])
+      ok(game17.score(played17({ origCleared: 40, chests: 3, ...patch })) === game17.score(played17({ origCleared: 40, chests: 3 })), `${Object.keys(patch).join()}: no points of its own`);
     // bubbleRev 15 (dealt before): its own six parts, still 200 in all.
     const old15 = bubbleGameFor(BUB_REV_LAGOON).init(SEED) as BubState;
     ok(bubbleStdParts(old15)!.length === 6 && bubbleStdParts(old15)!.reduce((n, p) => n + p.max, 0) === 200, "bubbleRev 15 keeps its six parts to 200");

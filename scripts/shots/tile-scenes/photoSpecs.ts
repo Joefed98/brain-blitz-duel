@@ -292,7 +292,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // The lava sprint (flipRev 19): the Captain on crystal, teeth closing round the way ahead.
   flip: { shot: "win", at: 1512, cut: [0, 165, 390], patch: { "src/lib/arcade/flipRace.renderer.ts": [["const word = view.word;", "const word = null;"]] } },
   orbit: { shot: "win", at: 1500, size: TALL, wide: true, cut: [100, 150, 470] },
-  swing: { shot: "win", at: 900, cut: [15, 335, 205] },
+  // The race through the forest (swingRev 24): the Captain coming up off the bottom of a swing, the vine taut from its ring.
+  swing: { shot: "win", at: 727, cut: [14, 426, 182] },
   nightshift: { shot: "win", at: 400, cut: [150, 500, 240] },
   storm: { shot: "win", at: 592, cut: [0, 110, 390] },
   chargebank: {
@@ -310,6 +311,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   onebolt: { shot: "win", at: 862, cut: [88, 200, 262] },
   hitme: { shot: "tile", at: 2138, cut: [0, 262, 390] },
   // Sports
+  // All-Rounder: the hammer at full spin, its light all the way round him, without the words and the thumb's ring.
+  allrounder: { shot: "win", at: 2061, cut: [10, 372, 370], patch: { "src/lib/three/games/allrounder3d.ts": [["drawRounderHud(ctx, s, size, p)", "undefined"]] } },
   bintoss: { shot: "win", at: 600, size: SHORT, cut: [215, 192, 240] },
   bullseye: { shot: "win", at: 600, size: TALL, cut: [70, 120, 560] },
   homerun: { size: TALL, cut: [90, 190, 510] },

@@ -16,7 +16,7 @@ import { dealRoomRounds } from "@/lib/duel/roomDeal";
 import { mergePuzzle, splitPuzzle } from "@/lib/duel/secrets";
 import { generateRoomCode } from "@/lib/duel/puzzles";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
-import { foundWaitMs, stampMoments } from "@/lib/duel/momentTimings";
+import { foundWaitMs, hasTape, stampMoments, stampTape, TAPE_MS } from "@/lib/duel/momentTimings";
 import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
 import { tieRoundFor } from "@/lib/duel/tieBreak";
 import { roundTimeUsedMs } from "@/lib/duel/scoring";
@@ -51,8 +51,11 @@ import {
   readMatchPlayers,
   readOpenMatchIds,
   readRecentAborts,
+  readRecentMisses,
+  answerOffer,
   readProgress,
   readQueueEntry,
+  readClaimed,
   readRatedMatch,
   readSettledLiveMatchesBetween,
   claimMatchEnd,
@@ -139,13 +142,15 @@ import {
 import { stampLogRev } from "@/lib/duel/brokenLog";
 import { stampFairRev } from "@/lib/duel/fairRule";
 import { stampPlaceRev } from "@/lib/duel/placeRule";
-import { RATED_ABORT_COOLDOWN } from "@/config/ratedConfig";
+import { RATED_ABORT_COOLDOWN, RATED_MISS_WAIT_MS } from "@/config/ratedConfig";
+import { answerMatchOffer, offerMatch, offerNow, type OfferAnswer } from "./accept.server";
 import { cooldownLine } from "./rules";
 import { ratingsReady, toRatingsResult, type RatedSettlement, type SettledPlayer } from "./ratingsAdapter.server";
 import { scoreTimeline } from "./timeline.server";
 import { liveDark } from "@/lib/live/finalRound";
-import { ghostTrack } from "./ghostTrack.server";
+import { runTracks } from "./ghostTrack.server";
 import { recordedGhostPart, type StoredGhostTrack } from "./recordedGhost";
+import { rivalFromGhost, rivalPart, type StoredRivalTrack } from "./rivalTrack";
 import { gradeFlagged } from "./practiceDeals.server";
 import { repeatsSeen, seenContent, unseenRounds } from "./seenContent.server";
 import { isRatedRoom, matchOfRoom } from "./ratedRoom.server";
@@ -221,6 +226,8 @@ export type QueuePoll =
   | { state: "idle" }
   /** `recorded: "none"`: past 8 s with no recorded run that fits (rated audit F6, 24 Dec 2026); only a live player can come. */
   | { state: "searching"; waitedMs: number; band: number; recorded?: "none" }
+  /** Matched, and asked to accept first (docs/rated/accept.md). Only a phone that said it knows the step is ever asked. */
+  | OfferAnswer
   | { state: "found"; match: RatedMatchView };
 
 export interface OpponentScore {
@@ -240,6 +247,8 @@ interface StoredRecordedGame extends RecordedGame {
   extra?: Record<string, unknown> | null;
   /** A course game's position track (stage 3 PR 4, ghostTrack.server.ts): the recorded run's ghost. Absent for other games. */
   ghost?: StoredGhostTrack;
+  /** A ranked race's whole run (2 Jan 2027, rivalTrack.ts): what its ghost plays. Absent for other games and older matches. */
+  run?: StoredRivalTrack;
 }
 
 interface StoredRecorded {
@@ -347,10 +356,10 @@ async function fairRecordedGames(games: readonly StoredRecordedGame[], rounds: r
   });
 }
 
-function withGhost(round: SourceRound, withTimeline: boolean): { ghost?: StoredGhostTrack } {
+function withGhost(round: SourceRound, withTimeline: boolean): { ghost?: StoredGhostTrack; run?: StoredRivalTrack } {
   if (!withTimeline || !round.answer || round.flagged) return {};
-  const track = ghostTrack(round.puzzle, round.answer);
-  return track ? { ghost: track } : {};
+  const tracks = runTracks(round.puzzle, round.answer);
+  return { ...(tracks?.ghost ? { ghost: tracks.ghost } : {}), ...(tracks?.run ? { run: tracks.run } : {}) };
 }
 
 /* ------------------------------------------------------------------ status and the queue */
@@ -379,13 +388,13 @@ export async function ratedStatus(
   };
 }
 
-/** This player's cooldown after set-up leaves at `nowMs`, or null (none, or a database without the function). */
+/** This player's cooldown after set-up leaves and matches not accepted at `nowMs`, or null (none, or a database without the function). */
 export async function cooldownFor(client: Db, userId: string, nowMs: number): Promise<AbortCooldown | null> {
   try {
     const since = nowIso(nowMs - RATED_ABORT_COOLDOWN.periodMs);
-    const { data, error } = await readRecentAborts(client, userId, since);
-    if (error) return null;
-    return abortCooldown(data, nowMs, RATED_ABORT_COOLDOWN);
+    const [aborts, misses] = await Promise.all([readRecentAborts(client, userId, since), readRecentMisses(client, userId, since)]);
+    if (aborts.error) return null;
+    return abortCooldown(aborts.data, nowMs, RATED_ABORT_COOLDOWN, { timesMs: misses.error ? [] : misses.data, waitMs: RATED_MISS_WAIT_MS });
   } catch {
     return null;
   }
@@ -401,8 +410,11 @@ export async function joinQueue(
   input: { format: unknown; choice: unknown },
   nowMs: number,
   switches: RatedSwitches = RATED_SWITCHES,
-  /** `requeue`: put back in the queue because another player left during set-up (reviewDepartures); never waits. */
-  { requeue = false }: { requeue?: boolean } = {},
+  /**
+   * `requeue`: put back in the queue because another player left during set-up (reviewDepartures); never waits.
+   * `accepts`: the caller's phone knows Accept and Decline (docs/rated/accept.md); one that doesn't say so is never asked.
+   */
+  { requeue = false, accepts = false }: { requeue?: boolean; accepts?: boolean } = {},
 ): Promise<JoinOutcome> {
   const { account } = await hasAccount(client, userId);
   if (!(await isOpenTo(client, userId, account, switches))) {
@@ -427,7 +439,7 @@ export async function joinQueue(
         playerId: userId,
         props: { aborts: cooldown.aborts, wait_s: Math.ceil((cooldown.untilMs - nowMs) / 1000), format, choice },
       });
-      return { ok: false, reason: "cooldown", message: cooldownLine(cooldown.aborts, cooldown.untilMs, nowMs), retryAtMs: cooldown.untilMs };
+      return { ok: false, reason: "cooldown", message: cooldownLine(cooldown.aborts, cooldown.untilMs, nowMs, cooldown.misses), retryAtMs: cooldown.untilMs };
     }
   }
   const { withinRateLimit } = await import("@/lib/duel/rateLimit.server");
@@ -447,6 +459,9 @@ export async function joinQueue(
   // A claim from an earlier search whose match never came would refuse the new entry below.
   const earlier = orThrow(await readQueueEntry(client, userId), "rated queue");
   if (earlier?.match_id) {
+    // An offer still up (this page was opened again): the next poll shows it, for whatever is left of its ring.
+    const offer = accepts ? await offerNow(client, userId, earlier.match_id, nowMs) : null;
+    if (offer && offer !== "over") return { ok: true, joinedAtMs: msOf(earlier.joined_at) };
     if (await orphanedClaim(client, earlier, nowMs)) orThrow(await releaseClaim(client, userId, earlier.match_id), "rated queue");
     // A match this player was never told about has ended since (their app was closed): its claim is done with.
     else if (orThrow(await readMatchPlayers(client, earlier.match_id), "rated match players").length) orThrow(await deleteClaimedEntry(client, userId, earlier.match_id), "rated queue");
@@ -462,6 +477,7 @@ export async function joinQueue(
     rating: Math.round(rating.rating),
     placement: rating.placement,
     joined_at: nowIso(nowMs),
+    ...(accepts ? { accepts: true } : {}),
   });
   if (error) throw new Error("Couldn’t start the search. Give it another go.");
   recordEvents({ event: "queue_joined", playerId: userId, props: { format, choice } });
@@ -469,6 +485,9 @@ export async function joinQueue(
 }
 
 export async function leaveQueue(client: Db, userId: string): Promise<void> {
+  // Leaving while a match is on offer turns it down (nothing happens to one everyone has accepted).
+  const row = orThrow(await readQueueEntry(client, userId), "rated queue");
+  if (row?.match_id) orThrow(await answerOffer(client, userId, row.match_id, false), "rated offer");
   orThrow(await deleteWaitingEntry(client, userId), "rated queue");
 }
 
@@ -504,7 +523,28 @@ function entryOf(row: RatedQueueRow): QueueEntry | null {
   return {
     userId: row.user_id, format: row.format, choice: row.choice, rating: row.rating, joinedAtMs: msOf(row.joined_at),
     placement: row.placement,
+    ...(row.accepts ? { accepts: true } : {}),
   };
+}
+
+/**
+ * The player's answer to the match on offer (docs/rated/accept.md), then what their search is now: the offer still waiting for
+ * the other player, the match, or the search (nobody is in one after a decline).
+ */
+export async function answerOfferedMatch(client: Db, userId: string, matchId: string, accept: boolean, nowMs: number): Promise<QueuePoll> {
+  await answerMatchOffer(client, userId, matchId, accept, async (run) => {
+    const look = orThrow(await readClaimed(client, matchId), "rated queue");
+    const players = look.map(entryOf).filter((e): e is QueueEntry => e !== null);
+    const first = players[0];
+    if (!first) return false;
+    if (run === null) {
+      if (players.length !== 2) return false;
+      await createLiveMatch(client, { matchId, format: first.format, choice: first.choice, players, rematchOf: null }, nowMs);
+      return true;
+    }
+    return makeClaimedRecordedMatch(client, { ...(run as unknown as HeldRun), me: first, matchId, dayStart: ukDayStartIso(nowMs) }, nowMs);
+  });
+  return pollQueue(client, userId, nowMs);
 }
 
 function foundEvent(userId: string, entry: QueueEntry, kind: "live" | "recorded", nowMs: number): void {
@@ -515,6 +555,15 @@ function foundEvent(userId: string, entry: QueueEntry, kind: "live" | "recorded"
   });
 }
 
+/** An offer that has just ended: the search goes on from where it was, unless its seat is somehow still held. */
+async function pollAgain(client: Db, userId: string, was: RatedQueueRow, nowMs: number): Promise<QueuePoll> {
+  const row = orThrow(await readQueueEntry(client, userId), "rated queue");
+  if (!row) return { state: "idle" };
+  if (row.match_id !== was.match_id) return pollQueue(client, userId, nowMs);
+  orThrow(await releaseClaim(client, userId, was.match_id!), "rated queue");
+  return { state: "searching", waitedMs: nowMs - msOf(row.joined_at), band: bandFor(nowMs - msOf(row.joined_at)) };
+}
+
 /** One poll of a searcher: pair them live (placement with placement, placed with placed), or from 8 s give them a recorded run (a beginner's for placement). */
 export async function pollQueue(client: Db, userId: string, nowMs: number): Promise<QueuePoll> {
   const row = orThrow(await readQueueEntry(client, userId), "rated queue");
@@ -522,6 +571,10 @@ export async function pollQueue(client: Db, userId: string, nowMs: number): Prom
   const me = entryOf(row);
   if (!me) return { state: "idle" };
   if (row.match_id) {
+    const offer = await offerNow(client, userId, row.match_id, nowMs);
+    if (offer === "over") return pollAgain(client, userId, row, nowMs);
+    if (offer === "wait") return { state: "searching", waitedMs: nowMs - me.joinedAtMs, band: bandFor(nowMs - me.joinedAtMs) };
+    if (offer) return offer;
     const view = await matchView(client, row.match_id, userId, nowMs);
     if (!view && (await orphanedClaim(client, row, nowMs))) orThrow(await releaseClaim(client, userId, row.match_id), "rated queue");
     if (!view) return { state: "searching", waitedMs: nowMs - me.joinedAtMs, band: bandFor(nowMs - me.joinedAtMs) };
@@ -550,6 +603,11 @@ export async function pollQueue(client: Db, userId: string, nowMs: number): Prom
     const partner = FORMAT_PLAYERS[me.format] === 2 ? bestPartner(me, waiting, nowMs) : null;
     if (partner) {
       const matchId = crypto.randomUUID();
+      // Asked first, unless neither phone knows the step (docs/rated/accept.md): one that doesn't counts as accepted.
+      if (me.accepts || partner.accepts) {
+        if (await offerMatch(client, { matchId, users: [me, partner], kind: "live" })) return pollQueue(client, userId, nowMs);
+        return { state: "searching", waitedMs, band };
+      }
       const claimed = orThrow(await claimQueue(client, { users: [me.userId, partner.userId], matchId, format: me.format, choice: me.choice }), "rated claim");
       if (claimed) {
         await orReleaseClaims(client, [me.userId, partner.userId], matchId, () =>
@@ -582,8 +640,11 @@ async function createStartedRoom(
   nowMs: number,
   /** Before Prepare to Duel, for "Opponent found" (momentTimings.ts); 0 for a room nobody searched for. */
   waitMs = 0,
+  /** Opens on the tale of the tape (docs/rated/tape.md), which has its own length. */
+  tape = false,
 ): Promise<{ id: string; code: string }> {
   const startedAt = nowIso(nowMs);
+  const stamp = tape ? stampTape : (values: string[]) => values;
   const split = input.puzzles.map(splitPuzzle);
   const roundOrder = input.puzzles.map((p) => p.type);
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -594,7 +655,7 @@ async function createStartedRoom(
       max_players: input.players.length,
       round_count: roundOrder.length,
       round_order: [],
-      selected_categories: stampMoments(encodeRoomSettings({ picks: [...input.picks], rounds: roundOrder.length }), "match"),
+      selected_categories: stamp(stampMoments(encodeRoomSettings({ picks: [...input.picks], rounds: roundOrder.length }), "match")),
       // Rated keeps its own rules (games won, or multi/rules.ts): its room stays on Total score, never the rooms' default.
       scoring_mode: "total",
       puzzles_public: [],
@@ -650,7 +711,7 @@ async function createStartedRoom(
  */
 export async function createDealtMatchRoom(
   client: Db,
-  input: { format: RatedFormat; choice: RatedChoice; userIds: readonly string[]; displayNames?: readonly (string | null)[]; rated?: boolean; waitMs?: number },
+  input: { format: RatedFormat; choice: RatedChoice; userIds: readonly string[]; displayNames?: readonly (string | null)[]; rated?: boolean; waitMs?: number; tape?: boolean },
   nowMs: number,
 ): Promise<{ id: string; code: string }> {
   const settings = matchSettings(input.format, input.choice, input.rated === true);
@@ -678,7 +739,23 @@ export async function createDealtMatchRoom(
   // No board its players have met before, in any mode, while there is another (seenContent.server.ts).
   const fresh = unseenRounds(puzzles, seen, seed, (type, again) => dealRounds([type], { seed: again, level: modeLevel("rated", null) })[0]!);
   const dealt = fresh.map((p) => stampFairRev(stampPlaceRev(p)));
-  return createStartedRoom(client, { players, puzzles: input.rated ? dealt.map(stampLogRev) : dealt, picks: settings.picks }, nowMs, input.waitMs);
+  return createStartedRoom(client, { players, puzzles: input.rated ? dealt.map(stampLogRev) : dealt, picks: settings.picks }, nowMs, input.waitMs, input.tape);
+}
+
+/**
+ * Whether a 1v1 opens on the tale of the tape: where both phones know it (they say so with Accept and Decline; a rematch
+ * as its first match did), and the two aren't rivals, who have their own page.
+ */
+async function opensOnTape(client: Db, input: { players: QueueEntry[]; rematchOf: string | null }): Promise<boolean> {
+  const [a, b] = input.players;
+  if (!a || !b || input.players.length !== 2) return false;
+  let known = !!a.accepts && !!b.accepts;
+  if (!known && input.rematchOf) {
+    const { data: before } = await readRatedMatch(client, input.rematchOf);
+    const { data: room } = before?.duel_id ? await readRoom(client, before.duel_id) : { data: null };
+    known = !!room && hasTape(room as never);
+  }
+  return known && (await (await import("./tape.server")).tapeForPair(client, a.userId, b.userId));
 }
 
 /** A live match: a fresh Classic deal from the room picks on a new room seed, the same for every player. */
@@ -689,9 +766,10 @@ export async function createLiveMatch(
 ): Promise<void> {
   // Two players see "Opponent found" first; a match of 4 or 8 goes straight to Prepare to Duel.
   const waitMs = input.players.length === 2 ? foundWaitMs(input.rematchOf !== null) : 0;
+  const tape = await opensOnTape(client, input);
   const room = await createDealtMatchRoom(
     client,
-    { format: input.format, choice: input.choice, userIds: input.players.map((p) => p.userId), rated: true, waitMs },
+    { format: input.format, choice: input.choice, userIds: input.players.map((p) => p.userId), rated: true, waitMs, tape },
     nowMs,
   );
   const { error } = await insertRatedMatch(client, {
@@ -702,7 +780,7 @@ export async function createLiveMatch(
     kind: "live",
     duel_id: room.id,
     rematch_of: input.rematchOf,
-    intro_at: nowIso(firstIntroAtMs(nowMs + waitMs)),
+    intro_at: nowIso(firstIntroAtMs(nowMs + waitMs, tape)),
   });
   if (error) throw new Error("Couldn’t set up the match. Give it another go.");
   orThrow(
@@ -977,9 +1055,24 @@ export async function makeRecordedMatch(client: Db, me: QueueEntry, nowMs: numbe
   // a guest typed in a room or the Daily (strangers meet here).
   const owner = await ratedNameOf(client, run.candidate.ownerId);
   const matchId = crypto.randomUUID();
+  if (me.accepts) {
+    // The run is held by the offer and used only once the player accepts (makeClaimedRecordedMatch's useRun).
+    const held: HeldRun = { run: { ...run, rounds: [] }, rounds, owner, fallback: picked.fallback };
+    const rival = { ownerId: run.candidate.ownerId, ownerName: owner.name, ownerGuest: owner.guest, recordedAtMs: run.candidate.recordedAtMs, fallback: picked.fallback, looks: rounds.map((r) => r.look) };
+    await offerMatch(client, { matchId, users: [me], kind: "recorded", rival, run: held });
+    return true;
+  }
   const claimed = orThrow(await claimQueue(client, { users: [me.userId], matchId, format: me.format, choice: me.choice }), "rated claim");
   if (!claimed) return true; // paired live meanwhile: the next poll finds it
   return orReleaseClaims(client, [me.userId], matchId, () => makeClaimedRecordedMatch(client, { me, matchId, run, rounds, owner, dayStart, fallback: picked.fallback }, nowMs));
+}
+
+/** What a recorded offer keeps until its player accepts (server only). */
+interface HeldRun {
+  run: SourceRun;
+  rounds: SourceRound[];
+  owner: { name: string; guest: boolean };
+  fallback: boolean;
 }
 
 /** The recorded match itself, once its player is claimed for it. False: the run had its last use today meanwhile. */
@@ -1015,6 +1108,7 @@ async function makeClaimedRecordedMatch(
     { players: [{ userId: me.userId, slot: 1 }], puzzles: rounds.map((r) => stampFairRev(stampLogRev(stampPlaceRev(r.puzzle)))), picks: matchSettings(me.format, me.choice).picks, dealOrigin: origin },
     nowMs,
     foundWaitMs(false),
+    !!me.accepts,
   );
   const { error } = await insertRatedMatch(client, {
     id: matchId,
@@ -1031,7 +1125,7 @@ async function makeClaimedRecordedMatch(
     recorded_at: nowIso(run.candidate.recordedAtMs),
     recorded_games: asJson(stored),
     recorded_look: asJson(stored.looks),
-    intro_at: nowIso(firstIntroAtMs(nowMs + foundWaitMs(false))),
+    intro_at: nowIso(firstIntroAtMs(nowMs + foundWaitMs(false), !!me.accepts)),
   });
   if (error) throw new Error("Couldn’t set up the match. Give it another go.");
   orThrow(
@@ -1188,6 +1282,32 @@ export interface OpponentGhost {
   round: number;
   /** The recorded run's positions up to a little ahead of now, never into the hidden final 20 %. */
   track: StoredGhostTrack;
+}
+
+/** A ranked race's recorded run in one piece (2 Jan 2027, rivalTrack.ts). */
+export interface OpponentRun {
+  round: number;
+  run: StoredRivalTrack;
+}
+
+/**
+ * The recorded opponent's run for the ranked race on now, as far as the hidden final 20 % and never past it, so that their ghost
+ * is there when the race starts and moves with every frame. The same limits as opponentGhost below: their players only, never the
+ * match's last game; and never a game not yet reached (from its title on). Null when there is nothing to show.
+ */
+export async function opponentRun(client: Db, userId: string, matchId: string): Promise<OpponentRun | null> {
+  const found = await participantMatch(client, matchId, userId);
+  if (!found) return null;
+  const { match, room } = found;
+  if (match.kind !== "recorded" || !["round_title", "intro", "puzzle"].includes(room.phase)) return null;
+  const round = room.current_round;
+  if (liveDark(round, room.round_count)) return null;
+  const puzzles = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
+  const puzzle = puzzles[round - 1];
+  const game = storedRecorded(match)?.games[round - 1];
+  if (!puzzle || !game || game.type !== puzzle.type) return null;
+  const run = game.run ?? rivalFromGhost(game.type, game.ghost);
+  return run ? { round, run: rivalPart(run, puzzleTimeLimitMs(puzzle)) } : null;
 }
 
 /**
@@ -1789,8 +1909,8 @@ export async function ratedRoomInfo(client: Db, roomId: string, userId: string):
 /* ------------------------------------------------------------------ leaving a match (Joe, 12 Nov 2026) */
 
 /** When the first game's intro appears in a room whose Prepare to Duel starts then: its own fixed deadlines (starting, then the title). */
-export function firstIntroAtMs(startsMs: number): number {
-  return startsMs + DUEL_START_MS + ROUND_TITLE_MS;
+export function firstIntroAtMs(startsMs: number, tape = false): number {
+  return startsMs + (tape ? TAPE_MS : DUEL_START_MS) + ROUND_TITLE_MS;
 }
 
 function introAtOf(match: RatedMatchRow): number {

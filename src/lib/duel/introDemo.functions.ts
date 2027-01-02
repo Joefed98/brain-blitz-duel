@@ -9,7 +9,7 @@ import { cardsDemoTeaches } from "./cardsDemoRules";
 import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_PARTS } from "@/lib/arcade/bastionValley";
 import { MOON_REV_FLIP } from "@/lib/arcade/moonRace";
-import { SWING_REV_FLOW } from "@/lib/arcade/swingRace";
+import { SWING_REV_FOREST } from "@/lib/arcade/grapplerRace";
 import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
@@ -34,12 +34,12 @@ import { POOL_REV } from "@/lib/arcade/pool";
 import { ALLEYROLL_REV_FEEL } from "@/lib/arcade/ringer3";
 import { BINTOSS_REV_FLICK } from "@/lib/arcade/swish10";
 import { BULLSEYE_REV_TRUE } from "@/lib/arcade/flight10";
-import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
+import { SWERVE_REV_SIGHT } from "@/lib/arcade/swerveRace";
 import { CURLING_REV_V9 } from "@/lib/arcade/curling";
 import { RACING_REV_DEALT } from "@/lib/arcade/racing";
 import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } from "@/lib/arcade/slice";
 import { BINTOSS_REV_STD } from "@/lib/arcade/binToss";
-import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
+import { BUB_REV_SHOTS } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { TEN_DROP_STREAM_REV } from "@/lib/arcade/tenDrop";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
@@ -119,7 +119,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // skylineRev 13 (Overcharge, 29 Nov 2026) plays skylineRev 12 exactly (one seeded window of double floors), so a demo
   // recorded on 12 (the live one) keeps playing on its own stamp, and one recorded on 13 plays (the dealt stamp and the one before it).
   // skylineRev 15 (22 Dec 2026): new floors and pairs, so only a demo recorded on it plays.
-  skyline: [15],
+  // skylineRev 16 (1 Jan 2027): the thrown floor, so only a demo recorded on it plays.
+  skyline: [16],
 } as const;
 
 export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: number | null | undefined): boolean {
@@ -136,10 +137,10 @@ export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: num
 export const ACTION_DEMO_REVS = {
   // 22 Dec 2026: the December gameplay batch's stamps, with the demos re-recorded on them.
   flip: FLIP_REV_RACE,
-  swing: SWING_REV_FLOW,
+  swing: SWING_REV_FOREST,
   ricochet: MOON_REV_FLIP,
   bastion: BASTION_REV_PARTS,
-  skyline: 15,
+  skyline: 16,
   orbit: ORBIT_REV_CRAFT,
 } as const;
 import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION, ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_TUNED, ORBIT_REV_XP, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17: ORBIT_REV_LOST)
@@ -274,8 +275,9 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   if (data.type === "bintoss" && demo?.puzzle.type === "bintoss" && (demo.puzzle.binRev ?? 1) < BINTOSS_REV_FLICK) return null;
   // Flightpath (bullRev 12, 30 Dec 2026) is aimed by a new sight: likewise only a demo recorded on it plays.
   if (data.type === "bullseye" && demo?.puzzle.type === "bullseye" && (demo.puzzle.bullRev ?? 1) < BULLSEYE_REV_TRUE) return null;
-  // Swerve (swerveRev 6, 31 Dec 2026) is a race, a different game from the rock field: likewise only a demo recorded on it plays.
-  if (data.type === "swerve" && demo?.puzzle.type === "swerve" && (demo.puzzle.swerveRev ?? 1) < SWERVE_REV_RACE) return null;
+  // Swerve (swerveRev 7, 2 Jan 2027) is a race that draws its own flight path, and flies to numbers of its own: likewise only a demo
+  // recorded on it plays.
+  if (data.type === "swerve" && demo?.puzzle.type === "swerve" && (demo.puzzle.swerveRev ?? 1) < SWERVE_REV_SIGHT) return null;
   if (data.type === "orbit" && (demo?.input_log.orbitBeltPeriodTicks !== ORBIT_BELT_PERIOD_TICKS || demo?.input_log.orbitBeltRevision !== ORBIT_BELT_REVISION)) return null;
   // Rev3 (scrolling-camera, wider zig-zag world) demos cannot replay as the legacy fixed-camera course, and vice versa.
   if (data.type === "orbit" && demo?.puzzle.type === "orbit" && (demo.puzzle.orbitRev ?? 0) !== ORBIT_REV3 && demo.puzzle.orbitRev !== ORBIT_REV4 && demo.puzzle.orbitRev !== ORBIT_REV_BAND && demo.puzzle.orbitRev !== ORBIT_REV_TUNED && demo.puzzle.orbitRev !== ORBIT_REV_XP && demo.puzzle.orbitRev !== ORBIT_REV_STD && demo.puzzle.orbitRev !== ORBIT_REV_FUEL && demo.puzzle.orbitRev !== ORBIT_REV_BIG && demo.puzzle.orbitRev !== ORBIT_REV_LOST && demo.puzzle.orbitRev !== ORBIT_REV_OC && demo.puzzle.orbitRev !== ORBIT_REV_CHASE && demo.puzzle.orbitRev !== ORBIT_REV_RACE && demo.puzzle.orbitRev !== ORBIT_REV_CRAFT) return null;
@@ -496,7 +498,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // Phone notes (27 Oct 2026): bubbleRev 10's mine blasts two rings, so the demo stays stopped until one is recorded on it.
   // Arcade scoring standard (29 Oct 2026): bubbleRev 11's mine pops only the 4 nearest bubbles; stopped until recorded on it.
   // The new danger line can end the old demo early. Keep the still until a 15 demo exists.
-  if (data.type === "bubble" && demo?.puzzle.type === "bubble" && demo.puzzle.bubbleRev !== BUB_REV_ROOTS) return null;
+  if (data.type === "bubble" && demo?.puzzle.type === "bubble" && demo.puzzle.bubbleRev !== BUB_REV_SHOTS) return null;
   // Depth to 200 (25 Oct 2026): Mixed Signals' clashRev 8 deals "don't sort" and gold words and a streak; a demo
   // recorded on an older revision shows none of them, so it stays stopped until one is recorded on clashRev 8.
   if (data.type === "stroop" && demo?.puzzle.type === "stroop" && demo.puzzle.clashRev !== CLASH_REV_DEPTH) return null;
@@ -511,7 +513,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // consequence of D5's swingRev 19).
   // swingRev 21 (22 Dec 2026, the race through the jungle): new rules, so only a demo recorded on it plays.
   // swingRev 22 (24 Dec 2026, the bigger Captain on his own courses): only a demo recorded on 22 plays.
-  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== SWING_REV_FLOW) return null;
+  // swingRev 24 (2 Jan 2027, the race through the forest): a different game, so only a demo recorded on 24 plays.
+  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== SWING_REV_FOREST) return null;
   // The expansion to 200 (orbitRev 12) shows a wider view with stardust, moons and asteroid fields, so Orbit's demo
   // stays stopped (the intro shows its still) until one is recorded on orbitRev 12.
   // orbitRev 13 (the arcade scoring standard) keeps orbitRev 12's play on new scoring; as flipRev 9 did, only a demo recorded on

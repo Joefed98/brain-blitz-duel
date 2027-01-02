@@ -20,6 +20,9 @@ export const TV_POLL_MS = 2000;
 export const TV_DUE_POLL_MS = 150;
 export const TV_DUE_FOLLOW_MS = 700;
 
+/** While the players draft (TvView `draft`) the TV asks this often: a turn can be over in a second or two. Under a minute of it. */
+export const TV_DRAFT_POLL_MS = 1000;
+
 /**
  * How long until the TV's next poll (ms): TV_POLL_MS, or sooner when the phase is due before then. `dueAtMs` is the view's
  * phaseDueAtMs on the server's clock and `serverNowMs` the server's now; `followed` once the follow-up has been asked.
@@ -139,6 +142,11 @@ export interface TvView {
   previousStandings: { slot: number; total: number; position: number }[];
   /** The room's picks as its lobby shows them ("Mixed", "Logic, Pattern, Retro"), for Prepare to Duel. */
   picks: string;
+  /**
+   * Bans and picks (roomDraftConfig.ts), while the players draft: the draft as the phones have it (public to the whole room:
+   * never who banned what in a room of three or more, and its picks only once all are in). Absent otherwise.
+   */
+  draft?: { duel: import("@/lib/duel/roomFormats/draft").DraftRoomState } | { group: import("@/lib/duel/roomFormats/groupDraft").GroupDraftState };
   /** Once the whole game is open (the winner reveal on): how it ended, for the TV's closing voice lines. */
   ending: { photoFinish: boolean; cleanSweep: boolean; sharedFirst: boolean } | null;
   /** The TV game show (docs/live/tv-show.md): only in a room that has it (show/door.server.ts), which then draws it. */

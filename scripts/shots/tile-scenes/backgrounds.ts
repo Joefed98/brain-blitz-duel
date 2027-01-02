@@ -687,6 +687,11 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#6A6F75"], [0.6, "#4A4E53"], [1, "#26282B"]]);
     cloud(c, T / 2, T * 0.4, 42, "#FFDF1A", 0.14);
   }, { fade: 0.15, spot: 0.3 }),
+  // All-Rounder (Sports, 2 Jan 2027): the night sky over the stand, the blue track under it, the hammer's cyan light.
+  allrounder: bg((c) => {
+    vgrad(c, [[0, "#050A1C"], [0.4, "#0A1B4A"], [0.45, "#0D2BBD"], [1, "#071650"]]);
+    cloud(c, T / 2, T * 0.5, 42, "#22E4FF", 0.16);
+  }, { fade: 0.15, spot: 0.3 }),
   // Hit Me (Cards & Board, 27 Dec 2026): the green felt under its lamp, a gold rule across it.
   hitme: bg((c) => {
     vgrad(c, [[0, "#0B5B3C"], [0.52, "#084C33"], [0.535, "#C9943A"], [0.55, "#4A1C0F"], [0.6, "#084630"], [1, "#04291C"]]);

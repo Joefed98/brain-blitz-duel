@@ -820,3 +820,6 @@
   A room's television as a show on the show channel: everybody's stack rising on one scale from lobby to winner. Presentation only:
   no rule, deal, score, time or stamp, and the live server is as it was. A build has it with `JOULZ_TV_SHOW=1`, and then only the
   rooms the database's `live_door` lets in. tv-show-check, tv-show-screens-check, tv-show-room-check; `docs/live/tv-show.md`.
+- **The goal before the clock** (2 Jan 2027, `claude/first-play-goal-jan2`): the first time a player plays a game, Play opens on the intro and
+  waits for Ready before the 3-2-1; after that it goes straight in, and How to play has "Play from the intro". `src/lib/games/met.ts`,
+  `docs/first-play-goal-jan2/README.md`. No stamps. Check: first-play-goal-check.

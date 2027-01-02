@@ -17,6 +17,7 @@
  *  5. A ranked match (`ranked`; rankedRoster.ts, 1 Jan 2027) deals only Ranked's games. Its categories hold from 2 to 9 of them, so
  *     1 draws the categories by how many they hold: an even draw would deal the 2-game ones' games about four times as often.
  *     Still no category twice before every one has a round. Rooms, the Daily and tournaments never come this way.
+ *  6. A room saved before Hit Me, Past Lives, Return to Sender and Flail were dealt (2 Jan 2027) deals 1–4 without them.
  */
 import { PUZZLE_REGISTRY, isRanked } from "./catalogue";
 import { dealPinned } from "./dealEra";
@@ -24,6 +25,7 @@ import { shuffled, weightedPick, withSeededRandom } from "./random";
 import {
   clampRounds,
   endsOnJoulz,
+  inRoomsEra,
   joulzFinalTypes,
   orderPicks,
   pickTypes,
@@ -136,6 +138,11 @@ export function dealRoomRounds(
   settings: RoomSettings,
   options: { seed: number; recent?: RecentRounds },
 ): RoomDeal {
+  // A room saved before the four games of 2 Jan 2027 deals without them (roomSettings.ts `beforeJan2`).
+  return inRoomsEra(settings, () => dealRounds(settings, options));
+}
+
+function dealRounds(settings: RoomSettings, options: { seed: number; recent?: RecentRounds }): RoomDeal {
   const joulz = dealPinned("roomPreJoulzFinal") ? undefined : settings.joulz;
   const picks = orderPicks(settings.picks);
   if (joulz === undefined) return dealPicks(settings, undefined, clampRounds(settings.rounds, livePicks(settings, undefined)), options);

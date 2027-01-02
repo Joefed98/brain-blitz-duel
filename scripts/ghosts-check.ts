@@ -294,6 +294,7 @@ const finals = new Map<string, unknown>();
   const { setCourseGhostSource } = await import("../src/lib/arcade/courseGhosts.renderer");
   const { flipArtGameFor } = await import("../src/lib/arcade/flipArt.renderer");
   const { swingArtGameFor } = await import("../src/lib/arcade/swing.renderer");
+  const { drawGrapplerRace } = await import("../src/lib/arcade/grapplerRaceEnd.renderer");
   const { moonArtGameFor } = await import("../src/lib/arcade/ricochetNinja.renderer");
   const { orbitRev3ArtGame } = await import("../src/lib/arcade/orbit.renderer");
   const { drawCrossArt } = await import("../src/lib/arcade/cross.renderer");
@@ -303,7 +304,8 @@ const finals = new Map<string, unknown>();
   const rev = (p: Record<string, unknown>, k: string) => (typeof p[k] === "number" ? (p[k] as number) : undefined);
   const draws: Record<string, (ctx: CanvasRenderingContext2D, s: never, size: { width: number; height: number }) => void> = {
     flip: (c, s, z) => flipArtGameFor(rev(latest("flip").puzzle, "flipRev")).draw(c, s, z),
-    swing: (c, s, z) => swingArtGameFor(rev(latest("swing").puzzle, "swingRev")).draw(c, s, z),
+    // swingRev 24 (the race through the forest, 2 Jan 2027) has its own renderer.
+    swing: (c, s, z) => ((rev(latest("swing").puzzle, "swingRev") ?? 0) >= 24 ? drawGrapplerRace(c, s, z) : swingArtGameFor(rev(latest("swing").puzzle, "swingRev")).draw(c, s, z)),
     ricochet: (c, s, z) => (moonArtGameFor(rev(latest("ricochet").puzzle, "ricoRev")) as { draw: (c: CanvasRenderingContext2D, s: never, z: unknown) => void }).draw(c, s, z),
     orbit: (c, s, z) => (orbitRev3ArtGame as unknown as { draw: (c: CanvasRenderingContext2D, s: never, z: unknown) => void }).draw(c, s, z),
     cross: (c, s, z) => drawCrossArt(c, s, z as never, true, true),

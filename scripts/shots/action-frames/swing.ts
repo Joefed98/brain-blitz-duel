@@ -1,25 +1,22 @@
-/** Grappler's adapter for the frame tool (served to the browser by Vite). */
+/** Grappler's adapter for the frame tool (served to the browser by Vite): the race through the forest (swingRev 24). */
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
-import type { SwingState } from "@/lib/arcade/swing";
-import { drawSwingArt, swingArtGameFor } from "@/lib/arcade/swing.renderer";
-import { SWING_REV_HERO, SWING_V21_INTRO_SEED } from "@/lib/arcade/swingRace";
+import { grClone, grInit, grStep } from "@/lib/arcade/grapplerRace";
+import { grLevelOf } from "@/lib/arcade/grapplerLevels";
+import { drawGrapplerRace } from "@/lib/arcade/grapplerRaceEnd.renderer";
+import { grIntroState } from "@/lib/arcade/grapplerRaceIntro";
 
 type Size = { width: number; height: number };
-export function adapter(run: { seed: number; level: string }) {
-  const game = swingArtGameFor(SWING_REV_HERO, run.level);
-  let s: SwingState = game.init(run.seed);
+export function adapter(run: { seed: number; level: string; data?: Record<string, unknown> }) {
+  let s = grInit(run.seed, grLevelOf(run.level), Number(run.data?.["best"] ?? 0) || undefined);
   return {
     tick: () => s.tick,
     step: (e: ArcadeInputEvent | null) => {
-      s = game.step(s, e);
-      return game.isOver(s);
+      s = grClone(s);
+      grStep(s, e);
+      return s.done > 0;
     },
-    draw: (ctx: CanvasRenderingContext2D, size: Size) => drawSwingArt(ctx, s, size, true),
-    reveal: (ctx: CanvasRenderingContext2D, size: Size) => drawSwingArt(ctx, s, size),
-    still: (ctx: CanvasRenderingContext2D, size: Size) => {
-      let q = game.init(SWING_V21_INTRO_SEED);
-      while (q.tick < 90) q = game.step(q, null);
-      drawSwingArt(ctx, q, size);
-    },
+    draw: (ctx: CanvasRenderingContext2D, size: Size) => drawGrapplerRace(ctx, s, size, false),
+    reveal: (ctx: CanvasRenderingContext2D, size: Size) => drawGrapplerRace(ctx, s, size, 5),
+    still: (ctx: CanvasRenderingContext2D, size: Size) => drawGrapplerRace(ctx, grIntroState(), size, false),
   };
 }

@@ -57,10 +57,11 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   hitme: [["Drag / flick", "the card to a gun"], ["1 2 3 4", "deal to a gun"], ["Q W E R", "fire it early"], ["Click", "a gun: fire it early"]],
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],
   downhill: [["← →", "lean"], ["↑ / Space", "push with both poles, in rhythm"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; flick down to push, drag down and hold to tuck"]],
+  allrounder: [["Space", "sprint: tap as each boot lands; long jump: hold and let go; hammer: let go"], ["← → ↑ ↓", "high jump, hammer, pole vault: slide, circle, pull"], ["Mouse drag", "what a thumb does, in every event"]],
   slipstream: [["Hold Space / ↑", "sprint"], ["← →", "change lane (cover an attack)"], ["W / S", "climb the banking / dive"], ["Mouse", "hold below to sprint, swipe to move"]],
   puckrush: [["Mouse", "the stick follows it: strike the puck"], ["← → ↑ ↓", "move the stick"], ["Space", "drive it forward"]],
   reactor: [["Hold A S D", "Rods, Coolant, Vent"], ["Hold Q W E", "Steam, Refill, Start"], ["1–6", "the alarm's steps"]],
-  outpost: [["Click", "socket, tower, special"], ["Hold", "a tower: its upgrades"], ["1 2 3", "build / pick an upgrade"], ["Space", "send early"]],
+  outpost: [["Click", "a spot, then a tower"], ["1–5", "tower, or 1 2 an upgrade"], ["Space", "go / the bridge"], ["Backspace", "sell"]],
   bringdown: [["Mouse drag", "swipe a tower to topple it that way"]],
   fragile: [["Mouse drag", "flick a globe up"]],
   // Sports
@@ -74,7 +75,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   // Swerve (swerveRev 6, 31 Dec 2026): the space race.
   swerve: [["← → ↑ ↓", "point the nose"], ["Hold Space", "engine; let go to drift"], ["A / D", "roll"], ["W", "flip"], ["S", "boost"]],
   stampede: [["← → / A D", "steer"], ["Space (hold)", "pack tight"], ["Let go", "fan out"], ["Mouse", "drag to steer, let go to fan out"]],
-  swing: [["Space (hold)", "catch a vine, let go to fly"], ["↑ ↓", "shorter / longer vine"]],
+  swing: [["Space (hold)", "catch the lit ring, let go to fly"], ["↓", "pull the rope in"], ["↑", "let some out"], ["Space (tap)", "kick or leap"]],
   tilt: [["← → ↑ ↓", "lean the table"]],
   wavefront: [["← →", "move"], ["Space", "hold, let go: blast"]],
   // Arcade, practice only

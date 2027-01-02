@@ -31,6 +31,7 @@ import { Route as PlayRouteImport } from './routes/play'
 import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RankedRosterRouteImport } from './routes/ranked-roster'
 import { Route as RatedRouteImport } from './routes/rated'
 import { Route as ReplayLabRouteImport } from './routes/replay-lab'
 import { Route as RoomsRouteImport } from './routes/rooms'
@@ -157,6 +158,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RankedRosterRoute = RankedRosterRouteImport.update({
+  id: '/ranked-roster',
+  path: '/ranked-roster',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RatedRoute = RatedRouteImport.update({
   id: '/rated',
   path: '/rated',
@@ -256,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/practice': typeof PracticeRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/ranked-roster': typeof RankedRosterRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
   '/rooms': typeof RoomsRoute
@@ -295,6 +302,7 @@ export interface FileRoutesByTo {
   '/practice': typeof PracticeRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/ranked-roster': typeof RankedRosterRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
   '/rooms': typeof RoomsRoute
@@ -335,6 +343,7 @@ export interface FileRoutesById {
   '/practice': typeof PracticeRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/ranked-roster': typeof RankedRosterRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
   '/rooms': typeof RoomsRoute
@@ -376,6 +385,7 @@ export interface FileRouteTypes {
     | '/practice'
     | '/privacy'
     | '/profile'
+    | '/ranked-roster'
     | '/rated'
     | '/replay-lab'
     | '/rooms'
@@ -415,6 +425,7 @@ export interface FileRouteTypes {
     | '/practice'
     | '/privacy'
     | '/profile'
+    | '/ranked-roster'
     | '/rated'
     | '/replay-lab'
     | '/rooms'
@@ -454,6 +465,7 @@ export interface FileRouteTypes {
     | '/practice'
     | '/privacy'
     | '/profile'
+    | '/ranked-roster'
     | '/rated'
     | '/replay-lab'
     | '/rooms'
@@ -494,6 +506,7 @@ export interface RootRouteChildren {
   PracticeRoute: typeof PracticeRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
+  RankedRosterRoute: typeof RankedRosterRoute
   RatedRoute: typeof RatedRoute
   ReplayLabRoute: typeof ReplayLabRoute
   RoomsRoute: typeof RoomsRoute
@@ -667,6 +680,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ranked-roster': {
+      id: '/ranked-roster'
+      path: '/ranked-roster'
+      fullPath: '/ranked-roster'
+      preLoaderRoute: typeof RankedRosterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rated': {
       id: '/rated'
       path: '/rated'
@@ -798,6 +818,7 @@ const rootRouteChildren: RootRouteChildren = {
   PracticeRoute: PracticeRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
+  RankedRosterRoute: RankedRosterRoute,
   RatedRoute: RatedRoute,
   ReplayLabRoute: ReplayLabRoute,
   RoomsRoute: RoomsRoute,

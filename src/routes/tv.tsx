@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 
-import { TvScreen } from "@/components/tv/TvScreen";
 import { ReplayBoundary } from "@/components/replay/ReplayBoundary";
 import { AppWordmark } from "@/components/brand/AppWordmark";
 import { Button, CodeInput, StageBackdrop } from "@/design/components";
@@ -13,13 +12,17 @@ import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
 import type { openShowLine } from "@/lib/live/show/client";
 import { showFeedHealth, takeShowMessage } from "@/lib/live/show/tvFeed";
 import { loadSoundGroup, unlockAudio } from "@/lib/sound";
-import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
+import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DRAFT_POLL_MS, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
 import { tvViewIsOlder } from "@/lib/tv/tvOnce";
 import { showDraws } from "@/lib/tv/show/model";
 import { createTvSession } from "@/lib/tv/tvSession";
 
 import "@/components/tv/tv.css";
 
+/* The room's screen brings every game's art and replay (680 files), so the code entry comes first and the screen arrives behind
+   it (2 Jan 2027, the fault hunt: a TV stood black for six seconds before it could ask for the code). */
+const loadScreen = () => import("@/components/tv/TvScreen");
+const TvScreen = lazy(() => loadScreen().then((m) => ({ default: m.TvScreen })));
 /** The TV game show (docs/live/tv-show.md): its code comes only to a TV whose room has it. */
 const TvShow = lazy(() => import("@/components/tv/show/TvShow").then((m) => ({ default: m.TvShow })));
 
@@ -64,6 +67,7 @@ function TvPage() {
     for (const group of ["core", "room", "voice"] as const) loadSoundGroup(group);
     setSoundOn(true);
   };
+  useEffect(() => void loadScreen().catch(() => undefined), []);
   // The room's clock: the shared one (as the room's moments read it) once measured, else the view's own.
   useEffect(() => {
     void initServerClock();
@@ -149,6 +153,7 @@ function TvPage() {
           const followed = followedFor === phaseKey;
           if (due !== null && answer.serverNowMs >= due + TV_DUE_POLL_MS) followedFor = phaseKey;
           next = tvNextPollMs(due, answer.serverNowMs, followed);
+          if (answer.draft) next = Math.min(next, TV_DRAFT_POLL_MS);
         }
         // A poll that was out while the channel came up is older than what the channel has said.
         if (pushed) return;
@@ -208,19 +213,6 @@ function TvPage() {
   // The ticket to watch a live match of two (the server refuses it where nobody may look on).
   const watchMatch = (round: number) => import("@/lib/tv/tv.functions").then(({ tvWatchFn }) => tvWatchFn({ data: { code: code ?? "", round } }));
 
-  if (code && view) {
-    const screen = { nowMs: now, cards, soundOn, onSoundOn: turnSoundOn, clock, loadReplay, watchMatch, lost: fails >= TV_FAILS_BEFORE_LINE };
-    // The usual screen wherever the show isn't: another room, a moment it has no picture for, or its code not here.
-    const usual = <TvScreen view={view} {...screen} />;
-    if (!showDraws(view)) return usual;
-    return (
-      <ReplayBoundary fallback={usual}>
-        <Suspense fallback={usual}>
-          <TvShow view={view} {...screen} />
-        </Suspense>
-      </ReplayBoundary>
-    );
-  }
   const submit = () => {
     const next = normaliseTvCode(typed);
     if (!next) {
@@ -231,7 +223,7 @@ function TvPage() {
     shownFor.current = null;
     void navigate({ search: { code: next }, replace: true });
   };
-  return (
+  const entry = (
     <form
       data-tv-entry=""
       className="tv-entry jz-results-bg"
@@ -283,4 +275,22 @@ function TvPage() {
       </div>
     </form>
   );
+  if (code && view) {
+    const screen = { nowMs: now, cards, soundOn, onSoundOn: turnSoundOn, clock, loadReplay, watchMatch, lost: fails >= TV_FAILS_BEFORE_LINE };
+    // The usual screen wherever the show isn't: another room, a moment it has no picture for, or its code not here.
+    const usual = (
+      <Suspense fallback={entry}>
+        <TvScreen view={view} {...screen} />
+      </Suspense>
+    );
+    if (!showDraws(view)) return usual;
+    return (
+      <ReplayBoundary fallback={usual}>
+        <Suspense fallback={usual}>
+          <TvShow view={view} {...screen} />
+        </Suspense>
+      </ReplayBoundary>
+    );
+  }
+  return entry;
 }

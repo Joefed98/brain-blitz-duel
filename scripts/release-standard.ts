@@ -49,6 +49,7 @@ import { entry as swingArchive } from "./arcade-standard-archive/swing";
 import { entry as ricochetArchive } from "./arcade-standard-archive/ricochet";
 import { placeholderRun } from "../src/lib/arcade/introDemo";
 import { firstEntry as outpostFirstEntry } from "./arcade-standard/outpost";
+import { outpostCrossingEntry } from "./outpost-crossing-entry";
 import type { StdEntry } from "./arcade-standard/entry";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { inkAnchorEntry } from "./ink-anchor-entry";
@@ -215,7 +216,8 @@ function proofs(id: Id): Log[] {
 }
 // Changed 22 Dec 2026 (routine consequence of outpostRev 2): outpostRev 1's entry too.
 // Changed 22 Dec 2026 (routine consequence of tiltRev 15): tiltRev 14's entry and its proofs still run, archived.
-export const historicalEntries: StdEntry[] = [leanEntry, outpostFirstEntry];
+// Changed 2 Jan 2027 (routine consequence of outpostRev 3): outpostRev 2's entry too.
+export const historicalEntries: StdEntry[] = [leanEntry, outpostFirstEntry, outpostCrossingEntry];
 const expected = {
   blockfall: { core: 95, pieces: 65, multi: 24, low: 16 },
   breaker: { core: 140, clear: 10, speed: 20, gold: 30 },

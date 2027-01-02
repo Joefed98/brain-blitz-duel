@@ -15,7 +15,7 @@ export const SW_RIVER = 0.865;
 const INK = "#1C120C";
 type Tones = readonly [string, string, string];
 const LEAF: readonly Tones[] = [["#0B3324", "#12492F", "#1C6A3C"], ["#1C6A3A", "#2F9446", "#7CCB56"], ["#2F8E42", "#5BBB4C", "#C8F57E"]];
-const TEAL = ["#0E4234", "#175441", "#20684F", "#3B9070"] as const;
+export const SW_TEAL = ["#0E4234", "#175441", "#20684F", "#3B9070"] as const;
 const WOOD = ["#1C120C", "#3B2718", "#5A3B24", "#74502E"] as const;
 
 /** One leaf from its stalk at (x, y): a dark half, a mid one and a vein of light. */
@@ -63,7 +63,7 @@ function tiled(g: Ctx, key: string, shift: number, y0: number, h: number, paint:
 }
 
 /** A tall straight trunk, four flat tones across, ringed, flaring at its foot. */
-function trunk(g: Ctx, x: number, w: number, y1: number, tones: readonly [string, string, string, string], hang: string): void {
+export function swTrunk(g: Ctx, x: number, w: number, y1: number, tones: readonly [string, string, string, string], hang: string): void {
   const f = (u: number, t: number) => x + u * w * 0.5 * (1 + ramp(y1 - 120, y1, t) ** 2.2);
   const strip = (u0: number, u1: number, c: string) => {
     g.beginPath();
@@ -146,7 +146,7 @@ export function swFar(g: Ctx, shift: number, V: number, ry: number): void {
 /** The nearer trunks, teal in the haze: nothing here is in anyone's way. */
 export function swNear(g: Ctx, shift: number, V: number, ry: number): void {
   tiled(g, `sw:near:${Math.round(V)}`, shift, 0, ry + 6, (c) => {
-    for (const [x, w] of [[26, 42], [206, 34], [338, 50], [470, 36], [600, 46], [702, 32]] as const) trunk(c, x, w, ry + 2, TEAL, "#7FD0A4");
+    for (const [x, w] of [[26, 42], [206, 34], [338, 50], [470, 36], [600, 46], [702, 32]] as const) swTrunk(c, x, w, ry + 2, SW_TEAL, "#7FD0A4");
     for (const [x, n, L, sd] of [[14, 8, 46, 2], [150, 6, 30, 5], [262, 6, 30, 9], [378, 8, 48, 4], [520, 6, 32, 7], [648, 8, 42, 12]] as const) reeds(c, x, ry + 3, n, L, ["#0D4432", "#1C6A4A", "#46A070"], sd);
   }, undefined, (c) => {
     // The haze over the ground.
@@ -304,7 +304,7 @@ export function swRail(g: Ctx, x0: number, x1: number, y: number): void {
 
 /* ---------------------------------------------------------------- what is in the way */
 
-function moss(g: Ctx, x: number, w: number, y0: number, y1: number, seed: number, n = 26): void {
+export function swMoss(g: Ctx, x: number, w: number, y0: number, y1: number, seed: number, n = 26): void {
   const q = rng(seed);
   for (let i = 0; i < n; i++) {
     const y = mix(y0, y1, q());
@@ -345,7 +345,7 @@ export function swRock(g: Ctx, x0: number, x1: number, y0: number, H: number, se
     // Moss over its top, inside its own edges.
     for (let i = 0; i < 7; i++) disc(c, (w * (i + 0.5)) / 7, 5.4 + q() * 1.6, 4.4, "#1F5A2C");
     for (let i = 0; i < 6; i++) disc(c, (w * (i + 0.7)) / 7, 4 + q(), 3, "#5BB848");
-    moss(c, w / 2, w, 14, h * 0.8, seed + 5, 9);
+    swMoss(c, w / 2, w, 14, h * 0.8, seed + 5, 9);
   }), 120);
 }
 /** A dead trunk hanging out of the leaves, exactly x0 to x1 wide with its sawn end at y1. */
@@ -363,7 +363,7 @@ export function swLog(g: Ctx, x0: number, x1: number, y1: number, seed: number):
     }
     const q = rng(seed * 11 + 5);
     for (let y = -y1 + 60; y < -22; y += 30 + q() * 22) shape(c, [[1.8, y], [w * 0.5, y + 5], [w - 1.8, y], [w - 1.8, y + 1.8], [w * 0.5, y + 7], [1.8, y + 2]], "#2B1A0F");
-    moss(c, w / 2, w, -y1 * 0.8, -26, seed + 9, 8);
+    swMoss(c, w / 2, w, -y1 * 0.8, -26, seed + 9, 8);
     // The sawn end: its pale rings.
     c.fillStyle = INK;
     c.fillRect(0, -11, w, 2);
@@ -414,8 +414,8 @@ export function swStrut(g: Ctx, a: number, b: number, y: number): void {
 /** The brown tree a platform is lashed to, mossed. */
 export function swTree(g: Ctx, x: number, w: number, V: number, ry: number): void {
   kept(g, `sw:tree:${w}:${Math.round(ry)}`, x, 0, [-w - 8, 0, w * 2 + 16, ry + 4], (c) => {
-    trunk(c, 0, w, ry + 2, WOOD, "#B98A54");
-    moss(c, 0, w, V * 0.1, V * 0.8, 9, w > 50 ? 26 : 14);
+    swTrunk(c, 0, w, ry + 2, WOOD, "#B98A54");
+    swMoss(c, 0, w, V * 0.1, V * 0.8, 9, w > 50 ? 26 : 14);
   });
 }
 /** A chequered flag on its pole, its foot at (x, y); `t` seconds of wind. */
