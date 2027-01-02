@@ -134,7 +134,7 @@ const PLANS: Record<string, Plan> = {
       s.atk
         ? [
             { label: "Finishes", value: `${num(s.atk.standards) + num(s.atk.difficults)}` },
-            { label: "Setups", value: `${num(s.atk.setups)}` },
+            { label: "Lives left", value: `${num(s.lives)} / ${num(s.atk.lv.lives)}` },
             { label: "Gold returns", value: `${num(s.goldHits)}` },
           ]
         : s.place

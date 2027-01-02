@@ -5,7 +5,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
-import { poolPenalty, POOL_SPOTS, poolSetName, POOL_SET_SPOTS } from "@/lib/arcade/pool";
+import { POOL_SPOTS, poolSetName, POOL_SET_SPOTS } from "@/lib/arcade/pool";
 import { poolRunEvents, type PoolRunEvents } from "@/lib/arcade/poolRunEvents";
 import { drawPoolSummary, poolSummaryHeight, type PoolSummaryLanding } from "@/lib/arcade/poolSummary.renderer";
 import { FxCountUp } from "@/components/fx/GameFx";
@@ -24,7 +24,7 @@ export function poolSummaryStats(ev: PoolRunEvents, rev: number): { label: strin
     { label: "Best streak", value: ev.streakBest === 1 ? "1 pot" : `${ev.streakBest} pots` },
   ];
   const fouls = ev.fouls.length;
-  out.push({ label: "Fouls", value: fouls === 0 ? "0" : `${fouls} (−${poolPenalty(ev.state)})`, ...(fouls > 0 ? { tone: "bad" as const } : {}) });
+  out.push({ label: "Fouls", value: String(fouls), ...(fouls > 0 ? { tone: "bad" as const } : {}) });
   return out;
 }
 

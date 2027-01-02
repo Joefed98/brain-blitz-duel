@@ -209,10 +209,11 @@ export function finishAt(c: Ctx, s: Pick<SenderFinished, "ended" | "endTick">, s
 }
 
 export function paintFinish(c: Ctx, s: SenderFinished, p: number, still: boolean, low: boolean): void {
+  if (!still && s.ended !== 1 && s.domes.some((hp) => hp > 0)) p -= 0.1 * Math.sin(Math.PI * p);
   if (s.ended === 1) {
     // The last ship, where it went down.
     const last = [...s.moments].reverse().find((m) => m.k === "sunk");
-    const x = lerp((last?.x ?? (W / 2) * U) / U, W / 2, 0.35);
+    const x = lerp((last?.x ?? (W / 2) * U) / U, W / 2, 0.18);
     const y = Math.max(170, (last?.y ?? 200 * U) / U);
     const colour = hue(last?.n ?? 2);
     const k = still ? 1 : span(p, 0.02, 0.5);

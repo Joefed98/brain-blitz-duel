@@ -161,10 +161,16 @@ export function pastLine(r: Pick<PastResult, "finished" | "livesDone" | "lives" 
   if (r.finished) return `All ${r.lives} lives lived · ${r.cells} cells · ${r.shields} shield${r.shields === 1 ? "" : "s"} left`;
   return `${r.livesDone} of ${r.lives} lives lived · ${r.cells} of ${r.cellsDealt} cells`;
 }
-function PastLivesReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+function PastLivesReveal({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
   const data = pastDealOf(puzzle);
-  const line = useMemo(() => (data && myAnswer ? pastLine(replayPastRun(data.seed, myAnswer, data.level ?? null, undefined, data.pastRev)) : null), [data?.seed, data?.level, data?.pastRev, myAnswer]);
-  return line ? <p className="text-center text-sm font-bold" style={{ color: "var(--jz-text-2)" }}>{line}</p> : null;
+  const run = useMemo(() => (data && myAnswer ? replayPastRun(data.seed, myAnswer, data.level ?? null, undefined, data.pastRev) : null), [data?.seed, data?.level, data?.pastRev, myAnswer]);
+  return run ? (
+    <div className="flex flex-wrap justify-evenly gap-2 text-sm font-semibold tabular-nums">
+      <span>{run.livesDone}/{run.lives} lives</span>
+      <span>{run.cells}/{run.cellsDealt} cells</span>
+      <span>{run.shields} shields</span>
+    </div>
+  ) : null;
 }
 
 /** The box's line, said from the stored result. */
@@ -194,5 +200,6 @@ export const pastlivesPuzzle: PuzzleDefinition = {
   IntroExample: PastLivesIntroExample,
   Stage: PastLivesStage,
   Reveal: PastLivesReveal,
+  RunPicture: PastLivesReveal,
 };
 export { PastLivesStage, PastLivesIntroExample };

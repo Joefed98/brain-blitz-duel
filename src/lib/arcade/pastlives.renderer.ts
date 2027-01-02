@@ -656,7 +656,7 @@ function paintFinish(c: Ctx, s: PastState, p: number, still: boolean, low: boole
   const x = s.x / U;
   const y = s.y / U;
   const n = (s.path.length >> 1) - 1;
-  const drawn = still ? 1 : easeInOut(span(p, 0.02, win ? 0.5 : 0.36));
+  const drawn = still ? 1 : easeInOut(span(p, 0.02, win ? 0.42 : s.life === s.plan.lives.length - 1 ? 0.62 : 0.36));
   additive(c, true);
   s.ghosts.forEach((g, i) => {
     const hot = s.ended === 2 && i === s.by;
@@ -671,7 +671,7 @@ function paintFinish(c: Ctx, s: PastState, p: number, still: boolean, low: boole
     additive(c, true);
     glow(c, x, y, 190, [255, 217, 138], 0.9 * Math.max(k, still ? 1 : span(p, 0, 0.1) * 0.5));
     lightRing(c, x, y, 74 * k, 2.4, PAST_GOLD, 0.9 * k);
-    lightRing(c, x, y, 128 * k, 1.4, pastHue(2), 0.5 * k);
+    lightRing(c, x, y, 148 * k, 1.8, pastHue(2), 0.5 * k);
     sparks(c, x, y, low ? 30 : 90, 150, k, [255, 226, 160], still ? 1 : 1 - 0.35 * span(p, 0.7, 1), 7, 1.8);
     additive(c, false);
     // He turns to face up the screen, and stands up off the deck.

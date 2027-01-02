@@ -709,7 +709,7 @@ function winFloor(c: Ctx, n: Scene, e: SignedEnd): void {
 }
 
 function winNeon(c: Ctx, n: Scene, e: SignedEnd): void {
-  const t = e.ms;
+  const t = e.ms + (e.still ? 0 : 175 * Math.sin(Math.PI * e.k));
   const { frame, tx, ty } = n;
   const path = way(n);
   const settle = 1 - 0.1 * from(t, 2300, 3000);
@@ -1047,7 +1047,7 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
   });
   if (end && n) {
     if (end.won) winNeon(ctx, n, end);
-    else if (end.cause === "drain") drainNeon(ctx, n, end);
+    else if (end.cause === "drain") drainNeon(ctx, n, !end.still && s.tick >= 0.9 * RALLY_RUN_TICKS ? { ...end, ms: end.ms - 270 * Math.sin(Math.PI * end.k) } : end);
     else clockNeon(ctx, n, end);
     boxDim(ctx, end, W, h);
     bankedSign(ctx, end, W, h, end.won ? 0.258 : 0.745);

@@ -272,7 +272,7 @@ export function poolEndView(s: PoolState, nowMs: number): PoolEndView {
   }
   // The room dims once the balls have stopped (at a pocket, as the light there goes).
   const from = Math.max(rollMs, light && !light.win ? Math.min(t - light.since, 900) : 0) + 200;
-  return { s: shown, cause, light: light && !light.win && (light.since > POOL_FLASH_MS || still) ? null : light, dusk: cause === "win" ? 0 : at01((t - from) / 1000), still, ended: t };
+  return { s: shown, cause, light: light && !light.win && (light.since > POOL_FLASH_MS || still) ? null : light, dusk: cause === "win" ? 0 : at01((t - from) / (cause === "jaw" && !still ? 1540 : 1000)), still, ended: t };
 }
 
 /** While the shot still rolls: the black is down and nothing has yet made it a foul. */

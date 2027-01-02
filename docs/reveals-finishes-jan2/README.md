@@ -154,3 +154,7 @@ For the following sets the local harness can also resize a running board for its
 | [Rainbow Bridge](inkbridge/) | Carry the captain over the arc and slow the final drop on a close miss. | Compare coins collected, bridges within target and perfect plucks in one row. |
 | [Tilt](tilt/) | Light the rim earlier and hold its glow on the last maze. | Put each completed maze time beside par. |
 | [Gold Rush](goldrush/) | Spread the gold up the shaft sooner. Strengthen the cyan around an unbanked load. | Separate banked gold, cargo still aboard and gold lost in transit. |
+| [Past Lives](pastlives/) | Expand the rings and hold the final life longer before fading. | Compare lives completed and cells collected against their totals, with shields. |
+| [Return to Sender](sender/) | Start the ship response sooner and leave the domes visible on a partial defence. | Summarise ships sunk, returns and surviving domes beside the final defence. |
+| [Rally](rally/) | Bring the table lights forward on a win and slow the drain late in the round. | Show lives left against starting lives with finishes and gold returns. |
+| [Cue Ball](pool/) | Lift the winning ball sooner. Hold the ball in the jaws on a narrow miss. | Keep the foul count and remove the locally calculated penalty. |
