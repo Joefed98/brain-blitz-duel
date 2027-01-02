@@ -6,8 +6,7 @@
 import type { CurlGuide } from "@/lib/arcade/curlingGuide";
 import type { MatchLineState } from "../../match/line";
 import type { TurnsView } from "../turnsView";
-import { FIELD_AWAY_MS } from "../../field/protocol";
-import { LiveHud, QUIET_AFTER_MS, type StageHud } from "../kit/hud";
+import { LiveHud, type StageHud } from "../kit/hud";
 import type { CurlOpener } from "./opener";
 import type { CurlTable } from "./game";
 import { countedOf, type CurlLook } from "./look";
@@ -51,18 +50,12 @@ export function winsWith(table: CurlTable, seat: number): number | null {
 export class CurlChampHud extends LiveHud<CurlView["state"]> {
   private quietBefore = false;
   private lostBefore = false;
-  private awaySince: number | null = null;
   private back: { mine: boolean; at: number } | null = null;
 
   /** `guide`: what the guide says of this player's stone. `ghost`: the rival's aim is on the ice. */
   read(state: MatchLineState, v: CurlView | null, look: CurlLook | null, now: number, { guide = null, ghost = false }: { guide?: CurlGuide | null; ghost?: boolean } = {}): Hud {
-    const base = this.stage(state, v && v.count, now);
+    const base = this.stage(state, v && v.count, now, !!v && !this.phone.settled?.openedAt);
     const me = Math.max(0, this.phone.seat);
-    // The first stones are thrown unseen: no news of the other player's is no silence. Only the server saying they are away is.
-    if (v && base.mode === "play" && !this.phone.settled?.openedAt) {
-      this.awaySince = v.away ? (this.awaySince ?? now) : null;
-      base.quiet = this.awaySince === null || now - this.awaySince < QUIET_AFTER_MS ? null : Math.max(0, Math.ceil((FIELD_AWAY_MS - (now - this.awaySince)) / 1000));
-    }
     const hud: Hud = { ...base, points: [0, 0], where: ["First", "stone"], stones: [T.stones, T.stones], of: T.stones, last: null, on: null, clock: null, card: null, pick: false, flash: null };
     if (base.mode === "lost") this.lostBefore = true;
     else if (v && this.lostBefore && base.mode !== "elsewhere") {
