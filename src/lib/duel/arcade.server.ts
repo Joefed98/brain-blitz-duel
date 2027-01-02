@@ -97,7 +97,7 @@ import { WHACK_REV_DEPTH, WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { dealtNotesRev } from "./phoneNotes";
 import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE, WAV_REV_RETRO } from "@/lib/arcade/wavefront";
 import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE, RALLY_REV_PLACE } from "@/lib/arcade/rally";
-import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit";
+import { ORBIT_REV_PACED, ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { rallyRedesignDealSeed } from "./rallyRedesignDeals.server";
 import { BEAT_REV_BUILD, BEAT_REV_SONG } from "@/lib/arcade/beatSong";
@@ -1264,7 +1264,7 @@ export function generateOrbit(level?: Level): OrbitPuzzleData {
     // orbitRev 21 (24 Dec 2026): the same course with the bigger craft (orbitCraftBank.server.ts); orbitPreCraft: orbitRev 20.
     const craft = !dealPinned("orbitPreCraft");
     const course = (craft ? orbitCraftCourseForSeed : orbitRaceCourseForSeed)(seed, orbitRaceLevelOf(level));
-    return { type: "orbit", seed, orbitRev: craft ? ORBIT_REV_CRAFT : ORBIT_REV_RACE, planets: course.p, holes: course.h, extras: course.x };
+    return { type: "orbit", seed, orbitRev: craft ? (dealPinned("arcadePreDifficulty") ? ORBIT_REV_CRAFT : ORBIT_REV_PACED) : ORBIT_REV_RACE, planets: course.p, holes: course.h, extras: course.x };
   }
   const seed = arcadeSeed();
   // Levels (docs/arcade-standard/orbit.md "Levels"): Easy, Hard and Expert deal orbitRev 16 on a course from the

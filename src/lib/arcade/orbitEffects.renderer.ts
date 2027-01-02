@@ -13,7 +13,7 @@
  */
 import { cutSince } from "./demoFeed";
 import { ORBIT_TOTAL, type Planet } from "./orbit";
-import { isRaceState, OR } from "./orbitRace";
+import { isRaceState, raceNumbers } from "./orbitRace";
 import { ORBIT_GRACE_HOLD_TICKS, orbitTankOf, type OrbitRev3State } from "./orbitRev3";
 
 const FP = 256;
@@ -172,7 +172,7 @@ export function drawHoldRing(ctx: CanvasRenderingContext2D, s: OrbitRev3State, c
   else if ((holdEnds.get(ctx) ?? -1) > s.tick) holdEnds.delete(ctx); // a rewind
   ctx.save();
   if (hold > 0) {
-    const left = hold / (isRaceState(s) ? OR.recover : ORBIT_GRACE_HOLD_TICKS);
+    const left = hold / (isRaceState(s) ? raceNumbers(s.race).recover : ORBIT_GRACE_HOLD_TICKS);
     ctx.lineCap = "round";
     ctx.strokeStyle = "rgba(255,255,255,0.18)";
     ctx.lineWidth = 3;

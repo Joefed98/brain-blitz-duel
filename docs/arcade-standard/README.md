@@ -85,7 +85,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 
 | Roofbound | `flip` | `flipRev` 16 (22 Dec 2026, the cave of forty gates; 15 and before, back to 10) | C | [flip.md](flip.md) |
 | Rainbow Bridge | `inkbridge` | `inkRev` 22 (firm ink and the pluck, 1 Jan 2027; 12 to 21 before) | C | [inkbridge.md](inkbridge.md) |
-| Orbit | `orbit` | `orbitRev` 20 | C | [orbit.md](orbit.md) |
+| Orbit | `orbit` | `orbitRev` 22 (2 Jan 2027, the longer race; 1 to 21 replay) | C | [orbit.md](orbit.md) |
 | Ball Tracker | `balltrack` | `btRev` 8 | C | [balltrack.md](balltrack.md) |
 | Grappler | `swing` | `swingRev` 23 (30 Dec 2026, the swing that flows; 21 and 22 before) | D | [swing.md](swing.md) |
 | Minefield (was Minesweeper) | `minesweeper` | `minesRev` 1 | Cards & Board | [minesweeper.md](minesweeper.md) |

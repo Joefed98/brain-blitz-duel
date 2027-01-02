@@ -2063,6 +2063,23 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `fivehands/quick-${level}`, game: fiveHandsDraftGame(level, 6), checkpoint: fhCheckpoint, mode: "events" as const, rate: 90, encode: encodeFiveHandsRun, replay: (seed: number, raw: string) => replayFiveHandsRun(seed, raw, 6, level), seedFor: (n: number) => FH_DRAFT_DECKS[level][n % FH_DRAFT_DECKS[level].length]! })),
   // Mahjong Solitaire mahjongRev 8.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `mahjong/clock-${level}`, game: mahjongBridgeGame(level, 8), checkpoint: mahjongCheckpoint, mode: "events" as const, rate: 120, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 8, level), seedFor: (n: number) => MAHJONG_TWO_DEALS[level][n % MAHJONG_TWO_DEALS[level].length]! })),
+  // Orbit orbitRev 22.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({
+    key: `orbit/paced-${level}`,
+    game: orbitRev3Game,
+    gameFor: (seed: number) => {
+      const start = orbitStartForPuzzle(orbitCraftPuzzleFor(level, seed, 22))!;
+      return { ...orbitRev3Game, init: () => start(seed) };
+    },
+    checkpoint: orbitCheckpoint,
+    mode: "events" as const,
+    rate: 60,
+    encode: encodeOrbitRun,
+    replay: (seed: number, raw: string) => {
+      const p = orbitCraftPuzzleFor(level, seed, 22);
+      return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
+    },
+  })),
 ];
 
 /** The par Downhill's race deals beside a seed. */
@@ -2070,10 +2087,10 @@ function downhill5Par(level: "easy" | "normal" | "hard" | "expert", seed: number
   return DOWNHILL5_DEAL[level].find((r) => r[0] === seed)!.slice(1);
 }
 
-/** The same for orbitRev 21's course. */
-function orbitCraftPuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: number) {
+/** The same for orbitRev 21's course (and orbitRev 22's, which are the same). */
+function orbitCraftPuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: number, orbitRev: 21 | 22 = 21) {
   const row = orbitCraftCourseForSeed(seed, level);
-  return { orbitRev: 21 as const, planets: row.p, holes: row.h, extras: row.x, seed, ...(level === "normal" ? {} : { level }) };
+  return { orbitRev, planets: row.p, holes: row.h, extras: row.x, seed, ...(level === "normal" ? {} : { level }) };
 }
 
 /** Orbit's race course a self-replay seed deals at a level, as the puzzle stores it. */

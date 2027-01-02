@@ -1,9 +1,38 @@
 # Orbit: what a slip shows (stage 12 N2, 3 Dec 2026; display only, every revision, no stamp)
 
+## orbitRev 22 (the longer race, 2 Jan 2027)
+
+Rooms, practice, rated play and the Daily deal **`orbitRev 22`** (`ORBIT_REV_PACED`, `OR22`, `ORBIT_PACED_LEVELS`). A master was home with
+52 seconds of the 90 to spare, a good player with 16 (the race rule asks for 15 to 20 and 0 to 10). The courses, the craft, the
+checkpoint rules for what hits what, and the score's parts are orbitRev 21's. What changed:
+
+- **Flights take longer.** The same ground takes half as long again (Easy) or twice as long (the rest) to cross.
+- **The charge fills more slowly and carries less far,** so passing planets is worth the wait only when the line is there. It fills in
+  3.7 seconds at the edge of an orbit (4 on Hard and Expert; 2 before) and sooner in a deep one.
+- **The engine lights a moment after a catch** (`light`): half a second on Easy, a third of one on Normal, less on Hard and Expert. Nobody can leave a planet on the tick they reach it, which is
+  where a master's 52 seconds came from.
+- **You see how far this launch goes.** A line of dots runs out ahead of the rocket, grows as the charge fills and ends, in white, where the
+  launch would. It shows from the moment the engine lights. The help says what it is.
+- **A crash or a lost flight goes back to the furthest planet reached,** not the last of every five, and costs 0.4 seconds (0.67 before) as well as the flight.
+- **200 is home in 70 s (68.5 s on Normal)** (55 s, 50 s, 50 s and 52.5 s before).
+- **The pin** `arcadePreDifficulty` deals orbitRev 21 as before. Older rounds keep their flights, checkpoints and scores.
+
+**How it plays** (`bun scripts/arcade-difficulty.ts orbit`, 20 room deals a level; medians, then seconds to spare):
+
+| | Beginner | Good | Master |
+|---|---|---|---|
+| Easy | 112 | 148 (6 s, 10 of 20 home) | 191 (17 s) |
+| Normal | 78 → 93 | 169 (16 s) → 150 (5 s, 12 of 20 home) | 200 (52 s) → 200 (22 s) |
+| Hard | 75 | 136 (3 of 20 home) | 200 (20 s) |
+| Expert | 72 | 128 (4 of 20 home) | 185 (16 s, 16 of 20 home) |
+
+**The proof.** orbitRev 21's 32 courses a level, each flown again for exactly 200 through the server with no crash and no lost flight
+(`bun scripts/orbit-paced-deal.ts`, taps in `scripts/fixtures/orbit-paced-witness.json.gz`). `orbit-paced-check` replays them and holds the rules.
+
 ## orbitRev 21 (the bigger craft, 24 Dec 2026)
 
 Joe: the craft is far smaller than its signed picture, because art stays within 2 px of the body, so the body itself grows. Rooms,
-practice, rated play and the Daily deal **`orbitRev 21`** (`ORBIT_REV_CRAFT`): orbitRev 20's race, courses, clock, scoring and
+practice, rated play and the Daily dealt **`orbitRev 21`** (`ORBIT_REV_CRAFT`): orbitRev 20's race, courses, clock, scoring and
 targets, in a craft half as big again. `orbitPreCraft` (`dealEra.ts`) deals orbitRev 20, which replays and scores as before.
 
 - **The size:** the body is 30 px across, was 20 (`ORBIT_CRAFT_BODY`); the craft is drawn 34 px long, was 24 (signed: 61). 30 is

@@ -37,7 +37,7 @@ import { preloadOrbitPlanetMaps } from "@/lib/arcade/orbitPlanets.renderer";
 import { canvasRatio } from "@/lib/battery";
 import { drawOrbitRunMap, ORBIT_MAP_COLOURS } from "@/lib/arcade/orbitReveal.renderer";
 import { traceOrbitRun, type OrbitRunTrace } from "@/lib/duel/orbitRunTrace";
-import { ORBIT_TOTAL, ORBIT_REV_CHASE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit";
+import { ORBIT_TOTAL, ORBIT_REV_CHASE, ORBIT_REV_PACED } from "@/lib/arcade/orbit";
 
 import { onOrbitArt, orbitArtVersion, preloadOrbitArt } from "@/lib/arcade/orbitArt.renderer";
 import { ORBIT_FINISH_MS, orbitOutcome } from "@/lib/arcade/orbitFinish.renderer";
@@ -56,7 +56,7 @@ preloadOrbitPlanetMaps();
  * course (ORBIT_INTRO_COURSE), two seconds in, as a round opens.
  */
 const introGame = (() => {
-  const start = orbitStartForPuzzle({ orbitRev: ORBIT_REV_CRAFT, ...(ORBIT_INTRO_COURSE as unknown as Pick<OrbitPuzzleData, "planets" | "holes" | "extras">) });
+  const start = orbitStartForPuzzle({ orbitRev: ORBIT_REV_PACED, ...(ORBIT_INTRO_COURSE as unknown as Pick<OrbitPuzzleData, "planets" | "holes" | "extras">) });
   return { ...orbitRev3ArtGame, init: () => start!() } as unknown as typeof orbitRev3ArtGame;
 })();
 
@@ -73,8 +73,8 @@ function IntroExample() {
     <ArtStill
       key={art}
       game={introGame as never}
-      worldW={orbitWorldWFor(ORBIT_REV_CRAFT)}
-      worldH={orbitDrawHFor(ORBIT_REV_CRAFT)}
+      worldW={orbitWorldWFor(ORBIT_REV_PACED)}
+      worldH={orbitDrawHFor(ORBIT_REV_PACED)}
       ticks={120}
       input={null as never}
       shownW={180}
@@ -128,7 +128,7 @@ function CheckpointHoldButton({ onSet, className }: { onSet: () => void; classNa
 }
 
 /** The race's own world, the same on every device; an upright phone draws more of the scenery round it. */
-const ORBIT_RACE_WORLD = { w: orbitWorldWFor(ORBIT_REV_CRAFT), h: orbitDrawHFor(ORBIT_REV_CRAFT) } as const;
+const ORBIT_RACE_WORLD = { w: orbitWorldWFor(ORBIT_REV_PACED), h: orbitDrawHFor(ORBIT_REV_PACED) } as const;
 
 /**
  * How tall the race's world is drawn on an upright phone: to the shape of the play area, so the course runs to every edge as
@@ -196,7 +196,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   useEffect(() => {
     if (race) preloadOrbitArt();
   }, [race]);
-  const raceH = useRaceHeight(race && !turned, orbitWorldWFor(ORBIT_REV_CRAFT));
+  const raceH = useRaceHeight(race && !turned, orbitWorldWFor(ORBIT_REV_PACED));
   /** Laid over the stage's own height once the play area is measured. */
   const measured: { worldH?: number } = raceH ? { worldH: raceH } : {};
   const belts = useMemo(() => (devPlanet && data ? orbitBeltPlanets(orbitArtGame.init(data.seed)) : []), [devPlanet, data]);

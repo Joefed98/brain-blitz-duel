@@ -72,7 +72,7 @@ export function drawOrbit3dPills(ctx: Ctx, state: OrbitRev3State, W: number): vo
   const items: [string, string][] = [
     ["Planets", `${Math.min(state.best, ORBIT_TOTAL)}/${ORBIT_TOTAL}`],
     // orbitRev 20 (the race to the sun): the checkpoint a slip goes back to; its features score nothing.
-    ...(race ? (state.checkpoint > 0 ? [["CP", `${state.checkpoint}`] as [string, string]] : []) : ([
+    ...(race ? (state.checkpoint > 0 && !state.race.paced ? [["CP", `${state.checkpoint}`] as [string, string]] : []) : ([
     ["Sling", `${c.slings}/${c.slingsTotal || ORBIT_XP_MOONS}`],
     ["Dust", `${c.dust}/${c.dustTotal}`],
     ] as [string, string][])),
