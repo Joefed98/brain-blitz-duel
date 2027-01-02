@@ -1991,3 +1991,6 @@ table: `docs/arcade-standard/skyline.md` "skylineRev 16". Proof: `scripts/skylin
   master 7 to 11 floors.
 - The crane waits 3 s after a miss, and an overhang's time waits with it, so a miss never costs the overhang as well.
 - A floor in the air at the buzzer comes down and counts: the last throw is always worth making.
+- 2 Jan 2027, still undealt: Joe played it, kept the rules and asked for kinder scoring. Full height is 33 floors on Normal (was the
+  proved computer run's 56), 39 / 32 / 32 on the other levels (were 64 / 52 / 48). On Normal the made-up players went from
+  157 / 85 / 42 to 190 / 133 / 66, and the master who never leans from 121 to 176.

@@ -12,3 +12,5 @@ Made by `bun scripts/shots/signed-compare.ts skyline`. Every difference, however
 | [finish-win.jpg](finish-win.jpg) | The tower as it was built: silver, glass and stone floors, steel on both sides, a setback, where the signed one is straight and orange; three crane lamps in place of the hearts; the moon low on the left, the city low, because the tower is past 40 floors | As at 375x667 |
 | [look-easy.jpg](look-easy.jpg) | The sheet shows the deal's first frame, the signed picture a run at floor 34, so there is less tower and more street; a light floor is glass on one cable; lamps are the lives on the jib | As at 375x667 |
 | [look-expert.jpg](look-expert.jpg) | As Easy; the two waiting floors hang on their own weight's cables | As at 375x667 |
+
+The scores on these sheets are from before the height was retuned (2 Jan 2027): the same towers now score more. Nothing drawn changed.

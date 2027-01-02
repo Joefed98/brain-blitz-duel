@@ -248,7 +248,7 @@ ok(replaySkylineRun(1, encodeSkylineRun({ seed: 1, claimedScore: 0, inputs: [], 
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.skyline);
   ok(!/overcharge|gold|streak|rescue/i.test(help), "words: the help names nothing the stamp dropped");
-  ok(help.includes("steel") && help.includes("all of it at 64 on Easy, 56 on Normal, 52 on Hard and 48 on Expert") && help.includes("Next floors"), "words: the help explains the steel, the preview and the full height"); // Changed 1 Jan 2027 (routine consequence of skylineRev 16): the live help is the thrown floor's, which has no fortieth and last floor (was `${SKY15.floors} floors`)
+  ok(help.includes("steel") && help.includes("all of it at 39 on Easy, 33 on Normal, 32 on Hard and 32 on Expert") && help.includes("Next floors"), "words: the help explains the steel, the preview and the full height"); // Changed 1 Jan 2027 (routine consequence of skylineRev 16): the live help is the thrown floor's, which has no fortieth and last floor (was `${SKY15.floors} floors`)
 }
 
 for (const f of failures) console.log(`FAIL ${f}`);

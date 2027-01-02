@@ -1752,7 +1752,7 @@ function skylineThrowParts(state: SkylineState): StdPart[] {
   const r = throwRulesOf(state.thr!);
   const level = skylineLevelFloors(state.thr!);
   return [
-    stdPart(SKYLINE_STD_SPEC_V16, "core", stdLine(SKYLINE_V16_HEIGHT_MAX, state.placed, r.fullFloors), `${state.placed} of ${r.fullFloors} floors`),
+    stdPart(SKYLINE_STD_SPEC_V16, "core", stdLine(SKYLINE_V16_HEIGHT_MAX, state.placed, r.fullFloors), state.placed > r.fullFloors ? `${state.placed} floors, full at ${r.fullFloors}` : `${state.placed} of ${r.fullFloors} floors`),
     stdPart(SKYLINE_STD_SPEC_V16, "level", stdLine(SKYLINE_V16_LEVEL_MAX, level, r.fullLevel), `${level} of ${r.fullLevel} level floors`),
   ];
 }

@@ -113,7 +113,10 @@ export interface ThrowRules {
   /** Shares of light and standard floors, of 100; the rest are heavy. */
   light: number;
   standard: number;
-  /** Full lines: floors for the height's 160, and flush or balanced floors for the other 40. */
+  /**
+   * Full lines: floors for the height's 160 (Joe, 2 Jan 2027: it had stood at the proved computer run's 56 on Normal, which no
+   * person matches), and flush or balanced floors for the other 40, where the proved run still stands.
+   */
   fullFloors: number;
   fullLevel: number;
 }
@@ -127,14 +130,14 @@ const NORMAL: ThrowRules = {
   gustFrom: 11, gust: [40, 80], calm: [50, 60], blow: [130, 90],
   setFirst: [12, 3], setGap: [10, 4], setW: [150 * PX, 150 * PX, 175 * PX], setShift: [18, 26],
   miss: 180, light: 28, standard: 34,
-  fullFloors: 56, fullLevel: 50,
+  fullFloors: 33, fullLevel: 50,
 };
 /** skylineRev 16's levels, frozen with the sim once dealt. */
 export const THROW_RULES: Readonly<Record<ThrowLevel, Readonly<ThrowRules>>> = {
-  easy: { ...NORMAL, roof: 220 * PX, swing: 5_150, faster: 15, hold: 300, holdLeast: 126, holdMost: 270, cut: 13, level: [650, 450], swayEach: 200, swayMost: 28 * PX, gustFrom: 14, gust: [30, 64], fullFloors: 64, fullLevel: 58, setFirst: [13, 3], setGap: [11, 4], setW: [150 * PX, 175 * PX, 175 * PX], miss: 120 },
+  easy: { ...NORMAL, roof: 220 * PX, swing: 5_150, faster: 15, hold: 300, holdLeast: 126, holdMost: 270, cut: 13, level: [650, 450], swayEach: 200, swayMost: 28 * PX, gustFrom: 14, gust: [30, 64], fullFloors: 39, fullLevel: 58, setFirst: [13, 3], setGap: [11, 4], setW: [150 * PX, 175 * PX, 175 * PX], miss: 120 },
   normal: NORMAL,
-  hard: { ...NORMAL, faster: 22, hold: 250, holdLeast: 100, holdMost: 220, cut: 19, level: [590, 390], swayFrom: 8, swayEach: 360, gustFrom: 7, gust: [52, 92], fullFloors: 52, fullLevel: 46, setFirst: [11, 3], setGap: [9, 4] },
-  expert: { ...NORMAL, faster: 24, fastest: 900, hold: 240, holdLeast: 94, holdMost: 210, cut: 21, level: [580, 380], swayFrom: 5, swayEach: 440, swayMost: 44 * PX, gustFrom: 4, gust: [66, 104], fullFloors: 48, fullLevel: 42, setFirst: [11, 3], setGap: [9, 3] },
+  hard: { ...NORMAL, faster: 22, hold: 250, holdLeast: 100, holdMost: 220, cut: 19, level: [590, 390], swayFrom: 8, swayEach: 360, gustFrom: 7, gust: [52, 92], fullFloors: 32, fullLevel: 46, setFirst: [11, 3], setGap: [9, 4] },
+  expert: { ...NORMAL, faster: 24, fastest: 900, hold: 240, holdLeast: 94, holdMost: 210, cut: 21, level: [580, 380], swayFrom: 5, swayEach: 440, swayMost: 44 * PX, gustFrom: 4, gust: [66, 104], fullFloors: 32, fullLevel: 42, setFirst: [11, 3], setGap: [9, 3] },
 };
 
 /** What a level's picture and words show of its rules (src/lib/levels/gameLevels.ts mirrors it; skyline-throw-check). */

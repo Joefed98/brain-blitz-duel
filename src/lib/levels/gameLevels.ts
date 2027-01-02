@@ -848,9 +848,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // miss costs, and the floors and level floors for all the points.
   skyline: {
     levels: {
-      easy: { settings: { roof: 220, swing: 5150, faster: 15, holdMost: 270, swayFrom: 10, swayMost: 28, gustFrom: 14, gust: 30, gustHigh: 64, miss: 120, fullFloors: 64, fullLevel: 58 } },
-      hard: { settings: { roof: 200, swing: 5284, faster: 22, holdMost: 220, swayFrom: 8, swayMost: 40, gustFrom: 7, gust: 52, gustHigh: 92, miss: 180, fullFloors: 52, fullLevel: 46 } },
-      expert: { settings: { roof: 200, swing: 5284, faster: 24, holdMost: 210, swayFrom: 5, swayMost: 44, gustFrom: 4, gust: 66, gustHigh: 104, miss: 180, fullFloors: 48, fullLevel: 42 } },
+      easy: { settings: { roof: 220, swing: 5150, faster: 15, holdMost: 270, swayFrom: 10, swayMost: 28, gustFrom: 14, gust: 30, gustHigh: 64, miss: 120, fullFloors: 39, fullLevel: 58 } },
+      hard: { settings: { roof: 200, swing: 5284, faster: 22, holdMost: 220, swayFrom: 8, swayMost: 40, gustFrom: 7, gust: 52, gustHigh: 92, miss: 180, fullFloors: 32, fullLevel: 46 } },
+      expert: { settings: { roof: 200, swing: 5284, faster: 24, holdMost: 210, swayFrom: 5, swayMost: 44, gustFrom: 4, gust: 66, gustHigh: 104, miss: 180, fullFloors: 32, fullLevel: 42 } },
     },
   },
   // Iron Wall (bastionRev 8, 22 Dec 2026, docs/arcade-standard/bastion.md "bastionRev 8"): every level plays River Valley;

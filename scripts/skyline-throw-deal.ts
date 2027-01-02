@@ -53,19 +53,20 @@ function tries(s: SkylineState): number[] {
   return out;
 }
 
+/** Floors the proof runs aim for, by the sim's level order (normal, easy, hard, expert): well past the height's full line. */
+const PROOF_FLOORS = [56, 64, 52, 48];
+
 /** What a place in the run is worth, in ticks: later is worse; a wide level roof and level floors are better. */
 function worth(s: SkylineState): number {
   const t = s.thr!;
-  const r = throwRulesOf(t);
   const wide = Math.min(300, (throwRoof(t).r - throwRoof(t).l) / PX);
-  const level = Math.min(0, skylineLevelFloors(t) - (s.placed * r.fullLevel) / r.fullFloors);
+  const level = Math.min(0, skylineLevelFloors(t) - (s.placed * throwRulesOf(t).fullLevel) / PROOF_FLOORS[t.lv]!);
   return -s.tick + wide * 0.45 + level * 9 - (t.lean ? 22 : 0) - s.livesLost! * 200;
 }
 
 /** The proof run's taps, and the state it ends on: a beam of the best few towers at each height. */
 export function throwOracle(seed: number, level: ActionLevel, width = 7): { taps: number[]; state: SkylineState } {
   const game = skylineGameFor(SKYLINE_REV_THROW, level);
-  const r = throwRulesOf(game.init(seed).thr!);
   let beam: Node[] = [{ s: game.init(seed), taps: [], worth: 0 }];
   let best = beam[0]!;
   let bestScore = 0;
@@ -98,7 +99,6 @@ export function throwOracle(seed: number, level: ActionLevel, width = 7): { taps
       if (!beam.some((b) => b.s.tick === k.s.tick && b.s.blocks[b.s.blocks.length - 1]!.w === k.s.blocks[k.s.blocks.length - 1]!.w)) beam.push(k);
     }
   }
-  void r;
   return { taps: [...best.taps], state: best.s };
 }
 

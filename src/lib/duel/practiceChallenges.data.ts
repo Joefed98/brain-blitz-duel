@@ -461,8 +461,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("ricochet", "Moonlit summit", "Climb to the summit, 190 m up.", "C", "fullset", false, all(f("metres", "gte", 190)), "ricochet.scroll-keeper"),
   ch("ricochet", "Lantern lift", "Ride three sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 3))),
   ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 200))),
-  // High Rise (skyline; the thrown floor, skylineRev 16, 1 Jan 2027): every deal's proved run is past 56 floors on Normal and
-  // 48 on Expert; `perfects` counts its level floors (flush, balanced or paired) and `pairs` the pairs that settled.
+  // High Rise (skyline; the thrown floor, skylineRev 16, 1 Jan 2027): every deal's proved run is at 50 floors or more on Normal and
+  // 42 on Expert; `perfects` counts its level floors (flush, balanced or paired) and `pairs` the pairs that settled.
   ch("skyline", "Topping out", "Build 40 floors.", "C", "target", false, all(f("blocks", "gte", 40)), "skyline.gold"),
   ch("skyline", "Spirit level", "Lay 30 level floors.", "C", "target", false, all(f("perfects", "gte", 30)), "skyline.perfects"),
   ch("skyline", "Steady crane", "Balance six pairs.", "C", "target", false, all(f("pairs", "gte", 6)), "skyline.steady-crane"),

@@ -38,26 +38,30 @@ Joe's agreed rebuild (`docs/build-dec-2026/races-final-dec31.md`, High Rise and 
 | An overhang holds at most | 4.5 s | 3.9 s | 3.7 s | 3.5 s |
 | Sway from floor | 10 | 10 | 8 | 5 |
 | Wind from floor | 14 | 11 | 7 | 4 |
-| Full height / level floors | 64 / 58 | 56 / 50 | 52 / 46 | 48 / 42 |
+| Full height / level floors | 39 / 58 | 33 / 50 | 32 / 46 | 32 / 42 |
 
 **The score** (`SKYLINE_STD_SPEC_V16`): **Height 160**, an equal share for every floor up to the level's full height, and
-**Level floors 40**: a floor wholly on the roof, one evenly over both edges, and both floors of a pair that settles. The full
-lines are what the proved best run of every dealt tower reaches; the made-up master below averages 151 to 164 points.
+**Level floors 40**: a floor wholly on the roof, one evenly over both edges, and both floors of a pair that settles. Level
+floors are full where the proved best run of every dealt tower is, so 200 still takes 42 floors or more on every level.
+
+Retuned 2 Jan 2027, before any room was dealt the stamp (Joe: the game is right, the scoring too harsh). Full height had stood
+at the proved computer run's 64 / 56 / 52 / 48 floors, and the made-up master averaged 164 / 157 / 151 / 159. Rules, physics and
+the dealt seeds are untouched.
 
 **The deal** (`src/lib/duel/skylineDealV16.server.ts`, built by `bun scripts/skyline-throw-deal.ts`): 300 seeds a level, each
 kept only when a run that never taps sooner than a quarter of a second after its floor comes in scores exactly 200 through the
 server's own grade.
 
-**The players** (`bun scripts/skyline-throw-players.ts`, 60 dealt towers a level, mean floors):
+**The players** (`bun scripts/skyline-throw-players.ts`, 60 dealt towers a level, mean floors and, in brackets, mean score):
 
 | | Master | Good | Beginner | Master who never leans | Master who ignores the wind | Master who ignores the sway |
 |---|---|---|---|---|---|---|
-| Easy | 52.8 | 29.5 | 11.0 | 37.5 | 45.5 | 48.3 |
-| Normal | 44.5 | 24.6 | 11.9 | 34.5 | 36.8 | 40.3 |
-| Hard | 40.2 | 23.9 | 11.9 | 32.9 | 32.5 | 35.9 |
-| Expert | 39.1 | 23.7 | 11.7 | 31.7 | 27.7 | 33.5 |
+| Easy | 52.8 (193) | 29.5 (136) | 11.0 (52) | 37.5 (170) | 45.5 (185) | 48.3 (187) |
+| Normal | 44.5 (190) | 24.6 (133) | 11.9 (66) | 34.5 (176) | 36.8 (180) | 40.3 (185) |
+| Hard | 40.2 (188) | 23.9 (134) | 11.9 (68) | 32.9 (174) | 32.5 (170) | 35.9 (179) |
+| Expert | 39.1 (188) | 23.7 (134) | 11.7 (67) | 31.7 (174) | 27.7 (153) | 33.5 (176) |
 
-They are computer players whose taps are off by 22, 38 and 85 thousandths of a second (one standard deviation); people will differ.
+Over 240 towers a level the master reached 200 on 15 / 4 / 5 / 10. They are computer players whose taps are off by 22, 38 and 85 thousandths of a second (one standard deviation); people will differ.
 
 **The look** is skylineRev 15's (`skyline16Look.renderer.ts` on `skyline15Look.renderer.ts`'s painters, the finishes in
 `skyline15End.renderer.ts`). The lean is drawn in the top nine storeys and paid out downwards, so the roof stays where the sim

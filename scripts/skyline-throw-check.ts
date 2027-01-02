@@ -307,13 +307,20 @@ if (part("players"))
     const [master, good, beginner] = [mean(HANDS.master), mean(HANDS.good), mean(HANDS.beginner)];
     const never = mean({ ...HANDS.master, lean: 0 });
     const windless = mean({ ...HANDS.master, wind: 0 });
-    const points = mean(HANDS.good, (s) => gameOf(level).score(s));
+    const score = (s: SkylineState) => gameOf(level).score(s);
+    const points = mean(HANDS.good, score);
     const say = `${master.toFixed(1)} / ${good.toFixed(1)} / ${beginner.toFixed(1)}, never leans ${never.toFixed(1)}, ignores the wind ${windless.toFixed(1)}`;
     console.log(`players: ${level}: ${say}`);
     ok(master - good >= 12 && good - beginner >= 11, `players: ${level}: master, good and beginner are at least 12 and 11 floors apart (${say})`);
     ok(master - never >= 4, `players: ${level}: leaning on purpose is worth four floors or more to a master (${say})`);
     ok(master - windless >= 4, `players: ${level}: not allowing for the wind costs a master four floors or more (${say})`);
-    ok(points < 130, `players: ${level}: a good, steady player is well short of the top (${points.toFixed(0)})`);
+    // Changed 2 Jan 2027 at Joe's ask (the score was too harsh; this read points < 130): where each player's average lands.
+    const [top, low, straight] = [mean(HANDS.master, score), mean(HANDS.beginner, score), mean({ ...HANDS.master, lean: 0 }, score)];
+    const marks = `${top.toFixed(0)} / ${points.toFixed(0)} / ${low.toFixed(0)}, never leans ${straight.toFixed(0)}`;
+    console.log(`points: ${level}: ${marks}`);
+    ok(low >= (level === "easy" ? 50 : 60) && low <= 100 && points >= 130 && points <= 165 && top >= 185, `players: ${level}: a beginner scores 60 to 100 (50 on Easy, whose full height is further up), a good player 130 to 165 and a master 185 or more (${marks})`);
+    ok(top - straight >= 8, `players: ${level}: a master who never leans scores well below one who does (${marks})`);
+    ok(seeds.every((seed) => score(playThrow(seed, level, HANDS.good).s) < 200), `players: ${level}: no good, steady player reaches 200`);
   }
 
 /* 10. Older stamps. */
