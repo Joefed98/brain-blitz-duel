@@ -218,16 +218,18 @@ export function buildGuide(type: PuzzleType, spec: GuideSpec, baked: Map<string,
 
   // The score, from the row the intro has always had.
   const row = SCORE_ROW[type];
-  if (!loose && (!row || row.more)) wrong("its score row is not whole: give the guide its rows by hand");
+  if (!loose && (!row || Boolean(row.more) !== Boolean(spec.rows))) wrong(spec.rows ? "its score row is whole: no rows by hand" : "its score row is not whole: name the parts it leaves out (`rows`, lib.ts)");
   const winners = new Set(Array.isArray(spec.master) ? spec.master : [spec.master]);
-  const score = loose ? [] : row!.parts.map((p) => {
-    const how = spec.score?.[p.label] ?? (engine ? undefined : PUZZLE_HOW[p.label]);
+  const score = loose ? [] : [...row!.parts, ...(spec.rows ?? []).map((r) => ({ label: r.name, amount: r.points }))].map((p) => {
+    const how = spec.score?.[p.label] ?? spec.rows?.find((r) => r.name === p.label)?.how ?? (engine ? undefined : PUZZLE_HOW[p.label]);
     if (!how) return wrong(`say what "${p.label}" (${p.amount}) pays for`);
     if (how.length > 62) wrong(`"${how}" is ${how.length} characters (62 at most)`);
     return { points: p.amount ?? 0, name: p.label, how, ...(winners.has(p.label) ? { master: true as const } : {}) };
   });
   if (!loose) for (const name of [...winners, ...Object.keys(spec.score ?? {})]) if (!score.some((r) => r.name === name)) wrong(`no score part "${name}": it has ${score.map((r) => r.name).join(", ")}`);
 
+  const sum = score.reduce((t, r) => t + r.points, 0);
+  if (!loose && sum !== 200) wrong(`its score parts come to ${sum}, not 200`);
   const kinds = steps.map((s) => s.kind);
   if (!loose && (kinds[0] !== "goal" || kinds.at(-1) !== "master" || !kinds.includes("score") || steps.length < 3 || steps.length > 5)) wrong(`its steps are ${kinds.join(", ")}`);
   const { w: lw, h: lh, shell, frame, crop, epoch } = main.log;

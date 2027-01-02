@@ -52,6 +52,11 @@ export interface GuideSpec {
    */
   score?: Record<string, string>;
   master: string | string[];
+  /**
+   * Only for a game whose intro row ends in "and more" (the brief says AND MORE): the parts that row leaves out, by the names its
+   * own results use, with the points its scoring code gives them. Everything together must come to 200.
+   */
+  rows?: { name: string; points: number; how: string }[];
 }
 
 export const defineGuide = (spec: GuideSpec): GuideSpec => spec;
