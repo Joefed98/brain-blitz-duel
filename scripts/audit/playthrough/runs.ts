@@ -52,7 +52,7 @@ const gameplay = async (dir: string, type: string, level: string, seed: number) 
 };
 
 const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLog> | RunLog> = {
-  hover: async (p, l, s) => ({ events: full((await import("../../hoverSkim-proof")).hoverSkimBestRun(s, l, p.raceBest).events) }),
+  hover: async (p, l, s) => ({ events: full((await import("../../hoverSkim-proof")).hoverSkimBestRun(s, l, p.raceBest, p.hoverRev).events) }),
   breaker: async (_p, l, s) => { const r: any = (await import("../../breaker17-oracle")).breaker17Oracle(s, l); return { events: full(r.events ?? ofRaw(r.raw)) }; },
   rally: (_p, l, s) => wins("../../rally17-deal", l, s),
   wavefront: (_p, l, s) => wins("../../wavefront19-deal", l, s),

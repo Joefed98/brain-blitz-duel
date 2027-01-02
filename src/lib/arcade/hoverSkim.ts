@@ -27,12 +27,17 @@ import { ARCADE_INPUT_BUTTON, inputRange, type ArcadeGame, type ArcadeInputEvent
 import { stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
 import { HK_COURSE_START, HK_HIGH, hoverSkimCourse, type HkCourse, type HkSolid } from "./hoverSkimCourse";
-import { HOVER_SKIM_LEVELS } from "./retroLevels";
+import { HOVER_SKIM_LEVELS, HOVER_SKIM_LEVELS_V18, type HoverSkimLevel } from "./retroLevels";
 import { bandCurve } from "./scoreBands";
 import { icos, isin } from "./trig";
 
 export const HOVER_REV_SKIM = 17;
-export { HOVER_SKIM_LEVELS };
+/** hoverRev 18 (2 Jan 2027): the same race on levels that really differ. Only the level table, the courses and the time's line are new. */
+export const HOVER_REV_LEVELS = 18;
+export { HOVER_SKIM_LEVELS, HOVER_SKIM_LEVELS_V18 };
+/** The stamps this sim plays. */
+export const isHoverSkimRev = (rev: number | null | undefined): boolean => rev === HOVER_REV_SKIM || rev === HOVER_REV_LEVELS;
+export const hoverSkimTable = (rev: number): Readonly<Record<Level, HoverSkimLevel>> => (rev >= HOVER_REV_LEVELS ? HOVER_SKIM_LEVELS_V18 : HOVER_SKIM_LEVELS);
 
 /** px a second to this sim's speed; px a second² to its change a tick; radians a second (and a second²) to turning. */
 const V = (v: number): number => Math.round((v * 65_536) / 60);
@@ -136,6 +141,7 @@ export const HK_POP_FINISH = 8;
 export interface HoverSkimState {
   /** Marks this sim's states. */
   skim17: 1;
+  rev: number;
   tick: number;
   x: number;
   y: number;
@@ -177,6 +183,8 @@ export interface HoverSkimState {
   /** The base speed, and the deal's proved best run (seconds). */
   base: number;
   best: number;
+  /** The finish that pays all of the time part (seconds): the best run itself on hoverRev 17. */
+  full: number;
   course: HkCourse;
 }
 
@@ -189,23 +197,23 @@ export function hoverSkimLevelOf(level?: Level | null): Level {
 
 const courses = new Map<string, HkCourse>();
 /** A seed's course at a level (the last few are kept: a replay, a reveal and a picture ask for the same one). */
-export function hoverSkimCourseOf(seed: number, level: Level): HkCourse {
-  const key = `${level}:${seed}`;
+export function hoverSkimCourseOf(seed: number, level: Level, rev: number = HOVER_REV_SKIM): HkCourse {
+  const key = `${rev}:${level}:${seed}`;
   let c = courses.get(key);
   if (!c) {
-    c = hoverSkimCourse(seed, HOVER_SKIM_LEVELS[level]);
+    c = hoverSkimCourse(seed, hoverSkimTable(rev)[level]);
     if (courses.size > 7) courses.delete(courses.keys().next().value!);
     courses.set(key, c);
   }
   return c;
 }
 
-export function hoverSkimInit(seed: number, level: Level, best: number): HoverSkimState {
-  const course = hoverSkimCourseOf(seed, level);
+export function hoverSkimInit(seed: number, level: Level, best: number, rev: number = HOVER_REV_SKIM): HoverSkimState {
+  const course = hoverSkimCourseOf(seed, level, rev);
   return {
-    skim17: 1, tick: 0, x: HK_COURSE_START * FP, y: 430 * FP, vx: 0, vy: 0, a: 0, w: 0, act: 0, left: 0, right: 0, gain: 0, chain: 0, chainAt: -9_999, dive: 0,
+    skim17: 1, rev, tick: 0, x: HK_COURSE_START * FP, y: 430 * FP, vx: 0, vy: 0, a: 0, w: 0, act: 0, left: 0, right: 0, gain: 0, chain: 0, chainAt: -9_999, dive: 0,
     level: HK_START_HOLD_TICKS, hold: 0, safe: 0, skips: 0, powers: 0, rolls: 0, scrapes: 0, crashes: 0, bestChain: 0, top: 0, flying: 0, ended: 0, acted: 0,
-    pop: 0, popAt: -9_999, popX: 0, popY: 0, popSide: 1, base: V(HOVER_SKIM_LEVELS[level].base), best, course,
+    pop: 0, popAt: -9_999, popX: 0, popY: 0, popSide: 1, base: V(hoverSkimTable(rev)[level].base), best, full: best + (hoverSkimTable(rev)[level].grace ?? 0), course,
   };
 }
 
@@ -494,6 +502,12 @@ export const HOVER_SKIM_STD_SPEC: StdSpec = {
     { key: "speed", label: "Speed", max: HK_TIME_MAX, of: HK_TIME_MAX, item: "point", items: "points", how: "a finish level with this course’s best run pays it all, falling evenly to 0 at 90 s" },
   ],
 };
+/** hoverRev 18: a finish within the level's `grace` of the course's best run pays all of the time part. */
+export const HOVER_LEVELS_STD_SPEC: StdSpec = {
+  ...HOVER_SKIM_STD_SPEC,
+  rev: HOVER_REV_LEVELS,
+  parts: HOVER_SKIM_STD_SPEC.parts.map((p) => (p.key === "speed" ? { ...p, how: "a finish close behind this course’s best run pays it all, falling evenly to 0 at 90 s" } : p)),
+};
 /** The core's line on the share of the course, for the help's bands. */
 export const HK_V17_BAND_CURVE = bandCurve([0, 100], [0, HK_CORE_MAX]);
 
@@ -503,11 +517,12 @@ export function hoverSkimStdParts(state: HoverSkimState): StdPart[] | null {
   const flown = hoverSkimFlown(state);
   const of = hoverSkimLength(state.course);
   const core = done ? HK_CORE_MAX : Math.min(HK_CORE_MAX - 1, Math.floor((HK_CORE_MAX * flown) / of));
+  const spec = state.rev >= HOVER_REV_LEVELS ? HOVER_LEVELS_STD_SPEC : HOVER_SKIM_STD_SPEC;
   const slack = HK_RACE_TICKS - hoverSkimTicks(state);
-  const speed = done ? Math.min(HK_TIME_MAX, Math.floor((HK_TIME_MAX * slack) / (HK_RACE_TICKS - state.best * 60))) : 0;
+  const speed = done ? Math.min(HK_TIME_MAX, Math.floor((HK_TIME_MAX * slack) / (HK_RACE_TICKS - state.full * 60))) : 0;
   return [
-    stdPart(HOVER_SKIM_STD_SPEC, "core", core, done ? "across the line" : `${Math.floor((100 * flown) / of)}% of the course`),
-    stdPart(HOVER_SKIM_STD_SPEC, "speed", speed, done ? `finished in ${(hoverSkimTicks(state) / 60).toFixed(1)} s, best run ${state.best} s` : "no finish"),
+    stdPart(spec, "core", core, done ? "across the line" : `${Math.floor((100 * flown) / of)}% of the course`),
+    stdPart(spec, "speed", speed, done ? `finished in ${(hoverSkimTicks(state) / 60).toFixed(1)} s, best run ${state.best} s` : "no finish"),
   ];
 }
 export function hoverSkimScore(state: HoverSkimState): number {
@@ -527,7 +542,7 @@ export interface HoverSkimCheckpoint {
 export function hoverSkimChecksum(s: HoverSkimState): number {
   return hashInts([
     s.tick, s.x, s.y, s.vx, s.vy, s.a, s.w, s.act, s.left, s.right, s.gain, s.chain, s.chainAt, s.dive, s.level, s.hold, s.safe, s.skips, s.powers, s.rolls, s.scrapes,
-    s.crashes, s.bestChain, s.top, s.flying, s.ended, s.acted, s.base, s.best, s.course.len,
+    s.crashes, s.bestChain, s.top, s.flying, s.ended, s.acted, s.base, s.best, s.course.len, ...(s.rev > HOVER_REV_SKIM ? [s.rev, s.full] : []),
   ]);
 }
 export function hoverSkimCheckpoint(s: HoverSkimState): HoverSkimCheckpoint {
@@ -541,17 +556,17 @@ export const HK_BEST_DEFAULT = 66;
 export const HK_INPUT_RANGES = [inputRange(HK_INPUT, [0, HK_BOTH])] as const;
 const games = new Map<string, ArcadeGame<HoverSkimState, ArcadeInputEvent | null>>();
 
-/** Hover hoverRev 17 at a level (Normal when absent), its time judged by the deal's best run (seconds). */
-export function hoverSkimGameFor(levelName?: Level | null, best?: number | null): ArcadeGame<HoverSkimState, ArcadeInputEvent | null> {
+/** Hover hoverRev 17 or 18 at a level (Normal when absent), its time judged by the deal's best run (seconds). */
+export function hoverSkimGameFor(levelName?: Level | null, best?: number | null, rev: number = HOVER_REV_SKIM): ArcadeGame<HoverSkimState, ArcadeInputEvent | null> {
   const level = hoverSkimLevelOf(levelName);
   const by = Math.max(30, Math.min(89, Math.trunc(best ?? HK_BEST_DEFAULT)));
-  const key = `${level}:${by}`;
+  const key = `${rev}:${level}:${by}`;
   let g = games.get(key);
   if (!g) {
     g = {
       key: "hover",
       runTicks: HK_RUN_TICKS,
-      init: (seed: number) => hoverSkimInit(seed, level, by),
+      init: (seed: number) => hoverSkimInit(seed, level, by, rev),
       step: (state, input) => {
         if (state.ended) return state;
         const s = { ...state };

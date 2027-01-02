@@ -160,19 +160,19 @@ section("dealing and wiring");
   // Since 29 Oct 2026 rooms and practice deal hoverRev 10, hoverRev 9's play under the arcade scoring standard
   // (hover-standard-check proves it and its scoring).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): since stage 3 rooms deal hoverRev 11, hoverRev 10 starting shielded.
-  ok(generateHover().hoverRev === 17 && HOVER_REV_EXPAND === 9, "rooms deal hoverRev 17 (the agreed race)"); // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
+  ok(generateHover().hoverRev === 18 && HOVER_REV_EXPAND === 9, "rooms deal hoverRev 18 (the agreed race, its levels made real)"); // Changed 2 Jan 2027 (routine consequence of hoverRev 18); before: 17. Changed 31 Dec 2026 (routine consequence of hoverRev 17)
   const stage = readFileSync("src/puzzles/hover.tsx", "utf8");
-  ok(/hoverRev: HOVER_REV_SKIM, timeLimitMs: HOVER_RACE_TIME_MS \}\) satisfies HoverPuzzleData/.test(stage) && playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND, "practice deals hoverRev 17 (hoverRev 10 is hoverRev 9's play)"); // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
+  ok(/hoverRev: HOVER_REV_LEVELS, timeLimitMs: HOVER_RACE_TIME_MS \}\) satisfies HoverPuzzleData/.test(stage) && playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND, "practice deals hoverRev 18 (hoverRev 10 is hoverRev 9's play)"); // Changed 2 Jan 2027 (routine consequence of hoverRev 18); before: 17. Changed 31 Dec 2026 (routine consequence of hoverRev 17)
   ok(/height=\{hoverWorldHFor\(data\.hoverRev\)\}/.test(stage), "the stage sizes its arena from the stored revision");
   ok(hoverWorldHFor(HOVER_REV_EXPAND) === 727 && HOVER_EXPAND_H === 727, "hoverRev 9's world is 390 × 727 (fills a 414 × 772 arena edge to edge)");
   ok(ARCADE_FX_SPECS.hover.height === HOVER_EXPAND_H && hoverFxFor(game.init(5) as HoverState).height === HOVER_EXPAND_H, "the effects spec draws at 727 for the rounds dealt now");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the help reads hoverRev 11 (hoverRev 10 starting shielded) since stage 3, on the same curve.
-  ok(LIVE_BANDS.hover.rev === 17 && LIVE_BANDS.hover.curve === HK_V17_BAND_CURVE, "the help reads the dealt curve for hoverRev 17"); // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
+  ok(LIVE_BANDS.hover.rev === 18 && LIVE_BANDS.hover.curve === HK_V17_BAND_CURVE, "the help reads the dealt curve for hoverRev 18"); // Changed 2 Jan 2027 (routine consequence of hoverRev 18); before: 17. Changed 31 Dec 2026 (routine consequence of hoverRev 17)
   ok(roundMaxFor("hover") === 200, "Hover's round maximum is 200");
   const liveDemo = exampleDeal("hover").pub;
-  for (const rev of [undefined, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) { // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
+  for (const rev of [undefined, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]) { // Changed 2 Jan 2027 (routine consequence of hoverRev 18); before: to 17. Changed 31 Dec 2026 (routine consequence of hoverRev 17)
     const row = { puzzle: { ...liveDemo, hoverRev: rev } } as Parameters<typeof acceptIntroDemo>[1];
-    ok((acceptIntroDemo("hover", row) !== null) === (rev === 17), `Hover intro accepts only revision 17 (tested ${rev})`);
+    ok((acceptIntroDemo("hover", row) !== null) === (rev === 17 || rev === 18), `Hover intro accepts only revisions 17 and 18 (tested ${rev})`); // Changed 2 Jan 2027 (routine consequence of hoverRev 18, the same race on other courses); before: 17 alone
   }
   ok(/state\.ctrLog/.test(readFileSync("src/lib/fx/gameSounds.ts", "utf8")) && /state\.xp/.test(readFileSync("src/lib/fx/gameSounds.ts", "utf8")), "the sound observer handles the new moments, the centre line included");
 }

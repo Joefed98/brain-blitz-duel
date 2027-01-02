@@ -497,12 +497,23 @@ export interface HoverSkimLevel {
   swing: number;
   /** How much is packed into the narrow ways, 0 to 3. */
   blocks: number;
+  /** hoverRev 18: how long everything is, and how far apart, for its pace (per cent of hoverRev 17's, absent there). */
+  pack?: number;
+  /** hoverRev 18: how far behind the course's best run a finish still pays all of the time part (seconds; absent: none). */
+  grace?: number;
 }
 export const HOVER_SKIM_LEVELS: Readonly<Record<Level, HoverSkimLevel>> = {
   easy: { base: 178, len: 20_000, open: 240, tunnel: 176, swing: 75, blocks: 0 },
   normal: { base: 182, len: 20_000, open: 200, tunnel: 148, swing: 100, blocks: 1 },
   hard: { base: 193, len: 20_000, open: 172, tunnel: 128, swing: 112, blocks: 2 },
   expert: { base: 208, len: 21_800, open: 150, tunnel: 112, swing: 125, blocks: 3 },
+};
+/** Hover on hoverRev 18 (2 Jan 2027, the levels made real; docs/arcade-standard/hover.md "hoverRev 18"): the same race. */
+export const HOVER_SKIM_LEVELS_V18: Readonly<Record<Level, HoverSkimLevel>> = {
+  easy: { base: 178, len: 18_000, open: 250, tunnel: 180, swing: 70, blocks: 0, pack: 105, grace: 8 },
+  normal: { base: 182, len: 20_600, open: 200, tunnel: 148, swing: 100, blocks: 1, pack: 100, grace: 5 },
+  hard: { base: 187, len: 22_100, open: 186, tunnel: 138, swing: 108, blocks: 2, pack: 99, grace: 3 },
+  expert: { base: 200, len: 25_000, open: 166, tunnel: 124, swing: 118, blocks: 3, pack: 98, grace: 2 },
 };
 
 /** Every Retro game's table, by game id. */

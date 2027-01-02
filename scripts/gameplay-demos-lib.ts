@@ -17,7 +17,7 @@ type Win = { seed: number; raw: string };
 const won = (list: readonly Win[], seed: number) => list.find((w) => w.seed === seed)?.raw;
 
 const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
-  hover: { field: "hoverRev", rev: 17, run: async (seed, p) => (await import("./hoverSkim-proof")).hoverSkimBestRun(seed, "normal", (p as { raceBest?: number }).raceBest ?? HK_BEST_DEFAULT).raw },
+  hover: { field: "hoverRev", rev: 18, run: async (seed, p) => (await import("./hoverSkim-proof")).hoverSkimBestRun(seed, "normal", (p as { raceBest?: number }).raceBest ?? HK_BEST_DEFAULT, 18).raw },
   breaker: { field: "brkRev", rev: 18, run: async (seed) => (await import("./breaker18-oracle")).breaker18Oracle(seed, "normal").raw },
   blockfall: { field: "blockfallRev", rev: 6, run: async (seed) => (await import("./blockzone6-oracle")).blockzone6OracleRun(seed, "normal").raw },
   rally: { field: "rallyRev", rev: 17, run: async (seed) => won((await import("./rally17-deal")).readWins().normal, seed) },

@@ -162,6 +162,7 @@ import { encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
 import { hoverRaceCheckpoint, hoverRaceGameFor } from "@/lib/arcade/hoverRace";
 import { hoverSkimCheckpoint, hoverSkimGameFor } from "@/lib/arcade/hoverSkim";
 import { HOVER17_DEALS } from "@/lib/duel/hoverDealV17.server";
+import { HOVER18_DEALS } from "@/lib/duel/hoverDealV18.server";
 import { encodeHoverSkimRun, replayHoverSkimRun } from "@/lib/duel/hoverSkim";
 import { HOVER16_DEALS } from "@/lib/duel/hoverDealV16.server";
 import { encodeHoverRaceRun, replayHoverRaceRun } from "@/lib/duel/hoverRace";
@@ -2093,6 +2094,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/sight-${level}`, interval: SVR_CHECKPOINT_INTERVAL, game: swerveRaceGame(level, 4200, 7), checkpoint: svrCheckpoint, mode: "events" as const, rate: 10, seedFor: (seed: number) => swerveDealV7(level, seed).seed, encode: encodeSwerveRaceRun, replay: (seed: number, raw: string) => replaySwerveRaceRun(seed, raw, level, 4200, 7) })),
   // Downhill downhillRev 6 (2 Jan 2027, levels that really differ), every level on its own proved deal, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `downhill/levels6-${level}`, game: downhillGameFor(level, 6), gameFor: (seed: number) => downhillGameFor(level, 6, downhill6Par(level, seed)), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 6, downhill6Par(level, seed)), seedFor: (n: number) => downhill6DealRow(level, n)[0]! })),
+  // hoverRev 18 (2 Jan 2027, the levels made real), every level on its own dealt courses, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hover/levels-${lv}`, game: hoverSkimGameFor(lv, null, 18), checkpoint: hoverSkimCheckpoint, mode: "events" as const, rate: 200, encode: encodeHoverSkimRun, replay: (seed: number, raw: string) => replayHoverSkimRun(seed, raw, lv, null, undefined, 18), seedFor: (n: number) => HOVER18_DEALS[lv][n % HOVER18_DEALS[lv].length]![0] })),
   // Swerve swerveRev 8 (2 Jan 2027, levels that really differ), every level on its own dealt courses, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/levels8-${level}`, interval: SVR_CHECKPOINT_INTERVAL, game: swerveRaceGame(level, 4200, 8), checkpoint: svrCheckpoint, mode: "events" as const, rate: 10, seedFor: (seed: number) => swerveDealV8(level, seed).seed, encode: encodeSwerveRaceRun, replay: (seed: number, raw: string) => replaySwerveRaceRun(seed, raw, level, 4200, 8) })),
 ];

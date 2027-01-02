@@ -12,7 +12,7 @@ export async function courseMark(puzzle: PuzzleData): Promise<number | null> {
   if (puzzle.type === "hover" && (puzzle.hoverRev ?? 0) >= 17) {
     // The run in, the course's last section.
     const { hoverSkimCourseOf } = await import("@/lib/arcade/hoverSkim");
-    const last = hoverSkimCourseOf(puzzle.seed, puzzle.level ?? "normal").parts.at(-1);
+    const last = hoverSkimCourseOf(puzzle.seed, puzzle.level ?? "normal", puzzle.hoverRev).parts.at(-1);
     return last ? last.x0 * 256 : null;
   }
   if (puzzle.type === "hover" && (puzzle.hoverRev ?? 0) >= 16) {

@@ -2460,7 +2460,7 @@ export interface RingsPuzzleData {
 
 /** The run is a fixed 60 seconds; the round clock adds three seconds of slack (hoverRev 1 to 14). */
 export const HOVER_TIME_MS = 63_000;
-/** hoverRev 16's and 17's race: three lights, 90 s, and the three seconds of slack; stored on each round (`timeLimitMs`). */
+/** hoverRev 16's to 18's race: three lights, 90 s, and the three seconds of slack; stored on each round (`timeLimitMs`). */
 export const HOVER_RACE_TIME_MS = 96_000;
 /** How long the crash sits on screen before the run is submitted. */
 export const HOVER_CRASH_FREEZE_MS = 800;
@@ -2473,9 +2473,9 @@ export interface HoverPuzzleData {
   hoverRev?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
-  /** hoverRev 16 and 17: the race's own clock (HOVER_RACE_TIME_MS). */
+  /** hoverRev 16 to 18: the race's own clock (HOVER_RACE_TIME_MS). */
   timeLimitMs?: number;
-  /** hoverRev 17: this course's proved best run (whole seconds), which the time is scored against. */
+  /** hoverRev 17 and 18: this course's proved best run (whole seconds), which the time is scored against. */
   raceBest?: number;
 }
 

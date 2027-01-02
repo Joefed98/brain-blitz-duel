@@ -101,10 +101,17 @@ export interface HkFlyOptions {
   keep?: boolean;
   /** Fly on past the 90 s, to see when it would have finished. */
   beyond?: boolean;
+  /** The stamp flown (17 when absent). */
+  rev?: number;
 }
+/** A state copied field by field into another (a spread's copy, without making a new one each time). */
+const copyInto = new Function("a", "b", `${Object.keys(hoverSkimGameFor("normal").init(1)).map((k) => `b.${k}=a.${k};`).join("")}return b;`) as (a: HoverSkimState, b: HoverSkimState) => HoverSkimState;
+/** The looks ahead reuse these. */
+const pool: HoverSkimState[] = [];
+const spare = {} as HoverSkimState;
 /** A whole race by one player. */
 export function hkFly(seed: number, level: Level, who: HkPlayer, luck = 1, best = 66, o: HkFlyOptions = {}): HkFlight & { finish: number; at90: number } {
-  const game = hoverSkimGameFor(level, best);
+  const game = hoverSkimGameFor(level, best, o.rev);
   const { r, gauss } = dice(luck * 7919 + (seed % 100_003));
   let s: HoverSkimState = { ...game.init(seed) };
   const line = hkLine(s.course, who.way);
@@ -147,9 +154,18 @@ export function hkFly(seed: number, level: Level, who: HkPlayer, luck = 1, best 
   };
   interface Node {
     s: HoverSkimState;
-    path: number[];
+    back: Node | null;
+    /** The engines it got here by (-1 at the start of a look). */
+    act: number;
     w: number;
   }
+  const pathOf = (n: Node): number[] => {
+    const out: number[] = [];
+    for (let q: Node | null = n; q && q.act >= 0; q = q.back) out.push(q.act);
+    return out.reverse();
+  };
+  let used = 0;
+  const take = (from: HoverSkimState): HoverSkimState => copyInto(from, (pool[used++] ??= {} as HoverSkimState));
   const over = () => (o.beyond ? s.ended === 1 || s.tick > 12_000 : s.ended !== 0);
   while (!over()) {
     if (s.hold > 1) {
@@ -157,19 +173,26 @@ export function hkFly(seed: number, level: Level, who: HkPlayer, luck = 1, best 
       continue;
     }
     const seen = who.knows ? Infinity : s.x + HK_AHEAD * FP;
-    let row: Node[] = [{ s, path: [], w: 0 }];
+    used = 0;
+    let row: Node[] = [{ s, back: null, act: -1, w: 0 }];
     const deep = Math.round(who.ahead / who.grain);
     for (let d = 0; d < deep; d++) {
       const by = new Map<number, Node>();
       for (const n of row) {
         for (const a of who.acts) {
-          const q = { ...n.s };
+          const q = take(n.s);
           for (let i = 0; i < who.grain; i++) hoverSkimAdvance(q, a);
           if (q.ended === 2) q.ended = 0;
-          const w = worth(q, s) - (n.path.length && n.path[n.path.length - 1] !== a ? 1.5 : 0);
+          const w = worth(q, s) - (n.act >= 0 && n.act !== a ? 1.5 : 0);
           const k = (((Math.floor(q.y / 1_900) * 97 + Math.floor(q.vy / 48_000) + 40) * 61 + Math.floor((q.a & 65_535) / 3_800)) * 41 + Math.floor(q.w / 60_000) + 14) * 7 + Math.min(6, q.crashes % 7);
           const h = by.get(k);
-          if (!h || w > h.w) by.set(k, { s: q, path: [...n.path, a], w });
+          if (!h) by.set(k, { s: q, back: n, act: a, w });
+          else if (w > h.w) {
+            h.s = q;
+            h.back = n;
+            h.act = a;
+            h.w = w;
+          } else used--;
         }
       }
       row = [...by.values()].sort((p, q) => q.w - p.w).slice(0, who.beam);
@@ -180,7 +203,7 @@ export function hkFly(seed: number, level: Level, who: HkPlayer, luck = 1, best 
     if (who.steady) {
       let top = -Infinity;
       for (const n of row.slice(0, 24)) {
-        const q = { ...n.s };
+        const q = copyInto(n.s, spare);
         const lean = Math.abs(hkWrap(q.a)) / 10_430;
         const crashes = q.crashes;
         for (let i = 0; i < 26 && !q.ended; i++) hoverSkimAdvance(q, q.vy > 60_000 || Math.abs(hkWrap(q.a)) > 6_000 ? 3 : 0);
@@ -191,7 +214,7 @@ export function hkFly(seed: number, level: Level, who: HkPlayer, luck = 1, best 
         }
       }
     }
-    const path = pick.path;
+    const path = pathOf(pick);
     const n = Math.min(path.length, who.commit) * who.grain;
     const changes: [number, number][] = [];
     for (let i = 0, held = act; i < Math.min(path.length, who.commit); i++) {
@@ -210,14 +233,14 @@ export function hkFly(seed: number, level: Level, who: HkPlayer, luck = 1, best 
   return { state: s, events, checkpoints, states, finish: s.ended === 1 ? hoverSkimTicks(s) / 60 : 999, at90: s.ended === 1 && hoverSkimTicks(s) <= 5_400 ? 1 : (at90 / FP - 60) / (s.course.len - 60) };
 }
 /** The flight as the phone would send it, through the server's own replay. */
-export function hkServer(seed: number, level: Level, best: number, f: HkFlight) {
-  const game = hoverSkimGameFor(level, best);
+export function hkServer(seed: number, level: Level, best: number, f: HkFlight, rev?: number) {
+  const game = hoverSkimGameFor(level, best, rev);
   const raw = encodeHoverSkimRun({ seed, claimedScore: game.score(f.state), events: f.events, endTick: f.state.tick, checkpoints: f.checkpoints });
-  return { raw, result: replayHoverSkimRun(seed, raw, level, best) };
+  return { raw, result: replayHoverSkimRun(seed, raw, level, best, undefined, rev) };
 }
 /** A list of held engines a tick, from a run's events (the witness fixture keeps only the changes). */
-export function hkPlay(seed: number, level: Level, best: number, changes: readonly (readonly [number, number])[]): HkFlight {
-  const game = hoverSkimGameFor(level, best);
+export function hkPlay(seed: number, level: Level, best: number, changes: readonly (readonly [number, number])[], rev?: number): HkFlight {
+  const game = hoverSkimGameFor(level, best, rev);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   const checkpoints: HoverSkimCheckpoint[] = [];

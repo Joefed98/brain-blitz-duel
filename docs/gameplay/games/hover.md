@@ -1,6 +1,6 @@
 # Hover
 
-> Since 31 Dec 2026 rooms deal hoverRev 17, the race in `docs/build-dec-2026/races-final-dec31.md` (`docs/arcade-standard/hover.md` "hoverRev 17"). This page describes hoverRev 16, which stored rounds still replay on.
+> Since 31 Dec 2026 rooms deal the skimming race (hoverRev 17; hoverRev 18 since 2 Jan 2027, with levels that really differ), in `docs/build-dec-2026/races-final-dec31.md` (`docs/arcade-standard/hover.md` "hoverRev 17"). This page describes hoverRev 16, which stored rounds still replay on.
 
 | Type id | Category in the record | Stamps dealt on `main` at 591e720f |
 |---|---|---|

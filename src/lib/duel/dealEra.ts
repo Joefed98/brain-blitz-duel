@@ -512,6 +512,8 @@ export const DEAL_PINS = {
   hoverPreRace: { texts: false },
   /** hover.server.ts: Hover hoverRev 16 (and older, by their own pins), before hoverRev 17's skimming race (31 Dec 2026). */
   hoverPreSkim: { texts: false },
+  /** hover.server.ts: Hover hoverRev 17, before its levels really differed (hoverRev 18, 2 Jan 2027). */
+  hoverPreLevels: { texts: false },
   /**
    * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
