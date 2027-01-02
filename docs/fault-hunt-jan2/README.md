@@ -174,9 +174,10 @@ Failed, and the same on the batch without this work; nothing was changed to hide
 - **arcade-play part 5 of 5**, Hover only: a real fault, in the table for the arcade difficulty session.
 - **arcade-lowend**: its own server has a 4 GB limit and the app now needs nearly 7, so no game loads. Given a bigger one, Tilt, Ink Bridge, Grappler and
   Orbit keep their speed on a slowed phone, but Tilt turns its effects down a level at normal speed. This machine has no graphics card, so see it on a phone.
-- **blockzone-soft**, 1 of 77: it reads a line the batch has since changed.
 - **number-word-review-fixes**, 2 lines: Forage's round end no longer says “1 word” and “2 words”.
 - **wordsmith-levels**: it expects 120 seconds in Nucleus's Easy line, from before the new puzzle levels.
+
+blockzone-soft failed 1 of 77 on a line the batch had since changed; with Joe's yes (2 January) the check reads the new line, and passes.
 
 no-clock-ui passes on a warm server only: its own takes over 90 seconds to make the first deal here. demo-intro's Hanoi, Flail and All-Rounder timed out in
 the whole run and passed alone.
