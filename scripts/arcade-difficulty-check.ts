@@ -6,7 +6,7 @@
  *     exactly the same result, whole;
  *  3. 200 on the dealt deals through the server's own grade: four a level here, every deal of every level with --full.
  *
- *   bun scripts/arcade-difficulty-check.ts [games…] [--full] [--level=hard]
+ *   bun scripts/arcade-difficulty-check.ts [games…] [--full] [--level=hard] [--part=k/n]   (every n-th game from the k-th)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { readdirSync, readFileSync } from "node:fs";
@@ -22,6 +22,11 @@ const FULL = process.argv.includes("--full") || process.env["CHECKS_FULL"] === "
 const QUICK = 4;
 const asked = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const levels = (process.argv.find((a) => a.startsWith("--level="))?.slice(8).split(",") ?? LEVELS) as Level[];
+const [part, parts] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
+if (!(Number.isInteger(part) && Number.isInteger(parts) && part >= 1 && part <= parts)) {
+  console.log("FAIL arcade-difficulty-check: bad --part (expected k/n with 1 <= k <= n)");
+  process.exit(1);
+}
 let checks = 0;
 const failures: string[] = [];
 const ok = (cond: boolean, label: string): void => {
@@ -33,7 +38,7 @@ const dir = new URL("./arcade-difficulty/proofs/", import.meta.url);
 const games = readdirSync(dir).map((f) => f.replace(/\.ts$/, "")).sort();
 const legacy = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/arcade-difficulty-legacy.json.gz", import.meta.url))).toString()) as LegacyRun[];
 
-for (const game of games.filter((g) => !asked.length || asked.includes(g))) {
+for (const game of games.filter((g, i) => (asked.length ? asked.includes(g) : i % parts === part - 1))) {
   const proof = (await import(new URL(`${game}.ts`, dir).href)).proof as Proof;
   const stored = legacy.filter((r) => r.type === game);
   ok(stored.length >= LEVELS.length, `${game}: rounds on the stamp before are stored (${stored.length})`);
