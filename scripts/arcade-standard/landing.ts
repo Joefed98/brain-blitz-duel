@@ -1,6 +1,6 @@
 /**
  * Landing Lights on the arcade scoring standard (docs/arcade-standard/landing.md), born on it at landingRev 1 (Dec 2026);
- * landingRev 2 since 22 Dec 2026 (no landing scores 0, a touched run stays below 200); landingRev 3 since 2 Jan 2027 (the level pace: each level's own goal).
+ * landingRev 2 since 22 Dec 2026 (no landing scores 0, a touched run stays below 200); landingRev 3, then 4, since 2 Jan 2027 (the level pace: each level's own goal).
  * Landings 120 (a straight line on landing points, full at the level's goal; a low-fuel landing counts 2), Survive 50
  * (the share of the 75 s flown without a touch), Clean 30 (less 5 for each close call over 1 s and each diversion). Total 200.
  *
@@ -37,7 +37,7 @@ const coreOnly = (pts: number): LandingState => ({
 export const entry: StdEntry = {
   type: "landing",
   field: "landingRev",
-  rev: 3,
+  rev: 4,
   parts: LL_STD_SPEC.parts,
   spec: LL_STD_SPEC,
   liveSpec: true,
@@ -73,7 +73,7 @@ export const entry: StdEntry = {
   extra(ok) {
     for (const level of LANDING_LEVELS) {
       const p = deal(0, level);
-      ok((p.level ?? "normal") === level && p.landingRev === 3, `landing: ${level} deals landingRev 3 at its level`);
+      ok((p.level ?? "normal") === level && p.landingRev === 4, `landing: ${level} deals landingRev 4 at its level`);
     }
     const s = { ...landingInit("normal", [], 4), acted: 1, tick: LL_RUN_TICKS, landings: [{ id: 0, c: 0, kind: 0, tick: 1, fuel: 0 }], pts: 1 };
     const clean = (close: number, diverts: number) => landingStdParts({ ...s, close, diverts: Array.from({ length: diverts }, (_, i) => ({ id: i, c: 0, kind: 0, tick: 1, x: 0, y: 0, vx: 0, vy: 0 })) }).find((q) => q.key === "clean")!.points;
