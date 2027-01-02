@@ -1,7 +1,8 @@
 /**
  * race-levels-legacy-record: the races of 31 Dec 2026 whose levels were made real on 2 Jan 2027 (Hover hoverRev 17, Vertigo
- * vertigoRev 4), recorded before any of it was written: proved runs, the three computer players and wild thumbs on dealt courses
- * at every level, each with the puzzle, the input log and a hash of everything the server's grade returns.
+ * vertigoRev 4, Downhill downhillRev 5, Swerve swerveRev 7), recorded before any of it was written: proved runs, the three
+ * computer players and wild thumbs on dealt courses at every level, each with the puzzle, the input log and a hash of everything
+ * the server's grade returns.
  * race-levels-legacy-check grades them again on today's code (CLAUDE.md rule 2).
  *
  *   bun scripts/race-levels-legacy-record.ts <type>     writes the game's fixture (refuses to overwrite)

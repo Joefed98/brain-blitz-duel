@@ -39,6 +39,13 @@ hits, the 90 seconds and the scoring are swerveRev 7's. Deal pin `swervePreLevel
 | Expert | good | 146 | 7/20 | 5.2 s | **121** | 0/20 | – |
 | Expert | master | 178 | 20/20 | 12.3 s | **165.5** | 15/20 | 5.6 s |
 
+The ranked review's one-rule players on 16 dealt courses, Easy to Expert (on swerveRev 6, as the review measured them, in brackets): the good player who
+never burns 134, 130, 118, 105 (130, 138, 129, 137), the engine on and the nose on the next ring 80, 87, 82, 71 (108, 94, 110, 102), the engine held
+with no steering 48, 39, 36, 30 (32, 75, 51, 32). On the same courses the good player scores 166, 163, 140, 124.
+
+**Where the levels miss their aim.** A master scores a little more on Normal (198.5) than on Easy (192.5). On Expert the good player does not get home
+on any of the 20 courses, and the master gets home on 15. On Normal the good player who never burns is 33 behind the good player, where 40 was the aim.
+
 Checks: `swerve-levels-check` (each level asks more than the one before, and all of swerve-race-check on swerveRev 8), `arcade-difficulty-check swerve`.
 
 ## swerveRev 7, made readable and tuned again (2 Jan 2027)
