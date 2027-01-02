@@ -11,7 +11,7 @@ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { STORM_THREE_DEAL } from "../src/lib/duel/stormThreeDeal.server";
 import REACTOR_PROOFS from "./fixtures/reactor3-proofs.json";
 import { proofOf } from "./reactor2-lib";
-import type { PuzzleData } from "../src/lib/duel/types";
+import type { PuzzleData, SwervePuzzleData } from "../src/lib/duel/types";
 import { dealLanding } from "../src/lib/arcade/landingDeal";
 import { LANDING_REV } from "../src/lib/arcade/landing";
 import type { LandingPuzzleData } from "../src/lib/duel/landing";
@@ -59,8 +59,18 @@ import { bringdownOracle } from "./bringdown-player";
 import { fragileOracle } from "./fragile-player";
 import { BRINGDOWN_DEAL } from "../src/lib/duel/bringdownDeal.server";
 import { FRAGILE_DEAL } from "../src/lib/duel/fragileDeal.server";
+import { SWERVE_V7_DEAL } from "../src/lib/duel/swerveDealV7.server";
+import { fly } from "./swerve-race/pilot";
+import { PLAYERS } from "./swerve-race/players";
+import { raceAnswer } from "./swerve-race/log";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string; puzzle?: PuzzleData }> = {
+  swerve: () => {
+    const [seed, best] = SWERVE_V7_DEAL.normal[7]!;
+    const flown = fly(seed, "normal", PLAYERS.good, 8);
+    const puzzle = { ...(generatePuzzle("swerve") as SwervePuzzleData), seed, best } as PuzzleData;
+    return { seed, raw: raceAnswer(seed, "normal", best, flown.events), label: "good player", puzzle };
+  },
   storm: () => {
     const seed = STORM_THREE_DEAL[7]!;
     return { seed, raw: stormThreeRun(seed, "normal").raw, label: "oracle run" };

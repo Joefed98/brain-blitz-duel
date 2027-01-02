@@ -616,6 +616,14 @@ export class Driver {
     this.log(`clip "${caption}" ${(clip.ms / 1000).toFixed(1)} s, ${clip.touches.length} touches${this.engine ? `, tick ${start.tick}` : ""}`);
   }
 
+  /** The last clip did not come out as it was meant to: it goes, and the play carries on to the next good moment. */
+  dropClip(): void {
+    this.clips.pop();
+    this.places.pop();
+    this.idle = false;
+    this.log("dropped it");
+  }
+
   /** A second round's kept times, moved to the first's clock (the demo has one epoch). */
   private async shiftBack(state: string): Promise<string> {
     return this.page.evaluate(

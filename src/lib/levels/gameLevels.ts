@@ -77,7 +77,7 @@ import { DIVIDE_LEVELS_V3 } from "@/lib/arcade/divide3Levels";
 import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
-import { SVR_LEVELS } from "@/lib/arcade/swerveRaceLevels";
+import { SVR_LEVELS_7 } from "@/lib/arcade/swerveRaceLevels";
 import { GR_LEVELS } from "@/lib/arcade/grapplerLevels";
 import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
 import { METEOR_RUSH_LEVELS } from "@/lib/arcade/meteorRushTuning";
@@ -1040,9 +1040,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...STAMPEDE_LEVELS.expert } },
     },
   },
-  // Swerve's space race (swerveRev 6, 31 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 6"): the ship's speed, the slots, the
+  // Swerve's space race (swerveRev 7, 2 Jan 2027; docs/arcade-standard/swerve.md "swerveRev 7"): the ship's speed, the slots, the
   // bends, the ridges and how much rock stands in the way, from the race's own table. The older stamps read SV_LEVELS (swerve2.ts).
-  swerve: retroGameLevels(SVR_LEVELS),
+  swerve: retroGameLevels(SVR_LEVELS_7),
   // Home Run (homerunRev 5, the Home Run and Top Bins overhaul, 15 Nov 2026): the innings' pitch speeds, balls in the
   // first 24 pitches, the Contact / Power windows, the PERFECT window, the curveball's bend and the fielders' reach.
   // A mirror of HR_LEVEL_SETTINGS in src/lib/arcade/homerunInnings.ts (the sim reads its own; homerun-innings-check

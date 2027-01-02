@@ -186,7 +186,8 @@ import { flipDealV19 } from "./flipDealV19.server";
 import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
 import { frLevelOf } from "@/lib/arcade/flipRaceLevels";
 import { swerveDealV6 } from "./swerveDealV6.server";
-import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
+import { swerveDealV7 } from "./swerveDealV7.server";
+import { SWERVE_REV_RACE, SWERVE_REV_SIGHT } from "@/lib/arcade/swerveRace";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
@@ -419,8 +420,16 @@ export function generateSwerve(level?: unknown): SwervePuzzleData {
   if (dealPinned("swervePreRace")) return { type: "swerve", seed: swerveDealSeedV5(at, arcadeSeed()), swerveRev: SWERVE_REV_AUTO, ...(at === "normal" ? {} : { level: at }) };
   // swerveRev 6 (31 Dec 2026, docs/arcade-standard/swerve.md "swerveRev 6"): the space race. Its own proved deal
   // (swerveDealV6.server.ts) gives the course and its proved best run, which the time points are measured against.
-  const course = swerveDealV6(at, arcadeSeed());
-  return { type: "swerve", seed: course.seed, swerveRev: SWERVE_REV_RACE, best: course.best, timeLimitMs: SWERVE_RACE_TIME_MS, ...(at === "normal" ? {} : { level: at }) };
+  // swerveRev 7 (2 Jan 2027, docs/arcade-standard/swerve.md "swerveRev 7"): the race made readable and tuned again, from its
+  // own proved deal (swerveDealV7.server.ts).
+  const was = dealPinned("swervePreSight"),
+    course = (was ? swerveDealV6 : swerveDealV7)(at, arcadeSeed());
+  return { type: "swerve", seed: course.seed, swerveRev: was ? SWERVE_REV_RACE : SWERVE_REV_SIGHT, best: course.best, timeLimitMs: SWERVE_RACE_TIME_MS, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for swerveRev 6: deal Swerve's race as it was first built, before swerveRev 7 (returns the previous setting). */
+export function pinSwervePreSight(on: boolean): boolean {
+  return setDealPin("swervePreSight", on);
 }
 
 /** Checks written for swerveRev 5: deal Swerve on the rock field as before the race, swerveRev 6 (returns the previous setting). */

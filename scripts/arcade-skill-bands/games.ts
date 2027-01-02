@@ -80,7 +80,7 @@ import { encodeFlight10Run, replayFlight10Run } from "../../src/lib/duel/flight1
 import { SWERVE_REV_AUTO, SWERVE_REV_COMEBACK, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "../../src/lib/duel/swerve2";
 import { SWERVE_REV_RACE, swerveRaceGame } from "../../src/lib/arcade/swerveRace";
-import { svrLevelOf } from "../../src/lib/arcade/swerveRaceLevels";
+import { svrLevelOf, svrRevOf } from "../../src/lib/arcade/swerveRaceLevels";
 import { PIN_REV } from "../../src/lib/arcade/pinball";
 import { pinballGameForAny, pinCheckpointAny } from "../../src/lib/arcade/pinball4";
 import { encodePinballRun, replayPinballRun } from "../../src/lib/duel/pinball";
@@ -478,7 +478,7 @@ export const GAMES: GameSpec[] = [
     seedFor: plain,
     // swerveRev 6 (31 Dec 2026, the space race) is measured by its own players (scripts/swerve-race/players.ts); a stored round replays here.
     gameFor: () => swerveGame2("normal", SWERVE_REV_AUTO),
-    gameForPuzzle: (p) => (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? swerveRaceGame(svrLevelOf(p.level), p.best ?? 0) as never : swerveGame2(svLevelOf(p.level), p.swerveRev ?? SWERVE_REV_COMEBACK),
+    gameForPuzzle: (p) => (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? swerveRaceGame(svrLevelOf(p.level), p.best ?? 0, svrRevOf(p.swerveRev)) as never : swerveGame2(svLevelOf(p.level), p.swerveRev ?? SWERVE_REV_COMEBACK),
     checkpoint: svCheckpoint,
     encode: (run) => encodeSwerve2Run(run),
     replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_AUTO),
