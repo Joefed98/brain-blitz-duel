@@ -55,7 +55,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // (27 Dec 2026: 3,847 draws took parts 1 to 7 to 41; 104 parts give about 37 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 104 → 120 parts for the Ranked story screens
   // (30 Dec 2026: 4,409 draws took every part to 42–43; 120 parts give about 37 a part), jobs unchanged.
-  "theme-check.tsx": { parts: 120, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 120 → 136 parts for the joined live branch's
+  // screens (2 Jan 2027: 4,891 draws took every part to 40–41; 136 parts give about 36 a part), jobs unchanged.
+  "theme-check.tsx": { parts: 136, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level

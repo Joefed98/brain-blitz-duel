@@ -197,6 +197,7 @@ const BATCH_1: Spec[] = [
   { file: DU, name: "advancePhaseFn", good: { roomId: ROOM, hostNext: false }, fields: { roomId: "text", hostNext: "bool" } },
   { file: DU, name: "submitAnswerFn", good: { ...RR, ...ANSWER }, fields: { ...RRF, ...ANSWER_F } },
   { file: DU, name: "readyUpFn", good: RR, fields: RRF },
+  { file: DU, name: "lobbyReadyFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: DU, name: "continueFn", good: { ...RR, phase: "reveal" }, fields: { ...RRF, phase: "text" } },
   { file: DU, name: "finishNowFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   /* Added with Joe's approval, 6 Dec 2026 (batch: stage 9's room formats, each validated through validate.ts). */
