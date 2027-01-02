@@ -45,7 +45,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   gravity: {"goal":"Tilt the tray until every marble is in its own cup.","how":["Swipe to tilt the tray. Every marble rolls until something stops it.","A marble drops home as it rolls over its own colour’s cup, and then blocks the others.","The striped wall’s middle is a marble’s colour: send that marble home and the wall turns to its dashed outline."]},
   chain: {"goal":"Tap 40 charms in the order shown at the top.","how":["Tap the five charms at the top in order: shape and colour.","Tap again before the ring empties.","When the arrow turns round, follow the row backwards."]},
   nonogram: {"goal":"Fill the squares the numbers describe to reveal the picture.","how":["Each number is a run of filled squares, in order along its row or column, with a gap between runs.","Tap or drag to fill squares; tap again for a ×.","Match every line to finish. The × marks are your notes."]},
-  commonground: {"goal":"Find the one picture both cards share, 22 times.","how":["Tap the picture that is on both cards.","The second card stays and a new one comes in straight away.","A wrong tap locks the cards for 0.8 s."]},
+  commonground: {"goal":"Find the one picture both cards share, 24 times.","how":["Tap the picture that is on both cards.","The second card stays and a new one comes in straight away.","A wrong tap locks the cards for 0.8 s."]},
   pairmatch: {"goal":"Find all fifteen pairs.","how":["Learn the cards, then turn over two that match.","Look for 6 seconds, then the cards turn over and 90 s of play begin.","Tap two cards to turn them over."]},
   flood: {"goal":"Flood the whole board from two corners.","how":["Tap a colour in row A for the top left corner or row B for the bottom right. It takes in touching patches of that colour.","The colour the other corner holds is locked. Change that corner to free it.","When the corners touch, they join, and one row paints the whole flood."]},
   tiles: {"goal":"Swap tiles to rebuild the colour gradient.","how":["Tap a tile, then another, to swap them (or drag one onto the other).","Read the colours: they get lighter or darker, and shift hue, across the board.","A tile in its right place locks (dotted), as the four corners are."]},
@@ -163,8 +163,8 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
   },
   numhunt: {
     easy: {"goal":"Tap all 16 numbers from lowest to highest.","how":["Tap the lowest number left.","Keep going until every number is gold.","Wrong taps cost accuracy points; play carries on."]},
-    hard: {"goal":"Tap all 32 numbers from lowest to highest in 42 s.","how":["Tap the lowest number left.","Keep going until every number is gold.","In a lit row, every number not yet gold slides one place along the arrows when the dial runs out."]},
-    expert: {"goal":"Highest to Lowest: tap all 40 numbers in 55 s, largest first.","how":["Tap the highest number left.","Keep going until every number is gold.","In a lit row, every number not yet gold slides one place along the arrows when the dial runs out."]},
+    hard: {"goal":"Tap all 32 numbers from lowest to highest in 45 s.","how":["Tap the lowest number left.","Keep going until every number is gold.","In a lit row, every number not yet gold slides one place along the arrows when the dial runs out."]},
+    expert: {"goal":"Highest to Lowest: tap all 40 numbers in 62 s, largest first.","how":["Tap the highest number left.","Keep going until every number is gold.","In a lit row, every number not yet gold slides one place along the arrows when the dial runs out."]},
   },
   sprint: {
     easy: {"goal":"Run 100 metres over five hurdles, fast.","how":["Tap left, right, left, right. A steady beat beats mashing.","Swipe up in the gold strip before each hurdle to clear it.","Swipe down in the last metre to dip at the line."]},
@@ -179,7 +179,7 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     expert: {"goal":"Hit all eight targets exactly.","how":["Tap falling tiles to apply them to the total.","×2, ÷2, ÷3 and −N change the total.","Overshoot and the total drops to 0."]},
   },
   clayshoot: {
-    easy: {"goal":"Shoot all 20 clays. Miss the birds.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Marks at the sides show the next clays: one mark for each. Keep two shells for a pair."]},
+    easy: {"goal":"Shoot all 12 clays. Miss the birds.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Marks at the sides show the next clays: one mark for each. Keep two shells for a pair."]},
     hard: {"goal":"Shoot all 30 clays. Miss the birds.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Marks at the sides show where the next pair comes from. Reload in time to have both shells."]},
     expert: {"goal":"Shoot all 36 clays. Miss the birds.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Marks at the sides show the next clays: one mark for each."]},
   },

@@ -120,7 +120,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Changed with Joe's approval, 13 Nov 2026: Minefield deals minesRev 2 (a Logic game with 20 mines).
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Hard): the live stamp is minesRev 3.
   // 22 Dec 2026 (docs/gameplay/games/minesweeper.md): the accuracy score, minesRev 9 at Normal.
-  { type: "minesweeper", field: "minesRev", rev: 9, batch: "Cards & Board" },
+  // 2 Jan 2027: the blast, minesRev 13 at Normal (a mine locks the board for 3 s and costs 15).
+  { type: "minesweeper", field: "minesRev", rev: 13, batch: "Cards & Board" },
   { type: "mahjong", field: "mahjongRev", rev: 7, batch: "Cards & Board" }, // Changed 26 Dec 2026 (routine consequence of mahjongRev 7): 6 → 7. Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongRev 4
   // The Sports group (30 Oct 2026): new games born on the standard (rev 1).
   // Home Run deals homerunRev 4 since 3 Nov 2026 (pick your spot: a spot, a tap, fielders; four parts).
@@ -234,7 +235,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1; landingRev 2 (22 Dec 2026).
   { type: "landing", field: "landingRev", rev: 2, batch: "Attention" },
   // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the standard at revision 1.
-  { type: "fragile", field: "fragileRev", rev: 2, batch: "Speed" },
+  { type: "fragile", field: "fragileRev", rev: 3, batch: "Speed" },
   { type: "bringdown", field: "bringdownRev", rev: 2, batch: "Strategy" },
   // One Match and Tight Fit (27 Dec 2026, two new puzzle-category games on the arcade engine): born on the standard.
   { type: "onematch", field: "oneMatchRev", rev: 2, batch: "Logic" },

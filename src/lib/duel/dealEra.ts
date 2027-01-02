@@ -574,6 +574,8 @@ export const DEAL_PINS = {
   senderPreVolley: { texts: true },
   /** flail.server.ts: Flail flailRev 2 (the ball swung on its chain), before flailRev 3's throw and call (1 Jan 2027). Checks written for that stamp pin it. */
   flailPreThrow: { texts: false },
+  /** levelPace.ts: every live puzzle's clock, full-speed time and level boards before the level pace (2 Jan 2027). Checks written for the stamps before pin it. */
+  preLevelPace: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

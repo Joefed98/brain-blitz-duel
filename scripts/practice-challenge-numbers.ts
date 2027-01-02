@@ -13,6 +13,7 @@
  * generated from those constants). A retune that moves a number fails here.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { PAST_LEVELS } from "../src/lib/arcade/pastlivesLevels";
 import { curlStonesFor, CURLING_REV, CURLING_REV_V7 } from "../src/lib/arcade/curling";
 import { MAHJONG_STD_SPEC, MAHJONG_TWO_SECONDS } from "../src/lib/arcade/mahjong";
@@ -181,7 +182,7 @@ function expectations(): Record<string, Expect> {
     // pairRev 6 (22 Dec 2026): no gold pair and no streak points; the memory points of 20, less 2 a mistake.
     "pairmatch.golden-couple": { say: [[2, 2]], th: [[16, PAIR_PLAY_STD.accuracy - 2 * PAIR_PLAY_STD.perMistake]] },
     "pairmatch.total-recall": { th: [[20, PAIR_PLAY_STD.accuracy]] },
-    "pairmatch.speed-dating": { say: [[15, helpCount("pairmatch", "pairs")], [56, PAIR_PLAY_LEVELS.normal.fullByS + PAIR_PLAY_LEVELS.normal.previewMs / 1000]] },
+    "pairmatch.speed-dating": { say: [[15, helpCount("pairmatch", "pairs")], [32, LEVEL_PACE.pairmatch!.normal.fullByS]] },
     "laser.one-shot": { say: [[6, helpCount("laser", "gems")]], th: [[1, 1]] },
     "laser.hall-of-mirrors": { say: [[6, helpCount("laser", "gems")]], th: [[20, Number(/Mirrors:[^.]*up to (\d+)/.exec(help("laser"))?.[1])], [1, 1]] },
     "laser.speed-of-light": { say: [[6, helpCount("laser", "gems")]] },
@@ -312,7 +313,8 @@ function expectations(): Record<string, Expect> {
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Joe, 16 Nov 2026: Normal (minesRev 3) keeps 37 s too, so the number is unchanged.
-    "minesweeper.sweep": { say: [[37, withinS("minesweeper", "Speed")]] },
+    // 2 Jan 2027: the blast (minesRev 13) is full by 29 s.
+    "minesweeper.sweep": { say: [[29, withinS("minesweeper", "Speed")]] },
     "pyramid.paired-up": { say: [[10, of("pyramid", "Pyramid pairs")], [2, 2]] },
     "pyramid.unlucky-for-some": { say: [[22, withinS("pyramid", "Speed")]] }, // Changed with Joe's approval, 23 Nov 2026 (D6: Thirteen pyramidRev 4, speed full by 22 s)
     "tripeaks.peak-bagger": { say: [[3, 3]] },

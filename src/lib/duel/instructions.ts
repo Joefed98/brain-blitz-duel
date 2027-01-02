@@ -1,3 +1,5 @@
+import { levelPaceLive } from "./levelPace";
+import { withPaceHelp } from "./levelPaceText";
 import { FR_RUN } from "@/lib/arcade/flipRace";
 import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { speedPreRedesignPinned } from "./speedRedesign";
@@ -36,7 +38,7 @@ import { CODEWORD_OVERHAUL_HELP, LOOKOUT_OVERHAUL_HELP, STD_ROUNDABOUT, STD_STRI
 import { wordOverhaulDealt } from "./wordOverhaul";
 import { wordNov7Dealt } from "./wordNov7";
 import { preStandardPinned } from "./standard/stamps";
-import { MINES_HIT_COST } from "@/lib/arcade/minesweeper";
+import { MINES_BLAST_COST, MINES_HIT_COST } from "@/lib/arcade/minesweeper";
 import { MAHJONG_SHUFFLE_COST } from "@/lib/arcade/mahjong";
 import { puzzleNotesDealt } from "./puzzleNotes";
 import { PAR_MOVES_MAZE_HELP, STANDARD_ATTENTION_HELP } from "./standard/attentionTexts";
@@ -1403,7 +1405,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "One board for everyone,", detail: "on Normal 16 mines on 10 × 16, 90 seconds.", helpOnly: true },
         { action: "Levels:", detail: "Easy is 8 × 12 with 9 mines; Hard 26 mines, 90 seconds; Expert 40 mines on the same 10 × 16 with a small opening, 105 seconds. Never a guess on any level.", helpOnly: true },
       ],
-      score: liveStdHelp("minesweeper", `Each mine hit costs ${MINES_HIT_COST}.`),
+      score: liveStdHelp("minesweeper", `Each mine hit costs ${levelPaceLive() ? MINES_BLAST_COST : MINES_HIT_COST}.`),
     },
     // mahjongRev 7 (26 Dec 2026, docs/arcade-standard/mahjong.md): 24 pairs round two bridges in 75 s.
     mahjong: !(["arcadePreB", "mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
@@ -3564,7 +3566,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
  * game's round maximum (roundMax.ts), so the "?" help states a raised game's own top.
  */
 export const PUZZLE_INSTRUCTIONS: Record<PuzzleType, PuzzleInstructions> = liveRecord(() => {
-  const templates = withLogicDec22Help(instructionTemplates());
+  const templates = withPaceHelp(withLogicDec22Help(instructionTemplates()));
   for (const type of Object.keys(templates) as PuzzleType[]) templates[type].score = fillMax(templates[type].score, type);
   return templates;
 });

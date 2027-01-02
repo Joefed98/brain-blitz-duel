@@ -4,6 +4,7 @@
  * and Heave. The server's grader (pattern.server.ts) scores with them and the help and intro texts
  * (patternText.ts) quote them, so the two never drift. Shared, pure.
  */
+import { paceFullByS } from "../levelPace";
 import type { PuzzleType } from "../types";
 import { blockLevelFullByS } from "../blockParty";
 import { pushLevelFullByS } from "../pushLevels";
@@ -44,6 +45,8 @@ export const LASER_REV_LEVELS = 4;
 export const LASER_REV4_FULL_BY_S = 30;
 
 export function laserFullByS(puzzle: { laserRev?: number; level?: unknown }): number {
+  const pace = paceFullByS(puzzle);
+  if (pace !== null) return pace;
   if ((puzzle.laserRev ?? 0) < LASER_REV_LEVELS) return PATTERN_STD.laser.fullByS;
   // A level round: its stamped time (D4, 22 Nov 2026), else the time its level had when it was dealt (plLevelSpeed.ts).
   return patternLevelFullByS("laser", puzzle) ?? LASER_REV4_FULL_BY_S;

@@ -19,6 +19,7 @@
  * Scoring, the puzzle standard: a closed loop is 150 + length (25, full at the best loop's length, 0 at 10 % over) +
  * speed (25, full by 30 s, 0 at the buzzer). Not closed: up to 120 by the share of legs drawn (legs ÷ towns).
  */
+import { paceFullByS } from "./levelPace";
 import { roomFor } from "./longRound";
 import { saltSeed, seededRng } from "./seededRng";
 import { STANDARD_MAX, speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./standard/shape";
@@ -493,7 +494,7 @@ export function scoreRoundTrip(p: RoundTripPuzzleData, r: RoundTripReplay): Roun
     const lenKm = loopLengthKm(C, r.order);
     const length = roundTripLengthPoints(lenKm, p.bestKm);
     const limit = p.timeLimitMs;
-    const speed = speedPoints(ROUND_TRIP_SPEED_MAX, limit - r.closedAt, limit, ROUND_TRIP_FULL_BY_MS);
+    const speed = speedPoints(ROUND_TRIP_SPEED_MAX, limit - r.closedAt, limit, (paceFullByS(p) ?? ROUND_TRIP_FULL_BY_MS / 1000) * 1000);
     const s = standardFinish({ speed, bonus: length, measure: "length" });
     return { ...s, score: Math.min(STANDARD_MAX, s.score), closed: true, lenKm, over: lenKm / p.bestKm - 1, legs, speed: s.parts.speed ?? 0, length: s.parts.efficiency ?? 0 };
   }

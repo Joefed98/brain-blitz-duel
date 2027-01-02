@@ -14,6 +14,7 @@
  * Not yet registered (no PuzzleType): the second half adds `QueensPuzzleData` to types.ts's union, the registry,
  * catalogue, names, levels and identity. Until then the type lives here.
  */
+import { levelPaceLive } from "./levelPace";
 
 /** The rules stamp: 1, the first rules, on the scoring standard. */
 export const QUEENS_REV = 1;
@@ -47,6 +48,21 @@ export const QUEENS_LEVEL_RULES: Readonly<Record<QueensLevel, QueensLevelRule>> 
   // 120 s, not the review's 150 s: no game at any level runs over 120 s (difficulty-check; 17 Dec 2026, for Joe to confirm).
   expert: { size: 10, perLine: 2, timeLimitMs: 120_000, fullByS: 90, eliminations: [0, 90] },
 };
+
+/**
+ * The levels rooms deal now (2 Jan 2027, with the level pace, `paceRev`): Hard's 9 × 9 took a good player over two minutes and
+ * nobody, a master included, finished Expert's 10 × 10 inside its clock. Hard is 8 × 8;
+ * Expert keeps two crowns in every line on an 8 × 8 (16 crowns, not 20). The clocks are levelPace.data.ts's. A stored round
+ * carries its own size, and its bank for Expert is queensPaceBank.server.ts.
+ */
+export const QUEENS_PACE_RULES: Readonly<Record<QueensLevel, QueensLevelRule>> = {
+  easy: QUEENS_LEVEL_RULES.easy,
+  normal: QUEENS_LEVEL_RULES.normal,
+  hard: { ...QUEENS_LEVEL_RULES.hard, size: 8, eliminations: [0, 5] },
+  expert: { ...QUEENS_LEVEL_RULES.expert, size: 8, eliminations: [0, 8] },
+};
+/** The level rules a new deal reads: an older era pinned reads its own. */
+export const queensRulesNow = (): Readonly<Record<QueensLevel, QueensLevelRule>> => (levelPaceLive() ? QUEENS_PACE_RULES : QUEENS_LEVEL_RULES);
 
 export interface QueensPuzzleData {
   type: "queens";

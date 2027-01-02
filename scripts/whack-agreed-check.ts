@@ -21,7 +21,7 @@ import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { encodeWhackRun } from "../src/lib/duel/whack";
 import { WHACK_PACE, WHACK_PROVED_SEED, whackRoute } from "../src/lib/duel/whackDeal.server";
-import { BONK_LEVELS } from "../src/lib/levels/speedLevels";
+import { BONK_PACE_LEVELS } from "../src/lib/levels/speedLevels";
 import {
   whackAgreedScore, whackCheckpoint, whackGameFor, whackHolesOf, whackRule, whackWarning,
   WHACK_AGREED, WHACK_BOMB, WHACK_CHECKPOINT_INTERVAL, WHACK_INPUT_TAP, WHACK_RUN_TICKS, WHACK_STATUS_HIT, WHACK_STATUS_UP, WHACK_STATUS_WRONG, type WhackState,
@@ -185,11 +185,11 @@ for (const level of ["easy", "normal", "hard", "expert"] as Lv[]) {
   }
   ok(full === SEEDS, `${level}: every deal reaches 200`);
   ok(level === "easy" ? across === 0 : across / SEEDS >= 3 && late / SEEDS >= 2, `${level}: ${(across / SEEDS).toFixed(1)} gophers a run up across a switch`);
-  const pct = level === "normal" ? 10 : BONK_LEVELS[level].hedgehogPct;
+  const pct = level === "normal" ? 10 : BONK_PACE_LEVELS[level].hedgehogPct;
   ok(Math.abs((100 * hogs) / pops - pct) < 3, `${level}: ${((100 * hogs) / pops).toFixed(0)} % hedgehogs (${pct} %)`);
   ok(level !== "normal" || fewest >= 60, `normal: Combo king's 60 can be reached on every deal (${fewest} at least)`);
   ok(level !== "expert" || together / SEEDS >= 30, `expert: two targets at once for much of the run (${together / SEEDS} of 360 looks)`);
-  ok(whackRoute(WHACK_PROVED_SEED[level], level === "normal" ? null : (BONK_LEVELS[level] as never)).score === 200, `${level}: the last-resort seed is proved`);
+  ok(whackRoute(WHACK_PROVED_SEED[level], level === "normal" ? null : (BONK_PACE_LEVELS[level] as never)).score === 200, `${level}: the last-resort seed is proved`);
   console.log(`  ${level}: ${full} of ${SEEDS} deals reach 200 (${seeds.size} different; ${(across / SEEDS).toFixed(1)} gophers up across a switch, ${(late / SEEDS).toFixed(1)} of them to wait for; ${fewest} targets at least)`);
 }
 

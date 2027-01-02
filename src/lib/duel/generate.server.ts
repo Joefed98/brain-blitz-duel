@@ -104,6 +104,8 @@ import { generateLaser } from "./laser.server";
 import { generateTower } from "./tower.server";
 import { dealTowerScatter } from "./towerScatter.server";
 import { levelSettings, towerSettingsFor, type SudokuLevel, type SafeLevel, type NonoLevel, type FloodLevel, type TubesLevel } from "./logicLevels";
+import { levelPaceLive } from "./levelPace";
+import { logicDec22Live } from "./logicDec22/live";
 import { dealFloodLevel, dealSafeLevel, dealSudokuLevel, dealTubesLevel } from "./logicLevelBanks.server";
 import { generateMaze } from "./maze.server";
 import { generateTubes } from "./tubes.server";
@@ -229,6 +231,7 @@ import { dealLogicDec22 } from "./logicDec22/deal.server";
 import { dealPuzzlesB } from "./puzzlesB.server";
 import { generateRummy } from "./rummy";
 import { NORMAL, stampLevel, type Level } from "@/lib/levels/levels";
+import { dealLevelPace } from "./levelPace";
 import { gameLevelSettings, resolveLevel } from "@/lib/levels/gameLevels";
 import { PL_LEVEL_SPEED_GAMES, settingsFullByS, storedLevelFullByS } from "./standard/plLevelSpeed";
 import { dealWordLevel } from "./wordLevels.server";
@@ -375,7 +378,8 @@ function dealLive(type: PuzzleType, requested: GenerateContext): PuzzleData {
   // Levels (phase 2 step 4): the level the game is played at; Normal deals exactly as before levels (no field).
   const level = resolveLevel(type, requested.level);
   const context: GenerateContext = level === NORMAL ? withoutLevel(requested) : { ...requested, level };
-  return stampNoRun(stampLevel(dealAtLevel(type, context), level));
+  // The level's own clock and full-speed time (2 Jan 2027, levelPace.ts), on the finished deal.
+  return stampNoRun(dealLevelPace(stampLevel(dealAtLevel(type, context), level), level));
 }
 
 function withoutLevel(context: GenerateContext): GenerateContext {
@@ -500,6 +504,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "chain") return generateChain();
   if (type === "nonogram") {
     const lv = levelSettings<NonoLevel>("nonogram", context.level);
+    // A drawn picture replaces this grid (logicDec22/mosaic.server.ts), so since the level pace only Easy's quick one is made:
+    // Expert's took up to seconds, and now and then found none at all.
+    if (levelPaceLive() && logicDec22Live()) return generateNonogramLevel(gameLevelSettings("nonogram", "easy") as NonoLevel);
     return lv ? generateNonogramLevel(lv) : generateNonogram();
   }
   if (type === "pairmatch") return generatePairMatch();

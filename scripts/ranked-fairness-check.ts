@@ -18,6 +18,7 @@
  */
 import { installServerFnPlugin, postgresBin, SERVICE_KEY, ANON_KEY, callServerFn as call, startLocalDb, startRestServer, userToken, type LocalDb, type RestServer } from "./server-fn-harness";
 import { phoneToken, ratedPhones } from "./rated-phones";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { roomTimeoutMs } from "../src/lib/duel/roomClose";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
@@ -619,7 +620,9 @@ async function matches(db: LocalDb): Promise<void> {
       const { size } = logicDec22Entry(base, "normal", 0);
       return Array.from({ length: size }, (_, i) => logicDec22Entry(base, "normal", i).puzzle);
     };
-    const mosaics = all("nonogram");
+    // 2 Jan 2027: rooms deal Mosaic from a few thousand pictures; the 16 before it are a bank small enough to meet whole.
+    const before = <T,>(fn: () => T): T => withDealOptions({ pins: ["preLevelPace"] }, fn);
+    const mosaics = before(() => all("nonogram"));
     const pictures = new Set(mosaics.map((p) => (p as { picture?: string }).picture));
     check(mosaics.length > pictures.size && new Set(keys(mosaics)).size === pictures.size, `seen: a mirrored Mosaic is the same picture (${mosaics.length} ways, ${pictures.size} pictures, ${new Set(keys(mosaics)).size} boards)`);
 
@@ -641,7 +644,7 @@ async function matches(db: LocalDb): Promise<void> {
     practised(c, mosaics);
     const seen = await seenContent(admin, [c], ["nonogram"]);
     const oldest = [...seen].sort((x, y) => y[1] - x[1])[0]![0];
-    const draws = Array.from({ length: 8 }, (_, i) => unseenRounds([mosaics[i]!], seen, 77 + i, (t, s) => dealOne(t, { bankSeed: s }))[0]!);
+    const draws = Array.from({ length: 8 }, (_, i) => unseenRounds([mosaics[i]!], seen, 77 + i, (t, s) => before(() => dealOne(t, { bankSeed: s })))[0]!);
     check(seen.size === pictures.size && draws.filter((p) => contentKey(p) === oldest).length >= 6, `seen: with every picture met, the one met longest ago comes back (${draws.map((p) => (p as { picture?: string }).picture).join()})`);
 
     // Every mode counts: a room they sat in, Play again's game before it, and a Daily.

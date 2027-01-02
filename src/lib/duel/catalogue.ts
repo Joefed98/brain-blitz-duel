@@ -9,6 +9,7 @@
  *
  * Never import `registry.ts` from code the phone loads: it pulls in every game.
  */
+import { LEVEL_PACE } from "./levelPace.data";
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { RANKED_ROSTER } from "./rankedRoster";
@@ -315,7 +316,9 @@ export function typeTimeLimitMs(type: PuzzleType): number {
  * page) read `shownTimeLimitMs` so they show the clock players actually get. Bug and sound fixes, 15 Nov 2026
  * (review docs/design/game-reviews/); clock-display-check deals each game and fails if this map drifts.
  */
-export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
+const OWN_DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
+  // Minefield's minesRev 13 (the blast, 2 Jan 2027) deals Normal on a 70 s run.
+  minesweeper: 73_000,
   // "Game changes, Puzzles A" (26 Dec 2026, puzzlesA.ts): each game's shorter Normal clock.
   numhunt: 45_000,
   cups: 74_000,
@@ -352,6 +355,13 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Vertigo's vertigoRev 4 (the rolling race, 31 Dec 2026) deals every level on a 90 s run.
   vertigo: VERTIGO4_TIME_MS,
 };
+
+/** What is dealt: the level pace's Normal clock for every puzzle on it (levelPace.data.ts, 2 Jan 2027), else the list above. */
+export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = Object.fromEntries(
+  Object.entries({ ...OWN_DEALT_CLOCK_MS, ...Object.fromEntries(Object.entries(LEVEL_PACE).map(([type, p]) => [type, p.normal.timeS * 1000])) }).filter(
+    ([type, ms]) => ms !== typeTimeLimitMs(type as PuzzleType),
+  ),
+);
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */
 export function shownTimeLimitMs(type: PuzzleType): number {

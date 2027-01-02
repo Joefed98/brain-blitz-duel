@@ -44,7 +44,8 @@
  *   bun scripts/practice-goals-check.ts
  */
 import { BALLTRACK_AGREED } from "../src/lib/duel/agreed/ballTrack";
-import { FLOOD_AGREED } from "../src/lib/duel/agreed/flood";
+import { FLOOD_PLAN } from "../src/lib/duel/agreed/flood";
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { POTIONS_AGREED } from "../src/lib/duel/agreed/potions";
 import { REGIONS_AGREED } from "../src/lib/duel/agreed/regions";
 import { TOWER_AGREED } from "../src/lib/duel/agreed/tower";
@@ -178,7 +179,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   tiles: { speed: PATTERN_STD.tiles.speed, fullByS: PATTERN_STD.tiles.fullByS, bonus: PATTERN_STD.tiles.par ?? -1 },
   lightsout: LOGIC_STANDARD.lightsout,
   sudoku: LOGIC_STANDARD.sudoku,
-  flood: { speed: FLOOD_AGREED.speed, fullByS: FLOOD_AGREED.levels.normal.fullByS, bonus: FLOOD_AGREED.par }, // floodRev 4 (22 Dec 2026)
+  flood: { speed: FLOOD_PLAN.speed, fullByS: LEVEL_PACE.flood!.normal.fullByS, bonus: FLOOD_PLAN.par }, // floodRev 5 (2 Jan 2027)
   tower: { speed: TOWER_AGREED.speed, fullByS: TOWER_AGREED.fullByS.normal, bonus: TOWER_AGREED.moves }, // towerRev 3 (22 Dec 2026)
   safe: LOGIC_STANDARD.safe,
   codeword: { speed: STD_CRYPTOGRID.speed, fullByS: STD_CRYPTOGRID.fullByS, bonus: STD_CRYPTOGRID.clean },
@@ -255,7 +256,8 @@ for (const c of PRACTICE_CHALLENGES) {
     check(Boolean(STANDARD_GAMES[c.type]), `${c.id}: graded on the puzzle scoring standard`);
     if (rule && g.kind === "bonus") check(g.max === rule.bonus && g.max > 0, `${c.id}: bonus ${g.max} is the rule's ${rule.bonus}`);
     // Changed with Joe's approval, 22 Nov 2026: a Hard or Expert goal of the D4 games quotes its level's own speed line (stamped on the deal).
-    const fullBy = (c.type === "pipes" && c.level !== "classic" ? PIPES_AUTO_LEVELS[c.level].fullByS : c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
+    // Changed 2 Jan 2027 (the level pace, paceRev 1): a paced game's goal quotes its level's full-speed time (levelPace.data.ts).
+    const fullBy = LEVEL_PACE[c.type]?.[c.level === "classic" ? "normal" : c.level].fullByS ?? (c.type === "pipes" && c.level !== "classic" ? PIPES_AUTO_LEVELS[c.level].fullByS : c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
     if (rule && g.kind === "speed") check(g.max === rule.speed && g.withinS === fullBy && c.text.includes(`${fullBy} s`), `${c.id}: speed ${g.max} within ${g.withinS} s is the rule's ${rule.speed} by ${fullBy} s`); // Changed with Joe's approval, 22 Nov 2026
     if (rule) check(rule.speed + rule.bonus <= 50, `${c.id}: speed and bonus both fit a finish's 50 (standardFinish never trims either)`);
   } else if (g.kind === "score") {

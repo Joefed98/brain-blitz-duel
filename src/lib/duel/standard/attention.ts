@@ -4,6 +4,7 @@
  * lines read them, the server grades with them in attention.server.ts, the help texts quote them in
  * attentionTexts.ts). Mixed Signals scores inside its sim (src/lib/arcade/colourClash.ts, clashRev 10). Pure.
  */
+import { paceFullByS } from "../levelPace";
 import type { AscendOutcome } from "../tapLog";
 import type { ChainPuzzleData, MazePuzzleData, NumberHuntPuzzleData, PairPuzzleData, PuzzleData, SpotPuzzleData, SymbolScanPuzzleData, CountUpPuzzleData } from "../types";
 import { usesStandard } from "./stamps";
@@ -93,6 +94,8 @@ export function chainAccuracyPoints(breaks: number): number {
 
 /** The full-by a stored Chain puzzle's speed is measured to: a D3 level deal's own, chainDepthRev 4's, else 30 s. */
 export function chainFullByS(p: ChainPuzzleData | null | undefined): number {
+  const pace = paceFullByS(p);
+  if (pace !== null) return pace;
   const own = (p?.chainLevel as { fullByS?: unknown } | undefined)?.fullByS;
   if (typeof own === "number" && own > 0) return own;
   return (p?.chainDepthRev ?? 0) >= CHAIN_DEPTH_REV_D3 ? CHAIN_V4_FULL_BY_S : CHAIN_STD.fullByS;

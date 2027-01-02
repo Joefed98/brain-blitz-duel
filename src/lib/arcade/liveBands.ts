@@ -25,7 +25,7 @@ import { WAV_REV_STRICT } from "./wavefront";
 import { FLEET_STD, WAV_REV_FLEET, WAV_V19_BAND_CURVE } from "./wavefrontFleet";
 import { CROSS_REV_STRICT } from "./cross";
 import { CROSS_REV_TIMETABLE, CROSS_TIMETABLE_STD, CROSS_V19_BAND_CURVE } from "./crossCargo";
-import { MINES_REV_NORMAL_ACC, MINES_STD_SPEC_ACC, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
+import { MINES_REV_NORMAL_BLAST, MINES_STD_SPEC_ACC, MINES_STD_SPEC_BLAST, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
 import { MAHJONG_BRIDGE_SPEC, MAHJONG_REV_TWO, MAHJONG_TURTLE_SPEC, MAHJONG_TWO_CURVE, MAHJONG_TWO_SPEC } from "./mahjong";
 import { RALLY_REV_STRICT } from "./rally";
 import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rallyAttack";
@@ -62,6 +62,7 @@ import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
 import { RACING_REV_DEALT, RACING_V6_STD_SPEC } from "./racing";
 import { dealPinned } from "../duel/dealEra";
+import { levelPaceLive } from "@/lib/duel/levelPace";
 import { logicDec22Live } from "../duel/logicDec22/live";
 import { FC_STD_SPEC_V6, FC_STD_SPEC, FC_REV_COSTS, FC_STD_SPEC_V8 } from "./cards/freecell";
 import { TP_OC_STD_SPEC, TP_STOCK_SPEC, SUMMIT_BAND_CURVE, SUMMIT_STD_SPEC, TP_REV_PARK } from "./cards/tripeaks";
@@ -87,7 +88,7 @@ import { SVR_BAND_CURVE, SVR_STD_SPEC, SWERVE_REV_RACE } from "./swerveRace";
 import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { BRINGDOWN_REV_TOUCH, BRINGDOWN2_STD_SPEC } from "./bringdown";
-import { FRAGILE_REV_TOUCH, FRAGILE2_STD_SPEC } from "./fragile";
+import { FRAGILE_REV_PACE, FRAGILE3_STD_SPEC } from "./fragile";
 import { PAST_REV, PAST_STD_SPEC } from "./pastlives";
 import { SENDER_REV } from "./sender";
 import { VOLLEY_STD_SPEC } from "./senderVolley";
@@ -271,8 +272,9 @@ export const LIVE_BANDS = {
   // minesRev 2 (13 Nov 2026): 20 mines, the same straight core line.
   // minesRev 9 (22 Dec 2026): Normal on the accuracy score, minesRev 3's board (the curve is
   // display only: uncleared, the share pays up to 120).
+  // minesRev 13 (2 Jan 2027): the blast, a mine locks the board for 3 s and costs 15 points.
   // minesRev 3 (15 Nov 2026, the Logic overhaul's levels): the gentler Normal, 16 mines; today's minesRev 2 is Hard.
-  minesweeper: { field: "minesRev", rev: MINES_REV_NORMAL_ACC, curve: MINES_V1_BAND_CURVE, std: MINES_STD_SPEC_ACC, born: true },
+  minesweeper: { field: "minesRev", rev: MINES_REV_NORMAL_BLAST, curve: MINES_V1_BAND_CURVE, std: MINES_STD_SPEC_BLAST, born: true },
   // mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026): mahjongRev 2's play and lines, one seeded 8 s window of double pairs.
   // mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): pairs 160, speed 40; no Shuffle, no Overcharge.
   // mahjongRev 7 (26 Dec 2026): 24 pairs round two bridges in 75 s; pairs 144, speed 56.
@@ -373,7 +375,7 @@ export const LIVE_BANDS = {
   touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
   // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the arcade scoring standard at revision 1; revision 2
   // (30 Dec 2026) reads a touch more kindly and pays the same parts.
-  fragile: { field: "fragileRev", rev: FRAGILE_REV_TOUCH, curve: stdCoreCurve(FRAGILE2_STD_SPEC), std: FRAGILE2_STD_SPEC, born: true },
+  fragile: { field: "fragileRev", rev: FRAGILE_REV_PACE, curve: stdCoreCurve(FRAGILE3_STD_SPEC), std: FRAGILE3_STD_SPEC, born: true },
   bringdown: { field: "bringdownRev", rev: BRINGDOWN_REV_TOUCH, curve: stdCoreCurve(BRINGDOWN2_STD_SPEC), std: BRINGDOWN2_STD_SPEC, born: true },
   // Past Lives (Action, 27 Dec 2026): born on the arcade scoring standard at pastRev 1; pastRev 2 (30 Dec 2026) pays the same (cells 150, shields 20, speed 30).
   pastlives: { field: "pastRev", rev: PAST_REV, curve: stdCoreCurve(PAST_STD_SPEC), std: PAST_STD_SPEC, born: true },
@@ -439,6 +441,7 @@ export function liveStdHelp(game: LiveBandGame, lead = ""): string {
   if (game === "freecell" && dealPinned("freecellPreCosts")) return stdHelp(FC_STD_SPEC, lead);
   if (game === "tripeaks" && (dealPinned("tripeaksPreTable") || dealPinned("tripeaksPreOvercharge"))) return stdHelp(TP_OC_STD_SPEC, lead);
   if (game === "minesweeper" && !logicDec22Live()) return stdHelp(MINES_STD_SPEC_V3, lead);
+  if (game === "minesweeper" && !levelPaceLive()) return stdHelp(MINES_STD_SPEC_ACC, lead);
   if (game === "tripeaks" && dealPinned("tripeaksPrePark")) return stdHelp(TP_STOCK_SPEC, lead);
   if (game === "mahjong" && dealPinned("mahjongPreBridges")) return stdHelp(MAHJONG_TURTLE_SPEC, lead);
   if (game === "mahjong" && dealPinned("arcadePreB")) return stdHelp(MAHJONG_BRIDGE_SPEC, lead);
