@@ -149,7 +149,10 @@ export class TrackRider {
   }
   /** `a` the crank, `roll` the wheels (radians); `up` 0…1 out of the saddle; `end` 0…1 sat up, or arms wide. */
   pose(a: number, roll: number, up: number, end = 0, wide = false): void {
-    let p = mixPose(ridePose(a, "drops"), ridePose(a, "sprint"), up);
+    // Only build both skeleton poses while the rider is getting out of the saddle.
+    let p = up <= 0 ? ridePose(a, "drops")
+      : up >= 1 ? ridePose(a, "sprint")
+      : mixPose(ridePose(a, "drops"), ridePose(a, "sprint"), up);
     if (end > 0) p = mixPose(p, ridePose(a, wide ? "aloft" : "sit"), end);
     // The shoulders work with the pedals, harder out of the saddle.
     const sway = Math.sin(a) * (0.012 + 0.03 * up) * (1 - end);

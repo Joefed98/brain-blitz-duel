@@ -23,7 +23,14 @@ The repeat at 390 reached the results screen while collecting software-rendered 
 
 ## Paired repeat
 
-Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The earlier samples above include varying worker load.
 
 - Normal 375 × 667 — Median 133.4 → 166.6, mean 146.4 → 168.1, p95 233.3 → 233.5 (79 → 71 intervals)
 - Normal 390 × 844 — Median 150.1 → 166.6, mean 165.2 → 180.7, p95 216.8 → 333.3 (79 → 71 intervals)
+
+## Reverse order
+
+Rivals build both poses only during a transition. A seated rider skips the unused sprint pose and a standing rider skips the unused seated pose. The draft reports the run with this change. The branch ran first at 375 and last at 390 under the same 4× slowdown.
+
+- Normal 375 × 667 — Median 133.4 → 150.0, mean 150.2 → 162.7, p95 233.3 → 266.6 (77 → 72 intervals)
+- Normal 390 × 844 — Median 150.0 → 166.7, mean 158.4 → 176.7, p95 216.7 → 266.6 (75 → 76 intervals)
