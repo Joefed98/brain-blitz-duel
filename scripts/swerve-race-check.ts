@@ -280,7 +280,7 @@ if (first) {
     },
     RECORDED_8: Readonly<Record<SvrLevel, string>> = {
       easy: "a898a4162a564cd4",
-      normal: "4e4263cb51619c40",
+      normal: "49997f16cdce139f",
       hard: "ad6066dff8dfc59c",
       expert: "d2118a889e18832f",
     };
@@ -343,7 +343,8 @@ if (first) {
   }
 
   /* 6. The skills, in open space at the start of a course (nothing within reach for the first seconds). */
-  const [SEED] = DEAL.normal[0]!,
+  // On swerveRev 8 the first course has a rock inside the burn's own turn, so its skills are measured at the start of the second.
+  const [SEED] = DEAL.normal[REV === 8 ? 1 : 0]!,
     at = (n: number, list: ReturnType<typeof ev>[], from?: SvrState): SvrState => {
       const s = from ? svrClone(from) : svrInit(SEED, "normal", SVR_RUN_TICKS, REV),
         end = s.tick + n;

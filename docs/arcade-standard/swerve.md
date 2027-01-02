@@ -11,7 +11,7 @@ hits, the 90 seconds and the scoring are swerveRev 7's. Deal pin `swervePreLevel
 | Level | Formations | Course, about | Engine's top speed | Half a slot | Bends | Rock along the way, every | Clear round the way |
 | --- | --: | --: | --: | --: | --: | --: | --: |
 | Easy | 7 | 3,930 m | 33 m/s | 4.30 m | 80% | 56 m | 9.0 m |
-| Normal | 7 | 4,380 m | 37 m/s | 3.45 m | 95% | 40 m | 7.2 m |
+| Normal | 7 | 4,400 m | 39 m/s | 3.45 m | 97% | 44 m | 7.6 m |
 | Hard | 8 | 4,900 m | 43 m/s | 3.05 m | 103% | 38 m | 6.5 m |
 | Expert | 9 | 5,410 m | 48 m/s | 2.75 m | 114% | 29 m | 5.8 m |
 
@@ -20,7 +20,7 @@ hits, the 90 seconds and the scoring are swerveRev 7's. Deal pin `swervePreLevel
 - **The engine is a little quicker on each level**, so the ship never feels slower on a harder one. The length more than takes it back.
 - **The proved best run**: 120 courses a level (`src/lib/duel/swerveDealV8.server.ts`, runs in `scripts/fixtures/swerve-levels-best.json.gz`), each at exactly
   200 through the server's replay. A harder level's best run may leave less of the clock: 12 s at least on Easy and Normal, 7 s on Hard, 4 s on
-  Expert (43.8 to 77.6 s on Easy, 53.5 to 77.6 s on Normal, 59.3 to 82.7 s on Hard, 65.3 to 85.9 s on Expert).
+  Expert (43.8 to 77.6 s on Easy, 52.4 to 77.8 s on Normal, 59.3 to 82.7 s on Hard, 65.3 to 85.9 s on Expert).
 
 @TABLE@
 

@@ -92,7 +92,7 @@ export const SVR_LEVELS_7: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
  */
 export const SVR_LEVELS_8: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
   easy: { ...SVR_LEVELS_7.easy, parts: 7, base: 33, slot: 430, sharp: 80, gap: 56, clear: 900, wide: 50 },
-  normal: { ...SVR_LEVELS_7.normal, parts: 7, base: 37, slot: 345, sharp: 95, clear: 720 },
+  normal: { ...SVR_LEVELS_7.normal, parts: 7, base: 39, slot: 345, sharp: 97, gap: 44, clear: 760, wide: 40 },
   hard: { ...SVR_LEVELS_7.hard, parts: 8, base: 43 },
   expert: { ...SVR_LEVELS_7.expert, parts: 9, base: 48, slot: 275, sharp: 114, gap: 29 },
 };
