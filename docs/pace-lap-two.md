@@ -48,3 +48,9 @@ The compressed build still needed 159 JavaScript files in its static entry graph
 | Banner and launch dismissed | 7601 → 5747 | 6592 → 6302 |
 
 The grouped trace ran alongside checks. Time to first response rose from 837 to 1091 and 124 to 1470 ms. The large common chunk is a cache invalidation trade-off. This reduces requests and still leaves work before interactivity.
+
+## Practice play frame
+
+The Practice route used to rebuild the whole play shell at the timer cadence. The static frame now receives only changes to its own props. The timer, live board and finish still receive the current tick and callbacks through context. No deadline or time sample was changed.
+
+At 390 the seven-game probe before → after the frame and startup grouping changes gave these mean gaps in ms. Nucleus 171.9 → 176.6, Box Six 20.9 → 19.8, Ascend 18.1 → 17.3, Tilt insufficient → 22.8, Ink Bridge 38.9 → 19.4, Swing 31.6 → 21.1, Orbit 55.5 → 34.6. The first game still stalls. These short no-input runs cannot isolate the two changes.

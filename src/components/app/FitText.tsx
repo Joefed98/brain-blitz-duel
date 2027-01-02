@@ -43,7 +43,8 @@ function fitLines() {
     if (size < natural) el.dataset["fit"] = String(size);
     else delete el.dataset["fit"];
   }
-  for (const { el, last } of lines) last.current = { text: el.textContent ?? "", width: el.clientWidth };
+  for (const { el, last } of lines)
+    last.current = { text: el.textContent ?? "", width: el.clientWidth };
 }
 
 /**
@@ -85,7 +86,11 @@ export function FitText({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (el.textContent === last.current.text && (typeof ResizeObserver !== "undefined" || el.clientWidth === last.current.width)) return;
+    if (
+      el.textContent === last.current.text &&
+      (typeof ResizeObserver !== "undefined" || el.clientWidth === last.current.width)
+    )
+      return;
     fit();
   });
   useLayoutEffect(() => {
