@@ -11,6 +11,8 @@
  *  5. A player never gets to the live game but is back in the room: they lose that game alone. One who doesn't come loses the match.
  *  6. A phone that can't play live: the match is today's, game for game, and nothing live is asked, opened or kept.
  *  7. The live server never answers: nobody scores that game, the ordinary ones decide. When every game was live, no result and no rating change.
+ *  8. Accept and Decline: every match above is made by both players accepting. Until both have, and after a decline or a ring
+ *     that runs out, there is no match and nothing live; the player who was let down is matched live with the next one.
  *
  * About a minute and a half; `--part=k/n` shares the matches. Nothing is deployed. Without PostgreSQL's programs it prints a
  * NOTE locally and fails on CI.
@@ -22,7 +24,7 @@ import { LIVE_SETTLE_PATH } from "../src/lib/live/field/settle";
 import { checker, same } from "./live-field-prove";
 import { SIM_SECRET } from "./live-field-sim";
 import type { Player, RankedLive } from "./live-ranked-phones";
-import { LocalWorker } from "./live-rooms-harness";
+import { LocalWorker, sleep, until } from "./live-rooms-harness";
 import { phoneToken } from "./rated-phones";
 import { ANON_KEY, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer } from "./server-fn-harness";
 import { partOf } from "./theme-screens";
@@ -92,11 +94,11 @@ async function matches(p: RankedLive, q: (sql: string) => string): Promise<void>
     return mine;
   };
   /** Two new players who are let in and whose phones can play live, in a match of these games. */
-  const found = (types: Parameters<RankedLive["setGames"]>[1], able = [true, true]) => oneAtATime(async () => {
+  const found = (types: Parameters<RankedLive["setGames"]>[1], able = [true, true], knows = [true, true]) => oneAtATime(async () => {
     const [a, b] = [p.player(), p.player()];
     p.letIn(a, b);
     const word = await p.word();
-    const m = await p.search(a, b, [able[0] ? word : [], able[1] ? word : []]);
+    const m = await p.search(a, b, [able[0] ? word : [], able[1] ? word : []], knows);
     return { m, a, b, word, games: await p.setGames(m, types) };
   });
   const kinds = (games: readonly unknown[]) => games.map((g) => (p.liveFieldOf(g as never) ? `live ${(g as { type: string }).type}` : (g as { type: string }).type)).join(", ");
@@ -232,7 +234,7 @@ async function matches(p: RankedLive, q: (sql: string) => string): Promise<void>
   /* 6. */
   const plain = async (): Promise<void> => {
     const calls = posts.length;
-    const { m, a, b, games } = await found(["rally", "pinball", "racing"], [true, false]);
+    const { m, a, b, games } = await found(["rally", "pinball", "racing"], [true, false], [true, false]);
     check(kinds(games) === "rally, pinball, racing" && same(games[0], (await ordinary("rally"))), "6. a phone that can't play live: the match is dealt exactly as it would be today");
     await p.playGame(m.room, 1, [[a, p.good("rally")], [b, p.idle("rally")]]);
     await p.playGame(m.room, 2, [[a, p.good("pinball")], [b, p.idle("pinball")]]);
@@ -295,6 +297,69 @@ async function matches(p: RankedLive, q: (sql: string) => string): Promise<void>
     });
   };
 
+  /* 8. */
+  const asked = () => oneAtATime(async () => {
+    const [a, b, c] = [p.player(), p.player(), p.player()];
+    p.letIn(a, b, c);
+    const word = await p.word();
+    const calls = posts.length;
+    const nothing = (id: string) =>
+      q(`SELECT (SELECT count(*) FROM public.mm_matches WHERE id = '${id}') + (SELECT count(*) FROM public.mm_match_players WHERE user_id IN ('${a}', '${b}', '${c}')) + (SELECT count(*) FROM public.duel_players WHERE user_id IN ('${a}', '${b}', '${c}'))`) === "0" && posts.length === calls;
+    const one = await p.offered(a, b, [word, word]);
+    await p.accept(a, one.id, true);
+    check(nothing(one.id), "8. one of the two has accepted: no match, no room and nothing live");
+    const no = await p.accept(b, one.id, false);
+    const on = await p.poll(a, word);
+    check(no.state === "idle" && on.state === "searching" && nothing(one.id), `8. declined: nothing was made, and the other is searching again (${no.state}, ${on.state})`);
+    q("DELETE FROM public.rate_limit_hits");
+    const again = await callJoin(c, word);
+    const two = await p.poll(a, word);
+    check(again && two.state === "offer", `8. and is offered the next player (${two.state})`);
+    if (two.state !== "offer") return;
+    await p.accept(a, two.match.matchId, true);
+    await p.poll(c, word);
+    q(`UPDATE public.mm_offers SET ends_at = clock_timestamp() - interval '2 seconds' WHERE match_id = '${two.match.matchId}'`);
+    const [after, missed] = [await p.poll(a, word), await p.poll(c, word)];
+    check(after.state === "searching" && missed.state === "idle" && nothing(two.match.matchId), `8. the ring runs out: the same, and whoever missed it is out of the search (${after.state}, ${missed.state})`);
+    const d = p.player();
+    p.letIn(d);
+    await callJoin(d, word);
+    const three = await p.poll(a, word);
+    if (three.state !== "offer") return void check(false, `8. no third offer (${three.state})`);
+    await p.accept(a, three.match.matchId, true);
+    const made = await p.accept(d, three.match.matchId, true);
+    const m = made.state === "found" ? { id: made.match.matchId, room: made.match.roomId!, a, b: d } : null;
+    const games = m ? await p.setGames(m, ["rally", "pinball", "rally"]) : [];
+    check(kinds(games) === "live rally, pinball, live rally", `8. both accept at last: their match is live (${made.state}; ${kinds(games)})`);
+    if (!m) return;
+    // The first game's opening page is the two players side by side, and the live game waits for it.
+    const before = p.phaseOf(m.room);
+    check(before.phase !== "puzzle" && q(`SELECT count(*) FROM public.live_attempts WHERE duel_id = '${m.room}'`) === "0", `8. it opens on its first page, with the live game still to come (${before.phase})`);
+  });
+  /** The phone's own search page, from Play to the match it is sent into: `last` says who of the two accepts last. */
+  const page = (last: "me" | "them") => oneAtATime(async () => {
+    const [me, them] = [p.player(), p.player()];
+    p.letIn(me, them);
+    const word = await p.word();
+    q("DELETE FROM public.rate_limit_hits");
+    await callJoin(them, word);
+    const label = `8. accepting ${last === "me" ? "last" : "first"}, on the page itself`;
+    await p.on(me, async () => {
+      let id = "";
+      const over = p.screens.search("arcade", "bo3", (now) => void (id = now.offer?.match.id ?? id), new AbortController().signal);
+      if (!(await until(() => id !== "", 8_000))) return void check(false, `${label}: no offer came`);
+      const mine = () => p.screens.answerOffer!(id, true);
+      const theirs = () => p.accept(them, id, true);
+      for (const say of last === "me" ? [theirs, mine] : [mine, theirs]) await say();
+      const match = await Promise.race([over, sleep(8_000)]);
+      check(!!match && "roomCode" in match && match.id === id && !!match.roomCode, `${label}: the match, with its room (${match && "message" in match ? match.message : JSON.stringify(match)?.slice(0, 80)})`);
+    });
+  });
+  const callJoin = async (u: string, live: string[]) => {
+    const { callServerFn, userToken } = await import("./server-fn-harness");
+    return (await callServerFn(p.fns.ratedQueueJoinFn, { format: "bo3", choice: "arcade", accepts: true, live }, userToken(u))).ok;
+  };
+
   const jobs: (() => Promise<void>)[] = [
     () => whole(),
     () => back(),
@@ -306,6 +371,9 @@ async function matches(p: RankedLive, q: (sql: string) => string): Promise<void>
     () => plain(),
     () => down(false),
     () => down(true),
+    () => asked(),
+    () => page("me"),
+    () => page("them"),
   ];
   await Promise.all(
     partOf(jobs, process.argv.slice(2)).map(async (job) => {

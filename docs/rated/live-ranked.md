@@ -29,6 +29,17 @@ stores only what the replay says. Then the match is rated once, as any match is.
 
 **A game with no result** shows as Level, 0 and 0, in the report. It moves no rating: it is not a drawn game (`noResult`).
 
+## From the search to the live game
+
+1. **Accept or Decline** (`accept.md`). Nothing says yet whether the match will be live: a player who knew could turn down only the live ones.
+2. **Both accept.** The last Accept makes the match, and only then is it dealt. Each phone goes on saying what it can play while the ring runs, and its
+   word is good for twenty seconds, so a slow Accept is live all the same. If either phone has gone quiet, the match is today's.
+3. **One declines, or the ring runs out.** No match, no room, nothing opened on the live server. The other goes back to searching and can be matched live
+   with the next player. What a decline costs is the same whatever the match would have been.
+4. **The tale of the tape** (`tape.md`), then the first game. When that is live, its fifteen seconds to arrive start with the game, not with the tape.
+
+The rating for each game (`README.md`) takes a live game's result as the match does. One nobody scored counts for neither player there too.
+
 ## Which games
 
 One list: `RANKED_LIVE_GAMES` in `src/lib/live/match/rankedGames.ts`. A game joins when a friendly room can already be dealt it (`docs/live/server-plan.md`,
