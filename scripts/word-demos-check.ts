@@ -48,8 +48,14 @@ ok(WORD_DEMO_TYPES.every((t) => WORD_OVERHAUL_DEMOS.has(t)) && WORD_OVERHAUL_DEM
 import { withDealOptions } from "../src/lib/duel/dealEra";
 const historical = JSON.parse(readFileSync("scripts/fixtures/archive/pre-consolidation/word-demos.json", "utf8")) as typeof fixture;
 ok(JSON.stringify(historical.runs.map((r) => r.type)) === JSON.stringify(WORD_DEMO_TYPES), "all nine archived Word examples");
-withDealOptions({ pins: ["preWordRedesign"] }, () => {
-  for (const run of historical.runs) {
+// The runs recorded before the level pace (2 Jan 2027, levelPace.ts), graded on their own era the same way.
+const beforePace = JSON.parse(readFileSync("scripts/fixtures/archive/dec-2026/word-demos-pre-level-pace.json", "utf8")) as typeof fixture;
+ok(JSON.stringify(beforePace.runs.map((r) => r.type)) === JSON.stringify(WORD_DEMO_TYPES), "all nine Word examples from before the level pace");
+// The first lap's own runs (paceRev 1), graded on theirs (the second lap, paceRev 2, 2 Jan 2027).
+const firstLap = JSON.parse(readFileSync("scripts/fixtures/archive/dec-2026/word-demos-level-pace-1.json", "utf8")) as typeof fixture;
+ok(JSON.stringify(firstLap.runs.map((r) => r.type)) === JSON.stringify(WORD_DEMO_TYPES), "all nine Word examples from the level pace's first lap");
+for (const [pin, runs] of [["preWordRedesign", historical.runs], ["preLevelPace", beforePace.runs], ["preLevelPace2", firstLap.runs]] as const) withDealOptions({ pins: [pin] }, () => {
+  for (const run of runs) {
     const example = wordIntroExample(run.type);
     ok(hashText(JSON.stringify(example)) === run.exampleDigest, run.type + ": historical board");
     ok(publicDigestOf(splitPuzzle(example).pub as typeof example) === run.publicDigest, run.type + ": historical public half");

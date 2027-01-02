@@ -16,6 +16,8 @@ import {
   MINES_BOOM,
   MINES_CELL,
   minesCountFor,
+  minesLockLeft,
+  MINES_LOCK_TICKS,
   minesProgress,
   MINES_FLAG,
   MINES_FRAME,
@@ -788,6 +790,48 @@ function paintMoment(ctx: CanvasRenderingContext2D, s: MinesState, cell: number,
   return false;
 }
 
+/** The blast rolls out from the mine over this many ticks; the smoke lifts over the lock's last LIFT. */
+const BLAST_ROLL_TICKS = 30;
+const BLAST_LIFT_TICKS = 18;
+
+/** While a blast locks the board (minesRev 12 on): smoke over every square, its ring rolling out, and the wait running down round the mine. */
+function paintBlastLock(ctx: CanvasRenderingContext2D, s: MinesState, v: MinesViewGeo, still: boolean): void {
+  const left = minesLockLeft(s, s.tick);
+  if (left <= 0 || s.lastHit < 0 || minesLiveFinishOf(s)) return;
+  const age = MINES_LOCK_TICKS - left;
+  const r = minesViewCellRect(s.lastHit, v);
+  const cx = r.x + r.w / 2;
+  const cy = r.y + r.h / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(v.boardX, v.boardY, v.boardW, v.boardH);
+  ctx.clip();
+  const reach = Math.hypot(v.boardW, v.boardH);
+  const roll = still ? 1 : Math.min(1, age / BLAST_ROLL_TICKS);
+  ctx.globalAlpha = 0.5 * Math.min(1, left / BLAST_LIFT_TICKS);
+  ctx.fillStyle = MINES_ART.ground;
+  ctx.beginPath();
+  ctx.arc(cx, cy, reach * roll, 0, Math.PI * 2);
+  ctx.fill();
+  if (roll < 1) {
+    ctx.globalAlpha = 0.8 * (1 - roll);
+    ctx.strokeStyle = "#FF6A3D";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+  }
+  // The wait: a ring round the mine that empties as the board comes back.
+  const size = Math.min(r.w, r.h);
+  ctx.globalAlpha = 1;
+  paintMinesMine(ctx, cx, cy, size);
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#FFD36A";
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * 0.62, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * left) / MINES_LOCK_TICKS);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /**
  * The live board (the stage's draw): the squares, cached in a device layer keyed on them, then the moving moments. The HUD's values are only noted for the arena's panel (never drawn here).
  */
@@ -799,6 +843,7 @@ export function drawMinesLive(ctx: CanvasRenderingContext2D, s: MinesState, view
   ctx.clearRect(0, 0, v.worldW, v.worldH);
   deviceLayer(ctx, `mines-live|${s.seed}|${v.worldW}x${v.worldH}|${v.cellH}|${s.open.join("")}`, (c) => paintLiveBoard(c, s, v));
   for (const [cell, m] of view.moments) if (!paintMoment(ctx, s, cell, m, v, now, still)) view.moments.delete(cell);
+  paintBlastLock(ctx, s, v, still);
   // A number tapped too early shakes (as on the square board).
   if (nudge.cell >= 0 && nudge.cell < v.cells && s.open[nudge.cell] === MINES_OPEN) {
     const age = s.tick - nudge.at;

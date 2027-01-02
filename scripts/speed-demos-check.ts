@@ -82,6 +82,28 @@ for (const row of fixture.rows) {
   ok(graded.score >= 150, `${row.game_type}: a strong run to watch (${graded.score})`);
 }
 
+section("3b. The runs recorded before the level pace (2 Jan 2027, levelPace.ts) still replay exactly");
+{
+  const before = JSON.parse(readFileSync("scripts/fixtures/archive/dec-2026/speed-demos-pre-level-pace.json", "utf8")) as SpeedDemoFixture;
+  ok(before.rows.map((r) => r.game_type).join(",") === SPEED_DEMO_GAMES.join(","), "the three older runs");
+  for (const row of before.rows) {
+    const graded = gradeAnswer(row.puzzle, row.input_log.run, 0);
+    ok(!("paceRev" in row.puzzle), `${row.game_type}: the older run is from before the level pace`);
+    ok(graded.score === before.proof[row.game_type]!.score && !((graded.extra ?? {}) as Record<string, unknown>)["flagged"], `${row.game_type}: the older run still scores ${before.proof[row.game_type]!.score} (${graded.score})`);
+  }
+}
+
+section("3c. The first lap's runs (paceRev 1) still replay exactly");
+{
+  const first = JSON.parse(readFileSync("scripts/fixtures/archive/dec-2026/speed-demos-level-pace-1.json", "utf8")) as SpeedDemoFixture;
+  ok(first.rows.map((r) => r.game_type).join(",") === SPEED_DEMO_GAMES.join(","), "the first lap's three runs");
+  for (const row of first.rows) {
+    const graded = gradeAnswer(row.puzzle, row.input_log.run, 0);
+    ok((row.puzzle as { paceRev?: number }).paceRev === 1, `${row.game_type}: the run is the first lap's`);
+    ok(graded.score === first.proof[row.game_type]!.score && !((graded.extra ?? {}) as Record<string, unknown>)["flagged"], `${row.game_type}: the first lap's run still scores ${first.proof[row.game_type]!.score} (${graded.score})`);
+  }
+}
+
 section("4. Play inside the intro's window, within the save's size");
 for (const row of fixture.rows) {
   const events = decodeInputEvents((row.input_log.run.split("~")[0] ?? "").split("|")[2] ?? "");

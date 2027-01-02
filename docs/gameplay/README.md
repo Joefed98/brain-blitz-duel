@@ -124,6 +124,7 @@ One page per game, split without changes from the record "Joulz gameplay decisio
 | Arcade · Sports | Downhill | `downhill` | [games/downhill.md](games/downhill.md) |
 | Arcade · Sports | Slipstream | `slipstream` | [games/slipstream.md](games/slipstream.md) |
 | Arcade · Sports | Puck Rush | `puckrush` | [games/puckrush.md](games/puckrush.md) |
+| Arcade · Sports | All-Rounder | `allrounder` | [games/allrounder.md](games/allrounder.md) |
 | Arcade · Sports | Ringer | `alleyroll` | [games/alleyroll.md](games/alleyroll.md) |
 | Arcade · Sports | Swish | `bintoss` | [games/bintoss.md](games/bintoss.md) |
 | Arcade · Sports | Flightpath | `bullseye` | [games/bullseye.md](games/bullseye.md) |

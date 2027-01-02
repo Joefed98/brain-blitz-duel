@@ -13,8 +13,8 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
   },
   target: {
     easy: "A two-digit target that two or three of the numbers make, with two large numbers.",
-    hard: "Two targets in a row in 100 seconds, the second one needing all six numbers.",
-    expert: "Three targets in a row in 120 seconds, the last one from small numbers using all six.",
+    hard: "Two targets in a row, the second one needing five of the six numbers.",
+    expert: "One target that needs all six numbers.",
   },
   equation: {
     easy: "Numbers from 2 to 9, one or two gaps on each line, and no division.",
@@ -39,7 +39,7 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
   numline: {
     easy: "A dash at every tenth of each line, each with its number.",
     hard: "Only three dashes a line, harder fractions and a line from −100 to 100.",
-    expert: "One dash halfway, a line to 10,000, harder fractions and negatives, in 65 seconds.",
+    expert: "One dash halfway, a line to 10,000, harder fractions and negatives.",
   },
   blowfirst: {
     easy: "Four bombs at a time, whole steps, and a bomb on its last beat burns red.",
@@ -47,8 +47,8 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "Six bombs with no plates: watch how fast each number moves. Nine calls, some a beat apart.",
   },
   kakuro: {
-    easy: "A small 5 × 5 grid with about ten squares to fill and one digit you can’t use.",
-    hard: "Seven squares across by six down, with two digits in short supply.",
-    expert: "The full 7 × 7 grid with three digits in short supply and no help from the clue sets.",
+    easy: "A small 5 × 5 grid with seven or eight squares to fill and one digit you can’t use.",
+    hard: "A 6 × 6 grid with two digits in short supply.",
+    expert: "Seven squares across by six down, with three digits in short supply and no help from the clue sets.",
   },
 };

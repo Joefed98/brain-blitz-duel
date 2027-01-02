@@ -1,5 +1,10 @@
 /**
- * The arcade scoring standard for `vertigo` (arcadeStandard.ts): its live spec (vertigoRev 3, the race's parts; vertigoStdParts scores rev 1 on its own) and its parts, re-exported from
- * the sim. Every level scores on the same two parts; the core's straight line runs to the level's own finish gate.
+ * The arcade scoring standard for `vertigo` (arcadeStandard.ts): its live spec (vertigoRev 4, the rolling race) and its parts from
+ * either sim: a rolling race's state scores on vertigoRoll.ts's parts, an older round's (revs 1 to 3) on vertigo.ts's own, as always.
  */
-export { VG_STD_SPEC_DRAG as spec, vertigoStdParts as parts } from "../vertigo";
+import type { StdPart } from "../arcadeStandard";
+import { VERTIGO_REV_ROLL, vertigoStdParts, type VgState } from "../vertigo";
+import { VG_STD_SPEC_ROLL, vrStdParts, type VrState } from "../vertigoRoll";
+
+export const spec = VG_STD_SPEC_ROLL;
+export const parts = (s: VgState | VrState): StdPart[] | null => ((s as { rev?: number }).rev ?? 1) >= VERTIGO_REV_ROLL ? vrStdParts(s as VrState) : vertigoStdParts(s as VgState);

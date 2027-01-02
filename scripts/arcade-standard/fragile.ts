@@ -1,12 +1,13 @@
 /**
- * arcade-standard-check's entry for `fragile` (Fragile, fragileRev 1, 27 Dec 2026; docs/arcade-standard/fragile.md).
+ * arcade-standard-check's entry for `fragile` (Fragile, fragileRev 1, 27 Dec 2026; 3 and 4, 2 Jan 2027; docs/arcade-standard/fragile.md).
  *
  * Perfect runs are the oracle's logs on each level's own deal seeds through the server replay. Banked is a straight line
  * on the globes sent through the ring; Juggled is the globes banked with their mark; Unbroken needs half the globes
  * banked and the run over.
  */
-import { FR_JUGGLE_OF, FR_SHIELDS, FRAGILE_LEVELS, FRAGILE_STD_SPEC, fragileInit, fragileScore, fragileStdParts, type FragileState } from "../../src/lib/arcade/fragile";
+import { FR_JUGGLE_OF, FR_SHIELDS, FRAGILE_LEVELS, FRAGILE_PACE2_LEVELS, FRAGILE4_STD_SPEC, fragileInit, fragileScore, fragileStdParts, type FragileState } from "../../src/lib/arcade/fragile";
 import { FRAGILE_DEAL } from "../../src/lib/duel/fragileDeal.server";
+import { FRAGILE_PACE2_DEAL } from "../../src/lib/duel/fragilePace2Deal.server";
 import { LEVELS } from "../../src/lib/levels/levels";
 import { fragileOracle } from "../fragile-player";
 import type { StdEntry } from "./entry";
@@ -21,13 +22,13 @@ const coreOnly = (n: number): FragileState => ({ ...init(), acted: 1, ended: 1, 
 export const entry: StdEntry = {
   type: "fragile",
   field: "fragileRev",
-  rev: 1,
-  parts: FRAGILE_STD_SPEC.parts,
-  spec: FRAGILE_STD_SPEC,
+  rev: 4,
+  parts: FRAGILE4_STD_SPEC.parts,
+  spec: FRAGILE4_STD_SPEC,
   perfect: () =>
     LEVELS.flatMap((level) =>
-      FRAGILE_DEAL[level].slice(0, 2).map((seed) => {
-        const r = fragileOracle(seed, level)!.result;
+      (level === "normal" ? FRAGILE_DEAL : FRAGILE_PACE2_DEAL)[level as "easy"].slice(0, 2).map((seed) => {
+        const r = fragileOracle(seed, level, 4)!.result;
         return { label: `${level} deal seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
       }),
     ),
@@ -44,6 +45,6 @@ export const entry: StdEntry = {
     ok([0, 1, 2, 3, 4, 5, 6].every((n) => part({ juggled: n }, "up") === Math.min(40, 8 * n)), "fragile: Juggled pays 8 a globe, full at five");
     ok(part({ banked: 18 }, "whole") === 20 && part({ banked: 17, smashed: 1 }, "whole") === 15 && part({ banked: 9, smashed: 4 }, "whole") === 0, "fragile: Unbroken pays 20, less 5 a break");
     ok(part({ banked: 8 }, "whole") === 0 && part({ banked: 18, ended: 0 }, "whole") === 0, "fragile: Unbroken needs half the globes banked and the run over");
-    for (const level of LEVELS) ok(fragileScore({ ...fragileInit(3, level), acted: 1, ended: 1, banked: FRAGILE_LEVELS[level].n, juggled: FR_JUGGLE_OF }) === 200, `fragile: a clean full run is 200 at ${level}`);
+    for (const level of LEVELS) ok(fragileScore({ ...fragileInit(3, level, 4), acted: 1, ended: 1, banked: FRAGILE_PACE2_LEVELS[level].n, juggled: FR_JUGGLE_OF }) === 200, `fragile: a clean full run is 200 at ${level}`);
   },
 };

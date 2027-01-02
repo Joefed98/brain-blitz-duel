@@ -112,6 +112,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof rallyCheckpoint>[]>([]);
   const wanted = useRef<number | null>(null);
+  const finger = useRef<number | null>(null);
   const sent = useRef<number>(state.current.aimX);
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
@@ -304,8 +305,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   const track = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    // The newest finger leads the paddle; one resting beside it doesn't pull it back.
+    if (finger.current !== null && finger.current !== event.pointerId) return;
     if (locked || submitted.current || rallyGame.isOver(state.current)) return;
     wanted.current = worldX(event.clientX);
+  };
+  const lift = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (finger.current === event.pointerId) finger.current = null;
   };
 
   return (
@@ -325,10 +331,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           onPointerDown={(event) => {
             event.preventDefault();
             event.currentTarget.setPointerCapture(event.pointerId);
+            finger.current = event.pointerId;
             track(event);
           }}
           onPointerMove={track}
+          onPointerCancel={lift}
           onPointerUp={(event) => {
+            lift(event);
             if (event.currentTarget.hasPointerCapture(event.pointerId)) {
               event.currentTarget.releasePointerCapture(event.pointerId);
             }

@@ -5,7 +5,7 @@
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
-import { FR_CHECKPOINT_INTERVAL, FR_CHECKPOINT_KEYS, FRAGILE_REV, fragileCheckpoint, fragileGameFor, fragileLevelOf, fragileStdParts, fragileWon, type FragileCheckpoint, type FragileState } from "@/lib/arcade/fragile";
+import { FR_CHECKPOINT_INTERVAL, FR_CHECKPOINT_KEYS, FRAGILE_REV, FRAGILE_REV_TOUCH, FRAGILE_REV_PACE, FRAGILE_REV_PACE2, fragileCheckpoint, fragileGameFor, fragileLevelOf, fragileRevOf, fragileStdParts, fragileWon, type FragileCheckpoint, type FragileState } from "@/lib/arcade/fragile";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 import type { FragilePuzzleData } from "./types";
@@ -17,19 +17,20 @@ export { FRAGILE_TIME_MS } from "./types";
 export function fragileDealOf(puzzle: unknown): FragilePuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "fragile" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["fragileRev"] !== FRAGILE_REV) return null;
+  if (p["type"] !== "fragile" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["fragileRev"] !== FRAGILE_REV && p["fragileRev"] !== FRAGILE_REV_TOUCH && p["fragileRev"] !== FRAGILE_REV_PACE && p["fragileRev"] !== FRAGILE_REV_PACE2)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as FragilePuzzleData;
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<FragileState, FragileCheckpoint>>>();
-function runFor(levelName?: Level | null) {
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<FragileState, FragileCheckpoint>>>();
+function runFor(levelName?: Level | null, rev?: number | null) {
   const level = fragileLevelOf(levelName);
-  let r = runs.get(level);
+  const id = `${level}/${fragileRevOf(rev)}`;
+  let r = runs.get(id);
   if (!r) {
-    r = makeArcadeRun<FragileState, FragileCheckpoint>({ tag: "fragile", game: fragileGameFor(level), checkpoint: fragileCheckpoint, keys: FR_CHECKPOINT_KEYS, interval: FR_CHECKPOINT_INTERVAL });
-    runs.set(level, r);
+    r = makeArcadeRun<FragileState, FragileCheckpoint>({ tag: "fragile", game: fragileGameFor(level, fragileRevOf(rev)), checkpoint: fragileCheckpoint, keys: FR_CHECKPOINT_KEYS, interval: FR_CHECKPOINT_INTERVAL });
+    runs.set(id, r);
   }
   return r;
 }
@@ -50,9 +51,9 @@ export interface FragileResult extends FlatReplay<FragileState, FragileCheckpoin
   parts: StdPart[];
 }
 
-/** The single place a Fragile score is worked out. */
-export function replayFragileRun(seed: number, raw: string, level?: Level | null, observe?: (state: FragileState) => void): FragileResult {
-  const r = runFor(level).replay(seed, raw, observe);
+/** The single place a Fragile score is worked out: on the round\'s own stamp (`rev`, revision 1 when absent). */
+export function replayFragileRun(seed: number, raw: string, level?: Level | null, observe?: (state: FragileState) => void, rev?: number | null): FragileResult {
+  const r = runFor(level, rev).replay(seed, raw, observe);
   const s = r.state;
   return { ...r, won: fragileWon(s), why: s.ended, globes: s.rack.length, banked: s.banked, broken: s.smashed, juggled: s.juggled, most: s.most, parts: fragileStdParts(s) };
 }

@@ -1,5 +1,9 @@
 # Live (stage 3)
 
+**The live games server** (Versus games, a whole room on one field, the show channel) is not on this page. Start at `state-dec30.md`; to
+switch it on, `go-live.md`; what waits for Joe, `decisions-dec30.md`; how
+each Ranked game is to be played live, `docs/rated/roster-jan1.md`.
+
 The plan, mock-ups, PR order and open questions are in the stage 3 gallery (Joe's artifact, version 2 of 30 Nov 2026).
 This page records what is built. Everything live is for display only. The server never reads a live channel. Stored
 scores still come from the server's replay of each player's input log, and every screen snaps to them.

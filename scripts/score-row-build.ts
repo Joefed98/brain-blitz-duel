@@ -33,6 +33,7 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   "reactor:Electricity generated": { short: "Electricity" },
   "reactor:Systems maintained": { short: "Systems" },
   "divide:Gold beacons": { short: "Gold" },
+  "divide:Lives left": { short: "Lives" },
   "divide:Clean captures": { short: "Clean" },
   "divide:Deep capture chains": { short: "Deep" },
   "storm:Gold cells": { short: "Gold" },
@@ -41,6 +42,9 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   // The signed Swerve box's own short names (src/puzzles/boxes/swerveBox.tsx), so its four chips fit one line.
   "swerve:Lance breaks": { short: "Lance" },
   "swerve:Near misses": { short: "Near miss" },
+  // All-Rounder (2 Jan 2027): five events of 40; the row shows four chips and counts the fifth.
+  "allrounder:Long jump": { short: "Long" },
+  "allrounder:High jump": { short: "High" },
 };
 
 export function buildRow(type: string): RowEntry {

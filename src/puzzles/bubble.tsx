@@ -28,10 +28,11 @@ import {
   BUB_BG,
   BUB_CHECKPOINT_INTERVAL,
   BUB_GOLD,
+  BUB_INPUT_ARM,
   BUB_INPUT_SHOT,
   BUB_INPUT_SWAP,
   BUB_REV_FAST,
-  BUB_REV_OC, BUB_REV_ARC, BUB_REV_LAGOON, BUB_REV_ROOTS,
+  BUB_REV_OC, BUB_REV_ARC, BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_SHOTS,
   bubFastLevel,
   BUB_R,
   BUB_RUN_TICKS,
@@ -45,7 +46,7 @@ import {
 } from "@/lib/arcade/bubble";
 import { LAGOON_VIEW, lagoonCelebration, lagoonScene, bubbleShowsFinish, drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
-import { drawReefRoundEnd, REEF_FINISH_MS, reefFill, reefFinishLight, reefPoint, reefSwapHit } from "@/lib/arcade/bubbleReef.renderer";
+import { drawReefRoundEnd, REEF_FINISH_MS, reefFill, reefFinishLight, reefPoint, reefSeatHit, reefSwapHit } from "@/lib/arcade/bubbleReef.renderer";
 import { strategyArtVersion } from "@/lib/arcade/strategyArt";
 import { useArenaMount } from "@/lib/gameFrame/arena";
 import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
@@ -75,10 +76,10 @@ function chestLine({ extra }: StoredRun): string | null {
   return extra["cleared"] === true ? `Reef clear. ${count} saved.` : `${count} rescued.`;
 }
 
-/** Fixed intro still: a shot bouncing off the wall into a matching group. */
+/** Fixed intro still: a shot bouncing off the wall into a matching group, with two earned shots in their seats. */
 function IntroExample() {
-  // A fixed frame of the Normal recording, exported by scripts/shots/strategy-intros.ts.
-  return <FrameStill type="bubble" src="/intro/bubble-v15.webp" ratio={682 / 390} caption="Pop threes to clear the reef; drag further for a faster shot." />;
+  // A fixed frame of the staged demo (bubbleRev 17), exported by scripts/shots/coral-intro-still.ts.
+  return <FrameStill type="bubble" src="/intro/bubble-v17.webp" ratio={682 / 390} caption="Pop threes to cut the roots. Good shots fill the three seats." />;
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -102,12 +103,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof bubCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
   /** Where the finger went down; the aim is measured from there. */
+  /** The finger aiming: the newest one down. */
+  const finger = useRef<number | null>(null);
   const anchor = useRef<{ x: number; y: number } | null>(null);
   const aim = useRef<{ vx: number; vy: number; fast?: number } | null>(null);
   // bubbleRev 12: dragging further down the aim line shoots faster (the same path, only quicker).
   // bubbleRev 13 (Overcharge, stage 12 O3) keeps bubbleRev 12's fast shots.
   // bubbleRev 16 (coral roots): bubbleRev 15's tank and controls, with the loaded and next bubbles free to swap.
-  const canSwap = data?.bubbleRev === BUB_REV_ROOTS;
+  // bubbleRev 17 (the earned shots): the same, and a tap on a seat of the chamber puts its shot in the gun or takes it out.
+  const canSwap = data?.bubbleRev === BUB_REV_ROOTS || data?.bubbleRev === BUB_REV_SHOTS;
   /** bubbleRev 16 on: the December 2026 look (bubbleReef.renderer.ts), which fills the slot on a phone. */
   const reef = canSwap;
   const fills = !useArenaMount().arena && reef;
@@ -127,6 +131,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   lockedRef.current = locked;
   // Desktop keys: the arrows (WASD) aim a virtual drag (its trail drawn as a drag's is), Space or Enter shoots it
   // through the same launch as a finger lifted.
+  const armSeat = (seat: number) => {
+    if (state.current.seats?.[seat - 1]) pending.current.push({ t: 0, k: BUB_INPUT_ARM, a: seat, b: 0, c: 0, d: 0 });
+  };
   const keyAim = useRef(aimVector());
   const keyShot = () => {
     const v = keyAim.current.show();
@@ -145,6 +152,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }
     if (canSwap && key.toLowerCase() === "x") {
       if (kind === "down" && !event.repeat && open) pending.current.push({ t: 0, k: BUB_INPUT_SWAP, a: 0, b: 0, c: 0, d: 0 });
+      return true;
+    }
+    if (data?.bubbleRev === BUB_REV_SHOTS && (key === "1" || key === "2" || key === "3")) {
+      if (kind === "down" && !event.repeat && open) armSeat(Number(key));
       return true;
     }
     if (directionOf(key) === null) return false;
@@ -223,7 +234,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
           // A release between ticks applies on the next sim tick.
-          const queued = pending.current.shift() ?? null;
+          // While a cluster swings the gun waits: a shot let go then leaves as soon as it can (bubbleRev 17).
+          // So does one let go while the last bubble is still flying (2 Jan 2027: it was thrown away).
+          const waits = ((state.current.busy ?? 0) > 0 || state.current.flightColour !== 0) && pending.current[0]?.k === BUB_INPUT_SHOT;
+          const queued = waits ? null : (pending.current.shift() ?? null);
           const applied = queued ? { ...queued, t: state.current.tick + 1 } : null;
           recordInput(events.current, applied, bubbleGame.inputRanges);
           // The dev audit's bot log (auditInput.ts; never in a production build).
@@ -371,19 +385,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           onPointerDown={(event) => {
             event.preventDefault();
             if (locked || submitted.current || bubbleGame.isOver(state.current)) return;
+            finger.current = event.pointerId;
             anchor.current = worldPoint(event);
             aim.current = null;
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={(event) => {
             const start = anchor.current;
-            if (!start) return;
+            if (!start || finger.current !== event.pointerId) return;
             const point = worldPoint(event);
             const preview = dragLaunch(point.x - start.x, point.y - start.y, BUB_SPEED);
             const fast = fastShots ? bubFastLevel(Math.hypot(point.x - start.x, point.y - start.y)) : 0;
             aim.current = preview && preview.vy < 0 ? { vx: preview.vx, vy: preview.vy, fast } : null;
           }}
           onPointerUp={(event) => {
+            if (finger.current !== event.pointerId) return;
             const start = anchor.current;
             anchor.current = null;
             const shot = aim.current;
@@ -393,13 +409,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             }
             if (!start || locked || submitted.current) return;
             if (!shot) {
+              const end = worldPoint(event);
+              const seat = state.current.seats ? reefSeatHit(start) : 0;
+              if (seat && seat === reefSeatHit(end)) armSeat(seat);
               // A tap on the gun's bubbles (no drag) swaps them.
-              if (canSwap && reefSwapHit(start) && reefSwapHit(worldPoint(event))) pending.current.push({ t: 0, k: BUB_INPUT_SWAP, a: 0, b: 0, c: 0, d: 0 });
+              else if (canSwap && reefSwapHit(start) && reefSwapHit(end)) pending.current.push({ t: 0, k: BUB_INPUT_SWAP, a: 0, b: 0, c: 0, d: 0 });
               return;
             }
+            // One shot waits at most: the last one aimed.
+            pending.current = pending.current.filter((p) => p.k !== BUB_INPUT_SHOT);
             pending.current.push({ t: 0, k: BUB_INPUT_SHOT, a: shot.vx, b: shot.vy, c: shot.fast ?? 0, d: 0 });
           }}
           onPointerCancel={(event) => {
+            if (finger.current !== event.pointerId) return;
             anchor.current = null;
             aim.current = null;
             if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -448,7 +470,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       {result.state.reef ? (
         <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
           {roots
-            ? `Chests ${result.state.chests ?? 0} · swaps ${result.state.swaps ?? 0}`
+            ? result.state.seats
+              ? `Chests ${result.state.chests ?? 0} · special shots ${result.state.specials ?? 0}`
+              : `Chests ${result.state.chests ?? 0} · swaps ${result.state.swaps ?? 0}`
             : `Chests ${result.state.chests ?? 0} · banks ${result.state.banks ?? 0} · combos ${result.state.combos ?? 0}`}
         </p>
       ) : null}

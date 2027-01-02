@@ -16,10 +16,11 @@
  * 10. The replay is deterministic and tamper-proof, and the state stays in whole numbers.
  * 11. The picture: rocks, trunks, platforms and the hero on the sim's own edges; the run picture; the strip's reading.
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { createCanvas } from "@napi-rs/canvas";
 import { swingCheckpoint, SWING_LEDGE_THICK } from "../src/lib/arcade/swing";
 import {
-  isSwingRaceState, raceBlocked, raceCatch, raceLetGo, raceMove, raceReel, raceRingAt, raceTarget, SR, SWING_RACE_KINDS, SWING_RACE_LEVELS, SWING_RACE_OF, SWING_RACE_STD_SPEC, SWING_REV_RACE, SWING_V21_INTRO_SEED, swingRaceGames,
+  isSwingRaceState, raceBlocked, raceCatch, raceLetGo, raceMove, raceReel, raceRingAt, raceTarget, SR, SWING_FLOW_LEVELS, SWING_RACE_KINDS, SWING_RACE_LEVELS, SWING_RACE_OF, SWING_RACE_STD_SPEC, SWING_REV_RACE, SWING_V21_INTRO_SEED, swingRaceGames,
   swingRaceInit, swingRaceScore, swingRaceShare, swingRaceStdParts, swingRaceStep, type SwingRaceState,
 } from "../src/lib/arcade/swingRace";
 import { generateSwing, pinSwingPreRace } from "../src/lib/duel/arcade.server";
@@ -31,7 +32,7 @@ import { SWING_V22_DEAL } from "../src/lib/duel/swingDealV22.server";
 import { traceSwingRun } from "../src/lib/duel/swingRunTrace";
 import { SWING_TIME_MS } from "../src/lib/duel/types";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
-import { SWING_NORMAL } from "../src/lib/levels/pictures/retro-action/swing";
+import { GR_LEVELS } from "../src/lib/arcade/grapplerLevels";
 import { COURSE_GHOSTS } from "../src/lib/live/courseGhosts";
 import { ACTION_LEVELS } from "./action-gameplay-lib";
 import { fromRest, press, release, restHold, shortcutSaves, swingRacePlan } from "./swing-race-oracle";
@@ -73,13 +74,11 @@ const hung = (s: SwingRaceState, i: number): SwingRaceState => {
 /* 1. Rooms, levels, help. */
 ok(SWING_REV_RACE === 21, "stamp: the race is swingRev 21");
 for (const level of ACTION_LEVELS) {
-  const p = generateSwing(level === "normal" ? undefined : level);
-  ok(p.swingRev === 22 && SWING_V22_DEAL[level].includes(p.seed), `rooms: ${level} deals swingRev 22 from its proved deal`);
+  const p = withDealOptions({ pins: ["actionPreFeel"] }, () => generateSwing(level === "normal" ? undefined : level));
+  ok(p.swingRev === 22 && SWING_V22_DEAL[level].includes(p.seed), `rooms: ${level} with actionPreFeel pinned, deals swingRev 22 from its proved deal`);
   ok(SWING_V21_DEAL[level].length >= 100 && new Set(SWING_V21_DEAL[level]).size === SWING_V21_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${SWING_V21_DEAL[level].length})`);
-  const cfg = SWING_RACE_LEVELS[level];
-  const shown = gameLevelSettings<Record<string, unknown>>("swing", level) ?? { ...SWING_NORMAL, reachPx: 135, movingVines: 2, narrowPx: 56, targetS: 50 };
-  const chase = cfg.chase === 0 ? "none" : cfg.chaseFrom === 0 ? "first vine" : cfg.chaseFrom === 750 ? "last quarter" : "?";
-  ok(shown["reachPx"] === cfg.reach && shown["movingVines"] === cfg.kinds.moving && shown["narrowPx"] === 2 * cfg.narrow && shown["targetS"] === cfg.target / 60 && shown["chase"] === chase && shown["chasePx100"] === Math.round((cfg.chase * 100) / FP), `levels: ${level}: gameLevels.ts mirrors SWING_RACE_LEVELS`);
+  // swingRev 24 (2 Jan 2027, the race through the forest) is dealt now, so the levels read its table. Before: the swingRev 23 table, SWING_FLOW_LEVELS.
+  ok(JSON.stringify(gameLevelSettings<Record<string, unknown>>("swing", level) ?? GR_LEVELS.normal) === JSON.stringify(GR_LEVELS[level]), `levels: ${level}'s settings are the dealt race's own table`);
 }
 ok(SWING_V21_INTRO_SEED === SWING_V21_DEAL.normal[0], "intro: the still's course is the first of Normal's deal");
 pinSwingPreRace(true);
@@ -87,13 +86,15 @@ ok(generateSwing().swingRev === 20, "rooms: with swingPreRace pinned, swingRev 2
 pinSwingPreRace(false);
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.swing);
-  ok(!/overcharge|gate|\bpar\b|stretch|dark/i.test(help), "help: no gates, pars, stretches, darkness or Overcharge");
-  for (const word of ["Swipe up or down", "Long crossings", "Rocks and fallen trunks", "Shortcuts", "Moving vines", "Platforms", "pterodactyl", "90 seconds", "over the line"]) ok(help.includes(word), `help: says "${word}"`);
+  // The help is swingRev 24's since 2 Jan 2027. Before: no gates (it has gates now), and "Swipe up or down", "Long crossings", "Rocks and
+  // fallen trunks", "Shortcuts", "Moving vines", "Platforms", "pterodactyl", "90 seconds", "over the line".
+  ok(!/overcharge|\bpar\b|stretch|dark/i.test(help), "help: no pars, stretches, darkness or Overcharge");
+  for (const word of ["Drag down", "Three heights", "Over the top", "Gates", "Kicks", "Moving vines", "Branches and ground", "pterodactyl", "90 seconds", "the flag"]) ok(help.includes(word), `help: says "${word}"`);
   const { goal, how, score } = PUZZLE_INSTRUCTIONS.swing!;
   const intro = how.filter((h) => !h.helpOnly);
   ok(goal.length <= 34 && intro.length === 3 && intro.every((h) => `${h.action} ${h.detail}`.length <= 46), "help: the intro's goal and three lines fit");
   ok(score.includes("up to 150") && score.includes("up to 50") && score.endsWith("Total 200."), `help: the score's two parts and the total: ${score}`);
-  ok(INTRO_SCORE.swing.length <= 90 && /150 over the line/.test(INTRO_SCORE.swing) && /up to 50/.test(INTRO_SCORE.swing), `help: the intro's score line: ${INTRO_SCORE.swing}`);
+  ok(INTRO_SCORE.swing.length <= 90 && /flag for 150/.test(INTRO_SCORE.swing) && /50 more/.test(INTRO_SCORE.swing), `help: the intro's score line: ${INTRO_SCORE.swing}`);
 }
 
 /* 2. The proved deal. */

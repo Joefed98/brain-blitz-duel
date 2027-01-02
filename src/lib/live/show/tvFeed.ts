@@ -5,6 +5,7 @@
  */
 import type { TvAnswer } from "@/lib/tv/tv";
 import { STALE_MS } from "../budget";
+import { clearPics, takePics } from "./picsFeed";
 import { SHOW_FAR_MAX, type ShowMoment, type ShowRace, type ShowServerMessage } from "./protocol";
 
 export interface ShowNews {
@@ -57,6 +58,7 @@ export const onShowFeed = (fn: () => void): (() => void) => {
 
 export function showFeedHealth(on: boolean): void {
   if (!on) {
+    clearPics();
     heard.clear();
     if (sweeping) clearTimeout(sweeping);
     sweeping = null;
@@ -97,6 +99,7 @@ export function takeShowMessage(msg: ShowServerMessage, now: number): TvAnswer |
       const keep = (slot: number) => playing.has(slot);
       const puzzling = view.phase === "puzzle" && view.round === seen.round ? new Set(view.players.filter((p) => !p.finished).map((p) => p.slot)) : new Set<number>();
       scored = !!view.live;
+      if (view.phase !== "puzzle" || view.round !== seen.round) clearPics(view.round);
       seen = { round: view.round, playing: view.phase === "puzzle" };
       set({ ...feed, crowd, far: only(feed.far, (slot) => puzzling.has(slot)), scores: only(feed.scores, keep), risks: only(feed.risks, keep), race: feed.race?.round === view.round ? feed.race : null });
       return view;
@@ -117,6 +120,9 @@ export function takeShowMessage(msg: ShowServerMessage, now: number): TvAnswer |
       sweepIn(now);
       return null;
     }
+    case "pics":
+      if (seen.playing && msg.r === seen.round) takePics(msg.r, msg.s, now);
+      return null;
     case "far":
       set({ ...feed, far: { ...feed.far, ...Object.fromEntries(msg.s.map(([slot, pr]) => [slot, pr / SHOW_FAR_MAX])) } });
       return null;

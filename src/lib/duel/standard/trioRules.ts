@@ -5,6 +5,7 @@
  *
  * A finish is reaching the goal before the buzzer; play carries on after it ("find as many as you can").
  */
+import { levelPace2Live } from "../levelPace";
 import type { TrioLevel } from "../trio";
 import { prePatternDec22Pinned } from "../patternDec22";
 import { scoreList } from "../scoreList";
@@ -27,6 +28,13 @@ export const TRIO_EASY: TrioLevelRule = { goal: 6, speedFullByMs: 30_000, extras
 export const TRIO_HARD: TrioLevelRule = { goal: 12, speedFullByMs: 50_000, extrasFullAt: 5 };
 /** Expert: nine cards on the table, 10 trios (Joe's round 3 table); full-by and extras mine, to be tuned. */
 export const TRIO_EXPERT: TrioLevelRule = { goal: 10, speedFullByMs: 55_000, extrasFullAt: 4 };
+
+/** Easy's goal on the second lap of the level pace (paceRev 2, 2 Jan 2027), stored on the deal: a newcomer finishes. */
+export const TRIO_PACE2_EASY_GOAL = 5;
+/** What a level is dealt now. */
+export const trioGoalNow = (level: TrioLevel | undefined): number => (level === "easy" && levelPace2Live() ? TRIO_PACE2_EASY_GOAL : trioRule(level).goal);
+/** A deal's own rule: the level's, on the goal the deal stores. */
+export const trioRuleOf = (puzzle: { level?: TrioLevel; goal: number }): TrioLevelRule => ({ ...trioRule(puzzle.level), goal: puzzle.goal });
 
 export function trioRule(level: TrioLevel | undefined): TrioLevelRule {
   return level === "easy" ? TRIO_EASY : level === "hard" ? TRIO_HARD : level === "expert" ? TRIO_EXPERT : TRIO_NORMAL;
@@ -61,8 +69,8 @@ export function trioFoundCredit(found: number, goal: number): number {
 }
 
 /** trioRev 2: nothing more can be won (the goal inside the full-speed time and every extra found), so the run ends. */
-export function trioFull(level: TrioLevel | undefined, foundAt: readonly number[]): boolean {
-  const r = trioRule(level);
+export function trioFull(puzzle: { level?: TrioLevel; goal: number }, foundAt: readonly number[]): boolean {
+  const r = trioRuleOf(puzzle);
   return foundAt.length >= r.goal + r.extrasFullAt && foundAt[r.goal - 1]! <= r.speedFullByMs;
 }
 
@@ -84,7 +92,7 @@ export function trioScoreHelp(total: number): string {
   if (!prePatternDec22Pinned())
     return scoreList(
       [
-        { label: "Finish", how: `find ${r.goal} trios before the clock runs out (Easy ${TRIO_EASY.goal}, Hard ${TRIO_HARD.goal}, Expert ${TRIO_EXPERT.goal})`, fixed: 150 },
+        { label: "Finish", how: `find ${r.goal} trios before the clock runs out (Easy ${trioGoalNow("easy")}, Hard ${TRIO_HARD.goal}, Expert ${TRIO_EXPERT.goal})`, fixed: 150 },
         { label: "Speed", how: `reach the goal sooner, all of it by ${Math.round(r.speedFullByMs / 1000)} s (Easy ${Math.round(TRIO_EASY.speedFullByMs / 1000)}, Hard ${Math.round(TRIO_HARD.speedFullByMs / 1000)}, Expert ${Math.round(TRIO_EXPERT.speedFullByMs / 1000)})`, max: TRIO_SPEED_MAX },
         { label: "Extra trios", how: `trios beyond the goal, all of it at ${r.extrasFullAt} more (Easy ${TRIO_EASY.extrasFullAt}, Hard ${TRIO_HARD.extrasFullAt}, Expert ${TRIO_EXPERT.extrasFullAt})`, max: TRIO_EXTRAS_ONLY_MAX },
         { label: "Not finished", how: "the trios you found", max: TRIO_UNFINISHED_MAX },
@@ -93,7 +101,7 @@ export function trioScoreHelp(total: number): string {
     );
   return scoreList(
     [
-      { label: "Finish", how: `find ${r.goal} trios before the clock runs out (Easy ${TRIO_EASY.goal}, Hard ${TRIO_HARD.goal}, Expert ${TRIO_EXPERT.goal})`, fixed: 150 },
+      { label: "Finish", how: `find ${r.goal} trios before the clock runs out (Easy ${trioGoalNow("easy")}, Hard ${TRIO_HARD.goal}, Expert ${TRIO_EXPERT.goal})`, fixed: 150 },
       { label: "Speed", how: `reach the goal sooner, all of it by ${Math.round(r.speedFullByMs / 1000)} s`, max: TRIO_SPEED_MAX },
       { label: "Extra trios", how: `trios beyond the goal, ${TRIO_CLEAN_PER_WRONG} less for each wrong claim`, max: TRIO_EXTRAS_MAX + TRIO_CLEAN_MAX },
       { label: "Not finished", how: "the trios you found, less half a trio for each wrong claim", max: TRIO_UNFINISHED_MAX },

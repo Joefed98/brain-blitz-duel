@@ -1,13 +1,19 @@
 /**
- * arcade-standard-check's entry for `vertigo` (Vertigo, vertigoRev 3, the race by drag from anywhere, Action; docs/arcade-standard/vertigo.md). Perfect
- * runs are the drag and tilt players' through the server's replay on dealt seeds at every level; the core is the course flown
- * on a straight line, under 150 short of the gate and 150 at it; speed 50 for a finish, all of it at the course's target,
- * none at the buzzer. vertigoRev 1's own parts (120 / 40 / 40) are still held here for its stored rounds.
+ * arcade-standard-check's entry for `vertigo` (Vertigo, vertigoRev 4, the rolling race, Action; docs/arcade-standard/vertigo.md). Perfect
+ * runs are the best runs stored with the deal, through the server's replay on dealt seeds at every level; the core is the course
+ * rolled on a straight line, under 150 short of the gate and 150 at it; speed 50 for a finish, all of it at the course's target,
+ * none at the 90 second buzzer. vertigoRev 1's own parts (120 / 40 / 40) and the first race's (revs 2 and 3) are still held here
+ * for their stored rounds.
  */
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { VG_FALL, VG_LEVEL_ORDER, VG_RUN_TICKS, vertigoGameFor, vertigoStdParts, vgDeal, vgInit, type VgState } from "../../src/lib/arcade/vertigo";
+import { VR_RUN_TICKS, vertigoRollGameFor, vrCourseOf, vrInit, vrStdParts, type VrState } from "../../src/lib/arcade/vertigoRoll";
+import { VR_ALL } from "../../src/lib/arcade/vertigoRollCourse";
+import { replayVertigoRun } from "../../src/lib/duel/vertigo";
 import { VERTIGO_V3_DEAL } from "../../src/lib/duel/vertigoDealV3.server";
+import { VERTIGO_V4_DEAL } from "../../src/lib/duel/vertigoDealV4.server";
 import { vertigoDragProof } from "../vertigo-drag-deal";
+import { vertigoRollProof } from "../vertigo-roll-line";
 import type { StdEntry } from "./entry";
 
 const spec = ARCADE_STANDARD.vertigo!.spec!;
@@ -33,27 +39,44 @@ const raced = (pct: number, endTick = VG_RUN_TICKS): VgState => {
   return { ...vgInit(SEED, "normal", 2), acted: 1, ended: pct >= 100 ? 1 : 3, s: at, best: at, tick: endTick, endTick };
 };
 
+// vertigoRev 4.
+const SEED4 = VERTIGO_V4_DEAL.normal[0]!;
+const rolled = (pct: number, endTick: number = VR_RUN_TICKS): VrState => {
+  const best = Math.min(VR_ALL, Math.ceil((VR_ALL * pct) / 100));
+  return { ...vrInit(SEED4, "normal"), acted: 1, ended: pct >= 100 ? 1 : 3, best, tick: endTick, endTick };
+};
+const par4 = vrCourseOf(rolled(0)).par;
+const rec4 = (s: VrState) => Object.fromEntries(vrStdParts(s).map((p) => [p.key, p.points]));
+
 export const entry: StdEntry = {
   type: "vertigo",
   field: "vertigoRev",
-  rev: 3,
+  rev: 4,
   parts: spec.parts,
   spec,
   liveSpec: true,
   perfect: () =>
     VG_LEVEL_ORDER.flatMap((level) =>
-      VERTIGO_V3_DEAL[level].slice(0, 3).flatMap((seed) =>
-        (["drag", "tilt"] as const).map((by) => {
-          const r = vertigoDragProof(seed, level, by);
-          return { label: `${level} seed ${seed} by ${by} through the server's grade`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
-        }),
-      ),
+      VERTIGO_V4_DEAL[level].slice(0, 3).map((seed) => {
+        const r = replayVertigoRun(seed, vertigoRollProof(seed, level).raw, 4, level), parts = vrStdParts(r.state as unknown as VrState);
+        return { label: `${level} seed ${seed} by the best run through the server's grade`, score: r.score, parts: Object.fromEntries(parts.map((p) => [p.key, p.points])), partMaxes: Object.fromEntries(parts.map((p) => [p.key, p.max])) };
+      }),
     ),
-  played: () => [{ label: "out of time at the start line", score: vertigoGameFor("normal", 2).score(raced(0)), want: 1 }],
-  idle: () => [{ label: "an untouched init(12)", score: vertigoGameFor("normal", 2).score(vgInit(12, "normal", 2)) }],
+  played: () => [{ label: "out of time at the start line", score: vertigoRollGameFor("normal").score(rolled(0)), want: 1 }],
+  idle: () => [{ label: "an untouched init", score: vertigoRollGameFor("normal").score(vrInit(SEED4, "normal")) }],
   help: { terms: ["gate", "target"] },
-  core: { fullAt: 100, at: (v: number) => raced(v), parts: vertigoStdParts },
+  core: { fullAt: 100, at: (v: number) => rolled(v), parts: vrStdParts },
   extra(ok) {
+    ok(rec4(rolled(100, par4)).pace === 50 && rec4(rolled(100)).pace === 0 && rec4(rolled(99)).pace === 0, "vertigo: all the speed at the course's target, none at the buzzer or without the gate");
+    ok(rec4(rolled(99.9999)).core! < 150 && rec4(rolled(100)).core === 150, "vertigo: 150 only through the gate");
+    // vertigoRev 3 and 2 (their stored rounds): the drag and tilt players still make 200 through the server's grade.
+    for (const level of VG_LEVEL_ORDER)
+      for (const seed of VERTIGO_V3_DEAL[level].slice(0, 3))
+        for (const by of ["drag", "tilt"] as const) {
+          const r = vertigoDragProof(seed, level, by);
+          ok(r.score === 200 && Object.entries(maxes(r.state)).every(([k, m]) => rec(r.state)[k] === m), `vertigo: rev 3 ${level} seed ${seed} by ${by} scores 200, every part full`);
+        }
+    ok(vertigoGameFor("normal", 2).score(raced(0)) === 1 && vertigoGameFor("normal", 2).score(vgInit(12, "normal", 2)) === 0, "vertigo: rev 2 out of time at the start line scores 1, untouched 0");
     ok(rec(raced(100, deal2.par)).pace === 50 && rec(raced(100)).pace === 0 && rec(raced(99)).pace === 0, "vertigo: all the speed at the course's target, none at the buzzer or without the gate");
     ok(rec(raced(99.99)).core! < 150 && rec(raced(100)).core === 150, "vertigo: 150 only through the gate");
     // vertigoRev 1 (its stored rounds).

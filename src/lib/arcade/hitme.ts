@@ -1,5 +1,5 @@
 /**
- * Hit Me (hitRev 1, 27 Dec 2026; docs/arcade-standard/hitme.md): four guns, four hands of cards, and ships coming down four
+ * Hit Me (hitRev 1, 27 Dec 2026; hitRev 2, 30 Dec 2026; docs/arcade-standard/hitme.md): four guns, four hands of cards, and ships coming down four
  * lanes. Joe's pick from the December pitches (draft PR 986).
  *
  *  - Flick the card in hand to a gun. 21 fires it by itself and clears the whole lane; over 21 jams it.
@@ -24,7 +24,13 @@ import type { Level } from "@/lib/levels/levels";
 export { HITME_LEVELS, type HitmeLevel };
 
 export const HIT_REV = 1;
-export const HIT_REV_DEALT = HIT_REV;
+/**
+ * hitRev 2 (30 Dec 2026): what the hand meant always happens. Flicks and taps made while a card is still landing wait their
+ * turn, two cards deep; a gun about to clear takes a card a moment early; a ship at the line waits for a card or a shot
+ * already on its way to its lane. The deal, the pace, the shots and the score are hitRev 1's.
+ */
+export const HIT_REV_QUEUE = 2;
+export const HIT_REV_DEALT = HIT_REV_QUEUE;
 
 const P = 256;
 /** The world, px: the sky, the line the ships must not cross, the guns, the four hands, the pack. */
@@ -44,6 +50,13 @@ export const HM_RUN_TICKS = 75 * TICKS_PER_SECOND;
 /** Ticks between two cards; ticks a gun stays jammed (5 s). */
 export const HM_DEAL_REST = 7;
 export const HM_JAM = 300;
+/** hitRev 2: cards that may wait (the one in hand and the next, which every level shows); a jam this near its end (ticks) is waited out. */
+export const HM_QUEUE = 2;
+export const HM_JAM_SOON = 20;
+/** hitRev 2: how far over the line (px) a ship is held for what is already on its way to its lane. */
+export const HM_LATE = 8;
+/** hitRev 2: a second tap on a gun that has just fired is one tap too many, not a mistake (ticks). */
+export const HM_TAP_AGAIN = 20;
 /** With the sky empty the next ship is brought up to this many ticks away. */
 export const HM_NEXT = 24;
 /** The shoe, packs of 52. */
@@ -105,6 +118,8 @@ export interface HmState {
   rest: number;
   /** A flick made while the last card was still landing: its lane + 1. */
   held: number;
+  /** hitRev 2: what is waiting its turn, first in first out: the lane × 2, and 1 more for a shot. */
+  queue: number[];
   killed: number;
   landed: number;
   /** Ships shot down by 21s, a two-card one's other guns included. */
@@ -235,7 +250,7 @@ export function hitmeInit(seed: number, level?: Level | null, rev: number = HIT_
   return {
     tick: 0, seed, rev, level: at, lv, cards: d.cards, ships: d.ships, at: 0, skip: 0,
     y: d.ships.map(() => HM_TOP * P), hp: d.ships.map((s) => s.hp), sh: d.ships.map((s) => (s.shield ? 1 : 0)),
-    hands: [[], [], [], []], jam: [0, 0, 0, 0], last: [null, null, null, null], rest: 0, held: 0, killed: 0, landed: 0, by21: 0, goals: 0, made: 0, naturals: 0, busts: 0, early: 0, lives: lv.lives,
+    hands: [[], [], [], []], jam: [0, 0, 0, 0], last: [null, null, null, null], rest: 0, held: 0, queue: [], killed: 0, landed: 0, by21: 0, goals: 0, made: 0, naturals: 0, busts: 0, early: 0, lives: lv.lives,
     ended: 0, endTick: 0, acted: 0, hash: 7, ev: [],
   };
 }
@@ -378,12 +393,59 @@ function allDown(s: HmState): void {
   event(s, HM_EV.clear, 0, HM_LINE * P, 0);
 }
 
+/** hitRev 2: a flick or a tap joins what is waiting. A third card takes the second one's place, and any new card the place of one waiting for a jam. */
+function enqueue(s: HmState, lane: number, shot: number): void {
+  const q = s.queue;
+  if (!shot) {
+    const cards = q.filter((e) => !(e & 1));
+    const first = q.findIndex((e) => !(e & 1));
+    if (first >= 0 && s.jam[q[first]! >> 1]) q.splice(first, 1);
+    else if (cards.length >= HM_QUEUE) q.splice(q.lastIndexOf(cards[cards.length - 1]!), 1);
+  } else if (q.includes(lane * 2 + 1)) return;
+  q.push(lane * 2 + shot);
+}
+
+/** hitRev 2: everything waiting that can happen now does. A shot waits only for a card on its way to its own gun. */
+function playQueue(s: HmState): void {
+  for (let k = 0; k < s.queue.length; ) {
+    const lane = s.queue[k]! >> 1;
+    if (s.queue[k]! & 1) {
+      if (s.queue.slice(0, k).includes(lane * 2)) {
+        k++;
+        continue;
+      }
+      s.queue.splice(k, 1);
+      const total = hmTotal(s.hands[lane]!);
+      const last = s.last[lane];
+      if (!s.jam[lane] && hmPower(total)) fire(s, lane, total);
+      else if (s.jam[lane] || s.hands[lane]!.length || !last || s.tick - last.t > HM_TAP_AGAIN) event(s, HM_EV.refuse, lane, HM_LINE * P, 1);
+      continue;
+    }
+    // Cards go in order: one that must wait holds the ones behind it.
+    if (s.rest || s.queue.slice(0, k).some((e) => !(e & 1)) || (s.jam[lane]! > 0 && s.jam[lane]! <= HM_JAM_SOON)) {
+      k++;
+      continue;
+    }
+    s.queue.splice(k, 1);
+    deal(s, lane);
+    k = 0;
+  }
+}
+
 /** One tick, on `s` itself (the proof players roll this forward by the thousand; the game steps through `hitmeStep`). */
 export function hitmeAdvance(s: HmState, input: ArcadeInputEvent | null): void {
   if (s.ended) return;
   s.tick++;
   if (s.rest) s.rest--;
   for (let l = 0; l < HM_LANES; l++) if (s.jam[l]) s.jam[l] = s.jam[l]! - 1;
+  if (s.rev >= HIT_REV_QUEUE) {
+    if (input && input.k === HM_INPUT) {
+      s.acted = 1;
+      enqueue(s, input.a, input.b);
+    }
+    playQueue(s);
+    input = null;
+  }
   if (s.held && !s.rest) {
     const lane = s.held - 1;
     s.held = 0;
@@ -418,7 +480,7 @@ export function hitmeAdvance(s: HmState, input: ArcadeInputEvent | null): void {
       continue;
     }
     s.y[i] = s.y[i]! + ship.v;
-    if (s.y[i]! >= HM_LINE * P) {
+    if (s.y[i]! >= HM_LINE * P && !(s.y[i]! < (HM_LINE + HM_LATE) * P && s.queue.some((e) => e >> 1 === hmLaneAt(ship, HM_LINE)))) {
       land(s, i);
       if (s.ended) return;
       continue;
@@ -440,7 +502,7 @@ export function hitmeAdvance(s: HmState, input: ArcadeInputEvent | null): void {
 }
 
 /** A copy that shares nothing the next tick writes. */
-export const hitmeCopy = (s: HmState): HmState => ({ ...s, y: s.y.slice(), hp: s.hp.slice(), sh: s.sh.slice(), hands: s.hands.slice(), jam: s.jam.slice(), last: s.last.slice(), ev: s.ev.slice() });
+export const hitmeCopy = (s: HmState): HmState => ({ ...s, y: s.y.slice(), hp: s.hp.slice(), sh: s.sh.slice(), hands: s.hands.slice(), queue: s.queue.slice(), jam: s.jam.slice(), last: s.last.slice(), ev: s.ev.slice() });
 
 export function hitmeStep(state: HmState, input: ArcadeInputEvent | null): HmState {
   if (state.ended) return state;
@@ -461,8 +523,11 @@ export const HITME_STD_SPEC: StdSpec = {
   ],
 };
 
+/** hitRev 2's: the same parts. */
+export const HITME_STD_SPEC_V2: StdSpec = { ...HITME_STD_SPEC, rev: HIT_REV_QUEUE };
+
 export function hitmeStdParts(s: HmState): StdPart[] | null {
-  if (s?.rev !== HIT_REV) return null;
+  if (s?.rev !== HIT_REV && s?.rev !== HIT_REV_QUEUE) return null;
   const goals = Math.min(s.by21, s.lv.goal);
   return [
     stdPart(HITME_STD_SPEC, "core", stdLine(90, s.killed, s.ships.length), `${s.killed} of ${s.ships.length}`),
@@ -492,7 +557,7 @@ export interface HmCheckpoint {
   checksum: number;
 }
 export function hitmeCheckpoint(s: HmState): HmCheckpoint {
-  return { tick: s.tick, killed: s.killed, lives: s.lives, checksum: hashInts([s.tick, s.at, s.skip, s.killed, s.by21, s.goals, s.made, s.busts, s.early, s.lives, ...s.hands.map(hmTotal), ...s.jam, s.hash]) };
+  return { tick: s.tick, killed: s.killed, lives: s.lives, checksum: hashInts([s.tick, s.at, s.skip, s.killed, s.by21, s.goals, s.made, s.busts, s.early, s.lives, ...s.hands.map(hmTotal), ...s.jam, s.hash, ...s.queue]) };
 }
 
 const games = new Map<string, ArcadeGame<HmState, ArcadeInputEvent | null>>();

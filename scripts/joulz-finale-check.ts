@@ -59,7 +59,8 @@ const check = (ok: boolean, message: string) => {
 
 /* ------------------------------------------------------------------ 1. the old dealing */
 const recorded = JSON.parse(readFileSync("scripts/fixtures/joulz-finale-old-deals.json", "utf8")) as Record<string, string>;
-for (const [what, digest] of Object.entries(oldDeals())) check(digest === recorded[what], `${what}: exactly as before the Joulz final round (${digest.slice(0, 12)}, recorded ${recorded[what]?.slice(0, 12)})`);
+// On the games of that day: Hit Me, Past Lives, Return to Sender and Flail are dealt since 2 Jan 2027 (room-games-jan2-check).
+for (const [what, digest] of Object.entries(withDealOptions({ pins: ["roomPreJan2Games"] }, oldDeals))) check(digest === recorded[what], `${what}: exactly as before the Joulz final round (${digest.slice(0, 12)}, recorded ${recorded[what]?.slice(0, 12)})`);
 for (const stored of OLD_ROOMS) check(!("joulz" in readRoomSettings(stored).settings), `${stored.join()}: a room from before the switch has none`);
 for (let seed = 1; seed <= 300; seed++) {
   const settings: RoomSettings = { picks: ["word", "action", "strategy"], rounds: 9 };

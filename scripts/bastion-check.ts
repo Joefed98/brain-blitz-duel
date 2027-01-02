@@ -146,7 +146,7 @@ const game = bastionTankGame;
   pinBastionPreLevels(was);
   ok(BASTION_REV_DEALT === 5 && BASTION_REV_IRON === 3 && BASTION_REV_TANK === 2, "the dealt stamp is 5 (rev 4, 3 and 2 still replay)"); // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5)
   const def = PUZZLE_REGISTRY.bastion;
-  ok((def.generate() as { bastionRev?: number }).bastionRev === 8, "the registry's practice puzzle is bastionRev 8"); // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5)
+  ok((def.generate() as { bastionRev?: number }).bastionRev === 9, "the registry's practice puzzle is bastionRev 9"); // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5)
   ok(!isRetired("bastion"), "Iron Wall is active (dealt in rooms)");
   ok(arcadeGroupOf("bastion") === "action", "Iron Wall is in the Action group");
   ok(roundMaxFor("bastion") === 200, "Iron Wall's round maximum is 200");

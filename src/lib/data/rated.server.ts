@@ -27,6 +27,16 @@ export async function readQueueEntry(client: Db, userId: string): Promise<Result
   return { data, error };
 }
 
+/** The searchers held in one match, in their seats' order. */
+export async function readClaimed(client: Db, matchId: string): Promise<Result<RatedQueueRow[]>> {
+  const [rows, seats] = await Promise.all([
+    client.from("mm_queue").select("*").eq("match_id", matchId),
+    client.from("mm_offer_players").select("user_id, slot").eq("match_id", matchId),
+  ]);
+  const slotOf = (id: string) => seats.data?.find((s) => s.user_id === id)?.slot ?? 9;
+  return { data: [...(rows.data ?? [])].sort((a, b) => slotOf(a.user_id) - slotOf(b.user_id)), error: rows.error ?? seats.error };
+}
+
 /** Starts (or restarts) a search: replaces a waiting entry, never one a match has claimed. */
 export async function writeQueueEntry(client: Db, row: TablesInsert<"mm_queue">): Promise<Result<null>> {
   const { error: cleared } = await client.from("mm_queue").delete().eq("user_id", row.user_id).is("match_id", null);
@@ -82,6 +92,67 @@ export async function claimQueue(
     p_choice: input.choice,
   });
   return { data: data === true, error };
+}
+
+/* ------------------------------------------------------------------ accept and decline (docs/rated/accept.md) */
+
+/** One player's view of an offer (public.mm_offer_look). `rating` and `placement` are the seat's own, while it is held. */
+export interface OfferLook {
+  state: "open" | "making" | "made" | "closed";
+  kind: "live" | "recorded";
+  format: string;
+  choice: string;
+  rival: Json | null;
+  left_ms: number;
+  players: { user_id: string; slot: number; auto: boolean; accepted: boolean; missed: "declined" | "ran_out" | null; rating: number | null; placement: boolean | null }[];
+}
+
+/** Seats and offers a match, or neither (false: someone was taken or gone meanwhile). */
+export async function makeOffer(
+  client: Db,
+  input: { matchId: string; users: string[]; kind: "live" | "recorded"; format: string; choice: string; seconds: number; rival?: Json; run?: Json },
+): Promise<Result<boolean>> {
+  const { data, error } = await client.rpc("mm_offer_make", {
+    p_match: input.matchId,
+    p_users: input.users,
+    p_kind: input.kind,
+    p_format: input.format,
+    p_choice: input.choice,
+    p_seconds: input.seconds,
+    ...(input.rival === undefined ? {} : { p_rival: input.rival }),
+    ...(input.run === undefined ? {} : { p_run: input.run }),
+  });
+  return { data: data === true, error };
+}
+
+/** What the player's offer is now (null: not one of its players). Notes that they were shown it, and closes one whose time is up. */
+export async function lookAtOffer(client: Db, userId: string, matchId: string): Promise<Result<OfferLook | null>> {
+  const { data, error } = await client.rpc("mm_offer_look", { p_user: userId, p_match: matchId });
+  return { data: (data as unknown as OfferLook | null) ?? null, error };
+}
+
+/** Accept or decline. "make": everyone is in, and this caller (one alone) makes the match. */
+export async function answerOffer(client: Db, userId: string, matchId: string, accept: boolean): Promise<Result<"make" | "waiting" | "closed">> {
+  const { data, error } = await client.rpc("mm_offer_answer", { p_user: userId, p_match: matchId, p_accept: accept });
+  return { data: data === "make" || data === "waiting" ? data : "closed", error };
+}
+
+/** The offer's match was made, or couldn't be (everyone goes back to searching). */
+export async function finishOffer(client: Db, matchId: string, made: boolean): Promise<Result<null>> {
+  const { error } = await client.rpc("mm_offer_done", { p_match: matchId, p_made: made });
+  return { data: null, error };
+}
+
+/** The chosen recorded run an offer holds, until the match is made. */
+export async function readOfferRun(client: Db, matchId: string): Promise<Result<Json | null>> {
+  const { data, error } = await client.from("mm_offers").select("run").eq("match_id", matchId).maybeSingle();
+  return { data: data?.run ?? null, error };
+}
+
+/** When the player turned a match down or let one run out, ms (public.mm_recent_misses). */
+export async function readRecentMisses(client: Db, userId: string, sinceIso: string): Promise<Result<number[]>> {
+  const { data, error } = await client.rpc("mm_recent_misses", { p_user: userId, p_since: sinceIso });
+  return { data: timesOf(data), error };
 }
 
 /* ------------------------------------------------------------------ matches */
@@ -485,6 +556,19 @@ export async function markMatchPlayerLeft(client: Db, matchId: string, userId: s
   return { data: null, error };
 }
 
+/** Marks a player who never came to a live game stored at `since` as gone, once; not one who has said since then that they are here. */
+export async function markNoShowLeft(client: Db, matchId: string, userId: string, at: string, since: string): Promise<Result<null>> {
+  const { error } = await client.from("mm_match_players").update({ left_at: at }).eq("match_id", matchId).eq("user_id", userId).is("left_at", null).lt("stayed_at", since);
+  return { data: null, error };
+}
+
+/** They are here, and the mark that was read (null: none yet) goes: a Leave pressed since isn't touched. True when it was written. */
+export async function noteNoShowStays(client: Db, matchId: string, userId: string, leftAt: string | null, at: string): Promise<Result<boolean>> {
+  const mine = client.from("mm_match_players").update({ left_at: null, stayed_at: at }).eq("match_id", matchId).eq("user_id", userId).is("gone_at", null);
+  const { data, error } = await (leftAt === null ? mine.is("left_at", null) : mine.eq("left_at", leftAt)).select("user_id");
+  return { data: (data ?? []).length === 1, error };
+}
+
 /** Players found gone for good from a 4- or 8-player match that carries on, once each. */
 export async function markMatchPlayersGone(client: Db, matchId: string, userIds: string[], at: string): Promise<Result<null>> {
   if (!userIds.length) return { data: null, error: null };
@@ -541,9 +625,12 @@ export async function markRoomPlayersLeft(client: Db, roomId: string, userIds: s
  */
 export async function readRecentAborts(client: Db, userId: string, sinceIso: string): Promise<Result<number[]>> {
   const { data, error } = await client.rpc("mm_recent_aborts", { p_user: userId, p_since: sinceIso });
-  const rows = (Array.isArray(data) ? data : []) as unknown[];
-  const times = rows
-    .map((r) => Date.parse(typeof r === "string" ? r : String((r as Record<string, unknown>)?.["mm_recent_aborts"] ?? "")))
+  return { data: timesOf(data, "mm_recent_aborts"), error };
+}
+
+/** A set of times as the database answers it: plain values, or an object a row. */
+function timesOf(data: unknown, name = "mm_recent_misses"): number[] {
+  return ((Array.isArray(data) ? data : []) as unknown[])
+    .map((r) => Date.parse(typeof r === "string" ? r : String((r as Record<string, unknown>)?.[name] ?? "")))
     .filter(Number.isFinite);
-  return { data: times, error };
 }

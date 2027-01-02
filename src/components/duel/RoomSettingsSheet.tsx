@@ -9,13 +9,13 @@ import {
   ROOM_PRESETS,
   clampRounds,
   eligibleCount,
+  kindRoundCap,
   endsOnJoulz,
   estimateRoomMinutes,
   isArcadePick,
   orderPicks,
   pickLabel,
   presetOf,
-  roundCap,
   type PresetId,
   type RoomPick,
   type RoomSettings,
@@ -31,6 +31,9 @@ import {
   fittingExtras,
   extraLabel,
   modeLabel,
+  offeredExtras,
+  offeredFormat,
+  roomDraftOn,
   roomFormatsOn,
   type RoomExtra,
   type RoomFormat,
@@ -41,6 +44,11 @@ import { NORMAL, type Level } from "@/lib/levels/levels";
 import { SCORING_MODES, scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
 import { Button, Chip, LevelMark, Panel, Row, Segmented, Sheet, SwitchKnob } from "@/design/components";
 import { soundCue } from "@/lib/fx/soundCues";
+import { partyGamesBuilt } from "@/lib/party/games";
+import { asKind, KIND_WORDS, mixedSplit, ROOM_KINDS, roomKind, type RoomKind } from "@/lib/party/kind";
+
+const DRAFT_NOTE =
+  "Two players ban and pick in turn for a best of three. Three or more ban together, then pick together, for up to 6 rounds. The room draws any rounds past that.";
 
 /**
  * The host's room settings (31 Oct 2026; rules in src/lib/duel/roomSettings.ts): three presets over a grid of
@@ -72,18 +80,27 @@ export function RoomSettingsSheet({
   const [picks, setPicks] = useState<RoomPick[]>(() => orderPicks(initial.picks));
   /** The Joulz final round (roomSettings.ts `joulz`): on unless the host turned it off; a room from before it opens on. */
   const [joulz, setJoulz] = useState(() => initial.joulz ?? true);
-  const [rounds, setRounds] = useState(() => clampRounds(initial.rounds, initial.picks, initial.joulz ?? true));
+  const [rounds, setRounds] = useState(() => clampRounds(initial.rounds, initial.picks, initial.joulz ?? true, initial.party));
+  /** The kind of room (src/lib/party/kind.ts), offered only in a room that has one. A Party room has no categories to pick. */
+  const [kind, setKind] = useState<RoomKind | null>(() => roomKind(initial));
+  const partyOf = (k: RoomKind | null) => (k === "party" || k === "mixed" ? { showLastRound: true, ...(k === "mixed" ? { mixed: true as const } : {}) } : null);
+  const capOf = (p: readonly RoomPick[], j: boolean, k: RoomKind | null = kind) => kindRoundCap(p, j, partyOf(k));
   /** The preset last tapped; editing a chip clears it. Opens on the preset the picks match. */
   const [preset, setPreset] = useState<PresetId | null>(() => presetOf(initial.picks));
   /** The room's level (difficulty framework): every player's rounds at it; Normal for a game without it. */
   const [level, setLevel] = useState<Level>(() => initial.level ?? NORMAL);
   /** The room's format (stage 9): drawn and sent only while room formats are on (roomFormatsConfig.ts). */
   const formatsOn = roomFormatsOn();
+  /** The draft has its own switch (roomDraftConfig.ts): with only that one on, the sheet offers the draft alone. */
+  const draftOn = roomDraftOn();
+  const extrasShown = offeredExtras();
   const [format, setFormat] = useState<RoomFormat>(() => initial.format ?? CLASSIC);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const cap = roundCap(picks, joulz);
+  const cap = capOf(picks, joulz);
   const games = eligibleCount(picks, joulz);
+  // What a format may deal from: no Joulz games (roomFormats/deal.ts), as the server counts them.
+  const formatGames = draftOn ? eligibleCount(picks, false) : games;
   const hasArcade = picks.some(isArcadePick);
   const joulzOn = endsOnJoulz(picks, joulz);
 
@@ -92,7 +109,7 @@ export function RoomSettingsSheet({
     setPicks(ordered);
     setPreset(fromPreset);
     // The count follows a smaller cap down (never up on its own).
-    setRounds((n) => Math.min(n, roundCap(ordered, joulz)));
+    setRounds((n) => Math.min(n, capOf(ordered, joulz)));
     setError(null);
   };
   const toggle = (pick: RoomPick) => {
@@ -103,7 +120,7 @@ export function RoomSettingsSheet({
   const toggleJoulz = () => {
     if (!hasArcade) return;
     setJoulz(!joulz);
-    setRounds((n) => Math.min(n, roundCap(picks, !joulz)));
+    setRounds((n) => Math.min(n, capOf(picks, !joulz)));
     setError(null);
   };
   const chooseRounds = (n: number) => {
@@ -115,8 +132,9 @@ export function RoomSettingsSheet({
     setError(null);
     try {
       // An extra that no longer fits these picks or rounds is dropped on save (the sheet shows it greyed out).
-      const kept: RoomFormat = { mode: format.mode, extras: fittingExtras(format, rounds, games) };
-      await onSave(withRoomFormat(withRoomLevel({ picks, rounds, joulz }, level), formatsOn ? kept : initial.format), scoring);
+      const kept: RoomFormat = { mode: format.mode, extras: fittingExtras(format, rounds, formatGames) };
+      const next = withRoomFormat(withRoomLevel({ picks, rounds, joulz, ...(initial.party ? { party: initial.party } : {}) }, level), formatsOn || draftOn ? offeredFormat(kept) : initial.format);
+      await onSave(kind ? asKind(next, kind) : next, scoring);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t save the settings. Try again.");
@@ -124,13 +142,43 @@ export function RoomSettingsSheet({
       setSaving(false);
     }
   };
+  const chooseKind = (next: RoomKind) => {
+    setKind(next);
+    setRounds((n) => Math.min(n, capOf(picks, joulz, next)));
+    setError(null);
+  };
   const minutes = estimateRoomMinutes({ picks, rounds, joulz });
   /** Why an extra can't be on (null when it can), and the extras that fit together as the sheet stands. */
-  const fitting = fittingExtras(format, rounds, games);
-  const extraBlock = (extra: RoomExtra) => extraUnavailable(format, extra, rounds, games);
+  const fitting = fittingExtras(format, rounds, formatGames);
+  const extraBlock = (extra: RoomExtra) => extraUnavailable(format, extra, rounds, formatGames);
+  const drafting = draftOn && fitting.includes("draft");
   const toggleExtra = (extra: RoomExtra) => {
     setFormat((f) => ({ ...f, extras: EXTRAS.filter((e) => (e === extra ? !f.extras.includes(e) : f.extras.includes(e))) }));
     setError(null);
+  };
+  const extraRow = (extra: RoomExtra) => {
+    const blocked = extraBlock(extra);
+    const on = fitting.includes(extra);
+    return (
+      <Row
+        key={extra}
+        as="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={extraLabel(extra)}
+        data-room-extra={extra}
+        disabled={blocked !== null}
+        onClick={() => toggleExtra(extra)}
+      >
+        <span className="jz-row-text items-start text-left">
+          <span className="jz-row-title">{extraLabel(extra)}</span>
+          <span data-room-extra-note className="jz-row-sub">
+            {blocked ?? extraDetail(extra)}
+          </span>
+        </span>
+        <SwitchKnob on={on} disabled={blocked !== null} />
+      </Row>
+    );
   };
 
   return (
@@ -161,7 +209,18 @@ export function RoomSettingsSheet({
           data-scrollable
           className="rss-body flex min-h-0 flex-col gap-4 overflow-y-auto px-4 pb-2 pt-1"
         >
-          <section aria-label="Categories" className="flex flex-col gap-2.5">
+          {kind ? (
+            <section aria-label="Kind of room" data-room-kind-choice className="flex flex-col gap-2.5">
+              <Segmented
+                label="Kind of room"
+                value={kind}
+                onChange={chooseKind}
+                options={ROOM_KINDS.map((id) => ({ value: id, label: KIND_WORDS[id].name, disabled: id !== "classic" && !partyGamesBuilt(), data: { "data-room-kind-option": id } }))}
+              />
+              <p className="rss-note">{kind === "mixed" ? `${mixedSplit(rounds).phones} rounds on phones, ${mixedSplit(rounds).tv} on the TV.` : KIND_WORDS[kind].detail}</p>
+            </section>
+          ) : null}
+          {kind === "party" ? null : <section aria-label="Categories" className="flex flex-col gap-2.5">
             <Segmented
               label="Presets"
               value={preset}
@@ -169,7 +228,7 @@ export function RoomSettingsSheet({
                 const p = ROOM_PRESETS.find((x) => x.id === id);
                 if (p) choosePicks([...p.picks], p.id);
               }}
-              options={ROOM_PRESETS.map((p) => ({ value: p.id, label: p.label, data: { "data-room-preset": p.id } }))}
+              options={ROOM_PRESETS.map((p) => ({ value: p.id, label: kind && p.id === "mixed" ? "All" : p.label, data: { "data-room-preset": p.id } }))}
             />
             <div className="rss-picks" role="group" aria-label="Categories">
               {ROOM_PICKS.map((pick) => {
@@ -189,7 +248,7 @@ export function RoomSettingsSheet({
                   </Chip>
                 );
               })}
-              <Chip
+              {kind === "mixed" ? null : <Chip
                 cat="joulz"
                 tint
                 data-room-joulz=""
@@ -199,23 +258,25 @@ export function RoomSettingsSheet({
                 onClick={toggleJoulz}
               >
                 Joulz final round
-              </Chip>
+              </Chip>}
             </div>
-            <p id="rss-joulz-note" data-room-joulz-note className="rss-note" aria-live="polite">
-              {!hasArcade
+            {kind === "mixed" ? null : <p id="rss-joulz-note" data-room-joulz-note className="rss-note" aria-live="polite">
+                            {drafting
+                ? "No Joulz final round with a draft: the players choose the last game."
+                : !hasArcade
                 ? "Tick an arcade group to end on a Joulz game."
                 : joulzOn
                   ? "The last round is a Joulz game."
                   : "No Joulz games in this room."}
-            </p>
+            </p>}
             <p className="rss-note">Keep at least one category.</p>
-          </section>
+          </section>}
 
           <section aria-label="Rounds" className="flex flex-col gap-2.5">
             <div className="rs-head">
               <h3 className="jz-group-title">Rounds</h3>
               <span data-room-rounds-value className="rs-meta">
-                {rounds} rounds, about {minutes} min
+                {rounds} rounds{kind === "party" || kind === "mixed" ? null : `, about ${minutes} min`}
               </span>
             </div>
             <Segmented
@@ -244,9 +305,20 @@ export function RoomSettingsSheet({
             >
               {cap < MAX_ROUNDS
                 ? `Only ${games} games in your picks, so up to ${cap} rounds.`
-                : "3 to 12 rounds, every one a different game."}
+                : kind === "party"
+                  ? "3 to 12 rounds, all live on the TV."
+                  : "3 to 12 rounds, every one a different game."}
             </p>
           </section>
+          {!formatsOn && draftOn ? (
+            <section aria-label="Bans and picks" data-room-extras="" className="flex flex-col gap-2.5">
+              <div className="rs-head">
+                <h3 className="jz-group-title">Bans and picks</h3>
+              </div>
+              <Panel className="rss-extras">{extrasShown.map(extraRow)}</Panel>
+              {drafting ? <p className="rss-note" data-room-draft-note>{DRAFT_NOTE}</p> : null}
+            </section>
+          ) : null}
           {formatsOn ? (
             <section aria-label="Format" data-room-format className="flex flex-col gap-2.5">
               <div className="rs-head">
@@ -268,30 +340,7 @@ export function RoomSettingsSheet({
               </p>
               <h3 className="jz-group-title">Extras</h3>
               <Panel className="rss-extras" data-room-extras="">
-                {EXTRAS.map((extra) => {
-                  const blocked = extraBlock(extra);
-                  const on = fitting.includes(extra);
-                  return (
-                    <Row
-                      key={extra}
-                      as="button"
-                      role="switch"
-                      aria-checked={on}
-                      aria-label={extraLabel(extra)}
-                      data-room-extra={extra}
-                      disabled={blocked !== null}
-                      onClick={() => toggleExtra(extra)}
-                    >
-                      <span className="jz-row-text items-start text-left">
-                        <span className="jz-row-title">{extraLabel(extra)}</span>
-                        <span data-room-extra-note className="jz-row-sub">
-                          {blocked ?? extraDetail(extra)}
-                        </span>
-                      </span>
-                      <SwitchKnob on={on} disabled={blocked !== null} />
-                    </Row>
-                  );
-                })}
+                {extrasShown.map(extraRow)}
               </Panel>
             </section>
           ) : null}

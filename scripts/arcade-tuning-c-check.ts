@@ -19,6 +19,7 @@
  *   bun scripts/arcade-tuning-c-check.ts          (TUNING_C_ONLY=matchup,tilt,…)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { SWING_REV_FOREST } from "../src/lib/arcade/grapplerRace";
 import { stdHelpLines } from "../src/lib/arcade/arcadeStandard";
 import { hasScorePart } from "../src/lib/duel/scoreList";
 import { readFileSync } from "node:fs";
@@ -201,7 +202,8 @@ section("New rounds carry the Tuning C stamps; Junction is practice only");
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
     // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
     // Changed 25 Dec 2026 (Joe's standing rule): rooms deal swingRev 22 (the race with the bigger Captain, 24 Dec 2026); before: SWING_REV_TUNEC + 12.
-    ["swing", playRevOf("swing", generateSwing().swingRev), SWING_REV_HERO],
+    // Changed 2 Jan 2027 (routine consequence of swingRev 24, the race through the forest). Was: SWING_REV_FLOW, 23.
+    ["swing", playRevOf("swing", generateSwing().swingRev), SWING_REV_FOREST],
     // Tuning E (Oct 2026) moved Hover on to its taller world (hoverRev 5); arcade-tuning-e-check covers it.
     // The 200 expansion (26 Oct 2026) then moved Hover on to hoverRev 9; hover-x200-check covers it.
     ["hover", playRevOf("hover", generateHover().hoverRev), HOVER_REV_TALL + 4],
@@ -294,8 +296,10 @@ section("Grappler, Hover, Rainbow Bridge and Tempo: same play, new curves");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): Tempo's help reads beatRev 12's spec.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's beatRev 13): Tempo's help reads beatRev 13's spec.
   // Changed 22 Dec 2026 (routine consequence of inkRev 19): Rainbow Bridge's core reads "Coins potted" (was "Levels"), still 120.
+  // Changed 2 Jan 2027 (routine consequence of swingRev 24): Grappler's live help names the part "Time" (was "Speed"), still 50.
   // Changed 25 Dec 2026 (Joe's standing rule): Tempo's help reads beatRev 16's spec and Grappler's live help is the race's (Course 150, Speed 50), both read here beside the archived swingRev 20 help; before: beat.score.includes(stdHelpLines(BEAT_STD_SPEC_V13)).
-  ok(hasScorePart(SWING_V20_HELP.score, "Course", 110) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Course", 150) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Speed", 50) && hasScorePart(PUZZLE_INSTRUCTIONS.inkbridge.score, "Coins potted", 120) && PUZZLE_INSTRUCTIONS.beat.score.includes(stdHelpLines(BEAT_SONG_STD)), "the \"?\" help states the parts rooms deal");
+  // Changed 1 Jan 2027 (routine consequence of inkRev 22): Rainbow Bridge's "Coins potted" is 60 (was 120).
+  ok(hasScorePart(SWING_V20_HELP.score, "Course", 110) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Course", 150) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Time", 50) && hasScorePart(PUZZLE_INSTRUCTIONS.inkbridge.score, "Coins potted", 60) && PUZZLE_INSTRUCTIONS.beat.score.includes(stdHelpLines(BEAT_SONG_STD)), "the \"?\" help states the parts rooms deal");
 }
 
 /* ================================ 4a. Gemstone ================================ */
@@ -389,8 +393,8 @@ if (want("flip")) {
   const b = band.init(9) as any;
   ok(JSON.stringify({ ...a, tunec: undefined }) === JSON.stringify(b), "same course, stars and crumbles as flipRev 3");
   for (let u = 1; u < bandTop(FLIP_BAND_CURVE); u++) if (bandPoints(FLIP_V4_BAND_CURVE, u) < bandPoints(FLIP_BAND_CURVE, u)) ok(false, `flip ${u} units score less`);
-  // Changed 25 Dec 2026 (Joe's standing rule): rooms deal flipRev 16, the cave of 40 gates (no bending corridor), so the words say its gates and landings; before: h.detail.includes("From 10 seconds").
-  ok(/the cave.s 40 gates/.test(PUZZLE_INSTRUCTIONS.flip.goal) && PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.action === "Gates:" && h.detail.includes("each one leaves a way through")) && !PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.detail.includes("From 10 seconds")), "the intro and help say the cave's 40 gates, each with a way through, and no bending corridor");
+  // Changed 1 Jan 2027: rooms deal flipRev 19, the lava sprint, so the words say its clock and its open surface; before: the cave's 40 gates, each with a way through (flipRev 16).
+  ok(/out of the cave in 90 seconds/.test(PUZZLE_INSTRUCTIONS.flip.goal) && PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.detail.includes("one surface is always left open")) && !PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.detail.includes("From 10 seconds")), "the intro and help say the 90 second clock and that a surface is always left open, and no bending corridor");
   let best = 0;
   for (let n = 0; n < 6 && best < 150; n++) {
     const run = await botRun("flip", FLIP_REV_TUNEC, "near", n);

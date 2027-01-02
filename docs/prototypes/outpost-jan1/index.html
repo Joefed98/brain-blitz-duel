@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outpost prototype</title>
+<meta name="claude:search" content="A small playable tower defence game for a phone, a rough prototype. You place and upgrade towers beside two roads, read the next wave, and raise a drawbridge to bunch the red army before it reaches your base. Six waves in two minutes, four levels, a score out of 200. A green valley with a river, seen from above.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div id="clock" aria-label="Time left"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#1E2640" stroke-width="4"/><circle id="arc" cx="20" cy="20" r="17" fill="none" stroke="#2FBF71" stroke-width="4" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 20 20)"/></svg><b id="secs">120</b></div>
+  <div id="waves"><b id="waveName">Wave 1 of 6</b><div id="pips"></div></div>
+  <div id="health" aria-label="Base health"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5S2 12.4 2 7.2A4.2 4.2 0 0 1 10 5.4a4.2 4.2 0 0 1 8 1.8c0 5.2-8 10.3-8 10.3Z" fill="#FF5A6A"/></svg><b id="hp">50</b></div>
+  <button id="pause" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
+</header>
+<section id="next" aria-live="polite"></section>
+<main id="field"><canvas id="c"></canvas><div id="toast" role="status"></div></main>
+<footer>
+  <div id="info"></div>
+  <div id="tray"></div>
+  <div id="bar"><div id="coins" aria-label="Coins"><i></i><b id="purse">140</b></div><button id="go"><span id="goFill"></span><b id="goText">Go early</b><small id="goSub"></small></button></div>
+</footer>
+<div id="veil" hidden></div>
+<div id="sheet" role="dialog" aria-modal="true" hidden></div>
+<script src="sim.js"></script>
+<script src="deals.js"></script>
+<script src="art.js"></script>
+<script src="draw.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

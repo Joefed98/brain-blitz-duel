@@ -380,13 +380,15 @@ function done(game: string, level: string, size: [number, number], view: string,
   return readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)).some((r) => r.level === level && r.size === size.join("x") && r.view === view && r.run === kind && !r.errors.some((e: string) => e.startsWith("tool:")));
 }
 
+/** The 3D switch's name for a game: Swerve's race (swerveRev 6) has a view of its own. */
+const threeOf = (game: string): string => (game === "swerve" ? "swerverace" : game);
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 for (const game of GAMES)
   for (const level of LEVELS)
     for (const size of SIZES)
       for (const view of VIEWS as ("2d" | "3d")[]) {
-        if (view === "3d" && !THREE_ENGINE_GAMES.includes(game)) continue; // the views players are given
-        const ctx = await openContext(browser, level, size, view === "3d" ? [game] : []);
+        if (view === "3d" && !THREE_ENGINE_GAMES.includes(threeOf(game))) continue; // the views players are given
+        const ctx = await openContext(browser, level, size, view === "3d" ? [threeOf(game)] : []);
         kept = null;
         for (const kind of RUNS) {
           if (done(game, level, size, view, kind)) continue;

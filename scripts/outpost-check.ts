@@ -33,7 +33,7 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { withDealOptions } from "../src/lib/duel/dealEra";
-import { crossingLevelSettings } from "../src/lib/arcade/outpostCrossing";
+import { vyLevelSettings } from "../src/lib/arcade/outpostValleys";
 import { outpostOracleRun } from "./outpost-oracle";
 
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
@@ -66,9 +66,11 @@ for (const level of quick ? (["easy", "hard", "expert"] as const) : []) {
   ok(
     // Changed 22 Dec 2026 (routine consequence of outpostRev 2): the registry mirrors The Crossing; outpostRev 1's own
     // settings are pinned to what it dealt (docs/arcade-standard/outpost.md "Levels").
-    !!plain && JSON.stringify(plain) === JSON.stringify(crossingLevelSettings(level)) &&
+    // Changed 2 Jan 2027 (routine consequence of outpostRev 3): the registry mirrors the forked valleys; outpostRev 2's own
+    // settings are pinned in outpost-crossing-check.
+    !!plain && JSON.stringify(plain) === JSON.stringify(vyLevelSettings(level)) &&
       JSON.stringify([r.waves, mp.gates.length, mp.pads.length, r.ramp, r.pace, r.coins]) === JSON.stringify({ easy: [6, 1, 8, 30, 100, 150], hard: [10, 2, 10, 15, 180, 170], expert: [12, 2, 10, 20, 160, 190] }[level]),
-    `levels: GAME_LEVELS.outpost.${level} mirrors outpostRev 2's settings, and outpostRev 1 keeps its own`,
+    `levels: GAME_LEVELS.outpost.${level} mirrors outpostRev 3's settings, and outpostRev 1 keeps its own`,
   );
 }
 for (let i = 1; quick && i < OP_LEVELS.length; i++) {
@@ -197,7 +199,8 @@ if (quick) {
   ok(hard.level === "hard" && hard.outpostRev === 1 && normal.level === undefined, "deal: the deal stamps a level other than Normal, and none at Normal");
   ok(gameDisplayName("outpost") === "Outpost", "name: Outpost");
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.outpost ?? {});
-  ok(/socket/i.test(help) && /special/i.test(help) && /Hold/.test(help) && /Send early/.test(help), "help: says how to build, fire a special, upgrade and send early");
+  // Changed 2 Jan 2027 (routine consequence of outpostRev 3): the help tells the forked valleys' rules.
+  ok(/Tap a spot/.test(help) && /upgrade/.test(help) && /Bridge up/.test(help) && /Going early pays coins/.test(help) && /the way it will take/.test(help), "help: says how to build, upgrade, raise the bridge, go early and read the ways");
   ok(/Up to 200\./.test(INTRO_SCORE.outpost ?? ""), "intro: the score line, up to 200");
   ok(["easy", "hard", "expert"].every((l) => !!LEVEL_NOTES.outpost?.[l as "easy"]), "levels: a note for every level beyond Normal");
 }

@@ -160,7 +160,8 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t:
   const smokeA = boom * (1 - ramp(1.2, 3.1, t));
   if (smoke) for (const [dx, dy, w, rot, a] of [[-68, -56, 190, 0.5, 0.75], [78, -44, 180, 2.2, 0.7], [6, 70, 200, 3.6, 0.7]] as const) actionSprite(ctx, smoke, C.x + dx * (0.5 + t * 0.4), C.y + dy * (0.5 + t * 0.35), w * (0.6 + t * 0.35), rot + t * 0.2, a * smokeA);
   actionGlow(ctx, C.x, C.y, 280, "#ff6a22", 0.85 * boom * (1 - ramp(1.1, 2.4, t)), 2);
-  // She comes apart: the hull turns over slowly, a wing off each side.
+  // She comes apart: the hull turns over slowly, a wing off each side. Every piece keeps the size it had on the ship and
+  // stays near where she was hit (30 Dec 2026; they were drawn up to twice the size, at the screen's corners).
   const out = 1 - Math.exp(-Math.max(0, t - 0.16) * 1.7);
   const piece = (name: "swerve/wing-l" | "swerve/wing-r", x0: number, y0: number, x1: number, y1: number, w: number, r0: number, r1: number) => {
     const img = actionImage(name);
@@ -172,8 +173,8 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t:
   };
   if (t < 0.18) sv4Ship(ctx, ship.x - side * t * 40, ship.y + t * 26, { bank: -side * clamp01(t * 6), thrust: 1 - t * 4, lit: { colour: "#ffb060", a: 0.9 } });
   else {
-    piece("swerve/wing-l", ship.x - 62, ship.y, 40, foot - 80, 112, 0.1, -1.45);
-    piece("swerve/wing-r", ship.x + 62, ship.y, 324, foot - 84, 112, -0.1, 0.3);
+    piece("swerve/wing-l", ship.x - 56, ship.y, Math.max(46, ship.x - 118), Math.min(foot - 70, ship.y + 70), 80, 0.1, -1.45);
+    piece("swerve/wing-r", ship.x + 56, ship.y, Math.min(frame.W - 46, ship.x + 118), Math.min(foot - 70, ship.y + 64), 80, -0.1, 0.3);
   }
   if (fire) {
     ctx.save();
@@ -187,9 +188,9 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t:
   if (core && t >= 0.18) {
     const up = 1 - Math.exp(-(t - 0.18) * 6);
     const down = ramp(0.75, 2.7, t);
-    const x = mix(mix(ship.x, mix(ship.x, 200, 0.4), up), 176, down);
-    const y = mix(mix(ship.y, Math.max(frame.top + 250, ship.y - 150), up), foot - 172, down) + ramp(2.4, 3.4, t) * 5;
-    actionSprite(ctx, core, x, y, mix(110, 128, up) - 10 * down, mix(-0.55 + 0.45 * up, 0.93, down));
+    const x = mix(mix(ship.x, mix(ship.x, 200, 0.4), up), ship.x, down);
+    const y = mix(mix(ship.y, Math.max(frame.top + 250, ship.y - 150), up), Math.min(foot - 110, ship.y + 20), down) + ramp(2.4, 3.4, t) * 5;
+    actionSprite(ctx, core, x, y, 76, mix(-0.55 + 0.45 * up, 0.93, down));
     actionGlow(ctx, x, y + 40 * (1 - down), 34, "#ff9a3c", 0.7 * (1 - ramp(1.2, 2.6, t)), 2);
   }
   sv4Burst(ctx, C.x, C.y, 86, "#ffb45a", clamp01((t - 0.05) / 0.75), 17, t > 0.05 ? 44 : 0);
@@ -222,7 +223,7 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: SvState, frame: Sv4Frame, t:
     const turn = pt > 0.02 && pt < 0.995 ? Math.atan2(e.x - b.x, b.y - e.y) : Math.atan2(to.x - bend.x, bend.y - to.y);
     actionGlow(ctx, e.x, e.y + 8, 40, "#59e9ff", 0.9 * wake, 2);
     const pod = actionImage("swerve/pod");
-    if (pod) actionSprite(ctx, pod, e.x, e.y, 46, turn - 0.5);
+    if (pod) actionSprite(ctx, pod, e.x, e.y, 32, turn - 0.5);
   }
   // Sparks thrown wide.
   ctx.save();

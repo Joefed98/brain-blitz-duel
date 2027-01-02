@@ -1,4 +1,5 @@
 import { ONEMATCH_TIME_MS } from "./onematch";
+import { INK_REV_PLUCK } from "@/lib/arcade/inkBridge";
 import { TIGHTFIT_TIME_MS } from "./tightfit";
 import { spotPlay } from "./attentionPlay/doubleTake";
 import { bombPlay } from "./attentionPlay/bombDefusal";
@@ -178,6 +179,7 @@ import {
   DIVIDE_TIME_MS,
   HITME_TIME_MS,
   ONEBOLT_TIME_MS,
+  ALLROUNDER_TIME_MS,
   REACTOR_TIME_MS,
   OUTPOST_TIME_MS,
 } from "./types";
@@ -244,6 +246,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   divide: DIVIDE_TIME_MS,
   onebolt: ONEBOLT_TIME_MS,
   hitme: HITME_TIME_MS,
+  allrounder: ALLROUNDER_TIME_MS,
   reactor: REACTOR_TIME_MS,
   outpost: OUTPOST_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
@@ -1157,6 +1160,13 @@ const hoverSummary: SummaryBuilder = (result) => {
   if (result.extra?.["raceSeconds"] !== undefined) {
     const n = (key: string) => Number(result.extra?.[key] ?? 0);
     const wrecks = n("wrecks");
+    const some = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : word === "crash" ? "es" : "s"}`;
+    // hoverRev 17 (31 Dec 2026, the agreed race): what its speed came from, and what it lost.
+    if (result.extra?.["crashes"] !== undefined)
+      return {
+        summary: result.extra["finished"] === true ? `Finished in ${n("raceSeconds").toFixed(1)}s` : `${n("flown")}% of the course`,
+        detail: [`${some(n("skips"), "skip")} and ${some(n("rolls"), "roll")}`, n("crashes") ? some(n("crashes"), "crash") : "Never crashed"],
+      };
     return {
       summary: result.extra?.["finished"] === true ? `Finished in ${n("raceSeconds").toFixed(1)}s` : `${n("flown")}% of the course`,
       detail: [`${n("boosts")} ${n("boosts") === 1 ? "boost" : "boosts"}`, wrecks ? `${wrecks} ${wrecks === 1 ? "stall" : "stalls"}` : "Never stalled"],
@@ -1180,6 +1190,14 @@ const hoverSummary: SummaryBuilder = (result) => {
 };
 
 const swerveSummary: SummaryBuilder = (result) => {
+  // swerveRev 6 (31 Dec 2026, the space race): the finish and its time, or how far, and the skills used.
+  if (result.extra?.["raceSeconds"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0), some = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+    return {
+      summary: result.extra["finished"] === true ? `Finished in ${x("raceSeconds").toFixed(1)}s` : `${x("flown")}% of the way`,
+      detail: [`${some(x("burns"), "burn")}, ${some(x("rolls"), "roll")}, ${some(x("flips"), "flip")}, ${some(x("boosts"), "boost")}`, x("crashes") === 0 ? "No hits" : some(x("crashes"), "hit")],
+    };
+  }
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards, near misses and the Lance.
   if (result.extra?.["shards"] !== undefined) {
     const shards = Number(result.extra?.["shards"] ?? 0);
@@ -1208,6 +1226,20 @@ const skylineSummary: SummaryBuilder = (result) => {
   const perfects = Number(result.extra?.["perfects"] ?? 0);
   const survived = result.extra?.["survived"] === true;
   const ended = Number(result.extra?.["endedSeconds"] ?? 0);
+  // skylineRev 16 (1 Jan 2027): the thrown floor.
+  if (Number(result.extra?.["skylineRev"] ?? 0) >= 16) {
+    const pairs = Number(result.extra?.["pairs"] ?? 0);
+    const snaps = Number(result.extra?.["snaps"] ?? 0);
+    return {
+      summary: survived ? `${blocks} floor${blocks === 1 ? "" : "s"}, still standing` : `${blocks} floor${blocks === 1 ? "" : "s"}, a third miss at ${ended.toFixed(1)}s`,
+      detail: [
+        `${pairs} pair${pairs === 1 ? "" : "s"} balanced`,
+        `${perfects} level floor${perfects === 1 ? "" : "s"}`,
+        `${snaps} overhang${snaps === 1 ? "" : "s"} snapped`,
+        `${Number(result.extra?.["livesLost"] ?? 0)} of 3 floors missed`,
+      ],
+    };
+  }
   // skylineRev 15 (22 Dec 2026): the pairs.
   if (Number(result.extra?.["skylineRev"] ?? 0) >= 15)
     return {
@@ -1300,6 +1332,8 @@ const snakeSummary: SummaryBuilder = (result) => {
         : `${pellets} star${pellets === 1 ? "" : "s"}, crashed at ${ended.toFixed(1)}s`,
     detail: [
       result.extra?.["allIn"] === true ? "All 200 points in" : survived ? "Lasted the whole minute" : "Run ended early",
+      // snakeRev 19: the skims.
+      ...(result.extra?.["skims"] !== undefined ? [`${Number(result.extra["goldStars"] ?? 0)} gold, ${Number(result.extra["skims"])} skim${Number(result.extra["skims"]) === 1 ? "" : "s"}`] : []),
       // snakeRev 18: what the loops circled.
       ...(result.extra?.["enclosed"] !== undefined ? [`${Number(result.extra["enclosed"])} circled in ${Number(result.extra["loops"] ?? 0)} loop${Number(result.extra["loops"] ?? 0) === 1 ? "" : "s"}`] : []),
     ],
@@ -1550,7 +1584,8 @@ const chargebankSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const wipes = n("wipes");
   return {
-    summary: `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
+    // bankRev 4 (1 Jan 2027): the catch.
+    summary: n("bankRev") >= 4 ? `${n("banked").toLocaleString("en-GB")} banked, ${n("catches")} surge${n("catches") === 1 ? "" : "s"} caught` : `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
     // bankRev 2 (22 Dec 2026): one measure, so the line is the target, not the older parts.
     detail: n("bankRev") >= 2 ? [`Target ${n("target").toLocaleString("en-GB")}, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`] : [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
   };
@@ -1558,9 +1593,18 @@ const chargebankSummary: SummaryBuilder = (result) => {
 const circuitSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const burns = n("burns");
+  const ends = burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs";
+  // circuitRev 3 (1 Jan 2027): the loops closed, beside the wire.
+  if (n("circuitRev") >= 3) {
+    const loops = n("loops");
+    return {
+      summary: `${loops} loop${loops === 1 ? "" : "s"} closed, ${n("fresh")} fresh tiles`,
+      detail: [`${loops ? `best loop ${n("bestLoop")}, ` : ""}${ends}`],
+    };
+  }
   return {
     summary: `${n("fresh")} fresh tiles, best streak ${n("best")}`,
-    detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
+    detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${ends}`],
   };
 };
 const oneboltSummary: SummaryBuilder = (result) => {
@@ -1579,9 +1623,29 @@ const hitmeSummary: SummaryBuilder = (result) => {
   };
 };
 
+/** All-Rounder (2 Jan 2027): the five marks, as the stadium shows them (1/100 s for the sprint, cm for the rest, -1 none). */
+const allrounderSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? -1);
+  const mark = (key: string, unit: string) => {
+    const v = n(key);
+    return v < 0 ? "no mark" : `${Math.trunc(v / 100)}.${String(v % 100).padStart(2, "0")} ${unit}`;
+  };
+  return {
+    summary: `100 m ${mark("sprint", "s")}, long jump ${mark("long", "m")}`,
+    detail: [`High jump ${mark("high", "m")}, hammer ${mark("hammer", "m")}, pole vault ${mark("vault", "m")}`],
+  };
+};
+
 const divideSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const cuts = n("cuts");
+  if (n("divideRev") >= 3) {
+    const cages = n("cages");
+    return {
+      summary: `${n("pct")}% claimed, ${cages} spark${cages === 1 ? "" : "s"} caged, ${n("beacons")} of 3 beacons`,
+      detail: [`Biggest cut ${n("biggest")}%, ${cuts ? `${cuts} ${cuts === 1 ? "life" : "lives"} lost` : "no lives lost"}`],
+    };
+  }
   return {
     summary: `${n("pct")}% claimed, ${n("beacons")} of 3 beacons, ${cuts ? `${cuts} cut${cuts === 1 ? "" : "s"}` : "no cuts"}`,
     detail: [`${result.extra?.["won"] ? "Target reached" : "Target missed"}${n("divideRev") >= 2 ? `, ${n("deep")} deep capture${n("deep") === 1 ? "" : "s"}` : ""}`],
@@ -1607,6 +1671,13 @@ const downhillSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
   // downhillRev 2 (22 Dec 2026): the adjusted time, and how many gates it carries a second for (two each on downhillRev 3 on).
+  if (n("downhillRev") >= 5) {
+    const missed = n("missed"), falls = n("falls");
+    return {
+      summary: result.extra?.["finished"] ? `Down in ${secs(n("raceTime"))} (best run ${secs(n("par"))})` : `Course ${n("part_core")} of 150, out of time`,
+      detail: [missed === 0 ? "No gate missed" : `${missed} gate${missed === 1 ? "" : "s"} missed, ${missed * 2} s added`, falls === 0 ? "No falls" : `${falls} fall${falls === 1 ? "" : "s"}`, ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} knocked flat`] : [])],
+    };
+  }
   if (n("downhillRev") >= 2) {
     const missed = n("missed");
     return {
@@ -1646,7 +1717,7 @@ const vertigoSummary: SummaryBuilder = (result) => {
   if (n("vertigoRev") >= 2) {
     return {
       summary: n("finished") ? `Through the gate in ${(Math.floor((n("finishTick") * 100) / 60) / 100).toFixed(2)} s` : `${n("coursePct")}% of the course`,
-      detail: [`${n("falls")} ${n("falls") === 1 ? "fall" : "falls"}, ${n("hops")} hops, ${n("boosts")} boosts`],
+      detail: [`${n("falls")} ${n("falls") === 1 ? "fall" : "falls"}, ${n("hops")} hops, ${n("vertigoRev") >= 4 ? `${n("spins")} spins, ${n("shots")} kerb ${n("shots") === 1 ? "shot" : "shots"}` : `${n("boosts")} boosts`}`],
     };
   }
   return {
@@ -1723,13 +1794,15 @@ const pastlivesSummary: SummaryBuilder = (result) => {
   const end = result.extra?.["finished"] ? `${left} shield${left === 1 ? "" : "s"} left` : left === 0 ? "Out of shields" : "Out of time";
   return { summary: `${n("livesDone")} of ${n("lives")} lives lived`, detail: [`${n("cells")} of ${n("cellsDealt")} cells`, end] };
 };
-/** Return to Sender (27 Dec 2026): the ships sunk, how many by their own missiles, and the city, as the grader stored them. */
+/** Return to Sender (27 Dec 2026): the ships sunk, how many by their own missiles, and the city, as the grader stored them. senderRev 3
+ *  (1 Jan 2027) stores its full houses too. */
 const senderSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const up = n("domes");
+  const full = n("full");
   return {
     summary: `${n("sunk")} of ${n("ships")} ships sunk, ${n("returned")} by their own fire`,
-    detail: [result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
+    detail: [...(full ? [`${full} full ${full === 1 ? "house" : "houses"}`] : []), result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
   };
 };
 /** Swallow the Sun (Dec 2026): what was eaten and how the run ended, as the grader stored it. */
@@ -1746,7 +1819,8 @@ const flailSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
     summary: `${n("killed")} of ${n("total")} wrecked${result.extra?.["cleared"] ? "" : `, wave ${n("wave")} of 6`}`,
-    detail: [`${n("bigs")} big ${n("bigs") === 1 ? "swing" : "swings"}, best ${n("bestSwing")}`, `${n("shields")} of ${n("maxShields")} shields left`],
+    // flailRev 3 stores its throws; its big cuts and best cut are the same two numbers.
+    detail: [n("throws") ? `${n("throws")} ${n("throws") === 1 ? "throw" : "throws"}, ${n("bigs")} big ${n("bigs") === 1 ? "cut" : "cuts"}, best ${n("bestSwing")}` : `${n("bigs")} big ${n("bigs") === 1 ? "swing" : "swings"}, best ${n("bestSwing")}`, `${n("shields")} of ${n("maxShields")} shields left`],
   };
 };
 const reactorSummary: SummaryBuilder = (result) => {
@@ -1758,6 +1832,12 @@ const reactorSummary: SummaryBuilder = (result) => {
 };
 const outpostSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  // outpostRev 3 (2 Jan 2027): the base's health and the bridge.
+  if (n("outpostRev") === 3)
+    return {
+      summary: `${n("health") > 0 ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("health")} of 100 health`,
+      detail: [`${n("built")} towers, ${n("upgrades")} upgrades, bridge raised ${n("raises")} times`],
+    };
   return {
     summary: `${n("finished") ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("hearts")} of 4 hearts`,
     detail: [`${n("specials")} specials, ${n("upgrades")} upgrades, ${n("earlyHeld")} ${n("outpostRev") === 2 ? "early waves defended" : "sent early"}`],
@@ -2181,6 +2261,14 @@ const rooftopSummary: SummaryBuilder = (result) => {
 };
 
 const flipSummary: SummaryBuilder = (result) => {
+  // flipRev 19, the lava sprint: home and its time, or how far, and the skills used.
+  if (result.extra?.["raceSeconds"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0), some = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+    return {
+      summary: result.extra["finished"] === true ? `Home in ${x("raceSeconds").toFixed(1)}s` : `${x("way")}% of the way`,
+      detail: [`${some(x("lates"), "late leap")}, ${some(x("smashes"), "smash", "smashes")}, ${some(x("slides"), "slide")}`, x("hits") === 0 ? "No stumbles" : some(x("hits"), "stumble")],
+    };
+  }
   // flipRev 16, the cave of gates.
   if (result.extra?.["clean"] !== undefined) {
     const golds = Number(result.extra["golds"] ?? 0);
@@ -2219,6 +2307,7 @@ const inkBridgeSummary: SummaryBuilder = (result, puzzle) => {
   const levels = Number(result.extra?.["levels"] ?? 0);
   const total = Number(result.extra?.["total"] ?? 10);
   const rev = puzzle.type === "inkbridge" ? puzzle.inkRev : undefined;
+  if (rev === INK_REV_PLUCK) return { summary: `${levels} of ${total} coins, ${result.score} ${result.score === 1 ? "point" : "points"}`, detail: ["Same six drops for everyone"] };
   const current = levels < total ? levels + 1 : total;
   let phase = "";
   if (rev === 3 && levels < total) {
@@ -2272,6 +2361,14 @@ const snipSummary: SummaryBuilder = (result) => {
 };
 
 const swingSummary: SummaryBuilder = (result) => {
+  // swingRev 24 (the race through the forest): the time over the line or how far, and the skills used.
+  if (result.extra?.["overs"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0), at = x("finishTick"), some = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+    return {
+      summary: at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${Math.trunc(x("permille") / 10)} % of the course at the buzzer`,
+      detail: [`${some(x("high"), "high vine")}, ${x("overs")} over the top, ${some(x("kicks"), "kick")}`, x("falls") === 0 ? "No falls" : some(x("falls"), "fall")],
+    };
+  }
   // swingRev 21 (the race through the jungle): the time over the line, or how far.
   if (result.extra?.["finishTick"] !== undefined) {
     const at = Number(result.extra["finishTick"]);
@@ -2738,6 +2835,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   divide: divideSummary,
   onebolt: oneboltSummary,
   hitme: hitmeSummary,
+  allrounder: allrounderSummary,
   reactor: reactorSummary,
   outpost: outpostSummary,
   minigolf: minigolfSummary,
@@ -2892,6 +2990,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   divide: () => null,
   onebolt: () => null,
   hitme: () => null,
+  allrounder: () => null,
   reactor: () => null,
   outpost: () => null,
   minigolf: () => null,

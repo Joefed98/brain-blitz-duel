@@ -11,7 +11,9 @@ import type { LogicDec22Context } from "./deal.server";
 import { countAnswers } from "./search.server";
 import { lampModel } from "./lampModel.server";
 import BANK from "./lampBank.server.json";
-import { LAMP_LEVELS, LAMP_REV_CORNER } from "./lampRules";
+import PACE_BANK from "./lampPaceBank.server.json";
+import { levelPaceLive } from "../levelPace";
+import { LAMP_LEVELS, LAMP_PACE_LEVELS, LAMP_REV_CORNER } from "./lampRules";
 import type { LogicDec22Level } from "./live";
 
 /** A bank entry: walls, their numbers, the brackets and the lamps (corner lamps with their facing, lightUp.ts). */
@@ -22,9 +24,13 @@ export interface LampEntry {
   s: number[];
 }
 const LAMP_BANK = BANK as unknown as Record<LogicDec22Level, LampEntry[]>;
+/** The level pace's own boards (scripts/logic-dec22-bank.ts lampPace); a level without any keeps the bank above. */
+const PACE: Partial<Record<LogicDec22Level, LampEntry[]>> = PACE_BANK as unknown as Partial<Record<LogicDec22Level, LampEntry[]>>;
+const bankOf = (level: LogicDec22Level) => (levelPaceLive() && PACE[level]?.length ? PACE[level]! : LAMP_BANK[level]);
+const levels = () => (levelPaceLive() ? LAMP_PACE_LEVELS : LAMP_LEVELS);
 
 export function lampPuzzle(level: LogicDec22Level, e: LampEntry): LightUpPuzzleData {
-  const set = LAMP_LEVELS[level];
+  const set = levels()[level];
   return {
     type: "lightup",
     lampRev: LAMP_REV_CORNER,
@@ -41,7 +47,7 @@ export function lampPuzzle(level: LogicDec22Level, e: LampEntry): LightUpPuzzleD
 
 export function dealLamp(base: Record<string, unknown>, context: LogicDec22Context): Record<string, unknown> {
   const { walls: _w, wallNumbers: _n, solution: _s, height: _h, timeLimitMs: _t, ...stamps } = base;
-  const pool = LAMP_BANK[context.level];
+  const pool = bankOf(context.level);
   return { ...stamps, ...lampPuzzle(context.level, pool[context.pick(pool.length)]!) };
 }
 
@@ -70,7 +76,7 @@ export function facingForced(p: LightUpBoard, lamps: readonly number[], corner: 
 export function lampLevelHolds(level: LogicDec22Level, p: LightUpPuzzleData): boolean {
   const lamps = p.solution!;
   const corners = lamps.filter((l) => l >= LAMP_CODE);
-  const set = LAMP_LEVELS[level];
+  const set = levels()[level];
   if (p.brackets!.length !== set.brackets || corners.length !== set.brackets - set.emptyBrackets) return false;
   if (level === "easy") return p.brackets!.every((b) => !numberedBeside(p, b).length);
   if (level === "normal") return corners.every((c) => facingForced(p, lamps, c));
@@ -99,7 +105,7 @@ const REPAIRS = 60;
 
 /** One try at a level's board under the caller's seeded randomness. */
 export function tryLamp(name: LogicDec22Level): LampEntry | null {
-  const level = LAMP_LEVELS[name];
+  const level = levels()[name];
   const size = LIGHTUP_SIZE;
   const { height } = level;
   const cells = shuffled([...Array(size * height).keys()]);
@@ -136,7 +142,7 @@ export function tryLamp(name: LogicDec22Level): LampEntry | null {
     const gone = randInt(0, walls.length - 1);
     walls = [...walls.filter((_, i) => i !== gone), at].sort((x, y) => x - y);
   }
-  if (!proved) return null;
+  if (!proved || lamps.length > (level.mostLamps ?? Infinity)) return null;
   const target = Math.round(walls.length * level.numbered);
   for (const i of shuffled([...walls.keys()])) {
     if (numbers.filter((n) => n >= 0).length <= target) break;

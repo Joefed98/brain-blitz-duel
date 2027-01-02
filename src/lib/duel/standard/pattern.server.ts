@@ -18,6 +18,7 @@ import { joinState, poseFits } from "../blockJoins";
 import { decodePipesLog, runPipes, sealedPipes } from "../pipesValve";
 import { blockGeometry, blockIllegalDrops, decodePlacements, verifyPlacements } from "../blockParty";
 import { PUSH_PLATE_FULL_BY_S } from "@/lib/levels/pattern/push.levels";
+import { paceFullByS } from "../levelPace";
 import { usesPatternDec22 } from "../patternDec22";
 import { usesPatternNov15 } from "../patternNov15";
 import { blockPartyCounts, flowRouteCounts } from "../progressFigures";
@@ -61,7 +62,7 @@ function parMovesSpeed(type: PatternStdType, input: StandardInput): number {
   // Topsy-Turvy's difficulty levels (16 Nov 2026): a round dealt at a level is full speed by its level's time
   // (gravity.levels.ts `speedFullByS`); Normal and every round dealt before levels keep the stamp's.
   // gravityRev 10 (22 Dec 2026): every level's own time is on its trial table.
-  if (usesPatternDec22(input.puzzle, "gravity")) return speedPoints(PAR_MOVES_STD.speed, input.msLeft, input.limitMs, TOPSY_SWITCH_LEVELS[puzzleLevel(input.puzzle)].fullByS * 1000);
+  if (usesPatternDec22(input.puzzle, "gravity")) return speedPoints(PAR_MOVES_STD.speed, input.msLeft, input.limitMs, (paceFullByS(input.puzzle) ?? TOPSY_SWITCH_LEVELS[puzzleLevel(input.puzzle)].fullByS) * 1000);
   const level = type === "gravity" ? topsyLevelSettings(input.puzzle) : null;
   if (level && usesParStrict(input.puzzle)) return speedPoints(PAR_MOVES_STD.speed, input.msLeft, input.limitMs, (patternLevelFullByS("gravity", input.puzzle) ?? level.speedFullByS) * 1000);
   // Topsy-Turvy gravityRev 9 (D4, topsyLine.ts): Normal full speed by 40 s; gravityRev 7 and 8 keep the stricter 32 s.
@@ -348,6 +349,8 @@ import type { IceSlideLevelSettings } from "@/lib/levels/pattern/iceslide.levels
  * 40 s, Expert 55 s, read from the stored puzzle's level); Normal and every older board as before.
  */
 function skidSpeed(input: StandardInput): number {
+  const pace = paceFullByS(input.puzzle);
+  if (pace !== null) return speedPoints(PAR_MOVES_STD.speed, input.msLeft, input.limitMs, pace * 1000);
   const s = skidLevelSettings<IceSlideLevelSettings>("iceslide", skidPuzzleLevel(input.puzzle));
   if (!s) return parMovesSpeed("iceslide", input);
   // Its stamped time (D4, 22 Nov 2026), else the time its level had when it was dealt (plLevelSpeed.ts).
@@ -513,7 +516,7 @@ function gearGrade(input: StandardInput): ReturnType<StandardGame["grade"]> {
   const std = turnsRules ? GEAR_STD_TURNS : GEAR_STD;
   if (input.graded.isCorrect) {
     const parPts = parPoints(std.par, num(extra, "moves") ?? Number.POSITIVE_INFINITY, num(extra, "par") ?? 1);
-    return { finished: true, speed: speedPoints(std.speed, input.msLeft, input.limitMs, GEAR_FULL_BY_MS), bonus: parPts, measure: "par", facts: { parPoints: Math.round(parPts) } };
+    return { finished: true, speed: speedPoints(std.speed, input.msLeft, input.limitMs, (paceFullByS(input.puzzle) ?? GEAR_FULL_BY_MS / 1000) * 1000), bonus: parPts, measure: "par", facts: { parPoints: Math.round(parPts) } };
   }
   if (turnsRules) return { finished: false, credit: gearTurnsCredit(num(extra, "turnsLeft"), num(extra, "par") ?? 0) };
   const landed = extra?.["landedAt"];
@@ -758,7 +761,7 @@ const heave: StandardGame = {
     const p = input.puzzle as Of<"push">;
     const { replay, home, gold } = heaveState(p, input.answer);
     if (usesPatternDec22(p, "push") && input.graded.isCorrect) {
-      return { finished: true, speed: speedPoints(PUSH_PLATE_STD.speed, input.msLeft, input.limitMs, PUSH_PLATE_FULL_BY_S * 1000), bonus: parPoints(PUSH_PLATE_STD.moves, replay.counted ?? replay.pushes, p.par ?? 0), measure: "par" };
+      return { finished: true, speed: speedPoints(PUSH_PLATE_STD.speed, input.msLeft, input.limitMs, (paceFullByS(input.puzzle) ?? PUSH_PLATE_FULL_BY_S) * 1000), bonus: parPoints(PUSH_PLATE_STD.moves, replay.counted ?? replay.pushes, p.par ?? 0), measure: "par" };
     }
     const goldPts = gold ? PUSH_STD.gold : 0;
     const used = replay.counted ?? replay.pushes;

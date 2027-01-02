@@ -9,16 +9,18 @@ import { bandCodes, readScatterBankEntry, scatterDownhill, scatterOntoPosts, SCA
 import { SCATTER_SEARCH_BUDGET, SCATTER_TABLE_MAX, scatterCode, scatterDistance, scatterTable } from "../towerScatterSolve";
 import type { TowerPuzzleData } from "../types";
 import { agreedFinish, agreedUnfinished, type AgreedRun } from "./shell.server";
-import { TOWER_AGREED, TOWER_REV_AGREED, towerOpeningFits, type TowerAgreedLevel } from "./tower";
+import { TOWER_AGREED, TOWER_PACE2_EASY, TOWER_PACE_EASY, TOWER_REV_AGREED, towerOpeningFits, type TowerAgreedLevel } from "./tower";
 import { TOWER_EXPERT_OPENINGS } from "./towerExpert.data";
 import { towerOpening } from "./towerOpening";
+import { TOWER_PACE_BANK } from "./towerPaceBank.server";
+import { levelPace2Live, levelPaceLive } from "../levelPace";
 
 /** Starts drawn before the last one is taken as it is (about one start in four, two in three and one in nine fits). */
 const DRAWS = 400;
 
 /** Every draw from Math.random, so a room's seeded deal is the same for every player. */
 export function dealTowerAgreed(level: TowerAgreedLevel = "normal"): TowerPuzzleData {
-  const settings = TOWER_SCATTER_LEVELS.find((l) => l.level === level)!;
+  const settings = level === "easy" && levelPace2Live() ? TOWER_PACE2_EASY : level === "easy" && levelPaceLive() ? TOWER_PACE_EASY : TOWER_SCATTER_LEVELS.find((l) => l.level === level)!;
   const { discs } = settings;
   const targetPeg = Math.floor(Math.random() * 4);
   let code: number;
@@ -34,7 +36,11 @@ export function dealTowerAgreed(level: TowerAgreedLevel = "normal"): TowerPuzzle
     route = scatterDownhill(code, discs);
   } else {
     // Expert's twelve rings: the entries of the proved bank whose opening fits (scripts/tower-openings.ts).
-    const entry = readScatterBankEntry(TOWER_SCATTER_EXPERT[TOWER_EXPERT_OPENINGS[Math.floor(Math.random() * TOWER_EXPERT_OPENINGS.length)]!]!);
+    const entry = readScatterBankEntry(
+      levelPaceLive()
+        ? TOWER_PACE_BANK[Math.floor(Math.random() * TOWER_PACE_BANK.length)]!
+        : TOWER_SCATTER_EXPERT[TOWER_EXPERT_OPENINGS[Math.floor(Math.random() * TOWER_EXPERT_OPENINGS.length)]!]!,
+    );
     code = entry.code;
     route = entry.route;
     order = SCATTER_ORDERS[Math.floor(Math.random() * SCATTER_ORDERS.length)]!;

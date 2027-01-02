@@ -56,6 +56,8 @@ const revealOf = (d: { Reveal?: unknown }): ComponentType<PuzzleStageProps> => {
   );
 };
 const STAGES: Record<string, () => Promise<ComponentType<PuzzleStageProps>>> = {
+  bullseye: async () => (await import("../../src/puzzles/bullseye")).bullseyePuzzle.Stage,
+  alleyroll: async () => (await import("../../src/puzzles/alleyroll")).alleyRollPuzzle.Stage,
   bintoss: async () => (await import("../../src/puzzles/binToss")).binTossPuzzle.Stage,
   curling: async () => (await import("../../src/puzzles/curling")).curlingPuzzle.Stage,
   downhill: async () => (await import("../../src/puzzles/downhill")).DownhillStage,

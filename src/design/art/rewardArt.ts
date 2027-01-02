@@ -8,9 +8,12 @@ import { BADGE_ART, EMBLEM_ART } from "./rewardArt.data";
 export const BADGE_ART_DIR = "/identity/badges";
 export const EMBLEM_ART_DIR = "/identity/emblems";
 
-/** Compact shields have fewer facets and thicker edges for chips and rows. */
-export function compactEmblemUrl(tier: string): string | null {
-  return tier === "top500" ? top500EmblemUrl() : prizeUrl(`compact-${tier}`) ?? emblemRender(tier);
+/** Select by the painted width, including on canvas. Top 500 has two small
+ * casts so the open ring survives even on a 16 px leaderboard row. */
+export function tierArtUrl(tier: string, width: number): string | null {
+  if (width > 32) return emblemRender(tier === "top500" ? "top500-large" : tier);
+  if (tier === "top500" && width <= 20) return top500EmblemUrl();
+  return prizeUrl(`compact-${tier}`) ?? emblemRender(tier);
 }
 
 /** A badge's render, or null. */

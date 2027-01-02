@@ -31,6 +31,7 @@ import { Route as PlayRouteImport } from './routes/play'
 import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RankedRosterRouteImport } from './routes/ranked-roster'
 import { Route as RatedRouteImport } from './routes/rated'
 import { Route as ReplayLabRouteImport } from './routes/replay-lab'
 import { Route as RoomsRouteImport } from './routes/rooms'
@@ -45,6 +46,7 @@ import { Route as TournamentsRouteImport } from './routes/tournaments'
 import { Route as TvRouteImport } from './routes/tv'
 import { Route as CCodeRouteImport } from './routes/c.$code'
 import { Route as DuelCodeRouteImport } from './routes/duel.$code'
+import { Route as MCodeRouteImport } from './routes/m.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -156,6 +158,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RankedRosterRoute = RankedRosterRouteImport.update({
+  id: '/ranked-roster',
+  path: '/ranked-roster',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RatedRoute = RatedRouteImport.update({
   id: '/rated',
   path: '/rated',
@@ -226,6 +233,11 @@ const DuelCodeRoute = DuelCodeRouteImport.update({
   path: '/duel/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MCodeRoute = MCodeRouteImport.update({
+  id: '/m/$code',
+  path: '/m/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -250,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/practice': typeof PracticeRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/ranked-roster': typeof RankedRosterRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
   '/rooms': typeof RoomsRoute
@@ -264,6 +277,7 @@ export interface FileRoutesByFullPath {
   '/tv': typeof TvRoute
   '/c/$code': typeof CCodeRoute
   '/duel/$code': typeof DuelCodeRoute
+  '/m/$code': typeof MCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -288,6 +302,7 @@ export interface FileRoutesByTo {
   '/practice': typeof PracticeRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/ranked-roster': typeof RankedRosterRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
   '/rooms': typeof RoomsRoute
@@ -302,6 +317,7 @@ export interface FileRoutesByTo {
   '/tv': typeof TvRoute
   '/c/$code': typeof CCodeRoute
   '/duel/$code': typeof DuelCodeRoute
+  '/m/$code': typeof MCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -327,6 +343,7 @@ export interface FileRoutesById {
   '/practice': typeof PracticeRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/ranked-roster': typeof RankedRosterRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
   '/rooms': typeof RoomsRoute
@@ -341,6 +358,7 @@ export interface FileRoutesById {
   '/tv': typeof TvRoute
   '/c/$code': typeof CCodeRoute
   '/duel/$code': typeof DuelCodeRoute
+  '/m/$code': typeof MCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -367,6 +385,7 @@ export interface FileRouteTypes {
     | '/practice'
     | '/privacy'
     | '/profile'
+    | '/ranked-roster'
     | '/rated'
     | '/replay-lab'
     | '/rooms'
@@ -381,6 +400,7 @@ export interface FileRouteTypes {
     | '/tv'
     | '/c/$code'
     | '/duel/$code'
+    | '/m/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -405,6 +425,7 @@ export interface FileRouteTypes {
     | '/practice'
     | '/privacy'
     | '/profile'
+    | '/ranked-roster'
     | '/rated'
     | '/replay-lab'
     | '/rooms'
@@ -419,6 +440,7 @@ export interface FileRouteTypes {
     | '/tv'
     | '/c/$code'
     | '/duel/$code'
+    | '/m/$code'
   id:
     | '__root__'
     | '/'
@@ -443,6 +465,7 @@ export interface FileRouteTypes {
     | '/practice'
     | '/privacy'
     | '/profile'
+    | '/ranked-roster'
     | '/rated'
     | '/replay-lab'
     | '/rooms'
@@ -457,6 +480,7 @@ export interface FileRouteTypes {
     | '/tv'
     | '/c/$code'
     | '/duel/$code'
+    | '/m/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -482,6 +506,7 @@ export interface RootRouteChildren {
   PracticeRoute: typeof PracticeRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
+  RankedRosterRoute: typeof RankedRosterRoute
   RatedRoute: typeof RatedRoute
   ReplayLabRoute: typeof ReplayLabRoute
   RoomsRoute: typeof RoomsRoute
@@ -496,6 +521,7 @@ export interface RootRouteChildren {
   TvRoute: typeof TvRoute
   CCodeRoute: typeof CCodeRoute
   DuelCodeRoute: typeof DuelCodeRoute
+  MCodeRoute: typeof MCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -654,6 +680,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ranked-roster': {
+      id: '/ranked-roster'
+      path: '/ranked-roster'
+      fullPath: '/ranked-roster'
+      preLoaderRoute: typeof RankedRosterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rated': {
       id: '/rated'
       path: '/rated'
@@ -752,6 +785,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DuelCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/m/$code': {
+      id: '/m/$code'
+      path: '/m/$code'
+      fullPath: '/m/$code'
+      preLoaderRoute: typeof MCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -778,6 +818,7 @@ const rootRouteChildren: RootRouteChildren = {
   PracticeRoute: PracticeRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
+  RankedRosterRoute: RankedRosterRoute,
   RatedRoute: RatedRoute,
   ReplayLabRoute: ReplayLabRoute,
   RoomsRoute: RoomsRoute,
@@ -792,6 +833,7 @@ const rootRouteChildren: RootRouteChildren = {
   TvRoute: TvRoute,
   CCodeRoute: CCodeRoute,
   DuelCodeRoute: DuelCodeRoute,
+  MCodeRoute: MCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

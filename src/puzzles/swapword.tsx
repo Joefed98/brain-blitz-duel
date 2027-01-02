@@ -24,6 +24,7 @@ import {
 import { SWAPWORD_TIME_MS, type SwapwordPuzzleData } from "@/lib/duel/types";
 import { completeFx, fx } from "@/lib/fx";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
+import { TAP_SLIP_PX } from "@/components/puzzles/touch";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
 import { effectCue, flyFrom, wordFx } from "@/components/puzzles/wordFx";
@@ -33,6 +34,8 @@ import { useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import "@/polish-word/word-look.css";
 import "@/polish-word/swapword.css";
+import { useRevealHosted } from "@/components/duel/revealContext";
+import { Segmented } from "@/design/components/Segmented";
 import { BoardPair, RevealKey, RevealNumbers, stageWidth } from "@/components/puzzles/WordReveal";
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 
@@ -227,7 +230,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
   const submitted = useRef(false);
   const root = useRef<HTMLDivElement | null>(null);
   const boardRef = useRef<HTMLDivElement | null>(null);
-  const press = useRef<{ tile: number; x: number; y: number; moved: boolean } | null>(null);
+  /** The finger on the board; `away` once it has left its own tile (until then it is a tap). */
+  const press = useRef<{ id: number; tile: number; x: number; y: number; moved: boolean; away: boolean } | null>(null);
   const lastCounts = useRef<number[] | null>(null);
   const latestMarks = useRef<(SwMark | null)[] | null>(null);
   useNoTouchScroll(root);
@@ -419,32 +423,51 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
       if (tile !== null) wordFx("wrong", boardRef.current?.querySelector(`[data-sw-tile="${tile}"]`), "swapword.locked", { noHaptic: true });
       return;
     }
+    // Two quick thumbs: the first one's tap counts as the second lands. A tile on the move keeps the board.
+    const held = press.current;
+    if (held && held.id !== event.pointerId) {
+      if (held.away) return;
+      setDrag(null);
+      tapTile(held.tile);
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
-    press.current = { tile, x: event.clientX, y: event.clientY, moved: false };
+    press.current = { id: event.pointerId, tile, x: event.clientX, y: event.clientY, moved: false, away: false };
     if (play) setAim(tile);
   };
   const onPointerMove = (event: React.PointerEvent) => {
     const p = press.current;
-    if (!p) return;
-    if (!p.moved && Math.hypot(event.clientX - p.x, event.clientY - p.y) < 8) return;
+    if (p?.id !== event.pointerId) return;
+    if (!p.moved && Math.hypot(event.clientX - p.x, event.clientY - p.y) <= TAP_SLIP_PX) return;
     p.moved = true;
+    const over = tileAt(event.clientX, event.clientY);
+    if (over !== p.tile) p.away = true;
     setDrag({ tile: p.tile, x: event.clientX, y: event.clientY });
-    if (play) setAim(tileAt(event.clientX, event.clientY));
+    if (play) setAim(over);
   };
-  const onPointerUp = (event: React.PointerEvent) => {
-    const p = press.current;
+  const onPointerCancel = (event: React.PointerEvent) => {
+    if (press.current?.id !== event.pointerId) return;
     press.current = null;
     setDrag(null);
     setAim(null);
-    if (!p || done) return;
-    if (p.moved) {
-      const target = tileAt(event.clientX, event.clientY);
+  };
+  const onPointerUp = (event: React.PointerEvent) => {
+    const p = press.current;
+    if (p?.id !== event.pointerId) return;
+    press.current = null;
+    setDrag(null);
+    setAim(null);
+    if (done) return;
+    const target = tileAt(event.clientX, event.clientY);
+    if (p.moved && (p.away || target !== p.tile)) {
       if (movable(target) && target !== p.tile) doSwap(p.tile, target);
       return;
     }
-    if (selected === null) setSelected(p.tile);
-    else if (selected === p.tile) setSelected(null);
-    else doSwap(selected, p.tile);
+    tapTile(p.tile);
+  };
+  const tapTile = (tile: number) => {
+    if (selected === null) setSelected(tile);
+    else if (selected === tile) setSelected(null);
+    else doSwap(selected, tile);
   };
 
   // As large as the arena allows (to 400px on big phones).
@@ -472,11 +495,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
                 style={{ left: place.x, top: place.y, width: place.w, height: place.h }}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
-                onPointerCancel={() => {
-                  press.current = null;
-                  setDrag(null);
-                  setAim(null);
-                }}
+                onPointerCancel={onPointerCancel}
               >
                 <SwapBoard
                   letters={board}
@@ -535,11 +554,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
         style={{ containerType: "size" }}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          press.current = null;
-          setDrag(null);
-          setAim(null);
-        }}
+        onPointerCancel={onPointerCancel}
       >
         <Board
           letters={board}
@@ -578,7 +593,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
  * (the shared Solution / Yours switch), your board in the clue colours (gold in place, teal in its word, grey neither),
  * and the numbers the score is made of: tiles in place, swaps used and the fewest that solve it.
  */
+/**
+ * One board at a time at the stage's full width; the repair used to stand under the pair, so both were drawn at half
+ * size. The switch stands where the pair's two labels did, inside the answer, so the answer's space is no smaller.
+ */
+const SWAPWORD_REVEAL_VIEWS = [
+  { id: "solution", label: "Solution" },
+  { id: "yours", label: "Yours" },
+  { id: "repair", label: "Repair" },
+] as const;
+
 function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
+  const repair = puzzle.type === "swapword" ? puzzle.repair : undefined;
+  const [view, setView] = useState<string>("solution");
+  // Outside the reveal's template there is no views control: every board is drawn, as before.
+  const oneAtATime = useRevealHosted() && Boolean(repair);
   if (puzzle.type !== "swapword") return null;
   const solution = puzzle.solution ?? "";
   const lattice = swLatticeOf(puzzle);
@@ -588,7 +617,10 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
   // G2 (21 Nov 2026): the board at the stage's width (was min(84vw, 340px)).
   const side = stageWidth(420);
   return (
-    <div data-word-reveal="swapword" data-wr-version="overhaul" className="wr">
+    <div data-word-reveal="swapword" data-wr-version="overhaul" data-sw-one-board={oneAtATime ? view : undefined} data-wr-compact={oneAtATime ? "" : undefined} className="wr">
+      {oneAtATime ? (
+        <Segmented label="Board shown" value={view} onChange={setView} data={{ "data-own-board-switch": view }} options={SWAPWORD_REVEAL_VIEWS.map((v) => ({ value: v.id, label: v.label }))} />
+      ) : null}
       <RevealNumbers
         countAfterMs={200}
         items={[
@@ -600,10 +632,17 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
       {usesWordPlay(puzzle, "swapword") ? (
         // The December 2026 look carried into the reveal: the same type in its sockets.
         <>
-          <BoardPair
+          {oneAtATime && view === "repair" ? <Repair puzzle={puzzle} repair={repair!} side={side} /> : oneAtATime ? (
+            <SwapBoard
+              letters={view === "yours" ? run.board : solution}
+              looks={view === "yours" ? marks : marks.map(() => 2)}
+              lattice={lattice}
+              style={revealBox(side)}
+            />
+          ) : <BoardPair
             solution={<SwapBoard letters={solution} looks={marks.map(() => 2)} lattice={lattice} style={revealBox(side)} />}
             yours={<SwapBoard letters={run.board} looks={marks} lattice={lattice} style={revealBox(side)} />}
-          />
+          />}
           <div data-wr-key="" className="sw-key">
             {([["gold", "In place"], ["mint", "In its word"], ["cream", "Neither"]] as const).map(([cap, label]) => <span key={cap}><i className="word-cap" data-cap={cap} />{label}</span>)}
           </div>
@@ -617,13 +656,13 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
           <RevealKey items={[{ tone: "gold", label: "In place" }, { tone: "teal", label: "In its word" }, { tone: "grey", label: "Neither" }]} />
         </>
       )}
-      {puzzle.repair ? <Repair puzzle={puzzle} repair={puzzle.repair} side={side} /> : null}
+      {repair && !oneAtATime ? <Repair puzzle={puzzle} repair={repair} side={side} /> : null}
     </div>
   );
 }
 
 /** The reveal's board: the stage's width, its tiles a touch taller than wide. */
-const revealBox = (side: number | string): React.CSSProperties => ({ width: side, aspectRatio: "1 / 1.08" });
+const revealBox = (side: number | string): React.CSSProperties => ({ width: side, aspectRatio: "1 / 1.08", ["--puzzle-cell-radius" as string]: "8px" });
 
 /** swapwordRev 9's reveal: one shortest repair, a swap at a time; the next two tiles to swap are ringed. */
 function Repair({ puzzle, repair, side }: { puzzle: SwapwordPuzzleData; repair: string; side: number | string }) {

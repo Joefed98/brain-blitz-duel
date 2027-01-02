@@ -3,6 +3,7 @@
  * routes ask for in the opening, 150 + speed 30 + moves 20, and unfinished credit by how much nearer the board was left.
  * The scattered start on four posts, the rings a level deals and the par bands are towerScatter.ts's. Pure; shared.
  */
+import type { TowerScatterLevel } from "../towerScatter";
 import type { PuzzleInstructions } from "../instructions";
 import { puzzleScoreList } from "../scoreList";
 import type { TowerOpening } from "./towerOpening";
@@ -58,6 +59,13 @@ export function towerOpeningFits(o: TowerOpening, rule: TowerOpeningRule): boole
     o.keptRun >= (rule.keptRun ?? 0)
   );
 }
+
+/** Easy's starts on the level pace (paceRev 1, 2 Jan 2027): the same seven rings, a shorter best route, so a newcomer finishes. */
+export const TOWER_PACE_EASY: TowerScatterLevel = { level: "easy", discs: 7, minMoves: [15, 18] };
+/** Easy's on the second lap (paceRev 2): shorter again. */
+export const TOWER_PACE2_EASY: TowerScatterLevel = { level: "easy", discs: 7, minMoves: [13, 16] };
+/** Expert's: the same twelve rings, a shorter best route. */
+export const TOWER_PACE_EXPERT: TowerScatterLevel = { level: "expert", discs: 12, minMoves: [48, 54] };
 
 export function usesTowerAgreed(p: { type?: string; towerRev?: number } | null | undefined): boolean {
   return p?.type === "tower" && (p.towerRev ?? 0) >= TOWER_REV_AGREED;

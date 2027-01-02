@@ -1,4 +1,54 @@
-# Top Bins (`freekick`) on the arcade scoring standard (freekickRev 1, 30 Oct 2026; freekickRev 2, 31 Oct 2026; freekickRev 3, 1 Nov 2026; freekickRev 4, 3 Nov 2026; freekickRev 5, 15 Nov 2026; freekickRev 6, 16 Nov 2026; freekickRev 8, 18 Dec 2026)
+# Top Bins (`freekick`) on the arcade scoring standard (freekickRev 1, 30 Oct 2026; freekickRev 2, 31 Oct 2026; freekickRev 3, 1 Nov 2026; freekickRev 4, 3 Nov 2026; freekickRev 5, 15 Nov 2026; freekickRev 6, 16 Nov 2026; freekickRev 8, 18 Dec 2026; freekickRev 11, 30 Dec 2026)
+
+## Draw the shot (freekickRev 11, sports feel, 30 Dec 2026)
+
+Joe on freekickRev 10: "flicking to shoot does not work well and the shot animation is weak. I think drawing the line of the
+shot would suit it better." Rooms deal freekickRev 11 at every level (`sportsPreFeel` pins 10); freekickRev 10 and older rounds
+replay and score as before (`sports-feel-legacy-check`). The kicks, walls, wind, rain, corners, short pass, 90 s and scoring are
+freekickRev 9's. Sim: `src/lib/arcade/freekickV11.ts` (the shot) and `freekickV8.ts` (the kick), on freekickRev 10's flight.
+
+- **The line:** a finger on the ball, drawn to the goal. Its end is where the ball crosses the goal line, its bow is the bend, and
+  how briskly it is drawn is the pace. Lifting shoots; coming back to the ball calls it off. Nothing is typed on the pitch.
+- **Log:** kind 11 as it lifts: `a`, `b` where it crosses (cm from the middle, cm up), `c` the bow at half way (cm, + right), `d`
+  how briskly (0 to 1000). No other input but the pass switch. The number 10 runs up in 11 ticks and strikes; on the short pass
+  the lift itself is the timed strike.
+- **The shot is solved, not guessed** (`fk11Shot`): the sim flies the ball itself until it crosses within 3 cm of the line's end,
+  with wind, rain and drag in it, at any pace. A line over the wall is eased until it clears, so going over costs pace and
+  bending round keeps it. A line ending under 45 cm is a low drive, under a wall that jumps. When nothing clears the wall it is
+  struck into it.
+- **What is seen is what happens** (`fk11Preview`): the path on the screen is the sim's own flight, tick for tick, with beads
+  running at the ball's pace. White scores if nobody stops it, gold is a top corner, red is wide or into the wall. The keeper is
+  never predicted: he is the contest.
+- **Forgiveness** (input only, `freekickV11.view.ts`): the line starts from anywhere within 96 px of the ball; the sight stands
+  up to 54 px over the fingertip; a corner's pull reaches 1.4 of its radius, so anywhere inside the drawn ring is a corner; a
+  line up to 28 cm outside the frame is let in; a fingertip's roll as it lifts is left out; a bow under 14 cm is straight.
+- **The keeper** (`FK11_LEVEL_SETTINGS`), quicker and longer because a drawn shot is true: Easy 0.40 s and 3.5 m/s, stretch 3.3 m;
+  Normal 0.33 s, 4.2 m/s, 3.5 m; Hard 0.28 s, 4.5 m/s, 3.5 m; Expert 0.25 s, 4.6 m/s, 3.6 m. He leans 60 cm to the side
+  he expects from Normal up.
+- **The strike:** turf off the boot, a streak by pace, a burst and a ring where it hits the net, frame, gloves or wall, a deeper net,
+  the woodwork heard, and the camera pushes toward the goal with a knock as it lands (none under reduced motion).
+- **Keys:** arrows walk the sight, A and D bow the line, Space shoots, Tab switches the pass.
+- Proved deal: `src/lib/duel/freekickDealV11.server.ts` (`bun scripts/sports-gameplay-deal.ts freekick --set=feel`): 100 seeds on Easy
+  and Normal, 93 on Hard, 68 on Expert. Every line it uses still scores 14, 12, 9 or 7 cm off, any way.
+
+A simulated hand (score of 200, mean; `bun scripts/sports-feel/freekick-hands.ts`, a measure, not a check):
+
+| Hand | Easy | Normal | Hard | Expert |
+| --- | --: | --: | --: | --: |
+| Weak | 48 | 11 | 1 | 0 |
+| Casual | 194 | 96 | 58 | 40 |
+| Good | 200 | 186 | 122 | 84 |
+| Good, brisk | 198 | 195 | 169 | 138 |
+| Steady | 200 | 199 | 161 | 131 |
+
+**Against the other ideas**, the same good hand on Easy, Normal, Hard and Expert, before the keeper was made quicker
+(`--ways`): freekickRev 10's flick 103, 97, 61, 60 (under one corner a round, up to four into the wall); a slingshot pulled back from the
+ball 191, 180, 167, 153, its error 2.6 times larger at the goal; stopping a moving sight scored close to the drawn line, but says
+nothing of bend or pace and is a wait, not a shot; the drawn line 200, 200, 198, 194. The line says place, bend and pace in one
+stroke, so it was kept and the difficulty put into the keeper.
+
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
 
 ## Natural controls (freekickRev 10, 23 Dec 2026)
 

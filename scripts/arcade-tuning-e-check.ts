@@ -176,7 +176,7 @@ section("New rounds carry the Tuning E stamps; one world per stored revision");
   // The scoring audit (Nov 2026): skylineRev 10, skylineRev 9's play with perfect drops counted (scoring-audit-arcade-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal skylineRev 11 (lives).
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12).
-  ok(generateSkyline().skylineRev === SKYLINE_REV_STD + 6, `skyline: rooms deal skylineRev ${SKYLINE_REV_STD + 6} (the steel pairs, after skylineRev ${SKYLINE_REV_STD}'s arcade scoring standard, ${SKYLINE_REV_LIFT} and ${SKYLINE_REV_TALL})`); // Changed 24 Dec 2026 (Joe's standing rule): skylineRev 15 (22 Dec 2026) is dealt; before: + 4, skylineRev 13
+  ok(generateSkyline().skylineRev === SKYLINE_REV_STD + 7, `skyline: rooms deal skylineRev ${SKYLINE_REV_STD + 7} (the thrown floor, 1 Jan 2027; before: + 6, the steel pairs, after skylineRev ${SKYLINE_REV_STD}'s arcade scoring standard, ${SKYLINE_REV_LIFT} and ${SKYLINE_REV_TALL})`); // Changed 24 Dec 2026 (Joe's standing rule): skylineRev 15 (22 Dec 2026) is dealt; before: + 4, skylineRev 13
   ok(puzzleUsesBands({ type: "skyline", skylineRev: SKYLINE_REV_TALL } as never), `skyline ${SKYLINE_REV_TALL} scores on the bands`);
   for (const [type, field, got, rev] of stamps) {
     ok(got === rev, `${type}: new rounds stamped ${rev} (got ${got})`);
@@ -495,7 +495,7 @@ if (want("hover")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.hover.score, "Distance", 
 // (snake-rev12-check), so a good run counts 24 (snakeRev 11: eats 23).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 14 (15 since stage 3), whose stars
 // line is full at 36 (snakeRev 13's), and the help describes the dealt game.
-if (want("snake")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.snake.score, "Stars", 140) && PUZZLE_INSTRUCTIONS.snake.score.endsWith("Total 200."), "Meteor's help states the stars part and the total rooms deal (snakeRev 18, meteor-loops-check)");
+if (want("snake")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.snake.score, "Stars", 150) && PUZZLE_INSTRUCTIONS.snake.score.endsWith("Total 200."), "Meteor's help states the stars part and the total rooms deal (snakeRev 19, meteor-rush-check)");
 
 if (failures.length) {
   console.log(failures.slice(0, 60).join("\n"));

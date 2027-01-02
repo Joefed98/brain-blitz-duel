@@ -11,7 +11,7 @@ import { FitName } from "@/design/identity/card/FitName";
 
 export type CareerTone = "gold" | "cyan" | "win" | "purple" | "none";
 
-export function CareerHead({ title, right, onBack }: { title: string; right?: string | null | undefined; onBack: () => void }) {
+export function CareerHead({ title, right, aside, onBack }: { title: string; right?: string | null | undefined; aside?: ReactNode; onBack: () => void }) {
   return (
     <header className="cr-head">
       <Button variant="icon" onClick={onBack} aria-label="Back" data-career-back>
@@ -19,6 +19,7 @@ export function CareerHead({ title, right, onBack }: { title: string; right?: st
       </Button>
       <FitText as="h1" className="cr-title">{title}</FitText>
       {right ? <FitText className="cr-head-right">{right}</FitText> : null}
+      {aside}
     </header>
   );
 }

@@ -810,6 +810,30 @@
   screens is judged by when the phone last heard from the server. Checks: rated-sign-of-life-check, rated-screens-check,
   rooms-tv-fixes-check. `docs/audit-dec26/rated-departures-options.md`.
 
+## The room's flow: `pace:1`, GO on the beat, rounds past 7 (30 Dec 2026)
+
+- **The pace between rounds, `pace:1`** (Joe; no deal, grading or scoring change). A token in `selected_categories` before the
+  `moments:` one (`stampRoom`, `src/lib/duel/momentTimings.ts`), written as an ordinary room starts and when it is played
+  again. A room without it, and every rated or tournament match, keeps every length it had. Server, phones and TV all add the one
+  `paceShiftMs` to the lengths they already count to. With it: every round's title 5 s (its number falls in and lands,
+  `titleLongScene`); after the last answer a settle (5.4 s for a puzzle, 2.6 s for an arcade game: the last finish and its box,
+  which used to eat into the last player's reveal and left them lanes for under a second), "Round over", the answer 8 s, the
+  room's view 6 s (none in the final round), the round's leaderboard 5 s, the overall one 8 s (plus a lead change), Continue on both.
+- **GO on the beat.** Only the lead phone asked for GO, and only once the count was over; the rest gave it 1.2 to 2.1 s first. So
+  "1" stood for the round trip at best, and for seconds with "Connecting" when the lead was asleep or slow. Now every phone
+  asks, 0.15 to 0.45 s apart (`goStepInMs`, every room), and a paced room is moved on up to 2.5 s before the count ends
+  (`PACE_GO_EARLY_MS`) with the round's start stored as the count's end; phones and TV count until then (`countingToMs`).
+- **The Daily and challenges** asked for the round after the count too: now 1.2 s before its end, and its clock starts at the phone's
+  GO (`asyncStartsAt`: never before the ask, never more than 1.2 s after it).
+- **"Reconnecting".** Phones sent a new step every 1.5 s, a heartbeat every 4 s and repeated reads whatever had become of the last, so
+  a slow server was given ever more to do. One of each is out at a time now (a second step after 4 s, 1.2 s at GO); a
+  heartbeat's answer is waited for 8 s, was 5.
+- **Ready and Continue from round 8** did nothing: both held the round to the old seven-round limit (rooms allow 12).
+- **A room of two** with the pace meets head to head in the reveal (`HeadToHead`), not on the snake.
+- **A stopped timer.** Rooms of three or more warmed their player cards in idle callbacks and cancelled them with `clearTimeout`, which
+  stopped whichever of the page's own timers had that number.
+- Checks: room-pace-check, room-long-check, games-category-jump-check.
+
 ## Practice only games, and Rummy Rush out of Ranked (26 Dec 2026)
 
 - Every deal reads its games from `dealtTypesInCategory` / `pickTypes`: no retired game, no practice only game, and in Ranked
@@ -817,3 +841,65 @@
   those lists is unchanged. Page: `docs/roster-moves-dec26.md`.
 - A rule that no two games of the same kind follow each other was built and taken out before it shipped (Joe, 26 Dec 2026:
   the kinds were too broad, cut across categories and left a one-category room too little to deal).
+
+## Live rounds: the deal, and the test copy first (30 Dec 2026, off)
+
+- A friendly room's round can now be dealt live: phones say in the lobby which live games they can play (`live_phones`), `dealLiveRounds`
+  asks the gate once at the start, and any doubt is the ordinary round. `docs/live/server-plan.md` section 18. No stamp is new and nothing is dealt:
+  `LIVE_STAGES` is empty until a game has its screen. A round played live, or a room with one, can't become a challenge.
+- The live server goes up on test.joulz.uk first, then joulz.uk (`docs/live/go-live.md`). `scripts/live-server.sh` and
+  `scripts/live-rehearse.ts` must be told which copy and refuse otherwise.
+- Checks: live-deal-check, live-show-room-check, live-server-check.
+- **Rally's live screens** (30 Dec 2026, off on `main`; on at the test address by `LIVE_RALLY_ENABLED`). The match, its result and its replay, from the
+  second-pass mockups: `docs/live/server-plan.md` section 19. No stamp is new: a live round's stamp is `liveField` as before, and nothing stored changes.
+  A live round's intro has no 3-2-1 of its own (`advancePhaseFn`, `readyUpFn`). Checks: live-rally-feel-check, live-rally-screen-check,
+  live-rally-room-check.
+
+## Ranked story (30 Dec 2026)
+
+- Rivals, mastery, seasons and best moments, from Joe's signed final set (draft PR 1010); for testers, like the rest of Ranked;
+  no stamps, no stored result changed. Rules and places: `docs/rated/story.md`. Migrations `20261230100000`, `20261230110000`,
+  `20261230130000`. Check: ranked-story-check.
+
+## The Ranked roster (1 Jan 2027)
+
+- Ranked deals only Joe's 49 games (`RANKED_ROSTER`, `src/lib/duel/rankedRoster.ts`; a place is held for Word Thief). 55 dealt games left
+  Ranked and nothing else. One Match left the practice only shelf. Page: `docs/rated/roster-jan1.md`.
+- A ranked match draws its categories by the roster games each holds; rooms, the Daily and tournaments draw as before. No stamp, no
+  migration, no stored match, run or rating changed.
+- Checks: roster-moves-check (the roster part), ranked-story-check.
+- **Live Rally on joulz.uk, for the rooms of chosen hosts only** (1 Jan 2027, off in the repo). The test address is dropped. A build made with
+  `JOULZ_LIVE_HOSTS=1` has live Rally in it, and the one row of `live_door` says whose rooms may be dealt it; unticking `open` is the off switch.
+  `docs/live/server-plan.md` section 20, `docs/live/go-live.md`. Check: live-door-check.
+- **A live match on the room's TV** (1 Jan 2027, off with the rest): section 21. `TvView.versus`, `tvWatchFn`, `TV_GAMES`. Check: live-tv-match-check.
+- **Four more games in rooms** (2 Jan 2027): Hit Me, Past Lives, Return to Sender and Flail left the practice only shelf, for rooms, the Daily,
+  challenges and tournaments; not Ranked. New era `roomPreJan2Games`, stored token `games:2`; older rooms deal as before.
+  `docs/roster-moves-dec26.md` section 11. Check: room-games-jan2-check.
+- **Bans and picks in rooms** (2 Jan 2027, `docs/stage9-rooms-tournaments/draft.md`): the 1v1 draft taken to Joe's signed design and to rooms of
+  up to 16. Behind `ROOM_DRAFT_ON` (`src/config/roomDraftConfig.ts`, off), independent of `ROOM_FORMATS_ON`. Two players: seven games, ban, ban,
+  pick, pick, 10 s a turn, the decider of the three left drawn by the seed, best of three. Three or more: everyone bans at once from twelve (up to
+  three go), everyone picks at once, up to six rounds, the favourite last. New deal era `roomPreDraft` (`DEAL_PINS`): a draft dealt since carries
+  `format_state.draft.rev` 2; rooms before it, and every room without a draft, deal the same (room-bans-check against
+  `scripts/fixtures/room-draft-old-deals.json`, recorded on the commit before). Scouting averages are worked out once at the start
+  (`room_draft_scout`) and stored with the draft. Migration `20270102110000_room_bans_and_picks.sql`.
+- **Six live games for two** (2 Jan 2027, each behind its own switch, all off in the repo): Rally, Puck Rush (`puckrushlive@1`), Cue Ball (`cueball@1`), Curl
+  Champ (`curlchamp@2`: curlRev 9's stone, aim and frost, the same frost for both players; `@1` still replays), Blockzone (`blockzonelive@2`, with the attack
+  Trade; `@1` still replays) and The Storm (`stormlive@1`, the same attack). One kit of screens, and one set of attack rules. `docs/live/server-plan.md` sections
+  22 and 23, `docs/live/games/`, compare sheets in `docs/live/next-live/built/`. No stamp of an ordinary round changed. Checks: live-games-room-check,
+  live-attack-kit-check, live-blockzone-trade-check, live-storm-check, and each game's feel and screen checks.
+- **Live Ranked** (2 Jan 2027, off in the repo: `LIVE_RANKED_ENABLED`, `live_door.ranked` and the list `live_ranked_players`): a ranked match between two
+  accounts let in plays a game live when it has a live form and both phones can play it; Rally first (`RANKED_LIVE_GAMES`). New stamp on a dealt live round,
+  `liveField.toWin: 1`: level at time, the next point wins. A live round without it, and every ordinary round, plays and scores as before. Rules and reasons:
+  `docs/rated/live-ranked.md`. Checks `live-ranked-check`, `live-ranked-match-check`, `live-ranked-screen-check`.
+- **TV party games** (2 Jan 2027, `docs/live/party-games.md`): fifteen games a whole room of 3 to 16 plays on one field on the TV, on the live
+  server's crowd match. Each behind its own switch (`src/config/party<Name>Config.ts`, all off). Every game is `rev` 1 and none has been dealt, so
+  Hot Potato, Dead Still and Deflect had their rules changed in place the same day after Joe asked for the thirteen built so far to be judged again
+  (`docs/live/party-games/review-jan2.md`). Bluff and Decoys came after it, on the live server's secrets. Checks: party-games-check, party-rooms-worker-check, party-round-check, party-screens-check.
+
+## The kind of room, Connect a TV, and watching (2 January 2027)
+
+- Three things signed as pictures (PRs 958 and 959), each off in the repo behind its own switch and open only to rooms hosted by the accounts in `live_door`.
+  A build gets them with `JOULZ_ROOM_FEATURES=kinds,tv,watch`. How they work, and the joins with the party games and the TV's show: `docs/rooms-tv-jan2.md`.
+- No stamp, no stored round, result or setting changed. Migrations `20270102150000`, `20270102151000`, `20270102152000` (new tables and functions;
+  `room_topic_allowed` is the 26 December version and two additions).
+- Checks: room-kinds-check, connect-tv-check, connect-tv-page-check, watching-check, watching-board-check.

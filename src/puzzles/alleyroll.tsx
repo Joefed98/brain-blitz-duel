@@ -15,10 +15,11 @@ import {
 import {
   AR_BG, AR_LANE_FAR, AR_WORLD_H, AR_WORLD_W, alleyRollArtGame, alleyRollScene, arNewView, drawAlleyRoll, ringerStill,
 } from "@/lib/arcade/alleyroll.renderer";
-import { arReleaseAt, ringer3SwipeInput, ringerSwipeInput } from "@/lib/arcade/alleyrollSwipe";
-import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, arBoardPoints, AR3_CALLED_POINTS, AR3_F_CALLED, ar3CalledCup, ar3Cups, ar3LevelOf, arInitV3, type Ar3State } from "@/lib/arcade/ringer3";
+import { arReleaseAt, ringer3SwipeInput, ringer5Power, ringer5Speed, ringer5SwipeInput, ringerSwipeInput } from "@/lib/arcade/alleyrollSwipe";
+import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_FEEL, ALLEYROLL_REV_SUM, arBoardPoints, AR3_CALLED_POINTS, AR3_F_CALLED, ar3CalledCup, ar3Cups, ar3LevelOf, arInitV3, type Ar3State } from "@/lib/arcade/ringer3";
 import { r3BarHeight, r3NewView, r3WorldCamera, ringer3ArtGame } from "@/lib/arcade/ringer3.renderer";
 import { drawRingerLook, RINGER_LOOK_ART, RL_FINISH_MS, rlOutcome, rlResultLine, rlReleaseAt, rlSignedLook, rlWon } from "@/lib/arcade/ringerLook.renderer";
+import { rl5Aim, rl5Charge, rl5Takes, rlFeel } from "@/lib/arcade/ringerFeel.renderer";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { RingerBox } from "@/components/puzzles/boxes/RingerBox";
 import { arcadeRoundEnd, WIN_SCORE } from "@/lib/roundEnd/types";
@@ -39,9 +40,9 @@ const R3_BOX_H = 792;
 /** The signed look's pictures (public/sports/ringer/). */
 const RINGER_ART = { game: "ringer", names: RINGER_LOOK_ART } as const;
 
-/** The intro still (alleyRollRev 4): ball 3 waiting, two down (a gold cup and the tower's top), the ring turning. */
+/** The intro still (alleyRollRev 5): ball 3 waiting, two down (a gold cup and the tower's top), the ring turning. */
 function introState(): ArState {
-  const s = arInitV3(1, "normal", ALLEYROLL_REV_SUM);
+  const s = arInitV3(1, "normal", ALLEYROLL_REV_FEEL);
   const tick = 150;
   const cups = ar3Cups(s.r3, tick);
   const hit = cups[s.called]!;
@@ -58,7 +59,7 @@ function introState(): ArState {
 }
 
 function IntroExample() {
-  const view = useMemo(() => ({ ...r3NewView("normal", ALLEYROLL_REV_SUM), release: -22 }), []);
+  const view = useMemo(() => ({ ...r3NewView("normal", ALLEYROLL_REV_FEEL), release: -22 }), []);
   return (
     <CardStill
       width={R3_BOX_W}
@@ -72,8 +73,9 @@ function IntroExample() {
 
 /** A swipe up starts once the finger has gone this far up from where it went down (world px). */
 const SWIPE_START = 12;
-/** The swipe's speed is read over its last this many ms. */
+/** The swipe's speed is read over its last this many ms (alleyRollRev 5: the steadiest fast stretch of a little more). */
 const SPEED_MS = 140;
+const SPEED_MS_5 = 220;
 
 interface Gesture {
   /** Where the swipe started (its release point) and the trail for its speed. */
@@ -96,6 +98,8 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   const rev = data?.alleyRollRev ?? ALLEYROLL_REV_COMEBACK;
   const view = useMemo(() => r3NewView(level, rev), [level, rev]);
   const signed = rlSignedLook({ rev });
+  /** alleyRollRev 5: the camera moves, so a touch is read through the still one the ball is lined up in (ringerFeel). */
+  const feel = rlFeel({ rev });
   useEffect(() => {
     if (signed) preloadSportsSprites(RINGER_ART.game, RINGER_ART.names);
   }, [signed]);
@@ -105,7 +109,7 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
 
   /** A touch (stage box units) as canvas px, and the lane point under it. */
   const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / R3_BOX_W, y: (y * view.size.height) / R3_BOX_H });
-  const laneX = (p: { x: number; y: number }) => (signed ? rlReleaseAt(view.size, p.x, p.y) : (r3LaneAt(r3WorldCamera(view.size), p.x, p.y)?.x ?? null));
+  const laneX = (p: { x: number; y: number }) => (feel ? rlReleaseAt(view.size, p.x, p.y, rl5Aim(view.size, view.three ?? false)) : signed ? rlReleaseAt(view.size, p.x, p.y) : (r3LaneAt(r3WorldCamera(view.size), p.x, p.y)?.x ?? null));
   /** The play area's height: down to the home bar, not the scenery under it. */
   const playH = () => view.size.height - (view.foot ?? 0);
   /** A swipe's own path: in the box the stage has always measured it in, so no screen's swipe changed with the look. */
@@ -117,7 +121,7 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
     const p = toPath(x, y);
     if (kind === "down") {
       // On the lane (below the board, and on alleyRollRev 3 above its controls bar): the ball comes across to the finger.
-      const lx = at.y < view.size.height - (signed ? 0 : r3BarHeight(view.size.height)) && at.y > playH() * 0.45 ? laneX(at) : null;
+      const lx = feel ? (rl5Takes(view.size, view.three ?? false, at.y) ? laneX(at) : null) : at.y < view.size.height - (signed ? 0 : r3BarHeight(view.size.height)) && at.y > playH() * 0.45 ? laneX(at) : null;
       if (lx === null) {
         g.current = null;
         return null;
@@ -125,12 +129,13 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
       view.release = Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, Math.round(lx)));
       g.current = { trail: [{ ...p, at: now }], path: [p], release: view.release };
       view.swipe = null;
+      view.power = null;
       return null;
     }
     const s = g.current;
     if (!s) return null;
     s.trail.push({ ...p, at: now });
-    while (s.trail.length > 2 && now - s.trail[0]!.at > SPEED_MS) s.trail.shift();
+    while (s.trail.length > 2 && now - s.trail[0]!.at > (feel ? SPEED_MS_5 : SPEED_MS)) s.trail.shift();
     const start = s.path[0]!;
     if (s.path.length === 1 && start.y - p.y <= SWIPE_START) {
       // Not yet climbing: the start slides with the finger, so the swipe starts where it really starts.
@@ -139,10 +144,12 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
       s.path[0] = p;
     } else s.path.push(p);
     view.swipe = s.path.length > 1 ? s.path : null;
+    if (feel) view.power = s.path.length > 1 ? ringer5Power(ringer5Speed(s.trail)) : null;
     if (kind === "move") return null;
     g.current = null;
     view.swipe = null;
     if (s.path.length < 2) return null;
+    if (feel) return ringer5SwipeInput(s.release, s.path, ringer5Speed(s.trail));
     const first = s.trail[0]!;
     const speed = Math.hypot(p.x - first.x, p.y - first.y) / Math.max(1, now - first.at);
     const dist = Math.hypot(p.x - start.x, p.y - start.y);
@@ -180,17 +187,22 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
         cancelPointer={() => {
           g.current = null;
           view.swipe = null;
+          view.power = null;
         }}
         keys={(kind, key, send, state) => {
           if (!["ArrowLeft", "ArrowRight", " "].includes(key)) return false;
           const waiting = state.phase === AR_WAIT && state.balls.length < AR_BALLS && !state.ended;
           if (key === " ") {
             // Hold Space to charge, let go to roll straight with no spin: a longer hold (up to 1.2 s) rolls harder.
-            if (kind === "down" && !charge.current && waiting) charge.current = { from: performance.now() };
+            if (kind === "down" && !charge.current && waiting) {
+              charge.current = { from: performance.now() };
+              if (feel) view.charge = charge.current.from;
+            }
             if (kind === "up" && charge.current) {
               const power = Math.min(1, (performance.now() - charge.current.from) / 1200);
               charge.current = null;
-              if (waiting) send({ k: AR_INPUT_ROLL, a: Math.round(view.release), b: 0, c: Math.round(AR2_VMIN + power * (AR2_VMAX - AR2_VMIN)), d: 0 });
+              view.charge = null;
+              if (waiting) send({ k: AR_INPUT_ROLL, a: Math.round(view.release), b: 0, c: feel ? rl5Charge(power * 1200) : Math.round(AR2_VMIN + power * (AR2_VMAX - AR2_VMIN)), d: 0 });
             }
             return true;
           }
@@ -358,7 +370,7 @@ export const alleyRollPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: ALLEYROLL_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "alleyroll", seed: 1, alleyRollRev: ALLEYROLL_REV_SUM }) satisfies AlleyRollPuzzleData,
+  generate: () => ({ type: "alleyroll", seed: 1, alleyRollRev: ALLEYROLL_REV_FEEL }) satisfies AlleyRollPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

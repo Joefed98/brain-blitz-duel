@@ -38,16 +38,16 @@ const RETIRED_13_NOV: readonly string[] = ["stroop", "tiles", "rings", "lightsou
 const SIM_MODULES: Record<LiveBandGame, string[]> = {
   balltrack: ["ballTrack"],
   wavefront: ["wavefront", "wavefrontFleet"],
-  flip: ["flip", "flipCave"],
+  flip: ["flip", "flipCave", "flipRace"],
   inkbridge: ["inkBridge"],
   matchup: ["matchup"],
   bubble: ["bubble"],
   cross: ["cross", "crossCargo"],
   rally: ["rally", "rallyAttack"],
-  snake: ["snake", "snakeLoops"],
+  snake: ["snake", "snakeLoops", "meteorRush"],
   bintoss: ["binToss"],
   snip: ["snip"],
-  hover: ["hover", "hoverRace"],
+  hover: ["hover", "hoverRace", "hoverSkim"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
   skyline: ["skyline"],
   junction: ["junction"],
   breaker: ["breaker"],
@@ -56,7 +56,7 @@ const SIM_MODULES: Record<LiveBandGame, string[]> = {
   beat: ["beat", "beatSong"],
   slice: ["slice"],
   burst: ["burst", "burstFusion"],
-  swing: ["swing", "swingRace"],
+  swing: ["swing", "swingRace", "grapplerRace"], // Changed 2 Jan 2027 (routine consequence of swingRev 24)
   bullseye: ["bullseye"],
   pinball: ["pinball", "pinball4", "pinballCalls"],
 };

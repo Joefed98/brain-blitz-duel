@@ -1,6 +1,6 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solvedMovesText } from "@/lib/duel/scoring";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { gameFx } from "@/lib/fx/kit";
 import { usePrefersReducedMotion } from "@/components/puzzles/GridDrag";
@@ -85,7 +85,7 @@ function IntroExample() {
   );
 }
 
-function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   if (puzzle.type !== "unblock") return null;
   return (
     <UnblockPuzzle
@@ -95,6 +95,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
       locked={locked}
       onSubmit={onSubmit}
       onDraftAnswer={onDraftAnswer}
+      stateKey={stateKey}
     />
   );
 }
@@ -171,7 +172,7 @@ function BlockerMarks({ vehicles, ids, n, rows = n }: { vehicles: UnblockVehicle
 }
 
 /** The par route: one chip a move, the chip of the move the board has just played lit. */
-function RouteStrip({ chips, step, lit = false, marks }: { chips: RouteChip[]; step: number; lit?: boolean; marks?: readonly number[] | null }) {
+function RouteStrip({ chips, step, lit = false, marks, tail }: { chips: RouteChip[]; step: number; lit?: boolean; marks?: readonly number[] | null; tail?: ReactNode }) {
   return (
     <ol className="unblock-route" aria-label={`Par route, ${chips.length} moves`} data-unblock-route={chips.length}>
       {chips.map((c, i) => (
@@ -204,6 +205,7 @@ function RouteStrip({ chips, step, lit = false, marks }: { chips: RouteChip[]; s
           )}
         </li>
       ))}
+      {tail ? <li className="unblock-route-tail">{tail}</li> : null}
     </ol>
   );
 }
@@ -337,6 +339,14 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   // The player's own numbers sit under Yours only, so nothing below the solution reads as the solution's.
   const yoursHidden = Boolean(hosted && available && yours && view === "solution");
 
+  const parKey = min > 0 ? (
+    <span className="unblock-key" data-unblock-key="par">
+      {parLabel} <span className="unblock-key-value">{min}</span>
+    </span>
+  ) : null;
+  // Under Solution the par is the only number, so it ends the route's own row: a row to itself took its height from the lot.
+  const parInRoute = Boolean(hosted && available && view === "solution");
+
   const solutionBoard = (
     <div className="unblock-reveal-space">
       <div ref={view === "solution" ? boardRef : undefined} className="unblock-reveal-board" data-unblock-reveal-step={frame} style={fitStyle}>
@@ -361,7 +371,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
           <div hidden={hosted && view !== "solution"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-unblock-solution="">
             <span className={`unblock-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
             {solutionBoard}
-            <RouteStrip chips={chips!} step={frame} lit={look === "lit"} marks={marks} />
+            <RouteStrip chips={chips!} step={frame} lit={look === "lit"} marks={marks} tail={parInRoute ? parKey : null} />
           </div>
           <div hidden={hosted && view !== "yours"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-unblock-yours="">
             <span className={`unblock-reveal-label${hosted ? " sr-only" : ""}`}>Yours</span>
@@ -392,12 +402,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
         </div>
       ) : null}
       {!available && <p className="unblock-reveal-note">Solution unavailable</p>}
-      <div ref={keysRef} className="unblock-reveal-keys" data-unblock-keys="" data-unblock-result={myCorrect ? "solved" : "unfinished"}>
-        {min > 0 ? (
-          <span className="unblock-key" data-unblock-key="par">
-            {parLabel} <span className="unblock-key-value">{min}</span>
-          </span>
-        ) : null}
+      <div ref={keysRef} className="unblock-reveal-keys" data-unblock-keys="" hidden={parInRoute && yoursHidden} data-unblock-result={myCorrect ? "solved" : "unfinished"}>
+        {parInRoute ? null : parKey}
         {replay ? (
           <span className="unblock-key" data-unblock-key="you" data-yours-only="" hidden={yoursHidden}>
             your moves: <span className="unblock-key-value">{mine}</span>

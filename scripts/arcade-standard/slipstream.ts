@@ -9,12 +9,13 @@
  * 40 full at 20 s in one; slingshots 6 each of 5; speed 30) are kept in `extra`.
  */
 import {
-  SLIPSTREAM_STD_SPEC, SLIPSTREAM_V2_STD_SPEC, SLIPSTREAM_V2_TRIAL, slipstreamGameFor, slipstreamTargetTick, SS_DIST, SS_DRAFT_FULL, SS_RIVALS, SS_RUN_TICKS, SS_SLING_EACH, SS_SPEED_MAX, SS_SPEED_ZERO_AFTER, slipstreamGame, slipstreamInit, slipstreamStdParts,
+  SLIPSTREAM_STD_SPEC, SLIPSTREAM_V3_STD_SPEC, SLIPSTREAM_V2_TRIAL, slipstreamGameFor, slipstreamTargetTick, SS_DIST, SS_DRAFT_FULL, SS_RIVALS, SS_RUN_TICKS, SS_SLING_EACH, SS_SPEED_MAX, SS_SPEED_ZERO_AFTER, slipstreamGame, slipstreamInit, slipstreamStdParts,
   type SlipstreamState,
 } from "../../src/lib/arcade/slipstream";
 import { SLIPSTREAM_DEAL } from "../../src/lib/duel/slipstreamDeal.server";
 import { slipstreamEncodeAndReplay, slipstreamOracleRun, slipstreamRideEvents } from "../slipstream-oracle";
-import { planOf, readWitness } from "../slipstream-witness-v2";
+import { divePlan } from "../slipstream-v3-plans";
+import { readWitness } from "../slipstream-witness-v2";
 import type { StdEntry } from "./entry";
 
 const rec = (s: SlipstreamState) => Object.fromEntries((slipstreamStdParts(s) ?? []).map((p) => [p.key, p.points]));
@@ -43,14 +44,14 @@ export const SLIPSTREAM_ENTRY_SEEDS = [0, 1] as const;
 export const entry: StdEntry = {
   type: "slipstream",
   field: "slipstreamRev",
-  rev: 2,
-  parts: SLIPSTREAM_V2_STD_SPEC.parts,
-  spec: SLIPSTREAM_V2_STD_SPEC,
-  before: 1,
+  rev: 3,
+  parts: SLIPSTREAM_V3_STD_SPEC.parts,
+  spec: SLIPSTREAM_V3_STD_SPEC,
+  before: 2,
   perfect: () =>
     (["easy", "normal", "hard", "expert"] as const).flatMap((level) =>
       readWitness()[level].slice(0, 3).map((row) => {
-        const r = slipstreamEncodeAndReplay(row[0]!, slipstreamRideEvents(row[0]!, planOf(row), level, 2).events, level, 2).result;
+        const r = slipstreamEncodeAndReplay(row[0]!, slipstreamRideEvents(row[0]!, divePlan(level, row[0]!), level, 3).events, level, 3).result;
         return { label: `${level} deal seed ${row[0]}'s proof run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
       }),
     ),

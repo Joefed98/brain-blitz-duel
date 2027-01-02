@@ -4,8 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FinishedGameCounter } from "@/components/account/SaveProgress";
 import { goToTab } from "@/components/app/AppTabBar";
 import { MatchReport } from "@/components/career/MatchReport";
+import { RivalRecordPage } from "@/components/story/Rivals";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { FoundMoment, openInDark, useWakeAt } from "@/components/moments/stage/moments";
+import { MatchFound } from "@/components/rated/MatchFound";
 import { PlacementReveal, SearchFailed, VsScreen } from "@/components/rated/RatedMatchScreens";
 import { SEARCH_STOP_MS } from "@/components/rated/SearchRadar";
 import { formatKind, screensFor } from "@/components/rated/formatScreens";
@@ -14,15 +16,17 @@ import { APP_URL } from "@/config/appUrl";
 import { APP_NAME } from "@/lib/brand";
 import { calibrateServerClock, serverNow } from "@/lib/duel/clock";
 import { foundMomentMs } from "@/lib/duel/momentTimings";
-import { formatOf, isAborted, type BestOf, type RatedAborted, type RatedMatch, type RatedPick, type RatedResult, type SearchProgress } from "@/lib/rated/backend";
+import { formatOf, isAborted, type BestOf, type MatchOffer, type RatedAborted, type RatedMatch, type RatedPick, type RatedResult, type SearchProgress } from "@/lib/rated/backend";
 import { isRatedFormat, type RatedFormat } from "@/lib/rated/matchmaking";
-import { backendNow, refreshRated, useRatedStatus } from "@/lib/rated/ratedApi";
+import { backendNow, noteMatch, refreshRated, useRatedPlayOpen, useRatedStatus } from "@/lib/rated/ratedApi";
+import { useMatchStory, useOpenStory } from "@/lib/rated/storyApi";
 import { backOrHome } from "@/lib/nav/appBack";
 import { prefersReducedMotion } from "@/lib/motion";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
 import { foundLine, ratedSeat } from "@/lib/rated/momentSeat";
+import { readyTape } from "@/lib/rated/tapeApi";
 import { noteRatedRoom } from "@/lib/rated/ratedRoom";
-import { ABORT_WAIT_LINE, abortLine, bestOfLabel, pickLabel, shownPicks } from "@/lib/rated/rules";
+import { ABORT_WAIT_LINE, abortLine, UNPLAYED_LINE, bestOfLabel, pickLabel, shownPicks } from "@/lib/rated/rules";
 import { shareResult } from "@/lib/share/shareResult";
 
 /**
@@ -40,7 +44,7 @@ import { shareResult } from "@/lib/share/shareResult";
  * A guest's finished rated match counts for the save-your-progress prompt ("Save your rating and stars"), shown on the
  * next tab page, never over this result.
  */
-type Search = { pick?: string | undefined; format?: RatedFormat | undefined; match?: string | undefined; report?: true | undefined };
+type Search = { pick?: string | undefined; format?: RatedFormat | undefined; match?: string | undefined; report?: true | undefined; record?: true | undefined };
 
 export const Route = createFileRoute("/rated")({
   ssr: false,
@@ -50,6 +54,8 @@ export const Route = createFileRoute("/rated")({
     match: typeof s["match"] === "string" ? s["match"] : undefined,
     // The match report over the result (25 Dec 2026; docs/rated/career.md): its own history entry, so back is the result.
     ...(s["report"] ? { report: true as const } : {}),
+    // Your record against a rival, over the result and before the report (30 Dec 2026; docs/rated/story.md).
+    ...(s["record"] ? { record: true as const } : {}),
   }),
   head: () => ({
     meta: [{ title: `${APP_NAME} ranked match` }, { name: "robots", content: "noindex" }],
@@ -118,12 +124,15 @@ function RatedScreen() {
   const enterRoom = (match: RatedMatch) => {
     if (!match.roomCode) return setPhase({ kind: "error", message: "That match’s room isn’t ready. Try again." });
     noteRatedRoom(match.roomCode, match.id, match.format);
+    noteMatch(match);
     const room = { to: "/duel/$code" as never, params: { code: match.roomCode } as never };
     const go = () => void navigate({ ...room, replace: true });
     // "Opponent found" (a 1v1; signed 24 Dec 2026), on the room's own clock: the search goes on until it starts, so both
     // phones see it together, and the page moves to the room in its last, dark 100 ms.
     const wait = match.opens && !(match.format as string).startsWith("ffa") ? match.opens.atMs - 100 - serverNow() : 0;
     if (wait <= 0) return go();
+    // Both are in: the tape's figures are asked for now, so it opens with them.
+    if (!(match.format as string).startsWith("ffa")) void readyTape(match.id, match);
     void router.preloadRoute(room as never).catch(() => undefined);
     setFound(match);
     window.clearTimeout(enterTimer.current);
@@ -137,6 +146,23 @@ function RatedScreen() {
   useWakeAt([foundAt]);
   const foundSeats = useMemo(() => (found ? { me: ratedSeat(1, found.me), them: ratedSeat(2, found.them), line: foundLine(found) } : null), [found]);
   const landing = useMemo(() => (found?.opens ? { match: found, startedAt: found.opens.atMs - foundMomentMs(found.opens.rematch), ms: foundMomentMs(found.opens.rematch) } : null), [found]);
+  /** The match on offer, and the last one they both accepted, held until its room opens (docs/rated/accept.md). */
+  const offer = phase.kind === "searching" ? (phase.progress?.offer ?? null) : null;
+  const offered = useRef<MatchOffer | null>(null);
+  if (offer) offered.current = offer;
+  const onOffer = found && offered.current?.match.id === found.id ? { ...offered.current, match: found, iAccepted: true, theyAccepted: true } : found ? null : offer;
+  const answerOffer = async (accept: boolean) => {
+    const backend = await backendNow();
+    const id = offer?.match.id;
+    if (!backend?.answerOffer || !id) return false;
+    if (accept) return backend.answerOffer(id, true);
+    // Declined: this player's search is over, and Play says from when they can search again.
+    await backend.answerOffer(id, false);
+    abortRef.current?.abort();
+    void refreshRated();
+    router.history.back();
+    return true;
+  };
   /** Going back after Cancel, once the radar has shut down. */
   const leaveTimer = useRef(0);
   useEffect(
@@ -218,7 +244,17 @@ function RatedScreen() {
     };
   }, [search.match]);
 
-  const again = (p: RatedPick, n: RatedFormat) => void navigate({ to: "/rated" as never, search: { pick: p, format: n } as never, replace: true }).then(() => void startSearch(p, n));
+  // The next match's own search: the page's address changes with it, which is not a second search to start (2 Jan 2027: two at
+  // once from one phone, and both ended in "No match this time").
+  const again = (p: RatedPick, n: RatedFormat) => {
+    started.current = true;
+    void navigate({ to: "/rated" as never, search: { pick: p, format: n } as never, replace: true }).then(() => void startSearch(p, n));
+  };
+
+  // Ranked story (30 Dec 2026): what this match was in it. Asked for with the result, so nothing moves on the page.
+  const storyOpen = useRatedPlayOpen();
+  const story = useMatchStory(storyOpen && phase.kind === "result" && formatKind(phase.result.match.format) === "duel" ? phase.result.match.id : null);
+  const myStory = useOpenStory();
 
   let body;
   if (phase.kind === "searching" || phase.kind === "waiting") {
@@ -230,7 +266,7 @@ function RatedScreen() {
         pick={pick ?? null}
         pickText={pick && format ? `${pickLabel(pick)}, ${formatText(format)}` : ""}
         progress={phase.kind === "searching" ? phase.progress : null}
-        landing={landing}
+        landing={onOffer ? null : landing}
         onCancel={() => {
           // The match is made and about to open: nothing left to cancel.
           if (found) return false;
@@ -251,7 +287,14 @@ function RatedScreen() {
   } else if (phase.kind === "result") {
     const result = phase.result;
     const Result = screensFor(result.match.format)?.Result;
-    const reporting = !!search.report && formatKind(result.match.format) === "duel";
+    const duel = formatKind(result.match.format) === "duel";
+    const reporting = !!search.report && duel;
+    const rival = duel && story?.rival ? story.rival : null;
+    const recording = !!search.record && !reporting && rival !== null;
+    const openOver = (what: { report: true } | { record: true }) => {
+      window.scrollTo(0, 0);
+      void navigate({ to: "/rated" as never, search: { match: result.match.id, ...what } as never });
+    };
     const rematch = async () => {
       const b = await backendNow();
       const until = Date.parse(result.rematchUntil ?? "");
@@ -271,10 +314,8 @@ function RatedScreen() {
           nowMs={now}
           onNext={() => again(result.match.pick, result.match.format)}
           onRematch={() => void rematch()}
-          onReport={() => {
-            window.scrollTo(0, 0);
-            void navigate({ to: "/rated" as never, search: { match: result.match.id, report: true } as never });
-          }}
+          onReport={() => openOver(rival ? { record: true } : { report: true })}
+          {...(rival ? { reportLabel: `Your rival, ${rival.wins}–${rival.losses}` } : {})}
           onTiers={() => {
             recordRatedEvent({ event: "tier_ladder_viewed", from: "result" });
             void navigate({ to: "/tiers" as never });
@@ -292,7 +333,19 @@ function RatedScreen() {
     body = (
       <>
         {/* The result stays mounted under its report, so its count-up, sound and tier moment never play twice. */}
-        <div className="rt-under" hidden={reporting}>{drawn}</div>
+        <div className="rt-under" hidden={reporting || recording}>{drawn}</div>
+        {recording ? (
+          <RivalRecordPage
+            record={rival}
+            result={result}
+            tier={result.match.me.rank?.tier ?? null}
+            nowMs={now}
+            onBack={() => backOrHome(router as never, "/")}
+            onReport={() => openOver({ report: true })}
+            onNext={() => again(result.match.pick, result.match.format)}
+            onRematch={() => void rematch()}
+          />
+        ) : null}
         {reporting ? (
           <MatchReport
             result={result}
@@ -301,6 +354,10 @@ function RatedScreen() {
             onNext={() => again(result.match.pick, result.match.format)}
             onRematch={() => void rematch()}
             onCareer={(player) => void navigate({ to: "/career" as never, search: (player ? { player } : {}) as never })}
+            story={story}
+            mine={myStory}
+            onRival={() => openOver({ record: true })}
+            onMoment={(moment) => void navigate({ to: "/career" as never, search: { moment } as never })}
           />
         ) : null}
       </>
@@ -328,6 +385,12 @@ function RatedScreen() {
           </Button>
         }
       />
+    );
+  } else if (phase.kind === "aborted" && phase.abort.unplayed) {
+    // Every game was live and none could be played (docs/rated/live-ranked.md): nobody left.
+    const { pick, format: same } = phase.abort;
+    body = (
+      <EmptyState layout="page" tone="alert" pose="ready" heading={1} title="Match cancelled" body={UNPLAYED_LINE} action={{ label: "Search now", onClick: () => again(pick, same) }} data-rated-screen="aborted" data-rated-abort="unplayed" />
     );
   } else if (phase.kind === "aborted") {
     const a = phase.abort;
@@ -378,13 +441,14 @@ function RatedScreen() {
 
   // A match found while searching lands on the radar itself (SearchRadar.tsx); a rematch has its own moment.
   const onRadar = phase.kind === "searching" && !!format && formatKind(format) === "duel";
-  const reportOpen = phase.kind === "result" && !!search.report;
+  const reportOpen = phase.kind === "result" && (!!search.report || !!search.record);
   return (
     <PhoneShell skin="profile" bare results={phase.kind === "vs" || reportOpen} slate={reportOpen}>
       <div className="rt-page" data-rated-phase={phase.kind}>
         {body}
       </div>
-      {found && foundUp && foundSeats && !onRadar ? <FoundMoment startedAt={foundAt!} rematch={found.opens!.rematch} {...foundSeats} /> : null}
+      {onOffer ? <MatchFound offer={onOffer} onAnswer={answerOffer} /> : null}
+      {found && foundUp && foundSeats && !onRadar && !onOffer ? <FoundMoment startedAt={foundAt!} rematch={found.opens!.rematch} {...foundSeats} /> : null}
     </PhoneShell>
   );
 }

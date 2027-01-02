@@ -22,8 +22,8 @@ watching a last round.
 | Wave 0's Worker | PR 702, `workers/live/` (`joulz-live`) | The Durable Object: sleeping sockets, a journal, and a signed call that tells the app a round is over. | Its plumbing fits; its host doesn't. |
 | Arcade engine | `src/lib/arcade/engine.ts` | 60 ticks a second, whole numbers, a seeded random stream, input logs that replay. | Yes. Shared games follow the same rules, with an input a seat on each tick. |
 
-The three Wave 0 pull requests are merged into this branch (24 December), with their history. They are still open drafts, on
-neither `main` nor the gameplay batch, and nothing from them is deployed. What had to change to bring them in:
+The three Wave 0 pull requests were joined to this work on 24 December, with their history, and are all on `main` now (30 December).
+Nothing from them is deployed. What had to change to bring them in:
 
 | Wave 0 file | Change |
 |---|---|
@@ -359,6 +359,7 @@ nothing in them. Things to know:
 - `score(result, seat)` is what a seat scored, a whole number from 0 to 200. The match decides the winner, not the score, and the
   framework gives the winner the higher of the two. You need no code for that.
 - `sums(state)` lists every number that decides play. Leave one out and two copies can drift apart unseen.
+- Anything one player may know and another may not never comes from the seed: section 24.
 - Seats are 0 and 1. If the ends of the field differ, prove the turned match is the same match, as `live-rally-check` does.
 - Leaving, no-shows, restarts and watching are not yours to handle.
 
@@ -389,9 +390,8 @@ and someone watching. Both phones, the server and the replay must agree every ti
 **6. Let Joe play it.** `scripts/live-play-server.ts` serves a page for two phones on the same Wi-Fi or a bot. `scripts/live-rally-play.ts` and
 its `.client.ts` are the example, with the numbers as options.
 
-**The Worker's size.** Every game goes into the one Worker, and Wave 0's `live-bundle-check` holds it to 100 source files and
-200 KiB zipped (raised with Joe's yes, section 14). With all five games of 24 December, a whole room's match and the show channel
-it is at 65 files and 91.9 KiB. Keep a game's drawing and gestures out of what its sim imports.
+**The Worker's size.** Every game goes into the one Worker, and Wave 0's `live-bundle-check` holds it to 250 source files and
+500 KiB zipped (raised with Joe's yes, section 14, and again on 2 January). Keep a game's drawing and gestures out of what its sim imports.
 
 ## 10. Cheating in ranked
 
@@ -410,7 +410,7 @@ The player still plays, on a changed app.
 |---|---|---|
 | Reacting late and dating it early | An input counts on the tick it is dated, up to the settling delay ago | Up to 150 ms in Rally and Puck Rush, 500 ms in Blockzone. In Rally that is worth most on fast balls. In Blockzone falling pieces make it worth little |
 | Seeing the other player sooner | Their inputs are sent as they arrive; the real app draws them slightly late to look smooth | Under about 100 ms |
-| **Knowing what is coming** | The phone is given the seed, so it can work out everything random in advance | **Blockzone: the whole order of pieces and every gap column, which is a real advantage.** Rally: where each serve goes, which is small. Puck Rush, Cue Ball, Curl Champ: whatever they draw at random |
+| **Knowing what is coming** | The phone is given the seed, so it can work out everything random in advance | **Blockzone: the whole order of pieces and every gap column, which is a real advantage.** Rally: where each serve goes, which is small. Puck Rush, Cue Ball, Curl Champ: whatever they draw at random. Bluff would give away every die on the table: section 24 |
 | Aids on the screen | The app knows the sim, so it can draw where the ball will go | Large in Cue Ball and Curl Champ: a perfect aiming line. Moderate in Rally and Puck Rush |
 
 ### What a playing bot can gain
@@ -430,7 +430,7 @@ other side of it, and loses rating to it directly.
 |---|---|---|---|
 | **A. Look at the stored matches.** A script reads the records for play no hand makes: reaction times too short or too even, paths too straight, inputs always dated at the limit | Finds clumsy bots and steady backdating, afterwards. A careful bot gets past | Small to medium | Nothing. It will be wrong sometimes, so a person decides |
 | **B. Use the flag ranked already has.** A flagged match moves nobody's rating | Undoes the harm once A finds it | Small | Nothing |
-| **C. Keep the seed on the server.** It sends each piece, gap or serve only when it is due | All knowledge of what is coming | Medium. It changes the framework, the phone's guess ahead and every game's use of chance | Nothing on a good line. On a slow one, a piece may show late |
+| **C. Keep the seed on the server.** It sends each piece, gap or serve only when it is due | All knowledge of what is coming | Medium. Built for hidden dice and cards: section 24. Blockzone's pieces are a separate decision | Nothing on a good line. On a slow one, a piece may show late |
 | **D. A shorter settling delay in ranked** (100 ms) | A third of the backdating | Small | Players on slow lines have more returns taken back |
 | **E. A top speed for the paddle** | Impossible jumps. A bot just stays under it | Small, with a new stamp | Limits fast honest swipes |
 | **F. A longer record before ranked live play**: a verified account, placements, some friendly live matches first | Throwaway accounts | Small | New players wait |
@@ -450,54 +450,7 @@ at play.
 
 ## 11. When the server goes up: Joe's steps
 
-**None of this is done, and nothing needs it yet.** In order, with every switch still off until step 10. The dashboard paths are from
-Cloudflare's documentation, read on 24 December 2026.
-
-1. **The plan.** In the Cloudflare dashboard open **Workers & Pages → Plans** and check it says **Workers Paid** ($5 a month). The app
-   should already be on it.
-2. **The billing alert.** **Manage Account → Billing → Billable Usage → Create budget alert**. Name it "Live match server", set
-   **50** USD, add your email, **Save**. Cloudflare may already have made you one at $10; keep it if so. An alert only emails, about a
-   day late, and never stops anything. A hard stop exists too (**Billing → Spend Management**, the Durable Objects row), but it would
-   stop every live match for the rest of the month.
-3. **How joulz.uk reaches the app.** **Workers & Pages → joulz → Settings → Domains & Routes**. `joulz.uk` must be listed as a
-   **Custom Domain**, not a Route. The live server has to call the app at that address, and Cloudflare doesn't allow that to a Route.
-   If it says Route, stop and tell the live server session.
-4. **The ticket secret.** Make one, and keep it in your password manager. Don't paste it into a chat, a file in the repo or GitHub:
-
-   ```bash
-   openssl rand -hex 32
-   ```
-
-5. **Deploy the live Worker**, from your laptop, in the repo, on the branch you have approved. It uses your Cloudflare login:
-
-   ```bash
-   cd workers/live && bunx wrangler@4.153.0 deploy
-   ```
-
-   This makes `joulz-live`, with no address and its switch off.
-6. **Give both Workers the secret**, the same value in each: **Workers & Pages → joulz-live → Settings → Variables and Secrets →
-   Add**, type **Secret**, name `LIVE_HMAC_KEY`, then **Deploy**. Then the same on **joulz**.
-7. **The route.** **Workers & Pages → joulz-live → Settings → Domains & Routes → Add → Route**. Zone `joulz.uk`, pattern
-   `joulz.uk/live/*`, **Add route**. The app keeps every other address.
-8. **Look.** `https://joulz.uk/live/health` should say `ok`, and `https://joulz.uk/live/field/supported` should list the games with
-   `"on":false`. Open the app and check it is as before.
-9. **Before the app is next deployed**, four new database files go up with the others:
-   `20261224170000_party_last_round.sql`, `20261226130000_live_attempts.sql`, `20261226130100_event_feed_live.sql` and
-   `20261226130200_race_ghosts_last_round.sql`. The first three change no answer until a party room or a live round exists. The last closes
-   the race ghosts in a room's last round, which the app never joins.
-   **This is as far as the current branch goes.** The app deals no live round: no game has a player's screen yet (section 16).
-10. **Switching on is a separate yes**, once a game's screen is built and tried. A session changes three settings for you to deploy: `LIVE_FIELD_ENABLED` in the app (deployed
-   first, so the address is there), then `APP_SETTLE_URL` (`https://joulz.uk/api/live/settle`) and `LIVE_FIELD: "on"` in
-   `workers/live/wrangler.jsonc`. A whole room's match and the show channel each have a pair of their own, for later:
-   `LIVE_CROWD_ENABLED` with `LIVE_CROWD`, and `SHOW_CHANNEL_ENABLED` with `LIVE_SHOW`.
-
-   Without `APP_SETTLE_URL` and the secret the live server opens no match, whatever `LIVE_FIELD` says.
-
-**To stop gently:** set `LIVE_FIELD` (or `LIVE_CROWD`) to `"drain"` and deploy the live Worker. Rounds already dealt live are played to
-the end and the app deals no more. When nobody is playing, set it to `"off"`.
-
-**To undo it at once:** delete the route in step 7. No phone can then reach the live server. A live round being played ends without a result
-within a few minutes, and the app is otherwise untouched.
+They are a page of their own now, with the way back: `docs/live/go-live.md` (30 December 2026). It replaces the ten steps that stood here.
 
 ## 12. A whole room on one field
 
@@ -526,6 +479,7 @@ All the times are trials.
 | The server restarts | It goes on from the last stored moment, at most 2 s back, once those who were in are back (or after 6 s) |
 | A TV | It gets what the phones get, draws 0.4 s behind so that it never has to guess, and may say nothing after its ticket: a word closes it. It never delays a start |
 | The last round | A TV gets no ticket (section 15 has the one exception) |
+| Secrets | A room's game may have them, with one seat in turn and a call open to the others: section 24 |
 
 One frame is written once and sent to everybody as it is, ten times a second at most. That is what keeps sixteen cheap. Every
 phone checks its copy against the server's on each frame.
@@ -708,8 +662,14 @@ A browser in a television is often years old, short of memory, and slow. So:
 | The TV | `src/routes/tv.tsx`, and `show/tvFeed.ts`: scores, progress, race, moments and reactions for the TV's screens to draw |
 | The phones | `show/phoneLine.ts` and `show/phoneShow.ts` |
 
-The TV draws the phase and the live scores from it today. **Moments, reactions, puzzle progress and the race arrive and are kept, but
-nothing draws them yet**: that is the TV show's own work.
+The TV draws the phase and the live scores from it today. What the TV show draws besides is in [tv-show.md](tv-show.md). Moments and
+reactions arrive and are kept, and nothing draws them yet.
+
+**The games being played** (2 January 2027, for the TV show; `show/heldRuns.ts`, `pictured.ts`). In thirteen games a phone also says its own
+inputs, about once a second (`pic`), and the object passes them on to televisions alone (`pics`), each only once everybody still playing has
+passed that moment and that place. Only in a room that has the show. At most that is one more message a second from each player while they
+play: sixteen players through twelve rounds of a minute send about 11,500 more, billed as some 580 requests. An object that doesn't know the
+message drops it, and there are no pictures.
 
 ## 14. The Worker's size
 
@@ -778,8 +738,8 @@ a whole room. A game's screen gives it a `FieldPhone` or a `CrowdPhone` and draw
 **The gate** (`match/gate.ts`). `mayDealLive` is asked before a round is dealt live, because a stamped round can't be played any other way.
 It says no unless all of these hold: the app's switches and the game's are on, this build has a player's screen for the game, the live server
 answers that it is on and has that game at that version, the number of players fits, and every player's phone says it can play it.
-**`LIVE_STAGES`, the list of games with a screen, is empty.** Nothing can be dealt until a game's own change adds its screen, its replay, its TV
-view and its line there. Whoever builds the first one also has to have each phone send its list, and call the gate where rooms are dealt.
+**`LIVE_STAGES`, the list of games with a screen, holds Rally only while `LIVE_RALLY_ENABLED` is on**, and it is off on `main`. No other game can be
+dealt until its own change adds its screen, its result and its replay there. The deal that asks it is section 18; Rally's screens are section 19.
 
 **The rules stay put.** A live game names the solo rules it is made of (`CURL_SHEET_REV`, `CUE_BALL_POOL_REV`, Blockzone's own numbers), and
 `scripts/fixtures/live-golden.json` holds a fixed match of every game at every level. A change to a solo game that would change a live one fails
@@ -797,3 +757,259 @@ says how a match ended, and the app asks again before it stores it.
 - Ranked: whoever never came loses, and counts as having pressed Leave (`noShowsLeft` in `attempt/attempt.server.ts`).
 
 **A new rule is a new number.** Never change what `rules: 1` means once a room has been dealt it.
+
+## 18. The deal: how a round comes to be played live
+
+30 December 2026. Built and off. `scripts/live-deal-check.tsx` plays it from the lobby to the result, on the real Worker run locally.
+
+1. **The phone's word** (`match/phoneWord.ts`). In a lobby, a phone asks the live server which games it runs, keeps those it has a screen for itself,
+   and says them with its heartbeat. The phone asks, not the app's server: a Worker can't fetch a route of its own site.
+2. **The room keeps it** in `live_phones` (service role only). A word older than 20 seconds counts for nothing.
+3. **The deal** (`match/deal.server.ts`), once, in `startRoomFor`, after the room's puzzles are drawn from its seed. If the gate says yes, the round gets
+   the live stamp and its clock. The seed and everything else stay, so both players have the same match and nobody has another one.
+4. **Any doubt is the ordinary round**: a phone that is silent, late or old; a third player; a rated, tournament or format room; a challenge; a database
+   that doesn't answer. All of it is in place before the first round, so a round never changes its kind later.
+5. **The seat** (`match/seat.browser.ts`, `components/live/LiveRound.tsx`). In the round's puzzle phase the phone asks for its ticket, opens the line and
+   gives both to the game's screen. It submits no answer: the live server hands the match to the app.
+6. **The room waits** for the app's decision (`attempt/round.ts`), and its phones ask for the next step only when there may be one (`liveRoundDue`).
+7. **No challenge** is made from a round played live, or from a room with one.
+
+**A game becomes dealt when** its change adds it to both `LIVE_STAGES` and `LIVE_SCREENS` (`match/screens.ts`), with its result and its replay, behind a
+switch of its own. While `LIVE_STAGES` is empty nothing in the list above runs, whatever the other switches say.
+
+`LIVE_DEALS` has Rally, Cue Ball and Curl Champ for two and Hundred Metres for 3 to 16. Cue Ball and Curl Champ wait only for their
+screens: `scripts/live-next-room-check.ts` plays each through a whole room. A Hundred Metres is never drawn in an ordinary room, so that
+one waits for party rooms.
+
+**The show channel** (section 13) needs no more code: the TV and the phones use it as soon as `SHOW_CHANNEL_ENABLED` and the server's `LIVE_SHOW` are on, and
+the TV asks every 2 seconds as before when it isn't there. `scripts/live-show-room-check.ts` proves the whole of it with the app's real answers.
+
+## 19. Rally live's screens
+
+30 December 2026, from the mockups Joe passed as a first test (`docs/design/mockups-dec-2026/live-match`, second pass). `LIVE_RALLY_ENABLED`
+(`src/config/liveRallyConfig.ts`) is off in the repo and on in a build made for hosts' rooms (section 20). Friendly rooms of two only.
+
+| Part | File, in `src/lib/live/games/rally/` |
+|---|---|
+| The match: court, input, every state | `RallyLive.tsx`, and the kit's (section 22) |
+| What it says, and when | `hud.ts` |
+| The court as drawn, and the hits, points and sounds | `court.renderer.ts`, `action.ts` (sounds: `rallyLiveSounds` in `src/lib/fx/gameSounds.ts`) |
+| Where everything is drawn at a moment | `view.ts` |
+| The result and the replay, from the stored record | `after.tsx`, `match.ts`, `Story.tsx` |
+| The intro's words and picture | `../../match/words.ts`, `Still.tsx` |
+
+**The round.** Match found and the intro are the room's own, with the live game's words. Both Ready (or the intro's time) opens the match. The one
+3-2-1 is on the court, on the server's clock, once both phones are there. "Round over" is the room's own. The result takes the reveal's place and
+length. The replay lies over whatever the room shows next, until it is closed or the next round starts.
+
+**How far behind the rival is.** Their paddle is drawn at the last moment the server has settled: 150 ms, plus the sending and half of each round trip.
+Measured with scripted players: 0.21 s at a 20 ms round trip, 0.22 at 40, 0.24 at 80, 0.28 at 150; up to 0.40 for a moment on a line that stalls.
+
+What hides it: the player's own end is drawn at this very moment, so a return flashes and sounds on the frame it is made; the ball slides between the
+two moments as it crosses, and never moves more than 1.9 of its own steps in a frame; the rival's paddle is eased and has a top drawn speed; and
+a return or point is sounded once, even if the server then puts it a tick later.
+
+**Nobody's score is made on a phone.** The result reads the stored match; the score is `liveScores`, 40 a point and the winner the higher.
+A match nobody can score (they never came, both gone, or kept to be looked at) says so, and stores nothing.
+
+**Against the mockups.** `rally-live/compare-390-*.webp` has each mockup beside the built screen, `rally-live/built-375.webp` the sizes that weren't
+drawn. What differs:
+
+| Where | Mockup | Built, and why |
+|---|---|---|
+| The court's foot | On the bottom edge | 16 px above it, where the app ends every arcade court. It is exactly where an ordinary Rally's is |
+| Waiting | The rival's half only | "You're in" on the player's half too. After a few seconds: the seconds the rival has, and "If they don't make it, nobody scores this round." |
+| The 3-2-1 | After Match found | Once, on the live court, on the server's count. The room's own intro has none for a live round, or there would be two |
+| The menu | Three dots across | Three dots down, the app's own |
+| Try again | Shaded gold | The app's flat gold button |
+| Match point for the rival | Not drawn | "Match point" with their name |
+| 4-4 | Not drawn | "Next point wins", as in extra time |
+| The header at 375 | Not drawn | The rival's score, lights and menu sit a little closer together |
+| Result: the label | "Rated, game 1 of 3", "Points this game" | "Round 1 of 3", "Points this round" |
+| Result: the line under the name | "Four points in a row in eight seconds." | Said only of a match where it happened; otherwise "First to five." and the like |
+| Result: Continue | A gold button | "Round results in 9 s": a room moves on together |
+| Result: a rival who never came | Not drawn | "Marlowe didn't connect. Nobody scores this round." |
+| Replay | A share button | None: there is nothing yet that a shared live match could open |
+| The intro | Not drawn | Rally's own screen with the live rules, a still of the live court and no level mark |
+| A computer | Not drawn | One phone-wide column |
+
+**The TV's view of the match** is section 21.
+
+Checks: `live-rally-feel-check` (what is seen and heard, on simulated lines), `live-rally-screen-check` (the room's own screens in Chromium, at both
+sizes), `live-rally-room-check` (a whole room, from the lobby to the final results, on a local database and the live Worker). None is a phone.
+
+## 20. The door: live rounds on joulz.uk, for some hosts' rooms only
+
+1 January 2027. Joe dropped the test address: he plays live games on joulz.uk, in rooms he hosts, and nobody else sees a change. Three things must all
+say yes before a room is dealt a live round.
+
+| | What it is | In the repo, and on joulz.uk today |
+|---|---|---|
+| The build | `JOULZ_LIVE_HOSTS=1` in front of the deploy turns on everything live as the app is built: the matches, the races, the tables, the party games, the kinds of room, Connect a TV, watching and the TV show (`FOR_HOSTS`, `vite.config.ts`). Not Ranked | Off. The files always say off |
+| The live server | `LIVE_FIELD` on `joulz-live` | Off, and never put up |
+| The door | One row, `public.live_door`: `open`, and the accounts in `hosts` (`match/door.server.ts`) | Shut, with nobody in it |
+
+- **The host is what counts.** The room's host must be signed in and on the list. Whoever joins may be anybody.
+- **Other rooms do nothing new.** A phone's heartbeat is answered with `live: true` only in such a room, and only then does it ask the live server anything.
+  In every other room the deal, the screens and what is stored are what they were.
+- **Any doubt is shut:** no row, no table, an error, or no answer.
+- **The off switch is `open`.** It is asked at each deal, heartbeat and ticket, so it needs no deploy. A match being played keeps its line and is stored. A
+  live round dealt but not begun gets no ticket, so it ends by itself and nobody scores it.
+- **Written** only by `scripts/live-server.sh joulz.uk host | open | stop`, or by hand in Supabase. Phones can't read it.
+
+`scripts/live-door-check.ts` proves it on a local database: the host's rooms, everybody else's, the switch in the middle of a room, and a build without it.
+
+## 21. A live match on the room's TV
+
+1 January 2027, from the recommended mockup, 9A, and the results 9-5 and 9-7 (`docs/design/mockups-dec-2026/live-match`). Any live game of two can have
+one: it needs a line in `TV_GAMES` (`match/tvGames.ts`) with how its table is drawn for a TV. Rally has it.
+
+1. **The TV is told** (`versus` in `src/lib/tv/tv.ts`) which live game the round is, while it is played and at its results.
+2. **It asks for a ticket** (`tvWatchFn`) with the room's TV code. The ticket has no seat: the live server sends it the match and takes nothing from it.
+3. **It draws only what is settled** (`field/watch.ts`): a moment both players' moves are known for, so nothing is guessed or taken back. That is a little
+   behind the phones.
+4. **If the line doesn't open,** the TV shows its usual screen for the round.
+
+**Never shown:** a rated or tournament room's match, or a last round that is kept dark. The app gives no ticket for one and the live server refuses it too.
+
+**Against the mockups** (`rally-live/tv-compare.webp`: mockup on the left, built on the right). What differs:
+
+| Where | Mockup | Built, and why |
+|---|---|---|
+| Before the first serve | Not drawn | The court with "Starting in 3" on the captain's line |
+| After a silence | Not drawn | "Carrying on in 2", the same way |
+| The reveal, between the match and its results | Not drawn | The TV's own "round over" screen, as in every round |
+| Long names | Not drawn | Smaller, on two lines. Nothing is under 28 px on a 1920 × 1080 TV |
+| A room scored by places | Not drawn | No points are added to the stacks during play: they aren't known until the end |
+| The very high totals of a long room | Not drawn | The slice a round adds is thin |
+
+Checks: `live-tv-match-check` (the screens in Chromium at 1920 × 1080, from a simulated match) and the TV's part of `live-rally-room-check` (the app's
+own answers and ticket, and the live Worker). Neither is a TV.
+
+## 22. The kit: a live game's screens
+
+2 January 2027. Every live game for two has the same screens round its own table, in `src/lib/live/games/kit/`. They are Rally's signed ones, taken out of
+Rally, which now uses them too. **A game never draws these itself.**
+
+| File | What it gives |
+|---|---|
+| `Stage.tsx` `LiveStage` | The header in its place, the wait, the 3-2-1, "Carrying on", the word of the moment, this phone's lost line, "another screen". `pairOf`: this player and the other |
+| `hud.ts` `LiveHud` | What all of that says. A game extends it: `stage(...)`, then its own `say(...)`, then `finish(...)` |
+| `Header.tsx` `LiveHeader` | 52 px: faces, names, scores. The game gives what is under each name (`Lights`) and the clock (`RingClock`) |
+| `useTable.ts` `useTable` | The canvas and its frame loop |
+| `Result.tsx` `LiveResultPage` | The result, and the page for a round with none |
+| `Replay.tsx` `LiveReplayShell` | The replay: play, half speed, step, scrub, turn round |
+| `useStored.ts` `useStored` | The stored match read back, for both |
+
+`games/rally/` is the worked example: `RallyLive.tsx`, `hud.ts`, `after.tsx`, `tvView.ts`, `tvResult.tsx`.
+
+**To have a game dealt**, one line in each, all under the game's own switch in `src/config/` (`false` in the repo):
+
+1. `match/gate.ts` `LIVE_STAGES` and `match/screens.ts` `LIVE_SCREENS`, both by the switch. They must name the same games (`live-deal-check`).
+2. `match/screens.ts` `LIVE_STILLS` (the intro's picture) and `LIVE_RESULTS`; `match/words.ts` `LIVE_WORDS`.
+3. `match/tvGames.ts` `TV_GAMES` and `TV_RESULTS`. A game with a still must have its TV picture (`live-tv-match-check`).
+4. `match/deal.server.ts` `LIVE_DEALS`: the puzzle type it is dealt from, and how many players.
+5. `scripts/live-hosts/plugin.ts` `HOSTS_SWITCHES`: on in a build for Joe's rooms.
+
+**To prove its screens:** a page like `scripts/live-rally-harness.tsx` (it gives `liveBenchPage` the two scripted players) and a check that opens it with
+`startBench(entry)` and `openLive(...)` from `scripts/live-rally-bench.ts`. The live server runs in the page.
+
+Every game in `scripts/live-rehearsal.ts` `TWO_SEAT` plays a whole room of two in `live-games-room-check`, and a real-time match on the Worker in
+`live-rehearse-check`. A new game is a line there.
+
+## 23. The attack: what good play sends
+
+2 January 2027, Joe's choice: Trade (`attack/README.md`). `src/lib/live/games/kit/attack.ts` holds the rules, whole numbers and no clock, for any game:
+
+- Good play sends at once. The next good play without a break in between sends one more.
+- What is sent is warned for three seconds on the other player's own walls.
+- The same good play takes off what is coming, oldest first. What is left over goes back.
+- At most four land at once, then two seconds' rest. At most eight wait.
+- Nothing sent ends a run by itself.
+
+**A game supplies three things:** what good play is, what is sent, and how it is drawn arriving. `games/blockzone/trade.ts` (rows) and `games/storm/game.ts`
+(lightning) are the two. The look they share is `kit/attackLook.renderer.ts`, `attackWords.ts`, `attackWatch.ts`, `AttackWord.tsx` and `attackSounds`.
+
+**To hold a game to the rules,** add it to `ATTACK_USERS` (`scripts/live-attack-users.ts`): `live-attack-kit-check` plays whole matches of it, and fails for a game that uses
+the kit and isn't there. `attackTarget` already picks who is hit in a room of 3 to 16. Both games are for two today; bigger rooms play the ordinary round.
+
+## 24. Secrets: what one player knows and the others must not
+
+Agreed by Joe on 26 December (that it is needed) and 30 December (this way of doing it). Built on 2 January, for two seats and for a whole room. Bluff
+and Decoys use it.
+
+### Why the match couldn't do it before
+
+- **The seed goes to every phone**, so a changed app could work out every die.
+- **A room sends its state whole** to a phone that comes back, and to the TV.
+- **A second seed of the same size isn't enough.** There are about four billion. A phone could try them all against its own dice, and
+  then read everybody's.
+
+### The idea
+
+**The game never holds a secret.** Its state says "seat 3 has three dice, unseen". The server alone can work out what they are. It tells
+seat 3 privately, and tells everybody when the cups come off, as part of the match, like a player's move. So the state is the same on the server,
+on every phone, on a TV and in the replay.
+
+### The rules
+
+1. **The match key** is an HMAC-SHA-256 with `LIVE_HMAC_KEY`, over a label of its own and the match's terms (room, game index, round, game, rev, seed). It is stored
+   nowhere. The app works it out again when it checks the match.
+2. **One number at a time**: an HMAC with the match key over the hand, the seat and the number's place, drawn again rather than favouring any. One says
+   nothing about another.
+3. **The game asks, the server answers** (`src/lib/live/match/secrets.ts`; the drawing is `draw.ts`, which never goes to a phone):
+
+   ```ts
+   secrets: {
+     held: (state) => [{ hand, seat, n: 3, of: 6 }], // what is hidden now, and whose
+     opens: (state) => [/* the same shape */],        // what everybody is told on the very next tick
+   }
+   ```
+
+   `step` is given the numbers as `opened`, in the order they were asked for. `pack: true` deals the hand from one pack, so no two seats have
+   the same card. Seat -1 is nobody's: for chances of the game's own that the seed would give away.
+4. **Dealt privately.** A phone gets its own in a message to it alone, and reads them at `phone.own`. They come again when it comes back, and after a restart.
+5. **A reveal is stored before anybody hears of it.** A phone guessing ahead stops where a reveal is due: it can't guess it.
+6. **Never sent or written down:** the match key, and anything not opened and not that phone's own. Not in a ticket, a frame, a log line or the record.
+7. **A TV and anyone watching** are never told one privately.
+8. **Wait a fixed time** between the call and `opens`, whatever the numbers are, so that the wait says nothing.
+9. **Older games are untouched.** One with no secrets sends, stores and replays exactly the same bytes as before.
+
+### For turns in a room
+
+- **`counts(state, seat, input, made)`**: a press that doesn't count (somebody else's turn, an answer too soon) is dropped before the game and
+  the record see it. `made` is the tick the player made it on.
+- **`minds: true`**: `step` is told at once when a line goes quiet (`away`) and when it is heard again (`back`), so the game can pass a seat over and not wait
+  the ten seconds until it leaves.
+
+### When watching the field would give a player away
+
+In Decoys the secret isn't a number but which figure on the field is somebody's. Everybody's state has the figures, and a press moves one of them. So a room's
+game may have a **`view(state, seat)`**: the state as one seat may see it, with the rest left out (seat -1 is the TV). Then nobody is ever sent the
+state, the seed or anybody's input. Each phone and the TV gets its own picture ten times a second, and draws between two of them (`phone.between(tick)`).
+
+This goes one step past the method Joe approved, which covered dice only. It costs more: one picture written for each phone in place of one for
+all, and nothing on the phone answers ahead of the server. Use it only where the field itself is the secret.
+
+### What a game must look after
+
+- Every chance that gives something away is asked for as a secret, with seat -1. Anything from the seed is known to all.
+- `marks` and `standing` go out on the show channel, so nothing hidden may be in them, nor in an event a screen shows.
+- Not with `sealed` (two seats), nor with `apart` (a room).
+- `turnsGame` doesn't pass `opened` on: a game of turns for two with secrets writes the contract itself.
+
+### Checking a finished match
+
+The record has the players' inputs and the reveals, so it replays anywhere with no key. When the app stores a match it also draws every reveal again,
+and holds the match back if one differs. After `LIVE_HMAC_KEY` is changed, matches not yet handed in are held back too, so run box C of
+`go-live.md` first, as for any change of it.
+
+### Proof
+
+`live-secrets-check` and `live-secrets-room-check`, with three toy games to copy from in `scripts/live-secrets-toys.ts`: cups for two, cups for a room, and a hall of
+look-alikes. They read every message to every phone and TV. They change another seat's numbers and hold this phone's messages to the same bytes. They drop
+each phone, the TV and the server in every part of a hand. They look for the numbers from the seed and the ticket. And they hold the games without
+secrets to the bytes they sent before.
+
+**What it doesn't stop:** two people in one room telling each other, and a program that works out the odds. **Left out for now:** proof for players that the dice
+were settled before the first bid, and hiding Blockzone's pieces, which is a separate decision (section 10).

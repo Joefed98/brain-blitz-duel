@@ -85,6 +85,7 @@ export const proof: GameplayProof = {
   seeds: (level) => dealt.FLIGHT_DEAL[level],
   dealFile: "src/lib/duel/flightDealV11.server.ts",
   dealName: "flight",
+  laterPin: "sportsPreFeel",
   candidates: 260,
   levels: FP11_LEVELS,
   rules(ok) {

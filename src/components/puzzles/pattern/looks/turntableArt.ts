@@ -219,9 +219,9 @@ function teethPath(ctx: Ctx, g: Wheel, s: number, turn: number, grow = 0): void 
 /** The wheel's shadow on the deck. */
 export function drawWheelShadow(ctx: Ctx, g: Wheel, s: number, turn: number): void {
   ctx.save();
-  ctx.translate(g.x + s * 0.022, g.y + s * 0.04);
+  ctx.translate(g.x + s * 0.032, g.y + s * 0.058);
   ctx.shadowColor = "rgb(20 6 3 / 0.7)";
-  ctx.shadowBlur = s * 0.1;
+  ctx.shadowBlur = s * 0.135;
   // The gap behind the teeth is dark all round; each tooth then throws its own edge.
   disc(ctx, (g.R + 0.045) * s);
   ctx.fillStyle = "rgb(34 14 8 / 0.92)";

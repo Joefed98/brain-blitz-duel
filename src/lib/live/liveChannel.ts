@@ -46,6 +46,8 @@ export interface LiveChannelOptions {
   scoreMax: number;
   opener: ChannelOpener;
   clock?: LiveClock;
+  /** Puts the newest of what moves fast (a ranked race's places) into a packet as it leaves. */
+  fill?(packet: LivePacket): LivePacket;
   onMessage(payload: unknown): void;
   onStatus?(status: LiveStatus): void;
   /** True while the page is hidden: nothing is sent. */
@@ -111,7 +113,7 @@ export function createLiveChannel(opts: LiveChannelOptions): LiveChannel {
       return;
     }
     governor.tick(clock.now());
-    deliver(encodePacket(pending, opts.scoreMax));
+    deliver(encodePacket(opts.fill ? opts.fill(pending) : pending, opts.scoreMax));
     pending = null;
     lastSentAt = clock.now();
   };

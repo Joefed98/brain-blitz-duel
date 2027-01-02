@@ -65,3 +65,7 @@
 @media (prefers-reduced-motion: reduce) {
   .light-was { animation: none; }
 }
+
+.light-board [data-mirror-cell] { filter: drop-shadow(1px 2px 1px var(--jz-bg)); }
+.light-board [data-gem-state="lit"] { filter: drop-shadow(0 0 4px var(--jz-cyan)); }
+.light-board .laser-bomb-hit { filter: drop-shadow(0 0 5px var(--jz-loss)); }

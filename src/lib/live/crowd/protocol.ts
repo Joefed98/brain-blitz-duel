@@ -11,6 +11,7 @@ import { LEVELS } from "@/lib/levels/levels";
 import { LIVE_RULES } from "../match/rules";
 import { bodySigned, signBody } from "../match/sign";
 import { FIELD_PROTOCOL_VERSION, type FieldEcho, type FieldSeatEvent, type LiveKept } from "../field/protocol";
+import type { OpenedAt, OwnSecret } from "../match/secrets";
 import { CROWD_SEATS, type CrowdMove, type CrowdResult, type CrowdSetup } from "./game";
 
 /** The server answers the room at most this often. */
@@ -51,9 +52,13 @@ export type CrowdServerMessage =
   | { v: 1; m: "start"; g: number; e: number; seat: number; playing: boolean; seed: number; setup: CrowdSetup; at: number; tick: number; thr: number; state: unknown; ev: FieldSeatEvent[]; mv: CrowdMove[]; seq: number; now: number }
   /**
    * To everybody alike: settled to `thr` (checksum `sum`); the inputs settled since the last (in a game whose players can't
-   * touch each other, `apart`, those that came in); and how many of each seat's inputs since its `start` are done with.
+   * touch each other, `apart`, those that came in); and how many of each seat's inputs since its `start` are done with. `op`: what has opened since, in a game with secrets.
    */
-  | { v: 1; m: "f"; g: number; thr: number; sum: number; ev: FieldSeatEvent[]; mv: CrowdMove[]; ack: number[]; now: number }
+  | { v: 1; m: "f"; g: number; thr: number; sum: number; ev: FieldSeatEvent[]; mv: CrowdMove[]; ack: number[]; op?: OpenedAt[]; now: number }
+  /** To one phone: everything of its own that is still hidden (../match/secrets.ts). Nobody else is told there was one. */
+  | { v: 1; m: "own"; own: OwnSecret[] }
+  /** In a game with a `view`, in place of `f`: the match as this screen alone may see it. Its `start` has no seed, inputs or moves either. */
+  | { v: 1; m: "v"; g: number; state: unknown; ack: number; playing: boolean; now: number }
   /** One phone's clock answered. */
   | ({ v: 1; m: "t" } & FieldEcho)
   | { v: 1; m: "show"; seat: number; d: number[] }

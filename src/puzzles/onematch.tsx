@@ -1,5 +1,5 @@
 /**
- * One Match (Logic, oneMatchRev 1, Dec 2026): five boards of bombs, one burning match each. A bomb sends its blast out of its
+ * One Match (Logic, oneMatchRev 1 and 2, Dec 2026): five boards of bombs, one burning match each. A bomb sends its blast out of its
  * own sides, and each blast sets off the first bomb in its way; find the one bomb that starts the chain that clears the
  * board, drag the match to it and let go. On Hard and Expert one bomb is loose and turns with a tap, and on Expert two burn
  * slowly, so the order things blow in matters. The sim is lib/arcade/onematch.ts; the server replays the log against the
@@ -19,9 +19,12 @@ import {
   OM_INPUT,
   omBombs,
   ONE_MATCH_REV,
+  ONE_MATCH_REV_CATCH,
+  ONE_MATCH_REV_FIRST,
   oneMatchCheckpoint,
   oneMatchGameFor,
   oneMatchIsOver,
+  oneMatchRevOf,
   oneMatchScore,
   type OneMatchBoard,
   type OneMatchLevel,
@@ -43,7 +46,10 @@ import { oneMatchLine } from "./newGameLines";
 import { OneMatchBoxView } from "./onematchBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
-const BG = "#050a1c";
+const BG = "#0c0502";
+/** Rev 2: a finger is carrying the match once it has moved this far, or stood still this long (ticks); before that it is a tap. */
+const CARRY_PX = 14;
+const CARRY_TICKS = 30;
 
 /* ---------------------------------- Intro ---------------------------------- */
 
@@ -51,14 +57,14 @@ const BG = "#050a1c";
 function IntroExample() {
   const bomb = (x: number, y: number) => (
     <g transform={`translate(${x} ${y})`}>
-      <circle r={13} fill="#26304f" stroke="#7f8fc0" strokeWidth={1.4} />
+      <circle r={13} fill="#1d1410" stroke="#d99a62" strokeWidth={1.4} />
       <circle r={4} fill="#d9a441" />
     </g>
   );
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#0b1536", borderRadius: 10 }}>
-        <path d="M45 10V110M90 10V110M135 10V110M8 40H172M8 80H172" stroke="#2c55c8" strokeWidth={1} opacity={0.7} />
+      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#4a240f", borderRadius: 10 }}>
+        <path d="M45 10V110M90 10V110M135 10V110M8 40H172M8 80H172" stroke="#1a0b05" strokeWidth={1.4} opacity={0.8} />
         <path d="M41 60H100M112 74V84" stroke="#ff9a3d" strokeWidth={8} strokeLinecap="round" />
         <path d="M41 60H100M112 74V84" stroke="#fff0c8" strokeWidth={3} strokeLinecap="round" />
         {bomb(27, 60)}
@@ -74,6 +80,9 @@ function IntroExample() {
 }
 
 /* ---------------------------------- Stage ---------------------------------- */
+
+/** The head draws ahead of the thumb over the first stretch, so it is never under it. */
+const leadOf = (gone: number): number => OM_LEAD * Math.min(1, 0.35 + gone / 60);
 
 /** The sound observer: the loose bomb's turn, the match touching down, each bomb as it goes, the board's end. Display only. */
 function oneMatchSounds() {
@@ -117,11 +126,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: OneMatchPuzzleData | null = puzzle.type === "onematch" ? puzzle : null;
   const level: OneMatchLevel = data?.level ?? "normal";
   const boards = data?.boards;
+  const rev = data ? oneMatchRevOf(data) : ONE_MATCH_REV_FIRST;
+  const forgiving = rev >= ONE_MATCH_REV_CATCH;
   /** The play area as last drawn (CSS px) and the board in it: a touch is worked out through the same view. */
   const area = useRef<CanvasSize>({ width: OM_W, height: OM_H });
   const on = useRef<OneMatchBoard | null>(null);
   const game = useMemo(() => {
-    const g = oneMatchGameFor(level, boards ?? []);
+    const g = oneMatchGameFor(level, boards ?? [], rev);
     return {
       ...g,
       draw: (ctx: CanvasRenderingContext2D, s: OneMatchState, size: CanvasSize) => {
@@ -130,10 +141,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         drawingLive(() => drawStage(ctx, s, size));
       },
     };
-  }, [level, boards]);
+  }, [level, boards, rev]);
   useEffect(() => ONE_MATCH_SHEETS.forEach((name) => gameSheet(name)), []);
   /** The finger down: where, and whether it has moved enough to be carrying the match. */
-  const touch = useRef<{ x: number; y: number; at: number; carry: boolean } | null>(null);
+  const touch = useRef<{ x: number; y: number; at: number; carry: boolean; lx: number; ly: number; still: number } | null>(null);
   /** Where the match is now, sent on the next tick (one a tick, the newest). */
   const carried = useRef<{ k: number; a: number; b: number; c: number } | null>(null);
   if (!data) return null;
@@ -162,10 +173,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       endHoldMs={(s) => (reducedMotion() ? 900 : ONE_MATCH_FINISH_MS[oneMatchOutcome(s).result])}
       discrete
       discreteTick={() => {
+        // A finger held where it came down picks the match up too: the ring shows which bomb it means before anything is lit.
+        const held = touch.current;
+        const board = on.current;
+        if (forgiving && held && board && !held.carry && ++held.still >= CARRY_TICKS) {
+          held.carry = true;
+          const v = oneMatchView(area.current.width, area.current.height, board.w, board.h);
+          return { k: OM_INPUT, ...omBoardPoint(v, board.w, board.h, held.lx, held.ly - leadOf(Math.hypot(held.lx - held.x, held.ly - held.y))), c: 1 };
+        }
         const next = carried.current;
         carried.current = null;
         return next;
       }}
+      // A match being carried keeps its finger: a second one takes over only from a tap.
+      fingers="taps"
       pointer={(kind, x, y, at) => {
         const board = on.current;
         if (!board) return null;
@@ -175,17 +196,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const px = ((x / OM_W) * width - v.ox) / v.k;
         const py = ((y / OM_H) * height - v.oy) / v.k;
         if (kind === "down") {
-          touch.current = { x: px, y: py, at, carry: false };
+          touch.current = { x: px, y: py, at, carry: false, lx: px, ly: py, still: 0 };
           return null;
         }
         const from = touch.current;
         if (!from) return null;
         const gone = Math.hypot(px - from.x, py - from.y);
-        // The head draws ahead of the thumb over the first stretch, so it is never under it.
         const send = (lead: number, c: number) => ({ k: OM_INPUT, ...omBoardPoint(v, board.w, board.h, px, py - lead), c });
-        const lead = OM_LEAD * Math.min(1, 0.35 + gone / 60);
+        const lead = leadOf(gone);
+        from.lx = px;
+        from.ly = py;
         if (kind === "move") {
-          if (!from.carry && gone < 9) return null;
+          if (!from.carry && gone < (forgiving ? CARRY_PX : 9)) return null;
           from.carry = true;
           carried.current = send(lead, 1);
           return null;

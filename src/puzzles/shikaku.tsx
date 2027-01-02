@@ -516,6 +516,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       setHistory((h) => [...h, rects]);
       setRects((current) => [...current, rect]);
     },
+    // The phone took the touch: no card is laid or taken off.
+    onCancel: () => {
+      start.current = null;
+      last.current = null;
+      setPreview(null);
+    },
   });
 
   // Undo and Reset (the gallery's dock): each changes the cards exactly as taps do (a card laid again or taken off),

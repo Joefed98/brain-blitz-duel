@@ -17,6 +17,9 @@ export function ratedSeat(slot: number, p: RatedPlayer, tier: TierId | null = p.
   return { slot, name: p.username, card, c: (PLAYER_COLOURS[colour] ?? PLAYER_COLOURS[0]!).hex };
 }
 
+/** A seat's card before the room's own cards have come: the one the match was found with. */
+export const cardWhileComing = (m: RatedMatch, slot: number, mine: boolean): MomentSeat["card"] => ratedSeat(slot, mine ? m.me : m.them).card;
+
 /** Under "Opponent found": a recorded run's own label, the placement match, or both ranks and ratings. */
 export function foundLine(m: RatedMatch): string | null {
   if (m.source.kind === "recorded") return m.source.label;

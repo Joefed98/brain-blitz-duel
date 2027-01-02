@@ -9,7 +9,7 @@
   // Shared code reads Vite's import.meta.env.PROD (src/lib/checkOverride.ts); this Worker is a production build, so it is
   // true here as in the app's own production bundle, and no check-only stand-in is ever read.
   "define": { "import.meta.env.PROD": "true", "import.meta.env.DEV": "false", "import.meta.env.MODE": "\"production\"", "import.meta.env": "{\"PROD\":true,\"DEV\":false,\"MODE\":\"production\"}" },
-  // Served only on the app's own domain (joulz.uk/live/*, a route Joe adds in the dashboard), never on workers.dev.
+  // Served only on the app's own domain (joulz.uk/live/*, a route scripts/live-server.sh adds), never on workers.dev.
   "workers_dev": false,
   "preview_urls": false,
   "durable_objects": {

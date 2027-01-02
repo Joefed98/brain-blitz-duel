@@ -143,6 +143,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   // One Bolt and Hit Me (27 Dec 2026): borrowed beds until their own slots (music_onebolt, music_hitme, silent) have files.
   onebolt: "music_bastion",
   hitme: "music_wavefront",
+  // All-Rounder (2 Jan 2027): a borrowed bed until its own slot (music_allrounder, silent) has a file.
+  allrounder: "music_slipstream",
   freekick: "music_cross",
   puckrush: "music_puckrush",
   racing: "music_junction",

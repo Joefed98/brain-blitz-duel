@@ -27,19 +27,21 @@
  */
 import { readFileSync } from "node:fs";
 import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, type Object3D } from "three";
-import { downhillGameFor, downhillPlan, downhillPlanV3, downhillPlanV4, downhillPoles, DOWNHILL_LEVELS_V3, DOWNHILL_LEVELS_V4, DOWNHILL_REV, DOWNHILL_REV_V3, DH_CHECKPOINT_INTERVAL, DH_START_X, DOWNHILL_LEVELS, type DownhillState } from "../src/lib/arcade/downhill";
+import { downhillGameFor, downhillPlan, downhillPlanV3, downhillPlanV4, downhillPoles, DOWNHILL_LEVELS_V3, DOWNHILL_LEVELS_V4, DOWNHILL_REV, DOWNHILL_REV_V3, DOWNHILL_REV_V4, DH_CHECKPOINT_INTERVAL, DH_START_X, DOWNHILL_LEVELS, type DownhillState } from "../src/lib/arcade/downhill";
 import { replayDownhillRun } from "../src/lib/duel/downhill";
 import { dv3Skyline, dvHill, DV3_CAM, DV3_HORIZON_MAX, DV_FLAT, DV_H, DV_HUD_H, downhillCam, type DvHill } from "../src/lib/arcade/downhillView";
 import { project as project2 } from "../src/lib/arcade/chaseCam";
 import { DOWNHILL3_DEAL } from "../src/lib/duel/downhillDealV3.server";
 import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
+import { DOWNHILL5_DEAL } from "../src/lib/duel/downhillDealV5.server";
 import { DOWNHILL_DEALS } from "../src/lib/duel/downhillDeal.server";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { applyToThreeCamera, type ThreeHost } from "../src/lib/three/host";
 import { cameraMatrices, project, type CameraMatrices } from "../src/lib/three/projection";
 import { DOWNHILL_3D_BOUNDS } from "../src/lib/three/games/downhill3d.data";
 import { downhillViewFor } from "../src/lib/three/games/downhill3d";
-import { DH3D, dh3dGateSide, dh3dGoldPiece, dh3dP, dh3dPlayPose, dh3dS, dh3dX, type Dh3dPiece } from "../src/lib/three/games/downhill3dLayout";
+import { DH3D, dh3dGateSide, dh3dGoldPiece, dh3dP, dh3dPlayPose, dh3dS, dh3dWidths, dh3dX, type Dh3dPiece } from "../src/lib/three/games/downhill3dLayout";
+import { MountainWorld } from "../src/lib/three/games/downhillMtnWorld";
 import { buildCaptain, buildMountain, poseMix } from "../src/lib/three/games/downhill3dWorld";
 import type { Level } from "../src/lib/levels/levels";
 import { downhillEncodeAndReplay, downhillOracleRun } from "./downhill-oracle";
@@ -56,6 +58,10 @@ const SIZES = [
   { width: 390, height: 720 },
 ] as const;
 const TOL = 2;
+/** The race's dealt seeds, and its levels as every downhill state carries them. */
+const RACE_SEEDS = Object.fromEntries(Object.entries(DOWNHILL5_DEAL).map(([l, rows]) => [l, rows.map((r) => r[0]!)])) as unknown as Record<Level, number[]>;
+const RACE_LEVELS = Object.fromEntries((Object.keys(RACE_SEEDS) as Level[]).map((l) => [l, downhillGameFor(l, 5).init(RACE_SEEDS[l][0]!).lv])) as unknown as typeof DOWNHILL_LEVELS_V4;
+const fakeWorldHost = (scene: Scene) => ({ scene, software: true, renderer: null }) as unknown as ThreeHost;
 
 // ------------------------------------------------------------------------------------------------- 1. projection
 {
@@ -303,10 +309,12 @@ const outside = (drawn: Rect, bound: Rect) => Math.max(bound.x0 - drawn.x0, draw
   else fail(`switch: three.js imported by ${heavy.join(", ")}`);
 }
 
-// ------------------------------------------------------------------------------------------------- 5. downhillRev 3 and 4's camera
+// ------------------------------------------------------------------------------------------------- 5. downhillRev 3, 4 and 5's camera
 for (const { rev, deal, plan: planOf, levels, metres } of [
   { rev: DOWNHILL_REV_V3, deal: DOWNHILL3_DEAL, plan: downhillPlanV3, levels: DOWNHILL_LEVELS_V3, metres: 1700 },
-  { rev: DOWNHILL_REV, deal: DOWNHILL4_DEAL, plan: downhillPlanV4, levels: DOWNHILL_LEVELS_V4, metres: 1050 },
+  { rev: DOWNHILL_REV_V4, deal: DOWNHILL4_DEAL, plan: downhillPlanV4, levels: DOWNHILL_LEVELS_V4, metres: 1050 },
+  // The race (31 Dec 2026): its own camera, over the plain slope its gates stand on (its small rolls lie on top).
+  { rev: 5, deal: RACE_SEEDS, plan: (seed: number, level: Level) => downhillGameFor(level, 5).init(seed).plan, levels: RACE_LEVELS, metres: 1250 },
 ]) {
   const LEVELS = ["easy", "normal", "hard", "expert"] as const;
   const W = 390;
@@ -340,7 +348,7 @@ for (const { rev, deal, plan: planOf, levels, metres } of [
           now = Math.atan2(pose.eye[1] - pose.target[1], pose.eye[2] - pose.target[2]) * deg;
           row = (d) => project(cam, dh3dP(0, z + d, 0, hill)).y;
         } else {
-          const cam = downhillCam(DH_START_X * 256, z * 20 * 256, 0, 0, 1, hill);
+          const cam = downhillCam(DH_START_X * 256, z * 20 * 256, 0, 0, 1, hill, rev >= 5);
           eye = cam.pos.y;
           back = DV3_CAM.back;
           now = Math.asin(-cam.f.y) * deg;
@@ -372,7 +380,8 @@ for (const { rev, deal, plan: planOf, levels, metres } of [
     const lv = levels[level];
     const hill = dvHill(plan);
     const scene = new Scene();
-    const world = buildMountain(scene, { gates: plan.gates, gold: plan.gold, finish: plan.finish, lv, hill, rev }, null);
+    // The race is only ever drawn as the signed mountain.
+    const world = rev >= 5 ? new MountainWorld(fakeWorldHost(scene), { gates: plan.gates, finish: plan.finish, lv }, hill, dh3dWidths(rev)) : buildMountain(scene, { gates: plan.gates, gold: plan.gold, finish: plan.finish, lv, hill, rev }, null);
     scene.updateMatrixWorld(true);
     for (let gi = 0; gi < plan.gates.length; gi += 2) for (const back of [7, 20]) for (const ease of [{ tuck: 0, push: 0 }, { tuck: 1, push: 0 }]) for (const size of SIZES) {
       const s = dh3dS(plan.gates[gi]!.y) - back;

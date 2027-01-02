@@ -68,6 +68,8 @@ const YOURS = new Set([
   // One Bolt and Hit Me (27 Dec 2026): the reveal is the player's own run.
   "onebolt",
   "hitme",
+  // All-Rounder (2 Jan 2027): the reveal is the player's own meeting.
+  "allrounder",
 ]);
 
 /** Games whose board is only ever the solution (whatever the player did). */

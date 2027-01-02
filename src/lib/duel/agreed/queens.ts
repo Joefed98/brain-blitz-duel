@@ -2,7 +2,7 @@
  * Crowns on its agreed rules (queensRev 2, 22 Dec 2026; docs/gameplay/games/queens.md): the numbers Joe tunes, the
  * conflict count and the words. The board, its rules and the answer format are queens.ts's, unchanged.
  */
-import { decodeQueens, encodeQueens, queensClashes, queensUnits, QUEENS_QUEEN, QUEENS_LEVEL_RULES, type QueensPuzzleData } from "../queens";
+import { decodeQueens, encodeQueens, queensClashes, queensUnits, QUEENS_QUEEN, queensRulesNow, type QueensPuzzleData } from "../queens";
 import type { PuzzleInstructions } from "../instructions";
 import { puzzleScoreList } from "../scoreList";
 import type { TimedDraft } from "../standard/timeline";
@@ -51,7 +51,7 @@ export function queensCounts(p: Pick<QueensPuzzleData, "size" | "regions">, crow
 export const QUEENS_AGREED_INTRO = "Place every crown; bonuses for speed and no clashes. Up to 200.";
 
 export function queensAgreedInstructions(): PuzzleInstructions {
-  const { easy, normal, hard, expert } = QUEENS_LEVEL_RULES;
+  const { easy, normal, hard, expert } = queensRulesNow();
   const s = (ms: number) => `${ms / 1000} seconds`;
   return {
     goal: "Give every row, column and region its crowns.",

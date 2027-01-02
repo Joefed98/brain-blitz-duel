@@ -262,12 +262,12 @@ function minesRun(puzzle: PuzzleData, person: PersonLevel): PlRun {
 }
 
 /** One person's run on a dealt puzzle, held to the limits and graded by the server as the phone sends it. */
-export function personRun(puzzle: PuzzleData, person: PersonLevel, salt: string): PlRun {
+export function personRun(puzzle: PuzzleData, person: PersonLevel, salt: string, at: (skill: Skill) => Skill = (skill) => skill): PlRun {
   const type = puzzle.type as PlGame;
   if (type === "minesweeper") return minesRun(puzzle, person);
   const limit = puzzleTimeLimitMs(puzzle);
   const rng = makeRng(hashText(`pattern-logic-human:${type}:${salt}:${person}`));
-  const skill = PL_PEOPLE[person];
+  const skill = at(PL_PEOPLE[person]);
   const player: PlPlayer = PLAYERS[type] ?? ((p, r, s, l) => KITS[type]!.play(p, r, s, l));
   const play = player(puzzle, rng, skill, limit);
   // Answers that carry their own tap times (Lightbender's action log) are timed by the kit itself.

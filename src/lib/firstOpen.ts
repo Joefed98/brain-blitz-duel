@@ -176,6 +176,27 @@ export function markWelcomeDone(): void {
   if (readMark() !== "1") writeMark("1");
 }
 
+let homeUp = false;
+let afterHome: (() => void) | null = null;
+
+/** Home has started in the browser (its own first effect). */
+export function homeStarted(): void {
+  homeUp = true;
+  const run = afterHome;
+  afterHome = null;
+  run?.();
+}
+
+/**
+ * Goes on to the choice once the page the server drew has started (2 Jan 2027, docs/fault-hunt-jan2): leaving Home while
+ * React is still starting it takes the page away under it ("reading 'routeId'" of nothing), and React then throws the whole
+ * app away and draws it again, seconds on a slow phone. The opening covers the wait.
+ */
+export function whenHomeStarted(pathname: string, run: () => void): void {
+  if (homeUp || pathOf(pathname) !== "/") run();
+  else afterHome = run;
+}
+
 let release: (() => void) | null = null;
 
 /** The opening stays up until the choice is drawn (`welcomeDrawn`), or WELCOME_PENDING_MS at most. */

@@ -39,6 +39,7 @@ import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
+import { ricochet as rivalRead } from "@/lib/live/rival/reads";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { encodeMoonRun, encodeNinjaRun, isMoonRev, isNinjaRev, replayNinjaRun } from "@/lib/duel/ricochet";
@@ -66,7 +67,7 @@ import {
 } from "@/lib/arcade/ricochetNinja";
 import { drawMoonRunPicture, drawNinjaFrame, moonArtGameFor, moonLiveGameFor, MOON_RUN_COLOURS, ninjaArtGame, NINJA_BG } from "@/lib/arcade/ricochetNinja.renderer";
 import { moonRunSummary } from "@/lib/duel/moonSummary";
-import { isMoonRace, MOON_REV_HERO, type MoonRaceState } from "@/lib/arcade/moonRace";
+import { isMoonRace, MOON_REV_FLIP, type MoonRaceState } from "@/lib/arcade/moonRace";
 import { moonRaceIntroState } from "@/lib/arcade/moonRaceStill";
 import { RicochetBox } from "./boxes/ricochetBox";
 import { ninjaScene } from "@/lib/arcade/ricochetNinjaScene.renderer";
@@ -348,10 +349,12 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   const moon = isMoonRev(data?.ricoRev);
   const race = isMoonRace(data?.ricoRev);
   const vines = race || moonHasVines(data?.ricoRev);
+  const newest = useRef<number | null>(null);
   return (
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.ricochet.read}
       diagKey="ricochet"
+      rival={rivalRead}
       label={
         race
           ? `${gameDisplayName("ricochet")}: tap to leap, wait on the wall to crouch and leap higher, tap again in the air to double jump, hold to climb vines; on a lantern, tap the side to kick towards`
@@ -378,8 +381,12 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       discrete
       inputKind={NINJA_INPUT_TAP}
       // Moon Climb: a tap's side picks the wall to leap towards from a sky lantern (left half −1, right half 1).
-      pointer={(kind, x) => {
+      // Either thumb leaps, the other still down or not; the newest one down is the one whose lift lets go.
+      fingers="each"
+      pointer={(kind, x, _y, _at, finger) => {
         if (kind === "move" || (kind === "up" && !vines)) return null;
+        if (kind === "up" && newest.current !== finger) return null;
+        newest.current = kind === "down" ? finger : null;
         return { a: moon ? (x < NINJA_WORLD_W / 2 ? -1 : 1) : 0, b: vines ? (kind === "down" ? 1 : -1) : 0, c: 0 };
       }}
       keys={(kind, key, send, _state, event) => {
@@ -548,7 +555,7 @@ export const ricochetPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (NINJA_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "ricochet", seed: 1, ricoRev: MOON_REV_HERO }) satisfies RicoPuzzleData,
+  generate: () => ({ type: "ricochet", seed: 1, ricoRev: MOON_REV_FLIP }) satisfies RicoPuzzleData,
   check: () => false,
   revealHeading: "Your climb",
   IntroExample,

@@ -29,7 +29,7 @@ import { drawMahjong } from "@/lib/arcade/mahjong.renderer";
 import { mahjongBridgesLeft, MAHJONG_HUD_H, MAHJONG_PAIRS, MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "@/lib/arcade/mahjong";
 
 /** The games this picture serves. */
-export const CARDS_REVEAL_TYPES: ReadonlySet<string> = new Set(["freecell", "mahjong", "tripeaks", "fivehands", "pyramid"]);
+export { CARDS_REVEAL_TYPES } from "./cardPictureTypes";
 
 interface Fact {
   label: string;

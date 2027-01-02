@@ -5,6 +5,7 @@
  * the round's steps in total with its pars in total. Shared by phone and server, pure; the deals are exactRounds.server.ts.
  */
 import type { Level } from "../levels/levels";
+import { levelPaceLive } from "./levelPace";
 
 export const EXACT_REV_ROUNDS = 2;
 
@@ -57,6 +58,26 @@ export const EXACT_ROUNDS_LEVELS: Record<Level, ExactRoundsLevel> = {
     ],
   },
 };
+
+/**
+ * The level pace's rounds (levelPace.ts, `paceRev` 1, 2 Jan 2027): Hard's second target takes five numbers and Expert is one
+ * target that takes all six, so a good player can finish inside the clock. Easy and Normal are the 22 Dec rounds.
+ */
+export const EXACT_PACE_LEVELS: Record<Level, ExactRoundsLevel> = {
+  ...EXACT_ROUNDS_LEVELS,
+  hard: {
+    clockS: 100,
+    fullByS: 55,
+    targets: [
+      { large: [2, 2], target: [20, 99], tiles: [2, 3], ways: 2 },
+      { large: [1, 2], target: [300, 999], tiles: [5, 5], ways: 4, factor: true },
+    ],
+  },
+  expert: { clockS: 120, fullByS: 88, targets: [{ large: [1, 1], target: [300, 999], tiles: [6, 6], ways: 3, factor: true }] },
+};
+
+/** The rounds dealt now. */
+export const exactRoundsLevels = (): Record<Level, ExactRoundsLevel> => (levelPaceLive() ? EXACT_PACE_LEVELS : EXACT_ROUNDS_LEVELS);
 
 /** An Exact round on this stamp. */
 export function exactRoundsDealt(puzzle: unknown): boolean {

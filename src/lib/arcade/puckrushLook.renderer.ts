@@ -35,6 +35,38 @@ export const PUCKRUSH_REVEAL_ART = ["whole", "kit"] as const;
 /** Today's stamp wears the signed look; every older one keeps its own. */
 export const plSignedLook = (s: { rev?: number }) => (s.rev ?? 0) >= PUCKRUSH_REV_STICK;
 
+/**
+ * A live match on this table (src/lib/live/games/puckrush): no keeper, but the other player's stick, a goal at each end, and
+ * the hood's lamps five a player. A Practice state has none of it, and is drawn as it always was.
+ */
+export interface PlMatch {
+  /** The other player's stick (table units, this end at the bottom), and whether they have gone quiet. */
+  x: number;
+  y: number;
+  away: boolean;
+  /** Each player's goals, the near end's first, and how many win. */
+  goals: readonly [number, number];
+  of: number;
+  /** The goal just scored: the near player’s (it lights the far end) or the other’s, and how much of its light is left, 1 to 0. */
+  goal: { near: boolean; k: number } | null;
+  /** The last strike was the far stick's. */
+  struck: "near" | "far";
+  /** Seen from the rival's end (a replay turned round): the near stick is the red one. */
+  flip: boolean;
+}
+export type PlState = PrState & { match?: PlMatch | undefined };
+export const plMatch = (s: PrState): PlMatch | null => (s as PlState).match ?? null;
+/** How the hood's lamp `i` burns in a match: whose it is (0 this phone's own, 1 the rival's) and how bright. */
+export function plMatchLamp(m: PlMatch, i: number): { who: 0 | 1; glow: number } {
+  const near = i < m.of;
+  const n = near ? i : 2 * m.of - 1 - i;
+  const lit = n < m.goals[near ? 0 : 1];
+  const fresh = m.goal && m.goal.near === near && n === m.goals[near ? 0 : 1] - 1 ? m.goal.k : 0;
+  return { who: near === m.flip ? 1 : 0, glow: lit ? 0.3 + 0.65 * fresh : 0 };
+}
+/** A goal's light on the glass, at the end it went in. */
+const matchGlow = (m: PlMatch) => m.goal && { x: 0, y: m.goal.near ? 1.55 : -1.55, r: 1.15, rgb: m.goal.near !== m.flip ? ([255, 190, 60] as const) : ([255, 84, 40] as const), a: 0.85 * m.goal.k };
+
 const R = { puck: tu(PR_PR), stick: tu(PR3_TRIAL.stickR), pillar: tu(PR_PILLAR_R) };
 const HW = tu(PR_HW);
 const HL = tu(PR_HL);
@@ -230,7 +262,8 @@ export function plLampGlow(s: PrState, fin: PlFinish | null, i: number): number 
 /** The hood's lamps: one for each goal the level asks for, lit as they go in. */
 function drawLamps(ctx: Ctx, img: Img, sc: PlScene, s: PrState, fin: PlFinish | null): void {
   if (!img) return;
-  const n = prDealOf(s).rules.target;
+  const match = plMatch(s);
+  const n = match ? 2 * match.of : prDealOf(s).rules.target;
   const gap = Math.min(HOOD.gap, HOOD.wide / n);
   const k = Math.min(1, (gap / HOOD.gap) * 1.04);
   const px = prScaleAt(sc.cam, 0, HOOD.y, HOOD.z);
@@ -238,10 +271,12 @@ function drawLamps(ctx: Ctx, img: Img, sc: PlScene, s: PrState, fin: PlFinish | 
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * gap;
     const p = prAt(sc.cam, x, HOOD.y, HOOD.z);
-    const glow = plLampGlow(s, fin, i);
-    kitDraw(ctx, img, KIT[glow > 0 ? "lamp1" : "lamp0"]!, p.x, p.y, s0 * k);
+    const lamp = match && plMatchLamp(match, i);
+    const glow = lamp ? lamp.glow : plLampGlow(s, fin, i);
+    const red = lamp?.who === 1;
+    kitDraw(ctx, glow > 0 && red ? dyed(img, "red") : img, KIT[glow > 0 ? "lamp1" : "lamp0"]!, p.x, p.y, s0 * k);
     if (glow <= 0) continue;
-    lightAt(ctx, p.x, p.y, 0.22 * px, "255,132,20", glow);
+    lightAt(ctx, p.x, p.y, 0.22 * px, red ? "255,58,24" : "255,132,20", glow);
     // and in the table's shine
     const m = prAt(sc.cam, x, HOOD.y, -HOOD.z);
     lightAt(ctx, m.x, m.y, 0.075 * px, "255,130,190", 0.42);
@@ -332,21 +367,57 @@ function drawPuck(ctx: Ctx, img: Img, sc: PlScene, x: number, y: number, lift: n
 /** The knob flexes on the strike: back against the way the puck goes, and settles (table x, y; at most 1 long). */
 export function plKnobFlex(s: PrState): Pt {
   const age = s.tick - (s.hitTick ?? -999);
-  if (s.ended || age < 0 || age >= 26 || s.hvx === undefined) return { x: 0, y: 0 };
+  if (s.ended || age < 0 || age >= 26 || s.hvx === undefined || plMatch(s)?.struck === "far") return { x: 0, y: 0 };
   const v0 = Math.hypot(s.hvx, s.hvy!) || 1;
   const k = clamp01((s.hitV ?? 0) / PR3_TRIAL.puckMax) * Math.exp(-age / 6) * Math.cos(age / 2.1);
   return { x: (-s.hvx / v0) * k, y: (-s.hvy! / v0) * k };
 }
 
-/** The stick: its dish, the ring of light its speed fills, then the knob, which whips back as it meets the puck. */
-function drawStick(ctx: Ctx, img: Img, sc: PlScene, s: PrState, power: number): void {
-  const [x, y] = [tu(s.mx ?? 0), tu(s.my ?? 0)];
+/** The pieces' picture in the rival's red, or in grey for one who has gone quiet: dyed once each. */
+const dyes = new Map<string, { img: CanvasImageSource; c: HTMLCanvasElement | null }>();
+function dyed(img: CanvasImageSource, dye: "red" | "grey"): CanvasImageSource {
+  let had = dyes.get(dye);
+  if (!had || had.img !== img) {
+    const [w, h] = [(img as HTMLImageElement).naturalWidth || (img as HTMLCanvasElement).width, (img as HTMLImageElement).naturalHeight || (img as HTMLCanvasElement).height];
+    const c = spareCanvas(w, h);
+    const g = c?.getContext("2d") as Ctx | null | undefined;
+    if (c && g) {
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = "saturation";
+      g.fillStyle = "#808080";
+      if (dye === "grey") g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = "multiply";
+      g.fillStyle = dye === "red" ? "#ff5a3c" : "#8a94b4";
+      g.fillRect(0, 0, w, h);
+      if (dye === "red") {
+        g.globalCompositeOperation = "color";
+        g.globalAlpha = 0.72;
+        g.fillStyle = "#ff4a1c";
+        g.fillRect(0, 0, w, h);
+        g.globalAlpha = 1;
+      }
+      // Only where the picture was.
+      g.globalCompositeOperation = "destination-in";
+      g.drawImage(img, 0, 0);
+    }
+    dyes.set(dye, (had = { img, c: g ? c : null }));
+  }
+  return had.c ?? img;
+}
+
+/** The stick: its dish, the ring of light its speed fills, then the knob, which whips back as it meets the puck. `at`: the other player's, in a match. */
+function drawStick(ctx: Ctx, kit: Img, sc: PlScene, s: PrState, power: number, at: Pt | null = null): void {
+  const match = plMatch(s);
+  const red = match !== null && (at === null) === match.flip;
+  const gone = match !== null && at !== null && match.away;
+  const img = kit && (gone ? dyed(kit, "grey") : red ? dyed(kit, "red") : kit);
+  const { x, y } = at ?? { x: tu(s.mx ?? 0), y: tu(s.my ?? 0) };
   shade(ctx, sc, x, y, R.stick * 1.42, 0.78);
-  pool(ctx, sc, x, y - R.stick * 1.12, R.stick * 0.6, "255,170,70", 0.26);
+  if (!gone) pool(ctx, sc, x, y - R.stick * 1.12, R.stick * 0.6, red ? "255,90,50" : "255,170,70", 0.26);
   if (!img) {
     const p = prAt(sc.cam, x, y);
     const rx = prScaleAt(sc.cam, x, y) * R.stick;
-    ctx.fillStyle = "#c98f22";
+    ctx.fillStyle = gone ? "#5a6480" : red ? "#e0481f" : "#c98f22";
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, rx, rx * Math.sin(seenFrom(sc.spec.loc, y)), 0, 0, Math.PI * 2);
     ctx.fill();
@@ -382,7 +453,7 @@ function drawStick(ctx: Ctx, img: Img, sc: PlScene, s: PrState, power: number): 
     ctx.stroke();
     ctx.restore();
   }
-  const flex = plKnobFlex(s);
+  const flex = at ? { x: 0, y: 0 } : plKnobFlex(s);
   const bend = prScaleAt(sc.cam, x, y) * 0.05;
   const lean = { x: flex.x * bend, y: -flex.y * bend * 0.6 };
   both((i, a) => stand(ctx, img, sc.cam, `knob${i}`, 0, TAKEN["dish"]![i]!, x, y, 0.024, 0.14, 1, lean, false, a));
@@ -814,11 +885,15 @@ export function plGlassLights(s: PrState, f: PlFrame): { x: number; y: number; r
   const kp = plKeeper(s, fin);
   const out: ReturnType<typeof plGlassLights> = [];
   if (plPuckShown(s)) out.push({ ...puck, r: R.puck * (1.45 + lift), rgb: null, a: (0.72 - lift * 0.8) * (1 - hot * 0.7) });
-  out.push({ x: mx, y: my, r: R.stick * 1.42, rgb: null, a: 0.78 }, { x: kp.x, y: kp.y, r: tu(prDealOf(s).rules.keeperR) * 1.42, rgb: null, a: 0.62 * (1 - kp.hop * 3) });
+  const match = plMatch(s);
+  out.push({ x: mx, y: my, r: R.stick * 1.42, rgb: null, a: 0.78 });
+  out.push(match ? { x: match.x, y: match.y, r: R.stick * 1.42, rgb: null, a: 0.78 } : { x: kp.x, y: kp.y, r: tu(prDealOf(s).rules.keeperR) * 1.42, rgb: null, a: 0.62 * (1 - kp.hop * 3) });
+  const glow = match && matchGlow(match);
+  if (glow) out.push(glow);
   const gold = fin?.win ? ramp(fin.t, 500, 1100) : 0;
   for (const [px, py] of prDealOf(s).rules.pillars) out.push({ x: tu(px), y: tu(py), r: 0.13, rgb: null, a: 0.55 }, { x: tu(px), y: tu(py), r: 0.25, rgb: gold > 0.5 ? [255, 185, 58] : [47, 216, 255], a: 0.6 });
   if (hot > 0 && plPuckShown(s)) out.push({ ...puck, r: 0.27, rgb: [255, 150, 70], a: 0.75 * hot }, { ...puck, r: 0.17, rgb: [255, 226, 170], a: 0.6 * hot });
-  out.push({ x: mx, y: my - R.stick * 1.12, r: R.stick * 0.6, rgb: [255, 170, 70], a: 0.26 });
+  out.push({ x: mx, y: my - R.stick * 1.12, r: R.stick * 0.6, rgb: match?.flip ? [255, 90, 50] : [255, 170, 70], a: 0.26 });
   if (f.goal < 34) out.push({ x: 0, y: HL - 0.25, r: 0.8, rgb: [255, 120, 190], a: 0.5 * (1 - f.goal / 34) });
   if (fin?.win) {
     out.push({ x: 0, y: HL - 0.5, r: 1.3, rgb: [255, 186, 130], a: plWinPool(fin.t) });
@@ -830,6 +905,27 @@ export function plGlassLights(s: PrState, f: PlFrame): { x: number; y: number; r
 /** What lies over everything: struck rails, flares, the finish. */
 function drawAbove(ctx: Ctx, sc: PlScene, s: PrState, f: PlFrame, k: number): void {
   const { fin } = f;
+  if (s.phase === PR_SERVE && !fin) {
+    // Show which end to move while the puck is being served.
+    const x = tu(s.mx ?? 0), y = tu(s.my ?? 0);
+    const p = prAt(sc.cam, x, y, 0.03);
+    const r = R.stick * prScaleAt(sc.cam, x, y);
+    ctx.save();
+    ctx.beginPath();
+    for (const side of [-1, 1]) {
+      const edge = p.x + side * (r + 6);
+      ctx.moveTo(edge, p.y - 6);
+      ctx.lineTo(edge + side * 6, p.y);
+      ctx.lineTo(edge, p.y + 6);
+    }
+    ctx.strokeStyle = "#111639";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = "#FFDE76";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
   // the strike: a spark where the stick met the puck
   const age = s.tick - (s.hitTick ?? -999);
   if (age >= 0 && age < 9 && !fin && s.hx !== undefined) {
@@ -852,6 +948,37 @@ function drawFlares(ctx: Ctx, sc: PlScene, s: PrState, f: PlFrame, over: boolean
   for (const h of hits) railLight(ctx, sc, h, s.tick - h.t + past);
 }
 
+/** A match's goal at the near end, its gap the sim's own: dark, with its line in its player's colour. */
+function drawNearGoal(ctx: Ctx, sc: PlScene, s: PrState, match: PlMatch): void {
+  const half = tu(prMouth(prDealOf(s).rules));
+  const [a, b] = [prAt(sc.cam, -half, -HL, 0.08), prAt(sc.cam, half, -HL, 0.08)];
+  const k = sc.w / 390;
+  // Its light on the glass, nothing below the line.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, sc.w, a.y - 5 * k);
+  ctx.clip();
+  ctx.translate((a.x + b.x) / 2, a.y - 5 * k);
+  ctx.scale((b.x - a.x) * 0.62, 50 * k);
+  const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  for (const [at, alpha] of [[0, 0.96], [0.35, 0.72], [0.65, 0.28], [1, 0]] as const) light.addColorStop(at, match.flip ? `rgba(255,214,206,${alpha})` : `rgba(255,246,224,${alpha})`);
+  ctx.fillStyle = light;
+  ctx.fillRect(-1, -1, 2, 1);
+  ctx.restore();
+  ctx.save();
+  ctx.fillStyle = "#05060F";
+  ctx.fillRect(a.x, a.y - 4 * k, b.x - a.x, 26 * k);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = ctx.shadowColor = match.flip ? "#FF5238" : "#FFB21C";
+  ctx.shadowBlur = arcadeReducedEffects() ? 0 : 14 * k * (ctx.getTransform?.().a || 1);
+  ctx.lineWidth = 6 * k;
+  ctx.beginPath();
+  ctx.moveTo(a.x + 3 * k, a.y);
+  ctx.lineTo(b.x - 3 * k, b.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** The lights laid over the 3D table (puckhall3d.ts), which draws the hall, the pieces and what lies on the glass. */
 export function drawPuckLookOver(ctx: Ctx, s: PrState, size: CanvasSize, view: object): void {
   const sc = plScene(size);
@@ -860,6 +987,8 @@ export function drawPuckLookOver(ctx: Ctx, s: PrState, size: CanvasSize, view: o
   ctx.beginPath();
   ctx.rect(0, 0, sc.w, sc.h);
   ctx.clip();
+  const match = plMatch(s);
+  if (match) drawNearGoal(ctx, sc, s, match);
   drawFlares(ctx, sc, s, f, true);
   if (f.fin?.win) drawWin(ctx, sc, f.fin.t, sc.w / 390, true);
   keeperFlare(ctx, sc, s, f.fin);
@@ -884,11 +1013,15 @@ export function drawPuckLook(ctx: Ctx, s: PrState, size: CanvasSize, view: objec
   drawTable(ctx, sc, s);
   drawLamps(ctx, img, sc, s, fin);
   drawFlares(ctx, sc, s, f, false);
+  const match = plMatch(s);
+  const glow = match && matchGlow(match);
+  if (glow) pool(ctx, sc, glow.x, glow.y, glow.r, glow.rgb.join(), glow.a);
+  if (match) drawNearGoal(ctx, sc, s, match);
   if (f.trail.length) streak(ctx, sc, f.trail, puck.x, puck.y);
   if (fin?.win) drawWin(ctx, sc, fin.t, k);
 
   const list: [number, () => void][] = [
-    [KY, () => drawKeeper(ctx, img, sc, s, f.mem?.turn ?? 0, fin)],
+    match ? [match.y, () => drawStick(ctx, img, sc, s, 0, match)] : [KY, () => drawKeeper(ctx, img, sc, s, f.mem?.turn ?? 0, fin)],
     [prDealOf(s).rules.pillars[0] ? tu(prDealOf(s).rules.pillars[0]![1]) : 9, () => drawPillars(ctx, img, sc, s, fin)],
     [prDealOf(s).rules.bar ? tu(prDealOf(s).rules.bar!.y) : 9, () => drawBar(ctx, img, sc, s)],
     [tu(s.my ?? 0), () => drawStick(ctx, img, sc, s, f.power)],
@@ -900,13 +1033,14 @@ export function drawPuckLook(ctx: Ctx, s: PrState, size: CanvasSize, view: objec
 }
 
 /** One of the things a puck can meet, painted alone as the picture paints it (sports-looks-check measures it against the sim). */
-export function plLookAlone(ctx: Ctx, s: PrState, size: CanvasSize, what: "puck" | "stick" | "keeper" | "pillars" | "bar", reveal = false): void {
+export function plLookAlone(ctx: Ctx, s: PrState, size: CanvasSize, what: "puck" | "stick" | "keeper" | "pillars" | "bar" | "rival", reveal = false): void {
   const sc = plScene(size, reveal);
   const img = sportsSprite("puckrush", "kit") as Img;
   bare = true;
   try {
     if (what === "puck") drawPuck(ctx, img, sc, tu(s.x), tu(s.y), 0, 0);
     else if (what === "stick") drawStick(ctx, img, sc, s, 0);
+    else if (what === "rival") drawStick(ctx, img, sc, s, 0, plMatch(s));
     else if (what === "keeper") drawKeeper(ctx, img, sc, s, 0, null);
     else if (what === "pillars") drawPillars(ctx, img, sc, s, null);
     else drawBar(ctx, img, sc, s);

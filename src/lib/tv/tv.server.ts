@@ -25,8 +25,10 @@ import type { Standing } from "@/lib/duel/scoring";
 import { FINAL_SCORES_IN_MS, goneAtEnd } from "@/lib/duel/roomFlow";
 import { dbError, isMissingRelation, orThrow } from "@/lib/duel/dbError";
 import { withPresence } from "@/lib/duel/presence.server";
-import { leadChange, type LeadChange, prepareMs, revealPhaseMs, standingsPhaseMs, titleMs } from "@/lib/duel/momentTimings";
+import { countingToMs, leadChange, type LeadChange, paceShiftMs, prepareMs, revealPhaseMs, standingsPhaseMs, titleMs } from "@/lib/duel/momentTimings";
 import { INTRO_MS, NEXT_ROUND_AUTO_MS } from "@/lib/duel/types";
+import { draftRevealMs, draftStateOf, draftTurnMs } from "@/lib/duel/roomFormats/draft";
+import { GROUP_CLOSE_AFTER_MS, groupDraftOf, groupLineupMs, groupOutMs, groupWindowMs } from "@/lib/duel/roomFormats/groupDraft";
 import { winnerRevealMsFor } from "@/lib/duel/winnerScene";
 import { standings } from "@/lib/duel/scoring";
 import { scoringModeFor } from "@/lib/duel/roomScoring.server";
@@ -39,11 +41,18 @@ import { TV_ATTACHED_MS, TV_ATTACHED_PUSHED_MS, tvSeenDue, tvSounding } from "./
 import { photoFinishRows, cleanSweepSlot } from "@/lib/fx/roomVoices";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
-import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { TV_SHOW_ENABLED } from "@/config/tvShowConfig";
+import { roomHasShow, roomOnChannel } from "./show/door.server";
+import { tvShowPart } from "./show/facts.server";
+import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { raceMarks } from "@/lib/live/crowd/scores";
+import { liveFieldOf } from "@/lib/live/field/round";
+import type { LiveTicketAnswer } from "@/lib/live/field/ticket.server";
 import { lastRoundShown, lookingOnDark } from "@/lib/live/lastRound";
 import { liveScoreMax } from "@/lib/live/packet";
+import { TV_ROOMS } from "@/lib/live/match/tvGames";
 import { liveTopic } from "@/lib/live/topics";
+import { isPartyType, type PartyType } from "@/lib/party/catalogue";
 
 const msOf = (iso: string | null | undefined): number | null => {
   const ms = iso ? Date.parse(iso) : Number.NaN;
@@ -59,9 +68,18 @@ function newCode(): string {
 const live = (room: Pick<DuelRow, "disbanded_at">) => !room.disbanded_at;
 
 /** Whether the room has a TV attached with its sound on (the heartbeat's `tv`): the phones then leave the room's sounds to it. */
-export async function tvAttachedFor(client: Db, roomId: string, nowMs: number, pushed = SHOW_CHANNEL_ENABLED): Promise<boolean> {
+export async function tvAttachedFor(client: Db, roomId: string, nowMs: number, pushed?: boolean): Promise<boolean> {
   const { data, error } = await readTvCodeForRoom(client, roomId);
-  return !error && tvSounding(data, nowMs, pushed ? TV_ATTACHED_PUSHED_MS : TV_ATTACHED_MS);
+  if (error || !tvSounding(data, nowMs, TV_ATTACHED_PUSHED_MS)) return false;
+  return tvSounding(data, nowMs, TV_ATTACHED_MS) || (pushed ?? (await roomOnChannel(client, roomId, nowMs)));
+}
+
+/** Whether a TV is showing the room now, heard or not: a party round's field is on it and nowhere else (party/deal.server.ts). */
+export async function tvShowing(client: Db, roomId: string, nowMs: number, pushed?: boolean): Promise<boolean> {
+  const { data, error } = await readTvCodeForRoom(client, roomId);
+  const seen = data && { last_seen_at: data.last_seen_at ?? null, sound_on: true };
+  if (error || !tvSounding(seen, nowMs, TV_ATTACHED_PUSHED_MS)) return false;
+  return tvSounding(seen, nowMs, TV_ATTACHED_MS) || (pushed ?? (await roomOnChannel(client, roomId, nowMs)));
 }
 
 /** The room's TV code for a seated player (made once; the same code again after). Null when refused. */
@@ -164,8 +182,11 @@ export async function tvReadFor(client: Db, code: string, nowMs: number, sound =
   const players = room.status === "finished" || room.phase === "winner_reveal" ? await withPresence(client, room.id, inRoom) : inRoom;
   const resultRows = orThrow(await readRoomResults(client, room.id), "tv results");
   // A rated or tournament room keeps its rivals' live scores and its last round off the TV (its hidden finish); asked only when it matters.
-  const match = (tvLiveRound(room) !== null || lastScoresShown(room, false)) && (await isMatchRoom(client, room.id));
-  return { answer: buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room)), room };
+  const match = (tvLiveRound(room) !== null || tvVersus(room, false) !== null || tvRace(room, false) !== null || tvTable(room, false) !== null || tvParty(room, false) !== null || lastScoresShown(room, false)) && (await isMatchRoom(client, room.id));
+  const mode = await scoringModeFor(client, room);
+  const view = buildTvView(room, players, resultRows ?? [], nowMs, match, mode);
+  if (!(await roomHasShow(client, room.id, nowMs, room.host_user_id))) return { answer: view, room };
+  return { answer: { ...view, show: tvShowPart(room, players, resultRows ?? [], view, await isMatchRoom(client, room.id), mode) }, room };
 }
 
 /** The results screen of a last round that a party room shows: its scores are up there as in any other round. */
@@ -203,6 +224,52 @@ export function tvLiveRound(room: Pick<DuelRow, "id" | "status" | "phase" | "cur
   if (!puzzle || start === null || !LIVE_SCORE_GAMES.has(puzzle.type)) return null;
   const topic = liveTopic(room.id, round, lookingOnDark(room, round, room.round_count, false));
   return topic ? { topic, scoreMax: liveScoreMax(puzzle.type), startMs: start, endMs: start + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle) } : null;
+}
+
+/** The live match of two this round is, while it is played and at its results, when the TV may show it; else null (tv.ts `versus`). */
+export function tvVersus(room: Pick<DuelRow, "status" | "phase" | "current_round" | "round_count" | "puzzles_public" | "selected_categories">, match: boolean): { game: string; rev: number } | null {
+  if (match || room.status !== "in_progress" || !["puzzle", "result"].includes(room.phase)) return null;
+  const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
+  const stamp = liveFieldOf(pubs[room.current_round - 1]);
+  return stamp && !lookingOnDark(room, room.current_round, room.round_count, match) ? { game: stamp.id, rev: stamp.rev } : null;
+}
+
+/** The same for a round the whole room plays on one field (tv.ts `race`): the puzzle is the one every phone in the room holds. */
+export function tvRace(room: Parameters<typeof tvVersus>[0], match: boolean): { game: string; rev: number; puzzle: PuzzleData } | null {
+  if (match || room.status !== "in_progress" || !["puzzle", "result"].includes(room.phase)) return null;
+  const puzzle = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[])[room.current_round - 1] : undefined;
+  const stamp = crowdFieldOf(puzzle);
+  return puzzle && stamp && !TV_ROOMS[`${stamp.id}@${stamp.rev}`] && !isPartyType(puzzle.type) && !lookingOnDark(room, room.current_round, room.round_count, match) ? { game: stamp.id, rev: stamp.rev, puzzle } : null;
+}
+
+/** The same for a whole room at one table, while it is played (tv.ts `table`). Hundred Metres is not one: its screen is the usual. */
+export function tvTable(room: Parameters<typeof tvVersus>[0], match: boolean): { game: string; rev: number } | null {
+  if (match || room.status !== "in_progress" || room.phase !== "puzzle") return null;
+  const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
+  const stamp = crowdFieldOf(pubs[room.current_round - 1]);
+  return stamp && TV_ROOMS[`${stamp.id}@${stamp.rev}`] && !lookingOnDark(room, room.current_round, room.round_count, match) ? { game: stamp.id, rev: stamp.rev } : null;
+}
+
+/** The party game this round is, while the whole room plays it and at its results (tv.ts `party`); null for any other round. */
+export function tvParty(room: Pick<DuelRow, "status" | "phase" | "current_round" | "round_count" | "puzzles_public" | "selected_categories">, match: boolean): { game: PartyType; rev: number } | null {
+  if (match || room.status !== "in_progress" || !["puzzle", "reveal", "result"].includes(room.phase)) return null;
+  const puzzle = (Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [])[room.current_round - 1];
+  const stamp = crowdFieldOf(puzzle);
+  const type: unknown = puzzle?.type;
+  return stamp && isPartyType(type) && !lookingOnDark(room, room.current_round, room.round_count, match) ? { game: type, rev: stamp.rev } : null;
+}
+
+/** The TV's ticket to watch the round's live match (../live/field/ticket.server.ts), for the room its code opens; a party round's is the whole room's (../live/crowd/ticket.server.ts). */
+export async function tvWatchFor(client: Db, code: string, round: number, nowMs: number, secret: string, watcher?: string): Promise<LiveTicketAnswer> {
+  const open = await openedBy(client, code, nowMs, watcher);
+  if (typeof open === "string" || open.room.current_round !== round) return { ok: false, message: "That round is over." };
+  const match = await isMatchRoom(client, open.room.id);
+  if (tvRace(open.room, match) || tvTable(open.room, match) || tvParty(open.room, match)) {
+    const { crowdTicketFor } = await import("@/lib/live/crowd/ticket.server");
+    return crowdTicketFor(client, "tv", open.room.id, round, { secret, match, now: nowMs });
+  }
+  const { watchTicketFor } = await import("@/lib/live/field/ticket.server");
+  return watchTicketFor(client, open.room, { secret, match });
 }
 
 /**
@@ -250,6 +317,25 @@ export function tvRoundScores(
   });
 }
 
+/** The room's bans and picks while they're on screen (roomDraftConfig.ts); null in every other phase and for the draft before them. */
+function tvDraft(room: Pick<DuelRow, "phase" | "format_state">): NonNullable<TvView["draft"]> | null {
+  if (room.phase !== "draft" && room.phase !== "draft_reveal") return null;
+  const group = groupDraftOf(room.format_state);
+  if (group) return { group };
+  const duel = draftStateOf(room.format_state);
+  return duel?.rev === 2 ? { duel } : null;
+}
+
+/** How long the draft's step now lasts when nobody hurries it, ms; null when there's no draft up. */
+function tvDraftMs(room: Pick<DuelRow, "phase" | "format_state">): number | null {
+  const draft = tvDraft(room);
+  if (!draft) return null;
+  if ("duel" in draft) return room.phase === "draft" ? draftTurnMs(draft.duel) + GROUP_CLOSE_AFTER_MS : draftRevealMs(draft.duel);
+  const { group } = draft;
+  if (group.step === "done") return groupLineupMs(group.lineup?.length ?? 0);
+  return group.step === "out" ? groupOutMs(group) : groupWindowMs(group.step) + GROUP_CLOSE_AFTER_MS;
+}
+
 /**
  * When the room's current phase is due to move on by its own timer, server ms (the rooms audit's F2, Dec 2026): the TV
  * asks for the room again then, as well as every TV_POLL_MS, so a timed hand-over reaches it within one request rather than
@@ -257,7 +343,7 @@ export function tvRoundScores(
  * or Continue) is caught by the next poll. Null outside the timed phases (the lobby, the room formats' own screens).
  */
 export function tvPhaseDueAtMs(
-  room: Pick<DuelRow, "status" | "phase" | "phase_started_at" | "current_round" | "round_count" | "selected_categories">,
+  room: Pick<DuelRow, "status" | "phase" | "phase_started_at" | "current_round" | "round_count" | "selected_categories"> & Partial<Pick<DuelRow, "format_state">>,
   puzzle: PuzzleData | undefined,
   winnerMs: () => number,
   /** The lead change before these standings, if any (momentTimings.ts). */
@@ -287,21 +373,24 @@ export function tvPhaseDueAtMs(
                   ? standingsPhaseMs(lead())
                   : room.phase === "winner_reveal"
                     ? winnerMs()
-                    : null;
-  return length === null ? null : start + length;
+                    : tvDraftMs({ phase: room.phase, format_state: room.format_state });
+  return length === null ? null : start + length + paceShiftMs(room, room.phase, puzzle);
 }
 
 /** The view itself, from rows the server read (pure; tv-check proves it never carries what the room keeps back). */
 export function buildTvView(
-  room: DuelRow,
+  stored: DuelRow,
   players: readonly DuelPlayerRow[],
   results: readonly RoundResultRow[],
   nowMs: number,
   /** A rated or tournament room: no live scores on the TV, and its last round held. */
   match = false,
   /** The scoring the room is read with (roomScoring.server.ts: a rated room is always Total score). */
-  mode: ScoringMode = roomScoringMode(room),
+  mode: ScoringMode = roomScoringMode(stored),
 ): TvView {
+  // A round moved on during its 3-2-1 (momentTimings.ts PACE_GO_EARLY_MS) is still counting here too, until it starts.
+  const goAt = countingToMs(stored, nowMs);
+  const room: DuelRow = goAt === null ? stored : { ...stored, phase: "intro", phase_started_at: new Date(goAt - INTRO_MS).toISOString() };
   const status = room.status as TvView["status"];
   const playing = status === "in_progress";
   const round = playing || status === "finished" ? room.current_round : 0;
@@ -324,6 +413,11 @@ export function buildTvView(
   const finalShown = room.status === "finished" || room.phase === "winner_reveal";
   const nameOf = new Map(players.map((p) => [p.player_slot, p.display_name?.trim() || "Player"]));
   const lastShown = lastScoresShown(room, match);
+  const versus = tvVersus(room, match);
+  const race = tvRace(room, match);
+  const atTable = tvTable(room, match);
+  const party = tvParty(room, match);
+  const draft = playing ? tvDraft(room) : null;
   const roundOpen = round >= 1 && (lastShown || replayRoundClosed(room, round));
   return {
     ok: true,
@@ -381,6 +475,11 @@ export function buildTvView(
       : null,
     finalHeld: playing && round >= 1 && !lastShown && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
     live: match ? null : tvLiveRound(room),
+    ...(versus ? { versus } : {}),
+    ...(race ? { race } : {}),
+    ...(atTable ? { table: atTable } : {}),
+    ...(party ? { party } : {}),
+    ...(draft ? { draft } : {}),
   };
 }
 
@@ -415,9 +514,10 @@ export async function tvCardsFor(client: Db, code: string, nowMs: number, watche
  * results, never while anyone is still playing): the results screen's own replay under its own rule (replayRoundClosed),
  * for the room's current round only. Null for a refused code, another round or a round still open.
  */
-export async function tvReplayFor(client: Db, code: string, round: number, nowMs: number, watcher?: string) {
+export async function tvReplayFor(client: Db, code: string, round: number, nowMs: number, watcher?: string, slot?: number) {
   const open = await openedBy(client, code, nowMs, watcher);
   const room = typeof open === "string" ? null : open.room;
+  if (TV_SHOW_ENABLED && room && (await roomHasShow(client, room.id, nowMs, room.host_user_id))) return (await import("@/lib/replay/replay.server")).loadShowRun(client, room, round, slot);
   if (!room || room.current_round !== round) return null;
   const { loadRoundReplayForTv } = await import("@/lib/replay/replay.server");
   const answer = await loadRoundReplayForTv(client, room, round);

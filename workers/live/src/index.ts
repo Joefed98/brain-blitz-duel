@@ -3,7 +3,7 @@
  * `joulz.uk/live/*` (a route Joe adds in the dashboard), never on workers.dev:
  *
  *   GET /live/supported                  the games and stamps it judges, as `<type>@<rev>` (plan 1.3, version skew)
- *   GET /live/ws?room=<uuid>&gi=<n>       a phone's WebSocket, handed to that room game's Durable Object
+ *   GET /live/ws?room=<uuid>&gi=<n>       Wave 0's judge of ordinary rounds: closed, and it stays closed once live games are on (`judged`)
  *   GET /live/health                      "ok"
  *   GET /live/field/supported             the live games it runs (docs/live/server-plan.md), and whether they are on
  *   GET /live/field/ws?room=&gi=&round=    a phone's WebSocket, handed to that match's Durable Object; 503 while off
@@ -18,6 +18,7 @@ import { CROWD_SUPPORTED } from "@/lib/live/crowd/games";
 import { FIELD_SUPPORTED } from "@/lib/live/field/games";
 import { fieldMatchName } from "@/lib/live/field/host";
 import { FIELD_PROTOCOL_VERSION } from "@/lib/live/field/protocol";
+import { LIVE_SETTLE_PATH } from "@/lib/live/field/settle";
 import { settleUrl } from "@/lib/live/match/tell";
 import type { Env } from "./object";
 
@@ -38,6 +39,15 @@ function json(body: unknown, status = 200): Response {
  */
 const ready = (env: Env, on: string | undefined): boolean => (on === "on" || on === "drain") && (env.LIVE_HMAC_KEY ?? "").length >= 32 && settleUrl(env.APP_SETTLE_URL) !== null;
 
+/**
+ * Wave 0's judge of ordinary rounds may be used: there is an address that takes its calls. The main app has none yet, and the
+ * live matches' own address (all APP_SETTLE_URL is ever set to for them) refuses them, so its object would call for ever.
+ */
+function judged(env: Env): boolean {
+  const url = settleUrl(env.APP_SETTLE_URL);
+  return (env.LIVE_HMAC_KEY ?? "").length >= 32 && url !== null && url.pathname !== LIVE_SETTLE_PATH;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -52,7 +62,7 @@ export default {
         const room = url.searchParams.get("room") ?? "";
         const gi = url.searchParams.get("gi") ?? "";
         if (!UUID.test(room) || !/^(0|[1-9][0-9]{0,5})$/.test(gi)) return new Response("bad room", { status: 400 });
-        if (!env.LIVE_HMAC_KEY || env.LIVE_HMAC_KEY.length < 32) return new Response("not configured", { status: 503 });
+        if (!judged(env)) return new Response("not configured", { status: 503 });
         const stub = env.LIVE_ROOM.get(env.LIVE_ROOM.idFromName(`${room}:${gi}`), { locationHint: "weur" });
         return stub.fetch(request);
       }

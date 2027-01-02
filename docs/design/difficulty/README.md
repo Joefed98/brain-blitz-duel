@@ -116,3 +116,10 @@ finishing.** A line ending "(no hard level: dealt normal)" means the game doesn'
 
 `game_started` and `game_finished` (rooms, practice, the Daily, challenges) carry `props.level`; `room_started`
 carries the room's level. Nothing else in the event list changed.
+
+## The level pace (2 Jan 2027)
+
+Every live puzzle's clock and full-speed second a level come from one table, `src/lib/duel/levelPace.data.ts`, stamped last in the deal
+(`paceRev` 1, or 2 for the games of the second lap). To change one, edit the table, run `bun scripts/practice-stamps.ts`, `bun scripts/level-clocks.ts` and `bun scripts/game-guide.ts`,
+and measure it: `bun scripts/difficulty/measure.ts <game> --seeds=40`. Once rooms have dealt a row, a change to it needs a new `paceRev`. The
+measurements before and after are in `puzzle-levels-jan-2027.md`.

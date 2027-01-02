@@ -53,6 +53,19 @@ export function pageSampler(): void {
   const read = (): Any => {
     const name = screen();
     const out: Any = { screen: name };
+    if (w.__rpPace) {
+      const moment = seen("[data-moment]")?.dataset["moment"];
+      if (moment) out.moment = moment;
+      if (seen("[data-race-lanes]")) out.lanes = true;
+      if (name === "reveal" && !out.lanes) {
+        const card = seen("[data-reveal-card]");
+        const content = seen(".answer-reveal-content");
+        if (card?.childElementCount && !card.querySelector("[data-reveal-waiting]") &&
+            content && Number(getComputedStyle(content).opacity) >= 0.99 && !seen("[data-reveal-held]") && !moment) out.readable = true;
+      }
+      const digit = seen(".intro-countdown-number")?.textContent;
+      if (digit) out.digit = digit;
+    }
     const stage = seen("[data-game-stage]");
     if (stage) {
       out.held = stage.hasAttribute("data-board-held") ? stage.getAttribute("data-board-held") || "yes" : undefined;

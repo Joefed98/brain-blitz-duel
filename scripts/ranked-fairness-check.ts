@@ -18,6 +18,7 @@
  */
 import { installServerFnPlugin, postgresBin, SERVICE_KEY, ANON_KEY, callServerFn as call, startLocalDb, startRestServer, userToken, type LocalDb, type RestServer } from "./server-fn-harness";
 import { phoneToken, ratedPhones } from "./rated-phones";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { roomTimeoutMs } from "../src/lib/duel/roomClose";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
@@ -235,11 +236,12 @@ async function matches(db: LocalDb): Promise<void> {
       await submit(m.room, m.a, tempo.answer, 0);
       check(scoreOf(m.room, 1, 1) <= 0, `early: a whole run kept in the first second is no run (${scoreOf(m.room, 1, 1)})`);
     }
-    // Honest: a crash 16 s in ends the run there, and counts the moment it lands.
+    // Honest: a crash early on ends the run there, and counts the moment it lands. (Flail since 31 Dec 2026, Swerve before: a crash in
+    // Swerve's race, swerveRev 6, no longer ends the run.)
     {
-      const swerve = dealOf("swerve")!.puzzle;
-      const crash = honestRun(swerve, () => null, []).at(-1)!;
-      const m = await begin(["swerve", "maze", "tower"]);
+      const flail = dealOf("flail")!.puzzle;
+      const crash = honestRun(flail, () => null, []).at(-1)!;
+      const m = await begin(["flail", "maze", "tower"]);
       at(m.room, (crash.tick * 1000) / 60 + 150);
       const sent = await submit(m.room, m.a, crash.answer, 0);
       check(sent.ok && stored(m.room) && crash.tick < 2_000, `early: a crash ${Math.round(crash.tick / 60)} s in counts at once (${JSON.stringify(sent)})`);
@@ -329,16 +331,20 @@ async function matches(db: LocalDb): Promise<void> {
       const outcome = await settle(m, [m.a, m.b]);
       check(fast < 50_000 && outcome === "a", `tie: level on games and points, ${50_000 - fast} ms really saved still decides it (${outcome})`);
     }
-    // The same performance against the same run, live and recorded.
+    // The same performance against the same run, live and recorded. On roster games (rankedRoster.ts): a run holding Tempo or
+    // Polypotions is no opponent since 1 Jan 2027.
+    const [RUN, THEN] = ["pinball", "unblock"] as const;
+    const [run, then] = [dealOf(RUN)!, dealOf(THEN)!];
+    const [thenMs, over] = [puzzleTimeLimitMs(then.puzzle), puzzleTimeLimitMs(run.puzzle) - 3_000];
     for (const [label, mine, theirs, src] of [
       ["the same play", 0, 4_400, "rated"],
       ["an earlier 200", 0, 0, "old"],
     ] as const) {
       q("DELETE FROM public.mm_runs");
-      const live = await begin(["beat", SECOND, SECOND], src === "old");
-      await playRound(live.room, 1, [live.a, live.b], [[live.a, beatRun.answer, landed, mine], [live.b, beatRun.answer, landed, theirs]]);
-      await playRound(live.room, 2, [live.a, live.b], [[live.a, second.answer, 50_000, secondMs - 50_000], [live.b, "", secondMs, 0]]);
-      await playRound(live.room, 3, [live.a, live.b], [[live.a, "", secondMs, 0], [live.b, second.answer, 50_000, secondMs - 50_000]]);
+      const live = await begin([RUN, THEN, THEN], src === "old");
+      await playRound(live.room, 1, [live.a, live.b], [[live.a, run.answer, over, mine], [live.b, run.answer, over, theirs]]);
+      await playRound(live.room, 2, [live.a, live.b], [[live.a, then.answer, 50_000, thenMs - 50_000], [live.b, "", thenMs, 0]]);
+      await playRound(live.room, 3, [live.a, live.b], [[live.a, "", thenMs, 0], [live.b, then.answer, 50_000, thenMs - 50_000]]);
       await settle(live, [live.a, live.b]);
       q(`DELETE FROM public.mm_runs WHERE match_id = '${live.id}' AND owner_id <> '${live.b}'`);
       const me = player();
@@ -348,9 +354,9 @@ async function matches(db: LocalDb): Promise<void> {
       if (!check(met.state === "found" && met.match.kind === "recorded", `tie: ${label}: the run is met (${met.state})`) || met.state !== "found") continue;
       const m = { id: met.match.matchId as string, room: met.match.roomId as string };
       age(m.id);
-      await playRound(m.room, 1, [me], [[me, beatRun.answer, landed, mine]]);
-      await playRound(m.room, 2, [me], [[me, second.answer, 50_000, secondMs - 50_000]]);
-      await playRound(m.room, 3, [me], [[me, "", secondMs, 0]]);
+      await playRound(m.room, 1, [me], [[me, run.answer, over, mine]]);
+      await playRound(m.room, 2, [me], [[me, then.answer, 50_000, thenMs - 50_000]]);
+      await playRound(m.room, 3, [me], [[me, "", thenMs, 0]]);
       const outcome = await settle(m, [me]);
       check(outcome === "draw", `tie: ${label} against a recorded run dealt ${src === "old" ? "before" : "with"} the rule is a draw, as it is live (${outcome})`);
       const facts = JSON.parse(q(`SELECT jsonb_agg(g->'extra' ? 'placeFact') FROM public.mm_matches, jsonb_array_elements(recorded_games->'games') g WHERE id = '${m.id}'`)) as boolean[];
@@ -428,13 +434,14 @@ async function matches(db: LocalDb): Promise<void> {
       const window = gradeOf(p, line([[limit - 22_500, words]]), limit, 0, []);
       check(early.old.score > end.old.score && early.now.score === window.old.score, `history: ${type}: words first seen at the buzzer aren't dated at the start (${early.now.score}; ${early.old.score} today, ${end.old.score} at the buzzer)`);
     }
-    // Round Trip: every join dated at zero, first seen at 74 of 75 s.
+    // Round Trip: every join dated at zero, first seen a second before the buzzer (74 of 75 s until the level pace, 2 Jan 2027).
     {
       const p = dealt("roundtrip");
       const sent = perfectAnswer(p)!;
       const zero = sent.replace(/@\d+/g, "@0");
-      const r = gradeOf(p, zero, 74_000, 1_000, []);
-      check((placeFactOf(r.now.extra)?.at ?? 0) >= 50_000 && r.now.score < r.old.score, `history: roundtrip: joins first seen at 74 s aren't placed at 0 (${placeFactOf(r.now.extra)?.at} ms, ${r.now.score}; ${r.old.score} today)`);
+      const limit = puzzleTimeLimitMs(p);
+      const r = gradeOf(p, zero, limit - 1_000, 1_000, []);
+      check((placeFactOf(r.now.extra)?.at ?? 0) >= limit - 25_000 && r.now.score < r.old.score, `history: roundtrip: joins first seen at ${limit / 1000 - 1} s aren't placed at 0 (${placeFactOf(r.now.extra)?.at} ms, ${r.now.score}; ${r.old.score} today)`);
       const last = Number(sent.split("@").at(-1));
       const live = gradeOf(p, sent, last + 200, 75_000 - last, [{ atMs: 300, answer: sent.split(",").slice(0, 1).join(",") }]);
       check(live.now.score === live.old.score, `history: roundtrip: a loop drawn in view grades as today (${live.now.score} v ${live.old.score})`);
@@ -614,7 +621,9 @@ async function matches(db: LocalDb): Promise<void> {
       const { size } = logicDec22Entry(base, "normal", 0);
       return Array.from({ length: size }, (_, i) => logicDec22Entry(base, "normal", i).puzzle);
     };
-    const mosaics = all("nonogram");
+    // 2 Jan 2027: rooms deal Mosaic from a few thousand pictures; the 16 before it are a bank small enough to meet whole.
+    const before = <T,>(fn: () => T): T => withDealOptions({ pins: ["preLevelPace"] }, fn);
+    const mosaics = before(() => all("nonogram"));
     const pictures = new Set(mosaics.map((p) => (p as { picture?: string }).picture));
     check(mosaics.length > pictures.size && new Set(keys(mosaics)).size === pictures.size, `seen: a mirrored Mosaic is the same picture (${mosaics.length} ways, ${pictures.size} pictures, ${new Set(keys(mosaics)).size} boards)`);
 
@@ -636,7 +645,7 @@ async function matches(db: LocalDb): Promise<void> {
     practised(c, mosaics);
     const seen = await seenContent(admin, [c], ["nonogram"]);
     const oldest = [...seen].sort((x, y) => y[1] - x[1])[0]![0];
-    const draws = Array.from({ length: 8 }, (_, i) => unseenRounds([mosaics[i]!], seen, 77 + i, (t, s) => dealOne(t, { bankSeed: s }))[0]!);
+    const draws = Array.from({ length: 8 }, (_, i) => unseenRounds([mosaics[i]!], seen, 77 + i, (t, s) => before(() => dealOne(t, { bankSeed: s })))[0]!);
     check(seen.size === pictures.size && draws.filter((p) => contentKey(p) === oldest).length >= 6, `seen: with every picture met, the one met longest ago comes back (${draws.map((p) => (p as { picture?: string }).picture).join()})`);
 
     // Every mode counts: a room they sat in, Play again's game before it, and a Daily.
@@ -654,7 +663,7 @@ async function matches(db: LocalDb): Promise<void> {
 
     // A recorded opponent: of two runs, a player is given the one on boards they have not met.
     q("DELETE FROM public.mm_runs");
-    const runs = [await begin(["maze", "tubes", "tubes"]), await begin(["tilegrid", "spotdiff", "spotdiff"])];
+    const runs = [await begin(["maze", "unblock", "unblock"]), await begin(["pairmatch", "commonground", "commonground"])];
     for (const r of runs) {
       for (const round of [1, 2, 3]) await playRound(r.room, round, [r.a, r.b], [[r.a, "", 60_000, 0], [r.b, "", 60_000, 0]]);
       await settle(r, [r.a, r.b]);
@@ -668,7 +677,7 @@ async function matches(db: LocalDb): Promise<void> {
       q(`UPDATE public.mm_queue SET joined_at = joined_at - interval '9 seconds' WHERE user_id = '${me}'`);
       const met = await call(fns.ratedQueuePollFn, {}, userToken(me));
       const first = met.state === "found" ? heldOf(met.match.roomId as string)[0]!.type : met.state;
-      check(first === (i === 0 ? "tilegrid" : "maze"), `seen: a player who has met one run's boards is given the other run (${first})`);
+      check(first === (i === 0 ? "pairmatch" : "maze"), `seen: a player who has met one run's boards is given the other run (${first})`);
     }
   });
 }

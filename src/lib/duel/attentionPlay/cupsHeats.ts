@@ -6,6 +6,7 @@
  * moment the cups stop. The numbers a stored run is played on are copied into it (`play.heat`). Pure, shared.
  */
 import type { Level } from "@/lib/levels/levels";
+import { levelPaceLive } from "../levelPace";
 
 export const CUPS_REV_HEATS = 3;
 
@@ -46,6 +47,8 @@ export interface CupsHeatLevel {
   /** From this heat (0-based) on, this many moves are two pairs at once (null: never). */
   doublesFrom: number | null;
   doubles: number;
+  /** The pick window, ms (absent: CUPS_HEAT's): only where the swaps leave the heat room for it. */
+  pickMs?: number;
 }
 
 /** All Trial. Guessing every heat finishes less than once in 1,000 runs at every level (puzzles-a-check). */
@@ -56,22 +59,33 @@ export const CUPS_HEAT_LEVELS: Readonly<Record<Level, CupsHeatLevel>> = {
   expert: { cups: [3, 4, 4, 4, 5, 5, 5, 5], moves: [9, 17], fakes: 6, fakesFrom: 1, doublesFrom: 2, doubles: 4 },
 };
 
+/** The level pace's heats (levelPace.ts, `paceRev` 1, 2 Jan 2027): a newcomer can follow Easy; Hard and Expert move a little less. */
+export const CUPS_PACE_LEVELS: Readonly<Record<Level, CupsHeatLevel>> = {
+  easy: { cups: [3, 3, 3, 3, 3, 3, 4, 4], moves: [2, 4], fakes: 0, fakesFrom: 3, doublesFrom: null, doubles: 0, pickMs: 3_200 },
+  normal: { ...CUPS_HEAT_LEVELS.normal, moves: [4, 8] },
+  hard: { ...CUPS_HEAT_LEVELS.hard, moves: [5, 11], fakes: 3 },
+  expert: { ...CUPS_HEAT_LEVELS.expert, moves: [9, 16] },
+};
+
+/** The heats dealt now. */
+export const cupsHeatLevels = (): Readonly<Record<Level, CupsHeatLevel>> => (levelPaceLive() ? CUPS_PACE_LEVELS : CUPS_HEAT_LEVELS);
+
 const nth = (n: number) => (n === 3 ? "3rd" : `${n}th`);
 const joins = (l: CupsHeatLevel) => {
   const at = [4, 5].map((n) => [n, l.cups.indexOf(n) + 1] as const).filter(([, heat]) => heat > 0);
   return at.map(([n, heat], i) => (i === 0 ? `a ${nth(n)} cup from heat ${heat}` : `a ${nth(n)} from ${heat}`)).join(" and ");
 };
-const fakesSaid = (l: CupsHeatLevel) => (l.fakes === 1 ? "one fake" : `${l.fakes} fakes`);
+const fakesSaid = (l: CupsHeatLevel) => (l.fakes === 0 ? "no fakes" : l.fakes === 1 ? "one fake" : `${l.fakes} fakes`);
 
 /** "6 to 13 swaps, a 4th cup from heat 4 and a 5th from 7, two pairs at once from heat 5, 3 fakes". */
 export function cupsHeatLine(level: Level): string {
-  const l = CUPS_HEAT_LEVELS[level];
+  const l = cupsHeatLevels()[level];
   return [`${l.moves[0]} to ${l.moves[1]} swaps`, joins(l), l.doublesFrom === null ? "" : `two pairs at once from heat ${l.doublesFrom + 1}`, fakesSaid(l)].filter(Boolean).join(", ");
 }
 
 /** One plain line a level, for the intro and the "?" help (levelAbout.ts). */
 export const CUPS_HEAT_ABOUT = {
-  easy: `Eight heats, fewer and slower swaps, one pair at a time, ${joins(CUPS_HEAT_LEVELS.easy)} and one fake.`,
+  easy: `Eight heats, fewer and slower swaps, one pair at a time, ${joins(CUPS_PACE_LEVELS.easy)}, no fakes and a little longer to pick.`,
   normal: `Eight heats, ${joins(CUPS_HEAT_LEVELS.normal)}, and two pairs swapping at once from heat 5.`,
   hard: "Eight heats, faster swaps, the extra cups sooner and two pairs at once from heat 4.",
   expert: "Eight heats, four cups from the second, the fastest swaps, two pairs at once from heat 3 and the most fakes.",

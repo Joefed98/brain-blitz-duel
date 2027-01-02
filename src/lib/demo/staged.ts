@@ -35,6 +35,8 @@ export interface StagedClip {
   caption: string;
   ms: number;
   touches: StagedTouch[];
+  /** Arcade: the other thumb's, for a game held with both (Hover). Only drawn: an arcade clip's inputs are its run's. */
+  second?: StagedTouch[];
   lights?: StagedLight[];
   /** Arcade: which of `runs`, and the sim tick the clip starts from (its state after that tick). */
   run?: number;
@@ -84,13 +86,16 @@ export function isStagedDemo(value: unknown): value is StagedDemoLog {
   return Boolean(v && v.staged === 1 && v.w > 0 && v.h > 0 && v.shell?.w > 0 && Array.isArray(v.clips) && v.clips.length > 0 && v.clips.every((c) => typeof c.caption === "string" && c.ms > 0 && Array.isArray(c.touches)));
 }
 
+const playStamps = (signature: string) => signature.split(" ").filter((s) => !s.startsWith("paceRev=")).join(" ");
+
 /**
  * A staged demo plays while its puzzle carries exactly the stamps this game deals today, on Normal: one rule for every
- * game. A new stamp stops it (the intro shows its still) until it is recorded again.
+ * game. A new stamp stops it (the intro shows its still) until it is recorded again. The level pace (`paceRev`, 2 Jan 2027)
+ * is the one stamp left out: it moves a level's clock and full-speed time, never how the game is played.
  */
 export function stagedDemoPlays(type: string, puzzle: unknown): boolean {
   const p = puzzle as { type?: unknown } | null;
-  return Boolean(p && p.type === type && levelOfPuzzle(p as never) === null && stampSignature(p as never) === dealtSignature(type));
+  return Boolean(p && p.type === type && levelOfPuzzle(p as never) === null && playStamps(stampSignature(p as never)) === playStamps(dealtSignature(type)));
 }
 
 export const stagedMs = (log: StagedDemoLog): number => log.clips.reduce((sum, c) => sum + c.ms, 0);

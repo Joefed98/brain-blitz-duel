@@ -12,7 +12,7 @@ import { useAccount } from "@/lib/account/accountApi";
 import { RATED_PLAY_FOR_EVERYONE } from "@/config/ratedConfig";
 import { checkOverride } from "@/lib/checkOverride";
 
-import { ratedBackend, setRatedBackend, type RatedBackend, type RatedStatus } from "./backend";
+import { ratedBackend, setRatedBackend, type RatedBackend, type RatedMatch, type RatedStatus } from "./backend";
 
 /**
  * Checks only: a stand-in backend handed to the page (a browser check sets `window.__DUELZ_RATED_BACKEND__` before
@@ -31,8 +31,12 @@ let whoFor: string | null = null;
 let loading: Promise<RatedStatus | null> | null = null;
 const listeners = new Set<(s: RatedStatus | null) => void>();
 
+/** Whose answer is in (also one that says rated play isn't open): until then the phone is still asking. */
+let answeredFor: string | null = null;
+
 function publish(next: RatedStatus | null): RatedStatus | null {
   current = next;
+  answeredFor = whoFor;
   for (const fn of listeners) fn(next);
   return next;
 }
@@ -45,6 +49,26 @@ export async function backendNow(): Promise<RatedBackend | null> {
     return page;
   }
   return ratedBackend();
+}
+
+const matches = new Map<string, RatedMatch>();
+/**
+ * A match this phone has read already. The match header is put up again after every round: it starts from this, as waiting
+ * for the same answer each time drew it late and pushed the round's result down (2 Jan 2027).
+ */
+export const matchSeen = (matchId: string): RatedMatch | null => matches.get(matchId) ?? null;
+
+/** A match the phone has been told about another way (the search that found it). */
+export function noteMatch(match: RatedMatch): void {
+  matches.set(match.id, match);
+}
+
+/** Reads a match (null: no backend, or a failed call; what was read before stands). */
+export async function readRatedMatch(matchId: string): Promise<RatedMatch | null> {
+  const backend = await backendNow();
+  const match = backend ? await backend.match(matchId).catch(() => null) : null;
+  if (match) matches.set(matchId, match);
+  return match ?? matchSeen(matchId);
 }
 
 /** Reads the status again (after a match, or when the account changes). */
@@ -65,8 +89,17 @@ export function refreshRated(): Promise<RatedStatus | null> {
 /** Checks only: forget the shared status (between mounts). */
 export function resetRated(): void {
   current = null;
+  answeredFor = null;
   whoFor = null;
   loading = null;
+  matches.clear();
+}
+
+/** Whose answer it is. Only a string id names the player (anything else reads as unknown, never converted to text). */
+function whoIs(account: ReturnType<typeof useAccount>): string | null {
+  const raw: unknown = "userId" in account ? account.userId : null;
+  const id = typeof raw === "string" ? raw : "";
+  return account.kind === "account" ? id : account.kind === "guest" ? `guest:${id}` : null;
 }
 
 /**
@@ -77,10 +110,7 @@ export function resetRated(): void {
 export function useRatedStatus(): RatedStatus | null {
   const account = useAccount();
   const known = account.kind === "account" || account.kind === "guest";
-  // Only a string id names the player (anything else reads as unknown, never converted to text).
-  const raw: unknown = "userId" in account ? account.userId : null;
-  const id = typeof raw === "string" ? raw : "";
-  const who = account.kind === "account" ? id : account.kind === "guest" ? `guest:${id}` : null;
+  const who = whoIs(account);
   const [state, setState] = useState<RatedStatus | null>(known ? current : null);
   useEffect(() => {
     if (!known) {
@@ -100,6 +130,23 @@ export function useRatedStatus(): RatedStatus | null {
     };
   }, [known, who]);
   return known ? state : null;
+}
+
+/** True until the server has said whether rated play is open to this player (useKeptRoom: a place is kept for its panels). */
+export function useRatedAsking(): boolean {
+  const account = useAccount();
+  const [, seen] = useState(0);
+  useEffect(() => {
+    const fn = () => seen((n) => n + 1);
+    listeners.add(fn);
+    fn();
+    return () => {
+      listeners.delete(fn);
+    };
+  }, []);
+  if (account.kind === "unknown") return true;
+  if (account.kind === "incomplete") return false;
+  return answeredFor !== whoIs(account);
 }
 
 /**

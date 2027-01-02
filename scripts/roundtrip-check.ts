@@ -21,6 +21,7 @@
  *   bun scripts/roundtrip-check.ts            (~5 s)
  *   CHECKS_FULL=1 bun scripts/roundtrip-check.ts
  */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import {
   ROUND_TRIP_LEVELS,
   ROUND_TRIP_LEVEL_RULES,
@@ -47,6 +48,9 @@ import {
   type RoundTripEvent,
   type RoundTripPuzzleData,
 } from "../src/lib/duel/roundTrip";
+
+// The level pace (2 Jan 2027) has its own check (level-pace-check); this one keeps reading the deals it was written for.
+setDealPin("preLevelPace", true);
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 let passed = 0;

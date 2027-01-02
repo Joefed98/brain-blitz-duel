@@ -1,7 +1,7 @@
 import { FitText } from "@/components/app/FitText";
 import { useGameKeys } from "@/lib/desktop";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AcceptedWordChip } from "./AcceptedWordChip";
 import { HudPills, type HudPillItem } from "./HudPills";
@@ -14,7 +14,7 @@ import { FinishWordWall, useFamilyFinish } from "./familyFinish";
 import { comboWindow, effectCue, flyFrom, stagger, stepCue, wordFx } from "./wordFx";
 import { cueHasFile } from "@/lib/sound";
 import { scoreWordsmith, WORDSMITH_REV_DEPTH, WORDSMITH_V3_PANGRAM_BONUS } from "@/lib/duel/scoring";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "./wordBoardFinish";
@@ -79,13 +79,16 @@ export function WordsmithPuzzle({
 }: WordsmithPuzzleProps) {
   const column = useGameColumnLayout();
   const letters = puzzle.letters;
-  const [order, setOrder] = useState(() => letters.map((_, i) => i));
-  const [selectedTiles, setSelectedTiles] = useState<number[]>([]);
+  const [order, setOrder] = useShownState(stateKey, "order", () => letters.map((_, i) => i));
+  const [selectedTiles, setSelectedTiles] = useShownState<number[]>(stateKey, "selectedTiles", []);
   const [found, setFound] = useStageState<Found[]>(stateKey, "wordsmithFound", () => []);
-  const [message, setMessage] = useState<string | null>(null);
-  const [acceptedWord, setAcceptedWord] = useState<string | null>(null);
+  const [message, setMessage] = useShownState<string | null>(stateKey, "message", null);
+  const [acceptedWord, setAcceptedWord] = useShownState<string | null>(stateKey, "acceptedWord", null);
   const [shake, setShake] = useState(0);
   const [busy, setBusy] = useState(false);
+  /** The server has the last word; `ahead` once a letter of the next has been tapped, which the answer then leaves alone. */
+  const checking = useRef(false);
+  const ahead = useRef(false);
   const [listOpen, setListOpen] = useState(false);
   const [runEnded, setRunEnded] = useState(false);
   const ringRef = useRef<HTMLDivElement | null>(null);
@@ -115,12 +118,14 @@ export function WordsmithPuzzle({
   // The Word redesign's Charge (wordsmithRev 7): the outer letters' charges, replayed from the words in the order played
   // (found is newest first). The server replays the same list with the same rule (wordRedesign.ts nucleusSpend).
   const chargeOn = (puzzle.wordsmithRev ?? 0) >= WORDSMITH_REV_CHARGE;
-  const played = chargeOn ? [...found].reverse().map((entry) => entry.word) : found.map((entry) => entry.word);
-  const charge = chargeOn ? nucleusAfter(letters, played) : null;
+  // Clock ticks change the deadline display, not the submitted words. Keep
+  // the replay and the orbit stable until the player actually changes them.
+  const played = useMemo(() => (chargeOn ? [...found].reverse() : found).map((entry) => entry.word), [found, chargeOn]);
+  const charge = useMemo(() => chargeOn ? nucleusAfter(letters, played) : null, [chargeOn, letters, played]);
   const playedRef = useRef<string[]>(played);
   // wordsmithRev 8 (wordPlay/nucleus.ts): a target that ends the run, and the outer uses paid on the way.
   const play = usesWordPlay(puzzle, "wordsmith");
-  const run = play ? runNucleus(puzzle, played) : null;
+  const run = useMemo(() => play ? runNucleus(puzzle, played) : null, [play, puzzle, played]);
   const price = play && charge && word.length >= wordsmithMinLength(puzzle) && word.includes(letters[WORDSMITH_CENTRE_INDEX] ?? "") ? nucleusPrice(puzzle, charge, word) : null;
   // Nothing on the ring can still be made (the live check says so): the run may be banked.
   const [stuck, setStuck] = useStageState<boolean>(stateKey, "wordsmithStuck", () => false);
@@ -178,7 +183,7 @@ export function WordsmithPuzzle({
   }, [locked, now, phaseStartedAt, lockIn, puzzle.timeLimitMs]);
 
   const trySubmit = async (indices = selectedRef.current) => {
-    if (closed.current || busy) return;
+    if (closed.current || checking.current) return;
     const candidate = indices.map((index) => letters[index] ?? "").join("").trim().toUpperCase();
     if (candidate.length < wordsmithMinLength(puzzle)) {
       setMessage(`${wordsmithMinLength(puzzle)} letters or more`);
@@ -187,10 +192,13 @@ export function WordsmithPuzzle({
       return;
     }
     if (!checkWord) return;
+    checking.current = true;
+    ahead.current = false;
     setBusy(true);
     const before = charge;
     const verdict = await checkWord(candidate, playedRef.current).catch(() => null);
     if (closed.current) return;
+    checking.current = false;
     setBusy(false);
     if (!verdict) {
       setMessage("Try again");
@@ -201,8 +209,10 @@ export function WordsmithPuzzle({
       foundRef.current = next;
       setFound(next);
       if (play && verdict.stuck) setStuck(true);
-      selectedRef.current = [];
-      setSelectedTiles([]);
+      if (!ahead.current) {
+        selectedRef.current = [];
+        setSelectedTiles([]);
+      }
       setMessage(null);
       setAcceptedWord(verdict.bonus ? `Bonus · ${verdict.word}` : verdict.word);
       rightMoveFlash(wordBoxRef.current);
@@ -253,15 +263,21 @@ export function WordsmithPuzzle({
         }
       }
     } else {
-      setMessage(play && verdict.reason === "Already found" ? "Already banked" : (verdict.reason ?? "Not a word"));
+      // The next word's letters are not covered by the last one's refusal: the shake and its sound say it.
+      if (!ahead.current) setMessage(play && verdict.reason === "Already found" ? "Already banked" : (verdict.reason ?? "Not a word"));
       setShake((n) => n + 1);
       if (verdict.reason === "Out of charge") wordFx("wrong", null, "wordsmith.empty");
       else wordFx("wrong", null, "wordsmith.invalid");
     }
   };
 
-  const tapTile = (index: number) => {
-    if (closed.current || busy) return;
+  const tapTile = useCallback((index: number) => {
+    if (closed.current) return;
+    // While the last word is being checked, a letter starts the next one.
+    if (checking.current && !ahead.current) {
+      ahead.current = true;
+      selectedRef.current = [];
+    }
     // A dark disc can still complete a free every-tile word. The live check enforces ordinary spending.
     setMessage(null);
     const adding = !selectedRef.current.includes(index);
@@ -269,18 +285,19 @@ export function WordsmithPuzzle({
     setSelectedTiles(selectedRef.current);
     // Stage 2: a letter rises out of the ring with a soft key click (the letter, never the disc's hit area).
     if (adding) wordFx("tap", ringRef.current?.querySelector(`[data-wordsmith-tile="${index}"] .wordsmith-ring-letter`), "wordsmith.letter");
-  };
+  }, []);
 
   // Desktop keys: typing a letter prefers the fullest unused matching tile, Backspace taps the last tile again
   // (taking it off), Esc clears, Enter enters the word.
   useGameKeys((kind, key, event) => {
     if (/^[a-z]$/.test(key)) {
-      if (kind === "down" && !closed.current && !busy) {
+      if (kind === "down" && !closed.current) {
         const letter = key.toUpperCase();
         // Match nucleusTilesFor: centre first, then fullest, with stable index ties.
+        const taken = checking.current && !ahead.current ? [] : selectedRef.current;
         const available = (i: number) => !charge ? 0 : i === WORDSMITH_CENTRE_INDEX ? Infinity : charge.charges[i] ?? 0;
         const index = letters.map((_, i) => i)
-          .filter((i) => letters[i]?.toUpperCase() === letter && !selectedRef.current.includes(i))
+          .filter((i) => letters[i]?.toUpperCase() === letter && !taken.includes(i))
           .sort((a, b) => available(b) - available(a))[0] ?? -1;
         if (index >= 0) tapTile(index);
       }
@@ -288,7 +305,7 @@ export function WordsmithPuzzle({
     }
     if (key === "Backspace") {
       const last = selectedRef.current[selectedRef.current.length - 1];
-      if (kind === "down" && last !== undefined) tapTile(last);
+      if (kind === "down" && last !== undefined && (!checking.current || ahead.current)) tapTile(last);
       return true;
     }
     if (key === "Escape") {
@@ -460,7 +477,7 @@ export function WordsmithPuzzle({
         ) : null}
         <div className="word-confirmation-board-space word-board-centre">
           <div ref={ringRef} className="word-confirmation-board">
-            <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || runEnded || busy} onTap={tapTile} {...(charge ? { charges: charge.charges } : {})} />
+            <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || runEnded} onTap={tapTile} {...(charge ? { charges: charge.charges } : {})} />
           </div>
           {wall && !figureShown ? (
             <FinishWordWall

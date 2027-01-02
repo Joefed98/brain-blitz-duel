@@ -52,6 +52,24 @@ export function useRoomCards(roomId: string | null | undefined, seatIds: readonl
   return cards;
 }
 
+/** How long a screen waits for the cards before it draws every seat on its room look. */
+export const ROOM_CARDS_WAIT_MS = 1500;
+
+/**
+ * True while the room's cards are on their way (2 Jan 2027, the fault hunt): Prepare to Duel drew two signed-in players as
+ * guests, "Save your progress to make a card", until the answer came. They stand blank instead, for a moment at most.
+ */
+export function useRoomCardsComing(roomId: string | null | undefined, cards: RoomCardsAnswer): boolean {
+  const coming = !!roomId && cards === NONE && !cache.has(roomId);
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!coming) return undefined;
+    const timer = window.setTimeout(() => setLate(true), ROOM_CARDS_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [coming]);
+  return coming && !late;
+}
+
 /** Checks only: forgets every room. */
 export function resetRoomCards(): void {
   cache.clear();

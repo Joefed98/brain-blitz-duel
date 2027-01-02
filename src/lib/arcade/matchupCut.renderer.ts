@@ -1241,6 +1241,24 @@ function drawGoals(ctx: Ctx, g: CutLayout, state: MatchupState, homeShown: numbe
     const left = state.goalLeft?.[i] ?? 0;
     ctx.globalAlpha = left || ended ? 1 : 0.4;
     drawCutGem(ctx, matchupKindOfColour(i), spot.x, goalY(g), spot.r);
+    const need = state.goalNeed?.[i];
+    if (need && !ended) {
+      const r = spot.r + 2 * g.u;
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 2 * g.u;
+      ctx.strokeStyle = "#604478";
+      ctx.beginPath();
+      ctx.arc(spot.x, goalY(g), r, 0, Math.PI * 2);
+      ctx.stroke();
+      if (left < need) {
+        ctx.strokeStyle = left ? "#FFE1A0" : "#69F6BF";
+        ctx.beginPath();
+        ctx.arc(spot.x, goalY(g), r, -Math.PI / 2, Math.PI * (1.5 - 2 * left / need));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     ctx.globalAlpha = 1;
     ctx.font = `800 ${Math.min(18 * g.u, g.goals.h * 0.26)}px ${FONT}`;
     ctx.fillStyle = left || ended ? "#FFFFFF" : "#6D5A8C";

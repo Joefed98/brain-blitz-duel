@@ -26,9 +26,11 @@ import {
   tfCubes,
   tfHoleSquares,
   tfNeat,
+  tfOutline,
   tightFitIsOver,
   tightFitWon,
-  TIGHT_FIT_LEVEL_SPECS,
+  tightFitSpec,
+  type TightFitRev,
   type TightFitCube,
   type TightFitLevel,
   type TightFitState,
@@ -68,8 +70,9 @@ const SHADOW = "2,14,12";
 /** The camera's distance and a cube's side, in units; a unit is 10 px at the crystal. */
 const DIST = 60;
 const CUBE = 5.8;
-/** The wall starts this far off. */
-const DEEP = 105;
+/** The cave runs on this far past where a wall comes into view; and a wall starts this far off, near enough for its hole to be read. */
+const FAR = 105;
+const DEEP = 92;
 /** The crystal's middle under the vanishing point, and the floor, in px at the crystal. */
 const DROP = 325;
 const FLOOR = DROP + 142;
@@ -109,7 +112,7 @@ function paintCave(c: CanvasRenderingContext2D, v: TightFitView, mood: Mood): vo
   c.fillStyle = "#03110f";
   c.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   const cave = gameSheet("tightfit/cave");
-  const far = scaleAt(DEEP + 45);
+  const far = scaleAt(FAR + 45);
   if (cave) {
     // The picture is 390 by 792 with its vanishing point 235 down.
     const k = Math.max((v.right - v.left) / TF_W, (v.y - v.top) / 235, (v.bottom - v.y) / 557);
@@ -349,6 +352,10 @@ interface WallLook {
   /** The hole's light: white hot as a rule, red after a crash. */
   hot: string;
   hotRgb: string;
+  /** The light that fills it, where that is not the cave's pale daylight. */
+  fill?: string;
+  /** The crystal is going through: nothing in the way of it. */
+  open?: boolean;
 }
 
 /** The wall's jade at the picture's corner: a little shade on it, then the cave's light from either side. */
@@ -408,6 +415,14 @@ function cutWall(rgb: string, hole: number): Painted | null {
   c.drawImage(lit, 0, 0);
   // The wall is 460 by 470, the hole's middle 230 across and 330 down it.
   c.setTransform(canvas.width / 460, 0, 0, canvas.height / 470, 0, 0);
+  // The jade goes dark round the hole, so the lit opening is the one bright thing on the wall.
+  c.globalCompositeOperation = "source-atop";
+  const dark = c.createRadialGradient(230, 330, 40, 230, 330, 250);
+  dark.addColorStop(0, "rgba(0,16,15,0.86)");
+  dark.addColorStop(0.45, "rgba(0,16,15,0.62)");
+  dark.addColorStop(1, "rgba(0,16,15,0.12)");
+  c.fillStyle = dark;
+  c.fillRect(0, 0, 460, 470);
   const at = (x: number, y: number): [number, number] => [230 + (x - w / 2) * side, 330 + (y - h / 2) * side];
   c.globalCompositeOperation = "source-over";
   c.strokeStyle = "rgba(1,20,18,0.8)";
@@ -462,8 +477,10 @@ function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFit
   ctx.beginPath();
   outline(front);
   ctx.clip();
-  // Shade in the hole while it is far off, so its shape stands clear of the cave's light behind it.
-  ctx.fillStyle = `rgba(0,14,13,${0.62 * clamp01(o.z / 30)})`;
+  // The opening is full of light, all of it and nothing but it: from far off its shape is read as a whole, not as a thin line, and
+  // near to it is what the amber crystal stands out against. Once the crystal is in it, the opening is clear.
+  const lit = o.open ? 0 : 1;
+  ctx.fillStyle = `rgba(${o.fill ?? "206,255,238"},${(0.6 + 0.32 * clamp01(o.z / 40)) * lit})`;
   ctx.fillRect(x0, y0, wide, high);
   for (const loop of tightFitHoleLoops(wall.hole))
     loop.forEach(([x, y], i) => {
@@ -478,6 +495,13 @@ function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFit
       ctx.closePath();
       ctx.fill();
     });
+  // Its squares, so it can be counted.
+  ctx.strokeStyle = `rgba(0,70,62,${0.5 * lit})`;
+  ctx.lineWidth = Math.max(0.8, 1.8 * k);
+  ctx.beginPath();
+  for (let n = 1; n < w; n++) ctx.moveTo(front.x(n), front.y(0)), ctx.lineTo(front.x(n), front.y(h));
+  for (let n = 1; n < h; n++) ctx.moveTo(front.x(0), front.y(n)), ctx.lineTo(front.x(w), front.y(n));
+  ctx.stroke();
   ctx.restore();
   // The jade, with the hole left out.
   const cut = cutWall(o.rgb, wall.hole);
@@ -759,7 +783,7 @@ function shield(ctx: CanvasRenderingContext2D, x: number, y: number, on: boolean
 }
 
 function drawTop(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitView): void {
-  const spec = TIGHT_FIT_LEVEL_SPECS[s.level];
+  const spec = tightFitSpec(s.level, s.rev);
   noteHud({ label: "Walls", value: `${s.passed} / ${s.walls.length}`, main: true, gold: s.passed === s.walls.length });
   noteHud({ label: "Shields", value: `${s.shields} / ${spec.shields}` });
   if (!hudInWorld()) return;
@@ -781,7 +805,7 @@ function drawTop(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitVie
 }
 
 function shout(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, colour: string, age: number, life: number): void {
-  const alpha = easeStep(age, 0, 0.12) * (1 - easeStep(age, life - 0.18, 0.18));
+  const alpha = easeStep(age, 0, 0.05) * (1 - easeStep(age, life - 0.18, 0.18));
   if (alpha <= 0) return;
   ctx.save();
   ctx.translate(x, y - 12 * easeStep(age, 0, life));
@@ -811,35 +835,96 @@ export interface TightFitDrawOptions {
 
 /** Units of cave gone by while a wall that has been met rushes past. */
 const PASS_RUN = 2 * BAY;
-/** How far off a wall starts: every wall comes at its level's one pace, so the longer look at a pair's first is a longer way. */
-const deepOf = (level: TightFitLevel, wall: TightFitWall): number => Math.min(130, (DEEP * tfArrive(level, wall)) / TIGHT_FIT_LEVEL_SPECS[level].arrive);
+/** How far off a wall starts: every wall comes at its level's one pace, so the longer look at a pair's first is a longer way (up to where its hole would be too small to read). */
+const deepOf = (level: TightFitLevel, wall: TightFitWall, rev: TightFitRev): number => Math.min(106, (DEEP * tfArrive(level, wall, rev)) / tightFitSpec(level, rev).arrive);
 /** Units of cave gone by before wall `i`. */
 function runTo(s: TightFitState, i: number): number {
   let run = 0;
-  for (let j = 0; j < i; j++) run += deepOf(s.level, s.walls[j]!) + PASS_RUN;
+  for (let j = 0; j < i; j++) run += deepOf(s.level, s.walls[j]!, s.rev) + PASS_RUN;
   return run;
 }
 
 /** The second hole of a pair, shown small over the wall in front: what the same crystal must fit next. */
+/** The hole's edge over the crystal in front of it, so its shape is never lost behind the one thing that has to fit it. */
+function drawHoleOver(ctx: CanvasRenderingContext2D, v: TightFitView, hole: number, z: number, alpha: number): void {
+  if (alpha <= 0) return;
+  const { w, h } = holeSize(hole);
+  const k = scaleAt(z);
+  const side = CUBE * 10 * k;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  for (const loop of tightFitHoleLoops(hole)) {
+    loop.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, v.x + (x - w / 2) * side, v.y + DROP * k + (y - h / 2) * side));
+    ctx.closePath();
+  }
+  ctx.strokeStyle = "rgba(0,52,46,0.85)";
+  ctx.lineWidth = 3.4 * k + 2.6;
+  ctx.stroke();
+  ctx.strokeStyle = "#f2fffa";
+  ctx.lineWidth = 2.2 * k + 0.8;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * What a crash hit: the squares of the crystal's front that had wall in front of them, burning red on it. A crystal still turning
+ * has no front to show.
+ */
+function drawClip(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFitWall, way: number, alpha: number): void {
+  if (alpha <= 0) return;
+  const front = tfOutline(wall.cubes, way);
+  const side = CUBE * 10;
+  const mine = holeSize(front);
+  const its = holeSize(wall.hole);
+  const cy = v.y + DROP;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(v.x - 230, cy - 330, 460, 470);
+  for (const loop of tightFitHoleLoops(wall.hole)) {
+    loop.forEach(([x, y], i) => (i ? ctx.lineTo(v.x + (x - its.w / 2) * side, cy + (y - its.h / 2) * side) : ctx.moveTo(v.x + (x - its.w / 2) * side, cy + (y - its.h / 2) * side)));
+    ctx.closePath();
+  }
+  ctx.clip("evenodd");
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  for (const { x, y } of tfHoleSquares(front)) ctx.rect(v.x + (x - mine.w / 2) * side + 1, cy + (y - mine.h / 2) * side + 1, side - 2, side - 2);
+  ctx.fillStyle = "rgba(255,52,48,0.82)";
+  ctx.fill();
+  ctx.strokeStyle = "#ffe0d6";
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** The walls in a row, up to the last one met, passed with no turn wasted. */
+function neatRun(s: TightFitState): number {
+  let n = 0;
+  while (n < s.done.length && tfNeat(s.walls, s.done, s.done.length - 1 - n)) n++;
+  return n;
+}
+
 function drawNext(ctx: CanvasRenderingContext2D, v: TightFitView, hole: number, alpha: number, late: number): void {
   if (alpha <= 0) return;
   const { w, h } = holeSize(hole);
-  const cell = 15;
-  const wide = 78;
-  const high = 82;
+  // As big as the room over the wall allows: this hole is half the puzzle.
+  const high = Math.max(82, Math.min(112, v.y - v.top - 46));
+  const cell = (high - 31) / 3.3;
+  const wide = cell * 3 + 34;
   ctx.save();
   // It leaves for its place in the wall as the first one arrives.
   ctx.translate(v.x, v.top + 36 + high / 2 + 14 * late);
   ctx.globalAlpha = alpha * (1 - late);
-  softGlow(ctx, 0, 0, 74, HOLE, 0.35);
+  softGlow(ctx, 0, 0, high, HOLE, 0.35);
   ctx.beginPath();
   ctx.roundRect(-wide / 2, -high / 2, wide, high, 12);
-  ctx.fillStyle = "rgba(2,24,22,0.9)";
+  ctx.fillStyle = "rgba(2,20,18,0.94)";
   ctx.fill();
   ctx.strokeStyle = "rgba(226,192,122,0.85)";
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  ctx.font = `800 12px ${HUD_PILL_FONT}`;
+  ctx.font = `800 13px ${HUD_PILL_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = GOLD;
@@ -883,11 +968,16 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
     return;
   }
   const wall = s.walls[s.i]!;
-  const total = tfArrive(s.level, wall) * TF_PACE;
-  const deep = deepOf(s.level, wall);
+  const total = tfArrive(s.level, wall, s.rev) * TF_PACE;
+  const deep = deepOf(s.level, wall, s.rev);
   const met = s.pause > 0 ? s.done.at(-1)! : null;
-  const long = met?.ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE;
-  const past = met ? long - s.pause : 0;
+  // Rev 2 takes what the wall waited for the last turn off the pause.
+  const whole = (met?.ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE) - (met?.waited ?? 0);
+  // The blow holds the picture still for a moment, then lets it go: longer for a crash, so what hit the wall can be seen.
+  const stop = opts.still ? 0 : met?.ok ? 3 : 9;
+  const since = met ? whole - s.pause : 0;
+  const long = whole - stop;
+  const past = Math.max(0, since - stop);
   const near = 1 - s.z / total;
   const age = (total - s.z) / TF_PACE;
   const run = runTo(s, s.i) + near * deep + (met ? PASS_RUN * (met.ok ? past / long : easeStep(past, 0, long)) : 0);
@@ -895,24 +985,25 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
   // A pair's crystal goes on through both walls as it stands.
   const on = wall.pair === 2;
   const stays = wall.pair === 1 && (met?.ok ?? false);
-  if (met && !met.ok && !opts.still) {
-    const k = Math.max(0, 1 - past / 16) * 5;
-    ctx.translate((scatter(past, 1) - 0.5) * 2 * k, (scatter(past, 2) - 0.5) * 2 * k);
+  if (met && !opts.still) {
+    const k = met.ok ? Math.max(0, 1 - since / 9) * 3 : Math.max(0, 1 - since / 22) * 9;
+    ctx.translate((scatter(since, 1) - 0.5) * 2 * k, (scatter(since, 2) - 0.5) * 2 * k);
   }
   drawCave(ctx, v, s.level);
   // The wall slows into view, keeps an even pace, and once met rushes by.
   const wz = met ? -past * (met.ok ? 2.3 : 0) : deep * (s.z / total);
-  const gone = met ? (met.ok ? 1 - easeStep(past, 6, 10) : 1 - easeStep(past, 26, 14)) : on ? 1 : clamp01(age / 14);
-  drawArches(ctx, v, run, rgb, 200, stays ? deepOf(s.level, s.walls[s.i + 1]!) : wz);
+  const gone = met ? (met.ok ? 1 - easeStep(past, 7, 5) : 1 - easeStep(past, 26, 14)) : on ? 1 : clamp01(age / 4); // quickly: a half-clear dark wall greyed the cave's bright mouth
+  drawArches(ctx, v, run, rgb, 200, stays ? deepOf(s.level, s.walls[s.i + 1]!, s.rev) : wz);
   if (stays) {
     // The second wall is there already, behind the first.
     const next = s.walls[s.i + 1]!;
-    const far = deepOf(s.level, next);
+    const far = deepOf(s.level, next, s.rev);
     drawWall(ctx, v, next, { z: far, alpha: easeStep(past, 0, 10), rgb, hot: "#ffffff", hotRgb: HOLE });
     drawArches(ctx, v, run, rgb, far, wz);
   }
   const look: WallLook = { z: wz, alpha: gone, rgb, hot: "#ffffff", hotRgb: HOLE };
-  if (met && !met.ok) Object.assign(look, { hot: "#ffd0c4", hotRgb: "255,74,58" });
+  if (met && !met.ok) Object.assign(look, { hot: "#ffd0c4", hotRgb: "255,74,58", fill: "120,30,26" });
+  if (met?.ok) look.open = true;
   if (!met) drawWall(ctx, v, wall, look);
   drawArches(ctx, v, run, rgb, wz, -100);
   if (!opts.still) drawStreaks(ctx, v, run, s.charge ? 1 : 0.45);
@@ -938,20 +1029,54 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
   if (met && !met.ok) {
     drawWall(ctx, v, wall, look);
     crystal();
+    if (!met.mid) drawClip(ctx, v, wall, met.way, gone * (0.72 + 0.28 * Math.cos(since * 0.7)));
+    if (since < 5 && !opts.still) {
+      ctx.fillStyle = `rgba(255,96,72,${0.34 * (1 - since / 5)})`;
+      ctx.fillRect(v.left - 12, v.top - 12, v.right - v.left + 24, v.bottom - v.top + 24);
+    }
     const k = 1 - easeStep(past, 0, 30);
-    softGlow(ctx, v.x, cy, 190, "255,240,192", 0.8 * k);
+    softGlow(ctx, v.x, cy, 190, "255,240,192", since < stop ? 0.16 : 0.5 * k);
     throwSparks(ctx, v.x, cy, { n: 44, r: 230, t: clamp01(past / 34), seed: s.i, colours: ["#fff0c8", "#ffc35a", "#ff8a4a"], width: 2.2, fall: 40 });
-    litRing(ctx, v.x, cy, 40 + 130 * easeStep(past, 0, 26), "255,138,90", k);
-    shout(ctx, met.mid ? "Too late" : "Crash", v.x, cy - 205, RED, past / 60, long / 60);
+    litRing(ctx, v.x, cy, 40 + 130 * easeStep(past, 0, 26), "255,138,90", since < stop ? 0 : k);
+    shout(ctx, met.mid ? "Still turning" : "Crash", v.x, cy - 205, RED, since / 60, whole / 60);
   } else {
     crystal();
+    if (!met) drawHoleOver(ctx, v, wall.hole, wz, 0.9 * gone);
     if (met) {
       drawWall(ctx, v, wall, look);
       const k = 1 - past / long;
-      const neat = tfNeat(s.walls, s.done, s.done.length - 1);
-      softGlow(ctx, v.x, cy, 170, neat ? "255,215,140" : HOLE, 0.7 * k);
+      const row = neatRun(s);
+      const neat = row > 0;
+      // Glass on stone: the whole edge of the hole flares as the crystal fills it, and sparks come off every corner.
+      const flare = 1 - easeStep(since, 0, 6);
+      if (flare > 0) {
+        const { w, h } = holeSize(wall.hole);
+        const on = (x: number, y: number): [number, number] => [v.x + (x - w / 2) * CUBE * 10, cy + (y - h / 2) * CUBE * 10];
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (const loop of tightFitHoleLoops(wall.hole)) {
+          loop.forEach(([x, y], i) => (i ? ctx.lineTo(...on(x, y)) : ctx.moveTo(...on(x, y))));
+          ctx.closePath();
+        }
+        for (const [wide, a] of [[14, 0.14], [7, 0.3], [3.4, 0.95]] as const) {
+          ctx.strokeStyle = `rgba(${neat ? "255,226,150" : "214,255,242"},${a * flare})`;
+          ctx.lineWidth = wide;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (!opts.still)
+        for (const loop of tightFitHoleLoops(wall.hole))
+          loop.forEach(([x, y], i) => {
+            const { w, h } = holeSize(wall.hole);
+            throwSparks(ctx, v.x + (x - w / 2) * CUBE * 10, cy + (y - h / 2) * CUBE * 10, { n: neat ? 9 : 5, r: neat ? 110 : 80, t: clamp01((since + 1) / 21), seed: s.i * 13 + i, colours: neat ? ["#fff6d8", "#ffd98a", "#ffc23a"] : ["#ffffff", "#c9fff0", "#7dffe0"], width: 2.4, fall: 26 });
+          });
+      softGlow(ctx, v.x, cy, 170, neat ? "255,196,90" : HOLE, 0.3 * k);
       litRing(ctx, v.x, cy, 70 + 130 * easeStep(past, 0, long), neat ? "255,206,122" : HOLE, 0.8 * k);
-      if (neat) shout(ctx, "Perfect", v.x, cy - 190, GOLD, past / 60, long / 60);
+      if (met.waited) shout(ctx, "Just in time", v.x, cy - 190, neat ? GOLD_BRIGHT : MINT, since / 60, whole / 60);
+      else if (neat) shout(ctx, row > 1 ? `Perfect ×${row}` : "Perfect", v.x, cy - 190, GOLD_BRIGHT, since / 60, whole / 60);
     }
   }
   if (s.charge && !met) softGlow(ctx, v.x, cy + 60, 180, rgb, 0.4);
@@ -1046,7 +1171,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitVie
   softGlow(ctx, v.x, y, 260, "255,154,74", 0.5);
   const r = Math.min(176, (v.right - v.left) * 0.45);
   litRing(ctx, v.x, y, r * easeStep(e, 0.15, 0.7), "255,206,150", 0.95);
-  throwSparks(ctx, v.x, y, { n: 80, r: 330, t: 0.6 * easeStep(e, 0.15, 1.9), seed: 21, colours: ["#ffffff", "#ffe8b0", "#d9c8ff"], width: 1.9 });
+  throwSparks(ctx, v.x, y, { n: 80, r: 330, t: 0.6 * easeStep(e, 0.15, 1.9), seed: 21, colours: ["#ffffff", "#ffe8b0", "#bff8e6"], width: 1.9 });
   const up = easeStep(e, 0, 0.9);
   drawCrystal(ctx, tfCubes(wall.cubes, way), { x: v.x, y: v.y + DROP + (y - v.y - DROP) * up, vx: v.x, vy: v.y + (y - 200 - v.y) * up, side: CUBE * (10 - 2.2 * up), lean: LEAN + 0.25 * up, spin: 0.62 * up + 0.12 * Math.sin(e * 0.9) * up });
   // Out of the tunnel into the light.

@@ -1,10 +1,52 @@
-# Curling (`curling`, `curlRev` 1 to 8; shown as Curl Champ)
+# Curling (`curling`, `curlRev` 1 to 9; shown as Curl Champ)
 
 The Sports group (30 Oct 2026). Eight stones in 120 s, a broadcast view from behind the thrower down the whole sheet
 (real proportions, perspective) to the far house; a top-down inset of the house (top right) shows exactly where every
 stone sits. Sim `src/lib/arcade/curling.ts` (1/4096 cm units), art `curling.renderer.ts`, stage `src/puzzles/curling.tsx`,
 plumbing `src/lib/duel/curling.ts` on the Sports kit.
 
+
+## Aim, push, sweep (curlRev 9, 30 Dec 2026)
+
+Joe, after playing it on his phone: jumpy, sometimes laggy, and not enough time to aim or to understand what the shot needs. Rooms deal
+curlRev 9 at every level; curlRev 8 and older rounds replay and score as before (`sports-feel-legacy-check`). The sheet, the reds, the
+four stones, the 200 and every point are curlRev 8's. The figures are the `CURL9_*` constants in `src/lib/arcade/curling.ts` and
+`PUSH9` in `src/lib/arcade/curlingGuide.ts`.
+
+**What was wrong, measured on curlRev 8.** The camera was cut 5.4 to 7 m in one frame each time a stone stopped or left play, and flew up
+to 1.7 m a frame (out and straight back on a push given up). Every centimetre of aim ran about 30 whole throws (2.5 ms, up to 19 ms, on
+the build machine). The clock ran while the stone did, about 7 s of each stone.
+
+- **Aim.** A drag anywhere on the ice moves a gold ghost stone the way the finger goes (three quarters as far, never jumping to it),
+  with the stone's curving way behind it. The broom and weight that stop there are worked out for the player (`curlCall`). A button
+  changes the curl; a sideways drag of the waiting stone changes the start.
+- **Push.** By how far the finger goes up, never how fast. The called weight is always the same 150 px, holds 7 px either side and ticks
+  as it is reached; a ring shows where the stone would stop. Under 26 px nothing is thrown, and the camera has not moved.
+- **Sweep.** Each stone crosses bands of frost, seeded, drawn on the ice and the same for everyone (`curlFrost`): 1 on Easy, 2 on Normal, 3
+  on Hard and Expert, slowing an unswept stone 25, 30, 35 and 45 % harder. A held finger sweeps, at once. In frost it wipes the frost away
+  exactly; on clean ice it carries the stone as curlRev 5's full meter does. A ring shows, live, where the stone stops with the broom up.
+  A draw left alone stops about 46, 113, 206 and 265 cm short.
+- **The line at the top** says what to do now, and the red to beat is ringed. It asks for a takeout only when a red sits on the button
+  itself: simulated hands do worse for knocking one that is further out.
+- **Time.** The 70 s run only while the player aims, from a second after the last stone stopped. A round that uses all of it lasts about
+  105 s (`pauseMs`).
+- **Camera.** Every change is an ease worked out from the state alone (`curlPose9`), so replays match; `sports-feel-check` holds it to 0.8 m
+  a tick. Stone on stone knocks the picture 5 cm for a quarter of a second. The red's ribbon shows only in its own turn.
+- Aids: Easy and Normal show the whole way, Hard a third, Expert none, nor its rail's house band nor the running ring.
+- Proved deal: `src/lib/duel/curlingDealV9.server.ts` (`bun scripts/sports-gameplay-deal.ts curling --set=feel`) on curlRev 8's plans, since a
+  throw with its frost swept leaves exactly the sheet it leaves on curlRev 8. Checks written for curlRev 8 pin `sportsPreFeel`.
+- Curl Champ in Live mode plays curlRev 8's sim (`CURLING_REV`), unchanged.
+
+Simulated hands (20 dealt sheets a level; the aim out by 16 cm for the weakest down to 1.5, the broom 40 ticks late down to 6, some stones
+left unswept; the push itself is taken as on its mark). Median, with the third lowest and third highest of the 20. A guide to the spread, not
+real players:
+
+| Level  | Weak         | Average       | Good          | Great         | Elite         |
+| ------ | ------------ | ------------- | ------------- | ------------- | ------------- |
+| Easy   | 136 (80–180) | 179 (115–194) | 194 (139–196) | 189 (152–195) | 192 (148–194) |
+| Normal | 49 (4–88)    | 89 (37–171)   | 152 (86–182)  | 161 (95–195)  | 176 (110–195) |
+| Hard   | 36 (1–94)    | 107 (49–142)  | 145 (102–191) | 143 (94–194)  | 151 (103–188) |
+| Expert | 46 (1–97)    | 101 (63–140)  | 130 (74–157)  | 134 (86–165)  | 136 (95–171)  |
 
 ## Four stones (curlRev 8, 26 Dec 2026)
 

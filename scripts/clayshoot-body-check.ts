@@ -16,7 +16,11 @@ import {
 import { rangeSizes } from "../src/lib/arcade/clayRange.renderer";
 import { clayProved, clayRoute, CLAY_PROVED_SEED } from "../src/lib/duel/clayDeal.server";
 import { PULL_AGREED_LEVELS } from "../src/lib/levels/speedLevels";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { CLAY_LEVELS, deal, deal14, follow, legacyRow, play } from "./clayshoot-rev14-lib";
+
+// The level pace (2 Jan 2027) deals its own clays, proved in clayshoot-agreed-check; this keeps proving the ones it was written for.
+setDealPin("preLevelPace", true);
 
 let failed = 0, passed = 0;
 const ok = (condition: boolean, what: string) => {

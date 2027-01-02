@@ -80,8 +80,9 @@ import { SWING_V4_BANK } from "../src/lib/duel/swingBankV4.server";
 import { proveSwingSeedV4 } from "../src/lib/duel/swingProof.server";
 import { tiltCupReachable, tiltDealableX, tiltGameFor, tiltSeedCupsReachable, TILT_REV_BAND, TILT_REV_BIG } from "../src/lib/arcade/tilt";
 import { generateOrbit, generateSkyline, generateSwing, generateTilt, generateWavefront, pinOrbitPreFuel, pinPreRetro } from "../src/lib/duel/arcade.server";
-import { skylineGameFor, SKYLINE_REV_EXPAND, SKYLINE_REV_PAIRS, SKYLINE_REV_STD, SKYLINE_REV_TALL } from "../src/lib/arcade/skyline";
-import { SWING_REV_HERO } from "../src/lib/arcade/swingRace";
+import { SKYLINE_REV_THROW } from "../src/lib/arcade/skylineThrow";
+import { skylineGameFor, SKYLINE_REV_EXPAND, SKYLINE_REV_STD, SKYLINE_REV_TALL } from "../src/lib/arcade/skyline";
+import { SWING_REV_FOREST } from "../src/lib/arcade/grapplerRace";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { APP_FLAG_LOGO_URL } from "../src/lib/brand";
 import { PUZZLE_INSTRUCTIONS as INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -132,10 +133,11 @@ if (want("skyline")) {
   // stored rounds play, keeps the band play and curve (Tuning E's taller view only).
   // The arcade scoring standard (29 Oct 2026) moved them on to skylineRev 9 (skyline-standard-check covers it).
   // The scoring audit (Nov 2026): skylineRev 10, skylineRev 9's play with perfect drops counted (scoring-audit-arcade-check).
+  // Changed 1 Jan 2027 (routine consequence of skylineRev 16): rooms deal the thrown floor; before: === SKYLINE_REV_PAIRS.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal skylineRev 11 (lives).
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12).
   // Changed 25 Dec 2026 (Joe's standing rule): rooms deal skylineRev 15 (the planned pairs, 22 Dec 2026), and skylineRev 13 still deals under its own era's pin; before: generateSkyline().skylineRev === SKYLINE_REV_STD + 4 on the live deal.
-  ok(generateSkyline().skylineRev === SKYLINE_REV_PAIRS && withDealOptions({ pins: ["skylinePreGold"] }, () => generateSkyline()).skylineRev === SKYLINE_REV_STD + 4, "new High Rise rounds are dealt skylineRev 15 (the planned pairs); skylinePreGold deals skylineRev 13 (skylineRev 9's play with lives, the arcade scoring standard)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+  ok(generateSkyline().skylineRev === SKYLINE_REV_THROW && withDealOptions({ pins: ["skylinePreGold"] }, () => generateSkyline()).skylineRev === SKYLINE_REV_STD + 4, "new High Rise rounds are dealt skylineRev 16 (the thrown floor); skylinePreGold deals skylineRev 13 (skylineRev 9's play with lives, the arcade scoring standard)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
   ok(skylineGameFor(SKYLINE_REV_TALL).score === skylineGameFor(BAND_STAMPS.skyline![1]).score, "High Rise skylineRev 4 keeps the band play and curve (Tuning E's taller view only)");
   // Prompt R (23 Oct 2026): the manifest holds the new icon in three files (192, 512, maskable); the flag draws its
   // 512 px "any" icon (APP_FLAG_LOGO_URL), so the PWA icon and the flag are still one logo file.
@@ -372,7 +374,8 @@ if (want("swing")) {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
   // Changed 25 Dec 2026 (Joe's standing rule): rooms deal swingRev 22 (the race with the bigger Captain, 24 Dec 2026); before: playRevOf("swing", …) === SWING_REV_TUNED + 13.
-  ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_HERO, "new Grappler rounds are stamped swingRev 22 (the race, after swingRev 6, 7, 8, 9, 13 to 19 and 21)");
+  // Changed 2 Jan 2027 (routine consequence of swingRev 24, the race through the forest). Was: SWING_REV_FLOW, 23.
+  ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_FOREST, "new Grappler rounds are stamped swingRev 24 (the forest race, after swingRev 6, 7, 8, 9, 13 to 19 and 21 to 23)");
   ok(puzzleUsesBands({ type: "swing", swingRev: SWING_REV_TUNED }) && puzzleUsesBands({ type: "swing", swingRev: SWING_REV_BAND }), "swingRev 5 and 6 both score on the band curve");
   ok(SWING_CHASE_PACE === 4 * FP, "the chasing dragon keeps its pace (4 px a tick)");
   ok(SWING_ROCK_WARN === 60 && SWING_ROCK_WARN_V6 === 120, "stalactites crumble for 2 s on rev 6 (1 s before)");

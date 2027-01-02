@@ -7,7 +7,9 @@ import { rngBelow, seededRng, wordGameSeed } from "../wordSeed.server";
 import type { PlayInput } from "./grade.server";
 import { PLAY_SCORE, playFinish, playSpeed, playUnfinished } from "./score";
 import { WORD_PLAY_STAMPS } from "./stamps";
-import { THIEF_PLAY, THIEF_PLAY_LOCK_MS, thiefBestChain } from "./thief";
+import { levelPaceLive } from "../levelPace";
+import { THIEF_PACE_EXPERT } from "./thiefPaceBank.server";
+import { THIEF_PACE_GOAL, THIEF_PLAY, THIEF_PLAY_LOCK_MS, thiefBestChain } from "./thief";
 import { THIEF_PLAY_BANK } from "./thiefBank.server";
 
 export function thiefPuzzle(level: Level, letters: string): WordThiefPuzzleData {
@@ -30,6 +32,11 @@ export function thiefPuzzle(level: Level, letters: string): WordThiefPuzzleData 
 }
 
 export function dealThiefPlay(level: Level, seed: number | undefined): WordThiefPuzzleData {
+  if (levelPaceLive()) {
+    // Expert's higher goal is dealt on the feeds whose proof run passes it with every extra point (thief-pace-bank.ts).
+    const feeds = level === "expert" ? THIEF_PACE_EXPERT.map((i) => THIEF_PLAY_BANK.expert[i]!) : THIEF_PLAY_BANK[level];
+    return { ...thiefPuzzle(level, feeds[rngBelow(seededRng(wordGameSeed(`wordthief:play:${level}`, seed)), feeds.length)]!), goal: THIEF_PACE_GOAL[level] };
+  }
   const bank = THIEF_PLAY_BANK[level];
   return thiefPuzzle(level, bank[rngBelow(seededRng(wordGameSeed(`wordthief:play:${level}`, seed)), bank.length)]!);
 }

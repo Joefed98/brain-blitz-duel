@@ -5,13 +5,16 @@ import {
   OP_BUILD, OP_CHECKPOINT_INTERVAL, OP_COSTS, OP_HEARTS, OP_INPUT, OP_PATH_NAMES, OP_PATH_WHAT, OP_SEND, OP_SEND_COINS, OP_SPECIAL, OP_SPECIAL_NAMES,
   OP_TOWER_NAMES, OP_UPGRADE, OUTPOST_REV_CROSSING, opCanSend, opCanUpgrade, opCheckpoint, opDealOf, opMapKeyAt, type OpState,
 } from "@/lib/arcade/outpost";
-import { OP_BG, OP_STILL, drawOutpost, opNewView, opPadAt, opSetLiveView, opStill, outpostArtGame } from "@/lib/arcade/outpost.renderer";
+import { OP_BG, opNewView, opPadAt, opSetLiveView, outpostArtGame } from "@/lib/arcade/outpost.renderer";
 import { drawValleyRoundEnd, valleyMeadow, valleyTapCentres, VALLEY_FINISH_MS } from "@/lib/arcade/outpostValley.renderer";
 import { drawBoxDim } from "@/lib/arcade/strategyBoxDim";
 import { roundEndNow, roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
+import { replayValleysRun, vyLevelOf } from "@/lib/duel/outpostValleys";
+import { OUTPOST_REV_VALLEYS, VY_BASE, type VyState } from "@/lib/arcade/outpostValleys";
+import { drawVy, VY_STILL, vyStill } from "@/lib/arcade/outpostValleys.renderer";
 import { OUTPOST_TIME_MS, type OutpostPuzzleData } from "@/lib/duel/types";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { levelNote } from "@/lib/levels/levelNotes";
@@ -22,6 +25,7 @@ import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.rende
 
 import { OutpostBox, OUTPOST_BOX_PARTS } from "./outpostBox";
 import { OutpostTray } from "./outpostTray";
+import { ValleysStage } from "./outpostValleysStage";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** The world the pointer maps into (the stage fills its slot; the renderer draws at the canvas's own size). */
@@ -30,15 +34,15 @@ export const OP_WORLD_H = 471;
 /** A press on a tower held this long opens its two paths in the tray (the mockup's 0.3 s). */
 export const OP_HOLD_MS = 300;
 
-/** The intro still: a proved run a little way into wave 3 (outpostRev 2). */
+/** The intro still: a proved run in its fourth wave (outpostRev 3). */
 function IntroExample() {
-  const state = useMemo(() => opStill(OP_STILL.seed, "normal", OP_STILL.ticks, OUTPOST_REV_CROSSING), []);
+  const state = useMemo(() => vyStill(VY_STILL.seed, "normal", VY_STILL.ticks, VY_STILL.run), []);
   return (
     <CardStill
       width={OP_WORLD_W}
       height={OP_WORLD_H}
-      draw={(ctx, size) => drawOutpost(ctx, state, size, null)}
-      caption="Tap a socket and pick a tower; tap a glowing tower to fire its special; hold one to pick its upgrade."
+      draw={(ctx, size) => drawVy(ctx, state, size, null)}
+      caption="Each line is the way one kind will come. Tap a spot and pick a tower; raise the bridge to turn them or tip them in."
     />
   );
 }
@@ -170,7 +174,15 @@ function Band({ info, sel, onBuild, onPath, onSend }: {
   );
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+/** outpostRev 3 has a screen of its own (outpostValleysStage.tsx); the older stamps keep theirs. */
+function Stage(props: PuzzleStageProps) {
+  const { puzzle } = props;
+  if (puzzle.type === "outpost" && puzzle.outpostRev === OUTPOST_REV_VALLEYS)
+    return <ValleysStage key={puzzle.seed} seed={puzzle.seed} level={vyLevelOf(puzzle.level)} locked={props.locked} onSubmit={props.onSubmit} {...(props.onDraftAnswer ? { onDraftAnswer: props.onDraftAnswer } : {})} />;
+  return <CrossingStage {...props} />;
+}
+
+function CrossingStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: OutpostPuzzleData | null = puzzle.type === "outpost" ? puzzle : null;
   /** outpostRev 2: the December 2026 look (outpostValley.renderer.ts), the valley filling the slot with the tray on it. */
   const valley = data?.outpostRev === OUTPOST_REV_CROSSING;
@@ -248,6 +260,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeCanvasStage
+      fingers="next"
+      cancelPointer={() => {
+        down.current = null;
+        view.hold = null;
+      }}
       diagKey="outpost"
       label={`${gameDisplayName("outpost")}: tap a socket and pick a tower in the tray; tap a glowing tower to fire its special; hold a tower to pick its upgrade`}
       background={valley ? "#559430" : OP_BG} // design-lint-ignore: game art (the valley's grass)
@@ -365,8 +382,25 @@ export function outpostLine(r: { finished: boolean; held: number; waves: number;
   return `${r.finished ? "Outpost held" : "Outpost fell"} · ${r.held} of ${r.waves} waves · ${r.hearts} of 4 hearts`;
 }
 
+/** outpostRev 3: the waves held without a scratch, and the base's health. */
+export function valleysLine(r: { clean: number; health: number }): string {
+  return `${r.health > 0 ? "Outpost held" : "Outpost fell"} · ${r.clean} of 6 waves clean · ${r.health} of ${VY_BASE} health`;
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "outpost") return null;
+  if (puzzle.outpostRev === OUTPOST_REV_VALLEYS) {
+    const r = replayValleysRun(puzzle.seed, myAnswer ?? "", puzzle.level);
+    return (
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
+        <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{valleysLine(r)}</p>
+        {r.parts.map((part) => (
+          <p key={part.key} className="shrink-0 text-center font-mono text-sm text-foreground">{`${part.label}: ${part.detail}`}</p>
+        ))}
+        <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">{`${r.built} towers, ${r.upgrades} upgrades, bridge raised ${r.raises} times`}</p>
+      </div>
+    );
+  }
   const result = replayOutpostRun(puzzle.seed, myAnswer ?? "", puzzle.outpostRev, puzzle.level);
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
@@ -379,8 +413,11 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
-/** The box's signed line: the hearts left if the core stands, or the early waves held if it fell. Both are stored. */
+/** The box's signed line: what is left if the core stands, or how far it got if it fell. Every figure is stored. */
 function coreLine({ extra }: StoredRun): string | null {
+  const health = extra["health"], held = extra["held"];
+  if (typeof health === "number" && typeof held === "number")
+    return health >= VY_BASE ? "Not a scratch on the base." : health > 0 ? `Base held with ${health} health left.` : `Base lost. ${held || "No"} wave${held === 1 ? "" : "s"} held.`;
   const hearts = extra["hearts"], early = extra["earlyHeld"];
   if (typeof hearts !== "number" || typeof early !== "number") return null;
   if (hearts > 0) return hearts >= OP_HEARTS ? `All ${hearts} hearts intact.` : `${hearts} heart${hearts === 1 ? "" : "s"} intact.`;
@@ -394,12 +431,12 @@ export const outpostPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: OUTPOST_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "outpost", seed: 1, outpostRev: OUTPOST_REV_CROSSING }) satisfies OutpostPuzzleData,
+  generate: () => ({ type: "outpost", seed: VY_STILL.seed, outpostRev: OUTPOST_REV_VALLEYS }) satisfies OutpostPuzzleData,
   check: () => false,
   revealHeading: "Your defence",
-  roundEnd: arcadeRoundEnd<OpState>({
-    // The page's own reading: held while the core still stands, when the last raider is dealt with or time ends. An older deal keeps its own end.
-    outcome: (state) => (state.rev !== OUTPOST_REV_CROSSING ? null : state.hearts > 0 && state.ended !== 2 ? { result: "win" } : { result: "loss", cause: "core" }),
+  roundEnd: arcadeRoundEnd<OpState | VyState>({
+    // The page's own reading: held while the base still stands, when the last raider is dealt with or time ends. An older deal keeps its own end.
+    outcome: (state) => (state.rev === OUTPOST_REV_VALLEYS ? ((state as VyState).hp > 0 ? { result: "win" } : { result: "loss", cause: "core" }) : state.rev !== OUTPOST_REV_CROSSING ? null : (state as OpState).hearts > 0 && state.ended !== 2 ? { result: "win" } : { result: "loss", cause: "core" }),
     finishMs: VALLEY_FINISH_MS,
     line: coreLine,
     Box: OutpostBox,

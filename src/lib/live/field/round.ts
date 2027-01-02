@@ -28,6 +28,10 @@ export function liveFieldOf(puzzle: PuzzleData | null | undefined): LiveFieldSta
   return s && typeof s.id === "string" && typeof s.rev === "number" ? { id: s.id, rev: s.rev, ...liveRulesOf(s) } : null;
 }
 
+/** A live round that is played to a winner whichever round it is: level at time, and the next point wins (2 Jan 2027, docs/rated/live-ranked.md). Stamped on the games live Ranked deals. */
+export const playedToWin = <T extends PuzzleData>(puzzle: T): T => (liveFieldOf(puzzle) ? { ...puzzle, liveField: { ...(puzzle as unknown as { liveField: object }).liveField, toWin: 1 } } : puzzle);
+export const isPlayedToWin = (puzzle: PuzzleData): boolean => (puzzle as { liveField?: { toWin?: unknown } }).liveField?.toWin === 1;
+
 /** The longest a live round's phase can need: the wait, the count, the match, and two restarts. The settle ends it sooner. */
 export const liveRoundMs = (game: AnyFieldGame): number =>
   FIELD_WAIT_MS + FIELD_COUNTDOWN_MS + Math.ceil(((game.runTicks + game.delayTicks) * 1000) / 60) + 2 * (FIELD_AWAY_MS + FIELD_RESUME_MS);

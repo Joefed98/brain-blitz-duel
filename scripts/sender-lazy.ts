@@ -6,7 +6,7 @@
  *  - nudge: carries it as near its ship as the well goes, then lets go with an average hand's lag and timing.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_SHIP_R, SENDER_WELL_BOTTOM, SENDER_WELL_TOP, senderGameFor, type SenderState } from "../src/lib/arcade/sender";
+import { SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REV_FIRST, SENDER_SHIP_R, SENDER_WELL_BOTTOM, SENDER_WELL_TOP, senderGameFor, type SenderRev, type SenderState } from "../src/lib/arcade/sender";
 import type { Level } from "../src/lib/levels/levels";
 import { Human } from "./arcade-skill-bands/human";
 
@@ -17,8 +17,8 @@ export const SENDER_LAZY_MOST = 190;
 
 const U = 256;
 const clamp = (v: number, lo: number, hi: number) => Math.round(Math.max(lo, Math.min(hi, v)));
-export function senderLazyRun(seed: number, level: Level, play: SenderLazy): SenderState {
-  const game = senderGameFor(level);
+export function senderLazyRun(seed: number, level: Level, play: SenderLazy, rev: SenderRev = SENDER_REV_FIRST): SenderState {
+  const game = senderGameFor(level, rev);
   const human = new Human("sender", seed, "average");
   let s = game.init(seed);
   let release = 0;
@@ -60,4 +60,4 @@ export function senderLazyRun(seed: number, level: Level, play: SenderLazy): Sen
   return s;
 }
 /** The best any lazy play does on a seed. */
-export const senderLazyBest = (seed: number, level: Level): number => Math.max(...SENDER_LAZY.map((p) => senderGameFor(level).score(senderLazyRun(seed, level, p))));
+export const senderLazyBest = (seed: number, level: Level, rev: SenderRev = SENDER_REV_FIRST): number => Math.max(...SENDER_LAZY.map((p) => senderGameFor(level).score(senderLazyRun(seed, level, p, rev))));

@@ -10,7 +10,7 @@
  */
 import {
   type BufferGeometry, CanvasTexture, Color, ConeGeometry, CustomBlending, CustomToneMapping, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, FogExp2, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, type Material,
-  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshMatcapMaterial, MeshStandardMaterial, BackSide, BufferGeometry as Geometry, OctahedronGeometry, OneMinusSrcAlphaFactor, PlaneGeometry, PMREMGenerator, PointLight, RepeatWrapping,
+  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshMatcapMaterial, MeshStandardMaterial, BackSide, BufferGeometry as Geometry, OctahedronGeometry, OneMinusSrcAlphaFactor, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, RepeatWrapping,
   Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, SrcAlphaFactor, Texture, Vector3,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
@@ -23,19 +23,21 @@ import { VG_HOVER, vgHeading, vgPieceLayout, vgScenePt, vgStateLayout, type VgLa
 import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import type { ThreeHost } from "../host";
 import { loadProps, type PropSet } from "../loader";
+import { RivalGhost3d } from "../rivalGhost3d";
 import { foot3d } from "./actionFoot3d";
 import type { ThreeView } from "../view";
+import type { CameraMatrices } from "../projection";
 import { VERTIGOSTONE_3D_BOUNDS, VERTIGOSTONE_3D_URL } from "./vertigoStone3d.data";
 
 const TAU = Math.PI * 2;
 const sim = (n: number) => n / VG_U;
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (a: number, b: number, v: number) => {
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const smooth = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-function stream(seed: number): () => number {
+export function stream(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -50,7 +52,7 @@ const cell = (x: number, y: number) => {
   const h = Math.imul(Math.imul(x, 374761393) + Math.imul(y, 668265263) + 0x51ed27, 1274126177);
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
-function noise(x: number, y: number, octaves: number): number {
+export function noise(x: number, y: number, octaves: number): number {
   let sum = 0;
   let w = 0.5;
   for (let k = 0; k < octaves; k++) {
@@ -82,7 +84,7 @@ const EXPOSURE = 0.74;
 /* ================================ The road, laid as the mockup lays it ================================ */
 
 /** Triangles gathered for one material. */
-class Heap {
+export class Heap {
   readonly at: number[] = [];
   readonly uv: number[] = [];
   readonly tint: number[] = [];
@@ -129,8 +131,8 @@ function bar(h: Heap, M: VgLayout, s0: number, s1: number, u0: number, u1: numbe
   }
 }
 
-const ROCK = [0.47, 0.39, 0.33] as const;
-const LEAF = [0.2, 0.4, 0.09] as const;
+export const ROCK = [0.47, 0.39, 0.33] as const;
+export const LEAF = [0.2, 0.4, 0.09] as const;
 /** Turf hanging over the edge, then rock. */
 function earth(M: VgLayout, s: number, u: number, y: number): readonly number[] {
   const q = vgScenePt(M, s, u);
@@ -139,10 +141,10 @@ function earth(M: VgLayout, s: number, u: number, y: number): readonly number[] 
   return ROCK.map((v, i) => lerp(v * (0.55 + n * 0.95), LEAF[i]! * (0.7 + n * 0.8), k));
 }
 
-const pose = (p: readonly number[], th: number, sx = 1, sy = sx, sz = sx, pitch = 0, roll = 0): Matrix4 =>
+export const pose = (p: readonly number[], th: number, sx = 1, sy = sx, sz = sx, pitch = 0, roll = 0): Matrix4 =>
   new Matrix4().makeRotationY(-th).multiply(new Matrix4().makeRotationX(pitch)).multiply(new Matrix4().makeRotationZ(roll)).scale(new Vector3(sx, sy, sz)).setPosition(p[0]!, p[1]!, p[2]!);
 
-interface Road {
+export interface Road {
   lawn: Heap;
   pave: Heap;
   earth: Heap;
@@ -277,7 +279,7 @@ interface Land {
 /* ================================ Paint ================================ */
 
 /** Lit paint: a phone with a GPU has the mockup's own; without one, plain light. */
-interface PaintOpts {
+export interface PaintOpts {
   color?: string;
   map?: Texture | null;
   normalMap?: Texture | null;
@@ -435,36 +437,37 @@ const MOST_TREES = 900;
 const REACH = 78;
 
 export class VertigoStoneView implements ThreeView<VgState> {
-  private readonly lite: boolean;
-  private readonly owned: { dispose(): void }[] = [];
-  private readonly paints = new Map<string, Material>();
-  private readonly far: Mesh[];
-  private readonly floor: Mesh<PlaneGeometry, ShaderMaterial>;
-  private readonly sun: DirectionalLight | null = null;
-  private readonly env: Texture | null = null;
-  private readonly lamp: Material & { emissiveIntensity: number };
+  protected readonly lite: boolean;
+  protected readonly owned: { dispose(): void }[] = [];
+  protected readonly paints = new Map<string, Material>();
+  protected readonly far: Mesh[];
+  protected readonly floor: Mesh<PlaneGeometry, ShaderMaterial>;
+  protected readonly sun: DirectionalLight | null = null;
+  protected readonly env: Texture | null = null;
+  protected readonly lamp: Material & { emissiveIntensity: number };
   /** Amber light from the boost strip reflected in the lower hemisphere. */
-  private readonly stripLight = { value: 0 };
-  private readonly seam: Material & { emissiveIntensity: number };
+  protected readonly stripLight = { value: 0 };
+  protected readonly seam: Material & { emissiveIntensity: number };
   /** What the gate's lamps throw on its own stones and the road once it is crossed. */
-  private readonly blaze = new PointLight("#ffc35a", 0, 9, 1.4); // design-lint-ignore: 3D game art (light)
-  private readonly gate: Mesh;
-  private readonly grille: Mesh;
-  private readonly ball = new Group();
-  private readonly tiles: Record<"slab" | "weak0" | "weak1", InstancedMesh>;
-  private readonly plats: InstancedMesh;
-  private readonly rods: InstancedMesh;
-  private readonly guides: InstancedMesh;
-  private readonly isles: InstancedMesh[];
-  private readonly woods: Record<Tree, InstancedMesh>;
-  private readonly trunks: InstancedMesh;
+  protected readonly blaze = new PointLight("#ffc35a", 0, 9, 1.4); // design-lint-ignore: 3D game art (light)
+  protected readonly gate: Mesh;
+  protected readonly grille: Mesh;
+  protected readonly ball = new Group();
+  private readonly ghost: RivalGhost3d<Group>;
+  protected readonly tiles: Record<"slab" | "weak0" | "weak1", InstancedMesh>;
+  protected readonly plats: InstancedMesh;
+  protected readonly rods: InstancedMesh;
+  protected readonly guides: InstancedMesh;
+  protected readonly isles: InstancedMesh[];
+  protected readonly woods: Record<Tree, InstancedMesh>;
+  protected readonly trunks: InstancedMesh;
   /** What belongs to one course: made when it is first seen, and again when a finish leaves a road out. */
-  private road: { L: VgLayout; keep: string; all: Group } | null = null;
-  private land: { L: VgLayout; spot: string; list: Land[]; all: Group } | null = null;
-  private stood = NaN;
-  private ratio = 1;
+  protected road: { L: VgLayout; keep: string; all: Group } | null = null;
+  protected land: { L: VgLayout; spot: string; list: Land[]; all: Group } | null = null;
+  protected stood = NaN;
+  protected ratio = 1;
 
-  constructor(private readonly host: ThreeHost, private readonly props: PropSet) {
+  constructor(protected readonly host: ThreeHost, protected readonly props: PropSet) {
     this.lite = host.software;
     const s = host.scene;
     if (host.renderer) {
@@ -523,6 +526,13 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.ball.add(steel);
     this.ball.matrixAutoUpdate = false;
     s.add(this.ball);
+    // The opponent in a ranked race: the same ball in their colour, turning with the ground it covers.
+    this.ghost = new RivalGhost3d(this.host, () => {
+      const root = new Group();
+      root.add(steel.clone());
+      root.scale.setScalar(VG_BALL.r / 0.3);
+      return { root, model: root };
+    });
 
     const many = (geometry: BufferGeometry, material: Material | Material[], most: number, shadow = false) => {
       const m = new InstancedMesh(geometry, material, most);
@@ -553,11 +563,11 @@ export class VertigoStoneView implements ThreeView<VgState> {
 
   /* ------------------------------ paint ------------------------------ */
 
-  private own<T extends { dispose(): void }>(o: T): T {
+  protected own<T extends { dispose(): void }>(o: T): T {
     this.owned.push(o);
     return o;
   }
-  private paint(name: string, o: PaintOpts): Material {
+  protected paint(name: string, o: PaintOpts): Material {
     const had = this.paints.get(name);
     if (had) return had;
     const common = {
@@ -570,22 +580,22 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.paints.set(name, m);
     return this.own(m);
   }
-  private bronze(): Material {
+  protected bronze(): Material {
     return this.paint("bronze", { color: "#b87a42", metalness: this.lite ? 0 : 0.55, roughness: 0.36, env: 1.2 }); // design-lint-ignore: 3D game art
   }
-  private mapOf(name: string, node = name): Texture | null {
+  protected mapOf(name: string, node = name): Texture | null {
     const m = this.props.get(node)!.material;
     const hit = (Array.isArray(m) ? m : [m]).map((q) => (q as MeshStandardMaterial).map).find(Boolean) ?? null;
     if (hit) hit.anisotropy = 4;
     return hit;
   }
-  private textured(name: string, o: PaintOpts = {}, bright = 1): Material {
+  protected textured(name: string, o: PaintOpts = {}, bright = 1): Material {
     const m = this.paint(name, { map: this.mapOf(name), ...o });
     if (bright !== 1) (m as MeshStandardMaterial).color.setRGB(bright * 0.96, bright, bright * 1.11);
     return m;
   }
   /** Leaves and grass: cut-out cards lit as one soft crown, with a little light through them. */
-  private leaves(name: string, through: number): Material {
+  protected leaves(name: string, through: number): Material {
     const m = this.paint(name, { map: this.mapOf(name), double: true, env: 0.8 });
     m.alphaTest = 0.42;
     m.onBeforeCompile = (h) => {
@@ -596,11 +606,11 @@ export class VertigoStoneView implements ThreeView<VgState> {
     m.customProgramCacheKey = () => `vertigo-leaf-${through}-${this.lite}`;
     return m;
   }
-  private list(node: string, by: Record<string, Material>): Material | Material[] {
+  protected list(node: string, by: Record<string, Material>): Material | Material[] {
     const m = this.props.get(node)!.material;
     return Array.isArray(m) ? m.map((q) => by[q.name.split(".")[0]!] ?? Object.values(by)[0]!) : (by[m.name.split(".")[0]!] ?? Object.values(by)[0]!);
   }
-  private solidOf(node: string, by: Record<string, Material>): Mesh {
+  protected solidOf(node: string, by: Record<string, Material>): Mesh {
     const m = new Mesh(this.props.get(node)!.geometry, this.list(node, by));
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = false;
@@ -608,7 +618,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     return m;
   }
   /** The ball's photograph, trimmed to its own round. */
-  private steelPicture(): Texture {
+  protected steelPicture(): Texture {
     const [x, y, w, h] = KIT.ball;
     const { c, g } = canvasOf(256, 256);
     g.drawImage(vgImage("kit")!, x, y, w, h, -7, -7, 270, 270);
@@ -616,7 +626,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     t.colorSpace = SRGBColorSpace;
     return t;
   }
-  private mirror(): Texture | null {
+  protected mirror(): Texture | null {
     if (!this.host.renderer) return null;
     const sky = new Scene();
     const ball = new SphereGeometry(50, 48, 32);
@@ -632,12 +642,12 @@ export class VertigoStoneView implements ThreeView<VgState> {
 
   /* ------------------------------ the course ------------------------------ */
 
-  private stage(all: Group): void {
+  protected stage(all: Group): void {
     const drop = (o: { geometry?: BufferGeometry; isInstancedMesh?: boolean }) => o.isInstancedMesh ? (o as unknown as InstancedMesh).dispose() : o.geometry?.dispose();
     all.traverse((o) => drop(o as never));
     this.host.scene.remove(all);
   }
-  private setRoad(L: VgLayout, shown: StoneCast["shown"]): void {
+  protected setRoad(L: VgLayout, shown: StoneCast["shown"]): void {
     const keep = shown ? L.course.pieces.map((p) => (shown(p) ? 1 : 0)).join("") : "";
     if (this.road?.L === L && this.road.keep === keep) return;
     if (this.road) this.stage(this.road.all);
@@ -651,20 +661,13 @@ export class VertigoStoneView implements ThreeView<VgState> {
       q.receiveShadow = true;
       all.add(q);
     };
-    const pave = this.props.get("paving")!.material as MeshStandardMaterial;
-    for (const t of [pave.map, pave.normalMap]) if (t && t.wrapS !== RepeatWrapping) {
-      t.wrapS = t.wrapT = RepeatWrapping;
-      t.anisotropy = 8;
-      t.needsUpdate = true;
-    }
-    const strips = this.paints.get("amber") ? null : this.own(chevrons());
-    const grass = this.paints.get("lawn") ? null : this.own(turf());
-    add(r.lawn, this.paint("lawn", { map: grass, roughness: 0.95, env: 0.6 }));
-    add(r.pave, this.paint("pave", { map: pave.map, normalMap: pave.normalMap, roughness: 0.82, env: 0.8 }));
-    add(r.earth, this.paint("earth", { vertexColors: true, roughness: 0.96, env: 0.6, double: true }));
-    add(r.amber, this.paint("amber", { map: strips, ...(strips ? { emissiveMap: strips } : {}), emissive: "#ffffff", glow: 0.42, roughness: 0.4 })); // design-lint-ignore: 3D game art
-    add(r.bronze, this.bronze(), true);
-    add(r.stone, this.paint("stone", { color: "#b9aa8e", roughness: 0.88 })); // design-lint-ignore: 3D game art
+    const paints = this.roadPaints();
+    add(r.lawn, paints.lawn);
+    add(r.pave, paints.pave);
+    add(r.earth, paints.earth);
+    add(r.amber, paints.amber);
+    add(r.bronze, paints.bronze, true);
+    add(r.stone, paints.stone);
     add(r.glass, this.paint("glass", { color: "#c6f3f0", roughness: 0.03, transparent: true, opacity: 0.24, env: 1.8, double: true })); // design-lint-ignore: 3D game art
     const crowd = (name: string, m: Material, list: readonly Matrix4[], cast: boolean) => {
       const q = new InstancedMesh(this.props.get(name)!.geometry, m, Math.max(1, list.length));
@@ -681,14 +684,30 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.host.scene.add(all);
     this.road = { L, keep, all };
   }
-  private tinted(m: InstancedMesh, kind: Tree | "tuft"): void {
+  /** What the road is made of. */
+  protected roadPaints(): Record<"lawn" | "pave" | "earth" | "amber" | "bronze" | "stone", Material> {
+    const pave = this.props.get("paving")!.material as MeshStandardMaterial;
+    for (const t of [pave.map, pave.normalMap]) if (t && t.wrapS !== RepeatWrapping) {
+      t.wrapS = t.wrapT = RepeatWrapping;
+      t.anisotropy = 8;
+      t.needsUpdate = true;
+    }
+    const strips = this.paints.get("amber") ? null : this.own(chevrons());
+    const grass = this.paints.get("lawn") ? null : this.own(turf());
+    return {
+      lawn: this.paint("lawn", { map: grass, roughness: 0.95, env: 0.6 }), pave: this.paint("pave", { map: pave.map, normalMap: pave.normalMap, roughness: 0.82, env: 0.8 }),
+      earth: this.paint("earth", { vertexColors: true, roughness: 0.96, env: 0.6, double: true }), bronze: this.bronze(), stone: this.paint("stone", { color: "#b9aa8e", roughness: 0.88 }), // design-lint-ignore: 3D game art
+      amber: this.paint("amber", { map: strips, ...(strips ? { emissiveMap: strips } : {}), emissive: "#ffffff", glow: 0.42, roughness: 0.4 }), // design-lint-ignore: 3D game art
+    };
+  }
+  protected tinted(m: InstancedMesh, kind: Tree | "tuft"): void {
     const c = new Color();
     const r = stream(m.count + 5);
     for (let i = 0; i < m.count; i++) m.setColorAt(i, c.set(TINTS[kind][Math.floor(r() * TINTS[kind].length)]!).multiplyScalar(0.85 + r() * 0.5));
   }
 
   /** The islands with what grows on them, the piers that carry the road, and the water that falls from them. */
-  private setLand(L: VgLayout, under?: Isle): void {
+  protected setLand(L: VgLayout, under?: Isle): void {
     const spot = under?.w.join() ?? "";
     if (this.land?.L === L && this.land.spot === spot) return;
     if (this.land) this.stage(this.land.all);
@@ -800,7 +819,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
   }
 
   /** Fills the crowds with the islands near enough to see: done again only as the eye moves on. */
-  private stand(eye: Vector3): void {
+  protected stand(eye: Vector3): void {
     const step = Math.round((eye.x + eye.z * 1.7) / 4);
     if (step === this.stood) return;
     this.stood = step;
@@ -828,7 +847,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     for (const tree of TREES) this.fill(this.woods[tree], t[tree]);
     this.fill(this.trunks, trunks);
   }
-  private fill(m: InstancedMesh, n: number): void {
+  protected fill(m: InstancedMesh, n: number): void {
     m.count = n;
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) (m.instanceColor as InstancedBufferAttribute).needsUpdate = true;
@@ -837,7 +856,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
   /* ------------------------------ one frame ------------------------------ */
 
   /** The tiles as they lie, sag and drop this tick, and the platforms where the sim has them. */
-  private moving(k: StoneCast, s: VgState): void {
+  protected moving(k: StoneCast, s: VgState): void {
     const v = k.scene!;
     const L = v.L;
     const n = { slab: 0, weak0: 0, weak1: 0 };
@@ -906,9 +925,9 @@ export class VertigoStoneView implements ThreeView<VgState> {
     }
     this.fill(this.guides, g);
   }
-  private readonly eye = new Vector3();
+  protected readonly eye = new Vector3();
 
-  private roll(p: VgBallPose, alpha: number): void {
+  protected roll(p: VgBallPose, alpha: number): void {
     this.ball.visible = alpha > 0.5;
     const to = (v: readonly number[]) => new Vector3(v[0], v[2], -v[1]!);
     const out = to(p.axle);
@@ -924,17 +943,30 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.ratio = ratio;
   }
 
-  /** The 2D layer and what stands under it are one frame, so they are drawn together. */
-  overlay(ctx: CanvasRenderingContext2D, state: Readonly<VgState>, size: CanvasSize): void {
-    const s = state as VgState;
-    const k = castStone(() => drawVertigo(ctx, s, size, vgLiveView()), !this.lite);
-    const v = k.scene;
-    if (!v || !k.gate) return;
-    this.eye.set(v.eye[0], v.eye[2], -v.eye[1]);
+  /** The 2D layer, the course as it stands this frame, and how much amber light is on the ball: the rolling race (vertigoRoll3d.ts) has its own. */
+  protected paint2d(ctx: CanvasRenderingContext2D, s: VgState, size: CanvasSize): void {
+    drawVertigo(ctx, s, size, vgLiveView());
+  }
+  protected lay(k: StoneCast, v: NonNullable<StoneCast["scene"]>, s: VgState): void {
     this.setRoad(v.L, k.shown);
     this.setLand(v.L, v.land);
     this.stand(this.eye);
     this.moving(k, s);
+  }
+  /** What the rolling race adds over the picture once it is drawn. */
+  protected after(_cam: CameraMatrices): void {}
+  protected gain(s: VgState): number {
+    return s.ended ? 0 : Math.min(1, s.boost / 14);
+  }
+
+  /** The 2D layer and what stands under it are one frame, so they are drawn together. */
+  overlay(ctx: CanvasRenderingContext2D, state: Readonly<VgState>, size: CanvasSize): void {
+    const s = state as VgState;
+    const k = castStone(() => this.paint2d(ctx, s, size), !this.lite);
+    const v = k.scene;
+    if (!v || !k.gate) return;
+    this.eye.set(v.eye[0], v.eye[2], -v.eye[1]);
+    this.lay(k, v, s);
     const g = k.gate;
     this.gate.matrix.copy(pose(vgScenePt(g.L, g.s, 0, g.lift), vgHeading(g.L, g.s)));
     this.grille.visible = g.grille !== null;
@@ -943,11 +975,18 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.blaze.position.set(0, 2.6, 1.1).applyMatrix4(this.gate.matrix);
     this.blaze.intensity = Math.max(0, v.lamps - 0.7) * 5;
     this.lamp.emissiveIntensity = 2.6 * (v.lamps / 0.55) ** 1.3;
-    const boost = s.ended ? 0 : Math.min(1, s.boost / 14);
+    const boost = this.gain(s);
     this.stripLight.value = boost;
     this.seam.emissiveIntensity = 1.1 + 2.1 * boost;
     this.ball.visible = false;
     if (k.ball) this.roll(k.ball.pose, k.ball.alpha);
+    this.ghost.see((ball, g) => {
+      const at = new Vector3(g.gx, g.gz ?? 0, -g.gy).divideScalar(256), by = at.clone().sub(ball.position), far = by.length();
+      if (far > 1e-4 && far < 2) ball.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0).cross(by).normalize(), far / VG_BALL.r));
+      ball.position.copy(at);
+      const c = k.ball?.pose.centre;
+      return s.ended || !c ? 0 : clamp((at.distanceTo(new Vector3(c[0], c[2], -c[1])) - 0.2) / 0.5);
+    });
     for (const m of this.far) m.position.copy(this.eye);
     this.floor.position.set(this.eye.x, FLOOR, this.eye.z);
     (this.floor.material.uniforms["eye"]!.value as Vector3).copy(this.eye);
@@ -962,13 +1001,14 @@ export class VertigoStoneView implements ThreeView<VgState> {
     }
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, this.ratio);
+    this.after(v.cam);
     if (v.rush) this.streak(ctx, v.rush, size);
     foot3d(ctx, this.host.renderer?.domElement, size);
   }
 
-  private readonly smear = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+  protected readonly smear = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
   /** The road nearest the eye streaks toward it: the picture's foot laid over itself, each time a little larger from where the road goes. */
-  private streak(ctx: CanvasRenderingContext2D, k: number, size: CanvasSize): void {
+  protected streak(ctx: CanvasRenderingContext2D, k: number, size: CanvasSize): void {
     const from = this.host.renderer?.domElement, g = this.smear;
     if (!from || !g || this.lite) return;
     // Soft anyway, so one pixel to a CSS one; only the last 40% of the picture.
@@ -1008,6 +1048,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
       m.geometry.dispose();
     }
     (this.floor.material.uniforms["map"]!.value as Texture).dispose();
+    this.ghost.drop();
     for (const o of this.owned) o.dispose();
     // The models' shapes and pictures are the loader's, kept for the visit.
     this.host.scene.environment = null;

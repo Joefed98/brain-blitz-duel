@@ -2,7 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 import { PodiumBlock } from "@/design/art";
-import { compactEmblemUrl, top500EmblemUrl } from "@/design/art/rewardArt";
+import { tierArtUrl, top500EmblemUrl } from "@/design/art/rewardArt";
 import { Button, Medal, Sheet } from "@/design/components";
 import {
   FitName,
@@ -429,7 +429,7 @@ function SlimPlace({ rank, shared }: { rank: number; shared: boolean }) {
 
 /** A row's tier emblem, small, beside the name (visible, placed players only). */
 function RowTier({ tier, ref }: { tier: string | null | undefined; ref?: RefObject<HTMLImageElement | null> }) {
-  const src = tier ? compactEmblemUrl(tier) : null;
+  const src = tier ? tierArtUrl(tier, 20) : null;
   return src ? <img ref={ref} className="lb-slim-tier" src={src} alt="" aria-hidden="true" width={20} height={20} data-row-tier={tier ?? ""} /> : null;
 }
 

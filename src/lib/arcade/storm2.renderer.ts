@@ -909,9 +909,14 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
   }
   c.fillStyle = linear(c, x - 26, y, x + 26, y, [[0, "rgba(255,214,130,0)"], [0.5, "rgba(255,226,160,0.8)"], [1, "rgba(255,214,130,0)"]]);
   c.fillRect(x - 26, y - 0.6, 52, 1.2);
+  // A dark keyline separates the vulnerable core from the much wider corona.
+  c.fillStyle = "#281B35";
+  c.beginPath();
+  c.arc(x, y, STORM_SPARK_R + 1, 0, TAU);
+  c.fill();
   c.fillStyle = "#FFC24C";
   c.beginPath();
-  c.arc(x, y, STORM_SPARK_R, 0, TAU);
+  c.arc(x, y, STORM_SPARK_R - 1, 0, TAU);
   c.fill();
   c.fillStyle = "#FFE3A0";
   c.beginPath();

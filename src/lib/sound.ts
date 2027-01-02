@@ -135,9 +135,25 @@ export function soundSlotGroup(id: string): SoundGroup {
 }
 /* The slot lists read the manifest when asked (at the tap, a game's start), as the full preload did, so a
    file set on a slot after this module loaded is still found. */
+// Slot ownership is fixed by the id. Build its index once, at first use, so
+// each readiness notification needn't classify the entire catalogue per group.
+// File availability still comes from the current manifest on every read.
+let byGame: Map<string | null, SoundId[]> | undefined;
+function slotsFor(owner: string | null): SoundId[] {
+  if (!byGame) {
+    byGame = new Map();
+    for (const id of SOUND_NAMES) {
+      const game = soundSlotGame(id);
+      const list = byGame.get(game);
+      if (list) list.push(id);
+      else byGame.set(game, [id]);
+    }
+  }
+  return (byGame.get(owner) ?? []).filter(hasEffectFile);
+}
 /** Every effect and voice slot with a file that belongs to no one game. */
 export function sharedSoundSlots(): SoundId[] {
-  return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === null);
+  return slotsFor(null);
 }
 export const SOUND_GROUPS: readonly SoundGroup[] = ["core", "room", "voice", "arcade", "puzzle", "commentary", "moments"];
 /** A shared group's slots. */
@@ -146,7 +162,7 @@ export function groupSoundSlots(group: SoundGroup): SoundId[] {
 }
 /** A game's own effect slots (with a file); [] for a game without any. */
 export function gameSoundSlots(type: string): SoundId[] {
-  return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === type);
+  return slotsFor(type);
 }
 /** The files the first tap fetches and decodes (each once, however many slots share it); scripts/perf-budget.ts. */
 export function firstTapSoundUrls(): string[] {
@@ -234,9 +250,31 @@ export function effectsVolume(): number {
 export function setMusicMuted(next: boolean): void {
   if (typeof window === "undefined") return;
   changeChannelMuted("music", next);
+  syncMusicPreference();
   if (!next) unlockAudio();
   applySettings();
   announce();
+}
+
+// Keep the screen's intent, but no silent loops or downloads. A round
+// resumes through its normal late-start gate, never after its deadline.
+function syncMusicPreference(): void {
+  if (!isMusicMuted()) {
+    if (desiredTrack) startMusic(desiredTrack.name, desiredTrack.options);
+    applyRoundPlan();
+    return;
+  }
+  for (const id of musicLoads.keys()) releaseMusicBuffer(id);
+  if (currentTrack) {
+    desiredTrack ??= { name: currentTrack.name, options: {} };
+    dropCurrentTrack(0);
+  }
+  if (roundTrack) {
+    haltRoundMusic("muted");
+    roundBegan = false;
+  }
+  stopBeatTrack();
+  stopSongTrack();
 }
 
 function applySettings(): void {
@@ -265,6 +303,7 @@ export function setMuted(next: boolean): void {
 export function setMusicVolume(value: number): void {
   if (typeof window === "undefined") return;
   changeChannelVolume("music", value);
+  syncMusicPreference();
   if (value > 0) unlockAudio();
   applySettings();
   announce();
@@ -320,14 +359,25 @@ const decodeSlot = turns(() => DECODE_CONCURRENCY);
  * (loadLane.ts), sounds keep to DECODE_CONCURRENCY and leave the line to it.
  */
 const FETCHES_AT_ONCE = 16;
-const fetchSlot = turns(() => (keptGames.length > 0 && !codeLoading() ? FETCHES_AT_ONCE : DECODE_CONCURRENCY));
+// A direct game link can unlock audio on the very first move. On HTTP/1.1
+// sixteen small requests queued ahead of Enter can occupy all six connections
+// until the last batch. Leave room for input and a phase read during play.
+// The intro and multiplexed connections retain their existing parallelism.
+function soundFetchLimit(): number {
+  const limit = keptGames.length > 0 && !codeLoading() ? FETCHES_AT_ONCE : DECODE_CONCURRENCY;
+  if (typeof document === "undefined" || typeof performance.getEntriesByType !== "function") return limit;
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  if (navigation?.nextHopProtocol !== "http/1.1") return limit;
+  return document.querySelector("[data-game-stage]") ? Math.min(limit, 4) : limit;
+}
+const fetchSlot = turns(soundFetchLimit);
 function fetchDecoded(url: string): Promise<{ buffer: AudioBuffer; exact: boolean } | null> {
   let pending = urlBuffers.get(url);
   if (!pending) {
     pending = (async () => {
       let done = await fetchSlot();
       try {
-        const response = await fetch(url);
+        const response = await fetch(url, { priority: "low" });
         if (!response.ok) throw new Error(`${response.status}`);
         const bytes = await response.arrayBuffer();
         done();
@@ -412,8 +462,8 @@ async function preload(): Promise<void> {
   if (!ctx) return;
   const room = wantedGroups.has("room");
   await Promise.all([
-    ...[...wantedGroups].filter((group) => group !== "commentary" || !room).map((group) => loadSlots(groupSoundSlots(group))),
     ...keptGames.map((game) => loadSlots(gameSoundSlots(game))),
+    ...[...wantedGroups].filter((group) => group !== "commentary" || !room).map((group) => loadSlots(groupSoundSlots(group))),
   ]);
   // A room's commentary after everything its first moments need (speed fix F7).
   if (room) await loadSlots(groupSoundSlots("commentary"));
@@ -804,19 +854,21 @@ export const effectNow = effectClock;
  * Plays a one-shot effect. Retriggering a cue restarts it rather than stacking.
  * Returns how long the file plays for (ms), or 0 when nothing recorded played.
  */
-export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false): number {
+export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false, box?: BoxPlay): number {
   if (demoHushed()) return 0;
   // The room's TV plays the room's own sounds (tvShow.ts): this phone keeps its game's.
   if (tvTakes(cue)) return 0;
   // One sound a moment: a game's own cue just played for this moment (see holdMomentSounds).
   if (momentHeld(cue)) return 0;
+  // A game's finish sound is playing: it is the moment's one sound (see finishHolds).
+  if (!box && finishHolds(cue)) return 0;
   // A wrong move sounds once: the game's own `wrong` just after the shake's (playRejectWrong) is left out.
   if (cue === "wrong" && momentClock() - lastRejectWrongAt < WRONG_ONCE_MS) return 0;
   if (isMuted() || !ready() || !ctx || !effectsGain) return 0;
   const entry = SOUND_MANIFEST[cue];
   if (entry.channel === "music") return 0;
   // A cue without its own file plays its registered fallback instead.
-  if (!entry.url && entry.fallback) return playSound(entry.fallback as SoundId, volume, rate, overlap);
+  if (!entry.url && entry.fallback) return playSound(entry.fallback as SoundId, volume, rate, overlap, box);
   const buffer = buffers.get(cue);
   // Voice lines without a loaded file are skipped silently: never a placeholder beep.
   if (!buffer && entry.channel === "voice") return 0;
@@ -855,7 +907,11 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false): 
       if (momentStarts.get(cue)?.source === source) momentStarts.delete(cue);
     };
     if (!overlap) playingEffects.set(cue, source);
-    source.start();
+    if (!box && soundSlotGame(cue)) noteGameVoice(source, gain, (buffer.duration * 1000) / (rate > 0 ? rate : 1));
+    if (box) {
+      source.start(ctx.currentTime + (box.inMs ?? 0) / 1000, (box.fromMs ?? 0) / 1000);
+      boxVoice = { cue, source, gain };
+    } else source.start();
     noteEffectStart(cue);
     if (cue === "wrong") lastWrongAt = momentClock();
     if (MOMENT_SHARED.has(cue)) momentStarts.set(cue, { source, gain, at: momentClock() });
@@ -864,6 +920,74 @@ export function playSound(cue: SoundId, volume = 1, rate = 1, overlap = false): 
     warnOnce("effect playback failed", error);
     return 0;
   }
+}
+
+/* The round end's one voice (docs/sound-cues/round-end.md): the finish, its category's sting, then the performance box's
+   sounds, which follow each other a few tenths of a second apart. Each one takes over from the last (a short fade, never a
+   click, never two at once), and all of them stop when the screen moves on (stopFinishSound, stopBoxSound). */
+type BoxPlay = Pick<SoundCueDetail, "fromMs" | "inMs" | "onScreen">;
+const FINISH_CUE = /^([a-z0-9]+)\.(finish|sting)\.(win|loss)$/;
+const BOX_CUE = /^(shared\.box\.|[a-z0-9]+\.(box$|(finish|sting)\.(win|loss)$))/;
+/** How long the last box sound takes to make way for the next, ms. */
+export const BOX_HANDOVER_MS = 40;
+let boxVoice: { cue: string; source: AudioBufferSourceNode; gain: GainNode } | null = null;
+function playBoxCue(cue: string, at: BoxPlay): void {
+  stopBoxSound(BOX_HANDOVER_MS, at.inMs ?? 0);
+  if (!slotReady(cue)) return;
+  const ms = playSound(cue as SoundId, 1, SOUND_MANIFEST[cue as SoundId].rate ?? 1, true, at);
+  const finish = FINISH_CUE.exec(cue);
+  if (!finish || !at.onScreen || ms <= 0) return;
+  finishHold = { game: finish[1]!, until: momentClock() + ms };
+  if (finish[2] === "finish") quietForFinish();
+}
+
+/* One sound a finish: while the sound of a finish on screen (or its sting) plays, the game's other effects and the shared solve
+   sounds are left out, and a long one already playing (a board-clear chime, a win fanfare from the last move) gives way.
+   A short one, the last move's own knock, is let finish. A game with no finish file keeps every sound it had. */
+const FINISH_LETS_RUN_MS = 500;
+const FINISH_GIVES_WAY_MS = 120;
+let finishHold: { game: string; until: number } | null = null;
+const gameVoices = new Map<AudioBufferSourceNode, { gain: GainNode; ends: number }>();
+function noteGameVoice(source: AudioBufferSourceNode, gain: GainNode, ms: number): void {
+  const now = momentClock();
+  for (const [old, { ends }] of gameVoices) if (ends <= now) gameVoices.delete(old);
+  gameVoices.set(source, { gain, ends: now + ms });
+}
+function finishHolds(cue: string): boolean {
+  if (!finishHold || momentClock() >= finishHold.until) return false;
+  return (SOLVE_SHARED as readonly string[]).includes(cue) || soundSlotGame(cue) === finishHold.game;
+}
+function quietForFinish(): void {
+  holdMomentSounds(SOLVE_SHARED);
+  const now = momentClock();
+  for (const [source, { gain, ends }] of gameVoices) {
+    if (ends - now <= FINISH_LETS_RUN_MS || !ctx) continue;
+    gameVoices.delete(source);
+    fadeVoice(source, gain, FINISH_GIVES_WAY_MS);
+  }
+}
+function fadeVoice(source: AudioBufferSourceNode, gain: GainNode, fadeMs: number, inMs = 0): void {
+  if (!ctx) return;
+  try {
+    const from = ctx.currentTime + inMs / 1000;
+    gain.gain.cancelScheduledValues(ctx.currentTime);
+    gain.gain.setValueAtTime(gain.gain.value, from);
+    gain.gain.linearRampToValueAtTime(0, from + fadeMs / 1000);
+    source.stop(from + fadeMs / 1000);
+  } catch {
+    /* already finished */
+  }
+}
+/** The screen moved on during a finish: its sound goes with it. The box's own sounds are the box's to stop. */
+export function stopFinishSound(fadeMs = 90): void {
+  if (boxVoice && FINISH_CUE.test(boxVoice.cue)) stopBoxSound(fadeMs);
+}
+/** Fades out whatever the performance box is playing (nothing at all when it is quiet). */
+export function stopBoxSound(fadeMs = BOX_HANDOVER_MS, inMs = 0): void {
+  const last = boxVoice;
+  boxVoice = null;
+  finishHold = null;
+  if (last) fadeVoice(last.source, last.gain, fadeMs, inMs);
 }
 
 /* Play caps (docs/sound-cues/arcade-gaps-oct-2026.md section 3): a slot may set `gapMs` (a play
@@ -1288,6 +1412,7 @@ export function installSoundCueBridge(): void {
     const detail = (event as CustomEvent<SoundCueDetail>).detail;
     const cue = detail?.cue;
     if (typeof cue !== "string" || replayQuieted(cue)) return;
+    if (BOX_CUE.test(cue)) return playBoxCue(cue, detail);
     // The game's own file played: the shared sounds this moment also plays are left out (holdMomentSounds).
     const replaces = ownMomentReplaces(cue);
     if (playCueSlot(cue, 1, detail?.rate ?? 1) && replaces.length && slotReady(cue)) holdMomentSounds(replaces);
@@ -1481,6 +1606,18 @@ export function playTone(
   }
 }
 
+/**
+ * The effects channel's own audio clock, for sounds that have to land on a moment to come rather than now (Charge & Bank's beat,
+ * src/lib/fx/chargebankBeat.ts): null while nothing may sound. `lag` is what the speaker adds (seconds), so a sound sent that
+ * much early is heard on time.
+ */
+export function effectsClock(): { ctx: AudioContext; out: AudioNode; lag: number } | null {
+  if (demoHushed()) return null;
+  if (isMuted() || !ready() || !ctx || !effectsGain) return null;
+  const lag = ctx.outputLatency || ctx.baseLatency || 0;
+  return { ctx, out: effectsGain, lag: Number.isFinite(lag) ? Math.max(0, Math.min(0.25, lag)) : 0 };
+}
+
 export const playTick = (volume = 1) => playCue("tick", volume);
 export const playCorrect = () => playCue("correct");
 export const playWrong = () => playCue("wrong");
@@ -1638,8 +1775,8 @@ function applyBeatTrackLevel(): void {
  */
 export function syncBeatTrack(beatSeconds: number | null, remainingMs: number): void {
   if (!SOUND_MANIFEST[BEAT_TRACK]?.url) return;
-  // Intro demos stay silent and never fetch the track.
-  if (demoHushed()) {
+  // Intro demos and muted games never fetch or run the track.
+  if (isMusicMuted() || demoHushed()) {
     stopBeatTrack();
     return;
   }
@@ -1736,8 +1873,8 @@ export function songTrackReady(id: SoundId): boolean {
 /** Called every frame by Tempo's stage: the run's seconds (null once it is over), the time left and the lead's level. */
 export function syncSongTrack(id: SoundId, seconds: number | null, remainingMs: number, lead: number): void {
   if (!SOUND_MANIFEST[id]?.url) return;
-  // Intro demos stay silent and never fetch the track.
-  if (demoHushed()) {
+  // Intro demos and muted games never fetch or run the track.
+  if (isMusicMuted() || demoHushed()) {
     stopSongTrack();
     return;
   }
@@ -1828,7 +1965,7 @@ export function startMusic(name: Track, options: MusicOptions = {}): void {
   if (currentTrack?.name === name) return;
   // Remembered so an interruption (call, app switch) can restart it on resume.
   desiredTrack = { name, options };
-  if (!ready() || !ctx || !musicGain) return;
+  if (isMusicMuted() || !ready() || !ctx || !musicGain) return;
   const buffer = musicBuffers.get(name);
   if (!buffer) {
     // Loaded the first time a screen needs it; starts once decoded if still wanted.
@@ -1978,7 +2115,7 @@ export function isMusicPlaying(name: Track): boolean {
 /** Decoded music, loaded on demand (never in the first-tap preload). */
 const musicBuffers = new Map<SoundId, AudioBuffer>();
 const musicLoads = new Map<SoundId, Promise<void>>();
-const musicTokens = new Map<SoundId, object>();
+const musicTokens = new Map<SoundId, AbortController>();
 /** Lobby/standings/podium beds held for the room. */
 const bedBuffers = new Set<SoundId>();
 /** Detected audible start/end (seconds) for MP3 loops; WAV loops play whole. */
@@ -2037,13 +2174,14 @@ function setLoopPoints(id: SoundId, url: string, buffer: AudioBuffer, exact: boo
 }
 
 function loadMusicBuffer(id: SoundId): Promise<void> {
+  if (isMusicMuted()) return Promise.resolve();
   if (musicBuffers.has(id) || failedFiles.has(id)) return Promise.resolve();
   const existing = musicLoads.get(id);
   if (existing) return existing;
   const url = SOUND_MANIFEST[id]?.url;
   const context = ctx;
   if (!url || !context) return Promise.resolve();
-  const token = {};
+  const token = new AbortController();
   musicTokens.set(id, token);
   const load = (async () => {
     try {
@@ -2055,7 +2193,8 @@ function loadMusicBuffer(id: SoundId): Promise<void> {
         await wait;
         if (musicTokens.get(id) !== token) return;
       }
-      const response = await fetch(url, { priority: "low" });
+      if (token.signal.aborted || isMusicMuted()) return;
+      const response = await fetch(url, { priority: "low", signal: token.signal });
       if (!response.ok) throw new Error(`${response.status}`);
       const { buffer: decoded, exact } = await decodeExact(context, url, await response.arrayBuffer());
       // Released while decoding (round moved on): drop it.
@@ -2063,6 +2202,7 @@ function loadMusicBuffer(id: SoundId): Promise<void> {
       if (/\.mp3$/i.test(url)) setLoopPoints(id, url, decoded, exact);
       musicBuffers.set(id, decoded);
     } catch (error) {
+      if (token.signal.aborted) return;
       // Remembered so a missing bed is not fetched again and again; a new round retries once.
       failedFiles.add(id);
       warnOnce(`could not load ${url}`, error);
@@ -2079,6 +2219,7 @@ function releaseMusicBuffer(id: SoundId): void {
   failedFiles.delete(id);
   musicBuffers.delete(id);
   musicLoads.delete(id);
+  musicTokens.get(id)?.abort();
   musicTokens.delete(id);
   loopPoints.delete(id);
 }
@@ -2108,17 +2249,27 @@ export function releaseRoomMusic(): void {
 /* ------------------------------------------------------------- round music */
 
 /* In-round beds have independent ramp × music-slider gain.
-   Tracks prepare even when muted; at most two are held and released on stop. */
+   Track selection is remembered even when muted; at most two are held and released on stop. */
 let roundTrack: { id: SoundId; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let roundLevel = 0.2;
+/** A game whose own beat is the music (Charge & Bank, bankRev 4) turns the bed down while it is played; 1 otherwise. */
+let roundBed = 1;
 let roundArcade = false;
 /** Round tracks decoded or decoding, oldest first; never more than two. */
 const roundBuffers: SoundId[] = [];
 let pendingRoundMusic: SoundId | null = null;
 
+/** The share of the round's bed that plays under a game keeping its own beat (0 none, 1 all of it). Set it back to 1 as the run ends. */
+export function setRoundBed(share: number): void {
+  const next = Math.max(0, Math.min(1, share));
+  if (next === roundBed) return;
+  roundBed = next;
+  applyRoundLevel(0.5);
+}
+
 function applyRoundLevel(rampSeconds: number): void {
   if (!ctx || !roundTrack) return;
-  const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(roundTrack.id);
+  const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(roundTrack.id) * roundBed;
   const g = roundTrack.gain.gain;
   const t = ctx.currentTime;
   try {
@@ -2137,7 +2288,7 @@ function releaseRoundBuffer(id: SoundId): void {
   releaseMusicBuffer(id);
 }
 
-/** Rooms prepare in starting/title; practice prepares in intro, even while muted. */
+/** Rooms prepare in starting/title; practice prepares in intro. The loader honours mute. */
 export function prepareRoundMusic(wanted: SoundId | null | undefined): void {
   const id = roundBedFor(wanted ?? null);
   pendingRoundMusic = id;
@@ -2267,7 +2418,7 @@ function applyRoundPlan(): void {
     }
     return;
   }
-  if (roundTrack || roundBegan) return;
+  if (roundTrack || roundBegan || isMusicMuted()) return;
   // Not playing yet with 10 s or less left: skip it for this round.
   if (remainingMs !== null && remainingMs <= LATE_START_MIN_MS) {
     roundDone = true;
@@ -2321,7 +2472,7 @@ function startRoundTrack(id: SoundId): void {
   try {
     const source = loopingSource(id, buffer);
     const gain = ctx.createGain();
-    const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(id);
+    const target = isMusicMuted() ? 0 : Math.min(1, roundLevel * musicVolume() * ROUND_MUSIC_LIFT) * entryVolume(id) * roundBed;
     gain.gain.setValueAtTime(late ? 0 : target, ctx.currentTime);
     if (late) gain.gain.linearRampToValueAtTime(target, ctx.currentTime + ROUND_LATE_FADE_S);
     source.connect(gain).connect(masterGain);

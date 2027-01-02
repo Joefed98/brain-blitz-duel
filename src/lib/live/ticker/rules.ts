@@ -51,9 +51,9 @@ export function mustHold(jump: number, want: number, values: readonly number[], 
 const jumpOf = (r: Reading) => (r.sc !== null && r.prevSc !== null ? r.sc - r.prevSc : 0);
 
 /** Swish (swish10.ts SW11_POINTS; a throw is 72 ticks down to the rim and 40 shown, then a new flick). */
-const SWISH = { double: 25, all: [10, 15, 20, 25], apartMs: 2150 } as const;
+// retired 31 Dec 2026, kept for its return: const SWISH = { double: 25, all: [10, 15, 20, 25], apartMs: 2150 } as const;
 /** Ringer (ringer3.ts rev 4 values; the quickest proved run rolls a ball every 131 ticks). */
-const RINGER = { gold: 24, all: [2, 4, 6, 8, 10, 12, 20, 24], apartMs: 2150 } as const;
+// retired 31 Dec 2026, kept for its return: const RINGER = { gold: 24, all: [2, 4, 6, 8, 10, 12, 20, 24], apartMs: 2150 } as const;
 
 /** Top Bins from freekickRev 9: 16 a goal, 10 more for each of the first four into a top corner, so the total names both. */
 export function topCorners(sc: number): number | null {
@@ -73,13 +73,13 @@ export const GAME_LINES: Readonly<Partial<Record<PuzzleType, readonly GameLine[]
   /** Planet 35 of 40, the last checkpoint. */
   orbit: [{ words: "reached the last checkpoint", place: true, is: past(875) }],
   goldrush: [{ words: "banked a big haul", from: ["goldrushRev", 2], is: haul }],
-  bintoss: [{ words: "made a double", from: ["binRev", 11], is: (r) => mustHold(jumpOf(r), SWISH.double, SWISH.all, r.gapMs, SWISH.apartMs) }],
-  freekick: [{ words: "hit the top corner", from: ["freekickRev", 9], is: (r) => r.sc !== null && (topCorners(r.sc) ?? 0) > 0 }],
-  alleyroll: [{ words: "hit the gold cup", from: ["alleyRollRev", 4], is: (r) => mustHold(jumpOf(r), RINGER.gold, RINGER.all, r.gapMs, RINGER.apartMs) }],
-  /** Five points a floor. */
-  skyline: [{ words: "built 30 floors", from: ["skylineRev", 15], is: (r) => r.sc !== null && r.sc >= 150 }],
+  // retired 31 Dec 2026, kept for its return: bintoss: [{ words: "made a double", from: ["binRev", 11], is: (r) => mustHold(jumpOf(r), SWISH.double, SWISH.all, r.gapMs, SWISH.apartMs) }],
+  // retired 31 Dec 2026, kept for its return: freekick: [{ words: "hit the top corner", from: ["freekickRev", 9], is: (r) => r.sc !== null && (topCorners(r.sc) ?? 0) > 0 }],
+  // retired 31 Dec 2026, kept for its return: alleyroll: [{ words: "hit the gold cup", from: ["alleyRollRev", 4], is: (r) => mustHold(jumpOf(r), RINGER.gold, RINGER.all, r.gapMs, RINGER.apartMs) }],
+  /** skylineRev 16: 29 floors and every level floor's point is 185 at most, on any level, so 186 is 30 floors or more. */
+  skyline: [{ words: "built 30 floors", from: ["skylineRev", 16], is: (r) => r.sc !== null && r.sc >= 186 }],
   /** Twenty points a card in a set or run: six of the seven. */
-  rummy: [{ words: "needs one card", from: ["rummyRev", 2], is: (r) => r.sc !== null && r.sc >= 120 && r.sc < 140 }],
+  // retired 31 Dec 2026, kept for its return: rummy: [{ words: "needs one card", from: ["rummyRev", 2], is: (r) => r.sc !== null && r.sc >= 120 && r.sc < 140 }],
 };
 
 /** The game's lines for this round's own stamp; a ranked match leaves out the ones read from the course. */
@@ -90,7 +90,7 @@ export function linesFor(puzzle: Pick<PuzzleData, "type">, ranked: boolean): rea
 
 /**
  * How a run that ended early reads in place of "finished": the last life lost ("is out"), or the game's own words. Every game
- * here ends that way and no other (its stored reveal says `crash`, or Outpost's hearts are gone). A game that isn't here only
+ * here ends that way and no other (its stored reveal says `crash`, or Outpost's hearts or health are gone). A game that isn't here only
  * ever finishes.
  */
 export const OUT_WORDS: Readonly<Partial<Record<PuzzleType, string>>> = {
@@ -102,12 +102,11 @@ export const OUT_WORDS: Readonly<Partial<Record<PuzzleType, string>>> = {
   cross: WORDS.out,
   pinball: WORDS.out,
   skyline: WORDS.out,
-  swerve: WORDS.out,
-  stampede: "fell short at a wall",
+  // retired 31 Dec 2026, kept for its return: stampede: "fell short at a wall",
   outpost: WORDS.out,
   bastion: "lost the base",
   storm: "was struck down",
-  reactor: "had a meltdown",
+  // retired 31 Dec 2026, kept for its return: reactor: "had a meltdown",
   landing: "crashed two planes",
   fragile: "broke four globes",
   tightfit: "hit one wall too many",
@@ -119,6 +118,6 @@ export const OUT_MIN_LEFT_MS = 3_000;
 /** Whether this phone's own stored result says the run ended that way. */
 export function endedOut(type: PuzzleType, extra: Record<string, unknown> | null | undefined, msLeft: number): boolean {
   if (!OUT_WORDS[type] || !extra || !(msLeft >= OUT_MIN_LEFT_MS)) return false;
-  if (type === "outpost") return extra["hearts"] === 0;
+  if (type === "outpost") return extra["hearts"] === 0 || extra["health"] === 0;
   return (extra["reveal"] as { outcome?: unknown } | undefined)?.outcome === "crash";
 }

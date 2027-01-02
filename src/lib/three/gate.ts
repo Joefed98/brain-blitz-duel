@@ -87,6 +87,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   bullseye: () => import("@/lib/three/games/flight3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Swerve's comeback rock field (swerveRev 2, 18 Dec 2026): behind the switch like the others.
   swerve: () => import("@/lib/three/games/swerve3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Swerve's race (swerveRev 6, 31 Dec 2026, and 7): the chase camera through the rock field. A view of its own, so the older stamps' stays as it was.
+  swerverace: () => import("@/lib/three/games/swerverace3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Curl Champ (the signed Sports redesign, curlRev 5, Dec 2026): the arena, the stones and Captain Joulz in 3D.
   curling: () => import("@/lib/three/games/curling3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Crazy Golf (the signed Sports redesign, golfRev 5, Dec 2026): the evening course, the low strike view and the plan.
@@ -97,6 +99,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   divide: () => import("@/lib/three/games/divide3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Outpost (Strategy, Dec 2026): the crystal towers, core and orbs over the violet rock, behind the per-game switch.
   outpost: () => import("@/lib/three/games/outpost3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // All-Rounder (rounderRev 1, 2 Jan 2027): the night meeting, all five events in one stadium.
+  allrounder: () => import("@/lib/three/games/allrounder3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {
@@ -144,6 +148,12 @@ export function markWebglFailed(): void {
   webgl = false;
 }
 
+const undrawable = new Set<string>();
+/** One game's 3D picture can't be drawn here though WebGL works: that game draws in 2D for the rest of the visit. */
+export function markGameUndrawable(game: string): void {
+  undrawable.add(game);
+}
+
 /** Whether an error is a file that didn't arrive (no signal, a dropped connection, a file gone after an update). */
 export function isLoadFailure(error: unknown): boolean {
   // An image element rejects with its error event; three.js's loaders with "fetch for … responded with 404"; the views
@@ -168,7 +178,7 @@ export function threeConditionsHold(): boolean {
 
 /** The whole rule: switched on, a view exists, the device conditions hold and WebGL works. */
 export function threeViewWanted(game: string): boolean {
-  return threeSwitchOn(game) && threeConditionsHold() && webglAvailable();
+  return threeSwitchOn(game) && !undrawable.has(game) && threeConditionsHold() && webglAvailable();
 }
 
 const loads = new Map<string, Promise<ThreeViewModule<never> | null>>();
@@ -189,12 +199,17 @@ export function loadThreeView(game: string): Promise<ThreeViewModule<never> | nu
   return p;
 }
 
+/** A game whose dealt stamp has a view of its own beside its older one. */
+const LIVE_VIEW: Readonly<Record<string, string>> = { swerve: "swerverace" };
+
 /**
  * Rooms and practice: called as the game's intro begins (RoundIntro, beside the art and sound preloads), so three.js,
  * the view and its models are in memory before the round starts. Does nothing unless the game's 3D view is wanted.
  * Only a head start: files that can't be had now (no signal) fail quietly, and the view itself then falls back to 2D.
  */
-export function preloadThreeView(game: string): void {
-  if (!threeViewWanted(game)) return;
+export function preloadThreeView(type: string): void {
+  const game = LIVE_VIEW[type] ?? type;
+  // Roofbound is dealt as the lava sprint (flipRev 19), drawn in 2D: its 3D view is for the older caves, which no intro deals.
+  if (game === "flip" || !threeViewWanted(game)) return;
   loadThreeView(game).then((m) => m?.preload()).catch(() => undefined);
 }

@@ -1,14 +1,14 @@
 /**
  * Fragile's scripted players (fragileRev 1): one thumb each, sending only what a finger sends (down, its places, up, one
- * event a tick) and reading only what is on screen. `random` flicks at whatever it sees, `beginner` and `good` have a
+ * event a tick) and reading only what is on screen; `rev` picks the revision it plays (1 when absent). `random` flicks at whatever it sees, `beginner` and `good` have a
  * person's speed, wait and aim error, `great` is quick and accurate: its clean rounds prove the deals
  * (scripts/fragile-deal.ts). Deterministic: the same seed, level and player always give the same log.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { rngBelow } from "../src/lib/arcade/engine";
 import {
-  FR_CHECKPOINT_INTERVAL, FR_JUGGLE_OF, fragileMarked, FR_FLOOR_Y, FR_FP, FR_INPUT, FR_MOUTH_Y, FR_RACK_X, FR_RACK_Y, FR_W, FRAGILE_LEVELS, fragileCheckpoint, fragileFull, fragileInit, fragileRingX, fragileScore, fragileStep,
-  type FragileFlyer, type FragileState,
+  FR_CHECKPOINT_INTERVAL, FR_JUGGLE_OF, fragileMarked, FR_FLOOR_Y, FR_FP, FR_INPUT, FR_MOUTH_Y, FR_RACK_X, FR_RACK_Y, FR_W, fragileLevelsOf, fragileCheckpoint, fragileFull, fragileInit, fragileRingX, fragileScore, fragileStep,
+  type FragileFlyer, type FragileRev, type FragileState,
 } from "../src/lib/arcade/fragile";
 import { encodeFragileRun, replayFragileRun, type FragileResult } from "../src/lib/duel/fragile";
 import type { Level } from "../src/lib/levels/levels";
@@ -48,9 +48,9 @@ export interface FragileTuning {
 }
 
 /** One run's log. */
-export function fragilePlay(seed: number, level: Level, player: FragilePlayer, tuning: FragileTuning = player === "great" ? fragileTries(level)[0]! : { salt: 1, extra: 0 }): { events: ArcadeInputEvent[]; state: FragileState } {
+export function fragilePlay(seed: number, level: Level, player: FragilePlayer, tuning: FragileTuning = player === "great" ? fragileTries(level)[0]! : { salt: 1, extra: 0 }, rev: FragileRev = 1): { events: ArcadeInputEvent[]; state: FragileState } {
   const hand: Hand = player === "great" ? { ...HANDS.great, spare: tuning.spare ?? HANDS.great.spare, late: tuning.late ?? HANDS.great.late } : HANDS[player];
-  const lv = FRAGILE_LEVELS[level];
+  const lv = fragileLevelsOf(rev)[level];
   let rng = (seed ^ (tuning.salt * 0x9e3779b1)) | 0;
   const r = () => {
     const d = rngBelow(rng, 1 << 20);
@@ -59,7 +59,7 @@ export function fragilePlay(seed: number, level: Level, player: FragilePlayer, t
   };
   const gauss = () => r() + r() + r() + r() - 2;
   const px = (v: number) => v / FR_FP;
-  let s = fragileInit(seed, level);
+  let s = fragileInit(seed, level, rev);
   const events: ArcadeInputEvent[] = [];
   const m = { x: 195, y: 600, rest: 0 };
   let flick: { vx: number; vy: number; n: number; len: number } | null = null;
@@ -168,27 +168,30 @@ export function fragilePlay(seed: number, level: Level, player: FragilePlayer, t
 const checkpoints = new WeakMap<ArcadeInputEvent[], ReturnType<typeof fragileCheckpoint>[]>();
 
 /** The run as the phone sends it, and the server's replay of it. */
-export function fragileServerRun(seed: number, level: Level, run: { events: ArcadeInputEvent[]; state: FragileState }): { raw: string; result: FragileResult } {
+export function fragileServerRun(seed: number, level: Level, run: { events: ArcadeInputEvent[]; state: FragileState }, rev: FragileRev = 1): { raw: string; result: FragileResult } {
   const raw = encodeFragileRun({ seed, claimedScore: fragileScore(run.state), events: run.events, endTick: run.state.tick, checkpoints: checkpoints.get(run.events) ?? [] });
-  return { raw, result: replayFragileRun(seed, raw, level) };
+  return { raw, result: replayFragileRun(seed, raw, level, undefined, rev) };
 }
 
 /** The settings the oracle tries on a seed, in order: the first clean 200 is the seed's proof. */
 const GROUP: Record<Level, FragileTuning["group"]> = { easy: { spare: 6, late: 40, more: 0 }, normal: { spare: 6, late: 56, more: 0 }, hard: { spare: 6, late: 40, more: 0 }, expert: { spare: 14, late: 40, more: 0 } };
-export const fragileTries = (level: Level): FragileTuning[] =>
-  [1, 2, 3, 4].flatMap((salt) =>
+export const fragileTries = (level: Level, rev: FragileRev = 1): FragileTuning[] => [
+  ...Array.from({ length: rev >= 2 ? 16 : 4 }, (_, k) => k + 1).flatMap((salt) =>
     (level === "expert"
       ? [{ late: 32, high: 385 }, { late: 32, high: 440 }, { late: 32, high: 340 }]
       : [{ late: 20, high: 440 }, { late: 20, high: 340 }, { late: 32, high: 385 }]
     ).map((t) => ({ salt, extra: 0, ...t, group: GROUP[level]! })),
-  );
+  ),
+  // The kinder touch (rev 2) bounces a globe a tick sooner, so some Hard and Expert deals want another way of building the group.
+  ...(rev >= 2 ? [1, 2, 3, 4].flatMap((salt) => [{ spare: 10, late: 50, more: 1 }, { spare: 14, late: 40, more: 0 }].flatMap((group) => [20, 26, 32].flatMap((late) => [340, 370, 400, 440].map((high) => ({ salt, extra: 0, late, high, group }))))) : []),
+];
 
 /** A proved 200 on this seed through the server replay, or null. */
-export function fragileOracle(seed: number, level: Level): { raw: string; result: FragileResult; events: ArcadeInputEvent[] } | null {
-  for (const t of fragileTries(level)) {
-    const run = fragilePlay(seed, level, "great", t);
+export function fragileOracle(seed: number, level: Level, rev: FragileRev = 1): { raw: string; result: FragileResult; events: ArcadeInputEvent[] } | null {
+  for (const t of fragileTries(level, rev)) {
+    const run = fragilePlay(seed, level, "great", t, rev);
     if (fragileScore(run.state) !== 200) continue;
-    const sent = fragileServerRun(seed, level, run);
+    const sent = fragileServerRun(seed, level, run, rev);
     if (sent.result.score === 200 && !sent.result.flagged) return { ...sent, events: run.events };
   }
   return null;

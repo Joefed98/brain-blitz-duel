@@ -55,8 +55,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     glow: false,
     // Flightpath, Swish, then the new games (not registered yet).
     // Alley Roll (1 Nov 2026). Downhill and Slipstream (Dec 2026).
-    // Alley Roll (1 Nov 2026).
-    games: ["bullseye", "bintoss", "minigolf", "pool", "curling", "homerun", "freekick", "racing", "alleyroll", "downhill", "slipstream", "puckrush"],
+    // Alley Roll (1 Nov 2026). All-Rounder (2 Jan 2027).
+    games: ["bullseye", "bintoss", "minigolf", "pool", "curling", "homerun", "freekick", "racing", "alleyroll", "downhill", "slipstream", "puckrush", "allrounder"],
   },
   {
     id: "cards",

@@ -29,7 +29,7 @@ import type { GameLook } from "@/lib/arcade/skins/look";
 import { withCharacter } from "@/lib/arcade/cast/cast";
 import { useCharacterRef } from "@/lib/squad/useCharacter";
 import { threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
-import { THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
+import { THREE_BUILD_WAIT_MS, THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";
 import { ARENA_HUD_IN_PANEL, useArenaMount } from "@/lib/gameFrame/arena";
 import { hudCut } from "@/lib/gameFrame/hudBands";
@@ -40,11 +40,15 @@ import { useLiveScore } from "@/components/puzzles/useLiveScore";
 import { liveScoreWanted, publishLiveScore } from "@/lib/rated/liveScore";
 import type { GhostReading } from "@/lib/live/liveGhost";
 import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
+import type { RivalRead } from "@/lib/live/rival/rules";
+import { usePublishRival } from "@/lib/live/rival/usePublishRival";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
 import { ControlSchemeContext } from "@/lib/gameControls";
 import { holdRoundEnd } from "@/lib/roundEnd/run";
+import { TAP_SLIP_PX } from "./touch";
+import { LiveDriveContext } from "@/components/puzzles/liveDrive";
 
 /**
  * Checks only (desktop-fairness-check): when a page sets `window.__duelzWorldPoints` to an array, every
@@ -89,6 +93,11 @@ interface Props<S, C> {
   /** A responsive renderer that projects into the entire portrait slot. */
   fillSlot?: boolean;
   /**
+   * The game's own fixed world, where `worldW`/`worldH` are only its view of this screen's shape (Minefield's play area, Orbit's
+   * upright phone): what the slot declares, the same on every device. The arena is still laid out by the view.
+   */
+  playWorld?: { w: number; h: number } | undefined;
+  /**
    * The game's own scenery beyond the world on the arcade play screen (fitWorld only;
    * display only, painted once per size and per sceneKey, never per frame).
    */
@@ -127,9 +136,10 @@ interface Props<S, C> {
   tickInput?: (state: S) => PointerPayload | null;
   /**
    * Discrete stages only (3 Nov 2026, Blockzone's soft drop): called every tick before the queue is read;
-   * a non-null payload joins the queue like a gesture's (tickInput is not read in discrete mode).
+   * a non-null payload joins the queue like a gesture's (tickInput is not read in discrete mode). `endsAt`: when the tick about
+   * to run ends, on performance.now()'s clock, for a game that places a press inside its tick (Charge & Bank, bankRev 4).
    */
-  discreteTick?: (state: S) => PointerPayload | null;
+  discreteTick?: (state: S, endsAt: number) => PointerPayload | null;
   /** The game's own completion cue when it fires as the run ends (state: the last frame), else null; see completeFx. */
   completeCue?: (state: S) => string | null;
   /** Render-side sound observer, created per run and stopped on teardown. */
@@ -164,7 +174,7 @@ interface Props<S, C> {
    */
   turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
   /** Opt in to discarding an interrupted gesture instead of treating it as a release. */
-  cancelPointer?: () => void;
+  cancelPointer?: () => PointerPayload | null | void;
   /**
    * Touches anywhere in the arena slot reach `pointer`, not only those on the world box (Cue Ball, poolRev 9: a view that
    * fills the slot is aimed and pulled from anywhere in it, and a pull runs on past its foot). Points are then neither
@@ -173,8 +183,18 @@ interface Props<S, C> {
   wholeSlot?: boolean;
   /** A second finger while the first is down (Cue Ball's pinch), in the same world points; it never queues an input. */
   secondPointer?: (kind: "down" | "move" | "up", x: number, y: number, at: number) => void;
-  /** `at` is the touch's own time (ms, on performance.now()'s clock), for a gesture whose speed matters. */
-  pointer: (kind: "down" | "move" | "up", x: number, y: number, at: number) => PointerPayload | null;
+  /**
+   * A second thumb that lands while the first is still down (2 Jan 2027, the fault hunt: it was thrown away, so quick two-thumb
+   * play lost every other tap). `each`: every finger's touches reach `pointer`, told apart by its `finger`, for games of taps
+   * and buttons. `next`: the newest finger is the one that plays; the one before it is let go of (a tap it had just made
+   * still counts), for games read one gesture at a time. `taps`: as `next`, but a finger already dragging something keeps the
+   * board, for cards and tiles. Left out, only the first finger plays. Input mapping only.
+   */
+  fingers?: "each" | "next" | "taps" | undefined;
+  /** A finger whose press says nothing yet (the game isn't ready for it) is still followed, so its moves count once it is. */
+  followsAll?: boolean;
+  /** `at` is the touch's own time (ms, on performance.now()'s clock), for a gesture whose speed matters; `finger` tells two apart (`fingers`). */
+  pointer: (kind: "down" | "move" | "up", x: number, y: number, at: number, finger: number) => PointerPayload | null;
   /**
    * A mouse moving over the canvas with no button held (computer layout; Bastion's aim follows the mouse). Never
    * called for touch or pen, and never while a pointer is down (that is `pointer`'s "move").
@@ -207,6 +227,8 @@ interface Props<S, C> {
    * other players see this run as a ghost. Display only; read, never written back.
    */
   ghost?: (state: S) => GhostReading | null;
+  /** A ranked race's own place (src/lib/live/rival/reads.ts), published while the room asks. Display only; read, never written back. */
+  rival?: RivalRead;
   /** What the header and the rivals see while the run is on, in place of the whole running score (Landing Lights: its
    * landings only). Display only. */
   liveScore?: (state: S) => number;
@@ -317,10 +339,17 @@ function SlotTouch({ touch }: { touch: React.HTMLAttributes<HTMLElement> }) {
   return <div ref={node} data-slot-touch="" aria-hidden="true" className="absolute inset-0" style={{ touchAction: "none" }} {...touch} />;
 }
 
+/** Touches kept while earlier ones are still to be played, one a tick: a phone that stutters still plays them all. */
+const GESTURES_KEPT = 12;
+/** `fingers: "next"`: a finger down for less than this when the next one lands had just tapped. */
+const TAP_STILL_COUNTS_MS = 300;
+
 export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   // Game controls (lib/gameControls.ts): "Click and drag" turns hover aiming off; input mapping only.
   const hoverAims = useContext(ControlSchemeContext) !== "drag";
   const { game, seed, enabled } = props;
+  // A live race (docs/live/races.md): the ticks and the run come from it. Null in every other round.
+  const drive = useContext(LiveDriveContext);
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const hudCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -329,19 +358,24 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   rotatedRef.current = rotated;
   const frameTiming = useArcadeFrameTiming(canvas);
   // Built once: as a plain `useRef` argument it was built again on every render and thrown away (Night Shift's floor takes 100 ms).
-  const [firstState] = useState(() => game.init(seed));
+  const [firstState] = useState(() => (drive ? (drive.state() as unknown as S) : game.init(seed)));
   const state = useRef<S>(firstState);
   const events = useRef<ArcadeInputEvent[]>([]);
   // Who the player's Captain is (display only): named for this stage's draws and nothing else.
   const character = useCharacterRef(props.diagKey);
   // Stage 3 PR 8: the log a finished player follows (read only).
-  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current, state: state.current }));
   const checkpoints = useRef<C[]>([]);
   const wanted = useRef<PointerPayload | null>(null);
   const queue = useRef<PointerPayload[]>([]);
   const sent = useRef<string>("");
   const pointerId = useRef<number | null>(null);
   const secondId = useRef<number | null>(null);
+  /** `fingers`: the other fingers down (`each`), and where and when the playing one landed and was last seen (`next`). */
+  const others = useRef(new Set<number>());
+  const touchAt = useRef({ x: 0, y: 0, since: 0, from: { x: 0, y: 0 }, dragged: false });
+  /** A drag game's press and lift, each still to be sent: a move in the same frame must not stand in for them. */
+  const edges = useRef<PointerPayload[]>([]);
   const submitted = useRef(false);
   const [, forceRedraw] = useState(0);
   const [sceneKey, setSceneKey] = useState<string | number | undefined>(undefined);
@@ -372,7 +406,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   });
   const liveScore = useLiveScore(() => game.score(state.current), enabled && !props.locked);
   const ghostRead = props.ghost;
-  useLiveGhostPublisher(enabled && ghostRead ? () => ghostRead(state.current) : null);
+  useLiveGhostPublisher(enabled && ghostRead && !drive ? () => ghostRead(state.current) : null);
+  usePublishRival(props.rival, state, enabled && !props.locked);
   // A rated room's header (wave 3, W3c) shows this run's own running score: published once a second, only while a rated
   // header asks for it (src/lib/rated/liveScore.ts). Display only: it reads the sim's score and never writes to it.
   useEffect(() => {
@@ -419,21 +454,23 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   };
 
   useEffect(() => {
-    state.current = game.init(seed);
+    state.current = drive ? (drive.state() as unknown as S) : game.init(seed);
     events.current = [];
     checkpoints.current = [];
     wanted.current = null;
+    edges.current = [];
     queue.current = [];
     sent.current = "";
     pointerId.current = null;
     secondId.current = null;
     submitted.current = false;
     forceRedraw((n) => n + 1);
-  }, [game, seed]);
+  }, [game, seed, drive]);
 
   useEffect(() => {
     if (!enabled) return;
     let frame = 0;
+    let turn = -1;
     resetArcadeClock();
     let last = performance.now();
     let accumulator = 0;
@@ -468,7 +505,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     };
     document.addEventListener("visibilitychange", onVisibility);
     const sendTiming = () => {
-      if (timed || runStartedAt === null) return;
+      if (drive || timed || runStartedAt === null) return;
       timed = true;
       const now = performance.now();
       if (hiddenSince !== null) hiddenMs += now - hiddenSince;
@@ -495,6 +532,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     const finish = () => {
       if (submitted.current) return;
       submitted.current = true;
+      if (drive) {
+        // The race's record is the answer. The finish is drawn to its end, as ever.
+        keepDrawingMs = (propsRef.current.endHoldMs?.(state.current) ?? 0) + 250;
+        return;
+      }
       sendTiming();
       const answer = encode();
       const hold = holdRoundEnd(state.current, propsRef.current.endHoldMs?.(state.current) ?? 0);
@@ -514,7 +556,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       frame = arenaFrame(loop, keepDrawingMs);
       let warming = false;
       if (!opened && !propsRef.current.locked) {
-        if (!threeRef.current.settled.current && performance.now() - since < THREE_FIRST_WAIT_MS) {
+        if (!threeRef.current.settled.current && performance.now() - since < (threeRef.current.building.current ? THREE_BUILD_WAIT_MS : THREE_FIRST_WAIT_MS)) {
           last = time;
           return;
         }
@@ -532,21 +574,39 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         events.current = [];
         queue.current = [];
         wanted.current = null;
+        edges.current = [];
         sent.current = "";
         submitted.current = false;
         // A demo's run is never timed: the feed is already off when the intro closes, so it is settled here.
         timed = true;
       }
-      const waiting = warming || runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
+      // A race can take a finish back (the server never had this phone's last press): the run is on again.
+      if (drive && game.isOver(state.current) && !game.isOver(drive.state() as unknown as S)) {
+        state.current = drive.state() as unknown as S;
+        submitted.current = false;
+        keepDrawingMs = undefined;
+      }
+      // Somebody else's run, looked at: the race plays it, and this stage only draws it.
+      if (drive && propsRef.current.locked) state.current = drive.state() as unknown as S;
+      const waiting = warming || !drive && runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
       if (!game.isOver(state.current) && !propsRef.current.locked && !waiting) {
         if (runStartedAt === null) runStartedAt = time;
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
         if (ticks > MAX_CATCH_UP_TICKS) ticks = MAX_CATCH_UP_TICKS;
         accumulator -= ticks * TICK_MS;
+        if (drive) {
+          ticks = drive.ticks(time);
+          state.current = drive.state() as unknown as S;
+          // Taps before the start are nobody's, and what is held is said again to a race that has just begun for this player.
+          if (!ticks && tickOf() === 0) queue.current = [];
+          if (turn !== drive.turn) sent.current = "";
+          turn = drive.turn;
+          events.current = [];
+        }
         for (let i = 0; i < ticks; i++) {
           if (propsRef.current.discrete) {
-            const extra = propsRef.current.discreteTick?.(state.current);
+            const extra = propsRef.current.discreteTick?.(state.current, time - accumulator - (ticks - 1 - i) * TICK_MS);
             if (extra && queue.current.length < 4) queue.current.push(extra);
             const next = queue.current.shift();
             if (next) {
@@ -558,8 +618,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
             }
           }
           const fromTick = propsRef.current.tickInput?.(state.current);
-          if (fromTick) wanted.current = fromTick;
-          const target = propsRef.current.discrete ? null : wanted.current;
+          if (fromTick) {
+            wanted.current = fromTick;
+            edges.current.length = 0;
+          }
+          const target = propsRef.current.discrete ? null : (edges.current.shift() ?? wanted.current);
           if (target) {
             const kind = target.k ?? ARCADE_INPUT_DRAG;
             const key = `${kind},${target.a},${target.b},${target.c}`;
@@ -575,8 +638,10 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           // The dev audit's bot log (auditInput.ts; never in a production build).
           const audit = auditEventAt(tickOf() + 1);
           if (audit) recordInput(events.current, audit, game.inputRanges);
-          state.current = game.step(state.current, inputAt(events.current, tickOf() + 1));
-          if (tickOf() % propsRef.current.interval === 0) {
+          const input = inputAt(events.current, tickOf() + 1);
+          state.current = drive ? (drive.step(input) as unknown as S) : game.step(state.current, input);
+          if (drive) events.current = [];
+          else if (tickOf() % propsRef.current.interval === 0) {
             checkpoints.current.push(propsRef.current.checkpoint(state.current));
           }
           if (game.isOver(state.current)) break;
@@ -663,7 +728,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       frameTiming.rendered();
       if (warming) return frameTiming.end();
 
-      if (!submitted.current && time - draftAt >= 500) {
+      if (!drive && !submitted.current && time - draftAt >= 500) {
         draftAt = time;
         propsRef.current.onDraftAnswer?.(encode());
       }
@@ -681,7 +746,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       sounds?.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, game, seed]);
+  }, [enabled, game, seed, drive]);
 
   /**
    * The 3D view past the world box (Joe's review of #762, 18 Dec 2026; display only): on a phone screen narrower than
@@ -809,11 +874,14 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     return point;
   };
 
-  const push = (payload: PointerPayload) => {
+  const push = (payload: PointerPayload, edge = false) => {
     probePayload(payload);
     if (props.discrete) {
-      if (queue.current.length < 4) queue.current.push(payload);
-    } else wanted.current = payload;
+      if (queue.current.length < GESTURES_KEPT) queue.current.push(payload);
+      return;
+    }
+    wanted.current = payload;
+    if (edge && edges.current.length < GESTURES_KEPT) edges.current.push(payload);
   };
 
   const blocked = () => props.locked || submitted.current || game.isOver(state.current);
@@ -825,14 +893,28 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       if (p) props.secondPointer?.("up", p.x, p.y, event.timeStamp);
       return;
     }
+    if (others.current.delete(event.pointerId)) {
+      if (event.type !== "pointerup" && props.cancelPointer) {
+        const lost = props.cancelPointer();
+        if (lost) push(lost, true);
+        return;
+      }
+      const at = worldPoint(event.clientX, event.clientY, true);
+      const payload = at && !blocked() ? props.pointer("up", at.x, at.y, event.timeStamp, event.pointerId) : null;
+      if (payload) push(payload, true);
+      return;
+    }
     if (pointerId.current !== event.pointerId) return;
     pointerId.current = null;
     const cancelled = event.type !== "pointerup" && props.cancelPointer;
     const point = cancelled ? null : worldPoint(event.clientX, event.clientY, true);
     if (point && !blocked()) {
-      const payload = props.pointer("up", point.x, point.y, event.timeStamp);
-      if (payload) push(payload);
-    } else props.cancelPointer?.();
+      const payload = props.pointer("up", point.x, point.y, event.timeStamp, event.pointerId);
+      if (payload) push(payload, true);
+    } else {
+      const lost = props.cancelPointer?.();
+      if (lost && !blocked()) push(lost, true);
+    }
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -855,14 +937,25 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         props.secondPointer("down", second.x, second.y, event.timeStamp);
         return;
       }
-      if (blocked() || pointerId.current !== null || secondId.current !== null) return;
+      const busy = pointerId.current !== null || secondId.current !== null;
+      if (blocked() || (busy && !props.fingers)) return;
+      if (busy && props.fingers === "taps" && touchAt.current.dragged) return;
       const point = worldPoint(event.clientX, event.clientY, false);
       if (!point) return;
-      const payload = props.pointer("down", point.x, point.y, event.timeStamp);
-      if (!payload && !props.discrete) return;
-      pointerId.current = event.pointerId;
+      if (busy && props.fingers !== "each") {
+        const was = touchAt.current;
+        // A game of holds and steering is told the old finger lifted; a game of taps only when that was a tap.
+        const tapped = !props.discrete || event.timeStamp - was.since < TAP_STILL_COUNTS_MS ? props.pointer("up", was.x, was.y, event.timeStamp, pointerId.current!) : null;
+        if (tapped) push(tapped, true);
+        pointerId.current = null;
+      }
+      const payload = props.pointer("down", point.x, point.y, event.timeStamp, event.pointerId);
+      if (!payload && !props.discrete && !props.followsAll) return;
+      if (pointerId.current === null) pointerId.current = event.pointerId;
+      else others.current.add(event.pointerId);
+      touchAt.current = { x: point.x, y: point.y, since: event.timeStamp, from: { x: event.clientX, y: event.clientY }, dragged: false };
       event.currentTarget.setPointerCapture(event.pointerId);
-      if (payload) push(payload);
+      if (payload) push(payload, true);
     },
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
       if (secondId.current === event.pointerId) {
@@ -876,10 +969,15 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         if (payload) push(payload);
         return;
       }
-      if (blocked() || pointerId.current !== event.pointerId) return;
+      const playing = pointerId.current === event.pointerId;
+      if (blocked() || !(playing || others.current.has(event.pointerId))) return;
       const point = worldPoint(event.clientX, event.clientY, true);
       if (!point) return;
-      const payload = props.pointer("move", point.x, point.y, event.timeStamp);
+      if (playing) {
+        const at = touchAt.current;
+        touchAt.current = { ...at, x: point.x, y: point.y, dragged: at.dragged || Math.hypot(event.clientX - at.from.x, event.clientY - at.from.y) > TAP_SLIP_PX };
+      }
+      const payload = props.pointer("move", point.x, point.y, event.timeStamp, event.pointerId);
       if (payload) push(payload);
     },
     onPointerUp: release,
@@ -893,7 +991,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       data-play-area=""
       data-fill-slot={props.fillSlot ? "" : undefined}
       data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
-      style={{ ...NO_SCROLL_STYLE, WebkitTouchCallout: "none", ...(props.overlayBelowWorld ? { overflow: "visible" } : null) }}
+      style={{ ...(props.playWorld ? { ["--arena-w" as string]: props.worldW, ["--arena-h" as string]: props.worldH } : null), ...NO_SCROLL_STYLE, WebkitTouchCallout: "none", ...(props.overlayBelowWorld ? { overflow: "visible" } : null) }}
       onContextMenu={(event) => event.preventDefault()}
     >
       {three.canvas && fillHost
@@ -948,6 +1046,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       <ArcadeArenaSlot
         width={props.worldW}
         height={props.worldH}
+        playWorld={props.playWorld}
         portraitFill={props.portraitFill}
         centre={props.centreWorld}
         ambient={props.ambient}

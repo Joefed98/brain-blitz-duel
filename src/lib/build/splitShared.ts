@@ -18,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 
-import { fileLayout } from "./fileLayout";
+import { fileLayout, reach } from "./fileLayout";
 
 type Node = { type: string; start: number; end: number; [key: string]: unknown };
 
@@ -447,6 +447,28 @@ export function splitSharedPlugin(strip: (code: string, file: string) => Promise
       for (let n = 2; names.has(name); n++) name = `${plain}_${n}`;
       names.add(name);
       for (const id of file) out.set(id, name);
+    }
+    // The entry's static graph is mandatory on every page. Keep the runtime
+    // separate from app code. Moving only part of an existing shared group
+    // can strand imports on the other side of a cycle, so follow whole groups
+    // and their dependencies. Leave Vite's extracted stylesheets alone.
+    const initial = reach(entry, edges);
+    const groups = new Map<string, string[]>();
+    for (const file of files) for (const id of file) groups.set(id, file);
+    // Set iteration also visits the dependencies added below.
+    for (const id of initial) {
+      const members = groups.get(id);
+      if (members) {
+        for (const member of members) {
+          groups.delete(member);
+          initial.add(member);
+        }
+      }
+      for (const dependency of edges.get(id) ?? []) initial.add(dependency);
+    }
+    for (const id of initial) {
+      if (id === entry || /\.css($|\?(?!url))/.test(id)) continue;
+      out.set(id, /\/node_modules\/(react|react-dom|scheduler)\//.test(id) ? "startup-runtime" : "startup-app");
     }
     return out;
   }
