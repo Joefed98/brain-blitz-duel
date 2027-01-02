@@ -376,7 +376,7 @@ class Painter {
     ctx.globalCompositeOperation = "lighter";
     // The pulse lights each pipe as it passes, and leaves the whole network a little brighter.
     for (const [cell, d] of this.depth) {
-      const past = ms < 420 ? 0 : clamp(1 - Math.abs(d - back) / 1.3) * 0.75, kept = ms > 420 && d >= back ? 0.1 : 0;
+      const past = ms < 420 ? 0 : clamp(1 - Math.abs(d - back) / 1.65) * 0.88, kept = ms > 420 && d >= back ? 0.1 : 0;
       const alpha = Math.max(past * (ms < 1950 ? 1 : 0), kept);
       if (alpha <= 0) continue;
       const [x, y] = this.at(cell);
@@ -442,7 +442,7 @@ class Painter {
 
   /** The loss (3.2 s): the supply stands in every joined pipe, the lights go down, the open joint glints, the rest stay dry. */
   private paintLoss(ctx: CanvasRenderingContext2D, ms: number): void {
-    const { sides, wet } = this.props, T = this.tile, dim = clamp(ms / 700), joined = new Set(this.depth.keys());
+    const { sides, wet } = this.props, T = this.tile, dim = clamp(ms / (this.depth.size === sides.length - 1 ? 1400 : 700)), joined = new Set(this.depth.keys());
     ctx.save();
     ctx.globalAlpha = clamp(ms / 350);
     for (const cell of joined) if (!wet.has(cell)) this.pipe(ctx, "wet", cell);

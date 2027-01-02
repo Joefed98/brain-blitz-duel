@@ -919,7 +919,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
             items={[
               view.turns !== null ? { id: "turns", label: twoWay ? "Turns" : "Taps", value: view.turns, tone: myCorrect && par > 0 && view.turns > par ? "warn" : undefined } : null,
               par > 0 ? { id: "par", label: "Par", value: par, tone: "gold" } : null,
-              { id: "connected", label: "Joined", value: `${connected}/${pipesDims(puzzle).cells}`, tone: myCorrect ? "good" : undefined },
+              { id: "connected", label: "Pipes linked", value: `${connected}/${pipesDims(puzzle).cells}`, tone: myCorrect ? "good" : undefined },
               timeLeft !== null ? { id: "time", label: "Time left", value: `${timeLeft} s` } : null,
             ]}
           />

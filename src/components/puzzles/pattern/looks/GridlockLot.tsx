@@ -323,7 +323,7 @@ function Meeting({ vehicles, gates, lot, cw, ch, win }: { vehicles: readonly Unb
         const along = v.axis === "h";
         const x = along ? (g.side > 0 ? lot.cols * cw : 0) : (v.col + 0.5) * cw, y = along ? (v.row + 0.5) * ch : g.side > 0 ? lot.rows * ch : 0;
         return (
-          <svg key={g.id} className="gl-call" viewBox="0 0 80 130" style={{ left: x, top: y, "--turn": `${along ? (g.side > 0 ? 180 : 0) : g.side > 0 ? -90 : 90}deg` } as CSSProperties} stroke={MARK_COLOURS[i % 3]} aria-hidden="true">
+          <svg key={g.id} className="gl-call" data-close={(along ? (g.side > 0 ? lot.cols - v.col - v.len : v.col) : (g.side > 0 ? lot.rows - v.row - v.len : v.row)) === 1 || undefined} viewBox="0 0 80 130" style={{ left: x, top: y, "--turn": `${along ? (g.side > 0 ? 180 : 0) : g.side > 0 ? -90 : 90}deg` } as CSSProperties} stroke={MARK_COLOURS[i % 3]} aria-hidden="true">
             <path d="M14 45a28 28 0 0 1 0 40" />
             <path d="M27 28a50 50 0 0 1 0 74" />
             <path d="M42 8a78 78 0 0 1 0 114" />

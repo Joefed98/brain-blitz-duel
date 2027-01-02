@@ -109,3 +109,11 @@ For the following sets the local harness can also resize a running board for its
 | [Pairs](pairmatch/) | Lift each card on the return wave. Soften the dimming with one pair outstanding. | Show the final pair and streak figures at once. |
 | [Common Ground](commonground/) | Get the rim light to the winning pair sooner and strengthen it one pair short. | Show the unanswered pair with its shared symbol, or the slowest match after reaching the goal. |
 | [Landing Lights](landing/) | Sweep runway lights further out as the last plane lands. Let dusk fall more slowly in the last tenth of the flight. | Show actual incident counts or collision time. Remove the local calculation of a points deduction. |
+
+## Pattern
+
+| Game | Finish | Answer reveal |
+| --- | --- | --- |
+| [Gridlock](unblock/) | Widen the flare where the open lanes cross and the gate signal when the car stops one bay short. | Speed up long routes so the last move is visible. Shorten the gate tally. |
+| [Pipeline](pipes/) | Spread the returning water pulse over neighbouring joints. Delay the dimming with one pipe unconnected. | Identify the linked pipe count. |
+| [Chroma Lines](flow/) | Give the marbles a stronger spring and soften the shadow with one open pair. | Distinguish joined pairs from filled cells. |

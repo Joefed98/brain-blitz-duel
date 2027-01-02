@@ -154,6 +154,7 @@ export function ChromaBoard({ w, h, cols, rows, pairs, paths, joined, walls = []
       data-chroma-board=""
       data-chroma-grid={`${cols}x${rows}`}
       data-chroma-ending={clock?.outcome.result}
+      data-close={lost && joined.filter(Boolean).length === pairs.length - 1 || undefined}
       style={{ width: w, height: h, "--puzzle-cell-radius": `${cellCorner(small)}px`, ...pointer.handlers.style, ...(clock?.style ?? {}) } as CSSProperties}
       onPointerDown={pointer.handlers.onPointerDown}
       onPointerMove={pointer.handlers.onPointerMove}

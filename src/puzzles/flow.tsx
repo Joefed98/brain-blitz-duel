@@ -866,8 +866,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
             testId="flow-reveal"
             className="flow-reveal-pills"
             items={[
-              { id: "pairs", label: "Pairs", value: `${view.pairsJoined}/${total}`, tone: view.pairsJoined === total ? "good" : undefined },
-              { id: "filled", label: "Filled", value: `${view.filled}/${view.squares}` },
+              { id: "pairs", label: "Pairs joined", value: `${view.pairsJoined}/${total}`, tone: view.pairsJoined === total ? "good" : undefined },
+              { id: "filled", label: "Cells filled", value: `${view.filled}/${view.squares}` },
               view.redraws !== null ? { id: "redraws", label: "Redraws", value: view.redraws, tone: view.redraws > 0 ? "warn" : "good" } : null,
               timeLeft !== null ? { id: "time", label: "Time left", value: `${timeLeft} s` } : null,
             ]}

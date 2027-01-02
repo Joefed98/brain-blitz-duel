@@ -1870,13 +1870,13 @@
 }
 @keyframes gl-meet {
   0%,
-  30% {
+  22% {
     opacity: 0;
     transform: scale(0.2);
   }
   44% {
     opacity: 1;
-    transform: scale(1.1);
+    transform: scale(1.32);
   }
   62% {
     opacity: 0.9;
@@ -1900,6 +1900,7 @@
   stroke-width: 2.4;
   stroke-linecap: round;
 }
+.gl-call[data-close] { stroke-width: 4; }
 .gl-call path {
   opacity: 0;
   animation: gl-call 800ms 350ms ease-out 3 both;
