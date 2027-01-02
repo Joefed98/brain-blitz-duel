@@ -3,10 +3,12 @@
  * SWERVE_RACE_DEAL_SIZE courses a level, each with the fastest run the search finds on it (scripts/swerve-race/pilot.ts `prove`,
  * the real controls through the real sim). A course is kept only when that run finishes with 12 seconds or more to spare, and
  * scores exactly 200, unflagged, through the server's own replay. The run is kept too, so swerve-sight-check can prove the 200 again
- * on every dealt course without searching. Seeds are tried in a fixed stream, so a rebuild writes the same files.
+ * on every dealt course without searching. Seeds are tried in a fixed stream, so a rebuild writes the
+ * same kind of files: the same candidates, tried in the same order. (The camera limit came after the search; the two courses whose run it changed were
+ * proved again with --again, the other 478 runs are as they were and score 200 on it.)
  * (swerveRev 6's deal and runs, swerveDealV6.server.ts and swerve-race-best.json.gz, were written by this script on 31 Dec 2026 and are never rebuilt.)
  *
- *   bun scripts/swerve-race-deal.ts [--level=easy]     (about half an hour on four processes)
+ *   bun scripts/swerve-race-deal.ts [--level=easy]     (about a quarter of an hour on four processes)
  */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -38,15 +40,16 @@ function seedsOf(level: SvrLevel, from: number): number[] {
   });
 }
 function work(level: SvrLevel, from: number): Got[] {
-  return seedsOf(level, from).map((seed) => {
-    const p = prove(seed, level, WIDTH),
-      best = p.state.done;
-    if (!best || best > SVR_RUN_TICKS - SPARE) return { seed, best: 0, run: "" };
-    const r = replaySwerveRaceRun(seed, raceAnswer(seed, level, best, p.events), level, best, 7);
-    return r.score === 200 && !r.flagged
-      ? { seed, best, run: packRun(p.events) }
-      : { seed, best: 0, run: "" };
-  });
+  return seedsOf(level, from).map((seed) => proved(level, seed));
+}
+function proved(level: SvrLevel, seed: number): Got {
+  const p = prove(seed, level, WIDTH),
+    best = p.state.done;
+  if (!best || best > SVR_RUN_TICKS - SPARE) return { seed, best: 0, run: "" };
+  const r = replaySwerveRaceRun(seed, raceAnswer(seed, level, best, p.events), level, best, 7);
+  return r.score === 200 && !r.flagged
+    ? { seed, best, run: packRun(p.events) }
+    : { seed, best: 0, run: "" };
 }
 const child = (level: SvrLevel, from: number): Promise<Got[]> =>
   new Promise((done, fail) => {
@@ -102,7 +105,22 @@ if (import.meta.main) {
     runs = (
       existsSync(RUNS) ? JSON.parse(gunzipSync(readFileSync(RUNS)).toString()) : {}
     ) as Record<string, { dropped: number; runs: Got[] }>;
-  for (const level of SVR_LEVEL_NAMES) {
+  // --again=easy:123,expert:456 proves just those courses again, in their places (2 Jan 2027: the two whose run the camera's limit changed).
+  const again = process.argv.find((a) => a.startsWith("--again="))?.slice(8);
+  if (again) {
+    for (const job of again.split(",")) {
+      const [level, seed] = job.split(":") as [SvrLevel, string],
+        got = proved(level, Number(seed)),
+        list = runs[level]!.runs,
+        at = list.findIndex((g) => g.seed === got.seed);
+      if (at < 0 || !got.best)
+        throw new Error(`${job}: ${at < 0 ? "not in the deal" : "no proof"}`);
+      console.log(`${job}: ${list[at]!.best} ticks before, ${got.best} now`);
+      list[at] = got;
+    }
+    writeFileSync(RUNS, gzipSync(JSON.stringify(runs), { level: 9 }));
+  }
+  for (const level of again ? [] : SVR_LEVEL_NAMES) {
     if (only && !only.split(",").includes(level)) continue;
     const { kept, dropped } = await build(level);
     runs[level] = { dropped, runs: kept };

@@ -113,6 +113,8 @@ export const SVR_FLY = {
   camRest: 9,
   /** And how hard it is drawn to it (ticks; 14 in flight). */
   camDraw: 14,
+  /** The most the camera turns in a tick (Q16; 65536 is as good as no limit). */
+  camTurn: 65536,
   /** A hold after a hit (ticks): the first, how much each next adds, the longest; then free of rock for a while. */
   hold: 30,
   holdMore: 15,
@@ -130,21 +132,23 @@ export const SVR_FLY_7: SvrFly = {
   /** Heavier on the engine: longer to pull up to speed, and sliding sideways under power costs more. */
   pull: 120,
   scrub: 100,
-  /** A burn gives a little speed for the way it is thrown round, where it cost some. */
-  burnCost: -30,
+  /** A burn gives speed for the way it is thrown round, where it cost some: the planned one is what the race is won with. */
+  burnCost: -110,
   /** A flip pays far more than a roll, and both a little further from rock, now that the line shows where rock is. */
   trick: 330,
   rollPays: 17,
   flipPays: 56,
   /** The boost is twice the push. */
   boostTop: 60,
-  boostFor: 190,
+  boostFor: 215,
   /** More is fed in, so it is fed in more gently: no tick adds more speed than before. */
   boostPull: 46,
   feed: 25,
   /** Hits are met faster too: the camera stops sooner, or it would leave the ship behind. */
   camRest: 4,
   camDraw: 7,
+  /** A burn is quicker too: the camera still never turns more than 2° in a tick. */
+  camTurn: 2290,
 };
 export const svrFly = (rev: SvrRev): SvrFly => (rev >= 7 ? SVR_FLY_7 : SVR_FLY);
 const TURNS = SVR_FLY;
@@ -823,9 +827,19 @@ function camera(
   s.gx = rnd((s.gx * Q) / k);
   s.gy = rnd((s.gy * Q) / k);
   s.gz = rnd((s.gz * Q) / k);
-  s.fx += rnd((s.gx - s.fx) / 10);
-  s.fy += rnd((s.gy - s.fy) / 10);
-  s.fz += rnd((s.gz - s.fz) / 10);
+  let sx = rnd((s.gx - s.fx) / 10),
+    sy = rnd((s.gy - s.fy) / 10),
+    sz = rnd((s.gz - s.fz) / 10);
+  const F = svrFly(s.svr),
+    step = svrLen(sx, sy, sz);
+  if (step > F.camTurn) {
+    sx = rnd((sx * F.camTurn) / step);
+    sy = rnd((sy * F.camTurn) / step);
+    sz = rnd((sz * F.camTurn) / step);
+  }
+  s.fx += sx;
+  s.fy += sy;
+  s.fz += sz;
   k = svrLen(s.fx, s.fy, s.fz) || 1;
   s.fx = rnd((s.fx * Q) / k);
   s.fy = rnd((s.fy * Q) / k);
@@ -844,8 +858,7 @@ function camera(
   s.uy = rnd((uy * Q) / k);
   s.uz = rnd((uz * Q) / k);
   // The point it follows has a weight of its own.
-  const F = svrFly(s.svr),
-    rest = s.holdT ? F.camRest : 9,
+  const rest = s.holdT ? F.camRest : 9,
     // (Drawn in harder a tick at a time, so the camera is not thrown.)
     draw = s.holdT ? Math.max(F.camDraw, 12 - (s.holdN - s.holdT)) : 14;
   s.vx += rnd((dx - s.vx) / rest);

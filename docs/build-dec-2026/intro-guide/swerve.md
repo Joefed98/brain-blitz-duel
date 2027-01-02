@@ -19,7 +19,7 @@ Action · 90 s clock · Easy, Normal, Hard, Expert · written for `swerveRev` 7 
 - Engine on, the ship comes round to its nose slowly: turns are wide and heavy.
 - Engine off, it keeps the way and the speed it had, and the nose swings free.
 - The flip and burn: lift your right thumb, swing the nose to where you want to go, then press. It is far tighter than a turn with the
-  engine on. While you drift a gold line shows the turn you would get: press when it runs through the gap.
+  engine on. While you drift a gold line shows the turn you would get: press when it runs through the gap. You come out of it faster.
 - The next gap has a frame round it and a sign for the move it takes. It lights up when you are lined up. Rock in front of it or of your line
   turns see-through, but it is still solid.
 - Roll through a gap too thin for the wings. Flip up and over a ridge. Close to rock both give you speed; in open space they cost a little.
