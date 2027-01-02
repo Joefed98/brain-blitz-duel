@@ -871,6 +871,28 @@
     border-radius: var(--jz-round);
     background: var(--jz-lit-line);
   }
+  /* A sheet's body and its button keep the page's gutter; a body with a well of its own (a player card, a shop item) sets it itself. */
+  .jz-sheet > :is(.rt-picker, .lb-options) {
+    min-height: 0;
+    padding-inline: var(--jz-gutter);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .jz-sheet > .rt-cooldown {
+    padding: var(--jz-space-12) var(--jz-space-16) 0;
+  }
+  .jz-sheet > .jz-btn[data-picker-play] {
+    width: auto;
+    flex: none;
+    margin: var(--jz-space-16) var(--jz-space-16) calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-16));
+  }
+  .jz-sheet > .jz-panel {
+    margin-inline: var(--jz-space-16);
+  }
+  /* Quiet buttons carry 8 px of their own, so their words land on the gutter. */
+  .jz-sheet > [data-report-reasons] {
+    padding: 0 var(--jz-space-8) var(--jz-space-16);
+  }
   /* The ✕ first, then the title (components.png's sheet header); the DOM keeps the title first. */
   .jz-sheet-head {
     display: flex;

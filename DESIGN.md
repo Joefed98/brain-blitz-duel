@@ -120,6 +120,8 @@ Colour is never the only signal: right and wrong also carry a tick or cross, up 
 
 - **Wins and losses are a green tick and a red cross, everywhere.** A win is a tick on `--jz-win`, a loss a cross
   on `--jz-loss`, never the colour alone and never cyan.
+- **Red words on an app screen are `--jz-loss-lit`** (#FF8090 dark, #B81C33 light): a failed request, a delete, a clear,
+  a rating going down. It reads at 4.5 : 1 or more on the page, a lit card and a quiet button. Games keep their own.
 - **Cyan stays for live and information** (live, info, links, done, "up" movement), not for results.
 - **Joules use electric lime only, never gold.** Every Joules amount is `--jz-joules` and carries the small bolt
   mark beside it; gold stays for act, you and first place (hard rule 4).
@@ -323,7 +325,7 @@ writes its own.
 | `Segmented` | 2–4 options, counts allowed, radio or toggle; `tone="gold"` for a switch that is the way into play (Practice's Puzzles / Arcade) | `.ap-switch`, `.rs-seg` (deleted) |
 | `SwitchKnob` | the knob at the end of a `role="switch"` row (cyan when on) | `.rs-switch` (deleted) |
 | `Input` / `CodeInput` | text, search; 52 px (44 in a tight row); 4-box room code over one real field. Both are wells: `--jz-well` with an inset top shadow, darker than the panel they sit in | `.th-input`, `.ap-input`, the long Tailwind strings (deleted) |
-| `Sheet` | drag to dismiss (vaul), follows the finger; grab handle, title and ✕, or the sheet's own header | `SettingsSheet`, `RoomSettingsSheet` and the chat sheet's custom portals |
+| `Sheet` | drag to dismiss (vaul), follows the finger; grab handle, title and ✕, or the sheet's own header; its body and its button keep the page's 16 px gutter | `SettingsSheet`, `RoomSettingsSheet` and the chat sheet's custom portals |
 | `Toast` | info, live, error (a 3 px edge in the tone); `as="button"` when the toast opens something | the four toast and banner patterns |
 | `Skeleton` | text line, row, card, tile; `SkeletonPage` for a loading page of known shape | `Dots` where a layout is known (rooms, the daily, challenges loading); dots stay for short waits ("Scoring…") |
 | `LiveTag` | LIVE (red), NEXT (cyan) | the public game's live dot |

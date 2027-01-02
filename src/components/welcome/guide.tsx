@@ -181,7 +181,9 @@ export function Guide({ kind, find, goal, tip, spoken, done, ready, onFound, onG
       </p>
       {ready ? (
         <div ref={panel} role="dialog" aria-modal="true" aria-labelledby="welcome-ready" tabIndex={-1} className="wl-ready" style={{ left: board.x + inset, width: board.w - 2 * inset }}>
-          <h2 id="welcome-ready">{ready.title}</h2>
+          <FitText as="h2" id="welcome-ready">
+            {ready.title}
+          </FitText>
           <p>{ready.time}</p>
           <Button variant="gold" size={60} block onClick={onGo} data-welcome-go="">
             Go

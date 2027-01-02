@@ -28,7 +28,10 @@ Nothing here has been looked at on a phone.
    sheet titles are the heavier, wider cut the tabs had.
 9. **Inputs.** One 52 px well with one thin line; some had no line, some two.
 10. **Long text** wraps or shrinks; the "…" is gone from the country picker, the customise page, board headings and page titles.
-11. **Red text** on a card is a shade lighter in the dark theme, so it stays readable on the card's brighter top.
+11. **Red words** (a failed request, Delete, Clear, a rating going down) are one red that reads at 4.5 : 1 everywhere; there
+    were three, two of them too faint on a raised face.
+12. **Sheets** keep the 16 px gutter on both sides. The Ranked picker, the leaderboards' board list and a friend's options ran
+    edge to edge, and the picker's Play button touched the line above it.
 
 ## 1. The tabs (`1-tabs-*.jpg`)
 

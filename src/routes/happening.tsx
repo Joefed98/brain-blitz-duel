@@ -1,6 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { FitText } from "@/components/app/FitText";
 import { useClock } from "@/components/app/useClock";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { FeedList } from "@/components/feed/FeedRows";
@@ -88,7 +89,7 @@ function AddFriendRow({ onClick }: { onClick: () => void }) {
       <span className="fd-text">
         <span className="fd-line">
           <b className="fd-name">Add a friend</b>
-          <span className="fd-thing">Results and challenges land here</span>
+          <FitText className="fd-thing">Results and challenges land here</FitText>
         </span>
       </span>
       <span className="fd-right">

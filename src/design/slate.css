@@ -57,6 +57,11 @@
   background: linear-gradient(var(--jz-card-base), var(--jz-card-base)) center / calc(100% - 10px) calc(100% - 10px) no-repeat;
 }
 
+/* One red for words on an app screen: an alert reads the same as a loss or a delete, at 4.5 : 1 on any ground. */
+[data-skin] .text-warn:not(.game-screen *, [data-skin-off] *) {
+  color: var(--jz-loss-lit);
+}
+
 /* ------------------------------------------------------------------ chosen and not chosen: one look for a switch and a chip */
 :where([data-skin]) .jz-seg:where(:not([data-skin-off] *)) {
   background: linear-gradient(180deg, var(--jz-lit-2), var(--jz-lit-1));
