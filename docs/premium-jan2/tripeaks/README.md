@@ -21,7 +21,7 @@ Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the 
 
 ## Reverse order
 
-The loss shadow now calculates its density once per row. Ordinary play skips the shadow calculation entirely. The draft reports the run with this change. The branch ran first at 375 and last at 390 under the same 4× slowdown.
+The loss shadow now calculates its density once per row. Ordinary play skips the shadow calculation entirely. The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Normal 375 × 667 — Median 50.0 → 49.9, mean 56.4 → 47.8, p95 83.4 → 83.4 (70 → 84 intervals)
 - Normal 390 × 844 — Median 33.4 → 33.4, mean 40.9 → 42.6, p95 83.3 → 83.3 (97 → 94 intervals)

@@ -27,7 +27,14 @@ In a repeat with builds paused, the 300-frame press cycle on the same board held
 
 ## Paired repeat
 
-Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The earlier samples above include varying worker load.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 27.9 → 29.4, p95 83.3 → 83.4 (160 → 176 intervals)
 - Expert 390 × 844 — Median 16.7 → 16.7, mean 33.3 → 38.5, p95 116.7 → 150.0 (216 → 219 intervals)
+
+## Reverse order
+
+The branch ran first at 375 and last at 390 under the same 4× slowdown.
+
+- Easy 375 × 667 — Median 16.7 → 16.7, mean 31.9 → 30.0, p95 99.9 → 100.0 (209 → 172 intervals)
+- Expert 390 × 844 — Median 16.7 → 16.7, mean 42.4 → 47.0, p95 133.4 → 133.4 (207 → 186 intervals)

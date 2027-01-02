@@ -20,7 +20,14 @@ The two builds ran in alternating order at the two widths while checks were runn
 
 ## Paired repeat
 
-Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The earlier samples above include varying worker load.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 24.4 → 24.9, p95 50.0 → 66.7 (135 → 138 intervals)
 - Expert 390 × 844 — Median 50.0 → 66.6, mean 66.0 → 71.5, p95 183.3 → 183.3 (142 → 130 intervals)
+
+## Reverse order
+
+The branch ran first at 375 and last at 390 under the same 4× slowdown.
+
+- Easy 375 × 667 — Median 16.7 → 16.7, mean 29.9 → 26.7, p95 100.0 → 83.3 (128 → 128 intervals)
+- Expert 390 × 844 — Median 50.0 → 50.0, mean 69.9 → 70.0, p95 183.4 → 216.7 (129 → 139 intervals)

@@ -14,7 +14,7 @@ RequestAnimationFrame intervals while playing the same run at 4× CPU slowdown, 
 
 ### Earlier sample
 
-The draft row reports the latest sample. The first run on this worker gave the following median, mean and p95 in ms. The Pinball and Wavefront first runs preceded the cache changes.
+The first run on this worker gave the following median, mean and p95 in ms. The Pinball and Wavefront first runs preceded the cache changes.
 
 - Normal 375 × 667 — 16.7 → 33.3, 28.8 → 29.8, 66.7 → 50.1
 - Normal 390 × 844 — 33.4 → 33.3, 46.9 → 41.8, 83.3 → 83.2
@@ -28,7 +28,7 @@ Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the 
 
 ## Reverse order
 
-The court now includes the stationary unlit targets in its cached painting. Target changes invalidate that image and every impact and pulse still paints live. The draft reports the run with this change. The branch ran first at 375 and last at 390 under the same 4× slowdown.
+The court now includes the stationary unlit targets in its cached painting. Target changes invalidate that image and every impact and pulse still paints live. The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Normal 375 × 667 — Median 33.3 → 16.7, mean 40.0 → 27.5, p95 100.0 → 50.1 (100 → 146 intervals)
 - Normal 390 × 844 — Median 33.2 → 16.7, mean 34.8 → 28.4, p95 83.2 → 50.1 (115 → 141 intervals)

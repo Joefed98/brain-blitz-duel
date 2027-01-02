@@ -16,7 +16,7 @@ RequestAnimationFrame intervals while playing the same run at 4× CPU slowdown, 
 
 ### Earlier sample
 
-The draft row reports the latest sample. The first run on this worker gave the following median, mean and p95 in ms. The Pinball and Wavefront first runs preceded the cache changes.
+The first run on this worker gave the following median, mean and p95 in ms. The Pinball and Wavefront first runs preceded the cache changes.
 
 - Normal 375 × 667 — 16.8 → 16.7, 27.6 → 28.0, 50.0 → 50.0
 - Normal 390 × 844 — 16.7 → 16.8, 23.0 → 32.4, 50.0 → 83.3

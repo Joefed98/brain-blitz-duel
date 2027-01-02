@@ -26,7 +26,7 @@ A second test isolated just the selected row, strikes lamp and spent key paint. 
 
 ## Paired repeat
 
-Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The earlier samples above include varying worker load.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 38.4 → 35.5, p95 133.3 → 116.6 (245 → 259 intervals)
 - Expert 390 × 844 — Median 16.7 → 16.7, mean 30.2 → 29.6, p95 83.4 → 83.4 (316 → 337 intervals)

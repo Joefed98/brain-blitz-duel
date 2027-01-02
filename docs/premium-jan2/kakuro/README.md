@@ -14,7 +14,14 @@ RequestAnimationFrame intervals while playing the same seeded deal at 4× CPU sl
 
 ## Paired repeat
 
-Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The earlier samples above include varying worker load.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 26.4 → 27.1, p95 83.3 → 100.0 (200 → 202 intervals)
 - Expert 390 × 844 — Median 16.7 → 16.7, mean 40.7 → 41.3, p95 116.7 → 150.0 (324 → 310 intervals)
+
+## Reverse order
+
+The branch ran first at 375 and last at 390 under the same 4× slowdown.
+
+- Easy 375 × 667 — Median 16.7 → 16.7, mean 29.1 → 30.6, p95 83.4 → 83.4 (196 → 202 intervals)
+- Expert 390 × 844 — Median 16.7 → 33.2, mean 43.4 → 45.5, p95 166.7 → 150.0 (300 → 305 intervals)

@@ -16,7 +16,7 @@ RequestAnimationFrame intervals while playing the same run at 4× CPU slowdown, 
 
 ### Earlier sample
 
-The draft row reports the latest sample. The first run on this worker gave the following median, mean and p95 in ms. The Pinball and Wavefront first runs preceded the cache changes.
+The first run on this worker gave the following median, mean and p95 in ms. The Pinball and Wavefront first runs preceded the cache changes.
 
 - Normal 375 × 667 — 33.3 → 33.4, 35.9 → 62.8, 66.7 → 233.3
 - Normal 390 × 844 — 33.4 → 49.9, 64.5 → 61.9, 83.4 → 100.0
@@ -28,7 +28,7 @@ Before caching the background, the second sample gave the following results.
 
 ## Paired repeat
 
-Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The earlier samples above include varying worker load.
 
 - Normal 375 × 667 — Median 33.3 → 33.3, mean 35.6 → 34.0, p95 66.7 → 66.7 (112 → 117 intervals)
 - Normal 390 × 844 — Median 33.4 → 33.3, mean 40.3 → 34.5, p95 66.7 → 66.7 (98 → 115 intervals)
