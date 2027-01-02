@@ -163,7 +163,9 @@ function heard(view: SvrView, s: SvrState): void {
     view.words.push({ text, at: s.tick, gold });
     if (view.words.length > 3) view.words.shift();
   };
-  const pay = Math.round(s.pay / MSU);
+  // (swerveRev 7 leaves out the scraps: a word is for something worth reading.)
+  const paid = Math.round(s.pay / MSU),
+    pay = s.svr >= 7 && paid < 3 ? 0 : paid;
   if (s.cue === 2 && pay > 0) say(`Roll +${pay}`);
   else if (s.cue === 3 && pay > 0) say(`Flip +${pay}`);
   // A run of short burns says it once; from swerveRev 7 the engine pad says it.
@@ -597,15 +599,17 @@ export function drawSvrOverlay(
   if (s.svr >= 7 && view.over <= 0) drawReading(ctx, view.read, q, cam, size);
   // What the last move did, rising off the ship: only the newest, so no two ever lie on each other.
   const at = project(cam, svrScene(q.p));
-  for (const w of view.over > 0 ? [] : view.words.slice(-1)) {
+  for (const w of view.over > 0 || (s.svr >= 7 && s.holdT) ? [] : view.words.slice(-1)) {
     const age = (q.at - w.at) / 60;
     if (age < 0 || age > 0.95) continue;
     ctx.globalAlpha = clamp(age / 0.08) * clamp((0.95 - age) / 0.35);
+    // swerveRev 7: over the speed it has just gone into, clear of the lines ahead of the ship.
+    const low = s.svr >= 7;
     text(
       ctx,
       w.text,
-      clamp(at.x, 70, W - 70),
-      clamp(at.y - 62 - age * 26, 60, H - 150),
+      low ? W / 2 : clamp(at.x, 70, W - 70),
+      low ? H - 112 - age * 8 : clamp(at.y - 62 - age * 26, 60, H - 150),
       21,
       w.gold ? SVR_GOLD : "#FFFFFF",
     );
@@ -1060,7 +1064,7 @@ function drawControls(
   if (s.boostT) rim(s.boostT / F.boostFor, "#FFFFFF", 5);
   else if (s.charge > 10) rim(s.charge / 1000, ready ? SVR_GOLD : "#55D6FF", 5); // design-lint-ignore: game art
   flame(ctx, rx, ry + 2, on, armed);
-  text(ctx, "Engine", rx, ry + SVR_PAD.h + 18, 13, "#FFFFFF");
+  text(ctx, "Engine", rx, Math.min(ry + SVR_PAD.h + 18, size.height - 9), 13, "#FFFFFF");
 
   /* Over the pad, one thing at a time: what it is doing, or the one flick worth making now. */
   const say: [string, string, "roll" | "flip" | "boost" | null] | null = s.holdT
