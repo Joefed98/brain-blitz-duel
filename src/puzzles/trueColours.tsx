@@ -8,7 +8,8 @@
  * clock to show the card that is up, exactly as the server will replay them. It never scores: the stored score is the
  * server's.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { NoInstructions } from "@/components/frame/Placement";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
@@ -1320,7 +1321,7 @@ export const trueColoursPuzzle: PuzzleDefinition = {
     return `${L.n} objects, ${(L.windowMs / 1000).toFixed(1)} s a card`;
   },
   IntroExample: TrueColoursIntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({

@@ -6,7 +6,8 @@
  * High jump: slide with the light. Hammer: circle ahead of the ball and let go in the gold. Pole vault: slide up to set the bar,
  * pull down at the box, let go as the pole springs. What a touch or a key becomes is allrounderThumb.ts.
  */
-import { useMemo, useRef, type PointerEvent } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, useMemo, useRef, type PointerEvent } from "react";
 
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ActionStill } from "@/components/puzzles/ActionStill";
@@ -213,7 +214,7 @@ export const allrounderPuzzle: PuzzleDefinition = {
     boxParts: ["Sprint", "Long jump", "High jump", "Hammer", "Pole vault"],
   }),
   IntroExample,
-  Stage: AllrounderStage,
+  Stage: memo(AllrounderStage, sameLockedBoard),
   Reveal: AllrounderReveal,
   RunPicture: AllrounderRunPicture,
   generate: () => ({ type: "allrounder", seed: 1, rounderRev: 1 }) satisfies AllrounderPuzzleData,

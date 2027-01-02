@@ -10,6 +10,7 @@
  * The phone records every join, undo and clear on the round clock and sends the whole log as the answer; it walks the
  * same log as the server (replayRoundTrip) only to draw the loop and the count. It never sends a length or a score.
  */
+import { sameLockedBoard } from "./sameLockedBoard";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { serverNow } from "@/lib/duel/clock";
@@ -751,7 +752,7 @@ export const roundTripPuzzle: PuzzleDefinition = {
   revealHeading: "The best loop",
   introLine: (puzzle) => (puzzle.type === "roundtrip" ? `${puzzle.towns.length} towns${roundTripLevelOf(puzzle) === "expert" ? ", a river and a free ferry" : ""}` : null),
   IntroExample: RoundTripIntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({

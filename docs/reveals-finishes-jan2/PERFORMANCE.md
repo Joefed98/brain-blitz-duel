@@ -85,3 +85,5 @@ Kakuro and Exact now keep their locked board between parent clock ticks. The gam
 - vertigo reveal slower by +2.48 ms
 
 The control's live timing also varied across passes. Vertigo in particular has few frames, so the size of the change is uncertain. Both regressions stay open. The next changes cache The Divide’s stationary land label with its six shadow strokes after the cut and reuse Vertigo’s course summary while the stored run is unchanged.
+
+[Catalogue timing and outstanding cases](CATALOGUE-TIMING.md)

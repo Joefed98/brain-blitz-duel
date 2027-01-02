@@ -1,3 +1,4 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import "@/polish-logic/balltrack.css";
 import { KeyCursor, useGridCursor } from "@/components/puzzles/KeyCursor";
 import { auditEventAt } from "@/lib/arcade/auditInput";
@@ -6,7 +7,7 @@ import { ballTrackFill } from "@/lib/arcade/arenaFills.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { arcadeFeedback } from "@/lib/fx/arcade";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
@@ -507,7 +508,7 @@ export const ballTrackPuzzle: PuzzleDefinition = {
   // btRev 11: a level other than Normal says its board ("7 marbles, 7 paddles, a linked pair").
   introLine: (puzzle) => (isBallTrackArcade(puzzle) ? btLevelIntroLine(puzzle.course) : btlIntroLine(puzzle)),
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   // The round's end (December 2026 looks): the last drop and the light over the cups (BallTrackBoard.tsx), then the
