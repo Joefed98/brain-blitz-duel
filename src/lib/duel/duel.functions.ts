@@ -22,6 +22,7 @@ import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { TV_SHOW_ENABLED } from "@/config/tvShowConfig";
 import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { liveFieldOf } from "@/lib/live/field/round";
 import { isLiveRound } from "@/lib/live/attempt/round";
@@ -1762,7 +1763,7 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     const shown = await seenForPhone(client, data.roomId, seen, context.userId);
     if (!shown) return { ok: true as const };
     // The show channel (docs/live/server-plan.md section 13): a TV is showing the room, so the phone opens its line. Off: nothing said.
-    const show = SHOW_CHANNEL_ENABLED && (await (await import("@/lib/live/show/app.server")).showWanted(client, data.roomId, Date.now()).catch(() => false));
+    const show = (SHOW_CHANNEL_ENABLED || TV_SHOW_ENABLED) && (await (await import("@/lib/live/show/app.server")).showWanted(client, data.roomId, Date.now()).catch(() => false)) && (await (await import("@/lib/tv/show/door.server")).roomOnChannel(client, data.roomId, Date.now()));
     // The room's host is let in (live/match/door.server.ts): its phones say what they can play live. Any other room: nothing said.
     const live = !!liveDealing()?.door && (await (await import("@/lib/live/match/door.server")).roomLetIn(client, data.roomId, Date.now()));
     return { ok: true as const, seen: shown, tv, ...(show ? { show: true as const } : {}), ...(live ? { live: true as const } : {}) };

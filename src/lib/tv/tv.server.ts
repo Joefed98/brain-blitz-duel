@@ -39,7 +39,8 @@ import { TV_ATTACHED_MS, TV_ATTACHED_PUSHED_MS, tvSeenDue, tvSounding } from "./
 import { photoFinishRows, cleanSweepSlot } from "@/lib/fx/roomVoices";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
-import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { roomHasShow, roomOnChannel } from "./show/door.server";
+import { tvShowPart } from "./show/facts.server";
 import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { raceMarks } from "@/lib/live/crowd/scores";
 import { liveFieldOf } from "@/lib/live/field/round";
@@ -63,9 +64,10 @@ function newCode(): string {
 const live = (room: Pick<DuelRow, "disbanded_at">) => !room.disbanded_at;
 
 /** Whether the room has a TV attached with its sound on (the heartbeat's `tv`): the phones then leave the room's sounds to it. */
-export async function tvAttachedFor(client: Db, roomId: string, nowMs: number, pushed = SHOW_CHANNEL_ENABLED): Promise<boolean> {
+export async function tvAttachedFor(client: Db, roomId: string, nowMs: number, pushed?: boolean): Promise<boolean> {
   const { data, error } = await readTvCodeForRoom(client, roomId);
-  return !error && tvSounding(data, nowMs, pushed ? TV_ATTACHED_PUSHED_MS : TV_ATTACHED_MS);
+  if (error || !tvSounding(data, nowMs, TV_ATTACHED_PUSHED_MS)) return false;
+  return tvSounding(data, nowMs, TV_ATTACHED_MS) || (pushed ?? (await roomOnChannel(client, roomId, nowMs)));
 }
 
 /** The room's TV code for a seated player (made once; the same code again after). Null when refused. */
@@ -169,7 +171,10 @@ export async function tvReadFor(client: Db, code: string, nowMs: number, sound =
   const resultRows = orThrow(await readRoomResults(client, room.id), "tv results");
   // A rated or tournament room keeps its rivals' live scores and its last round off the TV (its hidden finish); asked only when it matters.
   const match = (tvLiveRound(room) !== null || tvVersus(room, false) !== null || tvRace(room, false) !== null || tvParty(room, false) !== null || lastScoresShown(room, false)) && (await isMatchRoom(client, room.id));
-  return { answer: buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room)), room };
+  const mode = await scoringModeFor(client, room);
+  const view = buildTvView(room, players, resultRows ?? [], nowMs, match, mode);
+  if (!(await roomHasShow(client, room.id, nowMs, room.host_user_id))) return { answer: view, room };
+  return { answer: { ...view, show: tvShowPart(room, players, resultRows ?? [], view, await isMatchRoom(client, room.id), mode) }, room };
 }
 
 /** The results screen of a last round that a party room shows: its scores are up there as in any other round. */

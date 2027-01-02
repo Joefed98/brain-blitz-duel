@@ -816,3 +816,7 @@
   land; a finger during a move ends it. The confirm dialogs, the in-game help, the safety notes and the chat's message menu
   rise and sink too (`DialogScrim`). Games to a game's page still flies the tile. page-motion-check; clips and numbers
   `docs/page-motion/README.md`.
+- **The TV game show** (2 Jan 2027, `claude/tv-show-build-jan2`; Joe's signed round 3 of 25 Dec, PR 896; off: `TV_SHOW_ENABLED`).
+  A room's television as a show on the show channel: everybody's stack rising on one scale from lobby to winner. Presentation only:
+  no rule, deal, score, time or stamp, and the live server is as it was. A build has it with `JOULZ_TV_SHOW=1`, and then only the
+  rooms the database's `live_door` lets in. tv-show-check, tv-show-screens-check, tv-show-room-check; `docs/live/tv-show.md`.

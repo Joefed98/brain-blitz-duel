@@ -33,4 +33,6 @@ export const TEST_SWITCHES: Readonly<Record<string, readonly string[]>> = {
   "src/config/ratedConfig.ts": ["RATED_PLAY_FOR_EVERYONE"],
   // Live races, all eight (docs/live/races.md).
   "src/config/liveRacesConfig.ts": ["HOVER", "DOWNHILL", "VERTIGO", "SWERVE", "SLIPSTREAM", "APEX", "MOON", "ORBIT"].map((name) => `LIVE_RACE_${name}_ENABLED`),
+  // The TV game show (docs/live/tv-show.md), for the rooms the test database's own door lets in.
+  "src/config/tvShowConfig.ts": ["TV_SHOW_ENABLED"],
 };

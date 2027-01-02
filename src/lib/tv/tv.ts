@@ -146,6 +146,27 @@ export interface TvView {
   picks: string;
   /** Once the whole game is open (the winner reveal on): how it ended, for the TV's closing voice lines. */
   ending: { photoFinish: boolean; cleanSweep: boolean; sharedFirst: boolean } | null;
+  /** The TV game show (docs/live/tv-show.md): only in a room that has it (show/door.server.ts), which then draws it. */
+  show?: TvShowPart;
+}
+
+/** What the TV game show is told beside the view (show/facts.server.ts). */
+export interface TvShowPart {
+  /** The host's name, for the lobby. */
+  host: string | null;
+  /** The room played again with nobody new: the short line-up. */
+  again: boolean;
+  /** A round nobody may look on at: the lights are out and no score is shown. */
+  dark: boolean;
+  /** In the reveal phase, how long the phones have "Round over" and the answer; then how long the race lanes run (0: none). */
+  holdMs: number;
+  lanesMs: number;
+  /** First place changed hands: how long the standings wait for it, who leads now, and who has just drawn level, if that is it. */
+  lead: { ms: number; slots: number[]; level: number | null } | null;
+  /** The round's stored scores for the race lanes, in the reveal phase alone. */
+  lanes: TvRoundScore[] | null;
+  /** Placing points for winning a round, in a room that counts them. */
+  firstPoints: number | null;
 }
 
 export type TvAnswer = TvView | { ok: false; reason: "code" | "ended" | "busy" };
