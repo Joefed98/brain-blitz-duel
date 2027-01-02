@@ -227,15 +227,34 @@
   top: min(calc(50% + 160px), 85%);
   color: var(--jz-text-3);
   font: var(--jz-type-label);
-  transition: opacity var(--jz-fast) var(--jz-ease) 800ms;
-}
-@starting-style {
-  .jz-launch-status { opacity: 0; }
+  transition: opacity var(--jz-fast) var(--jz-ease);
 }
 .jz-launch[data-leaving] .jz-launch-status {
   opacity: 0;
   transition-delay: 0ms;
 }
+.jz-launch-slow {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  text-align: center;
+  color: var(--jz-white);
+  font: var(--jz-type-label);
+  visibility: visible;
+  transition: visibility 0s 4s;
+}
+@starting-style {
+  .jz-launch-slow { visibility: hidden; }
+}
+.jz-launch-slow a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--jz-cyan);
+  text-decoration: underline;
+}
+.jz-launch[data-leaving] .jz-launch-slow { display: none; }
 /* Leaving: the bolt shrinks into the avatar (or simply fades, where the screen has none), Home fading up in place. */
 .jz-launch[data-leaving] {
   pointer-events: none;
