@@ -662,8 +662,14 @@ A browser in a television is often years old, short of memory, and slow. So:
 | The TV | `src/routes/tv.tsx`, and `show/tvFeed.ts`: scores, progress, race, moments and reactions for the TV's screens to draw |
 | The phones | `show/phoneLine.ts` and `show/phoneShow.ts` |
 
-The TV draws the phase and the live scores from it today. **Moments, reactions, puzzle progress and the race arrive and are kept, but
-nothing draws them yet**: that is the TV show's own work.
+The TV draws the phase and the live scores from it today. What the TV show draws besides is in [tv-show.md](tv-show.md). Moments and
+reactions arrive and are kept, and nothing draws them yet.
+
+**The games being played** (2 January 2027, for the TV show; `show/heldRuns.ts`, `pictured.ts`). In thirteen games a phone also says its own
+inputs, about once a second (`pic`), and the object passes them on to televisions alone (`pics`), each only once everybody still playing has
+passed that moment and that place. Only in a room that has the show. At most that is one more message a second from each player while they
+play: sixteen players through twelve rounds of a minute send about 11,500 more, billed as some 580 requests. An object that doesn't know the
+message drops it, and there are no pictures.
 
 ## 14. The Worker's size
 

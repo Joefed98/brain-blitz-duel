@@ -34,7 +34,7 @@ where the room has got to.
 | Round title | The round and its category, what it is worth, the gap at the top | 5 s |
 | Instructions | The game's picture and name. Where the game can be drawn live, a run of it playing | |
 | Play, a game with live scores | The stacks rise as points come. A finished player's locks where it is, with a tick. Beside them, up to two of the [games being played](#live-pictures) | |
-| Play, somebody far ahead of the rest | Somebody brilliant: their game large, and the figure that says so | A few seconds |
+| Play, somebody climbs two places within 15 s, or takes the lead | Somebody brilliant: their game, and everybody's places as lines with theirs thick. From five players, twice a round at most | 5 s |
 | Play, a game whose points can still be lost (Charge & Bank) | Points at risk: a dashed block on top of the stack until they are banked | |
 | Play, a puzzle | The stacks stand, and a ring round each badge fills with progress | |
 | The last ten seconds | The number, across the screen, over the two closest games | 10 s |
@@ -162,7 +162,6 @@ Every difference:
 | Title | "Ali's best is 184" | Not there | The TV isn't told it |
 | Title | The game's name from the start | The category for 5 s, then the name | The room keeps the game back until the phones have it |
 | Live, last ten | One or two players' games | The same in thirteen games. In the others the stacks use the whole floor, as in a puzzle | See "Live pictures" |
-| Brilliant | The player's game, with what they did | The same, with the figure that made it so | The TV knows scores, not feats |
 | Best moment | "0.2 s to spare", "Three others stopped at that gate" | When in the run, what it was, and the round's own fact | No game records either |
 | Interval | "3.8 s to the first gap", "One edge" | Scores and places | The same |
 | Interval | A game being played for each award | The same for games with a stored run; the poster for a puzzle or a board | |

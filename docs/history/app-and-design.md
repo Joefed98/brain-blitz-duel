@@ -818,8 +818,12 @@
   `docs/page-motion/README.md`.
 - **The TV game show** (2 Jan 2027, `claude/tv-show-build-jan2`; Joe's signed round 3 of 25 Dec, PR 896; off: `TV_SHOW_ENABLED`).
   A room's television as a show on the show channel: everybody's stack rising on one scale from lobby to winner. Presentation only:
-  no rule, deal, score, time or stamp, and the live server is as it was. A build has it with `JOULZ_TV_SHOW=1`, and then only the
-  rooms the database's `live_door` lets in. tv-show-check, tv-show-screens-check, tv-show-room-check; `docs/live/tv-show.md`.
+  no rule, deal or score. A build has it with `JOULZ_TV_SHOW=1`, and then only the rooms the database's `live_door` lets in.
+  Second lap, the same day: the games being played beside the stacks (held back on the live server until everybody has passed that
+  moment), somebody brilliant, points at risk, who is ready, the Captain's 33 written lines, the best moment at half speed and the
+  interval; and the phones leave the room's news to the TV. One new room token, **`interval:1`**, written as a room starts with the
+  show on its TV and never otherwise: the middle round's standings last 10 s longer, in games of four rounds or more. Every other
+  room keeps its times. tv-show-check, tv-show-screens-check, tv-show-room-check, tv-show-phones-check; `docs/live/tv-show.md`.
 - **The goal before the clock** (2 Jan 2027, `claude/first-play-goal-jan2`): the first time a player plays a game, Play opens on the intro and
   waits for Ready before the 3-2-1; after that it goes straight in, and How to play has "Play from the intro". `src/lib/games/met.ts`,
   `docs/first-play-goal-jan2/README.md`. No stamps. Check: first-play-goal-check.
