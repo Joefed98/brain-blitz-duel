@@ -8,6 +8,7 @@
  * drawn each frame. Plane bodies fit the sim's touch radius (LL_R, 18 px; the bounds rule): each outline's farthest point
  * and a helicopter's rotor reach 18 px from the centre.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { COLOUR_MARK_PATH, drawColourMark } from "@/lib/colourMark";
 import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
@@ -413,7 +414,7 @@ export function paintRunway(ctx: CanvasRenderingContext2D, r: LandingRunway, lit
   // The two bars of light down the sides.
   ctx.save();
   ctx.shadowColor = rgba(hex, 0.9);
-  ctx.shadowBlur = lit ? 16 : 9;
+  ctx.shadowBlur = arcadeReducedEffects() ? 0 : lit ? 16 : 9;
   ctx.fillStyle = hex;
   ctx.fillRect(4, -out, L - 11, RW_BAR);
   ctx.fillRect(4, RW_HALF, L - 11, RW_BAR);
@@ -750,7 +751,7 @@ function drawWarn(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.fill();
   ctx.save();
   ctx.shadowColor = rgba(WARN, 0.85);
-  ctx.shadowBlur = 9;
+  ctx.shadowBlur = arcadeReducedEffects() ? 0 : 9;
   ctx.strokeStyle = "#8e1f33";
   ctx.lineWidth = 5.2;
   ctx.stroke();
@@ -906,7 +907,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
     ctx.translate(r.x, r.y);
     ctx.rotate((r.ang * Math.PI) / 180);
     ctx.shadowColor = "rgba(255,206,84,0.95)";
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = arcadeReducedEffects() ? 0 : 16;
     ctx.fillStyle = rgba("#ffd24a", r.c === 0 ? 0.62 : 0.2);
     for (const y of [-RW_HALF - RW_BAR, RW_HALF]) ctx.fillRect(4, y, Math.min(r.len - 11, Math.max(0, head - 4)), RW_BAR);
     ctx.restore();
@@ -1093,7 +1094,7 @@ function drawCount(ctx: CanvasRenderingContext2D, s: LandingState, view: Landing
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.shadowColor = "rgba(0,6,12,0.75)";
-  ctx.shadowBlur = 4;
+  ctx.shadowBlur = arcadeReducedEffects() ? 0 : 4;
   ctx.fillStyle = "#ffffff";
   ctx.fillText(String(s.pts), view.left + 19, view.top + 21);
   ctx.restore();
