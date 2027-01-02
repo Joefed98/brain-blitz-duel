@@ -6,7 +6,7 @@
  *
  * Plain paths: the build reads the catalogue too, where "@/" means nothing. Pure, and no game's code.
  */
-import { PARTY_OFF_BALANCE_ENABLED, PARTY_RING_OUT_ENABLED, PARTY_STORM_ENABLED, PARTY_JUMP_START_ENABLED } from "../../config/partyGamesConfig";
+import { PARTY_OFF_BALANCE_ENABLED, PARTY_RING_OUT_ENABLED, PARTY_STORM_ENABLED, PARTY_JUMP_START_ENABLED, PARTY_LAST_FLOOR_ENABLED, PARTY_HOT_POTATO_ENABLED, PARTY_BRINK_ENABLED, PARTY_GOLD_GRAB_ENABLED, PARTY_DEAD_STILL_ENABLED, PARTY_DEFLECT_ENABLED } from "../../config/partyGamesConfig";
 
 export interface PartyGameInfo {
   name: string;
@@ -26,6 +26,12 @@ export const PARTY_GAMES = {
   ringout: { name: "Ring Out", line: "Hold, let go, and shove them off the edge.", live: { id: "ringout", rev: 1 }, seconds: 98, seats: ALL, on: PARTY_RING_OUT_ENABLED },
   storm: { name: "Join the Storm", line: "Get off the red before the bolt lands on it.", live: { id: "storm", rev: 1 }, seconds: 76, seats: ALL, on: PARTY_STORM_ENABLED },
   jumpstart: { name: "Jump Start", line: "Tap to jump the red arm. Hold to duck the amber one.", live: { id: "jumpstart", rev: 1 }, seconds: 81, seats: ALL, on: PARTY_JUMP_START_ENABLED },
+  lastfloor: { name: "Last Floor", line: "Every stone you step off sinks. Be the last one dry.", live: { id: "lastfloor", rev: 1 }, seconds: 88, seats: ALL, on: PARTY_LAST_FLOOR_ENABLED },
+  hotpotato: { name: "Hot Potato", line: "Throw the core to somebody else before it goes off.", live: { id: "hotpotato", rev: 1 }, seconds: 81, seats: ALL, on: PARTY_HOT_POTATO_ENABLED },
+  brink: { name: "Brink", line: "Slide, and stop as near the edge as you dare.", live: { id: "brink", rev: 1 }, seconds: 68, seats: ALL, on: PARTY_BRINK_ENABLED },
+  goldgrab: { name: "Gold Grab", line: "Grab the gold and get out before the doors shut.", live: { id: "goldgrab", rev: 1 }, seconds: 74, seats: ALL, on: PARTY_GOLD_GRAB_ENABLED },
+  deadstill: { name: "Dead Still", line: "Hold to run for the diamond. Freeze in the light.", live: { id: "deadstill", rev: 1 }, seconds: 88, seats: ALL, on: PARTY_DEAD_STILL_ENABLED },
+  deflect: { name: "Deflect", line: "Slide your shield and send the ball back at somebody.", live: { id: "deflect", rev: 1 }, seconds: 83, seats: ALL, on: PARTY_DEFLECT_ENABLED },
 } as const satisfies Record<string, PartyGameInfo>;
 
 /** A party game's id, which is also its rounds' type. Stored: never rename one. */

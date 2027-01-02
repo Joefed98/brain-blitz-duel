@@ -22,6 +22,12 @@ export const PARTY_TV: Readonly<Record<PartyType, () => Promise<{ tv: PartyTv }>
   ringout: () => import("./tv/ringOut") as unknown as Promise<{ tv: PartyTv }>,
   storm: () => import("./tv/storm") as unknown as Promise<{ tv: PartyTv }>,
   jumpstart: () => import("./tv/jumpStart") as unknown as Promise<{ tv: PartyTv }>,
+  lastfloor: () => import("./tv/lastFloor") as unknown as Promise<{ tv: PartyTv }>,
+  hotpotato: () => import("./tv/hotPotato") as unknown as Promise<{ tv: PartyTv }>,
+  brink: () => import("./tv/brink") as unknown as Promise<{ tv: PartyTv }>,
+  goldgrab: () => import("./tv/goldGrab") as unknown as Promise<{ tv: PartyTv }>,
+  deadstill: () => import("./tv/deadStill") as unknown as Promise<{ tv: PartyTv }>,
+  deflect: () => import("./tv/deflect") as unknown as Promise<{ tv: PartyTv }>,
 };
 /** The last line of every game: "Ada wins". */
 export const winCall = (seats: readonly number[], name: (seat: number) => string): PartyCall => ({ big: `${namesOf(seats, name)} ${seats.length === 1 ? "wins" : "win"}`, win: seats, ...(seats.length === 1 ? { seat: seats[0]! } : {}) });

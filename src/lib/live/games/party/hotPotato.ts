@@ -77,6 +77,7 @@ export interface PotatoState extends PartyState<Gardener> {
 }
 const fresh = (): Gardener => ({ ...newPad(), x: 0, y: 0, vx: 0, vy: 0, face: 16_384, stun: 0, lamps: POTATO.lamps, out: 0, lasted: 0, throws: 0, close: 0, place: 0, burnt: 0 });
 const inGame = (p: Gardener | null | undefined): p is Gardener => !!p?.here && !p.out;
+const isIn = (p: Gardener): boolean => !!p.here && !p.out;
 export const reachOf = (c: Core): number => POTATO.reach[0] + part(POTATO.reach[1] - POTATO.reach[0], Math.min(c.lit, POTATO.fuse[1]), POTATO.fuse[1]);
 export const coreOf = (s: PotatoState, seat: number): Core | undefined => s.cores.find((c) => c.who === seat);
 
@@ -236,7 +237,7 @@ export const hotPotato = partySim<PotatoState>({
     const all = s.seats.flatMap((p) => (p ? [p] : []));
     const left = all.filter(inGame).length;
     if (s.at >= POTATO.runTicks || (s.at > POTATO.lastStretch && left <= 1)) {
-      const until = all.map((p) => (inGame(p) ? 1_000_000 + p.lamps : p.lasted));
+      const until = all.map((p) => (isIn(p) ? 1_000_000 + p.lamps : p.lasted));
       all.forEach((p, i) => (p.place = placeWorth(1 + until.filter((u) => u > until[i]!).length, all.length, 70)));
       for (const p of all) Object.assign(p, { vx: 0, vy: 0 });
       Object.assign(s, { part: 2, at: 0, cores: [] });

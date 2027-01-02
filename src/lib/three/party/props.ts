@@ -9,6 +9,11 @@ export const PAINT = {
   pool: "#1FB7E6", poolLight: "#8FEFFF", deck: "#D9DEE8", sand: "#E8DEC6", yellow: "#FFC83A", orange: "#F28A3C", green: "#3FBF6A", violet: "#7B4DFF", pink: "#F06AB0", night: "#05060C", navy: "#131A33",
   canvas: "#C99A5E", canvasDark: "#8A6233", canvasLight: "#EBC793", navyPlate: "#141A4A", rim: "#BFE0FF", danger: "#FF1414", dangerDeep: "#B00008", teal: "#14B8C4", cityWall: "#123A6B", cityDark: "#0A1730", lampWarm: "#F2B45C", lampCool: "#6CC7E8", stormSky: "#17305E", slab: "#141B2E", slabLight: "#2C3C5E", kerb: "#1D2A4A", cloud: "#5B5596", cloudGlow: "#6A4FC0", brassSky: "#D79A4C", dangerEdge: "#FF6A5A",
   reactorDark: "#04122E", reactorDeep: "#0A3F9C", reactorBlue: "#1C86F2", reactorHot: "#8FD6FF", reactorEdge: "#5FE3FF", reactorWall: "#101C38", reactorFloor: "#151A26", copper: "#C2703A", redHot: "#FF6456", amberHot: "#FFC23D",
+  stoneHoney: "#D9A765", stoneMid: "#5C564F", stoneWet: "#2E3740", lagoon: "#0E8C9C", lagoonFar: "#1C8C9E", sandPale: "#B9BCCB", sandBlue: "#8FA6D6", sandDeep: "#3E5590", pond: "#0E6E86", pondNight: "#0A3550", moss: "#2E7A3C", rock: "#2A3348", bamboo: "#1F7A52", leaf: "#2C9A5E",
+  iceTint: "#9CC4D0", ice: "#2FB4C8", iceCliff: "#3C8FC8", iceDeep: "#1E5A9C", dawnSnow: "#7F8FD0", dawnViolet: "#8A5FB0", dawnOrange: "#F0885A", dawnGold: "#FFC070", peakFar: "#A87C9E", peakNear: "#6E6AA8",
+  vaultDark: "#0A1626", vaultWall: "#1F4E78", vaultFloor: "#27455E", brass: "#C99A3C", gold: "#FFB52E",
+  polar: "#062A3A", snowNight: "#6E90BE", yard: "#1E2E4C", wagonRust: "#9A5A34", wagonBlue: "#2C52B4", wagonTeal: "#2A7F86", aurora: "#2BE0A8", auroraViolet: "#6A5AD8", crate: "#5A3A22",
+  lapis: "#1C38B8", lapisDeep: "#101F7A", cherry: "#6E2A1E", cherryDark: "#2E1210", dusk: "#2A2466", duskGlow: "#6A4CC0",
   shade: "#0B0E22", shadeBlue: "#141A3E",
 } as const;
 /* design-lint-ignore-end */
@@ -36,11 +41,11 @@ export function box(w: number, h: number, d: number, m: Material, [x, y, z]: rea
 }
 
 /** Sunlit water: a net of light that drifts two ways at once. `move` it every frame. */
-export function water(size: number, tile: number, lite: boolean): { mesh: Group; move(time: number): void } {
+export function water(size: number, tile: number, lite: boolean, { ink = PAINT.pool, light = PAINT.poolLight, how = 0.55, wild = false }: { ink?: string; light?: string; how?: number; /** Open sea: uneven cells. */ wild?: boolean } = {}): { mesh: Group; move(time: number): void } {
   const net = (seed: number): Texture =>
     painted(256, 256, (c) => {
       // Cells of light, the same on all four sides so the tile repeats.
-      const spots = Array.from({ length: 26 }, (_, i) => [((i * 97 + seed * 31) * 53) % 256, ((i * 61 + seed * 17) * 89) % 256] as const);
+      const spots = Array.from({ length: 26 }, (_, i) => (wild ? [(Math.sin(i * 12.99 + seed * 7.1) * 43_758.5 % 1 + 1) % 1 * 256, (Math.sin(i * 78.23 + seed * 3.7) * 24_634.6 % 1 + 1) % 1 * 256] as const : [((i * 97 + seed * 31) * 53) % 256, ((i * 61 + seed * 17) * 89) % 256] as const));
       const px = c.createImageData(256, 256);
       for (let y = 0; y < 256; y++)
         for (let x = 0; x < 256; x++) {
@@ -58,12 +63,12 @@ export function water(size: number, tile: number, lite: boolean): { mesh: Group;
     }, [size / tile, size / tile]);
   const mesh = new Group();
   const flat = new PlaneGeometry(size, size).rotateX(-Math.PI / 2);
-  const base = new Mesh(flat, new MeshStandardMaterial({ color: PAINT.pool, roughness: 0.25, metalness: 0.05 }));
+  const base = new Mesh(flat, new MeshStandardMaterial({ color: ink, roughness: 0.25, metalness: 0.05 }));
   base.receiveShadow = true;
   mesh.add(base);
   const nets = (lite ? [1] : [1, 2]).map((seed, i) => {
     const map = net(seed);
-    const sheet = new Mesh(flat, new MeshBasicMaterial({ map, color: PAINT.poolLight, transparent: true, opacity: 0.55, depthWrite: false }));
+    const sheet = new Mesh(flat, new MeshBasicMaterial({ map, color: light, transparent: true, opacity: how, depthWrite: false }));
     sheet.position.y = 0.02 * (i + 1);
     mesh.add(sheet);
     return map;

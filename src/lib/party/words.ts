@@ -39,6 +39,60 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
     ],
     score: "Up to 70 for the arms you clear, 20 for each lamp left, and up to 70 for lasting longest.",
   },
+  lastfloor: {
+    how: [
+      { action: "Keep moving.", detail: "Every stone sinks behind you." },
+      { action: "Jump the gaps", detail: "and keep to the high ground." },
+      { action: "Fell in?", detail: "You are the tide. Pull a stone from under somebody." },
+      { action: "A red stone", detail: "drops next.", helpOnly: true },
+    ],
+    score: "Up to 80 for staying dry, up to 30 a go for your place, and 10 for everyone you pull in.",
+  },
+  hotpotato: {
+    how: [
+      { action: "You have it?", detail: "Aim, and throw it at somebody in the circle." },
+      { action: "The circle shrinks", detail: "as time runs out. Nobody knows when." },
+      { action: "Three lamps each.", detail: "Burn once, lose one." },
+      { action: "Out of lamps?", detail: "You are back with one, until the last stretch.", helpOnly: true },
+    ],
+    score: "20 for each lamp left, up to 70 for lasting longest, 4 a throw, and 10 for every one that goes off just after you threw it.",
+  },
+  brink: {
+    how: [
+      { action: "Pull back", detail: "and let go. Everybody slides at once." },
+      { action: "Tap once", detail: "to dig your heels in." },
+      { action: "Closest to the edge", detail: "wins the slide. Over it counts for nothing." },
+      { action: "Knocking somebody over", detail: "is allowed. The last slide is worth four.", helpOnly: true },
+    ],
+    score: "Up to 100 for your best slide, up to 80 for your places, and 5 for everyone you knock over the edge.",
+  },
+  goldgrab: {
+    how: [
+      { action: "Grab the gold.", detail: "A tall stack is slow." },
+      { action: "Get out", detail: "before the doors shut, or lose the lot." },
+      { action: "Barge somebody", detail: "and their stack is anybody’s." },
+      { action: "Three raids.", detail: "In the last, every bar counts double.", helpOnly: true },
+    ],
+    score: "3 for every bar you carry out, 6 in the last raid, up to 20 a raid for your place, and 3 a barge.",
+  },
+  deadstill: {
+    how: [
+      { action: "Hold to run", detail: "for the diamond." },
+      { action: "Let go to freeze.", detail: "If the light sees you move, back you go." },
+      { action: "Reach it", detail: "and the searchlight is yours." },
+      { action: "Nobody reaches it?", detail: "The light goes to whoever has the fewest points.", helpOnly: true },
+    ],
+    score: "30 for reaching the diamond, 6 for everyone you catch, and up to 62 for the ground you cover.",
+  },
+  deflect: {
+    how: [
+      { action: "Slide your shield", detail: "and send the ball back." },
+      { action: "Three lamps each.", detail: "Miss one, lose one." },
+      { action: "The end of the shield", detail: "sends it off at an angle." },
+      { action: "Sealed?", detail: "Four saves running and you are back, until the last stretch.", helpOnly: true },
+    ],
+    score: "20 for each lamp left, up to 60 for lasting longest, 3 a save, and 6 for each one you put past somebody.",
+  },
 };
 export const PARTY_WORDS: Readonly<Record<string, LiveWords>> = Object.fromEntries(
   PARTY_TYPES.map((type) => [partyKey(type), { goal: PARTY_GAMES[type].line, ...HOW[type], how: [{ action: "Look at the TV.", detail: "Your phone is the controller." }, ...HOW[type].how], seconds: PARTY_GAMES[type].seconds }]),

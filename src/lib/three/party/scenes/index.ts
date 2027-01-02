@@ -7,4 +7,10 @@ export const PARTY_SCENES: Readonly<Record<PartyType, () => Promise<{ scene: Par
   ringout: () => import("./ringOut") as unknown as Promise<{ scene: PartyScene }>,
   storm: () => import("./storm") as unknown as Promise<{ scene: PartyScene }>,
   jumpstart: () => import("./jumpStart") as unknown as Promise<{ scene: PartyScene }>,
+  lastfloor: () => import("./lastFloor") as unknown as Promise<{ scene: PartyScene }>,
+  hotpotato: () => import("./hotPotato") as unknown as Promise<{ scene: PartyScene }>,
+  brink: () => import("./brink") as unknown as Promise<{ scene: PartyScene }>,
+  goldgrab: () => import("./goldGrab") as unknown as Promise<{ scene: PartyScene }>,
+  deadstill: () => import("./deadStill") as unknown as Promise<{ scene: PartyScene }>,
+  deflect: () => import("./deflect") as unknown as Promise<{ scene: PartyScene }>,
 };

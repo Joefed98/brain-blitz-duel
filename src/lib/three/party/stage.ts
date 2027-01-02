@@ -266,8 +266,11 @@ export class PartyStage<S extends PartyState> {
 
   private place(time: number, dt: number): { seat: number; head: Vec3; at: At }[] {
     const out: { seat: number; head: Vec3; at: At }[] = [];
+    // Whoever has won has their place to themselves: nobody else is drawn standing in it.
+    const proud = [...this.at.values()].flatMap(({ at }) => (at.pose === "proud" ? [at] : []));
     for (const [seat, c] of this.cast) {
-      const at = this.at.get(seat)?.at;
+      const said = this.at.get(seat)?.at;
+      const at = said && said.pose !== "proud" && proud.some((w) => Math.abs(w.x - said.x) < 1.5 * (w.size ?? 1) && said.z > w.z - 1.6 && said.z < w.z + 9) ? undefined : said;
       const on = !!at && !at.away;
       c.figure.root.visible = on;
       c.plate.visible = on && !at.lifted;
@@ -421,4 +424,12 @@ export function many(mesh: InstancedMesh, places: readonly { at: Vec3; turn?: nu
   mesh.count = places.length;
   mesh.instanceMatrix.needsUpdate = true;
   return mesh;
+}
+/** The end of every game: whoever won drops in from above, to one place, and stands proud. Says whether this seat is one of them. */
+export function podium(kit: SceneKit, winners: readonly number[], seat: number, ticks: number, [x, y, z]: Vec3, size: number, more: Partial<At> = {}): boolean {
+  const i = winners.indexOf(seat);
+  if (i < 0) return false;
+  const t = Math.min(1, Math.max(0, ticks / 28));
+  kit.who(seat, { x: x + (i - (winners.length - 1) / 2) * 1.75 * size, z, y: y + (1 - t) ** 2 * 8, ground: y, pose: t < 1 ? "jump" : "proud", size, lifted: t < 0.92, face: Math.PI / 2, ...more });
+  return true;
 }

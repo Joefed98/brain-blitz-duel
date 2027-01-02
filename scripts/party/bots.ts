@@ -5,6 +5,10 @@ import { ARM_ONE, armSpeed, type JumpState } from "../../src/lib/live/games/part
 import { inStrike, roofOf, type StormState } from "../../src/lib/live/games/party/storm";
 import { FLOOR, stoneAt, stoneSpot, type FloorState } from "../../src/lib/live/games/party/lastFloor";
 import { coreOf, gardenOf, reachOf, type PotatoState } from "../../src/lib/live/games/party/hotPotato";
+import { BRINK, pulled, type BrinkState } from "../../src/lib/live/games/party/brink";
+import { lightOf, STILL, type StillState } from "../../src/lib/live/games/party/deadStill";
+import { DEFLECT, halfShield, rimOf, wayOf, type DeflectState } from "../../src/lib/live/games/party/deflect";
+import { atPile, gapNow, GOLD, isOut, vaultOf, type GoldState } from "../../src/lib/live/games/party/goldGrab";
 import { UNIT } from "../../src/lib/live/games/party/kit";
 import { stick, type Play } from "./play";
 
@@ -220,4 +224,116 @@ export const potatoPlay: Play<PotatoState> = (s, seat, m) => {
     ay += (dy / UNIT / gap) * (4 / gap);
   }
   return { ...turned(ax, ay, Math.min(1, Math.hypot(ax, ay) * 1.6)), held: false };
+};
+
+/** Pulls for the edge, more or less, and digs in when it looks like going over. */
+export const brinkPlay: Play<BrinkState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part === 0) {
+    if (m.note["slide"] !== s.slide) {
+      m.note["slide"] = s.slide;
+      // A good one goes in hot and means to dig in; a weak one guesses.
+      m.note["pull"] = m.skill > 0.5 ? 12 + m.roll(3) : 8 + m.roll(7);
+      m.note["side"] = m.roll(5) - 2;
+      m.note["err"] = ((m.roll(201) - 100) / 100) * (0.5 + 2.6 * (1 - m.skill));
+    }
+    return { x: m.note["side"]!, y: m.note["pull"]!, held: s.at < 200 };
+  }
+  if (s.part !== 1 || p.over || p.still || p.dug) return { x: 0, y: 0, held: false };
+  const v = Math.hypot(p.vx, p.vy);
+  const late = 24 - 10 * m.skill;
+  const stops = (d: number) => (v * v) / (2 * d);
+  const ahead = p.y + p.vy * late;
+  const room = (BRINK.long - ahead) / UNIT - (m.note["err"] ?? 0);
+  const held = ahead + stops(BRINK.ice) > BRINK.long && room < stops(BRINK.heels) / UNIT + 0.5;
+  return { x: 0, y: 0, held };
+};
+void pulled;
+
+export const goldPlay: Play<GoldState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: 0, y: 0, held: false };
+  const { d, py } = vaultOf(s.n);
+  const gap = gapNow(s);
+  const out = isOut(s, p);
+  if (m.roll(10) === 0) m.note["off"] = ((m.roll(201) - 100) / 100) * (1 - m.skill) * 0.9;
+  const off = m.note["off"] ?? 0;
+  const turned = (x: number, y: number, push = 1) => stick(x * Math.cos(off) - y * Math.sin(off), x * Math.sin(off) + y * Math.cos(off), push);
+  const speed = GOLD.run * (1 - (GOLD.slower / 100) * p.bars);
+  const way = (x: number, y: number): [number, number] => {
+    // By the middle of the gap when the wall is in between.
+    const cross = (p.y > d) !== (y > d);
+    return cross && Math.abs(p.x) > gap * 0.7 ? [-p.x * 2, Math.abs(p.y - d) < UNIT * 1.2 ? 0 : y - p.y] : [x - p.x, y - p.y];
+  };
+  const left = GOLD.raidTicks - s.at;
+  const need = (d + 2 * UNIT - p.y) / speed + Math.abs(p.x) / speed * 0.5;
+  // How close they cut it: a weak one misjudges it, either way.
+  m.note["nerve"] ??= 20 + m.roll(40);
+  const spare = 70 + (m.note["nerve"] + ((m.roll(201) - 100) / 100) * 60) * (1.2 - m.skill);
+  if (out) return left > 2 * need + 260 + 40 * (1 - m.skill) * m.roll(6) ? { ...turned(...way(0, py + UNIT)), held: false } : { x: 0, y: 0, held: false };
+  const go = need + spare > left || p.bars >= 5 + (m.skill > 0.8 ? 0 : m.note["nerve"]! % 6);
+  // A good one sees a barge coming and steps out of its way.
+  const foe = p.bars > 1 && !p.safe ? s.seats.find((q, i) => q?.here && i !== seat && !q.wait && !q.stun && Math.hypot(q.x - p.x, q.y - p.y) < 2.1 * UNIT && (q.vx * (p.x - q.x) + q.vy * (p.y - q.y)) > 0) : null;
+  if (foe && m.roll(100) < 85 * (m.skill - 0.3)) return { ...turned(p.y - foe.y, go ? 1.2 * UNIT : foe.x - p.x), held: false };
+  const prey = s.seats.flatMap((q, i) => (q?.here && i !== seat && !q.safe && !q.stun && q.bars > 2 && Math.hypot(q.x - p.x, q.y - p.y) < 3.2 * UNIT ? [q] : [])).sort((a, b) => b.bars - a.bars)[0];
+  if (prey && p.bars < prey.bars && !p.wait && m.roll(100) < 5 + 22 * m.skill) {
+    const lead = 26;
+    return { ...turned(prey.x + prey.vx * lead - p.x, prey.y + prey.vy * lead - p.y), held: !p.held };
+  }
+  if (go) return { ...turned(...way(0, d + 2.4 * UNIT)), held: false };
+  const loose = [...s.loose].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+  if (loose && Math.hypot(loose.x - p.x, loose.y - p.y) < 4 * UNIT) return { ...turned(loose.x - p.x, loose.y - p.y), held: false };
+  m.note["side"] ??= (m.roll(9) - 4) * 0.16;
+  return atPile(s, p) ? { x: 0, y: 0, held: false } : { ...turned(m.note["side"] * d * 2 - p.x, py + 1.4 * UNIT - p.y), held: false };
+};
+
+export const stillPlay: Play<StillState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: 0, y: 0, held: false };
+  const reach = lightOf(s.n);
+  if (s.keeper === seat) {
+    const prey = s.seats.flatMap((q, i) => (q?.here && i !== seat && !q.back ? [q] : [])).filter((q) => q.vx > 0 || q.x > 3 * UNIT);
+    if (!prey.length) return { ...stick(STILL.long * 0.4 - s.x, -s.y, 0.5), held: false };
+    // Whoever is nearest the diamond and moving, if it can be reached.
+    const worth = (q: (typeof prey)[number]) => q.x * (0.4 + 0.6 * m.skill) + (q.vx > 0 ? 5 * UNIT : 0) - Math.hypot(q.x - s.x, q.y - s.y) * 0.8;
+    const q = prey.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+    const lead = 30 * m.skill;
+    const [dx, dy] = [q.x + q.vx * lead - s.x, q.y - s.y];
+    const wob = (1 - m.skill) * UNIT * 1.4;
+    return { ...stick(dx + ((m.roll(201) - 100) / 100) * wob, dy + ((m.roll(201) - 100) / 100) * wob, Math.min(1, Math.hypot(dx, dy) / (1.6 * UNIT))), held: false };
+  }
+  // Stops when the light will be on them by the time they have: the better, the finer.
+  const late = (24 - 10 * m.skill) + 9;
+  const [lx, ly] = [s.x + s.vx * late, s.y + s.vy * late];
+  const from = Math.min(Math.hypot(lx - p.x, ly - p.y), Math.hypot(s.x - p.x, s.y - p.y));
+  const care = reach + UNIT * (0.35 + 0.5 * m.skill + ((m.roll(201) - 100) / 100) * 1.5 * (1 - m.skill));
+  return { x: 0, y: 0, held: from > care || !!s.swap };
+};
+
+export const deflectPlay: Play<DeflectState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: Math.round(Math.sin(m.tick / 40 + seat) * 12), y: 0, held: false };
+  const R = rimOf(s.n) - DEFLECT.ball;
+  const arc = (Math.PI * 2) / s.cuts;
+  const swing = arc / 2 - (halfShield(s) / 65_536) * Math.PI * 2;
+  let soon = Infinity;
+  let to = 0;
+  for (const b of s.balls) {
+    if (b.wait) continue;
+    const a = (b.turn / 65_536) * Math.PI * 2;
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    const dot = b.x * ux + b.y * uy;
+    const go = -dot + Math.sqrt(Math.max(0, dot * dot - (b.x * b.x + b.y * b.y - R * R)));
+    const at = Math.atan2(b.y + uy * go, b.x + ux * go);
+    let off = at - (p.spot / 65_536) * Math.PI * 2;
+    off = ((off + Math.PI * 5) % (Math.PI * 2)) - Math.PI;
+    if (Math.abs(off) < arc / 2 + 0.05 && go / b.fast < soon) [soon, to] = [go / b.fast, off];
+  }
+  if (soon === Infinity) return { x: 0, y: 0, held: false };
+  if (m.note["ball"] !== Math.round((m.tick + soon) / 30)) {
+    m.note["ball"] = Math.round((m.tick + soon) / 30);
+    m.note["err"] = ((m.roll(201) - 100) / 100) * (0.25 + 1.15 * (1 - m.skill)) + (m.roll(100) < 4 + 14 * (1 - m.skill) ? 1.2 : 0);
+  }
+  const aim = to + (m.note["err"]! * 2 * UNIT) / R;
+  return { x: Math.max(-16, Math.min(16, Math.round((aim / swing) * 16 * wayOf(p)))), y: 0, held: false };
 };

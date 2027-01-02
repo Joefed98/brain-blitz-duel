@@ -6,7 +6,11 @@ import { jumpStart } from "../../src/lib/live/games/party/jumpStart";
 import { storm } from "../../src/lib/live/games/party/storm";
 import { hotPotato } from "../../src/lib/live/games/party/hotPotato";
 import { lastFloor } from "../../src/lib/live/games/party/lastFloor";
-import { balancePlay, floorPlay, jumpPlay, potatoPlay, ringPlay, stormPlay } from "./bots";
+import { brink } from "../../src/lib/live/games/party/brink";
+import { deadStill } from "../../src/lib/live/games/party/deadStill";
+import { deflect } from "../../src/lib/live/games/party/deflect";
+import { goldGrab } from "../../src/lib/live/games/party/goldGrab";
+import { balancePlay, brinkPlay, deflectPlay, floorPlay, goldPlay, jumpPlay, potatoPlay, ringPlay, stillPlay, stormPlay } from "./bots";
 import type { Play } from "./play";
 
 export interface ScriptedGame {
@@ -26,4 +30,8 @@ export const GAMES: Readonly<Record<string, ScriptedGame>> = {
   jumpstart: line(jumpStart, jumpPlay),
   lastfloor: line(lastFloor, floorPlay),
   hotpotato: line(hotPotato, potatoPlay),
+  brink: line(brink, brinkPlay),
+  goldgrab: line(goldGrab, goldPlay),
+  deadstill: line(deadStill, stillPlay),
+  deflect: line(deflect, deflectPlay),
 };
