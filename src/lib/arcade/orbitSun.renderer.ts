@@ -736,7 +736,7 @@ function paintHalo(ctx: Ctx, sun: Sun, light: number, lite = false): void {
 export function paintSun(ctx: Ctx, sun: Sun, light: number, flare: number, bare = false): void {
   const disc = orbitImage("sun"), away = cast;
   if (away) away.sun ??= { ...sun, light, halo: null, R: 0 };
-  if (!bare) paintHalo(ctx, sun, light, arcadeReducedEffects());
+  if (!bare && !arcadeReducedEffects()) paintHalo(ctx, sun, light);
   if (away) cleared(ctx, sun.x, sun.y, sun.r * 0.995);
   else if (disc) {
     const R = sun.r * 1.02;
@@ -956,7 +956,7 @@ export function paintCourse(v: Scene, [sun, light, flare, sunlit = false]: reado
   const line = haze ? "line" : undefined, ringed = paintFarRings(v, ring, s.cur);
   for (let i = Math.max(0, s.cur - 4); i <= ORBIT_TOTAL; i++) {
     const p = s.planets[i]!, { rgb } = worldOf(p, i), r = ring(i);
-    if (i < ORBIT_TOTAL && i >= Math.min(s.cur, LAST_FOCUS)) add((p.x + s.planets[i + 1]!.x) / 2, (p.y + s.planets[i + 1]!.y) / 2 - 1, () => paintRiver(v, i));
+    if (!v.lite && i < ORBIT_TOTAL && i >= Math.min(s.cur, LAST_FOCUS)) add((p.x + s.planets[i + 1]!.x) / 2, (p.y + s.planets[i + 1]!.y) / 2 - 1, () => paintRiver(v, i));
     add(p.x, p.y, () => {
       const at = lens.at(p.x / FP, p.y / FP), wide = (p.ring / FP) * at.s * 1.7;
       if (at.y + wide < v.top || at.y - wide > v.foot) return;

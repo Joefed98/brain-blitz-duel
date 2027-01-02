@@ -430,6 +430,7 @@ export class TiltTableView implements ThreeView<TiltState> {
     noteTableStage(tableStage, size, state);
     const v = (this.view = tableView(size.width, size.height));
     const now = (this.now = tableNow(state, this.mem));
+    const changed = now.t !== this.built || state.list.length !== this.count;
     if (now.t !== this.built) this.build(tableMaze(mazeNow(state)));
     const all = state.list.length;
     if (all !== this.count) {
@@ -485,7 +486,8 @@ export class TiltTableView implements ThreeView<TiltState> {
     const [kx, kz] = knobAt(state);
     this.knob.scale.setScalar(r);
     this.knob.position.set(v.padAt[0] + kx * r, TABLE.bench + 0.25, v.padAt[2] + kz * r);
-    if (this.host.software) liteMaterials(this.host.scene);
+    // Only building a maze or adding the pips introduces new meshes.
+    if (changed && this.host.software) liteMaterials(this.host.scene);
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, ratio);
   }
