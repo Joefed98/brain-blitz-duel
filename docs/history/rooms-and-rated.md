@@ -887,3 +887,7 @@
   `format_state.draft.rev` 2; rooms before it, and every room without a draft, deal the same (room-bans-check against
   `scripts/fixtures/room-draft-old-deals.json`, recorded on the commit before). Scouting averages are worked out once at the start
   (`room_draft_scout`) and stored with the draft. Migration `20270102110000_room_bans_and_picks.sql`.
+- **TV party games** (2 Jan 2027, `docs/live/party-games.md`): thirteen games a whole room of 3 to 16 plays on one field on the TV, on the live
+  server's crowd match. Each behind its own switch (`src/config/party<Name>Config.ts`, all off). Every game is `rev` 1 and none has been dealt, so
+  Hot Potato, Dead Still and Deflect had their rules changed in place the same day after Joe asked for all thirteen to be judged again
+  (`docs/live/party-games/review-jan2.md`). Checks: party-games-check, party-rooms-worker-check, party-round-check, party-screens-check.

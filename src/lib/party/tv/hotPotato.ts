@@ -14,6 +14,7 @@ export const tv: PartyTv<PotatoState> = {
     [POTATO_EVENT.catch]: ["pinball.bumperHit", 0.45],
     [POTATO_EVENT.boom]: ["sprint.knock", 1],
     [POTATO_EVENT.out]: ["bullseye.thud", 0.8],
+    [POTATO_EVENT.take]: ["homerun.roar", 0.35],
     [POTATO_EVENT.back]: ["sprint.go", 0.5],
     [POTATO_EVENT.core]: ["checkout.thud", 0.8],
     [POTATO_EVENT.go]: ["sprint.go", 0.9],

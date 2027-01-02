@@ -3,7 +3,10 @@
  * there are more of them as it goes on (docs/live/party-games.md; signed: docs/design/mockups-dec-2026/party-games, tv-round,
  * `deflect`).
  *
- * Out of lamps, your stretch is sealed, but the shield still counts: four saves running and you are back with a lamp.
+ * Out of lamps, your stretch is sealed, but the shield still counts: two saves running and you are back with a lamp.
+ *
+ * Met with the middle of the shield, a ball goes back burning: half as fast again, and if it beats somebody, their lamp is yours.
+ * The ends of the shield send it off at an angle. So there is something to be good at in every save, and a way back from nothing.
  */
 import { iatan2, icos, isin, TRIG_ONE } from "@/lib/arcade/trig";
 import { chance, clamp, emptySeats, far, happened, newPad, onItsOwn, padSums, part, partySim, partyTurn, perSecond, placeWorth, seconds, shuffled, turnOf, UNIT, type PartySeat, type PartyState } from "./kit";
@@ -15,22 +18,26 @@ export const DEFLECT = {
   lamps: 3,
   ball: Math.round(0.42 * UNIT),
   /** A ball's speed when it is new, what each save adds, and the most, early and late. */
-  slow: perSecond(5.2),
+  slow: perSecond(5.6),
   faster: perSecond(0.35),
-  fast: [perSecond(7.5), perSecond(11)] as const,
-  /** The shield's length, and how fast it slides. */
+  fast: [perSecond(8), perSecond(12)] as const,
+  /** A burning ball: how much faster, per cent, and how much of the shield's middle lights one. */
+  burns: 150,
+  sweet: 36,
+  /** The shield's length, and how fast it slides; and the most of a stretch it covers, per cent. */
   shield: Math.round(3.3 * UNIT),
+  covers: 40,
   slide: perSecond(17),
   /** How far off straight back the very end of a shield sends a ball, in 65,536ths of a turn. */
   steer: 10_500,
   againTicks: 66,
   safeTicks: 50,
-  backAfter: 4,
-  lastStretch: seconds(52),
+  backAfter: 2,
+  lastStretch: seconds(58),
 } as const;
 export const rimOf = (n: number): number => Math.round((5.6 + 0.29 * Math.min(16, n)) * UNIT);
 export const ballsFor = (n: number, at: number): number => 1 + Math.floor(n / 4) + (at > seconds(20) ? 1 + Math.floor(n / 12) : 0) + (at > seconds(40) ? 1 + Math.floor(n / 12) : 0);
-export const DEFLECT_EVENT = { save: 1, past: 2, out: 3, back: 4, ball: 5, go: 6, end: 7, wall: 8 } as const;
+export const DEFLECT_EVENT = { save: 1, past: 2, out: 3, back: 4, ball: 5, go: 6, end: 7, wall: 8, burn: 9, take: 10 } as const;
 
 export interface Ball {
   x: number;
@@ -39,6 +46,8 @@ export interface Ball {
   turn: number;
   fast: number;
   by: number;
+  /** 1 while it burns. */
+  hot: number;
   /** Ticks until it comes up in the middle. */
   wait: number;
 }
@@ -67,8 +76,8 @@ export interface DeflectState extends PartyState<Keeper> {
 const fresh = (): Keeper => ({ ...newPad(), spot: 0, at: 0, lamps: DEFLECT.lamps, safe: 60, saves: 0, run: 0, past: 0, out: 0, lasted: 0, place: 0, hitAt: -999 });
 /** A length along the rim as a turn. 10,430 is a turn's 65,536 over two pi. */
 const asTurn = (n: number, along: number): number => part(along, 10_430, rimOf(n));
-/** Half a shield, as a turn: never more than half of its stretch. */
-export const halfShield = (s: DeflectState): number => Math.min(asTurn(s.n, DEFLECT.shield >> 1), part(65_536, 27, 100 * s.cuts));
+/** Half a shield, as a turn: never more than its share of the stretch. */
+export const halfShield = (s: DeflectState): number => Math.min(asTurn(s.n, DEFLECT.shield >> 1), part(65_536, DEFLECT.covers, 200 * s.cuts));
 /** How far the shield's middle can go from the stretch's. */
 const swing = (s: DeflectState): number => Math.floor(65_536 / (2 * s.cuts)) - halfShield(s);
 /** Right on the phone is right on the TV, for those on the near side and the far one. */
@@ -76,12 +85,14 @@ export const wayOf = (p: Keeper): number => (isin(p.spot) >= -TRIG_ONE / 50 ? -1
 export const shieldAt = (s: DeflectState, p: Keeper): number => (p.spot + part(swing(s), p.at, 1_024) + 65_536) % 65_536;
 
 function serve(s: DeflectState, b: Ball): void {
-  // At somebody with a lamp, and not at whoever had the last one.
-  const can = s.seats.flatMap((p, i) => (p?.here && !p.out && i !== b.by ? [i] : []));
+  // At whoever has the most lamps, and not at whoever had the last one: the way in front is the hard one.
+  const lit = s.seats.flatMap((p, i) => (p?.here && !p.out && i !== b.by ? [i] : []));
+  const most = Math.max(...lit.map((i) => s.seats[i]!.lamps));
+  const can = lit.filter((i) => s.seats[i]!.lamps === most);
   const to = can.length ? s.seats[can[chance(s, can.length)]!]! : null;
   const arc = Math.floor(65_536 / s.cuts);
   const turn = to ? to.spot + chance(s, arc) - (arc >> 1) : chance(s, 65_536);
-  Object.assign(b, { x: 0, y: 0, turn: (turn + 65_536) % 65_536, fast: DEFLECT.slow, by: -1, wait: 0 });
+  Object.assign(b, { x: 0, y: 0, turn: (turn + 65_536) % 65_536, fast: DEFLECT.slow, by: -1, hot: 0, wait: 0 });
   happened(s, DEFLECT_EVENT.ball, -1);
 }
 
@@ -101,7 +112,7 @@ function play(s: DeflectState): void {
     p.at += clamp(want - p.at, -most, most);
   }
   if (s.part !== 1) return;
-  while (s.balls.length < ballsFor(s.n, s.at)) s.balls.push({ x: 0, y: 0, turn: 0, fast: 0, by: -1, wait: 1 + s.balls.length * 40 });
+  while (s.balls.length < ballsFor(s.n, s.at)) s.balls.push({ x: 0, y: 0, turn: 0, fast: 0, by: -1, hot: 0, wait: 1 + s.balls.length * 40 });
   const arc = Math.floor(65_536 / s.cuts);
   const most = DEFLECT.fast[0] + part(DEFLECT.fast[1] - DEFLECT.fast[0], Math.min(s.at, DEFLECT.runTicks), DEFLECT.runTicks);
   for (const b of s.balls) {
@@ -109,8 +120,9 @@ function play(s: DeflectState): void {
       if (--b.wait === 0) serve(s, b);
       continue;
     }
-    b.x += part(icos(b.turn), b.fast, TRIG_ONE);
-    b.y += part(isin(b.turn), b.fast, TRIG_ONE);
+    const fast = b.hot ? part(b.fast, DEFLECT.burns, 100) : b.fast;
+    b.x += part(icos(b.turn), fast, TRIG_ONE);
+    b.y += part(isin(b.turn), fast, TRIG_ONE);
     if (far(b.x, b.y) < rim) continue;
     const at = (iatan2(b.y, b.x) + 65_536) % 65_536;
     // On its way in already.
@@ -131,10 +143,13 @@ function play(s: DeflectState): void {
       bounce(clamp(part(mirror, 2, 5) - part(off, DEFLECT.steer, half), -14_000, 14_000));
       b.fast = Math.min(most, b.fast + DEFLECT.faster);
       b.by = seat;
+      // Nobody's own doing when nobody is at the shield.
+      b.hot = !onItsOwn(p) && Math.abs(off) <= part(half, DEFLECT.sweet, 100) ? 1 : 0;
+      if (b.hot) b.fast = Math.max(b.fast, part(most, 3, 4));
       p.saves++;
       p.run++;
       p.hitAt = s.tick;
-      happened(s, DEFLECT_EVENT.save, seat, b.x, b.y);
+      happened(s, b.hot ? DEFLECT_EVENT.burn : DEFLECT_EVENT.save, seat, b.x, b.y);
       if (p.out && p.run >= DEFLECT.backAfter && s.at < DEFLECT.lastStretch) {
         Object.assign(p, { out: 0, lamps: 1, run: 0, safe: DEFLECT.safeTicks });
         happened(s, DEFLECT_EVENT.back, seat, b.x, b.y);
@@ -149,14 +164,21 @@ function play(s: DeflectState): void {
       continue;
     }
     const by = b.by >= 0 && b.by !== seat ? s.seats[b.by] : null;
-    if (by) by.past++;
+    if (by?.here) by.past++;
     Object.assign(p, { lamps: p.lamps - 1, run: 0, safe: DEFLECT.safeTicks });
     happened(s, DEFLECT_EVENT.past, seat, b.x, b.y, b.by);
     if (!p.lamps) {
       Object.assign(p, { out: 1, lasted: s.at });
       happened(s, DEFLECT_EVENT.out, seat, b.x, b.y);
     }
-    Object.assign(b, { wait: DEFLECT.againTicks, by: seat });
+    if (b.hot && by?.here) {
+      happened(s, DEFLECT_EVENT.take, b.by, b.x, b.y, seat);
+      if (by.out) {
+        Object.assign(by, { out: 0, lamps: 1, run: 0, safe: DEFLECT.safeTicks });
+        happened(s, DEFLECT_EVENT.back, b.by, 0, 0);
+      } else by.lamps = Math.min(DEFLECT.lamps, by.lamps + 1);
+    }
+    Object.assign(b, { wait: DEFLECT.againTicks, by: seat, hot: 0 });
   }
 }
 
@@ -197,7 +219,7 @@ export const deflect = partySim<DeflectState>({
     const left = all.filter((p) => p.here && !p.out).length;
     if (s.at >= DEFLECT.runTicks || (s.at > DEFLECT.lastStretch && left <= 1)) {
       const until = all.map((p) => (p.here && !p.out ? 1_000_000 + p.lamps : p.lasted));
-      all.forEach((p, i) => (p.place = placeWorth(1 + until.filter((u) => u > until[i]!).length, all.length, 60)));
+      all.forEach((p, i) => (p.place = placeWorth(1 + until.filter((u) => u > until[i]!).length, all.length, 50)));
       Object.assign(s, { part: 2, at: 0, balls: [] });
       happened(s, DEFLECT_EVENT.end, -1);
     }
@@ -210,13 +232,13 @@ export const deflect = partySim<DeflectState>({
     const p = s.seats[seat]!;
     return [
       { name: "Lamps left", points: p.lamps * 20, most: 60 },
-      { name: "Lasting", points: p.place, most: 60 },
-      { name: "Saves", points: Math.min(50, p.saves * 3), most: 50 },
-      { name: "Past somebody", points: Math.min(30, p.past * 6), most: 30 },
+      { name: "Lasting", points: p.place, most: 50 },
+      { name: "Saves", points: Math.min(40, p.saves * 2), most: 40 },
+      { name: "Past somebody", points: Math.min(50, p.past * 10), most: 50 },
     ];
   },
   sums: (s) => [
-    s.tick, s.rng, s.n, s.part, s.at, s.cuts, ...s.balls.flatMap((b) => [b.x, b.y, b.turn, b.fast, b.by, b.wait]),
+    s.tick, s.rng, s.n, s.part, s.at, s.cuts, ...s.balls.flatMap((b) => [b.x, b.y, b.turn, b.fast, b.by, b.hot, b.wait]),
     ...s.seats.flatMap((p) => (p ? [...padSums(p), p.spot, p.at, p.lamps, p.safe, p.saves, p.run, p.past, p.out, p.lasted, p.place] : [-1])),
   ],
 });

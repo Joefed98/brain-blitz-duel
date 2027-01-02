@@ -8,6 +8,8 @@ rules). Neither is merged. How the live server works: `server-plan.md` section 1
 
 ## The games
 
+All thirteen were played again and judged on 2 January, and three were fixed: `party-games/review-jan2.md`.
+
 In the order they were built. Off Balance is the pilot and Ring Out the second, as asked. After that each one needed one new shared
 piece and was easier for the last, and the games a stranger understands quickest came first.
 
@@ -17,7 +19,7 @@ piece and was easier for the last, and the games a stranger understands quickest
 | Ring Out | `ringout` | Hold, let go, and shove them off the edge. | Held presses, shoves, a floor that falls away |
 | Join the Storm | `joinstorm` | Get off the red before the bolt lands on it. | Being out is a job, and a way back in |
 | Jump Start | `jumpstart` | Tap to jump the red arm. Hold to duck the amber one. | Timing with one thumb, lamps, forgiving the TV's delay |
-| Hot Potato | `hotpotato` | Throw the core to somebody else before it goes off. | Aiming at people, more cores for more players |
+| Hot Potato | `hotpotato` | Throw the core to somebody else before it goes off. It goes white first: hold on, and their lamp is yours. | Aiming at people, more cores for more players |
 | Last Floor | `lastfloor` | Every stone you step off sinks. Be the last one dry. | A floor of pieces that remember |
 | Brink | `brink` | Slide, and stop as near the edge as you dare. | Pull back and let go |
 | Gold Grab | `goldgrab` | Grab the gold and get out before the doors shut. | Carrying, barging, raids |
@@ -31,8 +33,8 @@ piece and was easier for the last, and the games a stranger understands quickest
 
 - **Bluff** and **Decoys** (both signed 27 December) depend on one player knowing what the others must not. The live server sends
   every phone the same field, so an altered phone could read the secret. Joe said yes to keeping secrets on the server on 30 December
-  (`decisions-dec30.md`, 10; the method is in `secret-dice-proposal.md`), but it isn't built, and it changes how the live server works.
-- **Roll Over** and **Live Wire** were in the eight of 24 December and not in the fourteen of 27 December.
+  (`decisions-dec30.md`, 10; the method is in `secret-dice-proposal.md`). The live server's session is building it, and these two follow (Joe, 2 January).
+- **Roll Over** and **Live Wire** (only in the eight of 24 December) are not wanted (Joe, 2 January).
 
 Going Up is the one game with no skill in it, as signed ("a grandparent can beat a gamer").
 
@@ -110,7 +112,7 @@ on it too.
 
 Run `party-rooms-worker-check` two or three games at a time: every room has its own server object and plays in real time.
 
-Tools, not checks: `scripts/party/tune.ts` and `skill.ts` (how a game goes over many matches), `where.ts`, `clips.ts`, `stills.ts`, `portraits.ts`,
+Tools, not checks: `scripts/party/judge.ts` (is it funny, does skill show, can the last come back, for every game and size), `tune.ts` and `skill.ts` (how a game goes over many matches), `where.ts`, `clips.ts`, `stills.ts`, `portraits.ts`,
 `theatre/shots.ts` (any moment of a match, as a picture).
 
 ## What a local run cannot prove

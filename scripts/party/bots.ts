@@ -4,7 +4,7 @@ import { middleOf, isFloor, plateAt, RING, type RingState } from "../../src/lib/
 import { ARM_ONE, armSpeed, type JumpState } from "../../src/lib/live/games/party/jumpStart";
 import { inStrike, roofOf, type StormState } from "../../src/lib/live/games/party/storm";
 import { FLOOR, stoneAt, stoneSpot, type FloorState } from "../../src/lib/live/games/party/lastFloor";
-import { coreOf, gardenOf, reachOf, type PotatoState } from "../../src/lib/live/games/party/hotPotato";
+import { coreOf, gardenOf, glows, reachOf, type PotatoState } from "../../src/lib/live/games/party/hotPotato";
 import { BRINK, pulled, type BrinkState } from "../../src/lib/live/games/party/brink";
 import { lightOf, STILL, type StillState } from "../../src/lib/live/games/party/deadStill";
 import { DEFLECT, halfShield, rimOf, wayOf, type DeflectState } from "../../src/lib/live/games/party/deflect";
@@ -210,10 +210,17 @@ export const potatoPlay: Play<PotatoState> = (s, seat, m) => {
   if (core) {
     const can = others.filter(({ i }) => !coreOf(s, i) && !(core.from === i && s.tick - core.fromAt < 90));
     if (!can.length) return { x: 0, y: 0, held: false };
-    const { q } = can.reduce((a, b) => (Math.hypot(b.q.x - p.x, b.q.y - p.y) < Math.hypot(a.q.x - p.x, a.q.y - p.y) ? b : a));
+    // The nearest; a good one, when it glows, whoever in reach has nobody by them to pass it on to.
+    const lonely = ({ q, i }: (typeof can)[number]): number => Math.min(...others.flatMap((o) => (o.i === i ? [] : [Math.hypot(o.q.x - q.x, o.q.y - q.y)])), 9 * UNIT);
+    const worth = (o: (typeof can)[number]): number => {
+      const far = Math.hypot(o.q.x - p.x, o.q.y - p.y);
+      return m.skill > 0.7 && glows(core) && far < reachOf(core) * 0.95 ? -lonely(o) : far;
+    };
+    const { q } = can.reduce((a, b) => (worth(b) < worth(a) ? b : a));
     const gap = Math.hypot(q.x - p.x, q.y - p.y);
-    // A good one holds on a moment, to hand it over when it is nearly gone.
-    const ready = core.held > 24 + (m.skill > 0.7 ? 20 : 0) + (1 - m.skill) * 70;
+    // A good one holds on until it glows; a weak one is rid of it as soon as it can be.
+    m.note["nerve"] ??= m.roll(100);
+    const ready = core.held > 24 && (core.lit >= core.white + Math.round(Math.max(0, m.skill - 0.5) * 80) || (m.skill < 0.35 + m.note["nerve"]! / 400 && core.held > 24 + (1 - m.skill) * 70));
     return { ...turned(q.x + q.vx * 8 - p.x, q.y + q.vy * 8 - p.y), held: ready && gap < reachOf(core) * 0.97 && !p.held };
   }
   const [w, d] = gardenOf(s.n);
@@ -305,11 +312,13 @@ export const stillPlay: Play<StillState> = (s, seat, m) => {
     const wob = (1 - m.skill) * UNIT * 1.4;
     return { ...stick(dx + ((m.roll(201) - 100) / 100) * wob, dy + ((m.roll(201) - 100) / 100) * wob, Math.min(1, Math.hypot(dx, dy) / (1.6 * UNIT))), held: false };
   }
-  // Stops when the light will be on them by the time they have: the better, the finer.
-  const late = (24 - 10 * m.skill) + 9;
-  const [lx, ly] = [s.x + s.vx * late, s.y + s.vy * late];
-  const from = Math.min(Math.hypot(lx - p.x, ly - p.y), Math.hypot(s.x - p.x, s.y - p.y));
-  const care = reach + UNIT * (0.35 + 0.5 * m.skill + ((m.roll(201) - 100) / 100) * 1.5 * (1 - m.skill));
+  // Stops when the light will be on them by the time they have. The better, the finer: a good one runs up to its very edge, and
+  // off again the moment it goes the other way; a weak one misjudges it both ways, and is slow to see it go.
+  const late = 13 + 9 * (1 - m.skill);
+  const reached = (at: number): number => Math.hypot(s.x + s.vx * at - p.x - p.vx * Math.min(at, 9) * 0.6, s.y + s.vy * at - p.y);
+  const from = Math.min(reached(0), reached(late / 2), reached(late));
+  if (m.tick % 30 === 0) m.note["eye"] = ((m.roll(201) - 100) / 100) * 2.2 * (1 - m.skill);
+  const care = reach + UNIT * (0.15 + (m.note["eye"] ?? 0) + 0.5 * (1 - m.skill));
   return { x: 0, y: 0, held: from > care || !!s.swap };
 };
 
