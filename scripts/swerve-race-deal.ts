@@ -22,8 +22,8 @@ import { prove } from "./swerve-race/pilot";
 
 export const SWERVE_RACE_DEAL_SIZE = 120;
 const SPARE = 12 * 60,
-  // How hard the proof looks. At 24 it flies a clean race with a hit here and there, as the best people will; at 56 (swerveRev 6) it finds
-  // a race nobody could fly, about 5 s quicker, and the 50 for time was out of a person's reach.
+  // How hard the proof looks. At 24 it flies a clean race with a hit here and there, as the best people will; at 56 (swerveRev 6) it flies
+  // one with no mistake in it, about 11 s quicker on Normal, and the 50 for time was out of a person's reach.
   WIDTH = 24,
   JOBS = 4,
   CHUNK = 6;
