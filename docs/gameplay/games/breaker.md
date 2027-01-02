@@ -60,7 +60,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## The launch sooner (2 Jan 2027, `brkRev` 18)
 
-**Trial** · The launch now comes with four, six, eight or ten bricks left (Easy to Expert) and after two seconds or less without a break. Hard and Expert walls are a row or more shorter. Scoring is Bricks 85, Charged hits 55, Wall cleared 35 and Speed 25. A short line, "Stand still under the ball to charge it", shows until the first charged return. Numbers: `docs/arcade-standard/breaker.md`.
+**Trial** · The launch now comes with four, six, eight or ten bricks left (Easy to Expert) and after two seconds or less without a break. Hard and Expert walls are a row or more shorter. Scoring is Bricks 90, Charged hits 60 (full at 78, 52, 68 and 76 per cent of the wall, Easy to Expert), Wall cleared 25 and Speed 25. A short line, "Stand still under the ball to charge it", shows until the first charged return. Numbers: `docs/arcade-standard/breaker.md`.
 
 ## Mode fit
 

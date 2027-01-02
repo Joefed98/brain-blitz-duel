@@ -33,9 +33,10 @@ Accuracy is full at 80 per cent of a wave's beams and nothing at 40, at every le
 
 | Part | Points |
 | --- | --- |
-| Waves (the core) | 10, 20, 25, 35, 40: the share of each wave's hits, 130 |
-| Clear speed | up to 10 for each wave cleared, 50 |
-| Accuracy | up to 4 for each wave cleared, 20 |
+| Waves (the core) | 20, 25, 25, 30, 30: the share of each wave's hits, 130 |
+| Clear speed | up to 6 for each wave cleared, 30 |
+| Accuracy | up to 2 for each wave cleared, 10 |
+| Lives kept | 30 once all five waves are cleared with every life, an equal share for each life left |
 
 **The proof** (`scripts/burst19-deal.ts`, `burst19-check`): 60 seeds a level of its own, each with a 200-point run through the server
 by the planner held to human limits, no life lost, the slowest in 53 s.
@@ -43,8 +44,10 @@ by the planner held to human limits, no life lost, the slowest in 53 s.
 **The player that measures the strengths** took atoms and the cannon at burstRev 17's sizes and every bounce as an ordinary one. It
 now reads the stamp's own sizes, light and heavy bounces and the dome (`scripts/arcade-skill-bands/bots/burst.ts`).
 
-**Still open on Normal.** Over 60 dealt rounds a beginner, a good player and a master measure 58, 172 and 199. The master beats the good
-player on 39 and ties 13, and the good player takes 15 rounds to 200: short of the pass's aim of 17 in 20 and at most 2 in 20.
+**What tells players apart.** A good player and a master take the same time a hit and aim as well as each other, so a tighter par or
+accuracy line cannot part them. The lives they still hold do: of 120 undealt Normal runs a good player cleared all five waves with
+every life in 4, a master in 47. So lives kept are a part of their own. Over 60 dealt rounds a level (beginner, good, master, medians):
+Easy 89, 173, 190; Normal 62, 152, 196; Hard 33, 134, 195; Expert 26, 133, 195.
 
 ## burstRev 18 (splits and fusions, 22 Dec 2026)
 

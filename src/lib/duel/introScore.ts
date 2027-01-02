@@ -186,7 +186,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // crossRev 18 (22 Dec 2026): the cargo run.
     // crossRev 19 (26 Dec 2026): the bays that open.
     cross: "Deliver five cargoes, each to a bay while it’s open for more. Up to {max}.",
-    breaker: "Every hit pays, charged ones more than double; a fast clear adds 60. Up to {max}.",
+    breaker: "Every hit pays, charged ones about double; a fast clear adds 50. Up to {max}.",
     rally: "Finishes 130, gold returns 30, setups 20, blue returns 20. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.
     minesweeper: "Uncover safe squares; bonuses for no mines hit and a fast clear. Up to {max}.",
@@ -238,7 +238,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     flip: "Get out of the cave for 150, and beat the clock for 50 more. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
     inkbridge: "Pot every coin; points for little ink, clean plucks and finishing fast. Up to {max}.",
-    burst: "Clear all five waves; clear speed adds 50, accuracy 20. Up to {max}.",
+    burst: "Clear all five waves; clear speed adds 30, accuracy 10, lives kept 30. Up to {max}.",
     orbit: "Get far to score: 150 at the sun, plus up to 50 for a quick finish. Up to {max}.",
     snip: "Points for fruit fed and leaves; golden apples, few cuts and speed add more. Up to {max}.",
     swing: "Get far to score: 150 over the line, plus up to 50 for a quick finish. Up to {max}.",

@@ -111,8 +111,9 @@ export const FUSION19_LEVELS: Readonly<Record<Level, FusionLevel>> = {
     parHit: 50, parMin: 420, parZeroPct: 220, accFull: 80, accZero: 40,
   },
 };
-/** burstRev 19's points: more of them for clearing a wave quickly and cleanly. */
-export const FUSION19_POINTS = { waves: [10, 20, 25, 35, 40], speed: 10, accuracy: 4 } as const;
+/** burstRev 19's points. Pace and aim are much the same for a good player and a master; what tells them apart is the lives
+ * they still have, so clearing all five waves pays `lives` for every life kept and an equal share of it for each one left. */
+export const FUSION19_POINTS = { waves: [20, 25, 25, 30, 30], speed: 6, accuracy: 2, lives: 30 } as const;
 
 export const FUSION_TUNING = {
   /** The middle of an atom that splits it evenly, per cent of its radius either side of the centre; outside it, a side hit. */
