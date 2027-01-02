@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 185 | 0 | 1645 | 1830 |
+| game event | 185 | 0 | 1647 | 1832 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 109 | 113 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 37 | 38 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 230 | 230 |
-| **all** | 464 | 1 | 2659 | 3124 |
+| **all** | 464 | 1 | 2661 | 3126 |
 
 ## Silent and placeholder cues
 
@@ -3281,6 +3281,8 @@ Grouped by game or screen.
 | `bubble.bomb` | Coral Pop: A bomb bubble goes off (bubbleRev 2+) [arcade.md] |  | 0–5 | recorded sound | `bubble.bomb` | 662 | game event | `bubble.bomb` |
 | `bubble.line` | Coral Pop: A line bubble fires (bubbleRev 2+) [arcade.md] |  | 0–5 | recorded sound | `bubble.line` | 600 | game event | `bubble.line` |
 | `bubble.jokerLand` | Coral Pop: A joker bubble lands (bubbleRev 2+) [arcade.md] |  | 0–5 | recorded sound | `bubble.jokerLand` | 680 | game event | `bubble.jokerLand` |
+| `bubble.earned` | Coral Pop: An earned shot fills its seat in the chamber (bubbleRev 17) [arcade.md] |  | 0–3 | recorded sound | `bubble.earned` | 310 | game event | `bubble.earned` |
+| `bubble.swing` | Coral Pop: A cluster swings by its last root (bubbleRev 17) [arcade.md] |  | 0–3 | recorded sound | `bubble.swing` | 588 | game event | `bubble.swing` |
 | `music.bubble` | Coral Pop: music_bubble |  | loop | recorded sound | `music_bubble` | loop | music | `music_bubble` |
 | `bubble.finish.win` |  [round-end.md] |  | 0–1 | recorded sound | `bubble.finish.win` | 1000 | success sting | `bubble.finish.win` |
 | `bubble.sting.win` |  [round-end.md] |  | 5–40 (per move) | recorded sound | `bubble.sting.win` | 200 | game event | `bubble.sting.win` |
@@ -6155,6 +6157,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `matchup.goalSpark` | effects | `matchup.goalSpark` | 288 |
 | `matchup.iceCrack` | effects | `matchup.iceCrack` | 288 |
 | `bubble.reefRumble` | effects | `bubble.reefRumble` | 588 |
+| `bubble.earned` | effects | `bubble.earned` | 310 |
+| `bubble.swing` | effects | `bubble.swing` | 588 |
 | `bubble.warning` | effects | `bubble.warning` | 468 |
 | `inkbridge.coinWobble` | effects | `inkbridge.coinWobble` | 288 |
 | `inkbridge.birdFlap` | effects | `inkbridge.birdFlap` | 388 |

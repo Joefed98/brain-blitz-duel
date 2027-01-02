@@ -945,14 +945,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { seconds: 60, discard: true, melds: "shown", pars: "8-13", opens: "nothing combined", rebuilding: "most" }, oneSolution: { proof: "scripts/rummy-par-check.ts" } },
     },
   },
-  // Coral Pop: bubbleRev 16's levels (22 Dec 2026), a copy of BUB_V16_LEVELS in src/lib/arcade/bubble.ts, which the sim reads
-  // (coral-roots-check proves the two agree). The lever is the reef's support: single roots / single roots and five colours
-  // (Normal) / sections joined by links / links, and a section with no root of its own.
+  // Coral Pop: bubbleRev 17's levels (2 Jan 2027), a copy of BUB_V17_LEVELS in src/lib/arcade/bubble.ts, which the sim reads
+  // (coral-shots-check proves the two agree). The lever is the reef's support: single roots / two clusters on double roots that
+  // swing (Normal) / a bridge between them / two bridges and a sixth colour.
   bubble: {
     levels: {
-      easy: { settings: { colours: 3, rows: 10, short: 1, links: 0, rootless: 0, patch: [2, 3], chestRow: 4, every: 10, trail: 2, par: 16, none: 40 } },
-      hard: { settings: { colours: 5, rows: 11, short: 1, links: 2, rootless: 0, patch: [2, 3], chestRow: 2, every: 7, trail: 1, par: 24, none: 48 } },
-      expert: { settings: { colours: 6, rows: 11, short: 1, links: 3, rootless: 1, patch: [2, 3], chestRow: 2, every: 7, trail: 0, par: 26, none: 48 } },
+      easy: { settings: { colours: 3, rows: 10, widths: [], rootsEach: [], full: 0, links: 0, patch: [2, 3], tips: [2, 3], deep: 99, chestRow: 4, every: 10, trail: 2, par: 14, none: 36 } },
+      hard: { settings: { colours: 5, rows: 11, widths: [4, 4], rootsEach: [2, 2], full: 6, links: 1, patch: [1, 3], tips: [4, 6], deep: 4, chestRow: 2, every: 9, trail: 1, par: 20, none: 44 } },
+      expert: { settings: { colours: 6, rows: 11, widths: [4, 4], rootsEach: [2, 2], full: 7, links: 2, patch: [1, 3], tips: [4, 6], deep: 4, chestRow: 2, every: 8, trail: 0, par: 22, none: 48 } },
     },
   },
   // Ball Tracker (D6, 27 Nov 2026): btRev 9's levels, a mirror of BT_D6_LEVELS in src/lib/arcade/ballTrack.ts, which the

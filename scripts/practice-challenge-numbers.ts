@@ -27,7 +27,7 @@ import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { INK_PLUCK_DROPS, INK_PLUCK_LEVELS, INK_V22_STD } from "../src/lib/arcade/inkPluck";
 import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
-import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
+import { BUB_V17_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_T_MAZES } from "../src/lib/arcade/tilt";
 import { TILT_LEVELS_V15, TILT_V15_PAR } from "../src/lib/arcade/tiltPlates";
@@ -323,9 +323,10 @@ function expectations(): Record<string, Expect> {
     "balltrack.combo-breaker": { say: [[10, 10], [3, help("balltrack").includes("from the third in a row") ? 3 : NaN]], th: [[10, 10 * (maxOf("balltrack", "Combos") / of("balltrack", "Combos"))]] },
     "balltrack.golden-marbles": { say: [[6, of("balltrack", "Gold marbles")]] },
     "balltrack.lost-no-marbles": { say: [[36, of("balltrack", "Marbles home")]] },
+    // Changed 2 Jan 2027 (routine consequence of bubbleRev 17): Hard's shots for all of it, 20 for 24.
     // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Treasure for Chests, the shots for the bank shots.
     "bubble.chests": { say: [[6, of("bubble", "Treasure") || Number(/of the (\d+) chests/.exec(specPart("bubble", "Treasure")?.how ?? "")?.[1])]] },
-    "bubble.every-shot-counts": { say: [[24, BUB_V16_LEVELS.hard.par]] },
+    "bubble.every-shot-counts": { say: [[20, BUB_V17_LEVELS.hard.par]] },
     // Changed 22 Dec 2026 (routine consequence of inkRev 19): the speed part for the trick shots.
     // Changed 26 Dec 2026 (routine consequence of inkRev 20): six levels, and Hard's own seconds left.
     // Changed 1 Jan 2027 (routine consequence of inkRev 22): its six drops and Hard's seconds left.

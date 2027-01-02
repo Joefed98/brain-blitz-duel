@@ -1707,6 +1707,11 @@ export function bubbleSounds(): GameSounds<BubState> {
             sfx("bubble.pop", "arc_sea_pop", 0.7, 1, true);
           }
         }
+        // bubbleRev 17: an earned shot put in the gun, fired, and one earned; a cluster swinging by its last root.
+        if ((state.arm ?? 0) > 0 && state.arm !== prev.arm) sfx("bubble.load", "arc_sea_bubble", 0.7);
+        if ((state.specials ?? 0) > (prev.specials ?? 0)) overCue("bubble.fastShot", () => sfx("bubble.load", "arc_sea_bubble", 0.7));
+        if ((state.earned ?? 0) > (prev.earned ?? 0)) effectCue("bubble.earned");
+        if ((state.swung ?? 0) > (prev.swung ?? 0)) effectCue("bubble.swing");
         // bubbleRev 2 specials layer their own sound over the pop.
         if ((state.bombs ?? 0) > (prev.bombs ?? 0)) sfx("bubble.bomb", "arc_big_explode", 0.6, 1, true);
         if ((state.lines ?? 0) > (prev.lines ?? 0)) sfx("bubble.line", "arc_laser_beam", 0.55, 1.2, true);
