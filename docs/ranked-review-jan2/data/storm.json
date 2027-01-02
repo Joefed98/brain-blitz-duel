@@ -1268,5 +1268,19 @@
    "hard": "109 of 300",
    "expert": "109 of 300"
   }
- }
+ },
+ "hands": [
+  "drag 80 px right over 0.25 s: 17 recorded, first 3 ticks after the finger; k7 a195 b540 | k7 a202 b540 | k7 a209 b540",
+  "   spark 195,540 target 195,540 hits 0 out 0 -> spark 300,540 target 300,540 hits 0 out 0",
+  "drag 80 px left over 0.1 s (quick): 6 recorded, first 5 ticks after the finger; k7 a282 b540 | k7 a265 b540 | k7 a247 b540",
+  "   spark 300,540 target 300,540 hits 0 out 0 -> spark 195,540 target 195,540 hits 0 out 0",
+  "a tap with no drag: 0 recorded",
+  "   spark 195,540 target 195,540 hits 0 out 0 -> spark 195,540 target 195,540 hits 0 out 0",
+  "two short pulls up, 60 ms apart: 12 recorded, first 5 ticks after the finger; k7 a195 b529 | k7 a195 b518 | k7 a195 b509",
+  "   spark 195,540 target 195,540 hits 0 out 0 -> spark 195,414 target 195,414 hits 1 out 0",
+  "drag hard into the right edge and 60 px back: 23 recorded, first 6 ticks after the finger; k7 a218 b414 | k7 a241 b414 | k7 a264 b414",
+  "   spark 195,414 target 195,414 hits 1 out 0 -> spark 303,414 target 303,414 hits 1 out 0",
+  "one thumb lands while the other holds: 1 recorded, first 15 ticks after the finger; k7 a357 b414",
+  "   spark 303,414 target 303,414 hits 1 out 0 -> spark 357,414 target 357,414 hits 1 out 0"
+ ]
 }

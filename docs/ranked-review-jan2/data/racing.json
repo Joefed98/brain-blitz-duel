@@ -1215,5 +1215,21 @@
    "hard": "171 of 300",
    "expert": "171 of 300"
   }
- }
+ },
+ "hands": [
+  "thumb down and up 60 px before the lights go out: 15 recorded, first 12 ticks after the finger; k7 a0 b0 | k7 a0 b15 | k7 a0 b20",
+  "   stick (steer, pedal): 0,85 | 0,90 | 0,95 | 0,100; speed 0 to 0",
+  "thumb up 70 px and hold 0.8 s: go: 6 recorded, first 14 ticks after the finger; k7 a0 b15 | k7 a0 b35 | k7 a0 b50",
+  "   stick (steer, pedal): 0,50 | 0,65 | 0,85 | 0,100; speed 0 to 1278",
+  "up and 30 px right: a gentle right-hander: 15 recorded, first 16 ticks after the finger; k7 a5 b10 | k7 a5 b15 | k7 a10 b25",
+  "   stick (steer, pedal): 35,100 | 40,100 | 45,100 | 0,0; speed 1323 to 1814",
+  "a flick left and right: 20 recorded, first 15 ticks after the finger; k7 a-10 b10 | k7 a-20 b20 | k7 a-30 b30",
+  "   stick (steer, pedal): 55,95 | 70,95 | 90,95 | 0,0; speed 1794 to 1694",
+  "down 60 px: brake: 12 recorded, first 17 ticks after the finger; k7 a0 b-10 | k7 a0 b-15 | k7 a0 b-25",
+  "   stick (steer, pedal): 0,-80 | 0,-90 | 0,-100 | 0,0; speed 1674 to 0",
+  "starts in the far bottom left corner: 12 recorded, first 9 ticks after the finger; k7 a-65 b0 | k7 a-65 b10 | k7 a-65 b20",
+  "   stick (steer, pedal): -65,85 | -65,90 | -65,100 | 0,0; speed 0 to 874",
+  "starts high on the screen: 0 recorded",
+  "   stick (steer, pedal): none; speed 819 to 0"
+ ]
 }

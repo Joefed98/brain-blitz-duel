@@ -1240,5 +1240,23 @@
    "hard": "259 of 300",
    "expert": "259 of 300"
   }
- }
+ },
+ "hands": [
+  "swipe up 60 px in 0.1 s: 1 recorded (wanted 1), first 11 ticks after the finger; k11 a1 b0",
+  "   cell 11,35 dir 0 wire 0 lives 3 -> cell 11,30 dir 1 wire 6 lives 3",
+  "swipe right, very short (20 px, 50 ms): 1 recorded (wanted 1), first 9 ticks after the finger; k11 a2 b0",
+  "   cell 11,30 dir 1 wire 6 lives 3 -> cell 14,29 dir 2 wire 10 lives 3",
+  "one stroke round a corner: up then right: 2 recorded (wanted 2), first 9 ticks after the finger; k11 a1 b0 | k11 a2 b0",
+  "   cell 14,29 dir 2 wire 10 lives 3 -> cell 21,26 dir 0 wire 0 lives 3",
+  "a crooked swipe down (20 px sideways in 60): 1 recorded (wanted 1), first 8 ticks after the finger; k11 a3 b0",
+  "   cell 21,26 dir 0 wire 0 lives 3 -> cell 21,33 dir 3 wire 0 lives 3",
+  "two swipes 80 ms apart: left, then down: 2 recorded (wanted 2), first 5 ticks after the finger; k11 a4 b0 | k11 a3 b0",
+  "   cell 21,33 dir 3 wire 0 lives 3 -> cell 16,35 dir 0 wire 0 lives 3",
+  "a tap (stop): 1 recorded (wanted 1), first 9 ticks after the finger; k11 a5 b0",
+  "   cell 16,35 dir 0 wire 0 lives 3 -> cell 16,35 dir 0 wire 0 lives 3",
+  "a 45 degree swipe: 1 recorded, first 8 ticks after the finger; k11 a2 b0",
+  "   cell 16,35 dir 0 wire 0 lives 3 -> cell 21,35 dir 0 wire 0 lives 3",
+  "swipe up from the bottom edge: 1 recorded (wanted 1), first 9 ticks after the finger; k11 a1 b0",
+  "   cell 21,35 dir 0 wire 0 lives 3 -> cell 21,28 dir 1 wire 0 lives 3"
+ ]
 }

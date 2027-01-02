@@ -1,6 +1,6 @@
 import type { Hand } from "../hands";
 export default async (h: Hand) => {
-  const say = (r: any) => h.note(`   ${r.events.map((e: any) => (e.k === 11 ? ["", "swipe left", "swipe right", "swipe up", "swipe down"][e.a] : `sprint ${e.a} lane ${e.b}`)).join(" | ") || "nothing"}`);
+  const say = (r: any) => h.note(`   ${r.events.map((e: any) => (e.k === 11 ? ["", "swipe left", "swipe right", "swipe up", "swipe down"][e.a] : `sprint ${e.a} at ${e.t}`)).join(" | ") || "nothing"}`);
   await h.wait(600);
   say(await h.try("hold the lower half 0.6 s (sprint on, then off)", 2, () => h.tap(0.5, 0.8, 600), 300));
   say(await h.try("hold the UPPER half 0.6 s (the hint does not say where to hold)", null, () => h.tap(0.5, 0.35, 600), 300));

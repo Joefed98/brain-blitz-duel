@@ -1125,5 +1125,19 @@
    "hard": "300 of 300",
    "expert": "300 of 300"
   }
- }
+ },
+ "hands": [
+  "put the thumb down away from the stick, lower right: 2 recorded, first 9 ticks after the finger; k2 a5802 b-25079 | k2 a5802 b-25079",
+  "   the thumb asked for 0.35,-1.53; the stick is at 0.35,-1.53; hits 0 to 0, shots 0 to 0",
+  "drag slowly left to right, 0.5 s: 33 recorded, first 6 ticks after the finger; k2 a-4618 b-25079 | k2 a-4322 b-25079 | k2 a-4026 b-25079",
+  "   the thumb asked for 0.28,-1.53; the stick is at 0.28,-1.53; hits 0 to 0, shots 0 to 0",
+  "a flick up through the middle, 0.1 s: 8 recorded, first 7 ticks after the finger; k2 a0 b-27034 | k2 a0 b-24707 | k2 a0 b-21933",
+  "   the thumb asked for 0.00,-0.39; the stick is at 0.00,-0.39; hits 0 to 1, shots 0 to 1",
+  "a slow push up through the middle, 0.6 s: 40 recorded, first 8 ticks after the finger; k2 a0 b-27034 | k2 a0 b-26917 | k2 a0 b-26572",
+  "   the thumb asked for 0.00,-0.64; the stick is at 0.00,-0.64; hits 2 to 3, shots 2 to 3",
+  "drag up past halfway (the stick must stay in its half): 16 recorded, first 9 ticks after the finger; k2 a0 b-27034 | k2 a0 b-26105 | k2 a0 b-24832",
+  "   the thumb asked for 0.00,-0.23; the stick is at 0.00,-0.23; hits 3 to 3, shots 3 to 3",
+  "two quick dabs: 4 recorded, first 11 ticks after the finger; k2 a-4837 b-22757 | k2 a-4837 b-22757 | k2 a4837 b-22757",
+  "   the thumb asked for 0.30,-1.39; the stick is at 0.30,-1.39; hits 3 to 3, shots 3 to 3"
+ ]
 }
