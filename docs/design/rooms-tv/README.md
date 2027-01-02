@@ -16,6 +16,7 @@
 **Connect a TV**
 - The squares hold a link that pairs by itself, so their pattern is a little finer.
 - The camera's corner brackets stay in the middle of the picture; the sheet drew them round the square.
+- The light beam behind "Code for the TV" is fainter, so the title reads at 4.5 to 1.
 - "Code for the TV" uses slightly narrower letters, so a code with an M or a W fits.
 - Losing the TV in a Party room says "Party continues … Keep playing on your phone.", not "Party paused … Round 3 carries on when the TV is back." That page is built and waits for party rounds that stop for the TV.
 - The Captain is a little paler when he listens. Players show their own avatars; one without an account is a disc with an initial.
@@ -25,5 +26,6 @@
 - The games, scores and boards are real recorded ones, not the sheets' own, so the numbers and places differ.
 - Chroma Lines sits 36 px higher at 390 (25 at 375): it is laid out as the player's own screen is. The sheet had it centred. At 375 it keeps its "Pairs 1 / 11".
 - The name on a tab is a size smaller only when it is too long for it.
-- A 3D game (Apex, Orbit) is drawn in its flat picture. On a short phone a game that keeps its own shape has dark edges at the sides, as Apex does at 375×667 (its real screen does too); Breaker, Pinball, Meteor and Orbit fill the picture as they do in play.
+- A player in a very light colour has a little less of it behind their header and lit chip, so the white figures read at 4.5 to 1.
+- A 3D game (Apex, Orbit) is drawn in its flat picture. On a short phone a game that keeps its own shape has dark edges at the sides, as Apex does at 375×667; the sheet filled the width; Breaker, Pinball, Meteor and Orbit fill the picture as they do in play.
 - No signed picture: a room of more than eight (two rows of players), a player who has finished ("Done"), and the page between games.
