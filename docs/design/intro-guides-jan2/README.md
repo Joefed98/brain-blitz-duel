@@ -36,9 +36,9 @@ Shikaku's two claims (the 5 that fits one way, the corner only the 4 can reach) 
 
 **B waits for the player.** All the steps are listed from the start and one is open. Its picture repeats, and after one showing the next step is marked Next. Any step opens with a tap. Ready is always there.
 
-**In a room** both run on one shared clock, so every phone is on the same step. The foot says how many are ready and when it starts. Everyone Ready starts the 3-2-1 early. The longest guide is 24.6 s, so all six fit the 30 s + 3-2-1 a room has today, and no timing has to change. Somebody who joins late lands on the step everybody is on. My suggested rule: show the full guide when anyone in the room has never finished the game; otherwise show the short screen below.
+**In a room** both run on one shared clock, so every phone is on the same step. The foot says how many are ready and when it starts. Everyone Ready starts the 3-2-1 early. The longest guide is 24.6 s, so all six fit the 30 s + 3-2-1 a room has today, and no timing has to change. Somebody who joins late lands on the step everybody is on. To start with I would show the full guide every time, as the film is now; once a room can tell who is new, show it only when somebody is, and otherwise the short screen below.
 
-**Coming back.** A player who has finished the game gets a short screen: the goal in a line, the master's skill playing, Ready, and **Show me how**, which opens the whole guide. The same guide should open from How to play in the ⋮ menu during play and on the game's page (those two are not in the mockup).
+**Coming back.** Where an intro still opens for somebody who has played before, they get a short screen: the goal in a line, the master's skill playing, Ready, and **Show me how**, which opens the whole guide. The same guide should open from How to play in the ⋮ menu during play and on the game's page (those two are not in the mockup).
 
 With reduced motion on, the words and camera stop sliding but the game's own clip still plays, because the clip is the lesson.
 
@@ -79,16 +79,18 @@ My estimate is that **about half of a guide can be generated**: the goal, the co
 
 ## With the goal screen (`claude/first-play-goal-jan2`)
 
-That branch was not pushed when I wrote this, so this rests on the session's own notes, not its code. Those say: the first time a player plays a game in Practice, Play opens on the existing intro and waits for Ready before the 3-2-1; after that it goes straight in; How to play gets "Play from the intro"; rooms, Ranked and the Daily keep their intro and timing.
+Read from that branch's code and README at `e69ab6402`. It adds no new screen. The first time a player plays a game in Practice, Play opens the intro you already signed and waits for Ready with no clock, then counts 3-2-1. After that Practice goes straight to 3-2-1. How to play gets a "Play from the intro" button. Rooms, Ranked and the Daily are as they were.
 
-The two fit without overlap. **That work decides when a player sees an intro; this decides what the intro is.**
+**That work decides when a player sees an intro. This decides what the intro is.** Its first play has no clock, so a guide can run there at any length, and its 3-2-1 follows Ready just as in these mockups.
 
-- Its goal line is the guide's first step. Use one source for both: the guide's goal.
-- When a game has a guide, the guide goes where the film is now, inside the same screen. When it has none yet, the film stays, so games can move over in batches.
-- Its "first time" memory is the one the guide needs for the full or short choice. There should not be a second one.
-- "Play from the intro" and "Show me how" are the same door, so keep one name. I would keep "Show me how".
+Four things to settle when they join:
 
-Merge the goal screen first. Nothing here blocks it.
+1. **Where the guide goes.** That branch marks the demo's picture box inside the intro as the guide's place. I would not put it there: the box is small, and the intro's goal, controls and score would then say what the steps say. The guide should take the place of everything between the game's name and Ready. Its step 1 is that intro's goal line, so the goal still comes first.
+2. **Who has played before.** Keep one memory, `src/lib/games/met.ts`. It counts a game as met once it has been started, and that is good enough for the guide too. But it lives on the player's device, so a room cannot tell that somebody in it is new. Either each phone tells the room, or rooms show the full guide every time, as the film is shown every time now. I would start with the second and change nothing on the server.
+3. **The short screen.** In Practice a returning player now goes straight to 3-2-1, so my short screen is not needed there. Use it only where an intro still opens for everybody: the Daily and friend challenges, and rooms once they know who is new.
+4. **One name for the way back.** "Play from the intro" and "Show me how" open the same thing. I would use "Show me how".
+
+Games without a guide keep the film, so they can move over in batches. Merge the goal screen first; nothing here blocks it.
 
 ## What was checked
 
