@@ -110,7 +110,7 @@ console.log("1. The registry mirrors the sims; every level's clock is at most 12
   const reg = GAME_LEVELS as Record<string, { levels: Record<string, { settings: Record<string, unknown> }> }>;
   for (const l of LEVELS) {
     // Changed with Joe's approval, 23 Nov 2026 (D6's levels): the registry mirrors the levels dealt today (D6's tables).
-    const fc = FC.FC_LEVEL_RULES_V6[l];
+    const fc = FC.FC_V9_TABLE[l]; // Changed 2 Jan 2027 (freecellRev 9): FC_LEVEL_RULES_V6 before
     const fs = reg.freecell!.levels[l]!.settings;
     check(fs.cards === 4 * fc.topRank && fs.cells === fc.cells, `freecell ${l}: registry cards and cells match the sim (${fs.cards}, ${fs.cells})`);
     const mj = MJ.MAHJONG_TWO_RULES[l]; // Changed 26 Dec 2026 (routine consequence of mahjongRev 7): MAHJONG_BRIDGE_RULES before
@@ -120,7 +120,7 @@ console.log("1. The registry mirrors the sims; every level's clock is at most 12
     const ts = reg.tripeaks!.levels[l]!.settings;
     const fhTable = reg.fivehands!.levels[l]!.settings;
     if (l !== "easy") check(fhTable.pair === undefined && fhTable.guide === "none", `fivehands ${l}: one hands table at every level, no squares marked`);
-    check(ts.glow === tp.glow && ts.wrap === tp.wrap && ts.undos === 0 && ts.hints === "none" && ts.parks === 1 && ts.seconds === TP.SUMMIT_SECONDS[l] && ts.stockTurns === TP.SUMMIT_DRAWS[l] && ts.speedFullS === undefined, `tripeaks ${l}: registry glow, wrap, park, clock and stock match the sim; no undo, hints or speed`);
+    check(ts.glow === tp.glow && ts.wrap === tp.wrap && ts.undos === 0 && ts.hints === "none" && ts.parks === 1 && ts.seconds === TP.SUMMIT9_SECONDS[l] && ts.stockTurns === TP.SUMMIT_DRAWS[l] && ts.speedFullS === undefined, `tripeaks ${l}: registry glow, wrap, park, clock and stock match the sim; no undo, hints or speed`);
     const fh = FH_DRAFT_SECONDS[l];
     const hs = reg.fivehands!.levels[l]!.settings;
     check(hs.seconds === fh && hs.guide === (l === "easy" ? "marked squares" : "none"), `fivehands ${l}: registry clock and guidance match the sim`);

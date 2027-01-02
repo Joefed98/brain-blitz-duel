@@ -13,31 +13,31 @@ export interface CardLevelText {
 export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "hard" | "expert", CardLevelText>>>> = {
   "freecell": {
     "easy": {
-      "goal": "Get all 32 cards home in few moves, in two minutes.",
+      "goal": "Get all 28 cards home in few moves, in two minutes.",
       "how": [
-        "32 cards (Ace to 8), 5 free cells.",
+        "28 cards (Ace to 7), 5 free cells.",
         "Undo and Reset cost one move each, as often as you like."
       ],
-      "intro": "Move all 32 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards home: every card home scores; all 32 for all of it, up to 130. Efficiency: for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par, up to 50. Speed: for a finish: all of it within 60 s, falling to nothing at the buzzer, up to 20. Total 200."
+      "intro": "Move all 28 cards home; bonuses for few moves and speed. Up to 200.",
+      "score": "Cards home: every card home scores; all 28 for all of it, up to 90. Efficiency: for a finish: all of it in up to a quarter more moves than the deal’s par, falling to nothing at one and a half times par, up to 40. Speed: for a finish: all of it within 15 s, falling to nothing at 60 s, up to 70. Total 200."
     },
     "hard": {
       "goal": "Get all 40 cards home in few moves, in two minutes.",
       "how": [
-        "40 cards (Ace to 10), 3 free cells.",
+        "40 cards (Ace to 10), 4 free cells.",
         "Undo and Reset cost one move each, as often as you like."
       ],
       "intro": "Move all 40 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards home: every card home scores; all 40 for all of it, up to 130. Efficiency: for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par, up to 50. Speed: for a finish: all of it within 33 s, falling to nothing at the buzzer, up to 20. Total 200."
+      "score": "Cards home: every card home scores; all 40 for all of it, up to 90. Efficiency: for a finish: all of it in up to a quarter more moves than the deal’s par, falling to nothing at one and a half times par, up to 40. Speed: for a finish: all of it within 36 s, falling to nothing at 85 s, up to 70. Total 200."
     },
     "expert": {
-      "goal": "Get all 48 cards home in few moves, in two minutes.",
+      "goal": "Get all 44 cards home in few moves, in two minutes.",
       "how": [
-        "48 cards (Ace to Queen), 2 free cells.",
+        "44 cards (Ace to Jack), 2 free cells.",
         "Undo and Reset cost one move each, as often as you like."
       ],
-      "intro": "Move all 48 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards home: every card home scores; all 48 for all of it, up to 130. Efficiency: for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par, up to 50. Speed: for a finish: all of it within 40 s, falling to nothing at the buzzer, up to 20. Total 200."
+      "intro": "Move all 44 cards home; bonuses for few moves and speed. Up to 200.",
+      "score": "Cards home: every card home scores; all 44 for all of it, up to 90. Efficiency: for a finish: all of it in up to a quarter more moves than the deal’s par, falling to nothing at one and a half times par, up to 40. Speed: for a finish: all of it within 42 s, falling to nothing at 112 s, up to 70. Total 200."
     }
   },
   "mahjong": {
@@ -81,27 +81,27 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "Park one card a game: your run carries on, and you play it back like any other card."
       ],
       "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
-      "score": "Cards cleared: 5 for each of the 28 peak cards; a parked card counts once you play it, up to 140. Longest run: 3 for each card in your longest run, up to ten, up to 30. Stock par: clear all 28 in the deal’s stock par or fewer draws for all of it, 3 off for each draw over, up to 30. Total 200."
+      "score": "Cards cleared: 4 for each of the 28 peak cards; a parked card counts once you play it, up to 112. Longest run: 4 for each card in your longest run, up to ten, up to 40. Stock target: clear all 28 within the deal’s stock target for all of it, 6 off for each draw over, up to 48. Total 200."
     },
     "hard": {
-      "goal": "Clear the three peaks, one up or down from the discard, in 45 seconds.",
+      "goal": "Clear the three peaks, one up or down from the discard, in 50 seconds.",
       "how": [
-        "45 seconds and 18 stock cards; deals with fewer ways through.",
+        "50 seconds and 18 stock cards; deals with fewer ways through.",
         "No glow: find the playable cards yourself; an Ace goes with a King and a Two.",
         "Park one card a game: your run carries on, and you play it back like any other card."
       ],
       "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
-      "score": "Cards cleared: 5 for each of the 28 peak cards; a parked card counts once you play it, up to 140. Longest run: 3 for each card in your longest run, up to ten, up to 30. Stock par: clear all 28 in the deal’s stock par or fewer draws for all of it, 3 off for each draw over, up to 30. Total 200."
+      "score": "Cards cleared: 4 for each of the 28 peak cards; a parked card counts once you play it, up to 112. Longest run: 4 for each card in your longest run, up to ten, up to 40. Stock target: clear all 28 within the deal’s stock target for all of it, 6 off for each draw over, up to 48. Total 200."
     },
     "expert": {
-      "goal": "Clear the three peaks, one up or down from the discard, in 32 seconds.",
+      "goal": "Clear the three peaks, one up or down from the discard, in 40 seconds.",
       "how": [
-        "32 seconds and 14 stock cards; the deals with the fewest ways through.",
+        "40 seconds and 14 stock cards; the deals with the fewest ways through.",
         "No glow: find the playable cards yourself; an Ace goes with a King and a Two.",
         "Park one card a game: your run carries on, and you play it back like any other card."
       ],
       "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
-      "score": "Cards cleared: 5 for each of the 28 peak cards; a parked card counts once you play it, up to 140. Longest run: 3 for each card in your longest run, up to ten, up to 30. Stock par: clear all 28 in the deal’s stock par or fewer draws for all of it, 3 off for each draw over, up to 30. Total 200."
+      "score": "Cards cleared: 4 for each of the 28 peak cards; a parked card counts once you play it, up to 112. Longest run: 4 for each card in your longest run, up to ten, up to 40. Stock target: clear all 28 within the deal’s stock target for all of it, 6 off for each draw over, up to 48. Total 200."
     }
   },
   "fivehands": {

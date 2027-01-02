@@ -2,7 +2,7 @@
  * burst18-check (no browser, about 10 s): Fission burstRev 18, splits and fusions (docs/gameplay/games/burst.md,
  * docs/arcade-standard/burst.md "burstRev 18").
  *
- *  1. The deal: rooms deal burstRev 18 on its proved list; the pins deal the older stamps.
+ *  1. The deal: rooms dealt burstRev 18 on its proved list; the pins deal the older stamps.
  *  2. Every dealt seed at every level: the witness scores 200 through the server's grade, inside human input limits.
  *  3. The rules, on built states: splits by the struck part, mirrors, fusions, shields, the boss, lost lives, the endings.
  *  4. The drawing: every atom inside its own circle, and no state changed by it.
@@ -16,7 +16,7 @@ import { BOUNCE_HEAVY, BOUNCE_LIGHT, FUSION_LEVELS, FUSION_TUNING as T } from ".
 import { burstArtGameFor } from "../src/lib/arcade/burst.renderer";
 import { decodeBurstRun } from "../src/lib/duel/burst";
 import { BURST_FUSION_DEALS } from "../src/lib/duel/burstFusionDeals.server";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import type { BurstPuzzleData } from "../src/lib/duel/types";
 import { finishRun, MOVE, REACT, serverFusion } from "./burst-fusion-player";
@@ -25,6 +25,7 @@ import { dealAt } from "./level-tune";
 import { createCanvas } from "./retro-render-lib";
 
 const FP = 256;
+setDealPin("arcadePreDifficulty", true); // burstRev 19 since 2 Jan 2027 (burst19-check)
 const wins = readWins();
 assert.equal(BURST_FUSION_STD.parts.reduce((a, p) => a + p.max, 0), 200);
 assert.equal(FUSION_WAVE_POINTS.reduce((a, b) => a + b, 0), 150);

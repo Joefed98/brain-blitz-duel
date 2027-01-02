@@ -10,12 +10,14 @@ import assert from "node:assert/strict";
 // The stamp dealt now, and the one its pin deals. Changed 27 Dec 2026 (Joe's standing rule): freecellRev 8, tripeaksRev 8 (22 Dec) and mahjongRev 7 (26 Dec);
 // before: 7 (6 under its pin), 7 (5), 7 (6) and 5 (4). The last four rows are new: each newest step gets the same proof.
 const cases = [
-  ["freecell", "freecellPreTable", "freecellRev", 8, 6],
-  ["tripeaks", "tripeaksPreTable", "tripeaksRev", 8, 5],
-  ["tripeaks", "tripeaksPreStock", "tripeaksRev", 8, 6],
+  ["freecell", "freecellPreTable", "freecellRev", 9, 6],
+  ["tripeaks", "tripeaksPreTable", "tripeaksRev", 9, 5],
+  ["tripeaks", "tripeaksPreStock", "tripeaksRev", 9, 6],
   ["mahjong", "mahjongPreTurtle", "mahjongRev", 7, 4],
-  ["freecell", "freecellPreCosts", "freecellRev", 8, 7],
-  ["tripeaks", "tripeaksPrePark", "tripeaksRev", 8, 7],
+  ["freecell", "freecellPreCosts", "freecellRev", 9, 7],
+  ["freecell", "arcadePreDifficulty", "freecellRev", 9, 8],
+  ["tripeaks", "tripeaksPrePark", "tripeaksRev", 9, 7],
+  ["tripeaks", "arcadePreDifficulty", "tripeaksRev", 9, 8],
   ["mahjong", "mahjongPreBridges", "mahjongRev", 7, 5],
   ["mahjong", "arcadePreB", "mahjongRev", 7, 6],
 ] as const;

@@ -18,10 +18,10 @@
 import { bandCurve, type BandParts } from "./scoreBands";
 import { stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import type { Level } from "@/lib/levels/levels";
-import { PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL } from "./pinball";
-import { PIN_CALL_LEVELS, PIN_CALL_MAX, PIN_CALL_TUNING as T, type PinCallLv } from "./pinballCallTuning";
+import { PIN_REV_BUILD, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL } from "./pinball";
+import { PIN_BUILD_LEVELS, PIN_BUILD_MAX, PIN_BUILD_TUNING as B, PIN_CALL_LEVELS, PIN_CALL_MAX, PIN_CALL_TUNING as T, type PinCallLv } from "./pinballCallTuning";
 
-export { PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL };
+export { PIN_REV_BUILD, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL };
 
 /** A ramp: 0 none, 1 the left, 2 the right. */
 export type PinRamp = 0 | 1 | 2;
@@ -41,6 +41,8 @@ export interface PinCall {
   drops: number;
   calledAt: number;
   comboAt: number;
+  /** 1 on pinRev 14, which scores on its own points (PIN_BUILD_TUNING). */
+  build?: 1;
 }
 
 /** The part of Pinball's state the rules here read and write (Pin4State has it all). */
@@ -67,6 +69,15 @@ export function pinCallInit(): PinCall {
 
 export function pinCallLv(level?: Level | null): PinCallLv {
   return PIN_CALL_LEVELS[level ?? "normal"] ?? PIN_CALL_LEVELS.normal;
+}
+
+export function pinBuildLv(level?: Level | null): PinCallLv {
+  return PIN_BUILD_LEVELS[level ?? "normal"] ?? PIN_BUILD_LEVELS.normal;
+}
+
+/** What each objective pays at most, on the stamp a state was dealt on. */
+export function pinCallMaxOf(s: { call?: PinCall | undefined }): Readonly<Record<keyof typeof PIN_CALL_MAX, number>> {
+  return s.call?.build ? PIN_BUILD_MAX : PIN_CALL_MAX;
 }
 
 /** The ball leaves the plunger with `held` flippers down (0 when it launched itself). */
@@ -152,13 +163,13 @@ export function pinCallLetters(s: CallState): number {
 function tablePoints(s: CallState): number {
   // In units that divide every rate exactly.
   const unit = T.bumpsAPoint * T.slingsAPoint * T.spinsAPoint;
-  const cap = T.tableEach * unit;
+  const cap = (s.call!.build ? B : T).tableEach * unit;
   const got =
     Math.min(cap, s.bumps * T.slingsAPoint * T.spinsAPoint) +
     Math.min(cap, s.slings * T.bumpsAPoint * T.spinsAPoint) +
     Math.min(cap, s.spins * T.bumpsAPoint * T.slingsAPoint) +
     Math.min(cap, s.locksMade * T.lockPoints * unit);
-  return Math.min(PIN_CALL_MAX.table, Math.trunc(got / unit));
+  return Math.min(pinCallMaxOf(s).table, Math.trunc(got / unit));
 }
 
 export interface PinCallPoints {
@@ -174,6 +185,18 @@ export interface PinCallPoints {
 
 export function pinCallPoints(s: CallState): PinCallPoints {
   const c = s.call!;
+  if (c.build) {
+    return {
+      table: tablePoints(s),
+      letters: pinCallLetters(s) * B.letter,
+      drops: bits(c.drops) * B.drop,
+      skills: Math.min(PIN_BUILD_MAX.skills, s.skills * B.skill),
+      called: Math.min(PIN_BUILD_MAX.called, c.called * B.calledRamp),
+      combinations: (c.lr + c.rl ? B.combinations[0] : 0) + (c.lr && c.rl ? B.combinations[1] : 0),
+      multiball: s.multiballs > 0 ? B.multiball : 0,
+      jackpots: B.jackpots.reduce((n: number, each, i) => n + (s.jackpots > i ? each : 0), 0),
+    };
+  }
   return {
     table: tablePoints(s),
     letters: Math.min(PIN_CALL_MAX.letters, pinCallLetters(s) * T.letter),
@@ -206,21 +229,38 @@ export const PIN_CALL_STD_V12: StdSpec = { ...PIN_CALL_STD, rev: PIN_REV_TALL };
 /** pinRev 13 (the plunger): the same parts and words again. */
 export const PIN_CALL_STD_V13: StdSpec = { ...PIN_CALL_STD, rev: PIN_REV_PLUNGER };
 
+/** pinRev 14: the same eight parts on its own points. */
+export const PIN_BUILD_STD: StdSpec = {
+  field: "pinRev",
+  rev: PIN_REV_BUILD,
+  parts: [
+    { key: "core", label: "General table", max: PIN_BUILD_MAX.table, how: `bumpers, slingshots and the spinner (${B.bumpsAPoint} hits, ${B.slingsAPoint} hits and ${B.spinsAPoint} spins a point) and locks (${B.lockPoints} each), up to ${B.tableEach} from any one` },
+    { key: "joulz", label: "Letters", max: PIN_BUILD_MAX.letters, how: `${B.letter} for each of J-O-U-L-Z lit` },
+    { key: "drops", label: "Drop targets", max: PIN_BUILD_MAX.drops, how: `${B.drop} for each of the four knocked down` },
+    { key: "skills", label: "Skill shots", max: PIN_BUILD_MAX.skills, how: `${B.skill} for each launch into the flashing lane` },
+    { key: "called", label: "Called ramps", max: PIN_BUILD_MAX.called, how: `${B.calledRamp} each time you make the lit ramp` },
+    { key: "combos", label: "Combinations", max: PIN_BUILD_MAX.combinations, how: `${B.combinations[0]} for one ramp then the other, ${B.combinations[1]} more for the other way round` },
+    { key: "multiball", label: "Multiball", max: PIN_BUILD_MAX.multiball, how: "start it" },
+    { key: "jackpots", label: "Jackpots", max: PIN_BUILD_MAX.jackpots, how: "hit one" },
+  ],
+};
+
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export function pinCallParts(s: CallState): StdPart[] {
   const p = pinCallPoints(s);
   const c = s.call!;
+  const spec = c.build ? PIN_BUILD_STD : PIN_CALL_STD;
   const made = [c.lr ? "left–right" : "", c.rl ? "right–left" : ""].filter(Boolean);
   return [
-    stdPart(PIN_CALL_STD, "core", p.table, `${plural(s.bumps, "bumper hit")}, ${plural(s.slings, "slingshot hit")}, ${plural(s.spins, "spin")}, ${plural(s.locksMade, "lock")}`),
-    stdPart(PIN_CALL_STD, "joulz", p.letters, `${pinCallLetters(s)} of 5`),
-    stdPart(PIN_CALL_STD, "drops", p.drops, `${bits(c.drops)} of 4`),
-    stdPart(PIN_CALL_STD, "skills", p.skills, `${s.skills}`),
-    stdPart(PIN_CALL_STD, "called", p.called, `${c.called}`),
-    stdPart(PIN_CALL_STD, "combos", p.combinations, made.join(" and ") || "none"),
-    stdPart(PIN_CALL_STD, "multiball", p.multiball, s.multiballs > 0 ? "started" : "not started"),
-    stdPart(PIN_CALL_STD, "jackpots", p.jackpots, `${s.jackpots}`),
+    stdPart(spec, "core", p.table, `${plural(s.bumps, "bumper hit")}, ${plural(s.slings, "slingshot hit")}, ${plural(s.spins, "spin")}, ${plural(s.locksMade, "lock")}`),
+    stdPart(spec, "joulz", p.letters, `${pinCallLetters(s)} of 5`),
+    stdPart(spec, "drops", p.drops, `${bits(c.drops)} of 4`),
+    stdPart(spec, "skills", p.skills, `${s.skills}`),
+    stdPart(spec, "called", p.called, `${c.called}`),
+    stdPart(spec, "combos", p.combinations, made.join(" and ") || "none"),
+    stdPart(spec, "multiball", p.multiball, s.multiballs > 0 ? "started" : "not started"),
+    stdPart(spec, "jackpots", p.jackpots, `${s.jackpots}`),
   ];
 }
 
@@ -237,11 +277,15 @@ export function pinCallTally(s: CallState): { called: number; combinations: numb
 /** Every objective is made: 200, whatever happens next. */
 export function pinCallDone(s: CallState): boolean {
   const p = pinCallPoints(s);
-  return (Object.keys(PIN_CALL_MAX) as (keyof PinCallPoints)[]).every((k) => p[k] >= PIN_CALL_MAX[k]);
+  const max = pinCallMaxOf(s);
+  return (Object.keys(PIN_CALL_MAX) as (keyof PinCallPoints)[]).every((k) => p[k] >= max[k]);
 }
 
 /** The general table's straight line over its own points (the help and arcade-help-bands-check read it). */
 export const PIN_V11_BAND_CURVE = bandCurve([0, PIN_CALL_MAX.table], [0, PIN_CALL_MAX.table]);
+
+/** pinRev 14's general table, the same straight line over its own points. */
+export const PIN_V14_BAND_CURVE = bandCurve([0, PIN_BUILD_MAX.table], [0, PIN_BUILD_MAX.table]);
 
 export function pinCallBandParts(s: CallState): BandParts {
   const parts = pinCallParts(s);

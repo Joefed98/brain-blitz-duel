@@ -25,8 +25,8 @@
 import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
-import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
-import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
+import { PIN_BUILD_LEVELS } from "@/lib/arcade/pinballCallTuning";
+import { FUSION19_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { FLEET20_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
 import { checkOverride } from "@/lib/checkOverride";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -68,14 +68,14 @@ import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CB4_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS_V3 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
-import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
+import { GOLDRUSH4_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { BLOW_LEVELS } from "@/lib/duel/blowFirstLevels";
 import { STAMPEDE_LEVELS } from "@/lib/arcade/stampedeLevels";
 import { FLAIL_THROW_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
 import { DIVIDE_LEVELS_V3 } from "@/lib/arcade/divide3Levels";
 import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
-import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
+import { ONEBOLT3_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG17_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { SVR_LEVELS } from "@/lib/arcade/swerveRaceLevels";
 import { BLOCKFALL7_LEVELS, BREAKER17_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
@@ -776,8 +776,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   breaker: retroGameLevels(BREAKER17_LEVELS),
   // hoverRev 17 (31 Dec 2026): the pace and the length, the gates, the tunnels and what stands in them, from the race's own table.
   hover: retroGameLevels(HOVER_SKIM_LEVELS),
-  // pinRev 11 (22 Dec 2026): the calls' levels (pinballCallTuning.ts).
-  pinball: retroGameLevels(PIN_CALL_LEVELS),
+  // pinRev 14 (2 Jan 2027): its own levels (pinballCallTuning.ts).
+  pinball: retroGameLevels(PIN_BUILD_LEVELS),
   // wavRev 20 (2 Jan 2027; 19 since 22 Dec 2026): the linked leaders' levels (wavefrontFleetTuning.ts).
   wavefront: retroGameLevels(FLEET20_LEVELS),
   // crossRev 18 (22 Dec 2026): the cargo run's levels (crossCargoTuning.ts).
@@ -804,10 +804,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   chargebank: retroGameLevels(CB4_LEVELS),
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 3's levels (1 Jan 2027), each from its own proved deal.
   circuit: retroGameLevels(CIRCUIT_LEVELS_V3),
-  // Gold Rush (goldrushRev 3, 23 Dec 2026; docs/arcade-standard/goldrush.md "goldrushRev 3"): the lever is the cave (its
-  // depth, open routes, rock, walled gems) and the TNT. Plain data mirroring the sim's GOLDRUSH3_LEVELS (goldrush3-check
-  // proves they agree); each level deals from its own proved list (goldrushDealV3.server.ts), every seed at 200.
-  goldrush: retroGameLevels(GOLDRUSH3_LEVELS_PLAIN),
+  // Gold Rush (goldrushRev 4, 2 Jan 2027; docs/arcade-standard/goldrush.md "goldrushRev 4"): the lever is the cave (its
+  // depth, open routes, rock, gems and walled gems) and the TNT. Plain data mirroring the sim's GOLDRUSH4_LEVELS (arcade-standard-check
+  // proves they agree); each level deals from its own proved list (goldrushDealV4.server.ts), every seed at 200.
+  goldrush: retroGameLevels(GOLDRUSH4_LEVELS_PLAIN),
   // Touchdown (touchdownRev 2, 22 Dec 2026; docs/arcade-standard/touchdown.md "touchdownRev 2"): the lever is the approach
   // (the pad's width, hills, rock stacks, towers, the wind) and the fuel a pad puts back. Plain data mirroring the sim's
   // TOUCHDOWN2_LEVELS (touchdown2-check proves they agree); each level deals its own proved list (touchdownDealV2.server.ts).
@@ -824,13 +824,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 3's levels (1 Jan 2027), each dealt from its own 1,000 proved boards.
   divide: retroGameLevels(DIVIDE_LEVELS_V3),
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): the tables the sims read, each level dealt from its own proved deal.
-  onebolt: retroGameLevels(ONEBOLT_LEVELS),
+  onebolt: retroGameLevels(ONEBOLT3_LEVELS),
   hitme: retroGameLevels(HITME_LEVELS),
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
   // for each level.
   beat: retroGameLevels(SONG17_LEVELS),
-  // burstRev 18 (22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
-  burst: retroGameLevels(FUSION_LEVELS),
+  // burstRev 19 (2 Jan 2027; 18 since 22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
+  burst: retroGameLevels(FUSION19_LEVELS),
   // rallyRev 18 (2 Jan 2027): setups and finishes' levels (rallyAttackTuning.ts).
   rally: retroGameLevels(RALLY_BUILD_LEVELS),
   // Roofbound (flipRev 19, 1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): how fast the ground carries the Captain, how close
@@ -895,10 +895,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // level's deals are proved clearable by cards-levels-check (banks re-solved, built deals proved by their witnesses).
   freecell: {
     levels: {
-      // freecellRev 8 (22 Dec 2026, FC_V8_TABLE): the lever is free cells 5 / 4 (Normal) / 3 / 2; one set of costs.
-      easy: { settings: { cards: 32, cells: 5, undo: "a move", hints: "practice", parFull: "par", speedFullS: 60 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      hard: { settings: { cards: 40, cells: 3, undo: "a move", hints: "practice", parFull: "par", speedFullS: 33 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
-      expert: { settings: { cards: 48, cells: 2, undo: "a move", hints: "practice", parFull: "par", speedFullS: 40, parMax: 38 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      // freecellRev 9 (2 Jan 2027, FC_V9_TABLE, FC_V9_SPEED_S): 28 / 36 (Normal) / 40 / 44 cards on 5 / 5 / 4 / 2 free cells.
+      easy: { settings: { cards: 28, cells: 5, undo: "a move", hints: "practice", parFull: "a quarter over par", speedFullS: 15 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      hard: { settings: { cards: 40, cells: 4, undo: "a move", hints: "practice", parFull: "a quarter over par", speedFullS: 36 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
+      expert: { settings: { cards: 44, cells: 2, undo: "a move", hints: "practice", parFull: "a quarter over par", speedFullS: 42, parMax: 36 }, oneSolution: { proof: "scripts/cards-board-stamps-check.ts" } },
     },
   },
   mahjong: {
@@ -912,10 +912,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   tripeaks: {
     levels: {
-      // tripeaksRev 8 (22 Dec 2026, SUMMIT_SECONDS, SUMMIT_DRAWS): the lever is seconds on the clock 90 / 60 (Normal) / 45 / 32; one park a game.
+      // tripeaksRev 9 (2 Jan 2027, SUMMIT9_SECONDS, SUMMIT_DRAWS): the lever is seconds on the clock 90 / 60 (Normal) / 50 / 40; one park a game.
       easy: { settings: { seconds: 90, stockTurns: 23, glow: true, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
-      hard: { settings: { seconds: 45, stockTurns: 18, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
-      expert: { settings: { seconds: 32, stockTurns: 14, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
+      hard: { settings: { seconds: 50, stockTurns: 18, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
+      expert: { settings: { seconds: 40, stockTurns: 14, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
     },
   },
   fivehands: {
@@ -968,13 +968,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { colours: 5, balls: 42, dropTicks: 72, moves: 6, golds: 6, boosts: 2, homeFull: 37, goldFull: 4, comboFull: 20, boostFull: 37 }, oneSolution: BALLTRACK_OPEN },
     },
   },
-  // Gemstone: matchupRev 16's levels (22 Dec 2026), a copy of MATCHUP_V16_LEVELS (d6-strategy-levels-check proves the two the
+  // Gemstone: matchupRev 17's levels (2 Jan 2027), a copy of MATCHUP_V17_LEVELS (d6-strategy-levels-check proves the two the
   // same). The lever is the colours on the board: 5 / 6 (Normal) / 7 (the cyan heart) / 8 (a white pearl too).
   matchup: {
     levels: {
-      easy: { settings: { colours: 5, goals: [12, 18, 24, 30, 36], ice: 5, hintS: 3, preview: 3, stones: 0 } },
-      hard: { settings: { colours: 7, goals: [18, 21, 24, 27, 30, 33, 36], ice: 18, hintS: 0, preview: 2, stones: 3 } },
-      expert: { settings: { colours: 8, goals: [16, 18, 20, 22, 24, 26, 28, 30], ice: 18, hintS: 0, preview: 2, stones: 5 } },
+      easy: { settings: { colours: 5, goals: [16, 22, 28, 34, 40], ice: 5, hintS: 3, preview: 3, stones: 0 } },
+      hard: { settings: { colours: 7, goals: [14, 16, 18, 20, 22, 24, 26], ice: 18, hintS: 0, preview: 2, stones: 3 } },
+      expert: { settings: { colours: 8, goals: [14, 16, 17, 18, 20, 21, 22, 24], ice: 14, hintS: 0, preview: 2, stones: 5 } },
     },
   },
   // Tilt: tiltRev 15's levels (22 Dec 2026), a copy of tiltV15LevelSettings in src/lib/arcade/tiltPlates.ts, which the

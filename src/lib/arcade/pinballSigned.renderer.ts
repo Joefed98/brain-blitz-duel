@@ -37,8 +37,8 @@ import {
   type P4Table,
   type Pin4State,
 } from "./pinball4";
-import { pinCallDone, pinCallPoints } from "./pinballCalls";
-import { PIN_CALL_MAX } from "./pinballCallTuning";
+import { pinCallDone, pinCallMaxOf, pinCallPoints } from "./pinballCalls";
+import type { PIN_CALL_MAX } from "./pinballCallTuning";
 import { retroClock, retroText, retroTrail } from "./retro.renderer";
 import { retroFx } from "./retroFx.renderer";
 import { bankedSign, boxDim, signedEnd, type SignedEnd } from "./signedEnd.renderer";
@@ -433,7 +433,7 @@ function lamps(c: Ctx, s: Pin4State, y: number, all: boolean): void {
   const p = pinCallPoints(s);
   GOALS.forEach((key, i) => {
     const x = 190 + (i - 3.5) * 25;
-    const k = Math.min(1, p[key] / PIN_CALL_MAX[key]);
+    const k = Math.min(1, p[key] / pinCallMaxOf(s)[key]);
     const done = all || k >= 1;
     if (done) pool(c, x, y, 17, "rgba(255,196,60,.5)");
     c.fillStyle = done ? "#6B4410" : "rgba(18,6,44,0.72)";
@@ -882,7 +882,7 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
     const hit = over ? 0 : Math.max(0, 1 - (s.tick - (s.bumperAt[i] ?? -999)) / 16);
     if (hit > 0) bumper(c, x, y(v), radius, hit);
   });
-  const general = pinCallPoints(s).table / PIN_CALL_MAX.table;
+  const general = pinCallPoints(s).table / pinCallMaxOf(s).table;
   if (general > 0 && !over) {
     const [x, v] = table.bumpers[2]!;
     light(c, GOLD, 7);

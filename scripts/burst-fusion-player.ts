@@ -1,14 +1,14 @@
 /**
- * A player for Fission burstRev 18 that keeps human limits, for the proved deals (scripts/burst18-deal.ts): it starts no press
+ * A player for Fission burstRev 18 and 19 that keeps human limits, for the proved deals (scripts/burst18-deal.ts, burst19-deal.ts): it starts no press
  * and fires no beam until 250 ms after the latest split, fusion or entrance (REACT), holds a move for at least 150 ms (MOVE) and
  * aims at least 2 px inside an atom. It plans one beam at a time: every atom's path is known, so each candidate is an atom, a
  * part of it (left, middle, right) and a meeting tick; a beam search over real sim states keeps the most promising runs.
  *
- *   bun scripts/burst-fusion-player.ts <level> <count> [beam]
+ *   bun scripts/burst-fusion-player.ts <level> <count> [beam] [rev]
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { burstAtomsOf, burstEdge, burstGameFor, burstCheckpoint, BURST_CHECKPOINT_INTERVAL, BURST_TALL_H, BURST_WORLD_W, type BurstDirection, type BurstState } from "../src/lib/arcade/burst";
-import { burstFusionParts, BURST_REV_FUSION, fusionPar, fusionRadius } from "../src/lib/arcade/burstFusion";
+import { burstFusionParts, BURST_REV_FUSION, fusionBody, fusionPar, fusionRadius } from "../src/lib/arcade/burstFusion";
 import { FUSION_TUNING as T } from "../src/lib/arcade/burstFusionTuning";
 import { encodeBurstRun, replayBurstRun } from "../src/lib/duel/burst";
 import type { Level } from "../src/lib/levels/levels";
@@ -18,11 +18,9 @@ export const REACT = 15;
 export const MOVE = 9;
 const FP = 256;
 const BEAM_FP = 9 * FP;
-const WALK = 4;
-const HALF = 17;
 const AHEAD = 170;
 
-const gameAt = (level: Level) => burstGameFor(BURST_REV_FUSION, level);
+const gameAt = (level: Level, rev: number) => burstGameFor(rev, level);
 type Game = ReturnType<typeof gameAt>;
 
 interface Node {
@@ -98,6 +96,7 @@ function settle(game: Game, node: Node): Node | null {
 
 function options(game: Game, node: Node): Node[] {
   const s0 = node.s;
+  const { walk, half, beam } = fusionBody(s0);
   // Where every atom will be, the cannon out of the way.
   const paths: { size: number; r: number; x: number; y: number; id: number }[][] = [];
   let g: BurstState = { ...s0, invuln: 1e9, shots: [] };
@@ -127,10 +126,10 @@ function options(game: Game, node: Node): Node[] {
         const climb = Math.max(0, Math.ceil((BURST_TALL_H * FP - (b.y + b.r * FP)) / BEAM_FP) - 1);
         const fireAt = hit - climb;
         if (fireAt < start || (fuse && fireAt >= fuse)) continue;
-        let n = Math.round((want - x0) / WALK);
+        let n = Math.round((want - x0) / walk);
         if (n && Math.abs(n) < MOVE) n = Math.abs(want - x0) <= span ? 0 : n;
-        const x = x0 + n * WALK;
-        if (Math.abs(x - want) > span || x < HALF || x > BURST_WORLD_W - HALF) continue;
+        const x = x0 + n * walk;
+        if (Math.abs(x - want) > span || x < half || x > BURST_WORLD_W - half) continue;
         const hold = Math.abs(n);
         if ((n && hold < MOVE) || fireAt < start + hold + (n ? 1 : 0)) continue;
         // Nothing else in the beam's way.
@@ -138,7 +137,7 @@ function options(game: Game, node: Node): Node[] {
         for (let j = 0; j <= climb && clear; j++) {
           const at = fireAt + j - base;
           const top = BURST_TALL_H * FP - BEAM_FP * (j + 1);
-          const first = paths[at]!.find((o) => Math.abs(o.x - x * FP) <= o.r * FP && o.y + o.r * FP >= top);
+          const first = paths[at]!.find((o) => Math.abs(o.x - x * FP) <= (o.r + beam) * FP && o.y + o.r * FP >= top);
           if (first) clear = first.id === b.id && at === k;
         }
         if (!clear) continue;
@@ -173,8 +172,8 @@ export interface FusionRun {
   seconds: number;
   state: BurstState;
 }
-export function finishRun(seed: number, level: Level, events: readonly ArcadeInputEvent[]): FusionRun {
-  const game = gameAt(level);
+export function finishRun(seed: number, level: Level, events: readonly ArcadeInputEvent[], rev: number = BURST_REV_FUSION): FusionRun {
+  const game = gameAt(level, rev);
   const by = new Map(events.map((e) => [e.t, e]));
   const checkpoints = [];
   let s = game.init(seed);
@@ -184,10 +183,10 @@ export function finishRun(seed: number, level: Level, events: readonly ArcadeInp
   }
   return { score: game.score(s), raw: encodeBurstRun({ seed, claimedScore: game.score(s), events: [...events], endTick: s.tick, checkpoints } as never), seconds: s.tick / 60, state: s };
 }
-export const serverFusion = (seed: number, level: Level, raw: string) => replayBurstRun(seed, raw, BURST_REV_FUSION, level);
+export const serverFusion = (seed: number, level: Level, raw: string, rev: number = BURST_REV_FUSION) => replayBurstRun(seed, raw, rev, level);
 
-export function playFusion(seed: number, level: Level, beam: number): FusionRun | null {
-  const game = gameAt(level);
+export function playFusion(seed: number, level: Level, beam: number, rev: number = BURST_REV_FUSION): FusionRun | null {
+  const game = gameAt(level, rev);
   let front: Node[] = [settle(game, { s: game.init(seed), log: null, ready: 0, rank: 0 })!];
   for (let depth = 0; depth < 260 && front.length; depth++) {
     const next: Node[] = [];
@@ -197,7 +196,7 @@ export function playFusion(seed: number, level: Level, beam: number): FusionRun 
         if (o.s.done) {
           const events: ArcadeInputEvent[] = [];
           for (let l = o.log; l; l = l.back) events.push(l.e);
-          return finishRun(seed, level, events.reverse());
+          return finishRun(seed, level, events.reverse(), rev);
         }
         const key = `${o.s.tick}:${o.s.x}:${o.s.hits}:${o.s.balls.length}`;
         if (seen.has(key)) continue;
@@ -213,15 +212,16 @@ if (import.meta.main) {
   const level = (process.argv[2] ?? "normal") as Level;
   const count = Number(process.argv[3] ?? 5);
   const beam = Number(process.argv[4] ?? 6);
+  const rev = Number(process.argv[5] ?? BURST_REV_FUSION);
   for (let i = 0; i < count; i++) {
     const seed = roomSeed(i);
     const t0 = performance.now();
-    const run = playFusion(seed, level, beam);
+    const run = playFusion(seed, level, beam, rev);
     if (!run) {
       console.log(level, seed, "no run", Math.round(performance.now() - t0), "ms");
       continue;
     }
-    const r = serverFusion(seed, level, run.raw);
+    const r = serverFusion(seed, level, run.raw, rev);
     const fu = run.state.fu!;
     console.log(level, seed, r.score, r.flagged, `${run.seconds.toFixed(1)} s`, burstFusionParts(r.state)!.map((p) => p.points).join("/"), `fusions ${fu.fusions}`, `took ${fu.took.join(",")}`, `par ${fu.took.map((_, w) => fusionPar(fu, w)).join(",")}`, `beams ${fu.landed.join(",")} missed ${fu.missed.join(",")} lives ${run.state.lives}`, Math.round(performance.now() - t0), "ms");
   }

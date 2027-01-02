@@ -7,7 +7,7 @@
  * road; a plan counts only if the sim plays it without a scratch and the way home stays open. When 200 is aboard or
  * the clock says so it drives to the depot. A few fixed variants of the weights are tried; the first that banks 200 by
  * GR2_ORACLE_BY is the run. The log is replayed by the server's own replay and the score read there. goldrushRev 3 (the
- * deep dig) is the same player on its own rules (`rev` 3).
+ * deep dig) is the same player on its own rules (`rev` 3), and goldrushRev 4 (the signed size) lets it stop once a find is aboard.
  *
  * The same player at a swipe's pace (`pace` "swipe", 23 Dec 2026; goldrush-swipe-check): it plays by flicks. The finger
  * has been down GR2_SWIPE_HOLD before it lifts, up GR2_SWIPE_LIFT before the next flick counts, and directions come at
@@ -16,8 +16,8 @@
 import type { Level } from "../src/lib/levels/levels";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  goldrush2Checkpoint, goldrush2GameFor, goldrush2LayerOf, goldrush2RulesFor, GOLDRUSH_REV_DEPOT, gr2GemValue, gr2IsGem, GR2_BED, GR2_BLAST_RADIUS, GR2_CHECKPOINT_INTERVAL, GR2_COLS, GR2_CRATE, GR2_DEPOT,
-  GR2_EMPTY, GR2_INPUT, GR2_RELEASE, GR2_ROCK, GR2_RUN_TICKS, GR2_SOIL, GR2_TNT, GR2_WALK_TICKS, type Goldrush2State, type GoldrushDepotRev,
+  goldrush2Checkpoint, goldrush2GameFor, goldrush2LayerOf, goldrush2RulesFor, GOLDRUSH_REV_DEPOT, GOLDRUSH_REV_SIZE, gr2GemValue, gr2IsGem, GR2_BED, GR2_BLAST_RADIUS, GR2_CHECKPOINT_INTERVAL, GR2_COLS, GR2_CRATE, GR2_DEPOT,
+  GR2_EMPTY, GR2_GEM, GR2_INPUT, GR2_RELEASE, GR2_ROCK, GR2_RUN_TICKS, GR2_SOIL, GR2_TNT, GR2_WALK_TICKS, type Goldrush2State, type GoldrushDepotRev,
 } from "../src/lib/arcade/goldrush2";
 import { encodeGoldrush2Run, replayGoldrush2Run, type Goldrush2Result } from "../src/lib/duel/goldrush2";
 
@@ -100,12 +100,13 @@ export class Driver {
     if (this.s.want) return t - this.pressed >= GR2_SWIPE_HOLD ? GR2_RELEASE : null;
     return t - this.lifted >= GR2_SWIPE_LIFT && t - this.pressed >= GR2_SWIPE_GAP ? dir : null;
   }
-  /** Drives the cells in order, then lets go; false if the vehicle was hurt, stopped or the run ended short. */
-  drive(path: readonly number[]): boolean {
+  /** Drives the cells in order, then lets go; false if the vehicle was hurt, stopped or the run ended short. `want` (goldrushRev 4):
+   * the find it drives for; once that has come aboard from alongside, the rest of the road is not needed. */
+  drive(path: readonly number[], want = -1): boolean {
     let i = 0;
     let stuck = 0;
     const hurt = this.s.damages + this.s.lost;
-    while (i < path.length) {
+    while (i < path.length && !(want >= 0 && this.s.grid[want]! < GR2_GEM)) {
       const dir = dirOf(this.s.at, path[i]!);
       if (!dir) return false;
       const at = this.s.at;
@@ -156,10 +157,15 @@ function play(seed: number, level: Level, w: Weights, rev: GoldrushDepotRev, pac
     out.delete(s.at);
     return out;
   };
+  /** The find at the end of a road, where the digger picks up what it touches (goldrushRev 4). */
+  const goal = (path: readonly number[], tnt: boolean): number => {
+    const end = path[path.length - 1] ?? -1;
+    return rev === GOLDRUSH_REV_SIZE && !tnt && end >= 0 && d.s.grid[end]! >= GR2_GEM ? end : -1;
+  };
   /** Plays a plan ahead in the sim: unhurt to the end, clear of every fuse, and the way home still open in time. */
   const sound = (path: readonly number[], tnt: boolean): Driver | null => {
     const f = d.fork();
-    if (!f.drive(path)) return null;
+    if (!f.drive(path, goal(path, tnt))) return null;
     if (tnt) f.tick(GR2_TNT);
     if (f.s.ended) return f.s.banked >= TOTAL ? f : null;
     const home = roads(f.s, f.s.at, new Set());
@@ -179,7 +185,7 @@ function play(seed: number, level: Level, w: Weights, rev: GoldrushDepotRev, pac
     return g.s.damages + g.s.lost > hurt ? null : f;
   };
   const commit = (path: readonly number[], tnt: boolean): void => {
-    d.drive(path);
+    d.drive(path, goal(path, tnt));
     if (tnt) d.tick(GR2_TNT);
   };
   let idle = 0;

@@ -543,8 +543,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("swerve", "Over and through", "Finish with five flips that paid.", "C", "fullset", false, all(swerveRace(f("flips", "gte", 5), f("lanceBreaks", "gte", 20)), swerveRace(f("finished", "eq", 1), f("lanceBreaks", "gte", 20))), "swerve.lance-through"),
   ch("swerve", "Clean through", "Finish the course on Hard without a hit.", "H", "clean", true, all(swerveRace(f("crashes", "eq", 0), full("Untouched", 20)), swerveRace(f("finished", "eq", 1), full("Untouched", 20)))),
   // Pinball (pinball, pinRev 11 and 12): general table 40 + letters 25 + drop targets 20 + skill shots 15 + called ramps 30 + combinations 30 + multiball 15 + jackpots 25.
-  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 15), "pinball.multiball"),
-  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 25), "pinball.joulz"),
+  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 30), "pinball.multiball"),
+  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 20), "pinball.joulz"),
   ch("pinball", "Jackpot", "Hit three jackpots.", "C", "fullset", true, all(f("jackpots", "gte", 3))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the jackpots themselves on pinRev 9)
   // Rally (rally, rallyRev 18): finishes 130 + gold returns 30 + setups 20 + blue returns 20.
   ch("rally", "Pink pong", "Strike pink pads five times.", "C", "target", false, all(f("targetHits", "gte", 5))), // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
@@ -624,7 +624,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Curl Champ (curling; curlRev 10, 2 Jan 2027): stones 140 + final house 60 (curlRev 8, 26 Dec 2026: four stones, not eight). The three kept ids carry the live stamp's
   // challenges in their places, so a player's stored completions stay on the same three slots.
   ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, all(f("holding", "eq", 1)), "curling.shot-stone"),
-  ch("curling", "House party", "Finish with three stones nearer than every red.", "C", "maxout", false, all({ c: "since", path: "curlRev", from: 10, then: full("Final house", 60), before: full("Final house", 80) }), "curling.house-clearance"),
+  ch("curling", "House party", "Finish with three stones nearer than every red.", "C", "maxout", false, part("Final house", 60), "curling.house-clearance"),
   ch("curling", "Red ring circus", "Stop all four stones in the red ring.", "C", "fullset", true, all({ c: "since", path: "curlRev", from: 8, then: f("inFourFoot", "eq", 4), before: f("inFourFoot", "eq", 8) }), "curling.red-ring-circus"),
   // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
   // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
@@ -668,10 +668,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("fivehands", "Pick of the bunch", "Pick the best bonus column on the table.", "C", "par", false, all(f("column", "gte", 0), f("columnPoints", "gte", "@bestColumnPoints"))),
   // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): 170 → 160.
   ch("fivehands", "High roller", "Score 160 or more on Hard.", "H", "bigscore", true, score(160)),
-  // Free Cell (freecell): cards 105 + par moves 50 + speed 45 (32 s).
-  ch("freecell", "All home", "Get all 40 cards home.", "C", "finish", false, part("Cards", 105)),
+  // Free Cell (freecell): cards 105 + par moves 50 + speed 45 (28 s).
+  ch("freecell", "All home", "Get all 36 cards home.", "C", "finish", false, part("Cards", 105)),
   ch("freecell", "By the book", "Finish within an eighth over par.", "C", "par", false, part("Par moves", 50)),
-  ch("freecell", "Card sharp", "Finish within 32 s.", "C", "speed", true, part("Speed", 45)),
+  ch("freecell", "Card sharp", "Finish within 28 s.", "C", "speed", true, part("Speed", 45)),
   // Mahjong Solitaire (mahjong): pairs 150 + no shuffles 20 + speed 30 (65 s).
   // Renamed 22 Dec 2026 (mahjongRev 6 has no Shuffle); it keeps the id its stored progress is under.
   ch("mahjong", "Clean sweep", "Clear every pair before time runs out.", "C", "clean", false, all(full("Pairs", 150), full("No shuffles", 20)), "mahjong.no-shuffle"),
@@ -712,10 +712,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("inkbridge", "Pot of gold", "Pot all six coins.", "C", "finish", false, all(full("Coins potted", 60))),
   ch("inkbridge", "Ink saver", "Pot every coin within its ink target.", "C", "par", false, all(full("Ink saved", 54))),
   ch("inkbridge", "Quick draw", "Pot all six coins on Hard with 37 seconds left.", "H", "maxout", false, all(full("Speed", 31))),
-  // Gemstone (matchup): goals 65 + treasure 65 + gems 40 + refills 30 (matchupRev 16, 22 Dec 2026).
-  ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 30))),
-  ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 65))),
-  ch("matchup", "Treasure hunter", "Bring two treasure chests down on Expert.", "E", "fullset", false, all(full("Treasure", 65))),
+  // Gemstone (matchup): goals 60 + treasure 50 + gems 50 + refills 40 (matchupRev 17, 2 Jan 2027).
+  ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 40))),
+  ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 60))),
+  ch("matchup", "Treasure hunter", "Bring two treasure chests down on Expert.", "E", "fullset", false, all(full("Treasure", 50))),
   // Tilt (tilt): mazes 170 + par times 30 (tiltRev 15, 22 Dec 2026). A clean run and speed no longer score, so those two
   // challenges read the run's own falls and finish time.
   ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Mazes", 170), f("falls", "eq", 0))),

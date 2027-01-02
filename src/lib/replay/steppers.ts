@@ -81,7 +81,7 @@ import { downhillGameFor } from "@/lib/arcade/downhill";
 import { slipstreamGameFor } from "@/lib/arcade/slipstream";
 import { stampedeGameFor } from "@/lib/arcade/stampede";
 import { goldrushGameFor } from "@/lib/arcade/goldrush";
-import { goldrush2GameFor, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/arcade/goldrush2";
+import { goldrush2GameFor, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT, GOLDRUSH_REV_SIZE } from "@/lib/arcade/goldrush2";
 import { chargebankGameOf } from "@/lib/arcade/chargebank2";
 import { circuitGameFor } from "@/lib/arcade/circuit";
 import { divideGameFor } from "@/lib/arcade/divide";
@@ -293,7 +293,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   stampede: (p) => ({ game: stampedeGameFor(levelOfPuzzle(p), rev(p, "stampedeRev")) as AnyGame }),
   goldrush: (p) => {
     const r = rev(p, "goldrushRev");
-    return { game: (r === GOLDRUSH_REV_DEPOT || r === GOLDRUSH_REV_DEEP ? goldrush2GameFor(levelOfPuzzle(p), r) : goldrushGameFor(levelOfPuzzle(p))) as AnyGame };
+    return { game: (r === GOLDRUSH_REV_DEPOT || r === GOLDRUSH_REV_DEEP || r === GOLDRUSH_REV_SIZE ? goldrush2GameFor(levelOfPuzzle(p), r) : goldrushGameFor(levelOfPuzzle(p))) as AnyGame };
   },
   chargebank: (p) => ({ game: chargebankGameOf(levelOfPuzzle(p), rev(p, "bankRev") ?? 1) as AnyGame }),
   circuit: (p) => ({ game: circuitGameFor(levelOfPuzzle(p), rev(p, "circuitRev")) as AnyGame }),

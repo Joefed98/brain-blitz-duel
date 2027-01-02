@@ -149,11 +149,11 @@ import { BUB_V8_CHESTS, BUB_V16_LEVELS } from "@/lib/arcade/bubble";
 import {
   MATCHUP_V3_PAR_RAW,
   MATCHUP_V9_FEATURE_MAX,
-  MATCHUP_V16_CORE_MAX,
-  MATCHUP_V16_GOALS_MAX,
-  MATCHUP_V16_LEVELS,
-  MATCHUP_V16_REFILL_MAX,
-  MATCHUP_V16_TREASURE_MAX,
+  MATCHUP_V17_CORE_MAX,
+  MATCHUP_V17_GOALS_MAX,
+  MATCHUP_V17_LEVELS,
+  MATCHUP_V17_REFILL_MAX,
+  MATCHUP_V17_TREASURE_MAX,
   MATCHUP_V12_TREASURES,
 } from "@/lib/arcade/matchup";
 import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_LAND_MIN } from "@/lib/arcade/ballTrack";
@@ -198,7 +198,7 @@ import {
   SLICE_V11_TICKET_CAP,
 } from "@/lib/arcade/slice";
 import { BINTOSS_FAR_THROWS, BINTOSS_V9_FAR, BINTOSS_V9_FAR_MAX, BINTOSS_V9_HOOP, BINTOSS_FAR_CAP, BINTOSS_FAR_POINTS, BINTOSS_V7_BAND_CURVE } from "@/lib/arcade/binToss";
-import { PIN_CALL_LEVELS, PIN_CALL_TUNING } from "@/lib/arcade/pinballCallTuning";
+import { PIN_BUILD_LEVELS, PIN_BUILD_TUNING } from "@/lib/arcade/pinballCallTuning";
 import {
   BULLSEYE_INNER_BULL_POINTS,
   BULLSEYE_RING_VALUES,
@@ -211,8 +211,8 @@ import {
 import { RALLY_BUILD_PTS } from "@/lib/arcade/rallyAttack";
 import { RALLY_ATTACK_TUNING, RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 
-import { BURST_FUSION_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
-import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
+import { BURST_FUSION_STD, BURST_STEPS_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
+import { FUSION19_LEVELS, FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { SLIPSTREAM_V3_STD_SPEC } from "@/lib/arcade/slipstream";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
@@ -1320,14 +1320,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Specials", detail: "come only from the shape your own swap makes, never from a cascade. They go off when you swap them or match them, and set each other off.", helpOnly: true },
         { action: "Drag one gem onto its neighbour", detail: "to swap them. Your next swap waits until the board has settled.", helpOnly: true },
         { action: "Ninety seconds", detail: "on the same board for everyone; new gems drop from the same fixed queues. A swap made before time runs out keeps its whole cascade, and a full 200 ends the run.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has five colours, 3 preview gems a column, 5 frozen cells and a hint after 3 s; Normal six colours, 3 previews, 10 frozen cells and a hint after 5 s; Hard seven colours (the cyan heart is the seventh), 2 previews, 18 frozen cells, stones and no hint; Expert eight colours (a white pearl too), 2 previews, 18 frozen cells, more stones and no hint.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy has five colours, 3 preview gems a column, 5 frozen cells and a hint after 3 s; Normal six colours, 3 previews, 10 frozen cells and a hint after 5 s; Hard seven colours (the cyan heart is the seventh), 2 previews, 18 frozen cells, stones and no hint; Expert eight colours (a white pearl too), 2 previews, 14 frozen cells, more stones and no hint.`, helpOnly: true },
       ],
-      // matchupRev 16: Normal's figures (MATCHUP_V16_LEVELS.normal.full), each part a straight line, rounded once.
+      // matchupRev 17: Normal's figures (MATCHUP_V17_LEVELS.normal.full), each part a straight line, rounded once.
       score: scoreList([
-        { label: "Gems", how: `every gem cleared counts the same, all of it at ${MATCHUP_V16_LEVELS.easy.full.gems} gems on Easy, ${MATCHUP_V16_LEVELS.normal.full.gems} Normal, ${MATCHUP_V16_LEVELS.hard.full.gems} Hard, ${MATCHUP_V16_LEVELS.expert.full.gems} Expert`, max: MATCHUP_V16_CORE_MAX },
-        { label: "Goals", how: `an equal share for each colour goal met, all of it at ${MATCHUP_V16_LEVELS.normal.full.goals} goals, or ${MATCHUP_V16_LEVELS.hard.full.goals} on Hard and Expert`, max: MATCHUP_V16_GOALS_MAX },
-        { label: "Treasure", how: `an equal share for each chest brought down, all of it at ${MATCHUP_V16_LEVELS.normal.full.treasure} chests`, max: MATCHUP_V16_TREASURE_MAX },
-        { label: "Refills", how: `every preview gem that falls in and makes a line, all of it at ${MATCHUP_V16_LEVELS.easy.full.refills} gems on Easy, ${MATCHUP_V16_LEVELS.normal.full.refills} Normal, ${MATCHUP_V16_LEVELS.hard.full.refills} Hard, ${MATCHUP_V16_LEVELS.expert.full.refills} Expert`, max: MATCHUP_V16_REFILL_MAX },
+        { label: "Gems", how: `every gem cleared counts the same, all of it at ${MATCHUP_V17_LEVELS.easy.full.gems} gems on Easy, ${MATCHUP_V17_LEVELS.normal.full.gems} Normal, ${MATCHUP_V17_LEVELS.hard.full.gems} Hard, ${MATCHUP_V17_LEVELS.expert.full.gems} Expert`, max: MATCHUP_V17_CORE_MAX },
+        { label: "Goals", how: `an equal share for each colour goal met, all of it at ${MATCHUP_V17_LEVELS.normal.full.goals} goals, or ${MATCHUP_V17_LEVELS.hard.full.goals} on Hard and Expert`, max: MATCHUP_V17_GOALS_MAX },
+        { label: "Treasure", how: `an equal share for each chest brought down, all of it at ${MATCHUP_V17_LEVELS.normal.full.treasure} chests`, max: MATCHUP_V17_TREASURE_MAX },
+        { label: "Refills", how: `every preview gem that falls in and makes a line, all of it at ${MATCHUP_V17_LEVELS.easy.full.refills} gems on Easy, ${MATCHUP_V17_LEVELS.normal.full.refills} Normal, ${MATCHUP_V17_LEVELS.hard.full.refills} Hard, ${MATCHUP_V17_LEVELS.expert.full.refills} Expert`, max: MATCHUP_V17_REFILL_MAX },
       ], { total: 200 }),
     },
     // snakeRev 19 (31 Dec 2026, the rush; docs/arcade-standard/snake.md "snakeRev 19").
@@ -1832,27 +1832,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hold the left or right half", detail: "of the screen to raise that flipper; two thumbs raise both.", helpOnly: true },
         { action: "Skill shot:", detail: "while a ball waits, put a thumb anywhere on the table, pull down and let go: how far you pull is the power, and the ball waits until you do. A short pull drops it into Z, a full one into J. Let go on the flashing letter for a skill shot. Slide back up before letting go to cancel. On a keyboard, down and up move the pull a letter at a time, then a flipper key launches.", helpOnly: true },
         { action: "Calls:", detail: "pull on the left half of the table to light the left ramp, on the right half to light the right one. A second thumb on the other half launches without a call. The lit ramp has a green lamp by it: make that ramp for a called ramp, and then the other one lights.", helpOnly: true },
-        { action: "Combinations:", detail: `follow one ramp with the other while the bar under the lamp lasts (${PIN_CALL_LEVELS.easy.comboS} seconds on Easy, ${PIN_CALL_LEVELS.normal.comboS} on Normal, ${PIN_CALL_LEVELS.hard.comboS} on Hard, ${PIN_CALL_LEVELS.expert.comboS} on Expert). Left then right pays once, right then left pays once. Locking a ball keeps your call and its time; losing the ball ends them.`, helpOnly: true },
-        { action: "Multiball:", detail: `a ramp lights the lock; with it lit, each ramp sinks the ball in the lock hole and a new one comes up. The third releases all three for ${PIN_CALL_LEVELS.normal.multiS} seconds. Calls rest until it ends. A ball lost while another is in play costs nothing.`, helpOnly: true },
-        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below.", helpOnly: true },
+        { action: "Combinations:", detail: `follow one ramp with the other while the bar under the lamp lasts (${PIN_BUILD_LEVELS.easy.comboS} seconds on Easy, ${PIN_BUILD_LEVELS.normal.comboS} on Normal, ${PIN_BUILD_LEVELS.hard.comboS} on Hard, ${PIN_BUILD_LEVELS.expert.comboS} on Expert). The first one you make pays the most, and the other way round pays once more. Locking a ball keeps your call and its time; losing the ball ends them.`, helpOnly: true },
+        { action: "Multiball:", detail: `a ramp lights the lock; with it lit, each ramp sinks the ball in the lock hole and a new one comes up. The third releases all three for ${PIN_BUILD_LEVELS.normal.multiS} seconds. Calls rest until it ends. A ball lost while another is in play costs nothing.`, helpOnly: true },
+        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below. The first is worth the most of anything on the table.", helpOnly: true },
         { action: "J-O-U-L-Z lanes:", detail: "a ball through a lane lights its letter, and letters stay lit from ball to ball. Each flipper press shifts them, so line a dark one up under the ball.", helpOnly: true },
-        { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_CALL_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
+        { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_BUILD_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
         { action: "A ball between the flippers drains.", detail: "Hold a flipper up to catch the ball on it, then let go and flip again to aim.", helpOnly: true },
-        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 90 seconds are up. The eight lights in the middle of the table show how far each goal has got.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has longer flippers, ${PIN_CALL_LEVELS.easy.balls} balls and a ${PIN_CALL_LEVELS.easy.saveS}-second ball save; Normal ${PIN_CALL_LEVELS.normal.balls} balls and a ${PIN_CALL_LEVELS.normal.saveS}-second one; Hard shorter flippers, stronger gravity and no ball save; Expert the shortest flippers, the strongest gravity and ${PIN_CALL_LEVELS.expert.balls} balls.`, helpOnly: true },
+        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 115 seconds are up. The eight lights in the middle of the table show how far each goal has got.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has the longest flippers and the most time for a combination; Hard shorter flippers and a steeper table; Expert shorter still, steeper again and the least time. Every level has ${PIN_BUILD_LEVELS.normal.balls} balls, and a ball lost in its first ${PIN_BUILD_LEVELS.expert.saveS} seconds comes back.`, helpOnly: true },
       ],
       score: liveStdHelp("pinball"),
     },
     // Cards & Board (30 Oct 2026): born on the arcade scoring standard; the SCORE text comes from each game's spec.
     freecell: {
-      goal: "Get all 40 cards home in few moves, in two minutes.",
+      goal: "Get all 36 cards home in few moves, in two minutes.",
       how: [
-        { action: "Ace to 10", detail: "in each suit: 40 cards, eight columns of five.", normalOnly: true },
+        { action: "Ace to 9", detail: "in each suit: 36 cards in eight columns.", normalOnly: true },
         { action: "Tap a card", detail: "to move it (and the run on it) to its best spot." },
         { action: "Drag a card", detail: "to put it on a particular pile.", helpOnly: true },
         { action: "Build down", detail: "in alternating colours; home piles build up by suit from the Ace." },
         { action: "Undo and Reset", detail: "are the buttons under the columns: Undo takes back the last move (as often as you like), Reset deals the cards back out (it asks first). Each costs one move and your earlier moves still count; the clock runs on." },
-        { action: "Four free cells", detail: "each hold one card. Empty cells and columns let you move longer runs at once.", helpOnly: true, normalOnly: true },
+        { action: "Five free cells", detail: "each hold one card. Empty cells and columns let you move longer runs at once.", helpOnly: true, normalOnly: true },
         { action: "When no card can move,", detail: "Undo and Reset light up.", helpOnly: true },
         { action: "Hold a run", detail: "and the free cells it needs light gold, or coral if there are too few. A run moved together is one move.", helpOnly: true },
         { action: "Safe cards fly home by themselves:", detail: "aces and twos, and a card whose lower cards of the other colour are home. They are not counted as moves, and nor is a tap that moves nothing.", helpOnly: true },
@@ -1860,7 +1860,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The count between the buttons", detail: "is your moves and par, the fewest moves we found for this deal.", helpOnly: true },
         { action: "One deal for everyone,", detail: "always solvable.", helpOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        { action: "Levels:", detail: "Easy deals 32 cards with 5 free cells; Normal 40 cards with 4; Hard 40 cards with 3; Expert 48 cards with 2. Undo and Reset cost the same on every level.", helpOnly: true },
+        { action: "Levels:", detail: "Easy deals 28 cards with 5 free cells; Normal 36 cards with 5; Hard 40 cards with 4; Expert 44 cards with 2. Undo and Reset cost the same on every level.", helpOnly: true },
       ],
       score: liveStdHelp("freecell"),
     },
@@ -1869,14 +1869,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Clear the three peaks in long runs, with few stock cards.",
       how: [
         { action: "Tap an uncovered card", detail: "one higher or lower than the discard. Change direction as you like; an Ace goes with a King and a Two." },
-        { action: "Tap the stock", detail: "when you are stuck: the next stock card is face up, so you can plan for it. Drawing it ends your run of cards." },
+        { action: "Tap the stock", detail: dealPinned("arcadePreDifficulty") ? "when you are stuck: the next stock card is face up, so you can plan for it. Drawing it ends your run of cards." : "when you are stuck: the next three stock cards show above it, the first to come lowest, so you can plan for them. Drawing one ends your run of cards." },
         { action: "Park one card a game:", detail: "tap the empty slot, then any uncovered card (or drag it to the slot). Your run carries on, no longer and no shorter." },
         { action: "Play the parked card", detail: "one higher or lower than the discard, like any other. It counts as cleared only once you play it." },
-        { action: "The count", detail: "under the stock is cards taken and the target: the fewest this deal can be cleared with. Clear it within the target for the full bonus; each card over costs 3 points.", helpOnly: true },
+        { action: "The count", detail: dealPinned("arcadePreDifficulty") ? "under the stock is cards taken and the target: the fewest this deal can be cleared with. Clear it within the target for the full bonus; each card over costs 3 points." : "under the stock is cards taken and the target, a few more than this deal needs. Clear it within the target for 48 points; each card over costs 6.", helpOnly: true },
         { action: "Covered cards", detail: "are dimmed, but you can read them; a card opens when both cards over it are gone.", helpOnly: true },
         { action: "No plays left", detail: "ends the run: no card to play, no stock and nothing to park.", helpOnly: true },
-        { action: "One deal for everyone,", detail: "always clearable at stock par with a run of ten.", helpOnly: true },
-        { action: "Levels:", detail: "Easy gives 90 seconds and 23 stock cards, Normal 60 seconds and 23, Hard 45 seconds and 18, Expert 32 seconds and 14. Playable cards glow on Easy and Normal. The higher the level, the fewer ways through.", helpOnly: true },
+        { action: "One deal for everyone,", detail: "always clearable within the stock target with a run of ten.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy gives 90 seconds and 23 stock cards, Normal 60 seconds and 23, Hard 45 seconds and 18, Expert 32 seconds and 14. Playable cards glow on Easy and Normal. The higher the level, the fewer ways through." : "Easy gives 90 seconds and 23 stock cards, Normal 60 seconds and 23, Hard 50 seconds and 18, Expert 40 seconds and 14. Playable cards glow on Easy and Normal. The higher the level, the fewer ways through.", helpOnly: true },
       ],
       score: liveStdHelp("tripeaks"),
     } : {
@@ -2034,12 +2034,12 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Let go", detail: "and it finishes the line, then strikes straight on from the end. Only a strike breaks a glass dome." },
         { action: "Every robot you touch", detail: "tops up the charge, and the bolt gets faster." },
         { action: "Every wall you hit", detail: "costs charge. At nothing the bolt dies and the hall starts again with a spare one." },
-        { action: "Wire up all of them", detail: "and the hall blows. Six halls, 75 seconds." },
+        { action: "Wire up all of them", detail: dealPinned("arcadePreDifficulty") ? "and the hall blows. Six halls, 75 seconds." : "and the hall blows. Each hall is bigger than the last: clear all you can in 75 seconds." },
         { action: "Black and yellow posts", detail: "throw the bolt off like a wall.", helpOnly: true },
         { action: "Steel", detail: "covers half of some domes on Hard and Expert: strike the glass side. On Expert the steel turns.", helpOnly: true },
         { action: "On a keyboard:", detail: "the arrows draw the line and letting go strikes.", helpOnly: true },
         { action: "The same halls", detail: "for everyone, and a hall you try again is laid out the same.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has five halls of three to seven robots; Normal six halls with patrols, posts and two domes; Hard three domes half in steel; Expert four, turning, and thirteen robots in the last hall.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy has five halls of three to seven robots; Normal six halls with patrols, posts and two domes; Hard three domes half in steel; Expert four, turning, and thirteen robots in the last hall." : "Easy has ten halls of 3 to 10 robots and one dome at most. Normal has ten of 4 to 13, with patrols, posts and two domes, and the charge runs down faster. Hard has nine of 5 to 13, with three domes half in steel. Expert has eight of 5 to 14, with four domes whose steel turns, and the most spare bolts.", helpOnly: true },
       ],
       score: liveStdHelp("onebolt"),
     },
@@ -2255,14 +2255,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("stampede"),
     },
-    // Gold Rush (Retro, Dec 2026, goldrushRev 3; docs/arcade-standard/goldrush.md): dig deep, bank at the depot, TNT, rocks, recovery.
+    // Gold Rush (Retro, Dec 2026, goldrushRev 4; docs/arcade-standard/goldrush.md): dig deep, bank at the depot, TNT, rocks, recovery.
     goldrush: {
       goal: "Bring the most valuable haul back to the depot before time runs out.",
       how: [
         { action: "Flick anywhere", detail: "to dig one tile that way; keep your finger down to keep going. Deeper layers dig slower, open tunnels are quicker." },
-        { action: "Gems", detail: "are worth 2, 6, 15 or 30, more the deeper they lie. They score only once you drive back to the depot." },
+        { action: "Gems", detail: dealPinned("arcadePreDifficulty") ? "are worth 2, 6, 15 or 30, more the deeper they lie. They score only once you drive back to the depot." : "are worth 5, 10, 15 or 25, more the deeper they lie. Any part of the digger picks one up, but they score only once you drive back to the depot." },
         { action: "TNT", detail: "goes off three seconds after you tap, and clears soil and rock one tile each way. Get out of the square." },
-        { action: "Rocks", detail: "shake when nothing holds them up, then fall. One landing on you destroys the digger." },
+        { action: "Rocks", detail: "shake when nothing holds them up, then fall. One landing on the digger or its drill destroys it." },
         { action: "The gauge", detail: "at the side shows the four layers of ground and how deep you are. The deeper you go, the longer the drive home.", helpOnly: true },
         { action: "One blast", detail: "damages the digger, a quarter slower until the depot repairs it. A second destroys it.", helpOnly: true },
         { action: "Destroyed,", detail: "you lose what is aboard, never what is banked, and start again at the depot after three seconds.", helpOnly: true },
@@ -2272,7 +2272,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Arrow buttons:", detail: "if you prefer them to flicks, turn on the four-way pad in Settings → Game controls.", helpOnly: true },
         { action: "Keys:", detail: "arrows or WASD (hold) move, Space places TNT, hold R for recovery.", helpOnly: true },
         { action: "The same cave", detail: "for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is 60 rows deep, with three open routes and plenty of TNT; Normal is 80, with loose rocks; Hard is 90, with more walled gems and a double wall; Expert is 100, with the most rock and the least TNT.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 60 rows deep, rich near the top, with three open routes and plenty of TNT; Normal is 80, with loose rocks; Hard is 90, with fewer gems near the top, more walled gold and a double wall; Expert is 100, with little near the top, the most rock and the least TNT.", helpOnly: true },
       ],
       score: liveStdHelp("goldrush"),
     },
@@ -2934,16 +2934,17 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hold the arrows to move,", detail: "tap higher up to fire." },
         { action: "Hit the left side to send both halves right,", detail: "the right side to send them left, the middle to part them." },
         { action: "Atoms in a broken ring", detail: "fuse with another of their size. Both go." },
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "The marks under an atom:", detail: "the lit bar is the side your beam would hit now, and the dots are where its halves would go. Easy shows the dots on every atom.", helpOnly: true as const }]),
         { action: "One beam at a time.", detail: "A miss climbs to the top before you can fire again. The smallest atoms vanish when hit.", helpOnly: true },
         { action: "A side hit", detail: "sends one half off fast and low, the other slow and high. Walls and the ceiling bounce atoms back exactly.", helpOnly: true },
         { action: "A fusion counts everything", detail: "the two atoms would still have split into. Twins from the same split don’t fuse with each other, and plain atoms pass through.", helpOnly: true },
-        { action: "Shield:", detail: "the first fusion of a wave gives you one if you have none. It stays until an atom touches you.", helpOnly: true },
+        { action: "Shield:", detail: dealPinned("arcadePreDifficulty") ? "the first fusion of a wave gives you one if you have none. It stays until an atom touches you." : "the first fusion of a wave gives you a dome if you have none. It stays until an atom touches it.", helpOnly: true },
         { action: "Arrows on atoms:", detail: "up bounces higher, down stays lower. Their halves do the same.", helpOnly: true },
         { action: "Wave 5 is one big atom", detail: `with ${FUSION_BOSS_RINGS} whole gold rings. Break them, then aim the third hit: it splits in two.`, helpOnly: true },
         { action: "A touch costs a life, never points.", detail: "You are safe for a second and the atoms keep moving. The run ends when all five waves are clear, your last life goes or the 90 seconds are up.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has bigger, fewer atoms and ${FUSION_LEVELS.easy.lives} lives. Normal and Hard give ${FUSION_LEVELS.normal.lives} lives, Expert ${FUSION_LEVELS.expert.lives}. Harder waves mix high and low bounces.`, helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? `Easy has bigger, fewer atoms and ${FUSION_LEVELS.easy.lives} lives. Normal and Hard give ${FUSION_LEVELS.normal.lives} lives, Expert ${FUSION_LEVELS.expert.lives}. Harder waves mix high and low bounces.` : `Easy has bigger atoms that split fewer times, and ${FUSION19_LEVELS.easy.lives} lives. Normal gives ${FUSION19_LEVELS.normal.lives} lives, Hard and Expert ${FUSION19_LEVELS.hard.lives}. Harder waves mix high and low bounces.`, helpOnly: true },
       ],
-      score: stdHelp(BURST_FUSION_STD),
+      score: stdHelp(dealPinned("arcadePreDifficulty") ? BURST_FUSION_STD : BURST_STEPS_STD),
     },
     orbit: {
       goal: "First to the sun wins the race.",
@@ -3626,7 +3627,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   slipstream: { goal: "Be first over the line after five laps.", how: "Hold low to sprint, swipe to change lane." },
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
   stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
-  freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
+  freecell: { goal: "Get all 36 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap one higher or lower. Park one card on Ⅱ." },
   fivehands: dealPinned("fivehandsPreDraft") ? { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." } : { goal: "Fill the grid with poker hands, then pick a column.", how: "Take one of the two cards. Put it in any square." },
   pyramid: { goal: "Clear the pyramid in pairs of 13.", how: "Tap two uncovered cards that add to 13." },

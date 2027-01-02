@@ -1,6 +1,6 @@
 import { burstArtGameFor } from "../../../src/lib/arcade/burst.renderer";
 import type { BurstState } from "../../../src/lib/arcade/burst";
-import { BURST_REV_FUSION } from "../../../src/lib/arcade/burstFusion";
+import { BURST_REV_STEPS } from "../../../src/lib/arcade/burstFusion";
 import { BURST_FINISH_MS } from "../../../src/lib/arcade/burstChamber.renderer";
 import type { Level } from "../../../src/lib/levels/levels";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -10,7 +10,7 @@ import { playFusion } from "../../burst-fusion-player";
 import { roomSeed } from "../../arcade-skill-bands/games";
 import type { Scene } from "../looks-retro-b";
 
-const art = (level: Level) => burstArtGameFor(BURST_REV_FUSION, level);
+const art = (level: Level) => burstArtGameFor(BURST_REV_STEPS, level);
 const draw = (level: Level, s: BurstState): Scene["draw"] => (ctx, size) => art(level).draw(ctx, s, size);
 
 /** The player's own inputs on a seed (kept on disk: it takes a while to find them). */

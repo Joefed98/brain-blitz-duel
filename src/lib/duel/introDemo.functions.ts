@@ -25,7 +25,7 @@ import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
 import { WAV_REV_DEALT } from "@/lib/arcade/wavefrontFleet";
 import { RALLY_REV_ATTACK, RALLY_REV_BUILD } from "@/lib/arcade/rallyAttack";
-import { BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
+import { BURST_REV_DEALT } from "@/lib/arcade/burstFusion";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_DEALT } from "@/lib/arcade/beatSong";
 import { BLOCKFALL_REV_DEALT } from "@/lib/arcade/blockfall";
@@ -40,10 +40,10 @@ import { RACING_REV_DEALT } from "@/lib/arcade/racing";
 import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } from "@/lib/arcade/slice";
 import { BINTOSS_REV_STD } from "@/lib/arcade/binToss";
 import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
-import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_LEVELS, MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { TEN_DROP_STREAM_REV } from "@/lib/arcade/tenDrop";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
-import { PIN_REV_PLUNGER } from "@/lib/arcade/pinball";
+import { PIN_REV_BUILD, PIN_REV_PLUNGER } from "@/lib/arcade/pinball";
 import { ASCEND_LAYOUT_REV, TAP_REV_FLASH_GALLERY } from "./speedRedesign";
 import { ASCEND_REV_ROWS } from "./ascendRows";
 import { chainDemoCompatible } from "./chain";
@@ -83,7 +83,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // burstRev 15 (Overcharge, stage 12 O1) plays burstRev 14 with one seeded window of double atoms: a demo on 14 or 15 plays.
   // burstRev 16 changes the cannon bounds. Revision 17 shares them. Demos replay on their own stamp.
   // burstRev 18 (splits and fusions) has its own rules, so only a demo recorded on it plays.
-  burst: [BURST_REV_FUSION],
+  // burstRev 19 (2 Jan 2027, the difficulty pass) has the signed sizes and its own levels, so only a demo recorded on it plays.
+  burst: [BURST_REV_DEALT],
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
   // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
   // 15 plays.
@@ -539,7 +540,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // six treasures) again, and matchupRev 13 (two-hit ice, levels) again: only a demo recorded on matchupRev 13 plays.
   // matchupRev 14 (D6, 23 Nov 2026): Normal's parts moved, so only a demo recorded on 14 plays.
   // matchupRev 16 (22 Dec 2026, planned refills): another board and rules, so only a demo recorded on 16 plays.
-  if (data.type === "matchup" && demo?.puzzle.type === "matchup" && demo.puzzle.matchupRev !== MATCHUP_REV_REFILL) return null;
+  // matchupRev 17 (2 Jan 2027) plays by the same rules, so a demo recorded on 16 still shows the game.
+  if (data.type === "matchup" && demo?.puzzle.type === "matchup" && demo.puzzle.matchupRev !== MATCHUP_REV_LEVELS && demo.puzzle.matchupRev !== MATCHUP_REV_REFILL) return null;
   // The 200-point expansion (26 Oct 2026, docs/expansions/x200-snip.md): Scrumper's snipRev 11 tall courses with several
   // fruits and a vertical camera. An older demo shows the old one-apple levels, so the intro shows its still until a demo
   // is recorded on snipRev 11.
@@ -583,8 +585,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // pinRev 10 (Overcharge, stage 12 O2) plays pinRev 9 with one seeded window of double table points: a demo on it plays too.
   // pinRev 11 (the calls) has its own goals and scoring, so only a demo recorded on it plays.
   // pinRev 12 (the taller table) moves everything the ball meets, so again only a demo recorded on it plays;
-  // pinRev 13 launches it with a plunger, so only a demo that pulls one does.
-  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_PLUNGER) return null;
+  // pinRev 13 launches it with a plunger, so only a demo that pulls one does; pinRev 14 is played the same way.
+  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_PLUNGER && demo.puzzle.pinRev !== PIN_REV_BUILD) return null;
   // World expansion E5 (25 Oct 2026, docs/expansions/e5.md): Swish binRev 7 and Slice sliceRev 9
   // play in larger worlds with new features; an older demo would show the old world (and its touches would land
   // elsewhere), so each shows its still until a demo is recorded on its new revision.

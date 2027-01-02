@@ -28,7 +28,7 @@ import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitR
 import { INK_PLUCK_DROPS, INK_PLUCK_LEVELS, INK_V22_STD } from "../src/lib/arcade/inkPluck";
 import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
 import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
-import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
+import { MATCHUP_V17_GOALS_MAX, MATCHUP_V17_LEVELS, MATCHUP_V17_REFILL_MAX, MATCHUP_V17_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_T_MAZES } from "../src/lib/arcade/tilt";
 import { TILT_LEVELS_V15, TILT_V15_PAR } from "../src/lib/arcade/tiltPlates";
 import { SWING_RACE_OF, SWING_RACE_STD_SPEC } from "../src/lib/arcade/swingRace";
@@ -61,10 +61,9 @@ import { PATTERN_STD } from "../src/lib/duel/standard/patternRules";
 import { LOGIC_STANDARD } from "../src/lib/duel/standard/logicRules";
 import { settingsFullByS } from "../src/lib/duel/standard/plLevelSpeed"; // Changed with Joe's approval, 22 Nov 2026
 import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed with Joe's approval, 22 Nov 2026
-import { PIN_CALL_TUNING } from "../src/lib/arcade/pinballCallTuning";
 import { MOON_TALL_LEVELS } from "../src/lib/arcade/moonRace";
 import { ALLEYROLL_REV_SUM, AR3_STREAK_AT, arBoardPoints } from "../src/lib/arcade/ringer3";
-import { FC_STD_SPEC_V8 } from "../src/lib/arcade/cards/freecell";
+import { FC_STD_SPEC_V9 } from "../src/lib/arcade/cards/freecell";
 import { INTERLOCK_PLAY } from "../src/lib/duel/wordPlay/interlock";
 import { SLIDER_PLAY } from "../src/lib/duel/wordPlay/slider";
 import { LOOKOUT_PLAY } from "../src/lib/duel/wordPlay/lookout";
@@ -123,7 +122,7 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "swing") specs.push(SWING_RACE_STD_SPEC);
   if (type === "matchup")
     // matchupRev 16 (22 Dec 2026): Normal's full figures; Treasure hunter is an Expert challenge, whose chests are the same two.
-    specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V16_TREASURE_MAX, of: MATCHUP_V16_LEVELS.expert.full.treasure }, { label: "Colour goals", max: MATCHUP_V16_GOALS_MAX, of: MATCHUP_V16_LEVELS.normal.full.goals }, { label: "Refills", max: MATCHUP_V16_REFILL_MAX }] });
+    specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V17_TREASURE_MAX, of: MATCHUP_V17_LEVELS.expert.full.treasure }, { label: "Colour goals", max: MATCHUP_V17_GOALS_MAX, of: MATCHUP_V17_LEVELS.normal.full.goals }, { label: "Refills", max: MATCHUP_V17_REFILL_MAX }] });
   if (type === "tilt")
     // Changed with Joe's approval, 23 Nov 2026 (D6): tiltRev 13's Normal has three mazes (TILT_T_MAZES).
     // Changed 22 Dec 2026 (routine consequence of tiltRev 15): no clean-run or speed parts; par is "Par times" 30.
@@ -257,7 +256,7 @@ function expectations(): Record<string, Expect> {
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7 pays the whole
     // J-O-U-L-Z part for one set (pinRev 6: 10 a set, two sets), so the goal reads "in one game" against the live spec.
     "pinball.joulz": { say: [[1, 1]] },
-    "pinball.jackpot": { say: [[3, 1 + (maxOf("pinball", "Jackpots") - PIN_CALL_TUNING.jackpotFirst) / PIN_CALL_TUNING.jackpotNext]] },
+    "pinball.jackpot": { say: [[3, 3]] },
     "rally.pink-pong": { say: [[5, RALLY_V14_LINES.padsFull]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
     "rally.rally-king": { say: [[15, 15]] }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14: the goal counts goldHits >= 23)
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): snakeRev 13's core is full at
@@ -304,8 +303,8 @@ function expectations(): Record<string, Expect> {
     "racing.two-hundred-club": { say: [[200, 200]], th: [[110, Math.floor((160 * (2000 - 1520)) / 695)], [2000, 200 * 10]] },
     "racing.grand-slam": { say: [[8, RACING_SECTORS]], th: [[8, RACING_SECTORS], [40, maxOf("racing", "Clean sectors")]] },
     "fivehands.pick-of-the-bunch": { th: [[0, 0]] },
-    "freecell.all-home": { say: [[40, FC_STD_SPEC_V8.parts[0]?.of ?? NaN]] },
-    "freecell.card-sharp": { say: [[32, withinS("freecell", "Speed")]] },
+    "freecell.all-home": { say: [[36, FC_STD_SPEC_V9.parts[0]?.of ?? NaN]] },
+    "freecell.card-sharp": { say: [[28, withinS("freecell", "Speed")]] },
     // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): Tile rush is a Hard goal, so its number is
     // Hard's own speed rule, not Normal's 65 s. Since 22 Dec 2026 (mahjongRev 6): full by 75 s, MAHJONG_BRIDGE_RULES.hard.
     // Since 26 Dec 2026 (mahjongRev 7): the whole clock, MAHJONG_TWO_SECONDS.

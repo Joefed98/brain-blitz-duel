@@ -10,10 +10,10 @@
  * plunger, which it pulls through the phone's own touch tracker: a thumb lands REACT ticks after the ball is ready at the
  * earliest and takes PULL ticks to go the full way down.
  */
-import { PIN_BALL_R, PIN_CHECKPOINT_INTERVAL, PIN_INPUT_FLIPPERS, PIN_INPUT_PLUNGER, PIN_PULL_MAX, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL, PIN_V5_RUN_TICKS, type PinState } from "../src/lib/arcade/pinball";
-import { P4_AUTO_LAUNCH, P4_MID_X, P4_RAIL, p4PlungeLane, p4PowerAt, p4Multiball, p4TableOf, pinCheckpointAny, pinball11For, pinball12For, pinball13For, type P4Ball, type Pin4State } from "../src/lib/arcade/pinball4";
-import { pinCallLetters, pinCallPoints } from "../src/lib/arcade/pinballCalls";
-import { PIN_CALL_MAX, PIN_CALL_TUNING as T } from "../src/lib/arcade/pinballCallTuning";
+import { PIN_BALL_R, PIN_CHECKPOINT_INTERVAL, PIN_INPUT_FLIPPERS, PIN_INPUT_PLUNGER, PIN_PULL_MAX, PIN_REV_BUILD, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL, PIN_V5_RUN_TICKS, type PinState } from "../src/lib/arcade/pinball";
+import { P4_AUTO_LAUNCH, P4_MID_X, P4_RAIL, p4PlungeLane, p4PowerAt, p4Multiball, p4TableOf, pinCheckpointAny, pinball11For, pinball12For, pinball13For, pinball14For, type P4Ball, type Pin4State } from "../src/lib/arcade/pinball4";
+import { pinCallLetters, pinCallMaxOf, pinCallPoints } from "../src/lib/arcade/pinballCalls";
+import { PIN_CALL_TUNING as T } from "../src/lib/arcade/pinballCallTuning";
 import { pinPlungerTracker, pinPullOf } from "../src/lib/arcade/pinballInput";
 import { PLUNGER_CANCEL_PX, PLUNGER_PULL_PX } from "../src/lib/arcade/pinballPlungerTuning";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -37,7 +37,7 @@ const FP = 256;
 const LINE = 54;
 const LATE = 20;
 const flippersY = (s: S): number => p4TableOf(s).pivots[0]![1];
-const gameOf = (rev: number, level: Level): Game => (rev === PIN_REV_PLUNGER ? pinball13For(level) : rev === PIN_REV_TALL ? pinball12For(level) : pinball11For(level));
+const gameOf = (rev: number, level: Level): Game => (rev === PIN_REV_BUILD ? pinball14For(level) : rev === PIN_REV_PLUNGER ? pinball13For(level) : rev === PIN_REV_TALL ? pinball12For(level) : pinball11For(level));
 
 const balls = (s: S): P4Ball[] => (s.live ? [s as unknown as P4Ball, ...s.extras] : s.extras);
 const event = (t: number, a: number): ArcadeInputEvent => ({ t, k: PIN_INPUT_FLIPPERS, a, b: 0, c: 0, d: 0 });
@@ -64,17 +64,18 @@ export function pullOf(t: number, side: number, pull: number): ArcadeInputEvent[
 export function worth(s: S): number {
   const c = s.call!;
   const p = pinCallPoints(s);
+  const max = pinCallMaxOf(s);
   let v = 0;
-  for (const k of Object.keys(PIN_CALL_MAX) as (keyof typeof PIN_CALL_MAX)[]) v += p[k];
+  for (const k of Object.keys(max) as (keyof typeof max)[]) v += p[k];
   // Progress inside the general table, between whole points.
   const near = (got: number, each: number) => Math.min(T.tableEach, got / each);
-  const rest = 200 - v - (PIN_CALL_MAX.table - p.table);
-  if (p.table < PIN_CALL_MAX.table) v += (rest === 0 ? 3 : 1) * (near(s.bumps, T.bumpsAPoint) + near(s.slings, T.slingsAPoint) + near(s.spins, T.spinsAPoint));
+  const rest = 200 - v - (max.table - p.table);
+  if (p.table < max.table) v += (rest === 0 ? 3 : 1) * (near(s.bumps, T.bumpsAPoint) + near(s.slings, T.slingsAPoint) + near(s.spins, T.spinsAPoint));
   // With the jackpots made, another multiball still fills the table: three balls hit more of it.
-  if (p.table < PIN_CALL_MAX.table && p.jackpots >= PIN_CALL_MAX.jackpots) v += p4Multiball(s) ? 24 + 5.6 * s.extras.length : 8 * s.locks + 4 * s.lockLit;
+  if (p.table < max.table && p.jackpots >= max.jackpots) v += p4Multiball(s) ? 24 + 5.6 * s.extras.length : 8 * s.locks + 4 * s.lockLit;
   // The way to multiball: the lock lit, then each ball locked.
-  if (p.jackpots < PIN_CALL_MAX.jackpots && !p4Multiball(s)) v += (s.lockLit ? 6 : 0) + 7 * s.locks;
-  if (s.tick < s.mbUntil && p.jackpots < PIN_CALL_MAX.jackpots) {
+  if (p.jackpots < max.jackpots && !p4Multiball(s)) v += (s.lockLit ? 6 : 0) + 7 * s.locks;
+  if (s.tick < s.mbUntil && p.jackpots < max.jackpots) {
     v += 14 * (s.extras.length + s.releases.length);
     let down = 0;
     for (let i = 0; i < 4; i++) down += (s.targets >> i) & 1;
@@ -82,7 +83,7 @@ export function worth(s: S): number {
   }
   // A combination still to make, with time left for it.
   if (c.clock > 0 && ((c.last === 1 && !c.lr) || (c.last === 2 && !c.rl))) v += 3;
-  if (p.letters < PIN_CALL_MAX.letters) v += 0.2 * pinCallLetters(s);
+  if (p.letters < max.letters) v += 0.2 * pinCallLetters(s);
   return v - 45 * s.lost - 0.012 * s.tick;
 }
 
