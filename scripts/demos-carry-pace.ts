@@ -12,6 +12,7 @@ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { DEMOS_FIXTURE, exampleDeal, exampleDealFull, type DemoGame } from "./attention-demos-lib";
 import { LOGIC_DEMOS_FILE } from "./logic2-demos-lib";
 import { exampleFor } from "./shots/examples";
+import { makeStepper } from "../src/lib/replay/steppers";
 import { dealtSignature } from "../src/lib/duel/dealSignature";
 import { digestOf, fixturePath, stagedExample, type StagedFixture } from "./staged-demos/lib";
 import { stagedGames } from "./staged-demos-save";
@@ -27,6 +28,23 @@ const board = (p: Record<string, unknown>): string => {
     Array.isArray(v) ? v.map(bare) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).filter(([k]) => !TIME_FIELDS.has(k)).map(([k, x]) => [k, bare(x)])) : v;
   return JSON.stringify(bare(p));
 };
+
+/** True if every run of a staged arcade demo plays out tick for tick the same on today's puzzle (the revision number aside). */
+function playsTheSame(f: StagedFixture, today: PuzzleData): boolean {
+  const text = (s: unknown) => JSON.stringify(s, (k, v: unknown) => (k === "rev" ? undefined : v));
+  return (f.log.runs ?? []).every((run) => {
+    const [was, now] = [makeStepper(f.puzzle, run), makeStepper(today, run)];
+    if (!was || !now) return false;
+    let [a, b] = [was.init(), now.init()];
+    const end = Number(run.split("|")[3]);
+    for (let t = 1; t <= end && !was.isOver(a); t++) {
+      a = was.step(a, t);
+      b = now.step(b, t);
+      if (text(a) !== text(b)) return false;
+    }
+    return end > 0 && text(a) === text(b);
+  });
+}
 
 function carry(name: string, row: Row, today: Record<string, unknown>, full: PuzzleData): boolean {
   if (board(row.puzzle) !== board(today)) return console.log(`  ${name}: another board today, record it again`), false;
@@ -64,6 +82,8 @@ for (const game of stagedGames()) {
   const f = JSON.parse(readFileSync(file, "utf8")) as StagedFixture;
   const today = JSON.parse(JSON.stringify(splitPuzzle(stagedExample(game as PuzzleType)).pub)) as PuzzleData;
   if (f.stamps === dealtSignature(game) && f.digest === digestOf(today)) continue;
+  // Fragile's `fragileRev` 3 is 2 on Normal, proved on the demo's own runs before its number is moved on.
+  if (game === "fragile" && playsTheSame(f, today)) (f.puzzle as unknown as Record<string, unknown>)["fragileRev"] = (today as unknown as Record<string, unknown>)["fragileRev"];
   if (!carry(`staged ${game}`, f as unknown as Row, today as unknown as Record<string, unknown>, today)) continue;
   writeFileSync(file, `${JSON.stringify({ ...f, stamps: dealtSignature(game), digest: digestOf(today), puzzle: today })}\n`);
 }
