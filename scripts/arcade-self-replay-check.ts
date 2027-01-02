@@ -62,7 +62,7 @@ import { encodeFreekickRun, replayFreekickRun } from "../src/lib/duel/freekick";
 import { FREEKICK_DEAL } from "../src/lib/duel/freekickDeal.server";
 import { FREEKICK_DEAL_V2 } from "../src/lib/duel/freekickDealV2.server";
 import { FREEKICK_DEAL_V3 } from "../src/lib/duel/freekickDealV3.server";
-import { racingCheckpoint, racingGameFor, RACING_CHECKPOINT_INTERVAL, RACING_REV_2, RACING_REV_3, RACING_REV_4, RACING_REV_STD, racingV6Level, type RacingLevelSettings } from "../src/lib/arcade/racing";
+import { racingCheckpoint, racingGameFor, RACING_CHECKPOINT_INTERVAL, RACING_REV_2, RACING_REV_3, RACING_REV_4, RACING_REV_STD, racingV6Level, racingV7Level, type RacingLevelSettings } from "../src/lib/arcade/racing";
 import { FREEKICK_DEAL_V4 } from "../src/lib/duel/freekickDealV4.server";
 import { encodeRacingRun, replayRacingRun } from "../src/lib/duel/racing";
 import { RACING_DEAL } from "../src/lib/duel/racingDeal.server";
@@ -477,6 +477,8 @@ const orbitCourse = (seed: number) => decodeRev3Planets(ORBIT_REV3_BANK.find((e)
 
 /** racingRev 6's Expert settings, as a deal stamps them. */
 const RACING_V6_EXPERT = racingV6Level(gameLevelSettings<RacingLevelSettings>("racing", "expert")!, "expert");
+/** racingRev 7's. */
+const RACING_V7_EXPERT = racingV7Level(gameLevelSettings<RacingLevelSettings>("racing", "expert")!, "expert");
 
 const GAMES: Game[] = [
   {
@@ -2035,6 +2037,9 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/build-${lv}`, game: pinball14For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 14, lv) })),
   // Moon Climb ricoRev 12.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `ricochet/tall-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level, 12), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 12, level), seedFor: (n: number) => moon12DealSeed(n, level) })),
+  // Apex racingRev 7.
+  { key: "racing/v7", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(7), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 7), seedFor: (n: number) => RACING_DEAL_V4[n % RACING_DEAL_V4.length]! },
+  { key: "racing/v7-expert", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(7, RACING_V7_EXPERT), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 7, RACING_V7_EXPERT), seedFor: (n: number) => RACING_DEAL_V5_EXPERT[n % RACING_DEAL_V5_EXPERT.length]! },
 ];
 
 /** The par Downhill's race deals beside a seed. */

@@ -155,7 +155,7 @@ import type { Owned } from "./sportsLiveKit";
 
 /** The stamps with the 3D look: racingRev 5 and racingRev 6 (every level). */
 export function racing3dSupports(state: Readonly<Pick<RacingState, "rev">>): boolean {
-  return state.rev === RACING_REV_5 || state.rev === RACING_REV_6;
+  return state.rev >= RACING_REV_5;
 }
 
 // 3D game art: the colours below are the gallery's scene, never page chrome (a canvas-drawing file, outside design-lint).

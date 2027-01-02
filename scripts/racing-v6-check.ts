@@ -64,11 +64,13 @@ function wire(seed: number, events: readonly ArcadeInputEvent[], lv: RacingLevel
 }
 
 /* 1 and 2. The deals, at 200. */
+// racingRev 7 is dealt since 2 Jan 2027 (the difficulty pass): this check proves the stamp before it.
+setDealPin("arcadePreDifficulty", true);
 const puzzles = Object.fromEntries(LEVELS.map((l) => [l, dealAt("racing", l, 0) as RacingPuzzleData])) as Record<(typeof LEVELS)[number], RacingPuzzleData>;
 for (const l of LEVELS) {
   const p = puzzles[l];
   const lv = racingLevelOf(p.racingLevel);
-  ok(p.racingRev === 6 && RACING_REV_DEALT === 6 && DEALS[l].includes(p.seed), `${l}: rooms deal racingRev 6 from the level's proved deal`);
+  ok(p.racingRev === 6 && RACING_REV_DEALT === 7 && DEALS[l].includes(p.seed), `${l}: rooms dealt racingRev 6 until 2 Jan 2027 from the level's proved deal`);
   ok(l === "normal" ? lv === null : !!lv && lv.wall === RACING_V6_TRIAL.levels[l].wall && JSON.stringify(lv.time) === JSON.stringify(RACING_V6_TRIAL.levels[l].time) && lv.pace === undefined && lv.cleanFull === undefined, `${l}: the deal stamps its own walls and target times, and no pace figures`);
   for (let c = 0; c < RACING_CIRCUITS.length; c++) {
     const on = DEALS[l].filter((s) => racingCircuitOf(s) === c);

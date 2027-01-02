@@ -58,10 +58,10 @@ const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
   },
   racing: {
     field: "racingRev",
-    rev: 6,
+    rev: 7,
     run: async (seed) => {
       const { racingSubmission } = await import("./racing-deal");
-      return racingSubmission(seed, (await import("./racing-oracle")).oracleRun(seed, 6), 6);
+      return racingSubmission(seed, (await import("./racing-oracle")).oracleRun(seed, 7), 7);
     },
   },
   // curlRev 9 (aim, push, sweep, 30 Dec 2026): its own proof player's run.

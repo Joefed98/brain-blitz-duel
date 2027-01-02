@@ -1623,6 +1623,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Five red lights:", detail: "go when they go out." },
         { action: "Press low on the screen:", detail: "a stick appears under your thumb. Left and right steer, push up to go, pull down to brake." },
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "Keep your speed through a sharp corner,", detail: "without touching the gravel, and the car surges out of it. The gold mark on the speed dial is the speed to keep." }]),
         { action: "The push button:", detail: "one two-second burst of extra speed a race. It pulses along the pit straight, when you can use it; braking ends it early." },
         { action: "The lane:", detail: "each circuit has a shorter way round one bend. Miss its opening and you lose more than it saves." },
         { action: "Stay on the tarmac:", detail: "grass and walls cost time." },
@@ -1636,7 +1637,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The ring", detail: "at the top right shows your lap and how much of it is done, a quarter at a time. The dial at the bottom left is your speed.", helpOnly: true },
         { action: "Ghost cars", detail: "show the other players in the room. They can’t touch you and passing them scores nothing.", helpOnly: true },
         { action: "Everyone", detail: "races the same track. The faster finish wins; anyone still out at 90 s is placed by how far they got.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has a wider road, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a narrower road and lane and gravel that keeps half your speed; Expert the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), gravel that keeps about a third of your speed and only the corner speed signs to help.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy has a wider road, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a narrower road and lane and gravel that keeps half your speed; Expert the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), gravel that keeps about a third of your speed and only the corner speed signs to help." : "Easy has a wider road, a slower gold mark, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a longer race, a narrower road and lane, a higher gold mark and gravel that keeps half your speed; Expert the longest race, the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), the highest gold mark, gravel that keeps about a third of your speed, and no braking boards or racing line.", helpOnly: true },
       ],
       score: liveStdHelp("racing"),
     } : {

@@ -4,7 +4,7 @@
  * No words, no chips. The push-to-pass button is the stage's own (src/puzzles/racing.tsx).
  */
 import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
-import { RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_STICK_MAX, RACING_TOTAL, racingLap, type RacingState } from "./racing";
+import { RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_STICK_MAX, RACING_TOTAL, racingExitMark, racingKmh, racingLap, type RacingState } from "./racing";
 import { racingStickOrigin, racingSteerThrow, RACING_STICK_R } from "./racing.renderer";
 import { racingSteerLive } from "./racingSteer";
 
@@ -75,7 +75,7 @@ export function drawLapDial(ctx: Ctx, width: number, state: Readonly<RacingState
   ctx.restore();
 }
 /** The speed, in a three-quarter dial. */
-export function drawSpeedDial(ctx: Ctx, height: number, kmh: number): void {
+export function drawSpeedDial(ctx: Ctx, height: number, kmh: number, mark: number | null = null, surge = false): void {
   const cx = 12 + SIZE / 2, cy = height - 14 - SIZE / 2;
   ctx.save();
   disc(ctx, cx, cy);
@@ -88,7 +88,16 @@ export function drawSpeedDial(ctx: Ctx, height: number, kmh: number): void {
     ctx.stroke();
   };
   arc(1, FAINT);
-  if (kmh > 0) arc(Math.min(1, kmh / 330), "#FFFFFF"); // design-lint-ignore: 3D game art (dials over the world)
+  if (kmh > 0) arc(Math.min(1, kmh / 330), surge ? GOLD : "#FFFFFF"); // design-lint-ignore: 3D game art (dials over the world)
+  // racingRev 7: the gold mark is the speed to keep through the next sharp corner; a surge out of one turns the dial gold.
+  if (mark !== null) {
+    const a = from + Math.PI * 1.5 * Math.min(1, mark / 330);
+    ctx.strokeStyle = GOLD;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 18, cy + Math.sin(a) * 18);
+    ctx.lineTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30);
+    ctx.stroke();
+  }
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
   ctx.font = `800 19px ${FONT}`;
@@ -172,5 +181,6 @@ export function drawRacing6Hud(ctx: Ctx, box: Racing6HudBox, state: Readonly<Rac
     else stick(ctx, box, state);
   }
   drawLapDial(ctx, box.width, state);
-  drawSpeedDial(ctx, box.height, hud.kmh);
+  const mark = racingExitMark(state as RacingState);
+  drawSpeedDial(ctx, box.height, hud.kmh, mark === null ? null : racingKmh(mark), (state.surge ?? 0) > 0);
 }
