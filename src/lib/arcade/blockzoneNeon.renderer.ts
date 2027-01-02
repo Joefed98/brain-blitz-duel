@@ -294,22 +294,42 @@ function trays(ctx: Ctx, s: BfState, L: BlockzoneLayout): void {
 /* ================================ Play ================================ */
 
 /** A column of light standing on something falling: `h` tall, ending at `y`. */
+// One ramp per piece colour. Its height and fade change independently.
+const ramps = new WeakMap<Ctx, Map<string, CanvasGradient>>();
 function trail(ctx: Ctx, x: number, y: number, s: number, h: number, col: string, a: number): void {
-  const g = ctx.createLinearGradient(0, y - h, 0, y);
-  g.addColorStop(0, css(col, 0));
-  g.addColorStop(1, css(col, a));
+  if (h <= 0 || a <= 0) return;
+  let colors = ramps.get(ctx);
+  if (!colors) ramps.set(ctx, (colors = new Map()));
+  let g = colors.get(col);
+  if (!g) {
+    g = ctx.createLinearGradient(0, 0, 0, 1);
+    g.addColorStop(0, css(col, 0));
+    g.addColorStop(1, css(col, 1));
+    colors.set(col, g);
+  }
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha *= a;
   ctx.fillStyle = g;
-  ctx.fillRect(x + s * 0.08, y - h, s * 0.84, h);
+  ctx.translate(x + s * 0.08, y - h);
+  ctx.scale(s * 0.84, h);
+  ctx.fillRect(0, 0, 1, 1);
   ctx.restore();
 }
+
+// bfCells returns a stable, read-only array for each piece and turn.
+const tops = new WeakMap<ReturnType<typeof bfCells>, Map<number, number>>();
 /** A falling piece at `row` (a visible row, part rows allowed), its light over it. */
 function falling(ctx: Ctx, L: BlockzoneLayout, shape: number, turn: number, col: number, row: number, lit = 0.1, fade = 1): void {
   const { s, x, y } = L;
   const cells = bfCells(shape, turn);
-  for (const c of new Set(cells.map((q) => q[0]))) {
-    const top = Math.min(...cells.filter((q) => q[0] === c).map((q) => q[1]));
+  let columns = tops.get(cells);
+  if (!columns) {
+    columns = new Map();
+    for (const [i, j] of cells) columns.set(i, Math.min(columns.get(i) ?? j, j));
+    tops.set(cells, columns);
+  }
+  for (const [c, top] of columns) {
     trail(ctx, x + (col + c) * s, y + (row + top) * s, s, s * 5, TONES[shape]![0], 0.34 * fade);
   }
   for (const [i, j] of cells) if (row + j > -0.99) light(ctx, x + (col + i) * s, y + (row + j) * s, s, shape, 0.5 * fade);
