@@ -89,9 +89,14 @@ const cellOf = (cam: RallyCourtCam) => (cam.W - 2 * RALLY_WALL) / 14;
 
 /* ------------------------------------------------------------------ the table (it never moves) */
 
-export function table(pass: PixelPass, v: View, lines: readonly (readonly [number, string])[] = SERVICE_LINES): void {
+export function table(
+  pass: PixelPass,
+  v: View,
+  lines: readonly (readonly [number, string])[] = SERVICE_LINES,
+  wall?: { key: string; paint: (c: Ctx) => void },
+): void {
   const { cam, h, foot, at } = v;
-  pass.still(`table-${cam.W}-${cam.yN}-${h.toFixed(1)}${lines === SERVICE_LINES ? "" : `-${lines.length}`}`, (c) => {
+  pass.still(`table-${cam.W}-${cam.yN}-${h.toFixed(1)}${lines === SERVICE_LINES ? "" : `-${lines.length}`}${wall?.key ?? ""}`, (c) => {
     // The dark stands: long steps falling towards the court on both sides.
     c.fillStyle = wash(c, 0, 0, 0, h, [[0, "#080622"], [0.06, "#0B092C"], [0.12, "#121042"], [0.3, "#141246"], [0.75, "#12133E"], [0.95, "#0E1134"], [1, "#060818"]]);
     c.fillRect(0, 0, W, h);
@@ -228,6 +233,7 @@ export function table(pass: PixelPass, v: View, lines: readonly (readonly [numbe
         fillShape(c, [[x - 4, p.y - 7], [x + 2, p.y - 3], [x + 4, p.y + 7], [x - 2, p.y + 3]], side ? "rgba(70,10,70,0.75)" : "rgba(10,50,90,0.75)");
       }
     }
+    wall?.paint(c);
   });
 }
 
@@ -974,9 +980,18 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
   let n: Scene | null = null;
   pixelStage(ctx, "rally-table", W, h, 0.3, (pass) => {
     const { c, grid } = pass;
-    table(pass, v);
+    // The unlit targets stay put between hits. Paint them onto the court so their
+    // additive reflections still land on the felt, and leave all pulses live.
+    const a = s.atk!;
+    const resting = !rallyAttackLit(s) && !memo.hits.some((hit) =>
+      (hit.kind === "setup" || hit.kind === "finish") && s.tick - hit.tick < 26);
+    const wall = resting ? {
+      key: `-wall-${a.standard}:${a.lv.standardW}:${a.difficult}:${a.lv.difficultW}:${s.spots?.join()}:${s.live?.join()}`,
+      paint: (g: Ctx) => farWall(g, v, s, memo.hits, 1),
+    } : undefined;
+    table(pass, v, SERVICE_LINES, wall);
     n = end ? sceneOf(v, s, memo, grid.g) : null;
-    farWall(c, v, s, memo.hits, 1);
+    if (!wall) farWall(c, v, s, memo.hits, 1);
     if (n && end!.won) winFloor(c, n, end!);
 
     for (const [i, b] of [s.bumper, s.bumper2].entries()) {
