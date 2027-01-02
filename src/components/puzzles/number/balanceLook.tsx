@@ -541,6 +541,7 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
   const { width, height, k } = layout;
   const lock = span(p, 0.02, 0.2);
   const settle = span(p, 0.72, 1);
+  // A short reflection travels out from the pivot along each chain.
   const chain = span(p, 0.22, 0.5);
   const glow = span(p, 0.4, 0.5);
   const dark = span(p, 0.1, 0.4);
@@ -636,7 +637,8 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
             {[...view.on].map(([peg]) => {
               const x = g.holeX(peg);
               const y = g.beamY + g.drop(peg);
-              const run = Math.max(0, (g.drop(peg) - 1.8 * g.r) * chain);
+              const delay = 0.1 * Math.abs(x - g.cx) / g.half;
+              const run = Math.max(0, (g.drop(peg) - 1.8 * g.r) * span(p, 0.22 + delay, 0.5 + delay));
               return (
                 <g key={peg}>
                   <rect x={x - 17} y={g.beamY + 4} width="34" height={run} fill={`url(#${id}-side)`} opacity={lit} />
@@ -656,7 +658,7 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
       {hang ? <LossLine glow={`${id}-burst`} layout={layout} views={views} hang={hang} run={line} fade={span(p, 0.8, 1)} /> : null}
       {waiting.map((w) => {
         const s = layout.slot(w);
-        const r = layout.trayR + 3.4;
+        const r = layout.trayR + 3.4 + (hang ? 5 * Math.sin(Math.PI * line) : 0);
         return (
           <g key={w} opacity={span(p, 0.18, 0.34)}>
             <circle cx={s.x} cy={s.y + 1} r={r * 1.8} fill={`url(#${id}-pale)`} />

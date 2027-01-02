@@ -185,11 +185,12 @@ export function BallparkRuler({
   const goldY = zero - gold * (zero - one);
   const burst = win ? Math.sin(Math.PI * Math.max(0, Math.min(1, (p - 0.6) / 0.28))) : 0;
   const slip = lost ? span(p, 0, 0.3) : 0;
+  const almost = lost && pins.length > 0 && pins.every((pin) => pin.close);
   const crossed = (at: number) => pins.some((pin, i) => Math.abs(y(pin.you) - at) < 13 || Math.abs(badges[i]! - at) < 13) || (marker !== null && !win && slip < 1 && Math.abs(y(marker) - at) < 13);
   const front = gold < 1 ? Math.min(1, gold * 8) : burst;
   return (
     <>
-      {lost ? <div className="nbp-dusk" style={{ opacity: span(p, 0.05, 0.6) }} /> : null}
+      {lost ? <div className="nbp-dusk" style={{ opacity: (almost ? 0.6 : 1) * span(p, 0.05, 0.6) }} /> : null}
       {win ? <div className="nbp-lit" style={{ opacity: span(p, 0.1, 0.6) }} /> : null}
       {gold > 0 ? <div className="nbp-aura" style={{ left, width: layout.width, top: goldY, height: zero - goldY }} /> : null}
       <div className="nbp-steel" style={{ left, width: layout.width, top, height: layout.height }}>
@@ -235,7 +236,7 @@ export function BallparkRuler({
           const by = badges[i]!;
           const t = win ? Math.max(0, Math.min(1, (p - fire(i)) / DUR)) : 1;
           const shot = win ? Math.sin(Math.PI * t) : 0;
-          const grow = Math.min(1, 2 * shot);
+          const grow = Math.min(1, 2 * shot) + (win ? 0.42 * Math.sin(Math.PI * span(p, fire(i) + DUR, fire(i) + DUR + 0.06)) : 0);
           const open = win ? span(p, fire(i), fire(i) + DUR) : opened;
           const bx = badgeX + (cx - 36 - badgeX) * shot;
           const ty = pin.truth === null ? py : y(pin.truth);

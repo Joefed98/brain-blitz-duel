@@ -17,3 +17,13 @@ For the first three games the harness dealt seed 41, opened play with the public
 | [Integer Pyramid](numpyramid/) | Each stone settles under the next course. In the dusk scene a lone socket on either pyramid lifts once and keeps a rim. | The solution keeps wrong entries crossed out beside their replacements. Explain the gold outlines below the pair. |
 
 The deal, current play art, header and Practice controls differ from the reference sheets. The existing finish clock controls every added movement. Its reduced-motion setting draws the end directly.
+
+## Counterweight, Checkout and Ballpark
+
+These use the same fixed practice deal and grading path. Ballpark's driver also chooses the values on the naming turns. Each comparison uses the current board geometry and the existing shared frame.
+
+| Game | Finish and differences from the sheet | Answer reveal |
+| --- | --- | --- |
+| [Counterweight](balance/) | The signed pivot light reaches the outer chains last. If one weight would level the beam, its ring expands while the guide reaches the peg. | Ring missing weights and changes of peg on the same scale as well as changes of scale. |
+| [Checkout](checkout/) | Each dart flexes about its point on impact. If the final target remains, the two lamps hold more light on the board. | Show the returned route above the player's unfinished darts. Explain when the player threw none on that target. |
+| [Ballpark](numline/) | Badges settle with a second small movement. The ruler stays brighter when every mark in the current set is close. | Add the returned numeric values beneath expressions, show direction beside the distance and wrap long labels. |

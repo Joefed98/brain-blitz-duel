@@ -246,7 +246,7 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
         </PlayActions></div>
         {lost ? (
           <>
-            <LampsDip width={W} height={H} top={9 + strip + 1} cx={W / 2} cy={cy} r={rim / 2} p={clock.p} glow={[...thrown, ...loose].filter((d) => d.y < 120).map((d) => ({ x: W / 2 + (d.x - 100) * unit * 0.72, y: cy + (d.y - 100) * unit * 0.72 }))} />
+            <LampsDip near={run.done === total - 1} width={W} height={H} top={9 + strip + 1} cx={W / 2} cy={cy} r={rim / 2} p={clock.p} glow={[...thrown, ...loose].filter((d) => d.y < 120).map((d) => ({ x: W / 2 + (d.x - 100) * unit * 0.72, y: cy + (d.y - 100) * unit * 0.72 }))} />
             <svg className="ncl-board" viewBox="0 0 200 200" width={unit * 200} height={unit * 200} style={{ ...place, zIndex: 4, pointerEvents: "none" }} aria-hidden="true">
               {[...thrown, ...loose].map((d, i) => <LookDart key={i} x={d.x} y={d.y} id="nclost" finish />)}
             </svg>
@@ -356,8 +356,12 @@ export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect }: PuzzleReve
             <LookBoard wedges={stage.wedges} closed={boards.closed} darts={darts.map((d, i) => dartSpot(d, false, i))} size={width - 4} glow={!stage.anyRing} />
           </div>
         </div>
+        {hasBest && !checkedOut ? (
+          <p className="text-center text-sm font-bold">One route · {dartList(stage, routes[index]!)}</p>
+        ) : null}
         <DartChips stage={stage} darts={darts} finished={checkedOut} />
         <p className="co-rv-verdict" data-mark={view === "solution" ? "right" : marks[index]}>
+          {view === "solution" && !mine.length ? "No darts thrown · " : null}
           {view === "solution" || checkedOut ? boards.closes.join(", ") || "Nothing closed" : mine.length ? "Not checked out" : "Not reached"}
         </p>
       </RevealBoards>
