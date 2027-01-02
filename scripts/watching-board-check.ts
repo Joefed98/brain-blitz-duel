@@ -27,6 +27,8 @@ const MOST = 0.006;
 /** Games that move by the round's clock, where the two pictures are taken a few hundredths of a second apart. */
 const MOVING: Record<string, number> = { cups: 0.025, sprint: 0.05 };
 const LANES = 4;
+/** The player's own to press: a watcher is never shown them (watch.css), so they are left out of the player's picture too. */
+const THEIRS = ["Undo", "Reset", "Restart"].map((w) => `button[aria-label^="${w}"]`).join(", ");
 
 const types = ACTIVE_PUZZLE_TYPES.filter((t) => {
   const d = puzzleDef(t);
@@ -59,7 +61,7 @@ type Mount = typeof import("./watching-board-mount");
 const call = <K extends keyof Mount>(page: Page, name: K, ...args: unknown[]): Promise<Awaited<ReturnType<Extract<Mount[K], (...a: never[]) => unknown>>>> =>
   page.evaluate(async ([mount, fn, list]) => ((await import(/* @vite-ignore */ mount as string)) as Record<string, (...a: unknown[]) => unknown>)[fn as string]!(...(list as unknown[])), [MOUNT, name, args] as const) as never;
 
-async function open(): Promise<Page> {
+async function open(whose: "player" | "watcher"): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   await page.addInitScript(() => {
     const w = window as unknown as Record<string, unknown>;
@@ -70,6 +72,7 @@ async function open(): Promise<Page> {
   });
   await page.route("**/watching-board", (r) => r.fulfill({ contentType: "text/html", body: "<!doctype html><html lang=en><body></body></html>" }));
   await page.goto(`${server.origin}/watching-board`);
+  if (whose === "player") await page.addStyleTag({ content: `:is(${THEIRS}) { visibility: hidden !important; }` });
   return page;
 }
 
@@ -83,6 +86,7 @@ async function one(type: string, player: Page, watcher: Page): Promise<void> {
   let names: string[] = [];
   let texts = true;
   let changed = false;
+  let pressable = 0;
   for (const [i, clip] of log.clips.entries()) {
     if (!full && i > 1) break;
     const startMs = await call(player, "openClip", puzzle, log, i);
@@ -107,11 +111,11 @@ async function one(type: string, player: Page, watcher: Page): Promise<void> {
       const clipBox = { x: 0, y: 0, width: Math.round(log.w), height: Math.round(log.h) };
       // A clock may be a beat apart; nothing else may.
       const plain = (t: string) => t.replace(/\d+(:\d\d|\.\d)|\b\d+ ?s\b/g, "#");
-      // A picture still moving is given time to come to rest: the nearest of three goes, one of them with its effects running.
+      // A picture still moving is given time to come to rest: the nearest of seven goes over three seconds (a marble still rolling), one of them with its effects running.
       let [a, b] = [Buffer.alloc(0), Buffer.alloc(0)];
       let d = 1;
       let [said, heard] = ["", "?"];
-      for (let go = 0; go < 3 && (d > limit || plain(said) !== plain(heard)); go++) {
+      for (let go = 0; go < 7 && (d > limit || plain(said) !== plain(heard)); go++) {
         if (go) {
           await player.waitForTimeout(500);
           await call(watcher, "hear", await call(player, "takeSent"));
@@ -122,6 +126,7 @@ async function one(type: string, player: Page, watcher: Page): Promise<void> {
         [said, heard] = await Promise.all([call(player, "words"), call(watcher, "words")]);
       }
       looks++;
+      pressable += await watcher.locator(`:is(${THEIRS}):visible`).count();
       if (plain(said) !== plain(heard)) {
         texts = false;
         if (out) writeFileSync(`${out}/${type}-words.txt`, `${said}\n---\n${heard}`);
@@ -140,8 +145,8 @@ async function one(type: string, player: Page, watcher: Page): Promise<void> {
       }
     }
   }
-  const same = worst <= limit && texts;
-  const note = `${type}: ${(worst * 100).toFixed(2)}% of the picture differs at most in ${looks} looks, packets up to ${(most / 1000).toFixed(1)} kB${same ? "" : ` (${where}${names.length ? `; inputs apart: ${names.join(", ")}` : ""}${texts ? "" : "; words apart"})`}${changed ? "" : " [words unchanged by play]"}`;
+  const same = worst <= limit && texts && pressable === 0;
+  const note = `${type}: ${(worst * 100).toFixed(2)}% of the picture differs at most in ${looks} looks, packets up to ${(most / 1000).toFixed(1)} kB${same ? "" : ` (${where}${names.length ? `; inputs apart: ${names.join(", ")}` : ""}${texts ? "" : "; words apart"}${pressable ? "; shown a button that is the player's" : ""})`}${changed ? "" : " [words unchanged by play]"}`;
   if (UNWATCHED_BOARDS.has(type as never)) console.log(`note: ${note} (not watched)`);
   else check(same, `the watcher sees the player's board, ${note}`);
 }
@@ -151,7 +156,7 @@ try {
   // The first page to load builds the harness's modules for the rest.
   await Promise.all(
     Array.from({ length: Math.min(LANES, queue.length) }, async () => {
-      const [player, watcher] = [await open(), await open()];
+      const [player, watcher] = [await open("player"), await open("watcher")];
       for (let type = queue.shift(); type; type = queue.shift()) {
         try {
           await one(type, player, watcher);
