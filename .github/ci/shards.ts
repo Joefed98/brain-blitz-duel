@@ -223,7 +223,8 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // strip-fit-check (1 Dec 2026, stage 3 PR 2): every arcade world with the race strip fed and unfed, normal, Overcharge and
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
-  play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
+  // In eighths since 2 Jan 2027: a quarter took 4 min 11 s to 5 min 05 s, at the 300 s limit.
+  play27: ["strip-fit-check.ts@1/8", "strip-fit-check.ts@2/8", "strip-fit-check.ts@3/8", "strip-fit-check.ts@4/8", "strip-fit-check.ts@5/8", "strip-fit-check.ts@6/8", "strip-fit-check.ts@7/8", "strip-fit-check.ts@8/8"],
   play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx",
     // Live Rally on its own dev server (30 Dec 2026, about 105 s whole), in halves.
     "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2",
