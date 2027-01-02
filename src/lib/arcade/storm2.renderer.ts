@@ -833,10 +833,10 @@ function drawFlow(c: Ctx, x: number, y: number, trail: readonly (readonly [numbe
   c.lineCap = "round";
   c.lineJoin = "round";
   // The gold haze it flies in: soft rounds laid along it, never an edge.
-  for (let i = 1; i <= 5; i++) {
-    const k = i / 5;
+  for (let i = 1; i <= 4; i++) {
+    const k = i / 4;
     const p = pts[Math.round(n * k)]!;
-    glow(c, p[0], p[1], 12 + 15 * k, [214, 176, 80], (0.1 + 0.16 * k) * a);
+    glow(c, p[0], p[1], 12 + 15 * k, [214, 176, 80], (0.11 + 0.2 * k * k) * a);
   }
   ribbon(0.08, 19, 0.85, along([[0, rgba([214, 226, 188], 0.34 * a)], [0.45, rgba([226, 206, 128], 0.24 * a)], [1, rgba([226, 190, 110], 0)]]));
   ribbon(0.2, 13.5, 0.9, along([[0, rgba([222, 238, 232], a)], [0.3, rgba([246, 240, 206], 0.96 * a)], [0.52, rgba([255, 230, 136], 0.8 * a)], [0.8, rgba([255, 206, 92], 0)]]));
@@ -884,7 +884,7 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
     g.fillRect(0, 0, 94, 94);
   }, 1);
   const f = still ? 0 : Math.floor(tick / 3);
-  const turn = still ? 0 : (f % 40) * 0.16;
+  const turn = still ? 0 : tick * (TAU / 120);
   c.lineCap = "round";
   c.lineJoin = "round";
   for (let j = 0; j < 3; j++) {
@@ -901,7 +901,8 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
     const b = from + 1.72;
     c.beginPath();
     c.moveTo(x + Math.cos(b - 0.2) * 11.5, y + Math.sin(b - 0.2) * 11.5);
-    c.lineTo(x + Math.cos(b + 0.1) * (16 + hash(f, j + 20)), y + Math.sin(b + 0.1) * (16 + hash(f, j + 20)));
+    const spur = 16 + hash(f, j + 20);
+    c.lineTo(x + Math.cos(b + 0.1) * spur, y + Math.sin(b + 0.1) * spur);
     c.lineTo(x + Math.cos(b + 0.42) * 12.8, y + Math.sin(b + 0.42) * 12.8);
     c.strokeStyle = "rgba(118,206,242,0.98)";
     c.lineWidth = 1.8;
@@ -920,11 +921,11 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
   c.fill();
   c.fillStyle = "#FFE3A0";
   c.beginPath();
-  c.arc(x, y, STORM_SPARK_R - 2.6, 0, TAU);
+  c.arc(x - 0.3, y - 0.4, STORM_SPARK_R - 2.6, 0, TAU);
   c.fill();
   c.fillStyle = "#FFFFFF";
   c.beginPath();
-  c.arc(x, y, STORM_SPARK_R - 3.4, 0, TAU);
+  c.arc(x - 0.7, y - 0.9, STORM_SPARK_R - 3.4, 0, TAU);
   c.fill();
   paintPointers(c, x, y, 25);
   c.restore();

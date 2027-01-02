@@ -453,7 +453,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bastion", "Stopped cold", "Cut the tracks of six tanks.", "C", "target", true, all(f("cut", "gte", 6)), "bastion.weak-at-the-knees"),
   // Roofbound (flip; the lava sprint, flipRev 19, 1 Jan 2027: distance 150 + time 50). Rounds on an older stamp keep the rule they were played under (the gates: crashes and gold landings).
   ch("flip", "Through the needle", "Get home without a stumble.", "C", "clean", false, all(flipRace(f("hits", "eq", 0), f("saves", "eq", 0)), flipRace(f("finished", "eq", 1), f("saves", "eq", 0))), "flip.double-or-nothing"),
-  ch("flip", "Rock breaker", "Smash six rocks in one run.", "C", "fullset", false, all(flipRace(f("smashes", "gte", 6), f("sweets", "gte", 20))), "flip.sweet-spot"),
+  ch("flip", "Rock breaker", "Smash six rocks.", "C", "fullset", false, all(flipRace(f("smashes", "gte", 6), f("sweets", "gte", 20))), "flip.sweet-spot"),
   ch("flip", "Cave runner", "Get home on Hard with no more than one stumble.", "H", "clean", true, all(flipRace(f("hits", "lte", 1), f("saves", "lte", 2)), flipRace(f("finished", "eq", 1), f("saves", "lte", 2))), "flip.flow-rider"),
   // Grappler (swing; the race, swingRev 21, 22 Dec 2026): the whole course, falls, and runs of eight clean catches.
   ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),
@@ -478,7 +478,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("orbit", "Slingshot", "Pull all four slingshots.", "C", "fullset", false, all(f("slings", "gte", "@slingsTotal"), f("slingsTotal", "gte", 4))),
   ch("orbit", "Stargazer", "Fly into two black holes on Hard.", "H", "fullset", false, all(f("jumps", "gte", 2))),
 
-  // The Storm (stormRev 3, 26 Dec 2026): survived 90 over three storms, gold cells 90, untouched 20.
+  // The Storm (stormRev 4, 2 Jan 2027): survived 80 over three storms, gold cells 90, untouched 30 less 6 a hit.
   ch("storm", "Weathered", "Outlast all three storms.", "C", "finish", false, all(f("outlasted", "eq", 1))),
   ch("storm", "Silver lining", "Collect all 30 gold cells.", "C", "fullset", false, all(f("cells", "gte", 30))),
   ch("storm", "Dry as a bone", "Outlast all three storms without a single hit.", "C", "clean", true, all(f("outlasted", "eq", 1), f("hits", "eq", 0))),
@@ -576,7 +576,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Past Lives (27 Dec 2026): cells 150, shields 20, speed 30.
   ch("pastlives", "Nine lives", "Live nine lives.", "C", "target", false, all(f("livesDone", "gte", 9))),
   ch("pastlives", "Keep your distance", "Live every life without touching a ghost.", "C", "clean", false, all(f("finished", "eq", 1), f("shields", "gte", "@shieldsDealt"))),
-  ch("pastlives", "Standing room only", "Live all 12 lives on Hard.", "H", "finish", true, all(f("finished", "eq", 1))),
+  ch("pastlives", "Standing room only", "Live all 10 lives on Hard.", "H", "finish", true, all(f("finished", "eq", 1))),
   // Return to Sender (27 Dec 2026): ships 130, to sender 50, city 20.
   ch("sender", "Wrong address", "Sink six ships with their own missiles.", "C", "target", false, all(f("returned", "gte", 6))),
   ch("sender", "City limits", "Clear every wave with all three domes up.", "C", "clean", false, all(f("cleared", "eq", 1), f("domes", "gte", 3))),
@@ -612,10 +612,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Crazy Golf (minigolf): holes 120 + par 40 + under par 20 + speed 20 (53 s).
   // golfRev 6 (22 Dec 2026): birdies and time no longer score, so those goals read the counts stored with the run.
   ch("minigolf", "Birdie", "Hole one under par.", "C", "par", false, all({ c: "since", path: "golfRev", from: 6, then: f("birdies", "gte", 1), before: line("Under par", "gte", 4) })),
-  ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Par", 40) })),
+  ch("minigolf", "Par for the course", "Hole all five in par or better.", "C", "par", false, all({ c: "since", path: "golfRev", from: 8, then: full("Par", 120), before: { c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Par", 40) } })),
   ch("minigolf", "Quick round", "Hole all five within 53 s.", "C", "speed", false, all({ c: "since", path: "golfRev", from: 6, then: f("holed", "gte", 5), before: full("Speed", 20) }, { c: "since", path: "golfRev", from: 6, then: f("finishS", "lte", 53), before: full("Speed", 20) })),
   // golfRev 3 (15 Nov 2026): Hard's par is the best route, so its under-par bonus is for holing in par.
-  ch("minigolf", "Under, under", "Hole all five in par or better on Hard.", "H", "par", true, all({ c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Under par", 20) })),
+  ch("minigolf", "Under, under", "Hole all five in par or better on Hard.", "H", "par", true, all({ c: "since", path: "golfRev", from: 8, then: full("Par", 120), before: { c: "since", path: "golfRev", from: 6, then: full("Par", 80), before: full("Under par", 20) } })),
   // Cue Ball (pool): your balls 140 + black 10 + pots in a row 30 + speed 20 (69 s).
   // poolRev 8 (22 Dec 2026): the black pays 30 and pots in a row no longer score, so Run out reads the stored count.
   ch("pool", "Behind the eight", "Pot the black.", "C", "finish", false, all({ c: "since", path: "poolRev", from: 8, then: full("Black", 30), before: full("Black", 10) }), "pool.black"),
@@ -698,7 +698,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rummy", "Melding mind", "Go out within par on Hard.", "H", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
   // Hit Me (27 Dec 2026): ships 90, twenty-ones 90, unhurt 20.
   ch("hitme", "Hold the table", "Deal with every ship and keep all 3 lives.", "C", "clean", false, all(f("cleared", "eq", 1), f("lives", "gte", 3))),
-  ch("hitme", "Card counter", "Shoot down 26 ships with hands of 21.", "C", "maxout", false, all(f("part_goals", "gte", 90))),
+  ch("hitme", "Card counter", "Shoot down 30 ships with hands of 21.", "C", "maxout", false, all(f("part_goals", "gte", 110))),
   ch("hitme", "Last card standing", "Deal with every ship on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
 
   /* ================================================================ Strategy */

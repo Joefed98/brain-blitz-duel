@@ -584,10 +584,10 @@ function beam(g: Ctx, tiles: readonly number[], src: readonly [number, number], 
   actionGlow(g, src[0] + dx * 12, src[1] + dy * 12, Q, "#FFE3A0", 0.55);
   for (const k of [0.62, 0.34]) {
     const q = g.createLinearGradient(src[0], src[1], far[0], far[1]);
-    q.addColorStop(0, "rgba(255,249,212,0.86)");
-    q.addColorStop(0.26, "rgba(255,226,152,0.58)");
+    q.addColorStop(0, "rgba(255,251,222,0.95)");
+    q.addColorStop(0.21, "rgba(255,226,152,0.62)");
     q.addColorStop(0.6, "rgba(255,208,110,0.45)");
-    q.addColorStop(1, "rgba(255,200,96,0.31)");
+    q.addColorStop(1, "rgba(255,200,96,0.28)");
     shape(g, [at(-4, -3), at(470, -470 * k), at(470, 470 * k), at(-4, 3)], q);
   }
   if (hot > 0) box(g, src[0] - 600, src[1] - 600, 1200, 1200, `rgba(255,60,44,${0.5 * hot})`);
@@ -911,7 +911,7 @@ export function ns2Scene(c: Ctx, s: NsState, size: CanvasSize, o: Ns2Scene): voi
       if (taken && !red && exitOpen > 0.5) {
         // The open door's own cool light on the exit's tile.
         const q = c.createLinearGradient(0, y + Q, 0, y + Q * 2);
-        q.addColorStop(0, `rgba(111,240,255,${0.3 * exitOpen})`);
+        q.addColorStop(0, `rgba(111,240,255,${0.38 * exitOpen})`);
         q.addColorStop(1, "rgba(111,240,255,0)");
         shape(c, [[x + 6, y + Q], [x + Q - 6, y + Q], [x + Q + 2, y + Q * 2], [x - 2, y + Q * 2]], q);
       }

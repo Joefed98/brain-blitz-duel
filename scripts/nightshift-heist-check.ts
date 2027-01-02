@@ -13,12 +13,13 @@
  */
 import { createCanvas } from "@napi-rs/canvas";
 import {
-  NS2, NS_BEAT, NS_COLS, NS_CYCLE_STEPS, NS_FREEZE_BEATS, NS_HEIST_LEVELS, NS_LIVE, NS_QUIET, NS_ROWS, NS_TILES, NS_WARMING, SHIFT_REV_DEALT, T_FLOOR, T_WALL,
+  NS2, NS_BEAT, NS_COLS, NS_CYCLE_STEPS, NS_FREEZE_BEATS, NS_HEIST_LEVELS, NS_LIVE, NS_PACE_LEVELS, NS_QUIET, NS_ROWS, NS_TILES, NS_WARMING, SHIFT_REV_DEALT, T_FLOOR, T_WALL,
   nightshiftGameFor, nightshiftScore, nightshiftStdParts, nsBeat, nsCarried, nsCol, nsCycleBeats, nsDoorOpen, nsGridAt, nsGuardAt, nsHeistPath, nsInit, nsLitTiles, nsMode,
   nsNeighbours, nsOracleTap, nsPickupsSafe, nsRow, nsSeenAt, nsStep, nsTile, nsWalkPath, type NsFloor, type NsState,
 } from "../src/lib/arcade/nightshift";
 import { nightshiftArtGame, nsTileAtView, nsTileRectOnView } from "../src/lib/arcade/nightshift.renderer";
 import { generateNightshiftDealt, pinShiftPreHeist } from "../src/lib/duel/arcade.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { NIGHTSHIFT_V2_DEAL } from "../src/lib/duel/nightshiftDealV2.server";
 import { nightshiftDealOf, replayNightshiftRun } from "../src/lib/duel/nightshift";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -37,17 +38,19 @@ function ok(cond: boolean, label: string): void {
 }
 
 /* 1. Rooms and levels. */
-ok(SHIFT_REV_DEALT === 2, "stamp: rooms deal shiftRev 2");
+ok(SHIFT_REV_DEALT === 3, "stamp: rooms deal shiftRev 3");
+// shiftRev 2 as rooms dealt it until the difficulty pass (2 Jan 2027, shiftRev 3).
+setDealPin("arcadePreDifficulty", true);
 for (const level of ACTION_LEVELS) {
   const p = generateNightshiftDealt(98765, level);
   const deal = NIGHTSHIFT_V2_DEAL[level];
   ok(p.shiftRev === 2 && deal.includes(p.seed) && (level === "normal") === (p.level === undefined), `rooms: ${level} deals shiftRev 2 from its proved deal`);
   ok(nightshiftDealOf(p)?.shiftRev === 2, `rooms: ${level}'s stored puzzle reads back on rev 2`);
   ok(deal.length >= 200 && new Set(deal).size === deal.length, `deal: ${level} keeps at least 200 distinct seeds (${deal.length})`);
-  const lv = NS_HEIST_LEVELS[level];
+  const lv = NS_PACE_LEVELS[level];
   const h = lv.heist!;
   const mirror = (GAME_LEVELS as unknown as Record<string, { levels: Record<string, { settings: Record<string, unknown> }> }>)["nightshift"]!.levels[level]?.settings;
-  const want = { guards: lv.guards.join("-"), sentries: h.sentries.join("-"), cameras: h.cameras.join("-"), lights: h.lights.join("-"), doors: h.doors.join("-"), guardBeats: lv.guardBeats, reach: lv.reach, spread: lv.spread, crates: lv.crates, parPct: lv.parPct };
+  const want = { guards: lv.guards.join("-"), sentries: h.sentries.join("-"), cameras: h.cameras.join("-"), lights: h.lights.join("-"), doors: h.doors.join("-"), guardBeats: lv.guardBeats, reach: lv.reach, spread: lv.spread, crates: lv.crates, parPct: lv.parPct, nonePct: lv.nonePct };
   ok(level === "normal" ? mirror === undefined : Object.entries({ ...want, seconds: lv.runTicks / 60 }).every(([k, v]) => mirror?.[k] === v), `levels: ${level}'s mirror in gameLevels.ts is the sim's`);
 }
 pinShiftPreHeist(true);

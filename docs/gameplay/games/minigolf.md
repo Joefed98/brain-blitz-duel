@@ -18,6 +18,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · Five holes, 90 seconds. Select putt or chip, pull back to aim and set power, release. Keep sand, water penalties, windmills, gates, tunnels, loops, bridges, hills, ramps, banked curves and cup bowls. Absorbing turf, spring turf and banks create alternative landing routes. Remove redundant obstacles.
 
+**Changed** · 2 January 2027, `golfRev` 8 · A hole pays 16 for holing out and 24 for par (it was 24 and 16), and a stroke over par costs 6 on Easy, 8 on Normal, 10 on Hard and 18 on Expert (it was 4 everywhere). The holes, pars, club and ball are as they were.
+
 ## Cut
 
 **Agreed** · Remove redundant obstacles, speed points and extra route or hazard rewards.

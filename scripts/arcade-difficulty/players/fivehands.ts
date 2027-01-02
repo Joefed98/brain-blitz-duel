@@ -8,8 +8,11 @@ import { personFor, type Player } from "../lib";
 /** An average player's think for a turn: two cards, a grid to look over. */
 const THINK_MS = 3200;
 
+/** How many ways the unseen cards are dealt in the practised player's head. */
+const DEALS = 30;
+
 /**
- * What a practised player feels for: the grid each likely move leads to. The best few moves are each finished off eight times
+ * What a practised player feels for: the grid each likely move leads to. The best few moves are each finished off many times
  * with the unseen cards in another order (they know which are left, never where), and the best average wins.
  */
 function foresee(s: FhState, rand: () => number): [number, number] {
@@ -17,11 +20,11 @@ function foresee(s: FhState, rand: () => number): [number, number] {
   const moves: { card: number; sq: number; v: number }[] = [];
   for (let card = 0; card < 2; card++) for (let sq = 0; sq < 25; sq++) if (s.grid![sq]! < 0) moves.push({ card, sq, v: fhSquareGain(s.grid!, pair[card]!, sq) });
   moves.sort((a, b) => b.v - a.v);
-  const top = moves.slice(0, 10);
+  const top = moves.slice(0, 12);
   // In sight: the five first cards, every pair so far and the next one.
   const known = 5 + 2 * (s.turn + 2);
   const totals = top.map(() => 0);
-  for (let k = 0; k < 8; k++) {
+  for (let k = 0; k < DEALS; k++) {
     const seen = new Set(s.deck.slice(0, known));
     const rest = Array.from({ length: 52 }, (_, c) => c).filter((c) => !seen.has(c));
     for (let i = rest.length - 1; i > 0; i--) {

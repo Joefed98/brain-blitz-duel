@@ -34,10 +34,10 @@ const Bush = ({ x, y, r }: { x: number; y: number; r: number }) => (
 /** The bushes' light, once a map. */
 export const TownDefs = () => (
   <linearGradient id="rt-bush" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stopColor="#6b9e46" />
-    <stop offset="0.25" stopColor="#4d8a44" />
+    <stop offset="0" stopColor="#83b455" />
+    <stop offset="0.33" stopColor="#559447" />
     <stop offset="0.55" stopColor="#347440" />
-    <stop offset="1" stopColor="#205438" />
+    <stop offset="1" stopColor="#16462f" />
   </linearGradient>
 );
 

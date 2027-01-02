@@ -164,6 +164,12 @@ function ball(ctx: Ctx, value: number, x: number, y: number, r: number, a = 1, t
     if (strip) {
       c.imageSmoothingQuality = "high";
       c.drawImage(strip, kind * BALL_PX, 0, BALL_PX, BALL_PX, 0, 0, s, s);
+      // The cold reflection of the seafloor stays inside the glass.
+      c.beginPath();
+      c.arc(s / 2, s / 2, s * 0.435 / BALL_REACH, 0.24 * Math.PI, 0.57 * Math.PI);
+      c.strokeStyle = "rgba(172,248,255,0.54)";
+      c.lineWidth = s * 0.023;
+      c.stroke();
       return;
     }
     // Before the pictures arrive (and where there are none): plain glass in the bubble's colour.
@@ -632,10 +638,12 @@ function burst(ctx: Ctx, value: number, x: number, y: number, r: number, k: numb
   ctx.arc(x, y, r * (0.96 + 0.32 * outBack(k)), 0, TAU);
   ctx.stroke();
   ctx.restore();
+  const spread = k * (2 - k);
+  const rise = r * k * (0.35 + 0.55 * k);
   for (let i = 0; i < 6; i++) {
     const h = artHash(seed + i * 131);
-    const a = ((h % 628) / 100), d = r * (0.35 + ((h >> 5) % 90) / 70) * (0.5 + k);
-    air(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d - r * 0.9 * k, r * (0.09 + ((h >> 9) % 18) / 100), 0.95 * fade);
+    const a = ((h % 628) / 100), d = r * (0.35 + ((h >> 5) % 90) / 70) * (0.5 + spread);
+    air(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d - rise, r * (0.09 + ((h >> 9) % 18) / 100), 0.95 * fade);
   }
 }
 

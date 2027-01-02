@@ -15,11 +15,12 @@ import { readFileSync } from "node:fs";
 
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  PAST_BOTTOM, PAST_CROSS_AHEAD, PAST_INPUT_TARGET, PAST_LEFT, PAST_REV, PAST_RIGHT, PAST_TOP, pastGameFor, pastInit, pastMeeting, pastMove, pastPlan, type PastRev, type PastState,
+  PAST_BOTTOM, PAST_CROSS_AHEAD, PAST_INPUT_TARGET, PAST_LEFT, PAST_REV_CORNERS, PAST_RIGHT, PAST_TOP, pastGameFor, pastInit, pastMeeting, pastMove, pastPlan, type PastRev, type PastState,
 } from "../src/lib/arcade/pastlives";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { pastDealOf } from "../src/lib/duel/pastlives";
 import { generatePastLives, PAST_LEFT_OUT, pastDealt } from "../src/lib/duel/pastlives.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { PAST_DEALS } from "../src/lib/duel/pastlivesDeal.server";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { PAST_TURN_LEAD, pastTurn } from "../src/puzzles/pastlives";
@@ -37,6 +38,9 @@ function ok(cond: boolean, label: string): void {
   console.log(`${cond ? "PASS" : "FAIL"}  ${label}`);
 }
 const puzzle = (level: Level, seed: number, rev: number) => ({ type: "pastlives", seed, pastRev: rev, ...(level === "normal" ? {} : { level }) }) as never;
+
+// pastRev 2 as rooms dealt it until the difficulty pass (2 Jan 2027, pastRev 3).
+setDealPin("arcadePreDifficulty", true);
 
 /* 1. The first stamp. */
 if (!ONE) {
@@ -122,9 +126,9 @@ if (!ONE) {
 /* 6. The deal. */
 if (!ONE) {
   const dealt = LEVELS.map((level) => Array.from({ length: 240 }, (_, i) => generatePastLives(i, level)));
-  ok(dealt.every((d, i) => d.every((p) => p.pastRev === 2 && p.pastRev === PAST_REV && pastDealt(LEVELS[i]!).includes(p.seed))), "deal: every level deals pastRev 2 from its own list");
+  ok(dealt.every((d, i) => d.every((p) => p.pastRev === 2 && p.pastRev === PAST_REV_CORNERS && pastDealt(LEVELS[i]!).includes(p.seed))), "deal: every level deals pastRev 2 from its own list");
   ok(LEVELS.every((l) => PAST_LEFT_OUT[l].every((s) => PAST_DEALS[l].includes(s) && !pastDealt(l).includes(s)) && pastDealt(l).length >= 110), `deal: the seeds left out are never dealt (${LEVELS.map((l) => pastDealt(l).length).join(", ")} are)`);
-  ok([1, 2].every((r) => pastDealOf(puzzle("normal", 5, r)) !== null) && [0, 3, undefined].every((r) => pastDealOf(puzzle("normal", 5, r as never)) === null), "deal: revisions 1 and 2 are read, any other refused");
+  ok([1, 2].every((r) => pastDealOf(puzzle("normal", 5, r)) !== null) && [0, 4, undefined].every((r) => pastDealOf(puzzle("normal", 5, r as never)) === null), "deal: revisions 1 and 2 are read, any other refused");
   const log: ArcadeInputEvent = { t: 1, k: PAST_INPUT_TARGET, a: 195, b: 300, c: 0, d: 0 };
   ok(pastGameFor("normal").step(pastGameFor("normal").init(5), log).rev === 1, "deal: a game asked for without a revision is the first one");
 }

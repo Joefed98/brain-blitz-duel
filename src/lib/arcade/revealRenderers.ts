@@ -123,7 +123,7 @@ import { isFcCosts } from "./cards/freecell";
 import { signedHeightFor } from "./cards/signedDeck.renderer";
 import { freecellArt, FC_WORLD_H, FC_WORLD_W } from "./cards/freecell.renderer";
 import { isSummitPark } from "./cards/tripeaks";
-import { FH_REV_DRAFT } from "./cards/fiveHandsDraft";
+import { fhDraftRev } from "./cards/fiveHandsDraft";
 import { tripeaksArt, TP_WORLD_H, TP_WORLD_W } from "./cards/tripeaks.renderer";
 import { drawRummy, RUMMY_WORLD_H, RUMMY_WORLD_W } from "./cards/rummy.renderer";
 import { replayRummyRun } from "@/lib/duel/rummy";
@@ -342,7 +342,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
       return null;
     },
   },
-  fivehands: simple(GOLD, FH_WORLD_W, FH_WORLD_H, fiveHandsArt, (p, a) => replayFiveHandsRun(seedOf(p), a, p.type === "fivehands" ? p.fiveHandsRev : undefined, levelOfPuzzle(p)), undefined, undefined, (p) => (p.type === "fivehands" && p.fiveHandsRev === FH_REV_DRAFT ? signedHeightFor(FH_WORLD_W) : FH_WORLD_H)),
+  fivehands: simple(GOLD, FH_WORLD_W, FH_WORLD_H, fiveHandsArt, (p, a) => replayFiveHandsRun(seedOf(p), a, p.type === "fivehands" ? p.fiveHandsRev : undefined, levelOfPuzzle(p)), undefined, undefined, (p) => (p.type === "fivehands" && fhDraftRev(p.fiveHandsRev) ? signedHeightFor(FH_WORLD_W) : FH_WORLD_H)),
   pyramid: simple(GOLD, PY_WORLD_W, PY_WORLD_H, pyramidArt, (p, a) => replayPyramidRun(seedOf(p), a, p.type === "pyramid" ? p.pyramidRev : undefined, levelOfPuzzle(p))),
   nightshift: simple(GOLD, NS_WORLD_W, NS_WORLD_H, nightshiftArtGame(), (p, a) => replayNightshiftRun(seedOf(p), a, levelOfPuzzle(p), undefined, p.type === "nightshift" ? p.shiftRev : undefined)),
   golfsol: simple(GOLD, GS_WORLD_W, GS_WORLD_H, golfSolArt, (p, a) => replayGolfSolRun(seedOf(p), a, p.type === "golfsol" ? p.golfSolRev : undefined)),

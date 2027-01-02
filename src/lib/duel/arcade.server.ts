@@ -15,10 +15,11 @@ import { flip18DealSeed } from "./flipDeal18.server";
 import { bastion9DealSeed } from "./bastionDeal9.server";
 import { BASTION_REV_PARTS, BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { VERTIGO_REV, VERTIGO_REV_DRAG, VERTIGO_REV_RACE, VERTIGO_REV_ROLL, vgLevelOf } from "@/lib/arcade/vertigo";
-import { SHIFT_REV_DEALT } from "@/lib/arcade/nightshift";
+import { SHIFT_REV_DEALT, SHIFT_REV_HEIST } from "@/lib/arcade/nightshift";
 import { nightshiftTimeMs, type NightshiftPuzzleData } from "./nightshift";
 import { generateNightshift } from "./nightshiftDeal.server";
 import { nightshiftDealSeedV2 } from "./nightshiftDealV2.server";
+import { nightshiftDealSeedV3 } from "./nightshiftDealV3.server";
 import { vertigoDealSeedV2 } from "./vertigoDealV2.server";
 import { vertigoDealSeedV3 } from "./vertigoDealV3.server";
 import { vertigoDealSeedV4 } from "./vertigoDealV4.server";
@@ -67,7 +68,7 @@ import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, B
 import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_LEVELS, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
-import { MAHJONG_BRIDGE_RULES, mahjongBridgeLevel, MAHJONG_REV_BRIDGES, MAHJONG_REV_TWO, mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
+import { MAHJONG_BRIDGE_RULES, mahjongBridgeLevel, MAHJONG_CLOCKS, MAHJONG_REV_BRIDGES, MAHJONG_REV_CLOCKS, MAHJONG_REV_TWO, mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
 import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS } from "@/lib/arcade/skyline";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, TILT_REV_PLATES, isTiltLevel } from "@/lib/arcade/tilt";
@@ -96,7 +97,7 @@ import { WHACK_REV_DEPTH, WHACK_REV_NOTES } from "@/lib/arcade/whack";
 import { dealtNotesRev } from "./phoneNotes";
 import { WAV_REV_TARGET, WAV_REV_STRICT, WAV_REV_KEEP, WAV_REV_BIG, WAV_REV_WIDE, WAV_REV_OVERCHARGE, WAV_REV_RETRO } from "@/lib/arcade/wavefront";
 import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE, RALLY_REV_PLACE } from "@/lib/arcade/rally";
-import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit";
+import { ORBIT_REV_PACED, ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { rallyRedesignDealSeed } from "./rallyRedesignDeals.server";
 import { BEAT_REV_BUILD, BEAT_REV_SONG } from "@/lib/arcade/beatSong";
@@ -139,7 +140,7 @@ import { SUMMIT_PLAN_DEALS } from "@/lib/arcade/cards/summitPlanDeals.data";
 import { PS_REV } from "@/lib/arcade/cards/pokerSquares";
 import { FH_LEVEL_RULES, FH_LEVEL_RULES_V4, FH_REV, FH_REV_128, FH_REV_FLAT } from "@/lib/arcade/cards/fiveHands";
 import { FH_LEVEL_DECKS } from "./fiveHandsLevelDecks.server";
-import { FH_DRAFT_SECONDS, FH_REV_DRAFT, fhDraftLevelOf } from "@/lib/arcade/cards/fiveHandsDraft";
+import { FH_DRAFT_SECONDS, FH_REV_DRAFT, FH_REV_TIMED, fhDraftLevelOf } from "@/lib/arcade/cards/fiveHandsDraft";
 import { FH_DRAFT_DECKS } from "./fiveHandsDraftDecks.server";
 import { MAHJONG_EXPERT_DEALS, MAHJONG_HARD_DEALS } from "./mahjongExpertDeals.server";
 import { MAHJONG_BRIDGE_DEALS } from "./mahjongBridgeDeals.server";
@@ -305,12 +306,13 @@ export function generatePokerSquares(): PokerSquaresPuzzleData {
 
 /** Five Hands: any seed; the sim shuffles the deck and proves its witness (perfect play reaches 200). */
 export function generateFiveHands(level?: Level): FiveHandsPuzzleData {
+  // fiveHandsRev 6 (2 Jan 2027): rev 5's draft, with finishing quickly worth points.
   // fiveHandsRev 5 (22 Dec 2026): the draft, every level on its own proved decks (FH_DRAFT_DECKS). Checks written for the
   // stamps before pin fivehandsPreDraft (or fivehandsPre128 / d6PreLevels, whose stamps are older still).
   if (!dealPinned("fivehandsPreDraft") && !dealPinned("fivehandsPre128") && !dealPinned("d6PreLevels")) {
     const name = fhDraftLevelOf(level);
     const decks = FH_DRAFT_DECKS[name];
-    return { type: "fivehands", seed: decks[arcadeSeed() % decks.length]!, fiveHandsRev: FH_REV_DRAFT, timeLimitMs: FH_DRAFT_SECONDS[name] * 1000 + ARCADE_PHASE_SLACK_MS };
+    return { type: "fivehands", seed: decks[arcadeSeed() % decks.length]!, fiveHandsRev: dealPinned("arcadePreDifficulty") ? FH_REV_DRAFT : FH_REV_TIMED, timeLimitMs: FH_DRAFT_SECONDS[name] * 1000 + ARCADE_PHASE_SLACK_MS };
   }
   // fiveHandsRev 4 (D6, 22 Nov 2026): rev 3's game, 200 at 112 hand points. Checks written for rev 3 pin fivehandsPre128.
   const fiveHandsRev = dealPinned("fivehandsPre128") ? FH_REV_FLAT : FH_REV;
@@ -748,7 +750,10 @@ export function generateMahjong(level?: Level): MahjongPuzzleData {
     // deals. Checks written for mahjongRev 6 pin arcadePreB.
     if (!dealPinned("arcadePreB")) {
       const two = MAHJONG_TWO_DEALS[name];
-      return { type: "mahjong", seed: two[randomBelow(two.length)]!, mahjongRev: MAHJONG_REV_TWO, timeLimitMs: MAHJONG_TWO_TIME_MS };
+      const seed = two[randomBelow(two.length)]!;
+      // mahjongRev 8 (2 Jan 2027): the same deals on a clock for each level.
+      if (!dealPinned("arcadePreDifficulty")) return { type: "mahjong", seed, mahjongRev: MAHJONG_REV_CLOCKS, timeLimitMs: MAHJONG_CLOCKS[name].seconds * 1000 + ARCADE_PHASE_SLACK_MS };
+      return { type: "mahjong", seed, mahjongRev: MAHJONG_REV_TWO, timeLimitMs: MAHJONG_TWO_TIME_MS };
     }
     const deals = MAHJONG_BRIDGE_DEALS[name];
     return { type: "mahjong", seed: deals[randomBelow(deals.length)]!, mahjongRev: MAHJONG_REV_BRIDGES, timeLimitMs: MAHJONG_BRIDGE_RULES[name].seconds * 1000 + ARCADE_PHASE_SLACK_MS } as MahjongPuzzleData;
@@ -931,9 +936,9 @@ export function pinWavPreWide(on: boolean): boolean {
 }
 
 export function generateNightshiftDealt(roomSeed: number, level: Level = "normal"): NightshiftPuzzleData {
-  // shiftRev 2 (22 Dec 2026, docs/gameplay/games/nightshift.md): the bank heist, from its own proved deal.
+  // shiftRev 2 (22 Dec 2026, docs/gameplay/games/nightshift.md): the bank heist, from its own proved deal; shiftRev 3 (2 Jan 2027), its speed paid against the floors' fastest way, from its own too.
   if (dealPinned("shiftPreHeist")) return generateNightshift(roomSeed, level);
-  return { type: "nightshift", seed: nightshiftDealSeedV2(level, roomSeed), shiftRev: SHIFT_REV_DEALT, ...(level !== "normal" ? { level } : {}), timeLimitMs: nightshiftTimeMs(level) };
+  return { type: "nightshift", ...(dealPinned("arcadePreDifficulty") ? { seed: nightshiftDealSeedV2(level, roomSeed), shiftRev: SHIFT_REV_HEIST } : { seed: nightshiftDealSeedV3(level, roomSeed), shiftRev: SHIFT_REV_DEALT }), ...(level !== "normal" ? { level } : {}), timeLimitMs: nightshiftTimeMs(level) };
 }
 
 /** Checks written for shiftRev 1: deal Night Shift as before the heist (returns the previous setting). */
@@ -1259,7 +1264,7 @@ export function generateOrbit(level?: Level): OrbitPuzzleData {
     // orbitRev 21 (24 Dec 2026): the same course with the bigger craft (orbitCraftBank.server.ts); orbitPreCraft: orbitRev 20.
     const craft = !dealPinned("orbitPreCraft");
     const course = (craft ? orbitCraftCourseForSeed : orbitRaceCourseForSeed)(seed, orbitRaceLevelOf(level));
-    return { type: "orbit", seed, orbitRev: craft ? ORBIT_REV_CRAFT : ORBIT_REV_RACE, planets: course.p, holes: course.h, extras: course.x };
+    return { type: "orbit", seed, orbitRev: craft ? (dealPinned("arcadePreDifficulty") ? ORBIT_REV_CRAFT : ORBIT_REV_PACED) : ORBIT_REV_RACE, planets: course.p, holes: course.h, extras: course.x };
   }
   const seed = arcadeSeed();
   // Levels (docs/arcade-standard/orbit.md "Levels"): Easy, Hard and Expert deal orbitRev 16 on a course from the

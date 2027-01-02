@@ -6,6 +6,10 @@
 
 Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
+> **Changed 2 Jan 2027** (the difficulty pass, `pastRev` 3): nine lives to run on Easy and ten on the rest, with 5, 4, 5 and 4 shields.
+> Cells 110, Shields 50 (all of it with four left on Easy, three on the rest), Speed 40. **Trial.** Where it differs from the record below,
+> this is what rooms deal. [The page](../../arcade-standard/pastlives.md) has the proofs.
+
 **Trial** · Built from Joe's pick on PR 986. Everything below is as built and waits for Joe's view.
 
 ## Objective

@@ -115,7 +115,7 @@ console.log("1. The registry mirrors the sims; every level's clock is at most 12
     check(fs.cards === 4 * fc.topRank && fs.cells === fc.cells, `freecell ${l}: registry cards and cells match the sim (${fs.cards}, ${fs.cells})`);
     const mj = MJ.MAHJONG_TWO_RULES[l]; // Changed 26 Dec 2026 (routine consequence of mahjongRev 7): MAHJONG_BRIDGE_RULES before
     const ms = reg.mahjong!.levels[l]!.settings;
-    check(ms.tiles === MJ.MAHJONG_TWO_TILES && JSON.stringify(ms.dig) === JSON.stringify(mj.dig.map((d) => d[0])) && ms.quads === mj.quads && ms.bridges === MJ.MAHJONG_TWO_STACKS[0]!.rows.length && ms.seconds === MJ.MAHJONG_TWO_SECONDS && ms.speedFullS === mj.speedFullS && ms.shuffleCost === undefined, `mahjong ${l}: registry tiles, keystone depths, faces dealt four times, bridges, clock and speed match the sim; no shuffle`);
+    check(ms.tiles === MJ.MAHJONG_TWO_TILES && JSON.stringify(ms.dig) === JSON.stringify(mj.dig.map((d) => d[0])) && ms.quads === mj.quads && ms.bridges === MJ.MAHJONG_TWO_STACKS[0]!.rows.length && ms.seconds === MJ.MAHJONG_CLOCKS[l].seconds && ms.speedFullS === MJ.MAHJONG_CLOCKS[l].speedFullS && ms.shuffleCost === undefined, `mahjong ${l}: registry tiles, keystone depths, faces dealt four times, bridges, clock and speed match the sim; no shuffle`);
     const tp = TP.TP_LEVEL_RULES_V4[l];
     const ts = reg.tripeaks!.levels[l]!.settings;
     const fhTable = reg.fivehands!.levels[l]!.settings;

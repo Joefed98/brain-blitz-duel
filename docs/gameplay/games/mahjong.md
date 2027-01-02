@@ -6,6 +6,9 @@
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
+> **Changed 2 Jan 2027** (the difficulty pass, `mahjongRev` 8): the same 24 pairs and two bridges on a clock for each level: 110 seconds on
+> Easy, 90 on Normal, 75 on Hard and 65 on Expert. Full Speed by 50, 48, 48 and 46 seconds. **Trial.** Where it differs from the record
+> below, this is what rooms deal. [The page](../../arcade-standard/mahjong.md) has the proofs.
 
 > **Changed 26 Dec 2026** ("Game changes, Arcade B", `mahjongRev` 7): 48 tiles (24 pairs), two bridges and a 75 second clock
 > at every level; Pairs 144 and Speed 56. Either bridge can always go first, and one is quicker. The levels differ in how deep

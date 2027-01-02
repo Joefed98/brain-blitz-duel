@@ -112,7 +112,7 @@ function NightshiftStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       fitWorld
       // The floor fills the play space edge to edge, down to the controls: drawn at the slot's own shape.
       fillSlot
-      overlay={data?.shiftRev === SHIFT_REV_HEIST ? <ActionEdge /> : null}
+      overlay={(data?.shiftRev ?? 1) >= SHIFT_REV_HEIST ? <ActionEdge /> : null}
       renderAtCanvasSize
       seed={data?.seed ?? 1}
       enabled={data !== null}

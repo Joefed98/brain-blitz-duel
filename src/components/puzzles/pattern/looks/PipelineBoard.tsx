@@ -203,7 +203,10 @@ class Painter {
     ctx.drawImage(this.still, 0, 0);
 
     for (const [cell, turn] of this.turning) {
-      const t = clamp((now - turn.at) / TURN_MS), eased = 1 - (1 - t) ** 3, [x, y] = this.at(cell), pad = Math.round(T * PAD), side = T + pad * 2;
+      const t = clamp((now - turn.at) / TURN_MS);
+      // The coupling reaches the notch just before the end and settles back.
+      const eased = 1 + (t - 1) ** 2 * (1.42 * t - 1);
+      const [x, y] = this.at(cell), pad = Math.round(T * PAD), side = T + pad * 2;
       ctx.save();
       ctx.translate(x + T / 2, y + T / 2);
       ctx.save();
@@ -244,7 +247,8 @@ class Painter {
     const beat = stir > 0 ? (0.45 + 0.55 * stir) * (calm ? 1 : 0.55 + 0.45 * Math.sin(stir * (9 + 33 * stir))) : 0;
     if (beat > 0) this.local(ctx, source, () => this.glow(ctx, 0, 0, 1.05, "140,236,255", Math.min(1, beat * 1.15)));
     const tremble = calm ? 0 : Math.sin(now / 21) * 0.03 * stir;
-    this.local(ctx, source, () => drawValve(ctx, eased(spin) * 0.5 + eased(back) + tremble, Math.max(beat, this.opened > 0 ? swell(now - this.opened, 0, 120, 650) : 0, finish?.kind === "win" ? swell(end * 3700, 1850, 2100, 3200, 0.25) : 0)));
+    const rotation = calm ? 0 : eased(spin) * 0.5 + eased(back) + tremble;
+    this.local(ctx, source, () => drawValve(ctx, rotation, Math.max(beat, this.opened > 0 ? swell(now - this.opened, 0, 120, 650) : 0, finish?.kind === "win" ? swell(end * 3700, 1850, 2100, 3200, 0.25) : 0)));
 
     if (drain !== null) this.paintSpill(ctx, spilled ?? [], now);
     leaks?.forEach((arms, cell) => {

@@ -4,7 +4,7 @@
  * shows of its next steps, a turn-back arrow where ghosts run back, and a cell for each life along the foot. Colours only
  * through design tokens.
  */
-import { PAST_LEVELS } from "@/lib/arcade/pastlivesLevels";
+import { PAST_LEVELS_V3 } from "@/lib/arcade/pastlivesLevels";
 import type { Level } from "@/lib/levels/levels";
 
 export interface PastLivesPictureProps {
@@ -15,7 +15,7 @@ export interface PastLivesPictureProps {
 const WALLS = [[22, 0.62, 34, 5], [118, 0.2, 5, 0.34], [138, 0.72, 30, 5], [62, 0.16, 5, 0.26]] as const;
 
 export function PastLivesPicture({ level, size }: PastLivesPictureProps) {
-  const lv = PAST_LEVELS[level];
+  const lv = PAST_LEVELS_V3[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const floor = H - 16;
@@ -43,7 +43,7 @@ export function PastLivesPicture({ level, size }: PastLivesPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function pastLivesWords(level: Level): string {
-  const lv = PAST_LEVELS[level];
+  const lv = PAST_LEVELS_V3[level];
   const ghosts = lv.back ? "ghosts run back" : lv.look >= 60 ? "long trails ahead" : lv.look > 0 ? "short trails ahead" : "trails only as they cross";
   return `${lv.lives.length} lives, ${lv.walls} walls, ${ghosts}`;
 }

@@ -153,15 +153,15 @@ export const SkidIce = memo(function SkidIce({ id, w, h, cols, rows, walls, hole
 });
 
 /** The glossy ball, `r` px to its white edge. */
-export function SkidBall({ id, r, lit }: { id: string; r: number; lit?: boolean }) {
+export const SkidBall = memo(function SkidBall({ id, r, lit }: { id: string; r: number; lit?: boolean }) {
   return (
     <svg className="skid-ball-art" width={r * 2.5} height={r * 2.5} viewBox={`${-r * 1.25} ${-r * 1.25} ${r * 2.5} ${r * 2.5}`} fill="none" aria-hidden="true">
       <defs>
-        <radialGradient id={`${id}-ball`} cx="0.33" cy="0.27" r="0.82"><stop offset="0" stopColor="#62e0ff" /><stop offset="0.24" stopColor="#1eaaff" /><stop offset="0.5" stopColor="#0877ff" /><stop offset="0.78" stopColor="#0644e0" /><stop offset="1" stopColor="#0a20a4" /></radialGradient>
-        <radialGradient id={`${id}-halo`}><stop offset="0.78" stopColor="#35cfe0" stopOpacity="0.62" /><stop offset="1" stopColor="#35cfe0" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-ball`} cx="0.33" cy="0.27" r="0.82"><stop offset="0" stopColor="#96f2ff" /><stop offset="0.24" stopColor="#1eaaff" /><stop offset="0.5" stopColor="#0877ff" /><stop offset="0.78" stopColor="#0839c2" /><stop offset="1" stopColor="#0a20a4" /></radialGradient>
+        <radialGradient id={`${id}-halo`}><stop offset="0.78" stopColor="#35cfe0" stopOpacity="0.47" /><stop offset="1" stopColor="#35cfe0" stopOpacity="0" /></radialGradient>
       </defs>
       <circle r={r * 1.22} fill={`url(#${id}-halo)`} />
-      <ellipse cx={r * 0.08} cy={r * 0.2} rx={r * 1.02} ry={r} fill="#1d5a70" opacity="0.28" />
+      <ellipse cx={r * 0.08} cy={r * 0.2} rx={r * 1.02} ry={r} fill="#1d5a70" opacity="0.41" />
       <circle cy={r * 0.12} r={r} fill="#1b76ae" />
       {lit ? <g data-fx="" className="skid-lit"><circle cy={r * 0.14} r={r * 1.03} fill="#f0a51c" /><circle cy={r * 0.02} r={r * 1.05} fill="#ffe58a" /></g> : null}
       <circle r={r} fill="#fff" />
@@ -170,4 +170,4 @@ export function SkidBall({ id, r, lit }: { id: string; r: number; lit?: boolean 
       <path d={`M${-r * 0.42} ${r * 0.56}A${r * 0.7} ${r * 0.7} 0 0 0 ${r * 0.6} ${r * 0.36}`} stroke="#22a4ff" strokeWidth={r * 0.1} strokeLinecap="round" />
     </svg>
   );
-}
+});

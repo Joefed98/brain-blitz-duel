@@ -52,7 +52,7 @@ import { playCourseV3, WITNESS_FILE, type WitnessFile } from "../minigolf-holes-
 import { MINIGOLF_REV_SIG, MINIGOLF_STD_SPEC_V5 } from "../../src/lib/arcade/minigolf";
 import { pickMinigolfHolesV5 } from "../../src/lib/duel/sports.server";
 import { playCourseV5, WITNESS_FILE_V5 } from "../minigolf-holes-bank-v5";
-import { mgTargetPoints, MINIGOLF_REV_AGREED, MINIGOLF_REV_CLUB, MINIGOLF_STD_SPEC_V6, MINIGOLF_STD_SPEC_V7 } from "../../src/lib/arcade/minigolf";
+import { mgTargetPoints, MINIGOLF_REV_AGREED, MINIGOLF_REV_BUILD, MINIGOLF_REV_CLUB, MINIGOLF_STD_SPEC_V6, MINIGOLF_STD_SPEC_V7, MINIGOLF_STD_SPEC_V8 } from "../../src/lib/arcade/minigolf";
 import { pickMinigolfHolesV6 } from "../../src/lib/duel/sports.server";
 import { playCourseV6, WITNESS_FILE_V6 } from "../minigolf-holes-bank-v6";
 import { playCourseV7 } from "../minigolf-v7-play";
@@ -139,8 +139,8 @@ function perfectV6() {
     }
   return out;
 }
-/** golfRev 7's perfect runs: dealt courses (pickMinigolfHolesV6) on their routes at a person's pace, at every level. */
-function perfectV7() {
+/** golfRev 7's and 8's perfect runs (the same routes, each on its own points): dealt courses (pickMinigolfHolesV6) on their routes at a person's pace, at every level. */
+function perfectV7(rev = MINIGOLF_REV_CLUB) {
   const w = JSON.parse(readFileSync(WITNESS_FILE_V6, "utf8")) as WitnessFile;
   const out = [];
   for (const level of MG_LEVEL_NAMES)
@@ -151,10 +151,10 @@ function perfectV7() {
       const holes = picks.map((e) => e.id);
       const pars = picks.map((e) => MINIGOLF_PARS_V7[`${e.id}:${level}`] ?? e.pars[MG_LEVEL_NAMES.indexOf(level)]!);
       const { events, state, checkpoints } = playCourseV7(holes, pars, level, w);
-      const g = minigolfGameFor(pars, MINIGOLF_REV_CLUB, { holes, level });
+      const g = minigolfGameFor(pars, rev, { holes, level });
       const raw = encodeSportsRun({ seed: 11, claimedScore: g.score(state), events, endTick: state.tick, checkpoints });
-      const run = replayMinigolfRun(11, raw, pars, MINIGOLF_REV_CLUB, { holes, level });
-      out.push({ label: `golfRev 7 ${level} course ${holes.join("-")}'s route (server replay)`, score: run.flagged ? -1 : run.score, parts: record(run.state) });
+      const run = replayMinigolfRun(11, raw, pars, rev, { holes, level });
+      out.push({ label: `golfRev ${rev} ${level} course ${holes.join("-")}'s route (server replay)`, score: run.flagged ? -1 : run.score, parts: record(run.state) });
     }
   return out;
 }
@@ -180,12 +180,19 @@ function olderPerfect() {
 export const entry: StdEntry = {
   type: "minigolf",
   field: "golfRev",
-  rev: MINIGOLF_REV_CLUB,
-  parts: MINIGOLF_STD_SPEC_V7.parts,
-  spec: MINIGOLF_STD_SPEC_V7,
+  rev: MINIGOLF_REV_BUILD,
+  parts: MINIGOLF_STD_SPEC_V8.parts,
+  spec: MINIGOLF_STD_SPEC_V8,
   liveSpec: true,
-  perfect: () => [...perfectV7(), ...perfectV6()],
+  perfect: () => perfectV7(MINIGOLF_REV_BUILD),
   played: () => [
+    { label: "golfRev 8: one chip into the fence and then nothing", score: (() => {
+      const g = minigolfGameFor(v3Pars, MINIGOLF_REV_BUILD, { holes: v3Holes });
+      let s = g.init(1);
+      s = g.step(s, { t: 1, k: 2, a: 4000, b: 0, c: 1 });
+      while (!g.isOver(s)) s = g.step(s, null);
+      return g.score(s);
+    })() },
     { label: "golfRev 7: one chip into the fence and then nothing", score: (() => {
       const g = minigolfGameFor(v3Pars, MINIGOLF_REV_CLUB, { holes: v3Holes });
       let s = g.init(1);
@@ -223,7 +230,12 @@ export const entry: StdEntry = {
     })() },
     { label: "a built state that played and earned nothing", score: game.score(final(0, 6)), want: 1 },
   ],
-  idle: () => [{ label: "golfRev 7: an untouched run to the buzzer", score: (() => {
+  idle: () => [{ label: "golfRev 8: an untouched run to the buzzer", score: (() => {
+    const g = minigolfGameFor(v3Pars, MINIGOLF_REV_BUILD, { holes: v3Holes });
+    let s = g.init(1);
+    while (!g.isOver(s)) s = g.step(s, null);
+    return g.score(s);
+  })() }, { label: "golfRev 7: an untouched run to the buzzer", score: (() => {
     const g = minigolfGameFor(v3Pars, MINIGOLF_REV_CLUB, { holes: v3Holes });
     let s = g.init(1);
     while (!g.isOver(s)) s = g.step(s, null);
@@ -252,11 +264,22 @@ export const entry: StdEntry = {
   // A core-only state: each hole holed four strokes past its target (no par points left; Easy's stroke limit).
   core: {
     fullAt: MINIGOLF_HOLES,
-    at: (v: number) => final(v, 0, { pars: v3Pars, taken: v3Pars.map((p) => p + 4) }, minigolfGameFor(v3Pars, MINIGOLF_REV_CLUB, { holes: v3Holes, level: "easy" }), 1),
+    at: (v: number) => final(v, 0, { pars: v3Pars, taken: v3Pars.map((p) => p + 4) }, minigolfGameFor(v3Pars, MINIGOLF_REV_BUILD, { holes: v3Holes, level: "easy" }), 1),
     parts: (s: any) => minigolfStdParts(s),
   },
   older: () => minigolfStdParts({ ...game.init(entry0.seed), rev: 0 }) === null,
   extra(ok) {
+    // golfRev 6 and 7 (stored rounds): every perfect run this entry held them to still scores 200 on Holes 120 and Par 80.
+    for (const r of [...perfectV7(), ...perfectV6()]) ok(r.score === 200 && (r.parts as Record<string, number>).core === 120 && (r.parts as Record<string, number>).par === 80, `minigolf: perfect run (${r.label}) scores 200 (got ${r.score})`);
+    // golfRev 8 (2 Jan 2027): 24 in par or better, and a stroke over costs more the harder the level.
+    for (const [level, step] of [["easy", 6], ["normal", 8], ["hard", 10], ["expert", 18]] as const) {
+      const g8 = minigolfGameFor([3, 3, 3, 3, 3], MINIGOLF_REV_BUILD, { holes: v3Holes, level });
+      for (let strokes = 1; strokes <= 7; strokes++) {
+        const s = final(5, strokes, { pars: [3, 3, 3, 3, 3] }, g8, 1);
+        const each = Math.min(24, Math.max(0, 24 - step * (strokes - 3)));
+        ok(part(s, "par") === 5 * each && part(s, "core") === 80, `minigolf: golfRev 8 on ${level}, five holes in ${strokes} on par 3 → 80 + ${5 * each} (got ${part(s, "core")} + ${part(s, "par")})`);
+      }
+    }
     // golfRev 1 to 5: every perfect run this entry held them to still scores 200 on golfRev 5's four parts, each at its maximum.
     for (const r of olderPerfect()) {
       const parts = r.parts as Record<string, number>;
