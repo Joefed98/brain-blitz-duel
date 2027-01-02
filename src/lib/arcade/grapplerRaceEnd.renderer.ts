@@ -44,7 +44,9 @@ export function drawGrapplerRace(c: Ctx, s: GrState, size: CanvasSize, live: boo
     typeof live === "number"
       ? { outcome, p: Math.min(1, (live * 1000) / ms), t: live, still: false }
       : (live ? actionEndNow("swing", `${s.seed}:${s.level}:${s.tick}:${s.x}`, outcome, ms) : null) ?? { outcome, p: 1, t: ms / 1000, still: true };
-  const t = end.still ? 99 : end.t;
+  // Hold the reach just short of the deck. A successful swing carries its speed onto it.
+  const lead = outcome.result === "win" ? 0.15 : s.x >= grCourse(s.seed, s.level).finish * 0.9 ? -0.22 : 0;
+  const t = end.still ? 99 : end.t + lead * Math.sin(Math.PI * end.p);
   if (outcome.result === "win") win(c, s, size, t);
   else if (outcome.cause === "grip") grip(c, s, size, t);
   else clock(c, s, size, t);

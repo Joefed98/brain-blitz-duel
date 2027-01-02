@@ -386,7 +386,7 @@ export function drawRounderHud(ctx: Ctx, s: ArState, size: CanvasSize, p: ArPict
   const W = AR_W;
   const H = size.height / k;
   const ev = arEvent(s);
-  const { t, won } = rounderEnd(s);
+  const { won } = rounderEnd(s);
   ctx.save();
   // The top is hung from the top of the screen, all at the drawings' own size.
   ctx.save();
@@ -405,7 +405,9 @@ export function drawRounderHud(ctx: Ctx, s: ArState, size: CanvasSize, p: ArPict
     const done = s.pts[id]! >= 0;
     const cx = 12 + i * (w + 6);
     pill(ctx, cx, 12, w, 46, 8, now ? "rgba(20,18,12,.72)" : "rgba(6,10,26,.62)", now ? GOLD : "rgba(160,190,255,.2)", now ? 2 : 1); // design-lint-ignore: arcade HUD art
-    if (done) {
+    if (p.mode === "end") {
+      icon(ctx, AR_ICONS[id]!, cx + w / 2, 35, 26, s.best[id]! >= 0 ? GOLD : DIM);
+    } else if (done) {
       icon(ctx, AR_ICONS[id]!, cx + w / 2, 25, 19, DIM);
       say(ctx, String(s.pts[id]), cx + w / 2, 52, { size: 15, weight: 800, wide: true, align: "center" });
     } else icon(ctx, AR_ICONS[id]!, cx + w / 2, 35, now ? 26 : 20, now ? GOLD : DIM);
@@ -450,8 +452,9 @@ export function drawRounderHud(ctx: Ctx, s: ArState, size: CanvasSize, p: ArPict
     const a = footDark(s, p);
     foot(ctx, 240, a);
     ctx.globalAlpha = a;
-    const total = Math.round(rounderScore(s) * smooth(0.15, 1.15, t));
-    say(ctx, String(total), W / 2, 574, { size: 92, weight: 900, wide: true, align: "center", shadow: 20, colour: won ? BRIGHT : TXT });
+    let marks = 0;
+    for (const best of s.best) if (best >= 0) marks++;
+    say(ctx, `${marks} of 5 marked`, W / 2, 568, { size: 38, weight: 900, wide: true, align: "center", shadow: 20, colour: won ? BRIGHT : TXT });
     const v = s.best[AR_VAULT]!;
     say(ctx, s.ended === 2 ? "Time is up" : v >= 0 ? `${arMark(AR_VAULT, v)} in the pole vault` : "No height in the pole vault", W / 2, 606, { size: 18, weight: 700, align: "center", shadow: 10, max: 350 });
     ctx.globalAlpha = 1;

@@ -4,7 +4,7 @@ import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming"
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   MAX_CATCH_UP_TICKS,
@@ -447,8 +447,12 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
 }
 
 function SwerveRacePicture({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
-  if (puzzle.type !== "swerve" || (puzzle.swerveRev ?? 0) < SWERVE_REV_RACE || !myAnswer) return null;
-  const { state, finished, flown, raceSeconds } = replaySwerveRaceRun(puzzle.seed, myAnswer, puzzleLevel(puzzle), puzzle.best);
+  const run = useMemo(() => {
+    if (puzzle.type !== "swerve" || (puzzle.swerveRev ?? 0) < SWERVE_REV_RACE || !myAnswer) return null;
+    return replaySwerveRaceRun(puzzle.seed, myAnswer, puzzleLevel(puzzle), puzzle.best, puzzle.swerveRev ?? SWERVE_REV_RACE);
+  }, [puzzle, myAnswer]);
+  if (!run) return null;
+  const { state, finished, flown, raceSeconds } = run;
   return (
     <div className="text-center text-sm font-bold tabular-nums">
       <progress className="block w-full accent-primary" value={flown} max={100} aria-label="Course flown" />

@@ -316,7 +316,7 @@ export function arPicture(s: ArState, end = 0, won = true): ArPicture {
     p.shot = swing(p.shot, p.him.at, (ev % 2 ? -1 : 1) * 1.35 * e, 1 + 0.25 * e);
     return p;
   }
-  if (s.ph === AR_PH.over) return endPicture(p, end, won);
+  if (s.ph === AR_PH.over) return endPicture(p, end, won, s.best[AR_VAULT]! >= 0);
   if (show) {
     p.mode = "payoff";
     payoff(s, ev, show, p);
@@ -548,16 +548,21 @@ function payoff(s: ArState, ev: number, k: number, p: ArPicture): void {
   }
 }
 
-function endPicture(p: ArPicture, end: number, won: boolean): ArPicture {
+function endPicture(p: ArPicture, end: number, won: boolean, cleared: boolean): ArPicture {
   const [x, y] = VAULT;
   p.mode = "end";
   p.mood = won ? 1 : -1;
   p.fallen = won ? 0 : 1;
   p.bar = won ? p.bar : 0;
   const breath = Math.sin(end * 2.4) * 0.03;
+  // Spring from the vault mat and take the weight back on landing. A saved
+  // last vault buys a moment looking up at the bar before sitting back.
+  const jump = clamp(end / 0.7);
+  const impact = smooth(0.64, 0.74, end) - smooth(0.74, 0.98, end);
+  const glance = cleared && !won ? smooth(0, 0.35, end) - smooth(0.8, 1.5, end) : 0;
   p.him = won
-    ? { at: [x, y + 1.5, 0.92 + 0.1 * Math.abs(Math.sin(end * 5.2)) * clamp(1.6 - end)], yaw: -FACE_UP + 0.12, pitch: 0, roll: 0, pose: AR_POSES.cheer, wind: 0.2 }
-    : { at: [x - 0.1, y + 1.5, 0.9], yaw: -FACE_UP + 0.3, pitch: breath * 30, roll: 0, pose: AR_POSES.sat, wind: 0 };
+    ? { at: [x, y + 1.5, 0.92 + 1.3 * jump * (1 - jump) - 0.07 * impact], yaw: -FACE_UP + 0.12, pitch: 0, roll: 0, pose: AR_POSES.cheer, wind: 0.2 }
+    : { at: [x - 0.1, y + 1.5, 0.9], yaw: -FACE_UP + 0.3, pitch: breath * 30 - 8 * glance, roll: 0, pose: AR_POSES.sat, wind: 0 };
   const e = smooth(0, 1.4, end);
   p.shot = mixShot({ ...END_SHOT, eye: [x + 2.4, y - 4.6, 2.2], fov: 46 }, END_SHOT, e);
   if (won) p.burst = { at: [x, y + 0.5, 4.2], t: end * 60, kind: "spark" };
