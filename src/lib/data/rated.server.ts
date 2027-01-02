@@ -485,6 +485,19 @@ export async function markMatchPlayerLeft(client: Db, matchId: string, userId: s
   return { data: null, error };
 }
 
+/** Marks a player who never came to a live game stored at `since` as gone, once; not one who has said since then that they are here. */
+export async function markNoShowLeft(client: Db, matchId: string, userId: string, at: string, since: string): Promise<Result<null>> {
+  const { error } = await client.from("mm_match_players").update({ left_at: at }).eq("match_id", matchId).eq("user_id", userId).is("left_at", null).lt("stayed_at", since);
+  return { data: null, error };
+}
+
+/** They are here, and the mark that was read (null: none yet) goes: a Leave pressed since isn't touched. True when it was written. */
+export async function noteNoShowStays(client: Db, matchId: string, userId: string, leftAt: string | null, at: string): Promise<Result<boolean>> {
+  const mine = client.from("mm_match_players").update({ left_at: null, stayed_at: at }).eq("match_id", matchId).eq("user_id", userId).is("gone_at", null);
+  const { data, error } = await (leftAt === null ? mine.is("left_at", null) : mine.eq("left_at", leftAt)).select("user_id");
+  return { data: (data ?? []).length === 1, error };
+}
+
 /** Players found gone for good from a 4- or 8-player match that carries on, once each. */
 export async function markMatchPlayersGone(client: Db, matchId: string, userIds: string[], at: string): Promise<Result<null>> {
   if (!userIds.length) return { data: null, error: null };

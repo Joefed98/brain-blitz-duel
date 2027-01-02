@@ -877,3 +877,7 @@
   Trade; `@1` still replays) and The Storm (`stormlive@1`, the same attack). One kit of screens, and one set of attack rules. `docs/live/server-plan.md` sections
   22 and 23, `docs/live/games/`, compare sheets in `docs/live/next-live/built/`. No stamp of an ordinary round changed. Checks: live-games-room-check,
   live-attack-kit-check, live-blockzone-trade-check, live-storm-check, and each game's feel and screen checks.
+- **Live Ranked** (2 Jan 2027, off in the repo: `LIVE_RANKED_ENABLED`, `live_door.ranked` and the list `live_ranked_players`): a ranked match between two
+  accounts let in plays a game live when it has a live form and both phones can play it; Rally first (`RANKED_LIVE_GAMES`). New stamp on a dealt live round,
+  `liveField.toWin: 1`: level at time, the next point wins. A live round without it, and every ordinary round, plays and scores as before. Rules and reasons:
+  `docs/rated/live-ranked.md`. Checks `live-ranked-check`, `live-ranked-match-check`, `live-ranked-screen-check`.

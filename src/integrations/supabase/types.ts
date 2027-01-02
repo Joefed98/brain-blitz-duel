@@ -1557,6 +1557,7 @@ export type Database = {
           rating_before: number
           rematch_at: string | null
           slot: number
+          stayed_at: string
           user_id: string
         }
         Insert: {
@@ -1567,6 +1568,7 @@ export type Database = {
           rating_before: number
           rematch_at?: string | null
           slot: number
+          stayed_at?: string
           user_id: string
         }
         Update: {
@@ -1577,6 +1579,7 @@ export type Database = {
           rating_before?: number
           rematch_at?: string | null
           slot?: number
+          stayed_at?: string
           user_id?: string
         }
         Relationships: []
@@ -1970,16 +1973,19 @@ export type Database = {
           hosts: string[]
           only_row: boolean
           open: boolean
+          ranked: boolean
         }
         Insert: {
           hosts?: string[]
           only_row?: boolean
           open?: boolean
+          ranked?: boolean
         }
         Update: {
           hosts?: string[]
           only_row?: boolean
           open?: boolean
+          ranked?: boolean
         }
         Relationships: []
       }
@@ -2001,6 +2007,24 @@ export type Database = {
           games?: string[]
           player_slot?: number
           seen_at?: string
+        }
+        Relationships: []
+      }
+      live_ranked_players: {
+        Row: {
+          games: string[]
+          seen_at: string | null
+          user_id: string
+        }
+        Insert: {
+          games?: string[]
+          seen_at?: string | null
+          user_id: string
+        }
+        Update: {
+          games?: string[]
+          seen_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }

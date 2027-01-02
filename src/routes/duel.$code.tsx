@@ -48,6 +48,7 @@ import {
   WINNER_REVEAL_MS,
 } from "@/lib/duel/startPresentation";
 import { WinnerReveal } from "@/components/duel/WinnerReveal";
+import { useLiveStay } from "@/components/rated/useLiveStay";
 import { RivalMatch, useRivalMatch } from "@/components/story/RivalMatch";
 import { RatedRoomHandOff } from "@/components/rated/RatedRoomHandOff";
 import { TournamentRoomHandOff } from "@/components/tournaments/TournamentRoomHandOff";
@@ -237,10 +238,11 @@ import { ReactionTray } from "@/components/live/ReactionTray";
 import { ReactionFloats } from "@/components/live/ReactionFloat";
 import { LIVE_FIELD_ENABLED } from "@/config/liveFieldConfig";
 import { LIVE_CROWD_ENABLED } from "@/config/liveRoomConfig";
-import { isLiveRound, liveRoundDue } from "@/lib/live/attempt/round";
+import { isLiveRound, liveAbsence, liveRoundDue } from "@/lib/live/attempt/round";
 import { crowdFieldOf } from "@/lib/live/crowd/round";
 import type { LiveReplayProps } from "@/lib/live/match/screens";
-import type { LiveEnding, LivePerson } from "@/lib/live/match/people";
+import type { LiveEnding, LivePerson, LiveRanked } from "@/lib/live/match/people";
+import { RankedRoom } from "@/lib/live/match/rankedRoom";
 import { liveWordsOf } from "@/lib/live/match/words";
 import { usePhoneShow } from "@/lib/live/show/usePhoneShow";
 import { useWatchReactions } from "@/lib/live/useWatchReactions";
@@ -733,6 +735,14 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     [puzzle, players, showPlayer, looks],
   );
   const liveMine = useMemo(() => (isLiveRound(puzzle) && myResult?.answer ? { extra: myResult.extra, answer: myResult.answer } : null), [puzzle, myResult?.answer, myResult?.extra]); // eslint-disable-line react-hooks/exhaustive-deps
+  // In a ranked 1v1 the live game's result also says how the match stands with it (docs/rated/live-ranked.md).
+  const liveRanked = useMemo<LiveRanked | undefined>(() => {
+    if (!ratedMatchId || isMulti || !isLiveRound(puzzle)) return undefined;
+    const [{ a, b }, of] = [gamesWonInRoom(results, mySlot, opponentSlot, round), duel?.round_count ?? TOTAL_ROUNDS];
+    return { games: [a, b], over: round >= of || Math.max(a, b) > of / 2, ...liveAbsence(liveMine?.extra) };
+  }, [ratedMatchId, isMulti, puzzle, results, mySlot, opponentSlot, round, duel?.round_count, liveMine]);
+  // It was lost for never getting to it, and here this player is: the match goes on (rated.server.ts stayAfterNoShow).
+  useLiveStay(duel?.status === "in_progress" && liveRanked?.missed === "me" ? (duel?.id ?? null) : null);
   // Who else has finished this round (never how they did); the live round only, never practice or replays.
   // Beta: a device's first room played after finishing a friend's challenge (challengeRecord.ts).
   const playing = duel?.status === "in_progress" && !!me;
@@ -2091,23 +2101,25 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     return overHand(withPanel(
       <PhoneShell constrained gameScreen reveal gameType={puzzle.type}>
         <Suspense fallback={null}>
-          <LiveAfter
-            key={stateKey}
-            roomId={duel.id}
-            round={round}
-            puzzle={puzzle}
-            mine={liveMine}
-            record={liveOver?.key === stateKey ? liveOver.record : undefined}
-            ending={liveOver?.key === stateKey ? liveOver.how : null}
-            people={livePeople}
-            // Other players' rows stay unreadable until late answers stop: until then the reveal's own word for them, as its chart's.
-            scores={Object.fromEntries([...(currentReveal?.progress ?? []).map((g) => [g.playerSlot, g.score]), ...results.filter((r) => r.round_number === round).map((r) => [r.player_slot, r.score ?? 0])])}
-            mySlot={mySlot}
-            label={`Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
-            secondsLeft={phaseStart === null ? 0 : Math.max(0, Math.ceil((phaseStart + revealPhaseMs(duel, puzzle) - now) / 1000))}
-            next={round >= (duel.round_count ?? TOTAL_ROUNDS) ? "Final scores" : "Round results"}
-            onReplay={(record) => (liveMine || record) && onReplay({ puzzle, mine: liveMine, record, people: livePeople, mySlot })}
-          />
+          <RankedRoom.Provider value={liveRanked ?? null}>
+            <LiveAfter
+              key={stateKey}
+              roomId={duel.id}
+              round={round}
+              puzzle={puzzle}
+              mine={liveMine}
+              record={liveOver?.key === stateKey ? liveOver.record : undefined}
+              ending={liveOver?.key === stateKey ? liveOver.how : null}
+              people={livePeople}
+              // Other players' rows stay unreadable until late answers stop: until then the reveal's own word for them, as its chart's.
+              scores={Object.fromEntries([...(currentReveal?.progress ?? []).map((g) => [g.playerSlot, g.score]), ...results.filter((r) => r.round_number === round).map((r) => [r.player_slot, r.score ?? 0])])}
+              mySlot={mySlot}
+              label={liveRanked ? `Ranked, game ${round} of ${duel.round_count ?? TOTAL_ROUNDS}` : `Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
+              secondsLeft={phaseStart === null ? 0 : Math.max(0, Math.ceil((phaseStart + revealPhaseMs(duel, puzzle) - now) / 1000))}
+              next={liveRanked ? (liveRanked.over ? "Match result" : "Match score") : round >= (duel.round_count ?? TOTAL_ROUNDS) ? "Final scores" : "Round results"}
+              onReplay={(record) => (liveMine || record) && onReplay({ puzzle, mine: liveMine, record, people: livePeople, mySlot })}
+            />
+          </RankedRoom.Provider>
         </Suspense>
       </PhoneShell>
     ));
@@ -2500,7 +2512,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
         overlay={
           <>
             {puzzle && (
-              <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} words={liveWordsOf(puzzle)} />
+              <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} words={liveWordsOf(puzzle, !!ratedMatchId)} />
             )}
             {/* Nor over a live field: it ends for everybody at once, on its own screen, and nobody is waited for before the reveal. */}
             {roundEnd.holding || crowdFieldOf(puzzle) ? null : <>
@@ -2563,7 +2575,9 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       >
         {puzzle && duel && LiveRound && isLiveRound(puzzle) ? (
           <Suspense fallback={null}>
-            <LiveRound key={stateKey} roomId={duel.id} round={round} puzzle={puzzle} mySlot={mySlot} onOver={(how, record) => setLiveOver({ key: stateKey, how, record })} people={livePeople} head={liveHead} final={isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS)} onHelp={() => setHelpOpen(true)} />
+            <RankedRoom.Provider value={liveRanked ?? null}>
+              <LiveRound key={stateKey} roomId={duel.id} round={round} puzzle={puzzle} mySlot={mySlot} onOver={(how, record) => setLiveOver({ key: stateKey, how, record })} people={livePeople} head={liveHead} final={isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS)} onHelp={() => setHelpOpen(true)} />
+            </RankedRoom.Provider>
           </Suspense>
         ) : puzzle && Stage && (
           // Keyed by the round alone: mounted once, never re-keyed by room updates.

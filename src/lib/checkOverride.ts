@@ -56,7 +56,8 @@ export type CheckOverrideName =
   | "__DUELZ_SHOW_CHANNEL__"
   | "__DUELZ_VETO_AT__"
   | "__DUELZ_PUSH_PUBLIC_KEY__"
-  | "__DUELZ_TURNSTILE_SITE_KEY__";
+  | "__DUELZ_TURNSTILE_SITE_KEY__"
+  | "__DUELZ_LIVE_RANKED__";
 
 export function checkOverride<T = unknown>(name: CheckOverrideName): T | undefined {
   // Plain import.meta.env.PROD so Vite replaces it with true in a production build.

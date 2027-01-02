@@ -4,7 +4,7 @@
  * does a rated match's look at who has left; and when no decision can come any more it is closed here with no result.
  */
 import type { Db } from "@/lib/data/db.server";
-import { holdLiveEvidence, openLiveAttempt, readLiveAttempt, settleLiveAttempt, type LiveAttemptRow, type LiveAttemptTerms } from "@/lib/data/live.server";
+import { holdLiveEvidence, openLiveAttempt, readLiveAttempt, readLiveStoredAt, settleLiveAttempt, type LiveAttemptRow, type LiveAttemptTerms } from "@/lib/data/live.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
 import { readPrivatePuzzles, readRoom } from "@/lib/data/rooms.server";
@@ -122,15 +122,17 @@ export async function decide(client: Db, attempt: LiveAttemptTerms, record: stri
 /**
  * The players who never came to a ranked round that somebody else won count as leaving the match (Joe, 26 Dec 2026): as if
  * they had pressed Leave now, once. Its own rules do the rest. Throws when the database doesn't answer: the settlement is
- * then called again, and this with it.
+ * then called again, and this with it. One who has said since the game was stored that they are here is not marked
+ * (docs/rated/live-ranked.md).
  */
-export async function noShowsLeft(client: Db, roomId: string, slots: readonly number[], now: number): Promise<void> {
+export async function noShowsLeft(client: Db, { room: roomId, gi, round }: { room: string; gi: number; round: number }, slots: readonly number[], now: number): Promise<void> {
   if (!slots.length) return;
-  const { markMatchPlayerLeft, readMatchByRoom } = await import("@/lib/data/rated.server");
+  const since = orThrow(await readLiveStoredAt(client, { duel_id: roomId, game_index: gi, round_number: round }), "live no-show") ?? iso(now);
+  const { markNoShowLeft, readMatchByRoom } = await import("@/lib/data/rated.server");
   const [match, players] = [orThrow(await readMatchByRoom(client, roomId), "live no-show"), orThrow(await readPlayers(client, roomId), "live no-show") ?? []];
   if (!match || match.kind !== "live" || match.status !== "playing") return;
   for (const { user_id } of players.filter((p) => slots.includes(p.player_slot)))
-    if (user_id) orThrow(await markMatchPlayerLeft(client, match.id, user_id, iso(now)), "live no-show");
+    if (user_id) orThrow(await markNoShowLeft(client, match.id, user_id, iso(now), since), "live no-show");
 }
 
 /** The answer that stands for a match already decided. */
