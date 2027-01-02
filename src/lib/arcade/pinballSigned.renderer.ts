@@ -334,6 +334,19 @@ function bumper(c: Ctx, x: number, y: number, R: number, hit: number): void {
   c.fill();
 }
 
+// Both flippers share a vertical reflection when resting. Keep just the last span.
+const flipperReflections = new WeakMap<Ctx, { top: number; bottom: number; ink: CanvasGradient }>();
+function flipperInk(c: Ctx, top: number, bottom: number): CanvasGradient {
+  const last = flipperReflections.get(c);
+  if (last?.top === top && last.bottom === bottom) return last.ink;
+  const ink = c.createLinearGradient(0, top, 0, bottom);
+  ink.addColorStop(0, "#FFE36A");
+  ink.addColorStop(0.55, "#F4B021");
+  ink.addColorStop(1, "#C9750C");
+  flipperReflections.set(c, { top, bottom, ink });
+  return ink;
+}
+
 function flipper(c: Ctx, x: number, y: number, tx: number, ty: number, flash: number, unit: number): void {
   // The bright rim is solid too. Only its glow may extend past the two CSS pixel allowance.
   const radius = (extra: number) => PIN_FLIP_R + Math.min(extra, 2 * unit);
@@ -343,11 +356,7 @@ function flipper(c: Ctx, x: number, y: number, tx: number, ty: number, flash: nu
   body(1.6);
   c.fill();
   unlight(c);
-  const g = c.createLinearGradient(0, Math.min(y, ty) - 7, 0, Math.max(y, ty) + 7);
-  g.addColorStop(0, "#FFE36A");
-  g.addColorStop(0.55, "#F4B021");
-  g.addColorStop(1, "#C9750C");
-  c.fillStyle = g;
+  c.fillStyle = flipperInk(c, Math.min(y, ty) - 7, Math.max(y, ty) + 7);
   body(0.2);
   c.fill();
   const dx = tx - x, dy = ty - y;

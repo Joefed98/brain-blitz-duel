@@ -23,7 +23,14 @@ The draft row reports the latest sample. The first run on this worker gave the f
 
 ## Paired repeat
 
-Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The earlier samples above include varying worker load.
 
 - Normal 375 × 667 — Median 16.7 → 16.7, mean 26.7 → 29.8, p95 50.0 → 66.6 (150 → 132 intervals)
 - Normal 390 × 844 — Median 16.7 → 16.7, mean 23.7 → 28.7, p95 50.0 → 50.1 (168 → 136 intervals)
+
+## Reverse order
+
+Resting flippers share the same vertical reflection. Only the latest gradient is retained, and any angle change updates the span. The draft reports the run with this change. The branch ran first at 375 and last at 390 under the same 4× slowdown.
+
+- Normal 375 × 667 — Median 16.7 → 16.7, mean 25.0 → 26.3, p95 50.0 → 50.1 (160 → 153 intervals)
+- Normal 390 × 844 — Median 16.7 → 16.7, mean 23.9 → 25.2, p95 50.0 → 50.0 (166 → 159 intervals)
