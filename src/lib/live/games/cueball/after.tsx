@@ -70,9 +70,11 @@ function Again({ match, people, mySlot, onClose }: { match: CueBallMatch } & Pic
     poolV6Reset();
     preloadSportsSprites("pool", ["table"]);
     POOL_PRESENT.aimFor = () => aim.current;
+    // In a round the hand on the cue says which way the player looks; here the shot does.
+    POOL_PRESENT.facing = () => aim.current && Math.atan2(aim.current.dy, aim.current.dx);
     return () => {
       poolV6Reset();
-      POOL_PRESENT.aimFor = null;
+      POOL_PRESENT.aimFor = POOL_PRESENT.facing = null;
     };
   }, []);
   return (
