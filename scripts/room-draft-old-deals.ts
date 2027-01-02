@@ -10,7 +10,8 @@ import { createHash } from "node:crypto";
 import { existsSync, writeFileSync } from "node:fs";
 
 import { setCheckOverride } from "../src/lib/checkOverride";
-import { buildRoomPuzzles } from "../src/lib/duel/generate.server";
+import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { buildRoomPuzzles, generatePuzzle } from "../src/lib/duel/generate.server";
 import { dealRoomRounds } from "../src/lib/duel/roomDeal";
 import { formatStartFor } from "../src/lib/duel/roomFormats/veto.server";
 import { readRoomSettings, roomLevelOf } from "../src/lib/duel/roomSettings";
@@ -40,9 +41,9 @@ const seedOf = (i: number) => (Math.imul(i + 1, 0x9e37_79b1) ^ 0x2545_f491) >>> 
 const digest = (parts: unknown[]) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 
 /** A build's own chance numbers (a puzzle's `seed` is a fresh one each time) from a fixed stream, so two builds compare. */
-function steadily<T>(build: () => T): T {
+function steadily<T>(build: () => T, from = 0): T {
   const [random, fill] = [Math.random, crypto.getRandomValues];
-  let n = 1;
+  let n = (1 + Math.imul(from, 0x6d2b_79f5)) | 0;
   // mulberry32
   const next = () => {
     n = (n + 0x6d2b_79f5) | 0;
@@ -72,6 +73,28 @@ function dealt(tokens: string[], players: number, i: number) {
   return { seed, settings, start, types: start ? start.build : dealRoomRounds(settings, { seed, recent: recent as never }).types };
 }
 
+/**
+ * A build on the stamps dealt when this was recorded. A game with a newer one (2 Jan 2027: High Rise, Grappler, Outpost, Coral Pop,
+ * Swerve) is dealt again under its pin from the very chance number it drew in this build: the one that gives its dealt seed. (Pinning
+ * the whole build would change other games too: dealEra.ts.) A game that did not come from that number leaves the digest wrong.
+ */
+const NEWER: Partial<Record<string, DealPin>> = { skyline: "skylinePreThrow", swing: "swingPreForest", outpost: "outpostPreValleys", bubble: "bubblePreShots", swerve: "swervePreSight" };
+type Dealt = { type: string; seed?: number };
+function asRecorded<B extends { puzzles: Dealt[] }>(build: () => B): B {
+  const now = steadily(build);
+  let from = 0;
+  for (const [i, p] of now.puzzles.entries()) {
+    const pin = NEWER[p.type];
+    if (!pin) continue;
+    const deal = () => generatePuzzle(p.type as never) as Dealt;
+    while (from < 100_000 && steadily(deal, from).seed !== p.seed) from++;
+    const { seed, ...then } = steadily(() => withDealOptions({ pins: [pin] }, deal), from) as Dealt & Record<string, unknown>;
+    const stamp = Object.keys(then).find((k) => k.endsWith("Rev") && k in p && k !== "puzzleScoreRev")!;
+    now.puzzles[i] = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === "seed" ? seed : k === stamp ? then[k] : v])) as never;
+  }
+  return now;
+}
+
 /** Digests of every old kind of room: `formats` with the formats switched on, `drafts` the draft before this one. */
 export function oldRoomDeals(
   which: "plain" | "formats" | "drafts",
@@ -92,7 +115,7 @@ export function oldRoomDeals(
   const [name, tokens] = which === "plain" ? PLAIN[0]! : which === "formats" ? FORMATS[2]! : DRAFTS[0]!;
   const built = [0, 1, 2].map((i) => {
     const d = around(() => dealt(tokens, 2, i));
-    return steadily(() => buildRoomPuzzles({ seed: d.seed, recent: [], categories: readRoomSettings(tokens).categories, unblockRow: null, recentBankKeys: [], roundOrder: d.types, level: roomLevelOf(d.settings) } as never));
+    return asRecorded(() => buildRoomPuzzles({ seed: d.seed, recent: [], categories: readRoomSettings(tokens).categories, unblockRow: null, recentBankKeys: [], roundOrder: d.types, level: roomLevelOf(d.settings) } as never));
   });
   out[`${which}: ${name}, the puzzles built`] = digest(built);
   setCheckOverride("__DUELZ_ROOM_FORMATS__", undefined);

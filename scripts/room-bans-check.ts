@@ -146,7 +146,7 @@ for (const picks of ["word", "number", "speed", "attention", "pattern", "logic",
     const allowed = narrow([picks], rounds).ok;
     if (!allowed) thin++;
     for (const players of allowed ? [2, 3, 16] : []) {
-      const s = start([picks, `rounds:${rounds}`, "groups:2", "extra:draft"], players, 11);
+      const s = start([picks, `rounds:${rounds}`, "groups:2", "games:2", "extra:draft"], players, 11) /* games:2: a room saved today, counted as `games` above counts it (roomPreJan2Games) */;
       if (!s || (players === 2 ? duelOf(s).pool.length !== DUEL_DRAFT_POOL : groupDraftPlan(rounds, games).bans !== groupOf(s).bans)) check(false, `${picks} alone, ${rounds} rounds, ${players} players: the draft the sheet allows is dealt`);
     }
   }
