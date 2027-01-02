@@ -1,7 +1,7 @@
 import type { Hand } from "../hands";
 const st = (s: any) => s && `u ${(s.u / 1048576).toFixed(2)} push ${s.st} air ${s.air} hops ${s.hops} spins ${s.spins} falls ${s.falls}`;
 export default async (h: Hand) => {
-  const go = async (name: string, want: number | null, f: () => Promise<void>, ms = 500) => { const r = await h.try(name, want, f, ms); h.note(`   ${st(r.before)} -> ${st(r.after)}`); };
+  const go = async (name: string, want: number | null, f: () => Promise<void>, ms = 500) => { const r = await h.try(name, want, f, ms); h.note(`   sent ${r.events.slice(0, 8).map((e: any) => [e.t, e.a, e.b, e.c, e.d].join("/")).join(" ")}; ${st(r.before)} -> ${st(r.after)}`); };
   await go("slide right 40 px and hold 0.3 s, lift", null, async () => { await h.drag([[0.3, 0.8], [0.4, 0.8]], 100, true); await h.wait(300); await h.up(); });
   await go("slide left 40 px and hold 0.3 s, lift", null, async () => { await h.drag([[0.5, 0.8], [0.4, 0.8]], 100, true); await h.wait(300); await h.up(); });
   await go("a plain tap (hop)", 1, () => h.tap(0.5, 0.8, 60), 900);

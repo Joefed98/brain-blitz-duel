@@ -1467,5 +1467,19 @@
    "hard": "85 of 300",
    "expert": "90 of 300"
   }
- }
+ },
+ "hands": [
+  "a short push let go at 20 px (meant: think again, no throw): 0 recorded (wanted 0)",
+  "drag the aim 30 px across the ice and back: 0 recorded (wanted 0)",
+  "push up to the mark (150 px) and hold, let go: 1 recorded (wanted 1), first 187 ticks after the finger; k1 a-104 b0",
+  "   broom -104 cm, weight 316, start 0 cm",
+  "hold to sweep 0.5 s: 2 recorded (wanted 2), first 190 ticks after the finger; k3 a1 b0 | k3 a0 b0",
+  "two quick dabs of the broom: 4 recorded (wanted 4), first 259 ticks after the finger; k3 a1 b0 | k3 a0 b0 | k3 a1 b0",
+  "a quick flick up, 0.15 s, 150 px: 1 recorded (wanted 1), first 585 ticks after the finger; k1 a-104 b0",
+  "   broom -104 cm, weight 316, start 0 cm",
+  "a crooked push, 40 px across over 150 up: 1 recorded (wanted 1), first 1311 ticks after the finger; k1 a-104 b0",
+  "   broom -104 cm, weight 316, start 0 cm",
+  "a push that starts well off the stone, 90 px to the right: 1 recorded (wanted 1), first 1792 ticks after the finger; k1 a-104 b0",
+  "   broom -104 cm, weight 316, start 0 cm"
+ ]
 }

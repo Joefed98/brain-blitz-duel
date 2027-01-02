@@ -1,8 +1,8 @@
 import type { Hand } from "../hands";
 const st = (s: any) => s && `stick ${s.sa},${s.sb} engine ${s.engine} flicks ${s.count} roll ${s.rollT} flip ${s.flipT} charge ${s.charge} hits ${s.crashes}`;
 export default async (h: Hand) => {
-  const go = async (name: string, want: number | null, f: () => Promise<void>, ms = 400) => { const r = await h.try(name, want, f, ms); h.note(`   ${st(r.before)} -> ${st(r.after)}`); };
-  await go("right thumb down and held 0.6 s", 2, () => h.tap(0.78, 0.85, 600));
+  const go = async (name: string, want: number | null, f: () => Promise<void>, ms = 400) => { const r = await h.try(name, want, f, ms); h.note(`   sent ${r.events.slice(0, 8).map((e: any) => [e.t, e.a, e.b, e.c, e.d].join("/")).join(" ")}; ${st(r.before)} -> ${st(r.after)}`); };
+  await go("right thumb down and held 0.6 s", null, () => h.tap(0.78, 0.85, 600));
   await go("left thumb slides 40 px right, held, lifted", null, async () => { await h.drag([[0.2, 0.85], [0.3, 0.85]], 120, true); await h.wait(200); await h.up(); });
   await go("flick left on the right half (roll), 60 px in 80 ms", null, () => h.drag([[0.85, 0.85], [0.7, 0.85]], 80), 1100);
   await go("flick up (flip)", null, () => h.drag([[0.8, 0.88], [0.8, 0.8]], 80), 1300);

@@ -8,4 +8,6 @@ export default async (h: Hand) => {
   await h.try("hold 1.1 s and lift: the heavy blast", null, () => h.tap(0.7, 0.85, 1100));
   await h.try("lift and touch again at once (60 ms)", null, async () => { await h.tap(0.5, 0.85, 200); await h.wait(60); await h.tap(0.5, 0.85, 200); });
   await h.try("to the edge", null, () => h.drag([[0.5, 0.85], [0.99, 0.85]], 200)); await where(0.99);
+  await h.try("a drag begun in the middle of the screen (60% down)", null, () => h.drag([[0.3, 0.6], [0.6, 0.6]], 300)); await where(0.6);
+  await h.try("a drag begun 72% down", null, () => h.drag([[0.3, 0.72], [0.2, 0.72]], 300)); await where(0.2);
 };

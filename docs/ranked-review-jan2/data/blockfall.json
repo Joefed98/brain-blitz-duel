@@ -1109,13 +1109,16 @@
  },
  "hands": [
   "a tap turns the piece: 1 recorded (wanted 1), first 10 ticks after the finger; k2 a1 b0",
-  "drag two columns right: 2 recorded (wanted 2), first 35 ticks after the finger; k1 a1 b0 | k1 a1 b0",
-  "a quick dab (25 ms): 1 recorded (wanted 1), first 7 ticks after the finger; k2 a1 b0",
+  "drag two columns right: 2 recorded (wanted 2), first 32 ticks after the finger; k1 a1 b0 | k1 a1 b0",
+  "a quick dab (25 ms): 1 recorded (wanted 1), first 6 ticks after the finger; k2 a1 b0",
   "two taps in quick succession: 2 recorded (wanted 2), first 7 ticks after the finger; k2 a1 b0 | k2 a1 b0",
   "a tap that slips 11 px: 0 recorded (wanted 1, DIFFERENT)",
-  "flick down to drop: 2 recorded, first 4 ticks after the finger; k6 a1 b0 | k6 a0 b0",
-  "a crooked flick down (35 degrees off): 2 recorded, first 8 ticks after the finger; k6 a1 b0 | k6 a0 b0",
+  "flick down to drop: 3 recorded, first 5 ticks after the finger; k6 a1 b0 | k3 a0 b0 | k6 a0 b0",
+  "a soft flick down (150 px, about 0.2 s): 2 recorded, first 6 ticks after the finger; k6 a1 b0 | k6 a0 b0",
+  "a crooked flick down (36 degrees off): 3 recorded, first 5 ticks after the finger; k1 a1 b0 | k1 a1 b0 | k1 a1 b0",
   "one stroke: three columns left, then flick down 100 px: 3 recorded, first 13 ticks after the finger; k1 a-1 b0 | k1 a-1 b0 | k1 a-1 b0",
-  "drag slowly down: the soft drop on, then off: 4 recorded (wanted 2, DIFFERENT), first 23 ticks after the finger; k6 a1 b0 | k6 a0 b0 | k6 a1 b0"
+  "a tap that slips 8 px: 1 recorded (wanted 1), first 20 ticks after the finger; k2 a1 b0",
+  "a tap that slips 9 px: 1 recorded (wanted 1), first 19 ticks after the finger; k2 a1 b0",
+  "drag slowly down: the soft drop on, then off: 4 recorded (wanted 2, DIFFERENT), first 22 ticks after the finger; k6 a1 b0 | k6 a0 b0 | k6 a1 b0"
  ]
 }

@@ -18,7 +18,7 @@ An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` 
 
 **5. Two of the repo's own test players are out of date.** The scripted players for Pipeline and Safe Cracker in `scripts/puzzle-fairness` don't know the current rules and score 0 on every deal, so the fairness figures for those two games have meant nothing since the rules changed.
 
-**Still to come:** blockfall, pinball, snake, wavefront, curling, downhill, slipstream, puckrush, racing, freecell, tripeaks, vertigo, swerve, storm, divide, matchup, bubble, circuit.
+**Still to come:** blockfall, downhill, slipstream, puckrush, racing, freecell, tripeaks, storm, divide, matchup, bubble, circuit.
 
 ## Every game, worst first
 
@@ -35,26 +35,32 @@ An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` 
 | 9 | [Ballpark](#ballpark) | **5** | 5 | 7 | 7 | 6 | 6 | Needs a design change | Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler. |
 | 10 | [Orbit](#orbit) | **5** | 6 | 5 | 7 | 8 | 6 | Needs a design change | Make the charge a choice you can see: show how far this launch will carry, and make passing planets the way a good player wins, not only a master. |
 | 11 | [Colour Flood](#colour-flood) | **5** | 6 | 4 | 7 | 8 | 8 | Needs a design change | Make greed cost something. The two floods should be rivals for the board, not partners in it. |
-| 12 | [Moon Climb](#moon-climb) | **5** | 6 | 4 | 8 | 8 | 7 | Needs a design change | Make the second jump something you earn, and let him spring off the swords instead of only dodging them. |
-| 13 | [Matchmaker](#matchmaker) | **5** | 5 | 7 | 9 | 7 | 6 | Needs a design change | Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them. |
-| 14 | [Tessellate](#tessellate) | **6** | 6 | 7 | 6 | 6 | 6 | Needs tuning only | Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps. |
-| 15 | [Grappler](#grappler) | **6** | 6 | 7 | 7 | 8 | 6 | Needs a design change | Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel. |
-| 16 | [Common Ground](#common-ground) | **6** | 7 | 6 | 9 | 7 | 6 | Needs a design change | Use both thumbs: press the shared picture on both cards together and the two discs slam into one. |
-| 17 | [Rally](#rally) | **6** | 6 | 7 | 6 | 9 | 7 | Needs tuning only | Show where the gold ball will go as you slide under it, and pay less for plain returns, so that aiming is both possible and the point. |
-| 18 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
-| 19 | [Crowns](#crowns) | **6** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight. |
-| 20 | [Cue Ball](#cue-ball) | **6** | 7 | 8 | 6 | 8 | 7 | Needs a design change | Make the next ball the game: pay a run of called leaves, lit on the cloth before you shoot, in place of the Position points that a beginner already gets on nine pots in ten. |
-| 21 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
-| 22 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
-| 23 | [Exact](#exact) | **6** | 6 | 8 | 8 | 8 | 7 | Needs tuning only | Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play. |
-| 24 | [Hover](#hover) | **7** | 7 | 8 | 5 | 8 | 7 | Needs tuning only | Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert. |
-| 25 | [Bonk](#bonk) | **7** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them. |
-| 26 | [Pipeline](#pipeline) | **7** | 7 | 7 | 7 | 8 | 7 | Needs tuning only | Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment. |
-| 27 | [Counterweight](#counterweight) | **7** | 7 | 8 | 7 | 8 | 7 | Needs tuning only | Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights. |
-| 28 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
-| 29 | [Breaker](#breaker) | **7** | 7 | 8 | 7 | 8 | 8 | Needs tuning only | Say "stand still to charge" on the first ball and let the player see the charge fill, then cut the dead wait for the last three bricks. |
-| 30 | [Gridlock](#gridlock) | **7** | 7 | 8 | 8 | 8 | 8 | Needs tuning only | When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together. |
-| 31 | [One Match](#one-match) | **8** | 8 | 7 | 8 | 9 | 8 | Needs tuning only | Let the player see the chain before striking on Easy, and make the last bomb of a full chain go off in slow motion. |
+| 12 | [Curl Champ](#curl-champ) | **5** | 5 | 5 | 8 | 8 | 7 | Needs a design change | Stop handing over the answer. Start the ghost somewhere wrong, and make each of the four stones a different named shot that needs its own line and its own weight. |
+| 13 | [Moon Climb](#moon-climb) | **5** | 6 | 4 | 8 | 8 | 7 | Needs a design change | Make the second jump something you earn, and let him spring off the swords instead of only dodging them. |
+| 14 | [Matchmaker](#matchmaker) | **5** | 5 | 7 | 9 | 7 | 6 | Needs a design change | Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them. |
+| 15 | [Pinball](#pinball) | **6** | 6 | 5 | 5 | 8 | 7 | Needs a design change | Give it one plan: the table calls a shot, lights it, and each call you make in a row is worth more, with a new order of calls every deal. |
+| 16 | [Tessellate](#tessellate) | **6** | 6 | 7 | 6 | 6 | 6 | Needs tuning only | Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps. |
+| 17 | [Swerve](#swerve) | **6** | 6 | 8 | 4 | 8 | 6 | Needs tuning only | Thin the rocks and light the way through: the next two gates always in sight, and the gap ahead brighter than the stone. |
+| 18 | [Grappler](#grappler) | **6** | 6 | 7 | 7 | 8 | 6 | Needs a design change | Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel. |
+| 19 | [Common Ground](#common-ground) | **6** | 7 | 6 | 9 | 7 | 6 | Needs a design change | Use both thumbs: press the shared picture on both cards together and the two discs slam into one. |
+| 20 | [Rally](#rally) | **6** | 6 | 7 | 6 | 9 | 7 | Needs tuning only | Show where the gold ball will go as you slide under it, and pay less for plain returns, so that aiming is both possible and the point. |
+| 21 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
+| 22 | [Crowns](#crowns) | **6** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight. |
+| 23 | [Cue Ball](#cue-ball) | **6** | 7 | 8 | 6 | 8 | 7 | Needs a design change | Make the next ball the game: pay a run of called leaves, lit on the cloth before you shoot, in place of the Position points that a beginner already gets on nine pots in ten. |
+| 24 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
+| 25 | [Wavefront](#wavefront) | **6** | 7 | 5 | 8 | 8 | 8 | Needs a design change | Pay for the clever kill, not for every kill: points for a wing brought down through its leader, and far more for speed. |
+| 26 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
+| 27 | [Exact](#exact) | **6** | 6 | 8 | 8 | 8 | 7 | Needs tuning only | Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play. |
+| 28 | [Hover](#hover) | **7** | 7 | 8 | 5 | 8 | 7 | Needs tuning only | Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert. |
+| 29 | [Meteor](#meteor) | **7** | 7 | 9 | 6 | 6 | 7 | Needs tuning only | Make the star twice as loud and the sky half as loud, and show the skim's prize on the first rock. |
+| 30 | [Bonk](#bonk) | **7** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them. |
+| 31 | [Pipeline](#pipeline) | **7** | 7 | 7 | 7 | 8 | 7 | Needs tuning only | Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment. |
+| 32 | [Counterweight](#counterweight) | **7** | 7 | 8 | 7 | 8 | 7 | Needs tuning only | Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights. |
+| 33 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
+| 34 | [Breaker](#breaker) | **7** | 7 | 8 | 7 | 8 | 8 | Needs tuning only | Say "stand still to charge" on the first ball and let the player see the charge fill, then cut the dead wait for the last three bricks. |
+| 35 | [Gridlock](#gridlock) | **7** | 7 | 8 | 8 | 8 | 8 | Needs tuning only | When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together. |
+| 36 | [Vertigo](#vertigo) | **7** | 8 | 7 | 8 | 9 | 7 | Needs tuning only | Put three over-the-edge slabs in every course instead of one, teach the first, and make the four levels differ. |
+| 37 | [One Match](#one-match) | **8** | 8 | 7 | 8 | 9 | 8 | Needs tuning only | Let the player see the chain before striking on Easy, and make the last bomb of a full chain go off in slow motion. |
 
 ## A page a game
 
@@ -102,7 +108,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** First the repair: 15 points a mine with no floor, and the board frozen for 3 seconds while the blast rolls out. By my sum the tapper on Normal would fall from 180 to 0. Then give it a signature. I would prototype **the chain**: each square proved safe and opened within 3 seconds of the last builds a fuse that burns across the top, and a mine snaps it. Long chains pay. That rewards seeing the next three squares before tapping the first, which is exactly what masters do and beginners don't know.
 
-**How this was measured.** 20 deals a level. The computer players read only what a player can see: the repo's own board-reading bot at weak, good and near-perfect. The tapper knows nothing at all. Every run was replayed and scored by the server code. Also played in the browser at 390x844 on Normal, by real touches, where a careful round finished on 194 with no faults seen.
+**How this was measured.** 20 deals a level. The computer players read only what a player can see: the repo's own board-reading bot at weak, good and near-perfect. The tapper knows nothing at all. Every run was replayed and scored by the server code. Also played in the browser at 390x844 on all four levels, by real touches; a careful Normal round finished on 194, with no faults seen.
 
 ### Safe Cracker
 
@@ -149,7 +155,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** First the tuning: an extra key costs 15 points, one key fewer on every level, and full speed points at 20 seconds on Normal. Then prototype **the listening dial**. One large dial in the middle of the screen, turned by the thumb. Each clue is a feeler you push in, and as you turn, the dial ticks: a dull tick where a number breaks an opened clue, a bright one where it fits them all. With few clues many numbers ring bright; with the right clue only one does. So a good choice of clue is something you hear and feel, sums help but are not the whole of it, and the last bolt sliding back is the moment. Name the dials by letters, A to F, whatever else is done.
 
-**How this was measured.** 20 deals a level, graded by the server code, with computer players I wrote for the current rules (the repo's own player for this game never opens a clue and scores 0). To work out a dial takes them 11, 4.5 or 2.2 seconds. Those times are my guess and a real beginner may be much slower, so trust the comparison between careful and careless keys more than the totals. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 20 deals a level, graded by the server code, with computer players I wrote for the current rules (the repo's own player for this game never opens a clue and scores 0). To work out a dial takes them 11, 4.5 or 2.2 seconds. Those times are my guess and a real beginner may be much slower, so trust the comparison between careful and careless keys more than the totals. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Box Six
 
@@ -197,7 +203,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) **Cage locks.** When a cage is full and right with every line it touches, it locks with a click, turns to brass and its total lights up. Four locked cages in a row without an error open a fifth for free. So a player can hunt for the run. 2) Fill the cages with soft colour instead of outlining them: five tints, no lines. 3) Keep the digit chosen so that several squares take one tap each. 4) Give more starting digits on Normal (five or six, not three) so that a good player finishes two times in three. If that is too much work for a game with no idea of its own, leave it to practice and the Daily, where a slow puzzle belongs.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Mosaic
 
@@ -246,7 +252,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) At least 150 pictures a level (your own design note of 22 December asks for it). Until then it should not be ranked: knowing the picture beats solving it. 2) The reveal: the finished tiles flip one after another into full colour and the thing moves. A fish swims off. That is the moment people would show a friend. 3) Our own twist to prototype, **guess the picture**: three small names appear when half the tiles are in. Name it right early and the rest fill themselves for the points left; name it wrong and you lose ten seconds. That turns a slow finish into a nervy choice. 4) Fill the width on Normal.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Shikaku
 
@@ -293,7 +299,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Keep every rule and every board, and turn it into **land**. The grid is bare earth; a number is a plot for sale. A box the right size grows over at once with a soft rise and a sound that depends on its size: wheat, orchard, pond, tiled roof. A wrong size stays as bare string on pegs. The size under the finger is shown in a bubble above it (6 of 8). The last plot closes the hedges and the lamps come on. Give it an English name to match, such as Plots. That is art and sound, but I have put it under design because it needs a mock-up and your eye first.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Regions
 
@@ -341,7 +347,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Prototype **linked lands**: each badged pair is joined by a thread of light across the board from the start. When you finish one group the light runs down the thread and the partner's square fills with the same number, in gold, with a sound. So each link becomes a prize you aim for, and a good player opens with the group that pays twice. Keep the squares square. Bring Hard down to 7 by 8 with three links. Put a tiny worked example (3 3 3 in a gold line) above the number keys for the first round anyone plays.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Trio
 
@@ -388,7 +394,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) With two cards chosen, draw the missing third as a faint ghost at the side (on Easy and Normal). That turns an abstract rule into "find this card" and teaches the master's method in one round. 2) When a trio is right, its four features light in turn, same or different, with four notes. 3) Make "all four different" the prize: worth two towards the count, with its own fanfare. That is a real choice, easy trio now or the rare one, and it is ours. Test the deck order before it stays in Ranked.
 
-**How this was measured.** 20 deals a level with the repo's Trio computer players (a trio every 14, 6.5 or 3.8 seconds with 25, 6 or 1 slips in 100), graded by the server code. They are told where the trios are. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 20 deals a level with the repo's Trio computer players (a trio every 14, 6.5 or 3.8 seconds with 25, 6 or 1 slips in 100), graded by the server code. They are told where the trios are. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Labyrinth
 
@@ -436,7 +442,7 @@ Middle score of 12 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Prototype **the clockwork maze**: a maze of about half as many squares, twice as wide (marble 28 px), with six to eight gates, all swinging on one beat you can hear and see in the whole hedge. Run with the beat and every gate opens in front of you; lose it and you wait. Lift the view so that the finger sits below the marble. Now there is something to learn (the beat), something to choose (two routes, each right on a different beat) and a moment (five gates in a row without stopping). Bring the keys down from Hard to Normal, one key only.
 
-**How this was measured.** 12 deals a level with the repo's computer players, graded by the server code: the good and master players know the route and pay for it in reading time. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 12 deals a level with the repo's computer players, graded by the server code: the good and master players know the route and pay for it in reading time. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard.
 
 ### Ballpark
 
@@ -485,7 +491,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) Let go to place, no button. The true point flashes, the gap is drawn and measured, and it closes with a sound pitched by how near it was. 2) Three within 2 per cent in a row and the ruler glows: the next one counts for more. 3) Drop the ten lines from Normal and keep the ends and the player's own marks, so that the landmark idea becomes the game. Prototype number 1 alone first: it may be enough to lift the whole game.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, to the second question: the scripted hand stopped at the naming turn and was then repaired.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard, to the second question: the scripted hand stopped at the naming turn and was then repaired.
 
 ### Orbit
 
@@ -585,7 +591,58 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** First the cheap repair: the greedy rule uses about 3 taps over par on Normal and 4 or 5 on Hard and Expert, and six are allowed. Allow three, and make each tap over par cost 10 points. By my count the rule would then fail on about two thirds of Hard and Expert boards and a third of Normal ones, and lose about 20 points on the rest. Then prototype a real reason to plan, **the rising tide**: a third flood, black, creeps in from the sides every second tap, and swallows any small pieces you leave behind. Now the big piece is often the wrong one, because the little ones are about to be lost, and the last squares saved are a race. It also gives the round a danger, which it has never had.
 
-**How this was measured.** 24 deals a level, graded by the server code. The beginner, good and master players come from the repo's puzzle kit and follow the best known answer at human pace; the two "takes most" rules are mine and see only the board. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, graded by the server code. The beginner, good and master players come from the repo's puzzle kit and follow the best known answer at human pace; the two "takes most" rules are mine and see only the board. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
+
+### Curl Champ
+
+<img src="pics/curling.jpg" width="260" alt="Curl Champ in play at 390 by 844">
+
+**The broom is a real idea and it looks the part, but the game does the other half for you. It aims the stone and sets the weight, so the best plan for most people is not to aim at all.**
+
+Fun **5** · Skill **5** · Clarity **8** · Look **8** · Feel **7** · Overall **5**
+
+*Dealt now:* curlRev 9 (22 Dec rules, 30 Dec drawing)  
+*Signature:* Hold the broom through the frost to keep your stone alive.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 153 (124–176) | 33 (20–60) | 1 (1–15) | 1 (1–1) |
+| Good | 191 (187–193) | 155 (118–165) | 93 (80–99) | 46 (28–56) |
+| Master | 196 (194–199) | 195 (192–196) | 189 (169–193) | 166 (160–182) |
+| Rule: never aim: push to the mark, hold in the frost (a good hand) | 151 (139–169) | 116 (74–124) | 42 (31–66) | 33 (11–54) |
+| Rule: never aim: push, then hold until the ring reaches the button (a good hand) | 187 (164–192) | 145 (120–151) | 130 (104–137) | 108 (93–135) |
+| Rule: never aim, and never sweep | 95 (83–109) | 3 (1–5) | 1 (1–1) | 1 (1–1) |
+| Rule: never aim, hold the broom down the whole way | 16 (1–46) | 6 (1–27) | 17 (1–44) | 20 (1–38) |
+| Rule: a perfect hand that only ever aims at the button | 155 (154–174) | 154 (154–154) | 154 (133–154) | 151 (123–154) |
+| Rule: do what the line at the top says (a good hand) | 169 (149–178) | 122 (99–142) | 63 (44–78) | 34 (24–43) |
+
+Middle score of 20 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Yes, the clearest of my eight. A lit target, a dotted line to it, a glowing stone, and a panel that says "Stop inside the lit red. Drag to aim, push up to throw". It then tells you when the stone is short and when to sweep.
+
+**2. Signature.** Sweeping is the right one. The stone runs over white bands of frost that kill its speed, you hold to sweep them away, and a ring slides back to show where it will now stop. Nothing else here is like it. Everything before the sweep is filled in for you.
+
+**3. Does skill pay?** On paper, yes: Normal medians are beginner 33, good 155, master 195. But look at what the skill is. With the same good hands, never touching the aim and holding the broom until the ring reaches the button scored 145. Aiming was worth 10 points. What the beginner does not know is one thing, when to let go of the broom, and after that the game is nearly learned.
+
+**4. By heart, or by one rule?** By one rule, close to. "Push to the mark, never aim, sweep till the ring is on the button" scored 187 on Easy against the good player's 191, 145 against 155 on Normal, and **130 against 93 on Hard**, where it is better than trying to aim. A perfect hand that only ever throws at the button gets 154. A run learned on one rink and repeated on another scored 175 on Easy and 80 on Normal. The cause is in the throw: the right push is always the same 150 px, with a tick when you reach it and 7 px of forgiveness either side, and the ghost starts on the button.
+
+**5. Levels.** They step, and steeply: good 191, 155, 93, 46; beginner 153, 33, 1, 1. Easy to Normal is a cliff for a newcomer. The extra difficulty is more frost and less help drawn, not a harder decision, which is why the no-aim rule gains on the player as the levels rise.
+
+**6. Controls.** Exact. With real touches on the running game, a 20 px push let go threw nothing, moving the aim threw nothing, a push to the mark threw once at the right weight, and a flick as short as 0.15 seconds threw the same weight as a careful push. Holding the broom and two quick dabs were all recorded as meant. It is too kind, though: the careful push, the flick and a push 40 px crooked all gave the identical throw.
+
+**7. Reads at a glance?** Yes. The stones are small at the far end (about 20 px) but the plan view in the corner repeats them larger. One real oddity: the gold dotted path does not start at the stone. Its first dot is about 50 px to the left of it, so the line you are following seems to belong to another stone (see the picture).
+
+**8. Premium?** Yes. Clean ice, a full crowd, a real thrower in a proper slide, a camera that follows the stone down. The frost is the weak part: close to, it breaks into flat blue squares. The stands take up a strip at the top with their heads cut off. The finish is a treat: a big granite stone slides in, settles, and has your score on it.
+
+**9. Faults.** The path that misses its stone, above. The warning "This way it hits a stone: aim round it" appears over the first aim the game itself offers you, from the second stone on (on Expert, from the first), which reads as if you had done something wrong. Smallest text 14 px in play.
+
+**10. Exciting?** Each stone has a good few seconds: short, sweep, is it there, yes. But four stones all ask for the same thing, and a good stone pays 50 whether it is the first or the last. Real curling is about the last stone. Here it is just the fourth.
+
+**What is wrong.** It took the two hardest parts of curling, weight and line, and solved them for the player. What is left is a good timing game played four times.
+
+**The smallest change that would make it great.** Prototype four called shots on one end, each with its own push and its own worth: a draw (stop in the lit red, 30 points), a guard (stop short, in front of your own stone, 40), a take-out (hit the red stone hard enough to clear it, 50), and the last stone for everything (80), with the reds left on the ice by what you did before. Put the ghost at the far side of the house at the start of each stone so that a line must be chosen, and let the weight mark move with the shot: 90 px for the guard, 150 for the draw, 220 for the take-out. Keep the broom exactly as it is. The test is simple: never aiming should fall from 145 to under 60. Until then, two quick repairs: start the dotted path at the stone, and only warn about a stone in the way after the player has moved the aim.
+
+**How this was measured.** 20 rinks a level, graded by the server code; 88 of 300 deals are different on Normal. The players are this review's own: the beginner aims 12 cm out and is late off the broom, the master 2 cm. A whole round and its finish were watched in the browser with the clock slowed. Not known: how the 150 px push feels to a real thumb, or whether people sweep as evenly as the good computer player.
 
 ### Moon Climb
 
@@ -683,7 +740,58 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Prototype **the drop**: a matched pair flies off and the cards above each gap fall one place. Now every match changes what you know, and the order of matching is a choice: take the top rows first and little moves, or chase the sure pair low down and pay for it. Show the fall clearly and slowly (a third of a second) so that the eye can carry the map. Keep par as the fewest turns. If it proves too cruel on Normal, drop only whole rows. It changes the December decision that cards stay put, so it needs your yes.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard.
+
+### Pinball
+
+<img src="pics/pinball.jpg" width="260" alt="Pinball in play at 390 by 844">
+
+**A beautiful table that plays like a real one, and asks so much at once that flapping both flippers does nearly as well as thinking. Every Ranked game of it is the same table.**
+
+Fun **6** · Skill **5** · Clarity **5** · Look **8** · Feel **7** · Overall **6**
+
+*Dealt now:* pinRev 13 (in the batch, no open rebuild)  
+*Signature:* none of its own. The called ramp (the thumb you launch with names the ramp to hit) is an idea nobody will notice.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 105 (63–136) | 92 (63–104) | 61 (29–85) | 54 (22–66) |
+| Good | 140 (132–154) | 115 (110–121) | 135 (106–154) | 41 (32–63) |
+| Master | 170 (160–180) | 140 (126–166) | 170 (145–170) | 143 (130–145) |
+| Rule: one learned run, exact | 160 (160–175) | 94 (94–109) | 144 (144–159) | 140 (140–140) |
+| Rule: one learned run, hands 1 tick out | 31 (24–35) | 23 (18–28) | 26 (20–34) | 13 (10–14) |
+| Rule: both flippers, drumming all the time | 85 (80–85) | 44 (39–44) | 38 (38–38) | 12 (12–17) |
+| Rule: hold both flippers up | 8 (8–8) | 8 (8–8) | 6 (6–6) | 7 (7–12) |
+| Rule: flip both as a ball comes near, 3 ticks out | 100 (85–105) | 100 (74–122) | 86 (60–100) | 30 (19–71) |
+| Rule: flip both the instant a ball is near | 109 (104–109) | 48 (48–53) | 66 (66–66) | 150 (145–150) |
+
+Middle score of 16 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** The flippers, yes; the goals, no. "Pull down to launch, hold to flip" works. "Light every goal on the table" points at eight icons about 20 px wide (a house, a face, M, J, an arrow, V, dice, a diamond) with no words. The intro's score list reads General 40, Called 30, Combinations 30, Other 100. Half the score is called "Other". My guess after ten seconds was: hit things.
+
+**2. Signature.** None a player could name. Launching with the left or right thumb names a ramp, and making it pays 10. It is buried under locks, letters, drop targets, skill shots, multiball and jackpots. It is good pinball; it could be any pinball.
+
+**3. Does skill pay?** Some, with a lot of luck in it. On Normal the beginner scored 92, the good player 115, the master 140 (medians), and the ranges overlap heavily: one beginner reached 164, one good player got 43. What the beginner does not know is that the plunger's length picks the top lane and that a flip a few hundredths later sends the ball to a different ramp.
+
+**4. By heart, or by one rule?** Close to one rule. "Flip both as a ball comes near", with human timing, scored 100 on Normal against the good player's 115, and 100 against 140 on Easy. Also, the table is the same in every deal: the seed changes only which top lane flashes. A master's exact presses, saved from one deal and repeated on others, scored 100 to 150. A person cannot do that (one sixtieth of a second out and it falls to 23), but a regular will have seen everything by the fifth game.
+
+**5. Levels.** Rough. Good: 140, 115, 135, 41 from Easy to Expert. Master: 170, 140, 170, 143. Hard plays easier than Normal, and Expert falls off a cliff because the flippers are short and the good player's game ends at 50 seconds.
+
+**6. Controls.** Very good. Seven gestures, including both flippers together, one held while the other joins, and a 0.03 s dab, all came through 3 to 4 ticks after the finger. One trap: a tap on the waiting ball does nothing at all, and the ball will wait for the full 90 seconds. In the untouched round the score was still 0 at the end.
+
+**7. Reads at a glance?** The ball does: bright chrome with a blue tail. The rest is small print. Text down to 11 px in the intro. The spinner lane, drop target dots and goal icons are too small to read while a ball is moving, which is always.
+
+**8. Premium?** Yes. Neon tubes with real gloss, gold flippers with metal pivots, a deep purple cabinet with rays, a ramp ride you can follow with your eye. Better looking than most phone pinball.
+
+**9. Faults.** The finish board covers the table from ramps to slingshots. The goal icons light in two colours (green part way, gold done) with no key. Nothing stuck or flickered in six pictures of a round.
+
+**10. Exciting?** Multiball is, when it comes, and a good player started it about once a round. Otherwise the curve is flat: in the round I watched, 108 points at 70 seconds and 110 at the end. The last twenty seconds are the same as the first twenty.
+
+**What is wrong.** Eight goals worth similar amounts means no goal. The player never has a next shot in mind, so timing a flip has no reason, and a flapper does nearly as well.
+
+**The smallest change that would make it great.** "Call the shot." Always one lit target, big, with a beam down the table to the flippers: left ramp, right ramp, drop targets, spinner or jackpot, in an order dealt by the seed. Holding a flipper up cradles the ball, and while it is cradled the table slows a little and the line of the shot sweeps along the flipper. Hit the call and the next is worth more: 10, 14, 18, up to 30; miss three times and it drops back. Everything else becomes small change, 40 points at most. That gives every deal its own puzzle, gives the flip a purpose and makes flapping worth about 50. Prototype the cradle and the sweeping line first, with three targets only.
+
+**How this was measured.** 16 deals a level, scored by the server code. The computer players look ahead in the real physics with blurred eyes and late hands; they are mine, and the repo's own best ones reached higher on an older version, so treat the master's 140 as a low figure. Real touches at 390x844 on Normal. Not known: whether the flippers feel quick on a phone, which is most of what pinball is.
 
 ### Tessellate
 
@@ -731,7 +839,55 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) Draw studs and sockets at twice the size, as a knob and a notch you can see from arm's length. 2) When matching edges come within a square of each other they pull together and lock with a clack and a pulse of light through both pieces. 3) Turn a piece by tapping it in the tray at once, with no first tap to choose it. 4) Two tones of one colour for the pieces, and the strong colours only for the joins. Then bring the clock on Hard and Expert down by ten seconds.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard.
+
+### Swerve
+
+<img src="pics/swerve.jpg" width="260" alt="Swerve in play at 390 by 844">
+
+**A real flying game with a real trick in it, hidden behind a wall of rocks where you can't see which way to go.**
+
+Fun **6** · Skill **8** · Clarity **4** · Look **8** · Feel **6** · Overall **6**
+
+*Dealt now:* swerveRev 6 (rebuilt 31 Dec, PR 1070, in the batch)  
+*Signature:* flip and burn: lift off the engine, swing the nose while you drift, press, and the whole flight is thrown round.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner |  | 107 (93–112) |  | 118 (105–119) |
+| Good |  | 143 (135–143) |  | 168 (165–175) |
+| Master |  | 171 (170–188) |  | 183 (174–186) |
+| Rule: engine on, just point at the next ring, no tricks |  | 94 (90–95) |  | 102 (91–110) |
+| Rule: the good player who never burns |  | 138 (122–142) |  | 137 (128–156) |
+| Rule: engine held, no steering |  | 75 (46–82) |  | 32 (25–34) |
+
+Middle score of 6 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** No. You see a ship, a cloud of boulders, and two circles marked Nose and Engine. The ship drifts forward by itself. What you are flying to is not on the screen at the start, and with no touch the ship noses into a boulder by ten seconds. The intro names the two thumbs. It doesn't mention the three flicks (roll, flip, boost).
+
+**2. Signature.** Yes, and a good one. The flip and burn is how ships really turn in space, and no phone race I know of is built on it. The trouble is that on Normal a good player can leave it out: the same computer player who never burns scores 138, against 143 with it. On Expert it is worth 30 points.
+
+**3. Does skill pay?** Yes. Normal: beginner 107 (70 % of the way, 11 hits), good 143, master 171 and always home. What a beginner does not know: cut the engine before a turn, not in it; pass close to rock to fill the boost; roll when it is tight.
+
+**4. By heart, or by one rule?** No. "Engine on, point at the next ring, no tricks" scores 94, below the beginner. A memorised run scores 36. But pressing the engine and never steering still earns 75, as the course pays by distance and a crash only costs time.
+
+**5. Levels.** They don't step. On Expert the beginner scored 118 and the good player 168, both **higher** than on Normal (107 and 143). The rebuild's own table shows the same: good player home on 15 of 20 on Normal and 18 of 20 on Expert. Each course is chosen so that everyone takes about the same time at any level.
+
+**6. Controls.** The nose follows the left thumb in small steps and the engine lit every time. The flicks could not be judged by touch: the slowed test browser is too slow to make one. From the code, a flick must go 26 px in 0.13 s and be within about 35 degrees of straight. A crooked or lazy one does nothing and says nothing. Three flicks, a hold and a stick is the most any of these ten games asks of two thumbs.
+
+**7. Reads at a glance?** No, and this is the real problem. In the first 25 seconds of the round watched, rock fills most of the picture in every frame. Near and far boulders look alike, and the ship sits in the middle of the view and hides what it is about to hit. The gate you want is four thin gold corners, drawn over tan rock (see the picture). Later, in open space, there is often no gate in sight at all, only a small gold arrow at the edge.
+
+**8. Premium?** Yes. Big, cracked, glowing stone, a fine orange ship, engine glare, wing trails, and a camera that never jerks.
+
+**9. Faults.** The ringed planets are drawn on top of the rocks in front of them: in the picture, planet rings lie across the near boulder on the right, and two seconds in a whole planet shows inside a rock. The cause is at src/lib/three/games/swerverace3d.ts:446: the planet is see-through and drawn without a depth test, so it comes after the solid rocks. The score badge covers the ship at the end. Rock shading shows wavy bands close up.
+
+**10. Exciting?** The speed is there, and a flip through a gap would be a fine moment. But a hit stops you dead for half a second or more, eight times a run for a good player, and that breaks the thrill just as it builds. The last ten seconds are the same as the rest.
+
+**What is wrong.** You can't take a line through something you can't read. The skill is real, but it is spent on guessing where the hole is, not on flying it well.
+
+**The smallest change that would make it great.** 1) Cut the rocks near the racing line by about a third, and never let one cover the next gate. 2) Make gates solid glowing rings, the next one bright and the one after it dim, joined by a faint ribbon. 3) Darken and blur rock that is far off, so near rock stands out. 4) Draw the ship a third lower and a fifth smaller. 5) Make a hit spin you and take half the speed, and stop you only on a square one. 6) Draw a ghost of the nose line while drifting, to show where the burn will throw you: the trick then teaches itself. 7) Choose Hard and Expert courses for later finishes. 8) Fix the planets.
+
+**How this was measured.** Six dealt courses each on Normal and Expert for the table (its computer players are very slow), then 54 more single runs (good 32, beginner 14, master 8) to check who gets home. The rebuild's report was read and checked. Master home every time and beginner never home both hold. Its good player got home on 10 of 19 dealt Normal courses here, where the report says 15 of 20. A whole round of the good player watched in Chrome at 390x844 with the clock slowed five times, because the test machine has no graphics chip. Not known: frame rate, flicks and feel on a phone.
 
 ### Grappler
 
@@ -828,7 +984,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Prototype **the clap**: the player must touch the shared picture on both cards, one thumb on each, within a third of a second. The discs rush together at that picture, ring, and spring apart with the next one. It can't be guessed from one card, it uses the whole phone, and it looks and sounds like nothing else on the list. Show a ring of 22 beads round the edge filling up, and let three claps inside two seconds each light the ring. Keep the single tap for players who have only one hand free, at the same score.
 
-**How this was measured.** 20 deals a level, three computer players I wrote, graded by the server code. Finding the picture is a search whose time grows with the pictures on a card, at speeds I estimated, with slips. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 20 deals a level, three computer players I wrote, graded by the server code. Finding the picture is a search whose time grows with the pictures on a card, at speeds I estimated, with slips. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard.
 
 ### Rally
 
@@ -924,7 +1080,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Make the double the signature. Both tiles land with one heavier sound and a spark between them, a chain counter shows doubles in a row, and a double costs no swap. Lower the spare swaps to match, so a good player has to look for them. Then use the app's own colours: mint for right, gold for "belongs in this word".
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard.
 
 ### Crowns
 
@@ -970,7 +1126,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) **The decree**: placing a crown sweeps a shade along its row and column and over its neighbours, for right or wrong alike, so that the chain reaction is seen and the tapping of crosses goes away. That halves the handwork and is the signature: one crown, and half the board bows. 2) Shave the full-marks time on Normal from 40 to 28 seconds. 3) Expert: one crown a line on 10 by 10, or two a line with the clock at 180 seconds. 4) Grow the Expert bank.
 
-**How this was measured.** 20 deals a level, graded by the server code, with computer players I wrote. A crown takes 9, 4.2 or 2 seconds on a 7 by 7 board, longer on a wider one, plus time for each "what if" that the repo's own person-like solver needs on that board. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 20 deals a level, graded by the server code, with computer players I wrote. A crown takes 9, 4.2 or 2 seconds on a 7 by 7 board, longer on a wider one, plus time for each "what if" that the repo's own person-like solver needs on that board. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Cue Ball
 
@@ -1066,7 +1222,57 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Live up to the name. Deal the crossword from two wheels that share all letters but one. A gate at the top of the wheel shows the letter waiting to join. Pull it in and the wheel spins once, a letter leaves, and the words that need the new letter light up. Turn too soon and the words that need the old letter must wait for a turn back, which costs five seconds. A stuck player always has something to do, and the spin is the moment. Prototype that with the present deals first: remove one letter, keep the words that don't use it for the first wheel.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard.
+
+### Wavefront
+
+<img src="pics/wavefront.jpg" width="260" alt="Wavefront in play at 390 by 844">
+
+**A handsome Space Invaders with two good ideas that make no difference to the score. Once you can dodge you get 200, so the top is a row of ties.**
+
+Fun **7** · Skill **5** · Clarity **8** · Look **8** · Feel **8** · Overall **6**
+
+*Dealt now:* wavRev 19 (in the batch, no open rebuild)  
+*Signature:* Shoot the leader and its linked wing falls apart; hold for a second, lift, and a heavy blast also throws bolts back.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 99 (73–170) | 65 (42–72) | 43 (39–45) | 28 (17–37) |
+| Good | 200 (200–200) | 200 (200–200) | 200 (182–200) | 183 (118–200) |
+| Master | 200 (200–200) | 200 (200–200) | 200 (200–200) | 200 (176–200) |
+| Rule: an average player: 0.3 s, one bolt in eight late, 12 px out, no blast, no leaders | 125 (107–166) | 75 (67–111) | 75 (43–85) | 41 (20–58) |
+| Rule: sit still in the middle | 8 (7–10) | 9 (8–10) | 9 (8–10) | 8 (7–10) |
+| Rule: sweep side to side without looking | 69 (63–75) | 38 (25–42) | 34 (18–37) | 17 (15–18) |
+| Rule: good hands, never uses the heavy blast | 199 (197–200) | 198 (179–200) | 160 (128–182) | 92 (60–127) |
+| Rule: good hands, ignores the leaders | 200 (200–200) | 200 (200–200) | 200 (183–200) | 179 (121–187) |
+
+Middle score of 20 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Yes, instantly: ships above, you below, shooting by itself. Drag to move. Even a player who does nothing sees it. But the intro says only "Drag to move; firing is automatic". The hold-and-lift blast, which is half the game, is never mentioned. A ring fills round your ship while you hold, and it looks like a shield.
+
+**2. Signature.** Two, both good on paper. Gold leaders are tied by lines to their ships and give them a power (plates, no bolts, faster fire) until they die. And lifting the thumb fires a heavy blast that turns nearby bolts round. Turning a volley back into the fleet is the sort of thing people remember. The rest is Space Invaders and Galaga.
+
+**3. Does skill pay?** Only up to a point, and then it stops dead. On Normal the beginner scored 65, the good player 200 and the master 200. The good player hit the ceiling on 18 deals of 20, the master on all 20, with 30 seconds left. An average player in between (0.3 s to react, one bolt in eight missed) scored 75. So it is a cliff: you can dodge or you can't.
+
+**4. By heart, or by one rule?** Not by heart (38 on another deal) and sitting still scores 9. But on Normal, good hands that ignored the leaders scored 200, and good hands that never fired the heavy blast scored 198. Both signature ideas can be skipped at no cost at the level Ranked plays.
+
+**5. Levels.** They step for the weak and the good: beginner 99, 65, 43, 28; good 200, 200, 200, 183. Only Expert starts to separate good from master, and only there is the blast needed (92 without it against 183). Expert is closer to what Normal should ask of a good player.
+
+**6. Controls.** Exact. Ship under finger in every gesture, flicks and far touches included, and it stops at the wall. The cost of the blast is that you must lift, which means giving up steering for an instant; that is a fair price and a good one. Lifting after a full hold registers at once.
+
+**7. Reads at a glance?** Yes. Pink ships, red bolts, cyan for everything of yours, gold for leaders. Bolts are thin, about 6 px wide, but have a glow and a slow fall. The letter on a leader (O, A, V, F) is about 12 px and means nothing to anyone who has not read the rules.
+
+**8. Premium?** Very nearly. Crisp ships, a fat light-blue beam, a mothership that fills the top third, a sky that warms up as the waves pass. Early on it is a bare black screen with a few dots, and that is what a new player sees first.
+
+**9. Faults.** None found in play: nothing overlapped, nothing stuck. Smallest text 10 px, in the intro. The finish card covers the mothership's wreck, which is the one thing you would want to look at.
+
+**10. Exciting?** Yes, on the first few goes. Waves, a gunship, two more waves, then a mothership with a red wall of fire across the screen. The finish with the wreck tumbling past is earned. After that, a good player knows how it ends every time, a minute in.
+
+**What is wrong.** The score pays one thing, ships destroyed, and everyone who survives destroys them all. Nothing measures how well. In Ranked that means two good players will draw at 200 again and again.
+
+**The smallest change that would make it great.** Change what pays. Waves 90 (it is 150 now), wings 50, mothership and gunship 30, speed 30. A wing is paid when its leader dies while at least three of its ships still fly, and those ships then lose power, tumble and can be swept up by one blast: that is the picture people will remember. Speed counts from the second the mothership dies, full at 50 seconds instead of 70, so a master keeps gaining. And say "hold, then lift" in the intro with a picture of a volley being turned back. Prototype the tumbling wing first, on Normal: if going for the leader is not visibly the better choice, the numbers will not save it.
+
+**How this was measured.** 20 deals a level, scored by the server code. The computer players are built on the repo's own pilot for this game, with human delays, misses and aim added. They dodge better than people do, so a real good player will not reach 200 as often as 18 in 20; the order of the results, and that leaders and blast change nothing on Normal, should hold. Real touches at 390x844 on Normal.
 
 ### Ascend
 
@@ -1113,7 +1319,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Turn the slide into the thing you play. Let a row that is wholly gold lock and ring out. Let each row slide at its own beat, faster as the round goes on. Hide the faces of coins in a sliding row while it moves, so that you must have read it first. Then reading ahead beats tapping fast. Also charge a wrong tap 1.5 s on Easy so that sweeping stops paying.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard.
 
 ### Exact
 
@@ -1161,7 +1367,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Ring the factor. When a tile you make divides the target exactly, it glows the target's own green and the display hums. Two such tiles on the board and the display starts to shake; the last press fuses them with a flash. No rule or score changes, a beginner is taught what the master knows, and the last ten seconds have a build. Then ease Hard: full credit for the first target of two, whatever happens to the second.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Hover
 
@@ -1213,6 +1419,54 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **How this was measured.** 20 courses a level, graded by the server code. Good and master are the repo's own pilots, which search the real physics one screen ahead; the beginner is mine and uses both thumbs or none, 0.38 s late. I got lower scores for a beginner than the rebuild's report (90 against 109) because its beginner already tips and rolls; with that one I get 111. The good and master figures agree. Not known: whether real thumbs can hold the one-press-a-hop beat.
 
+### Meteor
+
+<img src="pics/snake.jpg" width="260" alt="Meteor in play at 390 by 844">
+
+**The widest gap between a beginner and a master of these seven, and quick, sharp and tense. But the star you are racing for is the smallest, palest thing on a very busy board, and the skim is a secret.**
+
+Fun **7** · Skill **9** · Clarity **6** · Look **6** · Feel **7** · Overall **7**
+
+*Dealt now:* snakeRev 19 (rebuilt 31 Dec, in the batch; its own report is closed PR 1068)  
+*Signature:* The skim: brush past a rock or your own tail and the next seven squares go by at double speed.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 78 (69–86) | 39 (29–54) | 37 (24–58) | 38 (25–49) |
+| Good | 134 (122–140) | 124 (112–133) | 99 (83–117) | 117 (94–147) |
+| Master | 197 (189–200) | 193 (185–200) | 185 (157–195) | 179 (162–197) |
+| Rule: good hands, straight to the star, no lanes, wormholes or skims | 109 (98–128) | 111 (97–120) | 81 (65–105) | 119 (103–128) |
+| Rule: master's hands, but never skims on purpose | 189 (182–195) | 164 (149–178) | 176 (143–193) | 176 (144–188) |
+| Rule: round and round in a square | 1 (1–1) | 1 (1–1) | 1 (1–1) | 1 (1–1) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Yes for the basics. "Race from star to star. Swipe to turn. Off one edge, on at the other." Anyone who has played Snake is away at once. What is not clear: the pale strips are speed lanes, the black swirls are wormholes in pairs of a colour, and brushing a rock is good for you. Nothing says so.
+
+**2. Signature.** The skim is the right kind of idea: it asks you to go near the thing that kills you. It fires with a flash and a burst of speed and feels like a reward. But the intro is silent on it and the rest (lanes, wormholes, a wrapping board) is a well stocked Snake.
+
+**3. Does skill pay?** Best of these seven. On Normal the beginner scored 39, the good player 124, the master 193 (medians), with hardly any overlap between them. The master without deliberate skims scored 164, so the skim is worth about 29 points to the best. The rebuild's report says 13 to 19 on average; in my runs it is worth more on Normal, but only 9 on Hard and 3 on Expert.
+
+**4. By heart, or by one rule?** No. A learned run on another board scored 1. The plain rule "straight to the star, ignore lanes and wormholes", with good hands, scored 111 against the good player's 124 on Normal, and 119 against 117 on Expert. So for anyone short of a master, the route choice that the board is built around pays almost nothing.
+
+**5. Levels.** Easy to Hard step down properly: the good player 134, 124, 99. Expert does not: 117, higher than Hard, because points fill sooner there (9,500 against 11,000). The beginner's real cliff is from Easy (78) to Normal (39): on Normal it was dead in 23 games of 24, at 34 seconds on average, and then sits out the rest.
+
+**6. Controls.** Sharp. Swipes of 40 px in 0.03 s, crooked swipes and a U turn in one unbroken stroke all registered, and two turns are remembered. A swipe shorter than 24 px does nothing, with no sign that it was seen, which is the one miss a small thumb will make.
+
+**7. Reads at a glance?** Not well enough. The comet's gold head is clear. The ordinary star is pale blue, about 16 px, in a thin ring, on a sky of vivid blue, magenta and teal that is brighter than it is. With rocks, six swirls, lanes and a long tail there are up to 30 things on screen and the one that matters is the faintest.
+
+**8. Premium?** Rich but noisy. The comet and its rainbow tail are lovely, the skim's ring and sparks are good. The pixel rocks look brown and old beside the smooth sky, and the grid, lanes and nebula fight each other.
+
+**9. Faults.** The shield that shows your one save sits on the board's top left squares, so the tail is drawn over it (seen at 20 seconds). A star landing beside a rock has its ring drawn across the rock. The screen shows no count of the star's falling worth apart from the thin ring.
+
+**10. Exciting?** Yes. The speed climbs from 8 ticks a square to 5, the tail closes the board down, gold stars tempt you off the line, and one crash is forgiven, the next is not. The moment to talk about is threading between your own tail and a rock at double speed. It can also end in silence at half time.
+
+**What is wrong.** The eye has to hunt for the target in a game about getting to the target fast. The cleverest move is hidden. And lanes and wormholes cost the player thought without paying a good player for it.
+
+**The smallest change that would make it great.** (1) Star: 28 px, white hot with a beam or a slow pulse of light up and down its row and column, so its place is known without searching; sky dimmed by about 40% and the grid removed. (2) Skim: when the next square would be a skim, the rock's near edge glows gold; the first one in a round shows "SKIM" beside the comet. (3) Lanes at three times the speed instead of two, so the route through a lane is worth learning. (4) Two saves on Normal for the first 20 seconds, one after, so a beginner is still playing at the end. (5) Expert's full mark at 12,000, to put it below Hard.
+
+**How this was measured.** 24 boards a level, scored by the server code, with the repo's three computer players for this game and three simple rules. The repo's own table (beginner 47, steady 109, strong 167 on Normal) agrees in shape; mine ran a little higher for the two better players. Real touches at 390x844 on Normal. Not known: whether a real eye loses the star as often as I think; the computer players always know where it is.
+
 ### Bonk
 
 <img src="pics/whack.jpg" width="260" alt="Bonk in play at 390 by 844">
@@ -1259,7 +1513,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Let the crowd grow: from one head at a time at the start to four by 45 seconds on Normal and five or six on Expert, and put two heads of each colour up in the second before every change. Make the change itself a show: the lights flash to the new colour and every head up swaps or ducks. Then Hard and Expert can shorten how long a head stays (by about 15 and 25 in 100) instead of only adding holes.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard.
 
 ### Pipeline
 
@@ -1307,7 +1561,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) Water comes at 20 seconds on Normal, at a slower pace (2 s a pipe) that quickens every ten pipes. 2) Make opening by hand worth it: every second the valve is opened early adds a point. 3) When you join a pipe less than a second before the water reaches it, show it: a burst of spray, a ring, a count of saves. 4) One tap always turns clockwise; a swipe turns it back.
 
-**How this was measured.** 20 deals a level with computer players I wrote for the current rules (2.6, 1.4 and 0.8 seconds a pipe), graded by the server code. They always know which way a pipe should face, so they measure pace and the bet, not the working out. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 20 deals a level with computer players I wrote for the current rules (2.6, 1.4 and 0.8 seconds a pipe), graded by the server code. They always know which way a pipe should face, so they measure pace and the bet, not the working out. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Counterweight
 
@@ -1354,7 +1608,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) Inset the beams by 14 px so nothing is cut. 2) Give the beam weight: it overshoots and settles, the creak rises as it nears level, and it locks with a clunk and a wash of gold. 3) When the first beam levels, dim it and bring the camera to the other. 4) On Hard, pay part credit by how near each beam is, so that a beginner's work shows.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
 
 ### Strikeout
 
@@ -1402,7 +1656,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) Draw the strikes as something that breaks, one a strike, big enough to fear. 2) A Solve with three or more letters hidden gives one strike back, with its own burst and sound. (The December decision dropped extra points for early solves; this pays in strikes, not points.) 3) Widen the keys to fill the full width with 3 px gaps (about 38 px) and accept the nearest key on a near miss only when it is not already used.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, with half a round each on Easy and Hard.
 
 ### Breaker
 
@@ -1498,7 +1752,55 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) The finish: gates lift in turn, headlights on, and the cars pull out in convoy, two seconds at most. 2) On Normal deal from the harder half of the bank (par 13 and up; 40 deals ran from 10 to 15) or bring the full-speed time down by eight seconds. 3) Triple the Expert bank. 4) Light a gate fully when its own car is home, and show it waiting, so that "all at once" is understood the first time.
 
-**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal, Hard and Expert, with half a board on Easy.
+
+### Vertigo
+
+<img src="pics/vertigo.jpg" width="260" alt="Vertigo in play at 390 by 844">
+
+**The best-looking game of these ten and a real race. Its best trick comes once a course, and most players will never find it.**
+
+Fun **8** · Skill **7** · Clarity **8** · Look **9** · Feel **7** · Overall **7**
+
+*Dealt now:* vertigoRev 4 (rebuilt 31 Dec, PR 1072, in the batch)  
+*Signature:* roll a mirror ball over the edge of the road and race along the underside, upside down.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 133 (117–134) | 133 (132–133) | 135 (126–139) | 135 (129–136) |
+| Good | 167 (158–167) | 164 (160–169) | 162 (151–164) | 171 (158–173) |
+| Master | 194 (192–194) | 193 (180–194) | 188 (186–190) | 194 (189–197) |
+| Rule: keep to the middle and hop every gap | 142 (138–142) | 140 (137–143) | 140 (138–142) | 136 (132–137) |
+| Rule: keep to the middle, never hop | 27 (21–28) | 28 (20–30) | 54 (31–54) | 28 (26–47) |
+| Rule: hands off | 28 (26–48) | 30 (26–39) | 38 (21–54) | 26 (19–28) |
+
+Middle score of 8 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Yes. A big bright ball on a stone road in the sky, a bend ahead, yellow arrows to roll over. You are moving at once and you know you must not fall. "Slide a thumb to steer" is missing from the intro's line, which only says tap to hop and swipe in the air to spin. Nothing tells you that the rounded slab can be rolled right round.
+
+**2. Signature.** Yes: over the edge and along the underside while the camera rolls with you. Nobody forgets that. Back spin, biting into a corner after a jump, is a good second. But the slab comes once in a course (40 courses looked at, one each), and the good computer player went round it in one run in four.
+
+**3. Does skill pay?** Yes, in a narrow band. Normal: beginner 133 and never home, good 164 (home in 7 of 8, in about 83 s), master 193 (71 s). What a beginner does not know: a graze off the kerb gives speed, back spin makes the sharp corner after a jump, and the slab has a fast way round. But 133 points for a run with four falls and no finish is generous: beginner and master are only 60 apart.
+
+**4. By heart, or by one rule?** One dull rule does too well: "keep to the middle and hop every gap" scores 140, more than the beginner. It is still 24 short of the good player and never uses the kerbs, the spins or the slab. A memorised run scores 48, hands off 30.
+
+**5. Levels.** They do nothing to the score. Beginner 133, 133, 135, 135; good 167, 164, 162, 171; master 194, 193, 188, 194. It is built in: the rebuild only deals a course if each computer player lands in the same time window, whatever the level. The roads do get faster and narrower, but the courses are chosen to cancel it.
+
+**6. Controls.** Steering answers in steps and goes back to straight on lifting. With real touches, tap and quick tap both hopped, and steering with one thumb while the other hops works. Two weak spots, read from the code and tested on its own touch reader: a tap held longer than a quarter of a second, or one that slides 12 px, is no hop at all. A nervous thumb at the edge of a gap does exactly that. And in the air a quick sideways push is read as a side spin, so a player who only means to steer gets a hook.
+
+**7. Reads at a glance?** Very well. The ball is the biggest hero in these ten games and its shadow shows the height. The road ahead can be seen for several seconds. Gaps hide behind their own front edge until you are close.
+
+**8. Premium?** Yes, the standard for the rest: the sky in the ball, waterfalls, moss between the stones, the finish arch lit by sparks.
+
+**9. Faults.** At the finish the score arch stands in front of the ball. A fall holds for half a second and then sets you down crawling at walking pace, so four falls feel like four stops. No overlap and nothing cut off was seen. Frame rate could not be judged here, and this is a heavy picture: look at it first on an older phone.
+
+**10. Exciting?** Yes. The arch comes into view with fifteen seconds to go and the good player crosses with seven to spare. Going over the edge is the moment to talk about.
+
+**What is wrong.** The thing that makes it Vertigo is a rare treat. And the score is so kind to just getting along that the tricks feel optional.
+
+**The smallest change that would make it great.** 1) Three slabs a course on Normal: the first early and wide, with a painted arrow curling over its edge and no wall after it, so that everyone goes under once in the first 20 seconds. 2) Pay for speed: Course 120, Speed 80. The dull rule then scores about 110. 3) Let the levels separate: choose Hard and Expert courses for a later finish, so the good player just misses on Expert. 4) Hop on the touch landing when a gap is within a second; give the tap 20 px and 0.35 s. 5) In the air, hook only on a swipe of 40 px or more.
+
+**How this was measured.** Eight dealt courses a level (the computer players are slow), the rebuild's own three players replayed through the server's grade, plus three one-line rules. The rebuild's report was read and its claims checked: the master home every time, the good player nearly always, the beginner hardly ever, all hold up on dealt courses. So does its flat table, which the report does not point out. A whole round of the good player, and parts of others, watched in Chrome at 390x844 with the clock slowed five times, because the test machine has no graphics chip. Not known: frame rate, tilt steering and feel on a phone.
 
 ### One Match
 
@@ -1545,7 +1847,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) When a chain dies, hold the picture for half a second with the unlit bombs glowing red and the gap that broke it marked. That teaches the whole game. 2) The last bomb of a clean sweep: slow motion, camera in, one big blast. 3) Make the fifth board worth double, so that the round builds. 4) Hard (a bomb you must turn) and Expert (that and two slow fuses) give the same 17 seconds a board as Easy. Both look too much for that time. Try 22 seconds a board with four boards, and play them yourself first.
 
-**How this was measured.** 20 deals a level, replayed by the server code, with computer players I wrote. They trace a few sparks in their heads, each taking time that grows with the length of the chain, and make mistakes as they trace. How long a person needs is my estimate, so the totals may be off; the order of the levels is safer.
+**How this was measured.** 20 deals a level, replayed by the server code, with computer players I wrote. They trace a few sparks in their heads, each taking time that grows with the length of the chain, and make mistakes as they trace. How long a person needs is my estimate, so the totals may be off; the order of the levels is safer. Played in the browser at 390x844 on all four levels by real touches; the Expert round finished on 107.
 
 ## The three lists
 
@@ -1553,31 +1855,37 @@ Middle score of 20 deals, with the middle half in brackets.
 
 None.
 
-### Needs tuning only (13)
+### Needs tuning only (16)
 
 - **One Match** (8): Let the player see the chain before striking on Easy, and make the last bomb of a full chain go off in slow motion.
+- **Vertigo** (7): Put three over-the-edge slabs in every course instead of one, teach the first, and make the four levels differ.
 - **Gridlock** (7): When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together.
 - **Breaker** (7): Say "stand still to charge" on the first ball and let the player see the charge fill, then cut the dead wait for the last three bricks.
 - **Strikeout** (7): Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more.
 - **Counterweight** (7): Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights.
 - **Pipeline** (7): Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment.
 - **Bonk** (7): Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them.
+- **Meteor** (7): Make the star twice as loud and the sky half as loud, and show the skim's prize on the first rock.
 - **Hover** (7): Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert.
 - **Exact** (6): Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play.
 - **Crowns** (6): Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight.
 - **Swapword** (6): Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back.
 - **Rally** (6): Show where the gold ball will go as you slide under it, and pay less for plain returns, so that aiming is both possible and the point.
+- **Swerve** (6): Thin the rocks and light the way through: the next two gates always in sight, and the gap ahead brighter than the stone.
 - **Tessellate** (6): Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps.
 
-### Needs a design change (18)
+### Needs a design change (21)
 
 - **Ascend** (6): Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move.
+- **Wavefront** (6): Pay for the clever kill, not for every kill: points for a wing brought down through its leader, and far more for speed.
 - **Roundabout** (6): Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses.
 - **Cue Ball** (6): Make the next ball the game: pay a run of called leaves, lit on the cloth before you shoot, in place of the Position points that a beginner already gets on nine pots in ten.
 - **Common Ground** (6): Use both thumbs: press the shared picture on both cards together and the two discs slam into one.
 - **Grappler** (6): Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel.
+- **Pinball** (6): Give it one plan: the table calls a shot, lights it, and each call you make in a row is worth more, with a new order of calls every deal.
 - **Matchmaker** (5): Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them.
 - **Moon Climb** (5): Make the second jump something you earn, and let him spring off the swords instead of only dodging them.
+- **Curl Champ** (5): Stop handing over the answer. Start the ghost somewhere wrong, and make each of the four stones a different named shot that needs its own line and its own weight.
 - **Colour Flood** (5): Make greed cost something. The two floods should be rivals for the board, not partners in it.
 - **Orbit** (5): Make the charge a choice you can see: show how far this launch will carry, and make passing planets the way a good player wins, not only a master.
 - **Ballpark** (5): Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler.
