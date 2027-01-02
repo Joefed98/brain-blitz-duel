@@ -39,6 +39,8 @@
 | 16 | May a live Puck Rush round be dealt? | **Answered: yes, 2 January.** Its check lines are in part G |
 | 17 | May the TV's files be on the list of those that touch the live code? (part E) | **Answered: yes, 2 January** |
 
+| 18 | When a Party room loses its TV in the middle of a round, does the round carry on or pause? | Carry on, as now. The phones still steer, and nobody waits on a TV somebody switched off. Look at it again when you have tried it |
+
 **Built, 2 January:** all six games with their real screens: Rally, Puck Rush, Cue Ball, Curl Champ, Blockzone and The Storm. `live-games-room-check` plays each through a whole
 room of two, from the lobby to the final results.
 
@@ -190,4 +192,32 @@ check(files.length < 250, `${files.length} source files in its graph (budget 250
 check(bytes > 10_000 && gz < 200 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 200 KiB gzipped)`);
 // new
 check(bytes > 10_000 && gz < 500 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 500 KiB gzipped)`);
+```
+
+**I. Done, under your standing yes of 2 January** for lines that only add a game, a switch or a file to a list. Joining the six branches changed these. Nothing was taken off a list, and no
+limit moved.
+
+| Check | Old | New |
+|---|---|---|
+| `live-door-check.ts`, the switches a build for your rooms turns on | 7 names: two-player matches and six games | 28 names: those, plus whole-room matches, The Divide, Circuit Duel, Common Ground, Trio, Word Thief, the two room tables and the 13 party games. Still "and nothing else" |
+| `live-games-room-check.ts`, the count of the same list | `Object.keys(HOSTS_SWITCHES).length === ALL.length + 1` | `Object.keys(HOSTS_SWITCHES).length === ALL.length + 1 + Object.keys(ROOM_GAMES).length + 1 + PARTY_TYPES.length` |
+| `live-games-room-check.ts`, the games it plays | 6 | 11: `divide`, `circuit`, `commonground`, `trio`, `wordthief` added |
+| `live-field-check.ts`, `ALLOWED`, the app's files that may touch the live code | 17 | 110: the races', tables', party games', TV's, watching's and Ranked's own files added |
+| `live-rehearse-check.ts`, the games and rooms it rehearses | 6 games, races of 3, 8 and 16 | 11 games, the same races, and Common Ground and Trio at one table of 3, 8 and 16 |
+| `live-gate-check.ts` and `live-golden.json`, how each game plays | 26 recordings, then 53 with the live versus games | 89. All 53 are as they were. A race is recorded on a course that was dealt |
+| `server-input-check.ts`, what each server call accepts | | `{ file: RA, name: "ratedStayFn", good: { roomId: P1 }, fields: { roomId: "text" } }` and `{ file: RA, name: "ratedQueuePollFn", good: {}, fields: {}, allowsNothing: true }` added |
+| `haptics-check.tsx`, how many times each buzz is asked for (follows from adding the games) | `error: 20, impact: 73` | `error: 23, impact: 77` |
+
+**J. Two lines the live versus session changed**, recorded in its merge as approved by you on 2 January. They came in with its branch.
+
+```ts
+// scripts/design-lint.ts, old
+const GAME_ART_DIRS = [/^src\/lib\/arcade\//, /^src\/integrations\//];
+// new: the boards drawn on a canvas by the live games are game art too, as the arcade's are
+const GAME_ART_DIRS = [/^src\/lib\/arcade\//, /^src\/integrations\//, /^src\/lib\/live\/games\/.*\.renderer\.ts$/];
+
+// scripts/live-tv-match-check.ts, old
+check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES), "every live game with a screen has its picture on the TV");
+// new: a room's table has its picture in a list of its own
+check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES || key in TV_ROOMS), "every live game with a screen has its picture on the TV");
 ```
