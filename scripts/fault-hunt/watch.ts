@@ -183,6 +183,8 @@ export function watcher(): void {
         const a = leaves[i]!, b = leaves[j]!;
         const ox = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), oy = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
         if (ox < 4 || oy < 5 || a.el === b.el) continue;
+        // The moments' stages (the versus, the round's title) fly their pieces over one another on purpose: the pictures judge them.
+        if (a.el.closest(".mstage-layer, [class*=mstage]") || b.el.closest("[class*=mstage]")) continue;
         // A link inside a wrapped sentence shares the sentence's box, not its words.
         if (a.el.contains(b.el) || b.el.contains(a.el) || (getComputedStyle(a.el).display === "inline" && getComputedStyle(b.el).display === "inline" && a.el.parentElement === b.el.parentElement)) continue;
         if ((ox * oy) / Math.min(a.r.width * a.r.height, b.r.width * b.r.height) < 0.25) continue;

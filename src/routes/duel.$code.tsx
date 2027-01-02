@@ -2251,6 +2251,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
                 round={round}
                 active={phase === "result"}
                 players={table.length}
+                type={puzzle?.type}
+                won={roundTopSlots(table).length > 0}
                 msLeft={NEXT_ROUND_AUTO_MS + paceMs - (now - (phaseStart ?? now))}
               />
             }
@@ -2300,6 +2302,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
               round={round}
               active={phase === "result"}
               players={3}
+              type={puzzle?.type}
+              won={roundTopSlots(table).length > 0}
               msLeft={NEXT_ROUND_AUTO_MS + paceMs - (now - (phaseStart ?? now))}
             />
           }

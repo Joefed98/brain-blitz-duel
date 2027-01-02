@@ -82,6 +82,8 @@ export function RoundHighlight({
   active,
   players,
   msLeft,
+  type,
+  won = false,
 }: {
   roomId: string;
   round: number;
@@ -89,15 +91,22 @@ export function RoundHighlight({
   players: number;
   /** Milliseconds before the results screen moves on (the room's auto-advance less the time already shown; the room passes it). */
   msLeft?: number;
+  /** The round's game, and whether anyone won it: the phone knows both before the run arrives, so it can keep its place. */
+  type?: string | undefined;
+  won?: boolean;
 }) {
+  const px = useHighlightPx(players);
   const fetchRound = useServerFn(roundReplayFn);
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["round-replay", roomId, round],
     queryFn: () => fetchRound({ data: { roomId, roundNumber: round } }),
     enabled: active,
     staleTime: Infinity,
     retry: 1,
   });
+  // 2 Jan 2027 (the fault hunt): the run may be asked for only once the round is closed, so it always came a second into the
+  // results and pushed everyone's scores down by its height while they were being read. Its place is kept from the start.
+  if (active && isPending && won && type) return <HighlightPlace type={type} px={px} />;
   if (!active || !data || !data.ok || !data.data) return null;
   return (
     <ReplayBoundary>
@@ -108,6 +117,17 @@ export function RoundHighlight({
         {...(msLeft !== undefined ? { msLeft } : {})}
       />
     </ReplayBoundary>
+  );
+}
+
+/** The highlight's place while it is on its way: the panel at the height it will have (a full room on a short phone: the slim bar, or nothing). */
+function HighlightPlace({ type, px }: { type: string; px: number }) {
+  const arcade = canReplay(type);
+  if (px === 0 && !arcade) return null;
+  return (
+    <ReplayFrame heading="Loading highlight…" testId="highlight-place">
+      {px > 0 ? <div aria-hidden="true" style={{ height: arcade ? px : px + 4 }} /> : null}
+    </ReplayFrame>
   );
 }
 
@@ -248,6 +268,7 @@ function ArcadeHighlight({
     if (playing) soundCue(SHARED_CUES.highlightStart);
   }, [playing]);
   if (analysis.status === "none") return null;
+  if (analysis.status === "loading" && broadcast && !tv && !updating) return <HighlightPlace type={round.puzzle.type} px={px} />;
   const name = winner.name;
   const watch = analysis.status === "ready" && (
     <button
