@@ -25,3 +25,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 25.9 → 25.9, p95 66.7 → 66.6 (237 → 237 intervals)
 - Expert 390 × 844 — Median 16.7 → 16.7, mean 33.5 → 33.7, p95 100.0 → 100.0 (564 → 550 intervals)
+
+## Rendering cost
+
+Remove a radial pass and the blurred rim from the glass.

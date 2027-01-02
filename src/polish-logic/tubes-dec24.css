@@ -174,7 +174,7 @@
   box-shadow: inset 0 0 0 1.3px #bdcde6, inset 2.6px 0 1px -0.6px rgb(150 178 214 / 0.8), inset -1.6px 0 1px rgb(192 208 233 / 0.7); /* design-lint-ignore: game art */
 }
 .ptn-flask[data-lifted] > .ptn-glass::after {
-  box-shadow: inset 0 0 0 2px #e9f6ff, inset 0 0 6px 2px rgb(150 215 255 / 0.6); /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 2px #e9f6ff, inset 0 0 0 3px rgb(150 215 255 / 0.6); /* design-lint-ignore: game art */
 }
 .ptn-liquid {
   position: absolute;
@@ -220,7 +220,7 @@
 }
 .ptn-layer:not([data-meets])::before { border-bottom-color: rgb(255 255 255 / 0.66); } /* design-lint-ignore: game art */
 .ptn-layer[data-top]::before {
-  background: radial-gradient(ellipse at 29% 28%, rgb(255 255 255 / 0.62), transparent 44%), var(--ink, #b0b2b7); /* design-lint-ignore: game art */
+  background: var(--ink, #b0b2b7); /* design-lint-ignore: game art */
   top: calc(-4px * var(--s));
   height: calc(8.4px * var(--s));
   border: 1.2px solid rgb(255 255 255 / 0.72); /* design-lint-ignore: game art */
