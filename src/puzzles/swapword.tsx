@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, useEffect, useRef, useState } from "react";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { ArrowLeftRight } from "lucide-react";
 
@@ -729,7 +730,7 @@ export const swapwordPuzzle: PuzzleDefinition = {
   },
   revealHeading: "The six words",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ outcome: wordOutcome("swaps"), line: swapwordLine, finishMs: SWAPWORD_FINISH_MS, Box: SwapSlabBox }),
