@@ -22,7 +22,22 @@ hits, the 90 seconds and the scoring are swerveRev 7's. Deal pin `swervePreLevel
   200 through the server's replay. A harder level's best run may leave less of the clock: 12 s at least on Easy and Normal, 7 s on Hard, 4 s on
   Expert (43.8 to 77.6 s on Easy, 52.4 to 77.8 s on Normal, 59.3 to 82.7 s on Hard, 65.3 to 85.9 s on Expert).
 
-@TABLE@
+**Computer players**, 20 dealt courses a level, scored as a room would, medians (`bun scripts/arcade-difficulty.ts swerve`):
+
+| Level | Player | swerveRev 7 | Home | To spare | swerveRev 8 | Home | To spare |
+|---|---|--:|--:|--:|--:|--:|--:|
+| Easy | beginner | 80.5 | 0/20 | – | **100** | 0/20 | – |
+| Easy | good | 141.5 | 6/20 | 8.1 s | **179** | 18/20 | 18.8 s |
+| Easy | master | 188 | 20/20 | 16.9 s | **192.5** | 20/20 | 29.4 s |
+| Normal | beginner | 85.5 | 0/20 | – | **93** | 0/20 | – |
+| Normal | good | 156.5 | 12/20 | 6.3 s | **155.5** | 13/20 | 5.9 s |
+| Normal | master | 186 | 20/20 | 15.5 s | **198.5** | 20/20 | 21.6 s |
+| Hard | beginner | 86 | 0/20 | – | **87.5** | 0/20 | – |
+| Hard | good | 142 | 6/20 | 7.2 s | **141.5** | 7/20 | 8.3 s |
+| Hard | master | 184 | 20/20 | 14.7 s | **176.5** | 20/20 | 11.3 s |
+| Expert | beginner | 93.5 | 0/20 | – | **78** | 0/20 | – |
+| Expert | good | 146 | 7/20 | 5.2 s | **121** | 0/20 | – |
+| Expert | master | 178 | 20/20 | 12.3 s | **165.5** | 15/20 | 5.6 s |
 
 Checks: `swerve-levels-check` (each level asks more than the one before, and all of swerve-race-check on swerveRev 8), `arcade-difficulty-check swerve`.
 
