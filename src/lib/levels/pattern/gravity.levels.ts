@@ -82,6 +82,8 @@ export const TOPSY_SWITCH_LEVELS: Record<"easy" | "normal" | "hard" | "expert", 
   hard: { boards: 3, balls: 7, minTilts: [5, 9], walls: [14, 22], bar: false, spins: 2, fullByS: 55, bank: 160 },
   expert: { boards: 3, balls: 8, minTilts: [6, 10], walls: [12, 20], bar: true, spins: 2, fullByS: 64, bank: 120 },
 };
+/** The level pace (paceRev 1, 2 Jan 2027): two boards a round on every level, so a good player can clear them all in two minutes. */
+export const TOPSY_PACE_BOARDS = 2;
 /** The strong player those times are checked against: ms to read a new board, and to choose each tilt of its par. */
 export const TOPSY_PACE = { boardMs: 3_000, tiltMs: 1_100 } as const;
 /** How long the wall's turn and the tray's turn show (display only). */

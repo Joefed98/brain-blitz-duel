@@ -544,3 +544,32 @@
 @media (prefers-reduced-motion: reduce) {
   .wl-ring, .wl-ready, .wl-name-back, .wl-name-sheet { animation: none; }
 }
+
+/* The first HTML already has the two cards. Keep the dial until the full
+   stylesheet has arrived. Only a brand new visitor gets this handoff. */
+.wl-coin { --up: var(--tall); }
+.wl-coin .ascend-coin { width: var(--z); height: var(--z); font-size: calc(var(--z) * .44); }
+@media (max-height: 700px) {
+  .wl-coin { --up: var(--short); }
+}
+html[data-first-choice-ready] [data-launch]:not([data-done]):not([data-leaving]) ~ [data-first-choice] {
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: 201;
+  background: var(--jz-bg);
+  overflow-y: auto;
+}
+html[data-first-choice-handed] [data-launch] { display: none; }
+.wl-starting,
+html[data-first-pick] [data-first-choice] .wl-ways { display: none; }
+html[data-first-pick] .wl-starting {
+  display: block;
+  margin: 0;
+  text-align: center;
+  color: var(--jz-text);
+}
+.wl-starting a { color: var(--jz-cyan); text-decoration: underline; }
+html[data-first-pick] [data-first-choice] button { pointer-events: none; }
+html[data-first-pick="puzzle"] [data-first-choice] [data-card="arcade"],
+html[data-first-pick="arcade"] [data-first-choice] [data-card="puzzle"] { opacity: .55; }

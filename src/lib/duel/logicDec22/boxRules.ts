@@ -36,6 +36,15 @@ export const BOX_LEVELS: Readonly<Record<LogicDec22Level, BoxLevel>> = {
   expert: { givens: 0, sizes: [2, 5], weights: [2, 3, 3, 1], openings: 1, shapes: 7, advanced: [9, 40], trials: [0, 4], clashes: "check", hideUsed: false, timeLimitMs: 120_000, fullByS: KILLER_LEVELS.expert.fullByS },
 };
 
+/** The level pace's boards (paceRev 1, 2 Jan 2027): more digits given at every level. `fullByS` here is only the time the proof allows a person-style solver; the round's clock and par are levelPace.data.ts's. */
+export const BOX_PACE_LEVELS: Readonly<Record<LogicDec22Level, BoxLevel>> = {
+  ...BOX_LEVELS,
+  easy: { ...BOX_LEVELS.easy, givens: 24 },
+  normal: { ...BOX_LEVELS.normal, givens: 19, advanced: [0, 3] },
+  hard: { ...BOX_LEVELS.hard, givens: 14, advanced: [1, 8] },
+  expert: { ...BOX_LEVELS.expert, givens: 9, advanced: [3, 40] },
+};
+
 export const BOX_SCORE = {
   speed: 30,
   clean: 20,

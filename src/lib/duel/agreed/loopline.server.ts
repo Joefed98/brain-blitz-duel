@@ -4,8 +4,10 @@ import type { Graded } from "../grade";
 import { seededRng } from "../seededRng";
 import { cleanPoints, speedPoints } from "../standard/shape";
 import type { FencesPuzzleData } from "../types";
-import { FENCES_REV_AGREED, LOOPLINE_AGREED, looplineViolationStrokes, type LooplineLevel } from "./loopline";
+import { FENCES_REV_AGREED, LOOPLINE_AGREED, looplineLevels, looplineViolationStrokes, type LooplineLevel } from "./loopline";
 import { LOOPLINE_BANK } from "./looplineBank.data";
+import { LOOPLINE_PACE_BANK } from "./looplinePaceBank.data";
+import { levelPaceLive } from "../levelPace";
 import type { LoopTie } from "./loopTies";
 import { agreedFinish, agreedUnfinished, type AgreedRun } from "./shell.server";
 import { turnSquare } from "./squareTurns";
@@ -13,9 +15,9 @@ import { turnSquare } from "./squareTurns";
 /** A board of the level's bank, turned or mirrored, both from the seed. */
 export function dealLooplineAgreed(seed: number, level: LooplineLevel = "normal"): FencesPuzzleData {
   const rng = seededRng(seed);
-  const L = LOOPLINE_AGREED.levels[level];
+  const L = looplineLevels()[level];
   const { size } = L;
-  const [clueText = "", tieText = "", loopText = ""] = rng.pick(LOOPLINE_BANK[level]).split("|");
+  const [clueText = "", tieText = "", loopText = ""] = rng.pick((levelPaceLive() && LOOPLINE_PACE_BANK[level]) || LOOPLINE_BANK[level]).split("|");
   const turn = rng.below(8);
   const cellAt = turnSquare(size, turn);
   const dotAt = turnSquare(size + 1, turn);

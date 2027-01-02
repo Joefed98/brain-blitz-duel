@@ -6,6 +6,8 @@
  * (fragile-polish-check). Dropped while building: easy 0, normal 0, hard 79, expert 118.
  */
 import { dealPinned } from "./dealEra";
+import { FRAGILE_PACE_DEAL } from "./fragilePaceDeal.server";
+import { levelPaceLive } from "./levelPace";
 import type { Level } from "@/lib/levels/levels";
 import type { FragilePuzzleData } from "./types";
 
@@ -103,7 +105,9 @@ export const FRAGILE_DEAL: Readonly<Record<Level, readonly number[]>> = {
 
 /** The puzzle a room (or practice) deals for its own random seed; `level` is stored only off Normal. */
 export function generateFragile(roomSeed: number, level?: Level | null): FragilePuzzleData {
-  const list = FRAGILE_DEAL[level ?? "normal"];
+  // fragileRev 3 (the level pace, 2 Jan 2027): its own settings and seeds off Normal.
+  const pace = levelPaceLive() && !dealPinned("newGamesPrePolish");
+  const list = pace && level && level !== "normal" ? FRAGILE_PACE_DEAL[level] : FRAGILE_DEAL[level ?? "normal"];
   const seed = list[(roomSeed >>> 0) % list.length]!;
-  return { type: "fragile", seed, fragileRev: dealPinned("newGamesPrePolish") ? 1 : 2, ...(level && level !== "normal" ? { level } : {}) };
+  return { type: "fragile", seed, fragileRev: dealPinned("newGamesPrePolish") ? 1 : pace ? 3 : 2, ...(level && level !== "normal" ? { level } : {}) };
 }

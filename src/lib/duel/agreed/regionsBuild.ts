@@ -14,7 +14,7 @@ import type { SeededRng } from "../seededRng";
 import type { FillominoPuzzleData } from "../types";
 import { solveRegions } from "./regionsSolve";
 import { regionLinkState } from "./regionLinks";
-import { FILLOMINO_REV_AGREED, REGIONS_AGREED, type RegionsLevel } from "./regions";
+import { FILLOMINO_REV_AGREED, regionsLevels, type RegionsLevel } from "./regions";
 
 /** The most other answers listed, and the search nodes one listing may take. */
 const LIST_MAX = 60;
@@ -30,7 +30,7 @@ const PAIR_TRIES = 60;
 
 /** Kept when a person-style solver finishes it inside the clock, in the level's band. */
 function fairBoard(level: RegionsLevel, givens: number[], links: number[][], solution: number[]): FillominoPuzzleData | null {
-  const L = REGIONS_AGREED.levels[level];
+  const L = regionsLevels()[level];
   const board: FillominoPuzzleData = { type: "fillomino", fillominoRev: FILLOMINO_REV_AGREED, size: L.size, givens, links, solution, timeLimitMs: L.timeLimitMs, levelFullByS: L.fullByS };
   const person = solveLikePerson(board);
   if (!person.solved || person.eliminations < L.person[0] || person.eliminations > L.person[1] || personSeconds(board, person) > L.timeLimitMs / 1000) return null;
@@ -42,12 +42,12 @@ function fairBoard(level: RegionsLevel, givens: number[], links: number[][], sol
  * so those boards are built with their links from the start.
  */
 export function buildRegionsBoard(rng: SeededRng, level: RegionsLevel): FillominoPuzzleData | null {
-  return REGIONS_AGREED.levels[level].size >= 8 ? buildLinked(rng, level) : buildListed(rng, level);
+  return regionsLevels()[level].size >= 8 ? buildLinked(rng, level) : buildListed(rng, level);
 }
 
 /** The numbers first, the other answers listed, then the links that rule them out. */
 function buildListed(rng: SeededRng, level: RegionsLevel): FillominoPuzzleData | null {
-  const L = REGIONS_AGREED.levels[level];
+  const L = regionsLevels()[level];
   const { size } = L;
   const n = size * size;
   const all = Array.from({ length: n }, (_, c) => c);
@@ -142,7 +142,7 @@ function buildListed(rng: SeededRng, level: RegionsLevel): FillominoPuzzleData |
 
 /** The links first, then the fewest numbers that leave one answer with them, kept when each link turns out to be needed. */
 function buildLinked(rng: SeededRng, level: RegionsLevel): FillominoPuzzleData | null {
-  const L = REGIONS_AGREED.levels[level];
+  const L = regionsLevels()[level];
   const { size } = L;
   const n = size * size;
   const all = Array.from({ length: n }, (_, c) => c);

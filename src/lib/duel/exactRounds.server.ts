@@ -4,7 +4,7 @@
  * solver (targetLevels.server.ts) reaches it, so none rests on one obscure sum. Server only.
  */
 import type { Level } from "../levels/levels";
-import { EXACT_BANK_WAYS, EXACT_REV_ROUNDS, EXACT_ROUNDS_LEVELS, type ExactTargetRule } from "./exactParRounds";
+import { EXACT_BANK_WAYS, EXACT_REV_ROUNDS, exactRoundsLevels, type ExactTargetRule } from "./exactParRounds";
 import { randInt, randomBelow, shuffled, withSeededRandom } from "./random";
 import { applyOperation, LARGE_TILES, TARGET_OPERATORS, TARGET_TILE_COUNT } from "./target";
 import { TARGET_EXPERT_BANK } from "./targetExpertBank.server";
@@ -145,7 +145,7 @@ function bankTarget(): Made {
 }
 
 export function generateExactRounds(seed: number, level: Level): Omit<TargetNumberPuzzleData, "type"> & { type: "target" } {
-  const settings = EXACT_ROUNDS_LEVELS[level];
+  const settings = exactRoundsLevels()[level];
   const made = withSeededRandom((seed ^ 0x65786374) >>> 0, () => settings.targets.map((t) => (t === "bank" ? bankTarget() : dealTarget(t))));
   const first = made[0]!;
   return {

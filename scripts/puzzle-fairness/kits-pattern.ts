@@ -5,7 +5,7 @@
  * the runner grades it through gradeAnswer.
  */
 import type { PuzzleData, BlockPlacement, MirrorPlacement, MirrorKind } from "../../src/lib/duel/types";
-import { BLOCK_COLS, LASER_CELLS, LASER_MAX_FIRES, unblockCols } from "../../src/lib/duel/types";
+import { BLOCK_COLS, LASER_CELLS, LASER_MAX_FIRES, unblockLot } from "../../src/lib/duel/types";
 import { applyMove, decodeMoves, encodeMoves, isSolved as unblockSolved, position, slideRange, type UnblockMove } from "../../src/lib/duel/unblock";
 import { tilesLayout, tilesMovable, tilesSlide, tilesSolved, TILES_UNDO } from "../../src/lib/duel/tiles";
 import { RING_TAPS, RING_UNDO, freshOffsets, ringsApply, ringsSolved } from "../../src/lib/duel/rings";
@@ -28,6 +28,7 @@ import { solveLaserLikeAPerson } from "../../src/lib/duel/laserSolve.server";
 import { gameLevelSettings } from "../../src/lib/levels/gameLevels";
 import type { LaserLevelSettings } from "../../src/lib/levels/pattern/laser.levels";
 import { puzzleLevel } from "../../src/lib/levels/levels";
+import { pipesHasValve, pipesValveNothing, pipesValvePlay, pipesValveSpam } from "./kits-dec22";
 import { PIPE_BITS, pipeNeighbour, pipesDims, rotateMask, tileOpenings } from "../../src/lib/duel/logic";
 import { thinkMs, type Play, type PuzzleKit, type Rng, type Skill, type Step } from "./kit";
 
@@ -174,7 +175,7 @@ type Vehicles = Of<"unblock">["vehicles"];
 function unblockGame(p: PuzzleData): MoveGame<Vehicles, UnblockMove> {
   const q = p as Of<"unblock">;
   // The lot's size (the difficulty levels: Easy's 6×6; absent = 7).
-  const n = unblockCols(q);
+  const n = unblockLot(q);
   return {
     start: q.vehicles.map((v) => ({ ...v })),
     solution: decodeMoves(q.solution ?? ""),
@@ -977,8 +978,9 @@ const sidesAnswer = (sides: number[]) => sides.map((s) => s.toString(16)).join("
 const PIPE_BASE = 1.6;
 const pipesKit: PuzzleKit = {
   type: "pipes",
-  nothing: (p) => sidesAnswer((p as Of<"pipes">).tiles.map(tileOpenings)),
+  nothing: (p) => (pipesHasValve(p) ? pipesValveNothing(p) : sidesAnswer((p as Of<"pipes">).tiles.map(tileOpenings))),
   spam: (p, rng, limitMs) => {
+    if (pipesHasValve(p)) return pipesValveSpam(p, rng, limitMs);
     const q = p as Of<"pipes">;
     const start = q.tiles.map(tileOpenings);
     const random = [...start];
@@ -992,7 +994,8 @@ const pipesKit: PuzzleKit = {
       { label: "random-turns", answer: sidesAnswer(start.map((s) => rotateMask(s, rng.below(4)))) },
     ];
   },
-  play: (p, rng, skill) => {
+  play: (p, rng, skill, limitMs) => {
+    if (pipesHasValve(p)) return pipesValvePlay(p, rng, skill, limitMs);
     const q = p as Of<"pipes">;
     const goal = q.solution ?? q.tiles.map(tileOpenings);
     const sides = q.tiles.map(tileOpenings);

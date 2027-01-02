@@ -60,7 +60,11 @@ export const SNAP_KIT: Record<"weak" | "average" | "good" | "great" | "near" | "
   perfect: { react: 250, sd: 0, miss: 0, wrong: 0 },
 };
 
-export function snapKitLog(puzzle: SnapPuzzleData, level: KitLevel, seed: number): string {
+/** The time a card has to stay for a player to slip as often as SNAP_KIT says, ms (the level measurements' `eased` players). */
+const SNAP_COMFORT: Record<keyof typeof SNAP_KIT, number> = { weak: 1_200, average: 1_050, good: 900, great: 800, near: 700, perfect: 700 };
+
+/** `eased` (scripts/difficulty): a card that stays longer than is comfortable is misread less often, a quicker one more often. */
+export function snapKitLog(puzzle: SnapPuzzleData, level: KitLevel, seed: number, eased = false): string {
   const rng = seededRng(seed * 7919 + 17);
   if (level === "nothing") return "";
   const end = snapRunEndMs(puzzle);
@@ -79,7 +83,8 @@ export function snapKitLog(puzzle: SnapPuzzleData, level: KitLevel, seed: number
       return;
     }
     const spec = SNAP_KIT[level];
-    const tapsThis = match[k] ? rng.next() >= spec.miss : rng.next() < spec.wrong;
+    const slip = eased ? Math.min(3, (SNAP_COMFORT[level] / gap) ** 2) : 1;
+    const tapsThis = match[k] ? rng.next() >= spec.miss * slip : rng.next() < spec.wrong * slip;
     if (!tapsThis) return;
     const react = Math.max(SNAP_FASTEST_MS + 1, Math.round(gauss(rng, spec.react, spec.sd)));
     taps.push(puzzle.at[k]! + react);

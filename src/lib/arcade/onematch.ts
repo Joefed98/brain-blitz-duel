@@ -27,13 +27,15 @@ import { bandCurve } from "./scoreBands";
 export const ONE_MATCH_REV_FIRST = 1;
 /** The rounds dealt since 30 Dec 2026: the flame catches, slips are forgiven. */
 export const ONE_MATCH_REV_CATCH = 2;
+/** The level pace (2 Jan 2027): each level's match burns for its own time (ONE_MATCH_PACE_BURN). Boards and scoring are as they were. */
+export const ONE_MATCH_REV_PACE = 3;
 /** The one dealt today. */
-export const ONE_MATCH_REV = ONE_MATCH_REV_CATCH;
-export type OneMatchRev = typeof ONE_MATCH_REV_FIRST | typeof ONE_MATCH_REV_CATCH;
+export const ONE_MATCH_REV = ONE_MATCH_REV_PACE;
+export type OneMatchRev = typeof ONE_MATCH_REV_FIRST | typeof ONE_MATCH_REV_CATCH | typeof ONE_MATCH_REV_PACE;
 /** A stored round's rev. One nobody dealt is refused, never played as another. */
 export function oneMatchRevOf(puzzle: { oneMatchRev?: number }): OneMatchRev {
   const rev = puzzle.oneMatchRev ?? ONE_MATCH_REV_FIRST;
-  if (rev !== ONE_MATCH_REV_FIRST && rev !== ONE_MATCH_REV_CATCH) throw new Error(`One Match: no oneMatchRev ${rev}`);
+  if (rev !== ONE_MATCH_REV_FIRST && rev !== ONE_MATCH_REV_CATCH && rev !== ONE_MATCH_REV_PACE) throw new Error(`One Match: no oneMatchRev ${rev}`);
   return rev;
 }
 
@@ -111,9 +113,12 @@ export const ONE_MATCH_LEVEL_SPECS: Readonly<Record<OneMatchLevel, OneMatchLevel
   expert: { w: 5, h: 7, bombs: [13, 14, 15, 16, 18], arms: [55, 38, 7], gaps: 3, loose: true, slow: 2, blind: 40, burn: 17 },
 };
 
-export const omBurnTicks = (level: OneMatchLevel): number => ONE_MATCH_LEVEL_SPECS[level].burn * 60;
+/** Rev 3: how long a match burns, in seconds (17 on every level before it). */
+export const ONE_MATCH_PACE_BURN: Readonly<Record<OneMatchLevel, number>> = { easy: 17, normal: 14, hard: 15, expert: 14 };
+/** How long a match burns on a level (ticks). */
+export const omBurnTicks = (level: OneMatchLevel, rev: OneMatchRev = ONE_MATCH_REV_FIRST): number => (rev >= ONE_MATCH_REV_PACE ? ONE_MATCH_PACE_BURN[level] : ONE_MATCH_LEVEL_SPECS[level].burn) * 60;
 /** The longest a run can last. */
-export const omRunTicks = (level: OneMatchLevel, rev: OneMatchRev = ONE_MATCH_REV_FIRST): number => OM_BOARDS * (omBurnTicks(level) + OM_MAX_BEATS * OM_BEAT + (rev >= ONE_MATCH_REV_CATCH ? OM_REST_SHORT : OM_REST));
+export const omRunTicks = (level: OneMatchLevel, rev: OneMatchRev = ONE_MATCH_REV_FIRST): number => OM_BOARDS * (omBurnTicks(level, rev) + OM_MAX_BEATS * OM_BEAT + (rev >= ONE_MATCH_REV_CATCH ? OM_REST_SHORT : OM_REST));
 
 /* ---- The chain ---- */
 
@@ -254,7 +259,7 @@ export interface OneMatchState {
 }
 
 export function oneMatchInit(level: OneMatchLevel, boards: readonly OneMatchBoard[], rev: OneMatchRev = ONE_MATCH_REV_FIRST): OneMatchState {
-  return { tick: 0, level, boards, i: 0, left: omBurnTicks(level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [], acted: 0, rev, on: -1, held: 0, slip: null, brushed: -1 };
+  return { tick: 0, level, boards, i: 0, left: omBurnTicks(level, rev), turns: 0, match: null, burn: null, out: 0, age: 0, done: [], acted: 0, rev, on: -1, held: 0, slip: null, brushed: -1 };
 }
 
 export const oneMatchIsOver = (s: OneMatchState): boolean => s.i >= s.boards.length || s.tick >= omRunTicks(s.level, s.rev);
@@ -311,7 +316,7 @@ function rest(s: OneMatchState, board: OneMatchBoard): void {
 export const omRest = (s: Pick<OneMatchState, "rev" | "burn">, board: OneMatchBoard): number => (s.rev >= ONE_MATCH_REV_CATCH && s.burn && s.burn.chain.count < omBombs(board) ? OM_REST_SHORT : OM_REST);
 
 function nextBoard(s: OneMatchState, done: OneMatchDone): OneMatchState {
-  return { ...s, i: s.i + 1, left: omBurnTicks(s.level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [...s.done, done], on: -1, held: 0, slip: null, brushed: -1 };
+  return { ...s, i: s.i + 1, left: omBurnTicks(s.level, s.rev), turns: 0, match: null, burn: null, out: 0, age: 0, done: [...s.done, done], on: -1, held: 0, slip: null, brushed: -1 };
 }
 
 /** One tick. Pure: the state passed in is never changed. */
@@ -386,7 +391,7 @@ export function oneMatchScoreParts(s: OneMatchState): OneMatchScore {
     blown += d.blown;
     if (d.blown < d.of) return;
     sweeps++;
-    left += stdLine(OM_LEFT_EACH, d.left * 100, omBurnTicks(s.level) * OM_LEFT_FULL);
+    left += stdLine(OM_LEFT_EACH, d.left * 100, omBurnTicks(s.level, s.rev) * OM_LEFT_FULL);
   };
   for (const d of s.done) count(d);
   // The board that is burning counts as it goes, so the header climbs with the chain; its sweep once the last bomb goes.

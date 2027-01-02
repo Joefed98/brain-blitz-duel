@@ -6,7 +6,8 @@
  */
 import { tdLevelStages, tenDropInit, TD_NORMAL_STREAM_STAGES, TEN_DROP_LANE_REV, TEN_DROP_STREAM_REV, type TenDropStage } from "@/lib/arcade/tenDrop";
 import { NORMAL, type Level } from "@/lib/levels/levels";
-import { TENFALL_AGREED, TENFALL_LEVELS, TENFALL_ROUTE_SPARE_S } from "@/lib/levels/speedLevels";
+import { TENFALL_AGREED, TENFALL_LEVELS, TENFALL_PACE_FULL_BY_S, TENFALL_PACE_LEVELS, TENFALL_ROUTE_SPARE_S } from "@/lib/levels/speedLevels";
+import { levelPaceLive } from "./levelPace";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import { tdRoute } from "./tenDropRoute";
 import type { PuzzleData, TenDropPuzzleData } from "./types";
@@ -14,10 +15,13 @@ import type { PuzzleData, TenDropPuzzleData } from "./types";
 /** Seeds tried before the level's own proved one is dealt (about one in two passes at the hardest level). */
 const TRIES = 60;
 export const TENFALL_PROVED_SEED: Readonly<Record<Level, number>> = { easy: 1000, normal: 1000, hard: 1000, expert: 1000 };
+/** The same on the level pace's stages (2 Jan 2027). */
+export const TENFALL_PACE_PROVED_SEED: Readonly<Record<Level, number>> = { ...TENFALL_PROVED_SEED, easy: 1005 };
 
 export function tenfallAgreedStages(level: Level): TenDropStage[] {
-  const base = level === NORMAL ? TD_NORMAL_STREAM_STAGES : tdLevelStages(TENFALL_LEVELS[level as "easy" | "hard" | "expert"]);
-  const { fullByS, mix } = TENFALL_AGREED[level as keyof typeof TENFALL_AGREED];
+  const base = level === NORMAL ? TD_NORMAL_STREAM_STAGES : tdLevelStages((levelPaceLive() ? TENFALL_PACE_LEVELS : TENFALL_LEVELS)[level as "easy" | "hard" | "expert"]);
+  const { mix } = TENFALL_AGREED[level as keyof typeof TENFALL_AGREED];
+  const { fullByS } = levelPaceLive() ? { fullByS: TENFALL_PACE_FULL_BY_S[level as keyof typeof TENFALL_PACE_FULL_BY_S] } : TENFALL_AGREED[level as keyof typeof TENFALL_AGREED];
   const each = Math.floor((fullByS * 60) / base.length);
   return base.map((stage, i) => ({
     ...stage,
@@ -42,7 +46,7 @@ export function dealTenfallAgreed(puzzle: PuzzleData, level: Level = NORMAL): Pu
   const stages = tenfallAgreedStages(level);
   let seed = puzzle.seed;
   for (let i = 0; i <= TRIES; i++) {
-    if (i === TRIES) seed = TENFALL_PROVED_SEED[level];
+    if (i === TRIES) seed = (levelPaceLive() ? TENFALL_PACE_PROVED_SEED : TENFALL_PROVED_SEED)[level];
     const proved = proveTenfall(seed, stages);
     if (proved) return { ...puzzle, seed, tenRev: TEN_DROP_STREAM_REV, ...(level === "normal" ? { tenStages: proved } : { tenLevel: { stages: proved } }) } satisfies TenDropPuzzleData;
     seed = nextSeed(seed);
