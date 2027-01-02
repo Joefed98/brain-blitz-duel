@@ -1643,17 +1643,24 @@
   display: block;
   overflow: visible;
 }
-.gl-car > span {
-  filter: drop-shadow(0 0 1.5px rgb(6 12 20 / 0.8));
-}
 .gl-car {
-  filter: drop-shadow(1px 4px 3.5px rgb(6 12 20 / 0.8));
+  filter: drop-shadow(1px 3px 2px rgb(6 12 20 / 0.86));
 }
 .gl-car[data-mark] {
-  filter: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 7px color-mix(in srgb, var(--glow) 75%, transparent));
+  filter: drop-shadow(0 0 5px var(--glow));
 }
 .gl-grid .unblock-car.is-lifted .gl-car {
-  filter: drop-shadow(0 8px 7px rgb(0 0 0 / 0.55));
+  filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.64));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gl-grid .unblock-car.is-lifted .gl-car > span {
+    animation: gl-pick-up 140ms ease-out;
+  }
+}
+@keyframes gl-pick-up {
+  from { translate: 0 1px; }
+  55% { translate: 0 -1px; }
+  to { translate: none; }
 }
 .gl-grid .unblock-car:has([data-mark]) {
   z-index: 4;
