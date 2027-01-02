@@ -122,7 +122,7 @@ function DevDesign() {
             ))}
           </div>
           <div className="jz-gallery-grid">
-            {([44, 46, 48, 50, 52, 58] as const).map((size) => (
+            {([44, 52, 60] as const).map((size) => (
               <Labelled key={size} label={`size ${size}`}>
                 <Button variant="gold" size={size}>
                   Play

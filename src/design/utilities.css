@@ -232,3 +232,10 @@
   line-height: 1.15;
   white-space: normal;
 }
+/* No screen's own rule for the same words can bring the "…" back. */
+.jz-fit.jz-fit.jz-fit.jz-fit {
+  text-overflow: clip;
+}
+.jz-fit.jz-fit.jz-fit.jz-fit[data-fit-wrap] {
+  white-space: normal;
+}

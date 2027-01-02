@@ -1,3 +1,4 @@
+import { registerEndPicture } from "@/lib/roundEnd/playPicture";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -23,6 +24,7 @@ import { arcadeWorldPoint, arenaPointer, arenaSize, isRotatedArena } from "@/com
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { useGameKeys } from "@/lib/desktop";
+import { slowCanvasRatio } from "@/lib/arcade/slowFrames";
 import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
 import { startCanWait } from "@/components/moments/startGate";
 import type { GameLook } from "@/lib/arcade/skins/look";
@@ -431,6 +433,21 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   });
 
   const propsRef = useRef(props);
+  // Only called at submission if the browser already cleared the play
+  // canvas. No extra drawing, readback or allocation in the frame loop.
+  useEffect(() => {
+    if (!enabled) return;
+    return registerEndPicture(props.diagKey, seed, () => {
+      const picture = document.createElement("canvas");
+      const { worldW, worldH, renderAtCanvasSize } = propsRef.current;
+      const width = (picture.width = (renderAtCanvasSize && canvas.current?.width) || worldW);
+      const height = (picture.height = (renderAtCanvasSize && canvas.current?.height) || worldH);
+      const ctx = picture.getContext("2d");
+      if (!ctx) throw new Error("No picture context");
+      game.draw(ctx, state.current, { width, height });
+      return { canvas: picture, width, height };
+    });
+  }, [enabled, game, seed, props.diagKey]);
   // The arena (the Cabinet, polish plan B1): read in the draw loop through a ref, never a per-frame hook.
   const arenaMount = useArenaMount();
   const arenaRef = useRef(arenaMount.arena);
@@ -836,7 +853,10 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     // The arena's own size (a rotated arena's screen box is turned; tapMapping.ts arenaSize).
     const box = arenaSize(wrap.current);
     if (!node || !box || box.width < 1 || box.height < 1) return null;
-    const ratio = arcadeCanvasRatio();
+    const { diagKey } = propsRef.current;
+    const ratio = diagKey === "freekick" || diagKey === "stampede"
+      ? slowCanvasRatio(node, arcadeCanvasRatio())
+      : arcadeCanvasRatio();
     const width = Math.round(box.width);
     const height = Math.round(box.height);
     if (node.width !== Math.round(width * ratio) || node.height !== Math.round(height * ratio)) {

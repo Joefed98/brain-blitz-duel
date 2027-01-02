@@ -11,7 +11,7 @@ import {
   useChallengeJoules,
   useChallengeStates,
 } from "@/components/games/ChallengeRows";
-import { Icon, Progress, Segmented } from "@/design/components";
+import { Icon, PageHead, Progress, Segmented } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
 import { APP_NAME } from "@/lib/brand";
 import { useServerChallenges } from "@/lib/challenges/challengesClient";
@@ -92,19 +92,7 @@ function ChallengesScreen() {
   return (
     <PhoneShell skin="practice" railTab="more">
       <div className="gm-challenges" data-challenges-page>
-        <header className="gm-sub-head">
-          <button
-            type="button"
-            onClick={back}
-            aria-label="Back"
-            data-challenges-back
-            className="gm-icon-btn press"
-          >
-            <Icon name="back" size={24} />
-          </button>
-          <FitText as="h1" className="gm-sub-title">Challenges</FitText>
-          <span aria-hidden="true" className="gm-icon-btn-space" />
-        </header>
+        <PageHead title="Challenges" onBack={back} backData={{ "data-challenges-back": "" }} />
         <section aria-label="Your challenges" className="gm-ch-summary">
           <p
             className="gm-ch-summary-count"

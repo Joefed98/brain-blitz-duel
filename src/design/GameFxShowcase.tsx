@@ -101,7 +101,7 @@ function Demo({ kind, run }: { kind: GameFxKind; run: number }) {
         <span className="fx-demo-name">{NAMES[kind]}</span>
         <span className="fx-demo-what">{GAME_FX[kind].what}</span>
         {kind === "countUp" || kind === "stars" || kind === "newBest" ? null : (
-          <Button variant="secondary" size={36} data-fx-play={kind} onClick={play}>
+          <Button variant="secondary" size={44} data-fx-play={kind} onClick={play}>
             {kind === "pickUp" ? (lifted ? "Drop" : "Pick up") : "Play"}
           </Button>
         )}
@@ -132,7 +132,7 @@ export function GameFxShowcase() {
           onChange={(v) => choose(v)}
           options={VARIANTS.map((v) => ({ value: v.id, label: v.label }))}
         />
-        <Button variant={variant === "device" ? "secondary" : "quiet"} size={36} onClick={() => choose("device")}>
+        <Button variant={variant === "device" ? "secondary" : "quiet"} size={44} onClick={() => choose("device")}>
           This device
         </Button>
       </div>

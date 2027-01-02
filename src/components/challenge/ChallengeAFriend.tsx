@@ -36,7 +36,7 @@ export function ChallengeAFriendButton({
   source: OneGameSource;
   type: PuzzleType;
   score: number;
-  size?: 36 | 44;
+  size?: 44 | 52;
   /** "Challenge" on screen, "Challenge a friend" to screen readers: practice's three-button row on a phone. */
   short?: boolean;
   className?: string;

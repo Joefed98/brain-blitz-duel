@@ -151,7 +151,7 @@ export function ColourWheel({
             >
               {/* A taken colour carries its holder's initial (and stays dimmed, not tappable). */}
               {holder !== undefined && (
-                <span className="font-display text-sm font-bold leading-none">{playerInitial(takenBy(holder))}</span>
+                <span className="font-display jz-text-label font-bold leading-none">{playerInitial(takenBy(holder))}</span>
               )}
               {isSelected && (
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke={BADGE_GLYPH} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
@@ -185,9 +185,9 @@ export function LookPicker({
 }) {
   return (
     <Panel data-look-picker className="jz-card flex flex-col gap-2 px-3 py-3 text-left">
-      <p className="font-display text-xs font-semibold jz-em-name">Your colour</p>
+      <p className="font-display jz-text-caption font-semibold jz-em-name">Your colour</p>
       <ColourWheel selected={look.colour} taken={taken} takenBy={takenBy} onPick={(colour) => onChange({ colour })} />
-      <p className="mt-1 font-display text-xs font-semibold jz-em-name">Your icon</p>
+      <p className="mt-1 font-display jz-text-caption font-semibold jz-em-name">Your icon</p>
       <div className="grid grid-cols-6 gap-1" role="radiogroup" aria-label="Your icon">
         {[null, ...PLAYER_ICON_IDS].map((icon) => {
           const selected = look.icon === icon;
@@ -562,7 +562,7 @@ export function RoomLobby({
           </div>
         ) : null}
         {me && lookError ? (
-          <p role="alert" className="text-xs text-warn">
+          <p role="alert" className="jz-text-caption text-warn">
             {lookError}
           </p>
         ) : null}

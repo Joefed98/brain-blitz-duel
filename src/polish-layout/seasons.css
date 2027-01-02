@@ -10,11 +10,11 @@
   margin-top: -6px;
   padding: 1px 5px;
   border: 1px solid var(--jz-gold);
-  border-radius: 4px;
+  border-radius: var(--jz-radius-xs);
   background: var(--jz-bg);
   color: var(--jz-white);
   font-size: var(--jz-size-caption);
-  font-weight: 900;
+  font-weight: var(--jz-weight-bold);
   line-height: var(--jz-line-caption);
   letter-spacing: 0.04em;
   white-space: nowrap;

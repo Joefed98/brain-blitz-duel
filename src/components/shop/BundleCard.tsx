@@ -43,7 +43,7 @@ export function BundleCard({
           {!owned && bundle.full > bundle.price! ? ` · ${formatCoins(bundle.full)} separately` : ""}
         </p>
         {owned ? (
-          <Button variant="secondary" size={48} className="shop-price" onClick={onView} data-shop-bundle-buy data-shop-owned>
+          <Button variant="secondary" size={52} className="shop-price" onClick={onView} data-shop-bundle-buy data-shop-owned>
             Owned · See items
           </Button>
         ) : (

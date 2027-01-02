@@ -29,23 +29,6 @@
   color: var(--jz-text);
   letter-spacing: 0.12em;
 }
-.hp-subhead {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  min-height: 52px;
-  margin-inline: -6px;
-}
-.hp-subhead-title {
-  color: var(--jz-text);
-  font: var(--jz-type-title);
-  font-stretch: var(--jz-width-title);
-  text-align: center;
-}
-.hp-subhead-right {
-  display: inline-flex;
-  justify-content: flex-end;
-}
 
 /* ------------------------------------------------------------------ Home's header */
 .hp-streak {
@@ -150,18 +133,18 @@
 }
 .hp-banner-eyebrow {
   color: var(--jz-cyan);
-  font: var(--jz-weight-bold) 14px/18px var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-label)/var(--jz-line-label) var(--jz-font);
 }
 .hp-banner-rating {
   color: var(--jz-text);
-  font: var(--jz-weight-black) 56px/54px var(--jz-font);
+  font: var(--jz-weight-black) var(--jz-size-moment)/1 var(--jz-font);
   font-stretch: 112%;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 .hp-banner-title {
   color: var(--jz-text);
-  font: var(--jz-weight-black) 28px/32px var(--jz-font);
+  font: var(--jz-weight-black) var(--jz-size-title)/1.14 var(--jz-font);
   font-stretch: var(--jz-width-title);
   letter-spacing: -0.01em;
 }
@@ -204,7 +187,7 @@
   height: 8px;
   overflow: hidden;
   flex: none;
-  border-radius: 4px;
+  border-radius: var(--jz-radius-xs);
   background: var(--jz-navy-edge);
   box-shadow: inset 0 1px 2px var(--jz-lit-drop);
 }
@@ -232,7 +215,7 @@
 }
 .hp-banner-down {
   flex: none;
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
   font-weight: var(--jz-weight-bold);
 }
 .hp-banner-pips {
@@ -244,7 +227,7 @@
 .hp-banner-pips > span:not(.hp-banner-pips-text) {
   width: 32px;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--jz-radius-xs);
   background: var(--jz-surface-3);
 }
 .hp-banner-pips > span[data-on] {
@@ -262,9 +245,9 @@
 .hp-banner-play {
   flex: none;
   margin-top: auto;
-  font-size: 18px;
+  font-size: var(--jz-size-body);
   font-stretch: var(--jz-width-title);
-  font-weight: var(--jz-weight-black);
+  font-weight: var(--jz-weight-bold);
 }
 .hp-sheen {
   position: absolute;
@@ -405,13 +388,13 @@
 }
 .hp-friends-play-title {
   color: var(--jz-text);
-  font: var(--jz-weight-black) 20px/26px var(--jz-font);
+  font: var(--jz-weight-black) var(--jz-size-heading)/var(--jz-line-heading) var(--jz-font);
   font-stretch: var(--jz-width-title);
 }
 .hp-friends-play-note {
   color: var(--jz-text);
   font: var(--jz-type-caption);
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
 }
 .hp-friends-play-actions {
   display: grid;
@@ -420,17 +403,12 @@
   gap: var(--jz-space-8);
 }
 .hp-friends-play-actions > .jz-btn {
-  font-size: 15px;
+  font-size: var(--jz-size-label);
   padding-inline: 8px;
-  padding-bottom: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-lit-1) 82%, transparent), color-mix(in srgb, var(--jz-lit-2) 92%, transparent));
-  box-shadow:
-    inset 0 1px 0 var(--jz-lit-edge),
-    inset 0 0 0 1px color-mix(in srgb, var(--jz-navy-edge) 80%, var(--jz-lit-line));
 }
 .hp-friends-play-error {
   grid-column: 1 / -1;
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
   font: var(--jz-type-label);
 }
 
@@ -496,7 +474,7 @@
 }
 .hp-row-title {
   font: var(--jz-type-body);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 .hp-row-sub {
   color: var(--jz-text-2);
@@ -514,7 +492,7 @@
   gap: 7px;
 }
 .hp-topbar .jz-wordmark-text {
-  font-size: 23px;
+  font-size: var(--jz-size-title);
   letter-spacing: -0.01em;
   transform: skewX(-12deg);
 }
@@ -532,8 +510,9 @@
   margin-inline: 0 -2px;
 }
 .hp-topbar .hp-name {
+  white-space: nowrap;
   font: var(--jz-type-label);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -816,10 +795,10 @@
 .hp-rival-title {
   color: var(--jz-text);
   font: var(--jz-type-body);
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
 }
 .hp-rival-title b {
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
 }
 .hp-rival-sub {
   color: var(--jz-text-2);

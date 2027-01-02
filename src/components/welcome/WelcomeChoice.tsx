@@ -78,7 +78,7 @@ export function WelcomeChoice({ loading, notice, onPick, onAgain, onRoom, onSkip
   );
   const note = notice ?? (loading && slow ? "This is taking longer than usual." : null);
   return (
-    <PhoneShell bare slate results skin="play">
+    <PhoneShell bare results skin="play">
       <div ref={root} className="wl-page" data-welcome="choice">
         <div className="wl-top">
           <AppWordmark />
@@ -94,7 +94,7 @@ export function WelcomeChoice({ loading, notice, onPick, onAgain, onRoom, onSkip
           {note ? (
             <div className="wl-note" data-welcome-note="">
               <p role="status">{note}</p>
-              <Button variant="secondary" size={48} onClick={onAgain}>
+              <Button variant="secondary" size={52} onClick={onAgain}>
                 Try again
               </Button>
             </div>

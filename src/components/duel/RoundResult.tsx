@@ -174,14 +174,14 @@ export function RoundResult({
             data-round-dim={theyWon ? "" : undefined}
             className="jz-card min-w-0 flex-1 p-4" /* design-lint-ignore: the existing values; only the dimming changed (audit #3/#4) */
           >
-            <p className="flex min-w-0 items-center gap-1.5 text-sm">
+            <p className="flex min-w-0 items-center gap-1.5 jz-text-label">
               <RoomMiniCard slot={mySlot} look={myLook} name={myName} size={24} />
               <FitName text={myName} min={12} className="jz-name min-w-0 flex-1 font-semibold" />
               <span className="rs-you shrink-0">(you)</span>
             </p>
             {/* Below the name only the time used (the buzzer shows the round's full clock). */}
             <p className="whitespace-nowrap jz-text-caption tabular-nums text-muted-foreground">{myTime}</p>
-            <p className="jz-score mt-2 text-4xl tabular-nums text-foreground">
+            <p className="jz-score mt-2 jz-text-display tabular-nums text-foreground">
               <AnimatedScore value={myRoundScore} />
             </p>
             <TierLine score={myRoundScore} mine margin={margins.get(0) ?? null} />
@@ -197,12 +197,12 @@ export function RoundResult({
             data-round-dim={iWon ? "" : undefined}
             className="jz-card min-w-0 flex-1 p-4 text-right" /* design-lint-ignore: the existing values; only the dimming changed (audit #3/#4) */
           >
-            <p className="flex min-w-0 items-center justify-end gap-1.5 text-sm">
+            <p className="flex min-w-0 items-center justify-end gap-1.5 jz-text-label">
               <FitName text={opponentName} min={12} className="jz-name min-w-0 flex-1 font-semibold" />
               <RoomMiniCard slot={opponentSlot} look={opponentLook} name={opponentName} size={24} />
             </p>
             <p className="whitespace-nowrap jz-text-caption tabular-nums text-muted-foreground">{opponentTime}</p>
-            <p className="jz-score mt-2 text-4xl tabular-nums text-foreground">
+            <p className="jz-score mt-2 jz-text-display tabular-nums text-foreground">
               <AnimatedScore value={opponentRoundScore} />
             </p>
             <TierLine score={opponentRoundScore} mine={false} margin={margins.get(1) ?? null} end />

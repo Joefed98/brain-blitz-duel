@@ -12,7 +12,7 @@
 }
 /* The taller bar covers whatever scrolls under it before the buttons begin, so no words show half behind them (375 × 667). */
 .gm-poster-play:has(.nc-duo) {
-  background: linear-gradient(180deg, transparent, var(--jz-bg) var(--jz-space-4));
+  background: linear-gradient(180deg, transparent, var(--page-foot, var(--jz-bg)) var(--jz-space-4));
 }
 .nc-silver {
   height: 54px;

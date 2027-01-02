@@ -50,7 +50,7 @@ export function NotificationAsk() {
         </p>
         <Button
           variant="secondary"
-          size={46}
+          size={44}
           block
           data-push-ask-dismiss
           onClick={() => {
@@ -72,7 +72,7 @@ export function NotificationAsk() {
       <div className="acct-popup-row">
         <Button
           variant="secondary"
-          size={46}
+          size={44}
           disabled={busy}
           data-push-ask-dismiss
           onClick={() => {
@@ -84,7 +84,7 @@ export function NotificationAsk() {
         </Button>
         <Button
           variant="gold"
-          size={46}
+          size={44}
           disabled={busy}
           data-push-ask-allow
           onClick={() => {

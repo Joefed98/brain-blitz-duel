@@ -1,3 +1,4 @@
+import { slowPaint } from "./slowFrames";
 /**
  * Racing's art (display only; never imported by the sim or the server). A classic pseudo-3D road: the circuit is a
  * list of segments (racingTrack), projected every frame from the car's distance with a chase camera behind it at
@@ -1953,7 +1954,7 @@ function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6F
   if (SK.world || typeof document === "undefined" || typeof ctx.getTransform !== "function") return false;
   const state = fin?.state ?? run, b = onPlay && !largeScreen && beyond && (beyond.ctx.canvas as HTMLCanvasElement).isConnected ? beyond : null;
   const v = b ? { w: b.view.right - b.view.left, h: b.view.bottom - b.clipTop, ox: -b.view.left, oy: -b.clipTop } : { w: RACING_WORLD_W, h: RACING_WORLD_H, ox: 0, oy: 0 };
-  const m = ctx.getTransform(), coarse = arcadeReducedEffects(), k = Math.hypot(m.a, m.b) * (coarse ? 0.7 : 1), still = racingFxStill();
+  const m = ctx.getTransform(), coarse = arcadeReducedEffects() || slowPaint(ctx), k = Math.hypot(m.a, m.b) * (coarse ? 0.7 : 1), still = racingFxStill();
   const pw = Math.round(v.w * k), ph = Math.round(v.h * k), key = `${pw}x${ph}|${v.ox}|${v.oy}|${SK.skin ?? ""}|${stickShown}`;
   // On the computer layout nothing lies beyond the world, so it is drawn where it shows: no second canvas to copy from.
   const here = onPlay && largeScreen, c = flat6?.c ?? document.createElement("canvas");

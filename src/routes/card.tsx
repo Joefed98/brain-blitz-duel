@@ -3,8 +3,8 @@ import { useEffect } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { lookFromLoadout } from "@/components/identity/ProfileCard";
-import { ProfilePageHead, backToProfile } from "@/components/profile/ProfilePageHead";
-import { Button, Icon, Skeleton } from "@/design/components";
+import { backToProfile } from "@/components/profile/ProfilePageHead";
+import { Button, Icon, PageHead, Skeleton } from "@/design/components";
 import { PlayerCard } from "@/design/identity";
 import { useAccount } from "@/lib/account/accountApi";
 import { useMyBadges } from "@/lib/badges/badgesApi";
@@ -39,7 +39,7 @@ function CardScreen() {
   return (
     <PhoneShell skin="profile" bare>
       <div className="pf-subpage" data-card-page={signedIn ? "ready" : "loading"}>
-        <ProfilePageHead title="Your card" onBack={() => backToProfile(router as never)} />
+        <PageHead title="Your card" onBack={() => backToProfile(router as never)} />
         {!signedIn ? (
           <Skeleton kind="card" />
         ) : (

@@ -31,9 +31,10 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    2026, Joe): its arrival runs a band of light clipped to the letters, then soft pulses, and rests in a flat colour.
    No other text in app chrome may carry a gradient but one more, signed by Joe on 25 Dec 2026: **the round title's giant
    number** (`.mstage-num`, the room moments' round 2), white into its category's colour at the foot. Nothing else.
-   **The tab pages are lit (Joe, 24 Dec 2026):** Home, Games, Compete, Shop, You and the lobby sit on the slate page and
-   their cards, pills and switches carry a gradient, a light top edge and a drop shadow (section 8, "The slate page").
-   Every other screen keeps the rule above.
+   **App chrome is lit (the tab pages, Joe, 24 Dec 2026; every app screen since 2 Jan 2027, "one style"):** every page sits
+   on the slate and its cards, pills, switches and buttons carry one gradient face, a light top edge and a drop shadow
+   (section 5, "The set"). App chrome is anything inside `[data-skin]`; a game's screen, board and arena are not it and
+   keep the flat faces and the rule above.
    **The second named exception: the reveal arc's glow** (answer reveal redesign, 4 Dec 2026, Joe): the arc round
    the score on the answer reveal may glow in its own colour (`--jz-arc-1`…`--jz-arc-5`, by the score reached; the
    strongest on gold, which always means a star), over a thin dark edge (`--jz-arc-edge`). Only that arc; nothing else
@@ -126,6 +127,8 @@ Colour is never the only signal: right and wrong also carry a tick or cross, up 
 
 - **Wins and losses are a green tick and a red cross, everywhere.** A win is a tick on `--jz-win`, a loss a cross
   on `--jz-loss`, never the colour alone and never cyan.
+- **Red words on an app screen are `--jz-loss-lit`** (#FF8090 dark, #B81C33 light): a failed request, a delete, a clear,
+  a rating going down. It reads at 4.5 : 1 or more on the page, a lit card and a quiet button. Games keep their own.
 - **Cyan stays for live and information** (live, info, links, done, "up" movement), not for results.
 - **Joules use electric lime only, never gold.** Every Joules amount is `--jz-joules` and carries the small bolt
   mark beside it; gold stays for act, you and first place (hard rule 4).
@@ -203,9 +206,9 @@ line apart (`--jz-size-<role>`, `--jz-line-<role>`) for a rule that keeps its ow
 
 | Role | Size / line | Weight | Width | Use |
 |---|---|---|---|---|
-| Display | 32 / 38 | 800 | 115 % | Win moment, page heroes |
-| Title | 24 / 30 | 800 | 115 % | Screen and page titles |
-| Heading | 20 / 26 | 800 | 100 % | Section and card titles |
+| Display | 32 / 38 | 900 | 115 % | Win moment, page heroes |
+| Title | 24 / 30 | 900 | 115 % | Screen and page titles |
+| Heading | 20 / 26 | 900 (a section or a sheet's title, 115 %), 800 (a card's title, 100 %) | see weight | Section and card titles |
 | Body | 17 / 22 | 700 | 100 % | Buttons, row titles |
 | Label | 15 / 20 | 600 | 100 % | Secondary lines |
 | Caption | 13 / 18 | 600 | 100 % | Meta and counts |
@@ -225,7 +228,14 @@ inside a page keeps Tailwind's own sizes. Two exceptions sit off the scale, neve
 `--jz-size-moment` 48 / 52 (`.jz-text-moment`), for moment numerals and headlines only (podium and final totals, rating
 reveals, the VS mark, a rated result's headline, the room code); and a glyph inside a fixed disc (the medal's "=" tag).
 
-Weights in use: **600, 700, 800**, plus 400 for long reading text and 900 for the wordmark and the countdown.
+**Five weights, each with one job** (one style, 2 Jan 2027; tokens `--jz-weight-*`): 900 `black` for headlines (a page's,
+section's or sheet's title, a moment's number, the wordmark, the countdown), 800 `bold` for card titles, gold buttons and
+scores, 700 `strong` for names and the other buttons, 600 `medium` for labels and everything else that is short, 400
+`regular` for long reading text. Nothing between them: no 500, 750 or 850. The tab pages and the other screens had
+disagreed on titles (900 and 800); the tab pages' heavier one won, as it reads as a headline at 20 px.
+
+**Text that could be long is never cut.** `FitText` steps down the scale in app chrome (32, 24, 20, 17, 15, 13, then 12, 11 and
+10 as the last resort), then takes two lines; a game's own text keeps the pixel steps.
 
 ### Text emphasis: one bright thing per panel
 
@@ -245,7 +255,8 @@ A panel has one bright thing; everything else steps down, so the eye lands on wh
 
 ## 4. Space and shape
 
-**Spacing:** 4, 8, 12, 16, 20, 24, 32, 48. Page side padding 20. Gap between sections 24.
+**Spacing:** 4, 8, 12, 16, 20, 24, 32, 48. Page side padding 16 (`--jz-page-pad`; the tab pages' own, and every page's since
+2 Jan 2027, where others had 20 or 24 or both). Gap between sections 24. A card's own padding 16, 12 in a small one.
 
 **The angled cut is the signature shape, kept for primary elements so it stays special.**
 
@@ -253,6 +264,7 @@ A panel has one bright thing; everything else steps down, so the eye lands on wh
 |---|---|---|
 | `--jz-cut-lg` | 14 px angled corners, top-left and bottom-right | Gold and other primary buttons, feature cards (daily, challenge, head-to-head), game cards, the podium blocks |
 | `--jz-cut-sm` | 8 px angled corners | Small primary buttons (Play on a daily card), the LIVE tag |
+| `--jz-radius-xs` | 4 px | A bar's or a tick's end, a tag inside a row |
 | `--jz-radius-sm` | 8 px | Avatars and tags, a segment inside its control |
 | `--jz-radius-md` | 12 px | Game tile cards (frame B), rows, secondary and mode buttons, inputs, toasts, the segmented control |
 | `--jz-radius-lg` | 16 px | Panels, stat tiles, game tile art inside its 3 px category border |
@@ -260,7 +272,8 @@ A panel has one bright thing; everything else steps down, so the eye lands on wh
 | `--jz-round` | 999 px | Avatars, medals, pills, chips, status dots |
 
 One radius scale (S1, 27 Nov 2026: `--jz-radius` and `--jz-radius-tile` folded into `-sm` and `-lg`); hairline radii
-of 1–5 px on bars and ticks stay as they are.
+of 1–3 px on bars and ticks stay as they are. One style (2 Jan 2027) put every 5, 6, 7, 9, 10, 14, 18 and 22 px corner in app
+chrome on the nearest of 4, 8, 12, 16 and 20.
 
 Cuts are made with `clip-path` utilities `.jz-cut-lg` and `.jz-cut-sm`. Focus rings must still show: put the ring
 on a wrapper, not the clipped element.
@@ -268,8 +281,9 @@ on a wrapper, not the clipped element.
 **Texture:** the diagonal stripe pattern (`.jz-stripes`) appears only behind the top of tab pages, behind the
 standings header, and inside daily cards. Nowhere else.
 
-**Elevation:** three named levels, no glows and no drop shadows on dark panels. `--jz-shadow-panel` (level 0: a panel
-on the page, none), `--jz-shadow-raised` (level 1: a raised button, the 1 px top highlight and its 4 px ledge) and
+**Elevation:** three named levels. A card in app chrome is lit: a light top edge, a hairline and a soft drop
+(`--jz-card-shadow-lit`; `--jz-card-edge-light` is the same without the drop, for a small card or a row that is its own
+card). In a game's screen a panel stays flat, with no glow or drop: `--jz-shadow-panel` (level 0, none), `--jz-shadow-raised` (level 1: a raised button, the 1 px top highlight and its 4 px ledge) and
 `--jz-shadow-overlay` (level 2: sheets, dialogs and toasts over the scrim; `--jz-shadow-sheet` is its name on sheets).
 Game tiles keep their soft contact shadow (`--jz-shadow-tile`). Depth comes from surface steps and the ledge.
 
@@ -281,19 +295,44 @@ Built once in `src/design/components/` (import from `@/design/components`), styl
 `src/design/components.css` on tokens only, used everywhere. Every one is shown in every state on the
 component gallery, `/dev-design` (development builds only).
 
+### The set (one style, 2 Jan 2027)
+
+One of each, on every app screen; `docs/one-style-jan2/set/set.png` shows them in every state. Their lit faces are
+`src/design/slate.css`, scoped to app chrome (`[data-skin]`, never `[data-skin-off]` art or a game's screen), so a page never
+writes its own.
+
+- **Ground:** the slate (`.jz-results-bg`), on every page, put there by `PhoneShell`. A bar pinned over it is drawn in
+  `--page-foot`, the slate's own foot, so it has no black band and no box.
+- **Card** (`Panel`): `--jz-card-face`, `--jz-card-shadow-lit`, 16 px corners (12 for a small one). Never a card's face inside a
+  card's face: rows in a card are `Row`s with a divider, or each row is the card and the list round them has none.
+- **Gold button:** the metal face on its ledge, in the cut. 60 for the page's one action, 52 in a card or sheet, 44 in a row.
+- **Secondary button:** the raised navy face (`--jz-face`, white in light), a light top edge, a 4 px ledge, 12 px corners; the same
+  three heights. The room's chat and menu buttons, and a raised icon button, are this face, square.
+- **Quiet button and every way onward:** a cyan word (`MoreLink` with its chevron), no face, still 44 px to touch.
+- **Chosen and not chosen:** one look for a switch, a chip, a board's scope and the reveal's Solution and Yours: the navy metal
+  `--jz-chosen` with light text. Not white, not cyan, not the page's own colour; a category chip keeps its category.
+- **Page header** (`PageHead`): Back's chevron on the page's edge, the title beside it on the left, one quiet thing on the right.
+  Left won over centred: it matches the tabs, and a long title has room. Where a headline stands under it (signing in, an
+  event), `quiet` makes it a small label.
+- **Input:** a well 52 px high, 12 px corners, one 1 px line; the line turns cyan in focus and red for an error.
+- **Sheet:** the card's face, 20 px top corners, a grab handle, ✕ on the left of its title.
+- **Progress:** an 8 px track, gold metal for you, cyan for live, lime for Joules.
+- **Buttons in a game's frame** keep the 48, 50 and 58 px heights its layouts are measured to, and the flat face.
+
 | Component | Variants | Replaces |
 |---|---|---|
-| `Button` / `ButtonLink` | `gold` (since the components step, 14 Nov 2026: the flat champagne face `--jz-button-gold-face` on a solid 4 px `--jz-gold-ledge`, inside the cut-lg; `small` takes cut-sm; the metal is for medals and emblems only), `secondary` (`--jz-surface-2` on a 4 px `--jz-ledge-2`, 12 px radius), `quiet` (text only), `icon` (a 44 × 44 bare icon; `raised` the guide's surface-2 square on its ledge); `size` is the height (60 / 48 / 36 the guide's, 44–58 kept for today's screens), `block` fills the width, `loading` disables it with a spinner | `.th-btn-*`, `.ap-btn-*`, `.rs-btn*` (deleted), shadcn `Button` in app chrome |
+| `Button` / `ButtonLink` | `gold` (`--jz-gold-metal` on a solid 4 px `--jz-gold-ledge`, inside the cut-lg; 44 px or `small` takes cut-sm; the flat `--jz-button-gold-face` in a game's screen), `secondary` (`--jz-face` on a 4 px `--jz-face-ledge`, 12 px radius; flat `--jz-surface-2` in a game's screen), `quiet` (a cyan word, no face), `icon` (a 44 × 44 bare icon; `raised` the guide's surface-2 square on its ledge); `size` is the height (60 / 52 / 44; 48, 50 and 58 in a game's frame only), `block` fills the width, `loading` disables it with a spinner | `.th-btn-*`, `.ap-btn-*`, `.rs-btn*` (deleted), shadcn `Button` in app chrome |
 | `LoadingMark` / `LoadingLine` | the one loading mark (Dec 2026): the app icon's own gold bolt, always whole, with a cyan arc turning round it, 32 px (24 in a status line, 20 in a button), 800 ms a turn; still under Reduce motion. `LoadingLine` adds the words. Every wait for the app uses it, `Button`'s `loading` too. Waits for **other players** keep the three stepping dots (`Dots`) | the per-screen spinners and "Loading…" words (24 Dec 2026) |
 | `Panel` / `Row` | panel (16 px corners, elevation 0; `pad`, `striped`, `tone="cyan"`), row with divider, 62 px, pressed surface 3 (`as="button"` / `"a"` is interactive; `leading`, `title`, `sub`) | `.th-card` (its uses are Panels since the components step; the class stays as a tint marker, flat), `.ap-panel` / `.ap-row` (now `.jz-panel` / `.jz-row`), `ui/card` |
 | `ModeButton` | the guide's mode button: secondary, 64 px plus its ledge, art 44, label, a quiet detail and a chevron | (new, 14 Nov 2026) |
 | `StatTile` | the rating or stat tile: art, value (Title role, tabular), caption label | (new, 14 Nov 2026) |
-| `SectionHeader` | title in the Heading role (20 / 26), no rule, a quiet "See all" or meta on the right | `.ap-section-head` (swapped, 14 Nov 2026), ad-hoc headers |
-| `Chip` | a pill on surface 2; selected the white fill; with the category dot (`cat`), tinted in its category when on (`tint`); `status`: a non-interactive 22 px label-and-value `<span>` for live counts (every HUD pill), with no hover, pressed or focus state, its value toned `accent` / `good` / `warn` | `.th-chip`, `.ap-chip*`, `.rs-cat` (deleted), `CategoryPill`; `.hud-pill`'s own look |
+| `PageHead` | Back, the title (Title role, 900, on the left), one quiet thing on the right; `quiet` for a page with its own headline; `backLabel`, `data`, `backData` | the ten page headers (`.pf-head`, `.hp-subhead`, `.st-head`, `.fr-head`, `.acct-head`, `.cr-head`, `.lb-head`, `.cz-head`, `.gm-sub-head`, the "‹ Back" links; deleted, 2 Jan 2027) |
+| `SectionHeader` | title in the Heading role (20 / 26, 900, 115 %), no rule, wraps and never cuts, a "See all" link or meta on the right | `.ap-section-head` (swapped, 14 Nov 2026), ad-hoc headers |
+| `Chip` | a lit pill; selected the navy metal (`--jz-chosen`); with the category dot (`cat`), tinted in its category when on (`tint`); `status`: a non-interactive 22 px label-and-value `<span>` for live counts (every HUD pill), with no hover, pressed or focus state, its value toned `accent` / `good` / `warn` | `.th-chip`, `.ap-chip*`, `.rs-cat` (deleted), `CategoryPill`; `.hud-pill`'s own look |
 | `Segmented` | 2–4 options, counts allowed, radio or toggle; `tone="gold"` for a switch that is the way into play (Practice's Puzzles / Arcade) | `.ap-switch`, `.rs-seg` (deleted) |
 | `SwitchKnob` | the knob at the end of a `role="switch"` row (cyan when on) | `.rs-switch` (deleted) |
-| `Input` / `CodeInput` | text, search (44 px); 4-box room code over one real field. Both are wells: `--jz-well` with an inset top shadow, darker than the panel they sit in | `.th-input`, `.ap-input`, the long Tailwind strings (deleted) |
-| `Sheet` | drag to dismiss (vaul), follows the finger; grab handle, title and ✕, or the sheet's own header | `SettingsSheet`, `RoomSettingsSheet` and the chat sheet's custom portals |
+| `Input` / `CodeInput` | text, search; 52 px (44 in a tight row); 4-box room code over one real field. Both are wells: `--jz-well` with an inset top shadow, darker than the panel they sit in | `.th-input`, `.ap-input`, the long Tailwind strings (deleted) |
+| `Sheet` | drag to dismiss (vaul), follows the finger; grab handle, title and ✕, or the sheet's own header; its body and its button keep the page's 16 px gutter | `SettingsSheet`, `RoomSettingsSheet` and the chat sheet's custom portals |
 | `Toast` | info, live, error (a 3 px edge in the tone); `as="button"` when the toast opens something | the four toast and banner patterns |
 | `Skeleton` | text line, row, card, tile; `SkeletonPage` for a loading page of known shape | `Dots` where a layout is known (rooms, the daily, challenges loading); dots stay for short waits ("Scoring…") |
 | `LiveTag` | LIVE (red), NEXT (cyan) | the public game's live dot |
@@ -470,9 +509,9 @@ Electricity is Joulz's motion language. Four motifs and one texture, in `src/des
 
 ## 8. Layout patterns
 
-- **Header:** wordmark left, sound and music right, 48 px tall.
+- **Header:** a tab has its title and one thing on the right (`AppHeader`); every other page has `PageHead`.
 - **Tab pages:** page title, then sections separated by `SectionHeader`s.
-- **Room screens:** no tab bar; footer with chat button and the gold action, on `--jz-bg-raised`.
+- **Room screens:** no tab bar; footer with chat button and the gold action, on the page's own foot (`--page-foot`).
 - **Lists:** your row is pinned and outlined in gold; long lists show top rows, your row, then "See all".
 - **Desktop:** the existing rail and right column; same tokens and components.
 
@@ -481,10 +520,9 @@ Electricity is Joulz's motion language. Four motifs and one texture, in `src/des
 The platform Final's layouts with colour and depth: `src/design/slate.css`, on the tokens `--jz-slate-*` and `--jz-lit-*`.
 
 - **`.jz-results-bg`** is the background: the one slate gradient and soft sheen the results screens use too
-  (`src/design/backdrop.css`, `--jz-results-*`). PhoneShell puts it on the tab pages and, with its `slate` prop, on the
-  lobby; never copy it.
+  (`src/design/backdrop.css`, `--jz-results-*`). PhoneShell puts it on every app page; never copy it.
 - **`.jz-lit`** is a box: a gradient face, a light top edge, a hairline and a drop shadow; `data-lit` (or `--lit`) lights
-  one corner in the box's own colour. On a tab page every `Panel`, `Segmented` and `Chip` is lit already.
+  one corner in the box's own colour. In app chrome every `Panel`, `Segmented` and `Chip` is lit already.
 - **A section's way onward** is `MoreLink`: a cyan word or count and a chevron, 44 px tall.
 - **The fronts are short.** Games, Shop and You open on a front; their longer lists open in the same page with a way back
   ("Back to Games", "Back to Shop", "Back to You"), and the tab always opens on the front.

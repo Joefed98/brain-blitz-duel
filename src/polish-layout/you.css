@@ -24,7 +24,7 @@
   background: none;
   color: var(--jz-text);
   font: var(--jz-type-label);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 .yu-settings:focus-visible {
   outline: 3px solid var(--jz-focus-ring);
@@ -60,15 +60,15 @@
 .yu-figures :is(.pf-gauge-figure, .pf-tile-value:not(.pf-tile-word)) {
   max-width: 100%;
   font-family: var(--jz-font);
-  font-size: 23px;
+  font-size: var(--jz-size-title);
   font-stretch: var(--jz-width-title);
   font-weight: var(--jz-weight-black);
-  line-height: 28px;
+  line-height: var(--jz-line-title);
 }
 .yu-figures .pf-gauge-figure small {
   margin-left: 2px;
   color: var(--jz-text-2);
-  font-size: 14px;
+  font-size: var(--jz-size-label);
   line-height: 1;
 }
 .pf-page .jz-check:not([data-done]) {
@@ -87,7 +87,7 @@
   gap: 2px;
   color: var(--jz-cyan);
   font: var(--jz-type-label);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -159,7 +159,7 @@
 .yu-badge-name {
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
   overflow-wrap: anywhere;
 }
 .yu-badge[data-locked] .yu-badge-name {
@@ -288,7 +288,7 @@
 .yu-radar-label {
   color: var(--jz-text-2);
   fill: currentColor;
-  font: 600 14px var(--jz-font);
+  font: var(--jz-weight-medium) var(--jz-size-label) var(--jz-font);
 }
 .yu-radar-diamond {
   fill: var(--yu-c);

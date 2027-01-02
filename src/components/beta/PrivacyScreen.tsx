@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
-import { Button, Icon } from "@/design/components";
+import { Button, PageHead } from "@/design/components";
 import { betaValue } from "@/lib/beta/betaValues";
 import { APP_NAME } from "@/lib/brand";
 
@@ -134,14 +134,7 @@ export function PrivacyScreen({ onBack }: { onBack: () => void }) {
   return (
     <PhoneShell skin="profile" bare>
       <div data-privacy className="tm-page">
-        <header className="st-head">
-          <Button variant="icon" aria-label="Back" onClick={onBack} className="-ml-2.5">
-            <Icon name="back" size={22} />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="st-title">Your privacy</h1>
-          </div>
-        </header>
+        <PageHead title="Your privacy" onBack={onBack} />
         <p className="tm-draft" data-privacy-draft>
           Draft for our adviser to check, 27 December 2026. It says what the app does today. It isn’t legal advice, and the wording may change.
         </p>

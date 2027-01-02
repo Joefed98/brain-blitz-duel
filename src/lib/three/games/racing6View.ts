@@ -3,6 +3,7 @@
  * with the horizon in the top quarter, the three circuits (racing6World.ts), the modelled car (racing6Car.ts), what its
  * weight, tyres and push-to-pass do, and the two finishes. racingRev 5 keeps the view it was played in (racing3d.ts).
  */
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, Fog, Group, LineBasicMaterial, LineSegments, Points, PointsMaterial, type ShaderMaterial, type Mesh, type Sprite, type SpriteMaterial,
 } from "three";
@@ -231,6 +232,7 @@ export class Racing6View implements ThreeView<RacingState> {
   }
 
   draw(state: Readonly<RacingState>, size: CanvasSize, ratio: number, nowMs: number): void {
+    leave3dIfSlow(this.host);
     const box = (this.box = this.canvasBox(size));
     setRacingSteerLive({ view3d: true });
     // A new run (or a long jump) starts every eased thing afresh.

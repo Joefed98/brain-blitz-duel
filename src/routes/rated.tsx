@@ -443,7 +443,7 @@ function RatedScreen() {
   const onRadar = phase.kind === "searching" && !!format && formatKind(format) === "duel";
   const reportOpen = phase.kind === "result" && (!!search.report || !!search.record);
   return (
-    <PhoneShell skin="profile" bare results={phase.kind === "vs" || reportOpen} slate={reportOpen}>
+    <PhoneShell skin="profile" bare results={phase.kind === "vs" || reportOpen}>
       <div className="rt-page" data-rated-phase={phase.kind}>
         {body}
       </div>

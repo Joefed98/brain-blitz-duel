@@ -168,7 +168,7 @@ interface AnswerRevealProps {
 /** The locked solution's line in the board's place (asyncRoom.ts SolutionLock). */
 function SolutionLocked({ text }: { text: string }) {
   return (
-    <p data-reveal-solution-locked="" className="jz-panel flex items-center gap-2 px-4 py-5 text-sm text-muted-foreground">
+    <p data-reveal-solution-locked="" className="jz-panel flex items-center gap-2 px-4 py-5 jz-text-label text-muted-foreground">
       <Icon name="lock" size={18} className="-m-px" />
       <span className="min-w-0">{text}</span>
     </p>
@@ -1054,16 +1054,16 @@ function RemovedRoundReveal({ round, totalRounds = TOTAL_ROUNDS, puzzle, myScore
   return (
     <div data-removed-game={puzzle.type} className="flex min-h-0 flex-1 flex-col gap-2 animate-phase-in">
       <div className="flex items-center justify-between gap-2">
-        <span className="shrink-0 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+        <span className="shrink-0 font-mono jz-text-caption uppercase tracking-widest text-muted-foreground">
           Round {round} of {totalRounds}
         </span>
-        <span className="min-w-0 flex-1 whitespace-normal break-words text-center font-display text-sm font-bold leading-none text-foreground">{puzzleName(puzzle.type)}</span>
+        <span className="min-w-0 flex-1 whitespace-normal break-words text-center font-display jz-text-label font-bold leading-none text-foreground">{puzzleName(puzzle.type)}</span>
       </div>
       <div className="flex w-full flex-1 flex-col items-center gap-2">
-        <p data-reveal-score={myScore ?? "none"} className="shrink-0 font-mono text-2xl font-bold tabular-nums text-primary">
+        <p data-reveal-score={myScore ?? "none"} className="shrink-0 font-mono jz-text-title font-bold tabular-nums text-primary">
           {myScore === null ? "No score" : `${myScore} ${myScore === 1 ? "point" : "points"}`}
         </p>
-        <p className="text-center text-sm text-muted-foreground">{`This game is no longer in ${APP_NAME}; the stored score stands.`}</p>
+        <p className="text-center jz-text-label text-muted-foreground">{`This game is no longer in ${APP_NAME}; the stored score stands.`}</p>
       </div>
     </div>
   );

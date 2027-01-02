@@ -186,10 +186,10 @@ export function AccountSection({
               {check.state === "refused" ? <p className="acct-error">{check.message}</p> : error ? <p className="acct-error">{error}</p> : null}
               <NameSuggestions names={check.state === "refused" ? check.suggestions : suggestions} onPick={setDraft} />
               <div className="acct-popup-row">
-                <Button variant="secondary" size={48} onClick={() => setEditing(false)}>
+                <Button variant="secondary" size={52} onClick={() => setEditing(false)}>
                   Cancel
                 </Button>
-                <Button variant="gold" size={48} disabled={busy || check.state !== "ok" || draft === account.username} onClick={() => void saveName()}>
+                <Button variant="gold" size={52} disabled={busy || check.state !== "ok" || draft === account.username} onClick={() => void saveName()}>
                   Save
                 </Button>
               </div>
@@ -263,12 +263,12 @@ export function AccountSection({
                   : `${account.username} will be deleted on ${deletionDay()}. To keep it, sign in with this email before then and tap Keep my account. Signing in on its own doesn’t stop it.`}
               </p>
               <div className="acct-popup-row">
-                <Button variant="secondary" size={48} onClick={() => setConfirm(0)}>
+                <Button variant="secondary" size={52} onClick={() => setConfirm(0)}>
                   Cancel
                 </Button>
                 <Button
                   variant="secondary"
-                  size={48}
+                  size={52}
                   className="acct-danger"
                   disabled={busy}
                   data-account-delete-next
@@ -330,7 +330,7 @@ export function AccountDeleted({ purgeAt, onBack }: { purgeAt: string; onBack: (
           <p className="acct-lede">{`It’s removed for good on ${dayText(purgeAt)}. Changed your mind? Before then, sign in with the same email and tap Keep my account. You’re playing as a guest now.`}</p>
         </div>
         <div className="acct-grow" />
-        <Button variant="gold" size={58} block onClick={onBack}>
+        <Button variant="gold" size={60} block onClick={onBack}>
           Back to playing
         </Button>
       </div>
@@ -343,7 +343,7 @@ export function AccountSettings({ account, onBack, onDeleted }: { account: Accou
   return (
     <PhoneShell bare skin="profile">
       <div className="acct-page" data-account-screen="settings">
-        <AccountHead title="Account" onBack={onBack} />
+        <AccountHead quiet={false} title="Account" onBack={onBack} />
         <AccountSection account={account} onSignedOut={() => window.location.replace("/settings")} onDeleted={onDeleted} />
       </div>
     </PhoneShell>

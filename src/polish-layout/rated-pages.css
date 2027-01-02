@@ -92,7 +92,8 @@
 .rt-result :is(.rt-rating, .rt-placement, .rt-games, .rt-earned-tile),
 .rt-ladder :is(.rt-ladder-you, .rt-ladder-table) {
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
 }
 
 /* ------------------------------------------------------------------ computer: use the width */
@@ -202,7 +203,7 @@
   color: var(--jz-win);
 }
 .rt-stakes-loss {
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
 }
 .rt-vs > .rt-stakes {
   justify-self: center;

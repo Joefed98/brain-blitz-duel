@@ -189,7 +189,8 @@
   padding: var(--jz-space-12) var(--jz-space-4);
   border: 0;
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
   color: var(--jz-text);
   font-family: var(--jz-font);
   text-align: center;
@@ -306,7 +307,7 @@ button.tn-pod-card:focus-visible {
 .lb-cat-dot {
   width: 14px;
   height: 14px;
-  border-radius: 4px;
+  border-radius: var(--jz-radius-xs);
   background: var(--cat, var(--jz-text-3));
   transform: rotate(45deg);
 }
@@ -371,17 +372,6 @@ button.tn-pod-card:focus-visible {
   flex: 1;
   flex-direction: column;
   gap: var(--jz-section-gap);
-}
-.dl-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jz-space-4);
-}
-.dl-title {
-  font: var(--jz-type-title);
-  font-stretch: var(--jz-width-title);
-  color: var(--jz-text);
-  white-space: nowrap;
 }
 .dl-sub {
   font: var(--jz-type-label);

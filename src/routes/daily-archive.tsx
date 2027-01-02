@@ -7,7 +7,7 @@ import { LoadFailed } from "@/components/app/LoadFailed";
 import { PLUS_FOR_EVERYONE } from "@/config/plusConfig";
 import { backOrHome } from "@/lib/nav/appBack";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, EmptyState, Icon, Segmented, SkeletonPage } from "@/design/components";
+import { Button, EmptyState, Icon, PageHead, Segmented, SkeletonPage } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
 import { APP_NAME } from "@/lib/brand";
 import { asyncAttempt } from "@/lib/duel/asyncApi";
@@ -88,7 +88,7 @@ function ArchiveScreen() {
   };
 
   const back = (
-    <Button variant="quiet" size={44} onClick={() => setMode({ kind: "list" })}>
+    <Button variant="quiet" size={44} className="-ml-4" onClick={() => setMode({ kind: "list" })}>
       <Icon name="back" size={18} className="-m-px" /> Archive
     </Button>
   );
@@ -120,16 +120,9 @@ function ArchiveScreen() {
   return (
     <PhoneShell skin="play">
       <div data-daily-archive className="dl-page">
-        <div className="flex items-center justify-between gap-2">
-          {/* Back to the page before in the app, else Home: it never leaves the app (journeys B7, B10). */}
-          <Button variant="quiet" size={44} onClick={() => backOrHome(router as never, "/")}>
-            <Icon name="back" size={18} className="-m-px" /> Back
-          </Button>
-        </div>
-        <div className="dl-head">
-          <h1 className="dl-title">Daily archive</h1>
-          <p className="dl-sub">Play any past Daily, just for fun. Unranked: never on a board or your streak.</p>
-        </div>
+        {/* Back to the page before in the app, else Home: it never leaves the app (journeys B7, B10). */}
+        <PageHead title="Daily archive" onBack={() => backOrHome(router as never, "/")} />
+        <p className="dl-sub">Play any past Daily, just for fun. Unranked: never on a board or your streak.</p>
         {loadFailed && !days && !refused ? (
           <LoadFailed
             layout="card"

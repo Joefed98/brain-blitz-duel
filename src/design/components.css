@@ -90,7 +90,7 @@
     color: var(--jz-text);
     font-family: var(--jz-font);
     font-size: var(--jz-size-label);
-    font-weight: 700;
+    font-weight: var(--jz-weight-strong);
     line-height: 1;
     letter-spacing: 0;
     text-transform: none;
@@ -110,23 +110,10 @@
     display: flex;
     width: 100%;
   }
-  /* Heights: 60 the one big action, 48 and 36 the guide's others; 44–58 kept for today's screens (step 3 moves them).
-     A 36 px button keeps a 44 px target through an invisible hit area. */
-  /* 36: the guide's small button. The face is 36 px; the element is 44 px tall (4 px of transparent target above and
-     below), so every target stays at least 44 × 44. */
-  .jz-btn[data-size="36"] { height: 44px; font-size: var(--jz-size-label); }
-  .jz-btn[data-variant="secondary"][data-size="36"] {
-    border-block: 4px solid transparent;
-    background-clip: padding-box;
-  }
-  .jz-btn[data-variant="gold"][data-size="36"]::before {
-    inset: 4px 0;
-  }
-  .jz-btn[data-variant="gold"][data-size="36"]::after {
-    inset: -2px -6px;
-  }
+  /* Three heights (one style, 2 Jan 2027): 60 the one big action, 52 the standard button, 44 a small one (a row's or a
+     card's own action). 48, 50 and 58 are left only for the buttons inside a game, whose boards are measured to them. */
   .jz-btn[data-size="44"] { height: 44px; font-size: var(--jz-size-label); }
-  .jz-btn[data-size="46"] { height: 46px; font-size: var(--jz-size-label); }
+  .jz-btn[data-variant="gold"][data-size="44"] { --cut: var(--jz-cut-sm); }
   .jz-btn[data-size="48"] { height: 48px; font-size: var(--jz-size-body); }
   .jz-btn[data-size="50"] { height: 50px; font-size: var(--jz-size-body); }
   .jz-btn[data-size="52"] { height: 52px; font-size: var(--jz-size-body); }
@@ -140,7 +127,7 @@
     padding-bottom: var(--jz-ledge);
   }
 
-  /* Gold: the flat champagne face on its gold ledge, inside the angled cut (cut lg; `small` cut sm). The cut is on
+  /* Gold: the metal face on its gold ledge (slate.css; a flat champagne face inside a game), inside the angled cut (cut lg; `small` cut sm). The cut is on
      ::before so the focus frame (::after) draws outside it. */
   .jz-btn[data-variant="gold"] {
     --cut: var(--jz-cut-lg);
@@ -203,7 +190,7 @@
     background: linear-gradient(var(--jz-surface-2), var(--jz-surface-2)) top / 100% calc(100% - var(--jz-ledge)) no-repeat;
   }
 
-  /* Secondary: surface 2 on its dark ledge (--jz-ledge-2), 12 px corners. */
+  /* Secondary: raised navy on its ledge, 12 px corners (slate.css; flat surface 2 inside a game). */
   .jz-btn[data-variant="secondary"] {
     border-radius: var(--jz-radius-md);
     background:
@@ -418,7 +405,7 @@
     position: relative;
     display: flex;
     width: 100%;
-    min-height: 62px; /* at least the guide's 60 */
+    min-height: 62px;
     align-items: center;
     gap: var(--jz-space-12);
     padding: 9px var(--jz-space-16);
@@ -469,7 +456,7 @@
   .jz-row-title {
     color: var(--jz-text-2);
     font-size: var(--jz-size-label);
-    font-weight: 700;
+    font-weight: var(--jz-weight-strong);
     line-height: var(--jz-line-label);
     letter-spacing: normal;
     text-transform: none;
@@ -479,6 +466,48 @@
     font-size: var(--jz-size-caption);
     font-weight: var(--jz-weight-medium);
     line-height: var(--jz-line-caption);
+  }
+
+  /* ------------------------------------------------------------------ PageHead: Back, the title, one quiet thing */
+  .jz-page-head {
+    display: flex;
+    min-height: 44px;
+    min-width: 0;
+    flex: none;
+    align-items: center;
+    gap: var(--jz-space-4);
+  }
+  /* The chevron, not its 44 px target, stands on the page's edge. */
+  .jz-page-head > .jz-btn[data-variant="icon"]:first-child {
+    margin-left: -12px;
+  }
+  .jz-page-head.jz-page-head > .jz-page-head-title {
+    margin: 0;
+    min-width: 0;
+    flex: 1;
+    color: var(--jz-text);
+    font-family: var(--jz-font);
+    font-size: var(--jz-size-title);
+    font-stretch: var(--jz-width-title);
+    font-weight: var(--jz-weight-black);
+    line-height: var(--jz-line-title);
+    letter-spacing: 0;
+    text-align: left;
+    text-transform: none;
+  }
+  .jz-page-head[data-quiet].jz-page-head > .jz-page-head-title {
+    color: var(--jz-text-2);
+    font-size: var(--jz-size-label);
+    font-stretch: var(--jz-width-body);
+    font-weight: var(--jz-weight-medium);
+    line-height: var(--jz-line-label);
+  }
+  .jz-page-head-note {
+    max-width: 46%;
+    flex: none;
+    color: var(--jz-text-2);
+    font: var(--jz-type-label);
+    font-variant-numeric: tabular-nums;
   }
 
   /* ------------------------------------------------------------------ SectionHeader */
@@ -497,14 +526,12 @@
     color: var(--jz-text);
     font-family: var(--jz-font);
     min-width: 0;
-    overflow: hidden;
     font-size: var(--jz-size-heading);
-    font-weight: var(--jz-weight-bold);
+    font-stretch: var(--jz-width-title);
+    font-weight: var(--jz-weight-black);
     line-height: var(--jz-line-heading);
     letter-spacing: 0;
-    text-overflow: ellipsis;
     text-transform: none;
-    white-space: nowrap;
   }
   /* The "See all" side: a quiet link in text 2. */
   .jz-section-head > :not(h2, h3) {
@@ -531,7 +558,7 @@
     color: var(--jz-text-2);
     font-family: var(--jz-font);
     font-size: var(--jz-size-label);
-    font-weight: 700;
+    font-weight: var(--jz-weight-strong);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -576,8 +603,6 @@
     line-height: var(--jz-line-caption);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     cursor: default;
   }
   /* Two or three short facts in a header (MetaChips, copy pass 7 Nov 2026): quiet status chips in a wrapping row. */
@@ -590,11 +615,6 @@
   }
   .jz-facts > .jz-status {
     max-width: 100%;
-  }
-  .jz-facts .jz-status-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .jz-status-label {
     font-weight: var(--jz-weight-medium);
@@ -613,7 +633,7 @@
     color: var(--jz-cyan);
   }
   .jz-status[data-tone="warn"] .jz-status-value {
-    color: var(--jz-red);
+    color: var(--jz-loss-lit);
   }
   /* A tinted chip (room settings' picks): on, it takes its category's colour; off, grey. */
   .jz-chip[data-tint] {
@@ -651,7 +671,8 @@
   /* ------------------------------------------------------------------ Segmented */
   .jz-seg {
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    /* Equal halves (thirds, quarters), and a longer word takes what it needs from the short ones. */
+    grid-auto-columns: minmax(max-content, 1fr);
     grid-auto-flow: column;
     gap: 2px;
     padding: 4px;
@@ -665,15 +686,15 @@
     min-height: 44px;
     align-items: center;
     justify-content: center;
-    gap: var(--jz-space-8);
-    padding: 0 var(--jz-space-8);
+    gap: var(--jz-space-4);
+    padding: 0 6px;
     border: 0;
     border-radius: var(--jz-radius-sm);
     background: transparent;
     color: var(--jz-text-2);
     font-family: var(--jz-font);
     font-size: var(--jz-size-label);
-    font-weight: 700;
+    font-weight: var(--jz-weight-strong);
     white-space: nowrap;
     cursor: pointer;
   }
@@ -737,16 +758,16 @@
   .jz-input {
     width: 100%;
     min-width: 0;
-    height: 50px;
+    height: 52px;
     padding: 0 var(--jz-space-16);
-    border: 2px solid transparent;
+    border: 1px solid var(--jz-line);
     border-radius: var(--jz-radius-md);
     background: var(--jz-well);
     box-shadow: var(--jz-well-shadow);
     color: var(--jz-text);
     font-family: var(--jz-font);
     font-size: var(--jz-size-label);
-    font-weight: var(--jz-weight-regular);
+    font-weight: var(--jz-weight-medium);
     outline: none;
   }
   .jz-input[aria-invalid="true"] {
@@ -773,7 +794,7 @@
   .jz-code {
     position: relative;
     display: grid;
-    height: 50px;
+    height: 52px;
     min-width: 0;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--jz-space-8);
@@ -783,7 +804,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px solid transparent;
+    border: 1px solid var(--jz-line);
     border-radius: var(--jz-radius-md);
     background: var(--jz-well);
     box-shadow: var(--jz-well-shadow);
@@ -836,8 +857,8 @@
     flex-direction: column;
     border-top-left-radius: var(--jz-radius-sheet);
     border-top-right-radius: var(--jz-radius-sheet);
-    background: var(--jz-raised);
-    box-shadow: var(--jz-elev-2);
+    background: linear-gradient(180deg, var(--jz-lit-1), var(--jz-lit-2) 120px);
+    box-shadow: inset 0 1px 0 var(--jz-lit-edge), var(--jz-elev-2);
     color: var(--jz-text);
     font-family: var(--jz-font);
     outline: none;
@@ -848,7 +869,29 @@
     flex: none;
     margin: var(--jz-space-8) auto 0;
     border-radius: var(--jz-round);
-    background: var(--jz-surface-2);
+    background: var(--jz-lit-line);
+  }
+  /* A sheet's body and its button keep the page's gutter; a body with a well of its own (a player card, a shop item) sets it itself. */
+  .jz-sheet > :is(.rt-picker, .lb-options) {
+    min-height: 0;
+    padding-inline: var(--jz-gutter);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .jz-sheet > .rt-cooldown {
+    padding: var(--jz-space-12) var(--jz-space-16) 0;
+  }
+  .jz-sheet > .jz-btn[data-picker-play] {
+    width: auto;
+    flex: none;
+    margin: var(--jz-space-16) var(--jz-space-16) calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-16));
+  }
+  .jz-sheet > .jz-panel {
+    margin-inline: var(--jz-space-16);
+  }
+  /* Quiet buttons carry 8 px of their own, so their words land on the gutter. */
+  .jz-sheet > [data-report-reasons] {
+    padding: 0 var(--jz-space-8) var(--jz-space-16);
   }
   /* The ✕ first, then the title (components.png's sheet header); the DOM keeps the title first. */
   .jz-sheet-head {
@@ -866,7 +909,8 @@
     margin: 0;
     font-family: var(--jz-font);
     font-size: var(--jz-size-heading);
-    font-weight: var(--jz-weight-bold);
+    font-stretch: var(--jz-width-title);
+    font-weight: var(--jz-weight-black);
     line-height: var(--jz-line-heading);
     letter-spacing: 0;
     text-transform: none;
@@ -881,8 +925,8 @@
     padding: var(--jz-space-8) var(--jz-space-16);
     border-radius: var(--jz-radius-md);
     border-left: 3px solid var(--jz-text-3);
-    background: var(--jz-surface);
-    box-shadow: var(--jz-elev-2);
+    background: var(--jz-card-face);
+    box-shadow: inset 0 1px 0 var(--jz-lit-edge), var(--jz-elev-2);
     animation: jz-toast-in var(--jz-dur-toast-in) var(--jz-ease-out) both;
     color: var(--jz-text);
     font-family: var(--jz-font);
@@ -1067,12 +1111,9 @@
     height: 13cqw !important;
   }
   .jz-tile-name {
-    overflow: hidden;
     font-size: var(--jz-size-caption);
     font-weight: var(--jz-weight-medium);
     line-height: var(--jz-line-caption);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .jz-tile-best {
     color: var(--jz-text-3);
@@ -1222,11 +1263,9 @@
   }
   .jz-tab > span {
     max-width: 100%;
-    overflow: hidden;
     font-size: var(--jz-size-caption);
     font-weight: var(--jz-weight-medium);
     line-height: 12px;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
   .jz-tab > svg {
@@ -1320,7 +1359,7 @@
   color: var(--jz-gold-ink);
 }
 .jz-icon[data-tone="red"] {
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 .jz-icon[data-tone="cyan"] {
   color: var(--jz-cyan);
@@ -1423,16 +1462,17 @@
   /* ------------------------------------------------------------------ Progress bar */
   .jz-progress {
     display: block;
-    height: 6px;
+    height: 8px;
     overflow: hidden;
     border-radius: var(--jz-round);
-    background: var(--jz-surface-2);
+    background: var(--jz-well);
+    box-shadow: inset 0 0 0 1px var(--jz-lit-line);
   }
   .jz-progress > span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--jz-text-2);
+    background: var(--jz-gold-metal);
   }
   .jz-progress[data-done] > span {
     background: var(--jz-cyan);

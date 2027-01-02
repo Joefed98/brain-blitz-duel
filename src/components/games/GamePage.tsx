@@ -257,12 +257,12 @@ export function GamePage({
           </p>
         ) : null}
         <div className="gm-page-more">
-          <Button variant="secondary" size={48} onClick={() => setHelpOpen(true)} data-game-page-how="">
+          <Button variant="secondary" size={52} onClick={() => setHelpOpen(true)} data-game-page-how="">
             How to play
           </Button>
           <Button
             variant="secondary"
-            size={48}
+            size={52}
             onClick={() => setChallengesOpen((open) => !open)}
             aria-expanded={challengesOpen}
             disabled={challenges.length === 0}
@@ -290,7 +290,7 @@ export function GamePage({
         {onNoClock ? (
           // Two buttons, always both: gold plays timed for a score, silver plays with no clock (Joe, 25 Dec 2026).
           <div className="nc-duo" data-no-clock-duo="">
-            <Button variant="gold" size={58} block onClick={onPlay} data-game-page-play={type} aria-describedby={`${headingId}-timed`}>
+            <Button variant="gold" size={60} block onClick={onPlay} data-game-page-play={type} aria-describedby={`${headingId}-timed`}>
               {levels.length > 1 ? `Play ${LEVEL_LABEL[level]}` : "Play"}
             </Button>
             <button type="button" className="nc-silver" onClick={(e) => onNoClock(e.currentTarget)} data-game-page-no-clock={type} aria-describedby={`${headingId}-untimed`}>
@@ -304,7 +304,7 @@ export function GamePage({
             </FitText>
           </div>
         ) : (
-          <Button variant="gold" size={58} block onClick={onPlay} data-game-page-play={type}>
+          <Button variant="gold" size={60} block onClick={onPlay} data-game-page-play={type}>
             {levels.length > 1 ? `Play ${LEVEL_LABEL[level]}` : "Play"}
           </Button>
         )}

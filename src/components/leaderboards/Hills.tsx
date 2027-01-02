@@ -107,7 +107,7 @@ export function HillPanel({
           {HILL_TEXT.none}
         </p>
       )}
-      <Button variant="secondary" size={48} block onClick={onPlay} data-hill-play={game}>
+      <Button variant="secondary" size={52} block onClick={onPlay} data-hill-play={game}>
         {HILL_TEXT.play}
       </Button>
       <CardSheet row={openCard} onClose={closeCard} />

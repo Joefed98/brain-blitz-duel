@@ -29,7 +29,7 @@
 .replay-broadcast-slow {
   flex-shrink: 0;
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: var(--jz-radius-xs);
   background: var(--jz-surface-3);
   color: var(--jz-text);
 }
@@ -52,7 +52,7 @@
 .replay-broadcast-bar {
   position: relative;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--jz-radius-xs);
   overflow: hidden;
   background: var(--jz-surface-2);
 }

@@ -13,6 +13,7 @@ import {
   Skeleton,
   SkeletonPage,
   SwitchKnob,
+  PageHead,
 } from "@/design/components";
 import { TournamentArt } from "@/components/tournaments/TournamentArt";
 import type { TournamentArtName } from "@/components/tournaments/tournamentArt.data";
@@ -64,14 +65,7 @@ export function countryLabel(code: string | null | undefined): string {
 }
 
 function Head({ title, onBack }: { title: string; onBack: () => void }) {
-  return (
-    <header className="lb-head">
-      <Button variant="icon" onClick={onBack} aria-label="Back" data-board-back>
-        <Icon name="back" size={22} />
-      </Button>
-      <h1 className="lb-title">{title}</h1>
-    </header>
-  );
+  return <PageHead className="lb-head" title={title} onBack={onBack} backData={{ "data-board-back": "" }} />;
 }
 
 function Notice({ text }: { text: string }) {
@@ -428,7 +422,7 @@ export function RatingBoardsScreen({
                 <Button
                   variant="quiet"
                   block
-                  size={48}
+                  size={52}
                   loading={more}
                   onClick={() => void loadMore()}
                   data-board-more

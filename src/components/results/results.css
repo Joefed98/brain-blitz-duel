@@ -66,7 +66,7 @@
   background: color-mix(in srgb, var(--jz-cyan) 16%, transparent);
   color: var(--jz-cyan);
   font: var(--jz-type-caption);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   white-space: nowrap;
 }
 /* A puzzle reveal's stored score in the meter's centre (StoredScore inArc): the number in the score face, "points" under it. */
@@ -78,8 +78,8 @@
 }
 .arc-score-number {
   font: var(--jz-type-display);
-  font-size: 44px;
-  line-height: 46px;
+  font-size: var(--jz-size-moment);
+  line-height: 1;
   font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
 }
@@ -93,7 +93,7 @@
   margin-inline: 0;
 }
 .arc-meter[data-compact] .arc-score-number {
-  font-size: 24px;
+  font-size: var(--jz-size-title);
   line-height: 26px;
 }
 /* An arcade reveal's big number inside the meter: 60 px at the full arc, smaller with an arc a room's reveal fitted down
@@ -121,7 +121,7 @@
   height: 100%;
 }
 .arc-meter[data-inline] .arc-score-number {
-  font-size: 16px;
+  font-size: var(--jz-size-label);
   line-height: 18px;
   font-stretch: 100%;
   letter-spacing: -0.02em;
@@ -140,7 +140,7 @@
     bottom: var(--jz-space-8);
   }
   .arc-meter[data-inline] .arc-score-number {
-    font-size: 14px;
+    font-size: var(--jz-size-label);
     line-height: 16px;
   }
 }
@@ -174,7 +174,7 @@
   flex-direction: column;
   align-items: center;
   font: var(--jz-type-display);
-  font-size: 56px;
+  font-size: var(--jz-size-moment);
   line-height: 1;
   font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
@@ -200,9 +200,9 @@
   right: 0;
   display: flex;
   justify-content: center;
-  font-size: 28px;
-  line-height: 34px;
-  font-weight: 800;
+  font-size: var(--jz-size-title);
+  line-height: var(--jz-line-title);
+  font-weight: var(--jz-weight-bold);
   font-stretch: 115%;
   letter-spacing: -0.01em;
 }
@@ -262,9 +262,9 @@
   display: flex;
   justify-content: center;
   min-height: 34px;
-  font-size: 28px;
-  line-height: 34px;
-  font-weight: 800;
+  font-size: var(--jz-size-title);
+  line-height: var(--jz-line-title);
+  font-weight: var(--jz-weight-bold);
   font-stretch: 115%;
   letter-spacing: -0.01em;
 }
@@ -325,14 +325,14 @@
   background: var(--jz-gold-ink);
 }
 .round-tier-word {
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   color: var(--jz-text-3);
 }
 .round-tier-word[data-mine] {
   color: var(--jz-gold-ink);
 }
 .rs-margin {
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   color: var(--jz-cyan);
 }
 
@@ -353,7 +353,7 @@
   }
 }
 .scores-in-tick {
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   color: var(--jz-text-3);
   white-space: nowrap;
 }
@@ -404,7 +404,7 @@
 .arc-meter[data-band] .arc-score-number {
   font-size: min(46px, max(16px, calc(var(--arc-size) * 0.28)));
   line-height: 1;
-  font-weight: 900;
+  font-weight: var(--jz-weight-black);
   font-stretch: var(--jz-width-score);
 }
 /* The slim band arc (the fit rule's last step): a thinner stroke, so the number has room inside. */
