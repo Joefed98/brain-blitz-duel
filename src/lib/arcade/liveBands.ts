@@ -74,7 +74,7 @@ import { BANK_REV_CATCH, CHARGEBANK_STD_SPEC_V4 } from "./chargebank4";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V3 } from "./circuit";
 import { DIVIDE_REV_CAGE, DIVIDE_STD_SPEC_V3 } from "./divide3";
 import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
-import { BOLT_REV_DEALT, ONEBOLT2_STD_SPEC } from "./onebolt";
+import { BOLT_REV_DEALT, ONEBOLT3_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC, DOWNHILL_STD_SPEC_V4 } from "./downhill";
 import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V3_STD_SPEC } from "./slipstream";
@@ -84,7 +84,7 @@ import { VERTIGO_REV_DEALT } from "./vertigo";
 import { VG_STD_SPEC_ROLL, VR_CURVE } from "./vertigoRoll";
 import { ALLEYROLL_REV_FEEL, AR4_BAND_CURVE, AR5_STD_SPEC } from "./ringer3";
 import { SVR_BAND_CURVE, SVR_STD_SPEC, SWERVE_REV_RACE } from "./swerveRace";
-import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
+import { GOLDRUSH_REV_SIZE, GOLDRUSH4_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { BRINGDOWN_REV_TOUCH, BRINGDOWN2_STD_SPEC } from "./bringdown";
 import { FRAGILE_REV_TOUCH, FRAGILE2_STD_SPEC } from "./fragile";
@@ -367,7 +367,7 @@ export const LIVE_BANDS = {
   swerve: { field: "swerveRev", rev: SWERVE_REV_RACE, curve: SVR_BAND_CURVE, std: SVR_STD_SPEC, born: true },
   // Gold Rush (Retro, Dec 2026): born on the arcade scoring standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
   // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (the deep dig): banked value only, one part of 200.
-  goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV_DEEP, curve: stdCoreCurve(GOLDRUSH3_STD_SPEC), std: GOLDRUSH3_STD_SPEC, born: true },
+  goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV_SIZE, curve: stdCoreCurve(GOLDRUSH4_STD_SPEC), std: GOLDRUSH4_STD_SPEC, born: true },
   // Touchdown (Retro, Dec 2026): born on the arcade scoring standard at touchdownRev 1 (pads 120, soft 30, centre 30, fuel 20).
   // touchdownRev 2 (22 Dec 2026): landings 100, precision 60, efficiency 20, speed 20.
   touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
@@ -409,7 +409,7 @@ export const LIVE_BANDS = {
   // divideRev 3 (1 Jan 2027): big cuts, cages, gold beacons, time and lives left.
   divide: { field: "divideRev", rev: DIVIDE_REV_CAGE, curve: stdCoreCurve(DIVIDE_STD_SPEC_V3), std: DIVIDE_STD_SPEC_V3, born: true },
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): born on the arcade scoring standard at rev 1.
-  onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT2_STD_SPEC), std: ONEBOLT2_STD_SPEC, born: true },
+  onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT3_STD_SPEC), std: ONEBOLT3_STD_SPEC, born: true },
   hitme: { field: "hitRev", rev: HIT_REV_DEALT, curve: stdCoreCurve(HITME_STD_SPEC_V2), std: HITME_STD_SPEC_V2, born: true },
 } as const satisfies Record<string, LiveBand>;
 

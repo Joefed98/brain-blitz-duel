@@ -184,8 +184,8 @@ export function clearHall2(start: Line2, width: number): Line2 | null {
 }
 
 export interface Onebolt2Run { raw: string; events: ArcadeInputEvent[]; state: ObState; result: OneboltResult }
-export function onebolt2RunOf(seed: number, level: Level, events: readonly ArcadeInputEvent[]): Onebolt2Run {
-  let s = oneboltInit(seed, level, BOLT_REV_DRAW);
+export function onebolt2RunOf(seed: number, level: Level, events: readonly ArcadeInputEvent[], rev: number = BOLT_REV_DRAW): Onebolt2Run {
+  let s = oneboltInit(seed, level, rev);
   const checkpoints: ReturnType<typeof oneboltCheckpoint>[] = [];
   let at = 0;
   while (!s.ended) {
@@ -194,10 +194,10 @@ export function onebolt2RunOf(seed: number, level: Level, events: readonly Arcad
     if (s.tick % OB_CHECKPOINT_INTERVAL === 0) checkpoints.push(oneboltCheckpoint(s));
   }
   const raw = encodeOneboltRun({ seed, claimedScore: oneboltScore(s), events: [...events], endTick: s.tick, checkpoints });
-  return { raw, events: [...events], state: s, result: replayOneboltRun(seed, raw, level, undefined, BOLT_REV_DRAW) };
+  return { raw, events: [...events], state: s, result: replayOneboltRun(seed, raw, level, undefined, rev) };
 }
-export function proveEvents2(seed: number, level: Level, width = 10): ArcadeInputEvent[] | null {
-  let at: Line2 = { s: oneboltInit(seed, level, BOLT_REV_DRAW), ev: [], f: newFinger(), cost: 0 };
+export function proveEvents2(seed: number, level: Level, width = 10, rev: number = BOLT_REV_DRAW): ArcadeInputEvent[] | null {
+  let at: Line2 = { s: oneboltInit(seed, level, rev), ev: [], f: newFinger(), cost: 0 };
   while (!at.s.ended) {
     const s = oneboltCopy(at.s);
     const from: Line2 = { s, ev: at.ev.slice(), f: newFinger(), cost: 0 };
@@ -211,12 +211,12 @@ export function proveEvents2(seed: number, level: Level, width = 10): ArcadeInpu
   }
   return at.ev;
 }
-export function proveRun2(seed: number, level: Level): Onebolt2Run | null {
+export function proveRun2(seed: number, level: Level, rev: number = BOLT_REV_DRAW): Onebolt2Run | null {
   let best: Onebolt2Run | null = null;
   for (const width of [6, 24]) {
-    const ev = proveEvents2(seed, level, width);
+    const ev = proveEvents2(seed, level, width, rev);
     if (!ev) continue;
-    const r = onebolt2RunOf(seed, level, ev);
+    const r = onebolt2RunOf(seed, level, ev, rev);
     if (!best || r.result.score > best.result.score) best = r;
     if (best.result.score === 200 && !best.result.flagged) break;
   }
@@ -231,8 +231,8 @@ const SKILL2 = {
   good: { read: 34, lag: 13, wob: 8, speed: 6.5 },
   great: { read: 26, lag: 5, wob: 4, speed: 8.5 },
 } as const;
-export function playAs2(hands: Hands2, seed: number, level: Level, salt = 1, log?: ArcadeInputEvent[]): ObState {
-  const s = oneboltInit(seed, level, BOLT_REV_DRAW);
+export function playAs2(hands: Hands2, seed: number, level: Level, salt = 1, log?: ArcadeInputEvent[], rev: number = BOLT_REV_DRAW): ObState {
+  const s = oneboltInit(seed, level, rev);
   const r = noise(seed * 31 + salt * 977 + hands.length);
   let f = newFinger();
   let key = "";
@@ -241,6 +241,11 @@ export function playAs2(hands: Hands2, seed: number, level: Level, salt = 1, log
   let leg = { k: 0, c: 0 };
   let wob = { x: 0, y: 0 };
   const K = SKILL2[hands === "masher" ? "good" : hands];
+  // A great player who loses a bolt doesn't run the same order into the same dead end again: how often each step was among the last
+  // four of a lost bolt in this hall.
+  const wrong = new Map<string, number>();
+  const way = (at: string, st: Stroke) => `${at}>${st.bot}`;
+  let route: string[] = [];
   while (!s.ended) {
     let e: ArcadeInputEvent | null = null;
     const now = `${s.hall}:${s.tries}:${s.wired.length}:${s.bounces}`;
@@ -249,6 +254,8 @@ export function playAs2(hands: Hands2, seed: number, level: Level, salt = 1, log
     } else if (s.blast || s.wait) {
       f = newFinger(s.tick);
       key = "";
+      if (hands === "great" && s.wait) for (const step of new Set(route.slice(-4))) wrong.set(step, (wrong.get(step) ?? 0) + 1);
+      route = [];
     } else {
       if (now !== key) {
         if (key.split(":").slice(0, 2).join() !== now.split(":").slice(0, 2).join()) f = newFinger(s.tick);
@@ -263,20 +270,21 @@ export function playAs2(hands: Hands2, seed: number, level: Level, salt = 1, log
           let least = Infinity;
           st = null;
           // A beginner goes for the nearest; the others picture the next stroke first, a great one what it leaves too.
-          for (const { i } of left.slice(0, hands === "beginner" ? 1 : hands === "good" ? 2 : 4)) for (const way of strokesFor(s, i, hands === "beginner")) {
+          for (const { i } of left.slice(0, hands === "beginner" ? 1 : hands === "good" ? 2 : 4)) for (const line of strokesFor(s, i, hands === "beginner")) {
             if (hands === "beginner") {
-              st ??= way;
+              st ??= line;
               continue;
             }
-            const got = reach2({ s, ev: [], f, cost: 0 }, way);
+            const got = reach2({ s, ev: [], f, cost: 0 }, line);
             if (!got) continue;
-            const c = got.s.ht + (hands === "great" ? toGo2(got.s) : 0);
+            const c = got.s.ht + (hands === "great" ? toGo2(got.s) + 60 * (wrong.get(way(`${s.hall}:${s.wired.at(-1) ?? -1}`, line)) ?? 0) : 0);
             if (c < least) {
               least = c;
-              st = way;
+              st = line;
             }
           }
           st ??= strokesFor(s, left[0]!.i, true)[0]!;
+          route.push(way(`${s.hall}:${s.wired.at(-1) ?? -1}`, st));
           leg = { k: 0, c: 0 };
         }
         const was = leg.k;

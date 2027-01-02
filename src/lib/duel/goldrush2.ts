@@ -4,7 +4,7 @@
  * is src/lib/duel/goldrush.ts, unchanged. goldrushRev 3 (the deep dig) is the same plumbing on its own rules.
  */
 import type { Level } from "@/lib/levels/levels";
-import { goldrush2Checkpoint, goldrush2GameFor, goldrush2LevelOf, goldrush2StdParts, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT, GR2_CHECKPOINT_INTERVAL, GR2_CHECKPOINT_KEYS, type Goldrush2Checkpoint, type Goldrush2State, type GoldrushDepotRev } from "@/lib/arcade/goldrush2";
+import { goldrush2Checkpoint, goldrush2GameFor, goldrush2LevelOf, goldrush2StdParts, goldrushIsDeep, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT, GOLDRUSH_REV_SIZE, GR2_CHECKPOINT_INTERVAL, GR2_CHECKPOINT_KEYS, type Goldrush2Checkpoint, type Goldrush2State, type GoldrushDepotRev } from "@/lib/arcade/goldrush2";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
@@ -40,7 +40,7 @@ export interface Goldrush2Result extends FlatReplay<Goldrush2State, Goldrush2Che
   parts: StdPart[];
 }
 
-/** The single place a goldrushRev 2 (or 3) score is worked out. */
+/** The single place a goldrushRev 2 (or 3 or 4) score is worked out. */
 export function replayGoldrush2Run(seed: number, raw: string, level?: Level | null, observe?: (state: Goldrush2State) => void, rev: GoldrushDepotRev = GOLDRUSH_REV_DEPOT): Goldrush2Result {
   const r = runFor(level, rev).replay(seed, raw, observe);
   const s = r.state;
@@ -53,4 +53,14 @@ export function replayGoldrush2Run(seed: number, raw: string, level?: Level | nu
 /** A goldrushRev 3 run (the deep dig), on its own rules. */
 export function replayGoldrush3Run(seed: number, raw: string, level?: Level | null, observe?: (state: Goldrush2State) => void): Goldrush2Result {
   return replayGoldrush2Run(seed, raw, level, observe, GOLDRUSH_REV_DEEP);
+}
+
+/** A run on goldrushRev 4 (the signed size). */
+export function replayGoldrush4Run(seed: number, raw: string, level?: Level | null, observe?: (state: Goldrush2State) => void): Goldrush2Result {
+  return replayGoldrush2Run(seed, raw, level, observe, GOLDRUSH_REV_SIZE);
+}
+
+/** The replay a stored round's stamp asks for (goldrushRev 2 and on). */
+export function goldrushDepotReplay(rev: number): typeof replayGoldrush4Run {
+  return rev === GOLDRUSH_REV_SIZE ? replayGoldrush4Run : goldrushIsDeep(rev) ? replayGoldrush3Run : (seed, raw, level, observe) => replayGoldrush2Run(seed, raw, level, observe);
 }

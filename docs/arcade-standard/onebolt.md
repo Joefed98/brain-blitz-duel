@@ -1,8 +1,30 @@
-# One Bolt (`onebolt`, `boltRev` 1), Action
+# One Bolt (`onebolt`, `boltRev` 3), Action
+
+## boltRev 3 (rounds that fill the clock, 2 Jan 2027: what is dealt)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). On boltRev 2 a good player and a master both finished every hall on Easy and
+Normal, so all three strengths scored about 190. **`boltRev 3`** (`BOLT_REV_LONG`, `ONEBOLT3_LEVELS`) keeps the play, the controls and the
+score parts of boltRev 2 and changes the round:
+
+- **More halls, each bigger than the last**, so the clock is full and the score is how many robots you wire.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Halls | 10 | 10 | 9 | 8 |
+| Robots a hall | 3 to 10 (72) | 4 to 13 (85) | 5 to 13 (85) | 5 to 14 (80) |
+| A full charge lasts, nothing hit | 4 s | 2.5 s | 3.3 s | 3.3 s |
+| Spare bolts | 5 | 4 | 5 | 9 |
+| Par | 66 s | 66 s | 66 s | 70 s |
+
+- Domes, posts, patrols, turning steel, aim line and bolt speed are each level's own, as before.
+- **The deal**: 120 new seeds a level (`oneboltDeal3.server.ts`, built by `bun scripts/onebolt3-deal.ts`), each with its winning log in
+  `scripts/fixtures/onebolt3-deal-witness.json.gz`, all 480 replayed to exactly 200 through the server's grade
+  (`arcade-difficulty-check onebolt --full`).
+- `arcadePreDifficulty` deals boltRev 2. Rounds on 1 and 2 replay and grade as before.
 
 ## boltRev 2 (the finger draws the line, 30 Dec 2026)
 
-Rooms deal **`boltRev 2`** (`BOLT_REV_DRAW`). Joe on a phone: "it is hard to actually draw the lines." On boltRev 1 the thumb bent a bolt
+Rooms dealt **`boltRev 2`** (`BOLT_REV_DRAW`). Joe on a phone: "it is hard to actually draw the lines." On boltRev 1 the thumb bent a bolt
 that never stopped; now the finger draws a line in the hall and the bolt runs along it. Halls, charge, domes and score are boltRev 1's.
 
 - **Draw:** a drag lays points in the hall (inputs carry the place, world px). The bolt follows, faster the further it is behind, and

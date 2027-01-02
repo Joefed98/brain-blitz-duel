@@ -199,7 +199,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Gold Rush (Retro, Dec 2026): born on the standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
   // goldrushRev 2 (22 Dec 2026, the gameplay record): the surface depot, banked value only (200).
   // goldrushRev 3 (23 Dec 2026, the deep dig): the same one part on 60 to 100 rows; goldrushRev 2 stays as the archive entry.
-  { type: "goldrush", field: "goldrushRev", rev: 3, batch: "Retro" },
+  // goldrushRev 4 (2 Jan 2027, the signed size and the difficulty pass): the same one part on its own gem values.
+  { type: "goldrush", field: "goldrushRev", rev: 4, batch: "Retro" },
   // Touchdown (Retro, Dec 2026): born on the standard at touchdownRev 1 (pads landed 120, soft 30, centre 30, fuel 20).
   // touchdownRev 2 (22 Dec 2026, the gameplay record): one tank for five pads, graded landings (100 / 60 / 20 / 20).
   { type: "touchdown", field: "touchdownRev", rev: 2, batch: "Retro" },
@@ -249,7 +250,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // divideRev 3 (1 Jan 2027, sparks, fire and cages): Cuts 110, Cages 30, Gold beacons 30, Time 20, Lives left 10.
   { type: "divide", field: "divideRev", rev: 3, batch: "Joulz" },
   // One Bolt and Hit Me (27 Dec 2026): born on the standard (Robots 130, First bolt 40, Speed 30; Ships 90, Twenty-ones 90, Unhurt 20).
-  { type: "onebolt", field: "boltRev", rev: 2, batch: "Action" },
+  { type: "onebolt", field: "boltRev", rev: 3, batch: "Action" },
   { type: "hitme", field: "hitRev", rev: 2, batch: "Cards & Board" },
   // The Reactor (19 Dec 2026): born on the standard at reactorRev 1 (Output 100 + Systems 60 + Alarms 25 + No meltdown 15).
   { type: "reactor", field: "reactorRev", rev: 3, batch: "Action" }, // The gold stripe as a bet, 26 Dec 2026 (was rev: 2)

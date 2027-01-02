@@ -140,18 +140,20 @@ const ICE = ["#063A60", "#1088BC", "#2FDCFA", "#A6F8FF", "#FFFFFF"];
 const ICE2 = ["#052C4E", "#0C78A8", "#22C8EE", "#8CF4FF", "#F4FFFF"];
 const PINK = ["#5A0430", "#C01C66", "#FF3F8A", "#FF8ABB", "#FFF0F8"];
 const NUGGET = ["#6A2E02", "#C47206", "#FFBA18", "#FFE266", "#FFFDE0"];
-/** `k` times the pixels: 1 in the mine, more on the performance box. */
+/** How much of its own board each is drawn at where it must fit its cell (goldrushRev 3); goldrushRev 4 draws it whole, the signed size. */
+const FIND_FIT = [0.84, 0.84, 0.74, 0.63] as const;
+/** Each find at `k` of its board. */
 const FINDS: readonly ((k: number) => Find)[] = [
   // rough green ore, veined with plain stone
   (k) =>
-    new Find(27, 23, 0.84 * k)
+    new Find(27, 23, k)
       .chunk([[1.6, 20], [4.4, 5.4], [13.6, 1.2], [25.4, 9.6], [22.4, 21.4]], ORE, "#021A10", { chip: 1.3, size: 6.6, seed: 6, lift: -0.1 })
       .bed([[[16.6, 3.4], [19.6, 5.6], [14.6, 11], [13.4, 17.4], [10.6, 17], [11.6, 10]], [[0.6, 15.6], [6, 13.6], [10.6, 17.4], [9.6, 22.4], [2, 22]], [[19, 17], [24.4, 14.6], [26.4, 19], [23, 22.4], [17.6, 22]]], 5)
       .glint(8, 7, 2)
       .glint(20, 11, 1),
   // blue crystal, uncut: a fan of rough bars out of the rock
   (k) =>
-    new Find(28, 28, 0.84 * k)
+    new Find(28, 28, k)
       .bar(10, 24, 3.4, 9, 3.2, ICE2, "#021628", { seed: 9, lift: -0.05 })
       .bar(18, 24, 25, 10.6, 3.2, ICE2, "#021628", { seed: 12, lift: -0.08 })
       .bar(14, 26, 13.4, 1.4, 4.6, ICE, "#021628", { seed: 15 })
@@ -160,7 +162,7 @@ const FINDS: readonly ((k: number) => Find)[] = [
       .glint(5, 14, 1),
   // a broken geode, packed with raw pink crystal
   (k) =>
-    new Find(32, 27, 0.74 * k)
+    new Find(32, 27, k)
       .chunk([[1.6, 11], [7, 4], [15, 1.6], [25, 3.4], [30.6, 10.6], [29, 19], [21, 25.4], [9, 25], [2.6, 19]], STONE, "#120A10", { chip: 0.9, size: 4.4, seed: 21 })
       .lumps([[16, 13, 12, 0.78]], ["#3A0220", "#8A0F4C", "#C41E6C", "#E8488C", "#FF7CB2"], "#2A0216", { chip: 0.8, seed: 23 })
       .bar(8.6, 19, 7.4, 6.4, 3.2, PINK, "#30021A", { seed: 24, lift: -0.04 })
@@ -171,7 +173,7 @@ const FINDS: readonly ((k: number) => Find)[] = [
       .glint(24, 11, 1),
   // the most valuable: one great gold nugget
   (k) =>
-    new Find(38, 32, 0.63 * k)
+    new Find(38, 32, k)
       .lumps([[12, 17, 9.8, 0.94], [22, 11.6, 9.8, 0.94], [28, 19, 8.4, 0.96], [18, 21, 9.4, 0.88], [13.4, 9, 5.4, 0.9]], NUGGET, "#3A1802", { chip: 1.1, size: 5.4, seed: 31 })
       .bed([[[1.6, 21], [7, 19.6], [12.6, 24.6], [11, 30.4], [3, 29]], [[24, 27], [30, 21.8], [36, 22], [36.4, 27.4], [31, 30.6], [24, 30.8]]], 17)
       .glint(17, 8, 2)
@@ -265,8 +267,8 @@ export function dynamite(x: Ctx, a: number, b: number): void {
 }
 export const charge = (): ArtCanvas | null => sheet("gr-charge", 20, 22, 1, (x) => dynamite(x, 1, 1));
 /** The supply crate: open, its planks split, held by broken stone, the dynamite standing up out of it. */
-const crate = (): ArtCanvas | null =>
-  pixelArt("gr-crate", 32, 32, 32 / 23, (x) => {
+const crate = (whole: boolean): ArtCanvas | null =>
+  pixelArt(whole ? "gr-crate4" : "gr-crate", 32, 32, whole ? 1 : 32 / 23, (x) => {
     const WOOD = ["#4A220C", "#7C4218", "#B06A2A", "#DC9A4C", "#FFD08A"];
     box(x, 4, 17, 24, 6, "#1E0C06");
     box(x, 5, 17, 22, 1, "#8A4E20");
@@ -287,25 +289,31 @@ const crate = (): ArtCanvas | null =>
         }
   });
 
-/** What stands in a cell, in column `at`: a rock's kind goes by its column, so it keeps its look all the way down. */
-export function objectArt(cell: number, at: number): ArtCanvas | null {
+/** What stands in a cell, in column `at`: a rock's kind goes by its column, so it keeps its look all the way down. `whole`
+ * (goldrushRev 4): finds and crates at the signed size, drawn round the middle of their cell and out over its edges. */
+export function objectArt(cell: number, at: number, whole = false): ArtCanvas | null {
   if (cell === GR2_ROCK) return rock(hash(at, 3, 71) < 0.45 ? 1 : 0);
-  if (cell === GR2_CRATE) return crate();
+  if (cell === GR2_CRATE) return crate(whole);
   const tier = cell - GR2_GEM;
   const make = FINDS[tier];
-  return make ? sheet(`gr-find${tier}`, N + 2, N + 2, 1, (c) => {
+  if (!make) return null;
+  if (whole) {
     const f = make(1);
+    return sheet(`gr-find4${tier}`, f.W, f.H, 1, (c) => f.paint(c));
+  }
+  return sheet(`gr-find${tier}`, N + 2, N + 2, 1, (c) => {
+    const f = make(FIND_FIT[tier]!);
     const own = artCanvas(f.W, f.H);
     const x = own && (artContext(own) as Ctx | null);
     if (!own || !x) return;
     f.paint(x);
     c.drawImage(own, Math.round((N + 2 - f.W) / 2), N + 2 - f.H);
-  }) : null;
+  });
 }
 
 /** One find on its own, `k` times as fine (the performance box). */
 export function findArt(tier: number, k: number): ArtCanvas | null {
-  const f = FINDS[tier]?.(k);
+  const f = FINDS[tier]?.((FIND_FIT[tier] ?? 1) * k);
   const art = f && artCanvas(f.W, f.H);
   const c = art && (artContext(art) as Ctx | null);
   if (!f || !art || !c) return null;
@@ -410,6 +418,104 @@ export function bodyArt(upright: boolean, load: number, hurt: boolean): ArtCanva
     }
     for (let k = 1; k < 14; k += 2) box(x, k, 23, 1, 1, "#5E6CA4");
   });
+}
+
+/* ── goldrushRev 4's digger, the signed size: two and a half cells long ── */
+/** The drill alone, `L` long and `R` half as wide at its root, its root on the left edge (or the top, upright). */
+function auger4(upright: boolean, spin: number): ArtCanvas | null {
+  const [L, R, turns] = upright ? [24, 12, 4] : [22, 13, 3.6];
+  const ph = (((Math.round(spin * PHASES) % PHASES) + PHASES) % PHASES) / PHASES;
+  const across = (R + 1) * 2 + 1;
+  return sheet(`gr-auger4:${ph}:${upright}`, upright ? across : L, upright ? L : across, 1, (x) => {
+    const put = (i: number, v: number, q: string) => (upright ? box(x, v + R + 1, i, 1, 1, q) : box(x, i, v + R + 1, 1, 1, q));
+    const at = (i: number, v: number): readonly [number, number, boolean] | null => {
+      const t = i / L;
+      if (i < 0 || t >= 1) return null;
+      const e = R * (1 - t) ** 0.86 + 0.6;
+      const u = v / e;
+      const p = (((t * turns + u * 0.2 + ph) % 1) + 1) % 1;
+      const on = p < 0.6;
+      return Math.abs(v) <= (on ? e : e * 0.74) ? [u, p, on] : null;
+    };
+    for (let i = 0; i <= L; i++) {
+      for (let v = -R - 1; v <= R + 1; v++) {
+        const h = at(i, v);
+        if (!h) {
+          if (at(i, v - 1) || at(i, v + 1) || at(i - 1, v) || at(i + 1, v)) put(i, v, "#0A0C20");
+          continue;
+        }
+        const [u, p, on] = h;
+        const l = clamp(0.62 - u * 0.52 + (on ? (p < 0.14 ? 0.3 : p > 0.48 ? -0.22 : 0.04) : 0));
+        put(i, v, css(on ? ramp(STEEL, Math.round(l * 6) / 6) : mix("#3A1E10", "#C87814", clamp(0.42 - u * 0.5))));
+      }
+    }
+  });
+}
+/** The body, collar on its right edge (33 × 30 dots, the drill's line 16 down) or at its foot (28 × 28, the drill's line 14 in). */
+function body4(upright: boolean, load: number, hurt: boolean): ArtCanvas | null {
+  const full = Math.min(3, load);
+  return sheet(`gr-body4:${upright}:${full}:${hurt}`, upright ? 28 : 33, upright ? 28 : 30, 1, (x) => {
+    const gold = hurt ? ["#FFD8B0", "#F2A45A", "#D8702A", "#9C4414", "#5E2408"] : GOLD;
+    const steel = ["#FFFFFF", "#EEF4FF", "#A8B8E4", "#5E6CA4", "#2B3360"];
+    if (upright) {
+      for (const a of [0, 23]) {
+        box(x, a, 1, 5, 24, "#0A0C20");
+        box(x, a + 1, 0, 3, 26, "#0A0C20");
+        for (let k = 2; k < 24; k += 3) {
+          box(x, a + 1, k, 3, 2, "#8A98CC");
+          box(x, a + 1, k, 3, 1, "#C8D4F4");
+        }
+      }
+      box(x, 4, 1, 20, 24, "#2A1404");
+      gold.forEach((q, i) => box(x, [5, 6, 9, 16, 20][i]!, 2, [1, 3, 7, 4, 3][i]!, 22, q));
+      box(x, 5, 2, 18, 1, gold[0]!);
+      box(x, 6, 4, 16, 1, gold[4]!);
+      for (const [a, b, w, h, q] of [[9, 7, 11, 13, "#2A1404"], [8, 9, 13, 9, "#2A1404"], [10, 8, 9, 11, "#1470B4"], [9, 10, 11, 7, "#1470B4"], [10, 9, 8, 8, "#35C4F4"], [10, 9, 5, 4, "#BDF6FF"], [10, 9, 2, 2, "#FFFFFF"]] as const) box(x, a, b, w, h, q);
+      for (const k of [6, 20]) box(x, k, 21, 2, 2, "#FFFBE0");
+      nuggets(x, ([[7, 2], [16, 2], [12, 1]] as const).slice(0, full));
+      box(x, 2, 23, 24, 5, "#0A0C20");
+      steel.forEach((q, i) => box(x, [3, 5, 9, 16, 21][i]!, 24, [2, 4, 7, 5, 4][i]!, 3, q));
+      return;
+    }
+    nuggets(x, ([[8, 4], [13, 4], [18, 5]] as const).slice(0, full));
+    box(x, 1, 8, 27, 16, "#2A1404");
+    gold.forEach((q, i) => box(x, 2, [9, 10, 13, 18, 21][i]!, 25, [1, 3, 5, 3, 2][i]!, q));
+    box(x, 2, 9, 1, 14, gold[1]!);
+    for (const k of [3, 7, 11]) {
+      box(x, k + 1, 19, 2, 1, "#2A1404");
+      box(x, k, 20, 2, 2, "#2A1404");
+    }
+    for (const [a, b, w, h, q] of [[13, 8, 11, 11, "#2A1404"], [12, 10, 13, 7, "#2A1404"], [14, 9, 9, 9, "#1470B4"], [13, 11, 11, 5, "#1470B4"], [14, 10, 8, 6, "#35C4F4"], [15, 10, 5, 3, "#BDF6FF"], [15, 10, 2, 2, "#FFFFFF"]] as const) box(x, a, b, w, h, q);
+    box(x, 5, 2, 3, 7, "#2A1404");
+    box(x, 6, 3, 1, 6, "#8A96C4");
+    box(x, 27, 3, 6, 27, "#0A0C20");
+    steel.forEach((q, i) => box(x, 28, [4, 6, 11, 18, 24][i]!, 4, [2, 5, 7, 6, 5][i]!, q));
+    box(x, 28, 9, 4, 1, "#3A4474");
+    box(x, 28, 23, 4, 1, "#171C3C");
+    box(x, 0, 23, 29, 7, "#0A0C20");
+    box(x, 1, 23, 27, 1, "#A8B8E4");
+    for (let k = 3; k < 27; k += 5) {
+      box(x, k, 25, 4, 4, "#8A98CC");
+      box(x, k + 1, 26, 2, 2, "#1B2146");
+    }
+    for (let k = 2; k < 28; k += 3) box(x, k, 29, 1, 1, "#5E6CA4");
+  });
+}
+/** Draws it round its middle, heading right (turned by the caller) or down: `back`, `front` and `tip` are the sim's (Gr4Body), so what
+ * shows is what touches. Against rock the drill slides back behind the collar. */
+export function drawDigger4(ctx: Ctx, upright: boolean, place: { back: number; front: number; tip: number }, load: number, hurt: boolean, spin: number): void {
+  const body = body4(upright, load, hurt);
+  const drill = auger4(upright, spin);
+  if (!body || !drill) return;
+  const out = place.tip - place.front;
+  const long = upright ? drill.height : drill.width;
+  if (upright) {
+    if (out > 0) ctx.drawImage(drill, 0, long - out, drill.width, out, -13, place.front, drill.width, out);
+    ctx.drawImage(body, -14, place.front - 28);
+  } else {
+    if (out > 0) ctx.drawImage(drill, long - out, 0, out, drill.height, place.front, -14, out, drill.height);
+    ctx.drawImage(body, place.front - 33, -16);
+  }
 }
 
 /* ── the depot and the dusk over it ── */

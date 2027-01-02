@@ -25,7 +25,7 @@ import {
 import { DRILL_AT, N } from "../src/lib/arcade/goldrushArt.renderer";
 import { GOLDRUSH_ACROSS, goldrushDepthWords, goldrushDigger } from "../src/lib/arcade/goldrushDeep.renderer";
 import { drawGoldrush2, GOLDRUSH2_CELL, GOLDRUSH2_GAUGE_W, GOLDRUSH2_WORLD_H, GOLDRUSH2_WORLD_W } from "../src/lib/arcade/goldrush2.renderer";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { goldrushDealOf } from "../src/lib/duel/goldrush";
 import { generateGoldrush } from "../src/lib/duel/goldrush.server";
 import { decodeGoldrush2Run, encodeGoldrush2Run, replayGoldrush3Run } from "../src/lib/duel/goldrush2";
@@ -38,6 +38,8 @@ import { goldrush2OracleRun, GR2_ORACLE_BY } from "./goldrush2-oracle";
 
 const DEAL_SIZE = 120;
 const REV = GOLDRUSH_REV_DEEP;
+// Since 2 Jan 2027 (the signed size and the difficulty pass) rooms deal goldrushRev 4: this one is read on the deal before it.
+setDealPin("arcadePreDifficulty", true);
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: boolean, label: string): void {

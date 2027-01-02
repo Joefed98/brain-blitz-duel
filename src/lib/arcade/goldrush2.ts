@@ -9,6 +9,10 @@
  * 60 to 100 rows deep, about half the finds, worth 2, 6, 15 and 30 and kept apart, and four layers of ground, each slower
  * to dig than the one above. The state's own `rev` picks the rules, so a stored goldrushRev 2 round plays as it was dealt.
  *
+ * goldrushRev 4 (2 Jan 2027, the signed size and the difficulty pass; "goldrushRev 4" there) is the deep dig with the digger
+ * and the finds at the signed picture's size, and what touches grown with them (GR4_BODY, GR4_FIND_HALF): the digger is two and a
+ * half cells long, its drill always out ahead and pulled in against rock, and whatever find it touches comes aboard.
+ *
  * The cave is a grid of whole cells. Row 0 is the open surface with the depot. A move into soil digs it, a move along a
  * tunnel is quicker. Rock can only be blasted, bedrock never. Anything loose (a rock, a gem, a supply crate) with
  * nothing under it shakes, then falls a cell at a time: a falling rock destroys the vehicle, a falling gem or crate is
@@ -36,7 +40,10 @@ import { hashInts } from "./cards/cards";
 
 export const GOLDRUSH_REV_DEPOT = 2;
 export const GOLDRUSH_REV_DEEP = 3;
-export type GoldrushDepotRev = typeof GOLDRUSH_REV_DEPOT | typeof GOLDRUSH_REV_DEEP;
+export const GOLDRUSH_REV_SIZE = 4;
+export type GoldrushDepotRev = typeof GOLDRUSH_REV_DEPOT | typeof GOLDRUSH_REV_DEEP | typeof GOLDRUSH_REV_SIZE;
+/** The stamp rooms deal. */
+export const GOLDRUSH_REV_DEALT = GOLDRUSH_REV_SIZE;
 
 /* ================================ Trial values (Joe tunes these) ================================ */
 
@@ -126,9 +133,23 @@ export const GOLDRUSH3_RULES: Goldrush2Rules = {
   routeTo: [15, 35],
 };
 
-/** A revision's rules (goldrushRev 2's for anything but 3). */
+/* ---- goldrushRev 4, the signed size and the difficulty pass (2 Jan 2027). ----
+ * goldrushRev 3's caves with the value spread by level: an easy cave is rich near the top, a hard one keeps its gold deep. */
+export const GOLDRUSH4_LEVELS: Readonly<Record<Level, Goldrush2Level>> = {
+  easy: { ...GOLDRUSH3_LEVELS.easy, gems: [12, 8, 5, 4] },
+  normal: { ...GOLDRUSH3_LEVELS.normal, gems: [9, 8, 5, 4] },
+  hard: { ...GOLDRUSH3_LEVELS.hard, gems: [7, 6, 5, 5] },
+  expert: { ...GOLDRUSH3_LEVELS.expert, gems: [4, 5, 6, 6] },
+};
+export const GOLDRUSH4_RULES: Goldrush2Rules = { ...GOLDRUSH3_RULES, levels: GOLDRUSH4_LEVELS, gemValues: [5, 10, 15, 25] };
+
+/** A revision's rules (goldrushRev 2's for anything but 3 and 4). */
 export function goldrush2RulesFor(rev?: number): Goldrush2Rules {
-  return rev === GOLDRUSH_REV_DEEP ? GOLDRUSH3_RULES : GOLDRUSH2_RULES;
+  return rev === GOLDRUSH_REV_SIZE ? GOLDRUSH4_RULES : rev === GOLDRUSH_REV_DEEP ? GOLDRUSH3_RULES : GOLDRUSH2_RULES;
+}
+/** The deep dig's stamps: 60 to 100 rows, four layers of ground, the signed look. */
+export function goldrushIsDeep(rev?: number): boolean {
+  return rev === GOLDRUSH_REV_DEEP || rev === GOLDRUSH_REV_SIZE;
 }
 
 /** The first row of layer `b` (0 … 3; 4 gives the row past the last) in a cave of `rows` rows. */
@@ -362,6 +383,97 @@ export interface Goldrush2State {
   endTick: number;
   acted: number;
   pops: Goldrush2Pop[];
+  /** goldrushRev 4: where a find has come to rest after a fall (it leaves no earth behind when it is picked up). */
+  fell?: number[];
+}
+
+/* ================================ goldrushRev 4: size ================================ */
+
+/** Lengths here are 22nds of a cell, the drawing's own dots (one is just under 2 px on a phone 390 px wide). */
+export const GR4_CELL = 22;
+/** The digger round the middle of its cell, across the screen and up or down: its back, the front of its collar, the drill's tip. */
+export const GR4_ACROSS = { back: 12, front: 21, tip: 43 } as const;
+export const GR4_UPRIGHT = { back: 12, front: 16, tip: 39 } as const;
+/** Half the body's width, and half the drill's at its root (it narrows to a point). */
+export const GR4_HALF = 13;
+/** Half the width and half the height of what it digs: the four gems, least value first, then the crate. */
+export const GR4_FIND_HALF: readonly (readonly [number, number])[] = [[13, 11], [14, 14], [16, 13], [19, 16], [16, 16]];
+/** Edges may cross by this much before a rock or a blast counts as touching. */
+const GR4_GRAZE = 2;
+
+/** Nothing gets through: rock, bedrock, and the sides and floor of the mine. The sky over the depot is open. */
+function gr4Shut(s: Goldrush2State, x: number, y: number): boolean {
+  if (x < 0 || x >= GR2_COLS || y >= s.rows) return true;
+  if (y < 0) return false;
+  const cell = s.grid[y * GR2_COLS + x]!;
+  return cell === GR2_ROCK || cell === GR2_BED;
+}
+/** Where the digger is (its middle, in 22nds of a cell) and how far it reaches along its heading. Read by the picture too. */
+export interface Gr4Body {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  /** Behind its middle; the collar's front and the drill's tip ahead of it. */
+  back: number;
+  front: number;
+  tip: number;
+}
+export function gr4Body(s: Goldrush2State): Gr4Body {
+  const dx = DX[s.face]!;
+  const dy = DY[s.face]!;
+  const ax = s.at % GR2_COLS;
+  const ay = Math.floor(s.at / GR2_COLS);
+  const left = s.busy > s.tick && s.moveTicks > 0 ? Math.floor((GR4_CELL * (s.busy - s.tick)) / s.moveTicks) : 0;
+  const fx = (s.from % GR2_COLS) - ax;
+  const fy = Math.floor(s.from / GR2_COLS) - ay;
+  // Against rock the drill slides back into its collar, and the body gives way until the collar stands at the face.
+  const wall = left + (gr4Shut(s, ax + dx, ay + dy) ? 11 : gr4Shut(s, ax + dx * 2, ay + dy * 2) ? 33 : 99);
+  const size = dy ? GR4_UPRIGHT : GR4_ACROSS;
+  const shift = Math.max(0, size.front - wall);
+  return {
+    x: ax * GR4_CELL + 11 + fx * left, y: ay * GR4_CELL + 11 + fy * left, dx, dy,
+    back: size.back + shift, front: size.front - shift, tip: Math.min(size.tip, wall),
+  };
+}
+/** Whether a box (its middle and its halves) and the digger cross by more than `graze`. */
+export function gr4Touches(b: Gr4Body, x: number, y: number, hx: number, hy: number, graze: number): boolean {
+  const u = (x - b.x) * b.dx + (y - b.y) * b.dy;
+  const v = Math.abs(b.dy ? x - b.x : y - b.y);
+  const hu = b.dy ? hy : hx;
+  const hv = b.dy ? hx : hy;
+  if (Math.min(u + hu, b.front) - Math.max(u - hu, -b.back) > graze && GR4_HALF + hv - v > graze) return true;
+  // The drill: as wide as the body at its root, a point at its tip.
+  const from = Math.max(u - hu, b.front);
+  if (Math.min(u + hu, b.tip) - from <= graze) return false;
+  return 1 + Math.floor((12 * (b.tip - from)) / GR4_CELL) + hv - v > graze;
+}
+const cellBox = (b: Gr4Body, c: number, half: number, graze: number): boolean =>
+  gr4Touches(b, (c % GR2_COLS) * GR4_CELL + 11, Math.floor(c / GR2_COLS) * GR4_CELL + 11, half, half, graze);
+
+/** goldrushRev 4: every find the digger touches comes aboard. One in the ground leaves earth behind it, so nothing over it is loosened. */
+function touch(s: Goldrush2State): void {
+  const b = gr4Body(s);
+  const ax = s.at % GR2_COLS;
+  const ay = Math.floor(s.at / GR2_COLS);
+  for (let y = Math.max(0, ay - 3); y <= Math.min(s.rows - 1, ay + 3); y++) {
+    for (let x = Math.max(0, ax - 3); x <= Math.min(GR2_COLS - 1, ax + 3); x++) {
+      const c = y * GR2_COLS + x;
+      const cell = s.grid[c]!;
+      if (cell < GR2_GEM) continue;
+      const [hx, hy] = GR4_FIND_HALF[cell - GR2_GEM]!;
+      if (!gr4Touches(b, x * GR4_CELL + 11, y * GR4_CELL + 11, hx, hy, 1)) continue;
+      const free = s.loose.some((l) => l.c === c) || Boolean(s.fell?.includes(c));
+      s.grid = s.grid.slice();
+      s.grid[c] = free ? GR2_EMPTY : GR2_SOIL;
+      if (free) {
+        s.loose = s.loose.filter((l) => l.c !== c);
+        s.fell = s.fell?.filter((q) => q !== c);
+        s.dirty = 1;
+      }
+      collect(s, cell, c);
+    }
+  }
 }
 
 export function goldrush2Init(seed: number, levelName?: Level | null, rev: GoldrushDepotRev = GOLDRUSH_REV_DEPOT): Goldrush2State {
@@ -372,6 +484,7 @@ export function goldrush2Init(seed: number, levelName?: Level | null, rev: Goldr
     at: GR2_DEPOT, from: GR2_DEPOT, busy: 0, moveTicks: 0, face: GR2_RIGHT, want: 0, wantAt: 0, queued: 0,
     hull: 2, out: 0, recover: 0, tnt: lv.tnt, carried: 0, load: 0, banked: 0, trips: 0, gems: 0, crates: 0, blasts: 0, chained: 0,
     damages: 0, lost: 0, lostValue: 0, recoveries: 0, deepest: 0, ended: 0, endTick: 0, acted: 0, pops: [],
+    ...(rev === GOLDRUSH_REV_SIZE ? { face: GR2_DOWN, fell: [] } : {}),
   };
 }
 
@@ -429,7 +542,7 @@ function move(s: Goldrush2State): void {
   const W = GR2_COLS;
   const nx = (s.at % W) + DX[dir]!;
   const ny = Math.floor(s.at / W) + DY[dir]!;
-  if (dir === GR2_LEFT || dir === GR2_RIGHT) s.face = dir;
+  if (dir === GR2_LEFT || dir === GR2_RIGHT || s.rev === GOLDRUSH_REV_SIZE) s.face = dir;
   if (nx < 0 || nx >= W || ny < 0 || ny >= s.rows) return;
   const target = ny * W + nx;
   const cell = s.grid[target]!;
@@ -472,9 +585,10 @@ function fuses(s: Goldrush2State): void {
   s.grid = s.grid.slice();
   s.dirty = 1;
   let hits = 0;
+  const body = s.rev === GOLDRUSH_REV_SIZE ? gr4Body(s) : null;
   for (const b of going) {
     pop(s, 5, b.c, going.length);
-    if (!s.out && inBlast(b.c, s.at)) hits += 1;
+    if (!s.out && (body ? cellBox(body, b.c, GR4_CELL * GR2_BLAST_RADIUS + 11, GR4_GRAZE) : inBlast(b.c, s.at))) hits += 1;
     const bx = b.c % GR2_COLS;
     const by = Math.floor(b.c / GR2_COLS);
     for (let y = Math.max(0, by - GR2_BLAST_RADIUS); y <= Math.min(s.rows - 1, by + GR2_BLAST_RADIUS); y++) {
@@ -517,6 +631,7 @@ function falls(s: Goldrush2State): void {
   }
   if (!s.loose.length) return;
   const out: Goldrush2Loose[] = [];
+  const body = s.rev === GOLDRUSH_REV_SIZE && !s.out ? gr4Body(s) : null;
   let copied = false;
   for (const l of s.loose) {
     let { c, st, t } = l;
@@ -558,6 +673,8 @@ function falls(s: Goldrush2State): void {
       destroy(s);
     } else {
       s.grid[b] = kind;
+      if (body && !s.out && kind === GR2_ROCK && cellBox(body, b, 11, GR4_GRAZE)) destroy(s);
+      if (s.fell) s.fell = [...s.fell.filter((q) => q !== c && q !== b), ...(kind === GR2_ROCK ? [] : [b])];
     }
     c = b;
     if (b + W >= s.grid.length || (s.grid[b + W] !== GR2_EMPTY)) pop(s, 3, b);
@@ -617,8 +734,10 @@ export function goldrush2Step(prev: Goldrush2State, input: ArcadeInputEvent | nu
     s.busy = s.tick;
     s.hull = 2;
     s.dirty = 1;
+    if (s.rev === GOLDRUSH_REV_SIZE) s.face = GR2_DOWN;
   }
   if (!s.out && s.busy <= s.tick) move(s);
+  if (!s.out && s.rev === GOLDRUSH_REV_SIZE) touch(s);
   fuses(s);
   if (s.loose.length || s.dirty) falls(s);
   const buzzer = s.tick >= GR2_RUN_TICKS;
@@ -649,9 +768,18 @@ export const GOLDRUSH3_STD_SPEC: StdSpec = {
   parts: [{ ...GOLDRUSH2_STD_SPEC.parts[0]!, how: "a point for every point of gem value you bring back to the depot (gems are worth 2, 6, 15 or 30, more the deeper they lie)" }],
 };
 
+/** goldrushRev 4's: the same one part, on its own gem values. */
+export const GOLDRUSH4_STD_SPEC: StdSpec = {
+  ...GOLDRUSH2_STD_SPEC,
+  rev: GOLDRUSH_REV_SIZE,
+  parts: [{ ...GOLDRUSH2_STD_SPEC.parts[0]!, how: "a point for every point of gem value you bring back to the depot (gems are worth 5, 10, 15 or 25, more the deeper they lie)" }],
+};
+/** The spec a revision scores on. */
+export const goldrush2SpecOf = (rev?: number): StdSpec => (rev === GOLDRUSH_REV_SIZE ? GOLDRUSH4_STD_SPEC : rev === GOLDRUSH_REV_DEEP ? GOLDRUSH3_STD_SPEC : GOLDRUSH2_STD_SPEC);
+
 export function goldrush2StdParts(state: Goldrush2State): StdPart[] | null {
   if (!isGoldrush2(state)) return null;
-  return [stdPart(state.rev === GOLDRUSH_REV_DEEP ? GOLDRUSH3_STD_SPEC : GOLDRUSH2_STD_SPEC, "core", stdLine(STD_MAX, state.banked, STD_MAX), `${state.banked} banked in ${state.trips} ${state.trips === 1 ? "trip" : "trips"}`)];
+  return [stdPart(goldrush2SpecOf(state.rev), "core", stdLine(STD_MAX, state.banked, STD_MAX), `${state.banked} banked in ${state.trips} ${state.trips === 1 ? "trip" : "trips"}`)];
 }
 
 export function goldrush2Score(state: Goldrush2State): number {
@@ -675,6 +803,7 @@ export function goldrush2Checksum(s: Goldrush2State): number {
   const charges: number[] = [];
   for (const c of s.charges) charges.push(c.c, c.t);
   return hashInts([
+    ...(s.rev === GOLDRUSH_REV_SIZE ? [s.face, hashInts(s.fell ?? [])] : []),
     s.tick, s.at, s.from, s.busy, s.want, s.wantAt, s.queued, s.hull, s.out, s.recover, s.tnt, s.carried, s.load, s.banked, s.trips,
     s.crates, s.blasts, s.chained, s.lost, s.recoveries, s.ended, s.acted, hashInts(s.grid), hashInts(moving), hashInts(charges),
   ]);
@@ -690,7 +819,7 @@ export const GR2_INPUT_RANGES = [inputRange(GR2_INPUT, [GR2_RELEASE, GR2_RECOVER
 
 const games = new Map<string, ArcadeGame<Goldrush2State, ArcadeInputEvent | null>>();
 
-/** Gold Rush goldrushRev 2 (or 3, when asked) at a level (Normal when absent). */
+/** Gold Rush goldrushRev 2 (or 3 or 4, when asked) at a level (Normal when absent). */
 export function goldrush2GameFor(levelName?: Level | null, rev: GoldrushDepotRev = GOLDRUSH_REV_DEPOT): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> {
   const level = goldrush2LevelOf(levelName);
   const key = `${rev}/${level}`;

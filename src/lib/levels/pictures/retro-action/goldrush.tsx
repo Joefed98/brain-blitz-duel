@@ -1,11 +1,11 @@
 /**
- * Gold Rush's lever picture (goldrushRev 3, 23 Dec 2026; docs/arcade-standard/goldrush.md "goldrushRev 3"): the cave each
- * level digs. Drawn from the level's own row of GOLDRUSH3_LEVELS_PLAIN (proved equal to the sim's table by
- * goldrush3-check): the cave as deep as its rows (a row is squat, so the deepest fits), a line where each layer of
+ * Gold Rush's lever picture (goldrushRev 4, 2 Jan 2027; docs/arcade-standard/goldrush.md "goldrushRev 4"): the cave each
+ * level digs. Drawn from the level's own row of GOLDRUSH4_LEVELS_PLAIN (proved equal to the sim's table by
+ * arcade-standard-check): the cave as deep as its rows (a row is squat, so the deepest fits), a line where each layer of
  * ground starts, its open routes, its rocks, its walled gems and the TNT at the start.
  * Colours only through the design tokens.
  */
-import { GOLDRUSH3_LEVELS_PLAIN, GOLDRUSH3_NORMAL_PLAIN } from "@/lib/levels/goldrushLevels.data";
+import { GOLDRUSH4_LEVELS_PLAIN, GOLDRUSH4_NORMAL_PLAIN } from "@/lib/levels/goldrushLevels.data";
 import type { Level } from "@/lib/levels/levels";
 
 export interface GoldrushPictureProps {
@@ -14,7 +14,7 @@ export interface GoldrushPictureProps {
 }
 
 const COLS = 13;
-const settingsAt = (level: Level) => (level === "normal" ? GOLDRUSH3_NORMAL_PLAIN : GOLDRUSH3_LEVELS_PLAIN[level]);
+const settingsAt = (level: Level) => (level === "normal" ? GOLDRUSH4_NORMAL_PLAIN : GOLDRUSH4_LEVELS_PLAIN[level]);
 
 /** A fixed scatter (no randomness): the k-th thing in a cave of `rows` rows. */
 const spot = (k: number, rows: number, salt: number): [number, number] => {
@@ -29,7 +29,7 @@ export function GoldrushPicture({ level, size }: GoldrushPictureProps) {
   const pad = 6;
   // The deepest cave (Expert's 100 rows) fills the height; the rest to the same scale. A cell is wider than it is tall.
   const cell = 6;
-  const row = (H - pad * 2) / GOLDRUSH3_LEVELS_PLAIN.expert.rows;
+  const row = (H - pad * 2) / GOLDRUSH4_LEVELS_PLAIN.expert.rows;
   const tall = Math.max(1.6, row);
   const x0 = (W - COLS * cell) / 2;
   const parts = [<rect key="cave" x={x0} y={pad} width={COLS * cell} height={s.rows * row} rx={1} fill="var(--jz-well)" stroke="var(--jz-cyan)" strokeWidth={1} />];

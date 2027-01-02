@@ -62,5 +62,18 @@ export const GOLDRUSH3_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert",
   expert: { rows: 100, gems: [7, 7, 6, 3], rocks: 72, hung: 9, routes: 1, vaults: 3, thick: 1, tnt: 2, crates: 3, crateTnt: 1 },
 };
 
-/** Normal, as rooms deal it. */
+/** Normal, as rooms dealt it. */
 export const GOLDRUSH3_NORMAL_PLAIN: Goldrush2LevelPlain = { rows: 80, gems: [7, 7, 6, 4], rocks: 36, hung: 5, routes: 2, vaults: 2, thick: 0, tnt: 3, crates: 3, crateTnt: 1 };
+
+/**
+ * goldrushRev 4's levels (2 Jan 2027, the signed size and the difficulty pass): a mirror of GOLDRUSH4_LEVELS
+ * (arcade-standard-check proves the two agree). The gems are worth 5, 10, 15 and 25.
+ */
+export const GOLDRUSH4_LEVELS_PLAIN: Readonly<Record<"easy" | "hard" | "expert", Goldrush2LevelPlain>> = {
+  easy: { ...GOLDRUSH3_LEVELS_PLAIN.easy, gems: [12, 8, 5, 4] },
+  hard: { ...GOLDRUSH3_LEVELS_PLAIN.hard, gems: [7, 6, 5, 5] },
+  expert: { ...GOLDRUSH3_LEVELS_PLAIN.expert, gems: [4, 5, 6, 6] },
+};
+
+/** Normal, as rooms deal it. */
+export const GOLDRUSH4_NORMAL_PLAIN: Goldrush2LevelPlain = { ...GOLDRUSH3_NORMAL_PLAIN, gems: [9, 8, 5, 4] };

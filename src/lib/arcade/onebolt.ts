@@ -15,12 +15,12 @@
 import { stdFinal, stdLine, stdPart, stdSpeed, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { inputRange, rngStep, rngValue, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { hashInts } from "./cards/cards";
-import { ONEBOLT_LEVELS, type OneboltLevel } from "./oneboltLevels";
+import { ONEBOLT3_LEVELS, ONEBOLT_LEVELS, type OneboltLevel } from "./oneboltLevels";
 import type { BandParts } from "./scoreBands";
 import { iatan2, icos, isin, isqrt } from "./trig";
 import type { Level } from "@/lib/levels/levels";
 
-export { ONEBOLT_LEVELS, type OneboltLevel };
+export { ONEBOLT3_LEVELS, ONEBOLT_LEVELS, type OneboltLevel };
 
 export const BOLT_REV = 1;
 /**
@@ -32,7 +32,11 @@ export const BOLT_REV = 1;
  * it, and a strike that would only just miss leans in. A bounce cuts the line. Halls, charge, domes and the score are rev 1's.
  */
 export const BOLT_REV_DRAW = 2;
-export const BOLT_REV_DEALT = BOLT_REV_DRAW;
+/** boltRev 3 (2 Jan 2027, the difficulty pass): boltRev 2's play with more halls a round (ONEBOLT3_LEVELS), so the clock is full. */
+export const BOLT_REV_LONG = 3;
+export const BOLT_REV_DEALT = BOLT_REV_LONG;
+/** The level table a stamp plays. */
+export const oneboltTable = (rev: number): Readonly<Record<Level, OneboltLevel>> => (rev >= BOLT_REV_LONG ? ONEBOLT3_LEVELS : ONEBOLT_LEVELS);
 
 const P = 256;
 /** The world, px. The hall is the floor inside the walls; the row above it is the readout's, and the deck shows for a little below. */
@@ -185,9 +189,9 @@ const OB_CLEAR = 4;
 const near = (ax: number, ay: number, bx: number, by: number, d: number) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by) < d * d;
 
 /** Launched straight and left alone, or held straight: does the hall clear itself? Such a hall is never dealt. */
-export function oneboltSelfClears(hall: ObHall, level: Level): boolean {
+export function oneboltSelfClears(hall: ObHall, level: Level, rev = 1): boolean {
   for (const lift of [true, false]) {
-    const s = blank(0, level, [hall], 1);
+    const s = blank(0, level, [hall], 1, rev);
     oneboltAdvance(s, { t: 1, k: OB_INPUT, a: OB_UP / 64, b: 1, c: 0, d: 0 });
     if (lift) oneboltAdvance(s, { t: 2, k: OB_INPUT, a: 0, b: 0, c: 0, d: 0 });
     while (s.go && !s.wait && !s.ended && !s.blast) oneboltAdvance(s, null);
@@ -197,8 +201,8 @@ export function oneboltSelfClears(hall: ObHall, level: Level): boolean {
 }
 
 /** Every hall of a round, from the seed and the level alone. */
-export function oneboltHalls(seed: number, level: Level): ObHall[] {
-  const lv = ONEBOLT_LEVELS[level];
+export function oneboltHalls(seed: number, level: Level, rev: number = BOLT_REV): ObHall[] {
+  const lv = oneboltTable(rev)[level];
   let rng = hashInts([seed >>> 0, 0x0b01, level.length * 7 + level.charCodeAt(0)]) | 0;
   const draw = (n: number) => {
     rng = rngStep(rng);
@@ -274,7 +278,7 @@ export function oneboltHalls(seed: number, level: Level): ObHall[] {
   };
   return lv.halls.map((count, k) => {
     let hall = build(count, k);
-    for (let q = 0; q < 20 && oneboltSelfClears(hall, level); q++) hall = build(count, k);
+    for (let q = 0; q < 20 && oneboltSelfClears(hall, level, rev); q++) hall = build(count, k);
     return hall;
   });
 }
@@ -288,12 +292,12 @@ export const obSteelAt = (b: ObBot, ht: number): number => (b.steel < 0 ? -1 : (
 /* ================================= The run ================================= */
 
 const hallsKept = new Map<string, ObHall[]>();
-function hallsOf(seed: number, level: Level): ObHall[] {
-  const key = `${level}:${seed >>> 0}`;
+function hallsOf(seed: number, level: Level, rev: number): ObHall[] {
+  const key = `${rev >= BOLT_REV_LONG ? rev : BOLT_REV}:${level}:${seed >>> 0}`;
   let h = hallsKept.get(key);
   if (!h) {
     if (hallsKept.size > 24) hallsKept.clear();
-    h = oneboltHalls(seed, level);
+    h = oneboltHalls(seed, level, rev);
     hallsKept.set(key, h);
   }
   return h;
@@ -301,12 +305,12 @@ function hallsOf(seed: number, level: Level): ObHall[] {
 
 export function oneboltInit(seed: number, level?: Level | null, rev: number = BOLT_REV): ObState {
   const at = oneboltLevelOf(level);
-  return blank(seed, at, hallsOf(seed, at), rev);
+  return blank(seed, at, hallsOf(seed, at, rev), rev);
 }
 
-/** The state before the first launch. */
-function blank(seed: number, at: Level, halls: ObHall[], rev: number): ObState {
-  const lv = ONEBOLT_LEVELS[at];
+/** The state before the first launch (`table`: the stamp whose levels it plays). */
+function blank(seed: number, at: Level, halls: ObHall[], rev: number, table: number = rev): ObState {
+  const lv = oneboltTable(table)[at];
   return {
     tick: 0, seed, rev, level: at, lv, halls, total: halls.reduce((n, h) => n + h.bots.length, 0), hall: 0, ht: 0,
     x: OB_START_X * P, y: OB_START_Y * P, a: OB_UP, want: OB_UP, go: 0, held: 0, v: 0, charge: OB_CHARGE, wired: [], wiredAt: [], tries: 0, spare: lv.spare,
@@ -673,11 +677,14 @@ export const ONEBOLT_STD_SPEC: StdSpec = {
 /** boltRev 2 scores on the same parts. */
 export const ONEBOLT2_STD_SPEC: StdSpec = { ...ONEBOLT_STD_SPEC, rev: BOLT_REV_DRAW };
 
+/** boltRev 3: the same parts again, on its own longer rounds. */
+export const ONEBOLT3_STD_SPEC: StdSpec = { ...ONEBOLT_STD_SPEC, rev: BOLT_REV_LONG };
+
 /** Robots that count: every cleared hall's, and the best line in the hall still being played. */
 export const oneboltRobots = (s: Pick<ObState, "blown" | "best">): number => s.blown + s.best;
 
 export function oneboltStdParts(s: ObState): StdPart[] | null {
-  if (s?.rev !== BOLT_REV && s?.rev !== BOLT_REV_DRAW) return null;
+  if (s?.rev !== BOLT_REV && s?.rev !== BOLT_REV_DRAW && s?.rev !== BOLT_REV_LONG) return null;
   const robots = oneboltRobots(s);
   const seconds = Math.trunc(s.endTick / 6) / 10;
   return [

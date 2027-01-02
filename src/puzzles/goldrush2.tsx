@@ -18,7 +18,7 @@ import type { ArcadeGame, ArcadeInputEvent } from "@/lib/arcade/engine";
 import { withArcadeFx, type ArcadeFxSpec } from "@/lib/arcade/arcadeFx.renderer";
 import { GOLDRUSH_BG, GOLDRUSH_FX, goldrushScene } from "@/lib/arcade/goldrush.renderer";
 import {
-  goldrush2Checkpoint, GR2_CHECKPOINT_INTERVAL, GR2_DOWN, GR2_INPUT, GR2_LEFT, GR2_RECOVER, GR2_RECOVER_OFF, GR2_RELEASE, GR2_RIGHT, GR2_TNT, GR2_UP, GOLDRUSH2_LEVELS, GOLDRUSH3_LEVELS, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT,
+  goldrush2Checkpoint, GR2_CHECKPOINT_INTERVAL, GR2_DOWN, GR2_INPUT, GR2_LEFT, GR2_RECOVER, GR2_RECOVER_OFF, GR2_RELEASE, GR2_RIGHT, GR2_TNT, GR2_UP, goldrush2RulesFor, goldrushIsDeep, GOLDRUSH_REV_DEPOT,
   type Goldrush2State,
 } from "@/lib/arcade/goldrush2";
 import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
@@ -342,14 +342,14 @@ const KEY_DIRS: Record<string, number> = {
 export function Goldrush2Stage({ data, stage }: { data: GoldrushPuzzleData; stage: PuzzleStageProps }) {
   const { locked, onSubmit, onDraftAnswer } = stage;
   const level = data.level ?? null;
-  const rev = data.goldrushRev === GOLDRUSH_REV_DEEP ? GOLDRUSH_REV_DEEP : GOLDRUSH_REV_DEPOT;
+  const rev: GoldrushDepotRev = data.goldrushRev === 1 ? GOLDRUSH_REV_DEPOT : data.goldrushRev;
   // The latest state, read by the control band (display only; the stage's own loop owns the run).
   const live = useRef<Goldrush2State | null>(null);
   const held = useRef(0);
   const pad = useGoldrushPad();
   const swipe = useRef(new GoldrushSwipe()).current;
   const keysHeld = useRef<string[]>([]);
-  const deep = rev === GOLDRUSH_REV_DEEP;
+  const deep = goldrushIsDeep(rev);
   const foot = useMemo(() => retroFoot<Goldrush2State>(drawGoldrushDeep), []);
   const game = useMemo((): ArcadeGame<Goldrush2State, ArcadeInputEvent | null> => {
     const g = goldrush2ArtGame(level, rev);
@@ -361,7 +361,7 @@ export function Goldrush2Stage({ data, stage }: { data: GoldrushPuzzleData; stag
     };
   }, [level, rev, deep, foot]);
 
-  const startTnt = (rev === GOLDRUSH_REV_DEEP ? GOLDRUSH3_LEVELS : GOLDRUSH2_LEVELS)[level ?? "normal"].tnt;
+  const startTnt = goldrush2RulesFor(rev).levels[level ?? "normal"].tnt;
 
   return (
     <ArcadeCanvasStage

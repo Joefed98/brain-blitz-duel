@@ -4,17 +4,18 @@
  * a slim gauge down the left side, and the finishes: the depot's gold running through every tunnel, or the load falling
  * back down the shaft as the lights go out. The two round buttons are the stage's own (puzzles/goldrush2.tsx).
  *
- * Everything that stands in a cell is drawn within 2 px of it. A mover is drawn between the cell it left and the cell the
+ * goldrushRev 4 (2 Jan 2027) draws the digger and the finds at the signed size, in the places the sim has them (gr4Body, GR4_FIND_HALF).
+ * Everything that stands in a cell is drawn within 2 px of it (goldrushRev 4's finds: of what the sim lets the digger touch). A mover is drawn between the cell it left and the cell the
  * sim has it in. Display only: it reads the state and never writes to it.
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import {
-  goldrush2LayerOf, goldrush2LayerTop, gr2IsGem, GR2_BLAST_RADIUS, GR2_COLS, GR2_DEPOT, GR2_EMPTY, GR2_FALL_TICKS, GR2_GEM, GR2_LEFT, GR2_RECOVER_TICKS,
-  GR2_RESPAWN_TICKS, GR2_ROCK, GR2_WOBBLE_TICKS, type Goldrush2Pop, type Goldrush2State,
+  goldrush2LayerOf, goldrush2LayerTop, goldrush2RulesFor, GOLDRUSH_REV_SIZE, gr2IsGem, gr4Body, GR2_DOWN, GR2_BLAST_RADIUS, GR2_COLS, GR2_DEPOT, GR2_EMPTY, GR2_FALL_TICKS, GR2_GEM, GR2_LEFT, GR2_RECOVER_TICKS,
+  GR2_RESPAWN_TICKS, GR2_ROCK, GR2_WOBBLE_TICKS, type Goldrush2Pop, type Goldrush2State, type Gr4Body,
 } from "./goldrush2";
-import { bakeCell, bodyArt, charge, depot, DRILL_AT, DRILL_REST, drillArt, dusk, GEM_LIGHT, N, objectArt, STRATA } from "./goldrushArt.renderer";
+import { bakeCell, bodyArt, charge, depot, DRILL_AT, DRILL_REST, drawDigger4, drillArt, dusk, GEM_LIGHT, N, objectArt, STRATA } from "./goldrushArt.renderer";
 import { banked, endClock, type EndClock } from "./retroEnd.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { sidePanel, type FootSize } from "./retroFoot.renderer";
@@ -46,6 +47,8 @@ interface Digger {
   digging: boolean;
   /** The drill's length (art px) from the body. */
   drill: number;
+  /** goldrushRev 4: how far it reaches, as the sim has it (null before). */
+  body: Gr4Body | null;
 }
 /** The digger as drawn: cells, and the drill's reach. The drill leads into the cell being dug, never past it. */
 export function goldrushDigger(s: Goldrush2State): Digger {
@@ -57,8 +60,12 @@ export function goldrushDigger(s: Goldrush2State): Digger {
   const dx = dy ? 0 : Math.abs(step) === 1 ? step : s.face === GR2_LEFT ? -1 : 1;
   const start = s.busy - s.moveTicks;
   const digging = going && s.pops.some((q) => q.t === start && q.c === s.at && (q.k === 1 || q.k === 2 || q.k === 12));
+  if (s.rev === GOLDRUSH_REV_SIZE) {
+    const body = gr4Body(s);
+    return { x: colOf(s.from) + (colOf(s.at) - colOf(s.from)) * p, y: rowOf(s.from) + (rowOf(s.at) - rowOf(s.from)) * p, dx: body.dx, dy: body.dy, p, digging, drill: body.tip - DRILL_AT, body };
+  }
   const reach = digging ? N * (easeOut(p / 0.4) - p) : 0;
-  return { x: colOf(s.from) + (colOf(s.at) - colOf(s.from)) * p, y: rowOf(s.from) + (rowOf(s.at) - rowOf(s.from)) * p, dx, dy, p, digging, drill: DRILL_REST + Math.max(0, reach) };
+  return { x: colOf(s.from) + (colOf(s.at) - colOf(s.from)) * p, y: rowOf(s.from) + (rowOf(s.at) - rowOf(s.from)) * p, dx, dy, p, digging, drill: DRILL_REST + Math.max(0, reach), body: null };
 }
 /** What the camera looks at: the digger, or on its way back to the depot the way up to it. */
 function lookAt(s: Goldrush2State, d: Digger): { x: number; y: number } {
@@ -214,7 +221,8 @@ function things(ctx: Ctx, view: View, s: Goldrush2State, r0: number, r1: number,
       if (cell !== GR2_ROCK) look.delete(c);
       if ((cell !== GR2_ROCK && cell < GR2_GEM) || c === eaten) continue;
       if (cell === GR2_ROCK && !look.has(c)) look.set(c, (moving.get(c)?.st === 2 ? look.get(c - GR2_COLS) : undefined) ?? c);
-      const own = objectArt(cell, look.get(c) ?? c);
+      const whole = s.rev === GOLDRUSH_REV_SIZE && cell !== GR2_ROCK;
+      const own = objectArt(cell, look.get(c) ?? c, whole);
       if (!own) continue;
       const art = lamplit && cell === GR2_ROCK ? dimmed(own) : own;
       const l = moving.get(c);
@@ -225,7 +233,7 @@ function things(ctx: Ctx, view: View, s: Goldrush2State, r0: number, r1: number,
       // Falling: it slides down from the cell it has just left.
       else if (l?.st === 2 && !s.pops.some((q) => q.k === 11 && q.c === c && s.tick - q.t <= GR2_WOBBLE_TICKS + GR2_FALL_TICKS)) dy = -(l.t / GR2_FALL_TICKS) * N;
       const w = art.width;
-      ctx.drawImage(art, Math.round(i * N + N / 2 - w / 2 + dx - ox), Math.round(j * N + N - art.height + (cell === GR2_ROCK ? 0 : 1) + dy - oy));
+      ctx.drawImage(art, Math.round(i * N + N / 2 - w / 2 + dx - ox), Math.round((whole ? j * N + (N - art.height) / 2 : j * N + N - art.height + (cell === GR2_ROCK ? 0 : 1)) + dy - oy));
       // Reduce Motion: one about to fall is marked, not shaken.
       if (l?.st === 1 && calm) {
         ctx.fillStyle = "#FFB547";
@@ -292,6 +300,15 @@ function lamp(ctx: Ctx, s: Goldrush2State, view: View, d: Digger, ox: number, oy
 }
 function drawDigger(ctx: Ctx, s: Goldrush2State, d: Digger, ox: number, oy: number): void {
   const upright = d.dy !== 0;
+  if (d.body) {
+    const shake = d.digging && !reducedMotion() ? (Math.floor(s.tick / 2) % 2 ? 0.5 : -0.5) : 0;
+    ctx.save();
+    ctx.translate((d.x + 0.5) * N - ox + (upright ? shake : 0), (d.y + 0.5) * N - oy + (upright ? 0 : shake));
+    ctx.scale(upright ? 1 : d.dx, upright ? d.dy : 1);
+    drawDigger4(ctx, upright, d.body, s.carried, s.hull < 2, d.digging ? s.tick / 7 : s.busy > s.tick ? s.tick / 14 : 0);
+    ctx.restore();
+    return;
+  }
   const body = bodyArt(upright, s.carried, s.hull < 2);
   const going = s.busy > s.tick;
   const turn = d.digging ? s.tick / 7 : going ? s.tick / 14 : 0;
@@ -704,7 +721,7 @@ function effects(ctx: Ctx, s: Goldrush2State, d: Digger, at: Place): void {
     const age = s.tick - p.t - lag;
     if (age < 0) continue;
     const k = age / 26;
-    const tier = GEM_LIGHT.length - 1 - [30, 15, 6, 2].indexOf(p.n);
+    const tier = goldrush2RulesFor(s.rev).gemValues.indexOf(p.n);
     const col = GEM_LIGHT[clamp(tier, 0, 3)]!;
     const [x, y] = at.px(p.c);
     const [hx, hy] = [at.px(0)[0] + d.x * u, at.px(0)[1] + d.y * u];
@@ -813,7 +830,7 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
   if (bite && view.before) {
     const X = colOf(bite.c) * N - cx;
     const Y = rowOf(bite.c) * N - cy;
-    const tip = (d.dx ? (d.x + 0.5) * N - cx : (d.y + 0.5) * N - cy) + (d.dx || d.dy) * (DRILL_AT + d.drill - 2);
+    const tip = (d.dx ? (d.x + 0.5) * N - cx : (d.y + 0.5) * N - cy) + (d.dx || d.dy) * (d.body ? d.body.front : DRILL_AT + d.drill - 2);
     ctx.save();
     ctx.beginPath();
     for (let k = 0; k < N * 3; k += 3) {
@@ -918,7 +935,7 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
     const pop = last && !reducedMotion() ? 1 + 0.35 * clamp(1 - (s.tick - last.t - 6) / 14) * (s.tick - last.t > 6 ? 1 : 0) : 1;
     // Distinguish the cargo value from nearby TNT countdowns.
     const label = String(s.load);
-    const y = Y - (d.dy < 0 ? 24 : 19) * K;
+    const y = Y - (d.body ? (d.dy < 0 ? d.body.tip + 9 : d.dy > 0 ? 21 : 24) : d.dy < 0 ? 24 : 19) * K;
     const half = (label.length * 7 + 13) * pop;
     const centre = Math.max(half + 2, Math.min(W - half - 2, X));
     ctx.save();
@@ -993,7 +1010,8 @@ function waiting(ctx: Ctx, s: Goldrush2State, at: Place, cx: number, cy: number,
   ctx.globalAlpha = 0.25 + 0.45 * (1 - left / GR2_RESPAWN_TICKS);
   ctx.scale(at.K, at.K);
   ctx.imageSmoothingEnabled = false;
-  drawDigger(ctx, { ...s, at: GR2_DEPOT, from: GR2_DEPOT, busy: 0, carried: 0, hull: 2 }, { x: GR2_DEPOT, y: 0, dx: 0, dy: 1, p: 1, digging: false, drill: DRILL_REST }, cx, cy);
+  const ready = { ...s, at: GR2_DEPOT, from: GR2_DEPOT, busy: 0, carried: 0, hull: 2, face: GR2_DOWN };
+  drawDigger(ctx, ready, { x: GR2_DEPOT, y: 0, dx: 0, dy: 1, p: 1, digging: false, drill: DRILL_REST, body: s.rev === GOLDRUSH_REV_SIZE ? gr4Body(ready) : null }, cx, cy);
   ctx.restore();
   carriedLabel(ctx, x, y + N * at.K * 0.95, `Back in ${Math.ceil(left / 60)}`);
 }

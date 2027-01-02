@@ -68,14 +68,14 @@ import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CB4_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS_V3 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
-import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
+import { GOLDRUSH4_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { BLOW_LEVELS } from "@/lib/duel/blowFirstLevels";
 import { STAMPEDE_LEVELS } from "@/lib/arcade/stampedeLevels";
 import { FLAIL_THROW_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
 import { DIVIDE_LEVELS_V3 } from "@/lib/arcade/divide3Levels";
 import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
-import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
+import { ONEBOLT3_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { SVR_LEVELS } from "@/lib/arcade/swerveRaceLevels";
 import { BLOCKFALL7_LEVELS, BREAKER17_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
@@ -804,10 +804,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   chargebank: retroGameLevels(CB4_LEVELS),
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 3's levels (1 Jan 2027), each from its own proved deal.
   circuit: retroGameLevels(CIRCUIT_LEVELS_V3),
-  // Gold Rush (goldrushRev 3, 23 Dec 2026; docs/arcade-standard/goldrush.md "goldrushRev 3"): the lever is the cave (its
-  // depth, open routes, rock, walled gems) and the TNT. Plain data mirroring the sim's GOLDRUSH3_LEVELS (goldrush3-check
-  // proves they agree); each level deals from its own proved list (goldrushDealV3.server.ts), every seed at 200.
-  goldrush: retroGameLevels(GOLDRUSH3_LEVELS_PLAIN),
+  // Gold Rush (goldrushRev 4, 2 Jan 2027; docs/arcade-standard/goldrush.md "goldrushRev 4"): the lever is the cave (its
+  // depth, open routes, rock, gems and walled gems) and the TNT. Plain data mirroring the sim's GOLDRUSH4_LEVELS (arcade-standard-check
+  // proves they agree); each level deals from its own proved list (goldrushDealV4.server.ts), every seed at 200.
+  goldrush: retroGameLevels(GOLDRUSH4_LEVELS_PLAIN),
   // Touchdown (touchdownRev 2, 22 Dec 2026; docs/arcade-standard/touchdown.md "touchdownRev 2"): the lever is the approach
   // (the pad's width, hills, rock stacks, towers, the wind) and the fuel a pad puts back. Plain data mirroring the sim's
   // TOUCHDOWN2_LEVELS (touchdown2-check proves they agree); each level deals its own proved list (touchdownDealV2.server.ts).
@@ -824,7 +824,7 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 3's levels (1 Jan 2027), each dealt from its own 1,000 proved boards.
   divide: retroGameLevels(DIVIDE_LEVELS_V3),
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): the tables the sims read, each level dealt from its own proved deal.
-  onebolt: retroGameLevels(ONEBOLT_LEVELS),
+  onebolt: retroGameLevels(ONEBOLT3_LEVELS),
   hitme: retroGameLevels(HITME_LEVELS),
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
   // for each level.

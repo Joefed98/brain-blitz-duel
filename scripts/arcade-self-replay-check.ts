@@ -26,6 +26,7 @@ import { cb4Checkpoint } from "@/lib/arcade/chargebank4";
 import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
 import { moon11DealSeed } from "@/lib/duel/moonDeal11.server";
 import { onebolt2DealSeed } from "@/lib/duel/oneboltDeal2.server";
+import { onebolt3DealSeed } from "@/lib/duel/oneboltDeal3.server";
 import { swallow2DealSeed } from "@/lib/duel/swallowDeal2.server";
 import { swing23DealSeed } from "@/lib/duel/swingDeal23.server";
 import { bastionValleyGameFor } from "@/lib/arcade/bastionValley";
@@ -311,7 +312,8 @@ import { encodeStampedeRun, replayStampedeRun } from "@/lib/duel/stampede";
 import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { goldrush2Checkpoint, goldrush2GameFor } from "@/lib/arcade/goldrush2";
-import { encodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "@/lib/duel/goldrush2";
+import { encodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run, replayGoldrush4Run } from "@/lib/duel/goldrush2";
+import { GOLDRUSH4_DEALS } from "@/lib/duel/goldrushDealV4.server";
 import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
 import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
@@ -2001,6 +2003,10 @@ const GAMES: Game[] = [
   // The difficulty pass (2 Jan 2027; docs/arcade-difficulty-jan2027.md): each re-tuned game's new stamp at each level, appended last.
   // Blockzone blockfallRev 7.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `blockfall/ladder-${lv}`, game: blockfallGameFor(7, lv), checkpoint: bfCheckpoint, mode: "events" as const, rate: 120, encode: encodeBlockfallRun, replay: (seed: number, raw: string) => replayBlockfallRun(seed, raw, 7, lv), seedFor: (n: number) => BLOCKFALL6_DEALS[lv][n % BLOCKFALL6_DEALS[lv].length]! })),
+  // One Bolt boltRev 3.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `onebolt/v3-${lv}`, interval: OB_CHECKPOINT_INTERVAL, game: oneboltGameFor(lv, 3), checkpoint: oneboltCheckpoint, mode: "events" as const, rate: 60, encode: encodeOneboltRun, replay: (seed: number, raw: string) => replayOneboltRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => onebolt3DealSeed(n, lv) })),
+  // Gold Rush goldrushRev 4.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/size-${lv}`, game: goldrush2GameFor(lv, 4), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush4Run(seed, raw, lv), seedFor: (n: number) => GOLDRUSH4_DEALS[lv][n % GOLDRUSH4_DEALS[lv].length]! })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

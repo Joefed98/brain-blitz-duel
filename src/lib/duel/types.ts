@@ -2873,15 +2873,15 @@ export interface VertigoPuzzleData {
   level?: "easy" | "hard" | "expert";
 }
 
-/** One Bolt's round clock: the 75 s run + 3 s (boltRev 1 and 2). */
+/** One Bolt's round clock: the 75 s run + 3 s (every boltRev). */
 export const ONEBOLT_TIME_MS = 78_000;
 /** One Bolt (27 Dec 2026; docs/arcade-standard/onebolt.md): a seed from the level's proved deal (oneboltDeal.server.ts). */
 export interface OneboltPuzzleData {
   type: "onebolt";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  /** 1; 2 (30 Dec 2026) is the drawn line. */
-  boltRev: 1 | 2;
+  /** 1; 2 (30 Dec 2026) is the drawn line; 3 (2 Jan 2027) has more halls a round. */
+  boltRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -4130,6 +4130,7 @@ export interface SlipstreamPuzzleData {
  * goldrushRev 2 (22 Dec 2026, the gameplay record): one cave under a surface depot, only banked value scores
  * (src/lib/arcade/goldrush2.ts; seeds from goldrushDealV2.server.ts). Rev 1 rounds replay on their own sim.
  * goldrushRev 3 (23 Dec 2026, the deep dig): the same sim on its own rules (GOLDRUSH3_RULES; goldrushDealV3.server.ts).
+ * goldrushRev 4 (2 Jan 2027, the signed size and the difficulty pass): GOLDRUSH4_RULES; goldrushDealV4.server.ts.
  */
 /** Gold Rush's round clock: the 90 s run + 3 s. */
 export const GOLDRUSH_TIME_MS = 93_000;
@@ -4137,7 +4138,7 @@ export const GOLDRUSH_TIME_MS = 93_000;
 export interface GoldrushPuzzleData {
   type: "goldrush";
   seed: number;
-  goldrushRev: 1 | 2 | 3;
+  goldrushRev: 1 | 2 | 3 | 4;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
