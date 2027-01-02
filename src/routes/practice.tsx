@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, memo, Suspense, useContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 // The round's screens load on their own, beside each deal (speed fix F1): the catalogue and a game's page carry none.
 import {
@@ -1420,45 +1420,27 @@ function PracticeScreen() {
   const clockActive = clockStart !== null && now >= clockStart;
   return (
     <RoundSuspense>
-      <PhoneShell constrained gameScreen play gameType={type}>
-        <GameLayout
-          label="Practice"
-          level={puzzleLevel(puzzle)}
-          title={puzzleName(puzzle.type)}
-          onHelp={() => setHelpOpen(true)}
-          // Practice has no live score: the block shows this device's best under today's stamps.
-          score={<FrameScore label="Best" value={deviceBest} />}
-          timer={
-            puzzleShowsTimer(puzzle) ? (
-              <TimerBar
-                msRemaining={roundEnd.clockMs !== null ? roundEnd.clockMs : holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
-                totalMs={runMs ?? timeLimitMs}
-                endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (graded !== null && graded.msRemaining > 250)}
-                runOver={runMs !== null && arcadeEndedEarly(runMs)}
-                active={clockActive && !holding}
-              />
-            ) : undefined
-          }
-          beforeGame={
-            puzzle.type === "balance" ? (
-              <div id={`balance-progress-${stateKey}`} className="h-3 w-full shrink-0" />
-            ) : undefined
-          }
-          stageRef={recordArea}
-          locked={holding}
-          held={holding}
-          overlay={
-            <>
-              <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} />
-              {roundEnd.layer}
-              {checking?.step === "scoring" && (!holding || roundEnd.waiting) ? (
-                <div role="status" data-practice-scoring="" className="pr-scoring">
-                  <LoadingLine label="Checking your score" size={24} />
-                </div>
-              ) : null}
-            </>
-          }
-        >
+      <PlayParts.Provider value={{
+        timer: (
+          <TimerBar
+            msRemaining={roundEnd.clockMs !== null ? roundEnd.clockMs : holding ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
+            totalMs={runMs ?? timeLimitMs}
+            endedEarly={(runMs !== null && arcadeEndedEarly(runMs)) || (graded !== null && graded.msRemaining > 250)}
+            runOver={runMs !== null && arcadeEndedEarly(runMs)}
+            active={clockActive && !holding}
+          />
+        ),
+        finish: (
+          <>
+            {roundEnd.layer}
+            {checking?.step === "scoring" && (!holding || roundEnd.waiting) ? (
+              <div role="status" data-practice-scoring="" className="pr-scoring">
+                <LoadingLine label="Checking your score" size={24} />
+              </div>
+            ) : null}
+          </>
+        ),
+        board: (
           <PracticeGameStage
             steady={isArcadeScreenType(puzzle.type)}
             key={stateKey}
@@ -1487,12 +1469,76 @@ function PracticeScreen() {
               return (await practiceCheckMovesFn({ data: { puzzle, sealed, moves, ...(start ? { start } : {}) } })) as MovesView | null;
             }}
           />
-        </GameLayout>
-      </PhoneShell>
+        ),
+      }}>
+        <PracticeFrame
+          type={type}
+          puzzle={puzzle}
+          stateKey={stateKey}
+          deviceBest={deviceBest}
+          holding={holding}
+          helpOpen={helpOpen}
+          setHelpOpen={setHelpOpen}
+          recordArea={recordArea}
+        />
+      </PlayParts.Provider>
       {welcomeView.over}
     </RoundSuspense>
   );
 }
+
+
+// Only the live parts consume the tick. Keep one shell, header, game menu and
+// help tree across ticks. The timer and Stage still receive every sample and
+// the latest callbacks, including on the exact tick that ends the round.
+const PlayParts = createContext<{ timer: ReactNode; board: ReactNode; finish: ReactNode } | null>(null);
+
+function LivePart({ name }: { name: "timer" | "board" | "finish" }) {
+  return useContext(PlayParts)?.[name] ?? null;
+}
+
+const PracticeFrame = memo(function PracticeFrame({
+  type, puzzle, stateKey, deviceBest, holding, helpOpen, setHelpOpen, recordArea,
+}: {
+  type: PuzzleType;
+  puzzle: PuzzleData;
+  stateKey: string;
+  deviceBest: number | null;
+  holding: boolean;
+  helpOpen: boolean;
+  setHelpOpen: (open: boolean) => void;
+  recordArea: (el: HTMLDivElement | null) => void;
+}) {
+  return (
+    <PhoneShell constrained gameScreen play gameType={type}>
+      <GameLayout
+        label="Practice"
+        level={puzzleLevel(puzzle)}
+        title={puzzleName(puzzle.type)}
+        onHelp={() => setHelpOpen(true)}
+        // Practice has no live score: the block shows this device's best under today's stamps.
+        score={<FrameScore label="Best" value={deviceBest} />}
+        timer={puzzleShowsTimer(puzzle) ? <LivePart name="timer" /> : undefined}
+        beforeGame={
+          puzzle.type === "balance" ? (
+            <div id={`balance-progress-${stateKey}`} className="h-3 w-full shrink-0" />
+          ) : undefined
+        }
+        stageRef={recordArea}
+        locked={holding}
+        held={holding}
+        overlay={
+          <>
+            <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} />
+            <LivePart name="finish" />
+          </>
+        }
+      >
+        <LivePart name="board" />
+      </GameLayout>
+    </PhoneShell>
+  );
+});
 
 /** Why a game can't be dealt with no connection, and one that can be played now, if any is saved. */
 function unavailableNotice(type: PuzzleType, o: { hill: boolean; again: boolean; level: Level; saved: Partial<Record<PuzzleType, number>> }): string {
