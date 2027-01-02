@@ -29,9 +29,8 @@ piece and was easier for the last, and the games a stranger understands quickest
 
 **Not built**
 
-- **Bluff** and **Decoys** (both signed 27 December) depend on one player knowing what the others must not. The live server sends
-  every phone the same field, so an altered phone could read the secret. Joe said yes to keeping secrets on the server on 30 December
-  (`decisions-dec30.md`, 10; the method is in `secret-dice-proposal.md`), but it isn't built, and it changes how the live server works.
+- **Bluff** and **Decoys** (both signed 27 December) depend on one player knowing what the others must not. The live server can keep
+  a secret since 2 January (`server-plan.md` section 24, with toy games to copy from). Neither game is built on it yet.
 - **Roll Over** and **Live Wire** were in the eight of 24 December and not in the fourteen of 27 December.
 
 Going Up is the one game with no skill in it, as signed ("a grandparent can beat a gamer").

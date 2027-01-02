@@ -20,7 +20,7 @@
 |---|---|---|
 | 8 | Cheating in ranked live games | As the server plan's section 10: check stored matches and flag them, and ask for some friendly matches first. For Blockzone also send pieces only when they are due. Keep Cue Ball and Curl Champ out of ranked live |
 | 9 | How slow a line is too slow? Does that player lose the choice of ranked? | Measure on your two phones first (step 5). Start by only warning them |
-| 10 | Secret dice for Bluff: is the way of doing it right? (`secret-dice-proposal.md`) | Yes. Without it a changed phone could read every die |
+| 10 | Secret dice for Bluff: is the way of doing it right? (`server-plan.md` section 24) | Yes. Without it a changed phone could read every die |
 | 11 | Bluff for a whole room: friendly only? | Yes. A big table is mostly luck |
 | 12 | When are party rooms switched on? | When the first party game has its phone and TV screens. The switch alone shows players nothing |
 

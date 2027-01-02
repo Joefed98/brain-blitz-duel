@@ -37,7 +37,7 @@ result. A room's content comes from its seed, once. Nothing stored is rewritten.
 | PR [985](https://github.com/Joefed98/brain-blitz-duel/pull/985), which joined them and fixed the audit's faults | On `main` |
 | Wave 0: PRs [695](https://github.com/Joefed98/brain-blitz-duel/pull/695), [697](https://github.com/Joefed98/brain-blitz-duel/pull/697), [702](https://github.com/Joefed98/brain-blitz-duel/pull/702) | On `main` |
 | The live server audit (PR [978](https://github.com/Joefed98/brain-blitz-duel/pull/978)) | **Brought in**: `docs/audit-dec26/live-server.md` |
-| The secret dice proposal (PR [1000](https://github.com/Joefed98/brain-blitz-duel/pull/1000)) | **Brought in**: `docs/live/secret-dice-proposal.md`. Not built |
+| The secret dice proposal (PR [1000](https://github.com/Joefed98/brain-blitz-duel/pull/1000)) | **Built on 2 January**: `server-plan.md` section 24 |
 | Mockups: live match screens (PR [993](https://github.com/Joefed98/brain-blitz-duel/pull/993)), TV game show ([896](https://github.com/Joefed98/brain-blitz-duel/pull/896)), party games ([902](https://github.com/Joefed98/brain-blitz-duel/pull/902)), party TV ([1019](https://github.com/Joefed98/brain-blitz-duel/pull/1019)), rooms and TV ([958](https://github.com/Joefed98/brain-blitz-duel/pull/958)), watching ([959](https://github.com/Joefed98/brain-blitz-duel/pull/959)), Versus ([1000](https://github.com/Joefed98/brain-blitz-duel/pull/1000)) | Left where they are. They are pictures, not code |
 
 All 209 branches on GitHub were searched for live files that `main` lacks. Everything else found was an older copy.
@@ -90,7 +90,7 @@ Other checks prove the rest: stopping and restarting the server mid-match and `d
    (`next-live/`), and so is attack for Blockzone (`attack/`).
 2. **Party rooms:** the host's screen, and the party games themselves.
 3. **A limit for slow lines.** It has to be measured first.
-4. **Secret dice,** for Bluff.
+4. **Bluff itself.** What it needed (secret dice) was built on 2 January.
 5. **Wave 0's app side:** tickets for ordinary rounds and the stream from the phone. Not recommended now.
 
 **Built since this page was first written, and off** (`server-plan.md` section 18): the deal, each phone telling the room which live games it can play,

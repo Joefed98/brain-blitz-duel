@@ -9,6 +9,7 @@
 import { TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { fieldChecksum } from "../field/game";
 import { FIELD_MAX_EVENTS, FIELD_STILL_MS, type FieldClientMessage, type FieldSeatEvent, type FieldWireEvent, type LiveKept } from "../field/protocol";
+import type { Opening, OwnSecret } from "../match/secrets";
 import { CROWD_SEATS, crowdTick, type CrowdGame, type CrowdMove, type CrowdResult, type CrowdSetup } from "./game";
 import { CROWD_IDLE_MS, CROWD_SEND_MS, readCrowdMessage, type CrowdServerMessage } from "./protocol";
 
@@ -33,6 +34,8 @@ export class CrowdPhone<S extends { tick: number }> {
   done: { record: string | null; result: CrowdResult | null; kept: LiveKept } | null = null;
   refusal = "";
   settled: S | null = null;
+  /** This player's own secrets that haven't opened, by hand. Only ever what the server told this phone. */
+  own: readonly OwnSecret[] = [];
   readonly shown: (readonly number[] | undefined)[] = [];
   /** How often this copy differed from the server's (always 0, or there is a bug). */
   desyncs = 0;
@@ -47,6 +50,8 @@ export class CrowdPhone<S extends { tick: number }> {
   private samples: { rtt: number; offset: number }[] = [];
   private ahead: Map<number, ArcadeInputEvent>[] = [];
   private moves: CrowdMove[] = [];
+  /** What has opened past the settled tick, by tick. */
+  private opened = new Map<number, Opening>();
   private mine: ArcadeInputEvent[] = [];
   private unsent = 0;
   /** How many of this player's inputs the server is done with in this match: the next of `mine` is one more. */
@@ -157,6 +162,12 @@ export class CrowdPhone<S extends { tick: number }> {
         return null;
       case "f":
         return this.phase === "playing" && msg.g === this.g ? this.frame(msg, now) : null;
+      case "own":
+        this.own = msg.own;
+        return null;
+      case "v":
+        if (this.phase === "playing" && msg.g === this.g) this.picture(msg, now);
+        return null;
       case "done":
         this.phase = "done";
         this.done = { record: msg.record, result: msg.result, kept: msg.kept };
@@ -176,6 +187,7 @@ export class CrowdPhone<S extends { tick: number }> {
   private frame(msg: Extract<CrowdServerMessage, { m: "f" }>, now: number): FieldClientMessage | null {
     if (this.seat < 0) this.sample(0, msg.now, now);
     this.learn(msg.ev, msg.mv);
+    for (const [t, values] of msg.op ?? []) if (t > this.settled!.tick) this.opened.set(t, values);
     const ack = msg.ack[this.seat] ?? 0;
     this.counted += this.mine.splice(0, Math.max(0, ack - this.acked)).length;
     this.acked = Math.max(this.acked, ack);
@@ -187,12 +199,35 @@ export class CrowdPhone<S extends { tick: number }> {
     return null;
   }
 
+  /** The match as this screen may see it: nothing to work out, and nothing to compare. */
+  private picture(msg: Extract<CrowdServerMessage, { m: "v" }>, now: number): void {
+    if (this.seat < 0) this.sample(0, msg.now, now);
+    this.playing = msg.playing;
+    this.counted += this.mine.splice(0, Math.max(0, msg.ack - this.acked)).length;
+    this.acked = Math.max(this.acked, msg.ack);
+    const state = msg.state as S;
+    if (state.tick <= this.settled!.tick) return;
+    this.settled = state;
+    this.past.push(state);
+    if (this.past.length > PAST) this.past.shift();
+  }
+
+  /** In a game with a `view`: the two pictures either side of tick `tick`, and how far it is from the first to the second (0 to 1). */
+  between(tick: number): [from: S, to: S, part: number] | null {
+    const { past } = this;
+    const after = past.findIndex((s) => s.tick > tick);
+    const to = past[after] ?? past[past.length - 1];
+    if (!to) return null;
+    const from = past[after - 1] ?? to;
+    return [from, to, to.tick > from.tick ? Math.max(0, (tick - from.tick) / (to.tick - from.tick)) : 0];
+  }
+
   private learn(ev: readonly FieldSeatEvent[], mv: readonly CrowdMove[]): void {
     const { tick } = this.settled!;
     for (const [seat, t, k, a, b, c, d] of ev) if (t > tick) this.ahead[seat]!.set(t, { t, k, a, b, c, d });
     for (const move of mv) {
       if (move[0] > tick && !this.moves.some((m) => m.join() === move.join())) this.moves.push(move);
-      if (move[1] === this.seat) this.playing = move[2] === 1;
+      if (move[1] === this.seat && move[2] < 2) this.playing = move[2] === 1;
     }
   }
 
@@ -215,6 +250,8 @@ export class CrowdPhone<S extends { tick: number }> {
     this.acked = 0;
     this.ahead = Array.from({ length: CROWD_SEATS }, () => new Map());
     this.moves = [];
+    this.opened.clear();
+    this.own = [];
     this.guess = [];
     this.settled = msg.state as S;
     this.past = [this.settled];
@@ -227,8 +264,8 @@ export class CrowdPhone<S extends { tick: number }> {
     let s = this.settled!;
     while (s.tick < tick && !this.game.isOver(s)) {
       const t = s.tick + 1;
-      s = crowdTick(this.game, s, (seat) => this.ahead[seat]!.get(t) ?? null, this.moves);
-      for (const m of this.ahead) m.delete(t);
+      s = crowdTick(this.game, s, (seat) => this.ahead[seat]!.get(t) ?? null, this.moves, this.opened.get(t) ?? null);
+      for (const m of [...this.ahead, this.opened]) m.delete(t);
       this.past.push(s);
     }
     this.moves = this.moves.filter(([t]) => t > s.tick);
@@ -239,13 +276,16 @@ export class CrowdPhone<S extends { tick: number }> {
   /** The recent settled states and the guess played on to now, one state a tick, oldest first. */
   frames(now: number): S[] {
     if (!this.settled) return [];
+    if (this.game.view) return [...this.past];
     const target = Math.ceil(this.time(now));
     let s = this.guess[this.guess.length - 1] ?? this.settled;
     if (s.tick < target && !this.game.isOver(s)) {
       const mine = this.mineByTick();
       while (s.tick < target && !this.game.isOver(s)) {
         const t = s.tick + 1;
-        s = crowdTick(this.game, s, (seat) => (seat === this.seat ? mine.get(t) : undefined) ?? this.ahead[seat]!.get(t) ?? null, this.moves);
+        // Something opens next and nobody has said what: it can't be guessed, so the picture waits there.
+        if (this.game.secrets?.opens(s).length && !this.opened.has(t)) break;
+        s = crowdTick(this.game, s, (seat) => (seat === this.seat ? mine.get(t) : undefined) ?? this.ahead[seat]!.get(t) ?? null, this.moves, this.opened.get(t) ?? null);
         this.guess.push(s);
       }
     }
@@ -266,6 +306,7 @@ export class CrowdPhone<S extends { tick: number }> {
 
   /** The state on tick `tick` (its whole part), or the nearest there is. */
   at(tick: number, now: number): S | null {
+    if (this.game.view) return this.between(tick)?.[0] ?? null;
     const frames = this.frames(now);
     if (!frames.length) return null;
     const i = Math.floor(tick) - frames[0]!.tick;
