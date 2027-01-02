@@ -7,6 +7,7 @@
  * The picture is flipRace.renderer.ts, flat; it only reads the sim.
  */
 import { useEffect, useMemo, useRef } from "react";
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ActionStill } from "@/components/puzzles/ActionStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { drawFr, FR_END_MS, frNewView, frTapped, warmFr, type FrView } from "@/lib/arcade/flipRace.renderer";
@@ -143,7 +144,12 @@ export function FlipRaceStage({ data, stage }: { data: FlipPuzzleData; stage: Pu
       discreteTick={(state: FrState) => (state.held >= 0 && !hand.length && state.tick % 6 === 0 ? up(state.held) : null)}
       inputKind={FR_INPUT_KIND}
       pointer={() => null}
-      overlay={(send) => <Cave view={view} hand={hand} send={send} live={!locked} />}
+      overlay={(send) => (
+        <>
+          <Cave view={view} hand={hand} send={send} live={!locked} />
+          <ActionEdge />
+        </>
+      )}
       keys={(kind, key, send, state: FrState, event) => {
         const lane = frKeyLane(key, state);
         if (lane < 0) return false;
