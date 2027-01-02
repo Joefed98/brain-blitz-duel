@@ -4128,6 +4128,25 @@ export function divideSounds(): GameSounds<DivideState> {
   };
 }
 
+/** The Divide live (live/games/divide/DivideBoard.tsx says when): The Divide's own cues, and nothing new. The rival's are further away. */
+export function divideLiveSounds() {
+  quiet = new Set();
+  return {
+    turn: () => sfx("divide.turn", "arc_retro_blip", 0.25, 1.3),
+    leave: () => sfx("divide.leave", "arc_retro_blip", 0.4, 0.8),
+    claim: (mine: boolean) => sfx("divide.claim", "arc_retro_pickup", mine ? 0.85 : 0.4),
+    beacon: (mine: boolean) => sfx("divide.beacon", "arc_retro_coin", mine ? 0.8 : 0.35),
+    lit: () => sfx("divide.lit", "arc_retro_blip", 0.8, 0.55),
+    burn: () => sfx("divide.burn", "arc_laser_beam", 0.7, 0.8),
+    /** A wire burnt: this player's own (felt as well), or the rival's. */
+    cut(mine: boolean) {
+      if (!mine) return sfx("divide.saved", "arc_retro_coin", 0.8, 1.25);
+      sfx("divide.cut", "arc_lose_life", 0.85);
+      feel("impact");
+    },
+  };
+}
+
 /**
  * Outpost (library sounds until Joe's recordings; every slot `url: null` in manifest.ts): a tower built, an upgrade, the
  * Bolt's shot and the Mortar's thump, an orb destroyed, each special (Chain, Freeze, Barrage), a ring filling, a wave

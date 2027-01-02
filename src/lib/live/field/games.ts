@@ -2,6 +2,7 @@
  * The live games the server can run (a ticket naming anything else is refused). Adding one is its own folder under
  * src/lib/live/games/ and one line here: the only framework file another game's session touches. Append, never reorder.
  */
+import { divideLiveGame } from "../games/divide/game";
 import { puckRushLiveGame } from "../games/puckrush/game";
 import { blockzoneLiveGame } from "../games/blockzone/game";
 import { cueBallLiveGame } from "../games/cueball/game";
@@ -15,6 +16,7 @@ const GAMES: readonly AnyFieldGame[] = [
   blockzoneLiveGame as unknown as AnyFieldGame,
   cueBallLiveGame as unknown as AnyFieldGame,
   curlChampLiveGame as unknown as AnyFieldGame,
+  divideLiveGame as unknown as AnyFieldGame,
 ];
 
 /** Finds a game by its ticket. The checks and the try-it page pass their own. */

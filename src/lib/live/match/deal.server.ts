@@ -23,6 +23,7 @@ const LIVE_DEALS: Partial<Record<StoredPuzzleType, { id: string; kind: "field" |
   rally: { id: "rallylive", kind: "field", seats: [2, 2] },
   pool: { id: "cueball", kind: "field", seats: [2, 2] },
   curling: { id: "curlchamp", kind: "field", seats: [2, 2] },
+  divide: { id: "dividelive", kind: "field", seats: [2, 2] },
   sprint: { id: "sprintlive", kind: "crowd", seats: [3, 16] },
 };
 const newest = (names: readonly string[], id: string): string | undefined => names.filter((name) => name.startsWith(`${id}@`)).at(-1);

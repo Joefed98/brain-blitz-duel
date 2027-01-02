@@ -4,6 +4,7 @@
  * doubt is a no, and a no deals the ordinary round. Pure; `liveSupport` is its one question to the live server.
  */
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
+import { LIVE_DIVIDE_ENABLED } from "@/config/liveDivideConfig";
 import { FIELD_PROTOCOL_VERSION } from "../field/protocol";
 
 /** What the live server says of itself (GET /live/field/supported and /live/crowd/supported). */
@@ -16,7 +17,7 @@ export interface LiveSupport {
  * The live games this build has a player's screen for, as `<id>@<rev>`: what a phone says it can play, and what the app may
  * deal once the switches are on: only those whose own switch is on too. A game is added here by the change that adds its screen and its result (screens.ts).
  */
-export const LIVE_STAGES: readonly string[] = LIVE_RALLY_ENABLED ? ["rallylive@1"] : [];
+export const LIVE_STAGES: readonly string[] = [...(LIVE_RALLY_ENABLED ? ["rallylive@1"] : []), ...(LIVE_DIVIDE_ENABLED ? ["dividelive@1"] : [])];
 
 export interface LiveDealAsk {
   /** `<id>@<rev>`. */

@@ -24,6 +24,22 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
     score: "40 for each point. Whoever wins the match takes the higher score.",
     seconds: 60,
   },
+  "dividelive@1": {
+    goal: "Claim 55% of the field, or the most in 60 seconds.",
+    how: [
+      { action: "Swipe", detail: "to lay a wire, and get back to your land to claim all it closes off." },
+      { action: "Run over their wire", detail: "to set it alight. Don’t let them catch yours." },
+      { action: "Their land", detail: "is yours too, if your loop shuts it off from their base.", helpOnly: true },
+      { action: "A wire on fire:", detail: "the flame chases along it. Get home first and the land is still yours.", helpOnly: true },
+      { action: "Caught,", detail: "you lose the wire and start again from your base a second later.", helpOnly: true },
+      { action: "Red sparks", detail: "light any wire they touch. Claim the ground they’re on to put them out.", helpOnly: true },
+      { action: "Hold a beacon’s four squares", detail: "for 20 squares more.", helpOnly: true },
+      { action: "Level at the end", detail: "is a draw, except in a last round that has to settle the room: then the next claim wins.", helpOnly: true },
+      { action: "Gone for ten seconds", detail: "and the match goes to the other player.", helpOnly: true },
+    ],
+    score: "55% of the field is 200 points. Whoever wins the match takes the higher score.",
+    seconds: 60,
+  },
 };
 
 /** `<id>@<rev>` of a round dealt live, or null. */
