@@ -184,7 +184,7 @@ export function Board({
             const m = Math.min(3.9, c * 0.113);
             return <path key={q} d={`M${cx - m} ${cy - m}L${cx + m} ${cy + m}M${cx + m} ${cy - m}L${cx - m} ${cy + m}`} className="cr-mark" strokeWidth={Math.min(1.9, c * 0.06)} />;
           }
-          if (s !== QUEENS_QUEEN) return missed?.has(q) ? <Crown key={q} x={cx} y={cy + c * CROWN_DROP} size={c * 0.62} tone="gold" ghost /> : null;
+          if (s !== QUEENS_QUEEN) return missed?.has(q) ? <Crown key={q} x={cx} y={cy + c * CROWN_DROP} size={c * 0.81} tone="gold" ghost /> : null;
           const clash = clashes?.has(q) ?? false;
           return (
             <g key={q} data-crown={q} data-clash={clash ? "" : undefined}>

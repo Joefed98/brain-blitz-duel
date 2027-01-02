@@ -37,3 +37,14 @@ The word drivers exercise the word checks in the local harness. Ascend taps the 
 | [Forage](wordhunt/) | The last letter of the newest trace carries a larger spark. A lone unlit tile keeps its outline under the night wash. | Pair the count with the word, show target and lighting progress immediately and stop substituting zero for missing figures. Limit the recap to three finds and two misses to fit the short screen. |
 | [Lookout](wordsearch/) | The last route has a longer gold trace. A single missed path keeps its underline when paths are available. | Put missed words first, label the message and leave space for the word list below the board. |
 | [Ascend](numhunt/) | The last tap sends a wider flash through its coin. A single remaining coin holds a warm halo as the line settles. | Identify the next coin on the final layout and give the count left alongside its number. |
+
+## Logic boards
+
+The Practice harness uses each game's round-end driver on seed 41. The loss and reveal use the same attempt. Dashed marks show missing moves on the player's own board.
+
+| Game | Finish | Answer reveal |
+| --- | --- | --- |
+| [Island Link](bridges/) | Lift both islands on the final span higher. Let the last available crossing send out broader, longer ripples. | Draw missed lanes with heavier round dots. |
+| [Loopline](fences/) | Enlarge the peg where the loop closes. Keep the two open ends lit longer on a single chain. | Distinguish missing segments with short round dashes. Shorten the clue and stroke labels. |
+| [Regions](fillomino/) | Bake a small rebound into the landing of each group. Hold the hatch on a single gap. | Cross out a wrong entry beside its correction and shorten the region and stroke labels. |
+| [Crowns](queens/) | Compress each crown as it lands. Leave more light if a single crown is missing with no clashes. | Enlarge the outline of a missing crown. |

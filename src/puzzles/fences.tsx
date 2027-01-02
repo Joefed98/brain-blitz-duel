@@ -565,8 +565,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
       solution={board(solution, false)}
       tally={tallySets(myEdges, solEdges, "lines")}
       facts={[
-        ...(myCorrect ? [] : [{ label: "Numbers met", value: `${met} of ${clues}` }]),
-        ...(mistakes !== null ? [{ label: usesLooplineAgreed(puzzle) ? "Strokes that broke a rule" : "Mistakes", value: String(mistakes) }] : []),
+        ...(myCorrect ? [] : [{ label: "Clues met", value: `${met} of ${clues}` }]),
+        ...(mistakes !== null ? [{ label: usesLooplineAgreed(puzzle) ? "Invalid strokes" : "Mistakes", value: String(mistakes) }] : []),
       ]}
     />
   );

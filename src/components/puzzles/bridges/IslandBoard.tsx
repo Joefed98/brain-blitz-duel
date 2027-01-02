@@ -212,7 +212,7 @@ export function BridgesBoard({ size, islands, counts, px, py, preview, small = f
           const fresh = !compare && justBuilt?.pair === i;
           return lanes(slots).map((o, j) => {
             const at = spanOf(g, islands, p, o);
-            if (j >= k) return <line key={`m${i}${j}`} className="logic2-bridge-missed" {...at} />;
+            if (j >= k) return <line key={`m${i}${j}`} className="logic2-bridge-missed" style={{ strokeWidth: 5, strokeLinecap: "round", strokeDasharray: "5 9", strokeOpacity: 1 }} {...at} />;
             // A double just made lays its second lane only (the first was already there).
             const lay = fresh && (k === 1 || j === 1);
             return <Timber key={`b${i}${j}${k}${lay ? `:${justBuilt!.key}` : ""}`} at={at} horizontal={p.horizontal} wrong={j >= want} lay={lay} />;

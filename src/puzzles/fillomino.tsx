@@ -347,7 +347,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             pointer={pointer}
             finish={end ? (end.win ? "win" : "loss") : null}
             links={data.links}
-            dress={end?.win ? winDress : short ? (c) => (short.has(c) ? shortDress(!values[c]) : null) : undefined}
+            dress={end?.win ? winDress : short ? (c) => (short.has(c) ? shortDress(!values[c], short.size === 1) : null) : undefined}
             boardRef={(el) => {
               boardRef.current = el;
             }}
@@ -434,8 +434,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
       solution={board(solution, solTones, false)}
       tally={{ right, wrong, missed, unit: "squares" }}
       facts={[
-        ...(myCorrect ? [] : [{ label: "Squares in finished regions", value: `${regions.size} of ${puzzle.size * puzzle.size}` }]),
-        ...(mistakes !== null ? [{ label: usesRegionsAgreed(puzzle) ? "Strokes that broke a rule" : "Mistakes", value: String(mistakes) }] : []),
+        ...(myCorrect ? [] : [{ label: "In complete regions", value: `${regions.size} of ${puzzle.size * puzzle.size}` }]),
+        ...(mistakes !== null ? [{ label: usesRegionsAgreed(puzzle) ? "Invalid strokes" : "Mistakes", value: String(mistakes) }] : []),
       ]}
     />
   );

@@ -330,7 +330,7 @@ export function IslandFinish({
             const [x, y] = g.at(isl.cell);
             const { r } = g;
             const t = 160 + plan.at[i]! * plan.pace;
-            const up = r * 0.62;
+            const up = r * (plan.at[i] === 0 ? 0.8 : 0.62);
             return (
               <g key={isl.cell} transform={`translate(${x} ${y})`}>
                 <g className="la-fin" style={anim("la-in", t, 60)}>
@@ -382,7 +382,7 @@ export function IslandFinish({
           )}
           {gaps.map((c, k) => (
             <g key={k} transform={`translate(${c.x} ${c.y})`}>
-              <Rings r={34} n={3} name="il-ring" start={700 + k * 240} length={1_500} />
+              <Rings r={gaps.length === 1 ? 44 : 34} n={3} name="il-ring" start={700 + k * 240} length={gaps.length === 1 ? 2_100 : 1_500} />
             </g>
           ))}
           <g transform={`translate(${sail.x0 + (sail.x1 - sail.x0) * 0.4} ${water.y + water.h / 2})`}>

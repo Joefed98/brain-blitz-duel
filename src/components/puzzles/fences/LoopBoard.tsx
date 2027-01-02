@@ -289,7 +289,7 @@ export function FencesBoard({
       {missedEdges && missedEdges.size > 0 ? (
         <g className="logic2-fences-missed ll-missed" data-missed-edges={missedEdges.size}>
           {[...missedEdges].map((e) => (
-            <line key={`m${e}`} {...seg(e)} />
+            <line key={`m${e}`} {...seg(e)} style={{ strokeWidth: 4, strokeLinecap: "round", strokeDasharray: "4 8", strokeOpacity: 1 }} />
           ))}
         </g>
       ) : null}

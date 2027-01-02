@@ -121,7 +121,8 @@ export function crownsFinish(board: () => CrownsEnd | null): FinishPainter {
       const t = span(ms, 60 + i * step, 1_360 + i * step);
       const up = t >= 1 ? 0 : Math.sin(Math.PI * easeOut(t) ** 1.15);
       const lean = (i % 2 ? -1 : 1) * 0.27 * Math.sin(Math.PI * Math.min(1, t * 1.05)) * (t < 1 ? 1 : 0);
-      const size = crownWidth(c) * (1 + 0.24 * up);
+      const land = Math.sin(Math.PI * span(t, 0.72, 0.92));
+      const size = crownWidth(c) * (1 + 0.24 * up - 0.065 * land);
       const y = p.y + c * CROWN_DROP - up * c * 0.52;
       const lit = easeOut(span(ms, 60 + i * step, 330 + i * step));
       if (up > 0.05) {
@@ -162,7 +163,8 @@ export function crownsFinish(board: () => CrownsEnd | null): FinishPainter {
     const { x: X, y: Y, w: W, h: H } = f.board;
     const c = W / b.n;
     const dusk = easeInOut(span(ms, 100, 750));
-    const night = easeInOut(span(ms, 1_550, 2_600));
+    const almost = b.crowns.length === b.n - 1 && b.clashes.size === 0;
+    const night = easeInOut(span(ms, 1_550, 2_600)) * (almost ? 0.68 : 1);
     ctx.fillStyle = `rgb(20 18 48 / ${0.16 * dusk + 0.36 * night})`; /* design-lint-ignore: game art */
     ctx.fillRect(X, Y, W, H);
     // The buttons go with the light; the wall only a little.

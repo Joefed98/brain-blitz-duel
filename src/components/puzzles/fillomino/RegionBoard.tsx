@@ -170,7 +170,9 @@ export function FillominoBoard({
             >
               {worn?.under}
               <span className="rgn-tile">
-                {v ? <span className="rgn-num">{v}</span> : ghost ? <span className="rgn-num rgn-ghost">{ghost}</span> : null}
+                {tone === "wrong" && ghosts?.[cell] ? (
+                  <span className="rgn-num" style={{ fontSize: "max(10px, 50%)" }}><s>{v}</s> {ghosts[cell]}</span>
+                ) : v ? <span className="rgn-num">{v}</span> : ghost ? <span className="rgn-num rgn-ghost">{ghost}</span> : null}
                 {link >= 0 ? <RegionLinkBadge link={link} of={links!.length} broken={broken?.has(link) ?? false} /> : null}
                 {worn?.over}
               </span>
