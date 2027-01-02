@@ -75,3 +75,27 @@ Late handoff, server delivery and the first rendered frame can still eat into sh
 A profile during a Nucleus attempt included Flip code. AnswerReveal was importing the whole arcade renderer registry to ask whether a game belongs to it. It now uses the lightweight type set covered by game-code-split-check. The Practice reveal static graph fell from 482 → 204 output files, 6,836,556 → 1,327,303 uncompressed bytes excluding the two shared startup groups from the byte count. These are dependencies, not measured network traffic.
 
 The first Nucleus probe at 390 went from 176.6 to 27.8 ms mean frame gap in the first two seconds. In two fresh runs per size pending took 124/235 and 144/142 ms, all over 100. Verdict took 535/569 and 451/281 ms. Shop took 1700/1842 F and Pass 802/537 P. These runs include the earlier changes, different deals and host variability.
+
+## Route repeat
+
+React emitted the opening link after the managed route links despite its position in JSX. Giving it the same stylesheet precedence moves it from seventh to first in the actual HTML. The previous grouped build measured 1352 / 3851 and 1716 / 4204 for Home paint / ready. The table uses the first lap as baseline throughout. Cold rows test FCP ≤1000, followed by the launch-dismissed DOM marker. Warm rows test the DOM marker ≤1000. Neither proves usability.
+
+| Destination | 390 before → repeat | 375 before → repeat |
+|---|---|---|
+| Cold /daily | 1364 F / 6695 → 1784 F / 13245 | 1208 F / 7016 → 1344 F / 3648 |
+| Cold /practice?game=numhunt | 1024 F / 10230 → 1536 F / 7597 | 1080 F / 11952 → 872 P / 5205 |
+| Cold / | 1696 F / 8974 → 1440 F / 3934 | 1380 F / 7375 → 848 P / 3234 |
+| Warm /account | 544 P → 953 P | 659 P → 457 P |
+| Warm /practice | 1543 F → 460 P | 557 P → 1102 F |
+| Warm /daily | 728 P → 526 P | 644 P → 445 P |
+| Warm /rated | 2522 F → 1437 F | 1501 F → 1487 F |
+| Warm /rooms | 968 P → 268 P | 408 P → 268 P |
+| Warm /profile | 713 P → 487 P | 423 P → 628 P |
+| Warm /leaderboards | 409 P → 314 P | 429 P → 557 P |
+| Warm /tournaments | 331 P → 273 P | 235 P → 330 P |
+| Warm /settings | 537 P → 601 P | 1069 F → 478 P |
+| Warm /practice?game=numhunt | 1464 F → 1125 F | 1253 F → 1414 F |
+| Shop | 2014 F → 1065 F | 2151 F → 2339 F |
+| Pass | 1391 F → 339 P | 1106 F → 1056 F |
+
+The 390 Daily cold entry was the first navigation after starting the new local server. The preceding grouped build measured 1152 / 2974 and 1420 / 4071. The variance and the regressions above matter. These samples include the reveal import changes and a different server process.
