@@ -11,7 +11,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   bastion: "4733b8d663",
   beat: "de83e8d9f0",
   bintoss: "93bfd0fc1f",
-  blockfall: "8ebace6611",
+  blockfall: "96a6332d92",
   blockparty: "65462e9fdc",
   blowfirst: "35ee7428c8",
   blueprint: "9e91dbe3ef",
