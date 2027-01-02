@@ -4,10 +4,15 @@
  */
 import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import type { openShowLine, ShowLineDeps } from "./client";
+import type { FollowLog } from "../follow/log";
+import { nextPieces } from "./pieces";
+import { placeIn } from "./pictured";
 import { SHOW_FAR_MAX, type ShowMoment } from "./protocol";
 
 /** A phone's live score goes no more often than this, and is said again after a while so that it doesn't go stale on the TV. */
 const LIVE_MS = 1_000;
+/** After a break, a run is said again from this many sendings back. */
+const BACK = 10;
 
 export interface PhoneShow {
   moved(room: RoomSeen): void;
@@ -15,6 +20,8 @@ export interface PhoneShow {
   moment(mo: ShowMoment): void;
   /** How far through a puzzle, 0 to 1. */
   far(share: number): void;
+  /** This player's own run of `puzzle` as it stands, for a live picture of it (pictured.ts): what of it hasn't gone yet. */
+  run(puzzle: { type: string }, log: FollowLog): void;
   react(receipt: string): void;
   /** The player is back on this screen: take the line back if another screen of theirs had it. */
   again(): void;
@@ -43,6 +50,8 @@ export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMes
   let tv = false;
   let last: { sc: number; rk: number | null; at: number } | null = null;
   let far: number | null = null;
+  /** The run sent so far: its next input, the one before the last few seconds' (said again after a break), and the furthest place. */
+  let run = { next: 0, back: [0], at: null as number | null, over: false };
   const say = (): void => {
     if (tv && far !== null) line.send({ v: 1, m: "far", pr: far, ...(seen ? { r: seen.r } : {}) });
   };
@@ -56,7 +65,11 @@ export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMes
       onTv({ on: msg.on, sound: msg.sound });
       // What the room looks like now, for a TV that has just come.
       if (came && seen) line.send({ v: 1, m: "moved", at: seen.at, r: seen.r, f: seen.f });
-      if (came) say();
+      if (came) {
+        say();
+        // What was on its way when the line went may be lost. Never from the beginning: that is another run (heldRuns.ts).
+        run.next = Math.max(Math.min(1, run.next), run.back[0]!);
+      }
     },
     onHealth: (healthy) => {
       if (healthy) return;
@@ -74,7 +87,10 @@ export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMes
       seen = next;
       const same = before?.at === next.at && before.r === next.r && before.f === next.f;
       if (same && before.who === next.who) return;
-      if (!same) last = far = null;
+      if (!same) {
+        last = far = null;
+        run = { next: 0, back: [0], at: null, over: false };
+      }
       if (tv) line.send({ v: 1, m: "moved", at: next.at, r: next.r, f: next.f, ...(same ? { who: true } : {}) });
     },
     live(sc, rk) {
@@ -89,6 +105,21 @@ export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMes
       if (!Number.isFinite(next) || far === next) return;
       far = next;
       say();
+    },
+    run(puzzle, log) {
+      if (!tv || !seen || run.over) return;
+      const held = log.taps ?? log.events ?? [];
+      // Shorter than what has gone: the stage began again, and that is another run.
+      if (held.length < run.next) {
+        run.over = true;
+        return;
+      }
+      const at = placeIn(puzzle, log.state);
+      if (at !== null) run.at = Math.max(run.at ?? 0, at);
+      const { pieces, next } = nextPieces(log, run.next, run.at);
+      for (const piece of pieces) line.send({ v: 1, m: "pic", r: seen.r, ...piece });
+      run.back = [...run.back, run.next].slice(-BACK);
+      run.next = next;
     },
     react: (ok) => tv && line.send({ v: 1, m: "react", ok }),
     again: () => line.again(),

@@ -18,9 +18,13 @@ import { LEVELS, puzzleLevel } from "../src/lib/levels/levels";
 import { crowdTick, replayCrowdRecord, type AnyCrowdGame, type CrowdMove } from "../src/lib/live/crowd/game";
 import { crowdAppGameFor } from "../src/lib/live/crowd/games.server";
 import { dealtCrowd, ownPuzzle } from "../src/lib/live/crowd/round";
+import { setCourseGhostSource } from "../src/lib/arcade/courseGhosts.renderer";
+import { end6Car } from "../src/lib/three/games/racing6Layout";
 import { raceAnswer } from "../src/lib/live/games/race/answers";
 import { RaceBoard } from "../src/lib/live/games/race/board";
+import { RaceDrive } from "../src/lib/live/games/race/drive";
 import { raceTrack, type RaceField } from "../src/lib/live/games/race/field";
+import { RACE_LOOKS } from "../src/lib/live/games/race/looks";
 import { RACES, raceGameOf } from "../src/lib/live/games/race/races";
 import { same as alike } from "../src/lib/live/games/race/solo";
 import { makeStepper } from "../src/lib/replay/steppers";
@@ -184,6 +188,46 @@ for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(race
   const want = [0, 1, 2, 3, 4, 12, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15];
   check(same(start, spots.map((_, s) => s)) && same(early, start) && same(held, start) && same(after, want), `the TV shows a pass once it has held, all of it at once (${after.join()})`);
   check(same(flash, want) && same(back, want), `and not one that didn't hold (${back.join()})`);
+}
+
+/* 7. A phone at ten frames a second: the game's own stage plays every tick, so no press of its player is lost. */
+{
+  const f = raceFixture("hover"), game = raceGameOf(f.solo), moves: CrowdMove[] = [[1, 0, 1]];
+  const fields = [game.init(f.seed, f.setup)];
+  while (fields.length <= 600) fields.push(crowdTick(game, fields.at(-1)!, () => null, moves));
+  const run = (frameMs: number, stageFirst: boolean, loads: [number, number]): { stage: number; all: number } => {
+    let now = 0;
+    const at = (ms: number): number => (ms * 60) / 1000;
+    const source = { phase: "playing", playing: true, seat: 0, settled: fields[0]!, time: at, input() {}, frames: (ms: number) => fields.slice(0, Math.min(600, Math.ceil(at(ms)) + 2)) };
+    const drive = new RaceDrive(source as never, raceTrack(f.solo, { seed: f.seed, level: f.setup.level, deal: f.setup.deal as number[] }), RACE_LOOKS[f.solo.type]!, 0, {}, () => now);
+    let stage = 0;
+    const plays = (): void => {
+      if (now >= loads[0] && now < loads[1]) return;
+      for (let n = drive.ticks(now); n > 0; n--, stage++) drive.step(null);
+    };
+    for (; now < 9_000; now += frameMs) {
+      if (stageFirst) plays();
+      drive.keepUp(now);
+      if (!stageFirst) plays();
+    }
+    return { stage, all: drive.state().tick };
+  };
+  for (const ms of [17, 60, 100, 180])
+    for (const first of [true, false]) {
+      const { stage, all } = run(ms, first, [0, 0]);
+      check(all > 480 && all - stage < 15, `a frame every ${ms} ms, the stage ${first ? "first" : "second"}: it plays the whole race itself (${stage} of ${all} ticks)`);
+    }
+  const { stage, all } = run(17, false, [2_000, 5_000]);
+  check(all > 480 && all - stage > 150 && all - stage < 190, `while the stage loads for three seconds the race goes on without it (${all - stage} ticks of ${all})`);
+}
+
+/* 8. Apex's own finish brings on a computer car just beaten. In a live race it would be taken for a player. */
+{
+  const ends = (["win", "clock", "overtaken"] as const).map((how) => () => end6Car({ x: 0 }, how, 0.5, 3_000));
+  check(ends.every((e) => e() !== null), "Apex alone: its finish has its blue car");
+  setCourseGhostSource(() => [], null, 7);
+  check(ends.every((e) => e() === null), "Apex raced live: no car at the finish that isn't somebody's");
+  setCourseGhostSource(null);
 }
 
 check.report();

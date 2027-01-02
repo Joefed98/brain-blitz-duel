@@ -9,6 +9,8 @@
   .tvs-light[data-on] { opacity: 1; }
   .tvs-light[data-light="slate"] { background: radial-gradient(ellipse 64% 92% at 54% 0, var(--jz-show-high) 0, var(--jz-show-mid) 46%, var(--jz-show-low) 100%); opacity: 1; }
   .tvs-light[data-light="last"] { background: radial-gradient(ellipse 64% 92% at 54% 0, var(--jz-show-last-high) 0, var(--jz-show-last-mid) 46%, var(--jz-show-last-low) 100%); }
+  .tvs-light[data-light="dim"] { background: var(--jz-show-low); }
+  .tvs-light[data-light="dim"][data-on] { opacity: 0.45; }
   .tvs-light[data-light="dark"] { background: radial-gradient(ellipse 64% 92% at 54% 0, var(--jz-show-dark-high) 0, var(--jz-show-dark-mid) 46%, var(--jz-show-dark-low) 100%); transition-duration: 1200ms; }
   .tvs-light[data-light="gold"] { background: radial-gradient(ellipse 64% 92% at 46% 0, var(--jz-show-gold-high) 0, var(--jz-show-gold-mid) 48%, var(--jz-show-gold-low) 100%); transition-duration: 2000ms; }
   .tvs-stage { position: absolute; top: 50%; left: 50%; width: 1920px; height: 1080px; transform-origin: center center; }
@@ -87,11 +89,26 @@
   .tvs-frame { overflow: hidden; border-radius: 12px; background: var(--jz-show-panel); }
   .tvs-frame > img { display: block; width: 100%; height: 100%; object-fit: cover; }
   /* A poster's lower quarter is kept clear for the phone's own words: the picture is the part above it. */
-  .tvs-frame > .tvs-poster { width: 1030px; max-width: none; height: 1030px; margin-left: -31px; }
+  .tvs-frame .tvs-poster { width: 1030px; max-width: none; height: 1030px; margin-left: -31px; }
   .tvs-panel { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 40px; border-radius: 12px; background: var(--jz-show-panel); }
   .tvs-panel svg { border-radius: 10px; }
   .tvs-panel .tvs-room-code { font-size: 104px; font-weight: 900; line-height: 104px; letter-spacing: 0.04em; }
   .tvs-panel p { font-size: 34px; font-weight: 600; line-height: 44px; text-align: center; color: var(--jz-live-soft); }
+  /* The best moment */
+  .tvs-side { display: block; border-radius: 12px; filter: brightness(0.55) saturate(0.8); }
+  .tvs-side-name { font-size: 30px; line-height: 1.15; color: var(--jz-show-quiet); }
+  .tvs-best-figure { font-size: 150px; line-height: 1; white-space: nowrap; }
+  .tvs-best-figure small { margin-left: -24px; font-size: 60px; }
+  .tvs-best-words { margin-top: 56px; font-size: 44px; line-height: 54px; }
+
+  /* The interval */
+  .tvs-interval-still { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tvs-award { font-size: 42px; line-height: 1.2; white-space: nowrap; }
+  .tvs-award-line { font-size: 36px; line-height: 46px; }
+  .tvs-bars { display: flex; }
+  .tvs-bars i { width: 52px; height: 14px; background: var(--jz-white); opacity: 0.4; }
+  .tvs-bars i + i { margin-left: 12px; }
+  .tvs-bars i[data-on] { width: 110px; opacity: 1; }
   .tvs-big { font-weight: 900; font-stretch: 115%; }
   .tvs-soft { font-weight: 600; color: var(--jz-live-soft); }
   .tvs-number { font-size: 340px; font-weight: 900; font-stretch: 125%; line-height: 300px; font-variant-numeric: tabular-nums; text-align: center; color: var(--jz-live-last); }

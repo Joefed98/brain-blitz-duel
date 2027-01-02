@@ -2,7 +2,7 @@
  * The Captain's stills on the TV show (public/rooms/tv-captain-*.webp), from the app's own model in the signed stances
  * (docs/live/tv-show.md). He is a picture on a TV, never a live model. `presents` came with the live match and isn't made here.
  *
- *   bun scripts/tv-show/captain.ts
+ *   bun scripts/tv-show/captain.ts [name …]
  */
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -34,7 +34,8 @@ try {
   // Cut to what is drawn and half as tall again as he stands on the stage (690 to 760 px), his size kept in every one.
   const cut = join(tmp, "cut.py");
   writeFileSync(cut, `import sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert("RGBA")\nim = im.crop(im.getbbox())\nk = 0.72\nim = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)\nim.save(sys.argv[2], "WEBP", quality=86, method=6)\nprint(sys.argv[2].rsplit("/", 1)[1], im.size)\n`);
-  for (const name of ["back", "count", "doubt", "cheer"]) {
+  const asked = process.argv.slice(2);
+  for (const name of asked.length ? asked : ["back", "count", "doubt", "cheer", "applaud"]) {
     await page.evaluate(`shot("${name}")`);
     const png = join(tmp, `${name}.png`);
     await page.screenshot({ path: png, omitBackground: true });

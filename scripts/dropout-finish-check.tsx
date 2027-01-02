@@ -291,7 +291,7 @@ assert.match(route, /canFinishNow\(players, myKey, now\)/);
 // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's veto, draft, wheel and knocked-out screens carry the banner too).
 assert.equal(
   (route.match(/\{dropout\}/g) ?? []).length,
-  8,
+  9, // Changed with Joe's approval, 2 Jan 2027: 8 to 9, the room's new bans and picks screen (PR 1102).
   "intro, two result layouts, standings, veto, draft, wheel and knocked-out screens",
 );
 assert.match(route, /const forfeit = forfeitOutcome\(duel, players\)/);

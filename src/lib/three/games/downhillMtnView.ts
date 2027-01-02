@@ -9,6 +9,7 @@ import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, M
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { downhillBeat, downhillGateLit, DH_BEAT, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
 import { downhillEnd, DOWNHILL3_FINISH_MS, mtnEndPlace, shadeRound } from "@/lib/arcade/downhill3End";
+import { courseGhostsMost } from "@/lib/arcade/courseGhosts.renderer";
 import { downhillSplitShown } from "@/lib/arcade/downhillBest";
 import { dvHill, type DvHill } from "@/lib/arcade/downhillView";
 import type { ThreeHost } from "../host";
@@ -259,8 +260,8 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     this.rivals.pose(pose.eye, [x, hill.y(s) + 1, -s]);
     const cheer = over ? (win ? smooth(0, 0.5, t) : 0) : smooth(this.finishS - 160, this.finishS - 40, s) * 0.5, hush = over && !win ? smooth(0.2, 1.4, t) : 0;
     this.world.update(pose.eye as V3, s, home ? 1e6 : state.next, (i) => downhillGateLit(state, i), now, cheer, hush, this.race?.rank(state));
-    // Two splits at most, each on its own arch once its gate is behind him.
-    this.world.splits.forEach((_, i) => this.world.say(i, downhillSplitShown(state, i)));
+    // Two splits at most, each on its own arch once its gate is behind him. Raced live they keep the bolt: the race tells the splits.
+    this.world.splits.forEach((_, i) => this.world.say(i, courseGhostsMost() ? null : downhillSplitShown(state, i)));
     aimSun(this.world.sun, [x, hill.y(s + 7), -(s + 7)]);
 
     // The arch lights as he crosses; a missed gate's flag stands beside him on the penalty.

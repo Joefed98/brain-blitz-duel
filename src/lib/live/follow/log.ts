@@ -13,6 +13,8 @@ export interface FollowLog {
   taps?: readonly number[];
   /** Every other game's recorded input events, in order. */
   events?: readonly ArcadeInputEvent[];
+  /** The sim as it stands at that tick, to be read and never touched (how far along a course it is, show/pictured.ts). */
+  state?: unknown;
 }
 
 let reader: (() => FollowLog | null) | null = null;

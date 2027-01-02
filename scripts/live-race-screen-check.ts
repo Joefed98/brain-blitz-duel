@@ -144,6 +144,17 @@ const stage = (type: string) => () =>
     check(!bad.length, `${type}: nothing is cut (${bad.slice(0, 4).join("; ")})`);
     const names = await page.evaluate(() => (window as unknown as { __names: { seen: number; bad: string[] } }).__names);
     check(names.seen > 0 && !names.bad.length, `${type}: the rivals' names are in one place each, whole, and clear of one another (${names.seen} drawn; ${names.bad.slice(0, 4).join("; ")})`);
+    if (type === "downhill") {
+      // Its own split card counts the computer's skiers, who aren't in a live race.
+      await page.evaluate(() => {
+        const w = window as unknown as { __card: string[] }, card = document.querySelector<HTMLElement>("[data-downhill-split]")!;
+        w.__card = [];
+        new MutationObserver(() => !card.hidden && w.__card.push(card.innerText)).observe(card, { attributes: true, childList: true, subtree: true });
+      });
+      await paceTo(page, "__race", 1_200, SLOW, SLOW, 150_000);
+      const card = await page.evaluate(() => (window as unknown as { __card: string[] }).__card);
+      check(!card.length, `downhill: past its first split, no place among the computer's skiers (${card.join("; ").replace(/\s+/g, " ")})`);
+    }
   });
 
 const ITEMS: Record<string, () => void | Promise<void>> = {
