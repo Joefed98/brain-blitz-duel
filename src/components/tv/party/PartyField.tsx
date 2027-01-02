@@ -73,9 +73,17 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
   const [call, setCall] = useState<PartyCall | null>(null);
   /** Where the big line's words are, measured once as it comes up. */
   const lines = useRef<{ x: number; y: number; w: number; h: number }[]>([]);
+  /** Every name on the picture, where it was last put. */
+  const placed = useRef<{ label: HTMLElement; x: number; y: number; w: number; h: number }[]>([]);
+  // The big line has the place to itself for the moment it is up.
+  const clear = useCallback(() => {
+    for (const { label, x, y, w, h } of placed.current)
+      label.style.visibility = lines.current.some((b) => x + w / 2 > b.x && x - w / 2 < b.x + b.w && y > b.y && y - h < b.y + b.h) ? "hidden" : "visible";
+  }, []);
   const callAt = useCallback((node: HTMLDivElement | null) => {
     lines.current = node ? ([...node.children] as HTMLElement[]).map((el) => ({ x: el.offsetLeft, y: node.offsetTop + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight })) : [];
-  }, []);
+    clear();
+  }, [clear]);
   const props = useRef({ look, found, sound, onFail });
   props.current = { look, found, sound, onFail };
 
@@ -124,17 +132,20 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
         return { ...at, big, w: (size?.w ?? 120) * big, h: (size?.h ?? 40) * big };
       });
       const spots = new Map(spread(sized).map((p) => [p.seat, p]));
+      placed.current = [];
       for (const [seat, label] of labels.current) {
         const at = spots.get(seat);
         const own = sized.find((p) => p.seat === seat);
-        // The big line has the place to itself for the moment it is up.
-        const under = !!at && !!own && lines.current.some((b) => at.x + own.w / 2 > b.x && at.x - own.w / 2 < b.x + b.w && at.y > b.y && at.y - own.h < b.y + b.h);
-        label.style.visibility = at && !under ? "visible" : "hidden";
-        if (!at || !own) continue;
+        if (!at || !own) {
+          label.style.visibility = "hidden";
+          continue;
+        }
+        placed.current.push({ label, x: at.x, y: at.y, w: own.w, h: own.h });
         label.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%) scale(${own.big.toFixed(3)})`;
         label.toggleAttribute("data-faint", own.faint);
         label.toggleAttribute("data-found", own.big > 1.5);
       }
+      clear();
       const { s, n, tick } = now.seen;
       if (props.current.sound && heard >= 0 && tick - heard < 60)
         for (const [kind, at] of n.events) if (at > heard && at <= tick && tv.sounds[kind]) playCueSlot(...tv.sounds[kind]!);

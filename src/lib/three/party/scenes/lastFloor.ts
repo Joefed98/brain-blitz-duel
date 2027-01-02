@@ -151,7 +151,7 @@ export const scene: PartyScene<FloorState> = {
         if (last) {
           stage.scale.x = winners.length;
           kit.camera({ at: [0, TOPS[2] + 1.6, deep / 2 + 1], back: 11.5, down: 0.3, ease: 520 });
-        } else kit.camera({ at: [0, 1.2, 0.6], back: Math.max(wide * 1.14, deep * 1.42) + 3.2, down: 0.66, ease: 900 });
+        } else kit.camera({ at: [0, 1.2, 0.6], back: Math.max(wide * 1.17, deep * 1.45) + 3.7, down: 0.66, ease: 900 });
       },
     };
   },

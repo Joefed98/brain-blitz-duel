@@ -209,7 +209,7 @@ export const scene: PartyScene<PotatoState> = {
         }
         void tick;
         if (winners.length) kit.camera({ at: [0, 1.6, D * 0.4], back: 12, down: 0.32, ease: 560 });
-        else kit.camera({ at: [0, 0.6, 0.1], back: W * 1.86 + 3.6, down: 0.62, ease: 900 });
+        else kit.camera({ at: [0, 0.6, 0.1], back: W * 1.94 + 4.4, down: 0.62, ease: 900 });
       },
     };
   },

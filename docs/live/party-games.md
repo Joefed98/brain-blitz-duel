@@ -88,7 +88,9 @@ Joe's to do, and only rooms he hosts are let in (the door's list, `server-plan.m
 ## Joins with the other work
 
 - **The room chooser** (`claude/rooms-tv-build-jan2`) owns how a room is marked (`party:room`, `party:mixed`, `party:dark`) and reads the list of
-  games from `src/lib/party/catalogue.ts`. This branch reads `mixed` if it is there.
+  games from `src/lib/party/catalogue.ts`. This branch reads `mixed` if it is there. Whoever is merged second makes that branch's empty `BUILT` list
+  (`src/lib/party/games.ts`) this branch's `partyGamesOn()`; until then the chooser shows Party and Mixed as not ready. A party round doesn't
+  wait for a TV that is lost in the middle of it, so that branch's "Party paused" stays off.
 - **The TV show** (`claude/tv-show-build-jan2`) draws everything around a round. `TvView.party` says which game to draw; the party field has the
   screen while the round is played, and the show has it again from the reveal. Whoever is merged second adds to `showDraws`: not while
   `view.party` is set in the `puzzle` phase, with an assertion in `tv-show-check`.
