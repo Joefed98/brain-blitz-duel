@@ -94,6 +94,7 @@ For the following sets the local harness can also resize a running board for its
 | [Bonk](whack/) | Lead the curtain call with a higher jump. Leave a warmer stage for one escape. | Shorten the hit streak label and explain the two colours. |
 | [Snap](snap/) | The two halves swing past their stops and settle back. Keep the glow stronger on a single miss. | Identify the average reaction time. |
 | [Hundred Metres](sprint/) | Lift the broken tape with the runner. Give the stretch from 95 m a lighter dusk. | Put the finish distance next to the distance run. |
+| [True Colours](truecolours/) | Let the cards spring back as they settle. Hold the light one mark below the goal. | Put correct cards and the finish goal on one line. |
 | [Word Thief](wordthief/) | Let the bank glint settle back. Bring up the second vault light one point short. | Name the chain and show up to three missed words. |
 | [Pull!](clayshoot/) | Give the final clay a rising arc from its last position. Delay nightfall for one missed clay. | State hits and misses next to the shot pattern. |
 | [Fragile](fragile/) | Drop the ring slightly before it rises. Slow the blackout with one globe left. | Shorten the peak load figure. |
@@ -129,3 +130,4 @@ For the following sets the local harness can also resize a running board for its
 | [Summit](tripeaks/) | Make the last peak shine brightest. Slow the shadow with two cards left. | Compare stock turns with par in the same format as Free Cell. |
 | [Five Hands](fivehands/) | Give the chips a higher arc and keep the fourth made hand brighter on a miss. | Show made and unmade hands and the column picked. Remove the extra score count from the table. |
 | [Mahjong Solitaire](mahjong/) | Spring the last pair open in the rays. Hold the light on a single pair left. | Count the remaining pairs beside the progress strip. |
+| [Tight Fit](tightfit/) | Extend the rays as the cave opens. Slow the fracture on a last-wall crash. | Add the wall count and a key to gold outlines above the crystal and turns. |

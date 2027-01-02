@@ -1099,7 +1099,7 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitVi
   drawArches(ctx, v, at, LIGHT.loss, 200, z);
   drawWall(ctx, v, wall, { z, alpha: 1, rgb: LIGHT.loss, hot: "#ffffff", hotRgb: "255,74,58" });
   drawArches(ctx, v, at, LIGHT.loss, z, -100);
-  const blow = easeStep(e, 0, 0.9);
+  const blow = easeStep(e, 0, s.done.length === s.walls.length ? 1.55 : 0.9);
   drawCrystal(ctx, tfCubes(wall.cubes, way), { x: v.x, y: cy, vx: v.x, vy: v.y, side: CUBE * 10, lean: 0.1, split: 0.35 + 0.65 * blow + 0.06 * Math.min(3, e), spin: 0.2 * blow });
   softGlow(ctx, v.x, cy, 190, "255,122,58", 0.55);
   softGlow(ctx, v.x, cy, 130, "255,240,192", 0.35 + 0.6 * (1 - easeStep(e, 0, 0.7)));
@@ -1143,7 +1143,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitVie
   });
   const { wall, way } = lastWall(s);
   const y = v.top + (v.bottom - v.top) * 0.52;
-  const out = easeStep(e, 0.1, 1.1);
+  const out = easeStep(e, 0.1, 1.1) + 0.2 * Math.sin(Math.PI * easeStep(e, 0.4, 1.6));
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   for (let i = 0; i < 60; i++) {

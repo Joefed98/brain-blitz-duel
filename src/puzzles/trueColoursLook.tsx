@@ -7,7 +7,7 @@ import { memo, useEffect, useId, useState, type CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
-import { TC_CARDS, TC_OBJECTS, type TrueColoursItem } from "@/lib/duel/trueColours";
+import { TC_AGREED_GOAL, TC_CARDS, TC_OBJECTS, type TrueColoursItem } from "@/lib/duel/trueColours";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { roundEndProgress, type RoundEndMoment } from "@/lib/roundEnd/moment";
 
@@ -363,7 +363,7 @@ function Win({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number }
   const spin = ramp(p, 0, 0.62);
   const settle = ease(ramp(p, 0.5, 0.72));
   const lift = 1 - (1 - ramp(p, 0, 0.38)) ** 2;
-  const ky = mix(mix(1, 0.53, lift), 0.61, settle);
+  const ky = mix(mix(1, 0.53, lift), 0.61, settle) + 0.055 * Math.sin(Math.PI * ramp(p, 0.46, 0.72));
   const kx = mix(mix(1, 0.46, lift), 0.61, settle);
   const turn = 9 * Math.sin((spin * 1.55 - 0.02) * Math.PI * 2 * 0.72 + Math.PI) * (1 - settle);
   const flights = end.answers.map((_, i) => flight(i, p));
@@ -434,7 +434,7 @@ function Loss({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number 
   const [x, y] = discs.at[end.answer] ?? discs.at[0]!;
   const top = v.Y(338);
   const [l, r] = [Math.max(v.X(20), x - 178 * v.sx), Math.min(v.X(372), x + 57 * v.sx)];
-  const beam = dark * mix(1, 0.52, settle);
+  const beam = dark * mix(1, end.marks.filter(Boolean).length === TC_AGREED_GOAL - 1 ? 0.82 : 0.52, settle);
   return (
     <>
       <CardAt id={id} v={v} items={end.card} />
