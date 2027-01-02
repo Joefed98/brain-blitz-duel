@@ -281,7 +281,8 @@ function expectations(): Record<string, Expect> {
     // Changed 22 Dec 2026 (poolRev 8, listed for Joe in the PR): pots in a row no longer score, so six is the challenge's own count.
     "pool.run-out": { say: [[6, 6]] },
     "pool.streak": { say: [[6, 6]] },
-    "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
+    // bullRev 13 (2 Jan 2027): the inner tens part counts twelve arrows; this goal still asks for ten of them.
+    "bullseye.dead": { say: [[10, 10]] },
     "wordhunt.long-haul": { say: [[6, 6]] },
     "pool.clean-break": { th: [[0, 0]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls
@@ -291,7 +292,7 @@ function expectations(): Record<string, Expect> {
     "homerun.good-eye": { say: [[5, 5]] },
     "homerun.homers": {},
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
-    "curling.house-clearance": { say: [[4, of("curling", "Final house")]] },
+    "curling.house-clearance": { say: [[3, of("curling", "Final house")]] },
     // curlRev 8 (26 Dec 2026) throws four stones; the goal's older rule reads the eight of the stamps before.
     "curling.red-ring-circus": { say: [[4, curlStonesFor(CURLING_REV)]], th: [[4, curlStonesFor(CURLING_REV)], [8, curlStonesFor(CURLING_REV_V7)]] },
     "freekick.five-alive": { say: [[5, 5]] },

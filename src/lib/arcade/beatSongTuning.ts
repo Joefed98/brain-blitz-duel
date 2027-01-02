@@ -47,6 +47,18 @@ export const SONG_LEVELS: Record<Level, SongLevel> = {
   expert: { lanes: 6, later: 6, perfect: 3, good: 6, ok: 11, fall: 60 },
 };
 
+/**
+ * beatRev 17 (2 Jan 2027, the difficulty pass): tighter windows at every level, and a Good and an OK are worth less, so a
+ * player's timing tells. Its charts (beatSongs17.data.ts) open plainer and end busier.
+ */
+export const SONG17_LEVELS: Record<Level, SongLevel> = {
+  easy: { lanes: 3, later: 3, perfect: 3, good: 8, ok: 13, fall: 110 },
+  normal: { lanes: 4, later: 5, perfect: 2, good: 6, ok: 10, fall: 90 },
+  hard: { lanes: 5, later: 5, perfect: 2, good: 5, ok: 8, fall: 75 },
+  expert: { lanes: 6, later: 6, perfect: 2, good: 3, ok: 5, fall: 60 },
+};
+export const SONG17_WORTH = { perfect: 100, good: 50, ok: 10, miss: 0 } as const;
+
 /** Trial: a choice's two cards show this long before it opens (ticks). */
 export const SONG_CARDS_BEFORE = 100;
 

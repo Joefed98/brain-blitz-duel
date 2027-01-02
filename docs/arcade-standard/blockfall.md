@@ -7,7 +7,7 @@ the levels were no harder than each other and 200 was out of reach. Rooms, pract
 **`blockfallRev 7`** (`BLOCKFALL_REV_LADDER`, `BLOCKFALL7_LEVELS`). The play, the controls and what a row earns are blockfallRev 6's.
 
 - **Every run starts calm and ends fast.** Ticks a row, a step every 15 s: Easy 72 to 36, Normal 56 to 22, Hard 40 to 6, Expert 34 to 4.
-- **The score fills at the level's own points** (`full`): Easy 95, Normal 104, Hard 125, Expert 140 (200 at every level before). The
+- **The score fills at the level's own points** (`full`): Easy 108, Normal 112, Hard 125, Expert 140 (200 at every level before). The
   run ends when it is full, as before.
 - **Easy has no stepped shapes**: in every bag they come as a square and a bar. Hard starts with columns up to 2 high (4 before),
   Expert up to 5 with three covered gaps (7 before).

@@ -415,8 +415,8 @@ export const BLOCKFALL6_LEVELS: Readonly<Record<Level, Blockzone6Lv>> = {
  * place a piece before it lands by itself; every run starts calm and is at full pace for its last 15 seconds.
  */
 export const BLOCKFALL7_LEVELS: Readonly<Record<Level, Blockzone6Lv>> = {
-  easy: { gravityPct: 150, lockDelay: 45, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0, full: 95, plain: 1, fall: [72, 64, 56, 48, 42, 36] },
-  normal: { gravityPct: 117, lockDelay: 30, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0, full: 104, fall: [56, 48, 40, 33, 27, 22] },
+  easy: { gravityPct: 150, lockDelay: 45, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0, full: 108, plain: 1, fall: [72, 64, 56, 48, 42, 36] },
+  normal: { gravityPct: 117, lockDelay: 30, previews: 3, startMin: 0, startMax: 0, startGaps: 0, startRowMax: 0, full: 112, fall: [56, 48, 40, 33, 27, 22] },
   hard: { gravityPct: 83, lockDelay: 24, previews: 3, startMin: 0, startMax: 2, startGaps: 0, startRowMax: 5, full: 125, fall: [40, 30, 22, 15, 10, 6] },
   expert: { gravityPct: 71, lockDelay: 20, previews: 3, startMin: 0, startMax: 5, startGaps: 3, startRowMax: 5, full: 140, fall: [34, 24, 16, 10, 6, 4] },
 };

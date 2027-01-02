@@ -20,12 +20,12 @@ import { LEVELS, type GameplayProof, type Level } from "../sports-gameplay/proof
 const plans = JSON.parse(readFileSync(new URL("../fixtures/curling-witness-v8.json", import.meta.url), "utf8")) as Plans;
 /** A throw, and how it is swept: the frost wiped as it is met, never, or all the way. */
 export type FeelThrow = readonly [bx: number, weight: number, turn: number, startX?: number, sweep?: "frost" | "none" | "all"];
-const planOf = (level: Level, seed: number): FeelThrow[] | null => plans[level][seed] ?? null;
+export const planOf = (level: Level, seed: number): FeelThrow[] | null => plans[level][seed] ?? null;
 const ev = (t: number, k: number, a: number, b = 0, c = 0, d = 0): ArcadeInputEvent => ({ t, k, a, b, c, d });
 
 /** Plays throws as a hand does: `wait` ticks on each aim, then the broom put down and lifted as the throw says. */
-export function feelPlay(seed: number, level: Level, throws: readonly FeelThrow[], wait = 200, watch?: (s: CurlingState, next: CurlingState) => void): { events: ArcadeInputEvent[]; state: CurlingState } {
-  const game = curlingGameFor(CURLING_REV_V9, level);
+export function feelPlay(seed: number, level: Level, throws: readonly FeelThrow[], wait = 200, watch?: (s: CurlingState, next: CurlingState) => void, rev: number = CURLING_REV_V9): { events: ArcadeInputEvent[]; state: CurlingState } {
+  const game = curlingGameFor(rev, level);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   let k = 0;
@@ -54,6 +54,7 @@ export const proof: GameplayProof = {
   type: "curling",
   field: "curlRev",
   rev: CURLING_REV_V9,
+  laterPin: "arcadePreDifficulty",
   spec: CURLING_STD_SPEC_V9,
   game: (level) => curlingGameFor(CURLING_REV_V9, level),
   checkpoint: curlingCheckpoint,

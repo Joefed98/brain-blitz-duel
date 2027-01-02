@@ -902,7 +902,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Shot stone | Finish holding shot. | Classic | Target | `holding` = 1 |  | `curling.shot-stone` |
-| House party | Finish with four stones nearer than every red. | Classic | Max-out | line “Final house” = 80 of 80 |  | `curling.house-clearance` |
+| House party | Finish with three stones nearer than every red. | Classic | Max-out | line “Final house” = 80 of 80 |  | `curling.house-clearance` |
 | Red ring circus | Stop all four stones in the red ring. | Classic | Full set | from `curlRev` 8: `inFourFoot` = 4; before: `inFourFoot` = 8 | ● | `curling.red-ring-circus` |
 
 #### Home Run (`homerun`)

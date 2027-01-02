@@ -24,7 +24,7 @@
  */
 import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
-import { RALLY_ATTACK_LEVELS } from "@/lib/arcade/rallyAttackTuning";
+import { RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
 import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { FLEET_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
@@ -76,7 +76,7 @@ import { FLAIL_THROW_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
 import { DIVIDE_LEVELS_V3 } from "@/lib/arcade/divide3Levels";
 import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT3_LEVELS } from "@/lib/arcade/oneboltLevels";
-import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
+import { SONG17_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { SVR_LEVELS } from "@/lib/arcade/swerveRaceLevels";
 import { BLOCKFALL7_LEVELS, BREAKER17_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
 import { METEOR_RUSH_LEVELS } from "@/lib/arcade/meteorRushTuning";
@@ -828,11 +828,11 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   hitme: retroGameLevels(HITME_LEVELS),
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
   // for each level.
-  beat: retroGameLevels(SONG_LEVELS),
+  beat: retroGameLevels(SONG17_LEVELS),
   // burstRev 18 (22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
   burst: retroGameLevels(FUSION_LEVELS),
-  // rallyRev 17 (22 Dec 2026): setups and finishes' levels (rallyAttackTuning.ts).
-  rally: retroGameLevels(RALLY_ATTACK_LEVELS),
+  // rallyRev 18 (2 Jan 2027): setups and finishes' levels (rallyAttackTuning.ts).
+  rally: retroGameLevels(RALLY_BUILD_LEVELS),
   // Roofbound (flipRev 19, 1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): how fast the ground carries the Captain, how close
   // the dangers stand, how many surfaces they shut and how long the cave is, from the sprint's own table. Older stamps read CAVE_LEVELS and CAVE_STEADY_LEVELS (flipCave.ts).
   flip: retroGameLevels(FR_LEVELS),
@@ -1111,16 +1111,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { cruise: 58, sprint: 84, draftBonus: 6, draftGap: 768, outer: 247, eStart: 600, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [57, 62], rStrength: [0, 2], rSeg: [120, 240], rAttack16: 5, rAttackV: 74, rKick: [71, 76], rKickM: [170, 270], highCost: 2, swoopPerfect: 448, swoopGood: 1280, swoopTicks: 80, swoopV: 9, coverTicks: 50, coverReach: 2304 } },
     },
   },
-  // Puck Rush (puckRev 2, Dec 2026; docs/arcade-standard/puckrush.md "Levels"): plain data mirroring PR_LEVELS and PR2_TRIAL
-  // (puckrush-check proves they agree). Distances in table units (the table is 2 wide, 3.6 long); the keeper's speed in
-  // table units a tick, its lag (`delay`) in ticks. Every deal at every level is proved at 200 (the deal re-rolls a
-  // serve until a scoring shot is found on it). `goal` and `spin` are puckRev 1's and 2's: puckRev 3 (the stick) has no spin
-  // and plays every level on one goal width, PR3_TRIAL.goalHalf (0.8 wide).
+  // Puck Rush (puckRev 4, 2 Jan 2027; docs/arcade-standard/puckrush.md "Levels"): plain data mirroring PR4_LEVELS
+  // (arcade-difficulty-check proves they agree). A run in quarters by the goals made, each: what stands on the table, how far
+  // the keeper glides either side of the middle and how fast, its dash, how many ticks late it reacts, how far it dashes, and
+  // the degrees either way a serve's proved strike still scores. Distances in table units (the table is 2 wide, 3.6 long),
+  // speeds in table units a tick. Every serve of every deal is proved (the deal re-rolls a serve until a strike scores on it).
   puckrush: {
     levels: {
-      easy: { settings: { goal: 0.72, keeper: 0.14, reach: 0.08, keeperSpeed: 0.02, delay: 24, spin: 40, target: 8, pillars: 0, bar: false } },
-      hard: { settings: { goal: 0.56, keeper: 0.15, reach: 0.19, keeperSpeed: 0.028, delay: 18, spin: 36, target: 10, pillars: 1, bar: true } },
-      expert: { settings: { goal: 0.54, keeper: 0.155, reach: 0.22, keeperSpeed: 0.03, delay: 16, spin: 40, target: 12, pillars: 2, bar: true } },
+      easy: { settings: { target: 10, quarters: [["open", 0.52, 0.005, 0.01, 36, 0.06, 3], ["open", 0.52, 0.006, 0.013, 33, 0.08, 3], ["open", 0.5, 0.007, 0.015, 30, 0.1, 2.8], ["open", 0.5, 0.009, 0.017, 28, 0.12, 2.5]] } },
+      hard: { settings: { target: 10, quarters: [["pillar", 0.47, 0.01, 0.017, 26, 0.15, 2.2], ["bar", 0.45, 0.012, 0.02, 23, 0.18, 2], ["both", 0.43, 0.013, 0.022, 21, 0.2, 1.8], ["both", 0.42, 0.015, 0.025, 19, 0.22, 1.5]] } },
+      expert: { settings: { target: 10, quarters: [["pillar", 0.45, 0.011, 0.02, 23, 0.18, 2], ["bar", 0.43, 0.0125, 0.022, 21, 0.2, 1.8], ["both", 0.42, 0.014, 0.025, 19, 0.22, 1.5], ["both", 0.4, 0.016, 0.028, 17, 0.24, 1.3]] } },
     },
   },
   // Vertigo (vertigoRev 1, Dec 2026; docs/arcade-standard/vertigo.md "Levels"): plain data mirroring the sim's

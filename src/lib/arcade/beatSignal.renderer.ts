@@ -464,7 +464,7 @@ function pillsOf(state: BeatState, cam: SignalCam): { pills: Pill[]; from: numbe
   const at = songForkAt(song, state.tick + 1);
   if (!at) return null;
   const pick = song.picks[at.index]!;
-  const forks = songChart(song.track, song.level).forks[at.index]!;
+  const forks = songChart(song.track, song.level, song.rev).forks[at.index]!;
   const from = at.fork.from;
   // As much of the branch as the busier side can show in a dozen bars: the same stretch for both.
   const last = forks.advanced.ticks[Math.min(11, forks.advanced.ticks.length - 1)] ?? at.fork.to;

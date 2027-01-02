@@ -40,7 +40,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Scoring
 
-**Agreed** · Shared sections 150, five choices up to 6 Standard or 10 Advanced each. Perfect/Good/OK/Miss give 100/75/25/0%. All Standard caps at 180. A 60% Advanced section equals a perfect Standard. Test route incentives, rounding and how the selection miss is weighted. Fever, streaks, gold and input type award no extra points.
+**Agreed** · Shared sections 150, five choices up to 6 Standard or 10 Advanced each. Perfect/Good/OK/Miss give 100/75/25/0%. (beatRev 17, 2 Jan 2027: 100/50/10/0%, with timing and charts of its own at every level.) All Standard caps at 180. A 60% Advanced section equals a perfect Standard. Test route incentives, rounding and how the selection miss is weighted. Fever, streaks, gold and input type award no extra points.
 
 ## At time or failure
 

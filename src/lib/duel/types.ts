@@ -2850,7 +2850,7 @@ export interface PuckRushPuzzleData {
   type: "puckrush";
   /** The run's seed: every serve's spot, the keeper's pace and lag, the bar's period (each serve proved winnable). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Read beaten 40, Speed 25, Accuracy 15). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Read beaten 40, Speed 25, Accuracy 15; 2 = the agreed trial; 3 = the stick; 4 = the signed sizes, a gliding keeper and a run in quarters). */
   puckRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's table (src/lib/arcade/puckrush.ts PR_LEVELS). */
   level?: "easy" | "hard" | "expert";
@@ -3886,6 +3886,8 @@ export const POOL_TIME_MS = 123_000;
 export const CURLING_TIME_MS = 123_000;
 /** curlRev 8 (26 Dec 2026): four stones on the player's own 70 s, and the same slack. */
 export const CURLING8_TIME_MS = 73_000;
+/** curlRev 10 (2 Jan 2027): the same four stones on 100 s of aiming, and the same slack. */
+export const CURLING10_TIME_MS = 103_000;
 
 export interface MinigolfPuzzleData {
   type: "minigolf";
@@ -3935,6 +3937,8 @@ export interface CurlingPuzzleData {
    * curlRev 8 (26 Dec 2026, dealt from curlingDealV8.server.ts): four stones on the player's own 70 s, two reds and one
    * scheduled red throw; Stones 120 (30 each, all four) and Final house 80. curlRev 9 (30 Dec 2026, dealt from
    * curlingDealV9.server.ts): the same sheets and scoring; frost to sweep on each stone's way, and the 70 s run only while you aim.
+   * curlRev 10 (2 Jan 2027, the same proved seeds): 100 s of aiming and three to read before each stone, more frost stone by stone, Stones 140
+   * (35 each, a miss worth how near it came) and Final house 60.
    */
   curlRev?: number;
   /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */

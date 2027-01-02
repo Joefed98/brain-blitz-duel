@@ -17,7 +17,7 @@ import {
   prMouth, PR_HL, PR_HW, PR_RUN_TICKS, PR_KY, PR_LEVELS, PR_LIVE, PR_OUT_GOAL, PR_OUT_MISS, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U,
   PR_SERVE_TICKS, PUCKRUSH_REV_STICK, prBarX, prCanShoot, prDealOf, prLevelAt, prPath, prStep, prTarget, puckRushGameFor, puckRushScore, type PrShot, type PrState,
 } from "./puckrush";
-import { prAt, prAtSim, prBarClock, prCamera, prPuckLift, prRing, prScaleAt, prTableAt, PR_STICK_AHEAD } from "./puckrushView";
+import { prAt, prAtSim, prBarClock, prCamera, prPuckLift, prRing, prScaleAt, prTableAt, PR_STICK_AHEAD, prPlayCam } from "./puckrushView";
 import { drawPuckLook, plSignedLook } from "./puckrushLook.renderer";
 import type { CameraMatrices } from "@/lib/three/projection";
 import type { PrSummary } from "./puckrushSummary";
@@ -65,7 +65,7 @@ export function withPrRevealCamera<T>(draw: () => T): T {
     revealCam = was;
   }
 }
-const viewCam = (W: number, H: number, rev: number) => prCamera(W, H, revealCam ? "reveal" : rev >= PUCKRUSH_REV_STICK ? "stick" : "play");
+const viewCam = (W: number, H: number, rev: number) => prCamera(W, H, revealCam ? "reveal" : prPlayCam({ rev }));
 export { prBarClock, prPuckLift };
 
 /** The live stage's view (display only), so the 3D view's overlay shows the same drag as the 2D renderer. */
@@ -761,7 +761,7 @@ export const PUCKRUSH_FX: ArcadeFxSpec<PrState> = {
     { kind: "final", count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TARGET!" },
   ],
   // A save is the miss: the shared miss puff where the keeper stopped the puck (the spec's 390 × 730 camera).
-  misses: [{ count: (s) => s.saves, at: (s) => prAtSim(prCamera(390, 730, s.rev >= PUCKRUSH_REV_STICK ? "stick" : "play"), s.x, s.y, PR_TABLE.puckH) }],
+  misses: [{ count: (s) => s.saves, at: (s) => prAtSim(prCamera(390, 730, prPlayCam(s)), s.x, s.y, PR_TABLE.puckH) }],
 };
 
 /** The whole picture in 2D (the fallback), with the success layer. */

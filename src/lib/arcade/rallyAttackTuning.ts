@@ -31,6 +31,14 @@ export const RALLY_ATTACK_LEVELS: Readonly<Record<Level, RallyAttackLv>> = {
   expert: { lives: 1, paddleStart: 48, paddleMin: 24, startSpeed: 1280, capPct: 125, bumper1S: 0, bumper2S: 0, goldAtS: [5, 15], standardW: 60, difficultW: 30 },
 };
 
+/** rallyRev 18 (2 Jan 2027, docs/arcade-standard/rally.md "rallyRev 18"): its own levels. */
+export const RALLY_BUILD_LEVELS: Readonly<Record<Level, RallyAttackLv>> = {
+  easy: { lives: 4, paddleStart: 150, paddleMin: 84, startSpeed: 1180, capPct: 86, bumper1S: 99, bumper2S: 99, goldAtS: [1], standardW: 64, difficultW: 44 },
+  normal: { lives: 3, paddleStart: 120, paddleMin: 64, startSpeed: 1400, capPct: 102, bumper1S: 30, bumper2S: 45, goldAtS: [1], standardW: 60, difficultW: 36 },
+  hard: { lives: 3, paddleStart: 80, paddleMin: 44, startSpeed: 1400, capPct: 115, bumper1S: 12, bumper2S: 30, goldAtS: [1, 20], standardW: 58, difficultW: 32 },
+  expert: { lives: 2, paddleStart: 76, paddleMin: 44, startSpeed: 1400, capPct: 120, bumper1S: 8, bumper2S: 24, goldAtS: [1, 15], standardW: 56, difficultW: 32 },
+};
+
 export const RALLY_ATTACK_TUNING = {
   /** A lost gold ball is replaced after this long, ticks (2 s). */
   goldBackTicks: 120,

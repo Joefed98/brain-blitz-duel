@@ -9,7 +9,7 @@
  * (loc.x, loc.z, −loc.y). A 36 mm sensor fitted horizontally: the vertical field of view follows the field's aspect.
  */
 import { cameraMatrices, project, unproject, type CameraMatrices, type CameraPose, type Vec3 } from "@/lib/three/projection";
-import { PR3_TRIAL, PR_LIVE, PR_READY, PR_SERVE, PR_SERVE_TICKS, PR_U, PUCKRUSH_REV_STICK, type PrState } from "./puckrush";
+import { PR_LIVE, PR_READY, PR_SERVE, PR_SERVE_TICKS, PR_U, prBodyOf, PUCKRUSH_REV_BUILD, PUCKRUSH_REV_STICK, type PrState } from "./puckrush";
 
 export interface PrCamSpec {
   loc: readonly [number, number, number];
@@ -17,8 +17,10 @@ export interface PrCamSpec {
   lens: number;
 }
 
-/** Which camera: the pull-back game's play view, the reveal's, or puckRev 3's play view (your whole half, for the stick). */
-export type PrCam = "play" | "reveal" | "stick";
+/** Which camera: the pull-back game's play view, the reveal's, puckRev 3's play view (your whole half, for the stick), or puckRev 4's, as close as the signed picture. */
+export type PrCam = "play" | "reveal" | "stick" | "near";
+/** The play view of a revision. */
+export const prPlayCam = (s: { rev?: number | null }): PrCam => ((s.rev ?? 1) >= PUCKRUSH_REV_BUILD ? "near" : (s.rev ?? 1) >= PUCKRUSH_REV_STICK ? "stick" : "play");
 const camOf = (cam: boolean | PrCam): PrCam => (cam === true ? "reveal" : cam === false ? "play" : cam);
 
 /** The mockup's cameras (Blender z up, table units), picked by the field's aspect. */
@@ -27,6 +29,8 @@ export function prCamSpec(width: number, height: number, view: boolean | PrCam =
   const reveal = camOf(view) === "reveal";
   // puckRev 3: higher and further back, so the stick and the thumb behind it stay on the table all over your half.
   if (camOf(view) === "stick") return a < 0.62 ? { loc: [0, -2.6, 2.2], at: [0, -0.32, 0], lens: 55 } : { loc: [0, -2.6, 2.2], at: [0, -0.3, 0], lens: 50 };
+  // puckRev 4: the same eye, zoomed in until the hood, the table and its lines are as large as signed.
+  if (camOf(view) === "near") return { loc: [0, -2.6, 2.2], at: [0, a < 0.55 ? -0.28 : -0.27, 0], lens: a < 0.55 ? 61.6 : a < 0.62 ? 57.8 : 52.5 };
   if (reveal) return a < 0.72 ? { loc: [0, -2.9, 3.6], at: [0, -0.25, 0], lens: 46 } : { loc: [0, -2.9, 3.6], at: [0, -0.1, 0], lens: 42 };
   if (a < 0.56) return { loc: [0, -2, 1.4], at: [0, -0.33, 0], lens: 50 };
   return { loc: [0, -2.05, 1.4], at: [0, -0.38, 0], lens: 50 };
@@ -83,11 +87,12 @@ export function prTableAt(cam: CameraMatrices, sx: number, sy: number): { tx: nu
 export const PR_STICK_AHEAD = 0.2;
 
 /** puckRev 3's touch mapping: the table point (sim units) the stick should go to for a finger or mouse at a screen point. */
-export function prStickTarget(width: number, height: number, sx: number, sy: number, mouse: boolean): { a: number; b: number } | null {
-  const p = prTableAt(prCamera(width, height, "stick"), sx, sy);
+export function prStickTarget(width: number, height: number, sx: number, sy: number, mouse: boolean, rev: number = PUCKRUSH_REV_STICK): { a: number; b: number } | null {
+  const p = prTableAt(prCamera(width, height, prPlayCam({ rev })), sx, sy);
   if (!p) return null;
-  const x = Math.max(-PR3_TRIAL.stickX, Math.min(PR3_TRIAL.stickX, Math.round(p.tx * PR_U)));
-  const y = Math.max(PR3_TRIAL.stickLow, Math.min(PR3_TRIAL.stickHigh, Math.round((p.ty + (mouse ? 0 : PR_STICK_AHEAD)) * PR_U)));
+  const { stickX, stickLow, stickHigh } = prBodyOf({ rev });
+  const x = Math.max(-stickX, Math.min(stickX, Math.round(p.tx * PR_U)));
+  const y = Math.max(stickLow, Math.min(stickHigh, Math.round((p.ty + (mouse ? 0 : PR_STICK_AHEAD)) * PR_U)));
   return { a: x, b: y };
 }
 

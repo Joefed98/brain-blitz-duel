@@ -1,5 +1,5 @@
 import { rallyGameFor, type RallyState } from "../../../src/lib/arcade/rally";
-import { RALLY_REV_ATTACK } from "../../../src/lib/arcade/rallyAttack";
+import { RALLY_REV_BUILD } from "../../../src/lib/arcade/rallyAttack";
 import { playAttack } from "../../rally-attack-player";
 import type { Play } from "../lib";
 
@@ -9,8 +9,8 @@ const PAD_Y = 730;
 /** The proof's own planner plays the example's round (rally-attack-player.ts); the finger follows its slides. */
 export default (async (d) => {
   const seed = d.puzzle.seed as number;
-  const plan = playAttack(seed, "normal", 6);
-  const game = rallyGameFor(RALLY_REV_ATTACK, "normal");
+  const plan = playAttack(seed, "normal", 6, RALLY_REV_BUILD);
+  const game = rallyGameFor(RALLY_REV_BUILD, "normal");
   const by = new Map(plan.events.map((e) => [e.t, e]));
   const trace: RallyState[] = [game.init(seed)];
   while (!game.isOver(trace[trace.length - 1]!)) {
