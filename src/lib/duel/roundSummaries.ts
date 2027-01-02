@@ -1567,7 +1567,8 @@ const chargebankSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const wipes = n("wipes");
   return {
-    summary: `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
+    // bankRev 4 (1 Jan 2027): the catch.
+    summary: n("bankRev") >= 4 ? `${n("banked").toLocaleString("en-GB")} banked, ${n("catches")} surge${n("catches") === 1 ? "" : "s"} caught` : `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
     // bankRev 2 (22 Dec 2026): one measure, so the line is the target, not the older parts.
     detail: n("bankRev") >= 2 ? [`Target ${n("target").toLocaleString("en-GB")}, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`] : [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
   };

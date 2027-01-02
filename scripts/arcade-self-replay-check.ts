@@ -18,6 +18,8 @@
 
 import { bastion9DealSeed } from "@/lib/duel/bastionDeal9.server";
 import { chargebank3DealSeed } from "@/lib/duel/chargebank3Deal.server";
+import { chargebank4DealSeed } from "@/lib/duel/chargebank4Deal.server";
+import { cb4Checkpoint } from "@/lib/arcade/chargebank4";
 import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
 import { moon11DealSeed } from "@/lib/duel/moonDeal11.server";
 import { onebolt2DealSeed } from "@/lib/duel/oneboltDeal2.server";
@@ -1978,6 +1980,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `divide/v3-${level}`, game: divideGameFor(level, DIVIDE_REV_CAGE), checkpoint: divideCheckpoint, mode: "events" as const, rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, level, undefined, DIVIDE_REV_CAGE), seedFor: (n: number) => divide3DealAt(n, level) })),
   // Circuit Duel circuitRev 3 (1 Jan 2027: gold terminals, dead squares and the split), one entry per level, appended at the end.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `circuit/v3-${level}`, game: circuitGameFor(level, CIRCUIT_REV_SPLIT), checkpoint: ctCheckpoint, mode: "events" as const, rate: 40, encode: encodeCircuitRun, replay: (seed: number, raw: string) => replayCircuitRun(seed, raw, level, undefined, CIRCUIT_REV_SPLIT), seedFor: (n: number) => CIRCUIT3_DEALS[level][n % CIRCUIT3_DEALS[level].length]! })),
+  // Charge & Bank bankRev 4 (1 Jan 2027, the beat and the catch), each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `chargebank/v4-${level}`, game: chargebankGameOf(level, 4), checkpoint: cb4Checkpoint, mode: "events" as const, rate: 12, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, level, undefined, 4), seedFor: (n: number) => chargebank4DealSeed(n, level) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

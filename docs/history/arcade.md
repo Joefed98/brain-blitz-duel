@@ -2005,3 +2005,15 @@ run to the buzzer. Fresh wire 50, Loops 90, Gold terminals 40, Sparks left 20. I
 little; here a good player goes from about 110 to 160 on Normal by closing them, and nobody gets far past 110 without. 500
 dealt boards a level, each proved at 200. Rounds on circuitRev 1 and 2 are unchanged (pin `circuitPreSplit` deals 2). The
 page: `docs/arcade-standard/circuit.md`.
+
+## Charge & Bank, the beat and the catch (1 Jan 2027): `bankRev` 4
+
+Joe passed the prototype of 31 Dec and asked for it as a real game, kinder to beginners. A new sim (`src/lib/arcade/chargebank4.ts`): a beat that
+quickens with the multiplier, a miss costing one step, no part banking, and the catch, which doubles the dial or loses it. Pin
+`chargebankPreCatch` deals bankRev 3. Rules, tuning table and proof: `docs/arcade-standard/chargebank.md`.
+
+- **Changed from the prototype:** the beat's window is wider (28 to 23 % of a beat, was 20 to 15), a good tap pays 42 (was 40), the dial fills to
+  6,000 and a catch to 12,000 (was 8,000 and 16,000), the late bank's extra is 5 % (was 25 %, which made the catch a poor bet at six in ten) and
+  the 200 target is a share of the deal's best line.
+- **Time is kept in sixteenths of a tick.** An input carries how long before its tick's end the finger landed, so a beat is judged to about a
+  millisecond and the answer is drawn and heard with the tap (`chargebank4Hand.ts`).

@@ -226,7 +226,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // stormRev 3 (26 Dec 2026, the next gameplay batch: three storms, survived 90, gold cells 90): was rev: 2.
   { type: "storm", field: "stormRev", rev: 3, batch: "Joulz" },
   // Charge & Bank (Joulz, 18 Dec 2026): born on the standard at bankRev 1 (pre-approved: follows from adding the game).
-  { type: "chargebank", field: "bankRev", rev: 3, batch: "Joulz" },
+  { type: "chargebank", field: "bankRev", rev: 4, batch: "Joulz" },
   // Circuit Duel (Joulz, 18 Dec 2026): born on the standard at circuitRev 1 (pre-approved: follows from adding the game).
   { type: "circuit", field: "circuitRev", rev: 3, batch: "Joulz" },
   // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1; landingRev 2 (22 Dec 2026).

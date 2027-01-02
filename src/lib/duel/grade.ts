@@ -130,6 +130,7 @@ import { decodeSlipstreamRun, replaySlipstreamRun } from "./slipstream";
 import { decodeStormRun, replayStormRun } from "./storm";
 import { decodeChargebankRun, replayChargebankRun } from "./chargebank";
 import { isCb2 } from "@/lib/arcade/chargebank2";
+import { isCb4 } from "@/lib/arcade/chargebank4";
 import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
@@ -2390,6 +2391,9 @@ function gradeUnderRev(
         surges: run.surges,
         pressured: run.pressured,
         ...(isCb2(run.state) ? { target: run.state.target, pulsesOn: run.state.on, pulsesNear: run.state.near, pulsesMissed: run.state.missed } : {}),
+        ...(isCb4(run.state)
+          ? { target: run.state.target, perfects: run.state.perfects, goods: run.state.goods, beatsMissed: run.state.misses, catches: run.state.catches, catchesTried: run.state.tries, topMult: run.state.topMult }
+          : {}),
         biggest: run.biggest,
         wipes: run.wipes,
         lostWiped: run.lostWiped,

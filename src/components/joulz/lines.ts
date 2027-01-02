@@ -17,6 +17,8 @@ export function chargebankBoxLine(run: StoredRun): string | null {
   const banked = figure(run, "banked");
   if (!Number.isFinite(banked)) return null;
   const said = banked.toLocaleString("en-GB");
+  // bankRev 4 (1 Jan 2027): the catch is what makes a run; a late bank is only a bank.
+  if (figure(run, "bankRev") >= 4 && run.score >= WIN_SCORE) return figure(run, "catches") > 0 ? `The catch took you to ${said}.` : `${said} banked at the buzzer.`;
   if (run.score >= WIN_SCORE) return figure(run, "clutches") > 0 ? `Clutch took you to ${said}.` : `${said} banked at the buzzer.`;
   return figure(run, "wipes") > 0 || figure(run, "lostEnd") > 0 ? `Surge hit. ${said} stayed safe.` : `${said} banked at the buzzer.`;
 }

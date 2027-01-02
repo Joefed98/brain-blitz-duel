@@ -81,7 +81,7 @@ export const PERFECT_MOMENTS = {
   pinball: { name: "J-O-U-L-Z", kept: true },
   blockfall: { name: "Four lines", kept: false },
   storm: { name: "Untouched", kept: true },
-  chargebank: { name: "Clutch", kept: true },
+  chargebank: { name: "Caught", kept: true },
   circuit: { name: "Still live", kept: false },
   goldrush: { name: "Safe home", kept: false },
   // retired 31 Dec 2026, kept for its return: touchdown: { name: "Soft & central", kept: false },
