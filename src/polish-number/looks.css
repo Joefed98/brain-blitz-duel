@@ -38,12 +38,13 @@
     radial-gradient(ellipse 58% 31% at 46% 35.6%, rgb(253 233 170 / 0.95), rgb(251 223 160 / 0.6) 45%, transparent),
     linear-gradient(#ffd89c, #ffc784 10.4%, #fec17c 15.4%, #f3b177 25.5%, #edab74 30.5%, #dd996e 40.7%, #bf795f 50.7%, #9b5550 60.8%, #7f4246 71%, #733c44 76%, #673641 81%, #4e2b3c 91%, #392237);
 }
-/* The shared count (PlayCount) in the picture's own sizes, with a tight dark edge so white reads on the light sky. */
+/* The dark ink of the signed count against the light sky. */
 [data-balance-look] .play-count { position: absolute; top: 0; left: 0; right: 0; z-index: 4; pointer-events: none; }
-[data-puzzle-play]:has([data-balance-look]) .play-count { align-items: baseline; align-content: center; padding-top: 7px; column-gap: 78px; font-size: 17px; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 2px rgb(74 32 12 / 0.75), 0 0 5px rgb(96 44 16 / 0.55); }
-.nl-tip { transition: transform 420ms cubic-bezier(0.3, 1.45, 0.5, 1); }
+[data-puzzle-play]:has([data-balance-look]) .play-count { align-items: baseline; align-content: center; padding-top: 7px; column-gap: 78px; font-size: 17px; font-weight: 800; white-space: nowrap; color: #392237; text-shadow: none; }
+[data-balance-look] .play-count :is(b, [data-move-limit], span) { color: inherit; text-shadow: none; }
+.nl-tip { transition: transform 420ms cubic-bezier(0.24, 1.26, 0.44, 1); }
 .nl-force { transition: x 260ms ease-out, width 260ms ease-out; }
-@keyframes nl-hang { 0% { transform: translateY(-16px) rotate(0); } 23% { transform: translateY(1px) rotate(5deg); } 54% { transform: rotate(-2.6deg); } 80% { transform: rotate(1deg); } 100% { transform: none; } }
+@keyframes nl-hang { 0% { transform: translateY(-2px); } 23% { transform: translateY(1px) rotate(1deg); } 54% { transform: rotate(-0.6deg); } 80% { transform: rotate(0.25deg); } 100% { transform: none; } }
 .nl-hang { animation: nl-hang 620ms ease-out; }
 [data-balance-look][data-still] :is(.nl-tip, .nl-force) { transition: none; }
 
