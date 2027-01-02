@@ -872,3 +872,10 @@
   `JOULZ_LIVE_HOSTS=1` has live Rally in it, and the one row of `live_door` says whose rooms may be dealt it; unticking `open` is the off switch.
   `docs/live/server-plan.md` section 20, `docs/live/go-live.md`. Check: live-door-check.
 - **A live match on the room's TV** (1 Jan 2027, off with the rest): section 21. `TvView.versus`, `tvWatchFn`, `TV_GAMES`. Check: live-tv-match-check.
+- **Bans and picks in rooms** (2 Jan 2027, `docs/stage9-rooms-tournaments/draft.md`): the 1v1 draft taken to Joe's signed design and to rooms of
+  up to 16. Behind `ROOM_DRAFT_ON` (`src/config/roomDraftConfig.ts`, off), independent of `ROOM_FORMATS_ON`. Two players: seven games, ban, ban,
+  pick, pick, 10 s a turn, the decider of the three left drawn by the seed, best of three. Three or more: everyone bans at once from twelve (up to
+  three go), everyone picks at once, up to six rounds, the favourite last. New deal era `roomPreDraft` (`DEAL_PINS`): a draft dealt since carries
+  `format_state.draft.rev` 2; rooms before it, and every room without a draft, deal the same (room-draft-check against
+  `scripts/fixtures/room-draft-old-deals.json`, recorded on the commit before). Scouting averages are worked out once at the start
+  (`room_draft_scout`) and stored with the draft. Migration `20270102100000_room_bans_and_picks.sql`.

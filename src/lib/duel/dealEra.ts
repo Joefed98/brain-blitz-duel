@@ -574,6 +574,11 @@ export const DEAL_PINS = {
   senderPreVolley: { texts: true },
   /** flail.server.ts: Flail flailRev 2 (the ball swung on its chain), before flailRev 3's throw and call (1 Jan 2027). Checks written for that stamp pin it. */
   flailPreThrow: { texts: false },
+  /**
+   * roomFormats/deal.ts: rooms before bans and picks (2 Jan 2027). A draft room deals the 1v1 draft's pool of six, and only a room of
+   * two drafts. A room with no draft deals the same on either side of it.
+   */
+  roomPreDraft: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

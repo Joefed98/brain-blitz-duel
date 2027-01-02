@@ -28,7 +28,7 @@ import { encodeParty, partyRoomsOn, readParty, type PartySettings } from "@/lib/
 import { isLevel, LEVEL_LABEL, NORMAL, type Level } from "@/lib/levels/levels";
 
 import { typesAlsoIn } from "./alsoIn";
-import { CLASSIC, checkFormat, encodeFormat, isClassic, readFormat, roomFormatsOn, validateFormat, type RoomFormat } from "./roomFormats/format";
+import { CLASSIC, checkFormat, encodeFormat, formatOffered, isClassic, readFormat, validateFormat, type RoomFormat } from "./roomFormats/format";
 import { arcadeGroupInfo, arcadeGroupTypes, isJoulzGame, roomGroupOf, roomGroupTypes, type ArcadeGroup, type RoomGroup } from "./arcadeGroups";
 import { normaliseCategories } from "./categories";
 import { dealtTypesInCategory, isDealt, puzzleDef, shownTimeLimitMs } from "./catalogue";
@@ -375,7 +375,7 @@ export function validateRoomSettings(
   const format = validateFormat(value.format);
   if (!format.ok) return format;
   if (!isClassic(format.format)) {
-    if (!roomFormatsOn()) return { ok: false, message: "Room formats aren’t available yet." };
+    if (!formatOffered(format.format)) return { ok: false, message: "Room formats aren’t available yet." };
     // A format room deals no Joulz game yet (roomFormats/deal.ts).
     const fits = checkFormat(format.format, rounds, eligibleCount(picks, false));
     if (!fits.ok) return fits;

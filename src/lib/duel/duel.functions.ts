@@ -723,6 +723,13 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     // Rounds every phone here can play live are dealt live (live/match/deal.server.ts). Off, or on any doubt: as they are.
     if (liveDealing() && !formatStart && !stored.legacy)
       puzzles = await (await import("@/lib/live/match/deal.server")).dealLiveRounds(client, room.id, players.map((p) => p.player_slot), puzzles, Date.now(), room.host_user_id);
+    // A draft's scouting: what each player averages at each game on show, worked out once for everyone (draftScout.ts).
+    const drafting = formatStart?.formatState.draft;
+    if (drafting?.rev === 2) {
+      const { draftScoutFor } = await import("./roomFormats/groupDraft.server");
+      const scout = await draftScoutFor(client, players, puzzles.slice(0, "shown" in drafting ? drafting.shown.length : drafting.pool.length), nowIso());
+      if (scout) drafting.scout = scout;
+    }
     roomLevel = stored.legacy ? NORMAL : roomLevelOf(stored.settings);
     console.log(
       `[room-selection] room=${room.room_code} ${stored.legacy ? `categories=${categories.join(",")}` : `settings=${encodeRoomSettings(stored.settings).join(",")}`} recentRooms=${recent.length} order=${roundOrder.join(",")}`,
@@ -836,7 +843,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       props: {
         players: players.length,
         rounds: formatStart.formatState.draft
-          ? 3
+          ? (formatStart.rounds ?? 3)
           : roundOrder.length - (formatStart.formatState.veto?.drops ?? 0) + (formatStart.formatState.underdog ? 1 : 0),
         game_index: gameIndexOf(room),
         level: roomLevel,
@@ -1183,9 +1190,19 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     // A draft room (stage 9 PR 5): a turn not taken in its 15 s is filled from the open games by the room's seed; the
     // fourth step closes the draft (fillDraftTurn). The reveal then runs its fixed length before Prepare to Duel.
     if (room.phase === "draft") {
-      const { draftFillDue, draftStateOf } = await import("./roomFormats/draft");
+      // Three or more (groupDraft.ts): a step closes when everyone still in has locked in, or its time is up.
+      const { groupDraftOf, groupStepDue } = await import("./roomFormats/groupDraft");
+      const group = groupDraftOf(room.format_state);
+      if (group) {
+        if (!groupStepDue(group, elapsed, waitingOn.map((p) => p.player_slot))) return { ok: true };
+        const { moveGroupDraft } = await import("./roomFormats/groupDraft.server");
+        const closed = await moveGroupDraft(client, { room, gameIndex: gameIndexOf(room), state: group, active: waitingOn, phaseStart, at: nowIso() });
+        if (closed) await recordDraftRounds(client, room.id);
+        return { ok: true };
+      }
+      const { draftFillDue, draftStateOf, draftTurnMs } = await import("./roomFormats/draft");
       const state = draftStateOf(room.format_state);
-      if (!state || !draftFillDue(elapsed)) return { ok: true };
+      if (!state || !draftFillDue(elapsed, draftTurnMs(state))) return { ok: true };
       const { takeDraftStep } = await import("./roomFormats/draft.server");
       const closed = await takeDraftStep(client, { room, state, choice: null, at: nowIso() });
       if (closed) await recordDraftRounds(client, room.id);
@@ -1193,9 +1210,13 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "draft_reveal") {
-      const { DRAFT_REVEAL_MS } = await import("./roomFormats/draft");
-      if (elapsed < DRAFT_REVEAL_MS) return { ok: true };
-      const startAt = new Date(phaseStart + DRAFT_REVEAL_MS).toISOString();
+      const { DRAFT_REVEAL_MS, draftRevealMs, draftStateOf } = await import("./roomFormats/draft");
+      const { groupDraftOf, groupLineupMs } = await import("./roomFormats/groupDraft");
+      const group = groupDraftOf(room.format_state);
+      const two = draftStateOf(room.format_state);
+      const revealMs = group ? groupLineupMs(group.lineup?.length ?? 0) : two ? draftRevealMs(two) : DRAFT_REVEAL_MS;
+      if (elapsed < revealMs) return { ok: true };
+      const startAt = new Date(phaseStart + revealMs).toISOString();
       const { error } = await moveTimedPhase(client, room.id, round, "draft_reveal", stamp, "starting", startAt);
       if (error) throw dbError(error, "duel");
       return { ok: true };
@@ -1596,24 +1617,43 @@ export const pickUnderdogFn = createServerFn({ method: "POST" })
 /**
  * A 1v1 draft's ban or pick (stage 9 PR 5): only the player whose turn it is, only during the turn's 15 s (and the
  * grace), only a game still open. The step lands at once (both phones see it); the fourth closes the draft.
+ *
+ * In a draft of three or more (groupDraft.ts) everyone chooses at once: a tap is the player's ban or pick and can change,
+ * `lock` fixes it, and the phones' next tick moves the draft on once all are in (advancePhaseFn).
  */
 export const castDraftFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { roomId: string; game: string }) => {
+  .inputValidator((input: { roomId: string; game: string; lock?: boolean }) => {
     const b = record(input);
-    return { roomId: text(b["roomId"], ID_MAX, "roomId"), game: text(b["game"], SHORT_MAX, "game") };
+    return compact({
+      roomId: text(b["roomId"], ID_MAX, "roomId"),
+      game: text(b["game"], SHORT_MAX, "game"),
+      lock: optional(b["lock"], (x) => bool(x, "lock")),
+    });
   })
   .handler(async ({ data, context }) => {
     const client = await db();
     const player = await requireParticipant(client, data.roomId, context.userId);
     if (playerHasLeft(player)) return { ok: false as const, message: "You’ve left this room." };
     const room = await getRoom(client, data.roomId);
-    const { DRAFT_GRACE_MS, DRAFT_TURN_MS, draftLeft, draftStateOf, draftTurn } = await import("./roomFormats/draft");
+    const { GROUP_GRACE_MS, groupDraftOf, groupWindowMs } = await import("./roomFormats/groupDraft");
+    const group = groupDraftOf(room.format_state);
+    if (group) {
+      const { castRoomDraft } = await import("@/lib/data/roomChoices.server");
+      const windowMs = groupWindowMs(group.step) + GROUP_GRACE_MS;
+      const { data: cast, error } = await castRoomDraft(client, { roomId: room.id, userId: context.userId, choice: data.game, lock: data.lock === true, windowMs });
+      if (error) throw dbError(error, "duel");
+      if (cast === "closed") return { ok: false as const, message: "Time’s up for that one." };
+      if (cast === "locked") return { ok: false as const, message: "You’re locked in." };
+      if (cast !== "ok") return { ok: false as const, message: "That game isn’t in the draft." };
+      return { ok: true as const };
+    }
+    const { DRAFT_GRACE_MS, draftLeft, draftStateOf, draftTurn, draftTurnMs } = await import("./roomFormats/draft");
     const state = draftStateOf(room.format_state);
     const turn = state ? draftTurn(state) : null;
     const stamp = room.phase_started_at ?? room.round_started_at;
     const elapsed = stamp ? Date.now() - Date.parse(stamp) : 0;
-    if (room.phase !== "draft" || !state || !turn || elapsed > DRAFT_TURN_MS + DRAFT_GRACE_MS)
+    if (room.phase !== "draft" || !state || !turn || elapsed > draftTurnMs(state) + DRAFT_GRACE_MS)
       return { ok: false as const, message: "That turn has closed." };
     if (turn.slot !== player.player_slot) return { ok: false as const, message: "It’s not your turn." };
     if (!draftLeft(state).includes(data.game as PuzzleType))

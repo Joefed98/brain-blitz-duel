@@ -267,8 +267,11 @@ import { NO_COSMETICS } from "@/lib/cosmetics/types";
 import { VetoReveal, VetoScreen } from "@/components/duel/formats/VetoScreens";
 import { MysteryReveal, UnderdogPick, UnderdogReveal } from "@/components/duel/formats/ExtraScreens";
 import { DraftReveal, DraftScreen } from "@/components/duel/formats/DraftScreens";
+import { DuelDraft } from "@/components/duel/formats/DuelDraft";
+import { GroupDraft } from "@/components/duel/formats/GroupDraft";
 import { goStepInMs, stepInMs } from "@/lib/duel/roomHandover";
-import { DRAFT_REVEAL_MS, draftFillDue, draftStateOf, draftTurn } from "@/lib/duel/roomFormats/draft";
+import { DRAFT_REVEAL_MS, draftFillDue, draftRevealMs, draftStateOf, draftTurn, draftTurnMs } from "@/lib/duel/roomFormats/draft";
+import { groupDraftOf, groupLineupMs, groupStepDue } from "@/lib/duel/roomFormats/groupDraft";
 import { KnockoutStandings, KnockoutWatcher } from "@/components/duel/formats/KnockoutScreens";
 import { isKnockedOut, knockoutDropsFor, knockoutOutMap, knockoutStateOf, knockoutTitleLine, stillInPlayers } from "@/lib/duel/roomFormats/knockout";
 import { WHEEL_REVEAL_MS, WHEEL_SPIN_MS, mysteryStateOf, underdogDue, underdogStateOf } from "@/lib/duel/roomFormats/extras";
@@ -660,6 +663,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
         ),
       )
     : null;
+  /** The seats a draft waits for: everyone still here (the server's own count, advancePhaseFn). */
+  const activeSlots = roomPlayers.filter((p) => p.status === "active").map((p) => p.player_slot);
   const activeCount = roomPlayers.filter((p) => p.status === "active" && !isKnockedOut(knockout, p.player_slot)).length || 1;
   // Ready and Continue wait only for connected active players (roomFlow).
   const waitingOn = waitedOn(roomPlayers, now);
@@ -1032,8 +1037,15 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     } else if (phase === "draft") {
       // A missed turn's fill (or a close the fourth step left undone).
       const draft = draftStateOf(duel.format_state);
-      due = !!draft && (draftFillDue(elapsed) || draftTurn(draft) === null);
-    } else if (phase === "draft_reveal") due = elapsed >= DRAFT_REVEAL_MS;
+      const group = groupDraftOf(duel.format_state);
+      due = group
+        ? groupStepDue(group, elapsed, activeSlots)
+        : !!draft && (draftFillDue(elapsed, draftTurnMs(draft)) || draftTurn(draft) === null);
+    } else if (phase === "draft_reveal") {
+      const draft = draftStateOf(duel.format_state);
+      const group = groupDraftOf(duel.format_state);
+      due = elapsed >= (group ? groupLineupMs(group.lineup?.length ?? 0) : draft ? draftRevealMs(draft) : DRAFT_REVEAL_MS);
+    }
     else if (phase === "underdog") due = underdogDue(elapsed);
     else if (phase === "underdog_reveal" || phase === "mystery_reveal") due = elapsed >= WHEEL_REVEAL_MS;
     else if (phase === "starting") due = elapsed >= prepareMs(duel);
@@ -1701,6 +1713,49 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
             />
           ) : (
             <VetoReveal state={vetoState} phaseStart={phaseStart} now={now} />
+          )}
+        </RoomChatSlot.Provider>
+        <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />
+      </PhoneShell>,
+    );
+  }
+
+  // Bans and picks (roomDraftConfig.ts): a room of two's signed draft, or everybody at once, before Prepare to Duel.
+  const drafting = phase === "draft" || phase === "draft_reveal";
+  const groupDraft = drafting ? groupDraftOf(duel.format_state) : null;
+  const duelDraft = drafting && !groupDraft ? draftStateOf(duel.format_state) : null;
+  if (duel.status === "in_progress" && (groupDraft || duelDraft?.rev === 2) && phaseStart !== null) {
+    const fullName = (slot: number) => players.find((p) => p.player_slot === slot)?.display_name?.trim() || "Player";
+    const nameOf = (slot: number) => (me && slot === me.player_slot ? "You" : fullName(slot));
+    return withPanel(
+      <PhoneShell skin="room" topAction={roomAction} backdrop={0.25}>
+        {dropout}
+        <RoomChatSlot.Provider value={chatButton}>
+          {groupDraft ? (
+            <GroupDraft
+              state={groupDraft}
+              mySlot={me?.player_slot ?? null}
+              active={activeSlots}
+              nameOf={nameOf}
+              fullName={fullName}
+              looks={looks}
+              phaseStart={phaseStart}
+              now={now}
+              onChoose={(game, lock) => castDraft(duel.id, game, lock)}
+            />
+          ) : (
+            <DuelDraft
+              state={duelDraft!}
+              done={phase === "draft_reveal"}
+              mySlot={me?.player_slot ?? null}
+              nameOf={nameOf}
+              fullName={fullName}
+              looks={looks}
+              picks={picksLine(readRoomSettings(duel.selected_categories).settings.picks)}
+              phaseStart={phaseStart}
+              now={now}
+              onChoose={(game) => castDraft(duel.id, game)}
+            />
           )}
         </RoomChatSlot.Provider>
         <RoomChat chat={chat} myUserId={myKey} players={players} looks={looks} available={chatAvailable} screenLabel={chatLabel} bar={false} />

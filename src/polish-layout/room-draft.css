@@ -1,0 +1,582 @@
+/*
+ * Bans and picks in rooms (2 Jan 2027; src/components/duel/formats/DuelDraft.tsx and GroupDraft.tsx, the TV's in
+ * src/components/tv/tv.css). The room of two follows Joe's signed draft; the bigger room the app's own rules. Tokens only.
+ * --a / --b: the two players' own colours. Red marks a ban, cyan a pick, gold only me and the one action.
+ */
+.dd,
+.gd {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  text-align: left;
+}
+.dd-faces {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.dd-face {
+  display: flex;
+  flex: none;
+  border-radius: var(--jz-round);
+  box-shadow: 0 0 0 2px var(--a);
+}
+.dd-face[data-side="b"] {
+  box-shadow: 0 0 0 2px var(--b);
+}
+.dd-versus {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  text-align: center;
+}
+.dd-versus > span {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.dd-versus-sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--jz-text-3);
+}
+.dd-versus-names {
+  font-size: var(--jz-size-label);
+  line-height: 20px;
+  font-weight: var(--jz-weight-bold);
+}
+.dd-scout,
+.gd-scout {
+  margin: 0;
+  font-size: var(--jz-size-caption);
+  line-height: 17px;
+  color: var(--jz-text);
+}
+.dd-scout {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+}
+.dd-scout[data-draft-scout="none"],
+.gd-scout {
+  color: var(--jz-text-2);
+}
+.dd-scout b,
+.gd-scout b {
+  white-space: nowrap;
+  font-weight: var(--jz-weight-bold);
+}
+[data-draft-screen] b[data-tone="you"],
+.gd-mine {
+  color: var(--jz-gold);
+}
+[data-draft-screen] b[data-tone="them"] {
+  color: var(--jz-loss-text);
+}
+.dd-places {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 6px var(--jz-space-4);
+  border-radius: var(--jz-radius-lg);
+  background: var(--jz-surface);
+  list-style: none;
+}
+.dd-place {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0 2px;
+  --who: var(--jz-gold);
+}
+.dd-place[data-side="a"],
+.dd-row[data-side="a"] {
+  --who: var(--a);
+}
+.dd-place[data-side="b"],
+.dd-row[data-side="b"] {
+  --who: var(--b);
+}
+.dd-place-who {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text);
+  white-space: nowrap;
+}
+.dd-place-game,
+.dd-row-art,
+.gd-art {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.dd-place-empty {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 2px dashed var(--jz-line-strong, var(--jz-surface-2));
+  border-radius: var(--jz-radius-md);
+  color: var(--jz-cyan);
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.dd-place-empty[data-now] {
+  border: 2px solid var(--jz-cyan);
+  background: var(--jz-cyan-panel);
+}
+.dd-place-label {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--jz-text-2);
+  white-space: nowrap;
+}
+/* Each place is underlined in its player's colour: the name stays readable whatever colour they chose. */
+.dd-place::after {
+  width: 28px;
+  height: 3px;
+  border-radius: var(--jz-round);
+  background: var(--who);
+  content: "";
+}
+.dd-place-game[data-ban] > *,
+.dd-row[data-tone="ban"] .dd-row-art > *,
+.gd-tile[data-state="out"] .gd-art > * {
+  filter: grayscale(1) brightness(0.55);
+}
+/* The ban's slash, corner to corner. */
+.dd-place-game[data-ban]::after,
+.dd-row[data-tone="ban"] .dd-row-art::after,
+.gd-tile[data-state="out"] .gd-art::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, transparent 46%, var(--jz-loss) 46%, var(--jz-loss) 54%, transparent 54%);
+  content: "";
+}
+.dd-cols,
+.dd-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 40px 40px 44px;
+  align-items: center;
+  column-gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-8);
+}
+.dd-cols {
+  flex: none;
+  margin-bottom: -6px;
+  font-size: 12px;
+  line-height: 14px;
+  color: var(--jz-text-3);
+}
+.dd-cols > :first-child {
+  grid-column: 1 / 3;
+}
+.dd-col {
+  max-width: 100%;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dd-cols .dd-col {
+  justify-self: end;
+}
+.dd-rows {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+.dd-row {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  border-radius: var(--jz-radius-md);
+  color: var(--jz-text);
+  text-align: left;
+}
+.dd-row .dd-col {
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+}
+/* My figures and theirs, each with their colour beside them. */
+.dd-row .dd-col[data-side] {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--a) 62%, transparent);
+}
+.dd-row .dd-col[data-side="b"] {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--b) 62%, transparent);
+}
+.dd-row .dd-edge {
+  color: var(--jz-text-3);
+}
+.dd-row .dd-edge[data-edge="up"] {
+  color: var(--jz-win);
+}
+.dd-row .dd-edge[data-edge="down"] {
+  color: var(--jz-loss-text);
+}
+.dd-row-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.dd-row-name {
+  max-width: 100%;
+  font-size: var(--jz-size-label);
+  line-height: 18px;
+  font-weight: var(--jz-weight-bold);
+  white-space: nowrap;
+}
+.dd-row-tag {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 15px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-cyan);
+  white-space: nowrap;
+}
+.dd-row[data-tone="ban"] .dd-row-tag {
+  color: var(--jz-loss-text);
+}
+.dd-row[data-tone="left"] .dd-row-tag {
+  color: var(--jz-text-2);
+}
+.dd-row[data-tone="decider"] .dd-row-tag {
+  color: var(--jz-gold);
+}
+.dd-row[data-tone="ban"] .dd-col,
+.dd-row[data-tone="left"] .dd-col,
+.dd-row[data-tone="ban"] .dd-row-name,
+.dd-row[data-tone="left"] .dd-row-name {
+  opacity: 0.55;
+}
+.dd-row[data-tone="left"] .dd-row-art {
+  opacity: 0.4;
+}
+.dd-row[data-tone="pick"],
+.dd-row[data-tone="decider"] {
+  background: var(--jz-surface);
+  box-shadow: inset 3px 0 0 var(--who, var(--jz-gold));
+}
+.dd-row[data-selected],
+.dd-row[data-light] {
+  background: var(--jz-cyan-panel);
+  box-shadow: inset 0 0 0 2px var(--jz-cyan);
+}
+.dd-row[data-light][data-tone="decider"] {
+  box-shadow: inset 0 0 0 2px var(--jz-gold);
+}
+.dd-wait {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jz-space-8);
+  margin: 0;
+  padding: 0 var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.dd-wait[data-gold] {
+  box-shadow: inset 0 0 0 1px var(--jz-gold-ledge);
+}
+.dd-wait-text {
+  min-width: 0;
+  white-space: nowrap;
+}
+.dd-wait b {
+  flex: none;
+  color: var(--jz-cyan);
+}
+.dd-wait[data-gold] b {
+  color: var(--jz-gold);
+  font-size: var(--jz-size-heading);
+}
+/* A refusal, over the foot of the list, so nothing moves under a thumb. */
+.dd-note {
+  position: absolute;
+  right: 0;
+  bottom: 76px;
+  left: 0;
+  z-index: 2;
+  margin: 0;
+  padding: var(--jz-space-8) var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface-2);
+  color: var(--jz-text);
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  text-align: center;
+}
+
+/* Three or more: the wall of twelve. */
+.gd-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+.gd-clock {
+  font-size: var(--jz-size-title);
+  line-height: 30px;
+  font-weight: var(--jz-weight-black);
+  color: var(--jz-cyan);
+  font-variant-numeric: tabular-nums;
+}
+.gd .vt-bar[data-done] {
+  visibility: hidden;
+}
+.gd-lede {
+  display: flex;
+  min-height: 54px;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+}
+.gd-lede > p {
+  margin: 0;
+  font-size: var(--jz-size-caption);
+  line-height: 17px;
+}
+.gd-wall {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--jz-space-8);
+}
+.gd-tile {
+  display: flex;
+  min-width: 0;
+  min-height: 92px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 6px 2px;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+  color: var(--jz-text);
+  text-align: center;
+}
+.gd-name {
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: var(--jz-size-caption);
+  line-height: 16px;
+  font-weight: var(--jz-weight-bold);
+  white-space: nowrap;
+}
+.gd-line {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: var(--jz-weight-medium);
+  color: var(--jz-text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gd-line.gd-mine {
+  color: var(--jz-gold);
+}
+.gd-line[data-tone] {
+  font-weight: var(--jz-weight-bold);
+}
+.gd-line[data-tone="ban"] {
+  color: var(--jz-loss-text);
+}
+.gd-line[data-tone="pick"] {
+  color: var(--jz-cyan);
+}
+.gd-tile[data-state="ban"] {
+  box-shadow: inset 0 0 0 2px var(--jz-red);
+}
+.gd-tile[data-state="pick"],
+.gd-tile[data-light] {
+  background: var(--jz-cyan-panel);
+  box-shadow: inset 0 0 0 2px var(--jz-cyan);
+}
+.gd-tile[data-state="out"] .gd-name {
+  color: var(--jz-text-3);
+}
+.gd-in {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jz-space-8);
+  min-height: 24px;
+}
+.gd-in[data-hidden] {
+  visibility: hidden;
+}
+.gd-in-text {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.gd-discs {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+}
+.gd-discs[data-many] {
+  gap: 0;
+}
+.gd-discs > span {
+  display: flex;
+  flex: none;
+  border-radius: var(--jz-round);
+  opacity: 0.35;
+}
+.gd-discs > span[data-in] {
+  opacity: 1;
+}
+.gd-discs > span[data-me] {
+  box-shadow: 0 0 0 2px var(--jz-gold);
+}
+.gd-discs > b {
+  margin-left: 2px;
+  font-size: 12px;
+  color: var(--jz-text-2);
+}
+.gd-rounds {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gd-round {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-8) var(--jz-space-12);
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity var(--jz-slow) var(--jz-ease),
+    transform var(--jz-slow) var(--jz-ease);
+}
+.gd-rounds[data-many] {
+  gap: var(--jz-space-4);
+}
+.gd-rounds[data-many] .gd-round {
+  min-height: 42px;
+  padding-block: 2px;
+}
+.gd-rounds[data-many] .gd-round-art {
+  zoom: 0.75;
+}
+.gd-round[data-landed] {
+  opacity: 1;
+  transform: none;
+}
+.gd-round[data-favourite] {
+  background: var(--jz-cyan-panel);
+  box-shadow: inset 0 0 0 1.5px var(--jz-cyan);
+}
+.gd-round-n {
+  width: 22px;
+  flex: none;
+  font-size: var(--jz-size-heading);
+  line-height: 24px;
+  font-weight: var(--jz-weight-black);
+  color: var(--jz-text-2);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.gd-round-art {
+  display: flex;
+  flex: none;
+}
+.gd-round-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.gd-round-name {
+  max-width: 100%;
+  font-size: var(--jz-size-label);
+  line-height: 19px;
+  font-weight: var(--jz-weight-bold);
+  white-space: nowrap;
+}
+.gd-round-by {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 15px;
+  color: var(--jz-text-2);
+  white-space: nowrap;
+}
+.gd-round .gd-discs {
+  flex: none;
+}
+.gd [data-fit-wrap],
+.dd [data-fit-wrap] {
+  line-height: 11px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-round {
+    transform: none;
+    transition: none;
+  }
+}
+/* A short phone: the first row stands beside the room's menu, so every game is on the screen with nothing to scroll. */
+@media (max-height: 700px) and (max-width: 500px) {
+  .dd-faces,
+  .gd-head {
+    margin-top: -40px;
+    padding-right: 48px;
+  }
+  .gd-rounds[data-many] {
+    gap: 3px;
+  }
+  .gd-rounds[data-many] .gd-round {
+    min-height: 37px;
+    padding-block: 0;
+  }
+}
+/* A tall phone: the signed sizes. */
+@media (min-height: 780px) {
+  .dd-row {
+    min-height: 52px;
+  }
+  .dd {
+    gap: var(--jz-space-12);
+  }
+  .gd-tile {
+    min-height: 108px;
+  }
+}
