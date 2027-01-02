@@ -118,6 +118,10 @@ async function observe(page: Page) {
             visible("[data-reveal-card] > *, [data-reveal-picture] > *") &&
             !visible('[data-reveal-waiting], [data-race-lanes], [data-run-scene="pending"]');
           const overall = free && visible(".rsx") && !visible("[data-round-title]");
+          if (document.querySelector("[data-reveal-card] > *, [data-reveal-picture] > *")) marks.populated ??= t;
+          if (visible("[data-round-end-box]")) marks.lastBox = t;
+          if (!marks.answer && visible("[data-moment]")) marks.lastMoment = t;
+          if (visible("[data-race-lanes]")) marks.lanes ??= t;
           if (answer) marks.answer ??= t;
           else if (marks.answer) marks.answerMs ??= t - marks.answer;
           if (overall) marks.overall ??= t;
@@ -157,7 +161,40 @@ async function run(size: number, index: number, fixture?: string) {
       }),
     );
     const inPage = !fixture && !!process.env.IN_PAGE;
-    if (inPage) await Promise.all(pages.map((p) => p.evaluate(pageSampler)));
+    const screens: { at: number; screen: string }[] = [];
+    if (inPage) {
+      await pages[0]!.exposeFunction("__rpReport", (line: string, at: number) => {
+        const { screen } = JSON.parse(line);
+        if (screen && screen !== screens.at(-1)?.screen) screens.push({ at, screen });
+      });
+      await Promise.all(pages.map((p) => p.evaluate(pageSampler)));
+    }
+    const network: { at: number; status: string }[] = [];
+    for (const p of pages) {
+      const receipt = (r: import("playwright").Request) => r.postData()?.includes('"stamp"') && r.postData()?.includes('"phase"');
+      p.on("request", r => { if (receipt(r)) network.push({ at: Date.now(), status: "sent" }); });
+      p.on("response", r => { if (receipt(r.request())) network.push({ at: Date.now(), status: String(r.status()) }); });
+      p.on("requestfailed", r => { if (receipt(r)) network.push({ at: Date.now(), status: "failed" }); });
+    }
+    // Optional controls only. Delay the actual answer layer (not the
+    // observer), or drop the first receipt after the browser sends it.
+    if (process.env.LATE_FRAME)
+      await pages[0]!.addStyleTag({ content: `
+        @keyframes delayedAnswer { from { opacity: 0 } to { opacity: 1 } }
+        [data-answer-reveal]:not([data-reveal-held]) .answer-reveal-content {
+          animation: delayedAnswer 4500ms steps(1, end) both !important;
+        }` });
+    if (process.env.DROP_RECEIPT) {
+      let dropped = false;
+      await pages[0]!.route("**/*", route => {
+        const data = route.request().postData();
+        if (!dropped && data?.includes('"stamp"') && data.includes('"reveal"')) {
+          dropped = true;
+          return route.abort("failed");
+        }
+        return route.continue();
+      });
+    }
     const fromLobby = inPage ? Promise.all(pages.map(observe)) : null;
     await call("startRoomFn", { roomId });
     if (fixture) {
@@ -285,6 +322,9 @@ async function run(size: number, index: number, fixture?: string) {
         game: puzzle.type,
         hero,
         second,
+        screens,
+        finalText: !hero?.overallMs ? await pages[0]!.evaluate(() => document.body.innerText.slice(0, 400)) : undefined,
+        network,
         phaseStarts,
         receipts,
         errors,

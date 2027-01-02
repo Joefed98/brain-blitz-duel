@@ -87,7 +87,7 @@ const total = (room: Timed) => room.round_count ?? TOTAL_ROUNDS;
 
 const PACE_TOKEN = "pace:1";
 // Arrival is separate from reading. A new casual room reserves the handoff and
-// board layout on the shared clock. Never extend one phone's timer locally.
+// board layout on the shared clock. The shared clock never waits past the cap.
 const ARRIVAL_TOKEN = "arrival:1";
 // pace:2 builds on pace:1. The last receipt fixes the start for everyone.
 // Without a receipt (including offline phones) everyone already knows the
@@ -95,12 +95,16 @@ const ARRIVAL_TOKEN = "arrival:1";
 export const PAGE_WAIT_MS = 2_000;
 export type ReadingPhase = "reveal" | "standings";
 const READING = "pace:2";
+const LOCAL_ANSWER = "pace:3";
+export function protectsAnswer(room: Pick<DuelRow, "selected_categories">): boolean {
+  return readingRoom(room) && (room.selected_categories as unknown[]).includes(LOCAL_ANSWER);
+}
 const RECEIPT = "read:";
 export function stampReadingRoom(selected: unknown, form: "room" | "again"): string[] {
   const picks = Array.isArray(selected)
-    ? selected.filter((v) => typeof v === "string" && v !== READING && !v.startsWith(RECEIPT))
+    ? selected.filter((v) => typeof v === "string" && v !== READING && v !== LOCAL_ANSWER && !v.startsWith(RECEIPT))
     : [];
-  return stampNewRoom([...picks, READING], form);
+  return stampNewRoom([...picks, READING, LOCAL_ANSWER], form);
 }
 
 export function readingRoom(room: Pick<DuelRow, "selected_categories">): boolean {

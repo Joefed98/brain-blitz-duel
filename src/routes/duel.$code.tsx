@@ -1,3 +1,4 @@
+import { useAnswerRead } from "@/components/results/useAnswerRead";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
 import { markWelcomeDone } from "@/lib/firstOpen";
@@ -36,7 +37,7 @@ import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
 import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { DuelStart } from "@/components/duel/DuelStart";
 import { ROUND_WAIT_AFTER_MS, RoundOnItsWay, RoundTitle } from "@/components/duel/RoundTitle";
-import { readingRoom, PAGE_WAIT_MS, answerArrivalMs, countingToMs, handMs, hasTape, LEAD_SHORT_MS, leadChange, momentsOf, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_TITLE_MS, pacedRoom, paceShiftMs, prepareMs, revealPhaseMs, samePeopleAgain, settleMs, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
+import { protectsAnswer, readingRoom, PAGE_WAIT_MS, answerArrivalMs, countingToMs, handMs, hasTape, LEAD_SHORT_MS, leadChange, momentsOf, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_TITLE_MS, pacedRoom, paceShiftMs, prepareMs, revealPhaseMs, samePeopleAgain, settleMs, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
 import { ROOM_REVEAL_MIN_MS } from "@/lib/roundEnd/timing";
 import { DarkRoom, FinalMoment, HandMoment, LeadMoment, momentSeats, opensInDark, PrepareMoment, SealMoment, StartGate, TitleMoment, useCaptainReady, useCardPictures, useHand, useWakeAt } from "@/components/moments/stage/moments";
 import { FINAL_MUSIC_MS } from "@/components/moments/stage/cues";
@@ -990,7 +991,15 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const pageAt = phase === "reveal" && overAt !== null && duel
     ? overAt + handMs(duel)
     : phase === "standings" ? leadEnds ?? phaseStart : null;
+  const ownRead = !!duel && !!readingId && protectsAnswer(duel) && !!puzzle && !isLiveRound(puzzle);
+  const readingAnswer = useAnswerRead(
+    stateKey, ownRead && phase === "reveal" ? readingId : null, round, readingStamp ?? null, pageAt,
+  );
+  // The server continues normally. A late page borrows from this screen's
+  // lanes first, then the result if necessary, never another player's time.
+  const keepAnswer = ownRead && readingAnswer && (phase === "result" || phase === "standings");
   useEffect(() => {
+    if (ownRead && phase === "reveal") return;
     if (!readingId || !readingStamp || pageAt === null || (phase !== "reveal" && phase !== "standings")) return;
     let frame = 0;
     let timer = 0;
@@ -1014,7 +1023,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  }, [readingId, readingStamp, pageAt, phase, round]);
+  }, [ownRead, readingId, readingStamp, pageAt, phase, round]);
   useWakeAt([
     moments && phaseStart !== null && phase === "starting" ? phaseStart - 250 : 0,
     moments && phaseStart !== null && phase === "starting" ? phaseStart : 0,
@@ -2202,7 +2211,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // Prepare the answer behind the last board as soon as the server releases
   // it. Keep its tree and measurements across the swap. No early score,
   // focus, audio or page receipt while the finish and box are in front.
-  const prepareAnswer = phase === "reveal" && readingRoom(duel) && puzzle && !isLiveRound(puzzle);
+  const prepareAnswer = (phase === "reveal" || keepAnswer) && readingRoom(duel) && puzzle && !isLiveRound(puzzle);
   let staged: React.ReactNode = null;
   const overHand = (screen: React.ReactNode) => (
     <>
@@ -2229,14 +2238,14 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
         </Suspense>
       </PhoneShell>
     ));
-  if (phase === "reveal" && puzzle && (!waitingForHand || (prepareAnswer && currentReveal))) {
+  if ((phase === "reveal" || keepAnswer) && puzzle && (!waitingForHand || (prepareAnswer && currentReveal))) {
     const answer = withPanel(
       <PhoneShell constrained gameScreen reveal gameType={puzzle?.type}>
         <AnswerReveal
           round={round}
           revealMs={roomRevealMs(currentReveal?.puzzle ?? puzzle) + paceMs - (overAt !== null ? settleMs(duel, puzzle) : 0)}
           // With the pace, the room's view comes at the same moment on every phone; two players meet head to head.
-          roomViewAt={overAt !== null ? overAt + handMs(duel) + answerArrivalMs(duel) + PACE_ANSWER_MS : undefined}
+          roomViewAt={ownRead && readingAnswer ? Infinity : overAt !== null ? overAt + handMs(duel) + answerArrivalMs(duel) + PACE_ANSWER_MS : undefined}
           totalRounds={duel.round_count ?? TOTAL_ROUNDS}
           puzzle={currentReveal?.puzzle ?? puzzle}
           answersReady={!!currentReveal && !currentReveal.awaitingAnswer}

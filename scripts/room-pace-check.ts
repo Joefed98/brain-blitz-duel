@@ -24,7 +24,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { lobby, roomCheck, uid, withRoomHarness } from "./room-checks-lib";
 import { asyncStartsAt } from "../src/lib/duel/asyncRoom";
 import { roomRevealMs } from "../src/lib/duel/catalogue";
-import { answerArrivalMs, stampNewRoom, stampReadingRoom, withPageReceipt, readingState, readingRoom } from "../src/lib/duel/momentTimings";
+import { protectsAnswer, answerArrivalMs, stampNewRoom, stampReadingRoom, withPageReceipt, readingState, readingRoom } from "../src/lib/duel/momentTimings";
 import {
   answerRevealMs, countingToMs, handMs, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_ROOM_VIEW_MS, pacedRoom, paceShiftMs, revealPhaseMs, settleMs, stampMoments, stampRoom, titleMs,
 } from "../src/lib/duel/momentTimings";
@@ -45,6 +45,9 @@ await section("bounded page agreement", () => {
   const fresh = stampReadingRoom(PICKS, "room");
   const old = stampNewRoom(PICKS, "room");
   check([PICKS, PLAIN, PACED, old, [...MATCH, "pace:2"]].every((c) => !readingRoom(room(c))), "legacy and match clocks never wait for a receipt");
+  const prior = [...old, "pace:2"];
+  check(protectsAnswer(room(fresh)) && !protectsAnswer(room(prior)), "only the new stamp protects the local answer");
+  check(answerArrivalMs(room(prior)) === 2000 && paceShiftMs(room(prior), "reveal", puzzle) === paceShiftMs(room(fresh), "reveal", puzzle), "pace:2 and pace:3 share the same bounded room schedule");
   const first = withPageReceipt(room(fresh), "reveal", 1, [1, 2], 100)!;
   check(answerArrivalMs(room(first)) === 2000, "a missing phone can cost at most two seconds");
   check(withPageReceipt(room(first), "reveal", 1, [1, 2], 800) === null, "duplicate receipt");
