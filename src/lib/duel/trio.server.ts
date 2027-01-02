@@ -24,7 +24,7 @@ import {
   type TrioState,
 } from "./trio";
 import { prePatternDec22Pinned } from "./patternDec22";
-import { trioRule } from "./standard/trioRules";
+import { trioGoalNow, trioRule, trioRuleOf } from "./standard/trioRules";
 
 export interface TrioProof {
   ok: boolean;
@@ -65,7 +65,7 @@ export const TRIO_DECK_TRIES = 12;
  * Hard wants tempting near matches (three cards failing on one feature only), Expert few trios on the table at once.
  */
 export function trioTemptation(puzzle: TrioPuzzleData): number {
-  const rule = trioRule(puzzle.level);
+  const rule = trioRuleOf(puzzle);
   let state = trioStart(puzzle);
   let total = 0;
   for (let i = 0; i < rule.goal + rule.extrasFullAt; i++) {
@@ -87,7 +87,7 @@ function generateTrioShort(seed: number, level?: TrioLevel): TrioPuzzleData {
   let most = -Infinity;
   for (let attempt = 0; attempt < (level === "hard" || level === "expert" ? TRIO_DECK_TRIES : 1); attempt++) {
     const deck = seededRng(saltSeed(seed, `trio${attempt}`)).shuffle(all);
-    const puzzle: TrioPuzzleData = { type: "trio", trioRev: TRIO_REV_SHORT, timeLimitMs: TRIO_TIME_MS, ...(level ? { level } : {}), goal: trioRule(level).goal, deck };
+    const puzzle: TrioPuzzleData = { type: "trio", trioRev: TRIO_REV_SHORT, timeLimitMs: TRIO_TIME_MS, ...(level ? { level } : {}), goal: trioGoalNow(level), deck };
     const taste = trioTemptation(puzzle);
     if (taste > most) [best, most] = [puzzle, taste];
   }

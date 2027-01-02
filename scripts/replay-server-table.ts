@@ -168,7 +168,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   snip: (p, a) => replaySnipRun(p.seed, a, p.snipRev),
   tilt: (p, a) => replayTiltRun(p.seed, a, p.tiltRev, p.level),
   balltrack: (p, a) => replayBallTrackRun(p.course, p.seed, a, p.btRev),
-  whack: (p, a) => replayWhackRun(p.seed, a, p.whackRev),
+  whack: (p, a) => replayWhackRun(p.seed, a, p.whackRev, p.bonkLevel),
   clayshoot: (p, a) => replayClayRun(p.seed, a, p.clayRev),
   tendrop: (p, a) => replayTenDropRun(p.seed, a, p.tenRev, tenStagesOf(p)),
   wordfall: (p, a) => replayWordfallRun(p.seed, a, p.wordfallRev),

@@ -104,3 +104,7 @@ A globe's glass is drawn within 2 px of the circle that collides (fragile-check)
 ## Rev 3 (2 Jan 2027): the level pace
 
 Rooms deal `fragileRev` 3: rev 2's rules on `FRAGILE_PACE_LEVELS`. Easy has fewer globes, lighter and slower to fall, and a wider ring; Normal is unchanged; Hard falls a little faster through a narrower ring; Expert has 22 globes, three heavy ones and a faster ring. Every board is proved to reach 200 by `fragile-pace-check`. Rounds on older stamps replay as they did.
+
+## Rev 4 (2 Jan 2027): the level pace, second lap
+
+Rooms deal `fragileRev` 4: rev 2's rules on `FRAGILE_PACE2_LEVELS`. Easy is 7 globes that fall slower into a wider ring; Hard is 20 globes, Expert 21, both lighter with a wider ring (Expert has four heavy globes) and a gold globe that lasts 6 seconds. Normal is unchanged. Every seed (`fragilePace2Deal.server.ts`, `bun scripts/fragile-pace-deal.ts --lap=2`) is proved to reach 200 by `fragile-pace-check`. Rounds on older stamps replay as they did.

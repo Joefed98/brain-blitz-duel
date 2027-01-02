@@ -13,7 +13,7 @@ export function pinPrePuzzlesA(on: boolean): boolean {
 }
 
 /** Pins of other games' eras: Puzzles B's six (puzzlesB.ts), Ball Tracker's old marble run, and the Logic and Number games' of 22 Dec (the last covers two of the five: puzzlesANumbersLive). */
-const UNRELATED: readonly string[] = ["balltrackPreLogic", "preLogicDec22", "preNumberDec22", "prePuzzlesB", "preLevelPace"];
+const UNRELATED: readonly string[] = ["balltrackPreLogic", "preLogicDec22", "preNumberDec22", "prePuzzlesB", "preLevelPace", "preLevelPace2"];
 
 /** True while new deals carry the change: neither its own pin nor any older era's is set (the help follows it too). */
 export function puzzlesALive(): boolean {

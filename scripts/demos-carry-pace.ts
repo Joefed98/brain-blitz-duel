@@ -92,8 +92,9 @@ for (const game of stagedGames()) {
   const f = JSON.parse(readFileSync(file, "utf8")) as StagedFixture;
   const today = JSON.parse(JSON.stringify(splitPuzzle(stagedExample(game as PuzzleType)).pub)) as PuzzleData;
   if (f.stamps === dealtSignature(game) && f.digest === digestOf(today)) continue;
-  // Fragile's `fragileRev` 3 is 2 on Normal, proved on the demo's own runs before its number is moved on.
-  if (game === "fragile" && playsTheSame(f, today)) (f.puzzle as unknown as Record<string, unknown>)["fragileRev"] = (today as unknown as Record<string, unknown>)["fragileRev"];
+  // Fragile's and Landing Lights' newer revisions leave Normal as it was, proved on the demo's own runs before the number is moved on.
+  const rev = { fragile: "fragileRev", landing: "landingRev" }[game as string];
+  if (rev && playsTheSame(f, today)) (f.puzzle as unknown as Record<string, unknown>)[rev] = (today as unknown as Record<string, unknown>)[rev];
   if (!carry(`staged ${game}`, f as unknown as Row, today as unknown as Record<string, unknown>, today)) continue;
   writeFileSync(file, `${JSON.stringify({ ...f, stamps: dealtSignature(game), digest: digestOf(today), puzzle: today })}\n`);
 }

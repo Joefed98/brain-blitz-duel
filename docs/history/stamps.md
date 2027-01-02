@@ -13,4 +13,5 @@
 
 Added 2 Jan 2027 (the level pace and the ranked review's repairs; `docs/history/puzzles.md`): `paceRev` 1 on every live puzzle with a clock or
 settings of its own a level; `minesRev` 12 Easy, 13 Normal, 14 Hard, 15 Expert; `floodRev` 5; `fragileRev` 3; `landingRev` 3; `oneMatchRev` 3;
-`tightFitRev` 3. Pin `preLevelPace` deals the stamps before them all.
+`tightFitRev` 3. Pin `preLevelPace` deals the stamps before them all. Second lap, the same day: `paceRev` 2 on the games it moved
+(`LEVEL_PACE_2`, `LEVEL_PACE_SETTINGS_2` in `levelPace.data.ts`), `fragileRev` 4, `landingRev` 4; pin `preLevelPace2` deals the first lap.

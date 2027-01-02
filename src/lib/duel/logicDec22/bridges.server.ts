@@ -11,8 +11,9 @@ import { seededRng } from "../seededRng";
 import type { BridgesIsland, BridgesPuzzleData, BridgesReef } from "../types";
 import BANK from "./bridgesBank.server.json";
 import PACE_BANK from "./bridgesPaceBank.server.json";
-import { levelPaceLive } from "../levelPace";
-import { BRIDGES_REV_REEFS, PARTIAL_REEF, REEF_LEVELS, REEF_PACE_LEVELS } from "./bridgesRules";
+import PACE2_BANK from "./bridgesPace2Bank.server.json";
+import { levelPace2Live, levelPaceLive } from "../levelPace";
+import { BRIDGES_REV_REEFS, PARTIAL_REEF, REEF_LEVELS, REEF_PACE2_LEVELS, REEF_PACE_LEVELS } from "./bridgesRules";
 import type { LogicDec22Context } from "./deal.server";
 import type { LogicDec22Level } from "./live";
 
@@ -25,8 +26,10 @@ export interface ReefEntry {
 const REEF_BANK = BANK as unknown as Record<LogicDec22Level, ReefEntry[]>;
 /** The level pace's own boards (scripts/logic-dec22-bank.ts bridgesPace); a level without any keeps the bank above. */
 const PACE: Partial<Record<LogicDec22Level, ReefEntry[]>> = PACE_BANK as unknown as Partial<Record<LogicDec22Level, ReefEntry[]>>;
-const bankOf = (level: LogicDec22Level) => (levelPaceLive() && PACE[level]?.length ? PACE[level]! : REEF_BANK[level]);
-const levels = () => (levelPaceLive() ? REEF_PACE_LEVELS : REEF_LEVELS);
+/** The second lap's (bridgesPace2): Easy. */
+const PACE2: Partial<Record<LogicDec22Level, ReefEntry[]>> = PACE2_BANK as unknown as Partial<Record<LogicDec22Level, ReefEntry[]>>;
+const bankOf = (level: LogicDec22Level) => (levelPace2Live() && PACE2[level]?.length ? PACE2[level]! : levelPaceLive() && PACE[level]?.length ? PACE[level]! : REEF_BANK[level]);
+const levels = () => (levelPace2Live() ? REEF_PACE2_LEVELS : levelPaceLive() ? REEF_PACE_LEVELS : REEF_LEVELS);
 
 export function reefPuzzle(level: LogicDec22Level, e: ReefEntry): BridgesPuzzleData {
   const set = levels()[level];

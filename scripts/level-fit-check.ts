@@ -73,7 +73,7 @@ async function startServer(): Promise<{ origin: string; proc: ChildProcess | nul
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  proc.kill();
+  proc.kill("SIGKILL");
   throw new Error("the built server did not start");
 }
 
@@ -192,7 +192,7 @@ try {
   }
 } finally {
   await browser.close();
-  proc?.kill();
+  proc?.kill("SIGKILL");
 }
 console.log(`${fails.length ? "FAIL " : ""}level-fit-check${parts > 1 ? ` part ${part}/${parts}` : ""}: ${passed} passed, ${fails.length} failed`);
 process.exit(fails.length ? 1 : 0);

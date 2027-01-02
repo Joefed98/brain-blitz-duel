@@ -90,7 +90,7 @@
     "speedFullByS": 31,
     "speedPar": 1,
     "puzzleScoreRev": 3,
-    "paceRev": 1,
+    "paceRev": 2,
     "levelFullByS": 31
    },
    "log": {
@@ -335,14 +335,14 @@
     "target": 790,
     "exactParRev": 2,
     "par": 4,
-    "speedFullByS": 17,
+    "speedFullByS": 14,
     "depthRev": 4,
     "numberClockRev": 1,
     "speedPar": 1,
     "puzzleScoreRev": 3,
-    "paceRev": 1,
-    "timeLimitMs": 55000,
-    "levelFullByS": 17
+    "paceRev": 2,
+    "timeLimitMs": 68000,
+    "levelFullByS": 14
    },
    "log": {
     "actions": [
@@ -456,7 +456,7 @@
     "numberDemoRev": 1
    },
    "answer": "50|×|8;400|-|4;396|-|1;395|×|2",
-   "msRemaining": 121857,
+   "msRemaining": 134857,
    "extra": {},
    "score": 200,
    "isCorrect": true
@@ -790,7 +790,7 @@
     ],
     "speedPar": 1,
     "puzzleScoreRev": 3,
-    "paceRev": 1,
+    "paceRev": 2,
     "levelFullByS": 26
    },
    "log": {
