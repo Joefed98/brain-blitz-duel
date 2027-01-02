@@ -155,8 +155,19 @@ export const HAND_SHORT_MS = 600;
 export const LEAD_MS = 2_000;
 export const LEAD_SHORT_MS = 900;
 
+/**
+ * The tale of the tape (signed Dec 2026; docs/rated/tape.md) stands where Prepare to Duel does and lasts four seconds. Its
+ * token is written as a ranked 1v1's room is made, where both phones can draw it; every other room keeps its own length.
+ */
+const TAPE_TOKEN = "tape:1";
+export const TAPE_MS = 4_000;
+export const hasTape = (room: Pick<DuelRow, "selected_categories">): boolean =>
+  Array.isArray(room.selected_categories) && (room.selected_categories as unknown[]).includes(TAPE_TOKEN);
+export const stampTape = (selectedCategories: string[]): string[] => [...selectedCategories, TAPE_TOKEN];
+
 /** Prepare to Duel. */
 export function prepareMs(room: Timed): number {
+  if (hasTape(room)) return TAPE_MS;
   return momentsOf(room.selected_categories) === "again" ? PREPARE_AGAIN_MS : DUEL_START_MS;
 }
 

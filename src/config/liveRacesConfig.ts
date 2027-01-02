@@ -18,7 +18,7 @@ export const LIVE_RACES_ON: readonly string[] = [
   ...(LIVE_RACE_HOVER_ENABLED ? ["hoverlive@1"] : []),
   ...(LIVE_RACE_DOWNHILL_ENABLED ? ["downhilllive@1"] : []),
   ...(LIVE_RACE_VERTIGO_ENABLED ? ["vertigolive@1"] : []),
-  ...(LIVE_RACE_SWERVE_ENABLED ? ["swervelive@1"] : []),
+  ...(LIVE_RACE_SWERVE_ENABLED ? ["swervelive@2"] : []),
   ...(LIVE_RACE_SLIPSTREAM_ENABLED ? ["slipstreamlive@1"] : []),
   ...(LIVE_RACE_APEX_ENABLED ? ["apexlive@1"] : []),
   ...(LIVE_RACE_MOON_ENABLED ? ["moonlive@1"] : []),

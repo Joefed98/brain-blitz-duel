@@ -100,6 +100,8 @@ expect("balltrack", "logic", false);
 for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade", false);
 // Puck Rush (Dec 2026): a new Sports game, dealt in rooms.
 expect("puckrush", "arcade", false);
+// All-Rounder (2 Jan 2027): a new Sports game, practice only for now.
+expect("allrounder", "arcade", false);
 // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: practice only for now (catalogue.ts), so live games no deal picks.
 expect("fragile", "speed", false);
 expect("bringdown", "arcade", true);
@@ -130,8 +132,8 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
 // Swallow the Sun and Flail joined Retro (27 Dec 2026; pre-approved: follows from adding the games): 54 arcade, 117 active.
-if (ACTIVE_ARCADE_GAMES.length !== 46) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 46`); // Past Lives and Return to Sender, 27 Dec 2026: 52 → 54
-if (ACTIVE_PUZZLE_TYPES.length !== 109) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 109`); // the same two: 115 → 117
+if (ACTIVE_ARCADE_GAMES.length !== 47) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 47`); // Past Lives and Return to Sender, 27 Dec 2026: 52 → 54
+if (ACTIVE_PUZZLE_TYPES.length !== 110) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 110`); // the same two: 115 → 117
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

@@ -1,4 +1,83 @@
-# Swerve (`swerve`) on the arcade scoring standard — swerveRev 6
+# Swerve (`swerve`) on the arcade scoring standard — swerveRev 7
+
+## swerveRev 7, made readable and tuned again (2 Jan 2027)
+
+An independent review marked Swerve the weakest game on the Ranked roster, 5 out of 10: a player cannot see what they are doing. Joe: “Fix the reading
+first … then re-tune so that a master who plans the burn reaches 185 to 200 and a beginner sits around 60 to 100, with the race rule unchanged.” The
+courses, the controls, the clock, the hits and the scoring are swerveRev 6's. What is drawn is new, and so are the numbers the ship flies to. Deal pin
+`swervePreSight` deals swerveRev 6. Its rounds replay, score and look as before (`swerve-sight-legacy-check`: 120 runs recorded before this was written).
+
+**What can be read** (`src/lib/arcade/swerveRace.sight.ts`, drawn by `swerveRace.renderer.ts` and `swerverace3d.ts`; it reads the sim and never writes to it).
+
+- **The flight path**, a blue line with a ring on its end: where the ship will be over the next 1.6 s with the thumbs as they are. It is the sim itself
+  run on, not a drawing of it. Where it runs into rock it turns red with a cross on the end.
+- **The turn being bought**, a gold line: adrift, and with the nose far enough off for a burn, the sim run on with the engine pressed now. Between it and
+  the blue line the turn is filled in. It is red if that burn would end in rock.
+- **The nose** is a short white needle on the ship. It says where the ship points and nothing about where it goes.
+- **Rock in the way** of the lines, the next gap or the ship is thinned to a tenth, rim kept, over about a quarter of a second. Rock the ship is going
+  to hit never is: it turns red.
+- **The next gap** has the sim's own slot drawn round it from 190 m, with a sign for the move it takes. It lights up when the path runs through it, and
+  is brightest when a flick now takes it.
+- **A hit**: the rock that was hit stays red and the edges of the picture with it for as long as the ship is held, and a ring round the ship counts the hold down.
+- **The controls** are two different things: a round stick that says Nose, with a small ship turning in it, and a square engine button that says Engine,
+  with a flame that lights and the boost filling its edge. One word stands over the button for the one move that matters now: Roll or Flip at a gap,
+  Burn when the gold line is clear, Boost when it is ready.
+
+**What the ship flies to** (`SVR_FLY_7`; everything else is `SVR_FLY`'s).
+
+| | swerveRev 6 | swerveRev 7 |
+| --- | --: | --: |
+| Engine's top speed, Easy / Normal / Hard / Expert | 45 / 53 / 58 / 65 m/s | 25 / 34 / 39 / 44 m/s |
+| A flip close to rock | 24 m/s | 56 m/s |
+| A roll close to rock | 15 m/s | 17 m/s |
+| How close counts for both | 2.8 m | 3.3 m |
+| The boost, over the engine's top speed | 30 m/s, 2.8 s | 60 m/s, 3.6 s |
+| A burn | costs about 5% a radian | gives about 11% a radian |
+| Pulling up to speed | 92 ticks | 120 ticks |
+| Sliding sideways on the engine | | costs about twice as much |
+
+Holding the engine down got a beginner three quarters of the way on swerveRev 6. Now the engine alone is slower and the clock has to be met with what is
+earned: the burn, the flip and the boost.
+
+**The proved best run.** 120 courses a level (`src/lib/duel/swerveDealV7.server.ts`, `bun scripts/swerve-race-deal.ts`), each with a stored run that
+finishes with 12 s or more to spare and scores exactly 200, unflagged, through the server's replay (51.2 to 77.8 s on Easy, 54.3 to 77.6 s on Normal, 57.0 to 77.8 s on Hard, 56.5 to 78.0 s on Expert). The search looks less
+far and wide than on swerveRev 6 (24 flights kept at a time, not 56): at 56 it flies with no mistake at all, about 11 s quicker
+on Normal (8 courses), and the 50 for time was out of a person's reach. A player who beats the proved run has all 50.
+
+**Computer players**, 20 dealt courses a level, scored as a room would (`bun scripts/swerve-race/players.ts 20`). The master and the good player keep a
+little more room from rock than swerveRev 6's did (2.5 and 2.2 m from the ship's middle, 1.6 and 1.9 before), as a person who can see the line would. The beginner is the same.
+Given swerveRev 6's room the master on Normal scored 187 where this one scored 194 (8 courses).
+
+| Level | Player | Score, mean (range) | Home | Time, mean (quickest to slowest) | To spare | Way flown | Hits | Burns | Rolls | Flips | Boosts |
+| --- | --- | --: | --: | --- | --: | --: | --: | --: | --: | --: | --: |
+| Easy | master | **183** (145 to 200) | 19/20 | 71.3 s (56.0 to 89.8) | 18.7 s | 100% | 2.5 | 27.1 | 11.7 | 7.9 | 8.5 |
+| Easy | good | **159** (114 to 200) | 13/20 | 80.6 s (72.5 to 88.5) | 9.4 s | 98% | 4.0 | 24.5 | 9.8 | 9.7 | 6.4 |
+| Easy | beginner | **80** (69 to 97) | 0/20 | – | – | 54% | 7.6 | 9.6 | 11.7 | 0.0 | 3.1 |
+| Normal | master | **187** (166 to 200) | 20/20 | 72.9 s (57.4 to 82.0) | 17.1 s | 100% | 3.2 | 28.8 | 13.5 | 9.2 | 10.2 |
+| Normal | good | **151** (125 to 182) | 8/20 | 81.7 s (70.4 to 89.9) | 8.3 s | 97% | 4.8 | 27.1 | 12.1 | 11.6 | 8.0 |
+| Normal | beginner | **83** (69 to 102) | 0/20 | – | – | 56% | 9.6 | 8.9 | 12.4 | 0.0 | 4.0 |
+| Hard | master | **184** (142 to 200) | 19/20 | 74.0 s (56.8 to 82.5) | 16.0 s | 100% | 4.1 | 29.6 | 13.8 | 9.3 | 10.8 |
+| Hard | good | **152** (113 to 192) | 10/20 | 80.9 s (69.6 to 89.7) | 9.1 s | 96% | 5.0 | 27.0 | 12.6 | 10.2 | 8.1 |
+| Hard | beginner | **92** (70 to 108) | 0/20 | – | – | 62% | 10.6 | 10.6 | 12.8 | 0.0 | 4.8 |
+| Expert | master | **181** (158 to 200) | 20/20 | 75.8 s (61.6 to 86.0) | 14.2 s | 100% | 4.1 | 29.9 | 14.2 | 9.6 | 11.2 |
+| Expert | good | **147** (117 to 200) | 8/20 | 82.2 s (67.8 to 89.5) | 7.8 s | 94% | 6.0 | 25.7 | 12.1 | 10.8 | 8.3 |
+| Expert | beginner | **91** (71 to 108) | 0/20 | – | – | 61% | 11.9 | 10.3 | 15.5 | 0.0 | 5.4 |
+
+The time and the time to spare are of the runs that finished.
+
+**What each skill is worth.** The master on Normal with one skill taken away (`bun scripts/swerve-race/players.ts 10 normal
+master,master-burn,master-tricks,master-boost`).
+
+| The master on Normal, 10 courses | Score | Home | Whole course at that pace | Costs |
+| --- | --: | --: | --: | --: |
+| with everything | 190 | 10/10 | 72.3 s | |
+| never burns | 123 | 0/10 | 109.9 s | 37.6 s |
+| never rolls or flips | 133 | 1/10 | 102.0 s | 29.7 s |
+| never boosts | 156 | 7/10 | 88.7 s | 16.4 s |
+
+Check: `swerve-sight-check` (the line is where the ship really goes, to the centimetre; looking changes nothing; what is thinned and what is not; the gap;
+a hit; the controls' names; and all of swerve-race-check again on swerveRev 7, 200 on every dealt course included). `swerve-sight-legacy-check` keeps
+swerveRev 6.
 
 ## swerveRev 6, the space race (31 Dec 2026)
 

@@ -28,7 +28,6 @@ import {
   SKYLINE_LEVEL_CODE,
   SKYLINE_LEVEL_RULES,
   SKY15,
-  SKYLINE_PAIR_RULES,
   SKYLINE_V12_LEVEL_RULES, // Changed with Joe's approval, 27 Nov 2026 (D5's skylineRev 12: the dealt level rules)
   SKYLINE_PERFECT_TOL,
   SKYLINE_REV_LIVES,
@@ -52,6 +51,7 @@ import { roomSeed } from "./arcade-skill-bands/games";
 import { LEVELS_ACTION_LEGACY, type LegacyFixture } from "./levels-action-legacy-record";
 import { skylineOracle } from "./skyline-oracle";
 import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+import { throwLevelShown } from "../src/lib/arcade/skylineThrow";
 import { setDealPin } from "../src/lib/duel/dealEra";
 
 // The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
@@ -107,7 +107,7 @@ const deal = (n: number, level?: SkylineLevel) => {
     const settings = gameLevelSettings<Record<string, number>>("skyline", level)!;
     // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's skylineRev 12): the registry mirrors the dealt
     // SKYLINE_V12_LEVEL_RULES; skylineRev 11's SKYLINE_LEVEL_RULES is frozen with the sim.
-    ok(JSON.stringify(Object.entries(settings).sort()) === JSON.stringify(Object.entries(SKYLINE_PAIR_RULES[level]).sort()), `${level}: gameLevels.ts mirrors the sim's dealt SKYLINE_PAIR_RULES`);
+    ok(JSON.stringify(Object.entries(settings).sort()) === JSON.stringify(Object.entries(throwLevelShown(level)).sort()), `${level}: gameLevels.ts mirrors the sim's dealt THROW_RULES`); // Changed 1 Jan 2027 (routine consequence of skylineRev 16) (was SKYLINE_PAIR_RULES[level])
     const p = deal(3, level);
     const normalDeal = deal(3);
     ok(puzzleLevel(p) === level && p.type === "skyline" && p.skylineRev === SKYLINE_REV_FLOORS + 1, `${level}: the deal stamps level "${level}" on skylineRev 13`); // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)

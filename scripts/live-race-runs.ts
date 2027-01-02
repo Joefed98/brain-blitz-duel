@@ -10,7 +10,7 @@ import { encodeInputEvents, type ArcadeInputEvent } from "../src/lib/arcade/engi
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { raceTrack } from "../src/lib/live/games/race/field";
-import { RACES } from "../src/lib/live/games/race/races";
+import { NEWEST, raceRunsFile } from "./live-race-kit";
 import { simRandom } from "./live-field-sim";
 
 export type Recorder = (puzzle: never, i: number) => Promise<ArcadeInputEvent[] | null> | ArcadeInputEvent[] | null;
@@ -34,7 +34,7 @@ export const RECORDERS: Record<string, Recorder> = {
   swerve: async (p: { seed: number }, i) => {
     const { PLAYERS } = await import("./swerve-race/players");
     const { fly } = await import("./swerve-race/pilot");
-    return fly(p.seed, "normal", PLAYERS[i % 8 < 1 ? "master" : i % 8 < 6 ? "good" : "beginner"], i + 1).events as ArcadeInputEvent[];
+    return fly(p.seed, "normal", PLAYERS[i % 8 < 4 ? "master" : i % 8 < 7 ? "good" : "beginner"], i + 1).events as ArcadeInputEvent[];
   },
   slipstream: async (p: { seed: number }, i) => {
     const { slipstreamBotEvents } = await import("./slipstream-bots");
@@ -70,7 +70,7 @@ export const RECORDERS: Record<string, Recorder> = {
 if (import.meta.main) {
   const names = process.argv.slice(2);
   mkdirSync("scripts/fixtures/live-races", { recursive: true });
-  for (const solo of RACES.filter((r) => !names.length || names.includes(r.type))) {
+  for (const solo of NEWEST.filter((r) => !names.length || names.includes(r.type))) {
     const puzzle = generatePuzzle(solo.type, { level: "normal" } as never);
     const dealt = solo.deal(puzzle);
     if (!dealt) throw new Error(`${solo.type}: this stamp can't be raced`);
@@ -87,6 +87,6 @@ if (import.meta.main) {
       console.log(`${solo.type} ${i}: ${lane.home ? `${(lane.home / 1000).toFixed(3)} s` : `${Math.floor((100 * track.reach(lane)) / track.course.length)} %`}, ${events.length} inputs, splits ${lane.splits.join()} (${Math.round(performance.now() - from)} ms)`);
     }
     runs.sort((a, b) => (a.home || Infinity) - (b.home || Infinity) || b.far - a.far);
-    writeFileSync(`scripts/fixtures/live-races/${solo.type}.json`, `${JSON.stringify({ type: solo.type, rev: solo.rev, puzzle, runs: runs.map((r) => r.log) })}\n`);
+    writeFileSync(raceRunsFile(solo), `${JSON.stringify({ type: solo.type, rev: solo.rev, puzzle, runs: runs.map((r) => r.log) })}\n`);
   }
 }

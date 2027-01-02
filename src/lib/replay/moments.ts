@@ -181,7 +181,7 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("flail", "boss-down", 90, "The last wave cleared", "finish"),
   // Outpost (Dec 2026)
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),
-  fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more"),
+  fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more, or a wave sent early and held clean"),
   fx("outpost", 2, "final", "outpost-held", 90, "Outpost held", "finish"),
   // Reactor (Dec 2026): REACTOR_FX in reactor.renderer.ts.
   fx("reactor", 0, "streak", "clean-sequence", 40, "A clean sequence"),
@@ -216,6 +216,9 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("hitme", "lane-cleared", 25, "A 21 that shot down a ship"),
   own("hitme", "two-card-21", 50, "A two-card 21: all four guns"),
   own("hitme", "sky-clear", 90, "Every ship dealt with", "finish"),
+  own("allrounder", "big-mark", 25, "An event worth 30 or more"),
+  own("allrounder", "full-marks", 60, "An event worth its whole 40"),
+  own("allrounder", "five-marks", 90, "A mark in all five events", "finish"),
   own("divide", "beacon-claimed", 40, "A gold beacon claimed"),
   own("divide", "spark-caged", 35, "A spark caged"),
   own("divide", "line-near", 20, "Home ahead of the fire", "near-miss"),
@@ -400,6 +403,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("swing", 13, "perfect", "star14", 30, "Star on a tighter swing (swingRev 14)"),
   fx("swing", 14, "pop", "clear14", 10, "Section cleared (swingRev 14)"),
   fx("swing", 15, "final", "course14", 95, "Course cleared (swingRev 14)", "finish"),
+  // swingRev 24 (2 Jan 2027, the race through the forest): fire on its rounds only.
+  fx("swing", 16, "streak", "wheel-throw", 45, "Thrown on by a wheel"),
+  fx("swing", 17, "pop", "trunk-kick", 30, "A kick off a trunk"),
+  fx("swing", 18, "pop", "high-vine", 15, "A high vine"),
+  fx("swing", 19, "final", "flag", 95, "Over the line", "finish"),
   // Scrumper
   fx("snip", 0, "pop", "leaf", 15, "Leaf taken"),
   fx("snip", 1, "clear", "level", 35, "Apple fed"),
@@ -614,6 +622,12 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
         { row: row("lane-cleared"), count: (s) => s.goals, label: () => "TWENTY-ONE!" },
         { row: row("two-card-21"), count: (s) => s.naturals, label: () => "ALL FOUR GUNS!" },
         { row: row("sky-clear"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TABLE CLEAR!" },
+      ];
+    case "allrounder":
+      return [
+        { row: row("big-mark"), count: (s) => s.pts.filter((v: number) => v >= 30).length, label: () => "BIG MARK!" },
+        { row: row("full-marks"), count: (s) => s.pts.filter((v: number) => v >= 40).length, label: () => "ALL 40!" },
+        { row: row("five-marks"), count: (s) => (s.ended === 1 && s.best.every((v: number) => v >= 0) ? 1 : 0), label: () => "FIVE FOR FIVE!" },
       ];
     case "divide":
       return [

@@ -110,7 +110,7 @@ export const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
   "hoverlive@1": race("First over the line.", "Hold a side", "for its engine, both to climb. Skip off the glowing ledges and roll for speed.", 93),
   "downhilllive@1": race("First down the mountain.", "Drag to lean,", "flick down to push, hold down to tuck. Every gate missed costs two seconds.", 90),
   "vertigolive@1": race("First to the end of the road.", "Slide to steer,", "tap to hop, swipe in the air to spin.", 90),
-  "swervelive@1": race("First through the course.", "Left thumb points the nose.", "Hold your right for the engine, lift it to drift.", 90),
+  "swervelive@2": race("First through the course.", "Left thumb points the nose.", "Hold your right for the engine, lift it to drift.", 90),
   "slipstreamlive@1": race("First over the line after three laps.", "Hold low to sprint,", "swipe to change lane. Tuck in behind the computer’s riders to rest.", 75),
   "apexlive@1": race("First home after two laps.", "Go when the lights go out.", "Push up to drive, drag to steer.", 96),
   "moonlive@1": race("First to the summit.", "Tap to leap.", "Tap mid-air to flip higher.", 60),

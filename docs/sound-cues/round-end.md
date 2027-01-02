@@ -201,6 +201,9 @@ Joe's round 2 picks, with the takes he asked for on 25 Dec. The box's own hook (
 | `hitme.finish.win` | Hit Me: its win finish begins | silent until recorded | 3 s |
 | `hitme.finish.loss` | Hit Me: its loss finish begins | silent until recorded | 3 s |
 | `hitme.box` | Hit Me: its performance box arrives | silent until recorded | 0.6 s |
+| `allrounder.finish.win` | All-Rounder: its win finish begins | silent until recorded | 3 s |
+| `allrounder.finish.loss` | All-Rounder: its loss finish begins | silent until recorded | 3 s |
+| `allrounder.box` | All-Rounder: its performance box arrives | silent until recorded | 0.6 s |
 | `downhill.finish.win` | Downhill: its win finish begins | its own file | 2.4 s |
 | `downhill.sting.win` | Downhill: its win finish sound dies away, before the box | the Sports win sting, take 1 | 1.3 s |
 | `downhill.finish.loss` | Downhill: its loss finish begins | its own file | 1.1 s |

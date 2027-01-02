@@ -26,6 +26,7 @@ import { chargebankGameOf } from "../src/lib/arcade/chargebank2";
 import { circuitGameFor } from "../src/lib/arcade/circuit";
 import { divideGameFor } from "../src/lib/arcade/divide";
 import { hitmeGameFor } from "../src/lib/arcade/hitme";
+import { rounderGameFor } from "../src/lib/arcade/allrounder";
 import { oneboltGameFor } from "../src/lib/arcade/onebolt";
 import { downhillGameFor } from "../src/lib/arcade/downhill";
 import { dualGame } from "../src/lib/arcade/dual";
@@ -112,6 +113,7 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   divide: (p) => divideGameFor(levelOfPuzzle(p), num(p, "divideRev")),
   onebolt: (p) => oneboltGameFor(levelOfPuzzle(p), num(p, "boltRev")),
   hitme: (p) => hitmeGameFor(levelOfPuzzle(p), num(p, "hitRev")),
+  allrounder: (p) => rounderGameFor(levelOfPuzzle(p)),
   downhill: (p) => downhillGameFor(levelOfPuzzle(p), num(p, "downhillRev"), (p as unknown as { parAt?: number[] }).parAt),
   dual: () => dualGame,
   goldrush: (p) => goldrush2GameFor(levelOfPuzzle(p), num(p, "goldrushRev") as 2 | 3),

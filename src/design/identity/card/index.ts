@@ -1,4 +1,4 @@
-export { BAND_H, FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc, StepCard, ConstellationMarks, type CardPlayer } from "./PlayerCards";
+export { BAND_H, FullCard, MiniPlayerCard, PlayerBand, PlayerChip, PlayerDisc, StepCard, WideCard, ConstellationMarks, type CardPlayer } from "./PlayerCards";
 export { CardInBox } from "./CardInBox";
 export { LIGHT_PASS_FRAMES, OpenedCard, PlayerCardSheet, PlayerPlate } from "./PlayerPlate";
 export { LIFT, paintCard, paintStep, refSize, type PaintBox, type PaintedCard, type PaintOptions } from "./paintCard";

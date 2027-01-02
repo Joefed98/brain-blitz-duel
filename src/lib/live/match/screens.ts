@@ -83,7 +83,7 @@ export const RACE_TYPES: Readonly<Record<string, PuzzleType>> = {
   "hoverlive@1": "hover",
   "downhilllive@1": "downhill",
   "vertigolive@1": "vertigo",
-  "swervelive@1": "swerve",
+  "swervelive@2": "swerve",
   "slipstreamlive@1": "slipstream",
   "apexlive@1": "racing",
   "moonlive@1": "ricochet",

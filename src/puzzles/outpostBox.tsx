@@ -1,6 +1,6 @@
 /**
  * Outpost's performance box (December 2026; signed: finishes/strategy/outpost/performance-box, v3): an army field radio.
- * Its screen shows the score, four lamps the early waves held, three gauges what each part came to, and the closing line
+ * Its screen shows the score, four lamps the waves sent early, three gauges what each part came to, and the closing line
  * sits over its one button. The same radio for a win and a loss (the lamps and the screen's colour say which). Every
  * figure comes from the shared hook.
  */
@@ -10,8 +10,11 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 
 import "./outpostBox.css";
 
-/** The stored parts, top to bottom, and the radio's own short names for them (the signed picture's). */
-export const OUTPOST_BOX_PARTS = ["Enemies destroyed", "Hearts kept", "Early waves defended"] as const;
+/** The stored parts, top to bottom (outpostRev 3; the last is the lamps). An older stamp's round shows its own three. */
+export const OUTPOST_BOX_PARTS = ["Base health", "Enemies stopped", "Coins left", "Sent early"] as const;
+/** The part the lamps burn for: outpostRev 3's, and the signed picture's three-part round's. */
+const LAMP_PARTS: readonly string[] = [OUTPOST_BOX_PARTS[3], "Early waves defended"];
+/** The radio's own short names for the older parts (the signed picture's). */
 const NAMES: Readonly<Record<string, string>> = { "Hearts kept": "Core health", "Early waves defended": "Early waves held" };
 const TICKS = 26, LAMPS = 4;
 /** The carry strap's line. */
@@ -33,9 +36,11 @@ export function OutpostBox() {
   // The stored part's own words, whole without its label beside it.
   const line = box.line.replace("% of them", "% of enemies destroyed");
   const id = `radio${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const early = box.parts.find((p) => p.name === OUTPOST_BOX_PARTS[2]);
+  const early = box.parts.find((p) => LAMP_PARTS.includes(p.name));
+  // Three gauges: outpostRev 3's first three, or an older round's three with its early waves among them.
+  const gauges = box.parts.filter((p) => p.name !== OUTPOST_BOX_PARTS[3]).slice(0, 3);
   const held = box.outcome.result === "win";
-  // The lamps burn while the core stands: one for each early wave held.
+  // The lamps burn while the base stands: one for each quarter of the early part.
   const lamps = held ? Math.round(((early?.value ?? 0) / (early?.max || 1)) * LAMPS) : 0;
   const score = box.score.text, figure = /^\d{1,3}$/.test(score);
   const screw = (x: number, y: number) => <g key={`${x}${y}`} transform={`translate(${x} ${y})`}><circle r="5.3" fill="#3A1606" /><circle r="4.7" fill={`url(#${id}-screw)`} /><path d="M-3 2.2L3 -2.6" stroke="#3A1606" strokeWidth="1.7" /></g>;
@@ -170,7 +175,7 @@ export function OutpostBox() {
               </g>
             );
           })}
-          {box.parts.slice(0, 3).map((part, k) => {
+          {gauges.map((part, k) => {
             const y = 207.6 + k * 43, lit = Math.round(((part.value ?? 0) / (part.max || 1)) * TICKS);
             const plate = (d: number) => `M${39 + d * 0.6} ${y + d}H${230 - d * 0.6}L${235 - d} ${y + 5 + d * 0.6}V${y + 35 - d * 0.6}L${230 - d * 0.6} ${y + 40 - d}H${39 + d * 0.6}L${34 + d} ${y + 35 - d * 0.6}V${y + 5 + d * 0.6}Z`;
             return (

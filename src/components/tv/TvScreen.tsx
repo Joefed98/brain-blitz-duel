@@ -46,6 +46,7 @@ import {
   type TvBoardKind,
 } from "@/lib/tv/tvLayout";
 
+import { TvDraft, tvDraftHead } from "./TvDraft";
 import { TvIntroStill } from "./TvIntroStill";
 import { TvJoinQr } from "./TvJoinQr";
 import { useTvSound } from "./useTvSound";
@@ -139,7 +140,7 @@ export function TvScreen({
           const m = tvMomentOf(l.view);
           const usual = (
             <>
-              {m === "prepare" ? (
+              {m === "prepare" || (l.view.draft && "duel" in l.view.draft) ? (
                 onSoundOn && !soundOn ? <div className="tv-sound-float">{sound}</div> : null
               ) : (
                 <Header view={l.view} moment={m} nowMs={nowMs} lost={lost} extra={onSoundOn && !soundOn ? sound : null} />
@@ -262,7 +263,8 @@ function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: Tv
       : view.status === "finished"
         ? "All rounds played"
         : "Lobby";
-  const left =
+  const draft = tvDraftHead(view, nowMs);
+  const left = draft ? draft.leftMs :
     moment === "live" && view.timeLimitMs !== null && view.phaseStartedAtMs !== null
       ? Math.max(0, view.timeLimitMs - (nowMs - view.phaseStartedAtMs))
       : moment === "intro" && view.phaseStartedAtMs !== null
@@ -282,7 +284,7 @@ function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: Tv
             </span>
           ) : (
             <span data-tv-context className="tv-context">
-              {context}
+              {draft ? draft.context : context}
             </span>
           )}
           {!lost && playing && (view.phase === "puzzle" || view.phase === "reveal") ? (
@@ -292,7 +294,7 @@ function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: Tv
         <h1 className="tv-title">{titleOf(view, moment)}</h1>
       </div>
       {left !== null ? (
-        <p data-tv-clock={moment} className="tv-clock" data-soft={moment === "intro" ? "" : undefined} aria-label={moment === "intro" ? "Starts in" : "Time left"}>
+        <p data-tv-clock={moment} className="tv-clock" data-soft={moment === "intro" || moment === "draft" ? "" : undefined} aria-label={moment === "intro" ? "Starts in" : "Time left"}>
           {Math.floor(Math.ceil(left / 1000) / 60)}:{String(Math.ceil(left / 1000) % 60).padStart(2, "0")}
         </p>
       ) : null}
@@ -312,6 +314,7 @@ function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: Tv
 function titleOf(view: TvView, moment: TvMoment): string {
   if (moment === "lobby") return "Waiting for the host to start";
   if (moment === "prepare") return "Prepare to Duel";
+  if (moment === "draft") return tvDraftHead(view, 0)?.title ?? "The draft";
   // The round title says its round large in the middle, and "Round 1 of 5" is the line above (rooms audit F20).
   if (moment === "title") return "Get ready";
   if (moment === "intro") return view.game ? view.game.name : "Get ready";
@@ -347,7 +350,7 @@ function Backdrop({ view, moment, looks }: { view: TvView; moment: TvMoment; loo
         ? 0.8
         : moment === "lobby"
           ? 0.2
-          : moment === "title"
+          : moment === "title" || moment === "draft"
             ? 0.5
             : moment === "intro"
               ? 0.35
@@ -399,7 +402,7 @@ function FullScreen({ view, moment, player, looks }: DrawProps) {
 
 /* ------------------------------------------------------------------ the stage's moments */
 
-function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScores, liveRisks }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
+function Moment({ view, moment, nowMs, now, player, looks, landAt, loadReplay, liveScores, liveRisks }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
   if (moment === "lobby")
     return (
       <section data-tv-moment="lobby" className="tv-moment tv-lobby">
@@ -415,6 +418,7 @@ function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScor
         <TvJoinQr roomCode={view.roomCode} size={TV_QR_PX} />
       </section>
     );
+  if (moment === "draft") return <TvDraft view={view} nowMs={nowMs} player={player} looks={looks} />;
   if (moment === "prepare") return <section data-tv-moment="prepare" className="tv-moment" aria-label="Prepare to Duel" />;
   if (moment === "title") return <RoundTitleMoment view={view} />;
   if (moment === "intro") return <IntroMoment view={view} />;

@@ -10,7 +10,7 @@ import { num, oneOf, record, text, uuid } from "@/lib/validate";
 
 import type { Stakes } from "./stakes.server";
 import { RATED_CHOICES_ON, RATED_FORMATS_ON } from "@/config/matchmakingConfig";
-import type { HeadToHead, RatedRoomInfo, OpponentScore, OpponentGhost, QueuePoll, RatedMatchView, RatedStatus, RematchOutcome, JoinOutcome, PublicSettleOutcome } from "./rated.server";
+import type { HeadToHead, RatedRoomInfo, OpponentScore, OpponentGhost, OpponentRun, QueuePoll, RatedMatchView, RatedStatus, RematchOutcome, JoinOutcome, PublicSettleOutcome } from "./rated.server";
 
 async function setup(userId: string, poll: boolean) {
   const { adminDb } = await import("@/lib/data/db.server");
@@ -52,15 +52,16 @@ export const ratedStatusFn = createServerFn({ method: "POST" })
 
 export const ratedQueueJoinFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { format: string; choice: string }) => {
+  .inputValidator((input: { format: string; choice: string; accepts?: boolean }) => {
     const body = record(input);
+    // `accepts`: this phone knows Accept and Decline (docs/rated/accept.md). Anything but true is a phone that doesn't.
     // Any short string: joinQueue answers an unknown format or choice with its own refusal.
-    return { format: text(body["format"], 16, "format"), choice: text(body["choice"], 32, "choice") };
+    return { format: text(body["format"], 16, "format"), choice: text(body["choice"], 32, "choice"), accepts: body["accepts"] === true };
   })
   .handler(async ({ data, context }): Promise<JoinOutcome> => {
     const { client, rated } = await setup(context.userId, false);
     // A guest never sends a name: rated play seats them under their generated energy name (guestName.server.ts).
-    return rated.joinQueue(client, context.userId, { format: data.format, choice: data.choice }, Date.now());
+    return rated.joinQueue(client, context.userId, { format: data.format, choice: data.choice }, Date.now(), undefined, { accepts: data.accepts });
   });
 
 export const ratedQueuePollFn = createServerFn({ method: "POST" })
@@ -102,16 +103,18 @@ export const ratedOpponentScoreFn = createServerFn({ method: "POST" })
 
 /**
  * A recorded run's ghost for the current game (stage 3 PR 4, rated.server.ts's opponentGhost): only in a match against a
- * recorded run, only while the game plays, never in the match's last game and never into the hidden final 20 %.
+ * recorded run, only while the game plays, never in the match's last game and never into the hidden final 20 %. `whole`: a
+ * ranked race's run in one piece, from the round's title on (the same two limits).
  */
 export const ratedGhostFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { matchId: string }) => ({ matchId: idText(record(input)["matchId"], "matchId") }))
-  .handler(async ({ data, context }): Promise<OpponentGhost | null | { busy: true }> => {
+  .inputValidator((input: { matchId: string; whole?: boolean }) => ({ matchId: idText(record(input)["matchId"], "matchId"), whole: record(input)["whole"] === true }))
+  .handler(async ({ data, context }): Promise<OpponentGhost | OpponentRun | null | { busy: true }> => {
     const id = idOf(data.matchId);
     if (!id) return null;
     const { client, allowed, rated } = await setup(context.userId, true);
     if (!allowed) return { busy: true };
+    if (data.whole) return rated.opponentRun(client, context.userId, id);
     return rated.opponentGhost(client, context.userId, id, Date.now());
   });
 

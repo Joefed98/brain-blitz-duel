@@ -203,7 +203,8 @@ export const SHARDS: Record<string, string[]> = {
   // the new checks every build session adds.
   // event-ticker-room-check (25 Dec 2026: every live game in a room of 16, the event ticker covering nothing and no board smaller) in
   // sixths (~80 s each) and event-ticker-frames-check (its frame times, a game a part, ~60 s each), each with a dev server.
-  play21: ["help-scroll-check.tsx", "moments-intro-check.ts", "event-ticker-room-check.ts@1/6", "event-ticker-room-check.ts@2/6", "event-ticker-room-check.ts@3/6", "event-ticker-room-check.ts@4/6", "event-ticker-room-check.ts@5/6", "event-ticker-room-check.ts@6/6", "event-ticker-frames-check.ts@1/3", "event-ticker-frames-check.ts@2/3", "event-ticker-frames-check.ts@3/3"],
+  // first-play-goal-check (2 Jan 2027: the goal before the clock, in Practice and a room, Chromium on the safe-area harness, ~90 s).
+  play21: ["help-scroll-check.tsx", "first-play-goal-check.ts", "moments-intro-check.ts", "event-ticker-room-check.ts@1/6", "event-ticker-room-check.ts@2/6", "event-ticker-room-check.ts@3/6", "event-ticker-room-check.ts@4/6", "event-ticker-room-check.ts@5/6", "event-ticker-room-check.ts@6/6", "event-ticker-frames-check.ts@1/3", "event-ticker-frames-check.ts@2/3", "event-ticker-frames-check.ts@3/3"],
   play26: [
     "games-back-check.ts",
     "home-join-double-tap-check.ts",
@@ -232,6 +233,8 @@ export const SHARDS: Record<string, string[]> = {
     "live-blockzone-screen-check.ts@1/3", "live-blockzone-screen-check.ts@2/3", "live-blockzone-screen-check.ts@3/3", "live-blockzone-tv-check.ts",
     // The Storm live the same way (2 Jan 2027), in thirds.
     "live-storm-screen-check.ts@1/3", "live-storm-screen-check.ts@2/3", "live-storm-screen-check.ts@3/3",
+    // The ranked 1v1's score bar with every ranked game, in quarters (~60-90 s each), and its race ghost in the room (~80 s), 2 Jan 2027.
+    "duel-bar-room-check.ts@1/4", "duel-bar-room-check.ts@2/4", "duel-bar-room-check.ts@3/4", "duel-bar-room-check.ts@4/4", "ranked-ghost-room-check.ts",
     // And the last of the live races' screens.
     "live-race-screen-check.ts@5/7", "live-race-screen-check.ts@6/7", "live-race-screen-check.ts@7/7"],
   // The longest single check (244 answer reveals, ~20 min on 2 cores), on its own dev server: on the bundled page Sprint's
@@ -270,6 +273,9 @@ export const SHARDS: Record<string, string[]> = {
   // arcade-self-replay-check's entries are split into parts on separate jobs.
   // ~282 s of checks on run 38608375501's times.
   a: [
+    "grappler-race-check.ts@1/4", // Grappler's race through the forest (2 Jan 2027)
+    // Swerve's swerveRev 7 (2 Jan 2027): every dealt course proved at 200 and looked at, ~4 min whole, in quarters.
+    "swerve-sight-check.ts@1/4",
     // rated-play-check (rated audit, 24 Dec 2026, ~25-45 s a part): rated matches by scripted players, every live game graded
     // in a rated room, leaving, recorded runs and the screens' numbers, on a local PostgreSQL. Its parts are in a to d.
     "rated-play-check.ts@1/4",
@@ -343,6 +349,8 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   b: [
+    "grappler-race-check.ts@2/4", // Grappler's race through the forest (2 Jan 2027)
+    "swerve-sight-check.ts@2/4",
     "rated-play-check.ts@2/4",
     "ranked-fairness-check.ts@2/2",
     // rated-broken-log-check (25 Dec 2026, ~40 s, PostgreSQL): a broken game log can't stop the other player's rating.
@@ -435,6 +443,8 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   c: [
+    "grappler-race-check.ts@3/4", // Grappler's race through the forest (2 Jan 2027)
+    "swerve-sight-check.ts@3/4",
     "rated-play-check.ts@3/4",
     "rated-honest-log-check.ts@2/3",
     // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
@@ -516,6 +526,8 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   d: [
+    "grappler-race-check.ts@4/4", // Grappler's race through the forest (2 Jan 2027)
+    "swerve-sight-check.ts@4/4",
     "rated-play-check.ts@4/4",
     "rated-honest-log-check.ts@3/3",
     // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
@@ -630,6 +642,8 @@ export const SHARDS: Record<string, string[]> = {
     "arcade-early-check.ts",
     // room-veto-check (stage 9 PR 2, ~20 s): the veto flow through the real server functions on a local PostgreSQL.
     "room-veto-check.ts",
+    // room-draft-flow-check (bans and picks, ~20 s): the same harness, rooms of 2, 5 and 16.
+    "room-draft-flow-check.ts",
     // pattern-demos-check (15 Nov 2026, ~5 s): the Pattern overhaul's intro demos (scripts/fixtures/pattern-demos.json),
     // the real example deal, grade and save functions and the save script on a local PostgreSQL, beside the SQL checks.
     "pattern-demos-check.ts",

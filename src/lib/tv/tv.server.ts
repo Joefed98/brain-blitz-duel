@@ -27,6 +27,8 @@ import { dbError, isMissingRelation, orThrow } from "@/lib/duel/dbError";
 import { withPresence } from "@/lib/duel/presence.server";
 import { countingToMs, leadChange, type LeadChange, paceShiftMs, prepareMs, revealPhaseMs, standingsPhaseMs, titleMs } from "@/lib/duel/momentTimings";
 import { INTRO_MS, NEXT_ROUND_AUTO_MS } from "@/lib/duel/types";
+import { draftRevealMs, draftStateOf, draftTurnMs } from "@/lib/duel/roomFormats/draft";
+import { GROUP_CLOSE_AFTER_MS, groupDraftOf, groupLineupMs, groupOutMs, groupWindowMs } from "@/lib/duel/roomFormats/groupDraft";
 import { winnerRevealMsFor } from "@/lib/duel/winnerScene";
 import { standings } from "@/lib/duel/scoring";
 import { scoringModeFor } from "@/lib/duel/roomScoring.server";
@@ -283,6 +285,25 @@ export function tvRoundScores(
   });
 }
 
+/** The room's bans and picks while they're on screen (roomDraftConfig.ts); null in every other phase and for the draft before them. */
+function tvDraft(room: Pick<DuelRow, "phase" | "format_state">): NonNullable<TvView["draft"]> | null {
+  if (room.phase !== "draft" && room.phase !== "draft_reveal") return null;
+  const group = groupDraftOf(room.format_state);
+  if (group) return { group };
+  const duel = draftStateOf(room.format_state);
+  return duel?.rev === 2 ? { duel } : null;
+}
+
+/** How long the draft's step now lasts when nobody hurries it, ms; null when there's no draft up. */
+function tvDraftMs(room: Pick<DuelRow, "phase" | "format_state">): number | null {
+  const draft = tvDraft(room);
+  if (!draft) return null;
+  if ("duel" in draft) return room.phase === "draft" ? draftTurnMs(draft.duel) + GROUP_CLOSE_AFTER_MS : draftRevealMs(draft.duel);
+  const { group } = draft;
+  if (group.step === "done") return groupLineupMs(group.lineup?.length ?? 0);
+  return group.step === "out" ? groupOutMs(group) : groupWindowMs(group.step) + GROUP_CLOSE_AFTER_MS;
+}
+
 /**
  * When the room's current phase is due to move on by its own timer, server ms (the rooms audit's F2, Dec 2026): the TV
  * asks for the room again then, as well as every TV_POLL_MS, so a timed hand-over reaches it within one request rather than
@@ -290,7 +311,7 @@ export function tvRoundScores(
  * or Continue) is caught by the next poll. Null outside the timed phases (the lobby, the room formats' own screens).
  */
 export function tvPhaseDueAtMs(
-  room: Pick<DuelRow, "status" | "phase" | "phase_started_at" | "current_round" | "round_count" | "selected_categories">,
+  room: Pick<DuelRow, "status" | "phase" | "phase_started_at" | "current_round" | "round_count" | "selected_categories"> & Partial<Pick<DuelRow, "format_state">>,
   puzzle: PuzzleData | undefined,
   winnerMs: () => number,
   /** The lead change before these standings, if any (momentTimings.ts). */
@@ -320,7 +341,7 @@ export function tvPhaseDueAtMs(
                   ? standingsPhaseMs(lead())
                   : room.phase === "winner_reveal"
                     ? winnerMs()
-                    : null;
+                    : tvDraftMs({ phase: room.phase, format_state: room.format_state });
   return length === null ? null : start + length + paceShiftMs(room, room.phase, puzzle);
 }
 
@@ -362,6 +383,7 @@ export function buildTvView(
   const lastShown = lastScoresShown(room, match);
   const versus = tvVersus(room, match);
   const race = tvRace(room, match);
+  const draft = playing ? tvDraft(room) : null;
   const roundOpen = round >= 1 && (lastShown || replayRoundClosed(room, round));
   return {
     ok: true,
@@ -421,6 +443,7 @@ export function buildTvView(
     live: match ? null : tvLiveRound(room),
     ...(versus ? { versus } : {}),
     ...(race ? { race } : {}),
+    ...(draft ? { draft } : {}),
   };
 }
 

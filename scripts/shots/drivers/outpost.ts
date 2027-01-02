@@ -1,5 +1,5 @@
 /**
- * Outpost: the deal's own proved run (outpostRev 1: opOracleEvents; 2: outpost-crossing-deal.ts) played through the dev audit hook
+ * Outpost: the deal's own proved run (outpostRev 1: opOracleEvents; 2: outpost-crossing-deal.ts; 3: outpost-valleys-deal.ts) played through the dev audit hook
  * (ArcadeCanvasStage reads it). The mid-play frame: the proved run up to OUTPOST_SHOT_CUT (default tick 1500, wave 2 with
  * the first towers up), shot OUTPOST_SHOT_WAIT ms in (default 25 s); the solve: the whole run, so every wave is held, the
  * finish plays and the run is sent to be graded. The "full" reveal swaps in the same run.
@@ -14,11 +14,15 @@ import { opTapCentres } from "../../../src/lib/arcade/outpost.renderer";
 import { decodeInputEvents, encodeInputEvents } from "../../../src/lib/arcade/engine";
 import { crossingRunString, OUTPOST_CROSSING_BANK } from "../../outpost-crossing-deal";
 import { outpostOracleRun } from "../../outpost-oracle";
+import { vyLevelOf } from "../../../src/lib/duel/outpostValleys";
+import { OUTPOST_VALLEYS_BANK, valleysRunString } from "../../outpost-valleys-deal";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** outpostRev 2: the player that proved the deal plays it again. */
 const crossing = (puzzle: any) => decodeInputEvents(OUTPOST_CROSSING_BANK.solve(Number(puzzle.seed), opLevelOf(puzzle.level)) ?? encodeInputEvents([]));
-const eventsOf = (puzzle: any) => (puzzle.outpostRev === 2 ? crossing(puzzle) : opOracleEvents(Number(puzzle.seed), opLevelOf(puzzle.level))).map((e) => ({ ...e, d: e.d ?? 0 }));
+/** outpostRev 3: the same, its deal's proving player. */
+const valleys = (puzzle: any) => decodeInputEvents(OUTPOST_VALLEYS_BANK.solve(Number(puzzle.seed), vyLevelOf(puzzle.level)) ?? encodeInputEvents([]));
+const eventsOf = (puzzle: any) => (puzzle.outpostRev === 3 ? valleys(puzzle) : puzzle.outpostRev === 2 ? crossing(puzzle) : opOracleEvents(Number(puzzle.seed), opLevelOf(puzzle.level))).map((e) => ({ ...e, d: e.d ?? 0 }));
 
 export const outpostDriver: Driver = {
   board: `${STAGE} canvas`,
@@ -55,5 +59,5 @@ export const outpostDriver: Driver = {
     await page.waitForRequest((r) => isPracticeGrade(r.url()), { timeout: 320_000 });
   },
   solveShotsMs: [150, 1200, 2400],
-  answer: (puzzle: any) => puzzle.outpostRev === 2 ? crossingRunString(Number(puzzle.seed), opLevelOf(puzzle.level), crossing(puzzle)) : outpostOracleRun(Number(puzzle.seed), opLevelOf(puzzle.level)).raw,
+  answer: (puzzle: any) => puzzle.outpostRev === 3 ? valleysRunString(Number(puzzle.seed), vyLevelOf(puzzle.level), valleys(puzzle)) : puzzle.outpostRev === 2 ? crossingRunString(Number(puzzle.seed), opLevelOf(puzzle.level), crossing(puzzle)) : outpostOracleRun(Number(puzzle.seed), opLevelOf(puzzle.level)).raw,
 };
