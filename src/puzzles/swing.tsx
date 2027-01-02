@@ -256,7 +256,7 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     <div data-swing-run-picture="" className="flex w-full shrink-0 flex-col items-center gap-3">
       {trace.finished ? <p data-swing-course-cleared="" className="text-xl font-extrabold text-foreground">Course cleared!</p> : null}
       <div className="grid w-full max-w-sm grid-cols-4 gap-2">
-        <BigStat name="course" label={trace.finished ? "Course" : "Left"} value={trace.finished ? trace.percent : 100 - trace.percent} unit="%" />
+        <BigStat name="course" label="Course" value={trace.percent} unit="%" />
         {trace.race ? (
           <>
             <BigStat name="shortcuts" label="Shortcuts" value={trace.race.skips} of={trace.race.skipTotal} />
@@ -271,6 +271,12 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
           </>
         )}
       </div>
+      {!trace.finished ? (
+        <div className="flex w-full items-center gap-2 text-sm font-bold tabular-nums">
+          <progress className="h-2 min-w-0 flex-1 accent-primary" value={trace.percent} max={100} aria-label="Course completed" />
+          {100 - trace.percent}% left
+        </div>
+      ) : null}
       <div ref={wrap} className="w-full">
         <canvas
           ref={canvas}
