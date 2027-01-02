@@ -650,8 +650,8 @@ function moments(ctx: Ctx, s: BrkState, m: Memo, v: View): void {
     if (e.kind === "broken") {
       const t = age / 34;
       if (t >= 1) continue;
-      glow(ctx, e.x, e.y, 46 * u, e.col, 0.75 * (1 - t));
-      if (!still) chips(ctx, e, t, u, low ? 4 : 8);
+      if (!low) glow(ctx, e.x, e.y, 46 * u, e.col, 0.75 * (1 - t));
+      if (!still && !low) chips(ctx, e, t, u, 8);
       if (e === big && !low) {
         // The charged hit: warm light over the bricks round it, then a double ring running out.
         const held = 1 - t * t;

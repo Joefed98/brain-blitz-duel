@@ -7,6 +7,7 @@
  * The star tabs are the columns' own buttons: once the grid is full they light, and a tap on a tab or anywhere in its
  * column names it. A star is gold only for the column being used, never for a promise the rules do not keep.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { CanvasSize } from "../engine";
 import { scoreOutcome } from "@/lib/roundEnd/types";
 import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
@@ -333,10 +334,13 @@ function widthAt(t: FiveHandsTable, x: number, y: number, w: number): number {
 
 /** An empty square's depth: dark at the top, the cloth showing towards its foot. */
 function well(ctx: CanvasRenderingContext2D, b: SignedBox): void {
-  const g = ctx.createLinearGradient(0, b.y, b.w * 0.25, b.y + b.h);
-  g.addColorStop(0, "rgba(0,14,10,0.52)");
-  g.addColorStop(1, "rgba(0,18,12,0.06)");
-  ctx.fillStyle = g;
+  if (arcadeReducedEffects()) ctx.fillStyle = "rgba(0,16,11,0.29)";
+  else {
+    const g = ctx.createLinearGradient(0, b.y, b.w * 0.25, b.y + b.h);
+    g.addColorStop(0, "rgba(0,14,10,0.52)");
+    g.addColorStop(1, "rgba(0,18,12,0.06)");
+    ctx.fillStyle = g;
+  }
   roundRect(ctx, b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, b.w * 0.08);
   ctx.fill();
   ctx.strokeStyle = "rgba(150,205,178,0.3)";

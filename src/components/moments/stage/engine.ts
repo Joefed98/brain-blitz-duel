@@ -5,6 +5,7 @@
  * the player (MomentStage.tsx) asks for the room's time, so every phone draws the same picture at the same moment.
  */
 import type { ReactNode } from "react";
+import { isSoftwareGl } from "@/lib/three/software";
 
 
 export type RGB = [number, number, number];
@@ -195,6 +196,12 @@ function makeRig(): Rig | null {
   const canvas = document.createElement("canvas");
   const g = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
   if (!g) return null;
+  // Compiling and drawing the full-screen light shaders on the CPU can
+  // outlast the entire handoff. Keep the same timed foreground and mask.
+  if (isSoftwareGl(g)) {
+    g.getExtension("WEBGL_lose_context")?.loseContext();
+    return null;
+  }
   const program = (frag: string, names: string[]) => {
     const pr = g.createProgram()!;
     for (const [type, src] of [[g.VERTEX_SHADER, "attribute vec2 a; varying vec2 v; void main(){ v=vec2(a.x*.5+.5,.5-a.y*.5); gl_Position=vec4(a,0,1); }"], [g.FRAGMENT_SHADER, frag]] as const) {

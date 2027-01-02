@@ -8,6 +8,7 @@
  * The models are numbers (outpostArmy.ts) painted into sprites at the heading they are needed at (outpostSolid.ts), so the
  * look ships no pictures. The sim is read here and never written to.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { artHash, reducedMotion } from "./art.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
@@ -819,7 +820,7 @@ function hammer(c: Ctx, x: number, y: number, s: number): void {
   c.translate(x, y - 1 * s);
   c.rotate(0.62);
   c.shadowColor = "rgba(20,16,6,0.5)";
-  c.shadowBlur = 2 * s;
+  c.shadowBlur = arcadeReducedEffects() ? 0 : 2 * s;
   c.fillStyle = "#F6F0DC"; // design-lint-ignore: game art
   c.beginPath();
   c.roundRect(-8 * s, -8.5 * s, 16 * s, 7 * s, 1.2 * s);

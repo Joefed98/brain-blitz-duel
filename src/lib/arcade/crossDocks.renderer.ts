@@ -18,6 +18,7 @@ import { bayWindowAt, CROSS_CARGO_JOURNEYS, type BayWindow } from "./crossCargo"
 import { CROSS_CARGO_TUNING } from "./crossCargoTuning";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { ditherWash, halo, inkAt, inkMix, pixelStage, wash, type PixelPass } from "./pixelStage.renderer";
 import { ease, fireball, from, neon, ring, star } from "./signedNeon.renderer";
 import { bankedSign, boxDim, signedEnd, type SignedEnd } from "./signedEnd.renderer";
@@ -667,7 +668,7 @@ function trafficRow(b: Brush, p: Plan, r: number, lane: CrossLane, rel: number, 
   each(lane, rel, 60, (x) => {
     const tail = lane.dir > 0 ? x : x + w;
     exhaust(c, tail + lane.dir * 2, y, -lane.dir, 52 + flicker, p.ship * 0.23, true);
-    halo(c, lane.dir > 0 ? x + w : x, y, 20, "#FF3C96", 0.75);
+    if (!arcadeReducedEffects()) halo(c, lane.dir > 0 ? x + w : x, y, 20, "#FF3C96", 0.75);
     sprite(b, `rocket-${ink}-${cols}-${rows}`, cols, rows, x + w / 2, y, (k) => rocket(k, cols, rows, ink), lane.dir > 0);
   });
   const post = Math.round((y - 8) / g) * g;
@@ -704,7 +705,7 @@ function beltRow(b: Brush, p: Plan, r: number, lane: CrossLane, rel: number, bay
     const to = lane.syms?.[mod(n, CROSS_CARGO_JOURNEYS)] ?? 0;
     const spent = !!(bays & (1 << to));
     const tail = lane.dir > 0 ? x : x + w;
-    halo(c, lane.dir > 0 ? x + w : x, y, 24, "#FF2C4C", 0.4);
+    if (!arcadeReducedEffects()) halo(c, lane.dir > 0 ? x + w : x, y, 24, "#FF2C4C", 0.4);
     exhaust(c, tail, y, -lane.dir, 48, p.hull * 0.17, false);
     c.fillStyle = "rgba(2,3,12,0.6)";
     c.fillRect(x + 4, y + p.hull / 2, w - 8, 6);

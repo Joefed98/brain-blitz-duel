@@ -60,7 +60,7 @@ function places(items: readonly TrueColoursItem[]): { x: number; y: number; size
 /** Fixed specks of dust on the tray (no rng at draw time). */
 const DUST = Array.from({ length: 96 }, (_, i) => [(i * 97.3) % 372, (i * 211.7 + (i % 7) * 31) % 770, 0.42 + ((i * 13) % 7) / 16] as const);
 
-function Defs({ id }: { id: string }) {
+const Defs = memo(function Defs({ id }: { id: string }) {
   return (
     <defs>
       <TcPaints id={id} />
@@ -137,7 +137,7 @@ function Defs({ id }: { id: string }) {
       </linearGradient>
     </defs>
   );
-}
+});
 
 const Tray = memo(function Tray({ id, v }: { id: string; v: TcView }) {
   return (
@@ -185,7 +185,7 @@ function Flare({ id, x, y, r, wide, o = 1, light = "spark" }: { id: string; x: n
 }
 
 /** The gilt stack and its top card's face (or its back), drawn round the card's own middle in picture units. */
-function Card({ id, items, back = false, line = null }: { id: string; items: readonly TrueColoursItem[] | null; back?: boolean | undefined; line?: "right" | "wrong" | null | undefined }) {
+const Card = memo(function Card({ id, items, back = false, line = null }: { id: string; items: readonly TrueColoursItem[] | null; back?: boolean | undefined; line?: "right" | "wrong" | null | undefined }) {
   const [w, h] = [CARD.w, CARD.h];
   const at = items?.length && !back ? places(items) : [];
   return (
@@ -220,7 +220,7 @@ function Card({ id, items, back = false, line = null }: { id: string; items: rea
       })}
     </g>
   );
-}
+});
 
 function Bar({ v, share, tone = "gold" }: { v: TcView; share: number; tone?: "gold" | "mint" }) {
   const [x, y, w, h] = [v.X(26), v.Y(628), 338 * v.sx, 10 * v.sy];

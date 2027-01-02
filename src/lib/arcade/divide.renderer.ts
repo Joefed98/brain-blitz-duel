@@ -1440,7 +1440,7 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
   // 3. Your land: contact shadow, the gold slab through the land's cells, its lip.
   const land = landPath(L, isLand);
   const winGlow = won ? clamp01(age / 700) : 0;
-  if (land && !over) {
+  if (land && !over && !low) {
     c.save();
     c.shadowColor = "rgba(0,0,0,0.65)";
     c.shadowBlur = 7;

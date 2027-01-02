@@ -1,3 +1,4 @@
+import { slowPaint } from "./slowFrames";
 /**
  * The Storm's look since stormRev 2's rounds were redrawn (the December 2026 looks build): Joe's signed pictures,
  * docs/design/signed-dec-2026/storm/ (never committed), built in code. Display only: drawn from the state alone (flicker,
@@ -1186,7 +1187,7 @@ function paintFoot(columns: readonly ((c: Ctx) => void)[]): void {
 export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: CanvasSize, watched = false): void {
   const c = ctx;
   const still = reducedMotion() || Boolean(roundEndNow("storm")?.still);
-  const low = arcadeReducedEffects();
+  const low = arcadeReducedEffects() || slowPaint(c);
   c.save();
   c.scale(size.width / W, size.height / H);
   const sp = screenScale(c);
@@ -1202,7 +1203,7 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
   const out = stormIsOut(s);
 
   deviceLayer(c, "storm2-field", (g) => paintField(g, 0, W, 0, H));
-  paintRain(c, 0, W, H, t, low ? 0.5 : 1);
+  paintRain(c, 0, W, H, t, low ? 0.2 : 1);
 
   const nowMs = Date.now();
   const others = watched ? [] : rivalsNow(s, nowMs);

@@ -1,3 +1,5 @@
+import { isSoftwareGl } from "./software";
+export { isSoftwareGl } from "./software";
 /**
  * The 3D engine's scene host (14 Dec 2026; display only). One WebGL renderer on the canvas the arcade stage lays over
  * the world box, a scene and a camera whose matrices are copied from projection.ts (never computed by three.js), so
@@ -34,17 +36,6 @@ export interface ThreeHost {
 
 /** The software tier's drawing-buffer scale (the CSS size is unchanged; the browser scales the canvas up). */
 export const SOFTWARE_RATIO = 0.7;
-
-/** The renderer's name says it is software GL (WEBGL_debug_renderer_info; false when the browser hides it). */
-export function isSoftwareGl(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
-  try {
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    return /swiftshader|llvmpipe|softpipe|software/i.test(name);
-  } catch {
-    return false;
-  }
-}
 
 /** Copies projection.ts's matrices into a three.js camera (its own update is switched off). */
 export function applyToThreeCamera(camera: PerspectiveCamera, cam: CameraMatrices): void {

@@ -370,16 +370,15 @@ function under(g: Ctx, s: MoonRaceState, sy: (h: number) => number, events: read
   const low = arcadeReducedEffects();
   const on = s.mode === MODE_CLING ? moonRaceSurface(s) : -1;
   // Sliding: dust trailing up the wall above him and his hand's streaks on the brick.
-  if (on >= 0 && on !== SURF_VINE && s.ledge < 0 && s.slid > 256 && !still) {
+  if (on >= 0 && on !== SURF_VINE && s.ledge < 0 && s.slid > 256 && !still && !low) {
     const side = s.wall === 0 ? 1 : -1;
     const x = s.wall === 0 ? MC_L : MC_R;
     const y = sy(feetOf(s)) - 34;
     const long = Math.min(1, s.slid / 256 / 40);
-    if (!low)
-      for (let i = 0; i < 9; i++) {
-        const q = i / 9;
-        disc(g, x + side * (4 + actionHash(i + (s.tick >> 2), 9) * 9), y - 8 - q * 62 * long, 5 * (1 - q) + 1, `rgba(${TONE[on] ?? TONE[0]},${(0.4 * (1 - q) * long).toFixed(3)})`);
-      }
+    for (let i = 0; i < 9; i++) {
+      const q = i / 9;
+      disc(g, x + side * (4 + actionHash(i + (s.tick >> 2), 9) * 9), y - 8 - q * 62 * long, 5 * (1 - q) + 1, `rgba(${TONE[on] ?? TONE[0]},${(0.4 * (1 - q) * long).toFixed(3)})`);
+    }
     for (const [d, a] of [[-3, 1], [-8, 0.7], [2, 0.5]] as const) {
       g.fillStyle = lin(g, 0, y - 74 * long, 0, y + 14, [[0, "rgba(230,238,255,0)"], [1, `rgba(230,238,255,${0.7 * a * long})`]]);
       g.fillRect(x + side * d, y - 74 * long, 1.4, 74 * long + 14);

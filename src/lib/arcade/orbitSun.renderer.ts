@@ -1,3 +1,4 @@
+import { slowPaint } from "./slowFrames";
 /**
  * Orbit's signed look (the December 2026 looks build; docs/design/signed-dec-2026/orbit, camera A): the race to the sun
  * (orbitRev 20) seen from well above the course, every world lit, its orbit a ring of light, the river of dust running on
@@ -443,7 +444,7 @@ function paintFarRings(v: Scene, ring: (i: number) => { a: number; pulse: number
     const { rgb } = worldOf(s.planets[i]!, i), coarse = v.lite ? 3 : 8, a = Math.round(Math.min(1.25, r.a * v.dim) * coarse) / coarse, w = v.lite ? 1.4 : Math.round((Math.max(0.7, (1.1 + mid.d * 0.0022) * mid.s) + 0.4) * 3) / 3, key = `${rgb}/${a}/${w}`;
     let run = runs.get(key);
     if (!run) runs.set(key, (run = { a, rgb, w, path: new Path2D() }));
-    const pts = ringPath(p), step = px > 22 ? 2 : 4;
+    const pts = ringPath(p), step = v.lite && px < 10 ? 8 : px > 22 ? 2 : 4;
     for (let k = 0; k < PATH; k += step) {
       const q = lens.at(p.x / FP + pts[k * 2]!, p.y / FP + pts[k * 2 + 1]!);
       if (k) run.path.lineTo(q.x, q.y);
@@ -736,7 +737,7 @@ function paintHalo(ctx: Ctx, sun: Sun, light: number, lite = false): void {
 export function paintSun(ctx: Ctx, sun: Sun, light: number, flare: number, bare = false): void {
   const disc = orbitImage("sun"), away = cast;
   if (away) away.sun ??= { ...sun, light, halo: null, R: 0 };
-  if (!bare) paintHalo(ctx, sun, light, arcadeReducedEffects());
+  if (!bare && !arcadeReducedEffects()) paintHalo(ctx, sun, light);
   if (away) cleared(ctx, sun.x, sun.y, sun.r * 0.995);
   else if (disc) {
     const R = sun.r * 1.02;
@@ -774,15 +775,15 @@ export function paintSun(ctx: Ctx, sun: Sun, light: number, flare: number, bare 
 
 /** Rocks far below the course, in the dark, and grains of dust near the eye: the size of the place. */
 function paintDepths(v: Scene): void {
+  if (v.lite) return;
   const dark = dimRocks(), { ctx, lens } = v, e = lens.eye;
-  if (dark && !v.lite)
+  if (dark)
     for (let k = 0; k < 40; k++) {
       const span = 3600, y = e.y + 500 - ((((hash(k, 3) * span + e.y + 500) % span) + span) % span), side = hash(k, 5) < 0.5 ? -1 : 1;
       const at = lens.at(e.x + side * (150 + hash(k, 7) * 900), y, -240 - hash(k, 9) * 420), r = (3 + 17 * hash(k, 11) ** 3) * at.s, d = (r * ROCKS.cell) / ROCKS.unit;
       if (at.y < v.top - 10 || at.y > v.foot + 10 || at.x < -10 || at.x > PICTURE.w + 10) continue;
       ctx.drawImage(dark, ((hash(k, 13) * 8) | 0) * ROCKS.cell, 0, ROCKS.cell, ROCKS.cell, at.x - d / 2, at.y - d / 2, d, d);
     }
-  if (v.lite) return;
   ctx.fillStyle = "#B9D2FF";
   for (let k = 0; k < 44; k++) {
     const wrap = (n: number, to: number) => ((n % to) + to) % to;
@@ -956,7 +957,7 @@ export function paintCourse(v: Scene, [sun, light, flare, sunlit = false]: reado
   const line = haze ? "line" : undefined, ringed = paintFarRings(v, ring, s.cur);
   for (let i = Math.max(0, s.cur - 4); i <= ORBIT_TOTAL; i++) {
     const p = s.planets[i]!, { rgb } = worldOf(p, i), r = ring(i);
-    if (i < ORBIT_TOTAL && i >= Math.min(s.cur, LAST_FOCUS)) add((p.x + s.planets[i + 1]!.x) / 2, (p.y + s.planets[i + 1]!.y) / 2 - 1, () => paintRiver(v, i));
+    if (!v.lite && i < ORBIT_TOTAL && i >= Math.min(s.cur, LAST_FOCUS)) add((p.x + s.planets[i + 1]!.x) / 2, (p.y + s.planets[i + 1]!.y) / 2 - 1, () => paintRiver(v, i));
     add(p.x, p.y, () => {
       const at = lens.at(p.x / FP, p.y / FP), wide = (p.ring / FP) * at.s * 1.7;
       if (at.y + wide < v.top || at.y - wide > v.foot) return;
@@ -1013,7 +1014,7 @@ function soften(ctx: Ctx, w: number, h: number, fit: Fit, foot: number): void {
 
 /** The race as signed: the play screen, the reveal, the still, the desktop board and the TV view all draw through this. */
 export function drawOrbitSun(ctx: Ctx, s: OrbitRaceState, size: CanvasSize): void {
-  const fit = fitOf(size.width, size.height), still = prefersReducedMotion(), lite = arcadeReducedEffects() || framesBehind(ctx);
+  const fit = fitOf(size.width, size.height), still = prefersReducedMotion(), lite = arcadeReducedEffects() || slowPaint(ctx) || framesBehind(ctx);
   const m = remember(ctx, s), x = s.x / FP, y = s.y / FP, end = roundEndNow("orbit");
   const lens = heldLens(m.eye, x, y, fit, size.height);
   const t = typeof (ctx as { getTransform?: () => DOMMatrix }).getTransform === "function" ? ctx.getTransform() : null;

@@ -9,6 +9,7 @@
  * lives are the crane's three warning lamps. Nothing here is read by the sim, a grader or the server; the memory below holds
  * only what was last drawn.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { cutSince } from "./demoFeed";
 import { kept } from "./actionFlat.renderer";
 import { actionArtVersion, actionCanvas, actionGlow, actionHash, actionImage, clamp01, mix, ramp, type ActionArtName } from "./actionArt";
@@ -926,7 +927,7 @@ function sk15Scene(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam, m: Sk1
   const falling = !still && since < SK15_FALL;
   // Where the roof really is while the camera catches up.
   const roof = cam.ground - (s.placed + 1) * SK15_FLOOR;
-  sk15Cone(ctx, m.trolley, cam.jib + 22, cam.roof - cam.jib + 22, 1);
+  if (!arcadeReducedEffects()) sk15Cone(ctx, m.trolley, cam.jib + 22, cam.roof - cam.jib + 22, 1);
   sk15Street(ctx, f, cam, 0);
   const age = (since - SK15_FALL) / 60;
   const sway = !still && age >= 0 && age < 1 ? 1.7 * sinks(age) : 0;

@@ -233,20 +233,21 @@ interface Supporter { at: P3; id: number; keen: number; pace: number; look: numb
 interface Boards { band: P3[]; pine: P3[]; planks: P3[][][]; joints: P3[][]; edge: P3[]; lines: P3[][] }
 /** How finely a piece of the track is cut: [cuts along it, planks across it, how far it reaches under the next (m)]. */
 const FINE = [[4, 14, 0.02], [1, 14, 0.02], [1, 14, 0.08], [1, 5, 0.08]] as const;
-const boards: Boards[] = [];
+const boards: Boards[] = [], plainBoards: Boards[] = [];
 /** A piece of the track: the blue band, the pine and its planks by colour, their joints close by, its white edge and lines. */
-function boardsOf(i: number, fine: 0 | 1 | 2 | 3): Boards {
-  const had = boards[i * 4 + fine];
+function boardsOf(i: number, fine: 0 | 1 | 2 | 3, coarse: boolean): Boards {
+  const cache = coarse ? plainBoards : boards;
+  const had = cache[i * 4 + fine];
   if (had) return had;
   const [cuts, n, past] = FINE[fine], from = i * STEP;
   const way = Array.from({ length: cuts + 1 }, (_, c) => from + (c * STEP) / cuts + (c === cuts ? past : 0)), back = way.slice().reverse();
   const strip = (at: (q: number, u: number) => P3, u0: number, u1: number): P3[] => [...way.map((q) => at(q, u0)), ...back.map((q) => at(q, u1))];
   const range = (k: number) => Array.from({ length: k }, (_, j) => j);
-  return (boards[i * 4 + fine] = {
+  return (cache[i * 4 + fine] = {
     band: strip(dayFlat, 0, -2.6),
     pine: strip(dayOn, 0.01, DAY_W),
-    planks: range(5).map((c) => range(n).filter((j) => (j * 7 + 3) % 5 === c).map((j) => strip(dayOn, Math.max(0.01, (j * DAY_W) / n), ((j + 1) * DAY_W) / n))),
-    joints: way.slice(0, cuts).flatMap((a, c) => range(14).filter((j) => f01(i * 4 + c, j) < 0.3).map((j): P3[] => [dayOn(a, j / 2), dayOn(a, j / 2 + 0.5), dayOn(a + 0.02, j / 2 + 0.5), dayOn(a + 0.02, j / 2)])),
+    planks: coarse ? [] : range(5).map((c) => range(n).filter((j) => (j * 7 + 3) % 5 === c).map((j) => strip(dayOn, Math.max(0.01, (j * DAY_W) / n), ((j + 1) * DAY_W) / n))),
+    joints: coarse ? [] : way.slice(0, cuts).flatMap((a, c) => range(14).filter((j) => f01(i * 4 + c, j) < 0.3).map((j): P3[] => [dayOn(a, j / 2), dayOn(a, j / 2 + 0.5), dayOn(a + 0.02, j / 2 + 0.5), dayOn(a + 0.02, j / 2)])),
     edge: strip(dayFlat, -2.74, -2.6),
     lines: DAY_LINES.map((u) => strip(dayOn, u - 0.03, u + 0.03)),
   });
@@ -454,8 +455,8 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   }
   const near = (q: P3) => Math.hypot(q[0] - eye[0], q[2] - eye[2]);
   const { ribs, hoops, rails, posts } = steelwork();
-  for (const q of ribs) L.line(q, 0.26, RIB, 1);
-  for (const [t, q] of hoops) L.line(q, t ? 0.13 : 0.4, t ? RIB : STEEL, 0.7);
+  if (!coarse) for (const q of ribs) L.line(q, 0.26, RIB, 1);
+  if (!coarse) for (const [t, q] of hoops) L.line(q, t ? 0.13 : 0.4, t ? RIB : STEEL, 0.7);
   for (let q = 3.1, i = 0; q < SV_LAP; q += 12.5, i++) {
     const p = dayArch(q, 0.2), f = ss3dFrame(q, 0).fwd, ink = ["#c23342", NAVY, "#f3f6fb", "#1f8fa8"][i % 4]!, mark = [WHITE, GOLD, NAVY, WHITE][i % 4]!; // design-lint-ignore: game art (banners)
     const X = (x: number, y: number): P3 => [p[0] + f[0] * x, p[1] + y, p[2] + f[2] * x], c = L.at(X(0, -3.6)), hung = [X(-0.95, -0.3), X(0.95, -0.3)].map((v) => L.at(v)), foot = [X(-0.95, -5.9), X(0.95, -5.9)].map((v) => L.at(v)), all = [...hung, ...foot];
@@ -474,8 +475,8 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   for (const { i, z } of order) {
     const A = P[i]!, B = P[i + 1]!, d = A.seat, top = A.top, end = B.top;
     const rows = DAY_HALL.rows, seats = standOf(i);
-    if (L.fill(seats, z > 60 ? "#5a6a94" : "#33426e") && sheet) { // design-lint-ignore: game art (the stands)
-      const skip = z > 18 ? 2 : 1, thin = z > 42 ? 2 : 1, big = thin > 1 ? 1.35 : skip > 1 ? 1.15 : 1, people = (supporters[i] ??= Array.from({ length: rows * 4 }, (_, n) => {
+    if (L.fill(seats, z > 60 ? "#5a6a94" : "#33426e") && sheet && (!coarse || z < 25)) { // design-lint-ignore: game art (the stands)
+      const skip = coarse ? 4 : z > 18 ? 2 : 1, thin = coarse ? 3 : z > 42 ? 2 : 1, big = thin > 1 ? 1.35 : skip > 1 ? 1.15 : 1, people = (supporters[i] ??= Array.from({ length: rows * 4 }, (_, n) => {
         const r = n >> 2, j = n & 3, id = i * 53 + r * 7 + j;
         return { at: dayFlat(A.s + ((j + f01(id, 1) * 0.5) * STEP) / 4, d.d + r * 0.92 + 0.45, d.y + r * 0.56), id, keen: f01(id, 2), pace: 5 + 3 * f01(id, 3), look: artHash(id, 4) };
       }));
@@ -491,18 +492,19 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
       }
     }
     // The track: the blue band, the pine laid along it in planks, its lines. Close by it is cut finer, so its curves stay curves.
-    const laid = boardsOf(i, z < 16 ? 0 : z < 30 ? 1 : z < 34 ? 2 : 3), inner = L.fill(laid.band, "#2a72d2"), pine = L.fill(laid.pine, PINE[1]!); // design-lint-ignore: game art (the band)
+    const laid = boardsOf(i, z < 16 ? 0 : z < 30 ? 1 : z < 34 ? 2 : 3, coarse), inner = L.fill(laid.band, "#2a72d2"), pine = L.fill(laid.pine, PINE[1]!); // design-lint-ignore: game art (the band)
     if (inner || pine) {
       // Its planks, a colour at a time (the second is down already).
-      for (const c of [0, 2, 3, 4]) L.fillAll(laid.planks[c]!, PINE[c]!);
-      if (z < 12) L.fillAll(laid.joints, "rgba(120,72,34,.4)"); // design-lint-ignore: game art (pine's joints)
+      if (!coarse) for (const c of [0, 2, 3, 4]) L.fillAll(laid.planks[c]!, PINE[c]!);
+      if (!coarse && z < 12) L.fillAll(laid.joints, "rgba(120,72,34,.4)"); // design-lint-ignore: game art (pine's joints)
       L.fill(laid.edge, WHITE);
       laid.lines.forEach((q, j) => L.fill(q, [INK, RED, "#1f5fd6"][j]!)); // design-lint-ignore: game art (the stayers' line)
     }
     // The ribs' shadows.
-    if (i % 5 === 0) L.fill([dayFlat(A.s, -2.6), dayOn(A.s + 1.2, 0.02), dayOn(A.s + 3, DAY_W), dayOn(A.s + 3.6, DAY_W), dayOn(A.s + 1.8, 0.02), dayFlat(A.s + 0.6, -2.6)], "rgba(88,52,24,.17)"); // design-lint-ignore: game art (shadow)
+    if (!coarse && i % 5 === 0) L.fill([dayFlat(A.s, -2.6), dayOn(A.s + 1.2, 0.02), dayOn(A.s + 3, DAY_W), dayOn(A.s + 3.6, DAY_W), dayOn(A.s + 1.8, 0.02), dayFlat(A.s + 0.6, -2.6)], "rgba(88,52,24,.17)"); // design-lint-ignore: game art (shadow)
     // The boards round the top, bolts along them.
     if (L.fill([top, end, lift(end, 1.05), lift(top, 1.05)], NAVY)) {
+      if (coarse) continue;
       L.fill([top, end, lift(end, 0.09), lift(top, 0.09)], "#27b7d6"); // design-lint-ignore: game art (the boards)
       L.line([lift(top, 1.1), lift(end, 1.1)], 0.13, WHITE);
       const c = L.at(lift(dayOn(A.s + STEP / 2, DAY_W), 0.56));
@@ -510,7 +512,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
     }
   }
   // The narrow boards the pine is laid in, close by: seams of three strengths, a stroke for each.
-  for (const [from, to, a] of [[-3, 9, 0.2], [9, 22, 0.1]] as const) for (let bold = 0; bold < 3; bold++) {
+  if (!coarse) for (const [from, to, a] of [[-3, 9, 0.2], [9, 22, 0.1]] as const) for (let bold = 0; bold < 3; bold++) {
     ctx.strokeStyle = `rgba(112,66,30,${(a * (0.67 + bold / 3)).toFixed(3)})`; // design-lint-ignore: game art (pine's seams)
     ctx.lineWidth = 0.8;
     ctx.beginPath();
@@ -526,7 +528,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   for (const [a, c, ink] of DAY_FINISH) L.fill([dayOn(a, 0.02), dayOn(a, 3.5), dayOn(a, DAY_W), dayOn(c, DAY_W), dayOn(c, 3.5), dayOn(c, 0.02)], ["#f8f8f4", INK, RED][ink]!); // design-lint-ignore: game art (the line)
   // The infield's rail.
   for (const q of rails) L.line(q, 0.06, "#f3f6fa", 0.7); // design-lint-ignore: game art (rails)
-  for (const q of posts) L.line(q, 0.05, "#f3f6fa", 0.6); // design-lint-ignore: game art (rails)
+  if (!coarse) for (const q of posts) L.line(q, 0.05, "#f3f6fa", 0.6); // design-lint-ignore: game art (rails)
 
   /* ---- the bell, its lamps and its judge */
   const bt = slipstreamBellTick(state), rung = bt >= 0 && (!over || fin.win), since = rung ? (state.tick - bt) / 60 + (fin?.t ?? 0) : 0, swing = rung && !still ? 0.5 * Math.sin(clock * 9) * Math.max(over ? 0.5 : 0.25, 1 - since / 4) : 0;

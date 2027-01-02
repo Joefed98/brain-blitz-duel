@@ -9,6 +9,7 @@ import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { scoreOutcome } from "@/lib/roundEnd/types";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { clamp01, easeStep, gameSheet, scatter, sheetsReady, softGlow, throwSparks, darkFoot, dimForBox, sinkFoot } from "./gameSheets.renderer";
 import { HUD_PILL_FONT } from "./hudPill.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
@@ -264,10 +265,12 @@ export function drawOneMatchBomb(ctx: CanvasRenderingContext2D, x: number, y: nu
   ctx.save();
   ctx.globalAlpha *= o.alpha ?? 1;
   const g = o.grow ?? 1;
-  ctx.fillStyle = "rgba(8,3,0,0.6)";
-  ctx.beginPath();
-  ctx.ellipse(x + s * 0.03, y + s * 0.03, s * 0.37, s * 0.34, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (!arcadeReducedEffects()) {
+    ctx.fillStyle = "rgba(8,3,0,0.6)";
+    ctx.beginPath();
+    ctx.ellipse(x + s * 0.03, y + s * 0.03, s * 0.37, s * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   if (o.loose && !part(ctx, "loose", x, y, s, g)) {
     ctx.strokeStyle = GOLD;
     ctx.lineWidth = s * 0.05;
@@ -349,7 +352,7 @@ function aimRing(ctx: CanvasRenderingContext2D, x: number, y: number, s: number,
   ring(1, "rgba(28,9,0,0.7)", Math.max(4, s * 0.1));
   if (caught >= 1) {
     ctx.shadowColor = `rgb(${FIRE})`;
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = arcadeReducedEffects() ? 0 : 12;
   }
   ring(clamp01(caught), caught >= 1 ? "#fff0d2" : "#ffb066", Math.max(3, s * 0.065));
   ctx.restore();
@@ -592,7 +595,7 @@ function callout(ctx: CanvasRenderingContext2D, text: string, y: number, colour:
   ctx.strokeStyle = "rgba(16,6,2,0.88)";
   ctx.lineWidth = px * 0.16;
   ctx.shadowColor = "rgba(8,2,0,0.8)";
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = arcadeReducedEffects() ? 0 : 12;
   ctx.strokeText(text, 0, 0);
   ctx.shadowBlur = 0;
   ctx.fillStyle = colour;

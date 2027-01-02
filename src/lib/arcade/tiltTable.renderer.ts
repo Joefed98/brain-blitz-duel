@@ -364,10 +364,16 @@ function boxes(d: Draw, list: readonly (readonly [number, number, number, number
 /* design-lint-ignore-start: game art */
 const BRASS = { x: "#4A3108", z: "#3A2505", top: "#AF7711" };
 
-function drawWalls(d: Draw, t: TableMaze): void {
+const wallBounds = new WeakMap<TableMaze, (readonly [number, number, number, number])[]>();
+function drawWalls(d: Draw, t: TableMaze, lite: boolean): void {
   const h = (WALL.thick * t.q) / 2, high = (WALL.high + 0.045) * t.q;
-  const list = t.walls.map(([x0, z0, x1, z1]) => [x0 - h, z0 - h, x1 + h, z1 + h] as const);
+  let list = wallBounds.get(t);
+  if (!list) {
+    list = t.walls.map(([x0, z0, x1, z1]) => [x0 - h, z0 - h, x1 + h, z1 + h] as const);
+    wallBounds.set(t, list);
+  }
   boxes(d, list, 0, high, BRASS, (WALL.cap * t.q) / 2);
+  if (lite) return;
   // A thin light along each top's far edge, where the lamp catches it.
   const { c, at } = d;
   c.strokeStyle = "rgba(214,158,48,0.6)";
@@ -382,7 +388,7 @@ function drawWalls(d: Draw, t: TableMaze): void {
 }
 
 /** The brass-edged walnut rim: its outer band where the table is raised, its rails, beads and corner straps. */
-function drawFrame(d: Draw): void {
+function drawFrame(d: Draw, lite: boolean): void {
   const { c, at, v, l } = d, a = TABLE.across / 2, b = TABLE.down / 2, r = TABLE.rail, y = TABLE.high + 0.045, A = a + r, B = b + r;
   const ring = (x0: number, z0: number, x1: number, z1: number, h = y): P[] => [at(x0, h, z0), at(x1, h, z0), at(x1, h, z1), at(x0, h, z1)];
   const path = (p: P[], hole?: P[]) => {
@@ -427,6 +433,7 @@ function drawFrame(d: Draw): void {
   path(o, i);
   c.fillStyle = wood;
   c.fill();
+  if (lite) return;
   // Gold beads along both edges: a dark line, the bead, its light.
   const u = v.unit;
   path(ring(-a - 0.05, -b - 0.05, a + 0.05, b + 0.05), ring(-a - r + 0.05, -b - r + 0.05, a + r - 0.05, b + r - 0.05));
@@ -1201,8 +1208,8 @@ function paintTable(d: Draw, s: Readonly<TiltState>, size: CanvasSize, now: Tabl
     if (u < 1) flatAt(d, p.x, (0.1 + 1.4 * u) * t.q, p.z, keyArt, 1.12 * t.q * (1 - u * u));
   });
   for (const b of now.balls) if (b.sunk) drawBall(d, b);
-  drawFrame(d);
-  drawWalls(d, t);
+  drawFrame(d, lite);
+  drawWalls(d, t, lite);
 }
 
 interface Steady {

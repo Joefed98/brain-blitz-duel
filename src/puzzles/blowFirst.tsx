@@ -100,7 +100,7 @@ function BlowFirstStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, 
       const s = now();
       if (s) {
         // What is on the screen: it draws again only when that changes, not every frame.
-        const next = `${s.beat}|${s.over ? 1 : 0}|${s.sockets.map((q) => `${q.id},${q.age},${blowLive(q, s.t) ? 1 : 0},${q.jamTill > s.t ? 1 : 0}`).join(";")}|${s.events.filter((e) => s.t - e.t < HOLD_ALL).length}|${s.t >= BLOW_LEAD_IN_MS ? 1 : 0}|${s.call ? `${s.call.first},${s.call.other}` : ""}`;
+        const next = `${s.beat}|${s.over ? 1 : 0}|${s.sockets.map((q) => `${q.id},${q.age},${blowLive(q, s.t) ? 1 : 0},${q.jamTill > s.t ? 1 : 0}`).join(";")}|${s.events.reduce((n, e) => n + Number(s.t - e.t < HOLD_ALL), 0)}|${s.t >= BLOW_LEAD_IN_MS ? 1 : 0}|${s.call ? `${s.call.first},${s.call.other}` : ""}`;
         if (next !== shown.current) {
           shown.current = next;
           draw();

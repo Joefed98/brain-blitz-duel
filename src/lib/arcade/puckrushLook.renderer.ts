@@ -905,7 +905,7 @@ export function drawPuckLook(ctx: Ctx, s: PrState, size: CanvasSize, view: objec
   drawTable(ctx, sc, s);
   drawLamps(ctx, img, sc, s, fin);
   drawFlares(ctx, sc, s, f, false);
-  if (f.trail.length) streak(ctx, sc, f.trail, puck.x, puck.y);
+  if (f.trail.length && !arcadeReducedEffects()) streak(ctx, sc, f.trail, puck.x, puck.y);
   if (fin?.win) drawWin(ctx, sc, fin.t, k);
 
   const list: [number, () => void][] = [

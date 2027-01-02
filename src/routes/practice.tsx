@@ -69,6 +69,8 @@ import {
 } from "@/lib/duel/catalogue";
 import { clearStageState } from "@/lib/duel/stageState";
 import { useRoundEndSequence } from "@/components/roundEnd/useRoundEndSequence";
+import { RUN_SCENE_TYPES } from "@/lib/duel/runScene";
+import { keepLastFrame } from "@/lib/roundEnd/playPicture";
 import { noteRoundEnded, roundEndArmed } from "@/lib/roundEnd/run";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
 import { useQueuedRun } from "@/components/offline/useOfflinePractice";
@@ -821,6 +823,10 @@ function PracticeScreen() {
       const here = () => mine === loadId.current;
       noteSignatureSubmit(puzzle.type);
       noteRoundEnded(puzzle.type, { answer, by: "submit" });
+      // A regular finish replaces this with its own later picture.
+      if (RUN_SCENE_TYPES.has(puzzle.type)) {
+        keepLastFrame(puzzle.type, (puzzle as { seed?: unknown }).seed);
+      }
       setEndedKey(stateKey);
       stopWarning10();
       stopRecording();
