@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 
+import { GameMotif } from "@/design/components/GameMotif";
+import { puzzleName } from "@/lib/duel/catalogue";
+import type { PuzzleType } from "@/lib/duel/types";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { Button, LoadingLine } from "@/design/components";
 
@@ -7,7 +10,7 @@ import { Button, LoadingLine } from "@/design/components";
 export const LOAD_ESCAPE_MS = 4_000;
 
 /** "Making a puzzle": the wait for a practice deal and the round's own screens. */
-export function MakingPuzzle({ onBack, onRetry }: { onBack?: () => void; onRetry?: () => void }) {
+export function MakingPuzzle({ game, onBack, onRetry }: { game?: PuzzleType | null; onBack?: () => void; onRetry?: () => void }) {
   const [slow, setSlow] = useState(false);
   const canLeave = Boolean(onBack && onRetry);
   useEffect(() => {
@@ -18,6 +21,12 @@ export function MakingPuzzle({ onBack, onRetry }: { onBack?: () => void; onRetry
   return (
     <PhoneShell>
       <div className="pr-making" data-making-puzzle={slow ? "slow" : ""}>
+        {game ? (
+          <div className="pr-making-game">
+            <GameMotif type={game} size={28} />
+            <span>{puzzleName(game)}</span>
+          </div>
+        ) : null}
         <LoadingLine label="Making a puzzle" />
         {slow && canLeave ? (
           <div className="pr-making-out">

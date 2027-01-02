@@ -354,6 +354,8 @@ export const DEAL_PINS = {
    * ranked by finish time, Normal's energy on Hard and Expert). Checks written for slipstreamRev 1 pin it.
    */
   slipstreamPreAgreed: { texts: true },
+  /** Slipstream rev 2 and its timed exit instructions, before the full-height dive. */
+  slipstreamPreDive: { texts: true },
   /**
    * sports.server.ts: Cue Ball poolRev 7, before poolRev 8 (22 Dec 2026, the agreed gameplay decisions: position by the next
    * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.

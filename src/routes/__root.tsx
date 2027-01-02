@@ -1,4 +1,5 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
+import { RouteWait } from "@/components/nav/RouteWait";
 import { LaunchSplash } from "@/components/nav/LaunchSplash";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -12,6 +13,7 @@ import {
 import { installGameLookSource } from "@/lib/identity/gameLooks";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import openingCss from "../opening.css?url";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ensureSession } from "../lib/duel/session";
@@ -101,10 +103,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      // Fetch both immediately. Only the dial's sheet blocks the first paint. APPEARANCE_BOOT
+      // activates the full sheet in its original position, preserving the route styles' precedence.
+      ...(import.meta.env.PROD
+        ? [
+            { rel: "stylesheet", href: openingCss },
+            { rel: "preload", as: "style", href: appCss },
+            { rel: "stylesheet", href: appCss, media: "print, (scripting: none)", id: "app-styles" },
+          ]
+        : [{ rel: "stylesheet", href: appCss }]),
       // The page skin's self-hosted fonts (polish-layout/theme.css), fetched with the stylesheet.
       ...THEME_FONTS.map((href) => ({
         rel: "preload",
@@ -282,6 +289,7 @@ function RootComponent() {
       <Outlet />
       {/* The launch screen: only until the app has started here (src/components/nav/LaunchSplash.tsx). */}
       <LaunchSplash />
+      <RouteWait />
       <AppUpdateOverlay />
       {celebrate ? <CelebrationLayer /> : null}
       {/* Safety (10 Nov 2026, docs/moderation.md): a warning, ban or forced rename on open; nothing otherwise. */}

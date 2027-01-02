@@ -4120,7 +4120,7 @@ export interface SlipstreamPuzzleData {
   type: "slipstream";
   seed: number;
   /** 2 since 22 Dec 2026 (ranked by finish time; Normal's energy on Hard and Expert). */
-  slipstreamRev: 1 | 2;
+  slipstreamRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

@@ -9,7 +9,7 @@
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  popcount, slipstreamCheckpoint, slipstreamGameFor, slipstreamLevelOf, slipstreamStdParts, SLIPSTREAM_REV, SLIPSTREAM_REV_2, SS_CHECKPOINT_INTERVAL, SS_CHECKPOINT_KEYS, SS_RIVALS,
+  popcount, slipstreamCheckpoint, slipstreamGameFor, slipstreamLevelOf, slipstreamStdParts, SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_3, SS_CHECKPOINT_INTERVAL, SS_CHECKPOINT_KEYS, SS_RIVALS,
   type SlipstreamCheckpoint, type SlipstreamState,
 } from "@/lib/arcade/slipstream";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -25,7 +25,7 @@ export { SLIPSTREAM_TIME_MS } from "./types";
 export function slipstreamDealOf(puzzle: unknown): SlipstreamPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "slipstream" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["slipstreamRev"] !== SLIPSTREAM_REV && p["slipstreamRev"] !== SLIPSTREAM_REV_2)) return null;
+  if (p["type"] !== "slipstream" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["slipstreamRev"] !== SLIPSTREAM_REV && p["slipstreamRev"] !== SLIPSTREAM_REV_2 && p["slipstreamRev"] !== SLIPSTREAM_REV_3)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as SlipstreamPuzzleData;

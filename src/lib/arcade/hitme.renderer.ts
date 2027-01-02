@@ -427,6 +427,13 @@ function trays(c: Ctx, s: HmState, at: Look, view: HitmeView | null, lost: boole
       if (hand.length) {
         const p = hmPower(total);
         if (p) litGlow(c, total_x, TOTAL_Y, 32, AMBER, 0.24 + p * 0.1);
+        if (!then) {
+          // Mirror the gun power beneath the total, where the eye is adding.
+          for (let i = 0; i < 3; i++) {
+            c.fillStyle = i < p ? "#FFCF69" : "#547365";
+            c.fillRect(total_x - 16 + i * 12, TOTAL_Y + 15, 9, 3);
+          }
+        }
         words(c, String(total), total_x, TOTAL_Y, 25, p ? "#ffd27a" : "#f2efe2");
       }
       if (then) {

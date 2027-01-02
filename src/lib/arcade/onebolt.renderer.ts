@@ -272,7 +272,26 @@ function drawnLine(c: Ctx, s: ObState, at: Look): void {
   }
   const ex = way.length ? way[way.length - 2]! : x;
   const ey = way.length ? way[way.length - 1]! : y;
-  if (s.held && way.length) lit(c, () => haloRing(c, ex, ey, 11 + (at.still ? 0 : 2 * Math.sin(at.t / 5)), 2, "#fff6c4", 0.9));
+  if (s.held) {
+    // The fingertip covers the end of a short stroke. Keep a sight around
+    // the actual queued tip, including when the bolt has caught up.
+    c.save();
+    c.translate(ex, ey);
+    c.beginPath();
+    for (let i = 0; i < 4; i++) {
+      c.moveTo(25, -6);
+      c.lineTo(25, 6);
+      c.rotate(Math.PI / 2);
+    }
+    c.lineCap = "round";
+    c.lineWidth = 5;
+    c.strokeStyle = "#241A10";
+    c.stroke();
+    c.lineWidth = 2.5;
+    c.strokeStyle = "#FFF6C4";
+    c.stroke();
+    c.restore();
+  }
   if (!s.held && !way.length) return;
   const a = (obAim(s, ex, ey) * 6.2832) / 65536;
   const reach = Math.max(74, s.lv.aim);
@@ -350,6 +369,20 @@ function waiting(c: Ctx, s: ObState, at: Look): void {
     haloRing(c, x, y, 19 + beat * 7, 1.1, GOLD, 0.8 - beat * 0.4);
   });
   disc(c, x, y, OB_BOLT_R, "#ffffff", GOLD);
+  if (s.way && !s.acted) {
+    // Keep the launch clear. The cue leaves on the first stroke.
+    c.save();
+    c.font = `800 15px ${FONT}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillStyle = "#171617";
+    c.beginPath();
+    c.roundRect(54, y - 107, 282, 34, 9);
+    c.fill();
+    c.fillStyle = "#FFF6C4";
+    c.fillText("Drag through red bots. Lift at glass.", x, y - 90);
+    c.restore();
+  }
   // Which way it goes when you touch the screen.
   c.save();
   c.lineCap = "round";
