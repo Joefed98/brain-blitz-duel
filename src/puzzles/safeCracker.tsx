@@ -1,5 +1,5 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { useSwipe } from "@/components/puzzles/GridDrag";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
@@ -116,7 +116,7 @@ function IntroExample() {
     <div className="grid w-full max-w-[300px] justify-items-center gap-3">
       <div className="sf-card" data-still="" data-cols="1" data-tight="" style={{ "--sf-cols": 1 } as CSSProperties}>
         {["② is higher than ①", "① + ② = 12", "① and ② differ by 4", "② + ③ = 15"].map((text) => (
-          <p key={text} className="sf-clue" aria-label={text}><ClueCells line={clueLine(text)} /></p>
+          <p key={text} className="sf-clue" aria-label={text}><PrintedClue text={text} /></p>
         ))}
         <p className="sf-clue" aria-label="① or ③ higher? Still sealed"><ClueCells line={sealedLine({ kind: "compare", a: 0, b: 2 })}><span className="sf-key"><KeyArt /></span></ClueCells></p>
       </div>
@@ -442,7 +442,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey =
           {own.map((clue, index) => (
             <p key={clue.text} data-sc-clue={index} data-broken={broken.has(index) ? "" : undefined} aria-label={`${clue.text}${broken.has(index) ? ", broken by your last try" : ""}`} className="sf-clue">
               {broken.has(index) ? <span aria-hidden="true" className="sf-broken">✕</span> : null}
-              <ClueCells line={clueLine(clue.text)} />
+              <PrintedClue text={clue.text} />
             </p>
           ))}
           {order.map((i) => {
@@ -469,7 +469,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey =
               >
                 {isBroken ? <span aria-hidden="true" className="sf-broken">✕</span> : null}
                 {known ? (
-                  <ClueCells line={clueLine(slipText(slip, value))} />
+                  <PrintedClue text={slipText(slip, value)} />
                 ) : (
                   <ClueCells line={sealedLine(slip)}>
                     <span className="sf-key">{lockedBy !== null ? <LockArt /> : <KeyArt />}</span>
@@ -632,7 +632,7 @@ function Reveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
           {puzzle.clues.map((clue, index) => (
             <li key={clue.text} className="sf-clue" data-broken={last && broken.has(index) ? "" : undefined} aria-label={clue.text}>
               {last && broken.has(index) ? <span aria-hidden="true" className="sf-broken">✕</span> : null}
-              <ClueCells line={clueLine(clue.text)} />
+              <PrintedClue text={clue.text} />
             </li>
           ))}
           {run
@@ -641,7 +641,7 @@ function Reveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
                 const was = run.opened.includes(i);
                 return (
                   <li key={`slip${i}`} className="sf-clue" data-opened={was ? "" : undefined} data-sealed={was ? undefined : ""} aria-label={`${text}${was ? ", opened" : ", still sealed"}`}>
-                    <ClueCells line={clueLine(text)} />
+                    <PrintedClue text={text} />
                   </li>
                 );
               })
@@ -691,3 +691,9 @@ export const safeCrackerPuzzle: PuzzleDefinition = {
     },
   }),
 };
+
+// Turning a drum does not change the printed clue. Broken-clue marks and
+// interactive slips remain live outside this text-only component.
+const PrintedClue = memo(function PrintedClue({ text }: { text: string }) {
+  return <ClueCells line={clueLine(text)} />;
+});

@@ -31,3 +31,57 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 ## Frame rate follow-up
 
 Removed the digit shadow. Confined repaints to the drum and disabled numeral rolls under reduced effects.
+
+## Before reusing the artwork
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 45.6 → 57.4 → 49.9
+- Median — 16.7 → 16.7 → 16.7
+- 95th percentile — 150.0 → 199.9 → 166.7
+- Compared with the original, the combined build was slower in 8 of 12 pairs. Mean paired difference when the combined build ran first +6.9 ms, when it ran second +2.7 ms.
+- Compared with the frame-rate branch, the combined build was slower in 5 of 12 pairs. Mean paired difference when the combined build ran first +4.2 ms, when it ran second -21.6 ms.
+
+### 375 × 667
+
+- Mean — 34.7 → 45.0 → 39.2
+- Intervals — 544 → 525 → 522
+- Original run means — 33.3, 33.9, 26.0, 31.4, 39.1, 46.3
+- Frame-rate branch run means — 55.6, 39.2, 40.0, 74.9, 27.5, 45.1
+- Combined run means — 44.6, 44.7, 30.6, 36.8, 36.6, 42.1
+
+### 390 × 844
+
+- Mean — 59.8 → 73.8 → 64.3
+- Intervals — 418 → 398 → 390
+- Original run means — 64.9, 55.6, 66.9, 63.6, 49.4, 61.4
+- Frame-rate branch run means — 62.9, 72.0, 48.0, 121.3, 79.8, 66.9
+- Combined run means — 70.8, 47.7, 70.2, 61.8, 57.4, 85.7
+
+The dial and broken-clue marks remain live, while identical printed clue text reuses its rendering.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the rendering reuse above. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 41.7 → 38.5 → 34.6
+- Median — 16.7 → 16.7 → 16.7
+- 95th percentile — 144.1 → 116.7 → 100.0
+- Compared with the original, the combined build was slower in 3 of 12 pairs. Mean paired difference when the combined build ran first -8.6 ms, when it ran second -6.0 ms.
+- Compared with the frame-rate branch, the combined build was slower in 3 of 12 pairs. Mean paired difference when the combined build ran first -6.8 ms, when it ran second -0.9 ms.
+
+### 375 × 667
+
+- Mean — 37.7 → 30.0 → 28.8
+- Intervals — 554 → 578 → 600
+- Original run means — 46.6, 61.7, 29.0, 26.4, 38.9, 31.3
+- Frame-rate branch run means — 28.3, 39.8, 24.3, 33.7, 30.3, 26.4
+- Combined run means — 26.7, 38.7, 29.8, 23.9, 24.2, 32.3
+
+### 390 × 844
+
+- Mean — 46.7 → 48.5 → 41.7
+- Intervals — 452 → 485 → 485
+- Original run means — 47.3, 47.4, 44.3, 39.2, 53.1, 50.2
+- Frame-rate branch run means — 54.5, 46.3, 43.0, 60.3, 42.3, 44.6
+- Combined run means — 45.0, 46.1, 38.0, 41.8, 46.1, 35.1
