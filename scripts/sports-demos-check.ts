@@ -13,7 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 
-import { POOL_REV } from "../src/lib/arcade/pool";
+import { POOL_REV_CUE } from "../src/lib/arcade/pool";
 import { CURLING_REV_V9 } from "../src/lib/arcade/curling";
 import { RACING_REV_7, RACING_REV_DEALT } from "../src/lib/arcade/racing";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
@@ -28,9 +28,9 @@ import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 // Changed with Joe's approval, 23 Nov 2026 (D6): Cue Ball's and Apex's demos were re-recorded on today's stamps (poolRev 5, racingRev 5), so the check deals today's game, no pin.
 
 setDealPin("poolPreCue", true);
-// 2 Jan 2027 (the difficulty pass): Curl Champ's saved demo is on curlRev 9, the same four throws as curlRev 10 on a shorter clock, and still plays.
+// 2 Jan 2027 (the difficulty pass): Curl Champ's saved demo is on curlRev 9, the same four throws as curlRev 10 on a shorter clock, and still plays. Cue Ball deals poolRev 10, poolRev 9's play on its own points.
 setDealPin("arcadePreDifficulty", true);
-const LATER: Record<string, number> = { curling: 10 };
+const LATER: Record<string, number> = { curling: 10, pool: 10 };
 // Changed 26 Dec 2026 (routine consequence of curlRev 8): Curl Champ's demo is recorded on the stamp rooms deal, so the example deal is read unpinned; before: setDealPin("sportsPreControls", true).
 const failures: string[] = [];
 let passes = 0;
@@ -47,7 +47,7 @@ const ok = (cond: boolean, line: string) => {
 const src = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
 const live = LIVE_BANDS as Record<string, { rev?: number } | undefined>;
 const RULES: [string, string, string, number][] = [
-  ["pool", "poolRev", "POOL_REV", POOL_REV],
+  ["pool", "poolRev", "POOL_REV_CUE", POOL_REV_CUE],
   ["curling", "curlRev", "CURLING_REV_V9", CURLING_REV_V9],
   ["racing", "racingRev", "RACING_REV_DEALT", RACING_REV_DEALT],
 ];

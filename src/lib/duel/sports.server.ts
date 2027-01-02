@@ -39,11 +39,11 @@ import { racingDealSeedV5Easy } from "./racingDealV5Easy.server";
 import { racingDealSeedV5Hard } from "./racingDealV5Hard.server";
 import { racingDealSeedV5Expert } from "./racingDealV5Expert.server";
 import { MINIGOLF_PARS_V7 } from "./minigolfParsV7.server";
-import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_AGREED, MINIGOLF_REV_CLUB, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MG_V5_FIGURES, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
+import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_AGREED, MINIGOLF_REV_BUILD, MINIGOLF_REV_CLUB, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MG_V5_FIGURES, mgLevelOf, MG_LEVELS, MG_LEVEL_NAMES, type MgLevel } from "@/lib/arcade/minigolf";
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { MG_V6_ALL_FEATURES, MINIGOLF_HOLES_BANK_V6, type MinigolfHoleEntryV6 } from "./minigolfHolesBankV6.server";
-import { POOL_REV, POOL_REV_AGREED, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
+import { POOL_REV, POOL_REV_AGREED, POOL_REV_CUE, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
 import { CURL6_PAUSE_MS, CURL7_PAUSE_MS, CURL8_PAUSE_MS, CURL10_PAUSE_MS, CURL9_PAUSE_MS, CURLING_REV, CURLING_REV_V10, CURLING_REV_V9, CURLING_REV_V4, CURLING_REV_V5, CURLING_REV_V6, CURLING_REV_V7 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
@@ -249,7 +249,8 @@ export function generateMinigolf(level: unknown = "normal"): MinigolfPuzzleData 
     const v6 = pickMinigolfHolesV6(lv, arcadeSeed);
     // golfRev 7 (23 Dec 2026, the club strikes the ball 0.1 s after the stroke is let go): the same holes and routes, and
     // the pars the swing moved at the windmills (minigolfParsV7.server.ts). Checks written for golfRev 6 pin minigolfPreClub.
-    if (!dealPinned("minigolfPreClub")) return { type: "minigolf", seed, golfRev: MINIGOLF_REV_CLUB, holes: v6.map((e) => e.id), pars: v6.map((e) => MINIGOLF_PARS_V7[`${e.id}:${lv}`] ?? e.pars[at]!), ...(lv === "normal" ? {} : { level: lv }) };
+    // golfRev 8 (2 Jan 2027, the difficulty pass): golfRev 7's holes and pars on its own points.
+    if (!dealPinned("minigolfPreClub")) return { type: "minigolf", seed, golfRev: dealPinned("arcadePreDifficulty") ? MINIGOLF_REV_CLUB : MINIGOLF_REV_BUILD, holes: v6.map((e) => e.id), pars: v6.map((e) => MINIGOLF_PARS_V7[`${e.id}:${lv}`] ?? e.pars[at]!), ...(lv === "normal" ? {} : { level: lv }) };
     return { type: "minigolf", seed, golfRev: MINIGOLF_REV_AGREED, holes: v6.map((e) => e.id), pars: v6.map((e) => e.pars[at]!), ...(lv === "normal" ? {} : { level: lv }) };
   }
   // golfRev 5 (the signed Sports redesign, Dec 2026): par from a strong human-limit player's score, the landing pads and
@@ -299,7 +300,8 @@ export function generatePool(level?: string | null): PoolPuzzleData {
   // poolRev 9 (23 Dec 2026, the one cue action) deals the same bank: the table is poolRev 8's. Checks written for poolRev 8
   // pin poolPreCue.
   const bank = POOL_BANK_V8[level === "easy" || level === "hard" || level === "expert" ? level : "normal"];
-  return { type: "pool", seed: bank[arcadeSeed() % bank.length]!, poolRev: dealPinned("poolPreCue") ? POOL_REV_AGREED : POOL_REV };
+  // poolRev 10 (2 Jan 2027, the difficulty pass) moves only the points: the same bank.
+  return { type: "pool", seed: bank[arcadeSeed() % bank.length]!, poolRev: dealPinned("poolPreCue") ? POOL_REV_AGREED : dealPinned("arcadePreDifficulty") ? POOL_REV_CUE : POOL_REV };
 }
 
 export function generateCurling(level?: string | null): CurlingPuzzleData {

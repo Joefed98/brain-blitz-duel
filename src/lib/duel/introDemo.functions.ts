@@ -30,7 +30,7 @@ import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_DEALT } from "@/lib/arcade/beatSong";
 import { BLOCKFALL_REV_DEALT } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_RUSH } from "@/lib/arcade/meteorRush";
-import { POOL_REV } from "@/lib/arcade/pool";
+import { POOL_REV_CUE } from "@/lib/arcade/pool";
 import { ALLEYROLL_REV_FEEL } from "@/lib/arcade/ringer3";
 import { BINTOSS_REV_FLICK } from "@/lib/arcade/swish10";
 import { BULLSEYE_REV_TRUE } from "@/lib/arcade/flight10";
@@ -266,7 +266,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Sports overhaul (15 Nov 2026): Cue Ball, Curl Champ and Apex demos play only when recorded on the stamp rooms
   // deal (poolRev 4, curlRev 4 with its bigger house view and buttons, racingRev 4's three circuits), so an older
   // recording never shows the old table, sheet or road under today's look.
-  if (data.type === "pool" && demo?.puzzle.type === "pool" && demo.puzzle.poolRev !== POOL_REV) return null;
+  if (data.type === "pool" && demo?.puzzle.type === "pool" && (demo.puzzle.poolRev ?? 0) < POOL_REV_CUE) return null;
   if (data.type === "curling" && demo?.puzzle.type === "curling" && (demo.puzzle.curlRev ?? 0) < CURLING_REV_V9) return null;
   if (data.type === "racing" && demo?.puzzle.type === "racing" && demo.puzzle.racingRev !== RACING_REV_DEALT) return null;
   // Ringer (alleyRollRev 5, 30 Dec 2026) has its own camera, marks and swipe: only a demo recorded on it plays; until then the

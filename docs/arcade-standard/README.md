@@ -104,8 +104,8 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Rummy Rush | `rummy` | `rummyRev` 2 (turn par, 22 Dec 2026; born on the standard at 1) | Cards & Board | [rummy.md](rummy.md) |
 | Night Shift | `nightshift` | `shiftRev` 3 (2 Jan 2027; 2 and 1 for stored rounds) | Action | [nightshift.md](nightshift.md) |
 | The Reactor | `reactor` | `reactorRev` 3 (the gold stripe as a bet, 26 Dec 2026; 1 and 2 for stored rounds) | Action | [reactor.md](reactor.md) |
-| Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 7 (23 Dec 2026; 1 to 6 replay) | Sports | [minigolf.md](minigolf.md) |
-| Cue Ball (was Speed Pool) | `pool` | `poolRev` 9 (23 Dec 2026; 1 to 8 replay) | Sports | [pool.md](pool.md) |
+| Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 8 (2 Jan 2027; 1 to 7 replay) | Sports | [minigolf.md](minigolf.md) |
+| Cue Ball (was Speed Pool) | `pool` | `poolRev` 10 (2 Jan 2027; 1 to 9 replay) | Sports | [pool.md](pool.md) |
 | Curl Champ (was Curling) | `curling` | `curlRev` 10 (time to aim, 2 Jan 2027; 1 to 9 for stored rounds) | Sports | [curling.md](curling.md) |
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 7 (2 Jan 2027, its own levels; 6, cascades and Hold; 1 to 5 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |

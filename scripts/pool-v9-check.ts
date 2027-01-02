@@ -15,7 +15,7 @@
  *  6. the picture from behind: the white low in the middle, its place on the screen goes back to its place on the table,
  *     and from above the whole table is on the screen;
  *  7. the balls turn as they roll, without slipping once the spin has gone, and the state is never written to;
- *  8. rooms deal poolRev 9 from poolRev 8's bank with its words; under `poolPreCue`, poolRev 8 with its own.
+ *  8. rooms deal poolRev 10 (since 2 Jan 2027: poolRev 9 on its own points) from poolRev 8's bank with its words; under `poolPreCue`, poolRev 8 with its own.
  *
  *   bun scripts/pool-v9-check.ts
  */
@@ -285,12 +285,12 @@ for (const f of [{ w: 374, h: 710, name: "390×844" }, { w: 284, h: 533, name: "
 {
   const words = () => JSON.stringify(PUZZLE_INSTRUCTIONS.pool);
   const deals = (level: PoolLevelName) => Array.from({ length: 30 }, () => generatePuzzle("pool", level === "normal" ? {} : { level }) as { seed: number; poolRev?: number; level?: string });
-  for (const level of POOL_V8_LEVELS) ok(deals(level).every((p) => p.poolRev === 9 && POOL_BANK_V8[level].includes(p.seed) && (p.level ?? "normal") === level), `${level}: rooms deal poolRev 9 from the level's bank`);
+  for (const level of POOL_V8_LEVELS) ok(deals(level).every((p) => p.poolRev === 10 && POOL_BANK_V8[level].includes(p.seed) && (p.level ?? "normal") === level), `${level}: rooms deal poolRev 10 from the level's bank`);
   ok(/push it through/.test(words()) && !/power bar/.test(words()) && !/let go to shoot/.test(words()), "the help says the one cue action");
   const was = setDealPin("poolPreCue", true);
   ok(deals("hard").every((p) => p.poolRev === 8) && /power bar/.test(words()), "under poolPreCue, poolRev 8 with its own words");
   setDealPin("poolPreCue", was);
-  ok(POOL_REV === 9 && POOL_REV_CUE === 9 && POOL_REV_AGREED === 8 && poolRevOf(9) === 9 && poolRevOf(8) === 8, "poolRev 9 is a stamp of its own");
+  ok(POOL_REV === 10 && POOL_REV_CUE === 9 && POOL_REV_AGREED === 8 && poolRevOf(9) === 9 && poolRevOf(8) === 8, "poolRev 9 is a stamp of its own");
   const seed = POOL_BANK_V8.expert[3]!;
   const puzzle = { ...(generatePuzzle("pool", { level: "expert" }) as unknown as Record<string, unknown>), seed } as unknown as Parameters<typeof gradeAnswer>[0];
   ok(gradeAnswer(puzzle, both(seed, shotsOf("expert", seed), "expert", undefined, WAIT).raw, 0).score === 200, "the grader stores 200 for a proved run");
