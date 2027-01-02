@@ -4,6 +4,7 @@
  * doubt is a no, and a no deals the ordinary round. Pure; `liveSupport` is its one question to the live server.
  */
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
+import { LIVE_STORM_ENABLED } from "@/config/liveStormConfig";
 import { FIELD_PROTOCOL_VERSION } from "../field/protocol";
 
 /** What the live server says of itself (GET /live/field/supported and /live/crowd/supported). */
@@ -18,6 +19,7 @@ export interface LiveSupport {
  */
 export const LIVE_STAGES: readonly string[] = [
   ...(LIVE_RALLY_ENABLED ? ["rallylive@1"] : []),
+  ...(LIVE_STORM_ENABLED ? ["stormlive@1"] : []),
 ];
 
 export interface LiveDealAsk {

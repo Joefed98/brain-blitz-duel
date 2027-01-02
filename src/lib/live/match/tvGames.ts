@@ -24,6 +24,7 @@ export interface TvGameView {
 /** `names` and `inks`: the two players, by their seats in the match. */
 export const TV_GAMES: Readonly<Record<string, () => Promise<{ tvView(names: readonly [string, string], inks: readonly [string, string]): TvGameView }>>> = {
   "rallylive@1": () => import("../games/rally/tvView"),
+  "stormlive@1": () => import("../games/storm/tvView"),
 };
 /** How a stored match is told at the round's results: from the winner's end (a draw's: the first seat's), and never "you". */
 export interface TvResult {
@@ -38,4 +39,5 @@ export interface TvResult {
 /** A game not here shows the round's usual scores on the TV. `names`: the winner's and the other's. */
 export const TV_RESULTS: Readonly<Record<string, () => Promise<{ tvResult(seed: number, live: LiveFieldExtra, record: string, names: readonly [string, string]): TvResult }>>> = {
   "rallylive@1": () => import("../games/rally/tvResult"),
+  "stormlive@1": () => import("../games/storm/tvResult"),
 };

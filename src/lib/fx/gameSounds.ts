@@ -2776,6 +2776,26 @@ export function stormSounds(): GameSounds<StormState> {
 }
 
 /**
+ * The Storm live (live/games/storm/action.ts says when): The Storm's own sounds for this player's run, and its cues again, higher or
+ * lower, for what passes between the two.
+ */
+export function stormLiveSounds() {
+  const own = stormSounds();
+  return {
+    run: (state: StormState, running: boolean) => own.frame(state, running),
+    sent: (n: number) => sfx("storm.cell", "arc_retro_coin", 0.8, 1.2 + 0.08 * Math.min(4, n)),
+    off: () => sfx("storm.close", "arc_pickup", 0.8, 1),
+    coming: () => sfx("storm.warn", "arc_retro_blip", 0.7, 0.55),
+    marked: () => sfx("storm.warn", "arc_retro_blip", 0.7, 1.2),
+    strikes: () => sfx("storm.bolt", "arc_retro_hit", 0.8, 1.15),
+    hitThem() {
+      sfx("storm.hit", "arc_lose_life", 0.6, 1.3);
+      cardFeel();
+    },
+  };
+}
+
+/**
  * Charge & Bank (Joulz, 18 Dec 2026; docs/sound-cues/chargebank.md): a counted
  * tap, a deposit (a clutch bank the big one, with a haptic), each warning light, a fizzle, the surge (a wipe with a
  * haptic when it took charge) and the buzzer. The library sound stands in for a slot with no file.

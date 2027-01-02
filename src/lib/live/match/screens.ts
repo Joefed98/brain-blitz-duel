@@ -4,6 +4,7 @@
  */
 import type { ComponentType } from "react";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
+import { LIVE_STORM_ENABLED } from "@/config/liveStormConfig";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { MatchLineState } from "./line";
 import type { LiveEnding, LivePerson } from "./people";
@@ -51,11 +52,14 @@ export interface LiveReplayProps {
 /** The same games as `LIVE_STAGES` (gate.ts), by the same switches. */
 export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: ComponentType<LiveScreenProps> }>>> = {
   ...(LIVE_RALLY_ENABLED ? { "rallylive@1": () => import("../games/rally/RallyLive") } : {}),
+  ...(LIVE_STORM_ENABLED ? { "stormlive@1": () => import("../games/storm/StormLive") } : {}),
 };
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
   "rallylive@1": () => import("../games/rally/Still"),
+  "stormlive@1": () => import("../games/storm/Still"),
 };
 export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = {
   "rallylive@1": () => import("../games/rally/after"),
+  "stormlive@1": () => import("../games/storm/after"),
 };

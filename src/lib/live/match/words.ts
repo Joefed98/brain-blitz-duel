@@ -24,6 +24,21 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
     score: "40 for each point. Whoever wins the match takes the higher score.",
     seconds: 60,
   },
+  "stormlive@1": {
+    goal: "Outlast the same three storms, and send lightning to the other player.",
+    how: [
+      { action: "Drag anywhere", detail: "to move your spark. Dodge the storm and take the gold." },
+      { action: "Take gold", detail: "before lightning hits it and the strike goes to them. In a row, it sends more." },
+      { action: "Orange walls", detail: "mean theirs is coming. The same gold takes it off." },
+      { action: "You have three seconds", detail: "before it comes down. Orange columns then show where, just before it strikes.", helpOnly: true },
+      { action: "Two hits", detail: "put you out of a storm. Everyone is back for the next one.", helpOnly: true },
+      { action: "Their lightning", detail: "never takes your last hit. It only ends your row of gold.", helpOnly: true },
+      { action: "Level on points", detail: "and whoever lasted longer in the storms wins.", helpOnly: true },
+      { action: "Gone for ten seconds", detail: "and the match goes to the other player.", helpOnly: true },
+    ],
+    score: "The Storm’s own points, up to 200. Lightning you send adds none. Whoever wins the match takes the higher score.",
+    seconds: 90,
+  },
 };
 
 /** `<id>@<rev>` of a round dealt live, or null. */
