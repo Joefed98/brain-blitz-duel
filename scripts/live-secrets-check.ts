@@ -168,10 +168,10 @@ prove("a slow line", await play(8, { links: [line(120), line(15)] }));
   const wrote: string[] = [];
   const db = (rows: Record<string, unknown>): Db => {
     const chain = (data: unknown): unknown => new Proxy(() => undefined, { get: (_, k) => (k === "then" ? (done: (v: unknown) => void) => done({ data, error: null }) : () => chain(data)) });
-    return { from: (table: string) => chain(rows[table] ?? null), rpc: (name: string, args: unknown) => (wrote.push(JSON.stringify([name, args])), chain({ stored: true, state: "stored" })) } as unknown as Db;
+    return { from: (table: string) => chain(rows[table] ?? null), rpc: (name: string, args: unknown) => (wrote.push(JSON.stringify([name, args])), chain("stored")) } as unknown as Db;
   };
   const players = [1, 2, 3, 4].map((player_slot) => ({ player_slot, user_id: `u${player_slot}`, status: "active" }));
-  const room = (stamp: object) => ({ id: SIM_ROOM, status: "in_progress", current_round: 1, phase: "playing", phase_started_at: new Date().toISOString(), tournament_history: [], puzzles_public: [{ type: "rally", seed: 7, timeLimitMs: 120_000, ...stamp }] });
+  const room = (stamp: object) => ({ id: SIM_ROOM, status: "in_progress", current_round: 1, phase: "puzzle", phase_started_at: new Date().toISOString(), tournament_history: [], puzzles_public: [{ type: "rally", seed: 7, timeLimitMs: 120_000, ...stamp }] });
   const note = (v: { stored: boolean; why?: string }): string => (v.stored ? "stored" : (v.why ?? "?"));
 
   const two = plain.r.row;
@@ -215,7 +215,7 @@ prove("a slow line", await play(8, { links: [line(120), line(15)] }));
     room: digest(said, r.row.done?.record),
   };
   // Taken on 2 January 2027 from the code as it stood the commit before (7fd8a2f13).
-  const BEFORE = { boards: "", turns: "", room: "" };
+  const BEFORE = { boards: "3c7a3d08c20f31de6371e864", turns: "d5dce3a10c6feaf3cc6c833a", room: "f9e3a8b15a3d4d13aa452928" };
   check(same(now, BEFORE), `games without secrets send and store what they always did (${JSON.stringify(now)})`);
 }
 
