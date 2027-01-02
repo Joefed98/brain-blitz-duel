@@ -782,6 +782,13 @@ html:has([data-share-sheet]) [data-celebration-layer] {
 .jz-one-game-headline {
   font: var(--jz-type-display);
   color: var(--jz-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+/* A long name takes two lines: the gold word and its light break in the same place. */
+.jz-one-game-headline :is(.jz-liveword, .jz-liveword-light, .jz-liveword-pulse) {
+  white-space: normal;
+  text-wrap: balance;
 }
 .jz-one-game-big {
   font: var(--jz-type-title);

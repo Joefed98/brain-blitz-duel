@@ -18,7 +18,7 @@ import { calibrateServerClock, serverNow } from "@/lib/duel/clock";
 import { foundMomentMs } from "@/lib/duel/momentTimings";
 import { formatOf, isAborted, type BestOf, type MatchOffer, type RatedAborted, type RatedMatch, type RatedPick, type RatedResult, type SearchProgress } from "@/lib/rated/backend";
 import { isRatedFormat, type RatedFormat } from "@/lib/rated/matchmaking";
-import { backendNow, refreshRated, useRatedPlayOpen, useRatedStatus } from "@/lib/rated/ratedApi";
+import { backendNow, noteMatch, refreshRated, useRatedPlayOpen, useRatedStatus } from "@/lib/rated/ratedApi";
 import { useMatchStory, useOpenStory } from "@/lib/rated/storyApi";
 import { backOrHome } from "@/lib/nav/appBack";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -124,6 +124,7 @@ function RatedScreen() {
   const enterRoom = (match: RatedMatch) => {
     if (!match.roomCode) return setPhase({ kind: "error", message: "That match’s room isn’t ready. Try again." });
     noteRatedRoom(match.roomCode, match.id, match.format);
+    noteMatch(match);
     const room = { to: "/duel/$code" as never, params: { code: match.roomCode } as never };
     const go = () => void navigate({ ...room, replace: true });
     // "Opponent found" (a 1v1; signed 24 Dec 2026), on the room's own clock: the search goes on until it starts, so both
@@ -243,7 +244,12 @@ function RatedScreen() {
     };
   }, [search.match]);
 
-  const again = (p: RatedPick, n: RatedFormat) => void navigate({ to: "/rated" as never, search: { pick: p, format: n } as never, replace: true }).then(() => void startSearch(p, n));
+  // The next match's own search: the page's address changes with it, which is not a second search to start (2 Jan 2027: two at
+  // once from one phone, and both ended in "No match this time").
+  const again = (p: RatedPick, n: RatedFormat) => {
+    started.current = true;
+    void navigate({ to: "/rated" as never, search: { pick: p, format: n } as never, replace: true }).then(() => void startSearch(p, n));
+  };
 
   // Ranked story (30 Dec 2026): what this match was in it. Asked for with the result, so nothing moves on the page.
   const storyOpen = useRatedPlayOpen();

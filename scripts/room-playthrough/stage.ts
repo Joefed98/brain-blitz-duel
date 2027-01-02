@@ -51,6 +51,8 @@ const gate = Bun.serve({
   async fetch(request: Request, server: any) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/realtime/v1/websocket")) return realtime.upgrade(request, server) ? undefined : new Response("no upgrade", { status: 400 });
+    // The fault hunt's players read their own sign-up codes here (scripts/fault-hunt/first.ts); no email is ever sent.
+    if (url.pathname === "/__mail") return Response.json([...rest.mail].reverse().find((m) => m.to === url.searchParams.get("to")) ?? null);
     const init: RequestInit = { method: request.method, headers: request.headers, redirect: "manual" };
     if (request.method !== "GET" && request.method !== "HEAD") init.body = await request.arrayBuffer();
     return fetch(`${rest.url}${url.pathname}${url.search}`, init);
@@ -58,7 +60,8 @@ const gate = Bun.serve({
   websocket: realtime.handlers,
 } as never);
 
-const app = spawn("node", [".output/server/index.mjs"], {
+// --output=<folder>: serve a copy of a build, so the next one can be made meanwhile.
+const app = spawn("node", [`${arg("output", ".output")}/server/index.mjs`], {
   stdio: ["ignore", "pipe", "pipe"],
   env: { ...process.env, PORT: String(APP_PORT), HOST: "127.0.0.1", NITRO_PORT: String(APP_PORT), NITRO_HOST: "127.0.0.1", SUPABASE_URL: rest.url, SUPABASE_PUBLISHABLE_KEY: ANON_KEY, SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY },
 });

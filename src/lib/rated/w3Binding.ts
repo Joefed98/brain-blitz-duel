@@ -43,7 +43,7 @@ import type {
   SideRating,
 } from "./backend";
 import { BAND_START, RECORDED_AFTER_MS, REMATCH_WINDOW_MS, type RatedFormat } from "./matchmaking";
-import { searchUntilOver, type OfferedMatch } from "./searchLoop";
+import { afterLastSearch, searchUntilOver, type OfferedMatch } from "./searchLoop";
 import { betterThan, tierMove, type RankView } from "./tierDisplay";
 
 /** The name accounts.forget_user leaves on a removed account's seats and runs. */
@@ -331,7 +331,7 @@ export async function bindW3(): Promise<RatedBackend> {
       } satisfies RatedStatus;
     },
 
-    async search(pick, format, progress, signal) {
+    search: (pick, format, progress, signal) => afterLastSearch(async () => {
       const joined = await rated.ratedQueueJoinFn({ data: { format, choice: pick, accepts: true } });
       if (!joined.ok) {
         if (joined.reason === "in_match") {
@@ -389,7 +389,7 @@ export async function bindW3(): Promise<RatedBackend> {
       const known = (held as { id: string; match: RatedMatch | null } | null)?.match;
       // The match they both accepted, with its room: the cards are already up.
       return known && known.id === over.match.matchId ? { ...known, roomCode: over.match.roomCode, opens: opensOf(over.match) } : toMatch(over.match);
-    },
+    }, signal),
 
     async answerOffer(matchId, accept) {
       const now = await (await import("./before.functions")).ratedOfferAnswerFn({ data: { matchId, accept } });

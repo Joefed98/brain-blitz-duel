@@ -38,11 +38,13 @@ export function ReplayFrame({
   /** A control for the header's right side (the Watch button on the slim bar). */
   action?: ReactNode;
   children?: ReactNode;
-  testId: string;
+  /** The replay drawn in it; unset: only the place kept for one. */
+  testId?: string;
 }) {
   return (
     <Panel as="section"
       data-replay-panel={testId}
+      data-replay-place={testId === undefined ? "" : undefined}
       className="jz-card relative flex w-full shrink-0 flex-col items-center gap-1 p-1.5 animate-phase-in"
     >
       <header className="flex w-full items-center gap-2 px-1">

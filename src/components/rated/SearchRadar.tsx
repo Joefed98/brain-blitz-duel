@@ -39,9 +39,14 @@ const MEET_MS = 220;
 /** The most pixels the radar draws (a wide screen draws it at a lower ratio). */
 const MAX_PIXELS = 3_200_000;
 
-const boxOf = (el: Element | null) => {
+/**
+ * Where a piece stands on the radar's own canvas. Never on the screen: the page slides in as the search opens, and the
+ * radar was drawn a screen's width off to the right, away from your light, for the whole first search (2 Jan 2027).
+ */
+export const boxOf = (el: Element | null, on: Element) => {
   const r = el?.getBoundingClientRect();
-  return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : { x: 0, y: 0, w: 0, h: 0 };
+  const o = on.getBoundingClientRect();
+  return r ? { x: r.x - o.x, y: r.y - o.y, w: r.width, h: r.height } : { x: 0, y: 0, w: 0, h: 0 };
 };
 
 /**
@@ -91,7 +96,7 @@ function useRadar(
     const read = () => {
       const W = window.innerWidth;
       const H = window.innerHeight;
-      places = { W, H, rail: boxOf(el.querySelector(".rt-vs-rail")), title: boxOf(el.querySelector(".rt-vs-title")), them: boxOf(el.querySelector(".rt-vs-them .rt-vs-card")) };
+      places = { W, H, rail: boxOf(el.querySelector(".rt-vs-rail"), cv), title: boxOf(el.querySelector(".rt-vs-title"), cv), them: boxOf(el.querySelector(".rt-vs-them .rt-vs-card"), cv) };
       if (!context) return;
       const ratio = Math.min(saver ? 1 : canvasRatio(), Math.sqrt(MAX_PIXELS / Math.max(1, W * H)));
       cv.width = Math.round(W * ratio);

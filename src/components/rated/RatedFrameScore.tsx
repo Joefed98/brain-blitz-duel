@@ -16,7 +16,7 @@ import { AnimatedScore } from "@/components/duel/AnimatedScore";
 import type { CardLook } from "@/design/identity";
 import { PlayerDisc } from "@/design/identity/card";
 import { usePageHidden } from "@/lib/battery";
-import { backendNow } from "@/lib/rated/ratedApi";
+import { backendNow, matchSeen, readRatedMatch } from "@/lib/rated/ratedApi";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 import { tickerRival } from "@/lib/live/ticker/store";
 import type { RatedMatch } from "@/lib/rated/backend";
@@ -88,12 +88,9 @@ export interface RoomScoreProps {
   extra?: React.ReactNode;
 }
 
-/** The match last read, so the next game's header opens with its players. */
-let known: RatedMatch | null = null;
-
 /** W3b's opponent score and your own, for the room's current game: the header's figures, whichever header draws them. */
 export function useRoomScores({ matchId, round, storedScore, leftMs, limitMs, active }: Omit<RoomScoreProps, "extra">) {
-  const [match, setMatch] = useState<RatedMatch | null>(known?.id === matchId ? known : null);
+  const [match, setMatch] = useState<RatedMatch | null>(() => matchSeen(matchId));
   const [theirs, setTheirs] = useState<{ round: number; score: number | null; hidden: boolean } | null>(null);
   const [live, setLive] = useState<number | null>(null);
   const sent = useRef<number | null>(null);
@@ -101,9 +98,7 @@ export function useRoomScores({ matchId, round, storedScore, leftMs, limitMs, ac
 
   useEffect(() => {
     let on = true;
-    void backendNow().then(async (b) => {
-      const m = b ? await b.match(matchId).catch(() => null) : null;
-      if (m) known = m;
+    void readRatedMatch(matchId).then((m) => {
       if (on) setMatch(m);
     });
     return () => {

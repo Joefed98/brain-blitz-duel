@@ -262,7 +262,9 @@ import { Button, Icon, SkeletonPage } from "@/design/components";
 import { Captain } from "@/design/art/Captain";
 import { PodiumCelebrations, type CelebrationEntry } from "@/components/duel/PodiumCelebrations";
 import { useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
-import { useRoomCards } from "@/lib/identity/useRoomCards";
+import { matchSeen, readRatedMatch } from "@/lib/rated/ratedApi";
+import { cardWhileComing } from "@/lib/rated/momentSeat";
+import { useRoomCards, useRoomCardsComing } from "@/lib/identity/useRoomCards";
 import { dealClaimFresh } from "@/lib/duel/dealClaim";
 import { RoomCardsHost, RoomMiniCard, RoomPlayerName, usePublishRoomCards, useRoomShowPlayer } from "@/components/duel/RoomPlayer";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
@@ -435,6 +437,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const tournamentEvent = useTournamentRoom(roomCode);
   // Its W3b format: a 4- or 8-player match draws the format slot's Between screen between games.
   const ratedFormat = useRatedRoomFormat(roomCode, ratedMatchId);
+  // Read before the first round's result asks for it (a phone that came back in the middle has nothing remembered).
+  useEffect(() => void (ratedMatchId && readRatedMatch(ratedMatchId)), [ratedMatchId]);
   // A new version reloads only between rounds and lands back here (lib/appUpdate).
   useUpdateGate(
     roomUpdateGate({
@@ -716,6 +720,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const roomCosmetics = useCosmetics(players.map((p) => seatKey(p)));
   // One identity everywhere (13 Nov 2026): every seat's card in one batched read, again only when someone joins.
   const roomCards = useRoomCards(duel?.id, players.map((p) => p.id));
+  const cardsComing = useRoomCardsComing(duel?.id, roomCards);
   const shownCards = useRivalCards(roomCards, recordedRun, duel?.id);
   usePublishRoomCards(shownCards, recordedRun ? shownPlayers : players);
   const showPlayer = useRoomShowPlayer();
@@ -953,7 +958,11 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const moments = momentsOf(duel?.selected_categories);
   const again = duel?.status === "waiting" ? samePeopleAgain(duel.tournament_history, players) : moments === "again";
   const finalRound = round >= (duel?.round_count ?? TOTAL_ROUNDS);
-  const seats = momentSeats(players.filter((p) => p.status !== "left" || phase !== "starting").map((p) => ({ slot: p.player_slot, name: p.display_name, left: p.status === "left" })), looks, showPlayer);
+  // A ranked duel opens on its two cards before the room's own have come: they are the ones the search found (2 Jan 2027, both
+  // players walked on as guests, "Save your progress to make a card").
+  const foundMatch = cardsComing && ratedMatchId && !isMulti ? matchSeen(ratedMatchId) : null;
+  const seatCard: typeof showPlayer = (slot, name, look) => (foundMatch ? cardWhileComing(foundMatch, slot, slot === me?.player_slot) : showPlayer(slot, name, look));
+  const seats = momentSeats(players.filter((p) => p.status !== "left" || phase !== "starting").map((p) => ({ slot: p.player_slot, name: p.display_name, left: p.status === "left" })), looks, seatCard);
   const hand = useHand({
     key: stateKey,
     inReveal: phase === "reveal",
@@ -1518,6 +1527,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
                 player: showPlayer(p.player_slot, p.display_name, look),
                 me: !!me && p.player_slot === me.player_slot,
                 colour: `var(--jz-player-${look?.colour ?? 0})`,
+                coming: cardsComing,
               };
             }),
           roomCode: duel.room_code,
@@ -2322,6 +2332,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
                 round={round}
                 active={phase === "result"}
                 players={table.length}
+                type={puzzle?.type}
+                won={roundTopSlots(table).length > 0}
                 msLeft={NEXT_ROUND_AUTO_MS + paceMs - (now - (phaseStart ?? now))}
               />
             }
@@ -2371,6 +2383,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
               round={round}
               active={phase === "result"}
               players={3}
+              type={puzzle?.type}
+              won={roundTopSlots(table).length > 0}
               msLeft={NEXT_ROUND_AUTO_MS + paceMs - (now - (phaseStart ?? now))}
             />
           }

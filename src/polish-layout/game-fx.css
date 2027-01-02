@@ -952,6 +952,11 @@
   color: var(--jz-gold-ink);
 }
 
+/* Settings → Appearance: "Match my device" is wider than a third of a phone and ran over the edge of its box
+   (2 Jan 2027). Each choice has at least its own words' width; the room left is shared. */
+[data-appearance-setting] .jz-seg {
+  grid-auto-columns: minmax(min-content, 1fr);
+}
 /* Settings → Appearance → Game timer: its label over the three choices, under the appearance switch. */
 .st-timer {
   display: flex;
