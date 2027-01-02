@@ -885,9 +885,10 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
   }, 1);
   const f = still ? 0 : Math.floor(tick / 3);
   const turn = still ? 0 : tick * (TAU / 120);
+  const low = arcadeReducedEffects();
   c.lineCap = "round";
   c.lineJoin = "round";
-  for (let j = 0; j < 3; j++) {
+  for (let j = 0; j < (low ? 0 : 3); j++) {
     const from = turn + j * (TAU / 3) + hash(f, j) * 0.5;
     const pts = ringPath(x, y, 16.8, 1.9, f * 3 + j, from, from + 1.1 + 0.4 * hash(f, j + 9), 2.8);
     trace(c, pts);
@@ -1203,7 +1204,7 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
   const out = stormIsOut(s);
 
   deviceLayer(c, "storm2-field", (g) => paintField(g, 0, W, 0, H));
-  paintRain(c, 0, W, H, t, low ? 0.5 : 1);
+  if (!low) paintRain(c, 0, W, H, t, 1);
 
   const nowMs = Date.now();
   const others = watched ? [] : rivalsNow(s, nowMs);
