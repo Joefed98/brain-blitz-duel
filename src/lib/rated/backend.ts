@@ -95,7 +95,7 @@ export interface RatedStatus {
    * The wait after leaving matches during set-up (13 Nov 2026), while it runs: when it lifts on the server's clock and
    * how many leaves it counts. Absent or null: no wait.
    */
-  cooldown?: { untilMs: number; aborts: number } | null;
+  cooldown?: { untilMs: number; aborts: number; misses?: number } | null;
 }
 
 /* ------------------------------------------------------------------ a match */
@@ -169,6 +169,18 @@ export interface SearchProgress {
   noRecorded?: boolean;
   /** The last questions went unanswered: still trying. */
   reconnecting?: boolean;
+  /** Matched, and waiting for both players to accept (docs/rated/accept.md). */
+  offer?: MatchOffer;
+  /** The last match on offer fell through and the search goes on: who didn't accept (null: it couldn't be set up). */
+  fellThrough?: { name: string | null };
+}
+
+/** A match on offer: both must accept before `endsAtMs` (server time). */
+export interface MatchOffer {
+  match: RatedMatch;
+  endsAtMs: number;
+  iAccepted: boolean;
+  theyAccepted: boolean;
 }
 
 export interface RatedGame {
@@ -246,6 +258,8 @@ export type Refused = {
   message: string;
   /** The search ended because nobody was free: nothing went wrong, and nothing was played or counted. */
   nobody?: true;
+  /** The search ended because this player let a match on offer run out. */
+  missed?: true;
 };
 export type RematchAnswer = { state: "waiting" } | { state: "agreed"; match: RatedMatch } | { state: "closed" };
 
@@ -278,6 +292,8 @@ export interface RatedBackend {
   status(): Promise<RatedStatus | null>;
   /** Searches; `progress` is called as the range widens; resolves with the match, a refusal, or null when cancelled. */
   search(pick: RatedPick, format: RatedFormat, progress: (p: SearchProgress) => void, signal: AbortSignal): Promise<RatedMatch | Refused | null>;
+  /** Accept or Decline for the match on offer (SearchProgress.offer). False: it is over. */
+  answerOffer?(matchId: string, accept: boolean): Promise<boolean>;
   /** A match by id (the room route's rated header and result). */
   match(matchId: string): Promise<RatedMatch | null>;
   /** The result once settled; null while the match is still playing. */

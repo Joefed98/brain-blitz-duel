@@ -52,15 +52,16 @@ export const ratedStatusFn = createServerFn({ method: "POST" })
 
 export const ratedQueueJoinFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { format: string; choice: string }) => {
+  .inputValidator((input: { format: string; choice: string; accepts?: boolean }) => {
     const body = record(input);
+    // `accepts`: this phone knows Accept and Decline (docs/rated/accept.md). Anything but true is a phone that doesn't.
     // Any short string: joinQueue answers an unknown format or choice with its own refusal.
-    return { format: text(body["format"], 16, "format"), choice: text(body["choice"], 32, "choice") };
+    return { format: text(body["format"], 16, "format"), choice: text(body["choice"], 32, "choice"), accepts: body["accepts"] === true };
   })
   .handler(async ({ data, context }): Promise<JoinOutcome> => {
     const { client, rated } = await setup(context.userId, false);
     // A guest never sends a name: rated play seats them under their generated energy name (guestName.server.ts).
-    return rated.joinQueue(client, context.userId, { format: data.format, choice: data.choice }, Date.now());
+    return rated.joinQueue(client, context.userId, { format: data.format, choice: data.choice }, Date.now(), undefined, { accepts: data.accepts });
   });
 
 export const ratedQueuePollFn = createServerFn({ method: "POST" })

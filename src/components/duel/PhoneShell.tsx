@@ -178,7 +178,7 @@ const CONTROL = "button, a, input, textarea, select, [role='button']";
  * the score block, an empty slot (kept for live scores) and the game menu (GameMenu: sound, music, how to play) on the right. Puzzles add the goal line under it (GoalLine) and sit
  * on the tray; arcade worlds start directly under it.
  */
-export function GameLayout({ label, level, title, onHelp, progress, score, ping, ticker, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false, header: ownHeader }: {
+export function GameLayout({ label, level, title, onHelp, progress, score, ping, ticker, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false, header: ownHeader, bar }: {
   /** The context after the category: "Practice", "Round 2 of 6", "Daily". */
   label: ReactNode;
   /**
@@ -221,6 +221,11 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   finishing?: boolean;
   /** A header of the screen's own in place of the live round's (a no-clock round's pale one, practice/noClock). */
   header?: ReactNode;
+  /**
+   * A ranked 1v1's score bar (components/rated/DuelScoreBar.tsx), in the header's and the ticker's place on phones: it draws the
+   * round's timer and the game menu itself, and says Overcharge in its own event line. Never in the arena.
+   */
+  bar?: ((parts: { timer: ReactNode; menu: ReactNode }) => ReactNode) | undefined;
 }) {
   const frame = useContext(GameFrameShell);
   const arcade = Boolean(frame?.arcade);
@@ -265,7 +270,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       </div>
       </PuzzleFrameHost>
       {overlay}
-      {frame && !arenaMount.arena ? <OverchargeEvent /> : null}
+      {frame && !arenaMount.arena && !bar ? <OverchargeEvent /> : null}
     </div>
   );
   const nameLength = typeof title === "string" ? Math.max(6, title.length) : 12;
@@ -306,7 +311,14 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   // round); right, the gold score (or practice's best, or a room puzzle's place), a hairline and the 44 x 44 menu. One look for
   // every live phone header: the player's stored Bar / Ring / Chip now applies to the computer's side panel only.
   const motif = type && hasMotif(type) ? <GameMotif type={type} size={28} data-frame-motif="" /> : null;
-  const header = ownHeader !== undefined ? ownHeader : inArena ? null : (
+  const header = ownHeader !== undefined ? ownHeader : inArena ? null : bar ? (
+    <div data-round-heading data-game-topbar data-game-frame-header className="duel-bar" style={NO_SELECT_STYLE}>
+      {bar({
+        timer: timer && !ownClock ? <TimerLookContext.Provider value={{ kind: "bar", place: "header" }}>{timer}</TimerLookContext.Provider> : null,
+        menu: <GameMenu type={type} onHelp={onHelp} />,
+      })}
+    </div>
+  ) : (
     <div
       data-round-heading
       data-game-topbar

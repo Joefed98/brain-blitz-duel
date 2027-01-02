@@ -83,6 +83,9 @@
 @import "./polish-layout/squad.css";
 @import "./polish-layout/daily-card.css";
 @import "./polish-layout/rated-radar.css";
+@import "./polish-layout/match-found.css";
+@import "./polish-layout/tape.css";
+@import "./polish-layout/duel-bar.css";
 @import "./polish-layout/games.css";
 @import "./polish-layout/games-poster.css";
 @import "./polish-layout/tournaments-pages.css";

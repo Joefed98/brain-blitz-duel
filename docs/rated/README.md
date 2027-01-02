@@ -9,6 +9,9 @@ changed: the engine reads finished matches' stored scores.
 
 **The games Ranked deals** (one list, `src/lib/duel/rankedRoster.ts`; what a smaller roster changes; how each game is to be played live later): `roster-jan1.md`.
 
+**Before and around a match** (2 Jan 2027): Accept and Decline, `accept.md`; the tale of the tape, `tape.md`; the duel score bar,
+`score-bar.md`.
+
 **Fair play** (the server's deadline, runs in their own time, match time, boards met before; `fairRev`): `fair-play.md`.
 
 ## Files

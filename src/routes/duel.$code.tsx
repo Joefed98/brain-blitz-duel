@@ -36,7 +36,7 @@ import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
 import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { DuelStart } from "@/components/duel/DuelStart";
 import { ROUND_WAIT_AFTER_MS, RoundOnItsWay, RoundTitle } from "@/components/duel/RoundTitle";
-import { countingToMs, handMs, LEAD_SHORT_MS, leadChange, momentsOf, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_TITLE_MS, pacedRoom, paceShiftMs, prepareMs, revealPhaseMs, samePeopleAgain, settleMs, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
+import { countingToMs, handMs, hasTape, LEAD_SHORT_MS, leadChange, momentsOf, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_TITLE_MS, pacedRoom, paceShiftMs, prepareMs, revealPhaseMs, samePeopleAgain, settleMs, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
 import { ROOM_REVEAL_MIN_MS } from "@/lib/roundEnd/timing";
 import { DarkRoom, FinalMoment, HandMoment, LeadMoment, momentSeats, opensInDark, PrepareMoment, SealMoment, StartGate, TitleMoment, useCaptainReady, useCardPictures, useHand, useWakeAt } from "@/components/moments/stage/moments";
 import { FINAL_MUSIC_MS } from "@/components/moments/stage/cues";
@@ -48,6 +48,7 @@ import {
   WINNER_REVEAL_MS,
 } from "@/lib/duel/startPresentation";
 import { WinnerReveal } from "@/components/duel/WinnerReveal";
+import { RoomTape } from "@/components/rated/TaleOfTheTape";
 import { RivalMatch, useRivalMatch } from "@/components/story/RivalMatch";
 import { RatedRoomHandOff } from "@/components/rated/RatedRoomHandOff";
 import { TournamentRoomHandOff } from "@/components/tournaments/TournamentRoomHandOff";
@@ -57,6 +58,7 @@ import { betweenFor, RatedBetween } from "@/components/rated/RatedBetween";
 import { isBetweenPhase } from "@/lib/rated/between";
 import { DEPARTURE_GRACE_MS } from "@/lib/rated/matchmaking";
 import { graceLine, graceSecondsLeft, latestSeenMs, RATED_AWAY_MS } from "@/lib/rated/rules";
+import { DuelScoreBar } from "@/components/rated/DuelScoreBar";
 import { RatedRoomScore } from "@/components/rated/RatedFrameScore";
 import { RatedRoomMatchHeader } from "@/components/rated/RatedMatchHeader";
 import { useRatedRoom, useRatedRoomFormat } from "@/lib/rated/ratedRoom";
@@ -847,7 +849,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const boardUp = duel?.status === "in_progress" && !!puzzle && (phase === "puzzle" || phase === "reveal");
   const tickerOn = useTickerOn(!!duel && !!me, stateKey, boardUp, () => !!puzzle && hasTickerRoom(puzzle.type, window.innerWidth, window.innerHeight)) && layoutMode !== "desktop";
   const quietFromMs = ratedMatchId && phaseStart !== null && puzzle ? ghostQuietFrom(phaseStart, puzzleTimeLimitMs(puzzle)) : null;
-  const tickerQuiet = tickerOn && quietFromMs !== null && serverNow() >= quietFromMs;
+  const tickerQuiet = (tickerOn || (!!ratedMatchId && !isMulti && layoutMode !== "desktop")) && quietFromMs !== null && serverNow() >= quietFromMs;
   const finishedPings = useFinishedPings(players, round, mySlot, duel?.status === "in_progress" && phase === "puzzle" && !tickerQuiet, stateKey);
   const table = standings(recordedRun ? shownPlayers : tableSeats, shownResults, scoredThrough, roundDetails, tieRounds, scoringMode, knockoutMap).map((row) => {
     if (recordedRun && row.slot === opponentSlot) return { ...row, summary: "Recorded run" };
@@ -1462,6 +1464,9 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
             <PhoneShell skin="profile" bare results slate>
               <RivalMatch {...rivalMatch} />
             </PhoneShell>
+          ) : hasTape(duel) ? (
+            // The tale of the tape (docs/rated/tape.md): four seconds, on the phase's own clock.
+            <RoomTape matchId={ratedMatchId} startedAt={phaseStart} games={roundCount} type={roundType} />
           ) : null
         }
       />
@@ -2434,6 +2439,27 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       stored={myResult ? myResult.score : null}
     />
   );
+  // A ranked 1v1 on a phone: the signed score bar in the header's place (docs/rated/score-bar.md); a computer keeps the block above.
+  const duelBar = ratedMatchId && !isMulti && !isLiveRound(puzzle) && layoutMode !== "desktop" && puzzle && stateKey ? (parts: { timer: React.ReactNode; menu: React.ReactNode }) => (
+    <DuelScoreBar
+      {...parts}
+      matchId={ratedMatchId}
+      storedScore={myResult ? myResult.score : null}
+      leftMs={myResult ? 0 : runMs !== null ? arcadeMsRemaining(runMs) : msRemaining}
+      limitMs={runMs ?? timeLimitMs}
+      active={clockActive && !myResult}
+      extra={chatDot}
+      games={duel.round_count ?? TOTAL_ROUNDS}
+      outcomes={outcomes}
+      ticker={{
+        roundKey: stateKey, round, live: phase === "puzzle", puzzle, arcade: isArcadeScreenType(puzzle.type), mySlot,
+        seats: shownPlayers.map((p) => ({ slot: p.player_slot, name: p.display_name ?? "" })),
+        finished: roomPlayers.filter((p) => p.submitted_round === round || (p.player_slot === mySlot && myResult)).map((p) => p.player_slot),
+        out: !!myResult && endedOut(puzzle.type, myResult.extra, myResult.ms_remaining),
+        ranked: true, dark: liveDark(round, duel.round_count ?? TOTAL_ROUNDS), quietFromMs,
+      }}
+    />
+  ) : undefined;
   // The final round's gold "FINAL ROUND" replaces the header's "Round n of N" (lane B PR 4); the label below stays the one source of
   // the round text, and this optional override comes after it.
   const finalLabel: { label?: React.ReactNode } = richMoments && isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS) ? { label: <FinalRoundTag /> } : {};
@@ -2448,11 +2474,12 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
         onHelp={() => setHelpOpen(true)}
         progress={<RoundPips currentRound={round} outcomes={outcomes} totalRounds={duel.round_count ?? TOTAL_ROUNDS} />}
         score={frameScore}
+        bar={duelBar}
         // The avatar header styles draw a one-on-one room's opponent beside the score.
         opponent={!isMulti && opponent ? <RoomMiniCard slot={opponentSlot} name={opponent.display_name ?? "Opponent"} look={looks.get(opponentSlot)} size={36} /> : undefined}
         ping={pingStrip}
         ticker={
-          tickerOn && puzzle && stateKey ? (
+          tickerOn && !duelBar && puzzle && stateKey ? (
             <EventTicker
               roundKey={stateKey}
               round={round}

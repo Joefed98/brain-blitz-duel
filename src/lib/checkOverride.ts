@@ -38,6 +38,7 @@ export type CheckOverrideName =
   | "__DUELZ_DESK_FRAME__"
   | "__DUELZ_CELEBRATION_LOG__"
   | "__DUELZ_EVENT_TICKER__"
+  | "__DUELZ_TAPE__"
   | "__DUELZ_FAIL_ROOM_DEAL__"
   | "__DUELZ_CAREER__"
   | "__DUELZ_CHALLENGES__"

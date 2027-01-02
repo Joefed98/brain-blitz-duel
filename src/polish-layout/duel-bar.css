@@ -1,0 +1,216 @@
+/*
+ * The duel score bar (components/rated/DuelScoreBar.tsx; signed 13 Dec 2026, wave-1-galleries): a ranked 1v1's header on phones,
+ * in the live header's place. Every row has a fixed height, so the game under it never moves. Tokens only.
+ */
+.duel-bar {
+  position: relative;
+  flex: none;
+  background: var(--jz-bg);
+  color: var(--jz-text);
+}
+/* A puzzle's column has 4 px sides, which the bar steps over as the header does. */
+[data-frame="puzzle"] > .duel-bar { margin-inline: -4px; }
+.dsb-top {
+  display: flex;
+  height: 50px;
+  align-items: flex-end;
+  padding: var(--jz-space-4) 4px 0 14px;
+}
+.dsb-side {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.dsb-side[data-score-row="them"] {
+  justify-content: flex-end;
+  text-align: right;
+}
+.dsb-side > div { min-width: 0; }
+.dsb-name {
+  display: flex;
+  height: 18px;
+  align-items: center;
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+}
+.dsb-name > * {
+  display: block;
+  width: 100%;
+}
+/* The longest names: two lines, in the one line's place. */
+.dsb-name > [data-fit-wrap] {
+  line-height: 10px;
+  overflow-wrap: anywhere;
+}
+.dsb-score {
+  display: block;
+  font-size: 26px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+}
+.dsb-side[data-score-row="me"] .dsb-score { color: var(--jz-gold); }
+.dsb-series {
+  display: flex;
+  height: 46px;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding-inline: 6px;
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+}
+.dsb-dots {
+  display: flex;
+  gap: 4px;
+}
+.dsb-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--jz-surface-3);
+}
+.dsb-dots i[data-game="win"] { background: var(--jz-gold); }
+.dsb-dots i[data-game="loss"] { background: var(--jz-text-2); }
+.dsb-dots i[data-game="draw"] { background: linear-gradient(90deg, var(--jz-gold) 50%, var(--jz-text-2) 50%); }
+.dsb-dots i[data-game="now"] {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--jz-cyan);
+}
+.dsb-menu {
+  position: relative;
+  align-self: center;
+  margin-left: var(--jz-space-4);
+}
+.dsb-gap {
+  position: relative;
+  height: 12px;
+  margin: var(--jz-space-8) 14px 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--dsb-them);
+}
+.dsb-gap[data-gap-bar="hidden"] { background: var(--jz-surface-2); }
+.dsb-gap i {
+  position: absolute;
+  inset: 0;
+  background: var(--dsb-me);
+  transform: scaleX(var(--dsb-share));
+  transform-origin: left;
+  transition: transform 500ms var(--jz-ease);
+}
+.dsb-gap b {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--jz-white);
+}
+.dsb-timer {
+  position: relative;
+  height: 4px;
+  margin: 6px 14px var(--jz-space-8);
+  border-radius: 2px;
+  background: var(--jz-surface-2);
+}
+.dsb-timer .game-timer { position: static; }
+.dsb-timer .game-timer-bar {
+  inset: 0;
+  height: 4px;
+}
+.dsb-slot {
+  position: relative;
+  height: 30px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--jz-line);
+  contain: strict;
+}
+.dsb-event,
+.dsb-race,
+.dsb-overcharge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.dsb-words {
+  min-width: 0;
+  color: var(--jz-text-2);
+  font-size: 14px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 18px;
+}
+.dsb-words b { font-weight: var(--jz-weight-bold); }
+.dsb-detail { margin-left: 7px; }
+.dsb-event {
+  animation: dsb-life 2600ms linear both;
+}
+.dsb-event[data-who="them"] { flex-direction: row-reverse; }
+.dsb-event[data-who="me"] b { color: var(--jz-gold); }
+.dsb-event[data-who="them"] b { color: var(--jz-text); }
+.dsb-event > i {
+  height: 1px;
+  flex: 1;
+  background: var(--jz-line);
+}
+.dsb-icon {
+  display: inline-flex;
+  min-width: 22px;
+  height: 20px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: var(--jz-round);
+  background: var(--jz-surface-2);
+  color: var(--jz-gold);
+  font-size: 12px;
+  font-weight: var(--jz-weight-black);
+}
+.dsb-event[data-who="them"] .dsb-icon { color: var(--dsb-them); }
+.dsb-race { justify-content: center; }
+.dsb-race > i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--dsb-them);
+}
+.dsb-race b {
+  color: var(--jz-text);
+  font-variant-numeric: tabular-nums;
+}
+.dsb-race[data-ahead="them"] b { color: var(--jz-loss-text); }
+.dsb-overcharge { justify-content: space-between; }
+.dsb-overcharge strong {
+  color: var(--jz-gold);
+  font-size: 28px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 30px;
+  text-transform: uppercase;
+}
+.dsb-overcharge span {
+  color: var(--jz-text);
+  font-size: 15px;
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+/* The combo's word is in the line: none over the game. */
+body:has([data-duel-bar]) .feel-callout { visibility: hidden; }
+@keyframes dsb-life {
+  0% { opacity: 0; }
+  8%, 77% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsb-event { animation: none; }
+  .dsb-gap i { transition: none; }
+}

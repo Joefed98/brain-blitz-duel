@@ -1740,8 +1740,78 @@ export type Database = {
         }
         Relationships: []
       }
+      mm_offer_players: {
+        Row: {
+          accepted_at: string | null
+          auto: boolean
+          match_id: string
+          missed: string | null
+          missed_at: string | null
+          seen_at: string | null
+          slot: number
+          user_id: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          auto?: boolean
+          match_id: string
+          missed?: string | null
+          missed_at?: string | null
+          seen_at?: string | null
+          slot: number
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          auto?: boolean
+          match_id?: string
+          missed?: string | null
+          missed_at?: string | null
+          seen_at?: string | null
+          slot?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mm_offers: {
+        Row: {
+          choice: string
+          ends_at: string
+          format: string
+          kind: string
+          made_at: string
+          match_id: string
+          rival: Json | null
+          run: Json | null
+          state: string
+        }
+        Insert: {
+          choice: string
+          ends_at: string
+          format: string
+          kind: string
+          made_at?: string
+          match_id: string
+          rival?: Json | null
+          run?: Json | null
+          state?: string
+        }
+        Update: {
+          choice?: string
+          ends_at?: string
+          format?: string
+          kind?: string
+          made_at?: string
+          match_id?: string
+          rival?: Json | null
+          run?: Json | null
+          state?: string
+        }
+        Relationships: []
+      }
       mm_queue: {
         Row: {
+          accepts: boolean
           choice: string
           claimed_at: string | null
           format: string
@@ -1753,6 +1823,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          accepts?: boolean
           choice: string
           claimed_at?: string | null
           format: string
@@ -1764,6 +1835,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          accepts?: boolean
           choice?: string
           claimed_at?: string | null
           format?: string
@@ -3338,6 +3410,14 @@ export type Database = {
         Returns: Database["public"]["Tables"]["mm_queue"]["Row"][]
       }
       mm_queue_seen: { Args: { p_user: string }; Returns: undefined }
+      mm_offer_make: {
+        Args: { p_choice: string; p_format: string; p_kind: string; p_match: string; p_rival?: Json | null; p_run?: Json | null; p_seconds: number; p_users: string[] }
+        Returns: boolean
+      }
+      mm_offer_look: { Args: { p_match: string; p_user: string }; Returns: Json }
+      mm_offer_answer: { Args: { p_accept: boolean; p_match: string; p_user: string }; Returns: string }
+      mm_offer_done: { Args: { p_made: boolean; p_match: string }; Returns: undefined }
+      mm_recent_misses: { Args: { p_since: string; p_user: string }; Returns: string[] }
       mm_rematch_release: { Args: { p_match: string; p_rematch: string; p_stale_seconds?: number }; Returns: boolean }
       mm_rematch_reserve: { Args: { p_match: string; p_rematch: string }; Returns: string }
       mm_queue_claim: {
