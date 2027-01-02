@@ -1202,7 +1202,7 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
   const out = stormIsOut(s);
 
   deviceLayer(c, "storm2-field", (g) => paintField(g, 0, W, 0, H));
-  paintRain(c, 0, W, H, t, low ? 0.5 : 1);
+  paintRain(c, 0, W, H, t, low ? 0.2 : 1);
 
   const nowMs = Date.now();
   const others = watched ? [] : rivalsNow(s, nowMs);

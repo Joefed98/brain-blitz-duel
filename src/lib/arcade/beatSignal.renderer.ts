@@ -403,7 +403,7 @@ function strikeBurst(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: L
   c.save();
   c.globalCompositeOperation = "lighter";
   c.globalAlpha = 1 - k;
-  halo(c, x, y, w * 0.72, ink.face, 0.9);
+  if (!arcadeReducedEffects()) halo(c, x, y, w * 0.72, ink.face, 0.9);
   halo(c, x, y, w * 0.42, "#FFFFFF", 1);
   c.fillStyle = inkAt("#FFFFFF", 0.7);
   c.fillRect(x - w * 0.36, y - g, w * 0.72, g * 2);

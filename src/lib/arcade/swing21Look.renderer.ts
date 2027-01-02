@@ -283,7 +283,7 @@ export function swScene(g: Ctx, s: SwingRaceState, o: SwScene): void {
   const clock = still ? 0 : o.clock;
   const seen = (x0: number, x1: number) => x1 > -4 && x0 < SW_W + 4;
   swFar(g, cam * 0.12, V, ry);
-  swNear(g, cam * 0.5, V, ry);
+  if (!low) swNear(g, cam * 0.5, V, ry);
   // The way out stands behind the last platform.
   const last = swLast(s);
   const end = swX(f, last.x - last.half);
