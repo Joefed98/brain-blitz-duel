@@ -3,8 +3,8 @@
  * before anything is stored: the puzzles are already drawn from the room's seed, and a live round is the very same puzzle
  * with a stamp, so every player still gets the same content. **Any doubt deals the ordinary round.**
  *
- * Friendly rooms only (Joe, 30 Dec 2026): never a rated or a tournament match, nor a room with a format. Puck Rush and
- * Blockzone versus have switches of their own and aren't here: whoever adds their screens adds them.
+ * Friendly rooms only (Joe, 30 Dec 2026): never a rated or a tournament match, nor a room with a format. Every game here is
+ * also behind its own switch (gate.ts `LIVE_STAGES`): without it there is no stage for it, so its round is the ordinary one.
  */
 import { readLivePhones, writeLivePhone } from "@/lib/data/live.server";
 import type { Db } from "@/lib/data/db.server";
