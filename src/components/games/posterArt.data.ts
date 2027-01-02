@@ -76,7 +76,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   outpost: "6555a4d5c6",
   pairmatch: "459bf3e087",
   pastlives: "81b234704a",
-  pinball: "e2f6e384a5",
+  pinball: "d4c28a1e25",
   pipes: "643d3cf1d5",
   pool: "be926eb383",
   puckrush: "dfbbf65b7c",
