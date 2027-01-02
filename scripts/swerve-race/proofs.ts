@@ -15,10 +15,9 @@ const all: Partial<Record<SvrRev, All>> = {};
 export const proofs = (level: SvrLevel, rev: SvrRev): Proof[] =>
   (all[rev] ??= JSON.parse(
     gunzipSync(
-      readFileSync(new URL(
-          `../fixtures/swerve-${rev === 6 ? "race" : "sight"}-best.json.gz`,
-          import.meta.url,
-        )),
+      readFileSync(
+        new URL(`../fixtures/swerve-${rev === 6 ? "race" : "sight"}-best.json.gz`, import.meta.url),
+      ),
     ).toString(),
   ) as All)[level].runs;
 /** The proved run of a dealt course. */

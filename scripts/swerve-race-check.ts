@@ -260,17 +260,17 @@ if (first) {
       .slice(0, 16);
   };
   const RECORDED: Readonly<Record<SvrLevel, string>> = {
-    easy: "7c701f0a82685fab",
-    normal: "5883b7a11b889d7c",
-    hard: "af7f66f75c058bd3",
-    expert: "3f4bedf8b5f81a58",
-  },
+      easy: "7c701f0a82685fab",
+      normal: "5883b7a11b889d7c",
+      hard: "af7f66f75c058bd3",
+      expert: "3f4bedf8b5f81a58",
+    },
     RECORDED_7: Readonly<Record<SvrLevel, string>> = {
-    easy: "",
-    normal: "",
-    hard: "",
-    expert: "",
-  };
+      easy: "",
+      normal: "",
+      hard: "",
+      expert: "",
+    };
   for (const level of SVR_LEVEL_NAMES) {
     const a = digest(level);
     ok(a === digest(level), `sim: ${level}: the same run twice is the same race`);

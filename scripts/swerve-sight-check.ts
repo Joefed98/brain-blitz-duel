@@ -105,7 +105,10 @@ for (const [n, level] of SVR_LEVEL_NAMES.entries()) {
     was = new Map([...view.read.rocks].map(([id, r]) => [id, { show: r.show, red: r.red }]));
     if (s.holdT && s.holdT < s.holdN - 12) {
       held++;
-      redLeast = Math.min(redLeast, Math.max(0, ...[...view.read.rocks.values()].map((r) => r.red)));
+      redLeast = Math.min(
+        redLeast,
+        Math.max(0, ...[...view.read.rocks.values()].map((r) => r.red)),
+      );
     }
     if (s.tick % 7) continue;
     const before = JSON.stringify(s),
@@ -123,7 +126,10 @@ for (const [n, level] of SVR_LEVEL_NAMES.entries()) {
       for (let i = 1; i <= SVR_SIGHT.ahead && !f.done; i++) {
         svrStep(f, hands && i === 1 ? { t: f.tick + 1, k: 1, ...hands, d: 0 } : null);
         if (f.crashes > hits) {
-          ok(line.hit?.in === i, `line: ${level}: the cross is where the ship is hit (tick ${s.tick}, ${line.hit?.in} against ${i})`);
+          ok(
+            line.hit?.in === i,
+            `line: ${level}: the cross is where the ship is hit (tick ${s.tick}, ${line.hit?.in} against ${i})`,
+          );
           break;
         }
         // A flip carries the drawn ship over its own way; the rest of the time it is where the sim has it.
@@ -137,7 +143,10 @@ for (const [n, level] of SVR_LEVEL_NAMES.entries()) {
       }
       if (hands) {
         burns++;
-        ok(f.burns > s.burns, `line: ${level}: the gold line is drawn only when pressing makes a burn (tick ${s.tick})`);
+        ok(
+          f.burns > s.burns,
+          `line: ${level}: the gold line is drawn only when pressing makes a burn (tick ${s.tick})`,
+        );
       } else lines++;
     }
     // 3. What is thinned.
@@ -210,7 +219,10 @@ for (const [n, level] of SVR_LEVEL_NAMES.entries()) {
     unnamed.length === 0,
     `controls: ${level}: "Nose" and "Engine" stand on the picture all race (missing at ${unnamed.slice(0, 3).join(", ")})`,
   );
-  ok(small.length === 0, `controls: ${level}: no word under 10 px (${small.slice(0, 3).join(", ")})`);
+  ok(
+    small.length === 0,
+    `controls: ${level}: no word under 10 px (${small.slice(0, 3).join(", ")})`,
+  );
 
   // 5. A hit, made by hand: into the nearest rock.
   {
