@@ -2494,7 +2494,8 @@ export function racingSounds(): GameSounds<RacingState> {
         const hard = c !== 0 && !state.off && state.v * 1000 >= limit * SQUEAL_AT;
         if (hard && !squealing) effectCue("racing.squeal", 1500);
         squealing = hard;
-        if (state.clean > prev.clean) {
+        // racingRev 7: a surge out of a corner has the same bright note as a clean sector.
+        if (state.clean > prev.clean || (state.exits ?? 0) > (prev.exits ?? 0)) {
           sfx("racing.sector", "arc_retro_coin", 0.6);
           feel("success");
         }

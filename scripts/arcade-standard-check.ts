@@ -137,7 +137,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Changed 15 Nov 2026 (routine consequence of the Sports overhaul): the roster follows the dealt stamp.
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps): racingRev 5, freecellRev 6, tripeaksRev 4.
   // racingRev 6 since 22 Dec 2026 (the agreed gameplay decisions: the race 150, its finish time 50).
-  { type: "racing", field: "racingRev", rev: 6, batch: "Sports" },
+  { type: "racing", field: "racingRev", rev: 7, batch: "Sports" }, // 6 before the difficulty pass (2 Jan 2027)
   // Cards & Board (30 Oct 2026): born on the standard at revision 1.
   // Free Cell's rev 2 (Undo and Reset) and Full House's rev 2 (full at the elite median), 31 Oct 2026: still on the standard.
   // Free Cell freecellRev 4 and Summit tripeaksRev 2 (3 Nov 2026, the Cards & Board batch): the 40-card deal; the stock par.

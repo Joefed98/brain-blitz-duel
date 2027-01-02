@@ -60,7 +60,7 @@ import { FREEKICK_REV_11, FREEKICK_V9_BAND_CURVE, FREEKICK_V11_STD_SPEC } from "
 import { BASTION_REV_PARTS, BASTION_STD_SPEC_V9 } from "./bastionValley";
 import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
-import { RACING_REV_DEALT, RACING_V6_STD_SPEC } from "./racing";
+import { RACING_REV_DEALT, RACING_V7_STD_SPEC } from "./racing";
 import { dealPinned } from "../duel/dealEra";
 import { logicDec22Live } from "../duel/logicDec22/live";
 import { FC_STD_SPEC_V6, FC_STD_SPEC, FC_REV_DEALT, FC_STD_SPEC_V9 } from "./cards/freecell";
@@ -299,7 +299,7 @@ export const LIVE_BANDS = {
   // Apex deals racingRev 4 since 15 Nov 2026 (three named circuits; pace against each circuit's par).
   // D6 (23 Nov 2026): racingRev 5, rev 4's play on the realistic elite's par pace and four clean sectors.
   // 22 Dec 2026: racingRev 6, the race and its finish time (150 + 50).
-  racing: { field: "racingRev", rev: RACING_REV_DEALT, curve: stdCoreCurve(RACING_V6_STD_SPEC), std: RACING_V6_STD_SPEC, born: true },
+  racing: { field: "racingRev", rev: RACING_REV_DEALT, curve: stdCoreCurve(RACING_V7_STD_SPEC), std: RACING_V7_STD_SPEC, born: true },
   // Cards & Board (30 Oct 2026): born on the arcade scoring standard at revision 1.
   // freecellRev 4 (3 Nov 2026): the 40-card deal (Ace to 10), cards 60 + par 50 + speed 90.
   // freecellRev 5 (7 Nov 2026): cards 105 to all 40 home + par 50 + speed 45.
