@@ -9,7 +9,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   balance: "f8236345f2",
   balltrack: "1b53ba05df",
   bastion: "4733b8d663",
-  beat: "de83e8d9f0",
+  beat: "5dec0ea527",
   bintoss: "93bfd0fc1f",
   blockfall: "96a6332d92",
   blockparty: "65462e9fdc",
