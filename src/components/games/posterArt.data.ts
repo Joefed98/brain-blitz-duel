@@ -84,7 +84,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   pyramid: "fb628b0bb5",
   queens: "d6eb3f6403",
   racing: "94cc642334",
-  rally: "de2d7cae20",
+  rally: "13427f0e25",
   reaction: "c9dc767baf",
   reactor: "d61e279a36",
   ricochet: "47037249dd",
