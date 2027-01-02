@@ -211,6 +211,9 @@ export const SHARDS: Record<string, string[]> = {
     "pattern-overhaul-iceslide-levels-check.ts",
     "pattern-redesign-gravity-browser-check.ts",
     "three-tilt-browser-check.ts",
+    // three-switch-check (2 Jan 2027: 19 games in 3D, seven practice rounds each): it ran whole in the catch-all and no longer ended in
+    // its 15 minutes on a busy machine, so in quarters here (~4 min each), on this job's shared server.
+    "three-switch-check.ts@1/4", "three-switch-check.ts@2/4", "three-switch-check.ts@3/4", "three-switch-check.ts@4/4",
     "transitions-check.tsx",
     "nav-check.ts",
     // These two point the app at a database of their own, so each starts its own server.

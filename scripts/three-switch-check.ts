@@ -7,7 +7,9 @@
  *  2. Each falls back to its 2D renderer with reduced motion, with Battery saver, on a phone the low-end step-down has
  *     lowered, without WebGL, and after a lost WebGL context.
  *
- *   bun scripts/three-switch-check.ts [<id> ...] [--url=<origin>] [--shots=<folder>]
+ *   bun scripts/three-switch-check.ts [<id> ...] [--part=k/n] [--url=<origin>] [--shots=<folder>]
+ * In parts since 2 Jan 2027 (.github/ci/shards.ts): with 19 games, seven rounds each, one run alone no longer ended inside its limit
+ * on a busy machine. Every game is in exactly one part.
  */
 import { mkdirSync } from "node:fs";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
@@ -20,7 +22,8 @@ import { warmUp } from "./browser-load";
 const arg = (name: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const asked = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const games = asked.length ? asked : [...THREE_ENGINE_GAMES];
+const [part, parts] = (arg("part") ?? "1/1").split("/").map(Number) as [number, number];
+const games = asked.length ? asked : THREE_ENGINE_GAMES.filter((_, i) => i % parts === part - 1);
 /** The game a view belongs to, where they are not the same name: Swerve's race (swerveRev 6) has a view of its own. */
 const PAGE: Readonly<Record<string, string>> = { swerverace: "swerve" };
 const SHOTS = arg("shots");
