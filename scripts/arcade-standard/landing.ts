@@ -25,7 +25,7 @@ const deal = (n: number, level: (typeof LANDING_LEVELS)[number]) =>
 const NORMAL = deal(3, "normal");
 /** A touch at tick 0 (Survive pays nothing) with six close calls (Clean pays nothing): only the core earns. */
 const coreOnly = (pts: number): LandingState => ({
-  ...landingInit("normal", NORMAL.arrivals, 3),
+  ...landingInit("normal", NORMAL.arrivals, 4),
   landings: Array.from({ length: pts }, (_, i) => ({ id: i, c: 0, kind: 0, tick: 0, fuel: 0 })),
   acted: 1,
   tick: 1,
@@ -46,7 +46,7 @@ export const entry: StdEntry = {
     for (const level of LANDING_LEVELS)
       for (let n = 0; n < 10; n++) {
         const p = deal(n, level);
-        const r = replayLandingRun(p, landingPhoneRun(p, dealLanding(p.seed, level, 3).events).answer);
+        const r = replayLandingRun(p, landingPhoneRun(p, dealLanding(p.seed, level, 4).events).answer);
         // The spec's own maxima are Normal's; every level's parts have the same maxima (only Landings' count differs).
         out.push({ label: `the planner on room seed ${n} at ${level}, replayed`, score: r.score, parts: record(r.state), partMaxes: maxes(r.state) });
       }
@@ -54,7 +54,7 @@ export const entry: StdEntry = {
   },
   played(): StdRun[] {
     // The planner's paths for the first 10 s and nothing after: a plane lands, and the rest fly on unattended.
-    const some = replayLandingRun(NORMAL, landingPhoneRun(NORMAL, dealLanding(NORMAL.seed, "normal", 3).events, { stopAt: 600 }).answer);
+    const some = replayLandingRun(NORMAL, landingPhoneRun(NORMAL, dealLanding(NORMAL.seed, "normal", 4).events, { stopAt: 600 }).answer);
     // landingRev 2 (docs/gameplay/games/landing.md): a run without a single landing scores 0, whatever was pressed.
     const press = replayLandingRun(NORMAL, landingPhoneRun(NORMAL, [{ t: 5, k: 7, a: 180, b: 320, c: 1 }, { t: 6, k: 7, a: 180, b: 320, c: 0 }]).answer);
     return [
@@ -75,7 +75,7 @@ export const entry: StdEntry = {
       const p = deal(0, level);
       ok((p.level ?? "normal") === level && p.landingRev === 3, `landing: ${level} deals landingRev 3 at its level`);
     }
-    const s = { ...landingInit("normal", [], 3), acted: 1, tick: LL_RUN_TICKS, landings: [{ id: 0, c: 0, kind: 0, tick: 1, fuel: 0 }], pts: 1 };
+    const s = { ...landingInit("normal", [], 4), acted: 1, tick: LL_RUN_TICKS, landings: [{ id: 0, c: 0, kind: 0, tick: 1, fuel: 0 }], pts: 1 };
     const clean = (close: number, diverts: number) => landingStdParts({ ...s, close, diverts: Array.from({ length: diverts }, (_, i) => ({ id: i, c: 0, kind: 0, tick: 1, x: 0, y: 0, vx: 0, vy: 0 })) }).find((q) => q.key === "clean")!.points;
     ok(clean(0, 0) === 30 && clean(1, 0) === 25 && clean(0, 1) === 25 && clean(3, 3) === 0, "landing: Clean is 30 less 5 a close call and 5 a diversion, never below 0");
     const help = PUZZLE_INSTRUCTIONS.landing.score;

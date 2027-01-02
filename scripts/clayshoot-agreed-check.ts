@@ -24,7 +24,7 @@ import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { encodeClayRun } from "../src/lib/duel/clayShoot";
 import { clayRoute, CLAY_PROVED_SEED } from "../src/lib/duel/clayDeal.server";
-import { PULL_PACE_LEVELS } from "../src/lib/levels/speedLevels";
+import { PULL_PACE2_LEVELS } from "../src/lib/levels/speedLevels";
 import { nextSign } from "../src/puzzles/clayShoot";
 import {
   clayAgreedCredit, clayAgreedScore, clayBarrelOf, clayCheckpoint, clayGameFor, clayNextGroup, clayOffShots, clayTallFlight, clayWorldH,
@@ -92,7 +92,7 @@ pinSpeedPreAgreed(false);
 for (const [rev, seed, graded] of legacy.old as [number, number, string][]) ok(legacyGrades({ type: "clayshoot", seed, ...(rev > 1 ? { clayRev: rev } : {}) }) === graded, `clayRev ${rev} ${seed} grades as before`);
 
 const A = CLAY_AGREED;
-const PLAN = { ...PULL_PACE_LEVELS, normal: CLAY_AGREED_NORMAL };
+const PLAN = { ...PULL_PACE2_LEVELS, normal: CLAY_AGREED_NORMAL };
 const SEEDS = process.env["CHECKS_FULL"] === "1" ? 300 : 60;
 const until = (p: ClayShootPuzzleData, t: number, from?: ClayState) => {
   const game = clayGameFor(p.clayRev, p.pullLevel);
@@ -112,7 +112,7 @@ for (const level of LEVELS) {
     const lv = p.pullLevel ?? null;
     const game = clayGameFor(p.clayRev, lv);
     const s0 = game.init(p.seed);
-    ok(JSON.stringify(lv) === (level === "normal" ? "null" : JSON.stringify(PULL_PACE_LEVELS[level])), `${name}: the level's own clays are stored`);
+    ok(JSON.stringify(lv) === (level === "normal" ? "null" : JSON.stringify(PULL_PACE2_LEVELS[level])), `${name}: the level's own clays are stored`);
     const { launch, side, launchY, vx, vy, kind, full: win } = s0.schedule;
     const groups = s0.ag!.groups;
     ok(p.clayRev === 15 && !s0.dp && !s0.oc && !s0.sb && kind.every((k) => k === 0), `${name}: clayRev 15, no gold, streak or Overcharge`);
@@ -129,7 +129,7 @@ for (const level of LEVELS) {
     }), `${name}: every clay is in the sky for its whole full window`);
     ok(groups.every((g) => g.length < 2 || win![g[0]!] === win![g[1]!]), `${name}: both clays of a pair share one window`);
     ok(groups.every((g) => g.length < 3 || launch[g[2]!]! - launch[g[1]!]! >= A.reactTicks + A.moveTicks + CLAY_RELOAD_TICKS - A.reactTicks), `${name}: a triple's third clay leaves time to reload`);
-    if (level === "hard") ok(groups.every((g) => side[g[0]!] !== side[g[1]!] && Math.abs(launchY[g[0]!]! - launchY[g[1]!]!) >= PULL_PACE_LEVELS.hard.fly.heightGap), `${name}: every pair crosses at different heights`);
+    if (level === "hard") ok(groups.every((g) => side[g[0]!] !== side[g[1]!] && Math.abs(launchY[g[0]!]! - launchY[g[1]!]!) >= PULL_PACE2_LEVELS.hard.fly.heightGap), `${name}: every pair crosses at different heights`);
 
     // The proof, both orders, through the server.
     const route = clayRoute(p.seed, lv);
@@ -216,7 +216,7 @@ for (const level of LEVELS) {
   ok(full === SEEDS, `${level}: 200 on ${full} of ${SEEDS} deals`);
   ok(mixed > SEEDS * 0.9 || level === "hard", `${level}: groups are mixed (${mixed})`);
   if (plan.singles) ok(quickSingles > 0 && eagerWins === 0 && eagerLoss > 0, `${level}: reloading after every single never beats reading the sign (loses ${eagerLoss}, wins ${eagerWins})`);
-  ok(play({ type: "clayshoot", clayRev: 15, seed: CLAY_PROVED_SEED[level], ...(level === "normal" ? {} : { pullLevel: structuredClone(PULL_PACE_LEVELS[level]) }) }, follow(clayRoute(CLAY_PROVED_SEED[level], level === "normal" ? null : PULL_PACE_LEVELS[level]).inputs)).g.score === 200, `${level}: the kept seed is 200`);
+  ok(play({ type: "clayshoot", clayRev: 15, seed: CLAY_PROVED_SEED[level], ...(level === "normal" ? {} : { pullLevel: structuredClone(PULL_PACE2_LEVELS[level]) }) }, follow(clayRoute(CLAY_PROVED_SEED[level], level === "normal" ? null : PULL_PACE2_LEVELS[level]).inputs)).g.score === 200, `${level}: the kept seed is 200`);
   console.log(`  ${level}: ${full} of ${SEEDS} deals reach 200; reloading after every single loses points on ${eagerLoss}`);
 }
 ok(inFront > 5 && birdShots > 50, `birds met: ${inFront} behind a clay, ${birdShots} alone`);

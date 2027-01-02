@@ -165,7 +165,7 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
   numhunt: {
     easy: {"goal":"Tap all 16 numbers from lowest to highest.","how":["Tap the lowest number left.","Keep going until every number is gold.","Wrong taps cost accuracy points; play carries on."]},
     hard: {"goal":"Tap all 32 numbers from lowest to highest in 45 s.","how":["Tap the lowest number left.","Keep going until every number is gold.","In a lit row, every number not yet gold slides one place along the arrows when the dial runs out."]},
-    expert: {"goal":"Highest to Lowest: tap all 40 numbers in 62 s, largest first.","how":["Tap the highest number left.","Keep going until every number is gold.","In a lit row, every number not yet gold slides one place along the arrows when the dial runs out."]},
+    expert: {"goal":"Highest to Lowest: tap all 40 numbers in 58 s, largest first.","how":["Tap the highest number left.","Keep going until every number is gold.","In a lit row, every number not yet gold slides one place along the arrows when the dial runs out."]},
   },
   sprint: {
     easy: {"goal":"Run 100 metres over five hurdles, fast.","how":["Tap left, right, left, right. A steady beat beats mashing.","Swipe up in the gold strip before each hurdle to clear it.","Swipe down in the last metre to dip at the line."]},
@@ -180,7 +180,7 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     expert: {"goal":"Hit all eight targets exactly.","how":["Tap falling tiles to apply them to the total.","×2, ÷2, ÷3 and −N change the total.","Overshoot and the total drops to 0."]},
   },
   clayshoot: {
-    easy: {"goal":"Shoot all 12 clays. Miss the birds.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Marks at the sides show the next clays: one mark for each. Keep two shells for a pair."]},
+    easy: {"goal":"Shoot the 14 clays. Two can get away. Miss the bird.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Marks at the sides show the next clays: one mark for each. Keep two shells for a pair."]},
     hard: {"goal":"Shoot all 30 clays. Miss the birds.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Marks at the sides show where the next pair comes from. Reload in time to have both shells."]},
     expert: {"goal":"Shoot all 36 clays. Miss the birds.","how":["Tap a clay to shoot exactly there.","Two shells: swipe down on the gun to reload (0.6 s), from empty or with one left.","Marks at the sides show the next clays: one mark for each."]},
   },

@@ -90,7 +90,7 @@
     "speedFullByS": 31,
     "speedPar": 1,
     "puzzleScoreRev": 3,
-    "paceRev": 1,
+    "paceRev": 2,
     "levelFullByS": 31
    },
    "log": {
@@ -340,7 +340,7 @@
     "numberClockRev": 1,
     "speedPar": 1,
     "puzzleScoreRev": 3,
-    "paceRev": 1,
+    "paceRev": 2,
     "timeLimitMs": 55000,
     "levelFullByS": 17
    },
@@ -790,7 +790,7 @@
     ],
     "speedPar": 1,
     "puzzleScoreRev": 3,
-    "paceRev": 1,
+    "paceRev": 2,
     "levelFullByS": 26
    },
    "log": {

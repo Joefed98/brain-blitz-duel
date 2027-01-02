@@ -17,9 +17,9 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     expert: "Expert: the narrowest roads, the quickest ball, the sharpest corners and the longest gaps.",
   },
   fragile: {
-    easy: "Easy: 9 slower globes, a wide ring that barely moves, and three kept up is a juggle.",
-    hard: "Hard: 22 globes, five to keep up for a juggle, a quicker ring, and a gold globe fades after five and a half seconds.",
-    expert: "Expert: 22 globes, the quickest ring, and three banded globes that fall faster.",
+    easy: "Easy: 7 slower globes, a wide ring that barely moves, and three kept up is a juggle.",
+    hard: "Hard: 20 globes, five to keep up for a juggle, a quicker ring, and a gold globe fades after six seconds.",
+    expert: "Expert: 21 globes, the quickest ring, and four banded globes that fall faster.",
   },
   bringdown: {
     easy: "Easy: small blocks, slow rocking towers, three charges and only two homes.",

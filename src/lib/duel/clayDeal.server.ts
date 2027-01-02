@@ -10,9 +10,9 @@ import {
 } from "@/lib/arcade/clayShoot";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import { NORMAL, type Level } from "@/lib/levels/levels";
-import { PULL_AGREED_LEVELS, PULL_PACE_LEVELS } from "@/lib/levels/speedLevels";
+import { PULL_AGREED_LEVELS, PULL_PACE2_LEVELS, PULL_PACE_LEVELS } from "@/lib/levels/speedLevels";
 import { dealPinned } from "./dealEra";
-import { levelPaceLive } from "./levelPace";
+import { levelPace2Live, levelPaceLive } from "./levelPace";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import type { PuzzleData } from "./types";
 
@@ -69,7 +69,7 @@ const nextSeed = (seed: number) => (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) 
 
 export function dealClayAgreed(puzzle: PuzzleData, name: Level = NORMAL): PuzzleData {
   if (puzzle.type !== "clayshoot" || puzzle.clayRev !== CLAY_REV_BARREL || speedPreAgreedPinned()) return puzzle;
-  const level = name === NORMAL ? null : structuredClone((levelPaceLive() ? PULL_PACE_LEVELS : PULL_AGREED_LEVELS)[name as keyof typeof PULL_AGREED_LEVELS]);
+  const level = name === NORMAL ? null : structuredClone((levelPace2Live() ? PULL_PACE2_LEVELS : levelPaceLive() ? PULL_PACE_LEVELS : PULL_AGREED_LEVELS)[name as keyof typeof PULL_AGREED_LEVELS]);
   const rev = dealPinned("clayPreBody") ? CLAY_REV_AGREED : CLAY_REV_BODY;
   const base = { ...puzzle, ...(level ? { pullLevel: level } : {}), clayRev: rev };
   let seed = puzzle.seed;

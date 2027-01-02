@@ -16,8 +16,8 @@ const pace = (easy: readonly [number, number], normal: readonly [number, number]
   return { easy: at(easy), normal: at(normal), hard: at(hard), expert: at(expert) };
 };
 
-/** [clock, full speed by] for Easy, Normal, Hard and Expert. */
-export const LEVEL_PACE: Partial<Record<PuzzleType, Readonly<Record<Level, Pace>>>> = {
+/** [clock, full speed by] for Easy, Normal, Hard and Expert, as the first lap dealt them (paceRev 1). Never changed again. */
+export const LEVEL_PACE_1: Partial<Record<PuzzleType, Readonly<Record<Level, Pace>>>> = {
   // Word
   wordsmith: pace([120, 18], [80, 20], [70, 22], [55, 23]),
   tilegrid: pace([120, 20], [90, 30], [105, 41], [110, 53]),
@@ -76,6 +76,55 @@ export const LEVEL_PACE: Partial<Record<PuzzleType, Readonly<Record<Level, Pace>
 };
 
 /**
+ * The second lap (paceRev 2, 2 Jan 2027), only the levels it moves: Experts whose master finished in under half the clock, and
+ * Easies where a good player and a master scored within a few points.
+ */
+export const LEVEL_PACE_2: Partial<Record<PuzzleType, Partial<Record<Level, readonly [number, number]>>>> = {
+  wordsmith: { easy: [115, 18], expert: [45, 23] },
+  tilegrid: { expert: [105, 53] },
+  balance: { expert: [106, 54] },
+  unblock: { expert: [55, 28] },
+  blockparty: { expert: [66, 34] },
+  pipes: { expert: [113, 57] },
+  flow: { expert: [82, 41] },
+  iceslide: { expert: [71, 36] },
+  laser: { easy: [80, 10], expert: [69, 35] },
+  tower: { easy: [110, 16], expert: [111, 56] },
+  gravity: { expert: [87, 43] },
+  flood: { easy: [55, 10], expert: [85, 43] },
+  rings: { easy: [65, 6], expert: [50, 25] },
+  tents: { expert: [93, 47] },
+  shikaku: { expert: [111, 53] },
+  lightup: { expert: [95, 48] },
+  numhunt: { easy: [30, 12], expert: [58, 49] },
+  balltrack: { easy: [35, 4], expert: [85, 31] },
+  letterwheel: { expert: [97, 49] },
+  numpyramid: { expert: [69, 35] },
+  trail: { expert: [109, 55] },
+  fences: { easy: [120, 21], expert: [103, 52] },
+  fillomino: { expert: [109, 53] },
+  bridges: { easy: [100, 11], expert: [101, 49] },
+  roundtrip: { expert: [38, 19] },
+  blueprint: { easy: [36, 5], normal: [41, 10], expert: [53, 27] },
+  untangle: { expert: [36, 18] },
+  target: { easy: [45, 5] },
+  trio: { easy: [112, 17] },
+  bomb: { easy: [120, 14] },
+  sudoku: { easy: [110, 20], expert: [103, 50] },
+  swapword: { hard: [120, 52] },
+  push: { easy: [95, 17] },
+  chain: { easy: [52, 29] },
+};
+
+/** What new rounds are dealt: the first lap with the second's levels in place. */
+export const LEVEL_PACE: typeof LEVEL_PACE_1 = Object.fromEntries(
+  Object.entries(LEVEL_PACE_1).map(([type, was]) => {
+    const now = Object.entries(LEVEL_PACE_2[type as PuzzleType] ?? {}).map(([level, [timeS, fullByS]]) => [level, { timeS, fullByS }]);
+    return [type, now.length ? { ...was, ...(Object.fromEntries(now) as Partial<Record<Level, Pace>>) } : was];
+  }),
+);
+
+/**
  * The games whose run is a fixed length: no clock to set, so the level pace changes their level's own settings instead
  * (each in its level table, by the name given) and the deal carries `paceRev` alone.
  */
@@ -88,4 +137,13 @@ export const LEVEL_PACE_SETTINGS: ReadonlySet<PuzzleType> = new Set<PuzzleType>(
   "commonground", // COMMON_GROUND_PACE_LEVELS
   "cups", // CUPS_PACE_LEVELS
   "sprint", // SPRINT_PACE_EASY
+]);
+
+/** Those whose own settings the second lap moves (each level table's `…PACE2…`): the deal carries `paceRev` 2. */
+export const LEVEL_PACE_SETTINGS_2: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
+  "snap", // SNAP_PACE2_LEVELS
+  "whack", // BONK_PACE2_LEVELS
+  "clayshoot", // PULL_PACE2_LEVELS
+  "commonground", // COMMON_GROUND_PACE2_LEVELS
+  "sprint", // SPRINT_PACE2_EASY
 ]);

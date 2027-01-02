@@ -189,9 +189,13 @@ function dragTo(s: LandingState, fx: number, fy: number, from?: { x: number; y: 
   ok(g[0]!.maxAir === 4 && g[1]!.maxAir === 6 && g[2]!.maxAir === 8 && g[3]!.maxAir === 10, "up to 4 / 6 / 8 / 10 planes in the air");
   ok(g[0]!.goal === 18 && g[1]!.goal === 26 && g[2]!.goal === 32 && g[3]!.goal === 38, "goals 18 / 26 / 32 / 38");
   // landingRev 3 (the level pace, 2 Jan 2027): the same runways and kinds, room between the planes and goals to fit.
-  const q = LANDING_LEVELS.map((l) => landingLevelSpec(l));
+  const q = LANDING_LEVELS.map((l) => landingLevelSpec(l, 3));
   ok(q.map((l) => l.maxAir).join() === "3,4,6,8" && q.map((l) => l.goal).join() === "10,18,24,30", "revision 3: up to 3 / 4 / 6 / 8 in the air, goals 10 / 18 / 24 / 30");
   ok(q.every((l, i) => l.rws === g[i]!.rws && l.fuel === g[i]!.fuel && l.jetEvery > 0 === g[i]!.jetEvery > 0 && l.heliEvery === g[i]!.heliEvery), "revision 3: the same runways, fuel, jets and helicopters");
+  // landingRev 4 (the second lap): fewer planes up on Easy, slower ones further apart on Expert; the rest is revision 3's.
+  const q4 = LANDING_LEVELS.map((l) => landingLevelSpec(l));
+  ok(q4.map((l) => l.maxAir).join() === "2,4,6,8" && q4.map((l) => l.goal).join() === "10,18,24,28", "revision 4: up to 2 / 4 / 6 / 8 in the air, goals 10 / 18 / 24 / 28");
+  ok(q4.every((l, i) => l.rws === q[i]!.rws && l.fuel === q[i]!.fuel && l.jetEvery === q[i]!.jetEvery && l.heliEvery === q[i]!.heliEvery), "revision 4: the same runways, fuel, jets and helicopters");
   ok(!g[0]!.fuel && g[1]!.fuel && g[2]!.fuel && g[3]!.fuel, "low-fuel planes from Normal up");
   ok(!g[0]!.jetEvery && !g[1]!.jetEvery && g[2]!.jetEvery > 0 && g[3]!.jetEvery > 0 && !g[2]!.heliEvery && g[3]!.heliEvery > 0, "jets on Hard and Expert, helicopters on Expert");
 }

@@ -34,8 +34,10 @@ export const LANDING_REV_FIRST = 1;
  * the run's busiest moments and near misses recorded.
  */
 export const LANDING_REV_RECORD = 2;
-/** What is dealt now: revision 2's rules on the level pace's levels (LANDING_PACE_SPECS, 2 Jan 2027). */
-export const LANDING_REV = 3;
+/** Revision 2's rules on the level pace's levels (LANDING_PACE_SPECS, 2 Jan 2027). */
+export const LANDING_REV_PACE = 3;
+/** What is dealt now: the same on the second lap's levels (LANDING_PACE2_SPECS, 2 Jan 2027). */
+export const LANDING_REV = 4;
 
 /* ---- landingRev 2's numbers (docs/gameplay/games/landing.md; Trial, for Joe's tuning) ---- */
 /** Agreed: a traffic peak is this many planes in the air at once (Expert's reference run has two). */
@@ -130,6 +132,13 @@ export const LANDING_PACE_SPECS: Readonly<Record<LandingLevel, LandingLevelSpec>
   normal: { rws: 3, maxAir: 4, goal: 18, jetEvery: 0, heliEvery: 0, fuel: true, prop: 128, gap: [230, 190] },
   hard: { rws: 3, maxAir: 6, goal: 24, jetEvery: 6, heliEvery: 0, fuel: true, prop: 137, gap: [190, 145] },
   expert: { rws: 4, maxAir: 8, goal: 30, jetEvery: 5, heliEvery: 6, fuel: true, prop: 137, gap: [160, 110] },
+};
+
+/** Revision 4's levels (the second lap): never more than two planes up on Easy; slower planes, a little further apart, on Expert. Normal and Hard are revision 3's. */
+export const LANDING_PACE2_SPECS: Readonly<Record<LandingLevel, LandingLevelSpec>> = {
+  ...LANDING_PACE_SPECS,
+  easy: { ...LANDING_PACE_SPECS.easy, maxAir: 2 },
+  expert: { ...LANDING_PACE_SPECS.expert, goal: 28, gap: [170, 120], prop: 120 },
 };
 
 /** Jets' and helicopters' speed (FP a tick: 52 and 26 px/s). */
@@ -272,7 +281,7 @@ export function landingPeaks(spells: readonly (readonly [number, number])[]): nu
 }
 
 export function landingLevelSpec(level: LandingLevel, rev: number = LANDING_REV): LandingLevelSpec {
-  const specs = rev >= LANDING_REV ? LANDING_PACE_SPECS : LANDING_LEVEL_SPECS;
+  const specs = rev >= LANDING_REV ? LANDING_PACE2_SPECS : rev === LANDING_REV_PACE ? LANDING_PACE_SPECS : LANDING_LEVEL_SPECS;
   return specs[level] ?? specs.normal;
 }
 
@@ -666,7 +675,7 @@ export function landingStdSpec(level: LandingLevel, rev: number = LANDING_REV): 
 /** The live (Normal) spec, as LIVE_BANDS and the help read it. */
 export const LL_STD_SPEC: StdSpec = landingStdSpec("normal");
 /** The core's straight line on Normal's goal (LIVE_BANDS' curve for a game on the standard). */
-export const LL_BAND_CURVE = bandCurve([0, LANDING_PACE_SPECS.normal.goal], [0, LL_CORE_MAX]);
+export const LL_BAND_CURVE = bandCurve([0, LANDING_PACE2_SPECS.normal.goal], [0, LL_CORE_MAX]);
 
 /** The ticks flown without a touch. */
 export function landingSurvived(s: LandingState): number {
