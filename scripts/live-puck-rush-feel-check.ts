@@ -168,6 +168,8 @@ const POOR: PuckRushSkill = { speed: 0.05, error: 0.6, reaction: 320 };
   see([3, 4], 0);
   check(see([4, 4], 100).word?.text === "Goal" && see([4, 4], 100 + GOAL_MS).word?.text === "Next goal wins", "four each: the goal first, then that the next one wins");
   check(see([4, 4], 1_200, 3).word?.text === "Shoot", "a puck about to be lost comes before it");
+  const extra = (now: number) => hud.read("in", { points: [4, 4], seconds: 0, extra: 1, count: 0, hold: 2, holding: true } as never, now).word?.text;
+  check(extra(9_000) === "Next goal wins" && extra(9_500) === "Next goal wins" && extra(14_000) === "Shoot", "but not before extra time is said as it starts");
 }
 
 /* The lamps: five a player, whoever they are, filled from their own side. */

@@ -56,7 +56,6 @@ export interface PlMatch {
 }
 export type PlState = PrState & { match?: PlMatch | undefined };
 export const plMatch = (s: PrState): PlMatch | null => (s as PlState).match ?? null;
-/** The two players' colours on the table, this phone's own first, as light. */
 /** How the hood's lamp `i` burns in a match: whose it is (0 this phone's own, 1 the rival's) and how bright. */
 export function plMatchLamp(m: PlMatch, i: number): { who: 0 | 1; glow: number } {
   const near = i < m.of;
@@ -933,6 +932,18 @@ function drawNearGoal(ctx: Ctx, sc: PlScene, s: PrState, match: PlMatch): void {
   const half = tu(prMouth(prDealOf(s).rules));
   const [a, b] = [prAt(sc.cam, -half, -HL, 0.08), prAt(sc.cam, half, -HL, 0.08)];
   const k = sc.w / 390;
+  // Its light on the glass, nothing below the line.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, sc.w, a.y - 5 * k);
+  ctx.clip();
+  ctx.translate((a.x + b.x) / 2, a.y - 5 * k);
+  ctx.scale((b.x - a.x) * 0.62, 50 * k);
+  const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  for (const [at, alpha] of [[0, 0.96], [0.35, 0.72], [0.65, 0.28], [1, 0]] as const) light.addColorStop(at, match.flip ? `rgba(255,214,206,${alpha})` : `rgba(255,246,224,${alpha})`);
+  ctx.fillStyle = light;
+  ctx.fillRect(-1, -1, 2, 1);
+  ctx.restore();
   ctx.save();
   ctx.fillStyle = "#05060F";
   ctx.fillRect(a.x, a.y - 4 * k, b.x - a.x, 26 * k);

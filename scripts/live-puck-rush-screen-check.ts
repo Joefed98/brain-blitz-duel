@@ -10,12 +10,18 @@
  *  - The intro says the live game, not Practice's. The result says the stored score; the replay plays, moves, turns and closes.
  *  - Nothing is cut or spills, with the longest name too; no page error.
  *
- * Extra time and a draw are played for real: run its two parts at once.   bun scripts/live-puck-rush-screen-check.ts@1/2
+ *  - The room's TV shows the match, each goal, the match point and the result, and nothing runs out of its place.
+ *
+ * Extra time and a draw are played for real: run its two parts at once.
+ *
+ *   bun scripts/live-puck-rush-screen-check.ts --part=1/2
  */
 import { existsSync } from "node:fs";
 import { chromium, type Page } from "playwright";
+import type { TvView } from "../src/lib/tv/tv";
+import { buildTvView } from "../src/lib/tv/tv.server";
 import { checker } from "./live-field-prove";
-import { openPuck, PUCK_ENTRY } from "./live-puck-rush-bench";
+import { livePuckRush, openPuck, PUCK_ENTRY } from "./live-puck-rush-bench";
 import { startBench } from "./live-rally-bench";
 import type { PuckRushScene } from "./live-puck-rush-harness";
 import { CHROMIUM_PATHS, partOf } from "./theme-screens";
@@ -199,6 +205,50 @@ async function intro(size: Size): Promise<void> {
   await context.close();
 }
 
+let tvBench: ReturnType<typeof startBench> | undefined;
+/** The room's TV, on the app's own screen for it (live-puck-rush-tv-harness.tsx). */
+async function tv(name: string, size: { width: number; height: number }): Promise<void> {
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const puzzle = livePuckRush(120);
+  const seats = [name, "Sam"].map((display_name, i) => ({ id: `p${i + 1}`, duel_id: "d", player_slot: i + 1, display_name, user_id: `u${i + 1}`, public_id: `x${i + 1}`, status: "active", joined_at: iso(0), last_seen_at: iso(Date.now()), colour: i ? 10 : 27, icon: null, submitted_round: 0, ready_round: 0, intro_ready_round: 0 }));
+  const view: TvView = { ...buildTvView({ id: "d0000000-0000-4000-8000-000000000001", room_code: "ZK4P", status: "in_progress", current_round: 5, round_count: 6, phase: "puzzle", phase_started_at: iso(Date.now()), disbanded_at: null, round_order: Array(6).fill("puckrush"), puzzles_public: Array(6).fill(puzzle), selected_categories: [] } as never, seats as never, [] as never, Date.now(), false), standings: [{ slot: 1, name, total: 503, position: 1 }, { slot: 2, name: "Sam", total: 481, position: 2 }], standingsThrough: 4 };
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
+  const errors: string[] = [];
+  const look = (avatarId: string, colour: number) => ({ avatarId, colour, gem: null, cardArt: "card-art.joulz-navy", frame: "frame.plain", nameColour: null, badges: [], title: "rookie" });
+  const cards = { 1: { card: look("flightpath", 27), playerNumber: 42, tier: null }, 2: { card: look("captain-joulz", 10), playerNumber: 44, tier: null } };
+  await context.addInitScript((s) => void ((window as unknown as { __tv: object }).__tv = { scene: s }), { view, cards, seed: 120, wins: [0, 1, ...Array(8).fill(0)] } as never);
+  const page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  tvBench ??= startBench("live-puck-rush-tv-harness.tsx");
+  await page.goto(`${(await tvBench).origin}/safe-area.html`);
+  const LAYER = `[data-tv-layer]:not([data-tv-leaving])`;
+  const out: string[] = [];
+  /** Nothing on the screen runs out of it, and no words are under 28 px on a 1920 x 1080 TV. */
+  const fits = async () => void out.push(...(await page.evaluate((small) => [...document.querySelectorAll<HTMLElement>("[data-tv-layer]:not([data-tv-leaving]) .tvv :is(.tvv-head > *, .tvv-total, .tvv-up, .tvv-name, .tvv-line, .tvv-disc, .tvv-title, .tvv-points, .tvv-key)")].filter((n) => {
+    const r = n.getBoundingClientRect();
+    return r.width > 0 && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || n.scrollWidth > n.clientWidth + 2 || (n.textContent !== "" && parseFloat(getComputedStyle(n).fontSize) < small && !n.matches(".tv-wordmark, .tvv-disc")));
+  }).map((n) => `${n.className || n.tagName}: ${n.textContent}`), 28 * (size.width / 1920))));
+  const line = () => page.evaluate(`document.querySelector("${LAYER} [data-tv-line]")?.textContent ?? ""`) as Promise<string>;
+  const shot = async (n: string) => void (process.env["TV_SHOTS"] && (await page.screenshot({ path: `${process.env["TV_SHOTS"]}/${n}-${size.width}.png` })));
+  const on = await until(page, `document.querySelector("${LAYER} [data-tv-versus]") && window.__tv.tick > 40`, 25_000);
+  await shot("play");
+  const goal = await until(page, `document.querySelector("${LAYER} [data-won]")`, 30_000);
+  await shot("goal");
+  check(on && goal, `TV ${size.width}: the match takes the round's place, and a goal lights the table`);
+  const point = await until(page, `/^One more goal wins it for/.test(document.querySelector("${LAYER} [data-tv-line]")?.textContent ?? "")`, 60_000);
+  await fits();
+  await shot("point");
+  check(point, `TV ${size.width}: match point is said (${await line()})`);
+  const over = await until(page, `document.querySelector("${LAYER} [data-tv-versus-result]")`, 40_000);
+  await page.waitForTimeout(900);
+  await fits();
+  await shot("result");
+  const text = over ? (await page.locator("[data-tv-versus-result]").innerText()).replace(/\s+/g, " ") : "";
+  check(text.toLowerCase().includes(`${name} wins`.toLowerCase()) && /5–\d/.test(text), `TV ${size.width}: and its result (${text.slice(0, 120)})`);
+  check(out.length === 0 && errors.length === 0, `TV ${size.width}: nothing runs out of its place, and no page error (${[...out, ...errors].slice(0, 3).join(" | ")})`);
+  await context.close();
+}
+
 try {
   // Once, so what follows isn't timed against the first build of the page.
   await (await openPuck(browser, bench.origin, { seed: 1, wins: [], rivalAfter: null }, PHONE)).context.close();
@@ -214,6 +264,8 @@ try {
     () => intro(PHONE),
     () => lines({ ...SMALL, reducedMotion: true }),
     () => intro(SMALL),
+    () => tv("Priya", { width: 1920, height: 1080 }),
+    () => tv("Maximilianaxxxxx", { width: 1280, height: 720 }),
   ];
   const mine = partOf(jobs, process.argv.slice(2));
   const next = async (): Promise<void> => {
@@ -229,6 +281,7 @@ try {
 } finally {
   await browser.close();
   await bench.close();
+  await (await tvBench)?.close();
 }
 check.report();
 process.exit(0);
