@@ -43,6 +43,13 @@ async function sheet(file: string, title: string, rows: Cell[][], width: number)
   await page.close();
 }
 const shot = (page: Page) => page.screenshot({ type: "jpeg", quality: 92 });
+/** A picture of a race that goes on: a solid game's takes seconds, so its clock all but stops while it is taken, or the next press would be late. */
+async function shotOf(page: Page, by: number): Promise<Buffer> {
+  await pace(page, 200);
+  const png = await shot(page);
+  await pace(page, by);
+  return png;
+}
 
 /** When the racer on this phone is in the last stretch, and the middle of the race. */
 function moments(type: string, run: number): { start: number; mid: number; last: number } {
@@ -63,21 +70,21 @@ function moments(type: string, run: number): { start: number; mid: number; last:
 async function sheets(type: string, origin: string): Promise<void> {
   // One page at a time, and slow enough that a thumb's press is never late: late, and a recorded run comes off its line.
   const slow = SOLID.has(type) ? 7 : 2;
-  const open = (shotOf: RaceShot, by = slow) => openRace(browser, origin, { arrive: arrive(shotOf.who.length), ...shotOf }, { w: 390, h: 844, scale: 2 }, slowClock(by));
+  const open = (race: RaceShot, by = slow) => openRace(browser, origin, { arrive: arrive(race.who.length), ...race }, { w: 390, h: 844, scale: 2 }, slowClock(by));
   const at = moments(type, 1);
   const cells: Record<string, Cell> = {};
   {
     const { page, context, errors } = await open({ type, who: [...WHO[4]] });
     await until(page, `document.querySelector('[data-live-race]')?.dataset.liveRace === "count"`, 200_000);
     await page.waitForTimeout(500 * slow);
-    cells["grid"] = { title: "4 players: the grid", png: await shot(page) };
+    cells["grid"] = { title: "4 players: the grid", png: await shotOf(page, slow) };
     for (const [name, tick, title] of [["start", at.start, "racing"], ["mid", at.mid + 12, "halfway"], ["last", at.last + 24, "the last stretch"]] as const) {
       await paceTo(page, "__race", tick, slow, slow, 1_500_000);
-      cells[name] = { title: `4 players: ${title}`, png: await shot(page) };
+      cells[name] = { title: `4 players: ${title}`, png: await shotOf(page, slow) };
     }
     await until(page, `!!document.querySelector('.rcl-finish')`, 500_000);
     await page.waitForTimeout(900 * slow);
-    cells["home"] = { title: "4 players: over the line", png: await shot(page) };
+    cells["home"] = { title: "4 players: over the line", png: await shotOf(page, slow) };
     await until(page, `!!document.querySelector('[data-race-result="played"]')`, 900_000);
     await page.waitForTimeout(700 * slow);
     cells["result"] = { title: "4 players: the result", png: await shot(page) };
@@ -88,10 +95,10 @@ async function sheets(type: string, origin: string): Promise<void> {
     const { page, context } = await open({ type, who: [...WHO[n]] });
     await until(page, `document.querySelector('[data-live-race]')?.dataset.liveRace === "count"`, 200_000);
     await page.waitForTimeout(500 * slow);
-    if (n === 8) cells[`grid${n}`] = { title: `${n} players: the grid`, png: await shot(page) };
+    if (n === 8) cells[`grid${n}`] = { title: `${n} players: the grid`, png: await shotOf(page, slow) };
     for (const [k, tick] of [at.start, at.start + 240].entries()) {
       await paceTo(page, "__race", tick, slow, slow, 600_000);
-      cells[`race${n}${k}`] = { title: `${n} players: ${k ? "a little later" : "racing"}`, png: await shot(page) };
+      cells[`race${n}${k}`] = { title: `${n} players: ${k ? "a little later" : "racing"}`, png: await shotOf(page, slow) };
     }
     await context.close();
     const end = await open({ type, who: [...WHO[n]], straight: true }, 1);
