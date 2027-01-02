@@ -7,6 +7,9 @@ import { liveRulesOf } from "../src/lib/live/match/rules";
 import { crowdFieldOf } from "../src/lib/live/crowd/round";
 import { raceFixture, raceRowsOf, type RaceFixture } from "./live-race-kit";
 import type { RaceScene } from "./live-race-harness";
+import type { RaceTvScene } from "./live-race-tv-harness";
+import type { TvView } from "../src/lib/tv/tv";
+import { buildTvView } from "../src/lib/tv/tv.server";
 import { startBench } from "./live-rally-bench";
 import { liveRacesPlugin } from "./live-races/plugin";
 import { openThemeScreen, room } from "./theme-screens";
@@ -77,5 +80,43 @@ export async function openRace(browser: Browser, origin: string, shot: RaceShot,
       c.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_|403|404/.test(m.text()) && errors.push(m.text().slice(0, 300)));
     },
   );
+  return { context, page, errors };
+}
+
+/* ---- the room's TV (live-race-tv-harness.tsx) */
+
+const iso = (ms: number): string => new Date(ms).toISOString();
+/** The TV's view of a room whose round is this race, as the server builds it. */
+export function raceTvView(puzzle: PuzzleData, names: readonly string[], over: object = {}, match = false): TvView {
+  const now = Date.now();
+  const room = { id: "d0000000-0000-4000-8000-000000000001", room_code: "ZK4P", status: "in_progress", current_round: 2, round_count: 6, phase: "puzzle", phase_started_at: iso(now), disbanded_at: null, round_order: Array(6).fill(puzzle.type), puzzles_public: Array(6).fill(puzzle), selected_categories: [], ...over };
+  const seats = names.map((name, i) => ({ id: `p${i + 1}`, duel_id: "d", player_slot: i + 1, display_name: name, user_id: `u${i + 1}`, public_id: `x${i + 1}`, status: "active", joined_at: iso(0), last_seen_at: iso(now), colour: WHEEL[i], icon: null, submitted_round: 0, ready_round: 0, intro_ready_round: 0 }));
+  return buildTvView(room as never, seats as never, [] as never, now, match);
+}
+export interface RaceTvShot extends Partial<Omit<RaceTvScene, "game" | "rev" | "seed" | "setup" | "puzzle" | "runs" | "view" | "cards">> {
+  type: string;
+  who: (number | null)[];
+  names?: string[];
+}
+export const startRaceTvBench = () => startBench("live-race-tv-harness.tsx", [liveRacesPlugin("all")]);
+export async function openRaceTv(browser: Browser, origin: string, shot: RaceTvShot, size = { width: 1920, height: 1080 }, first?: string): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
+  const fixture = raceFixture(shot.type);
+  const puzzle = liveRacePuzzle(fixture, shot.who.length);
+  const { type: _type, who, names = NAMES, ...over } = shot;
+  const view = raceTvView(puzzle, who.map((_, i) => names[i] ?? `Player ${i + 1}`));
+  const standings = view.players.map((p, i) => ({ slot: p.slot, name: p.name, total: 190 - i * 7, position: i + 1 }));
+  const scene: RaceTvScene = { game: fixture.solo.id, rev: fixture.solo.rev, seed: fixture.seed, setup: { ...fixture.setup, ...liveRulesOf(crowdFieldOf(puzzle)) }, puzzle, runs: who.map((i) => (i === null ? null : encodeInputEvents(fixture.runs[i]!))), view: { ...view, standings, standingsThrough: 1 }, cards: {}, ...over };
+  const errors: string[] = [];
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
+  await context.exposeFunction("__raceScores", (record: string) => {
+    const scores: number[] = [];
+    for (const row of raceRowsOf(puzzle, record) as { player_slot: number; score: number }[]) scores[row.player_slot - 1] = row.score;
+    return scores;
+  });
+  if (first) await context.addInitScript(first);
+  await context.addInitScript((s) => void ((window as unknown as { __raceTv: object }).__raceTv = { scene: s }), scene as never);
+  const page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${origin}/safe-area.html`);
   return { context, page, errors };
 }

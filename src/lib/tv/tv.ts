@@ -5,6 +5,7 @@
  * nothing here is read by a sim, a grader, a deal, a ranking or a timer. Shared rules and the view's shape; pure.
  */
 import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
+import type { PuzzleData } from "@/lib/duel/types";
 
 export const TV_CODE_LENGTH = 6;
 const TV_CODE_RE = new RegExp(`^[${CHALLENGE_CODE_ALPHABET}]{${TV_CODE_LENGTH}}$`);
@@ -132,6 +133,8 @@ export interface TvView {
    * every other round, in a rated or tournament room, and in a last round nobody may look on at. The TV then asks to watch it.
    */
   versus?: { game: string; rev: number };
+  /** The same for a room's race on one course (docs/live/races.md), with the round's public puzzle: the course the TV draws. */
+  race?: { game: string; rev: number; puzzle: PuzzleData };
   /**
    * The show (5 Dec 2026): the standings one open round earlier (empty before round 2's), so the TV counts totals up
    * and slides each card from its old place to its new one, as the phones' standings do.

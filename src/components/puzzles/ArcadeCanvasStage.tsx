@@ -558,6 +558,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         submitted.current = false;
         keepDrawingMs = undefined;
       }
+      // Somebody else's run, looked at: the race plays it, and this stage only draws it.
+      if (drive && propsRef.current.locked) state.current = drive.state() as unknown as S;
       const waiting = warming || !drive && runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
       if (!game.isOver(state.current) && !propsRef.current.locked && !waiting) {
         if (runStartedAt === null) runStartedAt = time;

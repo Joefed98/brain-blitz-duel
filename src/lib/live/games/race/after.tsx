@@ -8,7 +8,7 @@ import { Button, Icon } from "@/design/components";
 import { FitName } from "@/design/identity/NameFit";
 import { setCourseGhostSource } from "@/lib/arcade/courseGhosts.renderer";
 import { TICK_MS, TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
+import { arenaFrame, cancelArenaFrame, setArenaAwake } from "@/lib/battery";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeReducedLevel } from "@/lib/fx/lowEnd";
@@ -25,7 +25,7 @@ import { RACE_LOOKS } from "./looks";
 import { racersOf, type RacePerson } from "./people";
 import { raceSoloOf } from "./races";
 import { RACE_MARKS } from "./solo";
-import { RaceTape } from "./tape";
+import { raceTapeOf, type RaceTape } from "./tape";
 import "../rally/rally-live.css";
 import "./race.css";
 
@@ -37,13 +37,6 @@ export interface RaceRow extends RacePerson {
   splits: readonly number[];
 }
 
-export function tapeOf(puzzle: PuzzleData, record: string | undefined, seen?: ConstructorParameters<typeof RaceTape>[4]): RaceTape | null {
-  const own = ownPuzzle(puzzle);
-  const solo = raceSoloOf(own.type);
-  const dealt = solo?.deal(own);
-  if (!solo || !dealt || !record) return null;
-  return new RaceTape(solo, dealt.seed, { level: puzzleLevel(own), deal: dealt.deal, ...liveRulesOf(crowdFieldOf(puzzle)) }, record, seen);
-}
 /** Everybody who ran, first to last; level, in seat order. */
 export function raceRows(tape: RaceTape, racers: readonly RacePerson[]): RaceRow[] {
   const { track, settled, places } = tape;
@@ -59,7 +52,7 @@ export function raceRows(tape: RaceTape, racers: readonly RacePerson[]): RaceRow
 
 export function Result({ puzzle, mine, ending, people, scores = {}, mySlot, label, secondsLeft, next, onReplay }: LiveResultProps) {
   const answer = mine?.answer;
-  const tape = useMemo(() => tapeOf(puzzle, answer), [answer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tape = useMemo(() => raceTapeOf(puzzle, answer), [answer]); // eslint-disable-line react-hooks/exhaustive-deps
   const racers = useMemo(() => racersOf(people), [people]);
   const rows = tape ? raceRows(tape, racers) : [];
   const me = mySlot - 1;
@@ -158,7 +151,7 @@ export function Replay({ puzzle, mine, people, mySlot, onClose }: LiveReplayProp
   const made = useMemo(() => {
     let drive: RaceDrive | null = null;
     const moments: Parameters<RaceDrive["write"]>[0][] = [];
-    const tape = tapeOf(puzzle, mine.answer, (s) => void (s.tick % 2 === 0 && moments.push(s)));
+    const tape = raceTapeOf(puzzle, mine.answer, (s) => void (s.tick % 2 === 0 && moments.push(s)));
     if (!tape) return null;
     const first = tape.settled.lanes[mySlot - 1] ? mySlot - 1 : tape.places.indexOf(1);
     drive = new RaceDrive(tape, tape.track, RACE_LOOKS[own.type]!, first, { exact: true });
@@ -196,10 +189,12 @@ export function Replay({ puzzle, mine, people, mySlot, onClose }: LiveReplayProp
       const { field } = drive;
       if (field) setLook((was) => (was.tick === field.tick ? was : { tick: field.tick, places: field.tick > 60 ? drive.places() : [], dots: field.lanes.flatMap((lane, seat) => (lane ? [{ seat, ink: racers.find((r) => r.seat === seat)?.ink ?? "", at: Math.round(drive.share(seat) * 1000) / 1000, home: lane.home > 0, gone: lane.here === 0 && !lane.home }] : [])) }));
     };
+    setArenaAwake(true);
     frame = arenaFrame(loop);
     setCourseGhostSource(() => raceGhosts(drive, racers, arcadeReducedLevel() ? RACE_GHOSTS_SLOW : RACE_GHOSTS), Math.min(RACE_GHOSTS, racers.length - 1));
     return () => {
       cancelArenaFrame(loop, frame);
+      setArenaAwake(false);
       setCourseGhostSource(null);
     };
   }, [made, racers]);

@@ -123,6 +123,8 @@ export class RaceTeller {
     const over = phone.phase === "done";
     this.waitingSince = phone.phase === "waiting" ? (this.waitingSince ?? now) : null;
     if (phone.phase === "waiting" && phone.here.length) this.grid = [...phone.here];
+    // The last one's coming is told by the start itself.
+    if (began && phone.settled!.tick === 0 && phone.coming().length) this.grid = phone.coming();
     const on = field?.lanes.flatMap((l, i) => (l ? [i] : [])) ?? [];
     const hud: RaceHud = {
       mode: "race", here: on.length ? on : began ? this.grid : phone.here, waitLeft: null, missed: over && !began, lostLeft: 0, count: 0, place: 0, level: false,

@@ -15,7 +15,7 @@ import { LiveDriveContext } from "@/components/puzzles/liveDrive";
 import { Button } from "@/design/components";
 import { setCourseGhostSource } from "@/lib/arcade/courseGhosts.renderer";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
+import { arenaFrame, cancelArenaFrame, setArenaAwake } from "@/lib/battery";
 import { arcadeReducedLevel } from "@/lib/fx/lowEnd";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ownPuzzle } from "../../crowd/round";
@@ -59,6 +59,7 @@ export default function Race({ seat, state, puzzle, mySlot, people, head, final,
     let shown = "";
     let said = 0;
     let homeAt: number | null = null;
+    let awake = false;
     const loop = (time: number) => {
       frame = arenaFrame(loop);
       drive.keepUp(time);
@@ -70,6 +71,9 @@ export default function Race({ seat, state, puzzle, mySlot, people, head, final,
       }
       // Home, or never in it: the nearest still out there is the race now. A phone that can't keep up rests on its result.
       const looksOn = next.mode === "home" || next.mode === "watch";
+      // An arena rests once its own run is over (battery.ts); a race goes on round it.
+      const up = !looksOn || arcadeReducedLevel() === 0;
+      if (up !== awake) setArenaAwake((awake = up));
       homeAt = next.mode === "home" ? (homeAt ?? now) : null;
       if (looksOn && (homeAt === null || now - homeAt > OWN_FINISH_MS) && arcadeReducedLevel() === 0) {
         const still = (s: number) => next.dots.some((d) => d.seat === s && !d.home && !d.gone);
@@ -94,6 +98,7 @@ export default function Race({ seat, state, puzzle, mySlot, people, head, final,
     setCourseGhostSource(() => raceGhosts(drive, racers, arcadeReducedLevel() ? RACE_GHOSTS_SLOW : RACE_GHOSTS), Math.min(RACE_GHOSTS, racers.length - 1));
     return () => {
       cancelArenaFrame(loop, frame);
+      setArenaAwake(false);
       setCourseGhostSource(null);
     };
   }, [drive, teller, racers, me]);

@@ -4,8 +4,13 @@
  * it shows is what was scored.
  */
 import { crowdTick, decodeCrowdRecord, type CrowdSetup } from "../../crowd/game";
+import { crowdFieldOf, ownPuzzle } from "../../crowd/round";
+import { liveRulesOf } from "../../match/rules";
+import { puzzleLevel } from "@/lib/levels/levels";
+import type { PuzzleData } from "@/lib/duel/types";
 import type { RaceSource } from "./drive";
 import { raceGame, racePlaces, raceTrack, type RaceField, type RaceTrack } from "./field";
+import { raceSoloOf } from "./races";
 import type { RaceSolo } from "./solo";
 
 /** A state is kept this often, and the ticks between are stepped again when they are wanted. */
@@ -57,4 +62,13 @@ export class RaceTape implements RaceSource {
     while (this.window[this.window.length - 1]!.tick < to) this.window.push(this.step(this.window[this.window.length - 1]!));
     return this.window;
   }
+}
+
+/** A round's race out of a player's stored answer; null where there is none. */
+export function raceTapeOf(puzzle: PuzzleData, record: string | undefined, seen?: (s: RaceField) => void): RaceTape | null {
+  const own = ownPuzzle(puzzle);
+  const solo = raceSoloOf(own.type);
+  const dealt = solo?.deal(own);
+  if (!solo || !dealt || !record) return null;
+  return new RaceTape(solo, dealt.seed, { level: puzzleLevel(own), deal: dealt.deal, ...liveRulesOf(crowdFieldOf(puzzle)) }, record, seen);
 }
