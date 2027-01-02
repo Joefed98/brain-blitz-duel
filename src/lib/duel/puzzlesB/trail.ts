@@ -5,6 +5,7 @@
  * (logicDec22/trailRules.ts). Every number is a trial value for Joe's tuning; a dealt puzzle stores its own clock and
  * speed line. Pure, shared.
  */
+import { levelPaceLive } from "../levelPace";
 import type { PuzzleInstructions } from "../instructions";
 import { TRAIL_SCORE, type TrailCrossingLevel } from "../logicDec22/trailRules";
 import { PUZZLES_B_STAMPS, type PuzzlesBLevel } from "../puzzlesB";
@@ -29,6 +30,14 @@ export const TRAIL_TURNS_LEVELS: Readonly<Record<PuzzlesBLevel, TrailTurnsLevel>
   normal: { size: 5, regions: 3, givens: 6, irregular: false, hidden: 0, single: 1, person: [4, 20], timeLimitMs: 75_000, fullByS: 40, early: 2, mostCrossings: 5, donor: 11 },
   hard: { size: 6, regions: 4, givens: 9, irregular: false, hidden: 0, single: 0, person: [4, 28], timeLimitMs: 90_000, fullByS: 50, early: 2, mostCrossings: 6, donor: 11 },
   expert: { size: 6, regions: 4, givens: 8, irregular: true, hidden: 1, single: 0, person: [6, 36], timeLimitMs: 110_000, fullByS: 65, early: 1, mostCrossings: 6, donor: 8 },
+};
+
+/** The level pace's boards (paceRev 1, 2 Jan 2027): Hard and Expert show more of the path. `fullByS` here is only the time the proof allows a person-style solver; the round's clock and par are levelPace.data.ts's. */
+export const TRAIL_PACE_LEVELS: Readonly<Record<PuzzlesBLevel, TrailTurnsLevel>> = {
+  ...TRAIL_TURNS_LEVELS,
+  easy: { ...TRAIL_TURNS_LEVELS.easy, givens: 9 },
+  hard: { ...TRAIL_TURNS_LEVELS.hard, givens: 15, person: [14, 20], early: 1 },
+  expert: { ...TRAIL_TURNS_LEVELS.expert, givens: 13, person: [17, 25] },
 };
 
 /** Off the clean path for each time the player turns back (trTurnsBack). Speed and the clean path's most are TRAIL_SCORE's. */
@@ -64,7 +73,7 @@ export function trailTurned(cell: number, side: number, turn: number): number {
 }
 
 export function trailTurnsText(): PuzzleInstructions & { intro: string } {
-  const { easy, normal, hard, expert } = TRAIL_TURNS_LEVELS;
+  const { easy, normal, hard, expert } = levelPaceLive() ? TRAIL_PACE_LEVELS : TRAIL_TURNS_LEVELS;
   return {
     goal: "Draw one path through every square and match each count.",
     how: [

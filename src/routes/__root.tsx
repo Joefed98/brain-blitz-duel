@@ -1,5 +1,6 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { RouteWait } from "@/components/nav/RouteWait";
+import { FirstChoice } from "@/components/nav/FirstChoice";
 import { LaunchSplash } from "@/components/nav/LaunchSplash";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -22,7 +23,7 @@ import { PLAY_CARDS_BOOT } from "../lib/playCards";
 import { installSoundCueBridge, installSoundUnlock } from "../lib/sound";
 import { installPressFeel } from "../lib/pressFeel";
 import { installPageMotion } from "../design/motion";
-import { installTabPreload } from "../lib/nav/tabPreload";
+import { installTabPreload, preloadTab } from "../lib/nav/tabPreload";
 import { batterySaverOn } from "../lib/battery";
 import { BRAND_INK } from "../components/brand/logoGeometry";
 import { APP_DESCRIPTION, APP_ICONS, APP_NAME, APP_SPLASHES, APP_TITLE, canonicalUrl, LINK_PREVIEW } from "../lib/brand";
@@ -266,6 +267,7 @@ function RootComponent() {
   const [celebrate, setCelebrate] = useState(false);
   useEffect(() => setCelebrate(celebrationsOn()), []);
 
+  const frontDoor = useRef(router.state.location.pathname === "/");
   // The first-time welcome (lib/firstOpen.ts): decided on the first render in the browser, before any page marks the
   // device as having seen the app. The opening stays up until the choice is drawn, so Home never shows under it.
   const welcomeWanted = useRef<boolean | null>(null);
@@ -275,9 +277,14 @@ function RootComponent() {
     welcomeWanted.current = decideWelcome(window.location);
   }
   useEffect(() => {
-    if (!welcomeWanted.current) return;
+    if (!welcomeWanted.current) {
+      document.documentElement.removeAttribute("data-first-choice-ready");
+      document.documentElement.removeAttribute("data-first-pick");
+      return;
+    }
     welcomeWanted.current = false;
     holdOpeningForWelcome();
+    void preloadTab(router, "/practice");
     void import("../components/welcome/welcomeScreens").then((m) => m.loadWelcome()).catch(() => undefined);
     whenHomeStarted(window.location.pathname, () => {
       router.navigate({ to: "/practice", search: { first: "1" } as never, replace: true }).catch(welcomeDrawn);
@@ -288,6 +295,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Put the cover before the route in the HTML stream. A partial page must never show bare Home controls. */}
       <LaunchSplash />
+      {import.meta.env.PROD && frontDoor.current && <FirstChoice />}
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <RouteWait />

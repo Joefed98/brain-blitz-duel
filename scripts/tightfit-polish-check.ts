@@ -84,7 +84,7 @@ const met = (s: TightFitState) => s.done.length === 1;
   for (let left = 2; left < 8; left++) ok(next(left).tick === plain.tick, `and no later after a wait (${left}: ${next(left).tick})`);
   const crash = play(2, [[ARRIVE - 4, wrong]], (s) => s.i === 1);
   ok(crash.tick === ARRIVE + TF_CRASH_PAUSE, `nor after a crash that was waited for (${crash.tick})`);
-  for (const level of TIGHT_FIT_LEVELS) ok((tfRunTicks(level) * 1000) / 60 < TIGHTFIT_TIME_MS, `${level}: the longest run fits the clock`);
+  for (const level of TIGHT_FIT_LEVELS) ok((Math.max(tfRunTicks(level), tfRunTicks(level, 3)) * 1000) / 60 < TIGHTFIT_TIME_MS, `${level}: the longest run fits the clock`);
   said("the wait comes off the pause after the wall, so no run is longer for it", before);
 }
 {
@@ -126,10 +126,10 @@ const met = (s: TightFitState) => s.done.length === 1;
   said("swiping without reading the walls earns no more than on rev 1 (within 8 points)", before);
 }
 
-// 3. The round: dealt on rev 2, unknown stamps refused, 200 on every deal through the server.
+// 3. The round: dealt on rev 3, unknown stamps refused, 200 on every deal through the server.
 {
   const before = failed;
-  for (const rev of [0, 3, "2"]) {
+  for (const rev of [0, 4, "2"]) {
     let threw = false;
     try {
       tightFitRevOf({ tightFitRev: rev } as never);
@@ -154,7 +154,7 @@ const met = (s: TightFitState) => s.done.length === 1;
       for (let t = 3; t < 4500; t += 1 + rand(i % 2 ? 14 : 50)) events.push({ t, k: TF_INPUT, a: rand(8), b: 0, c: 0, d: 0 });
       const run = tightFitPhoneRun(p, events);
       const g = gradeAnswer(p as PuzzleData, run.answer, 500);
-      ok(p.tightFitRev === 2 && g.score === tightFitScore(run.state) && (g.extra as { passed: number }).passed === run.state.passed, `${level} ${i}: the server gives ${g.score}, the phone ${tightFitScore(run.state)}`);
+      ok(p.tightFitRev === 3 && g.score === tightFitScore(run.state) && (g.extra as { passed: number }).passed === run.state.passed, `${level} ${i}: the server gives ${g.score}, the phone ${tightFitScore(run.state)}`);
       waits += run.state.done.filter((d) => d.waited).length;
     }
   ok(waits > 0, "some of the wild runs were waited for");
@@ -166,7 +166,7 @@ for (const level of TIGHT_FIT_LEVELS) {
   let full = 0;
   for (let i = 0; i < SEEDS; i++) {
     const p = generatePuzzle("tightfit", { bankSeed: 0x2b0d + i * 6007, ...(level !== "normal" ? { level } : {}) }) as TightFitPuzzleData;
-    ok(p.tightFitRev === 2, `${level} ${i}: dealt on rev 2`);
+    ok(p.tightFitRev === 3, `${level} ${i}: dealt on rev 3`);
     const pub = splitPuzzle(p as PuzzleData).pub as unknown as TightFitPuzzleData;
     const g = gradeAnswer(p as PuzzleData, tightFitPhoneRun(pub, tightFitLog(pub)).answer, 500);
     ok(g.score === 200 && g.isCorrect === true, `${level} ${i}: ${g.score} of 200`);

@@ -20,6 +20,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { LAMP_CODE, lampCell, lampFacing } from "../src/lib/duel/lightUp";
 import { chromium, type Browser, type Page } from "playwright";
 
+import { shikakuShownCell } from "../src/puzzles/shikaku";
 import { puzzlePresentation } from "../src/components/puzzles/wordInput";
 import { bridgePairs } from "../src/lib/duel/bridges";
 import { edgeDots } from "../src/lib/duel/fences";
@@ -28,6 +29,8 @@ import { GAME_COLUMN_LAYOUT, INTRO_EXAMPLE_ID, type DemoAction, type PuzzleDemoL
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { exampleBody } from "./number-demos-record";
+import { serverFnName } from "./staged-demos/lib";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
 import { LOGIC_DEMO_GAMES, LOGIC_DEMOS_FILE } from "./logic2-demos-lib";
 import { practiceGameUrl } from "./practice-side-lib";
@@ -74,22 +77,20 @@ function plan(type: PuzzleType, p: Full): Step[] {
       return (p.solution as number[]).map((cell) => tap({ sel: "[data-game-arena] button", nth: cell }));
     case "shikaku": {
       const size = p.size as number;
+      // Each square as drawn: a phone stands a wide board upright.
       const rows = (p.height as number | undefined) ?? size;
-      const cell = (n: number): Target => ({ sel: ".shikaku-board", grid: { cols: size, rows, cell: n } });
+      const cell = (n: number): Target => ({ sel: ".shikaku-sq", nth: shikakuShownCell(n, size, rows, size > rows) });
       return (p.solution as { r0: number; c0: number; r1: number; c1: number }[]).map((r) => ({
         kind: "drag",
         a: cell(r.r0 * size + r.c0),
         b: cell(r.r1 * size + r.c1),
       }));
     }
-    case "lightup": {
-      const size = p.size as number;
-      const rows = (p.height as number | undefined) ?? size;
+    case "lightup":
       // A corner lamp (lampRev 1) is its square + 1000 × (1 + facing): one tap for the first facing, one more for each next.
       return (p.solution as number[]).flatMap((lamp) =>
-        Array.from({ length: lamp >= LAMP_CODE ? 1 + lampFacing(lamp) : 1 }, () => tap({ sel: "[data-game-arena] > div", grid: { cols: size, rows, cell: lampCell(lamp) } })),
+        Array.from({ length: lamp >= LAMP_CODE ? 1 + lampFacing(lamp) : 1 }, () => tap({ sel: `[data-cell="${lampCell(lamp)}"]` })),
       );
-    }
     case "trail": {
       const solution: number[] = p.solution;
       return solution
@@ -242,15 +243,6 @@ async function startServer(): Promise<{ origin: string; proc: ChildProcess | nul
   throw new Error("dev server did not start");
 }
 
-function serverFnName(url: string): string {
-  const id = url.split("/_serverFn/")[1]?.split("?")[0] ?? "";
-  try {
-    return Buffer.from(decodeURIComponent(id), "base64").toString("utf8");
-  } catch {
-    return id;
-  }
-}
-
 /** Seroval writes strings with JavaScript escapes (quotes, backslashes, \n, \xHH, \uHHHH); this undoes them. */
 function unescapeJs(text: string): string {
   let out = "";
@@ -295,7 +287,7 @@ async function practiceRun(browser: Browser, origin: string, type: PuzzleType, s
     const name = serverFnName(request.url());
     const body = request.postData() ?? "";
     if (/practiceGenerate/.test(name))
-      return route.continue({ postData: body.replace(/("k":\["type","example"\],"v":\[\{"t":1,"s":"\w+"\},)\{"t":2,"s":3\}/, '$1{"t":2,"s":2}') });
+      return route.continue({ postData: exampleBody(body) });
     if (/practiceGrade/.test(name) && body.includes('"answer"')) {
       try {
         sent = gradeFields(body);
@@ -312,10 +304,12 @@ async function practiceRun(browser: Browser, origin: string, type: PuzzleType, s
     await page.waitForTimeout(1500);
     await ready.click();
     await page.locator("[data-game-stage]").first().waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(4_200); // the countdown, as logic-demos-puzzle-record.ts
     const region = await page.locator("[data-game-region]").first().boundingBox();
     if (!region) throw new Error(`${type}: no play area`);
     await playOnPage(page, steps);
+    // The finish card stands over the board until its Continue.
+    await page.getByRole("button", { name: "Continue" }).first().click({ timeout: 30_000 });
     const SCORE = '[data-reveal-score]:not([data-reveal-score="pending"])';
     await page.locator(SCORE).first().waitFor({ timeout: 30_000 });
     const score = Number(await page.locator(SCORE).first().getAttribute("data-reveal-score"));

@@ -1,3 +1,4 @@
+import { registerEndPicture } from "@/lib/roundEnd/playPicture";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -407,6 +408,21 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   });
 
   const propsRef = useRef(props);
+  // Only called at submission if the browser already cleared the play
+  // canvas. No extra drawing, readback or allocation in the frame loop.
+  useEffect(() => {
+    if (!enabled) return;
+    return registerEndPicture(props.diagKey, seed, () => {
+      const picture = document.createElement("canvas");
+      const { worldW, worldH, renderAtCanvasSize } = propsRef.current;
+      const width = (picture.width = (renderAtCanvasSize && canvas.current?.width) || worldW);
+      const height = (picture.height = (renderAtCanvasSize && canvas.current?.height) || worldH);
+      const ctx = picture.getContext("2d");
+      if (!ctx) throw new Error("No picture context");
+      game.draw(ctx, state.current, { width, height });
+      return { canvas: picture, width, height };
+    });
+  }, [enabled, game, seed, props.diagKey]);
   // The arena (the Cabinet, polish plan B1): read in the draw loop through a ref, never a per-frame hook.
   const arenaMount = useArenaMount();
   const arenaRef = useRef(arenaMount.arena);

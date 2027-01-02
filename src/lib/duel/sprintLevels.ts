@@ -41,6 +41,9 @@ export function sprintLevelOf(level: string | null | undefined): SprintLevel {
   return level === "easy" || level === "hard" || level === "expert" ? SPRINT_LEVELS[level] : SPRINT_LEVELS.normal;
 }
 
+/** Easy on the level pace (2 Jan 2027): a longer strip and a looser beat. The deal stores its own strip and beat (`rules`). */
+export const SPRINT_PACE_EASY: SprintLevel = { ...SPRINT_LEVELS.easy, zoneFarMm: 3_600, zoneNearMm: 300, rhythmTolPct: 70 };
+
 /** One plain line a level, for the intro and the "?" help once the second half lists the levels. */
 export const SPRINT_LEVEL_ABOUT: Readonly<Record<SprintLevelName, string>> = {
   easy: "Five hurdles, a long take-off window and a forgiving rhythm.",

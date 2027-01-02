@@ -17,7 +17,7 @@
  *
  *   bun scripts/speed-levels-check.ts
  */
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -42,6 +42,9 @@ import { HUMAN_LIMITS, SPEED_LEVEL_GAMES, tuneSpeed } from "./speed-levels-tune"
 import { KITS } from "./puzzle-fairness/kits";
 import { hashText, makeRng } from "./puzzle-fairness/kit";
 import { ELITE } from "./depth-engine-bands";
+
+// The level pace (2 Jan 2027) has its own check (level-pace-check); this one keeps reading the deals it was written for.
+setDealPin("preLevelPace", true);
 
 let checks = 0;
 const failures: string[] = [];

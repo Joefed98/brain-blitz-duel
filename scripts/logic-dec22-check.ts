@@ -10,6 +10,7 @@
  *
  *   bun scripts/logic-dec22-check.ts [game…] [--part=k/n]
  */
+import { pinPreLevelPace } from "../src/lib/duel/levelPace";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -27,6 +28,9 @@ import type { PuzzleData } from "../src/lib/duel/types";
 import { legacyDeal, storedGrade, type LegacyEntry } from "./logic-dec22-legacy-lib";
 import type { Dec22Case, Dec22Spec } from "./logic-dec22/kit";
 import { sentAnswer } from "./standard-lib";
+
+// Written for the stamps before the level pace (2 Jan 2027, levelPace.ts; level-pace-check and minefield-blast-check have the deals since).
+pinPreLevelPace(true);
 
 /** The games built so far, in the category's order. */
 export const DEC22_GAMES = ["tents", "lightup", "trail", "bridges", "shikaku", "nonogram", "sudoku", "safe", "minesweeper"] as const;

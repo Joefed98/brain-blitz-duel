@@ -48,8 +48,11 @@ function openAt(p: CupsPuzzleData, r: number, start: number): number {
   return h ? h.introMs + h.heatMs * (r + 1) - h.resultMs - h.pickMs : cupsOpenMs(start, p.rounds[r]!);
 }
 
-/** The kit's picks on a stored run (each a slot and a round-clock ms; the run's pacing follows them). */
-export function cupsKitPicks(p: CupsPuzzleData, kit: CupsKit, seed: number): CupsPick[] {
+/**
+ * The kit's picks on a stored run (each a slot and a round-clock ms; the run's pacing follows them). `eased` (the level
+ * measurements, scripts/difficulty): a swap slower than the person's comfortable speed is lost less often.
+ */
+export function cupsKitPicks(p: CupsPuzzleData, kit: CupsKit, seed: number, eased = false): CupsPick[] {
   const rng = seededRng((seed * 2654435761) ^ CUPS_KIT_LEVELS.indexOf(kit) * 97);
   const picks: CupsPick[] = [];
   if (kit === "nothing") return picks;
@@ -78,7 +81,7 @@ export function cupsKitPicks(p: CupsPuzzleData, kit: CupsKit, seed: number): Cup
           if (rng.next() < person.fooled) tracked = other;
           continue;
         }
-        const pLose = person.lose * (move.length === 5 ? 1.5 : 1) + person.losePer100 * Math.max(0, (person.comfortMs - round.swapMs) / 100) + person.losePerCup * (round.cups - 3);
+        const pLose = person.lose * (eased ? Math.min(1, (person.comfortMs / round.swapMs) ** 2) : 1) * (move.length === 5 ? 1.5 : 1) + person.losePer100 * Math.max(0, (person.comfortMs - round.swapMs) / 100) + person.losePerCup * (round.cups - 3);
         tracked = rng.next() < pLose ? (rng.next() < 0.5 ? tracked : other) : other;
       }
       slot = tracked;
@@ -95,8 +98,8 @@ export function cupsKitPicks(p: CupsPuzzleData, kit: CupsKit, seed: number): Cup
   return picks;
 }
 
-export function cupsKitLog(p: CupsPuzzleData, kit: CupsKit, seed: number): string {
-  return encodeCupsLog(cupsKitPicks(p, kit, seed));
+export function cupsKitLog(p: CupsPuzzleData, kit: CupsKit, seed: number, eased = false): string {
+  return encodeCupsLog(cupsKitPicks(p, kit, seed, eased));
 }
 
 /** The right answers picked a fixed time after the cups stop (the checks' perfect runs). */

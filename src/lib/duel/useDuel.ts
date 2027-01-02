@@ -5,7 +5,8 @@ import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import { useArcadeScreenTickMs } from "@/lib/fx/useArcadeScreenTick";
 import { supabase } from "@/integrations/supabase/client";
 
-import { checkHostPresence, fetchDuelByCode, fetchPlayers, fetchReleasedRounds, fetchResults, fetchRoundBrief, heartbeat } from "./api";
+import { readingRoom, readingState } from "./momentTimings";
+import { fetchDuelById, checkHostPresence, fetchDuelByCode, fetchPlayers, fetchReleasedRounds, fetchResults, fetchRoundBrief, heartbeat } from "./api";
 import { ownResultFrom, roomHandover } from "./roomHandover";
 import { calibrateServerClock, initServerClock, serverNow } from "./clock";
 import { roomReadOrder } from "./roomReadOrder";
@@ -252,6 +253,7 @@ export function useDuel(roomCode: string): DuelState {
   // the room's id is known and subscribes to this room's rows only (`filter`), so Realtime no longer checks every
   // change in every room against every phone. A player row's update is applied in place (a heartbeat's time alone
   // redraws nothing); only a new row, or one that can't be applied, reads the list afresh.
+  const deliver = useRef<((row: DuelRow) => void) | null>(null);
   const [live, setLive] = useState(false);
   const roomId = duel?.id ?? null;
   useEffect(() => {
@@ -287,6 +289,7 @@ export function useDuel(roomCode: string): DuelState {
         setResults(list);
       },
     });
+    deliver.current = handover.next;
     const channel = supabase
       // A private channel (13 Nov 2026): only the room's players may join it (RLS on realtime.messages).
       .channel(`duel-${roomCode}`, { config: { private: true } })
@@ -349,6 +352,7 @@ export function useDuel(roomCode: string): DuelState {
       });
 
     return () => {
+      deliver.current = null;
       handover.stop();
       players.cancel();
       results.cancel();
@@ -534,6 +538,35 @@ export function useDuel(roomCode: string): DuelState {
     }, PUZZLE_AGAIN_MS);
     return () => window.clearInterval(id);
   }, [awaitingPuzzle, hidden, noteReleased]);
+
+  // The full reconnect read below can take an entire answer. While push
+  // is down, read just the public room row across a reading boundary,
+  // through the same ordering and handover as a push. Never stack reads.
+  const watchPhase = row && row.status === "in_progress" && readingRoom(row) &&
+    (row.phase === "puzzle" || row.phase === "result" ||
+      ((row.phase === "reveal" || row.phase === "standings") &&
+        readingState(row, row.phase).delay === null)) ? row.phase : null;
+  useEffect(() => {
+    if (!roomId || !watchPhase || !userId || live || hidden) return;
+    let cancelled = false;
+    let timer = 0;
+    const watch = async () => {
+      const newest = roomOrder.current.begin();
+      const found = await fetchDuelById(roomId).catch(() => null);
+      if (cancelled) return;
+      const current = duelRef.current;
+      if (current && found && found.id === current.id &&
+          (roundPhase(current) !== roundPhase(found) ||
+            JSON.stringify(current.selected_categories) !== JSON.stringify(found.selected_categories)) &&
+          newest()) deliver.current?.(found);
+      timer = window.setTimeout(watch, watchPhase === "puzzle" ? 1400 : 450);
+    };
+    timer = window.setTimeout(watch, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [roomId, watchPhase, userId, live, hidden]);
 
   // Safety net against a missed realtime event, only while the live channel is down (it reloads the
   // room each time it (re)connects, and the phase-change and foreground reads above catch the rest).

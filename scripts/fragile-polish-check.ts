@@ -15,6 +15,7 @@
  *
  *   bun scripts/fragile-polish-check.ts [--part=k/n]   (parts share out section 5's seeds; part 1 runs the rest too; ~45 s whole)
  */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import runs from "./fixtures/fragile-rev1.json";
 import {
   FR_FLOOR_Y, FR_FP, FR_INPUT, FR_KIND_EARLY, FR_KIND_LATE, FR_KIND_LOAD, FR_KIND_REACH, FR_POP, FR_RACK_X, FR_RACK_Y, FR_REACH, FRAGILE2_STD_SPEC, FRAGILE_REV, FRAGILE_REV_TOUCH, FRAGILE_STD_SPEC, fragileChecksum, fragileInit, fragileScore, fragileStdParts, fragileStep,
@@ -26,6 +27,9 @@ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { HEAPS, lazyRun, SWEEPS } from "./fragile-lazy";
 import { fragileOracle, fragilePlay } from "./fragile-player";
+
+// The level pace (2 Jan 2027) has its own check (level-pace-check); this one keeps reading the deals it was written for.
+setDealPin("preLevelPace", true);
 
 const [part, parts] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
 let passed = 0;
@@ -145,7 +149,7 @@ if (part === 1) {
   }
   const old = runs.find((r) => r.player === "good" && r.level === "hard")!;
   ok(gradeAnswer({ type: "fragile", seed: old.seed, fragileRev: 1, level: "hard" } as never, old.raw, 0).score === old.score, "the grader scores a stored revision 1 round as it did");
-  ok([1, 2].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) !== null) && [undefined, 0, 3, "2"].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) === null), "stamps 1 and 2 are read and no other");
+  ok([1, 2].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) !== null) && [undefined, 0, 4, "2"].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) === null), "stamps 1 and 2 (and 3, the level pace) are read and no other");
   ok(same(FRAGILE2_STD_SPEC.parts, FRAGILE_STD_SPEC.parts) && FRAGILE2_STD_SPEC.rev === 2, "the parts pay what they did");
   ok(FR_POP.flick === 2, "the pops keep their numbers");
 }

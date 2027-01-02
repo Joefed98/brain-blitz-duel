@@ -1,3 +1,4 @@
+import { slowPaint } from "./slowFrames";
 /**
  * Stampede's look (stampedeRev 1; display only, the sim is stampede.ts): the mockup Joe picked (draft PR 1005), run through
  * the camera in stampedeLayout.ts and set in its own place (Joe, 27 Dec 2026): a sunlit canyon in sand and terracotta. A worn
@@ -763,10 +764,12 @@ function picture(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, 
   const z = s.z / P / 10;
   backdrop(ctx, v, red);
   road(ctx, v, z);
-  litter(ctx, v, z);
-  haze(ctx, v, red);
-  rocks(ctx, v, z);
-  flags(ctx, v, z);
+  if (!slowPaint(ctx)) {
+    litter(ctx, v, z);
+    haze(ctx, v, red);
+    rocks(ctx, v, z);
+    flags(ctx, v, z);
+  }
   // The wall being climbed, or that ended the run, stands at the squad's feet.
   const at = s.climb > 0 || s.ended === 1 || s.ended === 2 ? s.ri - 1 : -1;
   const climb = at >= 0 ? (s.ended ? (end ? clamp01(t / 1.5) : 1) : s.climb / ST_CLIMB) : 0;

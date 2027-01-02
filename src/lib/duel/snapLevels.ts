@@ -3,6 +3,8 @@
  * GAME_LEVELS. Every figure is a trial value for Joe's tuning. The deal copies what the replay needs (each block's rule,
  * every flip and gap) into the stored puzzle, so a later change here never changes a stored run.
  */
+import { levelPaceLive } from "./levelPace";
+
 
 export interface SnapBlock {
   /** 0 number, 1 colour, 2 two cards that make ten. */
@@ -49,6 +51,20 @@ export const SNAP_LEVELS = {
     pauseMs: 1_400,
   },
 } as const satisfies Record<string, SnapLevel>;
+
+/**
+ * The level pace's runs (levelPace.ts, `paceRev` 1, 2 Jan 2027): the same cards and look-alikes, slower flips on Easy and
+ * quicker ones on Hard and Expert, so each level asks more than the one below.
+ */
+export const SNAP_PACE_LEVELS: Readonly<Record<SnapLevelName, SnapLevel>> = {
+  easy: { ...SNAP_LEVELS.easy, gapStartMs: 2_100, gapEndMs: 1_500 },
+  normal: SNAP_LEVELS.normal,
+  hard: { ...SNAP_LEVELS.hard, gapStartMs: 1_300, gapEndMs: 600 },
+  expert: { ...SNAP_LEVELS.expert, gapStartMs: 980, gapEndMs: 480 },
+};
+
+/** The runs dealt now. */
+export const snapLevels = (): Readonly<Record<SnapLevelName, SnapLevel>> => (levelPaceLive() ? SNAP_PACE_LEVELS : SNAP_LEVELS);
 
 export type SnapLevelName = keyof typeof SNAP_LEVELS;
 export const SNAP_LEVEL_NAMES = Object.keys(SNAP_LEVELS) as SnapLevelName[];

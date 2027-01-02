@@ -421,7 +421,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
 
   /* The sky and the far hills, a strip at a time round the picture. */
   const sky = CUT["sky"]!, f = sky[6]!, dir = (az: number, e: number) => project(cam, [eye[0] + Math.sin(az) * 1000, eye[1] + Math.tan(e) * 1000, eye[2] - Math.cos(az) * 1000]);
-  const horizon = dir(cam0, 0).y, full = Math.PI * 2, step = 0.1, upA = sky[5]! / f, downA = (sky[3]! - sky[5]!) / f;
+  const horizon = dir(cam0, 0).y, full = Math.PI * 2, step = o.coarse ? 0.2 : 0.1, upA = sky[5]! / f, downA = (sky[3]! - sky[5]!) / f;
   g.fillStyle = T(L.out[0], 9e9);
   g.fillRect(0, 0, W, H);
   g.imageSmoothingQuality = "low";
@@ -449,7 +449,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     g.fillRect(0, from, W, even - from);
     g.fillStyle = T(L.base, 0);
     g.fillRect(0, even, W, H);
-    if (place === 1) {
+    if (!o.coarse && place === 1) {
       g.fillStyle = "rgba(230,246,255,0.35)";
       for (let i = 0; i < 46; i++) {
         const t = dice(i, 5) ** 1.8, y = horizon + 4 + t * H * 0.2, x = (((dice(i, 6) - cam0 * 0.9) % 1) + 1) % 1;
@@ -569,13 +569,13 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
   const worn = "rgba(14,8,26,0.13)";
   band(-road * 0.19, -road * 0.08, worn, always);
   band(road * 0.08, road * 0.19, worn, always);
-  strew(20, 5, o.coarse ? 14 : 52, 60, -kerb, kerb, [2, 8], [0.02, 0.09], "rgba(255,240,240,0.1)", "rgba(12,6,22,0.17)", always);
+  if (!o.coarse) strew(20, 5, 52, 60, -kerb, kerb, [2, 8], [0.02, 0.09], "rgba(255,240,240,0.1)", "rgba(12,6,22,0.17)", always);
   if (lane) {
     const S = lane.side, a = lane.b - 0.3, w = lane.c - a;
     band(S * (a + w * 0.24), S * (a + w * 0.38), "rgba(40,16,16,0.16)", onLane);
     band(S * (a + w * 0.62), S * (a + w * 0.76), "rgba(40,16,16,0.16)", onLane);
     const joints = new Path2D(), dim = new Path2D(), pitch = place === 0 ? 0.4 : 4, cols = place === 0 ? 5 : 2, e = pitch / SEG_M;
-    for (let r = Math.ceil(grainFrom / e); r * e < here + (place === 0 ? (o.coarse ? 8 : 14) : 50); r++) {
+    if (!o.coarse) for (let r = Math.ceil(grainFrom / e); r * e < here + (place === 0 ? 14 : 50); r++) {
       const i = r * e;
       if (!onLane(i)) continue;
       flatTo(joints, i, i + (place === 0 ? 0.05 : 0.09) / SEG_M, S * lane.a, S * lane.c, S * lane.a, S * lane.c);
@@ -673,7 +673,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     const own = ((Math.floor(ch % lapChunks) % lapChunks) + lapChunks) % lapChunks, k = Math.floor(own), shift = ch * CHUNK - k * CHUNK;
     if (place === 1) for (const s of stacksOf(course, k)) stand(s.i + shift, (r) => stackOf(r, s));
     else treesOf(course, k).forEach((t, n) => {
-      if (o.coarse && n & 1) return;
+      if (o.coarse && (n % 4 || t.i + shift > here + 80)) return;
       if (t.i + shift > here + 120 && n % 3) return;
       stand(t.i + shift, (r) => upright(r, t.x, CUT[`tree${t.kind}`]!, t.h, (n & 2) > 0));
     });
@@ -726,6 +726,11 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
   /* The tyre walls, and the other road's low kerbs. */
   const wallPiece = (a: Row, b: Row, x: number, side: number, h: number, c: RGB, d: number) => {
     quad(a, b, side * (x + 0.02), side * (x + 0.45), side * (x + 0.02), side * (x + 0.45), T(c, d, 1.12), h, h);
+    if (o.coarse) {
+      // Keep all four corners of the wall. A single face replaces the two-tone paint.
+      quad(a, b, side * x, side * x, side * x, side * x, T(c, d), 0, h);
+      return;
+    }
     const A = at(a, side * x), B = at(b, side * x), C = at(b, side * x, h), D = at(a, side * x, h);
     if (A[2] < NEAR || B[2] < NEAR || C[2] < NEAR || D[2] < NEAR) {
       for (const [y0, k] of [[0, 0.8], [h / 2, 1]] as const) poly([raw(a, side * x, y0), raw(b, side * x, y0), raw(b, side * x, h), raw(a, side * x, h)], T(c, d, k));
@@ -1005,7 +1010,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
   };
   for (let lap = 0; lap <= RACING_LAPS; lap++) {
     const b0 = lap * RACING_LAP_SEGS, back = wall + 0.45, own = (n: number, side: 1 | -1, deep: number) => onOwnGround(path, lapSeg(n), side, back + deep, U(back));
-    for (let i = b0 - 34; i < b0 + 40; i += 2) {
+    for (let i = b0 - 34; !o.coarse && i < b0 + 40; i += 2) {
       if (i + 2 <= near || i > here + 260) continue;
       const i0 = Math.max(near, i);
       if (own(i, 1, 15)) list.push({ i: i0 + 0.03, draw: () => {
