@@ -15,7 +15,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { chromium, type Page } from "playwright";
-import { LIVE_NEWEST_ON } from "../src/config/liveRacesConfig";
+import { LIVE_RACES_ON } from "../src/config/liveRacesConfig";
 import { puzzleDurationMs } from "../src/lib/duel/registry";
 import { LIVE_GAME_NAME } from "../src/lib/live/match/dealing";
 import { LIVE_STAGES } from "../src/lib/live/match/gate";
@@ -109,7 +109,7 @@ function lists(): void {
   check(same(Object.keys(RACE_TYPES), names) && same(Object.values(RACE_TYPES), types) && names.every((n) => LIVE_GAME_NAME.test(n)), "the phone's races are the live server's, by the same names");
   check(names.every((n) => n in LIVE_WORDS && n in RACE_STILLS && n in LIVE_RESULTS && !(n in LIVE_STILLS)) && types.every((t) => t in RACE_LOOKS), "each has its words, its picture, its result and its look");
   check(NEWEST.every((r) => LIVE_WORDS[`${r.id}@${r.rev}`]!.seconds === puzzleDurationMs(raceFixture(r.type).puzzle) / 1000 - 3), "the intro says as many seconds as the ordinary round's");
-  check(!LIVE_NEWEST_ON.length && !names.some((n) => LIVE_STAGES.includes(n) || n in LIVE_SCREENS), "all are off in the repo: no phone says it can, and none is dealt");
+  check(!LIVE_RACES_ON.length && !names.some((n) => LIVE_STAGES.includes(n) || n in LIVE_SCREENS), "all are off in the repo: no phone says it can, and none is dealt");
   const file = "src/config/liveRacesConfig.ts";
   const text = readFileSync(file, "utf8");
   const on = (races: string[]) => [...racesSource(file, text, races).matchAll(/^export const (\w+): boolean = true;$/gm)].map((m) => m[1]);
