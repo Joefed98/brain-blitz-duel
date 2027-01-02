@@ -440,7 +440,12 @@ export const SHARDS: Record<string, string[]> = {
     "flood-agreed-check.ts@3/4",
     "overcharge-o2-check.ts@3/4",
     "logic-levels-check.ts@2/4",
-    "arcade-standard-check.ts@2/2",
+    // arcade-standard-check in eighths since 2 Jan 2027 (was halves): Downhill, Swish and Top Bins each search a minute or two for
+    // their perfect runs, all in the old second half, which passed 300 s.
+    "arcade-standard-check.ts@2/8",
+    "arcade-standard-check.ts@4/8",
+    "arcade-standard-check.ts@6/8",
+    "arcade-standard-check.ts@8/8",
     "logic-dec22-check.ts@2/4", // the Logic gameplay build (22 Dec 2026): under 3 min a part on a busy 4-core machine
     // seat-key-check (14 Nov 2026, Security C1b, ~2 s, happy-dom): room-mates told apart by public id (me, host, chat,
     // muting, reactions, absent rivals) and stand-in rows by account id.
@@ -865,7 +870,10 @@ export const SHARDS: Record<string, string[]> = {
     "pool-check.ts",
     // From g's catch-all (3 Nov 2026 rebalance; ~336 s on PR #253's CI times): g ran ~31 min, d-f 6-10.
     // Two parts since the gameplay batch (22 Dec 2026): whole, it runs past run-checks' 300 s.
-    "arcade-standard-check.ts@1/2",
+    "arcade-standard-check.ts@1/8",
+    "arcade-standard-check.ts@3/8",
+    "arcade-standard-check.ts@5/8",
+    "arcade-standard-check.ts@7/8",
     // Full-depth split (10 Nov 2026): at CHECKS_FULL=1 these ran ~340 s (swing-assault), ~540 s (cards) and ~400 s
     // (orbit-fuel) whole on CI, past run-checks' 300 s; each part is well under 200 s, the parts together the whole check.
     "cross-x200-check.ts",
