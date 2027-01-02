@@ -160,6 +160,8 @@ export interface InkBridgeResult extends FlatReplay<InkState, InkCheckpoint> {
   cloverTotal: number;
   parLevels: number;
   inkPar: number;
+  /** inkRev 22: perfect plucks that potted (absent on older rounds). */
+  perfect?: number;
 }
 
 export const encodeInkBridgeRun = run.encode;
@@ -212,5 +214,6 @@ export function replayInkBridgeRun(seed: number, raw: string, rev?: number | nul
     cloverTotal: inkClover(rev) ? s.list.filter((l) => l.shamrock).length : 0,
     parLevels: s.parLevels ?? 0,
     inkPar: s.inkPar ?? 0,
+    ...(s.pluck ? { perfect: s.pluck.perfect } : {}),
   };
 }

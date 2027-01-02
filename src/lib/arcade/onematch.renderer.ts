@@ -8,19 +8,20 @@
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { scoreOutcome } from "@/lib/roundEnd/types";
 import type { ArenaSceneView } from "./arenaScene.renderer";
-import { deviceLayer } from "./cache.renderer";
+import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
 import { clamp01, easeStep, gameSheet, scatter, sheetsReady, softGlow, throwSparks, darkFoot, dimForBox, sinkFoot } from "./gameSheets.renderer";
 import { HUD_PILL_FONT } from "./hudPill.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {
   OM_BEAT,
+  OM_CATCH,
   OM_DX,
   OM_DY,
   OM_LEFT_FULL,
   OM_LOOSE,
   OM_SLOW,
+  omAim,
   omArms,
-  omBombAt,
   omBombs,
   omBurnTicks,
   omChain,
@@ -28,6 +29,7 @@ import {
   oneMatchIsOver,
   oneMatchScore,
   oneMatchScoreParts,
+  ONE_MATCH_REV_CATCH,
   type OneMatchBoard,
   type OneMatchChain,
   type OneMatchState,
@@ -42,6 +44,7 @@ export const ONE_MATCH_FINISH_MS = { win: 3_800, loss: 3_200 } as const;
 export const oneMatchOutcome = (s: OneMatchState): RoundOutcome => scoreOutcome(oneMatchScore(s), "short");
 
 const GOLD = "#e2c07a";
+const GOLD_BRIGHT = "#ffd98a";
 const RED = "#ff5a72";
 /** What the foot of the screen and the light behind a box go down to. */
 const SHADOW = "12,5,2";
@@ -59,6 +62,8 @@ const PARTS = ["body", "arm-0", "arm-1", "arm-2", "arm-3", "loose", "slow", "sco
 export const ONE_MATCH_SHEETS: readonly string[] = ["onematch/deck", ...BOARDS, ...PARTS];
 /** A part's picture covers this many metres. */
 const PART_SPAN = 1.5;
+/** The ball and its coil against their pictures: room is left round them for the nozzles inside the square. */
+const BALL = 0.83;
 
 /* ---- The ground and the board ---- */
 
@@ -88,12 +93,38 @@ function paintDeck(c: CanvasRenderingContext2D, left: number, top: number, right
   c.fillRect(left, top, right - left, bottom - top);
 }
 
+/** Lamplight on the squares, brightest at the middle of each: the black iron stands off the wood, the seams stay dark. */
+function lightCells(c: CanvasRenderingContext2D, v: OneMatchView, w: number, h: number): void {
+  c.save();
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = omProject(v, x + 0.5 - w / 2, h / 2 - y - 0.5);
+      const r = p.s * 0.47;
+      const cell = () => {
+        c.beginPath();
+        c.roundRect(p.x - r, p.y - r * 0.985, r * 2, r * 1.97, r * 0.1);
+      };
+      const g = c.createRadialGradient(p.x, p.y - r * 0.2, r * 0.1, p.x, p.y, r * 1.35);
+      g.addColorStop(0, "rgba(255,214,160,0.95)");
+      g.addColorStop(1, "rgba(255,170,96,0.35)");
+      cell();
+      c.globalCompositeOperation = "soft-light";
+      c.fillStyle = g;
+      c.fill();
+      c.globalCompositeOperation = "lighter";
+      c.fillStyle = "rgba(180,92,36,0.1)";
+      c.fill();
+    }
+  c.restore();
+}
+
 function paintBoard(c: CanvasRenderingContext2D, v: OneMatchView, w: number, h: number): void {
   const plate = gameSheet(`onematch/board-${w}x${h}`);
   if (plate) {
     const wide = OM_W;
     const tall = (plate.naturalHeight * wide) / plate.naturalWidth;
     c.drawImage(plate, v.cx - wide / 2, v.cy - tall / 2, wide, tall);
+    lightCells(c, v, w, h);
     return;
   }
   const at = (x: number, y: number) => omProject(v, x - w / 2, h / 2 - y);
@@ -140,6 +171,78 @@ function part(ctx: CanvasRenderingContext2D, name: string, x: number, y: number,
   return true;
 }
 
+let iron: ArtCanvas | null = null;
+/** The ball relit once and kept: a warm light over its shoulder and a bright rim, so black iron is never a black hole in dark wood. */
+function litIron(): ArtCanvas | null {
+  if (iron) return iron;
+  const img = gameSheet("onematch/body");
+  const canvas = img && artCanvas(img.naturalWidth, img.naturalHeight);
+  const c = canvas && (artContext(canvas) as CanvasRenderingContext2D | null);
+  if (!img || !canvas || !c) return null;
+  const { width: w } = canvas;
+  c.drawImage(img, 0, 0);
+  // Light only where there is iron. The ball's middle is 0.5 across and 0.487 down its picture, its edge 0.24 out.
+  c.globalCompositeOperation = "source-atop";
+  const x = w * 0.5;
+  const y = w * 0.487;
+  const shoulder = c.createRadialGradient(x - w * 0.09, y - w * 0.11, 0, x - w * 0.05, y - w * 0.06, w * 0.24);
+  shoulder.addColorStop(0, "rgba(255,196,140,0.34)");
+  shoulder.addColorStop(0.55, "rgba(214,120,70,0.12)");
+  shoulder.addColorStop(1, "rgba(120,50,20,0)");
+  c.fillStyle = shoulder;
+  c.fillRect(0, 0, w, w);
+  const rim = c.createRadialGradient(x, y, w * 0.185, x, y, w * 0.246);
+  rim.addColorStop(0, "rgba(255,150,80,0)");
+  rim.addColorStop(0.6, "rgba(255,150,80,0.34)");
+  rim.addColorStop(1, "rgba(255,208,150,0.95)");
+  c.fillStyle = rim;
+  c.fillRect(0, 0, w, w);
+  return (iron = canvas);
+}
+
+/**
+ * One brass nozzle, its point on the square's edge: which way a bomb blasts is the whole puzzle, so it is the brightest thing on the
+ * board and it points. `x`, `y` is the square's middle.
+ */
+function nozzle(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, k: number, grow: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((k * Math.PI) / 2);
+  ctx.scale(s * grow, s * grow);
+  // Up is away from the player: from the ball's edge out to the edge of the square.
+  const shape = () => {
+    ctx.beginPath();
+    ctx.moveTo(-0.13, -0.225);
+    ctx.lineTo(-0.225, -0.275);
+    ctx.lineTo(0, -0.49);
+    ctx.lineTo(0.225, -0.275);
+    ctx.lineTo(0.13, -0.225);
+    ctx.quadraticCurveTo(0, -0.285, -0.13, -0.225);
+    ctx.closePath();
+  };
+  shape();
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(28,9,0,0.92)";
+  ctx.lineWidth = 0.05;
+  ctx.stroke();
+  const g = ctx.createLinearGradient(0, -0.2, 0, -0.49);
+  g.addColorStop(0, "#f09a26");
+  g.addColorStop(0.45, "#ffd568");
+  g.addColorStop(1, "#fff6d2");
+  ctx.fillStyle = g;
+  ctx.fill();
+  // A ridge down its middle: one side takes the light, the other turns from it.
+  ctx.beginPath();
+  ctx.moveTo(0, -0.49);
+  ctx.lineTo(0.225, -0.275);
+  ctx.lineTo(0.13, -0.225);
+  ctx.lineTo(0, -0.255);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(150,72,0,0.34)";
+  ctx.fill();
+  ctx.restore();
+}
+
 interface BombLook {
   arms: number;
   loose: boolean;
@@ -148,19 +251,22 @@ interface BombLook {
   swing?: number;
   /** 0 to 1: lit, and about to go. */
   hot?: number;
-  aim?: boolean;
+  /** Under the flame: 0 to 1 as it catches. */
+  aim?: number;
+  /** A slow fuse that is lit: 1 to 0 as it burns down. */
+  fuse?: number;
   grow?: number;
   alpha?: number;
 }
 
-/** A bomb standing on the board: its table, the throat behind it, the ball, the throats beside and in front, the coil. */
+/** A bomb standing on the board: its table, the ball, its coil, and the nozzles standing out of it. */
 export function drawOneMatchBomb(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, o: BombLook): void {
   ctx.save();
   ctx.globalAlpha *= o.alpha ?? 1;
   const g = o.grow ?? 1;
   ctx.fillStyle = "rgba(8,3,0,0.6)";
   ctx.beginPath();
-  ctx.ellipse(x + s * 0.03, y + s * 0.03, s * 0.42, s * 0.39, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + s * 0.03, y + s * 0.03, s * 0.37, s * 0.34, 0, 0, Math.PI * 2);
   ctx.fill();
   if (o.loose && !part(ctx, "loose", x, y, s, g)) {
     ctx.strokeStyle = GOLD;
@@ -169,19 +275,19 @@ export function drawOneMatchBomb(ctx: CanvasRenderingContext2D, x: number, y: nu
     ctx.ellipse(x, y, s * 0.44, s * 0.43, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
-  const throat = (k: number) => {
-    if (part(ctx, `arm-${k}`, x, y, s, g)) return;
-    ctx.fillStyle = "#ffb070";
-    ctx.beginPath();
-    ctx.arc(x + OM_DX[k]! * s * 0.4, y + OM_DY[k]! * s * 0.4 - s * 0.06, s * 0.13, 0, Math.PI * 2);
-    ctx.fill();
-  };
+  const throat = (k: number) => nozzle(ctx, x, y - s * 0.01, s, k, g);
   const swing = o.swing ?? 0;
-  const throats = (behind: boolean) => {
-    for (const k of behind ? [0] : [1, 3, 2]) if (o.arms & (1 << k)) throat(k);
+  const throats = () => {
+    for (let k = 0; k < 4; k++) if (o.arms & (1 << k)) throat(k);
   };
   const ball = () => {
-    if (part(ctx, "body", x, y, s, g)) return;
+    const lit = litIron();
+    if (lit) {
+      const d = PART_SPAN * s * g * BALL;
+      ctx.drawImage(lit, x - d / 2, y - d / 2, d, d);
+      return;
+    }
+    if (part(ctx, "body", x, y, s, g * BALL)) return;
     ctx.fillStyle = "#3a3a42";
     ctx.beginPath();
     ctx.arc(x, y - s * 0.07, s * 0.32 * g, 0, Math.PI * 2);
@@ -191,26 +297,32 @@ export function drawOneMatchBomb(ctx: CanvasRenderingContext2D, x: number, y: nu
     ctx.arc(x, y - s * 0.13, s * 0.09, 0, Math.PI * 2);
     ctx.fill();
   };
+  ball();
+  if (o.slow && !part(ctx, "slow", x, y, s, g * BALL)) {
+    ctx.strokeStyle = `rgb(${VIOLET})`;
+    ctx.lineWidth = s * 0.06;
+    ctx.beginPath();
+    ctx.arc(x, y - s * 0.09, s * 0.3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   if (swing) {
-    // Still swinging round on its table: the throats turn as one about the bomb's middle, under the ball.
+    // Still swinging round on its table: the nozzles turn as one about the bomb's middle.
     ctx.save();
     ctx.translate(x, y - s * 0.06);
     ctx.rotate((-swing * Math.PI) / 2);
     ctx.translate(-x, -(y - s * 0.06));
-    throats(true);
-    throats(false);
+    throats();
     ctx.restore();
-    ball();
   } else {
-    throats(true);
-    ball();
-    throats(false);
+    throats();
   }
-  if (o.slow && !part(ctx, "slow", x, y, s, g)) {
-    ctx.strokeStyle = `rgb(${VIOLET})`;
-    ctx.lineWidth = s * 0.06;
+  if (o.fuse !== undefined) {
+    // The slow fuse burning round its coil: what is left of it is what the chain has to wait.
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#fff6e0";
+    ctx.lineWidth = s * 0.07;
     ctx.beginPath();
-    ctx.arc(x, y - s * 0.09, s * 0.35, 0, Math.PI * 2);
+    ctx.arc(x, y - s * 0.06, s * 0.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp01(o.fuse));
     ctx.stroke();
   }
   const hot = o.hot ?? 0;
@@ -219,19 +331,73 @@ export function drawOneMatchBomb(ctx: CanvasRenderingContext2D, x: number, y: nu
     softGlow(ctx, x + s * 0.12, y - s * 0.2, s * 0.22, WHITE, 0.5 + 0.5 * hot);
   }
   ctx.restore();
-  if (o.aim) aimRing(ctx, x, y, s);
+  if (o.aim) aimRing(ctx, x, y, s, o.aim);
 }
 
-function aimRing(ctx: CanvasRenderingContext2D, x: number, y: number, s: number): void {
-  softGlow(ctx, x, y - s * 0.05, s * 0.85, FIRE, 0.5);
+/** The bomb under the flame: the ring runs round as it catches, and once it is whole letting go lights it. */
+function aimRing(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, caught: number): void {
+  softGlow(ctx, x, y - s * 0.05, s * 0.85, FIRE, 0.25 + 0.35 * caught);
   ctx.save();
-  ctx.strokeStyle = "#ffe3c2";
-  ctx.shadowColor = `rgb(${FIRE})`;
-  ctx.shadowBlur = 10;
-  ctx.lineWidth = Math.max(2.5, s * 0.055);
-  ctx.beginPath();
-  ctx.ellipse(x, y, s * 0.48, s * 0.47, 0, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.lineCap = "round";
+  const ring = (to: number, style: string, wide: number) => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = wide;
+    ctx.beginPath();
+    ctx.ellipse(x, y, s * 0.48, s * 0.47, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * to);
+    ctx.stroke();
+  };
+  ring(1, "rgba(28,9,0,0.7)", Math.max(4, s * 0.1));
+  if (caught >= 1) {
+    ctx.shadowColor = `rgb(${FIRE})`;
+    ctx.shadowBlur = 12;
+  }
+  ring(clamp01(caught), caught >= 1 ? "#fff0d2" : "#ffb066", Math.max(3, s * 0.065));
+  ctx.restore();
+}
+
+/** Where a bomb's own blasts go first, before it is lit: one link and no further (the chain is the player's to read). */
+function drawReach(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneMatchBoard, from: number, arms: number, t: number, alpha: number): void {
+  const { w, h, cells } = board;
+  const a = omSquare(w, h, from);
+  ctx.save();
+  ctx.lineCap = "round";
+  for (let k = 0; k < 4; k++) {
+    if (!(arms & (1 << k))) continue;
+    let x = (from % w) + OM_DX[k]!;
+    let y = Math.trunc(from / w) + OM_DY[k]!;
+    while (x >= 0 && y >= 0 && x < w && y < h && !cells[y * w + x]) (x += OM_DX[k]!), (y += OM_DY[k]!);
+    const hit = x >= 0 && y >= 0 && x < w && y < h;
+    // To the near side of the bomb it reaches, or to the board's edge.
+    const steps = Math.abs(x - (from % w)) + Math.abs(y - Math.trunc(from / w));
+    const far = hit ? steps - 0.42 : steps - 0.5;
+    const p = omProject(v, a.x + OM_DX[k]! * 0.52, a.y - OM_DY[k]! * 0.52);
+    const q = omProject(v, a.x + OM_DX[k]! * far, a.y - OM_DY[k]! * far);
+    if (far > 0.6) {
+      const line = (style: string, wide: number, dash: number[]) => {
+        ctx.strokeStyle = style;
+        ctx.lineWidth = wide;
+        ctx.setLineDash(dash);
+        ctx.lineDashOffset = -t * v.s * 0.9;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(q.x, q.y);
+        ctx.stroke();
+      };
+      ctx.globalAlpha = alpha * (hit ? 1 : 0.5);
+      line("rgba(255,110,30,0.34)", v.s * 0.2, []);
+      line("#ffe0a8", v.s * 0.06, [v.s * 0.12, v.s * 0.16]);
+    }
+    if (!hit) continue;
+    const at = omSquare(w, h, y * w + x);
+    const o = omProject(v, at.x, at.y);
+    ctx.globalAlpha = alpha;
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(255,150,60,0.95)";
+    ctx.lineWidth = Math.max(2, o.s * 0.045);
+    ctx.beginPath();
+    ctx.ellipse(o.x, o.y, o.s * 0.46, o.s * 0.45, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -317,8 +483,20 @@ function drawBoom(ctx: CanvasRenderingContext2D, x: number, y: number, s: number
   const k = 1 - t;
   softGlow(ctx, x, y - s * 0.15, s * (1.1 + 0.5 * t) * big, FIRE, 0.95 * k);
   softGlow(ctx, x, y - s * 0.15, s * (0.62 + 0.3 * t), WARM, k);
-  softGlow(ctx, x, y - s * 0.15, s * (0.5 - 0.3 * t), WHITE, Math.min(1, 1.6 * k));
-  throwSparks(ctx, x, y - s * 0.1, { n: 20, r: s * 1.35 * big, t: clamp01(age / 30), seed, colours: SPARKS, width: s * 0.03 });
+  softGlow(ctx, x, y - s * 0.15, s * (0.5 - 0.3 * t) * big, WHITE, Math.min(1, 1.6 * k));
+  if (age < 14) {
+    // The blow itself: a hot ring off the wood, wider the longer the chain.
+    const u = age / 14;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = `rgba(255,214,140,${0.8 * (1 - u)})`;
+    ctx.lineWidth = s * 0.12 * (1 - u) + 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y, s * (0.3 + 0.75 * u) * big, s * (0.29 + 0.73 * u) * big, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  throwSparks(ctx, x, y - s * 0.1, { n: Math.round(20 * big), r: s * 1.35 * big, t: clamp01(age / 30), seed, colours: SPARKS, width: s * 0.03 });
 }
 
 /* ---- The match ---- */
@@ -396,10 +574,10 @@ function drawSmoke(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
 /* ---- Words and the match line ---- */
 
 /** The board's own shout, shrunk to fit. */
-function callout(ctx: CanvasRenderingContext2D, text: string, y: number, colour: string, age: number, alpha: number): void {
+function callout(ctx: CanvasRenderingContext2D, text: string, y: number, colour: string, age: number, alpha: number, size = 44): void {
   if (alpha <= 0) return;
   ctx.save();
-  let px = 44;
+  let px = size;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if ("fontStretch" in ctx) (ctx as unknown as { fontStretch: string }).fontStretch = "expanded";
@@ -439,7 +617,7 @@ function drawLine(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVi
   ctx.textBaseline = "middle";
   ctx.shadowColor = "rgba(8,2,0,0.9)";
   ctx.shadowBlur = 4;
-  ctx.fillStyle = "#eef2ff";
+  ctx.fillStyle = "#fff1de";
   ctx.fillText("Match", 24, v.bar);
   ctx.shadowBlur = 0;
   const x0 = 82;
@@ -467,23 +645,45 @@ function drawLine(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVi
   ctx.fillRect(x0 + (wide * OM_LEFT_FULL) / 100 - 0.75, v.bar - 5, 1.5, 10);
   const n = s.boards.length;
   for (let i = 0; i < n; i++) {
-    const x = OM_W / 2 + (i - (n - 1) / 2) * 45;
+    // A tray a board: how many of its bombs have gone, filled as far as they went; one still to come is a match unstruck.
+    const x = OM_W / 2 + (i - (n - 1) / 2) * 70;
     const done = s.done[i];
-    const on = i === s.i;
-    if (on) softGlow(ctx, x, v.pips, 28, FIRE, 0.5);
-    ctx.beginPath();
-    ctx.arc(x, v.pips, 17, 0, Math.PI * 2);
+    const on = i === s.i && !done;
+    const of = omBombs(s.boards[i]!);
+    const gone = done ? done.blown : on ? (live ?? 0) : 0;
+    const clean = gone === of;
+    const tray = (wide = 62) => {
+      ctx.beginPath();
+      ctx.roundRect(x - 31, v.pips - 15, wide, 30, 8);
+    };
+    if (on) softGlow(ctx, x, v.pips, 44, FIRE, 0.5);
+    tray();
     ctx.fillStyle = "#1c0d06";
     ctx.fill();
-    ctx.lineWidth = 1.8;
-    ctx.strokeStyle = on ? "#ffb066" : done && done.blown === done.of ? "#c79a48" : "#7a4a2a";
+    if (gone > 0) {
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = clean ? "#8a5a14" : "#6e2f10";
+      ctx.fillRect(x - 31, v.pips - 15, (62 * gone) / of, 30);
+      ctx.restore();
+    }
+    tray();
+    ctx.lineWidth = on ? 2.2 : 1.6;
+    ctx.strokeStyle = on ? "#ffb066" : clean ? "#ffd98a" : done ? "#a2602e" : "#6a3f22";
     ctx.stroke();
-    const count = done ? done.blown : on ? live : null;
-    if (count === null) continue;
-    ctx.font = `800 15.5px ${HUD_PILL_FONT}`;
+    if (!done && !on) {
+      ctx.fillStyle = "#a87a48";
+      ctx.fillRect(x - 10, v.pips - 1.5, 24, 3);
+      ctx.fillStyle = "#d9542a";
+      ctx.beginPath();
+      ctx.ellipse(x - 12, v.pips, 5, 3.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
+    ctx.font = `800 14px ${HUD_PILL_FONT}`;
     ctx.textAlign = "center";
-    ctx.fillStyle = done && done.blown === done.of ? GOLD : "#eef2ff";
-    ctx.fillText(String(count), x, v.pips + 0.5);
+    ctx.fillStyle = clean ? "#ffe7ae" : "#fff1de";
+    ctx.fillText(`${gone} / ${of}`, x, v.pips + 0.5);
   }
   ctx.restore();
 }
@@ -508,6 +708,12 @@ function swingLeft(ctx: CanvasRenderingContext2D, s: OneMatchState): number {
   return 1 - easeStep(s.tick - m.at, 0, 9);
 }
 
+/** The loose bomb gives on its turntable now and then until it is first turned: it is the one a tap moves. */
+function nudge(s: OneMatchState): number {
+  const u = s.age % 150;
+  return s.turns === 0 && s.match === null && s.age > 40 && u < 36 ? 0.13 * Math.sin((u / 36) * Math.PI * 3) * (1 - u / 36) : 0;
+}
+
 export interface OneMatchDrawOptions {
   /** Seconds into the finish once the run is over. */
   end?: { outcome: RoundOutcome["result"]; s: number };
@@ -517,7 +723,7 @@ export interface OneMatchDrawOptions {
 }
 
 /** The squares of a board as its chain stands at beat `now` (Infinity: over). */
-function drawSquares(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneMatchBoard, turns: number, o: { chain: OneMatchChain | null; now: number; t: number; aim: number; swing: number; rise: number; crackle: number }): void {
+function drawSquares(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneMatchBoard, turns: number, o: { chain: OneMatchChain | null; now: number; t: number; aim: number; caught?: number; swing: number; rise: number; crackle: number }): void {
   const { w, h, cells } = board;
   const at = (i: number) => omSquare(w, h, i);
   const { chain, now } = o;
@@ -525,6 +731,10 @@ function drawSquares(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneM
   const ended = !Number.isFinite(now);
   if (chain) {
     for (const shot of chain.shots) if (shot.to >= 0 && (ended || now - chain.when[shot.from]! > 1)) burntPath(ctx, v, at(shot.from), at(shot.to), shot.from * 7 + shot.dir, ended ? o.crackle : clamp01(now - chain.when[shot.from]! - 1) * o.crackle);
+  }
+  if (o.aim >= 0 && !chain) {
+    const cell = cells[o.aim]!;
+    drawReach(ctx, v, board, o.aim, cell & OM_LOOSE ? omTurned(omArms(cell), turns) : omArms(cell), o.t, 0.35 + 0.65 * (o.caught ?? 1));
   }
   // Back row first, so a bomb stands in front of the one behind it.
   for (let i = 0; i < cells.length; i++) {
@@ -547,9 +757,10 @@ function drawSquares(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneM
       arms: loose ? omTurned(omArms(cell), turns) : omArms(cell),
       loose,
       slow,
-      ...(loose && o.swing > 0 ? { swing: o.swing } : {}),
+      ...(loose && o.swing ? { swing: o.swing } : {}),
       hot: wait * (slow ? 0.6 + 0.4 * Math.abs(Math.sin(o.t * 18)) : 1),
-      aim: o.aim === i,
+      ...(o.aim === i ? { aim: o.caught ?? 1 } : {}),
+      ...(slow && wait > 0 ? { fuse: 1 - wait } : {}),
       alpha: rise,
     });
   }
@@ -566,7 +777,7 @@ function drawSquares(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneM
     if (when < 0 || dt < 0 || dt > 30) return;
     const { x, y } = at(i);
     const p = omProject(v, x, y);
-    drawBoom(ctx, p.x, p.y, p.s, dt, i + when * 31, 1 + Math.min(0.35, when * 0.03));
+    drawBoom(ctx, p.x, p.y, p.s, dt, i + when * 31, 1 + Math.min(0.7, when * 0.06));
   });
 }
 
@@ -583,6 +794,76 @@ function chainOf(board: OneMatchBoard, start: number, turns: number): OneMatchCh
 }
 
 const standing = (n: number): string => (n === 1 ? "1 left standing" : `${n} left standing`);
+
+/** The picture stands still this long as the last bomb of a clean board goes (ticks), then goes on, all inside the board's rest. */
+const LAST_HOLD = 6;
+/** The chain's clock as drawn: held for a moment on the blast that takes the last bomb. */
+function chainClock(burn: NonNullable<OneMatchState["burn"]>, all: boolean, still: boolean): number {
+  const last = burn.chain.beats * OM_BEAT + 3;
+  return all && !still && burn.t > last ? Math.max(last, burn.t - LAST_HOLD) : burn.t;
+}
+
+/**
+ * A chain that fell short: the board goes dark but for the bombs still standing, and the last blasts are drawn on to where they
+ * went, off the edge or into nothing, so why it stopped can be seen. `k` 0 to 1 as it comes up.
+ */
+function drawShort(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneMatchBoard, turns: number, chain: OneMatchChain, k: number, beat: number): void {
+  if (k <= 0) return;
+  const { w, h, cells } = board;
+  const a = omProject(v, -w / 2 - 0.13, h / 2 + 0.13);
+  const b = omProject(v, w / 2 + 0.13, h / 2 + 0.13);
+  const c = omProject(v, w / 2 + 0.13, -h / 2 - 0.13);
+  const d = omProject(v, -w / 2 - 0.13, -h / 2 - 0.13);
+  ctx.save();
+  ctx.fillStyle = `rgba(10,3,0,${0.62 * k})`;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.lineTo(c.x, c.y);
+  ctx.lineTo(d.x, d.y);
+  ctx.closePath();
+  ctx.fill();
+  // Where the last bombs' blasts ended up: a cold line to the edge, with nothing in its way.
+  ctx.lineCap = "round";
+  for (const shot of chain.shots) {
+    if (shot.to >= 0 || chain.when[shot.from]! < chain.beats) continue;
+    const from = omSquare(w, h, shot.from);
+    const x = shot.from % w;
+    const y = Math.trunc(shot.from / w);
+    const far = [y, w - 1 - x, h - 1 - y, x][shot.dir]! + 0.5;
+    const p = omProject(v, from.x + OM_DX[shot.dir]! * 0.3, from.y - OM_DY[shot.dir]! * 0.3);
+    const q = omProject(v, from.x + OM_DX[shot.dir]! * far, from.y - OM_DY[shot.dir]! * far);
+    ctx.globalAlpha = k;
+    ctx.strokeStyle = "rgba(255,120,60,0.35)";
+    ctx.lineWidth = v.s * 0.16;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(q.x, q.y);
+    ctx.stroke();
+    ctx.strokeStyle = "#ffd0a8";
+    ctx.lineWidth = v.s * 0.05;
+    ctx.setLineDash([v.s * 0.04, v.s * 0.15]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    softGlow(ctx, q.x, q.y, v.s * 0.4, FIRE, 0.8 * k);
+  }
+  ctx.restore();
+  cells.forEach((cell, i) => {
+    if (!cell || chain.when[i]! >= 0) return;
+    const at = omSquare(w, h, i);
+    const p = omProject(v, at.x, at.y);
+    ctx.save();
+    ctx.globalAlpha = k;
+    softGlow(ctx, p.x, p.y, p.s * 0.8, "255,64,56", 0.34 + 0.2 * beat);
+    drawOneMatchBomb(ctx, p.x, p.y, p.s, { arms: cell & OM_LOOSE ? omTurned(omArms(cell), turns) : omArms(cell), loose: (cell & OM_LOOSE) !== 0, slow: (cell & OM_SLOW) !== 0 });
+    ctx.strokeStyle = RED;
+    ctx.lineWidth = Math.max(2.5, p.s * 0.06);
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, p.s * 0.49, p.s * 0.48, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+}
 
 /** Draws one frame of the run, in the context's own CSS px. */
 export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, opts: OneMatchDrawOptions = {}): void {
@@ -610,26 +891,63 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
     return;
   }
   const burn = s.burn;
-  const now = burn ? burn.t / OM_BEAT : 0;
+  const all = burn !== null && burn.chain.count === omBombs(board);
+  const clock = burn ? chainClock(burn, all, opts.still === true) : 0;
+  const now = clock / OM_BEAT;
   if (burn && !opts.still) {
     // The deck jumps as each bomb goes, a little more the longer the chain runs.
-    const beat = burn.t % OM_BEAT;
+    const beat = clock % OM_BEAT;
     const live = now <= burn.chain.beats + 1;
-    const k = live ? Math.max(0, 1 - beat / 8) * Math.min(4, 1.2 + now * 0.22) : 0;
+    // The last bomb of a clean board lands hardest.
+    const last = all && now >= burn.chain.beats;
+    const k = live ? Math.max(0, 1 - beat / (last ? 14 : 8)) * (last ? 7 : Math.min(5, 1.2 + now * 0.32)) : 0;
     ctx.translate((scatter(burn.t, 1) - 0.5) * 2 * k, (scatter(burn.t, 2) - 0.5) * 2 * k);
   }
   deviceLayer(ctx, `onematch:${w}x${h}:${sheetsReady(["onematch/deck", ...BOARDS])}`, layer);
-  const aim = s.match ? omBombAt(board, s.match.a, s.match.b) : -1;
+  const aim = s.match ? omAim(board, s.match.a, s.match.b, s.rev) : -1;
+  const caught = s.rev >= ONE_MATCH_REV_CATCH ? clamp01(s.held / OM_CATCH) : 1;
   const left = s.left / omBurnTicks(s.level);
-  drawSquares(ctx, v, board, s.turns, { chain: burn?.chain ?? null, now, t, aim, swing: swingLeft(ctx, s), rise: opts.still ? 1 : s.age / 26, crackle: 0.85 });
+  drawSquares(ctx, v, board, s.turns, { chain: burn?.chain ?? null, now, t, aim, caught, swing: swingLeft(ctx, s) || (opts.still || burn ? 0 : nudge(s)), rise: opts.still ? 1 : s.age / 26, crackle: 0.85 });
   let live: number | null = null;
   if (burn) {
     live = burn.chain.when.reduce((n, q) => n + (q >= 0 && q <= now ? 1 : 0), 0);
     const since = burn.t - burn.chain.beats * OM_BEAT - 5;
-    if (since > 0) {
-      const all = burn.chain.count === omBombs(board);
-      callout(ctx, all ? "The lot!" : standing(omBombs(board) - burn.chain.count), calloutY(v, h), all ? GOLD : RED, since / 60, 1);
+    if (all && since > -5 && !opts.still) {
+      // The whole tray goes up: one warm flash and a ring that runs off its edges.
+      const u = (clock - burn.chain.beats * OM_BEAT) / 26;
+      const flash = 0.5 * (1 - easeStep(u, 0, 0.45));
+      if (flash > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        softGlow(ctx, v.cx, v.cy, v.s * 5.5, "255,190,96", flash * 1.5);
+        ctx.restore();
+      }
+      if (u > 0 && u < 1) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        // The front of it: a fine bright edge with a soft bloom behind, thinning as it runs out.
+        const r = v.s * (0.6 + 4 * u);
+        const inner = r * 0.72;
+        const bloom = ctx.createRadialGradient(v.cx, v.cy, inner, v.cx, v.cy, r);
+        bloom.addColorStop(0, "rgba(255,170,80,0)");
+        bloom.addColorStop(1, `rgba(255,190,104,${0.42 * (1 - u)})`);
+        ctx.fillStyle = bloom;
+        ctx.beginPath();
+        ctx.arc(v.cx, v.cy, r, 0, Math.PI * 2);
+        ctx.arc(v.cx, v.cy, inner, 0, Math.PI * 2, true);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(255,232,188,${0.9 * (1 - u)})`;
+        ctx.lineWidth = 3.5 * (1 - u) + 1;
+        ctx.beginPath();
+        ctx.arc(v.cx, v.cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
+    if (!all && since > 0) drawShort(ctx, v, board, s.turns, burn.chain, opts.still ? 1 : easeStep(since, 4, 12), 0.5 + 0.5 * Math.sin(t * 9));
+    if (since > 0) callout(ctx, all ? "The lot!" : standing(omBombs(board) - burn.chain.count), calloutY(v, h), all ? GOLD_BRIGHT : RED, since / 60, 1);
+    // The count climbs with the chain, a size bigger and a shade hotter each time.
+    else if (live > 1) callout(ctx, String(live), calloutY(v, h), live * 2 > omBombs(board) ? GOLD_BRIGHT : "#fff1de", (clock % OM_BEAT) / 60, 1, 34 + Math.min(22, live * 2));
   } else if (s.out > 0) {
     const rest = restPoint(v, h);
     drawMatch(ctx, rest.x, rest.y, v.s, { left: 0, t, lit: false });
@@ -642,6 +960,9 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
     const rest = restPoint(v, h);
     const up = opts.still ? 1 : easeStep(s.age, 0, 16);
     drawMatch(ctx, rest.x, rest.y + (1 - up) * 150, v.s, { left, t, lit: true });
+    // Let go before the flame had caught: nothing is lost, and what to do is said.
+    const since = s.tick - s.brushed;
+    if (s.brushed >= 0 && since < 66) callout(ctx, "Hold it on the bomb", calloutY(v, h), "#fff1de", opts.still ? 1 : since / 60, 1 - easeStep(since, 50, 16), 26);
   }
   sinkFoot(ctx, v.left, v.right, v.bottom, 54, SHADOW);
   drawLine(ctx, s, v, left, live);
@@ -704,7 +1025,7 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
       throwSparks(ctx, x, y, { n: 60, r: v.s * 1.9, t: u, seed: 90 + i, colours: red ? ["#ffe0c8", "#ff8a4a", "#ff5a2a"] : ["#fff4d8", "#ffd98a", "#ffb03a"], width: 2.4, fall: v.s * 0.5 });
     });
     drawMatch(ctx, rest.x, rest.y, v.s, { left: 0.62, t: e, lit: true });
-    callout(ctx, last && last.blown === last.of ? "The lot!" : `${p.blown} of ${p.of} gone`, calloutY(v, h), GOLD, e, 1);
+    callout(ctx, last && last.blown === last.of ? "The lot!" : `${p.blown} of ${p.of} gone`, calloutY(v, h), GOLD_BRIGHT, e, 1);
   }
   drawLine(ctx, { ...s, i: s.boards.length - 1 }, v, last ? last.left / omBurnTicks(s.level) : 0, null);
 }

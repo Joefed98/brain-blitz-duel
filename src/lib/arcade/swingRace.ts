@@ -93,6 +93,35 @@ export const SR = {
 export const SWING_REV_HERO = 22;
 export const SWING_HERO = { body: 22 * FP } as const;
 
+/**
+ * swingRev 23 (the swing that flows, 30 Dec 2026; docs/arcade-standard/swing.md "swingRev 23"). His body is 36 px either
+ * side of its middle, on courses about half as long again laid out for it. A catch turns the flight into the swing without
+ * losing its speed, the vines swing quicker, a release springs him up and on, and a press made early or a release a moment
+ * after the swing has turned still counts.
+ */
+export const SWING_REV_FLOW = 23;
+export const SWING_FLOW = {
+  body: 36 * FP,
+  /** The pull on a vine, the most speed (px ×256 a tick) and what a pass through the bottom adds. */
+  gravity: 98,
+  topSpeed: 10 * FP,
+  pump: 12,
+  pumpMin: 150,
+  /** The share of the flight's speed a catch keeps at least (per cent). */
+  carry: 88,
+  /** A release's spring: up, and on (px ×256 a tick). */
+  up: 230,
+  on: 60,
+  /** A release this many ticks after the swing turned back still goes on, at least this fast. */
+  late: 9,
+  lateOn: 3 * FP,
+  /** An early press is kept this long. */
+  buffer: 14,
+  kick: 9 * FP,
+  /** More room between the rings either side of a rock or a trunk (px). */
+  wide: 40,
+} as const;
+
 /** One level's trial numbers (px, ticks). */
 export interface SwingRaceCfg {
   /** How far a hand reaches. */
@@ -123,6 +152,17 @@ export const SWING_RACE_LEVELS: Readonly<Record<SwingRaceLevel, SwingRaceCfg>> =
   normal: { reach: 135, gap: [185, 225], long: [255, 280], rhythm: [0, 2], narrow: 28, platform: 42, slide: [30, 45], period: [180, 240], kinds: { long: 2, high: 2, low: 2, rising: 2, moving: 2, narrow: 2, shortcut: 3 }, chase: 400, chaseFrom: 750, target: 3000 },
   hard: { reach: 125, gap: [195, 235], long: [265, 290], rhythm: [0, 2], narrow: 23, platform: 36, slide: [35, 55], period: [160, 210], kinds: { long: 2, high: 2, low: 2, rising: 2, moving: 4, narrow: 2, shortcut: 3 }, chase: 420, chaseFrom: 0, target: 3120 },
   expert: { reach: 118, gap: [200, 240], long: [275, 300], rhythm: [0, 1], narrow: 20, platform: 32, slide: [40, 60], period: [140, 190], kinds: { long: 3, high: 3, low: 3, rising: 2, moving: 5, narrow: 2, shortcut: 3 }, chase: 500, chaseFrom: 0, target: 3300 },
+};
+
+/** swingRev 23's courses: about half as many challenges again, wider apart, with a longer hand to match. */
+const flowCfg = (c: SwingRaceCfg, kinds: SwingRaceCfg["kinds"], target: number): SwingRaceCfg => ({
+  ...c, reach: c.reach + 20, gap: [c.gap[0] + 12, c.gap[1] + 12], long: [c.long[0] + 14, c.long[1] + 14], narrow: c.narrow + 12, platform: c.platform + 14, kinds, target,
+});
+export const SWING_FLOW_LEVELS: Readonly<Record<SwingRaceLevel, SwingRaceCfg>> = {
+  easy: flowCfg(SWING_RACE_LEVELS.easy, { long: 5, high: 0, low: 0, rising: 3, moving: 0, narrow: 4, shortcut: 5 }, 3700),
+  normal: flowCfg(SWING_RACE_LEVELS.normal, { long: 4, high: 3, low: 3, rising: 3, moving: 3, narrow: 3, shortcut: 4 }, 3300),
+  hard: flowCfg(SWING_RACE_LEVELS.hard, { long: 4, high: 3, low: 3, rising: 3, moving: 5, narrow: 3, shortcut: 4 }, 3200),
+  expert: flowCfg(SWING_RACE_LEVELS.expert, { long: 5, high: 4, low: 4, rising: 3, moving: 6, narrow: 3, shortcut: 4 }, 3200),
 };
 
 /** A rock or trunk: the body may not touch it (1/256 px). Rocks stand in the river, trunks hang from the canopy. */
@@ -168,6 +208,8 @@ export interface SwingRaceFields {
   why: number;
   skips: number;
   bestStreak: number;
+  /** 1 on swingRev 23: its own numbers. */
+  flow?: 1;
 }
 export type SwingRaceState = SwingState & { race: SwingRaceFields };
 export const isSwingRaceState = (s: object | null | undefined): s is SwingRaceState => !!(s as { race?: unknown } | null | undefined)?.race;
@@ -177,19 +219,24 @@ export const raceBodyOf = (s: { race: SwingRaceFields }): number => s.race.body 
 export const raceRoofOf = (s: { race: SwingRaceFields }): number => 2 * SR.body - raceBodyOf(s);
 /** How far ahead of its place the pterodactyl's beak is. */
 export const raceBeakOf = (s: { race: SwingRaceFields }): number => SR.chaseReach + SR.body - raceBodyOf(s);
-export const swingRaceCfg = (s: SwingRaceState): SwingRaceCfg => SWING_RACE_LEVELS[s.race.level];
+export const swingRaceCfg = (s: SwingRaceState): SwingRaceCfg => raceCfgOf(s.race);
+const raceCfgOf = (r: Pick<SwingRaceFields, "level" | "flow">): SwingRaceCfg => (r.flow ? SWING_FLOW_LEVELS : SWING_RACE_LEVELS)[r.level];
 
 /* ================================ Moving ================================ */
 
 /** What the flight and swing rules move: a slice of the state, so a planner can look ahead with it. */
-export type RaceBody = Pick<SwingState, "x" | "y" | "vx" | "vy" | "rope" | "len" | "th" | "om" | "grabLen" | "reelTo" | "reelLeft" | "pumps">;
+export type RaceBody = Pick<SwingState, "x" | "y" | "vx" | "vy" | "rope" | "len" | "th" | "om" | "grabLen" | "reelTo" | "reelLeft" | "pumps"> & {
+  /** 1 on swingRev 23, and the ticks since the swing last turned back from going on. */
+  flow?: 1;
+  turn?: number;
+};
 const SUB = 16;
 const TURN = 65536 * SUB;
 const KANG = SUB * ANG_PER_RAD;
 const signed = (th: number): number => (th >= TURN / 2 ? th - TURN : th);
 
 function capped(b: RaceBody): void {
-  const max = Math.trunc((SR.topSpeed * KANG) / b.len);
+  const max = Math.trunc(((b.flow ? SWING_FLOW.topSpeed : SR.topSpeed) * KANG) / b.len);
   b.om = clampInt(b.om, -max, max);
 }
 function place(b: RaceBody, ax: number, ay: number): void {
@@ -204,6 +251,12 @@ export function raceCatch(b: RaceBody, i: number, ax: number, ay: number): void 
   const t = iatan2(dx, dy);
   b.th = t * SUB;
   b.om = Math.trunc(((b.vx * icos(t) - b.vy * isin(t)) * SUB * ANG_PER_RAD) / (TRIG_ONE * b.len));
+  if (b.flow) {
+    // The flight turns into the swing: nearly all of its speed goes on round, never a dead stop at the vine's end.
+    const least = Math.trunc((Math.trunc((isqrt(b.vx * b.vx + b.vy * b.vy) * SWING_FLOW.carry) / 100) * KANG) / b.len);
+    if (Math.abs(b.om) < least) b.om = b.om < 0 && b.vx < 0 ? -least : least;
+    b.turn = 0;
+  }
   b.rope = i;
   b.grabLen = b.len;
   b.reelTo = b.len;
@@ -213,7 +266,7 @@ export function raceCatch(b: RaceBody, i: number, ax: number, ay: number): void 
   place(b, ax, ay);
 }
 export function raceKick(b: RaceBody): void {
-  b.om += Math.trunc((SR.kick * KANG) / b.len);
+  b.om += Math.trunc(((b.flow ? SWING_FLOW.kick : SR.kick) * KANG) / b.len);
   capped(b);
 }
 export function raceLetGo(b: RaceBody): void {
@@ -221,6 +274,12 @@ export function raceLetGo(b: RaceBody): void {
   const k = TRIG_ONE * SUB * ANG_PER_RAD;
   b.vx = Math.trunc((b.len * icos(t) * b.om) / k);
   b.vy = Math.trunc((-b.len * isin(t) * b.om) / k);
+  if (b.flow) {
+    // A release a moment after the swing turned is the top of the swing's; and every release on the way on springs.
+    if (b.om <= 0 && (b.turn ?? 0) > 0 && b.turn! <= SWING_FLOW.late) [b.vx, b.vy] = [SWING_FLOW.lateOn, -SWING_FLOW.up];
+    else if (b.vx > 0) [b.vx, b.vy] = [b.vx + SWING_FLOW.on, b.vy - SWING_FLOW.up];
+    b.turn = 0;
+  }
   b.rope = -1;
   b.reelLeft = 0;
 }
@@ -242,7 +301,8 @@ export function raceMove(b: RaceBody, ax: number, ay: number, roof: number = SR.
     }
     return;
   }
-  b.om -= Math.trunc((SR.gravity * isin(b.th >> 4) * SUB * ANG_PER_RAD) / (TRIG_ONE * b.len));
+  const was = b.om;
+  b.om -= Math.trunc(((b.flow ? SWING_FLOW.gravity : SR.gravity) * isin(b.th >> 4) * SUB * ANG_PER_RAD) / (TRIG_ONE * b.len));
   if (b.reelLeft > 0) {
     // A shorter vine swings faster (its length squared times its turning speed stays the same).
     const old = b.len;
@@ -254,10 +314,11 @@ export function raceMove(b: RaceBody, ax: number, ay: number, roof: number = SR.
   b.th = (b.th + b.om) & (TURN - 1);
   const s1 = signed(b.th);
   if (b.om !== 0 && s0 < 0 !== s1 < 0 && Math.abs(s0) < TURN / 4 && Math.abs(s1) < TURN / 4) {
-    const add = Math.max(1, Math.trunc((SR.pumpMin * KANG) / b.len), Math.trunc((Math.abs(b.om) * SR.pump) / 100));
+    const add = Math.max(1, Math.trunc(((b.flow ? SWING_FLOW.pumpMin : SR.pumpMin) * KANG) / b.len), Math.trunc((Math.abs(b.om) * (b.flow ? SWING_FLOW.pump : SR.pump)) / 100));
     b.om += b.om > 0 ? add : -add;
     b.pumps += 1;
   }
+  if (b.flow) b.turn = was > 0 && b.om <= 0 ? 1 : b.om > 0 || !b.turn ? 0 : b.turn + 1;
   capped(b);
   place(b, ax, ay);
 }
@@ -281,7 +342,7 @@ export function raceRingAt(s: Pick<SwingState, "anchors" | "sliders" | "slideLoc
 }
 /** The ring a press at (x, y) takes: the nearest in reach at or ahead of the hero, else the nearest behind; -1 for none. */
 export function raceTarget(s: RaceView, x: number, y: number, tick: number): number {
-  const reach = SWING_RACE_LEVELS[s.race.level].reach * FP;
+  const reach = raceCfgOf(s.race).reach * FP;
   let ahead = -1, aheadD = reach * reach, behind = -1, behindD = reach * reach;
   for (let i = 0; i < s.anchors.length; i++) {
     const home = s.anchors[i]!.x;
@@ -341,6 +402,7 @@ function back(s: SwingRaceState, why: number): void {
     Object.assign(s, { x: l.x, y: l.top - raceBodyOf(s), vx: 0, vy: 0, rope: -1, om: 0, reelLeft: 0, ledgeOn: ledge });
   } else hang(s, ring);
   s.ledgeHold = 0;
+  if (s.race.flow) s.turn = 0;
   s.respawn = SR.hold;
   s.restarts = (s.restarts ?? 0) + 1;
   s.missTick = s.tick;
@@ -440,7 +502,7 @@ export function swingRaceStep(state: SwingRaceState, input: ArcadeInputEvent | n
         if (target >= 0) grab(s, target, state.tick);
       }
     } else {
-      if (press) s.race.want = SR.buffer;
+      if (press) s.race.want = s.race.flow ? SWING_FLOW.buffer : SR.buffer;
       if (release) {
         s.race.want = 0;
         if (s.rope >= 0) raceLetGo(s);
@@ -557,17 +619,19 @@ const START = 600;
 
 /** The course of a seed at a level, in 1/256 px: the same rings, platforms, rocks and rails for everyone. */
 export function swingRaceCourse(seed: number, level: SwingRaceLevel, rev: number = SWING_REV_RACE): Draft & { startX: number; finishX: number } {
-  const c = raceCourse(seed, level);
+  const c = raceCourse(seed, level, rev >= SWING_REV_FLOW);
   if (rev < SWING_REV_HERO) return c;
-  const more = SWING_HERO.body - SR.body;
+  const more = (rev >= SWING_REV_FLOW ? SWING_FLOW : SWING_HERO).body - SR.body;
   return {
     ...c,
     anchors: c.anchors.map((a) => ({ x: a.x, y: a.y - more })),
     blocks: c.blocks.map((b) => ({ x0: b.x0 + more, x1: b.x1 - more, y0: b.y0, y1: b.y0 === 0 ? b.y1 - 2 * more : b.y1 })),
   };
 }
-function raceCourse(seed: number, level: SwingRaceLevel): Draft & { startX: number; finishX: number } {
-  const cfg = SWING_RACE_LEVELS[level];
+function raceCourse(seed: number, level: SwingRaceLevel, flow = false): Draft & { startX: number; finishX: number } {
+  const cfg = (flow ? SWING_FLOW_LEVELS : SWING_RACE_LEVELS)[level];
+  // swingRev 23: the bigger body needs more way past a rock or trunk, and a thicker one is left once its room is given.
+  const wider = flow ? SWING_FLOW.wide : 0;
   let rng = (seed ^ LEVEL_SALT[level]) | 0;
   const below = (n: number): number => {
     const d = rngBelow(rng, n);
@@ -609,16 +673,16 @@ function raceCourse(seed: number, level: SwingRaceLevel): Draft & { startX: numb
     high: () => {
       // A rock stands in the way at the height of a flat flight: leave late, on the way up.
       if (y < 380) ring(x + pick(cfg.gap), from(400, 440));
-      const x0 = x + 112 + below(8), wide = from(24, 32);
+      const x0 = x + 112 + below(8), wide = from(24, 32) + wider;
       c.blocks.push({ x0: x0 * FP, x1: (x0 + wide) * FP, y0: (y + from(66, 76)) * FP, y1: SR.worldH * FP });
-      ring(x + from(198, 212), y - from(54, 70));
+      ring(x + from(198, 212) + wider, y - from(54, 70));
     },
     low: () => {
       // A trunk hangs in the way of a high one: leave early, low and flat.
       climb();
-      const x0 = x + 96 + below(10), wide = from(30, 42);
+      const x0 = x + 96 + below(10), wide = from(30, 42) + wider;
       c.blocks.push({ x0: x0 * FP, x1: (x0 + wide) * FP, y0: 0, y1: (y + from(44, 56)) * FP });
-      ring(x + from(196, 216), y + from(45, 70));
+      ring(x + from(196, 216) + wider, y + from(45, 70));
     },
     rising: () => {
       if (y < 400) ring(x + pick(cfg.gap), from(420, 450));
@@ -676,7 +740,7 @@ function raceCourse(seed: number, level: SwingRaceLevel): Draft & { startX: numb
 const COL = 40;
 export function swingRaceInit(seed: number, level: SwingRaceLevel, rev: number = SWING_REV_RACE): SwingRaceState {
   const c = swingRaceCourse(seed, level, rev);
-  const body = rev < SWING_REV_HERO ? SR.body : SWING_HERO.body;
+  const body = rev < SWING_REV_HERO ? SR.body : rev < SWING_REV_FLOW ? SWING_HERO.body : SWING_FLOW.body;
   const first = c.ledges[0]!;
   const cols = Math.trunc((c.finishX / FP + 1400) / COL) + 2;
   const camX = first.x - Math.trunc((SR.viewW * FP * SR.camLeast) / 100);
@@ -689,9 +753,10 @@ export function swingRaceInit(seed: number, level: SwingRaceLevel, rev: number =
     ledges: c.ledges, ledgeOn: 0, ledgeHold: 0, squeezes: [] as SwingSqueeze[], sliders: c.sliders, slideLock: 0, slide: 1, big: 1, dark: 2,
     streak: 0, bestHook: -1, restarts: 0, respawn: 0, missTick: 0, caught: 0, chaseX: 0, chaseY: 0,
     acted: 0,
+    ...(rev >= SWING_REV_FLOW ? { flow: 1 as const, turn: 0 } : {}),
     race: {
       level, blocks: c.blocks, from: c.from, kinds: c.kinds, low: c.low, ...(body === SR.body ? {} : { body }), startX: c.startX, finishX: c.finishX, home: { ring: -1, ledge: 0 }, best: c.startX, finishTick: null,
-      want: 0, safeTo: 0, camV: 0, camTo: camX, falls: 0, why: 0, skips: 0, bestStreak: 0,
+      want: 0, safeTo: 0, camV: 0, camTo: camX, falls: 0, why: 0, skips: 0, bestStreak: 0, ...(rev >= SWING_REV_FLOW ? { flow: 1 as const } : {}),
     },
   } as SwingRaceState;
   return s;
@@ -713,6 +778,8 @@ export const SWING_RACE_STD_SPEC: StdSpec = {
 };
 /** swingRev 22: the same parts under its own stamp. */
 export const SWING_HERO_STD_SPEC: StdSpec = { ...SWING_RACE_STD_SPEC, rev: SWING_REV_HERO };
+/** swingRev 23: the same parts again. */
+export const SWING_FLOW_STD_SPEC: StdSpec = { ...SWING_RACE_STD_SPEC, rev: SWING_REV_FLOW };
 export const SWING_V21_BAND_CURVE = bandCurve([0, 1], [0, SWING_RACE_FINISH]);
 export const swingRaceWon = (s: SwingRaceState): boolean => s.race.finishTick !== null;
 /** The share of the course held, in `of` parts (the race strip's progress). */
@@ -752,7 +819,9 @@ function game(level: SwingRaceLevel, rev: number = SWING_REV_RACE): ArcadeGame<S
 export const swingRaceGames: Readonly<Record<SwingRaceLevel, ArcadeGame<SwingState, ArcadeInputEvent | null>>> = { easy: game("easy"), normal: game("normal"), hard: game("hard"), expert: game("expert") };
 /** swingRev 22's (the bigger Captain). */
 export const swingHeroGames: typeof swingRaceGames = { easy: game("easy", SWING_REV_HERO), normal: game("normal", SWING_REV_HERO), hard: game("hard", SWING_REV_HERO), expert: game("expert", SWING_REV_HERO) };
-export const swingRaceGameFor = (level: unknown, rev: number = SWING_REV_RACE) => (rev < SWING_REV_HERO ? swingRaceGames : swingHeroGames)[swingRaceLevelOf(level)];
+/** swingRev 23's (the swing that flows). */
+export const swingFlowGames: typeof swingRaceGames = { easy: game("easy", SWING_REV_FLOW), normal: game("normal", SWING_REV_FLOW), hard: game("hard", SWING_REV_FLOW), expert: game("expert", SWING_REV_FLOW) };
+export const swingRaceGameFor = (level: unknown, rev: number = SWING_REV_RACE) => (rev < SWING_REV_HERO ? swingRaceGames : rev < SWING_REV_FLOW ? swingHeroGames : swingFlowGames)[swingRaceLevelOf(level)];
 
 /** The intro still's course: the first of Normal's proved deal (swingDealV21.server.ts; swing-race-check holds them equal). */
 export const SWING_V21_INTRO_SEED = 1701166951;

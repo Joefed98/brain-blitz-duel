@@ -38,7 +38,7 @@ async function withPad(): Promise<Geometry> {
       .filter(el => /^Move (left|right)$/.test(el.getAttribute("aria-label") ?? ""))
       .map(el => {
         const r = el.getBoundingClientRect();
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1)); // on a home-screen app the page runs past innerHeight, where nothing can be asked for
         return {
           name: el.getAttribute("aria-label")!,
           box: round(r.top) + ".." + round(r.bottom) + " " + round(r.left) + ".." + round(r.right),

@@ -19,25 +19,25 @@ import { snakeLoopAhead, snakeLoopBright, snakeLoopFalling, snakeLoopInside, sna
 import { LOOP_ENCLOSE_POINTS, LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "./snakeLoopsTuning";
 import { uprightSprite } from "./uprightSprites";
 
-const COLS = 19;
-const ROWS = 34;
+export const COLS = 19;
+export const ROWS = 34;
 export const METEOR_FINISH_MS = 2_700;
-const FINISH_S = METEOR_FINISH_MS / 1000;
+export const FINISH_S = METEOR_FINISH_MS / 1000;
 
 /** Head to tail: the comet's own spectrum, its end the colour of the old beads. */
-const SPEC = ["#FFE48A", "#FFC93D", "#FF9A3D", "#FF6B5C", "#FF4FA0", "#E14FD8", "#B26BFF", "#8E6BFF", "#7468E8", "#5E5ACF", "#4C4BB5"] as const;
+export const SPEC = ["#FFE48A", "#FFC93D", "#FF9A3D", "#FF6B5C", "#FF4FA0", "#E14FD8", "#B26BFF", "#8E6BFF", "#7468E8", "#5E5ACF", "#4C4BB5"] as const;
 const FRESH = SPEC.slice(0, 8);
 const OLD = SPEC.slice(7);
-const GOLD = "#FFC93D";
+export const GOLD = "#FFC93D";
 const RED = "#FF2430";
 /** A wormhole pair's colour and how many arms its swirl has (so the pairs differ without colour too). */
-const PAIRS = [["#FF4FD8", 3], ["#4BFF7A", 4], ["#FFB43A", 2]] as const;
+export const PAIRS = [["#FF4FD8", 3], ["#4BFF7A", 4], ["#FFB43A", 2]] as const;
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }
-interface View {
+export interface View {
   W: number;
   H: number;
   u: number;
@@ -58,9 +58,9 @@ export function meteorBoard(W: number, H: number, foot = 0): View {
   return { W, H, u: W / 390, cx, cy, r: Math.min(cx, cy) * 0.52, at: (cell) => ({ x: ((cell % COLS) + 0.5) * cx, y: (Math.trunc(cell / COLS) + 0.5) * cy }) };
 }
 /** The widest a round thing may be drawn: 1.9 px past its square where the square is narrowest. */
-const widest = (v: View): number => Math.min(v.cx, v.cy) + 3.8;
+export const widest = (v: View): number => Math.min(v.cx, v.cy) + 3.8;
 /** A diameter near `want` that stays within 2 px of the square both ways. */
-const fitted = (v: View, want: number): number => Math.min(widest(v), Math.max(want, Math.max(v.cx, v.cy) - 3.8));
+export const fitted = (v: View, want: number): number => Math.min(widest(v), Math.max(want, Math.max(v.cx, v.cy) - 3.8));
 
 /* ================================ Space ================================ */
 
@@ -111,7 +111,7 @@ function paintSky(c: Ctx, W: number, H: number): void {
   }
   paintStars(c, W, H, 170, 23, { big: 0.022, a: 0.75 });
 }
-function sky(ctx: Ctx, v: View): void {
+export function sky(ctx: Ctx, v: View): void {
   const art = sheet(`met-sky:${Math.round(v.W)}x${Math.round(v.H)}`, v.W, v.H, Math.min(2, pixelsPerUnit(ctx)), (c) => {
     paintSky(c, v.W, v.H);
     bakeBloom(c, 0.42);
@@ -135,7 +135,7 @@ const starPath = (c: Ctx, x: number, y: number, R: number, inner: number) => {
   c.closePath();
 };
 /** Pale ice with a white edge, or gold with a second star set in it. `w` is its width. */
-function star(ctx: Ctx, x: number, y: number, w: number, gold = false, a = 1, halo = 1): void {
+export function star(ctx: Ctx, x: number, y: number, w: number, gold = false, a = 1, halo = 1): void {
   if (a <= 0.01) return;
   const n = gold ? 26 : 18;
   const art = pixelArt(gold ? "met-gold" : "met-ice", n, n, 1, (k) => {
@@ -184,7 +184,7 @@ const PITS = [
   [[4, 7, 3], [9, 3, 2], [8, 10, 2]],
 ] as const;
 /** Few tones, square craters, a hard dark outline, light from the upper left. */
-function rock(ctx: Ctx, x: number, y: number, w: number, form: number, a = 1): void {
+export function rock(ctx: Ctx, x: number, y: number, w: number, form: number, a = 1): void {
   if (a <= 0.01) return;
   const f = ((form % 3) + 3) % 3;
   const art = pixelArt(`met-rock${f}`, 16, 16, 1, (k) => {
@@ -225,9 +225,9 @@ function rock(ctx: Ctx, x: number, y: number, w: number, form: number, a = 1): v
   crisp(ctx, art, x, y, w, w);
   ctx.globalAlpha = was;
 }
-const rockForm = (cell: number): number => Math.floor(hash(cell, 7) * 3);
+export const rockForm = (cell: number): number => Math.floor(hash(cell, 7) * 3);
 
-function hole(ctx: Ctx, x: number, y: number, w: number, i: number, turn: number, u: number): void {
+export function hole(ctx: Ctx, x: number, y: number, w: number, i: number, turn: number, u: number): void {
   const [col, arms] = PAIRS[(i >> 1) % PAIRS.length]!;
   const r = Math.round((w / u) * 2) / 4 - 1.1;
   const box = r * 2 + 4;
@@ -265,7 +265,7 @@ function hole(ctx: Ctx, x: number, y: number, w: number, i: number, turn: number
   crisp(ctx, art, x, y, Math.round(box) * u, Math.round(box) * u);
 }
 
-function shields(ctx: Ctx, n: number, of: number, u: number, lost: number): void {
+export function shields(ctx: Ctx, n: number, of: number, u: number, lost: number): void {
   const one = (on: boolean) =>
     pixelArt(`met-shield${on}`, 18, 21, 1.5, (k) => {
       const p = (o: number) => {
@@ -306,7 +306,7 @@ function shields(ctx: Ctx, n: number, of: number, u: number, lost: number): void
 }
 
 /** A rock on its way in: a red ring closing on its square, a hot trail falling into it. `k` 0 to 1 as it lands. */
-function incoming(ctx: Ctx, x: number, y: number, r: number, k: number, u: number): void {
+export function incoming(ctx: Ctx, x: number, y: number, r: number, k: number, u: number): void {
   const R = lerp(17 * u, r, k);
   glow(ctx, x, y, R * 2.3, RED, 0.65);
   ctx.fillStyle = "rgba(90,6,18,0.45)";
@@ -325,12 +325,12 @@ function incoming(ctx: Ctx, x: number, y: number, r: number, k: number, u: numbe
 
 /* ================================ The comet ================================ */
 
-const step12 = (col: string | Rgb): Rgb => {
+export const step12 = (col: string | Rgb): Rgb => {
   const v = mix(col, col, 0);
   return [Math.min(255, Math.round(v[0] / 12) * 12), Math.min(255, Math.round(v[1] / 12) * 12), Math.min(255, Math.round(v[2] / 12) * 12)];
 };
 type Sheen = readonly (readonly [number, string | Rgb])[];
-function bead(ctx: Ctx, x: number, y: number, r0: number, col: string | Rgb, kind: string, sheen: Sheen, edge: string | null, u: number): void {
+export function bead(ctx: Ctx, x: number, y: number, r0: number, col: string | Rgb, kind: string, sheen: Sheen, edge: string | null, u: number): void {
   const q = 1.25;
   const r = Math.round((r0 / u) * 4) / 4;
   const w = Math.ceil((r * 2 + 3.5) / q) * q;
@@ -352,7 +352,7 @@ function bead(ctx: Ctx, x: number, y: number, r0: number, col: string | Rgb, kin
   crisp(ctx, art, x, y, w * u, w * u);
 }
 /** The recent tail: a bright bead in its own light. */
-function lit(ctx: Ctx, x: number, y: number, r: number, colour: string | Rgb, k: number, u: number): void {
+export function lit(ctx: Ctx, x: number, y: number, r: number, colour: string | Rgb, k: number, u: number): void {
   const col = step12(colour);
   glow(ctx, x, y, r * 3, col, 0.6 * k);
   bead(ctx, x, y, r, col, "lit", [[0, "#FFFFFF"], [0.3, mix(col, "#FFFFFF", 0.6)], [0.6, col], [1, mix(col, "#30063A", 0.28)]], null, u);
@@ -362,16 +362,17 @@ function dim(ctx: Ctx, x: number, y: number, r: number, t: number, u: number): v
   const k = step12(mix(ramp(OLD, t), "#140C38", 0.24));
   bead(ctx, x, y, r, k, "old", [[0, mix(k, "#FFFFFF", 0.5)], [0.35, k], [0.9, mix(k, "#0A0720", 0.4)], [1, mix(k, "#C9C4FF", 0.3)]], "#04020F", u);
 }
-function headBall(ctx: Ctx, x: number, y: number, r: number, k: number, u: number): void {
+export function headBall(ctx: Ctx, x: number, y: number, r: number, k: number, u: number): void {
   glow(ctx, x, y, r * 6, "#FFAA00", 0.6 * k);
   glow(ctx, x, y, r * 3.2, "#FFB800", 0.95 * k);
   bead(ctx, x, y, r, "#FFBE2A", "head", [[0, "#FFFFFF"], [0.24, "#FFFFF2"], [0.55, "#FFF586"], [0.84, "#FFBE2A"], [1, "#FF9900"]], null, u);
 }
-const headR = (v: View): number => Math.min(v.r * 1.4, Math.min(v.cx, v.cy) / 2 + 1.9);
-const freshColour = (i: number, bright: number): Rgb => ramp(FRESH, Math.round((i / Math.max(1, bright)) * 20) / 20);
+export const headR = (v: View): number => Math.min(v.r * 1.4, Math.min(v.cx, v.cy) / 2 + 1.9);
+export const freshColour = (i: number, bright: number): Rgb => ramp(FRESH, Math.round((i / Math.max(1, bright)) * 20) / 20);
 
 /** How each bead of the tail is drawn at a finish: return false to have it drawn as in play. */
-type BeadPaint = (i: number, p: Point) => boolean;
+export type BeadPaint = (i: number, p: Point) => boolean;
+export type TailPaint = (ctx: Ctx, s: SnakeLoopsState, v: View, paint: BeadPaint | null, safe: boolean) => void;
 function tail(ctx: Ctx, s: SnakeLoopsState, v: View, paint: BeadPaint | null, safe: boolean): void {
   const { body } = s;
   const bright = snakeLoopBright(s);
@@ -599,7 +600,7 @@ function burst(ctx: Ctx, x: number, y: number, r: number, a: number, cols: reado
 }
 
 /** The last star is in: gold runs back along the whole tail, the loop is left as rings, and the comet flies on up. */
-function winFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
+export function winFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number, comet: TailPaint = tail): void {
   const u = v.u;
   const mark = s.lp.mark?.kind === "capture" && s.tick - s.lp.mark.tick <= 2 ? s.lp.mark : null;
   const from = v.at(s.body[0]!);
@@ -610,7 +611,7 @@ function winFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
 
   // Gold from the head back.
   const run = easeOut((t - 0.15) / 1.1) * (n + 8);
-  tail(ctx, s, v, (i, p) => {
+  comet(ctx, s, v, (i, p) => {
     const lead = run - i;
     if (lead < 0) return false;
     const f = i / Math.max(1, n);
@@ -697,14 +698,14 @@ function winFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
 }
 
 /** The rock it hit goes white hot and space cracks open all round it; the front of the tail burns away. */
-function rockFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
+export function rockFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number, comet: TailPaint = tail): void {
   const u = v.u;
   const cell = hitCell(s);
   const p = v.at(cell);
   const gone = clamp((t - 0.2) / 1.9) * 4.2;
   // What is left keeps its run of colour, yellow at the front: the light goes down it as it shortens.
   const run = 10 * smooth(0.1, 0.7, t);
-  tail(ctx, s, v, (i, b) => {
+  comet(ctx, s, v, (i, b) => {
     const k = gone - (i - 1);
     if (k <= 0) {
       const j = Math.max(0, i - 1 - Math.floor(gone));
@@ -762,14 +763,14 @@ function rockFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
 }
 
 /** The tail it hit takes the charge: a pink line runs both ways along it while violet orbits swing out and fade. */
-function tailFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
+export function tailFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number, comet: TailPaint = tail): void {
   const u = v.u;
   const { body } = s;
   const cell = hitCell(s);
   const p = v.at(cell);
   const at = Math.max(1, body.lastIndexOf(cell));
   const n = body.length;
-  tail(ctx, s, v, null, false);
+  comet(ctx, s, v, null, false);
   if (t < 0.12) {
     const h = v.at(body[0]!);
     headBall(ctx, lerp(h.x, p.x, (t / 0.12) * 0.6), lerp(h.y, p.y, (t / 0.12) * 0.6), headR(v), 1, u);
@@ -828,7 +829,7 @@ function tailFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
 }
 
 /** Time: a cold front runs down the tail, spirals wind out of the stars and every star left closes up. */
-function timeFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
+export function timeFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number, comet: TailPaint = tail): void {
   const u = v.u;
   const { body } = s;
   const n = body.length;
@@ -874,7 +875,7 @@ function timeFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
     else if (was) neon(ctx, (c) => c.arc(p.x, p.y, v.r * 1.02, 0, TAU), "#5FC8FF", 1.2 * u, { a: 0.7, core: null, bloom: 0.6 });
     return true;
   };
-  tail(ctx, s, v, ice, false);
+  comet(ctx, s, v, ice, false);
   if (!ice(0, head)) headBall(ctx, head.x, head.y, headR(v), 1, u);
 }
 

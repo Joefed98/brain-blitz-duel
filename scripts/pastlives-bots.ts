@@ -7,10 +7,10 @@
  * level's dots show or their own memory of the run reaches (`recall`, longer the better they are). Weak players take the
  * nearest cell; better ones order the whole life, and the best also mind where the next life starts. Flawless is the oracle.
  *
- *   bun scripts/pastlives-bots.ts [seeds=30] [level…]   the medians
+ *   bun scripts/pastlives-bots.ts [seeds=30] [level…] [--rev=1]   the medians
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { PAST_BODY, PAST_INPUT_TARGET, PAST_LEVELS, pastClampTarget, pastGameFor, pastGhostAt, pastLevelOf, pastMove, pastStdParts, type PastState } from "../src/lib/arcade/pastlives";
+import { PAST_BODY, PAST_INPUT_TARGET, PAST_LEVELS, PAST_REV_FIRST, pastClampTarget, pastGameFor, pastGhostAt, pastLevelOf, pastMove, pastRevOf, pastStdParts, type PastRev, type PastState } from "../src/lib/arcade/pastlives";
 import type { Level } from "../src/lib/levels/levels";
 import { ALL_LEVELS, Human, type SkillLevel } from "./arcade-skill-bands/human";
 import { pastOracleEvents } from "./pastlives-oracle";
@@ -97,12 +97,12 @@ export function pastWay(s: PastState, x: number, y: number, cx: number, cy: numb
   return best;
 }
 
-export function pastBotEvents(seed: number, levelName: Level | null, skill: SkillLevel, human: Human = new Human("pastlives", seed, skill)): { events: ArcadeInputEvent[]; state: PastState } {
+export function pastBotEvents(seed: number, levelName: Level | null, skill: SkillLevel, human: Human = new Human("pastlives", seed, skill), rev: PastRev = PAST_REV_FIRST): { events: ArcadeInputEvent[]; state: PastState } {
   const level = pastLevelOf(levelName);
-  if (skill === "perfect") return pastOracleEvents(seed, level);
+  if (skill === "perfect") return pastOracleEvents(seed, level, 6, rev);
   const shape = SHAPES[skill];
   const o = PAST_LEVELS[level];
-  const game = pastGameFor(level);
+  const game = pastGameFor(level, rev);
   const sees = Math.max(shape.recall, Math.min(o.look, shape.horizon));
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
@@ -125,7 +125,7 @@ export function pastBotEvents(seed: number, levelName: Level | null, skill: Skil
       // Where the finger's lag leaves him, then each way he could go from there.
       let sx = s.x;
       let sy = s.y;
-      for (let k = 0; k < lag; k++) ({ x: sx, y: sy } = pastMove(s.plan.walls, sx, sy, s.tx, s.ty, o.speed));
+      for (let k = 0; k < lag; k++) ({ x: sx, y: sy } = pastMove(s.plan.walls, sx, sy, s.tx, s.ty, o.speed, rev));
       const need = (2 * PAST_BODY + shape.room) * U;
       const ghosts = s.ghosts.filter((g) => !g.burnt);
       // A way to go: toward (tx, ty) for the whole look ahead, or for `turn` ticks and then on to the cell.
@@ -136,7 +136,7 @@ export function pastBotEvents(seed: number, levelName: Level | null, skill: Skil
         let cost = 0;
         for (let k = 1; k <= shape.horizon; k++) {
           if (k === turn + 1) t = pastClampTarget(c.x, c.y);
-          ({ x, y } = pastMove(s.plan.walls, x, y, t.x, t.y, o.speed));
+          ({ x, y } = pastMove(s.plan.walls, x, y, t.x, t.y, o.speed, rev));
           const lt = s.lt + lag + k;
           if (lag + k < s.cover) continue;
           for (const g of ghosts) {
@@ -187,11 +187,13 @@ export function pastBotEvents(seed: number, levelName: Level | null, skill: Skil
 export const median = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
 
 if (import.meta.main) {
-  const n = Number(process.argv[2] ?? 30);
-  const levels = process.argv.slice(3).length ? (process.argv.slice(3) as Level[]) : (["easy", "normal", "hard", "expert"] as Level[]);
+  const rev = pastRevOf(Number(process.argv.find((a) => a.startsWith("--rev="))?.slice(6) ?? 2)) ?? PAST_REV_FIRST;
+  const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+  const n = Number(args[0] ?? 30);
+  const levels = args.length > 1 ? (args.slice(1) as Level[]) : (["easy", "normal", "hard", "expert"] as Level[]);
   for (const level of levels) {
     const row = ALL_LEVELS.filter((k) => k !== "perfect" || n <= 10).map((skill) => {
-      const runs = Array.from({ length: n }, (_, i) => pastBotEvents(5000 + i * 131, level, skill).state);
+      const runs = Array.from({ length: n }, (_, i) => pastBotEvents(5000 + i * 131, level, skill, undefined, rev).state);
       const p = runs.map((s) => pastStdParts(s)!.map((q) => q.points));
       const ends = [1, 2, 3].map((e) => runs.filter((s) => s.ended === e).length).join("/");
       return `${skill} ${median(runs.map((s) => pastGameFor(level).score(s)))} (${[0, 1, 2].map((i) => median(p.map((q) => q[i]!))).join("+")}, ${ends}, ${(median(runs.map((s) => s.tick)) / 60).toFixed(0)}s)`;

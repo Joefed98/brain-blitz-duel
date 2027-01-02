@@ -144,6 +144,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Easy keeps square squares on the ground; the bigger boards fill the play area. A desktop panel lists the counts.
   const geo = useMemo(() => minesViewGeo(rev, box.w, box.h, level === "easy", arena ? 8 : MINES_PAD.top), [rev, box, level, arena]);
   view.geo = geo;
+  const field = useMemo(() => ({ w: minesGeoFor(rev).cols * MINES_CELL, h: minesGeoFor(rev).rows * MINES_CELL }), [rev]);
   const [sounds] = useState(() => () => {
     const inner = minesweeperSounds();
     let hits = -1;
@@ -328,6 +329,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         locked={locked}
         worldW={geo.worldW}
         worldH={geo.worldH}
+        // The view fills the play area on every screen; the field itself is the same squares everywhere.
+        playWorld={field}
+        fillSlot
         game={game}
         sounds={sounds}
         checkpoint={minesCheckpoint}

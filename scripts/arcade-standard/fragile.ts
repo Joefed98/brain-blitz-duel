@@ -5,7 +5,7 @@
  * on the globes sent through the ring; Juggled is the globes banked with their mark; Unbroken needs half the globes
  * banked and the run over.
  */
-import { FR_JUGGLE_OF, FR_SHIELDS, FRAGILE_LEVELS, FRAGILE_STD_SPEC, fragileInit, fragileScore, fragileStdParts, type FragileState } from "../../src/lib/arcade/fragile";
+import { FR_JUGGLE_OF, FR_SHIELDS, FRAGILE_LEVELS, FRAGILE2_STD_SPEC, fragileInit, fragileScore, fragileStdParts, type FragileState } from "../../src/lib/arcade/fragile";
 import { FRAGILE_DEAL } from "../../src/lib/duel/fragileDeal.server";
 import { LEVELS } from "../../src/lib/levels/levels";
 import { fragileOracle } from "../fragile-player";
@@ -21,13 +21,13 @@ const coreOnly = (n: number): FragileState => ({ ...init(), acted: 1, ended: 1, 
 export const entry: StdEntry = {
   type: "fragile",
   field: "fragileRev",
-  rev: 1,
-  parts: FRAGILE_STD_SPEC.parts,
-  spec: FRAGILE_STD_SPEC,
+  rev: 2,
+  parts: FRAGILE2_STD_SPEC.parts,
+  spec: FRAGILE2_STD_SPEC,
   perfect: () =>
     LEVELS.flatMap((level) =>
       FRAGILE_DEAL[level].slice(0, 2).map((seed) => {
-        const r = fragileOracle(seed, level)!.result;
+        const r = fragileOracle(seed, level, 2)!.result;
         return { label: `${level} deal seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
       }),
     ),

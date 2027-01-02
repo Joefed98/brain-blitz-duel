@@ -26,6 +26,10 @@ export const LINK_WORDS = {
     title: `You’ve been challenged on ${APP_NAME}`,
     description: `Play the same rounds your friend played and see who scores more. Play in your own time: they don’t need to be online. ${NO_SIGN_UP}`,
   },
+  moment: {
+    title: `A best moment on ${APP_NAME}`,
+    description: `See the moment, then play the same game yourself. ${NO_SIGN_UP}`,
+  },
   daily: {
     title: `Today’s ${APP_NAME} Daily`,
     description: `One Daily Puzzle and one Daily Arcade, the same for everyone, one go each. New at midnight. ${NO_SIGN_UP}`,

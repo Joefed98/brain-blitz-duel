@@ -4,6 +4,11 @@
 |---|---|---|
 | `divide` | Arcade · Joulz | `divideRev=1` `puzzleScoreRev=3` `speedPar=1` |
 
+> **Agreed, 31 December 2026, built 1 January 2027 as `divideRev` 3:** sparks, fire and cages replace the deep loops and chains
+> below. The agreed design is the Divide section of [races-final-dec31.md](../../build-dec-2026/races-final-dec31.md); the rules
+> as built are in [the arcade standard's page](../../arcade-standard/divide.md). What follows describes `divideRev` 2, which
+> stored rounds keep.
+
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
 

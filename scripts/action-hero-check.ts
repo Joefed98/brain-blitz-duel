@@ -11,6 +11,7 @@
  *
  *   bun scripts/action-hero-check.ts [--full] [--part=k/n]
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { createCanvas, Path2D } from "@napi-rs/canvas";
 
 import type { CaptainDrawing } from "../src/lib/arcade/captain2d.renderer";
@@ -60,9 +61,9 @@ if (PART === 1) {
   for (const level of ACTION_LEVELS) {
     const of = (rev: number, deal: readonly number[], p: { seed: number }, r: number | undefined) => r === rev && deal.includes(p.seed);
     const lv = level === "normal" ? undefined : level;
-    const now = [generateSwing(lv as never), generateRicochet(lv as never)] as const;
-    ok(of(SWING_REV_HERO, SWING_V22_DEAL[level], now[0], now[0].swingRev), `deal: Grappler ${level} is dealt swingRev 22 from its deal`);
-    ok(of(MOON_REV_HERO, MOON_V10_DEAL[level], now[1], now[1].ricoRev), `deal: Moon Climb ${level} is dealt ricoRev 10 from its deal`);
+    const now = withDealOptions({ pins: ["actionPreFeel"] }, () => [generateSwing(lv as never), generateRicochet(lv as never)] as const);
+    ok(of(SWING_REV_HERO, SWING_V22_DEAL[level], now[0], now[0].swingRev), `deal: with actionPreFeel pinned, Grappler ${level} is dealt swingRev 22 from its deal`);
+    ok(of(MOON_REV_HERO, MOON_V10_DEAL[level], now[1], now[1].ricoRev), `deal: with actionPreFeel pinned, Moon Climb ${level} is dealt ricoRev 10 from its deal`);
     const was = [pinSwingPreHero(true), pinRicoPreHero(true)];
     const then = [generateSwing(lv as never), generateRicochet(lv as never)] as const;
     pinSwingPreHero(was[0]!);

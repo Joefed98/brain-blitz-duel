@@ -156,6 +156,16 @@ export function workRunsLong(frames: readonly FrameWork[], now: number): boolean
 
 /** Mostly long frames, one after another, for the whole of CRAWL_MS: they fill the time as well as the count. */
 function crawls(frames: readonly FrameWork[], now: number): boolean {
+  // At less than one frame a second even CRAWL_FRAMES consecutive expensive draws
+  // won't fit into the window. Require every one to be a stall, with work occupying
+  // the same share of each gap. Paused tabs and cheap, parked frames don't count.
+  if (frames.length >= CRAWL_FRAMES && frames[frames.length - CRAWL_FRAMES]!.at < now - CRAWL_MS) {
+    const tail = frames.slice(-CRAWL_FRAMES);
+    return tail.every((f, i) => {
+      const next = tail[i + 1];
+      return f.workMs > STALL_MS && (!next || f.workMs >= SLOW_SHARE * (next.at - f.at));
+    });
+  }
   const recent = frames.filter((f) => f.at >= now - CRAWL_MS);
   const from = frames.length > recent.length ? now - CRAWL_MS : (frames[0]?.at ?? now);
   if (now - from < CRAWL_MS) return false;
@@ -196,7 +206,7 @@ export function watchArcadeFrames(): () => void {
     const workMs = performance.now() - start;
     if (level >= 2 || document.visibilityState !== "visible" || start < judgeFrom) return;
     frames.push({ at: start, workMs });
-    while (frames.length && frames[0]!.at <= start - WINDOW_MS * 2) frames.shift();
+    while (frames.length > CRAWL_FRAMES && frames[0]!.at <= start - WINDOW_MS * 2) frames.shift();
     if (workRunsLong(frames, start)) {
       setLevel((level + 1) as ReducedLevel);
       try {

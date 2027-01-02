@@ -30,7 +30,7 @@ export interface Hold {
   events: ArcadeInputEvent[];
   finish: boolean;
 }
-export const bodyOf = (s: SwingRaceState): RaceBody => ({ x: s.x, y: s.y, vx: s.vx, vy: s.vy, rope: s.rope, len: s.len, th: s.th, om: s.om, grabLen: s.grabLen, reelTo: s.reelTo, reelLeft: s.reelLeft, pumps: s.pumps });
+export const bodyOf = (s: SwingRaceState): RaceBody => ({ x: s.x, y: s.y, vx: s.vx, vy: s.vy, rope: s.rope, len: s.len, th: s.th, om: s.om, grabLen: s.grabLen, reelTo: s.reelTo, reelLeft: s.reelLeft, pumps: s.pumps, ...(s.flow ? { flow: 1 as const, turn: s.turn } : {}) });
 
 /** What one release leads to: for each ring that can be taken on this flight its first moment, a landing or the line. */
 interface Out {
@@ -135,7 +135,7 @@ export function platformHold(s: SwingRaceState, l: number, x: number, tick: numb
   const walk = Math.ceil(Math.abs(x - mid) / SR.walk);
   // The step that ends the walk can take the press.
   const t = Math.max(free, tick + Math.max(1, walk));
-  const b: RaceBody = { x: mid, y: s.ledges![l]!.top - raceBodyOf(s), vx: 0, vy: 0, rope: -1, len: SR.minRope, th: 0, om: 0, grabLen: SR.minRope, reelTo: 0, reelLeft: 0, pumps: 0 };
+  const b: RaceBody = { x: mid, y: s.ledges![l]!.top - raceBodyOf(s), vx: 0, vy: 0, rope: -1, len: SR.minRope, th: 0, om: 0, grabLen: SR.minRope, reelTo: 0, reelLeft: 0, pumps: 0, ...(s.flow ? { flow: 1 as const, turn: 0 } : {}) };
   const j = raceTarget(s, b.x, b.y, t - 1);
   if (j < 0) return null;
   const a = raceRingAt(s, j, t - 1);
@@ -204,7 +204,7 @@ export function swingRacePlan(s: SwingRaceState, opt: { keep?: number; reels?: r
 /** Hanging still on ring `i` as a fall puts the hero back, at `tick`. */
 export function restHold(s: SwingRaceState, i: number, tick: number): Hold {
   const a = s.anchors[i]!;
-  const b: RaceBody = { x: 0, y: 0, vx: 0, vy: 0, rope: i, len: SR.hangLen, th: SR.hangTh, om: 0, grabLen: SR.hangLen, reelTo: SR.hangLen, reelLeft: 0, pumps: 0 };
+  const b: RaceBody = { x: 0, y: 0, vx: 0, vy: 0, rope: i, len: SR.hangLen, th: SR.hangTh, om: 0, grabLen: SR.hangLen, reelTo: SR.hangLen, reelLeft: 0, pumps: 0, ...(s.flow ? { flow: 1 as const, turn: 0 } : {}) };
   const still = { ...b };
   // Place it: a move of no time.
   raceCatchAt(still, a.x, a.y);

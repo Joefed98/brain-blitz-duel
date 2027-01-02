@@ -28,7 +28,7 @@
 .fg-place { position: absolute; width: calc(100% / var(--fg-n)); height: calc(100% / var(--fg-rows)); touch-action: none; font-size: min(calc(100cqw / var(--fg-n) * 0.53), calc(100cqh / var(--fg-rows) * 0.44)); }
 .fg-place > span { position: absolute; inset: 3px 2px; }
 .fg-place > .word-cap { --wt-lip: clamp(6px, calc(100cqh / var(--fg-rows) * 0.09), 10px); --wt-r: 7px; padding-bottom: 4px; color: #13213a; }
-.fg-dark { display: grid; place-items: center; box-sizing: border-box; margin-bottom: 4px; border: 1px solid rgb(132 166 146 / 0.32); border-radius: 8px; background: linear-gradient(170deg, #3d534c, #324a43 45%, #28403a 85%); box-shadow: 0 3px 1.5px rgb(4 22 20 / 0.8), 0 4px 4px rgb(3 20 18 / 0.5), inset 0 1px 0 rgb(180 206 180 / 0.2); color: #e5e5cd; font-weight: 800; line-height: 1; }
+.fg-dark { display: grid; place-items: center; box-sizing: border-box; margin-bottom: 4px; border: 1px solid rgb(132 166 146 / 0.32); border-radius: var(--puzzle-cell-radius, 8px); background: linear-gradient(170deg, #3d534c, #324a43 45%, #28403a 85%); box-shadow: 0 3px 1.5px rgb(4 22 20 / 0.8), 0 4px 4px rgb(3 20 18 / 0.5), inset 0 1px 0 rgb(180 206 180 / 0.2); color: #e5e5cd; font-weight: 800; line-height: 1; }
 .fg-place > span > span:not([aria-hidden]), .fg-place [data-fg-value] { z-index: 1; }
 .fg-place [data-fg-value] { position: absolute; right: 7px; bottom: calc(var(--wt-lip, 4px) + 1.5px); font-size: clamp(10px, 0.39em, 13px); font-style: normal; font-weight: 700; line-height: 13px; font-variant-numeric: tabular-nums; }
 .fg-place [data-fg-value][data-left] { right: auto; left: 7px; }
@@ -146,7 +146,9 @@
 .fg-rosette[data-still], .fg-rosette[data-still] * { animation: none !important; }
 
 /* The answer reveal's board: the same tiles on their own patch of woodland. */
-.fg-reveal { position: relative; width: 100%; aspect-ratio: 1 / 1.18; border-radius: 14px; background: linear-gradient(180deg, #235246, #123531); box-shadow: 0 0 0 1px rgb(158 176 128 / 0.4); }
+/* The bed's edge is drawn round the board, outside its box, so the tiles have the stage's full width. */
+.fg-reveal { position: relative; width: 100%; aspect-ratio: 1 / 1.174; margin-block: 7px; }
+.fg-reveal::before { content: ""; position: absolute; inset: -7px -6px; border-radius: 14px; background: linear-gradient(180deg, #235246, #123531); box-shadow: 0 0 0 1px rgb(158 176 128 / 0.4); }
 
 /* Reduce Motion: what has gone is gone from the first frame. */
 @media (prefers-reduced-motion: reduce) {

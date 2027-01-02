@@ -499,6 +499,12 @@ export function stripLine(rows: readonly BreakdownRow[]): string {
   return `${partCount(first) ?? first.name} · ${pointsWord(first.points!)}`;
 }
 
+/** The strip's line beside a 200, where the plate leaves it the least room: what the run did, without the points the number says. */
+export function stripCount(rows: readonly BreakdownRow[]): string {
+  const first = rows.find((r) => r.kind === "part" && r.points !== null);
+  return (first && partCount(first)) ?? stripLine(rows);
+}
+
 /** A puzzle's stored parts as sheet rows (storedScoreParts): what the stored line "150 + 22 speed + 4 par" says. */
 export function puzzlePartRows(
   parts: { kind: "finish" | "partial"; base: number; efficiency?: number; speed?: number; measure?: string; order?: number },

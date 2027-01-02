@@ -86,12 +86,15 @@ export function MatchResult({
   onReveal,
   onHome,
   onReport,
+  reportLabel = "Match report",
 }: {
   result: RatedResult;
   nowMs: number;
   onNext: () => void;
   /** The match report (25 Dec 2026; docs/rated/career.md). */
   onReport?: () => void;
+  /** After a match against a rival it opens your record against them, with the report behind that (docs/rated/story.md). */
+  reportLabel?: string;
   /** Home (P3, 22 Nov 2026; plan section 3.6: the rated result gains a way home). */
   onHome?: () => void;
   /** After the 5th placement match: on to the reveal (mockup 13). */
@@ -314,7 +317,7 @@ export function MatchResult({
           <div className="rt-action-row">
             {onReport ? (
               <Button variant="quiet" size={44} block onClick={onReport} data-open-report>
-                Match report
+                {reportLabel}
               </Button>
             ) : null}
             {!placing ? (

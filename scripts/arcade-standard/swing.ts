@@ -5,45 +5,40 @@
  * 0 at the buzzer. The older stamps' entry (swingRev 19 and 20) is proved beside it (scripts/arcade-standard-archive/swing.ts,
  * release-standard.ts).
  */
+import { feelPerfect } from "../feel-standard";
 import { swingGameFor, type SwingState } from "../../src/lib/arcade/swing";
-import { SR, SWING_RACE_LEVELS, SWING_RACE_OF, SWING_HERO_STD_SPEC, SWING_REV_HERO, swingRaceInit, type SwingRaceState } from "../../src/lib/arcade/swingRace";
+import { SR, SWING_FLOW_LEVELS, SWING_RACE_OF, SWING_FLOW_STD_SPEC, SWING_REV_FLOW, swingRaceInit, type SwingRaceState } from "../../src/lib/arcade/swingRace";
 import { revealStdParts } from "../../src/lib/arcade/revealStdParts";
-import { SWING_V22_DEAL } from "../../src/lib/duel/swingDealV22.server";
+import { SWING23_DEALS } from "../../src/lib/duel/swingDeal23.server";
 import { ACTION_LEVELS } from "../action-gameplay-lib";
 import { swingRaceProof } from "../swing-race-deal";
 import { swingRacePlan } from "../swing-race-oracle";
 import type { StdEntry } from "./entry";
 
-const game = swingGameFor(SWING_REV_HERO);
+const game = swingGameFor(SWING_REV_FLOW);
 const parts = (s: SwingRaceState) => revealStdParts("swing", s)!;
 const rec = (s: SwingRaceState) => Object.fromEntries(parts(s).map((p) => [p.key, p.points]));
 const maxes = (s: SwingRaceState) => Object.fromEntries(parts(s).map((p) => [p.key, p.max]));
 /** Normal's race with so many thousandths of the course held, or the line at a tick. */
 const at = (units: number, tick: number = SR.runTicks): SwingRaceState => {
-  const s = swingRaceInit(SWING_V22_DEAL.normal[0]!, "normal", SWING_REV_HERO);
+  const s = swingRaceInit(SWING23_DEALS.normal[0]!, "normal", SWING_REV_FLOW);
   const { startX, finishX } = s.race;
   const over = units >= SWING_RACE_OF;
   return { ...s, acted: 1, tick, ended: 1, endedTick: tick, race: { ...s.race, best: over ? finishX : startX + Math.ceil(((finishX - startX) * units) / SWING_RACE_OF), finishTick: over ? tick : null } };
 };
-const target = SWING_RACE_LEVELS.normal.target;
+const target = SWING_FLOW_LEVELS.normal.target;
 
 export const entry: StdEntry = {
   type: "swing",
   field: "swingRev",
-  rev: SWING_REV_HERO,
-  before: 21,
-  parts: SWING_HERO_STD_SPEC.parts,
-  spec: SWING_HERO_STD_SPEC,
+  rev: SWING_REV_FLOW,
+  before: 22,
+  parts: SWING_FLOW_STD_SPEC.parts,
+  spec: SWING_FLOW_STD_SPEC,
   liveSpec: true,
-  perfect: () =>
-    ACTION_LEVELS.flatMap((level) =>
-      SWING_V22_DEAL[level].slice(0, 2).map((seed) => {
-        const r = swingRaceProof(seed, level, swingRacePlan(swingRaceInit(seed, level, SWING_REV_HERO)).events, SWING_REV_HERO);
-        return { label: `${level} course ${seed}'s planned run through the server's grade`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
-      }),
-    ),
+  perfect: () => feelPerfect("swing", SWING_REV_FLOW, "swing23"),
   played: () => [{ label: "a swing that got nowhere", score: game.score(at(0) as SwingState), want: 1 }],
-  idle: () => [{ label: "a hero nobody moved", score: swingRaceProof(SWING_V22_DEAL.normal[0]!, "normal", [], SWING_REV_HERO).score }],
+  idle: () => [{ label: "a hero nobody moved", score: swingRaceProof(SWING23_DEALS.normal[0]!, "normal", [], SWING_REV_FLOW).score }],
   help: { terms: ["over the line", "sooner"] },
   core: { fullAt: SWING_RACE_OF, at: (v: number) => at(v), parts: (s: SwingRaceState) => parts(s) },
   extra(ok) {

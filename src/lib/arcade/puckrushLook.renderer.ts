@@ -830,6 +830,27 @@ export function plGlassLights(s: PrState, f: PlFrame): { x: number; y: number; r
 /** What lies over everything: struck rails, flares, the finish. */
 function drawAbove(ctx: Ctx, sc: PlScene, s: PrState, f: PlFrame, k: number): void {
   const { fin } = f;
+  if (s.phase === PR_SERVE && !fin) {
+    // Show which end to move while the puck is being served.
+    const x = tu(s.mx ?? 0), y = tu(s.my ?? 0);
+    const p = prAt(sc.cam, x, y, 0.03);
+    const r = R.stick * prScaleAt(sc.cam, x, y);
+    ctx.save();
+    ctx.beginPath();
+    for (const side of [-1, 1]) {
+      const edge = p.x + side * (r + 6);
+      ctx.moveTo(edge, p.y - 6);
+      ctx.lineTo(edge + side * 6, p.y);
+      ctx.lineTo(edge, p.y + 6);
+    }
+    ctx.strokeStyle = "#111639";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = "#FFDE76";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
   // the strike: a spark where the stick met the puck
   const age = s.tick - (s.hitTick ?? -999);
   if (age >= 0 && age < 9 && !fin && s.hx !== undefined) {

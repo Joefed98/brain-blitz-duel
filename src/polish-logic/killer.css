@@ -52,6 +52,9 @@
   --k-rim: 2px;
   aspect-ratio: 1;
 }
+/* The reveal's board brings its own rim, so the shared frame keeps only the hair the rim stands proud by: the squares are the
+   size they were before the cages. */
+:is(#logic-overhaul-1, html) .logic-sudoku-frame.killer-frame { padding: 1px; }
 .killer-face {
   position: relative;
   width: 100%;

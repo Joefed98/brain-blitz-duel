@@ -29,7 +29,7 @@ import {
   type Tier,
   type TrophyKind,
 } from "./markup";
-import { compactEmblemUrl, emblemRender } from "./rewardArt";
+import { tierArtUrl } from "./rewardArt";
 import { medalRender, trophyRender } from "./trophyArt";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -113,7 +113,7 @@ export function Emblem({
   top500?: boolean;
 }) {
   const pfx = usePrefix();
-  const render = size <= 32 ? compactEmblemUrl(top500 ? "top500" : tier) : emblemRender(top500 ? "top500-large" : tier);
+  const render = tierArtUrl(top500 ? "top500" : tier, size);
   const shield = useMemo(() => (render ? "" : defs(pfx) + emblem(pfx, tier)), [pfx, tier, render]);
   const showPips = marker && tier !== "lightning" && division !== undefined;
   const showRank = marker && tier === "lightning" && rank !== undefined;

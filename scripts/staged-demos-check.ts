@@ -66,6 +66,15 @@ for (const game of games) {
       last = t;
       first = false;
     }
+    // The other thumb of a game held with both (Hover): its own list, by the same rules.
+    let other = false;
+    let before = 0;
+    for (const [n, [kind, t, x, y]] of (clip.second ?? []).entries()) {
+      ok(t >= before - 1 && t <= clip.ms + 1 && x >= -0.02 && x <= 1.02 && y >= -0.1 && y <= 1.1, `${at(i)}: the other thumb's touch at ${t} ms, ${x}, ${y}`);
+      ok(kind === 0 ? !other : other || n === 0, `${at(i)}: the other thumb's presses and lifts pair (${t} ms)`);
+      other = kind !== 2;
+      before = t;
+    }
   });
   ok(usesArcadeClock(game as PuzzleType) === Boolean(log.runs), `${game}: the wrong kind of demo for it`);
   for (const [r, run] of (log.runs ?? []).entries()) {

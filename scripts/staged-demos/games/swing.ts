@@ -1,19 +1,13 @@
 import type { SwingRaceState } from "../../../src/lib/arcade/swingRace";
+import { bodyOf, follow, swingOptions, SWP, type Hold, type SwingOption } from "../../swing-race-oracle";
 import type { Play } from "../lib";
 
-/**
- * Planned in the sim on the example's course with the race's own planner (scripts/swing-race-oracle.ts swingOptions):
- * [press, let go] on rings 0, 1, 2, 4 (over the low ring 3), 5, 6, 8, 9, 10, 11, 12, then 13, let go too soon.
- */
-const HOLDS: [press: number, letGo: number][] = [
-  [80, 118], [138, 266], [283, 317], [343, 378], [398, 503], [529, 564], [608, 642], [674, 696], [716, 750], [758, 803], [829, 863], [874, 890],
-];
-/** The swipe up that shortens the vine, during the hold on ring 5. */
-const REEL = 445;
+/** The fewest ticks a vine is held: a swing that can be seen, not the quickest one. */
+const SEEN = 26;
+type Want = (o: SwingOption, h: Hold) => boolean;
 
+/** Each swing is planned with the race's own planner (swing-race-oracle.ts) from where the Captain really hangs. */
 export default (async (d) => {
-  let next = 0;
-  let reeled = false;
   let caught = false;
   /** Runs the round to exactly `tick`: the last ticks in half steps, since one long step can land a tick past. */
   const step = async (tick: number) => {
@@ -23,54 +17,94 @@ export default (async (d) => {
       caught = true;
     }
   };
-  const thumb = await d.world(300, 700);
-  const events = HOLDS.flatMap(([a, b]) => [[a, true], [b, false]] as [number, boolean][]);
-  const to = async (until: number) => {
-    for (;;) {
-      const e = events[next];
-      if (!reeled && until >= REEL && (!e || e[0] > REEL)) {
-        reeled = true;
-        await step(REEL - 6);
-        for (let k = 1; k <= 16; k++) {
-          await d.move([thumb[0], thumb[1] - (k <= 5 ? k * 4 : k === 6 ? 26 : 26 + Math.min(20, (k - 6) * 2))]);
-          await d.step();
-        }
-        continue;
-      }
-      if (!e || e[0] > until) break;
-      next++;
-      await step(e[0] - 1);
-      if (e[1]) await d.press(thumb);
-      else await d.release();
-      await step(e[0]);
-      const s = await d.state<SwingRaceState>();
-      d.log(`${e[1] ? "press" : "let go"} ${e[0]}: tick ${s.tick} ring ${s.rope} at ${s.x >> 8},${s.y >> 8}`);
-    }
-    await step(until);
-  };
+  const now = () => d.state<SwingRaceState>();
+  const thumb = await d.world(300, 640);
   const check = async (what: string, ok: (s: SwingRaceState) => boolean) => {
-    const s = await d.state<SwingRaceState>();
+    const s = await now();
     d.log(what, `tick ${s.tick} ring ${s.rope} at ${s.x >> 8},${s.y >> 8} vine ${s.len >> 8} skips ${s.race.skips} falls ${s.race.falls}`);
     if (!ok(s)) throw new Error(`off the plan: ${what}`);
   };
+  const low = (await now()).race.low;
+  let since = 0;
+  const hang = (s: SwingRaceState): Hold => ({ ledge: false, at: s.rope, tick: s.tick, free: Math.max(s.tick + 2, since + SWP.gap), b: bodyOf(s), ax: s.anchors[s.rope]!.x, ay: s.anchors[s.rope]!.y, from: null, events: [], finish: false });
+  /** The next swing: the release with the most room that leads on to another, `deep` swings ahead. */
+  const pick = (s: SwingRaceState, h: Hold, want: Want, reels: readonly number[], deep: number): SwingOption | null => {
+    const ways = swingOptions(s, h, 80, reels)
+      .filter((o) => !o.ledge && !o.finish && o.let - since >= (deep === 2 ? SEEN : SEEN - 5) && o.room >= 4 && want(o, h))
+      .sort((a, b) => b.room - a.room || a.tick - b.tick)
+      .slice(0, 40);
+    if (!deep) return ways[0] ?? null;
+    for (const o of ways) {
+      const was = since;
+      since = o.take;
+      const on = follow(s, h, o);
+      const good = on !== null && pick(s, on, plain, [0], deep - 1) !== null;
+      since = was;
+      if (good) return o;
+    }
+    return null;
+  };
+  const plain: Want = (o, h) => o.to <= h.at + 2 && !low.includes(o.to);
+  /** One swing: let go, fly, grab. */
+  const swing = async (want: Want = plain, reels: readonly number[] = [0]) => {
+    const s = await now();
+    const o = pick(s, hang(s), want, reels, 2) ?? pick(s, hang(s), want, reels, 1) ?? pick(s, hang(s), want, reels, 0);
+    if (!o) throw new Error(`swing: no way on from ring ${s.rope} at tick ${s.tick}`);
+    if (o.reel) {
+      // The thumb slides up as it holds: the vine shortens as it passes 24 px.
+      await step(o.reel - 5);
+      for (const [k, px] of [[-4, 6], [-3, 12], [-2, 18], [-1, 27], [0, 34], [1, 40], [2, 44]] as const) {
+        await step(o.reel + k);
+        await d.move([thumb[0], thumb[1] - px]);
+      }
+    }
+    await step(o.let - 1);
+    await d.release();
+    await step(o.take - 1);
+    await d.press(thumb);
+    await step(o.take + 1);
+    since = o.take;
+    const t = await now();
+    d.log(`let go ${o.let}, room ${o.room}: ring ${s.rope} to ${t.rope}, tick ${t.tick}`);
+    if (t.rope !== o.to) throw new Error(`off the plan: ring ${t.rope}, not ${o.to}`);
+  };
+  const swings = async (n: number) => {
+    for (let k = 0; k < n; k++) await swing();
+  };
 
-  await step(46);
-  await d.clip("Hold to grab, let go to fly", () => to(210));
-  await check("ring 1", (s) => s.rope === 1);
-  await to(214);
-  await d.clip("Skip the low ring to save time", () => to(395), { place: 4 });
+  await step(26);
+  await d.clip("Hold to grab, let go to fly", async () => {
+    await step(48);
+    await d.press(thumb);
+    await step(51);
+    since = 49;
+    await swings(5);
+  });
+  await check("five swings on", (s) => s.race.falls === 0 && s.rope >= 4);
+  await d.clip("Let go while the ring is green", () => swings(5));
+  await check("ten swings on", (s) => s.race.falls === 0 && s.rope >= 9);
+  // Up to a swing before the low ring.
+  while (!low.includes((await now()).rope + 2) && !low.includes((await now()).rope + 1)) await swing((o, h) => o.to === h.at + 1 || (plain(o, h) && !low.includes(h.at + 1)));
+  await d.clip("Skip the low ring to save time", async () => {
+    if (!low.includes((await now()).rope + 1)) await swing((o, h) => o.to === h.at + 1);
+    await swing((o, h) => o.to === h.at + 2);
+    await swing();
+  }, { place: 4 });
   await check("past the low ring", (s) => s.race.skips === 1 && s.race.falls === 0);
-  await to(400);
-  await d.clip("Swipe up for a shorter vine", () => to(552), { place: 3 });
-  await check("ring 6", (s) => s.rope === 6);
-  await to(672);
-  await d.clip("Early flies low, late flies high", () => to(820), { place: 2 });
-  await check("ring 11", (s) => s.race.falls === 0);
-  await to(823);
+  await swing();
+  await d.step(1);
+  const { len } = await now();
+  await d.clip("Swipe up for a shorter vine", async () => {
+    await swing(plain, [10, 12, 14]);
+    await swings(2);
+  }, { place: 3 });
+  d.log(`vine was ${len >> 8}`);
+  await swing();
   await d.clip("Fall, back to your last vine", async () => {
-    await to(930);
-    await d.skipTo((s) => s.race.falls === 1, 120);
-    await d.step(132);
+    await d.step(10);
+    await d.release();
+    if (!(await d.skipTo((s) => s.race.falls === 1, 160))) throw new Error("swing: he never fell");
+    await d.step(130);
   }, { place: 5 });
-  await check("back on the vine", (s) => s.race.falls === 1 && s.rope === 13);
+  await check("back on the vine", (s) => s.race.falls === 1);
 }) satisfies Play;

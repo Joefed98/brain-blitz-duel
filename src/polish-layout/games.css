@@ -98,6 +98,8 @@
 
 /* ------------------------------------------------------------------ the front, All and one list (24 Dec 2026) */
 .gm-group {
+  /* A category's pill brings its group here: under the phone's status bar, never behind it. */
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--jz-space-12));
   display: flex;
   min-width: 0;
   flex-direction: column;

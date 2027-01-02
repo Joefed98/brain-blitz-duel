@@ -916,7 +916,23 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
   if (s.load && !s.out && !clock) {
     const last = since(s, 1, 40).at(-1);
     const pop = last && !reducedMotion() ? 1 + 0.35 * clamp(1 - (s.tick - last.t - 6) / 14) * (s.tick - last.t > 6 ? 1 : 0) : 1;
-    carriedLabel(ctx, X, Y - (d.dy < 0 ? 24 : 19) * K, String(s.load), pop);
+    // Distinguish the cargo value from nearby TNT countdowns.
+    const label = String(s.load);
+    const y = Y - (d.dy < 0 ? 24 : 19) * K;
+    const half = (label.length * 7 + 13) * pop;
+    const centre = Math.max(half + 2, Math.min(W - half - 2, X));
+    ctx.save();
+    ctx.translate(centre - half + 9 * pop, y);
+    ctx.scale(pop, pop);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = "#2B112A";
+    ctx.fillRect(-6, -6, 12, 12);
+    ctx.fillStyle = "#62FFD9";
+    ctx.fillRect(-4, -4, 8, 8);
+    ctx.fillStyle = "#EDFFFF";
+    ctx.fillRect(-4, -4, 4, 4);
+    ctx.restore();
+    carriedLabel(ctx, centre + 7 * pop, y, label, pop);
   }
   if (clock?.won) winFinish(ctx, view, s, d, at, clock);
 

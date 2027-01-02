@@ -136,6 +136,8 @@ const check = (ok: boolean, what: string) => {
     // Added 25 Dec 2026 (the career page and the match report; docs/rated/career.md).
     "career.tsx": "You: Career; a leaderboard card's Career; a friend's profile; a rival; a name on the match report",
     "match-report.tsx": "Career: a recent match",
+    // Added 30 Dec 2026 (Ranked story; docs/rated/story.md): a new page, so a new line.
+    "m.$code.tsx": "a shared best moment's link (Best moment: Share clip or Share card)",
     // Changed with Joe's approval, 7 Dec 2026 (Stage 8 #580's one-game challenge link and Stage 3 #619's room TV, each in
     // its owning session's words).
     "c.$code.tsx": "a one-game challenge link (Challenge a friend on a practice, room or rated reveal, or the Daily's results once the day closes)",

@@ -114,6 +114,7 @@ export class CurlGuideMaker {
   private look: CurlOutlook | null = null;
   private call = { broomX: 0, weight: 316 };
   private callKey = "";
+  private lastTravel: CurlingState | null = null;
   /** The mark the running stone is judged by: the ghost, or where the throw was to end when it was to hit. */
   private want = { x: 0, y: 0, hit: false };
   /** How many times the sheet was really looked ahead over (the perf check counts them). */
@@ -138,6 +139,8 @@ export class CurlGuideMaker {
   }
 
   make(s: CurlingState, hold: CurlHold): CurlGuide {
+    const previous = this.lastTravel;
+    this.lastTravel = null;
     const call = this.calls(hold);
     const goal = curlGoal(s);
     const base = { ghost: hold.ghost, call, push: null, look: null, lit: goal.red, strike: goal.kind === "hit", frost: Math.min(curlStonesFor(s.rev) - 1, s.thrown) } satisfies Partial<CurlGuide>;
@@ -163,7 +166,10 @@ export class CurlGuideMaker {
           tone: off === 0 ? "good" : off !== null && off > 0 && this.look!.hit < 0 ? "warn" : "gold",
         };
       }
-      const read = s.thrown > 0 && s.tick - s.restTick < CURL9_READ_TICKS ? verdict(s) : null;
+      // Keep the verdict until the player moves the new aim. A deliberate
+      // adjustment should show its line even during the free reading time.
+      const adjusted = hold.ghost.x !== 0 || hold.ghost.y !== 0 || hold.nudge !== 0;
+      const read = !adjusted && s.thrown > 0 && s.tick - s.restTick < CURL9_READ_TICKS ? verdict(s) : null;
       if (read) return { ...base, look: null, ...read };
       const of = `Stone ${s.thrown + 1} of ${curlStonesFor(s.rev)}`;
       const touches = this.look!.hit >= 0;
@@ -176,8 +182,17 @@ export class CurlGuideMaker {
     const frosted = curlOnFrost(s, mine, s.y[s.active]!);
     if (!this.aids.ring) return { ...base, frost: mine, say: frosted ? "Frost: hold to sweep" : s.sweep > 0 ? "Sweeping" : "Read the ice", sub: "Frost slows it. Sweeping carries it on", tone: frosted ? "gold" : "plain" };
     if (!s.live[s.active]) return { ...base, frost: mine, say: "Out of play", sub: "", tone: "warn" };
-    this.looks++;
-    this.look = curlRunOutlook(s);
+    // Travel draws only the unswept stop and the first contact. One ordinary
+    // tick consumes the first step of that exact forecast. Sweeps, impacts
+    // and skipped ticks all require a fresh prediction.
+    const coasting = previous && previous.active === s.active && !s.sweep &&
+      s.hits === 0 && s.tick === previous.tick + 1 &&
+      s.travelTicks === previous.travelTicks + 1;
+    if (!this.look || (previous !== s && !coasting)) {
+      this.looks++;
+      this.look = curlRunOutlook(s);
+    }
+    this.lastTravel = s;
     const o = this.look;
     if (s.hits > 0 && s.tick - s.hitTick < 45) return { ...base, frost: mine, look: o, say: "Contact!", sub: "", tone: "gold" };
     const short = o.y - this.want.y;

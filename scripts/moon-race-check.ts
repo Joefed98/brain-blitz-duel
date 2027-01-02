@@ -14,6 +14,7 @@
  *  8. The replay is deterministic and tamper-proof, and the state stays in whole numbers.
  *  9. The picture: the crouched box is the one the hazards hit, its feet still; the reveal's figures; the strip's reading.
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { createCanvas } from "@napi-rs/canvas";
 import {
   moonCheckpoint, moonFullM, moonSkyAt, NINJA_BODY, NINJA_INPUT_TAP, NINJA_RUN_TICKS, MODE_CLING, MODE_FLIGHT, MODE_RIDE, MODE_STUN, SURF_ICE, SURF_MOSS, SURF_STONE,
@@ -65,8 +66,8 @@ const px = (v: number) => v / 256;
 /* 1. Rooms, levels, help. */
 ok(MOON_REV_RACE === 9, "stamp: the race is ricoRev 9");
 for (const level of ACTION_LEVELS) {
-  const p = generateRicochet(level === "normal" ? undefined : level);
-  ok(p.ricoRev === 10 && MOON_V10_DEAL[level].includes(p.seed), `rooms: ${level} deals ricoRev 10 from its proved deal`);
+  const p = withDealOptions({ pins: ["actionPreFeel"] }, () => generateRicochet(level === "normal" ? undefined : level));
+  ok(p.ricoRev === 10 && MOON_V10_DEAL[level].includes(p.seed), `rooms: ${level} with actionPreFeel pinned, deals ricoRev 10 from its proved deal`);
   ok(MOON_V9_DEAL[level].length >= 100 && new Set(MOON_V9_DEAL[level]).size === MOON_V9_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${MOON_V9_DEAL[level].length})`);
   const cfg = MOON_RACE_LEVELS[level];
   const shown = gameLevelSettings<Record<string, number>>("ricochet", level) ?? { ...RICOCHET_NORMAL, targetS: 34, knockM: 4.5 };

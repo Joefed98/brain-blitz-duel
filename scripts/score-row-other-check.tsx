@@ -88,7 +88,8 @@ for (const t of ACTIVE_PUZZLE_TYPES as readonly string[]) {
   if (entry.more > 0) merged++;
   proveRow(t, PUZZLE_INSTRUCTIONS[t as keyof typeof PUZZLE_INSTRUCTIONS]?.score, entry);
 }
-check(merged >= 11, `the games with more than four parts all go through "Other" (${merged})`);
+const many = (ACTIVE_PUZZLE_TYPES as readonly string[]).filter((t) => partsOf(PUZZLE_INSTRUCTIONS[t as keyof typeof PUZZLE_INSTRUCTIONS]?.score).length > MAX_CHIPS);
+check(many.length >= 3 && merged === many.length, `the games with more than four parts all go through "Other" (${merged} of ${many.length}: ${many.join(", ")})`);
 
 // 2. A level with its own score text is read at run time by the same function.
 let levels = 0;
