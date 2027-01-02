@@ -2,7 +2,11 @@
 import type { PartySim, PartyState } from "../../src/lib/live/games/party/kit";
 import { offBalance, type BalanceState } from "../../src/lib/live/games/party/offBalance";
 import { ringOut, type RingState } from "../../src/lib/live/games/party/ringOut";
-import { balancePlay, ringPlay } from "./bots";
+import { jumpStart } from "../../src/lib/live/games/party/jumpStart";
+import { storm } from "../../src/lib/live/games/party/storm";
+import { hotPotato } from "../../src/lib/live/games/party/hotPotato";
+import { lastFloor } from "../../src/lib/live/games/party/lastFloor";
+import { balancePlay, floorPlay, jumpPlay, potatoPlay, ringPlay, stormPlay } from "./bots";
 import type { Play } from "./play";
 
 export interface ScriptedGame {
@@ -11,9 +15,15 @@ export interface ScriptedGame {
   /** One line on how a match went, for tune.ts. */
   tell?(s: PartyState): string;
 }
-const line = <S extends PartyState>(game: PartySim<S>, play: Play<S>, tell?: (s: S) => string): ScriptedGame => ({ game: game as unknown as PartySim<PartyState>, play: play as unknown as Play<PartyState>, ...(tell ? { tell: (s) => tell(s as unknown as S) } : {}) });
+/** A seat's parts, as they are added up. */
+const told = <S extends PartyState>(game: PartySim<S>) => (s: S): string => s.seats.flatMap((p, i) => (p ? [game.parts(s, i).map((q) => q.points).join("+")] : [])).join("  ");
+const line = <S extends PartyState>(game: PartySim<S>, play: Play<S>, tell: (s: S) => string = told(game)): ScriptedGame => ({ game: game as unknown as PartySim<PartyState>, play: play as unknown as Play<PartyState>, tell: (s) => tell(s as unknown as S) });
 
 export const GAMES: Readonly<Record<string, ScriptedGame>> = {
   offbalance: line(offBalance, balancePlay, (s: BalanceState) => s.seats.flatMap((p) => (p ? [`${p.time}+${p.place}+${p.tips}`] : [])).join("  ")),
   ringout: line(ringOut, ringPlay, (s: RingState) => s.seats.flatMap((p) => (p ? [`${p.pushes}:${p.points}+${ringOut.parts(s, s.seats.indexOf(p))[1]!.points}+${p.place}`] : [])).join("  ")),
+  storm: line(storm, stormPlay),
+  jumpstart: line(jumpStart, jumpPlay),
+  lastfloor: line(lastFloor, floorPlay),
+  hotpotato: line(hotPotato, potatoPlay),
 };

@@ -1,7 +1,9 @@
 /** The TV party games' sims, one line each: what the live server can play (../../crowd/games.ts) and the app replays. */
 import { offBalance } from "./offBalance";
 import { ringOut } from "./ringOut";
+import { storm } from "./storm";
+import { jumpStart } from "./jumpStart";
 import type { AnyPartySim } from "./kit";
 
-export const PARTY_SIMS = [offBalance, ringOut] as unknown as readonly AnyPartySim[];
+export const PARTY_SIMS = [offBalance, ringOut, storm, jumpStart] as unknown as readonly AnyPartySim[];
 export const partySimFor = (id: string, rev: number): AnyPartySim | null => PARTY_SIMS.find((g) => g.id === id && g.rev === rev) ?? null;

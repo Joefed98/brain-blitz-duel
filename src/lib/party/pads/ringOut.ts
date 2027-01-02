@@ -8,7 +8,7 @@ export const pad: PadOf<RingState> = (s, seat) => {
   const out = s.seats.filter((q) => q?.here && q.last).length;
   const status = s.part >= 2 && out ? `${out} out` : p.pushes ? `${p.pushes} pushed off` : "Ring Out";
   const charge = p.charge / RING.chargeTicks;
-  const button = { label: "Hold, let go", ready: 1 - p.wait / RING.againTicks, charge };
+  const button = { label: "Hold, let go", ready: 1 - p.wait / RING.againTicks, charge: Math.round((RING.chargeTicks * 1000) / 60) };
   if (s.part === 0) return { status: "Ring Out", head: "Find yourself", sub: "Try a hold", stick: "Aim", bar: charge, button, ...felt };
   if (s.part === 3) {
     const until = s.seats.flatMap((q) => (q ? [q.last || Infinity] : []));

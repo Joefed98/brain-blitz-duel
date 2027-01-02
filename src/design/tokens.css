@@ -188,6 +188,20 @@
   --jz-party-bolt: #FFCE5C;
   --jz-party-danger: #FF2A2A;
   --jz-party-portrait: #3A3D46;
+  --jz-party-hot: #E8541C;
+  /* Each party game's place, behind its controls on the phone (signed 27 Dec 2026). */
+  --jz-party-room-offbalance: #1E5E8C;
+  --jz-party-room-ringout: #4A3FA8;
+  --jz-party-room-storm: #2C5C94;
+  --jz-party-room-jumpstart: #14589C;
+  --jz-party-room-lastfloor: #1F7C7C;
+  --jz-party-room-hotpotato: #2A6A62;
+  --jz-party-room-brink: #1F7888;
+  --jz-party-room-goldgrab: #2B5A8E;
+  --jz-party-room-deadstill: #1F7A66;
+  --jz-party-room-deflect: #2C3FA0;
+  --jz-party-room-blastmaze: #8A5226;
+  --jz-party-room-spitfire: #8A4A2C;
   /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
   /*
    * Ranked story's pages (Joe, 27 Dec 2026; DESIGN.md hard rule 5's tier light): near black, the tier's own light behind

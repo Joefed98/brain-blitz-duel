@@ -30,3 +30,7 @@
 .tvp-wait[data-counting] .tvp-count { font-size: 130px; }
 .tvp-lost { position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); z-index: 5; padding: 12px 26px; border-radius: 16px; background: var(--jz-party-mid); font-size: 34px; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .tvp-call { animation: none; } }
+/* Who won, at the foot of the picture with a shade behind it, as signed. */
+.tvp-call[data-win] { top: auto; bottom: 0; padding: 150px 60px 54px; background: linear-gradient(transparent, color-mix(in srgb, var(--jz-party-mid) 82%, transparent)); animation: tvp-in 260ms ease-out; }
+.tvp-call[data-win] b { display: inline-flex; align-items: center; gap: 30px; font-size: 128px; text-shadow: 0 6px 24px var(--jz-party-mid); }
+.tvp-call[data-win] .party-mark { position: static; width: 78px; height: 78px; }

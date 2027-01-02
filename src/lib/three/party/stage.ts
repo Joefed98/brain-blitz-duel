@@ -6,7 +6,7 @@
  * Display only. It draws between two settled ticks of the match and never writes to one. Lengths are figures' own: a player
  * stands 2 tall. The field's +x is to the right and its +y toward the sofa, so the sim's y is the scene's z.
  */
-import { AdditiveBlending, Color, ConeGeometry, CylinderGeometry, DoubleSide, Fog, Group, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, Object3D, Quaternion, RingGeometry, Vector3, type Scene } from "three";
+import { AdditiveBlending, BoxGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Fog, Group, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, Object3D, Quaternion, RingGeometry, Vector3, type Scene } from "three";
 import type { PartyEvent, PartyState } from "@/lib/live/games/party/kit";
 import type { PartyPoseName } from "@/lib/party/cast";
 import type { PartyMark } from "@/lib/party/look";
@@ -35,6 +35,8 @@ export interface At {
   z: number;
   /** How high their feet are. */
   y?: number;
+  /** How high the ground is under them, when they are off it. */
+  ground?: number;
   /** Which way they face: radians from +x toward +z. Left out, the way they were going, or last went. */
   face?: number;
   pose: PartyPoseName;
@@ -47,6 +49,8 @@ export interface At {
   lifted?: boolean;
   /** Out of the picture: no figure and no name. */
   away?: boolean;
+  /** Lives, as lamps on the floor before their feet: how many are lit, of how many. */
+  lamps?: readonly [lit: number, of: number];
   /** Dimmed name: out, or looking after itself. */
   faint?: boolean;
 }
@@ -97,7 +101,10 @@ export const lerp = (a: number, b: number, k: number): number => a + (b - a) * k
 export const metres = (v: number): number => v / 65_536;
 
 const WHITE = "#FFFFFF"; // design-lint-ignore: 3D game art
+const DARK = "#14161F"; // design-lint-ignore: 3D game art
 const BITS = 220;
+/** The most lamps a game can give a player. */
+const LAMPS = 5;
 const SIDES: Record<PartyMark, [number, number]> = { ring: [40, 0], diamond: [4, 0], triangle: [3, Math.PI / 2] };
 
 interface Cast {
@@ -116,6 +123,7 @@ export class PartyStage<S extends PartyState> {
   private world: ReturnType<PartyScene<S>["make"]> | null = null;
   private bits: { v: Vector3; at: Vector3; born: number; ms: number; size: number; ink: Color; spin: number }[] = [];
   private bitMesh: InstancedMesh;
+  private lampMesh: InstancedMesh;
   private stars: { mesh: Group; born: number; size: number }[] = [];
   private shook = 0;
   private cam: { at: [number, number, number]; back: number; down: number; turn: number; fov: number } | null = null;
@@ -143,6 +151,10 @@ export class PartyStage<S extends PartyState> {
     this.bitMesh.frustumCulled = false;
     this.bitMesh.count = 0;
     host.scene.add(this.bitMesh);
+    this.lampMesh = new InstancedMesh(new BoxGeometry(0.42, 0.1, 0.24), new MeshBasicMaterial({ color: WHITE, toneMapped: false }), Math.max(1, players.length * LAMPS));
+    this.lampMesh.frustumCulled = false;
+    this.lampMesh.count = 0;
+    host.scene.add(this.lampMesh);
     const stage = this;
     this.kit = {
       scene: host.scene,
@@ -239,6 +251,7 @@ export class PartyStage<S extends PartyState> {
     this.world!.draw(seen);
     for (const event of fresh) this.world!.on?.(event, seen);
     const names = this.place(time, dt);
+    this.lamps(names);
     this.flying(dt, time);
     const cam = this.look(dt, width, height, time);
     this.host.setCamera(cam);
@@ -288,6 +301,26 @@ export class PartyStage<S extends PartyState> {
       out.push({ seat, head: [at.x + (at.up?.[0] ?? 0) * 2, y + 2.25 * size, at.z + (at.up?.[2] ?? 0) * 2], at });
     }
     return out;
+  }
+
+  private lamps(placed: readonly { seat: number; at: At }[]): void {
+    let i = 0;
+    for (const { seat, at } of placed) {
+      if (!at.lamps) continue;
+      const [lit, of] = at.lamps;
+      const size = at.size ?? 1;
+      for (let k = 0; k < of && k < LAMPS; k++) {
+        THING.position.set(at.x + (k - (of - 1) / 2) * 0.52 * size, (at.ground ?? (at.lifted ? 0 : (at.y ?? 0))) + 0.07, at.z + 1.24 * size);
+        THING.rotation.set(0, 0, 0);
+        THING.scale.setScalar(size);
+        THING.updateMatrix();
+        this.lampMesh.setMatrixAt(i, THING.matrix);
+        this.lampMesh.setColorAt(i++, INK.set(k < lit ? this.kit.ink(seat) : DARK));
+      }
+    }
+    this.lampMesh.count = i;
+    this.lampMesh.instanceMatrix.needsUpdate = true;
+    if (this.lampMesh.instanceColor) this.lampMesh.instanceColor.needsUpdate = true;
   }
 
   private flying(dt: number, time: number): void {
@@ -362,6 +395,7 @@ export class PartyStage<S extends PartyState> {
 
 const UP = new Vector3(0, 1, 0);
 const THING = new Object3D();
+const INK = new Color();
 function free(o: Object3D): void {
   o.removeFromParent();
   o.traverse((m) => {

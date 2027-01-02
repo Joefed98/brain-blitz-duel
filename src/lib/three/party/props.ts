@@ -7,7 +7,9 @@ import { many, type SceneKit } from "./stage";
 export const PAINT = {
   white: "#F4F7FF", cream: "#E9ECF4", pale: "#AEC0EE", blue: "#2E5BD0", deep: "#12337F", red: "#E2353C", dark: "#10141F", iron: "#262C38", steel: "#C9D2E2",
   pool: "#1FB7E6", poolLight: "#8FEFFF", deck: "#D9DEE8", sand: "#E8DEC6", yellow: "#FFC83A", orange: "#F28A3C", green: "#3FBF6A", violet: "#7B4DFF", pink: "#F06AB0", night: "#05060C", navy: "#131A33",
-  canvas: "#C99A5E", canvasDark: "#8A6233", canvasLight: "#EBC793", navyPlate: "#141A4A", rim: "#BFE0FF", danger: "#FF1414", dangerDeep: "#B00008", teal: "#14B8C4", shade: "#0B0E22", shadeBlue: "#141A3E",
+  canvas: "#C99A5E", canvasDark: "#8A6233", canvasLight: "#EBC793", navyPlate: "#141A4A", rim: "#BFE0FF", danger: "#FF1414", dangerDeep: "#B00008", teal: "#14B8C4", cityWall: "#123A6B", cityDark: "#0A1730", lampWarm: "#F2B45C", lampCool: "#6CC7E8", stormSky: "#17305E", slab: "#141B2E", slabLight: "#2C3C5E", kerb: "#1D2A4A", cloud: "#5B5596", cloudGlow: "#6A4FC0", brassSky: "#D79A4C", dangerEdge: "#FF6A5A",
+  reactorDark: "#04122E", reactorDeep: "#0A3F9C", reactorBlue: "#1C86F2", reactorHot: "#8FD6FF", reactorEdge: "#5FE3FF", reactorWall: "#101C38", reactorFloor: "#151A26", copper: "#C2703A", redHot: "#FF6456", amberHot: "#FFC23D",
+  shade: "#0B0E22", shadeBlue: "#141A3E",
 } as const;
 /* design-lint-ignore-end */
 

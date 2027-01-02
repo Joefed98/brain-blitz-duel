@@ -15,6 +15,9 @@ export interface PadRead {
   /** Under the headline, full or part full. */
   bar?: number;
   stick?: string;
+  /** In place of the stick: pull back from the middle and let go (`pull`), or slide a shield along its arc (`slide`). Both are sent as the stick. */
+  pull?: string;
+  slide?: string;
   button?: {
     label: string;
     /** How much of its wait is over, 1 when it can be pressed. */
@@ -28,6 +31,8 @@ export interface PadRead {
   };
   /** A lives row, as so many of so many. */
   lives?: readonly [left: number, of: number];
+  /** The whole phone glows hot: it is on you now. */
+  alarm?: boolean;
   /** Nothing to do for now: the pad is dimmed. */
   rest?: boolean;
   /** Whatever this player should feel: when it goes up, a small knock; when `hit` does, a hard one. */

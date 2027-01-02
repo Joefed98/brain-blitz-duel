@@ -21,6 +21,24 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
     ],
     score: "6 for everyone you push off, double for whoever wears the gold ring, more for staying on, and most for lasting longest at the end.",
   },
+  storm: {
+    how: [
+      { action: "Get off the red.", detail: "The bolt lands where it glows." },
+      { action: "Struck?", detail: "You go up on a cloud. Aim, and tap to strike." },
+      { action: "Hit somebody", detail: "and the two of you swap places." },
+      { action: "It ends with one last strike.", detail: "Get to the white circle.", helpOnly: true },
+    ],
+    score: "Up to 100 for time on the roof, 7 for everyone you hit, 3 for every amber stone, and 22 for surviving the last strike.",
+  },
+  jumpstart: {
+    how: [
+      { action: "Tap to jump", detail: "the red arm." },
+      { action: "Hold to duck", detail: "under the amber one." },
+      { action: "Three lamps each.", detail: "A hit costs one." },
+      { action: "Out of lamps?", detail: "Clear six in a row and you are back in, until the last stretch.", helpOnly: true },
+    ],
+    score: "Up to 70 for the arms you clear, 20 for each lamp left, and up to 70 for lasting longest.",
+  },
 };
 export const PARTY_WORDS: Readonly<Record<string, LiveWords>> = Object.fromEntries(
   PARTY_TYPES.map((type) => [partyKey(type), { goal: PARTY_GAMES[type].line, ...HOW[type], how: [{ action: "Look at the TV.", detail: "Your phone is the controller." }, ...HOW[type].how], seconds: PARTY_GAMES[type].seconds }]),

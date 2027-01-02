@@ -5,4 +5,6 @@ import type { PartyScene } from "../stage";
 export const PARTY_SCENES: Readonly<Record<PartyType, () => Promise<{ scene: PartyScene }>>> = {
   offbalance: () => import("./offBalance") as unknown as Promise<{ scene: PartyScene }>,
   ringout: () => import("./ringOut") as unknown as Promise<{ scene: PartyScene }>,
+  storm: () => import("./storm") as unknown as Promise<{ scene: PartyScene }>,
+  jumpstart: () => import("./jumpStart") as unknown as Promise<{ scene: PartyScene }>,
 };

@@ -67,6 +67,10 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
   const knob = useRef<HTMLDivElement | null>(null);
   const ring = useRef<SVGCircleElement | null>(null);
   const button = useRef<HTMLButtonElement | null>(null);
+  const sling = useRef<SVGPathElement | null>(null);
+  const grip = useRef<SVGGElement | null>(null);
+  const dots = useRef<SVGPathElement | null>(null);
+  const from = useRef(0);
   const said = useRef({ word: "", at: 0 });
   const say = (now = Date.now()): void => {
     const { x, y, held } = pad.current;
@@ -114,11 +118,15 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
   }, [phone, read]);
   useLiveCount(shown.mode === "count" ? Math.min(3, shown.count) : 0, final);
 
-  const { stick, button: act } = shown;
+  const { button: act, pull, slide: track } = shown;
+  const stick = shown.stick ?? pull ?? track;
   const both = !!stick && !!act;
   const draw = (): void => {
     const { x, y, held } = pad.current;
-    if (knob.current) knob.current.style.transform = `translate(${(x / PAD_REACH) * 21}%, ${(y / PAD_REACH) * 21}%)`;
+    if (knob.current) knob.current.style.transform = track ? `rotate(${(-x / PAD_REACH) * 28}deg)` : `translate(${(x / PAD_REACH) * 21}%, ${(y / PAD_REACH) * 21}%)`;
+    sling.current?.setAttribute("d", `M100 84 L${100 + x * 4.6} ${84 + y * 4.6}`);
+    grip.current?.setAttribute("transform", `translate(${100 + x * 4.6} ${84 + y * 4.6})`);
+    dots.current?.setAttribute("d", `M100 84 L${100 - x * 2.6} ${84 - y * 2.6}`);
     button.current?.toggleAttribute("data-held", held);
     if (ring.current && act?.charge) ring.current.style.transition = held ? `stroke-dashoffset ${act.charge}ms linear` : "none";
     if (ring.current && act?.charge) ring.current.style.strokeDashoffset = held ? "0" : "100";
@@ -148,7 +156,17 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
       p.button = event.pointerId;
       press(true);
     }
-    if (half === "stick" && p.stick < 0) {
+    if (half === "stick" && p.stick < 0 && track) {
+      // The shield stays where it was left, and moves as the thumb does from there.
+      p.stick = event.pointerId;
+      p.at = [event.clientX, event.clientY];
+      from.current = p.x;
+    } else if (half === "stick" && p.stick < 0 && pull) {
+      p.stick = event.pointerId;
+      p.at = [event.clientX, event.clientY];
+      Object.assign(p, { x: 0, y: 0 });
+      press(true);
+    } else if (half === "stick" && p.stick < 0) {
       p.stick = event.pointerId;
       // Put down on the drawn stick, it pushes from the stick's own middle at once; anywhere else, the thumb's place is the middle.
       const box = knob.current?.parentElement?.getBoundingClientRect();
@@ -163,6 +181,16 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
     if (event.pointerId !== p.stick) return;
     const [dx, dy] = [event.clientX - p.at[0], event.clientY - p.at[1]];
     const far = Math.hypot(dx, dy);
+    if (track || pull) {
+      const width = event.currentTarget.getBoundingClientRect().width;
+      const to = (v: number, whole: number): number => Math.max(-PAD_REACH, Math.min(PAD_REACH, Math.round((v / whole) * PAD_REACH)));
+      const long = Math.max(1, far / (width * 0.36));
+      const [x, y] = track ? [Math.max(-PAD_REACH, Math.min(PAD_REACH, from.current + to(dx, width * 0.3))), 0] : [to(dx / long, width * 0.36), to(dy / long, width * 0.36)];
+      if (x === p.x && y === p.y) return;
+      Object.assign(p, { x, y });
+      moved();
+      return;
+    }
     // Past a full push the middle comes along, so turning round is always one short move of the thumb.
     if (far > TRAVEL * 1.35) p.at = [event.clientX - (dx / far) * TRAVEL * 1.35, event.clientY - (dy / far) * TRAVEL * 1.35];
     const [x, y] = stickOf(event.clientX - p.at[0], event.clientY - p.at[1]);
@@ -179,7 +207,10 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
       press(false);
     }
     if (event.pointerId === p.stick) {
-      Object.assign(p, { stick: -1, x: 0, y: 0 });
+      p.stick = -1;
+      // Let go of a pull and it goes as it was pulled; a shield stays put.
+      if (pull) press(false);
+      else if (!track) Object.assign(p, { x: 0, y: 0 });
       moved();
     }
   };
@@ -193,7 +224,11 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
       if (event.type === "keydown") keys.add(key);
       else keys.delete(key);
       const axis = (less: string, more: string): number => (keys.has(more) ? PAD_REACH : 0) - (keys.has(less) ? PAD_REACH : 0);
-      Object.assign(pad.current, { x: axis("l", "r"), y: axis("u", "n") });
+      // With arrows a shield goes a step at a time and stays; a pull is let go with the last arrow.
+      if (track) Object.assign(pad.current, { x: Math.max(-PAD_REACH, Math.min(PAD_REACH, pad.current.x + (event.type === "keydown" ? axis("l", "r") / 4 : 0))) });
+      else if (pull && !keys.size) press(false);
+      else Object.assign(pad.current, { x: axis("l", "r"), y: axis("u", "n") });
+      if (pull && keys.size && !keys.has("b")) press(true);
       if (key === "b") press(keys.has("b"));
       moved();
     };
@@ -203,7 +238,7 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
       window.removeEventListener("keydown", on);
       window.removeEventListener("keyup", on);
     };
-  }, [phone, act?.charge]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phone, act?.charge, track, pull]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [finding, setFinding] = useState(false);
   const find = (): void => {
@@ -212,11 +247,12 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
     setFinding(true);
     setTimeout(() => setFinding(false), FIND_MS);
   };
-  const style = useMemo(() => ({ "--pc": inkOf(colour) }) as React.CSSProperties, [colour]);
+  const room = partyTypeOfKey(liveKeyOf(puzzle) ?? "") ?? "offbalance";
+  const style = useMemo(() => ({ "--pc": inkOf(colour), "--pr": `var(--jz-party-room-${room})` }) as React.CSSProperties, [colour, room]);
   const ready = act?.ready ?? 1;
   const { mode } = shown;
   return (
-    <div className="party-pad" style={style} data-party-pad={mode} data-line={state} data-rest={shown.rest ? "" : undefined} onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onContextMenu={(event) => event.preventDefault()}>
+    <div className="party-pad" style={style} data-party-pad={mode} data-line={state} data-rest={shown.rest ? "" : undefined} data-alarm={shown.alarm ? "" : undefined} onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onContextMenu={(event) => event.preventDefault()}>
       <header className="party-top" data-party-top="">
         <button type="button" className="party-me" onClick={onHelp} aria-label="How to play">
           <PartyPortrait colour={colour} mark={markOf(colour)} />
@@ -241,8 +277,38 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
         {shown.bar !== undefined ? <span className="party-bar"><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, shown.bar))})` }} /></span> : null}
         {mode === "count" ? <b className="party-count">{shown.count}</b> : null}
       </div>
-      <div className="party-hands" data-hands={both ? "both" : stick ? "stick" : act ? "button" : "none"}>
-        {stick ? (
+      <div className="party-hands" data-hands={both ? "both" : pull ? "pull" : track ? "slide" : stick ? "stick" : act ? "button" : "none"}>
+        {pull ? (
+          <div className="party-hand party-pull" aria-label={pull}>
+            <svg viewBox="0 0 200 210" aria-hidden="true">
+              <rect className="party-sheet" x="2" y="6" width="196" height="200" rx="16" />
+              <path className="party-edge" d="M4 4h192" />
+              {[28, 56, 82].map((r) => <circle key={r} className="party-far" cx="100" cy="84" r={r} />)}
+              <path ref={dots} className="party-dots" d="M100 84" />
+              <path ref={sling} className="party-sling" d="M100 84" />
+              <circle className="party-peg" cx="100" cy="84" r="8" />
+              <g ref={grip} transform="translate(100 84)"><circle className="party-grip" r="19" /></g>
+            </svg>
+            <span>{pull}</span>
+          </div>
+        ) : track ? (
+          <div className="party-hand party-track-hand" aria-label={track}>
+            <div className="party-arc">
+              <svg viewBox="0 0 320 130" aria-hidden="true">
+                <path className="party-arc-bed" d="M18 30A220 220 0 0 0 302 30" />
+                <path className="party-arc-line" d="M18 30A220 220 0 0 0 302 30" />
+              </svg>
+              <div className="party-shield" ref={knob}>
+                <svg viewBox="0 0 320 130" aria-hidden="true">
+                  <path className="party-shield-edge" d="M118 78A220 220 0 0 0 202 78" />
+                  <path className="party-shield-face" d="M118 78A220 220 0 0 0 202 78" />
+                  <path className="party-shield-grip" d="M150 74v18M160 75v18M170 74v18" />
+                </svg>
+              </div>
+            </div>
+            <span>{track}</span>
+          </div>
+        ) : stick ? (
           <div className="party-hand" aria-label={stick}>
             <div className="party-stick">
               <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -289,7 +355,7 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
 const SIGNS = {
   up: "M12 3 4 11v5l8-8 8 8v-5zM12 11l-8 8v5l8-8 8 8v-5z",
   stop: "M7 3h10l5 5v10l-5 5H7l-5-5V8z",
-  go: "M5 2.5 21 13 5 23.5z",
+  go: "M1 4h4l6 9-6 9H1l6-9zM9 4h4l6 9-6 9H9l6-9zM17 4h3l4 9-4 9h-3l4-9z",
   turn: "M12 4a9 9 0 1 0 9 9h-4a5 5 0 1 1-5-5v4l7-6-7-6z",
   fire: "M12 1a12 12 0 1 0 0 24 12 12 0 0 0 0-24m0 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14m0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
 } as const;

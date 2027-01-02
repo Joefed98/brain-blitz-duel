@@ -177,12 +177,22 @@ export function edgeApart(bodies: readonly Body[], reach: number, share: number)
 /** How far angle `b` is from angle `a`, the short way: -32,768 up to 32,767. */
 export const turnOf = (a: number, b: number): number => ((((b - a + 32_768) % 65_536) + 65_536) % 65_536) - 32_768;
 
+/** A running figure's speed, eased toward its stick: `grip` 1,024ths of the way a tick. */
+export function steer(p: PartySeat & { vx: number; vy: number }, most: number, grip: number, [gx, gy]: readonly [number, number] = wanted(p, most)): void {
+  p.vx += part(gx - p.vx, grip, 1024);
+  p.vy += part(gy - p.vy, grip, 1024);
+}
+export const clamp = (v: number, least: number, most: number): number => Math.max(least, Math.min(most, v));
+
 /** 1 for the most points, shared when level; 0 for a seat nobody plays. */
 export function placesOf(points: readonly number[], plays: readonly boolean[]): number[] {
   return points.map((mine, seat) => (plays[seat] ? 1 + points.filter((other, i) => plays[i] && other > mine).length : 0));
 }
 /** The share of `most` a place among `n` is worth: all for first, none for last. */
 export const placeWorth = (place: number, n: number, most: number): number => (n <= 1 ? most : Math.max(0, Math.floor((most * (n - place)) / (n - 1))));
+
+/** Whoever has the most points at the end: one seat, or those level. */
+export const winnersOf = <S extends PartyState>(game: PartySim<S>, s: S): number[] => game.standing(s).places.flatMap((place, seat) => (place === 1 ? [seat] : []));
 
 /** What the crowd contract asks of every party game alike: the score is the parts' sum, and the most points wins. */
 export function partySim<S extends PartyState>(game: Omit<PartySim<S>, "delayTicks" | "late" | "inputRanges" | "standing">): PartySim<S> {

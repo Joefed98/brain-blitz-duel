@@ -3,7 +3,8 @@
  * under the lamps, a dark ring of plates lit at the edge, the next to go in red, beams and a dark crowd. Display only.
  */
 import { BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, RingGeometry, Shape, TorusGeometry } from "three";
-import { middleOf, pairAt, plateAt, RING, RING_EDGES, RING_EVENT, RING_PLATES, ringRadius, type RingState } from "@/lib/live/games/party/ringOut";
+import { middleOf, pairAt, plateAt, RING, RING_EDGES, RING_EVENT, RING_PLATES, ringOut, ringRadius, type RingState } from "@/lib/live/games/party/ringOut";
+import { winnersOf } from "@/lib/live/games/party/kit";
 import { beams, matt, nightCrowd, PAINT, painted } from "../props";
 import { lerp, metres, type PartyScene } from "../stage";
 
@@ -150,6 +151,7 @@ export const scene: PartyScene<RingState> = {
       },
       draw({ s, n, k, tick }) {
         const time = kit.time;
+        const winners = s.part === 3 ? winnersOf(ringOut, n) : [];
         joy *= Math.exp(-kit.dt / 1_100);
         wobble *= Math.exp(-kit.dt / 400);
         people.move(time, joy);
@@ -195,29 +197,34 @@ export const scene: PartyScene<RingState> = {
             kit.who(seat, { x: fall.x + fall.vx * t, z: fall.z + fall.vz * t, y: 0.4 + 5 * t - 21 * t * t, pose: "fall", lifted: true, size: BIG, face: Math.atan2(fall.vz, fall.vx) + t * 9 });
             continue;
           }
-          if (p.out) continue;
+          // At the end whoever won is on the canvas, in from above if they weren't; the others have gone.
+          const winner = s.part === 3 ? winners.indexOf(seat) : -1;
+          if (winner >= 0) {
+            const t2 = Math.min(1, (s.at + k) / 26);
+            const x = (winner - (winners.length - 1) / 2) * 2.6;
+            kit.who(seat, { x, z: 0, y: (1 - t2) ** 2 * 9, pose: t2 < 1 ? "jump" : "proud", size: BIG, lifted: t2 < 0.9, face: Math.PI / 2 });
+          }
+          if (p.out || s.part === 3) continue;
           if (since > 0) falls.delete(seat);
           const jump = Math.abs(p.x - a.x) + Math.abs(p.y - a.y) > 65_536 * 2;
           const [x, z] = [metres(lerp(jump ? p.x : a.x, p.x, k)), metres(lerp(jump ? p.y : a.y, p.y, k))];
           const fast = Math.hypot(p.vx, p.vy) / 65_536;
           const face = (p.face / 65_536) * TAU;
-          const won = s.part === 3;
-          const top = won && placeOf(n, seat) === 1;
           const red = plates[Math.max(0, plateAt(n, p.x, p.y))];
           const shaky = plateAt(n, p.x, p.y) >= 0 && n.plates[plateAt(n, p.x, p.y)] === 1;
           // Anyone just back drops in from above, and can't be touched for a moment.
           const drop = p.safe > RING.safeTicks - 20 ? ((p.safe - (RING.safeTicks - 20)) / 20) ** 2 * 9 : 0;
-          const pose = won ? (top ? "proud" : "sad") : p.reel ? "hit" : p.dash ? "shove" : p.charge ? "windup" : drop ? "jump" : fast > 0.02 ? "run" : "ready";
+          const pose = p.reel ? "hit" : p.dash ? "shove" : p.charge ? "windup" : drop ? "jump" : fast > 0.02 ? "run" : "ready";
           const hop = p.reel ? Math.min(1, p.reel / 18) * 0.5 : 0;
-          kit.who(seat, { x, z, y: (shaky ? red!.g.position.y : 0) + drop + hop, pose, size: BIG, lifted: drop > 0.3, face: won ? Math.PI / 2 : p.reel ? Math.atan2(-p.vy, -p.vx) : face, faint: p.safe > 0 && Math.floor(time / 110) % 2 === 0 });
-          if (p.charge && !won) {
+          kit.who(seat, { x, z, y: (shaky ? red!.g.position.y : 0) + drop + hop, pose, size: BIG, lifted: drop > 0.3, face: p.reel ? Math.atan2(-p.vy, -p.vx) : face, faint: p.safe > 0 && Math.floor(time / 110) % 2 === 0 });
+          if (p.charge) {
             const full = p.charge / RING.chargeTicks;
             m.wind.visible = true;
             m.wind.position.set(x + Math.cos(face) * 1.25, 0.16, z + Math.sin(face) * 1.25);
             m.wind.rotation.y = -face;
             m.wind.scale.set(0.5 + full * 1.35, 1, 0.75 + full * 0.5 + (full >= 1 ? Math.sin(time / 45) * 0.12 : 0));
           }
-          if (n.crown === seat && !won) {
+          if (n.crown === seat) {
             m.crown.visible = true;
             m.crown.position.set(x, 3.85 + Math.sin(time / 300) * 0.06 + drop + hop, z);
             m.crown.rotation.y = time / 700;
@@ -233,7 +240,7 @@ export const scene: PartyScene<RingState> = {
 
         const left = n.seats.filter((p) => p?.here && !p.out);
         const [mx, mz] = left.length ? [left.reduce((v, p) => v + metres(p!.x), 0) / left.length, left.reduce((v, p) => v + metres(p!.y), 0) / left.length] : [0, 0];
-        if (s.part === 3) kit.camera({ at: [mx, 1.5, mz], back: 11.5, down: 0.34, turn: 0.15, ease: 600 });
+        if (s.part === 3) kit.camera({ at: [0, 1.5, 0], back: 11.5, down: 0.34, turn: 0.15, ease: 600 });
         else {
           // In as the floor goes, so the figures grow as it gets worse.
           const rim = n.plates.some((v, i) => i >= RING.wedges && v < 2);
@@ -243,9 +250,4 @@ export const scene: PartyScene<RingState> = {
       },
     };
   },
-};
-/** Who stood longest: the last stand's own order, for who cheers. */
-const placeOf = (s: RingState, seat: number): number => {
-  const until = (p: RingState["seats"][number]): number => (p ? p.last || 1e9 : -1);
-  return 1 + s.seats.filter((q) => q && until(q) > until(s.seats[seat]!)).length;
 };

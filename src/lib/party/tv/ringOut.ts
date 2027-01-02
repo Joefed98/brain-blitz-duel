@@ -1,13 +1,13 @@
-import { RING_EVENT, type RingState } from "@/lib/live/games/party/ringOut";
-import { namesOf, type PartyTv } from "../tvCall";
+import { winnersOf } from "@/lib/live/games/party/kit";
+import { RING_EVENT, ringOut, type RingState } from "@/lib/live/games/party/ringOut";
+import { winCall, type PartyTv } from "../tvCall";
 
 export const tv: PartyTv<RingState> = {
   call(s, name) {
     if (s.part === 0) return { big: "Find yourself", small: "Hold, let go, shove" };
     if (s.part === 1) return s.at < 50 ? { big: "Go!" } : null;
     if (s.part === 2) return s.at < 100 ? { big: "Last stand", small: "Off is off" } : null;
-    const on = s.seats.flatMap((p, i) => (p?.here && !p.last ? [i] : []));
-    return on.length ? { big: `${namesOf(on, name)} ${on.length === 1 ? "holds" : "hold"} the ring!`, ...(on.length === 1 ? { seat: on[0]! } : {}) } : { big: "All off at once!" };
+    return winCall(winnersOf(ringOut, s), name);
   },
   sounds: {
     [RING_EVENT.shove]: ["bullseye.thud", 0.35],

@@ -103,7 +103,8 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
       const names = stage.draw(now.seen, now.time, wide, Math.round((wide * H) / W));
       node.dataset["drawn"] = String(now.seen.s.tick);
       const many = players.length > 9;
-      const sized = names.map((at) => {
+      // Out of the picture, out of sight: a name never clings to its edge.
+      const sized = names.filter((at) => at.x > -0.02 && at.x < 1.02 && at.y > -0.12 && at.y < 1.04).map((at) => {
         let size = sizes.current.get(at.seat);
         const label = labels.current.get(at.seat);
         if (!size && label) sizes.current.set(at.seat, (size = { w: label.offsetWidth, h: label.offsetHeight }));
@@ -157,8 +158,11 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
         </span>
       ))}
       {call ? (
-        <div className="tvp-call" key={call.big} style={ink ? ({ "--pc": ink } as React.CSSProperties) : undefined} role="status">
-          <b>{call.big}</b>
+        <div className="tvp-call" key={call.big} data-win={call.win ? "" : undefined} style={ink ? ({ "--pc": ink } as React.CSSProperties) : undefined} role="status">
+          <b>
+            {call.win && call.win.length < 4 ? call.win.map((seat) => players.find((p) => p.seat === seat)).map((p) => p && <PartyMarkIcon key={p.seat} mark={p.mark} size={76} style={{ "--pc": p.ink } as React.CSSProperties} />) : null}
+            {call.big}
+          </b>
           {call.small ? <span>{call.small}</span> : null}
         </div>
       ) : null}

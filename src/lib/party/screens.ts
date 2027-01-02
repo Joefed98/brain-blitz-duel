@@ -8,6 +8,8 @@ import type { PadOf } from "./pad";
 export const PARTY_PADS: Readonly<Record<PartyType, () => Promise<{ pad: PadOf }>>> = {
   offbalance: () => import("./pads/offBalance") as unknown as Promise<{ pad: PadOf }>,
   ringout: () => import("./pads/ringOut") as unknown as Promise<{ pad: PadOf }>,
+  storm: () => import("./pads/storm") as unknown as Promise<{ pad: PadOf }>,
+  jumpstart: () => import("./pads/jumpStart") as unknown as Promise<{ pad: PadOf }>,
 };
 export const PARTY_SCREENS: Readonly<Record<string, () => Promise<{ default: ComponentType<LiveScreenProps> }>>> = Object.fromEntries(partyGamesOn().map((type) => [partyKey(type), () => import("@/components/party/PartyPad")]));
 export const PARTY_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = Object.fromEntries(PARTY_TYPES.map((type) => [partyKey(type), () => import("@/components/party/PartyAfter")]));

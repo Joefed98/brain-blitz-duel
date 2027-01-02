@@ -5,3 +5,5 @@
  */
 export const PARTY_OFF_BALANCE_ENABLED: boolean = false;
 export const PARTY_RING_OUT_ENABLED: boolean = false;
+export const PARTY_STORM_ENABLED: boolean = false;
+export const PARTY_JUMP_START_ENABLED: boolean = false;

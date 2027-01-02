@@ -9,6 +9,8 @@ export interface PartyCall {
   small?: string;
   /** Its colour is this seat's. */
   seat?: number;
+  /** The end of the match: who won it, said at the foot of the picture with their marks. */
+  win?: readonly number[];
 }
 export interface PartyTv<S extends PartyState = PartyState> {
   call(s: S, name: (seat: number) => string): PartyCall | null;
@@ -18,7 +20,11 @@ export interface PartyTv<S extends PartyState = PartyState> {
 export const PARTY_TV: Readonly<Record<PartyType, () => Promise<{ tv: PartyTv }>>> = {
   offbalance: () => import("./tv/offBalance") as unknown as Promise<{ tv: PartyTv }>,
   ringout: () => import("./tv/ringOut") as unknown as Promise<{ tv: PartyTv }>,
+  storm: () => import("./tv/storm") as unknown as Promise<{ tv: PartyTv }>,
+  jumpstart: () => import("./tv/jumpStart") as unknown as Promise<{ tv: PartyTv }>,
 };
+/** The last line of every game: "Ada wins". */
+export const winCall = (seats: readonly number[], name: (seat: number) => string): PartyCall => ({ big: `${namesOf(seats, name)} ${seats.length === 1 ? "wins" : "win"}`, win: seats, ...(seats.length === 1 ? { seat: seats[0]! } : {}) });
 /** "Ada", "Ada and Ben", "Ada, Ben and Cy", "5 players". */
 export const namesOf = (seats: readonly number[], name: (seat: number) => string): string =>
   seats.length > 3 ? `${seats.length} players` : seats.map(name).reduce((a, b, i) => (i === 0 ? b : `${a}${i === seats.length - 1 ? " and " : ", "}${b}`), "");
