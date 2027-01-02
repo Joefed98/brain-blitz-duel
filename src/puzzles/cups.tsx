@@ -497,6 +497,7 @@ function CupsReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
       />
       <RevealPanel title={cupsHeatOf(puzzle) ? "Each heat" : "Each shuffle"} testId="cups">
         <RevealPips testId="cups" label={cupsHeatOf(puzzle) ? "Your picks, heat by heat" : "Your picks, shuffle by shuffle"} pips={pips} groups={4} />
+        <RevealCaption>{puzzle.rounds.length} rounds · {cupsHeatOf(puzzle) ? "same heats for everyone" : "same shuffles for everyone"}</RevealCaption>
       </RevealPanel>
       {hardest === null ? null : <CupsSlowReplay puzzle={puzzle} index={hardest} pick={f.picks[hardest]!.pick} />}
     </>
