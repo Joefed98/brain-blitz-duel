@@ -226,8 +226,9 @@ export async function lockRoom(roomId: string, locked: boolean): Promise<void> {
   if (!result.ok) throw new DuelError(result.message);
 }
 
-export async function leaveRoom(roomId: string): Promise<void> {
-  await leaveRoomFn({ data: { roomId } });
+/** `playOn`: leaving in the middle of a round, which never ends the game for the others, whoever leaves. */
+export async function leaveRoom(roomId: string, playOn = false): Promise<void> {
+  await leaveRoomFn({ data: { roomId, ...(playOn ? { playOn } : {}) } });
 }
 
 export async function advancePhase(roomId: string, hostNext = false): Promise<void> {

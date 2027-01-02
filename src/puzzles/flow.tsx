@@ -110,7 +110,7 @@ export function FlowBoard({
   const total = cols * rows;
   // Levels (16 Nov 2026): Expert's 9 × 12 board is taller than wide; every square board keeps its class as before.
   const square = rows === cols;
-  const pointer = useGridPointer({ cols, rows, onCell, onRelease });
+  const pointer = useGridPointer({ cols, rows, onCell, onRelease, through: true });
   const metrics = useGridMetrics(pointer.ref, cols, rows);
 
   // The old look (Joe's pick of 20 Nov 2026, earlier E1.3): each filled square takes a soft tint of its line's colour.

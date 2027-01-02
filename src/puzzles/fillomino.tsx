@@ -208,6 +208,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const pointer = useGridPointer({
     cols: size,
     rows: size,
+    through: true,
     onCell: active
       ? (cell) => {
           const s = stroke.current;

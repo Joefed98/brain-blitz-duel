@@ -55,7 +55,10 @@ export function replaySpare(panel: Element): number {
   const free = spacers > 0 ? empty : footer.getBoundingClientRect().top - bottom - gap;
   const page = doc.scrollingElement;
   const overflow = page ? Math.max(0, page.scrollHeight - view.innerHeight) : 0;
-  return bottom > 0 ? free - overflow : 0;
+  // What its slot already holds for it (RoundHighlight's ReplaySlot) is its own to grow into.
+  const slot = panel.closest("[data-replay-slot]");
+  const held = slot ? Math.max(0, slot.getBoundingClientRect().height - panel.getBoundingClientRect().height) : 0;
+  return bottom > 0 ? free - overflow + held : 0;
 }
 
 /** Where the instant replay is: the winner's run at 1×, the deciding move at ½×, then their stored score. */

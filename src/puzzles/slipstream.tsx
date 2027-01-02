@@ -50,6 +50,10 @@ function SlipstreamIntroExample() {
 /** A swipe: this many world px within SLIPSTREAM_SWIPE_TICKS, mostly along one axis. */
 export const SLIPSTREAM_SWIPE_PX = 40;
 export const SLIPSTREAM_SWIPE_TICKS = 12;
+/** A finger already this far from where it landed is sliding, not holding: it swipes however slowly, and never sprints. */
+export const SLIPSTREAM_SLIDE_PX = 12;
+/** A slide that stops short of a swipe for this long was a thumb settling: it holds after all. */
+export const SLIPSTREAM_SETTLE_TICKS = 18;
 /** A press in the lower half held this many ticks without a swipe starts the sprint (Sprint A, Joe's pick). */
 export const SLIPSTREAM_HOLD_TICKS = 5;
 /** Where the lower half starts (world px). */
@@ -79,8 +83,8 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   );
   const started = useRef(false);
   const tickNow = useRef(0);
-  /** The finger: its recent points (world px, tick), whether it is a hold in the lower half, and whether it swiped. */
-  const finger = useRef<{ trail: { x: number; y: number; t: number }[]; since: number; low: boolean; swiped: boolean } | null>(null);
+  /** The fingers down: each one's recent points (world px, tick), whether it is a hold in the lower half, and whether it swiped. */
+  const fingers = useRef(new Map<number, { trail: { x: number; y: number; t: number }[]; since: number; low: boolean; swiped: boolean; held: boolean; slide: number }>());
   const keys = useRef(new Set<string>());
   /** Swipes asked for (kind 11 directions), sent one a tick before the ride input. */
   const swipes = useRef<number[]>([]);
@@ -92,23 +96,30 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   /** Sprinting now: a held key, or a press in the lower half held long enough without a swipe. */
   const sprinting = (): number => {
     if (keys.current.has(" ") || keys.current.has("ArrowUp")) return 1;
-    const f = finger.current;
-    return f && f.low && !f.swiped && tickNow.current - f.since >= SLIPSTREAM_HOLD_TICKS ? 1 : 0;
+    for (const f of fingers.current.values()) {
+      if (!f.low || f.swiped || tickNow.current - f.since < SLIPSTREAM_HOLD_TICKS) continue;
+      if (!f.held && f.slide > 0 && tickNow.current - f.slide < SLIPSTREAM_SETTLE_TICKS) continue;
+      f.held = true;
+    }
+    return [...fingers.current.values()].some((f) => f.held && !f.swiped) ? 1 : 0;
   };
 
-  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number, finger: number): PointerPayload | null => {
     started.current = true;
     const t = tickNow.current;
     if (kind === "down") {
-      finger.current = { trail: [{ x, y, t }], since: t, low: y >= SLIPSTREAM_HOLD_TOP, swiped: false };
+      fingers.current.set(finger, { trail: [{ x, y, t }], since: t, low: y >= SLIPSTREAM_HOLD_TOP, swiped: false, held: false, slide: 0 });
       // The stage follows a finger only when its press reports something; null here lost every swipe and lift. This one is
       // never recorded: tickInput's own reading replaces it on the same tick.
       return { k: SS_INPUT_RIDE, a: 0, b: 0, c: 0 };
     }
-    const f = finger.current;
+    const f = fingers.current.get(finger);
     if (!f) return null;
     f.trail.push({ x, y, t });
-    while (f.trail.length > 1 && t - f.trail[0]!.t > SLIPSTREAM_SWIPE_TICKS) f.trail.shift();
+    // Once it holds (a sprint), only a quick swipe counts, as ever; until then the whole slide does, however slow (2 Jan 2027:
+    // a 70 px slide over a third of a second sprinted instead of changing lane).
+    if (!f.held && f.slide === 0 && Math.hypot(x - f.trail[0]!.x, y - f.trail[0]!.y) >= SLIPSTREAM_SLIDE_PX) f.slide = Math.max(1, t);
+    while ((f.held || f.slide === 0) && f.trail.length > 1 && t - f.trail[0]!.t > SLIPSTREAM_SWIPE_TICKS) f.trail.shift();
     const first = f.trail[0]!;
     const dx = x - first.x;
     const dy = y - first.y;
@@ -120,7 +131,7 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       const a = ax > ay ? (dx > 0 ? SS_SWIPE_RIGHT : SS_SWIPE_LEFT) : dy < 0 ? SS_SWIPE_UP : SS_SWIPE_DOWN;
       swipe(a);
     }
-    if (kind === "up") finger.current = null;
+    if (kind === "up") fingers.current.delete(finger);
     return null;
   };
 
@@ -153,7 +164,9 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       checkpoint={slipstreamCheckpoint}
       interval={SS_CHECKPOINT_INTERVAL}
       encodeRun={encodeSlipstreamRun}
-      pointer={(kind, x, y) => pointer(kind, x, y)}
+      // One thumb can hold the sprint while the other swipes, as a held key can.
+      fingers="each"
+      pointer={(kind, x, y, _at, finger) => pointer(kind, x, y, finger)}
       tickInput={tickInput}
       view3d="slipstream"
       view3dFill={day}
