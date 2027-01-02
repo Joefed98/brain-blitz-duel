@@ -1278,7 +1278,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("bintoss"),
     },
     bullseye: {
-      // Flightpath (bullRev 12, 30 Dec 2026, "Sports feel"; docs/arcade-standard/bullseye.md "bullRev 12").
+      // Flightpath (bullRev 13, 2 Jan 2027, the difficulty pass, on bullRev 12's sight; docs/arcade-standard/bullseye.md "bullRev 13").
       goal: "Put the dot on the gold.",
       how: [
         { action: "Press and drag", detail: "to aim." },
@@ -1291,7 +1291,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Rings 10 to 1", detail: "from the middle; the X is the small ring inside the 10 (an inner ten). An arrow off the face scores nothing.", helpOnly: true },
         { action: "Twelve arrows", detail: "in four sets of three, 60 seconds. An arrow already shot when time runs out still counts.", helpOnly: true },
         { action: "Same range", detail: "for everyone: the wind, the gusts and the moving target.", helpOnly: true },
-        { action: "Levels:", detail: "you stay steady for 3 seconds on Easy, 2.5 on Normal, 1.8 on Hard and 1.3 on Expert, and wobble more on the harder ones. Easy has no wind and a still target. Normal adds wind on set 2, gusts on set 3 and a sliding target on set 4. Hard has a new wind every arrow, a sliding target on sets 2 and 4 and gusts on sets 3 and 4. Expert has gusts all through and a target that slides and bobs from set 2.", helpOnly: true },
+        { action: "Gold points", detail: "on Normal and Hard a 9 is worth 1 and a 10 is worth 2. Easy pays 1, 2 and 3 for an 8, a 9 and a 10. On Expert only a 10 pays.", helpOnly: true },
+        { action: "Levels:", detail: "each one starts calm and builds set by set. You stay steady for 3 seconds on Easy, 2.5 on Normal, 1.8 on Hard and 1.3 on Expert. Easy brings in a light wind on set 3 and a slow sliding target on set 4. Normal has wind from set 2, gusts from set 3 and a sliding target further back on set 4. Hard has a new wind every arrow, gusts from set 2 and a sliding target further back from set 3. Expert is the same with stronger wind, a shorter breath, the far range from set 2 and a target that bobs as well.", helpOnly: true },
       ],
       score: liveStdHelp("bullseye"),
     },

@@ -1,0 +1,17 @@
+# Exact
+
+Read each strip left to right as signed, before, after. The reference comes from the Exact sheet in the December signed pack.
+
+Both sizes keep the brass frame, green glass, six keys, four signs and two action buttons. In Easy the signed board is untouched, with 175 as the target and an empty expression. The seeded build has 61, two used keys and a subtotal of 67. In Expert the signed photo has 787, Par 5, two lit progress lamps and a multiplication. The deal here has 464, Par 4 and an active subtraction. The digits, active sign, progress and key order follow the deal. The live footer leaves slightly more room below Undo and Clear.
+
+The old used keys had the same silhouette and height as unused brass. The new blue steel caps settle 2 px into the keypad, with an inset top shadow and a short lower lip. Unused figures have a sharp engraved highlight. The current target lamp catches the glass light. The press and release use a short travel with reduced motion disabled. The finish keeps the original flying keys and follows the actual solution.
+
+
+## Slowed Chromium
+
+RequestAnimationFrame intervals while playing the same seeded deal at 4× CPU slowdown, including the driver actions and 1.5 s to settle. Each line gives the median, mean and 95th percentile in milliseconds. These runs include the app and test harness on a shared desktop worker.
+
+- [Easy 375 × 667](easy-375.webp) — 16.7 → 16.7, 37.8 → 27.2, 166.6 → 83.3
+- [Easy 390 × 844](easy-390.webp) — 16.7 → 16.7, 54.6 → 28.4, 150.0 → 100.0
+- [Expert 375 × 667](expert-375.webp) — 16.7 → 16.7, 43.1 → 28.3, 150.0 → 66.7
+- [Expert 390 × 844](expert-390.webp) — 50.0 → 16.7, 87.1 → 25.9, 283.4 → 66.7

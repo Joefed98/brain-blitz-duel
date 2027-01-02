@@ -3,7 +3,7 @@
  * on a deep teal room, an orange handle, and numbered blue pins. Drawing only: numlineRuler.tsx keeps the markers, the
  * encoding (a share of the line, bottom to top) and every hold.
  */
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
@@ -197,18 +197,7 @@ export function BallparkRuler({
       </div>
       {lost ? <div className="nbp-cool" style={{ transform: `translateY(${(-68 + 98 * Math.min(1, p / 0.92)).toFixed(1)}%)`, opacity: 1 - 0.6 * span(p, 0.55, 1) }} /> : null}
       <svg className="nl-layer nbp-svg" viewBox={`0 0 ${width} ${height}`} data-ruler="" style={{ left: 0, top: 0, width, height }} aria-hidden="true">
-        <defs>
-          <PinInks />
-          <radialGradient id="nbp-pin" cx="0.34" cy="0.22" r="0.88"><stop offset="0" stopColor="#6be4f0" /><stop offset="0.3" stopColor="#14a5bf" /><stop offset="0.62" stopColor="#076b89" /><stop offset="1" stopColor="#032c45" /></radialGradient>
-          <linearGradient id="nbp-badge-win" x1="0.35" y1="0" x2="0.5" y2="1"><stop offset="0" stopColor="#2bb4e6" /><stop offset="0.42" stopColor="#067aab" /><stop offset="0.8" stopColor="#044c72" /><stop offset="1" stopColor="#033452" /></linearGradient>
-          <radialGradient id="nbp-halo"><stop offset="0" stopColor="#ff9d1c" stopOpacity="0.75" /><stop offset="0.5" stopColor="#ffa52c" stopOpacity="0.55" /><stop offset="1" stopColor="#ffa52c" stopOpacity="0" /></radialGradient>
-          <linearGradient id="nbp-tail" gradientUnits="userSpaceOnUse" x1={badgeX - 16} y1="0" x2={cx - 40} y2="0"><stop offset="0" stopColor="#ffe36a" /><stop offset="1" stopColor="#ffe98a" stopOpacity="0.35" /></linearGradient>
-          <radialGradient id="nbp-ball" cx="0.36" cy="0.24" r="0.85"><stop offset="0" stopColor="#ffd08c" /><stop offset="0.3" stopColor="#ff9630" /><stop offset="0.62" stopColor="#fb6a0c" /><stop offset="1" stopColor="#c23a05" /></radialGradient>
-          <linearGradient id="nbp-ring-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff3b2" /><stop offset="0.5" stopColor="#c78e34" /><stop offset="1" stopColor="#ffe9a0" /></linearGradient>
-          <linearGradient id="nbp-handle" x1="0" y1="0" x2="0.28" y2="1"><stop offset="0" stopColor="#ffd08a" /><stop offset="0.16" stopColor="#ffb04e" /><stop offset="0.4" stopColor="#ff8c1e" /><stop offset="0.425" stopColor="#ff640a" /><stop offset="0.76" stopColor="#ff7a22" /><stop offset="0.85" stopColor="#ff9c3c" /><stop offset="1" stopColor="#ffa848" /></linearGradient>
-          <linearGradient id="nbp-lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0.86" stopColor="#d2600f" /><stop offset="1" stopColor="#7c2a05" /></linearGradient>
-          <radialGradient id="nbp-flare"><stop offset="0" stopColor="#fff3b0" stopOpacity="0.95" /><stop offset="0.4" stopColor="#ffe07a" stopOpacity="0.6" /><stop offset="1" stopColor="#ffcf4a" stopOpacity="0" /></radialGradient>
-        </defs>
+        <RulerPaints badgeX={badgeX} cx={cx} />
         {gold > 0 ? (
           <g>
             <path d={`M${left + 5} ${goldY}V${zero}M${right - 5} ${goldY}V${zero}`} stroke="#fffbe0" strokeWidth={2} />
@@ -305,6 +294,7 @@ export function BallparkRuler({
                 <path d={`M-20 -0.4H${right}`} stroke="#ffa044" strokeWidth={2.4} />
                 <circle cx={cx} cy={2} r={19.4} fill="#0a2236" opacity={0.3} />
                 <circle cx={cx} cy={0.2} r={17.9} fill="url(#nbp-ball)" stroke="url(#nbp-ring)" strokeWidth={2.4} />
+                <path d={`M${cx - 12} -5q2 -7 10 -8`} fill="none" stroke="#fff3b2" strokeWidth={2} strokeLinecap="round" opacity={0.82} />
                 {held ? null : <Handle x={Math.min(width - 14, right + 61) - layout.width * 0.43} w={layout.width * 0.43} />}
               </g>
             ) : null}
@@ -316,10 +306,28 @@ export function BallparkRuler({
   );
 }
 
+// Moving the thumb never changes the steel, enamel or pin paints.
+const RulerPaints = memo(function RulerPaints({ badgeX, cx }: { badgeX: number; cx: number }) {
+  return (
+    <defs>
+      <PinInks />
+      <radialGradient id="nbp-pin" cx="0.34" cy="0.22" r="0.88"><stop offset="0" stopColor="#6be4f0" /><stop offset="0.3" stopColor="#14a5bf" /><stop offset="0.62" stopColor="#076b89" /><stop offset="1" stopColor="#032c45" /></radialGradient>
+      <linearGradient id="nbp-badge-win" x1="0.35" y1="0" x2="0.5" y2="1"><stop offset="0" stopColor="#2bb4e6" /><stop offset="0.42" stopColor="#067aab" /><stop offset="0.8" stopColor="#044c72" /><stop offset="1" stopColor="#033452" /></linearGradient>
+      <radialGradient id="nbp-halo"><stop offset="0" stopColor="#ff9d1c" stopOpacity="0.75" /><stop offset="0.5" stopColor="#ffa52c" stopOpacity="0.55" /><stop offset="1" stopColor="#ffa52c" stopOpacity="0" /></radialGradient>
+      <linearGradient id="nbp-tail" gradientUnits="userSpaceOnUse" x1={badgeX - 16} y1="0" x2={cx - 40} y2="0"><stop offset="0" stopColor="#ffe36a" /><stop offset="1" stopColor="#ffe98a" stopOpacity="0.35" /></linearGradient>
+      <radialGradient id="nbp-ball" cx="0.36" cy="0.24" r="0.85"><stop offset="0" stopColor="#ffd08c" /><stop offset="0.3" stopColor="#ff9630" /><stop offset="0.62" stopColor="#fb6a0c" /><stop offset="1" stopColor="#c23a05" /></radialGradient>
+      <linearGradient id="nbp-ring-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff3b2" /><stop offset="0.5" stopColor="#c78e34" /><stop offset="1" stopColor="#ffe9a0" /></linearGradient>
+      <linearGradient id="nbp-handle" x1="0" y1="0" x2="0.28" y2="1"><stop offset="0" stopColor="#ffd08a" /><stop offset="0.16" stopColor="#ffb04e" /><stop offset="0.4" stopColor="#ff8c1e" /><stop offset="0.425" stopColor="#ff640a" /><stop offset="0.76" stopColor="#ff7a22" /><stop offset="0.85" stopColor="#ff9c3c" /><stop offset="1" stopColor="#ffa848" /></linearGradient>
+      <linearGradient id="nbp-lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0.86" stopColor="#d2600f" /><stop offset="1" stopColor="#7c2a05" /></linearGradient>
+      <radialGradient id="nbp-flare"><stop offset="0" stopColor="#fff3b0" stopOpacity="0.95" /><stop offset="0.4" stopColor="#ffe07a" stopOpacity="0.6" /><stop offset="1" stopColor="#ffcf4a" stopOpacity="0" /></radialGradient>
+    </defs>
+  );
+});
+
 function Handle({ x, w }: { x: number; w: number }) {
   return (
     <g>
-      <rect className="nbp-soft" x={x} y={-19} width={w} height={48} rx={9} fill="#02101c" opacity={0.6} />
+      <rect x={x} y={-20} width={w} height={48} rx={9} fill="#02101c" opacity={0.38} />
       <rect x={x} y={-24} width={w} height={49.5} rx={9} fill="url(#nbp-lip)" />
       <rect x={x + 0.5} y={-24} width={w - 1} height={45.5} rx={9} fill="url(#nbp-handle)" stroke="#ffe2b0" strokeWidth={1} strokeOpacity={0.75} />
       <path d={`M${x + w / 2 - 12.5} -3.2h25M${x + w / 2 - 12.5} 2.8h25M${x + w / 2 - 12.5} 8.8h25`} stroke="#ffb566" strokeOpacity={0.8} strokeWidth={1.6} strokeLinecap="round" />

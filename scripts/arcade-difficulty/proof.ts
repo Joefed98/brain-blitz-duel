@@ -16,6 +16,8 @@ export interface Proof {
   win: (level: Level, n: number) => { puzzle: PuzzleData; raw: string };
   /** The seed (or other identity) of the n-th deal as rooms deal it, to prove that the proved list is the dealt one. */
   holds: (level: Level, puzzle: any) => boolean;
+  /** The sim's settings off Normal, where gameLevels.ts keeps a copy of them (compared exactly). */
+  levels?: Readonly<Record<Level, unknown>>;
 }
 
 /** The puzzle a room holds at a level, with another seed of the same list. */
