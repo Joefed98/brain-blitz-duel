@@ -161,15 +161,9 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 
 export const Route = createFileRoute("/practice")({
   ssr: false,
-  // Start the requested game's assets while the router fetches Practice. Only load() below
-  // may ask for a deal. A cancelled navigation or a preload cannot start or spend one.
-  beforeLoad: ({ search }) => {
-    const game = search.game;
-    if (typeof window === "undefined" || !isPlayable(game)) return;
-    void import("@/lib/duel/gameLoader").then((m) => m.loadGameDef(game)).catch(() => undefined);
-    void import("@/components/practice/practiceRound").then((m) => m.loadPracticeRound()).catch(() => undefined);
-    if (game === "wordfall") void import("@/lib/duel/gamePreload").then((m) => m.preloadGameData(game)).catch(() => undefined);
-  },
+  // Fetch a deep link's game only from the mounted screen's loadTwice.
+  // A network cut after the first game request must leave Practice itself
+  // (including its retry action) available. Tile taps already have it.
   // ?game=<type>: open that game's round at once (the Play tab's Warm up tiles).
   validateSearch: (search: Record<string, unknown>): { game?: string; q?: string; page?: string; quick?: string; first?: string } => ({
     // ?first=1: the first-time welcome's choice (lib/firstOpen.ts); on a device that isn't owed it, Home.
