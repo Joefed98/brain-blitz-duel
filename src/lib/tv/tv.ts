@@ -176,6 +176,8 @@ export interface TvShowPart {
   games?: number;
   /** What the evening's end was, once the winner is known: one of the commentary's own moments (sound/commentaryLines.ts). */
   story?: import("@/lib/sound/commentaryLines").CommentaryMoment | null;
+  /** In a round being played that the TV may show pictures of: what each is held back by (live/show/pictured.ts), and the deal every phone holds. */
+  pics?: { by: import("@/lib/live/show/pictured").PictureKind; deal: import("@/lib/duel/types").PuzzleData };
 }
 
 export type TvAnswer = TvView | { ok: false; reason: "code" | "ended" | "busy" };

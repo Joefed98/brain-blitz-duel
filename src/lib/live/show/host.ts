@@ -8,7 +8,8 @@
  */
 import { openToken } from "../crowd/protocol";
 import type { TV_DUE_FOLLOW_MS, TV_DUE_POLL_MS } from "@/lib/tv/tv";
-import type { SHOW_ENDED, SHOW_FAR_MAX, SHOW_PING, SHOW_PONG, SHOW_REFUSED, SHOW_REPLACED, SHOW_SILENT_MS, ShowAnswer, ShowClientMessage, ShowMoment, ShowRace, ShowServerMessage } from "./protocol";
+import { HeldRuns } from "./heldRuns";
+import type { SHOW_ENDED, SHOW_FAR_MAX, SHOW_PIECE_CHARS, SHOW_PING, SHOW_PONG, SHOW_REFUSED, SHOW_REPLACED, SHOW_SILENT_MS, ShowAnswer, ShowClientMessage, ShowMoment, ShowRace, ShowServerMessage } from "./protocol";
 
 /**
  * The screens' own values (protocol.ts), said again so that the Worker takes nothing from the app's side. Their types are the
@@ -19,6 +20,7 @@ export const PONG: typeof SHOW_PONG = "q";
 export const SILENT_MS: typeof SHOW_SILENT_MS = 25_000;
 const FAR_MAX: typeof SHOW_FAR_MAX = 1_000;
 export const REFUSED: typeof SHOW_REFUSED = 4401;
+const PIECE_CHARS: typeof SHOW_PIECE_CHARS = 3_600;
 export const ENDED: typeof SHOW_ENDED = 4410;
 export const REPLACED: typeof SHOW_REPLACED = 4000;
 
@@ -90,6 +92,11 @@ export async function verifyShowTicket(token: string, room: string, secret: stri
 
 const round = (r: unknown): { r?: number } => (whole(r, 0, 1_000) ? { r } : {});
 
+/** The longest run there is, in ticks and in inputs, with room to spare; and the furthest along any course. */
+const RUN_MOST = 50_000;
+const PLACE_MOST = 2 ** 40;
+const figures = (v: unknown, also: RegExp): v is string => typeof v === "string" && v.length <= PIECE_CHARS && also.test(v);
+
 /** A client's message, strictly. Null: not one. */
 export function readShowClient(raw: unknown): ShowClientMessage | null {
   if (typeof raw !== "string" || raw.length > 4_000) return null;
@@ -112,6 +119,11 @@ export function readShowClient(raw: unknown): ShowClientMessage | null {
       return { v: 1, m: "live", sc: b["sc"], ...(b["rk"] !== undefined ? { rk: b["rk"] as number } : {}), ...(b["mo"] ? { mo: b["mo"] as ShowMoment } : {}), ...round(b["r"]) };
     case "far":
       return whole(b["pr"], 0, FAR_MAX) ? { v: 1, m: "far", pr: b["pr"], ...round(b["r"]) } : null;
+    case "pic": {
+      const { r, n, tk, at, e, p } = b;
+      const good = whole(r, 0, 1_000) && whole(n, 0, RUN_MOST) && whole(tk, 0, RUN_MOST) && (at === undefined || whole(at, 0, PLACE_MOST)) && (e === undefined ? figures(p, /^[\d,]*$/) : p === undefined && figures(e, /^[\d:,-]*$/));
+      return good ? { v: 1, m: "pic", r, n, tk, ...(at === undefined ? {} : { at }), ...(e === undefined ? { p: p as string } : { e: e as string }) } : null;
+    }
     case "react":
       return typeof b["ok"] === "string" ? { v: 1, m: "react", ok: b["ok"] } : null;
     default:
@@ -134,6 +146,7 @@ export class ShowHost {
   private readonly scores = new Map<number, [number, number?]>();
   /** How far through the puzzle, by player: apart from the scores, since a round has one or the other. */
   private readonly far = new Map<number, number>();
+  private readonly runs = new HeldRuns();
   private liveAt = -Infinity;
   private raced: { gi: number | undefined; round: number; tick: number } | null = null;
   /** When the app last answered, and the code it is being asked about. */
@@ -249,9 +262,16 @@ export class ShowHost {
       return [];
     }
     if (!view || !player || !this.trusted().length || !this.seated(s)) return [];
-    if ((msg.m === "far" || msg.m === "live") && msg.r !== undefined && msg.r !== view.round) return [];
+    if ((msg.m === "far" || msg.m === "live" || msg.m === "pic") && msg.r !== undefined && msg.r !== view.round) return [];
     if (msg.m === "react") return this.react(msg.ok, s.slot, now);
     if (msg.m === "far") return this.progress(msg.pr, s.slot, now);
+    if (msg.m === "pic") {
+      // Only in a round the app says may be pictured, and from somebody still playing it.
+      if (!view.show?.pics || !this.lit(now) || view.phase !== "puzzle" || player.finished) return [];
+      const { v: _v, m: _m, r: _r, ...piece } = msg;
+      this.runs.take(s.slot, piece);
+      return this.pictures(now);
+    }
     // On one field the match itself says how it stands (`race`), so what a phone says of its own score isn't needed.
     if (msg.m !== "live" || !this.lit(now) || this.last!.crowd !== null || !view.live || player.finished || msg.sc > view.live.scoreMax) return [];
     this.scores.set(s.slot, msg.rk === undefined ? [msg.sc] : [msg.sc, Math.min(msg.rk, view.live.scoreMax)]);
@@ -284,6 +304,14 @@ export class ShowHost {
     if (!this.lit(now)) return [];
     this.liveAt = now;
     return [...(scores.length ? this.toTvs({ v: 1, m: "live", s: scores }) : []), ...(far.length ? this.toTvs({ v: 1, m: "far", s: far }) : [])];
+  }
+
+  /** What of the runs may be seen now. */
+  private pictures(now: number): ShowOut[] {
+    const view = this.view();
+    if (!view?.show?.pics || !this.lit(now) || view.phase !== "puzzle") return [];
+    const s = this.runs.released(view.show.pics.by, view.players.filter((p) => !p.finished));
+    return s.length ? this.toTvs({ v: 1, m: "pics", r: view.round, s }) : [];
   }
 
   /** The app has already checked the reaction: its code, the player's mute, whether they may react now. This checks the receipt. */
@@ -365,6 +393,7 @@ export class ShowHost {
       this.followed = false;
       this.scores.clear();
       this.far.clear();
+      this.runs.clear();
     }
     this.due = view.phaseDueAtMs === null ? null : now + view.phaseDueAtMs - view.serverNowMs;
     this.last = answer;
@@ -376,10 +405,13 @@ export class ShowHost {
     const out: ShowOut[] = body !== this.sent ? this.toTvs(msg) : came.map((s) => ({ to: s.id, msg }));
     this.sent = body;
     if (came.length) out.push({ to: "phones", msg: this.tvMessage() });
-    return out;
+    // The TV that came has the runs so far, a player at a time; and somebody who has finished holds nobody back any more.
+    if (came.length && view.show?.pics && this.lit(now)) for (const run of this.runs.gone(view.players.filter((p) => !p.finished))) out.push(...came.map((s): ShowOut => ({ to: s.id, msg: { v: 1, m: "pics", r: view.round, s: run } })));
+    return [...out, ...this.pictures(now)];
   }
 
   private forget(): void {
+    this.runs.clear();
     this.last = null;
     this.sent = "";
     this.doubted.clear();

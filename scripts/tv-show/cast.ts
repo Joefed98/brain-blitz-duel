@@ -3,15 +3,17 @@
  * database would hold them, turned into what the TV is sent by the server's own builder. For the compare sheets and
  * scripts/tv-show-screens-check.ts.
  */
-import { readFileSync } from "node:fs";
 import { SHOW_FAR_MAX } from "../../src/lib/live/show/protocol";
 import type { Crowd } from "../../src/lib/tv/show/model";
 import { buildTvView } from "../../src/lib/tv/tv.server";
 import type { TvView } from "../../src/lib/tv/tv";
 import { tvShowPart } from "../../src/lib/tv/show/facts.server";
 import { LOBBY_READY } from "../../src/lib/duel/roomFlow";
+import { nextPieces } from "../../src/lib/live/show/pieces";
+import type { ShowPiece } from "../../src/lib/live/show/protocol";
 import type { ScoringMode } from "../../src/lib/duel/scoringMode";
 import { puzzleFor } from "../arcade-viewport-lib";
+import { logAt, storedRun } from "./runs";
 
 export const ROOM = "d0000000-0000-4000-8000-0000000000a1";
 interface Seat {
@@ -60,7 +62,8 @@ export const seatOf = (id: string): Seat => ALL[id]!;
 export const slotOf = (players: number, id: string): number => castOf(players).indexOf(id) + 1;
 
 const TYPES = ["orbit", "freekick", "puckrush", "queens", "vertigo", "downhill"];
-const PUZZLES = TYPES.map((t) => puzzleFor(t));
+/** The round being played on the sheets is one there is a run of. */
+const PUZZLES = TYPES.map((t) => (t === "vertigo" ? storedRun(t).puzzle : puzzleFor(t)));
 const iso = (ms: number) => new Date(ms).toISOString();
 
 export interface Shot {
@@ -158,10 +161,24 @@ export function climbOf(players: number): [number, number][][] {
   return steps;
 }
 
+/** What the server lets go of everybody's run up to `tick`, a few ticks apart; `from`: what it has let go already. */
+export function picsOf(players: number, tick: number, from: Map<number, number>): [number, Omit<ShowPiece, "at">][] {
+  const run = storedRun("vertigo");
+  return castOf(players).flatMap((_, i) => {
+    const out: [number, Omit<ShowPiece, "at">][] = [];
+    const log = logAt(run, Math.max(0, tick - i * 47));
+    for (let n = from.get(i + 1) ?? 0; ; ) {
+      const { pieces, next } = nextPieces(log, n, null);
+      out.push(...pieces.map((p): [number, ShowPiece] => [i + 1, p]));
+      from.set(i + 1, next);
+      if (next >= log.events.length) return out;
+      n = next;
+    }
+  });
+}
+
 /** A stored run of the round's game for the board's replay, under the winner's name. */
 export function replayOf(players: number, type = "vertigo", round = 5): unknown {
-  const runs = (JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: { type: string; puzzle: unknown; answer: string; score: number | string }[] }).runs.filter((r) => r.type === type);
-  const run = runs.sort((a, b) => Number(b.score) - Number(a.score))[0];
-  if (!run) throw new Error(`no stored run of ${type}`);
+  const run = storedRun(type);
   return { round, puzzle: run.puzzle, winner: { slot: slotOf(players, "ali"), name: "Ali", score: 181, isCorrect: true, answer: run.answer, extra: null, reactionAvgMs: null, msRemaining: 0, look: null }, runnerUp: 163, answered: players };
 }

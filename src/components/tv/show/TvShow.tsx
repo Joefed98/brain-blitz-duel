@@ -23,15 +23,18 @@ import { INTRO_SHORT, PUZZLE_INSTRUCTIONS } from "@/lib/duel/instructions";
 import { resolvePlayerLooks } from "@/lib/duel/playerLook";
 import { REVEAL_CATEGORY_COLOURS } from "@/lib/duel/revealPalette";
 import { pickLabel } from "@/lib/duel/roomSettings";
-import type { PuzzleType } from "@/lib/duel/types";
+import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
+import { arcadeReducedLevel, onArcadeReducedChange } from "@/lib/fx/lowEnd";
 import { roundMomentSpec, type MomentSpec } from "@/lib/fx/roomMoments";
 import { SHOW_LINEUP_SPEC } from "@/lib/fx/showTimings";
 import { useRoomMomentCues } from "@/lib/fx/useRoomMoments";
 import { EMPTY_FEED, onShowFeed, readShowFeed } from "@/lib/live/show/tvFeed";
+import { readPics } from "@/lib/live/show/picsFeed";
 import type { ReplayRound } from "@/lib/replay/replay.server";
 import { boardOf, contextOf, crowdOf, factOf, LAST_MS, LINEUP_SHOW, lockScores, nowOf, REPLAY_UPTO, stillLine, winnerPlan, type Beat, type Board, type Locked, type Now, type ShowView } from "@/lib/tv/show/model";
 import { WHITE } from "@/lib/tv/show/colours.data";
 import { CaptainLines, lineAsk, tabLines } from "@/lib/tv/show/captain";
+import { pictureBox, pictureCount, PictureDesk } from "@/lib/tv/show/pictures";
 import { cutFact, RoundWatch } from "@/lib/tv/show/watch";
 import { mixHex } from "@/lib/tv/show/mix";
 import { TV_LOST_LINE, type TvCards } from "@/lib/tv/tv";
@@ -54,6 +57,8 @@ import "./show.css";
 
 const TvVersus = lazy(() => import("../versus/TvVersus"));
 const TvVersusResult = lazy(() => import("../versus/TvVersusResult"));
+const ShowPicture = lazy(() => import("./ShowPicture"));
+const ShowDemo = lazy(() => import("./ShowDemo"));
 const ShowReplay = lazy(() => import("./ShowReplay"));
 
 const HOST = APP_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -103,14 +108,35 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
   const left = now.beat === "live" && view.timeLimitMs !== null && view.phaseStartedAtMs !== null ? Math.max(0, view.timeLimitMs - (roomNow - view.phaseStartedAtMs)) : null;
   const replay = useRun(view, now.beat, loadReplay);
   const scene = SCENE[now.beat];
-  const board = scene === "stacks" ? boardOf(view, now, kept.current.scores, far, replay !== null, left, risks) : null;
   const versus = view.versus && ((now.beat === "live" && watchMatch) || (now.beat === "board" && loadReplay)) ? view.versus : null;
   const dark = now.beat === "held" || (view.show.dark && (now.beat === "live" || now.beat === "over"));
+  // The games being played, beside the stacks, where the room may be shown them (pictures.ts).
+  const [desk] = useState(() => new PictureDesk());
+  const slow = useSyncExternalStore(onArcadeReducedChange, arcadeReducedLevel, () => 0);
+  const [watch] = useState(() => new RoundWatch());
+  const deal = now.beat === "live" && !dark && !versus ? (view.show.pics?.deal ?? null) : null;
+  const [ready, setReady] = useState<ReadonlySet<number>>(() => new Set());
+  const [onReady] = useState(() => (slot: number, on: boolean) => setReady((was) => (was.has(slot) === on ? was : new Set(on ? [...was, slot] : [...was].filter((s) => s !== slot)))));
+  if (!deal) desk.clear();
+  const pictures = deal
+    ? desk.see(
+        {
+          playing: view.players.filter((p) => !p.finished).map((p) => p.slot),
+          players: view.players.length,
+          runs: readPics(view.round),
+          now: Date.now(),
+          totals: new Map(view.players.map((p) => [p.slot, (view.placings ? 0 : (view.standings.find((s) => s.slot === p.slot)?.total ?? 0)) + (kept.current.scores.get(p.slot) ?? 0)])),
+          climber: watch.looking,
+        },
+        slow > 1 ? 0 : pictureCount(view.players.length, slow > 0),
+        ready,
+      )
+    : null;
+  const board = scene === "stacks" ? boardOf(view, now, kept.current.scores, far, replay !== null, left, risks, pictures?.places ?? 0) : null;
   const last = now.beat === "live" && !dark && left !== null && left <= LAST_MS;
   const plan = winnerPlan(view);
   const gold = now.beat === "final" || (now.beat === "winner" && now.since >= plan.winnerName);
   // What this screen notices while the round is played, and what the Captain has to say about it.
-  const [watch] = useState(() => new RoundWatch());
   const watched = board && now.beat === "live" && !dark && !versus && kept.current.scores.size > 0;
   const cut = watched
     ? watch.see({
@@ -120,8 +146,12 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
         left,
         totals: new Map(board.columns.map((c) => [c.slot, c.base + (c.gain ?? 0)])),
         best: Math.max(0, ...kept.current.scores.values()),
+        making: (slot) => pictures !== null && !ready.has(slot) && (pictures.shown.includes(slot) || pictures.coming.includes(slot)),
       })
     : null;
+  // A close look has its player's game if it was there when the look began: the chart is drawn to fit, and doesn't move after.
+  const close = useRef({ at: 0, game: false });
+  if (cut && close.current.at !== cut.at) close.current = { at: cut.at, game: pictures !== null && ready.has(cut.slot) };
   const [captain] = useState(() => new CaptainLines(view.roomCode, tabLines(view.roomCode)));
   const line = captain.line(lineAsk(view, now, left, { moved: !!watched && watch.moved, leads: watched ? watch.leads : 0, climbed: !!watched && watch.climber !== null, cut: cut !== null }), now.beat, view.round, roomNow);
   const nameOf = (slot: number) => view.players.find((p) => p.slot === slot)?.name ?? "";
@@ -152,7 +182,10 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
             <div style={{ visibility: cut ? "hidden" : undefined }}>
               <Play {...own} board={board} left={left} last={last} dark={dark} replay={replay} roomNow={roomNow} />
             </div>
-            {cut ? <Brilliant key={cut.at} cut={cut} since={roomNow - cut.at} nameOf={nameOf} player={player} colourOf={colourOf} picture={null} /> : null}
+            {cut ? <Brilliant key={cut.at} cut={cut} since={roomNow - cut.at} nameOf={nameOf} player={player} colourOf={colourOf} picture={close.current.game} /> : null}
+            {deal && pictures ? (
+              <Pictures round={view.round} deal={deal} shown={pictures.shown} coming={pictures.coming} cut={cut ? (close.current.game ? cut.slot : -1) : null} onReady={onReady} players={view.players.length} last={last} nameOf={nameOf} colourOf={colourOf} />
+            ) : null}
           </>
         ) : null}
       </Swap>
@@ -474,6 +507,7 @@ function Title({ view, now }: Scene) {
   const goal = type ? (INTRO_SHORT[type]?.goal ?? PUZZLE_INSTRUCTIONS[type]?.goal ?? "").replace(/\.$/, "") : "";
   const last = view.round >= view.roundCount && view.roundCount > 1;
   const poster = type ? posterUrl(type) : null;
+  const still = poster ? <img src={poster} alt="" className="tvs-poster" /> : type ? <Plain><TvIntroStill type={type} /></Plain> : null;
   return (
     <section data-tv-moment={type ? "intro" : "title"} data-tv-category={category ?? undefined}>
       <Swap id={type ?? "category"}>
@@ -503,7 +537,11 @@ function Title({ view, now }: Scene) {
         </div>
         <div className="tvs-frame" style={at(900, 148, 968, 738, { boxShadow: `0 0 0 4px ${own ? mixHex(own, WHITE, 0.25) : colour}` })} data-skin-off="" aria-hidden="true">
           {type ? (
-            poster ? <img src={poster} alt="" className="tvs-poster" /> : <Plain><TvIntroStill type={type} /></Plain>
+            <ReplayBoundary key={type} fallback={still}>
+              <Suspense fallback={still}>
+                <ShowDemo type={type} width={968} height={738} still={still} />
+              </Suspense>
+            </ReplayBoundary>
           ) : (
             <Plain colour={colour}>
               <span style={{ marginRight: 380 }}>
@@ -523,6 +561,33 @@ const Plain = ({ children, colour }: { children: ReactNode; colour?: string }) =
     <span style={{ position: "relative" }}>{children}</span>
   </div>
 );
+
+/**
+ * Whoever the room is looking at, each with their name under it. A picture is one thing for as long as it is up, whichever place
+ * it stands in and while a close look at its player goes on; the next one plays along out of sight.
+ */
+function Pictures({ round, deal, shown, coming, cut, onReady, players, last, nameOf, colourOf }: { round: number; deal: PuzzleData; shown: number[]; coming: number[]; /** Who a close look is at; −1: at somebody without their game. */ cut: number | null; onReady: (slot: number, on: boolean) => void; players: number; last: boolean; nameOf: (slot: number) => string; colourOf: (slot: number) => number }) {
+  return [...shown, ...coming].map((slot) => {
+    const i = shown.indexOf(slot);
+    const close = cut === slot;
+    const on = cut === null ? i >= 0 : close;
+    const box = close ? { x: 52, y: 148, w: 440, h: 738 } : pictureBox(players, Math.max(0, i), last);
+    const strip = close ? 76 : 64;
+    const paint = paintOf(colourOf(slot));
+    return (
+      <div key={slot} className="tvs-frame tvs-picture" data-tv-picture={on ? slot : undefined} style={at(box.x, box.y, box.w, box.h, { boxShadow: `0 0 0 4px ${paint.hot}`, visibility: on ? undefined : "hidden" })} data-skin-off="">
+        <ReplayBoundary>
+          <Suspense fallback={null}>
+            <ShowPicture round={round} slot={slot} deal={deal} width={box.w} height={box.h - strip} label={`${nameOf(slot)}’s game`} onReady={onReady} />
+          </Suspense>
+        </ReplayBoundary>
+        <p className="tvs-run-name" style={{ position: "absolute", left: 0, bottom: 0, width: box.w, height: strip }}>
+          <Fit text={nameOf(slot)} width={box.w - 32} size={close ? 42 : 34} style={{ color: paint.ink }} />
+        </p>
+      </div>
+    );
+  });
+}
 
 /** The stacks, and what stands beside them: the last seconds, the round winner's run, the lights going out. */
 function Play({ view, now, player, colourOf, board, left, last, dark, replay, roomNow }: Scene & { board: Board; left: number | null; last: boolean; dark: boolean; replay: ReplayRound | "coming" | null; roomNow: number }) {

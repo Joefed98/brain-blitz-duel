@@ -12,6 +12,7 @@ import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/d
 import { duelMoment, podiumMoment } from "@/lib/sound/commentary";
 import type { CommentaryMoment } from "@/lib/sound/commentaryLines";
 import { lookingOnDark } from "@/lib/live/lastRound";
+import { pictureKind } from "@/lib/live/show/pictured";
 import { tvRoundScores } from "../tv.server";
 import type { TvShowPart, TvView } from "../tv";
 
@@ -22,6 +23,7 @@ export function tvShowPart(room: DuelRow, players: readonly DuelPlayerRow[], res
   const dark = playing && room.current_round >= 1 && lookingOnDark(room, room.current_round, room.round_count, match);
   const lanes = playing && !dark && pacedRoom(room) && room.current_round < room.round_count;
   const lead = view.phase === "standings" ? leadChange(room, [...players], [...results]) : null;
+  const pics = playing && view.phase === "puzzle" && !dark && !match ? pictureKind(puzzle) : null;
   const over = !view.finalHeld && (view.status === "finished" || view.phase === "winner_reveal");
   return {
     host: players.find((p) => p.user_id && p.user_id === room.host_user_id)?.display_name?.trim() || null,
@@ -37,6 +39,7 @@ export function tvShowPart(room: DuelRow, players: readonly DuelPlayerRow[], res
     ...(view.status === "waiting" ? { ready: players.filter((p) => lobbyReady(p) || (p.user_id && p.user_id === room.host_user_id)).map((p) => p.player_slot) } : {}),
     games: (room.tournament_history ?? []).length,
     ...(over ? { story: storyOf(view, results) } : {}),
+    ...(pics && puzzle ? { pics: { by: pics, deal: puzzle } } : {}),
     firstPoints: mode === "placings" ? (placingTable(players.length)[0] ?? 0) : null,
   };
 }

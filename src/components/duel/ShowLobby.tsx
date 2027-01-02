@@ -58,8 +58,8 @@ export const ReadyCount = ({ ready, of, waiting }: { ready: number; of: number; 
 
 export const ReadyMark = ({ ready, compact }: { ready: boolean; compact: boolean }) =>
   ready ? (
-    <span className="rl-tv-mark" data-ready="">
-      <Icon name="check" size={20} label="Ready" />
+    <span className="rl-tv-mark" data-ready="" data-compact={compact ? "" : undefined}>
+      <Icon name="check" size={compact ? 18 : 20} label="Ready" />
     </span>
   ) : compact ? null : (
     <span className="rl-tv-mark">Not yet</span>

@@ -1432,6 +1432,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   };
 
   // Results and standings: everyone's Continue; the server moves on once all are in.
+  // While the show is on the room's TV, only the host's. Not in a rated game, whose host is nobody in particular.
+  const hostMovesOn = showTv && !isHost && !ratedMatchId;
   const continueState: ContinueState = {
     continued: !!me && isContinuePhase(phase) && hasContinued(me, round, phase),
     continuedCount: isContinuePhase(phase)
@@ -1441,8 +1443,11 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     onContinue: () => {
       if (!duel || !isContinuePhase(phase)) return;
       unlockAudio();
-      void continueOn(duel.id, round, phase).then(() => state.refresh());
+      const on = continueOn(duel.id, round, phase);
+      // With the show on the TV everybody watches one screen: the host's tap is the room's (docs/live/tv-show.md).
+      void (showTv && isHost ? on.then(() => advancePhase(duel.id, true)) : on).then(() => state.refresh());
     },
+    hostOnly: hostMovesOn,
   };
 
   const handleDisband = async () => {
@@ -2401,7 +2406,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   }
 
   if (phase === "standings" && lead && leadEnds !== null && serverNow() < leadEnds && leadSkipped !== stateKey && phaseStart !== null)
-    return <LeadMoment key={stateKey} startedAt={phaseStart} lead={lead} short={lead.ms === LEAD_SHORT_MS} round={round} rounds={duel.round_count ?? TOTAL_ROUNDS} seats={seats} onSkip={() => setLeadSkipped(stateKey)} />;
+    return <LeadMoment key={stateKey} startedAt={phaseStart} lead={lead} short={lead.ms === LEAD_SHORT_MS} round={round} rounds={duel.round_count ?? TOTAL_ROUNDS} seats={seats} onSkip={() => void (hostMovesOn || setLeadSkipped(stateKey))} />;
   if (phase === "standings") {
     const autoSeconds = Math.max(0, Math.ceil((standingsPhaseMs(lead) + paceMs - (now - (phaseStart ?? now))) / 1000));
     // Above Continue: the round's winner (or those level on the top score) and the next round's game.

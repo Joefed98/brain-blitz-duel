@@ -8,6 +8,7 @@
  *  3. The stacks stand from one floor at one scale: each bar is as high as its points.
  *  4. Live points of the round before never show in the next; a room that counts places shows points alone until the standings.
  *  5. With movement turned off, each screen ends the same.
+ *     The games being played stand in their frames with a picture in each, clear of the stacks, the number and each other.
  *  6. Away, left, level and nobody scored: each has its picture.
  *
  *   bun scripts/tv-show-screens-check.ts
@@ -33,13 +34,15 @@ interface Seen {
   cut: string[];
   over: string[];
   bars: string[];
+  /** The live pictures that are up: who, where, whether anything lies over them, and whether the game is drawn. */
+  pics: { slot: number; x: number; y: number; w: number; h: number; /** What lies over it. */ clear: string; drawn: boolean }[];
 }
 /** What is on the screen, in the stage's own px. Only the picture that stands: not one that is fading out. */
 const look = (page: Page): Promise<Seen> =>
   page.evaluate(() => {
     const k = innerHeight / 1080;
     const box = (e: Element | Range) => e.getBoundingClientRect();
-    const seen: Seen = { beat: document.querySelector("[data-tv-beat]")?.getAttribute("data-tv-beat") ?? null, mark: !!document.querySelector(".tvs-mark .jz-wordmark-mark") && box(document.querySelector(".tvs-mark .jz-wordmark-mark")!).height / k > 30, small: [], off: [], cut: [], over: [], bars: [] };
+    const seen: Seen = { beat: document.querySelector("[data-tv-beat]")?.getAttribute("data-tv-beat") ?? null, mark: !!document.querySelector(".tvs-mark .jz-wordmark-mark") && box(document.querySelector(".tvs-mark .jz-wordmark-mark")!).height / k > 30, small: [], off: [], cut: [], over: [], bars: [], pics: [] };
     const words: { text: string; kind: string; r: DOMRect }[] = [];
     const walk = document.createTreeWalker(document.querySelector(".tvs")!, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
@@ -72,6 +75,23 @@ const look = (page: Page): Promise<Seen> =>
       const tall = (box(floor!).top - box(el.querySelector(".tvs-top")!).top) / k;
       if (Math.abs(tall - Number(el.dataset["tvUp"])) > 2) seen.bars.push(`${el.dataset["tvPlayer"]}: ${Math.round(tall)} for ${el.dataset["tvUp"]}`);
     }
+    const frames = [...document.querySelectorAll<HTMLElement>("[data-tv-picture]")].filter((e) => e.dataset["tvPicture"]);
+    for (const el of frames) {
+      const r = box(el);
+      const apart = (o: DOMRect) => o.right <= r.left || o.left >= r.right || o.bottom <= r.top || o.top >= r.bottom;
+      // A name's or a number's box is wider than what is written in it.
+      const ink = (e: Element): DOMRect => {
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        const r = e.textContent ? box(range) : box(e);
+        // The countdown's line goes on under its figure, which has nothing below the line it stands on.
+        return e.matches(".tvs-number") ? new DOMRect(r.x, r.y, r.width, r.height * 0.85) : r;
+      };
+      const near = [...document.querySelectorAll(".tvs-layer:not([data-tvs-leaving]) :is(.tvs-bar, .tvs-coin, .tvs-total, .tvs-name, .tvs-gain, .tvs-number, .tvs-place)"), ...frames.filter((f) => f !== el)].filter((e) => e.checkVisibility({ visibilityProperty: true }) && box(e).width && !apart(e.matches("[data-tv-picture]") ? box(e) : ink(e)));
+      const clear = near.map((e) => `${e.className} ${e.textContent}`).join("; ");
+      const drawn = [...el.querySelectorAll("canvas")].some((c) => Number(c.dataset["tick"] ?? 0) > 0);
+      seen.pics.push({ slot: Number(el.dataset["tvPicture"]), x: Math.round(r.left / k), y: Math.round(r.top / k), w: Math.round(r.width / k), h: Math.round(r.height / k), clear, drawn });
+    }
     return seen;
   });
 
@@ -93,14 +113,20 @@ const judge = (name: string, seen: Seen, beat: string): void => {
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-tv-show", buildId: "tv-show" });
 const browser = await chromium.launch({ executablePath: chromiumPath() });
 /** One television: the scenes of one size of room, one after another, as a game would bring them. */
-async function television(name: string, scenes: Scene[], opts: { width?: number; height?: number; names?: Shot["names"]; reduced?: boolean }): Promise<void> {
+async function television(name: string, scenes: Scene[], opts: { width?: number; height?: number; names?: Shot["names"]; reduced?: boolean; alone?: boolean }): Promise<void> {
   const first = scenes[0]!;
   const with_ = (shot: Shot): Shot => ({ ...shot, ...(opts.names ? { names: opts.names } : {}) });
   const tv = await openTv(browser, server.origin, shotView(with_(first.shot)), { ...opts, cards: cardsOf(first.shot.players), replay: replayOf(first.shot.players) });
   await tv.page.waitForSelector("[data-tv-beat]", { timeout: 30_000 });
   for (const scene of scenes) {
     await put(tv, scene, with_(scene.shot));
-    judge(`${name}, ${scene.title}`, await look(tv.page), scene.beat);
+    const seen = await look(tv.page);
+    judge(`${name}, ${scene.title}`, seen, scene.beat);
+    const wants = opts.reduced ? null : scene.beat !== "live" || !shotView(scene.shot).show?.pics ? 0 : scene.live === "climb" ? 1 : scene.shot.players > 8 ? 1 : 2;
+    // A close look doesn't wait for ever for its player's game (watch.ts): on a machine that is drawing four TVs at once it may
+    // go without. Alone, it has it.
+    const may = scene.live === "climb" && !opts.alone ? [0, 1] : [wants];
+    if (wants !== null) check(may.includes(seen.pics.length) && seen.pics.every((p) => !p.clear && p.drawn), `${name}, ${scene.title}: ${wants} live picture${wants === 1 ? "" : "s"}, drawn and clear of everything (${JSON.stringify(seen.pics)})`);
   }
   check(!tv.errors.length, `${name}: nothing went wrong on the page (${tv.errors.join(" | ") || "ok"})`);
   await tv.close();
@@ -160,6 +186,7 @@ async function rules(): Promise<void> {
 try {
   // The first alone, so the page's code is built once; then side by side, few enough for a laptop to keep time.
   await television("2 players", of(2), {});
+  await television("8 players, by itself", of(8).filter((s) => s.live === "climb"), { alone: true });
   const jobs: (() => Promise<void>)[] = [
     () => television("16 players, the longest names", of(16), { names: longest }),
     () => television("8 players", of(8), {}),

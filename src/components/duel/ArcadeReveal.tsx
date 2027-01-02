@@ -37,6 +37,7 @@ import { ArcadeScoreChart } from "./ArcadeScoreChart";
 import { HeadToHead } from "@/components/results/HeadToHead";
 import { RaceLanes } from "@/components/results/RaceLanes";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
+import { useShowTv } from "@/lib/tv/show/useShowTv";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
 import { BreakdownPlay, RevealBreakdownRows } from "./RevealBreakdown";
@@ -415,7 +416,9 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const [view, setViewState] = useState("run");
   // A room of two with the pace between rounds meets head to head; one started before it keeps the snake.
   const faceOff = roomViewAt !== undefined && players.length === 2;
-  const autoRoom = !practice && players.length >= 2;
+  // While the show is on the room's TV, who's ahead is the TV's to say: the reveal stays on "Your run" (docs/live/tv-show.md).
+  const showTv = useShowTv() && !practice;
+  const autoRoom = !practice && players.length >= 2 && !showTv;
   // The lanes run in the first time "Room" shows, where they can be seen (not while hidden).
   const [roomSeen, setRoomSeen] = useState(false);
   const [roomArrived, setRoomArrived] = useState(false);
@@ -443,7 +446,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const bandArc = wide ? WIDE_ARC : fullArc;
   // Race lanes (stage 4 PR 4.8, Joe 4 Dec 2026): the dial keeps its full size at every room size; the lanes take the
   // space left and scroll inside their own box instead, so the arc never gives way for them.
-  const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM && !faceOff;
+  const fitArc = !practice && view === "room" && !showTv && !open && players.length < RACE_LANES_FROM && !faceOff;
   const [arcSize, setArcSize] = useState(bandArc);
   const frameRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -587,7 +590,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
     </div>
   );
   // No Room side for a run with nobody beside it (a Daily, a challenge's first player; journeys audit B25, 24 Dec 2026).
-  const views = !practice && players.length >= 2 ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
+  const views = autoRoom ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
   return (
     // The breakdown's bars fill once the score has landed (PR 4.2), or at once when no sequence plays.
     <BreakdownPlay.Provider value={!seq.plan || seq.landed}>

@@ -345,7 +345,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   // Who the player's Captain is (display only): named for this stage's draws and nothing else.
   const character = useCharacterRef(props.diagKey);
   // Stage 3 PR 8: the log a finished player follows (read only).
-  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current }));
+  useFollowLog(() => ({ tick: (state.current as { tick?: number }).tick ?? 0, events: events.current, state: state.current }));
   const checkpoints = useRef<C[]>([]);
   const wanted = useRef<PointerPayload | null>(null);
   const queue = useRef<PointerPayload[]>([]);

@@ -33,7 +33,7 @@ export const SCENES: Scene[] = [
     { id: `final${n}`, sheet: `key/final${n}`, title: `The dark final, ${n} players`, beat: "live", shot: { players: n, round: 6, leaves: 41_900, done: home(n) } },
     { id: `win${n}`, sheet: `key/win${n}`, title: `The winner, ${n} players`, beat: "winner", shot: { players: n, phase: "winner_reveal", round: 6, at: LATE } },
   ]),
-  ...([8, 16] as const).map((n): Scene => ({ id: `climb${n}`, sheet: n === 8 ? "frames/05-moment" : null, title: `Somebody brilliant, ${n} players`, beat: "live", live: "climb", shot: { players: n, leaves: 24_000 } })),
+  ...([8, 16] as const).map((n): Scene => ({ id: `climb${n}`, sheet: n === 8 ? "frames/05-moment" : null, title: `Somebody brilliant, ${n} players`, beat: "live", live: "climb", shot: { players: n, leaves: 30_000 } })),
   { id: "title", sheet: "frames/03-title", title: "The round title", beat: "intro", shot: { players: 8, phase: "intro", at: LATE } },
   { id: "category", sheet: null, title: "The round’s category", beat: "title", shot: { players: 8, phase: "round_title", at: 2_500 } },
   { id: "over8", sheet: null, title: "The answers, on the phones", beat: "over", live: "late", shot: { players: 8, phase: "reveal", at: 3_000 } },

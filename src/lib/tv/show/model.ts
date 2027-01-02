@@ -225,7 +225,7 @@ export interface Board {
 }
 
 /** The stacks, in every beat that has them. */
-export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<Record<number, number>>, replay: boolean, left: number | null, risks: Readonly<Record<number, number>> = {}): Board {
+export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<Record<number, number>>, replay: boolean, left: number | null, risks: Readonly<Record<number, number>> = {}, /** How many live pictures stand beside the stacks. */ pictures = 0): Board {
   const { show } = view;
   const { before, now: after } = tablesOf(view);
   const n = view.players.length;
@@ -295,8 +295,10 @@ export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<
     if (alone && col.gain !== null) return { ...col, base: col.gain, gain: null, total: col.gain };
     return { ...col, total: alone ? null : col.base + (col.gain ?? 0) };
   });
-  const where: Where = dark ? "dark" : last ? "last" : puzzle || (beat === "over" && !scored) ? "wide" : beat === "live" || beat === "over" ? "play" : beat === "board" && replay ? "replay" : "stage";
-  const place = placeFor(n, where);
+  const where: Where = dark ? "dark" : last || (beat === "live" && pictures > 0 && !puzzle) ? "last" : puzzle || (beat === "over" && !scored) ? "wide" : beat === "live" || beat === "over" ? "play" : beat === "board" && replay ? "replay" : "stage";
+  const fits = placeFor(n, where);
+  // One picture where there is room for two: the stacks have the other's.
+  const place = where === "last" && !last && pictures === 1 && n <= 8 ? { ...fits, x1: n > 4 ? 1_490 : 1_432 } : fits;
   // The Captain's stage has the bigger badges only in the standings (signed).
   return { columns, place: where === "stage" && !standing ? { ...place, coin: SIZES[crowd].coin } : place, scale };
 }

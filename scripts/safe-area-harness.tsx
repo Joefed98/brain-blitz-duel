@@ -76,6 +76,11 @@ import { Route as RoomsRoute } from "@/routes/rooms";
 import { Route as OneGameRoute } from "@/routes/c.$code";
 import { AnswerReveal } from "@/components/duel/AnswerReveal";
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import { showTvSays } from "@/lib/live/show/phoneShow";
+
+// The show on the room's TV (2 Jan 2027, a harness addition; scripts/screens/tv-show-phones.ts): what the room's heartbeat would say.
+if ((window as unknown as { __harnessShowTv?: boolean }).__harnessShowTv) showTvSays(true);
+Object.assign(window, { __harnessTvSays: showTvSays });
 
 interface Verdict {
   isCorrect: boolean;

@@ -9,6 +9,7 @@
  *  2. Lobby to winner: each step is on the TV well before its next ask two seconds later would have brought it; every
  *     name is there whole; live points reach the stacks; a stack locks when its player finishes, and is marked.
  *  3. Nothing early: no answer, no stored score before the round has ended, nothing at all of a dark last round.
+ *     Of the runs themselves, for the live pictures, the TV has only what everybody still playing has passed; no phone has any.
  *  4. Every score on the board, the lanes, the standings and the winner's screen is the one stored in the database.
  *  5. A TV that loses its line and comes back, and one that joins in the middle, show what the first TV shows.
  *  6. The door is shut in the middle of a game: the TV goes back to the usual screens by itself.
@@ -30,6 +31,7 @@ import { SIM_SECRET } from "./live-field-sim";
 import { LocalWorker, sleep, until } from "./live-rooms-harness";
 import { startSafeAreaServer } from "./safe-area-server";
 import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
+import { logAt, storedRun } from "./tv-show/runs";
 import { tvShowSource, TV_SHOW_FILE } from "./tv-show/plugin";
 
 const check = checker("tv-show-room-check");
@@ -50,7 +52,8 @@ Bun.plugin({
 /** Names of every length the app allows, the longest 16 letters. */
 const NAMES = ["Jo", "Electromagnetic9", "Bartholomew_Smit", "Al", "CinnamonRocket88", "NorthernLights77", "Priya", "WWWWWWWWWWWWWWWW", "ElectricMarmot99", "Kit", "MountainRunner82", "Nkechi", "ThunderBadger_01", "Sam", "GrandmaWinsAgain", "Lu"];
 const TYPES = ["vertigo", "queens", "downhill"];
-const PUZZLES = TYPES.map((t) => puzzleFor(t));
+const FILM = storedRun("vertigo");
+const PUZZLES = TYPES.map((t) => (t === "vertigo" ? FILM.puzzle : puzzleFor(t)));
 /** Live and stored are apart on purpose: whatever the TV shows early would give itself away. */
 const liveOf = (slot: number, round: number) => 20 + ((slot * 37 + round * 11) % 90);
 const storedOf = (slot: number, round: number) => 101 + ((slot * 53 + round * 29) % 97);
@@ -160,7 +163,9 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     const fresh = async () => ({ __harnessTv: await seen(room.code), __harnessTvTicket: await tvShowTicket(client, room.code, Date.now(), SIM_SECRET) });
     await page.addInitScript((v) => void Object.assign(window, { __harness: { puzzles: {}, verdict: { isCorrect: true, score: 0 }, latencyMs: 0, submissions: [], verdictAt: null, search: { code: "ZK4P" } }, __DUELZ_SHOW_CHANNEL__: true, ...(v as object) }), (await fresh()) as never);
     await page.goto(`${origin}/safe-area.html?mode=tv`, { timeout: 180_000 });
-    await page.waitForSelector("[data-tv-beat]", { timeout: 60_000 });
+    await page.waitForSelector("[data-tv-beat]", { timeout: 60_000 }).catch((e: Error) => {
+      throw new Error(`the TV never came on: ${errors.join(" | ") || "nothing wrong on the page"}; ${e.message}`);
+    });
     return {
       page, errors, heard, lines,
       /** The line is cut, and what asking would bring is what it is now. */
@@ -210,7 +215,9 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     ok(await until(() => tv.heard.some((m) => m.includes('"m":"view"')), 10_000), "the TV's line is up, on the real channel");
     ok((await beat(room.id, host))["show"] === true, "now the heartbeat tells the phones to open theirs");
     const phones: PhoneShow[] = [];
-    const phone = (user: string) => phones.push(startPhoneShow((deps) => openBrowserLine(deps, urlOf), () => phoneShowTicket(client, room.id, user, Date.now(), SIM_SECRET), () => {}));
+    /** Every kind of thing a phone of this room has been told over the channel. */
+    const told = new Set<string>();
+    const phone = (user: string) => phones.push(startPhoneShow((deps) => openBrowserLine({ ...deps, onMessage: (msg) => (told.add(msg.m), deps.onMessage(msg)) }, urlOf), () => phoneShowTicket(client, room.id, user, Date.now(), SIM_SECRET), () => {}));
     people.forEach(phone);
     stops.push(() => phones.forEach((p) => p.stop()));
 
@@ -280,6 +287,30 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     };
     ok(await same((slot) => liveOf(slot, 1), points), "everybody's live points are on their stacks");
     times.push(`${who}: live points, on the TV after ${Date.now() - sent} ms`);
+
+    /* The games themselves: each phone says its run, and the TV has what everybody has passed. */
+    const runTo = (slot: number, tick: number) => phones[slot - 1]!.run(FILM.puzzle, { ...logAt(FILM, tick), state: { best: tick * 100 } });
+    const seenOf = () => tv.heard.filter((m) => m.includes('"m":"pics"')).flatMap((m) => (JSON.parse(m) as { s: [number, { tk: number }][] }).s);
+    slots.slice(0, -1).forEach((slot) => runTo(slot, 1_500));
+    await sleep(700);
+    ok(seenOf().length === 0, "one player has said nothing of their game: the TV is told nothing of anybody's");
+    runTo(n, 1_000);
+    ok(await until(() => seenOf().length > 0, 3_000), "they are as far as the first moments");
+    await sleep(200);
+    ok(seenOf().every(([slot, piece]) => slot === n && piece.tk <= 1_000), `and only what they have passed goes (${[...new Set(seenOf().map(([slot]) => slot))].join(", ")})`);
+    const frames = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-tv-picture]")].filter((e) => e.dataset["tvPicture"]).map((e) => ({ slot: Number(e.dataset["tvPicture"]), name: e.querySelector(".tvs-run-name")?.textContent ?? "", tick: Math.max(0, ...[...e.querySelectorAll("canvas")].map((c) => Number(c.dataset["tick"] ?? 0))) })));
+    let far = 1_500;
+    const asked = Date.now();
+    let up: Awaited<ReturnType<typeof frames>> = [];
+    for (const end = Date.now() + 15_000; Date.now() < end && up.length < (n > 8 ? 1 : 2); ) {
+      slots.forEach((slot) => runTo(slot, far));
+      far += 30;
+      await sleep(500);
+      up = await frames();
+    }
+    times.push(`${who}: the live pictures, up after ${Date.now() - asked} ms`);
+    ok(up.length === (n > 8 ? 1 : 2) && up.every((f) => f.tick > 0 && f.tick <= far && f.name === NAMES[f.slot - 1]), `the games being played are on the TV, each under its player's name (${JSON.stringify(up)})`);
+    ok([...told].every((m) => m === "tv"), `and no phone is told any of it (${[...told].join(", ")})`);
     finish(1, 1);
     phones[0]!.moved({ at: "in_progress:puzzle", r: 1, f: true, who: `c${n}` });
     await page.waitForFunction(() => !!document.querySelector('.tvs-stack[data-tv-player="1"][data-finished]'), undefined, { timeout: 5_000 }).catch(() => undefined);

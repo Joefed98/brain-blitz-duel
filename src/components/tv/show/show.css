@@ -87,7 +87,7 @@
   .tvs-frame { overflow: hidden; border-radius: 12px; background: var(--jz-show-panel); }
   .tvs-frame > img { display: block; width: 100%; height: 100%; object-fit: cover; }
   /* A poster's lower quarter is kept clear for the phone's own words: the picture is the part above it. */
-  .tvs-frame > .tvs-poster { width: 1030px; max-width: none; height: 1030px; margin-left: -31px; }
+  .tvs-frame .tvs-poster { width: 1030px; max-width: none; height: 1030px; margin-left: -31px; }
   .tvs-panel { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 40px; border-radius: 12px; background: var(--jz-show-panel); }
   .tvs-panel svg { border-radius: 10px; }
   .tvs-panel .tvs-room-code { font-size: 104px; font-weight: 900; line-height: 104px; letter-spacing: 0.04em; }
