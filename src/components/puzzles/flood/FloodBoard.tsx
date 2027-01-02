@@ -66,8 +66,8 @@ export const FloodArt = memo(function FloodArt({ grid, cols, w, h, owner, fresh,
         ))}
         <linearGradient id={`${uid}top`} className="fld-lit" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopOpacity="0.44" />
-          <stop offset="0.09" stopOpacity="0.82" />
-          <stop offset="0.24" stopOpacity="0.78" />
+          <stop offset="0.12" stopOpacity="0.93" />
+          <stop offset="0.21" stopOpacity="0.74" />
           <stop offset="0.3" stopOpacity="0.46" />
           <stop offset="1" stopOpacity="0" />
         </linearGradient>
@@ -82,7 +82,8 @@ export const FloodArt = memo(function FloodArt({ grid, cols, w, h, owner, fresh,
         </linearGradient>
         <linearGradient id={`${uid}foot`} className="fld-shade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopOpacity="0" />
-          <stop offset="1" stopOpacity="0.44" />
+          <stop offset="0.82" stopOpacity="0.52" />
+          <stop offset="1" stopOpacity="0.32" />
         </linearGradient>
         <linearGradient id={`${uid}stone`} className="fld-slate" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" />
