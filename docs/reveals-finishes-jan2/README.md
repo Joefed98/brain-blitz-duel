@@ -158,3 +158,7 @@ For the following sets the local harness can also resize a running board for its
 | [Return to Sender](sender/) | Start the ship response sooner and leave the domes visible on a partial defence. | Summarise ships sunk, returns and surviving domes beside the final defence. |
 | [Rally](rally/) | Bring the table lights forward on a win and slow the drain late in the round. | Show lives left against starting lives with finishes and gold returns. |
 | [Cue Ball](pool/) | Lift the winning ball sooner. Hold the ball in the jaws on a narrow miss. | Keep the foul count and remove the locally calculated penalty. |
+| [Puck Rush](puckrush/) | Stagger the rink lights earlier and hold the ice one goal short. | Show goals against shots and how many missed. |
+| [Vertigo](vertigo/) | Carry the roll through the gate sooner and delay the fade on the last section of road. | Give the percentage reached beside the course and fall marks. |
+| [Moon Climb](ricochet/) | Advance the summit beat and suspend the fall near the top. | Pair the height reached with the tower goal. |
+| [Fission](burst/) | Accelerate the victory pulse and hold the cannon in the last wave. | Compare waves cleared with all five. |

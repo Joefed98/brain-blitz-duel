@@ -171,7 +171,7 @@ const PLANS: Record<string, Plan> = {
     legend: { good: "wave cleared", gold: "golden atom", miss: "life lost" },
     legendFor: (s) => (s.fu ? { good: "wave cleared", gold: "fusion", miss: "life lost" } : null),
     stats: (s) => [
-      { label: "Waves cleared", value: `${num(s.cleared)}` },
+      { label: "Waves cleared", value: s.fu ? `${num(s.cleared)} / 5` : `${num(s.cleared)}` },
       { label: "Atoms popped", value: `${num(s.hits)}` },
       s.fu ? { label: "Fusions", value: `${num(s.fu.fusions)}` } : { label: "Golden atoms", value: `${bits(num(s.goldHit))}` },
     ],

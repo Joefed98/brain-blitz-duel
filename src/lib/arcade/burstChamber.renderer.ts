@@ -805,6 +805,10 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
   };
 
   const finishNeon = (pen: Pen, e: SignedEnd) => {
+    if (!e.still && (e.won || s.wave === FUSION_WAVES)) {
+      const lead = e.won ? 180 : -240;
+      e = { ...e, ms: e.ms + lead * Math.sin(Math.PI * e.k) };
+    }
     if (e.won) winNeon(pen, e, view);
     else if (e.cause === "impact") impactNeon(pen, e, view);
     else clockNeon(pen, e, view, kept !== null);

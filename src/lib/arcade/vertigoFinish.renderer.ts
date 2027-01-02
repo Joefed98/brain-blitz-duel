@@ -346,6 +346,9 @@ export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
 
 /** The finish at `p`; the boost cells keep their place over it. */
 export function drawVertigoFinish(ctx: Ctx, s: VgState, size: CanvasSize, end: RoundOutcome, p: number): void {
+  // The last section of road stays visible a little longer on a late fall.
+  const nearGate = end.result === "loss" && s.s >= vgLaid(s).course.gate * 0.9;
+  if (p > 0 && p < 1) p += (end.result === "win" ? 0.055 : nearGate ? -0.09 : 0) * Math.sin(Math.PI * p);
   if (end.result === "win") paintVertigoWin(ctx, s, size, p);
   else if (end.cause === "edge") paintVertigoEdge(ctx, s, size, p);
   else paintVertigoShut(ctx, s, size, p);

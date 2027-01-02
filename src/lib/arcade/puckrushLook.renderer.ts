@@ -8,6 +8,7 @@
  * mouth. A lamp lights for each goal, as many as the level asks for. The stick's black ring lights with its speed; a puck that
  * has come back into play glows. There are no words, numbers or aim guide. Older stamps keep puckrush.renderer.ts.
  */
+import { prTarget } from "./puckrush";
 import { cutSince } from "./demoFeed";
 import { puckrushSetback } from "@/lib/roundEnd/setbacks";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
@@ -664,7 +665,7 @@ function arc(ctx: Ctx, sc: PlScene, x: number, y: number, r: number, rgb: string
 const plWinPool = (t: number) => 0.36 * ramp(t, 160, 600) * (1 - 0.55 * ramp(t, 1500, 3000));
 /** The win's rings on the glass about the goal: three roll down to the player, one stays. */
 function plWinRings(t: number): { r: number; a: number; rgb: string; w: number }[] {
-  const out = [420, 900, 1380].flatMap((from) => {
+  const out = [320, 730, 1180].flatMap((from) => {
     const q = clamp01((t - from) / 1500);
     return q > 0 && q < 1 ? [{ r: 0.3 + 3.2 * q, a: Math.sin(q * Math.PI) ** 0.6 * 0.8, rgb: "150,236,255", w: 3 }] : [];
   });
@@ -732,7 +733,7 @@ function drawWin(ctx: Ctx, sc: PlScene, t: number, k: number, over = false): voi
 /** A loss: the hall's light goes, and one soft lamp stays on the puck where it stops. */
 function drawLoss(ctx: Ctx, sc: PlScene, s: PrState, fin: PlFinish, at: Pt, k: number): void {
   const t = fin.t;
-  const d = ramp(t, 80, 1100);
+  const d = ramp(t, 80, s.goals === prTarget(s) - 1 ? 1700 : 1100);
   const p = prAt(sc.cam, at.x, at.y);
   const g = ctx.createRadialGradient(p.x, p.y, 34 * k, p.x, p.y, 430 * k);
   g.addColorStop(0, `rgba(4,8,40,${0.06 * d})`);
