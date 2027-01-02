@@ -129,11 +129,11 @@ High Rise (skylineRev 16) and Grappler (swingRev 24) already keep an early tap: 
 | Practice with a challenge, sent and answered (a puzzle and an arcade game) | The last build (puzzle), the one before (arcade) | To the end |
 | Every page as a guest and as a member, light theme, phone on its side | The last build but one for the last two | Every page drawn; nothing cut off |
 | Second lap. A room of 3, four arcade rounds: the host leaves by the game's menu in round 2, the other two play on | Its first build | To the end. The host is out with nothing scored for that round; the others' totals as stored, the same on both phones |
-| Second lap. A room of 2, three arcade rounds, for the replays and the final board | Its last build | To the end. The scores held still through every replay; totals as stored |
+| Second lap. A room of 2, three arcade rounds, for the replays and the final board | Its second build | To the end. The scores held still through every replay; totals as stored |
 | Second lap. Two overlapping thumbs on Forage, Roundabout, Swapword, Nucleus, Interlock, Integer Pyramid, Loopline and Checkout; a fast stroke on Mosaic and Chroma Lines (`scripts/fault-hunt/thumbs.ts`) | Its first build | Every touch counted |
+| Second lap, again on the merge with the batch's latest. The room of 3 whose host leaves in round 2; two overlapping thumbs on Forage, Roundabout, Swapword and Nucleus | Its last build | To the end. 124 and 94 on both phones, as stored; the scores held still in both replay folds; every touch counted |
 
-“Build” in the rows not marked “Second lap” means the first lap's. One edit came after the second lap's last build: the two-player final board is laid out
-the same with no replay as with one, so a board won by forfeit was never played.
+“Build” in the rows not marked “Second lap” means the first lap's. A board won by forfeit, which is laid out the same way now, was never played.
 
 Two to sixteen players, but never more than three real browsers in a room: the others joined and answered through the same server functions. The pass
 showed “The pass is coming”, which is what it says to everyone. “Every kind of game” means every category and group, not every one of the games: the
@@ -141,7 +141,49 @@ rooms dealt 35 of them. Low battery mode was played as Battery saver, in one rou
 
 Things that look like faults and are the script's: a run its hands could not have made scored 0 by the server; a tournament result “under review”.
 
-## The checks run (this machine, 2 January)
+## The checks run for the second lap (this machine, 2 January)
+
+Passed, browser checks (those marked “part” in parts, as CI runs them): touch-check (new, 10 of 10; its cases fail on the code as it was),
+arcade-play parts 1 to 4 of 5, no-clock-ui, touch-highlight, practice-flow, demo-intro, landscape, help-scroll, desktop-fairness, arcade-device-bottom
+part 1 of 8, bottom-clearance part 1 of 8, battery, nav, link-join, challenge, replay-play, replay-board, live-rally-screen and the others below.
+
+Passed: account-screens, analytics-events, app-moments, arcade-fx, arcade-review-fixes, arcade-self-replay (all 865 entries, five runs each; 780 of them
+also at forty), arcade-tuning-a, -g1 and -g2, attention-overhaul, attention-redesign-ladder, badges, badges-screens, bastion-overhaul, beat-hold,
+breaker-ladder, breaker-standard, cards-board-overhaul, cards-drag, category-pool, ci-shards, circuit, circuit2, circuit3, clayshoot-agreed, cross17, cross18,
+cross19, cross-ladder, curling-levels, curling-overhaul, depth-letterwheel, depth-swapword, depth-tilegrid, design-lint, desktop-buttons, divide3,
+downhill, duel-start, event-ticker, fault-hunt (50), fivehands-draft, follow, freecell-costs, fx, game-controls, game-motifs, grappler-race, haptics,
+header-line, header-overcharge, hitme, hud-bands, hud-channel, identity-screens, instant-replay, iron-wall-3d, iron-wall-view, live-judge, logic-dec22,
+logic-levels, matchup, blockfall, meteor-drum, minefield-logic, moments-decisions, moon-blockzone, moon-gestures, moon-race, nightshift, nightshift-heist,
+no-side-effect-imports, nucleus-play, number-completion, onebolt, onematch-200, orbit-rev3-replay, pattern-demos, pattern-logic-oct14,
+pattern-logic-pictures, pattern-overhaul-demos, pattern-redesign-unblock, pinball, pinball11 to 13, pinball-ladder, placing-screens,
+play-control-clearance, pool-v9, presentation-geometry, public-ids, puzzle-surface, race-strip, racing-levels, racing-v6, rally17, rally-ladder,
+rally-tempo-redesign, ranked-ghost, rated-play, rated-screens, rated-sign-of-life, reliability-rooms, removed-games, replay-flow, replay-sound,
+results-meter, retirement, reveal-palette, reveal-score, room-practice-parity, room-settings, room-viewport, round-end, score-bug, seasons-screens,
+security-authority, security-rooms, security-trials, server-functions, server-input, share, show-kit, skyline-overhaul, slipstream, slipstream-v2,
+sound-controls, sound-review-fixes, speed-levels, speed-overhaul, strategy-overhaul, swing-overhaul, tap-mapping, the three-* set (curling, downhill,
+minigolf, outpost, pool, racing, rally, tilt), thumb-row, tightfit, tilt-rev12, untangle, vertigo-race, vertigo-roll, wavefront19, wavefront-phone,
+word-completion, word-demos, word-overhaul, word-star; 95 more puzzle checks run beside each touch fix; types (`tsc --noEmit`).
+
+Run again on the merge with the batch's latest (the pace work and the puzzle levels): fault-hunt, touch, nucleus-play, security-authority, server-input,
+replay-flow, replay-board, results-meter, rated-screens, link-join, design-lint, minefield-logic, word-overhaul, fragile, category-pool, challenge, ci-shards,
+no-side-effect-imports, server-functions, public-ids, room-settings, depth-wordsmith, wordsmith-variable, minefield-blast, fragile-pace, fragile-polish,
+moon-blockzone, fx, room-moments, room-moment-timings, placing-screens, show-kit, analytics-events, security-rooms and the types. The rest ran before it.
+
+Failed, and the same on the batch without this work; nothing was changed to hide them:
+
+- **arcade-play part 5 of 5**, Hover only: a real fault, in the table for the arcade difficulty session.
+- **arcade-lowend**: its own server has a 4 GB limit and the app now needs nearly 7, so no game loads. Given a bigger one, Tilt, Ink Bridge, Grappler and
+  Orbit keep their speed on a slowed phone, but Tilt turns its effects down a level at normal speed. This machine has no graphics card, so see it on a phone.
+- **blockzone-soft**, 1 of 77: it reads a line the batch has since changed.
+- **number-word-review-fixes**, 2 lines: Forage's round end no longer says “1 word” and “2 words”.
+- **wordsmith-levels**: it expects 120 seconds in Nucleus's Easy line, from before the new puzzle levels.
+
+no-clock-ui passes on a warm server only: its own takes over 90 seconds to make the first deal here. demo-intro's Hanoi, Flail and All-Rounder timed out in
+the whole run and passed alone.
+
+Not run: the full suite, the other parts of arcade-device-bottom and bottom-clearance, theme and no-wrap.
+
+## The checks run for the first lap (this machine, 2 January)
 
 Passed: fault-hunt-check (new, 10 of 10), app-moments, badges, badges-screens, account-screens, challenge, ci-shards, compete-strip, daily, design-lint,
 event-feed, feel-combo, first-impressions, first-impressions-screens, game-identity, game-motifs, identity-everywhere, identity-screens, instant-replay,
