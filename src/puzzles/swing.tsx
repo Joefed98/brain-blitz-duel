@@ -10,7 +10,7 @@ import { swingFillFor } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef } from "react";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
-import { isSwingRace, isSwingRaceState, SWING_REV_FLOW, SWING_V21_INTRO_SEED, swingRaceCount, type SwingRaceState } from "@/lib/arcade/swingRace";
+import { isSwingRace, isSwingRaceState, swingRaceCount, type SwingRaceState } from "@/lib/arcade/swingRace";
 import { noteSwingPress } from "@/lib/arcade/swingPress";
 import { SWING_END_HOLD_MS } from "@/lib/arcade/swingEffects.renderer";
 import { traceSwingRun } from "@/lib/duel/swingRunTrace";
@@ -30,7 +30,6 @@ import {
   swingWorldHFor,
   swingWorldWFor,
   SWING_CHECKPOINT_INTERVAL,
-  SWING_GOLD,
   SWING_INPUT_HOLD,
   type SwingState,
 } from "@/lib/arcade/swing";

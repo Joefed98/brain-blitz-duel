@@ -2923,12 +2923,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // The race through the forest (swingRev 24, 2 Jan 2027; docs/arcade-standard/swing.md "swingRev 24").
       goal: "Reach the flag in 90 seconds.",
       how: [
-        { action: "Hold", detail: "to catch the lit ring and swing." },
-        { action: "Drag down", detail: "at the bottom of the swing to pull the rope in: that is your speed." },
-        { action: "Lift", detail: "on the way up to fly." },
-        { action: "Tap", detail: "to kick off a trunk or leap off a branch." },
+        { action: "Hold", detail: "to catch the lit ring." },
+        { action: "Drag down", detail: "to pull the rope in for speed." },
+        { action: "Lift", detail: "to fly. Tap to kick or leap." },
         { action: "The lit ring", detail: "is the one a hold catches now. Hold early and the Captain takes it as soon as he can reach.", helpOnly: true },
-        { action: "The pull:", detail: "all of it counts as he passes the bottom, and less the further up he is. Your thumb’s gauge shows how much rope is in. Drag up to let a little out.", helpOnly: true },
+        { action: "The pull:", detail: "your speed comes from it. All of it counts as he passes the bottom of the swing, and less the further up he is. Your thumb’s gauge shows how much rope is in. Drag up to let a little out.", helpOnly: true },
         { action: "The dotted line", detail: "shows where he would fly if you let go now. Gold marks a good place to end up.", helpOnly: true },
         { action: "Three heights:", detail: "the treetops are the fastest way, the middle is steady, and the ground is slow. Get thrown up, or kick up a trunk, to reach the top.", helpOnly: true },
         { action: "Over the top:", detail: "pull in hard on a brass wheel and keep holding to go right round it. Every turn throws you further, and there are three.", helpOnly: true },

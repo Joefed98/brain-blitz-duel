@@ -453,7 +453,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("flip", "Through the needle", "Get through the cave without a crash.", "C", "clean", false, all(f("saves", "eq", 0)), "flip.double-or-nothing"),
   ch("flip", "Solid gold", "Make twenty gold landings.", "C", "fullset", false, all(f("sweets", "gte", 20)), "flip.sweet-spot"),
   ch("flip", "Cave runner", "Crash no more than twice on Hard.", "H", "clean", true, all(f("saves", "lte", 2)), "flip.flow-rider"),
-  // Grappler (swing; the race, swingRev 21, 22 Dec 2026): the whole course, falls, and runs of eight clean catches.
+  // Grappler (swing; the race, swingRev 21, 22 Dec 2026, and through the forest, swingRev 24, 2 Jan 2027): the whole course, falls, and runs of eight clean catches.
   ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),
   ch("swing", "Vine time", "Catch 24 new vines in a row without a fall.", "C", "streak", false, all(f("streakBlocks", "gte", 3))),
   ch("swing", "King of the swingers", "Cross the line on Expert.", "E", "maxout", false, all(f("permille", "gte", 1000))),

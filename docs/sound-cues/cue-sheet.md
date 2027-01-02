@@ -5271,6 +5271,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `swing.star14` | effects | `swing.star14` | 409 |
 | `swing.clear14` | effects | `swing.clear14` | 409 |
 | `swing.course14` | effects | `swing.course14` | 409 |
+| `swing.wheel-throw` | effects | **unused** | 409 |
+| `swing.trunk-kick` | effects | **unused** | 409 |
+| `swing.high-vine` | effects | **unused** | 409 |
+| `swing.flag` | effects | **unused** | 409 |
 | `snip.leaf` | effects | `snip.leaf` | 409 |
 | `snip.level` | effects | `snip.level` | 409 |
 | `snip.all-apples` | effects | `snip.all-apples` | 409 |

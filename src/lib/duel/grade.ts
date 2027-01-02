@@ -3941,7 +3941,7 @@ function gradeUnderRev(
           permille: grPermille(s),
           falls: s.falls,
           caught: s.birds,
-          restarts: s.falls + s.birds,
+          restarts: s.falls,
           bestStreak: run.bestStreak,
           // (streakBlocks: whole runs of eight catches without a fall, as the older stamps' results count them.)
           streakBlocks: Math.trunc(run.bestStreak / 8),

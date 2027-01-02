@@ -120,7 +120,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   burst: {"goal":"Split and fuse every atom in five waves.","how":["Hold the arrows to move, tap higher up to fire.","Hit the left side to send both halves right, the right side to send them left, the middle to part them.","Atoms in a broken ring fuse with another of their size. Both go."]},
   orbit: {"goal":"First to the sun wins the race.","how":["Tap as the rocket faces the next planet.","Circle longer to charge up and fly further.","Hit a planet’s middle to charge faster."]},
   snip: {"goal":"Feed every fruit into the basket.","how":["Swipe a rope to cut it; crooks catch fruit.","Feed every fruit; golden ones within 7 s.","Par: fewest cuts, under the par time."]},
-  swing: {"goal":"First through the jungle wins.","how":["Hold to catch the nearest vine. Let go to fly.","Swipe up or down for a shorter or longer vine.","The low ring is safe; flying past is faster."]},
+  swing: {"goal":"Reach the flag in 90 seconds.","how":["Hold to catch the lit ring.","Drag down to pull the rope in for speed.","Lift to fly. Tap to kick or leap."]},
   tilt: {"goal":"Roll marbles into matching cups.","how":["Drag the dial to lean; further leans it more.","Keys open gates; do every maze in 90 seconds.","Two marbles at once? Each to its own colour."]},
   hotfloor: {"goal":"Plan a route to the exit before the floor falls.","how":["Each number is how many hops that tile lasts after you press GO.","Tap tiles to draw your route, then GO. Stay within the hop budget. UNDO removes the last tile.","You have 120 seconds."]},
   shikaku: {"goal":"Cut the grid into rectangles, one number each.","how":["Drag corner to corner to draw a rectangle.","Each number is its rectangle’s size.","Cover every square."]},
