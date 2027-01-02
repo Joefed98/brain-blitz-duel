@@ -890,7 +890,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
             )}
           </div>
           <span className={`pipes-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
-          <span className="pipes-reveal-caption">Every pipe joined up, no leaks</span>
+          <span className="pipes-reveal-caption">{hosted && !myCorrect ? `All ${revealCols * revealRows} joined · You joined ${connected} · ${view.leaks} open ${view.leaks === 1 ? "end" : "ends"}` : "Every pipe joined up, no leaks"}</span>
         </div>
         <div ref={shown === "yours" ? colRef : undefined} hidden={hosted && shown !== "yours"} className="pipes-reveal-col flex min-w-0 flex-1 flex-col items-center gap-1" data-pipes-yours="">
           <div ref={shown === "yours" ? boardRef : undefined} className="pipes-reveal-board aspect-square" data-pipes-tall={revealTall ? "true" : undefined} style={revealShape}>

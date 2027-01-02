@@ -114,7 +114,7 @@ export function MinigolfReveal({ puzzle, answer }: { puzzle: MinigolfPuzzleData;
                 onClick={() => setSel(i)}
               >
                 <span data-cell-hole="">Hole {i + 1}</span>
-                <span data-cell-strokes="">{holed ? taken : "–"}</span>
+                <span data-cell-strokes="">{holed ? taken : taken ? `${taken}×` : "Miss"}</span>
                 <span data-cell-par="">Par {par}</span>
               </button>
             </li>
@@ -126,7 +126,7 @@ export function MinigolfReveal({ puzzle, answer }: { puzzle: MinigolfPuzzleData;
         Hole {sel + 1} · {selWord}
         {selStrokes > 0 ? ` in ${selStrokes}` : ""}
       </p>
-      <p data-map-key="">White: putts. Blue dots: chips in the air. Red: into water.</p>
+      <p data-map-key="">White putts · blue chips · red water penalties</p>
       <dl data-key-numbers="">
         <div>
           <dt>Strokes</dt>
