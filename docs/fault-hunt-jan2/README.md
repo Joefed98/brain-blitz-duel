@@ -101,6 +101,7 @@ All six are played by `touch-check`, which fails on each with the code as it was
 | Apex | A push tapped while braking does nothing, though the button is lit | `racing.ts:786`, `s0.pedal >= 0` |
 | Fission | A shot fired while the last is still in the air is lost | `burstFusion.ts`, `s.shots.length === 0`. One shot at a time is the game; one asked for in its last moments could follow it |
 | Crazy Golf | A putt pulled while the ball still rolls is lost, with the pull drawn | `minigolf.ts`, `s.phase === MG_AIM` |
+| Hover (hoverRev 17, in the base since 31 December; not a touch) | Just after a crash, while the ship can't be hurt, meeting a long wall throws it up to 124 px to the wall's other side in one tick, sometimes several ticks running | `hoverSkim.ts`, `touch`: “Never through a long wall: out by its nearer side”. arcade-play-check part 5 of 5 fails on it (44 px, limit 24), and is right to |
 
 High Rise (skylineRev 16) and Grappler (swingRev 24) already keep an early tap: nothing to do there.
 
