@@ -17,6 +17,8 @@ The pictures are drawn in Chromium at 375 x 667 and 390 x 844. Nothing here has 
 
 `found-375x667.webp`, `found-390x844.webp`: they have accepted, then both in.
 
+- Both sizes: with no status bar to leave room for, the opponent's card stands 24 px lower and Decline about 10 px lower. Your
+  avatar stands a little higher on its card.
 - 375 x 667: the cards are 2 px wider.
 - Both sizes, drawn here but not in the signed pictures: “Waiting for …” before they answer, “You’re in. Waiting for them.” once
   you have, “Recorded run” in place of their answer against a recorded run, and a player still in placement.
