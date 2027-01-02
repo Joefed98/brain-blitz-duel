@@ -71,6 +71,14 @@ export const IP_TV_VIEW_LIMIT: RateLimit = { bucket: "ip-tv-view", max: 1200, wi
  */
 export const TV_CODE_VIEW_LIMIT: RateLimit = { bucket: "tv-code-view", max: 1500, windowSeconds: 600, failClosed: true };
 export const TV_CODE_READ_LIMIT: RateLimit = { bucket: "tv-code-read", max: 600, windowSeconds: 600, failClosed: true };
+/**
+ * Connect a TV (2 Jan 2027, src/lib/tv/pair/): a waiting TV's own asks, one every 1.5 s at the fastest (400 in 10 minutes); new codes, one
+ * every ten minutes a TV, so 60 is a street of them; and claims, few enough that a code on someone else's TV can't be guessed.
+ */
+export const TV_PAIR_POLL_LIMIT: RateLimit = { bucket: "tv-pair-poll", max: 600, windowSeconds: 600, failClosed: true };
+export const IP_TV_PAIR_OPEN_LIMIT: RateLimit = { bucket: "ip-tv-pair-open", max: 60, windowSeconds: 600, failClosed: true };
+export const TV_PAIR_CLAIM_LIMIT: RateLimit = { bucket: "tv-pair-claim", max: 15, windowSeconds: 600, failClosed: true };
+export const IP_TV_PAIR_CLAIM_LIMIT: RateLimit = { bucket: "ip-tv-pair-claim", max: 60, windowSeconds: 600, failClosed: true };
 /** Joulz Plus test purchases (wave 2 E2): 20 per 10 minutes per user. */
 export const PLUS_LIMIT: RateLimit = { bucket: "plus", max: 20, windowSeconds: 600, failClosed: true };
 /** Practice progress reads and the one-time note (wave 2 C1a), per player. */

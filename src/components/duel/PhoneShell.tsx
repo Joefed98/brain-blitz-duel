@@ -145,6 +145,8 @@ interface PhoneShellProps {
  * screen it draws, and PhoneShell draws it on the right from 1024 px wide; never on a phone or tablet.
  */
 export const RoomPanelSlot = createContext<ReactNode>(null);
+/** A word beside the game's name in a live round's phone header (the room's TV lost); null: the header as ever. */
+export const HeaderNoteSlot = createContext<ReactNode>(null);
 
 /** Arcade games and the engine games on the arcade stage (Letterfall, Tenfall, Bonk, Pull!, Mixed Signals). */
 export function isArcadeScreenType(type: PuzzleType | undefined): boolean {
@@ -299,6 +301,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   // The round's mode, and the final round (lane B's signal; a room only): "FINAL ROUND" stands ahead of the strip in the round line.
   const mode = scoreModeOf(label);
   const room = mode === "room";
+  const headerNote = useContext(HeaderNoteSlot);
   const final = useFinalRoundActive() && room;
   // The live round's header (Hybrid A with the red countdown, signed Dec 2026; docs/mockups/game-header-dec-2026/final/README.md;
   // header-line.css): 52 px. Left, the 46 px timer ring round the game's 28 px motif (red seconds in its place for the last ten);
@@ -330,6 +333,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
         <HeaderLine arcade={arcade} room={room} final={final} />
         {ping}
       </div>
+      {headerNote}
       <div data-header-right className="game-frame-right">
         {score}
         {frame?.topAction}

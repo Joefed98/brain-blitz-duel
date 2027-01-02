@@ -19,7 +19,7 @@ import { CategoryPill } from "@/components/app/CategoryPill";
 import { FinalResult } from "@/components/duel/FinalResult";
 import { FinishedGameCounter } from "@/components/account/SaveProgress";
 import { roomGameKey } from "@/lib/account/saveProgress";
-import { GameLayout, PhoneShell, RoomPanelSlot, isArcadeScreenType } from "@/components/duel/PhoneShell";
+import { GameLayout, HeaderNoteSlot, PhoneShell, RoomPanelSlot, isArcadeScreenType } from "@/components/duel/PhoneShell";
 import { RoomPanel } from "@/components/duel/RoomPanel";
 import { SteadyOrPlain } from "@/components/duel/SteadyStage";
 import { GameStage } from "@/components/duel/GameParts";
@@ -75,6 +75,10 @@ import { RoomChat, RoundChatDot } from "@/components/duel/RoomChat";
 import { RoomLobby } from "@/components/duel/RoomLobby";
 import { KIND_RING_MAX, KindLobbyHead } from "@/components/rooms/KindLobby";
 import { KIND_WORDS, roomKind } from "@/lib/party/kind";
+import { partyGames } from "@/lib/party/games";
+import { useRoomFeatures } from "@/lib/roomFeatures/useRoomFeatures";
+import { lostWords, PARTY_WAITS_FOR_TV } from "@/lib/tv/pair/pair";
+import { useRoomTv, useTvLostNote } from "@/lib/tv/pair/useRoomTv";
 import { ResultsAction } from "@/components/results/ResultsHead";
 import { LobbyHead, LobbyShareButtons, SeatRing } from "@/components/duel/LobbyParts";
 import { ConnectionLost, type LostRoom } from "@/components/duel/ConnectionLost";
@@ -96,6 +100,9 @@ const LiveRound = LIVE_FIELD_ENABLED || LIVE_CROWD_ENABLED ? lazy(() => import("
 const LiveReplay = LIVE_FIELD_ENABLED || LIVE_CROWD_ENABLED ? lazy(() => import("@/components/live/LiveAfter").then((m) => ({ default: m.LiveReplay }))) : null;
 const LiveAfter = LIVE_FIELD_ENABLED || LIVE_CROWD_ENABLED ? lazy(() => import("@/components/live/LiveAfter")) : null;
 const TvSheet = lazy(() => import("@/components/tv/TvSheet").then((m) => ({ default: m.TvSheet })));
+// Connect a TV (2 Jan 2027, src/lib/tv/pair/; only in a room that has it): its pages, in place of the sheet.
+const RoomConnectTv = lazy(() => import("@/components/tv/pair/RoomConnectTv").then((m) => ({ default: m.RoomConnectTv })));
+const RoomTvLost = lazy(() => import("@/components/tv/pair/RoomConnectTv").then((m) => ({ default: m.RoomTvLost })));
 const RoomChallengeButton = lazy(() =>
   import("@/components/challenge/ChallengeShare").then((m) => ({ default: m.RoomChallengeButton })),
 );
@@ -451,6 +458,14 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const [starting, setStarting] = useState(false);
   const [confirmDisband, setConfirmDisband] = useState(false);
   const [tvOpen, setTvOpen] = useState(false);
+  // What this room has by its host (src/lib/roomFeatures/; all off and nothing asked in a build without them).
+  const has = useRoomFeatures(duel?.id);
+  const roomTv = useRoomTv(duel?.id, has.tv && !!me && duel?.status !== "finished", tvOpen);
+  const tvLostNote = useTvLostNote(roomTv.status.tv);
+  const [onPhones, setOnPhones] = useState(false);
+  useEffect(() => {
+    if (roomTv.status.tv !== "lost") setOnPhones(false);
+  }, [roomTv.status.tv]);
   const [confirmLeave, setConfirmLeave] = useState(false);
   /**
    * The round's one answer (keyed `${room id}-${round}`), as in practice: the stage's own submit or the
@@ -1622,12 +1637,17 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // "Show on a TV" during the game too (the rooms audit's F12; the server makes a code for any live room): in every room
   // "⋯" menu a game screen already has, and on the between-round screens for the host as well, never as a second menu in a
   // game's own header.
-  const tvItem: RoomMenuItem = { label: "Show on a TV", onSelect: () => setTvOpen(true) };
-  const tvSheet = tvOpen ? (
+  const tvItem: RoomMenuItem = has.tv ? { label: "Connect a TV", onSelect: () => setTvOpen(true) } : { label: "Show on a TV", onSelect: () => setTvOpen(true) };
+  const connectTv = (
+    <Suspense fallback={null}>
+      <RoomConnectTv duel={duel} players={roomPlayers} looks={looks} tv={roomTv.status} known={roomTv.known} onAsk={roomTv.ask} onClose={() => setTvOpen(false)} />
+    </Suspense>
+  );
+  const tvSheet = !tvOpen ? null : has.tv ? connectTv : (
     <Suspense fallback={null}>
       <TvSheet roomId={duel.id} onClose={() => setTvOpen(false)} />
     </Suspense>
-  ) : null;
+  );
   // Guests can leave a game between rounds (the host's leave would close the room).
   const leaveAction =
     duel.status === "in_progress" && !isHost ? (
@@ -1779,7 +1799,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     // Disband room (host) and Leave room (guests) are in the header's "⋯" menu (Polish batch R).
     // "Show on a TV" (stage 3): the room's TV code for a TV or second screen in the same place, for every player.
     const lobbyMenu: RoomMenuItem[] = [
-      { label: "Show on a TV", onSelect: () => setTvOpen(true) },
+      tvItem,
       ...(isHost && !duel.join_lock ? [{ label: "Lock room", onSelect: () => void lockRoom(duel.id, true).catch(() => undefined) }] : []),
       ...(isHost
         ? [{ label: "Disband room", danger: true, onSelect: () => setConfirmDisband(true) }]
@@ -1865,11 +1885,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
             onLookChange={(look) => setPlayerLook(duel.id, look)}
             onReport={(slot, reason) => reportPlayer(duel.id, slot, reason)}
           />
-          {tvOpen ? (
-            <Suspense fallback={null}>
-              <TvSheet roomId={duel.id} onClose={() => setTvOpen(false)} />
-            </Suspense>
-          ) : null}
+          {tvSheet}
           {confirmDisband && (
             <ConfirmDialog
               title="Disband this room?"
@@ -2100,9 +2116,28 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   }
 
   // "Round over" plays above the board, then above the reveal: the page changes from one to the other in its dark.
+  const roomIs = roomKind(readRoomSettings(duel.selected_categories).settings);
+  const tvLost = tvLostNote && puzzle ? lostWords(roomIs, partyGames().includes(puzzle.type), round) : null;
   const overHand = (screen: React.ReactNode) => (
     <>
-      {screen}
+      <HeaderNoteSlot.Provider
+        value={
+          tvLost ? (
+            <p role="status" data-tv-lost-note="" className="game-frame-note">
+              {tvLost.title}.<br />
+              The TV lost the room.
+            </p>
+          ) : null
+        }
+      >
+        {screen}
+      </HeaderNoteSlot.Provider>
+      {PARTY_WAITS_FOR_TV && roomTv.status.tv === "lost" && !onPhones && !tvOpen && puzzle && partyGames().includes(puzzle.type) ? (
+        <Suspense fallback={null}>
+          <RoomTvLost duel={duel} players={roomPlayers} looks={looks} onScan={() => setTvOpen(true)} onPhones={() => setOnPhones(true)} />
+        </Suspense>
+      ) : null}
+      {PARTY_WAITS_FOR_TV && tvOpen && has.tv ? connectTv : null}
       {hand && puzzle && !settling && serverNow() < hand.endsAt ? <HandMoment key={stateKey} plan={hand} type={puzzle.type} /> : null}
     </>
   );

@@ -2596,6 +2596,44 @@ export type Database = {
         Update: { key?: string; log?: string; at?: string }
         Relationships: []
       }
+      tv_pairings: {
+        Row: {
+          code: string
+          created_at: string
+          duel_id: string | null
+          expires_at: string
+          secret_hash: string
+          seen_at: string
+          tv_code: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          duel_id?: string | null
+          expires_at: string
+          secret_hash: string
+          seen_at?: string
+          tv_code?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          duel_id?: string | null
+          expires_at?: string
+          secret_hash?: string
+          seen_at?: string
+          tv_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tv_pairings_duel_id_fkey"
+            columns: ["duel_id"]
+            isOneToOne: false
+            referencedRelation: "duels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unblock_bank: {
         Row: {
           created_at: string

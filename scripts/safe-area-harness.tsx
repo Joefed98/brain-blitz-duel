@@ -672,6 +672,11 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   DuelError: class DuelError extends Error {},
   // The kind of room, Connect a TV and watching (2 Jan 2027, scripts/screens/room-features.ts): what this room's host is let in to.
   roomFeaturesFn: async () => (window as unknown as { __harnessRoomFeatures?: unknown }).__harnessRoomFeatures ?? null,
+  // Connect a TV (scripts/screens/room-features.ts): the TV's code and room, and the room's TV as its phones see it.
+  pairOpenFn: async () => (window as unknown as { __harnessTvPair?: { open?: unknown } }).__harnessTvPair?.open ?? null,
+  pairPollFn: async () => (window as unknown as { __harnessTvPair?: { poll?: unknown } }).__harnessTvPair?.poll ?? { state: "waiting", expiresInMs: 600_000 },
+  roomTvStatusFn: async () => (window as unknown as { __harnessTvPair?: { status?: unknown } }).__harnessTvPair?.status ?? { tv: "none", mine: false },
+  pairClaimFn: async () => (window as unknown as { __harnessTvPair?: { claim?: unknown } }).__harnessTvPair?.claim ?? { ok: false, reason: "code" },
 };
 
 H.chat = (message) => {

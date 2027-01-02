@@ -423,6 +423,45 @@
   --jz-pad-top: #3B4B70;
   --jz-pad-low: #1B2540;
   --jz-pad-dim: #26324E;
+  /* The TV's own set (Connect a TV, signed on PR 958, "Mix 1"; src/components/tv/pair/): the panelled wall, the floor, the light on them
+     and the blocks a code stands in. A game screen, so the same in either theme. */
+  --jz-set-wall-1: #33415F;
+  --jz-set-wall-2: #28344F;
+  --jz-set-wall-3: #1F2A43;
+  --jz-set-floor-1: #26324E;
+  --jz-set-floor-2: #171F33;
+  --jz-set-dark: #0B101C;
+  --jz-set-panel: #10182E;
+  --jz-set-chip: #2B3A60;
+  --jz-set-chip-edge: #7F9BE8;
+  --jz-set-cyan: #22C7E0;
+  --jz-set-gold: #E2C07A;
+  --jz-set-rest: #7F9BE8;
+  --jz-set-cue: #7CEBFF;
+  --jz-set-warm: #FFF3D6;
+  --jz-set-lamp: #FFE9B8;
+  --jz-set-moon: #CFE0FF;
+  --jz-set-day: #D6E4FF;
+  --jz-set-light: #FFFFFF;
+  --jz-set-ink: #0B1020;
+  --jz-set-shade: #141B30;
+  --jz-set-black: #05070E;
+  --jz-set-say: rgb(15 20 36 / 0.92);
+  /* The phone's pages for it: the room the TV stands in, lit and dark, and the camera's frame. */
+  --jz-set-room-1: #465A87;
+  --jz-set-room-2: #33426A;
+  --jz-set-room-3: #5A5038;
+  --jz-set-room-4: #2A2F45;
+  --jz-set-night-1: #26314C;
+  --jz-set-night-2: #1A2338;
+  --jz-set-night-3: #212C49;
+  --jz-set-night-4: #141C30;
+  --jz-set-finder: #0A0F1C;
+  --jz-set-card-1: #F4F7FF;
+  --jz-set-card-2: #D9E2FA;
+  /* A box for one letter of a TV code. */
+  --jz-tvcode-1: #22304F;
+  --jz-tvcode-2: #182340;
   /* The reveal arc's fill (answer reveal redesign, Joe, 4 Dec 2026; src/lib/results/arcColour.ts): the whole filled arc
      takes the colour of the score it has reached: red up to 50, orange 51–100, yellow 101–149, green 150–174, gold from
      the star at 175 (so a gold arc always means a star). Each is at least 3:1 on every game's reveal gradient
@@ -676,6 +715,8 @@
   --jz-slate-text-3: #535B78;
   --jz-lit-1: #FFFFFF;
   --jz-lit-2: #F3F6FC;
+  --jz-tvcode-1: var(--jz-lit-1);
+  --jz-tvcode-2: var(--jz-lit-2);
   --jz-lit-line: #D0D8E8;
   --jz-lit-edge: rgb(255 255 255 / 0.9);
   --jz-lit-drop: rgb(24 36 72 / 0.14);
