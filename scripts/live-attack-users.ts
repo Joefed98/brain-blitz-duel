@@ -4,10 +4,13 @@
  * check fails for one that doesn't. Not a check itself.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { stormIsOut, STORM_INPUT_TARGET } from "../src/lib/arcade/storm";
 import type { FieldGame } from "../src/lib/live/field/game";
 import { blockzoneTradeGame } from "../src/lib/live/games/blockzone/trade";
 import { ATTACK, type AttackLane, type AttackRules } from "../src/lib/live/games/kit/attack";
+import { stormLiveGame } from "../src/lib/live/games/storm/game";
 import { BOT_SHARP, BOT_STEADY, BotThumb } from "./live-blockzone-bot";
+import { StormThumb } from "./live-storm-bot";
 
 export interface AttackUser<S extends { tick: number }> {
   /** The game's folder in src/lib/live/games. */
@@ -35,6 +38,18 @@ export const ATTACK_USERS: readonly AttackUser<{ tick: number }>[] = [
       return (s, tick) => {
         const p = thumb.press(s.seats[seat as 0 | 1].well, tick);
         return p && { t: tick, k: p.k, a: p.a, b: 0, c: 0, d: 0 };
+      };
+    },
+  }),
+  attackUser({
+    folder: "storm", game: stormLiveGame, rules: ATTACK, seeds: [1, 2, 3, 4],
+    lanes: (s) => s.seats.map((p) => p.lane),
+    out: (s, seat) => stormIsOut(s.seats[seat as 0 | 1].run),
+    player(seat, seed) {
+      const thumb = new StormThumb(seed * 31 + seat, seat ? "great" : "near");
+      return (s, tick) => {
+        const to = thumb.target(s.seats[seat as 0 | 1]);
+        return to && { t: tick, k: STORM_INPUT_TARGET, a: to.x, b: to.y, c: 0, d: 0 };
       };
     },
   }),

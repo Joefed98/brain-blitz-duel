@@ -62,7 +62,7 @@ export function Replay({ puzzle, mine, people, mySlot, onClose }: LiveReplayProp
         const i = Math.min(states.length - 1, Math.max(0, Math.floor(at)));
         const [a, b] = [states[i]!, states[Math.min(states.length - 1, i + 1)]!];
         const [one, two] = [0, 1].map((seat) => between(a.seats[seat]!, b.seats[seat]!, at - i));
-        const frame = action.current!.frame({ mine: turned ? two! : one!, theirs: turned ? one! : two!, tick: a.tick }, time, { still, running: !hold, watches: false });
+        const frame = action.current!.frame({ mine: turned ? two! : one!, theirs: turned ? one! : two!, tick: a.tick }, time, { still, running: !hold, watches: false, rival: turned ? "you" : rival.name });
         // The arena keeps its own shape here, in the middle of whatever room there is.
         const k = Math.min(size.width / STORM_W, size.height / STORM_H);
         const box = { width: STORM_W * k, height: STORM_H * k };

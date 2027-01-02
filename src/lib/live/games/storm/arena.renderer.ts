@@ -4,18 +4,20 @@
  *
  * The bounds rule: a sent strike fills exactly the column it strikes. It is told from the storm's own lightning by shape as well
  * as colour: a dashed outline with arrows falling through it while it is only marked, then broad diagonal bars, always in the
- * sender's colour. What is still coming lights both side walls to its height (an eighth each) and drains as its time runs out.
+ * sender's colour. The walls, what flies and the words are the kit's, the same in every game with an attack.
  */
 import { STORM_H, STORM_SPARK_R, STORM_TOP, STORM_W, type StormState } from "@/lib/arcade/storm";
 import { drawStorm2 } from "@/lib/arcade/storm2.renderer";
 import { ATTACK } from "../kit/attack";
+import { attackFlies, ATTACK_INKS, drawAttackFlights, drawAttackHits, drawAttackWalls, type AttackGate } from "../kit/attackLook.renderer";
 import type { ArenaFrame } from "./action";
 import { STORM_LIVE_TUNING as T } from "./tuning";
 
 type Ctx = CanvasRenderingContext2D;
 type Size = { width: number; height: number };
-export const YOU = "#22E4FF";
-export const THEM = "#FF8657";
+export const { you: YOU, them: THEM } = ATTACK_INKS;
+/** Each wall is this wide, px. */
+const WALL = 7;
 const DARK = "#08101A";
 const FONT = "Archivo, system-ui, sans-serif";
 const TAU = Math.PI * 2;
@@ -81,26 +83,6 @@ function column(c: Ctx, x: number, f: ArenaFrame, ink: string): void {
   c.restore();
 }
 
-/** Both side walls, lit as high as what is coming and draining as it nears. */
-function walls(c: Ctx, f: ArenaFrame, ink: string, across: number): void {
-  const { n, share } = f.coming!;
-  const room = STORM_H - STORM_TOP - 8;
-  const step = room / ATTACK.holds;
-  const wide = 7 * across;
-  const due = share === 0 && !f.still && Math.floor(f.tick / 10) % 2 === 0;
-  for (const x of [0, STORM_W - wide]) {
-    for (let i = 0; i < n; i++) {
-      const top = STORM_H - 4 - (i + 1) * step + 4;
-      c.fillStyle = ink;
-      c.globalAlpha = due ? 0.9 : 0.34;
-      c.fillRect(x, top, wide, step - 5);
-      c.globalAlpha = 1;
-      c.fillRect(x, top + (step - 5) * (1 - share), wide, (step - 5) * share);
-    }
-  }
-  c.globalAlpha = 1;
-}
-
 function spark(c: Ctx, trail: NonNullable<ArenaFrame["other"]>, mine: { x: number; y: number }, ink: string): void {
   const { x, y } = trail[trail.length - 1]!;
   c.save();
@@ -153,35 +135,32 @@ export function drawStormLiveArena(ctx: Ctx, f: ArenaFrame, size: Size, inks: re
     c.restore();
   }
   if (f.other) spark(c, f.other, me, inks[1]);
-  if (f.coming) walls(c, f, inks[1], 1 / kx);
   c.restore();
-  if (!words) return;
 
-  // In screen px, so that words keep their shape on any phone.
+  // What the two send each other looks as it does in every live game (kit/attackLook.renderer.ts), in screen px.
+  const gate: AttackGate = { left: WALL / 2, right: size.width - WALL / 2, foot: size.height, unit: size.height / ATTACK.holds, wide: WALL, you: inks[0], them: inks[1] };
+  // Where a strike comes down is drawn above, so the kit's flash across the whole floor isn't wanted here.
+  const moments = f.moments.filter((m) => m.k !== "land");
   c.save();
-  c.font = `800 13.5px ${FONT}`;
+  if (f.lane) drawAttackWalls(c, gate, f.lane, f.run.tick, f.still);
+  drawAttackHits(c, gate, moments, f.now, f.still);
+  if (!f.still && attackFlies(moments, f.now)) drawAttackFlights(c, gate, moments, f.now, { from: [{ x: f.gold.x * kx, y: f.gold.y * ky }], rival: { x: size.width - 56, y: 0 }, big: 26 });
+  c.restore();
+  if (!words || !f.word) return;
+  const { text, small, tone } = f.word;
+  c.save();
   c.textBaseline = "alphabetic";
-  if (f.coming) {
-    const { n, seconds } = f.coming;
-    c.textAlign = "right";
-    c.fillStyle = inks[1];
-    c.fillText(seconds > 0 ? `${n} in ${seconds} s` : `${n} due`, size.width - 16, 24.8);
-  }
-  c.font = `900 16px ${FONT}`;
-  c.textAlign = "center";
+  c.textAlign = "right";
   c.lineJoin = "round";
-  for (const { text, x, y, k, sent } of f.floats) {
-    const half = c.measureText(text).width / 2 + 12;
-    const go = f.still ? 0 : k * k;
-    // What is sent goes up and off towards the other player's side of the header.
-    const [px, py] = [x * kx + (sent ? (size.width - 60 - x * kx) * go : 0), y * ky - (sent ? (y * ky - 50) * go : 14 * k)];
-    c.globalAlpha = k > 0.75 ? (1 - k) * 4 : 1;
-    c.strokeStyle = DARK;
-    c.lineWidth = 5;
-    c.fillStyle = sent ? inks[0] : "#FFFFFF";
-    const at = Math.min(size.width - half, Math.max(half, px));
-    c.strokeText(text, at, Math.max(70, py));
-    c.fillText(text, at, Math.max(70, py));
-  }
+  c.lineWidth = 4;
+  c.strokeStyle = DARK;
+  const say = (line: string, y: number, ink: string, font: string): void => {
+    c.font = font;
+    c.strokeText(line, size.width - 14, y);
+    c.fillStyle = ink;
+    c.fillText(line, size.width - 14, y);
+  };
+  say(text, 24, tone === "you" ? inks[0] : tone === "them" ? inks[1] : "#FFFFFF", `800 13.5px ${FONT}`);
+  if (small) say(small, 38, "#FFFFFF", `600 11px ${FONT}`);
   c.restore();
 }

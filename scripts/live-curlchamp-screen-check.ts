@@ -152,6 +152,13 @@ async function deep(size: Size): Promise<void> {
   await until(page, "r.tick > 120");
   const up = await page.waitForFunction(() => document.querySelector<HTMLElement>("[data-curl-live] [data-three-view]")?.style.opacity === "1", null, { timeout: 40_000 }).then(() => true, () => false);
   const colours = await inks(page, "[data-curl-live] [data-fill-slot]");
+  // Its place under the marks drawn over it: the hall is narrower than a small phone, and stands in the middle.
+  const at = await page.evaluate(() => {
+    const [hall, board] = ["[data-curl-live] [data-three-view]", "[data-curl-live] canvas.puzzle-board"].map((q) => document.querySelector<HTMLElement>(q)!);
+    const tall = parseFloat(getComputedStyle(board!).getPropertyValue("--curl-foot"));
+    return { given: Number(hall!.dataset["box"]?.split(",")[0]), want: (board!.clientWidth - (tall * 390) / 720) / 2 };
+  });
+  check(Math.abs(at.given - at.want) <= 1, `${size.w}: the 3D hall stands right under the marks drawn over it (${at.given} px in, ${at.want.toFixed(1)})`);
   check(up && colours > 20 && errors.length === 0, `${size.w}: the 3D hall is up behind the match, and drawn (${colours} colours; ${errors.slice(0, 2).join(" | ")})`);
   await context.close();
 }
@@ -172,6 +179,7 @@ try {
     () => states("never", PHONE),
     () => states("never", SMALL, LONG),
     () => deep(PHONE),
+    () => deep(SMALL),
     () => ordinary(PHONE),
     () => ordinary(SMALL),
     () => intro(PHONE),
