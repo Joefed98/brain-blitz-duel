@@ -48,3 +48,6 @@ The Practice harness uses each game's round-end driver on seed 41. The loss and 
 | [Loopline](fences/) | Enlarge the peg where the loop closes. Keep the two open ends lit longer on a single chain. | Distinguish missing segments with short round dashes. Shorten the clue and stroke labels. |
 | [Regions](fillomino/) | Bake a small rebound into the landing of each group. Hold the hatch on a single gap. | Cross out a wrong entry beside its correction and shorten the region and stroke labels. |
 | [Crowns](queens/) | Compress each crown as it lands. Leave more light if a single crown is missing with no clashes. | Enlarge the outline of a missing crown. |
+| [Lamplighter](lightup/) | The lamp that starts the wave rises further. A single dark square holds its pool of blue light. | Strengthen the missing lamps and dashed outlines. |
+| [Tents and Trees](tents/) | Add a squash and rebound to the lantern wave. Hold the cool light longer over a final free pitch. | Thicken the missing tents' dashed silhouettes. |
+| [Shikaku](shikaku/) | Let each tile settle after its turn. Dim the board less when just one clue has no box. | Raise the correct outlines over misplaced tiles and deepen their ink. |

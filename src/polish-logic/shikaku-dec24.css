@@ -176,7 +176,8 @@
 .shk-board > .shk-ghost {
   border-radius: 4px;
   margin: 2px;
-  border: 2px dashed color-mix(in srgb, var(--jz-navy) 60%, transparent);
+  border: 2px dashed var(--jz-navy);
+  z-index: 3;
 }
 
 /* ------------------------------------------------------------------ the win: every tile turns over */
@@ -359,6 +360,7 @@
   0%, 48% { opacity: 0; transform: scaleX(0.02) skewY(calc(var(--shk-lean) * -1)); }
   48.1% { opacity: 1; transform: scaleX(0.02) skewY(calc(var(--shk-lean) * -1)); }
   54% { transform: scaleX(0.55) skewY(calc(var(--shk-lean) * -1)); animation-timing-function: ease-in-out; }
+  84% { transform: scaleX(1.035) skewY(0deg); }
   100% { opacity: 1; transform: scaleX(1) skewY(0deg); }
 }
 @keyframes shk-side-y {
@@ -385,6 +387,7 @@
   0%, 48% { opacity: 0; transform: scaleY(0.02) skewX(calc(var(--shk-lean) * -1)); }
   48.1% { opacity: 1; transform: scaleY(0.02) skewX(calc(var(--shk-lean) * -1)); }
   54% { transform: scaleY(0.55) skewX(calc(var(--shk-lean) * -1)); animation-timing-function: ease-in-out; }
+  84% { transform: scaleY(1.035) skewX(0deg); }
   100% { opacity: 1; transform: scaleY(1) skewX(0deg); }
 }
 @keyframes shk-side-x {
@@ -489,10 +492,13 @@
   0%, 15% { opacity: 0; }
   19%, 100% { opacity: 1; }
 }
+.shk-board[data-last-box] {
+  --shk-night: 0.16;
+}
 @keyframes shk-dim {
   0% { opacity: 0; }
-  28% { opacity: 0.36; }
-  60% { opacity: 0.32; }
+  28% { opacity: var(--shk-night, 0.36); }
+  60% { opacity: var(--shk-night, 0.32); }
   100% { opacity: 0.2; }
 }
 @keyframes shk-skim {

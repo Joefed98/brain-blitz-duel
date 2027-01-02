@@ -226,7 +226,7 @@ export function lampFinish(board: LightUpBoard, lamps: readonly number[], last: 
       }
     const lampAt = (l: { r: number; c: number }) => {
       const t = ms - delay(l);
-      const up = spring(span(t, 0, 620)) * (1 - easeInOut(span(ms, 1_350, 2_050)) * 0.8) * (1 - settle);
+      const up = (l.r === from.r && l.c === from.c ? 1.28 : 1) * spring(span(t, 0, 620)) * (1 - easeInOut(span(ms, 1_350, 2_050)) * 0.8) * (1 - settle);
       const on = easeOut(span(t, -40, 220));
       return { t, up, on, x: X + (l.c + 0.5) * s, y0: Y + (l.r + 0.5) * s, y: Y + (l.r + 0.5 - up * LIFT) * s };
     };
@@ -271,7 +271,8 @@ export function lampFinish(board: LightUpBoard, lamps: readonly number[], last: 
     const ms = f.p * LIGHTUP_FINISH_MS.loss;
     const dim = easeInOut(span(ms, 1_300, 3_000));
     const open = easeOut(span(ms, 250, 1_150));
-    const fade = easeInOut(span(ms, 1_700, 3_200));
+    const lastDark = cells - walls.size - status.lit.size === 1;
+    const fade = easeInOut(span(ms, lastDark ? 2_400 : 1_700, 3_200));
     for (let cell = 0; cell < cells; cell++) {
       const x = X + (cell % n) * s;
       const y = Y + Math.floor(cell / n) * s;
@@ -292,7 +293,7 @@ export function lampFinish(board: LightUpBoard, lamps: readonly number[], last: 
       ctx.strokeStyle = `rgb(74 104 140 / ${0.6 * open})`;
       ctx.lineWidth = s * 0.025;
       ctx.stroke();
-      const long = s * (0.72 * open - 0.4 * fade);
+      const long = s * (0.72 * open - (lastDark ? 0.14 : 0.4) * fade);
       const top = y + s * 0.09;
       const cone = ctx.createLinearGradient(0, top, 0, top + long);
       cone.addColorStop(0, `rgb(126 214 226 / ${(0.95 - 0.5 * fade) * open})`);

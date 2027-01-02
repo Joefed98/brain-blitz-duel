@@ -205,6 +205,7 @@ export function Board({
       data-small={small ? "" : undefined}
       data-turned={turn ? "" : undefined}
       data-shk-finish={finish ?? undefined}
+      data-last-box={finish === "loss" && cardOf.size === clues.length - 1 ? "" : undefined}
       style={{
         ...(pointer?.handlers.style ?? {}),
         gridTemplateColumns: `repeat(${shownCols}, minmax(0, 1fr))`,

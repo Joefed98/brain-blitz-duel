@@ -159,8 +159,8 @@
   background: radial-gradient(circle at 40% 36%, #ffe4e0, #ff9a90 26%, #e8433c 60%, #a51d1b); /* design-lint-ignore: game art (two lamps that see each other) */
 }
 .lu .lu-ghost {
-  opacity: 0.42;
-  outline: 0.05em dashed #fbdf8d; /* design-lint-ignore: game art (a lamp not placed) */
+  opacity: 0.68;
+  outline: 0.075em dashed #fbdf8d; /* design-lint-ignore: game art (a lamp not placed) */
   outline-offset: 0.06em;
 }
 .lu .lu-bracket {

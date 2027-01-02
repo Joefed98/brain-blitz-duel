@@ -245,6 +245,7 @@ export function Board({
       data-camp=""
       data-small={countSize < 26 ? "" : undefined}
       data-camp-finish={finish?.kind}
+      data-last-site={finish?.kind === "loss" && missed?.size === 1 && !wrong?.size ? "" : undefined}
       data-camp-lit={lanterns ? "" : undefined}
       style={
         {
