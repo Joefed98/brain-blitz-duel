@@ -7,6 +7,7 @@
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type Projected, type V3 } from "./chaseCam";
 import { downhillBeat, downhillGateLit, downhillPoles, downhillSplitGates, DH_BEAT, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, type DownhillState } from "./downhill";
+import { courseGhostsMost } from "./courseGhosts.renderer";
 import { downhillSplitShown } from "./downhillBest";
 import { drawLand, drawPeaks } from "./downhill3Land.renderer";
 import { drawDaySkier } from "./downhill3Skier.renderer";
@@ -328,7 +329,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
       for (const e of [-1, 1]) line(at(e * X, z), at(e * X, z, B), Math.max(1.2, k * 0.3), WHITE);
       for (const u of [0, 0.62]) line(at(-X, z, B + u), at(X, z, B + u), Math.max(1, k * 0.11), WHITE);
       for (let j = 0; j < 26; j++) line(at(-X + (j * 2 * X) / 26, z, B + (j % 2) * 0.62), at(-X + ((j + 1) * 2 * X) / 26, z, B + ((j + 1) % 2) * 0.62), Math.max(0.6, k * 0.05), WHITE);
-      const say = last ? null : downhillSplitShown(s, i), big = last ? MTN_TRUSS.board : say ? 1.4 : 1.25, w = (say ? 6.7 : 1.15 * big) * k, m = last ? 0.6 : 1.1, a = at(0, z, B + m + big), c = at(0, z, B + m - big);
+      const say = last || courseGhostsMost() ? null : downhillSplitShown(s, i), big = last ? MTN_TRUSS.board : say ? 1.4 : 1.25, w = (say ? 6.7 : 1.15 * big) * k, m = last ? 0.6 : 1.1, a = at(0, z, B + m + big), c = at(0, z, B + m - big);
       if (!a || !c) return;
       ctx.fillStyle = NAVY;
       ctx.fillRect(a.x - w, a.y, w * 2, c.y - a.y);
