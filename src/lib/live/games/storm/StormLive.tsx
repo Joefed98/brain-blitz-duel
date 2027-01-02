@@ -114,7 +114,7 @@ export default function StormLive({ seat, state, mySlot, people, head, final, on
   );
   return (
     <LiveStage seat={seat} state={state} head={head} final={final} hud={hud} rival={rival} header={header} marks={{ "data-storm-live": hud.mode, "data-watching": hud.watching ? "" : undefined }}>
-      <ArcadeArenaSlot portraitFill width={STORM_W} height={STORM_H} scene={stormScene}>
+      <ArcadeArenaSlot width={STORM_W} height={STORM_H} scene={stormScene}>
         <div ref={wrap} data-fill-slot="" data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
           <canvas
             role="img"
