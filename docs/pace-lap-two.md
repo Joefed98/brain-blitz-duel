@@ -12,3 +12,15 @@ Follow-up to the [first table](pace-measurements.md) and [standard](pace-standar
 The dial sheet now starts before the route head. The client build selects active art once and packs the sound manifest without the recording catalogue. The client catalogue chunk fell from 355,255 to about 212,000 bytes before compression. The art now splits across the shared avatar and selected cosmetics modules. The generated values match every original entry. Standalone Node now negotiates gzip, which Cloudflare handles independently. The 390 trace recorded 4,561,842 → 1,278,907 bytes across completed resource entries, excluding the document and opaque responses. Do not extrapolate that transfer saving to a compressed edge. One additional 390 baseline run timed out at 90 s. A third-party challenge script reported a tunnel error in this environment.
 
 The browser still requested about 200 resources. Later imports and hydration remain substantial. Both cold paints failed. On local tester accounts the Shop marker took 1792 → 961 and 3745 → 2717, the Pass marker 259 → 280 and 364 → 1094. Those markers do not guarantee that rewards have arrived.
+
+## Enter and audio
+
+A direct link can unlock audio on the first move. The 375 baseline showed Enter queuing behind sound requests still outstanding nearly six seconds after they started. On HTTP/1.1 during live play, sound prefetch now takes at most four of the browser’s usual six connections. The game’s own cues go first on unlock. A lazy slot index avoids scanning every recording for each group on each readiness test. The set of required files and Ready gate are unchanged. Nucleus guards duplicate input immediately and uses inert while checking to avoid rebuilding the orbit.
+
+| Five-tile attempt | 390 before → after | 375 before → after |
+|---|---|---|
+| Pending feedback ≤100 | 127 → 402, 357 F | 245 → 193 F |
+| Request start to response end | 113 → 104, 114 | 918 → 103 |
+| Visible verdict | 432 → 753, 1111 | 1751 → 540 |
+
+The startup-only build in between gave 142/376 and 127/664 for acknowledgement/verdict. A second 375 attempt timed out before the board was playable. All completed samples were server rejections. The fetch queue is only part of the problem. The browser waited as much as 369 ms before issuing the request. Verify in a device trace with a real audio path.

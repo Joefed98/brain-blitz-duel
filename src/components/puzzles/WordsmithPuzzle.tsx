@@ -86,6 +86,8 @@ export function WordsmithPuzzle({
   const [acceptedWord, setAcceptedWord] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
   const [busy, setBusy] = useState(false);
+  // Block a second pointer or keyboard event even before React commits.
+  const validating = useRef(false);
   const [listOpen, setListOpen] = useState(false);
   const [runEnded, setRunEnded] = useState(false);
   const ringRef = useRef<HTMLDivElement | null>(null);
@@ -180,7 +182,7 @@ export function WordsmithPuzzle({
   }, [locked, now, phaseStartedAt, lockIn, puzzle.timeLimitMs]);
 
   const trySubmit = async (indices = selectedRef.current) => {
-    if (closed.current || busy) return;
+    if (closed.current || validating.current) return;
     const candidate = indices.map((index) => letters[index] ?? "").join("").trim().toUpperCase();
     if (candidate.length < wordsmithMinLength(puzzle)) {
       setMessage(`${wordsmithMinLength(puzzle)} letters or more`);
@@ -189,10 +191,12 @@ export function WordsmithPuzzle({
       return;
     }
     if (!checkWord) return;
+    validating.current = true;
     setBusy(true);
     const before = charge;
     const verdict = await checkWord(candidate, playedRef.current).catch(() => null);
     if (closed.current) return;
+    validating.current = false;
     setBusy(false);
     if (!verdict) {
       setMessage("Try again");
@@ -263,7 +267,7 @@ export function WordsmithPuzzle({
   };
 
   const tapTile = useCallback((index: number) => {
-    if (closed.current || busy) return;
+    if (closed.current || validating.current) return;
     // A dark disc can still complete a free every-tile word. The live check enforces ordinary spending.
     setMessage(null);
     const adding = !selectedRef.current.includes(index);
@@ -271,7 +275,7 @@ export function WordsmithPuzzle({
     setSelectedTiles(selectedRef.current);
     // Stage 2: a letter rises out of the ring with a soft key click (the letter, never the disc's hit area).
     if (adding) wordFx("tap", ringRef.current?.querySelector(`[data-wordsmith-tile="${index}"] .wordsmith-ring-letter`), "wordsmith.letter");
-  }, [busy]);
+  }, []);
 
   // Desktop keys: typing a letter prefers the fullest unused matching tile, Backspace taps the last tile again
   // (taking it off), Esc clears, Enter enters the word.

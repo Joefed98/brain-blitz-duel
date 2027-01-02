@@ -135,9 +135,25 @@ export function soundSlotGroup(id: string): SoundGroup {
 }
 /* The slot lists read the manifest when asked (at the tap, a game's start), as the full preload did, so a
    file set on a slot after this module loaded is still found. */
+// Slot ownership is fixed by the id. Build its index once, at first use, so
+// each readiness notification needn't classify the entire catalogue per group.
+// File availability still comes from the current manifest on every read.
+let byGame: Map<string | null, SoundId[]> | undefined;
+function slotsFor(owner: string | null): SoundId[] {
+  if (!byGame) {
+    byGame = new Map();
+    for (const id of SOUND_NAMES) {
+      const game = soundSlotGame(id);
+      const list = byGame.get(game);
+      if (list) list.push(id);
+      else byGame.set(game, [id]);
+    }
+  }
+  return (byGame.get(owner) ?? []).filter(hasEffectFile);
+}
 /** Every effect and voice slot with a file that belongs to no one game. */
 export function sharedSoundSlots(): SoundId[] {
-  return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === null);
+  return slotsFor(null);
 }
 export const SOUND_GROUPS: readonly SoundGroup[] = ["core", "room", "voice", "arcade", "puzzle", "commentary", "moments"];
 /** A shared group's slots. */
@@ -146,7 +162,7 @@ export function groupSoundSlots(group: SoundGroup): SoundId[] {
 }
 /** A game's own effect slots (with a file); [] for a game without any. */
 export function gameSoundSlots(type: string): SoundId[] {
-  return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === type);
+  return slotsFor(type);
 }
 /** The files the first tap fetches and decodes (each once, however many slots share it); scripts/perf-budget.ts. */
 export function firstTapSoundUrls(): string[] {
@@ -320,14 +336,25 @@ const decodeSlot = turns(() => DECODE_CONCURRENCY);
  * (loadLane.ts), sounds keep to DECODE_CONCURRENCY and leave the line to it.
  */
 const FETCHES_AT_ONCE = 16;
-const fetchSlot = turns(() => (keptGames.length > 0 && !codeLoading() ? FETCHES_AT_ONCE : DECODE_CONCURRENCY));
+// A direct game link can unlock audio on the very first move. On HTTP/1.1
+// sixteen small requests queued ahead of Enter can occupy all six connections
+// until the last batch. Leave room for input and a phase read during play.
+// The intro and multiplexed connections retain their existing parallelism.
+function soundFetchLimit(): number {
+  const limit = keptGames.length > 0 && !codeLoading() ? FETCHES_AT_ONCE : DECODE_CONCURRENCY;
+  if (typeof document === "undefined" || typeof performance.getEntriesByType !== "function") return limit;
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  if (navigation?.nextHopProtocol !== "http/1.1") return limit;
+  return document.querySelector("[data-game-stage]") ? Math.min(limit, 4) : limit;
+}
+const fetchSlot = turns(soundFetchLimit);
 function fetchDecoded(url: string): Promise<{ buffer: AudioBuffer; exact: boolean } | null> {
   let pending = urlBuffers.get(url);
   if (!pending) {
     pending = (async () => {
       let done = await fetchSlot();
       try {
-        const response = await fetch(url);
+        const response = await fetch(url, { priority: "low" });
         if (!response.ok) throw new Error(`${response.status}`);
         const bytes = await response.arrayBuffer();
         done();
@@ -412,8 +439,8 @@ async function preload(): Promise<void> {
   if (!ctx) return;
   const room = wantedGroups.has("room");
   await Promise.all([
-    ...[...wantedGroups].filter((group) => group !== "commentary" || !room).map((group) => loadSlots(groupSoundSlots(group))),
     ...keptGames.map((game) => loadSlots(gameSoundSlots(game))),
+    ...[...wantedGroups].filter((group) => group !== "commentary" || !room).map((group) => loadSlots(groupSoundSlots(group))),
   ]);
   // A room's commentary after everything its first moments need (speed fix F7).
   if (room) await loadSlots(groupSoundSlots("commentary"));
