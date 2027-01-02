@@ -130,6 +130,6 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   wordhunt: "0ac7dac6c5",
   wordsearch: "18500eacdb",
   wordslide: "ed2a7dc607",
-  wordsmith: "533d2157c9",
+  wordsmith: "64f9b4a127",
   wordthief: "1208323968",
 };
