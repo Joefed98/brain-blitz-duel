@@ -217,7 +217,7 @@ export const SHARDS: Record<string, string[]> = {
   play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
   play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx",
     // Live Rally on its own dev server (30 Dec 2026, about 105 s whole), in halves.
-    "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2", "live-puck-rush-screen-check.ts@1/2", "live-puck-rush-screen-check.ts@2/2",
+    "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2", "live-puck-rush-screen-check.ts@1/4", "live-puck-rush-screen-check.ts@2/4", "live-puck-rush-screen-check.ts@3/4", "live-puck-rush-screen-check.ts@4/4",
     // Live Cue Ball (2 Jan 2027) the same way: whole matches are played on its screen.
     "live-cueball-screen-check.ts@1/4", "live-cueball-screen-check.ts@2/4", "live-cueball-screen-check.ts@3/4", "live-cueball-screen-check.ts@4/4",
     // Live Curl Champ on its own dev server (2 Jan 2027).
