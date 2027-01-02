@@ -222,3 +222,8 @@ check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES), "every live game
 // new: a room's table has its picture in a list of its own
 check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES || key in TV_ROOMS), "every live game with a screen has its picture on the TV");
 ```
+
+**K. Waits for your yes, 2 January. Three recordings to take again.** The party games session gave Hot Potato, Dead Still and Deflect new rules after playing
+all thirteen again (`docs/live/party-games/review-jan2.md` on its branch). They were recorded in `scripts/fixtures/live-golden.json` this morning, on the old
+rules, so that a change by accident shows. No room has ever been dealt one, so nothing stored is played again differently. **Recommended: yes.** In the file,
+`"hotpotato@1": "4830:xd82l2…"`, `"deadstill@1": "5250:kt3oz6…"` and `"deflect@1": "3631:2qo5j9…"` are taken again, and the other 86 stay as they are.

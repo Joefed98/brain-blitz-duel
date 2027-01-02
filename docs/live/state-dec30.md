@@ -51,11 +51,11 @@ All 209 branches on GitHub were searched for live files that `main` lacks. Every
 - **One switch:** `scripts/live-server.sh` with `off`, `on`, `drain` and `look`, always told which copy first (`test` or `joulz.uk`), and for joulz.uk
   `secret`, `route` and `unroute`.
 - **A rehearsal** (`scripts/live-rehearse.ts`): scripted players on the real server, in made-up rooms.
-- **The two-phone test:** `test.joulz.uk/test-live`, on the test copy's own live server (`docs/test-address.md`).
+- **The two-phone test** was to be at test.joulz.uk. Joe dropped that address: he plays on joulz.uk, in rooms he hosts (`go-live.md`).
 - **The deal, the phones' word and the seat** (below), off.
 - **Four new checks:** `live-rehearse-check` for all of it together, `live-deal-check` from the lobby to the stored result, `live-show-room-check` for
   the show channel with the app's own answers, and `live-server-check` for the switch.
-- **It has the test address's branch in it** (`claude/test-address-dec30`), so this branch can go straight onto test.joulz.uk.
+- **Since 2 January it has the whole live family in it**, and the batch of 30 December: the table at the top of pull request 1041 says what.
 
 ## What works in a local run
 
