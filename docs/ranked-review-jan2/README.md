@@ -6,7 +6,7 @@ An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` 
 
 **Marks:** 4 or less would hurt Ranked. 5 works but is forgettable. 6 is fine. 7 is good. 8 is great and ready. 9 is among the best phone games of its kind. A game with no idea of its own can't pass 6, and a game beaten by a one-line rule can't pass 5.
 
-**Still to come:** onematch, flood, safe, sudoku, nonogram, fillomino, breaker, rally, blockfall, pinball, snake, wavefront, pool, curling, downhill, slipstream, puckrush, racing, freecell, tripeaks, ricochet, orbit, vertigo, swerve, storm, divide, matchup, bubble, circuit.
+**Still to come:** safe, sudoku, nonogram, fillomino, breaker, rally, blockfall, pinball, snake, wavefront, curling, downhill, slipstream, puckrush, racing, freecell, tripeaks, orbit, vertigo, swerve, storm, divide, matchup, bubble, circuit.
 
 ## Every game, worst first
 
@@ -17,21 +17,25 @@ An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` 
 | 3 | [Trio](#trio) | **5** | 5 | 8 | 4 | 6 | 6 | Needs a design change | Teach and reward through light: show which features a trio matched on, and pay more for the rare trio where everything differs. |
 | 4 | [Labyrinth](#labyrinth) | **5** | 5 | 6 | 7 | 6 | 6 | Needs a design change | Cut the maze to half the size and fill it with gates on one shared beat, so that a good run is a rhythm. |
 | 5 | [Ballpark](#ballpark) | **5** | 5 | 7 | 7 | 6 | 6 | Needs a design change | Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler. |
-| 6 | [Matchmaker](#matchmaker) | **5** | 5 | 7 | 9 | 7 | 6 | Needs a design change | Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them. |
-| 7 | [Tessellate](#tessellate) | **6** | 6 | 7 | 6 | 6 | 6 | Needs tuning only | Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps. |
-| 8 | [Grappler](#grappler) | **6** | 6 | 7 | 7 | 8 | 6 | Needs a design change | Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel. |
-| 9 | [Common Ground](#common-ground) | **6** | 7 | 6 | 9 | 7 | 6 | Needs a design change | Use both thumbs: press the shared picture on both cards together and the two discs slam into one. |
-| 10 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
-| 11 | [Crowns](#crowns) | **6** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight. |
-| 12 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
-| 13 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
-| 14 | [Exact](#exact) | **6** | 6 | 8 | 8 | 8 | 7 | Needs tuning only | Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play. |
-| 15 | [Hover](#hover) | **7** | 7 | 8 | 5 | 8 | 7 | Needs tuning only | Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert. |
-| 16 | [Bonk](#bonk) | **7** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them. |
-| 17 | [Pipeline](#pipeline) | **7** | 7 | 7 | 7 | 8 | 7 | Needs tuning only | Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment. |
-| 18 | [Counterweight](#counterweight) | **7** | 7 | 8 | 7 | 8 | 7 | Needs tuning only | Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights. |
-| 19 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
-| 20 | [Gridlock](#gridlock) | **7** | 7 | 8 | 8 | 8 | 8 | Needs tuning only | When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together. |
+| 6 | [Colour Flood](#colour-flood) | **5** | 6 | 4 | 7 | 8 | 8 | Needs a design change | Make greed cost something. The two floods should be rivals for the board, not partners in it. |
+| 7 | [Moon Climb](#moon-climb) | **5** | 6 | 4 | 8 | 8 | 7 | Needs a design change | Make the second jump something you earn, and let him spring off the swords instead of only dodging them. |
+| 8 | [Matchmaker](#matchmaker) | **5** | 5 | 7 | 9 | 7 | 6 | Needs a design change | Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them. |
+| 9 | [Tessellate](#tessellate) | **6** | 6 | 7 | 6 | 6 | 6 | Needs tuning only | Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps. |
+| 10 | [Grappler](#grappler) | **6** | 6 | 7 | 7 | 8 | 6 | Needs a design change | Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel. |
+| 11 | [Common Ground](#common-ground) | **6** | 7 | 6 | 9 | 7 | 6 | Needs a design change | Use both thumbs: press the shared picture on both cards together and the two discs slam into one. |
+| 12 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
+| 13 | [Crowns](#crowns) | **6** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight. |
+| 14 | [Cue Ball](#cue-ball) | **6** | 7 | 8 | 6 | 8 | 7 | Needs a design change | Make the next ball the game: pay a run of called leaves, lit on the cloth before you shoot, in place of the Position points that a beginner already gets on nine pots in ten. |
+| 15 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
+| 16 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
+| 17 | [Exact](#exact) | **6** | 6 | 8 | 8 | 8 | 7 | Needs tuning only | Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play. |
+| 18 | [Hover](#hover) | **7** | 7 | 8 | 5 | 8 | 7 | Needs tuning only | Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert. |
+| 19 | [Bonk](#bonk) | **7** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them. |
+| 20 | [Pipeline](#pipeline) | **7** | 7 | 7 | 7 | 8 | 7 | Needs tuning only | Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment. |
+| 21 | [Counterweight](#counterweight) | **7** | 7 | 8 | 7 | 8 | 7 | Needs tuning only | Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights. |
+| 22 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
+| 23 | [Gridlock](#gridlock) | **7** | 7 | 8 | 8 | 8 | 8 | Needs tuning only | When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together. |
+| 24 | [One Match](#one-match) | **8** | 8 | 7 | 8 | 9 | 8 | Needs tuning only | Let the player see the chain before striking on Easy, and make the last bomb of a full chain go off in slow motion. |
 
 ## A page a game
 
@@ -269,6 +273,107 @@ Middle score of 24 deals, with the middle half in brackets.
 **The smallest change that would make it great.** 1) Let go to place, no button. The true point flashes, the gap is drawn and measured, and it closes with a sound pitched by how near it was. 2) Three within 2 per cent in a row and the ruler glows: the next one counts for more. 3) Drop the ten lines from Normal and keep the ends and the player's own marks, so that the landmark idea becomes the game. Prototype number 1 alone first: it may be enough to lift the whole game.
 
 **How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, to the second question: the scripted hand stopped at the naming turn and was then repaired.
+
+### Colour Flood
+
+<img src="pics/flood.jpg" width="260" alt="Colour Flood in play at 390 by 844">
+
+**Gorgeous, glossy and beaten by one rule a child would use: tap whatever takes the most.**
+
+Fun **6** · Skill **4** · Clarity **7** · Look **8** · Feel **8** · Overall **5**
+
+*Dealt now:* floodRev 3, no open rebuild  
+*Signature:* two fronts from opposite corners that can never hold the same colour.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 186 (181–190) | 87 (67–94) | 28 (18–36) | 33 (23–40) |
+| Good | 200 (200–200) | 200 (196–200) | 176 (172–178) | 177 (172–179) |
+| Master | 200 (200–200) | 200 (200–200) | 200 (200–200) | 200 (200–200) |
+| Rule: random-colours-2/s | 77 (62–153) | 45 (16–59) | 41 (8–53) | 30 (19–41) |
+| Rule: cycle-colours-2/s | 160 (157–163) | 67 (39–82) | 60 (44–71) | 63 (42–76) |
+| Rule: random-colours-0.5/s | 88 (72–157) | 40 (11–56) | 31 (8–41) | 42 (28–48) |
+| Rule: always the pot that takes most, a tap every 1.5 s | 197 (197–197) | 193 (190–193) | 183 (179–190) | 187 (180–190) |
+| Rule: the pot that looks biggest, judged by eye to 40 in 100, every 2.5 s | 197 (197–197) | 190 (188–197) | 172 (160–175) | 178 (169–186) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Partly. Tap a colour, the corner floods: lovely and immediate. Two rows of pots, A at the top and B at the bottom, and padlocks on two of them take longer. "0/16 Par 10" reads as two unrelated facts.
+
+**2. Signature.** On paper, yes: the lock makes one corner's choice close a door on the other. In play you can ignore it.
+
+**3. Does skill pay?** Not enough. Normal: beginner 87, good 200, master 200. Good and master are the same.
+
+**4. By heart, or by one rule?** **One rule plays it.** "Always tap the pot that takes the most squares", with no thought of the other corner or of the next move, scored 197, 193, 183 and 187 from Easy to Expert. I then gave it a human eye: it misjudges sizes by up to 40 in 100 and takes 2.5 seconds a tap. It still scored **197, 190, 172 and 178**, the same as the "good" player who knows the answer (200, 200, 176, 177). Tapping at random scored 40 on Normal. Boards themselves don't repeat (298 of 300).
+
+**5. Levels.** Between Easy and Normal little changes for anyone but a beginner. Expert is no harder than Hard (the rule does better there).
+
+**6. Controls.** Pots are 40 px and well apart. Every tap was taken. The bottom row is close to the edge of the screen.
+
+**7. Reads at a glance?** The colours do. Who owns what does not: the flooded area looks like any other big piece, marked only by a small A or B.
+
+**8. Premium?** Yes, among the best of the puzzles: glass tiles, and the spread of colour is a treat every time.
+
+**9. Faults.** None seen. Square corners show through the rounded tiles for a moment during a spread on Expert.
+
+**10. Exciting?** Every tap feels good, and the last one that clears the board feels best. But nothing threatens you.
+
+**What is wrong.** Planning ahead is worth about ten points. In a rated match between two sensible players, the quicker thumb wins.
+
+**The smallest change that would make it great.** First the cheap repair: the greedy rule uses about 3 taps over par on Normal and 4 or 5 on Hard and Expert, and six are allowed. Allow three, and make each tap over par cost 10 points. By my count the rule would then fail on about two thirds of Hard and Expert boards and a third of Normal ones, and lose about 20 points on the rest. Then prototype a real reason to plan, **the rising tide**: a third flood, black, creeps in from the sides every second tap, and swallows any small pieces you leave behind. Now the big piece is often the wrong one, because the little ones are about to be lost, and the last squares saved are a race. It also gives the round a danger, which it has never had.
+
+**How this was measured.** 24 deals a level, graded by the server code. The beginner, good and master players come from the repo's puzzle kit and follow the best known answer at human pace; the two "takes most" rules are mine and see only the board. Played by real touches at 390x844 on Normal and Expert.
+
+### Moon Climb
+
+<img src="pics/ricochet.jpg" width="260" alt="Moon Climb in play at 390 by 844">
+
+**Handsome, quick and clear, but on Normal you can drum on the screen with your eyes shut and beat a beginner who is trying.**
+
+Fun **6** · Skill **4** · Clarity **8** · Look **8** · Feel **7** · Overall **5**
+
+*Dealt now:* ricoRev 11 (the batch's game, no open rebuild)  
+*Signature:* none of its own. Leap from wall to wall up a tower, with a second jump in the air.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 196 (190–198) | 158 (134–168) | 113 (102–121) | 101 (84–117) |
+| Good | 200 (200–200) | 189 (184–193) | 168 (155–182) | 159 (154–176) |
+| Master | 200 (200–200) | 200 (200–200) | 200 (197–200) | 200 (194–200) |
+| Rule: tap the moment you land, never look | 197 (195–200) | 49 (32–55) | 39 (19–62) | 65 (43–75) |
+| Rule: tap the moment you land and once more in the air, never look | 200 (200–200) | 175 (169–181) | 122 (114–131) | 74 (65–88) |
+| Rule: wait a third of a second on every wall, then a double jump, never look | 194 (191–195) | 109 (61–129) | 84 (40–103) | 79 (64–87) |
+| Rule: drum the screen three times a second, eyes shut | 197 (192–198) | 141 (126–152) | 68 (60–85) | 65 (47–74) |
+| Rule: drum the screen four times a second, eyes shut | 199 (196–200) | 168 (161–175) | 107 (85–110) | 41 (28–50) |
+| Rule: drum the screen six times a second, eyes shut | 199 (195–200) | 170 (162–174) | 104 (88–120) | 36 (25–48) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Yes. A ninja clings to one wall, there is another wall opposite, swords stick out above. Any tap makes him leap, so the first touch teaches it. The second jump in the air is in the intro line, and two small gold chevrons under him show when he has one.
+
+**2. Signature.** No. Wall-to-wall climbing is a well-worn kind of phone game. Ice, moss, vines and hanging lanterns are good seasoning, but none of them changes what you do.
+
+**3. Does skill pay?** Among people who look, yes. Normal: beginner 158 (reaches the top in 58 % of runs, knocked down 11 times), good 189, master 200. What a beginner does not know: wait for the crouch to fill before a big leap, and save the second jump to get over a blade. But the whole range is squeezed into the top quarter of the score, because a knock costs a second and nothing else.
+
+**4. By heart, or by one rule?** By one rule, badly. "Leap the moment you land, jump once more in the air, never look" scores 175, well above the beginner and 14 short of the good player. Drumming on the screen four times a second with eyes shut scores 168. On Easy both reach 199 or 200. On Hard (122 and 107) and Expert (74 and 41) they fail, so the cure is known, but Ranked plays Normal. A memorised run scores 75.
+
+**5. Levels.** The beginner goes 196, 158, 113, 101 and the good player 200, 189, 168, 159: real steps down, in the right order. Easy has nothing in it: the drummer finishes level with the master.
+
+**6. Controls.** Every single tap counted, down to 25 ms, in the corners and with a slide, within 3 to 6 ticks (most of that is the test rig). One real gap: if the left thumb is still down when the right thumb taps, the second tap is thrown away. In a game where people will use two thumbs, that is a lost leap.
+
+**7. Reads at a glance?** Mostly. Swords and lanterns are bold. He is a dark suit on a dark blue night, and only the gold cape saves him. The throwing stars are the worst: about 20 px, dark, with a thin red cross, on the darkest part of the sky.
+
+**8. Premium?** Yes. The moon swells as you climb, the walls are well lit, the somersault and its ring look good, and the roof at the top with its paper lanterns is a proper arrival. The pagodas behind hardly move, so for most of the climb there is little sense of height.
+
+**9. Faults.** The red lantern that carries the score drops over the hero at the moment he lands on the roof. The second-thumb tap above. In the test browser it ran at 30 to 20 frames a second where Grappler ran at 60. That is software drawing on a busy machine, so it is only a hint that this one is heavier.
+
+**10. Exciting?** The pace is good and the moon helps. But there is no fear: a hit drops him a few metres and he is off again. Nothing in the last ten seconds is different from the first.
+
+**What is wrong.** The crouch was the skill: wait and go high, or go now and go low. Since the second jump began to give full lift whatever came before it, a hasty tap followed by another tap is nearly as good as a judged one. So the thinking has gone out of it.
+
+**The smallest change that would make it great.** 1) The second jump's lift should follow the crouch: full after a full crouch, a hop after a hasty leap. 2) New signature: **run up the swords**. Land on the flat of a blade and he springs off it, half as high again as a full crouch, with a bend and a clang; touch its edge from the side or below and it knocks him down, as now. The danger becomes the fast way up, and a run of three swords in a row is the thing people will show each other. 3) On Normal, a hit costs two seconds of climb, not one. 4) Stars half as big again, with a bright rim and a whistle before they come. Prototype the sword spring first, and do not pass it until the eyes-shut drummer scores under 90 on Normal.
+
+**How this was measured.** 24 dealt towers a level, the repo's own Moon Climb computer players replayed through the server's grade, plus six one-line rules and drummers. Whole rounds of the good player and the beginner on Normal, and shorter looks at the other levels, watched in Chrome at 390x844; six touch gestures by real touch events. I had read the rules before the first look. Not known: how it runs or feels on a phone.
 
 ### Matchmaker
 
@@ -555,6 +660,54 @@ Middle score of 20 deals, with the middle half in brackets.
 **The smallest change that would make it great.** 1) **The decree**: placing a crown sweeps a shade along its row and column and over its neighbours, for right or wrong alike, so that the chain reaction is seen and the tapping of crosses goes away. That halves the handwork and is the signature: one crown, and half the board bows. 2) Shave the full-marks time on Normal from 40 to 28 seconds. 3) Expert: one crown a line on 10 by 10, or two a line with the clock at 180 seconds. 4) Grow the Expert bank.
 
 **How this was measured.** 20 deals a level, graded by the server code, with computer players I wrote. A crown takes 9, 4.2 or 2 seconds on a 7 by 7 board, longer on a wider one, plus time for each "what if" that the repo's own person-like solver needs on that board. Played by real touches at 390x844 on Normal and Expert.
+
+### Cue Ball
+
+<img src="pics/pool.jpg" width="260" alt="Cue Ball in play at 390 by 844">
+
+**The most skilful and one of the best looking of these eight games, and still just pool. The one part meant to reward thinking ahead is handed out for free.**
+
+Fun **7** · Skill **8** · Clarity **6** · Look **8** · Feel **7** · Overall **6**
+
+*Dealt now:* poolRev 9 (the one cue action, 23 Dec)  
+*Signature:* none. It is very good pool against a clock; the push-through cue is a fine control, not an idea.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 136 (102–170) | 78 (72–94) | 68 (42–94) | 46 (26–63) |
+| Good | 195 (170–200) | 150 (130–200) | 144 (130–170) | 104 (83–124) |
+| Master | 200 (200–200) | 200 (190–200) | 200 (190–200) | 200 (185–200) |
+| Rule: aim straight at my nearest ball, full power | 68 (57–92) | 26 (16–52) | 32 (12–52) | 22 (1–33) |
+| Rule: aim straight at my nearest ball, half power | 34 (24–58) | 6 (1–22) | 1 (1–32) | 20 (1–22) |
+| Rule: aim anywhere, full power | 1 (1–1) | 1 (1–1) | 1 (1–1) | 1 (1–1) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Mostly. Everyone knows a pool table, and the line from the white to the ball says "aim". Two things are not clear. Which balls are yours is shown only by a tray of 20 px balls at the bottom; no word or ring on the table says "stripes". And nothing says you must push the cue back through the white. Most phone pool games shoot when you let go. Here letting go does nothing at all, so a newcomer's first shot is likely to be a cue that quietly goes back to rest. The intro says it in one line; the game never does.
+
+**2. Signature.** None. Pulling the cue and pushing it through feels right, and the camera down behind the white is handsome, but a player would describe this game as "pool". The Position points were the chance of an idea and they are too easy to notice: the computer beginner, who never thinks about the next ball, earned them on 91% of its pots on Normal, the good player on 88%, the master on 90%.
+
+**3. Does skill pay?** Yes, more plainly than in any other game here. Normal medians: beginner 78, good 150, master 200. The beginner pots 3.4 balls in 90 seconds, the good player 6.2, the master clears the table and the black in 69 seconds. What a beginner does not know: pick the ball by where the white will finish, and hit it softer.
+
+**4. By heart, or by one rule?** No. A master's shots repeated on another table scored 1. Aiming straight at the nearest ball at full power scored 26, at half power 6, and shooting anywhere 1. There are only 60 table layouts a level (57 turned up in 300 deals), so a keen player will meet one again, but knowing the layout does not pot the ball.
+
+**5. Levels.** Good at the bottom, flat at the top. Good player: 195, 150, 144, 104. Beginner: 136, 78, 68, 46. Master: 200 at all four, so Expert asks the best players for nothing more. Normal to Hard is a step of only 6 points for a good player.
+
+**6. Controls.** The aim is fine enough (0.03° a pixel when slow). Driving the game's own cue code with timed strokes: a 0.18 second flick, a pull past full and an eased-off pull all gave the power they should. But a pull of 80 px pushed gently half way and let go gives no shot, and so does stopping 5 px short of the white. Both are what a careful player does on a soft shot. The grip is only 30 px each side of the cue; outside it a pull turns the aim instead.
+
+**7. Reads at a glance?** The balls do. The pocket you are aiming at often does not: from the low camera, in two of the five aiming pictures the pocket was off the screen, and the only way to see it was a map 88 px wide in the corner. In another the top third was empty dark floor. Spots and stripes are told apart easily on the table.
+
+**8. Premium?** Yes. Real-looking cloth, lit wood, numbered balls that turn as they roll, a camera that lifts with the strike. The room round the table is a flat brown void, and that is the part that looks unfinished.
+
+**9. Faults.** The header shows a score of 1 after a shot that pots nothing, which looks like a bug. The intro still shows a flat table lying sideways that looks nothing like the game you are about to play (`docs/arcade-standard/pool.md` says the demo is waiting to be recorded). Smallest text 20 px in play, 12 px on the intro.
+
+**10. Exciting?** Quietly. The good player potted the black on one table in three, usually with seconds left, and that is a real finish. Until then each pot pays the same 20, so nothing builds.
+
+**What is wrong.** Nothing is broken. It is a fine game of pool with no reason to choose it over any other, and a scoring part that could have been that reason pays for almost anything.
+
+**The smallest change that would make it great.** Prototype "call the leave". While you aim, the ball you would be left with glows, and a soft patch on the cloth shows where the white must stop to get it: an easy next pot means a cut under 30° with both balls close, not today's 70° from anywhere. Land in the patch and the run goes up by one, shown as a chain of lit balls in the tray; miss and the chain breaks. Move 30 points from the balls to the run (110, 30, 60). On 14 of the same tables that stricter test was met by 12% of the beginner's pots, 8% of the good player's and 35% of the master's, so it separates people where today's does not. Alongside it, as tuning: tilt the camera up until the target pocket is always in the picture, ring your own balls for the first two seconds, and let a push that is let go past half way always finish the stroke.
+
+**How this was measured.** 24 tables a level, graded by the server code; the players are this review's own, with their aim error judged off the drawn object-ball line. The strokes were run through the game's cue code, not through the browser: the shared machine was too busy to draw the 3D table fast enough for touches to mean anything. Two full runs in the browser were cut short by the test server, so the finish was not seen. Not known: how the 30 px grip feels under a real thumb.
 
 ### Roundabout
 
@@ -987,14 +1140,62 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
 
+### One Match
+
+<img src="pics/onematch.jpg" width="260" alt="One Match in play at 390 by 844">
+
+**The most original puzzle on the roster, the best lit, and the only one that ends in an explosion. Only its two harder levels hold it back.**
+
+Fun **8** · Skill **7** · Clarity **8** · Look **9** · Feel **8** · Overall **8**
+
+*Dealt now:* oneMatchRev 2, no open rebuild  
+*Signature:* one match, one bomb: choose the spark that sets off all the rest.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 115 (99–132) | 113 (82–122) | 75 (64–79) | 72 (61–85) |
+| Good | 173 (162–177) | 151 (141–169) | 97 (90–107) | 107 (94–111) |
+| Master | 200 (200–200) | 200 (200–200) | 121 (113–132) | 116 (112–128) |
+| Rule: light the bomb with most arms | 57 (54–64) | 41 (37–45) | 38 (33–40) | 30 (23–33) |
+| Rule: light any bomb | 76 (57–88) | 58 (41–77) | 36 (33–48) | 42 (23–50) |
+
+Middle score of 20 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Yes, mostly. Bombs with arms, one match. People strike at once and learn from what does not go off. That a slow fuse burns out of step on Expert has to be explained.
+
+**2. Signature.** Yes, and nobody else has it. All the thinking happens before one touch, and then you can only watch.
+
+**3. Does skill pay?** Yes. Normal: beginner 113, good 151, master 200. What a beginner does not know: a bomb that has gone leaves a gap, and later blasts fly through it. So the order matters, and you follow the chain in time and not just along the arms.
+
+**4. By heart, or by one rule?** No. Lighting the bomb with the most arms scored 57, 41, 38, 30; lighting any bomb scored 76, 58, 36, 42. The repo's own check adds that starting from a bomb nothing points at scores 46 on Normal, because the boards are built to defeat it. But boards: 91 different sets in 91 deals on Normal, 91 in 91; Hard was only counted over 14 deals, all different. Expert draws from a bank of 500 boards in four mirrored forms.
+
+**5. Levels.** Easy to Hard steps down well. Hard to Expert hardly moves: good player 97 then 107, master 121 then 116. Nobody in my model swept more than two boards of five on either.
+
+**6. Controls.** Drag the match to a bomb and let go. The bomb nearest the flame is the one that lights, even if you are a little off. Each drag in the scripted rounds lit the bomb it was aimed at. The bombs are about 60 px apart.
+
+**7. Reads at a glance?** Yes: black bombs on a lit table, gold arrowheads for the arms, one burning match. The match itself is the clock: it burns down, which is the best timer on the roster.
+
+**8. Premium?** Yes, the best-looking puzzle here. Everything is lit by the one flame; blasts glow, scorch the wood and leave the count hanging in the air.
+
+**9. Faults.** None seen.
+
+**10. Exciting?** The best three seconds of any puzzle here: the chain runs, you count, one bomb is left and the spark is still coming. That is a story to tell.
+
+**What is wrong.** When a chain fails you see that it failed, not why, and a 117 second round of five boards gives the same weight to the first as to the last.
+
+**The smallest change that would make it great.** 1) When a chain dies, hold the picture for half a second with the unlit bombs glowing red and the gap that broke it marked. That teaches the whole game. 2) The last bomb of a clean sweep: slow motion, camera in, one big blast. 3) Make the fifth board worth double, so that the round builds. 4) Hard (a bomb you must turn) and Expert (that and two slow fuses) give the same 17 seconds a board as Easy. Both look too much for that time. Try 22 seconds a board with four boards, and play them yourself first.
+
+**How this was measured.** 20 deals a level, replayed by the server code, with computer players I wrote. They trace a few sparks in their heads, each taking time that grows with the length of the chain, and make mistakes as they trace. How long a person needs is my estimate, so the totals may be off; the order of the levels is safer.
+
 ## The three lists
 
 ### Ready (0)
 
 None.
 
-### Needs tuning only (10)
+### Needs tuning only (11)
 
+- **One Match** (8): Let the player see the chain before striking on Easy, and make the last bomb of a full chain go off in slow motion.
 - **Gridlock** (7): When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together.
 - **Strikeout** (7): Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more.
 - **Counterweight** (7): Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights.
@@ -1006,13 +1207,16 @@ None.
 - **Swapword** (6): Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back.
 - **Tessellate** (6): Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps.
 
-### Needs a design change (10)
+### Needs a design change (13)
 
 - **Ascend** (6): Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move.
 - **Roundabout** (6): Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses.
+- **Cue Ball** (6): Make the next ball the game: pay a run of called leaves, lit on the cloth before you shoot, in place of the Position points that a beginner already gets on nine pots in ten.
 - **Common Ground** (6): Use both thumbs: press the shared picture on both cards together and the two discs slam into one.
 - **Grappler** (6): Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel.
 - **Matchmaker** (5): Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them.
+- **Moon Climb** (5): Make the second jump something you earn, and let him spring off the swords instead of only dodging them.
+- **Colour Flood** (5): Make greed cost something. The two floods should be rivals for the board, not partners in it.
 - **Ballpark** (5): Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler.
 - **Labyrinth** (5): Cut the maze to half the size and fill it with gates on one shared beat, so that a good run is a rhythm.
 - **Trio** (5): Teach and reward through light: show which features a trio matched on, and pay more for the rare trio where everything differs.

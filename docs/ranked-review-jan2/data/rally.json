@@ -1032,5 +1032,19 @@
    "hard": "57 of 300",
    "expert": "57 of 300"
   }
- }
+ },
+ "hands": [
+  "drag the paddle left to right over 0.4 s: 25 recorded, first 21 ticks after the finger; k7 a215 b0 | k7 a220 b0 | k7 a225 b0",
+  "   finger at 336 of 420, paddle at 336",
+  "a quick dab on the left: 1 recorded, first 3 ticks after the finger; k7 a84 b0",
+  "   finger at 84 of 420, paddle at 84",
+  "a flick right (0.1 s): 6 recorded, first 8 ticks after the finger; k7 a123 b0 | k7 a161 b0 | k7 a200 b0",
+  "   finger at 315 of 420, paddle at 315",
+  "two dabs, left then right: 2 recorded, first 4 ticks after the finger; k7 a126 b0 | k7 a252 b0",
+  "   finger at 252 of 420, paddle at 252",
+  "a crooked drag up the court: 20 recorded, first 4 ticks after the finger; k7 a210 b0 | k7 a206 b0 | k7 a201 b0",
+  "   finger at 231 of 420, paddle at 231",
+  "to the very edge: 14 recorded, first 4 ticks after the finger; k7 a210 b0 | k7 a226 b0 | k7 a242 b0",
+  "   finger at 416 of 420, paddle at 355"
+ ]
 }

@@ -1514,5 +1514,13 @@
    "hard": "103 of 300",
    "expert": "103 of 300"
   }
- }
+ },
+ "hands": [
+  "a plain tap off the first wall: 2 recorded (wanted 2), first 6 ticks after the finger; k1 a1 b1 | k1 a1 b-1",
+  "a very quick tap (25 ms): 2 recorded (wanted 2), first 4 ticks after the finger; k1 a1 b1 | k1 a1 b-1",
+  "a double tap, 130 ms apart (leap and second jump): 4 recorded (wanted 4), first 3 ticks after the finger; k1 a1 b1 | k1 a1 b-1 | k1 a1 b1",
+  "a tap low in the left corner: 2 recorded (wanted 2), first 3 ticks after the finger; k1 a-1 b1 | k1 a-1 b-1",
+  "a tap that slides 40 px: 2 recorded (wanted 2), first 3 ticks after the finger; k1 a1 b1 | k1 a1 b-1",
+  "two thumbs, left then right 60 ms later: 2 recorded, first 2 ticks after the finger; k1 a-1 b1 | k1 a-1 b-1"
+ ]
 }
