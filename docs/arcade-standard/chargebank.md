@@ -1,4 +1,77 @@
-# Charge & Bank (`chargebank`, `bankRev` 2), a Joulz game
+# Charge & Bank (`chargebank`, `bankRev` 4), a Joulz game
+
+## bankRev 4 (the beat and the catch, 1 Jan 2027)
+
+Rooms deal **`bankRev 4`** (`BANK_REV_CATCH`). The agreed design is the Charge & Bank section of `docs/build-dec-2026/races-final-dec31.md`; Joe
+played and passed the prototype (`docs/prototypes/chargebank-dec31/`), and this is its default beat built as a real game. Sim:
+`src/lib/arcade/chargebank4.ts`, figures `CB4_TUNE` and `CB4_LEVELS` in `chargebankLevels.ts`.
+
+**The rules.**
+- **Charge on the beat.** A tap in the beat's window pays 50 (perfect) or 42 (good) times the multiplier. Two good beats raise it a step, up
+  to ×6, and the beat quickens with it, gliding so no beat is much shorter than the one before.
+- **A missed beat costs one step** (two notches) and nothing off the dial. Nothing leaks.
+- **Bank** keeps the whole dial and sends the multiplier back to ×1. The next Charge starts the beat again. There is no part banking.
+- **A warning** is three lights. Chevrons pointing out: a false alarm. Chevrons pointing in: a real surge. At the third light the beat stops
+  and two bolts run round the dial. Bank before they meet and the dial is safe, with 5 % extra; do nothing and it is all lost.
+- **The catch.** Charge as the bolts meet and the dial doubles (it fills to 6,000 by charging and to 12,000 by a catch). Too early or too late
+  and the lot is lost. A stray tap just after the beat stops counts for nothing either way.
+- **The thumb is learned.** The first taps show how late or early this thumb runs; the windows move part of the way with it, from the log
+  alone, so the server learns the same.
+- **The warnings are dealt from the seed**: how many, which are real, how far apart the lights fall and how long the bolts run.
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Beat at ×1 and ×6, ms | 860, 520 | 800, 460 | 740, 415 | 690, 375 |
+| Window either side, % of the beat, at ×1 and ×6 | 31, 25 | 28, 23 | 25, 20.5 | 22.5, 18.5 |
+| Perfect, ms either side | 42 | 38 | 34 | 32 |
+| The catch, ms either side | 70 | 55 | 48 | 42 |
+| Target, % of the deal's best line | 60 | 54 | 52 | 50 |
+
+**The score.** One part, **Energy secured**, 200: a straight line to the deal's own target, rounded down; nothing without a deposit. The target
+is a share of the best line found for that deal (`cb4Best`), worked out from the seed on both sides.
+
+**No lag.** A tick is 16.7 ms, too coarse for a beat, so the run keeps time in sixteenths of a tick: an input carries how long before its
+tick's end the finger landed (0 to 47, whole numbers; anything else is refused). On the phone `chargebank4Hand.ts` places the press by the
+pointer event's own time and runs the same rules ahead on a copy, so the picture and the sound answer with the tap, before the tick that
+records it. The replayed log comes to the same answer (`chargebank4-check`). The beat's sound (`src/lib/fx/chargebankBeat.ts`) is booked ahead
+on the audio clock to land as the picture's pulse does, and the round's music goes quiet under it.
+
+**Tuned with three players** (`scripts/chargebank4-lib.ts`: a timing spread, a share of beats missed and a habit of when to bank; each plays
+every style and the table is their usual mix), 150 deals a level. Middle score, then the mean and the lowest and highest tenths:
+
+| | Beginner | Good player | Master | Catches landed (good, master) |
+| --- | --- | --- | --- | --- |
+| Easy | 84 (87; 43 to 131) | 151 (149; 101 to 200) | 200 (197; 199 to 200) | 56 %, 95 % |
+| Normal | 77 (78; 41 to 114) | 144 (141; 77 to 200) | 200 (191; 165 to 200) | 46 %, 86 % |
+| Hard | 59 (62; 35 to 90) | 134 (133; 86 to 183) | 200 (187; 152 to 200) | 43 %, 83 % |
+| Expert | 50 (53; 31 to 78) | 114 (115; 66 to 169) | 196 (172; 122 to 200) | 37 %, 73 % |
+
+The catch pays against banking late from about six in ten (Easy 57 to 61 %, Normal 58 to 61 %, Hard 56 to 58 %, Expert 56 to 62 %). Hammering
+Charge scores 1 to 14 on Normal and tapping by a clock 21 to 32. `bun scripts/chargebank4-lib.ts [catch|lazy] [--deals=N] [--level=…]` prints
+the tables.
+
+**The proof.** 120 seeds a level, built by `bun scripts/chargebank4-deal.ts` with their winning logs in
+`scripts/fixtures/chargebank4-deal-witness.json.gz`; `chargebank4-check` replays every one through the server at exactly 200.
+`chargebank4-legacy-check` replays 132 runs recorded on bankRev 1, 2 and 3 before this stamp (same log, score, flag, end state and reveal) and
+deals 48 rooms as before. The pin `chargebankPreCatch` deals bankRev 3.
+
+**The look** is the signed console with its win and loss finishes. New on it: the beat's ring closing on the dial, the gold band, the two
+bolts with their gold gate, and the catch's burst.
+
+## bankRev 3 (a beat the thumb can keep, 30 Dec 2026)
+
+Rooms deal **`bankRev 3`** (`BANK_REV_BEAT`, `CB3_LEVELS`). Joe on a phone: "the timing of charging does not feel good." The warnings, the
+multiplier, the leak and the score are bankRev 2's.
+
+- **A steady beat** that quickens only after each real surge (bankRev 2's changed with every ring).
+- **The window leans late,** as a thumb does. Ticks either side of the mark that count as on it, early and late: Easy 8 and 12, Normal
+  6 and 9, Hard 5 and 7, Expert 4 and 6. On the mark earns 720, just late 440, just early 280.
+- **A stray press no longer spends the ring:** it is still there to be met, for 280, so hammering does not pay.
+- **Bank does not break the beat:** Charge stays shut only when banking under a real surge, until it has passed.
+- The gold band on the pad is the window itself.
+
+**The proof.** 120 seeds a level, built by `bun scripts/chargebank3-deal.ts` with their winning logs in `scripts/fixtures/chargebank3-deal-witness.json.gz`; every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals bankRev 2 as before.
 
 ## bankRev 2 (22 Dec 2026): timed charging, true and false warnings
 

@@ -58,7 +58,7 @@ const DAY_WIDEST = 0.75;
 export const DAY_CAM = {
   back: 4.2, up: 3.6, ahead: 9, fov: 62, short: 0.9, near: 0.1, far: 900,
   /** Signed with him 2.75 m up the banking; the camera follows a climb, and most of a lane change. */
-  at: 2.75, follow: 0.78, look: 0.45, curve: 0.35, x0: 0.68, x1: 0.81, xEnd: 0.75,
+  at: 2.75, follow: 0.78, look: 0.45, curve: 0.35, x0: 0.68, x1: 0.73, xEnd: 0.73,
   /** In the finish the camera swings this far up the banking and looks this much higher (m): the bell and the open track lie beside him, the roof over them. */
   out: 1.25, raise: 0.75,
 } as const;
@@ -79,6 +79,9 @@ export function dayPose(s: number, e: number, aspect: number, ease: DayEase = { 
   const at = (x: number, u: number, h: number): P3 => [0, 1, 2].map((i) => o[i]! + f.fwd[i]! * x + f.across[i]! * u + f.normal[i]! * h) as P3;
   const straight = at(c.ahead, c.look - c.at, 0), k = c.curve * bend, target = straight.map((v, i) => v + (way[i]! - v) * k) as P3;
   target[1] -= tall ? 0.9 - 0.08 * bend : 1.4 - 0.02 * bend;
+  // Turning in to keep the rear tyre on screen also lowers it in the frame.
+  // Follow the banking down so the tyre clears the energy bar.
+  target[1] -= 0.55 * bend;
   target[1] += c.raise * (tall ? 1 : 1.5) * (ease.end ?? 0);
   const r = 0.1 + 0.1 * bend, n = f.normal;
   const pose: CameraPose = { eye: at(-c.back + ease.tow * 0.25, 0.05 + c.out * (ease.end ?? 0), c.up), target, up: [n[0] * r, 1 - r + n[1] * r, n[2] * r], fovY: c.fov * (tall ? 1 : c.short) + 3.5 * ease.sprint + 4 * ease.swoop, near: c.near, far: c.far };

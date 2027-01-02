@@ -872,6 +872,23 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     // The shield stands just clear of the box the atoms strike.
     if (s.shield && !end) dome(c, x, floor, 42, 0.85 + (still ? 0 : 0.15 * Math.sin(s.tick / 14)));
     if (end) finishNeon({ c, under: true }, end);
+    if (!end && s.tick < 150 && !s.shots.length) {
+      c.save();
+      c.globalAlpha = Math.min(1, (150 - s.tick) / 30);
+      c.strokeStyle = "#93F9E1";
+      c.lineWidth = 3;
+      c.beginPath();
+      for (const side of [-1, 1]) {
+        if (x + side * 60 < 0 || x + side * 60 > W) continue;
+        for (const d of [42, 52]) {
+          c.moveTo(x + side * d, floor - 22);
+          c.lineTo(x + side * (d + 7), floor - 15);
+          c.lineTo(x + side * d, floor - 8);
+        }
+      }
+      c.stroke();
+      c.restore();
+    }
     // The cannon: it blinks while a lost life protects it.
     const hot = s.shots.length || (end && end.won) ? 1 : 0;
     const blink = s.invuln > 0 && !end && !still && Math.floor(s.tick / 5) % 2 === 1;

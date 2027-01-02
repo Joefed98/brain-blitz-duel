@@ -42,8 +42,8 @@ const manifest = SOUND_MANIFEST as unknown as Record<string, Entry>;
 const newUrls = new Set(Object.values(NEW_GAME_SOUND_FILES).map((f) => f.url));
 const prefixOf = (slot: string) => /^([a-z0-9]+)[._]/.exec(slot)?.[1] ?? "";
 const games = new Set<string>(PUZZLE_TYPES);
-/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye, Cryptogrid and Slider keep their files. */
-const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword", "wordslide"]);
+/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye, Cryptogrid, Slider, Home Run and Top Bins keep their files. */
+const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword", "wordslide", "homerun", "freekick"]);
 const live = (g: string) => games.has(g) && !RETIRED_TYPES.has(g as PuzzleType);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is a Logic puzzle now, but its arcade engine (btRev 7–10,
 // still replayed) keeps its arcade slots: a game in RETIRED_ARCADE_GAMES counts as arcade here.
@@ -170,11 +170,14 @@ const DEC27_CUES = [
   ...["deal", "jam", "fire", "twentyOne", "allGuns", "kill", "dent", "shield", "block", "land", "pack", "won", "lost"].map((c) => `hitme.${c}`),
 ];
 const DEC27_CUES_PENDING = "waits for its recording; plays its library stand-in until then (docs/sound-cues/onebolt.md, hitme.md)";
+/** Roofbound's lava sprint (flipRev 19, 1 Jan 2027): its new slots with no recording yet (docs/sound-cues/roofbound.md). */
+const ROOFBOUND_RACE_CUES = ["flip.leap", "flip.dash", "flip.smash", "flip.stumble"];
 /** Past Lives and Return to Sender (27 Dec 2026): every slot waits for its recording and plays the library sound its cue table names
  *  (docs/sound-cues/pastlives.md, sender.md); each entry fails here once its url is set, so it is removed with the file. */
 const PAST_SENDER_CUES = [
   ...["cell", "life", "ghost", "touch", "lastShield", "lived", "over"].map((k) => `pastlives.${k}`),
-  ...["fire", "open", "hold", "catch", "yours", "lift", "snap", "burst", "hit", "armour", "sunk", "returnedSunk", "dome", "domeDown", "wave", "saved", "lost"].map((k) => `sender.${k}`),
+  // "hold" left the list on 1 Jan 2027 (it borrows Vertigo's hum now); senderRev 3's "lap", "blink", "strip", "chain" and "full" joined it.
+  ...["fire", "open", "catch", "yours", "lift", "snap", "burst", "hit", "armour", "sunk", "returnedSunk", "dome", "domeDown", "wave", "saved", "lost", "lap", "blink", "strip", "chain", "full"].map((k) => `sender.${k}`),
 ];
 /**
  * Changed with Joe's approval, 27 Dec 2026: Who Blows First, One Match, Tight Fit and Stampede wait for their recordings. Each cue leaves
@@ -186,12 +189,23 @@ const DEC27_WAITING_CUES = [
   "tightfit.turn", "tightfit.charge", "tightfit.pass", "tightfit.neat", "tightfit.crash",
   "stampede.gate", "stampede.perfect", "stampede.men", "stampede.saw", "stampede.mob", "stampede.climb", "stampede.fan", "stampede.pack", "stampede.win", "stampede.short",
 ];
+/** Swerve's race (swerveRev 6, 31 Dec 2026): its new slots, played by shared sounds until Joe's recordings (docs/sound-cues/swerve.md). */
+const SWERVE_RACE_CUES = ["swerve.burn", "swerve.boost", "swerve.roll", "swerve.rollPaid", "swerve.flip", "swerve.flipPaid", "swerve.crash", "swerve.back", "swerve.line"];
+/** Circuit Duel circuitRev 3 (1 Jan 2027; follows from the new stamp): its four new cues wait for their recordings. Each leaves this list when its file lands. */
+const CIRCUIT3_WAITING_CUES = ["circuit.gold", "circuit.armed", "circuit.split", "circuit.loop"];
 const EXEMPT: Record<string, string> = {
   // The Attention and Pattern redesigns (Dec 2026): slots written up for Joe's recordings (docs/sound-cues/attention-elevenlabs.md,
   // pattern-elevenlabs.md, stage12-elevenlabs.md); each entry fails here once its url is set, so it is removed with the file.
   "bomb.caseSafe": "waits for its recording; plays bomb.solve until then",
   "bomb.blast": "waits for its recording; plays pz_bomb_explode until then",
   "blockparty.finish": "waits for its recording (silent until its file is set)",
+  // The Divide divideRev 3 (1 Jan 2027, follows from the new stamp): six new slots (docs/sound-cues/arcade.md).
+  "divide.lit": "waits for its recording; plays arc_retro_blip until then",
+  "divide.burn": "waits for its recording; plays arc_laser_beam until then",
+  "divide.saved": "waits for its recording; plays arc_retro_coin until then",
+  "divide.cage": "waits for its recording; plays arc_latch until then",
+  "divide.charged": "waits for its recording; plays arc_retro_note until then",
+  "divide.bolt": "waits for its recording; plays arc_blaster until then",
   // Lane D sound wiring (Joe's picks, 5 Dec 2026): the thirteen slots below got files, so they leave this list (a routine
   // consequence, as gravity.tilt did on 15 Nov 2026): hover.gate, hover.star, hover.thrust, breaker.powerUp, breaker.fireballLit,
   // breaker.laser, breaker.multiball, rally.hit, rally.edgeSave, burst.shot, burst.hit, burst.powerUp and pyramid.undo.
@@ -242,9 +256,14 @@ const EXEMPT: Record<string, string> = {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the stage-2 effects' slots,
   // now fired, wait for Joe's files the same way.
   "ricochet.scrollTally": ACTION_ELEVENLABS,
+  ...Object.fromEntries(ROOFBOUND_RACE_CUES.map((id) => [id, "waits for its recording; plays a shared sound until then"])),
   ...Object.fromEntries(PAST_SENDER_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
   ...Object.fromEntries(DEC27_CUES.map((id) => [id, DEC27_CUES_PENDING])),
+  ...Object.fromEntries(SWERVE_RACE_CUES.map((id) => [id, "waits for its recording; plays a shared sound until then"])),
+  // Vertigo's rolling race (vertigoRev 4, 31 Dec 2026): its new moments play a library sound until their recordings come.
+  ...Object.fromEntries(["shot", "square", "spin", "bite", "hook", "run"].map((id) => [`vertigo.${id}`, "waits for its recording; plays its library sound until then"])),
+  ...Object.fromEntries(CIRCUIT3_WAITING_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(DEC27_WAITING_CUES.map((id) => [id, "a new game's cue waits for its recording (url null until its file is set)"])),
 };
 const needed: string[] = [];

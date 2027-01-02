@@ -5,7 +5,8 @@
  * stamp, snakeRev 13 (the edges wrap, the core full at 36 core stars), then snakeRev 14 (rocks in three sizes; the same
  * parts), then snakeRev 15 (stage 3, 16 Nov 2026: the first crash forgiven; the same parts).
  *
- * snakeRev 18 (22 Dec 2026, the bright tail and its loops) is `entry` below: stars 140, gold stars 40, enclosed stars 20.
+ * snakeRev 18 (22 Dec 2026, the bright tail and its loops: stars 140, gold stars 40, enclosed stars 20) had `entry` until
+ * snakeRev 19 (31 Dec 2026, the rush: stars 150, gold stars 50), which has it below; meteor-loops-check keeps proving 18.
  *
  * perfect(): a true perfect run would eat each of the 7 gold stars on the first tick it can be eaten, which the board
  * cannot be planned (each appears on its own square, wherever the meteor is), so the run's final state is built the way the sim
@@ -27,11 +28,12 @@ import {
   SNAKE_STD_WARP_POINTS,
   type SnakeState,
 } from "../../src/lib/arcade/snake";
-import { isSnakeLoops, snakeLoopsFor, snakeLoopsParts, SNAKE_LOOPS_STD_SPEC, SNAKE_REV_LOOPS, type SnakeLoopsState } from "../../src/lib/arcade/snakeLoops";
-import { LOOP_ENCLOSE_POINTS, LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "../../src/lib/arcade/snakeLoopsTuning";
+import { isMeteorRush, METEOR_RUSH_STD_SPEC, meteorRushFor, meteorRushParts, SNAKE_REV_RUSH, type SnakeRushState } from "../../src/lib/arcade/meteorRush";
+import { METEOR_RUSH_LEVELS, RUSH_GOLD_MAX, RUSH_WORTH_MAX, RUSH_WORTH_MIN } from "../../src/lib/arcade/meteorRushTuning";
+import { snakeLoopsParts, SNAKE_REV_LOOPS } from "../../src/lib/arcade/snakeLoops";
 import { LEVELS } from "../../src/lib/levels/levels";
-import { readLoopsWitnesses } from "../meteor-loops-deal";
-import { proveLoops } from "../meteor-loops-oracle";
+import { readRushWitnesses } from "../meteor-rush-deal";
+import { proveRush } from "../meteor-rush-oracle";
 import type { StdEntry, StdRun } from "./entry";
 
 /** The entry as it stood on snakeRev 17; kept for the rounds stored on snakeRev 11 to 17. */
@@ -69,44 +71,49 @@ export const earlier: StdEntry = {
   },
 };
 
-const live = snakeLoopsFor("normal");
-const start = (seed: number) => live.init(seed) as SnakeLoopsState;
-const ended = (eaten: number, golds = 0, enclosed = 0): SnakeLoopsState => {
+const start = (seed: number) => meteorRushFor("normal").init(seed) as SnakeRushState;
+const live = meteorRushFor("normal");
+const NORMAL = METEOR_RUSH_LEVELS.normal;
+/** A run that lasted the clock with these worths taken. */
+const ended = (worth: number, goldWorth = 0): SnakeRushState => {
   const s = start(1);
-  return { ...s, acted: 1, tick: SNAKE_RUN_TICKS, eaten, goldsEaten: golds, lp: { ...s.lp, enclosed } };
+  return { ...s, acted: 1, tick: SNAKE_RUN_TICKS, eaten: Math.ceil(worth / RUSH_WORTH_MAX), ru: { ...s.ru, worth, goldWorth } };
 };
 
 export const entry: StdEntry = {
   type: "snake",
   field: "snakeRev",
-  rev: SNAKE_REV_LOOPS,
-  parts: SNAKE_LOOPS_STD_SPEC.parts,
-  spec: SNAKE_LOOPS_STD_SPEC,
+  rev: SNAKE_REV_RUSH,
+  parts: METEOR_RUSH_STD_SPEC.parts,
+  spec: METEOR_RUSH_STD_SPEC,
   liveSpec: true,
-  // Real runs: a proved deal at each level, its stored run through the server's grade (meteor-loops-deal-check has all 480).
+  // Real runs: a proved deal at each level, its stored run through the server's grade (meteor-rush-deal-check has all 960).
   perfect: () =>
     LEVELS.map((level) => {
-      const w = readLoopsWitnesses().witnesses.find((x) => x.level === level)!;
-      let s = snakeLoopsFor(level).init(w.seed);
+      const w = readRushWitnesses().witnesses.find((x) => x.level === level)!;
+      const game = meteorRushFor(level);
+      let s = game.init(w.seed);
       const at = new Map(w.events.map((e) => [e.t, e]));
-      while (!snakeLoopsFor(level).isOver(s)) s = snakeLoopsFor(level).step(s, at.get(s.tick + 1) ?? null);
-      const parts = snakeLoopsParts(s)!;
+      while (!game.isOver(s)) s = game.step(s, at.get(s.tick + 1) ?? null);
+      const parts = meteorRushParts(s)!;
       return {
         label: `${level} deal ${w.seed}'s stored run through the server replay`,
-        score: proveLoops(level, w.seed, w.events).score,
+        score: proveRush(level, w.seed, w.events).score,
         parts: Object.fromEntries(parts.map((p) => [p.key, p.points])),
         partMaxes: Object.fromEntries(parts.map((p) => [p.key, p.max])),
       };
     }),
   played: () => [{ label: "one turn and no star", score: live.score(ended(0)), want: 1 }],
   idle: () => [{ label: "an untouched init(12)", score: live.score(live.init(12)) }],
-  core: { fullAt: LOOP_STARS_FULL, at: ended, parts: snakeLoopsParts },
-  older: () => !isSnakeLoops(snakeGameFor(SNAKE_REV_OVERCHARGE).init(1)) && snakeLoopsParts(snakeGameFor(SNAKE_REV_OVERCHARGE).init(1)) === null,
+  core: { fullAt: NORMAL.starsFull / RUSH_WORTH_MIN, at: (n) => ended(n * RUSH_WORTH_MIN), parts: meteorRushParts },
+  older: () =>
+    !isMeteorRush(snakeGameFor(SNAKE_REV_LOOPS).init(1)) && meteorRushParts(snakeGameFor(SNAKE_REV_LOOPS).init(1)) === null && snakeLoopsParts(snakeGameFor(SNAKE_REV_LOOPS).init(1)) !== null &&
+    snakeLoopsParts(snakeGameFor(SNAKE_REV_OVERCHARGE).init(1)) === null,
   extra(ok) {
-    ok(live.score(ended(LOOP_STARS_FULL, LOOP_GOLDS_FULL, LOOP_ENCLOSE_POINTS)) === 200, "snake: 35 stars, 8 gold and 20 circled are 200");
-    ok(live.score(ended(LOOP_STARS_FULL + 30, LOOP_GOLDS_FULL + 5, LOOP_ENCLOSE_POINTS + 40)) === 200, "snake: more of each pays no more");
-    ok(live.score(ended(1)) === 4 && live.score(ended(1, 1)) === 9 && live.score(ended(1, 1, 2)) === 11, "snake: a star 4, a gold star 5, a circled star 1 more");
-    const s = ended(10, 2, 3);
-    ok(live.score({ ...s, warpsUsed: 9, lp: { ...s.lp, wraps: 9, empties: 9, captures: 5 } }) === live.score(s), "snake: wormholes, edges, empty loops and loops themselves pay nothing of their own");
+    ok(live.score(ended(NORMAL.starsFull, NORMAL.goldFull)) === 200, "snake: 12,000 of star worth and 3,000 of gold worth are 200");
+    ok(live.score(ended(NORMAL.starsFull * 2, NORMAL.goldFull * 2)) === 200, "snake: more of each pays no more");
+    ok(live.score(ended(RUSH_WORTH_MAX)) === 5 && live.score(ended(RUSH_WORTH_MIN)) === 1 && live.score(ended(0, RUSH_GOLD_MAX)) === 13, "snake: a fresh star 5, an old one 1, a fresh gold star 13");
+    const s = ended(4000, 900);
+    ok(live.score({ ...s, warpsUsed: 9, ru: { ...s.ru, skims: 40 } }) === live.score(s), "snake: wormholes and skims pay nothing of their own: they save time");
   },
 };

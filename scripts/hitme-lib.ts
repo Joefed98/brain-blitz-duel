@@ -1,5 +1,5 @@
 /**
- * Hit Me's scripted players (hitRev 1; docs/arcade-standard/hitme.md): the prover that takes a deal to 200, and four stand-ins
+ * Hit Me's scripted players (hitRev 1 and, with their `rev`, 2; docs/arcade-standard/hitme.md): the prover that takes a deal to 200, and four stand-ins
  * for people (a masher, a beginner, a good and a great hand). None of them is a person.
  *
  * The prover knows the pack and the ships. At most once every MOVE_EVERY ticks it deals, fires or waits, on the real sim,
@@ -45,8 +45,8 @@ function worth(s: HmState): number {
 export interface HitmeRun { raw: string; events: ArcadeInputEvent[]; state: HmState; result: HitmeResult }
 
 /** A run's inputs encoded as the phone does and replayed as the server does. */
-export function hitmeRunOf(seed: number, level: Level, events: readonly ArcadeInputEvent[]): HitmeRun {
-  let s = hitmeInit(seed, level);
+export function hitmeRunOf(seed: number, level: Level, events: readonly ArcadeInputEvent[], rev: number = HIT_REV): HitmeRun {
+  let s = hitmeInit(seed, level, rev);
   const checkpoints: ReturnType<typeof hitmeCheckpoint>[] = [];
   let at = 0;
   while (!s.ended) {
@@ -55,12 +55,12 @@ export function hitmeRunOf(seed: number, level: Level, events: readonly ArcadeIn
     if (s.tick % HM_CHECKPOINT_INTERVAL === 0) checkpoints.push(hitmeCheckpoint(s));
   }
   const raw = encodeHitmeRun({ seed, claimedScore: hitmeScore(s), events: [...events], endTick: s.tick, checkpoints });
-  return { raw, events: [...events], state: s, result: replayHitmeRun(seed, raw, level, undefined, HIT_REV) };
+  return { raw, events: [...events], state: s, result: replayHitmeRun(seed, raw, level, undefined, rev) };
 }
 
 /** `every`: ticks between two moves (the intro demo's recording takes its time). */
-export function proveEvents(seed: number, level: Level, width: number, every = MOVE_EVERY): ArcadeInputEvent[] {
-  let beam: Line[] = [{ s: hitmeInit(seed, level), ev: null, v: 0 }];
+export function proveEvents(seed: number, level: Level, width: number, every = MOVE_EVERY, rev: number = HIT_REV): ArcadeInputEvent[] {
+  let beam: Line[] = [{ s: hitmeInit(seed, level, rev), ev: null, v: 0 }];
   let best: Line | null = null;
   while (beam.length) {
     const next = new Map<string, Line>();
@@ -107,10 +107,10 @@ function unwind(l: Line): ArcadeInputEvent[] {
 }
 
 /** The proving run on a seed: the quick search, then wider ones if it falls short. */
-export function proveRun(seed: number, level: Level, widths: readonly number[] = [14, 60, 160]): HitmeRun {
+export function proveRun(seed: number, level: Level, widths: readonly number[] = [14, 60, 160], rev: number = HIT_REV): HitmeRun {
   let best: HitmeRun | null = null;
   for (const w of widths) {
-    const r = hitmeRunOf(seed, level, proveEvents(seed, level, w));
+    const r = hitmeRunOf(seed, level, proveEvents(seed, level, w, MOVE_EVERY, rev), rev);
     if (!best || r.result.score > best.result.score) best = r;
     if (best.result.score === 200) break;
   }
@@ -167,12 +167,12 @@ const SKILL = {
   great: { think: 32, slip: 0.01, ahead: 2, panic: 0.86 },
 } as const;
 
-export function playAs(hands: Hands, seed: number, level: Level, salt = 1, log?: ArcadeInputEvent[]): HmState {
+export function playAs(hands: Hands, seed: number, level: Level, salt = 1, log?: ArcadeInputEvent[], rev: number = HIT_REV): HmState {
   const go = (e: ArcadeInputEvent): ArcadeInputEvent => {
     log?.push(e);
     return e;
   };
-  const s = hitmeInit(seed, level);
+  const s = hitmeInit(seed, level, rev);
   const r = noise(seed * 31 + salt * 977 + hands.length);
   let wait = 60;
   while (!s.ended) {

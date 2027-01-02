@@ -24,6 +24,15 @@ import { pageSampler } from "./sampler";
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const plan = ROOMS[process.argv[2] ?? ""];
 if (!plan) throw new Error(`which room? ${Object.keys(ROOMS).join(", ")}`);
+// Optional two-seat pace tour. Keep the normal disruption plans intact for other runs.
+const pace = process.argv.includes("--pace");
+if (pace) {
+  if (plan.id !== "2" || !plan.second) throw Error("Use room 2 for the pace tour");
+  plan.again = plan.lateRound = plan.second.close = plan.second.reload = undefined;
+  plan.picks = ["number"];
+  plan.hero.plays = ["fast"];
+  plan.second.plays = ["fast"];
+}
 const stage = JSON.parse(readFileSync(arg("stage")!, "utf8")) as { origin: string; restUrl: string; socketDir: string };
 const OUT = arg("out")!;
 const ROUNDS = Number(arg("rounds") ?? 6);
@@ -154,7 +163,7 @@ async function runBot(bot: Bot, user: string, seed: number, host: boolean): Prom
 }
 
 /* ------------------------------------------------------------------ the real pages */
-const browser = await chromium.launch({ executablePath: process.env["CHROMIUM"] ?? "/opt/pw-browsers/chromium" });
+const browser = await chromium.launch({ args: pace ? ["--disable-gpu"] : [], executablePath: process.env["CHROMIUM"] ?? "/opt/pw-browsers/chromium" });
 let shotNo = 0;
 interface Followed { who: string; page: Page; shots: boolean; last: Any; queue: Promise<void> }
 function shoot(f: Followed, label: string): void {
@@ -168,6 +177,15 @@ function shoot(f: Followed, label: string): void {
 }
 async function follow(context: BrowserContext, who: string, path: string, shots: boolean): Promise<Followed> {
   const page = await context.newPage();
+  if (pace) {
+    shots = false;
+    if (who === "hero" || who === "second") {
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 2 });
+      await cdp.send("Network.enable");
+      await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 80, downloadThroughput: 1250000, uploadThroughput: 250000 });
+    }
+  }
   const f: Followed = { who, page, shots, last: {}, queue: Promise.resolve() };
   page.on("pageerror", (e) => log.errors.push({ at: at(), who, error: `page: ${String(e).slice(0, 300)}` }));
   page.on("console", (m) => m.type() === "error" && log.errors.push({ at: at(), who, error: `console: ${m.text().slice(0, 300)}` }));
@@ -194,7 +212,7 @@ async function follow(context: BrowserContext, who: string, path: string, shots:
   return f;
 }
 async function phoneContext(scale: number): Promise<BrowserContext> {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: scale });
+  const context = await browser.newContext({ viewport: pace && scale === 1 ? { width: 375, height: 667 } : { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: pace ? 1 : scale, serviceWorkers: pace ? "block" : "allow" });
   await context.addInitScript(() => {
     try {
       localStorage.setItem("duelz-terms:v1", JSON.stringify({ version: 1, agreedAt: "2026-10-20T12:00:00.000Z" }));

@@ -1,16 +1,17 @@
 /**
- * Past Lives' stage, reveal and intro example (pastRev 1, Action, 27 Dec 2026; docs/arcade-standard/pastlives.md).
+ * Past Lives' stage, reveal and intro example (pastRev 2, Action, 30 Dec 2026; docs/arcade-standard/pastlives.md).
  *
  * The control: a relative drag from anywhere on the play screen. The Captain's target moves by the finger's movement × 1.35, so
  * the thumb never covers him; the stage sends the target (kind 7, whole world px) only on ticks where it changes, and the sim
- * runs him toward it at his capped speed. On a computer the arrow keys (or W A S D) move the target.
+ * runs him toward it at his capped speed. A quick swipe can throw the target far ahead of him; when the thumb turns back, what was
+ * left of that swipe is dropped (pastRev 2), so he turns with the thumb and not when he gets there. On a computer the arrow keys (or W A S D) move the target.
  */
 import { useMemo, useRef, useSyncExternalStore } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { actionArtVersion, onActionArt } from "@/lib/arcade/actionLook.renderer";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
-import { PAST_CHECKPOINT_INTERVAL, PAST_H, PAST_INPUT_TARGET, PAST_REV, PAST_START_X, PAST_START_Y, PAST_W, pastCheckpoint, pastClampTarget, type PastState } from "@/lib/arcade/pastlives";
+import { PAST_CHECKPOINT_INTERVAL, PAST_H, PAST_INPUT_TARGET, PAST_REV, PAST_REV_FIRST, PAST_START_X, PAST_START_Y, PAST_W, pastCheckpoint, pastClampTarget, type PastState } from "@/lib/arcade/pastlives";
 import { PAST_BG, PAST_FINISH_LOSS_MS, PAST_FINISH_WIN_MS, pastArtGame, pastScene, pastSceneKey } from "@/lib/arcade/pastlives.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodePastRun, pastDealOf, PASTLIVES_TIME_MS, replayPastRun, type PastResult } from "@/lib/duel/pastlives";
@@ -23,6 +24,20 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 
 /** The finger's movement is scaled by this onto the target. */
 export const PAST_DRAG_GAIN = 1.35;
+/** The turn: a target at least this far ahead of him, world px, is given up once the thumb has come back this much. */
+export const PAST_TURN_LEAD = 40;
+export const PAST_TURN_BACK = 7;
+/** What is left of the old way when he turns, world px: enough that he never stops dead. */
+const TURN_KEEP = 14;
+type Place = { x: number; y: number };
+/** The new target when a thumb that has moved (dx, dy) world px turns against the way he is still running, else null. */
+export function pastTurn(him: Place, target: Place, dx: number, dy: number): Place | null {
+  const [lx, ly] = [target.x - him.x, target.y - him.y];
+  const lead = Math.hypot(lx, ly);
+  const back = lead ? -(dx * lx + dy * ly) / lead : 0;
+  if (lead < PAST_TURN_LEAD || back < PAST_TURN_BACK || back < 0.6 * Math.hypot(dx, dy)) return null;
+  return pastClampTarget(Math.round(him.x + (lx / lead) * TURN_KEEP), Math.round(him.y + (ly / lead) * TURN_KEEP));
+}
 /** A held key moves the target this many world px a tick, a little over the Captain's fastest run. */
 const KEY_STEP = 7;
 const KEYS: Readonly<Record<string, readonly [number, number]>> = {
@@ -43,7 +58,7 @@ function introInput(s: PastState): ArcadeInputEvent | null {
 const noArt = () => 0;
 
 function PastLivesIntroExample() {
-  const game = useMemo(() => pastArtGame("easy"), []);
+  const game = useMemo(() => pastArtGame("easy", PAST_REV), []);
   const art = useSyncExternalStore(onActionArt, actionArtVersion, noArt);
   return <ArtStill key={art} game={game} worldW={PAST_W} worldH={PAST_H} seed={11} ticks={860} input={introInput} caption="Drag to run and pick up every cell. Each life you finish runs again beside you as a ghost: don't touch one." />;
 }
@@ -51,10 +66,13 @@ function PastLivesIntroExample() {
 function PastLivesStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = pastDealOf(puzzle);
   const level = data?.level ?? null;
-  const game = useMemo(() => pastArtGame(level), [level]);
+  const rev = data?.pastRev ?? PAST_REV;
+  const game = useMemo(() => pastArtGame(level, rev), [level, rev]);
   const latest = useRef<PastState | null>(null);
   const target = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ fx: number; fy: number; bx: number; by: number } | null>(null);
+  /** Where the thumb last pulled on the way he is running: a turn is measured from here. */
+  const pulled = useRef<Place>({ x: 0, y: 0 });
   const held = useRef(new Set<string>());
   const currentTarget = () => target.current ?? (latest.current ? { x: latest.current.tx, y: latest.current.ty } : { x: PAST_START_X, y: PAST_START_Y });
 
@@ -62,10 +80,20 @@ function PastLivesStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStage
     if (kind === "down") {
       const base = currentTarget();
       drag.current = { fx: x, fy: y, bx: base.x, by: base.y };
+      pulled.current = { x, y };
       return { k: PAST_INPUT_TARGET, a: base.x, b: base.y, c: 0 };
     }
     const d = drag.current;
     if (!d) return null;
+    const him = latest.current;
+    if (rev !== PAST_REV_FIRST && him && kind === "move") {
+      const base = currentTarget();
+      const at = { x: him.x / 256, y: him.y / 256 };
+      const [mx, my] = [x - pulled.current.x, y - pulled.current.y];
+      const turned = pastTurn(at, base, mx, my);
+      if (turned) Object.assign(d, { fx: x, fy: y, bx: turned.x, by: turned.y });
+      if (turned || mx * (base.x - at.x) + my * (base.y - at.y) >= 0) pulled.current = { x, y };
+    }
     const wantX = Math.round(d.bx + (x - d.fx) * PAST_DRAG_GAIN);
     const wantY = Math.round(d.by + (y - d.fy) * PAST_DRAG_GAIN);
     const t = pastClampTarget(wantX, wantY);
@@ -135,7 +163,7 @@ export function pastLine(r: Pick<PastResult, "finished" | "livesDone" | "lives" 
 }
 function PastLivesReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = pastDealOf(puzzle);
-  const line = useMemo(() => (data && myAnswer ? pastLine(replayPastRun(data.seed, myAnswer, data.level ?? null)) : null), [data?.seed, data?.level, myAnswer]);
+  const line = useMemo(() => (data && myAnswer ? pastLine(replayPastRun(data.seed, myAnswer, data.level ?? null, undefined, data.pastRev)) : null), [data?.seed, data?.level, data?.pastRev, myAnswer]);
   return line ? <p className="text-center text-sm font-bold" style={{ color: "var(--jz-text-2)" }}>{line}</p> : null;
 }
 

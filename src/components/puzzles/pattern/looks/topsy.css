@@ -68,3 +68,6 @@
 @keyframes topsy-ring { 0% { opacity: 0; transform: scale(1); } 4% { opacity: 1; } 100% { opacity: 0; transform: scale(1.42); } }
 @keyframes topsy-ring-once { 0% { opacity: 0; transform: scale(1); } 40% { opacity: 1; transform: scale(1.06); } 100% { opacity: 0; transform: scale(1.45); } }
 @keyframes topsy-cup-out { from { filter: none; } }
+
+.topsy-cup[data-home] .topsy-cup-marble { filter: drop-shadow(0 2px 2px var(--jz-bg)); }
+.topsy-dial:not([data-ending]) .topsy-arrow { filter: drop-shadow(1px 3px 2px var(--jz-bg)); }

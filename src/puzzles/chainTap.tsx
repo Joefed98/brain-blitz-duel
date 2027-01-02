@@ -829,6 +829,9 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   return count(replayChain(puzzle, decodeChainAnswer(answer, puzzle)).links, chainRules(puzzle).length, "links");
 }
 
+/** Where each third of the drawn chain starts (ChainLinks hangs its links from x 21.5 to 368.5). */
+const CHAIN_LENGTHS = [20.5, 136.2, 251.8];
+
 function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "chain") return null;
   const answer = decodeChainAnswer(myAnswer ?? "", puzzle);
@@ -856,10 +859,15 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining, myExtra }: Puzzl
       <ChainDefs />
       <RevealPanel title="Your chain" testId="chain">
         {chainRecovers(puzzle) ? (
-          <svg className="chain-reveal-links" viewBox="8 104 374 40" role="img" aria-label={`${replay.links} of ${total} links`}>
-            <defs dangerouslySetInnerHTML={LINK_DEFS} />
-            <ChainLinks made={replay.links} falling={0} total={total} />
-          </svg>
+          // The one chain in three lengths, one under the other, so its links read (30 Dec 2026).
+          <div className="flex w-full flex-col" role="img" aria-label={`${replay.links} of ${total} links`}>
+            {CHAIN_LENGTHS.map((x, i) => (
+              <svg key={x} className="chain-reveal-links" viewBox={`${x} 114 118 24`} aria-hidden="true">
+                {i === 0 ? <defs dangerouslySetInnerHTML={LINK_DEFS} /> : null}
+                <ChainLinks made={replay.links} falling={0} total={total} />
+              </svg>
+            ))}
+          </div>
         ) : <RevealPips
           testId="chain"
           label={`${replay.links} of ${total} links`}

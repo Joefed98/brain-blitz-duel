@@ -1,6 +1,6 @@
 /**
  * chat-report-check (safety fix-up, 10 Nov 2026; headless Chromium, ~2 min; docs/moderation.md "Reports"): reporting
- * a chat message, played for real on the app's own dev server against the real server functions and every migration
+ * a chat message, played for real on a production build of the app (production-server.ts) against the real server functions and every migration
  * on a local PostgreSQL 16 (scripts/server-fn-harness.ts's stand-in, as account-flow-check).
  *
  * The bug it pins (Joe's iPhone, 10 Nov 2026): the message menu is drawn beside the chat sheet, a modal that turns
@@ -15,12 +15,12 @@
  *
  *   bun scripts/chat-report-check.ts [--shots=<dir>]
  */
-import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 
 import type { Browser, Page } from "playwright";
 
-import { ANON_KEY, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, type LocalDb, type RestServer } from "./server-fn-harness";
+import { startProductionServer, type ProductionServer } from "./production-server";
+import { postgresBin, startLocalDb, startRestServer, type LocalDb, type RestServer } from "./server-fn-harness";
 import { REPORT_THANKS } from "../src/lib/safety/reports";
 
 const SHOTS = process.argv.find((a) => a.startsWith("--shots="))?.slice(8);
@@ -62,13 +62,14 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 let db: LocalDb | null = null;
 let rest: RestServer | null = null;
-let proc: ChildProcess | null = null;
+let app: ProductionServer | null = null;
 let browser: Browser | null = null;
 try {
   db = startLocalDb("chat-report-check-");
   check(db.failed === null, `all migrations apply in order${db.failed ? ` (${db.failed.file}: ${db.failed.error})` : ""}`);
   rest = await startRestServer(db.socketDir);
-  const origin = await startDevServer(rest.url);
+  app = await startProductionServer(rest.url, 5900 + Math.floor(Math.random() * 300));
+  const { origin } = app;
   const { chromium } = await import("playwright");
   browser = await chromium.launch({ executablePath: CHROMIUM });
   for (const [w, h] of [
@@ -81,13 +82,7 @@ try {
   check(false, `harness: ${err instanceof Error ? err.message : String(err)}`);
 } finally {
   await browser?.close().catch(() => undefined);
-  if (proc?.pid) {
-    try {
-      process.kill(-proc.pid, "SIGTERM");
-    } catch {
-      /* gone */
-    }
-  }
+  await app?.stop();
   await rest?.stop();
   db?.stop();
 }
@@ -99,36 +94,6 @@ if (failures.length) {
 }
 console.log("PASS: a chat message is reported with a touch tap and a mouse click at 390x844 and 375x667: the reason is hit, the report is stored with its reason, the thank-you shows and the menu closes, the chat stays open.");
 process.exit(0);
-
-/* =================================================================== the dev server */
-
-async function startDevServer(restUrl: string): Promise<string> {
-  const port = 5900 + Math.floor(Math.random() * 300);
-  proc = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], {
-    stdio: "ignore",
-    detached: true,
-    env: {
-      ...process.env,
-      NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --max-old-space-size=4096`.trim(),
-      VITE_SUPABASE_URL: restUrl,
-      VITE_SUPABASE_PUBLISHABLE_KEY: ANON_KEY,
-      SUPABASE_URL: restUrl,
-      SUPABASE_PUBLISHABLE_KEY: ANON_KEY,
-      SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
-    },
-  });
-  const origin = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 180; i++) {
-    try {
-      const r = await fetch(`${origin}/terms`);
-      if (r.ok) return origin;
-    } catch {
-      /* not up yet */
-    }
-    await new Promise((r) => setTimeout(r, 1000));
-  }
-  throw new Error("dev server did not start");
-}
 
 /* =================================================================== the flow */
 

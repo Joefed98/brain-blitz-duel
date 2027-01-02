@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/design/components/LoadingMark";
 /**
  * Nucleus' look, finish and performance box (the December looks build, round 8 and "Specimen slide"; wordsmithRev 8): a tall
  * gold orbit of cream discs, each with its three charges as beads, the amber centre, the target left to reach on the sky
@@ -228,7 +229,7 @@ export function NucleusLook(p: NucleusLookProps) {
         ) : (
           <div key={p.shake} ref={p.wordBox} data-game-controls="input" aria-live="polite" aria-label="Current word" className={`nu-word ${p.message ? "animate-shake" : ""}`} data-message={p.message ? "" : undefined}>
             {p.message ? <span data-ws-message="">{p.message}</span> : <span style={{ ["--n" as string]: p.word.length }}>{p.word}</span>}
-            {p.price && !p.message ? <b data-ws-price={p.price.uses ?? "out"} data-out={p.price.uses === null || p.banked ? "" : undefined}>{p.banked ? "Banked" : p.price.uses === null ? "Letter out" : `+${p.price.value}`}</b> : null}
+            {p.busy ? <LoadingMark size={20} label="Checking word" /> : p.price && !p.message ? <b data-ws-price={p.price.uses ?? "out"} data-out={p.price.uses === null || p.banked ? "" : undefined}>{p.banked ? "Banked" : p.price.uses === null ? "Letter out" : `+${p.price.value}`}</b> : null}
           </div>
         )}
         <div data-game-controls="actions" className="nu-actions">

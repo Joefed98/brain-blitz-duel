@@ -58,8 +58,8 @@ export interface Proof {
   state: FlailState;
 }
 
-export function solveFlail(seed: number, level: Level, opts: { tries?: number; beam?: number; salt?: number } = {}): Proof {
-  const g = flailGameFor(level);
+export function solveFlail(seed: number, level: Level, opts: { tries?: number; beam?: number; salt?: number; rev?: number } = {}): Proof {
+  const g = flailGameFor(level, opts.rev);
   const r = rndOf(seed * 13 + (opts.salt ?? 0) * 7717 + 3);
   const shields = FLAIL_LEVELS[level].shields;
   const s0 = g.init(seed);

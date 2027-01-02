@@ -21,6 +21,8 @@ const arg = (name: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const asked = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const games = asked.length ? asked : [...THREE_ENGINE_GAMES];
+/** The game a view belongs to, where they are not the same name: Swerve's race (swerveRev 6) has a view of its own. */
+const PAGE: Readonly<Record<string, string>> = { swerverace: "swerve" };
 const SHOTS = arg("shots");
 let failures = 0;
 const ok = (good: boolean, what: string) => {
@@ -108,7 +110,7 @@ async function open(browser: Browser, origin: string, game: string, mode: Mode) 
     // A dev server still compiling can leave a page waiting for good: loaded again, up to twice, before anything is judged.
     for (let tries = 0; ; tries++) {
       try {
-        await page.goto(`${origin}/practice?game=${game}`, { timeout: 60_000 });
+        await page.goto(`${origin}/practice?game=${PAGE[game] ?? game}`, { timeout: 60_000 });
         await ready.waitFor({ timeout: 40_000 });
         break;
       } catch (error) {
@@ -152,7 +154,7 @@ const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium",
 });
 try {
-  await warmUp(browser, `${origin}/practice?game=${games[0]}`, (p: Page) =>
+  await warmUp(browser, `${origin}/practice?game=${PAGE[games[0]!] ?? games[0]}`, (p: Page) =>
     p.getByRole("button", { name: /ready/i }).first().waitFor({ timeout: 300_000 }),
   );
   for (const game of games) {

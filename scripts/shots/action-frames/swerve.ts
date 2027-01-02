@@ -1,22 +1,39 @@
-/** Swerve's adapter for the frame tool (served to the browser by Vite). */
+/** Swerve's adapter for the frame tool (served to the browser by Vite): the race of swerveRev 6, in 2D. */
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
-import { drawSwerve2, drawSwerveReveal, svNewView } from "@/lib/arcade/swerve2.renderer";
 import { preloadActionArt } from "@/lib/arcade/actionArt";
-import { svInit, svStep, SWERVE_REV_AUTO, type SvLevel } from "@/lib/arcade/swerve2";
+import { svrClone, svrInit, svrStep } from "@/lib/arcade/swerveRace";
+import type { SvrLevel } from "@/lib/arcade/swerveRaceLevels";
+import {
+  drawSvrOverlay,
+  drawSvrReveal,
+  drawSvrWorld,
+  svrNewView,
+  svrSee,
+} from "@/lib/arcade/swerveRace.renderer";
 
 export function adapter(run: { seed: number; level: string }) {
-  let s = svInit(run.seed, run.level as SvLevel, SWERVE_REV_AUTO);
-  const view = svNewView(run.level as SvLevel, SWERVE_REV_AUTO);
-  view.live = true;
+  let s = svrInit(run.seed, run.level as SvrLevel);
+  const view = svrNewView(false);
   return {
     ready: () => preloadActionArt("swerve"),
     tick: () => s.tick,
     step: (e: ArcadeInputEvent | null) => {
-      s = svStep(s, e);
-      return s.ended > 0;
+      s = svrClone(s);
+      svrStep(s, e);
+      return s.done > 0;
     },
-    draw: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => drawSwerve2(ctx, s, size, view),
-    reveal: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => drawSwerveReveal(ctx, s, size),
-    still: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => drawSwerve2(ctx, { ...svInit(3, "normal", SWERVE_REV_AUTO), tick: 150, acted: 1 }, size, svNewView("normal", SWERVE_REV_AUTO)),
+    draw: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => {
+      svrSee(view, s, (s.tick * 1000) / 60);
+      drawSvrWorld(ctx, view, size);
+      drawSvrOverlay(ctx, view, size);
+    },
+    reveal: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) =>
+      drawSvrReveal(ctx, s, size),
+    still: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => {
+      const v = svrNewView(true);
+      svrSee(v, svrInit(3, "normal"), 0);
+      drawSvrWorld(ctx, v, size);
+      drawSvrOverlay(ctx, v, size);
+    },
   };
 }

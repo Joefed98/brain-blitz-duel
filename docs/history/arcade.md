@@ -1872,6 +1872,39 @@ Changed before either was ever dealt (Joe, after Codex's review of the sketches,
 - **Practice only** (`docs/roster-moves-dec26.md` section 7): not dealt in rooms, Ranked, the Daily or tournaments.
 - **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
   wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.
+- **Action feel (30 Dec 2026):** eight games Joe played on a phone, each on a new stamp: Swallow the Sun `swallowRev` 2, One Bolt `boltRev` 2, Charge & Bank
+  `bankRev` 3, Moon Climb `ricoRev` 11, Iron Wall `bastionRev` 9, Grappler `swingRev` 23, Roofbound `flipRev` 18, Rainbow Bridge `inkRev` 21. Each game's page in
+  `docs/arcade-standard/` opens with what changed. The shared pin `actionPreFeel` deals all eight as before; `action-feel-check` replays every dealt
+  seed at 200 and tests each new rule, `action-feel-legacy-check` replays 288 runs recorded on b6cdac5858; new deals are built with
+  `scripts/feel-deal-lib.ts`.
+
+## Past Lives and Return to Sender, rev 2 (30 Dec 2026): `pastRev` 2, `senderRev` 2
+
+A polish of feel and look; levels, waves, cells and marks are unchanged and rev 1 rounds replay as they were.
+
+- **Past Lives**: he slips round a wall's end he only clips, a brush under 4 px of overlap is a near miss, a thumb that turns back
+  turns him at once, and eleven seeds that patience alone would now take to 190 are no longer dealt. The deck is a clock, a ghost
+  about to touch him glows red with a ring where they would meet, and the life that hits him shows its path.
+- **Return to Sender**: a let go that only just passes its own sender is turned onto it (7° at most, 6° on Hard and Expert), a finger
+  back within 8 ticks keeps its well, shots from one lift never take each other out, and two home from one lift is called out. The sky is
+  darker where the missiles fly, and the aim line goes gold when the shot would go home.
+- Checks: `pastlives-polish-check`, `sender-polish-check`. Details in the two games' pages in `docs/arcade-standard/`.
+
+## Seven more new games, rev 2 (30 Dec 2026)
+
+The same polish of feel and look for the rest of the new arcade games. Deals, levels, parts and marks are unchanged, rooms deal rev 2 and rev 1
+rounds replay as they were. All stay practice only. Swallow the Sun and One Bolt were left out (another branch had them).
+
+- **One Match** `oneMatchRev` 2: a hold lights the match, a finger lifted by accident has 6 ticks to come back, a bomb near a cell snaps to it.
+  Lamplit cells, brass arms, the catch ring and the first blasts drawn before you light it.
+- **Tight Fit** `tightFitRev` 2: the wall waits up to 6 ticks for a turn already begun, a shorter flick turns, a held charge waits. The hole is lit
+  and fills as you match it.
+- **Stampede** `stampedeRev` 2: in the last 10 ticks the crowd eases up to 4 px to a better split. How many go each way stands over the gate.
+- **Fragile** `fragileRev` 2: a wider reach for the lowest falling globe, an early flick is kept, a touch-down bounces. A calmer hall, dark rims.
+- **Bring It Down** `bringdownRev` 2: early swipes are kept, a near aim turns onto the tower, the chain has a few ticks' grace and says why it died.
+- **Hit Me** `hitRev` 2: moves queue while a card lands, a full table and a ship at the line wait a moment. The next card stands apart.
+- **Flail** `flailRev` 2: the fire holds 8 ticks, a brush that ends is saved, the ball bites from 4 px a tick. Charcoal lava, pale rims.
+- Checks: `<game>-polish-check` for each. Details in each game's page in `docs/arcade-standard/`.
 
 ## Sports feel (30 Dec 2026): `bullRev` 12, `freekickRev` 11, `curlRev` 9, `alleyRollRev` 5
 
@@ -1887,3 +1920,144 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
   eases where it used to cut. One line at the top always says what to do.
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
+
+## Roofbound, the lava sprint (1 Jan 2027): `flipRev` 19
+
+Roofbound stops being the cave of forty gates. The same name, a different game: a 90 second sprint down a six-sided lava cave, seen straight down the
+tunnel. Tap a surface to leap to it; leap late for speed; fill up on crystal and dash through cracked rock; hold his own surface to slide under a bar. Joe passed the
+prototype on 31 December and asked for one change: a full charge is kept until he leaps at a wall. Rooms deal it at every level from its own proved
+deal (`flipDealV19.server.ts`, 120 caves a level, each either way round); rounds on flipRev 18 and before replay as they did behind the deal pin
+`flipPreRace`. Distance 150 and Time 50 against each cave's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/flip.md` "flipRev 19". Proof: `scripts/flip-race-check.ts`; older runs: `scripts/flip-race-legacy-check.ts`.
+
+## Swerve, the space race (31 Dec 2026): `swerveRev` 6
+
+Swerve stops being a shooter. The same name, a different game: a real 3D race seen from behind the ship, 90 seconds, no gun and no pickups. The left
+thumb points the nose, the right thumb is the engine, and lifting it is the drift. The brief: `docs/build-dec-2026/races-final-dec31.md`. Deal pin
+`swervePreRace`. Course 150 and Time 50 against each course's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/swerve.md` "swerveRev 6". Proof: `scripts/swerve-race-check.ts`; older runs: `scripts/swerve-race-legacy-check.ts`.
+
+- **Heavier than the drawing.** Joe found the drawing's play jumpy and its controls too sensitive. The stick, the nose, the course and the camera each
+  have their own ease, so nothing the thumb does arrives at once and the camera never turns more than 1.6° in a tick.
+- **More than one thing to master.** In the drawing the flip and burn was worth far more than the rest together. It is still the heart; rolls and
+  flips pay speed when done by rock, and the boost has to be earned by flying close.
+- **A 120 course deal a level**, each course with a kept run that scores 200 through the server.
+
+
+## Vertigo, the rolling race (31 Dec 2026): `vertigoRev` 4
+
+Rebuilt as the race Joe agreed (`docs/build-dec-2026/races-final-dec31.md`), with his notes on the drawings: more off the wall from a kerb
+shot, jumps into corners only back spin can make, a smoother camera, the other heights out of the way, and nothing swapping sides under
+the slab. The boost flick, gems, crumbling tiles and moving platforms are gone from new rounds; the signed stone look stays.
+
+- A new sim and courses (`vertigoRoll.ts`, `vertigoRollCourse.ts`), a 90 second clock on the puzzle, Course 150 and Speed 50. Rooms deal
+  only courses with a stored best run of exactly 200 through the server's grade and three computer players' times where Joe asked for them
+  (`vertigoDealV4.server.ts`). Pin `vertigoPreRoll` deals `vertigoRev` 3 as before; revs 1 to 3 replay and score unchanged.
+- Found while building: the ball could be put across a kerb in one tick, and off a tight bend it could go sideways faster than it rolled.
+  Both are fixed in the sim, and a course whose roads do not meet exactly is never dealt.
+- Check: `vertigo-roll-check`. Details in `docs/arcade-standard/vertigo.md`.
+
+## Hover, the agreed race (31 Dec 2026): `hoverRev` 17
+
+A new race with its own sim (`hoverSkim.ts`): an engine under each thumb, lit ledges the ship skips off like a stone, rolls that give speed,
+a scrape between a skim and a crash, no pickups, 90 seconds. Joe passed the drawings with two changes: rolling had to save real time (about a
+second for one roll now; about that over a whole race in the drawing), and the skim had to be a stone skipping, with a hit, a bounce and a rhythm.
+480 dealt courses, each scored for time against its own proved best run. Pin `hoverPreSkim` deals 16. Sounds: `docs/sound-cues/hover.md`. Proof:
+`hoverSkim-check`. Numbers and the three players' table: `docs/arcade-standard/hover.md`.
+
+The staged intro demos can now show a second thumb (`StagedClip.second`), for a game held with both.
+
+## Downhill, the race (31 Dec 2026): `downhillRev` 5
+
+Joe's brief: `docs/build-dec-2026/races-final-dec31.md`. A new sim (`src/lib/arcade/downhillRace.ts`) under the same game: skis with edges, a push that is a swipe
+down and lift in rhythm, a tuck that is held down, rolls to soak up, poles that go flat, falls, five others and a split a part. Course 150, Time 50
+against a proved best run (`parAt` in the puzzle). Pin `downhillPreRace` deals downhillRev 4 and its help.
+
+- The drawing's master was just short of 15 s to spare on Expert; the village run in and the slopes were trimmed until he had 16 (table in
+  `docs/arcade-standard/downhill.md`).
+- The race's tree island drew spruces up to 0.5 m past their net; they are kept inside it now, in 3D and flat.
+- Proof: `downhill-race-check` (240 of 240 dealt mountains at 200 through the server), `downhill-race-legacy-check` (downhillRev 1 to 4 over
+  `scripts/fixtures/downhill-race-legacy.json.gz`). The intro demo (`scripts/staged-demos/games/downhill.ts`) was recorded again on the race.
+
+## Meteor: the rush (31 Dec 2026): `snakeRev` 19
+
+Joe found the loop version (snakeRev 18) low stakes and simple, and asked for the original back, sharper. One star at a time, lanes,
+wormholes and vanishing gold stars again, on the flat board; loops score nothing. New: the skim (a burst of speed for passing right
+beside a rock or your own older tail), a tail that grows about three a star, and a star that is worth more the sooner it is reached.
+150 for stars and 50 for gold. Pin `snakePreRush` deals snakeRev 18. Page: `docs/arcade-standard/snake.md`. Checks: `meteor-rush-check`,
+`meteor-rush-deal-check`. Two practice challenges follow the stamp: Star eater (30 stars) and Golden comet (six gold stars).
+- The intro film was recorded on snakeRev 19 and the tile and poster shot from it on 1 Jan 2027 (`scripts/staged-demos/games/snake.ts`, `photoSpecs.ts`).
+
+## Ten games retired (31 Dec 2026)
+
+- **Rummy Rush, Touchdown, Swallow the Sun, Swish, Top Bins, Home Run, Ringer, Stampede, Bring It Down and The Reactor**
+  are out of all new play (Joe): in `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, with migration
+  `20261231100000_ten_games_retired.sql` for the database's list and star total (327, 109 playable games). Stored rounds, stars,
+  bests and completed challenges are kept and still replay and grade. No stamp changed.
+- Code, art, sounds and docs stay, because some may return after a rework. How to bring one back: `docs/roster-moves-dec26.md` section 8.
+- What was already dealt plays on (`PLAY_ON_TYPES`): friend challenges to the end of their week, and a ranked match is still rated.
+  Past Dailies stay in the archive until they age out (`ARCHIVE_OPEN_TYPES`).
+  Check: `retired-mid-play-check`.
+
+## The Divide, divideRev 3 (1 Jan 2027): sparks, fire and cages
+
+More sparks, solid blocks, a wire that smoulders and then burns towards you, small cages that put sparks out, and one stroke of
+lightning for a cage a wire shut. Kept from the prototype Joe passed: the smoulder, lightning's bigger cages, a block as home,
+points for lives left. 1,000 proved boards a level; 75 s; three quarters claimed wins. Cuts 110 (each worth its percent
+squared), Cages 30, Gold beacons 30, Time 20, Lives left 10. Pin `dividePreCage` deals divideRev 2. Rules, levels, scores by
+computer player and proofs: `docs/arcade-standard/divide.md`. Checks: divide3-check; divide-rev2-legacy.ts holds stamps 1 and 2.
+
+## Circuit Duel reworked (1 Jan 2027): `circuitRev` 3
+
+The prototype Joe passed on 31 Dec 2026, built for real: gold terminals, dead squares, the split pulse and the closed loop, a
+run to the buzzer. Fresh wire 50, Loops 90, Gold terminals 40, Sparks left 20. In the prototype loops paid a good player too
+little; here a good player goes from about 110 to 160 on Normal by closing them, and nobody gets far past 110 without. 500
+dealt boards a level, each proved at 200. Rounds on circuitRev 1 and 2 are unchanged (pin `circuitPreSplit` deals 2). The
+page: `docs/arcade-standard/circuit.md`.
+
+## Charge & Bank, the beat and the catch (1 Jan 2027): `bankRev` 4
+
+Joe passed the prototype of 31 Dec and asked for it as a real game, kinder to beginners. A new sim (`src/lib/arcade/chargebank4.ts`): a beat that
+quickens with the multiplier, a miss costing one step, no part banking, and the catch, which doubles the dial or loses it. Pin
+`chargebankPreCatch` deals bankRev 3. Rules, tuning table and proof: `docs/arcade-standard/chargebank.md`.
+
+- **Changed from the prototype:** the beat's window is wider (28 to 23 % of a beat, was 20 to 15), a good tap pays 42 (was 40), the dial fills to
+  6,000 and a catch to 12,000 (was 8,000 and 16,000), the late bank's extra is 5 % (was 25 %, which made the catch a poor bet at six in ten) and
+  the 200 target is a share of the deal's best line.
+- **Time is kept in sixteenths of a tick.** An input carries how long before its tick's end the finger landed, so a beat is judged to about a
+  millisecond and the answer is drawn and heard with the tap (`chargebank4Hand.ts`).
+
+## Rainbow Bridge: firm ink and the pluck (1 Jan 2027): `inkRev` 22
+
+Joe's old complaint was that lines bounced so much that level 1 was hard to pass. He played a prototype of the reworked game and passed it, with two things
+to fix: the last drop was very hard for a beginner, and an average and a strong player scored too close together (172 and 193 on Normal).
+
+- **The rules:** a drawn line is firm; only a pluck throws the coin (touch anywhere once it is dropping, pull, let go as it lands). Six drops in 75 s, one of
+  each kind, dealt from the seed. Less ink pays more. Parts: coins 60, ink saved 54, plucks 55 (the best five), speed 31.
+- **The two fixes:** the pots narrow gently, the last drop's is as wide as the first (Easy and Normal), two misses show a dashed bridge that works, and ink and plucks now
+  hold 109 of the 200. Made-up players on Normal: a beginner 91 with 4.5 coins, a good player 158, a master 186 (`scripts/ink-pluck-players.ts`).
+- **Found on the way:** a coin rolling to the edge of the screen was pushed back up the line by the wall. It now stops there.
+- The pin `inkPrePluck` deals inkRev 21 as before. Proof: `scripts/ink-pluck-check.ts`; older runs: `scripts/fixtures/ink-pluck-legacy.json.gz` (208 runs, inkRev 0 to
+  21, recorded on 58b61cd2a by `scripts/ink-pluck-legacy-record.ts`). New deals: `scripts/ink-pluck-deal.ts`. Sounds: `scripts/sound-ink-pluck-jan1/make.py`.
+  Pictures: `scripts/shots/ink-pluck-shots.ts`. The older checks that read the live Rainbow Bridge now hold inkRev 21 under the pin.
+
+## Return to Sender, one at a time (1 Jan 2027): `senderRev` 3
+
+Joe passed the prototype (`docs/design/prototypes-dec-2026/sender/`) and it became the game: the well fills with a whole volley, a blink throws
+the front one and keeps the rest, a lift throws them all, the swing's speed is the throw's, a ship's own missile sinks it in one, and a
+volley all sent home is a full house. The ships move. To sender 100, Ships 60, Full house 20, City 20; 300 proved deals a level.
+
+- **The blink** is judged on the touches' own times (`src/lib/arcade/senderThumb.ts`). A lift is only called once a touch made in time
+  would have arrived: a browser test had slow blinks read as lifts because the touch back came up to 60 ms late.
+- **Older rounds**: `scripts/fixtures/sender-legacy-runs.json` holds 56 runs on `senderRev` 1 and 2, recorded before the change; they replay tick for tick.
+  The pin `senderPreVolley` deals `senderRev` 2, and `newGamesPrePolish` still deals 1.
+- Checks: `sender-blink-check` (new); `sender-check` and `sender-polish-check` keep the older stamps. Details: `docs/arcade-standard/sender.md`.
+
+## Flail thrown (1 Jan 2027): `flailRev` 3
+
+Joe played the boomerang prototype (`docs/prototypes/flail-dec31/`) and passed it. Hold and circle to swing, let go to throw, touch to call the ball home
+through everything in its path; the going-cold rule, the fire, guards, twins and your own ball's bite are gone. A new sim beside the old one
+(`flailThrow.ts`; `flailGame.ts` picks by the stamp), its own proved deal (`flailDealV3.server.ts`) and the pin `flailPreThrow` for flailRev 2.
+Wrecked 30, Big cuts 40, Few throws 50, Speed 60, Shields 20. Few throws is new: with it the two weakest computer players fell from the prototype's 115
+and 141 on Normal to 50 and 83 with no hazard made harsher. Hit-stop is in the sim. Practice only, as before. Check: flail-throw-check;
+`docs/arcade-standard/flail.md` "flailRev 3".

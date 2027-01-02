@@ -4,7 +4,7 @@
  *   bun scripts/flip-pairs-deal.ts [--check]     (or --level=<l> --out=<json> for one level, then --from=<dir>)
  */
 import { flipCheckpoint, flipGameFor, FLIP_CHECKPOINT_INTERVAL } from "../src/lib/arcade/flip";
-import { CAVE_LEVELS, CV, CVP, FLIP_REV_PAIRS, GATE_BED, GATE_CRUMBLE, GATE_STEP, GATE_TRIPLE, type CaveState } from "../src/lib/arcade/flipCave";
+import { CAVE_STEADY_LEVELS, CV, CVP, FLIP_REV_PAIRS, GATE_BED, GATE_CRUMBLE, GATE_STEP, GATE_TRIPLE, type CaveState } from "../src/lib/arcade/flipCave";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { encodeFlipRun } from "../src/lib/duel/flip";
 import type { PuzzleData } from "../src/lib/duel/types";
@@ -12,22 +12,22 @@ import { asPhone, dealCandidates, graded, runDealScript, type ActionLevel } from
 import { CAVE_BEAT, CAVE_ROOM } from "./flip-cave-deal";
 import { cavePlan, caveSolve } from "./flip-cave-oracle";
 
-export const pairsPuzzle = (seed: number, level: ActionLevel): PuzzleData => ({ type: "flip", seed, flipRev: FLIP_REV_PAIRS, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
+export const pairsPuzzle = (seed: number, level: ActionLevel, rev: number = FLIP_REV_PAIRS): PuzzleData => ({ type: "flip", seed, flipRev: rev, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
 
 /** A level's dealt figures as the level picture shows them (gameLevels.ts `flip`): every gate's changes of wall, the turned ones' too. */
 export function pairsShown(level: ActionLevel) {
-  const c = CAVE_LEVELS[level];
+  const c = CAVE_STEADY_LEVELS[level];
   return { row: c.row, twoClear: c.wide, changes: c.pairMix[GATE_STEP] + 2 * c.pairMix[GATE_TRIPLE] + CV.choices * (c.turnRows - 1), beds: c.pairMix[GATE_BED], crumbling: c.pairMix[GATE_CRUMBLE], gold: c.gold };
 }
 
 /** A log as the phone sends it, and the server's grade of it. */
-export function pairsProof(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[]) {
-  const { raw, state } = asPhone({ game: flipGameFor(FLIP_REV_PAIRS, level), checkpoint: flipCheckpoint as never, interval: FLIP_CHECKPOINT_INTERVAL, encode: encodeFlipRun as never }, seed, events);
-  return { raw, state: state as CaveState, ...graded(pairsPuzzle(seed, level), raw) };
+export function pairsProof(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[], rev: number = FLIP_REV_PAIRS) {
+  const { raw, state } = asPhone({ game: flipGameFor(rev, level), checkpoint: flipCheckpoint as never, interval: FLIP_CHECKPOINT_INTERVAL, encode: encodeFlipRun as never }, seed, events);
+  return { raw, state: state as CaveState, ...graded(pairsPuzzle(seed, level, rev), raw) };
 }
 /** After a crash at any gate, on whichever of its ticks, the rest can still be run clean, by the safe way and with every later gold. */
-export function pairsForgive(seed: number, level: ActionLevel): boolean {
-  const { gates, patches } = (flipGameFor(FLIP_REV_PAIRS, level).init(seed) as CaveState).cave;
+export function pairsForgive(seed: number, level: ActionLevel, rev: number = FLIP_REV_PAIRS): boolean {
+  const { gates, patches } = (flipGameFor(rev, level).init(seed) as CaveState).cave;
   const safe = cavePlan({ gates, patches }, () => false);
   const rich = cavePlan({ gates, patches });
   const from = Array.from({ length: CV.recover + 1 }, (_, k) => k);

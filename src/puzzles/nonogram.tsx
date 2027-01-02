@@ -718,7 +718,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       <div className="logic-reveal-board">
         <div className="logic-nono-pair">
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">{puzzle.picture ?? "Solution"}</span>
+            {/* Always "Solution": the shared Solution / Yours switch finds its pair by these labels, and with the picture's name
+                here it found none, so both boards stood side by side at half size. The name is the first fact below. */}
+            <span className="text-xs uppercase tracking-widest text-muted-foreground">Solution</span>
             <Board rows={puzzle.rows} cols={puzzle.cols} marks={solutionMarks} size={size} reveal />
           </div>
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1">

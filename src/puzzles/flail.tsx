@@ -1,16 +1,23 @@
 /**
- * Flail's stage, reveal and intro example (flailRev 1, Retro, Dec 2026; docs/arcade-standard/flail.md).
+ * Flail's stage, reveal and intro example (flailRev 1, Retro, Dec 2026; flailRev 2, 30 Dec 2026; flailRev 3, 1 Jan 2027;
+ * docs/arcade-standard/flail.md).
  *
  * The control: a relative drag. Wherever the finger goes down, the ship's target moves by the finger's movement × 1.35 from
  * where the target was, so the thumb never covers the ship; the stage sends the target (kind 7, whole world px) only on
  * ticks where it changes, and the sim flies the ship to it. On a computer the arrow keys or WASD move the target.
+ *
+ * From flailRev 3 the thumb itself is a rule: lifting it throws the ball and the next touch calls it home, so the payload's
+ * third number says whether it is down, and every lift and touch goes to the sim in order, one a tick. A touch the phone takes
+ * away is not a lift: the ball stays on its chain. On a computer the mouse button is the thumb, or Space throws and calls.
  */
 import { useMemo, useRef } from "react";
 
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent, type CanvasSize } from "@/lib/arcade/engine";
-import { FLAIL_CHECKPOINT_INTERVAL, FLAIL_H, FLAIL_REV, FLAIL_START, FLAIL_SWINGS, FLAIL_W, flailCheckpoint, flailClampTarget, HURT_BALL, HURT_BOSS, HURT_CHARGER, HURT_MINE, type FlailState } from "@/lib/arcade/flail";
+import { FLAIL_CHECKPOINT_INTERVAL, FLAIL_H, FLAIL_REV_DEALT, FLAIL_START, FLAIL_SWINGS, FLAIL_W, flailClampTarget, HURT_BALL, HURT_BOSS, HURT_CHARGER, HURT_MINE } from "@/lib/arcade/flail";
+import { flailAnyCheckpoint, isFlailThrow, type FlailAnyState } from "@/lib/arcade/flailGame";
+import { FLAIL_CUTS, FLAIL_REV_THROW, FLAIL_THROW_LEVELS, FLAIL_THROW_MIN, FLAIL_THROW_START, flailAim } from "@/lib/arcade/flailThrow";
 import { drawFlailRunPicture, FLAIL_BG, FLAIL_FINISH_MS, FLAIL_RUN_COLOURS, flailArtGame, flailFit, flailPlayGame, flailScene, flailSceneKey } from "@/lib/arcade/flail.renderer";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { encodeFlailRun, flailDealOf, flailRunSummary, FLAIL_TIME_MS, type FlailResult } from "@/lib/duel/flail";
@@ -34,15 +41,17 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
   a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1],
 };
 
-/** The still: round one way, then back the other before the ball goes cold, caught with it burning through a wave. */
-function introInput(s: FlailState): ArcadeInputEvent {
-  const k = s.tick % 200;
-  const a = (Math.floor(s.tick / 200) % 2 ? 200 - k : k) * 0.14;
-  return { t: s.tick + 1, k: ARCADE_INPUT_DRAG, a: Math.round(195 + Math.cos(a) * 45), b: Math.round(400 + Math.sin(a) * 45), c: 0, d: 0 };
+/** The still: round and round to full speed, then let go through a formation, caught as it goes in. */
+function introInput(s: FlailAnyState): ArcadeInputEvent {
+  const a = s.tick * 0.14;
+  const t = s.tick + 1;
+  const ready = isFlailThrow(s) && s.mode === 0 && s.tick > 90 && s.speed >= FLAIL_THROW_LEVELS[s.plan.level].full && flailAim(s).worth >= 4;
+  if (isFlailThrow(s) && (ready || s.mode !== 0)) return { t, k: ARCADE_INPUT_DRAG, a: s.tx, b: s.ty, c: 0, d: 0 };
+  return { t, k: ARCADE_INPUT_DRAG, a: Math.round(195 + Math.cos(a) * 36), b: Math.round(500 + Math.sin(a) * 36), c: 1, d: 0 };
 }
 function FlailIntroExample() {
-  const game = useMemo(() => flailArtGame(), []);
-  return <SpaceStill name="flail-intro" game={game} seed={27} ticks={320} input={introInput} width={FLAIL_W} height={FLAIL_H} caption="Drag to fly. Swing the spiked ball into them, and swing it back before it goes cold." />;
+  const game = useMemo(() => flailArtGame(null, FLAIL_REV_DEALT), []);
+  return <SpaceStill name="flail-intro" game={game} seed={27} ticks={320} input={introInput} width={FLAIL_W} height={FLAIL_H} caption="Circle to swing, let go to throw, touch to call it home through them." />;
 }
 
 function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -51,21 +60,34 @@ function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   /** The play area as last drawn (CSS px): the finger's place in the arena is worked out through the same fit. */
   const area = useRef<CanvasSize>({ width: FLAIL_W, height: FLAIL_H });
   const game = useMemo(() => {
-    const g = flailPlayGame(level);
+    const g = flailPlayGame(level, data?.flailRev);
     return {
       ...g,
-      draw: (ctx: CanvasRenderingContext2D, s: FlailState, size: CanvasSize) => {
+      draw: (ctx: CanvasRenderingContext2D, s: FlailAnyState, size: CanvasSize) => {
         area.current = { width: size.width, height: size.height };
         g.draw(ctx, s, size);
       },
     };
-  }, [level]);
-  const latest = useRef<FlailState | null>(null);
+  }, [level, data?.flailRev]);
+  const latest = useRef<FlailAnyState | null>(null);
   const target = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ fx: number; fy: number; bx: number; by: number } | null>(null);
   const held = useRef(new Set<string>());
-  const current = () => target.current ?? (latest.current ? { x: latest.current.tx, y: latest.current.ty } : { ...FLAIL_START });
-  const send = (t: { x: number; y: number }): PointerPayload => ({ k: ARCADE_INPUT_DRAG, a: t.x, b: t.y, c: 0 });
+  const throws = data?.flailRev === FLAIL_REV_THROW;
+  /** flailRev 3: the thumb as the sim has it, and its lifts and touches still to send, one a tick. */
+  const thumb = useRef<{ down: 0 | 1; next: (0 | 1)[] }>({ down: 0, next: [] });
+  const current = () => target.current ?? (latest.current ? { x: latest.current.tx, y: latest.current.ty } : { ...(throws ? FLAIL_THROW_START : FLAIL_START) });
+  const send = (t: { x: number; y: number }): PointerPayload => ({ k: ARCADE_INPUT_DRAG, a: t.x, b: t.y, c: throws ? thumb.current.down : 0 });
+  /** The thumb touches or lifts. A throw stops the ship where it is, so the next touch starts from there. */
+  const press = (down: 0 | 1) => {
+    const q = thumb.current;
+    if ((q.next.at(-1) ?? q.down) === down) return;
+    q.next.push(down);
+    const s = latest.current;
+    if (!down || !s || !isFlailThrow(s)) return;
+    const thrown = q.next.length > 1 && s.mode === 0 && s.speed >= FLAIL_THROW_MIN;
+    target.current = thrown ? flailClampTarget(s.sx >> 8, s.sy >> 8) : { x: s.tx, y: s.ty };
+  };
 
   const pointer = (kind: "down" | "move" | "up", px: number, py: number): PointerPayload | null => {
     // The stage hands over the touch as a share of the whole play area; the arena sits in it at one even scale.
@@ -74,7 +96,9 @@ function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     const x = ((px / FLAIL_W) * width) / k;
     const y = ((py / FLAIL_H) * height) / k;
     if (kind === "down") {
+      if (throws) press(1);
       const base = current();
+      if (throws) target.current = base;
       drag.current = { fx: x, fy: y, bx: base.x, by: base.y };
       return send(base);
     }
@@ -87,12 +111,22 @@ function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     if (t.x !== wantX) d.fx = x - (t.x - d.bx) / FLAIL_DRAG_GAIN;
     if (t.y !== wantY) d.fy = y - (t.y - d.by) / FLAIL_DRAG_GAIN;
     target.current = t;
-    if (kind === "up") drag.current = null;
+    if (kind === "up") {
+      drag.current = null;
+      if (throws) press(0);
+    }
     return send(t);
   };
-  const tickInput = (state: FlailState): PointerPayload | null => {
+  const tickInput = (state: FlailAnyState): PointerPayload | null => {
     latest.current = state;
-    if (!held.current.size) return null;
+    if (throws) {
+      const next = thumb.current.next.shift();
+      if (next !== undefined) thumb.current.down = next;
+    }
+    /** The thumb's own place this tick; the sim is told only when it changes. */
+    const as = () => (throws && target.current ? send(target.current) : null);
+    // A lifted thumb flies nothing: the ship waits where the throw left it.
+    if (!held.current.size || (throws && !thumb.current.down)) return as();
     const base = current();
     let dx = 0;
     let dy = 0;
@@ -100,7 +134,7 @@ function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       dx += KEYS[key]![0];
       dy += KEYS[key]![1];
     }
-    if (!dx && !dy) return null;
+    if (!dx && !dy) return as();
     const step = dx && dy ? KEY_STEP * 0.71 : KEY_STEP;
     const t = flailClampTarget(Math.round(base.x + Math.sign(dx) * step), Math.round(base.y + Math.sign(dy) * step));
     target.current = t;
@@ -111,7 +145,7 @@ function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     <ArcadeCanvasStage
       diagKey="flail"
       sounds={flailSounds}
-      label={`${gameDisplayName("flail")}: drag anywhere to fly; swing the spiked ball on its chain into the ships`}
+      label={throws ? `${gameDisplayName("flail")}: hold and circle to swing the spiked ball, let go to throw it, touch to call it home through the ships` : `${gameDisplayName("flail")}: drag anywhere to fly; swing the spiked ball on its chain into the ships`}
       background={FLAIL_BG}
       fitWorld
       fillSlot
@@ -126,14 +160,22 @@ function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       worldW={FLAIL_W}
       worldH={FLAIL_H}
       game={game}
-      checkpoint={flailCheckpoint}
+      checkpoint={flailAnyCheckpoint}
       interval={FLAIL_CHECKPOINT_INTERVAL}
       encodeRun={encodeFlailRun}
       pointer={pointer}
       tickInput={tickInput}
-      keys={(kind, raw) => {
+      // The phone took the touch away (a call, a system swipe): the ball stays on its chain, and the next touch carries on.
+      {...(throws ? { cancelPointer: () => void (drag.current = null) } : {})}
+      keys={(kind, raw, _send, _state, event) => {
         const key = raw.length === 1 ? raw.toLowerCase() : raw;
+        if (throws && key === " ") {
+          if (kind === "down" && !event.repeat) press((thumb.current.next.at(-1) ?? thumb.current.down) ? 0 : 1);
+          return true;
+        }
         if (!KEYS[key]) return false;
+        // The first key takes the chain in hand, as the first touch does.
+        if (kind === "down" && throws && !latest.current?.acted) press(1);
         if (kind === "down") held.current.add(key);
         else held.current.delete(key);
         return true;
@@ -156,27 +198,41 @@ export function flailLine(r: Pick<FlailResult, "cleared" | "killed" | "total" | 
 
 export function FlailRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const data = flailDealOf(puzzle);
-  const run = useMemo(() => (data ? flailRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const run = useMemo(() => (data ? flailRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.flailRev) : null), [data?.seed, data?.level, data?.flailRev, myAnswer]);
   const paint = useMemo(() => (c: CanvasRenderingContext2D, size: { width: number; height: number }) => void (run && drawFlailRunPicture(c, run, size)), [run]);
   if (!run) return null;
   const lost = run.maxShields - run.shields;
+  const throws = data?.flailRev === FLAIL_REV_THROW;
   return (
     <SpaceRunPicture
       name="flail"
       paint={paint}
       ratio={FLAIL_H / FLAIL_W}
-      label={`Your run: ${run.killed} of ${run.total} wrecked, ${run.bigs} big swings, the best swing took ${run.bestSwing}, ${run.shields} of ${run.maxShields} shields left`}
+      label={
+        throws
+          ? `Your run: ${run.killed} of ${run.total} wrecked in ${run.throws} throws, ${run.bigs} big cuts, the best throw took ${run.bestSwing}, ${run.shields} of ${run.maxShields} shields left`
+          : `Your run: ${run.killed} of ${run.total} wrecked, ${run.bigs} big swings, the best swing took ${run.bestSwing}, ${run.shields} of ${run.maxShields} shields left`
+      }
       stats={[
         { value: `${run.killed}/${run.total}`, label: "Wrecked", mark: FLAIL_RUN_COLOURS.wreck },
-        { value: `${Math.min(run.bigs, FLAIL_SWINGS)}/${FLAIL_SWINGS}`, label: "Big swings", mark: FLAIL_RUN_COLOURS.big },
-        { value: String(run.bestSwing), label: "Best swing", mark: FLAIL_RUN_COLOURS.hot },
+        throws
+          ? { value: `${Math.min(run.bigs, FLAIL_CUTS)}/${FLAIL_CUTS}`, label: "Big cuts", mark: FLAIL_RUN_COLOURS.big }
+          : { value: `${Math.min(run.bigs, FLAIL_SWINGS)}/${FLAIL_SWINGS}`, label: "Big swings", mark: FLAIL_RUN_COLOURS.big },
+        throws ? { value: String(run.throws), label: "Throws", mark: FLAIL_RUN_COLOURS.hot } : { value: String(run.bestSwing), label: "Best swing", mark: FLAIL_RUN_COLOURS.hot },
         { value: `${run.shields}/${run.maxShields}`, label: "Shields left", mark: FLAIL_RUN_COLOURS.hurt },
       ]}
       keys={[
-        { label: "The ball", mark: lineMark(FLAIL_RUN_COLOURS.path) },
-        { label: "Burning", mark: lineMark(FLAIL_RUN_COLOURS.hot) },
+        ...(throws
+          ? [
+              { label: "Out", mark: lineMark(FLAIL_RUN_COLOURS.hot) },
+              { label: "Home", mark: lineMark(FLAIL_RUN_COLOURS.home) },
+            ]
+          : [
+              { label: "The ball", mark: lineMark(FLAIL_RUN_COLOURS.path) },
+              { label: "Burning", mark: lineMark(FLAIL_RUN_COLOURS.hot) },
+            ]),
         { label: "Wreck", mark: dotMark(FLAIL_RUN_COLOURS.wreck) },
-        ...(run.bigs ? [{ label: "Big swing", mark: ringMark(FLAIL_RUN_COLOURS.big) }] : []),
+        ...(run.bigs ? [{ label: throws ? "Big cut" : "Big swing", mark: ringMark(FLAIL_RUN_COLOURS.big) }] : []),
         ...(lost ? [{ label: "Shield lost", mark: ringMark(FLAIL_RUN_COLOURS.hurt) }] : []),
       ]}
     />
@@ -185,7 +241,7 @@ export function FlailRunPicture({ puzzle, myAnswer }: RunPictureProps) {
 
 function FlailReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = flailDealOf(puzzle);
-  const run = useMemo(() => (data ? flailRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const run = useMemo(() => (data ? flailRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.flailRev) : null), [data?.seed, data?.level, data?.flailRev, myAnswer]);
   if (!run) return null;
   return <SpaceReveal name="flail" line={flailLine(run)} picture={<FlailRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />} parts={run.parts} />;
 }
@@ -198,7 +254,7 @@ export function flailBoxLine({ extra }: StoredRun): string | null {
   if (extra["cleared"] === true) return `All ${killed} wrecked, boss and all`;
   return `${killed} wrecked of ${extra["total"]}`;
 }
-export const flailRoundEnd = arcadeRoundEnd<FlailState>({
+export const flailRoundEnd = arcadeRoundEnd<FlailAnyState>({
   outcome: (s) => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? "shields" : "clock" }),
   finishMs: FLAIL_FINISH_MS,
   marquee: true,
@@ -213,15 +269,15 @@ export const flailPuzzleParts = {
   check: () => false,
   revealHeading: "Your run",
   instructions: {
-    goal: "Swing the spiked ball and wreck all six waves.",
+    goal: "Throw the spiked ball through all six waves and call it home.",
     how: [
-      { action: "Drag anywhere", detail: "to fly. The ball swings behind you on its chain: circle to build speed, turn hard to whip it." },
-      { action: "A fast ball", detail: "wrecks what it hits. Armour only breaks when the ball burns." },
-      { action: "Swing back", detail: "before the ring round the ball runs out. Too long one way and it goes cold: it only shoves until you swing it the other way." },
-      { action: "Big swings", detail: "every four ships wrecked in one swing count. They hang back from a fast ball, so go and get them." },
-      { action: "Keep clear", detail: "of the ships, of mines, and of your own burning ball. Each hit costs a shield." },
+      { action: "Hold and circle", detail: "to swing the ball. Your ship goes where your thumb goes, and the ring round the ball closes as it speeds up." },
+      { action: "Let go", detail: "to throw it along the dotted line. At full speed it goes through everything, armour too. A slow one stops at the first ship." },
+      { action: "Touch", detail: "to call it home through whatever is in its way. Keep flying: it bends to you. Until it is back you have nothing to hit with." },
+      { action: "Big cuts", detail: "wreck five or more, out and home together." },
+      { action: "Few throws", detail: "score best. A ship hit on the chain counts as a throw, and stops the swing." },
     ],
-    score: "Wrecks 130, five big swings 30, shields 20 (one to spare), speed 20. Total 200.",
+    score: "Wrecks 30, ten big cuts 40, few throws 50, speed 60, shields 20 (one to spare). Total 200.",
   } satisfies PuzzleInstructions,
   roundEnd: flailRoundEnd,
   IntroExample: FlailIntroExample,
@@ -238,5 +294,5 @@ export const flailPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...flailPuzzleParts,
   name: gameDisplayName("flail"),
-  generate: () => ({ type: "flail", seed: 1, flailRev: FLAIL_REV }) satisfies FlailPuzzleData,
+  generate: () => ({ type: "flail", seed: 1, flailRev: FLAIL_REV_DEALT }) satisfies FlailPuzzleData,
 };

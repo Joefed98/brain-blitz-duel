@@ -1111,6 +1111,24 @@ function paintPlay(v: Scene, m: Memory, sun: Sun, sunlit: boolean): void {
     ctx.globalCompositeOperation = "source-over";
     paintPlume(v, x, y, m.heading, rgb, (s.flying > 0 ? 2 + power * 2.6 + kick * 2.6 : 2.1 + power * 2.4) * flicker, 1.05 + power * 0.5 + kick * 0.4, 0.85 + power * 0.3 + kick * 0.3, size);
   }
+  if (!holding && !s.flying) {
+    // Mark the local tangent, using the same foreshortening as the ship.
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.rotate(Math.atan2(Math.sin(m.heading), Math.cos(m.heading) * 0.67));
+    const tip = size * 0.64 + 10;
+    ctx.beginPath();
+    ctx.moveTo(-6, 6 - tip);
+    ctx.lineTo(0, -tip);
+    ctx.lineTo(6, 6 - tip);
+    ctx.strokeStyle = "#10122C";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = "#FFF2BA";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
   paintCraft(ctx, at, m.heading, m.bank, size);
   ctx.globalAlpha = 1;
 }

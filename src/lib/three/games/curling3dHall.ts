@@ -828,7 +828,7 @@ export class CurlArena implements ThreeView<CurlingState> {
     const held = curlHeldSeen(s, aim, fr.v);
     const wait = on === "aim" ? { x: startX, y: HOG_NEAR - CURL_RAIL_Z * 100 } : null;
     const run = running >= 0 ? { x: s.x[running]! / CU, y: s.y[running]! / CU } : null;
-    const sweep = s.over && run ? curlFinishSweep(run, endMs) : run;
+    const sweep = s.over && run && end?.outcome.result !== "loss" ? curlFinishSweep(run, endMs) : run;
     const hero = held ?? sweep ?? wait;
     const t = running >= 0 && !s.over ? s.travelTicks : 1e6;
 
@@ -926,7 +926,7 @@ export class CurlArena implements ThreeView<CurlingState> {
         this.sweep.show(mx(sweep.x) + 2.5 * come + (come > 0 ? 0 : fr.broom / 100), mz(sweep.y), smooth(10, 26, t));
       }
     }
-    if (wait) {
+    if (wait && shot === "throw") {
       brush = smooth(120, 700, endMs);
       this.sweep.show(mx(wait.x), mz(wait.y), brush);
     }
@@ -1025,7 +1025,7 @@ export class CurlArena implements ThreeView<CurlingState> {
     this.dots.visible = d > 0;
     this.dots.instanceMatrix.needsUpdate = true;
     // The ice behind the stone, polished where it was brushed.
-    const way = run && shot === "throw" ? [...fr.way.filter((p) => p.y > run.y), { x: run.x, y: run.y, w: 0.5 }] : wait ? [{ x: wait.x, y: wait.y + 900, w: 0.5 }, { ...wait, w: 0.5 }] : [];
+    const way = run && shot === "throw" ? [...fr.way.filter((p) => p.y > run.y), { x: run.x, y: run.y, w: 0.5 }] : wait && shot === "throw" ? [{ x: wait.x, y: wait.y + 900, w: 0.5 }, { ...wait, w: 0.5 }] : [];
     if (way.length > 1) {
       const skip = Math.max(1, Math.ceil(way.length / 110));
       const some = way.filter((_, i) => i % skip === 0 || i === way.length - 1);

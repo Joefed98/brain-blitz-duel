@@ -34,60 +34,42 @@
  * circuitRev 2 (22 Dec 2026; docs/gameplay/games/circuit.md) keeps the board, the pulse and Overdrive exactly and drops
  * Overdrive's own points: Fresh wire 150, Best streak 30, Sparks retained 20. Overdrive only buys time for more wire. Its
  * levels stand in their own table (CIRCUIT_LEVELS_V2). Everything below defaults to circuitRev 1 when no stamp is passed.
+ *
+ * circuitRev 3 (1 Jan 2027) is its own sim in circuit3.ts: this module only hands a round on that stamp over to it
+ * (circuitGameFor, circuitStdParts, ctCheckpoint).
  */
 import type { Level } from "@/lib/levels/levels";
 import { inputRange, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
+import {
+  CT_CELLS, CT_COLS, CT_CORNER, CT_CROSS, CT_DX, CT_DY, CT_E, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_N, CT_OD_DEN, CT_OD_NUM, CT_OPP, CT_P_ONE, CT_ROWS, CT_RUN_TICKS, CT_S, CT_SIDES,
+  CT_STRAIGHT, CT_W, CT_BURN_DEAD_END, CT_BURN_EDGE, CT_BURN_SOURCE, ctAccepts, ctExitFor, ctHash, ctIndex, ctOnBoard, ctOnRim, ctRotate, type CtSource, type CtState,
+} from "./circuitBase";
+import { C3_SPEC, c3Checkpoint, c3Game, c3Init, c3Parts, type C3State } from "./circuit3";
+
+export * from "./circuitBase";
 
 export const CIRCUIT_REV = 1;
 /** circuitRev 2: no points for Overdrive, Fresh wire 150. */
 export const CIRCUIT_REV_WIRE = 2;
+/** circuitRev 3 (1 Jan 2027): gold terminals, dead squares and the split (circuit3.ts holds its rules). */
+export const CIRCUIT_REV_SPLIT = 3;
 /** The stamp new rounds are dealt on. */
-export const CIRCUIT_REV_DEALT = CIRCUIT_REV_WIRE;
-export const CT_COLS = 6;
-export const CT_ROWS = 8;
-export const CT_CELLS = CT_COLS * CT_ROWS;
-/** 75 s. */
-export const CT_RUN_TICKS = 75 * 60;
-
-/** Sides as bits (a tile's mask holds the sides its wire reaches). */
-export const CT_N = 1;
-export const CT_E = 2;
-export const CT_S = 4;
-export const CT_W = 8;
-export const CT_CROSS = 15;
-export const CT_SIDES = [CT_N, CT_E, CT_S, CT_W] as const;
-/** A straight and a corner at turn 0. */
-export const CT_STRAIGHT = CT_N | CT_S;
-export const CT_CORNER = CT_N | CT_E;
-
-export const CT_DX: Readonly<Record<number, number>> = { 1: 0, 2: 1, 4: 0, 8: -1 };
-export const CT_DY: Readonly<Record<number, number>> = { 1: -1, 2: 0, 4: 1, 8: 0 };
-export const CT_OPP: Readonly<Record<number, number>> = { 1: 4, 2: 8, 4: 1, 8: 2 };
-
-/** One tile of progress for the pulse. */
-export const CT_P_ONE = 65_536;
-/** Overdrive: the pulse's speed × 19 ÷ 10. */
-export const CT_OD_NUM = 19;
-export const CT_OD_DEN = 10;
-
-export const CT_INPUT_TURN = 1;
-export const CT_INPUT_OVERDRIVE = 2;
-
-/** Why a pulse burnt out (display and the reveal). */
-export const CT_BURN_SOURCE = 1;
-export const CT_BURN_EDGE = 2;
-export const CT_BURN_DEAD_END = 3;
+export const CIRCUIT_REV_DEALT = CIRCUIT_REV_SPLIT;
+/** circuitRev 3's standard, its state and the way to tell one. */
+export { C3_SPEC as CIRCUIT_STD_SPEC_V3, type C3State };
+export const isC3 = (s: CtState): s is C3State => s.rev === CIRCUIT_REV_SPLIT;
 
 /* ================================ Levels ================================ */
 
 // The levels' plain data live in ./circuitLevels (so the level selector and the levels registry never load the sim).
-import { CIRCUIT_LEVELS, CIRCUIT_LEVELS_V2, type CircuitLevel } from "./circuitLevels";
-export { CIRCUIT_LEVELS, CIRCUIT_LEVELS_V2, type CircuitLevel };
+import { CIRCUIT_LEVELS, CIRCUIT_LEVELS_V2, CIRCUIT_LEVELS_V3, type CircuitLevel } from "./circuitLevels";
+export { CIRCUIT_LEVELS, CIRCUIT_LEVELS_V2, CIRCUIT_LEVELS_V3, type CircuitLevel };
 
 /** The levels a stamp plays on. */
 export function circuitLevelsAt(rev: number): Readonly<Record<Level, CircuitLevel>> {
+  if (rev >= CIRCUIT_REV_SPLIT) return CIRCUIT_LEVELS_V3;
   return rev >= CIRCUIT_REV_WIRE ? CIRCUIT_LEVELS_V2 : CIRCUIT_LEVELS;
 }
 
@@ -132,38 +114,6 @@ export const CIRCUIT_STD_SPEC_V2: StdSpec = {
 
 /* ================================ Tiles ================================ */
 
-/** A mask turned a quarter clockwise. */
-export function ctRotate(m: number): number {
-  return ((m << 1) | (m >> 3)) & 15;
-}
-
-/** The side the pulse leaves by, entering a tile of mask `m` by side `from` (a cross runs straight through). */
-export function ctExitFor(m: number, from: number): number {
-  if (m === CT_CROSS) return CT_OPP[from]!;
-  return m & ~from & 15;
-}
-
-/** Whether a tile of mask `m` takes a pulse coming in by side `from`. */
-export function ctAccepts(m: number, from: number): boolean {
-  return (m & from) !== 0;
-}
-
-/** A well-mixed hash of whole numbers (FNV-1a, then murmur3's finaliser so neighbouring cells don't look alike). */
-export function ctHash(values: readonly number[]): number {
-  let h = hashInts(values);
-  h ^= h >>> 16;
-  h = Math.imul(h, 0x85ebca6b);
-  h ^= h >>> 13;
-  h = Math.imul(h, 0xc2b2ae35);
-  h ^= h >>> 16;
-  return h >>> 0;
-}
-
-/** Whether a cell is on the board's rim (its outer ring). */
-export function ctOnRim(x: number, y: number): boolean {
-  return x === 0 || y === 0 || x === CT_COLS - 1 || y === CT_ROWS - 1;
-}
-
 /** Cell (x, y)'s k-th tile on this seed and level (k = 0: the first board's): the same for everyone. */
 export function ctTileFor(seed: number, x: number, y: number, k: number, lv: CircuitLevel): number {
   const h = ctHash([seed, 0x7117, x, y, k]);
@@ -175,15 +125,6 @@ export function ctTileFor(seed: number, x: number, y: number, k: number, lv: Cir
   const turns = (h >>> 12) & 3;
   for (let i = 0; i < turns; i++) m = ctRotate(m);
   return m;
-}
-
-export interface CtSource {
-  x: number;
-  y: number;
-  /** The side of the cell the source sits on (the pulse comes in by it). */
-  side: number;
-  /** Which source this is (0 the first). */
-  k: number;
 }
 
 /** The k-th source on this seed: an edge cell and its outer side, the same for everyone. */
@@ -211,68 +152,12 @@ export function ctSpeedUnits(lv: CircuitLevel, tick: number, od: boolean): numbe
 
 /* ================================ State ================================ */
 
-export interface CtPulse {
-  x: number;
-  y: number;
-  /** The side it came in by, and the side it leaves by (fixed as it entered). */
-  from: number;
-  to: number;
-  /** Its way through the tile, 0…CT_P_ONE. */
-  p: number;
-}
-
-export interface CtState {
-  rev: number;
-  seed: number;
-  /** The level's index (0 Easy, 1 Normal, 2 Hard, 3 Expert) and its settings. */
-  level: number;
-  lv: CircuitLevel;
-  tick: number;
-  /** Each cell's wire mask, row by row from the top. */
-  grid: number[];
-  /** The tick the pulse first ran through each cell's tile (−1: fresh). */
-  spent: number[];
-  /** Each cell's tile number (k): 0 the first board's, then one more each replacement. */
-  gen: number[];
-  /** Display only (never read by the rules): the tick each cell was last turned, and its tile last laid (−1 never). */
-  turned: number[];
-  laid: number[];
-  pulse: CtPulse | null;
-  src: CtSource;
-  /** Ticks until the waiting source releases the pulse (0 while a pulse runs). */
-  wait: number;
-  sparks: number;
-  burns: number;
-  /** Fresh tiles run, those run in overdrive, and loops back over used wire. */
-  fresh: number;
-  odFresh: number;
-  loops: number;
-  streak: number;
-  best: number;
-  /** Overdrive held (1) or not (0), and the ticks it was held with a pulse running. */
-  od: number;
-  odTicks: number;
-  /** Turns refused (the pulse's own tile). */
-  refused: number;
-  /** 1 once any input was made. */
-  acted: number;
-  /** 0 running, 1 the buzzer, 2 the last spark burnt out. */
-  ended: number;
-  endTick: number;
-  /** The last burn-out (display and the reveal): its tick (−1 none), cell and why (CT_BURN_*). */
-  burnTick: number;
-  burnX: number;
-  burnY: number;
-  burnCause: number;
-  /** The tick the last fresh tile was run (display). */
-  freshTick: number;
-}
-
 export function ctLevelOf(state: Pick<CtState, "level">): Level {
   return LEVEL_OF[state.level] ?? "normal";
 }
 
 export function ctInit(seed: number, level: Level = "normal", rev: number = CIRCUIT_REV): CtState {
+  if (rev >= CIRCUIT_REV_SPLIT) return c3Init(seed, level);
   const lv = circuitLevelsAt(rev)[level];
   const grid: number[] = [];
   for (let y = 0; y < CT_ROWS; y++) for (let x = 0; x < CT_COLS; x++) grid.push(ctTileFor(seed, x, y, 0, lv));
@@ -310,9 +195,6 @@ export function ctInit(seed: number, level: Level = "normal", rev: number = CIRC
     freshTick: -1,
   };
 }
-
-export const ctIndex = (x: number, y: number) => y * CT_COLS + x;
-export const ctOnBoard = (x: number, y: number) => x >= 0 && y >= 0 && x < CT_COLS && y < CT_ROWS;
 
 /** The cell the pulse is heading into (or the waiting source's cell), or null when it would leave the board. */
 export function ctAhead(s: Pick<CtState, "pulse" | "src">): { x: number; y: number } | null {
@@ -432,6 +314,7 @@ export function ctSparksPoints(burns: number): number {
 
 export function circuitStdParts(state: CtState): StdPart[] | null {
   if (!state) return null;
+  if (isC3(state)) return c3Parts(state);
   const full = state.lv.coreFull;
   if (state.rev === CIRCUIT_REV_WIRE) {
     return [
@@ -469,6 +352,7 @@ export interface CtCheckpoint {
 }
 
 export function ctCheckpoint(state: CtState): CtCheckpoint {
+  if (isC3(state)) return c3Checkpoint(state);
   const p = state.pulse;
   const flat = [
     state.tick, state.level, state.fresh, state.odFresh, state.loops, state.streak, state.best, state.sparks, state.burns, state.od, state.ended, state.wait,
@@ -491,6 +375,7 @@ const games = new Map<string, ArcadeGame<CtState, ArcadeInputEvent | null>>();
 /** The game at a level (Normal when absent) and stamp (circuitRev 1 when absent); one object for each. */
 export function circuitGameFor(level?: Level | null, rev: number = CIRCUIT_REV): ArcadeGame<CtState, ArcadeInputEvent | null> {
   const name: Level = level ?? "normal";
+  if (rev >= CIRCUIT_REV_SPLIT) return c3Game(name);
   const key = `${name}/${rev}`;
   let g = games.get(key);
   if (!g) {

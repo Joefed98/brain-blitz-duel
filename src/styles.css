@@ -71,6 +71,7 @@
 @import "./polish-layout/reveal-screen.css";
 @import "./polish-layout/puzzle-shared.css";
 @import "./polish-layout/nav.css";
+@import "./polish-layout/launch.css";
 @import "./design/bolt-art.css";
 @import "./polish-layout/light.css";
 @import "./polish-layout/room-pages.css";
@@ -78,6 +79,7 @@
 @import "./polish-layout/profile.css";
 @import "./polish-layout/you.css";
 @import "./polish-layout/career.css";
+@import "./polish-layout/story.css";
 @import "./polish-layout/squad.css";
 @import "./polish-layout/daily-card.css";
 @import "./polish-layout/rated-radar.css";
@@ -1903,7 +1905,8 @@ body.game-lock {
 [data-arena-slot]::after {
   content: "";
   flex: 1 1 0;
-  width: min(100cqw, 100cqh * var(--arena-w) / var(--arena-h));
+  /* As wide as the world drawn above it: its view, where the slot declares the game's own world instead (playWorld). */
+  width: min(100cqw, 100cqh * var(--arena-view-w, var(--arena-w)) / var(--arena-view-h, var(--arena-h)));
   min-height: 0;
   background: var(--screen-edge);
 }

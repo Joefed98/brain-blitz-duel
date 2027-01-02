@@ -5,7 +5,7 @@
  * embers come from a hash of the tick or an index, never Math.random, so a still is the same every time. Never imported
  * by the sim or the server replay.
  *
- * circuitRev 2's rounds have the December 2026 look (circuit2.renderer.ts): the layout, the frame, the scenery, the hold and
+ * circuitRev 2's and 3's rounds have the December 2026 look (circuit2.renderer.ts, circuit3.renderer.ts): the layout, the frame, the scenery, the hold and
  * the reveal's picture hand them over. What follows is circuitRev 1's.
  *
  * The look: raised dark panels in a recessed tray, each with a copper wire set into a groove (dim until the pulse has run
@@ -32,11 +32,13 @@ import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { Level } from "@/lib/levels/levels";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
-  CIRCUIT_REV, CIRCUIT_REV_WIRE, CT_COLS, CT_CROSS, CT_DX, CT_DY, CT_E, CT_N, CT_OD_DEN, CT_OD_NUM, CT_OPP, CT_P_ONE, CT_ROWS, CT_S, CT_W, circuitGameFor, circuitScore, ctAccepts, ctAhead,
-  ctExitFor, ctIndex, ctOnBoard, ctSpeedMilli, type CtState,
+  CIRCUIT_REV, CIRCUIT_REV_SPLIT, CIRCUIT_REV_WIRE, CT_COLS, CT_CROSS, CT_DX, CT_DY, CT_E, CT_N, CT_OD_DEN, CT_OD_NUM, CT_OPP, CT_P_ONE, CT_ROWS, CT_S, CT_W, circuitGameFor, circuitScore, ctAccepts, ctAhead,
+  ctExitFor, ctIndex, ctOnBoard, ctSpeedMilli, isC3, type CtState,
 } from "./circuit";
 import { reducedMotion } from "./art.renderer";
 import { circuit2HoldMs, circuit2Layout, circuit2Scene, drawCircuit2, paintCircuit2Run } from "./circuit2.renderer";
+import { circuit3Layout, drawCircuit3, paintCircuit3Run } from "./circuit3.renderer";
+import type { RailSide } from "./circuitRail";
 import { ctPulsePoint, ctRoute, livePath, wirePath } from "./circuitWire.renderer";
 import { deviceLayer } from "./cache.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
@@ -187,10 +189,13 @@ export interface CtLayout {
   bw: number;
   bh: number;
   od: { x: number; y: number; w: number; h: number };
+  /** circuitRev 3: the side of the board the Overdrive rail is on. */
+  side?: RailSide;
 }
 
 const layouts = new Map<string, CtLayout>();
-export function ctLayout(W: number, A: number, rev = 1): CtLayout {
+export function ctLayout(W: number, A: number, rev = 1, side: RailSide = "right"): CtLayout {
+  if (rev >= CIRCUIT_REV_SPLIT) return circuit3Layout(W, A, side);
   if (rev >= CIRCUIT_REV_WIRE) return circuit2Layout(W, A);
   const key = `${W}x${A}`;
   const hit = layouts.get(key);
@@ -224,18 +229,20 @@ export function ctLayout(W: number, A: number, rev = 1): CtLayout {
 export interface CtView {
   cursor: { x: number; y: number } | null;
   size: CanvasSize | null;
-  /** The round's stamp: circuitRev 2 has its own layout. */
+  /** The round's stamp: circuitRev 2 and 3 have their own layouts. */
   rev: number;
+  /** circuitRev 3: the side the Overdrive rail is on (this device's choice). */
+  side: RailSide;
 }
 
 export function ctNewView(rev = 1): CtView {
-  return { cursor: null, size: null, rev };
+  return { cursor: null, size: null, rev, side: "right" };
 }
 
 /** The canvas point (CSS px) of a world point (the stage's pointer units), for the canvas last drawn. */
 function canvasPoint(view: CtView | null | undefined, x: number, y: number): { L: CtLayout; px: number; py: number } {
   const size = view?.size ?? { width: CT_WORLD_W, height: CT_WORLD_H };
-  return { L: ctLayout(size.width, size.height, view?.rev), px: (x * size.width) / CT_WORLD_W, py: (y * size.height) / CT_WORLD_H };
+  return { L: ctLayout(size.width, size.height, view?.rev, view?.side), px: (x * size.width) / CT_WORLD_W, py: (y * size.height) / CT_WORLD_H };
 }
 
 /** The tile under a world point (the stage's pointer units), as drawn, or null (taps outside the board). */
@@ -1205,7 +1212,11 @@ export function drawCircuit(ctx: CanvasRenderingContext2D, s: CtState, size: Can
   const c = ctx;
   lowFx = arcadeReducedEffects();
   if (view) view.size = { width: size.width, height: size.height };
-  // circuitRev 2's rounds have the December 2026 look; everything else here is circuitRev 1's.
+  // circuitRev 2's and 3's rounds have the December 2026 look; everything else here is circuitRev 1's.
+  if (isC3(s)) {
+    drawCircuit3(c, s, size, view?.cursor ?? null, view?.side ?? "right");
+    return;
+  }
   if (s.rev >= CIRCUIT_REV_WIRE) {
     drawCircuit2(c, s, size, view?.cursor ?? null);
     return;
@@ -1279,6 +1290,8 @@ export interface CtRunPicture {
   steps: readonly { x: number; y: number; from: number; to: number; fresh: boolean; od: boolean }[];
   burns: readonly { x: number; y: number; cause: number; side?: number }[];
   sources: readonly { x: number; y: number; side: number }[];
+  /** circuitRev 3: the best loop, the wire it closed on and what it held (null: none closed). */
+  best?: { wire: readonly { x: number; y: number; from: number; to: number }[]; inside: readonly number[]; golds: readonly number[] } | null;
 }
 
 /** The reveal's run, one tile of it: fresh gold, overdrive white-hot, loops cyan, with a light along its top. */
@@ -1307,6 +1320,10 @@ function runWire(c: Ctx, m: number, cell: number, st: { fresh: boolean; od: bool
  */
 export function paintCircuitRun(ctx: CanvasRenderingContext2D, run: CtRunPicture): void {
   const c = ctx;
+  if (isC3(run.state)) {
+    paintCircuit3Run(c, run, CT_RUN_CELL, CT_RUN_PAD);
+    return;
+  }
   if (run.state.rev >= CIRCUIT_REV_WIRE) {
     paintCircuit2Run(c, run, CT_RUN_CELL, CT_RUN_PAD);
     return;

@@ -112,7 +112,7 @@ const CASES: Case[] = [
     rev: MOON_OC_REV,
     before: 5,
     pin: "ricoPreOvercharge",
-    after: { pin: "ricoPreVines", rev: 10, dropped: true }, // Changed 25 Dec 2026 (Joe's standing rule): rooms deal ricoRev 10 (the bigger Captain, 24 Dec 2026); before: rev: 9.
+    after: { pin: "ricoPreVines", rev: 11, dropped: true }, // Changed 25 Dec 2026 (Joe's standing rule): rooms deal ricoRev 10 (the bigger Captain, 24 Dec 2026); before: rev: 9.
     gameFor: (p, rev) => moonGameFor(rev, lvl(p)) as never,
     units: (s) => ninjaMetres(s as never),
     core: (s) => coreOf(moonStdParts(s as never)),
@@ -130,7 +130,7 @@ const CASES: Case[] = [
     rev: BASTION_REV_OC,
     before: 5,
     pin: "bastionPreOvercharge",
-    after: { pin: "bastionPreBig", rev: 8, dropped: true }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+    after: { pin: "bastionPreBig", rev: 9, dropped: true }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
     gameFor: (p, rev) => bastionTankGameFor(rev, lvl(p)) as never,
     units: (s) => s.destroyedHp as number,
     core: (s) => coreOf(bastionStdParts(s as never)),

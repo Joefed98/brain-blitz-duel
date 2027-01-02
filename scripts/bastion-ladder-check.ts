@@ -34,6 +34,7 @@
  *   bun scripts/bastion-ladder-check.ts            # ~1 min
  *   CHECKS_FULL=1 bun scripts/bastion-ladder-check.ts
  */
+import { BASTION_STD_SPEC_V9 } from "../src/lib/arcade/bastionValley";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -317,7 +318,7 @@ section("5. the parts, the spec and the help");
     ok(bastionStdSpecFor(5, level) === BASTION_STD_SPEC_V5[level] && BASTION_STD_SPEC_V5[level].parts.reduce((a, x) => a + x.max, 0) === 200, `${level}: the spec's parts sum to 200`);
   }
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 is bastionRev 5's play and parts with Overcharge (BASTION_STD_SPEC_V6 is BASTION_STD_SPEC_V5 with its own stamp).
-  ok(LIVE_BANDS.bastion.rev === 8 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V8.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V8.normal && JSON.stringify(BASTION_STD_SPEC_V7.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) && JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V5.normal.parts), "LIVE_BANDS and the standard follow bastionRev 8's Normal; bastionRev 7 keeps bastionRev 6's and 5's parts"); // Changed with Joe's approval, 19 Dec 2026 (bastionRev 7, the far tanks larger: the live stamp follows rev 7, rev 6's parts)
+  ok(LIVE_BANDS.bastion.rev === 9 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V9.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V9.normal && JSON.stringify(BASTION_STD_SPEC_V7.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) && JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V5.normal.parts), "LIVE_BANDS and the standard follow bastionRev 9's Normal; bastionRev 7 keeps bastionRev 6's and 5's parts"); // Changed with Joe's approval, 19 Dec 2026 (bastionRev 7, the far tanks larger: the live stamp follows rev 7, rev 6's parts)
   const help = stdHelp(BASTION_STD_SPEC_V7.normal, "Four hits on the base end the run.");
   ok(/all of it at 28 hits/.test(help) && !/full at/.test(help), `the "?" help states Normal's 28-hit line in plain words (${help.slice(0, 160)}…)`);
 }
@@ -473,7 +474,7 @@ section("8. the four-lane road: new art beside the old, tanks on their rectangle
 
 /* 9. Practice bests. */
 section("9. practice bests start fresh");
-ok(/bastionRev=8\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=8 (${PRACTICE_STAMPS["bastion"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Changed with Joe's approval, 19 Dec 2026 (bastionRev 7)
+ok(/bastionRev=9\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=9 (${PRACTICE_STAMPS["bastion"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Changed with Joe's approval, 19 Dec 2026 (bastionRev 7)
 void bastionLadderSettings;
 
 console.log(

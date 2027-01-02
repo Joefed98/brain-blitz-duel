@@ -33,7 +33,7 @@ const PLATES = [
 /** The signed badges' words for the stored parts, short enough for a badge. "Untouched" is ten points a shield still up. */
 const SHORT: Readonly<Record<string, string>> = { "Lance breaks": "Lance", "Near misses": "Near miss", Untouched: "Shields" };
 /** Which plate a stored part sits on: shards, Lance, near misses, shields (the signed console). */
-const PLACE: Readonly<Record<string, number>> = { Shards: 0, "Lance breaks": 1, "Near misses": 2, Untouched: 3 };
+const PLACE: Readonly<Record<string, number>> = { Shards: 0, "Lance breaks": 1, "Near misses": 2, Untouched: 3, Course: 0, Time: 1 };
 
 export function SwerveBox() {
   const box = usePerformanceBox();
@@ -87,7 +87,7 @@ export function SwerveBox() {
         <path d="M10 28L101 58l34-17L173 10l38 31 34 17L336 28l-30 112-33 0-39 76-61 57-61-57-39-76-33 0z" fill="#fff" filter="url(#swb-grain)" opacity=".34" />
         <ellipse cx="173" cy="108" rx="96" ry="62" fill="url(#swb-glow)" />
         <path d="M152 38l21-17 21 17M158 42l15-12 15 12" fill="none" stroke={CYAN} strokeWidth="1.2" strokeLinecap="round" />
-        {PLATES.map((p, i) => (
+        {PLATES.slice(0, Math.max(2, box.parts.length)).map((p, i) => (
           <path key={i} d={p.d} fill="url(#swb-plate)" stroke={p.colour} strokeWidth="0.9" strokeLinejoin="round" />
         ))}
         {cells.map((c, i) => (

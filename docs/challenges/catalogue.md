@@ -6,12 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-377 challenges over 132 games. 36 of them, on the 13 retired games, are
+377 challenges over 132 games. 66 of them, on the 23 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-278 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+255 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 18 Classic pay 100 (live), 20 Hard pay 100 and 9 Expert pay 250 once
+Coins (● in the table): 16 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -603,9 +603,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Through the needle | Get through the cave without a crash. | Classic | Clean | `saves` = 0 |  | `flip.double-or-nothing` |
-| Solid gold | Make twenty gold landings. | Classic | Full set | `sweets` ≥ 20 |  | `flip.sweet-spot` |
-| Cave runner | Crash no more than twice on Hard. | Hard | Clean | `saves` ≤ 2 | ● | `flip.flow-rider` |
+| Through the needle | Get home without a stumble. | Classic | Clean | from `flipRev` 19: `hits` = 0; before: `saves` = 0, from `flipRev` 19: `finished` = 1; before: `saves` = 0 |  | `flip.double-or-nothing` |
+| Rock breaker | Smash six rocks in one run. | Classic | Full set | from `flipRev` 19: `smashes` ≥ 6; before: `sweets` ≥ 20 |  | `flip.sweet-spot` |
+| Cave runner | Get home on Hard with no more than one stumble. | Hard | Clean | from `flipRev` 19: `hits` ≤ 1; before: `saves` ≤ 2, from `flipRev` 19: `finished` = 1; before: `saves` ≤ 2 | ● | `flip.flow-rider` |
 
 #### Grappler (`swing`)
 
@@ -684,9 +684,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Land grab | Reach the land target without a cut trail. | Classic | Clean | `won` = 1, `cuts` = 0 |  | `divide.land-grab` |
-| Beacon hill | Enclose all three gold beacons. | Classic | Full set | `beacons` ≥ 3 |  | `divide.beacon-hill` |
-| Divide and conquer | Reach the land target on Expert. | Expert | Finish | `won` = 1 |  | `divide.divide-and-conquer` |
+| Land grab | Win without losing a life. | Classic | Clean | `won` = 1, `cuts` = 0 |  | `divide.land-grab` |
+| Beacon hill | Take all three gold beacons. | Classic | Full set | `beacons` ≥ 3 |  | `divide.beacon-hill` |
+| Divide and conquer | Win on Expert. | Expert | Finish | `won` = 1 |  | `divide.divide-and-conquer` |
 
 #### One Bolt (`onebolt`)
 
@@ -748,8 +748,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Tight squeeze | Fly the narrow lane of all four forks. | Classic | Full set | from `hoverRev` 16: `narrows` ≥ 4; before: `tightGates` ≥ 5 |  | `hover.tight-squeeze` |
-| Chain gang | Cross ten barriers in a row with the right motion. | Classic | Streak | from `hoverRev` 16: `bestRun` ≥ 10; before: `starChains` ≥ 5 |  | `hover.chain-gang` |
+| Tight squeeze | Cross the line with two crashes at most. | Classic | Clean | from `hoverRev` 17: `finished` = 1; before: from `hoverRev` 16: `narrows` ≥ 4; before: `tightGates` ≥ 5, from `hoverRev` 17: `crashes` ≤ 2; before: from `hoverRev` 16: `narrows` ≥ 4; before: `tightGates` ≥ 5 |  | `hover.tight-squeeze` |
+| Chain gang | Chain ten skips and rolls in a row. | Classic | Streak | from `hoverRev` 17: `bestChain` ≥ 10; before: from `hoverRev` 16: `bestRun` ≥ 10; before: `starChains` ≥ 5 |  | `hover.chain-gang` |
 | All the way | Cross the finish line. | Classic | Finish | from `hoverRev` 16: `finished` = 1; before: `gates` ≥ `totalGates`, from `hoverRev` 16: `finished` = 1; before: `totalGates` ≥ 1 | ● | `hover.all-the-way` |
 
 #### Stampede (`stampede`)
@@ -764,9 +764,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Close shave | Make 50 near misses. | Classic | Max-out | line “Near misses” = 50 of 50 |  | `swerve.close-shave` |
-| Lance through | Break 20 teal rocks with the Lance. | Classic | Full set | `lanceBreaks` ≥ 20 |  | `swerve.lance-through` |
-| Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 20 of 20 | ● | `swerve.clean-through` |
+| Close shave | Fly close past 50 rocks in one race. | Classic | Max-out | from `swerveRev` 6: `passes` ≥ 50; before: line “Near misses” = 50 of 50 |  | `swerve.close-shave` |
+| Over and through | Finish with five flips that paid. | Classic | Full set | from `swerveRev` 6: `flips` ≥ 5; before: `lanceBreaks` ≥ 20, from `swerveRev` 6: `finished` = 1; before: `lanceBreaks` ≥ 20 |  | `swerve.lance-through` |
+| Clean through | Finish the course on Hard without a hit. | Hard | Clean | from `swerveRev` 6: `crashes` = 0; before: line “Untouched” = 20 of 20, from `swerveRev` 6: `finished` = 1; before: line “Untouched” = 20 of 20 | ● | `swerve.clean-through` |
 
 #### Pinball (`pinball`)
 
@@ -788,9 +788,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Star eater | Eat 35 stars. | Classic | Target | from `snakeRev` 18: `pellets` ≥ 35; before: `meteorParts.core` ≥ 120 |  | `snake.star-eater` |
+| Star eater | Eat 30 stars. | Classic | Target | from `snakeRev` 19: `pellets` ≥ 30; before: from `snakeRev` 18: `pellets` ≥ 35; before: `meteorParts.core` ≥ 120 |  | `snake.star-eater` |
 | Comet tail | Score 165 or more. | Classic | Big score | `score` ≥ 165 |  | `snake.comet-tail` |
-| Golden comet | Eat eight gold stars. | Classic | Full set | from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStars` ≥ `goldStarsDealt`, from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStarsDealt` ≥ 7 |  | `snake.golden-comet` |
+| Golden comet | Eat six gold stars. | Classic | Full set | from `snakeRev` 19: `goldStars` ≥ 6; before: from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStars` ≥ `goldStarsDealt`, from `snakeRev` 19: `goldStars` ≥ 6; before: from `snakeRev` 18: `goldStars` ≥ 8; before: `goldStarsDealt` ≥ 7 |  | `snake.golden-comet` |
 
 #### Wavefront (`wavefront`)
 
@@ -853,7 +853,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Wrecking ball | Clear all six waves. | Classic | Finish | `cleared` = 1 |  | `flail.wrecking-ball` |
-| Bowled over | Wreck six ships in one swing. | Classic | Target | `bestSwing` ≥ 6 |  | `flail.bowled-over` |
+| Bowled over | Wreck six ships in one throw. | Classic | Target | `bestSwing` ≥ 6 |  | `flail.bowled-over` |
 | Shields up | Clear Hard with three shields left. | Hard | Clean | `cleared` = 1, `shields` ≥ 3 |  | `flail.shields-up` |
 
 #### Ringer (`alleyroll`)
@@ -934,7 +934,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Between the poles | Reach the finish without missing a gate. | Classic | Clean | `finished` = 1, `missed` = 0 |  | `downhill.between-the-poles` |
-| Racing line | Finish at par time or faster. | Classic | Speed | from `downhillRev` 4: line “Time” = 40 of 40; before: line “Time” = 50 of 50 |  | `downhill.racing-line` |
+| Racing line | Finish fast: 30 time points or more. | Classic | Speed | from `downhillRev` 5: line “Time” ≥ 30; before: from `downhillRev` 4: line “Time” = 40 of 40; before: line “Time” = 50 of 50 |  | `downhill.racing-line` |
 | Black run | Reach the finish on Expert. | Expert | Finish | `finished` = 1 | ● | `downhill.black-run` |
 
 #### Slipstream (`slipstream`)
@@ -1029,9 +1029,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Pot of gold | Pot all six coins. | Classic | Finish | line “Coins potted” = 120 of 120 |  | `inkbridge.pot-of-gold` |
-| Ink saver | Finish every level within ink par. | Classic | Par | line “Ink efficiency” = 48 of 48 |  | `inkbridge.ink-saver` |
-| Quick draw | Pot all six coins on Hard with 25 seconds left. | Hard | Max-out | line “Completion speed” = 32 of 32 |  | `inkbridge.quick-draw` |
+| Pot of gold | Pot all six coins. | Classic | Finish | line “Coins potted” = 60 of 60 |  | `inkbridge.pot-of-gold` |
+| Ink saver | Pot every coin within its ink target. | Classic | Par | line “Ink saved” = 54 of 54 |  | `inkbridge.ink-saver` |
+| Quick draw | Pot all six coins on Hard with 37 seconds left. | Hard | Max-out | line “Speed” = 31 of 31 |  | `inkbridge.quick-draw` |
 
 #### Gemstone (`matchup`)
 

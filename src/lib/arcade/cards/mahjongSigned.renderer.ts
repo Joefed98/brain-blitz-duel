@@ -489,10 +489,10 @@ function tileFace(
     ctx.clip();
     ctx.globalCompositeOperation = "multiply";
     const down = ctx.createLinearGradient(0, 0, 0, h);
-    const top = shade === 1 ? "#FFF6D8" : "#EFEAD2";
+    const top = shade === 1 ? "#CAD8CC" : "#C5D3C9";
     down.addColorStop(0, top);
-    down.addColorStop(0.45, shade === 1 ? "#F0E5C4" : "#DDD6BB");
-    down.addColorStop(0.7, shade === 1 ? "#CDC4A4" : "#BDB9A0");
+    down.addColorStop(0.45, shade === 1 ? "#C7D2BC" : "#BEC9B4");
+    down.addColorStop(0.7, shade === 1 ? "#B0BEA9" : "#AAB7A8");
     down.addColorStop(0.88, shade === 1 ? "#7E7E68" : "#76796A");
     down.addColorStop(1, shade === 1 ? "#464D42" : "#3A443D");
     ctx.fillStyle = down;

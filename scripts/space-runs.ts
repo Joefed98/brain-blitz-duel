@@ -3,11 +3,13 @@
  * is a dealt one (the witness fixtures), else worked out by the oracle, and runs that end each way a round can be lost.
  */
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { flailClampTarget, flailGameFor, type FlailState } from "../src/lib/arcade/flail";
+import { FLAIL_REV, flailClampTarget } from "../src/lib/arcade/flail";
+import { FLAIL_REV_THROW, flailThrowGameFor, type FlailThrowState } from "../src/lib/arcade/flailThrow";
 import { CAUSE_FADED, CAUSE_SUN, CAUSE_TORN, DUST, SUN, swallowAt, swallowClampStick, swallowGameFor, SWALLOW_EDGE, type SwallowState } from "../src/lib/arcade/swallow";
 import type { Level } from "../src/lib/levels/levels";
-import { FLAIL_WITNESS } from "./flail-deal";
+import { FLAIL_WITNESS, FLAIL_WITNESS_V2 } from "./flail-deal";
 import { solveFlail } from "./flail-oracle";
+import { flailThrowProof } from "./flail-throw-deal";
 import { readWitness, unpackLog, type Witness } from "./proved-deal-lib";
 import { playedOut } from "./shots/round-ends/play";
 import { SWALLOW_WITNESS } from "./swallow-deal";
@@ -28,14 +30,25 @@ function proof(game: "flail" | "swallow", seed: number, level: Level): Log {
   return log;
 }
 /** A run at 200 on this seed (every dealt seed has one). */
-export const flailProof = (seed: number, level: Level = "normal"): Log => proof("flail", seed, level);
+export const flailProof = (seed: number, level: Level = "normal", rev: number = FLAIL_REV): Log => (rev === FLAIL_REV_THROW ? flailThrowProof(seed, level) : rev === FLAIL_REV ? proof("flail", seed, level) : proofV2(seed, level, rev));
+let witnessV2: Witness | undefined;
+/** flailRev 2's: its own proof where the seed has one, else the first one, which stands. A seed that was never dealt is worked out. */
+function proofV2(seed: number, level: Level, rev: number): Log {
+  witnessV2 ??= readWitness(FLAIL_WITNESS_V2);
+  const own = witnessV2[level].find((r) => r.seed === seed);
+  if (own) return unpackLog(own.log, ARCADE_INPUT_DRAG);
+  witness.flail ??= readWitness(FLAIL_WITNESS);
+  return witness.flail[level].some((r) => r.seed === seed) ? proof("flail", seed, level) : solveFlail(seed, level, { rev }).log;
+}
 export const swallowProof = (seed: number, level: Level = "normal"): Log => proof("swallow", seed, level);
 
 const drag = (t: number, a: number, b: number): ArcadeInputEvent => ({ t, k: ARCADE_INPUT_DRAG, a, b, c: 0, d: 0 });
 
+/* Flail's pictures are flailRev 3's, the ball that is thrown. */
+const thumb = (t: number, a: number, b: number): ArcadeInputEvent => ({ t, k: ARCADE_INPUT_DRAG, a, b, c: 1, d: 0 });
 /** The proof's run to a point, then flown into the ships until the last shield goes. */
-export function flailCrash(seed: number, level: Level = "normal", until = 2400): Log {
-  return playedOut<FlailState>(flailGameFor(level), seed, flailProof(seed, level), until, (s, t) => {
+export function flailCrash(seed: number, level: Level = "normal", until = 1100): Log {
+  return playedOut<FlailThrowState>(flailThrowGameFor(level), seed, flailThrowProof(seed, level), until, (s, t) => {
     let near: { x: number; y: number } | null = null;
     let best = Infinity;
     for (const e of s.enemies) {
@@ -44,13 +57,13 @@ export function flailCrash(seed: number, level: Level = "normal", until = 2400):
     }
     if (!near) return null;
     const to = flailClampTarget(near.x >> 8, near.y >> 8);
-    return to.x === s.tx && to.y === s.ty ? null : drag(t, to.x, to.y);
+    return s.down && to.x === s.tx && to.y === s.ty ? null : thumb(t, to.x, to.y);
   }).events;
 }
 /** The proof's run to a point, then only kept out of the way until the clock runs out; null if the ships get it first. */
 export function flailWaited(seed: number, level: Level = "normal"): Log | null {
-  for (const ahead of [0, 24, 48]) for (let until = 3000; until > 300; until -= 30) {
-    const run = playedOut<FlailState>(flailGameFor(level), seed, flailProof(seed, level), until, (s, t) => {
+  for (const ahead of [0, 24, 48]) for (let until = 2400; until > 300; until -= 30) {
+    const run = playedOut<FlailThrowState>(flailThrowGameFor(level), seed, flailThrowProof(seed, level), until, (s, t) => {
       if (t % 6) return null;
       let to = { x: s.tx, y: s.ty };
       let most = -Infinity;
@@ -61,7 +74,7 @@ export function flailWaited(seed: number, level: Level = "normal"): Log | null {
         for (const e of s.enemies) room -= 9000 / (20 + Math.hypot(((e.x + e.vx * ahead) >> 8) - p.x, ((e.y + e.vy * ahead) >> 8) - p.y));
         if (room > most) [most, to] = [room, p];
       }
-      return drag(t, to.x, to.y);
+      return thumb(t, to.x, to.y);
     });
     if (run.state.ended === 3) return run.events;
   }

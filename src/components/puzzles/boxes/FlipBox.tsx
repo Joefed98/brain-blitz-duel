@@ -81,7 +81,9 @@ export function FlipBox() {
   const won = box.outcome.result === "win";
   const gates = box.parts[0];
   const all = !!gates && gates.value !== null && gates.value === gates.max;
-  const words = box.score.pending ? box.line : won ? (all ? "All gates cleared" : "Through the cave") : "The cave won this one";
+  // The lava sprint (flipRev 19): how it ended in its own line, under its own two parts.
+  const sprint = gates?.name === "Distance";
+  const words = box.score.pending || sprint ? box.line : won ? (all ? "All gates cleared" : "Through the cave") : "The cave won this one";
   // The part's maximum is every gate clean (flipCave.ts: four points each on flipRev 16, three on 17), so the stored part
   // says how many there were.
   const each = gates?.name === "Clean gates" && gates.max ? gates.max / CV.gates : CV.clean;
@@ -154,7 +156,7 @@ export function FlipBox() {
         {box.parts.slice(0, 2).map((part, i) => (
           <div key={part.name} style={{ ...text, left: i ? 178 : 18, width: 134, top: i ? 156 : 145 }}>
             <div style={{ color: GOLD, fontWeight: 800, fontSize: 29, lineHeight: "34px", fontVariantNumeric: "tabular-nums" }}>{part.shown ?? "–"}</div>
-            <div style={{ color: PALE, fontWeight: 700, fontSize: 14, lineHeight: "18px" }}>{i ? "Hard passages" : cleared}</div>
+            <div style={{ color: PALE, fontWeight: 700, fontSize: 14, lineHeight: "18px" }}>{sprint ? part.name : i ? "Hard passages" : cleared}</div>
           </div>
         ))}
         <p style={{ ...text, left: 82, width: 186, top: 240, margin: 0, color: PALE, fontWeight: 700, fontSize: 15, lineHeight: "20px", minHeight: 20, ...show }}>{words}</p>
