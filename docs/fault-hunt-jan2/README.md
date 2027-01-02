@@ -163,7 +163,19 @@ results-meter, retirement, reveal-palette, reveal-score, room-practice-parity, r
 security-authority, security-rooms, security-trials, server-functions, server-input, share, show-kit, skyline-overhaul, slipstream, slipstream-v2,
 sound-controls, sound-review-fixes, speed-levels, speed-overhaul, strategy-overhaul, swing-overhaul, tap-mapping, the three-* set (curling, downhill,
 minigolf, outpost, pool, racing, rally, tilt), thumb-row, tightfit, tilt-rev12, untangle, vertigo-race, vertigo-roll, wavefront19, wavefront-phone,
-word-completion, word-demos, word-overhaul, word-star; 95 more puzzle checks run beside each touch fix; types (`tsc --noEmit`).
+word-completion, word-demos, word-overhaul, word-star; types (`tsc --noEmit`).
+
+Passed beside the puzzles' touch fixes. Word: word-polish, word-redesign, puzzle-input-tuning, depth-wordsmith, wordsmith-levels, wordsmith-variable,
+forage-play, forage-verdict, forage-clock, wordhunt-levels, depth-wordhunt, roundabout-play, letterwheel, letterwheel-levels, swapword, swapword-play,
+swapword-levels, interlock-play, tilegrid-levels, tile-grid-word-count. Number: number-pyramid, number-pyramid-partial, number-overhaul-equation-pyramid,
+number-levels-equation-pyramid, number-overhaul-checkout-kakuro, number-levels-checkout-kakuro, number-overhaul-measure-numline,
+number-levels-measure-numline, number-ballpark-bulls, number-redesign. Attention: attention-demos, -levels, -pattern, -play, -redesign and -rework. Pattern:
+pattern-attention-speed-review-fixes, tessellate-joins, pattern-redesign-blockparty, -flow, -gravity, -iceslide, -laser and -push, pattern-overhaul-blockparty,
+-blockparty-levels, -unblock, -unblock-levels, -flow, -flow-levels, -gravity, -gravity-levels, -iceslide, -iceslide-levels, -laser, -laser-levels, -push and -push-levels, push-plate, rings5, tiles-rings, gridlock-joint,
+blueprint, blueprint-kept, blueprint-checked, chroma-lanes, gravity4, iceslide-portals, laser, laser-log, laser-tower-maze, lightbender-glass,
+nonogram-pair-flood, push-walk, skid-save, topsy-line, topsy-switch, tubes-safe-bomb. Logic: logic-1-steps, -agreed-b-legacy, -art, -current, -deadline, -demos,
+-overhaul-1, -overhaul-2, -polish and -review-fixes, bridges, depth-labyrinth, fences, fillomino, loopline-agreed, onematch, onematch-polish, roundtrip,
+roundtrip-agreed, roundtrip-200, shikaku-lightup, trail, trail-excursion, turntable-gears, turntable-trains, turntable-turns, untangle-legal.
 
 Run again on the merge with the batch's latest (the puzzle levels' second lap included): fault-hunt, touch, blockzone-soft, security-authority, server-input,
 replay-flow, replay-board, results-meter, rated-screens, link-join, design-lint, nucleus-play, word-overhaul, wordsmith-levels, fragile, fragile-pace,
