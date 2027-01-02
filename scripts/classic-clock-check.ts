@@ -21,10 +21,10 @@ await installServerFnPlugin();
 const { practiceGradeFn, practiceGradeQueuedFn } = await import("../src/lib/duel/practice.functions");
 let cases = 0;
 for (const [type, id, deadline, max, old] of [
-  // The deadlines follow the goals since the level pace (2 Jan 2027): 17 s and 32 s (30 and 45 s before).
-  ["target", "target.countdown", 17000, 30, false],
+  // The deadlines follow the goals since the level pace (2 Jan 2027): 14 s and 32 s (30 and 45 s before; 17 s in its first lap).
+  ["target", "target.countdown", 14000, 30, false],
   ["sudoku", "sudoku.speed", 32000, 30, false],
-  ["target", "target.countdown", 17000, 35, true],
+  ["target", "target.countdown", 14000, 35, true],
 ] as const) {
   const challenge = challengeById(id)!;
   for (const seed of [6100, 6107, 6114, 6121]) {

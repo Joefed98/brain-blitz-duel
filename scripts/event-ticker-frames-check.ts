@@ -1,7 +1,7 @@
 /**
  * event-ticker-frames-check (25 Dec 2026): the in-game event ticker leaves frame times where they are (docs/live/ticker.md).
  *
- * Three busy games (Breaker on canvas, Grappler's scrolling world, Flightpath in 3D) in a room of 16, a player finishing every half
+ * Three busy games (Breaker on canvas, Moon Climb's scrolling world, Flightpath in 3D) in a room of 16, a player finishing every half
  * second, more than any real round: once with the ticker and once with it off, turn about. For each, the work done inside the
  * game's animation frames, median and slowest twentieth. The quietest of each pair of runs is compared, so a busy machine doesn't
  * decide it.
@@ -19,7 +19,7 @@ import type { PuzzleType } from "../src/lib/duel/types";
 const argv = process.argv.slice(2);
 const given = argv.find((a) => a.startsWith("--origin="))?.slice(9);
 const named = argv.filter((a) => !a.startsWith("--")) as PuzzleType[];
-const GAMES = named.length ? named : partOf<PuzzleType>(["breaker", "swing", "bullseye"], argv);
+const GAMES = named.length ? named : partOf<PuzzleType>(["breaker", "ricochet", "bullseye"], argv);
 const FINISHES = 9;
 
 let passes = 0;
