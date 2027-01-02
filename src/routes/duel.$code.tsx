@@ -238,6 +238,7 @@ import { ReactionFloats } from "@/components/live/ReactionFloat";
 import { LIVE_FIELD_ENABLED } from "@/config/liveFieldConfig";
 import { LIVE_CROWD_ENABLED } from "@/config/liveRoomConfig";
 import { isLiveRound, liveRoundDue } from "@/lib/live/attempt/round";
+import { crowdFieldOf } from "@/lib/live/crowd/round";
 import type { LiveReplayProps } from "@/lib/live/match/screens";
 import type { LiveEnding, LivePerson } from "@/lib/live/match/people";
 import { liveWordsOf } from "@/lib/live/match/words";
@@ -728,7 +729,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const liveSeats = useRef<{ key: string; slots: number[] }>({ key: "", slots: [] });
   if (liveSeats.current.key !== stateKey) liveSeats.current = { key: stateKey, slots: roomPlayers.map((p) => p.player_slot) };
   const livePeople = useMemo<LivePerson[]>(
-    () => (isLiveRound(puzzle) ? players.filter((p) => liveSeats.current.slots.includes(p.player_slot)).map((p) => ({ slot: p.player_slot, name: p.display_name ?? "Player", player: showPlayer(p.player_slot, p.display_name ?? "Player", looks.get(p.player_slot)) })) : []),
+    () => (isLiveRound(puzzle) ? players.filter((p) => liveSeats.current.slots.includes(p.player_slot)).map((p) => ({ slot: p.player_slot, name: p.display_name ?? "Player", player: showPlayer(p.player_slot, p.display_name ?? "Player", looks.get(p.player_slot)), colour: looks.get(p.player_slot)?.colour })) : []),
     [puzzle, players, showPlayer, looks],
   );
   const liveMine = useMemo(() => (isLiveRound(puzzle) && myResult?.answer ? { extra: myResult.extra, answer: myResult.answer } : null), [puzzle, myResult?.answer, myResult?.extra]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -748,7 +749,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // The final round is dark (stage 3 PR 2, src/lib/live/finalRound.ts): no ghosts there, in any room.
   // Whether nobody may look on in this round: the final one, unless a party room shows it (lastRound.ts).
   const roundDark = !duel || lookingOnDark(duel, round, duel.round_count ?? TOTAL_ROUNDS, !!ratedMatchId);
-  const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && (phase === "intro" || phase === "puzzle") && !liveDark(round, duel.round_count ?? TOTAL_ROUNDS) ? round : null;
+  const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && !crowdFieldOf(puzzle) && (phase === "intro" || phase === "puzzle") && !liveDark(round, duel.round_count ?? TOTAL_ROUNDS) ? round : null;
   const ghostLook = me ? looks.get(mySlot) : undefined;
   useEffect(() => {
     if (ghostRound === null || !duel || !me) return;
@@ -779,7 +780,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // A racer's dot in its player's colour (the wheel's first swatch if a look is missing; never a literal colour here).
   const racerColour = (index: number | undefined) => (PLAYER_COLOURS[index ?? 0] ?? PLAYER_COLOURS[0]!).hex;
   const raceInput: RaceFeedInput | null =
-    duel?.status === "in_progress" && me && me.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType(puzzle.type) && LIVE_SCORE_GAMES.has(puzzle.type) && phaseStart !== null
+    duel?.status === "in_progress" && me && me.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType(puzzle.type) && LIVE_SCORE_GAMES.has(puzzle.type) && phaseStart !== null && !crowdFieldOf(puzzle)
       ? {
           roomId: duel.id,
           round,
@@ -804,7 +805,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // The ghosts' layer (stage 3 PR 4, useGhostLayer.ts): drawn only in a room's course round; a rated match against a recorded
   // run adds the run's ghost, never in the dark final round.
   useGhostLayer({
-    active: duel?.status === "in_progress" && !!me && me.status !== "left" && phase === "puzzle" && !!puzzle,
+    // A live race draws everybody itself (live/games/race/).
+    active: duel?.status === "in_progress" && !!me && me.status !== "left" && phase === "puzzle" && !!puzzle && !crowdFieldOf(puzzle),
     type: puzzle?.type ?? null,
     round,
     phaseStartMs: phaseStart,
@@ -983,7 +985,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // audit's finding 6, 26 Dec 2026). An arcade run ends by its own clock.
   const [buzzed, setBuzzed] = useState("");
   /** The live round (stateKey) this phone's line has nothing more to say about. */
-  const [liveOver, setLiveOver] = useState<{ key: string; how: LiveEnding } | null>(null);
+  const [liveOver, setLiveOver] = useState<{ key: string; how: LiveEnding; record?: string | undefined } | null>(null);
   /** Where a live round's own header goes. */
   const [liveHead, setLiveHead] = useState<HTMLElement | null>(null);
 
@@ -2090,15 +2092,21 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       <PhoneShell constrained gameScreen reveal gameType={puzzle.type}>
         <Suspense fallback={null}>
           <LiveAfter
+            key={stateKey}
+            roomId={duel.id}
+            round={round}
             puzzle={puzzle}
             mine={liveMine}
+            record={liveOver?.key === stateKey ? liveOver.record : undefined}
             ending={liveOver?.key === stateKey ? liveOver.how : null}
             people={livePeople}
+            // Other players' rows stay unreadable until late answers stop: until then the reveal's own word for them, as its chart's.
+            scores={Object.fromEntries([...(currentReveal?.progress ?? []).map((g) => [g.playerSlot, g.score]), ...results.filter((r) => r.round_number === round).map((r) => [r.player_slot, r.score ?? 0])])}
             mySlot={mySlot}
             label={`Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
             secondsLeft={phaseStart === null ? 0 : Math.max(0, Math.ceil((phaseStart + revealPhaseMs(duel, puzzle) - now) / 1000))}
             next={round >= (duel.round_count ?? TOTAL_ROUNDS) ? "Final scores" : "Round results"}
-            onReplay={() => liveMine && onReplay({ puzzle, mine: liveMine, people: livePeople, mySlot })}
+            onReplay={(record) => (liveMine || record) && onReplay({ puzzle, mine: liveMine, record, people: livePeople, mySlot })}
           />
         </Suspense>
       </PhoneShell>
@@ -2400,7 +2408,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // (game-fx.css; the rooms audit's F5); an arcade's sits in the header's left column, two lines.
   // Not once the live standings are up: they tick each finisher themselves, and the strip lay over their first line (the
   // room playthrough, 24 Dec 2026).
-  const standingsUp = !!myResult && !boardHeld && finishedWatching && !roundEnd.holding;
+  const standingsUp = !!myResult && !boardHeld && finishedWatching && !roundEnd.holding && !crowdFieldOf(puzzle);
   const pingStrip = finishedPings.length && !standingsUp && !tickerOn ? (
     <FinishedPingStrip pings={finishedPings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} />
   ) : null;
@@ -2494,7 +2502,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
             {puzzle && (
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} words={liveWordsOf(puzzle)} />
             )}
-            {roundEnd.holding ? null : <>
+            {/* Nor over a live field: it ends for everybody at once, on its own screen, and nobody is waited for before the reveal. */}
+            {roundEnd.holding || crowdFieldOf(puzzle) ? null : <>
             {myResult && !boardHeld && (finishedWatching ? (
               // Stage 3 PR 5: the live standings over the locked, dimmed board (the board keeps its size and its stamp).
               // Over the phone's status panel too (z-index 2, game-fx.css), so one screen shows.
@@ -2554,7 +2563,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       >
         {puzzle && duel && LiveRound && isLiveRound(puzzle) ? (
           <Suspense fallback={null}>
-            <LiveRound key={stateKey} roomId={duel.id} round={round} puzzle={puzzle} mySlot={mySlot} onOver={(how) => setLiveOver({ key: stateKey, how })} people={livePeople} head={liveHead} final={isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS)} onHelp={() => setHelpOpen(true)} />
+            <LiveRound key={stateKey} roomId={duel.id} round={round} puzzle={puzzle} mySlot={mySlot} onOver={(how, record) => setLiveOver({ key: stateKey, how, record })} people={livePeople} head={liveHead} final={isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS)} onHelp={() => setHelpOpen(true)} />
           </Suspense>
         ) : puzzle && Stage && (
           // Keyed by the round alone: mounted once, never re-keyed by room updates.

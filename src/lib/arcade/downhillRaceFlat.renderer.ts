@@ -5,6 +5,7 @@
  */
 import { characterNow } from "./cast/cast";
 import { castSheet, dressSheet } from "./cast/castSuit.renderer";
+import { courseGhostsMost, drawGhostTag, liveRivalsNow } from "./courseGhosts.renderer";
 import type { Projected } from "./chaseCam";
 import type { DownhillPlan, DownhillState } from "./downhill";
 import { downhillIslandAt } from "./downhillRace";
@@ -130,6 +131,25 @@ function rivalCut(name: RaceCut, cape: string): { img: HTMLCanvasElement; dark: 
 /** The five others on the hill, as things to draw at their depths. */
 export function raceField(ctx: Ctx, at: At, s: Readonly<DownhillState>, m: RaceMemory, z0: number, far: number, put: (z: number, draw: () => void) => void): void {
   const x0 = dvX(s.px / 256);
+  // A live race has the hill to itself: the other players, and none of the deal's own company.
+  if (courseGhostsMost()) {
+    for (const g of liveRivalsNow<DownhillState>()) {
+      const q = g.run, z = q.py / 256 / 20, x = dvX(q.px / 256), foot = z - z0 < -7 || z > far ? null : at(x, z);
+      if (!foot) continue;
+      const fall = raceFall(q), lean = flatLean(q), name = fall || (q.ski!.down > 6 && !q.ski!.hold) ? "t2" : leaned(lean, q.ski!.th / 65536 + raceSwing(q));
+      put(foot.z, () => {
+        const c = rivalCut(name, g.colour);
+        if (!c) return;
+        ctx.save();
+        // One between the camera and you is thinned, so you are never hidden.
+        ctx.globalAlpha *= z < z0 - 0.3 && Math.abs(x - x0) < 1.6 ? 0.3 : 0.8;
+        figure(ctx, c.img, c.dark, c.cut, foot, at(x - 1.24, z - 0.72), q.ski!.h / 5120, fall ? fall.side * 1.25 * fall.down * (1 - fall.up) : 0);
+        ctx.restore();
+        drawGhostTag(ctx, g, { x: foot.x, y: foot.y - foot.k * 2, w: 0, h: 0 });
+      });
+    }
+    return;
+  }
   for (const [i, r] of downhillRivals(s.plan).entries()) {
     const q = r.at(s.tick), away = q.s - z0;
     if (away < -7 || q.s > far) continue;

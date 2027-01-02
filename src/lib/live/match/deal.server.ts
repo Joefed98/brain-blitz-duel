@@ -27,6 +27,14 @@ const LIVE_DEALS: Partial<Record<StoredPuzzleType, { id: string; kind: "field" |
   curling: { id: "curlchamp", kind: "field", seats: [2, 2] },
   blockfall: { id: "blockzonelive", kind: "field", seats: [2, 2] },
   sprint: { id: "sprintlive", kind: "crowd", seats: [3, 16] },
+  hover: { id: "hoverlive", kind: "crowd", seats: [2, 16] },
+  downhill: { id: "downhilllive", kind: "crowd", seats: [2, 16] },
+  vertigo: { id: "vertigolive", kind: "crowd", seats: [2, 16] },
+  swerve: { id: "swervelive", kind: "crowd", seats: [2, 16] },
+  slipstream: { id: "slipstreamlive", kind: "crowd", seats: [2, 16] },
+  racing: { id: "apexlive", kind: "crowd", seats: [2, 16] },
+  ricochet: { id: "moonlive", kind: "crowd", seats: [2, 16] },
+  orbit: { id: "orbitlive", kind: "crowd", seats: [2, 16] },
 };
 const newest = (names: readonly string[], id: string): string | undefined => names.filter((name) => name.startsWith(`${id}@`)).at(-1);
 

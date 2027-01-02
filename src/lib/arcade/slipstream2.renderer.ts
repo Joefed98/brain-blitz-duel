@@ -1,3 +1,4 @@
+import { drawGhostTag, liveRivalsNow, RACE_GHOST_ALPHA } from "./courseGhosts.renderer";
 import { diveRails } from "./slipstreamDive.renderer";
 /**
  * Slipstream's signed look in the flat view (slipstreamRev 2; looks build, December 2026; display only): the daylight
@@ -650,6 +651,18 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
       if (!photo(L, at, trackE(o.lat), eye, i, crank, up, sit)) rider(L, at, trackE(o.lat), { suit: SUITS[i]![0], ink: SUITS[i]![1], skin: TONES[i]!, no: `${i + 1}`, me: false }, crank, up, sit, clock);
     }, gap: at - s, x: across(at, trackE(o.lat)) };
   });
+  // The other players of a live race, in their colours among the numbered five.
+  for (const g of liveRivalsNow<SlipstreamState>()) {
+    const at = g.run.pos / SS_M, u = slipstreamRideE(g.run.lat, g.run.height);
+    if (at - s < -3.6 || at - s > 110) continue;
+    riders.push({ z: near(dayOn(at, u)), mine: false, gap: at - s, x: across(at, u), draw: () => {
+      const a = ctx.globalAlpha, head = L.at(dayOn(at, u, 1.9));
+      ctx.globalAlpha = a * RACE_GHOST_ALPHA;
+      rider(L, at, u, { suit: g.colour, ink: g.colour, skin: g.colour, no: "", me: false }, ss3dCrank(at), g.run.sprint && g.run.energy > 0 ? 1 : 0, 0, clock);
+      ctx.globalAlpha = a;
+      if (head) drawGhostTag(ctx, g, { x: head.x, y: head.y, w: 0, h: 0 });
+    } });
+  }
   const mine = near(dayOn(s, e));
   riders.push({ z: mine, mine: true, gap: 0, x: 0, draw: () => {
     if (!photo(L, s, e, eye, -1, ss3dCrank(s), sprint, 0)) rider(L, s, e, { suit: "", ink: "", skin: "", no: "", me: true }, ss3dCrank(s), sprint, 0, clock);

@@ -250,3 +250,12 @@ echo joulz.uk | bash scripts/live-server.sh joulz.uk off
 ```
 
 `… unroute` instead of `… off` takes its address away at once.
+
+# For the Claude session: the live races
+
+Hover, Downhill, Vertigo, Swerve, Slipstream, Apex, Moon Climb and Orbit, for the whole room (`docs/live/races.md`). Everything above holds for them too.
+
+- **Races are asked for by name**, beside `JOULZ_LIVE_HOSTS=1`: `JOULZ_LIVE_RACES=hover,orbit`, or `all`. Without it no race is in the build, and the
+  deploy is safe. The build prints `[live-races]` and the races it has.
+- The live server has to be one that carries them: `/live/crowd/supported` names them.
+- To rehearse them, put `--only=races` (or `hover`, `apex-16`, …) on the rehearsal in box D.

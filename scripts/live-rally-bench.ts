@@ -18,8 +18,8 @@ export const liveRally = (seed: number): PuzzleData => {
   return dealOneLive(plain, [[RALLY_KEY], [RALLY_KEY]], { field: true, crowd: false, stages: [RALLY_KEY] });
 };
 
-/** `entry`: the page's own script, in scripts/. */
-export async function startBench(entry = "live-rally-harness.tsx"): Promise<{ origin: string; close(): Promise<void> }> {
+/** `entry`: the page's own script, in scripts/. `also`: more of the build's plugins (the races' switches). */
+export async function startBench(entry = "live-rally-harness.tsx", also: import("vite").PluginOption[] = []): Promise<{ origin: string; close(): Promise<void> }> {
   const { createServer } = await import("vite");
   const cacheDir = mkdtempSync(join(tmpdir(), "live-rally-"));
   const page = (path: string, script: string) => ({
@@ -40,7 +40,7 @@ export async function startBench(entry = "live-rally-harness.tsx"): Promise<{ or
     root: process.cwd(),
     logLevel: "error",
     // The switches as in a joulz.uk build with live games in it, by its own plugin: the files are as they are, off.
-    plugins: [liveHostsPlugin(true), page("/safe-area.html", `/scripts/${entry}`), harnessEdge(), (await import("@vitejs/plugin-react")).default(), (await import("@tailwindcss/vite")).default()],
+    plugins: [liveHostsPlugin(true), ...also, page("/safe-area.html", `/scripts/${entry}`), harnessEdge(), (await import("@vitejs/plugin-react")).default(), (await import("@tailwindcss/vite")).default()],
     resolve: { alias: { "@": resolve("src") } },
     define: { __DUELZ_BUILD_ID__: JSON.stringify("live-rally") },
     server: { host: "127.0.0.1", port: 0, hmr: false },

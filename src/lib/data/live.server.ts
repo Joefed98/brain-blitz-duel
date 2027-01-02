@@ -40,6 +40,12 @@ export async function readLiveAttempt(client: Db, { duel_id, game_index, round_n
   return { data: data as unknown as LiveAttemptRow | null, error };
 }
 
+/** The record of a room's whole match, once the round is stored. Null: there is none. */
+export async function readLiveRecord(client: Db, { duel_id, game_index, round_number }: LiveAttemptKey): Promise<Result<string | null>> {
+  const { data, error } = await client.from("live_attempts").select("record").eq("duel_id", duel_id).eq("game_index", game_index).eq("round_number", round_number).eq("state", "stored").maybeSingle();
+  return { data: (data as { record: string | null } | null)?.record ?? null, error };
+}
+
 /** The round's attempt, opened on these terms if nobody had. `asked`: the slot asking for a ticket. Null: the room is not in that round's play. */
 export async function openLiveAttempt(client: Db, terms: LiveAttemptTerms, asked?: number): Promise<Result<LiveAttemptRow | null>> {
   const { data, error } = await client.rpc("open_live_attempt", { p_attempt: asJson(terms), ...(asked === undefined ? {} : { p_asked: asked }) });

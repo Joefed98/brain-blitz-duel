@@ -5,7 +5,7 @@ import { diveRails } from "@/lib/arcade/slipstreamDive.renderer";
  * slipstream as threads of light air, one energy bar, and the finishes on the same camera. The first stamp keeps the view
  * it was played in (slipstream3d.ts).
  */
-import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, LineSegments, LineBasicMaterial, type Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3, type Texture } from "three";
+import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, LineSegments, LineBasicMaterial, Group, Mesh, MeshBasicMaterial, RingGeometry, Vector3, type Texture } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { rivalAt, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, slipstreamSprintNeed, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamEnergyBar, slipstreamOutcome, slipstreamShade, SLIPSTREAM2_FINISH_MS, type SlipstreamLossCause } from "@/lib/arcade/slipstream2End";
@@ -20,6 +20,7 @@ import { aimSun, freeTextures, lerp, smooth } from "./nightKit";
 import { ss3dCrank, ss3dDraftBound, ss3dFrame, ss3dMps, ss3dRing, SS3D } from "./slipstream3dLayout";
 import { dayFlat, dayOn, dayPose, type DayEase } from "./slipstreamDayLayout";
 import { Chevrons, DayVelodrome, Threads } from "./slipstreamDayWorld";
+import { ghostly, Rivals3D } from "./rivals3d";
 import { CaptainRider, TrackRider } from "./slipstreamRiders";
 
 const GOLD = "#ffc93f"; // design-lint-ignore: 3D game art (the cover ring)
@@ -85,6 +86,8 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
   /** Where he is drawn this frame (race metres, up the banking): the check reads it. */
   at = { s: 0, e: 0 };
   private readonly over2d: HTMLCanvasElement | null;
+  /** The other players of a live race; the five numbered riders are the course, and the same for everybody. */
+  private readonly players: Rivals3D<SlipstreamState>;
 
   constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement | null, props: PropSet | null, captain: PropSet | null, suits: readonly Texture[], state: Readonly<SlipstreamState>) {
     const s = host.scene, full = !host.software;
@@ -110,6 +113,23 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
       this.over2d.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none";
       canvas.parentElement.insertBefore(this.over2d, canvas.nextSibling);
     }
+    this.players = new Rivals3D(s, canvas, () => {
+      const him = props ? new CaptainRider(props, captain, true) : null, root = him?.g ?? new Group();
+      root.matrixAutoUpdate = false;
+      return {
+        root,
+        paint: ghostly(root),
+        stand: (q) => {
+          const rs = q.pos / SS_M, gap = rs - this.at.s;
+          if (gap < -4.4 || gap > 130) return null;
+          const re = slipstreamRideE(q.lat, q.height), up = q.sprint === 1 && q.energy > 0 ? 1 : 0, c = ss3dCrank(rs);
+          him?.pose(c, rs / 0.335, up, q.ended ? 1 : 0, q.tick / 8);
+          stand(root, rs, re, Math.sin(c) * 0.07 * up);
+          return dayOn(rs, re, 1.95) as V3;
+        },
+        dispose: () => him?.dispose(),
+      };
+    }, 1.1);
   }
 
   draw(state: Readonly<SlipstreamState>, size: CanvasSize, ratio: number, nowMs: number): void {
@@ -173,6 +193,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
       this.clear[i]! += ((hides ? 0.25 : 1) - this.clear[i]!) * k(90);
       r.fade(this.clear[i]!);
     }
+    this.players.pose(pose.eye, dayOn(s, e, 1) as V3);
     this.chev.set(Math.max(state.up, state.height / 256), !over);
     const open = over ? null : slipstreamOpenAttack(state);
     this.ring.visible = open !== null;
@@ -195,6 +216,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
 
     if (import.meta.env?.DEV && typeof window !== "undefined" && (window as unknown as { __DUELZ_3D_SKIP__?: boolean }).__DUELZ_3D_SKIP__) return;
     this.host.render(W, H, ratio);
+    this.players.names(cam, ratio);
     this.above(state, W, H, me, ratio, over && !win ? smooth(0.35, 1.7, t) : 0, over ? 1 - smooth(0, 0.35, t) : 1);
     this.grab();
   }
@@ -244,6 +266,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     Threads.free();
     this.world.dispose();
     this.you?.dispose();
+    this.players.dispose();
     this.over2d?.remove();
     this.host.dispose();
   }
