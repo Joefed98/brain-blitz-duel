@@ -33,7 +33,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   countup: "4d2a95a219",
   cross: "5929deb0bc",
   cups: "9d338900fd",
-  curling: "667f009a3e",
+  curling: "c7b293e24a",
   divide: "7df8246d28",
   downhill: "de53c20705",
   equation: "ead9c7b755",
