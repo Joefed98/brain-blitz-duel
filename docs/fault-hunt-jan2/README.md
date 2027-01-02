@@ -131,7 +131,8 @@ High Rise (skylineRev 16) and Grappler (swingRev 24) already keep an early tap: 
 | Second lap. A room of 3, four arcade rounds: the host leaves by the game's menu in round 2, the other two play on | Its first build | To the end. The host is out with nothing scored for that round; the others' totals as stored, the same on both phones |
 | Second lap. A room of 2, three arcade rounds, for the replays and the final board | Its second build | To the end. The scores held still through every replay; totals as stored |
 | Second lap. Two overlapping thumbs on Forage, Roundabout, Swapword, Nucleus, Interlock, Integer Pyramid, Loopline and Checkout; a fast stroke on Mosaic and Chroma Lines (`scripts/fault-hunt/thumbs.ts`) | Its first build | Every touch counted |
-| Second lap, again on the merge with the batch's latest. The room of 3 whose host leaves in round 2; two overlapping thumbs on Forage, Roundabout, Swapword and Nucleus | Its last build | To the end. 124 and 94 on both phones, as stored; the scores held still in both replay folds; every touch counted |
+| Second lap, again on the merge with the batch's latest. The room of 3 whose host leaves in round 2; two overlapping thumbs on Forage, Roundabout, Swapword and Nucleus | Its third build | To the end. 124 and 94 on both phones, as stored; the scores held still in both replay folds; every touch counted |
+| Second lap, on the latest merge. A room of 2, three arcade rounds, for the final board | Its last build | To the end. 81 and 63 on both phones, as stored; the scores, rounds and figures never moved as the play of the game came and went |
 
 “Build” in the rows not marked “Second lap” means the first lap's. A board won by forfeit, which is laid out the same way now, was never played.
 
