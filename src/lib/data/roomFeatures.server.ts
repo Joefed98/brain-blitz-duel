@@ -8,8 +8,8 @@ export async function readOpenRoomFeatures(client: Db): Promise<Result<{ feature
 }
 
 /** The accounts whose rooms they are for: the live door's own list, so there is one list of hosts and not two. */
-export async function readFeatureHosts(client: Db): Promise<Result<{ hosts: string[] } | null>> {
-  const { data, error } = await client.from("live_door").select("hosts").maybeSingle();
+export async function readFeatureHosts(client: Db): Promise<Result<{ open: boolean; hosts: string[] } | null>> {
+  const { data, error } = await client.from("live_door").select("open, hosts").maybeSingle();
   return { data, error };
 }
 

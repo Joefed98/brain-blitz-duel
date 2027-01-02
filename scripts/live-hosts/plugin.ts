@@ -28,6 +28,19 @@ export const HOSTS_SWITCHES: Readonly<Record<string, string>> = {
   "src/config/liveRoomConfig.ts": "LIVE_CROWD_ENABLED",
   "src/config/liveCommonRoomConfig.ts": "LIVE_COMMON_ROOM_ENABLED",
   "src/config/liveTrioRoomConfig.ts": "LIVE_TRIO_ROOM_ENABLED",
+  "src/config/partyBlastMazeConfig.ts": "PARTY_BLAST_MAZE_ENABLED",
+  "src/config/partyBrinkConfig.ts": "PARTY_BRINK_ENABLED",
+  "src/config/partyDeadStillConfig.ts": "PARTY_DEAD_STILL_ENABLED",
+  "src/config/partyDeflectConfig.ts": "PARTY_DEFLECT_ENABLED",
+  "src/config/partyGoingUpConfig.ts": "PARTY_GOING_UP_ENABLED",
+  "src/config/partyGoldGrabConfig.ts": "PARTY_GOLD_GRAB_ENABLED",
+  "src/config/partyHotPotatoConfig.ts": "PARTY_HOT_POTATO_ENABLED",
+  "src/config/partyJumpStartConfig.ts": "PARTY_JUMP_START_ENABLED",
+  "src/config/partyLastFloorConfig.ts": "PARTY_LAST_FLOOR_ENABLED",
+  "src/config/partyOffBalanceConfig.ts": "PARTY_OFF_BALANCE_ENABLED",
+  "src/config/partyRingOutConfig.ts": "PARTY_RING_OUT_ENABLED",
+  "src/config/partySpitfireConfig.ts": "PARTY_SPITFIRE_ENABLED",
+  "src/config/partyStormConfig.ts": "PARTY_STORM_ENABLED",
 };
 
 /** `file`'s text with its switch on. Throws when the line isn't there, so no half-made build goes out. */

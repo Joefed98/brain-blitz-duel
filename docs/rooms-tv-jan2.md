@@ -9,13 +9,13 @@ off in the repo, and its own row in the database; with a switch off, rooms, the 
 | Connect a TV | `TV_PAIRING_ENABLED`, `src/config/tvPairingConfig.ts` | `tv` | `room_features.tv` |
 | Watching | `WATCHING_ENABLED`, `src/config/watchingConfig.ts` | `watch` | `room_features.watch` |
 
-**A thing is there only when all three hold**: the build has it, its row is open, and the room's host is in `live_door.hosts` (the same list as live
-Rally's). The server decides room by room (`src/lib/roomFeatures/door.server.ts`); a read that fails means shut.
+**A thing is there only when all three hold**: the build has it, its row is open, and the room's host is in `live_door.hosts` while
+`live_door.open` is on: the list of the live games, and their one off switch. The server decides room by room (`src/lib/roomFeatures/door.server.ts`); a read that fails means shut.
 
 Turning it on, once the migrations are on the database (`20270102100000` on):
 
-- Build: `JOULZ_ROOM_FEATURES=kinds,tv,watch` in front of the deploy (any of the three). `scripts/room-features/plugin.ts` turns on those switches
-  and no others; it is separate from `JOULZ_LIVE_HOSTS`, whose list of two switches is pinned.
+- Build: `JOULZ_LIVE_HOSTS=1` in front of the deploy brings all three with everything else live (`docs/live/go-live.md`). `JOULZ_ROOM_FEATURES=kinds,tv,watch`
+  (any of the three) asks for these alone.
 - Door: `bash scripts/room-features.sh`, or tick `open` in `room_features`. Unticking it is the off switch, at once and with no deploy.
 
 ## 1. The kind of room
@@ -24,9 +24,8 @@ Turning it on, once the migrations are on the database (`20270102100000` on):
 - The kind is a settings token on the room (`kind:classic`, `party:room`, `party:mixed`), so nothing else about a room changes, and one made without a
   kind is stored word for word as before. The host can change it in Room settings. A new room never takes the last one's kind.
 - **Party and Mixed are offered only once a party game is built** (`partyGames()`, `src/lib/party/games.ts`), on the page and on the server.
-- **The join with the party games** (`claude/party-games-build-jan2`): that branch deals the party rounds (`dealPartyRounds`), from the room's seed, and only
-  with a TV showing. Here each such room always has an ordinary game under every round (`drawnFrom`, `src/lib/party/kind.ts`). When the two meet, `BUILT` in
-  `games.ts` becomes `partyGamesOn()`: one line.
+- **The party games** (`docs/live/party-games.md`): the server deals the party rounds (`dealPartyRounds`), from the room's seed, and only
+  with a TV showing. Here each such room always has an ordinary game under every round (`drawnFrom`, `src/lib/party/kind.ts`).
 
 ## 2. Connect a TV
 

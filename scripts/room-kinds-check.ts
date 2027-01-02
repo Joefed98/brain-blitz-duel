@@ -63,6 +63,8 @@ await withRoomHarness(t, "room-kinds-check", [JOE, BO, ELSE], async (h) => {
     check(said(await make(JOE, "classic")) !== "made", "the switch on and the door shut: nor then");
     q(`UPDATE public.room_features SET open = true WHERE feature = 'kinds'`);
     q(`UPDATE public.live_door SET hosts = ARRAY['${JOE}']::uuid[]`);
+    check(said(await make(JOE, "classic")) !== "made", "nor while the live games' own door is shut: it is the one off switch");
+    q(`UPDATE public.live_door SET open = true`);
     check(said(await make(ELSE, "classic")) !== "made", "nor by any other host");
   });
 

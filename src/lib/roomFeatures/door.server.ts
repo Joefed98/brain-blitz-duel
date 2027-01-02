@@ -1,6 +1,7 @@
 /**
  * The door of the three room features (docs/rooms-tv-jan2.md): each open or shut by its own row of the database, and open only to
- * rooms hosted by the accounts on the live door's list (Joe, 2 Jan 2027: only rooms he hosts). Shut, missing or unreadable: nobody.
+ * rooms hosted by the accounts on the live door's list (Joe, 2 Jan 2027: only rooms he hosts), while that door is open itself: it is
+ * the one off switch for everything live (docs/live/go-live.md). Shut, missing or unreadable: nobody.
  */
 import { PARTY_ROOMS_ON } from "@/config/partyRoomsConfig";
 import { checkOverride } from "@/lib/checkOverride";
@@ -12,7 +13,7 @@ import { anyFeatureBuilt, featureBuilt, NO_FEATURES, type RoomFeature, type Room
 export async function featuresForHost(client: Db, host: string | null | undefined): Promise<RoomFeatures> {
   if (!host || !anyFeatureBuilt()) return NO_FEATURES;
   const [{ data: open, error }, { data: door, error: doorError }] = await Promise.all([readOpenRoomFeatures(client), readFeatureHosts(client)]);
-  if (error || doorError || !open || !door?.hosts.includes(host)) return NO_FEATURES;
+  if (error || doorError || !open || !door?.open || !door.hosts.includes(host)) return NO_FEATURES;
   const has = (feature: RoomFeature): boolean => featureBuilt(feature) && open.some((row) => row.feature === feature);
   return { kinds: has("kinds"), tv: has("tv"), watch: has("watch") };
 }

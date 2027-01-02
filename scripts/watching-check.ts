@@ -348,9 +348,9 @@ await withRoomHarness(t, "watching-check", [JOE, BO, CY, PAL, FOE, STRANGER, ELS
     check((await look(JOE, roomId, [2])) === "off" && (await open(PAL, [roomCode])).length === 0 && told() === "", "the switch on and the door shut: nobody looks, and no phone is told");
     q(`UPDATE public.room_features SET open = true WHERE feature = 'watch'`);
     check((await look(JOE, roomId, [2])) === "off", "the door open to nobody: nobody looks");
-    q(`UPDATE public.live_door SET hosts = ARRAY['${ELSE}']::uuid[]`);
+    q(`UPDATE public.live_door SET open = true, hosts = ARRAY['${ELSE}']::uuid[]`);
     check((await look(JOE, roomId, [2])) === "off", "nor in a room somebody else hosts");
-    q(`UPDATE public.live_door SET hosts = ARRAY['${JOE}']::uuid[]`);
+    q(`UPDATE public.live_door SET open = true, hosts = ARRAY['${JOE}']::uuid[]`);
   });
 
   await section("a player of the room", async () => {

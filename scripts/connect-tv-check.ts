@@ -99,7 +99,7 @@ await withRoomHarness(t, "connect-tv-check", [JOE, BO, OUT, ELSE, GUEST], async 
     setCheckOverride("__DUELZ_ROOM_FEATURES__", ["tv"]);
     check(JSON.stringify(await openTv()) === '{"ok":false,"reason":"off"}' && rows() === 0, "the switch on and the door shut: no code is made");
     q(`UPDATE public.room_features SET open = true WHERE feature = 'tv'`);
-    q(`UPDATE public.live_door SET hosts = ARRAY['${JOE}']::uuid[]`);
+    q(`UPDATE public.live_door SET open = true, hosts = ARRAY['${JOE}']::uuid[]`);
   });
 
   const tv = (await openTv()) as Extract<PairOpen, { ok: true }>;

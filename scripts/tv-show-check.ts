@@ -178,6 +178,9 @@ for (const n of [2, 8, 16]) {
 const { show: _none, ...plain } = show({ players: 4 });
 check(!showDraws(plain as never), "a room without the show is drawn as it was");
 for (const phase of ["tiebreak", "draft", "jokers", "something_new"]) check(!showDraws({ ...show({ players: 4 }), phase } as never), `${phase}: no screen of the show, so the TV as it was`);
+const room = (phase: string, field: object) => showDraws({ ...show({ players: 4 }), phase, ...field } as never);
+check(!room("puzzle", { party: { game: "offbalance", rev: 1 } }) && room("reveal", { party: { game: "offbalance", rev: 1 } }), "a party game's field has the screen while it is played, and the show has it again from the reveal");
+check(!room("puzzle", { table: { game: "trioparty", rev: 1 } }) && !room("result", { race: { game: "hoverlive", rev: 1 } }), "so have a room at one table and a race");
 check(/if \(!showDraws\(view\)\) return usual;/.test(read("src/routes/tv.tsx")) && /lazy\(/.test(read("src/routes/tv.tsx")), "the TV page asks that, and fetches the show's code only for it");
 
 check.report();

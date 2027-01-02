@@ -4,7 +4,7 @@
  *
  *   open <kinds|tv|watch>   rooms hosted by the account live rounds are set to (scripts/live-server.sh … host CODE) have it
  *   shut <kinds|tv|watch>   nobody has, from the next thing anyone does
- *   shut all                the one off switch for the three
+ *   open all, shut all      the three at once
  *   who                     what each says now; changes nothing
  *
  * No account, name or key is printed. Keys: SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF.
@@ -16,8 +16,8 @@ const SAID: Record<string, string> = { kinds: "The kind of room", tv: "Connect a
 const [command = "", ...rest] = process.argv.slice(2);
 const dry = rest.includes("--dry-run");
 const [what = "", ...more] = rest.filter((w) => w !== "--dry-run");
-const known = (ROOM_FEATURES as readonly string[]).includes(what) || (command === "shut" && what === "all");
-if (!["open", "shut", "who"].includes(command) || more.length || (command === "who" ? what !== "" : !known)) stop("Say one of: open or shut and then kinds, tv or watch; shut all; who (through scripts/room-features.sh).");
+const known = (ROOM_FEATURES as readonly string[]).includes(what) || (["open", "shut"].includes(command) && what === "all");
+if (!["open", "shut", "who"].includes(command) || more.length || (command === "who" ? what !== "" : !known)) stop("Say one of: open or shut and then kinds, tv, watch or all; who (through scripts/room-features.sh).");
 // A stand-in for Supabase on this machine, for the check only: never another address.
 const standIn = process.env["LIVE_CLOUDFLARE_STANDIN"] ?? "";
 if (standIn && !/^http:\/\/127\.0\.0\.1:\d+$/.test(standIn)) stop("LIVE_CLOUDFLARE_STANDIN is for the check, on this machine only.");
@@ -42,4 +42,6 @@ if (command !== "who" && !dry) {
 }
 const rows = await sql<{ feature: string; open: boolean }>("SELECT feature, open FROM public.room_features ORDER BY feature");
 for (const feature of ROOM_FEATURES) console.log(`${SAID[feature]}: ${rows.some((r) => r.feature === feature && r.open) ? "OPEN, for rooms one account hosts and no others" : "shut, for everybody"}.`);
+const [main] = await sql<{ open: boolean }>("SELECT open FROM public.live_door");
+if (!main?.open && rows.some((r) => r.open)) console.log("But the live games' own door is shut, so nobody has any of it: bash scripts/live-server.sh joulz.uk open.");
 if (dry) console.log(`Would then ${command} ${what}.`);

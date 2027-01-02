@@ -72,9 +72,11 @@ export async function tvAttachedFor(client: Db, roomId: string, nowMs: number, p
 }
 
 /** Whether a TV is showing the room now, heard or not: a party round's field is on it and nowhere else (party/deal.server.ts). */
-export async function tvShowing(client: Db, roomId: string, nowMs: number, pushed = SHOW_CHANNEL_ENABLED): Promise<boolean> {
+export async function tvShowing(client: Db, roomId: string, nowMs: number, pushed?: boolean): Promise<boolean> {
   const { data, error } = await readTvCodeForRoom(client, roomId);
-  return !error && tvSounding(data && { last_seen_at: data.last_seen_at ?? null, sound_on: true }, nowMs, pushed ? TV_ATTACHED_PUSHED_MS : TV_ATTACHED_MS);
+  const seen = data && { last_seen_at: data.last_seen_at ?? null, sound_on: true };
+  if (error || !tvSounding(seen, nowMs, TV_ATTACHED_PUSHED_MS)) return false;
+  return tvSounding(seen, nowMs, TV_ATTACHED_MS) || (pushed ?? (await roomOnChannel(client, roomId, nowMs)));
 }
 
 /** The room's TV code for a seated player (made once; the same code again after). Null when refused. */
@@ -392,7 +394,7 @@ export function buildTvView(
   const lastShown = lastScoresShown(room, match);
   const versus = tvVersus(room, match);
   const race = tvRace(room, match);
-  const table = tvTable(room, match);
+  const atTable = tvTable(room, match);
   const party = tvParty(room, match);
   const roundOpen = round >= 1 && (lastShown || replayRoundClosed(room, round));
   return {
@@ -453,7 +455,7 @@ export function buildTvView(
     live: match ? null : tvLiveRound(room),
     ...(versus ? { versus } : {}),
     ...(race ? { race } : {}),
-    ...(table ? { table } : {}),
+    ...(atTable ? { table: atTable } : {}),
     ...(party ? { party } : {}),
   };
 }

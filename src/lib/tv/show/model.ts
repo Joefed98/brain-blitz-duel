@@ -41,7 +41,7 @@ export interface Now {
 
 const PHASES = new Set(["starting", "round_title", "intro", "puzzle", "reveal", "result", "standings", "winner_reveal"]);
 /** Whether the show has a screen for this view: anything else a room may do is drawn as it always was, and so is a whole room's live field, which has its own. */
-export const showDraws = (view: TvView): view is ShowView => !!view.show && !view.race && !view.table && (!view.party || view.phase === "result") && (view.status !== "in_progress" || PHASES.has(view.phase));
+export const showDraws = (view: TvView): view is ShowView => !!view.show && !view.race && !view.table && !(view.party && view.phase === "puzzle") && (view.status !== "in_progress" || PHASES.has(view.phase));
 
 const soonest = (since: number, marks: readonly number[]): number | null => {
   const next = marks.filter((m) => m > since);

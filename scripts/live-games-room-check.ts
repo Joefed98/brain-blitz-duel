@@ -32,7 +32,8 @@ import { TV_GAMES, TV_RESULTS } from "../src/lib/live/match/tvGames";
 import { liveWordsOf } from "../src/lib/live/match/words";
 import { partOf } from "./theme-screens";
 import { HOSTS_SWITCHES } from "./live-hosts/plugin";
-import { TWO_SEAT, type TwoSeat } from "./live-rehearsal";
+import { PARTY_TYPES } from "../src/lib/party/catalogue";
+import { ROOM_GAMES, TWO_SEAT, type TwoSeat } from "./live-rehearsal";
 import { checker, same } from "./live-field-prove";
 import { playSim, SIM_SECRET, type SimBot } from "./live-field-sim";
 import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
@@ -54,7 +55,7 @@ for (const { key, name } of ALL) {
   check(!LIVE_STAGES.includes(key) && !LIVE_SCREENS[key], `${name}: as the app is, its switch is off: no screen, and not dealt`);
   check([LIVE_STILLS, LIVE_RESULTS, TV_GAMES, TV_RESULTS].every((list) => !!(list as Record<string, unknown>)[key]), `${name}: has its still, its result and replay, and the TV's two`);
 }
-check(Object.keys(HOSTS_SWITCHES).length === ALL.length + 1, `the build for Joe's rooms turns on one switch a game, and the matches' own (${Object.values(HOSTS_SWITCHES).join(", ")})`);
+check(Object.keys(HOSTS_SWITCHES).length === ALL.length + 1 + Object.keys(ROOM_GAMES).length + 1 + PARTY_TYPES.length, `the build for Joe's rooms turns on one switch a game, and the matches' own and the rooms' own (${Object.values(HOSTS_SWITCHES).join(", ")})`);
 
 if (!postgresBin()) {
   check.note("NOTE: no PostgreSQL programs here: no room was played");
