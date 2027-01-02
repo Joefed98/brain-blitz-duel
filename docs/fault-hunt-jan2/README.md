@@ -33,7 +33,7 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 | 17 | “Mixed” never dealt a Number game in a challenge, and Number stood unlit beside the other six | Mixed is every category, in new challenges only; so is “Puzzles only”, without the arcade games. A challenge already sent, and a room saved before, deal as they did (`categories.ts`) |
 | 18 | The scores moved up as an arcade replay folded into its slim bar | The replay keeps the tallest place it has had, and the slim bar rests at its foot (`RoundHighlight.tsx`, `ReplaySlot`) |
 | 19 | No way to leave a room while a round was being played | “Leave this game” in the game's menu, asked first. The round counts as unfinished for the one who leaves; the others play on, the host's place included; the last one out closes the room; a ranked match says it is a loss (`leaveRound.tsx`, `leaveRoomFn`) |
-| 20 | On a two-player final board the scores squashed as the play of the game arrived and stretched again as it ended | Found while proving 18. The rows keep one height from the start, and the room to spare is the replay's. The rows are shorter than before on a tall phone (`FinalResult.tsx`, `results-final.css`) |
+| 20 | On a two-player final board the scores squashed as the play of the game arrived and stretched again as it ended | Found while proving 18. The rows keep one height from the start, and the room to spare is the replay's. The rows are shorter than before on a tall phone (`results-final.css`) |
 
 ### The second lap: touches that were thrown away
 
@@ -164,10 +164,11 @@ sound-controls, sound-review-fixes, speed-levels, speed-overhaul, strategy-overh
 minigolf, outpost, pool, racing, rally, tilt), thumb-row, tightfit, tilt-rev12, untangle, vertigo-race, vertigo-roll, wavefront19, wavefront-phone,
 word-completion, word-demos, word-overhaul, word-star; 95 more puzzle checks run beside each touch fix; types (`tsc --noEmit`).
 
-Run again on the merge with the batch's latest (the pace work and the puzzle levels): fault-hunt, touch, nucleus-play, security-authority, server-input,
-replay-flow, replay-board, results-meter, rated-screens, link-join, design-lint, minefield-logic, word-overhaul, fragile, category-pool, challenge, ci-shards,
-no-side-effect-imports, server-functions, public-ids, room-settings, depth-wordsmith, wordsmith-variable, minefield-blast, fragile-pace, fragile-polish,
-moon-blockzone, fx, room-moments, room-moment-timings, placing-screens, show-kit, analytics-events, security-rooms and the types. The rest ran before it.
+Run again on the merge with the batch's latest (the puzzle levels' second lap included): fault-hunt, touch, blockzone-soft, security-authority, server-input,
+replay-flow, replay-board, results-meter, rated-screens, link-join, design-lint, nucleus-play, word-overhaul, wordsmith-levels, fragile, fragile-pace,
+minefield-logic, category-pool, challenge, ci-shards, no-side-effect-imports, server-functions, public-ids, room-settings, moon-blockzone, ranked-accept,
+room-viewport, fx, room-16, event-ticker and the types. On the merge before that one: depth-wordsmith, wordsmith-variable, minefield-blast, fragile-polish,
+room-moments, room-moment-timings, placing-screens, show-kit, analytics-events and security-rooms. The rest ran before both.
 
 Failed, and the same on the batch without this work; nothing was changed to hide them:
 
@@ -175,7 +176,7 @@ Failed, and the same on the batch without this work; nothing was changed to hide
 - **arcade-lowend**: its own server has a 4 GB limit and the app now needs nearly 7, so no game loads. Given a bigger one, Tilt, Ink Bridge, Grappler and
   Orbit keep their speed on a slowed phone, but Tilt turns its effects down a level at normal speed. This machine has no graphics card, so see it on a phone.
 - **number-word-review-fixes**, 2 lines: Forage's round end no longer says “1 word” and “2 words”.
-- **wordsmith-levels**: it expects 120 seconds in Nucleus's Easy line, from before the new puzzle levels.
+- **celebrations**, `lobby3` only: the lobby says “About 12 min” where the recording says 13, since the puzzle levels' second lap.
 
 blockzone-soft failed 1 of 77 on a line the batch had since changed; with Joe's yes (2 January) the check reads the new line, and passes.
 
