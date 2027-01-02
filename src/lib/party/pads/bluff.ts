@@ -21,7 +21,7 @@ export const pad: PadOf<BluffState> = (s, seat, more) => {
   const held = more?.own.find(([hand]) => hand === s.hand)?.[1].map((v) => v + 1);
   const dice = s.part === 4 ? s.shown[seat] : held;
   const name = more?.name ?? (() => "They");
-  const base = { status: chips(p.chips), knock: p.chips + (s.part === 2 && s.spot === seat ? 1_000 * (s.hand + 1) : 0), ...(dice?.length && s.part && s.part < 5 ? { dice, face: s.part >= 3 ? s.bid![1] : 0 } : {}) };
+  const base = { score: p.chips, hit: -p.chips, status: chips(p.chips), knock: p.chips + (s.part === 2 && s.spot === seat ? 1_000 * (s.hand + 1) : 0), ...(dice?.length && s.part && s.part < 5 ? { dice, face: s.part >= 3 ? s.bid![1] : 0 } : {}) };
   const table = s.bid ? `The table says ${bidWords(s.bid)}` : "Nobody has said anything yet";
   const say = (head: string, sub: string, extra: Partial<PadRead> = {}): PadRead => ({ ...base, head, sub, ...extra });
   if (s.part === 0) return say("You get dice", "Only this phone shows them");

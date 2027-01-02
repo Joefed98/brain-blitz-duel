@@ -1,12 +1,13 @@
+import { BLUFF } from "@/lib/live/games/party/bluff";
 import { BLUFF_EVENT, bluff, holds, SAID_AT, tallied, type BluffState } from "@/lib/live/games/party/bluff";
-import { winnersOf } from "@/lib/live/games/party/kit";
 import { bidWords, capital, countWord } from "../diceWords";
-import { winCall, type PartyTv } from "../tvCall";
+import { finishCall, type PartyTv } from "../tvCall";
 
 export const tv: PartyTv<BluffState> = {
   call(s, name) {
+    if (s.part === 0 && s.tick < BLUFF.readyTicks) return { big: s.tick < BLUFF.readyTicks - 180 ? "Bluff" : String(Math.ceil((BLUFF.readyTicks - s.tick) / 60)), small: "Check your dice. Raise the bid or call the bluff." };
     if (s.part === 0) return { big: "Your dice are on your phone", small: "Nobody else can see them" };
-    if (s.part === 5) return winCall(winnersOf(bluff, s), name);
+    if (s.part === 5) return finishCall(bluff.standing(s).places, name);
     if (s.part === 1) return s.last ? null : s.double ? { big: "Double chips" } : s.hand ? null : { big: "Look at your dice", small: "How many of each are there on the whole table?" };
     if (s.part === 2) return { big: s.last && s.bid ? `${name(s.spot)} must call it` : `${name(s.spot)}’s turn`, seat: s.spot };
     if (s.part === 3) return { big: `${name(s.caller)} called it`, small: `${capital(bidWords(s.bid!))} on this table?`, seat: s.caller };

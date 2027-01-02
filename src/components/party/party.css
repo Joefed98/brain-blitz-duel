@@ -193,3 +193,11 @@
   [data-captain] .party-who { width: 100%; }
 }
 [data-captain] .party-knob { will-change: transform; }
+
+/* Reserve a full bid and both actions below the private dice tray. */
+.party-pad[data-room="bluff"] { padding-block: calc(12px + env(safe-area-inset-top)) calc(22px + env(safe-area-inset-bottom)); }
+[data-room="bluff"] .party-say { min-height: 110px; padding-top: 16px; }
+@media (max-height: 780px) {
+  [data-room="bluff"] .party-me { flex-direction: row; text-align: left; }
+  [data-room="bluff"] .party-find { position: static; }
+}
