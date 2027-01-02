@@ -6,7 +6,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 
 export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   alleyroll: "6da44391bc",
-  balance: "aafe889af3",
+  balance: "1827bd48e6",
   balltrack: "7a46721672",
   bastion: "5bd17d4f64",
   beat: "7a7d0d0ac8",
@@ -75,7 +75,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   nightshift: "fdf3f43697",
   nonogram: "1b50510f86",
   numhunt: "9d186ffc2a",
-  numline: "d8f8b450cf",
+  numline: "f3b57577d3",
   numpyramid: "a234352c16",
   onebolt: "b1644acd65",
   onematch: "7c5a6efdd8",
@@ -152,7 +152,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
 
 /** The active games' larger tile (public/tiles-416/<type>.webp, 416 px), never kept offline, and its content hash. */
 export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
-  balance: "e3c86090fb",
+  balance: "6a4ba2fddf",
   balltrack: "9931287c24",
   bastion: "5f4b1a8134",
   beat: "6d5f269107",
@@ -206,7 +206,7 @@ export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
   nightshift: "07f0ace62a",
   nonogram: "56767a1c53",
   numhunt: "dca07af64d",
-  numline: "96024b6f96",
+  numline: "e32bfbd011",
   numpyramid: "00112c5b53",
   onebolt: "24ac6ac4af",
   onematch: "39e721089f",

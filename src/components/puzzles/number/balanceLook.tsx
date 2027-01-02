@@ -135,7 +135,7 @@ const FACES = {
 } as const;
 
 /** The scene's paints, one set to a drawing (`id` keeps two drawings on one page apart). */
-function Paints({ id }: { id: string }) {
+const Paints = memo(function Paints({ id }: { id: string }) {
   return (
     <defs>
       {(["mine", "fixed"] as const).map((kind) => (
@@ -195,10 +195,10 @@ function Paints({ id }: { id: string }) {
       </pattern>
     </defs>
   );
-}
+});
 
 /** A soft-edged shadow or glow of a plain shape: a few thin layers, so nothing on a moving scene needs a filter. */
-function Soft({ x, y, w, h, r, grow, fill, opacity }: { x: number; y: number; w: number; h: number; r: number; grow: number; fill: string; opacity: number }) {
+const Soft = memo(function Soft({ x, y, w, h, r, grow, fill, opacity }: { x: number; y: number; w: number; h: number; r: number; grow: number; fill: string; opacity: number }) {
   const layers = 5;
   const each = 1 - (1 - opacity) ** (1 / layers);
   return (
@@ -209,10 +209,10 @@ function Soft({ x, y, w, h, r, grow, fill, opacity }: { x: number; y: number; w:
       })}
     </g>
   );
-}
+});
 
 /** The chain from a hole down to a weight's ring: its last link closes round the ring. */
-function Chain({ id, length }: { id: string; length: number }) {
+const Chain = memo(function Chain({ id, length }: { id: string; length: number }) {
   return (
     <>
       <rect x="-3" y="0" width="6" height={length} rx="1.4" fill={`url(#${id}-links)`} />
@@ -220,10 +220,10 @@ function Chain({ id, length }: { id: string; length: number }) {
       <path d={`M-1.5 ${length - 4.4}V${length - 1.6}a1.5 1.5 0 0 0 3 0V${length - 4.4}`} fill="none" stroke="#e8d496" strokeWidth="1.1" />
     </>
   );
-}
+});
 
 /** A cast weight: its ring, its rim and its number. */
-export function LookWeight({ id, x, y, r, value, mine, marked = false }: { id: string; x: number; y: number; r: number; value: number; mine: boolean; marked?: boolean }) {
+export const LookWeight = memo(function LookWeight({ id, x, y, r, value, mine, marked = false }: { id: string; x: number; y: number; r: number; value: number; mine: boolean; marked?: boolean }) {
   const kind = mine ? "mine" : "fixed";
   const face = FACES[kind];
   const ringY = y - 1.09 * r;
@@ -241,7 +241,7 @@ export function LookWeight({ id, x, y, r, value, mine, marked = false }: { id: s
       <text x={x} y={y - r * 0.01} dy="0.36em" textAnchor="middle" fontSize={r * 1.23} fontWeight="900" fill="#10232b">{value}</text>
     </g>
   );
-}
+});
 
 function Plate({ id, x, y, w, h, lit, value }: { id: string; x: number; y: number; w: number; h: number; lit: boolean; value: number }) {
   const left = x - w / 2;
