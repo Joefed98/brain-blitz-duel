@@ -36,7 +36,7 @@ Lift: he lets go with exactly the speed he has. Tap with his feet on a trunk, a 
 **The view** is 820 units across and always the same size, so the whole forest from the leaves to the river is on screen and the camera never moves up or
 down. The prototype showed 625 units: this is 31% more forest, 4 or 5 rings ahead, with the Captain about 66 px tall on a 390 px phone (80 in the
 prototype). The camera's speed changes by 3.3 units (1.6 px on a phone) a tick or less, except where he is stopped dead at full speed: there it brakes by up to
-6.5 so that he is never left behind.
+9 so that he is never left behind.
 
 **The courses.** Three heights run side by side the whole way. The middle is a shuffled hand of figures (vines, a climb, a drop, a long gap, sliding
 vines, trunks to kick off, branches to run, gates to fly through, a wheel), never the same one twice running. Of six courses made for each place in the
