@@ -47,7 +47,7 @@ const log = (width: number, event: string, extra?: unknown) =>
   console.log(JSON.stringify({ width, t: Date.now() - start, event, extra }));
 async function seat(width: number) {
   const id = crypto.randomUUID(),
-    n = 100000 + Math.floor(Math.random() * 500000),
+    n = 100000 + (crypto.getRandomValues(new Uint32Array(1))[0]! % 500000),
     name = "Test_" + n;
   const email = name.toLowerCase() + "@example.com";
   await sql.begin(async (tx) => {

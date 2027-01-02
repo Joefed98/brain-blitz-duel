@@ -1,5 +1,5 @@
 /** Local Node production stage only. Run after room-playthrough/stage.ts --build.
- * bun scripts/pace-tour.ts 390 trace|pages|word|games|sample|frames|finish|lobby [game ids...] > observations.ndjson
+ * bun scripts/pace-tour.ts 390 first|pick|trace|pages|word|phases|games|sample|frames|finish|lobby [game ids...] > observations.ndjson
  */
 import { chromium } from "playwright";
 import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/catalogue";
@@ -12,6 +12,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
 let dropped = 0;
+const fresh = mode === "first" || mode === "pick";
 async function open(path: string) {
   const page = await browser.newPage({
     viewport: { width, height: width === 390 ? 844 : 667 },
@@ -21,22 +22,43 @@ async function open(path: string) {
   });
   page.on("pageerror", (e) => console.error(path, page.url(), e.message));
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 2 });
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: fresh ? 4 : 2 });
   await cdp.send("Network.enable");
   await cdp.send("Network.emulateNetworkConditions", {
     offline: false,
     latency: 80,
-    downloadThroughput: 1250000,
+    downloadThroughput: fresh ? 200000 : 1250000,
     uploadThroughput: 250000,
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((first) => {
     Object.defineProperty(navigator, "webdriver", { get: () => false });
+    if (first) {
+      const marks: Record<string, number> = {};
+      Object.assign(window, { welcomeMarks: marks });
+      const watch = new MutationObserver(() => {
+        if (document.querySelector("[data-welcome=choice]"))
+          marks.choice ??= Math.round(performance.now());
+        if (document.querySelector("[data-launch][data-leaving]"))
+          marks.leaving ??= Math.round(performance.now());
+        if (document.querySelector("[data-launch][data-done]")) {
+          marks.done = Math.round(performance.now());
+          watch.disconnect();
+        }
+      });
+      watch.observe(document, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["data-leaving", "data-done"],
+      });
+      return;
+    }
     localStorage.setItem(
       "duelz-terms:v1",
       JSON.stringify({ version: 1, agreedAt: "2026-10-20T12:00:00.000Z" }),
     );
     localStorage.setItem("duelz-first-game:v1", "1");
-  });
+  }, fresh);
   // Simulate a dropped join broadcast. Keep the socket, heartbeats and all
   // other room messages working so only the missing roster entry is tested.
 
@@ -72,7 +94,70 @@ const pages = {
   "/practice?game=numhunt": "[data-intro-header]",
 };
 try {
-  if (mode === "trace") {
+  if (fresh) {
+    const p = await open("/");
+    // A choice counts only if a card can actually receive a tap.
+    const active = await p.waitForFunction(
+      (kind) => {
+        for (const card of document.querySelectorAll<HTMLElement>('[data-card="' + kind + '"]')) {
+          const rect = card.getBoundingClientRect();
+          const x = rect.left + rect.width / 2,
+            y = rect.top + rect.height / 2;
+          if (rect.height && card.contains(document.elementFromPoint(x, y))) {
+            return {
+              x,
+              y,
+              at: Math.round(performance.now()),
+              early: !!card.closest("[data-first-choice]"),
+            };
+          }
+        }
+      },
+      subset[0] || "puzzle",
+      { timeout: 60000 },
+    );
+    const target = await active.jsonValue();
+    await p.evaluate((value) => Reflect.set(window, "paceTarget", value), target);
+    if (mode === "pick") {
+      const deals: string[] = [];
+      p.on("request", (r) => {
+        if (r.method() === "POST" && /numhunt|blockfall/.test(r.postData() ?? ""))
+          deals.push(r.url().split("/").pop()!.slice(0, 16));
+      });
+      await p.touchscreen.tap(target.x, target.y);
+      await p.waitForSelector('[data-welcome="try"],[data-welcome-note]', { timeout: 90000 });
+      console.log(
+        JSON.stringify({
+          width,
+          target,
+          deals,
+          screen: await p.evaluate(() => document.body.innerText.slice(0, 150)),
+        }),
+      );
+    }
+    if (process.env.PACE_SHOT) await p.screenshot({ path: process.env.PACE_SHOT });
+    if (mode === "first") await p.waitForSelector("[data-welcome=choice]", { timeout: 60000 });
+    await p.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 60000 });
+    console.log(
+      JSON.stringify(
+        await p.evaluate(() => ({
+          fcp: performance.getEntriesByName("first-contentful-paint")[0]?.startTime,
+          marks: Reflect.get(window, "welcomeMarks"),
+          active: Reflect.get(window, "paceTarget"),
+          choice: Math.round(performance.now()),
+          text: document.body.innerText.slice(0, 55),
+          resources: performance
+            .getEntriesByType("resource")
+            .filter((r) => /welcome|practice-|startup-|styles-/.test(r.name))
+            .map((r) => [
+              r.name.split("/").pop(),
+              Math.round(r.startTime),
+              Math.round(r.responseEnd),
+            ]),
+        })),
+      ),
+    );
+  } else if (mode === "trace") {
     const p = await open("/");
     await p.waitForFunction(
       () =>
@@ -183,6 +268,7 @@ try {
     }
   } else if (mode === "word") {
     const p = await open("/practice?game=wordsmith&quick=1");
+    await p.getByRole("button", { name: /^Ready$/i }).click({ timeout: 45000 });
     await p.waitForFunction(
       () =>
         !document.querySelector("[data-start-hold], .intro-count") &&
@@ -288,7 +374,7 @@ try {
         });
         await p.waitForSelector("[data-settings-page]", { timeout: 5000 });
         const row = await p.evaluate(
-          async ({ id, sampleMs, framesOnly }) => {
+          async ({ id, sampleMs, framesOnly, trackFrames }) => {
             const start = performance.now();
             const seen: Record<string, number> = {};
             const clock = Date.now;
@@ -304,6 +390,19 @@ try {
                   seen[name] ??= Math.round(t);
                 };
                 if (!seen.play && document.querySelector("[data-making-puzzle]")) mark("loading");
+                // The Jan 2 first-play goal now waits for Ready. A board may
+                // already be mounted under the goal or the count.
+                const intro = !seen.play && document.querySelector("[data-intro-header]");
+                if (intro && !seen.ready) {
+                  mark("intro");
+                  const ready = Array.from(
+                    document.querySelectorAll<HTMLButtonElement>("button:enabled"),
+                  ).find((button) => /^ready$/i.test(button.innerText.trim()));
+                  if (ready) {
+                    mark("ready");
+                    ready.click();
+                  }
+                }
                 const digit = seen.play
                   ? null
                   : (document.querySelector("[data-countdown-stage]")?.getAttribute("data-count") ??
@@ -315,10 +414,11 @@ try {
                 }
                 if (
                   (seen.play || document.querySelector("[data-round-layout] [data-game-stage]")) &&
+                  !intro &&
                   !digit
                 ) {
                   mark("play");
-                  if (t - seen.play > 250 && !seen.end) frames.push(t);
+                  if (trackFrames && t - seen.play > 250 && !seen.end) frames.push(t);
                   if (t - seen.play > 250 + sampleMs && !seen.end) {
                     mark("end");
                     if (framesOnly) {
@@ -345,6 +445,23 @@ try {
                 }
                 if (document.querySelector("[data-reveal-screen]")) {
                   mark("reveal");
+                  const card = document.querySelector("[data-reveal-card], [data-reveal-picture]");
+                  const scene = document.querySelector("[data-run-scene]");
+                  if (
+                    scene
+                      ? scene.getAttribute("data-run-scene") !== "pending"
+                      : card?.childElementCount &&
+                        !card.querySelector("[data-reveal-waiting]") &&
+                        card.getBoundingClientRect().height > 0
+                  )
+                    mark("body");
+                  const content = document.querySelector(".answer-reveal-content");
+                  if (seen.body && (!content || Number(getComputedStyle(content).opacity) >= 0.99))
+                    mark("visible");
+                  if (!seen.visible && t - seen.reveal < 8000) {
+                    requestAnimationFrame(sample);
+                    return;
+                  }
                   resolve();
                   return;
                 }
@@ -357,6 +474,7 @@ try {
               requestAnimationFrame(sample);
             });
             Date.now = clock;
+            if (!trackFrames) return { ...seen, last: document.body.innerText.slice(0, 65) };
             const gaps = frames
               .slice(1)
               .map((v, i) => v - frames[i])
@@ -369,7 +487,12 @@ try {
               last: document.body.innerText.slice(0, 65),
             };
           },
-          { id: game, framesOnly: mode === "frames", sampleMs: mode === "sample" ? 6000 : 2000 },
+          {
+            id: game,
+            trackFrames: mode !== "phases",
+            framesOnly: mode === "frames",
+            sampleMs: mode === "sample" ? 6000 : 2000,
+          },
         );
         console.log(JSON.stringify({ width, game, ...row }));
       } catch (e) {
