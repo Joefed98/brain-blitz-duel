@@ -206,7 +206,7 @@
   padding: 0 10px;
   color: var(--jz-cyan);
   font-size: 15px;
-  font-weight: var(--jz-weight-medium);
+  font-weight: var(--jz-weight-bold);
 }
 .ct-link:focus-visible {
   border-radius: 8px;
@@ -438,7 +438,7 @@
 }
 
 /* The room skin sets its own headings' weight; these are the signed ones. */
-.ct-page .ct-title,
-.ct-page .tp-h1 {
+.ct-page.ct-page .ct-title.ct-title,
+.ct-page.ct-page .tp-h1.tp-h1 {
   font-weight: var(--jz-weight-black);
 }

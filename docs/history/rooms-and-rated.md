@@ -872,3 +872,11 @@
   `JOULZ_LIVE_HOSTS=1` has live Rally in it, and the one row of `live_door` says whose rooms may be dealt it; unticking `open` is the off switch.
   `docs/live/server-plan.md` section 20, `docs/live/go-live.md`. Check: live-door-check.
 - **A live match on the room's TV** (1 Jan 2027, off with the rest): section 21. `TvView.versus`, `tvWatchFn`, `TV_GAMES`. Check: live-tv-match-check.
+
+## The kind of room, Connect a TV, and watching (2 January 2027)
+
+- Three things signed as pictures (PRs 958 and 959), each off in the repo behind its own switch and open only to rooms hosted by the accounts in `live_door`.
+  A build gets them with `JOULZ_ROOM_FEATURES=kinds,tv,watch`. How they work, and the joins with the party games and the TV's show: `docs/rooms-tv-jan2.md`.
+- No stamp, no stored round, result or setting changed. Migrations `20270102100000`, `20270102110000`, `20270102120000` (new tables and functions;
+  `room_topic_allowed` is the 26 December version and two additions).
+- Checks: room-kinds-check, connect-tv-check, connect-tv-page-check, watching-check, watching-board-check.
