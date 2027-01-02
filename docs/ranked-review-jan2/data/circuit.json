@@ -277,6 +277,51 @@
        "seconds": 75
       }
      },
+     "rule: good player who never holds Overdrive": {
+      "n": 24,
+      "min": 112,
+      "p25": 130,
+      "med": 142,
+      "p75": 147,
+      "max": 165,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       124,
+       147,
+       136,
+       146,
+       131,
+       143,
+       147,
+       127,
+       150,
+       142,
+       140,
+       141,
+       113,
+       126,
+       143,
+       112,
+       133,
+       158,
+       165,
+       128,
+       154,
+       152,
+       130,
+       152
+      ],
+      "facts": {
+       "charge": 68.58,
+       "loops": 5,
+       "loopTiles": 53.29,
+       "golds": 6.83,
+       "lost": 0,
+       "burns": 0.04,
+       "seconds": 75
+      }
+     },
      "rule: touch nothing": {
       "n": 24,
       "min": 0,
@@ -614,6 +659,51 @@
        "golds": 14.67,
        "lost": 0,
        "burns": 0.08,
+       "seconds": 75
+      }
+     },
+     "rule: good player who never holds Overdrive": {
+      "n": 24,
+      "min": 111,
+      "p25": 125,
+      "med": 136,
+      "p75": 144,
+      "max": 157,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       125,
+       127,
+       154,
+       140,
+       128,
+       111,
+       156,
+       140,
+       121,
+       150,
+       122,
+       144,
+       151,
+       136,
+       130,
+       136,
+       113,
+       119,
+       138,
+       125,
+       157,
+       129,
+       124,
+       144
+      ],
+      "facts": {
+       "charge": 75.46,
+       "loops": 5.88,
+       "loopTiles": 52.88,
+       "golds": 7.71,
+       "lost": 0.17,
+       "burns": 0.38,
        "seconds": 75
       }
      },
@@ -957,6 +1047,51 @@
        "seconds": 75
       }
      },
+     "rule: good player who never holds Overdrive": {
+      "n": 24,
+      "min": 96,
+      "p25": 132,
+      "med": 138,
+      "p75": 143,
+      "max": 158,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       142,
+       137,
+       152,
+       138,
+       139,
+       156,
+       135,
+       149,
+       142,
+       147,
+       146,
+       141,
+       136,
+       115,
+       133,
+       132,
+       130,
+       158,
+       143,
+       119,
+       96,
+       132,
+       126,
+       133
+      ],
+      "facts": {
+       "charge": 84.5,
+       "loops": 6.5,
+       "loopTiles": 56.13,
+       "golds": 9.58,
+       "lost": 0.25,
+       "burns": 0.54,
+       "seconds": 75
+      }
+     },
      "rule: touch nothing": {
       "n": 24,
       "min": 0,
@@ -1297,6 +1432,51 @@
        "seconds": 75
       }
      },
+     "rule: good player who never holds Overdrive": {
+      "n": 24,
+      "min": 50,
+      "p25": 121,
+      "med": 127,
+      "p75": 134,
+      "max": 154,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       134,
+       150,
+       125,
+       131,
+       99,
+       50,
+       122,
+       132,
+       134,
+       126,
+       132,
+       118,
+       140,
+       98,
+       127,
+       123,
+       129,
+       154,
+       148,
+       98,
+       126,
+       121,
+       136,
+       121
+      ],
+      "facts": {
+       "charge": 90.08,
+       "loops": 6.29,
+       "loopTiles": 47.25,
+       "golds": 11.17,
+       "lost": 0.54,
+       "burns": 1.29,
+       "seconds": 72.83
+      }
+     },
      "rule: touch nothing": {
       "n": 24,
       "min": 0,
@@ -1370,5 +1550,23 @@
    "hard": "238 of 300",
    "expert": "238 of 300"
   }
- }
+ },
+ "hands": [
+  "tap a tile in the middle: 1 recorded (wanted 1), first 5 ticks after the finger; k1 a2 b4",
+  "   tiles turned: [26] overdrive 0",
+  "a very quick tap (20 ms) on it: 1 recorded (wanted 1), first 3 ticks after the finger; k1 a2 b4",
+  "   tiles turned: [26] overdrive 0",
+  "two taps on one tile, 110 ms apart: 2 recorded (wanted 2), first 3 ticks after the finger; k1 a3 b4 | k1 a3 b4",
+  "   tiles turned: [27] overdrive 0",
+  "two thumbs on two tiles at the same moment: 1 recorded (wanted 2, DIFFERENT), first 3 ticks after the finger; k1 a1 b5",
+  "   tiles turned: [] overdrive 0",
+  "a tap in the left column: 1 recorded (wanted 1), first 3 ticks after the finger; k1 a0 b5",
+  "   tiles turned: [30] overdrive 0",
+  "a tap that slides 30 px: 1 recorded (wanted 1), first 3 ticks after the finger; k1 a2 b5",
+  "   tiles turned: [32] overdrive 0",
+  "hold the Overdrive rail 0.5 s: 2 recorded (wanted 2), first 3 ticks after the finger; k2 a1 b0 | k2 a0 b0",
+  "   tiles turned: [] overdrive 0",
+  "hold the rail and tap a tile with the other thumb: 3 recorded (wanted 3), first 3 ticks after the finger; k2 a1 b0 | k1 a2 b3 | k2 a0 b0",
+  "   tiles turned: [] overdrive 0"
+ ]
 }

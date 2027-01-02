@@ -1,22 +1,42 @@
 # The Ranked roster, reviewed (2 January 2027)
 
-An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` deals them. No game was changed. The review is in progress: pages are added as each game is finished, and marks may move by one when all 49 can be set side by side.
+An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), as `claude/batch-dec30` deals them on 2 January. No game was changed.
 
-**Nothing here was tested on a phone.** Games were played in a real browser (Chromium at 390 by 844) with scripted touches, and scored by the server's own code with computer players. Frame times from this machine say nothing about a phone.
+**The short answer.** The roster looks far better than it plays. Hardly anything here is ugly, and a dozen games are beautiful. But no game is ready as it stands, and seven can be scored well without playing them properly. About half the puzzles have no idea of their own, and the best ideas in the arcade games are mostly never explained to the player. The nearest to great are in the table's last rows, and most of them need tuning, not rebuilding.
 
-**Marks:** 4 or less would hurt Ranked. 5 works but is forgettable. 6 is fine. 7 is good. 8 is great and ready. 9 is among the best phone games of its kind. A game with no idea of its own can't pass 6, and a game beaten by a one-line rule can't pass 5.
+**Nothing here was tested on a phone.** Games were played in a real browser (Chromium at 390 by 844) with scripted touches, and scored by the server's own code with computer players. The pictures, touches and scores are measured. "Fun", "exciting" and "premium" are judgement. Frame rates from this machine say nothing about a phone. The computer players' thinking speeds are estimates, so trust comparisons more than totals.
+
+**Open rebuilds.** Most rebuilds you listed are already in the batch and were reviewed there, next to their own reports: Hover, Vertigo, Downhill, Swerve, Meteor, The Divide and Circuit Duel. Grappler is the one game on the roster whose rebuild is still open, as a prototype.
+
+**Marks:** 4 or less would hurt Ranked. 5 works but is forgettable. 6 is fine. 7 is good. 8 is great. 9 is among the best phone games of its kind. A game with no idea of its own can't pass 6, and a game beaten by a one-line rule can't pass 5. Ranked always plays Normal, so Normal counts most.
 
 ## What matters most
 
-**1. Two puzzles can be beaten without playing them, and they are in Ranked now.** In Minefield, tapping every square as fast as you can, mines and all, scores 180 on every level, more than a good player on Hard and Expert. In Colour Flood, "tap whatever takes the most" scores as well as a good player on every level, even when it is only judged by eye. Repair these first.
+**1. Repair these before the next rated season. They reward not playing.** All scores are on Normal unless said.
 
-**2. Boards that come round again.** Mosaic has about two dozen pictures a level. Gridlock dealt 50 boards in 300 on Expert and Crowns 59. People who play every day will know them.
+- **Minefield:** tap every square as fast as you can, mines and all: 180 on every level. A good player gets 195, 123 on Hard and 99 on Expert.
+- **Apex:** hold the thumb up and never brake: 200 on 20 tracks out of 20. Careful driving gets a good player 167.
+- **Slipstream:** touch the screen once and put the phone down: 171.
+- **Colour Flood:** tap whatever looks biggest: 190. A good player gets 200, and on Hard and Expert the two are level.
+- **Gemstone:** play the first match you see: 122. A good player gets 131, and on Hard and Expert the rule wins.
+- **Summit:** tap anything that glows: 155. A good player gets 167, and on Hard and Expert the rule wins.
+- **Orbit:** tap whenever the rocket points at the next planet: 178 with a good player's hands. The good player, who weighs up charge and route, gets 177.
 
-**3. Nearly half the puzzles have no idea of their own.** Eleven of the 24 are a famous puzzle with a good coat of paint: Roundabout (Wordscapes), Swapword (Waffle), Exact (Countdown), Matchmaker (Pairs), Common Ground (Dobble), Trio (Set), Crowns (Queens), Shikaku, Box Six (Killer Sudoku), Mosaic (a nonogram) and Minefield. The ones with a real idea that shows are One Match, Gridlock, Pipeline, Bonk, Counterweight and Strikeout. Several more have a good idea that is hidden, or costs nothing to ignore: Safe Cracker, Regions, Tessellate, Labyrinth and Colour Flood.
+**2. The best ideas are secrets.** Breaker's "stand still to charge" is worth about 66 points and is never mentioned. Meteor's skim, Wavefront's heavy blast, Slipstream's banking and dive and the roll under the slab in Vertigo are not explained either, and Hover's skip and roll get five words. Each needs one lesson in the first ten seconds of a round: slow the first chance down, show it, let the player do it. This is the cheapest big gain on the whole roster.
 
-**4. Endings are thrown away.** Nearly every puzzle builds to a last move and then simply stops. One Match is the exception and it is the best puzzle on the roster. A two-second finish for each of the others is cheap and would do more for "a moment to talk about" than any new rule.
+**3. Nearly half the puzzles are somebody else's puzzle.** Eleven of the 24 are a famous one with a good coat of paint: Roundabout (Wordscapes), Swapword (Waffle), Exact (Countdown), Matchmaker (Pairs), Common Ground (Dobble), Trio (Set), Crowns (Queens), Shikaku, Box Six (Killer Sudoku), Mosaic (a nonogram) and Minefield. Blockzone, Cue Ball and Free Cell are the same story in arcade. One Match, Gridlock, Pipeline, Bonk, Counterweight and Strikeout have an idea that shows.
 
-**5. Two of the repo's own test players are out of date.** The scripted players for Pipeline and Safe Cracker in `scripts/puzzle-fairness` don't know the current rules and score 0 on every deal, so the fairness figures for those two games have meant nothing since the rules changed.
+**4. In the race games the level does nothing.** Hover, Vertigo and Downhill score almost the same for the same player from Easy to Expert, and Swerve is easier on Expert than on Normal. The rebuilds choose each course so that the computer players finish in the same time window at every level, which cancels the difficulty.
+
+**5. Too many ties at 200, or none near it.** Wavefront gives a good player 200 on Normal, and Gridlock, Crowns and Colour Flood come close. In those, a rated match between two good players is a draw or a race of thumbs. Puck Rush is the opposite: a good player scores 47.
+
+**6. Endings are thrown away.** Nearly every puzzle builds to a last move and then just stops. One Match is the exception, and it is the best puzzle here. Two seconds of finish in each of the others would do more for "a moment to talk about" than most new rules.
+
+**7. Rounds come round again.** Most arcade games deal from a list of about 60 or 120 proved rounds a level. Mosaic has about two dozen pictures a level, Gridlock about 50 boards on Expert, Pinball one table and Apex three circuits. A daily player will meet the same round often. In most arcade games that matters little, since knowing it doesn't help the hands. In Mosaic it decides the game.
+
+**8. Two of the repo's own test players are out of date.** The scripted players for Pipeline and Safe Cracker in `scripts/puzzle-fairness` don't know the current rules and score 0 on every deal, so the fairness figures for those games have meant nothing since the rules changed.
+
+**If you do only five things:** repair the seven games in point 1; teach the hidden moves in point 2; give every puzzle a two-second finish; build the cheap look change for Shikaku and the clockwork maze as prototypes; and play Puck Rush yourself, because its page stands or falls on how steady a real thumb is.
 
 **Still to come:** slipstream, freecell, tripeaks, matchup, bubble, circuit.
 
@@ -788,7 +808,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **8. Premium?** Yes. The moon swells as you climb, the walls are well lit, the somersault and its ring look good, and the roof at the top with its paper lanterns is a proper arrival. The pagodas behind hardly move, so for most of the climb there is little sense of height.
 
-**9. Faults.** The red lantern that carries the score drops over the hero at the moment he lands on the roof. The second-thumb tap above. In the test browser it ran at 30 to 20 frames a second where Grappler ran at 60. That is software drawing on a busy machine, so it is only a hint that this one is heavier.
+**9. Faults.** The second-thumb tap above: the shared arcade stage ignores any new finger while one is down (src/components/puzzles/ArcadeCanvasStage.tsx:864). The red lantern that carries the score drops over the hero at the moment he lands on the roof. In the test browser it ran at 30 to 20 frames a second where Grappler ran at 60. That is software drawing on a busy machine, so it is only a hint that this one is heavier.
 
 **10. Exciting?** The pace is good and the moon helps. But there is no fear: a hit drops him a few metres and he is off again. Nothing in the last ten seconds is different from the first.
 

@@ -12,6 +12,7 @@ export default {
     "good player who only keeps the wire going, no loops": who({ ...PLAYERS.good, loops: false }),
     "good player, smallest loops only": who({ ...PLAYERS.good, loopMax: 2 }),
     "master who never makes a loop": who({ ...PLAYERS.master, loops: false }),
+    "good player who never holds Overdrive": who({ ...PLAYERS.good, od: false }),
     "touch nothing": arcade(() => () => null as ArcadeInputEvent | null),
   },
   about: "The rebuild's own Circuit Duel computer players: each looks ahead along the wire, turns tiles one tap at a time and slips. Beginner 26 ticks a tap, sees 3 tiles ahead, misses a third of the loops it could make; good 15 ticks, 6 tiles; master 9 ticks, 9 tiles, sizes its loops.",

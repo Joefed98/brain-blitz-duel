@@ -1066,5 +1066,24 @@
    "hard": "150 of 300",
    "expert": "150 of 300"
   }
- }
+ },
+ "hands": [
+  "   a card is 78 x 109 px; its neighbour starts 34 px along; the park slot is 87 x 122",
+  "tap a card that plays (23): 1 recorded (wanted 1), first 8 ticks after the finger; k1 a24 b0",
+  "   card 24; stock ?",
+  "tap an open card that does not play: 1 recorded (wanted 1), first 8 ticks after the finger; k1 a19 b0",
+  "   card 19; stock ?",
+  "tap a covered card (top edge): 0 recorded (wanted 0)",
+  "   nothing sent; stock ?",
+  "two fast taps on the stock, 90 ms apart: 2 recorded (wanted 2), first 6 ticks after the finger; k1 a28 b0 | k1 a28 b0",
+  "   stock 28, stock 28; stock ?",
+  "tap 4 px inside the left edge of a card (18): 1 recorded (wanted 1), first 6 ticks after the finger; k1 a18 b0",
+  "   card 18; stock ?",
+  "a sloppy tap: slides 9 px: 1 recorded (wanted 1), first 11 ticks after the finger; k1 a27 b0",
+  "   card 27; stock ?",
+  "a sloppier tap: slides 14 px: 0 recorded (wanted 1, DIFFERENT)",
+  "   nothing sent; stock ?",
+  "drag an open card on to the park slot: 1 recorded (wanted 1), first 41 ticks after the finger; k4 a20 b0",
+  "   parked 20; stock ?"
+ ]
 }

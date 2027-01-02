@@ -21,7 +21,7 @@ const rest = (ms: number) => new Promise((f) => setTimeout(f, ms));
 const browser = await launch();
 const deal = Number(opt("deal") ?? 0);
 async function play(level: Level, who: string | null, at: number[], toEnd: boolean) {
-  const puzzle = dealFor(type, level, deal), tag = who ?? "none";
+  const puzzle = dealFor(type, level, deal), tag = (who ?? "none").replace(/\W+/g, "_").slice(0, 24);
   const run = who ? await ((P as any)[who] ?? P.rules![who])(puzzle, makeRng(hashText(`${type}:${level}:${deal}:${who}`)), level) : null;
   for (let i = 0; i < 60 && !(await fetch("http://127.0.0.1:5190/").then((r) => r.ok, () => false)); i++) await rest(3000);
   const o = await openRound(browser, type, puzzle, level), { page } = o;
