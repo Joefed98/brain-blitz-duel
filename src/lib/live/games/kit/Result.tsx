@@ -48,7 +48,7 @@ export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, la
       : ending === "void" ? ["You both dropped out", `Nobody scores this round. ${stays}`, [me, rival]]
       : ["No result this time", `Nobody scores this round. ${stays}`, [me, rival]];
     return (
-      <div className="rll-page" {...marked(ending ?? "none")}>
+      <div className="rll-page" data-live-game={type} {...marked(ending ?? "none")}>
         {top}
         <div className="rll-none">
           <div>
@@ -65,7 +65,7 @@ export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, la
   }
   const { won, why, final, scores, scoreNote, story } = outcome;
   return (
-    <div className="rll-page" {...marked("played")} data-won={won === null ? "draw" : won ? "yes" : "no"}>
+    <div className="rll-page" data-live-game={type} {...marked("played")} data-won={won === null ? "draw" : won ? "yes" : "no"}>
       {top}
       <FitName text={won === null ? "A draw" : won ? "You win" : `${rival.name} wins`} className="rll-title" />
       <p className="rll-why">{why}</p>

@@ -1,0 +1,38 @@
+/* Puck Rush live's own: the table as wide as the phone, as tall as Practice's picture of it, and the dark below. */
+.puck-live {
+  position: relative;
+  min-height: 0;
+  width: 100%;
+  flex: 1;
+  overflow: hidden;
+  background: var(--jz-live-dark);
+  touch-action: none;
+}
+.puck-live-table {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  /* 390 by 730, and never under the phone's own bar. */
+  height: min(100% - max(16px, env(safe-area-inset-bottom, 0px)), 100cqw * 730 / 390);
+}
+.puck-live-table > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.puck-live-table > [data-three-view] {
+  pointer-events: none;
+  visibility: hidden;
+}
+.puck-live-table > [data-three-view][data-shown] {
+  visibility: visible;
+}
+.puck-live-dim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-live-dark) 86%, transparent), color-mix(in srgb, var(--jz-live-dark) 50%, transparent));
+}

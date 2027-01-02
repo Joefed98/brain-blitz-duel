@@ -15,6 +15,7 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const HOSTS_SWITCHES: Readonly<Record<string, string>> = {
   "src/config/liveFieldConfig.ts": "LIVE_FIELD_ENABLED",
   "src/config/liveRallyConfig.ts": "LIVE_RALLY_ENABLED",
+  "src/config/livePuckRushConfig.ts": "LIVE_PUCK_RUSH_ENABLED",
 };
 
 /** `file`'s text with its switch on. Throws when the line isn't there, so no half-made build goes out. */
@@ -41,7 +42,7 @@ export function liveHostsPlugin(on: boolean): LiveHostsPlugin | false {
     enforce: "pre",
     configResolved() {
       for (const [path, file] of files) hostsSource(file, readFileSync(path, "utf8"));
-      console.log("[live-hosts] live Rally is in this build, for the rooms the database's door lets in and no others");
+      console.log("[live-hosts] live Rally and Puck Rush are in this build, for the rooms the database's door lets in and no others");
     },
     transform(code, id) {
       const [path = "", query] = id.split("?");

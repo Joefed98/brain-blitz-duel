@@ -599,6 +599,16 @@
   --jz-wl-field: #0C1326;
 }
 
+/* Live Puck Rush (docs/live/next-live): gold against red, as the sticks on its table are. */
+[data-live-game="puckrush"] {
+  --jz-live-you: #FFB21C;
+  --jz-live-you-ink: #FFC94F;
+  --jz-live-them: #FF5238;
+  --jz-live-them-ink: #FF9A80;
+  --jz-live-head: #0C0D42;
+  --jz-live-dark: #04050F;
+}
+
 /*
  * The light theme (style guide round 2; phase 2 step 2b, 14 Nov 2026): every page under <html data-theme="light">,
  * set by Settings → Appearance (src/lib/appearance.ts; dark, the default, is the attribute's absence, so nothing

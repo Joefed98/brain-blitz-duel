@@ -1015,6 +1015,28 @@ export function rallyLiveSounds() {
   };
 }
 
+/**
+ * Puck Rush live (live/games/puckrush/action.ts says when): Puck Rush's own cues, and nothing new. A strike is as loud as it is hard,
+ * this player's felt as well as heard, the rival's further away; a goal let in is the keeper's clank and a knock in the hand.
+ */
+export function puckRushLiveSounds() {
+  quiet = new Set();
+  return {
+    hit(hard: number, mine: boolean) {
+      sfx("puckrush.shot", "arc_wood_knock", (0.25 + 0.65 * hard) * (mine ? 1 : 0.6), 1 + 0.2 * hard, true, true);
+      if (mine) cardFeel();
+    },
+    rail: (hard: number) => sfx("puckrush.rail", "arc_bounce", 0.3 + 0.4 * hard, 1.1, true),
+    goal(mine: boolean) {
+      if (mine) sfx("puckrush.goal", "arc_fair_sting", 0.95);
+      else sfx("puckrush.save", "arc_clank", 0.85);
+      feel(mine ? "success" : "impact");
+    },
+    glide: (on: boolean) => loopCue("puckrush.glide", on, SURFACE_VOLUME),
+    stop: () => loopCue("puckrush.glide", false),
+  };
+}
+
 export function rallySounds(): GameSounds<RallyState> {
   let prev: RallyState | null = null;
   const start = retroStart("rally.start");
