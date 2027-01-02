@@ -12,6 +12,7 @@
  *
  *   bun scripts/wide-boards-check.ts [--part=k/3]   (1 Mosaic, 2 Gridlock, 3 Crowns)
  */
+import { paceRevOf } from "../src/lib/duel/levelPace";
 import { LEVELS_UNBLOCK, UNBLOCK_JOINT_LEVELS } from "../src/lib/levels/pattern/unblock.levels";
 import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { MOSAIC_PACE_LEVELS, MOSAIC_TRIALS_MAX } from "../src/lib/duel/logicDec22/mosaicRules";
@@ -52,7 +53,7 @@ function rooms(type: keyof typeof FLOOR, draftsOf: (p: never) => string[]): void
       shown.add(keys.shown);
       same.add(keys.same);
       if (i >= played) return;
-      ok(p.paceRev === 1 && p.timeLimitMs === pace.timeS * 1000 && p.levelFullByS === pace.fullByS, `${type} ${level} seed ${seed}: paceRev 1, ${pace.timeS} s, full by ${pace.fullByS} s`);
+      ok(p.paceRev === paceRevOf(type) && p.timeLimitMs === pace.timeS * 1000 && p.levelFullByS === pace.fullByS, `${type} ${level} seed ${seed}: paceRev ${paceRevOf(type)}, ${pace.timeS} s, full by ${pace.fullByS} s`);
       const drafts = draftsOf(p as never);
       const run = timed(drafts, Math.floor((pace.fullByS * 1000) / drafts.length));
       const g = grade(p, run.answer, p.timeLimitMs - run.endMs, p.timeLimitMs - run.endMs);

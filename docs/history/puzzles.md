@@ -783,6 +783,12 @@ and a blast that says why. Rev 1 rounds grade as they did (blowfirst-polish-chec
   games before. The help, level lines and practice speed goals read the same table (`levelPaceText.ts`, `practiceChallenges.data.ts`).
   Checks: `level-pace-check` (stamp, clock, 200 on every deal, the speed line as graded, the texts), `level-pace-legacy-check`
   (recorded older rounds), `level-fit-check` (every level at 375 × 667 and 390 × 844).
+- **The level pace, second lap** (2 Jan 2027, `paceRev` 2 on the games it moved, `fragileRev` 4, `landingRev` 4). Expert clocks brought in where a
+  master used under half of them; Easy clocks and boards eased for a beginner (Loopline's short loops, Snap 36 cards, Island Link 6 or 7 islands,
+  Hanoi's 13 to 16 moves, Trio's five trios, Bomb Defusal's three steps, Box Six's two extra digits); Bonk's targets stay up longer on Normal and
+  Hard; Pull! Easy is 14 slow clays of which two can get away, costing only their quick points (`spare` in the stored level; a level without it scores as it always has); Swapword Hard starts with two swaps made. Wrong
+  marks: 73 to 17. `LEVEL_PACE_2` and the tables named `…_PACE2_…` hold what moved, read through `levelPace2Live()`. Pin: `preLevelPace2`, which
+  deals the first lap exactly (`level-pace-legacy-check`, `fixtures/level-pace-1.json.gz`).
 - **Four repairs from the ranked review** (2 Jan 2027, `docs/ranked-review-jan2/` on its own branch). Minefield `minesRev` 12–15: a mine locks the
   board for 3 s and takes 15 points with no floor (`minefield-blast-check`). Colour Flood `floodRev` 5: par is a planner's, 35 for par and 15
   for speed, so always taking the biggest patch no longer pays (`flood-plan-check`). Mosaic, Gridlock and Crowns deal from far wider banks

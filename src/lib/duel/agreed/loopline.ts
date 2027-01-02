@@ -52,6 +52,8 @@ export const LOOPLINE_PACE_LEVELS: Readonly<Record<LooplineLevel, LooplineLevelR
   hard: { size: 6, ties: ["any", "any", "remote"], minClues: 13, person: [6, 8], timeLimitMs: 90_000, fullByS: 48 },
   expert: { size: 7, ties: ["opposite"], minClues: 17, person: [7, 11], timeLimitMs: 110_000, fullByS: 74 },
 };
+/** The second lap (paceRev 2): Easy deals only the boards whose loop is this short, so a newcomer finishes. */
+export const LOOPLINE_PACE2_LOOP: Partial<Record<LooplineLevel, number>> = { easy: 16 };
 /** The levels new deals are built and dealt at. */
 export const looplineLevels = (): Readonly<Record<LooplineLevel, LooplineLevelRules>> => (levelPaceLive() ? LOOPLINE_PACE_LEVELS : LOOPLINE_AGREED.levels);
 

@@ -1,11 +1,13 @@
 /**
- * The duel score bar (signed 13 Dec 2026: wave-1-galleries, B's bar with the sided line; docs/rated/score-bar.md): a ranked
- * 1v1's header on phones. Both players and their scores for this game, the series between them, a gap bar, the timer's thin line,
- * and under it one 30 px event line that is always there, so the game below never moves and nothing is drawn over it.
+ * The duel score bar (signed 13 Dec 2026: wave-1-galleries, B's bar with the sided line; made slim on Joe's word, 2 Jan 2027;
+ * docs/rated/score-bar.md): a ranked 1v1's header on phones, 52 px as the live header is, so a game has the same room in Ranked
+ * as in Practice (duel-bar-room-check). One row: both players with their scores, and between them the games won, the gap and the
+ * gap bar; the timer's thin line at its foot.
  *
- * One event at a time, the newest: yours from the left, theirs from the right, gone after two and a half seconds; Overcharge holds
- * the line while it lasts; in a race the seconds between you stand there otherwise (useRaceGap). It only listens, and the hidden
- * finish blanks their score, the gap bar and their events (useRoomScores, the ticker's own rule).
+ * An event slides over the row and away, one at a time, the newest: yours from the left, theirs from the right. It never covers
+ * the timer or the game menu. Overcharge slides over once, then counts down in the middle while it lasts; in a race the seconds
+ * between you stand there in place of the points (useRaceGap). It only listens, and the hidden finish blanks their score, the gap
+ * and their events (useRoomScores, the ticker's own rule).
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -22,7 +24,7 @@ import type { RatedPlayer } from "@/lib/rated/backend";
 import { useRoomScores, type RoomScoreProps } from "./RatedFrameScore";
 import { useRaceGap } from "./useRaceGap";
 
-/** How long an event stands (duel-bar.css fades it in and out inside this). */
+/** How long an event is over the row (duel-bar.css slides it in and out inside this). */
 export const EVENT_MS = 2_600;
 
 export interface DuelEvent {
@@ -85,23 +87,36 @@ export function DuelBarView({ me, them, names = ["You", "Opponent"], mine, their
   const shown = event && !(hidden && event.who === "them") ? event : null;
   // Two players in one colour: theirs is the darker of the two.
   const style = { "--dsb-me": my, "--dsb-them": my === their ? `color-mix(in srgb, ${their} 55%, var(--jz-bg))` : their, "--dsb-share": share } as CSSProperties;
+  const by = mine !== null && theirs !== null ? mine - theirs : null;
+  const points = hidden ? "Hidden" : by === null ? "–" : by === 0 ? "Level" : `${by > 0 ? "+" : "−"}${Math.abs(by)}`;
+  const seconds = gap && (gap.seconds < 0.05 ? "Level" : `${gap.seconds.toFixed(1)} s ${gap.side === "them" ? "behind" : "ahead"}`);
   return (
     <div className="dsb" data-duel-bar="" data-frame-score data-rated-score={hidden ? "hidden" : "live"} style={style}>
-      <div className="dsb-top">
+      <div className="dsb-top" data-one-line="">
         <div className="dsb-side" data-score-row="me">
-          <PlayerDisc player={{ kind: "card", name: me?.username ?? names[0], look: me?.look ?? NO_LOOK }} size={32} />
+          <PlayerDisc player={{ kind: "card", name: me?.username ?? names[0], look: me?.look ?? NO_LOOK }} size={28} />
           <div>
             <span className="dsb-name"><FitText>{me?.username ?? names[0]}</FitText></span>
             {mine === null ? <span className="dsb-score">–</span> : <AnimatedScore value={mine} className="dsb-score" />}
           </div>
         </div>
-        <div className="dsb-series">
-          <span data-one-line="">{`Game ${game} of ${games}`}</span>
-          <span className="dsb-dots" role="img" aria-label={`Games won: you ${outcomes.filter((o) => o === "win").length}, ${name} ${outcomes.filter((o) => o === "loss").length}`}>
-            {Array.from({ length: games }, (_, i) => (
-              <i key={i} data-game={outcomes[i] ?? (i === game - 1 ? "now" : "next")} />
-            ))}
+        <div className="dsb-middle">
+          {overcharge !== null ? (
+            <span className="dsb-double" aria-hidden="true">{`×2 · ${overcharge}s`}</span>
+          ) : (
+            <span className="dsb-dots" role="img" aria-label={`Game ${game} of ${games}. Games won: you ${outcomes.filter((o) => o === "win").length}, ${name} ${outcomes.filter((o) => o === "loss").length}`}>
+              {Array.from({ length: games }, (_, i) => (
+                <i key={i} data-game={outcomes[i] ?? (i === game - 1 ? "now" : "next")} />
+              ))}
+            </span>
+          )}
+          <span className="dsb-by" data-race-gap={seconds ? gap!.side : undefined} data-by={seconds ? undefined : hidden ? "hidden" : by === null || by === 0 ? "level" : by > 0 ? "me" : "them"}>
+            {seconds ?? points}
           </span>
+          <div className="dsb-gap" data-gap-bar={hidden ? "hidden" : share.toFixed(3)} aria-hidden="true">
+            {hidden ? null : <i />}
+            <b />
+          </div>
         </div>
         <div className="dsb-side" data-score-row="them">
           <div>
@@ -116,43 +131,25 @@ export function DuelBarView({ me, them, names = ["You", "Opponent"], mine, their
               <AnimatedScore value={theirs} className="dsb-score" />
             )}
           </div>
-          <PlayerDisc player={{ kind: "card", name, look: them?.look ?? NO_LOOK }} size={32} />
+          <PlayerDisc player={{ kind: "card", name, look: them?.look ?? NO_LOOK }} size={28} />
         </div>
         <div className="dsb-menu">
           {menu}
           {extra}
         </div>
       </div>
-      <div className="dsb-gap" data-gap-bar={hidden ? "hidden" : share.toFixed(3)} aria-hidden="true">
-        {hidden ? null : <i />}
-        <b />
-      </div>
-      <div className="dsb-timer">{timer}</div>
-      <div className="dsb-slot" data-event-slot={overcharge !== null ? "overcharge" : shown ? shown.who : gap ? "gap" : "empty"}>
-        {overcharge !== null ? (
-          <div className="dsb-overcharge" aria-hidden="true">
-            <strong>Overcharge</strong>
-            <span>{`Double points · ${overcharge}s`}</span>
-          </div>
-        ) : shown ? (
-          <div key={shown.id} className="dsb-event" data-who={shown.who}>
+      <div className="dsb-slot" data-event-slot={shown ? shown.who : "empty"}>
+        {shown ? (
+          <div key={shown.id} className="dsb-event" data-who={shown.who} data-one-line="">
             <Icon of={shown.icon} />
             <FitText className="dsb-words">
               <b>{shown.word}</b>
               {shown.detail ? <span className="dsb-detail">{shown.detail}</span> : null}
             </FitText>
-            <i aria-hidden="true" />
-          </div>
-        ) : gap ? (
-          <div className="dsb-race" data-ahead={gap.side}>
-            <i aria-hidden="true" />
-            <FitText className="dsb-words">
-              <span>{name}</span>{" "}
-              <b>{gap.seconds < 0.05 ? "level" : `${gap.seconds.toFixed(1)} s ${gap.side === "them" ? "ahead" : "behind"}`}</b>
-            </FitText>
           </div>
         ) : null}
       </div>
+      <div className="dsb-timer">{timer}</div>
     </div>
   );
 }
@@ -200,6 +197,11 @@ export function DuelScoreBar({ ticker, games, outcomes, timer, menu, extra, ...r
       if (m.kind === "milestone") setEvent({ id: `combo:${ticker.roundKey}:${n++}`, who: "me", icon: `×${m.milestone.at}`, word: m.milestone.word, detail: `Combo ×${m.milestone.at}` });
     });
   }, [live, ticker.roundKey]);
+
+  // Overcharge opening, once; its seconds then count down in the middle of the row.
+  useEffect(() => {
+    if (oc.active) setEvent({ id: `overcharge:${ticker.roundKey}`, who: "me", icon: "×2", word: "Overcharge", detail: "Double points" });
+  }, [oc.active, ticker.roundKey]);
 
   useEffect(() => setEvent(null), [ticker.roundKey]);
   useEffect(() => {

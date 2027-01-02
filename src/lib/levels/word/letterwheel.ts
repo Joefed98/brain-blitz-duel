@@ -41,7 +41,7 @@ export const LETTERWHEEL_LEVELS: GameLevels<LetterWheelLevelSettings> | null = {
 
 /** One plain line per level beyond Normal: what changes (the game page, the intro and the help say it). */
 export const LETTERWHEEL_LEVEL_ABOUT: Partial<Record<Exclude<Level, "normal">, string>> = {
-  easy: "Six letters on the wheel and a smaller crossword.",
-  hard: "Find 16 to 19 words, several with the same ending.",
-  expert: "Eight letters on the wheel, 20 or more words, and sets of anagrams.",
+  easy: "Six letters on the wheel, a smaller crossword, and 120 seconds.",
+  hard: "Find 16 to 19 words, several with the same ending, and 95 seconds.",
+  expert: "Eight letters on the wheel, 20 or more words, sets of anagrams, and 90 seconds.",
 };

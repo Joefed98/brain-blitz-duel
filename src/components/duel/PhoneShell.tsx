@@ -229,7 +229,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   header?: ReactNode;
   /**
    * A ranked 1v1's score bar (components/rated/DuelScoreBar.tsx), in the header's and the ticker's place on phones: it draws the
-   * round's timer and the game menu itself, and says Overcharge in its own event line. Never in the arena.
+   * round's timer and the game menu itself, and says Overcharge itself, in the 52 px the header has. Never in the arena.
    */
   bar?: ((parts: { timer: ReactNode; menu: ReactNode }) => ReactNode) | undefined;
 }) {

@@ -29,6 +29,9 @@ export const SWAPWORD_PLAY: Readonly<
   expert: { lattice: "expert", moved: [26, 29], crossings: 6, spare: 6, timeLimitMs: 110_000, fullByMs: 75_000 },
 };
 
+/** The second lap (paceRev 2): this many of the board's own repair swaps already made, so a good player can finish Hard. */
+export const SWAPWORD_PACE2_MADE: Partial<Record<Level, number>> = { hard: 2 };
+
 export interface SwPlayReplay extends SwReplay {
   /** The swaps that counted, in order. */
   counted: SwSwap[];

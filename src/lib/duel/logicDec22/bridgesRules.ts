@@ -37,6 +37,12 @@ export const REEF_PACE_LEVELS: Readonly<Record<LogicDec22Level, ReefLevel>> = {
   expert: { size: 8, islands: [13, 15], full: 2, partial: 1, parallel: false, openings: 2, person: [1, 4], timeLimitMs: 120_000, fullByS: 65 },
 };
 
+/** The second lap (paceRev 2, 2 Jan 2027): Easy has fewer islands again, so a newcomer finishes. */
+export const REEF_PACE2_LEVELS: Readonly<Record<LogicDec22Level, ReefLevel>> = {
+  ...REEF_PACE_LEVELS,
+  easy: { ...REEF_LEVELS.easy, islands: [6, 7] },
+};
+
 /** A partial reef's length in squares. */
 export const PARTIAL_REEF = [3, 5] as const;
 

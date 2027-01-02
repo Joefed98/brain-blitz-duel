@@ -483,7 +483,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Bang on target | Make the target exactly. | Classic | Finish | finish |  | `target.bang-on-target` |
 | Elegant | Make it with the fewest numbers possible. | Classic | Par | finish, `tilesUsed` ≤ `minTiles` |  | `target.elegant` |
-| Countdown | Make it within 17 s. | Classic | Speed | finish, `parts.speed` ≥ 35 (by 17 s) |  | `target.countdown` |
+| Countdown | Make it within 14 s. | Classic | Speed | finish, `parts.speed` ≥ 35 (by 14 s) |  | `target.countdown` |
 
 #### Operator (`equation`)
 

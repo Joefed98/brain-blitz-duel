@@ -16,7 +16,7 @@ import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { TAP_LOG_MAX } from "../src/lib/duel/tapLog";
 import { snapAgreedProblems } from "../src/lib/duel/snap.server";
-import { SNAP_LEVELS, SNAP_LEVEL_NAMES } from "../src/lib/duel/snapLevels";
+import { SNAP_PACE2_LEVELS, SNAP_LEVEL_NAMES } from "../src/lib/duel/snapLevels";
 import { SNAP_FASTEST_MS, replaySnap, snapMatches, snapRunEndMs, snapTimeLimitMs, snapWindow, type SnapPuzzleData } from "../src/lib/duel/snap";
 import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { KIT_LEVELS, snapKitLog } from "./snap-trio-kits";
@@ -45,7 +45,7 @@ pinSpeedPreAgreed(false);
 /* 2 to 4. snapRev 2 at every level. */
 const SEEDS = process.env["CHECKS_FULL"] === "1" ? 2_000 : 300;
 for (const level of SNAP_LEVEL_NAMES) {
-  const spec = SNAP_LEVELS[level];
+  const spec = SNAP_PACE2_LEVELS[level];
   const best: number[] = [];
   let spamBest = 0;
   let drumBest = 0;

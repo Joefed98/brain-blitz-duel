@@ -13,6 +13,7 @@
  * Shared by phone and server, pure.
  */
 import { roomFor } from "../longRound";
+import { levelPace2Live } from "../levelPace";
 import type { Level } from "@/lib/levels/levels";
 import { isCut, type BombAction, type BombSwitch, type WireColour } from "../bomb";
 import { parseBombClue, type BombClue } from "../bombClues";
@@ -58,6 +59,11 @@ export const BOMB_PLAY_LEVELS: Readonly<Record<Level, BombPlayLevel>> = {
   hard: { wires: 7, steps: 6, switchMoves: 2, wireTurns: 0, switchNeeds: 2, wireNeeds: 0, adjacent: false, between: true, clues: [5, 7], checks: false, timeLimitMs: 72_000, fullByS: 32 },
   expert: { wires: 7, steps: 6, switchMoves: 1, wireTurns: 1, switchNeeds: 1, wireNeeds: 1, adjacent: false, between: false, clues: [5, 7], checks: true, timeLimitMs: 64_000, fullByS: 32 },
 };
+
+/** The second lap of the level pace (paceRev 2, 2 Jan 2027): Easy is three steps on a shorter card, so a newcomer finishes. */
+export const BOMB_PACE2_LEVELS: Readonly<Record<Level, BombPlayLevel>> = { ...BOMB_PLAY_LEVELS, easy: { ...BOMB_PLAY_LEVELS.easy, steps: 3, clues: [2, 3] } };
+/** The levels dealt now. */
+export const bombPlayLevels = (): Readonly<Record<Level, BombPlayLevel>> => (levelPace2Live() ? BOMB_PACE2_LEVELS : BOMB_PLAY_LEVELS);
 
 /** Trial: long enough that trying orders blind runs out of clock (attention-play-check plays that out). */
 export const BOMB_RESTORE_MS = 3_000;
@@ -277,12 +283,12 @@ export function bombPlayText(clue: BombClue): string {
 }
 
 const secs = (ms: number) => `${ms / 1000} s`;
-const STEP_WORDS: Readonly<Record<number, string>> = { 4: "four", 6: "six" };
+const STEP_WORDS: Readonly<Record<number, string>> = { 3: "three", 4: "four", 6: "six" };
 
 /** The help at a level; `total` is the caller's (the shared texts fill their own mark in). */
 export function bombPlayHelp(level: Level, total: number, levelsLine: boolean) {
-  const row = BOMB_PLAY_LEVELS[level];
-  const l = BOMB_PLAY_LEVELS;
+  const l = bombPlayLevels();
+  const row = l[level];
   return {
     goal: `Defuse the bomb in ${STEP_WORDS[row.steps] ?? row.steps} steps.`,
     how: [
