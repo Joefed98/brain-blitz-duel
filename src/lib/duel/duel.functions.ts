@@ -1728,7 +1728,12 @@ export const pageDrawnFn = createServerFn({ method: "POST" })
           room.phase !== phase || room.phase_started_at !== first.phase_started_at) return;
       const next = withPageReceipt(room, phase, player.player_slot, seats, Date.now() - start);
       if (!next) return;
-      if (orThrow(await saveReadingReceipt(client, room, next), "page receipt")?.length) return;
+      if (orThrow(await saveReadingReceipt(client, room, next), "page receipt")?.length) {
+        // Record activity after committing the deadline. As with Continue,
+        // this is a no-op for casual rooms, the only ones stamped today.
+        await signOfLife(client, room.id, context.userId);
+        return;
+      }
     }
   });
 
