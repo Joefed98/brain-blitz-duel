@@ -17,7 +17,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { Page } from "playwright";
 
-import { dealtSignature, stampSignature } from "../src/lib/duel/dealSignature";
+import { dealtSignature, playStamps, stampSignature } from "../src/lib/duel/dealSignature";
 import { isRetired, PUZZLE_TYPES } from "../src/lib/duel/catalogue";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { INTRO_COUNTDOWN_MS, INTRO_MS, type PuzzleType } from "../src/lib/duel/types";
@@ -43,7 +43,7 @@ const ok = (cond: unknown, line: string) => {
 };
 const guideOf = (type: string) => JSON.parse(readFileSync(`public/guides/${type}.json`, "utf8")) as Guide;
 const all = Object.keys(GUIDES) as PuzzleType[];
-const current = all.filter((t) => GUIDES[t]![0] === dealtSignature(t));
+const current = all.filter((t) => playStamps(GUIDES[t]![0]) === playStamps(dealtSignature(t)));
 
 /* ------------------------------------------------------------------------------------------------- 1. the files themselves */
 

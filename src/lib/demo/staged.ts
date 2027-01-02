@@ -12,7 +12,7 @@
  * fractions of the play region (`w` × `h` CSS px, [data-game-region]); times are ms from the clip's start. Display only:
  * nothing here is read by a sim, a grader or a live round.
  */
-import { dealtSignature, stampSignature } from "@/lib/duel/dealSignature";
+import { dealtSignature, playStamps, stampSignature } from "@/lib/duel/dealSignature";
 import type { DemoVerdict, PuzzleDemoLog } from "@/lib/duel/puzzleDemo";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 
@@ -85,8 +85,6 @@ export function isStagedDemo(value: unknown): value is StagedDemoLog {
   const v = value as StagedDemoLog | null;
   return Boolean(v && v.staged === 1 && v.w > 0 && v.h > 0 && v.shell?.w > 0 && Array.isArray(v.clips) && v.clips.length > 0 && v.clips.every((c) => typeof c.caption === "string" && c.ms > 0 && Array.isArray(c.touches)));
 }
-
-const playStamps = (signature: string) => signature.split(" ").filter((s) => !s.startsWith("paceRev=")).join(" ");
 
 /**
  * A staged demo plays while its puzzle carries exactly the stamps this game deals today, on Normal: one rule for every

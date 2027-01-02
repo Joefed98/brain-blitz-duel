@@ -1,10 +1,10 @@
 /**
- * Which games have a guide today (types.ts). One recorded on older stamps than the game deals is never shown: the intro
+ * Which games have a guide today (types.ts). One recorded on older stamps than the game deals (its level pace aside) is never shown: the intro
  * falls back to its text and demo until `bun scripts/guides.ts <type>` has made it again.
  */
 import { checkOverride } from "@/lib/checkOverride";
 import { attentionInstructions } from "@/lib/duel/attentionInstructions";
-import { dealtSignature } from "@/lib/duel/dealSignature";
+import { dealtSignature, playStamps } from "@/lib/duel/dealSignature";
 import { PUZZLE_INSTRUCTIONS } from "@/lib/duel/instructions";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 import { CARD_LEVEL_TEXT } from "@/lib/levels/cardLevelText.data";
@@ -16,7 +16,7 @@ import { isGuide, type Guide } from "./types";
 /** A tool's own guides, not yet written to their files (scripts/guides.ts); never in a production build. */
 const given = (type: string): Guide | undefined => checkOverride<Record<string, Guide>>("__DUELZ_GUIDES__")?.[type];
 
-export const hasGuide = (type: string): boolean => given(type) !== undefined || GUIDES[type] !== undefined && GUIDES[type]![0] === dealtSignature(type);
+export const hasGuide = (type: string): boolean => given(type) !== undefined || GUIDES[type] !== undefined && playStamps(GUIDES[type]![0]) === playStamps(dealtSignature(type));
 
 /**
  * Not under automation (`navigator.webdriver`) unless a check's page sets `window.__DUELZ_GUIDES__`: the other checks

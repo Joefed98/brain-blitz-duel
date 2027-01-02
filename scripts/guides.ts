@@ -12,7 +12,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
-import { dealtSignature, stampSignature } from "../src/lib/duel/dealSignature";
+import { dealtSignature, playStamps, stampSignature } from "../src/lib/duel/dealSignature";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { GUIDES } from "../src/lib/guides/index.data";
 import { guideMs, partMs, type Guide } from "../src/lib/guides/types";
@@ -23,7 +23,7 @@ import type { GuideSpec } from "./guides/lib";
 const args = process.argv.slice(2);
 const every = readdirSync("scripts/guides/games").map((f) => f.replace(/\.ts$/, "")).sort();
 if (args.includes("--stale")) {
-  const old = Object.entries(GUIDES).filter(([type, [stamps]]) => stamps !== dealtSignature(type));
+  const old = Object.entries(GUIDES).filter(([type, [stamps]]) => playStamps(stamps) !== playStamps(dealtSignature(type)));
   console.log(old.length ? old.map(([type, [stamps]]) => `${type}: recorded on ${stamps}, deals ${dealtSignature(type)}`).join("\n") : "every guide is on its game's own stamps");
   process.exit(0);
 }
