@@ -6,7 +6,7 @@ import type { ComponentType } from "react";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { MatchLineState } from "./line";
-import type { LiveEnding, LivePerson } from "./people";
+import type { LiveEnding, LivePerson, LiveRanked } from "./people";
 import type { LiveSeat } from "./seat.browser";
 
 export interface LiveScreenProps {
@@ -23,6 +23,8 @@ export interface LiveScreenProps {
   final: boolean;
   /** Opens the game's help. */
   onHelp?: (() => void) | undefined;
+  /** A ranked match: a rival who never comes loses this game. */
+  ranked?: boolean | undefined;
 }
 /** The round's result, in the reveal's place. */
 export interface LiveResultProps {
@@ -39,6 +41,8 @@ export interface LiveResultProps {
   secondsLeft: number;
   next: string;
   onReplay(): void;
+  /** A ranked match's own facts; absent in every other room. */
+  ranked?: LiveRanked | undefined;
 }
 /** The match again, over everything until it is closed. */
 export interface LiveReplayProps {

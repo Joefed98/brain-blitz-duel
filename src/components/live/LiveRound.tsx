@@ -23,12 +23,13 @@ export interface LiveRoundProps {
   head: HTMLElement | null;
   final: boolean;
   onHelp?: () => void;
+  ranked?: boolean;
   /** A check gives its own seat and screens. */
   take?: (ask: SeatAsk) => Promise<LiveSeat | null>;
   screens?: typeof LIVE_SCREENS;
 }
 
-export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, people, head, final, onHelp, take = takeLiveSeat, screens = LIVE_SCREENS }: LiveRoundProps) {
+export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, people, head, final, onHelp, ranked, take = takeLiveSeat, screens = LIVE_SCREENS }: LiveRoundProps) {
   const [seat, setSeat] = useState<LiveSeat | null>(null);
   const [said, setSaid] = useState<{ state: MatchLineState; why: string }>({ state: "connecting", why: "" });
   const [Screen, setScreen] = useState<ComponentType<LiveScreenProps> | null>(null);
@@ -71,5 +72,5 @@ export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, peopl
       mine?.stop();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return seat && Screen ? <Screen seat={seat} state={said.state} why={said.why} puzzle={puzzle} mySlot={mySlot} people={people} head={head} final={final} onHelp={onHelp} /> : null;
+  return seat && Screen ? <Screen seat={seat} state={said.state} why={said.why} puzzle={puzzle} mySlot={mySlot} people={people} head={head} final={final} onHelp={onHelp} ranked={ranked} /> : null;
 }

@@ -78,10 +78,11 @@ export async function fieldManifest(
   // Cup match and an Arena duel score a draw by their own rules, so there a level match stays one.
   const { data: match, error } = await readMatchByRoom(client, room.id);
   if (error) throw new Error("live terms: the database did not answer", { cause: error });
+  // And in ranked every live game is played to a winner (docs/rated/live-ranked.md): level at time, the next point wins.
   const mustWin = ranked || !!roomKnockout(room) || (!!match && match.stage !== "swiss");
   return {
     kind: "field", game: stamp.id, rev: stamp.rev, seed: (puzzle as unknown as { seed: number }).seed, slots, ranked, dark: lookingOnDark(room, round, roundCount, ranked || tournament), t0: start,
-    setup: { level: puzzleLevel(puzzle), decider: liveDecider(round, roundCount, lead), ...(mustWin ? { mustWin } : {}), ...liveRulesOf(stamp) },
+    setup: { level: puzzleLevel(puzzle), decider: liveDecider(round, roundCount, lead) || (ranked && !!stamp.rules), ...(mustWin ? { mustWin } : {}), ...liveRulesOf(stamp) },
   };
 }
 

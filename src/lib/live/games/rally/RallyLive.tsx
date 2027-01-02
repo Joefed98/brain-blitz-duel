@@ -37,7 +37,7 @@ import "./rally-live.css";
 const KEY_STEP = 7;
 const EMPTY: CourtMoment = { mine: RALLY_LIVE_W / 2, theirs: RALLY_LIVE_W / 2, x: RALLY_LIVE_W / 2, y: RALLY_LIVE_H / 2, resting: true, rest: 1, gone: true, leaving: false, way: 0, returns: [0, 0], ball: 0, points: [0, 0], away: false };
 
-export default function RallyLive({ seat, state, mySlot, people, head, final, onHelp }: LiveScreenProps) {
+export default function RallyLive({ seat, state, mySlot, people, head, final, onHelp, ranked }: LiveScreenProps) {
   const phone = seat.phone as unknown as FieldPhone<RallyLiveState>;
   const { me, rival } = useMemo(() => {
     const mine = people.find((p) => p.slot === mySlot) ?? people[0]!;
@@ -139,7 +139,7 @@ export default function RallyLive({ seat, state, mySlot, people, head, final, on
                 </Ring>
               )}
               <h2>{hud.missed ? `${rival.name} didn’t connect` : hud.waitLeft === null ? `${rival.name} is connecting` : `${rival.name} has ${hud.waitLeft} ${hud.waitLeft === 1 ? "second" : "seconds"}`}</h2>
-              {hud.waitLeft === null ? null : <p>If they don’t make it, nobody scores this round.</p>}
+              {hud.waitLeft === null ? null : <p>{ranked ? "If they don’t make it, this game is yours." : "If they don’t make it, nobody scores this round."}</p>}
             </div>
             <div className="rll-seat" data-side="me">
               <h2>{hud.seated ? "You’re in" : "Connecting you"}</h2>

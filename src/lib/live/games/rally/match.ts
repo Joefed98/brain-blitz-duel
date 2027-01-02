@@ -53,8 +53,8 @@ const said = (n: number): string => WORDS[n] ?? String(n);
 const inSeconds = (n: number): string => `${said(n).toLowerCase()} ${n === 1 ? "second" : "seconds"}`;
 
 /** One line on how it was won, from the points themselves. */
-export function rallyWhy({ points, final: [mine, theirs], won, left, end }: Pick<RallyMatch, "points" | "final" | "won" | "left" | "end">, rival: string): string {
-  if (left === "them") return `${rival} was gone for ten seconds, so the game is yours.`;
+export function rallyWhy({ points, final: [mine, theirs], won, left, end }: Pick<RallyMatch, "points" | "final" | "won" | "left" | "end">, rival: string, ranked = false): string {
+  if (left === "them") return `${rival} was gone for ten seconds, so the game is yours.${ranked ? " It counts as normal." : ""}`;
   if (left === "me") return `You were gone for ten seconds, so the game goes to ${rival}.`;
   const full = RALLY_LIVE_TUNING.seconds * TICKS_PER_SECOND;
   if (won === null) return mine === 0 ? "No points when the time ran out." : `${said(mine)} each when the time ran out.`;

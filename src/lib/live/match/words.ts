@@ -5,7 +5,8 @@ import { liveFieldOf } from "../field/round";
 
 export interface LiveWords {
   goal: string;
-  how: { action: string; detail: string; helpOnly?: boolean; normalOnly?: boolean }[];
+  /** `ranked`: the line as a ranked match has it, where that differs. */
+  how: { action: string; detail: string; helpOnly?: boolean; normalOnly?: boolean; ranked?: string }[];
   score: string;
   /** The match's own length, seconds: the round's stored limit also holds the wait and the counts. */
   seconds: number;
@@ -18,7 +19,7 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
       { action: "Aim with the paddle:", detail: "where the ball meets it sets the angle, the edges the widest.", helpOnly: true },
       { action: "Swipe as you hit", detail: "to spin the return: it sets off the way you swiped, then curves back.", helpOnly: true },
       { action: "Every return", detail: "is faster than the last. Each point starts again at the first speed.", helpOnly: true },
-      { action: "After 60 seconds", detail: "whoever is ahead wins. Level is a draw, except in a last round that has to settle the room: then the next point wins.", helpOnly: true },
+      { action: "After 60 seconds", detail: "whoever is ahead wins. Level is a draw, except in a last round that has to settle the room: then the next point wins.", ranked: "whoever is ahead wins. Level, and the next point wins.", helpOnly: true },
       { action: "Gone for ten seconds", detail: "and the match goes to the other player.", helpOnly: true },
     ],
     score: "40 for each point. Whoever wins the match takes the higher score.",
@@ -31,4 +32,7 @@ export function liveKeyOf(puzzle: PuzzleData | null | undefined): string | null 
   const stamp = liveFieldOf(puzzle) ?? crowdFieldOf(puzzle);
   return stamp && `${stamp.id}@${stamp.rev}`;
 }
-export const liveWordsOf = (puzzle: PuzzleData | null | undefined): LiveWords | null => LIVE_WORDS[liveKeyOf(puzzle) ?? ""] ?? null;
+export function liveWordsOf(puzzle: PuzzleData | null | undefined, ranked = false): LiveWords | null {
+  const words = LIVE_WORDS[liveKeyOf(puzzle) ?? ""] ?? null;
+  return words && ranked ? { ...words, how: words.how.map((line) => (line.ranked ? { ...line, detail: line.ranked } : line)) } : words;
+}

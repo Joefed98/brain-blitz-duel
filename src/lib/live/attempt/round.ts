@@ -62,3 +62,9 @@ export function liveRoundDue(puzzle: PuzzleData, elapsed: number, { over, everyo
   if (elapsed >= nobody && elapsed < nobody + NOBODY_ASK_MS) return true;
   return elapsed >= puzzleDurationMs(puzzle) + LIVE_JOIN_MS + LIVE_ANSWER_MS;
 }
+
+/** Whether a stored result of a pair's match is that of the player who never came to it (a ranked one's: the other then wins at once). */
+export function liveNoShowIn(extra: unknown): boolean {
+  const live = (extra as { live?: { endTick?: unknown; left?: unknown; seat?: unknown } } | null | undefined)?.live;
+  return !!live && live.endTick === 0 && Array.isArray(live.left) && live.left.includes(live.seat);
+}

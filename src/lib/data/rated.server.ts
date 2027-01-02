@@ -485,6 +485,12 @@ export async function markMatchPlayerLeft(client: Db, matchId: string, userId: s
   return { data: null, error };
 }
 
+/** Takes back one mark of having left, the very one read: a Leave pressed since isn't touched. True when it went. */
+export async function clearMatchPlayerLeft(client: Db, matchId: string, userId: string, leftAt: string): Promise<Result<boolean>> {
+  const { data, error } = await client.from("mm_match_players").update({ left_at: null }).eq("match_id", matchId).eq("user_id", userId).eq("left_at", leftAt).is("gone_at", null).select("user_id");
+  return { data: (data ?? []).length === 1, error };
+}
+
 /** Players found gone for good from a 4- or 8-player match that carries on, once each. */
 export async function markMatchPlayersGone(client: Db, matchId: string, userIds: string[], at: string): Promise<Result<null>> {
   if (!userIds.length) return { data: null, error: null };

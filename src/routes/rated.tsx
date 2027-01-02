@@ -24,7 +24,7 @@ import { prefersReducedMotion } from "@/lib/motion";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
 import { foundLine, ratedSeat } from "@/lib/rated/momentSeat";
 import { noteRatedRoom } from "@/lib/rated/ratedRoom";
-import { ABORT_WAIT_LINE, abortLine, bestOfLabel, pickLabel, shownPicks } from "@/lib/rated/rules";
+import { ABORT_WAIT_LINE, abortLine, UNPLAYED_LINE, bestOfLabel, pickLabel, shownPicks } from "@/lib/rated/rules";
 import { shareResult } from "@/lib/share/shareResult";
 
 /**
@@ -368,7 +368,7 @@ function RatedScreen() {
         pose="ready"
         heading={1}
         title="Match cancelled"
-        body={abortLine(a.leaverNames, a.youLeft)}
+        body={a.unplayed ? UNPLAYED_LINE : abortLine(a.leaverNames, a.youLeft)}
         action={a.youLeft ? { label: "Back home", onClick: () => void navigate({ to: "/" }) } : { label: "Search now", onClick: () => again(a.pick, a.format) }}
         data-rated-screen="aborted"
         data-rated-abort={a.youLeft === "dropped" ? "you-dropped" : a.youLeft ? "you-left" : "they-left"}

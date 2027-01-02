@@ -11,6 +11,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { rallyLiveSounds } from "@/lib/fx/gameSounds";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { LiveFieldExtra } from "../../field/round";
+import { rankedNoGame, rankedNoShow } from "../../match/rankedWords";
 import type { LivePerson } from "../../match/people";
 import type { LiveReplayProps, LiveResultProps } from "../../match/screens";
 import { RallyLiveAction, type CourtMoment } from "./action";
@@ -36,7 +37,7 @@ function usePair(people: readonly LivePerson[], mySlot: number): [LivePerson, Li
   return [me, people.find((p) => p !== me) ?? me];
 }
 
-export function Result({ puzzle, mine, ending, people, mySlot, label, secondsLeft, next, onReplay }: LiveResultProps) {
+export function Result({ puzzle, mine, ending, people, mySlot, label, secondsLeft, next, onReplay, ranked }: LiveResultProps) {
   const match = useMatch(puzzle, mine);
   const [me, rival] = usePair(people, mySlot);
   const top = (
@@ -52,21 +53,37 @@ export function Result({ puzzle, mine, ending, people, mySlot, label, secondsLef
       {secondsLeft > 0 ? `${next} in ${secondsLeft} s` : next}
     </p>
   );
-  if (!match) {
+  // A ranked game somebody never came to is stored as the other's, with nothing played in it.
+  const noShow = ranked && match && match.end === 0 && match.won !== null ? rankedNoShow(match.won, rival.name, ranked) : null;
+  if (!match || noShow) {
+    const own = noShow ?? (ranked ? rankedNoGame(ending) : null);
     const [title, body, who] =
-      ending === "held" ? ["We’re checking this one", "Nobody scores this round for now. Your totals stay as they were.", [me, rival]]
+      own ? [own.title, own.body, own.faces === "none" ? [] : own.faces === "me" ? [me] : own.faces === "them" ? [rival] : [me, rival]]
+      : ending === "held" ? ["We’re checking this one", "Nobody scores this round for now. Your totals stay as they were.", [me, rival]]
       : ending === "never" ? [`${rival.name} didn’t connect`, "Nobody scores this round. Your totals stay as they were.", [rival]]
       : ending === "void" ? ["You both dropped out", "Nobody scores this round. Your totals stay as they were.", [me, rival]]
       : ["No result this time", "Nobody scores this round. Your totals stay as they were.", [me, rival]];
     return (
-      <div className="rll-page" data-rally-result={ending ?? "none"}>
+      <div className="rll-page" data-rally-result={noShow ? "no-show" : (ending ?? "none")}>
         {top}
         <div className="rll-none">
           <div>
             {(who as LivePerson[]).map((p) => (
-              <Disc key={p.slot} who={p} size={(who as LivePerson[]).length > 1 ? 84 : 104} ink="var(--jz-live-gone)" dim />
+              <Disc key={p.slot} who={p} size={(who as LivePerson[]).length > 1 ? 84 : 104} ink={own?.lit ? (p === me ? "var(--jz-live-you)" : "var(--jz-live-them)") : "var(--jz-live-gone)"} dim={!own?.lit} />
             ))}
+            {own?.faces === "none" ? (
+              <span className="rll-nobody">
+                <Icon name="offline" size={24} />
+              </span>
+            ) : null}
           </div>
+          {noShow && ranked ? (
+            <p className="rll-big" aria-label={`${ranked.games[0]} to ${ranked.games[1]}`}>
+              {ranked.games[0]}
+              <i>–</i>
+              {ranked.games[1]}
+            </p>
+          ) : null}
           <h1 className="rll-title">{title as string}</h1>
           <p className="rll-why">{body as string}</p>
         </div>
@@ -79,7 +96,7 @@ export function Result({ puzzle, mine, ending, people, mySlot, label, secondsLef
     <div className="rll-page" data-rally-result="played" data-won={won === null ? "draw" : won ? "yes" : "no"}>
       {top}
       <FitName text={won === null ? "A draw" : won ? "You win" : `${rival.name} wins`} className="rll-title" />
-      <p className="rll-why">{rallyWhy(match, rival.name)}</p>
+      <p className="rll-why">{rallyWhy(match, rival.name, !!ranked)}</p>
       <div className="rll-final">
         <div data-lost={won === false ? "" : undefined}>
           <Disc who={me} size={68} ink={won ? "var(--jz-gold)" : "var(--jz-live-you)"} />
@@ -106,7 +123,7 @@ export function Result({ puzzle, mine, ending, people, mySlot, label, secondsLef
         </p>
       </div>
       <div className="rll-panel">
-        <h3>Points this round</h3>
+        <h3>{ranked ? "Points this game" : "Points this round"}</h3>
         <div className="rll-points">
           <b data-round-points="me">{scores[0]}</b>
           <span>{final[0] * 40 === scores[0] ? "40 for each point" : "The winner takes the higher score"}</span>

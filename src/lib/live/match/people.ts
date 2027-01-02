@@ -8,5 +8,13 @@ export interface LivePerson {
   player: CardPlayer;
 }
 
+/** What a live game's screens say differently in a ranked match (docs/rated/live-ranked.md). */
+export interface LiveRanked {
+  /** Games won so far, this one included once it is scored: this player's and the rival's. */
+  games: readonly [number, number];
+  /** The match is over with this game. */
+  over: boolean;
+}
+
 /** How this phone's line to a match ended. `never`: it was over before it began. `none`: there was no match here for it. */
 export type LiveEnding = "stored" | "void" | "never" | "held" | "none";
