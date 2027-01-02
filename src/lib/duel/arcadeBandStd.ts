@@ -22,7 +22,12 @@ import { HOVER_REV_STANDARD, HOVER_STD_CENTRE, HOVER_STD_CHAINS, HOVER_STD_CORE,
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { INK_REV_STD, inkStdSpecFor } from "@/lib/arcade/inkBridge";
 import {
+  MATCHUP_REV_LEVELS,
   MATCHUP_REV_REFILL,
+  MATCHUP_V17_CORE_MAX,
+  MATCHUP_V17_GOALS_MAX,
+  MATCHUP_V17_REFILL_MAX,
+  MATCHUP_V17_TREASURE_MAX,
   MATCHUP_REV_SIX,
   MATCHUP_V12_BIG_MAX,
   MATCHUP_V12_CORE_MAX,
@@ -76,6 +81,13 @@ const MATCHUP_V16_BAND_PARTS: readonly BandStdPart[] = [
   { label: "Treasure", max: MATCHUP_V16_TREASURE_MAX, find: /^chests?\b/i },
   { label: "Colour goals", max: MATCHUP_V16_GOALS_MAX, find: /^goals?\b/i },
   { label: "Refills", max: MATCHUP_V16_REFILL_MAX, find: /^refills?\b/i },
+];
+/** Gemstone's parts on matchupRev 17 (the difficulty pass). */
+const MATCHUP_V17_BAND_PARTS: readonly BandStdPart[] = [
+  { label: "Gems cleared", max: MATCHUP_V17_CORE_MAX },
+  { label: "Treasure", max: MATCHUP_V17_TREASURE_MAX, find: /^chests?\b/i },
+  { label: "Colour goals", max: MATCHUP_V17_GOALS_MAX, find: /^goals?\b/i },
+  { label: "Refills", max: MATCHUP_V17_REFILL_MAX, find: /^refills?\b/i },
 ];
 
 const BRK_V11_PARTS: readonly BandStdPart[] = [
@@ -170,7 +182,7 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   matchup: {
     field: "matchupRev",
-    parts: (rev) => (rev >= MATCHUP_REV_REFILL ? MATCHUP_V16_BAND_PARTS : at(MATCHUP_REV_SIX, [
+    parts: (rev) => (rev >= MATCHUP_REV_LEVELS ? MATCHUP_V17_BAND_PARTS : rev >= MATCHUP_REV_REFILL ? MATCHUP_V16_BAND_PARTS : at(MATCHUP_REV_SIX, [
       { label: "Gems cleared", max: MATCHUP_V12_CORE_MAX },
       { label: "Treasure", max: MATCHUP_V12_TREASURE_MAX, find: /^treasures?\b/i },
       { label: "Colour goals", max: MATCHUP_V12_GOALS_MAX, find: /^goals?\b/i },

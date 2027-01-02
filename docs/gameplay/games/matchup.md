@@ -71,17 +71,19 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Agreed** | Easy | 5 | 3 | 5 cells | Hint after 3 seconds. |
 | **Agreed** | Normal | 6 | 3 | 10 cells | Hint after 5 seconds. |
 | **Agreed** | Hard | 7 | 2 | 18 cells | No hints. Stones on the board and in queues. |
-| **Agreed** | Expert | 8 | 2 | 18 cells | No hints. More stones. |
+| **Trial** | Expert | 8 | 2 | 14 cells (18 before 2 January 2027) | No hints. More stones. |
 
 ## Scoring
 
 | Status | Component | Maximum | What counts |
 |---|---|---:|---|
-| **Agreed** | Colour objectives | 65 | Meet the displayed colour targets. |
-| **Agreed** | Treasure chests | 65 | Bring chests to the bottom row. |
-| **Agreed** | Gems cleared | 40 | Count cleared gems, including those cleared by specials. |
-| **Agreed** | Visible refill cascades | 30 | Count incoming gems visible before the swap that fall in and form a natural match during that swap’s cascade. A blast alone does not qualify. |
+| **Trial** | Colour objectives | 60 | Meet the displayed colour targets. |
+| **Trial** | Treasure chests | 50 | Bring chests to the bottom row. |
+| **Trial** | Gems cleared | 50 | Count cleared gems, including those cleared by specials. |
+| **Trial** | Visible refill cascades | 40 | Count incoming gems visible before the swap that fall in and form a natural match during that swap’s cascade. A blast alone does not qualify. |
 | **Agreed** | **Total** | **200** | Meet all four recalibrated targets. |
+
+**Trial** · These are `matchupRev 17`'s maximums (2 January 2027, the difficulty pass). `matchupRev 16` kept the agreed 65, 65, 40 and 30.
 
 ## At time or failure
 
@@ -89,7 +91,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Trial** · **Tuning** — Full marks on Easy, Normal, Hard and Expert take 5, 5, 4 and 4 colour goals, two chests on every level, 260, 240, 200 and 180 cleared gems, and 32, 24, 12 and 8 refill gems. Check the impact of Jackpot + Bomb when Stage 2 is built and test deliberate queue reading against rapid swaps on identical deals. Verify that every level has a human-feasible route to 200 without Overcharge and that the preview remains readable on small phones.
+**Trial** · **Tuning** — Full marks on Easy, Normal, Hard and Expert take 5, 5, 4 and 4 colour goals, two chests on every level, 280, 220, 185 and 165 cleared gems, and 38, 20, 10 and 8 refill gems (`matchupRev 17`; 260, 240, 200 and 180, and 32, 24, 12 and 8 on `matchupRev 16`). Check the impact of Jackpot + Bomb when Stage 2 is built and test deliberate queue reading against rapid swaps on identical deals. Verify that every level has a human-feasible route to 200 without Overcharge and that the preview remains readable on small phones.
 
 **Agreed** · Settle unlisted special pairs, the number of diagonals for two Stars, effect origins, overlapping clears, handling of stones caught in explosions and simultaneous shapes. Test how to count each eligible gem once. Define the last legal swap and how its cascade finishes at expiry. Issue a new gameplay stamp and preserve historical scoring and replays.
 

@@ -19,7 +19,7 @@ import { FLIP_REV_RACE, FLIP_V19_BAND_CURVE, FR_STD_SPEC } from "./flipRace";
 import { INK_REV_PLUCK, INK_REV_STRICT, INK_V22_BAND_CURVE } from "./inkBridge";
 import { INK_V21_STD } from "./inkAnchors";
 import { INK_V22_STD } from "./inkPluck";
-import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
+import { MATCHUP_REV_LEVELS, MATCHUP_REV_STRICT, MATCHUP_V17_BAND_CURVE } from "./matchup";
 import { BUB_REV_ROOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V16_STD_SPEC } from "./bubble";
 import { WAV_REV_STRICT } from "./wavefront";
 import { FLEET20_STD, WAV_REV_DEALT, WAV_V20_BAND_CURVE } from "./wavefrontFleet";
@@ -167,7 +167,8 @@ export const LIVE_BANDS = {
   // matchupRev 14 (D6, 23 Nov 2026): Normal's parts full within the realistic elite's reach; its core line.
   // matchupRev 15 (Overcharge, 29 Nov 2026): matchupRev 14's play and lines, with one seeded 8 s window where gems count twice.
   // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026): Normal's gems line (0 → 40); goals, chests and refills on top.
-  matchup: { field: "matchupRev", rev: MATCHUP_REV_REFILL, curve: MATCHUP_V16_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
+  // matchupRev 17 (the difficulty pass, 2 Jan 2027): the same four parts, gems 0 → 50.
+  matchup: { field: "matchupRev", rev: MATCHUP_REV_LEVELS, curve: MATCHUP_V17_BAND_CURVE, strictRev: MATCHUP_REV_STRICT },
   // bubbleRev 11 (the arcade scoring standard): the core's straight line; the spec lists every part.
   // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play and lines, one seeded 8 s window of double bubbles.
   // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026): the share of the reef's own bubbles (0 → 120); chests and shots on top.

@@ -63,7 +63,7 @@ import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
 import { SNAKE_REV_RUSH } from "@/lib/arcade/meteorRush";
 import { strategySeed, visualDeals } from "./strategyDeals.server";
 import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD, bubV16LevelName } from "@/lib/arcade/bubble";
-import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_LEVELS, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { MAHJONG_BRIDGE_RULES, mahjongBridgeLevel, MAHJONG_REV_BRIDGES, MAHJONG_REV_TWO, mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
@@ -73,6 +73,7 @@ import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, TILT_REV_PLATES, isTiltLev
 import { TILT_DEAL_PLATES } from "./tiltDealPlates.server";
 import { TILT_DEAL_LEAN } from "./tiltDealLean.server";
 import { MATCHUP_DEAL_V16 } from "./matchupDealV16.server";
+import { MATCHUP_DEAL_V17 } from "./matchupDealV17.server";
 import { BUBBLE_DEAL_V16 } from "./bubbleDealV16.server";
 import { TILT_DEAL_V12 } from "./tiltDealV12.server";
 import { TILT_DEAL_V13 } from "./tiltDealV13.server";
@@ -529,7 +530,10 @@ export function generateMatchup(level?: Level): MatchupPuzzleData {
   if (dealPinned("matchupPreRefill")) return { type: "matchup", seed: arcadeSeed(), matchupRev: MATCHUP_REV_OVERCHARGE };
   // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026; docs/gameplay/games/matchup.md): every level deals from its own
   // proved seeds (scripts/gemstone-queue-deal.ts).
-  return { type: "matchup", seed: bankedSeed(MATCHUP_DEAL_V16[isLevel ? level : "normal"], arcadeSeed()), matchupRev: MATCHUP_REV_REFILL };
+  if (dealPinned("arcadePreDifficulty")) return { type: "matchup", seed: bankedSeed(MATCHUP_DEAL_V16[isLevel ? level : "normal"], arcadeSeed()), matchupRev: MATCHUP_REV_REFILL };
+  // matchupRev 17 (the difficulty pass, 2 Jan 2027; docs/arcade-standard/matchup.md "matchupRev 17"): the same game on levels
+  // of its own, every level from its own proved seeds.
+  return { type: "matchup", seed: bankedSeed(MATCHUP_DEAL_V17[isLevel ? level : "normal"], arcadeSeed()), matchupRev: MATCHUP_REV_LEVELS };
 }
 
 /** Checks written for Gemstone matchupRev 12: deal it as rooms did before two-hit ice (returns the previous setting). */

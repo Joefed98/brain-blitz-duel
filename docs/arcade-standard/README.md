@@ -68,7 +68,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Breaker | `breaker` | `brkRev` 11, live 17 | A | [breaker.md](breaker.md) |
 | Tilt | `tilt` | `tiltRev` 15 (pressure plates, 22 Dec 2026; 10 to 14 before) | A | [tilt.md](tilt.md) |
 | Fission | `burst` | `burstRev` 19 (2 Jan 2027, the signed sizes, the aiming marks and levels that step up; older rounds replay) | A | [burst.md](burst.md) |
-| Gemstone | `matchup` | `matchupRev` 16 (planned refills, 22 Dec 2026; 12 to 15 before) | A | [matchup.md](matchup.md) |
+| Gemstone | `matchup` | `matchupRev` 17 (levels that step up, 2 Jan 2027; 16, planned refills, before) | A | [matchup.md](matchup.md) |
 | Meteor | `snake` | `snakeRev` 19 (the rush, 31 Dec 2026; 12 to 18 before) | A | [snake.md](snake.md) |
 | Hover | `hover` | `hoverRev` 10, live 17 | A | [hover.md](hover.md) |
 | High Rise | `skyline` | `skylineRev` 15 | B | [skyline.md](skyline.md) |
@@ -162,6 +162,7 @@ identical seeded run. Per-game detail, rules and assumptions are in this folder 
 | Gemstone | `matchupRev` 11 | 110, gems cleared, full at 375 | treasure 40 (10 × 4), goals 30, ice 10, big lines 10 | 200 |
 | Gemstone (Nov 2026) | `matchupRev` 12 | 108, gems cleared, full at 360 | treasure 36 (6 × 6), goals 36 (6 × 6), ice 10, big lines 10 | 200 |
 | Gemstone (22 Dec 2026) | `matchupRev` 16 | 40, gems cleared, full at 240 | colour goals 65 (5 goals), treasure 65 (2 chests), refills 30 (24 gems) | 200 |
+| Gemstone (2 Jan 2027) | `matchupRev` 17 | 50, gems cleared, full at 220 | colour goals 60 (5 goals), treasure 50 (2 chests), refills 40 (20 gems) | 200 |
 | Meteor | `snakeRev` 12 | 120, stars eaten (a gold star counts 2), full at 28 (snakeRev 11: 27 stars) | gold stars 40, combos 20, lane rides 10, warp stars 10 | 200 |
 | Hover | `hoverRev` 10 | 120, barriers passed (42) | star chains 30, gold stars 20, tight gates 20, centre line 10 | 200 |
 

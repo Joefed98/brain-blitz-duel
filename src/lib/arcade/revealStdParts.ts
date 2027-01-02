@@ -36,6 +36,11 @@ import {
   matchupSixParts,
   matchupV16Parts,
   matchupV16RulesOf,
+  MATCHUP_V17_CORE_MAX,
+  MATCHUP_V17_GOALS_MAX,
+  MATCHUP_V17_MARK,
+  MATCHUP_V17_REFILL_MAX,
+  MATCHUP_V17_TREASURE_MAX,
   MATCHUP_V12_BIG_MAX,
   MATCHUP_V12_CORE_MAX,
   MATCHUP_V12_GOALS_MAX,
@@ -162,16 +167,28 @@ const MATCHUP_V16_SPEC: StdSpec = {
     { key: "refills", label: "Refills", max: MATCHUP_V16_REFILL_MAX },
   ],
 };
+/** matchupRev 17 (2 Jan 2027): the same four parts, chests a smaller share. */
+const MATCHUP_V17_SPEC: StdSpec = {
+  field: "matchupRev",
+  rev: 17,
+  parts: [
+    { key: "core", label: "Gems cleared", max: MATCHUP_V17_CORE_MAX },
+    { key: "treasure", label: "Treasure", max: MATCHUP_V17_TREASURE_MAX },
+    { key: "goals", label: "Colour goals", max: MATCHUP_V17_GOALS_MAX },
+    { key: "refills", label: "Refills", max: MATCHUP_V17_REFILL_MAX },
+  ],
+};
 
 function matchupParts(s: MatchupState): StdPart[] | null {
   if (s.queue16) {
     const p = matchupV16Parts(s);
     const { full } = matchupV16RulesOf(s);
+    const spec = s.queue16 === MATCHUP_V17_MARK ? MATCHUP_V17_SPEC : MATCHUP_V16_SPEC;
     return [
-      stdPart(MATCHUP_V16_SPEC, "core", p.core, of(s.gemsCleared ?? 0, full.gems, "gems")),
-      stdPart(MATCHUP_V16_SPEC, "treasure", p.treasure, `${of(s.treasures ?? 0, full.treasure, "chests")} brought down`),
-      stdPart(MATCHUP_V16_SPEC, "goals", p.goals, of(matchupGoalsMet(s), full.goals, "colours done")),
-      stdPart(MATCHUP_V16_SPEC, "refills", p.refills ?? 0, `${of(s.refills ?? 0, full.refills, "preview gems")} matched as they fell`),
+      stdPart(spec, "core", p.core, of(s.gemsCleared ?? 0, full.gems, "gems")),
+      stdPart(spec, "treasure", p.treasure, `${of(s.treasures ?? 0, full.treasure, "chests")} brought down`),
+      stdPart(spec, "goals", p.goals, of(matchupGoalsMet(s), full.goals, "colours done")),
+      stdPart(spec, "refills", p.refills ?? 0, `${of(s.refills ?? 0, full.refills, "preview gems")} matched as they fell`),
     ];
   }
   if (!s.six) return null;

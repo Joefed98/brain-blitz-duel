@@ -57,7 +57,7 @@ const { puzzleLevel, MAX_ROUND_CLOCK_MS } = await import("../src/lib/levels/leve
 const { puzzleTimeLimitMs } = await import("../src/lib/duel/registry");
 const { drawMatchupArt } = await import("../src/lib/arcade/matchup.renderer");
 
-const { matchupGameFor, matchupIce2Parts, matchupGoalsMet, matchupShowHint, matchupHintTicksOf, MATCHUP_REV_ICE2, MATCHUP_REV_SIX, MATCHUP_V13_LEVELS, MATCHUP_V16_LEVELS, MATCHUP_KIND7, MATCHUP_INPUT_SWAP } = M;
+const { matchupGameFor, matchupIce2Parts, matchupGoalsMet, matchupShowHint, matchupHintTicksOf, MATCHUP_REV_ICE2, MATCHUP_REV_SIX, MATCHUP_V13_LEVELS, MATCHUP_V17_LEVELS, MATCHUP_KIND7, MATCHUP_INPUT_SWAP } = M;
 type MatchupState = import("../src/lib/arcade/matchup").MatchupState;
 
 let checks = 0;
@@ -184,7 +184,7 @@ section("Levels: settings, colours, goals, ice, hints, clocks, rated and the Dai
     const reg = entry.levels[level]!.settings as { colours: number; goals: number[]; ice: number; hintS: number };
     // Changed with Joe's approval, 27 Nov 2026 (D6): gameLevels.ts mirrors matchupRev 14's level table.
     // Changed 22 Dec 2026 (routine consequence of matchupRev 16): its table, with the previews and stones.
-    const sim = MATCHUP_V16_LEVELS[level];
+    const sim = MATCHUP_V17_LEVELS[level];
     ok(reg.colours === sim.colours && JSON.stringify(reg.goals) === JSON.stringify(sim.ladder) && reg.ice === sim.ice && reg.hintS === sim.hintS, `${level}: gameLevels.ts mirrors the sim's settings`);
   }
   const want = { easy: [5, 5, 5, 3], normal: [6, 6, 10, 5], hard: [6, 6, 14, 8], expert: [7, 7, 18, 0] } as const;

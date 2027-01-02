@@ -149,11 +149,11 @@ import { BUB_V8_CHESTS, BUB_V16_LEVELS } from "@/lib/arcade/bubble";
 import {
   MATCHUP_V3_PAR_RAW,
   MATCHUP_V9_FEATURE_MAX,
-  MATCHUP_V16_CORE_MAX,
-  MATCHUP_V16_GOALS_MAX,
-  MATCHUP_V16_LEVELS,
-  MATCHUP_V16_REFILL_MAX,
-  MATCHUP_V16_TREASURE_MAX,
+  MATCHUP_V17_CORE_MAX,
+  MATCHUP_V17_GOALS_MAX,
+  MATCHUP_V17_LEVELS,
+  MATCHUP_V17_REFILL_MAX,
+  MATCHUP_V17_TREASURE_MAX,
   MATCHUP_V12_TREASURES,
 } from "@/lib/arcade/matchup";
 import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_LAND_MIN } from "@/lib/arcade/ballTrack";
@@ -1320,14 +1320,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Specials", detail: "come only from the shape your own swap makes, never from a cascade. They go off when you swap them or match them, and set each other off.", helpOnly: true },
         { action: "Drag one gem onto its neighbour", detail: "to swap them. Your next swap waits until the board has settled.", helpOnly: true },
         { action: "Ninety seconds", detail: "on the same board for everyone; new gems drop from the same fixed queues. A swap made before time runs out keeps its whole cascade, and a full 200 ends the run.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has five colours, 3 preview gems a column, 5 frozen cells and a hint after 3 s; Normal six colours, 3 previews, 10 frozen cells and a hint after 5 s; Hard seven colours (the cyan heart is the seventh), 2 previews, 18 frozen cells, stones and no hint; Expert eight colours (a white pearl too), 2 previews, 18 frozen cells, more stones and no hint.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy has five colours, 3 preview gems a column, 5 frozen cells and a hint after 3 s; Normal six colours, 3 previews, 10 frozen cells and a hint after 5 s; Hard seven colours (the cyan heart is the seventh), 2 previews, 18 frozen cells, stones and no hint; Expert eight colours (a white pearl too), 2 previews, 14 frozen cells, more stones and no hint.`, helpOnly: true },
       ],
-      // matchupRev 16: Normal's figures (MATCHUP_V16_LEVELS.normal.full), each part a straight line, rounded once.
+      // matchupRev 17: Normal's figures (MATCHUP_V17_LEVELS.normal.full), each part a straight line, rounded once.
       score: scoreList([
-        { label: "Gems", how: `every gem cleared counts the same, all of it at ${MATCHUP_V16_LEVELS.easy.full.gems} gems on Easy, ${MATCHUP_V16_LEVELS.normal.full.gems} Normal, ${MATCHUP_V16_LEVELS.hard.full.gems} Hard, ${MATCHUP_V16_LEVELS.expert.full.gems} Expert`, max: MATCHUP_V16_CORE_MAX },
-        { label: "Goals", how: `an equal share for each colour goal met, all of it at ${MATCHUP_V16_LEVELS.normal.full.goals} goals, or ${MATCHUP_V16_LEVELS.hard.full.goals} on Hard and Expert`, max: MATCHUP_V16_GOALS_MAX },
-        { label: "Treasure", how: `an equal share for each chest brought down, all of it at ${MATCHUP_V16_LEVELS.normal.full.treasure} chests`, max: MATCHUP_V16_TREASURE_MAX },
-        { label: "Refills", how: `every preview gem that falls in and makes a line, all of it at ${MATCHUP_V16_LEVELS.easy.full.refills} gems on Easy, ${MATCHUP_V16_LEVELS.normal.full.refills} Normal, ${MATCHUP_V16_LEVELS.hard.full.refills} Hard, ${MATCHUP_V16_LEVELS.expert.full.refills} Expert`, max: MATCHUP_V16_REFILL_MAX },
+        { label: "Gems", how: `every gem cleared counts the same, all of it at ${MATCHUP_V17_LEVELS.easy.full.gems} gems on Easy, ${MATCHUP_V17_LEVELS.normal.full.gems} Normal, ${MATCHUP_V17_LEVELS.hard.full.gems} Hard, ${MATCHUP_V17_LEVELS.expert.full.gems} Expert`, max: MATCHUP_V17_CORE_MAX },
+        { label: "Goals", how: `an equal share for each colour goal met, all of it at ${MATCHUP_V17_LEVELS.normal.full.goals} goals, or ${MATCHUP_V17_LEVELS.hard.full.goals} on Hard and Expert`, max: MATCHUP_V17_GOALS_MAX },
+        { label: "Treasure", how: `an equal share for each chest brought down, all of it at ${MATCHUP_V17_LEVELS.normal.full.treasure} chests`, max: MATCHUP_V17_TREASURE_MAX },
+        { label: "Refills", how: `every preview gem that falls in and makes a line, all of it at ${MATCHUP_V17_LEVELS.easy.full.refills} gems on Easy, ${MATCHUP_V17_LEVELS.normal.full.refills} Normal, ${MATCHUP_V17_LEVELS.hard.full.refills} Hard, ${MATCHUP_V17_LEVELS.expert.full.refills} Expert`, max: MATCHUP_V17_REFILL_MAX },
       ], { total: 200 }),
     },
     // snakeRev 19 (31 Dec 2026, the rush; docs/arcade-standard/snake.md "snakeRev 19").
