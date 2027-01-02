@@ -5,7 +5,7 @@
  * For now every player is Captain Joulz in their own colour: the signed model (../captain3d.ts) with his cape, collar and plates
  * in the player's colour. Everybody shares the one model file; the cape is each one's own. Display only.
  */
-import { Color, type Group, type Mesh, type MeshStandardMaterial } from "three";
+import { Color, SkinnedMesh, type BufferGeometry, type Group, type Mesh, type MeshStandardMaterial } from "three";
 import type { PartyPoseName } from "@/lib/party/cast";
 import { captain3D } from "../captain3d";
 import { CAPTAIN_3D_URL, CAPTAIN_POSES } from "../captain3d.data";
@@ -25,7 +25,7 @@ export interface PartyCast3D {
   figure(
     seat: number,
     ink: string,
-    o: { lite: boolean; shadow: boolean; vivid?: boolean },
+    o: { lite: boolean; shadow: boolean; vivid?: boolean; compact?: boolean },
   ): PartyFigure;
 }
 
@@ -72,16 +72,55 @@ const WORN: Readonly<Record<string, number>> = {
   cloth: 0.16,
 };
 
+/** Software GL only. At crowd size tiny bevels cost more than the rest of the
+ * suit. Collapse their triangles once per geometry, retaining the original
+ * skin weights and keeping each joint separate. Never edit the loaded prop. */
+const distant = new WeakMap<BufferGeometry, BufferGeometry>();
+function distantMesh(source: BufferGeometry): BufferGeometry {
+  const cached = distant.get(source);
+  if (cached) return cached;
+  const pos = source.getAttribute("position");
+  const bone = source.getAttribute("skinIndex");
+  const index = source.index;
+  if (!index || !bone || pos.count < 100) return source;
+  if (!source.boundingBox) source.computeBoundingBox();
+  const upper = source.boundingBox!.max.y - 0.42;
+  const representative = new Map<string, number>();
+  const to = new Uint32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    // Preserve the helmet and its seams under the visor.
+    if (pos.getY(i) >= upper) {
+      to[i] = i;
+      continue;
+    }
+    const key = [bone.getX(i), Math.round(pos.getX(i) * 36), Math.round(pos.getY(i) * 36), Math.round(pos.getZ(i) * 36)].join("/");
+    const v = representative.get(key) ?? i;
+    representative.set(key, v);
+    to[i] = v;
+  }
+  const triangles: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const a = to[index.getX(i)]!, b = to[index.getX(i + 1)]!, c = to[index.getX(i + 2)]!;
+    if (a !== b && b !== c && c !== a) triangles.push(a, b, c);
+  }
+  const mesh = source.clone().setIndex(triangles);
+  distant.set(source, mesh);
+  return mesh;
+}
+
 let props: PropSet | null = null;
 export const PARTY_CAST_3D: PartyCast3D = {
   async load() {
     props ??= await loadProps(CAPTAIN_3D_URL);
   },
-  figure(seat, ink, { lite, shadow, vivid }) {
+  figure(seat, ink, { lite, shadow, vivid, compact }) {
     const him = captain3D(props!, { lite, shadow, glow: 1.1, air: 0 });
     const colour = new Color(ink);
     const done = new Set<unknown>();
     him.root.traverse((o) => {
+      if (compact && o instanceof SkinnedMesh && !["visor", "bolt", "light"].includes(o.name)) {
+        o.geometry = distantMesh(o.geometry);
+      }
       const share =
         WORN[o.name.replace(/_[LR]$|^glove_.*$/, (m) => (m.startsWith("glove") ? "glove" : ""))] ??
         WORN[o.name.startsWith("glove") ? "glove" : ""];

@@ -113,6 +113,7 @@ export interface PartyScene<S extends PartyState = PartyState> {
   frameCast?: boolean;
   /** Only scenes without live material changes can swap all their surfaces. */
   staticSurfaces?: boolean;
+  compactCast?: boolean;
   /** The exposure, for a field of pale things (1 as it is). A sunlit field also has no dark plate under the players, only their ring. */
   bright?: number;
   /** The air: what is behind everything, and where it closes in. */
@@ -278,6 +279,7 @@ export class PartyStage<S extends PartyState> {
       lite: this.lite || this.players.length > 8,
       shadow: !this.lite,
       vivid: this.scene.frameCast,
+      compact: this.lite && this.scene.compactCast,
     });
     const plate = new Group();
     const [sides, turn] = SIDES[p.mark];
