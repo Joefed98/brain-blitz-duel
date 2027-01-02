@@ -63,6 +63,9 @@ import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
 import { soundCue } from "@/lib/fx/soundCues";
 import { noteGameMet } from "@/lib/games/met";
+import { GuideArrow, GuideView } from "@/components/guide/GuideView";
+import { useGuideLoad, useGuideRun } from "@/components/guide/useGuide";
+import { guideFits, guidesShown } from "@/lib/guides";
 
 /* Game code arrives with the game (speed fix 1, Nov 2026): these build a deal or load a game's art while the intro
    is up, fetching that game's sim or art chunk on first use, never with the room screen. */
@@ -195,6 +198,11 @@ export function RoundIntro({
   const savedStagedDemo = useStagedDemo(type);
   const stagedDemo = atLevel || countsDown ? null : savedStagedDemo;
   const reducedMotion = useReducedMotion();
+  // The step by step guide (Joe, 2 Jan 2027; docs/intro-guides/README.md), where the game has one on today's stamps: it takes
+  // the place of the intro's text and demo. In a room everybody is on the same step, read from the intro's own clock.
+  const guideLoad = useGuideLoad(type, guidesShown() && !live && !countsDown && guideFits(type, puzzle));
+  const guide = typeof guideLoad === "string" ? null : guideLoad;
+  const guideRun = useGuideRun(guide, !practice && autoStart ? elapsed : null, reducedMotion);
   // Vertigo on a phone (Joe, 22 Dec 2026): tilt or drag, asked once under the demo, and "straight" set by the Ready tap.
   const steer = useVertigoIntro(type === "vertigo", startedAt);
   const loadedDef = useGameDef(type);
@@ -403,6 +411,16 @@ export function RoundIntro({
     return () => ro.disconnect();
   }, [compact, atCount, type]);
 
+  const timeLine = (
+    // The time limit as a chip on the score line (lane B, PR 2): one line where there were two. The class stays
+    // (demo-intro-check judges its box); a screen reader still hears the sentence.
+    <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
+      <Icon name="timer" size={18} />
+      <span className="sr-only">You have {seconds} seconds</span>
+      <span aria-hidden="true">{seconds} s</span>
+    </p>
+  );
+
   return (
     // The intro's accent (31 Oct 2026): a puzzle's category colour, an arcade game's group colour (arcadeGroups.ts),
     // as its tile border and the room settings chip; gold stays for Ready.
@@ -476,18 +494,25 @@ export function RoundIntro({
               ref={contentRef}
               className="round-intro-content flex min-h-0 flex-1 flex-col items-center justify-start gap-2 overflow-hidden py-1"
             >
+              {guideLoad !== "none" ? (
+                <GuideView
+                  key={type}
+                  guide={guide}
+                  run={guideRun}
+                  calm={reducedMotion}
+                  aside={timeLine}
+                  foot={
+                    <>
+                      <DesktopKeys type={type} />
+                      {steer.asking ? <VertigoSteerChoice /> : null}
+                    </>
+                  }
+                />
+              ) : (
               <PuzzleInstructions
                 short
                 afterHow={<DesktopKeys type={type} />}
-                timeLine={
-                  // The time limit as a chip on the score line (lane B, PR 2): one line where there were two. The class stays
-                  // (demo-intro-check judges its box); a screen reader still hears the sentence.
-                  <p className="round-intro-time shrink-0 text-xs text-muted-foreground">
-                    <Icon name="timer" size={18} />
-                    <span className="sr-only">You have {seconds} seconds</span>
-                    <span aria-hidden="true">{seconds} s</span>
-                  </p>
-                }
+                timeLine={timeLine}
                 type={type}
                 level={puzzleLevel(puzzle)}
                 puzzle={puzzle}
@@ -520,6 +545,7 @@ export function RoundIntro({
                 </>
               }
             />
+              )}
             {introLine ? (
               <p className="shrink-0 text-sm font-bold text-foreground">
                 {introLine}
@@ -535,6 +561,7 @@ export function RoundIntro({
               {!atCount && onReady && autoStart ? (
                 <AutoStartRing seconds={autoSeconds} total={Math.round((INTRO_MS - countMs) / 1000)} />
               ) : null}
+              {guide && !guideRun.shared ? <GuideArrow run={guideRun} by={-1} /> : null}
               <JzButton
                 variant={ready ? "secondary" : "gold"}
                 size={52}
@@ -548,6 +575,7 @@ export function RoundIntro({
               >
                 {!dataReady ? "Loading words" : ready ? "Ready ✓" : "Ready"}
               </JzButton>
+              {guide && !guideRun.shared ? <GuideArrow run={guideRun} by={1} /> : null}
             </div>
 
             {/* The ready count only takes a row when there is someone to wait for. */}

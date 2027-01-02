@@ -321,7 +321,7 @@ export function GamePage({
               action={
                 onIntro ? (
                   <Button variant="secondary" size={48} block onClick={onIntro} data-game-page-intro={type}>
-                    Play from the intro
+                    Show me how
                   </Button>
                 ) : null
               }
