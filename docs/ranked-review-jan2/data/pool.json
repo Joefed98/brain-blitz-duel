@@ -1209,5 +1209,13 @@
    "hard": "57 of 300",
    "expert": "57 of 300"
   }
- }
+ },
+ "hands": [
+  "pull back 70 px and push through, 0.5 s: 1 recorded (wanted 1), first 66 ticks after the finger; k1 a889 b-3998",
+  "   went -77.5 deg, 0.01 deg from ball 7's middle; power 753",
+  "the same in 0.18 s: 1 recorded (wanted 1), first 26 ticks after the finger; k1 a-1544 b-3794",
+  "   went -112.1 deg, 0.00 deg from ball 3's middle; power 707",
+  "the same, 25 px to the side of the cue: 1 recorded (wanted 1), first 47 ticks after the finger; k1 a3894 b1271",
+  "   went 18.1 deg, 0.00 deg from ball 5's middle; power 747"
+ ]
 }
