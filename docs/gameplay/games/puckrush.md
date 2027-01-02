@@ -54,7 +54,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · Goals 150, accuracy weighted by progress 30 and completion speed 20. End at quota or time.
 
-**Trial** · 2 January 2027 (`puckRev` 4) · Goals 150 with the first six saved shots worth half a goal each, accuracy 20, speed 30.
+**Trial** · 2 January 2027 (`puckRev` 4) · Goals 130 (13 each, and 3 for a shot the keeper saves while there have been under ten on target), 4 more for each goal made with the first shot after the puck drops, and speed 30. Nothing in it is a share, so the score on screen only ever rises (it fell with every missed shot while accuracy was a share of the shots).
 
 **Trial** · Full speed is still 3 seconds a goal: every deal is proved inside it, so it did not need to rise.
 
