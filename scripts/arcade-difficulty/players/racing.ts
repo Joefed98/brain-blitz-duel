@@ -8,7 +8,9 @@ import { inputAt, recordInput, type ArcadeInputEvent } from "../../../src/lib/ar
 import { racingBalanceSpeed, racingGoTick, racingPushReady, racingTrackOf, RACING_BRAKE, RACING_INPUT_PUSH, RACING_INPUT_STICK, RACING_LAP_SEGS, RACING_LAPS, RACING_RUN_TICKS, RACING_SEG, type RacingState } from "../../../src/lib/arcade/racing";
 import type { Human } from "../../arcade-skill-bands/human";
 import { racingDriverInput, racingStickFor, racingV6Line } from "../../racing-oracle";
+import review, { BEGINNER, GOOD, one } from "../../ranked-review/players/racing";
 import { gameOf, play } from "../bands";
+import type { NoSkill } from "../noSkill";
 import { personFor, type Player, type Strength } from "../lib";
 
 interface Driver {
@@ -90,3 +92,13 @@ export function drive(game: ReturnType<typeof gameOf>, seed: number, human: Huma
 export const player: Player = (p, strength) =>
   play(p, { events: drive(gameOf(p), p.seed, personFor("racing", p.seed, strength), DRIVERS[strength]) }, (s) => (s.finishTick ? (racingGoTick(s.rev) + RACING_RUN_TICKS - s.finishTick) / 60 : null));
 export const driverOf = (strength: Strength): Driver => DRIVERS[strength];
+
+/** The ranked review's drivers with one idea (never brake), and their near relatives: a steadier hand, and other set pedals. */
+export const noSkill: NoSkill = {
+  ...review.rules,
+  "thumb up and never brake, steer to the middle (a master's hands)": one(100, { lag: 9, every: 3, off: 4, go: 9 }),
+  "three quarters throttle, never brake (a good player's hands)": one(70, GOOD),
+  "half throttle, never brake (a good player's hands)": one(50, GOOD),
+  "a third throttle, never brake (a good player's hands)": one(30, GOOD),
+  "three quarters throttle, never brake (a beginner's hands)": one(70, BEGINNER),
+};

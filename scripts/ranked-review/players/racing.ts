@@ -7,7 +7,7 @@ import type { Players } from "../lib";
 
 const facts = (s: RacingState) => ({ finished: s.finishTick > 0 ? 1 : 0, seconds: Math.round((s.finishTick || s.tick) / 60), gravelTicks: s.offTicks, walls: s.wallHits });
 /** Steers to the middle of the road and never lifts off this much pedal. `lag` ticks late, a thumb move every `every` ticks, out by `off` (of 100). */
-const one = (pedal: number, hand: { lag: number; every: number; off: number; go: number } | null) => live((_p, rng) => {
+export const one = (pedal: number, hand: { lag: number; every: number; off: number; go: number } | null) => live((_p, rng) => {
   let sent = "", lim: Int32Array | null = null;
   const seen: { s: number; x: number; v: number }[] = [];
   return (t, s: RacingState) => {
@@ -22,7 +22,7 @@ const one = (pedal: number, hand: { lag: number; every: number; off: number; go:
   };
 }, facts);
 /** A beginner's hand and a good player's: how late, how often, how far out. */
-const BEGINNER = { lag: 23, every: 7, off: 16, go: 23 }, GOOD = { lag: 14, every: 4, off: 8, go: 14 };
+export const BEGINNER = { lag: 23, every: 7, off: 16, go: 23 }, GOOD = { lag: 14, every: 4, off: 8, go: 14 };
 export default {
   beginner: band(bot, "racing", "weak", facts),
   good: band(bot, "racing", "good", facts),

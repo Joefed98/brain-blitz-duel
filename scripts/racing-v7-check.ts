@@ -7,9 +7,10 @@
  *  2. A surge is faster than the same road without it, ends after its time, and scores nothing by itself.
  *  3. The mark on the dial is shown before and through a signed corner only, and is the speed the sim asks for.
  *  4. The levels: each asks for more than the one below, and no circuit is more than 6 s longer than another.
- *  5. racingRev 6 knows nothing of it. The words say it.
+ *  5. Running wide costs by how long it lasts, and the dial shows it. (That never braking no longer pays is arcade-difficulty-check's.)
+ *  6. racingRev 6 knows nothing of it. The words say it.
  */
-import { racingCornerAdviceOf, racingExitMark, racingGameFor, racingLevelOf, racingScore, racingSegAt, racingV7Level, RACING_CIRCUITS, RACING_REV_7, RACING_REV_DEALT, RACING_SEG, RACING_V7_LEVELS, racingCircuitOf, type RacingLevelSettings, type RacingState } from "../src/lib/arcade/racing";
+import { racingCornerAdviceOf, racingDusty, racingExitMark, racingGameFor, racingLevelOf, racingScore, racingSegAt, racingV7Level, RACING_CIRCUITS, RACING_REV_7, RACING_REV_DEALT, RACING_SEG, RACING_V7_LEVELS, racingCircuitOf, type RacingLevelSettings, type RacingState } from "../src/lib/arcade/racing";
 import { RACING_DEAL_V4 } from "../src/lib/duel/racingDealV4.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
@@ -104,10 +105,31 @@ LEVELS.forEach((l, k) => {
   ok(Math.max(...secs) - Math.min(...secs) < 6 && Math.min(...secs) > 60, `${l}: the best driven runs are within 6 s of each other on the three circuits (${secs.map((x) => x.toFixed(1)).join(", ")} s)`);
 });
 
-/* 5. The words. */
+/* 5. Running wide: a wheel over the edge costs a second or two, a long slide several, and the tyres stay dusty for a while. */
+for (const l of LEVELS) {
+  const run = (off: number): { road: number; dusty: number } => {
+    const game = racingGameFor(RACING_REV_7, settings(l));
+    let s: RacingState = { ...(game.init(seedOf(0)) as RacingState), tick: 1000, acted: 1, s: 20 * RACING_SEG, v: 1600, pedal: 100 };
+    let [dusty, road] = [0, 0];
+    for (let i = 0; i < 1200; i++) {
+      s = game.step({ ...s, x: i < off ? (s.lv?.road ?? 65536) + 9000 : 0, s: 20 * RACING_SEG }, null) as RacingState;
+      road += s.s - 20 * RACING_SEG;
+      if (racingDusty(s)) dusty++;
+    }
+    return { road, dusty };
+  };
+  const [clean, touch, slide] = [run(0), run(10), run(90)];
+  const per = clean.road / 1200;
+  const cost = (r: { road: number }) => (clean.road - r.road) / per / 60;
+  ok(clean.dusty === 0 && touch.dusty > 10 && slide.dusty > touch.dusty, `${l}: dusty tyres show after the gravel and not before (${touch.dusty}, ${slide.dusty} ticks)`);
+  console.log(`  ${l}: a wheel over the edge costs ${cost(touch).toFixed(1)} s, a long slide ${cost(slide).toFixed(1)} s`);
+  ok(cost(touch) > 0.3 && cost(touch) < 2.5 && cost(slide) > 3 && cost(slide) < 12, `${l}: a wheel over the edge costs ${cost(touch).toFixed(1)} s, a long slide ${cost(slide).toFixed(1)} s`);
+}
+
+/* 6. The words. */
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.racing);
-  ok(RACING_REV_DEALT === RACING_REV_7 && /surges out of it/.test(help) && /gold mark/.test(help), "the help says what a clean exit is and where its speed is shown");
+  ok(RACING_REV_DEALT === RACING_REV_7 && /surges out of it/.test(help) && /gold mark/.test(help) && /Brake before sharp corners/.test(help), "the help says what a clean exit is and where its speed is shown");
   ok(Object.values(RACING_V7_NOTES).every((n) => /corners/.test(n) && !/…/.test(n)), "each level's line says how much speed its corners ask for");
 }
 

@@ -804,8 +804,8 @@ export const SLIPSTREAM_V2_STD_SPEC: StdSpec = {
   ],
 };
 
-/** slipstreamRev 4: what the whole distance pays; being over the line pays the other 30 of the race's 150. */
-export const SS_V4_SHORT_MAX = 120;
+/** slipstreamRev 4: what the whole distance pays; being over the line pays the other 40 of the race's 150. (120 and 30 until the no-skill change of 2 Jan 2027: coasting in the line with one late sprint scored 106 on Normal.) */
+export const SS_V4_SHORT_MAX = 110;
 export const SLIPSTREAM_V3_STD_SPEC: StdSpec = { ...SLIPSTREAM_V2_STD_SPEC, rev: SLIPSTREAM_REV_3 };
 export const SLIPSTREAM_V4_STD_SPEC: StdSpec = {
   field: "slipstreamRev",

@@ -67,9 +67,9 @@ export const RACING_V6_NOTES: Readonly<Record<Exclude<Level, "normal">, string>>
 
 /** racingRev 7's lines (2 Jan 2027): racingRev 6's road, and how much speed a corner asks for its surge. */
 export const RACING_V7_NOTES: Readonly<Record<Exclude<Level, "normal">, string>> = {
-  easy: "Easy: a wider road and lane, corners give their surge at a slower speed, the gravel keeps 80 % of your speed, and braking points are painted before each sharp corner.",
-  hard: "Hard: a longer race on a narrower road and lane, corners ask for more speed, and the gravel keeps half your speed.",
-  expert: "Expert: the longest race on the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), corners ask for the most speed, the gravel keeps about a third of it, and only the corner speed signs help (no braking boards or racing line).",
+  easy: "Easy: a wider road and lane, corners give their surge at a slower speed, the gravel lets go of your tyres sooner, and braking points are painted before each sharp corner.",
+  hard: "Hard: a longer race on a narrower road and lane, corners ask for more speed, and gravel sticks to your tyres for longer.",
+  expert: "Expert: the longest race on the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), corners ask for the most speed, gravel and walls cost the most, and only the corner speed signs help (no braking boards or racing line).",
 };
 
 /** The line for a game at a level, or null (Normal, or a game with no note). */
