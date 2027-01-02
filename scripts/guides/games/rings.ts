@@ -12,14 +12,14 @@ export default defineGuide({
     {
       kind: "master",
       title: "Let a finished one move",
-      words: "It can be the shortest way. A later turn brings them both back home.",
+      words: "It can be the shortest way. Later turns bring it back home.",
       play: {
         clip: "home",
         holds: [[60, 1500]],
         cam: PLATE,
         marks: [
-          { at: 60, kind: "ring", round: true, on: ["orange", "blue"] },
-          { at: 60, kind: "say", on: [40, 150, 130, 30], say: "Home, but both must move", side: "above" },
+          { at: 60, kind: "ring", round: true, on: "orange" },
+          { at: 60, kind: "say", on: "orange", say: "Home, but it must move", side: "below" },
         ],
       },
     },

@@ -7,7 +7,7 @@ export default defineGuide({
       kind: "controls",
       title: "Drag corner to corner",
       words: "The number is how many squares its rectangle covers.",
-      play: { clip: "control", holds: [[2150, 1300]], cam: "board", marks: [{ at: 2150, ms: 1900, kind: "say", on: "twelve", say: "3 by 4 is 12 squares", side: "below" }] },
+      play: { clip: "control", holds: [[2150, 1300]], cam: "board", marks: [{ at: 2150, ms: 1900, kind: "say", on: "nine", say: "3 by 3 is 9 squares", side: "above" }] },
     },
     {
       kind: "skill",
@@ -25,8 +25,8 @@ export default defineGuide({
         holds: [[100, 1600], [200, 1900]],
         cam: "board",
         marks: [
-          { at: 100, kind: "ring", on: "corner", say: "Who can reach this?", side: "left" },
-          { at: 200, kind: "ring", on: "only", say: "Only the 4", side: "left" },
+          { at: 100, kind: "ring", on: "empty", say: "Who can reach this?", side: "left" },
+          { at: 200, kind: "ring", on: "only", say: "Only the 6", side: "left" },
           { at: 200, kind: "area", on: "onlyRect" },
         ],
       },

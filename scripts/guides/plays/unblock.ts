@@ -24,57 +24,88 @@ export default (async (d, notes) => {
     await slideFinger(d, pt, of(id).axis === "h" ? [pt[0] + by * cw, pt[1]] : [pt[0], pt[1] + by * ch], ms, { hold: ms > 200 ? 60 : 0, end: ms > 200 ? 40 : 20, after });
     at.set(id, to);
   };
-  await d.wait(500);
-  const [gold, red, long, sky] = [0, 4, 5, 9];
-  for (const [id, to] of [[2, 0], [0, 0], [3, 0], [6, 3], [8, 0], [7, 3]] as const) await slide(id, to, 140, 260);
-  await d.wait(500);
-  const row = of(gold).row;
+  const place = (id: number) => at.get(id)!;
   const all = (id: number) => Array.from({ length: 8 - of(id).len }, (_, p) => p);
-  const met = (id: number, places: number[]) => [...new Set(places.map((p) => [...new Set(cells(id, p).map((k) => taken(id).get(k)).filter((x) => x !== undefined))].join()))].join(" / ");
-  const is = (what: string, got: string, want: number) => {
+  const say = (what: string, got: string, ok: boolean) => {
     d.log(`${what}: ${got}`);
-    if (got !== String(want)) throw new Error(`${what}: ${got}`);
+    if (!ok) throw new Error(`${what}: ${got}`);
   };
-  // Nothing but red stands in gold's row; wherever red is clear of it, the long truck is in the way; and the sky truck in its.
-  is("gold is blocked by", [...new Set(Array.from({ length: 7 }, (_, c) => taken(gold).get([row, c].join())).filter((x) => x !== undefined))].join(), red);
-  const clear = all(red).filter((p) => !cells(red, p).includes([row, of(red).col].join()));
-  is("red by", met(red, clear), long);
-  // (It can only go left, and its first step is on to the sky truck.)
-  if (at.get(long) !== 7 - of(long).len || met(long, [at.get(long)! - 1]) !== String(sky)) throw new Error("the long truck is not held by the sky one");
-  if (taken(sky).has([2, of(sky).col].join())) throw new Error("the sky truck cannot move up");
-  for (const [name, id] of Object.entries({ gold, red, long, sky })) notes[name] = await pageBox(d, [car(id)], 3);
+  /** The cars this one would meet on its slide to each place that is clear of a square. */
+  const clearOf = (id: number, square: string) => all(id).filter((p) => !cells(id, p).includes(square)).map((p) => [p, [...new Set(all(id).filter((q) => q >= Math.min(p, place(id)) && q <= Math.max(p, place(id))).flatMap((q) => cells(id, q).flatMap((k) => taken(id).get(k) ?? [])))]] as const);
+  /** `by` stands on the way to every one of those places, and alone on the way to the nearest: move it and the car can go. */
+  const heldBy = (what: string, id: number, square: string, by: number) => {
+    const places = clearOf(id, square);
+    const nearest = [...places].sort((a, b) => Math.abs(a[0] - place(id)) - Math.abs(b[0] - place(id)))[0]!;
+    say(what, places.map(([p, who]) => `${p}: ${who.join()}`).join(" / "), places.length > 0 && places.every(([, who]) => who.includes(by)) && nearest[1].join() === String(by));
+    return nearest[0];
+  };
+  await d.wait(500);
+  const [gold, purple, long, short, low, tall] = [0, 1, 4, 3, 6, 2];
+  const deal = [...at].join(" ");
+  const ready = [[10, 0], [tall, 1], [11, 4], [9, 5]] as const;
+  for (const [id, to] of ready) await slide(id, to, 140, 260);
+  await d.wait(500);
+  // Nothing but the long one stands in purple's column; wherever that is clear of it, the short one is in the way; and
+  // wherever the short one is clear of the long one's row, the low one is in its. The low one can move.
+  const column = of(purple).col;
+  const met = [...new Set(Array.from({ length: 7 }, (_, r) => taken(purple).get([r, column].join())).filter((x) => x !== undefined))].join();
+  say("purple is blocked by", met, met === String(long));
+  const longTo = heldBy("the long one by", long, [0, column].join(), short);
+  const shortTo = heldBy("the short one by", short, [0, of(short).col].join(), low);
+  const free = clearOf(low, [shortTo + 1, of(low).col].join());
+  const lowTo = 3;
+  say("the low one can go to", free.map(([p, who]) => `${p}: ${who.join() || "free"}`).join(" / "), free.some(([p, who]) => p === lowTo && !who.length));
+  for (const [name, id] of Object.entries({ gold, purple, long, short, low })) notes[name] = await pageBox(d, [car(id)], 3);
+  const chain = [[low, lowTo], [short, shortTo], [long, longTo]] as const;
   await d.clip("chain", async () => {
     await d.wait(250);
-    for (const [id, to] of [[sky, 2], [long, 0], [sky, 3], [red, clear[0]!]] as const) await slide(id, to, 320, 80);
-    await slide(gold, 5, 420, 700);
+    for (const [id, to] of chain) await slide(id, to, 320, 80);
+    await slide(purple, 0, 420, 700);
   });
   await d.wait(400);
-  await slide(gold, 2, 140, 600);
-  // Gold goes home first and stands across purple's line: purple is stopped against it until gold backs off.
-  const purple = 1;
+  // Back to the deal: what follows is played from there.
+  for (const [id, to] of [[purple, 5], [long, 3], [short, 0], [low, 2], [9, 3], [11, 2], [tall, 2], [10, 1]] as const) await slide(id, to, 140, 200);
+  if ([...at].join(" ") !== deal) throw new Error("the board is not as it was dealt");
+  const back = ready.length + chain.length + 1 + 8;
+  const toHome = [[10, 0], [low, 3], [gold, 3], [11, 4], [short, 1], [long, 1], [tall, 3]] as const;
+  for (const [id, to] of toHome) await slide(id, to, 140, 200);
+  await d.wait(400);
+  // Gold goes home first and stands across the tall one's line: that is stopped against it until gold backs off.
   await d.clip("home", async () => {
     await d.wait(400);
     await slide(gold, 5, 700, 400);
-    const pt = await d.pt(car(purple));
-    await slideFinger(d, pt, [pt[0], pt[1] + 2 * ch], 700, { hold: 60, end: 200, after: 450 });
-    await slide(gold, 2, 600, 400);
-    await slide(purple, 5, 700, 700);
+    const stop = taken(tall).get([place(tall) - 1, of(tall).col].join());
+    say("the tall one is stopped by", String(stop), stop === gold);
+    const pt = await d.pt(car(tall));
+    await slideFinger(d, pt, [pt[0], pt[1] - 2 * ch], 700, { hold: 60, end: 200, after: 450 });
+    await slide(gold, 3, 600, 400);
+    await slide(tall, 0, 700, 700);
   });
   await d.wait(400);
-  await slide(purple, 0, 140, 600);
+  await slide(9, 5, 140, 600);
   await d.clip("finish", async () => {
     await d.wait(500);
-    await slide(purple, 5, 750, 350);
-    await slide(gold, 5, 700, 1900);
+    await slide(gold, 5, 700, 350);
+    await slide(purple, 0, 750, 1900);
   });
   // The stage keeps no board, so a clip's earlier slides are played again as it opens. A slide needs only its
   // press, its last place and its lift, and the fewer there are the sooner the picture is up.
   return (log) => {
     const [chain, home, finish] = log.clips as [Clip, Clip, Clip];
-    for (const clip of [chain, home]) clip.pre = clip.pre!.filter(([kind], i, all) => kind !== 1 || all[i + 1]?.[0] !== 1);
-    // Gold's last two slides before "home" are one.
-    home.pre!.splice(-5, 3);
-    // "finish" opens on the board "home" opened on: gold two along, purple back at the top.
-    finish.pre = home.pre;
+    const slides = (clip: Clip) => {
+      const out: [number, number, number][][] = [];
+      for (const [i, touch] of clip.pre!.entries()) {
+        if (touch[0] === 0) out.push([]);
+        if (touch[0] !== 1 || clip.pre![i + 1]?.[0] !== 1) out.at(-1)!.push(touch);
+      }
+      return out;
+    };
+    const [a, b, c] = [slides(chain), slides(home), slides(finish)];
+    if (a.length !== ready.length || b.length !== back + toHome.length || c.length !== b.length + 5) throw new Error(`slides before the clips: ${a.length}, ${b.length}, ${c.length}`);
+    chain.pre = a.flat();
+    home.pre = b.slice(back).flat();
+    // Gold's trip home and back, and the slide that was stopped, change nothing; the tall one's way down and up is one slide.
+    const [down, up] = [c[b.length - 1]!, c[b.length + 3]!];
+    finish.pre = [...c.slice(back, b.length - 1), [down[0]!, ...up.slice(1)], ...c.slice(b.length + 4)].flat();
   };
 }) satisfies GuidePlay;

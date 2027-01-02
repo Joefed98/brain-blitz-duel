@@ -1,8 +1,9 @@
 import { defineGuide, type Look } from "../lib";
 
-/** The lower rows with the number keys; the top left box. */
+/** The lower rows with the number keys; the grid; its upper rows. */
 const LOW: Look = [0, 349, 382, 430];
-const BOX: Look = [0, 37, 214, 240];
+const GRID: Look = [0, 32, 382, 642];
+const TOP: Look = [0, 30, 382, 300];
 
 export default defineGuide({
   steps: [
@@ -15,26 +16,26 @@ export default defineGuide({
       play: {
         clip: "three",
         holds: [[100, 1700]],
-        cam: LOW,
+        cam: TOP,
         marks: [
           { at: 100, kind: "ring", on: "three" },
-          { at: 100, kind: "ring", on: "one", say: "This row has its 1", side: "below" },
+          { at: 100, kind: "ring", on: "two", say: "This row has its 2", side: "below" },
         ],
       },
     },
     { kind: "score", title: "Where the 200 points are", words: "Finishing is worth 150. Speed and no wrong digits are the last 50." },
     {
       kind: "master",
-      title: "Every box adds up to 21",
-      words: "Take away the cages that lie wholly inside it. What is left is your digit.",
+      title: "Every column adds up to 21",
+      words: "Take away its whole cages and the digits you know. What is left is yours.",
       play: {
-        clip: "box",
+        clip: "column",
         holds: [[60, 1500], [120, 1500]],
-        cam: BOX,
+        cam: GRID,
         marks: [
-          { at: 60, ms: 3000, kind: "dim", on: ["eightA", "eightB", "seven"] },
-          { at: 60, kind: "say", on: "box", say: "8 and 7 make 15", side: "below" },
-          { at: 120, kind: "ring", on: "left", say: "21 take away 15 is 6", side: "below" },
+          { at: 60, ms: 3000, kind: "dim", on: ["nine", "six", "four"] },
+          { at: 60, kind: "say", on: "column", say: "9, 6 and 4 make 19", side: "right" },
+          { at: 120, kind: "ring", on: "left", say: "21 take away 19 is 2", side: "right" },
         ],
       },
     },

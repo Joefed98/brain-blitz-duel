@@ -4,6 +4,7 @@ import { defineGuide, type Look } from "../lib";
 const CAVE: Look = [0, 172, 390, 436];
 
 export default defineGuide({
+  poster: true,
   steps: [
     { kind: "goal", title: "Run out of the cave", words: "Reach the end before time runs out. The sooner you are out, the better.", play: { ticks: [4075, 4300], cam: [{ at: 0, on: CAVE }, { at: 2400, on: [0, 70, 390, 560], ms: 400 }] } },
     { kind: "controls", title: "Tap a side to leap to it", words: "Six sides: floor, roof and walls. What glows red is dangerous.", play: { ticks: [2640, 2760], cam: CAVE } },

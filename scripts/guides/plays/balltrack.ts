@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { btlBoard, btlHome, btlSimulate } from "../../../src/lib/duel/ballTrackLogic";
 import type { GuidePlay } from "../record";
 import { pageBox } from "../plays-lib/kit";
@@ -30,6 +32,10 @@ export default (async (d, notes) => {
     await d.tap(paddle(second), { after: 700 });
     await d.tap(".bt-go", { after: run + 1400 });
   });
-  // The demo's play screen was measured 2 px taller: the same boards, told as the demo's so the two can be in one guide.
-  return (log) => void (log.h = 778);
+  // The demo's play screen can measure a px or two taller: the same boards, told as the demo's so the two can be in one guide.
+  const { h } = (JSON.parse(readFileSync("scripts/fixtures/staged-demos/balltrack.json", "utf8")) as { log: { h: number } }).log;
+  return (log) => {
+    if (Math.abs(log.h - h) > 3) throw new Error(`the play screen is ${log.h} px tall, the demo's ${h}`);
+    log.h = h;
+  };
 }) satisfies GuidePlay;

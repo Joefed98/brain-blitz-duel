@@ -40,7 +40,7 @@ for (const type of types) {
     const { default: spec } = (await import(`../${specPath(type)}`)) as { default: GuideSpec };
     const guide = await makeGuide(type, spec);
     mkdirSync("public/guides", { recursive: true });
-    if (await makePoster(type, guide)) guide.poster = true;
+    if (await makePoster(type, guide, spec.poster)) guide.poster = true;
     const text = JSON.stringify(guide);
     writeFileSync(`public/guides/${type}.json`, `${text}\n`);
     console.log(`${type}: ${(guideMs(guide) / 1000).toFixed(1)} s, ${(text.length / 1024).toFixed(0)} KB: ${guide.steps.map((s) => `${s.title}${s.parts.length ? ` (${s.parts.map((p) => `${p.join ?? "cut"} ${(partMs(guide, p) / 1000).toFixed(1)}`).join(", ")})` : ""}`).join(" | ")}`);

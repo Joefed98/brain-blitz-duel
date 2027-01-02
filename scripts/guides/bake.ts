@@ -55,19 +55,19 @@ export async function makeGuide(type: PuzzleType, spec: GuideSpec, loose = false
 
 /**
  * A 3D game's first picture, beside its guide: its view takes a moment to be made, and the picture stands there until then.
- * Anything else opens at once and has none. Returns whether it has one.
+ * Anything else opens at once and has none, unless its spec asks (`poster`, a heavy board whose first part stands still at its start). Returns whether it has one.
  */
-export async function makePoster(type: PuzzleType, guide: Guide): Promise<boolean> {
+export async function makePoster(type: PuzzleType, guide: Guide, asked = false): Promise<boolean> {
   const first = guide.steps[0]!;
   const { w, h, runs } = guide.log;
-  if (!runs) return false;
+  if (!runs && !asked) return false;
   const at = await pagesNow();
   const still: Guide = { ...guide, steps: [{ ...first, parts: [{ ...first.parts[0]!, holds: [[0, 600_000]], marks: [], cam: [{ at: 0, on: [0, 0, w, h] }] }] }] };
   // A page tall enough for the whole region at its own size.
   const { page } = await openGuide(at, still, { size: [Math.round(w) + 60, Math.round(h) + 560], scale: 1.5 });
   try {
     await page.waitForFunction(() => document.querySelector("[data-guide-at]")?.getAttribute("data-guide-at")?.endsWith(":1"), undefined, { timeout: 30_000 });
-    if (!(await page.locator(".guide-film canvas[data-three-view]").count())) return false;
+    if (!asked && !(await page.locator(".guide-film canvas[data-three-view]").count())) return false;
     await page.addStyleTag({ content: ".guide-marks, .guide-touch, .guide-score { display: none !important; }" });
     await page.waitForTimeout(900);
     const box = (await page.locator(".guide-film [data-game-region]").boundingBox())!;

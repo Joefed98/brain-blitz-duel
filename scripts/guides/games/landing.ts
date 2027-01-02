@@ -2,8 +2,8 @@ import { defineGuide } from "../lib";
 
 export default defineGuide({
   steps: [
-    { kind: "goal", title: "Land every plane", words: "Bring each one down on its own colour, and never let two touch.", play: { ticks: [1290, 1470], rate: [[0, 1.15]], cam: [0, 170, 390, 430] } },
-    { kind: "controls", title: "Drag to draw its path", words: "Start on the plane and finish at the arrows on its runway.", play: { ticks: [455, 620], cam: [0, 170, 390, 430] } },
+    { kind: "goal", title: "Land every plane", words: "Bring each one down on its own colour, and never let two touch.", play: { ticks: [1905, 2105], run: 3, cam: [0, 262, 390, 430] } },
+    { kind: "controls", title: "Drag to draw its path", words: "Start on the plane and finish at the arrows on its runway.", play: { ticks: [500, 680], cam: [0, 120, 390, 430] } },
     {
       kind: "skill",
       title: "Red rings: steer one off",
@@ -16,12 +16,12 @@ export default defineGuide({
       title: "Send one the long way",
       words: "Two for one runway? Draw the second a longer path, and the first lands.",
       play: {
-        clip: "Touch it again to change course",
-        from: 250,
-        holds: [[600, 1300]],
-        rate: [[2000, 1.25]],
-        cam: [0, 130, 390, 430],
-        marks: [{ at: 600, kind: "ring", round: true, on: [[36, 182, 44, 44], [248, 312, 44, 44]] }, { at: 600, kind: "say", on: [248, 312, 44, 44], say: "Both for this runway", side: "above" }],
+        clip: "Amber ring: land it first",
+        to: 7000,
+        holds: [[200, 1400]],
+        rate: [[1700, 1.5]],
+        cam: [0, 262, 390, 430],
+        marks: [{ at: 200, kind: "ring", round: true, on: [[272, 312, 44, 44], [338, 456, 44, 44]] }, { at: 200, kind: "say", on: [272, 312, 44, 44], say: "Both for this runway", side: "above" }],
       },
     },
   ],

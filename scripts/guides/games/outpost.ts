@@ -1,6 +1,7 @@
 import { defineGuide } from "../lib";
 
 export default defineGuide({
+  poster: true,
   steps: [
     { kind: "goal", title: "Keep them off the base", words: "Wave after wave comes down the road. Your towers stop them.", play: { ticks: [690, 862], cam: [30, 170, 360, 397] } },
     { kind: "controls", title: "Tap a spot, then a tower", words: "Build by the coloured line. It is the way they will come.", play: { clip: "Tap a spot, then a tower", from: 400, to: 3150, cam: [0, 264, 390, 458] } },

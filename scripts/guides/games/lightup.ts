@@ -16,8 +16,10 @@ export default defineGuide({
         cam: "board",
         marks: [
           { at: 60, ms: 3200, kind: "ring", on: "dark" },
-          { at: 60, kind: "say", on: "dark", say: "What can light this?", side: "below" },
-          { at: 120, kind: "ring", on: "only", say: "Only here: the 0s rule out the rest", side: "below" },
+          { at: 60, kind: "say", on: "under", say: "What can light this?", side: "below" },
+          { at: 120, kind: "ring", on: "only" },
+          { at: 120, kind: "area", on: ["zero.0", "zero.1"] },
+          { at: 120, kind: "say", on: "under", say: "Only here: 0s and light rule out the rest", side: "below" },
         ],
       },
     },

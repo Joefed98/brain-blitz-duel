@@ -59,6 +59,8 @@ export interface GuideSpec {
    * own results use, with the points its scoring code gives them. Everything together must come to 200.
    */
   rows?: { name: string; points: number; how: string }[];
+  /** A heavy first board: its picture stands there while it opens (a 3D game always has one). */
+  poster?: true;
 }
 
 export const defineGuide = (spec: GuideSpec): GuideSpec => spec;

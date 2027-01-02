@@ -19,37 +19,39 @@ export default (async (d, notes) => {
   const cageOf = (i: number) => cages.find((c) => c.cells.includes(i))!;
   const leftIn = (i: number) => cageOf(i).sum - cageOf(i).cells.reduce((s, q) => s + board[q]!, 0);
   await d.wait(500);
-  // The right side's cage of 6, and the cage of 15 but for its last square.
-  for (const i of [23, 29, 35, 33]) await put(i);
-  await d.wait(500);
+  // The cage of 12 shows all but one of its digits.
   const last = 34;
-  want("34 is not the last of its cage", cageOf(last).cells.every((q) => q === last || board[q]) && leftIn(last) === solution[last]);
-  notes.fifteen = await pageBox(d, [cell(27), cell(last)]);
+  want("34 is not the last of its cage", cageOf(last).cells.every((q) => q === last || board[q]) && !board[last] && leftIn(last) === solution[last]);
   await d.clip("control", async () => {
     await d.wait(400);
     await put(last, [0, 700, 0, 1300]);
   });
-  // 3 in two squares; the 1 at the end of the row sends the 2 there.
-  want("not a cage of 3", cageOf(22).sum === 3 && cageOf(22).cells.join() === "22,28" && board[23] === 1 && solution[22] === 2);
-  notes.three = await pageBox(d, [cell(22), cell(28)]);
-  notes.one = await pageBox(d, [cell(23)], -6);
+  // 3 in two squares; the 2 at the end of the row sends the 1 there.
+  want("not a cage of 3", cageOf(6).sum === 3 && cageOf(6).cells.join() === "0,6" && board[11] === 2 && !board[0] && !board[6] && solution[6] === 1);
+  notes.three = await pageBox(d, [cell(0), cell(6)]);
+  notes.two = await pageBox(d, [cell(11)], -6);
   await d.clip("three", async () => {
     await d.wait(400);
-    await put(22, [0, 450, 0, 500]);
-    await put(28, [0, 450, 0, 900]);
+    await put(6, [0, 450, 0, 500]);
+    await put(0, [0, 450, 0, 900]);
   });
-  // The top left box holds the cages of 8 and 7 whole and one more square.
-  const box = [0, 1, 2, 6, 7, 8];
-  const whole = cages.filter((c) => c.cells.every((q) => box.includes(q)));
-  const over = box.filter((q) => !whole.some((c) => c.cells.includes(q)));
-  want("the box has more than one square left", over.length === 1 && 21 - whole.reduce((s, c) => s + c.sum, 0) === solution[over[0]!]);
-  d.log(`box: cages ${whole.map((c) => c.sum).join(" + ")}, ${over[0]} is ${solution[over[0]!]}`);
-  notes.box = await pageBox(d, [cell(0), cell(8)]);
-  notes.eightA = await pageBox(d, [cell(0), cell(1)], -4);
-  notes.eightB = await pageBox(d, [cell(7)], -4);
-  notes.seven = await pageBox(d, [cell(2), cell(8)], -4);
+  // The second column holds the cages of 9 and 4 whole, a 6 the deal shows and one more square. Neither cage is filled in
+  // yet, and the square's own cage leaves it two digits: only the sum says which.
+  const column = [1, 7, 13, 19, 25, 31];
+  const whole = cages.filter((c) => c.cells.every((q) => column.includes(q)));
+  const over = column.filter((q) => !board[q] && !whole.some((c) => c.cells.includes(q)));
+  const known = column.filter((q) => board[q]);
+  const taken = [...whole.map((c) => c.sum), ...known.map((q) => board[q]!)].reduce((a, b) => a + b, 0);
+  want("the cages' squares are filled", whole.every((c) => c.cells.every((q) => !board[q])));
+  want("the column has more than one square left", over.length === 1 && 21 - taken === solution[over[0]!]);
+  want("not 9, 6 and 4", whole.map((c) => c.sum).join() === "9,4" && known.join() === "13" && board[13] === 6 && solution[over[0]!] === 2);
+  d.log(`column: cages ${whole.map((c) => c.sum).join(" + ")} and ${known.map((q) => board[q]).join(" + ")}, ${over[0]} is ${solution[over[0]!]}`);
+  notes.column = await pageBox(d, [cell(1), cell(31)]);
+  notes.nine = await pageBox(d, [cell(1), cell(7)], -4);
+  notes.six = await pageBox(d, [cell(13)], -4);
+  notes.four = await pageBox(d, [cell(19), cell(25)], -4);
   notes.left = await pageBox(d, [cell(over[0]!)]);
-  await d.clip("box", async () => {
+  await d.clip("column", async () => {
     await d.wait(400);
     await put(over[0]!, [0, 500, 0, 1300]);
   });

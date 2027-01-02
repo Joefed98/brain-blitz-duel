@@ -6,7 +6,7 @@ import type { GuidePlay } from "../record";
 type Spot = readonly number[];
 const turn = (p: Spot, q: Spot, r: Spot) => Math.sign((q[0]! - p[0]!) * (r[1]! - p[1]!) - (q[1]! - p[1]!) * (r[0]! - p[0]!));
 
-/** The deal's own three moves in their order. When the last is left, every crossing is on the one thread from the steel bead to it. */
+/** The deal's own five moves, in an order its rules allow. When the last is left, every crossing is on that bead's own threads. */
 export default (async (d, notes) => {
   const at = `[data-game-region] [data-ut-board]`;
   const board = (await d.page.locator(at).boundingBox())!;
@@ -40,21 +40,28 @@ export default (async (d, notes) => {
   await d.wait(600);
   await d.clip("control", async () => {
     await d.wait(500);
-    await solve(0, 1100, 1100);
+    await solve(1, 1100, 1100);
   });
-  notes.deep = ring(4);
+  notes.across = ring(2);
+  const before = crossings().length;
   await d.clip("outside", async () => {
     await d.wait(500);
-    await solve(4, 1200, 1100);
+    await solve(2, 1200, 1100);
   });
+  if (crossings().length > before - 5) throw new Error("taking it outside clears too little");
+  for (const k of [7, 3]) await solve(k, 140, 300);
   const left = crossings();
-  if (!left.length || !left.every((c) => c.includes(1) && c.includes(3))) throw new Error("the crossings left share no thread");
-  notes.shared = ring(3);
-  notes.thread = [spot(dots[1]!), spot(dots[3]!)].map(([x, y]) => [Math.round(x - region.x), Math.round(y - region.y)]).flatMap((p, i, [a, b]) => (i ? Array.from({ length: 24 }, (_, k) => [0, 1].map((j) => Math.round(a![j]! + ((b![j]! - a![j]!) * (k + 1)) / 24))) : [p]));
+  const onAll = dots.map((_, k) => k).filter((k) => left.every((c) => c.includes(k)));
+  if (left.length < 3 || onAll.join() !== "6") throw new Error(`the crossings left are on beads ${onAll.join() || "none"}, not on bead 6 alone`);
+  notes.shared = ring(6);
+  const way = (a: Pt, b: Pt) => Array.from({ length: 25 }, (_, k) => [0, 1].map((j) => Math.round(a[j]! + ((b[j]! - a[j]!) * k) / 24 - (j ? region.y : region.x))));
+  const mine = edges.filter((e) => e.includes(6)).map((e) => (e[0] === 6 ? e[1]! : e[0]!));
+  if (mine.length !== 2) throw new Error("bead 6 has not two threads");
+  [notes.threadA, notes.threadB] = mine.map((k) => way(spot(dots[6]!), spot(dots[k]!)));
   notes.left = left.length;
   await d.clip("shared", async () => {
     await d.wait(500);
-    await solve(3, 1100, 2300);
+    await solve(6, 1100, 2300);
   });
   if (crossings().length) throw new Error("it is not untangled");
 }) satisfies GuidePlay;
