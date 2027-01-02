@@ -13,7 +13,7 @@
     linear-gradient(180deg, rgb(168 92 58 / 0.55), transparent 10px) 0 52px / 100% 100% no-repeat,
     repeating-linear-gradient(180deg, transparent 0 11px, rgb(40 12 8 / 0.5) 11px 12px, transparent 12px 27px, rgb(190 112 72 / 0.32) 27px 28px, transparent 28px 43px, rgb(40 12 8 / 0.42) 43px 44.5px, transparent 44.5px 58px),
     repeating-linear-gradient(180.4deg, transparent 0 23px, rgb(52 18 12 / 0.4) 23px 24px, transparent 24px 71px, rgb(196 120 76 / 0.26) 71px 72px, transparent 72px 97px),
-    linear-gradient(90deg, #7f3c26 0%, #8b452c 40%, #6a3020 76%, #4c2017 100%);
+    linear-gradient(90deg, #834029 0%, #974e30 34%, #692e1e 73%, #431913 100%);
 }
 [data-puzzle-surface="truecolours"]:has(.tcl-stage) > .screen-background::after { background: none; }
 [data-puzzle-surface="truecolours"] [data-game-region]:has(.tcl-stage) > .game-tray { display: none; }
@@ -30,7 +30,7 @@
 .tcl-disc:disabled { cursor: default; }
 .tcl-disc:focus-visible { outline: 3px solid var(--jz-gold); outline-offset: -4px; border-radius: 40%; }
 .tcl-tone { animation: tcl-tone 220ms ease-out both; }
-@keyframes tcl-tone { from { stroke-width: 12px; opacity: 0.2; } }
+@keyframes tcl-tone { from { stroke-width: 10px; opacity: 0.2; } 66% { opacity: 1; } }
 .tcl-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tcl-still { position: relative; display: block; width: 390px; height: 792px; zoom: 0.316; border-radius: 40px; overflow: hidden; background: #7f3c26; }
 
@@ -60,7 +60,7 @@
 .tcl-box:not([data-still]) :is(p, button) { animation: tcl-in 160ms 880ms both; }
 .tcl-box[data-ready], .tcl-box[data-ready] * { animation: none !important; }
 @keyframes tcl-in { from { opacity: 0; } }
-@keyframes tcl-tip { 0% { transform: translateY(74px); } 45% { transform: translateY(40px) rotate(-5deg); } 100% { transform: none; } }
+@keyframes tcl-tip { 0% { transform: translateY(74px); } 45% { transform: translateY(39px) rotate(-4deg); } 84% { transform: translateY(-1px) rotate(0.5deg); } 100% { transform: none; } }
 @keyframes tcl-rise { from { transform: translateY(74px); } }
 @keyframes tcl-throw { from { transform: scaleY(0.02); opacity: 0; } }
 
