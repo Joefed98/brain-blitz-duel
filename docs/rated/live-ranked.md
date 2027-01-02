@@ -27,7 +27,7 @@ match and the rating with it. Coming back late plays on from a game down.
 **What the rating comes from.** The live server plays the only match that counts. When it ends, the app replays the record from the seed it dealt, and
 stores only what the replay says. Then the match is rated once, as any match is. A phone never sends a score, a winner or a time.
 
-**A game with no result** shows as Level, 0 and 0, in the report.
+**A game with no result** shows as Level, 0 and 0, in the report. It moves no rating: it is not a drawn game (`noResult`).
 
 ## Which games
 

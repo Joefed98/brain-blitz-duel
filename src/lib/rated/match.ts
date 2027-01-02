@@ -120,6 +120,7 @@ export function checkMatch(input: unknown, nowMs: number, storedFinishMs: number
     if (!g.scores || typeof g.scores !== "object") return { ok: false, reason: "bad_games" };
     for (const id of ids) if (!finite(g.scores[id])) return { ok: false, reason: "bad_games" };
     if (Object.keys(g.scores).some((k) => !ids.has(k))) return { ok: false, reason: "bad_games" };
+    if (g.noResult !== undefined && (g.noResult !== true || Object.values(g.scores).some((v) => v !== 0))) return { ok: false, reason: "bad_games" };
     if (g.gradeExtras !== undefined && g.gradeExtras !== null) {
       if (typeof g.gradeExtras !== "object" || Object.keys(g.gradeExtras).some((k) => !ids.has(k))) return { ok: false, reason: "bad_games" };
       if (Object.values(g.gradeExtras).some((x) => x !== null && (typeof x !== "object" || Array.isArray(x)))) return { ok: false, reason: "bad_games" };
@@ -474,6 +475,8 @@ export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Rec
   const poolWeight = (choice: RatedChoice) => GAME_WEIGHT * (choice === "mixed" ? MIXED_POOL_FACTOR : 1);
   const games: Record<RatedPool, number> = { puzzles: 0, arcade: 0 };
   for (const g of match.games) {
+    // Nobody has a result in it: not a drawn game. (A forfeit is a full loss whatever the games say, this one too.)
+    if (g.noResult && !forfeit) continue;
     games[g.pool]++;
     for (const a of ids)
       for (const b of ids) {

@@ -534,6 +534,8 @@ const SPECS: Spec[] = [
   { file: RA, name: "ratedRematchFn", good: { matchId: P1 }, fields: { matchId: "text" } },
   { file: RA, name: "ratedHeadToHeadFn", good: { opponentId: P1 }, fields: { opponentId: "text" } },
   { file: RA, name: "ratedRoomFn", good: { roomId: P1 }, fields: { roomId: "text" } },
+  { file: RA, name: "ratedStayFn", good: { roomId: P1 }, fields: { roomId: "text" } },
+  { file: RA, name: "ratedQueuePollFn", good: {}, fields: {}, allowsNothing: true },
   // Phase 2 step 3 (Joe, 14 Nov 2026): the stakes, read-only.
   { file: RA, name: "ratedStakesFn", good: { matchId: P1 }, fields: { matchId: "text" } },
   { file: RA, name: "ratedStakesEstimateFn", good: { format: "bo3", choice: "mixed" }, fields: { format: "text", choice: "text" } },
