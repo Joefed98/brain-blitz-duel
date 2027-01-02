@@ -4,7 +4,7 @@
  *     deals, which must agree on the clock) and the file holds exactly the levels whose dealt clock differs from the
  *     definition's and the level settings'.
  *  2. gameSeconds (the game page's "N seconds") equals the dealt clock, less an arcade clock's 3 s of slack, for every live
- *     game at every level (the audit's 24 places in 15 games included; Exact Expert 120, Summit Expert 32).
+ *     game at every level (the audit's 24 places in 15 games included; Exact Expert 120, Summit Expert 40 since tripeaksRev 9).
  *
  *   bun scripts/level-clocks-check.ts
  */
@@ -35,7 +35,7 @@ for (const [type, levels] of Object.entries(LEVEL_CLOCK_MS))
   for (const level of Object.keys(levels)) check(levelsOf(type).includes(level as never), `levelClocks.data.ts: ${type} ${level} is not a level the game offers`);
 // The audit's two worst places, by name.
 check(gameSeconds("target", "expert") === 120 && gameSeconds("target", "hard") === 100, "Exact says 100 s on Hard and 120 s on Expert");
-check(gameSeconds("tripeaks", "expert") === 32 && gameSeconds("fivehands", "expert") === 60, "Summit Expert says 32 s and Five Hands Expert 60 s");
+check(gameSeconds("tripeaks", "expert") === 40 && gameSeconds("fivehands", "expert") === 60, "Summit Expert says 40 s and Five Hands Expert 60 s");
 
 if (failures.length) {
   for (const f of failures) console.log(`FAIL ${f}`);

@@ -59,7 +59,8 @@ export function stormBotEvents(
   const seenAt = s.plan.threats.map((th) => th.t0 + human.reactTicks());
   /** The moment they are looking at: a plan made for where the finger's lag leaves the spark still sees no more than this. */
   let now = 0;
-  const ahead = skill !== "weak" && skill !== "average";
+  // (The stamps before the three storms keep the players their checks were written with.)
+  const ahead = three && skill !== "weak" && skill !== "average";
   const opts: PlanOpts = {
     ...ORACLE_OPTS,
     horizon: shape.horizon,
@@ -68,7 +69,7 @@ export function stormBotEvents(
     grazes: override.grazes ?? (shape.grazes && !three),
     cells: override.cells ?? true,
     safe: skill === "great" || skill === "near" || skill === "elite" ? 2 : 4,
-    sees: (_th: StormThreat, i: number) => now >= seenAt[i]!,
+    sees: (_th: StormThreat, i: number, tick: number) => (three ? now : tick) >= seenAt[i]!,
   };
   if (three) {
     const cellAt = s.plan.cells.map((c) => c.t0 + human.reactTicks());

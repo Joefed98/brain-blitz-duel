@@ -66,7 +66,7 @@ export const FH_STD_SPEC_V6: StdSpec = {
       key: "core", label: "Hand points", max: FH6_HANDS_MAX, of: FH6_HANDS_FULL, item: "hand point",
       how: `your five rows’ hands plus the column you pick, complete hands only (${FH_V3_TABLE_TEXT}); all of it at ${FH6_HANDS_FULL} hand points`,
     },
-    { key: "speed", label: "Speed", max: FH6_SPEED_MAX, how: `name your column within ${FH6_FAST_SECONDS} s for all of it, falling to nothing at ${FH6_SLOW_SECONDS} s, times your share of the ${FH6_HANDS_FULL} hand points` },
+    { key: "speed", label: "Speed", max: FH6_SPEED_MAX, of: 1, item: "column", how: `name your column within ${FH6_FAST_SECONDS} s for all of it, falling to nothing at ${FH6_SLOW_SECONDS} s, times your share of the ${FH6_HANDS_FULL} hand points` },
   ],
 };
 

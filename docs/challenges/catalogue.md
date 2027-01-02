@@ -830,7 +830,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Nine lives | Live nine lives. | Classic | Target | `livesDone` ≥ 9 |  | `pastlives.nine-lives` |
 | Keep your distance | Live every life without touching a ghost. | Classic | Clean | `finished` = 1, `shields` ≥ `shieldsDealt` |  | `pastlives.keep-your-distance` |
-| Standing room only | Live all 12 lives on Hard. | Hard | Finish | `finished` = 1 | ● | `pastlives.standing-room-only` |
+| Standing room only | Live all 10 lives on Hard. | Hard | Finish | `finished` = 1 | ● | `pastlives.standing-room-only` |
 
 #### Return to Sender (`sender`)
 
@@ -1014,7 +1014,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Hold the table | Deal with every ship and keep all 3 lives. | Classic | Clean | `cleared` = 1, `lives` ≥ 3 |  | `hitme.hold-the-table` |
-| Card counter | Shoot down 26 ships with hands of 21. | Classic | Max-out | `part_goals` ≥ 90 |  | `hitme.card-counter` |
+| Card counter | Shoot down 30 ships with hands of 21. | Classic | Max-out | `part_goals` ≥ 110 |  | `hitme.card-counter` |
 | Last card standing | Deal with every ship on Expert. | Expert | Finish | `cleared` = 1 |  | `hitme.last-card-standing` |
 
 #### Coral Pop (`bubble`)

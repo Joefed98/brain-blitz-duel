@@ -8,7 +8,7 @@
  * on a straight line, full at the whole 90 s; gold cells 2 each of 20; untouched 20. stormRev 1 (100 for survival, close
  * calls 4 each up to 10) keeps its entry as `entryV1`: storm-check runs both.
  */
-import { STORM_CELLS, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_REV_KINDER, STORM_REV_SURVIVAL, STORM_RUN_TICKS, STORM_STD_SPEC, STORM_STD_SPEC_V2, STORM_STD_SPEC_V4, STORM_THREE_CELLS, STORM_THREE_TICKS, STORM_UNTOUCHED_MAX, stormGame, stormGameFor, stormInit, stormStdParts, type StormState } from "../../src/lib/arcade/storm";
+import { STORM_CELLS, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_REV_KINDER, STORM_REV_SURVIVAL, STORM_REV_THREE, STORM_RUN_TICKS, STORM_STD_SPEC, STORM_STD_SPEC_V2, STORM_STD_SPEC_V4, STORM_THREE_CELLS, STORM_THREE_TICKS, STORM_UNTOUCHED_MAX, stormGame, stormGameFor, stormInit, stormStdParts, type StormState } from "../../src/lib/arcade/storm";
 import { STORM_DEAL } from "../../src/lib/duel/stormDeal.server";
 import { STORM_V4_DEAL } from "../../src/lib/duel/stormDealV4.server";
 import { stormOracleRun, stormThreeRun } from "../storm-oracle";
@@ -115,7 +115,7 @@ export const entry: StdEntry = {
   type: "storm",
   field: "stormRev",
   rev: STORM_REV_KINDER,
-  before: STORM_REV_SURVIVAL,
+  before: STORM_REV_THREE,
   parts: STORM_STD_SPEC_V4.parts,
   spec: STORM_STD_SPEC_V4,
   liveSpec: true,

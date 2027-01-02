@@ -24,7 +24,7 @@ import {
   FH_CORE_FULL, FH_CORE_FULL_V2, FH_CORE_MAX, FH_CORE_MAX_V2, FH_HAND_EACH, fhDeal, fhTotals, fiveHandsGameFor, fiveHandsStdParts, type FhState,
 } from "../../src/lib/arcade/cards/fiveHands";
 import { replayFiveHandsRun } from "../../src/lib/duel/cards";
-import { FH_DRAFT_LEVELS, FH_REV_DRAFT, FH_REV_TIMED, fhStdPartsOf, fiveHandsDraftGame } from "../../src/lib/arcade/cards/fiveHandsDraft";
+import { FH_DRAFT_LEVELS, FH_REV_DRAFT, FH_REV_TIMED, FH_STD_SPEC_V5, fhStdPartsOf, fiveHandsDraftGame } from "../../src/lib/arcade/cards/fiveHandsDraft";
 import { fhDraftProofRun } from "../cards/fiveHandsDraftBots";
 import { fhBest } from "../cards/fiveHandsBest";
 import { fiveHandsFlawless } from "../cards/flawless";
@@ -50,29 +50,22 @@ const BEST = fhBest(SEED, 3).rows;
 const PARTIALS: number[][][] = [];
 for (let k = 1; k <= 5; k++) for (let r = 0; r <= 5; r++) PARTIALS.push(BEST.map((row, i) => row.slice(0, i < r ? k + 1 : k).slice(0, 5)));
 
+/** A stamp's proof lines on two decks a level, through the server replay. */
+const lines = (rev: number) => FH_DRAFT_LEVELS.flatMap((level) => [0, 57].map((k) => {
+  const run = fhDraftProofRun(level, k, rev);
+  return { label: `fiveHandsRev ${rev}, ${level} deck ${k}'s proof line through the server replay`, score: run.score, want: 200, parts: rec5(run.state), partMaxes: Object.fromEntries((fhStdPartsOf(run.state) ?? []).map((p) => [p.key, p.max])) };
+}));
+
 export const entry: StdEntry = {
   type: "fivehands",
   field: "fiveHandsRev",
-  // Changed with Joe's approval, 23 Nov 2026 (D6): fiveHandsRev 4 (rev 3 before it).
-  // fiveHandsRev 6 since 2 Jan 2027; fiveHandsRev 5 from 22 Dec 2026 (rev 4 before it).
+  // fiveHandsRev 6 since 2 Jan 2027 (rev 5 before it, `earlier` below).
   rev: FH_REV_TIMED,
-  before: 4,
+  before: FH_REV_DRAFT,
   parts: spec.parts,
   spec,
   liveSpec: true,
-  perfect: () => [
-    ...[FH_REV_TIMED, FH_REV_DRAFT].flatMap((rev) => FH_DRAFT_LEVELS.flatMap((level) => [0, 57].map((k) => {
-      const run = fhDraftProofRun(level, k, rev);
-      return { label: `fiveHandsRev ${rev}, ${level} deck ${k}'s proof line through the server replay`, score: run.score, want: 200, parts: rec5(run.state), partMaxes: Object.fromEntries((fhStdPartsOf(run.state) ?? []).map((p) => [p.key, p.max])) };
-    }))),
-    ...[0, 1, 2, 77].map((seed) => {
-      const best = fhBest(seed, 3);
-      // Changed with Joe's approval, 23 Nov 2026 (D6): rev 3's exact best played on rev 4, scored on the 128 line.
-      const r = replayFiveHandsRun(seed, fiveHandsFlawless(seed, 20, 3).raw, 4);
-      const want = Math.max(1, at128(best.total));
-      return { label: `seed ${seed}'s exact best (${best.total} hand points) through the server replay`, score: r.score, want, parts: rec(r.state), partMaxes: maxes(r.state) };
-    }),
-  ],
+  perfect: () => lines(FH_REV_TIMED),
   // Changed with Joe's approval, 23 Nov 2026 (D6): played, idle and the help on rev 4.
   played: () => [
     { label: "a tap that placed nothing", score: game4.score({ ...game4.init(4), acted: 1 }), want: 1 },
@@ -127,4 +120,27 @@ export const entry: StdEntry = {
     const t1 = fhTotals(w1, 1);
     ok(p1.length === 2 && p1[0]!.points === Math.floor((FH_CORE_MAX * Math.min(t1.total, FH_CORE_FULL)) / FH_CORE_FULL) && p1[1]!.points === FH_HAND_EACH * t1.made, "fivehands: rev 1 keeps hand points 160 (full at 23) and made hands 8 a row");
   },
+};
+
+const { help: _help, extra: _extra, ...shared } = entry;
+
+/** fiveHandsRev 5 (22 Dec 2026 to 2 Jan 2027, one part), with rev 4's exact bests. */
+export const earlier: StdEntry = {
+  ...shared,
+  // Changed with Joe's approval, 23 Nov 2026 (D6): fiveHandsRev 4 (rev 3 before it).
+  // fiveHandsRev 5 since 22 Dec 2026 (rev 4 before it).
+  rev: FH_REV_DRAFT,
+  before: 4,
+  parts: FH_STD_SPEC_V5.parts,
+  spec: FH_STD_SPEC_V5,
+  perfect: () => [
+    ...lines(FH_REV_DRAFT),
+    ...[0, 1, 2, 77].map((seed) => {
+      const best = fhBest(seed, 3);
+      // Changed with Joe's approval, 23 Nov 2026 (D6): rev 3's exact best played on rev 4, scored on the 128 line.
+      const r = replayFiveHandsRun(seed, fiveHandsFlawless(seed, 20, 3).raw, 4);
+      const want = Math.max(1, at128(best.total));
+      return { label: `seed ${seed}'s exact best (${best.total} hand points) through the server replay`, score: r.score, want, parts: rec(r.state), partMaxes: maxes(r.state) };
+    }),
+  ],
 };
