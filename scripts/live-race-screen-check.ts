@@ -134,6 +134,7 @@ const stage = (type: string) => () =>
     await page.evaluate(NAMES_WATCHED);
     const grid = await read(page);
     check(grid.mode !== "count" || ["You", "Marlowe", "Ines"].every((n) => grid.text.includes(n)), `${type}: everybody is on the grid (${grid.text.slice(0, 120)})`);
+    if (type === "orbit") check((await page.locator("[data-orbit-checkpoint-hold]").count()) === 0, "orbit: no SET CHECKPOINT on the grid, which the game no longer has");
     await paceTo(page, "__race", solo.go + 200, SLOW, SLOW, 100_000);
     const at = await read(page);
     check(at.mode === "race" && at.headH === 52 && at.dots === 3, `${type}: racing under a 52 px header, everybody on the line (${JSON.stringify({ ...at, text: "" })})`);
