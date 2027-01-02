@@ -383,8 +383,8 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `bubble.bomb` | Coral Pop | A bomb bubble goes off (bubbleRev 2+) | `arc_big_explode` (0.6, overlapping) · own file `bubble.seaMine.mp3` (sound batch 4, volume 0.7) | 0–5 | 662 ms |
 | `bubble.line` | Coral Pop | A line bubble fires (bubbleRev 2+) | `arc_laser_beam` (0.55, ×1.2, overlapping) · own file `bubble.torpedo.mp3` (sound batch 4, volume 0.7) | 0–5 | 600 ms |
 | `bubble.jokerLand` | Coral Pop | A joker bubble lands (bubbleRev 2+) | `arc_rainbow` (0.6, overlapping) · own file `bubble.joker.mp3` (sound batch 4, volume 0.7) | 0–5 | 680 ms |
-| `bubble.earned` | Coral Pop | An earned shot fills its seat in the chamber (bubbleRev 17) | stand-in `burst.powerUp.mp3` (0.7) | 0–3 | 310 ms |
-| `bubble.swing` | Coral Pop | A cluster swings by its last root (bubbleRev 17) | stand-in `bubble.reefRumble.mp3` (0.6) | 0–3 | 588 ms |
+| `bubble.earned` | Coral Pop | An earned shot fills its seat in the chamber (bubbleRev 17) | `arc_pickup` (0.7, overlapping) · stand-in file `burst.powerUp.mp3` (volume 0.7) | 0–3 | 310 ms |
+| `bubble.swing` | Coral Pop | A cluster swings by its last root (bubbleRev 17) | `arc_grapple` (0.6, overlapping) · stand-in file `bubble.reefRumble.mp3` (volume 0.6) | 0–3 | 588 ms |
 | `snip.cut` | Scrumper | A rope is cut | `arc_rope_cut` (0.8, overlapping) | 15–40 | 230 ms |
 | `snip.springBounce` | Scrumper | The apple bounces off a springy branch (snipRev 3+) | `arc_bounce` (0.7) | 0–10 | 80 ms |
 | `snip.hook` | Scrumper | A picker's crook snags the apple (snipRev 5+) | `arc_bounce` (0.6, ×0.7, overlapping) | 0–5 | 110 ms |

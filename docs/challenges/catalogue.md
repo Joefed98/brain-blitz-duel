@@ -1023,7 +1023,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Reef raider | Clear the whole reef. | Classic | Finish | line “Bubbles cleared” = 120 of 120 |  | `bubble.clear` |
 | Treasure chest | Drop all six chests. | Classic | Full set | line “Treasure” = 60 of 60 |  | `bubble.chests` |
-| Every shot counts | Clear the reef in 24 shots on Hard. | Hard | Max-out | line “Shots” = 20 of 20 |  | `bubble.every-shot-counts` |
+| Every shot counts | Clear the reef in 20 shots on Hard. | Hard | Max-out | line “Shots” = 20 of 20 |  | `bubble.every-shot-counts` |
 
 #### Rainbow Bridge (`inkbridge`)
 

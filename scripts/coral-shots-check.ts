@@ -356,7 +356,7 @@ console.log("10. The help and the stamps");
   ok(help.includes(`make ${B.BUB_V17_EARN[0]} matches in a row`) && help.includes(`drop ${B.BUB_V17_EARN[1]} bubbles with one shot`) && help.includes(`free ${B.BUB_V17_EARN[2]} chests`), "the help says what earns each, from the sim's own numbers");
   ok(LIVE_BANDS.bubble!.rev === 17 && /bubbleRev=17\b/.test(PRACTICE_STAMPS.bubble ?? ""), "the live band and the practice stamps read bubbleRev 17");
   const manifest = readFileSync("src/lib/fx/manifest.ts", "utf8"), sounds = readFileSync("src/lib/fx/gameSounds.ts", "utf8");
-  for (const cue of ["bubble.earned", "bubble.swing"]) ok(manifest.includes(`"${cue}": {`) && sounds.includes(`effectCue("${cue}")`), `${cue}: a slot, and played by the game`);
+  for (const cue of ["bubble.earned", "bubble.swing"]) ok(manifest.includes(`"${cue}": {`) && sounds.includes(`sfx("${cue}"`), `${cue}: a slot, and played by the game`);
 }
 
 if (failures.length) {
