@@ -12,6 +12,7 @@ import { chromium } from "playwright";
 import type { DraftRoomState } from "../../src/lib/duel/roomFormats/draft";
 import type { GroupDraftState } from "../../src/lib/duel/roomFormats/groupDraft";
 import { buildTvView } from "../../src/lib/tv/tv.server";
+import { lightScreens } from "../area-screens";
 import { chromiumPath } from "../arcade-viewport-lib";
 import { DEVICE_INIT } from "../device-emulation";
 import { startSafeAreaServer } from "../safe-area-server";
@@ -95,12 +96,10 @@ const browser = await chromium.launch({ executablePath: chromiumPath() });
 try {
   if (!args.includes("--tv"))
     for (const [w, h] of ([[375, 667], [390, 844]] as const).filter(([x]) => !args.some((a) => a.startsWith("--width=")) || args.includes(`--width=${x}`))) {
-      const screens = ROOM_DRAFT_SCREENS().filter((x) => !ONLY || x.name.includes(ONLY));
+      const screens = (LIGHT ? lightScreens(ROOM_DRAFT_SCREENS()) : ROOM_DRAFT_SCREENS()).filter((x) => !ONLY || x.name.includes(ONLY));
       const frames = await inPool(screens, async (s) => {
         const label = s.name.replace("room draft: ", "");
-        const { context, page } = await openThemeScreen(browser, server.origin, s, { name: `${w}x${h}`, w, h, scale: 2 }, async (c) => {
-          if (LIGHT) await c.addInitScript(() => localStorage.setItem("duelz-theme", "light"));
-        });
+        const { context, page } = await openThemeScreen(browser, server.origin, s, { name: `${w}x${h}`, w, h, scale: 2 });
         const png = await page.screenshot();
         writeFileSync(`${OUT}/${w}x${h}-${file(label)}.png`, png);
         await context.close();

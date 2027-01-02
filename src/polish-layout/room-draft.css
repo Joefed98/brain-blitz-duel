@@ -75,7 +75,7 @@
 }
 [data-draft-screen] b[data-tone="you"],
 .gd-mine {
-  color: var(--jz-gold);
+  color: var(--jz-gold-ink);
 }
 [data-draft-screen] b[data-tone="them"] {
   color: var(--jz-loss-text);
@@ -254,7 +254,7 @@
   color: var(--jz-text-2);
 }
 .dd-row[data-tone="decider"] .dd-row-tag {
-  color: var(--jz-gold);
+  color: var(--jz-gold-ink);
 }
 .dd-row[data-tone="ban"] .dd-col,
 .dd-row[data-tone="left"] .dd-col,
@@ -306,7 +306,7 @@
   color: var(--jz-cyan);
 }
 .dd-wait[data-gold] b {
-  color: var(--jz-gold);
+  color: var(--jz-gold-ink);
   font-size: var(--jz-size-heading);
 }
 /* A refusal, over the foot of the list, so nothing moves under a thumb. */
@@ -395,7 +395,7 @@
   font-variant-numeric: tabular-nums;
 }
 .gd-line.gd-mine {
-  color: var(--jz-gold);
+  color: var(--jz-gold-ink);
 }
 .gd-line[data-tone] {
   font-weight: var(--jz-weight-bold);
