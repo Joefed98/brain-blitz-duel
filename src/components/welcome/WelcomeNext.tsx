@@ -27,7 +27,7 @@ const WORDS: Record<NextCard, { title: string; say: string }> = {
 };
 /** Where the five players stand, on a 184 px wide group (the signed card's own numbers). */
 const SEATS = [[0, 26], [58.8, -4], [117.6, 22], [30, 88], [90, 84]] as const;
-const EMBLEMS = [["spark", 60, 98, 0], ["volt", 82, 62, 36], ["lightning", 146, 0, 84]] as const;
+const EMBLEMS = [["spark", 60, 98, 0], ["volt", 82, 62, 36], ["lightning", 130, 9, 84]] as const;
 
 const picture = (name: "dailyPuzzle" | "dailyArcade") => HOME_ART[name].urls[2];
 

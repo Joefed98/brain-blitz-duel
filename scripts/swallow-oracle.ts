@@ -4,7 +4,7 @@
  * few and goes on. Nothing here is in the app: the check replays the log on the server's own replay.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { DUST, rimUsed, SUN, SWALLOW_SKIMS, SWALLOW_SPEED, SWALLOW_WORLDS, swallowAt, swallowGameFor, swallowScore, type SwallowState } from "../src/lib/arcade/swallow";
+import { DUST, rimUsed, SUN, SWALLOW_SKIMS, SWALLOW_SPEED, SWALLOW_WORLDS, swallowAt, swallowGameFor, swallowScore, type SwallowRev, type SwallowState } from "../src/lib/arcade/swallow";
 import type { Level } from "../src/lib/levels/levels";
 import { hunt, mindOf, rndOf, type Hunter, type Mind, type Rnd } from "./swallow-bots";
 
@@ -84,8 +84,8 @@ export interface Proof {
   state: SwallowState;
 }
 
-export function solveSwallow(seed: number, level: Level, opts: { tries?: number; beam?: number; salt?: number } = {}): Proof {
-  const g = swallowGameFor(level);
+export function solveSwallow(seed: number, level: Level, opts: { tries?: number; beam?: number; salt?: number; rev?: SwallowRev } = {}): Proof {
+  const g = swallowGameFor(level, opts.rev ?? 1);
   const r = rndOf(seed * 13 + (opts.salt ?? 0) * 7717 + 3);
   const s0 = g.init(seed);
   let beam: Node[] = [{ s: s0, m: mindOf(), log: [], v: 0 }];
@@ -136,7 +136,7 @@ if (import.meta.main) {
   const level = (process.argv[2] ?? "normal") as Level;
   for (let i = 0; i < Number(process.argv[3] ?? 4); i++) {
     const t = performance.now();
-    const p = solveSwallow(1000 + i * 7919, level, { tries: Number(process.argv[4] ?? 14), beam: Number(process.argv[5] ?? 4) });
+    const p = solveSwallow(1000 + i * 7919, level, { tries: Number(process.argv[4] ?? 14), beam: Number(process.argv[5] ?? 4), rev: process.argv[6] === "2" ? 2 : 1 });
     console.log(level, i, p.score, `${(p.tick / 60).toFixed(1)}s`, "eaten", p.state.eaten, "skims", p.state.skims, "r", Math.round(p.state.r / 256), "bumps", p.state.bumps, "events", p.log.length, `${((performance.now() - t) / 1000).toFixed(1)}s`);
   }
 }

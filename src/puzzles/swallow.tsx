@@ -1,8 +1,8 @@
 /**
- * Swallow the Sun's stage, reveal and intro example (swallowRev 1, Retro, Dec 2026; docs/arcade-standard/swallow.md).
+ * Swallow the Sun's stage, reveal and intro example (swallowRev 1 and 2, Retro, Dec 2026; docs/arcade-standard/swallow.md).
  *
  * The control: a floating stick. Where the thumb goes down is its middle; dragging away steers that way, the full speed at
- * 46 px of the 390 px view. Past that the middle follows the thumb, so a turn back bites at once. Letting go coasts to a
+ * 34 px of the 390 px view (46 on rev 1), and the hole swings out across the screen the way the thumb pushes. Past that the middle follows the thumb, so a turn back bites at once. Letting go coasts to a
  * stop. The stage sends the lean (kind 7, whole px each way) only when it changes. On a computer the arrow keys or WASD lean it.
  */
 import { useEffect, useMemo, useRef } from "react";
@@ -11,7 +11,7 @@ import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent, type CanvasSize } from "@/lib/arcade/engine";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
-import { CAUSE_FADED, CAUSE_SUN, CAUSE_TORN, DUST, SUN, SWALLOW_CHECKPOINT_INTERVAL, SWALLOW_H, SWALLOW_REV, SWALLOW_SKIMS, SWALLOW_STICK, SWALLOW_W, swallowAt, swallowCheckpoint, swallowClampStick, type SwallowState } from "@/lib/arcade/swallow";
+import { CAUSE_FADED, CAUSE_SUN, CAUSE_TORN, DUST, SUN, SWALLOW_CHECKPOINT_INTERVAL, SWALLOW_H, SWALLOW_FEEL, SWALLOW_REV2, SWALLOW_SKIMS, SWALLOW_W, swallowAt, swallowCheckpoint, swallowClampStick, swallowRevOf, type SwallowState } from "@/lib/arcade/swallow";
 import { drawSwallowRunPicture, setSwallowStick, SWALLOW_BG, SWALLOW_FINISH_MS, SWALLOW_RUN_COLOURS, swallowArtGame, swallowFit, swallowPlayGame, swallowScene, swallowSceneKey } from "@/lib/arcade/swallow.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
@@ -49,7 +49,7 @@ function introInput(s: SwallowState): ArcadeInputEvent {
     const round = skim ? s.r * Math.max(0, 1.2 - Math.abs(off) / s.r) : 0;
     to = { x: (dx * off - dy * round) / d, y: (dy * off + dx * round) / d };
   });
-  const lean = swallowClampStick(Math.trunc(to.x / 256) * 9, Math.trunc(to.y / 256) * 9);
+  const lean = swallowClampStick(Math.trunc(to.x / 256) * 9, Math.trunc(to.y / 256) * 9, SWALLOW_FEEL[2].stick);
   return { t: s.tick + 1, k: ARCADE_INPUT_DRAG, a: lean.x, b: lean.y, c: 0, d: 0 };
 }
 function SwallowIntroExample() {
@@ -60,10 +60,12 @@ function SwallowIntroExample() {
 function SwallowStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = swallowDealOf(puzzle);
   const level = data?.level ?? null;
+  const rev = swallowRevOf(data?.swallowRev);
+  const stick = SWALLOW_FEEL[rev].stick;
   /** The play area as last drawn (CSS px): the thumb's place in the view is worked out through the same fit. */
   const area = useRef<CanvasSize>({ width: SWALLOW_W, height: SWALLOW_H });
   const game = useMemo(() => {
-    const g = swallowPlayGame(level);
+    const g = swallowPlayGame(level, rev);
     return {
       ...g,
       draw: (ctx: CanvasRenderingContext2D, s: SwallowState, size: CanvasSize) => {
@@ -71,12 +73,12 @@ function SwallowStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
         g.draw(ctx, s, size);
       },
     };
-  }, [level]);
+  }, [level, rev]);
   const anchor = useRef<{ x: number; y: number } | null>(null);
   const held = useRef(new Set<string>());
   useEffect(() => () => setSwallowStick(null), []);
   const send = (x: number, y: number): PointerPayload => {
-    const lean = swallowClampStick(Math.round(x), Math.round(y));
+    const lean = swallowClampStick(Math.round(x), Math.round(y), stick);
     return { k: ARCADE_INPUT_DRAG, a: lean.x, b: lean.y, c: 0 };
   };
 
@@ -100,9 +102,9 @@ function SwallowStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
     const dx = x - a.x;
     const dy = y - a.y;
     const d = Math.hypot(dx, dy);
-    if (d > SWALLOW_STICK) {
-      a.x = x - (dx * SWALLOW_STICK) / d;
-      a.y = y - (dy * SWALLOW_STICK) / d;
+    if (d > stick) {
+      a.x = x - (dx * stick) / d;
+      a.y = y - (dy * stick) / d;
       setSwallowStick(a);
     }
     return send(dx, dy);
@@ -168,7 +170,7 @@ export function swallowLine(r: Pick<SwallowResult, "sun" | "eaten" | "worlds" | 
 
 export function SwallowRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const data = swallowDealOf(puzzle);
-  const run = useMemo(() => (data ? swallowRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const run = useMemo(() => (data ? swallowRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.swallowRev) : null), [data?.seed, data?.level, data?.swallowRev, myAnswer]);
   const paint = useMemo(() => (c: CanvasRenderingContext2D, size: { width: number; height: number }) => void (run && drawSwallowRunPicture(c, run, size)), [run]);
   if (!run) return null;
   return (
@@ -194,7 +196,7 @@ export function SwallowRunPicture({ puzzle, myAnswer }: RunPictureProps) {
 
 function SwallowReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = swallowDealOf(puzzle);
-  const run = useMemo(() => (data ? swallowRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const run = useMemo(() => (data ? swallowRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.swallowRev) : null), [data?.seed, data?.level, data?.swallowRev, myAnswer]);
   if (!run) return null;
   return <SpaceReveal name="swallow" line={swallowLine(run)} picture={<SwallowRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />} parts={run.parts} />;
 }
@@ -223,7 +225,7 @@ export const swallowPuzzleParts = {
   instructions: {
     goal: "Eat your way up until you can swallow the sun.",
     how: [
-      { action: "Drag anywhere", detail: "to steer. The further you drag, the faster you go." },
+      { action: "Drag anywhere", detail: "to steer. A short push is full speed, and the hole swings the way your thumb goes." },
       { action: "Eat", detail: "any world smaller than you, and you grow. A bigger one tears a piece off you." },
       { action: "Skim", detail: "a bigger world: fly round it, close, and its bright rim peels away fast until you can eat it. Hang still or go back over dark rim and it barely gives." },
       { action: "You fade", detail: "all the time, so keep eating. You can leave three worlds behind. The sun comes last." },
@@ -245,5 +247,5 @@ export const swallowPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...swallowPuzzleParts,
   name: gameDisplayName("swallow"),
-  generate: () => ({ type: "swallow", seed: 1, swallowRev: SWALLOW_REV }) satisfies SwallowPuzzleData,
+  generate: () => ({ type: "swallow", seed: 1, swallowRev: SWALLOW_REV2 }) satisfies SwallowPuzzleData,
 };

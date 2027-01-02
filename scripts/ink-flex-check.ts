@@ -14,7 +14,7 @@
 import * as ink from "../src/lib/arcade/inkBridge";
 import type { InkState } from "../src/lib/arcade/inkBridge";
 import * as F from "../src/lib/arcade/inkFlex";
-import { INK_ANCHOR_LEVELS } from "../src/lib/arcade/inkAnchors";
+import { INK_PLUCK_LEVELS } from "../src/lib/arcade/inkPluck";
 import { inkBentSegs } from "../src/lib/arcade/inkBridge.renderer";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
@@ -108,7 +108,7 @@ for (const level of INK_FLEX_NAMES) {
     for (const deal of FULL_DEPTH ? Array.from({ length: 60 }, (_, i) => 2 * i) : [0, 34, 70])
       for (const l of F.inkFlexCourse(level, deal).slice(LIVE_FROM[level])) ok(!preAlone(l), `${level} ${deal}: a live level's first line does not pot the coin alone`);
   const mirror = (GAME_LEVELS as unknown as Record<string, { levels: Record<string, { settings: object }> }>)["inkbridge"]!.levels[level];
-  if (level !== "normal") ok(JSON.stringify(mirror!.settings) === JSON.stringify(INK_ANCHOR_LEVELS[level]), `${level}: gameLevels.ts copies INK_ANCHOR_LEVELS`); // Changed 26 Dec 2026 (routine consequence of inkRev 20): the registry mirrors the dealt stamp's levels
+  if (level !== "normal") ok(JSON.stringify(mirror!.settings) === JSON.stringify(INK_PLUCK_LEVELS[level]), `${level}: gameLevels.ts copies INK_PLUCK_LEVELS`); // Changed 1 Jan 2027 (routine consequence of inkRev 22). Changed 26 Dec 2026 (routine consequence of inkRev 20): the registry mirrors the dealt stamp's levels
 }
 ok(across / birded > 0.5, `most levels with birds have one across the straight way to the pot (${across} of ${birded})`);
 {
@@ -231,9 +231,9 @@ for (const rev of [15, 16, 17, 18]) {
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.inkbridge);
   ok(!/clover|trick shot|Overcharge|bounce cloud/i.test(help), "the help names no clovers, trick shots, bounce clouds or Overcharge");
-  ok(/anchor/i.test(help) && /White dashes/.test(help) && /scenery/.test(help), "the help says what anchors, the dashes and the clouds are");
-  ok(LIVE_BANDS.inkbridge?.rev === 20, "LIVE_BANDS lists inkRev 20"); // Changed 26 Dec 2026 (routine consequence of inkRev 20)
-  ok(JSON.stringify(PRACTICE_STAMPS.inkbridge ?? null).includes("20"), "practice deals inkRev 20"); // Changed 26 Dec 2026 (routine consequence of inkRev 20)
+  ok(!/anchor|White dashes/i.test(help) && /Ink is firm/.test(help) && /The dots/.test(help), "the help says the ink is firm and what the dots are, and nothing of anchors"); // Changed 1 Jan 2027 (routine consequence of inkRev 22)
+  ok(LIVE_BANDS.inkbridge?.rev === 22, "LIVE_BANDS lists inkRev 22"); // Changed 1 Jan 2027 (routine consequence of inkRev 22). Changed 26 Dec 2026 (routine consequence of inkRev 20)
+  ok(JSON.stringify(PRACTICE_STAMPS.inkbridge ?? null).includes("22"), "practice deals inkRev 22"); // Changed 1 Jan 2027 (routine consequence of inkRev 22). Changed 26 Dec 2026 (routine consequence of inkRev 20)
 }
 
 for (const f of failures.slice(0, 30)) console.log(`  FAIL ${f}`);

@@ -286,8 +286,8 @@ export function omWin(board: OneMatchBoard): OneMatchWin {
   return { start: win.start, turns: win.turns };
 }
 
-/** What a thumb does to win a board from `tick`: the taps, the drag up to the bomb, the release. One event a tick. */
-export function omWinEvents(board: OneMatchBoard, win: OneMatchWin, tick: number): ArcadeInputEvent[] {
+/** What a thumb does to win a board from `tick`: the taps, the drag up to the bomb, `rest` ticks still over it (rev 2's flame must catch), the release. One event a tick. */
+export function omWinEvents(board: OneMatchBoard, win: OneMatchWin, tick: number, rest = 0): ArcadeInputEvent[] {
   const out: ArcadeInputEvent[] = [];
   let t = tick;
   const push = (a: number, b: number, c: number) => out.push({ t: t++, k: OM_INPUT, a, b, c, d: 0 });
@@ -299,6 +299,7 @@ export function omWinEvents(board: OneMatchBoard, win: OneMatchWin, tick: number
   const [a, b] = mid(win.start);
   const from = [(board.w * OM_UNIT) / 2, (board.h + 1) * OM_UNIT];
   for (let k = 0; k <= 10; k++) push(Math.trunc(from[0]! + ((a - from[0]!) * k) / 10), Math.trunc(from[1]! + ((b - from[1]!) * k) / 10), 1);
+  t += rest;
   push(a, b, 0);
   return out;
 }

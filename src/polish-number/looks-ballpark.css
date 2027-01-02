@@ -96,3 +96,9 @@
 :root[data-contrast="more"] [data-number-reveal="numline"][data-ballpark-reveal] .nl-reveal-n {
   background: #0b5670; /* design-lint-ignore: game art */
 }
+
+/* The slide bears down on the steel while a finger holds it. */
+[data-ballpark-look]:has(.nbp-board:active) [data-ruler-handle] {
+  filter: drop-shadow(0 0 4px var(--jz-gold));
+}
+.nbp-in [data-numline-landmark] { filter: drop-shadow(0 1px 1px var(--jz-bg)); }

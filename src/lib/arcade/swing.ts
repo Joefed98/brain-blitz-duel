@@ -566,6 +566,9 @@ export interface SwingState extends Body, BandFields {
   floor: number[];
   anchors: Anchor[];
   spikes: Spike[];
+  /** swingRev 23 (swingRace.ts): 1, and the ticks since the swing turned back. */
+  flow?: 1;
+  turn?: number;
 }
 
 const cache = new Map<number, Course>();

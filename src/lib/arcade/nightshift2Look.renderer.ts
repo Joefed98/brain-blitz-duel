@@ -1017,6 +1017,22 @@ export function ns2Scene(c: Ctx, s: NsState, size: CanvasSize, o: Ns2Scene): voi
     const rot = face(s);
     const moving = s.from !== s.pos;
     const foot = nsBeat(s) & 1 ? 1 : -1;
+    if (!s.ended && s.fTick < 120 && s.pos === f.start) {
+      // On each new floor, find the player before looking for the gold.
+      c.save();
+      c.globalAlpha *= Math.min(1, (120 - s.fTick) / 30);
+      c.beginPath();
+      c.moveTo(x - 8, y - Q * 0.78);
+      c.lineTo(x, y - Q * 0.78 + 6);
+      c.lineTo(x + 8, y - Q * 0.78);
+      c.strokeStyle = "#061128";
+      c.lineWidth = 7;
+      c.stroke();
+      c.strokeStyle = "#74F9FF";
+      c.lineWidth = 3;
+      c.stroke();
+      c.restore();
+    }
     const alpha = spotted ? ramp(20, 44, since) : 1;
     ns2Put(c, ns2Captain(rot, "walk", loot, moving ? foot : 1, scale), x, y - (rot === 0 ? 4 : 0), { alpha, turn: moving ? foot * 0.05 * Math.sin(k * Math.PI) : 0 });
     if (loot > 1) actionGlow(c, x, y, 40, "#FFC24A", 0.32 * alpha);

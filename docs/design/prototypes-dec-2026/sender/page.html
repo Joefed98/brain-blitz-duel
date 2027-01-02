@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Return to Sender prototype</title>
+<meta name="claude:search" content="A rough playable prototype of Return to Sender, an arcade game for a phone. Hold to open a gravity well, catch enemy missiles, and blink your thumb to throw them back one at a time at the ship of their own colour. Four levels, 75 seconds, a result at the end. Emerald and gold night sky over a city under three glass domes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+/*FONT*/
+:root { --bg: #06080f; --raised: #0b0f1c; --surface: #0f1424; --surface2: #1e2640; --text: #eef2ff; --text2: #b5c6dd; --text3: #8f9bbf; --gold: #e2c07a; --face: linear-gradient(180deg, #f0d392, #d9b061); --ledge: #a8843e; --sky: #e9ffc2; }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
+body { color-scheme: dark; color: var(--text); font: 600 15px/20px Archivo, system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+header { flex: none; height: 54px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; background: var(--bg); }
+#ring { position: relative; flex: none; width: 46px; height: 46px; color: #ff4b45; display: grid; place-items: center; }
+#ring svg { position: absolute; inset: 0; }
+#ring .motif { position: static; width: 26px; height: 26px; }
+#last { position: absolute; inset: 0; display: grid; place-items: center; color: #e5484d; font-weight: 900; font-size: 24px; font-variant-numeric: tabular-nums; }
+h1 { flex: 1; margin: 0; font-size: 17px; line-height: 20px; font-weight: 800; white-space: nowrap; }
+#score { color: var(--gold); font-size: 25px; font-weight: 800; font-stretch: 120%; font-variant-numeric: tabular-nums; }
+.icon { flex: none; width: 44px; height: 44px; border: 0; background: none; color: var(--text2); display: grid; place-items: center; padding: 0; border-radius: 12px; }
+.icon svg { width: 24px; height: 24px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #22e4ff; outline-offset: 2px; }
+#world { position: relative; flex: 1; overflow: hidden; background: #03130d; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: 12px 16px; overflow-y: auto; touch-action: pan-y; }
+.over[hidden] { display: none; }
+#start { background: linear-gradient(180deg, rgba(1,16,14,.35), rgba(1,16,14,.82) 30%, rgba(1,16,14,.82) 75%, rgba(1,16,14,.35)); }
+#start h2 { margin: 0; font-size: 32px; line-height: 36px; font-weight: 800; font-stretch: 115%; text-align: center; }
+.note { margin: 0; text-align: center; font-size: 13px; line-height: 18px; color: var(--text2); max-width: 330px; }
+.how, .levels, .quiet { flex: none; }
+.how { width: min(100%, 340px); margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.how li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; font-weight: 600; color: var(--text2); }
+.how b { color: var(--text); font-weight: 800; }
+.how svg { width: 40px; height: 40px; }
+.levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: min(100%, 340px); padding: 4px; border-radius: 12px; background: var(--bg); box-shadow: inset 0 1px 3px rgba(0,0,0,.7); }
+.levels button { height: 44px; border: 0; border-radius: 8px; background: none; color: var(--text2); font-weight: 700; }
+.levels button[aria-checked=true] { background: var(--text); color: var(--bg); }
+.what { margin: -4px 0 0; min-height: 36px; text-align: center; font-size: 13px; line-height: 18px; color: var(--text2); max-width: 330px; }
+.gold { flex: none; height: 52px; min-width: 210px; padding: 0 24px; border: 0; border-radius: 12px; background: var(--face); color: #14100a; font-size: 17px; font-weight: 800; box-shadow: 0 4px 0 var(--ledge); }
+.gold:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ledge); }
+.quiet { height: 44px; padding: 0 16px; border: 0; background: none; color: var(--text2); font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+.quiet svg { width: 22px; height: 22px; }
+#end { justify-content: flex-start; padding-top: 6px; gap: 9px; }
+#fit { flex: none; position: relative; }
+#box { position: absolute; left: 50%; top: 0; width: 352px; height: 393px; transform-origin: top; }
+#box img { position: absolute; left: -7px; top: 0; width: 366px; height: 393px; filter: drop-shadow(0 10px 26px rgba(0,14,10,.75)); }
+#total { position: absolute; left: 66px; top: 54px; width: 220px; height: 84px; display: grid; place-items: center; color: var(--sky); font-size: 78px; line-height: 1; font-weight: 850; font-stretch: 118%; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(214,255,140,.35); }
+#parts { position: absolute; left: 44px; top: 238px; width: 264px; }
+#parts div { display: flex; align-items: baseline; justify-content: space-between; height: 23px; color: #f2fbee; font-weight: 650; }
+#parts b { color: var(--sky); font-size: 18px; font-weight: 850; font-stretch: 118%; font-variant-numeric: tabular-nums; }
+#parts i { font-style: normal; font-size: 13px; font-weight: 600; color: #b2cbb5; }
+#line { position: absolute; left: 34px; top: 333px; width: 284px; height: 32px; display: grid; place-items: center; text-align: center; color: #f2fbee; font-weight: 700; font-size: 14px; line-height: 17px; }
+#stats { width: min(100%, 340px); margin: 0; padding: 8px 12px; border-radius: 12px; background: rgba(1,14,12,.78); text-align: center; font-size: 13px; line-height: 18px; color: var(--text2); }
+#stats, #line, .note, .what { text-wrap: balance; }
+#stats b { color: var(--text); }
+#end .levels { background: rgba(6,8,15,.92); }
+#pause { background: rgba(1,12,11,.82); }
+#pause h2 { margin: 0; font-size: 24px; line-height: 30px; font-weight: 800; font-stretch: 115%; }
+@media (max-height: 640px) { .how { gap: 6px; } .how svg { width: 34px; height: 34px; } #start { gap: 8px; } #start h2 { font-size: 26px; line-height: 30px; } }
+@media (max-width: 384px) { h1 { font-size: 15px; } #score { font-size: 22px; } }
+@media (max-width: 350px) { header { gap: 5px; padding: 0 4px 0 6px; } h1 { font-size: 13px; } #score { font-size: 19px; } .icon { width: 40px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="ring" role="timer" aria-label="Time left">
+      <svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="20" fill="none" stroke="#1e2640" stroke-width="4"/><circle id="arc" cx="23" cy="23" r="20" fill="none" stroke="#2fbf71" stroke-width="4" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 23 23)"/></svg>
+      <!--MOTIF-->
+      <span id="last" hidden></span>
+    </div>
+    <h1>Return to Sender</h1>
+    <span id="score" aria-label="Score">0</span>
+    <button class="icon sound" type="button" aria-label="Sound"></button>
+    <button class="icon" id="stop" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button>
+  </header>
+  <div id="world">
+    <canvas id="c"></canvas>
+    <section class="over" id="start">
+      <h2>Return to Sender</h2>
+      <p class="note">A rough prototype to judge the feel with your thumbs. Not the finished game.</p>
+      <ul class="how">
+        <li><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="17" stroke="#ffb52e" stroke-width="2.4"/><circle cx="20" cy="20" r="4" fill="#fff6dc"/><path d="M9 25a12 12 0 0 1 4-15" stroke="#2fa8ff" stroke-width="3.4" stroke-linecap="round"/></svg><span><b>Hold</b> under the missiles. The well catches them and swings them round, faster every lap.</span></li>
+        <li><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="22" r="13" stroke="#ffb52e" stroke-width="2.4" stroke-dasharray="5 4"/><circle cx="20" cy="22" r="6" fill="#ff3fae"/><path d="M29 12l7-8M36 4l-7 1M36 4l-1 7" stroke="#ff3fae" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Blink your thumb</b>, off and straight back on, to throw only the bright one on the outside. The rest keep swinging.</span></li>
+        <li><svg viewBox="0 0 40 40" fill="none"><path d="M20 21L6 7M20 21V3M20 21L34 7" stroke="#eef2ff" stroke-width="2.8" stroke-linecap="round"/><circle cx="20" cy="29" r="7" stroke="#8f9bbf" stroke-width="2.4"/></svg><span><b>Lift</b> to throw everything. Hold too long and the well snaps.</span></li>
+        <li><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="15" stroke="#a468ff" stroke-width="3"/><path d="M20 11l9 7-4 8h-10l-4-8z" fill="#a468ff"/></svg><span><b>Its own ship</b> goes down in one. Any other is only worn down. Send a whole volley home from one well for a <b>full house</b>.</span></li>
+      </ul>
+      <div class="levels" role="radiogroup" aria-label="Level"></div>
+      <p class="what"></p>
+      <button class="gold play" type="button">Play</button>
+      <button class="quiet sound words" type="button"></button>
+    </section>
+    <section class="over" id="end" hidden>
+      <div id="fit"><div id="box"><img alt="" id="boxart"><div id="total"></div><div id="parts"></div><div id="line"></div></div></div>
+      <p id="stats"></p>
+      <div class="levels" role="radiogroup" aria-label="Level"></div>
+      <button class="gold play" type="button">Play again</button>
+    </section>
+    <section class="over" id="pause" hidden>
+      <h2>Paused</h2>
+      <button class="gold" id="carry" type="button">Carry on</button>
+      <button class="quiet" id="quit" type="button">Stop and change level</button>
+    </section>
+  </div>
+</div>
+<!--ART-->
+<!--SCRIPTS-->
+</body>
+</html>

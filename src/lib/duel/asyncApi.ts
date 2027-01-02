@@ -64,9 +64,11 @@ export async function asyncAttempt(roomId: string): Promise<AsyncAttemptView | n
 export async function startAsyncRound(
   roomId: string,
   roundNumber: number,
+  /** The end of the 3-2-1 on the server's clock: the round starts then (asyncRoom.ts ASYNC_GO_EARLY_MS). */
+  goAtMs = 0,
 ): Promise<{ ok: true; puzzle: PuzzleData; startedAt: number } | { ok: false; message: string }> {
   await ensureSession();
-  return (await asyncRoundStartFn({ data: { roomId, roundNumber } })) as never;
+  return (await asyncRoundStartFn({ data: { roomId, roundNumber, goAtMs } })) as never;
 }
 
 export interface AsyncSendPayload {

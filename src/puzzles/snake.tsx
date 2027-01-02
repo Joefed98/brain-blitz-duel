@@ -2,8 +2,12 @@ import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.rendere
 import { useGameKeys, directionOf } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
-import { isSnakeLoops, SNAKE_REV_LOOPS, snakeLoopsScore } from "@/lib/arcade/snakeLoops";
-import { drawMeteorLoops, METEOR_FINISH_MS } from "@/lib/arcade/meteorLoops.renderer";
+import { isSnakeLoops, snakeLoopsScore } from "@/lib/arcade/snakeLoops";
+import { METEOR_FINISH_MS } from "@/lib/arcade/meteorLoops.renderer";
+import { isMeteorRush, meteorRushScore, SNAKE_REV_RUSH } from "@/lib/arcade/meteorRush";
+import { meteorView, setMeteorView, type MeteorView } from "@/lib/arcade/meteorView";
+import { METEOR_DRUM_ENABLED } from "@/config/meteorDrumConfig";
+import { Segmented } from "@/design/components/Segmented";
 import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { SnakeBox } from "./snakeBox";
@@ -60,21 +64,52 @@ import { UPRIGHT_ON_TURNED, withUprightText } from "@/lib/arcade/uprightText";
 import { withUprightSprites } from "@/lib/arcade/uprightSprites";
 import { holdRoundEnd } from "@/lib/roundEnd/run";
 
-/** Fixed intro still: a short trail about to reach the star, and a rock's shadow. */
+/** The signed looks (snakeRev 18 on) fill the whole slot. */
+const fills = (s: SnakeState): boolean => isSnakeLoops(s) || isMeteorRush(s);
+
 /**
  * The intro still (the Retro overhaul, 15 Nov 2026: a real frame of today's game, not an old drawing): the dealt
  * stamp's own renderer a few seconds into a fixed seed's run, with no input, the comet heading off.
  */
 function IntroExample() {
-  const game = { ...snakeGameFor(SNAKE_REV_LOOPS), draw: snakeArtGame.draw };
+  return METEOR_DRUM_ENABLED ? <ViewChoice /> : <Still draw={snakeArtGame.draw} />;
+}
+
+type Drum = typeof import("@/lib/arcade/meteorDrum.renderer");
+/** The drum's own chunk, loaded only where the switch is on. */
+const loadDrum = (): Promise<Drum> => import("@/lib/arcade/meteorDrum.renderer");
+
+/** Flat or Drum, for Joe to play side by side (src/config/meteorDrumConfig.ts): the same board, rules and score. */
+function ViewChoice() {
+  const [view, setView] = useState<MeteorView>(meteorView);
+  const [drum, setDrum] = useState<Drum | null>(null);
+  useEffect(() => void loadDrum().then(setDrum), []);
+  return (
+    <div className="flex w-full flex-col items-center gap-3">
+      <Segmented<MeteorView>
+        label="Meteor's board"
+        value={view}
+        options={[{ value: "flat", label: "Flat" }, { value: "drum", label: "Drum" }]}
+        onChange={(next) => {
+          setMeteorView(next);
+          setView(next);
+        }}
+      />
+      <Still key={`${view}${drum ? 1 : 0}`} draw={view === "drum" && drum ? drum.drawMeteorDrum : snakeArtGame.draw} />
+    </div>
+  );
+}
+
+function Still({ draw }: { draw: typeof snakeArtGame.draw }) {
+  const game = { ...snakeGameFor(SNAKE_REV_RUSH), draw };
   return (
     <ArtStill
       game={game}
-      worldW={snakeWorldWForRev(SNAKE_REV_LOOPS)}
-      worldH={snakeWorldHForRev(SNAKE_REV_LOOPS)}
-      ticks={140}
+      worldW={snakeWorldWForRev(SNAKE_REV_RUSH)}
+      worldH={snakeWorldHForRev(SNAKE_REV_RUSH)}
+      ticks={105}
       input={null}
-      caption="Swipe to turn. Cross your bright tail to circle stars; the dark tail and rocks crash you."
+      caption="Swipe to turn. Reach each star fast; pass right beside a rock or your tail for a burst of speed."
     />
   );
 }
@@ -102,8 +137,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
-  // snakeRev 18: the picture runs on to the foot of the screen.
-  const foot = useMemo(() => retroFoot<SnakeState>(drawMeteorLoops), []);
+  // snakeRev 18 on: the picture runs on to the foot of the screen.
+  // The drum (off, meteorDrumConfig.ts): the same state drawn as a tube, with the swipe turned to match.
+  const drum = useRef<Drum | null>(null);
+  useEffect(() => {
+    if (METEOR_DRUM_ENABLED && meteorView() === "drum") void loadDrum().then((d) => { drum.current = d; });
+  }, []);
+  const onDrum = () => (drum.current && isMeteorRush(state.current) && !turnedRef.current ? drum.current : null);
+  const foot = useMemo(() => retroFoot<SnakeState>((ctx, s, size) => (onDrum()?.drawMeteorDrum ?? snakeArtGame.draw)(ctx, s, size)), []);
   useNoTouchScroll(wrap);
 
   const lockedRef = useRef(locked);
@@ -123,7 +164,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return true;
   });
   /** Queues a turn for the next tick (and, for checks only, onto `window.__duelzPayloads` when a page set it). */
-  const queueTurn = (turn: SnakeTurn) => {
+  const queueTurn = (asked: SnakeTurn) => {
+    // The turn as the view shows it: the drum's board stands a quarter round.
+    const turn = onDrum()?.drumTurn(asked) ?? asked;
     pending.current.push(turn);
     const probe = typeof window !== "undefined" ? (window as unknown as { __duelzPayloads?: unknown[] }).__duelzPayloads : undefined;
     if (Array.isArray(probe)) probe.push({ k: SNAKE_INPUT_TURN, a: turn });
@@ -229,7 +272,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
       if (size && context)
-        hudDraw(() => withUprightSprites(turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => withUprightText(context, turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => (isSnakeLoops(state.current) && !turnedRef.current ? foot : snakeArtGame).draw(context, state.current, size))));
+        hudDraw(() => withUprightSprites(turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => withUprightText(context, turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => (fills(state.current) && !turnedRef.current ? foot : snakeArtGame).draw(context, state.current, size))));
 
       frameTiming.rendered();
 
@@ -303,7 +346,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }} playCentre={(data.snakeRev ?? 1) < 17}>
       <div
         ref={wrap}
-        data-retro-view={(data.snakeRev ?? 1) >= 17 ? "snake" : undefined} data-fill-slot={isSnakeLoops(state.current) ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
+        data-retro-view={(data.snakeRev ?? 1) >= 17 ? "snake" : undefined} data-fill-slot={fills(state.current) ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
         // The canvas is whole CSS pixels inside this box (#101); the sub-pixel strip under it stays the screen
         // edge's black over the fill-ins' starfield (17 Oct 2026), as arcade-device-bottom-check expects.
         style={{ ...NO_SCROLL_STYLE, background: "var(--screen-edge)" }}
@@ -362,6 +405,11 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           {`${result.state.goldsEaten ?? 0} gold · ${result.state.lp.enclosed} circled in ${result.state.lp.captures} loop${result.state.lp.captures === 1 ? "" : "s"}`}
         </p>
       ) : null}
+      {result.state.ru ? (
+        <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">
+          {`${result.state.goldsEaten ?? 0} gold · ${result.state.ru.skims} skim${result.state.ru.skims === 1 ? "" : "s"} · ${result.state.warpsUsed ?? 0} wormhole${result.state.warpsUsed === 1 ? "" : "s"}`}
+        </p>
+      ) : null}
       {result.state.exp ? (
         <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">
           {`${result.state.goldsEaten ?? 0} gold · best combo ${result.state.maxCombo ?? 0} · ${result.state.warpsUsed ?? 0} warps · bonus +${snakeV9Bonus(result.state).total}`}
@@ -377,12 +425,12 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
  */
 export const snakeRoundEnd = arcadeRoundEnd<SnakeState>({
   outcome: (s) =>
-    isSnakeLoops(s) ? scoreOutcome(snakeLoopsScore(s), !s.dead ? "clock" : s.rockHit ? "rock" : "tail") : null,
+    fills(s) ? scoreOutcome(isMeteorRush(s) ? meteorRushScore(s) : snakeLoopsScore(s), !s.dead ? "clock" : s.rockHit ? "rock" : "tail") : null,
   finishMs: { win: METEOR_FINISH_MS, loss: METEOR_FINISH_MS },
   marquee: true,
   // The signed result lines. A win short of the last star keeps the reveal's own line, the stars taken.
   line: ({ extra, score }) =>
-    extra["allIn"] === true ? "Last star captured"
+    extra["allIn"] === true ? (extra["skims"] !== undefined ? "All 200 in" : "Last star captured")
     : score >= 150 || typeof extra["survived"] !== "boolean" ? null
     : extra["survived"] ? "Time ran out" : extra["rockHit"] ? "Meteor hit a rock" : "Tail collision",
   Box: SnakeBox,

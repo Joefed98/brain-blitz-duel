@@ -31,6 +31,8 @@
  *   bun scripts/ricochet-mid-check.ts [--verbose]   (CHECKS_FULL=1: 40 towers a level, else 12)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { MOON_FLIP_STD_SPEC } from "../src/lib/arcade/moonRace";
+import { MOON_REV_FLIP } from "../src/lib/arcade/ricochetNinja";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -164,7 +166,7 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
 
 /* 2. The stamp and the pin. */
 {
-  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_REV_HERO, "2a: rooms deal ricoRev 10 (the race with the bigger Captain; ricoRev 6 was ricoRev 5's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_REV_FLIP, "2a: rooms deal ricoRev 11 (the double jump that flips; ricoRev 6 was ricoRev 5's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   for (const lv of LEVELS) {
     const p = dealAt(3, lv);
     ok(p.ricoRev === MOON_MID_REV && puzzleLevel(p) === name(lv) && (lv ? p.level === lv : !("level" in p)), `2b ${name(lv)}: the deal is ricoRev 5 with the level stamped as before`);
@@ -178,14 +180,14 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
   was = pinRicoPreBig(true);
   ok(generateRicochet().ricoRev === MOON_REV, "2e: the ricoPreBig pin alone still deals ricoRev 3");
   pinRicoPreBig(was);
-  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_REV_HERO, "2f: the pins restored, ricoRev 10 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_REV_FLIP, "2f: the pins restored, ricoRev 11 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   ok(DEAL_PIN_NAMES.includes("ricoPreMid"), "2g: ricoPreMid is an era switch in DEAL_PINS"); // Changed with Joe's approval, 23 Nov 2026 (the other D5 stamps add their pins after it)
   ok((generatePuzzle("ricochet", {}, { pins: ["ricoPreMid"] }) as any).ricoRev === MOON_BIG_REV && activeDealPins().length === 0, "2h: DealOptions pins ricoPreMid for one call only");
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play, curve and parts with Overcharge (MOON_OC_STD_SPEC is MOON_MID_STD_SPEC with its own stamp).
-  ok(LIVE_BANDS.ricochet!.rev === MOON_REV_HERO && LIVE_BANDS.ricochet!.std === MOON_HERO_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_RACE_CURVE, "2i: the live bands carry ricoRev 10's spec and curve (ricoRev 6 keeps ricoRev 5's parts)");
-  ok(ARCADE_STANDARD.ricochet!.spec === MOON_HERO_STD_SPEC, "2j: the standard's spec is ricoRev 10's");
-  ok(/"ricochet": "[^"]*ricoRev=10/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=10");
-  ok(ACTION_DEMO_REVS.ricochet === MOON_REV_HERO, "2l: the intro demo's stamp is ricoRev 10 (an older demo stays stopped until one is recorded)");
+  ok(LIVE_BANDS.ricochet!.rev === MOON_REV_FLIP && LIVE_BANDS.ricochet!.std === MOON_FLIP_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_RACE_CURVE, "2i: the live bands carry ricoRev 11's spec and curve (ricoRev 6 keeps ricoRev 5's parts)");
+  ok(ARCADE_STANDARD.ricochet!.spec === MOON_FLIP_STD_SPEC, "2j: the standard's spec is ricoRev 11's");
+  ok(/"ricochet": "[^"]*ricoRev=11/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=11");
+  ok(ACTION_DEMO_REVS.ricochet === MOON_REV_FLIP, "2l: the intro demo's stamp is ricoRev 11 (an older demo stays stopped until one is recorded)");
 }
 
 /* 3. The body. */

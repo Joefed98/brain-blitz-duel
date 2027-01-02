@@ -41,15 +41,17 @@ let arcadeHeaders = 0;
 // Phones from the smallest supported to the tallest, plus a laptop window.
 /** Games whose signed picture draws its controls in the world: the touch areas over them, by name (24 Dec 2026). */
 const PICTURE_CONTROLS: Record<string, string[]> = {
+  // Changed 31 Dec 2026: swerveRev 6 (the race): the engine is its one button, the nose stick no button at all; before: ["Lance"].
   // Changed 27 Dec 2026 (Joe's standing rule): on swerveRev 5 the gun fires itself, so the picture draws the Lance alone; before: ["Lance", "Fire"].
-  swerve: ["Lance"],
+  swerve: ["Hold for the engine"],
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],
-  inkbridge: ["Undo", "Reset", "Release"],
-  hover: ["Swipe right to boost"],
+  inkbridge: ["Undo", "Clear", "Drop"], // Changed 1 Jan 2027 (routine consequence of inkRev 22): was ["Undo", "Reset", "Release"]
+  hover: ["Left engine", "Right engine"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: ["Swipe right to boost"]
   chargebank: ["Charge", "Bank"],
-  circuit: ["Hold for overdrive"],
+  // Changed 1 Jan 2027 (follows from circuitRev 3): the rail's button that moves it to the other side, until the first pulse starts.
+  circuit: ["Hold for overdrive", "Move Overdrive to the left"],
   // Added 25 Dec 2026 (Joe's standing rule): Top Bins' signed picture has its two shots on the grass, Apex's its push button on the road.
   freekick: ["Direct", "Short pass"],
   racing: ["Push to pass"],
@@ -95,6 +97,12 @@ for (const [key, definition] of active) {
       assert.ok(` ${buttons[0]!.getAttribute("class") ?? ""} `.includes(" h-11 "), `${key}: the corner button is 44px tall`);
       assert.deepEqual(inSlot, [row, buttons[0]], `${key}: nothing else in the slot but the corner row and its button`);
       assert.equal(host.querySelectorAll("[data-game-controls]").length, 1, `${key}: no row below the world on orbitRev 12`);
+    } else if (key === "curling" && ((puzzle as { curlRev?: number }).curlRev ?? 1) >= 9) {
+      // curlRev 9 (the sports feel pass, 30 Dec 2026) has one button over the sheet: which way the stone curls.
+      assert.equal(inSlot.length, 1, `${key}: one button over the sheet on curlRev 9`);
+      assert.equal(inSlot[0]!.getAttribute("data-game-controls"), "turn", `${key}: the button picks the turn`);
+      assert.ok(` ${inSlot[0]!.getAttribute("class") ?? ""} `.includes(" h-[44px] "), `${key}: the turn button is 44px tall`);
+      assert.equal(host.querySelectorAll("[data-game-controls]").length, 1, `${key}: no row below the world on curlRev 9`);
     } else if (key === "curling" && ((puzzle as { curlRev?: number }).curlRev ?? 1) >= 7) {
       // Changed 24 Dec 2026 (Joe's standing rule): curlRev 7 (natural controls, 23 Dec 2026) has no buttons: the push throws and the
       // hook at its end picks the turn. Before: every curlRev from 4 held the In, Out and Throw row, as the branch below.

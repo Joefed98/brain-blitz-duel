@@ -2357,6 +2357,23 @@ function drawCourseV3(ctx: CanvasRenderingContext2D, s: MinigolfState, aim: Mini
           ctx.stroke();
         }
       }
+      if (s.phase === MG_AIM && !aim) {
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = i * Math.PI / 2;
+          const r = MG_BALL_R + 6;
+          ctx.moveTo(bx + r * Math.cos(a - 0.46), by + r * Math.sin(a - 0.46));
+          ctx.arc(bx, by, r, a - 0.46, a + 0.46);
+        }
+        ctx.strokeStyle = "#123936";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = "#FFF8C4";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
       // Over the lip: a quick wobble for a third of a second.
       const lip = t - s.lipTick < 20 && s.lipTick > 0 ? Math.sin((t - s.lipTick) * 1.9) * 1.6 * (1 - (t - s.lipTick) / 20) : 0;
       drawBall(ctx, bx + lip, by - Math.abs(lip) * 0.4);

@@ -131,3 +131,15 @@
   text-decoration: underline;
   text-shadow: 0 0 3px #06281a, 0 0 3px #06281a; /* design-lint-ignore: game art */
 }
+
+.nkk-felt[data-open]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 40% 30%, transparent 32%, color-mix(in srgb, var(--jz-bg) 38%, transparent));
+}
+.nkk-board:not([data-finish]) .nkk-cell:active .nkk-tile { filter: brightness(0.9); }
+.nkk-cell[data-state="bad"] .nkk-digit { color: var(--jz-on-gold); text-decoration: underline double; }
+.nkk-board:not([data-finish]) .nkk-tile {
+  background-image: linear-gradient(145deg, color-mix(in srgb, white 35%, transparent), transparent 45%, color-mix(in srgb, var(--jz-gold-ledge) 12%, transparent));
+}

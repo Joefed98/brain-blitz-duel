@@ -601,7 +601,23 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // and its fall: impact 47 → 52.
 // Swallow the Sun and Flail (27 Dec 2026; pre-approved: follows from adding games): Swallow torn (error) and the sun eaten (celebrate); Flail's mine
 // and boss hit (impact), big swing (success), shield lost (error) and win (celebrate): success 32 → 33, error 12 → 14, impact 47 → 49, celebrate 6 → 8.
-const FEEL = { success: 33, error: 14, impact: 55, tick: 8, go: 1, celebrate: 8 };
+// Swerve's race (swerveRev 6, 31 Dec 2026): a hit (impact 54 → 55) and the finish ring (celebrate 8 → 9).
+// Vertigo's rolling race (vertigoRev 4, 31 Dec 2026; follows from the new stamp, whose sounds are its own): a kerb shot (success)
+// and a fall (impact), as the older races' boost and fall: success 33 → 34, impact 54 → 55.
+// Downhill's race (downhillRev 5, 31 Dec 2026; follows from the new stamp): the poles driven down in full and a landing hit hard (impact), an off-beat
+// push and a gate's pole knocked flat (tick) and a fall (error): impact 54 → 56, tick 8 → 10, error 14 → 15.
+// Meteor's skim (snakeRev 19, 31 Dec 2026; Joe: easy to see, hear and feel): a tick as the burst starts: tick 10 → 11.
+// The Divide divideRev 3 (1 Jan 2027, follows from the new stamp): lightning crossing the board, impact 60 → 61.
+// Circuit Duel circuitRev 3 (1 Jan 2027; follows from the new stamp): a loop closed (success) and its burn-out (impact): success 35 → 36, impact 60 → 61.
+// Charge & Bank's beat and catch (bankRev 4, 1 Jan 2027; follows from the new stamp, whose sounds are its own): a catch or a last-moment bank
+// (success) and a wipe (impact), as the older stamps' clutch and wipe: success 35 → 36, impact 60 → 61.
+// Changed 1 Jan 2027 (routine consequence of inkRev 22): Rainbow Bridge's clean pluck (tick) and its coin potted (success), success 35 → 36, tick 11 → 12.
+// Return to Sender's senderRev 3 (1 Jan 2027, approved with the build: follows the new stamp): a full house (celebrate), a dome's hit and its fall
+// (impact): impact 60 → 62, celebrate 9 → 10. The older stamps' three are still there.
+// Flail flailRev 3 (1 Jan 2027; follows from the new stamp): a full-speed throw leaving the chain: impact 60 → 61.
+// Roofbound's lava sprint (flipRev 19, 1 Jan 2027): a stumble (impact 60 → 61) and a rock smashed (success 35 → 36).
+const FEEL = { success: 39, error: 16, impact: 68, tick: 12, go: 2, celebrate: 10 };
+// Hover hoverRev 17 (31 Dec 2026, routine consequence of the new stamp): a skip (go 1 → 2), a power skip and a crash (impact 54 → 56), a roll (success 33 → 34), a scrape (error 14 → 15).
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
 // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.

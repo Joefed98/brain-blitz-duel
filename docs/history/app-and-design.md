@@ -451,7 +451,7 @@
   Retired section, search, Recently played, Warm up, `?game=`), the practice deal / grade / pack / queued-grade server
   functions (a retired game is refused: "That game isn’t available any more."; a queued run is rejected `retired`), offline
   packs, Practice challenges (`challengeLive`), recorded rated runs (`recordedRefusal` "retired"), the Plus Daily archive
-  (a day that included one is hidden, `holdsRetiredGame`), friend challenges (none made from such a room; an open one
+  (a day that included one is hidden, `holdsRetiredGame`; since 1 Jan 2027 the games in `ARCHIVE_OPEN_TYPES` keep their days until they age out), friend challenges (none made from such a room; an open one
   holding one reads as closed, `retiredClosed`), the shop's daily pool and Customise (`forRetiredGame`, a retired game's
   skins and themes; owned ones stay owned; bundles are the Cosmetics session's), the star total (`STAR_TOTAL_MAX` = live
   games × 3, 249; `starCounts`), the gems (Diamond is every live star) and the badge facts. In SQL the server keeps a

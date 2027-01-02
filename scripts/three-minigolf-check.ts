@@ -22,7 +22,8 @@
  *     arena slot, the world box in it, the Putt / Chip switch on the world box's foot: measured in Chromium), the ball's
  *     on-screen box overlaps neither the tip's box ("DRAG BACK · LET GO TO PUTT / CHIP", taken across the full width)
  *     nor the switch's box, in 3D (through the aim camera on that canvas) and in 2D (golfRev 5's 2D camera); and the
- *     loss camera frames the ball, the cup, the flag's top and the bunker nearest the cup (a run lost on feather putts).
+ *     loss frame keeps the play camera (its place, aim and lens on the last tick of play) and holds the ball (a run lost on
+ *     feather putts).
  *
  *   bun scripts/three-minigolf-check.ts
  */
@@ -36,7 +37,7 @@ import { MINIGOLF_HOLES_BANK_V5 } from "../src/lib/duel/minigolfHolesBankV5.serv
 import { pickMinigolfHolesV5 } from "../src/lib/duel/sports.server";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { project, type CameraMatrices, type Vec3 } from "../src/lib/three/projection";
-import { MG3D_BALL_R, MG3D_M, MG3D_PIN_H, mg3dBallLift, mg3dBox, mg3dCamera, mg3dHole, mg3dPlanCamera, mg3dPoint, mg3dShot, mg3dSphere, mg3dUnits, mg3dWalls, type Box, type Mg3dFit, type Mg3dWall } from "../src/lib/three/games/minigolf3dLayout";
+import { MG3D_BALL_R, MG3D_M, mg3dBallLift, mg3dBox, mg3dCamera, mg3dHole, mg3dPlanCamera, mg3dPoint, mg3dPose, mg3dShot, mg3dSphere, mg3dStand, mg3dUnits, mg3dWalls, type Box, type Mg3dFit, type Mg3dWall } from "../src/lib/three/games/minigolf3dLayout";
 import { playCourseV5, WITNESS_FILE_V5 } from "./minigolf-holes-bank-v5";
 import type { WitnessFile } from "./minigolf-holes-bank";
 
@@ -251,7 +252,9 @@ ok(aimWorst3d < 0 && aimWorst2d < 0, `the ball's foot stays above the tip's top 
     const byTick = new Map(proven.map((e) => [e.t, e]));
     const events: ArcadeInputEvent[] = [];
     let s: MinigolfState = game.init(1);
+    let before = s;
     while (!game.isOver(s)) {
+      before = s;
       const t = s.tick + 1;
       let ev: ArcadeInputEvent | null = null;
       if (s.hole === MINIGOLF_HOLES - 1) {
@@ -265,19 +268,23 @@ ok(aimWorst3d < 0 && aimWorst2d < 0, `the ball's foot stays above the tip's top 
     }
     if (s.holed[MINIGOLF_HOLES - 1] === 1) continue;
     losses++;
-    const h = mg3dHole(s);
-    const pts: Vec3[] = [mg3dUnits(s.x, s.y, MG3D_BALL_R), mg3dUnits(h.cup.x, h.cup.y), mg3dUnits(h.cup.x, h.cup.y, MG3D_PIN_H)];
-    const cup = mg3dUnits(h.cup.x, h.cup.y);
-    const near = (h.sands ?? []).map((sd) => mg3dUnits(sd.x, sd.y)).filter((c) => Math.hypot(c[0] - cup[0], c[2] - cup[2]) < 3);
-    near.sort((a, b) => Math.hypot(a[0] - cup[0], a[2] - cup[2]) - Math.hypot(b[0] - cup[0], b[2] - cup[2]));
-    if (near[0]) pts.push(near[0]);
+    const pts: Vec3[] = [mg3dUnits(s.x, s.y, MG3D_BALL_R)];
     for (const sc of SCREENS) {
       const cam = mg3dCamera(s, sc.cw, sc.ch, 1.5, { oy: sc.oy, k: sc.k });
+      // The play camera is the one the last tick of play was drawn through: the same place (one tick of its own easing is 2.3 cm), aim and lens.
+      const fit: Mg3dFit = { oy: sc.oy, k: sc.k };
+      const poseOf = (q: MinigolfState, endS: number) => mg3dPose(q, sc.cw / sc.ch, endS, mg3dStand(q, sc.cw, sc.ch, fit));
+      const [play, held] = [poseOf(before, 0), poseOf(s, 1.5)];
+      const moved = Math.hypot(...held.eye.map((v, i) => v - play.eye[i]!));
+      const aimOf = (c: typeof play) => { const d = c.target.map((v, i) => v - c.eye[i]!); return d.map((v) => v / Math.hypot(...d)); };
+      const [a, b] = [aimOf(play), aimOf(held)];
+      const turned = (2 * Math.asin(Math.min(1, Math.hypot(...a.map((v, i) => v - b[i]!)) / 2)) * 180) / Math.PI;
+      const keepsPlayCamera = moved <= 0.03 && turned <= 0.25 && Math.abs(held.fovY - play.fovY) <= 0.25;
       const inFrame = pts.every((p) => {
         const q = project(cam, p);
         return q.depth > -1 && q.depth < 1 && q.x >= 0 && q.x <= sc.cw && q.y >= sc.oy && q.y <= sc.oy + MG5_VIEW_H * sc.k;
       });
-      ok(inFrame, `${lv} ${holes.join("-")} ${sc.name}: the loss frame holds the ball, the cup, the flag's top${near[0] ? " and the bunker by the cup" : ""}`);
+      ok(before.over === 0 && keepsPlayCamera && inFrame, `${lv} ${holes.join("-")} ${sc.name}: the loss frame keeps the play camera (moved ${moved.toFixed(3)} m of 0.03, turned ${turned.toFixed(2)}° of 0.25°, lens ${held.fovY.toFixed(2)}° from ${play.fovY.toFixed(2)}°) and holds the ball`);
       // The greyed ball stands clear above the RUN BANKED pill (34 px tall, 22 px above the view's foot).
       const ballY = project(cam, pts[0]!).y;
       ok(ballY + 12 * sc.k < sc.oy + (MG5_VIEW_H - 22 - 34) * sc.k, `${lv} ${sc.name}: the greyed ball (${ballY.toFixed(0)} px) is clear of the RUN BANKED pill`);

@@ -58,6 +58,10 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    **The slate on the room screens** (24 Dec 2026, Joe): Rooms, the lobby, Match found, finished early and the TV stand
    on the results screens' slate and soft sheen (`.jz-results-bg`; ask for it with `PhoneShell results`, never copy it).
    Match found also lights each half of the page in its player's colour, meeting in cyan. Nothing else there glows.
+   **Ranked story's named exception** (30 Dec 2026, Joe's signed final set, PR 1010; `docs/rated/story.md`): the season, rival,
+   mastery and moment pages stand on the player's tier light (`--jz-light-<tier>-1` to `-3` over `--jz-story-top` and
+   `--jz-story-bottom`, one still beam across), the tier emblem large on it. Ask for it with `StoryPage` or `TierGround`
+   (`src/components/story/StoryParts.tsx`), never copy it. The full pages stay dark in both themes. Nothing on them moves by itself.
 6. **Sentence case.** Capitals only for the JOULZ wordmark, room codes and the LIVE tag, set with
    `text-transform: uppercase` (not typed in capitals) so screen readers read words, not letters.
 7. **Curly apostrophes and quotes** in every string players read: ’ “ ”.

@@ -1,5 +1,5 @@
 /**
- * Past Lives' oracle (pastRev 1; docs/arcade-standard/pastlives.md): a planner that finishes every life without touching a
+ * Past Lives' oracle (pastRev 1 and 2; docs/arcade-standard/pastlives.md): a planner that finishes every life without touching a
  * ghost, fast enough for full Speed, and hands back the input log a phone would have sent. The log is then played through the
  * server's own replay (replayPastRun), and only that score counts as proof.
  *
@@ -8,13 +8,12 @@
  * Script-only: floats are fine here, the result is a log of whole px.
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { PAST_BODY, PAST_CELL, PAST_COVER_LIFE, PAST_INPUT_TARGET, PAST_LEVELS, pastClampTarget, pastGameFor, pastGhostStep, pastLevelOf, pastMove, type PastState } from "../src/lib/arcade/pastlives";
+import { PAST_BODY, PAST_CELL, PAST_COVER_LIFE, PAST_INPUT_TARGET, PAST_LEVELS, PAST_REV_FIRST, pastClampTarget, pastGameFor, pastGhostStep, pastLevelOf, pastMove, pastTouch, type PastRev, type PastState } from "../src/lib/arcade/pastlives";
 import { encodePastRun, replayPastRun, type PastResult } from "../src/lib/duel/pastlives";
 import type { Level } from "../src/lib/levels/levels";
 
 const U = 256;
 const STEP = 5;
-const TOUCH2 = (2 * PAST_BODY * U) ** 2;
 const TAKE = PAST_BODY + PAST_CELL;
 const DIRS = Array.from({ length: 16 }, (_, i) => [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)] as const);
 
@@ -73,6 +72,7 @@ class Heap {
 function clearAt(s: PastState): (x: number, y: number, lt: number) => boolean {
   const back = PAST_LEVELS[s.level].back;
   const live = s.ghosts.filter((g) => !g.burnt);
+  const touch2 = (pastTouch(s.rev) * U) ** 2;
   return (x, y, lt) => {
     if (lt < PAST_COVER_LIFE) return true;
     for (const g of live) {
@@ -80,7 +80,7 @@ function clearAt(s: PastState): (x: number, y: number, lt: number) => boolean {
       if (i < 0) continue;
       const dx = g.path[2 * i]! - x;
       const dy = g.path[2 * i + 1]! - y;
-      if (dx * dx + dy * dy < TOUCH2) return false;
+      if (dx * dx + dy * dy < touch2) return false;
     }
     return true;
   };
@@ -107,7 +107,7 @@ function leg(s: PastState, start: Node, goal: { x: number; y: number }, clear: R
       let py = n.y;
       let got = n.got;
       for (let k = 1; k <= STEP; k++) {
-        const p = pastMove(walls, px, py, t.x, t.y, speed);
+        const p = pastMove(walls, px, py, t.x, t.y, speed, s.rev);
         px = p.x;
         py = p.y;
         for (let c = 0; c < cells.length; c++) if (!(got & (1 << c)) && Math.hypot(cells[c]!.x * U - px, cells[c]!.y * U - py) <= TAKE * U) got |= 1 << c;
@@ -174,9 +174,9 @@ export function pastPlanLife(s: PastState, tries = 6, limit = 6000): { targets: 
 }
 
 /** The oracle's run: its events and the state they end in (short of 200 when a life could not be planned). */
-export function pastOracleEvents(seed: number, levelName?: Level | null, tries = 6): { events: ArcadeInputEvent[]; state: PastState } {
+export function pastOracleEvents(seed: number, levelName?: Level | null, tries = 6, rev: PastRev = PAST_REV_FIRST): { events: ArcadeInputEvent[]; state: PastState } {
   const level = pastLevelOf(levelName);
-  const game = pastGameFor(level);
+  const game = pastGameFor(level, rev);
   const events: ArcadeInputEvent[] = [];
   let s = game.init(seed);
   while (!game.isOver(s)) {
@@ -198,20 +198,20 @@ export function pastOracleEvents(seed: number, levelName?: Level | null, tries =
 }
 
 /** The oracle's run through the server's replay: the proof. */
-export function pastOracleRun(seed: number, level?: Level | null, tries = 6): { answer: string; result: PastResult; state: PastState } {
-  const { events, state } = pastOracleEvents(seed, level, tries);
+export function pastOracleRun(seed: number, level?: Level | null, tries = 6, rev: PastRev = PAST_REV_FIRST): { answer: string; result: PastResult; state: PastState } {
+  const { events, state } = pastOracleEvents(seed, level, tries, rev);
   return pastProve(seed, level, events, state);
 }
 
-/** Any log through the server's replay, with the checkpoints a phone sends. */
+/** Any log through the server's replay on the stamp it was played on, with the checkpoints a phone sends. */
 export function pastProve(seed: number, level: Level | null | undefined, events: ArcadeInputEvent[], state: PastState): { answer: string; result: PastResult; state: PastState } {
-  const answer = encodePastRun({ seed, claimedScore: pastGameFor(level).score(state), events, endTick: state.tick, checkpoints: pastCheckpoints(seed, level, events) });
-  return { answer, result: replayPastRun(seed, answer, level), state };
+  const answer = encodePastRun({ seed, claimedScore: pastGameFor(level).score(state), events, endTick: state.tick, checkpoints: pastCheckpoints(seed, level, events, state.rev) });
+  return { answer, result: replayPastRun(seed, answer, level, undefined, state.rev), state };
 }
 
 import { pastCheckpoint, PAST_CHECKPOINT_INTERVAL, type PastCheckpoint } from "../src/lib/arcade/pastlives";
-function pastCheckpoints(seed: number, level: Level | null | undefined, events: ArcadeInputEvent[]): PastCheckpoint[] {
-  const game = pastGameFor(level);
+function pastCheckpoints(seed: number, level: Level | null | undefined, events: ArcadeInputEvent[], rev: PastRev): PastCheckpoint[] {
+  const game = pastGameFor(level, rev);
   const by = new Map(events.map((e) => [e.t, e]));
   const out: PastCheckpoint[] = [];
   let s = game.init(seed);

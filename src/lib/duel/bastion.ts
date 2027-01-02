@@ -40,12 +40,14 @@ import {
   type Bt2Checkpoint,
 } from "@/lib/arcade/bastionTank";
 import {
+  bastionPartsGames,
   bastionValleyGames,
   valleyArmour,
   valleyCheckpoint,
   valleyParts,
   valleyTankCount,
   valleyWave,
+  BASTION_REV_PARTS,
   BASTION_REV_VALLEY,
   VALLEY_CHECKPOINT_INTERVAL,
   VALLEY_CHECKPOINT_KEYS,
@@ -152,9 +154,11 @@ export const decodeBastionTankRun = tankRun.decode;
 
 /* ------------------------------------------------------------ bastionRev 8 */
 
-const valleyRun = (level: keyof typeof bastionValleyGames) => makeArcadeRun<ValleyState, ValleyCheckpoint>({ tag: "bastion", game: bastionValleyGames[level], checkpoint: valleyCheckpoint, keys: VALLEY_CHECKPOINT_KEYS, interval: VALLEY_CHECKPOINT_INTERVAL });
+const valleyRun = (level: keyof typeof bastionValleyGames, games = bastionValleyGames) => makeArcadeRun<ValleyState, ValleyCheckpoint>({ tag: "bastion", game: games[level], checkpoint: valleyCheckpoint, keys: VALLEY_CHECKPOINT_KEYS, interval: VALLEY_CHECKPOINT_INTERVAL });
 /** bastionRev 8's runs, one a level (River Valley, 22 Dec 2026). */
 const valleyRuns = { easy: valleyRun("easy"), normal: valleyRun("normal"), hard: valleyRun("hard"), expert: valleyRun("expert") };
+/** bastionRev 9's. */
+const partsRuns = { easy: valleyRun("easy", bastionPartsGames), normal: valleyRun("normal", bastionPartsGames), hard: valleyRun("hard", bastionPartsGames), expert: valleyRun("expert", bastionPartsGames) };
 
 export interface BastionValleyResult extends FlatReplay<ValleyState, ValleyCheckpoint> {
   destroyedHp: number;
@@ -185,8 +189,8 @@ export function isBastionValley(rev?: number | null): boolean {
 }
 
 /** The single place a bastionRev 8 score is worked out (`level` the stored puzzle's; none is Normal). */
-export function replayBastionValleyRun(seed: number, raw: string, level?: unknown): BastionValleyResult {
-  const result = valleyRuns[bastionLadderLevelOf(level)].replay(seed, raw);
+export function replayBastionValleyRun(seed: number, raw: string, level?: unknown, rev?: number | null): BastionValleyResult {
+  const result = ((rev ?? 0) >= BASTION_REV_PARTS ? partsRuns : valleyRuns)[bastionLadderLevelOf(level)].replay(seed, raw);
   const s = result.state;
   return {
     ...result,

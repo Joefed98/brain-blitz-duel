@@ -20,9 +20,10 @@
  * loss.
  *
  * bankRev 2's rounds are drawn by chargebankLook2.renderer.ts (the December 2026 look); `drawChargebankWorld`, the scene and
- * the hold time hand them over. Everything a bankRev 1 round draws is unchanged. The reveal's picture of a run serves both.
+ * the hold time hand them over; bankRev 4's by chargebankLook4.renderer.ts, on the same console. Everything a bankRev 1 round draws is unchanged. The reveal's picture of a run serves both.
  */
 import { chargebank2HoldMs, chargebank2Scene, drawChargebank2 } from "./chargebankLook2.renderer";
+import { drawChargebank4 } from "./chargebankLook4.renderer";
 import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
@@ -30,6 +31,7 @@ import {
   BANK_REV, CB_CLUTCH_DEN, CB_CLUTCH_NUM, CB_CMAX, CB_LIGHTS, CB_SURGE_TICKS, cbMult, cbNum, cbPhase, cbValue, type CbState,
 } from "./chargebank";
 import { CB2_PRESS_NEAR, CB2_PRESS_ON, chargebankGameOf, isCb2, type Cb2State } from "./chargebank2";
+import { isCb4 } from "./chargebank4";
 import { reducedMotion } from "./art.renderer";
 import { deviceLayer } from "./cache.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
@@ -126,13 +128,13 @@ export function chargebankWon(s: Pick<CbState, "ended" | "lostEnd">): boolean {
 }
 /** How long the stage holds an ended run's submit while its finish plays (display only). */
 export function chargebankEndHoldMs(s: CbState): number {
-  if (isCb2(s)) return chargebank2HoldMs(s);
+  if (isCb2(s) || isCb4(s)) return chargebank2HoldMs(s);
   return s.ended ? CB_HOLD_MS : 0;
 }
 /** The scene's key: the run, then the finish (the floor warms gold on a win, red on a loss). */
 export function chargebankSceneKey(s: CbState): number {
   // The December look: only its foot goes dark with the console.
-  if (isCb2(s)) return s.ended ? 1 : 0;
+  if (isCb2(s) || isCb4(s)) return s.ended ? 1 : 0;
   return s.ended ? (chargebankWon(s) ? 1 : 2) : 0;
 }
 
@@ -1330,6 +1332,10 @@ function paintBanked(c: Ctx, bw: number, bh: number, s: CbState, ageMs: number, 
 
 /** Draws the world at its own size (the caller scales the context). */
 export function drawChargebankWorld(ctx: CanvasRenderingContext2D, s: CbState): void {
+  if (isCb4(s)) {
+    drawChargebank4(ctx, s);
+    return;
+  }
   // bankRev 2's rounds have the December 2026 look (chargebankLook2.renderer.ts); everything below is bankRev 1's.
   if (isCb2(s)) {
     drawChargebank2(ctx, s);
@@ -1394,7 +1400,7 @@ export function chargebankScene(ctx: CanvasRenderingContext2D, view: ArenaSceneV
   const x1 = view.right;
   const y0 = Math.min(0, view.boxTop ?? view.top);
   const y1 = Math.max(H, view.bottom);
-  if (!state || isCb2(state)) {
+  if (!state || isCb2(state) || isCb4(state)) {
     chargebank2Scene(c, x0, y0, x1, y1, H, Boolean(state?.ended));
     return;
   }
@@ -1447,6 +1453,8 @@ export interface CbRunPictureData {
   banked: number;
   biggest: number;
   bankFull: number;
+  /** bankRev 4: each surge caught, and what it added to the dial. */
+  catches?: readonly { tick: number; value: number }[];
   /** The round's stamp (bankRev 1's picture when absent). */
   rev?: number;
 }
@@ -1546,13 +1554,29 @@ export function paintChargebankRun(ctx: CanvasRenderingContext2D, d: CbRunPictur
     const right = x > (Lx + Rx) / 2;
     text(c, `−${cbNum(wp.value)}`, x + (right ? -8 : 8), T + 18 + (i % 2) * 18, 13, { align: right ? "right" : "left", color: RED_HI, weight: 900, stroke: "rgba(11,11,18,.9)", strokeW: 4 });
   });
+  // bankRev 4's catches: a gold diamond on the dial's own line, as high as the catch took it.
+  for (const k of d.catches ?? []) {
+    const x = X(k.tick);
+    const y = Math.max(T + 6, Y(k.value * 2));
+    c.strokeStyle = "rgba(255,226,154,.55)";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(x, B);
+    c.lineTo(x, y);
+    c.stroke();
+    c.save();
+    glow(c, GOLD_HI, 8);
+    diamond(c, x, y, 7, CB_RUN_COLOURS.clutch);
+    c.restore();
+    diamond(c, x, y, 3, "#2A1E05");
+  }
   // The deposits.
   let biggest: (typeof d.deposits)[number] | null = null;
   for (const dep of d.deposits) {
     if (!biggest || dep.value > biggest.value) biggest = dep;
     const x = X(dep.tick);
     const y = Y(dep.total);
-    if (dep.clutch) {
+    if (dep.clutch && (d.rev ?? 1) < 4) {
       c.save();
       glow(c, GOLD_HI, 8);
       diamond(c, x, y, 7, CB_RUN_COLOURS.clutch);

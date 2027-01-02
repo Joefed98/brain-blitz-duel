@@ -1,14 +1,14 @@
 /** Stampede by real play, as the input log: the perfect squad (the win), one that never splits (short at a wall), and mid-road. */
-import { ST_GATE, stampedeGameFor, stRoad, type StState } from "../../../src/lib/arcade/stampede";
-import { stampedePlay } from "../../stampede-players";
+import { ST_GATE, STAMPEDE_REV_DEALT, stampedeGameFor, stRoad, type StState } from "../../../src/lib/arcade/stampede";
+import { stampedeProof } from "../../stampede-players";
 import { kept, mid, playedOut, press, stoppedAt } from "./play";
 import type { Recipes } from "./recipe";
 
-const best = (level: "easy" | "normal" | "expert") => (seed: number) => stampedePlay(seed, level, "oracle").events;
-const game = stampedeGameFor("normal");
+const best = (level: "easy" | "normal" | "expert") => (seed: number) => stampedeProof(seed, level, STAMPEDE_REV_DEALT);
+const game = stampedeGameFor("normal", STAMPEDE_REV_DEALT);
 /** The signed moment: a wide squad a stride short of a gate with a limit, some of them each side of the line. */
 const atGates = (level: "easy" | "expert") =>
-  mid<StState>(() => stampedeGameFor(level), best(level), (s) => {
+  mid<StState>(() => stampedeGameFor(level, STAMPEDE_REV_DEALT), best(level), (s) => {
     const row = stRoad(s.seed, s.level).rows[s.ri];
     return s.passed >= 6 && s.n >= 30 && !s.climb && row?.t === ST_GATE && row.gates!.some((g) => g.cap) && row.z - s.z < 256 * 170;
   });

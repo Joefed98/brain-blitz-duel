@@ -80,6 +80,8 @@ preloadSpeedArt(speedArtFor("tenfall"));
 tdPlanks();
 
 const GAME_ROOT_STYLE = { ...NO_SCROLL_STYLE, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" } as const;
+/** The lanes' own world, the same on every device, however tall the board is drawn. */
+const TD_WORLD_STYLE = { ["--arena-w" as string]: TD_W, ["--arena-h" as string]: TD_H } as const;
 
 /** Toybox look (Number polish, Oct 2026): the HUD plank, its pegs and the effects. Presentation only. */
 const TD_CSS = `
@@ -539,6 +541,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <div
       ref={board}
       data-play-area
+      data-fill-slot={lane ? "" : undefined}
       data-game-arena="canvas" className={`${stream ? "tdl-board" : "td-board"} relative min-h-0 w-full flex-1`}
       style={{ touchAction: "none" }}
       aria-label={`${gameDisplayName("tendrop")} board`}
@@ -603,7 +606,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       <Hud target={hud.target} total={hud.total} cleared={hud.cleared} flash={hud.flash} targets={targetCount} look={stream ? { nextTarget: hud.nextTarget, incoming: `Next tiles ${hud.next.map(tdSignedLabel).join(", ")}`, stripRef: strip } : null} />
       {lane ? (
         // tenRev 8: the board fills the play screen's box, full width and down to the controls.
-        <div data-td-lane="" data-td-look={stream ? "" : undefined} data-arena-slot="" data-arena-fill="" className="td-lane">
+        <div data-td-lane="" data-td-look={stream ? "" : undefined} data-arena-slot="" data-arena-fill="" className="td-lane" style={TD_WORLD_STYLE}>
           {boardEl}
           {stream && !ended ? <TdClear disabled={hud.total === 0 || locked || runOver} onClear={clearTotal} /> : null}
         </div>

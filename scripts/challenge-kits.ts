@@ -16,10 +16,10 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { encodeRoundTrip, heldKarp, roundTripCosts, type RoundTripEvent } from "../src/lib/duel/roundTrip";
 import { TC_FIRST_MS, TC_FLIP_MS, TC_LOCK_MS, encodeTrueColours, type TrueColoursTap } from "../src/lib/duel/trueColours";
 import type { PuzzleData } from "../src/lib/duel/types";
-import { steadyRun } from "./chargebank2-lib";
-import { pacedRun } from "./circuit2-lib";
+import { bestRun4 } from "./chargebank4-lib";
+import { provedRun3 } from "./circuit3-lib";
 import { cupsKitLog } from "./cups-kits";
-import { deepRun } from "./divide2-lib";
+import { divide3Proof } from "./divide3-deal";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { proveRun as proveHit } from "./hitme-lib";
 import { proveRun as proveBolt } from "./onebolt-lib";
@@ -48,8 +48,9 @@ import { bringdownOracle } from "./bringdown-player";
 import { fragileOracle } from "./fragile-player";
 import { pastOracleRun } from "./pastlives-oracle";
 import { senderOracleRun } from "./sender-oracle";
-import { flailProof, swallowProof } from "./space-runs";
-import { flailThroughServer } from "./flail-deal";
+import { volleyWin } from "./sender-volley-runs";
+import { swallowProof } from "./space-runs";
+import { flailThrowProof, flailThrowThroughServer } from "./flail-throw-deal";
 import { swallowThroughServer } from "./swallow-deal";
 import { vertigoDragProof } from "./vertigo-drag-deal";
 import { thiefKitLog } from "./wordthief-kits";
@@ -66,8 +67,8 @@ type Kit = (p: any, by: KitPlayer, seed: number) => KitAnswer | Promise<KitAnswe
 const run = (raw: string): KitAnswer => ({ answer: raw, left: 0 });
 const named = (by: KitPlayer) => (by === "best" ? "perfect" : "good") as "perfect" | "good";
 /** A sports game's run by its own proof (scripts/sports-controls). */
-const sports = async (type: string, p: any): Promise<KitAnswer> => {
-  const { proof } = (await import(`./sports-controls/${type}.ts`)) as { proof: GameplayProof };
+const sports = async (type: string, p: any, from = `./sports-controls/${type}.ts`): Promise<KitAnswer> => {
+  const { proof } = (await import(from)) as { proof: GameplayProof };
   const events = proof.oracle("normal", p.seed);
   if (!events) throw new Error(`${type}: no proof run on seed ${p.seed}`);
   return run(phoneAnswer(proof, "normal", p, events).raw);
@@ -77,21 +78,21 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   /* arcade: one run each, the deal's own proof player */
   puckrush: (p) => run(puckRushOracleRun(p.seed, "normal", p.puckRev).raw),
   vertigo: (p) => run(vertigoDragProof(p.seed, "normal", "drag").raw),
-  fragile: (p) => run(fragileOracle(p.seed, "normal")!.raw),
-  bringdown: (p) => run(bringdownOracle(p.seed, "normal")!.raw),
+  fragile: (p) => run(fragileOracle(p.seed, "normal", p.fragileRev)!.raw),
+  bringdown: (p) => run(bringdownOracle(p.seed, "normal", p.bringdownRev)!.raw),
   touchdown: (p) => run(touchdown2OracleRun(p.seed, "normal").raw),
-  pastlives: (p) => run(pastOracleRun(p.seed, p.level ?? "normal").answer),
-  sender: (p) => run(senderOracleRun(p.seed, p.level ?? "normal").answer),
+  pastlives: (p) => run(pastOracleRun(p.seed, p.level ?? "normal", 6, p.pastRev).answer),
+  sender: (p) => run(p.senderRev === 3 ? volleyWin(p.seed, p.level ?? "normal").answer : senderOracleRun(p.seed, p.level ?? "normal", 3, 260, p.senderRev).answer),
   swallow: (p) => run(swallowThroughServer(p.seed, "normal", swallowProof(p.seed)).raw),
-  flail: (p) => run(flailThroughServer(p.seed, "normal", flailProof(p.seed)).raw),
+  flail: (p) => run(flailThrowThroughServer(p.seed, "normal", flailThrowProof(p.seed)).raw),
   reactor: (p) => run(provedRun(p.seed, "normal", 400, p.reactorRev).raw),
   outpost: (p) => {
     const deal = opCrossingDeal(p.seed, "normal");
     const played = OP_PROOF_STYLES.map((style) => playCrossing(deal, p.seed, "normal", style));
     return run(crossingRunString(p.seed, "normal", (played.find((r) => opFull(deal, r.state)) ?? played[0]!).events));
   },
-  downhill: (p) => sports("downhill", p),
-  stampede: (p) => run(stampedeBest(p.seed).raw),
+  downhill: (p) => sports("downhill", p, "./downhill-race/proof.ts"),
+  stampede: (p) => run(stampedeBest(p.seed, "normal", p.stampedeRev).raw),
   slipstream: (p) => {
     const row = readWitness().normal.find((r) => r[0] === p.seed);
     if (!row) throw new Error(`slipstream: no stored plan for seed ${p.seed}`);
@@ -101,12 +102,12 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   rummy: (p) => run(playRummyKit("witness", p.seed, null, p.seed, p.rummyRev).answer),
   nightshift: (p) => run(nightshiftOracleRun(p.seed, "normal", p.shiftRev).raw),
   storm: (p) => run(stormThreeRun(p.seed, "normal").raw),
-  chargebank: (p) => run(steadyRun(p.seed, "normal").raw),
-  circuit: (p) => run(pacedRun(p.seed).raw),
+  chargebank: (p) => run(bestRun4(p.seed).raw),
+  circuit: (p) => run(provedRun3(p.seed, puzzleLevel(p)).raw),
   landing: (p) => run(landingPhoneRun(p, dealLanding(p.seed, "normal", p.landingRev).events).answer),
   onematch: (p) => run(oneMatchPhoneRun(p, oneMatchLog(p, 90)).answer),
   tightfit: (p) => run(tightFitPhoneRun(p, tightFitLog(p, 12)).answer),
-  divide: (p) => run(deepRun(p.seed, "normal").raw),
+  divide: (p) => run(divide3Proof(p.seed, "normal").raw),
   onebolt: (p) => run(proveBolt(p.seed, "normal")!.raw),
   hitme: (p) => run(proveHit(p.seed, "normal").raw),
   freekick: (p) => sports("freekick", p),

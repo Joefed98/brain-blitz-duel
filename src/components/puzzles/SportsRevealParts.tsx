@@ -24,7 +24,7 @@ export interface RevealStat {
 /** Key numbers in a wrapping row of tiles, each a big value over a short plain label. */
 export function RevealStats({ stats }: { stats: readonly RevealStat[] }) {
   return (
-    <div className="grid w-full grid-cols-3 gap-2" data-reveal-stats>
+    <div className="grid w-full gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(3, Math.min(4, stats.length))}, minmax(0, 1fr))` }} data-reveal-stats>
       {stats.map((s) => (
         <div key={s.label} className="flex min-w-0 flex-col items-center px-1 py-2" style={TILE}>
           <span className="font-black leading-tight" style={{ fontSize: 22, color: s.gold ? "var(--jz-gold)" : "var(--jz-text)" }}>

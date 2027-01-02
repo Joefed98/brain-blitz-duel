@@ -10,6 +10,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Arcade · Joulz**  
 **Agreed** · 21 December 2026 · gameplay decision
 
+> **Superseded for new rounds, 1 January 2027.** Charge & Bank is now the beat and the catch Joe agreed in
+> [races-final-dec31.md](../../build-dec-2026/races-final-dec31.md) (`bankRev` 4): charge on a beat that quickens with the multiplier, a miss
+> costs one step, and tapping as the bolts meet doubles the dial or loses it. The late bank's extra is 5 %, not 25 %, and nothing leaks. Its rules
+> and numbers are in [the scoring page](../../arcade-standard/chargebank.md). What follows is `bankRev` 1 to 3, kept for their stored rounds.
+
 ## Objective
 
 **Agreed** · Bank as much energy as possible in 60 seconds. Read the warning, decide how much charge to risk and time the deposit. A secured lead can be defended. A player behind can still win with a well-timed final deposit. No lives or early elimination.

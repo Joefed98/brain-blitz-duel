@@ -37,7 +37,9 @@ export const VERTIGO_REV = 1;
 export const VERTIGO_REV_RACE = 2;
 /** 23 Dec 2026: drag from anywhere on the play area (vertigoDrag.ts). The race's own rules: the sim plays and scores it as rev 2, on courses proved for drag and for tilt. */
 export const VERTIGO_REV_DRAG = 3;
-export const VERTIGO_REV_DEALT = VERTIGO_REV_DRAG;
+/** The rolling race (31 Dec 2026): its own sim, course and drawing (vertigoRoll.ts); nothing in this file plays it. */
+export const VERTIGO_REV_ROLL = 4;
+export const VERTIGO_REV_DEALT = VERTIGO_REV_ROLL;
 export const VG_RUN_TICKS = 60 * 45;
 export const VG_INPUT = 1;
 

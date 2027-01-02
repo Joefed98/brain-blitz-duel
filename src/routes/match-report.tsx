@@ -5,22 +5,24 @@ import { CareerHead } from "@/components/career/CareerParts";
 import { MatchReport } from "@/components/career/MatchReport";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
+import { RivalRecordPage } from "@/components/story/Rivals";
 import { EmptyState, SkeletonPage } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import { backOrHome } from "@/lib/nav/appBack";
 import { isAborted, type RatedResult } from "@/lib/rated/backend";
 import { backendNow, useRatedPlayOpen } from "@/lib/rated/ratedApi";
+import { useMatchStory, useOpenStory } from "@/lib/rated/storyApi";
 
 /**
  * /match-report?match=… (25 Dec 2026; docs/rated/career.md): one finished 1v1 ranked match, opened from the career page.
  * The server answers a match's own players only. Straight after a match the report is /rated?match=…&report=true
  * instead, over the result, where a rematch can still be asked for.
  */
-type Search = { match?: string };
+type Search = { match?: string; record?: true };
 
 export const Route = createFileRoute("/match-report")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): Search => (typeof search["match"] === "string" ? { match: search["match"].slice(0, 64) } : {}),
+  validateSearch: (search: Record<string, unknown>): Search => (typeof search["match"] === "string" ? { match: search["match"].slice(0, 64), ...(search["record"] ? { record: true as const } : {}) } : {}),
   head: () => ({
     meta: [{ title: `${APP_NAME} match report` }, { name: "robots", content: "noindex" }],
   }),
@@ -37,9 +39,12 @@ function MatchReportPage() {
 
 function MatchReportRoute() {
   const router = useRouter();
-  const { match } = Route.useSearch() as Search;
+  const { match, record } = Route.useSearch() as Search;
   const open = useRatedPlayOpen();
   const [now] = useState(() => Date.now());
+  // Ranked story (docs/rated/story.md): the rival, the moment and the stars, where Ranked is open to this player.
+  const story = useMatchStory(open && match ? match : null);
+  const mine = useOpenStory();
   /** Undefined while it loads; null when there is no report to show. */
   const [result, setResult] = useState<RatedResult | null | "failed" | undefined>(undefined);
   const [asked, setAsked] = useState(0);
@@ -59,6 +64,7 @@ function MatchReportRoute() {
       live = false;
     };
   }, [match, asked]);
+  const next = (r: RatedResult) => (open ? () => void router.navigate({ to: "/rated", search: { pick: r.match.pick, format: r.match.format } }) : undefined);
   const back = () => backOrHome(router as never, "/career");
   return (
     <PhoneShell skin="profile" bare results slate>
@@ -74,12 +80,18 @@ function MatchReportRoute() {
           <CareerHead title="Match report" onBack={back} />
           <EmptyState layout="card" title="No report" body="This match’s report isn’t available." action={{ label: "Back", onClick: back }} />
         </div>
+      ) : record && story?.rival ? (
+        <RivalRecordPage record={story.rival} result={result} tier={result.match.me.rank?.tier ?? null} nowMs={now} onBack={back} onReport={() => backOrHome(router as never, `/match-report?match=${result.match.id}`)} onNext={next(result)} />
       ) : (
         <MatchReport
           result={result}
           nowMs={now}
           onBack={back}
-          onNext={open ? () => void router.navigate({ to: "/rated", search: { pick: result.match.pick, format: result.match.format } }) : undefined}
+          onNext={next(result)}
+          story={story}
+          mine={mine}
+          onRival={() => void router.navigate({ to: "/match-report", search: { match: result.match.id, record: true } })}
+          onMoment={(moment) => void router.navigate({ to: "/career", search: { moment } })}
           onCareer={(player) => void router.navigate({ to: "/career", search: player ? { player } : {} })}
         />
       )}

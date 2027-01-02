@@ -127,6 +127,8 @@ await withRoomHarness(t, "room-moment-timings-check", [ALI, BO, CY], async (h) =
   });
 
   await section("stamped", async () => {
+    // The signed lengths alone: a new room also has the pace (pace:1, 30 Dec 2026), held to its own lengths in room-pace-check.
+    q(`UPDATE public.duels SET selected_categories = selected_categories - 'pace:1' WHERE id = '${id}'`);
     await lasts(id, "starting", 1, 6000, "in_progress:1:round_title", true, "stamped");
     await lasts(id, "round_title", 1, 3000, "in_progress:1:intro", true, "stamped round 1");
     await lasts(id, "round_title", 2, 1200, "in_progress:2:intro", true, "stamped round 2");

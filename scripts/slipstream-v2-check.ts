@@ -45,10 +45,12 @@ const g2 = slipstreamGameFor("normal", 2);
 
 /* 1 and 2. The deals, at 200. */
 const witness = readWitness();
+const oldDive = setDealPin("slipstreamPreDive", true);
 const puzzles = Object.fromEntries(LEVELS.map((l) => [l, dealAt("slipstream", l, 0) as SlipstreamPuzzleData])) as Record<(typeof LEVELS)[number], SlipstreamPuzzleData>;
+setDealPin("slipstreamPreDive", oldDive);
 for (const l of LEVELS) {
   const p = puzzles[l];
-  ok(SLIPSTREAM_REV_DEALT === 2 && p.slipstreamRev === 2 && SLIPSTREAM_DEALS[l].includes(p.seed) && (l === "normal" ? !("level" in p) : p.level === l) && slipstreamDealOf(p) === p, `${l}: rooms deal slipstreamRev 2 from the level's proved list`);
+  ok(SLIPSTREAM_REV_DEALT === 3 && p.slipstreamRev === 2 && SLIPSTREAM_DEALS[l].includes(p.seed) && (l === "normal" ? !("level" in p) : p.level === l) && slipstreamDealOf(p) === p, `${l}: rooms deal slipstreamRev 2 from the level's proved list`);
   ok(JSON.stringify(witness[l].map((r) => r[0])) === JSON.stringify(SLIPSTREAM_DEALS[l]), `${l}: a proof for every dealt seed`);
   let full = 0;
   let first = 0;
@@ -85,7 +87,7 @@ for (const l of LEVELS) {
 
 /* 4. The score. */
 {
-  ok(SLIPSTREAM_V2_STD_SPEC.parts.map((p) => `${p.key}:${p.max}`).join() === "core:150,time:50" && slipstreamStdSpecFor(2) === SLIPSTREAM_V2_STD_SPEC && slipstreamStdSpecFor(3) === null, "the parts are the race 150 and the finish time 50");
+  ok(SLIPSTREAM_V2_STD_SPEC.parts.map((p) => `${p.key}:${p.max}`).join() === "core:150,time:50" && slipstreamStdSpecFor(2) === SLIPSTREAM_V2_STD_SPEC && slipstreamStdSpecFor(3)?.rev === 3 && slipstreamStdSpecFor(4) === null, "the parts are the race 150 and the finish time 50");
   for (const seed of SLIPSTREAM_DEALS.normal.slice(0, 5)) {
     const base = g2.init(seed);
     const fin = (t: number, over: Partial<SlipstreamState> = {}): SlipstreamState => ({ ...base, acted: 1, pos: SS_DIST, tick: t, ended: 1, endTick: t, ...over });

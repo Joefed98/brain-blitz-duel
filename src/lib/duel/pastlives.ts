@@ -1,11 +1,11 @@
 /**
- * Past Lives' round plumbing (pastRev 1, 27 Dec 2026; docs/arcade-standard/pastlives.md): the phone sends its target log; the
- * server replays it on the STORED seed (from the level's proved deal, pastlivesDeal.server.ts) at the stored level and keeps
- * its own score (makeArcadeRun).
+ * Past Lives' round plumbing (pastRev 1, 27 Dec 2026; 2, 30 Dec 2026; docs/arcade-standard/pastlives.md): the phone sends its target log; the
+ * server replays it on the STORED seed (from the level's proved deal, pastlivesDeal.server.ts) at the stored level and stamp
+ * and keeps its own score (makeArcadeRun).
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
-import { PAST_CHECKPOINT_INTERVAL, PAST_CHECKPOINT_KEYS, PAST_LEVELS, PAST_REV, pastCheckpoint, pastGameFor, pastLevelOf, pastStdParts, type PastCheckpoint, type PastState } from "@/lib/arcade/pastlives";
+import { PAST_CHECKPOINT_INTERVAL, PAST_CHECKPOINT_KEYS, PAST_LEVELS, PAST_REV_FIRST, pastCheckpoint, pastGameFor, pastLevelOf, pastRevOf, pastStdParts, type PastCheckpoint, type PastRev, type PastState } from "@/lib/arcade/pastlives";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 import type { PastLivesPuzzleData } from "./types";
@@ -17,19 +17,19 @@ export { PASTLIVES_TIME_MS } from "./types";
 export function pastDealOf(puzzle: unknown): PastLivesPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "pastlives" || !Number.isInteger(p["seed"]) || p["pastRev"] !== PAST_REV) return null;
+  if (p["type"] !== "pastlives" || !Number.isInteger(p["seed"]) || !pastRevOf(p["pastRev"])) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as PastLivesPuzzleData;
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<PastState, PastCheckpoint>>>();
-function runFor(level?: Level | null) {
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<PastState, PastCheckpoint>>>();
+function runFor(level?: Level | null, rev: PastRev = PAST_REV_FIRST) {
   const lv = pastLevelOf(level);
-  let r = runs.get(lv);
+  let r = runs.get(`${lv}:${rev}`);
   if (!r) {
-    r = makeArcadeRun<PastState, PastCheckpoint>({ tag: "pastlives", game: pastGameFor(lv), checkpoint: pastCheckpoint, keys: PAST_CHECKPOINT_KEYS, interval: PAST_CHECKPOINT_INTERVAL });
-    runs.set(lv, r);
+    r = makeArcadeRun<PastState, PastCheckpoint>({ tag: "pastlives", game: pastGameFor(lv, rev), checkpoint: pastCheckpoint, keys: PAST_CHECKPOINT_KEYS, interval: PAST_CHECKPOINT_INTERVAL });
+    runs.set(`${lv}:${rev}`, r);
   }
   return r;
 }
@@ -49,9 +49,9 @@ export interface PastResult extends FlatReplay<PastState, PastCheckpoint> {
   parts: StdPart[];
 }
 
-/** The single place a Past Lives score is worked out. `observe` (display only) sees every state the replay steps to. */
-export function replayPastRun(seed: number, raw: string, level?: Level | null, observe?: (state: PastState) => void): PastResult {
-  const r = runFor(level).replay(seed, raw, observe);
+/** The single place a Past Lives score is worked out, on the puzzle's own stamp (the first when absent). `observe` (display only) sees every state the replay steps to. */
+export function replayPastRun(seed: number, raw: string, level?: Level | null, observe?: (state: PastState) => void, rev: PastRev = PAST_REV_FIRST): PastResult {
+  const r = runFor(level, rev).replay(seed, raw, observe);
   const s = r.state;
   return {
     ...r,

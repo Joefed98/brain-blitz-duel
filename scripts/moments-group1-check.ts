@@ -175,7 +175,9 @@ for (const [slot, { n, file }] of Object.entries(REPLACED)) {
   // 170 → 173 with Vertigo's three moments (18 Dec 2026), 173 → 177 with Ringer, Swish, Flightpath and Swerve's moments (comebacks build 1; 177 → 179 with Touchdown's two; counted once in the new-games batch).
   // 179 → 182 with Outpost's three moments (19 Dec 2026), counted once in the new-games batch.
   // 182 → 188 with Fragile's and Bring It Down's three moments each (27 Dec 2026), then 195 with Stampede's three, and Past Lives' and Return to Sender's two each, then 201 with Swallow the Sun's and Flail's three each.
-  check(slots.length === 201, `N026: 201 slots play replay.moment.mp3 (${slots.length})`);
+  // 206 since 31 Dec 2026: the five moments of Swerve's race (swerveRev 6). Was 201.
+  // 210 since 1 Jan 2027: the four moments of Roofbound's lava sprint (flipRev 19). Was 206.
+  check(slots.length === 211, `N026: 211 slots play replay.moment.mp3 (${slots.length})`);
   check(ms !== null && slots.every((id) => Math.abs(manifest[id]!.ms - ms) < 1), `N026: each of them has ms ${ms?.toFixed(1)}`);
 }
 check(!existsSync("public/sounds/sfx_streak_flourish_big.mp3") && !Object.values(manifest).some((e) => e?.url === "/sounds/sfx_streak_flourish_big.mp3"), "N013: the old flourish file left with its only slot");

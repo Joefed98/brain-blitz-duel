@@ -19,6 +19,11 @@ const PARTS = [
   { x: 0, y: 17, col: "#FFC44E", star: "#FFC44E" },
   { x: 98, y: -28, col: "#E3CBFF", star: "#A97BFF" },
 ] as const;
+/** snakeRev 19 (the rush) scores two parts: the stars and the gold stars, side by side under the big star. */
+const PAIR = [
+  { x: -68, y: 2, col: "#59F1FF", star: "#59F1FF" },
+  { x: 68, y: 2, col: "#FFC44E", star: "#FFC44E" },
+] as const;
 const round = (v: number) => Math.round(v * 100) / 100;
 const star = (cx: number, cy: number, r: number, inner = 0.5) =>
   Array.from({ length: 10 }, (_, i) => {
@@ -42,6 +47,7 @@ export function SnakeBox() {
   // The ring is the clock everything else follows: twelve steps round, then the line and the button.
   const step = useAssembly(14, still, 65);
   const lit = Math.min(BEADS, step * 5);
+  const spots = parts.length === 2 ? PAIR : PARTS;
   const lead = (lit / BEADS) * Math.PI * 2 - Math.PI / 2 - (lit === BEADS ? 0.105 : 0);
   return (
     <div data-snake-box="" style={{ position: "relative", top: BOX_TOP, width: SIZE, height: SIZE, fontFamily: "var(--jz-font)" }}>
@@ -106,14 +112,15 @@ export function SnakeBox() {
         </div>
       </div>
       {parts.slice(0, 3).map((part, i) => {
-        const at = PARTS[i]!;
+        const at = spots[i]!;
+        const wide = parts.length === 2 ? 118 : i === 1 ? 128 : 84;
         return (
-          <div key={part.name} style={{ ...placed(at.x, at.y - 9, i === 1 ? 128 : 84), lineHeight: 1, ...settle(step >= 3 + i * 3, still, "scale(0.6)", 220) }}>
+          <div key={part.name} style={{ ...placed(at.x, at.y - 9, wide), lineHeight: 1, ...settle(step >= 3 + i * 3, still, "scale(0.6)", 220) }}>
             <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style={{ filter: `drop-shadow(0 0 4px ${at.star})` }}>
               <polygon points={points(star(9, 9.6, 8.6))} fill={at.star} />
             </svg>
             <span style={{ marginTop: 1, fontWeight: 700, fontSize: 24, transform: "scaleX(0.9)", color: at.col, fontVariantNumeric: "tabular-nums", minHeight: 23, textShadow: "0 1px 3px rgba(16,4,40,0.7)" }}>{part.text}</span>
-            <span style={{ marginTop: 3, width: i === 1 ? 128 : 84, color: "#FFFFFF", fontWeight: 800, fontSize: 13, lineHeight: 1.05, textTransform: "uppercase" }}>{NAMES[part.name] ?? part.name}</span>
+            <span style={{ marginTop: 3, width: wide, color: "#FFFFFF", fontWeight: 800, fontSize: 13, lineHeight: 1.05, textTransform: "uppercase" }}>{NAMES[part.name] ?? part.name}</span>
           </div>
         );
       })}

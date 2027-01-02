@@ -626,7 +626,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
     ...(puzzle.bonus ? [{ text: `★ ${puzzle.bonus.word}`, kind: split.bonusFound ? ("longest" as const) : ("missed" as const) }] : []),
   ];
   return (
-    <div data-word-reveal="wordsearch" data-wr-version="overhaul" className="wr">
+    <div data-word-reveal="wordsearch" data-wr-version="overhaul" data-wr-compact={play ? "" : undefined} data-reveal-whole={play ? "" : undefined} className="wr">
       <RevealNumbers
         countAfterMs={dropEndsMs(chips.length)}
         items={[

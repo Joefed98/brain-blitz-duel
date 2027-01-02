@@ -156,6 +156,9 @@ export function useDuel(roomCode: string): DuelState {
     // sent with each full read: back from the background, the rows and the times arrive together.
     liveWordFor(found.id, found.status !== "in_progress");
     const beat = heartbeat(found.id).catch(() => null);
+    // Released rows are already scoped by the server. They need the room id, not
+    // the player's slot. Fetch them alongside presence and results on re-entry.
+    const rounds = needsReleased(found) ? fetchReleasedRounds(found.id) : null;
     // Both at once when this device's slot is known; otherwise the players first, since the results carry
     // only this slot's own answers (roomResults.ts).
     let nextPlayers: DuelPlayerRow[];
@@ -170,7 +173,7 @@ export function useDuel(roomCode: string): DuelState {
       nextResults = await fetchResults(found.id, mySlotRef.current);
     }
     noteRoomSeen(await beat);
-    if (needsReleased(found)) noteReleased(found, await fetchReleasedRounds(found.id));
+    if (rounds) noteReleased(found, await rounds);
     if (newest()) setDuel(found);
     setPlayers(nextPlayers);
     setResults(nextResults);
@@ -216,13 +219,15 @@ export function useDuel(roomCode: string): DuelState {
   const roomId = duel?.id ?? null;
   useEffect(() => {
     if (!userId || !roomId) return;
+    // A timed-out background read leaves the last complete view in place. The
+    // next push, phase change or reconnect reads again. Never substitute an empty list.
     const players = batched(() => {
       const id = duelIdRef.current;
-      if (id) void fetchPlayers(id).then((list) => setPlayers(notePlayers(list)));
+      if (id) void fetchPlayers(id).then((list) => setPlayers(notePlayers(list)), () => undefined);
     });
     const results = batched(() => {
       const id = duelIdRef.current;
-      if (id) void fetchResults(id, mySlotRef.current).then(setResults);
+      if (id) void fetchResults(id, mySlotRef.current).then(setResults, () => undefined);
     });
     // The results screen opens with everyone's scores already in (roomHandover.ts).
     const handover = roomHandover<DuelRow>({
@@ -288,7 +293,7 @@ export function useDuel(roomCode: string): DuelState {
         const up = status === "SUBSCRIBED";
         setLive(up);
         // (Re)connected: catch up on anything sent while the channel was down.
-        if (up) void load();
+        if (up) void load().catch(() => undefined);
       });
 
     return () => {
@@ -312,7 +317,7 @@ export function useDuel(roomCode: string): DuelState {
     if (!inHand)
       void fetchResults(duelId, mySlotRef.current).then((rows) => {
         if (!cancelled) setResults(rows);
-      });
+      }, () => undefined);
     // The round's puzzle is released as its intro begins (Security C1a): ask for it with each phase change.
     const room = duelRef.current;
     if (room && needsReleased(room) && room.phase !== "starting" && room.phase !== "round_title")
@@ -380,7 +385,7 @@ export function useDuel(roomCode: string): DuelState {
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === "visible") void calibrateServerClock();
-      if (document.visibilityState === "visible" && duelIdRef.current) void load();
+      if (document.visibilityState === "visible" && duelIdRef.current) void load().catch(() => undefined);
     };
     // Back on the network (a lift, a dead spot): the room now, not when the live channel notices it was cut off (up to 25 s).
     const onOnline = () => {
@@ -414,7 +419,13 @@ export function useDuel(roomCode: string): DuelState {
     if (!me || hidden) return;
     const duelId = me.duel_id;
     // Its reply carries the room's last-seen times (Speed fix 3), which is how this phone sees the others.
-    const beat = () => void heartbeat(duelId).then(noteRoomSeen, () => {});
+    // One at a time: a slow server isn't sent the next before it has answered this one.
+    let out = false;
+    const beat = () => {
+      if (out) return;
+      out = true;
+      void heartbeat(duelId).then(noteRoomSeen, () => {}).finally(() => (out = false));
+    };
     askingSinceRef.current = serverNow();
     beat();
     // The first word on live games goes as soon as there is one, not with the next beat (nothing while they are off).
@@ -455,13 +466,26 @@ export function useDuel(roomCode: string): DuelState {
   // room each time it (re)connects, and the phase-change and foreground reads above catch the rest).
   useEffect(() => {
     if (!userId || live || hidden) return;
-    const id = window.setInterval(() => void load(), 8000);
+    const id = window.setInterval(() => void load().catch(() => undefined), 8000);
     return () => window.clearInterval(id);
   }, [load, userId, live, hidden]);
 
   useEffect(() => {
     if (!duel || duel.status !== "waiting" || !me || isHost || hidden) return;
-    const id = window.setInterval(() => void checkHostPresence(duel.id), 8000);
+    // A slow presence request must not stack up with its own retry. It can
+    // finish after the host starts the room, when this interval is gone.
+    let pending = false;
+    const id = window.setInterval(async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        await checkHostPresence(duel.id);
+      } catch {
+        // Keep the host on screen. Only a successful server check can change it.
+      } finally {
+        pending = false;
+      }
+    }, 8000);
     return () => window.clearInterval(id);
   }, [duel?.id, duel?.status, me?.id, isHost, hidden]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -73,7 +73,7 @@
   (`IP_ACCOUNT_EMAIL_LIMIT`) and 5 an address every hour (`EMAIL_CODE_LIMIT`) through take_rate_limit, hashed keys
   only. The server-fn harness's `callServerFn` takes extra request headers (`cf-connecting-ip`). The server-fn harness's GoTrue stand-in also serves anonymous
   sign-in, token refresh and CORS for a browser. Checks: account-screens-check (~10 s, no browser),
-  account-flow-check (Chromium, the whole email-code flow on the dev server against the harness, ~2 min), and
+  account-flow-check (Chromium, the whole email-code flow against the harness, ~3 min; since 30 Dec 2026 it and chat-report-check play a production build, `scripts/production-server.ts`: a dev server reached its 4 GB limit and stopped, about 2.4 GB of it the parse trees TanStack Start's import protection keeps), and
   `ACCOUNT_SCREENS` in `scripts/theme-screens.ts` (theme-check, no-wrap-check).
 - **Safety** (wave 1 train 2, 10 Nov 2026, `docs/moderation.md`; no gameplay, scoring, stamp or room-flow change beyond
   refusing banned players and muted chat). *Bots*: Turnstile behind `TURNSTILE_SITE_KEY` (`src/config/safetyConfig.ts`,

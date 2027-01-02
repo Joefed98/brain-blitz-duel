@@ -18,7 +18,7 @@ import { preloadGame } from "@/lib/duel/gameLoader";
 import { TimerBar } from "@/components/duel/TimerBar";
 import { useCrashContext } from "@/lib/useCrashContext";
 import { arcadeMsRemaining, arcadeEndedEarly, arcadeTimeLeft } from "@/lib/arcade/clock";
-import { asyncRoundWindow, currentAsyncRound, type AsyncAttemptView } from "@/lib/duel/asyncRoom";
+import { ASYNC_GO_EARLY_MS, asyncRoundWindow, currentAsyncRound, type AsyncAttemptView } from "@/lib/duel/asyncRoom";
 import {
   asyncAttempt,
   asyncCheckMoves,
@@ -243,12 +243,15 @@ export function AsyncRun({
   }, []);
   useEffect(() => setHelpOpen(false), [step.kind]);
 
-  // READY: the 3-2-1, then the round starts on the server's clock and its puzzle arrives.
+  // READY: the 3-2-1. The round is asked for during its last beat (30 Dec 2026; it was asked for after it, so "1" stood
+  // until the puzzle came), and starts on the server's clock as the count ends.
   const begin = useCallback(
     async (round: number, type: PuzzleType, introAt: number) => {
       setStep({ kind: "starting", round, type, introAt });
       try {
-        const started = await startAsyncRound(roomId, round);
+        const started = await startAsyncRound(roomId, round, Math.round(serverNow() + introAt + INTRO_MS - Date.now()));
+        // Here before GO: it opens as its clock starts.
+        if (started.ok) await new Promise((go) => setTimeout(go, Math.min(ASYNC_GO_EARLY_MS, started.startedAt - serverNow())));
         if (!started.ok) {
           setStep({ kind: "error", message: started.message });
           return;
@@ -267,8 +270,10 @@ export function AsyncRun({
   );
   useEffect(() => {
     if (step.kind !== "intro" || step.introAt === WAITING_INTRO) return;
-    if (now - step.introAt >= INTRO_MS) void begin(step.round, step.type, step.introAt);
-  }, [step, now, begin]);
+    const { round, type, introAt } = step;
+    const ask = setTimeout(() => void begin(round, type, introAt), introAt + INTRO_MS - ASYNC_GO_EARLY_MS - Date.now());
+    return () => clearTimeout(ask);
+  }, [step, begin]);
 
   // The live round's clocks (server time).
   const startedAt = step.kind === "puzzle" ? step.startedAt : null;

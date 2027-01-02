@@ -7,11 +7,13 @@
  *
  *   bun scripts/shots/flat-cuts.ts downhill --cast    (his cuts alone, once for each of the cast in his place: colours only)
  *
+ * `--part=race` builds one of a game's sheets alone and leaves the rest as they are (with --cast too: that sheet's own colours).
+ *
  * Writes public/3d/<game>/flat.webp and src/lib/arcade/<game>Flat.data.ts (each cut's place in the sheet, where its anchor
  * is, and how many sheet px it has to a metre). A game whose places differ gets a sheet for each (PARTS), so a phone loads
  * only the one it plays; Downhill's three are the skier, what stands beside the course, and the sky.
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { startHarnessServer } from "./downhill-harness-server";
 
@@ -24,7 +26,8 @@ interface Sheet {
   extra: Record<string, { note: string; value: Record<string, number[]> }>;
 }
 const game = process.argv[2]!;
-const PARTS: Record<string, readonly string[]> = { racing: ["park", "harbour", "ridge"], downhill: ["skier", "land", "sky"] };
+const PARTS: Record<string, readonly string[]> = { racing: ["park", "harbour", "ridge"], downhill: ["skier", "land", "sky", "race"] };
+const only = process.argv.find((a) => a.startsWith("--part="))?.slice(7);
 const parts = PARTS[game] ?? [""];
 const cast = process.argv.includes("--cast");
 const { server, origin } = await startHarnessServer({ name: `cuts-${game}`, entry: `scripts/shots/flat-cuts/${game}.ts` });
@@ -46,15 +49,16 @@ const table = (v: Record<string, number[]>, pad: string) => Object.entries(v).ma
 async function castSheets(): Promise<void> {
   const { CHARACTER_IDS } = await import("../../src/lib/arcade/cast/cast");
   const flat = ((await import(`../../src/lib/arcade/${game}Flat.data.ts`)) as Record<string, Record<string, Record<string, readonly number[]>>>)[`${game.toUpperCase()}_FLAT`]!;
-  const rows: string[] = [];
+  const rows: string[] = [], one = only ?? parts[0]!, file = only ? `${game}-${only}` : game, key = only ? `${game}${only[0]!.toUpperCase()}${only.slice(1)}` : game;
   for (const who of CHARACTER_IDS) {
-    const s = await sheet(parts[0]!, who, flat[parts[0]!]), bytes = Buffer.from(s.webp.split(",")[1]!, "base64");
-    if (JSON.stringify(s.cuts) !== JSON.stringify(flat[parts[0]!])) throw new Error(`${who}: his cuts are not where the Captain's are`);
-    writeFileSync(`public/captain/cast/${who}/${game}.webp`, bytes);
-    rows.push(`    ${who}: "/captain/cast/${who}/${game}.webp?v=${Bun.hash(bytes).toString(16).slice(0, 8)}",`);
+    const s = await sheet(one, who, flat[one]), bytes = Buffer.from(s.webp.split(",")[1]!, "base64");
+    if (JSON.stringify(s.cuts) !== JSON.stringify(flat[one])) throw new Error(`${who}: his cuts are not where the Captain's are`);
+    writeFileSync(`public/captain/cast/${who}/${file}.webp`, bytes);
+    rows.push(`    ${who}: "/captain/cast/${who}/${file}.webp?v=${Bun.hash(bytes).toString(16).slice(0, 8)}",`);
     console.log(`${who}: ${bytes.length} bytes`);
   }
-  writeFileSync("src/lib/arcade/cast/castSheets.data.ts", `/** Built by scripts/shots/flat-cuts.ts ${game} --cast: a flat view's cuts with each of the cast in the Captain's place. */\nexport const CAST_SHEETS = {\n  ${game}: {\n${rows.join("\n")}\n  },\n} as const;\n`);
+  const at = "src/lib/arcade/cast/castSheets.data.ts", old = readFileSync(at, "utf8"), mine = `  ${key}: {\n${rows.join("\n")}\n  },\n`, was = new RegExp(`  ${key}: \\{\n[^}]*\\},\n`);
+  writeFileSync(at, was.test(old) ? old.replace(was, mine) : old.replace("} as const;", `${mine}} as const;`));
 }
 try {
   if (cast) {
@@ -63,7 +67,13 @@ try {
   }
   const name = `${game.toUpperCase()}_FLAT`, urls: Record<string, string> = {}, cuts: Record<string, string> = {};
   let extra = "";
+  const had = only ? ((await import(`../../src/lib/arcade/${game}Flat.data.ts`)) as Record<string, Record<string, unknown>>) : null;
   for (const part of parts) {
+    if (had && part !== only) {
+      urls[part] = JSON.stringify(had[`${name}_URL`]![part]);
+      cuts[part] = table(had[name]![part] as Record<string, number[]>, "    ");
+      continue;
+    }
     const s = await sheet(part), bytes = Buffer.from(s.webp.split(",")[1]!, "base64"), file = part ? `flat-${part}` : "flat";
     writeFileSync(`public/3d/${game}/${file}.webp`, bytes);
     urls[part] = `"/3d/${game}/${file}.webp?v=${Bun.hash(bytes).toString(16).slice(0, 10)}"`;

@@ -387,11 +387,12 @@ function ball(c: Ctx, x: number, y: number, r: number, tail: { x: number; y: num
       c.fill();
     }
   }
+  // The dark edge separates steel from lit rails. Keep it within the ball.
   light(c, "#BFE9FF", 10);
   const steel = c.createRadialGradient(x - r * 0.34, y - r * 0.4, r * 0.08, x - r * 0.1, y - r * 0.1, r * 1.06);
   steel.addColorStop(0, "#FFFFFF");
-  steel.addColorStop(0.3, "#DCE6F6");
-  steel.addColorStop(0.62, "#7D8BB4");
+  steel.addColorStop(0.44, "#F5FBFF");
+  steel.addColorStop(0.7, "#90B7E9");
   steel.addColorStop(0.88, "#2B3560");
   steel.addColorStop(1, "#4A5A8C");
   c.fillStyle = steel;
@@ -399,7 +400,7 @@ function ball(c: Ctx, x: number, y: number, r: number, tail: { x: number; y: num
   c.arc(x, y, r, 0, TAU);
   c.fill();
   unlight(c);
-  c.strokeStyle = "rgba(20,26,56,0.4)";
+  c.strokeStyle = "#121332";
   c.lineWidth = r * 0.3;
   c.beginPath();
   c.arc(x, y, r * 0.5, roll, roll + 1.5);

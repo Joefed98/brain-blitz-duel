@@ -52,11 +52,11 @@ const smooth = (k: number) => {
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 /** curlRev 9: the camera waits on a stopped stone this long, then takes this long back to the aim; and to the house for the red (ticks). */
-export const CURL9_CAM_WAIT = 34;
+export const CURL9_CAM_WAIT = 14;
 export const CURL9_CAM_BACK = 46;
 export const CURL9_CAM_RED = 44;
 /** curlRev 9: stone on stone knocks the picture this far (m) for this long (ticks). */
-const KNOCK_M = 0.055;
+const KNOCK_M = 0.014;
 const KNOCK_TICKS = 16;
 
 export const mixPose = (a: CurlPose, b: CurlPose, k: number): CurlPose => ({
@@ -92,7 +92,7 @@ function curlPose9(s: Seen9): CurlPose {
     const p = follow(s, s.active, s.travelTicks);
     const age = s.tick - s.hitTick;
     if (!s.hits || age < 0 || age >= KNOCK_TICKS) return p;
-    const jolt = KNOCK_M * (1 - age / KNOCK_TICKS) ** 2 * Math.cos(age * 1.9);
+    const jolt = KNOCK_M * (1 - age / KNOCK_TICKS) ** 2 * Math.cos(age * Math.PI / KNOCK_TICKS);
     return { ...p, at: { ...p.at, h: p.at.h + jolt }, eye: { ...p.eye, h: p.eye.h - jolt * 0.35 } };
   }
   if (s.phase === CURL_OPP_SHOW) return mixPose(follow(s, last, 1000), CURL_CAM_HOUSE, smooth((s.redShow ?? 0) / CURL9_CAM_RED));

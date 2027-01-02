@@ -1,5 +1,5 @@
 /**
- * Who Blows First's stage, reveal and intro example (blowRev 1, Number, 27 Dec 2026; docs/history/puzzles.md).
+ * Who Blows First's stage, reveal and intro example (Number, 27 Dec 2026, blowRev 2 since 30 Dec 2026; docs/history/puzzles.md).
  *
  * The stage runs the shared walk (blowFirst.ts) on the round clock and records every tap ("log1:socket@t,…"); the server
  * walks the same log against the stored deal. The phone never sends a score.
@@ -14,11 +14,12 @@ import {
   BLOW_DROP,
   BLOW_LEAD_IN_MS,
   BLOW_LOG_MAX,
-  BLOW_REV,
+  BLOW_REV_DEALT,
   BLOW_SHIELDS,
   BLOW_TIME_MS,
   blowAdvance,
   blowDealOf,
+  blowGoing,
   blowLeft,
   blowLive,
   blowShields,
@@ -45,16 +46,29 @@ import { levelNote } from "@/lib/levels/levelNotes";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
-import { blowArt, BlowBox, BlowFinish, BlowLamps, bombLook, BlowOrb, BlowRing, BlowStill, preloadBlowArt } from "./blowFirstLook";
+import { blowArt, BlowBox, bombPlate, BlowFinish, BlowLamps, bombLook, BlowOrb, BlowRing, BlowStill, preloadBlowArt } from "./blowFirstLook";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** How long each moment stays up on its socket (round-clock ms). */
-const HOLD = { safe: 820, wrong: 820, blast: 900, call: 900 } as const;
-const HOLD_ALL = 900;
+const HOLD = { safe: 820, wrong: 1_000, blast: 1_400, call: 1_200 } as const;
+const HOLD_ALL = 1_400;
 
 /** The words over a socket after a tap, a call or a blast: what a cut paid, by how late it was. */
 const CALLED = { right: "Called it!", wrong: "Not first!", missed: "Call missed!" } as const;
-export const blowWord = (e: BlowEvent): string => (e.kind === "call" ? CALLED[e.how] : e.kind === "wrong" ? "Not next!" : e.kind === "blast" ? "Too late!" : e.pay === 3 ? "Last beat!" : e.pay > 0 ? `+${e.pay}` : "Safe");
+export const blowWord = (e: BlowEvent): string => (e.kind === "call" ? CALLED[e.how] : e.kind === "wrong" ? "Not next!" : e.kind === "blast" ? "Too late!" : e.pay === 3 ? "Last beat! +3" : e.pay > 0 ? `+${e.pay}` : "Safe");
+
+/** Cuts on the last beat in a row, up to the event at `i`: a call named right on the way keeps the run going. */
+export function blowRow(events: readonly BlowEvent[], i: number): number {
+  let n = 0;
+  for (let k = i; k >= 0; k--) {
+    const e = events[k]!;
+    if (e.kind === "safe" && e.pay === 3) n += 1;
+    else if (!(e.kind === "call" && e.how === "right")) break;
+  }
+  return n;
+}
+/** Did it put a lamp out? */
+const lampOut = (e: BlowEvent): boolean => e.kind === "wrong" || e.kind === "blast" || (e.kind === "call" && e.how !== "right");
 
 /** The socket a moment shows on: a wrong call's is the one that was tapped. */
 const spotOf = (e: BlowEvent): number => (e.kind === "call" && e.how === "wrong" ? e.other : e.socket);
@@ -172,6 +186,8 @@ function BlowFirstStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, 
   const won = blowWon(deal, s);
   const rows = Math.ceil(deal.live / 2);
   const recent = s.events.filter((e) => t - e.t < HOLD[e.kind]);
+  // The lamp that has just gone out, and the flash that goes with it.
+  const slip = recent.filter(lampOut).at(-1);
   const lastEvent = s.events.at(-1);
   const lastAt = lastEvent ? spotOf(lastEvent) : 0;
   const shake = recent.filter((e) => e.kind === "blast").at(-1);
@@ -185,17 +201,34 @@ function BlowFirstStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, 
     <div className="blw-stage" data-stage-column="blowfirst" data-blow-stage="" data-blow-outcome={over ? (won ? "win" : "loss") : ""}>
       <NoInstructions />
       <div className="blw-play" data-game-arena="tall">
-        <div className="blw-fit" data-shake={shake ? shake.id & 1 : undefined}>
-          <BlowLamps shields={blowShields(s)} />
+        <div className="blw-fit" data-shake={shake ? shake.id & 1 : undefined} data-calling={call ? "" : undefined}>
+          {/* The beat, felt: both rails of the crate light and run down to the next one. */}
+          {!over && t >= BLOW_LEAD_IN_MS ? (
+            <span className="blw-pulse" key={s.beat} aria-hidden="true">
+              <i />
+              <i />
+            </span>
+          ) : null}
+          {slip && !finished ? <span className="blw-hurt" key={`hurt:${slip.t}`} aria-hidden="true" /> : null}
+          <BlowLamps shields={blowShields(s)} {...(slip ? { lost: slip.t } : {})} />
           <div className="blw-rack" data-rows={rows} data-blow-rack="">
             {s.sockets.map((q, i) => {
               const live = blowLive(q, t);
               const bomb: Bomb | null = q.id >= 0 && (live || q.jamTill > t) ? deal.bombs[q.id]! : null;
               const jam = q.jamTill > t;
-              const hot = Boolean(bomb && deal.tell && blowLeft(deal, q) === 1);
+              // In its grace (blowRev 2) it holds the number it blows from, white hot.
+              const going = Boolean(bomb && blowGoing(deal, q));
+              const age = going ? q.age - 1 : q.age;
+              // Easy alone shows how near the end a bomb is: warm with two beats left, hot on the last.
+              const left = bomb && deal.tell ? blowLeft(deal, q) : 9;
+              const hot = left <= 1;
               const out = q.id >= 0 && q.outTill > 0;
               const mine = recent.filter((e) => spotOf(e) === i);
               const last = mine.at(-1);
+              const row = last?.kind === "safe" && last.pay === 3 ? blowRow(s.events, s.events.indexOf(last)) : 0;
+              // After a wrong name, which of the two it was.
+              const other = recent.find((e) => e.kind === "call" && e.how === "wrong" && e.socket === i);
+              const blown = out && !finished ? deal.bombs[q.id]! : null;
               const ringed = Boolean(call && bomb && (i === call.first || i === call.other));
               const named = Boolean(bomb && q.named && !over);
               const state = finished ? (won ? "safe" : "out") : out ? "out" : bomb ? undefined : "empty";
@@ -207,6 +240,8 @@ function BlowFirstStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, 
                   data-blow-socket={i}
                   data-kind={bomb && !state ? bombLook(bomb) : undefined}
                   data-hot={hot || undefined}
+                  data-warm={left === 2 || undefined}
+                  data-going={going || undefined}
                   data-jam={jam || undefined}
                   data-fresh={bomb && q.age === 0 ? "" : undefined}
                   data-live={live || undefined}
@@ -218,14 +253,29 @@ function BlowFirstStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, 
                   onPointerDown={() => tap(i)}
                 >
                   {/* A new number remounts, so each beat's step plays. */}
-                  <span className="blw-orb" key={`${q.id}:${q.age}:${state ?? ""}`}>
-                    <BlowOrb bomb={bomb} age={q.age} beat={s.beat} plate={deal.plates} hot={hot} jam={jam} {...(state ? { state } : {})} />
+                  <span className="blw-orb" key={`${q.id}:${age}:${state ?? ""}`}>
+                    <BlowOrb bomb={bomb} age={age} beat={s.beat} plate={deal.plates} hot={hot} jam={jam} {...(state ? { state } : {})} />
                   </span>
+                  {/* What blew: the number it stood on and what it did next. */}
+                  {blown ? (
+                    <span className="blw-was" aria-hidden="true">
+                      {bombNumber(blown, q.age - 1)}
+                      <i>{bombPlate(blown)}</i>
+                    </span>
+                  ) : null}
                   {ringed || named ? <BlowRing open={ringed} /> : null}
+                  {other && !last && !finished ? (
+                    <span className="blw-note" key={`was:${other.t}`} aria-hidden="true">
+                      <span className="blw-word" data-long="">This one first</span>
+                    </span>
+                  ) : null}
                   {last && !finished ? (
                     <span className="blw-note" key={`${last.kind}:${last.t}`} aria-hidden="true">
-                      {last.kind === "safe" ? <img className="blw-cut" src={blowArt("cut")} alt="" /> : last.kind === "blast" ? <img className="blw-blast" src={blowArt("blast")} alt="" /> : null}
-                      <span className="blw-word" data-tone={toneOf(last)}>{blowWord(last)}</span>
+                      {last.kind === "safe" ? <img className="blw-cut" src={blowArt("cut")} alt="" /> : last.kind === "blast" ? <img className="blw-blast" src={blowArt("blast")} alt="" /> : last.kind === "call" && last.how === "right" ? <i className="blw-lock" /> : null}
+                      <span className="blw-word" data-tone={toneOf(last)} data-long={lampOut(last) ? "" : undefined}>
+                        {blowWord(last)}
+                        {lampOut(last) ? <small>1 lamp out</small> : row >= 3 ? <small>{row} in a row</small> : null}
+                      </span>
                     </span>
                   ) : null}
                 </button>
@@ -324,7 +374,7 @@ export const blowFirstPuzzle: PuzzleDefinition = {
   revealHeading: "Your cuts",
   introLine: (puzzle) => levelNote("blowfirst", puzzleLevel(puzzle)),
   achieved,
-  generate: () => ({ type: "blowfirst", blowRev: BLOW_REV, bombs: [], live: 5, plates: true, tell: false, calls: [], callAt: 4, callGap: [2, 5] }),
+  generate: () => ({ type: "blowfirst", blowRev: BLOW_REV_DEALT, bombs: [], live: 5, plates: true, tell: false, calls: [], callAt: 4, callGap: [2, 5] }),
   IntroExample: BlowFirstIntroExample,
   Stage: BlowFirstStage,
   Reveal: BlowFirstReveal,

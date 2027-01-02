@@ -54,6 +54,11 @@ export function rainbowIntro(
   ctx.save();
   ctx.scale(k, k);
   drawInkBridgeArt(ctx, state, { width, height: INK_SKY_H }, dockH);
+  // inkRev 22 (the pluck): the line, the cord and the thumb's dial are its own art, and its round buttons are the stage's.
+  if (state.pluck) {
+    ctx.restore();
+    return;
+  }
   const events = decodeInkBridgeRun(answer).events;
   const next = events.findIndex((e) => e.t > state.tick);
   const last = events[next < 0 ? events.length - 1 : next - 1];

@@ -5,6 +5,13 @@
  */
 export type FlatCut = readonly number[];
 
+/** Told as each sheet arrives: a picture drawn once (a replay's still) draws again with it. */
+const waiting = new Set<() => void>();
+export function onFlatSheet(tell: () => void): () => void {
+  waiting.add(tell);
+  return () => void waiting.delete(tell);
+}
+
 const sheets = new Map<string, HTMLImageElement | HTMLCanvasElement | null>();
 export function flatSheet(url: string): HTMLCanvasElement | null {
   let img = sheets.get(url);
@@ -12,6 +19,9 @@ export function flatSheet(url: string): HTMLCanvasElement | null {
     if (typeof Image === "undefined") return null;
     img = new Image();
     img.decoding = "async";
+    img.onload = () => {
+      for (const tell of waiting) tell();
+    };
     img.onerror = () => sheets.set(url, null);
     img.src = url;
     sheets.set(url, img);

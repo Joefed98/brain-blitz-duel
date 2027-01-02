@@ -149,3 +149,15 @@
 @keyframes neb-stamp { from { opacity: 0; transform: scale(1.5); } }
 .neb[data-still], .neb[data-still] li > * { animation: none; }
 @media (prefers-reduced-motion: reduce) { .neb, .neb li > *, .nex-line { animation: none !important; } }
+
+/* A glancing reflection on unused brass, strongest at the machined edge. */
+.nex-key:not([data-tone])::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 12%, color-mix(in srgb, white 24%, transparent) 26%, transparent 39%);
+  pointer-events: none;
+}
+.nex-key[data-tone="picked"] .nex-face { text-shadow: 0 1px 1px white; }
+.nex-key:enabled:active::before { opacity: 0.3; }
