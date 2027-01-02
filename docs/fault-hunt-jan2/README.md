@@ -15,15 +15,15 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 | 4 | Ranked's radar was missing for the first search: empty blue, its light off the right edge | Compete, Play placement or Find a match | It measured its places on the screen while the page was still sliding in | It measures them on its own canvas (`SearchRadar.tsx`) |
 | 5 | The round's scores dropped 200–290 px while being read, and jumped back up two seconds before the screen moved on | Any room round somebody wins; the second half on a puzzle's time-lapse | The replay arrives a second in and was given no place; the time-lapse then closed by itself | Its place is there from the first frame, and the finished board stays up (`RoundHighlight.tsx`) |
 | 6 | The winner's sound twice, 20–60 ms apart, and the drum roll cut off | The final board of any room | Every redraw handed over a new plan, which started its sounds again and stopped the roll | One plan for one result, and a cue that has just played is not played again (`WinnerScene.tsx`, `useRoomMoments.ts`) |
-| 7 | Compete, You and Settings moved 95–460 px as a thumb was on its way | Open each signed in | Panels that wait for the server had no place | The phone keeps the height each had last time (`src/lib/keptRoom.ts`); Settings keeps its Account group's |
-| 8 | A ranked round's result moved 94 px | Any ranked round | The match header asked for the match again each round | It starts from what was already read (`ratedApi.ts`) |
-| 9 | “PERFECT FIT” across the round's title and off the left edge | A perfect puzzle with a named moment, in Practice | The name stood over the score, which the reveal keeps in a strip at the top left | There it sits under the strip (`signature.ts`) |
-| 10 | A tournament round's title squeezed onto three overlapping lines | Any Score Attack round | “Back to the Score Attack” shared its line | The Daily's own back link, “Event” |
-| 11 | “Match my device” ran over its box | Settings, Appearance | Three equal columns | Columns as wide as their words |
-| 12 | Two signed-in players walked on in Prepare to Duel as guests, “Save your progress to make a card”, then changed | Any ranked match | The room's cards were not there yet | The cards the search found stand in until they are (`momentSeat.ts`); the older screen stands them blank |
-| 13 | The same badge again on every tab page | Earn one, then move on inside its four seconds | Each page drew its own, from the start | It carries on from where it was, without its entrance or sound (`BadgeMoment.tsx`) |
-| 14 | A guest was Lively Storm 95 in Rooms and somebody else on the Daily, and a challenge came from “Player” | Open both as a guest who hasn't chosen a name; send a challenge | Each page made up a name of its own | One suggestion a phone (`generatedName.ts`) |
-| 15 | “You beat Sunny Falcon 73” ran off both sides of the screen, and the line under it read “Sunny Falcon 73 0” | Beat a one-game challenge from a friend with a long name | The gold headline is held on one line; the score followed the name | It takes two lines, and the line reads “You 200 – 0 Sunny Falcon 73” (`show.css`, `c.$code.tsx`) |
+| 7 | Two signed-in players walked on in Prepare to Duel as guests, “Save your progress to make a card”, then changed | Any ranked match | The room's cards were not there yet | The cards the search found stand in until they are (`momentSeat.ts`); the older screen stands them blank |
+| 8 | “You beat Sunny Falcon 73” ran off both sides of the screen, and the line under it read “Sunny Falcon 73 0” | Beat a one-game challenge from a friend with a long name | The gold headline is held on one line; the score followed the name | It takes two lines, and the line reads “You 200 – 0 Sunny Falcon 73” (`show.css`, `c.$code.tsx`) |
+| 9 | Compete, You and Settings moved 95–460 px as a thumb was on its way | Open each signed in | Panels that wait for the server had no place | The phone keeps the height each had last time (`src/lib/keptRoom.ts`); Settings keeps its Account group's |
+| 10 | A ranked round's result moved 94 px | Any ranked round | The match header asked for the match again each round | It starts from what was already read (`ratedApi.ts`) |
+| 11 | “PERFECT FIT” across the round's title and off the left edge | A perfect puzzle with a named moment, in Practice | The name stood over the score, which the reveal keeps in a strip at the top left | There it sits under the strip (`signature.ts`) |
+| 12 | A tournament round's title squeezed onto three overlapping lines | Any Score Attack round | “Back to the Score Attack” shared its line | The Daily's own back link, “Event” |
+| 13 | “Match my device” ran over its box | Settings, Appearance | Three equal columns | Columns as wide as their words |
+| 14 | The same badge again on every tab page | Earn one, then move on inside its four seconds | Each page drew its own, from the start | It carries on from where it was, without its entrance or sound (`BadgeMoment.tsx`) |
+| 15 | A guest was Lively Storm 95 in Rooms and somebody else on the Daily, and a challenge came from “Player” | Open both as a guest who hasn't chosen a name; send a challenge | Each page made up a name of its own | One suggestion a phone (`generatedName.ts`) |
 
 ## For another session
 
@@ -44,3 +44,23 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 | Compete still moves the first time a phone ever opens it | A signed-in player's first visit | The phone has no height to remember yet |
 | Several game sounds at once after a stutter | A slowed phone: Storm's warning and bolt, Three Cups' swap, Wavefront's march | Seen only when frames bunch up on the slowed machine; the sim is right. To be heard on a phone first |
 | The finishing list moves about 30 px as a round closes | Any room, when the last player finishes | Small; the heading over it takes a second line |
+
+## What was played
+
+| Journey | On what | How it ended |
+|---|---|---|
+| First visit: a puzzle, an arcade game, reduced motion, offline, sign-up (a guest becomes a player) | Earlier builds | Clean |
+| A room of 2, six puzzle rounds and a rematch: reload, line lost, app in the background, rotated, back, a second tab | The last build but one | To the end. Places and totals the same on both phones and as stored |
+| A room of 4 (three phones, a player with no screen, the TV), total points, a rematch with the host gone | An earlier build | To the end. Totals as stored |
+| A room of 8 (three phones, five without screens), a rematch with the host gone | An earlier build | To the end. Same board on two phones |
+| A room of 16 (two phones, fourteen without screens, the TV), six rounds | An earlier build | To the final board, the same on both phones. Its rematch wasn't played |
+| Ranked: search, match, refresh in a round, result, next match | The last build but one | To the next match's first round |
+| The Daily (puzzle and arcade), a tournament of five games, a friend challenge, the shop and a purchase with coins, settings | Earlier builds | To the end |
+| Practice with a challenge, sent and answered (a puzzle and an arcade game) | The last build (puzzle), the one before (arcade) | To the end |
+| Every page as a guest and as a member, light theme, phone on its side | The last build but one for the last two | Every page drawn; nothing cut off |
+
+Two to sixteen players, but never more than three real browsers in a room: the others joined and answered through the same server functions. The pass
+showed “The pass is coming”, which is what it says to everyone. “Every kind of game” means every category and group, not every one of the games: the
+rooms dealt 35 of them. Low battery mode was played as Battery saver, in one round with the sound off, not a whole room.
+
+Things that look like faults and are the script's: a run its hands could not have made scored 0 by the server; a tournament result “under review”.

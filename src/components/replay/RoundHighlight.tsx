@@ -125,7 +125,7 @@ function HighlightPlace({ type, px }: { type: string; px: number }) {
   const arcade = canReplay(type);
   if (px === 0 && !arcade) return null;
   return (
-    <ReplayFrame heading="Loading highlight…" testId="highlight-place">
+    <ReplayFrame heading="Loading highlight…">
       {px > 0 ? <div aria-hidden="true" style={{ height: arcade ? px : px + 4 }} /> : null}
     </ReplayFrame>
   );

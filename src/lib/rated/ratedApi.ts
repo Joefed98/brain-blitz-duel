@@ -95,6 +95,13 @@ export function resetRated(): void {
   matches.clear();
 }
 
+/** Whose answer it is. Only a string id names the player (anything else reads as unknown, never converted to text). */
+function whoIs(account: ReturnType<typeof useAccount>): string | null {
+  const raw: unknown = "userId" in account ? account.userId : null;
+  const id = typeof raw === "string" ? raw : "";
+  return account.kind === "account" ? id : account.kind === "guest" ? `guest:${id}` : null;
+}
+
 /**
  * Rated play's status for this device, or null (rated play not open to this player, not known yet). An account or a
  * guest: W3b answers whether it is open (testers only at first; guests too once RATED_PLAY_FOR_EVERYONE is on). An
@@ -103,10 +110,7 @@ export function resetRated(): void {
 export function useRatedStatus(): RatedStatus | null {
   const account = useAccount();
   const known = account.kind === "account" || account.kind === "guest";
-  // Only a string id names the player (anything else reads as unknown, never converted to text).
-  const raw: unknown = "userId" in account ? account.userId : null;
-  const id = typeof raw === "string" ? raw : "";
-  const who = account.kind === "account" ? id : account.kind === "guest" ? `guest:${id}` : null;
+  const who = whoIs(account);
   const [state, setState] = useState<RatedStatus | null>(known ? current : null);
   useEffect(() => {
     if (!known) {
@@ -142,8 +146,7 @@ export function useRatedAsking(): boolean {
   }, []);
   if (account.kind === "unknown") return true;
   if (account.kind === "incomplete") return false;
-  const who = account.kind === "account" ? account.userId : `guest:${account.userId ?? ""}`;
-  return answeredFor !== who;
+  return answeredFor !== whoIs(account);
 }
 
 /**

@@ -131,7 +131,7 @@ const mount = () => {
   client.setQueryDefaults(["round-replay"], { queryFn: () => new Promise(() => undefined) });
   const page = mount();
   await page.draw(show("blockfall", true, 1));
-  check(!!page.el.querySelector('[data-replay-panel="highlight-place"]'), "the round's results open with no place for the replay: the scores are pushed down when it comes");
+  check(!!page.el.querySelector("[data-replay-place]:not([data-replay-panel])"), "the round's results open with no place for the replay: the scores are pushed down when it comes");
   await page.draw(show("blockfall", false, 2));
   check(page.el.children.length === 0, "a round nobody won keeps a place for a replay that never comes");
   client.setQueryData(["round-replay", "r", 3], { ok: true, data: null });
