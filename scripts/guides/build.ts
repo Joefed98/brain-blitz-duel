@@ -150,6 +150,10 @@ export function buildGuide(type: PuzzleType, spec: GuideSpec, baked: Map<string,
         where.push({ rec, index, run: -1, from, to, whole: to === src.ms });
       }
     }
+    // A board kept by another recording has its times on that one's clock; the guide has one clock, the main recording's.
+    const kept = where.at(-1)!.rec.log.epoch ?? 0;
+    const by = (main.log.epoch ?? 0) - kept;
+    if (clip.state && by) clip.state = clip.state.replace(/\d{13}/g, (ms) => (Math.abs(Number(ms) - kept) < 86_400_000 ? String(Number(ms) + by) : ms));
     const at = (ms: number) => ms - from;
     const end = Math.min(("to" in p && p.to !== undefined ? p.to : Infinity) - from, clip.ms);
     const part: GuidePart = { clip: clips.push(clip) - 1 };

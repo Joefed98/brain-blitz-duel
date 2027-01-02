@@ -5,7 +5,8 @@ type Place = (x: number, y: number) => { x: number; y: number };
 
 /** A step's rings and words over the picture at `wall` ms into its part (px of the recorded region, placed by the camera). */
 export function drawMarks(ctx: CanvasRenderingContext2D, part: GuidePart, wall: number, end: number, region: { w: number; h: number }, place: Place, size: { w: number; h: number }, always = false): void {
-  for (const mark of part.marks ?? []) {
+  const marks = part.marks ?? [];
+  for (const mark of marks) {
     const t = wallAt(part, mark.at, end);
     if (!always && (wall < t || wall > t + mark.ms)) continue;
     const into = always ? mark.ms / 2 : wall - t;
@@ -15,7 +16,19 @@ export function drawMarks(ctx: CanvasRenderingContext2D, part: GuidePart, wall: 
       if (lightOf(mark) !== "dim") drawRim(ctx, at, Boolean(mark.round), Math.min(1, into / 200, (mark.ms - into) / 200), place);
       drawLights(ctx, [{ kind: lightOf(mark), t: 0, ms: mark.ms, at, ...(mark.round ? { round: true } : {}) }], into, place, size);
     }
-    if (mark.say && mark.on.length) drawWords(ctx, mark, Math.min(1, into / 180, (mark.ms - into) / 180), (x, y) => place(x / region.w, y / region.h), size);
+  }
+  // The words last, so no ring lies over them.
+  for (const [i, mark] of marks.entries()) {
+    const t = wallAt(part, mark.at, end);
+    if (!mark.say || !mark.on.length || (!always && (wall < t || wall > t + mark.ms))) continue;
+    const into = always ? mark.ms / 2 : wall - t;
+    const put = (x: number, y: number) => place(x / region.w, y / region.h);
+    // All of a step's marks at once (Reduce Motion): of words that would lie over one another, the last are the ones to read.
+    if (always) {
+      const own = plateOf(ctx, mark, put, size);
+      if (marks.slice(i + 1).some((later) => later.say && later.on.length && meets(own, plateOf(ctx, later, put, size)))) continue;
+    }
+    drawWords(ctx, mark, Math.min(1, into / 180, (mark.ms - into) / 180), put, size);
   }
 }
 
@@ -57,25 +70,34 @@ function drawWay(ctx: CanvasRenderingContext2D, mark: GuideMark, out: number, al
   ctx.restore();
 }
 
-/** A few words beside what they name, on a dark plate, kept inside the picture: one line, or two where it is given two. */
-function drawWords(ctx: CanvasRenderingContext2D, mark: GuideMark, alpha: number, place: Place, size: { w: number; h: number }): void {
+const WORDS_FONT = "700 15px Archivo, system-ui, sans-serif";
+type Plate = { x: number; y: number; w: number; h: number };
+const meets = (a: Plate, b: Plate): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Where a mark's words go: beside what they name, kept inside the picture. */
+function plateOf(ctx: CanvasRenderingContext2D, mark: GuideMark, place: Place, size: { w: number; h: number }): Plate {
   const box = mark.on[0]!;
   const a = place(box[0], box[1]);
   const b = place(box[0] + box[2], box[1] + box[3]);
-  ctx.save();
-  ctx.globalAlpha = Math.max(0, alpha);
-  ctx.font = "700 15px Archivo, system-ui, sans-serif";
+  ctx.font = WORDS_FONT;
   const lines = mark.say!.split("\n");
-  const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18;
-  const th = lines.length * 19 + 9;
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18;
+  const h = lines.length * 19 + 9;
   const mid = (a.x + b.x) / 2;
   const side = mark.side ?? "above";
-  const x = side === "left" ? a.x - tw - 10 : side === "right" ? b.x + 10 : mid - tw / 2;
-  const y = side === "above" ? a.y - th - 10 : side === "below" ? b.y + 10 : (a.y + b.y) / 2 - th / 2;
-  const px = Math.max(6, Math.min(size.w - tw - 6, x));
-  const py = Math.max(6, Math.min(size.h - th - 6, y));
+  const x = side === "left" ? a.x - w - 10 : side === "right" ? b.x + 10 : mid - w / 2;
+  const y = side === "above" ? a.y - h - 10 : side === "below" ? b.y + 10 : (a.y + b.y) / 2 - h / 2;
+  return { x: Math.max(6, Math.min(size.w - w - 6, x)), y: Math.max(6, Math.min(size.h - h - 6, y)), w, h };
+}
+
+/** A few words on a dark plate: one line, or two where it is given two. */
+function drawWords(ctx: CanvasRenderingContext2D, mark: GuideMark, alpha: number, place: Place, size: { w: number; h: number }): void {
+  const at = plateOf(ctx, mark, place, size);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, alpha);
+  ctx.font = WORDS_FONT;
   ctx.beginPath();
-  ctx.roundRect(px, py, tw, th, 8);
+  ctx.roundRect(at.x, at.y, at.w, at.h, 8);
   ctx.fillStyle = "rgba(6,8,15,0.9)";
   ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,0.9)";
@@ -84,6 +106,6 @@ function drawWords(ctx: CanvasRenderingContext2D, mark: GuideMark, alpha: number
   ctx.fillStyle = "rgb(255,255,255)";
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
-  lines.forEach((l, i) => ctx.fillText(l, px + tw / 2, py + 5 + 19 * (i + 0.5)));
+  for (const [i, l] of mark.say!.split("\n").entries()) ctx.fillText(l, at.x + at.w / 2, at.y + 5 + 19 * (i + 0.5));
   ctx.restore();
 }

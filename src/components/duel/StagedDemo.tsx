@@ -13,7 +13,7 @@ import { TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { canvasRatio, setArenaAwake } from "@/lib/battery";
 import { drawLights, drawThumb, thumbAt } from "@/lib/demo/marks";
-import { STAGED_LOOP_GAP_MS, isStagedDemo, shiftClock, type StagedClip, type StagedDemoLog } from "@/lib/demo/staged";
+import { STAGED_LOOP_GAP_MS, isStagedDemo, keyedByStart, shiftClock, type StagedClip, type StagedDemoLog } from "@/lib/demo/staged";
 import { demoToPage, openDemoViewport, withDemoHits } from "@/lib/demo/viewport";
 import { GameKeysOff } from "@/lib/desktop";
 import { hasThumbRow } from "@/lib/gameFrame/thumbRow";
@@ -350,7 +350,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       if (fresh && frames === settleAt) {
         late = Math.max(0, Date.now() - turn.start - 60);
         // (A stage that keeps its play under its round's start time, as Triads does, stays where it is.)
-        if (late > 0 && !Object.keys(current.state ?? {}).some((name) => /\d{13}/.test(name))) flushSync(() => setSlip({ mount: turn.mount, ms: late }));
+        if (late > 0 && !keyedByStart(current.state)) flushSync(() => setSlip({ mount: turn.mount, ms: late }));
         settle();
       }
       const tick = demoFeedTick();

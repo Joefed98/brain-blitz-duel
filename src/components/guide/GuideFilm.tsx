@@ -13,7 +13,7 @@ import { DEMO_STILL_MS, demoFeedTick, startDemoFeed, stopDemoFeed } from "@/lib/
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { canvasRatio, setArenaAwake } from "@/lib/battery";
 import { drawThumb, thumbAt, type Thumb } from "@/lib/demo/marks";
-import { shiftClock, type StagedClip } from "@/lib/demo/staged";
+import { keyedByStart, shiftClock, type StagedClip } from "@/lib/demo/staged";
 import { demoToPage, openDemoViewport, withDemoHits } from "@/lib/demo/viewport";
 import { GameKeysOff } from "@/lib/desktop";
 import { puzzleDef, usesArcadeClock } from "@/lib/duel/catalogue";
@@ -432,7 +432,7 @@ export function GuideFilm({ guide, Stage, starts, cue, paused, calm, onReady, on
         // Earlier touches played again on a stage that keeps nothing wait for it to have measured itself.
         if (frames >= (current.pre ? 2 : 0)) {
           const late = Math.max(0, Date.now() - turn.start - 30);
-          if (late > 40 && !Object.keys(current.state ?? {}).some((name) => /\d{13}/.test(name))) flushSync(() => setSlip({ mount: turn.mount, ms: late }));
+          if (late > 40 && !keyedByStart(current.state)) flushSync(() => setSlip({ mount: turn.mount, ms: late }));
           settle();
           settled = true;
           frames = 0;
@@ -474,6 +474,7 @@ export function GuideFilm({ guide, Stage, starts, cue, paused, calm, onReady, on
         // Reduce Motion: this one moment of it, standing still.
         if (!engine && g === 0) {
           g = stillAt;
+          if (own.rate > 0) own.at = real + stillAt;
           for (const [kind, ms, x, y] of current.touches) if (ms <= stillAt) safely(() => withDemoClock(base + ms + clockOffsetMs(), () => flushSync(() => fire(kind, x, y))));
         }
         own.rate = 0;
@@ -512,6 +513,13 @@ export function GuideFilm({ guide, Stage, starts, cue, paused, calm, onReady, on
           own.cap = up ? own.at + Math.max(0, stop - g) + (stop === end ? 120 : 9) : own.at + 34;
           wall = wallAt(part, g, end) + (part.holds ?? []).slice(0, hold).filter(([at]) => at >= g).reduce((s, [, ms]) => s + ms, 0);
         }
+      }
+
+      // A puzzle's board keeps the round's time, holds and all, so a stage that draws from the arena's loop (Hundred Metres) does too.
+      if (!engine && !(up && stillAt !== null)) {
+        own.rate = 1;
+        own.cap = Infinity;
+        own.at = Math.max(own.at, real);
       }
 
       // The camera: where this moment looks, or on its way there from where the last clip left it.

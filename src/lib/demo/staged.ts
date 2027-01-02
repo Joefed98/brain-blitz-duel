@@ -97,9 +97,14 @@ export function stagedDemoPlays(type: string, puzzle: unknown): boolean {
 
 export const stagedMs = (log: StagedDemoLog): number => log.clips.reduce((sum, c) => sum + c.ms, 0);
 
+/** Whether a stage's kept inputs are filed under the round's start (Trio's claims, Word Thief's words): that start may not move after they are put back. */
+export const keyedByStart = (state: string | undefined): boolean => /"[^"]*\d{13}[^"]*"/.test(state ?? "");
+
 /** Moves every clock time kept in a stage's inputs by `by` ms (a time on the round's own clock: after 2020 in ms). */
 export function shiftClock(value: unknown, by: number): unknown {
   if (typeof value === "number") return value > 1_577_836_800_000 && value < 10_000_000_000_000 ? value + by : value;
+  // A key that opens with the round's start ("1798890847484:24:12").
+  if (typeof value === "string") return value.replace(/^\d{13}(?=:)/, (ms) => String(shiftClock(Number(ms), by)));
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map((v) => shiftClock(v, by));
   if (value instanceof Set) return new Set([...value].map((v) => shiftClock(v, by)));
