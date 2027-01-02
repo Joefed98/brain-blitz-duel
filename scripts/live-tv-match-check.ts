@@ -25,7 +25,7 @@ import { RALLY_LIVE_W, rallyLiveGame, type RallyLiveState } from "../src/lib/liv
 import { rallyTvLine } from "../src/lib/live/games/rally/tv";
 import { LIVE_STILLS } from "../src/lib/live/match/screens";
 import { signLiveTicket } from "../src/lib/live/match/ticket";
-import { TV_GAMES } from "../src/lib/live/match/tvGames";
+import { TV_GAMES, TV_ROOMS } from "../src/lib/live/match/tvGames";
 import type { TvView } from "../src/lib/tv/tv";
 import { buildTvView } from "../src/lib/tv/tv.server";
 import { chromiumPath, puzzleFor } from "./arcade-viewport-lib";
@@ -48,7 +48,7 @@ check(same(viewOf({}).versus, { game: "rallylive", rev: 1 }) && same(viewOf({ ph
 check(["starting", "round_title", "intro", "reveal", "standings", "winner_reveal"].every((phase) => !("versus" in viewOf({ phase }))) && !("versus" in viewOf({ status: "finished" })), "and at no other time");
 check(!("versus" in viewOf({}, { puzzle: puzzleFor("rally") })), "an ordinary Rally is as it was: the TV is told nothing new");
 check(!("versus" in viewOf({}, { match: true })) && !("versus" in viewOf({ current_round: 6 })) && !("versus" in viewOf({ current_round: 6, phase: "result" })), "never in a rated or tournament room, nor in the room's dark last round");
-check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES), "every live game with a screen has its picture on the TV");
+check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES || key in TV_ROOMS), "every live game with a screen has its picture on the TV");
 
 /* ---- 2. What is drawn is what happened. A made-up clock, and lines that are late and uneven. */
 for (const clockOff of [0, 47_000, -47_000]) {
