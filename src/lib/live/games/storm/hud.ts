@@ -6,8 +6,9 @@ import { stormHitsLeft, stormIsOut, STORM_RUN_TICKS, STORM_THREE_TICKS } from "@
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import type { MatchLineState } from "../../match/line";
 import { waitingIn } from "../kit/attack";
+import { said, standing } from "../kit/attackWords";
 import { LiveHud, WORD_MS, type StageHud } from "../kit/hud";
-import { WATCH_AFTER_TICKS } from "./action";
+import { stormTongue, WATCH_AFTER_TICKS } from "./action";
 import type { StormLiveState, StormSeat } from "./game";
 import { backIn, type StormLiveView } from "./view";
 
@@ -58,7 +59,7 @@ export class StormLiveHud extends LiveHud<StormLiveState> {
     const waiting = waitingIn(mine.lane);
     const came = mine.lane.aimed;
     if (came > most.coming) {
-      if (waiting > waitingIn(was.mine.lane) && told.coming++ < TOLD) this.say({ tone: "them", text: `${waiting} coming`, small: "Gold takes them off" }, now);
+      if (waiting > waitingIn(was.mine.lane) && told.coming++ < TOLD) this.say(standing(mine.lane, tick, stormTongue(rival)) ?? said({ k: "coming", n: waiting, left: 0, at: now }, stormTongue(rival)), now);
       most.coming = came;
     }
     const at = mine.volley?.at ?? 0;

@@ -48,7 +48,7 @@ export function tvView(names: readonly [string, string], inks: readonly [string,
         const frame = eyes[seat]!.frame({ mine, theirs, tick: a.tick }, now, { watches: false });
         c.save();
         c.translate(gap + seat * (wide + gap), 0);
-        drawStormLiveArena(c, { ...frame, run: goesOn(frame.run, a.tick), other: null, floats: [] }, { width: wide, height: size.height }, [inks[seat], inks[1 - seat]!], false);
+        drawStormLiveArena(c, { ...frame, run: goesOn(frame.run, a.tick), other: null }, { width: wide, height: size.height }, [inks[seat], inks[1 - seat]!], false);
         c.strokeStyle = inks[seat];
         c.lineWidth = Math.max(2, 4 * k);
         c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, wide - c.lineWidth, size.height - c.lineWidth);

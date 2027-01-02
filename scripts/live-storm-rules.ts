@@ -46,7 +46,7 @@ export function checkMatches(check: Checker): void {
           const n = p.lane.landed - q.lane.landed;
           ok(waitingIn(p.lane) <= ATTACK.holds, "no more than the cap is ever coming");
           ok(seatIn(p) || waitingIn(p.lane) === 0, "nothing is coming to somebody out of the storm");
-          ok(p.lane.aimed - q.lane.aimed === (seatIn(p) ? other.lane.sent - was.seats[1 - i]!.lane.sent : 0), "a player is sent what the other's gold sent, and nothing else");
+          ok(p.lane.aimed - q.lane.aimed === other.lane.sent - was.seats[1 - i]!.lane.sent, "a player is sent what the other's gold sent, and nothing else");
           if (!seatIn(p) && waitingIn(q.lane)) dropped += waitingIn(q.lane);
           if (p.lane.streak > q.lane.streak) {
             ok(p.run.plan.cells.some((cell, j) => cell.end === s.tick - 1 && inStrikesWay(j) && !!(p.run.got & (1 << j))), "only gold from a strike's way counts, and as that strike falls");

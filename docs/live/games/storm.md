@@ -19,7 +19,7 @@ dealt it. The Storm itself, its stamps and its rounds are untouched. Every numbe
 - **Never fatal by itself.** A sent strike costs a hit, but never the last one of a storm: with one hit left it only ends the
   streak. It can touch a player once each time. Only the storm itself can knock anybody out.
 - **Out.** Knocked out of a storm, a player sits out the rest of it and is back with the next, as in Practice. What was still
-  coming to them is gone, and nothing is sent to them until they are back. Out of the last storm, they watch the other.
+  coming to them is gone, and nothing is sent to them, or counted as sent, until they are back. Out of the last storm, they watch the other.
 - **The score** is The Storm's own points, 0 to 200; attacks give none. More points win, then lasting longer, then it is a draw.
   `liveScores` gives the winner the higher of the two.
 - Every room level plays Normal.
@@ -35,7 +35,7 @@ ever corrected.
 | | |
 |---|---|
 | A way out | 351 volleys on 30 storms: of 998,704 places the storm alone could be outlasted from, none was lost as the strikes were marked, and none half a second before they struck |
-| Two sharp players | each sent 25.6, took off 14.0, had 9.5 land, was hit by 0.1; won 5, lost 5, drew 2 |
+| Two sharp players | each sent 24.5, took off 14.0, had 9.5 land, was hit by 0.1; won 5, lost 5, drew 2 |
 | The better player | won 11, 10 and 11 of 12 against the next kind down |
 | The server's work | 5 to 8 µs a tick |
 | The rival's spark | drawn 0.31 to 0.38 s behind, on lines of 20 to 150 ms there and back |
@@ -50,7 +50,7 @@ often people are hit is for a phone to say: `width`, `mark` and `worth` in `tuni
 | `src/lib/live/games/storm/tuning.ts` | Every number that shapes the attack |
 | `src/lib/live/games/storm/game.ts` | The rules (`stormlive@1`) |
 | `src/lib/live/games/storm/{view,action,hud}.ts` | Where things are drawn, what is heard, what is said |
-| `src/lib/live/games/storm/arena.renderer.ts` | The arena: Practice's own drawing with the strikes, the walls and the rival's spark over it |
+| `src/lib/live/games/storm/arena.renderer.ts` | The arena: Practice's own drawing with the strikes and the rival's spark over it, and the kit's walls, flights and words (`attackLook.renderer.ts`, `attackWords.ts`) |
 | `src/lib/live/games/storm/StormLive.tsx` | The screen |
 | `src/lib/live/games/storm/{match,Story,after}` | The result and the replay |
 | `src/lib/live/games/storm/{tv,tvView,tvResult}` | The TV |

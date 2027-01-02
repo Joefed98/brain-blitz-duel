@@ -98,7 +98,9 @@ for (const [name, ms, over] of LINES) {
     pair.forEach((b, i) => {
       const [me, them] = [last.seats[i as 0 | 1], last.seats[i ? 0 : 1]];
       const { cues } = b;
-      even &&= cues.sent === me.lane.sent && cues.off === me.lane.answered && Math.abs(cues.hitThem - them.struck) <= 1 && cues.strikes <= cues.marked && cues.marked >= Math.min(1, me.lane.landed);
+      // On a stalling line a phone can hear late that the other had just gone out, and that what it told as sent had nobody to go to.
+      const late = cues.sent - me.lane.sent;
+      even &&= (late === 0 || (name.includes("stalls") && late > 0 && late <= 2 * (them.run.hits >> 1))) && cues.off === me.lane.answered && Math.abs(cues.hitThem - them.struck) <= 1 && cues.strikes <= cues.marked && cues.marked >= Math.min(1, me.lane.landed);
     });
   }
   check(even, `${name}: each strike sent and taken off is told once, on both phones`);
@@ -126,7 +128,7 @@ for (const [name, ms, over] of LINES) {
     const ends = bots.map((b) => b.huds.at(-1)!);
     check(ends.every((h) => h.mode === "over") && same([...ends[0]!.points].reverse(), ends[1]!.points), `${seed}: over, and the two headers say the same points`);
   }
-  for (const [text, what] of [[/^\d coming$/, "what is coming"], [/^Marlowe’s lightning$/, "whose lightning it is"], [/^You’re out of this storm$/, "being out"], [/^You’re back in$/, "being back"], [/^Marlowe’s out of this storm$/, "the rival out"], [/^Marlowe’s back in$/, "the rival back"]] as const)
+  for (const [text, what] of [[/^\d strikes? in \d$/, "what is coming"], [/^Marlowe’s lightning$/, "whose lightning it is"], [/^You’re out of this storm$/, "being out"], [/^You’re back in$/, "being back"], [/^Marlowe’s out of this storm$/, "the rival out"], [/^Marlowe’s back in$/, "the rival back"]] as const)
     check([...all].some((t) => text.test(t)), `the words say ${what}`);
   check(lit > 0 && watching > 0 && flashes >= 0, `the header says a rival is out, and one who is out for good watches (${watching})`);
 }
