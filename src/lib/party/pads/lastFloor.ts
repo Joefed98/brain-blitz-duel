@@ -6,7 +6,7 @@ export const pad: PadOf<FloorState> = (s, seat) => {
   const p = s.seats[seat];
   if (!p) return WATCH;
   const height = p.out ? 0 : p.on >= 0 ? s.stones[p.on]! : 1;
-  const felt = { knock: p.pulls, hit: p.out };
+  const felt = { score: p.pulls, knock: p.pulls, hit: p.out };
   const go = `Go ${s.go + 1} of ${FLOOR.goes}`;
   if (s.part === 0) return { status: go, head: "Find yourself", sub: "Every stone sinks behind you", stick: "Run", button: { label: "Jump" }, rest: true, ...felt };
   if (s.part === 2) return { status: go, head: p.out ? "In you went" : "Last one dry!", sub: "Look at the TV", rest: true, ...felt };

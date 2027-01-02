@@ -1,15 +1,15 @@
-import { winnersOf } from "@/lib/live/games/party/kit";
 import { FLOOR, FLOOR_EVENT, lastFloor, type FloorState } from "@/lib/live/games/party/lastFloor";
-import { namesOf, winCall, type PartyTv } from "../tvCall";
+import { namesOf, finishCall, type PartyTv } from "../tvCall";
 
 export const tv: PartyTv<FloorState> = {
   call(s, name) {
+    if (s.part === 0 && s.tick < FLOOR.readyTicks) return { big: s.tick < FLOOR.readyTicks - 180 ? "Last Floor" : String(Math.ceil((FLOOR.readyTicks - s.tick) / 60)), small: "Keep moving. The stones sink behind you." };
     if (s.part === 0) return s.go ? { big: `Go ${s.go + 1}` } : { big: "Find yourself", small: "Every stone sinks behind you" };
     if (s.part === 1) {
       if (s.at < 50) return { big: "Run!" };
       return s.at >= FLOOR.tideAt - 30 && s.at < FLOOR.tideAt + 70 ? { big: "The sea is rising" } : null;
     }
-    if (s.go + 1 >= FLOOR.goes) return winCall(winnersOf(lastFloor, s), name);
+    if (s.go + 1 >= FLOOR.goes) return finishCall(lastFloor.standing(s).places, name);
     const dry = s.seats.flatMap((p, i) => (p?.here && !p.out ? [i] : []));
     return dry.length ? { big: `${namesOf(dry, name)} ${dry.length === 1 ? "stays" : "stay"} dry`, ...(dry.length === 1 ? { seat: dry[0]! } : {}) } : { big: "Everybody’s in!" };
   },

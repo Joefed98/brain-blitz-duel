@@ -46,7 +46,7 @@ export function box(w: number, h: number, d: number, m: Material, [x, y, z]: rea
 }
 
 /** Sunlit water: a net of light that drifts two ways at once. `move` it every frame. */
-export function water(size: number, tile: number, lite: boolean, { ink = PAINT.pool, light = PAINT.poolLight, how = 0.55, wild = false }: { ink?: string; light?: string; how?: number; /** Open sea: uneven cells. */ wild?: boolean } = {}): { mesh: Group; move(time: number): void } {
+export function water(size: number, tile: number, lite: boolean, { ink = PAINT.pool, light = PAINT.poolLight, how = 0.55, flatLight = false, wild = false }: { ink?: string; light?: string; how?: number; flatLight?: boolean; /** Open sea: uneven cells. */ wild?: boolean } = {}): { mesh: Group; move(time: number): void } {
   const net = (seed: number): Texture =>
     painted(256, 256, (c) => {
       // Cells of light, the same on all four sides so the tile repeats.
@@ -68,6 +68,23 @@ export function water(size: number, tile: number, lite: boolean, { ink = PAINT.p
     }, [size / tile, size / tile]);
   const mesh = new Group();
   const flat = new PlaneGeometry(size, size).rotateX(-Math.PI / 2);
+  // With no shadows the lagoon and its moving highlights can share one opaque draw.
+  if (lite && flatLight) {
+    const map = net(1);
+    const canvas = map.image as HTMLCanvasElement;
+    const c = canvas.getContext("2d")!;
+    c.globalCompositeOperation = "source-in";
+    c.globalAlpha = how;
+    c.fillStyle = light;
+    c.fillRect(0, 0, 256, 256);
+    c.globalCompositeOperation = "destination-over";
+    c.globalAlpha = 1;
+    c.fillStyle = ink;
+    c.fillRect(0, 0, 256, 256);
+    map.anisotropy = 1;
+    mesh.add(new Mesh(flat, new MeshBasicMaterial({ map })));
+    return { mesh, move(time) { map.offset.set(time / 52_000, Math.sin(time / 9_000) * 0.03); } };
+  }
   const base = new Mesh(flat, new MeshStandardMaterial({ color: ink, roughness: 0.25, metalness: 0.05 }));
   base.receiveShadow = true;
   mesh.add(base);
