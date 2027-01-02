@@ -249,6 +249,11 @@ async function play(p: Page, daily: boolean) {
       r.body.includes("Your Daily results")
     )
       break;
+    if (!daily && await p.evaluate(() => {
+      const accept = document.querySelector<HTMLButtonElement>("[data-offer-accept]:enabled");
+      accept?.click();
+      return !!accept;
+    })) log(width, "accept", r);
     if (daily && !started)
       started = await p.evaluate(() => {
         const button = document.querySelector<HTMLButtonElement>("[data-daily-play]:enabled");

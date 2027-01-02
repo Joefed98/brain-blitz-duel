@@ -106,3 +106,9 @@ export function slowPaint(ctx: { canvas?: unknown }): boolean {
   cost.late = gap > 50 && gap <= STALL ? cost.late + 1 : 0;
   return cost.late >= 3;
 }
+
+/** Read the last decision without timing two points on the same frame.
+ * The existing light backing-store tier keeps CSS geometry and tap space. */
+export function slowCanvasRatio(canvas: HTMLCanvasElement, ratio: number): number {
+  return (paintCosts.get(canvas)?.late ?? 0) >= 3 && !pinnedFull() ? Math.min(ratio, 0.75) : ratio;
+}

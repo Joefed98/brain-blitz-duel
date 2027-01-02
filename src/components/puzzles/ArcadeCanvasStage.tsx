@@ -24,6 +24,7 @@ import { arcadeWorldPoint, arenaPointer, arenaSize, isRotatedArena } from "@/com
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { useGameKeys } from "@/lib/desktop";
+import { slowCanvasRatio } from "@/lib/arcade/slowFrames";
 import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
 import { startCanWait } from "@/components/moments/startGate";
 import type { GameLook } from "@/lib/arcade/skins/look";
@@ -798,7 +799,10 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     // The arena's own size (a rotated arena's screen box is turned; tapMapping.ts arenaSize).
     const box = arenaSize(wrap.current);
     if (!node || !box || box.width < 1 || box.height < 1) return null;
-    const ratio = arcadeCanvasRatio();
+    const { diagKey } = propsRef.current;
+    const ratio = diagKey === "freekick" || diagKey === "stampede"
+      ? slowCanvasRatio(node, arcadeCanvasRatio())
+      : arcadeCanvasRatio();
     const width = Math.round(box.width);
     const height = Math.round(box.height);
     if (node.width !== Math.round(width * ratio) || node.height !== Math.round(height * ratio)) {
