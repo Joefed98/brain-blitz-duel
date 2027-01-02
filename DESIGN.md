@@ -549,9 +549,10 @@ Home, Games, Compete, Shop and You follow the same few rules (CLAUDE.md "Stage 1
   Each line is a wash of its player's colour (a named exception to hard rule 5), yours gold. It shows only in a game that keeps
   its size under it (`src/lib/live/ticker/room.ts`), and never tells a held score. Reduce Motion: nothing moves.
 - **The duel score bar** (signed 13 Dec 2026, built 2 Jan 2027; `src/components/rated/DuelScoreBar.tsx`, `docs/rated/score-bar.md`):
-  a ranked 1v1's header on phones, in the live header's and the ticker's place: 90 px of players, scores (yours gold), the series,
-  a 12 px gap bar in the two players' colours and the timer's 4 px line, then a 30 px event line that is always there. One
-  event at a time, yours from the left and theirs from the right; Overcharge fills the line. Nothing is drawn over the game.
+  a ranked 1v1's header on phones, **52 px as the live header is, so a game is exactly the size it is in Practice** (Joe, 2 Jan 2027;
+  `duel-bar-room-check`). One row: both players and their scores (yours gold), between them the games won, the gap and a 6 px gap
+  bar in the two players' colours, and the timer's 4 px line along the foot. One event at a time slides over the row and away,
+  yours from the left and theirs from the right, never over the timer, the menu or the game.
 - **The answer reveal** (option B, signed Dec 2026; `docs/design/answer-reveal/round-3/`): the Hybrid A head, then the
   score strip (`src/components/results/ScoreStrip.tsx`: the stored number with "/200", the tier word from 150 or the
   outcome under it, one line of detail, Breakdown; a 3 px line filling by the share of 200; coral under 100, cyan from
