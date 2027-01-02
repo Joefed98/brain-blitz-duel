@@ -62,6 +62,8 @@ export function towerOpeningFits(o: TowerOpening, rule: TowerOpeningRule): boole
 
 /** Easy's starts on the level pace (paceRev 1, 2 Jan 2027): the same seven rings, a shorter best route, so a newcomer finishes. */
 export const TOWER_PACE_EASY: TowerScatterLevel = { level: "easy", discs: 7, minMoves: [15, 18] };
+/** Easy's on the second lap (paceRev 2): shorter again. */
+export const TOWER_PACE2_EASY: TowerScatterLevel = { level: "easy", discs: 7, minMoves: [13, 16] };
 /** Expert's: the same twelve rings, a shorter best route. */
 export const TOWER_PACE_EXPERT: TowerScatterLevel = { level: "expert", discs: 12, minMoves: [48, 54] };
 

@@ -246,6 +246,7 @@ if (import.meta.main) {
   // `--before`: the deals of the era before the level pace (the same seeds), for the "before" half of a table.
   const before = args.includes("--before");
   if (before) setDealPin("preLevelPace", true);
+  if (process.argv.includes("--lap1")) setDealPin("preLevelPace2", true);
   const free = Number(opt("free") ?? 0);
   let cells: Cell[] = [];
   const errors: string[] = [];

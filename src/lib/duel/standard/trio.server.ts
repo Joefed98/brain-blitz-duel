@@ -20,7 +20,7 @@ import {
   TRIO_SPEED_MAX,
   trioFoundCredit,
   trioFull,
-  trioRule,
+  trioRuleOf,
   trioUnfinishedCredit,
 } from "./trioRules";
 
@@ -50,7 +50,7 @@ export interface TrioGrade {
 /** Grades a claim-log answer; `latestMs` is the last round-clock ms a claim may carry (the round's end, or a receipt). */
 export function gradeTrioLog(puzzle: TrioPuzzleData, answer: string, latestMs = trioTimeLimitMs(puzzle)): TrioGrade {
   const limit = trioTimeLimitMs(puzzle);
-  const rule = trioRule(puzzle.level);
+  const rule = trioRuleOf(puzzle);
   const { claims, diag } = decodeTrioClaims(answer, latestMs);
   const replay = replayTrio(puzzle, claims);
   const found = replay.found.length;
@@ -84,7 +84,7 @@ export function gradeTrioLog(puzzle: TrioPuzzleData, answer: string, latestMs = 
     cleanPoints: Math.round(clean),
     claims: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped, first: diag.first },
     failed: short ? replay.failed : null,
-    fullAt: short && trioFull(puzzle.level, replay.found.map((f) => f.t)) ? replay.found[puzzle.goal + rule.extrasFullAt - 1]!.t : null,
+    fullAt: short && trioFull(puzzle, replay.found.map((f) => f.t)) ? replay.found[puzzle.goal + rule.extrasFullAt - 1]!.t : null,
   };
 }
 

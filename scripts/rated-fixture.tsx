@@ -95,6 +95,7 @@ export type RatedScreenKey =
   | "bar-lead"
   | "bar-combo"
   | "bar-overcharge"
+  | "bar-overcharge-opens"
   | "bar-theirs"
   | "bar-quiet"
   | "bar-hidden"
@@ -353,6 +354,7 @@ const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
   "tape-waiting": () => taped(null),
   "bar-lead": () => barred({ mine: 112, theirs: 104, event: { id: 1, who: "me", icon: "lead", word: "Lead change", detail: "You’re ahead by 8" } }),
   "bar-combo": () => barred({ mine: 98, theirs: 96, event: { id: 1, who: "me", icon: "×3", word: "CHARGED", detail: "Combo ×3" } }),
+  "bar-overcharge-opens": () => barred({ mine: 128, theirs: 109, overcharge: 10, event: { id: 1, who: "me", icon: "×2", word: "Overcharge", detail: "Double points" } }),
   "bar-overcharge": () => barred({ mine: 128, theirs: 109, overcharge: 8 }),
   "bar-theirs": () => barred({ mine: 86, theirs: 92, event: { id: 1, who: "them", icon: "lead", word: "Marlowe takes the lead", detail: "by 6" } }),
   "bar-quiet": () => barred({ mine: 131, theirs: 113 }),

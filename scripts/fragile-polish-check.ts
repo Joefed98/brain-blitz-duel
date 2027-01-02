@@ -149,7 +149,7 @@ if (part === 1) {
   }
   const old = runs.find((r) => r.player === "good" && r.level === "hard")!;
   ok(gradeAnswer({ type: "fragile", seed: old.seed, fragileRev: 1, level: "hard" } as never, old.raw, 0).score === old.score, "the grader scores a stored revision 1 round as it did");
-  ok([1, 2].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) !== null) && [undefined, 0, 4, "2"].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) === null), "stamps 1 and 2 (and 3, the level pace) are read and no other");
+  ok([1, 2].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) !== null) && [undefined, 0, 5, "2"].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) === null), "stamps 1 and 2 (and 3 and 4, the level pace) are read and no other");
   ok(same(FRAGILE2_STD_SPEC.parts, FRAGILE_STD_SPEC.parts) && FRAGILE2_STD_SPEC.rev === 2, "the parts pay what they did");
   ok(FR_POP.flick === 2, "the pops keep their numbers");
 }

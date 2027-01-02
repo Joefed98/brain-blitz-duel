@@ -54,7 +54,7 @@
    ],
    "timeLimitMs": 95000,
    "fullByS": 34,
-   "paceRev": 1,
+   "paceRev": 2,
    "levelFullByS": 34
   },
   "input_log": {
@@ -276,7 +276,7 @@
    ],
    "timeLimitMs": 80000,
    "fullByS": 32,
-   "paceRev": 1,
+   "paceRev": 2,
    "levelFullByS": 32
   },
   "input_log": {
@@ -1245,7 +1245,7 @@
    ],
    "timeLimitMs": 100000,
    "fullByS": 45,
-   "paceRev": 1,
+   "paceRev": 2,
    "levelFullByS": 45
   },
   "input_log": {
@@ -2654,7 +2654,7 @@
    ],
    "timeLimitMs": 90000,
    "fullByS": 26,
-   "paceRev": 1,
+   "paceRev": 2,
    "levelFullByS": 26
   },
   "input_log": {

@@ -13,7 +13,7 @@ import {
   type CommonGroundPuzzleData,
   type CommonGroundReplay,
 } from "../commonGround";
-import { levelPaceLive } from "../levelPace";
+import { levelPace2Live, levelPaceLive } from "../levelPace";
 import { saltSeed, seededRng } from "../seededRng";
 import { puzzleScoreList } from "../scoreList";
 import { cleanPoints, speedPoints, standardFinish, standardUnfinished } from "../standard/shape";
@@ -52,8 +52,14 @@ export const COMMON_GROUND_PACE_LEVELS: Readonly<Record<Level, CommonGroundPlayL
   expert: { ...COMMON_GROUND_PLAY_LEVELS.expert, goal: 23, fullByS: 46 },
 };
 
+/** The second lap (paceRev 2): Easy's full speed is a master's, so a good player's finish no longer earns all of it. */
+export const COMMON_GROUND_PACE2_LEVELS: Readonly<Record<Level, CommonGroundPlayLevel>> = {
+  ...COMMON_GROUND_PACE_LEVELS,
+  easy: { ...COMMON_GROUND_PACE_LEVELS.easy, fullByS: 20 },
+};
+
 /** The goals dealt now. */
-export const commonGroundPlayLevels = (): Readonly<Record<Level, CommonGroundPlayLevel>> => (levelPaceLive() ? COMMON_GROUND_PACE_LEVELS : COMMON_GROUND_PLAY_LEVELS);
+export const commonGroundPlayLevels = (): Readonly<Record<Level, CommonGroundPlayLevel>> => (levelPace2Live() ? COMMON_GROUND_PACE2_LEVELS : levelPaceLive() ? COMMON_GROUND_PACE_LEVELS : COMMON_GROUND_PLAY_LEVELS);
 
 export const COMMON_GROUND_PLAY_STD = {
   speed: 30,

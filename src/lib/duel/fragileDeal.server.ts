@@ -7,7 +7,8 @@
  */
 import { dealPinned } from "./dealEra";
 import { FRAGILE_PACE_DEAL } from "./fragilePaceDeal.server";
-import { levelPaceLive } from "./levelPace";
+import { FRAGILE_PACE2_DEAL } from "./fragilePace2Deal.server";
+import { levelPace2Live, levelPaceLive } from "./levelPace";
 import type { Level } from "@/lib/levels/levels";
 import type { FragilePuzzleData } from "./types";
 
@@ -107,7 +108,8 @@ export const FRAGILE_DEAL: Readonly<Record<Level, readonly number[]>> = {
 export function generateFragile(roomSeed: number, level?: Level | null): FragilePuzzleData {
   // fragileRev 3 (the level pace, 2 Jan 2027): its own settings and seeds off Normal.
   const pace = levelPaceLive() && !dealPinned("newGamesPrePolish");
-  const list = pace && level && level !== "normal" ? FRAGILE_PACE_DEAL[level] : FRAGILE_DEAL[level ?? "normal"];
+  const lap2 = pace && levelPace2Live();
+  const list = pace && level && level !== "normal" ? (lap2 ? FRAGILE_PACE2_DEAL : FRAGILE_PACE_DEAL)[level] : FRAGILE_DEAL[level ?? "normal"];
   const seed = list[(roomSeed >>> 0) % list.length]!;
-  return { type: "fragile", seed, fragileRev: dealPinned("newGamesPrePolish") ? 1 : pace ? 3 : 2, ...(level && level !== "normal" ? { level } : {}) };
+  return { type: "fragile", seed, fragileRev: dealPinned("newGamesPrePolish") ? 1 : lap2 ? 4 : pace ? 3 : 2, ...(level && level !== "normal" ? { level } : {}) };
 }

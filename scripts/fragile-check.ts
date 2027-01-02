@@ -21,7 +21,7 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 import { readFileSync } from "node:fs";
 
 import {
-  FR_FLOOR_Y, FR_FP, FR_INPUT, FR_KEEP_TICKS, FR_MOUTH_Y, FR_POP, FR_RUN_TICKS, FR_SHIELDS, FR_THUMB_ABOVE, FR_THUMB_BELOW, FR_THUMB_SIDE, fragileFlickHeight, fragileGameFor, fragileInit, FRAGILE_LEVELS, FRAGILE_PACE_LEVELS, fragileMarked, fragileRate, fragileRingX, fragileRise,
+  FR_FLOOR_Y, FR_FP, FR_INPUT, FR_KEEP_TICKS, FR_MOUTH_Y, FR_POP, FR_RUN_TICKS, FR_SHIELDS, FR_THUMB_ABOVE, FR_THUMB_BELOW, FR_THUMB_SIDE, fragileFlickHeight, fragileGameFor, fragileInit, FRAGILE_LEVELS, FRAGILE_PACE2_LEVELS, fragileMarked, fragileRate, fragileRingX, fragileRise,
   fragileScore, fragileStdParts, fragileStep, fragileWon, type FragileFlyer, type FragileState,
 } from "../src/lib/arcade/fragile";
 import { drawFragileWorld, fragileFit } from "../src/lib/arcade/fragile.renderer";
@@ -140,7 +140,7 @@ if (part === 1) {
   ok(L[0]!.crack === 0 && L[1]!.crack > 0 && L[1]!.gold === 0 && L[2]!.gold > L[3]!.gold && L[2]!.heavy === 0 && L[3]!.heavy > 0, "a new thing to master at each level: cracks, the fade, heavy glass");
   const said = (GAME_LEVELS as unknown as Record<string, { levels: Record<string, { settings: Record<string, number> }> }>)["fragile"]!.levels;
   for (const [level, { settings: s }] of Object.entries(said)) {
-    const v = FRAGILE_PACE_LEVELS[level as Level];
+    const v = FRAGILE_PACE2_LEVELS[level as Level];
     ok(s["globes"] === v.n && s["up"] === v.up && s["gravity"] === v.g && s["ring"] === v.ring && s["travel"] === v.move && s["gold"] === v.gold && s["heavy"] === v.heavy, `gameLevels ${level} is the sim's`);
   }
   for (const level of LEVELS) for (const seed of [1, 2, 3]) ok(fragileInit(seed, level).rack.length === FRAGILE_LEVELS[level].n && fragileInit(seed, level).rack.filter((g) => g.heavy).length === FRAGILE_LEVELS[level].heavy, `${level} ${seed}: the rack is the level's`);
@@ -163,7 +163,7 @@ if (part === 1) {
     ok(ints, `${level}: every number in the run is a whole one`);
     ok(JSON.stringify(s) === JSON.stringify(state), `${level}: the same log is the same run`);
   }
-  ok(fragileDealOf({ type: "fragile", seed: 7 }) === null && fragileDealOf({ type: "fragile", seed: 7, fragileRev: 4 }) === null && [1, 2, 3].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) !== null), "only its own stamps are read");
+  ok(fragileDealOf({ type: "fragile", seed: 7 }) === null && fragileDealOf({ type: "fragile", seed: 7, fragileRev: 5 }) === null && [1, 2, 3, 4].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) !== null), "only its own stamps are read");
 
   /* ---- 6. lazy play ---- */
   for (const level of LEVELS) {

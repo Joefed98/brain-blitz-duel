@@ -434,6 +434,8 @@ export interface ClayLevel {
   quickFullPct?: number;
   /** clayRev 14 only: how the level's pairs fly (absent: CLAY_AGREED_NORMAL's). */
   fly?: ClayFly;
+  /** The level pace's second lap (paceRev 2): this many clays may get away and the clays still pay in full; only their quick points go (absent: none). */
+  spare?: number;
 }
 
 /** clayRev 14: how a level's groups fly. */
@@ -1761,12 +1763,15 @@ export function clayAgreedCredit(tick: number, full: number): number {
 /** clayRev 14: the score's parts (whole points that add up to it; only the total is rounded). */
 export function clayAgreedScore(state: ClayState): { hits: number; quick: number; accuracy: number; score: number } {
   const A = CLAY_AGREED;
-  const n = state.status.length;
-  const h = state.hits;
+  // The level pace's second lap, Easy only: `spare` clays may get away and the rest pay the clays' points in full.
+  // The quick points still run over every clay, so a clay let go always costs something.
+  const all = state.status.length;
+  const n = Math.max(1, all - (state.lv?.spare ?? 0));
+  const h = Math.min(state.hits, n);
   if (!h) return { hits: 0, quick: 0, accuracy: 0, score: 0 };
   const round = (num: number, den: number) => Math.floor((2 * num + den) / (2 * den));
   const accuracy = Math.max(0, A.accuracy - A.offCost * clayOffShots(state) - A.birdCost * (state.birdHits ?? 0));
-  const flown = round(A.hits * h * A.fadeTicks + A.quick * (state.ag?.quick ?? 0), n * A.fadeTicks);
+  const flown = round(A.hits * h * A.fadeTicks * all + A.quick * (state.ag?.quick ?? 0) * n, n * A.fadeTicks * all);
   const hits = Math.min(flown, round(A.hits * h, n));
   return { hits, quick: flown - hits, accuracy, score: flown + accuracy };
 }
