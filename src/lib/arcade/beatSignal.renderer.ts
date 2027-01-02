@@ -596,7 +596,7 @@ function winGlow(c: Ctx, cam: SignalCam, lanes: number, ms: number, still: boole
   // Each lane's light climbs in a cone, and goes as the lanes settle.
   if (settle < 1)
     for (let lane = 0; lane < lanes; lane++) {
-      const tip = hit * (1 - Math.max(0, Math.min(1, (ms - 260 - lane * 190) / 1500)));
+      const tip = hit * (1 - Math.max(0, Math.min(1, (ms - 260 - lane * 160) / 1260)));
       if (tip >= hit - 8) continue;
       const foot = (w / lanes) * 0.36;
       c.globalAlpha = 1 - settle;
@@ -784,7 +784,7 @@ function frame(pass: PixelPass, state: BeatState, cam: SignalCam, end: SignedEnd
   const keep = lost ? lastLane(state, good) : -1;
   const snapped = lost && end!.cause === "hold" ? lastLane(state, (j, i) => j === BEAT_JUDGE_MISS && state.chart.holds[i]! > 0) : -1;
   const lit = (lane: number): number => {
-    if (lost) return laneLit(lane, lanes, keep, ms);
+    if (lost) return laneLit(lane, lanes, keep, state.misses <= 2 ? ms * 0.8 : ms);
     if (won) return 1;
     // A lane goes dark under a miss, and comes back.
     const s = seen[lane];

@@ -81,12 +81,12 @@ export function RetroRunSummary({ puzzle, answer }: { puzzle: PuzzleData; answer
     >
       <div className="retro-summary-top">
         <dl className="retro-summary-stats">
-          {(summary?.stats ?? [{ label: "", value: "" }, { label: "", value: "" }, { label: "", value: "" }]).map((s, i) => (
+          {(summary?.stats ?? Array.from({ length: 3 }, () => ({ label: "", value: "", comparison: undefined }))).map((s, i) => (
             <div key={i} className="retro-summary-stat">
               <dt>
                 <FitText className="block">{s.label}</FitText>
               </dt>
-              <dd className="tabular-nums">{s.value}</dd>
+              <dd className="tabular-nums">{s.comparison ?? s.value}</dd>
             </div>
           ))}
         </dl>

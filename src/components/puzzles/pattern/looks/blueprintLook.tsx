@@ -415,7 +415,7 @@ function BluePanel({ X, i, view, deal, mine, cells, lamp, matched = false, out =
         </g>
       ) : null}
       {squares}
-      {missed ? <circle data-fx="" className="blue-miss" cx={missed[0]} cy={missed[1]} r={Math.min(ch * 1.3, Math.max(cw, ch)) * 0.95} fill="url(#blue-miss)" /> : null}
+      {missed ? <circle data-fx="" className="blue-miss" cx={missed[0]} cy={missed[1]} r={Math.min(ch * 1.3, Math.max(cw, ch)) * (missing.length === 1 ? 1.3 : 0.95)} fill="url(#blue-miss)" /> : null}
       <g data-fx="" className="blue-gold-cells">{golds}</g>
     </g>
   );
@@ -624,7 +624,7 @@ function BlueBeams({ X, clock, views, heights, turn, keep }: { X: BlueLayout; cl
           <g key={v} style={{ "--fx-at": `${80 + i * 220}ms` } as React.CSSProperties}>
             <g data-fx="" className={stays ? "blue-beam" : "blue-beam blue-beam--out"}>
               <path d={`M${lx - 4} ${ly}H${lx + 4}L${tx + wide} ${ty}H${tx - wide}Z`} fill="url(#blue-beam)" filter="url(#blue-soft)" />
-              <ellipse cx={tx} cy={ty} rx={wide} ry={wide * X.s} fill={win ? "#fffbe0" : color} opacity="0.55" filter="url(#blue-soft)" />
+              <ellipse cx={tx} cy={ty} rx={wide} ry={wide * X.s} fill={win ? "#fffbe0" : color} opacity={win ? 0.8 : 0.55} filter="url(#blue-soft)" />
             </g>
             <path data-fx="" className="blue-line" d={`M${blueCardX(X, i) + X.cardW / 2} ${X.cardY + X.cardH}L${tx} ${ty}`} stroke={color} strokeWidth="1.2" />
             <g data-fx="" className={stays ? "blue-flare" : "blue-flare blue-flare--out"}>

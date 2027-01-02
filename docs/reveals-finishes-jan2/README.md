@@ -125,6 +125,8 @@ For the following sets the local harness can also resize a running board for its
 | [Topsy Turvy](gravity/) | Give each ball a second, smaller bounce. Keep the last empty cup brighter. | Pace the optional par replay by route length. |
 | [Turntable](rings/) | Let the gears turn further past their stops and slow the dimming for one misaligned wheel. | Put turns beside par after a compact alignment count. |
 | [Trio](trio/) | Let the tiles rock back onto the felt. Keep the felt brighter one set short. | Compare trios found against the goal. |
+| [Trio](trio/) | Let the tiles rock back onto the felt. Keep the felt brighter one set short. | Compare trios found with the goal. Below goal, highlight a remaining trio on the final table instead of showing a timing chart. |
+| [Blueprint](blueprint/) | Strengthen the light where it strikes the towers. Pick out a lone missing square with a wider pool. | Compare the player's cube count with par. |
 | [Untangle](untangle/) | Spread the light around the winning pins. Widen a lone knot's ring. | Keep the move label consistent alongside par. |
 | [Tight Fit](tightfit/) | Extend the rays as the cave opens. Slow the fracture on a last-wall crash. | Add the wall count and a key to gold outlines above the crystal and turns. |
 
@@ -145,3 +147,6 @@ For the following sets the local harness can also resize a running board for its
 | [Breaker](breaker/) | Push the ring beyond the brick's edge and ease it back. Let three or fewer surviving bricks linger. | Compare broken gold bricks with those dealt. |
 | [Pinball](pinball/) | Pop the lane letters as they light. Keep the lamps brighter with four letters. | Show the letters lit out of five beside called ramps and combos. |
 | [Coral Pop](bubble/) | Bounce the landing on the reef. Start the chest lights earlier with one left. | Name the cleared percentage beside the reef, pops, drops and shots. |
+| [Tempo](beat/) | Bring the wave across the lanes sooner. Hold the notes with one or two misses. | Put perfect notes against all notes and keep the timeline key. |
+| [Spacewalk](cross/) | Give the astronaut a large hop then a smaller one. Slow the fade one delivery short. | Show deliveries against five and on-time arrivals against deliveries. |
+| [Wavefront](wavefront/) | Expand the blast at the boss. Draw out the wreckage in the last fleet stage. | Compare cleared waves against five. |

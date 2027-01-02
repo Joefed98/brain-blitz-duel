@@ -854,7 +854,7 @@ function finishFigures(v: Scene, e: SignedEnd): void {
     halo(b.c, v.x, v.y, 60, "#2C9CFF", 0.5 * from(t, 600, 1500));
     // Two hops on the pad.
     const hops = from(t, 700, 1900);
-    astronaut(b, v.x, v.y - (hops < 1 ? 10 * Math.abs(Math.sin(hops * 2 * Math.PI)) : 0), p.short);
+    astronaut(b, v.x, v.y - (hops < 1 ? (hops < 0.5 ? 16 : 7) * Math.abs(Math.sin(hops * 2 * Math.PI)) : 0), p.short);
     return;
   }
   if (e.cause === "clock") {
@@ -1023,7 +1023,7 @@ function clockNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   // Gates of light shut across every row of ships, top to bottom.
   const top = p.deckTop[1] + p.deck;
   for (let i = 0; i < 4; i++) {
-    const g = from(t, 620 + i * 190, 1700 + i * 230);
+    const g = from(t, 620 + i * 190, (s.crossings === CROSS_CARGO_JOURNEYS - 1 ? 2060 : 1700) + i * 230);
     if (g <= 0) continue;
     const y = top + p.belt * i;
     const run = (W / 2) * (g * g * (3 - 2 * g));

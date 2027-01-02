@@ -796,7 +796,7 @@ function glow(c: Ctx, n: Scene, e: SignedEnd): void {
   if (e.won) {
     const glare = from(t, 120, 620) * (1 - from(t, 1650, 2300));
     const wide = from(t, 800, 1200);
-    halo(c, bx, by, 118 + 92 * wide, "#FFB02C", 0.95 * glare);
+    halo(c, bx, by, 118 + 112 * wide, "#FFB02C", 0.95 * glare);
     if (glare > 0) disc(c, bx, by, 178 * ease(from(t, 60, 620)), inkAt("#FF7A5C", 0.16 * glare));
     halo(c, bx, by, 80 + 40 * wide, "#FFF0A0", 0.8 * glare);
     // Tongues of red light stand up out of the break.
@@ -809,7 +809,7 @@ function glow(c: Ctx, n: Scene, e: SignedEnd): void {
     halo(c, f.x, f.y, 90, "#FFF4B0", 0.9 * from(t, 700, 1200) * (1 - from(t, 1600, 2300)));
     halo(c, W / 2, h * 0.7, 130, "#D04CC0", 0.3 * from(t, 900, 1700));
   } else if (e.cause === "ship") {
-    const wreckage = from(t, 420, 800);
+    const wreckage = from(t, 420, (n.s.fleet?.stage ?? 0) >= 6 ? 1250 : 800);
     halo(c, sx, sy, 96, "#FF4CB4", wreckage);
     halo(c, sx, sy - 6, 78, "#FF5AA4", 0.9 * wreckage);
     halo(c, sx + 2, sy - 6, 58, "#FFB82C", wreckage);

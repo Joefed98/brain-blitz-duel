@@ -22,6 +22,8 @@ export interface RetroMark {
 }
 
 export interface RetroStat {
+  /** Short on-board comparison when the plain counter needs a target or cause. */
+  comparison?: string | undefined;
   label: string;
   value: string;
 }
@@ -155,7 +157,7 @@ const PLANS: Record<string, Plan> = {
     ],
     legend: { good: "wave cleared", gold: "boss down", miss: "life lost" },
     stats: (s, run) => [
-      { label: "Waves cleared", value: `${num(s.wavesCleared)}` },
+      { label: "Waves cleared", value: s.fleet ? `${num(s.wavesCleared)} / 5` : `${num(s.wavesCleared)}` },
       { label: "Ships down", value: `${num(s.shapesDown)}` },
       { label: "Lives left", value: `${Math.max(0, num(s.lives))} of ${num(run.start.lives)}` },
     ],
@@ -178,7 +180,7 @@ const PLANS: Record<string, Plan> = {
     trackers: [{ kind: "gold", count: (s) => num(s.fevers) }],
     legend: { gold: "fever" },
     stats: (s) => [
-      { label: "Perfect", value: `${num(s.perfect)}` },
+      { label: "Perfect", value: String(num(s.perfect)), comparison: s.song && s.chart?.lanes?.length ? `${num(s.perfect)} / ${s.chart.lanes.length}` : undefined },
       s.song ? { label: "Advanced", value: `${(s.song.picks as number[]).filter((p) => p === 2).length} of 5` } : { label: "Best streak", value: `${num(s.maxCombo)}` },
       { label: "Missed", value: `${num(s.misses)}` },
     ],
@@ -213,8 +215,8 @@ const PLANS: Record<string, Plan> = {
     ],
     legend: { good: "crossing", gold: "close call", miss: "hit" },
     stats: (s, run) => s.cargo ? [
-      { label: "Deliveries", value: `${num(s.crossings)}` },
-      s.cargo.open !== undefined ? { label: "Open bays", value: `${num(s.cargo.open)}` } : { label: "Damage-free", value: `${num(s.clean)}` },
+      { label: "Deliveries", value: `${num(s.crossings)} / 5` },
+      s.cargo.open !== undefined ? { label: "On time", value: `${num(s.cargo.open)} / ${num(s.crossings)}` } : { label: "Damage-free", value: `${num(s.clean)}` },
       { label: "Hits", value: `${Math.max(0, num(run.start.lives) - num(s.lives))}` },
     ] : [
       { label: "Crossings", value: `${num(s.crossings)}` },

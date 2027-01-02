@@ -456,6 +456,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
           table={table}
           easy={easy}
           turns={turns}
+          close={foundN === rule.goal - 1}
           finish={ending}
           still={still}
           onPick={pick}
@@ -575,13 +576,13 @@ function TrioIntroExample() {
 }
 
 /** The answer of a no-clock round: the table as the player left it with one trio on it picked out, as a timed loss shows one. */
-function TrioAnswer({ puzzle, answer }: { puzzle: TrioPuzzleData; answer: string }) {
+function TrioAnswer({ puzzle, answer, compact = false }: { puzzle: TrioPuzzleData; answer: string; compact?: boolean }) {
   const dims = trioDims(puzzle);
   const { table } = replayTrio(puzzle, answer.startsWith("log1:") ? decodeTrioClaims(answer, trioTimeLimitMs(puzzle)).claims : []).state;
   const trio: readonly number[] = findTrios(table, dims)[0] ?? [];
   return (
     <div data-trio-answer={trio.join(",")} style={{ width: "100%" }}>
-      <div style={{ width: "100%", maxWidth: 300, marginInline: "auto", aspectRatio: "3 / 4" }}>
+      <div style={{ width: "100%", maxWidth: compact ? "min(260px, 36dvh)" : 300, marginInline: "auto", aspectRatio: "3 / 4" }}>
         <TrioTable table={table} easy={puzzle.level === "easy"} still stateOf={(slot) => (trio.includes(slot) ? "picked" : undefined)} />
       </div>
       <RevealCaption>{trio.length ? "One trio on your table" : "No trio was left on your table"}</RevealCaption>
@@ -613,13 +614,13 @@ function TrioReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
       <RevealNumbers
         testId="trio"
         items={[
-          { id: "found", label: "Trios", value: foundAt.length, tone: foundAt.length >= rule.goal ? "good" : "gold" },
+          { id: "found", label: "Trios / goal", value: `${foundAt.length}/${rule.goal}`, tone: foundAt.length >= rule.goal ? "good" : "gold" },
           { id: "goal", label: `Goal of ${rule.goal}`, value: goalAt !== null ? `${(goalAt / 1000).toFixed(1)} s` : "Not reached", ...(goalAt === null ? { tone: "warn" as const } : {}) },
           { id: "wrong", label: "Wrong picks", value: wrongAt.length, ...(wrongAt.length > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },
         ]}
       />
       {top !== null ? <RevealCaption>Your wrong picks failed most on {TRIO_FEATURE_NAMES[top]}</RevealCaption> : null}
-      {foundAt.length ? (
+      {goalAt === null ? <TrioAnswer puzzle={puzzle} answer={myAnswer ?? ""} compact /> : (
         <RevealPanel title="Time to each trio" testId="trio">
           <RevealBars
             testId="trio"
@@ -633,7 +634,7 @@ function TrioReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
           />
           <RevealCaption>Taller is quicker · seconds since the one before</RevealCaption>
         </RevealPanel>
-      ) : null}
+      )}
     </>
   );
 }

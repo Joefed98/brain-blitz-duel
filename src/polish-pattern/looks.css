@@ -1274,7 +1274,7 @@
     transform: translateZ(26px) rotateZ(7deg) rotateY(318deg);
   }
   93% {
-    transform: translateZ(3px) rotateZ(-1deg) rotateY(364deg);
+    transform: translateZ(5px) rotateZ(-2deg) rotateY(368deg);
   }
   100% {
     transform: rotateY(360deg);
@@ -1317,13 +1317,14 @@
 .tr-table[data-ending="loss"] {
   animation: tr-quiet 3600ms linear both;
 }
+.tr-table[data-close] { --tr-dim: 0.82; }
 @keyframes tr-quiet {
   0% {
     filter: none;
   }
   14%,
   52% {
-    filter: brightness(0.64) saturate(0.72);
+    filter: brightness(var(--tr-dim, 0.64)) saturate(0.72);
   }
   82%,
   100% {

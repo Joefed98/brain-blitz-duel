@@ -113,18 +113,19 @@ function Tile({ card, slot, easy, state, turn, still, onPick }: { card: number; 
   );
 }
 
-export function TrioTable({ table, easy, stateOf, turns, finish, still = false, onPick }: {
+export function TrioTable({ table, easy, stateOf, turns, finish, close, still = false, onPick }: {
   table: readonly (number | null)[];
   easy: boolean;
   stateOf?: (slot: number) => TrioTileState | undefined;
   turns?: ReadonlyMap<number, TrioTurn> | undefined;
   finish?: LookFinish | null;
+  close?: boolean;
   /** The finish stands settled from the start (reduced motion, or already over). */
   still?: boolean;
   onPick?: ((slot: number) => void) | undefined;
 }) {
   return (
-    <div className="tr-table" data-trio-table="" data-slots={table.length} data-ending={finish?.kind} data-still={still || undefined} style={{ "--rows": Math.ceil(table.length / 3) } as CSSProperties}>
+    <div className="tr-table" data-trio-table="" data-close={finish?.kind === "loss" && close || undefined} data-slots={table.length} data-ending={finish?.kind} data-still={still || undefined} style={{ "--rows": Math.ceil(table.length / 3) } as CSSProperties}>
       {table.map((card, slot) => {
         const turn = finish?.kind === "win" ? turns?.get(slot) : undefined;
         if (card === null && !turn) return <span key={slot} className="tr-tile" aria-hidden="true" />;

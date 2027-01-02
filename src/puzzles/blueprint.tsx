@@ -943,7 +943,7 @@ function BlueprintReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
       <RevealNumbers
         testId="blueprint"
         items={[
-          { id: "cubes", label: rp.finished ? "Matched with" : "Cubes", value: `${cubes}`, tone: rp.finished ? "gold" : "warn" },
+          { id: "cubes", label: "Your cubes", value: `${cubes}`, tone: rp.finished ? "gold" : "warn" },
           { id: "par", label: "Par", value: deal.par, ...(rp.finished && cubes <= deal.par ? { tone: "good" as const } : {}) },
           { id: "checks", label: "Checks", value: `${rp.checks.length}${rp.missed && !blueprintKeepsRules(deal) ? ` · ${rp.missed} missed` : ""}` },
           secs !== null ? { id: "time", label: blueprintKeepsRules(deal) ? "First match" : "Time", value: `${secs} s` } : null,
