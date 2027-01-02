@@ -20,10 +20,11 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 | 9 | Compete, You and Settings moved 95–460 px as a thumb was on its way | Open each signed in | Panels that wait for the server had no place | The phone keeps the height each had last time (`src/lib/keptRoom.ts`); Settings keeps its Account group's |
 | 10 | A ranked round's result moved 94 px | Any ranked round | The match header asked for the match again each round | It starts from what was already read (`ratedApi.ts`) |
 | 11 | “PERFECT FIT” across the round's title and off the left edge | A perfect puzzle with a named moment, in Practice | The name stood over the score, which the reveal keeps in a strip at the top left | There it sits under the strip (`signature.ts`) |
-| 12 | A tournament round's title squeezed onto three overlapping lines | Any Score Attack round | “Back to the Score Attack” shared its line | The Daily's own back link, “Event” |
-| 13 | “Match my device” ran over its box | Settings, Appearance | Three equal columns | Columns as wide as their words |
-| 14 | The same badge again on every tab page | Earn one, then move on inside its four seconds | Each page drew its own, from the start | It carries on from where it was, without its entrance or sound (`BadgeMoment.tsx`) |
-| 15 | A guest was Lively Storm 95 in Rooms and somebody else on the Daily, and a challenge came from “Player” | Open both as a guest who hasn't chosen a name; send a challenge | Each page made up a name of its own | One suggestion a phone (`generatedName.ts`) |
+| 12 | “Supercharged” lost its last letter beside the score | Score 175 to 189 in an arcade round on a 375 px phone | At the 10 px minimum the word was still about 5 px wider than its place | The letters take a narrower width of the same font there, never a smaller size (`TierReel.tsx`) |
+| 13 | A tournament round's title squeezed onto three overlapping lines | Any Score Attack round | “Back to the Score Attack” shared its line | The Daily's own back link, “Event” |
+| 14 | “Match my device” ran over its box | Settings, Appearance | Three equal columns | Columns as wide as their words |
+| 15 | The same badge again on every tab page | Earn one, then move on inside its four seconds | Each page drew its own, from the start | It carries on from where it was, without its entrance or sound (`BadgeMoment.tsx`) |
+| 16 | A guest was Lively Storm 95 in Rooms and somebody else on the Daily, and a challenge came from “Player” | Open both as a guest who hasn't chosen a name; send a challenge | Each page made up a name of its own | One suggestion a phone (`generatedName.ts`) |
 
 ## For another session
 
@@ -51,7 +52,7 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 |---|---|---|
 | First visit: a puzzle, an arcade game, reduced motion, offline, sign-up (a guest becomes a player) | Earlier builds | Clean |
 | A room of 2, six puzzle rounds and a rematch: reload, line lost, app in the background, rotated, back, a second tab | The last build but one | To the end. Places and totals the same on both phones and as stored |
-| A room of 4 (three phones, a player with no screen, the TV), total points, a rematch with the host gone | An earlier build | To the end. Totals as stored |
+| A room of 4 (three phones, a player with no screen, the TV), total points, a rematch with the host gone | The last build but one | To the end. Totals as stored |
 | A room of 8 (three phones, five without screens), a rematch with the host gone | An earlier build | To the end. Same board on two phones |
 | A room of 16 (two phones, fourteen without screens, the TV), six rounds | An earlier build | To the final board, the same on both phones. Its rematch wasn't played |
 | Ranked: search, match, refresh in a round, result, next match | The last build but one | To the next match's first round |

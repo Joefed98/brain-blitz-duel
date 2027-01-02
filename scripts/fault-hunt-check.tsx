@@ -272,6 +272,12 @@ const mount = () => {
   check(/You \{mine\} – \{info\.score\} \{name\}/.test(readFileSync("src/routes/c.$code.tsx", "utf8")), "the friend's score sits against the number in their name");
 }
 
+// The result strip's tier word is never cut: at the smallest size it takes narrower letters (2 Jan 2027: "Supercharge" at 375 px).
+{
+  const reel = readFileSync("src/components/results/TierReel.tsx", "utf8");
+  check(/REEL_MIN_PX = 10;/.test(reel) && /if \(longest \* \(size \/ natural\) > width\)\s*for \(let stretch = [\s\S]{0,160}?fontStretch = /.test(reel), "a tier word too long for the strip at 10 px is cut off again");
+}
+
 if (failures.length) {
   console.error(`fault-hunt-check FAIL (${failures.length} of ${failures.length + passes})\n  - ${failures.join("\n  - ")}`);
   process.exit(1);
