@@ -1,12 +1,14 @@
 # Round finishes and answer reveals
 
-The review covers active games from `ACTIVE_PUZZLE_TYPES`, including Practice. The batch at `a6bbe3823f` already includes the Rummy retirement. The signed references are the finish sheets under each game on `claude/signed-pack-dec24` at `cab17b7b1c`.
+The review covers active games from `ACTIVE_PUZZLE_TYPES`, including Practice. The batch at `de9488db01` already includes the Rummy retirement. The signed references are the finish sheets under each game on `claude/signed-pack-dec24` at `cab17b7b1c`.
+
+[The second pass](FOLLOWUP.md) covers the clear view before each finish card, the last puzzle move, and slowed-CPU measurements. All-Rounder, Grappler, Swerve, High Rise, Coral Pop and Outpost use refreshed captures from the newer batch.
 
 ## How to read the pictures
 
 Each game folder contains a before and after set. Open the JPEGs at their native CSS viewport of 375 × 667 or 390 × 844. Chromium ran the Practice screen in the local screen harness. These are desktop captures. No device testing.
 
-Open [the comparison gallery](index.html) with the game folders alongside it. In browsers that block local files, serve this directory on localhost. Choose a game, then a width. Select any picture for the original file. The gallery follows catalogue order. The list includes 99 room games and ten Practice-only games.
+Open [the comparison gallery](index.html) with the game folders alongside it. In browsers that block local files, serve this directory on localhost. Choose a game, then a width. Select any picture for the original file. The gallery follows catalogue order. The list includes 103 room games and seven Practice-only games.
 
 The local Practice harness uses seeded deals and the game's grade path. For arcade captures it can step through logged inputs to just before the finish, then sample the live canvas. Wins use the game's win outcome, which can occur below 200. The changing play counter during the finish can lag the final grade. The reveal is the submitted loss attempt and displays the stored result. A gold target, distance or time beside the board describes the run.
 
@@ -175,13 +177,14 @@ For the following sets the local harness can also resize a running board for its
 | [Circuit Duel](circuit/) | Light the winning route earlier and slow the collapse near full charge. | Keep the route and burn count visible at both heights. |
 | [The Divide](divide/) | Sweep light across captured land sooner and hold a large surviving area. | Compare the captured share with target and show loops and cuts. |
 | [One Bolt](onebolt/) | Stagger the hall lights more tightly and delay the fade in the last hall. | Compare halls and robots with totals and show what remained. |
+| [All-Rounder](allrounder/) | Spring off the vault mat and compress on landing. Look back up at a cleared bar on a losing meet. Hold event icons and the mark count until the card. | Frame the athlete on the mat. Line up each event, the mark and stored points out of 40. |
 | [Hit Me](hitme/) | Space the winning lights across the table and keep the fleet visible with one ship left. | Compare ships cleared with the fleet, lives left and exact hits. |
 | [Iron Wall](bastion/) | Stagger the collapsing defences and hold a late breach before the dust takes over. | Shorten armour and tank labels so the counts fit under the battlefield. |
 | [Night Shift](nightshift/) | Carry the alarm or escape through the last floor at different speeds. | Keep escaped floors and sightings with the last room. |
-| [Swerve](swerve/) | Speed the home flight and hold the approach when close. | Mark progress, remaining course, hits and boosts. |
+| [Swerve](swerve/) | Speed the home flight and hold the approach when close. | Show the ship in the recorded course, with the remaining distance, hits and boosts. |
 | [Meteor](snake/) | Send the light through the tail earlier and slow the collapse on a late hit. | Put impacts beside skims and keep gold stars separate. |
 | [Orbit](orbit/) | Sweep sunlight further across the planets and slow the dusk one stop from home. | Show the planets still to go and the actual count immediately above the flight path. |
-| [High Rise](skyline/) | Bring the tower lights forward and delay the fall one floor short. | Compare the built height with the floor target. |
+| [High Rise](skyline/) | Bring the tower lights forward and delay the fall one floor short. | Show level floors and balanced pairs on the new tower. Compare height with the target on earlier towers. |
 | [Outpost](outpost/) | Run the signal across the valley sooner and hold the last wave on defeat. | Identify the wave alongside the valley result. |
 | [Hover](hover/) | Carry speed through the line and slow the last tenth of a missed approach. | Show power skips alongside skips and crashes. |
 | [Curl Champ](curling/) | Bring the house lights in sooner and leave the last stone visible longer. | Compare counting stones with throws, takeouts and closest distance in centimetres. |

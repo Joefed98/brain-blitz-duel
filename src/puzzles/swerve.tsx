@@ -1,3 +1,5 @@
+import { RunEndPicture } from "@/components/puzzles/RunEndPicture";
+import { drawSvrReveal } from "@/lib/arcade/swerveRace.renderer";
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { useGameKeys, horizontalOf } from "@/lib/desktop";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -451,17 +453,21 @@ function SwerveRacePicture({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle
     if (puzzle.type !== "swerve" || (puzzle.swerveRev ?? 0) < SWERVE_REV_RACE || !myAnswer) return null;
     return replaySwerveRaceRun(puzzle.seed, myAnswer, puzzleLevel(puzzle), puzzle.best, puzzle.swerveRev ?? SWERVE_REV_RACE);
   }, [puzzle, myAnswer]);
-  if (!run) return null;
+  const draw = useMemo(() => run
+    ? (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => drawSvrReveal(ctx, run.state, size)
+    : null, [run]);
+  if (!run || !draw) return <Reveal puzzle={puzzle} myAnswer={myAnswer} />;
   const { state, finished, flown, raceSeconds } = run;
   return (
-    <div className="text-center text-sm font-bold tabular-nums">
+    <div className="flex flex-col items-center gap-2 text-center text-sm font-bold tabular-nums">
+      <RunEndPicture game="swerve" width={350} height={400} shownW={250} draw={draw} label={`Your ship at ${flown}% of the course`} />
       <progress className="block w-full accent-primary" value={flown} max={100} aria-label="Course flown" />
       {finished ? `Home in ${raceSeconds.toFixed(1)} s` : `${100 - flown}% left`} · {state.crashes} hits · {state.boosts} boosts
     </div>
   );
 }
 
-function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+function Reveal({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
   if (puzzle.type !== "swerve") return null;
   if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
     // The race: how it ended, then what flew it.
