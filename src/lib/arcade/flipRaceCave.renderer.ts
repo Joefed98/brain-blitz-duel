@@ -4,7 +4,7 @@
  * turns. A device with no WebGL 2 gets the same cave in plain bands (`paintPlain`), to the same places. Display only.
  */
 import { batterySaverOn } from "@/lib/battery";
-import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
+import { arcadeCanvasRatio, arcadeReducedLevel } from "@/lib/fx/lowEnd";
 import { actionImage, type ActionArtName } from "./actionArt";
 import type { CanvasSize } from "./engine";
 import { FR_BAR, FR_BOULDER, FR_CRACKED, FR_CRYSTAL, FR_LAVA, FR_M, FR_SHUT, FR_SPIKES, FR_WAVE, frAhead, type FrCourse } from "./flipRaceCourse";
@@ -96,12 +96,13 @@ function strip(m: FrMoment, w: FrWay): typeof sink {
     low = 122 * w.fy;
   for (const p of c.parts)
     if (p.kind === "flood" && p.z1 / FR_M > z - BEHIND && p.z0 / FR_M < z + 122) sink.sea = low * 0.9;
+  // Only flood sections can contribute to a water sample.
+  const floods = sink.sea ? c.parts.filter((p) => p.kind === "flood") : [];
   for (let i = 0; i < CELLS; i++) {
     let y = 9999;
     if (sink.sea) {
       const at = i / PER - BEHIND + z;
-      for (const p of c.parts) {
-        if (p.kind !== "flood") continue;
+      for (const p of floods) {
         const a = p.z0 / FR_M + 12,
           b = p.z1 / FR_M;
         if (at > a && at < b) y = foot + 4 + (low - foot - 4) * smooth(a, a + 13, at) * (1 - smooth(b - 11, b, at)) + (m.still ? 0 : Math.sin(at * 0.6 + t * 2) * 2.4 + Math.sin(at * 0.23 - t * 3) * 3);
@@ -282,6 +283,8 @@ function build(): Painter | null {
 
 /** The cave, over the whole of `size`. */
 export function paintFrCave(ctx: CanvasRenderingContext2D, m: FrMoment, size: CanvasSize): void {
+  // At the lowest tier avoid the full-screen fragment pass and its WebGL readback.
+  if (arcadeReducedLevel() === 2) return paintPlain(ctx, m, size);
   if (painter === undefined) {
     // A canvas may refuse WebGL by throwing, not only by saying no: the plain cave either way.
     try {

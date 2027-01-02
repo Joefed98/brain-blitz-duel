@@ -566,13 +566,13 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
   const worn = "rgba(14,8,26,0.13)";
   band(-road * 0.19, -road * 0.08, worn, always);
   band(road * 0.08, road * 0.19, worn, always);
-  strew(20, 5, o.coarse ? 14 : 52, 60, -kerb, kerb, [2, 8], [0.02, 0.09], "rgba(255,240,240,0.1)", "rgba(12,6,22,0.17)", always);
+  if (!o.coarse) strew(20, 5, 52, 60, -kerb, kerb, [2, 8], [0.02, 0.09], "rgba(255,240,240,0.1)", "rgba(12,6,22,0.17)", always);
   if (lane) {
     const S = lane.side, a = lane.b - 0.3, w = lane.c - a;
     band(S * (a + w * 0.24), S * (a + w * 0.38), "rgba(40,16,16,0.16)", onLane);
     band(S * (a + w * 0.62), S * (a + w * 0.76), "rgba(40,16,16,0.16)", onLane);
     const joints = new Path2D(), dim = new Path2D(), pitch = place === 0 ? 0.4 : 4, cols = place === 0 ? 5 : 2, e = pitch / SEG_M;
-    for (let r = Math.ceil(grainFrom / e); r * e < here + (place === 0 ? (o.coarse ? 8 : 14) : 50); r++) {
+    if (!o.coarse) for (let r = Math.ceil(grainFrom / e); r * e < here + (place === 0 ? 14 : 50); r++) {
       const i = r * e;
       if (!onLane(i)) continue;
       flatTo(joints, i, i + (place === 0 ? 0.05 : 0.09) / SEG_M, S * lane.a, S * lane.c, S * lane.a, S * lane.c);
@@ -670,7 +670,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     const own = ((Math.floor(ch % lapChunks) % lapChunks) + lapChunks) % lapChunks, k = Math.floor(own), shift = ch * CHUNK - k * CHUNK;
     if (place === 1) for (const s of stacksOf(course, k)) stand(s.i + shift, (r) => stackOf(r, s));
     else treesOf(course, k).forEach((t, n) => {
-      if (o.coarse && n & 1) return;
+      if (o.coarse && (n % 4 || t.i + shift > here + 80)) return;
       if (t.i + shift > here + 120 && n % 3) return;
       stand(t.i + shift, (r) => upright(r, t.x, CUT[`tree${t.kind}`]!, t.h, (n & 2) > 0));
     });

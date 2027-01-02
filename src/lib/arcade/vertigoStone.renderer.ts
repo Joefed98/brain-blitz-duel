@@ -825,7 +825,7 @@ export function paintDeck(v: Scene, i: number, a: number, b: number): void {
     const e = [on(v, L, s0, -hw), on(v, L, s0, hw), on(v, L, s1, -hw), on(v, L, s1, hw)];
     if (e.some((q) => !q)) continue;
     const d = e[0]!.d;
-    if (d < (v.dpr > 1.4 ? 16 : 9)) {
+    if (!v.lean && d < (v.dpr > 1.4 ? 16 : 9)) {
       // The turf shows only on the two margins.
       for (const [l, m] of [[-hw, -left + 0.03], [right - 0.03, hw]] as const) {
         const z = [on(v, L, s0, l), on(v, L, s0, m), on(v, L, s1, l), on(v, L, s1, m)];
@@ -838,7 +838,7 @@ export function paintDeck(v: Scene, i: number, a: number, b: number): void {
     const q = [on(v, L, s0, -left, 0), on(v, L, s0, right, 0), on(v, L, s1, -left, 0), on(v, L, s1, right, 0)];
     if (q.some((z) => !z)) continue;
     // Far off, its slabs are under two pixels tall: their own colour, in the haze.
-    if (d > (v.lite ? 16 : v.dpr > 1.4 ? 34 : 22)) {
+    if (v.lean || d > (v.lite ? 16 : v.dpr > 1.4 ? 34 : 22)) {
       ctx.fillStyle = fogged(FAR_PAVE, d);
       if (shape(ctx, [q[0]!, q[1]!, q[3]!, q[2]!])) ctx.fill();
       continue;
