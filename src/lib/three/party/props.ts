@@ -1,5 +1,5 @@
 /** Things more than one party game's field is dressed with: painted textures, water, a crowd in its stand. Display only. */
-import { BoxGeometry, CanvasTexture, CapsuleGeometry, Color, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SphereGeometry, SRGBColorSpace, type Material, type Texture } from "three";
+import { AdditiveBlending, BoxGeometry, CanvasTexture, CapsuleGeometry, Color, ConeGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, RepeatWrapping, SphereGeometry, SRGBColorSpace, type Material, type Texture } from "three";
 import { many, type SceneKit } from "./stage";
 
 /** The colours of a field's things, in one place: 3D game art, never page chrome. */
@@ -7,6 +7,7 @@ import { many, type SceneKit } from "./stage";
 export const PAINT = {
   white: "#F4F7FF", cream: "#E9ECF4", pale: "#AEC0EE", blue: "#2E5BD0", deep: "#12337F", red: "#E2353C", dark: "#10141F", iron: "#262C38", steel: "#C9D2E2",
   pool: "#1FB7E6", poolLight: "#8FEFFF", deck: "#D9DEE8", sand: "#E8DEC6", yellow: "#FFC83A", orange: "#F28A3C", green: "#3FBF6A", violet: "#7B4DFF", pink: "#F06AB0", night: "#05060C", navy: "#131A33",
+  canvas: "#C99A5E", canvasDark: "#8A6233", canvasLight: "#EBC793", navyPlate: "#141A4A", rim: "#BFE0FF", danger: "#FF1414", dangerDeep: "#B00008", teal: "#14B8C4", shade: "#0B0E22", shadeBlue: "#141A3E",
 } as const;
 /* design-lint-ignore-end */
 
@@ -103,6 +104,73 @@ export function crowd(kit: SceneKit, { half, z, y, rows, colours, seat, gap = 1.
     group,
     move(time, joy) {
       lots.forEach((g, i) => (g.position.y = Math.abs(Math.sin(time / (430 - joy * 190) + i * 1.9)) * (0.07 + joy * 0.42)));
+    },
+  };
+}
+
+/** A dark house all round the field, from `from` out: heads and shoulders with a little light on them, and a phone held up here and there. */
+export function nightCrowd(kit: SceneKit, { from, rows, y }: { from: number; rows: number; y: number }): { group: Group; move(time: number, joy: number): void } {
+  const group = new Group();
+  const lots: { at: readonly [number, number, number]; size: number; ink: string }[][] = [[], [], []];
+  const phones: { at: readonly [number, number, number]; size: number }[] = [];
+  const gap = kit.lite ? 2.5 : 1.65;
+  for (let r = 0; r < rows; r++) {
+    const out = from + r * 2;
+    const each = Math.floor((Math.PI * 2 * out) / gap);
+    for (let i = 0; i < each; i++) {
+      const h = (i * 7_919 + r * 104_729) % 1_000;
+      const a = ((i + (r % 2) / 2) / each) * Math.PI * 2;
+      // Nobody stands between the camera and the field.
+      if (h < 120 || Math.abs(a - Math.PI / 2) < 0.95) continue;
+      const at = [Math.cos(a) * out, y + r * 0.95, Math.sin(a) * out] as const;
+      lots[h % 3]!.push({ at, size: 0.95 + (h % 9) / 30, ink: h % 5 ? PAINT.shade : PAINT.shadeBlue });
+      if (h > 968) phones.push({ at: [at[0], at[1] + 1.9, at[2]], size: 0.16 });
+    }
+  }
+  const body = new CapsuleGeometry(0.5, 0.5, 3, 8);
+  const head = new SphereGeometry(0.34, 10, 8);
+  const cloth = matt(PAINT.white, { rough: 1 });
+  const parts = lots.map((lot) => {
+    const g = new Group();
+    g.add(many(new InstancedMesh(body, cloth, lot.length), lot), many(new InstancedMesh(head, cloth, lot.length), lot.map((p) => ({ ...p, at: [p.at[0], p.at[1] + 0.92 * p.size, p.at[2]] as const }))));
+    group.add(g);
+    return g;
+  });
+  const lit = many(new InstancedMesh(new BoxGeometry(0.7, 1.2, 0.1), new MeshBasicMaterial({ color: PAINT.rim, toneMapped: false }), phones.length), phones);
+  group.add(lit);
+  return {
+    group,
+    move(time, joy) {
+      parts.forEach((g, i) => (g.position.y = Math.abs(Math.sin(time / (460 - joy * 200) + i * 1.9)) * (0.05 + joy * 0.5)));
+      lit.position.y = Math.sin(time / 500) * 0.1;
+    },
+  };
+}
+
+/** Coloured beams from high behind the field, sweeping slowly. */
+export function beams(kit: SceneKit, { far, high, inks }: { far: number; high: number; inks: readonly string[] }): { group: Group; move(time: number, joy: number): void } {
+  const group = new Group();
+  const long = high * 2.3;
+  const fade = painted(8, 128, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, PAINT.white);
+    g.addColorStop(1, "transparent");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 8, 128);
+  });
+  const lights = inks.map((ink, i) => {
+    const cone = new Mesh(new ConeGeometry(long * 0.16, long, 20, 1, true).translate(0, -long / 2, 0), new MeshBasicMaterial({ color: ink, map: fade, transparent: true, opacity: kit.lite ? 0.2 : 0.3, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false }));
+    const a = -Math.PI / 2 + ((i - (inks.length - 1) / 2) / inks.length) * Math.PI * 1.1;
+    cone.position.set(Math.cos(a) * far, high, Math.sin(a) * far);
+    group.add(cone);
+    return { cone, a };
+  });
+  return {
+    group,
+    move(time, joy) {
+      lights.forEach(({ cone, a }, i) => {
+        cone.rotation.set(0.12 + Math.sin(time / (3_100 - joy * 1_500) + i * 2) * 0.22, 0, Math.cos(a) * 0.35 + Math.sin(time / (2_600 - joy * 1_200) + i * 1.3) * 0.34);
+      });
     },
   };
 }

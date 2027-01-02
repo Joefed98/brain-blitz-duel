@@ -6,7 +6,7 @@
  *
  * Plain paths: the build reads the catalogue too, where "@/" means nothing. Pure, and no game's code.
  */
-import { PARTY_OFF_BALANCE_ENABLED } from "../../config/partyGamesConfig";
+import { PARTY_OFF_BALANCE_ENABLED, PARTY_RING_OUT_ENABLED } from "../../config/partyGamesConfig";
 
 export interface PartyGameInfo {
   name: string;
@@ -23,6 +23,7 @@ const ALL: readonly [number, number] = [3, 16];
 
 export const PARTY_GAMES = {
   offbalance: { name: "Off Balance", line: "The plate tips to wherever people stand. Stay on.", live: { id: "offbalance", rev: 1 }, seconds: 116, seats: ALL, on: PARTY_OFF_BALANCE_ENABLED },
+  ringout: { name: "Ring Out", line: "Hold, let go, and shove them off the edge.", live: { id: "ringout", rev: 1 }, seconds: 98, seats: ALL, on: PARTY_RING_OUT_ENABLED },
 } as const satisfies Record<string, PartyGameInfo>;
 
 /** A party game's id, which is also its rounds' type. Stored: never rename one. */

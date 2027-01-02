@@ -4,3 +4,4 @@
  * even then only rooms whose host is on the door's list get one (live/match/door.server.ts). Joe's to turn on.
  */
 export const PARTY_OFF_BALANCE_ENABLED: boolean = false;
+export const PARTY_RING_OUT_ENABLED: boolean = false;

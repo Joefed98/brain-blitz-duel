@@ -33,7 +33,7 @@ export const RING = {
   knock: [perSecond(4.5), perSecond(16)] as const,
   reelTicks: [24, 46] as const,
   slide: 18,
-  body: Math.round(0.62 * UNIT),
+  body: Math.round(0.66 * UNIT),
   /** Two who shove each other this close together in time clash, and both fly. */
   clashTicks: 9,
   /** A shove leans this far toward whoever is nearly in front, 65,536ths of a turn. */
@@ -94,6 +94,8 @@ export interface RingState extends PartyState<Shover> {
   order: number[];
   /** Whoever has the most pushes, alone: worth double. -1 for nobody. */
   crown: number;
+  /** How long the last stand went on: the middle stays as it was left. */
+  stood: number;
 }
 
 const fresh = (): Shover => ({ ...newPad(), x: 0, y: 0, vx: 0, vy: 0, face: 16_384, charge: 0, dash: 0, power: 0, wait: 0, reel: 0, out: 0, safe: 0, by: -1, byAt: -9_999, last: 0, pushes: 0, points: 0, floor: 0, place: 0 });
@@ -101,7 +103,7 @@ const fresh = (): Shover => ({ ...newPad(), x: 0, y: 0, vx: 0, vy: 0, face: 16_3
 /** The middle's radius now: whole until the last stand, which wears it down. */
 export function middleOf(s: RingState): number {
   const whole = part(ringRadius(s.n), RING_EDGES[0], 100);
-  return s.part < 2 ? whole : part(whole, 100 * RING.standTicks - (100 - RING.standLeft) * (s.part === 2 ? Math.min(s.at, RING.standTicks) : RING.standTicks), 100 * RING.standTicks);
+  return s.part < 2 ? whole : part(whole, 100 * RING.standTicks - (100 - RING.standLeft) * Math.min(s.part === 2 ? s.at : s.stood, RING.standTicks), 100 * RING.standTicks);
 }
 /** The plate at a place: -1 the middle, -2 off the edge of everything. */
 export function plateAt(s: RingState, x: number, y: number): number {
@@ -262,7 +264,7 @@ export const ringOut = partySim<RingState>({
   rev: 1,
   runTicks: LENGTH,
   enterTicks: RING.readyTicks + STAND_AT,
-  init: (seed) => ({ tick: 0, rng: seed | 0, n: 2, seats: emptySeats(), events: [], part: 0, at: 0, plates: Array<number>(RING_PLATES).fill(0), order: [], crown: -1 }),
+  init: (seed) => ({ tick: 0, rng: seed | 0, n: 2, seats: emptySeats(), events: [], part: 0, at: 0, plates: Array<number>(RING_PLATES).fill(0), order: [], crown: -1, stood: 0 }),
   step(prev, turn) {
     const { s, news } = partyTurn<Shover, RingState>(prev, turn, fresh);
     if (s.tick === 1) {
@@ -305,7 +307,7 @@ export const ringOut = partySim<RingState>({
         const all = s.seats.flatMap((p) => (p && (p.last || !p.out) ? [p] : []));
         const until = all.map((p) => p.last || RING.standTicks + 1);
         all.forEach((p, i) => (p.place = placeWorth(1 + until.filter((u) => u > until[i]!).length, all.length, 50)));
-        Object.assign(s, { part: 3, at: 0 });
+        Object.assign(s, { part: 3, at: 0, stood: s.at });
         for (const p of s.seats) if (p) Object.assign(p, { vx: 0, vy: 0, dash: 0, charge: 0, reel: 0 });
         happened(s, RING_EVENT.end, -1);
       }
@@ -324,7 +326,7 @@ export const ringOut = partySim<RingState>({
     ];
   },
   sums: (s) => [
-    s.tick, s.rng, s.n, s.part, s.at, s.crown, ...s.plates, ...s.order,
+    s.tick, s.rng, s.n, s.part, s.at, s.crown, s.stood, ...s.plates, ...s.order,
     ...s.seats.flatMap((p) => (p ? [...padSums(p), p.x, p.y, p.vx, p.vy, p.face, p.charge, p.dash, p.power, p.wait, p.reel, p.out, p.safe, p.by, p.byAt, p.last, p.pushes, p.points, p.floor, p.place] : [-1])),
   ],
 });

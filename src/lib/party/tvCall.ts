@@ -17,6 +17,7 @@ export interface PartyTv<S extends PartyState = PartyState> {
 }
 export const PARTY_TV: Readonly<Record<PartyType, () => Promise<{ tv: PartyTv }>>> = {
   offbalance: () => import("./tv/offBalance") as unknown as Promise<{ tv: PartyTv }>,
+  ringout: () => import("./tv/ringOut") as unknown as Promise<{ tv: PartyTv }>,
 };
 /** "Ada", "Ada and Ben", "Ada, Ben and Cy", "5 players". */
 export const namesOf = (seats: readonly number[], name: (seat: number) => string): string =>

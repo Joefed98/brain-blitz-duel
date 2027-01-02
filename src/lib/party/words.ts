@@ -12,6 +12,15 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
     ],
     score: "A point a second, more for lasting longer than the others, and 10 for everyone you tip off.",
   },
+  ringout: {
+    how: [
+      { action: "Hold, then let go", detail: "to shove. Hold longer and it’s harder." },
+      { action: "You’re slow while you hold,", detail: "and everyone can see it coming." },
+      { action: "Keep off the red.", detail: "Those plates fall next." },
+      { action: "Off you go?", detail: "You’re back in four seconds, until only the middle is left. Then off is off.", helpOnly: true },
+    ],
+    score: "6 for everyone you push off, double for whoever wears the gold ring, more for staying on, and most for lasting longest at the end.",
+  },
 };
 export const PARTY_WORDS: Readonly<Record<string, LiveWords>> = Object.fromEntries(
   PARTY_TYPES.map((type) => [partyKey(type), { goal: PARTY_GAMES[type].line, ...HOW[type], how: [{ action: "Look at the TV.", detail: "Your phone is the controller." }, ...HOW[type].how], seconds: PARTY_GAMES[type].seconds }]),
