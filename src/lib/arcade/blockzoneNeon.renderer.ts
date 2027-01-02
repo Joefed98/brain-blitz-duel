@@ -223,25 +223,45 @@ function mini(ctx: Ctx, shape: number, cx: number, cy: number, s: number, a = 1)
 /** The reserve, framed (dim once it has been used on this piece), the next pieces, the first largest, and the turn-back mark. */
 function trays(ctx: Ctx, s: BfState, L: BlockzoneLayout): void {
   const { u, hold } = L;
-  const box = sheet(`bz-hold:${hold.w}x${hold.h}`, hold.w + 24 * u, hold.h + 24 * u, pixelsPerUnit(ctx), (c) => {
+  const empty = s.hold < 0;
+  const box = sheet(`bz-hold:${hold.w}x${hold.h}:${empty}`, hold.w + 24 * u, hold.h + 24 * u, pixelsPerUnit(ctx), (c) => {
     const r = (p: Ctx) => p.roundRect(12 * u, 12 * u, hold.w, hold.h, 9 * u);
     c.fillStyle = "rgba(10,14,52,0.85)";
     c.beginPath();
     r(c);
     c.fill();
     neon(c, r, VIOLET, 1.7 * u, { core: null });
+    if (empty) {
+      // A piece going into the reserve. Keep the empty icon in the frame
+      // texture, never under a stored piece or in the per-frame paint loop.
+      c.save();
+      c.translate(12 * u + hold.w / 2, 12 * u + hold.h / 2);
+      c.scale(u, u);
+      c.fillStyle = "#C3AEFF";
+      for (const [x, y] of [[-9, -11], [-3, -11], [3, -11], [-3, -5]] as const) {
+        c.beginPath();
+        c.roundRect(x, y, 5.3, 5.3, 1);
+        c.fill();
+      }
+      c.strokeStyle = "#E5DBFF";
+      c.lineWidth = 2.1;
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(-4, 3);
+      c.lineTo(0, 6);
+      c.lineTo(4, 3);
+      c.moveTo(-12, 5);
+      c.lineTo(-12, 10);
+      c.lineTo(12, 10);
+      c.lineTo(12, 5);
+      c.stroke();
+      c.restore();
+    }
   });
   if (box) ctx.drawImage(box, hold.x - 12 * u, hold.y - 12 * u, hold.w + 24 * u, hold.h + 24 * u);
   if (s.hold >= 0) mini(ctx, s.hold, hold.x + hold.w / 2, hold.y + hold.h / 2, (L.top ? 12 : 12.5) * u, s.held ? 0.4 : 1);
-  else {
-    ctx.save();
-    ctx.fillStyle = "#E5DBFF";
-    ctx.font = `bold ${14 * u}px system-ui, sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("HOLD", hold.x + hold.w / 2, hold.y + hold.h / 2, hold.w - 8 * u);
-    ctx.restore();
-  }
+
   const n = bfPreviewsOf(s);
   const tight = n > 3 ? 3.4 / n : 1;
   let at = 34 * u;

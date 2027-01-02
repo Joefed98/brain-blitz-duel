@@ -4,10 +4,7 @@ Signed, before and after from left to right. The signed frame catches a clear la
 
 A darker break between the crystal face and lower cut makes the inset centre brighter. The streak draws back to the landing and the flash falls off quickly. Each column is drawn once using a bit mask. Reduced motion keeps the flash without moving streaks. The stack still supplies the clear and the finish.
 
-## Check conflict
-
-The blockfall check passed. The shared retro-overhaul check counted 185 text draws against its zero-text assertion for this game. Commit 0100e51f82 in the base added the HOLD label to the empty reserve. This pass keeps the control label and the assertion intact.
-
+The shared retro-overhaul-check, blockfall-check and blockzone6-check pass. The input queue assertion in blockzone-soft-check fails on both the original batch and this branch. The input code and checks are unchanged.
 
 ## Slowed Chromium
 
@@ -22,3 +19,7 @@ Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the 
 
 - Normal 375 × 667 — Median 16.7 → 16.7, mean 26.0 → 25.9, p95 50.0 → 50.0 (153 → 155 intervals)
 - Normal 390 × 844 — Median 16.8 → 16.7, mean 30.1 → 26.4, p95 50.1 → 50.0 (133 → 151 intervals)
+
+## Rendering cost
+
+Cache a violet piece and tray in the empty reserve instead of redrawing HOLD.
