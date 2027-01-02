@@ -99,7 +99,7 @@ async function whole(size: Size, rival: string): Promise<void> {
   check(list.every((s) => s.head.h === 52 && s.head.y === 0 && Math.round(s.head.w) === size.w), `${at}: its header is 52 px high and as wide as the phone`);
   check(new Set(list.map((s) => JSON.stringify(s.arena))).size === 1 && list[0]!.arena.y === 52, `${at}: and the arena under it never moves`);
   check((["sent", "off", "coming", "marked", "strikes"] as const).every((t) => tags[t]), `${at}: the dragged spark takes gold, sends, takes off, and has strikes land (${Object.keys(tags).join(", ")})`);
-  check(has(list, "play", /\d coming Gold takes them off/) && has(list, "play", new RegExp(`${rival}’s lightning Get out of the orange`)), `${at}: what is coming and what is marked are said`);
+  check(has(list, "play", /\d strikes? in \d Gold takes it off/) && has(list, "play", new RegExp(`${rival}’s lightning Get out of the orange`)), `${at}: what is coming and what is marked are said`);
   await page.waitForTimeout(500);
   const result = await page.evaluate(() => ({ text: document.querySelector<HTMLElement>("[data-storm-result]")!.innerText.replace(/\s+/g, " "), won: document.querySelector<HTMLElement>("[data-storm-result]")!.dataset["won"], scores: (window as unknown as { __harness: { room: { results: { score: number }[] } } }).__harness.room.results.map((r) => r.score) }));
   const [mine, theirs] = result.scores as [number, number];

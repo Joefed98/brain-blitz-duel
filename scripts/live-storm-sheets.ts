@@ -21,7 +21,7 @@ const SCENES: { scene: StormScene; shots: Shot[]; intro?: boolean }[] = [
   { scene: { seed: 1000, me: { skill: "near" }, them: { skill: "near" }, from: "intro" }, shots: [["Before the round", `!!document.querySelector(".round-intro-time, [data-round-intro] canvas, canvas")`]], intro: true },
   {
     scene: { seed: 1000, me: { skill: "near" }, them: { skill: "near" }, rivalAfter: 2500 },
-    shots: [["Waiting for the rival", mode("wait", says("You’re in"))], ["The count", mode("count")], ["Sent", seen("sent", 20)], ["Coming", says(" coming")], ["Taken off", seen("off", 20)], ["Marked", seen("marked")], ["It strikes", seen("strikes", 4)]],
+    shots: [["Waiting for the rival", mode("wait", says("You’re in"))], ["The count", mode("count")], ["Sent", seen("sent", 20)], ["Coming", says("Gold takes it off")], ["Taken off", seen("off", 20)], ["Marked", seen("marked")], ["It strikes", seen("strikes", 4)]],
   },
   {
     scene: { seed: 1037, me: { skill: "near", walksIn: true, leaves: true, rests: [[3700, 5400]] }, them: { skill: "near" } },

@@ -2888,11 +2888,13 @@ export function stormSounds(): GameSounds<StormState> {
  */
 export function stormLiveSounds() {
   const own = stormSounds();
+  const attack = attackSounds();
   return {
     run: (state: StormState, running: boolean) => own.frame(state, running),
-    sent: (n: number) => sfx("storm.cell", "arc_retro_coin", 0.8, 1.2 + 0.08 * Math.min(4, n)),
-    off: () => sfx("storm.close", "arc_pickup", 0.8, 1),
-    coming: () => sfx("storm.warn", "arc_retro_blip", 0.7, 0.55),
+    // What is sent, taken off and on its way sounds as it does in every live game with an attack.
+    sent: attack.send,
+    off: attack.cancel,
+    coming: attack.coming,
     marked: () => sfx("storm.warn", "arc_retro_blip", 0.7, 1.2),
     strikes: () => sfx("storm.bolt", "arc_retro_hit", 0.8, 1.15),
     hitThem() {
