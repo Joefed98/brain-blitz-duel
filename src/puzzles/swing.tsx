@@ -256,7 +256,7 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     <div data-swing-run-picture="" className="flex w-full shrink-0 flex-col items-center gap-3">
       {trace.finished ? <p data-swing-course-cleared="" className="text-xl font-extrabold text-foreground">Course cleared!</p> : null}
       <div className="grid w-full max-w-sm grid-cols-4 gap-2">
-        <BigStat name="course" label="Course" value={trace.percent} unit="%" />
+        <BigStat name="course" label={trace.finished ? "Course" : "Left"} value={trace.finished ? trace.percent : 100 - trace.percent} unit="%" />
         {trace.race ? (
           <>
             <BigStat name="shortcuts" label="Shortcuts" value={trace.race.skips} of={trace.race.skipTotal} />
@@ -285,7 +285,7 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
         <Legend kind="line" colour={SWING_RUN_COLOURS.cleared} label="Cleared" />
         {trace.finished ? null : <Legend kind="dash" colour={SWING_RUN_COLOURS.current} label="Ended here" />}
         {trace.falls > 0 ? <Legend kind="drop" colour={SWING_RUN_COLOURS.fall} label={trace.falls === 1 ? "Fell once" : `Fell ${trace.falls} times`} /> : null}
-        {trace.caught > 0 ? <Legend kind="wedge" colour={SWING_RUN_COLOURS.caught} label="Caught" /> : null}
+        {trace.caught > 0 ? <Legend kind="wedge" colour={SWING_RUN_COLOURS.caught} label={`${trace.caught} caught`} /> : null}
         <span data-swing-best-streak="" className="whitespace-nowrap">Best streak {trace.bestStreak}</span>
       </div>
     </div>

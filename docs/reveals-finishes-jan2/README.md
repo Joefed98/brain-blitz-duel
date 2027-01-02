@@ -179,3 +179,7 @@ For the following sets the local harness can also resize a running board for its
 | [Orbit](orbit/) | Sweep sunlight further across the planets and slow the dusk one stop from home. | Show the planets still to go and the actual count immediately above the flight path. |
 | [High Rise](skyline/) | Bring the tower lights forward and delay the fall one floor short. | Compare the built height with the floor target. |
 | [Outpost](outpost/) | Run the signal across the valley sooner and hold the last wave on defeat. | Identify the wave alongside the valley result. |
+| [Hover](hover/) | Carry speed through the line and slow the last tenth of a missed approach. | Show power skips alongside skips and crashes. |
+| [Curl Champ](curling/) | Bring the house lights in sooner and leave the last stone visible longer. | Compare counting stones with throws, takeouts and closest distance in centimetres. |
+| [Apex](racing/) | Change the camera distance from the finishing car. | Show clean sectors against all sectors alongside the speed and race figures. |
+| [Grappler](swing/) | Bring the finish forward on the rope and hang longer on a late drop. | Count catches and show the fraction left beside the route. |

@@ -90,7 +90,7 @@ const PLANS: Record<string, Plan> = {
     legendFor: (s) => (s.skim17 ? { good: "skip", gold: "roll or power skip", miss: "crash" } : s.race16 ? { good: "right motion", gold: "boost", miss: "stall or shield" } : null),
     stats: (s) => s.skim17 ? [
       { label: "Skips", value: `${num(s.skips)}` },
-      { label: "Rolls", value: `${num(s.rolls)}` },
+      { label: "Power skips", value: String(num(s.powers)) },
       { label: "Crashes", value: `${num(s.crashes)}` },
     ] : s.race16 ? [
       { label: "Right motions", value: `${num(s.right)}` },

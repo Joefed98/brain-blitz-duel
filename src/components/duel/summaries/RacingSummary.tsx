@@ -99,8 +99,8 @@ export default function RacingSummary({ puzzle, myAnswer }: RunSummaryProps) {
         ) : (
           <Stat label="Distance" value={`${Math.floor(run.covered * 100)}%`} />
         )}
-        <Stat label="Average speed" value={`${(run.pace10 / 10).toFixed(1)} km/h`} />
-        <Stat label="Clean sectors" value={`${run.clean} of ${RACING_SECTORS}`} />
+        <Stat label="Avg speed" value={`${(run.pace10 / 10).toFixed(1)} km/h`} />
+        <Stat label="Clean sectors" value={`${run.clean} / ${RACING_SECTORS}`} />
       </div>
       <p data-run-incidents="" className="reveal-meta">{incidents || "No grass or wall all race"}</p>
     </div>
