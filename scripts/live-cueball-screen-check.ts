@@ -228,7 +228,7 @@ async function again(page: Page, at: string, cut: string[]): Promise<void> {
 
 const win: Plan = { scene: { seed: 12, me: ["good", "pots"], them: ["good", "foul"], lag: [600, 300], rivalAfter: 2_500 }, ids: ["c-01", "c-03", "c-04", "c-05", "c-07", "c-08", "c-09", "c-13b", "c-15", "c-22"] };
 const lose: Plan = { scene: { seed: 14, me: ["foul"], them: ["good", "foul", "pots"], lag: [300, 600] }, ids: ["c-05b", "c-12", "c-13", "c-16", "c-23"] };
-const drop: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600], drops: [{ who: "them", tick: 1_950, forMs: 3_800 }, { who: "me", tick: 2_700, forMs: 5_500 }] }, ids: ["c-06", "c-10", "c-11", "c-14", "c-17", "c-18", "c-19"] };
+const drop: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600], drops: [{ who: "them", tick: 1_600, forMs: 3_800 }, { who: "me", tick: 2_700, forMs: 5_500 }] }, ids: ["c-06", "c-10", "c-11", "c-14", "c-17", "c-18", "c-19"] };
 const level: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600] }, ids: ["c-20", "c-24"], warps: [[300, 3]] };
 const extra: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600], decider: true }, ids: ["c-21"], warps: [[300, 3], [8_640, 1]] };
 const never: Plan = { scene: { seed: 7, me: [], them: [], rivalAfter: null }, ids: ["c-02", "c-26"] };
