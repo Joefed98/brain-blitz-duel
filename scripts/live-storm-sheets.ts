@@ -45,7 +45,7 @@ const until = (page: Page, cond: string) => page.waitForFunction(`(() => { const
 const pictures = new Map<string, string[]>();
 const order = SCENES.flatMap((s) => s.shots.map(([name]) => name));
 try {
-  await openStorm(browser, bench.origin, { seed: 1, me: { skill: "near" }, them: { skill: "near" }, rivalAfter: null }, { w: 390, h: 844 })).then((w) => w.context.close(), () => {});
+  await openStorm(browser, bench.origin, { seed: 1, me: { skill: "near" }, them: { skill: "near" }, rivalAfter: null }, { w: 390, h: 844 }).then((w) => w.context.close(), () => {});
   const jobs = SIZES.flatMap((size) => SCENES.map((s) => async () => {
     const { page, context, errors } = await openStorm(browser, bench.origin, s.scene, { ...size, scale: 2 });
     for (const [name, when] of s.shots) {

@@ -204,8 +204,8 @@ async function ordinary(size: Size): Promise<void> {
 }
 
 try {
-  // Once, so what follows isn't timed against the first build of the page, which on a busy machine takes longer than a page may.
-  await openStorm(browser, bench.origin, { seed: 1, me: NEAR, them: NEAR, rivalAfter: null }, PHONE)).then((w) => w.context.close(), () => {});
+  // Once, so what follows isn't timed against the first build of the page, which a busy machine may not finish in time. which on a busy machine takes longer than a page may.
+  await openStorm(browser, bench.origin, { seed: 1, me: NEAR, them: NEAR, rivalAfter: null }, PHONE).then((w) => w.context.close(), () => {});
   const jobs: (() => Promise<void>)[] = [
     () => whole(PHONE, "Marlowe"),
     () => whole(SMALL, "AlexandriaRiver1"),
