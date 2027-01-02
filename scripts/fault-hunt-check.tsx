@@ -278,6 +278,63 @@ const mount = () => {
   check(/REEL_MIN_PX = 10;/.test(reel) && /if \(longest \* \(size \/ natural\) > width\)\s*for \(let stretch = [\s\S]{0,160}?fontStretch = /.test(reel), "a tier word too long for the strip at 10 px is cut off again");
 }
 
+// The second lap (2 Jan 2027), Joe's three answers. 1: a Mixed challenge deals Number like every other category, in new ones only.
+{
+  const { CATEGORY_ORDER, MIXED_CATEGORIES, PUZZLE_CATEGORIES, normaliseCategories } = await import("@/lib/duel/categories");
+  check(MIXED_CATEGORIES.length === CATEGORY_ORDER.length && MIXED_CATEGORIES.includes("number"), "Mixed leaves a category out");
+  check(PUZZLE_CATEGORIES.includes("number") && !PUZZLE_CATEGORIES.includes("arcade"), "Puzzles only is not every puzzle category");
+  check(!normaliseCategories(null).includes("number"), "a challenge saved without categories is dealt another way than it was");
+}
+
+// 2: the scores under a replay hold still as it folds into its slim bar: its place never gives height back.
+{
+  const { ReplaySlot } = await import("@/components/replay/RoundHighlight");
+  const seen: (() => void)[] = [];
+  const RO = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class { constructor(f: () => void) { seen.push(f); } observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+  const page = mount();
+  await page.draw(<ReplaySlot><p>the replay</p></ReplaySlot>);
+  const slot = page.el.querySelector<HTMLElement>("[data-replay-slot]")!;
+  const tall = async (px: number) => { slot.getBoundingClientRect = () => ({ height: px }) as DOMRect; await act(async () => seen.forEach((f) => f())); };
+  await tall(320);
+  await tall(56);
+  check(slot.style.minHeight === "320px", `the scores jump up as the replay folds (its place is ${slot.style.minHeight || "let go"})`);
+  await page.end();
+  globalThis.ResizeObserver = RO;
+}
+
+// 3: Leave while a round is being played: in the game's menu, asked first, and said to count as unfinished.
+{
+  const { LeaveRound, LeaveRoundDialog, leaveRoundLine } = await import("@/components/duel/leaveRound");
+  const { GameMenu } = await import("@/components/duel/GameMenu");
+  let asked = 0;
+  const page = mount();
+  const open = async (on: boolean) => {
+    await page.draw(<LeaveRound.Provider value={on ? () => void asked++ : null}><GameMenu type="snake" /></LeaveRound.Provider>);
+    await act(async () => page.el.querySelector<HTMLElement>("button[aria-label='Game menu']")!.click());
+    return document.querySelector<HTMLElement>("[data-game-menu-leave]");
+  };
+  check((await open(false)) === null, "Leave is offered where there is no room to leave");
+  await page.end();
+  const room = mount();
+  await room.draw(<LeaveRound.Provider value={() => void asked++}><GameMenu type="snake" /></LeaveRound.Provider>);
+  await act(async () => room.el.querySelector<HTMLElement>("button[aria-label='Game menu']")!.click());
+  const leave = document.querySelector<HTMLElement>("[data-game-menu-leave]");
+  check(/Leave this game/.test(leave?.textContent ?? ""), "the game's menu has no Leave while a round is being played");
+  await act(async () => leave?.click());
+  check(asked === 1, "Leave in the game's menu does nothing");
+  await room.end();
+  let gone = 0;
+  const ask = mount();
+  await ask.draw(<LeaveRoundDialog line={leaveRoundLine({ unfinished: true, match: null, last: false })} busy={false} onCancel={() => {}} onConfirm={() => void gone++} />);
+  check(gone === 0 && /counts as unfinished for you/.test(document.body.textContent ?? "") && /others play on/.test(document.body.textContent ?? ""), "leaving doesn't say what it costs first");
+  await ask.end();
+  check(/as a loss/.test(leaveRoundLine({ unfinished: true, match: "ranked", last: false })), "a ranked match doesn't say that leaving is a loss");
+}
+
+// Touches that were thrown away: two thumbs on plain buttons, in every game (touch-check plays the rest in a real browser).
+check(/useTwoThumbTaps\(regionRef, Boolean\(frame && type\), arcade\)/.test(readFileSync("src/components/duel/PhoneShell.tsx", "utf8")), "two overlapping taps on a game's buttons are both lost again");
+
 if (failures.length) {
   console.error(`fault-hunt-check FAIL (${failures.length} of ${failures.length + passes})\n  - ${failures.join("\n  - ")}`);
   process.exit(1);

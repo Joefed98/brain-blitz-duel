@@ -142,6 +142,7 @@ export function ValleysStage({ seed, level, locked, onSubmit, onDraftAnswer }: {
 
   return (
     <ArcadeCanvasStage
+      fingers="next"
       diagKey="outpost"
       label={`${gameDisplayName("outpost")}: tap a spot and pick a tower; tap a tower to upgrade it; the big button sends the wave, then works the bridge`}
       background="#559430" // design-lint-ignore: game art (the valley's grass)

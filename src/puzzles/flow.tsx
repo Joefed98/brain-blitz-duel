@@ -437,6 +437,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   const restartFrom = useRef<number | null>(null);
   /** True from the first touch of a drag until the finger lifts. */
   const holding = useRef(false);
+  /** This drag has picked its line up (a drag draws one line). */
+  const picked = useRef(false);
+  /** The square the finger was last read on: staying on it is no new touch. */
+  const lastCell = useRef<number | null>(null);
+  /** The lines as last drawn (a fast drag crosses several squares between renders). */
+  const latest = useRef(paths);
+  latest.current = paths;
   const submitted = useRef(false);
 
   const walls = puzzle.type === "flow" ? (puzzle.walls ?? []) : [];
@@ -554,30 +561,39 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   const touch = useCallback(
     (cell: number, held = false) => {
       if (locked || submitted.current) return;
+      if (!held && cell === lastCell.current) return;
+      lastCell.current = cell;
       letGo();
       const active = drawing.current;
+      const drawn = latest.current;
 
       if (active === null) {
         // Once a colour has just been completed, the rest of this drag is ignored:
         // sliding on must never re-start the path from the dot it finished on.
-        if (holding.current) return;
-        holding.current = true;
-        strokeStart.current = paths;
+        if (picked.current) return;
+        // A drag that began beside a dot takes the first open dot or loose end it reaches (never a finished pair's).
+        const first = !holding.current;
+        if (first) {
+          holding.current = true;
+          moved.current = false;
+          strokeStart.current = drawn;
+        }
         // A dot starts its own path afresh, but only once the finger drags off it (pattern review fixes,
         // 15 Nov 2026): a touch alone leaves a finished pair as it is; a still tap clears it on release.
         const pair = dotPair(cell);
         if (pair !== -1) {
+          if (!first && verifyFlow(pairs, drawn, walls, grid, squares).joined[pair]) return;
+          picked.current = true;
           drawing.current = pair;
-          moved.current = false;
-          startedOnDot.current = pair;
+          startedOnDot.current = first ? pair : null;
           restartFrom.current = cell;
           return;
         }
         // …and the loose end of a path can be picked up to carry on from there.
-        const loose = paths.findIndex((path) => path.length > 1 && path[path.length - 1] === cell);
+        const loose = drawn.findIndex((path) => path.length > 1 && path[path.length - 1] === cell);
         if (loose === -1) return;
+        picked.current = true;
         drawing.current = loose;
-        moved.current = false;
         startedOnDot.current = null;
         restartFrom.current = null;
         return;
@@ -586,8 +602,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       const from = restartFrom.current;
       // flowRev 5: a step that would break a finished line shows it first, and is taken only when the finger stays there.
       if (lanes && !held) {
-        const next = flowDrawStep(paths, active, cell, pairs, walls, from, cuts, grid, squares);
-        const losing = next.moved ? pairs.flatMap((_, i) => (verdict.joined[i] && (next.paths[i] ?? []).join() !== (paths[i] ?? []).join() ? [i] : [])) : [];
+        const next = flowDrawStep(drawn, active, cell, pairs, walls, from, cuts, grid, squares);
+        const joined = next.moved ? verifyFlow(pairs, drawn, walls, grid, squares).joined : [];
+        const losing = pairs.flatMap((_, i) => (joined[i] && (next.paths[i] ?? []).join() !== (drawn[i] ?? []).join() ? [i] : []));
         if (losing.length) {
           setWarn(losing);
           soundCue("flow.nearMiss");
@@ -619,6 +636,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
           const prevCell = step.paths[active]![after - 2]!;
           if (squares.oneways.some((o) => o.cell === prevCell)) litOneWay = true;
         }
+        latest.current = step.paths;
         return step.paths;
       });
       if (onBridge) soundCue("flow.bridge");
@@ -629,7 +647,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       if (grewTo) soundCue("flow.draw", 1 + 0.5 * (1 - Math.exp(-(grewTo - 2) / 12)));
       if (cutLine) soundCue("flow.cut");
     },
-    [cuts, dotPair, grid, lanes, letGo, locked, pairs, paths, redesign, setPaths, squares, verdict, walls],
+    [cuts, dotPair, grid, lanes, letGo, locked, pairs, redesign, setPaths, squares, walls],
   );
   const touchRef = useRef(touch);
   touchRef.current = touch;
@@ -653,7 +671,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
     startedOnDot.current = null;
     restartFrom.current = null;
     holding.current = false;
-    if (lanes && !wasStill && !submitted.current) onDraftAnswer?.(encodeFlowPaths(finishState.current.paths));
+    picked.current = false;
+    lastCell.current = null;
+    if (lanes && !wasStill && !submitted.current) onDraftAnswer?.(encodeFlowPaths(latest.current));
     if (!tapClears || pair === null || !wasStill || locked || submitted.current) return;
     setPaths((current) => current.map((path, index) => (index === pair ? [] : path)));
   }, [tapClears, locked, setPaths, redesign, setLines, lanes, letGo, onDraftAnswer]);

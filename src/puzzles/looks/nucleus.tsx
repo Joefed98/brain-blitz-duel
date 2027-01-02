@@ -219,7 +219,7 @@ export function NucleusLook(p: NucleusLookProps) {
                 {RAYS.map((ray, k) => <path key={k} d={ray.d} data-broad={ray.broad ? "" : undefined} />)}
               </svg>
             ) : null}
-            <NucleusOrbit letters={p.letters} order={p.order} selected={fin ? [] : p.selected} charges={p.charges} spends={!p.price?.free} disabled={off || p.busy} onTap={p.onTap} links={fin?.kind === "win" ? p.lastTiles : []} tall={shape.tall} fin={fin} />
+            <NucleusOrbit letters={p.letters} order={p.order} selected={fin ? [] : p.selected} charges={p.charges} spends={!p.price?.free} disabled={off} onTap={p.onTap} links={fin?.kind === "win" ? p.lastTiles : []} tall={shape.tall} fin={fin} />
             {fin ? <div className="nu-star" aria-hidden="true"><Flare /></div> : null}
             {fin?.kind === "win" ? <div className="nu-star" data-low="" aria-hidden="true"><Flare /></div> : null}
           </div>

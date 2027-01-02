@@ -132,7 +132,7 @@ export function RoundHighlight({
  * shorter than the tallest it has been; the slim bar rests at its foot, on the scores. Empty (no replay, or a puzzle's
  * skipped) it takes no room, and turning the phone measures it again.
  */
-function ReplaySlot({ children }: { children: ReactNode }) {
+export function ReplaySlot({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [held, setHeld] = useState(0);
   useLayoutEffect(() => {

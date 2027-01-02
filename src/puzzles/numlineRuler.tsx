@@ -151,6 +151,8 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const [now, setNow] = useState(0);
   const submitted = useRef(false);
+  /** The finger on the ruler, kept through a hold so that its drag starts when the next number is up. */
+  const finger = useRef<number | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
   const ruler = useRef<HTMLDivElement | null>(null);
   /** The signed look (December 2026: ballparkLook.tsx); the intro's saved demo of an older stamp keeps the ruler it was recorded on. */
@@ -240,19 +242,25 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
     setMarker(Math.round(share * NUMLINE_SCALE));
   };
   const down = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    finger.current = event.pointerId;
     if (busy || naming) return;
     event.preventDefault();
-    event.currentTarget.setPointerCapture?.(event.pointerId);
     const s = shareAt(event.clientY);
     if (marker === null) gameFx("tap", box.current?.querySelector("[data-ruler-handle]") ?? null, { silent: true });
     move(s);
     setDragging(true);
   };
   const drag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (busy || !dragging) return;
+    if (busy || naming || finger.current !== event.pointerId) return;
+    if (!dragging) setDragging(true);
     move(shareAt(event.clientY));
   };
-  const up = () => setDragging(false);
+  const up = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (finger.current !== event.pointerId) return;
+    finger.current = null;
+    setDragging(false);
+  };
 
   const dropLine = (s: number) => {
     setView({ stage: s, dropped: true, at: Date.now() });
@@ -286,6 +294,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const mark = (spot: number) => {
     if (busy || submitted.current) return;
     setDragging(false);
+    finger.current = null;
     const next = [...placements, spot];
     setPlacements(next);
     setMarker(null);

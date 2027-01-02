@@ -115,6 +115,7 @@ export function GrapplerRaceStage({ data, stage }: { data: SwingPuzzleData; stag
   }, [data.seed, data.best, level, controls]);
   return (
     <ArcadeCanvasStage
+      fingers="next"
       ghost={COURSE_GHOSTS.swing.read}
       diagKey="swing"
       scene={swingFillFor(data.swingRev, () => ({ depth: 0 }))}

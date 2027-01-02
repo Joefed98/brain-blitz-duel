@@ -53,8 +53,9 @@ export const SLIPSTREAM_SWIPE_PX = 40;
 export const SLIPSTREAM_SWIPE_TICKS = 12;
 /** A finger already this far from where it landed is sliding, not holding: it swipes however slowly, and never sprints. */
 export const SLIPSTREAM_SLIDE_PX = 12;
-/** A slide that stops short of a swipe for this long was a thumb settling: it holds after all. */
-export const SLIPSTREAM_SETTLE_TICKS = 18;
+/** A finger that stops for this long, or has been down this long, has settled: it holds, and from then only a quick swipe counts. */
+export const SLIPSTREAM_SETTLE_TICKS = 10;
+export const SLIPSTREAM_SETTLED_BY = 45;
 /** A press in the lower half held this many ticks without a swipe starts the sprint (Sprint A, Joe's pick). */
 export const SLIPSTREAM_HOLD_TICKS = 5;
 /** Where the lower half starts (world px). */
@@ -85,7 +86,7 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   const started = useRef(false);
   const tickNow = useRef(0);
   /** The fingers down: each one's recent points (world px, tick), whether it is a hold in the lower half, and whether it swiped. */
-  const fingers = useRef(new Map<number, { trail: { x: number; y: number; t: number }[]; since: number; low: boolean; swiped: boolean; held: boolean; slide: number }>());
+  const fingers = useRef(new Map<number, { trail: { x: number; y: number; t: number }[]; since: number; low: boolean; swiped: boolean; held: boolean; slide: boolean; settled: boolean; last: { x: number; y: number; t: number } }>());
   const keys = useRef(new Set<string>());
   /** Swipes asked for (kind 11 directions), sent one a tick before the ride input. */
   const swipes = useRef<number[]>([]);
@@ -98,9 +99,12 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   const sprinting = (): number => {
     if (keys.current.has(" ") || keys.current.has("ArrowUp")) return 1;
     for (const f of fingers.current.values()) {
-      if (!f.low || f.swiped || tickNow.current - f.since < SLIPSTREAM_HOLD_TICKS) continue;
-      if (!f.held && f.slide > 0 && tickNow.current - f.slide < SLIPSTREAM_SETTLE_TICKS) continue;
-      f.held = true;
+      const t = tickNow.current;
+      if (!f.settled && (t - f.last.t >= SLIPSTREAM_SETTLE_TICKS || t - f.since >= SLIPSTREAM_SETTLED_BY)) {
+        f.settled = true;
+        f.trail = [{ ...f.last, t }];
+      }
+      if (f.low && !f.swiped && t - f.since >= SLIPSTREAM_HOLD_TICKS && (f.settled || !f.slide)) f.held = true;
     }
     return [...fingers.current.values()].some((f) => f.held && !f.swiped) ? 1 : 0;
   };
@@ -109,7 +113,7 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     started.current = true;
     const t = tickNow.current;
     if (kind === "down") {
-      fingers.current.set(finger, { trail: [{ x, y, t }], since: t, low: y >= SLIPSTREAM_HOLD_TOP, swiped: false, held: false, slide: 0 });
+      fingers.current.set(finger, { trail: [{ x, y, t }], since: t, low: y >= SLIPSTREAM_HOLD_TOP, swiped: false, held: false, slide: false, settled: false, last: { x, y, t } });
       // The stage follows a finger only when its press reports something; null here lost every swipe and lift. This one is
       // never recorded: tickInput's own reading replaces it on the same tick.
       return { k: SS_INPUT_RIDE, a: 0, b: 0, c: 0 };
@@ -117,10 +121,11 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     const f = fingers.current.get(finger);
     if (!f) return null;
     f.trail.push({ x, y, t });
-    // Once it holds (a sprint), only a quick swipe counts, as ever; until then the whole slide does, however slow (2 Jan 2027:
-    // a 70 px slide over a third of a second sprinted instead of changing lane).
-    if (!f.held && f.slide === 0 && Math.hypot(x - f.trail[0]!.x, y - f.trail[0]!.y) >= SLIPSTREAM_SLIDE_PX) f.slide = Math.max(1, t);
-    while ((f.held || f.slide === 0) && f.trail.length > 1 && t - f.trail[0]!.t > SLIPSTREAM_SWIPE_TICKS) f.trail.shift();
+    if (Math.hypot(x - f.last.x, y - f.last.y) >= 2) f.last = { x, y, t };
+    // A slide straight from the landing is one swipe, however slow (2 Jan 2027: 70 px over a third of a second sprinted instead
+    // of changing lane); once the finger has settled only a quick one is, so a sprinting thumb may drift.
+    if (Math.hypot(x - f.trail[0]!.x, y - f.trail[0]!.y) >= SLIPSTREAM_SLIDE_PX) f.slide = true;
+    while (f.settled && f.trail.length > 1 && t - f.trail[0]!.t > SLIPSTREAM_SWIPE_TICKS) f.trail.shift();
     const first = f.trail[0]!;
     const dx = x - first.x;
     const dy = y - first.y;

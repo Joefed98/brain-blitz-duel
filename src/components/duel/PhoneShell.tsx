@@ -13,6 +13,7 @@ import { puzzleDef } from "@/lib/duel/catalogue";
 import { usePuzzleSurfaces } from "@/components/puzzles/usePuzzleSurfaces";
 import { GameLayoutDevOverlay } from "./GameLayoutDevOverlay";
 import { GameColumnLayout } from "@/components/puzzles/gameColumn";
+import { useTwoThumbTaps } from "@/components/puzzles/useTwoThumbTaps";
 import { usePuzzleHaptics } from "@/components/puzzles/usePuzzleHaptics";
 import { usePuzzleRejections } from "@/components/puzzles/usePuzzleRejections";
 import { AppTabBar, type AppTab } from "@/components/app/AppTabBar";
@@ -251,6 +252,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   const scheme = layoutMode === "desktop" ? chosen : null;
   // On-screen buttons on a computer (stage 2a PR 5): a direction-only pad hides, a choice pad gets key hints; both null / off elsewhere.
   const padHidden = frame ? hiddenPadFor(type, scheme) : null;
+  useTwoThumbTaps(regionRef, Boolean(frame && type), arcade);
   useKeyHints(regionRef, type, Boolean(frame) && keyHintsOn(type, scheme));
   // The thumb row (stage 2a PR 3): the frame's row for a game that has on-screen buttons; empty, and not drawn, until a game moves its buttons in.
   const thumbRowOn = Boolean(frame && type && hasThumbRow(type));

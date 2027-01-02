@@ -36,6 +36,8 @@ export const TURN_MS = 360;
 const TAU = Math.PI * 2;
 /** How far off a held arrow a finger may stray and still turn the ring, CSS px. */
 const HOLD_ROOM = 14;
+/** A press let go of (or followed by the next thumb) this soon is a tap, ms. */
+const TAP_MS = 300;
 /** The shorter way from one position to another, in steps. */
 const shorter = (from: number, to: number, steps: number) => {
   const d = (((to - from) % steps) + steps) % steps;
@@ -252,7 +254,7 @@ const TurnIcon = ({ dir }: { dir: 1 | -1 }) => (
 export function TurntableBoard(props: TurntableBoardProps) {
   const { train, level, pos, picked = -1, way, finish, onPick, onTurn, onHold, ghost, ended } = props;
   const box = useRef<HTMLDivElement>(null);
-  const held = useRef<{ id: number; on: boolean } | null>(null);
+  const held = useRef<{ id: number; on: boolean; dir: 1 | -1; at: number } | null>(null);
   const [size, setSize] = useState({ w: 386, h: 687 });
   useLayoutEffect(() => {
     const el = box.current;
@@ -280,9 +282,12 @@ export function TurntableBoard(props: TurntableBoardProps) {
           // A key press or a screen reader's tap has no hold: it turns at once.
           onClick: (e: ReactMouseEvent) => e.detail === 0 && onTurn?.(dir),
           onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
-            if (held.current || e.button > 0) return;
+            if (e.button > 0) return;
+            // The newest press takes over; one just tapped as it lands has turned the ring, a longer one was a look.
+            const was = held.current;
+            if (was?.on && e.timeStamp - was.at < TAP_MS) onTurn?.(was.dir);
             e.currentTarget.setPointerCapture(e.pointerId);
-            held.current = { id: e.pointerId, on: true };
+            held.current = { id: e.pointerId, on: true, dir, at: e.timeStamp };
             onHold(dir);
           },
           onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -297,7 +302,8 @@ export function TurntableBoard(props: TurntableBoardProps) {
             onHold(null);
             if (over(e)) onTurn?.(dir);
           },
-          onPointerCancel: () => {
+          onPointerCancel: (e: ReactPointerEvent<HTMLButtonElement>) => {
+            if (held.current?.id !== e.pointerId) return;
             held.current = null;
             onHold(null);
           },

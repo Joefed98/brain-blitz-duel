@@ -113,11 +113,11 @@ export class VrThumbs {
     if (air !== this.air) {
       this.air = air;
       for (const q of this.thumbs) {
-        const last = q.path[q.path.length - 1]!;
+        const last = q.path[q.path.length - 1]!, swiped = q.swiped;
         if (air) q.path = [last];
         else { q.swiped = false; q.hopped = false; if (this.frozen && q === this.thumbs[0]) { this.anchor(q); this.asked.push = 0; } }
-        // A thumb that was down as it left or landed is no tap.
-        q.at = -1e9;
+        // A thumb that was down as it left, or swiped in the air, is no tap; one that touched just before the landing still is.
+        if (air || swiped) q.at = -1e9;
       }
       if (!air) this.frozen = false;
     }

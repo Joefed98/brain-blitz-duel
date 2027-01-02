@@ -26,6 +26,21 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 | 15 | The same badge again on every tab page | Earn one, then move on inside its four seconds | Each page drew its own, from the start | It carries on from where it was, without its entrance or sound (`BadgeMoment.tsx`) |
 | 16 | A guest was Lively Storm 95 in Rooms and somebody else on the Daily, and a challenge came from “Player” | Open both as a guest who hasn't chosen a name; send a challenge | Each page made up a name of its own | One suggestion a phone (`generatedName.ts`) |
 
+### The second lap: Joe's three answers
+
+| # | What a player felt | The fix |
+|---|---|---|
+| 17 | “Mixed” never dealt a Number game in a challenge, and Number stood unlit beside the other six | Mixed is every category, in new challenges only; so is “Puzzles only”, without the arcade games. A challenge already sent, and a room saved before, deal as they did (`categories.ts`) |
+| 18 | The scores moved up as an arcade replay folded into its slim bar | The replay keeps the tallest place it has had, and the slim bar rests at its foot (`RoundHighlight.tsx`, `ReplaySlot`) |
+| 19 | No way to leave a room while a round was being played | “Leave this game” in the game's menu, asked first. The round counts as unfinished for the one who leaves; the others play on, the host's place included; the last one out closes the room; a ranked match says it is a loss (`leaveRound.tsx`, `leaveRoomFn`) |
+
+### The second lap: touches that were thrown away
+
+What a move does, costs and scores is as it was: these are only how a finger reaches a game. Every one was made to happen with a real browser's own touches where
+`touch-check` is named; the others were read in the code and put right there.
+
+SECONDLAP
+
 ## For another session
 
 | Whose | What a player feels | How to make it happen |
@@ -35,13 +50,23 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 | App pace | Data and battery spent on music nobody hears | Settings, Music off: the music files are still fetched and looped silently (`src/lib/sound.ts`) |
 | App pace | A reveal's body empty for one to two seconds under its score | Any round on a slowed phone: the board's code comes after the page |
 
+### For the arcade difficulty session (`claude/difficulty-arcade-jan2`): these change what the sim does, so each needs a new stamp
+
+| Game | What a player feels | Where |
+|---|---|---|
+| Orbit | After a slip, taps do nothing for two thirds of a second, and nothing says so | `orbitRace.ts`, `s.hold` (`OR.recover`): the tap is dropped; one in its last moments could be kept, as a tap on the way out of a black hole is |
+| Spacewalk | A swipe made in the wait before a crossing is lost, so the first hop often needs two | `crossCargo.ts`, `waiting` (and `crossPaused` in `cross.tsx`, which throws them away on purpose): one made in the last moments could go as the crossing opens |
+| Flightpath | An arrow let go a moment before full draw isn't shot: it goes back to the start | `flight10.ts`, `up && s.drawV < FP_FULL` |
+| Apex | A push tapped while braking does nothing, though the button is lit | `racing.ts:786`, `s0.pedal >= 0` |
+| Fission | A shot fired while the last is still in the air is lost | `burstFusion.ts`, `s.shots.length === 0`. One shot at a time is the game; one asked for in its last moments could follow it |
+| Crazy Golf | A putt pulled while the ball still rolls is lost, with the pull drawn | `minigolf.ts`, `s.phase === MG_AIM` |
+
+High Rise (skylineRev 16) and Grappler (swingRev 24) already keep an early tap: nothing to do there.
+
 ## Still open
 
 | What a player feels | How to make it happen | Why it is open |
 |---|---|---|
-| “Mixed” never deals a Number game in a challenge, and Number stands unlit beside the other six | Challenge a friend | `STANDARD_CATEGORIES` leaves Number out. Adding it changes what is dealt: Joe's decision |
-| The scores move up as an arcade replay folds into its slim bar | Any arcade round somebody wins | The slim bar with Watch is Joe's own pick (3 Dec 2026): Joe's decision |
-| No way to leave a room while a round is being played; the game menu has none, only the room menu between rounds | Any room round | It looks meant: Joe's decision |
 | Compete still moves the first time a phone ever opens it | A signed-in player's first visit | The phone has no height to remember yet |
 | Several game sounds at once after a stutter | A slowed phone: Storm's warning and bolt, Three Cups' swap, Wavefront's march | Seen only when frames bunch up on the slowed machine; the sim is right. To be heard on a phone first |
 | The finishing list moves about 30 px as a round closes | Any room, when the last player finishes | Small; the heading over it takes a second line |
