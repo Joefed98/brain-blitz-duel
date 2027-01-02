@@ -14,22 +14,6 @@
   color: var(--jz-text);
   font-family: var(--jz-font);
 }
-.st-head {
-  display: flex;
-  min-height: 48px;
-  min-width: 0;
-  align-items: center;
-  gap: var(--jz-space-4);
-}
-.st-title {
-  margin: 0;
-  min-width: 0;
-  color: var(--jz-text);
-  font: var(--jz-type-title);
-  font-stretch: var(--jz-width-title);
-  letter-spacing: 0;
-  text-transform: none;
-}
 .st-columns,
 .st-col {
   display: flex;
@@ -247,7 +231,8 @@
     margin: max(24px, 6vh) auto var(--jz-space-24);
     padding: var(--jz-space-12) var(--jz-space-32) var(--jz-space-24);
     border-radius: var(--jz-radius-lg);
-    background: var(--jz-surface);
+    background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
   }
   .ob-dot {
     background: var(--jz-surface-3);
@@ -273,7 +258,8 @@
   display: flex;
   flex-direction: column;
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
 }
 .tm-section {
   display: flex;
@@ -345,7 +331,7 @@ button.tm-link {
   min-height: 44px;
   align-items: center;
   color: var(--jz-text);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -359,7 +345,7 @@ button.tm-link {
   gap: var(--jz-space-8);
   padding-top: var(--jz-space-12);
   padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
-  background: var(--jz-bg);
+  background: var(--background);
 }
 .tm-agreed {
   margin: 0;

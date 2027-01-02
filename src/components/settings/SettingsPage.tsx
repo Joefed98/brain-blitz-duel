@@ -24,7 +24,7 @@ import { FeedbackLink } from "@/components/beta/FeedbackLink";
 import { OfflineSettingsRow } from "@/components/offline/OfflineSettingsRow";
 import { NotificationSettings } from "@/components/push/NotificationSettings";
 import { VolumeSliders } from "@/components/app/VolumeSliders";
-import { Button, Icon, Panel, Row, Segmented, SwitchKnob } from "@/design/components";
+import { Button, Icon, PageHead, Panel, Row, Segmented, SwitchKnob } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
 import { APP_BUILD_ID, buildLabel } from "@/lib/appVersion";
 import { APPEARANCE_OPTIONS, setAppearance, useAppearance } from "@/lib/appearance";
@@ -62,18 +62,7 @@ export interface SettingsActions {
 
 /** The page's header: Back and the title (the style guide's Title role). */
 export function SettingsHead({ title = "Settings", onBack }: { title?: string; onBack?: (() => void) | undefined }) {
-  return (
-    <header className="st-head" data-settings-head>
-      {onBack ? (
-        <Button variant="icon" aria-label="Back" data-settings-back onClick={onBack} className="-ml-2.5">
-          <Icon name="back" size={22} />
-        </Button>
-      ) : null}
-      <FitText as="h1" className="st-title">
-        {title}
-      </FitText>
-    </header>
-  );
+  return <PageHead title={title} onBack={onBack} data={{ "data-settings-head": "" }} backData={{ "data-settings-back": "" }} />;
 }
 
 /** Everything under the header (drawn on its own by checks that need no router). */
@@ -317,12 +306,12 @@ function ClearPhoneRow({ onCleared }: { onCleared: () => void }) {
             : "Accounts are safe and can sign back in. A guest’s progress, and offline games not sent yet, can’t be brought back."}
         </p>
         <div className="acct-popup-row">
-          <Button variant="secondary" size={48} disabled={step === "busy"} onClick={() => setStep("row")}>
+          <Button variant="secondary" size={52} disabled={step === "busy"} onClick={() => setStep("row")}>
             Cancel
           </Button>
           <Button
             variant="secondary"
-            size={48}
+            size={52}
             className="acct-danger"
             disabled={step === "busy"}
             data-clear-phone-yes

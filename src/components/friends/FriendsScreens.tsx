@@ -24,6 +24,7 @@ import {
   EmptyState,
   Icon,
   Input,
+  PageHead,
   Panel,
   Row,
   SectionHeader,
@@ -49,20 +50,6 @@ import { playCueSlot } from "@/lib/sound";
 
 /** How many offline friends show before "Show all". */
 const OFFLINE_FIRST = 3;
-
-function Head({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
-  return (
-    <header className="fr-head">
-      <span className="fr-head-title">
-        <Button variant="icon" aria-label="Back" onClick={onBack} className="-ml-2.5">
-          <Icon name="back" size={22} />
-        </Button>
-        <FitText as="h1">{title}</FitText>
-      </span>
-      {right ?? null}
-    </header>
-  );
-}
 
 /** A friends look as the player card takes it. */
 function cardLookOf(look: FriendLook): CardLook {
@@ -232,7 +219,7 @@ export function FriendsList({
 
   return (
     <div className="fr-page" data-friends-screen="list">
-      <Head
+      <PageHead
         title="Friends"
         onBack={onBack}
         right={
@@ -530,7 +517,7 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
 
   return (
     <div className="fr-page" data-friends-screen="add">
-      <Head title="Add a friend" onBack={onBack} />
+      <PageHead title="Add a friend" onBack={onBack} />
       <Notice text={notice} tone={tone} />
       {adult === false ? (
         <p className="fr-note" data-friends-search-off>
@@ -598,10 +585,10 @@ export function AddFriend({ onBack, onOpen, adult }: { onBack: () => void; onOpe
           {link ?? "…"}
         </FitText>
         <div className="fr-invite-actions">
-          <Button variant="secondary" size={48} onClick={() => void copy()} disabled={!link} data-friend-copy>
+          <Button variant="secondary" size={52} onClick={() => void copy()} disabled={!link} data-friend-copy>
             <Icon name="link" size={20} /> Copy link
           </Button>
-          <Button variant="secondary" size={48} onClick={() => void share()} disabled={!link} data-friend-share>
+          <Button variant="secondary" size={52} onClick={() => void share()} disabled={!link} data-friend-share>
             <Icon name="share" size={20} /> Share
           </Button>
         </div>
@@ -661,14 +648,14 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
   if (missing)
     return (
       <div className="fr-page" data-friends-screen="profile">
-        <Head title="Player" onBack={onBack} />
+        <PageHead title="Player" onBack={onBack} />
         <EmptyState layout="card" title="Not found" body={missing} action={{ label: "Back", onClick: onBack }} />
       </div>
     );
   if (!profile)
     return (
       <div className="fr-page" data-friends-screen="profile">
-        <Head title="" onBack={onBack} />
+        <PageHead title="" onBack={onBack} />
         <Skeleton kind="card" />
       </div>
     );
@@ -684,7 +671,7 @@ export function FriendProfileView({ playerId, onBack }: { playerId: string; onBa
 
   return (
     <div className="fr-page" data-friends-screen="profile" data-relation={relation}>
-      <Head
+      <PageHead
         title={name}
         onBack={onBack}
         right={
@@ -871,7 +858,7 @@ export function FriendOptions({
       ) : step === "remove" ? (
         <div className="fr-confirm">
           <FitText as="p" className="fr-sub">Remove {name} from your friends? They aren’t told.</FitText>
-          <Button variant="secondary" block size={48} disabled={busy} onClick={() => void run(() => friendsApi.remove(playerId), `${name} removed`)} data-friend-remove-confirm>
+          <Button variant="secondary" block size={52} disabled={busy} onClick={() => void run(() => friendsApi.remove(playerId), `${name} removed`)} data-friend-remove-confirm>
             Remove friend
           </Button>
           <Button variant="quiet" block size={44} onClick={() => setStep("menu")}>
@@ -881,7 +868,7 @@ export function FriendOptions({
       ) : step === "block" ? (
         <div className="fr-confirm">
           <FitText as="p" className="fr-sub">Block {name}? You stop being friends, and neither of you can add, invite or challenge the other, or see the other’s status. They’re not told.</FitText>
-          <Button variant="secondary" block size={48} disabled={busy} onClick={() => void run(() => friendsApi.block(playerId), `${name} blocked`)} className="fr-danger" data-friend-block-confirm>
+          <Button variant="secondary" block size={52} disabled={busy} onClick={() => void run(() => friendsApi.block(playerId), `${name} blocked`)} className="fr-danger" data-friend-block-confirm>
             Block {name}
           </Button>
           <Button variant="quiet" block size={44} onClick={() => setStep("menu")}>

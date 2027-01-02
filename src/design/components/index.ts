@@ -5,6 +5,7 @@ export { ModeButton, type ModeButtonProps } from "./ModeButton";
 export { StatTile } from "./StatTile";
 export { Row, RowText, type RowProps } from "./Row";
 export { SectionHeader } from "./SectionHeader";
+export { PageHead } from "./PageHead";
 export { Chip, type ChipProps, type ChipTone, type FilterChipProps, type StatusChipProps } from "./Chip";
 export { Segmented, type SegmentOption } from "./Segmented";
 export { SwitchKnob } from "./Switch";

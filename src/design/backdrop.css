@@ -123,6 +123,10 @@
 .screen-background.jz-results-bg > .screen-drift {
   display: none;
 }
+/* One even slate on every page: no dark corners, so a pinned bar drawn in the slate's foot shows no box of its own. */
+[data-skin]:not([data-tab-screen]) > .screen-background.jz-slate::after {
+  background: linear-gradient(to top, var(--screen-edge) env(safe-area-inset-bottom, 0px), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) + 16px) no-repeat;
+}
 [data-results-screen]:not(.game-viewport) > .screen-background.jz-results-bg::after {
   background: linear-gradient(to top, var(--screen-edge) env(safe-area-inset-bottom, 0px), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) + min(16px, env(safe-area-inset-bottom, 0px))) no-repeat;
 }

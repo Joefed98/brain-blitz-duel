@@ -37,7 +37,7 @@
   overflow: hidden;
   font-size: var(--jz-size-caption);
   line-height: var(--jz-line-caption);
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
   font-stretch: 86%;
   letter-spacing: 0;
   text-overflow: ellipsis;
@@ -63,13 +63,13 @@
   right: 0;
   left: 0;
   height: 3px;
-  border-radius: 0 0 2px 2px;
+  border-radius: 0 0 var(--jz-radius-xs) var(--jz-radius-xs);
   background: var(--jz-gold-metal);
   pointer-events: none;
 }
 [data-tab-screen] .jz-nav-bar .app-tabbar-row > a.jz-nav-tab[aria-current="page"] > span {
   color: var(--jz-gold-ink);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
 }
 :is(.jz-nav-tab, .jz-nav-rail-tab)[aria-current="page"] > .jz-nav-art {
   opacity: 1;
@@ -118,7 +118,7 @@
   padding: 0;
   background: none;
   color: var(--jz-on-gold);
-  font: var(--jz-weight-bold) 20px/1 var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-heading)/1 var(--jz-font);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -202,7 +202,7 @@
 .jz-nav-rail .dk-rail-tab.jz-nav-rail-tab {
   color: var(--jz-text-2);
   font-size: var(--jz-size-body);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   border-radius: var(--jz-radius-md);
 }
 .jz-nav-rail .dk-rail-tab.jz-nav-rail-tab:hover {
@@ -281,7 +281,7 @@
   gap: 10px;
   padding-left: 56px;
   color: var(--jz-text-2);
-  font: var(--jz-weight-bold) 15px/1 var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-label)/1 var(--jz-font);
   font-variant-numeric: tabular-nums;
 }
 .jz-rail-meta:empty {
@@ -317,7 +317,7 @@
 .jz-rail-more-label {
   padding: 4px 12px;
   color: var(--jz-text-3);
-  font: var(--jz-weight-bold) 13px/16px var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-caption)/var(--jz-line-caption) var(--jz-font);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -330,7 +330,7 @@
   padding-inline: 14px 12px;
   border-radius: var(--jz-radius-md);
   color: var(--jz-text-2);
-  font: var(--jz-weight-bold) 15px/1 var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-label)/1 var(--jz-font);
   text-decoration: none;
 }
 .jz-rail-more-row:hover {
@@ -359,7 +359,7 @@
   border-radius: var(--jz-radius-md);
   background: var(--jz-gold);
   color: var(--jz-on-gold);
-  font: var(--jz-weight-bold) 13px/1 var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-caption)/1 var(--jz-font);
   font-variant-numeric: tabular-nums;
 }
 .jz-nav-rail[data-app-rail="full"] .dk-rail-foot {
@@ -379,7 +379,7 @@
   padding-inline: 14px;
   border-radius: var(--jz-radius-md);
   color: var(--jz-text-2);
-  font: var(--jz-weight-bold) 15px/1 var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-label)/1 var(--jz-font);
 }
 .jz-rail-settings:hover {
   background: var(--jz-surface);
@@ -427,7 +427,7 @@
   margin: 0;
   text-transform: none;
   letter-spacing: 0;
-  font: var(--jz-weight-bold) 24px/30px var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-title)/var(--jz-line-title) var(--jz-font);
   color: var(--jz-text);
 }
 .jz-nav-group {
@@ -440,7 +440,7 @@
   text-transform: none;
   letter-spacing: 0;
   padding-inline: 4px;
-  font: 600 15px/20px var(--jz-font);
+  font: var(--jz-weight-medium) var(--jz-size-label)/var(--jz-line-label) var(--jz-font);
   color: var(--jz-text-3);
 }
 .jz-nav-list {
@@ -449,7 +449,8 @@
   list-style: none;
   overflow: hidden;
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
 }
 .jz-nav-list > li + li {
   border-top: 1px solid var(--jz-line);
@@ -464,7 +465,7 @@
   padding: 10px 14px 10px 12px;
   background: none;
   color: var(--jz-text);
-  font: 700 17px/22px var(--jz-font);
+  font: var(--jz-weight-strong) var(--jz-size-body)/var(--jz-line-body) var(--jz-font);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -490,7 +491,7 @@
 }
 .jz-nav-row-detail {
   flex: none;
-  font: 600 15px/20px var(--jz-font);
+  font: var(--jz-weight-medium) var(--jz-size-label)/var(--jz-line-label) var(--jz-font);
   color: var(--jz-text-3);
   font-variant-numeric: tabular-nums;
 }
@@ -505,7 +506,7 @@
   padding-inline: 8px;
   background: var(--jz-gold);
   color: var(--jz-on-gold);
-  font: 800 15px/1 var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-label)/1 var(--jz-font);
 }
 .jz-nav-chevron {
   flex: none;
@@ -520,7 +521,8 @@
   gap: var(--jz-space-12);
   padding: 28px 20px 24px;
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
   text-align: center;
 }
 .jz-nav-soon-tag {
@@ -531,19 +533,19 @@
   padding-inline: 10px;
   background: var(--jz-surface-2);
   color: var(--jz-gold-ink);
-  font: 700 13px/18px var(--jz-font);
+  font: var(--jz-weight-strong) var(--jz-size-caption)/var(--jz-line-caption) var(--jz-font);
 }
 .jz-nav-soon-title {
   margin: 0;
   text-transform: none;
   letter-spacing: 0;
-  font: var(--jz-weight-bold) 24px/30px var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-title)/var(--jz-line-title) var(--jz-font);
   color: var(--jz-text);
 }
 .jz-nav-soon-body {
   margin: 0;
   max-width: 34ch;
-  font: 600 15px/20px var(--jz-font);
+  font: var(--jz-weight-medium) var(--jz-size-label)/var(--jz-line-label) var(--jz-font);
   color: var(--jz-text-2);
 }
 .jz-nav-soon-list {
@@ -561,7 +563,7 @@
   align-items: center;
   gap: 12px;
   border-top: 1px solid var(--jz-line);
-  font: 600 15px/20px var(--jz-font);
+  font: var(--jz-weight-medium) var(--jz-size-label)/var(--jz-line-label) var(--jz-font);
   color: var(--jz-text-2);
 }
 .jz-nav-soon-list > li > b {
@@ -569,19 +571,13 @@
   flex: 1;
   overflow: hidden;
   color: var(--jz-text);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 /* ------------------------------------------------------------------ the light theme's whole screens */
 /* More is the navigation's own page, so it is light all through (the other pages follow in their steps). */
-:root[data-theme="light"] .jz-nav[data-tab-screen="more"] {
-  background: var(--jz-bg);
-}
-:root[data-theme="light"] .jz-nav[data-tab-screen="more"] > .screen-background {
-  display: none;
-}
 :root[data-theme="light"] .jz-nav[data-tab-screen="more"] .jz-wordmark-text {
   color: var(--jz-text);
 }

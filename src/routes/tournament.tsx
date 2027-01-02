@@ -34,7 +34,7 @@ function TournamentPage() {
         title={run.title}
         onDone={() => setRun(null)}
         leave={
-          <Button variant="secondary" size={46} onClick={() => setRun(null)}>
+          <Button variant="secondary" size={44} onClick={() => setRun(null)}>
             Back to the Score Attack
           </Button>
         }

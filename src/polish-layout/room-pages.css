@@ -48,8 +48,8 @@
   padding: var(--jz-space-12) var(--jz-space-12) var(--jz-space-12) var(--jz-space-16);
   border: 0;
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
-  box-shadow: inset 4px 0 0 var(--jz-loss);
+  background: var(--jz-card-face);
+  box-shadow: inset 4px 0 0 var(--jz-loss), var(--jz-card-edge-light);
 }
 :is([data-dropout-banner], [data-own-connection]) > div > p:first-child {
   color: var(--jz-text);

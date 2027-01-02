@@ -89,9 +89,9 @@ export function ComponentsGallery() {
         {(
           [
             ["gold", "Find a match", 60, false],
-            ["gold small", "Play", 36, true],
-            ["secondary", "Rematch", 48, false],
-            ["quiet", "See all", 36, false],
+            ["gold small", "Play", 44, true],
+            ["secondary", "Rematch", 52, false],
+            ["quiet", "See all", 44, false],
           ] as const
         ).map(([name, text, size, small]) => (
           <div key={name} className="jz-gallery-row" data-gallery-button={name}>

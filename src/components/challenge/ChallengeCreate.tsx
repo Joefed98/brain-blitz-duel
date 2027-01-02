@@ -71,7 +71,7 @@ export function ChallengeCreate({
             />
           </div>
         ) : (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <p className="flex items-center gap-2 jz-text-label text-muted-foreground">
             <FitText className="min-w-0">
               Playing as <span className="jz-name text-foreground">{name}</span>
             </FitText>
@@ -79,7 +79,7 @@ export function ChallengeCreate({
               <button
                 type="button"
                 onClick={onEditName}
-                className="press tap-target shrink-0 px-2 font-display text-xs font-semibold uppercase tracking-widest text-primary"
+                className="press tap-target shrink-0 px-2 font-display jz-text-caption font-semibold uppercase tracking-widest text-primary"
               >
                 Change name
               </button>
@@ -133,13 +133,13 @@ export function ChallengeCreate({
             data: { "data-challenge-rounds": count },
           }))}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="jz-text-caption text-muted-foreground">
           About {rounds * 2} min. You play first; then send the link.
         </p>
 
         <Button
           variant="gold"
-          size={58}
+          size={60}
           block
           data-challenge-make
           disabled={busy}
@@ -148,7 +148,7 @@ export function ChallengeCreate({
           {busy ? <LoadingMark label="Loading" /> : "Create and play"}
         </Button>
         {error ? (
-          <p role="alert" className="text-sm text-warn">
+          <p role="alert" className="jz-text-label text-warn">
             {error}
           </p>
         ) : null}

@@ -441,7 +441,8 @@
   padding: 0 var(--jz-space-16);
   border: 2px solid transparent;
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
   color: var(--jz-text);
   font: inherit;
   text-align: left;
@@ -496,7 +497,8 @@
   margin: 0;
   padding: 0 var(--jz-space-16);
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
   list-style: none;
 }
 .plus-incl-row {

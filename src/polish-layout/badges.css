@@ -33,9 +33,10 @@
   align-items: center;
   gap: var(--jz-space-4);
   padding: var(--jz-space-12);
-  border: 1.5px solid var(--jz-surface-2);
+  border: 1.5px solid var(--jz-lit-line);
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: inset 0 1px 0 var(--jz-lit-edge);
   color: var(--jz-text-2);
   font-family: var(--jz-font);
   text-align: center;
@@ -87,9 +88,10 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--jz-line);
+  border: 1px solid var(--jz-lit-line);
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: inset 0 1px 0 var(--jz-lit-edge);
 }
 .bd-title {
   display: flex;

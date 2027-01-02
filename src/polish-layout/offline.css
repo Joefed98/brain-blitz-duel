@@ -21,7 +21,8 @@ html[data-offline] [data-offline-banner] {
   padding: 6px 12px 6px 9px;
   border-left: 3px solid var(--jz-red);
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
   color: var(--jz-text-2);
   font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-medium);
@@ -50,7 +51,7 @@ html[data-offline-install] [data-offline-install-card] {
   gap: 4px;
   color: var(--jz-text-3);
   font-size: var(--jz-size-caption);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   white-space: nowrap;
 }
 .of-mark > svg {
@@ -77,7 +78,7 @@ html[data-offline-install] [data-offline-install-card] {
   font-family: var(--jz-font);
   font-variant-numeric: tabular-nums;
   font-size: var(--jz-size-moment);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   line-height: 1;
   color: var(--jz-text);
   font-variant-numeric: tabular-nums;
@@ -85,6 +86,6 @@ html[data-offline-install] [data-offline-install-card] {
 .of-result-score[data-pending] {
   font-family: inherit;
   font-size: var(--jz-size-title);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   color: var(--jz-text-3);
 }

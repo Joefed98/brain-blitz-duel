@@ -67,7 +67,7 @@ function MatchReportRoute() {
   const next = (r: RatedResult) => (open ? () => void router.navigate({ to: "/rated", search: { pick: r.match.pick, format: r.match.format } }) : undefined);
   const back = () => backOrHome(router as never, "/career");
   return (
-    <PhoneShell skin="profile" bare results slate>
+    <PhoneShell skin="profile" bare results>
       {result === undefined ? (
         <SkeletonPage label="Loading the match report" rows={5} />
       ) : result === "failed" ? (

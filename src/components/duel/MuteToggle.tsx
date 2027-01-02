@@ -141,7 +141,7 @@ export const MuteToggle = memo(function MuteToggle({ variant }: {
               onPointerUp={(event) => event.stopPropagation()}
               onClick={(event) => event.stopPropagation()}
             >
-              <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm">
+              <div className="mb-2 flex items-center justify-between gap-2 jz-text-label">
                 <span className="min-w-0 font-display">{label}</span>
                 <output className="font-mono tabular-nums">{Math.round(volume * 100)}%</output>
               </div>

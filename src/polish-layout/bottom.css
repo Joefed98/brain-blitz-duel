@@ -53,8 +53,8 @@
    puzzle surface's 14px text rule). */
 .game-column-lifted [data-stage-column] [data-checkout-rule][data-checkout-rule] {
   height: 22px;
-  font-size: 16px;
-  line-height: 22px;
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
   letter-spacing: 0.02em;
 }
 .game-column-lifted [data-stage-column] [data-checkout-rule][data-checkout-rule] span {

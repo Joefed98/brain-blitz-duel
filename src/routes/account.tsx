@@ -52,7 +52,7 @@ function AccountPage() {
 
   if (account.kind === "unknown")
     return (
-      <PhoneShell bare>
+      <PhoneShell skin="profile" bare>
         <SkeletonPage label="Loading your account" />
       </PhoneShell>
     );

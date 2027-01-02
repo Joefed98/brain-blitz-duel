@@ -7,7 +7,7 @@ import { Coin } from "@/components/app/CoinCounter";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { lookFromLoadout, withAvatarItems } from "@/components/identity/ProfileCard";
 import { LookPreview } from "@/components/identity/LookPreview";
-import { Button, Chip, EmptyState, Icon, Segmented, Skeleton } from "@/design/components";
+import { Button, Chip, EmptyState, Icon, PageHead, Segmented, Skeleton } from "@/design/components";
 import { gemUnlockLine } from "@/lib/practice/progressRules";
 import { Avatar, AVATARS, CardPiece, GEMS, NamePiece, PlayerCard, type CardLook } from "@/design/identity";
 import { useAccount } from "@/lib/account/accountApi";
@@ -229,20 +229,18 @@ function CustomiseScreen() {
   return (
     <PhoneShell skin="profile" bare>
       <div className="cz-page" data-customise={signedIn ? (identity.live ? "ready" : "not-ready") : "loading"}>
-        <header className="cz-head">
-          <span className="cz-head-title">
-            <Button variant="icon" aria-label="Back" onClick={() => backOrHome(router as never, "/profile")} className="-ml-2.5">
-              <Icon name="back" size={22} />
-            </Button>
-            <h1>Customise</h1>
-          </span>
-          {shopOn && coins !== null ? (
-            <span className="jz-coins" data-coin-counter="customise" aria-label={`${coins.toLocaleString("en-GB")} coins`}>
-              <Coin />
-              <span className="jz-coins-value">{coins.toLocaleString("en-GB")}</span>
-            </span>
-          ) : null}
-        </header>
+        <PageHead
+          title="Customise"
+          onBack={() => backOrHome(router as never, "/profile")}
+          right={
+            shopOn && coins !== null ? (
+              <span className="jz-coins" data-coin-counter="customise" aria-label={`${coins.toLocaleString("en-GB")} coins`}>
+                <Coin />
+                <span className="jz-coins-value">{coins.toLocaleString("en-GB")}</span>
+              </span>
+            ) : undefined
+          }
+        />
 
         {!signedIn ? (
           <Skeleton kind="card" />

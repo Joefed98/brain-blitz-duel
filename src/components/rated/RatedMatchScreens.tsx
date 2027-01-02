@@ -284,7 +284,7 @@ export function MatchResult({
       <div className="rt-actions">
         <Button
           variant="gold"
-          size={58}
+          size={60}
           block
           data-next-match={result.reveal ? undefined : ""}
           data-reveal-open={result.reveal ? "" : undefined}
@@ -444,7 +444,7 @@ export function PlacementReveal({
       <div className="rt-actions">
         <Button
           variant="gold"
-          size={58}
+          size={60}
           block
           data-next-match
           onClick={() => {

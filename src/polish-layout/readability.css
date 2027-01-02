@@ -7,7 +7,7 @@
  * their own type. no-wrap-check proves none of them wraps or is cut off.
  */
 [data-game-stage] :is(p, div, span).font-mono.uppercase:is(.tracking-widest, .tracking-wider):is(.text-xs, .text-\[11px\], .text-\[10px\]):not(button, button *) {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-caption);
 }

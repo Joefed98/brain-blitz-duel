@@ -86,7 +86,7 @@ export function FinishedPingStrip({ pings, looks, lines = 1 }: { pings: readonly
         ))}
       </span>
       {/* Never cut (stage 6 PR 7, Joe 4 Dec 2026): the line shrinks, then (where the strip has room) takes two lines. */}
-      <span className="flex min-w-0 flex-1 items-center gap-1 font-display text-xs font-semibold leading-tight text-foreground">
+      <span className="flex min-w-0 flex-1 items-center gap-1 font-display jz-text-caption font-semibold leading-tight text-foreground">
         <FitName text={pingText(pings)} min={11} twoLines={lines === 2 || inHeader} twoLineMin={11} className="min-w-0" />
         <span className="shrink-0 text-primary">✓</span>
       </span>

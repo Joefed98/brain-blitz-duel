@@ -18,9 +18,9 @@
   flex-shrink: 0;
   margin: 0;
   color: var(--jz-white);
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 28px;
+  font-size: var(--jz-size-heading);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-heading);
   text-align: center;
   text-shadow: 0 1px 2px var(--h2h-edge);
   opacity: 0;
@@ -94,9 +94,9 @@
   /* Clear of a badge standing at 0, whose lower half hangs under the line. */
   margin-top: 30px;
   color: var(--jz-white);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 24px;
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-strong);
+  line-height: var(--jz-line-body);
   text-align: center;
   text-shadow: 0 1px 2px var(--h2h-edge);
 }

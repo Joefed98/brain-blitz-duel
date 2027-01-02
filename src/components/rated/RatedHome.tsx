@@ -362,7 +362,7 @@ export function RatedPicker({
       footer={
         <>
           <CooldownNote line={cooldown} />
-          <Button variant="gold" size={58} block onClick={() => onPick(chosen)} disabled={cooldown !== null} data-picker-play>
+          <Button variant="gold" size={60} block onClick={() => onPick(chosen)} disabled={cooldown !== null} data-picker-play>
             Play {pickLabel(chosen)}
           </Button>
         </>

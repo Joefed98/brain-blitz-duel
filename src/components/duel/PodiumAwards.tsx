@@ -74,7 +74,7 @@ export function PodiumAwards({
                     <span className="shrink-0">
                       <RoomMiniCard slot={award.slot} look={looks.get(award.slot)} name={name} size={art ? 22 : 28} />
                     </span>
-                    <FitName text={name} min={12} className="jz-name block min-w-0 flex-1 text-sm text-foreground" />
+                    <FitName text={name} min={12} className="jz-name block min-w-0 flex-1 jz-text-label text-foreground" />
                   </span>
                 </span>
               </span>

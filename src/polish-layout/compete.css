@@ -101,8 +101,8 @@
   flex-direction: column;
   gap: var(--jz-space-8);
   padding: var(--jz-space-20);
-  background: linear-gradient(160deg, var(--jz-surface) 0%, var(--jz-bg-raised) 100%);
-  box-shadow: inset 0 0 0 1px var(--jz-line);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
 }
 [data-skin] .cp-kicker,
 .cp-kicker {
@@ -127,7 +127,7 @@
 }
 .cp-standing-sub b {
   color: var(--jz-text);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
 }
 .cp-standing-soon {
   margin: 0;

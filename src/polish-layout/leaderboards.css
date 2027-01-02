@@ -8,22 +8,6 @@
   gap: var(--jz-space-16);
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
-.lb-head {
-  display: flex;
-  height: 48px;
-  align-items: center;
-  gap: var(--jz-space-8);
-}
-.lb-title {
-  margin: 0;
-  overflow: hidden;
-  color: var(--jz-text);
-  font-size: var(--jz-size-heading);
-  font-weight: var(--jz-weight-bold);
-  line-height: 24px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .lb-filters {
   display: flex;
   flex-wrap: wrap;
@@ -69,7 +53,8 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
 }
 .lb-rows {
   margin: 0;
@@ -151,7 +136,7 @@ button.lb-row-in {
   flex: 0 0 auto;
   color: var(--jz-text);
   font-size: var(--jz-size-body);
-  font-weight: var(--jz-weight-black);
+  font-weight: var(--jz-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 .lb-board-head {
@@ -284,7 +269,8 @@ button.lb-podium-card {
   gap: var(--jz-space-12);
   padding: var(--jz-space-12) var(--jz-space-16);
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
 }
 .lb-podium-foot {
   display: flex;
@@ -318,7 +304,7 @@ button.lb-podium-card {
 }
 .lb-podium-foot .pod-panel .lb-time {
   font-size: clamp(11px, 6.5cqw, 15px);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 @media (min-width: 700px) {
   .lb-podium {
@@ -487,7 +473,8 @@ button.lb-slim-in {
   padding: var(--jz-space-8) var(--jz-space-4);
   border: 0;
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
   color: inherit;
   font: inherit;
 }
@@ -628,7 +615,8 @@ button.lb-top3-in {
 /* Yesterday's winner: the previous day's 1st on their chip, on a solid panel, for 24 hours after their board froze. */
 .lb-yest {
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
 }
 .lb-yest-in {
   display: flex;
@@ -669,7 +657,7 @@ button.lb-yest-in {
   overflow: hidden;
   color: var(--jz-text);
   font-size: var(--jz-size-body);
-  font-weight: var(--jz-weight-black);
+  font-weight: var(--jz-weight-bold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -698,7 +686,7 @@ button.lb-yest-in {
   left: 0;
   visibility: hidden;
   font-size: var(--jz-size-body);
-  font-weight: var(--jz-weight-black);
+  font-weight: var(--jz-weight-bold);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -732,8 +720,9 @@ button.lb-yest-in {
   gap: 6px;
   padding: 9px 12px 9px 13px;
   border-left: 3px solid var(--lb-cat);
-  border-radius: 2px var(--jz-radius-md) var(--jz-radius-md) 2px;
-  background: var(--jz-surface);
+  border-radius: var(--jz-radius-xs) var(--jz-radius-md) var(--jz-radius-md) var(--jz-radius-xs);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
 }
 .lb-category-title {
   display: flex;
@@ -744,14 +733,14 @@ button.lb-yest-in {
   margin: 0;
   color: color-mix(in srgb, var(--lb-cat) var(--lb-cat-ink), var(--jz-text));
   font-size: var(--jz-size-body);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   line-height: 22px;
 }
 .lb-catlead-dot {
   width: 10px;
   height: 10px;
   flex: none;
-  border-radius: 3px;
+  border-radius: var(--jz-radius-xs);
   background: var(--lb-cat);
 }
 .lb-catlead-card {
@@ -782,7 +771,7 @@ button.lb-catlead-card {
   left: 54px;
   color: var(--jz-gold-ink);
   font-size: var(--jz-size-caption);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   line-height: 16px;
   white-space: nowrap;
 }
@@ -822,9 +811,10 @@ button.lb-catlead-card {
   gap: var(--jz-space-8);
   margin-top: var(--jz-space-16);
   padding: var(--jz-space-12);
-  border: 1px solid var(--jz-line);
+  border: 1px solid var(--jz-lit-line);
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: inset 0 1px 0 var(--jz-lit-edge);
 }
 .hl-head {
   display: flex;
@@ -889,6 +879,7 @@ button.lb-catlead-card {
 .lb-board:has([data-banded]),
 .lb-rows:has(> [data-banded]) {
   background: none;
+  box-shadow: none;
 }
 .lb-rows:has(> [data-banded]) {
   display: flex;

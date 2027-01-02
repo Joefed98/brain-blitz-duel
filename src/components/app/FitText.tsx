@@ -9,8 +9,12 @@ type Line = {
 
 // A pass can mount hundreds of lines in one commit. Reset them together, then
 // read a whole round of widths before writing the next sizes. This preserves
-// one-pixel steps without forcing layout once per step *per line*.
+// small steps without forcing layout once per step *per line*.
 const pending = new Map<HTMLElement, Line>();
+// App chrome steps down the type scale (one style, 2 Jan 2027), so two lines that shrink land on the same few sizes;
+// a game's own text keeps its pixel steps.
+const SCALE = [32, 24, 20, 17, 15, 13, 12, 11, 10];
+const inChrome = (el: HTMLElement) => el.closest("[data-skin], [data-skin-off]")?.hasAttribute("data-skin") ?? false;
 function fitLines() {
   const lines = Array.from(pending.values()).filter(({ el }) => el.isConnected);
   pending.clear();
@@ -22,17 +26,20 @@ function fitLines() {
   }
   const measured = lines.map(({ el, floor }) => {
     const natural = parseFloat(getComputedStyle(el).fontSize) || 16;
-    return { el, floor, natural, size: natural };
+    return { el, floor, natural, size: natural, chrome: false };
   });
   const over = ({ el }: Line | (typeof measured)[number]) => el.scrollWidth > el.clientWidth + 0.5;
   let shrinking = measured.filter(over);
-  for (const { el } of shrinking) el.dataset["fitTight"] = "";
+  for (const line of shrinking) {
+    line.el.dataset["fitTight"] = "";
+    line.chrome = inChrome(line.el);
+  }
   while (shrinking.length) {
     shrinking = shrinking.filter(over);
     for (const line of shrinking) {
       if (line.size <= line.floor) line.el.dataset["fitWrap"] = "";
       else {
-        line.size = Math.max(line.floor, line.size - 1);
+        line.size = Math.max(line.floor, (line.chrome ? SCALE.find((step) => step < line.size) : undefined) ?? line.size - 1);
         line.el.style.fontSize = line.size + "px";
       }
     }
@@ -48,8 +55,8 @@ function fitLines() {
 
 /**
  * Text that is never cut with "…" (Joe's rule, 4 Dec 2026: a name, word or title shrinks to fit, to 10 px at the least,
- * then takes two lines). It draws at its own size; when that is wider than its box it steps down a pixel at a time to
- * `min`, and if it still doesn't fit it wraps onto a second line at `min` (`data-fit-wrap`, a little tighter: the
+ * then takes two lines). It draws at its own size; when that is wider than its box it steps down the type scale (a
+ * pixel at a time inside a game) to `min`, and if it still doesn't fit it wraps onto a second line at `min` (`data-fit-wrap`, a little tighter: the
  * `.jz-fit` rules in src/design/utilities.css). Measured before paint, again when its text changes and when the box
  * changes width; an unchanged re-render (a clock tick) touches nothing.
  */

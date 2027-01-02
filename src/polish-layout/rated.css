@@ -402,9 +402,10 @@
   align-items: center;
   gap: var(--jz-space-12);
   padding: var(--jz-space-12) var(--jz-space-16);
-  border: 1.5px solid var(--jz-surface-2);
+  border: 1.5px solid var(--jz-lit-line);
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: inset 0 1px 0 var(--jz-lit-edge);
   color: var(--jz-text);
   font: inherit;
   text-align: left;
@@ -1015,7 +1016,8 @@
   margin: 0;
   padding: var(--jz-space-12) var(--jz-space-16);
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
   color: var(--jz-text-2);
   font-size: var(--jz-size-label);
   line-height: var(--jz-line-label);
@@ -1092,13 +1094,13 @@
   align-items: center;
   gap: var(--jz-space-8);
   color: var(--jz-gold-ink);
-  font: var(--jz-weight-bold) 15px/20px var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-label)/var(--jz-line-label) var(--jz-font);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .rt-ladder-rating {
   color: var(--jz-text);
-  font: var(--jz-weight-black) 56px/1.05 var(--jz-font);
+  font: var(--jz-weight-black) var(--jz-size-moment)/1.05 var(--jz-font);
   font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
@@ -1108,7 +1110,7 @@
 }
 .rt-ladder-week {
   margin: 0;
-  font: var(--jz-weight-bold) 15px/20px var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-label)/var(--jz-line-label) var(--jz-font);
 }
 .rt-ladder-up {
   color: var(--jz-win);
