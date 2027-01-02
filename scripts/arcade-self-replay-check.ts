@@ -2032,6 +2032,10 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `matchup/v17/${lv}`, game: matchupGameFor(MATCHUP_REV_LEVELS, lv), checkpoint: matchupCheckpoint, mode: "events" as const, rate: 60, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_LEVELS, lv), seedFor: (n: number) => MATCHUP_DEAL_V17[lv][n % MATCHUP_DEAL_V17[lv].length]! })),
   // Pinball pinRev 14.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/build-${lv}`, game: pinball14For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 14, lv) })),
+  // Cue Ball poolRev 10.
+  { key: "pool/v10", game: poolGameFor(10), seedFor: (n: number) => poolBankV8SeedFor(n), checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 10) },
+  // Crazy Golf golfRev 8.
+  { key: "minigolf/v8", game: minigolfGameFor(...mgV8(0)), gameFor: (seed: number) => minigolfGameFor(...mgV8(seed)), seedFor: (n: number) => n, checkpoint: minigolfCheckpoint, mode: "events", rate: 40, encode: encodeMinigolfRun, replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV8(seed)) },
 ];
 
 /** The par Downhill's race deals beside a seed. */
@@ -2087,6 +2091,10 @@ function mgV6(seed: number): [number[], number, { holes: number[]; level: (typeo
 function mgV7(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
   const [pars, , course] = mgV6(seed);
   return [pars, 7, course];
+}
+function mgV8(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {
+  const [pars, , course] = mgV6(seed);
+  return [pars, 8, course];
 }
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

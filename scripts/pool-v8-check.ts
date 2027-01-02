@@ -17,7 +17,7 @@
 import { readFileSync } from "node:fs";
 import {
   poolBallRUnits, poolFoulPts, poolGameFor, poolLayout, poolNeedFor, poolNextPot, poolPreviewFor, poolSetFor, poolStdParts, poolStdSpecFor,
-  POOL_AIM, POOL_BLACK, POOL_CUE, POOL_REV, POOL_ROLL, POOL_V8_TRIAL, type PoolBall, type PoolState,
+  POOL_AIM, POOL_BLACK, POOL_CUE, POOL_REV, POOL_ROLL, POOL_V8_TRIAL, POOL_V10_FOUL, type PoolBall, type PoolState,
 } from "../src/lib/arcade/pool";
 import { POOL_BANK_V8 } from "../src/lib/duel/poolBankV8.server";
 import { POOL_BANK_V7 } from "../src/lib/duel/poolBankV7.server";
@@ -83,7 +83,7 @@ let cushionSetups = 0;
   const was = setDealPin("poolPreAgreed", true);
   const p = generatePuzzle("pool", {}) as { seed: number; poolRev?: number };
   setDealPin("poolPreAgreed", was);
-  ok(p.poolRev === 7 && POOL_BANK_V7.includes(p.seed) && POOL_REV === 9, "pinned, rooms deal poolRev 7 from its own bank");
+  ok(p.poolRev === 7 && POOL_BANK_V7.includes(p.seed) && POOL_REV === 10, "pinned, rooms deal poolRev 7 from its own bank");
   const spread = POOL_V8_LEVELS.map((level) => {
     let least = Infinity, low = 0;
     for (const seed of POOL_BANK_V8[level]) {
@@ -107,7 +107,7 @@ let cushionSetups = 0;
   ok([1, 4, 5, 7].map((n) => pts(at("normal", { positions: n })).position).join() === "6,24,30,30", "position: 6 a pot, up to 30");
   ok(POOL_V8_LEVELS.map((l) => poolFoulPts({ level: lvOf(l) ?? undefined, rev: 8 } as never)).join("/") === "5/10/10/15" && POOL_V8_LEVELS.map((l) => poolNeedFor(8, l)).join("/") === "5/7/7/7", "fouls 5 / 10 / 10 / 15; five needed at Easy, seven elsewhere");
   ok(POOL_V8_LEVELS.map((l) => poolPreviewFor(8, l)).join("/") === "long/normal/short/ghost", "the aim line shortens by level");
-  ok((["easy", "hard", "expert"] as const).every((l) => { const g = gameLevelSettings<{ foul: number; preview: string }>("pool", l); return g?.foul === POOL_V8_TRIAL[l].foul && g.preview === POOL_V8_TRIAL[l].preview; }), "gameLevels.ts mirrors the trial values");
+  ok((["easy", "hard", "expert"] as const).every((l) => { const g = gameLevelSettings<{ foul: number; preview: string }>("pool", l); return g?.foul === POOL_V10_FOUL[l] && g.preview === POOL_V8_TRIAL[l].preview; }), "gameLevels.ts mirrors the trial values");
   const g = poolGameFor(8, 0);
   ok(g.score(at("normal", { spotsDown: 3, streak: 3, streakBest: 3, follows: 2, finishAt: 100 })) === 60, "nothing for pots in a row or speed");
   ok(poolStdSpecFor(8).parts.reduce((a, p) => a + p.max, 0) === 200, "the parts sum to 200");

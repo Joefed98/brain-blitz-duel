@@ -1075,13 +1075,12 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Cue Ball (the Sports overhaul's stage 3, 15 Nov 2026; docs/arcade-standard/pool.md "Levels"): the same layouts and
   // physics at every level (poolRev 4's proved bank proves 200 at each); a level changes what the aim preview shows and a
   // foul's cost; Easy also opens the black with 2 of the player's 7 still up (blackAt, POOL_LEVEL_BLACK_AT; Joe, 16 Nov
-  // 2026). The sim reads POOL_LEVEL_FOUL and POOL_LEVEL_BLACK_AT (src/lib/arcade/pool.ts), mirrored here;
-  // pool-levels-check proves they agree.
+  // 2026). The sim reads POOL_V10_FOUL since poolRev 10 (src/lib/arcade/pool.ts), mirrored here.
   pool: {
     levels: {
       easy: { settings: { preview: "long", foul: 5, blackAt: 2 } },
-      hard: { settings: { preview: "short", foul: 10 } },
-      expert: { settings: { preview: "ghost", foul: 15 } },
+      hard: { settings: { preview: "short", foul: 8 } },
+      expert: { settings: { preview: "ghost", foul: 10 } },
     },
   },
   // Apex (stage 3, 16 Nov 2026; docs/arcade-standard/racing.md "Levels"): racingRev 4's settings per level, stamped on

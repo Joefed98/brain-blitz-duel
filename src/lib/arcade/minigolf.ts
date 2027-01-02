@@ -218,6 +218,16 @@ export const MG_V6_TRIAL: Readonly<Record<MgLevel, MgV6Trial>> = {
  * there the ball runs exactly as golfRev 6's struck on that tick. The input log is unchanged. golfRev 1 to 6 replay as before.
  */
 export const MINIGOLF_REV_CLUB = 7;
+/**
+ * golfRev 8 (2 Jan 2027, docs/arcade-standard/minigolf.md "golfRev 8"): golfRev 7's holes, pars, club and physics exactly. Only the points
+ * move: holing out pays less, par pays more, and each stroke over par costs more the harder the level.
+ */
+export const MINIGOLF_REV_BUILD = 8;
+/** golfRev 8's points (Trial): a hole holed, its par, and the most an unfinished hole can pay. */
+export const MG_V8_HOLE_PTS = 16;
+export const MG_V8_TARGET_PTS = 24;
+export const MG_V8_CLOSE_PTS = 12;
+export const MG_V8_STEP: Readonly<Record<"easy" | "normal" | "hard" | "expert", number>> = { easy: 6, normal: 8, hard: 10, expert: 18 };
 /** Ticks from letting go to the club meeting the ball (0.1 s; TRIAL). */
 export const MG7_STRIKE_TICKS = 6;
 /** The target's points, what each stroke over it costs, and closeness kept in thousandths until the score's one rounding. */
@@ -1878,7 +1888,7 @@ function stepState(prev: MinigolfState, input: ArcadeInputEvent | null): Minigol
 
 /** Each part of a final (or any) state, the core first. */
 export function minigolfStdParts(s: MinigolfState): StdPart[] | null {
-  if (s.rev === MINIGOLF_REV_AGREED || s.rev === MINIGOLF_REV_CLUB) return minigolfStdPartsV6(s);
+  if (s.rev === MINIGOLF_REV_AGREED || s.rev === MINIGOLF_REV_CLUB || s.rev === MINIGOLF_REV_BUILD) return minigolfStdPartsV6(s);
   if (s.rev === MINIGOLF_REV_SIG) return minigolfStdPartsV5(s);
   if (s.rev !== MINIGOLF_REV_CLASSIC && s.rev !== MINIGOLF_REV && s.rev !== MINIGOLF_REV_COURSE) return null;
   let core = 0;
@@ -1956,8 +1966,8 @@ export function minigolfGameFor(
   const v3 = rev >= MINIGOLF_REV_COURSE && (course.holes?.length ?? 0) === MINIGOLF_HOLES;
   // golfRev 5 (the signed redesign): its own holes (pads, cuts) and parts. golfRev 6 (the agreed gameplay decisions): its
   // own level build and parts; golfRev 7 (the club): golfRev 6 struck
-  // MG7_STRIKE_TICKS after the stroke is let go; a stamp past 7 plays as golfRev 7.
-  const r = v3 && rev >= MINIGOLF_REV_CLUB ? MINIGOLF_REV_CLUB : v3 && rev >= MINIGOLF_REV_AGREED ? MINIGOLF_REV_AGREED : v3 && rev >= MINIGOLF_REV_SIG ? MINIGOLF_REV_SIG : v3 ? MINIGOLF_REV_COURSE : rev >= MINIGOLF_REV ? MINIGOLF_REV : MINIGOLF_REV_CLASSIC;
+  // MG7_STRIKE_TICKS after the stroke is let go; golfRev 8 is golfRev 7 on its own points; a stamp past 8 plays as golfRev 8.
+  const r = v3 && rev >= MINIGOLF_REV_BUILD ? MINIGOLF_REV_BUILD : v3 && rev >= MINIGOLF_REV_CLUB ? MINIGOLF_REV_CLUB : v3 && rev >= MINIGOLF_REV_AGREED ? MINIGOLF_REV_AGREED : v3 && rev >= MINIGOLF_REV_SIG ? MINIGOLF_REV_SIG : v3 ? MINIGOLF_REV_COURSE : rev >= MINIGOLF_REV ? MINIGOLF_REV : MINIGOLF_REV_CLASSIC;
   // golfRev 4 (D6): golfRev 3's world and play exactly, the state marked to score on the level's D6 figures.
   const d6 = v3 && rev === MINIGOLF_REV_D6;
   return {
@@ -2089,13 +2099,25 @@ export const MINIGOLF_STD_SPEC_V6: StdSpec = {
 /** golfRev 7: the same two parts and maximums. */
 export const MINIGOLF_STD_SPEC_V7: StdSpec = { ...MINIGOLF_STD_SPEC_V6, rev: MINIGOLF_REV_CLUB };
 
+/** golfRev 8: the same two parts, par now the larger. */
+export const MINIGOLF_STD_SPEC_V8: StdSpec = {
+  field: "golfRev",
+  rev: MINIGOLF_REV_BUILD,
+  parts: [
+    { key: "core", label: "Holes", max: MG_V8_HOLE_PTS * MINIGOLF_HOLES, of: MINIGOLF_HOLES, item: "hole", how: `${MG_V8_HOLE_PTS} for each hole holed; an unfinished hole up to ${MG_V8_CLOSE_PTS} by how close you get` },
+    { key: "par", label: "Par", max: MG_V8_TARGET_PTS * MINIGOLF_HOLES, of: MINIGOLF_HOLES, item: "hole", how: `${MG_V8_TARGET_PTS} for each hole in par or better; each stroke over costs ${MG_V8_STEP.easy} on Easy, ${MG_V8_STEP.normal} on Normal, ${MG_V8_STEP.hard} on Hard and ${MG_V8_STEP.expert} on Expert` },
+  ],
+};
+
 /** The target's points for a hole holed in `strokes` against `par`. */
 export function mgTargetPoints(strokes: number, par: number): number {
   return Math.max(0, MG_TARGET_PTS - MG_TARGET_STEP * Math.max(0, strokes - par));
 }
 
-/** golfRev 6's parts: Holes 120 and Par 80, each a count from the replayed state; closeness is rounded once, here. */
+/** golfRev 6's and 7's parts: Holes 120 and Par 80 (golfRev 8: 80 and 120), each a count from the replayed state; closeness is rounded once, here. */
 function minigolfStdPartsV6(s: MinigolfState): StdPart[] {
+  const build = s.rev >= MINIGOLF_REV_BUILD;
+  const spec = build ? MINIGOLF_STD_SPEC_V8 : MINIGOLF_STD_SPEC_V6;
   let holedN = 0;
   let fine = 0;
   let par = 0;
@@ -2106,12 +2128,13 @@ function minigolfStdPartsV6(s: MinigolfState): StdPart[] {
       continue;
     }
     holedN++;
-    par += mgTargetPoints(s.taken[i]!, s.pars[i]!);
+    par += build ? Math.max(0, MG_V8_TARGET_PTS - MG_V8_STEP[s.level ?? "normal"] * Math.max(0, s.taken[i]! - s.pars[i]!)) : mgTargetPoints(s.taken[i]!, s.pars[i]!);
     if (s.taken[i]! <= s.pars[i]!) pars++;
   }
-  const core = MG_HOLE_PTS * holedN + idiv(fine + MG_CLOSE_FINE / 2, MG_CLOSE_FINE);
+  if (build) fine = idiv(fine * MG_V8_CLOSE_PTS, MG_CLOSE_PTS);
+  const core = (build ? MG_V8_HOLE_PTS : MG_HOLE_PTS) * holedN + idiv(fine + MG_CLOSE_FINE / 2, MG_CLOSE_FINE);
   return [
-    stdPart(MINIGOLF_STD_SPEC_V6, "core", core, `${holedN} of ${MINIGOLF_HOLES} holed`),
-    stdPart(MINIGOLF_STD_SPEC_V6, "par", par, `${pars} at par or better`),
+    stdPart(spec, "core", core, `${holedN} of ${MINIGOLF_HOLES} holed`),
+    stdPart(spec, "par", par, `${pars} at par or better`),
   ];
 }
