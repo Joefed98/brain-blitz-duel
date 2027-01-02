@@ -467,8 +467,8 @@ button.cz-gem {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--jz-face-1);
-  box-shadow: inset 0 0 0 1px var(--jz-face-line);
+  background: color-mix(in srgb, var(--jz-text) 18%, transparent);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
   color: var(--jz-text);
   font-weight: var(--jz-weight-bold);
 }

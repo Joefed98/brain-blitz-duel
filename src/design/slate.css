@@ -35,7 +35,7 @@
 }
 
 /* ------------------------------------------------------------------ lit boxes */
-:where(.jz-lit, [data-skin] .jz-panel:not([data-tone="cyan"]), [data-skin] .jz-stat):where(:not([data-skin-off] *)) {
+:where(.jz-lit, [data-skin] :is(.jz-panel, .jz-card):not([data-tone="cyan"]), [data-skin] .jz-stat):where(:not([data-skin-off] *)) {
   background: var(--jz-card-face);
   box-shadow: var(--jz-card-shadow-lit);
 }
