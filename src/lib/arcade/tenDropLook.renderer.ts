@@ -142,7 +142,7 @@ function tile(label: string, face: Face, w: number, h: number, ledge: number, r:
   const fh = h - ledge;
   c.save();
   c.shadowColor = "rgba(44,10,2,0.9)";
-  c.shadowBlur = 7 * ratio;
+  c.shadowBlur = 0;
   c.shadowOffsetY = 5 * ratio;
   const side = c.createLinearGradient(0, 0, w, 0);
   side.addColorStop(0, look.ledge[0]);

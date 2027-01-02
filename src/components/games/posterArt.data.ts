@@ -110,7 +110,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   swing: "0b21573fd5",
   symscan: "ae00eeca3d",
   target: "aab14ec0de",
-  tendrop: "7865d0bf2d",
+  tendrop: "0030d71f6d",
   tents: "37705d43eb",
   tightfit: "1689765b32",
   tilegrid: "2d0fc66e3f",
