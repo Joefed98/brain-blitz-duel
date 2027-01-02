@@ -11,7 +11,7 @@ import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
-import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setLoopLevel, setRoundBed, stopCueLoop, stopSlotLoop } from "@/lib/sound";
+import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playGameCue, playSlotOr, setCueLoopRate, setLoopLevel, setRoundBed, stopCueLoop, stopSlotLoop } from "@/lib/sound";
 import { beatDrop, beatHit, beatMiss, beatPulse, catchBoom, surgeClimb, surgeHush } from "@/lib/fx/chargebankBeat";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
 import { haptic, type HapticPattern } from "@/lib/haptics";
@@ -4163,51 +4163,48 @@ export function circuitLiveSounds() {
   };
 }
 
-/** Common Ground live (src/lib/live/games/common/, and the room's): a card taken, a wrong tap, one just missed, a new ground. */
+/** Common Ground live (src/lib/live/games/common/, and the room's): a card taken, a wrong tap, one just missed, a new ground. The puzzle's own cues, played as the puzzles play theirs. */
 export function commonLiveSounds() {
-  quiet = new Set();
   return {
-    take: (mine: boolean, gold: boolean) => sfx("commonground.pair", "arc_retro_pickup", mine ? 0.85 : 0.3, (mine ? 1 : 0.8) * (gold ? 1.2 : 1)),
+    take: (mine: boolean, gold: boolean) => playGameCue("commonground.pair", mine ? (gold ? 1 : 0.85) : 0.3),
     wrong() {
-      sfx("commonground.wrong", "arc_retro_hit", 0.8);
+      playGameCue("commonground.wrong", 0.8);
       feel("error");
     },
-    late: () => sfx("commonground.wrong", "arc_retro_hit", 0.3, 0.8),
-    ground: () => sfx("commonground.pair", "arc_retro_blip", 0.2, 0.7),
+    late: () => playGameCue("commonground.wrong", 0.3),
+    ground: () => playGameCue("commonground.pair", 0.2),
   };
 }
 
 /** Trio live (src/lib/live/games/trio/, and the room's): a tile picked, a trio claimed, a wrong claim, one just missed, new tiles. */
 export function trioLiveSounds() {
-  quiet = new Set();
   return {
-    pick: () => sfx("trio.pick", "arc_retro_blip", 0.6),
-    take: (mine: boolean, full: boolean) => sfx("trio.found", "arc_retro_pickup", mine ? 0.9 : 0.3, (mine ? 1 : 0.8) * (full ? 1.15 : 1)),
+    pick: () => playGameCue("trio.pick", 0.6),
+    take: (mine: boolean, full: boolean) => playGameCue("trio.found", mine ? (full ? 1 : 0.85) : 0.3),
     wrong() {
-      sfx("trio.wrong", "arc_retro_hit", 0.8);
+      playGameCue("trio.wrong", 0.8);
       feel("error");
     },
-    late: () => sfx("trio.wrong", "arc_retro_hit", 0.3, 0.8),
-    laid: () => sfx("trio.pick", "arc_retro_blip", 0.25, 0.7),
+    late: () => playGameCue("trio.wrong", 0.3),
+    laid: () => playGameCue("trio.pick", 0.25),
   };
 }
 
 /** Word Thief live (src/lib/live/games/thief/): a letter, a word made, one stolen (either way), one refused or just missed. */
 export function thiefLiveSounds() {
-  quiet = new Set();
   return {
-    letter: () => sfx("wordthief.letter", "arc_retro_blip", 0.4),
-    bank: (mine: boolean) => sfx("wordthief.bank", "arc_retro_pickup", mine ? 0.85 : 0.3, mine ? 1 : 0.8),
+    letter: () => playGameCue("wordthief.letter", 0.4),
+    bank: (mine: boolean) => playGameCue("wordthief.bank", mine ? 0.85 : 0.3),
     /** A word grown or stolen: theirs taken is this player's best moment; their own gone is felt. */
     steal(mine: boolean, stolen: boolean) {
-      sfx("wordthief.grow", "arc_retro_coin", mine || stolen ? 0.9 : 0.35, mine ? 1 : 0.75);
+      playGameCue("wordthief.grow", mine || stolen ? 0.9 : 0.35);
       if (stolen && !mine) feel("impact");
     },
     refused() {
-      sfx("wordthief.refused", "arc_retro_hit", 0.8);
+      playGameCue("wordthief.refused", 0.8);
       feel("error");
     },
-    late: () => sfx("wordthief.refused", "arc_retro_hit", 0.3, 0.8),
+    late: () => playGameCue("wordthief.refused", 0.3),
   };
 }
 

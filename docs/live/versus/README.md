@@ -13,7 +13,9 @@ play it: everybody in one game at the same moment, run by the live server.
 | Common Ground | 3 to 16 | [room.md](room.md), [common-room.md](common-room.md) | `commonparty@1` | `LIVE_COMMON_ROOM_ENABLED` |
 | Trio | 3 to 16 | [room.md](room.md), [trio-room.md](trio-room.md) | `trioparty@1` | `LIVE_TRIO_ROOM_ENABLED` |
 
-Word Thief stays at two: [thief-many.md](thief-many.md) says why, with the figures. The pictures are in [sheets/](sheets/).
+Word Thief stays at two: [thief-many.md](thief-many.md) says why, with the figures. The pictures are in [sheets/](sheets/):
+the real screens, taken by the screen checks at 390 x 844 and 375 x 667, and the TV. (The red note on some intros belongs to the test
+page, whose other players aren't real.)
 
 ## When a round is live
 
