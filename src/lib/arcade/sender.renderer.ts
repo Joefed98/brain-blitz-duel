@@ -328,7 +328,7 @@ export function drawSenderWorld(ctx: CanvasRenderingContext2D, s: SenderAnyState
   additive(c, true);
   for (const m of s.missiles) {
     tail(c, missileTail(m, s), m.heavy ? 13 : 9, hue(m.colour), 1.5, low);
-    glow(c, m.x / U, m.y / U, m.yours ? 30 : 22, hue(m.colour), 0.8);
+    if (!low) glow(c, m.x / U, m.y / U, m.yours ? 30 : 22, hue(m.colour), 0.8);
     // Swung far enough to be yours: it is hot, and it will hit ships.
     if (m.yours) glow(c, m.x / U, m.y / U, 20, [255, 240, 200], 0.85);
   }

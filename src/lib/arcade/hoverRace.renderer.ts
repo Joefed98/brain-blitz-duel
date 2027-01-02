@@ -125,7 +125,10 @@ export function space(ctx: Ctx, W: number, H: number, flown: number, u: number):
   const slow = arcadeReducedEffects();
   const sky = sheet(`hover-sky:${Math.round(W)}x${Math.round(H)}:${slow}`, W, H, Math.min(1, ratio), (c, w, h) => {
     paintSpace(c, w, h);
-    if (slow) dots(c, w, h, far);
+    if (slow) {
+      dots(c, w, h, far);
+      dots(c, w, h, near);
+    }
   });
   // Stretched to the canvas's own px once and kept, not every frame (the frame rate pass, 24 Dec 2026): a plain copy.
   const big = sky && ratio > 1 && Math.abs(W * ratio - Math.round(W * ratio)) < 1e-6 && Math.abs(H * ratio - Math.round(H * ratio)) < 1e-6
@@ -136,7 +139,7 @@ export function space(ctx: Ctx, W: number, H: number, flown: number, u: number):
     ctx.fillStyle = "#050618";
     ctx.fillRect(0, 0, W, H);
   }
-  for (const depth of slow ? [near] : [far, near]) {
+  if (!slow) for (const depth of [far, near]) {
     const rate = depth[3];
     const stars = sheet(`hover-stars:${depth[0]}:${Math.round(tile)}x${Math.round(H)}`, tile, H, ratio, (c, w, h) => dots(c, w, h, depth));
     if (!stars) continue;

@@ -32,6 +32,13 @@ if (pace) {
   plan.picks = ["number"];
   plan.hero.plays = ["fast"];
   plan.second.plays = ["fast"];
+  if (process.argv.includes("--lanes")) {
+    // Race lanes need three seats. The local bot hosts while the two browsers
+    // join by link and observe the same room on the two requested viewports.
+    plan.size = 3;
+    plan.heroHosts = false;
+    plan.bots = [{ name: "Sam", plays: "fast" }];
+  }
 }
 const stage = JSON.parse(readFileSync(arg("stage")!, "utf8")) as { origin: string; restUrl: string; socketDir: string };
 const OUT = arg("out")!;
@@ -180,6 +187,7 @@ async function follow(context: BrowserContext, who: string, path: string, shots:
   if (pace) {
     shots = false;
     if (who === "hero" || who === "second") {
+      await page.addInitScript(() => Object.assign(window, { __rpPace: true }));
       const cdp = await context.newCDPSession(page);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 2 });
       await cdp.send("Network.enable");

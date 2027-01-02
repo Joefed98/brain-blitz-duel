@@ -9,6 +9,7 @@ import { cutSince } from "./demoFeed";
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
+import { framesBehind } from "./slowFrames";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { BURST_PLAYER_H, BURST_SHORT_LEN, burstCeilingOf, burstRadius, type BurstBall, type BurstState } from "./burst";
 import { FUSION_WAVES } from "./burstFusion";
@@ -116,11 +117,12 @@ function floorLine(c: Ctx, floor: number): void {
 /** One atom at its own radius: `squash` is the camera's, 1 where it is round. */
 function atom(c: Ctx, x: number, y: number, r: number, squash: number, size: number, turn: number, light = 1): void {
   const ink = ATOMS[size]!;
-  halo(c, x, y, r * 2.05, ink.light, 0.78 * light);
+  const lean = arcadeReducedEffects();
+  if (!lean) halo(c, x, y, r * 2.05, ink.light, 0.78 * light);
   c.save();
   c.translate(x, y);
   c.scale(1, squash);
-  if (typeof c.createRadialGradient === "function") {
+  if (!lean && typeof c.createRadialGradient === "function") {
     const g = c.createRadialGradient(-r * 0.32, -r * 0.34, r * 0.05, -r * 0.05, -r * 0.05, r * 1.04);
     g.addColorStop(0, "#FFFFFF");
     g.addColorStop(0.1, "#F4F0FF");
@@ -134,7 +136,7 @@ function atom(c: Ctx, x: number, y: number, r: number, squash: number, size: num
   c.fill();
   c.lineWidth = r > 20 ? 1.8 : r > 10 ? 1.3 : 1;
   c.strokeStyle = `rgba(240,244,255,${r > 10 ? 0.7 : 0.5})`;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (lean ? 1 : 2); i++) {
     const tilt = turn * 0.35 + 0.8 + (i * Math.PI) / 2;
     c.beginPath();
     c.ellipse(0, 0, r * 0.93, r * 0.5, tilt, 0, TAU);
@@ -814,7 +816,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
   noteHud({ label: "Wave", value: `${s.wave} of ${FUSION_WAVES}`, main: true });
   ctx.save();
   ctx.scale(u, u);
-  pixelStage(ctx, "burst", W, h, 0.36 + (end ? 0.3 * from(end.ms, 100, 600) : 0), (pass) => {
+  pixelStage(ctx, "burst", W, h, framesBehind(ctx) ? 0 : 0.36 + (end ? 0.3 * from(end.ms, 100, 600) : 0), (pass) => {
     const { c, grid } = pass;
     chamber(pass, h, floor);
     // The deck throws the cannon's light back.
@@ -849,10 +851,11 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
       const sy = y(m.strike.y);
       const k = still ? 0.4 : hitAge;
       if (hitAge < 0.45) beam(c, m.beamX, sy, floor, 1 - (hitAge / 0.45) ** 2);
-      halo(c, m.beamX, sy, 78, "#28C8E8", 0.8 * (1 - hitAge));
+      halo(c, m.beamX, sy, 58 + 23 * k, "#28C8E8", 0.94 * (1 - hitAge));
       c.strokeStyle = inkAt("#7CF4FF", 1 - hitAge ** 2);
-      c.lineWidth = 2.6;
-      oval(c, m.beamX, sy, 16 + 26 * ease(k * 1.4), 16 + 26 * ease(k * 1.4));
+      c.lineWidth = 3.1 - 1.7 * k;
+      const radius = 16 + 26 * ease(k * 1.4);
+      oval(c, m.beamX, sy, radius, radius);
       strikeStar(c, m.beamX, sy, 27 * (1 - hitAge * 0.5), 1 - hitAge ** 2);
     }
     // Two atoms fused: both light, and a ring opens.
@@ -860,7 +863,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     if (fuse < 1 && !(end && end.ms > 500)) {
       const [fx, fy] = [s.fu!.fuseX / FP, y(s.fu!.fuseY / FP)];
       const k = still ? 0.4 : fuse;
-      halo(c, fx, fy, 60 + 40 * k, GOLD, 0.8 * (1 - fuse));
+      halo(c, fx, fy, 49 + 51 * k, GOLD, 0.92 * (1 - fuse));
       for (const [grow, ink] of [[1, "#FFF2B0"], [0.6, "#6CF8FA"]] as const) {
         c.strokeStyle = inkAt(ink, 1 - fuse);
         c.lineWidth = 3;
@@ -902,7 +905,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     const lost = m.lost ? (s.tick - m.lost.tick) / 38 : 1;
     if (m.lost && lost < 1 && !end) {
       const k = still ? 0.4 : lost;
-      halo(c, m.lost.x, floor - 18, 90, "#FF9A3C", 0.8 * (1 - lost));
+      halo(c, m.lost.x, floor - 18, 78, "#FFAC4A", 0.88 * (1 - lost));
       fireball(c, m.lost.x, floor - 18, 34 * ease(k * 3), 1 - lost, k);
       c.strokeStyle = inkAt("#FFE08A", 0.8 * (1 - lost));
       c.lineWidth = 2.4;

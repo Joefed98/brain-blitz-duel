@@ -293,8 +293,8 @@ function shadowTex(): CanvasTexture {
   return canvasTex(64, 64, (g) => {
     const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, "rgba(0,0,0,.85)");
-    r.addColorStop(0.35, "rgba(0,0,0,.55)");
-    r.addColorStop(0.7, "rgba(0,0,0,.15)");
+    r.addColorStop(0.34, "rgba(0,0,0,.72)");
+    r.addColorStop(0.68, "rgba(0,0,0,.12)");
     r.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = r;
     g.fillRect(0, 0, 64, 64);
@@ -735,6 +735,8 @@ interface BallMesh {
 class PoolView implements ThreeView<PoolState> {
   private readonly owned: { dispose(): void }[] = [];
   private readonly balls = new Map<number, BallMesh>();
+  private readonly rollAxis = new Vector3();
+  private readonly rollStep = new Quaternion();
   private readonly ballTex = new Map<number, Texture>();
   private readonly ballGeo: SphereGeometry;
   private readonly shadowT: Texture;
@@ -984,7 +986,8 @@ class PoolView implements ThreeView<PoolState> {
       if (age >= 0 && age < DROP_TICKS) {
         let best = POOL_POCKETS[0]!;
         for (const q of POOL_POCKETS) if (Math.hypot(q.x - b.x, q.y - b.y) < Math.hypot(best.x - b.x, best.y - b.y)) best = q;
-        const a = clamp01(age / (DROP_TICKS / 1.8));
+        const slide = clamp01(age / (DROP_TICKS / 1.8));
+        const a = slide * (2 - slide);
         x += (px(best.x) - x) * a;
         y += (px(best.y) - y) * a;
         // Accelerate down the throat once the centre clears the shelf.
@@ -1009,11 +1012,14 @@ class PoolView implements ThreeView<PoolState> {
       const dz = (y - bm.last.y) * M;
       const d = Math.hypot(dx, dz);
       if (d > 1e-6 && d < 0.3) {
-        const axis = new Vector3(dz, 0, -dx).normalize();
-        bm.mesh.quaternion.premultiply(new Quaternion().setFromAxisAngle(axis, d / this.rd));
+        const axis = this.rollAxis.set(dz / d, 0, -dx / d);
+        bm.mesh.quaternion.premultiply(this.rollStep.setFromAxisAngle(axis, d / this.rd));
       }
     }
-    bm.last = { x, y };
+    if (bm.last) {
+      bm.last.x = x;
+      bm.last.y = y;
+    } else bm.last = { x, y };
     bm.mesh.position.set(p[0], p[1], p[2]);
     bm.shadow.position.set(p[0] + 0.006, 0.0015, p[2] + 0.004);
     (bm.shadow.material as MeshBasicMaterial).opacity = 0.7 * clamp01(h / this.ballY);
@@ -1022,7 +1028,7 @@ class PoolView implements ThreeView<PoolState> {
     const k = dim * (mine ? 0.72 : 0.35);
     mat.color.setScalar(1 - k);
     if ("clearcoat" in mat && typeof mat.clearcoat === "number") mat.clearcoat = 1 - (mine ? 0.9 : 0.3) * dim;
-    if ("roughness" in mat) mat.roughness = 0.12 + (mine ? 0.6 : 0.2) * dim;
+    if ("roughness" in mat) mat.roughness = 0.09 + (mine ? 0.6 : 0.2) * dim;
   }
 
   draw(state: Readonly<PoolState>, size: CanvasSize, ratio: number, nowMs: number): void {

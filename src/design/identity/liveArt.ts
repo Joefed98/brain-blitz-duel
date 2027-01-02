@@ -4,7 +4,7 @@
  * src/config/cosmeticRedraws.ts is on. With every switch off (15 Nov 2026) every map here is the approved map itself,
  * so every drawing is exactly as before. Presentation only: ownership, the catalogue and withdrawals never read this.
  */
-import { redrawnArtOn } from "@/config/cosmeticRedraws";
+import { redrawnArtOn } from "../../config/cosmeticRedraws";
 
 import * as approved from "./cosmeticsArt.data";
 import * as card from "./playerCardArt.data";

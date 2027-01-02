@@ -8,6 +8,7 @@
  *  - `drawSvrWorld` is the whole world in 2D, for a phone with no 3D, Battery saver or reduced motion. A rock's outline
  *    here is worked out from the very shape the sim hits.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { CanvasSize } from "./engine";
 import { actionImage } from "./actionArt";
 import { foldFoot } from "./actionFoot.renderer";
@@ -864,6 +865,7 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
     ctx.globalAlpha = 1;
   };
   lights();
+  const lean = arcadeReducedEffects();
   const seen: { i: number; d: number }[] = [];
   C.rocks.forEach((k, i) => {
     const d =
@@ -889,7 +891,7 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
     const mid = px([k.x / 256, k.y / 256, k.z / 256]),
       big = (r * foc) / d,
       haze = smooth(120, 540, d),
-      img = big > 5 ? actionImage(k.iron ? ROCKS[k.group % 2]! : ROCKS[2 + (k.group % 3)]!) : null;
+      img = big > (lean ? 32 : 5) ? actionImage(k.iron ? ROCKS[k.group % 2]! : ROCKS[2 + (k.group % 3)]!) : null;
     ctx.save();
     ctx.globalAlpha = near;
     ctx.beginPath();
@@ -908,9 +910,8 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
     }
     if (haze > 0.02) {
       ctx.globalAlpha = near * haze;
+      // Clipping and image transforms preserve the current outline.
       ctx.fillStyle = VOID;
-      ctx.beginPath();
-      line.forEach((p, n) => (n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
       ctx.fill();
     }
     ctx.restore();

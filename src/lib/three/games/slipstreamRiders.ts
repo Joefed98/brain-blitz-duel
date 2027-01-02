@@ -99,7 +99,7 @@ export class CaptainRider {
   private readonly bike: { crank: Mesh; wheels: Mesh[] };
   constructor(props: PropSet, captain: PropSet | null, lite: boolean) {
     const kit = { frame: "#1b2468", disc: "#10131b", tape: "#f0ac1c", carbon: "#0e1015" }; // design-lint-ignore: 3D game art (his bike)
-    this.bike = trackBike(this.g, props, paintOf("#000000", "#000000", kit), new MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: lite ? 0 : 0.15, envMapIntensity: 0.9 }), !lite); // design-lint-ignore: 3D game art (no skin shows)
+    this.bike = trackBike(this.g, props, paintOf("#000000", "#000000", kit), new MeshStandardMaterial({ vertexColors: true, roughness: 0.24, metalness: lite ? 0 : 0.2, envMapIntensity: 0.9 }), !lite); // design-lint-ignore: 3D game art (no skin shows)
     this.him = captain ? captain3D(captain, { lite, air: 0.15 }) : null;
     if (this.him) {
       this.him.root.rotation.y = -Math.PI / 2;
@@ -127,11 +127,15 @@ export class TrackRider {
   constructor(props: PropSet, suit: Texture | null, i: number, shadows: boolean) {
     const [skin, sock] = CAST[i]!, paint = paintOf(skin, sock);
     const m = (rough: number, map: Texture | null = null, metal = 0) => new MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, map, envMapIntensity: 0.9 });
-    this.g.add(rigMesh(rigPaint(need(props, "rider_suit"), () => null), m(0.5, suit), this.sk, shadows), rigMesh(rigPaint(need(props, "rider_kit"), paint), m(0.42), this.sk, shadows));
+    this.g.add(rigMesh(rigPaint(need(props, "rider_suit"), () => null), m(0.62, suit), this.sk, shadows), rigMesh(rigPaint(need(props, "rider_kit"), paint), m(0.42), this.sk, shadows));
     this.bike = trackBike(this.g, props, paint, m(0.34, null, 0.1), shadows);
   }
+  private opacity = 1;
   /** See-through (1 opaque) while this rider is between the camera and you. */
   fade(k: number): void {
+    // Most riders never pass between the rider and the camera.
+    if (this.opacity === k) return;
+    this.opacity = k;
     this.g.traverse((o) => {
       const m = (o as Mesh).material as MeshStandardMaterial | undefined;
       if (!m || !("vertexColors" in m) || !m.vertexColors) return;
@@ -145,7 +149,10 @@ export class TrackRider {
   }
   /** `a` the crank, `roll` the wheels (radians); `up` 0…1 out of the saddle; `end` 0…1 sat up, or arms wide. */
   pose(a: number, roll: number, up: number, end = 0, wide = false): void {
-    let p = mixPose(ridePose(a, "drops"), ridePose(a, "sprint"), up);
+    // Only build both skeleton poses while the rider is getting out of the saddle.
+    let p = up <= 0 ? ridePose(a, "drops")
+      : up >= 1 ? ridePose(a, "sprint")
+      : mixPose(ridePose(a, "drops"), ridePose(a, "sprint"), up);
     if (end > 0) p = mixPose(p, ridePose(a, wide ? "aloft" : "sit"), end);
     // The shoulders work with the pedals, harder out of the saddle.
     const sway = Math.sin(a) * (0.012 + 0.03 * up) * (1 - end);

@@ -1,5 +1,5 @@
 /** Local Node production stage only. Run after room-playthrough/stage.ts --build.
- * bun scripts/pace-tour.ts 390 pages|word|games|sample [game ids...] > observations.ndjson
+ * bun scripts/pace-tour.ts 390 pages|word|games|sample|finish|lobby [game ids...] > observations.ndjson
  */
 import { chromium } from "playwright";
 import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/catalogue";
@@ -11,6 +11,7 @@ const browser = await chromium.launch({
   args: ["--disable-gpu"],
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
+let dropped = 0;
 async function open(path: string) {
   const page = await browser.newPage({
     viewport: { width, height: width === 390 ? 844 : 667 },
@@ -36,6 +37,24 @@ async function open(path: string) {
     );
     localStorage.setItem("duelz-first-game:v1", "1");
   });
+  // Simulate a dropped join broadcast. Keep the socket, heartbeats and all
+  // other room messages working so only the missing roster entry is tested.
+
+  if (mode === "lobby" && path === "/settings")
+    await page.routeWebSocket(/\/realtime\/v1\/websocket/, (ws) => {
+      const server = ws.connectToServer();
+      server.onMessage((msg) => {
+        if (
+          String(msg).includes("postgres_changes") &&
+          String(msg).includes("duel_players") &&
+          String(msg).includes("INSERT")
+        ) {
+          dropped++;
+          return;
+        }
+        ws.send(msg);
+      });
+    });
   await page.goto(origin + path, { waitUntil: "commit" });
   return page;
 }
@@ -53,7 +72,90 @@ const pages = {
   "/practice?game=numhunt": "[data-intro-header]",
 };
 try {
-  if (mode === "word") {
+  if (mode === "lobby") {
+    const host = await open("/settings");
+    await host.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 60000 });
+    await host.evaluate(() => window.__TSR_ROUTER__!.navigate({ to: "/rooms" }));
+    await host.fill("#name", "Ali");
+    await host.getByRole("button", { name: "Create a room" }).click();
+    await host.waitForURL(/\/duel\//);
+    await host.waitForSelector("[data-lobby-grid]");
+    const guest = await open(new URL(host.url()).pathname);
+    await guest.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 60000 });
+    await guest.fill("#link-name", "Bo");
+    const t = Date.now();
+    await guest.getByRole("button", { name: "Join room" }).click();
+    await guest.waitForSelector("[data-lobby-grid]");
+    const joined = Date.now() - t;
+    const reached = await host
+      .getByRole("button", { name: /^start game/i })
+      .waitFor({ timeout: 20000 })
+      .then(
+        () => true,
+        () => false,
+      );
+    console.log(JSON.stringify({ width, joined, dropped, reached, elapsed: Date.now() - t }));
+  } else if (mode === "finish") {
+    for (const solve of [true, false]) {
+      const p = await open("/practice?game=numhunt&quick=1");
+      await p.waitForSelector("[data-round-layout] [data-ascend-spot]:enabled", { timeout: 90000 });
+      await p.waitForFunction(() => !document.querySelector(".intro-count, [data-start-hold]"));
+      const result = await p.evaluate(async (win) => {
+        const start = performance.now();
+        const seen: Record<string, number> = {};
+        const frames: number[] = [];
+        const root = document.querySelector("[data-round-layout]")!;
+        let taps = 0,
+          outcome: string | null = null;
+        while (performance.now() - start < 150000) {
+          await new Promise(requestAnimationFrame);
+          const at = Math.round(performance.now() - start);
+          if (!seen.held) frames.push(at);
+          if (win && !seen.held && at - (seen.tap ?? 0) >= 350) {
+            const next = Array.from(
+              root.querySelectorAll<HTMLButtonElement>("[data-ascend-spot]:enabled"),
+            )
+              .filter((b) => b.querySelector('[data-disc="todo"]'))
+              .sort((a, b) => Number(a.dataset.ascendSpot) - Number(b.dataset.ascendSpot))[0];
+            if (next) {
+              seen.tap = at;
+              taps++;
+              next.click();
+            }
+          }
+          if (document.querySelector("[data-board-held]")) seen.held ??= at;
+          outcome ??=
+            document.querySelector("[data-board-finish]")?.getAttribute("data-board-finish") ??
+            null;
+          if (outcome) seen.finish ??= at;
+          const box = document.querySelector("[data-round-end-box]");
+          if (box) seen.box ??= at;
+          if (box?.getAttribute("data-stage") === "ready" && !seen.ready) {
+            seen.ready = at;
+            box.querySelector("button")?.click();
+          }
+          if (document.querySelector("[data-reveal-screen]")) {
+            seen.reveal = at;
+            break;
+          }
+        }
+        const gaps = frames
+          .slice(1)
+          .map((v, i) => v - frames[i])
+          .sort((a, b) => a - b);
+        return {
+          outcome,
+          taps,
+          ...seen,
+          mean: Math.round((10 * (frames.at(-1)! - frames[0])) / gaps.length) / 10,
+          p95: gaps[Math.floor(gaps.length * 0.95)],
+          last: document.body.innerText.slice(0, 85),
+        };
+      }, solve);
+      console.log(JSON.stringify({ width, solve, ...result }));
+      await p.close();
+    }
+  } else if (mode === "word") {
     const p = await open("/practice?game=wordsmith&quick=1");
     await p.waitForFunction(
       () =>
@@ -136,83 +238,86 @@ try {
           await window.__TSR_ROUTER__!.navigate({ to: "/settings" });
         });
         await p.waitForSelector("[data-settings-page]", { timeout: 5000 });
-        const row = await p.evaluate(async ({ id, sampleMs }) => {
-          const start = performance.now();
-          const seen: Record<string, number> = {};
-          const clock = Date.now;
-          const frames: number[] = [];
-          void window.__TSR_ROUTER__!.navigate({
-            to: "/practice",
-            search: { game: id, quick: "1" },
-          });
-          await new Promise<void>((resolve) => {
-            function sample() {
-              const t = performance.now() - start;
-              const mark = (name: string) => {
-                seen[name] ??= Math.round(t);
-              };
-              if (!seen.play && document.querySelector("[data-making-puzzle]")) mark("loading");
-              const digit = seen.play
-                ? null
-                : (document.querySelector("[data-countdown-stage]")?.getAttribute("data-count") ??
-                  document.querySelector(".intro-countdown-number")?.textContent);
-              if (digit) {
-                mark("digit" + digit);
-                if (!document.querySelector(".intro-count[data-held], [data-start-hold=loader]"))
-                  mark("seen" + digit);
-              }
-              if (
-                (seen.play || document.querySelector("[data-round-layout] [data-game-stage]")) &&
-                !digit
-              ) {
-                mark("play");
-                if (t - seen.play > 250 && !seen.end) frames.push(t);
-                if (t - seen.play > 250 + sampleMs && !seen.end) {
-                  mark("end");
-                  Date.now = () => clock() + 600000;
+        const row = await p.evaluate(
+          async ({ id, sampleMs }) => {
+            const start = performance.now();
+            const seen: Record<string, number> = {};
+            const clock = Date.now;
+            const frames: number[] = [];
+            void window.__TSR_ROUTER__!.navigate({
+              to: "/practice",
+              search: { game: id, quick: "1" },
+            });
+            await new Promise<void>((resolve) => {
+              function sample() {
+                const t = performance.now() - start;
+                const mark = (name: string) => {
+                  seen[name] ??= Math.round(t);
+                };
+                if (!seen.play && document.querySelector("[data-making-puzzle]")) mark("loading");
+                const digit = seen.play
+                  ? null
+                  : (document.querySelector("[data-countdown-stage]")?.getAttribute("data-count") ??
+                    document.querySelector(".intro-countdown-number")?.textContent);
+                if (digit) {
+                  mark("digit" + digit);
+                  if (!document.querySelector(".intro-count[data-held], [data-start-hold=loader]"))
+                    mark("seen" + digit);
                 }
-              }
-              if (!seen.end && t > 45000) {
-                resolve();
-                return;
-              }
-              if (!seen.end) {
+                if (
+                  (seen.play || document.querySelector("[data-round-layout] [data-game-stage]")) &&
+                  !digit
+                ) {
+                  mark("play");
+                  if (t - seen.play > 250 && !seen.end) frames.push(t);
+                  if (t - seen.play > 250 + sampleMs && !seen.end) {
+                    mark("end");
+                    Date.now = () => clock() + 600000;
+                  }
+                }
+                if (!seen.end && t > 45000) {
+                  resolve();
+                  return;
+                }
+                if (!seen.end) {
+                  requestAnimationFrame(sample);
+                  return;
+                }
+                if (document.querySelector("[data-board-held]")) mark("held");
+                const box = document.querySelector("[data-round-end-box]");
+                if (box) mark("box");
+                if (box?.getAttribute("data-stage") === "ready" && !seen.continue) {
+                  mark("continue");
+                  box.querySelector("button")?.click();
+                }
+                if (document.querySelector("[data-reveal-screen]")) {
+                  mark("reveal");
+                  resolve();
+                  return;
+                }
+                if (t > 45000 || (seen.end && t - seen.end > 20000)) {
+                  resolve();
+                  return;
+                }
                 requestAnimationFrame(sample);
-                return;
-              }
-              if (document.querySelector("[data-board-held]")) mark("held");
-              const box = document.querySelector("[data-round-end-box]");
-              if (box) mark("box");
-              if (box?.getAttribute("data-stage") === "ready" && !seen.continue) {
-                mark("continue");
-                box.querySelector("button")?.click();
-              }
-              if (document.querySelector("[data-reveal-screen]")) {
-                mark("reveal");
-                resolve();
-                return;
-              }
-              if (t > 45000 || (seen.end && t - seen.end > 20000)) {
-                resolve();
-                return;
               }
               requestAnimationFrame(sample);
-            }
-            requestAnimationFrame(sample);
-          });
-          Date.now = clock;
-          const gaps = frames
-            .slice(1)
-            .map((v, i) => v - frames[i])
-            .sort((a, b) => a - b);
-          return {
-            ...seen,
-            n: gaps.length,
-            mean: Math.round((10 * (frames.at(-1)! - frames[0])) / gaps.length) / 10,
-            p95: Math.round(gaps[Math.floor(gaps.length * 0.95)] ?? NaN),
-            last: document.body.innerText.slice(0, 65),
-          };
-        }, { id: game, sampleMs: mode === "sample" ? 6000 : 2000 });
+            });
+            Date.now = clock;
+            const gaps = frames
+              .slice(1)
+              .map((v, i) => v - frames[i])
+              .sort((a, b) => a - b);
+            return {
+              ...seen,
+              n: gaps.length,
+              mean: Math.round((10 * (frames.at(-1)! - frames[0])) / gaps.length) / 10,
+              p95: Math.round(gaps[Math.floor(gaps.length * 0.95)] ?? NaN),
+              last: document.body.innerText.slice(0, 65),
+            };
+          },
+          { id: game, sampleMs: mode === "sample" ? 6000 : 2000 },
+        );
         console.log(JSON.stringify({ width, game, ...row }));
       } catch (e) {
         console.error(game, String(e));

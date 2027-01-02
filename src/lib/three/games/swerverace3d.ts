@@ -6,6 +6,7 @@
  * round the sim's hull points, and the camera is the one svrSee gives, which the stick is read on. A rock that comes between
  * the camera and the ship thins out, so the ship is always in sight.
  */
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import {
   AdditiveBlending,
   BackSide,
@@ -909,7 +910,9 @@ export const threeView: ThreeViewModule<SvrState> = {
     }
     return {
       draw: (state, size, ratio, now) => {
-        if (!lost) draw(state, size, ratio, now);
+        if (lost) return;
+        leave3dIfSlow(host);
+        draw(state, size, ratio, now);
       },
       overlay: (ctx, _state, size) => drawSvrOverlay(ctx, view(), size, host.renderer?.domElement),
       dispose() {

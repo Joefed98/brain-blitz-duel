@@ -12,6 +12,7 @@
  * to it. What the comet does is worked out here once (rushTrail, rushEvents), for this board and for the drum
  * (meteorDrum.renderer.ts).
  */
+import { deviceLayer } from "./cache.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { stdLine } from "./arcadeStandard";
 import { reducedMotion } from "./art.renderer";
@@ -411,7 +412,7 @@ export function drawMeteorRush(ctx: Ctx, state: SnakeState, size: FootSize): voi
   ctx.rect(0, 0, W, H);
   ctx.clip();
   sky(ctx, v);
-  grid(ctx, v);
+  deviceLayer(ctx, `rush-grid:${v.cx}:${v.cy}:${v.u}`, (c) => grid(c, v));
   lanes(ctx, s, v);
   rushPanel(size, s);
   const crash = [...last].reverse().find((e) => e.kind === "crash");

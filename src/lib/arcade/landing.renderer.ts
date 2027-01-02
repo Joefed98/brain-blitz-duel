@@ -8,6 +8,7 @@
  * drawn each frame. Plane bodies fit the sim's touch radius (LL_R, 18 px; the bounds rule): each outline's farthest point
  * and a helicopter's rotor reach 18 px from the centre.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { COLOUR_MARK_PATH, drawColourMark } from "@/lib/colourMark";
 import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
@@ -183,7 +184,7 @@ function lights(ctx: CanvasRenderingContext2D, list: readonly Light[], wet = 0.5
       ctx.ellipse(x, y + r * 4.2, r * 0.9, r * 3.6, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-  for (const [x, y, r, c, st] of list) if (st > 0.02) glow(ctx, x, y, r * 3.4, c, 0.6 * st);
+  for (const [x, y, r, c, st] of list) if (st > 0.02) glow(ctx, x, y, r * 3.1, c, 0.68 * st);
   for (const [x, y, r, c, st] of list) {
     if (st <= 0.02) continue;
     ctx.fillStyle = rgba(c, Math.min(1, 0.5 + st));
@@ -259,7 +260,7 @@ function paintGround(ctx: CanvasRenderingContext2D, level: LandingLevel, view: L
   const down = Math.max(2, Math.round(b / 60));
   for (let i = 0; i < across; i++) for (const y of [T + 9, B - 9]) lamps.push([L + 9 + ((i + 0.35) * a) / across, y, 1.1, SODIUM, 0.75]);
   for (let i = 0; i < down; i++) for (const x of [L + 9, R - 9]) lamps.push([x, T + 9 + ((i + 0.6) * b) / down, 1.1, SODIUM, 0.75]);
-  for (const [x, y] of lamps) glow(ctx, x, y, 19, "#d68a36", 0.34);
+  for (const [x, y] of lamps) glow(ctx, x, y, 17, "#df923b", 0.31);
   // Taxiways: dark asphalt from each runway to the apron, green centre lights.
   const taxiLights: Light[] = [];
   ctx.lineCap = "butt";
@@ -413,7 +414,7 @@ export function paintRunway(ctx: CanvasRenderingContext2D, r: LandingRunway, lit
   // The two bars of light down the sides.
   ctx.save();
   ctx.shadowColor = rgba(hex, 0.9);
-  ctx.shadowBlur = lit ? 16 : 9;
+  ctx.shadowBlur = arcadeReducedEffects() ? 0 : lit ? 16 : 9;
   ctx.fillStyle = hex;
   ctx.fillRect(4, -out, L - 11, RW_BAR);
   ctx.fillRect(4, RW_HALF, L - 11, RW_BAR);
@@ -544,7 +545,7 @@ export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlane
     ctx.lineTo(14, 2);
     ctx.closePath();
     ctx.fill();
-    if (!pl.hit) glow(ctx, 54, 0, 15, "#fff6e0", 0.26);
+    if (!pl.hit) glow(ctx, 54, 0, 14, "#fff8df", 0.34);
     ctx.restore();
   }
   glow(ctx, 0, 0, LL_R * 1.8 * m, hex, 0.2);
@@ -750,7 +751,7 @@ function drawWarn(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.fill();
   ctx.save();
   ctx.shadowColor = rgba(WARN, 0.85);
-  ctx.shadowBlur = 9;
+  ctx.shadowBlur = arcadeReducedEffects() ? 0 : 9;
   ctx.strokeStyle = "#8e1f33";
   ctx.lineWidth = 5.2;
   ctx.stroke();
@@ -779,7 +780,7 @@ function drawRolling(ctx: CanvasRenderingContext2D, r: LandingRunway, c: number,
     ctx.lineTo(...rwPt(r, r.len * roll - 8, o));
   }
   ctx.stroke();
-  if (roll < 0.5) for (const o of [-5, 5]) glow(ctx, ...rwPt(r, 14 - roll * 20, o), (5 + roll * 16) * 2, "#c9d3e2", 0.35 * (1 - roll * 2));
+  if (roll < 0.5) for (const o of [-5, 5]) glow(ctx, ...rwPt(r, 14 - roll * 20, o), (4 + roll * (2 - roll) * 17) * 2, "#d3deeb", 0.35 * (1 - roll * 2));
   drawLandingPlane(ctx, { c, kind, x, y, a: (r.ang * Math.PI) / 180, ground: true, scale: 1 - 0.14 * Math.min(1, roll * 3) }, t);
   ctx.restore();
 }
@@ -906,7 +907,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
     ctx.translate(r.x, r.y);
     ctx.rotate((r.ang * Math.PI) / 180);
     ctx.shadowColor = "rgba(255,206,84,0.95)";
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = arcadeReducedEffects() ? 0 : 16;
     ctx.fillStyle = rgba("#ffd24a", r.c === 0 ? 0.62 : 0.2);
     for (const y of [-RW_HALF - RW_BAR, RW_HALF]) ctx.fillRect(4, y, Math.min(r.len - 11, Math.max(0, head - 4)), RW_BAR);
     ctx.restore();
@@ -1004,7 +1005,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
     }
     wedge(an - 0.03, an + 0.052, 1, "#fff4d0", 0.7, 0.4, 0.2);
     wedge(an - 0.014, an + 0.022, 1, "#fffbea", 0.85, 0.55, 0.3);
-    glow(ctx, tx, ty, 46, "#ffedb4", 0.95);
+    glow(ctx, tx, ty, 40, "#fff0be", 0.98);
     ctx.fillStyle = "#fffdf0";
     ctx.strokeStyle = "#dcb45e";
     ctx.lineWidth = 1.6;
@@ -1066,7 +1067,7 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: LandingState, runways: reado
   }
   for (const [hx, hy] of homes) glow(ctx, hx, hy, 46, "#86d2ea", 0.5 * up);
   for (const p of hit) drawPath(ctx, p.x / LL_FP, p.y / LL_FP, p.path, "#f3e0ae", 0.95, true);
-  glow(ctx, cx, cy, 74, "#f5cf7c", 0.62 * up);
+  glow(ctx, cx, cy, 66, "#ffcc78", 0.71 * up);
   for (const p of hit) drawWarn(ctx, p.x / LL_FP, p.y / LL_FP);
   for (const p of hit) drawLandingPlane(ctx, { c: p.c, kind: p.kind, x: p.x / LL_FP, y: p.y / LL_FP, a: Math.atan2(p.vy, p.vx), hit: true }, t);
 }
@@ -1093,7 +1094,7 @@ function drawCount(ctx: CanvasRenderingContext2D, s: LandingState, view: Landing
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.shadowColor = "rgba(0,6,12,0.75)";
-  ctx.shadowBlur = 4;
+  ctx.shadowBlur = arcadeReducedEffects() ? 0 : 4;
   ctx.fillStyle = "#ffffff";
   ctx.fillText(String(s.pts), view.left + 19, view.top + 21);
   ctx.restore();

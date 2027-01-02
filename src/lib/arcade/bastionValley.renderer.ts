@@ -560,7 +560,7 @@ function paintWreck(ctx: Ctx, t: FinishTank, age: number, still: boolean, thin: 
   kitPiece(ctx, `w${t.kind}`, r.cx - ww / 2, r.ground - (ww * p[3]!) / p[2]!, ww, (ww * p[3]!) / p[2]!, r.dir < 0);
   if (!still) flame(ctx, r.cx, r.hull[1] + 6 * k, 38 * k, age + t.i * 9, gone * Math.min(1, age / 20));
   ctx.restore();
-  smoke(ctx, r.cx, r.hull[1], still ? 60 : age, { r: 20 * k, rise: 96 * k, every: thin ? 14 : 7, life: 70, alpha: 0.62, until: WRECK_TICKS - 66 });
+  smoke(ctx, r.cx, r.hull[1], still ? 60 : age, { r: 20 * k, rise: 109 * k, every: thin ? 14 : 7, life: 70, alpha: 0.56, until: WRECK_TICKS - 66 });
   if (still) return;
   const c = { x: r.cx, y: r.ground - 8 * k };
   boom(ctx, c.x, c.y, w * 1.65, age / 52);
@@ -753,7 +753,7 @@ function drawWorld(ctx: Ctx, state: ValleyState): void {
       z: r.z,
       i: t.i,
       paint: () => {
-        if (fieldImage("kit")) paintShade(ctx, r);
+        if (!thin && fieldImage("kit")) paintShade(ctx, r);
         paintValleyTank(ctx, r, t.kind, { tracks: t.tracks, gun: t.gun, armed: VALLEY_KINDS.shot[t.kind]! > 0, flash: t.flash });
         if (state.ended === 0) paintSigns(ctx, state, t, r, still, thin);
         if (state.ended === 0 && state.rev >= BASTION_REV_PARTS) paintParts(ctx, state, t, r, still, aim);
@@ -831,7 +831,7 @@ function paintGun(ctx: Ctx, state: ValleyState, aim: { x: number; y: number }, r
   const m = fieldMuzzle(aim.x, aim.y);
   const muzzle = { ...m, x: m.x - m.ux * recoil, y: m.y - m.uy * recoil };
   if (!still && shot < 9) paintFieldFlash(ctx, muzzle, shot / 9);
-  if (!still && shot < 48) smoke(ctx, m.x, m.y, shot, { r: 11, rise: 44, every: thin ? 6 : 3, life: 34, alpha: 0.5, dark: false, until: 12 });
+  if (!thin && !still && shot < 48) smoke(ctx, m.x, m.y, shot, { r: 11, rise: 44, every: 3, life: 34, alpha: 0.5, dark: false, until: 12 });
   paintFieldShields(ctx);
   paintRack(ctx, state, still);
   if (!castLamps(valleyWave(state))) paintLamps(ctx, valleyWave(state));
@@ -868,9 +868,9 @@ function paintMarks(ctx: Ctx, state: ValleyState, still: boolean, thin: boolean)
       if (age < 34) for (let i = 0; i < 3; i++) dust(ctx, m.x + (i - 1) * 7 * k, m.y, age / 34, 13 * k);
     } else if (m.r !== 4 && !still) {
       // A hull hit rings: sparks and a short flash. A cut track throws links; a turret knocked out bursts.
-      glow(ctx, m.x, m.y, 30 * k, "255,220,150", 0.9 * (1 - age / 9));
-      sparks(ctx, m.x, m.y, age / 20, 40 * k, thin ? 6 : 13, m.t);
-      if (m.r === 2) debris(ctx, m.x, m.y, age / 40, { names: ["bit1", "bit2"], n: thin ? 3 : 7, size: 11 * k, out: 46 * k, up: 34 * k, seed: m.t });
+      glow(ctx, m.x, m.y, (23 + Math.min(9, age)) * k, "255,228,167", 0.98 * (1 - age / 9));
+      sparks(ctx, m.x, m.y, age / 20, 49 * k, thin ? 6 : 13, m.t);
+      if (m.r === 2) debris(ctx, m.x, m.y, age / 40, { names: ["bit1", "bit2"], n: thin ? 3 : 7, size: 11 * k, out: 43 * k, up: 42 * k, seed: m.t });
       if (m.r === 3) boom(ctx, m.x, m.y + 12 * k, 62 * k, age / 40);
     }
   }

@@ -3,6 +3,7 @@
  * with the horizon in the top quarter, the three circuits (racing6World.ts), the modelled car (racing6Car.ts), what its
  * weight, tyres and push-to-pass do, and the two finishes. racingRev 5 keeps the view it was played in (racing3d.ts).
  */
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, Color, Fog, Group, LineBasicMaterial, LineSegments, Points, PointsMaterial, type ShaderMaterial, type Mesh, type Sprite, type SpriteMaterial,
 } from "three";
@@ -206,6 +207,7 @@ export class Racing6View implements ThreeView<RacingState> {
   }
 
   draw(state: Readonly<RacingState>, size: CanvasSize, ratio: number, nowMs: number): void {
+    leave3dIfSlow(this.host);
     const box = (this.box = this.canvasBox(size));
     setRacingSteerLive({ view3d: true });
     // A new run (or a long jump) starts every eased thing afresh.
@@ -293,21 +295,27 @@ export class Racing6View implements ThreeView<RacingState> {
     const bite = c.slide > 0.04 && c.speed > 4 ? Math.min(1, c.slide * 1.5) : 0;
     // Fade the contact haze in as the rear tyres start to slide.
     const puff = bite * smooth(0.04, 0.16, c.slide);
-    if (puff > 0) for (const w of W) this.smoke.emit(w, back, 42 * puff, dt, now, { big: 1.0 + puff * 0.6 });
+    if (puff > 0) for (const w of W) this.smoke.emit(w, back, 42 * puff, dt, now, { big: 0.82 + puff * 0.78 });
     if (!c.over && state.off && c.speed > 4) for (const w of W) this.dust.emit(w, back, 30, dt, now, { big: 1.3, life: 0.9 });
     this.smoke.update(now, dt);
     this.dust.update(now, dt);
     // The ribbons are the way the wing tips have just come: straight on a straight, curling out of a corner.
-    const tips = this.car.tips(), quick = smooth(34, 62, c.speed);
-    tips.forEach((p, k) => {
-      const pts: V3[] = [p];
-      for (let j = 1; j <= 5; j++) {
-        const back6 = c.s - (j * 1.1 * CAR6_SCALE) / S_M, o = pointAt(this.path, back6, c.x), r = headingAt(this.path, back6), q = (k ? -1 : 1) * -(0.5 + j * 0.045) * CAR6_SCALE;
-        const base = 2.35 * CAR6_SCALE;
-        pts.push([o[0] - Math.sin(r) * base + Math.cos(r) * -q * -1, o[1] + (0.95 + j * 0.05) * CAR6_SCALE, o[2] + Math.cos(r) * base + Math.sin(r) * -q * -1]);
-      }
-      this.car.wakes[k]!.set(pts, eye, quick);
-    });
+    const quick = smooth(34, 62, c.speed);
+    // The wake is invisible at low speed. Skip both sets of track projections.
+    if (!quick) {
+      for (const wake of this.car.wakes) wake.mesh.visible = false;
+    } else {
+      const tips = this.car.tips();
+      tips.forEach((p, k) => {
+        const pts: V3[] = [p];
+        for (let j = 1; j <= 5; j++) {
+          const back6 = c.s - (j * 1.1 * CAR6_SCALE) / S_M, o = pointAt(this.path, back6, c.x), r = headingAt(this.path, back6), q = (k ? -1 : 1) * -(0.5 + j * 0.045) * CAR6_SCALE;
+          const base = 2.35 * CAR6_SCALE;
+          pts.push([o[0] - Math.sin(r) * base + Math.cos(r) * -q * -1, o[1] + (0.95 + j * 0.05) * CAR6_SCALE, o[2] + Math.cos(r) * base + Math.sin(r) * -q * -1]);
+        }
+        this.car.wakes[k]!.set(pts, eye, quick);
+      });
+    }
     // Over the line: a wide flash of the finish's lights ahead, their beams on the road, sparks at the wheels.
     const on = c.over && c.win ? smooth(0.08, 0.3, c.t) * (1 - smooth(0.7, 2.6, c.t)) : 0;
     this.shine.visible = this.flare.visible = this.bank.visible = on > 0.004;

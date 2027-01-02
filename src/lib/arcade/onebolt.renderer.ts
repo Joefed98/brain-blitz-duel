@@ -204,7 +204,7 @@ function bolt(c: Ctx, s: ObState, at: Look, dead: number): void {
   const r = litRand(Math.trunc(at.t / 3) + 11);
   if (pts.length > 3) {
     lit(c, () => {
-      tailLight(c, pts, 24, dead ? "#77736a" : "#ffb300", dead ? 0.7 * live : 0.95, at.low);
+      if (!at.low) tailLight(c, pts, 24, dead ? "#77736a" : "#ffb300", dead ? 0.7 * live : 0.95, at.low);
       tailLight(c, pts, 11, dead ? "#b5b0a2" : "#fff07a", dead ? live : 1, at.low);
       if (dead || at.low) return;
       // Loose lightning along it, further out the older it is.
@@ -407,18 +407,20 @@ function moments(c: Ctx, s: ObState, at: Look): void {
     const r = litRand(e.t * 7 + e.k);
     if ((e.k === OB_EV.zap || e.k === OB_EV.crack) && age < 26) {
       const p = age / 26;
+      const front = Math.sqrt(p);
+      const fall = 29 * p * p;
       lit(c, () => {
-        haloRing(c, e.x, e.y, 16 + 44 * Math.sqrt(p), 2 * (1 - p), "#ffe94a", 1 - p);
-        if (!at.low) sparkle(c, r, e.x, e.y, 18, 20 + 50 * Math.sqrt(p), "#fff6b8", 1.5, 1 - p);
+        haloRing(c, e.x, e.y, 16 + 44 * front, 2.4 * (1 - p), "#ffe94a", 1 - p);
+        if (!at.low) sparkle(c, r, e.x, e.y, 18, 14 + 58 * front, "#fff6b8", 1.65, 1 - p);
       });
       if (e.k === OB_EV.crack) {
         // The glass, thrown.
         for (let q = 0; q < (at.low ? 6 : 14); q++) {
           const a = r() * 6.28;
-          const d = 22 + p * (30 + r() * 50);
+          const d = 19 + p * (1.55 - 0.55 * p) * (30 + r() * 50);
           const z = 3 + r() * 6;
           const x = e.x + Math.cos(a) * d;
-          const y = e.y + Math.sin(a) * d;
+          const y = e.y + Math.sin(a) * d + fall;
           c.fillStyle = litInk(q % 3 ? "#e3f0f2" : "#ffffff", 0.75 * (1 - p));
           c.beginPath();
           c.moveTo(x + Math.cos(a + p * 6) * z, y + Math.sin(a + p * 6) * z);
@@ -554,7 +556,7 @@ function winFinish(c: Ctx, s: ObState, hall: ObHall, at: Look, p: number): void 
     const q = at.still ? 0.35 : clamp01((t - 0.2 - n * every) / 1.2);
     if (q > 0 && q < 1) lit(c, () => {
       haloRing(c, last[0], last[1], 30 + 330 * Math.sqrt(q), 3 * (1 - q * 0.6), "#ffe94a", 1 - q);
-      sparkle(c, litRand(4), last[0], last[1], at.low ? 14 : 60, 60 + 220 * Math.sqrt(q), "#fff6b8", 1.7, 1 - q);
+      sparkle(c, litRand(4), last[0], last[1], at.low ? 14 : 60, 49 + 231 * Math.sqrt(q), "#fff6b8", 1.7, 1 - q);
     });
   }
 }

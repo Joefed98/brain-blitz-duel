@@ -59,7 +59,20 @@
 .cr-r9 .cr-face { fill: #faa6d0; }
 .cr-picked { fill: none; stroke: #ffffff; }
 .cr-mark { stroke: #101c30; stroke-linecap: square; fill: none; }
-.cr-crown { filter: drop-shadow(0 4px 2.5px rgb(40 24 20 / 0.45)); }
+/* Animate the placement group, leaving the scaled artwork in board coordinates. */
+@media (prefers-reduced-motion: no-preference) {
+  .cr-live [data-crown] { animation: cr-seat 190ms ease-out; }
+  .cr-live .cr-ring { animation: cr-clash 200ms ease-out; }
+}
+@keyframes cr-seat {
+  from { transform: translateY(-2px); }
+  62% { transform: translateY(0.8px); }
+  to { transform: none; }
+}
+@keyframes cr-clash {
+  from { fill: rgb(196 24 52 / 0.45); }
+  to { fill: rgb(196 24 52 / 0.2); }
+}
 .cr-crown-body { fill: url(#cr-gold); stroke: #2b1320; stroke-width: 9.5; stroke-linejoin: round; }
 .cr-crown-band { fill: #2b1320; stroke: #2b1320; stroke-width: 5; stroke-linejoin: round; }
 .cr-crown-strip { fill: url(#cr-gold); }
@@ -67,8 +80,8 @@
 .cr-crown-red .cr-crown-band { fill: #5a0616; stroke: #5a0616; }
 .cr-crown-red .cr-crown-strip { fill: #ff6b84; }
 .cr-pearl-hi { stop-color: #ffffff; }
-.cr-pearl-mid { stop-color: #fbf6dd; }
-.cr-pearl-lo { stop-color: #cfc8b0; }
+.cr-pearl-mid { stop-color: #fff1c4; }
+.cr-pearl-lo { stop-color: #ae9261; }
 .cr-pearl { stroke: #3d4a50; stroke-width: 3; }
 .cr-crown-red .cr-pearl { stroke: #5a0616; }
 .cr-gleam { fill: none; stroke: #fffdf0; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }

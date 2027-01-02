@@ -327,7 +327,7 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
   const colour = o.gold ? GOLD : hue;
   const flick = o.fading > 0 && (o.tick >> 2) % 2 === 0 ? 1 - 0.65 * o.fading : 1;
   const k = o.light * flick;
-  softTint(ctx, x + 5, y + 10, R * 1.75, DEEP, 0.6);
+  if (!arcadeReducedEffects()) softTint(ctx, x + 5, y + 10, R * 1.75, DEEP, 0.6);
   softTint(ctx, x, y, R * (o.gold ? 3.1 : 1.7 + 1.1 * o.f), colour, (o.gold ? 0.85 : 0.2 + 0.42 * o.f) * k);
   ctx.save();
   ctx.beginPath();
@@ -421,12 +421,15 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
 function drawShards(ctx: CanvasRenderingContext2D, seed: number, x: number, y: number, colour: string, age: number, rest = false): void {
   const n = arcadeReducedEffects() ? 7 : 16;
   const t = age / 60;
+  const fade = rest ? 1 : 1 - ramp(50, 88, age);
+  if (fade <= 0) return;
+  const fall = 420 * t * t;
   for (let k = 0; k < n; k++) {
     const h = (q: number) => actionHash(seed * 131 + k, q);
-    const vx = (h(0) - 0.5) * 260;
-    const vy = -90 - 210 * h(1);
+    const vx = (h(0) - 0.5) * 284;
+    const vy = -76 - 232 * h(1);
     let px = x + vx * t;
-    let py = y + vy * t + 420 * t * t;
+    let py = y + vy * t + fall;
     const land = FR_FLOOR_Y + 9 + h(5) * 6;
     let turn = h(2) * TAU + t * (h(3) - 0.5) * 16;
     if (py > land) {
@@ -437,14 +440,12 @@ function drawShards(ctx: CanvasRenderingContext2D, seed: number, x: number, y: n
       py = land;
       turn = h(2) * TAU + tl * (h(3) - 0.5) * 16;
     }
-    const fade = rest ? 1 : 1 - ramp(50, 88, age);
-    if (fade <= 0) return;
-    const z = 3 + 6 * h(4);
+    const z = 2.2 + 7.2 * h(4);
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(turn);
     ctx.globalAlpha *= fade;
-    ctx.fillStyle = rgba(colour, 0.78);
+    ctx.fillStyle = rgba(colour, k % 3 ? 0.74 : 0.91);
     ctx.strokeStyle = "rgba(255,255,255,0.95)";
     ctx.lineWidth = 0.8;
     ctx.beginPath();
@@ -504,7 +505,7 @@ function drawPops(ctx: CanvasRenderingContext2D, s: FragileState, under: boolean
     } else if (p.k === FR_POP.hop && age < 24) {
       // It came down under the thumb: a puff of snow, and half its light gone.
       lightRing(ctx, p.x, FR_FLOOR_Y, 16 + age * 2.6, 2, "#0a86d8", 0.9 * (1 - age / 24), 0.34);
-      for (let q = 0; q < 7; q++) softTint(ctx, p.x + (actionHash(seed, q) - 0.5) * (40 + age * 3), FR_FLOOR_Y - age * 0.9 * actionHash(seed, q + 9), 13, "#ffffff", 0.75 * (1 - age / 24));
+      for (let q = 0; q < (arcadeReducedEffects() ? 2 : 7); q++) softTint(ctx, p.x + (actionHash(seed, q) - 0.5) * (40 + age * 3), FR_FLOOR_Y - age * 0.9 * actionHash(seed, q + 9), 13, "#ffffff", 0.75 * (1 - age / 24));
     } else if (p.k === FR_POP.rim && age < 12) sparkBurst(ctx, seed, p.x, FR_MOUTH_Y, 8, 34, "#b06a00", age / 12, 1.5, 0.4, 2.7);
     else if (p.k === FR_POP.clink && age < 14) {
       softTint(ctx, p.x, p.y, p.z ? 34 : 18, "#ffffff", 0.9 * (1 - age / 14));
@@ -552,7 +553,7 @@ function homecoming(ctx: CanvasRenderingContext2D, s: FragileState, rx: number, 
   if (!arcadeReducedEffects()) {
     for (const [from, w] of [[0, 4.2], [7, 2.4]] as const) {
       const q = clamp01((age - from) / 26);
-      if (q > 0 && q < 1) lightRing(ctx, rx, FR_RING_Y, half + 96 * (1 - (1 - q) ** 2), w, q < 0.3 ? "#ffffff" : GOLD, 1 - q, 0.4);
+      if (q > 0 && q < 1) lightRing(ctx, rx, FR_RING_Y, half + 96 * (1 - (1 - q) ** 2), w * (1.16 - 0.5 * q), q < 0.3 ? "#ffffff" : GOLD, 1 - q, 0.4);
     }
     for (const side of [-1, 1]) sparkBurst(ctx, p.t * 7 + side, rx + side * half, FR_RING_Y, 16, 96, side < 0 ? "#ffd45e" : "#f08a00", t, 2.2, side < 0 ? 2.2 : -0.9, side < 0 ? 4.1 : 0.9, 60);
     sparkBurst(ctx, p.t * 5, rx, FR_RING_Y + 8, 18, 110, "#ffc23a", t, 2, 0.3, 2.84, 50);

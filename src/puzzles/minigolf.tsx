@@ -27,6 +27,7 @@ import {
 } from "@/lib/arcade/minigolf";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
+import { deviceLayer } from "@/lib/arcade/cache.renderer";
 import type { ArenaSceneView } from "@/lib/arcade/arenaScene.renderer";
 import { MG5_END_HOLD_MS, MG5_FINISH_MS, MG_PRESENT, MG_PRESENT_TIP, drawMinigolfV5, mg5OnMapButton, mg5Outcome, mg5PlanRect, mg5Reset, mg5SceneDusk, mg5SkipSweep, mg5SweepHolds } from "@/lib/arcade/minigolfV5.renderer";
 import { drawMinigolfCourse, drawMinigolfFinish, drawMinigolfPlay, minigolfShowsFinish, minigolfCamera, minigolfSceneFor, noteMinigolfHud, MINIGOLF_BG, MINIGOLF_VIEW_H, type MinigolfAim } from "@/lib/arcade/minigolf.renderer";
@@ -157,7 +158,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           noteMinigolfHud(s);
           withUprightSprites(turned ? UPRIGHT_ON_TURNED : 0, () =>
             withUprightText(ctx, turned ? UPRIGHT_ON_TURNED : 0, () =>
-              drawMinigolfV5(ctx, s, performance.now(), () => deck(ctx, { worldW: MINIGOLF_W, worldH: MINIGOLF_VIEW_H, left: 0, top: 0, right: MINIGOLF_W, bottom: MINIGOLF_VIEW_H, scale: 1 }), MINIGOLF_VIEW_H, lookRef.current),
+              drawMinigolfV5(ctx, s, performance.now(), () => deviceLayer(ctx, `pier:${lookKey(lookRef.current)}:${courseArtKey()}`, (c) => deck(c, { worldW: MINIGOLF_W, worldH: MINIGOLF_VIEW_H, left: 0, top: 0, right: MINIGOLF_W, bottom: MINIGOLF_VIEW_H, scale: 1 })), MINIGOLF_VIEW_H, lookRef.current),
             ),
           );
         },

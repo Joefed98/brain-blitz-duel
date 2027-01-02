@@ -145,7 +145,7 @@ function paintSlab(v: Scene, w: VrFrame["w"], i: number, a: number, b: number): 
       const z = f.q.map((q) => see(v, q));
       if (z.some((q) => !q)) continue;
       const t = 0.62 + 0.38 * smooth(-0.6, 0.9, f.tone), col = `#${[185, 172, 113].map((x) => Math.round(x * t).toString(16).padStart(2, "0")).join("")}`;
-      if (f.flat && f.d < 20 && pave) {
+      if (!v.lean && f.flat && f.d < 20 && pave) {
         // Laid left to right as the eye has it, so the picture is never turned inside out.
         const [n0, n1, f0, f1] = f.tone > 0 ? [z[0]!, z[1]!, z[2]!, z[3]!] : [z[1]!, z[0]!, z[3]!, z[2]!];
         ground(v, [n0, n1, f0, f1], pave, col, 1 - f.wide / 2, s0, f.wide, s1 - s0);
@@ -277,7 +277,7 @@ export function paintRollWorld(v: Scene, gate: GateAt, from: number, to: number,
   });
   const last = v.L.course.pieces.length - 1, end = v.L.course.pieces[last]!;
   if (end.s1 / 1024 < to) items.push({ d: ahead(vgPt(v.L, end.s1 / 1024 + 5, 0)), draw: () => paintDeck(v, last, end.s1 / 1024, end.s2 / 1024) });
-  for (const q of islesOf(v.L)) {
+  if (!v.lean) for (const q of islesOf(v.L)) {
     const d = ahead([q.w[0], q.w[1], q.w[2]]);
     if (d < -q.R || d > (v.lean ? 46 : 95)) continue;
     const under = q.w[2] < v.eye[2] - 6;
@@ -459,7 +459,7 @@ function paintRace(ctx: Ctx, s: VrState, size: CanvasSize, m: VrView, f: VrFrame
   v.at = f.sp;
   if (!still && s.phase === 1) v.rush = 0.45 * smooth(5, 9, uu(s.v) * 60);
   paintWorld(v, gateOf(v), f.sp - 7, f.sp + 62);
-  paintTrail(v, m, s);
+  if (!v.lean) paintTrail(v, m, s);
   paintHold(v, f);
   if (s.phase === 1 || s.phase === 0) paintShade(v, f);
   const gain = s.phase === 1 && (s.ev === VR_EV.shot || s.ev === VR_EV.run || s.ev === VR_EV.strip) ? clamp(1 - (s.tick - s.evT) / 26) : 0;

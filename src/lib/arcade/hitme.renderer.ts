@@ -502,9 +502,9 @@ function beam(c: Ctx, lane: number, top: number, w: number, colour: string, k: n
   if (k <= 0) return;
   const g = c.createLinearGradient(x - w * 1.6, 0, x + w * 1.6, 0);
   g.addColorStop(0, litInk(colour, 0));
-  g.addColorStop(0.32, litInk(colour, 0.32 * k));
+  g.addColorStop(0.37, litInk(colour, 0.4 * k));
   g.addColorStop(0.5, `rgba(255,255,255,${k.toFixed(3)})`);
-  g.addColorStop(0.68, litInk(colour, 0.32 * k));
+  g.addColorStop(0.63, litInk(colour, 0.4 * k));
   g.addColorStop(1, litInk(colour, 0));
   lit(c, () => {
     c.fillStyle = g;
@@ -525,7 +525,7 @@ function shots(c: Ctx, s: HmState, at: Look): void {
     if (full && age < 12) {
       // The whole lane goes white-gold for a moment.
       const g = c.createLinearGradient(0, 300, 0, 446);
-      g.addColorStop(0, `rgba(255,226,140,${(0.42 * (1 - age / 12)).toFixed(3)})`);
+      g.addColorStop(0, `rgba(255,226,140,${(0.54 * (1 - age / 12)).toFixed(3)})`);
       g.addColorStop(1, "rgba(255,226,140,0)");
       c.fillStyle = g;
       c.fillRect(e.lane * HM_LANE + 3, 0, HM_LANE - 6, 446);
@@ -571,13 +571,13 @@ function moments(c: Ctx, s: HmState, at: Look): void {
         });
       } else if (got > 1) after.push(() => words(c, `${got} ships`, Math.max(46, Math.min(HM_W - 46, hmLaneX(e.lane))), 330 - up * 26, 17 + Math.min(4, got) * 2.5, "#fff3c8", a));
     }
-    if (e.k === HM_EV.dent && age < 18) lit(c, () => sparkle(c, r, x, e.y + 8, at.low ? 8 : 22, 14 + 40 * Math.sqrt(age / 18), "#ffc070", 1.6, 1 - age / 18));
+    if (!at.low && e.k === HM_EV.dent && age < 18) lit(c, () => sparkle(c, r, x, e.y + 8, 22, 10 + 44 * Math.sqrt(age / 18), "#ffcf83", 1.6, 1 - age / 18));
     if ((e.k === HM_EV.block || e.k === HM_EV.shield) && age < 24) {
       const p = age / 24;
       const broke = e.k === HM_EV.shield;
       lit(c, () => {
         haloRing(c, x, e.y, 38 + (broke ? 34 : 9) * Math.sqrt(p), 2.4 * (1 - p), "#ffd45e", 1 - p);
-        sparkle(c, r, x, broke ? e.y : e.y + 34, at.low ? 8 : 24, 16 + 44 * Math.sqrt(p), "#ffe6a0", 1.6, 1 - p);
+        sparkle(c, r, x, broke ? e.y : e.y + 34, at.low ? 8 : 24, 12 + 52 * Math.sqrt(p), "#ffe6a0", 1.8 - p * 0.6, 1 - p);
       });
     }
     if (e.k === HM_EV.land && age < 50) {
