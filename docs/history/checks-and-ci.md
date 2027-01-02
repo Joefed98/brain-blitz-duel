@@ -314,4 +314,7 @@
 - **practice-flow-check** runs in sixths: "intro" and "memory" each have a part to themselves (together they passed 300 s on a loaded machine).
 - **strip-fit-check** runs in eighths (a quarter took 4 to 5 minutes, at the limit).
 - **moments-intro-check** runs in halves (`--part=k/2`): 294 s whole, over the 300 s limit on a busy machine.
+- **Check lines changed with Joe's yes, 2 Jan 2027**: number-word-review-fixes-check reads Forage's word counts from its new reveal too; retro-overhaul-check
+  lets Blockzone draw its "HOLD" label; three-switch-check leaves out the retired Free Kick, Home Run, Bin Toss and Alley Roll, and Roofbound (2D since
+  flipRev 19); phone-gap-check expects Forage's target of 100 (the level pace).
 - **Swerve and Grappler left the event ticker**: from swerveRev 6 and swingRev 24 they fill the phone, so the strip shrank them (`docs/live/ticker.md`).

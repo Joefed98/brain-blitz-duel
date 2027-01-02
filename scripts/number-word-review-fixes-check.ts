@@ -286,12 +286,14 @@ const helpText = (type: keyof typeof PUZZLE_INSTRUCTIONS) => {
   const { wordHuntPuzzle } = await import("../src/puzzles/wordHunt");
   const ws = withSeededRandom(31, () => generatePuzzle("wordsmith", { bankSeed: 31 })) as PuzzleData & { words?: { word: string }[] };
   const wh = withSeededRandom(31, () => generatePuzzle("wordhunt", { bankSeed: 31 })) as PuzzleData & { words?: { word: string }[] };
+  // "1 word" as a heading, or the number over its label ("1", "Word") since Forage's wordHuntRev 7 reveal.
+  const says = (html: string, n: number, word: string) => html.includes(`>${n} ${word}<`) || html.includes(`data-wr-count="${n}">${n}</span><span class="wr-num-label">${word[0]!.toUpperCase()}${word.slice(1)}<`);
   for (const [name, def, puzzle] of [["Nucleus", wordsmithPuzzle, ws], ["Forage", wordHuntPuzzle, wh]] as const) {
     const one = puzzle.words?.[0]?.word ?? "WORD";
     const html1 = renderToStaticMarkup(createElement(def.Reveal, { puzzle, myAnswer: one, myExtra: {} } as never));
     const html2 = renderToStaticMarkup(createElement(def.Reveal, { puzzle, myAnswer: `${one},${puzzle.words?.[1]?.word ?? "MORE"}`, myExtra: {} } as never));
-    ok(/>1 word</.test(html1) && !/>1 words</.test(html1), `${name}: the round end says "1 word"`);
-    ok(/>2 words</.test(html2), `${name}: two finds say "2 words"`);
+    ok(says(html1, 1, "word") && !says(html1, 1, "words"), `${name}: the round end says "1 word"`);
+    ok(says(html2, 2, "words") && !says(html2, 2, "word"), `${name}: two finds say "2 words"`);
   }
 }
 
