@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/duel/ConfirmDialog";
 import type { ContinueState } from "@/components/duel/ContinueFooter";
 import { Dots, WaitingLine } from "@/components/duel/Dots";
 import { DropoutBanner, LeaveGameButton, OwnConnectionBanner, everyoneBack } from "@/components/duel/DropoutBanner";
+import { LeaveRound, LeaveRoundDialog, leaveRoundLine } from "@/components/duel/leaveRound";
 import { JoinFromLink } from "@/components/duel/JoinFromLink";
 import { CategoryPill } from "@/components/app/CategoryPill";
 import { FinalResult } from "@/components/duel/FinalResult";
@@ -486,6 +487,9 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     if (roomTv.status.tv !== "lost") setOnPhones(false);
   }, [roomTv.status.tv]);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  // Leave from the game menu while a round is being played: asked first, then on its way.
+  const [leaving, setLeaving] = useState<"ask" | "going" | null>(null);
+  const askLeaveRound = useCallback(() => setLeaving("ask"), []);
   /**
    * The round's one answer (keyed `${room id}-${round}`), as in practice: the stage's own submit or the
    * time-out's draft, never both; a send that fails on the way is retried while the round takes answers.
@@ -1465,8 +1469,9 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     }
   };
 
-  const handleLeave = async () => {
-    if (duel) await leaveRoom(duel.id);
+  const handleLeave = async (playOn = false) => {
+    // Out either way: a call that fails or hangs never keeps somebody in a game they asked to leave (their seat goes quiet).
+    if (duel) await Promise.race([leaveRoom(duel.id, playOn).catch(() => undefined), new Promise((done) => window.setTimeout(done, 4000))]);
     await navigate({ to: "/" });
   };
 
@@ -1779,7 +1784,27 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       chatHeldNote={finishedWatching && stillPlayingNames(players, round, mySlot).length > 0 ? "Players still playing see chat when they finish." : null}
     />
   );
-  const withPanel = (node: React.ReactNode) => <RoomPanelSlot.Provider value={roomPanel}>{node}</RoomPanelSlot.Provider>;
+  const leaveLine = leaveRoundLine({
+    unfinished: inRound && phase !== "reveal" && !myResult,
+    match: ratedMatchId ? "ranked" : tournamentEvent ? "event" : null,
+    last: !players.some((p) => p.player_slot !== mySlot && p.status !== "left"),
+  });
+  const withPanel = (node: React.ReactNode) => (
+    <RoomPanelSlot.Provider value={roomPanel}>
+      <LeaveRound.Provider value={inRound && me.status !== "left" ? askLeaveRound : null}>{node}</LeaveRound.Provider>
+      {leaving && duel.status === "in_progress" && me.status !== "left" ? (
+        <LeaveRoundDialog
+          line={leaveLine}
+          busy={leaving === "going"}
+          onCancel={() => setLeaving(null)}
+          onConfirm={() => {
+            setLeaving("going");
+            void handleLeave(true);
+          }}
+        />
+      ) : null}
+    </RoomPanelSlot.Provider>
+  );
 
   // A veto room's veto and its reveal (stage 9 PR 2), before Prepare to Duel.
   const vetoState = phase === "veto" || phase === "veto_reveal" ? vetoStateOf(duel.format_state) : null;

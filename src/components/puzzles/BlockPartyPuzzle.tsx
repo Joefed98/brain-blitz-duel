@@ -27,6 +27,7 @@ import {
   useDragSnap,
   usePrefersReducedMotion,
 } from "@/components/puzzles/GridDrag";
+import { TAP_SLIP_PX } from "@/components/puzzles/touch";
 import {
   absoluteCells,
   blockGeometry,
@@ -530,7 +531,7 @@ export function BlockPartyPuzzle({
     },
     onMove: (info) => {
       // The first real movement picks the piece up (a held turn shows at once: the drag uses the turned shape).
-      if (lifted.current === null && Math.abs(info.dx) + Math.abs(info.dy) >= 8) {
+      if (lifted.current === null && Math.hypot(info.dx, info.dy) > TAP_SLIP_PX) {
         lifted.current = info.item.piece;
         if (held?.piece === info.item.piece) releaseHeld(true);
         soundCue("blockparty.pickup");
@@ -555,10 +556,10 @@ export function BlockPartyPuzzle({
       // Whatever happens next, the lifted piece comes down (a legal drop then plays the kit's drop on its new spot).
       if (lifted.current !== null) releaseGameFx(liftOf(info.item));
       lifted.current = null;
-      const moved = Math.abs(info.dx) + Math.abs(info.dy);
+      const moved = Math.hypot(info.dx, info.dy);
 
       // A tap on a tray piece rotates it; preserve the existing alternate pose gesture.
-      if (moved < 8) {
+      if (moved <= TAP_SLIP_PX) {
         if (info.item.from === "board") {
           commit(placed.filter((entry) => entry.piece !== info.item.piece));
           soundCue("blockparty.pickup");

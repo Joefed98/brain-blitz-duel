@@ -1,4 +1,5 @@
 import { sceneFoot } from "@/lib/arcade/gallery.renderer";
+import { TAP_SLIP_PX } from "@/components/puzzles/touch";
 import { breakerFoot } from "@/lib/arcade/breaker.renderer";
 import { BREAKER_FINISH_MS, drawBreakerArc } from "@/lib/arcade/breakerArc.renderer";
 import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
@@ -81,6 +82,9 @@ function IntroExample() {
 /** In the presses waiting for a tick: a held ball let go, which means nothing once the hold is over. */
 const LET_GO = -1;
 
+/** How long a finger may stay down and still have tapped (ms). */
+const BRK_TAP_LOOSE_MS = 220;
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const hudDraw = useArenaHudDraw();
   const data: BreakerPuzzleData | null = puzzle.type === "breaker" ? puzzle : null;
@@ -114,7 +118,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const shots = useRef(0);
   /** The one pointer in use, where and when it went down, and whether it became a drag. */
   const dragPointer = useRef<number | null>(null);
-  const downAt = useRef<{ x: number; y: number; time: number; drag: boolean } | null>(null);
+  const downAt = useRef<{ x: number; y: number; time: number; drag: boolean; x0: number; y0: number; since: number } | null>(null);
+  /** The other thumb, down while the first holds the paddle. */
+  const tapPointer = useRef<{ id: number; x: number; y: number; since: number } | null>(null);
   const submitted = useRef(false);
   const [, forceRedraw] = useState(0);
   useNoTouchScroll(wrap);
@@ -361,15 +367,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (dragPointer.current === event.pointerId) {
       const down = downAt.current;
+      // A real thumb's tap slips and lingers a little more than BRK_TAP_PX / BRK_TAP_MS, where a drag begins (2 Jan 2027).
+      const tapped = down !== null && event.timeStamp - down.since < BRK_TAP_LOOSE_MS && Math.hypot(event.clientX - down.x0, event.clientY - down.y0) < TAP_SLIP_PX;
       // brkRev 17: letting go of a held ball fires it, after a drag or a tap.
       if (event.type === "pointerup" && down && (state.current.hold ?? 0) > 0 && !locked && !submitted.current) presses.current.push(LET_GO);
       // A tap (short and still) fires a held power-up; it never moves the paddle.
       else if (
         event.type === "pointerup" &&
-        down &&
-        !down.drag &&
-        performance.now() - down.time < BRK_TAP_MS &&
-        Math.hypot(event.clientX - down.x, event.clientY - down.y) < BRK_TAP_PX &&
+        tapped &&
         !locked &&
         !submitted.current &&
         !game.isOver(state.current) &&
@@ -379,6 +384,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }
       dragPointer.current = null;
       downAt.current = null;
+    } else if (tapPointer.current?.id === event.pointerId) {
+      // The other thumb, while the first holds the paddle: a tap is a tap.
+      const t = tapPointer.current;
+      tapPointer.current = null;
+      const tapped = event.type === "pointerup" && event.timeStamp - t.since < BRK_TAP_LOOSE_MS && Math.hypot(event.clientX - t.x, event.clientY - t.y) < TAP_SLIP_PX;
+      if (tapped && !locked && !submitted.current && !game.isOver(state.current)) {
+        if ((state.current.hold ?? 0) > 0) presses.current.push(LET_GO);
+        else if (state.current.arc || state.current.held > 0) presses.current.push(0);
+      }
     }
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
@@ -407,9 +421,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             // Any touch on the canvas: a tap fires a power-up, anything longer
             // or further is a paddle drag.
             if (!inPlayArea(event.clientX, event.clientY)) return;
-            if (dragPointer.current !== null) return;
+            if (dragPointer.current !== null) {
+              tapPointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, since: event.timeStamp };
+              event.currentTarget.setPointerCapture(event.pointerId);
+              return;
+            }
             dragPointer.current = event.pointerId;
-            downAt.current = { x: event.clientX, y: event.clientY, time: performance.now(), drag: false };
+            downAt.current = { x: event.clientX, y: event.clientY, time: performance.now(), drag: false, x0: event.clientX, y0: event.clientY, since: event.timeStamp };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={track}

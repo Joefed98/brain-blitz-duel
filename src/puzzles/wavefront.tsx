@@ -14,7 +14,6 @@ import {
   WAV_REV_RETRO,
   WAV_V14_HOLD,
   WAV_V14_LIFT,
-  wavDragZoneTop,
   wavefrontWorldHFor,
   WAV_WORLD_W,
 } from "@/lib/arcade/wavefront";
@@ -83,8 +82,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // other end holds for the RUN BANKED marquee (display only).
       // wavRev 19: its signed finish, then RUN BANKED.
       endHoldMs={(state) => state.fleet ? signedEndHoldMs(wavefrontOutcome(state), WAVEFRONT_FINISH_MS) : retroFinishHoldMs("wavefront") + ((data?.wavRev ?? 0) >= WAV_REV_RETRO ? 1050 : 0)}
-      pointer={(kind, x, y) => {
-        if (kind === "down" && y < wavDragZoneTop(worldH)) return null;
+      pointer={(kind, x) => {
+        // A thumb that lands above the drag zone plays too (2 Jan 2027): it was ignored for its whole drag, lift and all.
         // wavRev 14: the touch starts the charged shot's hold and the lift ends it (a lift after 1 s fires the blast).
         const charged = (data?.wavRev ?? 0) >= WAV_REV_CHARGE;
         return { a: x, b: 0, c: charged && kind === "down" ? WAV_V14_HOLD : charged && kind === "up" ? WAV_V14_LIFT : 0 };

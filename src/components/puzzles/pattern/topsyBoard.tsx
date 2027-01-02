@@ -745,7 +745,10 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   const [dial, setDial] = useShownState<GravityDir>(stateKey, "dial", () => (tiltsHere > 0 ? (tilts[tilts.length - 1] ?? "D") : "D"));
   useEffect(() => setDial("D"), [shown]);
 
-  const blocked = locked || submitted.current || full || over || holding || boardDone || part !== null;
+  const shut = locked || submitted.current || full || over || holding || boardDone;
+  const blocked = shut || part !== null;
+  /** The newest tilt asked for while a wall or the tray was still turning: played as it comes to rest. */
+  const queued = useRef<GravityDir | null>(null);
   const undo = () => {
     if (blocked || tiltsHere === 0) return;
     setDial(tiltsHere > 1 ? (tilts[tilts.length - 2] ?? "D") : "D");
@@ -773,6 +776,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   };
 
   const press = (dir: GravityDir) => {
+    if (!shut && part !== null) queued.current = dir;
     if (blocked) return;
     const index = replay.current;
     const playing = data.boards[index];
@@ -829,7 +833,13 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   };
 
   // A swipe anywhere on the board (Joe, 14 Dec 2026) sends exactly the tilt its arrow sends: the same press.
-  const swipe = useSwipe((dir) => press(dir), { disabled: blocked });
+  const swipe = useSwipe((dir) => press(dir), { disabled: shut });
+  useEffect(() => {
+    const next = queued.current;
+    if (part !== null || next === null) return;
+    queued.current = null;
+    press(next);
+  }, [part]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const starsHere = board.stars.filter((_, i) => state.starMask & (1 << i)).length;
   const noStars = usesParMoves(data);
@@ -885,7 +895,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
           ) : null}
         </div>
         <div className="look-pad" data-game-controls="pad">
-          <ArrowPad modeSwitch={false} onPress={press} disabled={blocked} />
+          <ArrowPad modeSwitch={false} onPress={press} disabled={shut} />
         </div>
         <LookActions className="topsy-actions" hidden={Boolean(clock)}>
           <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-topsy-dock="undo" aria-label="Undo, tilt back" disabled={blocked || tiltsHere === 0} onClick={undo}>
@@ -981,7 +991,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             ]}
       />
       <div data-game-controls="pad" className="flex shrink-0 flex-col items-center gap-3">
-        <ArrowPad modeSwitch={false} onPress={press} disabled={blocked} />
+        <ArrowPad modeSwitch={false} onPress={press} disabled={shut} />
         <div data-game-controls="actions" className="flex gap-3 px-2">
           <Button
             type="button"

@@ -592,6 +592,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         encodeRun={encodeCurlingRun}
         discrete
         pointer={pointer}
+        // The phone took the touch: a push is let go of, never thrown; a sweep stops.
+        cancelPointer={() => {
+          const sweeping = hand9.current?.mode === "sweep", pushing = hand.current?.mode === "push";
+          hand9.current = null;
+          hand.current = null;
+          gesture.current = null;
+          hold9.current.pushPx = null;
+          return sweeping ? { k: CURL_INPUT_TAP, a: 0, b: 0, c: 0 } : pushing ? letGo() : null;
+        }}
         keys={(kind, key, send, state, event) => {
           // Desktop: ←/→ move the broom (while a stone travels, brush its left / right side on curlRev 2), A / D slide
           // the start (curlRev 2), I / O pick the turn, Enter throws a draw weight, S sweeps.

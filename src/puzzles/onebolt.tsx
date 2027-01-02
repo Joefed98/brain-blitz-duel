@@ -168,6 +168,8 @@ function OneboltStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
 
   return (
     <ArcadeCanvasStage
+      fingers="next"
+      followsAll
       diagKey="onebolt"
       sounds={oneboltSounds}
       label={`${gameDisplayName("onebolt")}: draw a line through the robots, let go to strike straight on; wire up every robot with one bolt`}

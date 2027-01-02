@@ -103,6 +103,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof bubCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
   /** Where the finger went down; the aim is measured from there. */
+  /** The finger aiming: the newest one down. */
+  const finger = useRef<number | null>(null);
   const anchor = useRef<{ x: number; y: number } | null>(null);
   const aim = useRef<{ vx: number; vy: number; fast?: number } | null>(null);
   // bubbleRev 12: dragging further down the aim line shoots faster (the same path, only quicker).
@@ -233,7 +235,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         for (let i = 0; i < ticks; i++) {
           // A release between ticks applies on the next sim tick.
           // While a cluster swings the gun waits: a shot let go then leaves as soon as it can (bubbleRev 17).
-          const waits = (state.current.busy ?? 0) > 0 && pending.current[0]?.k === BUB_INPUT_SHOT;
+          // So does one let go while the last bubble is still flying (2 Jan 2027: it was thrown away).
+          const waits = ((state.current.busy ?? 0) > 0 || state.current.flightColour !== 0) && pending.current[0]?.k === BUB_INPUT_SHOT;
           const queued = waits ? null : (pending.current.shift() ?? null);
           const applied = queued ? { ...queued, t: state.current.tick + 1 } : null;
           recordInput(events.current, applied, bubbleGame.inputRanges);
@@ -382,19 +385,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           onPointerDown={(event) => {
             event.preventDefault();
             if (locked || submitted.current || bubbleGame.isOver(state.current)) return;
+            finger.current = event.pointerId;
             anchor.current = worldPoint(event);
             aim.current = null;
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={(event) => {
             const start = anchor.current;
-            if (!start) return;
+            if (!start || finger.current !== event.pointerId) return;
             const point = worldPoint(event);
             const preview = dragLaunch(point.x - start.x, point.y - start.y, BUB_SPEED);
             const fast = fastShots ? bubFastLevel(Math.hypot(point.x - start.x, point.y - start.y)) : 0;
             aim.current = preview && preview.vy < 0 ? { vx: preview.vx, vy: preview.vy, fast } : null;
           }}
           onPointerUp={(event) => {
+            if (finger.current !== event.pointerId) return;
             const start = anchor.current;
             anchor.current = null;
             const shot = aim.current;
@@ -411,9 +416,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               else if (canSwap && reefSwapHit(start) && reefSwapHit(end)) pending.current.push({ t: 0, k: BUB_INPUT_SWAP, a: 0, b: 0, c: 0, d: 0 });
               return;
             }
+            // One shot waits at most: the last one aimed.
+            pending.current = pending.current.filter((p) => p.k !== BUB_INPUT_SHOT);
             pending.current.push({ t: 0, k: BUB_INPUT_SHOT, a: shot.vx, b: shot.vy, c: shot.fast ?? 0, d: 0 });
           }}
           onPointerCancel={(event) => {
+            if (finger.current !== event.pointerId) return;
             anchor.current = null;
             aim.current = null;
             if (event.currentTarget.hasPointerCapture(event.pointerId)) {

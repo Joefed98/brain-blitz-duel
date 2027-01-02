@@ -1,5 +1,6 @@
-import { lazy, memo, Suspense, useEffect, useState } from "react";
+import { lazy, memo, Suspense, useContext, useEffect, useState } from "react";
 import { SchemeChooser } from "./ArenaGamePanel";
+import { LeaveRound } from "./leaveRound";
 import { VertigoSteerRow } from "./VertigoSteerChoice";
 import { useDesktop } from "@/lib/desktop";
 import { createPortal } from "react-dom";
@@ -29,6 +30,9 @@ const PuzzleHelp = lazy(() => import("./PuzzleInstructions").then((m) => ({ defa
  * menu shows the game's PuzzleHelp itself, over the whole screen.
  */
 export const GameMenu = memo(function GameMenu({ type, onHelp, onLeave }: { type?: PuzzleType | undefined; onHelp?: (() => void) | undefined; /** A no-clock round, which never ends by itself: a way out at the foot of the menu. */ onLeave?: (() => void) | undefined }) {
+  // In a room, Leave is always here while a round is being played (Joe, 2 Jan 2027); the room asks first.
+  const leaveRoom = useContext(LeaveRound);
+  const leave = onLeave ?? leaveRoom;
   const [open, setOpen] = useState(false);
   const [ownHelp, setOwnHelp] = useState(false);
   const sound = useSoundSwitches();
@@ -61,7 +65,7 @@ export const GameMenu = memo(function GameMenu({ type, onHelp, onLeave }: { type
           skin="room"
           onClose={() => setOpen(false)}
           data={{ "data-game-menu-sheet": "" }}
-          className={onLeave ? "gap-3 nc-menu" : "gap-3"}
+          className={leave ? "gap-3 nc-menu" : "gap-3"}
           style={{ paddingBottom: "max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px))" }}
         >
           <div className="px-4">
@@ -125,17 +129,17 @@ export const GameMenu = memo(function GameMenu({ type, onHelp, onLeave }: { type
                   <Icon name="chevron-right" size={18} className="-m-px opacity-60" />
                 </Row>
               ) : null}
-              {onLeave ? (
+              {leave ? (
                 <Row
                   as="button"
                   data-game-menu-leave
                   onClick={() => {
                     setOpen(false);
-                    onLeave();
+                    leave();
                   }}
                 >
                   <Icon name="back" size={20} tone="text-2" />
-                  <span className="jz-row-title flex-1">Leave this puzzle</span>
+                  <span className="jz-row-title flex-1">{onLeave ? "Leave this puzzle" : "Leave this game"}</span>
                 </Row>
               ) : null}
             </Panel>

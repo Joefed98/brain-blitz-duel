@@ -133,7 +133,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const events = useRef<ArcadeInputEvent[]>([]);
   const checkpoints = useRef<ReturnType<typeof snakeCheckpoint>[]>([]);
   const pending = useRef<number[]>([]);
-  const anchor = useRef<{ x: number; y: number } | null>(null);
+  const anchor = useRef<{ x: number; y: number; id: number } | null>(null);
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
@@ -359,21 +359,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           onPointerDown={(event) => {
             event.preventDefault();
             if (locked || submitted.current || snakeGame.isOver(state.current)) return;
-            anchor.current = { x: event.clientX, y: event.clientY };
+            anchor.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
           onPointerMove={(event) => {
             const from = anchor.current;
-            if (!from || locked || submitted.current || snakeGame.isOver(state.current)) return;
+            if (!from || from.id !== event.pointerId || locked || submitted.current || snakeGame.isOver(state.current)) return;
             // The swipe as the world sees it (turned back on the landscape board; unchanged everywhere else).
             const move = arenaDelta(wrap.current, event.clientX - from.x, event.clientY - from.y);
             const turn = snakeTurnOfSwipe(move.dx, move.dy, SNAKE_SWIPE_PX);
             if (turn === null) return;
             queueTurn(turn);
-            anchor.current = { x: event.clientX, y: event.clientY };
+            anchor.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
           }}
           onPointerUp={(event) => {
-            anchor.current = null;
+            if (anchor.current?.id === event.pointerId) anchor.current = null;
             if (event.currentTarget.hasPointerCapture(event.pointerId)) {
               event.currentTarget.releasePointerCapture(event.pointerId);
             }
