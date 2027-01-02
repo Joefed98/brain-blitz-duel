@@ -26,20 +26,26 @@ three, 50 for the gunship, 75 and 100 for waves four and five, 100 for the mothe
 | | Easy | Normal | Hard | Expert |
 | --- | --- | --- | --- | --- |
 | Lives | 4 | 3 | 3 | 3 |
-| A shot every, s (start → end) | 3.1 → 0.7 | 2.5 → 0.6 | 2.2 → 0.5 | 1.0 → 0.8 |
-| An attack every, s | 6.7 → 1.8 | 5.3 → 1.6 | 4.7 → 1.2 | 4.0 → 1.7 |
+| A shot every, s (start → end) | 3.1 → 0.4 | 2.8 → 0.2 | 2.2 → 0.3 | 1.0 → 0.3 |
+| An attack every, s | 6.7 → 1.6 | 5.8 → 2.3 | 4.7 → 1.8 | 4.0 → 1.7 |
 | Its warning, s | 1.1 → 0.7 | 1.1 → 0.7 | 1.0 → 0.6 | 0.8 → 0.6 |
-| Bolt speed, px a tick | 3.7 → 7.4 | 4.3 → 5.3 | 5.1 → 5.7 | 3.5 → 5.7 |
+| Bolt speed, px a tick | 3.7 → 10.2 | 3.7 → 9.8 | 5.1 → 11.7 | 3.5 → 11.7 |
+| The mothership down by, s, for all the speed points | 54 | 54 | 54 | 56 |
 | A barricade's gap, px | 155 → 112 | 155 → 108 | 155 → 104 | 155 → 104 |
 | Hits: leader / cannon / gunship core | 2 / 3 / 6 | 2 / 4 / 6 | 2 / 5 / 6 | 2 / 5 / 8 |
 | Hits: generator / weapon / mothership core | 3 / 2 / 8 | 3 / 2 / 8 | 3 / 2 / 8 | 3 / 2 / 12 |
 
 | Part | Points |
 | --- | --- |
-| Waves (the core) | 15, 20, 25, 35, 35: the share of each wave's hits dealt, 130 |
+| Waves (the core) | 20, 20, 25, 30, 35: the share of each wave's hits dealt, 130 |
 | Gunship | 20, by the share of its hits dealt |
-| Mothership | 40, by the share of its hits dealt (20 before) |
+| Mothership | 30, by the share of its hits dealt (20 before) |
 | Completion speed | 10 at the level's par, falling to 0 at 90 s |
+| Lives left | 10, an equal share for each life still there when the mothership falls |
+
+**Why the last waves are fast.** A good player used to dodge everything and reach 200 in round after round. Early bolts are slower
+than they were; the last ones are quick, so reading a bolt early is what carries a run to the end. And 200 now asks for the
+mothership down inside the par with every life left.
 
 **The proof** (`scripts/wavefront20-deal.ts`, `wavefront20-check`): 60 seeds a level of its own, each with a 200-point run through
 the server by the player held to human limits, no life lost.

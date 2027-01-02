@@ -1,8 +1,8 @@
-/** Wavefront wavRev 19: the repo's fleet player (scripts/wavefront-fleet-player.ts, its aim and dodge unchanged) given a person's slips, so that three skills can be told apart. */
+/** Wavefront (wavRev 19 on; the boxes and the formation's spacing are read from the dealt stamp): the repo's fleet player (scripts/wavefront-fleet-player.ts, its aim and dodge unchanged) given a person's slips, so that three skills can be told apart. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { wavefrontGameFor, type WavState } from "../../../src/lib/arcade/wavefront";
-import { fleetGift, fleetPartOpen, fleetSaucerX, FLEET_SHIP_Y, LEAD_SHIELD, PART_CORE, WAV_REV_FLEET } from "../../../src/lib/arcade/wavefrontFleet";
+import { fleetBody, fleetGift, fleetHalf, fleetPartOpen, fleetSaucerX, FLEET_SHIP_Y, LEAD_SHIELD, PART_CORE, WAV_REV_FLEET } from "../../../src/lib/arcade/wavefrontFleet";
 import { FLEET_TUNING as T } from "../../../src/lib/arcade/wavefrontFleetTuning";
 import type { FleetStyle } from "../../wavefront-fleet-player";
 import { arcade, fromEvents, type Level, type Players, type Rng, type Who } from "../lib";
@@ -11,14 +11,15 @@ const FP = 256;
 /** Ticks to see a bolt, ticks between thoughts, px a tick, px out, share of bolts noticed late, ticks looked ahead, whether it knows hold and lift. */
 interface Skill { look: number; think: number; slide: number; miss: number; blind: number; ahead: number; heavy: boolean }
 const gauss = (r: Rng) => Math.sqrt(-2 * Math.log(1 - r.next())) * Math.cos(6.2832 * r.next());
-function play(seed: number, level: Level, style: FleetStyle, k0: Skill, rng: Rng): { events: ArcadeInputEvent[]; state: WavState } {
-  const game = wavefrontGameFor(WAV_REV_FLEET, level);
+function play(seed: number, level: Level, style: FleetStyle, k0: Skill, rng: Rng, rev: number = WAV_REV_FLEET): { events: ArcadeInputEvent[]; state: WavState } {
+  const game = wavefrontGameFor(rev, level);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
     /** When each enemy bolt was first seen: bolts are matched by their own line down the screen. */
   let seen = new Map<string, number>();
   let hold = 0, lifted = -99, target = 195, thought = -99;
-  const shipHalf = 28 + style.berth;
+  const body = fleetBody(rev), half = body.shipW / 2, tall = body.shipH / 2, wing = body.diver[0], long = body.diver[1];
+  const shipHalf = half + 2 + style.berth;
   while (!game.isOver(s)) {
     const f = s.fleet!;
     const now = s.tick;
@@ -38,18 +39,18 @@ function play(seed: number, level: Level, style: FleetStyle, k0: Skill, rng: Rng
       let bad = 0;
       for (const r of known) {
         const y = r.y + r.vy * k;
-        if (y + 12 < FLEET_SHIP_Y - 26 || y > FLEET_SHIP_Y + 26) continue;
+        if (y + 12 < FLEET_SHIP_Y - tall - 6 || y > FLEET_SHIP_Y + tall + 6) continue;
         const off = Math.abs(r.x + r.v * k - x);
-        if (off < shipHalf) bad += off < 30 ? 40 : 6;
+        if (off < shipHalf) bad += off < half + 4 ? 40 : 6;
       }
       for (const { d } of dives) {
         const t = d.t + k;
         if (t > T.diveTicks) continue;
         const y = (d.y0 + ((828 * FP - d.y0) * t) / T.diveTicks) / FP;
-        if (Math.abs(y - FLEET_SHIP_Y) > 46) continue;
+        if (Math.abs(y - FLEET_SHIP_Y) > tall + long + 4) continue;
         const dx = (d.x0 + ((d.tx - d.x0) * t) / T.diveTicks) / FP + d.sway * Math.sin((Math.PI * t) / T.diveTicks);
         const off = Math.abs(dx - x);
-        if (off < 48 + style.berth) bad += off < 50 ? 40 : 6;
+        if (off < half + wing + style.berth) bad += off < half + wing + 2 ? 40 : 6;
       }
       // A shown barricade: be near its gap when it comes.
       return s.invuln > k ? 0 : bad;
@@ -66,10 +67,10 @@ function play(seed: number, level: Level, style: FleetStyle, k0: Skill, rng: Rng
     /** A boss's left edge k ticks from now (it slides from wall to wall). */
     const bossAt = (k: number): number => {
       let x = s.boss!.x, dir = s.boss!.dir;
-      const far = 378 - (f.stage === 3 ? 96 : 334);
+      const near = f.stage === 3 ? 12 : body.motherEdge, far = 390 - near - (f.stage === 3 ? 96 : body.motherW);
       for (let t = 1; t <= k; t++) {
         if (f.stage === 3 || (now + t) % T.mothershipStep === 0) x += dir;
-        if (x <= 12 || x >= far) dir = -dir;
+        if (x <= near || x >= far) dir = -dir;
       }
       return x;
     };
@@ -77,7 +78,7 @@ function play(seed: number, level: Level, style: FleetStyle, k0: Skill, rng: Rng
       thought = now;
       // Where to shoot from: each target's place when a bolt fired now would meet it.
       const wants: { x: number; w: number }[] = [];
-      const flight = (y: number) => Math.max(0, (FLEET_SHIP_Y - 26 - y) / (T.boltSpeedFp / FP));
+      const flight = (y: number) => Math.max(0, (FLEET_SHIP_Y - tall - 6 - y) / (T.boltSpeedFp / FP));
       if (s.boss) {
         f.parts.forEach((p, i) => {
           const eta = flight(180);
@@ -110,13 +111,13 @@ function play(seed: number, level: Level, style: FleetStyle, k0: Skill, rng: Rng
         const y = s.fy + f.slots[i]![1];
         const steps = Math.trunc(flight(y) / Math.max(6, f.lv.stepTicks));
         const shut = !lead && fleetGift(s, i) === LEAD_SHIELD;
-        wants.push({ x: (s.boss ? bossAt(Math.round(flight(y))) + 53 : s.fx + s.dir * 8 * steps) + f.slots[i]![0] + 14, w: lead ? style.leader : shut ? 1 : 20 + (style.low * f.slots[i]![1]) / 54 });
+        wants.push({ x: (s.boss ? bossAt(Math.round(flight(y))) + body.escortX : s.fx + s.dir * 8 * steps) + f.slots[i]![0] + 14, w: lead ? style.leader : shut ? 1 : 20 + (style.low * f.slots[i]![1]) / body.pitch });
       });
       if (s.saucerDir && f.flown < T.saucerDeployPx) wants.push({ x: fleetSaucerX(s) + s.saucerDir * T.saucerSpeedPx * flight(62), w: style.saucer });
       for (const p of s.pickups!) if (p.y / FP > 450) wants.push({ x: p.x / FP, w: 14 });
       let best = target, least = Infinity;
       const w = f.warn && now - f.warn.from >= k0.look ? f.warn : null;
-      for (let x = 27; x <= 363; x += 7) {
+      for (let x = half + 1; x <= 389 - half; x += 7) {
         let gain = 0;
         for (const q of wants) {
           const off = Math.abs(q.x - x);
@@ -128,7 +129,7 @@ function play(seed: number, level: Level, style: FleetStyle, k0: Skill, rng: Rng
           best = x;
         }
       }
-      target = Math.max(27, Math.min(363, best + gauss(rng) * k0.miss));
+      target = Math.max(half + 1, Math.min(389 - half, best + gauss(rng) * k0.miss));
     }
     const x = Math.round(s.shipX + Math.max(-k0.slide, Math.min(k0.slide, target - s.shipX)));
     let c = 0;
@@ -137,8 +138,8 @@ function play(seed: number, level: Level, style: FleetStyle, k0: Skill, rng: Rng
       c = 1;
     } else if (hold && now + 1 - hold >= T.chargeTicks && Math.abs(target - x) < 4) {
       // Let go when a blast will meet something, or a seen bolt is about to land in the pulse.
-      const near = known.some((r) => Math.abs(r.x - x) < 38 && r.y > 640 && r.y < 712);
-      const meets = s.enter === 0 && (s.boss ? true : s.shapes.some((q, i) => q && Math.abs(s.fx + f.slots[i]![0] + 14 - x) < 22));
+      const near = known.some((r) => Math.abs(r.x - x) < half + 12 && r.y > 640 && r.y < 712);
+      const meets = s.enter === 0 && (s.boss ? true : s.shapes.some((q, i) => q && Math.abs(s.fx + f.slots[i]![0] + 14 - x) < fleetHalf(s, i, false)[0]));
       if (near || (meets && now + 1 - hold >= style.heavy)) {
         c = 2;
         hold = 0;
@@ -152,7 +153,7 @@ function play(seed: number, level: Level, style: FleetStyle, k0: Skill, rng: Rng
   return { events, state: s };
 }
 const fly = (style: FleetStyle, k: Skill): Who => (p, rng, level) => {
-  const r = play(p.seed, level, style, k, rng), s: any = r.state;
+  const r = play(p.seed, level, style, k, rng, p.wavRev), s: any = r.state;
   return { ...fromEvents(p, r.events), facts: { ends: s.tick / 60, lives: s.lives, stage: s.fleet.stage, wave: s.fleet.wave ?? s.wave ?? 0 } };
 };
 const near = { berth: 6, leader: 46, saucer: 26, low: 5, heavy: 62 };
