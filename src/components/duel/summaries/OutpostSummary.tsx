@@ -9,9 +9,18 @@ import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { canvasRatio } from "@/lib/battery";
 import { drawOutpostSummary, opSummaryHeight } from "@/lib/arcade/outpost.renderer";
 import { opSummaryCollector, opSummaryWords } from "@/lib/arcade/outpostSummary";
+import { OUTPOST_REV_VALLEYS } from "@/lib/arcade/outpostValleys";
 import { replayOutpostRun } from "@/lib/duel/outpost";
+import { OutpostValleysSummary } from "./OutpostValleysSummary";
 
-export default function OutpostSummary({ puzzle, myAnswer }: RunSummaryProps) {
+export default function OutpostSummary(props: RunSummaryProps) {
+  const { puzzle, myAnswer } = props;
+  if (puzzle.type === "outpost" && puzzle.outpostRev === OUTPOST_REV_VALLEYS)
+    return myAnswer ? <OutpostValleysSummary seed={puzzle.seed} level={puzzle.level} answer={myAnswer} /> : null;
+  return <CrossingSummary {...props} />;
+}
+
+function CrossingSummary({ puzzle, myAnswer }: RunSummaryProps) {
   const data = puzzle.type === "outpost" ? puzzle : null;
   const sum = useMemo(() => {
     if (!data || !myAnswer) return null;

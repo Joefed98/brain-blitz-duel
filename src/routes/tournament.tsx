@@ -1,10 +1,10 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { AsyncRun } from "@/components/async/AsyncRun";
+import { AsyncRun, useRunWarm } from "@/components/async/runScreens";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { TournamentEventScreen } from "@/components/tournaments/TournamentEvent";
-import { Button } from "@/design/components";
+import { Icon } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import { useHomeBed } from "@/lib/useScreenMusic";
 import { parseEventId } from "@/lib/tournaments/rules";
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/tournament")({
 
 function TournamentPage() {
   useHomeBed();
+  useRunWarm();
   const router = useRouter();
   const { id } = Route.useSearch();
   const [run, setRun] = useState<{ roomId: string; title: string } | null>(null);
@@ -34,9 +35,10 @@ function TournamentPage() {
         title={run.title}
         onDone={() => setRun(null)}
         leave={
-          <Button variant="secondary" size={44} onClick={() => setRun(null)}>
-            Back to the Score Attack
-          </Button>
+          // As the Daily's: the full sentence on a button squeezed the round's title onto three lines (2 Jan 2027).
+          <button type="button" onClick={() => setRun(null)} className="press tap-target -ml-2 flex items-center gap-1 px-2 jz-text-label font-semibold jz-em-name">
+            <Icon name="back" size={18} className="-m-px" /> Event
+          </button>
         }
       />
     );

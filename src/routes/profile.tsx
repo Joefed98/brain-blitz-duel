@@ -160,6 +160,7 @@ function ProfileScreen() {
 
   const records: { key: string; icon: IconName; label: string; sub?: string; open: () => void }[] = [
     ...(showRatedWins ? [{ key: "career", icon: "leaderboard" as const, label: "Career", sub: "Rating, matches and rivals", open: () => push("/career") }] : []),
+    ...(showRatedWins ? [{ key: "roster", icon: "star" as const, label: "Ranked roster", sub: "A rating for every game", open: () => push("/ranked-roster") }] : []),
     { key: "profiles", icon: "brain", label: "Brain and game profiles", sub: "Compare your strengths", open: () => show("profiles") },
     ...(showRatedWins && rated
       ? [{ key: "rated", icon: "tournaments" as const, label: "Rated wins", sub: `${rated.wins} of ${rated.played} matches`, open: () => goToTab(router, "profile", "tournaments") }]

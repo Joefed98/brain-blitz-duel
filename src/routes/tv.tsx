@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 
-import { TvScreen } from "@/components/tv/TvScreen";
 import { AppWordmark } from "@/components/brand/AppWordmark";
 import { Button, CodeInput, StageBackdrop } from "@/design/components";
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
@@ -11,11 +10,16 @@ import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
 import type { openShowLine } from "@/lib/live/show/client";
 import { showFeedHealth, takeShowMessage } from "@/lib/live/show/tvFeed";
 import { loadSoundGroup, unlockAudio } from "@/lib/sound";
-import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
+import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DRAFT_POLL_MS, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
 import { tvViewIsOlder } from "@/lib/tv/tvOnce";
 import { createTvSession } from "@/lib/tv/tvSession";
 
 import "@/components/tv/tv.css";
+
+/* The room's screen brings every game's art and replay (680 files), so the code entry comes first and the screen arrives behind
+   it (2 Jan 2027, the fault hunt: a TV stood black for six seconds before it could ask for the code). */
+const loadScreen = () => import("@/components/tv/TvScreen");
+const TvScreen = lazy(() => loadScreen().then((m) => ({ default: m.TvScreen })));
 
 /**
  * The room TV (stage 3, 4 Dec 2026; src/lib/tv/tv.ts): a TV or second screen opens joulz.uk/tv, enters the code a player
@@ -58,6 +62,7 @@ function TvPage() {
     for (const group of ["core", "room", "voice"] as const) loadSoundGroup(group);
     setSoundOn(true);
   };
+  useEffect(() => void loadScreen().catch(() => undefined), []);
   // The room's clock: the shared one (as the room's moments read it) once measured, else the view's own.
   useEffect(() => {
     void initServerClock();
@@ -143,6 +148,7 @@ function TvPage() {
           const followed = followedFor === phaseKey;
           if (due !== null && answer.serverNowMs >= due + TV_DUE_POLL_MS) followedFor = phaseKey;
           next = tvNextPollMs(due, answer.serverNowMs, followed);
+          if (answer.draft) next = Math.min(next, TV_DRAFT_POLL_MS);
         }
         // A poll that was out while the channel came up is older than what the channel has said.
         if (pushed) return;
@@ -202,7 +208,6 @@ function TvPage() {
   // The ticket to watch a live match of two (the server refuses it where nobody may look on).
   const watchMatch = (round: number) => import("@/lib/tv/tv.functions").then(({ tvWatchFn }) => tvWatchFn({ data: { code: code ?? "", round } }));
 
-  if (code && view) return <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} loadReplay={loadReplay} watchMatch={watchMatch} lost={fails >= TV_FAILS_BEFORE_LINE} />;
   const submit = () => {
     const next = normaliseTvCode(typed);
     if (!next) {
@@ -213,7 +218,7 @@ function TvPage() {
     shownFor.current = null;
     void navigate({ search: { code: next }, replace: true });
   };
-  return (
+  const entry = (
     <form
       data-tv-entry=""
       className="tv-entry jz-results-bg"
@@ -265,4 +270,11 @@ function TvPage() {
       </div>
     </form>
   );
+  if (code && view)
+    return (
+      <Suspense fallback={entry}>
+        <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} loadReplay={loadReplay} watchMatch={watchMatch} lost={fails >= TV_FAILS_BEFORE_LINE} />
+      </Suspense>
+    );
+  return entry;
 }

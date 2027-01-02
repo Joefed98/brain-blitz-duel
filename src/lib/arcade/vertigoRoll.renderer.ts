@@ -11,6 +11,7 @@ import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { reducedMotion } from "./art.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { CanvasSize } from "./engine";
+import { drawGhostFigure, rivalGhostNow } from "./courseGhosts.renderer";
 import { VR_EV, VR_FLARE, VR_GAP, VR_HOLD, VR_ROAD, VR_SLAB, VR_U, vrHalf, type VrState } from "./vertigoRoll";
 import { vrFrame, vrHead, vrNewView, vrPathOf, vrPt, vrRound, vrShown, vrWallShown, VR_R, VR_ROUND, vrSkin, type V3, type VrFrame, type VrPath, type VrRace, type VrView } from "./vertigoRollView";
 import { vgGlow, vgGround } from "./vertigoArt.renderer";
@@ -454,6 +455,24 @@ export function drawVertigoRoll(ctx: Ctx, s: VrState, size: CanvasSize, view: Vr
   }
   arcadeFx(ctx, VERTIGO_ROLL_FX, s, () => paintRace(ctx, s, size, m!, f, still), size);
 }
+/** The opponent in a ranked race: the same ball where they are, washed in their colour. The 3D view draws its own. */
+const ghostTurn = { at: null as V3 | null, axle: [1, 0, 0] as V3, ahead: [0, 1, 0] as V3, up: [0, 0, 1] as V3 };
+function paintGhost(v: Scene, f: VrFrame): void {
+  const g = overClear() > 1 ? null : rivalGhostNow();
+  if (!g) return;
+  const at: V3 = [g.gx / 256, g.gy / 256, (g.gz ?? 0) / 256], mid = see(v, at), side = see(v, [at[0], at[1], at[2] + VR_R]), q = ghostTurn;
+  if (!mid || !side) return;
+  const by: V3 = q.at ? [at[0] - q.at[0], at[1] - q.at[1], 0] : [0, 0, 0], far = Math.hypot(by[0], by[1]);
+  if (far > 1e-4 && far < 2) {
+    // It rolls by the ground it covers: about the level line across its way.
+    const a = far / VR_R, x = -by[1] / far, y = by[0] / far, c = Math.cos(a), n = Math.sin(a);
+    const turn = (p: V3): V3 => { const d = (p[0] * x + p[1] * y) * (1 - c); return [p[0] * c + y * p[2] * n + x * d, p[1] * c - x * p[2] * n + y * d, p[2] * c + (x * p[1] - y * p[0]) * n]; };
+    q.axle = turn(q.axle); q.ahead = turn(q.ahead); q.up = turn(q.up);
+  }
+  q.at = at;
+  const r = Math.hypot(side.x - mid.x, side.y - mid.y) * 1.15, me = f.body.p, clear = (Math.hypot(at[0] - me[0], at[1] - me[1], at[2] - me[2]) - 0.2) / 0.5;
+  drawGhostFigure(v.ctx, { ...g, clear }, { x: mid.x - r, y: mid.y - r, w: 2 * r, h: 2 * r }, (ctx) => paintBall({ ...v, ctx }, { ...f.pose, centre: at, axle: q.axle, ahead: q.ahead, up: q.up, squash: 1, lean: 0 }, 0));
+}
 function paintRace(ctx: Ctx, s: VrState, size: CanvasSize, m: VrView, f: VrFrame, still: boolean): void {
   const v = sceneOf(ctx, f.race, size, f.cam);
   v.at = f.sp;
@@ -463,6 +482,7 @@ function paintRace(ctx: Ctx, s: VrState, size: CanvasSize, m: VrView, f: VrFrame
   paintHold(v, f);
   if (s.phase === 1 || s.phase === 0) paintShade(v, f);
   const gain = s.phase === 1 && (s.ev === VR_EV.shot || s.ev === VR_EV.run || s.ev === VR_EV.strip) ? clamp(1 - (s.tick - s.evT) / 26) : 0;
+  if (!s.ended) paintGhost(v, f);
   ctx.save();
   ctx.globalAlpha = f.body.a;
   paintBall(v, f.pose, 0.75 * gain);

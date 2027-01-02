@@ -10,6 +10,7 @@ import {
   SectionHeader,
   Segmented,
   Sheet,
+  Skeleton,
   SkeletonPage,
   SwitchKnob,
   PageHead,
@@ -810,15 +811,23 @@ export function DailyBoardScreen({
 
 /* ------------------------------------------------------------------ the setting */
 
+/** The setting's height on a phone: its name over two lines of words. */
+const VISIBILITY_PX = 94;
+
 /** "Show me on leaderboards" (Settings → Account): adults shown by default, under-18s hidden by default. */
 export function BoardVisibilitySetting() {
   const [state, setState] = useState<BoardVisibility | null>(null);
+  const [waiting, setWaiting] = useState(true);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
-    // Nothing is drawn until the server answers (and nothing if it can't: the setting is kept as it was).
-    void leaderboardsApi.visibility().then((a) => (a.ok ? setState(a.visibility) : undefined));
+    // Its place is kept until the server answers, so nothing under it moves (2 Jan 2027); nothing is drawn if it can't (the
+    // setting is kept as it was).
+    void leaderboardsApi.visibility().then((a) => {
+      if (a.ok) setState(a.visibility);
+      setWaiting(false);
+    });
   }, []);
-  if (!state) return null;
+  if (!state) return waiting ? <Skeleton kind="card" height={VISIBILITY_PX} /> : null;
   const toggle = async () => {
     const next = !state.show;
     setState({ ...state, show: next, setting: next });

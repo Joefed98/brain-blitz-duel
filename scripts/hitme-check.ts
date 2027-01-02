@@ -29,8 +29,8 @@ const ok = (cond: boolean, label: string) => {
   if (!cond) failures.push(label);
 };
 
-// Practice only (Joe, 27 Dec 2026).
-ok(isPlayable("hitme") && !isDealt("hitme") && !isRanked("hitme"), "Hit Me is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
+// Dealt since 2 Jan 2027 (Joe); never in Ranked.
+ok(isPlayable("hitme") && isDealt("hitme") && !isRanked("hitme"), "Hit Me is dealt everywhere but Ranked");
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 const FULL = process.env["CHECKS_FULL"] === "1";
 const median = (xs: number[]) => xs.sort((a, b) => a - b)[Math.trunc(xs.length / 2)]!;

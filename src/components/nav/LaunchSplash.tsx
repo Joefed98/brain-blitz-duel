@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -22,7 +23,8 @@ import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
  * stands still, fills in four steps and cross-fades. The signed clip is the picture; its 1.3 s is not: the opening plays
  * over the load the app already has and gives way at exactly the moment the earlier launch screen did (SPLASH_MIN_MS from
  * the page's start or when the app has started, whichever is later, then SPLASH_FADE_MS), so it never makes Home later.
- * Over Home it holds until Home's Play has a game behind it (24 Dec 2026; at most SPLASH_READY_WAIT_MS more).
+ * Over Home it holds until Home's Play has a game behind it (24 Dec 2026), and over any page until that page's own code has
+ * arrived (2 Jan 2027); at most SPLASH_READY_WAIT_MS more.
  *
  * It is drawn with the server-rendered page and moved by the browser alone (CSS, transforms and opacity: nav.css), so it
  * runs smoothly while the app's code is still starting. The app only ends it: a charge that is still short of full then
@@ -103,6 +105,10 @@ function DialFace({ lit = false }: { lit?: boolean }) {
 export function LaunchSplash({ hold = false }: { hold?: boolean }) {
   const [phase, setPhase] = useState<"up" | "leaving" | "done">("up");
   const root = useRef<HTMLDivElement>(null);
+  const router = useRouter({ warn: false }) as { state?: { isLoading: boolean; resolvedLocation?: unknown } } | undefined;
+  // Read by the opening's timer: the first page's own code is still on its way, so there is nothing behind the cover.
+  const firstPage = useRef(router);
+  firstPage.current = router;
   // The mark is charging (data-logo-charge) until its bolt is full; written on the element, so nothing draws again for it.
   useEffect(() => {
     const full = window.setTimeout(() => root.current?.querySelector("[data-logo-charge]")?.removeAttribute("data-logo-charge"), SPLASH_CHARGE_MS);
@@ -132,9 +138,13 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
         return;
       }
       if (sheet && sheet.media !== "all") sheet.media = "all";
+      // 2 Jan 2027 (the fault hunt): a page that isn't drawn by the server had nothing behind the cover while its code arrived, and the
+      // opening left for a black screen. It holds for that page too; past `latest` the route wait says what is opening.
+      const page = firstPage.current?.state;
+      const noPage = !!page && page.isLoading && !page.resolvedLocation;
       // Home behind it is still waiting for what to play: the cover holds a little longer, never past `latest`.
       // A brand new player's choice waits its own time, and lets go by itself (firstOpen.ts holdOpeningForWelcome).
-      if (document.documentElement.hasAttribute(WELCOME_PENDING_ATTR) || (performance.now() < latest && document.querySelector(NOT_READY))) {
+      if (document.documentElement.hasAttribute(WELCOME_PENDING_ATTR) || (performance.now() < latest && (noPage || document.querySelector(NOT_READY)))) {
         timer = window.setTimeout(lift, 50);
         return;
       }

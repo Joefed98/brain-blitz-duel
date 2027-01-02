@@ -7,13 +7,22 @@
  */
 import { useEffect } from "react";
 
-import { setCourseGhostSource } from "@/lib/arcade/courseGhosts.renderer";
+import { setCourseGhostSource, type CourseGhostView, type RivalLook } from "@/lib/arcade/courseGhosts.renderer";
 import { serverNow } from "@/lib/duel/clock";
 import { ratedBackend } from "@/lib/rated/backend";
 import { GHOST_TRACK_POLL_MS } from "@/lib/rated/recordedGhost";
 
 import { ghostRulesOf } from "./ghostRules";
 import { ghostsNow, RECORDED_GHOST_NAME, setRecordedGhostSource, trackAt, type GhostTrack } from "./ghosts";
+
+/** A ranked race's one ghost in place of the room's (rival/useRivalGhost.ts), until the returned call takes it away. */
+export function giveRivalGhost(ghost: () => CourseGhostView | null, look: RivalLook): () => void {
+  setCourseGhostSource(() => {
+    const g = ghost();
+    return g ? [g] : [];
+  }, look);
+  return () => setCourseGhostSource(null);
+}
 
 export interface GhostLayerInput {
   /** A room's course round is playing (its puzzle phase). */

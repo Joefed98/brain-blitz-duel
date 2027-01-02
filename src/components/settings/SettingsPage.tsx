@@ -24,8 +24,9 @@ import { FeedbackLink } from "@/components/beta/FeedbackLink";
 import { OfflineSettingsRow } from "@/components/offline/OfflineSettingsRow";
 import { NotificationSettings } from "@/components/push/NotificationSettings";
 import { VolumeSliders } from "@/components/app/VolumeSliders";
-import { Button, Icon, PageHead, Panel, Row, Segmented, SwitchKnob } from "@/design/components";
-import { useAccount } from "@/lib/account/accountApi";
+import { Button, Icon, PageHead, Panel, Row, Segmented, Skeleton, SkeletonScreen, SwitchKnob } from "@/design/components";
+import { cachedAccount, useAccount } from "@/lib/account/accountApi";
+import { useOnline } from "@/lib/offline/online";
 import { APP_BUILD_ID, buildLabel } from "@/lib/appVersion";
 import { APPEARANCE_OPTIONS, setAppearance, useAppearance } from "@/lib/appearance";
 import { VertigoSteerRow } from "@/components/duel/VertigoSteerChoice";
@@ -65,11 +66,16 @@ export function SettingsHead({ title = "Settings", onBack }: { title?: string; o
   return <PageHead title={title} onBack={onBack} data={{ "data-settings-head": "" }} backData={{ "data-settings-back": "" }} />;
 }
 
+/** The account's three panels at the usual phone (AccountSection): the player, the leaderboards switch, sign out and delete. */
+const ACCOUNT_ROOM = { top: 262, boards: 94, leave: 124 };
+
 /** Everything under the header (drawn on its own by checks that need no router). */
 export function SettingsBody({ onHowItWorks, onTerms, onPrivacy, onSignIn, onSignedOut, onDeleted }: SettingsActions) {
   const desktop = useDesktop();
   const preferred = usePreferredScheme();
   const account = useAccount();
+  const online = useOnline();
+  const [accountComing] = useState(() => cachedAccount() !== null);
   // The direction-controls choice (lib/arrowControl.ts), shared with the game menu and the arrow pad.
   const arrows = useArrowControl();
   const goldrushPad = useGoldrushPad();
@@ -91,9 +97,17 @@ export function SettingsBody({ onHowItWorks, onTerms, onPrivacy, onSignIn, onSig
   return (
     <div className="st-columns" data-settings-body>
       <div className="st-col">
-        {account.kind === "unknown" ? null : (
+        {/* 2 Jan 2027 (the fault hunt): a signed-in phone's account took a second to answer and pushed the whole page down by
+            460 px under the thumb. Its room is kept while the answer is on its way (never with no connection: none comes). */}
+        {account.kind === "unknown" && !(accountComing && online) ? null : (
           <Group title="Account" data="account">
-            {account.kind === "account" ? (
+            {account.kind === "unknown" ? (
+              <SkeletonScreen label="Loading your account">
+                <Skeleton kind="card" height={ACCOUNT_ROOM.top} />
+                <Skeleton kind="card" height={ACCOUNT_ROOM.boards} />
+                <Skeleton kind="card" height={ACCOUNT_ROOM.leave} />
+              </SkeletonScreen>
+            ) : account.kind === "account" ? (
               <AccountSection account={account} onSignedOut={onSignedOut ?? (() => undefined)} onDeleted={onDeleted ?? (() => undefined)} />
             ) : (
               <Panel>

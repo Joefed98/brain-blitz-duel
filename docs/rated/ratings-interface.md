@@ -77,6 +77,18 @@ What it does, in one transaction per match (retried on a concurrent change to an
 A pool or category is `{ status: "not_played" }` ("Not played yet", never counted against you) or
 `{ status: "rated", rating, rd, matches, provisional }`.
 
+## Each game's own rating (2 Jan 2027; README "A rating for every game")
+
+- Server: `rateMatchGames(client, matchId)` (`src/lib/rated/gameRatings.server.ts`; `finishRatedMatch` calls it) answers
+  `recorded` | `duplicate` | `not_counted` (4 or 8 players, or stored before counting began) | `failed` (owed: the
+  standings job's `rateOwedGames`). It reads the stored match only, so it takes no result from its caller.
+- Phone: `myRankedRosterFn()` (`gameRatings.functions.ts`; `useRankedRoster` in `rosterApi.ts`), the signed-in player's
+  own and nobody else's: `{ ok, roster: { season, placement, sinceMs, puzzles, arcade } }`, each side
+  `{ rating, played: [{ type, rating, wins, losses, draws }], rest }`. Every `rating` is null in placement.
+- Pure: `rateGames(match, outcome, finishedMs, pre)` and `strongestFirst` (`gameRatings.ts`).
+- Database (service role only): `public.rated_game_ratings`, `rated_game_matches`, `rated_game_start`; functions
+  `rated_game_state`, `rated_game_apply`, `rated_game_owed`, `rated_game_list` (`src/lib/data/gameRatings.server.ts`).
+
 ## Pure (phone and server, `src/lib/rated/tiers.ts`)
 
 - `shownTierFor(prev, rating, standing, advance)` → `{ view, floorGrace }`: the tier shown, through the tier floor

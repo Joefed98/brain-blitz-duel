@@ -6,6 +6,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 
 export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   alleyroll: "d4929d691a",
+  allrounder: "2500982f80",
   balance: "f8236345f2",
   balltrack: "1b53ba05df",
   bastion: "8babb40355",
@@ -107,7 +108,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   swallow: "a2c6077770",
   swapword: "bdae138e8b",
   swerve: "8729867876",
-  swing: "0b21573fd5",
+  swing: "c9c632ac99",
   symscan: "ae00eeca3d",
   target: "c1b01f5e8a",
   tendrop: "7865d0bf2d",

@@ -67,7 +67,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Agreed** | Hard | 5 | Interconnected supports and tighter shooting angles. |
 | **Agreed** | Expert | 6 | Complex chain collapses and difficult chest positions. |
 
-**Trial** · The reef comes down every 10, 8, 7 and 7 shots on Easy, Normal, Hard and Expert. Full shot efficiency takes 16, 20, 24 and 26 shots.
+**Trial** · The reef comes down every 10, 10, 9 and 8 shots on Easy, Normal, Hard and Expert. Full shot efficiency takes 14, 16, 20 and 22 shots. (`bubbleRev` 17, 2 January 2027; Stage 1 had 10, 8, 7 and 7, and 16, 20, 24 and 26.)
 
 ## Scoring
 
@@ -83,6 +83,17 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## At time or failure
 
 **Agreed** · Clear the reef to finish early. Stop on the danger line or expiry. Keep original bubble and rescue credit. Efficiency requires a full clear. A shot in the air at expiry still counts.
+
+## Stage 2 as built
+
+**Trial** · 2 January 2027, `bubbleRev` 17 ([scoring page](../../arcade-standard/bubble.md)). How the details left open below were settled:
+
+- **Support.** A cluster hangs still from two roots. With one left it swings up to two bubbles across, towards that root, and stops against the wall or the first bubble it meets. With none it falls. Shot strength never changes the distance.
+- **Order.** Pop, then fall, then swing. Three of a colour that meet across the bump pop, and the order starts again. The reef steps down after all of it.
+- **Earning.** A seat earns only while it is empty: nothing is saved up behind a full one. A special shot can earn the next one if it drops ten or frees the chest that was wanted. It never adds to the run of matches or breaks it. A shot that matches nothing ends the run.
+- **Counting.** Special shots cost nothing under the shot target and do not bring the reef down.
+- **Mine** 62 px around where it lands (the nearest ring of bubbles and half the next). **Torpedo** six bubbles, or up to a chest.
+- **Storing** cannot skip the structure: none of the three harms a chest, and each seat holds one.
 
 ## Open details
 

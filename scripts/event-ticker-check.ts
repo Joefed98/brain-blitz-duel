@@ -25,6 +25,9 @@ import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/catalogue";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { startRaceFeed, type RaceFeedDeps, type RaceFeedInput } from "../src/lib/live/raceFeed";
 import { FADE_MS, GATE_MS, JOIN_OVER, LIFE_MS, lineWho, SLIDE_MS, TickerQueue } from "../src/lib/live/ticker/queue";
+import { SKYLINE_V16_HEIGHT_MAX, SKYLINE_V16_LEVEL_MAX } from "../src/lib/arcade/skyline";
+import { THROW_RULES } from "../src/lib/arcade/skylineThrow";
+import { stdLine } from "../src/lib/arcade/arcadeStandard";
 import { endedOut, GAME_LINES, linesFor, mustHold, OUT_WORDS, topCorners, WORDS, type Reading } from "../src/lib/live/ticker/rules";
 import { hasTickerRoom, TICKER_ROOM } from "../src/lib/live/ticker/room";
 import { leadHoldMs, outWaitMs, SILENT_MS, TickerTracker, type TickerEvent, type TickerRound } from "../src/lib/live/ticker/tracker";
@@ -63,7 +66,8 @@ const stream = (seed: number) => () => ((seed = (Math.imul(seed, 1103515245) + 1
   const says = (t: PuzzleType, r: Partial<Reading>, mark: number | null = null) => GAME_LINES[t]![0]!.is(at(r), mark);
   check(says("swing", { pr: 900 }) && !says("swing", { pr: 899 }) && !says("swing", {}) && says("orbit", { pr: 875 }) && !says("orbit", { pr: 874 }), "a place line comes at its place, never without one");
   check(says("racing", { gx: 500 }, 500) && !says("racing", { gx: 499 }, 500) && !says("racing", { gx: 500 }, null) && !says("hover", { gx: 9e6 }, null), "a course's own point, once it is known");
-  check(says("skyline", { sc: 150 }) && !says("skyline", { sc: 149 }), "30 floors");
+  check(says("skyline", { sc: 186 }) && !says("skyline", { sc: 185 }), "30 floors");
+  check(Object.values(THROW_RULES).every((r) => stdLine(SKYLINE_V16_HEIGHT_MAX, 29, r.fullFloors) + SKYLINE_V16_LEVEL_MAX < 186), "30 floors: no level can score it with 29");
   check(says("goldrush", { prevSc: 20, sc: 80 }) && !says("goldrush", { prevSc: 20, sc: 70 }) && !says("goldrush", { sc: 80 }) && !says("goldrush", { prevSc: 0, sc: 70, gapMs: 4000 }), "a big haul: a rise one trip alone explains");
   // Top Bins: every total ten shots can make, with and without corners.
   let topOk = true;

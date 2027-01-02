@@ -18,6 +18,7 @@ import {
 import { base, bike, bush, car, carrier, gun, heli, HELI_HUB, HELI_ROTOR, HELI_Z, infantry, mount, socket } from "./outpostArmy";
 import { CAR_AERIALS, drawPaint, loadOutpostPaint, mirrored, PIECES, paintLikely, paintOf, paintSpot, RAIDER_PAINT, TOWER_PAINT, type Paint, type PaintName } from "./outpostPaint";
 import { OP_X, OP_X_EARLY_MAX, opCrossingCooldown } from "./outpostCrossing";
+import { medicVan, newTower } from "./outpostValleysArmy";
 import { painting, SEE_Y, SEE_Z, type Painting, type Solid } from "./outpostSolid";
 import { seaDeviceScale } from "./seas.renderer";
 
@@ -127,19 +128,21 @@ interface Sprite {
   ox: number;
   oy: number;
 }
-type Model = "inf0" | "inf1" | "inf2" | "bike" | "car" | "heli" | "car0" | "car1" | "bare0" | "bare1" | "mount" | "base" | "socket" | "bush" | `gun${number}${number}`;
+export type Model = "inf0" | "inf1" | "inf2" | "bike" | "car" | "heli" | "car0" | "car1" | "bare0" | "bare1" | "mount" | "base" | "socket" | "bush" | `gun${number}${number}` | "medic" | `new${number}${number}`;
 const STEPS = 24;
 const BOX: Partial<Record<string, readonly [number, number, number, number]>> = {
   inf: [30, 40, 34, 26], bike: [36, 46, 40, 32], car: [42, 48, 44, 38], heli: [44, 66, 66, 48], carr: [26, 38, 42, 24], mount: [22, 32, 20, 22], gun: [40, 60, 48, 40],
   base: [64, 88, 56, 66], socket: [32, 34, 26, 28], bush: [18, 24, 18, 16],
+  // outpostRev 3's own (outpostValleysArmy.ts).
+  medic: [42, 48, 44, 38], new: [44, 60, 62, 42],
 };
 const boxOf = (k: Model) => BOX[k.startsWith("car0") || k.startsWith("car1") || k.startsWith("bare") ? "carr" : k.replace(/\d+$/, "")]!;
 const solids = new Map<Model, Solid>();
 function solidOf(k: Model): Solid {
   let s = solids.get(k);
   if (!s) {
-    const g = /^gun(\d)(\d)$/.exec(k);
-    s = g ? gun(Number(g[1]), Number(g[2]) - 1)
+    const g = /^gun(\d)(\d)$/.exec(k), fresh = /^new(\d)(\d)$/.exec(k);
+    s = fresh ? newTower(Number(fresh[1]), Number(fresh[2]) - 1) : k === "medic" ? medicVan() : g ? gun(Number(g[1]), Number(g[2]) - 1)
       : k.startsWith("inf") ? grown(infantry([0.9, 0, -0.9][Number(k[3])]!), 1.14)
       : k === "bike" ? bike() : k === "car" ? car() : k === "heli" ? heli() : k === "mount" ? mount() : k === "base" ? base() : k === "socket" ? socket() : k === "bush" ? bush()
       : grown(carrier(k.endsWith("0") ? 0.9 : -0.9, k.startsWith("car")), 1.04);
@@ -321,8 +324,8 @@ function drawBridge(c: Ctx, v: ValleyView, road: readonly P2[], y: number, half:
   c.restore();
 }
 
-function drawRiver(c: Ctx, v: ValleyView): void {
-  const mid = riverPx(v), s = v.s;
+function drawRiver(c: Ctx, v: Pick<ValleyView, "s">, mid: readonly { x: number; y: number; h: number }[]): void {
+  const s = v.s;
   const wave = (i: number, k: number) => (Math.sin(i * 0.52 + k * 2.1) * 1.5 + Math.sin(i * 0.23 + k * 5) * 2.2) * s;
   const line = (f: number): P2[] => mid.map((q, i) => [q.x, q.y + f * q.h + (f < 0 ? wave(i, 1) : f > 0 ? wave(i, 2) : 0) * Math.abs(f)]);
   const band = (a: number, b: number, fill: string) => {
@@ -372,7 +375,7 @@ function drawRiver(c: Ctx, v: ValleyView): void {
 }
 
 const STONES = ["#F0CE84", "#B4935A", "#E6BC74", "#A98A54", "#EBC67A"] as const; // design-lint-ignore: game art
-function drawRoads(c: Ctx, v: ValleyView, roads: readonly P2[][]): void {
+function drawRoads(c: Ctx, v: Pick<ValleyView, "s">, roads: readonly P2[][]): void {
   const s = v.s, half = 23 * s;
   c.save();
   c.lineJoin = c.lineCap = "round";
@@ -503,7 +506,7 @@ function drawGrass(c: Ctx, x0: number, y0: number, x1: number, y1: number, dpr: 
 const grounds = new Map<string, CanvasImageSource | null>();
 function paintGround(c: Ctx, v: ValleyView, key: OpMapKey, scale: number): void {
   if (!v.side) drawGrass(c, 0, 0, v.W, v.H, Math.min(3, seaDeviceScale(c)));
-  drawRiver(c, v);
+  drawRiver(c, v, riverPx(v));
   const roads = roadsPx(v, key).map(eased);
   // Where the two roads meet, one smooth sweep across, so the join has no notch.
   const sweep = eased(([[-1.5, -2.03], [-1.14, -2.11], [-0.6, -2.14], [0, -2.15], [0.6, -2.14], [1.14, -2.11], [1.5, -2.03]] as const).map((q) => at(v, q[0], q[1])));
@@ -896,6 +899,7 @@ function crystal(c: Ctx, x: number, y: number, s: number, tail: number, dark: nu
   }
 }
 interface BaseLook {
+  /** -1: none (outpostRev 3 draws the base's health itself). */
   hearts: number;
   /** Win: the crystal's lift, 0 to 1. Loss: how far it has gone out; the light in its crack; the red heat in it. */
   lift?: number;
@@ -904,7 +908,7 @@ interface BaseLook {
   hot?: number;
   pop?: number;
 }
-function drawBase(c: Ctx, v: ValleyView, x: number, y: number, look: BaseLook, scale: number, t: number): void {
+function drawBase(c: Ctx, v: Pick<ValleyView, "s">, x: number, y: number, look: BaseLook, scale: number, t: number): void {
   const s = v.s, lift = look.lift ?? 0, dark = look.dark ?? 0;
   // Its shade on the grass, broad and soft, down to the right.
   for (let i = 0; i < 12; i++) {
@@ -983,7 +987,7 @@ function drawBase(c: Ctx, v: ValleyView, x: number, y: number, look: BaseLook, s
   }
   crystal(c, x, by - 2 * s - 40 * s * lift, s * lerp(1.12, 1.06, lift), lift, dark, look.crack ?? 0, look.hot ?? 0);
   if (lift > 0.5) star(c, x + 11 * s, by - 58 * s * lift, 8 * s, (lift - 0.5) * 2 * (0.75 + 0.25 * Math.sin(t * 0.08)));
-  for (let i = 0; i < OP_HEARTS; i++) heart(c, x + (i - 1.5) * 15.7 * s, y + 29.4 * s, 6.2 * s, i < look.hearts, i === look.hearts - 1 ? look.pop ?? 0 : 0);
+  if (look.hearts >= 0) for (let i = 0; i < OP_HEARTS; i++) heart(c, x + (i - 1.5) * 15.7 * s, y + 29.4 * s, 6.2 * s, i < look.hearts, i === look.hearts - 1 ? look.pop ?? 0 : 0);
 }
 
 /* ================================ The world ================================ */
@@ -1726,3 +1730,19 @@ export function drawValleyTower(c: Ctx, kind: number, w: number, h: number): voi
   hoop(c, w / 2, h * 0.68 - 3 * s, 21 * s, VALLEY_TOWER[kind]!, 3 * s);
   stamp(c, sprite(`gun${kind}0` as Model, [3.5, 1.5, 1][kind]!, scale), w / 2, h * 0.68, s);
 }
+
+/* ================================ Shared with outpostRev 3 (outpostValleys.renderer.ts) ================================ */
+
+/** How a caller paints: `live` paints sprites between frames (`paintOn`), otherwise at once. */
+export function valleyPaints(live: boolean): void {
+  steady = live;
+}
+/** What a round will need, painted between frames in this order (each model at a heading, at the picture's scale). */
+export function valleyAhead(list: readonly { k: Model; step: number }[], scale: number): void {
+  missed = [];
+  ahead = list.map(({ k, step }) => ({ k, step: ((Math.round(step) % STEPS) + STEPS) % STEPS, scale, off: false }));
+}
+export {
+  blast, clamp, crystal, CYAN, drawBase, drawGrass, drawRiver, drawRoads, drawRaider, eased, FONT, glow, GOLD, hammer, hoop, iceBlock, layer, lerp, lineOf, paintOn, part, rand, rest, rgba, rotor, sizeOf, smoke, smooth, sprite, stamp, star, stepOf, STEPS, trace, walk, zigzag,
+};
+export type { BaseLook, Ctx, P2 };

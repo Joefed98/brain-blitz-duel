@@ -461,7 +461,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "swerve") return null;
   if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
     // The race: how it ended, then what flew it.
-    const { state: s, finished, raceSeconds, flown } = replaySwerveRaceRun(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle), puzzle.best);
+    const { state: s, finished, raceSeconds, flown } = replaySwerveRaceRun(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle), puzzle.best, puzzle.swerveRev ?? 6);
     const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
     return (
       <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">

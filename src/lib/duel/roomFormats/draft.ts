@@ -8,8 +8,13 @@
  * games by the room's seed (open question 12). The wheel then shows the decider from the two left (the server decided
  * it), and the match is a best of three in the order pick, pick, decider, stopping once one player has won two.
  * Everything in the draft is public: both players see every ban and pick as it lands.
+ *
+ * Since bans and picks (2 Jan 2027, `rev` 2; docs/stage9-rooms-tournaments/draft.md) this is Joe's signed draft: a pool of seven
+ * with what each player averages at each game, 10 s a turn, and the decider drawn in front of both players as the draft ends.
+ * A state without `rev` is the draft above and keeps its pool, its timings and its wheel. Three or more: groupDraft.ts.
  */
 import type { PuzzleType } from "../types";
+import type { DraftScout } from "./draftScout";
 import { DRAFT_STEPS, draftOpen, type DraftAction, type DraftState } from "./rules";
 
 export interface DraftRoomState extends DraftState {
@@ -23,6 +28,12 @@ export interface DraftRoomState extends DraftState {
    * still open after game 2.
    */
   left?: PuzzleType[];
+  /** 2: the signed draft (absent: the draft before it). */
+  rev?: 2;
+  /** Rev 2: what each seat averages at each game of the pool, where there is enough to say. */
+  scout?: DraftScout;
+  /** Rev 2, once closed: the third game, drawn by the room's seed from the three left. */
+  decider?: PuzzleType;
 }
 
 /** 15 s a turn. */
@@ -37,6 +48,31 @@ export const DRAFT_CARD_STEP_MS = 420;
 export const DRAFT_REVEAL_HOLD_MS = 3_400;
 export const DRAFT_REVEAL_MS = 3 * DRAFT_CARD_STEP_MS + DRAFT_REVEAL_HOLD_MS;
 
+/** The signed draft: 10 s a turn, so four turns and the draw stay under a minute even when nobody touches it. */
+export const DUEL_TURN_MS = 10_000;
+/** Its end: the light runs over the three games left and lands on the decider, then the match is held on screen. */
+export const DUEL_DRAW_MS = 1_600;
+export const DUEL_DRAW_HOP_MS = 200;
+export const DUEL_LINEUP_MS = DUEL_DRAW_MS + 3_400;
+
+/** A turn's length, and the reveal's, for this room's draft. */
+export const draftTurnMs = (state: DraftRoomState): number => (state.rev === 2 ? DUEL_TURN_MS : DRAFT_TURN_MS);
+export const draftRevealMs = (state: DraftRoomState): number => (state.rev === 2 ? DUEL_LINEUP_MS : DRAFT_REVEAL_MS);
+
+/**
+ * Where the decider's light is, `t` ms into the signed draft's reveal: hopping over the games left and landing on the
+ * decider (`landed`). Display only: the server has drawn it already.
+ */
+export function deciderLight(state: DraftRoomState, t: number): { on: PuzzleType | null; landed: boolean } {
+  const left = draftLeft(state);
+  if (!state.decider || !left.length) return { on: null, landed: false };
+  const hops = Math.round(DUEL_DRAW_MS / DUEL_DRAW_HOP_MS);
+  const hop = Math.floor(t / DUEL_DRAW_HOP_MS);
+  if (hop >= hops) return { on: state.decider, landed: true };
+  const at = left.indexOf(state.decider) - (hops - Math.max(0, hop));
+  return { on: left[((at % left.length) + left.length) % left.length]!, landed: false };
+}
+
 /** A room's draft, or null (read defensively: format_state is jsonb). */
 export function draftStateOf(formatState: unknown): DraftRoomState | null {
   const d = (formatState as { draft?: Partial<DraftRoomState> } | null | undefined)?.draft;
@@ -48,6 +84,9 @@ export function draftStateOf(formatState: unknown): DraftRoomState | null {
     seats: [Number(d.seats[0]), Number(d.seats[1])],
     filled: Array.isArray(d.filled) ? d.filled.map(Boolean) : [],
     ...(Array.isArray(d.left) ? { left: d.left as PuzzleType[] } : {}),
+    ...(d.rev === 2 ? { rev: 2 as const } : {}),
+    ...(d.scout && typeof d.scout === "object" ? { scout: d.scout } : {}),
+    ...(typeof d.decider === "string" ? { decider: d.decider } : {}),
   };
 }
 
@@ -85,9 +124,9 @@ export function draftMark(
 /** The games still open (neither banned nor picked). */
 export const draftLeft = (state: DraftRoomState): PuzzleType[] => draftOpen(state);
 
-/** The turn may be filled by the room: its 15 s (and grace) have passed. */
-export function draftFillDue(elapsedMs: number): boolean {
-  return elapsedMs >= DRAFT_FILL_MS;
+/** The turn may be filled by the room: its time (and the grace) has passed. */
+export function draftFillDue(elapsedMs: number, turnMs: number = DRAFT_TURN_MS): boolean {
+  return elapsedMs >= turnMs + (DRAFT_FILL_MS - DRAFT_TURN_MS);
 }
 
 /** The step row's label: "Ban 1", "Ban 2", "Pick 1", "Pick 2". */

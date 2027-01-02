@@ -4,6 +4,22 @@
 |---|---|---|
 | `swing` | Arcade · Action | `puzzleScoreRev=3` `speedPar=1` `swingRev=20` |
 
+> **Replaced 2 January 2027 (swingRev 24, the race through the forest).** Joe played the prototype
+> ([`grappler-jan1`](../../prototypes/grappler-jan1/)) and passed it, more zoomed out. The brief is the Grappler section and “the rule for
+> every race” of [`races-final-dec31.md`](../../build-dec-2026/races-final-dec31.md). **Everything below this box is the race of swingRev 21
+> to 23 and before, kept for its stored rounds.** The game, as built:
+>
+> - A race through a forest of three heights against a 90 second clock: the treetops are fastest, the middle is steady, the floor is safe and
+>   slow. 150 for reaching the flag and up to 50 for time against the course’s proved best run; short of the flag, the way gone, below 150.
+> - One thumb: hold to catch the lit ring, drag down to pull the rope in, lift to let go, tap to kick off a trunk or leap off a branch.
+> - The speed comes from the pump: a pull through the bottom of the swing turns into speed, one made early or late only shortens the rope.
+> - A brass wheel can be gone right round, up to three times. Part of the circle turns gold, with a chime and a tap in the hand: a lift
+>   anywhere in the gold throws him on, further for each turn.
+> - Only the river costs time outright: all his speed and half a second on the far bank, a little longer each time, up to a second and a half.
+> - Every course is made from the room’s seed, and the controls are the same on all four levels.
+>
+> Numbers, levels and computer players: [`swing.md`](../../arcade-standard/swing.md) “swingRev 24”.
+
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
 

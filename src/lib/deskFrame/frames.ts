@@ -105,7 +105,7 @@ const WHOLE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["mahjong"]);
  * the band its HUD is cut by, plus the row of buttons under it), or a puzzle's stage.
  */
 const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
-  [390 / 792, "freecell tripeaks mahjong fivehands rummy alleyroll swerve stampede bullseye bintoss"],
+  [390 / 792, "freecell tripeaks mahjong fivehands rummy alleyroll swerve stampede bullseye bintoss allrounder"],
   [390 / 790, "blockfall"],
   [390 / 780, "storm pastlives sender"],
   [390 / 735, "skyline onebolt"],

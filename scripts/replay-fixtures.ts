@@ -31,6 +31,10 @@ import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { HOVER_REV_SKIM, hoverSkimLevelOf } from "../src/lib/arcade/hoverSkim";
 import { hoverSkimBestRun } from "./hoverSkim-proof";
 import type { SkillBot } from "./arcade-skill-bands/bot";
+import { SWING_REV_FOREST } from "../src/lib/arcade/grapplerRace";
+import { grLevelOf } from "../src/lib/arcade/grapplerLevels";
+import { runAnswer } from "./grappler/log";
+import { play, thinker } from "./grappler/players";
 
 /** The revision field each arcade puzzle stamps. */
 const REV_KEY: Record<string, string> = {
@@ -320,6 +324,11 @@ async function main() {
       // hoverRev 17: the course's own proved best run (the skill bot flies the older stamps).
       const p = puzzle as any;
       answer = hoverSkimBestRun(p.seed, hoverSkimLevelOf(p.level), p.raceBest).raw;
+    } else if (type === "swing" && (puzzle as any).swingRev >= SWING_REV_FOREST) {
+      // swingRev 24: the race through the forest, by its good player (scripts/grappler/players.ts).
+      const p = puzzle as any, events: ArcadeInputEvent[] = [], level = grLevelOf(p.level);
+      play(p.seed, level, thinker("good", p.seed), { log: events, best: p.best });
+      answer = runAnswer(p.seed, level, p.best, events);
     } else if (spec) {
       const rev = (puzzle as any)[REV_KEY[type]!] ?? null;
       const seed = (puzzle as any).seed as number;
@@ -370,7 +379,7 @@ async function main() {
     console.error = error;
     out.push({
       type,
-      label: `${type === "hover" ? "the proved best run" : spec ? "great bot" : "scripted"}, today's revision${ADD ? ` (added ${new Date().toISOString().slice(0, 10)})` : ""}`,
+      label: `${type === "hover" ? "the proved best run" : type === "swing" ? "good player" : spec ? "great bot" : "scripted"}, today's revision${ADD ? ` (added ${new Date().toISOString().slice(0, 10)})` : ""}`,
       puzzle,
       answer: graded.answer ?? answer,
       score: graded.score,

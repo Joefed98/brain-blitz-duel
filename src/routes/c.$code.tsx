@@ -5,7 +5,8 @@ import { FinishedGameCounter, SaveProgressOffer } from "@/components/account/Sav
 import { nameOrGenerated } from "@/components/account/generatedName";
 import { ErrorState } from "@/components/app/ErrorState";
 import { LoadFailed } from "@/components/app/LoadFailed";
-import { AsyncRun, type ChallengeGhost } from "@/components/async/AsyncRun";
+import type { ChallengeGhost } from "@/components/async/AsyncRun";
+import { AsyncRun, useRunWarm, warmAsyncRun } from "@/components/async/runScreens";
 import { TermsLine, agreeByPlaying } from "@/components/beta/TermsGate";
 import { linkHead } from "@/lib/share/linkHead";
 import { ageRefused } from "@/lib/beta/terms";
@@ -83,6 +84,7 @@ function OneGameScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const accountName = useAccountName();
+  useRunWarm();
 
   const load = useCallback(async () => {
     if (!code) return setMode({ kind: "missing" });
@@ -101,6 +103,7 @@ function OneGameScreen() {
   const home = () => void router.navigate({ to: "/", replace: true });
 
   const play = async (info: Found) => {
+    warmAsyncRun();
     unlockAudio();
     if (ageRefused()) return setError(UNDER_AGE_MESSAGE);
     setBusy(true);
@@ -278,7 +281,7 @@ function OneGameDone({ info, onHome }: { info: Found; onHome: () => void }) {
             {outcome.won ? <LiveWord text={oneGameHeadline(mine, info.score, name)} /> : oneGameHeadline(mine, info.score, name)}
           </h1>
           <p data-one-game-scores className="jz-one-game-big">
-            You {mine} – {name} {info.score}
+            You {mine} – {info.score} {name}
           </p>
           <p className="jz-one-game-sub">
             {[outcome.level ? null : `By ${outcome.by}`, tierLine, `on ${game}`].filter(Boolean).join(" · ")}

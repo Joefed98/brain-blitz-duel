@@ -7,9 +7,10 @@ import { useState, type ReactNode } from "react";
 
 import { MoreLink } from "@/components/app/MoreLink";
 import { openFromHome } from "@/components/home/HomeSections";
-import { Icon, LiveTag, SectionHeader } from "@/design/components";
+import { Icon, LiveTag, SectionHeader, Skeleton } from "@/design/components";
 import { badgeRender } from "@/design/art/rewardArt";
 import { FEED_PANEL, feedSentence, feedWho, feedWords, type Feed, type FeedRow, type FeedWords } from "@/lib/feed/feed";
+import { useKeptRoom } from "@/lib/keptRoom";
 import { gamePageLink } from "@/lib/nav/gamePage";
 
 import { FeedFace, FeedLine, gameName, openFeed, TierEmblem } from "./FeedBits";
@@ -100,8 +101,10 @@ export function FeedList({ rows, now, before }: { rows: readonly FeedRow[]; now:
 }
 
 /** Compete's section: the newest four, and the way to the rest. */
-export function FeedPanel({ feed, now }: { feed: Feed | null; now: number }) {
+export function FeedPanel({ feed, now, settled = true }: { feed: Feed | null; now: number; settled?: boolean }) {
   const router = useRouter();
+  const room = useKeptRoom("feed", "[data-feed-panel]", !settled);
+  if (!feed && room !== null) return <Skeleton kind="card" height={room} />;
   if (!feed?.rows.length) return null;
   return (
     <section aria-label="Happening now" className="jz-page-section" data-feed-panel>

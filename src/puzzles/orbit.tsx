@@ -26,6 +26,7 @@ import {
 import { encodeOrbitRun, replayOrbitRun } from "@/lib/duel/orbit";
 import { ORBIT_TIME_MS, type OrbitPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
+import { orbit as rivalRead } from "@/lib/live/rival/reads";
 import { orbitArtGame, orbitDrawHFor, orbitEndHoldMs, orbitRev3ArtGame } from "@/lib/arcade/orbit.renderer";
 import { initBandFrom, initRev3From, initRev4From, initSweptFrom, initTallFrom, initTargetFrom, initStrictFrom, initTunedFrom, decodeOrbitHoles, decodeRev3Planets, orbitStartForPuzzle, orbitWorldWFor, ORBIT_REV3_WORLD_W, type OrbitRev3State } from "@/lib/arcade/orbitRev3";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -210,6 +211,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.orbit.read}
       diagKey="orbit"
+      rival={rivalRead}
       // orbitRev 19 (the Action redesign build, 18 Dec 2026): the 3D chase camera where the 3D engine draws (gate.ts).
       view3d={data?.orbitRev === ORBIT_REV_CHASE || race ? "orbit" : undefined}
       // orbitRev 20: the signed sky, on the course's own camera; earlier revisions keep their starfield.
