@@ -19,6 +19,9 @@ export const LOOK = `(() => {
 })()`;
 const S = (n: number, when: string, says?: RegExp): CurlState => ({ n, when, ...(says ? { says } : {}) });
 
+/** The last moments of a count: the camera has come to rest over the house. */
+const SETTLED = "at.clearAt - (r.tick - r.openAt) < 50";
+
 export interface CurlShow {
   scene: CurlScene;
   states: CurlState[];
@@ -29,13 +32,13 @@ const lost = (): CurlShow => ({
   states: [
     S(3, `mode === "count"`),
     S(4, `/^Nearest picks/.test(say) && r.tick > 60`, /Nearest picks the order\. You both throw one, hidden till they stop/),
-    S(5, `/You choose/.test(say)`, /Yours is nearer\. You choose\. [456] seconds/),
+    S(5, `/You choose\\. 4/.test(say)`, /Yours is nearer\. You choose\. [456] seconds/),
     S(9, `at.turns === 0 && /red ring/.test(say) && age > 380`, /Marlowe’s stone\. The red ring is where they’re aiming/),
     S(10, `at.turns === 0 && /Watch/.test(say) && at.moving && age > 620`, /Marlowe’s stone\. Watch where it stops/),
     S(6, `at.turns === 1 && /Stone 1 of 3/.test(say) && age > 130`, /Stone 1 of 3\. Drag to aim, push up to throw/),
     S(7, `at.turns === 1 && /let go/i.test(say)`, /let go/i),
     S(11, `at.turns === 5 && /^3 seconds/.test(say)`, /3 seconds\. Throw, or you lose this stone/),
-    S(12, `/^You score 1/.test(say)`, /You score 1\. Next end: you first, Marlowe last/),
+    S(12, `/^You score 1/.test(say) && ${SETTLED}`, /You score 1\. Next end: you first, Marlowe last/),
     S(15, `/^For the match/.test(say) && age > 200`, /For the match\. Marlowe’s last stone/),
     S(21, `mode === "result"`, /Marlowe wins.*(Marlowe’s last stone counted two|Two in the last end)\..*1.*2.*Every stone.*40 for each point/),
   ],
@@ -46,7 +49,7 @@ const won = (): CurlShow => ({
   states: [
     S(25, `/They choose/.test(say)`, /Marlowe is nearer\. They choose who throws first/),
     S(26, `/throw first/.test(say)`, /You throw first\. Marlowe has the last stone/),
-    S(13, `/ scores 1\\. Next end/.test(say)`, /Marlowe scores 1\. Next end: Marlowe first, you last/),
+    S(13, `/ scores 1\\. Next end/.test(say) && ${SETTLED}`, /Marlowe scores 1\. Next end: Marlowe first, you last/),
     S(14, `/^For the match/.test(say) && age > 100`, /For the match\. Your last stone\. (Nearest|Two nearest) wins? it/),
     S(20, `mode === "result"`, /You win.*Your last stone counted two\..*2.*1.*Every stone.*40 for each point/),
     S(23, `mode === "replay"`, /Curl Champ.*You 2–1 Marlowe.*From above/),
