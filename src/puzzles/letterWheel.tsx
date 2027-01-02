@@ -861,4 +861,4 @@ export const letterWheelPuzzle: PuzzleDefinition = {
   roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3400 }, Box: LetterHub, boxParts: ["Finish", "Progress", "Speed", "Accuracy"], line: slotLine }),
 };
 // Game review fix (15 Nov 2026): the stage plays each check's one sound itself (letterWheelVerdictSound).
-(Stage as { silentWordChecks?: boolean }).silentWordChecks = true;
+(letterWheelPuzzle.Stage as { silentWordChecks?: boolean }).silentWordChecks = true;

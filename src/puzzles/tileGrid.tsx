@@ -736,4 +736,4 @@ export const tileGridPuzzle: PuzzleDefinition = {
   achieved,
   roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), line: interlockLine, finishMs: INTERLOCK_FINISH_MS, Box: KeystoneDominoBox }),
 };
-(Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;
+(tileGridPuzzle.Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;

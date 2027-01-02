@@ -158,8 +158,8 @@ function OpeningHead() {
   for (const tag of tags) {
     const key = JSON.stringify(tag);
     if (tag.tag === "link" && tag.attrs?.["rel"] === "modulepreload") {
-      hints.push(<Asset {...tag} key={key} {...(nonce ? { nonce } : {})} attrs={{ ...tag.attrs, fetchPriority: "low" }} />);
-    } else head.push(<Asset {...tag} key={key} {...(nonce ? { nonce } : {})} />);
+      hints.push(<Asset key={key} {...tag} {...(nonce ? { nonce } : {})} attrs={{ ...tag.attrs, fetchPriority: "low" }} />);
+    } else head.push(<Asset key={key} {...tag} {...(nonce ? { nonce } : {})} />);
   }
   return <>{head}{hints}</>;
 }

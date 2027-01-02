@@ -361,7 +361,7 @@ async function round(game: string, kind: Kind, still: boolean): Promise<void> {
         });
       } else await page.evaluate(() => (window.advanceLog = true));
       const end = await page.waitForFunction(() => window.peek(), undefined, {
-        timeout: 35000,
+        timeout: idle ? 35000 : 180000,
       });
       const atFinish = prof ? await metrics() : null;
       await start();

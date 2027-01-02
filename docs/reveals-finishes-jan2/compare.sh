@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # From the repo root on the actual candidate. Supply the matching pre-edit control tree.
-set -eu
+set -euo pipefail
 control=${1:?Supply control tree or commit}
 mode=${2:-played}
 dir=docs/reveals-finishes-jan2
@@ -38,14 +38,37 @@ case "$mode" in
     ;;
   catalogue)
     export IDLE=1
-    mapfile -t games < <(bun -e 'import {ACTIVE_PUZZLE_TYPES as games} from "./src/lib/duel/catalogue"; console.log(games.join("\n"))')
-    test "${#games[@]}" -gt 0
+    mapfile -t catalogue < <(bun -e 'import {ACTIVE_PUZZLE_TYPES as games} from "./src/lib/duel/catalogue"; console.log(games.join("\n"))')
+    test "${#catalogue[@]}" -gt 0
+    games=()
+    recorded=()
+    # These boards need actual inputs to reach a measurable finish.
+    for game in "${catalogue[@]}"; do
+      case "$game" in
+        beat|breaker|bubble|cross|matchup|pinball|rally|skyline|snake) recorded+=("$game");;
+        *) games+=("$game");;
+      esac
+    done
     failed=0
     for ((i=0; i<${#games[@]}; i+=10)); do
       labels="b1 a1"
       if ((i % 20)); then labels="a1 b1"; fi
       for label in $labels; do
         run_sample "$label" "${games[@]:i:10}" || failed=1
+      done
+    done
+    export IDLE=0
+    for ((i=0; i<${#recorded[@]}; i+=6)); do
+      for label in b1 a1; do
+        run_sample "$label" "${recorded[@]:i:6}" || failed=1
+      done
+    done
+    for game in "${catalogue[@]}"; do
+      for label in b1 a1; do
+        if [[ ! -s "$BENCH_DIR/data/$label-$game.json" ]]; then
+          echo "Missing $label $game" >&2
+          failed=1
+        fi
       done
     done
     test "$failed" = 0
