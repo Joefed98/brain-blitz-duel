@@ -1,0 +1,5 @@
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1500,height:1500}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:8765/b/capshot.html');await p.waitForFunction('window.done');await p.evaluate('init()');fs.mkdirSync('caps',{recursive:true});
+const L=[['stand',.35],['welcome',.3],['present',.4],['presentR',-.4],['listen',.45],['count',.35],['doubt',.45],['lean',.45],['applaud',.4],['cheer',.3],['back',Math.PI-.15],['run',.9],['present',.15,'l'],['stand',0,'f'],['welcome',0,'f'],['applaud',-.4,'r'],['cheer',-.35,'r'],['listen',-.45,'r'],['present',1.0,'s'],['welcome',.75,'s']];
+for(const [k,y,s] of L){await p.evaluate(([k,y])=>shot(k,y),[k,y]);await p.screenshot({path:`caps/${k}${s??''}.png`,omitBackground:true})}
+await p.evaluate(()=>shot('stand',.35,'#40507c','#6f9cff',.12));await p.screenshot({path:'caps/dark.png',omitBackground:true});
+await b.close()})()
