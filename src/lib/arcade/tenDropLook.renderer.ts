@@ -597,7 +597,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSiz
       if (last) {
         const f = span(p, 0.3, landAt);
         if (f <= 0) continue;
-        const cy = lerp(-box.h, y, f * f);
+        const cy = lerp(-box.h, y, f * f) - 0.09 * box.h * Math.sin(Math.PI * span(p, landAt, landAt + 0.09));
         const calm = span(p, landAt, 0.8);
         const turn = lerp(0.095, 0.06, span(p, 0.48, 0.66));
         halo(ctx, x, cy, lerp(150, 132, calm) * unit, lerp(0.5, 0.42, calm) * f);
@@ -685,5 +685,5 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSi
   }
   ctx.fillStyle = dark;
   ctx.fillRect(0, top, size.width, h);
-  coins(ctx, size, foot, tall, span(p, 0.12, 0.3), count, (i) => (i < s.cleared ? span(p, 0.2 + (i * 0.22) / count, 0.27 + (i * 0.22) / count) : 0), 0, 1 - span(p, 0.58, 0.8));
+  coins(ctx, size, foot, tall, span(p, 0.12, 0.3), count, (i) => (i < s.cleared ? span(p, 0.2 + (i * 0.22) / count, 0.27 + (i * 0.22) / count) : 0), 0, 1 - span(p, s.cleared === count - 1 ? 0.73 : 0.58, 0.8));
 }

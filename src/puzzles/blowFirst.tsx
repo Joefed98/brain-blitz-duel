@@ -281,7 +281,7 @@ function BlowFirstStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, 
                 </button>
               );
             })}
-            {finished ? <BlowFinish key={end.phase} win={won} at={lastAt} rows={rows} still={end.still || end.phase === "box"} /> : null}
+            {finished ? <BlowFinish key={end.phase} close={!won && togo <= 1} win={won} at={lastAt} rows={rows} still={end.still || end.phase === "box"} /> : null}
           </div>
           <div className="blw-foot">
             <p className="blw-togo" aria-live="off" data-under={call ? "" : undefined}>
@@ -350,7 +350,7 @@ function BlowFirstReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
                 : { share: 0.06, text: "0", tone: "miss" as const, label: `Bomb ${i + 1}: blew up` },
             )}
           />
-          <RevealCaption>The number you cut each on · gold is the last beat</RevealCaption>
+          <RevealCaption>Your cuts · Gold marks the last beat · 0 means a blast</RevealCaption>
         </RevealPanel>
       ) : null}
     </>

@@ -907,8 +907,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining, myExtra }: Puzzl
           elapsed !== null ? { id: "time", label: "Time", value: `${elapsed.toFixed(1)} s` } : null,
           // chainDepthRev 5: the longest uninterrupted chain, and the breaks by kind.
           replay.recover ? { id: "best", label: "Best chain", value: replay.recover.best } : null,
-          replay.recover ? { id: "wrong", label: "Wrong charms", value: replay.recover.wrong } : null,
-          replay.recover ? { id: "slow", label: "Ran out", value: replay.recover.lapses } : null,
+          replay.recover ? { id: "wrong", label: "Wrong taps", value: replay.recover.wrong } : null,
+          replay.recover ? { id: "slow", label: "Too slow", value: replay.recover.lapses } : null,
           milestones ? { id: "streaks", label: "Milestones", value: milestones.length } : null,
         ]}
       />

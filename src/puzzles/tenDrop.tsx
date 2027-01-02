@@ -670,9 +670,10 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         testId="tendrop"
         items={[
           // Only what the stored breakdown above doesn't already say.
+          finishS === null ? { id: "next", label: "Total / target", value: `${result.state.total}/${targets[result.cleared]}` } : null,
           finishS !== null ? { id: "time", label: "Finished at", value: `${finishS} s`, tone: "gold" as const } : null,
           // tenRev 9: what the efficiency part counts.
-          stream && finishS !== null ? { id: "actions", label: `Tiles and clears (par ${result.parTiles})`, value: result.actions ?? 0 } : null,
+          stream && finishS !== null ? { id: "actions", label: "Actions vs par", value: `${result.actions ?? 0}/${result.parTiles}` } : null,
           stream && result.resets > 0 ? { id: "resets", label: "Overshoots", value: result.resets } : null,
         ]}
       />

@@ -489,7 +489,7 @@ function drawWin(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w:
   // The hats lift off the last gophers and hang turning in the light.
   rings.forEach(({ at, hat, up }, i) => {
     if (up) figure(ctx, at.x, at.y, s, "bare", 1 - easeInOut(span(p, 0.03, 0.2)));
-    const drift = HAT_DRIFT[i]!, turn = HAT_TURNS[i]! * (at.x > w / 2 + 4 ? -1 : 1), hop = Math.sin(Math.PI * lift) * 26 * (1 - span(p, 0.3, 0.5));
+    const drift = HAT_DRIFT[i]!, turn = HAT_TURNS[i]! * (at.x > w / 2 + 4 ? -1 : 1), hop = Math.sin(Math.PI * lift) * (i === 0 ? 41 : 26) * (1 - span(p, 0.3, 0.5));
     ctx.save();
     ctx.globalAlpha = up ? 1 : span(p, 0.02, 0.14);
     ctx.translate(at.x + drift[0] * lift * s, at.y - (71 + hop - drift[1] * lift) * s);
@@ -504,7 +504,7 @@ function drawWin(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w:
 function drawLoss(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w: number, h: number, layout: FairLayout): void {
   const { s, holes } = layout, cast = fairFinishCast(state, false);
   const mid = holes[cast.middle]!;
-  const dusk = easeInOut(span(p, 0.02, 0.5)), warm = easeOut(span(p, 0.22, 0.6)), late = easeInOut(span(p, 0.7, 1));
+  const dusk = easeInOut(span(p, 0.02, 0.5)) * (cast.hats.length === 1 && !cast.hogs.length ? 0.66 : 1), warm = easeOut(span(p, 0.22, 0.6)), late = easeInOut(span(p, 0.7, 1));
   // The dusk closes in.
   ctx.fillStyle = `rgba(16,24,26,${0.46 * dusk})`;
   ctx.fillRect(0, 0, w, h);

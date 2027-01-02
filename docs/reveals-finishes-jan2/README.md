@@ -81,3 +81,14 @@ These use the game's existing word and move checks. The drivers can restore an i
 | [Roundabout](letterwheel/) | Give the hub a more pronounced burst. Pick out the empty slots with one word outstanding. | Underline the missing letters in the crossword. |
 | [Strikeout](strikeout/) | The last stop on the rail holds a spark. Shutters pause over a row one letter short. | Underline unseen letters. Show the result alongside the words immediately. |
 | [Swapword](swapword/) | Rebound on the last swap and sink the two loose letters more slowly if only a pair remain. | Identify letters in the wrong word and show the swap comparison immediately. |
+
+## Timed boards and races
+
+For the following sets the local harness can also resize a running board for its second picture. The game and the round stay the same across that resize. The shared frame changed at the merge of `claude/one-style-jan2`, so some pairs also show differences outside the game. All timings belong to the existing round clock.
+
+| Game | Finish | Answer reveal |
+| --- | --- | --- |
+| [Who Blows First](blowfirst/) | Send the sparks from the actual last bomb. Keep the blast tighter with one left. Stop the backdrop on a still finish. | Explain the gold last beat and the zero on a blast. |
+| [Tenfall](tendrop/) | Give the falling tile a short rebound. Keep the light on the final uncleared tile longer. | Compare the total with the target and actions with par. |
+| [Don’t Break the Chain](chain/) | Let the centre gem overshoot its seat. Keep more of the chain lit in the last tenth. | Separate late and wrong taps. |
+| [Bonk](whack/) | Lead the curtain call with a higher jump. Leave a warmer stage for one escape. | Shorten the hit streak label and explain the two colours. |
