@@ -53,7 +53,8 @@ where the room has got to.
 Joe's two decisions: in a room that counts **Placings** the stacks are the round's live points in play, and points for places only at the
 standings. A **finished** player's stack locks at its score and is marked.
 
-Anything else a room can do (a tie-break, a draft, a live match of two) has no signed screen, and is the TV as it was.
+Anything else a room can do (a tie-break, a draft) has no signed screen, and is the TV as it was. A live match of two keeps its court and its result,
+as on the TV today, with the show round them.
 
 ## Rules it keeps
 
