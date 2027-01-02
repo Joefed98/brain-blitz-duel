@@ -185,6 +185,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         carried.current = null;
         return next;
       }}
+      // A match being carried keeps its finger: a second one takes over only from a tap.
+      fingers="taps"
       pointer={(kind, x, y, at) => {
         const board = on.current;
         if (!board) return null;

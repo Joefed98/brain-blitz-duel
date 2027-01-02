@@ -77,6 +77,7 @@ export function summitSignedPointer(
     return { k: TP_INPUT_PARK, a: s.hit, b: 0, c: 0 };
   }
   // A tap plays (or turns the stock); a drag plays only when dropped on the waste.
-  if (!s.moved || summitOverWaste(x, y, table)) return { k: TP_INPUT_TAP, a: s.hit, b: 0, c: 0 };
+  // So does one let go close to where it was picked up: a tap that slid (2 Jan 2027, the fault hunt).
+  if (!s.moved || summitOverWaste(x, y, table) || Math.hypot(x - s.x, y - s.y) <= 20) return { k: TP_INPUT_TAP, a: s.hit, b: 0, c: 0 };
   return null;
 }
