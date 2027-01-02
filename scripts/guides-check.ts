@@ -76,11 +76,11 @@ interface Watch {
   __bare: string[];
 }
 const at = (page: Page) => page.evaluate(() => document.querySelector("[data-guide-at]")?.getAttribute("data-guide-at") ?? "");
-const waiting = (page: Page, step: number) =>
+const waiting = (page: Page, step: number, timeout = 60_000) =>
   page.waitForFunction((n) => {
     const [where, , up] = (document.querySelector("[data-guide-at]")?.getAttribute("data-guide-at") ?? "-1:0/0:0").split(":");
     return Number(where!.split(".")[0]) === n && up === "1";
-  }, step, { timeout: 60_000, polling: 40 });
+  }, step, { timeout, polling: 40 });
 /** From now on, every frame in which the picture has nothing in it is noted. */
 const watch = (page: Page) =>
   page.evaluate(() => {
@@ -116,6 +116,20 @@ const said = (page: Page) =>
     });
     return { title: lines(".guide-title"), say: lines(".guide-say"), inWords: last.bottom <= words.bottom + 0.5, order: words.bottom <= picture.top + 0.5 && picture.bottom <= ready.top + 0.5 && ready.bottom <= innerHeight, tall: picture.height, wide: picture.width, rows: rows.every(Boolean) };
   });
+/** Goes to a step with the arrows, as a player does, and waits for its picture (a slow machine's guide has played on meanwhile). */
+async function turnTo(page: Page, step: number, film: boolean): Promise<void> {
+  const until = Date.now() + 60_000;
+  const here = () => page.evaluate(() => Number(document.querySelector("[data-guide]")?.getAttribute("data-guide-step")));
+  for (;;) {
+    const now = await here();
+    if (now !== step) {
+      await page.getByRole("button", { name: now < step ? "Next step" : "Back a step" }).click();
+      continue;
+    }
+    if (!film || (await waiting(page, step, 1_500).then(() => true, () => false))) return;
+    if (Date.now() > until) throw new Error(`step ${step + 1} did not come up`);
+  }
+}
 async function steps(pages: Opener, type: PuzzleType, size: readonly [number, number]): Promise<void> {
   const tag = `${gameDisplayName(type)} ${size.join("x")}`;
   const guide = guideOf(type);
@@ -125,10 +139,14 @@ async function steps(pages: Opener, type: PuzzleType, size: readonly [number, nu
     await waiting(page, 0);
     await watch(page);
     for (const [i, step] of guide.steps.entries()) {
-      if (i) await page.getByRole("button", { name: "Next step" }).click();
-      if (step.parts.length) await waiting(page, i);
+      await turnTo(page, i, step.parts.length > 0);
       await page.waitForTimeout(step.parts.length ? 420 : 900);
-      const now = await said(page);
+      let now = await said(page);
+      if (now.title.text !== step.title) {
+        await turnTo(page, i, step.parts.length > 0);
+        await page.waitForTimeout(420);
+        now = await said(page);
+      }
       ok(now.title.text === step.title && now.say.text === step.words, `${tag}: step ${i + 1} says its own words (${now.title.text})`);
       ok(now.title.lines === 1 && now.say.lines <= 2 && !now.title.cut && !now.say.cut && now.inWords && now.say.size >= 13, `${tag}: "${step.title}" on one line, its words whole on two at most (${JSON.stringify(now)})`);
       ok(now.order && now.tall >= 120, `${tag}: step ${i + 1}: the words, the picture, then Ready, nothing over anything (${Math.round(now.wide)}x${Math.round(now.tall)})`);
@@ -164,6 +182,7 @@ function roomOf(guide: Guide) {
 interface RoomWindow {
   __harness: { update: (f: (r: { duel: Record<string, unknown> }) => void) => void };
   __count: number;
+  __steps: Set<string>;
 }
 /** The room's intro began `ago` ms before now. */
 const began = (page: Page, ago: number) =>
@@ -172,6 +191,27 @@ const began = (page: Page, ago: number) =>
     (window as unknown as RoomWindow).__harness.update((r) => Object.assign(r.duel, { phase: "intro", phase_started_at: when, round_started_at: when }));
   }, ago);
 const stepNow = (page: Page) => page.evaluate(() => Number(document.querySelector("[data-guide]")?.getAttribute("data-guide-step")));
+/** The phone shows `step` while that step is still on by the room's clock (a busy machine draws it a little late). */
+const onStep = (page: Page, step: number, within: number) =>
+  page.waitForFunction((n) => document.querySelector("[data-guide]")?.getAttribute("data-guide-step") === String(n), step, { polling: 30, timeout: within }).then(() => true, () => false);
+/** The page draws steadily: a 3D game's view has been made (drawn in software here, that alone holds a page up for seconds). */
+const steady = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const from = performance.now();
+        let last = from;
+        let since = from;
+        const look = () => {
+          const now = performance.now();
+          if (now - last > 200) since = now;
+          last = now;
+          if (now - since > 800 || now - from > 20_000) done();
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
 async function aRoom(pages: Opener, type: PuzzleType, size: readonly [number, number]): Promise<void> {
   const tag = `a room, ${gameDisplayName(type)} ${size.join("x")}`;
   const guide = guideOf(type);
@@ -182,21 +222,36 @@ async function aRoom(pages: Opener, type: PuzzleType, size: readonly [number, nu
   };
   const [page, late] = await Promise.all([open(), open()]);
   await Promise.all([began(page, 0), began(late, 0)]);
-  await page.waitForTimeout(300);
-  ok((await stepNow(page)) === 0, `${tag}: it opens on the first step`);
+  await Promise.all([steady(page), steady(late)]);
+  await Promise.all([began(page, 0), began(late, 0)]);
+  ok(await onStep(page, 0, 2_000), `${tag}: it opens on the first step`);
   ok((await page.locator("[data-guide-touch], .guide-arrow").count()) === 0, `${tag}: nobody can move it on`);
   const box = (await page.locator(".guide-picture").boundingBox())!;
+  // (Its first step from the start again, and every step it shows from the tap on, until well before that step is over.)
+  await began(page, 0);
+  await onStep(page, 0, 2_000);
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    const guide = document.querySelector("[data-guide]")!;
+    const until = performance.now() + 1_000;
+    const look = () => {
+      if (performance.now() < until) seen.add(guide.getAttribute("data-guide-step") ?? "none");
+      requestAnimationFrame(look);
+    };
+    look();
+    (window as unknown as RoomWindow).__steps = seen;
+  });
   await page.touchscreen.tap(box.x + box.width * 0.8, box.y + box.height / 2);
-  await page.waitForTimeout(200);
-  ok((await stepNow(page)) === 0, `${tag}: a tap changes nothing`);
+  await page.waitForTimeout(1_000);
+  const tapped = await page.evaluate(() => [...(window as unknown as RoomWindow).__steps]);
+  ok(tapped.join() === "0", `${tag}: a tap changes nothing (${tapped.join(", ")})`);
   // Half way through each later step: the phone that was there and one that has just come in are both on it.
   for (let i = 1; i < guide.steps.length; i++) {
     let ms = 0;
     while (stepAt(guide, ms).step < i) ms += 50;
     await Promise.all([began(page, ms + 900), began(late, ms + 900)]);
-    await page.waitForTimeout(250);
-    const both = await Promise.all([stepNow(page), stepNow(late)]);
-    ok(both.every((s) => s === i), `${tag}: ${ms + 900} ms in, every phone is on step ${i + 1} (${both.map((s) => s + 1).join(", ")})`);
+    const both = await Promise.all([page, late].map((p) => onStep(p, i, 2_000)));
+    ok(both.every(Boolean), `${tag}: ${ms + 900} ms in, every phone is on step ${i + 1} (${(await Promise.all([stepNow(page), stepNow(late)])).map((s) => s + 1).join(", ")})`);
   }
   await page.evaluate(() => {
     const w = window as unknown as RoomWindow;
@@ -205,7 +260,7 @@ async function aRoom(pages: Opener, type: PuzzleType, size: readonly [number, nu
   });
   const from = Date.now();
   await began(page, INTRO_MS - INTRO_COUNTDOWN_MS - 1_200);
-  ok((await stepNow(page)) === guide.steps.length - 1, `${tag}: it rests on the master's skill until the count`);
+  ok(await onStep(page, guide.steps.length - 1, 1_000), `${tag}: it rests on the master's skill until the count`);
   await page.waitForFunction(() => (window as unknown as RoomWindow).__count > 0, undefined, { timeout: 15_000 }).catch(() => undefined);
   const count = (await page.evaluate(() => (window as unknown as RoomWindow).__count)) - from - 1_200;
   ok(count > -250 && count < 2_000, `${tag}: the count starts when the intro's own time is up (${count} ms from it)`);
@@ -219,7 +274,14 @@ async function calm(pages: Opener, type: PuzzleType): Promise<void> {
   await waiting(page, 0);
   await page.waitForTimeout(600);
   const shot = () => page.locator(".guide-picture").screenshot();
-  const a = await shot();
+  // (The same twice running: art that is still coming in has come.)
+  let a = await shot();
+  for (let n = 0; n < 8; n++) {
+    await page.waitForTimeout(300);
+    const b = await shot();
+    if (a.equals(b)) break;
+    a = b;
+  }
   const was = await at(page);
   await page.waitForTimeout(700);
   ok(a.equals(await shot()) && (await at(page)) === was, `${tag}: a still picture`);
