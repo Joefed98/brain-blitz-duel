@@ -22,6 +22,9 @@ where the arrow strikes), twelve arrows and 60 seconds are as they were.
 - **A steady hand is steady**: the closed sight holds within 1.2 to 1.4 cm at every level (3 to 4.8 before). The wind and the
   gusts lean half as far, and the boss slides 8, 14, 16 and 16 cm over 5.3 to 8 seconds (26 to 38 cm in 3.3 to 4.7 before).
 - The steady window, the wobble it starts from and how far off the gold an arrow starts are bullRev 12's.
+- **A lift a moment early still shoots.** From 15 of the draw's 22 ticks (`FP13_LOOSE`) a lift looses at once, and the arrow strikes where the dot
+  was; a lift sooner lowers the bow. On bullRev 12 any lift before tick 21 lowered it. The ring is at its widest then, so letting go early at every
+  arrow scores 17 on Normal, whichever of those ticks it is.
 - All 260 dealt seeds a level are proved again at 200, twelve Xs each (`arcade-difficulty-check bullseye --full`).
   `arcadePreDifficulty` deals bullRev 12, which replays and grades as before.
 
