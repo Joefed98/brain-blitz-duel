@@ -69,7 +69,7 @@ bun scripts/live-puck-rush-play.ts --puck=0.12 --hold=5 --goals=3
 | `…/after.tsx`, `match.ts` | The result and the replay, from the stored record alone |
 | `…/tv.ts`, `tvView.ts`, `tableTv.renderer.ts`, `tvResult.tsx` | The TV |
 | `scripts/live-puck-rush-feel-check.ts` | What a player sees and hears, and how late the rival is drawn (about 5 s) |
-| `scripts/live-puck-rush-screen-check.ts` | Every drawn state in Chromium at both phone sizes, in two parts |
+| `scripts/live-puck-rush-screen-check.ts` | Every drawn state in Chromium at both phone sizes, in four parts |
 | `scripts/live-puck-rush-harness.tsx`, `live-puck-rush-bench.ts` | The page and the room behind it |
 | `scripts/live-puck-rush-check.ts` | The check (about 7 s) |
 | `scripts/live-puck-rush-bot.ts` | The scripted player |

@@ -12,9 +12,9 @@
  *
  *  - The room's TV shows the match, each goal, the match point and the result, and nothing runs out of its place.
  *
- * Extra time and a draw are played for real: run its two parts at once.
+ * Extra time and a draw are played for real: run its four parts at once.
  *
- *   bun scripts/live-puck-rush-screen-check.ts --part=1/2
+ *   bun scripts/live-puck-rush-screen-check.ts --part=1/4
  */
 import { existsSync } from "node:fs";
 import { chromium, type Page } from "playwright";
@@ -89,6 +89,7 @@ async function whole(size: Size, rival: string, wins: PuckRushScene["wins"]): Pr
   const spy = setInterval(() => void spills(page).then((s) => cut.push(...s), () => {}), 700);
   const over = await until(page, RESULT);
   const list = await seen();
+  check.note(`${at}: over at tick ${list.at(-1)?.tick}, ${list.at(-1)?.points.join("-")}`);
   const won = wins.filter((w) => w === "me").length > wins.length / 2;
   check(over && has(list, "wait", new RegExp(`${rival} is connecting`)) && has(list, "wait", /You’re in/), `${at}: it says the rival is connecting and this player is in`);
   check(["count", "play", "over"].every((m) => list.some((s) => s.mode === m)), `${at}: the count, the match and its end`);
@@ -252,10 +253,10 @@ async function tv(name: string, size: { width: number; height: number }): Promis
 try {
   // Once, so what follows isn't timed against the first build of the page.
   await (await openPuck(browser, bench.origin, { seed: 1, wins: [], rivalAfter: null }, PHONE)).context.close();
-  // Software 3D is slow: the two whole matches are played in the 3D hall, in a part each, and the rest on the 2D table.
+  // Software 3D is slow: the two whole matches are played in the 3D hall, in a part each and with nothing beside them, and the rest two at a time.
   const jobs: (() => Promise<void>)[] = [
-    () => whole(PHONE, "Marlowe", ["them", "me", "me", "me", "them", "me", "me"]),
-    () => whole(SMALL, "AlexandriaRiver1", ["them", "me", "them", "them", "them", "them"]),
+    () => whole(PHONE, "Marlowe", ["them", ...Array<"me">(8).fill("me")]),
+    () => whole(SMALL, "AlexandriaRiver1", ["me", ...Array<"them">(8).fill("them")]),
     () => extra({ ...SMALL, reducedMotion: true }),
     () => draw(),
     () => lines({ ...PHONE, reducedMotion: true }),
@@ -275,7 +276,9 @@ try {
       if (process.env["SAY_TIMES"]) console.log(String(job).slice(6), `${Date.now() - from} ms`);
     }
   };
-  await Promise.all([next(), next(), next(), next()]);
+  const first = mine.findIndex((job) => String(job).includes("whole("));
+  if (first >= 0) await mine.splice(first, 1)[0]!();
+  await Promise.all([next(), next()]);
 } catch (error) {
   check(false, `threw ${error instanceof Error ? error.stack?.split("\n").slice(0, 3).join(" | ") : String(error)}`);
 } finally {
