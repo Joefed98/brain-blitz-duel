@@ -109,7 +109,7 @@ const PAGE_SIDE = `(async ({ engine }) => {
   const refsOf = (f) => { const out = []; for (let h = f.memoizedState; h; h = h.next) if (h.memoizedState && typeof h.memoizedState === "object" && "current" in h.memoizedState) out.push(h.memoizedState); return out; };
   sd.props = () => {
     const walk = [...region.querySelectorAll("*")].slice(0, 400);
-    for (const el of walk) { const f = fiberOf(el); const hit = f && up(f, (x) => (x.memoizedProps && x.memoizedProps.stateKey && x.memoizedProps.puzzle ? x.memoizedProps : null)); if (hit) return hit; }
+    for (const el of walk) { const f = fiberOf(el); const hit = f && up(f, (x) => (x.memoizedProps && x.memoizedProps.stateKey && x.memoizedProps.puzzle && x.memoizedProps.phaseStartedAt ? x.memoizedProps : null)); if (hit) return hit; }
     return null;
   };
   let ref = null;
