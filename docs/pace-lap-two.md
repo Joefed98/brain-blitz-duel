@@ -117,3 +117,144 @@ Two more Nucleus rejections at each size took 162/225 and 128/164 to show pendin
 | Overall 8000 | 6960 F / 7140 F | 7200 F / 6570 F |
 
 The countdown samples include observation and handoff delays. The screens can now arrive earlier, but the shared clock still starts before a late client has everything it needs. A guaranteed full read for every player would require a new protocol for future rooms, with bounded readiness and a shared future start. No stamp or server clock changed.
+
+## Warm repeat and input trace
+
+A further cold tour gave FCP / ready at 390 and 375 of 1496 / 4332 and 808 / 3316 on Daily, 2148 / 6639 and 1196 / 5232 on direct Practice, 1492 / 3971 and 1432 / 5081 on Home. Warm Games took 460 / 562, Daily 508 / 488, Ranked 1315 / 1844, direct Practice 1172 / 1460, Shop 850 / 1243 and Pass 262 / 550. The long first Daily run did not recur. Ranked and direct Practice missed on both sizes again.
+
+In a further Nucleus trace the scripted Enter click returned in 9 / 7 and a DOM observer saw disabled at 17 / 19. The first animation frame showing pending was 142 / 119, a fail on both. Verdict came at 277 / 375. The gap is between the DOM change and the frame, including synchronous style and layout work. An empty message after Enter does not identify a rejection reason.
+
+## Full game repeat
+
+Run `PACE_PORT=4401 bun scripts/pace-tour.ts 390 frames` against a disposable local production stage, then repeat for 375. This sweep used the build with the lightweight reveal predicate (16303b0826), before the further room, card and individual game refinements. Same two-second no-input Practice interval after the first 250 ms, direct quick starts through Settings. The repeat returned to Settings without advancing the wall clock. The first table includes longer retries for sparse samples. Deals vary, the original had competing work, and the repeat ran one viewport at a time. Treat this as a comparison of observed runs, not a controlled attribution to the patches. The external challenge script failed to load on both sweeps.
+
+| Measurement | 390 first lap → repeat | 375 first lap → repeat |
+|---|---|---|
+| Median quick start to play, including count | 7695 → 4887 | 7599 → 4965 |
+| Median of mean gaps | 45.2 → 20.7 | 44.9 → 20.4 |
+| Passed | 39 → 96 | 38 → 98 |
+| Failed | 80 → 23 | 81 → 21 |
+
+Each cell is mean/p95 gap in ms with pass or fail against the unchanged mean limit. All 238 repeat cells have samples. Top Bins and The Storm went from pass to fail at 375. A passing mean can still hide a bad hitch.
+
+| Game | Mean cap | 390 before → repeat | 375 before → repeat |
+|---|---|---|---|
+| Nucleus | 33.40 | 249.5/393 F → 34.2/166 F | 201.7/279 F → 29.2/125 P |
+| Interlock | 33.40 | 42.7/180 F → 19.6/44 P | 190.1/563 F → 21/63 P |
+| Counterweight | 33.40 | 296.4/535 F → 17.2/23 P | 562.6/1514 F → 19.6/22 P |
+| Exact | 33.40 | 24.1/76 P → 17.6/24 P | 228.8/1402 F → 17.1/23 P |
+| Ascend | 33.40 | 25.9/78 P → 17/23 P | 25.6/77 P → 19.4/40 P |
+| Double Take | 33.40 | 23/45 P → 16.6/20 P | 22.9/44 P → 17.5/25 P |
+| Forage | 33.40 | 41/96 F → 17.2/20 P | 27.9/87 P → 24.2/59 P |
+| Gridlock | 33.40 | 119.9/503 F → 23/89 P | 86.2/327 F → 23.4/63 P |
+| Tessellate | 33.40 | 54.2/320 F → 21.7/55 P | 81/849 F → 21.5/49 P |
+| Pipeline | 33.40 | 102.5/291 F → 18.6/26 P | 48.5/178 F → 17.1/25 P |
+| Box Six | 33.40 | 80/248 F → 19/28 P | 38.4/105 F → 18/32 P |
+| Chroma Lines | 33.40 | 105.1/759 F → 37.5/146 F | 36.2/172 F → 28.4/106 P |
+| Skid | 33.40 | 41.2/290 F → 18/27 P | 37/129 F → 19.2/28 P |
+| Heave | 33.40 | 45.2/110 F → 17.6/28 P | 49/148 F → 17.6/20 P |
+| Lightbender | 33.40 | 51.4/305 F → 23.1/29 P | 107.9/558 F → 18.5/21 P |
+| Hanoi | 33.40 | 37.5/113 F → 21.5/54 P | 27.3/106 P → 18.3/42 P |
+| Labyrinth | 33.40 | 29.2/94 P → 19.4/35 P | 34.5/121 F → 17.3/20 P |
+| Polypotions | 33.40 | 31/181 P → 18.9/33 P | 24/56 P → 18.2/41 P |
+| Safe Cracker | 33.40 | 33.7/161 F → 20.2/54 P | 28.5/119 P → 17.8/33 P |
+| Bomb Defusal | 33.40 | 128.4/864 F → 22.1/53 P | 39.2/207 F → 19.7/42 P |
+| Topsy-Turvy | 33.40 | 34.7/105 F → 18.4/35 P | 40.1/121 F → 20.1/46 P |
+| Don’t Break the Chain | 33.40 | 38.2/192 F → 17.2/20 P | 33.2/74 P → 18.4/22 P |
+| Mosaic | 33.40 | 42.4/208 F → 21.4/45 P | 118.8/630 F → 24.1/79 P |
+| Matchmaker | 33.40 | 377.2/897 F → 34.3/155 F | 370.2/1067 F → 27.2/91 P |
+| Colour Flood | 33.40 | 65/269 F → 21.4/69 P | 187.5/1018 F → 20.6/59 P |
+| Turntable | 33.40 | 47.1/115 F → 16.7/22 P | 32.5/147 P → 18/19 P |
+| Hover | 29.35 | 237.5/712 F → 31.7/46 F | 95.9/464 F → 28.7/41 P |
+| Swerve | 33.40 | 333.2/395 F → 64.8/154 F | 45/101 F → 48.6/126 F |
+| High Rise | 29.80 | 79.2/255 F → 26.5/46 P | 67.1/259 F → 23.3/34 P |
+| Swish | 29.05 | 67.8/124 F → 43.2/83 F | 45.5/124 F → 30.9/65 F |
+| Flightpath | 29.05 | 78.5/177 F → 21.5/35 P | 58/183 F → 19.2/31 P |
+| Gemstone | 29.05 | 46.8/252 F → 25.7/68 P | 36.4/116 F → 18.6/33 P |
+| Breaker | 29.05 | 101.5/282 F → 30.3/44 F | 54.3/122 F → 21.8/36 P |
+| Pinball | 29.20 | 110.3/660 F → 24.3/37 P | 55.1/127 F → 26.6/57 P |
+| Minefield | 33.40 | 82.6/313 F → 26.9/47 P | 136.4/502 F → 20.4/21 P |
+| Mahjong Solitaire | 33.40 | 39.6/104 F → 22.6/35 P | 44.9/94 F → 17.1/25 P |
+| Home Run | 33.40 | 182.3/593 F → 34.3/105 F | 493.7/942 F → 30.4/129 P |
+| Top Bins | 33.40 | 167.1/349 F → 35.4/84 F | 29.5/48 P → 102.9/1166 F |
+| Apex | 33.40 | 251.3/307 F → 82.1/99 F | 74.3/121 F → 52.5/103 F |
+| Free Cell | 33.40 | 93.9/191 F → 19.8/33 P | 69.4/139 F → 24.5/42 P |
+| Summit | 33.40 | 51.8/162 F → 31.5/46 P | 67/136 F → 34/100 F |
+| Five Hands | 33.40 | 38.7/98 F → 32.4/51 P | 68.9/292 F → 24.2/31 P |
+| Crazy Golf | 33.40 | 46.1/138 F → 38.3/84 F | 60.8/185 F → 35.2/73 F |
+| Cue Ball | 33.40 | 59.7/172 F → 22.5/42 P | 22/58 P → 18.9/34 P |
+| Curl Champ | 33.40 | 61.2/105 F → 25.5/48 P | 35.1/128 F → 22.1/49 P |
+| Blockzone | 29.05 | 28.5/59 P → 17.9/28 P | 39.9/98 F → 20/34 P |
+| Ringer | 29.05 | 40.8/78 F → 30.7/67 F | 58.4/125 F → 22.4/38 P |
+| Puck Rush | 33.40 | 41.5/114 F → 25/94 P | 38.8/101 F → 16.9/25 P |
+| Vertigo | 33.40 | 154.2/301 F → 99.1/208 F | 158.1/320 F → 116.2/653 F |
+| Touchdown | 33.40 | 30.3/66 P → 18.1/29 P | 35.9/85 F → 19.2/29 P |
+| Past Lives | 33.40 | 30/59 P → 23.3/69 P | 30/66 P → 18.2/24 P |
+| Return to Sender | 33.40 | 333/762 F → 21.7/47 P | 35.5/158 F → 22.7/58 P |
+| Swallow the Sun | 33.40 | 158/671 F → 35.8/43 F | 70.5/218 F → 26.4/46 P |
+| Flail | 33.40 | 201.7/288 F → 63.2/84 F | 271.2/1631 F → 37.6/45 F |
+| The Reactor | 33.40 | 102.1/410 F → 28.8/55 P | 72.8/159 F → 18.1/27 P |
+| Outpost | 33.40 | 199.9/485 F → 26.1/106 P | 69.5/197 F → 20.8/45 P |
+| Bring It Down | 33.40 | 198/357 F → 19.8/32 P | 413.3/611 F → 21.1/44 P |
+| Rally | 29.05 | 53/176 F → 17.4/26 P | 60/275 F → 17.8/28 P |
+| Coral Pop | 29.05 | 38.2/145 F → 17.1/22 P | 27.9/77 P → 16.8/21 P |
+| Tempo | 29.05 | 45.8/128 F → 18.7/28 P | 74.9/230 F → 20.1/47 P |
+| Meteor | 29.65 | 48.6/144 F → 17.8/34 P | 47.8/183 F → 17.7/30 P |
+| Spacewalk | 29.05 | 72.4/212 F → 33.3/74 F | 47.5/140 F → 18.2/29 P |
+| Moon Climb | 29.05 | 52.8/99 F → 27.2/59 P | 89.8/205 F → 20.3/31 P |
+| Bonk | 29.05 | 67.3/143 F → 17.9/32 P | 24.8/51 P → 16.9/20 P |
+| Tents and Trees | 33.40 | 26.1/41 P → 17.8/25 P | 21.5/54 P → 21.5/27 P |
+| Shikaku | 33.40 | 30.3/167 P → 18/27 P | 41.8/279 F → 21.5/54 P |
+| Lamplighter | 33.40 | 40.6/167 F → 18.2/26 P | 18.1/32 P → 18.9/26 P |
+| Wavefront | 29.05 | 150.4/348 F → 22.3/38 P | 59.8/209 F → 35.2/72 F |
+| Iron Wall | 29.05 | 82.4/319 F → 18.1/31 P | 29.8/51 F → 18.3/29 P |
+| Roofbound | 29.50 | 163.2/420 F → 64.4/189 F | 157/368 F → 46.6/97 F |
+| Rainbow Bridge | 29.05 | 77.8/233 F → 21.2/49 P | 57.1/191 F → 24.2/37 P |
+| Fission | 29.05 | 31.7/86 F → 22.1/44 P | 41.3/101 F → 25.9/70 P |
+| Orbit | 29.65 | 68.5/129 F → 45.5/126 F | 72.1/268 F → 32.8/55 F |
+| Grappler | 30.70 | 103/594 F → 16.9/24 P | 36.4/85 F → 20.8/26 P |
+| Tilt | 29.05 | 25.8/68 P → 18.2/25 P | 74.9/231 F → 17.2/27 P |
+| Ball Tracker | 29.05 | 26/96 P → 17.4/21 P | 28.8/116 P → 18.9/26 P |
+| Lookout | 33.40 | 30.2/117 P → 17.8/25 P | 27.6/102 P → 19.2/24 P |
+| Roundabout | 33.40 | 23.2/47 P → 18.3/27 P | 31.7/78 P → 20.6/24 P |
+| Strikeout | 33.40 | 22.5/51 P → 19/41 P | 23/39 P → 20.4/46 P |
+| Swapword | 33.40 | 23.9/83 P → 17.7/20 P | 25.9/98 P → 21.8/70 P |
+| Word Thief | 33.40 | 32.3/102 P → 16.9/22 P | 40.9/130 F → 18.3/25 P |
+| Tenfall | 29.05 | 38.4/121 F → 17.9/31 P | 53.9/163 F → 26.5/73 P |
+| Pull! | 29.05 | 221.6/972 F → 22.8/87 P | 47/169 F → 19.7/45 P |
+| Downhill | 33.40 | 103.2/229 F → 61.4/155 F | 157/709 F → 80.9/120 F |
+| Slipstream | 33.40 | 116.9/305 F → 90/252 F | 214.1/520 F → 173.4/227 F |
+| Gold Rush | 33.40 | 51.2/184 F → 26.7/48 P | 67.5/361 F → 40.4/104 F |
+| Stampede | 33.40 | 198.1/375 F → 163.3/402 F | 508.1/632 F → 121.3/556 F |
+| Integer Pyramid | 33.40 | 26.3/68 P → 19.2/34 P | 174.5/1033 F → 17/23 P |
+| Trail | 33.40 | 18.8/33 P → 18.4/30 P | 31.5/128 P → 20.7/31 P |
+| Checkout | 33.40 | 26.9/84 P → 18.4/29 P | 28.7/75 P → 19.7/51 P |
+| Ballpark | 33.40 | 22.6/65 P → 16.9/22 P | 19.5/36 P → 19.5/35 P |
+| Loopline | 33.40 | 25.8/121 P → 20.4/22 P | 70.4/340 F → 19.1/25 P |
+| Regions | 33.40 | 32.9/76 P → 18.7/22 P | 30.2/100 P → 21.9/28 P |
+| Island Link | 33.40 | 20.2/65 P → 17.6/22 P | 26.8/114 P → 16.9/20 P |
+| Kakuro | 33.40 | 31.2/139 P → 18.7/37 P | 21/45 P → 19.3/30 P |
+| Crowns | 33.40 | 22.4/36 P → 18.4/28 P | 27/51 P → 19.1/40 P |
+| Common Ground | 33.40 | 28.7/109 P → 20.6/69 P | 58.9/254 F → 32.6/178 P |
+| Three Cups | 33.40 | 29.9/59 P → 21.4/49 P | 38.5/134 F → 19/37 P |
+| Snap | 33.40 | 23.7/83 P → 20.1/36 P | 25/112 P → 19/31 P |
+| Who Blows First | 33.40 | 23.6/85 P → 18.2/30 P | 65.5/280 F → 17.4/24 P |
+| Trio | 33.40 | 22.8/48 P → 17.8/25 P | 24.7/65 P → 19.2/23 P |
+| Rummy Rush | 33.40 | 20.4/51 P → 19.5/42 P | 25.6/60 P → 18/34 P |
+| Night Shift | 33.40 | 54/166 F → 24.6/43 P | 37.5/96 F → 34/59 F |
+| Hundred Metres | 33.40 | 38.1/79 F → 22.7/51 P | 28.4/73 P → 22.8/49 P |
+| The Storm | 33.40 | 43.7/108 F → 18.3/33 P | 27.9/56 P → 35.5/104 F |
+| Charge & Bank | 33.40 | 26.1/56 P → 23.3/42 P | 45.5/110 F → 37.2/110 F |
+| Circuit Duel | 33.40 | 48.6/88 F → 31.7/48 P | 49.7/152 F → 32.1/47 P |
+| Round Trip | 33.40 | 19.9/31 P → 17.2/24 P | 20.7/35 P → 19.3/33 P |
+| True Colours | 33.40 | 27.3/90 P → 19.1/26 P | 36.6/162 F → 20.3/51 P |
+| Landing Lights | 33.40 | 35.7/115 F → 19.1/31 P | 17.9/28 P → 17.2/23 P |
+| Fragile | 33.40 | 33.4/59 P → 20.7/36 P | 25.1/54 P → 20.6/38 P |
+| Codebreaker | 33.40 | 190.1/457 F → 187.6/516 F | 104.7/240 F → 91.3/193 F |
+| Blueprint | 33.40 | 22.8/77 P → 19.2/29 P | 24/53 P → 18.2/36 P |
+| Untangle | 33.40 | 29.3/91 P → 19.1/32 P | 21.7/69 P → 17/36 P |
+| The Divide | 33.40 | 59.1/235 F → 21.3/43 P | 22/40 P → 18.1/28 P |
+| One Match | 33.40 | 57.3/520 F → 21.6/29 P | 40.1/84 F → 25.3/43 P |
+| Tight Fit | 33.40 | 58.9/216 F → 35.3/90 F | 125.7/1025 F → 44.8/140 F |
+| One Bolt | 33.40 | 42.7/153 F → 23.4/43 P | 56.7/199 F → 27.1/48 P |
+| Hit Me | 33.40 | 25.1/70 P → 20.1/41 P | 76.9/255 F → 39.5/126 F |
