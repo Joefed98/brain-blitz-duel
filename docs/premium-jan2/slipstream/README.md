@@ -30,7 +30,11 @@ Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the 
 
 ## Reverse order
 
-Rivals build both poses only during a transition. A seated rider skips the unused sprint pose and a standing rider skips the unused seated pose. The draft reports the run with this change. The branch ran first at 375 and last at 390 under the same 4× slowdown.
+Rivals build both poses only during a transition. A seated rider skips the unused sprint pose and a standing rider skips the unused seated pose. The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Normal 375 × 667 — Median 133.4 → 150.0, mean 150.2 → 162.7, p95 233.3 → 266.6 (77 → 72 intervals)
 - Normal 390 × 844 — Median 150.0 → 166.7, mean 158.4 → 176.7, p95 216.7 → 266.6 (75 → 76 intervals)
+
+## Frame rate follow-up
+
+Draw the wake in one pass. Reduced effects use 12 segments per ribbon instead of 24.

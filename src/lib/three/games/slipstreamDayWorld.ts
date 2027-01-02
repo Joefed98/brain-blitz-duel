@@ -6,6 +6,7 @@
  * signed mockup's scene (scenes/slipstream.ts on claude/sports-mockups-b-dec22), cut down for a phone and laid on the
  * game's track (slipstreamDayLayout.ts).
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Fog, Group, HemisphereLight, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, PlaneGeometry, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, type DirectionalLight, type Material, type Sprite, type SpriteMaterial, type Texture,
@@ -424,6 +425,8 @@ export class Threads {
     }
     g.setIndex(I);
     this.mesh = new Mesh(g, new MeshBasicMaterial({ map: Threads.tex, vertexColors: true, transparent: true, depthWrite: false, side: DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+    // This ribbon is a single sheet, with no transparent layers to sort.
+    this.mesh.material.forceSinglePass = true;
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
   }
@@ -431,7 +434,8 @@ export class Threads {
   set(b: { s0: number; s1: number; e0: number; e1: number } | null, op: number, t: number): void {
     this.mesh.visible = b !== null && op > 0.01;
     if (!b || !this.mesh.visible) return;
-    const g = this.mesh.geometry, P = g.getAttribute("position") as BufferAttribute, U = g.getAttribute("uv") as BufferAttribute, C = g.getAttribute("color") as BufferAttribute, n = Threads.N;
+    const g = this.mesh.geometry, P = g.getAttribute("position") as BufferAttribute, U = g.getAttribute("uv") as BufferAttribute, C = g.getAttribute("color") as BufferAttribute, n = arcadeReducedEffects() ? Threads.N / 2 : Threads.N;
+    g.setDrawRange(0, n * 6);
     for (let i = 0; i <= n; i++) {
       const k = i / n, s = lerp(b.s1, b.s0, k), v = -(b.s1 - s) / 5 + t * 1.6, a = op * smooth(0, 0.16, k) * (1 - smooth(0.54, 1, k));
       for (let j = 0; j < 2; j++) {
