@@ -32,6 +32,7 @@ import {
   joinRoomFn,
   leaveRoomFn,
   continueFn,
+  pageDrawnFn,
   finishNowFn,
   roomPreviewFn,
   readyUpFn,
@@ -412,4 +413,8 @@ export async function ensureRematch(roomId: string): Promise<{ roomCode: string 
   const result = await rematchFn({ data: { roomId } });
   if (!result.ok) throw new DuelError(result.message);
   return { roomCode: result.roomCode };
+}
+
+export async function pageDrawn(roomId: string, roundNumber: number, phase: "reveal" | "standings", stamp: string) {
+  await pageDrawnFn({ data: { roomId, roundNumber, phase, stamp }, fetch: fetchFor(POLICIES.step) });
 }

@@ -76,7 +76,9 @@ import {
 } from "./playerLook.server";
 import { acceptsAnswers } from "./answerWindow";
 import { seatFor } from "./roomSeats";
-import { leadChange, momentsOf, prepareMs, PACE_GO_EARLY_MS, pacedRoom, paceShiftMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampNewRoom, titleMs } from "./momentTimings";
+import { saveReadingReceipt } from "@/lib/data/rooms.server";
+import { readingRoom, withPageReceipt, settleMs, handMs } from "./momentTimings";
+import { leadChange, momentsOf, prepareMs, PACE_GO_EARLY_MS, pacedRoom, paceShiftMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampReadingRoom, titleMs } from "./momentTimings";
 import { WINNER_REVEAL_MS } from "./startPresentation";
 import { winnerRevealMsFor } from "./winnerScene";
 import {
@@ -760,7 +762,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
   // still the ones the deal read) takes it with everything else. Not written (the claim was lost, or the settings
   // changed): the start answers "lost" by itself.
   const again = samePeopleAgain(room.tournament_history, players);
-  const settings = asJson(stampNewRoom(claim.selected_categories, again ? "again" : "room"));
+  const settings = asJson(stampReadingRoom(claim.selected_categories, again ? "again" : "room"));
   const { error: stampError } = await writeStartStamp(client, room.id, claim, settings);
   if (stampError) {
     await releaseRoomDeal(client, room.id, claim.claimed_at);
@@ -1698,6 +1700,47 @@ export const underdogOptionsFn = createServerFn({ method: "POST" })
     const room = await getRoom(client, data.roomId);
     const { underdogOptionsFor } = await import("./roomFormats/extras.server");
     return { options: await underdogOptionsFor(client, room, player.player_slot) };
+  });
+
+/** A receipt can bring the common deadline forward, never push it back.
+ * A stale phase, duplicate receipt or lost packet simply uses the bound. */
+export const pageDrawnFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string; roundNumber: number; phase: string; stamp: string }) => {
+    const b = record(input);
+    return {
+      roomId: text(b["roomId"], ID_MAX, "roomId"),
+      roundNumber: whole(b["roundNumber"], 1, COUNT_MAX, "roundNumber"),
+      phase: text(b["phase"], SHORT_MAX, "phase"),
+      stamp: text(b["stamp"], SHORT_MAX, "stamp"),
+    };
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const player = await requireParticipant(client, data.roomId, context.userId);
+    const { phase, roundNumber, stamp } = data;
+    if (phase !== "reveal" && phase !== "standings") return;
+    const [players, first] = await Promise.all([getPlayers(client, data.roomId), getRoom(client, data.roomId)]);
+    if (!readingRoom(first) || first.current_round !== roundNumber || first.phase !== phase ||
+        !first.phase_started_at || Date.parse(first.phase_started_at) !== Date.parse(stamp)) return;
+    const seats = activePlayers(players, first.format_state).map((p) => p.player_slot);
+    const before = phase === "reveal"
+      ? settleMs(first, first.puzzles_public[roundNumber - 1]) + handMs(first)
+      : leadChange(first, players, orThrow(await readRoomResults(client, first.id), "reading lead") ?? [])?.ms ?? 0;
+    const start = Date.parse(stamp) + before;
+    for (let attempt = 0; attempt < seats.length; attempt++) {
+      const room = attempt ? await getRoom(client, first.id) : first;
+      if (room.status !== "in_progress" || room.current_round !== roundNumber ||
+          room.phase !== phase || room.phase_started_at !== first.phase_started_at) return;
+      const next = withPageReceipt(room, phase, player.player_slot, seats, Date.now() - start);
+      if (!next) return;
+      if (orThrow(await saveReadingReceipt(client, room, next), "page receipt")?.length) {
+        // Record activity after committing the deadline. As with Continue,
+        // this is a no-op for casual rooms, the only ones stamped today.
+        await signOfLife(client, room.id, context.userId);
+        return;
+      }
+    }
   });
 
 /**

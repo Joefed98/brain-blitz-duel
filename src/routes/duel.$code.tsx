@@ -1,3 +1,4 @@
+import { useAnswerRead } from "@/components/results/useAnswerRead";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
 import { markWelcomeDone } from "@/lib/firstOpen";
@@ -37,7 +38,7 @@ import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
 import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { DuelStart } from "@/components/duel/DuelStart";
 import { ROUND_WAIT_AFTER_MS, RoundOnItsWay, RoundTitle } from "@/components/duel/RoundTitle";
-import { answerArrivalMs, countingToMs, handMs, hasTape, LEAD_SHORT_MS, leadChange, momentsOf, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_TITLE_MS, pacedRoom, paceShiftMs, prepareMs, revealPhaseMs, samePeopleAgain, settleMs, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
+import { protectsAnswer, readingRoom, PAGE_WAIT_MS, answerArrivalMs, countingToMs, handMs, hasTape, LEAD_SHORT_MS, leadChange, momentsOf, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_TITLE_MS, pacedRoom, paceShiftMs, prepareMs, revealPhaseMs, samePeopleAgain, settleMs, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
 import { ROOM_REVEAL_MIN_MS } from "@/lib/roundEnd/timing";
 import { DarkRoom, FinalMoment, HandMoment, LeadMoment, momentSeats, opensInDark, PrepareMoment, SealMoment, StartGate, TitleMoment, useCaptainReady, useCardPictures, useHand, useWakeAt } from "@/components/moments/stage/moments";
 import { FINAL_MUSIC_MS } from "@/components/moments/stage/cues";
@@ -136,6 +137,7 @@ import {
   commitPlay,
   checkWord,
   continueOn,
+  pageDrawn,
   ensureRematch,
   fetchRevealPuzzle,
   finishNow,
@@ -972,6 +974,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     inReveal: phase === "reveal",
     playing: phase === "puzzle" && !!puzzle && !meOut,
     holding: roundEnd.holding,
+    sharedStart: !!duel && readingRoom(duel),
     phaseStart: overAt ?? phaseStart,
     phaseEnds: phaseStart !== null && duel ? phaseStart + revealPhaseMs(duel, currentReveal?.puzzle ?? puzzle) + paceMs : 0,
     ms: duel && !meOut ? handMs(duel) : 0,
@@ -985,6 +988,46 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // The last scores, hidden: the winner reveal stands under it from the hall's lights going down.
   const sealUp = !!moments && duel?.status === "in_progress" && phase === "result" && finalRound && phaseStart !== null && roomPlayers.length > 1;
   const leadEnds = lead && phaseStart !== null ? phaseStart + lead.ms : null;
+  // Send once, after a readable frame, never on receiving the phase row.
+  // A hidden or stalled tab cannot postpone anyone beyond the shared cap.
+  const readingId = duel && me && !meOut && me.status === "active" && readingRoom(duel) ? duel.id : null;
+  const readingStamp = duel?.phase_started_at;
+  const pageAt = phase === "reveal" && overAt !== null && duel
+    ? overAt + handMs(duel)
+    : phase === "standings" ? leadEnds ?? phaseStart : null;
+  const ownRead = !!duel && !!readingId && protectsAnswer(duel) && !!puzzle && !isLiveRound(puzzle);
+  const readingAnswer = useAnswerRead(
+    stateKey, ownRead && phase === "reveal" ? readingId : null, round, readingStamp ?? null, pageAt,
+  );
+  // The server continues normally. A late page borrows from this screen's
+  // lanes first, then the result if necessary, never another player's time.
+  const keepAnswer = ownRead && readingAnswer && (phase === "result" || phase === "standings");
+  useEffect(() => {
+    if (ownRead && phase === "reveal") return;
+    if (!readingId || !readingStamp || pageAt === null || (phase !== "reveal" && phase !== "standings")) return;
+    let frame = 0;
+    let timer = 0;
+    const ready = () => {
+      if (serverNow() >= pageAt + PAGE_WAIT_MS) return;
+      const body = document.querySelector<HTMLElement>(
+        phase === "reveal" ? "[data-answer-reveal]:not([data-reveal-held]) :is(.answer-reveal-content, [data-reveal-picture])" : ".rsx",
+      );
+      if (!document.hidden && body?.getClientRects().length &&
+          (phase === "standings" || body.querySelector("[data-reveal-card] > *") || body.matches("[data-reveal-picture]:not(:empty)")) &&
+          !body.querySelector('[data-reveal-waiting], [data-run-scene="pending"]') &&
+          !document.querySelector("[data-moment], [data-round-end-box], [data-race-lanes]") && Number(getComputedStyle(body).opacity) >= 0.99) {
+        frame = requestAnimationFrame(() => {
+          if (!document.hidden && body.isConnected)
+            void pageDrawn(readingId, round, phase, readingStamp).catch(() => undefined);
+        });
+      } else timer = window.setTimeout(ready, 80);
+    };
+    timer = window.setTimeout(ready, Math.max(0, pageAt - serverNow()));
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [ownRead, readingId, readingStamp, pageAt, phase, round]);
   useWakeAt([
     moments && phaseStart !== null && phase === "starting" ? phaseStart - 250 : 0,
     moments && phaseStart !== null && phase === "starting" ? phaseStart : 0,
@@ -2189,9 +2232,16 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   }
 
   // "Round over" plays above the board, then above the reveal: the page changes from one to the other in its dark.
+  const waitingForHand = settling || roundEnd.holding || !!(hand && serverNow() < hand.swapAt);
+  // Prepare the answer behind the last board as soon as the server releases
+  // it. Keep its tree and measurements across the swap. No early score,
+  // focus, audio or page receipt while the finish and box are in front.
+  const prepareAnswer = (phase === "reveal" || keepAnswer) && readingRoom(duel) && puzzle && !isLiveRound(puzzle);
+  let staged: React.ReactNode = null;
   const overHand = (screen: React.ReactNode) => (
     <>
       {screen}
+      {staged}
       {hand && puzzle && !settling && serverNow() < hand.endsAt ? <HandMoment key={stateKey} plan={hand} type={puzzle.type} /> : null}
     </>
   );
@@ -2213,14 +2263,14 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
         </Suspense>
       </PhoneShell>
     ));
-  if (phase === "reveal" && puzzle && !settling && !roundEnd.holding && !(hand && serverNow() < hand.swapAt)) {
-    return overHand(withPanel(
+  if ((phase === "reveal" || keepAnswer) && puzzle && (!waitingForHand || (prepareAnswer && currentReveal))) {
+    const answer = withPanel(
       <PhoneShell constrained gameScreen reveal gameType={puzzle?.type}>
         <AnswerReveal
           round={round}
           revealMs={roomRevealMs(currentReveal?.puzzle ?? puzzle) + paceMs - (overAt !== null ? settleMs(duel, puzzle) : 0)}
           // With the pace, the room's view comes at the same moment on every phone; two players meet head to head.
-          roomViewAt={overAt !== null ? overAt + handMs(duel) + answerArrivalMs(duel) + PACE_ANSWER_MS : undefined}
+          roomViewAt={ownRead && readingAnswer ? Infinity : overAt !== null ? overAt + handMs(duel) + answerArrivalMs(duel) + PACE_ANSWER_MS : undefined}
           totalRounds={duel.round_count ?? TOTAL_ROUNDS}
           puzzle={currentReveal?.puzzle ?? puzzle}
           answersReady={!!currentReveal && !currentReveal.awaitingAnswer}
@@ -2257,7 +2307,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
               };
             })}
           myExtra={myResult?.extra ?? null}
-          held={!!hand && serverNow() < hand.endsAt}
+          held={waitingForHand || (!!hand && serverNow() < hand.endsAt)}
           startedAt={(overAt ?? phaseStart ?? now) + handMs(duel)}
           now={now}
           // Stage 8 PR 8: "Challenge a friend" once the round stops taking answers (every player still in the room has
@@ -2276,7 +2326,15 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
           }
         />
       </PhoneShell>
-    ));
+    );
+    if (!prepareAnswer) return overHand(answer);
+    staged = (
+      <div inert={waitingForHand} aria-hidden={waitingForHand || undefined}
+        style={waitingForHand ? { position: "fixed", inset: 0, visibility: "hidden" } : { display: "contents" }}>
+        {answer}
+      </div>
+    );
+    if (!waitingForHand) return overHand(null);
   }
 
   // A rated 4- or 8-player match between games: the format slot's Between screen in place of the round results table

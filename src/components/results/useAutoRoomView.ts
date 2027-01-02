@@ -25,7 +25,8 @@ export function useAutoRoomView(on: boolean, landMs: number, onSlide: () => void
   const slide = useRef(onSlide);
   slide.current = onSlide;
   useEffect(() => {
-    if (!on || stoppedRef.current) return;
+    // A new room waits locally for a readable answer before arming the slide.
+    if (!on || stoppedRef.current || atMs === Infinity) return;
     if (mountedAt.current === null) mountedAt.current = performance.now();
     const due = atMs !== undefined ? atMs - serverNow() : mountedAt.current + landMs + ROOM_SLIDE_AFTER_LAND_MS - performance.now();
     const id = window.setTimeout(() => {

@@ -13,6 +13,7 @@
  *  - no reduced motion, no Battery saver, no low-end step-down (`arcadeReducedEffects()`, lib/fx/lowEnd.ts);
  *  - WebGL works (`webglAvailable`, probed once); a lost context or a view that fails to build falls back at once.
  */
+import { isSoftwareGl } from "./software";
 import { THREE_ENGINE_GAMES, THREE_URL_FLAG_GAMES } from "@/config/threeConfig";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -126,6 +127,7 @@ export function threeSwitchOn(game: string): boolean {
 }
 
 let webgl: boolean | null = null;
+let software = false;
 
 /** Whether this browser gives a WebGL 2 context (probed once on a throwaway canvas; false on the server). */
 export function webglAvailable(): boolean {
@@ -136,6 +138,7 @@ export function webglAvailable(): boolean {
     const probe = document.createElement("canvas");
     const gl = probe.getContext("webgl2", { failIfMajorPerformanceCaveat: false });
     webgl = !!gl;
+    if (gl) software = isSoftwareGl(gl);
     (gl as WebGL2RenderingContext | null)?.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
     webgl = false;
@@ -176,9 +179,17 @@ export function threeConditionsHold(): boolean {
   return !reducedMotion() && !arcadeReducedEffects();
 }
 
+const cpuHeavy = new Set(["orbit", "racing", "vertigo", "freekick"]);
+
 /** The whole rule: switched on, a view exists, the device conditions hold and WebGL works. */
 export function threeViewWanted(game: string): boolean {
-  return threeSwitchOn(game) && !undrawable.has(game) && threeConditionsHold() && webglAvailable();
+  if (!threeSwitchOn(game) || undrawable.has(game) || !threeConditionsHold() || !webglAvailable()) return false;
+  // These scenes can lose the first seconds of input compiling shaders
+  // and switching back on CPU-only WebGL. Pick the flat view before
+  // preload. Keep the normal GPU path and explicit full-quality requests.
+  if (!software || !cpuHeavy.has(game)) return true;
+  return !!overrideList() || (window as { __duelzEffects?: unknown }).__duelzEffects === "full" ||
+    (import.meta.env.DEV && (window as { __DUELZ_3D_FULL__?: boolean }).__DUELZ_3D_FULL__ === true);
 }
 
 const loads = new Map<string, Promise<ThreeViewModule<never> | null>>();

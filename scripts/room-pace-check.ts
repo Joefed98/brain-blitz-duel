@@ -24,7 +24,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { lobby, roomCheck, uid, withRoomHarness } from "./room-checks-lib";
 import { asyncStartsAt } from "../src/lib/duel/asyncRoom";
 import { roomRevealMs } from "../src/lib/duel/catalogue";
-import { answerArrivalMs, stampNewRoom } from "../src/lib/duel/momentTimings";
+import { protectsAnswer, answerArrivalMs, stampNewRoom, stampReadingRoom, withPageReceipt, readingState, readingRoom } from "../src/lib/duel/momentTimings";
 import {
   answerRevealMs, countingToMs, handMs, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_ROOM_VIEW_MS, pacedRoom, paceShiftMs, revealPhaseMs, settleMs, stampMoments, stampRoom, titleMs,
 } from "../src/lib/duel/momentTimings";
@@ -40,6 +40,25 @@ const PICKS = ["number", "word"];
 const PACED = stampRoom(PICKS, "room"), PLAIN = stampMoments(PICKS, "room"), MATCH = stampMoments([...PICKS, "pace:1"], "match");
 const room = (cats: string[] | null, round = 2) => ({ selected_categories: cats, current_round: round, round_count: 6 }) as unknown as DuelRow;
 const puzzle = { type: "target" } as PuzzleData, arcade = { type: "swerve" } as PuzzleData;
+
+await section("bounded page agreement", () => {
+  const fresh = stampReadingRoom(PICKS, "room");
+  const old = stampNewRoom(PICKS, "room");
+  check([PICKS, PLAIN, PACED, old, [...MATCH, "pace:2"]].every((c) => !readingRoom(room(c))), "legacy and match clocks never wait for a receipt");
+  const prior = [...old, "pace:2"];
+  check(protectsAnswer(room(fresh)) && !protectsAnswer(room(prior)), "only the new stamp protects the local answer");
+  check(answerArrivalMs(room(prior)) === 2000 && paceShiftMs(room(prior), "reveal", puzzle) === paceShiftMs(room(fresh), "reveal", puzzle), "pace:2 and pace:3 share the same bounded room schedule");
+  const first = withPageReceipt(room(fresh), "reveal", 1, [1, 2], 100)!;
+  check(answerArrivalMs(room(first)) === 2000, "a missing phone can cost at most two seconds");
+  check(withPageReceipt(room(first), "reveal", 1, [1, 2], 800) === null, "duplicate receipt");
+  check(withPageReceipt(room(first), "reveal", 2, [1, 2], 2001) === null, "late receipt");
+  const both = withPageReceipt(room(first), "reveal", 2, [1, 2], 650)!;
+  check(answerArrivalMs(room(both)) === 850 && answerRevealMs(room(both), puzzle) === 14000, "one shared start, full answer and lanes");
+  check(answerArrivalMs(room(both, 3)) === 2000, "new round ignores earlier receipts");
+  const board = withPageReceipt(room(both), "standings", 1, [1], 400)!;
+  check(STANDINGS_MS + paceShiftMs(room(board), "standings", puzzle) === 8600, "overall starts independently for eight seconds");
+  check(!stampReadingRoom(board, "again").some((x) => x.startsWith("read:")), "no receipts survive a replay");
+});
 
 await section("arrival before reading", () => {
   const current = stampNewRoom(stampNewRoom(PICKS, "room"), "again");
@@ -96,6 +115,15 @@ await withRoomHarness(t, "room-pace-check", USERS, async (h) => {
     check(go.ok && pacedRoom({ selected_categories: stored() } as unknown as DuelRow), "a room is stamped as it starts");
     check(stored().includes("arrival:1"), "a new casual room includes arrival time");
     const cats = stored(), plain = cats.filter((x) => x !== "pace:1");
+    q(`UPDATE public.duels SET phase = 'standings', current_round = 2, phase_started_at = date_trunc('milliseconds', now()) WHERE id = '${id}'`);
+    const stamp = JSON.parse(q(`SELECT to_json(phase_started_at)::text FROM public.duels WHERE id = '${id}'`)) as string;
+    const receipt = async (user: string, at: string) =>
+      call(duel.pageDrawnFn, { roomId: id, roundNumber: 2, phase: "standings", stamp: at }, token(user));
+    await receipt(USERS[0]!, new Date(0).toISOString());
+    check(!stored().some((s) => s.startsWith("read:")), "a stale screen cannot acknowledge this board");
+    await Promise.all(USERS.map((user) => receipt(user, stamp)));
+    const agreed = readingState(room(stored()), "standings");
+    check(agreed.delay !== null && agreed.delay <= 2000 && agreed.mask === 3, "concurrent receipts lock exactly one shared time");
     for (const [name, c] of [["with the pace", cats], ["without it", plain]] as const) {
       const d = { selected_categories: c, current_round: 2, round_count: 4 } as unknown as DuelRow;
       const z = pub[1];
