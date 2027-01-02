@@ -13,12 +13,13 @@ export const player: Player = (p, strength, level) => {
   const h = personFor("puckrush", p.seed, strength);
   const how = HOW[strength];
   const deal = prDeal(p.seed, PR_LEVEL_ORDER[PR_LEVEL_ORDER.indexOf(level)]!, stampOf(p)!);
+  const { rules, body } = deal;
   const events: ArcadeInputEvent[] = [];
   let s = game.init(p.seed) as PrState;
   let x = s.mx!, y = s.my!;
   let plan: { path: readonly (readonly [number, number])[]; at: number; key: string } | null = null;
-  const clampX = (v: number) => Math.max(-PR3_TRIAL.stickX, Math.min(PR3_TRIAL.stickX, Math.round(v)));
-  const clampY = (v: number) => Math.max(PR3_TRIAL.stickLow, Math.min(PR3_TRIAL.stickHigh, Math.round(v)));
+  const clampX = (v: number) => Math.max(-body.stickX, Math.min(body.stickX, Math.round(v)));
+  const clampY = (v: number) => Math.max(body.stickLow, Math.min(body.stickHigh, Math.round(v)));
   while (!game.isOver(s)) {
     const t = s.tick + 1;
     const was = [x, y];
@@ -35,13 +36,15 @@ export const player: Player = (p, strength, level) => {
       const spot = fresh ? deal.spots[s.serve]! : ([s.x, s.y] as const);
       const proof = fresh ? deal.proof[s.serve] : undefined;
       const sees = proof && h.chance(how.sees);
+      // A keeper that glides (puckRev 4) is seen off to one side or not: they go for the other.
+      const side = (deal.stages && s.kx && h.chance(how.sees) ? -Math.sign(s.kx) : 0) || (h.chance(0.5) ? 1 : -1);
       // No opening seen: at a corner of the goal and hope.
-      const aim = sees ? proof!.a : Math.round((Math.atan2((h.chance(0.5) ? 1 : -1) * PR3_TRIAL.goalHalf * 0.75 - spot[0], 1.75 * (PR3_TRIAL.stickLow / -1.65) - spot[1]) * 32768) / Math.PI);
+      const aim = sees ? proof!.a : Math.round((Math.atan2(side * rules.goalHalf * 0.75 - spot[0], 1.75 - spot[1]) * 32768) / Math.PI);
       const angle = Math.round(aim + h.normal() * how.deg * DEG);
       const speed = Math.round((proof?.b ?? PR3_TRIAL.puckMax) * how.pace * h.power(0.5));
       const start = fresh ? s.phaseTick + 24 : s.tick;
       const wait = sees ? proof!.c + h.timingTicks() : Math.max(how.look, h.reactTicks() + 20);
-      plan = { path: prStrikePath(spot[0], spot[1], angle, speed), at: start + wait, key: "" };
+      plan = { path: prStrikePath(spot[0], spot[1], angle, speed, body), at: start + wait, key: "" };
     }
     if (plan) {
       const k = t - plan.at + PR3_STRIKE_TICK;
@@ -50,7 +53,7 @@ export const player: Player = (p, strength, level) => {
         [x, y] = [clampX(to[0]), clampY(to[1])];
         if (k > plan.path.length + 4) plan = null;
       } else if (s.phase !== PR_SERVE || s.tick - s.phaseTick >= h.p.reactionMs[0] / 17) go(clampX(plan.path[0]![0]), clampY(plan.path[0]![1]));
-    } else go(PR3_TRIAL.stickRest[0], PR3_TRIAL.stickRest[1]);
+    } else go(body.stickRest[0], body.stickRest[1]);
     const ev = x !== was[0] || y !== was[1] ? { t, k: PR_INPUT_STICK, a: x, b: y, c: 1, d: 0 } : null;
     if (ev) events.push(ev);
     s = game.step(s, ev);

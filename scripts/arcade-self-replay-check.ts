@@ -2003,6 +2003,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `blockfall/ladder-${lv}`, game: blockfallGameFor(7, lv), checkpoint: bfCheckpoint, mode: "events" as const, rate: 120, encode: encodeBlockfallRun, replay: (seed: number, raw: string) => replayBlockfallRun(seed, raw, 7, lv), seedFor: (n: number) => BLOCKFALL6_DEALS[lv][n % BLOCKFALL6_DEALS[lv].length]! })),
   // Flightpath bullRev 13.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `bullseye/build-${level}`, game: flightGame(level, BULLSEYE_REV_BUILD), checkpoint: fpCheckpoint, mode: "events" as const, rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, level, BULLSEYE_REV_BUILD) })),
+  // Puck Rush puckRev 4.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `puckrush/build-${level}`, game: puckRushGameFor(level, 4), checkpoint: prCheckpoint, mode: "events" as const, rate: 900, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 4, level) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

@@ -1,4 +1,34 @@
-# Rally on the arcade scoring standard (rallyRev 12, 29 Oct 2026; rallyRev 17, 22 Dec 2026)
+# Rally on the arcade scoring standard (rallyRev 12, 29 Oct 2026; rallyRev 17, 22 Dec 2026; rallyRev 18, 2 Jan 2027)
+
+## rallyRev 18 (the attack pays, 2 Jan 2027)
+
+Every level deals **`rallyRev 18`** (`RALLY_REV_BUILD`), on rallyRev 17's 60 proved seeds a level. Joe: every level must spread the
+strengths, and "chasing the bonus costs more than it pays; mastery must score more". Stored rounds on 17 and older replay, score and
+look as before (`arcade-difficulty-check rally`, `rally17-check`); checks written for 17 pin `arcadePreDifficulty`.
+
+**What was wrong.** Returning whatever came filled 80 of the 200 by itself, and a pink pad hit by luck paid as much as most of a
+finish. One miss threw the chance away, so a player who aimed spent two returns for about the same points as one who did not, and lost
+blue while looking at gold. A good player beat a master on two deals in three.
+
+| Part | rallyRev 17 | rallyRev 18 |
+| --- | --- | --- |
+| Finishes (the core) | 15 and 20, up to 80 | 26 wide, 33 narrow, up to 130 |
+| Gold returns | 5 each, up to 50 | 3 each, up to 30 |
+| Setups | 10 each, up to 40 | 5 each, up to 20 |
+| Blue returns | 2 each, up to 30 | 2 each, up to 20 |
+
+- **A lit ball stays lit** until it scores, or it or blue is lost. Aiming at the narrow panel costs a return, never the chance.
+- **The way back is shown.** Once a gold ball is close, dots run from the paddle to where that ball would go from a paddle held where it
+  is: off the side walls, ending at a bumper in its way, with a bar on the far wall. Worked out from the state alone
+  (`rallyAimPath`), within 4 px of where the sim sends it. A lit ball burns white.
+- **Gold comes after one second**, not five.
+- **Levels** (`RALLY_BUILD_LEVELS`): the paddle stops shrinking sooner (Normal 64 px, was 40), Hard and Expert have a life more, and
+  the bumpers and the second gold ball arrive during the round, so it builds.
+
+**The proof.** `scripts/rally18-deal.ts` finds a run to exactly 200 on every dealt seed through the server's replay, in 58.4 s at the
+slowest, by a strong player with a person's limits who sees late and reckons by straight lines; the runs are kept in
+`scripts/fixtures/rally18-wins.json.gz`. Two separate sets of hands agree on the spread
+(`scripts/arcade-difficulty/players/rally.ts`, `second/rally.ts`).
 
 ## rallyRev 17 (setups and finishes, 22 Dec 2026)
 

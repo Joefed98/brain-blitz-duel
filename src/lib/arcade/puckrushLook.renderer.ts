@@ -17,10 +17,10 @@ import type { CanvasSize } from "./engine";
 import { clamp01, kitDraw, lightAt, mix, ramp, shadeAt, smooth, spareCanvas, type KitPiece } from "./lookKit.renderer";
 import { countWord, placeWord, lookFinishNow, type LookFinish } from "./lookFinish";
 import {
-  PR3_TRIAL, PR_HL, PR_HW, PR_KY, PR_LIVE, PR_OUT_GOAL, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_SERVE, PR_U, prBarX, prCanShoot, prDealOf, prMouth, PUCKRUSH_REV_STICK, type PrState,
+  PR3_TRIAL, PR_HL, PR_HW, PR_KY, PR_LIVE, PR_OUT_GOAL, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_SERVE, PR_U, prBarX, prCanShoot, prBodyOf, prDealOf, prMouth, PUCKRUSH_REV_STICK, type PrBody, type PrState,
 } from "./puckrush";
 import { PUCKRUSH_KIT } from "./puckrushLook.data";
-import { prAt, prBarClock, prCamera, prCamSpec, prPuckLift, prScaleAt, type PrCam, type PrCamSpec } from "./puckrushView";
+import { prAt, prBarClock, prCamera, prCamSpec, prPlayCam, prPuckLift, prScaleAt, type PrCam, type PrCamSpec } from "./puckrushView";
 import { sportsSprite } from "./sportsSprites";
 
 type Ctx = CanvasRenderingContext2D;
@@ -35,7 +35,21 @@ export const PUCKRUSH_REVEAL_ART = ["whole", "kit"] as const;
 /** Today's stamp wears the signed look; every older one keeps its own. */
 export const plSignedLook = (s: { rev?: number }) => (s.rev ?? 0) >= PUCKRUSH_REV_STICK;
 
-const R = { puck: tu(PR_PR), stick: tu(PR3_TRIAL.stickR), pillar: tu(PR_PILLAR_R) };
+/** The pieces' radii (table units): the sim's own, by revision; and the sizes their pictures were taken at. */
+interface Sizes {
+  puck: number;
+  stick: number;
+  pillar: number;
+}
+const sizesOf = (b: PrBody): Sizes => ({ puck: tu(b.puckR), stick: tu(b.stickR), pillar: tu(b.pillarR) });
+const SIZES = new Map<PrBody, Sizes>();
+export function plSizes(s: { rev?: number | null }): Sizes {
+  const b = prBodyOf(s);
+  let r = SIZES.get(b);
+  if (!r) SIZES.set(b, (r = sizesOf(b)));
+  return r;
+}
+const TOOK = { puck: tu(PR_PR), stick: tu(PR3_TRIAL.stickR), pillar: tu(PR_PILLAR_R) };
 const HW = tu(PR_HW);
 const HL = tu(PR_HL);
 const KY = tu(PR_KY);
@@ -73,39 +87,56 @@ function lay(cam: CameraMatrices, x: number, y: number, h: number): { at: Pt; r:
 }
 
 /** A flat round piece: its picture, taken at (0, y0), laid at (x, y) `lift` up, turned with the table under it. `k` sizes it. */
-function flat(ctx: Ctx, img: CanvasImageSource, cam: CameraMatrices, name: string, y0: number, x: number, y: number, h: number, lift = 0, alpha = 1, k = 1): void {
+function flat(ctx: Ctx, img: CanvasImageSource, cam: CameraMatrices, name: string, y0: number, x: number, y: number, h: number, lift = 0, alpha = 1, k = 1, foot: Foot | null = null): void {
   if (alpha <= 0.004) return;
   const from = lay(CUT, 0, y0, h);
   const to = lay(cam, x, y, h + lift);
   // the picture's across is `from.r` and its up is `from.u`, both upright at x = 0
   const [a, b] = [(to.r.x / from.r.x) * k, (to.r.y / from.r.x) * k];
-  const [c, d] = [(to.u.x / from.u.y) * k, (to.u.y / from.u.y) * k];
+  const [c, d] = [(to.u.x / from.u.y) * k, (to.u.y / from.u.y) * k * (foot?.tall ?? 1)];
   const base = prAt(CUT, 0, y0, 0);
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.transform(a, b, c, d, to.at.x, to.at.y);
+  ctx.transform(a, b, c, d, to.at.x + (foot ? middle(cam, x, y, foot.r) : 0), to.at.y + (foot ? front(cam, x, y, foot.r) - front(CUT, 0, y0, foot.took) * d : 0));
   kitDraw(ctx, img, KIT[name]!, base.x - from.at.x, base.y - from.at.y, 1);
   ctx.restore();
 }
 
 /** How far down a standing piece goes so the front of its round foot (radius r) meets the glass, seen from higher or lower than in its picture. */
-const footDrop = (sc: PlScene, x: number, y: number, r: number, y0: number) => prScaleAt(sc.cam, x, y) * r * (Math.sin(seenFrom(sc.spec.loc, y)) - Math.sin(seenFrom(CUT_EYE, y0)));
+const footDrop = (sc: PlScene, x: number, y: number, r: number, y0: number) => (sc.R.stick === TOOK.stick ? prScaleAt(sc.cam, x, y) * r * (Math.sin(seenFrom(sc.spec.loc, y)) - Math.sin(seenFrom(CUT_EYE, y0))) : 0);
+
+/** The same to the pixel, for a piece drawn bigger than its picture was taken (radius `r` for `took`): a wide disc's near edge comes further down the glass. */
+interface Foot {
+  r: number;
+  took: number;
+  /** A little taller than its picture: a big puck shows more of its top than a small one. */
+  tall?: number;
+}
+const front = (cam: CameraMatrices, x: number, y: number, r: number) => Math.max(...[-0.5, -0.25, 0, 0.25, 0.5].map((a) => prAt(cam, x + r * Math.sin(a), y - r * Math.cos(a)).y)) - prAt(cam, x, y).y;
+/** And off to the side its outline's middle sits a little inside its centre. */
+const middle = (cam: CameraMatrices, x: number, y: number, r: number) => {
+  const xs = [-0.5, -0.25, 0, 0.25, 0.5].flatMap((a) => [prAt(cam, x + r * Math.cos(a), y + r * Math.sin(a)).x, prAt(cam, x - r * Math.cos(a), y + r * Math.sin(a)).x]);
+  return (Math.max(...xs) + Math.min(...xs)) / 2 - prAt(cam, x, y).x;
+};
 
 /** A standing piece on (x, y), its picture taken at (x0, y0); it leans as an upright thing there does, plus `lean` px at `h`. */
-function stand(ctx: Ctx, img: CanvasImageSource, cam: CameraMatrices, name: string, x0: number, y0: number, x: number, y: number, h0: number, h: number, k = 1, lean: Pt = { x: 0, y: 0 }, flip = false, alpha = 1): void {
+function stand(ctx: Ctx, img: CanvasImageSource, cam: CameraMatrices, name: string, x0: number, y0: number, x: number, y: number, h0: number, h: number, k = 1, lean: Pt = { x: 0, y: 0 }, flip = false, alpha = 1, foot: Foot | null = null): void {
   if (alpha <= 0.004) return;
   const s = (prScaleAt(cam, x, y, h0) / prScaleAt(CUT, x0, y0, h0)) * k;
   const [p0, p1] = [prAt(CUT, x0, y0, h0), prAt(CUT, x0, y0, h)];
-  const [q0, q1] = [prAt(cam, x, y, h0), prAt(cam, x, y, h)];
-  const tall = p1.y - p0.y;
+  // a piece well over its picture's size is taller in proportion too (puckRev 4)
+  const rise = foot || k > 1.5 ? k : 1;
+  const low = foot ? h0 : h0 * rise;
+  const [q0, q1] = [prAt(cam, x, y, low), prAt(cam, x, y, low + (h - h0) * rise)];
+  const down = Math.hypot(q1.x - q0.x, q1.y - q0.y + lean.y) / Math.abs(p1.y - p0.y);
   const base = prAt(CUT, x0, y0, 0);
   const side = flip ? -1 : 1;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.translate(q0.x, q0.y);
+  ctx.translate(q0.x, q0.y + (foot ? front(cam, x, y, foot.r) - front(CUT, x0, y0, foot.took) * down : 0));
   // upright things lean from the middle of the picture out: a turn, so what is round stays round
   ctx.rotate(Math.atan2(q1.x - q0.x + lean.x, q0.y - q1.y) - side * Math.atan2(p1.x - p0.x, p0.y - p1.y));
-  ctx.scale(side * s, (Math.hypot(q1.x - q0.x, q1.y - q0.y + lean.y) / Math.abs(tall)));
+  ctx.scale(side * s, down);
   kitDraw(ctx, img, KIT[name]!, base.x - p0.x, base.y - p0.y, 1);
   ctx.restore();
 }
@@ -118,10 +149,12 @@ export interface PlScene {
   w: number;
   h: number;
   reveal: boolean;
+  /** The pieces' radii. */
+  R: Sizes;
 }
-export function plScene(size: CanvasSize, reveal = false): PlScene {
-  const which: PrCam = reveal ? "reveal" : "stick";
-  return { cam: prCamera(size.width, size.height, which), spec: prCamSpec(size.width, size.height, which), w: size.width, h: size.height, reveal };
+export function plScene(size: CanvasSize, reveal = false, of: { rev?: number | null } = { rev: PUCKRUSH_REV_STICK }): PlScene {
+  const which: PrCam = reveal ? "reveal" : prPlayCam(of);
+  return { cam: prCamera(size.width, size.height, which), spec: prCamSpec(size.width, size.height, which), w: size.width, h: size.height, reveal, R: plSizes(of) };
 }
 
 /* ------------------------------------------------------------------ the table's picture */
@@ -271,6 +304,7 @@ function railLight(ctx: Ctx, sc: PlScene, hit: Hit, age: number): void {
 
 /** The streak a moving puck leaves on the glass: pale on the way up, warm once it has come back. */
 function streak(ctx: Ctx, sc: PlScene, trail: readonly Step[], x: number, y: number): void {
+  const R = sc.R;
   const pts = [...trail, { t: 0, x, y, back: trail.at(-1)?.back ?? false }];
   if (pts.length < 3) return;
   ctx.save();
@@ -309,9 +343,10 @@ function pool(ctx: Ctx, sc: PlScene, x: number, y: number, r: number, rgb: strin
 /* ------------------------------------------------------------------ the pieces */
 
 function drawPuck(ctx: Ctx, img: Img, sc: PlScene, x: number, y: number, lift: number, hot: number): void {
+  const R = sc.R;
   if (hot > 0) {
-    pool(ctx, sc, x, y, 0.27, "255,150,70", 0.75 * hot);
-    pool(ctx, sc, x, y, 0.17, "255,226,170", 0.6 * hot);
+    pool(ctx, sc, x, y, 3.18 * R.puck, "255,150,70", 0.75 * hot);
+    pool(ctx, sc, x, y, 2 * R.puck, "255,226,170", 0.6 * hot);
   }
   shade(ctx, sc, x, y, R.puck * (1.45 + lift), (0.72 - lift * 0.8) * (1 - hot * 0.7));
   if (!img) {
@@ -325,8 +360,10 @@ function drawPuck(ctx: Ctx, img: Img, sc: PlScene, x: number, y: number, lift: n
   }
   const v = views("puck", sc.spec, y);
   const i = v.t < 0.5 ? v.a : v.b;
-  flat(ctx, img, sc.cam, `puck${i}`, TAKEN["puck"]![i]!, x, y, 0.0145, lift);
-  flat(ctx, img, sc.cam, `hot${i}`, TAKEN["puck"]![i]!, x, y, 0.0145, lift, hot);
+  const k = R.puck / TOOK.puck;
+  const foot = k > 1 ? { r: R.puck, took: TOOK.puck * 0.92, tall: 1.08 } : null;
+  flat(ctx, img, sc.cam, `puck${i}`, TAKEN["puck"]![i]!, x, y, 0.0145, lift + 0.0145 * (k - 1), 1, k, foot);
+  flat(ctx, img, sc.cam, `hot${i}`, TAKEN["puck"]![i]!, x, y, 0.0145, lift + 0.0145 * (k - 1), hot, k, foot);
 }
 
 /** The knob flexes on the strike: back against the way the puck goes, and settles (table x, y; at most 1 long). */
@@ -340,6 +377,7 @@ export function plKnobFlex(s: PrState): Pt {
 
 /** The stick: its dish, the ring of light its speed fills, then the knob, which whips back as it meets the puck. */
 function drawStick(ctx: Ctx, img: Img, sc: PlScene, s: PrState, power: number): void {
+  const R = sc.R;
   const [x, y] = [tu(s.mx ?? 0), tu(s.my ?? 0)];
   shade(ctx, sc, x, y, R.stick * 1.42, 0.78);
   pool(ctx, sc, x, y - R.stick * 1.12, R.stick * 0.6, "255,170,70", 0.26);
@@ -357,13 +395,14 @@ function drawStick(ctx: Ctx, img: Img, sc: PlScene, s: PrState, power: number): 
     draw(v.a, 1);
     if (v.t > 0.02) draw(v.b, v.t);
   };
-  both((i, a) => flat(ctx, img, sc.cam, `dish${i}`, TAKEN["dish"]![i]!, x, y, 0.021, 0, a));
+  const big = R.stick / TOOK.stick;
+  both((i, a) => flat(ctx, img, sc.cam, `dish${i}`, TAKEN["dish"]![i]!, x, y, 0.021, 0.021 * (big - 1), a, big, big > 1 ? { r: R.stick, took: TOOK.stick * 0.97 } : null));
   if (power > 0.03) {
     const px = prScaleAt(sc.cam, x, y, 0.04);
     const n = Math.max(2, Math.ceil(power * 40));
     const pts = Array.from({ length: n + 1 }, (_, i) => {
       const a = Math.PI / 2 - (i / n) * power * Math.PI * 2;
-      return prAt(sc.cam, x + 0.85 * R.stick * Math.cos(a), y + 0.85 * R.stick * Math.sin(a), 0.0415);
+      return prAt(sc.cam, x + 0.85 * R.stick * Math.cos(a), y + 0.85 * R.stick * Math.sin(a), 0.0415 * big);
     });
     ctx.save();
     ctx.lineCap = "butt";
@@ -371,21 +410,21 @@ function drawStick(ctx: Ctx, img: Img, sc: PlScene, s: PrState, power: number): 
     ctx.globalCompositeOperation = "lighter";
     for (const [w, a] of [[0.045, 0.14], [0.026, 0.3]] as const) {
       ctx.strokeStyle = `rgba(93,255,166,${a})`;
-      ctx.lineWidth = w * px;
+      ctx.lineWidth = w * px * big;
       path(ctx, pts);
       ctx.stroke();
     }
     ctx.globalCompositeOperation = "source-over";
     ctx.strokeStyle = "#eafff2";
-    ctx.lineWidth = 0.0125 * px;
+    ctx.lineWidth = 0.0125 * px * big;
     path(ctx, pts);
     ctx.stroke();
     ctx.restore();
   }
   const flex = plKnobFlex(s);
-  const bend = prScaleAt(sc.cam, x, y) * 0.05;
+  const bend = prScaleAt(sc.cam, x, y) * 0.05 * big;
   const lean = { x: flex.x * bend, y: -flex.y * bend * 0.6 };
-  both((i, a) => stand(ctx, img, sc.cam, `knob${i}`, 0, TAKEN["dish"]![i]!, x, y, 0.024, 0.14, 1, lean, false, a));
+  both((i, a) => stand(ctx, img, sc.cam, `knob${i}`, 0, TAKEN["dish"]![i]!, x, y, 0.024, 0.14, big, lean, false, a));
 }
 
 /** Where the keeper stands and how it leans: its own place in play; knocked aside once the last goal is in. */
@@ -442,23 +481,25 @@ function drawKeeper(ctx: Ctx, img: Img, sc: PlScene, s: PrState, turn: number, f
     ctx.translate(-p.x, -p.y);
   }
   const lean = { x: Math.sign(tu(s.kx) - tu(s.x)) * 3 * rock, y: -1.5 * Math.abs(rock) };
-  stand(ctx, img, sc.cam, Math.abs(turn) > 0.5 ? "keep1" : "keep0", 0, KY, x, y, 0, 0.18, k, lean, turn < 0);
+  stand(ctx, img, sc.cam, Math.abs(turn) > 0.5 ? "keep1" : "keep0", 0, KY, x, y, 0, 0.18, k, lean, turn < 0, 1, k > 1.2 ? { r, took: 0.15 } : null);
   ctx.restore();
   keeperFlare(ctx, sc, s, fin);
 }
 
 function drawPillars(ctx: Ctx, img: Img, sc: PlScene, s: PrState, fin: PlFinish | null): void {
+  const R = sc.R;
   for (const [px, py] of prDealOf(s).rules.pillars) {
     const [x, y] = [tu(px), tu(py)];
     const gold = fin?.win ? ramp(fin.t, 500, 1100) : 0;
-    shade(ctx, sc, x, y, 0.13, 0.55);
-    pool(ctx, sc, x, y, 0.24, "47,216,255", 0.6 * (1 - gold));
-    pool(ctx, sc, x, y, 0.26, "255,185,58", 0.7 * gold);
+    const big = R.pillar / TOOK.pillar;
+    shade(ctx, sc, x, y, 0.13 * big, 0.55);
+    pool(ctx, sc, x, y, 0.24 * big, "47,216,255", 0.6 * (1 - gold));
+    pool(ctx, sc, x, y, 0.26 * big, "255,185,58", 0.7 * gold);
     if (img) {
       const y0 = x ? 0.7 : 0.72;
       ctx.save();
       ctx.translate(0, footDrop(sc, x, y, R.pillar, y0));
-      stand(ctx, img, sc.cam, x ? "pill1" : "pill0", x ? 0.46 : 0, y0, x, y, 0, 0.12, 0.95, undefined, x < 0);
+      stand(ctx, img, sc.cam, x ? "pill1" : "pill0", x ? 0.46 : 0, y0, x, y, 0, 0.12, (big > 1 && x ? 0.91 : 0.95) * big, undefined, x < 0, 1, big > 1 ? { r: R.pillar, took: TOOK.pillar } : null);
       ctx.restore();
     } else {
       const p = prAt(sc.cam, x, y);
@@ -526,6 +567,7 @@ const TRAIL = 11;
 const returned = (s: PrState) => prCanShoot(s) && s.struck !== 1 && (s.hitTick ?? -1) > s.readyTick;
 
 function remember(view: object, s: PrState): Memory {
+  const R = plSizes(s);
   let m = memories.get(view);
   if (!m || cutSince(m) || m.seed !== s.seed || s.tick < m.tick) {
     m = { seed: s.seed, last: null, trail: [], hits: [], turn: 0, power: 0, hot: 0, tick: 0 };
@@ -589,6 +631,7 @@ export const plFinishNow = (s: PrState, view: object): PlFinish | null => lookFi
 /** Where the puck runs on to after the last tick, one place a sixtieth of a second (table units; the picture's alone). */
 const glides = new WeakMap<object, Pt[]>();
 export function plGlide(s: PrState): Pt[] {
+  const R = plSizes(s);
   let out = glides.get(s);
   if (out) return out;
   out = [];
@@ -748,7 +791,7 @@ function drawLoss(ctx: Ctx, sc: PlScene, s: PrState, fin: PlFinish, at: Pt, k: n
   // what set the player back throws one last ring
   if (fin.cause === "clock") return;
   const q = clamp01((t - 60) / 1300);
-  const ring = fin.cause === "save" ? { x: tu(s.kx), y: KY } : { x: at.x, y: Math.max(-HL + R.puck, at.y) };
+  const ring = fin.cause === "save" ? { x: tu(s.kx), y: KY } : { x: at.x, y: Math.max(-HL + sc.R.puck, at.y) };
   const c = prAt(sc.cam, ring.x, ring.y, 0.05);
   const px = prScaleAt(sc.cam, ring.x, ring.y);
   lightAt(ctx, c.x, c.y, 0.55 * px, "255,120,170", 0.75 * ramp(t, 0, 120) * (1 - ramp(t, 260, 1000)));
@@ -784,6 +827,7 @@ export interface PlFrame {
   goal: number;
 }
 export function plFrame(s: PrState, view: object | null, reveal = false): PlFrame {
+  const R = plSizes(s);
   const mem = view ? remember(view, s) : null;
   const fin = reveal ? null : plFinishNow(s, view ?? alone);
   let puck: Pt = { x: tu(s.x), y: tu(s.y) };
@@ -808,6 +852,7 @@ export const plPuckShown = (s: PrState) => !(s.phase === PR_SERVE && s.tick - s.
 
 /** Light and shade on the glass under the pieces, for the 3D table (`rgb` null: shade; `ring`: a ring this wide). */
 export function plGlassLights(s: PrState, f: PlFrame): { x: number; y: number; r: number; rgb: readonly [number, number, number] | null; a: number; ring?: number }[] {
+  const R = plSizes(s);
   const { fin, puck, hot } = f;
   const [mx, my] = [tu(s.mx ?? 0), tu(s.my ?? 0)];
   const lift = prPuckLift(s);
@@ -834,7 +879,7 @@ function drawAbove(ctx: Ctx, sc: PlScene, s: PrState, f: PlFrame, k: number): vo
     // Show which end to move while the puck is being served.
     const x = tu(s.mx ?? 0), y = tu(s.my ?? 0);
     const p = prAt(sc.cam, x, y, 0.03);
-    const r = R.stick * prScaleAt(sc.cam, x, y);
+    const r = sc.R.stick * prScaleAt(sc.cam, x, y);
     ctx.save();
     ctx.beginPath();
     for (const side of [-1, 1]) {
@@ -855,7 +900,7 @@ function drawAbove(ctx: Ctx, sc: PlScene, s: PrState, f: PlFrame, k: number): vo
   const age = s.tick - (s.hitTick ?? -999);
   if (age >= 0 && age < 9 && !fin && s.hx !== undefined) {
     const v0 = Math.hypot(s.hvx!, s.hvy!) || 1;
-    const p = prAt(sc.cam, tu(s.hx) - (s.hvx! / v0) * R.puck, tu(s.hy!) - (s.hvy! / v0) * R.puck, 0.03);
+    const p = prAt(sc.cam, tu(s.hx) - (s.hvx! / v0) * sc.R.puck, tu(s.hy!) - (s.hvy! / v0) * sc.R.puck, 0.03);
     lightAt(ctx, p.x, p.y, 0.2 * prScaleAt(sc.cam, tu(s.hx), tu(s.hy!)), "255,244,214", 0.9 * clamp01((s.hitV ?? 0) / PR3_TRIAL.puckMax) * (1 - age / 9));
   }
   if (fin && !fin.win) drawLoss(ctx, sc, s, fin, f.puck, k);
@@ -875,7 +920,7 @@ function drawFlares(ctx: Ctx, sc: PlScene, s: PrState, f: PlFrame, over: boolean
 
 /** The lights laid over the 3D table (puckhall3d.ts), which draws the hall, the pieces and what lies on the glass. */
 export function drawPuckLookOver(ctx: Ctx, s: PrState, size: CanvasSize, view: object): void {
-  const sc = plScene(size);
+  const sc = plScene(size, false, s);
   const f = plFrame(s, view);
   ctx.save();
   ctx.beginPath();
@@ -893,7 +938,7 @@ export function drawPuckLookOver(ctx: Ctx, s: PrState, size: CanvasSize, view: o
  * `reveal` draws the whole table through the reveal's camera, settled, with no finish over it.
  */
 export function drawPuckLook(ctx: Ctx, s: PrState, size: CanvasSize, view: object | null, reveal = false): void {
-  const sc = plScene(size, reveal);
+  const sc = plScene(size, reveal, s);
   const k = sc.w / 390;
   const img = sportsSprite("puckrush", "kit") as Img;
   const f = plFrame(s, view, reveal);
@@ -922,7 +967,7 @@ export function drawPuckLook(ctx: Ctx, s: PrState, size: CanvasSize, view: objec
 
 /** One of the things a puck can meet, painted alone as the picture paints it (sports-looks-check measures it against the sim). */
 export function plLookAlone(ctx: Ctx, s: PrState, size: CanvasSize, what: "puck" | "stick" | "keeper" | "pillars" | "bar", reveal = false): void {
-  const sc = plScene(size, reveal);
+  const sc = plScene(size, reveal, s);
   const img = sportsSprite("puckrush", "kit") as Img;
   bare = true;
   try {

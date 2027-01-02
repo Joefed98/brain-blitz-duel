@@ -33,6 +33,8 @@ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { puckRushOracleRun } from "./puckrush-oracle";
 
+// puckRev 4 (2 Jan 2027) is what rooms deal; this check keeps proving puckRev 3 (arcade-difficulty-check has puckRev 4).
+setDealPin("arcadePreDifficulty", true);
 const args = process.argv.slice(2);
 const FULL = process.env["CHECKS_FULL"] === "1" || args.includes("--full");
 const levels = PR_LEVEL_ORDER.filter((l) => !args.some((a) => !a.startsWith("--")) || args.includes(l));

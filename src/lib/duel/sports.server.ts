@@ -58,7 +58,7 @@ import { POOL_BANK_V6 } from "./poolBankV6.server";
 import { POOL_BANK_V7 } from "./poolBankV7.server";
 import { POOL_BANK_V8 } from "./poolBankV8.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
-import { PUCKRUSH_REV, PUCKRUSH_REV_AGREED, PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
+import { PUCKRUSH_REV, PUCKRUSH_REV_AGREED, PUCKRUSH_REV_DEALT, PUCKRUSH_REV_STICK } from "@/lib/arcade/puckrush";
 import { CURLING8_TIME_MS, HOMERUN10_TIME_MS } from "./types";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
 import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_FEEL, ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
@@ -362,5 +362,8 @@ export function generatePuckRush(): PuckRushPuzzleData {
   // (puckrush-v2-check). Checks written for puckRev 1 pin puckrushPreAgreed.
   // puckRev 3 (23 Dec 2026, the stick): the same, each serve proved by a plain strike of the stick at a hand's pace, with a
   // degree and three ticks to spare (puckrush-v3-check). Checks written for puckRev 2 pin puckrushPreStick.
-  return { type: "puckrush", seed: arcadeSeed(), puckRev: dealPinned("puckrushPreAgreed") ? PUCKRUSH_REV : dealPinned("puckrushPreStick") ? PUCKRUSH_REV_AGREED : PUCKRUSH_REV_DEALT };
+  // puckRev 4 (2 Jan 2027, the signed sizes and the difficulty pass): the same, each serve proved against its own quarter's
+  // gliding keeper and obstacles (arcade-difficulty-check). Checks written for puckRev 3 pin arcadePreDifficulty.
+  const puckRev = dealPinned("puckrushPreAgreed") ? PUCKRUSH_REV : dealPinned("puckrushPreStick") ? PUCKRUSH_REV_AGREED : dealPinned("arcadePreDifficulty") ? PUCKRUSH_REV_STICK : PUCKRUSH_REV_DEALT;
+  return { type: "puckrush", seed: arcadeSeed(), puckRev };
 }

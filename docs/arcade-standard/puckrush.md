@@ -1,6 +1,6 @@
 # Puck Rush on the arcade scoring standard
 
-**Puck Rush** (`puckrush`, `puckRev` 3; 1 and 2 replay; Dec 2026; Sports) is air hockey against a keeper bot, built to Joe's signed
+**Puck Rush** (`puckrush`, `puckRev` 4; 1 to 3 replay; Dec 2026; Sports) is air hockey against a keeper bot, built to Joe's signed
 round-3 mockup (#752: `docs/mockups/new-games-dec-2026/puckrush.html`, `games/puckrush.md`, the Blender scene in
 `src/3d/puckrush.py`). Born on the standard. Sim `src/lib/arcade/puckrush.ts`, camera
 `src/lib/arcade/puckrushView.ts`, 2D art (the fallback and the overlay) `puckrush.renderer.ts`, 3D view
@@ -8,9 +8,51 @@ round-3 mockup (#752: `docs/mockups/new-games-dec-2026/puckrush.html`, `games/pu
 `replayPuckRushRun(seed, raw, rev, level)`, checks `scripts/puckrush-check.ts`, `scripts/puckrush-v2-check.ts`, `scripts/puckrush-v3-check.ts`, `scripts/three-puckrush-check.ts`
 and `scripts/three-puckrush-stick-check.ts`, oracle `scripts/puckrush-oracle.ts`.
 
+## puckRev 4: the signed size, and a table that builds (2 Jan 2027)
+
+**Rooms deal puckRev 4** at every level. Joe: the pieces were built at about half the size he signed, and nobody scored between
+hopeless and perfect (a beginner 1, a good player 79, a master 200 on Normal). Both are one stamp. puckRev 1 to 3 replay, score and
+look exactly as before (arcade-difficulty-check, sports-six-legacy-check, sports-controls-legacy-check); checks written for
+puckRev 3 pin `arcadePreDifficulty`. The sim's figures are `PR4_BODY`, `PR4_LEVELS` and `PR4_TILT`.
+
+**The sizes** (radius in table units; across on screen in px at 375x667 and 390x844, at the same place on the table):
+
+| | puckRev 3 | px | signed px | puckRev 4 | px |
+|---|---|---|---|---|---|
+| Stick | 0.15 | 66, 72 | 163, 181 | 0.34 | 164, 182 |
+| Puck (halfway) | 0.085 | 29, 31 | 53, 61 | 0.148 | 55, 61 |
+| Keeper | 0.14 to 0.155 | 36, 38 | 61, 67 | 0.228 | 60, 67 |
+| Pillar | 0.07 | 20, 21 | 30, 34 | 0.1 | 31, 34 |
+| Lamps | 8, 10 or 12 | 21, 26 | 23, 28 | always 10 | 23, 26 |
+
+- **The camera** (`puckrushView.ts`, "near") is the same eye zoomed in until the hood, the halfway line and the far rail are as
+  large and as high as in the signed pictures. The touch mapping reads the same camera. The thumb is still 0.2 behind the
+  stick's middle and the stick's front edge 0.34 ahead of it, so the puck it strikes is always clear of the thumb.
+- **Your half** is narrower for a wide stick (its middle stays within 0.66 of the middle and between -1.46 and -0.425), and serves
+  drop between -0.64 and -0.46, so there is room to swing.
+- **Your end slopes.** A slow puck below -0.95 or out past 0.56 drifts back to the middle of your half and settles there: a
+  wide stick cannot dig a puck out of a corner, and the corners are off the screen.
+
+**The play.** The goal and its mouth are as before (and as signed), so a keeper this wide would fill it standing still.
+It now **glides across its goal** and back until the puck is struck: shoot for the side it has left. It still reacts `delay`
+ticks after the hit, and a hard strike gets there first.
+
+**It builds.** A run is ten goals in quarters (after 3, 5 and 8 goals): each quarter's keeper glides, dashes and reacts
+quicker, and the obstacles come out (`PR4_LEVELS`; `quarters` in gameLevels.ts). Which quarter a serve is played in is fixed when it
+drops. The deal re-rolls each of the first ten serves until one plain strike scores on it in its own quarter with 1.3 to 3 degrees
+and three ticks to spare either way, so every deal reaches 200; full Speed is still 3 s a goal.
+
+**The score** is the agreed three parts, and every shot on target now counts for something:
+
+| Part | Max | How |
+|---|---|---|
+| Goals | 150 | a straight line to ten goals; the first 6 shots the keeper saves count half a goal each |
+| Accuracy | 20 | the share of your shots that scored, times the share of the target reached (was 30) |
+| Speed | 30 | the tenth goal inside 30 s, a straight line to none at the buzzer (was 20) |
+
 ## puckRev 3: the stick (23 Dec 2026)
 
-**Rooms deal puckRev 3** at every level (`PUCKRUSH_REV_DEALT`; `docs/gameplay/games/puckrush.md`): Joe's rule that the control
+Dealt until 2 Jan 2027 at every level (`PUCKRUSH_REV_STICK`; `docs/gameplay/games/puckrush.md`): Joe's rule that the control
 is the action the hand would naturally make. Every figure is in `PR3_TRIAL`. Parts, quotas, courses, the keeper's speed, reach
 and delay, the ring and the end are puckRev 2's. puckRev 1 and 2 replay and score exactly as before
 (sports-six-legacy-check, sports-controls-legacy-check). What changed:

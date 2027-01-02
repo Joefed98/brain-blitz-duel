@@ -38,17 +38,23 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · Only a strike that sends the puck over halfway counts as a shot.
 
+**Agreed** · 2 January 2027 · Joe: the stick, puck, keeper and lamps at the size of the signed picture (`puckRev` 4).
+
 **Trial** · The stick sits 0.2 table units ahead of the thumb, so the thumb never covers it. Its top speed is 0.115 table units a tick, the puck's 0.15.
 
 ## Levels
 
 **Trial** · 23 December 2026 · One goal width, 0.8 table units, at every level (it was 0.72/0.60/0.56/0.54). Without curl a straight shot could not get round the keeper on every serve at the old widths. The keeper, quotas and obstacles are unchanged.
 
+**Trial** · 2 January 2027 (`puckRev` 4) · Ten goals at every level. The run builds in quarters by your goals; the keeper glides across its goal until the hit. The older quotas and widths below and above are `puckRev` 3's.
+
 **Trial** · Try goal quotas of 8/10/10/12. Teach pillars and the moving bar separately on Normal before combining them.
 
 ## Scoring
 
 **Agreed** · Goals 150, accuracy weighted by progress 30 and completion speed 20. End at quota or time.
+
+**Trial** · 2 January 2027 (`puckRev` 4) · Goals 150 with the first six saved shots worth half a goal each, accuracy 20, speed 30.
 
 **Trial** · Full speed is still 3 seconds a goal: every deal is proved inside it, so it did not need to rise.
 

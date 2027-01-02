@@ -281,7 +281,8 @@ function expectations(): Record<string, Expect> {
     // Changed 22 Dec 2026 (poolRev 8, listed for Joe in the PR): pots in a row no longer score, so six is the challenge's own count.
     "pool.run-out": { say: [[6, 6]] },
     "pool.streak": { say: [[6, 6]] },
-    "bullseye.dead": { say: [[10, of("bullseye", "Inner tens")]] },
+    // bullRev 13 (2 Jan 2027): the inner tens part counts twelve arrows; this goal still asks for ten of them.
+    "bullseye.dead": { say: [[10, 10]] },
     "wordhunt.long-haul": { say: [[6, 6]] },
     "pool.clean-break": { th: [[0, 0]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls

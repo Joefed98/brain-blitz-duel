@@ -2165,19 +2165,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("slipstream"),
     },
-    // puckRev 3 (23 Dec 2026, the stick); puckRev 2's words stay for a check that pins `puckrushPreStick`, puckRev 1's for
+    // puckRev 4 (2 Jan 2027, the signed sizes and a keeper that glides); puckRev 2's words stay for a check that pins `puckrushPreStick`, puckRev 1's for
     // one that pins `puckrushPreAgreed`.
     puckrush: !dealPinned("puckrushPreAgreed") && !dealPinned("puckrushPreStick") ? {
-      goal: "Score your goals past the keeper before time runs out.",
+      goal: "Score ten goals past the keeper before time runs out.",
       how: [
         { action: "Slide the stick with your thumb", detail: "and strike the puck. The faster the stick is moving, the harder it goes." },
         { action: "Where you hit it is where it goes:", detail: "strike it on its left side to send it right, square behind to send it straight." },
-        { action: "The keeper reacts after the hit:", detail: "it moves to where the puck is heading. Shoot past its reach, or bank it off a side rail." },
+        { action: "The keeper glides across its goal:", detail: "shoot for the side it has left open, or bank the puck off a side rail." },
+        { action: "The keeper reacts after the hit:", detail: "a moment later it goes for where the puck is heading. A hard shot gets there first.", helpOnly: true },
+        { action: "It builds:", detail: "every few goals the keeper gets quicker, and from Normal up the pillars and the sliding bar come out.", helpOnly: true },
         { action: "Soft hands:", detail: "nudge the puck to line it up, or hold the stick still to stop it. Only a strike that sends it over halfway counts as a shot.", helpOnly: true },
-        { action: "Rebounds:", detail: "strike a puck coming back while it still moves. It glows the moment it is yours.", helpOnly: true },
-        { action: "Pillars and the sliding bar", detail: "turn the puck away: go round them or bank off them. On Normal four serves have the pillar and four the bar, never both.", helpOnly: true },
-        { action: "The round ends", detail: "when you reach the target or time runs out. A shot already on its way at the end still counts.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has a slower, smaller keeper and 8 goals to score; Normal 10; Hard has the pillar and the bar together; Expert two pillars, the bar and 12 goals.", helpOnly: true },
+        { action: "Rebounds:", detail: "strike a puck coming back while it still moves. It glows the moment it is yours. Your end slopes, so one you leave drifts to the middle of your half.", helpOnly: true },
+        { action: "Pillars and the sliding bar", detail: "turn the puck away: go round them or bank off them.", helpOnly: true },
+        { action: "The round ends", detail: "when you score your tenth goal or time runs out. A shot already on its way at the end still counts.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is an open table and a slow keeper. Normal brings the pillar, then the bar. Hard starts with the pillar and ends with both. Expert has two pillars, the bar and the quickest keeper.", helpOnly: true },
         { action: "The same serves and the same keeper", detail: "for everyone.", helpOnly: true },
       ],
       score: liveStdHelp("puckrush"),
