@@ -1287,7 +1287,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Apex | arcade | yes | music_racing | `music_racing` |
 | Blockzone | arcade | yes | music_blockfall | `music_blockfall` |
 | Breaker | arcade | yes | music_breaker | `music_breaker` |
-| Bring It Down | arcade | yes | **none** | `music_bringdown` |
+| Bring It Down | arcade | practice only | **none** | `music_bringdown` |
 | Charge & Bank | arcade | yes | music_chargebank | `music_chargebank` |
 | Circuit Duel | arcade | yes | music_circuit | `music_circuit` |
 | Coral Pop | arcade | yes | music_bubble | `music_bubble` |
@@ -1308,7 +1308,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Grappler | arcade | yes | music_swing | `music_swing` |
 | High Rise | arcade | yes | music_skyline | `music_skyline` |
 | Hit Me | arcade | yes | music_wavefront (shared) | `music_hitme` |
-| Home Run | arcade | yes | music_homerun | `music_homerun` |
+| Home Run | arcade | practice only | music_homerun | `music_homerun` |
 | Hot Floor | arcade | practice only | **none** | `music_hotfloor` |
 | Hover | arcade | yes | music_hover | `music_hover` |
 | Iron Wall | arcade | yes | music_bastion | `music_bastion` |
@@ -1327,28 +1327,28 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Rainbow Bridge | arcade | yes | music_inkbridge | `music_inkbridge` |
 | Rally | arcade | yes | music_rally | `music_rally` |
 | Return to Sender | arcade | yes | music_bastion (shared) | `music_sender` |
-| Ringer | arcade | yes | music_alleyroll | `music_alleyroll` |
+| Ringer | arcade | practice only | music_alleyroll | `music_alleyroll` |
 | Roofbound | arcade | yes | music_flip | `music_flip` |
 | Rooftop Run | arcade | practice only | **none** | `music_rooftop` |
-| Rummy Rush | arcade | yes | **none** | `music_rummy` |
+| Rummy Rush | arcade | practice only | **none** | `music_rummy` |
 | Scrumper | arcade | practice only | music_snip | `music_snip` |
 | Slice | arcade | practice only | music_slice | `music_slice` |
 | Slipstream | arcade | yes | music_slipstream | `music_slipstream` |
 | Spacewalk | arcade | yes | music_cross | `music_cross` |
-| Stampede | arcade | yes | **none** | `music_stampede` |
+| Stampede | arcade | practice only | **none** | `music_stampede` |
 | Steady | arcade | practice only | **none** | `music_steady` |
 | Summit | arcade | yes | music_tripeaks | `music_tripeaks` |
-| Swallow the Sun | arcade | yes | **none** | `music_swallow` |
+| Swallow the Sun | arcade | practice only | **none** | `music_swallow` |
 | Swerve | arcade | yes | music_swerve | `music_swerve` |
-| Swish | arcade | yes | music_bintoss | `music_bintoss` |
+| Swish | arcade | practice only | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
 | The Divide | arcade | yes | music_divide | `music_divide` |
-| The Reactor | arcade | yes | music_reactor | `music_reactor` |
+| The Reactor | arcade | practice only | music_reactor | `music_reactor` |
 | The Storm | arcade | yes | music_storm | `music_storm` |
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
-| Top Bins | arcade | yes | music_freekick | `music_freekick` |
-| Touchdown | arcade | yes | music_touchdown | `music_touchdown` |
+| Top Bins | arcade | practice only | music_freekick | `music_freekick` |
+| Touchdown | arcade | practice only | music_touchdown | `music_touchdown` |
 | Vertigo | arcade | yes | music_vertigo | `music_vertigo` |
 | Wavefront | arcade | yes | music_wavefront | `music_wavefront` |
 

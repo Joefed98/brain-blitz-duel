@@ -1,6 +1,6 @@
 /**
  * The three shelves (26 Dec 2026, docs/roster-moves-dec26.md): a practice only game is playable and never dealt, a retired one
- * is neither, and Rummy Rush is dealt but never in Ranked. Every way rounds are chosen is dealt on fixed seeds.
+ * is neither (Rummy Rush, out of Ranked first, joined them on 31 Dec 2026). Every way rounds are chosen is dealt on fixed seeds.
  */
 import {
   ACTIVE_PUZZLE_TYPES,
@@ -35,15 +35,16 @@ ok([...PRACTICE_ONLY_TYPES].every((t) => isPlayable(t) && !isDealt(t)), `practic
 ok([...RETIRED_TYPES].every((t) => !isPlayable(t) && !isDealt(t)), `${RETIRED_TYPES.size} retired games are neither`);
 ok([...RANKED_OUT_TYPES].every((t) => isDealt(t) && !isRanked(t)), `dealt, but not in Ranked: ${names(RANKED_OUT_TYPES)}`);
 ok(!isPlayable("wordslide"), "Slider is retired");
-ok(["tower", "alleyroll", "truecolours"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Hanoi, Ringer and True Colours are practice only");
-ok(["blowfirst", "stampede"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Who Blows First and Stampede start as practice only (Joe, 27 Dec 2026)");
+ok(["rummy", "touchdown", "swallow", "bintoss", "freekick", "homerun", "alleyroll", "stampede", "bringdown", "reactor"].every((t) => RETIRED_TYPES.has(t as PuzzleType) && !PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "the ten of 31 Dec 2026 are retired, and not practice only");
+ok(["tower", "truecolours"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Hanoi and True Colours are practice only");
+ok(PRACTICE_ONLY_TYPES.has("blowfirst"), "Who Blows First starts as practice only (Joe, 27 Dec 2026)");
 // Fragile and Bring It Down (Joe, 27 Dec 2026): new games, practice only for now.
-ok(["fragile", "bringdown"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Fragile and Bring It Down are practice only");
+ok(PRACTICE_ONLY_TYPES.has("fragile"), "Fragile is practice only");
 ok(["onematch", "tightfit"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "One Match and Tight Fit, new on 27 Dec 2026, start practice only");
 ok(["onebolt", "hitme"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "One Bolt and Hit Me are practice only (27 Dec 2026)");
 ok(["pastlives", "sender"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Past Lives and Return to Sender are practice only"); // Joe, 27 Dec 2026
 // Joined the shelf when they were added (Joe, 27 Dec 2026).
-ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
+ok(PRACTICE_ONLY_TYPES.has("flail") && !isRanked("flail"), "Flail is practice only");
 ok(isRanked("sprint"), "Hundred Metres is dealt everywhere");
 
 const seen = new Set<PuzzleType>();
@@ -88,9 +89,9 @@ for (const format of RATED_FORMATS)
       if (dealRoomRounds(matchSettings(format, choice, false), { seed: seedOf(i) }).types.includes("rummy")) rummyElsewhere++;
     }
 ok(rummyRanked === 0, `${ranked} ranked matches never deal Rummy Rush (${rummyRanked})`);
-ok(rummyElsewhere > 0, `the same draws for a tournament do (${rummyElsewhere} matches)`);
+ok(rummyElsewhere === 0, `nor do the same draws for a tournament (${rummyElsewhere} matches)`);
 ok(RATED_CHOICES.every((c) => !typeFitsChoice("rummy", c)), "a recorded run holding Rummy Rush is no ranked opponent");
-ok(pickTypes("cards").includes("rummy"), "a room's Cards & Board still holds Rummy Rush");
+ok(!isPlayable("rummy") && !pickTypes("cards").includes("rummy"), "Rummy Rush is retired, and out of a room's Cards & Board");
 ok(!encodeRoomSettings({ ...matchSettings("bo3", "mixed") }).some((t) => t.includes("ranked")), "the ranked mark is never stored");
 console.log(failed ? `FAIL: ${failed}` : "PASS roster-moves-check");
 process.exit(failed ? 1 : 0);

@@ -6,12 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-377 challenges over 132 games. 36 of them, on the 13 retired games, are
+377 challenges over 132 games. 66 of them, on the 23 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-278 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+255 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 18 Classic pay 100 (live), 20 Hard pay 100 and 9 Expert pay 250 once
+Coins (● in the table): 16 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 

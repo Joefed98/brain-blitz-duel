@@ -42,8 +42,8 @@ const manifest = SOUND_MANIFEST as unknown as Record<string, Entry>;
 const newUrls = new Set(Object.values(NEW_GAME_SOUND_FILES).map((f) => f.url));
 const prefixOf = (slot: string) => /^([a-z0-9]+)[._]/.exec(slot)?.[1] ?? "";
 const games = new Set<string>(PUZZLE_TYPES);
-/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye, Cryptogrid and Slider keep their files. */
-const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword", "wordslide"]);
+/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye, Cryptogrid, Slider, Home Run and Top Bins keep their files. */
+const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword", "wordslide", "homerun", "freekick"]);
 const live = (g: string) => games.has(g) && !RETIRED_TYPES.has(g as PuzzleType);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is a Logic puzzle now, but its arcade engine (btRev 7–10,
 // still replayed) keeps its arcade slots: a game in RETIRED_ARCADE_GAMES counts as arcade here.

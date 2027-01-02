@@ -1978,3 +1978,14 @@ beside a rock or your own older tail), a tail that grows about three a star, and
 150 for stars and 50 for gold. Pin `snakePreRush` deals snakeRev 18. Page: `docs/arcade-standard/snake.md`. Checks: `meteor-rush-check`,
 `meteor-rush-deal-check`. Two practice challenges follow the stamp: Star eater (30 stars) and Golden comet (six gold stars).
 - The intro film was recorded on snakeRev 19 and the tile and poster shot from it on 1 Jan 2027 (`scripts/staged-demos/games/snake.ts`, `photoSpecs.ts`).
+
+## Ten games retired (31 Dec 2026)
+
+- **Rummy Rush, Touchdown, Swallow the Sun, Swish, Top Bins, Home Run, Ringer, Stampede, Bring It Down and The Reactor**
+  are out of all new play (Joe): in `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, with migration
+  `20261231100000_ten_games_retired.sql` for the database's list and star total (327, 109 playable games). Stored rounds, stars,
+  bests and completed challenges are kept and still replay and grade. No stamp changed.
+- Code, art, sounds and docs stay, because some may return after a rework. How to bring one back: `docs/roster-moves-dec26.md` section 8.
+- What was already dealt plays on (`PLAY_ON_TYPES`): friend challenges to the end of their week, and a ranked match is still rated.
+  Past Dailies stay in the archive until they age out (`ARCHIVE_OPEN_TYPES`).
+  Check: `retired-mid-play-check`.

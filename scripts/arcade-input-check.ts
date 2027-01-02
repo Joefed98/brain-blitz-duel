@@ -548,7 +548,7 @@ for (const key of ["bintoss", "bullseye"] as const) {
   if (def.category !== "arcade") fail(`${key}: category is ${def.category}`);
   // Changed with Joe's approval, 13 Nov 2026: Swish and Flightpath are retired (out of the app); their input rules stay proved above.
   // Changed for the comebacks (#765, 18 Dec 2026): Swish and Flightpath are back in the app, so they must not be retired.
-  if (def.retired) fail(`${key}: retired`);
+  if (def.retired !== (key === "bintoss")) fail(`${key}: ${def.retired ? "retired" : "not retired"}`); // Swish retired again on 31 Dec 2026
   if (def.revealMs !== 6_000) fail(`${key}: revealMs is ${def.revealMs}`);
   if (!def.instructions) fail(`${key}: no instructions`);
   if (!def.roundSummary) fail(`${key}: no standings summary`);
