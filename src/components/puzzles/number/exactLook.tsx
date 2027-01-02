@@ -173,10 +173,11 @@ function leap(p: number, i: number, n: number, home: Spot, scene: ExactScene): {
   const peak = { x: scene.width / 2 + (i - (n - 1) / 2) * slot, y: scene.plate.y + scene.plate.h + 17 };
   const tilt = (n === 1 ? 0 : (0.5 - i / (n - 1)) * 28) * Math.min(1, p / 0.3);
   const wobble = Math.sin(Math.min(1, p / 0.3) * Math.PI) * (i % 2 ? -9 : 7) + Math.sin(back * Math.PI) * (i % 2 ? 4 : -4);
-  const hh = lerp(home.h, 74, out);
+  const press = Math.sin(Math.PI * span(p, 0.72 + late, 0.81 + late));
+  const hh = lerp(home.h, 74, out) - home.h * 0.09 * press;
   return {
     x: lerp(home.x + home.w / 2, peak.x, out) - lerp(home.w, w, out) / 2,
-    y: lerp(home.y + home.h / 2, peak.y, out) - hh / 2,
+    y: lerp(home.y + home.h / 2, peak.y, out) - hh / 2 + home.h * 0.045 * press,
     w: lerp(home.w, w, out), h: hh,
     turn: tilt * out + wobble * (p > 0.02 && back < 1 ? 1 : 0),
   };
@@ -277,11 +278,13 @@ export function ExactWin({ clock, scene, keys, values, text }: { clock: FinishCl
 }
 
 /** The loss, over the board: the light runs along the used keys and stops, a cool reflection crosses, and the light goes. */
-export function ExactLoss({ clock, scene, keys }: { clock: FinishClock; scene: ExactScene; keys: readonly number[] }) {
+export function ExactLoss({ clock, scene, keys, near }: { near: boolean; clock: FinishClock; scene: ExactScene; keys: readonly number[] }) {
   const p = clock.p;
   const [top, foot] = [[0, 1, 2], [3, 4, 5]].map((row) => row.filter((k) => keys.includes(k)));
   const run = span(p, 0.08, 0.5);
-  const lights = 1 - span(p, 0.68, 0.86);
+  // A close run catches a second reflection and leaves its route lit.
+  const echo = near ? Math.sin(Math.PI * span(p, 0.55, 0.76)) : 0;
+  const lights = 1 - (near ? 0.45 : 1) * span(p, 0.68, 0.86);
   const beam = p < 0.18 ? 0 : p < 0.5 ? span(p, 0.18, 0.5) : 1 - 0.88 * span(p, 0.6, 0.9);
   const rail = (row: number[], y: number, dim: number) => {
     if (!row.length) return null;
@@ -296,7 +299,7 @@ export function ExactLoss({ clock, scene, keys }: { clock: FinishClock; scene: E
           <path d={`M${from} ${y + (dim === 1 ? 13 : 9)}V${y}H${now}`} fill="none" stroke="#6ff5d3" strokeWidth={2.4} />
           {row.slice(1).map((k) => (mid(k) <= now ? <path key={k} d={`M${mid(k)} ${y}v9`} stroke="#6ff5d3" strokeWidth={2.4} /> : null))}
         </g>
-        {dim === 1 && lights > 0 ? <g opacity={lights}><ellipse cx={now} cy={y - 6} rx={34} ry={38} fill="url(#nex-glow)" opacity={0.75} /><path d={`M${now} ${y - 13}v-15`} stroke="#9ef5b8" strokeWidth={2.6} /><path d={`M${now} ${y - 13}v24M${now - 31} ${y}h60`} stroke="#fff8e0" strokeWidth={1.8} /></g> : null}
+        {dim === 1 && lights > 0 ? <g opacity={lights}><ellipse cx={now} cy={y - 6} rx={34 + echo * 10} ry={38 + echo * 10} fill="url(#nex-glow)" opacity={0.75} /><path d={`M${now} ${y - 13}v-15`} stroke="#9ef5b8" strokeWidth={2.6} /><path d={`M${now} ${y - 13}v24M${now - 31} ${y}h60`} stroke="#fff8e0" strokeWidth={1.8} /></g> : null}
       </g>
     );
   };

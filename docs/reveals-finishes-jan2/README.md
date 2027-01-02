@@ -1,0 +1,19 @@
+# Round finishes and answer reveals
+
+The review covers active games from `ACTIVE_PUZZLE_TYPES`, including Practice. The batch at `a6bbe3823f` already includes the Rummy retirement. The signed references are the finish sheets under each game on `claude/signed-pack-dec24` at `cab17b7b1c`.
+
+## How to read the pictures
+
+Each game folder contains a before and after set. Open the JPEGs at their native CSS viewport of 375 × 667 or 390 × 844. Chromium ran the Practice screen in the local screen harness. These are desktop captures. No device testing.
+
+For the first three games the harness dealt seed 41, opened play with the public puzzle, drove the board using the Number drivers, and called the server grader on submission. The loss runs the clock out. The reveal shows that same attempt. The finish pictures sample roughly halfway through the effect. They don't show the full motion or every near miss.
+
+## Game notes
+
+| Game | Finish and differences from the signed picture | Answer reveal |
+| --- | --- | --- |
+| [Kakuro](kakuro/) | The gold wave runs across and down as in the sheet. The last tile now compresses against its lower edge as it lands. Under the loss sweep, a single open square on an otherwise unbroken board gets an inset rim and a short dip. | Cross out a wrong entry beside the returned solution digit on Yours. Count corrected and empty cells in the key. Keep the plain solution view. |
+| [Exact](target/) | Keep the keys striking the brass target. Each settles against its bottom edge in return order. Within two of the target the rail catches a second reflection and stays partially lit. | Mark the closest result and target in the two routes. Put the step counts in their headings and remove the repeated row for paired routes. |
+| [Integer Pyramid](numpyramid/) | Each stone settles under the next course. In the dusk scene a lone socket on either pyramid lifts once and keeps a rim. | The solution keeps wrong entries crossed out beside their replacements. Explain the gold outlines below the pair. |
+
+The deal, current play art, header and Practice controls differ from the reference sheets. The existing finish clock controls every added movement. Its reduced-motion setting draws the end directly.

@@ -63,6 +63,7 @@ export function KakuroLookBoard({
   selected = null,
   onSelect,
   tones,
+  corrections,
   placed = null,
   onClue,
   tappedRun = null,
@@ -75,6 +76,7 @@ export function KakuroLookBoard({
   pencil?: readonly number[][];
   selected?: number | null;
   onSelect?: ((cell: number) => void) | undefined;
+  corrections?: readonly number[] | undefined;
   tones?: readonly KakuroTone[];
   placed?: number | null;
   onClue?: ((run: number) => void) | undefined;
@@ -96,6 +98,8 @@ export function KakuroLookBoard({
   const won = clock?.outcome.result === "win";
   const lost = clock !== null && !won;
   const p = clock?.p ?? 0;
+  const lastGap = lost && board.white.filter((cell) => !values[cell]).length === 1 && !states.includes("bad");
+  const impact = won ? Math.sin(Math.PI * span(p, 0.87, 0.94)) : 0;
   const sum = (i: number, value: number, down: boolean) => (
     <b className={`nkk-sum${down ? " nkk-down" : ""}`} data-state={states[i] === "bad" ? "bad" : states[i] === "done" || lit.has(i) ? "lit" : undefined} data-tapped={tappedRun === i ? "" : undefined} data-kakuro-run={i}>{value}</b>
   );
@@ -167,9 +171,16 @@ export function KakuroLookBoard({
             <span
               className="nkk-tile"
               data-up={tile && tile.up > 0.04 ? "" : undefined}
-              style={tile ? ({ "--g": tile.gold, "--up": tile.up, ...(tile.up > 0.01 ? { transform: `translateY(${(-7 * tile.up).toFixed(1)}%) rotate(${tile.turn.toFixed(2)}deg) scale(${tile.scale.toFixed(3)})` } : {}) } as CSSProperties) : undefined}
+              style={lastGap && !value ? {
+                outline: "2px solid var(--jz-gold)", outlineOffset: -3,
+                transform: `scale(${1 - 0.1 * Math.sin(Math.PI * span(p, 0.26, 0.7))})`,
+              } : tile ? ({ "--g": tile.gold, "--up": tile.up, ...(cell === moves?.last && impact > 0.001 ? { transform: `scale(${1 + impact * 0.06}, ${1 - impact * 0.11})`, transformOrigin: "bottom" } : tile.up > 0.01 ? { transform: `translateY(${(-7 * tile.up).toFixed(1)}%) rotate(${tile.turn.toFixed(2)}deg) scale(${tile.scale.toFixed(3)})` } : {}) } as CSSProperties) : undefined}
             >
-              {value ? (
+              {tone === "wrong" && corrections?.[cell] ? (
+                <span className="flex items-center gap-1" style={{ fontSize: "max(12px, calc(var(--cw) * 0.44))" }}>
+                  <s>{value}</s><b style={{ color: "var(--jz-navy)" }}>{corrections[cell]}</b>
+                </span>
+              ) : value ? (
                 <span key={value} className="kakuro-digit nkk-digit" data-kakuro-placed={placed === cell ? "" : undefined}>{value}</span>
               ) : marks.length ? (
                 <span className="kakuro-marks nkk-marks" aria-hidden="true">

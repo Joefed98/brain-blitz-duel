@@ -629,13 +629,13 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       {hasSolution ? <RevealView value={side} onChange={setSide} /> : null}
       <div className="logic-reveal-board" data-kakuro-reveal-side={hasSolution ? side : "yours"}>
         <div className="logic-square-bare kakuro-frame" style={{ maxWidth: 360, width: "100%", ...(puzzle.rows && puzzle.rows < puzzle.size ? { aspectRatio: `${puzzle.size} / ${puzzle.rows}` } : {}) }}>
-          <KakuroLookBoard board={puzzle} values={shown.values} tones={shown.tones} held={puzzle.supply ? (cell) => kakuroSupplyOf(puzzle, shown.values[cell] ?? 0) !== null : undefined} style={{ width: "100%", height: "100%" }} />
+          <KakuroLookBoard board={puzzle} values={shown.values} tones={shown.tones} corrections={hasSolution ? puzzle.solution : undefined} held={puzzle.supply ? (cell) => kakuroSupplyOf(puzzle, shown.values[cell] ?? 0) !== null : undefined} style={{ width: "100%", height: "100%" }} />
         </div>
       </div>
       {side === "yours" || !hasSolution ? (
         <div className="kakuro-legend" aria-hidden="true">
-          {counts.wrong ? <span className="kakuro-legend-item"><i className="kakuro-key-wrong" />Wrong</span> : null}
-          {counts.missed ? <span className="kakuro-legend-item"><i className="kakuro-key-missed" />Missed</span> : null}
+          {counts.wrong ? <span className="kakuro-legend-item"><i className="kakuro-key-wrong" />{counts.wrong} corrected</span> : null}
+          {counts.missed ? <span className="kakuro-legend-item"><i className="kakuro-key-missed" />{counts.missed} missed</span> : null}
         </div>
       ) : null}
       <RevealFacts

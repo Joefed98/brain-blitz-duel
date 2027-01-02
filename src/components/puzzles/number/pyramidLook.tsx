@@ -177,6 +177,7 @@ export interface BrickState {
   /** The colour of the tray a linked brick's stone comes out of. */
   from: Side | null;
   bad: boolean;
+  attempt?: number | null;
   mark?: "wrong" | "missed" | "fix" | undefined;
 }
 
@@ -206,7 +207,9 @@ function goldAt(p: number, rows: number, r: number, c: number) {
   if (p <= t) return null;
   const q = Math.min(1, (p - t) / DUR);
   const rise = span(p, 0.6, 0.7);
-  const lift = Math.sin(Math.PI * q);
+  // Let each course take the weight before the next one is set.
+  const seat = Math.sin(Math.PI * span(p, t + DUR, t + DUR + 0.055));
+  const lift = Math.sin(Math.PI * q) - seat * 0.32;
   const top = r === 0;
   const lean = ((c * 7 + r * 5) % 5) - 2;
   return {
@@ -223,6 +226,7 @@ export function Bricks({ spot: s, side, bricks, picked, gold, clock, ghost = nul
   const loss = clock !== null && !win;
   const p = clock?.p ?? 0;
   // The loss: the light climbs the full courses and stops under the first with a hole.
+  const oneHole = loss && bricks.filter((b) => b.value === null).length === 1;
   let lit = s.rows;
   while (loss && lit > 0 && Array.from({ length: lit }, (_, c) => bricks[npIndex(lit - 1, c)]!).every((b) => b.value !== null)) lit--;
   return (
@@ -247,9 +251,16 @@ export function Bricks({ spot: s, side, bricks, picked, gold, clock, ghost = nul
               data-lit={shine > 0 ? "" : undefined}
               data-long={b.value !== null && b.value >= 100 ? "" : undefined}
               data-join={join && b.link >= 0 && b.value !== null && !golden ? "" : undefined}
-              style={g ? { transform: g.transform } : undefined}
+              style={g ? { transform: g.transform } : oneHole && b.value === null ? {
+                outline: "2px solid var(--jz-gold)", outlineOffset: -2,
+                transform: `translateY(${-3 * Math.sin(Math.PI * span(p, 0.32, 0.58))}px)`,
+              } : undefined}
             >
-              {b.value !== null ? <span>{b.value}</span> : null}
+              {b.attempt != null ? (
+                <span style={{ fontSize: Math.max(10, Math.min(s.font, (at.w - 6) / (String(b.attempt).length + String(b.value).length) / 0.67)) }}>
+                  <s>{b.attempt}</s> {b.value}
+                </span>
+              ) : b.value !== null ? <span>{b.value}</span> : null}
               {ghost?.cells.includes(cell) ? <b className="nps-ghost">{ghost.value}</b> : null}
               {b.link >= 0 && b.from !== null && !golden ? <em data-np-source={b.from} aria-label={`Its stone comes from the ${b.from ? "lower" : "upper"} tray`} /> : null}
             </Stone>

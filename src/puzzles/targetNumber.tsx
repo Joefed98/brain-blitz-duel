@@ -723,7 +723,7 @@ function TargetStage({
               </PlayActions>
             </div>
             {won && clock && winner ? <ExactWin clock={clock} scene={scene} keys={winner.keys} values={startTiles} text={winner.text} /> : null}
-            {lost && clock ? <ExactLoss clock={clock} scene={scene} keys={nearest?.keys ?? []} /> : null}
+            {lost && clock ? <ExactLoss near={closest !== null && Math.abs(closest - target) <= 2} clock={clock} scene={scene} keys={nearest?.keys ?? []} /> : null}
           </div>
         </div>
       </div>
@@ -969,11 +969,11 @@ function Route({ steps, target }: { steps: readonly TargetStep[]; target: number
 }
 
 /** exactParRev 2: a sum as plain lines, one step a line. */
-function StepList({ caption, steps }: { caption: string; steps: readonly TargetStep[] }) {
+function StepList({ caption, steps, highlight }: { highlight: number | null; caption: string; steps: readonly TargetStep[] }) {
   return (
     <div className="flex flex-col items-center gap-1">
       <p className="exact-rv-caption">{caption}</p>
-      {steps.length ? steps.map((step, i) => <p key={i} className="whitespace-nowrap text-lg font-bold tabular-nums">{formatStep(step)}</p>) : <p className="exact-rv-caption">No steps made</p>}
+      {steps.length ? steps.map((step, i) => <p key={i} className="font-bold tabular-nums" style={{ fontSize: formatStep(step).length > 14 ? 13 : 16, lineHeight: 1.35, color: step.result === highlight ? "var(--jz-gold)" : undefined }}>{formatStep(step)}</p>) : <p className="exact-rv-caption">No steps made</p>}
     </div>
   );
 }
@@ -1021,8 +1021,8 @@ function TargetReveal({
       </div>}
       {beside ? (
         <div className="grid w-full grid-cols-2 gap-2" data-exact-beside="">
-          <StepList caption="Your steps" steps={replay.steps} />
-          <StepList caption={`Fewest: ${way.length} ${way.length === 1 ? "step" : "steps"}`} steps={way} />
+          <StepList highlight={best} caption={`Your steps · ${madeSteps}`} steps={replay.steps} />
+          <StepList highlight={puzzle.target} caption={`Fewest: ${way.length} ${way.length === 1 ? "step" : "steps"}`} steps={way} />
         </div>
       ) : null}
       {canSwitch && !beside ? <RevealView value={showing} onChange={setSide} yoursLabel="Your route" /> : null}
@@ -1038,12 +1038,12 @@ function TargetReveal({
           <p className="exact-rv-empty">No steps made</p>
         )}
       </div>}
-      <RevealFacts facts={[
+      {!beside && <RevealFacts facts={[
         { label: "Your steps", value: madeSteps },
         // The Number redesign (exactParRev 1): the par the steps were measured against, in place of numbers used.
         par !== null ? { label: "Par", value: par, ...(hit && madeSteps <= par ? { tone: "good" as const } : {}) } : null,
         par === null && used !== null ? { label: "Numbers used", value: used, ...(used <= EXACT_ELEGANT_TILES ? { tone: "good" as const } : {}) } : null,
-      ]} />
+      ]} />}
     </div>
   );
 }
