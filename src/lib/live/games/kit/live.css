@@ -1,5 +1,6 @@
-/* Rally live (signed Dec 2026: docs/design/mockups-dec-2026/live-match). The match's header, words and panels, its result and its
-   replay. The court itself is drawn (court.renderer.ts). Dark in every theme, as every game screen is. */
+/* The live games' own screens (signed Dec 2026: docs/design/mockups-dec-2026/live-match; docs/live/next-live): the header, the words over the
+   table, the result and the replay, the same for every live game. The table itself is drawn by each game's renderer. Dark in every theme,
+   as every game screen is. `rll` is where they began, Rally live; a game's own additions go in its own folder. */
 .rll {
   position: relative;
   display: flex;
