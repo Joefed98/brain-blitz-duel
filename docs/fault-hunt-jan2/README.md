@@ -1,7 +1,7 @@
 # The fault hunt, 2 January 2027
 
 Scripted players went through the whole app and everything that went wrong was written down, worst first. A production build, a local database with
-every migration (202), real Chromium at phone size (375×667 and 390×844), the processor slowed four times and the line held to 200 KB/s, several at
+every migration (202, and 207 for the second lap), real Chromium at phone size (375×667 and 390×844), the processor slowed four times and the line held to 200 KB/s, several at
 once on one four-core machine. **Nothing here has been played on a phone.** The players, the sampler and how to run them: `scripts/fault-hunt/`. What a
 check can hold: `scripts/fault-hunt-check.tsx`.
 
@@ -128,8 +128,11 @@ High Rise (skylineRev 16) and Grappler (swingRev 24) already keep an early tap: 
 | Practice with a challenge, sent and answered (a puzzle and an arcade game) | The last build (puzzle), the one before (arcade) | To the end |
 | Every page as a guest and as a member, light theme, phone on its side | The last build but one for the last two | Every page drawn; nothing cut off |
 | Second lap. A room of 3, four arcade rounds: the host leaves by the game's menu in round 2, the other two play on | Its first build | To the end. The host is out with nothing scored for that round; the others' totals as stored, the same on both phones |
-| Second lap. A room of 2, three arcade rounds, for the replays and the final board | The last build | To the end. The scores held still through every replay; totals as stored |
+| Second lap. A room of 2, three arcade rounds, for the replays and the final board | Its last build | To the end. The scores held still through every replay; totals as stored |
 | Second lap. Two overlapping thumbs on Forage, Roundabout, Swapword, Nucleus, Interlock, Integer Pyramid, Loopline and Checkout; a fast stroke on Mosaic and Chroma Lines (`scripts/fault-hunt/thumbs.ts`) | Its first build | Every touch counted |
+
+“Build” in the rows not marked “Second lap” means the first lap's. One edit came after the second lap's last build: the two-player final board is laid out
+the same with no replay as with one, so a board won by forfeit was never played.
 
 Two to sixteen players, but never more than three real browsers in a room: the others joined and answered through the same server functions. The pass
 showed “The pass is coming”, which is what it says to everyone. “Every kind of game” means every category and group, not every one of the games: the
