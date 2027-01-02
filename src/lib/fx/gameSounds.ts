@@ -1034,19 +1034,27 @@ export function puckRushLiveSounds() {
     },
     glide: (on: boolean) => loopCue("puckrush.glide", on, SURFACE_VOLUME),
     stop: () => loopCue("puckrush.glide", false),
+  };
+}
+
 /** Live Curl Champ (src/lib/live/games/curlchamp/action.ts says when): Practice's own cues. */
 export function curlChampLiveSounds() {
+  quiet = new Set();
+  return {
     slide: (on: boolean) => loopCue("curling.slide", on, SURFACE_VOLUME),
     sweep: (on: boolean) => loopCue("curling.sweep", on, SURFACE_VOLUME),
     release(mine: boolean) {
       effectCue("curling.release");
+      if (mine) cardFeel();
     },
     hit(mine: boolean) {
       effectCue("curling.hit", 80);
+      if (mine) cardFeel();
     },
     board: (_mine: boolean) => effectCue("curling.board", 120),
     count(mine: boolean | null) {
       effectCue(mine ? "curling.applause" : mine === null ? "curling.ooh" : "curling.aw");
+      if (mine) cardFeel();
     },
     notch() {
       sfx("shared.celebrate.countTick", "tick", 0.8);
@@ -1058,9 +1066,16 @@ export function curlChampLiveSounds() {
       loopCue("curling.slide", false);
       loopCue("curling.sweep", false);
     },
+  };
+}
+
+/**
  * An attack in any live game that has one (live/games/kit/attack.ts; live/games/kit/attackWatch.ts says when): sent, on its way to
  * this player, taken off, landed on them, and the rival's run over. The shared Retro sounds, so it is learnt once; no new files.
+ */
 export function attackSounds() {
+  quiet = new Set();
+  return {
     send: (n: number) => sfx("arc_retro_pickup", "arc_retro_pickup", 0.7, n > 2 ? 0.9 : 1.15),
     coming() {
       const warn = () => sfx("arc_retro_blip", "arc_retro_blip", 0.8, 0.7);

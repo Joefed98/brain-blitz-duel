@@ -21,7 +21,6 @@ export interface LiveOutcome {
   scores: readonly [number, number];
   scoreNote: string;
   /** The chart: its heading, what stands at its right, the picture, and the words under it. */
-  story: { title: string; aside: string; picture: ReactNode; keys?: readonly [string, string]; /** What its marks mean, where there is room for it. */ note?: string };
   story: { title: string; aside: string; picture: ReactNode; keys?: readonly [string, string]; /** A line under the keys; left out where there is no height for it. */ note?: string };
 }
 
@@ -98,7 +97,6 @@ export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, la
           </p>
         ) : null}
         {story.note ? <p className="rll-keynote">{story.note}</p> : null}
-        {story.note ? <p className="rll-note">{story.note}</p> : null}
       </div>
       <div className="rll-panel">
         <h3>Points this round</h3>

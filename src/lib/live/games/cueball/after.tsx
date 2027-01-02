@@ -84,7 +84,7 @@ function Again({ match, people, mySlot, onClose }: { match: CueBallMatch } & Pic
       end={end}
       starts={shots.map((q) => Math.max(0, q.tick - LEAD))}
       step="shot"
-      lookWord="From above"
+      turnKey="From above"
       mark="data-cueball-replay"
       under={<div className="cbl-again">{table.slot()}</div>}
       moment={(tick) => momentWords(match, tick)}

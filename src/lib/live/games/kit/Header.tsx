@@ -81,12 +81,9 @@ export interface LiveHeaderProps {
   onHelp?: (() => void) | undefined;
 }
 
-export function LiveHeader({ type, me, rival, points, under, clock, faces = [null, null], scores = true, waiting, quiet, flash, marks, onHelp }: LiveHeaderProps) {
+export function LiveHeader({ type, me, rival, points, under, clock, middle = 52, faces = [null, null], scores = true, waiting, quiet, flash, marks, onHelp }: LiveHeaderProps) {
   return (
-    <div data-round-heading data-game-topbar className="rll rll-head" data-live-game={type} style={{ flex: "none" }} data-waiting={waiting ? "" : undefined} data-quiet={quiet !== null ? "" : undefined}>
-    <div data-round-heading data-game-topbar className="rll rll-head" data-live-game={type} style={{ flex: "none" }} data-waiting={waiting ? "" : undefined} data-quiet={quiet !== null ? "" : undefined} {...marks}>
-export function LiveHeader({ type, me, rival, points, under, clock, middle = 52, faces = [null, null], scores = true, waiting, quiet, flash, onHelp }: LiveHeaderProps) {
-    <div data-round-heading data-game-topbar className="rll rll-head" style={{ flex: "none", ["--rll-mid" as string]: `${middle}px` }} data-waiting={waiting ? "" : undefined} data-quiet={quiet !== null ? "" : undefined}>
+    <div data-round-heading data-game-topbar className="rll rll-head" data-live-game={type} style={{ flex: "none", ["--rll-mid" as string]: `${middle}px` }} data-waiting={waiting ? "" : undefined} data-quiet={quiet !== null ? "" : undefined} {...marks}>
       <div className="rll-side" data-side="me" data-flash={flash === "me" ? "" : undefined}>
         {faces[0] ?? <Disc who={me} size={34} ink="var(--jz-live-you)" />}
         <span className="rll-who">

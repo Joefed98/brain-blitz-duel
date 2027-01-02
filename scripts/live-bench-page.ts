@@ -47,12 +47,10 @@ export interface LiveBenchGame<S extends { tick: number }, Scene extends LiveSce
    * (pointer events on the game), as a person does. Called about every 12 ms once there is a match.
    */
   me(seen: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => void;
-  /** The rival: the same phone code, and a script that gives it inputs. */
-  rival(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => void;
-  /** What the rival shows of its hand while it is its turn (absent: nothing), asked about every 100 ms. */
-  shows?(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): FieldClientMessage | null;
   /** The rival: the same phone code, and a script that gives it inputs; what it gives back (its aim, shown) is sent as well. */
   rival(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => FieldClientMessage | null | void;
+  /** What the rival shows of its hand while it is its turn (absent: nothing), asked about every 100 ms. */
+  shows?(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): FieldClientMessage | null;
   /** More to keep up to date for the check, from the match as it stands. */
   note?(state: S, bench: LiveBench<Scene>, seat: 0 | 1): void;
 }

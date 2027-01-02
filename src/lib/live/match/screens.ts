@@ -66,16 +66,16 @@ export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: Comp
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
   "rallylive@1": () => import("../games/rally/Still"),
   "puckrushlive@1": () => import("../games/puckrush/Still"),
+  "cueball@1": () => import("../games/cueball/Still"),
+  "curlchamp@2": () => import("../games/curlchamp/Still"),
+  "blockzonelive@2": () => import("../games/blockzone/Still"),
+  "stormlive@1": () => import("../games/storm/Still"),
 };
 export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = {
   "rallylive@1": () => import("../games/rally/after"),
   "puckrushlive@1": () => import("../games/puckrush/after"),
-  "cueball@1": () => import("../games/cueball/Still"),
   "cueball@1": () => import("../games/cueball/after"),
-  "curlchamp@2": () => import("../games/curlchamp/Still"),
   "curlchamp@2": () => import("../games/curlchamp/after"),
-  "blockzonelive@2": () => import("../games/blockzone/Still"),
   "blockzonelive@2": () => import("../games/blockzone/after"),
-  "stormlive@1": () => import("../games/storm/Still"),
   "stormlive@1": () => import("../games/storm/after"),
 };

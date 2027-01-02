@@ -436,32 +436,9 @@
   font-weight: var(--jz-weight-bold);
   line-height: 16px;
 }
-.rll-keynote {
-  margin: 2px 0 0;
-  color: var(--jz-live-faint);
-  font-size: 12px;
-  line-height: 15px;
-}
-@media (max-height: 740px) {
-  .rll-keynote {
-    display: none;
-  }
-}
 .rll-keys > :last-child {
   color: var(--jz-live-them-ink);
   text-align: right;
-}
-.rll-page .rll-note {
-  margin-top: 4px;
-  color: var(--jz-live-soft);
-  font-size: 12px;
-  font-weight: var(--jz-weight-medium);
-  line-height: 16px;
-}
-@media (max-height: 740px) {
-  .rll-page .rll-note {
-    display: none;
-  }
 }
 .rll-points {
   display: grid;
@@ -720,5 +697,18 @@
   }
   .rll-keyrow > .rll-play {
     width: 56px;
+  }
+}
+/* A line under a result chart's keys; left out where there is no height for it. */
+.rll-page .rll-keynote {
+  margin: 3px 0 0;
+  color: var(--jz-live-soft);
+  font-size: 12px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 16px;
+}
+@media (max-height: 740px) {
+  .rll-page .rll-keynote {
+    display: none;
   }
 }
