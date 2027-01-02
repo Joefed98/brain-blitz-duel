@@ -29,7 +29,7 @@ import { binTossGameFor } from "@/lib/arcade/binToss";
 import { bullseyeGame, bullseyeInitFor } from "@/lib/arcade/bullseye";
 import { SWERVE_REV_COMEBACK, svLevelOf, swerveGame2 } from "@/lib/arcade/swerve2";
 import { SWERVE_REV_RACE, SVR_RUN_TICKS, swerveRaceGame } from "@/lib/arcade/swerveRace";
-import { svrLevelOf } from "@/lib/arcade/swerveRaceCourse";
+import { svrLevelOf, svrRevOf } from "@/lib/arcade/swerveRaceCourse";
 import { BULLSEYE_REV_COMEBACK, flightGame, fpLevelOf } from "@/lib/arcade/flight10";
 import { matchupGameFor } from "@/lib/arcade/matchup";
 import { breakerGameFor } from "@/lib/arcade/breaker";
@@ -334,8 +334,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   }),
   wordfall: (p) => ({ game: wordfallGameFor(rev(p, "wordfallRev")) as AnyGame, needsDict: true }),
   stroop: (p) => ({ game: colourClashGameFor(clashVariantOf(p as never)) as AnyGame }),
-  // Swerve's race (swerveRev 6, 31 Dec 2026) replays on its own sim. Swerve's comeback (swerveRev 2) replays on its engine; the unstamped lane runner has no engine replay.
-  swerve: (p) => ((rev(p, "swerveRev") ?? 0) >= SWERVE_REV_RACE ? { game: swerveRaceGame(svrLevelOf(puzzleLevel(p)), (p.type === "swerve" && p.best) || SVR_RUN_TICKS) as AnyGame } : (rev(p, "swerveRev") ?? 0) >= SWERVE_REV_COMEBACK ? { game: swerveGame2(svLevelOf(puzzleLevel(p)), rev(p, "swerveRev")) as AnyGame } : null),
+  // Swerve's race (swerveRev 6, 31 Dec 2026, and 7, 2 Jan 2027) replays on its own sim. Swerve's comeback (swerveRev 2) replays on its engine; the unstamped lane runner has no engine replay.
+  swerve: (p) => ((rev(p, "swerveRev") ?? 0) >= SWERVE_REV_RACE ? { game: swerveRaceGame(svrLevelOf(puzzleLevel(p)), (p.type === "swerve" && p.best) || SVR_RUN_TICKS, svrRevOf(rev(p, "swerveRev"))) as AnyGame } : (rev(p, "swerveRev") ?? 0) >= SWERVE_REV_COMEBACK ? { game: swerveGame2(svLevelOf(puzzleLevel(p)), rev(p, "swerveRev")) as AnyGame } : null),
 };
 
 /** Types a stored round can be replayed for. */

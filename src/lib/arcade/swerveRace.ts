@@ -20,13 +20,17 @@ import {
   svrCourse,
   svrNear,
   svrSkin,
-  SVR_LEVELS,
+  svrLevels,
   type SvrCourse,
   type SvrLevel,
+  type SvrRev,
   type SvrWay,
 } from "./swerveRaceCourse";
 
+/** The race as first built (31 Dec 2026), and everything from it on. */
 export const SWERVE_REV_RACE = 6;
+/** The race made readable and tuned again (2 Jan 2027): the stamp rooms deal. */
+export const SWERVE_REV_SIGHT = 7;
 export const SVR_RUN_TICKS = 5400;
 export const SVR_CHECKPOINT_INTERVAL = 60;
 /** The stick's reach in the log: whole steps either side of the middle. */
@@ -109,7 +113,29 @@ export const SVR_FLY = {
   holdMost: 90,
   free: 80,
 } as const;
-const F = SVR_FLY;
+export type SvrFly = { readonly [K in keyof typeof SVR_FLY]: number };
+/**
+ * swerveRev 7: what it changes (2 Jan 2027). The engine alone is slower (swerveRaceLevels.ts) and what is earned is worth more, so the
+ * clock asks for the burn, the flip and the boost, and holding the engine down no longer gets most of the way. The roll and the flip
+ * take as long as before, so their turns are shared.
+ */
+export const SVR_FLY_7: SvrFly = {
+  ...SVR_FLY,
+  /** Heavier on the engine: longer to pull up to speed, and sliding sideways under power costs more. */
+  pull: 120,
+  scrub: 100,
+  /** A burn gives a little speed for the way it is thrown round, where it cost some. */
+  burnCost: -30,
+  /** A flip pays far more than a roll, and both a little further from rock, now that the line shows where rock is. */
+  trick: 330,
+  rollPays: 17,
+  flipPays: 56,
+  /** The boost is twice the push. */
+  boostTop: 60,
+  boostFor: 190,
+};
+export const svrFly = (rev: SvrRev): SvrFly => (rev >= 7 ? SVR_FLY_7 : SVR_FLY);
+const TURNS = SVR_FLY;
 
 /** Where the hull is tested: [along the nose, along the wing, a ball's radius], in 1/256 m. The drawn ship is built on the same numbers. */
 export const SVR_HULL: readonly (readonly [number, number, number])[] = [
@@ -128,19 +154,19 @@ const smooth = (t: number, n: number): number => {
   return rnd((Q * u * u * (3 * n - 2 * u)) / (n * n * n));
 };
 export const SVR_ROLL_TURN: readonly number[] = Array.from(
-  { length: F.roll + 1 },
+  { length: TURNS.roll + 1 },
   (_, t) =>
     rnd((DEG(83) * smooth(t, 16)) / Q) +
-    rnd((DEG(14) * t) / F.roll) +
-    rnd((DEG(263) * smooth(t - 31, F.roll - 31)) / Q),
+    rnd((DEG(14) * t) / TURNS.roll) +
+    rnd((DEG(263) * smooth(t - 31, TURNS.roll - 31)) / Q),
 );
-export const SVR_FLIP_TURN: readonly number[] = Array.from({ length: F.flip + 1 }, (_, t) =>
-  smooth(t, F.flip),
+export const SVR_FLIP_TURN: readonly number[] = Array.from({ length: TURNS.flip + 1 }, (_, t) =>
+  smooth(t, TURNS.flip),
 );
 
 export interface SvrState {
   /** Marks a race state (Swerve's older states carry `sv`). */
-  svr: 6;
+  svr: SvrRev;
   level: SvrLevel;
   seed: number;
   tick: number;
@@ -241,7 +267,8 @@ export interface SvrState {
   cue: number;
 }
 
-export const isSvrState = (s: unknown): s is SvrState => !!s && (s as SvrState).svr === 6;
+export const isSvrState = (s: unknown): s is SvrState =>
+  !!s && ((s as SvrState).svr === 6 || (s as SvrState).svr === 7);
 export const svrLen = (x: number, y: number, z: number): number => isqrt(x * x + y * y + z * z);
 
 /** How far along a leg of a way a point is, and how far off it (1/256 m). */
@@ -307,9 +334,10 @@ export function svrAhead(
   ];
 }
 
-export function svrInit(seed: number, level: SvrLevel, best = SVR_RUN_TICKS): SvrState {
+export function svrInit(seed: number, level: SvrLevel, best: number, rev: SvrRev): SvrState {
+  const base = svrLevels(rev)[level].base;
   return {
-    svr: 6,
+    svr: rev,
     level,
     seed,
     tick: 0,
@@ -320,7 +348,7 @@ export function svrInit(seed: number, level: SvrLevel, best = SVR_RUN_TICKS): Sv
     cx: 0,
     cy: 0,
     cz: Q,
-    speed: rnd(ms(SVR_LEVELS[level].base) / 2),
+    speed: rnd(ms(base) / 2),
     nx: 0,
     ny: 0,
     nz: Q,
@@ -341,7 +369,7 @@ export function svrInit(seed: number, level: SvrLevel, best = SVR_RUN_TICKS): Sv
     az: 0,
     vx: 0,
     vy: 0,
-    vz: rnd(ms(SVR_LEVELS[level].base) / 2),
+    vz: rnd(ms(base) / 2),
     sa: 0,
     sb: 0,
     ea: 0,
@@ -410,6 +438,7 @@ export function svrBody(s: SvrState): {
   u: [number, number, number];
   hop: number;
 } {
+  const F = svrFly(s.svr);
   // Right = up × nose, for a z-ahead, y-up, x-right space.
   let rx = (s.uy * s.nz - s.uz * s.ny) / Q,
     ry = (s.uz * s.nx - s.ux * s.nz) / Q,
@@ -457,7 +486,7 @@ export function svrBody(s: SvrState): {
   return { n: [nx, ny, nz], r: [rx, ry, rz], u: [ux, uy, uz], hop };
 }
 /** How far a flip has carried the ship off its line (1/65536 m). */
-export const svrHop = (s: SvrState): number =>
+export const svrHop = (s: SvrState, F = svrFly(s.svr)): number =>
   s.flipT ? rnd((F.hop * Q * (16384 - icos(rnd(((F.flip - s.flipT) * Q) / F.flip)))) / 32768) : 0;
 
 export interface SvrInput {
@@ -470,8 +499,9 @@ export interface SvrInput {
 /** One tick, in place. `e` is the log's event for the tick, or null. */
 export function svrStep(s: SvrState, e: Pick<ArcadeInputEvent, "a" | "b" | "c"> | null): void {
   if (s.done || s.tick >= SVR_RUN_TICKS) return;
-  const C = svrCourse(s.seed, s.level),
-    L = SVR_LEVELS[s.level],
+  const C = svrCourse(s.seed, s.level, s.svr),
+    L = svrLevels(s.svr)[s.level],
+    F = svrFly(s.svr),
     base = ms(L.base);
   s.tick++;
   s.cue = 0;
@@ -693,6 +723,7 @@ export function svrStep(s: SvrState, e: Pick<ArcadeInputEvent, "a" | "b" | "c"> 
 
 /** A roll or a flip that never came near rock costs a little. */
 function spent(s: SvrState): void {
+  const F = svrFly(s.svr);
   if (!s.paid) {
     s.surge -= ms(F.wasted);
     s.cue = 14;
@@ -813,7 +844,8 @@ function camera(
 
 /** The hull against the rock: a hit, a close pass, or neither. */
 function rocks(s: SvrState, C: SvrCourse): void {
-  const px = rnd(s.x / 256),
+  const F = svrFly(s.svr),
+    px = rnd(s.x / 256),
     py = rnd(s.y / 256),
     pz = rnd(s.z / 256),
     list = svrNear(C, px, py, pz);
@@ -895,6 +927,7 @@ function rocks(s: SvrState, C: SvrCourse): void {
 }
 
 function crash(s: SvrState, C: SvrCourse): void {
+  const F = svrFly(s.svr);
   s.crashes++;
   s.holdN = s.holdT = Math.min(F.holdMost, F.hold + F.holdMore * (s.crashes - 1));
   s.speed = 0;
@@ -921,6 +954,7 @@ function crash(s: SvrState, C: SvrCourse): void {
 
 /** The hold: the ship tumbles off the rock back to clear space, and comes round to face the way on. */
 function hold(s: SvrState, C: SvrCourse): void {
+  const F = svrFly(s.svr);
   s.holdT--;
   const t = smooth(s.holdN - s.holdT, s.holdN),
     ox = s.x,
@@ -963,7 +997,7 @@ function hold(s: SvrState, C: SvrCourse): void {
 
 /** Course: 150 for the finish; short of it, the share of the way flown, below 150 whatever happens. */
 export const svrCoursePoints = (s: SvrState): number =>
-  s.done ? 150 : Math.min(149, Math.floor((149 * s.far) / svrCourse(s.seed, s.level).len));
+  s.done ? 150 : Math.min(149, Math.floor((149 * s.far) / svrCourse(s.seed, s.level, s.svr).len));
 /** Time: 50 at the course's proved best run or faster, none at the clock. */
 export const svrTimePoints = (s: SvrState): number =>
   s.done
@@ -1010,7 +1044,7 @@ export function svrStdParts(s: SvrState): StdPart[] {
       svrCoursePoints(s),
       s.done
         ? "finished"
-        : `${Math.floor((100 * s.far) / svrCourse(s.seed, s.level).len)}% of the way`,
+        : `${Math.floor((100 * s.far) / svrCourse(s.seed, s.level, s.svr).len)}% of the way`,
     ),
     stdPart(
       SVR_STD_SPEC,
@@ -1025,7 +1059,7 @@ export const svrScore = (s: SvrState): number => stdScore(svrStdParts(s), s.acte
 export const SVR_BAND_CURVE = bandCurve([0, 100], [0, 150]);
 export function svrBandParts(s: SvrState): BandParts {
   const parts = svrStdParts(s),
-    pct = s.done ? 100 : Math.floor((100 * s.far) / svrCourse(s.seed, s.level).len);
+    pct = s.done ? 100 : Math.floor((100 * s.far) / svrCourse(s.seed, s.level, s.svr).len);
   return {
     units: pct,
     points: parts[0]!.points,
@@ -1077,12 +1111,13 @@ export function svrCheckpoint(s: SvrState): SvrCheckpoint {
 export function swerveRaceGame(
   level: SvrLevel,
   best: number,
+  rev: SvrRev,
   draw: ArcadeGame<SvrState, ArcadeInputEvent | null>["draw"] = () => {},
 ): ArcadeGame<SvrState, ArcadeInputEvent | null> {
   return {
-    key: `swerve-race-${level}`,
+    key: rev === 6 ? `swerve-race-${level}` : `swerve-race${rev}-${level}`,
     runTicks: SVR_RUN_TICKS,
-    init: (seed) => svrInit(seed, level, best),
+    init: (seed) => svrInit(seed, level, best, rev),
     step: (state, input) => {
       const next = svrClone(state);
       svrStep(next, input);

@@ -1,10 +1,11 @@
 /**
- * Swerve's stage and intro still for swerveRev 6, the race (docs/arcade-standard/swerve.md "swerveRev 6"). Two thumbs:
+ * Swerve's stage and intro still for the race, swerveRev 6 and 7 (docs/arcade-standard/swerve.md). Two thumbs:
  *  - the left half is a stick that starts where the thumb lands: it points the nose, and lets go to nothing;
  *  - the right half is the engine: held it burns, lifted the ship drifts. A quick flick on it rolls (sideways), flips (up) or
  *    spends the boost (down). A flick made as the thumb lands does not light the engine first, so a drift stays a drift.
  *  - keys: the arrows point the nose, Space is the engine, A and D roll, W flips, S boosts.
- * The world is the 3D view (src/lib/three/games/swerverace3d.ts), or swerveRace.renderer.ts in 2D. Both only read the sim.
+ * The world is the 3D view (src/lib/three/games/swerverace3d.ts), or swerveRace.renderer.ts in 2D. Both only read the sim, and on
+ * swerveRev 7 both draw what swerveRace.sight.ts works out from it: the flight path, the burn, the gap and what stands in the way.
  */
 import { useEffect, useMemo, useRef } from "react";
 import { ActionStill } from "@/components/puzzles/ActionStill";
@@ -26,7 +27,7 @@ import {
   swerveRaceGame,
   type SvrState,
 } from "@/lib/arcade/swerveRace";
-import { svrLevelOf } from "@/lib/arcade/swerveRaceCourse";
+import { svrLevelOf, svrRevOf } from "@/lib/arcade/swerveRaceCourse";
 import { drawSvr, SVR_END_MS, svrNewView, type SvrView } from "@/lib/arcade/swerveRace.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodeSwerveRaceRun } from "@/lib/duel/swerveRace";
@@ -42,7 +43,7 @@ const BOX_W = 390,
 export function SwerveRaceIntroExample() {
   const view = useRef(svrNewView(true)).current;
   const still = useMemo(() => {
-    const s = svrClone(svrInit(15838, "normal"));
+    const s = svrClone(svrInit(15838, "normal", SVR_RUN_TICKS, 7));
     for (let i = 0; i < 118; i++) svrStep(s, null);
     s.charge = 460;
     return s;
@@ -313,10 +314,13 @@ export function SwerveRaceStage({
   }, [view]);
   const game = useMemo(
     () =>
-      swerveRaceGame(level, data.best ?? SVR_RUN_TICKS - 1, (ctx, state, size) =>
-        drawSvr(ctx, state, size, view),
+      swerveRaceGame(
+        level,
+        data.best ?? SVR_RUN_TICKS - 1,
+        svrRevOf(data.swerveRev),
+        (ctx, state, size) => drawSvr(ctx, state, size, view),
       ),
-    [level, data.best, view],
+    [level, data.best, data.swerveRev, view],
   );
   return (
     <ArcadeCanvasStage

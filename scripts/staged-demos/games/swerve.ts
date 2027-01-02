@@ -1,5 +1,5 @@
 /**
- * Swerve's race (swerveRev 6): the example course flown by the good computer player (scripts/swerve-race/players.ts), whose moves come one at a
+ * Swerve's race (swerveRev 7): the example course flown by the good computer player (scripts/swerve-race/players.ts), whose moves come one at a
  * time as a person's do, with two real thumbs on the page. It plans a few seconds ahead from where the ship really is, and a clip is kept when
  * the plan holds one of the five moments that teach the race. The right thumb, the engine, is the finger the demo shows; the left one is a second
  * pointer, and the game's own nose stick shows where it is.
@@ -24,7 +24,7 @@ interface Beat {
 type Kind = "fly" | "burn" | "roll" | "flip" | "boost";
 const SAY: Record<Kind, [say: string, place: number]> = {
   fly: ["Hold right to fly, left to point", 1],
-  burn: ["Lift, swing round, press: a burn", 2],
+  burn: ["Lift, swing the gold line, press", 2],
   roll: ["Flick sideways: roll through a gap", 3],
   flip: ["Flick up: flip over a ridge", 4],
   boost: ["Fly close, then flick down: boost", 5],

@@ -3,7 +3,7 @@
  *
  *  1. Rooms: rooms deal swerveRev 2 from the proved deal at every level (the level stamped off Normal); before the
  *     comeback's deal pin, the five-lane runner exactly as before (unstamped, no level).
- *  2. Levels: GAME_LEVELS mirrors the race's SVR_LEVELS (swerveRev 6); Easy no iron near misses, splits, clusters, canyons or drift; Normal splits
+ *  2. Levels: GAME_LEVELS mirrors the race's SVR_LEVELS_7 (swerveRev 7; SVR_LEVELS, swerveRev 6, before 2 Jan 2027); Easy no iron near misses, splits, clusters, canyons or drift; Normal splits
  *     and iron; Hard clusters and canyons; Expert drift and the storm; the near-miss band narrows level by level.
  *  3. The proved deal: dealt seeds at every level reach exactly 200 through the server's grade of the dealt puzzle,
  *     unflagged (a sample of each level; every seed with CHECKS_FULL=1 or --full).
@@ -18,7 +18,7 @@
  * field, which the sim deals unchanged for rev 2 rounds.
  */
 import { SWERVE_REV_RACE } from "../src/lib/arcade/swerveRace";
-import { SVR_LEVELS } from "../src/lib/arcade/swerveRaceLevels";
+import { SVR_LEVELS_7 } from "../src/lib/arcade/swerveRaceLevels";
 import { readFileSync } from "node:fs";
 
 import "../src/lib/duel/wordfallDict.server";
@@ -74,7 +74,7 @@ function ok(cond: boolean, label: string): void {
 {
   const mirror = GAME_LEVELS["swerve"]?.levels as Record<string, { settings: unknown }> | undefined;
   for (const level of ["easy", "hard", "expert"] as const)
-    ok(JSON.stringify(mirror?.[level]?.settings) === JSON.stringify(SVR_LEVELS[level]), `levels: GAME_LEVELS mirrors the race's SVR_LEVELS.${level}`);
+    ok(JSON.stringify(mirror?.[level]?.settings) === JSON.stringify(SVR_LEVELS_7[level]), `levels: GAME_LEVELS mirrors the race's SVR_LEVELS_7.${level}`);
   const sample = (level: SvLevel) => Array.from({ length: 30 }, (_, s) => svSetup(s * 7919 + 3, level));
   const has = (level: SvLevel, role: number) => sample(level).every((st) => st.rocks.some((k) => k.role === role));
   const none = (level: SvLevel, role: number) => sample(level).every((st) => st.rocks.every((k) => k.role !== role));

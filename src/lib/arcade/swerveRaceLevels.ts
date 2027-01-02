@@ -1,4 +1,6 @@
 /** Swerve's space race (swerveRev 6): its levels, plain data on its own so the level registry can show them without the course generator. */
+/** The stamps the race is flown on: 6 as first built, 7 since 2 Jan 2027 (docs/arcade-standard/swerve.md "swerveRev 7"). */
+export type SvrRev = 6 | 7;
 export type SvrLevel = "easy" | "normal" | "hard" | "expert";
 
 /** What a level changes: the ship's speed, the gaps, how sharp the bends are and how much stands in the way. The controls never change. */
@@ -74,5 +76,15 @@ export const SVR_LEVELS: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
     ridge: 620,
   },
 };
+/** swerveRev 7's levels (2 Jan 2027): swerveRev 6's courses, flown with a slower engine. What a player earns makes up the difference. */
+export const SVR_LEVELS_7: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
+  easy: { ...SVR_LEVELS.easy, base: 26 },
+  normal: { ...SVR_LEVELS.normal, base: 36 },
+  hard: { ...SVR_LEVELS.hard, base: 39 },
+  expert: { ...SVR_LEVELS.expert, base: 42 },
+};
+export const svrLevels = (rev: SvrRev): Readonly<Record<SvrLevel, SvrLevelSettings>> =>
+  rev >= 7 ? SVR_LEVELS_7 : SVR_LEVELS;
+export const svrRevOf = (rev?: number | null): SvrRev => ((rev ?? 6) >= 7 ? 7 : 6);
 export const svrLevelOf = (level?: string | null): SvrLevel =>
   level === "easy" || level === "hard" || level === "expert" ? level : "normal";
