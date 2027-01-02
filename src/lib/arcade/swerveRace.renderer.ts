@@ -10,6 +10,7 @@
  */
 import type { CanvasSize } from "./engine";
 import { actionImage } from "./actionArt";
+import { drawGhostFigure, rivalGhostNow } from "./courseGhosts.renderer";
 import { foldFoot } from "./actionFoot.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {
@@ -1348,7 +1349,26 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
     drawn = true;
     if (!(s.holdT && q.hitAge < 0.05)) drawShip2d(ctx, q, px);
   };
+  // The opponent in a ranked race: a ship of its own at its depth, under yours, washed in their colour.
+  const g2 = s.done || s.tick >= SVR_RUN_TICKS ? null : rivalGhostNow(),
+    gAt: V | null = g2 ? [g2.gx / 256, g2.gy / 256, (g2.gz ?? 0) / 256] : null,
+    gz = gAt ? px(gAt).z : -1;
+  let other = gz < 3;
+  const ghost = (): void => {
+    other = true;
+    if (!g2 || !gAt) return;
+    const v = (g2.vel ?? [0, 0, 0]) as V,
+      n = Math.hypot(...v) > 256 ? unit(v) : q.n,
+      r = unit(cross(q.u, n)),
+      o = px(gAt),
+      w = ((4.4 * H) / 2 / Math.tan((q.fov * Math.PI) / 360)) / o.z,
+      clear = (Math.hypot(gAt[0] - q.p[0], gAt[1] - q.p[1], gAt[2] - q.p[2]) - 2) / 6;
+    drawGhostFigure(ctx, { ...g2, clear }, { x: o.x - w, y: o.y - w, w: 2 * w, h: 2 * w }, (c) =>
+      drawShip2d(c, { ...q, p: gAt, n, r, u: cross(n, r), flame: 0 }, px),
+    );
+  };
   for (const { i, d } of seen) {
+    if (!other && d < gz) ghost();
     if (!drawn && d < shipZ) ship();
     const k = C.rocks[i]!,
       r = k.r / 256,
@@ -1401,6 +1421,7 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
     }
     ctx.restore();
   }
+  if (!other) ghost();
   if (!drawn) ship();
   for (let i = Math.max(0, s.part - 1); i < Math.min(C.parts.length, s.part + 2); i++)
     for (const w of C.parts[i]!.ways)

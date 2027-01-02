@@ -291,6 +291,11 @@ export function Searching({
             >
               {progress?.reconnecting ? (
                 <p data-search-reconnecting>The connection dropped. Trying to get back to the search.</p>
+              ) : progress?.fellThrough ? (
+                // A match on offer that fell through (docs/rated/accept.md): who it was, and that nothing was lost.
+                <p data-search-fell-through>
+                  {progress.fellThrough.name ? `${progress.fellThrough.name} didn’t accept. You’re still searching, and you’ve kept your place.` : "That match couldn’t be set up. You’re still searching, and you’ve kept your place."}
+                </p>
               ) : progress?.noRecorded ? (
                 <p data-no-recorded>Longer than usual. Nobody’s free yet and there’s no recorded run in range. Still looking.</p>
               ) : (

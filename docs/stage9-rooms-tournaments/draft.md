@@ -2,7 +2,7 @@
 
 Before a room plays, its players ban games they don't want and pick games they do. The host turns it on ("Draft" in the room's settings); a room without it is exactly as before. Joe's signed draft (13 Dec 2026, Wave 2 gallery, PR 705, `r2-draft` and `02-draft-a-tv`) is the room of two; three or more is new.
 
-**Switch:** `ROOM_DRAFT_ON` in `src/config/roomDraftConfig.ts`, off as shipped and independent of `ROOM_FORMATS_ON` (checks stand it in with `__DUELZ_ROOM_DRAFT__`). **Era:** `roomPreDraft` in `DEAL_PINS`; drafts dealt since carry `rev: 2`. **Migration:** `20270102100000_room_bans_and_picks.sql`, to be applied before the switch is turned on.
+**Switch:** `ROOM_DRAFT_ON` in `src/config/roomDraftConfig.ts`, off as shipped and independent of `ROOM_FORMATS_ON` (checks stand it in with `__DUELZ_ROOM_DRAFT__`). **Era:** `roomPreDraft` in `DEAL_PINS`; drafts dealt since carry `rev: 2`. **Migration:** `20270102110000_room_bans_and_picks.sql`, to be applied before the switch is turned on.
 
 ## One system
 

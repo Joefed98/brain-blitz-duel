@@ -6,7 +6,15 @@
 import type { Refused, SearchProgress } from "./backend";
 import { RECORDED_AFTER_MS, SEARCH_LIMIT_MS, SEARCH_LOST_MS } from "./matchmaking";
 
-type Answer<M> = { state: "idle" } | { state: "found"; match: M } | { state: "searching"; waitedMs: number; band: number; recorded?: "none" | undefined };
+/** A match on offer, waiting for both players (docs/rated/accept.md). */
+export interface OfferedMatch<M> {
+  state: "offer";
+  match: M;
+  endsAtMs: number;
+  iAccepted: boolean;
+  theyAccepted: boolean;
+}
+type Answer<M> = OfferedMatch<M> | { state: "idle" } | { state: "found"; match: M } | { state: "searching"; waitedMs: number; band: number; recorded?: "none" | undefined };
 
 export interface SearchPort<M> {
   /** The server's answer; "busy" when it asked to be left alone a moment. Throws when it couldn't be reached. */
@@ -14,9 +22,12 @@ export interface SearchPort<M> {
   leave: () => Promise<unknown>;
   sleep: (ms: number) => Promise<void>;
   now: () => number;
+  /** A match on offer as it stands at each answer, and null the moment it is over and the search goes on. */
+  offer?: (offer: OfferedMatch<M> | null) => void;
 }
 
 const NOBODY: Refused = { ok: false, nobody: true, message: "Nobody your level is searching at the moment." };
+const MISSED: Refused = { ok: false, missed: true, message: "You didn’t accept in time, so the search has stopped. You can search again in a minute or so." };
 const STOPPED: Refused = { ok: false, message: "The search stopped. Try again." };
 const LOST: Refused = { ok: false, message: "We lost the connection, so the search stopped. Try again when you’re back online." };
 
@@ -24,6 +35,7 @@ export async function searchUntilOver<M>(port: SearchPort<M>, progress: (p: Sear
   let heardAt = port.now();
   let last: SearchProgress | null = null;
   let left = false;
+  let offered: OfferedMatch<M> | null = null;
   while (!signal.aborted) {
     const answer = await port.poll().catch(() => null);
     if (signal.aborted) break;
@@ -38,7 +50,15 @@ export async function searchUntilOver<M>(port: SearchPort<M>, progress: (p: Sear
       heardAt = port.now();
       if (answer !== "busy") {
         if (answer.state === "found") return { match: answer.match };
-        if (answer.state === "idle") return left ? NOBODY : STOPPED;
+        if (answer.state === "offer") {
+          offered = answer;
+          port.offer?.(answer);
+          await port.sleep(1_000);
+          continue;
+        }
+        if (answer.state === "idle") return left ? NOBODY : offered && !offered.iAccepted ? MISSED : STOPPED;
+        if (offered) port.offer?.(null);
+        offered = null;
         last = { elapsedMs: answer.waitedMs, range: answer.band, recordedAfterMs: RECORDED_AFTER_MS, noRecorded: answer.recorded === "none" };
         progress(last);
         if (answer.waitedMs >= SEARCH_LIMIT_MS) {

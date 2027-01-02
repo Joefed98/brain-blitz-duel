@@ -47,12 +47,13 @@ export interface EventTickerProps {
   looks: PlayerLooks;
 }
 
-interface Row extends TickerLine {
+export interface Row extends TickerLine {
   gone: boolean;
 }
 
-export function EventTicker(props: EventTickerProps) {
-  const { roundKey, round, puzzle, arcade, mySlot, seats, finished, out, ranked, dark, quietFromMs, looks } = props;
+/** What the ticker has to say, as it happens: its lines, newest last, and the text while nothing is on. */
+export function useTickerRows(props: Omit<EventTickerProps, "looks">) {
+  const { roundKey, round, puzzle, arcade, mySlot, finished, out, ranked, dark, quietFromMs } = props;
   const [rows, setRows] = useState<Row[]>([]);
   const [rest, setRest] = useState<Rest | null>(null);
   const latest = useRef(props);
@@ -144,7 +145,12 @@ export function EventTicker(props: EventTickerProps) {
     tracker.current?.t.finished(finished, Date.now());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishedKey]);
+  return { rows, rest, setRows };
+}
 
+export function EventTicker(props: EventTickerProps) {
+  const { seats, looks } = props;
+  const { rows, rest, setRows } = useTickerRows(props);
   const nameOf = useCallback((slot: number) => seats.find((s) => s.slot === slot)?.name.trim() || "Player", [seats]);
   const colourOf = (slot: number) => `var(--jz-player-${looks.get(slot)?.colour ?? 0})`;
   return <TickerStrip rows={rows} rest={rest} setRows={setRows} nameOf={nameOf} colourOf={colourOf} looks={looks} />;

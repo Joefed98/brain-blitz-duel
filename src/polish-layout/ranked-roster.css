@@ -1,0 +1,266 @@
+/*
+ * The Ranked roster (2 Jan 2027; Joe's signed "Roster A with the Puzzles | Arcade switch"; docs/rated/README.md "A
+ * rating for every game"), on the tab pages' slate. Tokens only; still: nothing here animates.
+ */
+.rr-page {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+.rr-page :is(h1, h2, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+  letter-spacing: 0;
+  list-style: none;
+  text-transform: none;
+}
+
+/* ------------------------------------------------------------------ the head */
+.rr-head {
+  display: flex;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.rr-you {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-left: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+.rr-you > * {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--jz-gold);
+}
+.rr-you:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+.rr-title {
+  min-width: 0;
+  flex: 1;
+  font-size: var(--jz-size-title);
+  font-stretch: var(--jz-width-title);
+  font-weight: var(--jz-weight-bold);
+  line-height: 30px;
+}
+.rr-season {
+  display: inline-flex;
+  height: 26px;
+  flex: none;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: var(--jz-round);
+  background: var(--jz-surface-2);
+  color: var(--jz-text-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ the side's rating */
+.rr-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 4px;
+  padding: 10px 14px;
+  border-radius: var(--jz-radius-lg);
+}
+.rr-hero > :first-child {
+  flex: none;
+}
+.rr-hero-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.rr-hero-line {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
+}
+.rr-hero-rating {
+  flex: none;
+  font-size: 28px;
+  font-stretch: var(--jz-width-score);
+  font-weight: var(--jz-weight-bold);
+  line-height: 32px;
+}
+.rr-tier {
+  flex: none;
+  color: var(--c);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.rr-hero-tier {
+  font-size: 15px;
+  line-height: 20px;
+}
+.rr-hero-next {
+  min-width: 0;
+  flex: 1;
+  color: var(--jz-text-3);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: right;
+}
+.rr-hero-word {
+  font-size: 20px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 26px;
+}
+.rr-hero-note {
+  color: var(--jz-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.rr-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: var(--jz-surface-2);
+}
+.rr-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--c);
+}
+
+/* ------------------------------------------------------------------ the games */
+.rr-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--jz-lit-line) 72%, transparent);
+}
+.rr-tile {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  overflow: hidden;
+  border: 2px solid var(--cat);
+  border-radius: var(--jz-radius-md);
+}
+.rr-tile > .cr-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.rr-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rr-mid {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+.rr-name {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.rr-line {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+}
+.rr-record {
+  flex: none;
+  color: var(--jz-text-3);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.rr-rating {
+  width: 68px;
+  flex: none;
+  font-size: 20px;
+  font-stretch: var(--jz-width-score);
+  font-weight: var(--jz-weight-bold);
+  line-height: 24px;
+  text-align: right;
+}
+.rr-none {
+  color: var(--jz-text-3);
+}
+
+/* ------------------------------------------------------------------ nothing rated yet */
+.rr-empty {
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: var(--jz-radius-lg);
+}
+.rr-empty-title {
+  font-size: 17px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 22px;
+}
+.rr-empty-note {
+  margin-top: 4px;
+  color: var(--jz-text-2);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.rr-rest {
+  margin-top: 20px;
+}
+.rr-rest-title {
+  color: var(--jz-text-2);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* A short phone (the signed 375 x 667). */
+@media (max-height: 700px) {
+  .rr-head {
+    margin-bottom: 4px;
+  }
+  .rr-hero {
+    margin-top: 6px;
+    padding: 6px 12px;
+  }
+  .rr-hero-rating {
+    font-size: 24px;
+    line-height: 28px;
+  }
+  .rr-row {
+    padding: 5px 0;
+  }
+  .rr-tile {
+    width: 36px;
+    height: 36px;
+  }
+}

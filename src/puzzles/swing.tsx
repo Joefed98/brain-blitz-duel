@@ -37,6 +37,7 @@ import { encodeSwingRun, replaySwingRun } from "@/lib/duel/swing";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { SWING_TIME_MS, type SwingPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
+import { swing as rivalRead } from "@/lib/live/rival/reads";
 import { swingArtGameFor, swingLiveGameFor, swingJungleScene, swingJungleSceneKey, type SwingJungleScene } from "@/lib/arcade/swing.renderer";
 import { SWING_DEPTH_STEPS } from "@/lib/arcade/swingJungle.renderer";
 import { swingSounds } from "@/lib/fx/gameSounds";
@@ -65,6 +66,7 @@ function JungleStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.swing.read}
       diagKey="swing"
+      rival={rivalRead}
       scene={swingFillFor(data?.swingRev, () => ({ depth: scene.current.step / SWING_DEPTH_STEPS, darkRight: scene.current.darkRight, dim: scene.current.dim }))}
       sceneKey={(s: SwingState) => (data?.swingRev === SWING_REV_SLIDE || data?.swingRev === SWING_REV_BIG || data?.swingRev === SWING_REV_LADDER || race ? swingJungleSceneKey((scene.current = swingJungleScene(s))) : 0)}
       label={gameDisplayName("swing")}

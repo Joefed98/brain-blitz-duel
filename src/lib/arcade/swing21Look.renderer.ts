@@ -20,7 +20,7 @@ import { ready } from "./captain2d/ready.data";
 import { run } from "./captain2d/run.data";
 import { soar } from "./captain2d/soar.data";
 import { swing } from "./captain2d/swing.data";
-import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts, RIVAL_ALPHA } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import {
   SW_RIVER, SW_W, swCanopy, swDeck, swFar, swFlag, swHung, swLeaf, swLog, swNear, swPtero, swRail, swReeds, swRing, swRiver, swRock, swRoof, swSplash, swStrut, swTrail, swTree, swVine, swWay,
@@ -495,7 +495,9 @@ export function swPlay(c: Ctx, s: SwingRaceState, size: CanvasSize): void {
         for (const e of nearestCourseGhosts(courseGhostsNow(), s.x, s.y)) {
           const [x, y] = [swX(f, e.gx), swY(f, e.gy)];
           const r = swBody(f);
-          drawGhostFigure(q, e, { x: x - 24, y: y - 24, w: 48, h: 48 }, (g2) => swDraw(g2 as Ctx, swRound(f, soar, x, y, r, 0.2), { plain: true }), SW_W);
+          if (e.rival && e.held) ghostRope(q, f, s, e.held - 1, x, y - r, e.colour);
+          const half = e.rival ? 44 : 24; // Room for the whole cape.
+          drawGhostFigure(q, e, { x: x - half, y: y - half, w: 2 * half, h: 2 * half }, (g2) => swDraw(g2 as Ctx, swRound(f, soar, x, y, r, 0.2), { plain: true }), SW_W);
         }
         const fast = clamp01((Math.hypot(...speedOf(f, s)) - 1.4) / 2.6);
         if (!reducedMotion()) swTrail(q, swCame(f, s, m), 5, fast);
@@ -508,6 +510,22 @@ export function swPlay(c: Ctx, s: SwingRaceState, size: CanvasSize): void {
       },
     });
   });
+}
+/** The rope a ranked race's ghost swings on, in its colour: to the ring it holds, while that is near enough to be held. */
+function ghostRope(g: Ctx, f: SwFrame, s: SwingRaceState, ring: number, x: number, y: number, colour: string): void {
+  if (!s.anchors[ring]) return;
+  const a = raceRingAt(s, ring, s.tick), [rx, ry] = [swX(f, a.x), swY(f, a.y)];
+  if (Math.hypot(rx - x, ry - y) > 260) return;
+  g.save();
+  g.globalAlpha = RIVAL_ALPHA;
+  g.strokeStyle = colour;
+  g.lineWidth = 3;
+  g.setLineDash([7, 5]);
+  g.beginPath();
+  g.moveTo(rx, ry);
+  g.lineTo(x, y);
+  g.stroke();
+  g.restore();
 }
 /** His speed on the screen, design px a tick. */
 export function speedOf(f: SwFrame, s: SwingRaceState): [number, number] {
