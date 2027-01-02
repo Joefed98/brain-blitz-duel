@@ -102,7 +102,8 @@ export const scene: PartyScene<DeflectState> = {
       const rim = new Mesh(band(R, 0.3, 0.1), new MeshStandardMaterial({ color: p.ink, emissive: p.ink, emissiveIntensity: 0.35, side: DoubleSide }));
       const seal = new Mesh(band(R + 0.03, 0.95, 0.1), new MeshStandardMaterial({ color: PAINT.brass, metalness: 0.8, roughness: 0.35, side: DoubleSide }));
       world.add(shield, top, rim, seal);
-      return [p.seat, { shield, top, rim, seal, hit: 0 }] as const;
+      const one = { shield, top, rim, seal, hit: 0 };
+      return [p.seat, one] as const;
     }));
     const posts = new InstancedMesh(new CylinderGeometry(0.17, 0.2, 1.3, 16), matt(PAINT.brass, { rough: 0.25, metal: 0.9 }), 16);
     posts.castShadow = true;

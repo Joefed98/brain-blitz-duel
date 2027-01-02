@@ -14,6 +14,9 @@ export const PAINT = {
   vaultDark: "#0A1626", vaultWall: "#1F4E78", vaultFloor: "#27455E", brass: "#C99A3C", gold: "#FFB52E",
   polar: "#062A3A", snowNight: "#6E90BE", yard: "#1E2E4C", wagonRust: "#9A5A34", wagonBlue: "#2C52B4", wagonTeal: "#2A7F86", aurora: "#2BE0A8", auroraViolet: "#6A5AD8", crate: "#5A3A22",
   lapis: "#1C38B8", lapisDeep: "#101F7A", cherry: "#6E2A1E", cherryDark: "#2E1210", dusk: "#2A2466", duskGlow: "#6A4CC0",
+  stoneWarm: "#D2AC72", peacock: "#12908C", peacockDeep: "#0A4F58",
+  clay: "#C98A4C", clayLine: "#7E4B26", clayWall: "#B8693A", clayDark: "#4A2A1C", glaze: "#178A8E", glazeTop: "#2FB3AE", wood: "#8E5228", woodDark: "#2A170E", fire: "#FF7A1E", fireDeep: "#FF3C0A", fireHot: "#FFE08A",
+  skyTop: "#12246E", skyMid: "#5A4AA0", sunset: "#FF8A3A", sunGold: "#FFD27A", sea: "#3A2E78", seaFar: "#8A4E8E", hull: "#7E88B4", hullDark: "#4C5480",
   shade: "#0B0E22", shadeBlue: "#141A3E",
 } as const;
 /* design-lint-ignore-end */

@@ -71,14 +71,18 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
   const grip = useRef<SVGGElement | null>(null);
   const dots = useRef<SVGPathElement | null>(null);
   const from = useRef(0);
+  const choice = useRef(-1);
+  const choose = useRef<PadRead["choose"]>(undefined);
   const said = useRef({ word: "", at: 0 });
   const say = (now = Date.now()): void => {
     const { x, y, held } = pad.current;
-    const word = `${x},${y},${held}`;
+    // A secret choice is said only when the match asks for it (pad.ts).
+    const pick = choose.current?.send ? choice.current + 1 : 0;
+    const word = `${x},${y},${held},${pick}`;
     if (word === said.current.word && now - said.current.at < PAD_AGAIN_MS) return;
     if (phone.phase !== "playing" || !phone.playing) return;
     said.current = { word, at: now };
-    phone.input(PARTY_INPUT.k, [x, y, held ? 1 : 0, 0], now);
+    phone.input(PARTY_INPUT.k, [x, y, held ? 1 : 0, pick], now);
   };
   useEffect(() => {
     const timer = setInterval(() => say(), SAY_MS);
@@ -107,6 +111,10 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
         else if (felt && (next.knock ?? 0) > (felt.knock ?? 0)) partyFeel("knock");
         felt = next;
       }
+      // What the match has for them is where they stay unless they choose again.
+      if (choice.current < 0 && next.choose) choice.current = next.choose.now;
+      choose.current = next.choose;
+      if (next.choose?.send) say(now);
       const words = JSON.stringify(next);
       if (words === last) return;
       last = words;
@@ -150,6 +158,12 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
   const down = (event: React.PointerEvent): void => {
     if ((event.target as HTMLElement).closest("[data-party-top]")) return;
     event.preventDefault();
+    if (lifts) {
+      // The whole screen is the row: a quarter of it each, so a thumb needn't look.
+      const box = event.currentTarget.getBoundingClientRect();
+      pickOne(Math.min(lifts.of - 1, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * lifts.of))));
+      return;
+    }
     const p = pad.current;
     const half = halfOf(event);
     if (half === "button" && p.button < 0) {
@@ -240,6 +254,25 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
     };
   }, [phone, act?.charge, track, pull]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [picked, setPicked] = useState(-1);
+  const pickOne = (i: number): void => {
+    if (!choose.current?.open || choice.current === i) return;
+    choice.current = i;
+    setPicked(i);
+    partyFeel("press");
+  };
+  const lifts = shown.choose;
+  const chosen = picked >= 0 ? picked : (lifts?.now ?? -1);
+  useEffect(() => {
+    if (!lifts) return;
+    const on = (event: KeyboardEvent): void => {
+      const to = event.key === "ArrowLeft" ? Math.max(0, chosen - 1) : event.key === "ArrowRight" ? Math.min(lifts.of - 1, chosen + 1) : Number(event.key) - 1;
+      if (to >= 0 && to < lifts.of) pickOne(to);
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [lifts?.of, chosen]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [finding, setFinding] = useState(false);
   const find = (): void => {
     if (finding) return;
@@ -277,8 +310,21 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
         {shown.bar !== undefined ? <span className="party-bar"><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, shown.bar))})` }} /></span> : null}
         {mode === "count" ? <b className="party-count">{shown.count}</b> : null}
       </div>
-      <div className="party-hands" data-hands={both ? "both" : pull ? "pull" : track ? "slide" : stick ? "stick" : act ? "button" : "none"}>
-        {pull ? (
+      <div className="party-hands" data-hands={lifts ? "lifts" : both ? "both" : pull ? "pull" : track ? "slide" : stick ? "stick" : act ? "button" : "none"}>
+        {lifts ? (
+          <div className="party-hand party-lifts">
+            <div className="party-doors" role="radiogroup" aria-label="Lifts">
+              {Array.from({ length: lifts.of }, (_, i) => (
+                <span key={i} role="radio" aria-checked={chosen === i} aria-label={`Lift ${i + 1}`} className="party-door" data-on={chosen === i ? "" : undefined}>
+                  <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M4 19a16 16 0 0 1 32 0M20 19V3M20 19 9 7.5M20 19 31 7.5" /></svg>
+                  {chosen === i ? <PartyPortrait colour={colour} mark={markOf(colour)} /> : null}
+                </span>
+              ))}
+            </div>
+            <span className="party-left"><i style={{ transform: `scaleX(${lifts.left})` }} /></span>
+            <span>{lifts.open ? "Change your mind until the doors shut" : "The doors are shut"}</span>
+          </div>
+        ) : pull ? (
           <div className="party-hand party-pull" aria-label={pull}>
             <svg viewBox="0 0 200 210" aria-hidden="true">
               <rect className="party-sheet" x="2" y="6" width="196" height="200" rx="16" />

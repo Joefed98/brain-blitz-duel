@@ -13,3 +13,6 @@ export const PARTY_BRINK_ENABLED: boolean = false;
 export const PARTY_GOLD_GRAB_ENABLED: boolean = false;
 export const PARTY_DEAD_STILL_ENABLED: boolean = false;
 export const PARTY_DEFLECT_ENABLED: boolean = false;
+export const PARTY_BLAST_MAZE_ENABLED: boolean = false;
+export const PARTY_SPITFIRE_ENABLED: boolean = false;
+export const PARTY_GOING_UP_ENABLED: boolean = false;

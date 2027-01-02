@@ -121,7 +121,8 @@ export const scene: PartyScene<BrinkState> = {
       g.add(pole, cloth, mark);
       g.visible = false;
       world.add(g);
-      return [p.seat, { g, up: 0, x: 0, z: 0 }] as const;
+      const flag = { g, up: 0, x: 0, z: 0 };
+      return [p.seat, flag] as const;
     }));
     const dash = new InstancedMesh(new PlaneGeometry(0.16, 0.34).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: PAINT.white, toneMapped: false }), kit.players.length * 7);
     dash.frustumCulled = false;

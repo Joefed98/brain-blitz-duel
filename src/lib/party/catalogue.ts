@@ -6,7 +6,7 @@
  *
  * Plain paths: the build reads the catalogue too, where "@/" means nothing. Pure, and no game's code.
  */
-import { PARTY_OFF_BALANCE_ENABLED, PARTY_RING_OUT_ENABLED, PARTY_STORM_ENABLED, PARTY_JUMP_START_ENABLED, PARTY_LAST_FLOOR_ENABLED, PARTY_HOT_POTATO_ENABLED, PARTY_BRINK_ENABLED, PARTY_GOLD_GRAB_ENABLED, PARTY_DEAD_STILL_ENABLED, PARTY_DEFLECT_ENABLED } from "../../config/partyGamesConfig";
+import { PARTY_OFF_BALANCE_ENABLED, PARTY_RING_OUT_ENABLED, PARTY_STORM_ENABLED, PARTY_JUMP_START_ENABLED, PARTY_LAST_FLOOR_ENABLED, PARTY_HOT_POTATO_ENABLED, PARTY_BRINK_ENABLED, PARTY_GOLD_GRAB_ENABLED, PARTY_DEAD_STILL_ENABLED, PARTY_DEFLECT_ENABLED, PARTY_BLAST_MAZE_ENABLED, PARTY_SPITFIRE_ENABLED, PARTY_GOING_UP_ENABLED } from "../../config/partyGamesConfig";
 
 export interface PartyGameInfo {
   name: string;
@@ -32,6 +32,9 @@ export const PARTY_GAMES = {
   goldgrab: { name: "Gold Grab", line: "Grab the gold and get out before the doors shut.", live: { id: "goldgrab", rev: 1 }, seconds: 74, seats: ALL, on: PARTY_GOLD_GRAB_ENABLED },
   deadstill: { name: "Dead Still", line: "Hold to run for the diamond. Freeze in the light.", live: { id: "deadstill", rev: 1 }, seconds: 88, seats: ALL, on: PARTY_DEAD_STILL_ENABLED },
   deflect: { name: "Deflect", line: "Slide your shield and send the ball back at somebody.", live: { id: "deflect", rev: 1 }, seconds: 83, seats: ALL, on: PARTY_DEFLECT_ENABLED },
+  blastmaze: { name: "Blast Maze", line: "Drop a bomb and get round the corner.", live: { id: "blastmaze", rev: 1 }, seconds: 93, seats: ALL, on: PARTY_BLAST_MAZE_ENABLED },
+  spitfire: { name: "Spitfire", line: "Get behind a rival and lift your thumb to fire.", live: { id: "spitfire", rev: 1 }, seconds: 85, seats: ALL, on: PARTY_SPITFIRE_ENABLED },
+  goingup: { name: "Going Up", line: "Four lifts. The emptiest climbs highest.", live: { id: "goingup", rev: 1 }, seconds: 94, seats: ALL, on: PARTY_GOING_UP_ENABLED },
 } as const satisfies Record<string, PartyGameInfo>;
 
 /** A party game's id, which is also its rounds' type. Stored: never rename one. */

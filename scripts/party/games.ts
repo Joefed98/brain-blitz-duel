@@ -6,16 +6,21 @@ import { jumpStart } from "../../src/lib/live/games/party/jumpStart";
 import { storm } from "../../src/lib/live/games/party/storm";
 import { hotPotato } from "../../src/lib/live/games/party/hotPotato";
 import { lastFloor } from "../../src/lib/live/games/party/lastFloor";
+import { blastMaze } from "../../src/lib/live/games/party/blastMaze";
+import { goingUp } from "../../src/lib/live/games/party/goingUp";
+import { spitfire } from "../../src/lib/live/games/party/spitfire";
 import { brink } from "../../src/lib/live/games/party/brink";
 import { deadStill } from "../../src/lib/live/games/party/deadStill";
 import { deflect } from "../../src/lib/live/games/party/deflect";
 import { goldGrab } from "../../src/lib/live/games/party/goldGrab";
-import { balancePlay, brinkPlay, deflectPlay, floorPlay, goldPlay, jumpPlay, potatoPlay, ringPlay, stillPlay, stormPlay } from "./bots";
+import { balancePlay, brinkPlay, deflectPlay, floorPlay, goldPlay, jumpPlay, mazePlay, potatoPlay, ringPlay, skyPlay, upPlay, stillPlay, stormPlay } from "./bots";
 import type { Play } from "./play";
 
 export interface ScriptedGame {
   game: PartySim<PartyState>;
   play: Play<PartyState>;
+  /** Signed as a game of luck: nobody is better at it, so nobody may come out better. */
+  luck?: boolean;
   /** One line on how a match went, for tune.ts. */
   tell?(s: PartyState): string;
 }
@@ -34,4 +39,7 @@ export const GAMES: Readonly<Record<string, ScriptedGame>> = {
   goldgrab: line(goldGrab, goldPlay),
   deadstill: line(deadStill, stillPlay),
   deflect: line(deflect, deflectPlay),
+  blastmaze: line(blastMaze, mazePlay),
+  spitfire: line(spitfire, skyPlay),
+  goingup: { ...line(goingUp, upPlay), luck: true },
 };

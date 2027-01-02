@@ -8,7 +8,8 @@
  *  3. Rooms of 3, 8 and 16: everybody, and a TV, is told one record that replays, with nothing shown that was not so; through a
  *     line that drops and comes back, one gone long enough to lose its seat and have it again, a phone far too slow, a player who
  *     comes late and a restart of the server.
- *  4. Skill tells: over many matches the best player does better than the worst at every size, and nobody always wins.
+ *  4. Skill tells: over many matches the best player does better than the worst at every size, and nobody always wins. In the one
+ *     game signed as pure luck (Going Up), neither comes out far ahead.
  *  5. A silent phone's player looks after itself and never scores more than a real one would; rubbish on the pad breaks nothing.
  *
  *   bun scripts/party-games-check.ts [game…] [--part=k/n]
@@ -42,7 +43,7 @@ const frozen = <T>(v: T): T => {
 };
 
 function rules(type: PartyType): void {
-  const { game, play } = GAMES[type]!;
+  const { game, play, luck = false } = GAMES[type]!;
   // Put away and read back at every tick, frozen: as the server keeps it between two wakes.
   const below = simRandom(5);
   let [a, b] = [game.init(11, SETUP), game.init(11, SETUP)];
@@ -80,7 +81,8 @@ function rules(type: PartyType): void {
     }
     check(!over, `${type}, ${seats} players: every score is its parts, and no more than 200 (${over})`);
     check(!odd, `${type}, ${seats} players: places follow the scores (${odd})`);
-    check(strong / times + 0.1 < weak / times, `${type}, ${seats} players: skill tells (the best at ${(strong / times).toFixed(2)}, the worst at ${(weak / times).toFixed(2)}; 0 is first and 1 last)`);
+    if (luck) check(Math.abs(strong - weak) / times < 0.55, `${type}, ${seats} players: luck decides, as signed: how well they play doesn’t (${(strong / times).toFixed(2)} and ${(weak / times).toFixed(2)})`);
+    else check(strong / times + 0.1 < weak / times, `${type}, ${seats} players: skill tells (the best at ${(strong / times).toFixed(2)}, the worst at ${(weak / times).toFixed(2)}; 0 is first and 1 last)`);
     check(wins < times, `${type}, ${seats} players: the best doesn't always win (${wins} of ${times})`);
     check.note(`${type}, ${seats} players: the best came ${(strong / times).toFixed(2)} and the worst ${(weak / times).toFixed(2)} (0 first, 1 last); first beat last by ${Math.round(spread / times)} points`);
   }

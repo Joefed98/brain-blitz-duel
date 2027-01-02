@@ -9,6 +9,9 @@ import { BRINK, pulled, type BrinkState } from "../../src/lib/live/games/party/b
 import { lightOf, STILL, type StillState } from "../../src/lib/live/games/party/deadStill";
 import { DEFLECT, halfShield, rimOf, wayOf, type DeflectState } from "../../src/lib/live/games/party/deflect";
 import { atPile, gapNow, GOLD, isOut, vaultOf, type GoldState } from "../../src/lib/live/games/party/goldGrab";
+import { MAZE, mazeSize, SQUARE, squareOf, wallOrder, type MazeState } from "../../src/lib/live/games/party/blastMaze";
+import { type UpState } from "../../src/lib/live/games/party/goingUp";
+import { leader, SKY, type SkyState } from "../../src/lib/live/games/party/spitfire";
 import { UNIT } from "../../src/lib/live/games/party/kit";
 import { stick, type Play } from "./play";
 
@@ -336,4 +339,115 @@ export const deflectPlay: Play<DeflectState> = (s, seat, m) => {
   }
   const aim = to + (m.note["err"]! * 2 * UNIT) / R;
   return { x: Math.max(-16, Math.min(16, Math.round((aim / swing) * 16 * wayOf(p)))), y: 0, held: false };
+};
+
+export const mazePlay: Play<MazeState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: 0, y: 0, held: false };
+  const [cols, rows] = mazeSize(s.n);
+  if (p.out) {
+    if (m.roll(40) === 0) m.note["way"] = m.roll(3) - 1;
+    return { x: 16 * (m.note["way"] ?? 1), y: 16 * (m.note["way"] ?? 1), held: !p.held };
+  }
+  const [c, r] = squareOf(p);
+  const at = (a: number, b: number): number => (a < 0 || b < 0 || a >= cols || b >= rows ? -1 : b * cols + a);
+  const open = (a: number, b: number): boolean => at(a, b) >= 0 && s.squares[at(a, b)] === SQUARE.open && !s.bombs.some((q) => q.c === a && q.r === b);
+  const inLine = (q: { c: number; r: number; reach: number }, a: number, b: number): boolean => {
+    if (q.c !== a && q.r !== b) return false;
+    const [dx, dy] = [Math.sign(a - q.c), Math.sign(b - q.r)];
+    const long = Math.abs(a - q.c) + Math.abs(b - q.r);
+    if (long > q.reach) return false;
+    for (let k = 1; k < long; k++) if (s.squares[at(q.c + dx * k, q.r + dy * k)] !== SQUARE.open) return false;
+    return true;
+  };
+  const walls = s.at > MAZE.wallsAt - 120 ? new Set(wallOrder(s.n).slice(0, s.walls + 16)) : new Set<number>();
+  const hot = (a: number, b: number, bombs: { c: number; r: number; reach: number }[] = s.bombs): boolean => s.fire[at(a, b)]! > 0 || walls.has(at(a, b)) || bombs.some((q) => inLine(q, a, b));
+  // Out from here, square by square.
+  const search = (good: (a: number, b: number, far: number) => boolean, bombs = s.bombs): [number, number, number] | null => {
+    const seen = new Set([at(c, r)]);
+    let line: [number, number, number, number][] = [[c, r, 0, 0]];
+    for (let far = 0; line.length && far < 11; far++) {
+      const next: typeof line = [];
+      for (const [a, b, fx, fy] of line) {
+        if (good(a, b, far)) return [fx, fy, far];
+        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+          const i = at(a + dx, b + dy);
+          if (i < 0 || seen.has(i) || !open(a + dx, b + dy) || s.fire[i]! > 0) continue;
+          if (!hot(c, r, bombs) && hot(a + dx, b + dy, bombs)) continue;
+          seen.add(i);
+          next.push([a + dx, b + dy, far ? fx : dx, far ? fy : dy]);
+        }
+      }
+      line = next;
+    }
+    return null;
+  };
+  const go = (to: [number, number, number] | null): { x: number; y: number; held: boolean } => (to ? { x: to[0] * 16, y: to[1] * 16, held: false } : { x: 0, y: 0, held: false });
+  if (hot(c, r)) {
+    // A weak one is slow to notice.
+    if (m.roll(100) > 30 + 70 * m.skill) return { x: 0, y: 0, held: false };
+    return go(search((a, b) => !hot(a, b)));
+  }
+  const mine = s.bombs.filter((b) => b.by === seat).length;
+  const foe = (a: number, b: number): boolean => s.seats.some((q, i) => q?.here && !q.out && i !== seat && !q.safe && inLine({ c: a, r: b, reach: p.reach }, ...squareOf(q)) && m.skill > 0.3);
+  const crate = (a: number, b: number): boolean => [[1, 0], [0, 1], [-1, 0], [0, -1]].some(([dx, dy]) => at(a + dx!, b + dy!) >= 0 && s.squares[at(a + dx!, b + dy!)]! > 1);
+  if (mine < p.bombs && (foe(c, r) || (crate(c, r) && m.roll(100) < 40 + 50 * m.skill))) {
+    // Only with somewhere to go.
+    const would = [...s.bombs, { c, r, reach: p.reach }] as typeof s.bombs;
+    const way = search((a, b, far) => far > 0 && !hot(a, b, would), would);
+    if (way || m.roll(100) > 60 + 40 * m.skill) return { ...go(way), held: !p.held };
+  }
+  const thing = search((a, b) => s.things[at(a, b)]! > 0);
+  if (thing && thing[2] < 7) return go(thing);
+  return go(search((a, b, far) => far > 0 && (foe(a, b) || crate(a, b))) ?? search((_, __, far) => far >= 3));
+};
+
+export const skyPlay: Play<SkyState> = (s, seat, m) => {
+  const me = s.seats[seat]!;
+  const p = s.planes[me.plane];
+  if (!p || s.part === 2) return { x: 0, y: 0, held: false };
+  const lock = p.sees >= 0 && p.lock >= SKY.lockTicks * (0.35 + 0.5 * (1 - m.skill)) && !p.wait;
+  if (p.pilot !== p.gunner && p.gunner === seat) {
+    // The guns go after whoever is nearest in front.
+    const near = s.planes.filter((q) => q !== p && !q.down && !q.safe).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    return { ...(near && m.skill > 0.2 ? stick(near.x - p.x, near.y - p.y) : { x: 0, y: 0 }), held: lock && !me.held && m.roll(100) < 35 + 65 * m.skill };
+  }
+  if (p.pilot === p.gunner && lock && m.roll(100) < 35 + 65 * m.skill) return { x: 0, y: 0, held: false };
+  if (m.roll(8) === 0) m.note["off"] = ((m.roll(201) - 100) / 100) * (1 - m.skill) * 0.9;
+  const first = leader(s);
+  let best: (typeof s.planes)[number] | null = null;
+  let worth = -Infinity;
+  s.planes.forEach((q, i) => {
+    if (q === p || q.down || q.safe > 40) return;
+    const gap = Math.hypot(q.x - p.x, q.y - p.y) / UNIT;
+    const off = Math.abs(((q.way - p.way + 98_304) % 65_536) - 32_768) / 32_768;
+    const w = -gap - off * 5 + (i === first ? 3 * m.skill : 0);
+    if (w > worth) [best, worth] = [q, w];
+  });
+  const q = best as (typeof s.planes)[number] | null;
+  if (!q) return { ...stick(-p.x - p.y * 0.5, -p.y + p.x * 0.5), held: false };
+  // For the place behind it, then for the plane.
+  const gap = Math.hypot(q.x - p.x, q.y - p.y);
+  const a = (q.way / 65_536) * Math.PI * 2;
+  const lead = 18 + (gap / UNIT) * 3;
+  const trail = Math.abs(((q.way - p.way + 98_304) % 65_536) - 32_768) > 14_000 ? 4.5 * UNIT * m.skill : 0;
+  const [tx, ty] = [q.x + Math.cos(a) * (SKY.fly * lead * m.skill - trail), q.y + Math.sin(a) * (SKY.fly * lead * m.skill - trail)];
+  const off = m.note["off"] ?? 0;
+  const [dx, dy] = [tx - p.x, ty - p.y];
+  return { ...stick(dx * Math.cos(off) - dy * Math.sin(off), dx * Math.sin(off) + dy * Math.cos(off)), held: false };
+};
+
+export const upPlay: Play<UpState> = (s, seat, m) => {
+  const still = { x: 0, y: 0, held: false };
+  if (s.part !== 2) return still;
+  // Once a go: a weak one has a favourite; a good one goes where there were too many last time, since most go where it went well.
+  if (m.note["go"] !== s.go) {
+    m.note["go"] = s.go;
+    m.note["fav"] ??= m.roll(4);
+    const me = s.seats[seat]!;
+    const well = s.climbs.indexOf(Math.max(...s.climbs));
+    const poor = s.full.indexOf(Math.max(...s.full));
+    m.note["to"] = m.roll(100) < m.skill * 80 && s.go ? poor : m.roll(100) < 55 ? m.note["fav"]! : m.roll(2) ? well : Math.max(0, me.lift);
+  }
+  return { ...still, pick: 1 + m.note["to"]! };
 };

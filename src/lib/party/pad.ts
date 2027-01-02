@@ -18,6 +18,19 @@ export interface PadRead {
   /** In place of the stick: pull back from the middle and let go (`pull`), or slide a shield along its arc (`slide`). Both are sent as the stick. */
   pull?: string;
   slide?: string;
+  /**
+   * In place of the stick: one of a few things in a row, chosen with a tap and changed as often as they like while `open`. The
+   * phone keeps the choice to itself and sends it only while `send`, so a secret is in no screen's hands until it is out.
+   */
+  choose?: {
+    of: number;
+    /** What the match has for this player, from 0; -1 nothing yet. */
+    now: number;
+    open: boolean;
+    send: boolean;
+    /** The time left, 1 down to 0. */
+    left: number;
+  };
   button?: {
     label: string;
     /** How much of its wait is over, 1 when it can be pressed. */

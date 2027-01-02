@@ -93,6 +93,33 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
     ],
     score: "20 for each lamp left, up to 60 for lasting longest, 3 a save, and 6 for each one you put past somebody.",
   },
+  blastmaze: {
+    how: [
+      { action: "Walk, drop a bomb,", detail: "get round the corner." },
+      { action: "Crates hide things:", detail: "a longer reach, a second bomb, a kick." },
+      { action: "Five lamps each.", detail: "A blast costs one." },
+      { action: "Out?", detail: "Toss bombs in from the wall. Catch somebody and you are back, until the walls come in.", helpOnly: true },
+    ],
+    score: "Up to 60 for lasting longest, 8 for each lamp left, 10 a hit, and 2 a crate.",
+  },
+  spitfire: {
+    how: [
+      { action: "Slide your thumb", detail: "to steer." },
+      { action: "Get a rival in your beam", detail: "from behind." },
+      { action: "Lift your thumb", detail: "to fire. Shot down, you are back in three seconds." },
+      { action: "Nine or more?", detail: "Two to a plane: one flies, one fires, and you swap halfway.", helpOnly: true },
+    ],
+    score: "10 a hit, 20 if it is the leader. Up to 44 for keeping somebody in your beam, and up to 36 for staying up.",
+  },
+  goingup: {
+    how: [
+      { action: "Pick a lift.", detail: "Nobody sees which." },
+      { action: "The emptiest", detail: "climbs highest." },
+      { action: "The fullest", detail: "goes nowhere." },
+      { action: "Express lifts", detail: "start at the fifth go: every climb is one floor more.", helpOnly: true },
+    ],
+    score: "10 a floor, up to 80 for your place, and 10 for each time your lift was the emptiest.",
+  },
 };
 export const PARTY_WORDS: Readonly<Record<string, LiveWords>> = Object.fromEntries(
   PARTY_TYPES.map((type) => [partyKey(type), { goal: PARTY_GAMES[type].line, ...HOW[type], how: [{ action: "Look at the TV.", detail: "Your phone is the controller." }, ...HOW[type].how], seconds: PARTY_GAMES[type].seconds }]),

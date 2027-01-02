@@ -47,6 +47,8 @@ export interface At {
   size?: number;
   /** No glowing plate under them (in the air, on a block). */
   lifted?: boolean;
+  /** Their name alone: they are inside something the scene draws itself. */
+  bare?: boolean;
   /** Out of the picture: no figure and no name. */
   away?: boolean;
   /** Lives, as lamps on the floor before their feet: how many are lit, of how many. */
@@ -271,6 +273,11 @@ export class PartyStage<S extends PartyState> {
     for (const [seat, c] of this.cast) {
       const said = this.at.get(seat)?.at;
       const at = said && said.pose !== "proud" && proud.some((w) => Math.abs(w.x - said.x) < 1.5 * (w.size ?? 1) && said.z > w.z - 1.6 && said.z < w.z + 9) ? undefined : said;
+      if (at?.bare) {
+        c.figure.root.visible = c.plate.visible = c.placed = false;
+        out.push({ seat, head: [at.x, (at.y ?? 0) + 1, at.z], at });
+        continue;
+      }
       const on = !!at && !at.away;
       c.figure.root.visible = on;
       c.plate.visible = on && !at.lifted;

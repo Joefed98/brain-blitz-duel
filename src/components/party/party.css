@@ -82,6 +82,15 @@
 
 .party-hands[data-hands="pull"], .party-hands[data-hands="slide"] { justify-content: center; align-items: center; }
 .party-hand > svg, .party-arc svg { overflow: visible; fill: none; }
+.party-hands[data-hands="lifts"] { justify-content: center; align-items: center; }
+.party-lifts { width: 100%; }
+.party-doors { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; width: 100%; height: min(46vh, 400px); }
+.party-door { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 0 8px; border-radius: 10px 10px 6px 6px; border: 6px solid var(--jz-party-brass); background: linear-gradient(90deg, var(--jz-party-foot) 49%, var(--jz-party-brass) 49% 51%, var(--jz-party-foot) 51%); }
+.party-door svg { width: 60%; fill: none; stroke: var(--jz-party-brass); stroke-width: 2; }
+.party-door[data-on] { background: var(--jz-party-lamp); box-shadow: 0 0 26px var(--jz-party-lamp); }
+.party-door[data-on] svg { stroke: var(--jz-party-foot); }
+.party-left { display: block; width: 84%; height: 8px; margin: 14px auto 0; overflow: hidden; border-radius: 4px; background: var(--jz-party-foot); }
+.party-left i { display: block; height: 100%; border-radius: 4px; background: var(--jz-party-brass); transition: transform 140ms linear; }
 .party-pull { width: 100%; }
 .party-pull > svg { width: min(92vw, 52vh, 420px); }
 .party-sheet { fill: color-mix(in srgb, var(--pr, var(--jz-party-foot)) 26%, var(--jz-party-metal-3)); opacity: 0.55; }
