@@ -351,7 +351,7 @@ function flipper(c: Ctx, x: number, y: number, tx: number, ty: number, flash: nu
   // The bright rim is solid too. Only its glow may extend past the two CSS pixel allowance.
   const radius = (extra: number) => PIN_FLIP_R + Math.min(extra, 2 * unit);
   const body = (r: number) => flipperPath(c, x, y, tx, ty, radius(r + 1.4), radius(r));
-  light(c, "#FFC02E", 15 + 12 * flash);
+  if (!arcadeReducedEffects()) light(c, "#FFC02E", 15 + 12 * flash);
   c.fillStyle = "#FFFBEA";
   body(1.6);
   c.fill();
@@ -424,8 +424,10 @@ function ball(c: Ctx, x: number, y: number, r: number, tail: { x: number; y: num
   c.translate(x, y);
   x = y = 0;
   const { steel, halo } = ballPaint(c, r);
-  c.fillStyle = halo;
-  c.fillRect(-r - 9, -r - 9, 2 * r + 18, 2 * r + 18);
+  if (!arcadeReducedEffects()) {
+    c.fillStyle = halo;
+    c.fillRect(-r - 9, -r - 9, 2 * r + 18, 2 * r + 18);
+  }
   c.fillStyle = steel;
   c.beginPath();
   c.arc(x, y, r, 0, TAU);

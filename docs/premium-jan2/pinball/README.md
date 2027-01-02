@@ -30,7 +30,11 @@ Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the 
 
 ## Reverse order
 
-Resting flippers share the same vertical reflection. Only the latest gradient is retained, and any angle change updates the span. The draft reports the run with this change. The branch ran first at 375 and last at 390 under the same 4× slowdown.
+Resting flippers share the same vertical reflection. Only the latest gradient is retained, and any angle change updates the span. The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Normal 375 × 667 — Median 16.7 → 16.7, mean 25.0 → 26.3, p95 50.0 → 50.1 (160 → 153 intervals)
 - Normal 390 × 844 — Median 16.7 → 16.7, mean 23.9 → 25.2, p95 50.0 → 50.0 (166 → 159 intervals)
+
+## Frame rate follow-up
+
+The reduced-effects path skips the flipper blur and ball halo. The bright solid edge still tracks the flipper.
