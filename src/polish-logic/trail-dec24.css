@@ -200,8 +200,8 @@
   border-radius: calc(7.5 * var(--u));
   background: url("@/assets/looks-dec24/trail-stone.svg") 0 0 / 100% 100% no-repeat, #fff0cf; /* design-lint-ignore: game art */
   box-shadow:
-    0 calc(1.8 * var(--u)) 0 #ad9068, /* design-lint-ignore: game art */
-    0 calc(2.8 * var(--u)) calc(3 * var(--u)) rgb(20 14 34 / 0.75); /* design-lint-ignore: game art */
+    0 calc(2 * var(--u)) 0 #96734c, /* design-lint-ignore: game art */
+    0 calc(2.6 * var(--u)) calc(2.4 * var(--u)) rgb(20 14 34 / 0.8); /* design-lint-ignore: game art */
 }
 /* The path's end: a gold disc on a plain square, a gold ring on a stone. */
 .trb-disc,
@@ -210,7 +210,7 @@
   box-shadow:
     inset 0 0 0 calc(3.6 * var(--u)) #ffed77, /* design-lint-ignore: game art */
     0 0 0 calc(0.8 * var(--u)) #ff8b13, /* design-lint-ignore: game art */
-    0 0 calc(12 * var(--u)) calc(4 * var(--u)) rgb(255 108 0 / 0.34); /* design-lint-ignore: game art */
+    0 0 calc(10 * var(--u)) calc(3 * var(--u)) rgb(255 116 0 / 0.42); /* design-lint-ignore: game art */
 }
 .trb-disc {
   width: calc((var(--stone) - 1) * var(--u));
@@ -243,7 +243,8 @@
   animation: trb-reached 620ms ease-out;
 }
 @keyframes trb-reached {
-  30% { filter: brightness(1.12); transform: scale(1.09); }
+  30% { transform: scale(1.06); }
+  68% { transform: scale(0.985); }
 }
 
 /* ---------------------------------------------------------------- the finishes */

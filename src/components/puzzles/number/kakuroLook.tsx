@@ -53,7 +53,7 @@ function winTile(p: number, row: number, col: number, rows: number, size: number
   const two = pop((p - d) / 0.15);
   const three = last ? pop((p - 0.7) / 0.17) : 0;
   const up = Math.max(one, two, three);
-  return { up, turn: three ? 0 : [-6, 4, -4, 6, 0][(row * 3 + col * 2) % 5]! * up, gold: span(p, a, a + 0.07), scale: 1 + (three ? 0.05 : 0.02) * up };
+  return { up, turn: three ? 0 : [-4, 3, -3, 4, 0][(row * 3 + col * 2) % 5]! * up * up, gold: span(p, a, a + 0.07), scale: 1 + (three ? 0.05 : 0.02) * up };
 }
 
 export function KakuroLookBoard({

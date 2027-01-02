@@ -32,12 +32,12 @@
 .blw-fit[data-shake="0"] { animation: blw-shake 340ms ease-out both; }
 .blw-fit[data-shake="1"] { animation: blw-shake-2 340ms ease-out both; }
 /* The same shake twice, so a second blast close on the first plays its own. */
-@keyframes blw-shake-2 { 20% { transform: translate(-6px, 3px); } 45% { transform: translate(5px, -3px); } 70% { transform: translate(-3px, 2px); } }
-@keyframes blw-shake { 20% { transform: translate(-6px, 3px); } 45% { transform: translate(5px, -3px); } 70% { transform: translate(-3px, 2px); } }
+@keyframes blw-shake-2 { 20% { transform: translate(-1.7px, 0.8px); } 45% { transform: translate(1.4px, -0.7px); } 70% { transform: translate(-0.8px, 0.4px); } }
+@keyframes blw-shake { 20% { transform: translate(-1.7px, 0.8px); } 45% { transform: translate(1.4px, -0.7px); } 70% { transform: translate(-0.8px, 0.4px); } }
 
 /* The beat (one a second, BLOW_BEAT_MS): the crate's two rails flare on it, then drain to the next. */
 .blw-pulse { position: absolute; inset: 0; pointer-events: none; }
-.blw-pulse i { position: absolute; top: 4%; bottom: 4%; left: 0.5%; width: calc(6 * var(--u)); border-radius: 99px; background: linear-gradient(180deg, #fff3b0, #ffc400); box-shadow: 0 0 calc(16 * var(--u)) #ffc400; transform-origin: 50% 100%; animation: blw-drain 1000ms linear both; } /* design-lint-ignore: game art (the rail's light) */
+.blw-pulse i { position: absolute; top: 4%; bottom: 4%; left: 0.5%; width: calc(6 * var(--u)); border-radius: 99px; background: linear-gradient(180deg, #fff9d7, #ffe079 36%, #ffb900); box-shadow: 0 0 calc(16 * var(--u)) #ffc400; transform-origin: 50% 100%; animation: blw-drain 1000ms linear both; } /* design-lint-ignore: game art (the rail's light) */
 .blw-pulse i + i { left: auto; right: 0.5%; }
 @keyframes blw-drain { from { transform: scale(1.5, 1); opacity: 1; } 14% { transform: scale(1, 0.86); opacity: 0.85; } to { transform: scale(1, 0); opacity: 0.6; } }
 /* A lamp lost: red at the edges, and the lamp itself flares as it dies. */
@@ -124,9 +124,9 @@
 .blw-plate[data-kind="half"] { color: #c6ff8e; } /* design-lint-ignore: game art (the lit plate) */
 /* Every beat the numbers step. */
 .blw-cell[data-live] .blw-number { animation: blw-beat 220ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both; }
-@keyframes blw-beat { from { transform: scale(1.14); } }
+@keyframes blw-beat { from { transform: scale(1.11); } 68% { transform: scale(0.985); } }
 .blw-cell[data-fresh] .blw-orb { animation: blw-drop 240ms cubic-bezier(0.2, 0.8, 0.3, 1.1) both; }
-@keyframes blw-drop { from { transform: scale(0.82); filter: brightness(1.8); } }
+@keyframes blw-drop { from { transform: scale(0.86); opacity: 0.6; } 73% { transform: scale(1.025); opacity: 1; } }
 .blw-cell[data-jam] .blw-orb { animation: blw-shake 300ms ease-out both; }
 
 /* A call: hazard stripes going round both bombs, then a gold lock on the one that was named. */

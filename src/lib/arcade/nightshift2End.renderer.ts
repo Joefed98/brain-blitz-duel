@@ -270,7 +270,7 @@ function loss(c: Ctx, s: NsState, size: CanvasSize, t: number, caught: boolean):
     alarm: true,
     men: men.filter((m): m is Ns2Man => m !== null),
     him: { x: hx, y: hy, rot: sits ? 0 : rot, pose: sits ? "spent" : "walk", scale: slump },
-    ...(has && sits ? { sack: [hx + side * mix(24, 50, drop), hy + 16 * drop] as const } : {}),
+    ...(has && sits ? { sack: [hx + side * mix(24, 50, drop * (2 - drop)), hy + drop * (32 * drop - 16)] as const } : {}),
     van: { y: NS2_VAN_Y, open: 1 - ramp(1.5, 1.8, t), live: 1 - ramp(1.7, 2, t), bars: s.fi },
     under: (q) => {
       if (wash > 0) {

@@ -689,16 +689,18 @@ function drawBow(ctx: Ctx, f: FpLookFrame, b: BowNow, tick: number): void {
 /** Straw and splinters thrown from a strike `since` ticks ago. */
 function drawChips(ctx: Ctx, x: number, y: number, k: number, since: number, n: number, colours: readonly string[]): void {
   if (since > 46) return;
+  const travel = since * (1.18 - 0.012 * since);
+  const fall = 0.05 * k * since * since;
+  ctx.globalAlpha = clamp01(1.5 - since / 30);
   for (let i = 0; i < n; i++) {
     const a = -Math.PI / 2 + ((i * 2.399) % 2.6) - 1.3;
     const v = (0.7 + ((i * 7) % 10) / 9) * k;
-    const px = x + Math.cos(a) * v * since * 0.9;
-    const py = y + Math.sin(a) * v * since * 0.9 + 0.055 * k * since * since;
-    ctx.globalAlpha = clamp01(1.5 - since / 30);
+    const px = x + Math.cos(a) * v * travel;
+    const py = y + Math.sin(a) * v * travel + fall;
     ctx.fillStyle = colours[i % colours.length]!;
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(i + since * 0.2);
+    ctx.rotate(i + travel * (i % 2 ? 0.25 : -0.17));
     ctx.fillRect(-1.6 * k, -0.7 * k, 3.2 * k, 1.4 * k);
     ctx.restore();
   }
@@ -897,7 +899,7 @@ function drawFinishLight(ctx: Ctx, now: FpNow): void {
   const hit = last && isStuck(last) ? lastNow(now)! : { x: f.ox + fpFaceAt(now.pct).x * u, y: f.oy + fpFaceAt(now.pct).y * u };
   const up = ramp(t, 0, 420);
   const fade = 1 - ramp(t, 1500, 2900);
-  lightAt(ctx, hit.x, hit.y, 74 * u, "255,220,130", 0.6 * ramp(t, 0, 90) * (1 - ramp(t, 260, 1100)) + 0.1);
+  lightAt(ctx, hit.x, hit.y, 62 * u, "255,226,151", 0.72 * ramp(t, 0, 90) * (1 - ramp(t, 260, 1100)) + 0.1);
   lightAt(ctx, cx, cy, r * 1.9, "255,205,110", 0.3 * up * (0.35 + 0.65 * fade));
   for (const x of POLES) {
     const px = f.ox + x * u;

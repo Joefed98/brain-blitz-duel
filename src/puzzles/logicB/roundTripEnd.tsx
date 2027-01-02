@@ -150,7 +150,7 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
     if (!win) {
       // The legs never drawn, flickering in broken light: on from the open end by the nearest town each time, then home.
       const on = span(ms, 700, 1_050) * (1 - span(ms, 2_100, 2_600));
-      const flicker = on * (rest.length <= 1 ? 1 : 0.78 + 0.22 * Math.sin(ms / 120));
+      const flicker = on * (f.p >= 1 ? 0 : rest.length <= 1 ? 1 : 0.78 + 0.22 * Math.sin(ms / 120));
       const left = [...rest];
       const missing = [open];
       while (left.length) {

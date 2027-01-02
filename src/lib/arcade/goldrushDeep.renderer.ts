@@ -708,13 +708,15 @@ function effects(ctx: Ctx, s: Goldrush2State, d: Digger, at: Place): void {
     const col = GEM_LIGHT[clamp(tier, 0, 3)]!;
     const [x, y] = at.px(p.c);
     const [hx, hy] = [at.px(0)[0] + d.x * u, at.px(0)[1] + d.y * u];
-    glow(ctx, x, y, 60 * (1 - k * 0.4), col, 0.9 * (1 - k));
+    glow(ctx, x, y, 52 * (1 - k * 0.42), col, 1 - k);
     if (calm) continue;
+    const reach = easeOut(k * 2);
+    const back = easeIn((k - 0.35) / 0.65);
+    const drop = 20 * k * k;
     for (let i = 0; i < 7; i++) {
       const q = hash(p.c, i, 82) * TAU;
-      const out = 26 * easeOut(k * 2);
-      const back = easeIn((k - 0.35) / 0.65);
-      spark(ctx, lerp(x + Math.cos(q) * out, hx, back), lerp(y + Math.sin(q) * out, hy, back), 6 * (1 - k * 0.6), col, 1 - k * 0.6);
+      const out = (i % 2 ? 32 : 21) * reach;
+      spark(ctx, lerp(x + Math.cos(q) * out, hx, back), lerp(y + Math.sin(q) * out + drop, hy, back), 6 * (1 - k * 0.6), col, 1 - k * 0.6);
     }
   }
   for (const p of since(s, 12, 30)) {
@@ -851,7 +853,7 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
       if (x > -60 && x < W + 60) {
         const gold = cell === GR2_GEM + 3;
         // Spread the colour onto the rock without bleaching the crystal facets.
-        glow(ctx, x, y, gold ? 69 : 46, GEM_LIGHT[cell - GR2_GEM]!, gold ? 0.54 : 0.36);
+        glow(ctx, x, y, gold ? 66 : 51, GEM_LIGHT[cell - GR2_GEM]!, gold ? 0.61 : 0.41);
       }
     }
   }
