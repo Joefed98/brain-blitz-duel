@@ -3,6 +3,7 @@
  * overhaul, stage 3, 15 Nov 2026). Plain data only; a game whose family session gave no lines has none.
  */
 import { WORD_LEVEL_ABOUT } from "./word";
+import { WORD_PACE_ABOUT } from "./word/pace";
 import { NUMBER_LEVEL_ABOUT } from "./number";
 import { CUPS_HEAT_ABOUT } from "@/lib/duel/attentionPlay/cupsHeats";
 import { CODEBREAKER_PROBES_ABOUT } from "@/lib/duel/puzzlesB/codebreaker";
@@ -16,7 +17,7 @@ const ABOUT: Readonly<Record<string, Partial<Record<Exclude<Level, "normal">, st
 /** The line for one level ("" for Normal or none). */
 export function levelAbout(type: string, level: Level): string {
   if (level === NORMAL) return "";
-  return ABOUT[type]?.[level as Exclude<Level, "normal">] ?? "";
+  return WORD_PACE_ABOUT[type]?.[level as Exclude<Level, "normal">] ?? ABOUT[type]?.[level as Exclude<Level, "normal">] ?? "";
 }
 
 /** Every level the game offers beyond Normal, with its label and line (the help lists them). */
