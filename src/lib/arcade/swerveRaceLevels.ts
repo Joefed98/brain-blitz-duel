@@ -78,10 +78,10 @@ export const SVR_LEVELS: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
 };
 /** swerveRev 7's levels (2 Jan 2027): swerveRev 6's courses, flown with a slower engine. What a player earns makes up the difference. */
 export const SVR_LEVELS_7: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
-  easy: { ...SVR_LEVELS.easy, base: 26 },
-  normal: { ...SVR_LEVELS.normal, base: 36 },
-  hard: { ...SVR_LEVELS.hard, base: 39 },
-  expert: { ...SVR_LEVELS.expert, base: 42 },
+  easy: { ...SVR_LEVELS.easy, base: 27 },
+  normal: { ...SVR_LEVELS.normal, base: 37 },
+  hard: { ...SVR_LEVELS.hard, base: 41 },
+  expert: { ...SVR_LEVELS.expert, base: 45 },
 };
 export const svrLevels = (rev: SvrRev): Readonly<Record<SvrLevel, SvrLevelSettings>> =>
   rev >= 7 ? SVR_LEVELS_7 : SVR_LEVELS;

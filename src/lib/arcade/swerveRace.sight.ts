@@ -17,7 +17,14 @@ import {
   SVR_ROLL_RIGHT,
   type SvrState,
 } from "./swerveRace";
-import { svrCourse, svrNear, SVR_RIDGE, SVR_SLOT, type SvrCourse } from "./swerveRaceCourse";
+import {
+  svrCourse,
+  svrLevels,
+  svrNear,
+  SVR_RIDGE,
+  SVR_SLOT,
+  type SvrCourse,
+} from "./swerveRaceCourse";
 
 type V = [number, number, number];
 const M = 65536;
@@ -36,6 +43,8 @@ export interface SvrLine {
   hit: { in: number; at: V; rock: number } | null;
   /** A roll or a flip on it was paid. */
   paid: boolean;
+  /** The engine caught as a burn on it. */
+  burned: boolean;
 }
 export interface SvrGate {
   kind: typeof SVR_SLOT | typeof SVR_RIDGE;
@@ -102,7 +111,7 @@ export function svrFlight(
     const hop = s.flipT ? svrBody(s).hop / M : 0;
     pts.push([(s.x + s.hx * hop) / M, (s.y + s.hy * hop) / M, (s.z + s.hz * hop) / M]);
   }
-  return { pts, end: [s.cx / M, s.cy / M, s.cz / M], hit, paid };
+  return { pts, end: [s.cx / M, s.cy / M, s.cz / M], hit, paid, burned: s.burns > state.burns };
 }
 
 /** The next slot or ridge ahead on the way the ship is on, no further than `most` metres. */
@@ -156,11 +165,13 @@ export function svrSight(s: SvrState): SvrSight {
     path = svrFlight(s, SVR_SIGHT.ahead, null, c);
   // What pressing now buys: only once the engine would catch as a burn, and with the stick let go, so it is the turn and no more.
   const armed = !s.engine && !s.flipT && s.drift >= F.burnDrift - 1 && off >= F.burnFrom,
-    burn = armed ? svrFlight(s, SVR_SIGHT.ahead, { a: 0, b: 0, c: 1 | (s.count << 4) }, c) : null;
+    bought = armed ? svrFlight(s, SVR_SIGHT.ahead, { a: 0, b: 0, c: 1 | (s.count << 4) }, c) : null,
+    // (At the very edge of the angle the nose can slip back under it in that tick: then there is nothing to show.)
+    burn = bought?.burned ? bought : null;
   const g = gateAhead(c, s, 190);
   let gate: SvrGate | null = null;
   if (g) {
-    const f = svrFrame(g.kind),
+    const f = svrFrame(g.kind, svrLevels(s.svr)[s.level].slot),
       line = (burn ?? path).pts;
     let lined = false,
       before = [s.x / M, s.y / M, s.z / M] as V;

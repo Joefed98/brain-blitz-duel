@@ -266,10 +266,10 @@ if (first) {
       expert: "3f4bedf8b5f81a58",
     },
     RECORDED_7: Readonly<Record<SvrLevel, string>> = {
-      easy: "",
-      normal: "",
-      hard: "",
-      expert: "",
+      easy: "cf2fe50d321823ec",
+      normal: "e3118adbaad26a52",
+      hard: "6ba09ebd480d3b89",
+      expert: "ace17418c09e51c9",
     };
   for (const level of SVR_LEVEL_NAMES) {
     const a = digest(level);

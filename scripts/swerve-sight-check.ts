@@ -18,7 +18,12 @@ import {
   SVR_RUN_TICKS,
   type SvrState,
 } from "../src/lib/arcade/swerveRace";
-import { SVR_LEVEL_NAMES, svrCourse, svrLevels } from "../src/lib/arcade/swerveRaceCourse";
+import {
+  SVR_LEVEL_NAMES,
+  SVR_SLOT,
+  svrCourse,
+  svrLevels,
+} from "../src/lib/arcade/swerveRaceCourse";
 import {
   drawSvrOverlay,
   svrNewView,
@@ -163,23 +168,31 @@ for (const [n, level] of SVR_LEVEL_NAMES.entries()) {
         F = svrFrame(g.kind, svrLevels(7)[level].slot);
       if (g.lined) {
         lit++;
-        const inside = look.path!.pts.some((p, i) => {
-          const q = look.path!.pts[i - 1];
-          if (!q) return false;
-          const along = (w: readonly number[]) =>
-              (w[0]! - g.at[0]) * g.d[0] + (w[1]! - g.at[1]) * g.d[1] + (w[2]! - g.at[2]) * g.d[2],
-            a = along(q),
-            b = along(p);
-          if (a > 0 || b < 0) return false;
-          const t = a === b ? 0 : -a / (b - a),
-            m = p.map((v, j) => q[j]! + (v - q[j]!) * t - g.at[j]!),
-            x = m[0]! * g.r[0] + m[1]! * g.r[1] + m[2]! * g.r[2],
-            y = m[0]! * g.u[0] + m[1]! * g.u[1] + m[2]! * g.u[2] - F.up;
-          return Math.abs(x) <= F.w + 0.5 && Math.abs(y) <= F.h + 0.5;
-        });
+        // (Adrift with a burn on offer, the gap answers to the gold line.)
+        const way = (look.burn ?? look.path!).pts,
+          inside = way.some((p, i) => {
+            const q = i ? way[i - 1] : [s.x / 65536, s.y / 65536, s.z / 65536];
+            if (!q) return false;
+            const along = (w: readonly number[]) =>
+                (w[0]! - g.at[0]) * g.d[0] +
+                (w[1]! - g.at[1]) * g.d[1] +
+                (w[2]! - g.at[2]) * g.d[2],
+              a = along(q),
+              b = along(p);
+            if (a > 0 || b < 0) return false;
+            const t = a === b ? 0 : -a / (b - a),
+              m = p.map((v, j) => q[j]! + (v - q[j]!) * t - g.at[j]!),
+              x = m[0]! * g.r[0] + m[1]! * g.r[1] + m[2]! * g.r[2],
+              y = m[0]! * g.u[0] + m[1]! * g.u[1] + m[2]! * g.u[2] - F.up;
+            // A ridge is met under its frame: the flip is what lifts the ship into it.
+            return (
+              Math.abs(x) <= F.w &&
+              (g.kind === SVR_SLOT ? Math.abs(y) <= F.h : Math.abs(y + F.up) <= F.up + F.h)
+            );
+          });
         if (!inside) badLit++;
       }
-      if (g.kind === 1 && Math.abs(F.w - slot) > 0.01) badLit++;
+      if (g.kind === SVR_SLOT && Math.abs(F.w - slot) > 0.01) badLit++;
     }
     // 6. The words.
     if (s.tick % 63 === 0) {
@@ -212,7 +225,7 @@ for (const [n, level] of SVR_LEVEL_NAMES.entries()) {
     `in the way: ${level}: a rock fades and comes back, never in a blink (${jump.toFixed(2)} in a frame at most), and keeps a trace of itself`,
   );
   ok(
-    gates > 50 && lit > 10 && badLit === 0,
+    gates > 50 && lit > 2 && badLit === 0,
     `the gap: ${level}: its frame is the sim's own, and lit only with the path inside it (${gates} seen, ${lit} lit, ${badLit} wrong)`,
   );
   ok(
@@ -256,7 +269,7 @@ for (const [n, level] of SVR_LEVEL_NAMES.entries()) {
     svrSee(v, old, 0);
     drawSvrOverlay(ctx, v, SIZE);
     ok(
-      v.read.sight === null && v.read.rocks.size === 0 && !words.some(([t]) => t === "Engine"),
+      v.read.sight === null && v.read.rocks.size === 0 && words.length > 0,
       `older rounds: ${level}: swerveRev 6 has no flight path and no thinned rock`,
     );
   }

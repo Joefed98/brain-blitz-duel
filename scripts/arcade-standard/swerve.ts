@@ -58,7 +58,7 @@ const raceEntry = (rev: SvrRev): StdEntry => {
     rev,
     before: rev === 6 ? SWERVE_REV_AUTO : SWERVE_REV_RACE,
     parts: spec6.parts,
-    spec: spec6,
+    spec: rev === spec6.rev ? spec6 : { ...spec6, rev },
     liveSpec: true,
     perfect: () =>
       SVR_LEVEL_NAMES.flatMap((level) =>

@@ -107,6 +107,12 @@ export const SVR_FLY = {
   boostFor: 170,
   boostTop: 30,
   boostPull: 34,
+  /** How gently a roll's or a flip's pay is fed in (the higher the gentler). */
+  feed: 16,
+  /** How fast the camera comes to rest beside a ship that is held after a hit (ticks; 9 in flight). */
+  camRest: 9,
+  /** And how hard it is drawn to it (ticks; 14 in flight). */
+  camDraw: 14,
   /** A hold after a hit (ticks): the first, how much each next adds, the longest; then free of rock for a while. */
   hold: 30,
   holdMore: 15,
@@ -133,6 +139,12 @@ export const SVR_FLY_7: SvrFly = {
   /** The boost is twice the push. */
   boostTop: 60,
   boostFor: 190,
+  /** More is fed in, so it is fed in more gently: no tick adds more speed than before. */
+  boostPull: 46,
+  feed: 25,
+  /** Hits are met faster too: the camera stops sooner, or it would leave the ship behind. */
+  camRest: 4,
+  camDraw: 7,
 };
 export const svrFly = (rev: SvrRev): SvrFly => (rev >= 7 ? SVR_FLY_7 : SVR_FLY);
 const TURNS = SVR_FLY;
@@ -677,7 +689,7 @@ export function svrStep(s: SvrState, e: Pick<ArcadeInputEvent, "a" | "b" | "c"> 
     s.speed -= rnd((s.speed - base) / (on ? F.bleedOn : F.bleedOff));
   if (on && !s.burn) s.speed -= rnd((s.speed * (Q - cos)) / (Q * F.scrub));
   if (s.surge) {
-    const k = Math.trunc(s.surge / 16) || Math.sign(s.surge);
+    const k = Math.trunc(s.surge / F.feed) || Math.sign(s.surge);
     s.surge -= k;
     s.speed += k;
   }
@@ -832,14 +844,18 @@ function camera(
   s.uy = rnd((uy * Q) / k);
   s.uz = rnd((uz * Q) / k);
   // The point it follows has a weight of its own.
-  s.vx += rnd((dx - s.vx) / 9);
-  s.vy += rnd((dy - s.vy) / 9);
-  s.vz += rnd((dz - s.vz) / 9);
+  const F = svrFly(s.svr),
+    rest = s.holdT ? F.camRest : 9,
+    // (Drawn in harder a tick at a time, so the camera is not thrown.)
+    draw = s.holdT ? Math.max(F.camDraw, 12 - (s.holdN - s.holdT)) : 14;
+  s.vx += rnd((dx - s.vx) / rest);
+  s.vy += rnd((dy - s.vy) / rest);
+  s.vz += rnd((dz - s.vz) / rest);
   // It rises with half of a flip, so the ship goes up the screen and the camera goes with it.
   const hop = svrHop(s) / 2;
-  s.ax += s.vx + rnd((s.x + rnd((s.hx * hop) / Q) - s.ax) / 14);
-  s.ay += s.vy + rnd((s.y + rnd((s.hy * hop) / Q) - s.ay) / 14);
-  s.az += s.vz + rnd((s.z + rnd((s.hz * hop) / Q) - s.az) / 14);
+  s.ax += s.vx + rnd((s.x + rnd((s.hx * hop) / Q) - s.ax) / draw);
+  s.ay += s.vy + rnd((s.y + rnd((s.hy * hop) / Q) - s.ay) / draw);
+  s.az += s.vz + rnd((s.z + rnd((s.hz * hop) / Q) - s.az) / draw);
 }
 
 /** The hull against the rock: a hit, a close pass, or neither. */
@@ -1013,10 +1029,10 @@ const secs = (ticks: number): string => {
   const t = Math.floor(ticks / 6);
   return `${Math.floor(t / 10)}.${t % 10} s`;
 };
-/** swerveRev 6 on the arcade scoring standard (arcadeStandard.ts): two parts, 200. */
+/** The race on the arcade scoring standard (arcadeStandard.ts): two parts, 200. swerveRev 6 and 7 score alike; the stamp named is the dealt one. */
 export const SVR_STD_SPEC: StdSpec = {
   field: "swerveRev",
-  rev: SWERVE_REV_RACE,
+  rev: SWERVE_REV_SIGHT,
   parts: [
     {
       key: "core",
