@@ -204,7 +204,8 @@ export const SHARDS: Record<string, string[]> = {
   // event-ticker-room-check (25 Dec 2026: every live game in a room of 16, the event ticker covering nothing and no board smaller) in
   // sixths (~80 s each) and event-ticker-frames-check (its frame times, a game a part, ~60 s each), each with a dev server.
   // first-play-goal-check (2 Jan 2027: the goal before the clock, in Practice and a room, Chromium on the safe-area harness, ~90 s).
-  play21: ["help-scroll-check.tsx", "first-play-goal-check.ts", "moments-intro-check.ts", "event-ticker-room-check.ts@1/6", "event-ticker-room-check.ts@2/6", "event-ticker-room-check.ts@3/6", "event-ticker-room-check.ts@4/6", "event-ticker-room-check.ts@5/6", "event-ticker-room-check.ts@6/6", "event-ticker-frames-check.ts@1/3", "event-ticker-frames-check.ts@2/3", "event-ticker-frames-check.ts@3/3"],
+  // landscape-check (2 Jan 2027): a part a game, as the three together passed 300 s (~100-150 s each).
+  play21: ["help-scroll-check.tsx", "landscape-check.ts@1/3", "landscape-check.ts@2/3", "landscape-check.ts@3/3", "first-play-goal-check.ts", "moments-intro-check.ts", "event-ticker-room-check.ts@1/6", "event-ticker-room-check.ts@2/6", "event-ticker-room-check.ts@3/6", "event-ticker-room-check.ts@4/6", "event-ticker-room-check.ts@5/6", "event-ticker-room-check.ts@6/6", "event-ticker-frames-check.ts@1/3", "event-ticker-frames-check.ts@2/3", "event-ticker-frames-check.ts@3/3"],
   play26: [
     "games-back-check.ts",
     "home-join-double-tap-check.ts",

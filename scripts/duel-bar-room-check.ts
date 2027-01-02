@@ -130,6 +130,16 @@ if (!CHROMIUM) {
 const games = ONLY.length ? ONLY : partOf([...RANKED_ROSTER], argv);
 const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-duel-bar-${games[0]}`, buildId: "duel-bar-room-check" });
 const browser = await chromium.launch({ executablePath: CHROMIUM });
+// The server's first page compiles everything, longer than a short round on a busy machine: one page is opened and closed before any is
+// judged (2 Jan 2027), so no round has run out by the time it shows.
+await openThemeScreen(browser, server.origin, { name: "warm", mode: "room", plain: true, room: two(games[0]!), globals: {}, waitMs: 200 }, { name: "375x667", w: 375, h: 667 }, async (c) => {
+  await c.addInitScript(() => sessionStorage.setItem("duelz-rated-room:v1:SAFE", "00000000-0000-4000-8000-000000000001"));
+})
+  .then(async ({ page, context }) => {
+    await page.waitForSelector(".duel-bar [data-event-slot]", { timeout: 60_000 }).catch(() => undefined);
+    await context.close();
+  })
+  .catch(() => undefined);
 const queue = [...games];
 await Promise.all([0, 1].map(async () => { for (let t; (t = queue.shift()); ) await one(browser, server.origin, t); }));
 await browser.close();
