@@ -562,3 +562,10 @@
     line-height: 17px;
   }
 }
+/* The result before everybody's race has come: this player's own, and the wait. */
+.rcl-fetch {
+  margin-top: 24px;
+  color: var(--jz-text-2);
+  font-size: 15px;
+  text-align: center;
+}

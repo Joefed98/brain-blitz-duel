@@ -181,7 +181,7 @@ function Page() {
     return () => clearInterval(t);
   }, []);
   const watch = async () => (scene.refuse ? { ok: false as const, message: "Live games are off." } : { ok: true as const, ticket: await ticket(0) });
-  const replay = async () => ({ round: scene.view.round, puzzle: scene.puzzle, runnerUp: 0, answered: slots.length, winner: { slot: 1, name: "", score: 200, isCorrect: true, answer: bench.record, extra: null, reactionAvgMs: null, msRemaining: 0 } }) as never;
+  const replay = async () => ({ round: scene.view.round, puzzle: scene.puzzle, runnerUp: 0, answered: slots.length, winner: { slot: 1, name: "", score: 200, isCorrect: true, answer: "", extra: null, reactionAvgMs: null, msRemaining: 0 }, match: bench.record }) as never;
   return <TvScreen view={view} nowMs={Date.now()} cards={scene.cards} watchMatch={watch} loadReplay={replay} />;
 }
 createRoot(document.getElementById("root")!).render(<Page />);

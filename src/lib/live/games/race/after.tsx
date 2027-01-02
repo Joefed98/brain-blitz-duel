@@ -1,6 +1,7 @@
 /** A live race once it is run: its result, and the whole of it again from anybody's seat. All from the stored record (tape.ts). */
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Dots } from "@/components/duel/Dots";
 import { GameMenu } from "@/components/duel/GameMenu";
 import { GameStage } from "@/components/duel/GameParts";
 import { LiveDriveContext } from "@/components/puzzles/liveDrive";
@@ -12,9 +13,7 @@ import { arenaFrame, cancelArenaFrame, setArenaAwake } from "@/lib/battery";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeReducedLevel } from "@/lib/fx/lowEnd";
-import { puzzleLevel } from "@/lib/levels/levels";
-import { crowdFieldOf, ownPuzzle } from "../../crowd/round";
-import { liveRulesOf } from "../../match/rules";
+import { ownPuzzle } from "../../crowd/round";
 import type { LiveReplayProps, LiveResultProps } from "../../match/screens";
 import { Disc } from "../rally/Header";
 import { RaceDrive } from "./drive";
@@ -23,7 +22,7 @@ import { Line } from "./Header";
 import { nth, photoWords, raceGap, raceTime } from "./hud";
 import { RACE_LOOKS } from "./looks";
 import { racersOf, type RacePerson } from "./people";
-import { raceSoloOf } from "./races";
+
 import { RACE_MARKS } from "./solo";
 import { raceTapeOf, type RaceTape } from "./tape";
 import "../rally/rally-live.css";
@@ -50,9 +49,8 @@ export function raceRows(tape: RaceTape, racers: readonly RacePerson[]): RaceRow
     .sort((a, b) => a.place - b.place || a.seat - b.seat);
 }
 
-export function Result({ puzzle, mine, ending, people, scores = {}, mySlot, label, secondsLeft, next, onReplay }: LiveResultProps) {
-  const answer = mine?.answer;
-  const tape = useMemo(() => raceTapeOf(puzzle, answer), [answer]); // eslint-disable-line react-hooks/exhaustive-deps
+export function Result({ puzzle, mine, record, ending, people, scores = {}, mySlot, label, secondsLeft, next, onReplay }: LiveResultProps) {
+  const tape = useMemo(() => raceTapeOf(puzzle, record), [record]); // eslint-disable-line react-hooks/exhaustive-deps
   const racers = useMemo(() => racersOf(people), [people]);
   const rows = tape ? raceRows(tape, racers) : [];
   const me = mySlot - 1;
@@ -70,11 +68,26 @@ export function Result({ puzzle, mine, ending, people, scores = {}, mySlot, labe
     </p>
   );
   const own = rows.find((r) => r.seat === me);
+  // Its own run is known before everybody's is.
+  const { crowd, race } = (mine?.extra ?? {}) as { crowd?: { place: number; seats: number }; race?: { home: number } };
+  if (!tape && record !== null && crowd)
+    return (
+      <div className="rll-page rcl-page" data-race-result="coming">
+        {top}
+        <FitName text={crowd.place === 1 ? "You win!" : `${nth(crowd.place)} of ${crowd.seats}`} className="rll-title" />
+        <p className="rll-why">{race?.home ? `Home in ${raceTime(race.home)} s` : "Not home this time"}</p>
+        <p className="rcl-fetch">
+          Getting the race <Dots />
+        </p>
+        {on}
+      </div>
+    );
   if (!tape || !rows.length) {
     const [title, body] =
       ending === "held" ? ["We’re checking this one", "Nobody scores this round for now. Your totals stay as they were."]
       : ending === "never" ? ["Nobody else made it", "Nobody scores this round. Your totals stay as they were."]
       : ending === "void" ? ["Everybody dropped out", "Nobody scores this round. Your totals stay as they were."]
+      : crowd ? [`${nth(crowd.place)} of ${crowd.seats}`, race?.home ? `Home in ${raceTime(race.home)} s` : "Not home this time"]
       : mine === null && ending === "stored" ? ["You weren’t in this race", "It was too far on when you came. You’re in the next round."]
       : ["No result this time", "Nobody scores this round. Your totals stay as they were."];
     return (
@@ -145,19 +158,19 @@ function Splits({ own, rows }: { own: RaceRow; rows: readonly RaceRow[] }) {
   );
 }
 
-export function Replay({ puzzle, mine, people, mySlot, onClose }: LiveReplayProps) {
+export function Replay({ puzzle, record, people, mySlot, onClose }: LiveReplayProps) {
   const racers = useMemo(() => racersOf(people), [people]);
   const own = useMemo(() => ownPuzzle(puzzle), [puzzle]);
   const made = useMemo(() => {
     let drive: RaceDrive | null = null;
     const moments: Parameters<RaceDrive["write"]>[0][] = [];
-    const tape = raceTapeOf(puzzle, mine.answer, (s) => void (s.tick % 2 === 0 && moments.push(s)));
+    const tape = raceTapeOf(puzzle, record, (s) => void (s.tick % 2 === 0 && moments.push(s)));
     if (!tape) return null;
     const first = tape.settled.lanes[mySlot - 1] ? mySlot - 1 : tape.places.indexOf(1);
     drive = new RaceDrive(tape, tape.track, RACE_LOOKS[own.type]!, first, { exact: true });
     for (const s of moments) drive.write(s);
     return { tape, drive, rows: raceRows(tape, racers) };
-  }, [puzzle, mine.answer]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [puzzle, record]); // eslint-disable-line react-hooks/exhaustive-deps
   const [playing, setPlaying] = useState(true);
   const [half, setHalf] = useState(false);
   const [eye, setEye] = useState(made?.drive.seat ?? 0);

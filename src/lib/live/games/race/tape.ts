@@ -1,6 +1,6 @@
 /**
  * A race out of its stored record, to be looked at again: any moment of it, the way a phone gives the live one (drive.ts
- * `RaceSource`). The record is every player's stored answer, so a replay needs nothing more. Every copy steps the same way, so what
+ * `RaceSource`). The record is the whole room's (crowd/record.server.ts), so a replay needs nothing more. Every copy steps the same way, so what
  * it shows is what was scored.
  */
 import { crowdTick, decodeCrowdRecord, type CrowdSetup } from "../../crowd/game";
@@ -64,8 +64,8 @@ export class RaceTape implements RaceSource {
   }
 }
 
-/** A round's race out of a player's stored answer; null where there is none. */
-export function raceTapeOf(puzzle: PuzzleData, record: string | undefined, seen?: (s: RaceField) => void): RaceTape | null {
+/** A round's race out of its record; null where there is none. */
+export function raceTapeOf(puzzle: PuzzleData, record: string | null | undefined, seen?: (s: RaceField) => void): RaceTape | null {
   const own = ownPuzzle(puzzle);
   const solo = raceSoloOf(own.type);
   const dealt = solo?.deal(own);

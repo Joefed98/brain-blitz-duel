@@ -43,7 +43,7 @@ export function raceRowsOf(puzzle: PuzzleData, record: string): object[] {
   const scores = scoresInOrder(graded.map((g) => g.score), seats.map((seat) => places[seat]!));
   return graded.map((g, i) => {
     const seat = seats[i]!;
-    return { id: `race-${seat}`, duel_id: "duel-theme", player_slot: seat + 1, round_number: 1, answer: record, is_correct: g.isCorrect, ms_remaining: 0, reaction_avg_ms: null, correct_count: null, errors: null, score: scores[i], submitted_at: new Date().toISOString(), extra: { ...g.extra, crowd: { id: stamp.id, rev: stamp.rev, place: places[seat], own: g.score, points: points[seat], seats: seats.length, endTick } } };
+    return { id: `race-${seat}`, duel_id: "duel-theme", player_slot: seat + 1, round_number: 1, answer: g.answer, is_correct: g.isCorrect, ms_remaining: 0, reaction_avg_ms: null, correct_count: null, errors: null, score: scores[i], submitted_at: new Date().toISOString(), extra: { ...g.extra, crowd: { id: stamp.id, rev: stamp.rev, place: places[seat], own: g.score, points: points[seat], seats: seats.length, endTick } } };
   });
 }
 

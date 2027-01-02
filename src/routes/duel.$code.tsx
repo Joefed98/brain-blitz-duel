@@ -985,7 +985,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // audit's finding 6, 26 Dec 2026). An arcade run ends by its own clock.
   const [buzzed, setBuzzed] = useState("");
   /** The live round (stateKey) this phone's line has nothing more to say about. */
-  const [liveOver, setLiveOver] = useState<{ key: string; how: LiveEnding } | null>(null);
+  const [liveOver, setLiveOver] = useState<{ key: string; how: LiveEnding; record?: string | undefined } | null>(null);
   /** Where a live round's own header goes. */
   const [liveHead, setLiveHead] = useState<HTMLElement | null>(null);
 
@@ -2092,16 +2092,21 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       <PhoneShell constrained gameScreen reveal gameType={puzzle.type}>
         <Suspense fallback={null}>
           <LiveAfter
+            key={stateKey}
+            roomId={duel.id}
+            round={round}
             puzzle={puzzle}
             mine={liveMine}
+            record={liveOver?.key === stateKey ? liveOver.record : undefined}
             ending={liveOver?.key === stateKey ? liveOver.how : null}
             people={livePeople}
-            scores={Object.fromEntries(results.filter((r) => r.round_number === round).map((r) => [r.player_slot, r.score ?? 0]))}
+            // Other players' rows stay unreadable until late answers stop: until then the reveal's own word for them, as its chart's.
+            scores={Object.fromEntries([...(currentReveal?.progress ?? []).map((g) => [g.playerSlot, g.score]), ...results.filter((r) => r.round_number === round).map((r) => [r.player_slot, r.score ?? 0])])}
             mySlot={mySlot}
             label={`Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
             secondsLeft={phaseStart === null ? 0 : Math.max(0, Math.ceil((phaseStart + revealPhaseMs(duel, puzzle) - now) / 1000))}
             next={round >= (duel.round_count ?? TOTAL_ROUNDS) ? "Final scores" : "Round results"}
-            onReplay={() => liveMine && onReplay({ puzzle, mine: liveMine, people: livePeople, mySlot })}
+            onReplay={(record) => (liveMine || record) && onReplay({ puzzle, mine: liveMine, record, people: livePeople, mySlot })}
           />
         </Suspense>
       </PhoneShell>
@@ -2557,7 +2562,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       >
         {puzzle && duel && LiveRound && isLiveRound(puzzle) ? (
           <Suspense fallback={null}>
-            <LiveRound key={stateKey} roomId={duel.id} round={round} puzzle={puzzle} mySlot={mySlot} onOver={(how) => setLiveOver({ key: stateKey, how })} people={livePeople} head={liveHead} final={isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS)} onHelp={() => setHelpOpen(true)} />
+            <LiveRound key={stateKey} roomId={duel.id} round={round} puzzle={puzzle} mySlot={mySlot} onOver={(how, record) => setLiveOver({ key: stateKey, how, record })} people={livePeople} head={liveHead} final={isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS)} onHelp={() => setHelpOpen(true)} />
           </Suspense>
         ) : puzzle && Stage && (
           // Keyed by the round alone: mounted once, never re-keyed by room updates.

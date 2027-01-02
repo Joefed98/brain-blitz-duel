@@ -34,12 +34,16 @@ export interface RaceScene {
   from?: "intro" | "puzzle";
   /** Keep the room in the race once it is over. */
   hold?: boolean;
+  /** The app has no record of the race. */
+  noRecord?: boolean;
 }
 interface Bench {
   scene: RaceScene;
   tick: number;
   done: boolean;
   desyncs: number;
+  /** How often the app was asked for the race's record. */
+  asked: number;
 }
 interface Room {
   duel: Record<string, unknown> & { phase: string };
@@ -49,7 +53,7 @@ interface Room {
 const w = window as unknown as { __race: Bench; __settleRace: (record: string) => Promise<object[]>; __harness: { room: Room; call: (m: string, n: string) => unknown }; __DUELZ_AUDIT_INPUT__?: { events: ArcadeInputEvent[] } };
 const bench = w.__race;
 const { scene } = bench;
-Object.assign(bench, { tick: 0, done: false, desyncs: 0 });
+Object.assign(bench, { tick: 0, done: false, desyncs: 0, asked: 0 });
 const SECRET = "live-race-screen-check-secret-0123456789";
 const ROOM = "3f0f4c1e-5a52-4f0e-9f55-0d7f6a1b2c3d";
 const game = crowdGameFor(scene.game, scene.rev)!;
@@ -184,12 +188,18 @@ const go = (phase: string, over: object = {}): void => {
   room.duel = { ...room.duel, phase, phase_started_at: new Date().toISOString(), round_started_at: new Date().toISOString(), ...over };
 };
 let settled = false;
+let theirs: { player_slot: number; score: number }[] = [];
 setInterval(() => {
   const { done } = host;
   if (settled || !done) return;
   settled = true;
   void (async () => {
-    if (done.record) room.results = [...room.results, ...(await w.__settleRace(done.record))];
+    if (done.record) {
+      // The others' rows are not readable before the round has closed: the reveal says their points (reveal.server.ts).
+      const rows = (await w.__settleRace(done.record)) as { player_slot: number; score: number }[];
+      theirs = rows.filter((r) => r.player_slot !== scene.me + 1);
+      room.results = [...room.results, ...rows.filter((r) => r.player_slot === scene.me + 1)];
+    }
     deliver(host.told(done.record ? "stored" : "void"));
     bench.done = true;
     if (!scene.hold) setTimeout(() => go("reveal"), 1_200);
@@ -201,7 +211,14 @@ const was = w.__harness.call;
 w.__harness.call = (module, name) => {
   if (name === "crowdTicketFn") return async () => ({ ok: true, ticket: await ticket(scene.me + 1) });
   if (name === "markIntroReady" || name === "introReadyFn") return async () => (room.players = room.players.map((p) => ({ ...p, intro_ready_round: 1 })));
-  return was(module, name);
+  // A phone that lost the record asks the app for it.
+  if (name === "crowdRecordFn") return async () => (bench.asked++, { record: scene.noRecord ? null : (host.done?.record ?? null) });
+  if (name !== "fetchRevealPuzzle") return was(module, name);
+  const own = was(module, name) as (...a: unknown[]) => Promise<object | null>;
+  return async (...a: unknown[]) => {
+    const said = await own(...a);
+    return said && { ...said, partial: true, progress: theirs.map((r) => ({ playerSlot: r.player_slot, score: r.score })) };
+  };
 };
 go(scene.from ?? "puzzle");
 (window as unknown as { __raceGo: typeof go }).__raceGo = go;

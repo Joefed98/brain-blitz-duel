@@ -28,8 +28,10 @@ export interface LiveScreenProps {
 /** The round's result, in the reveal's place. */
 export interface LiveResultProps {
   puzzle: PuzzleData;
-  /** This player's stored result: `extra.live` and the record. Null when the round has none. */
+  /** This player's stored result: `extra.live`, and the record of a match for two (a room's is `record`). Null when the round has none. */
   mine: { extra: unknown; answer: string } | null;
+  /** A room's match: everybody's, whole. Undefined while it is on its way, null when there is none to be had. */
+  record?: string | null | undefined;
   /** How this phone's own line ended, when it knows. */
   ending: LiveEnding | null;
   people: readonly LivePerson[];
@@ -46,7 +48,8 @@ export interface LiveResultProps {
 /** The match again, over everything until it is closed. */
 export interface LiveReplayProps {
   puzzle: PuzzleData;
-  mine: { extra: unknown; answer: string };
+  mine: { extra: unknown; answer: string } | null;
+  record?: string | null | undefined;
   people: readonly LivePerson[];
   mySlot: number;
   onClose(): void;

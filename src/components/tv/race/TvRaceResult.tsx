@@ -39,7 +39,7 @@ export default function TvRaceResult({ view, player, looks, loadReplay, extra, s
   const own = useMemo(() => ownPuzzle(puzzle), [round]); // eslint-disable-line react-hooks/exhaustive-deps
   const racers = racersIn(view, looks);
   const made = useMemo(() => {
-    const record = got?.winner?.answer;
+    const record = got?.match;
     if (!record) return null;
     try {
       const kept: Parameters<RaceDrive["write"]>[0][] = [];

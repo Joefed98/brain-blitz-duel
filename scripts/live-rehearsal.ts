@@ -16,7 +16,8 @@ import { fieldGameFor } from "../src/lib/live/field/games";
 import type { FieldPhone } from "../src/lib/live/field/phone";
 import { replayFieldRecord } from "../src/lib/live/field/record";
 import { liveScores } from "../src/lib/live/field/round";
-import { sprintLiveGame, type RaceState } from "../src/lib/live/games/sprint/race";
+import { raceGameOf } from "../src/lib/live/games/race/races";
+import { sprintLiveGame } from "../src/lib/live/games/sprint/race";
 import { LIVE_RULES } from "../src/lib/live/match/rules";
 import { signLiveTicket } from "../src/lib/live/match/ticket";
 import { BlockzoneBot, BOT_STEADY } from "./live-blockzone-bot";
@@ -25,6 +26,7 @@ import { CURL_SKILLS, CurlSimBot } from "./live-curlchamp-bots";
 import type { SimBot } from "./live-field-sim";
 import { PuckRushBot } from "./live-puck-rush-bot";
 import { RallyBot } from "./live-rally-bot";
+import { RaceBot, raceFixture } from "./live-race-kit";
 import { RealScreen, type AnyPhone } from "./live-real";
 import { until } from "./live-rooms-harness";
 import { sprintField } from "./live-sprint-bot";
@@ -64,15 +66,15 @@ export const fieldTickets = (key: TwoSeat, place: Place, seed: number, secret: s
 
 /** A race's puzzle, as a room would be dealt it. */
 export const racePuzzle = (seed: number): PuzzleData => dealtCrowd(generateSprintLive(seed) as unknown as PuzzleData, sprintLiveGame as unknown as AnyCrowdGame, LIVE_RULES);
-const raceTerms = (puzzle: PuzzleData): { seed: number; setup: CrowdSetup } => {
-  const { seed, deal } = crowdAppGameFor(sprintLiveGame.id, sprintLiveGame.rev)!.deal(puzzle)!;
+const raceTerms = (puzzle: PuzzleData, { id, rev }: Pick<AnyCrowdGame, "id" | "rev"> = sprintLiveGame): { seed: number; setup: CrowdSetup } => {
+  const { seed, deal } = crowdAppGameFor(id, rev)!.deal(puzzle)!;
   return { seed, setup: { level: "normal", deal, rules: LIVE_RULES } };
 };
 /** One ticket a runner, and the TV's last. */
-export function crowdTickets(n: number, place: Place, puzzle: PuzzleData, secret: string, now = Date.now()): Promise<string[]> {
+export function crowdTickets(n: number, place: Place, puzzle: PuzzleData, secret: string, now = Date.now(), game: Pick<AnyCrowdGame, "id" | "rev"> = sprintLiveGame): Promise<string[]> {
   const slots = Array.from({ length: n }, (_, i) => i + 1);
-  const { seed, setup } = raceTerms(puzzle);
-  return Promise.all([...slots, 0].map((slot) => signCrowdTicket({ kind: "crowd", ...place, game: sprintLiveGame.id, rev: sprintLiveGame.rev, seed, ...setup, t0: now, role: slot ? "player" : "tv", slot, slots, dark: false, exp: now + TICKET_MS }, secret)));
+  const { seed, setup } = raceTerms(puzzle, game);
+  return Promise.all([...slots, 0].map((slot) => signCrowdTicket({ kind: "crowd", ...place, game: game.id, rev: game.rev, seed, ...setup, t0: now, role: slot ? "player" : "tv", slot, slots, dark: false, exp: now + TICKET_MS }, secret)));
 }
 
 export interface Rehearsed {
@@ -151,12 +153,30 @@ export function rehearseField(base: string, key: TwoSeat, place: Place, seed: nu
 
 /** `n` runners and a TV through a race; each run is graded as today's Hundred Metres grades one, and the scores go out in finishing order. */
 export function rehearseRace(base: string, n: number, place: Place, puzzle: PuzzleData, tickets: readonly string[], botSeed = newSeed() % 1000): Promise<Rehearsed> {
-  const { seed, setup } = raceTerms(puzzle);
-  const app = crowdAppGameFor(sprintLiveGame.id, sprintLiveGame.rev)!;
   const bots = sprintField(n, botSeed);
+  return rehearseCrowd(base, "Hundred Metres", sprintLiveGame as unknown as AnyCrowdGame, bots, 200, place, puzzle, tickets);
+}
+
+/** A live race's own course (the recorded one: fixtures/live-races), as a room would be dealt it. */
+export const livePuzzle = (type: string): PuzzleData => dealtCrowd(raceFixture(type).puzzle, raceGame(type), LIVE_RULES);
+const raceGame = (type: string): AnyCrowdGame => raceGameOf(raceFixture(type).solo) as unknown as AnyCrowdGame;
+export const liveRaceTickets = (type: string, n: number, place: Place, secret: string): Promise<string[]> => crowdTickets(n, place, livePuzzle(type), secret, Date.now(), raceGame(type));
+/** `n` racers and a TV through a live race (docs/live/races.md), each playing one of that course's recorded runs by hand. */
+export function rehearseLiveRace(base: string, type: string, n: number, place: Place, tickets: readonly string[], first = newSeed() % 16): Promise<Rehearsed> {
+  const { solo, runs } = raceFixture(type);
+  const bots = Array.from({ length: n }, (_, i) => new RaceBot(solo, runs[(first + i * 5) % runs.length]!));
+  return rehearseCrowd(base, LIVE_RACE_NAMES[type] ?? type, raceGame(type), bots, solo.go + 400, place, livePuzzle(type), tickets);
+}
+/** What the live races are called here, by game. */
+export const LIVE_RACE_NAMES: Record<string, string> = { hover: "Hover", downhill: "Downhill", vertigo: "Vertigo", swerve: "Swerve", slipstream: "Slipstream", racing: "Apex", ricochet: "Moon Climb", orbit: "Orbit" };
+
+function rehearseCrowd(base: string, name: string, game: AnyCrowdGame, bots: readonly { phone: object; frame(now: number): void }[], dropAt: number, place: Place, puzzle: PuzzleData, tickets: readonly string[]): Promise<Rehearsed> {
+  const n = bots.length;
+  const { seed, setup } = raceTerms(puzzle, game);
+  const app = crowdAppGameFor(game.id, game.rev)!;
   const url = socketUrl(base, "crowd", place);
-  const screens = tickets.map((ticket, i) => new RealScreen(url, ticket, (bots[i]?.phone ?? new CrowdPhone<RaceState>(sprintLiveGame)) as unknown as AnyPhone, bots[i] && ((now) => bots[i]!.frame(now))));
-  return play(`Hundred Metres, ${n} players and a TV`, screens, (sprintLiveGame.runTicks * 1000) / 60 + 60_000, 200, (record) => {
+  const screens = tickets.map((ticket, i) => new RealScreen(url, ticket, (bots[i]?.phone ?? new CrowdPhone(game)) as unknown as AnyPhone, bots[i] && ((now) => bots[i]!.frame(now))));
+  return play(`${name}, ${n} players and a TV`, screens, (game.runTicks * 1000) / 60 + 60_000, dropAt, (record) => {
     const replay = replayCrowdRecord(app.game, seed, setup, record);
     const wrong: string[] = [];
     if (replay.result.seats.length !== n) wrong.push(`${replay.result.seats.length} of ${n} ran`);
