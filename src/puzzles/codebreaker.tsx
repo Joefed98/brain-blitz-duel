@@ -443,7 +443,6 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
   }, [deal, myAnswer]);
   if (!deal) return null;
   const code = deal.code ?? null;
-  const blank = new Array<null>(deal.pegs).fill(null);
   const row = (kind: "free" | "try", label: string, r: { pegs: readonly number[]; beads: number; rings: number }): CodeRow => ({
     kind,
     label,
@@ -455,10 +454,7 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
   const rows: CodeRow[] = [
     ...(code ? [{ kind: "code" as const, label: "Code", pegs: code, marks: null }] : []),
     ...codebreakerFreeRows(deal).map((r) => row("free", "Free", r)),
-    ...Array.from({ length: deal.tries }, (_, t): CodeRow => {
-      const r = replay?.rows[t];
-      return r ? row("try", String(t + 1), r) : { kind: "blank", label: String(t + 1), pegs: blank, marks: null };
-    }),
+    ...(replay?.rows ?? []).map((r, t) => row("try", String(t + 1), r)),
   ];
   // On a short phone the shelves close up (never under 31 px) before the reveal's fit shrinks the board, so the shelf
   // names stay 10 px or more; with room to spare they stand as tall as in play. 210 px: the figures, title and line.
@@ -481,7 +477,7 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
         <div ref={el} className="cb-reveal-board" data-cb-reveal="">
           {g ? <CodeBoard g={g} rows={rows} /> : null}
         </div>
-        <RevealCaption>{`${deal.pegs} pegs · ${deal.colours} colours${deal.repeats ? "" : " · no repeats"} · same code for everyone`}</RevealCaption>
+        <RevealCaption>{`${deal.pegs} pegs · ${deal.colours} colours${deal.repeats ? "" : " · no repeats"}`}</RevealCaption>
       </RevealPanel>
     </>
   );

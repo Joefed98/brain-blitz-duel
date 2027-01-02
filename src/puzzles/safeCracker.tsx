@@ -592,7 +592,8 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 function Reveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
   if (puzzle.type !== "safe") return null;
   const shape = safeShapeOf(puzzle);
-  const combination = puzzle.combination ?? new Array(shape.dials).fill(0);
+  const combination = puzzle.combination;
+  if (!combination?.length) return <p>Combination unavailable</p>;
   const run = isSafeSlips(puzzle) ? replaySlips(puzzle, myAnswer ?? "") : null;
   const lines = puzzle.clues.length + (puzzle.slips?.length ?? 0);
   const tries = run?.tries ?? decodeSafeTries(myAnswer ?? "", shape);
@@ -651,9 +652,9 @@ function Reveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
       </div>
       <RevealFacts
         items={[
-          run ? { label: `Clues opened (${puzzle.keys} free)`, value: run.opened.length } : { label: `Tries of ${shape.tries}`, value: tries.length },
+          run ? { label: "Clues opened", value: `${run.opened.length} (${puzzle.keys} free)` } : { label: `Tries of ${shape.tries}`, value: tries.length },
           run ? run.tries.length > 1 && { label: "Wrong tries", value: run.tries.length - (run.solved ? 1 : 0), tone: "bad" as const } : null,
-          { label: `Best dials of ${shape.dials}`, value: myCorrect ? shape.dials : best, tone: myCorrect ? "good" : undefined },
+          { label: `Best dials of ${shape.dials}`, value: myCorrect ? shape.dials : tries.length ? best : "No try", tone: myCorrect ? "good" : undefined },
           myCorrect && { label: "Clean crack", value: clean ? "Yes" : "No", tone: clean ? "gold" : undefined },
         ]}
       />

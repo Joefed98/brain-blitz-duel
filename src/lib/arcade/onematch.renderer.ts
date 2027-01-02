@@ -983,7 +983,7 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
   const { w, h } = board;
   const rest = restPoint(v, h);
   if (end.outcome === "loss") {
-    const dark = 0.42 * easeStep(e, 0.1, 0.9);
+    const dark = (last && last.of - last.blown === 1 ? 0.24 : 0.42) * easeStep(e, 0.1, 0.9);
     drawSquares(ctx, v, board, last?.turns ?? 0, { chain, now: Infinity, t: e, aim: -1, swing: 0, rise: 1, crackle: 0.85 - 0.4 * easeStep(e, 0.6, 2) });
     ctx.fillStyle = `rgba(8,3,1,${dark})`;
     ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
@@ -1004,7 +1004,7 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
       const q = omProject(v, at.x, at.y);
       ctx.save();
       ctx.globalAlpha = on;
-      softGlow(ctx, q.x, q.y, q.s * 0.7, "255,192,74", 0.4 + 0.5 * (1 - easeStep(e, 0.15 + (1.1 * when) / beats, 0.8)));
+      softGlow(ctx, q.x, q.y, q.s * (i === last?.start ? 1 : 0.7), "255,192,74", 0.4 + 0.5 * (1 - easeStep(e, 0.15 + (1.1 * when) / beats, 0.8)));
       ctx.strokeStyle = "#ffe3a1";
       ctx.lineWidth = q.s * 0.05;
       ctx.beginPath();
@@ -1042,6 +1042,16 @@ export function drawOneMatchReveal(ctx: CanvasRenderingContext2D, board: OneMatc
     ctx.drawImage(plate, v.cx - pw / 2, v.cy - ph / 2, pw, ph);
   } else paintBoard(ctx, v, board.w, board.h);
   drawSquares(ctx, v, board, o.turns, { chain: o.mine ? chainOf(board, o.start, o.turns) : null, now: Infinity, t: 0, aim: -1, swing: 0, rise: 1, crackle: 0.9 });
+  if (o.mine && o.start >= 0) {
+    const start = omSquare(board.w, board.h, o.start);
+    const mark = omProject(v, start.x, start.y);
+    ctx.save();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(mark.x, mark.y, Math.max(2, mark.s * 0.16), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
   if (o.ring >= 0) {
     const at = omSquare(board.w, board.h, o.ring);
     const p = omProject(v, at.x, at.y);

@@ -299,7 +299,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         ))}
       </div>
       <p className="w-full whitespace-normal break-words text-center text-sm font-semibold text-foreground">
-        {clean === rows.length ? "Every board cleared" : "The gold ring is the bomb that clears the board"}
+        {clean === rows.length ? "Every board cleared" : "Your start is white · A winning start is ringed in gold"}
       </p>
     </div>
   );
