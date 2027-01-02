@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { wavCheckpoint, wavefrontGameFor, WAV_CHECKPOINT_INTERVAL, wavShapeBox, type WavState } from "../src/lib/arcade/wavefront";
 import {
-  ATK_BARRICADE, ATK_DIVE, ATK_PINCER, ATK_VOLLEY, fleetBody, fleetGift, fleetLevelAt, fleetPartOpen, fleetScore, fleetWave, FLEET_RUN_TICKS, FLEET_SHIP_Y, FLEET20_STD,
+  fleetWaveOf, ATK_BARRICADE, ATK_DIVE, ATK_PINCER, ATK_VOLLEY, fleetBody, fleetGift, fleetLevelAt, fleetPartOpen, fleetScore, fleetWave, FLEET_RUN_TICKS, FLEET_SHIP_Y, FLEET20_STD,
   GIFT_SHIELD, GIFT_SPREAD, LEAD_ARMOUR, LEAD_DIVE, LEAD_FAST, LEAD_SHIELD, PART_CORE, PART_GENERATOR, PART_WEAPON, WAV_REV_BUILD,
 } from "../src/lib/arcade/wavefrontFleet";
 import { FLEET_BODY_20 as B, FLEET_LEVELS, FLEET20_LEVELS, FLEET_TUNING as T } from "../src/lib/arcade/wavefrontFleetTuning";
@@ -63,7 +63,7 @@ if (!process.argv.includes("--rules")) for (const level of LEVELS) {
     assert(g.score === 200 && g.isCorrect && g.extra?.["flagged"] === false, `${level} ${seed}: ${g.score}`);
     assert(g.extra["wavesCleared"] === 5 && g.extra["bossKilled"] === 1 && g.extra["gunship"] === g.extra["gunshipOf"] && g.extra["mothership"] === g.extra["mothershipOf"]);
     const reveal = g.extra["reveal"] as { lines: string[]; tiles: { label: string; value: string }[]; outcome: string };
-    assert(reveal.lines[0] === "5 of 5 waves cleared → 130" && reveal.lines.at(-1) === "Total → 200" && reveal.tiles[1]!.value === "100%" && reveal.outcome === "finish", `${level} ${seed}: results ${JSON.stringify(reveal)}`);
+    assert(reveal.lines[0] === "5 of 5 waves cleared → 75" && reveal.lines.at(-1) === "Total → 200" && reveal.tiles[1]!.value === "100%" && reveal.outcome === "finish", `${level} ${seed}: results ${JSON.stringify(reveal)}`);
     let x = 195, hold = 0, lift = -99;
     for (const e of decodeWavefrontRun(raw).events) {
       assert(Math.abs(e.a - x) <= SLIDE + 1, `${level} ${seed}: the finger moves ${Math.abs(e.a - x)} px in a tick`);
@@ -133,7 +133,7 @@ for (const level of LEVELS) {
   const at = (s: WavState, i: number, extra: object = {}) => ({ x: (wavShapeBox(s, i).x + 14) * FP, y: (wavShapeBox(s, i).y + 40) * FP, ...extra });
 
   // Leaders: the shield stops a plain bolt, not a heavy or a turned one; the plates take a hit; both end with the leader.
-  const start = (kind: number) => reach((s) => !s.enter && s.fleet!.groups.some((g) => g.kind === kind && g.members.every((m) => s.shapes[m]) && s.shapes[g.slot]!) && s.divers!.length === 0);
+  const start = (kind: number) => reach((s) => !s.enter && s.fleet!.groups.some((g) => g.kind === kind && g.members.every((m) => s.shapes[m] && (kind !== LEAD_ARMOUR || s.fleet!.plate[m])) && s.shapes[g.slot]!) && s.divers!.length === 0);
   const shielded = calm(start(LEAD_SHIELD));
   const g0 = shielded.fleet!.groups.find((g) => g.kind === LEAD_SHIELD)!;
   const m0 = g0.members.reduce((a, b) => (shielded.fleet!.slots[b]![1] > shielded.fleet!.slots[a]![1] ? b : a));
@@ -207,7 +207,7 @@ for (const level of LEVELS) {
   const shut = { ...gun, tick: gun.fleet!.from + T.corePeriod + T.coreOpen + 2 }, open = { ...gun, tick: gun.fleet!.from + T.corePeriod + 2 };
   assert(!fleetPartOpen(shut, 2) && hitPart(shut, 2, 99).fleet!.parts[2]!.hp === gun.fleet!.parts[2]!.hp, "a closed core takes nothing");
   const down = hitPart(open, 2, 99);
-  assert(down.midKilled === 1 && down.fleet!.stage === 4 && fleetScore(down).features["gunship"] === 20);
+  assert(down.midKilled === 1 && down.fleet!.stage === 4 && fleetScore(down).features["gunship"] === 5);
   // The mothership: escorts and generators, then weapons, then the core.
   let mother = calm(reach((s) => s.fleet!.stage === 6 && !s.enter && s.fleet!.parts.every((p) => p.hp > 0)));
   const idx = (k: number) => mother.fleet!.parts.map((p, i) => (p.k === k ? i : -1)).filter((i) => i >= 0);
@@ -217,8 +217,13 @@ for (const level of LEVELS) {
   assert(idx(PART_WEAPON).every((i) => fleetPartOpen(mother, i)) && !fleetPartOpen(mother, idx(PART_CORE)[0]!));
   for (const i of idx(PART_WEAPON)) mother = calm(hitPart(mother, i, 99));
   const won = hitPart(mother, idx(PART_CORE)[0]!, 99);
-  assert(won.ended === 1 && won.bossKilled === 1 && fleetScore(won).features["mothership"] === 30, "the core's fall ends the run");
-  assert([lv.lives, lv.lives - 1, 0].every((lives) => fleetScore({ ...won, lives }).features["lives"] === Math.trunc((10 * lives) / lv.lives)) && fleetScore(mother).features["lives"] === 0, "each life left pays its share of 10, and only once the mothership falls");
+  assert(won.ended === 1 && won.bossKilled === 1 && fleetScore(won).features["mothership"] === 20, "the core's fall ends the run");
+  // Leaders first: a leader pays by the ships it leaves standing, when it falls. Clean fights: cleared without losing a life in it.
+  const paid = (led: number[], lost = [0, 0, 0, 0, 0, 0, 0]) => fleetScore({ ...won, fleet: { ...won.fleet!, led, lost } }).features;
+  assert(paid([7, 6, 6, 6, 5, 4])["leaders"] === 45 && paid([1, 0, -1, 1, 1, 0])["leaders"] === 0 && paid([5, 4, 3, 2, 3, 2])["leaders"] === 4 + 3 + 2 + 2 + 6 + 3, "a leader pays by its ships still standing");
+  assert(felled.fleet!.led![fleetWaveOf(felled.fleet!.stage) + plated.fleet!.groups.indexOf(g1)] === g1.members.filter((m) => felled.shapes[m]).length && fleetScore(felled).features["leaders"]! >= fleetScore(plated).features["leaders"]!, "counted the moment it falls");
+  assert(paid([7, 7, 7, 7, 5, 5])["clean"] === 50 && paid([7, 7, 7, 7, 5, 5], [1, 1, 0, 0, 1, 0, 0])["clean"] === 35 && paid([7, 7, 7, 7, 5, 5], [0, 0, 1, 1, 1, 1, 1])["clean"] === 0, "a life lost costs that fight's points and no other's");
+  assert(fleetScore({ ...won, bossKilled: 0 }).features["clean"] === 40, "a fight not cleared pays nothing for being clean");
   assert.equal(stepN(mother, 1).ended, 0);
   // A destroyed part never attacks.
   const armed = calm(mother, {}, { attackAt: 0, parts: mother.fleet!.parts.map((p, i) => (p.k === PART_WEAPON && i % 2 ? { ...p, hp: 1 } : p)) });

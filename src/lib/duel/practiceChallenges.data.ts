@@ -556,10 +556,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("snake", "Star eater", "Eat 30 stars.", "C", "target", false, all(meteorRush(f("pellets", "gte", 30), meteorLoops(f("pellets", "gte", 35), f("meteorParts.core", "gte", 120))))),
   ch("snake", "Comet tail", "Score 165 or more.", "C", "bigscore", false, score(165)), // Changed with Joe's approval, 26 Nov 2026 (question 4: 150 got easier on snakeRev 16)
   ch("snake", "Golden comet", "Eat six gold stars.", "C", "fullset", false, all(meteorRush(f("goldStars", "gte", 6), meteorLoops(f("goldStars", "gte", 8), f("goldStars", "gte", "@goldStarsDealt"))), meteorRush(f("goldStars", "gte", 6), meteorLoops(f("goldStars", "gte", 8), f("goldStarsDealt", "gte", 7))))),
-  // Wavefront (wavefront, wavRev 19): waves 150 + gunship 20 + mothership 20 + completion speed 10.
+  // Wavefront (wavefront, wavRev 20): waves 75, leaders first 45, clean fights 50, gunship 5, mothership 20, completion speed 5. Older rounds started with three lives.
   ch("wavefront", "Boss fight", "Destroy the mothership.", "C", "finish", false, all(f("bossKilled", "gte", 1))),
   ch("wavefront", "Saucer spotter", "Shoot down three saucers.", "C", "fullset", false, all(f("saucers", "gte", 3))),
-  ch("wavefront", "Not a scratch", "Destroy the mothership without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), f("lives", "gte", 3))),
+  ch("wavefront", "Not a scratch", "Destroy the mothership without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), { c: "since", path: "wavRev", from: 20, then: f("livesLost", "lte", 0), before: f("lives", "gte", 3) })),
 
   // Circuit Duel (24 Dec 2026): fresh wire 150, best streak 30, sparks retained 20.
   ch("circuit", "Fully wired", "Light 120 fresh tiles.", "C", "target", false, all(f("fresh", "gte", 120))),
