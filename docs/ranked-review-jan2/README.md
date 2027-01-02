@@ -2,7 +2,7 @@
 
 An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), as `claude/batch-dec30` deals them on 2 January. No game was changed.
 
-**The short answer.** The roster looks far better than it plays. Hardly anything here is ugly, and a dozen games are beautiful. But no game is ready as it stands, and seven can be scored well without playing them properly. About half the puzzles have no idea of their own, and the best ideas in the arcade games are mostly never explained to the player. The nearest to great are in the table's last rows, and most of them need tuning, not rebuilding.
+**The short answer.** The roster looks far better than it plays. Hardly anything here is ugly, and a dozen games are beautiful. But no game is ready as it stands, and nine can be scored well without playing them properly. About half the puzzles have no idea of their own, and the best ideas in the arcade games are mostly never explained to the player. The nearest to great are in the table's last rows, and most of them need tuning, not rebuilding.
 
 **Nothing here was tested on a phone.** Games were played in a real browser (Chromium at 390 by 844) with scripted touches, and scored by the server's own code with computer players. The pictures, touches and scores are measured. "Fun", "exciting" and "premium" are judgement. Frame rates from this machine say nothing about a phone. The computer players' thinking speeds are estimates, so trust comparisons more than totals.
 
@@ -21,6 +21,8 @@ An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), 
 - **Gemstone:** always play the move the game's own hint would show: 135 on every level. That ties the master on Normal (135) and beats a good player (131).
 - **Summit:** tap anything that glows: 155. A good player gets 167, and on Hard and Expert the rule wins.
 - **Orbit:** tap whenever the rocket points at the next planet: 178 with a good player's hands. The good player, who weighs up charge and route, gets 177.
+- **Curl Champ:** never aim, just push to the mark and sweep: 145. A good player gets 155, and on Hard the rule wins by 37.
+- **Moon Climb:** drum on the screen four times a second with your eyes shut: 168. A beginner gets 158, a good player 189.
 
 **2. The best ideas are secrets.** Breaker's "stand still to charge" is worth about 66 points and the game only names it after you have done it by luck. Meteor's skim, Wavefront's heavy blast, Slipstream's banking and dive and the roll under the slab in Vertigo are not explained either, and Hover's skip and roll get five words. Each needs one lesson in the first ten seconds of a round: slow the first chance down, show it, let the player do it. This is the cheapest big gain on the whole roster.
 
@@ -43,7 +45,7 @@ An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), 
 
 **9. Two of the repo's own test players are out of date.** The scripted players for Pipeline and Safe Cracker in `scripts/puzzle-fairness` don't know the current rules and score 0 on every deal, so the fairness figures for those games have meant nothing since the rules changed.
 
-**If you do only five things:** repair the seven games in point 1; teach the hidden moves in point 2; give every puzzle a two-second finish; build the cheap look change for Shikaku and the clockwork maze as prototypes; and play Puck Rush yourself, because its page stands or falls on how steady a real thumb is.
+**If you do only five things:** repair the nine games in point 1; teach the hidden moves in point 2; give every puzzle a two-second finish; build the cheap look change for Shikaku and the clockwork maze as prototypes; and play Puck Rush yourself, because its page stands or falls on how steady a real thumb is.
 
 ## Every game, worst first
 
@@ -1205,7 +1207,7 @@ Middle score of 6 deals, with the middle half in brackets.
 
 **8. Premium?** Yes. Big, cracked, glowing stone, a fine orange ship, engine glare, wing trails, and a camera that never jerks.
 
-**9. Faults.** The ringed planets are drawn on top of the rocks in front of them: in the picture, planet rings lie across the near boulder on the right, and two seconds in a whole planet shows inside a rock. The cause is at src/lib/three/games/swerverace3d.ts:446: the planet is see-through and drawn without a depth test, so it comes after the solid rocks. The score badge covers the ship at the end. Rock shading shows wavy bands close up.
+**9. Faults.** The ringed planets are drawn on top of the rocks in front of them: in the picture, planet rings lie across the near boulder on the right, and two seconds in a whole planet shows inside a rock. It happens on every level. On Expert, 12 seconds in, a boulder came between the camera and the ship and hid the ship completely, with a small planet showing through the boulder. The cause is at src/lib/three/games/swerverace3d.ts:446: the planet is see-through and drawn without a depth test, so it comes after the solid rocks. The score badge covers the ship at the end. Rock shading shows wavy bands close up.
 
 **10. Exciting?** The speed is there, and a flip through a gap would be a fine moment. But a hit stops you dead for half a second or more, eight times a run for a good player, and that breaks the thrill just as it builds. The last ten seconds are the same as the rest.
 
@@ -1213,7 +1215,7 @@ Middle score of 6 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) Cut the rocks near the racing line by about a third, and never let one cover the next gate. 2) Make gates solid glowing rings, the next one bright and the one after it dim, joined by a faint ribbon. 3) Darken and blur rock that is far off, so near rock stands out. 4) Draw the ship a third lower and a fifth smaller. 5) Make a hit spin you and take half the speed, and stop you only on a square one. 6) Draw a ghost of the nose line while drifting, to show where the burn will throw you: the trick then teaches itself. 7) Choose Hard and Expert courses for later finishes. 8) Fix the planets.
 
-**How this was measured.** Six dealt courses on each level for the table, which is few (its computer players are very slow), then 54 more single runs (good 32, beginner 14, master 8) to check who gets home. The rebuild's report was read and checked. Master home every time and beginner never home both hold. Its good player got home on 11 of 20 dealt Normal courses here, where the report says 15 of 20. A whole round of the good player watched in Chrome at 390x844 with the clock slowed five times, because the test machine has no graphics chip. Not known: frame rate, flicks and feel on a phone.
+**How this was measured.** Six dealt courses on each level for the table, which is few (its computer players are very slow), then 54 more single runs (good 32, beginner 14, master 8) to check who gets home. The rebuild's report was read and checked. Master home every time and beginner never home both hold. Its good player got home on 11 of 20 dealt Normal courses here, where the report says 15 of 20. Played in Chrome at 390x844 on every level by the good player: a whole round on Normal, and the first 20 seconds of Easy, Hard and Expert. No beginner was watched. The clock was slowed four or five times, because the test machine has no graphics chip. Not known: frame rate, flicks and feel on a phone.
 
 ### Grappler
 
@@ -2419,7 +2421,7 @@ Middle score of 8 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** 1) Three slabs a course on Normal: the first early and wide, with a painted arrow curling over its edge and no wall after it, so that everyone goes under once in the first 20 seconds. 2) Pay for speed: Course 120, Speed 80. The dull rule then scores about 110. 3) Let the levels separate: choose Hard and Expert courses for a later finish, so the good player just misses on Expert. 4) Hop on the touch landing when a gap is within a second; give the tap 20 px and 0.35 s. 5) In the air, hook only on a swipe of 40 px or more.
 
-**How this was measured.** Eight dealt courses a level (the computer players are slow), the rebuild's own three players replayed through the server's grade, plus three one-line rules. The rebuild's report was read and its claims checked: the master home every time, the good player nearly always, the beginner hardly ever, all hold up on dealt courses. So does its flat table, which the report does not point out. A whole round of the good player, and parts of others, watched in Chrome at 390x844 with the clock slowed five times, because the test machine has no graphics chip. Not known: frame rate, tilt steering and feel on a phone.
+**How this was measured.** Eight dealt courses a level (the computer players are slow), the rebuild's own three players replayed through the server's grade, plus three one-line rules. The rebuild's report was read and its claims checked: the master home every time, the good player nearly always, the beginner hardly ever, all hold up on dealt courses. So does its flat table, which the report does not point out. Played in Chrome at 390x844 on every level by the good player: a whole round on Normal, the first 20 seconds of Easy, 15 of Hard and 28 of Expert; also 30 seconds of a beginner on Normal. The clock was slowed four or five times, because the test machine has no graphics chip. Not known: frame rate, tilt steering and feel on a phone.
 
 ### One Match
 

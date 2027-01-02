@@ -2,7 +2,7 @@
 
 An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), as `claude/batch-dec30` deals them on 2 January. No game was changed.
 
-**The short answer.** The roster looks far better than it plays. Hardly anything here is ugly, and a dozen games are beautiful. But no game is ready as it stands, and seven can be scored well without playing them properly. About half the puzzles have no idea of their own, and the best ideas in the arcade games are mostly never explained to the player. The nearest to great are in the table's last rows, and most of them need tuning, not rebuilding.
+**The short answer.** The roster looks far better than it plays. Hardly anything here is ugly, and a dozen games are beautiful. But no game is ready as it stands, and nine can be scored well without playing them properly. About half the puzzles have no idea of their own, and the best ideas in the arcade games are mostly never explained to the player. The nearest to great are in the table's last rows, and most of them need tuning, not rebuilding.
 
 **Nothing here was tested on a phone.** Games were played in a real browser (Chromium at 390 by 844) with scripted touches, and scored by the server's own code with computer players. The pictures, touches and scores are measured. "Fun", "exciting" and "premium" are judgement. Frame rates from this machine say nothing about a phone. The computer players' thinking speeds are estimates, so trust comparisons more than totals.
 
@@ -21,6 +21,8 @@ An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), 
 - **Gemstone:** always play the move the game's own hint would show: 135 on every level. That ties the master on Normal (135) and beats a good player (131).
 - **Summit:** tap anything that glows: 155. A good player gets 167, and on Hard and Expert the rule wins.
 - **Orbit:** tap whenever the rocket points at the next planet: 178 with a good player's hands. The good player, who weighs up charge and route, gets 177.
+- **Curl Champ:** never aim, just push to the mark and sweep: 145. A good player gets 155, and on Hard the rule wins by 37.
+- **Moon Climb:** drum on the screen four times a second with your eyes shut: 168. A beginner gets 158, a good player 189.
 
 **2. The best ideas are secrets.** Breaker's "stand still to charge" is worth about 66 points and the game only names it after you have done it by luck. Meteor's skim, Wavefront's heavy blast, Slipstream's banking and dive and the roll under the slab in Vertigo are not explained either, and Hover's skip and roll get five words. Each needs one lesson in the first ten seconds of a round: slow the first chance down, show it, let the player do it. This is the cheapest big gain on the whole roster.
 
@@ -43,4 +45,4 @@ An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), 
 
 **9. Two of the repo's own test players are out of date.** The scripted players for Pipeline and Safe Cracker in `scripts/puzzle-fairness` don't know the current rules and score 0 on every deal, so the fairness figures for those games have meant nothing since the rules changed.
 
-**If you do only five things:** repair the seven games in point 1; teach the hidden moves in point 2; give every puzzle a two-second finish; build the cheap look change for Shikaku and the clockwork maze as prototypes; and play Puck Rush yourself, because its page stands or falls on how steady a real thumb is.
+**If you do only five things:** repair the nine games in point 1; teach the hidden moves in point 2; give every puzzle a two-second finish; build the cheap look change for Shikaku and the clockwork maze as prototypes; and play Puck Rush yourself, because its page stands or falls on how steady a real thumb is.
