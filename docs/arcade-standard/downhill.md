@@ -38,6 +38,9 @@ replay and score as before (`downhill-steps-legacy-check`, `downhill-race-legacy
 | Expert | good | 172 | 19/20 | 9.4 s | **141** | 1/20 | 2.4 s |
 | Expert | master | 185.5 | 20/20 | 16.6 s | **177.5** | 20/20 | 4.8 s |
 
+The ranked review's one-rule skiers on 16 dealt mountains, Easy to Expert (on downhillRev 5 in brackets): push, then point at the next gate 121, 105, 102, 90
+(113, 110, 107, 112); push in rhythm and never steer 97, 87, 85, 83 (89, 86, 85, 90); tucked all the way 82, 83, 78, 68 (81, 79, 74, 87); never touch it 0.
+
 Checks: `downhill-race-check` (every dealt mountain at 200 through the server, the rules below and the steps above; `--rev=5` for the stamp before),
 `downhill-steps-legacy-check` (64 downhillRev 5 rounds, tick for tick), `arcade-difficulty-check downhill`.
 
