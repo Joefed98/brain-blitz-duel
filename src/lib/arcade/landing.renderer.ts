@@ -160,20 +160,35 @@ function trace(ctx: CanvasRenderingContext2D, segs: readonly Seg[]): void {
 }
 
 /** A soft round glow, as a radial gradient. */
+// Runway lamps have a small fixed palette. Position and intensity vary,
+// but the falloff is shared across the whole field.
+const lampPaint = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasGradient>>();
 function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, hex: string, a: number): void {
   if (a <= 0.01 || r <= 0) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgba(hex, a));
-  g.addColorStop(0.45, rgba(hex, a * 0.45));
-  g.addColorStop(1, rgba(hex, 0));
+  let lights = lampPaint.get(ctx);
+  if (!lights) lampPaint.set(ctx, (lights = new Map()));
+  let g = lights.get(hex);
+  if (!g) {
+    g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, rgba(hex, 1));
+    g.addColorStop(0.45, rgba(hex, 0.45));
+    g.addColorStop(1, rgba(hex, 0));
+    if (lights.size < 32) lights.set(hex, g);
+  }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(r, r);
+  ctx.globalAlpha *= Math.min(1, a);
   ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
 }
 
 /** Lights, [x, y, r, colour, strength]: a wet streak below, a bloom, a hard core, a white centre. */
 type Light = readonly [number, number, number, string, number];
 function lights(ctx: CanvasRenderingContext2D, list: readonly Light[], wet = 0.55): void {
-  if (wet > 0)
+  const low = arcadeReducedEffects();
+  if (wet > 0 && !low)
     for (const [x, y, r, c, st] of list) {
       if (st <= 0.02) continue;
       const g = ctx.createLinearGradient(x, y, x, y + r * 8);
@@ -184,7 +199,7 @@ function lights(ctx: CanvasRenderingContext2D, list: readonly Light[], wet = 0.5
       ctx.ellipse(x, y + r * 4.2, r * 0.9, r * 3.6, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-  for (const [x, y, r, c, st] of list) if (st > 0.02) glow(ctx, x, y, r * 3.1, c, 0.68 * st);
+  if (!low) for (const [x, y, r, c, st] of list) if (st > 0.02) glow(ctx, x, y, r * 3.1, c, 0.68 * st);
   for (const [x, y, r, c, st] of list) {
     if (st <= 0.02) continue;
     ctx.fillStyle = rgba(c, Math.min(1, 0.5 + st));
