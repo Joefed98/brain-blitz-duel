@@ -1,0 +1,7 @@
+/** Each party game's picture on the TV. A new game adds its line here. */
+import type { PartyType } from "@/lib/party/catalogue";
+import type { PartyScene } from "../stage";
+
+export const PARTY_SCENES: Readonly<Record<PartyType, () => Promise<{ scene: PartyScene }>>> = {
+  offbalance: () => import("./offBalance") as unknown as Promise<{ scene: PartyScene }>,
+};

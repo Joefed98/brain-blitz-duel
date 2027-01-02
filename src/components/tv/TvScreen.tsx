@@ -152,7 +152,13 @@ export function TvScreen({
           const versus = l.view.versus ? { view: l.view, player, looks, extra: onSoundOn && !soundOn ? sound : null } : null;
           return (
             <Layer key={l.key} leaving={l.leaving} className="tv-layer-stage">
-              {versus && m === "live" && watchMatch ? (
+              {l.view.party && m === "live" && watchMatch ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={usual}>
+                    <TvParty view={l.view} looks={looks} watch={watchMatch} extra={onSoundOn && !soundOn ? sound : null} soundOn={soundOn}>{usual}</TvParty>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : versus && m === "live" && watchMatch ? (
                 <ReplayBoundary fallback={usual}>
                   <Suspense fallback={usual}>
                     <TvVersus {...versus} watch={watchMatch}>{usual}</TvVersus>
@@ -457,6 +463,8 @@ function RoundTitleMoment({ view }: { view: TvView }) {
 
 /** A live match of two, and how it ended (versus/): only a round played live needs them. */
 const TvVersus = lazy(() => import("./versus/TvVersus"));
+/** A party game, on the whole screen (party/): only a party round needs it. */
+const TvParty = lazy(() => import("./party/TvParty"));
 const TvVersusResult = lazy(() => import("./versus/TvVersusResult"));
 
 /** Its own chunk: the demo brings the game's code, which only an intro needs. */

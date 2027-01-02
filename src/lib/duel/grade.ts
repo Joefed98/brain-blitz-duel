@@ -9,6 +9,7 @@ import { pairCardsOf, pairsOf, tallyTrays } from "./attentionLevels";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { puzzleUsesTieRev } from "./tieBreak";
 import { isRemovedType } from "./removedGames";
+import { isPartyType } from "@/lib/party/catalogue";
 import { ACTION_LOG_ANSWER_CAP, usesActionLog, type ActionLogDiag } from "./actionLog";
 import { replayLaserLog } from "./laserLog";
 import { ARCADE_DIAG_KEYS, buildArcadeDiag, type ArcadeDiag } from "@/lib/arcade/diagnostics";
@@ -400,7 +401,8 @@ export function gradeSubmission(
   receivedMsRemaining?: number,
 ): Graded {
   // A deleted game (removedGames.ts) has no grader left: nothing is scored for it.
-  if (isRemovedType(puzzle.type)) return gradeRemoved(rawAnswer);
+  // Nor has a TV party game: the live server says how the whole room's match ended (party/app.server.ts).
+  if (isRemovedType(puzzle.type) || isPartyType(puzzle.type)) return gradeRemoved(rawAnswer);
   // The score shape follows the stored stamp (puzzleScoreRev.ts); unstamped rounds grade as they always did.
   const rev = puzzleScoreRevOf(puzzle);
   return withPuzzleScoreRev(rev, () => {

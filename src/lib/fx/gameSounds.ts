@@ -4348,3 +4348,12 @@ function pastSenderSounds(): GameSounds<SenderState> {
     },
   };
 }
+
+/**
+ * A party game's controller as it is felt (components/party/PartyPad.tsx): one light touch for a press or for something of this
+ * player's landing, three close together when they are hit. The player is looking at the TV, so the phone has to say it.
+ */
+export function partyFeel(what: "press" | "knock" | "hit"): void {
+  cardFeel();
+  if (what === "hit") for (const ms of [70, 140]) setTimeout(cardFeel, ms);
+}

@@ -728,7 +728,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const liveSeats = useRef<{ key: string; slots: number[] }>({ key: "", slots: [] });
   if (liveSeats.current.key !== stateKey) liveSeats.current = { key: stateKey, slots: roomPlayers.map((p) => p.player_slot) };
   const livePeople = useMemo<LivePerson[]>(
-    () => (isLiveRound(puzzle) ? players.filter((p) => liveSeats.current.slots.includes(p.player_slot)).map((p) => ({ slot: p.player_slot, name: p.display_name ?? "Player", player: showPlayer(p.player_slot, p.display_name ?? "Player", looks.get(p.player_slot)) })) : []),
+    () => (isLiveRound(puzzle) ? players.filter((p) => liveSeats.current.slots.includes(p.player_slot)).map((p) => ({ slot: p.player_slot, name: p.display_name ?? "Player", player: showPlayer(p.player_slot, p.display_name ?? "Player", looks.get(p.player_slot)), colour: looks.get(p.player_slot)?.colour ?? 0 })) : []),
     [puzzle, players, showPlayer, looks],
   );
   const liveMine = useMemo(() => (isLiveRound(puzzle) && myResult?.answer ? { extra: myResult.extra, answer: myResult.answer } : null), [puzzle, myResult?.answer, myResult?.extra]); // eslint-disable-line react-hooks/exhaustive-deps

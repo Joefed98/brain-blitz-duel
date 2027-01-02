@@ -1,0 +1,6 @@
+/**
+ * The TV party games' own switches, one a game (2 Jan 2027; docs/live/party-games.md). All false: no room is dealt one, and nothing
+ * of them is loaded. A game needs its own switch, LIVE_CROWD_ENABLED, PARTY_ROOMS_ON and the live server's own LIVE_CROWD, and
+ * even then only rooms whose host is on the door's list get one (live/match/door.server.ts). Joe's to turn on.
+ */
+export const PARTY_OFF_BALANCE_ENABLED: boolean = false;

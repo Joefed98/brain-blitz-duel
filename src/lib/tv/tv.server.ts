@@ -46,6 +46,8 @@ import type { LiveTicketAnswer } from "@/lib/live/field/ticket.server";
 import { lastRoundShown, lookingOnDark } from "@/lib/live/lastRound";
 import { liveScoreMax } from "@/lib/live/packet";
 import { liveTopic } from "@/lib/live/topics";
+import { crowdFieldOf } from "@/lib/live/crowd/round";
+import { isPartyType, type PartyType } from "@/lib/party/catalogue";
 
 const msOf = (iso: string | null | undefined): number | null => {
   const ms = iso ? Date.parse(iso) : Number.NaN;
@@ -64,6 +66,12 @@ const live = (room: Pick<DuelRow, "disbanded_at">) => !room.disbanded_at;
 export async function tvAttachedFor(client: Db, roomId: string, nowMs: number, pushed = SHOW_CHANNEL_ENABLED): Promise<boolean> {
   const { data, error } = await readTvCodeForRoom(client, roomId);
   return !error && tvSounding(data, nowMs, pushed ? TV_ATTACHED_PUSHED_MS : TV_ATTACHED_MS);
+}
+
+/** Whether a TV is showing the room now, heard or not: a party round's field is on it and nowhere else (party/deal.server.ts). */
+export async function tvShowing(client: Db, roomId: string, nowMs: number, pushed = SHOW_CHANNEL_ENABLED): Promise<boolean> {
+  const { data, error } = await readTvCodeForRoom(client, roomId);
+  return !error && tvSounding(data && { last_seen_at: data.last_seen_at ?? null, sound_on: true }, nowMs, pushed ? TV_ATTACHED_PUSHED_MS : TV_ATTACHED_MS);
 }
 
 /** The room's TV code for a seated player (made once; the same code again after). Null when refused. */
@@ -166,7 +174,7 @@ export async function tvReadFor(client: Db, code: string, nowMs: number, sound =
   const players = room.status === "finished" || room.phase === "winner_reveal" ? await withPresence(client, room.id, inRoom) : inRoom;
   const resultRows = orThrow(await readRoomResults(client, room.id), "tv results");
   // A rated or tournament room keeps its rivals' live scores and its last round off the TV (its hidden finish); asked only when it matters.
-  const match = (tvLiveRound(room) !== null || tvVersus(room, false) !== null || lastScoresShown(room, false)) && (await isMatchRoom(client, room.id));
+  const match = (tvLiveRound(room) !== null || tvVersus(room, false) !== null || tvParty(room, false) !== null || lastScoresShown(room, false)) && (await isMatchRoom(client, room.id));
   return { answer: buildTvView(room, players, resultRows ?? [], nowMs, match, await scoringModeFor(client, room)), room };
 }
 
@@ -215,12 +223,23 @@ export function tvVersus(room: Pick<DuelRow, "status" | "phase" | "current_round
   return stamp && !lookingOnDark(room, room.current_round, room.round_count, match) ? { game: stamp.id, rev: stamp.rev } : null;
 }
 
-/** The TV's ticket to watch the round's live match (../live/field/ticket.server.ts), for the room its code opens. */
+/** The party game this round is, while the whole room plays it and at its results (tv.ts `party`); null for any other round. */
+export function tvParty(room: Pick<DuelRow, "status" | "phase" | "current_round" | "round_count" | "puzzles_public" | "selected_categories">, match: boolean): { game: PartyType; rev: number } | null {
+  if (match || room.status !== "in_progress" || !["puzzle", "reveal", "result"].includes(room.phase)) return null;
+  const puzzle = (Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [])[room.current_round - 1];
+  const stamp = crowdFieldOf(puzzle);
+  const type: unknown = puzzle?.type;
+  return stamp && isPartyType(type) && !lookingOnDark(room, room.current_round, room.round_count, match) ? { game: type, rev: stamp.rev } : null;
+}
+
+/** The TV's ticket to watch the round's live match (../live/field/ticket.server.ts), for the room its code opens; a party round's is the whole room's (../live/crowd/ticket.server.ts). */
 export async function tvWatchFor(client: Db, code: string, round: number, nowMs: number, secret: string, watcher?: string): Promise<LiveTicketAnswer> {
   const open = await openedBy(client, code, nowMs, watcher);
   if (typeof open === "string" || open.room.current_round !== round) return { ok: false, message: "That round is over." };
+  const match = await isMatchRoom(client, open.room.id);
+  if (crowdFieldOf((open.room.puzzles_public as unknown as PuzzleData[])[round - 1])) return (await import("@/lib/live/crowd/ticket.server")).crowdTicketFor(client, "tv", open.room.id, round, { secret, match, now: nowMs });
   const { watchTicketFor } = await import("@/lib/live/field/ticket.server");
-  return watchTicketFor(client, open.room, { secret, match: await isMatchRoom(client, open.room.id) });
+  return watchTicketFor(client, open.room, { secret, match });
 }
 
 /**
@@ -346,6 +365,7 @@ export function buildTvView(
   const nameOf = new Map(players.map((p) => [p.player_slot, p.display_name?.trim() || "Player"]));
   const lastShown = lastScoresShown(room, match);
   const versus = tvVersus(room, match);
+  const party = tvParty(room, match);
   const roundOpen = round >= 1 && (lastShown || replayRoundClosed(room, round));
   return {
     ok: true,
@@ -404,6 +424,7 @@ export function buildTvView(
     finalHeld: playing && round >= 1 && !lastShown && finalRoundHeld(room, round) && ["result", "standings"].includes(room.phase),
     live: match ? null : tvLiveRound(room),
     ...(versus ? { versus } : {}),
+    ...(party ? { party } : {}),
   };
 }
 

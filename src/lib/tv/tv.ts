@@ -5,6 +5,7 @@
  * nothing here is read by a sim, a grader, a deal, a ranking or a timer. Shared rules and the view's shape; pure.
  */
 import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
+import type { PartyType } from "@/lib/party/catalogue";
 
 export const TV_CODE_LENGTH = 6;
 const TV_CODE_RE = new RegExp(`^[${CHALLENGE_CODE_ALPHABET}]{${TV_CODE_LENGTH}}$`);
@@ -132,6 +133,8 @@ export interface TvView {
    * every other round, in a rated or tournament room, and in a last round nobody may look on at. The TV then asks to watch it.
    */
   versus?: { game: string; rev: number };
+  /** A party game the whole room plays on this screen (lib/party/; components/tv/party/TvParty.tsx). Left out for every other round. */
+  party?: { game: PartyType; rev: number };
   /**
    * The show (5 Dec 2026): the standings one open round earlier (empty before round 2's), so the TV counts totals up
    * and slides each card from its old place to its new one, as the phones' standings do.

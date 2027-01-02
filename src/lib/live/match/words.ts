@@ -1,4 +1,5 @@
 /** What a live round says before it starts and in its help, by `<id>@<rev>`: the game against a person, not Practice's. */
+import { PARTY_WORDS } from "@/lib/party/words";
 import type { PuzzleData } from "@/lib/duel/types";
 import { crowdFieldOf } from "../crowd/round";
 import { liveFieldOf } from "../field/round";
@@ -24,6 +25,7 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
     score: "40 for each point. Whoever wins the match takes the higher score.",
     seconds: 60,
   },
+  ...PARTY_WORDS,
 };
 
 /** `<id>@<rev>` of a round dealt live, or null. */

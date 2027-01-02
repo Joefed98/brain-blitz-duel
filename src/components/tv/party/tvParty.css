@@ -1,0 +1,32 @@
+/* A party game on the room's TV (docs/live/party-games.md): the field is the whole stage, 1920 by 1080, and it stays clean: a name
+   over each player, and a line when the game has something to say. */
+.tvp, .tvp-field { position: absolute; inset: 0; overflow: hidden; background: var(--jz-party-mid); color: var(--jz-party-white); }
+.tvp-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tvp-name {
+  position: absolute; left: 0; top: 0; visibility: hidden; display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 4px 8px;
+  border-radius: 12px; background: color-mix(in srgb, var(--jz-party-mid) 78%, transparent); border-bottom: 4px solid var(--pc);
+  font-size: 30px; line-height: 1.15; font-weight: 800; white-space: nowrap; transform-origin: 50% 100%; will-change: transform;
+}
+.tvp-name .party-mark { position: static; width: 20px; height: 20px; }
+.tvp-name[data-faint] { opacity: 0.72; }
+.tvp-name[data-found] { z-index: 2; background: var(--jz-party-mid); }
+.tvp-call { position: absolute; left: 0; right: 0; top: 84px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; animation: tvp-in 260ms ease-out; z-index: 3; }
+.tvp-call b { font-size: 104px; line-height: 1.05; font-weight: 900; letter-spacing: -0.015em; color: var(--jz-party-white); text-shadow: 0 6px 0 color-mix(in srgb, var(--pc, var(--jz-party-mid)) 70%, var(--jz-party-mid)), 0 0 34px color-mix(in srgb, var(--jz-party-mid) 70%, transparent); max-width: 1700px; }
+.tvp-call span { font-size: 44px; font-weight: 800; text-shadow: 0 3px 12px var(--jz-party-mid); }
+@keyframes tvp-in { from { transform: scale(0.82); opacity: 0; } to { transform: none; opacity: 1; } }
+.tvp-wait { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: linear-gradient(var(--jz-party-top), var(--jz-party-mid) 45%, var(--jz-party-foot)); }
+.tvp-wait h1 { font-size: 128px; line-height: 1; font-weight: 900; letter-spacing: -0.02em; }
+.tvp-wait p { font-size: 44px; font-weight: 700; color: var(--jz-party-soft); }
+.tvp-wait ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 44px; max-width: 1700px; margin: 26px 0; }
+.tvp-wait li { width: 176px; display: flex; flex-direction: column; align-items: center; gap: 16px; font-size: 30px; font-weight: 800; text-align: center; opacity: 0.3; overflow-wrap: anywhere; line-height: 1.1; }
+.tvp-wait li[data-here] { opacity: 1; }
+.tvp-wait .party-portrait { width: 144px; height: 144px; border-radius: 28px; border-width: 4px; }
+.tvp-wait .party-portrait img { border-radius: 23px; }
+.tvp-wait .party-mark { width: 46px; height: 46px; }
+.tvp-wait ul[data-many] { gap: 20px 30px; }
+.tvp-wait ul[data-many] li { font-size: 26px; gap: 12px; }
+.tvp-wait ul[data-many] .party-portrait { width: 116px; height: 116px; }
+.tvp-count { font-size: 56px; line-height: 1; font-weight: 900; min-height: 130px; display: grid; place-items: center; }
+.tvp-wait[data-counting] .tvp-count { font-size: 130px; }
+.tvp-lost { position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); z-index: 5; padding: 12px 26px; border-radius: 16px; background: var(--jz-party-mid); font-size: 34px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .tvp-call { animation: none; } }

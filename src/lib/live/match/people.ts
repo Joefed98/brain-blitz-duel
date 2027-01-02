@@ -6,6 +6,8 @@ export interface LivePerson {
   slot: number;
   name: string;
   player: CardPlayer;
+  /** Their room colour (playerLook.ts); left out where a screen has no use for it. */
+  colour?: number;
 }
 
 /** How this phone's line to a match ended. `never`: it was over before it began. `none`: there was no match here for it. */

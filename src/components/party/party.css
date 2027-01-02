@@ -1,0 +1,93 @@
+/* A TV party game on a player's phone (signed 27 Dec 2026: docs/design/mockups-dec-2026/party-games, tv-round). One page for
+   every game, full screen and dark in every theme; `--pc` is the player's own colour. Its stick, its button and the frame round
+   the portrait glow in that colour, as signed: the phone is the game's controller, not app chrome. */
+.party-pad {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 480px;
+  margin-inline: auto;
+  padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 24px);
+  background: linear-gradient(var(--jz-party-top), var(--jz-party-mid) 42%, var(--jz-party-mid) 62%, var(--jz-party-foot));
+  color: var(--jz-party-white);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+@media (min-height: 760px) {
+  .party-pad:not(.party-after) { padding-top: calc(env(safe-area-inset-top) + 48px); padding-bottom: calc(env(safe-area-inset-bottom) + 88px); }
+}
+.party-top { display: flex; align-items: center; gap: 14px; flex: none; }
+.party-me { display: flex; align-items: center; gap: 18px; flex: 1; min-width: 0; text-align: left; color: inherit; }
+.party-portrait { position: relative; flex: none; width: 76px; height: 76px; border: 2.5px solid var(--pc); border-radius: 17px; background: var(--jz-party-portrait); }
+.party-portrait img { display: block; width: 100%; height: 100%; border-radius: 14px; object-fit: cover; }
+.party-mark { position: absolute; right: -10px; bottom: -8px; width: 32px; height: 32px; overflow: visible; }
+.party-mark path { fill: var(--jz-party-black); stroke: var(--pc); stroke-width: 5; stroke-linejoin: round; }
+.party-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.party-name { font-size: 22px; line-height: 1.2; font-weight: 800; }
+.party-status { font-size: 15px; line-height: 1.3; font-weight: 600; color: var(--jz-party-soft); min-height: 20px; font-variant-numeric: tabular-nums; }
+.party-lives { display: flex; gap: 6px; height: 20px; align-items: center; }
+.party-lives i { width: 22px; height: 9px; border-radius: 4px; background: var(--jz-party-bar); }
+.party-lives i[data-on] { background: var(--pc); }
+.party-find { flex: none; min-width: 90px; height: 46px; padding: 0 15px; border: 1.5px solid var(--jz-party-pill-edge); border-radius: 23px; background: var(--jz-party-pill); color: var(--jz-party-white); font-size: 14.5px; font-weight: 700; }
+.party-find:disabled { color: var(--jz-party-soft); }
+
+.party-say { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 30px; text-align: center; }
+.party-head { width: 100%; font-size: 42px; line-height: 1.08; font-weight: 900; letter-spacing: -0.01em; text-wrap: balance; }
+.party-sub { font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--jz-party-soft); }
+.party-bar { display: block; width: 78%; max-width: 306px; height: 18px; padding: 4px; border-radius: 9px; background: var(--jz-party-bar); overflow: hidden; box-sizing: border-box; }
+.party-bar i { display: block; height: 100%; border-radius: 5px; background: var(--jz-party-white); transform-origin: left; }
+.party-count { font-size: 96px; line-height: 1; font-weight: 900; }
+
+.party-hands { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.party-hands[data-hands="stick"] { justify-content: center; align-items: center; }
+.party-hands[data-hands="button"] { align-items: stretch; padding-top: 34px; }
+.party-hand { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 18px; font-weight: 700; }
+.party-pad[data-rest] .party-hands { opacity: 0.35; }
+.party-stick, .party-jewel { position: relative; display: block; border-radius: 50%; }
+.party-stick { width: min(50.5vw, 228px); aspect-ratio: 1; background: var(--jz-party-black); box-shadow: 0 0 34px color-mix(in srgb, var(--pc) 22%, transparent); }
+.party-hands[data-hands="stick"] .party-stick { width: min(82vw, 46vh, 380px); }
+.party-jewel { width: min(38.5vw, 176px); aspect-ratio: 1; background: var(--jz-party-black); }
+.party-stick > svg, .party-jewel > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
+.party-rim { stroke: var(--jz-party-metal-1); stroke-width: 2; }
+.party-neon { stroke: var(--pc); stroke-width: 7; filter: drop-shadow(0 0 5px var(--pc)); }
+.party-inner { stroke: var(--pc); stroke-width: 1.6; opacity: 0.9; }
+.party-ways { fill: var(--pc); }
+.party-knob { position: absolute; left: 27%; top: 27%; width: 46%; height: 46%; border-radius: 50%; border: 3px solid var(--jz-party-knob-rim); background: radial-gradient(circle at 42% 34%, var(--jz-party-metal-3), var(--jz-party-knob) 62%); box-shadow: 0 5px 0 var(--jz-party-metal-1), 0 12px 18px var(--jz-party-black); display: grid; place-items: center; box-sizing: border-box; }
+.party-knob svg { width: 62%; height: 62%; fill: var(--jz-party-bolt); }
+.party-track { stroke: var(--jz-party-metal-3); stroke-width: 15; opacity: 0.7; }
+.party-fill { stroke: var(--jz-party-white); stroke-width: 15; filter: drop-shadow(0 0 4px var(--pc)); }
+.party-jewel i { position: absolute; inset: 15%; border-radius: 50%; background: radial-gradient(circle at 50% 52%, color-mix(in srgb, var(--pc) 45%, var(--jz-party-white)) 0 11%, transparent 12%), radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--pc) 82%, var(--jz-party-white)), var(--pc) 48%, color-mix(in srgb, var(--pc) 52%, var(--jz-party-black))); box-shadow: inset 0 -7px 10px color-mix(in srgb, var(--pc) 40%, var(--jz-party-black)); }
+.party-jewel:not([data-ready]) i { filter: saturate(0.35) brightness(0.5); }
+.party-jewel[data-held] i { transform: scale(0.93); filter: brightness(1.18); }
+.party-slab { position: relative; flex: 1; width: min(88vw, 400px); border-radius: 44px; padding: 20px; background: linear-gradient(var(--jz-party-metal-3), var(--jz-party-metal-2) 30%); border: 2px solid var(--jz-party-metal-1); }
+.party-hands[data-hands="button"] .party-hand { flex: 1; }
+.party-slab i { display: grid; place-items: center; width: 100%; height: 100%; box-sizing: border-box; border-radius: 30px; border: 8px solid color-mix(in srgb, var(--pc) 78%, var(--jz-party-white)); background: linear-gradient(color-mix(in srgb, var(--pc) 72%, var(--jz-party-black)), color-mix(in srgb, var(--pc) 58%, var(--jz-party-black))); box-shadow: 0 0 22px color-mix(in srgb, var(--pc) 60%, transparent); }
+.party-slab[data-held] i { background: var(--pc); }
+.party-slab:not([data-ready]) i { filter: saturate(0.4) brightness(0.55); }
+.party-sign { width: 46%; fill: var(--jz-party-white); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--jz-party-white) 60%, transparent)); }
+[data-danger] .party-jewel, [data-danger] .party-slab { --pc: var(--jz-party-danger); }
+
+.party-after { align-items: center; justify-content: center; gap: 18px; overflow: auto; touch-action: auto; }
+.party-after > .party-head, .party-after > .party-sub, .party-after > .party-status { text-align: center; }
+.party-after .party-portrait { width: 132px; height: 132px; border-radius: 26px; }
+.party-after .party-portrait img { border-radius: 22px; }
+.party-after .party-mark { width: 46px; height: 46px; right: -14px; bottom: -12px; }
+.party-score { font-size: 20px; font-weight: 600; color: var(--jz-party-soft); }
+.party-score b { font-size: 64px; line-height: 1; font-weight: 900; color: var(--jz-party-white); font-variant-numeric: tabular-nums; }
+.party-parts { width: 100%; max-width: 340px; display: grid; gap: 14px; }
+.party-parts li { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 6px 12px; font-size: 16px; font-weight: 700; }
+.party-parts b { grid-row: 1; grid-column: 2; text-align: right; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.party-parts .party-bar { grid-column: 1 / 3; width: 100%; max-width: none; height: 12px; padding: 3px; }
+.party-parts .party-bar i { background: var(--pc); transition: transform 700ms ease-out; }
+.party-next { font-size: 15px; font-weight: 600; color: var(--jz-party-soft); }
+.party-still { display: block; width: 100%; height: auto; border-radius: 14px; }
+@media (prefers-reduced-motion: reduce) {
+  .party-parts .party-bar i { transition: none; }
+}

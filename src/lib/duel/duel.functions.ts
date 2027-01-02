@@ -723,6 +723,11 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     // Rounds every phone here can play live are dealt live (live/match/deal.server.ts). Off, or on any doubt: as they are.
     if (liveDealing() && !formatStart && !stored.legacy)
       puzzles = await (await import("@/lib/live/match/deal.server")).dealLiveRounds(client, room.id, players.map((p) => p.player_slot), puzzles, Date.now(), room.host_user_id);
+    // A Party or Mixed room's party rounds, played by the whole room round its TV (party/deal.server.ts). Off, or on any doubt: as they are.
+    if (liveDealing()?.crowd && !formatStart && !stored.legacy && stored.settings.party) {
+      puzzles = await (await import("@/lib/party/deal.server")).dealPartyRounds(client, puzzles, { roomId: room.id, host: room.host_user_id, slots: players.map((p) => p.player_slot), party: stored.settings.party, seed: roomSeed, now: Date.now() });
+      roundOrder = puzzles.map((puzzle) => puzzle.type);
+    }
     roomLevel = stored.legacy ? NORMAL : roomLevelOf(stored.settings);
     console.log(
       `[room-selection] room=${room.room_code} ${stored.legacy ? `categories=${categories.join(",")}` : `settings=${encodeRoomSettings(stored.settings).join(",")}`} recentRooms=${recent.length} order=${roundOrder.join(",")}`,

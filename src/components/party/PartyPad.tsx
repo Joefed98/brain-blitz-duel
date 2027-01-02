@@ -1,0 +1,302 @@
+/**
+ * The phone as a party game's controller (docs/live/party-games.md; signed 27 Dec 2026: docs/design/mockups-dec-2026/party-games,
+ * tv-round): one screen for every game, which says only what to do and what its stick and button are (lib/party/pad.ts).
+ *
+ * Made to be used without looking down. The stick is wherever the thumb lands on its half of the phone, and the button is the
+ * whole of the other half. What goes to the live server is only the pad as it is: now, and again twice a second, so the field
+ * knows a still thumb from a lost line. Nothing of the field is drawn or played on here, so an old phone keeps up; the words are
+ * read from the settled match eight times a second.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LostPanel } from "@/components/duel/ConnectionLost";
+import { useLiveCount } from "@/components/moments/useLiveCount";
+import { Button } from "@/design/components";
+import { FitName } from "@/design/identity/NameFit";
+import { partyFeel } from "@/lib/fx/gameSounds";
+import { CROWD_AWAY_MS } from "@/lib/live/crowd/protocol";
+import type { CrowdPhone } from "@/lib/live/crowd/phone";
+import { PAD_AGAIN_MS, PAD_REACH, PARTY_INPUT, type PartyState } from "@/lib/live/games/party/kit";
+import type { LiveScreenProps } from "@/lib/live/match/screens";
+import { liveKeyOf } from "@/lib/live/match/words";
+import { colourOf, inkOf, markOf } from "@/lib/party/look";
+import { WATCH, type PadOf, type PadRead } from "@/lib/party/pad";
+import { PARTY_PADS, partyTypeOfKey } from "@/lib/party/screens";
+import { PartyPortrait } from "./PartyPortrait";
+import "./party.css";
+
+/** How often the words are read, and the pad is looked at for something to say, ms. */
+const READ_MS = 125;
+const SAY_MS = 50;
+/** The thumb's travel for a full push, CSS px, and the part of it round the middle that is still no push. */
+const TRAVEL = 46;
+const STILL = 0.16;
+/** "Find me" may be asked this often: the TV's answer lasts about as long. */
+const FIND_MS = 2_500;
+
+interface Shown extends PadRead {
+  mode: "wait" | "count" | "play" | "over" | "lost" | "elsewhere";
+  count: number;
+}
+const WAITING: Shown = { mode: "wait", count: 0, status: "", head: "Getting everyone in", sub: "Look at the TV", rest: true };
+
+/** A thumb's place as the stick is sent: nothing near the middle, then evenly out to a full push. */
+export function stickOf(dx: number, dy: number): [number, number] {
+  const far = Math.hypot(dx, dy);
+  const push = Math.min(1, (far / TRAVEL - STILL) / (1 - STILL));
+  return push <= 0 ? [0, 0] : [Math.round((dx / far) * push * PAD_REACH), Math.round((dy / far) * push * PAD_REACH)];
+}
+
+export default function PartyPad({ seat, state, puzzle, mySlot, people, final, onHelp }: LiveScreenProps) {
+  const phone = seat.phone as unknown as CrowdPhone<PartyState>;
+  const me = people.find((p) => p.slot === mySlot) ?? people[0]!;
+  const colour = colourOf(me.colour);
+  const [read, setRead] = useState<PadOf | null>(null);
+  const [shown, setShown] = useState<Shown>(WAITING);
+  const line = useRef(state);
+  line.current = state;
+
+  useEffect(() => {
+    let on = true;
+    const type = partyTypeOfKey(liveKeyOf(puzzle) ?? "");
+    if (type) void PARTY_PADS[type]().then(({ pad }) => on && setRead(() => pad), () => undefined);
+    return () => void (on = false);
+  }, [puzzle]);
+
+  /** The pad as the thumbs have it, and where the stick was put down. */
+  const pad = useRef({ x: 0, y: 0, held: false, stick: -1, at: [0, 0] as [number, number], button: -1, since: 0 });
+  const knob = useRef<HTMLDivElement | null>(null);
+  const ring = useRef<SVGCircleElement | null>(null);
+  const button = useRef<HTMLButtonElement | null>(null);
+  const said = useRef({ word: "", at: 0 });
+  const say = (now = Date.now()): void => {
+    const { x, y, held } = pad.current;
+    const word = `${x},${y},${held}`;
+    if (word === said.current.word && now - said.current.at < PAD_AGAIN_MS) return;
+    if (phone.phase !== "playing" || !phone.playing) return;
+    said.current = { word, at: now };
+    phone.input(PARTY_INPUT.k, [x, y, held ? 1 : 0, 0], now);
+  };
+  useEffect(() => {
+    const timer = setInterval(() => say(), SAY_MS);
+    return () => clearInterval(timer);
+  }, [phone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    let felt: PadRead | null = null;
+    let lostAt = 0;
+    let last = "";
+    const look = (): void => {
+      const now = Date.now();
+      const down = line.current === "lost" || line.current === "hidden";
+      if (!down) lostAt = now;
+      const s = phone.settled;
+      const begins = phone.startsIn(now);
+      let next: Shown;
+      if (line.current === "elsewhere") next = { ...WAITING, mode: "elsewhere" };
+      else if (down) next = { ...WAITING, mode: "lost", count: Math.max(0, Math.ceil((CROWD_AWAY_MS - (now - lostAt)) / 1000)) };
+      else if (phone.phase === "done") next = { ...WAITING, mode: "over", head: "That’s it!", sub: "Look at the TV" };
+      else if (phone.phase !== "playing" || !s || !read) next = { ...WAITING, status: phone.here.length > 1 ? `${phone.here.length} in` : "" };
+      else if (begins > 0) next = { ...WAITING, mode: "count", count: Math.ceil(begins / 1000), head: "Look at the TV", sub: "You steer from here" };
+      else next = { ...(phone.playing || s.seats[phone.seat] ? read(s, phone.seat) : WATCH), mode: "play", count: 0 };
+      if (next.mode === "play") {
+        if (felt && (next.hit ?? 0) > (felt.hit ?? 0)) partyFeel("hit");
+        else if (felt && (next.knock ?? 0) > (felt.knock ?? 0)) partyFeel("knock");
+        felt = next;
+      }
+      const words = JSON.stringify(next);
+      if (words === last) return;
+      last = words;
+      setShown(next);
+    };
+    look();
+    const timer = setInterval(look, READ_MS);
+    return () => clearInterval(timer);
+  }, [phone, read]);
+  useLiveCount(shown.mode === "count" ? Math.min(3, shown.count) : 0, final);
+
+  const { stick, button: act } = shown;
+  const both = !!stick && !!act;
+  const draw = (): void => {
+    const { x, y, held } = pad.current;
+    if (knob.current) knob.current.style.transform = `translate(${(x / PAD_REACH) * 21}%, ${(y / PAD_REACH) * 21}%)`;
+    button.current?.toggleAttribute("data-held", held);
+    if (ring.current && act?.charge) ring.current.style.transition = held ? `stroke-dashoffset ${act.charge}ms linear` : "none";
+    if (ring.current && act?.charge) ring.current.style.strokeDashoffset = held ? "0" : "100";
+  };
+  const moved = (): void => {
+    draw();
+    say();
+  };
+  const press = (held: boolean): void => {
+    if (pad.current.held === held) return;
+    pad.current.held = held;
+    if (held) partyFeel("press");
+    moved();
+  };
+  /** Which a finger is on: with both, its half of the screen; else the one there is. */
+  const halfOf = (event: React.PointerEvent): "stick" | "button" | null => {
+    if (!both) return stick ? "stick" : act ? "button" : null;
+    const box = event.currentTarget.getBoundingClientRect();
+    return event.clientX - box.left < box.width * 0.54 ? "stick" : "button";
+  };
+  const down = (event: React.PointerEvent): void => {
+    if ((event.target as HTMLElement).closest("[data-party-top]")) return;
+    event.preventDefault();
+    const p = pad.current;
+    const half = halfOf(event);
+    if (half === "button" && p.button < 0) {
+      p.button = event.pointerId;
+      press(true);
+    }
+    if (half === "stick" && p.stick < 0) {
+      p.stick = event.pointerId;
+      // Put down on the drawn stick, it pushes from the stick's own middle at once; anywhere else, the thumb's place is the middle.
+      const box = knob.current?.parentElement?.getBoundingClientRect();
+      const mid: [number, number] = box ? [box.left + box.width / 2, box.top + box.height / 2] : [event.clientX, event.clientY];
+      p.at = box && Math.hypot(event.clientX - mid[0], event.clientY - mid[1]) < box.width / 2 ? mid : [event.clientX, event.clientY];
+      slide(event);
+    }
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+  const slide = (event: React.PointerEvent): void => {
+    const p = pad.current;
+    if (event.pointerId !== p.stick) return;
+    const [dx, dy] = [event.clientX - p.at[0], event.clientY - p.at[1]];
+    const far = Math.hypot(dx, dy);
+    // Past a full push the middle comes along, so turning round is always one short move of the thumb.
+    if (far > TRAVEL * 1.35) p.at = [event.clientX - (dx / far) * TRAVEL * 1.35, event.clientY - (dy / far) * TRAVEL * 1.35];
+    const [x, y] = stickOf(event.clientX - p.at[0], event.clientY - p.at[1]);
+    // A small tremble isn't worth a message.
+    if ((x === 0 && y === 0) !== (p.x === 0 && p.y === 0) || Math.abs(x - p.x) + Math.abs(y - p.y) > 1) {
+      Object.assign(p, { x, y });
+      moved();
+    }
+  };
+  const up = (event: React.PointerEvent): void => {
+    const p = pad.current;
+    if (event.pointerId === p.button) {
+      p.button = -1;
+      press(false);
+    }
+    if (event.pointerId === p.stick) {
+      Object.assign(p, { stick: -1, x: 0, y: 0 });
+      moved();
+    }
+  };
+  // A keyboard plays too: the arrows or WASD, and space.
+  useEffect(() => {
+    const keys = new Set<string>();
+    const on = (event: KeyboardEvent): void => {
+      const key = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "n", s: "n", " ": "b", Enter: "b" }[event.key];
+      if (!key || event.repeat || (event.target as HTMLElement).closest?.("[data-party-top], [role='alertdialog']")) return;
+      event.preventDefault();
+      if (event.type === "keydown") keys.add(key);
+      else keys.delete(key);
+      const axis = (less: string, more: string): number => (keys.has(more) ? PAD_REACH : 0) - (keys.has(less) ? PAD_REACH : 0);
+      Object.assign(pad.current, { x: axis("l", "r"), y: axis("u", "n") });
+      if (key === "b") press(keys.has("b"));
+      moved();
+    };
+    window.addEventListener("keydown", on);
+    window.addEventListener("keyup", on);
+    return () => {
+      window.removeEventListener("keydown", on);
+      window.removeEventListener("keyup", on);
+    };
+  }, [phone, act?.charge]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [finding, setFinding] = useState(false);
+  const find = (): void => {
+    if (finding) return;
+    seat.line.send(phone.show([1], Date.now()));
+    setFinding(true);
+    setTimeout(() => setFinding(false), FIND_MS);
+  };
+  const style = useMemo(() => ({ "--pc": inkOf(colour) }) as React.CSSProperties, [colour]);
+  const ready = act?.ready ?? 1;
+  const { mode } = shown;
+  return (
+    <div className="party-pad" style={style} data-party-pad={mode} data-line={state} data-rest={shown.rest ? "" : undefined} onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onContextMenu={(event) => event.preventDefault()}>
+      <header className="party-top" data-party-top="">
+        <button type="button" className="party-me" onClick={onHelp} aria-label="How to play">
+          <PartyPortrait colour={colour} mark={markOf(colour)} />
+          <span className="party-who">
+            <FitName text={me.name} className="party-name" />
+            {shown.lives ? (
+              <span className="party-lives" role="img" aria-label={`${shown.lives[0]} of ${shown.lives[1]} left`}>
+                {Array.from({ length: shown.lives[1] }, (_, i) => <i key={i} data-on={i < shown.lives![0] ? "" : undefined} />)}
+              </span>
+            ) : (
+              <span className="party-status">{shown.status}</span>
+            )}
+          </span>
+        </button>
+        <button type="button" className="party-find" onClick={find} disabled={finding || mode !== "play"}>
+          {finding ? "On the TV" : "Find me"}
+        </button>
+      </header>
+      <div className="party-say" role="status">
+        <FitName text={shown.head} className="party-head" />
+        {shown.sub ? <p className="party-sub">{shown.sub}</p> : null}
+        {shown.bar !== undefined ? <span className="party-bar"><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, shown.bar))})` }} /></span> : null}
+        {mode === "count" ? <b className="party-count">{shown.count}</b> : null}
+      </div>
+      <div className="party-hands" data-hands={both ? "both" : stick ? "stick" : act ? "button" : "none"}>
+        {stick ? (
+          <div className="party-hand" aria-label={stick}>
+            <div className="party-stick">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <circle className="party-rim" cx="100" cy="100" r="97" />
+                <circle className="party-neon" cx="100" cy="100" r="84" />
+                <circle className="party-inner" cx="100" cy="100" r="59" />
+                <path className="party-ways" d="M100 24l6 10H94zM100 176l6-10H94zM24 100l10-6v12zM176 100l-10-6v12z" />
+              </svg>
+              <div className="party-knob" ref={knob}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.8 2 5.5 13.4h5L9.2 22l9-12h-5.3z" /></svg>
+              </div>
+            </div>
+            <span>{stick}</span>
+          </div>
+        ) : null}
+        {act ? (
+          <div className="party-hand" data-danger={act.danger ? "" : undefined}>
+            <button ref={button} type="button" tabIndex={-1} className={both ? "party-jewel" : "party-slab"} data-ready={ready >= 1 ? "" : undefined} aria-label={act.label}>
+              {both ? (
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <circle className="party-rim" cx="100" cy="100" r="96" />
+                  <circle className="party-track" cx="100" cy="100" r="82" />
+                  <circle ref={ring} className="party-fill" cx="100" cy="100" r="82" pathLength={100} strokeDasharray="100 100" strokeDashoffset={act.charge ? 100 : 100 * (1 - ready)} transform="rotate(-90 100 100)" />
+                </svg>
+              ) : null}
+              <i>{both ? null : <Sign sign={act.sign ?? "up"} />}</i>
+            </button>
+            <span>{act.label}</span>
+          </div>
+        ) : null}
+      </div>
+      {mode === "lost" ? <LostPanel note={shown.count > 0 ? "The game goes on and you’re looking after yourself. You’ll have the controls the moment you’re back." : "The game is still going. You’ll be back in at the next chance."} onTry={seat.line.retry} /> : null}
+      {mode === "elsewhere" ? (
+        <LostPanel label="Another screen" icon="external" title="You’re playing on another screen" note="The game goes on there.">
+          <Button variant="gold" size={58} block onClick={seat.line.again}>
+            Play here instead
+          </Button>
+        </LostPanel>
+      ) : null}
+    </div>
+  );
+}
+
+const SIGNS = {
+  up: "M12 3 4 11v5l8-8 8 8v-5zM12 11l-8 8v5l8-8 8 8v-5z",
+  stop: "M7 3h10l5 5v10l-5 5H7l-5-5V8z",
+  go: "M5 2.5 21 13 5 23.5z",
+  turn: "M12 4a9 9 0 1 0 9 9h-4a5 5 0 1 1-5-5v4l7-6-7-6z",
+  fire: "M12 1a12 12 0 1 0 0 24 12 12 0 0 0 0-24m0 5a7 7 0 1 1 0 14 7 7 0 0 1 0-14m0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
+} as const;
+function Sign({ sign }: { sign: keyof typeof SIGNS }) {
+  return (
+    <svg viewBox="0 0 24 26" aria-hidden="true" className="party-sign">
+      <path d={SIGNS[sign]} />
+    </svg>
+  );
+}
