@@ -55,6 +55,7 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 | Topsy-Turvy | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/gravity/look/sheet.png) | [Centre][gravity] | [Right][gravity] | Turn light and landing | Median 116.7 → 33.3, mean 217.3 → 72.2, p95 783.3 → 250.0. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, pattern-redesign-gravity-check |
 | Don’t Break the Chain | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/chain/look/sheet.png) | [Centre][chain] | [Right][chain] | Charm highlights and release | Median 33.3 → 33.4, mean 57.3 → 88.2, p95 199.9 → 300.0. Short mean up, p95 up. Tall mean up, p95 up. | PASS assets, chain-agreed-check |
 | Turntable | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/rings/look/sheet.png) | [Centre][rings] | [Right][rings] | Gear shadows, stones and meshed easing | Median 33.3 → 16.7, mean 73.7 → 38.4, p95 266.6 → 166.6. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, rings5-check |
+| Tents and Trees | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/tents/look/start-mid-play.png) | [Centre][tents] | [Right][tents] | Canvas highlights and pitch motion | Median 33.4 → 66.6, mean 82.5 → 124.4, p95 283.3 → 416.7. Short mean up, p95 up. Tall mean up, p95 up. | PASS assets, logic-current-check |
 
 [letterwheel]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/letterwheel
 [strikeout]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/strikeout
@@ -107,3 +108,4 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 [gravity]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/gravity
 [chain]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/chain
 [rings]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/rings
+[tents]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/tents
