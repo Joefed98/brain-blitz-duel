@@ -18,7 +18,7 @@ An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), 
 - **Apex:** hold the thumb up and never brake: 200 on 20 tracks out of 20. Careful driving gets a good player 167.
 - **Slipstream:** touch the screen once and put the phone down: 171.
 - **Colour Flood:** tap whatever looks biggest: 190. A good player gets 200, and on Hard and Expert the two are level.
-- **Gemstone:** play the first match you see: 122. A good player gets 131, and on Hard and Expert the rule wins.
+- **Gemstone:** always play the move the game's own hint would show: 135 on every level. That ties the master on Normal (135) and beats a good player (131).
 - **Summit:** tap anything that glows: 155. A good player gets 167, and on Hard and Expert the rule wins.
 - **Orbit:** tap whenever the rocket points at the next planet: 178 with a good player's hands. The good player, who weighs up charge and route, gets 177.
 
@@ -34,6 +34,13 @@ An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), 
 
 **7. Rounds come round again.** Most arcade games deal from a list of about 60 or 120 proved rounds a level. Mosaic has about two dozen pictures a level, Gridlock about 50 boards on Expert, Pinball one table and Apex three circuits. A daily player will meet the same round often. In most arcade games that matters little, since knowing it doesn't help the hands. In Mosaic it decides the game.
 
-**8. Two of the repo's own test players are out of date.** The scripted players for Pipeline and Safe Cracker in `scripts/puzzle-fairness` don't know the current rules and score 0 on every deal, so the fairness figures for those games have meant nothing since the rules changed.
+**8. Four small faults turn up in game after game.** They are cheap, and fixing them lifts many games at once.
+
+- **The finish card lands on the action.** It covers the last bricks, the ball, the ship or the hero in Breaker, Rally, Pinball, Wavefront, Blockzone, Grappler, Swerve, Vertigo, The Divide and The Storm.
+- **Touches that are thrown away.** Gemstone ignores any swipe while gems fall. Circuit Duel and Moon Climb ignore a second thumb while the first is down (one cause: `src/components/puzzles/ArcadeCanvasStage.tsx:864`). Blockzone ignores a slide and flick made in one stroke. Wavefront ignores a drag that starts too high. Slipstream reads a slowish swipe as a sprint.
+- **The film before the round shows an old game** in Gemstone, Coral Pop and Cue Ball.
+- **The score goes down while you play** in Puck Rush and Circuit Duel, which looks like a mistake.
+
+**9. Two of the repo's own test players are out of date.** The scripted players for Pipeline and Safe Cracker in `scripts/puzzle-fairness` don't know the current rules and score 0 on every deal, so the fairness figures for those games have meant nothing since the rules changed.
 
 **If you do only five things:** repair the seven games in point 1; teach the hidden moves in point 2; give every puzzle a two-second finish; build the cheap look change for Shikaku and the clockwork maze as prototypes; and play Puck Rush yourself, because its page stands or falls on how steady a real thumb is.

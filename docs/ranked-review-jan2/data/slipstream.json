@@ -1112,21 +1112,21 @@
   }
  },
  "hands": [
-  "hold the lower half 0.6 s (sprint on, then off): 3 recorded (wanted 2, DIFFERENT), first 11 ticks after the finger; k10 a0 b0 | k10 a1 b0 | k10 a0 b0",
-  "   sprint 0 lane 0 | sprint 1 lane 0 | sprint 0 lane 0",
+  "hold the lower half 0.6 s (sprint on, then off): 3 recorded (wanted 2, DIFFERENT), first 4 ticks after the finger; k10 a0 b0 | k10 a1 b0 | k10 a0 b0",
+  "   sprint 0 at 67 | sprint 1 at 71 | sprint 0 at 105",
   "hold the UPPER half 0.6 s (the hint does not say where to hold): 0 recorded",
   "   nothing",
-  "swipe right 70 px, 0.12 s: 2 recorded (wanted 1, DIFFERENT), first 13 ticks after the finger; k10 a1 b0 | k10 a0 b0",
-  "   sprint 1 lane 0 | sprint 0 lane 0",
-  "swipe left 45 px, 0.1 s: 2 recorded (wanted 1, DIFFERENT), first 10 ticks after the finger; k10 a1 b0 | k10 a0 b0",
-  "   sprint 1 lane 0 | sprint 0 lane 0",
-  "a slanting swipe, 60 across and 40 down: 2 recorded, first 11 ticks after the finger; k10 a1 b0 | k10 a0 b0",
-  "   sprint 1 lane 0 | sprint 0 lane 0",
-  "sprinting, then swipe right without lifting: 4 recorded, first 12 ticks after the finger; k10 a1 b0 | k10 a0 b0 | k10 a1 b0",
-  "   sprint 1 lane 0 | sprint 0 lane 0 | sprint 1 lane 0 | sprint 0 lane 0",
-  "one finger: hold 0.4 s, then slide right: 2 recorded, first 10 ticks after the finger; k10 a1 b0 | k10 a0 b0",
-  "   sprint 1 lane 0 | sprint 0 lane 0",
-  "two quick swipes, right then left: 4 recorded (wanted 2, DIFFERENT), first 10 ticks after the finger; k10 a1 b0 | k10 a0 b0 | k10 a1 b0",
-  "   sprint 1 lane 0 | sprint 0 lane 0 | sprint 1 lane 0 | sprint 0 lane 0"
+  "swipe right 70 px, 0.12 s: 2 recorded (wanted 1, DIFFERENT), first 7 ticks after the finger; k10 a1 b0 | k10 a0 b0",
+  "   sprint 1 at 202 | sprint 0 at 224",
+  "swipe left 45 px, 0.1 s: 2 recorded (wanted 1, DIFFERENT), first 7 ticks after the finger; k10 a1 b0 | k10 a0 b0",
+  "   sprint 1 at 261 | sprint 0 at 275",
+  "a slanting swipe, 60 across and 40 down: 2 recorded, first 7 ticks after the finger; k10 a1 b0 | k10 a0 b0",
+  "   sprint 1 at 313 | sprint 0 at 334",
+  "sprinting, then swipe right without lifting: 4 recorded, first 7 ticks after the finger; k10 a1 b0 | k10 a0 b0 | k10 a1 b0",
+  "   sprint 1 at 371 | sprint 0 at 392 | sprint 1 at 397 | sprint 0 at 418",
+  "one finger: hold 0.4 s, then slide right: 2 recorded, first 6 ticks after the finger; k10 a1 b0 | k10 a0 b0",
+  "   sprint 1 at 455 | sprint 0 at 500",
+  "two quick swipes, right then left: 6 recorded (wanted 2, DIFFERENT), first 8 ticks after the finger; k10 a1 b0 | k11 a2 b0 | k10 a0 b1",
+  "   sprint 1 at 539 | swipe right | sprint 0 at 546 | sprint 1 at 561 | swipe left | sprint 0 at 569"
  ]
 }

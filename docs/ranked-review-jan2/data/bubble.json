@@ -897,5 +897,20 @@
    "hard": "103 of 300",
    "expert": "103 of 300"
   }
- }
+ },
+ "hands": [
+  "drag straight up 150 px and let go (wanted 90.0): 1 recorded (wanted 1), first 80 ticks after the finger; k2 a0 b-1356",
+  "   90.0 degrees, speed step 1",
+  "drag up and right at 45 degrees from off the gun: 1 recorded (wanted 1), first 78 ticks after the finger; k2 a1020 b-947",
+  "   42.9 degrees, speed step 1",
+  "a quick flick up (60 ms): 1 recorded (wanted 1), first 21 ticks after the finger; k2 a0 b-1224",
+  "   90.0 degrees, speed step 0",
+  "a tap on the gun (swap): 1 recorded (wanted 1), first 9 ticks after the finger; k3 a0 b0",
+  "   0.0 degrees, speed step 0",
+  "a tap on the reef (means nothing): 0 recorded (wanted 0)",
+  "two shots 200 ms apart: 2 recorded (wanted 2), first 32 ticks after the finger; k2 a-190 b-1361 | k2 a190 b-1361",
+  "   97.9 degrees, speed step 1 | 82.1 degrees, speed step 1",
+  "aim, then change your mind: drag back to the start and lift: 1 recorded (wanted 0, DIFFERENT), first 117 ticks after the finger; k3 a0 b0",
+  "   0.0 degrees, speed step 0"
+ ]
 }
