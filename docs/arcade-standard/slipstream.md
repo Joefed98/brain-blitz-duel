@@ -1,6 +1,44 @@
-# Slipstream (`slipstream`, `slipstreamRev` 3)
+# Slipstream (`slipstream`, `slipstreamRev` 4)
 
-## Revision 3 · Diving from the top
+## Revision 4 · A race that pays for skill (2 Jan 2027, the difficulty pass)
+
+Every strength finished three laps with over 20 s in hand and scored the same (`docs/arcade-difficulty-jan2027.md`). Revision 3
+and older rounds replay exactly as before; `arcadePreDifficulty` deals revision 3.
+
+- **Five laps on a 90 s clock** (`laps`, `run`; three laps and 75 s before).
+- **Rivals spread out.** One rides at each step of `rLadder` from the level's cruise, and all of them go faster every lap
+  (`lapUp`). The nearest wheel is usually the slowest, so sitting on it loses the race: sprint across to the next one.
+- **The dive is the skill.** A dive at the gold arrows on a bend's exit is worth 40 to 56 more speed than before and gives back
+  `diveE` energy. A dive at any other moment adds almost nothing. The gold window is `swoopPerfect` either side of the exit
+  (1.6 m on Easy to 1.1 m on Expert) and the dim arrows reach 6 m at every level.
+- **The score.** Distance pays up to 120 in a straight line, being over the line 30 more (150 for finishing), and the finish time
+  50: all of it for crossing before the fastest rival, falling in a straight line to none at 90 s.
+
+| Part                 |     Max | How it pays                                                                       |
+| -------------------- | ------: | --------------------------------------------------------------------------------- |
+| Race (core)          |     120 | your share of the five laps, in a straight line                                   |
+| Over the line        |      30 | for finishing                                                                     |
+| Finish time          |      50 | all of it for crossing before the fastest rival, in a straight line to none at 90 s |
+| **Total**            | **200** | rivals beaten, drafting, slingshots, swoops and covers score nothing of their own |
+
+### Levels
+
+Lengths are 1/256 m and speeds 1/256 m a tick; `SLIPSTREAM_LEVELS_V4` in `src/lib/arcade/slipstream.ts` is the source.
+
+| Lever                            | Easy             | Normal           | Hard             | Expert           |
+| -------------------------------- | ---------------- | ---------------- | ---------------- | ---------------- |
+| Your cruise / sprint             | 50 / 90          | 48 / 92          | 46 / 94          | 45 / 94          |
+| A wheel's extra speed            | 17               | 14               | 14               | 12               |
+| Gold dive window (each side)     | 420              | 330              | 300              | 280              |
+| Energy a gold dive gives back    | 280              | 400              | 420              | 420              |
+| Rivals, slowest to fastest       | −5 to +11        | −6 to +12        | −7 to +12        | −9 to +13        |
+| Time to cover an attack (ticks)  | 75               | 66               | 58               | 50               |
+
+Each level deals from its own proved list (`src/lib/duel/slipstreamDealV4.server.ts`), whose fastest rival crosses between 70 and
+76 s. `bun scripts/slipstream4-oracle.ts --check` rides every dealt seed to 200; `arcade-difficulty-check slipstream` does the
+same through the server replay.
+
+## Revision 3 · Diving from the top (stored rounds)
 
 The race, energy, rivals and scoring stay on revision 2's rules. At the full height of 256 a downward swipe adds
 a burst even away from the exit. From lower down only the existing timing windows earn a burst. The white chevrons

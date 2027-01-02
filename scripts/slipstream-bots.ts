@@ -46,12 +46,12 @@ const SHAPES: Record<Exclude<SkillLevel, "perfect">, BotShape> = {
   elite: { plan: { jumpE: 150, bridgeE: 100, moveFromM: 100, bridgeM: 12, holdE: 150, settle: 1, swoop: 1, cover: 1, diveLeadM: 3 }, finalM: [45, 90], thinkMs: 140, slip: 0.3 },
 };
 
-/** A bot's run: its event log (what a phone sends) and the final state. */
-export function slipstreamBotEvents(seed: number, level: Level | null, skill: SkillLevel, human: Human = new Human("slipstream", seed, skill), rev = 1, noDraft = false): { events: ArcadeInputEvent[]; state: SlipstreamState } {
+/** A bot's run: its event log (what a phone sends) and the final state. `over` changes parts of its plan. */
+export function slipstreamBotEvents(seed: number, level: Level | null, skill: SkillLevel, human: Human = new Human("slipstream", seed, skill), rev = 1, noDraft = false, over: Partial<RidePlan> = {}): { events: ArcadeInputEvent[]; state: SlipstreamState } {
   if (skill === "perfect") return slipstreamOracleEvents(seed, level, undefined, rev);
   const shape = SHAPES[skill];
   const finalM = Math.round(shape.finalM[0] + human.u() * (shape.finalM[1] - shape.finalM[0]));
-  const rider = slipstreamRider({ ...shape.plan, finalM });
+  const rider = slipstreamRider({ ...shape.plan, finalM, ...over });
   const game = slipstreamGameFor(level, rev);
   let s = game.init(seed);
   // For measuring only (slipstream-bands --nodraft): the same race with the slipstream saving and giving nothing.

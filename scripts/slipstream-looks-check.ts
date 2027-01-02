@@ -17,7 +17,7 @@
  */
 import { readFileSync } from "node:fs";
 import { Scene, type BufferGeometry, type Mesh } from "three";
-import { slipstreamGameFor, slipstreamPlace, slipstreamScore, slipstreamStdParts, SLIPSTREAM_REV_2, SS_M, type SlipstreamState } from "../src/lib/arcade/slipstream";
+import { slipstreamGameFor, slipstreamPlace, slipstreamScore, slipstreamStdParts, SLIPSTREAM_REV_2, SLIPSTREAM_REV_4, SS_M, type SlipstreamState } from "../src/lib/arcade/slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamOutcome, SLIPSTREAM2_FINISH_MS } from "../src/lib/arcade/slipstream2End";
 import { SV_HIGH_E, SV_LAP, trackE, trackPoint } from "../src/lib/arcade/slipstreamView";
 import { ROUND_END_FINISH_MAX_MS, ROUND_END_FINISH_MIN_MS } from "../src/lib/roundEnd/timing";
@@ -62,8 +62,8 @@ const points = (m: Mesh): [number, number, number][] => {
 const PX = 792 / 2 / Math.tan((62 * Math.PI) / 360) / Math.hypot(4.2, 3.6);
 
 let draft = 0, arrows = 0, looked = 0;
-for (const level of LEVELS) {
-  const lv = slipstreamGameFor(level === "normal" ? null : level, SLIPSTREAM_REV_2).init(1).lv;
+for (const rev of [SLIPSTREAM_REV_2, SLIPSTREAM_REV_4]) for (const level of LEVELS) {
+  const lv = slipstreamGameFor(level === "normal" ? null : level, rev).init(1).lv;
   for (const [s, lat] of [[20, 0], [60, 256], [110, 90], [180, 256], [240, 0]] as const) {
     const t = new Threads(), sim = ss3dDraftBound(s, lat, lv);
     t.set(sim, 1, 0);

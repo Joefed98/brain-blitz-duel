@@ -50,7 +50,7 @@ const puzzles = Object.fromEntries(LEVELS.map((l) => [l, dealAt("slipstream", l,
 setDealPin("slipstreamPreDive", oldDive);
 for (const l of LEVELS) {
   const p = puzzles[l];
-  ok(SLIPSTREAM_REV_DEALT === 3 && p.slipstreamRev === 2 && SLIPSTREAM_DEALS[l].includes(p.seed) && (l === "normal" ? !("level" in p) : p.level === l) && slipstreamDealOf(p) === p, `${l}: rooms deal slipstreamRev 2 from the level's proved list`);
+  ok(SLIPSTREAM_REV_DEALT === 4 && p.slipstreamRev === 2 && SLIPSTREAM_DEALS[l].includes(p.seed) && (l === "normal" ? !("level" in p) : p.level === l) && slipstreamDealOf(p) === p, `${l}: rooms deal slipstreamRev 2 from the level's proved list`);
   ok(JSON.stringify(witness[l].map((r) => r[0])) === JSON.stringify(SLIPSTREAM_DEALS[l]), `${l}: a proof for every dealt seed`);
   let full = 0;
   let first = 0;
@@ -87,7 +87,7 @@ for (const l of LEVELS) {
 
 /* 4. The score. */
 {
-  ok(SLIPSTREAM_V2_STD_SPEC.parts.map((p) => `${p.key}:${p.max}`).join() === "core:150,time:50" && slipstreamStdSpecFor(2) === SLIPSTREAM_V2_STD_SPEC && slipstreamStdSpecFor(3)?.rev === 3 && slipstreamStdSpecFor(4) === null, "the parts are the race 150 and the finish time 50");
+  ok(SLIPSTREAM_V2_STD_SPEC.parts.map((p) => `${p.key}:${p.max}`).join() === "core:150,time:50" && slipstreamStdSpecFor(2) === SLIPSTREAM_V2_STD_SPEC && slipstreamStdSpecFor(3)?.rev === 3 && slipstreamStdSpecFor(4)?.rev === 4 && slipstreamStdSpecFor(5) === null, "the parts are the race 150 and the finish time 50");
   for (const seed of SLIPSTREAM_DEALS.normal.slice(0, 5)) {
     const base = g2.init(seed);
     const fin = (t: number, over: Partial<SlipstreamState> = {}): SlipstreamState => ({ ...base, acted: 1, pos: SS_DIST, tick: t, ended: 1, endTick: t, ...over });
@@ -148,10 +148,14 @@ for (const l of LEVELS) {
 
 /* 8. The words. */
 {
+  // slipstreamRev 4's words (2 Jan 2027, the difficulty pass) are a later deal's: these are slipstreamRev 2's and 3's.
+  const goal = PUZZLE_INSTRUCTIONS.slipstream.goal;
+  const live = setDealPin("arcadePreDifficulty", true);
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.slipstream);
   ok(help.includes("150") && help.includes("50") && /fastest rival/.test(help) && !/Rivals beaten|for each/.test(help) && /bell/.test(help), "the help says slipstreamRev 2's rules and no points for rivals, drafting or slingshots");
-  ok(slipstreamPuzzleParts.instructions.goal === PUZZLE_INSTRUCTIONS.slipstream.goal, "the stage's own words match the help");
+  ok(slipstreamPuzzleParts.instructions.goal === goal, "the stage's own words match the help");
   ok(/150/.test(INTRO_SCORE.slipstream ?? "") && !/slingshot|bonus/i.test(INTRO_SCORE.slipstream ?? ""), "the intro line says the race and the time");
+  setDealPin("arcadePreDifficulty", live);
   const row = witness.normal[0]!;
   const { raw } = slipstreamEncodeAndReplay(row[0]!, slipstreamRideEvents(row[0]!, planOf(row), "normal", 2).events, "normal", 2);
   const d = gradeAnswer({ ...puzzles.normal, seed: row[0]! }, raw, 0);

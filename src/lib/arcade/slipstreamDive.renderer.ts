@@ -1,5 +1,5 @@
 import { reducedMotion } from "./art.renderer";
-import { SLIPSTREAM_REV_3, slipstreamExitGap, type SlipstreamState } from "./slipstream";
+import { slipstreamDiveReach, SLIPSTREAM_REV_3, slipstreamExitGap, type SlipstreamState } from "./slipstream";
 
 /** The rails stay at the edge of the lens, clear of the pack in either view. */
 export function diveRails(ctx: CanvasRenderingContext2D, w: number, h: number, s: Readonly<SlipstreamState>): void {
@@ -8,7 +8,7 @@ export function diveRails(ctx: CanvasRenderingContext2D, w: number, h: number, s
   if (!ready && !s.boost) return;
   ctx.save();
   ctx.lineCap = "round";
-  const near = slipstreamExitGap(s.pos) <= s.lv.swoopGood;
+  const near = slipstreamExitGap(s.pos) <= slipstreamDiveReach(s);
   const still = reducedMotion();
   for (const sign of [-1, 1]) {
     ctx.save();
@@ -38,7 +38,7 @@ export function diveRails(ctx: CanvasRenderingContext2D, w: number, h: number, s
         const x = 8 + (i * 13) % 44;
         const y = h * (0.38 + t * 0.55);
         ctx.beginPath();
-        ctx.moveTo(x + 12, y - s.boostV * 2);
+        ctx.moveTo(x + 12, y - Math.min(24, s.boostV) * 2);
         ctx.lineTo(x, y);
         ctx.lineWidth = 1 + (i % 3);
         ctx.strokeStyle = i % 3 ? "#FFF9DA" : "#FFDA68";

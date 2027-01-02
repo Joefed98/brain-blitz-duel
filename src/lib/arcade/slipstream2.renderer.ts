@@ -12,7 +12,7 @@ import { DAY_BELL, DAY_FINISH, DAY_HALL, DAY_JUDGE, DAY_LINES, DAY_W, dayArch, d
 import { artHash, reducedMotion } from "./art.renderer";
 import { characterNow } from "./cast/cast";
 import { dressCut } from "./cast/castSuit.renderer";
-import { rivalAt, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, slipstreamSprintNeed, type SlipstreamState } from "./slipstream";
+import { rivalAt, slipstreamLaps, slipstreamLapsLit, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, slipstreamSprintNeed, type SlipstreamState } from "./slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamEnergyBar, slipstreamOutcome, slipstreamShade, SLIPSTREAM2_FINISH_MS, type SlipstreamLossCause } from "./slipstream2End";
 import { drawCut, flatSheet, type FlatCut } from "./flatSheet";
 import { SS_CRANKS, SS_RIVAL_CRANKS, SS_SEEN } from "./slipstreamCuts";
@@ -469,7 +469,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   L.fill(P.filter((_, i) => i % 2 === 0).map((q) => q.floor), floor);
 
   /* ---- far to near: seats, boards, track */
-  const order = P.slice(0, NSEG).map((q, i) => ({ i, z: near(q.mid) })).sort((a, c) => c.z - a.z), sheet = fans(), cast = flatSheet(SLIPSTREAM_FLAT_URL), cheer = over ? (fin.win ? 1 : 0.1) : 0.35 + 0.5 * smooth(2.3, 3, state.pos / SS_LAP);
+  const order = P.slice(0, NSEG).map((q, i) => ({ i, z: near(q.mid) })).sort((a, c) => c.z - a.z), sheet = fans(), cast = flatSheet(SLIPSTREAM_FLAT_URL), cheer = over ? (fin.win ? 1 : 0.1) : 0.35 + 0.5 * smooth(slipstreamLaps(state.lv) - 0.7, slipstreamLaps(state.lv), state.pos / SS_LAP);
   for (const { i, z } of order) {
     const A = P[i]!, B = P[i + 1]!, d = A.seat, top = A.top, end = B.top;
     const rows = DAY_HALL.rows, seats = standOf(i);
@@ -531,7 +531,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   const bt = slipstreamBellTick(state), rung = bt >= 0 && (!over || fin.win), since = rung ? (state.tick - bt) / 60 + (fin?.t ?? 0) : 0, swing = rung && !still ? 0.5 * Math.sin(clock * 9) * Math.max(over ? 0.5 : 0.25, 1 - since / 4) : 0;
   const BX = (x: number, y: number): P3 => [dayFlat(DAY_BELL.s, DAY_BELL.d)[0] + x, y, dayFlat(DAY_BELL.s, DAY_BELL.d)[2]], base = L.at(BX(0, 0.2));
   if (base && base.k > 4) {
-    const K = base.k, laps = state.ended === 1 ? SS_LAPS : Math.min(SS_LAPS, Math.floor(state.pos / SS_LAP));
+    const K = base.k, laps = slipstreamLapsLit(state);
     const J = dayFlat(DAY_JUDGE.s, DAY_JUDGE.d), hail = rung ? 1 : 0, waves = (x: number, y: number) => {
       if (rung && !still) for (let i = 0; i < 3; i++) {
         const u = (since * 0.85 + i / 3) % 1;
@@ -616,10 +616,10 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   }
 
   /* ---- each rider's slipstream, then the riders, far to near */
-  const tick = Math.min(SS_RUN_TICKS, state.tick + Math.floor(run.ticks)), pack = Array.from({ length: SS_RIVALS }, (_, i) => ({ i, o: rivalAt(state.rivals, i, tick) }));
+  const tick = Math.min(state.rivals.run, state.tick + Math.floor(run.ticks)), pack = Array.from({ length: SS_RIVALS }, (_, i) => ({ i, o: rivalAt(state.rivals, i, tick) }));
   if (!over) for (const { i, o } of pack) {
     const gap = o.pos / SS_M - s, on = state.draft === i;
-    if (o.pos >= SS_DIST || gap <= 0 || gap > 40) continue;
+    if (o.pos >= state.rivals.dist || gap <= 0 || gap > 40) continue;
     const d = ss3dDraftBound(o.pos / SS_M, o.lat, state.lv);
     // Its light on the boards, strongest at his wheel, filling exactly what the sim calls his slipstream.
     for (let q = 0; q < 8; q++) {
