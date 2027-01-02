@@ -11,6 +11,8 @@ changed: the engine reads finished matches' stored scores.
 
 **Fair play** (the server's deadline, runs in their own time, match time, boards met before; `fairRev`): `fair-play.md`.
 
+**Live games in Ranked** (the rules and why, who gets them, the switch): `live-ranked.md`.
+
 ## Files
 
 | Piece | File |

@@ -22,7 +22,7 @@ import { tieRoundFor } from "@/lib/duel/tieBreak";
 import { roundTimeUsedMs } from "@/lib/duel/scoring";
 import { readLiveStoredAt } from "@/lib/data/live.server";
 import { gameIndexOf } from "@/lib/duel/betaRecord.server";
-import { isLiveRound, liveNoShowIn } from "@/lib/live/attempt/round";
+import { isLiveRound, liveAbsence } from "@/lib/live/attempt/round";
 import { liveFieldOf } from "@/lib/live/field/round";
 import { rankedDealing } from "@/lib/live/match/rankedGames";
 import { ukDayKey, ukDayWindow } from "@/lib/duel/daily";
@@ -2047,7 +2047,7 @@ export async function stayAfterNoShow(client: Db, roomId: string, userId: string
   if (!settled || msOf(me.left_at) < msOf(settled)) return false;
   // A pair's no-show has a row that says so; in a race they have none.
   const mine = (orThrow(await readRoomResults(client, roomId), "rated results") ?? []).find((r) => r.player_slot === me.slot && r.round_number === round);
-  if (mine && !liveNoShowIn(mine.extra)) return false;
+  if (mine && liveAbsence(mine.extra).missed !== "me") return false;
   return orThrow(await clearMatchPlayerLeft(client, match.id, userId, me.left_at), "rated stay") === true;
 }
 

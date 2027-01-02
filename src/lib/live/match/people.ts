@@ -14,6 +14,10 @@ export interface LiveRanked {
   games: readonly [number, number];
   /** The match is over with this game. */
   over: boolean;
+  /** Who never came to this one, and so lost it. */
+  missed: "me" | "them" | null;
+  /** The rival came and then went, and so lost it. */
+  rivalLeft: boolean;
 }
 
 /** How this phone's line to a match ended. `never`: it was over before it began. `none`: there was no match here for it. */

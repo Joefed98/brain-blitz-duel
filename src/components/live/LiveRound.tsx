@@ -23,18 +23,22 @@ export interface LiveRoundProps {
   head: HTMLElement | null;
   final: boolean;
   onHelp?: () => void;
-  ranked?: boolean;
   /** A check gives its own seat and screens. */
   take?: (ask: SeatAsk) => Promise<LiveSeat | null>;
   screens?: typeof LIVE_SCREENS;
 }
 
-export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, people, head, final, onHelp, ranked, take = takeLiveSeat, screens = LIVE_SCREENS }: LiveRoundProps) {
+export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, people, head, final, onHelp, take = takeLiveSeat, screens = LIVE_SCREENS }: LiveRoundProps) {
   const [seat, setSeat] = useState<LiveSeat | null>(null);
   const [said, setSaid] = useState<{ state: MatchLineState; why: string }>({ state: "connecting", why: "" });
   const [Screen, setScreen] = useState<ComponentType<LiveScreenProps> | null>(null);
+  /** How it ended has been said. */
+  const told = useRef(false);
   const over = useRef(onOver);
-  over.current = onOver;
+  over.current = (how) => {
+    told.current = true;
+    onOver(how);
+  };
   // Mounted once a round (the caller's key), so the puzzle is the round's own.
   useEffect(() => {
     let gone = false;
@@ -68,9 +72,11 @@ export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, peopl
       },
     );
     return () => {
+      // The room moved on with this line never in a match: there was none here.
+      if (!told.current && mine?.kind === "field" && mine.phone.settled === null) over.current("none");
       gone = true;
       mine?.stop();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return seat && Screen ? <Screen seat={seat} state={said.state} why={said.why} puzzle={puzzle} mySlot={mySlot} people={people} head={head} final={final} onHelp={onHelp} ranked={ranked} /> : null;
+  return seat && Screen ? <Screen seat={seat} state={said.state} why={said.why} puzzle={puzzle} mySlot={mySlot} people={people} head={head} final={final} onHelp={onHelp} /> : null;
 }

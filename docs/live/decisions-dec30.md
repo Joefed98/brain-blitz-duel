@@ -34,8 +34,8 @@
 
 | | Decision | Recommendation |
 |---|---|---|
-| 14 | Which way of attacking? (`attack/`, a page to play) | **Trade:** what you clear goes straight over, and clearing takes off what is coming |
-| 15 | The live screens of Puck Rush, Cue Ball and Curl Champ (`next-live/`) | Build them as drawn |
+| 14 | Which way of attacking? (`attack/`, a page to play) | **Answered: Trade, 2 January**, in Blockzone first, then The Storm |
+| 15 | The live screens of Puck Rush, Cue Ball and Curl Champ (`next-live/`) | **Answered: yes to all seven picks, 2 January.** Judged by playing them |
 | 16 | May a live Puck Rush round be dealt? It needs the two check lines in part D | Yes, with its screens |
 | 17 | May the TV's files be on the list of those that touch the live code? (part E) | **Answered: yes, 2 January** |
 
@@ -114,4 +114,12 @@ the TV's own files. They read whether the round is live, ask for a ticket to wat
 const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
 // new
 const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "components/tv/versus/TvVersus.tsx: live/field/game", "components/tv/versus/TvVersus.tsx: live/field/games", "components/tv/versus/TvVersus.tsx: live/field/phone", "components/tv/versus/TvVersus.tsx: live/field/watch", "components/tv/versus/TvVersusResult.tsx: live/field/round", "components/tv/versus/TvVersusResult.tsx: live/games/rally/Story", "components/tv/versus/TvVersusResult.tsx: live/games/rally/match", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "lib/tv/tv.functions.ts: config/liveFieldConfig", "lib/tv/tv.functions.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/round", "lib/tv/tv.server.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/ticket.server", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
+```
+
+**F. Waits for your yes.** `scripts/live-field-check.ts`, the same list as C and E. The TV's result screen no longer reads Rally's files itself (each game now brings its
+own line and chart), so two entries come off. Nothing is added. Until you say yes, `live-field-check` fails on this one line.
+
+```ts
+// taken off the list, nothing else changed
+"components/tv/versus/TvVersusResult.tsx: live/games/rally/Story", "components/tv/versus/TvVersusResult.tsx: live/games/rally/match",
 ```

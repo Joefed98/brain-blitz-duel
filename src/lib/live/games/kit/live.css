@@ -1,5 +1,6 @@
-/* Rally live (signed Dec 2026: docs/design/mockups-dec-2026/live-match). The match's header, words and panels, its result and its
-   replay. The court itself is drawn (court.renderer.ts). Dark in every theme, as every game screen is. */
+/* The live games' own screens (signed Dec 2026: docs/design/mockups-dec-2026/live-match; docs/live/next-live): the header, the words over the
+   table, the result and the replay, the same for every live game. The table itself is drawn by each game's renderer. Dark in every theme,
+   as every game screen is. `rll` is where they began, Rally live; a game's own additions go in its own folder. */
 .rll {
   position: relative;
   display: flex;
@@ -306,7 +307,7 @@
   font-variant-numeric: tabular-nums;
   --tint: color-mix(in srgb, var(--jz-place-2) 12%, transparent);
 }
-.rll-page[data-won="yes"] {
+.rll-page:is([data-won="yes"], [data-side="won"]) {
   --tint: color-mix(in srgb, var(--jz-gold) 26%, transparent);
 }
 .rll-page[data-won="no"] {
@@ -488,12 +489,35 @@
   background: var(--jz-lit-1);
 }
 .rll-nobody > * {
-  width: 38px;
-  height: 38px;
+  zoom: 1.6;
 }
 .rll-none .rll-title {
   font-size: 28px;
   line-height: 34px;
+}
+/* A ranked game with nothing to show (1-8, 1-10, 5-10, 7-3): higher up, and closer together. */
+.rll-none[data-ranked] {
+  margin: 15vh 0 auto;
+  gap: 6px;
+}
+.rll-none[data-ranked] .rll-title {
+  max-width: 320px;
+  font-size: 32px;
+  line-height: 38px;
+  text-wrap: balance;
+}
+.rll-none[data-ranked] .rll-why {
+  margin-top: 0 !important;
+  font-size: 16px;
+  line-height: 23px;
+}
+.rll-none[data-ranked] .rll-big {
+  margin-top: 6px;
+  font-size: 44px;
+  line-height: 50px;
+}
+.rll-none[data-ranked] .rll-big > i {
+  color: inherit;
 }
 /* A short phone: the same page, closer together. */
 @media (max-height: 740px) {

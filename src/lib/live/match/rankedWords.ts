@@ -11,7 +11,7 @@ export interface RankedWords {
 }
 
 /** One of them never came: the game is the other's. `won`: this player's. */
-export function rankedNoShow(won: boolean, rival: string, { over }: LiveRanked): RankedWords {
+export function rankedNoShow(won: boolean, rival: string, { over }: Pick<LiveRanked, "over">): RankedWords {
   if (won)
     return { title: `${rival} didn’t connect`, body: over ? "You win this game, and the match." : `You win this game. ${rival} has ${DEPARTURE_GRACE_MS / 1000} seconds to come back, or the match is yours too.`, faces: "them" };
   return { title: "You didn’t connect", body: over ? `${rival} wins this game, and the match.` : `${rival} wins this game. Stay here to play the next one.`, faces: "me" };

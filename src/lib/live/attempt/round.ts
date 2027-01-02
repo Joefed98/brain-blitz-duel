@@ -63,8 +63,10 @@ export function liveRoundDue(puzzle: PuzzleData, elapsed: number, { over, everyo
   return elapsed >= puzzleDurationMs(puzzle) + LIVE_JOIN_MS + LIVE_ANSWER_MS;
 }
 
-/** Whether a stored result of a pair's match is that of the player who never came to it (a ranked one's: the other then wins at once). */
-export function liveNoShowIn(extra: unknown): boolean {
+/** What a stored result of a pair's match says of who wasn't there: `missed`, who never came to it (a ranked one's: the other then wins at once), and `rivalLeft`, a rival who came and went. */
+export function liveAbsence(extra: unknown): { missed: "me" | "them" | null; rivalLeft: boolean } {
   const live = (extra as { live?: { endTick?: unknown; left?: unknown; seat?: unknown } } | null | undefined)?.live;
-  return !!live && live.endTick === 0 && Array.isArray(live.left) && live.left.includes(live.seat);
+  const left = Array.isArray(live?.left) ? live.left : [];
+  const never = live?.endTick === 0 && left.length === 1;
+  return { missed: never ? (left[0] === live?.seat ? "me" : "them") : null, rivalLeft: !never && left.length === 1 && left[0] !== live?.seat };
 }
