@@ -7,7 +7,7 @@
 - **Eleven games for two**, both of you in one match: Rally, Puck Rush, Cue Ball, Curl Champ, Blockzone, The Storm, The Divide, Circuit Duel, Common Ground, Trio and Word Thief.
 - **Eight races** for the whole room, 2 to 16: Hover, Downhill, Vertigo, Swerve, Slipstream, Apex, Moon Climb and Orbit.
 - **Common Ground and Trio at one table**, 3 to 16.
-- **Thirteen party games on the TV**, 3 to 16, in a Party or a Mixed room.
+- **Fifteen party games on the TV**, 3 to 16, in a Party or a Mixed room. Bluff and Decoys are the two newest.
 - **Connect a TV** with a code or a QR, **the TV show** round every room, and **watching** a friend's match.
 
 Nobody else sees any change. Tournaments and challenges are never live. Live Ranked is ready too, and is a separate step for another day.
@@ -33,11 +33,12 @@ Do step 1 once. Don't start step 3 on the same day as another deploy.
 
 ### 2. Say yes to the merge
 
-Send any Claude session:
+**Wait until the Merge Captain says the batch is complete and has the live games (pull request 1041) in it.** Then send the Merge Captain:
 
-> Get pull request 1041 ready and merge it into main. Deploy nothing.
+> Is everything from pull request 1041 in the batch, and has the full suite passed? If yes to both, get pull request 1038 ready and merge it into main. Deploy nothing.
 
-It has everything above in it, and the batch of 30 December with it. **Right:** it says merged. Nothing has changed on joulz.uk.
+The batch is what goes to main, with everything above in it. Don't merge 1041 by itself: it holds an older copy of the batch. **Right:** it says merged.
+Nothing has changed on joulz.uk.
 
 ### 3. Put it up, shut
 
@@ -100,7 +101,7 @@ Everything below was tried by scripted players on one computer. None of it can b
 | A third player in a Classic room | The games for two are the ordinary ones. Races, Common Ground and Trio are live for all three | |
 | The TV, in every kind of round | It is smooth, it never shows a score early, and the last round stays dark until the winner | A TV's browser is slow |
 | A party game | Your figure moves as your thumb does, about a quarter of a second later | The TV adds its own delay, and nobody has felt it |
-| Turn the TV off in a party round, and on again | The round goes on without it, and it comes back to where the room is | |
+| Turn the TV off in a party round, and on again | The round goes on without it, and it comes back to where the room is. In Decoys you can't see yourself until it does | |
 
 **Game by game:**
 
@@ -115,6 +116,8 @@ Everything below was tried by scripted players on one computer. None of it can b
 | **Common Ground, Trio, Word Thief** | When you both go for one thing, one phone has it and the other says it was just missed |
 | **The races** | The others are see-through and smooth, and nobody can touch you. Your place and the gaps match on every phone |
 | **The party games** | A stranger on the sofa understands each one from its one line |
+| **Bluff** | Your dice are on your phone and nowhere else: not on the TV, not on anybody's phone, until the cups come off |
+| **Decoys** | You find yourself by watching the TV while you steer. Nobody's phone says which Captain they are. Needs the TV in sight |
 
 **Also unproved until it's up:** that Cloudflare runs the live server as this computer did, what it does to a match when it moves it to another of its machines or a
 deploy lands in the middle of one, and the cost. It should be pennies for a few phones.

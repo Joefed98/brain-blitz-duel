@@ -199,7 +199,7 @@ async function room(db: LocalDb, { key, type, name, pick, bot }: (typeof NEXT)[n
     const own = liveScores(game, done.result!);
     check(told.ok && rows.length === 2 && same(rows.map((r) => r.score), rows.map((r) => own[r.extra!.live!.seat])), `${name}: the server's own result is stored, once each (${done.result!.points.join("–")}: ${rows.map((r) => r.score).join(" and ")})`);
     const { winner } = done.result!;
-    check(rows.every((r) => r.score >= 0 && r.score <= 200) && (winner === null || own[winner]! > own[1 - winner]!), `${name}: no score over 200, and the winner's is the higher`);
+    check(rows.every((r) => r.score >= 0 && r.score <= 200) && (winner === null || own[winner]! > own[1 - winner]! || (mine!.type === "blockzonelive" && own[winner] === own[1 - winner])), `${name}: no score over 200, and the winner's is the higher (Blockzone's may be level: the lower stack wins)`);
     check(same(results().filter((r) => r.round_number !== round), before) && at().phase === "reveal", `${name}: nothing stored before is touched, and the room moves on`);
     await post();
     check(same(results().filter((r) => r.round_number === round), rows), `${name}: told twice, it is stored once`);

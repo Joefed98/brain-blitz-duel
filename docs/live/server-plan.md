@@ -935,8 +935,8 @@ the kit and isn't there. `attackTarget` already picks who is hit in a room of 3 
 
 ## 24. Secrets: what one player knows and the others must not
 
-Agreed by Joe on 26 December (that it is needed) and 30 December (this way of doing it). Built on 2 January, for two seats and for a whole room. No
-game uses it yet: Bluff and Decoys are the first two that need it.
+Agreed by Joe on 26 December (that it is needed) and 30 December (this way of doing it). Built on 2 January, for two seats and for a whole room. Bluff
+and Decoys use it.
 
 ### Why the match couldn't do it before
 

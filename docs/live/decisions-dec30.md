@@ -38,8 +38,7 @@
 | 15 | The live screens of Puck Rush, Cue Ball and Curl Champ (`next-live/`) | **Answered: yes to all seven picks, 2 January.** Judged by playing them |
 | 16 | May a live Puck Rush round be dealt? | **Answered: yes, 2 January.** Its check lines are in part G |
 | 17 | May the TV's files be on the list of those that touch the live code? (part E) | **Answered: yes, 2 January** |
-
-| 18 | When a Party room loses its TV in the middle of a round, does the round carry on or pause? | Carry on, as now. The phones still steer, and nobody waits on a TV somebody switched off. Look at it again when you have tried it |
+| 18 | When a Party room loses its TV in the middle of a round, does the round carry on or pause? | **Answered: carry on, 2 January.** The phones still steer, and nobody waits on a TV somebody switched off. Look at it again when you have tried it |
 
 **Built, 2 January:** all six games with their real screens: Rally, Puck Rush, Cue Ball, Curl Champ, Blockzone and The Storm. `live-games-room-check` plays each through a whole
 room of two, from the lobby to the final results.
@@ -199,12 +198,13 @@ limit moved.
 
 | Check | Old | New |
 |---|---|---|
-| `live-door-check.ts`, the switches a build for your rooms turns on | 7 names: two-player matches and six games | 28 names: those, plus whole-room matches, The Divide, Circuit Duel, Common Ground, Trio, Word Thief, the two room tables and the 13 party games. Still "and nothing else" |
+| `live-door-check.ts`, the switches a build for your rooms turns on | 7 names: two-player matches and six games | 30 names: those, plus whole-room matches, The Divide, Circuit Duel, Common Ground, Trio, Word Thief, the two room tables and the 15 party games (Bluff and Decoys came last). Still "and nothing else" |
 | `live-games-room-check.ts`, the count of the same list | `Object.keys(HOSTS_SWITCHES).length === ALL.length + 1` | `Object.keys(HOSTS_SWITCHES).length === ALL.length + 1 + Object.keys(ROOM_GAMES).length + 1 + PARTY_TYPES.length` |
 | `live-games-room-check.ts`, the games it plays | 6 | 11: `divide`, `circuit`, `commonground`, `trio`, `wordthief` added |
-| `live-field-check.ts`, `ALLOWED`, the app's files that may touch the live code | 17 | 110: the races', tables', party games', TV's, watching's and Ranked's own files added |
+| `live-field-check.ts`, `ALLOWED`, the app's files that may touch the live code | 17 | 124: the races', tables', party games', TV's, watching's and Ranked's own files added |
 | `live-rehearse-check.ts`, the games and rooms it rehearses | 6 games, races of 3, 8 and 16 | 11 games, the same races, and Common Ground and Trio at one table of 3, 8 and 16 |
-| `live-gate-check.ts` and `live-golden.json`, how each game plays | 26 recordings, then 53 with the live versus games | 90. All 53 are as they were. A race is recorded on a course that was dealt |
+| `live-gate-check.ts` and `live-golden.json`, how each game plays | 26 recordings, then 53 with the live versus games | 92. All 53 are as they were. A race is recorded on a course that was dealt. A game with secrets is given them from the tests' own key |
+| `party-screens-check.ts`, the phone controls measured to fit | 6 | 8: Bluff's tray and bid added |
 | `server-input-check.ts`, what each server call accepts | | `{ file: RA, name: "ratedStayFn", good: { roomId: P1 }, fields: { roomId: "text" } }` and `{ file: RA, name: "ratedQueuePollFn", good: {}, fields: {}, allowsNothing: true }` added, and for the TV show `{ file: DU, name: "lobbyReadyFn", good: { roomId: ROOM }, fields: { roomId: "text" } }` |
 | `.github/ci/shards.ts`, how many parts the theme check is cut into (more screens; the most a part may hold stays 40) | `parts: 120` | `parts: 136` |
 | `.github/ci/shards.ts`, how many parts the no-wrap check is cut into, for the TV show's second lap (the most a part may hold stays 40) | `parts: 153` | `parts: 171` |
@@ -225,14 +225,14 @@ check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES), "every live game
 check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES || key in TV_ROOMS), "every live game with a screen has its picture on the TV");
 ```
 
-**K. Waits for your yes, 2 January. Three recordings to take again.** The party games session gave Hot Potato, Dead Still and Deflect new rules after playing
+**K. Yes, 2 January: done, those three only. Three recordings to take again.** The party games session gave Hot Potato, Dead Still and Deflect new rules after playing
 all thirteen again (`docs/live/party-games/review-jan2.md` on its branch). They were recorded in `scripts/fixtures/live-golden.json` this morning, on the old
 rules, so that a change by accident shows. No room has ever been dealt one, so nothing stored is played again differently. **Recommended: yes.** In the file,
-`"hotpotato@1": "4830:xd82l2…"`, `"deadstill@1": "5250:kt3oz6…"` and `"deflect@1": "3631:2qo5j9…"` are taken again, and the other 87 stay as they are.
-Until you answer, that branch's last work waits outside this pull request: these three games' new rules, and **Bluff and Decoys**, which are built on it with
+`"hotpotato@1": "4830:xd82l2…"`, `"deadstill@1": "5250:kt3oz6…"` and `"deflect@1": "3631:2qo5j9…"` are taken again, and every other one stays as it was.
+That branch's last work came in with them: these three games' new rules, and **Bluff and Decoys**, which are built with
 the server's secrets. The two joined were tried together on 2 January: everything merges cleanly, and these three recordings are all that fails in `live-gate-check`.
 
-**L. Waits for your yes, 2 January. A line of the batch's, not of the live games.** `scripts/room-16-check.ts` fails on the batch of 30 December: Ranked's opponent ghost
+**L. Yes, 2 January: done. A line of the batch's, not of the live games.** `scripts/room-16-check.ts` fails on the batch of 30 December: Ranked's opponent ghost
 made Apex ask for its ghosts by a function, and the check still looks for the old name. What it guards, that only the nearest three are drawn, is unchanged. **Recommended: yes.**
 
 ```ts
@@ -242,7 +242,7 @@ check(/for \(const g of nearestRacingGhosts\(ghosts, state\.s, state\.x\)\)/.tes
 check(/for \(const g of nearestRacingGhosts\(racingGhostsNow\(\), state\.s, state\.x\)\)/.test(src), "the renderer's draw doesn't walk nearestRacingGhosts");
 ```
 
-**M. Waits for your yes, 2 January.** `scripts/live-games-room-check.ts` plays a Blockzone match on a fresh deal each run and wants the winner's stored score to be the higher.
+**M. Yes, 2 January: done, both lines.** `scripts/live-games-room-check.ts` plays a Blockzone match on a fresh deal each run and wants the winner's stored score to be the higher.
 Two players level on points at the buzzer are separated by the lower stack (your rule), so the winner's score is then **equal**: 1 match in 50 between two scripted players (148 each),
 and the check fails when it meets one. No game, score or rule changes. The line above it in the check still proves that each stored score is the server's own. **Recommended: yes.**
 
