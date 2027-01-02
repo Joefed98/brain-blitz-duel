@@ -8,7 +8,8 @@
  *  3. The mark on the dial is shown before and through a signed corner only, and is the speed the sim asks for.
  *  4. The levels: each asks for more than the one below, and no circuit is more than 6 s longer than another.
  *  5. Running wide costs by how long it lasts, and the dial shows it. (That never braking no longer pays is arcade-difficulty-check's.)
- *  6. racingRev 6 knows nothing of it. The words say it.
+ *  6. A push asked for on the brake waits, lit, and goes as the brake is let go, if the car is still on the pit straight.
+ *  7. racingRev 6 knows nothing of it. The words say it.
  */
 import { racingCornerAdviceOf, racingDusty, racingExitMark, racingGameFor, racingLevelOf, racingScore, racingSegAt, racingV7Level, RACING_CIRCUITS, RACING_REV_7, RACING_REV_DEALT, RACING_SEG, RACING_V7_LEVELS, racingCircuitOf, type RacingLevelSettings, type RacingState } from "../src/lib/arcade/racing";
 import { RACING_DEAL_V4 } from "../src/lib/duel/racingDealV4.server";
@@ -16,7 +17,7 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { RACING_V7_NOTES } from "../src/lib/levels/levelNotes";
 import { ORACLE_TUNING, racingDriverInput, racingSpeedProfile, racingV2StickFor, racingV6Oracle } from "./racing-oracle";
-import { racingTrackOf, RACING_INPUT_STICK } from "../src/lib/arcade/racing";
+import { racingPushReady, racingTrackOf, RACING_INPUT_PUSH, RACING_INPUT_STICK, RACING_LAP_SEGS } from "../src/lib/arcade/racing";
 
 let passes = 0;
 let failures = 0;
@@ -126,10 +127,44 @@ for (const l of LEVELS) {
   ok(cost(touch) > 0.3 && cost(touch) < 2.5 && cost(slide) > 3 && cost(slide) < 12, `${l}: a wheel over the edge costs ${cost(touch).toFixed(1)} s, a long slide ${cost(slide).toFixed(1)} s`);
 }
 
-/* 6. The words. */
+/* 6. A push asked for on the brake. */
+for (const l of LEVELS) {
+  const at = (rev: number, over: Partial<RacingState> = {}): RacingState => {
+    const start = racingGameFor(rev, rev === RACING_REV_7 ? settings(l) : null).init(seedOf(0)) as RacingState;
+    const last = racingTrackOf(start).sections.at(-1)!.start;
+    return { ...start, acted: 1, tick: 2000, s: last * RACING_SEG, v: 1200, pedal: -60, ...over };
+  };
+  const game = racingGameFor(RACING_REV_7, settings(l));
+  const press = (s: RacingState) => ({ t: s.tick + 1, k: RACING_INPUT_PUSH, a: 1, b: 0, c: 0, d: 0 });
+  const stick = (s: RacingState, b: number) => ({ t: s.tick + 1, k: RACING_INPUT_STICK, a: 0, b, c: 0, d: 0 });
+  let s = game.step(at(RACING_REV_7), press(at(RACING_REV_7))) as RacingState;
+  ok(s.armed === 1 && !s.pushAt && !s.push && racingPushReady(s), `${l}: a push asked for on the brake waits, unspent`);
+  for (let i = 0; i < 20; i++) s = game.step(s, null) as RacingState;
+  ok(s.armed === 1 && !s.pushAt && s.v < 1200, `${l}: it waits for as long as the brake is held, and the car goes on braking`);
+  const go = game.step(s, stick(s, 0)) as RacingState;
+  ok(go.pushAt === s.tick + 1 && go.push! > 0 && !go.armed && go.v > s.v, `${l}: it starts on the tick the brake is let go`);
+  const again = game.step(go, stick(go, -60)) as RacingState;
+  ok(again.push === 0 && !again.armed, `${l}: braking still ends it, and it does not come back`);
+  const first = racingTrackOf(s).sections[0]!.len;
+  let out: RacingState = { ...s, s: (RACING_LAP_SEGS + first) * RACING_SEG - 1 };
+  out = game.step(game.step(out, null), null) as RacingState;
+  const late = game.step(out, stick(out, 100)) as RacingState;
+  ok(!racingPushReady(out) && !out.armed && !late.pushAt, `${l}: off the pit straight it lapses, unspent`);
+  const free = at(RACING_REV_7, { pedal: 50 });
+  ok((game.step(free, press(free)) as RacingState).pushAt === 2001, `${l}: off the brake it starts at once, as before`);
+}
+{
+  const g6 = racingGameFor(6, null);
+  const s6 = { ...(g6.init(seedOf(0)) as RacingState), acted: 1, tick: 2000, v: 1200, pedal: -60 };
+  s6.s = racingTrackOf(s6).sections.at(-1)!.start * RACING_SEG;
+  const lost = g6.step(s6, { t: 2001, k: RACING_INPUT_PUSH, a: 1, b: 0, c: 0, d: 0 }) as RacingState;
+  ok(!("armed" in lost) && !(g6.step(lost, { t: 2002, k: RACING_INPUT_STICK, a: 0, b: 0, c: 0, d: 0 }) as RacingState).pushAt, "racingRev 6 loses a push asked for on the brake, as it did");
+}
+
+/* 7. The words. */
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.racing);
-  ok(RACING_REV_DEALT === RACING_REV_7 && /surges out of it/.test(help) && /gold mark/.test(help) && /Brake before sharp corners/.test(help), "the help says what a clean exit is and where its speed is shown");
+  ok(RACING_REV_DEALT === RACING_REV_7 && /surges out of it/.test(help) && /gold mark/.test(help) && /Brake before sharp corners/.test(help) && /goes as you let the brake go/.test(help), "the help says what a clean exit is and where its speed is shown");
   ok(Object.values(RACING_V7_NOTES).every((n) => /corners/.test(n) && !/…/.test(n)), "each level's line says how much speed its corners ask for");
 }
 

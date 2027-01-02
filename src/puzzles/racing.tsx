@@ -22,6 +22,7 @@ import {
   RACING_REV_DEALT,
   RACING_REV_5,
   RACING_REV_6,
+  RACING_REV_7,
   RACING_INPUT_PUSH,
   racingPushReady,
   racingPace10,
@@ -94,11 +95,11 @@ function steerValueV2(d: number, reach: number): number {
   return Math.round(v / 5) * 5;
 }
 
-/** Where push-to-pass stands: there to use, on its straight (it pulses), or spent (an empty socket). */
-type PushLook = "ready" | "pulse" | "used";
+/** Where push-to-pass stands: there to use, on its straight (it pulses), asked for on the brake (lit and still, it goes as the brake is let go), or spent (an empty socket). */
+type PushLook = "ready" | "pulse" | "armed" | "used";
 /**
  * racingRev 6's push-to-pass button (the signed look, December 2026): a round icon at the foot of the play area, always
- * there, in one of its three looks. Only a pulsing one does anything. Its own finger or the driving thumb can press it.
+ * there, in one of its four looks. Only a pulsing one does anything. Its own finger or the driving thumb can press it.
  */
 function PushButton({ look, onPush }: { look: PushLook; onPush: () => void }) {
   const ref = useRef<HTMLButtonElement | null>(null);
@@ -123,12 +124,12 @@ function PushButton({ look, onPush }: { look: PushLook; onPush: () => void }) {
       ref={ref}
       type="button"
       aria-label="Push to pass"
-      aria-disabled={look !== "pulse"}
+      aria-disabled={look !== "pulse" && look !== "armed"}
       data-racing-push={look}
       className="apex-push"
       onPointerDown={(event) => {
         // Not lit: the touch is the driving thumb's.
-        if (look !== "pulse") return;
+        if (look !== "pulse" && look !== "armed") return;
         event.preventDefault();
         event.stopPropagation();
         onPush();
@@ -230,7 +231,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           showToChecks("__DUELZ_RACING_STATE__", state);
           if (running) publishRaceGhost(state.s, state.x);
           if (state.rev >= RACING_REV_6) {
-            const next: PushLook = state.pushAt ? "used" : running && racingPushReady(state) ? "pulse" : "ready";
+            const next: PushLook = state.pushAt ? "used" : running && racingPushReady(state) ? (state.armed ? "armed" : "pulse") : "ready";
             setPushLook(next);
           }
           inner.frame(state, running);
@@ -286,7 +287,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               }
               if (!pushAsked.current) return null;
               pushAsked.current = false;
-              if (!racingPushReady(s) || s.pedal < 0) return null;
+              // racingRev 7 keeps a push asked for on the brake; racingRev 6 would lose it.
+              if (!racingPushReady(s) || (s.pedal < 0 && s.rev < RACING_REV_7)) return null;
               stickBack.current = true;
               return { k: RACING_INPUT_PUSH, a: 1, b: 0, c: 0 };
             },

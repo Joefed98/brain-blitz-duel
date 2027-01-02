@@ -728,6 +728,8 @@ export interface RacingState {
   shorts?: number;
   exitAt?: number;
   exitOf?: number;
+  /** racingRev 7: 1 while a push asked for on the brake waits for the brake to be let go. */
+  armed?: number;
 }
 
 export function racingInit(seed: number): RacingState {
@@ -842,13 +844,18 @@ export function racingStep(prev: RacingState, input: ArcadeInputEvent | null): R
     s0.acted += 1;
   }
   const v6 = s0.rev >= RACING_REV_6;
-  // racingRev 6's push-to-pass: once a race, on the pit straight, never while braking.
-  if (v6 && input && input.k === RACING_INPUT_PUSH && s0.pedal >= 0 && racingPushReady(prev)) {
-    s0.push = RACING_V6_TRIAL.pushTicks;
-    s0.pushAt = s0.tick;
-    s0.acted += 1;
-  }
   const v7 = s0.rev >= RACING_REV_7;
+  // racingRev 6's push-to-pass: once a race, on the pit straight, never while braking. racingRev 7 keeps one asked for on the brake
+  // and starts it on the tick the brake is let go, if the car is still on that straight (racingRev 6 loses it).
+  if (v6 && (s0.armed || (input && input.k === RACING_INPUT_PUSH))) {
+    const ready = racingPushReady(prev);
+    if (ready && s0.pedal >= 0) {
+      s0.push = RACING_V6_TRIAL.pushTicks;
+      s0.pushAt = s0.tick;
+      s0.acted += 1;
+    }
+    if (v7) s0.armed = ready && s0.pedal < 0 ? 1 : 0;
+  }
   const v2 = s0.rev >= RACING_REV_2;
   if (v2) {
     // The wheels follow the stick's target at the smoothing rate, also on the grid (the car shows it).
@@ -1309,6 +1316,7 @@ export function racingChecksum(s: RacingState): number {
     mix(s.surge ?? 0);
     mix(s.exits ?? 0);
     mix(s.shorts ?? 0);
+    if (s.armed) mix(s.armed);
   }
   return h >>> 0;
 }
