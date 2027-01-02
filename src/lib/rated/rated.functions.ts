@@ -49,8 +49,9 @@ export const ratedStayFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { roomId: string }) => ({ roomId: uuid(record(input)["roomId"], "roomId") }))
   .handler(async ({ data, context }): Promise<{ stays: boolean }> => {
-    const { client, rated } = await setup(context.userId, false);
-    return { stays: await rated.stayAfterNoShow(client, data.roomId, context.userId, Date.now()) };
+    const from = await setup(context.userId, false);
+    const stays = await from.rated.stayAfterNoShow(from.client, data.roomId, context.userId, Date.now());
+    return { stays: await answered(from, { roomId: data.roomId }, context.userId, stays) };
   });
 
 /**
@@ -91,7 +92,7 @@ export const ratedQueueJoinFn = createServerFn({ method: "POST" })
 export const ratedQueuePollFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   // Most phones, and every older page, send nothing at all.
-  .inputValidator((input?: { live?: string[] }) => ({ live: input === undefined || input === null ? undefined : liveWordOf(record(input)["live"]) }))
+  .inputValidator((input?: { live?: string[] }) => ({ live: input === undefined ? undefined : liveWordOf(record(input)["live"]) }))
   .handler(async ({ data, context }): Promise<QueuePoll | { busy: true }> => {
     const { client, allowed, rated } = await setup(context.userId, true);
     if (!allowed) return { busy: true };

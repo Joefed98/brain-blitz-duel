@@ -359,6 +359,12 @@ function RatedScreen() {
         }
       />
     );
+  } else if (phase.kind === "aborted" && phase.abort.unplayed) {
+    // Every game was live and none could be played (docs/rated/live-ranked.md): nobody left.
+    const { pick, format: same } = phase.abort;
+    body = (
+      <EmptyState layout="page" tone="alert" pose="ready" heading={1} title="Match cancelled" body={UNPLAYED_LINE} action={{ label: "Search now", onClick: () => again(pick, same) }} data-rated-screen="aborted" data-rated-abort="unplayed" />
+    );
   } else if (phase.kind === "aborted") {
     const a = phase.abort;
     body = (
@@ -368,7 +374,7 @@ function RatedScreen() {
         pose="ready"
         heading={1}
         title="Match cancelled"
-        body={a.unplayed ? UNPLAYED_LINE : abortLine(a.leaverNames, a.youLeft)}
+        body={abortLine(a.leaverNames, a.youLeft)}
         action={a.youLeft ? { label: "Back home", onClick: () => void navigate({ to: "/" }) } : { label: "Search now", onClick: () => again(a.pick, a.format) }}
         data-rated-screen="aborted"
         data-rated-abort={a.youLeft === "dropped" ? "you-dropped" : a.youLeft ? "you-left" : "they-left"}

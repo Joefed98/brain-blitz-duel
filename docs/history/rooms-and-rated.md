@@ -872,3 +872,7 @@
   `JOULZ_LIVE_HOSTS=1` has live Rally in it, and the one row of `live_door` says whose rooms may be dealt it; unticking `open` is the off switch.
   `docs/live/server-plan.md` section 20, `docs/live/go-live.md`. Check: live-door-check.
 - **A live match on the room's TV** (1 Jan 2027, off with the rest): section 21. `TvView.versus`, `tvWatchFn`, `TV_GAMES`. Check: live-tv-match-check.
+- **Live Ranked** (2 Jan 2027, off in the repo: `LIVE_RANKED_ENABLED`, `live_door.ranked` and the list `live_ranked_players`): a ranked match between two
+  accounts let in plays a game live when it has a live form and both phones can play it; Rally first (`RANKED_LIVE_GAMES`). New stamp on a dealt live round,
+  `liveField.toWin: 1`: level at time, the next point wins. A live round without it, and every ordinary round, plays and scores as before. Rules and reasons:
+  `docs/rated/live-ranked.md`. Checks `live-ranked-check`, `live-ranked-match-check`, `live-ranked-screen-check`.

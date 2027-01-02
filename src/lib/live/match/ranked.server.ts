@@ -6,6 +6,7 @@
 import type { Db } from "@/lib/data/db.server";
 import { readRankedDoor, readRankedPlayers, writeRankedWord } from "@/lib/data/live.server";
 import type { PuzzleData } from "@/lib/duel/types";
+import { playedToWin } from "../field/round";
 import { dealOneLive } from "./deal.server";
 import { LIVE_GAME_NAME, LIVE_WORD_MS } from "./dealing";
 import { rankedDealing } from "./rankedGames";
@@ -50,7 +51,7 @@ export async function dealRankedLive(client: Db, users: readonly string[], puzzl
     if (error || !data) return puzzles;
     const phones = users.map((user) => data.find((row) => row.user_id === user && row.seen_at !== null && now - Date.parse(row.seen_at) < LIVE_WORD_MS)?.games ?? null);
     if (phones.some((word) => !word?.length) || !(await open(client))) return puzzles;
-    return puzzles.map((puzzle) => dealOneLive(puzzle, phones, dealing));
+    return puzzles.map((puzzle) => playedToWin(dealOneLive(puzzle, phones, dealing)));
   } catch (error) {
     console.warn(`[live] a ranked match dealt as ordinary rounds: ${why(error)}`);
     return puzzles;

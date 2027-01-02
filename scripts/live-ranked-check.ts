@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { LIVE_RANKED_ENABLED } from "../src/config/liveRankedConfig";
 import { setCheckOverride } from "../src/lib/checkOverride";
 import type { PuzzleData } from "../src/lib/duel/types";
-import { liveFieldOf } from "../src/lib/live/field/round";
+import { isPlayedToWin, liveFieldOf } from "../src/lib/live/field/round";
 import { dealOneLive } from "../src/lib/live/match/deal.server";
 import type { LiveDealing } from "../src/lib/live/match/dealing";
 import { RANKED_LIVE_GAMES, rankedDealing } from "../src/lib/live/match/rankedGames";
@@ -190,7 +190,7 @@ async function matches(db: LocalDb, api: string): Promise<void> {
   word(friend);
   check(same(await rooms(three), [true, false, true]), "both let in, both said so: the games with a live form are live, the rest as they were");
   const dealt = (await dealRankedLive(client, [joe, friend], three, Date.now()))[0]! as PuzzleData & { seed: number };
-  check(dealt.type === plain.type && dealt.seed === 7 && liveFieldOf(dealt)?.rules === 1, "a live game is the game that was drawn, on the seed it was drawn with");
+  check(dealt.type === plain.type && dealt.seed === 7 && liveFieldOf(dealt)?.rules === 1 && isPlayedToWin(dealt) && !isPlayedToWin(live), "a live game is the game that was drawn, on the seed it was drawn with, and stamped as played to a winner; a friendly room's isn't");
   const never = async (label: string, run: () => Promise<boolean[]>) => {
     const got = await run();
     check(got.every((x) => !x), `today's match: ${label}`);

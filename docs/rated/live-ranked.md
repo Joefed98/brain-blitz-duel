@@ -101,6 +101,6 @@ played: nobody scores those.
 | The deal, the list, each phone's word | `src/lib/live/match/ranked.server.ts`, `rankedGames.ts`, `rankedWord.ts` |
 | A match where nothing was played; back after missing the start | `src/lib/rated/rated.server.ts` (`nothingPlayed`, `stayAfterNoShow`), `src/components/rated/useLiveStay.ts` |
 | What the screens say | `src/lib/live/match/rankedWords.ts`, `rankedRoom.ts`, and the kit's `Stage.tsx` and `Result.tsx` |
-| Every ranked live game has a winner | `src/lib/live/field/ticket.server.ts` |
+| Every ranked live game has a winner: the stamp `liveField.toWin` | `src/lib/live/field/round.ts`, read in `ticket.server.ts` |
 | Database | `supabase/migrations/20270102100000_live_ranked.sql` |
 | Checks | `live-ranked-check` (who gets it), `live-ranked-match-check` (whole matches at real sockets), `live-ranked-screen-check` (the screens) |
