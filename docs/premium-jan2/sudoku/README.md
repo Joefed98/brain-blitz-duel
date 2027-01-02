@@ -27,3 +27,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 42.3 → 42.5, p95 116.7 → 133.3 (284 → 281 intervals)
 - Expert 390 × 844 — Median 16.7 → 33.3, mean 45.2 → 49.0, p95 150.0 → 166.6 (339 → 338 intervals)
+
+## Rendering cost
+
+Use solid honey fills on active and related tiles.

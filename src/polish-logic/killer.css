@@ -82,10 +82,10 @@
   background: linear-gradient(165deg, var(--k-paper) 38%, color-mix(in srgb, var(--k-paper), #fff3de 30%)) /* design-lint-ignore: game art */;
 }
 :is(#killer-sudoku, html) .killer-board.killer-board > .killer-cell.killer-cell[data-tone="given"] {
-  background: linear-gradient(165deg, #fff7e8, #ffefd4); /* design-lint-ignore: game art */
+  background: #fff3de; /* design-lint-ignore: game art */
 }
 :is(#killer-sudoku, html) .killer-board.killer-board > .killer-cell.killer-cell[data-selected] {
-  background: linear-gradient(165deg, #ffedb9, #ffdb88); /* design-lint-ignore: game art */
+  background: #ffe4a0; /* design-lint-ignore: game art */
 }
 :is(#killer-sudoku, html) .killer-tray:not([data-scene]) .killer-board.killer-board > .killer-cell.killer-cell:is([data-clash], [data-tone="wrong"], [data-tone="missed"]) {
   background: linear-gradient(#ffd9dc, #ffd9dc); /* design-lint-ignore: game art */
