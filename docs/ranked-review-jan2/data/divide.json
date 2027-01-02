@@ -45,7 +45,7 @@
       "facts": {
        "seconds": 36.46,
        "lives": 1.46,
-       "cuts": 1.54,
+       "livesLost": 1.54,
        "cages": 2.13
       }
      },
@@ -87,7 +87,7 @@
       "facts": {
        "seconds": 21.44,
        "lives": 2.21,
-       "cuts": 0.79,
+       "livesLost": 0.79,
        "cages": 2.33
       }
      },
@@ -129,7 +129,7 @@
       "facts": {
        "seconds": 15.67,
        "lives": 2.83,
-       "cuts": 0.17,
+       "livesLost": 0.17,
        "cages": 2.83
       }
      },
@@ -245,7 +245,7 @@
       "facts": {
        "seconds": 26.02,
        "lives": 2.42,
-       "cuts": 0.58,
+       "livesLost": 0.58,
        "cages": 0.46
       }
      },
@@ -287,7 +287,7 @@
       "facts": {
        "seconds": 46.24,
        "lives": 2.17,
-       "cuts": 0.83,
+       "livesLost": 0.83,
        "cages": 0.54
       }
      }
@@ -350,7 +350,7 @@
       "facts": {
        "seconds": 30.56,
        "lives": 0.17,
-       "cuts": 2.83,
+       "livesLost": 2.83,
        "cages": 1.21
       }
      },
@@ -392,7 +392,7 @@
       "facts": {
        "seconds": 27.09,
        "lives": 1.42,
-       "cuts": 1.58,
+       "livesLost": 1.58,
        "cages": 3.04
       }
      },
@@ -434,7 +434,7 @@
       "facts": {
        "seconds": 20.72,
        "lives": 2.13,
-       "cuts": 0.88,
+       "livesLost": 0.88,
        "cages": 4.13
       }
      },
@@ -550,7 +550,7 @@
       "facts": {
        "seconds": 46.87,
        "lives": 1.63,
-       "cuts": 1.38,
+       "livesLost": 1.38,
        "cages": 0.58
       }
      },
@@ -592,7 +592,7 @@
       "facts": {
        "seconds": 60.51,
        "lives": 1.58,
-       "cuts": 1.42,
+       "livesLost": 1.42,
        "cages": 0.33
       }
      }
@@ -658,7 +658,7 @@
       "facts": {
        "seconds": 21.44,
        "lives": 0,
-       "cuts": 3,
+       "livesLost": 3,
        "cages": 1.04
       }
      },
@@ -700,7 +700,7 @@
       "facts": {
        "seconds": 28.56,
        "lives": 0.79,
-       "cuts": 2.21,
+       "livesLost": 2.21,
        "cages": 3.83
       }
      },
@@ -742,7 +742,7 @@
       "facts": {
        "seconds": 26.97,
        "lives": 1.88,
-       "cuts": 1.13,
+       "livesLost": 1.13,
        "cages": 4.92
       }
      },
@@ -858,7 +858,7 @@
       "facts": {
        "seconds": 65.8,
        "lives": 1.38,
-       "cuts": 1.63,
+       "livesLost": 1.63,
        "cages": 0.75
       }
      },
@@ -900,7 +900,7 @@
       "facts": {
        "seconds": 63.33,
        "lives": 1.54,
-       "cuts": 1.46,
+       "livesLost": 1.46,
        "cages": 0.79
       }
      }
@@ -965,7 +965,7 @@
       "facts": {
        "seconds": 24.3,
        "lives": 0.08,
-       "cuts": 2.92,
+       "livesLost": 2.92,
        "cages": 1.33
       }
      },
@@ -1007,7 +1007,7 @@
       "facts": {
        "seconds": 30.55,
        "lives": 0.29,
-       "cuts": 2.71,
+       "livesLost": 2.71,
        "cages": 3.33
       }
      },
@@ -1049,7 +1049,7 @@
       "facts": {
        "seconds": 29.25,
        "lives": 1.88,
-       "cuts": 1.13,
+       "livesLost": 1.13,
        "cages": 6.96
       }
      },
@@ -1165,7 +1165,7 @@
       "facts": {
        "seconds": 70.1,
        "lives": 1.5,
-       "cuts": 1.5,
+       "livesLost": 1.5,
        "cages": 0.17
       }
      },
@@ -1207,7 +1207,7 @@
       "facts": {
        "seconds": 64.74,
        "lives": 0.79,
-       "cuts": 2.21,
+       "livesLost": 2.21,
        "cages": 0.08
       }
      }

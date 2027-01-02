@@ -6,29 +6,32 @@ An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` 
 
 **Marks:** 4 or less would hurt Ranked. 5 works but is forgettable. 6 is fine. 7 is good. 8 is great and ready. 9 is among the best phone games of its kind. A game with no idea of its own can't pass 6, and a game beaten by a one-line rule can't pass 5.
 
-**Still to come:** maze, queens, onematch, shikaku, flood, safe, sudoku, nonogram, fillomino, breaker, rally, blockfall, pinball, snake, wavefront, pool, curling, downhill, slipstream, puckrush, racing, freecell, tripeaks, ricochet, orbit, vertigo, swerve, storm, divide, matchup, bubble, circuit.
+**Still to come:** onematch, flood, safe, sudoku, nonogram, fillomino, breaker, rally, blockfall, pinball, snake, wavefront, pool, curling, downhill, slipstream, puckrush, racing, freecell, tripeaks, ricochet, orbit, vertigo, swerve, storm, divide, matchup, bubble, circuit.
 
 ## Every game, worst first
 
 | # | Game | Overall | Fun | Skill | Clarity | Look | Feel | Goes in | The fix |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | [Minefield](#minefield) | **3** | 5 | 3 | 8 | 7 | 7 | Needs a design change | Make a mine hurt: each one locks the board for 3 seconds and takes 15 points, with no floor. Do this before any round of it is ranked again. |
-| 2 | [Trio](#trio) | **5** | 5 | 8 | 4 | 6 | 6 | Needs a design change | Teach and reward through light: show which features a trio matched on, and pay more for the rare trio where everything differs. |
-| 3 | [Ballpark](#ballpark) | **5** | 5 | 7 | 7 | 6 | 6 | Needs a design change | Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler. |
-| 4 | [Matchmaker](#matchmaker) | **5** | 5 | 7 | 9 | 7 | 6 | Needs a design change | Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them. |
-| 5 | [Tessellate](#tessellate) | **6** | 6 | 7 | 6 | 6 | 6 | Needs tuning only | Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps. |
-| 6 | [Grappler](#grappler) | **6** | 6 | 7 | 7 | 8 | 6 | Needs a design change | Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel. |
-| 7 | [Common Ground](#common-ground) | **6** | 7 | 6 | 9 | 7 | 6 | Needs a design change | Use both thumbs: press the shared picture on both cards together and the two discs slam into one. |
-| 8 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
-| 9 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
-| 10 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
-| 11 | [Exact](#exact) | **6** | 6 | 8 | 8 | 8 | 7 | Needs tuning only | Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play. |
-| 12 | [Hover](#hover) | **7** | 7 | 8 | 5 | 8 | 7 | Needs tuning only | Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert. |
-| 13 | [Bonk](#bonk) | **7** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them. |
-| 14 | [Pipeline](#pipeline) | **7** | 7 | 7 | 7 | 8 | 7 | Needs tuning only | Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment. |
-| 15 | [Counterweight](#counterweight) | **7** | 7 | 8 | 7 | 8 | 7 | Needs tuning only | Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights. |
-| 16 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
-| 17 | [Gridlock](#gridlock) | **7** | 7 | 8 | 8 | 8 | 8 | Needs tuning only | When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together. |
+| 2 | [Shikaku](#shikaku) | **5** | 5 | 7 | 6 | 4 | 6 | Needs a design change | Make it a place: each box you draw becomes a field, a pool or a roof the moment it is right in size, and the finished board is a town. |
+| 3 | [Trio](#trio) | **5** | 5 | 8 | 4 | 6 | 6 | Needs a design change | Teach and reward through light: show which features a trio matched on, and pay more for the rare trio where everything differs. |
+| 4 | [Labyrinth](#labyrinth) | **5** | 5 | 6 | 7 | 6 | 6 | Needs a design change | Cut the maze to half the size and fill it with gates on one shared beat, so that a good run is a rhythm. |
+| 5 | [Ballpark](#ballpark) | **5** | 5 | 7 | 7 | 6 | 6 | Needs a design change | Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler. |
+| 6 | [Matchmaker](#matchmaker) | **5** | 5 | 7 | 9 | 7 | 6 | Needs a design change | Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them. |
+| 7 | [Tessellate](#tessellate) | **6** | 6 | 7 | 6 | 6 | 6 | Needs tuning only | Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps. |
+| 8 | [Grappler](#grappler) | **6** | 6 | 7 | 7 | 8 | 6 | Needs a design change | Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel. |
+| 9 | [Common Ground](#common-ground) | **6** | 7 | 6 | 9 | 7 | 6 | Needs a design change | Use both thumbs: press the shared picture on both cards together and the two discs slam into one. |
+| 10 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
+| 11 | [Crowns](#crowns) | **6** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight. |
+| 12 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
+| 13 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
+| 14 | [Exact](#exact) | **6** | 6 | 8 | 8 | 8 | 7 | Needs tuning only | Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play. |
+| 15 | [Hover](#hover) | **7** | 7 | 8 | 5 | 8 | 7 | Needs tuning only | Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert. |
+| 16 | [Bonk](#bonk) | **7** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them. |
+| 17 | [Pipeline](#pipeline) | **7** | 7 | 7 | 7 | 8 | 7 | Needs tuning only | Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment. |
+| 18 | [Counterweight](#counterweight) | **7** | 7 | 8 | 7 | 8 | 7 | Needs tuning only | Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights. |
+| 19 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
+| 20 | [Gridlock](#gridlock) | **7** | 7 | 8 | 8 | 8 | 8 | Needs tuning only | When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together. |
 
 ## A page a game
 
@@ -76,6 +79,53 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **How this was measured.** 20 deals a level. The computer players read only what a player can see: the repo's own board-reading bot at weak, good and near-perfect. The tapper knows nothing at all. Every run was replayed and scored by the server code.
 
+### Shikaku
+
+<img src="pics/shikaku.jpg" width="260" alt="Shikaku in play at 390 by 844">
+
+**The plainest thing on the roster: a spreadsheet with numbers in it. The puzzle underneath is good.**
+
+Fun **5** · Skill **7** · Clarity **6** · Look **4** · Feel **6** · Overall **5**
+
+*Dealt now:* the batch's deal, no open rebuild  
+*Signature:* none. It is Shikaku, name and all: cut the grid into boxes the size of their numbers.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 89 (75–103) | 36 (26–51) | 22 (14–34) | 17 (8–23) |
+| Good | 195 (192–200) | 167 (116–173) | 77 (65–83) | 54 (44–57) |
+| Master | 200 (200–200) | 200 (198–200) | 190 (188–194) | 171 (119–177) |
+| Rule: random-valid-rects | 10 (0–24) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+| Rule: random-drags | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** No. White squares and some numbers could be five different puzzles. The name tells an English speaker nothing. Dragging happens to draw a box, which helps.
+
+**2. Signature.** None.
+
+**3. Does skill pay?** Yes: on Normal beginner 36, good 167, master 200. The learnt trick is to start with big numbers that only fit one way, then corners.
+
+**4. By heart, or by one rule?** Drawing boxes of the right size wherever they fit scored 0. 300 deals gave 216 boards on Normal.
+
+**5. Levels.** They step hard: good player 195, 167, 77, 54. The good player never finished Hard or Expert in 24 tries each.
+
+**6. Controls.** Corner to corner drags landed right every time. The squares are about 37 px on Normal; the finger covers the corner you are aiming for.
+
+**7. Reads at a glance?** The numbers do, in the corners of boxes, large. The board of 110 near-white squares is a glare after the dark screens around it. Nothing says how big the box under your finger is while you drag.
+
+**8. Premium?** No. Flat pastel boxes on a flat navy page with a lot of empty space above and below.
+
+**9. Faults.** "Checking your score" covers the Undo button at the finish.
+
+**10. Exciting?** The end goes quickly and is satisfying. There is nothing to see.
+
+**What is wrong.** It looks like work. A player picking from fifty games would never pick it twice.
+
+**The smallest change that would make it great.** Keep every rule and every board, and turn it into **land**. The grid is bare earth; a number is a plot for sale. A box the right size grows over at once with a soft rise and a sound that depends on its size: wheat, orchard, pond, tiled roof. A wrong size stays as bare string on pegs. The size under the finger is shown in a bubble above it (6 of 8). The last plot closes the hedges and the lamps come on. Give it an English name to match, such as Plots. That is art and sound, but I have put it under design because it needs a mock-up and your eye first.
+
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+
 ### Trio
 
 <img src="pics/trio.jpg" width="260" alt="Trio in play at 390 by 844">
@@ -122,6 +172,54 @@ Middle score of 20 deals, with the middle half in brackets.
 **The smallest change that would make it great.** 1) With two cards chosen, draw the missing third as a faint ghost at the side (on Easy and Normal). That turns an abstract rule into "find this card" and teaches the master's method in one round. 2) When a trio is right, its four features light in turn, same or different, with four notes. 3) Make "all four different" the prize: worth two towards the count, with its own fanfare. That is a real choice, easy trio now or the rare one, and it is ours. Test the deck order before it stays in Ranked.
 
 **How this was measured.** 20 deals a level with the repo's Trio computer players (a trio every 14, 6.5 or 3.8 seconds with 25, 6 or 1 slips in 100), graded by the server code. They are told where the trios are. Played by real touches at 390x844 on Normal and Expert.
+
+### Labyrinth
+
+<img src="pics/maze.jpg" width="260" alt="Labyrinth in play at 390 by 844">
+
+**A tiny marble lost in a very large hedge. The gates are a good idea that two gates in a whole maze can't carry.**
+
+Fun **5** · Skill **6** · Clarity **7** · Look **6** · Feel **6** · Overall **5**
+
+*Dealt now:* the batch's deal, no open rebuild  
+*Signature:* swinging gates that open and shut in a maze: wait, or take the long way round.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 78 (71–95) | 48 (36–49) | 26 (25–31) | 22 (19–23) |
+| Good | 186 (171–190) | 168 (160–169) | 104 (91–108) | 67 (62–68) |
+| Master | 200 (200–200) | 200 (194–200) | 198 (197–200) | 194 (191–195) |
+| Rule: random-scribble | 4 (0–11) | 4 (0–11) | 6 (1–15) | 1 (0–5) |
+| Rule: forward-scribble | 0 (0–4) | 13 (5–19) | 2 (0–8) | 1 (0–2) |
+| Rule: blind-dfs-6cps | 150 (150–150) | 95 (75–150) | 21 (0–87) | 0 (0–49) |
+
+Middle score of 12 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** A maze, a marble top left, a flag bottom right: yes. That you drag it along and need not hit the exact corridor is found by trying. The gates look like broken twigs until one moves.
+
+**2. Signature.** The gates, in principle. On the Normal maze in the picture there are two, and I had to look for them. The rest is a maze from a puzzle book.
+
+**3. Does skill pay?** Yes: Normal gives beginner 48, good 168, master 200. Most of it is tracing the route by eye before moving. The beginner never got out on any of 12 Normal deals.
+
+**4. By heart, or by one rule?** Partly. "Keep going, and back up at every dead end", with no looking ahead, at six squares a second, scored 95 on Normal and got out about one time in three. That is twice the beginner. On Easy it always got out (150). On Hard it fell to 21.
+
+**5. Levels.** They step firmly: good player 186, 168, 104, 67. Hard and Expert add keys, which make the order a real question and a better game.
+
+**6. Controls.** Drag anywhere and the marble follows the corridors. It kept up and did not jump a wall. But the squares are about 20 px wide and 33 tall on Normal and smaller on Expert, and the finger hides the next few turns, which are the ones you are reading.
+
+**7. Reads at a glance?** No. The hero is about 13 px across on a screen 390 wide, the smallest on the roster, and the flag and gates are no bigger. Only your own bright blue trail is easy to see.
+
+**8. Premium?** The hedges and sand are nicely drawn, but it is one flat texture from edge to edge with no place for the eye to rest.
+
+**9. Faults.** None seen.
+
+**10. Exciting?** Waiting at a gate with the clock running has a little of it. Otherwise it is homework against a clock.
+
+**What is wrong.** Too much maze and too little game. Size is doing the work that the gates should do.
+
+**The smallest change that would make it great.** Prototype **the clockwork maze**: a maze of about half as many squares, twice as wide (marble 28 px), with six to eight gates, all swinging on one beat you can hear and see in the whole hedge. Run with the beat and every gate opens in front of you; lose it and you wait. Lift the view so that the finger sits below the marble. Now there is something to learn (the beat), something to choose (two routes, each right on a different beat) and a moment (five gates in a row without stopping). Bring the keys down from Hard to Normal, one key only.
+
+**How this was measured.** 12 deals a level with the repo's computer players, graded by the server code: the good and master players know the route and pay for it in reading time. Played by real touches at 390x844 on Normal and Expert.
 
 ### Ballpark
 
@@ -411,6 +509,52 @@ Middle score of 24 deals, with the middle half in brackets.
 **The smallest change that would make it great.** Make the double the signature. Both tiles land with one heavier sound and a spark between them, a chain counter shows doubles in a row, and a double costs no swap. Lower the spare swaps to match, so a good player has to look for them. Then use the app's own colours: mint for right, gold for "belongs in this word".
 
 **How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+
+### Crowns
+
+<img src="pics/queens.jpg" width="260" alt="Crowns in play at 390 by 844">
+
+**A first-rate puzzle that a lot of people already play free every morning. Normal is too easy for Ranked and Expert is out of reach.**
+
+Fun **7** · Skill **7** · Clarity **8** · Look **7** · Feel **7** · Overall **6**
+
+*Dealt now:* the batch's deal, no open rebuild  
+*Signature:* none of its own. One crown in every row, column and colour, none touching: this is the Queens puzzle from LinkedIn.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 174 (104–178) | 111 (93–172) | 72 (43–72) | 13 (13–20) |
+| Good | 200 (198–200) | 200 (194–200) | 185 (180–189) | 33 (26–39) |
+| Master | 200 (200–200) | 200 (200–200) | 200 (200–200) | 85 (78–91) |
+| Rule: any square no crown rules out, back up when stuck | 181 (0–197) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+
+Middle score of 20 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Close to it. A line above the buttons says "1 crown in each row, column and region". That crowns may not touch is not on the play screen, and that is the rule people break.
+
+**2. Signature.** None. Same board, same rule, same crosses. The gold crown on coloured cloth is the nicest version I have seen, but it is a version.
+
+**3. Does skill pay?** On Normal hardly at the top: beginner 111, good 200, master 200. The good player had full marks on most boards. What a beginner does not know: start with the smallest region, and a region lying in two rows shuts both rows to the others.
+
+**4. By heart, or by one rule?** "Put a crown anywhere still allowed and back up when stuck" finished Easy two times in three (181) and one Normal board in five. On Hard and Expert it failed. All 300 Normal deals differed, but only **59 of 300 on Expert**.
+
+**5. Levels.** They step until Expert, then fall off a cliff: the good player goes 200, 200, 185, 33, and even the master scored 85 and never finished. Two crowns a line on a 10 by 10 board needs more than two minutes of reading at the speeds I gave. Those speeds are my estimate, so play three Expert boards yourself before changing it.
+
+**6. Controls.** One tap for a cross, two for a crown. Squares are 50 px on Normal and about 35 px on Expert, where a slip is likely. Every scripted tap was taken. Ruling out squares one tap at a time is slow work on Hard.
+
+**7. Reads at a glance?** Yes. Strong flat colours with dark borders, big crowns. There is a pattern button for people who can't tell the colours.
+
+**8. Premium?** The crowns and the damask wall behind, yes. The board itself is flat.
+
+**9. Faults.** None seen. The lower third of the screen and a good part of the top are empty wall.
+
+**10. Exciting?** The last three crowns often fall in a rush, which is lovely. Nothing marks it.
+
+**What is wrong.** It is the free puzzle of the day, and where it should be better than that, in the feel of placing a crown, it does nothing.
+
+**The smallest change that would make it great.** 1) **The decree**: placing a crown sweeps a shade along its row and column and over its neighbours, for right or wrong alike, so that the chain reaction is seen and the tapping of crosses goes away. That halves the handwork and is the signature: one crown, and half the board bows. 2) Shave the full-marks time on Normal from 40 to 28 seconds. 3) Expert: one crown a line on 10 by 10, or two a line with the clock at 180 seconds. 4) Grow the Expert bank.
+
+**How this was measured.** 20 deals a level, graded by the server code, with computer players I wrote. A crown takes 9, 4.2 or 2 seconds on a 7 by 7 board, longer on a wider one, plus time for each "what if" that the repo's own person-like solver needs on that board. Played by real touches at 390x844 on Normal and Expert.
 
 ### Roundabout
 
@@ -849,7 +993,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 None.
 
-### Needs tuning only (9)
+### Needs tuning only (10)
 
 - **Gridlock** (7): When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together.
 - **Strikeout** (7): Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more.
@@ -858,10 +1002,11 @@ None.
 - **Bonk** (7): Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them.
 - **Hover** (7): Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert.
 - **Exact** (6): Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play.
+- **Crowns** (6): Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight.
 - **Swapword** (6): Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back.
 - **Tessellate** (6): Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps.
 
-### Needs a design change (8)
+### Needs a design change (10)
 
 - **Ascend** (6): Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move.
 - **Roundabout** (6): Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses.
@@ -869,5 +1014,7 @@ None.
 - **Grappler** (6): Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel.
 - **Matchmaker** (5): Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them.
 - **Ballpark** (5): Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler.
+- **Labyrinth** (5): Cut the maze to half the size and fill it with gates on one shared beat, so that a good run is a rhythm.
 - **Trio** (5): Teach and reward through light: show which features a trio matched on, and pay more for the rare trio where everything differs.
+- **Shikaku** (5): Make it a place: each box you draw becomes a field, a pool or a roof the moment it is right in size, and the finished board is a town.
 - **Minefield** (3): Make a mine hurt: each one locks the board for 3 seconds and takes 15 points, with no floor. Do this before any round of it is ranked again.

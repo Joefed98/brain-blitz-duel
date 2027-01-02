@@ -6,7 +6,7 @@ import { arcade, fromEvents, type Players, type Who } from "../lib";
 const who = (name: Divide3BotName): Who => (puzzle, rng, level) => {
   const r = playDivide3(puzzle.seed, level, DIVIDE3_BOTS[name], 1 + rng.below(1e6)), s = r.state as Divide3State & Record<string, unknown>;
   const n = (k: string) => (typeof s[k] === "number" ? (s[k] as number) : 0);
-  return { ...fromEvents(puzzle, r.events), facts: { seconds: s.tick / 60, lives: n("lives"), cuts: n("cuts"), cages: n("cages") } };
+  return { ...fromEvents(puzzle, r.events), facts: { seconds: s.tick / 60, lives: n("lives"), livesLost: n("cuts"), cages: n("cages") } };
 };
 /** Small square bites, whatever is flying: out `deep`, along `wide`, home. */
 const bites = (deep: number, wide: number): Who => arcade(() => {

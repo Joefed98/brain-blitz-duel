@@ -228,7 +228,36 @@
       ],
       "facts": {}
      },
-     "rule: flip both whenever a ball is near": {
+     "rule: flip both as a ball comes near, 3 ticks out": {
+      "n": 16,
+      "min": 70,
+      "p25": 85,
+      "med": 100,
+      "p75": 105,
+      "max": 138,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       76,
+       138,
+       108,
+       101,
+       111,
+       98,
+       82,
+       70,
+       100,
+       88,
+       92,
+       85,
+       135,
+       70,
+       105,
+       105
+      ],
+      "facts": {}
+     },
+     "rule: flip both the instant a ball is near": {
       "n": 16,
       "min": 104,
       "p25": 104,
@@ -514,7 +543,36 @@
       ],
       "facts": {}
      },
-     "rule: flip both whenever a ball is near": {
+     "rule: flip both as a ball comes near, 3 ticks out": {
+      "n": 16,
+      "min": 26,
+      "p25": 74,
+      "med": 100,
+      "p75": 122,
+      "max": 139,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       139,
+       74,
+       67,
+       80,
+       45,
+       110,
+       100,
+       26,
+       135,
+       135,
+       98,
+       135,
+       77,
+       118,
+       70,
+       122
+      ],
+      "facts": {}
+     },
+     "rule: flip both the instant a ball is near": {
       "n": 16,
       "min": 48,
       "p25": 48,
@@ -800,7 +858,36 @@
       ],
       "facts": {}
      },
-     "rule: flip both whenever a ball is near": {
+     "rule: flip both as a ball comes near, 3 ticks out": {
+      "n": 16,
+      "min": 38,
+      "p25": 60,
+      "med": 86,
+      "p75": 100,
+      "max": 145,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       99,
+       122,
+       87,
+       100,
+       76,
+       38,
+       60,
+       54,
+       86,
+       109,
+       125,
+       75,
+       57,
+       145,
+       78,
+       43
+      ],
+      "facts": {}
+     },
+     "rule: flip both the instant a ball is near": {
       "n": 16,
       "min": 61,
       "p25": 66,
@@ -1086,7 +1173,36 @@
       ],
       "facts": {}
      },
-     "rule: flip both whenever a ball is near": {
+     "rule: flip both as a ball comes near, 3 ticks out": {
+      "n": 16,
+      "min": 13,
+      "p25": 19,
+      "med": 30,
+      "p75": 71,
+      "max": 155,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       71,
+       89,
+       94,
+       26,
+       13,
+       13,
+       155,
+       25,
+       17,
+       30,
+       44,
+       111,
+       17,
+       35,
+       19,
+       30
+      ],
+      "facts": {}
+     },
+     "rule: flip both the instant a ball is near": {
       "n": 16,
       "min": 145,
       "p25": 145,

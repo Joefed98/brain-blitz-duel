@@ -1260,5 +1260,20 @@
    "hard": "103 of 300",
    "expert": "103 of 300"
   }
- }
+ },
+ "hands": [
+  "a tap launches the waiting ball: 0 recorded (wanted 1, DIFFERENT)",
+  "a slow drag left to right: 24 recorded, first 22 ticks after the finger; k7 a220 b0 | k7 a225 b0 | k7 a230 b0",
+  "   after it: finger at 312 px, paddle at 336",
+  "a quick flick right to left (0.1 s): 6 recorded, first 5 ticks after the finger; k7 a298 b0 | k7 a259 b0 | k7 a221 b0",
+  "   after it: finger at 98 px, paddle at 105",
+  "a finger put down 200 px from the paddle and held: 1 recorded, first 13 ticks after the finger; k7 a315 b0",
+  "   after it: finger at 293 px, paddle at 315",
+  "a dab (40 ms) on the other side: a tap, so the paddle should not move: 1 recorded, first 9 ticks after the finger; k10 a0 b0",
+  "   after it: finger at 78 px, paddle at 315",
+  "a crooked drag, up and over the bricks: 25 recorded, first 6 ticks after the finger; k7 a205 b0 | k7 a200 b0 | k7 a195 b0",
+  "   after it: finger at 234 px, paddle at 252",
+  "right to the edge of the screen: 13 recorded, first 8 ticks after the finger; k7 a226 b0 | k7 a242 b0 | k7 a258 b0",
+  "   after it: finger at 388 px, paddle at 368"
+ ]
 }
