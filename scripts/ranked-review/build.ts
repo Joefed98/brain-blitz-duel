@@ -53,7 +53,7 @@ for (const g of games) {
 md += "\n## The three lists\n";
 for (const k of ["ready", "tuning", "design"] as const) {
   const of = games.filter((g) => g.list === k).reverse();
-  md += `\n### ${{ ready: "Ready", tuning: "Needs tuning only", design: "Needs a design change" }[k]} (${of.length})\n\n${of.length ? of.map((g) => `- **${g.name}** (${g.marks.overall}): ${g.fix}`).join("\n") : "None."}\n`;
+  md += `\n### ${{ ready: "Ready", tuning: "Needs tuning only", design: "Needs a design change" }[k]} (${of.length})\n\n${of.length ? of.map((g) => `- **${g.name}** (${g.marks.overall}): ${g.fix}`).join("\n") : "None yet. Ready means 8 or more with nothing that must change first. One Match is the closest: it has the mark, but has to show why a chain died, end on a bigger blast, and give more time on Hard and Expert. Every game in the next list is a repair, not a rebuild; the exact numbers are on its page."}\n`;
 }
 writeFileSync(join(DIR, "README.md"), md);
 console.log(`${games.length} of ${ids.length} games; missing: ${missing.join(" ") || "none"}; no picture: ${games.filter((g) => !g.pic).map((g) => g.type).join(" ") || "none"}; no figures: ${games.filter((g) => !g.skill).map((g) => g.type).join(" ") || "none"}`);

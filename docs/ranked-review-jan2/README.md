@@ -28,7 +28,7 @@ An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), 
 
 **4. In the race games the level does nothing.** Hover, Vertigo and Downhill score almost the same for the same player from Easy to Expert, and Swerve is easier on Expert than on Normal. The rebuilds choose each course so that the computer players finish in the same time window at every level, which cancels the difficulty.
 
-**5. Too many ties at 200, or none near it.** Wavefront gives a good player 200 on Normal, and Gridlock, Crowns and Colour Flood come close. In those, a rated match between two good players is a draw or a race of thumbs. Puck Rush is the opposite: a good player scores 47.
+**5. Too many ties at 200, or none near it.** Wavefront, Gridlock, Crowns and Colour Flood all give a good player 200 on Normal. In those, a rated match between two good players is a draw or a race of thumbs. Puck Rush is the opposite: a good player scores 47.
 
 **6. Endings are thrown away.** Nearly every puzzle builds to a last move and then just stops. One Match is the exception, and it is the best puzzle here. Two seconds of finish in each of the others would do more for "a moment to talk about" than most new rules.
 
@@ -2472,7 +2472,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 ### Ready (0)
 
-None.
+None yet. Ready means 8 or more with nothing that must change first. One Match is the closest: it has the mark, but has to show why a chain died, end on a bigger blast, and give more time on Hard and Expert. Every game in the next list is a repair, not a rebuild; the exact numbers are on its page.
 
 ### Needs tuning only (21)
 
