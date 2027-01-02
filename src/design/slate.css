@@ -24,6 +24,10 @@
   --jz-text-3: var(--jz-slate-text-3); /* design-lint-ignore: the slate page's own quiet text, a token in both themes */
 }
 
+.room-sticky-footer {
+  background: var(--page-foot, var(--background));
+}
+
 /* A page with a header: it stands at the same height as the tabs' own. */
 [data-app-page]:not(:has(.gm-poster-page)),
 [data-shell-column="page"]:has(.jz-page-head) {

@@ -1111,7 +1111,7 @@
 }
 /* The decided series (Joe, 4 Dec 2026): its headline and score clearly bigger than the panel's other lines. */
 .jz-series-result .jz-series-head {
-  font-size: 1.5rem;
+  font-size: var(--jz-size-title);
   font-weight: var(--jz-weight-bold);
   line-height: 1.2;
 }
@@ -1120,11 +1120,11 @@
   color: var(--jz-text);
 }
 .jz-series-sub {
-  font-size: 0.875rem;
+  font-size: var(--jz-size-label);
   color: var(--jz-text-2);
 }
 .jz-series-score {
-  font-size: 3rem;
+  font-size: var(--jz-size-moment);
   line-height: 1;
   font-weight: var(--jz-weight-bold);
   color: var(--jz-gold-ink);
