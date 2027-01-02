@@ -127,6 +127,8 @@ interface Juice {
  */
 export const MG_PRESENT = {
   aim: null as MgAimV5 | null,
+  /** The pull a finger on the glass holds now, as this frame's view turns it (set by the stage; null: no finger down). */
+  pull: null as (() => MgAimV5 | null) | null,
   lastPower: null as number | null,
   mapOpen: false,
   /** The 3D view drew this frame (the stage turns drags through its camera). */
@@ -155,6 +157,19 @@ export const MG_PRESENT = {
   dusk: 0,
 };
 
+/** Whether a shot can be aimed now: the ball lies still on a hole in play, and the 3D view's sweep over the hole is done. */
+export const mg5Aims = (s: MinigolfState, nowMs: number): boolean => s.phase === MG_AIM && !s.over && !(MG_PRESENT.three && mg5Sweep(s, nowMs) >= 0);
+
+/**
+ * The aim to draw this frame, the one a lift would play: null while the ball rolls, and then the pull of a finger already
+ * down, from where it went down, as soon as the ball lies still.
+ */
+export function mg5Aim(s: MinigolfState, nowMs: number): MgAimV5 | null {
+  if (!mg5Aims(s, nowMs)) return null;
+  if (MG_PRESENT.pull) MG_PRESENT.aim = MG_PRESENT.pull();
+  return MG_PRESENT.aim;
+}
+
 /** Shows the stage's signs only while the player can aim, and the 3D view's map button while the hole is played. */
 function showShot(s: MinigolfState, nowMs: number): void {
   const three = MG_PRESENT.three;
@@ -175,6 +190,7 @@ const CORNER: MgRect = { x: MINIGOLF_W - 12 - 44, y: 12, w: 44, h: 44 };
 /** Resets the shared state for a new stage (a new run). */
 export function mg5Reset(): void {
   MG_PRESENT.aim = null;
+  MG_PRESENT.pull = null;
   MG_PRESENT.lastPower = null;
   MG_PRESENT.mapOpen = false;
   MG_PRESENT.three = false;
@@ -976,7 +992,7 @@ export function drawMinigolfHudV5(ctx: CanvasRenderingContext2D, s: MinigolfStat
     if (plan2D) mg5DrawPlan2D(ctx, s, plan.rect, nowMs);
     drawMapButton(ctx, false, 1);
   }
-  const aim = s.phase === MG_AIM ? MG_PRESENT.aim : null;
+  const aim = mg5Aim(s, nowMs);
   if (aim) drawPower(ctx, aim, aim.chip ? null : MG_PRESENT.lastPower);
   drawJuice(ctx, nowMs);
   if (plan?.mode === "open") {
@@ -1102,7 +1118,7 @@ export function drawMinigolfV5(ctx: CanvasRenderingContext2D, s: MinigolfState, 
   pierWin.turn = won > 0 ? 5.2 * (won - (1 - Math.exp(-won * 1.6)) / 1.6) : 0;
   drawMinigolfCourse(ctx, s, null, look);
   pierWin.lit = pierWin.turn = 0;
-  const aim = s.phase === MG_AIM && !s.over ? MG_PRESENT.aim : null;
+  const aim = mg5Aim(s, nowMs);
   if (aim && s.rev >= MINIGOLF_REV_CLUB) drawAimLine2D(ctx, s, aim, mg5Preview(s, aim), cam.k);
   else if (aim) mg5DrawPreview2D(ctx, mg5Preview(s, aim));
   const club = mg5CardAge(s) < 0 && mg5StartShrink(s) >= 1 ? golfClubPose(s, aim, MG_PRESENT_TIP.chip) : null;

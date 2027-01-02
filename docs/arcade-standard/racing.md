@@ -36,6 +36,9 @@ player on Expert (`docs/arcade-difficulty-jan2027.md`). racingRev 6 and older ro
   leaves `wall` sixteenths of the speed. A wheel over the edge costs about 1.2 s and a long slide 7.5 s (0.8 and 3.4 s on Easy).
   The speed dial is red, and dust trails from the wheels, until the tyres are clean. In return a full surge is worth more and
   the race is a little longer.
+- **A push asked for on the brake is kept** (2 Jan 2027, inside the same stamp; racingRev 6 loses it though its button is lit). It
+  starts on the tick the brake is let go. Its button stays lit with a still white ring meanwhile, and goes dark, the push unspent,
+  if the car leaves the pit straight first. Braking during a push still ends it.
 - **One length of race.** `road` is how much of the road a tick covers on each circuit, so the three take about the same time
   (Ridge Loop took 8 to 13 s longer before), and Hard and Expert are longer.
 - **The time part** is full at each circuit's own target: one to three seconds behind the best driven run.

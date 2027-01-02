@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { burstAtomId, burstAtomsOf, burstCeilingOf, burstEdge, burstGameFor, BURST_INPUT_FIRE, BURST_INPUT_MOVE, BURST_TALL_H, BURST_WORLD_W, type BurstBall, type BurstState } from "../src/lib/arcade/burst";
-import { burstFusionParts, BURST_STEPS_STD, fusionAim, fusionSplitPaths, BURST_REV_STEPS, FUSION_BOSS_RINGS, FUSION_BOSS_WAVE, FUSION_FLOOR, FUSION_WAVES, fusionBounceV, fusionPar, fusionRadius, fusionWavePoints } from "../src/lib/arcade/burstFusion";
+import { burstFusionParts, BURST_STEPS_STD, fusionAim, FUSION_ASK_TICKS, fusionSplitPaths, BURST_REV_STEPS, FUSION_BOSS_RINGS, FUSION_BOSS_WAVE, FUSION_FLOOR, FUSION_WAVES, fusionBounceV, fusionPar, fusionRadius, fusionWavePoints } from "../src/lib/arcade/burstFusion";
 import { BOUNCE_HEAVY, BOUNCE_LIGHT, FUSION_BODY_19, FUSION19_LEVELS, FUSION19_POINTS, FUSION_TUNING as T } from "../src/lib/arcade/burstFusionTuning";
 import { burstArtGameFor } from "../src/lib/arcade/burst.renderer";
 import { decodeBurstRun } from "../src/lib/duel/burst";
@@ -181,6 +181,24 @@ for (const level of LEVELS) {
   assert.equal(stepN(up, 1, { t: up.tick + 1, k: BURST_INPUT_FIRE, a: 0, b: (up.fireBit ?? 0) ^ 1, c: 0, d: 0 }).shots.length, 1);
   const missed = until(up, (s) => s.shots.length === 0);
   assert(missed.fu!.missed[0] === 1 && missed.lives === lv.lives && missed.miss!.y === burstCeilingOf(missed) * FP);
+
+  // A shot asked for in the beam's last moments goes the tick after it ends, from where it was asked; an earlier one is lost, and so are two.
+  const ends = missed.tick - up.tick;
+  const askAt = (before: number, dir: -1 | 0 = 0) => {
+    let s = stepN(up, ends - before - 1);
+    s = stepN(s, 1, burstEdge(s, 0, true));
+    const x = s.x;
+    if (dir) s = stepN(s, 1, burstEdge(s, dir, false));
+    s = stepN(s, missed.tick + 1 - s.tick);
+    return { s, x };
+  };
+  for (let before = 0; before <= 14; before++) assert.equal(askAt(before).s.shots.length, before < FUSION_ASK_TICKS ? 1 : 0, `asked ${before} ticks before the beam ends`);
+  const walked = askAt(8, -1);
+  assert(walked.s.shots[0]!.x === walked.x && walked.s.x < walked.x, "it goes up where it was asked for");
+  assert.equal(stepN(askAt(4).s, ends + 20).fu!.missed[0], 2, "one shot kept is one shot fired");
+  let hammered = stepN(up, ends - 20);
+  for (const gap of [14, 4]) hammered = stepN(stepN(hammered, 1, burstEdge(hammered, 0, true)), gap);
+  assert(hammered.tick === missed.tick && stepN(hammered, 1).shots.length === 0, "asked for twice in one climb, nothing is kept");
 
   // The boss: two rings, then a third hit that splits it by where it lands, into the level's two atoms.
   const boss = until({ ...chamber(5, []), wave: 4, cleared: 4, nextWaveAt: 1001 }, (s) => s.wave === FUSION_BOSS_WAVE);

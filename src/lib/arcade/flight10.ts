@@ -136,6 +136,8 @@ export const FP13_LEVELS: Readonly<Record<FpLevel, Fp13LevelSettings>> = {
 };
 /** The bow draws itself in this many ticks from the press. */
 export const FP12_DRAW_TICKS = 22;
+/** bullRev 13: a lift this far into the draw (15 of its 22 ticks) looses at once, where the dot is: the last tenth of a second counts as drawn. */
+export const FP13_LOOSE = 15 * 47;
 /** The arrow's flight (ticks): the near range and the far one. */
 export const FP12_FLIGHT = [20, 24] as const;
 /** The most the aim may move in a tick (quarter cm, across and up together) with the hand still steadying; a faster move opens the sight by FP12_UNSTEADY a tick. */
@@ -594,7 +596,7 @@ function flyTick(s: FpState): FpState {
   return { ...s, flight: f, phase: FP_SHOW, phaseTick: s.tick, arrows: [...s.arrows, arrow], total: s.total + r.ring };
 }
 
-/** bullRev 12's finger: a press draws and its drag aims; a lift at full draw looses, a lift before it lowers the bow. A press during a flight waits for the next arrow. */
+/** bullRev 12's finger: a press draws and its drag aims; a lift at full draw (bullRev 13: in the last moments before it too) looses, a lift before it lowers the bow. A press during a flight waits for the next arrow. */
 function finger12(s: FpState, input: ArcadeInputEvent | null): FpState {
   const L = fpSettings(s);
   let moved = 0;
@@ -606,7 +608,7 @@ function finger12(s: FpState, input: ArcadeInputEvent | null): FpState {
     if (s.phase === FP_FLY || s.phase === FP_SHOW) return { ...s, held: up ? 0 : 1, nextX: aimX, nextY: aimY };
     if (s.phase === FP_READY && up) return s;
     if (s.phase === FP_READY) s = { ...s, phase: FP_DRAW, phaseTick: s.tick, drawV: 0, breathUsed: 0, breath: 0, steady: 0, over: 0 };
-    else if (up && s.drawV < FP_FULL) return { ...s, phase: FP_READY, phaseTick: s.tick, drawV: 0, breath: 0, breathUsed: 0, steady: 0, over: 0 };
+    else if (up && s.drawV < (s.rev >= BULLSEYE_REV_BUILD ? FP13_LOOSE : FP_FULL)) return { ...s, phase: FP_READY, phaseTick: s.tick, drawV: 0, breath: 0, breathUsed: 0, steady: 0, over: 0 };
     else if (up) return release(s, s.drawV, aimX, aimY);
     moved = Math.abs(aimX - s.aimX) + Math.abs(aimY - s.aimY);
     s = { ...s, aimX, aimY, ...(moved ? { stillSince: s.tick } : {}) };

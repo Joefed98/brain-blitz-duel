@@ -7,6 +7,7 @@
  *  3. 200 on the dealt deals through the server's own grade: four a level here, every deal of every level with --full.
  *  4. where players/<game>.ts exports `noSkill` (rules anybody could follow without playing well), the best of them stays at or
  *     under NO_SKILL_MOST on Normal (the median of six fixed deals, or of the file's own `noSkillDeals`): only the game's own skill may score.
+ *  5. whatever else a proof promises of its stamp (`also`): an input made a moment early is kept, and one far too early is not.
  *
  *   bun scripts/arcade-difficulty-check.ts [games…] [--full] [--level=hard] [--part=k/n]   (every n-th game from the k-th)
  */
@@ -51,6 +52,7 @@ for (const game of games.filter((g, i) => (asked.length ? asked.includes(g) : i 
     const now = gradeHash(r.puzzle, r.raw);
     ok(now.score === r.score && now.hash === r.hash, `${game} ${r.level}: a stored ${proof.field} ${(r.puzzle as any)[proof.field]} round grades as before (${r.score}, now ${now.score})`);
   }
+  proof.also?.((cond, label) => ok(cond, `${game}: ${label}`));
   for (const level of levels) {
     if (proof.levels && level !== "normal") ok(JSON.stringify((GAME_LEVELS as any)[proof.type]?.levels?.[level]?.settings) === JSON.stringify(proof.levels[level]), `${game} ${level}: gameLevels holds the sim's own settings`);
     const was = typeof proof.before === "number" ? proof.before : proof.before[level];

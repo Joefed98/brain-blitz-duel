@@ -309,8 +309,8 @@ const finals = new Map<string, unknown>();
     ricochet: (c, s, z) => (moonArtGameFor(rev(latest("ricochet").puzzle, "ricoRev")) as { draw: (c: CanvasRenderingContext2D, s: never, z: unknown) => void }).draw(c, s, z),
     orbit: (c, s, z) => (orbitRev3ArtGame as unknown as { draw: (c: CanvasRenderingContext2D, s: never, z: unknown) => void }).draw(c, s, z),
     cross: (c, s, z) => drawCrossArt(c, s, z as never, true, true),
-    // hoverRev 16 (the flight race, 22 Dec 2026) and 17 (the agreed race, 31 Dec 2026) have their own renderers.
-    hover: (c, s, z) => (rev(latest("hover").puzzle, "hoverRev") === 17 ? drawHoverSkim(c, s, z) : (rev(latest("hover").puzzle, "hoverRev") ?? 0) >= 16 ? drawHoverRace(c, s, z as never) : hoverArtGame.draw!(c, s, z as never)),
+    // hoverRev 16 (the flight race, 22 Dec 2026) and 17 and 18 (the agreed race, 31 Dec 2026, and its levels, 2 Jan 2027; before: 17 alone) have their own renderers.
+    hover: (c, s, z) => ((rev(latest("hover").puzzle, "hoverRev") ?? 0) >= 17 ? drawHoverSkim(c, s, z) : (rev(latest("hover").puzzle, "hoverRev") ?? 0) >= 16 ? drawHoverRace(c, s, z as never) : hoverArtGame.draw!(c, s, z as never)),
   };
   const size = { width: 390, height: 730 };
   // (Grappler's captain and jungle, on the stamps since swingRev 20, are drawn once onto a canvas of their own.)

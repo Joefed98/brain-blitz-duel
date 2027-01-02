@@ -6,13 +6,14 @@
  *  2. Every course reaches exactly 200 through the server's grade on its stored run (eight a level; all with --full).
  *  3. The rules: no launch before the engine has lit, a lost flight goes back to the furthest planet and costs 0.4 s, a flight covers
  *     the ground it used to and takes longer, and each harder level is no kinder.
+ *     A tap in the last moments of the hold after a slip goes as the hold ends; an earlier one is lost; drumming leaves no sooner.
  *  4. The dots ahead of the rocket end where a launch would, and show only while it can launch.
  *  5. orbitRev 21's state carries none of it and plays as it did.
  *
  *   bun scripts/orbit-paced-check.ts [--full]
  */
 import { ORBIT_REV_CRAFT, ORBIT_REV_PACED } from "../src/lib/arcade/orbit";
-import { OR, OR22, ORBIT_CRAFT_STD_SPEC, ORBIT_PACED_LEVELS, ORBIT_PACED_STD_SPEC, ORBIT_RACE_LEVELS, ORBIT_RACE_LEVELS_LIST, raceLit, raceNumbers, raceStep, raceVel, type OrbitRaceState } from "../src/lib/arcade/orbitRace";
+import { OR, OR22, ORBIT_CRAFT_STD_SPEC, ORBIT_KEEP_TICKS, ORBIT_PACED_LEVELS, ORBIT_PACED_STD_SPEC, ORBIT_RACE_LEVELS, ORBIT_RACE_LEVELS_LIST, raceLit, raceNumbers, raceStep, raceVel, type OrbitRaceState } from "../src/lib/arcade/orbitRace";
 import { orbitStartForPuzzle } from "../src/lib/arcade/orbitRev3";
 import { generateOrbit } from "../src/lib/duel/arcade.server";
 import { withDealOptions } from "../src/lib/duel/dealEra";
@@ -85,6 +86,16 @@ for (const [i, level] of ORBIT_RACE_LEVELS_LIST.entries()) {
     s = raceStep(s, tapAt(lost.t));
     while (s.flying > 0) s = raceStep(s, null);
     ok(at % 5 !== 0 && s.cur === at && s.hold === 24 && raceLit(s.race), `3: ${level}: a lost flight from planet ${at} goes back to it for 24 ticks, the engine still warm`);
+    // The tap at the end of the hold.
+    const held = (when: (hold: number) => boolean, ticks = 26) => {
+      let q = s;
+      for (let i = 0; i < ticks && !q.flying; i++) q = raceStep(q, when(q.hold ?? 0) ? tapAt(q.tick + 1) : null);
+      return q;
+    };
+    const first = s.tick + 25;
+    const starts = Array.from({ length: 24 }, (_, i) => held((h) => h === i + 1)).map((q) => (q.flying ? q.releaseTick : 0));
+    ok(starts.every((t, i) => t === (i < ORBIT_KEEP_TICKS ? first : 0)), `3: ${level}: a tap in the hold's last ${ORBIT_KEEP_TICKS} ticks launches on the first tick after it, an earlier one is lost`);
+    ok(held(() => true).releaseTick === first && same({ ...held(() => true).race, kept: 0 }, { ...held((h) => h === 0).race, kept: 0 }), `3: ${level}: drumming through the hold leaves no sooner, and no stronger, than a tap on the tick after it`);
   }
 }
 ok(ORBIT_RACE_LEVELS_LIST.every((_, i) => i === 0 || OR22[i]!.slow <= OR22[i - 1]!.slow), "3: no harder level flies quicker");
@@ -102,6 +113,8 @@ ok(ORBIT_RACE_LEVELS_LIST.every((_, i) => i === 0 || OR22[i]!.slow <= OR22[i - 1
 /* 5. */
 {
   const p = orbitCraftPuzzle(orbitCraftCourseForSeed(0, "normal"), "normal"), s = startOf(p);
+  const slip = { ...s, hold: 3 } as OrbitRaceState;
+  ok(!("kept" in raceStep(slip, tapAt(slip.tick + 1)).race), "5: orbitRev 21 loses a tap in the hold, as it did");
   ok(!("paced" in s.race) && raceNumbers(s.race) === OR && raceLit(s.race) && raceStep(s, tapAt(s.tick + 1)).flying > 0, "5: orbitRev 21 keeps its own numbers, and launches from its first tick");
 }
 console.log(bad ? `FAIL: ${bad}` : "orbit-paced-check: all good");
