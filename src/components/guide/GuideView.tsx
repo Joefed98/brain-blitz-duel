@@ -48,7 +48,7 @@ function Words({ step, turn, aside }: { step: GuideStep | null; turn: number; as
         </div>
       ) : null}
       {step ? (
-        <div key={shown.turn} className="guide-line" data-in={shown.gone ? "" : undefined}>
+        <div key={shown.turn} className="guide-line" data-in={shown.gone ? "" : undefined} onAnimationEnd={() => setShown((s) => ({ ...s, gone: null }))}>
           <Line step={step} />
         </div>
       ) : null}

@@ -165,6 +165,7 @@ export function buildGuide(type: PuzzleType, spec: GuideSpec, baked: Map<string,
     const cam = p.cam ?? (engine ? "all" : main.log.crop ? ([main.log.crop.x, main.log.crop.y, main.log.crop.w, main.log.crop.h] as GuideBox) : "all");
     part.cam = Array.isArray(cam) && typeof cam[0] === "object" ? (cam as { at: number; on: Look; ms?: number }[]).map((c) => ({ ...c, at: at(c.at), on: lookOf(c.on) })) : [{ at: 0, on: lookOf(cam as Look) }];
     if (p.tail) part.tail = p.tail;
+    if (p.fresh) part.fresh = true;
     if (p.marks)
       part.marks = p.marks.map((m): GuideMark => {
         const way = m.kind === "way" ? ((typeof m.on === "string" ? notes[m.on] : undefined) ?? wrong(`no way called ${String(m.on)}`)) : undefined;

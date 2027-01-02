@@ -12,7 +12,7 @@ export default defineGuide({
       kind: "master",
       title: "Quicken bit by bit",
       words: "Make each beat a touch faster, then hold it even. Mashing is slower.",
-      play: [{ clip: "rest", cam: TRACK }, { clip: "beat", cut: true, cam: TRACK }],
+      play: [{ clip: "rest", fresh: true, cam: TRACK }, { clip: "beat", cut: true, cam: TRACK }],
     },
   ],
   score: { Speed: "a quicker time over the line", "Clean hurdles": "a share for each one you clear", "No stumbles": "an even beat, and no early dip" },

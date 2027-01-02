@@ -22,6 +22,9 @@ older intro is there as it was, so a game re-tuned on another branch never shows
 - **Again**: the game's page, How to play, "Show me how".
 - **Reduce motion**: one still picture a step, moved by taps.
 
+A board that runs on the real clock (cards, bombs, a race) would run on while the score step is up. Give the last step's first clip
+`fresh: true`: it opens again as the score goes, at its recorded moment, whether the player waited or tapped past the score.
+
 Files: `src/lib/guides/` (types, index, the clock), `src/components/guide/` (the view, the film, the change between steps),
 `public/guides/<type>.json` (built, fetched when needed), `src/lib/guides/index.data.ts` (built).
 

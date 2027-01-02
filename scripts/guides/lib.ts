@@ -20,6 +20,8 @@ interface Moving {
   tail?: number;
   /** Always a dissolve, never run forward to. */
   cut?: true;
+  /** Straight after the score step, a board that runs on the real clock: it opens again as the score goes, so it is at its recorded moment. */
+  fresh?: true;
 }
 /** A recorded clip by its caption ("caption#2": the second of that name), or only `from` to `to` ms of it. */
 export interface ClipPlay extends Moving {

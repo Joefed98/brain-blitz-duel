@@ -11,7 +11,7 @@ export default defineGuide({
     },
     { kind: "skill", title: "Two ringed? Name the first", words: "Tap the one that will blow first. A wrong call puts out a lamp.", play: { clip: "Two ringed? Tap which blows first", cam: [0, 90, 390, 430] } },
     { kind: "score", title: "Where the 200 points are", words: "Clearing the rack is worth 150. The last 50 are for your nerve." },
-    { kind: "master", title: "Cut it on the last beat", words: "One beat left pays the most. One beat later and it blows.", play: { clip: "last beat", cam: [0, 40, 390, 430], tail: 500 } },
+    { kind: "master", title: "Cut it on the last beat", words: "One beat left pays the most. One beat later and it blows.", play: { clip: "last beat", fresh: true, cam: [0, 40, 390, 430], tail: 500 } },
   ],
   score: { Nerve: "cuts on the last beat, and right calls on the ringed ones" },
   master: "Nerve",

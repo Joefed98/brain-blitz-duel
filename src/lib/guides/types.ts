@@ -46,6 +46,8 @@ export interface GuidePart {
   tail?: number;
   /** How it follows the part before it: straight on, the same run a little later (run forward quickly), or a dissolve. */
   join?: "on" | "run";
+  /** Its board runs on the real clock, so it opens afresh when the score step before it goes, however long that stood. */
+  fresh?: true;
 }
 
 export interface GuideStep {

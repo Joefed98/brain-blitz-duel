@@ -5,6 +5,7 @@
  *  1. Every guide's file is what its spec builds today (the builder refuses too long a step, a cut word, a wrong order of
  *     steps), its index line is its own, and its score's parts add up to 200. A guide whose game has moved on to a new stamp
  *     is never shown (the older intro is) and is listed here, not failed: `bun scripts/guides.ts <type>` makes it again.
+ *     So is a live game that has none yet.
  *  2. On the app's own intro in Chromium, every game at 375x667 and 390x844: every step comes up with its title on one line,
  *     its words on two at most and whole, nothing under Ready, and the picture is never empty from one step to the next.
  *  3. In a room: nothing a player does moves it, a phone that comes late is on the step the room is on, and the count starts
@@ -17,7 +18,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { Page } from "playwright";
 
 import { dealtSignature, stampSignature } from "../src/lib/duel/dealSignature";
-import { isRetired } from "../src/lib/duel/catalogue";
+import { isRetired, PUZZLE_TYPES } from "../src/lib/duel/catalogue";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { INTRO_COUNTDOWN_MS, INTRO_MS, type PuzzleType } from "../src/lib/duel/types";
 import { GUIDES } from "../src/lib/guides/index.data";
@@ -253,7 +254,8 @@ try {
   await pages.close();
 }
 const stale = all.filter((t) => !current.includes(t));
-const note = stale.length ? `; on an older stamp, so not shown until made again: ${stale.join(", ")}` : "";
+const none = PUZZLE_TYPES.filter((t) => !isRetired(t) && !GUIDES[t]);
+const note = (stale.length ? `; on an older stamp, so not shown until made again: ${stale.join(", ")}` : "") + (none.length ? `; live, with no guide yet: ${none.join(", ")}` : "");
 if (failures.length) {
   console.log(`FAIL guides-check: ${failures.length} failed, ${passed} passed${note}\n${failures.join("\n")}`);
   process.exit(1);

@@ -239,7 +239,8 @@ export function GuideFilm({ guide, Stage, starts, cue, paused, calm, onReady, on
       if (done) return;
       done = true;
       if (clock.current) clock.current.drawn = null;
-      if (shellRef.current) {
+      // (A board that waited under the score opens again under its own first picture, which already stands there.)
+      if (shellRef.current && !(from.step === step && from.part === index && ghost.current)) {
         ghost.current?.remove();
         ghost.current = ghostOf(shellRef.current);
       }
@@ -272,6 +273,14 @@ export function GuideFilm({ guide, Stage, starts, cue, paused, calm, onReady, on
     };
   }, [cue.step, cue.replay]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => ghost.current?.remove(), []);
+  // A board on the real clock ran on under the score: it opens again as that goes (one not up yet opens then anyway).
+  const waited = useRef(cue.hold);
+  useEffect(() => {
+    const was = waited.current;
+    waited.current = cue.hold;
+    const on = live.current.turn;
+    if (was && !cue.hold && !calm && on.step === cue.step && guide.steps[on.step]!.parts[on.part]!.fresh) goRef.current(on.step, on.part);
+  }, [cue.hold]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* --------------------------------------------------------------------------------------------------------- one clip */
 
@@ -463,6 +472,8 @@ export function GuideFilm({ guide, Stage, starts, cue, paused, calm, onReady, on
             melting = gone;
           }
         }
+        // It runs on under the score: what is seen there, and melts away after, is its first moment.
+        if (part.fresh && live.current.cue.hold && !calm && shellRef.current) ghost.current = ghostOf(shellRef.current);
         if (!told.current) {
           told.current = true;
           live.current.onReady();
