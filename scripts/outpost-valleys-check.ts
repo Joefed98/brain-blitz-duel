@@ -52,6 +52,8 @@ if (part && !/^[12]\/2$/.test(part)) {
   process.exit(1);
 }
 const first = part !== "2/2", second = part !== "1/2";
+/** Every number in a state, however deep, is whole. */
+const ints = (v: unknown): boolean => (typeof v === "number" ? Number.isInteger(v) : v && typeof v === "object" ? Object.values(v).every(ints) : true);
 const ev = (t: number, a: number, b = 0, c = 0): ArcadeInputEvent => ({ t, k: VY_INPUT, a, b, c, d: 0 });
 
 if (first) {
@@ -173,18 +175,19 @@ if (second) {
         const next = g.step(copy, e);
         if (before) same &&= json(copy) === before;
         copy = next;
-        if (s.tick % 97 === 0) whole &&= !/\d\.\d|null,null|NaN/.test(json(s).replace(/"[^"]*"/g, ""));
+        if (s.tick % 97 === 0) whole &&= ints(s);
       }
       ok(whole, `${level}: every number in the state is whole`);
       ok(same && json({ ...copy, notes: 0 }) === json({ ...s, notes: 0 }), `${level}: a step leaves the state it was given alone, and both ways of stepping agree`);
       const parts = vyParts(s);
       ok(parts.reduce((n, p) => n + p.points, 0) === 200 && vyScore(s) === 200, `${level}: its parts are 200`);
       // A log changed on the way: the server scores what it replays to, never the claim.
-      const raw = valleysRunString(at, level, events.filter((e) => e.a !== VY_BUILD || e.t < 2000));
+      // Only its first two towers stand.
+      const two = new Set(events.filter((e) => e.a === VY_BUILD).slice(0, 2)), raw = valleysRunString(at, level, events.filter((e) => e.a !== VY_BUILD || two.has(e)));
       const less = replayValleysRun(at, raw, level);
       const claimed = decodeValleysRun(raw);
       const lie = replayValleysRun(at, encodeValleysRun({ ...claimed, claimedScore: 200 } as never), level);
-      ok(less.score < 200 && lie.score === less.score, `${level}: a claimed 200 scores what it replays to (${less.score})`);
+      ok(less.score < 200 && lie.score === less.score && lie.flagged && !less.flagged, `${level}: a claimed 200 scores what it replays to, flagged (${less.score})`);
     }
     // Health, waves and the buzzer.
     const base = vyStart(d), state = (q: Partial<VyState>): VyState => ({ ...base, acts: 1, ...q });
