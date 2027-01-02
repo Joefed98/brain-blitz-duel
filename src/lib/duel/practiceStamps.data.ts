@@ -16,7 +16,7 @@ export const PRACTICE_STAMPS = {
   "bringdown": "bringdownRev=2 puzzleScoreRev=3 speedPar=1",
   "bubble": "bubbleRev=16 puzzleScoreRev=3 speedPar=1",
   "bullseye": "bullRev=13 puzzleScoreRev=3 speedPar=1",
-  "burst": "burstRev=18 puzzleScoreRev=3 speedPar=1",
+  "burst": "burstRev=19 puzzleScoreRev=3 speedPar=1",
   "chain": "chainClockRev=1 chainCycleRev=1 chainDepthRev=5 chainTimeRev=1 puzzleScoreRev=3 rulesVersion=2 speedPar=1",
   "chargebank": "bankRev=4 puzzleScoreRev=3 speedPar=1",
   "checkout": "checkoutRev=5 depthRev=3 puzzleScoreRev=3 speedPar=1",
