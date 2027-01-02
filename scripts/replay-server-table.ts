@@ -8,7 +8,7 @@ import { isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun,
 import type { PuzzleData } from "../src/lib/duel/types";
 import { clashVariantOf } from "../src/lib/arcade/colourClash";
 import { HOVER_REV_RACE } from "../src/lib/arcade/hoverRace";
-import { HOVER_REV_SKIM } from "../src/lib/arcade/hoverSkim";
+import { isHoverSkimRev } from "../src/lib/arcade/hoverSkim";
 import { replayHoverRun } from "../src/lib/duel/hover";
 import { replayHoverRaceRun } from "../src/lib/duel/hoverRace";
 import { replayHoverSkimRun } from "../src/lib/duel/hoverSkim";
@@ -95,7 +95,7 @@ export interface ServerReplay {
 }
 
 const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
-  hover: (p, a) => (p.hoverRev === HOVER_REV_SKIM ? replayHoverSkimRun(p.seed, a, puzzleLevel(p), p.raceBest) : p.hoverRev === HOVER_REV_RACE ? replayHoverRaceRun(p.seed, a, puzzleLevel(p)) : replayHoverRun(p.seed, a, p.hoverRev)),
+  hover: (p, a) => (isHoverSkimRev(p.hoverRev) ? replayHoverSkimRun(p.seed, a, puzzleLevel(p), p.raceBest, undefined, p.hoverRev) : p.hoverRev === HOVER_REV_RACE ? replayHoverRaceRun(p.seed, a, puzzleLevel(p)) : replayHoverRun(p.seed, a, p.hoverRev)),
   skyline: (p, a) => replaySkylineRun(p.seed, a, p.skylineRev, p.level),
   bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev, p.level, p.swCalls),
   bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level, p.bullRev) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),

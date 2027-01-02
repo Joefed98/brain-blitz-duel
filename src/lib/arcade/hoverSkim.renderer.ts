@@ -504,6 +504,6 @@ export function drawHoverSkim(ctx: Ctx, s: HoverSkimState, size: FootSize): void
   if (end) banked(ctx, W, H, end, H * 0.163);
   ctx.restore();
 }
-export function hoverSkimArtGame(level?: Level | null, best?: number | null): ArcadeGame<HoverSkimState, ArcadeInputEvent | null> {
-  return { ...hoverSkimGameFor(level, best), draw: drawHoverSkim };
+export function hoverSkimArtGame(level?: Level | null, best?: number | null, rev?: number): ArcadeGame<HoverSkimState, ArcadeInputEvent | null> {
+  return { ...hoverSkimGameFor(level, best, rev), draw: drawHoverSkim };
 }

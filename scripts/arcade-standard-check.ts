@@ -68,7 +68,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "snake", field: "snakeRev", rev: 19, batch: "A" }, // snakeRev 19 (31 Dec 2026, the rush); Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // hoverRev 11 (16 Nov 2026, the Retro overhaul stage 3): hoverRev 10 starting shielded. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
   // hoverRev 16 (22 Dec 2026, the gameplay record): the flight race (distance 150, speed 50). 15 is an undealt prototype.
-  { type: "hover", field: "hoverRev", rev: 17, batch: "A" }, // Changed 31 Dec 2026 (routine consequence of hoverRev 17, the agreed race) // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "hover", field: "hoverRev", rev: 18, batch: "A" }, // Changed 2 Jan 2027 (routine consequence of hoverRev 18, the levels made real); was 17 // Changed 31 Dec 2026 (routine consequence of hoverRev 17, the agreed race) // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // skylineRev 10 (Nov 2026, the scoring audit): skylineRev 9's play; perfect drops counted, so more floors never score less.
   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul).

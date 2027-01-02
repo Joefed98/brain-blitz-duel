@@ -66,7 +66,8 @@ export function hoverSkimCourse(seed: number, lv: HoverSkimLevel): HkCourse {
     if (h > 0 && w > 0) solids.push({ x: x + at, y, w, h, lit, hue: c });
   };
   /** Distances along the course stretch with the level's pace. */
-  const far = (v: number): number => Math.trunc((v * lv.base) / 205);
+  const pack = lv.pack ?? 100;
+  const far = (v: number): number => Math.trunc((v * lv.base * pack) / 20_500);
   const gate = (at: number, mid: number, open: number, c = hue, w = 40): void => {
     const a = mid - (open >> 1);
     add(at, -60, w, a + 60, UNDER, c);

@@ -70,7 +70,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Fission | `burst` | `burstRev` 19 (2 Jan 2027, the signed sizes, the aiming marks and levels that step up; older rounds replay) | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 17 (levels that step up, 2 Jan 2027; 16, planned refills, before) | A | [matchup.md](matchup.md) |
 | Meteor | `snake` | `snakeRev` 19 (the rush, 31 Dec 2026; 12 to 18 before) | A | [snake.md](snake.md) |
-| Hover | `hover` | `hoverRev` 10, live 17 | A | [hover.md](hover.md) |
+| Hover | `hover` | `hoverRev` 10, live 18 | A | [hover.md](hover.md) |
 | High Rise | `skyline` | `skylineRev` 15 | B | [skyline.md](skyline.md) |
 | Swish | `bintoss` | `binRev` 11 (the agreed gameplay, 22 Dec 2026; 10 the comeback, 18 Dec 2026; 9 before) | B | [bintoss.md](bintoss.md) |
 | Flightpath | `bullseye` | `bullRev` 13 (the difficulty pass, 2 Jan 2027; 12 and 11 before, 10 the comeback, archery, 18 Dec 2026; 9 before) | B | [bullseye.md](bullseye.md) |

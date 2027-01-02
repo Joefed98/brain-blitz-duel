@@ -1,10 +1,10 @@
 /**
  * Hover's lever picture (D5, 23 Nov 2026; the lever-picture slot of the polish plan's section 6.1, Breaker's picture the
- * worked example): how much room there is to fly. Drawn from the level's own settings, HOVER_SKIM_LEVELS (the table hoverRev
- * 17's sim reads): a gate with the level's opening and a tunnel with the level's height, each at the flight's scale, what stands
+ * worked example): how much room there is to fly. Drawn from the level's own settings, HOVER_SKIM_LEVELS_V18 (the table hoverRev
+ * 18's sim reads): a gate with the level's opening and a tunnel with the level's height, each at the flight's scale, what stands
  * in the tunnel, and the saucer coming in off a skip.
  */
-import { HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
+import { HOVER_SKIM_LEVELS_V18 } from "@/lib/arcade/retroLevels";
 import type { Level } from "@/lib/levels/levels";
 
 /** The props the lever-picture slot passes (declared here: P2's slot is not on this branch yet). */
@@ -17,7 +17,7 @@ export interface HoverPictureProps {
 const FLIGHT_H = 930;
 
 export function HoverPicture({ level, size }: HoverPictureProps) {
-  const lv = HOVER_SKIM_LEVELS[level];
+  const lv = HOVER_SKIM_LEVELS_V18[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const pad = 6;
@@ -54,8 +54,8 @@ export function HoverPicture({ level, size }: HoverPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function hoverWords(level: Level): string {
-  const lv = HOVER_SKIM_LEVELS[level];
-  const n = HOVER_SKIM_LEVELS.normal;
+  const lv = HOVER_SKIM_LEVELS_V18[level];
+  const n = HOVER_SKIM_LEVELS_V18.normal;
   const gates = lv.open > n.open ? "Wider gates and tunnels" : lv.open < n.open ? "Narrower gates and tunnels" : "Normal gates and tunnels";
-  return `${gates}, ${lv.base > n.base ? "a quicker ship" : lv.base < n.base ? "a slower ship" : "normal pace"}`;
+  return `${gates}, ${lv.base > n.base ? "a longer, quicker race" : lv.base < n.base ? "a shorter, slower race" : "normal pace"}`;
 }

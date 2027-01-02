@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeGame, ArcadeInputEvent } from "@/lib/arcade/engine";
-import { hoverSkimCheckpoint, HK_BOTH, HK_CHECKPOINT_INTERVAL, HK_INPUT, HK_LEFT, HK_RIGHT, HK_WORLD_H, HK_WORLD_W, type HoverSkimState } from "@/lib/arcade/hoverSkim";
+import { hoverSkimCheckpoint, HOVER_REV_LEVELS, HK_BOTH, HK_CHECKPOINT_INTERVAL, HK_INPUT, HK_LEFT, HK_RIGHT, HK_WORLD_H, HK_WORLD_W, type HoverSkimState } from "@/lib/arcade/hoverSkim";
 import { drawHoverSkim, hoverSkimArtGame, hoverSkimFill } from "@/lib/arcade/hoverSkim.renderer";
 import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
 import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
@@ -37,7 +37,7 @@ const introInput = (s: HoverSkimState): ArcadeInputEvent | null => {
 };
 
 export function HoverSkimIntroExample() {
-  const game = useMemo(() => hoverSkimArtGame("normal"), []);
+  const game = useMemo(() => hoverSkimArtGame("normal", null, HOVER_REV_LEVELS), []);
   return (
     <ArtStill
       game={game}
@@ -93,9 +93,10 @@ export function HoverSkimStage({ data, stage }: { data: HoverPuzzleData; stage: 
   const { locked, onSubmit, onDraftAnswer } = stage;
   const level = data.level ?? null;
   const best = data.raceBest ?? null;
+  const rev = data.hoverRev;
   // The race draws every one of its own moments, so the shared success layer (pops, borders) is not laid over it.
   const foot = useMemo(() => retroFoot(drawHoverSkim), []);
-  const game = useMemo((): ArcadeGame<HoverSkimState, ArcadeInputEvent | null> => ({ ...hoverSkimArtGame(level, best), draw: foot.draw }), [level, best, foot]);
+  const game = useMemo((): ArcadeGame<HoverSkimState, ArcadeInputEvent | null> => ({ ...hoverSkimArtGame(level, best, rev), draw: foot.draw }), [level, best, rev, foot]);
   const held = useRef<Held>({ fingers: new Map(), keys: new Map(), tapped: 0 }).current;
   // Both engines go off when the page loses the player: a key or finger let go elsewhere is never heard of.
   useEffect(() => {
