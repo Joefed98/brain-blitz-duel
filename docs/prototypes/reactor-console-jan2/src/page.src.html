@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Reactor: the Order Machine</title>
+<meta name="claude:search" content="A rough playable phone game set in a reactor control room. A machine prints orders such as Pressure 38%, and you grow and push one fire about so the needles sit in their brackets, then let go to slam the rods in and carry out several orders at once. One minute, scored out of 200. Dark navy, cyan and gold reactor look with cream paper tickets.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#06080f;color:#eef2ff;font:16px/1.4 Archivo,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{height:100%;max-width:min(100vw,66vh);min-width:min(100vw,320px);margin:0 auto;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#bar{display:flex;align-items:center;gap:12px;padding:max(6px,env(safe-area-inset-top)) 12px 6px;background:#06080f;border-bottom:1px solid #1e2640}
+#bar svg{width:42px;height:42px;flex:none}
+#bar b{flex:1;font-size:18px;font-weight:800;line-height:1.1}#bar b small{display:block;font-size:13px;font-weight:600;color:#8f9bbf}
+#score{font-size:28px;font-weight:900;font-stretch:118%;color:#e2c07a;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;min-height:46px;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #22e4ff;outline-offset:2px}
+#quit{width:44px;flex:none;font-size:22px;color:#8f9bbf}
+#stage{flex:1;position:relative;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.66);padding:12px;touch-action:auto}
+#card{width:min(354px,100%);max-height:100%;overflow:auto;touch-action:pan-y;background:#0f1424;border:1px solid #2c3658;border-radius:18px;padding:16px}
+h1{font-size:27px;line-height:1.05;margin:0 0 8px;font-weight:900}#card p{margin:0 0 9px;color:#c3ccea}#card p.lead{color:#eef2ff;font-size:18px;font-weight:650;line-height:1.3}
+#big{font-size:64px;line-height:.95;font-weight:900;font-stretch:118%;color:#e2c07a;margin:2px 0 10px}
+dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:0 0 12px}dt{color:#a9b4d6}dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+#ways{display:flex;background:#06080f;border-radius:13px;padding:4px;margin:0 0 12px}#ways button{flex:1;border-radius:10px;font-weight:750;color:#a9b4d6;min-height:44px}#ways button[aria-pressed=true]{background:#1e2640;color:#fff}
+#go{width:100%;min-height:54px;font-weight:850;font-size:18px;color:#06080f;background:#e6c67e;border-radius:12px;box-shadow:0 4px 0 #a8843e;margin-bottom:12px}
+.row{display:flex;gap:8px}.row button{flex:1;background:#1e2640;border-radius:12px;font-weight:700;font-size:15px;line-height:1.15;padding:6px}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="bar"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="18" fill="none" stroke="#1e2640" stroke-width="4"/><circle id="clock" cx="21" cy="21" r="18" fill="none" stroke="#35c46a" stroke-width="4" stroke-dasharray="113.1" transform="rotate(-90 21 21)"/><g fill="none" stroke="#ff4d5e" stroke-width="2.4" stroke-linecap="round"><circle cx="21" cy="21" r="8.5"/><path d="M17.5 17.5v7M21 16.5v9M24.5 17.5v7"/></g></svg><b>The Reactor<small id="sub"></small></b><span id="score" aria-live="off">0</span><button id="quit" aria-label="Stop this round">✕</button></header>
+<main id="stage"><canvas id="cv"></canvas><div id="over"><div id="card"></div></div></main>
+</div>
+<script>
+/*INLINE*/
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), cv = $("cv"), c = cv.getContext("2d"), F = L.F, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NAMES = { one: "One Thumb", two: "Two Hands" };
+const HOW = {
+  one: ["<b>Hold the core:</b> the fire grows and all three needles climb.", "<b>Push the fire</b> toward a port: that needle rises, the others drop.", "<b>Let go</b> with needles in their brackets. The rods slam in and those orders are done.", "The <b>Cool</b> pads are for your other thumb, if you overshoot."],
+  two: ["<b>Slide the rods up</b> with your left thumb: the higher, the bigger the fire.", "<b>Push the fire</b> with your right thumb: toward a port, that needle rises and the others drop.", "<b>Let go of the rods</b> with needles in their brackets. They slam in and those orders are done."],
+};
+let W = 390, H = 720, k = 1, back = null, s, seed = 1, run = false, demo = null, last = 0, acc = 0, t = 0, ac = null, hum = null, mute = false, ended = 0, thumbs = [], seen = -1;
+const store = (n, v) => { try { const key = "reactor-console:" + n; if (v === undefined) return localStorage.getItem(key); localStorage.setItem(key, v); } catch (e) { return null; } };
+mute = store("mute") === "1"; let way = store("way") === "two" ? "two" : "one", g = G[way];
+const fit = () => { const b = $("stage").getBoundingClientRect(); if (!b.width) return; const d = Math.min(2, devicePixelRatio || 1); H = b.height * 390 / b.width; k = b.width / 390 * d; cv.width = Math.round(b.width * d); cv.height = Math.round(b.height * d); D.layout(W, H, way); back = document.createElement("canvas"); back.width = cv.width; back.height = cv.height; const q = back.getContext("2d"); q.scale(k, k); L.room(q, W, H); D.back(q); };
+/* Sound: a hum that climbs with the fire, a note for each needle in its bracket, and short blips. */
+const snd = (f, d, v, type, slide) => { if (!ac || mute) return; try { const o = ac.createOscillator(), a = ac.createGain(), n = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), n + d); a.gain.setValueAtTime(v, n); a.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(a).connect(ac.destination); o.start(); o.stop(n + d + .02); } catch (e) {} };
+const wake = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (!hum) { const mk = (type, f) => { const o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.value = f; a.gain.value = 0; o.connect(a).connect(ac.destination); o.start(); return { o, a }; }; hum = [mk("triangle", 60), mk("sine", 523), mk("sine", 659), mk("sine", 784)]; } } catch (e) {} };
+const drone = () => { if (!hum || !ac) return; const on = run && !mute, n = ac.currentTime, set = (h, v) => h.a.gain.setTargetAtTime(v, n, .03); hum[0].o.frequency.setTargetAtTime(55 + (s ? s.f : 0) * 1.7, n, .04); set(hum[0], on ? .03 + s.f * .0011 : 0); for (let i = 0; i < 3; i++) set(hum[i + 1], on && s.held && i < (s.last3 || 0) ? .045 : 0); };
+const paint = () => { const z = calm ? 0 : F.shakeBy; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(back, 0, 0); c.setTransform(k, 0, 0, k, (Math.random() - .5) * z * k, (Math.random() - .5) * z * k); D.draw(c, s, t); F.draw(c, W, H); if (demo) for (const [x, y] of thumbs) { c.fillStyle = "rgba(255,255,255,.28)"; c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 22, 0, 6.3); c.fill(); c.stroke(); } };
+const hud = () => { const left = 1 - s.t / O.END; $("clock").style.strokeDashoffset = 113.1 * (1 - left); $("clock").style.stroke = left < .17 ? "#ff3b5c" : left < .4 ? "#f4c542" : "#35c46a"; $("score").textContent = K.total(g.score(s)); };
+const one = () => { t++; F.tick(); D.tick(); if (!run) { if (ended && --ended === 0) done(); return; } const i = demo ? demo(s) : D.input(); thumbs = demo ? D.thumbs(i) : []; g.step(s, i); for (const e of s.ev) D.fx(e, s, snd); if (s.over) { run = false; ended = 85; if (s.over === "melt") { F.flash(L.RE, 1); F.shake(22); F.say("Meltdown", W / 2, H / 2, 46, "#FF9DAD", 80); snd(60, 1.2, .35, "sawtooth", .4); } } };
+const frame = (n) => { requestAnimationFrame(frame); if (!last) last = n; acc += Math.min(100, n - last); last = n; let m = 0; while (acc >= 16.667 && m++ < 6) { acc -= 16.667; one(); } if (!back || !s) return; paint(); if (t !== seen) { seen = t; hud(); drone(); } };
+const pick = (w) => { way = w; g = G[w]; store("way", w); fit(); intro(); };
+const card = (h) => { $("card").innerHTML = h; $("card").scrollTop = 0; $("over").style.display = "flex"; $("quit").style.visibility = "hidden"; $("go").onclick = () => start(seed); $("new").onclick = () => start(1 + Math.floor(Math.random() * 99999)); $("watch").onclick = () => start(seed, true); $("mute").onclick = () => { mute = !mute; store("mute", mute ? "1" : "0"); $("mute").textContent = mute ? "Sound is off" : "Sound is on"; }; for (const w of ["one", "two"]) $("way-" + w).onclick = () => pick(w); };
+const ways = () => `<div id="ways" role="group" aria-label="Way to play">${["one", "two"].map(w => `<button id="way-${w}" aria-pressed="${w === way}">${NAMES[w]}</button>`).join("")}</div>`;
+const foot = () => `<div class="row"><button id="new">New deal</button><button id="watch">Watch the master test player</button><button id="mute">${mute ? "Sound is off" : "Sound is on"}</button></div>`;
+const intro = () => { D.reset(); demo = null; run = false; ended = 0; s = g.create(seed); F.clear(); hud(); $("sub").textContent = NAMES[way]; card(`<h1>Carry out the orders</h1>${ways()}${HOW[way].map(q => `<p>${q}</p>`).join("")}<p>Two at once pay ×2. All three pay ×5. A <b>red ticket</b> costs a lamp if it runs out. The last 8 seconds are one slam for everything.</p><button id="go">Play</button>${foot()}`); };
+const start = (n, watch) => { wake(); seed = n; s = g.create(seed); D.reset(); F.clear(); thumbs = []; demo = watch ? g.bot("master", seed) : null; run = true; ended = 0; $("over").style.display = "none"; $("quit").style.visibility = "visible"; $("sub").textContent = (watch ? "Test player" : NAMES[way]) + ", deal " + seed; };
+const done = () => { const p = g.score(s), n = K.total(p), was = demo; let best = +(store("best:" + way) || 0); if (!was && n > best) { best = n; store("best:" + way, n); } const b = s.o.boards, melt = s.over === "melt"; D.reset(); demo = null; card(`<h1>${melt ? "Meltdown" : "Reactor down safely"}</h1>${was ? "<p>That was the master test player.</p>" : ""}<div id="big">${n}</div><dl>${p.map(q => `<dt>${q[0]}</dt><dd>${q[1]} of ${q[2]}</dd>`).join("")}<dt>Orders done, lost</dt><dd>${s.o.filed}, ${s.o.missed}</dd><dt>Full boards, twos, ones</dt><dd>${b[3]}, ${b[2]}, ${b[1]}</dd>${best ? `<dt>Your best, ${NAMES[way]}</dt><dd>${best}</dd>` : ""}</dl><button id="go">Same deal again</button>${ways()}${foot()}`); };
+const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * 390 / b.width, (e.clientY - b.top) * 390 / b.width]; }, st = $("stage"), mine = e => run && !demo && !e.target.closest("button");
+st.addEventListener("pointerdown", e => { if (!mine(e)) return; e.preventDefault(); try { st.setPointerCapture(e.pointerId); } catch (q) {} D.down(e.pointerId, ...pos(e)); });
+st.addEventListener("pointermove", e => { if (run && !demo) D.move(e.pointerId, ...pos(e)); });
+for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) st.addEventListener(n, e => D.up(e.pointerId));
+document.addEventListener("touchmove", e => { if (!e.target.closest("#card")) e.preventDefault(); }, { passive: false }); document.addEventListener("contextmenu", e => e.preventDefault()); document.addEventListener("dblclick", e => e.preventDefault());
+$("quit").onclick = () => intro(); new ResizeObserver(fit).observe(st); document.addEventListener("visibilitychange", () => { last = 0; if (document.hidden) { D.reset(); if (ac) ac.suspend(); } else if (ac) ac.resume(); });
+fit(); intro(); requestAnimationFrame(frame); window.__r = { get s() { return s; }, get run() { return run; }, get M() { return D.M; }, start, pick, one, paint: () => { paint(); hud(); } };
+}
+</script>
+</body>
+</html>
