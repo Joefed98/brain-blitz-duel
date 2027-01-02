@@ -285,6 +285,9 @@ import { vertigoRollGameFor, vrCheckpoint } from "@/lib/arcade/vertigoRoll";
 import { opCheckpoint, outpostGameFor, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
 import { OUTPOST_DEAL_CROSSING } from "@/lib/duel/outpostDealCrossing.server";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
+import { vyCheckpoint, vyGameFor } from "@/lib/arcade/outpostValleys";
+import { OUTPOST_DEAL_VALLEYS } from "@/lib/duel/outpostDealValleys.server";
+import { encodeValleysRun, replayValleysRun } from "@/lib/duel/outpostValleys";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
@@ -2006,6 +2009,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `skyline/throw-${level}`, game: skylineGameFor(16, level), checkpoint: skylineCheckpoint, mode: "taps" as const, rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 16, level), seedFor: (n: number) => SKYLINE_V16_DEAL[level][n % SKYLINE_V16_DEAL[level].length]! })),
   // Grappler swingRev 24 (2 Jan 2027, the race through the forest): holds, pulls and lifts at each level on its proved courses, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swing/forest-${level}`, interval: GR_CHECKPOINT_INTERVAL, game: grapplerRaceGame(level, 3900), checkpoint: grCheckpoint, mode: "events" as const, rate: 20, seedFor: (seed: number) => swingDeal24(level, seed).seed, encode: encodeGrapplerRun, replay: (seed: number, raw: string) => replayGrapplerRun(seed, raw, level, 3900) })),
+  // Outpost outpostRev 3 (2 Jan 2027, the forked valleys) at every level on its proved deal, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `outpost/valleys-${lv}`, game: vyGameFor(lv), checkpoint: vyCheckpoint, mode: "events" as const, rate: 60, encode: encodeValleysRun, replay: (seed: number, raw: string) => replayValleysRun(seed, raw, lv), seedFor: (n: number) => OUTPOST_DEAL_VALLEYS[lv][n % OUTPOST_DEAL_VALLEYS[lv].length]! })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

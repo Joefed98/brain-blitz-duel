@@ -183,7 +183,8 @@ import { flailArtGame } from "./flail.renderer";
 import { SWALLOW_H, SWALLOW_W, type SwallowState } from "./swallow";
 import { swallowArtGame } from "./swallow.renderer";
 import { replayOutpostRun } from "@/lib/duel/outpost";
-import { outpostRevealArt } from "./outpost.renderer";
+import { replayValleysRun } from "@/lib/duel/outpostValleys";
+import { outpostArt } from "./outpostArt";
 import { blockfallArt, BF_WORLD_H, BF_WORLD_W } from "./blockfall.renderer";
 import { alleyRollArt, AR_WORLD_H, AR_WORLD_W } from "./alleyroll.renderer";
 import { drawCurling } from "./curling.renderer";
@@ -355,7 +356,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   puckrush: simple(GOLD, 390, 730, puckRushRevealArt, (p, a) => replayPuckRushRun(seedOf(p), a, p.type === "puckrush" ? p.puckRev : undefined, puzzleLevel(p))),
   vertigo: simple(GOLD, 390, 730, vertigoRevealArt, (p, a) => replayVertigoRun(seedOf(p), a, p.type === "vertigo" ? p.vertigoRev : undefined, puzzleLevel(p))),
   alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined, p.type === "alleyroll" ? p.level : undefined)),
-  outpost: simple(GOLD, 359, 426, outpostRevealArt, (p, a) => replayOutpostRun(seedOf(p), a, p.type === "outpost" ? p.outpostRev : undefined, puzzleLevel(p))),
+  outpost: simple(GOLD, 359, 426, outpostArt, (p, a) => p.type === "outpost" && p.outpostRev === 3 ? replayValleysRun(seedOf(p), a, puzzleLevel(p)) : replayOutpostRun(seedOf(p), a, p.type === "outpost" ? p.outpostRev : undefined, puzzleLevel(p))),
   // hoverRev 16 (22 Dec 2026): the flight race's own sim and renderer; hoverRev 17 (31 Dec 2026): the skimming race's.
   hover: simple("#2ED3B7", 390, 560,
     { draw: (ctx, state: HoverState, size) => (isHoverSkim(state) ? drawHoverSkim(ctx, state, size) : isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverGame.draw(ctx, state, size)) },

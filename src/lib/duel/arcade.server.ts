@@ -22,7 +22,9 @@ import { vertigoDealSeedV2 } from "./vertigoDealV2.server";
 import { vertigoDealSeedV3 } from "./vertigoDealV3.server";
 import { vertigoDealSeedV4 } from "./vertigoDealV4.server";
 import { OUTPOST_REV, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
+import { OUTPOST_REV_VALLEYS } from "@/lib/arcade/outpostValleys";
 import { OUTPOST_DEAL_CROSSING } from "./outpostDealCrossing.server";
+import { OUTPOST_DEAL_VALLEYS } from "./outpostDealValleys.server";
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import { TEN_DROP_DEPTH_REV } from "@/lib/arcade/tenDrop";
@@ -946,6 +948,10 @@ export function pinVertigoPreRoll(on: boolean): boolean {
 }
 
 export function generateOutpost(level?: Level): OutpostPuzzleData {
+  // outpostRev 3 (2 Jan 2027): the forked valleys. Every level deals from its own 120 proved seeds
+  // (scripts/outpost-valleys-deal.ts). outpostPreValleys: outpostRev 2 as rooms dealt it before.
+  if (!dealPinned("outpostPreValleys") && !dealPinned("outpostPreCrossing"))
+    return { type: "outpost", seed: bankedSeed(OUTPOST_DEAL_VALLEYS[level ?? "normal"], arcadeSeed()), outpostRev: OUTPOST_REV_VALLEYS };
   // outpostRev 2 (22 Dec 2026): The Crossing. Normal and every level deal from their own 120 proved seeds
   // (scripts/outpost-crossing-deal.ts). outpostPreCrossing: outpostRev 1 as rooms dealt it before.
   if (!dealPinned("outpostPreCrossing"))

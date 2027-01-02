@@ -181,7 +181,7 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("flail", "boss-down", 90, "The last wave cleared", "finish"),
   // Outpost (Dec 2026)
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),
-  fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more"),
+  fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more, or a wave sent early and held clean"),
   fx("outpost", 2, "final", "outpost-held", 90, "Outpost held", "finish"),
   // Reactor (Dec 2026): REACTOR_FX in reactor.renderer.ts.
   fx("reactor", 0, "streak", "clean-sequence", 40, "A clean sequence"),

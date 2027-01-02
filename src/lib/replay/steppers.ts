@@ -66,6 +66,8 @@ import { puckRushGameFor } from "@/lib/arcade/puckrush";
 import { VERTIGO_REV_ROLL, vertigoGameFor, vgLevelOf } from "@/lib/arcade/vertigo";
 import { vertigoRollGameFor } from "@/lib/arcade/vertigoRoll";
 import { outpostGameFor } from "@/lib/arcade/outpost";
+import { OUTPOST_REV_VALLEYS, vyGameFor } from "@/lib/arcade/outpostValleys";
+import { vyLevelOf } from "@/lib/duel/outpostValleys";
 import { rallyGameFor } from "@/lib/arcade/rally";
 import { sliceGameFor } from "@/lib/arcade/slice";
 import { reactorGameFor } from "@/lib/arcade/reactor";
@@ -275,7 +277,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   puckrush: (p) => ({ game: puckRushGameFor(puzzleLevel(p), rev(p, "puckRev")) as AnyGame }),
   vertigo: (p) => ({ game: (p.type === "vertigo" && (p.vertigoRev ?? 1) >= VERTIGO_REV_ROLL ? vertigoRollGameFor(vgLevelOf(puzzleLevel(p))) : vertigoGameFor(puzzleLevel(p), p.type === "vertigo" ? p.vertigoRev : undefined)) as AnyGame }),
   alleyroll: (p) => ({ game: alleyRollGameFor(rev(p, "alleyRollRev"), puzzleLevel(p)) as AnyGame }),
-  outpost: (p) => ({ game: outpostGameFor(puzzleLevel(p), rev(p, "outpostRev")) as AnyGame }),
+  outpost: (p) => ({ game: rev(p, "outpostRev") === OUTPOST_REV_VALLEYS ? vyGameFor(vyLevelOf(puzzleLevel(p))) as AnyGame : outpostGameFor(puzzleLevel(p), rev(p, "outpostRev")) as AnyGame }),
   pool: (p) => ({ game: poolGameFor(rev(p, "poolRev"), undefined, (p as { level?: unknown }).level) as AnyGame }),
   minigolf: (p) => ({ game: minigolfGameFor(p.type === "minigolf" ? p.pars : undefined, p.type === "minigolf" ? p.golfRev : undefined, p.type === "minigolf" ? minigolfCourseOf(p) : {}) as AnyGame }),
   rally: (p) => ({ game: rallyGameFor(rev(p, "rallyRev"), puzzleLevel(p)) as AnyGame }),

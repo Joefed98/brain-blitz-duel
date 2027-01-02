@@ -72,7 +72,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   swallow: { name: "Swallow the Sun", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Eat your way up until you can swallow the sun." },
   flail: { name: "Flail", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Throw the spiked ball through all six waves and call it home." },
   reactor: { name: "The Reactor", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep every gauge in its range and clear the alarms." },
-  outpost: { name: "Outpost", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your defence", goal: "Hold the outpost through every wave." },
+  outpost: { name: "Outpost", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your defence", goal: "Hold the base through six waves." },
   bringdown: { name: "Bring It Down", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Bring down every tower in five blocks, with one charge a block if you can." },
   rally: { name: "Rally", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Attack with gold, keep blue alive." },
   steady: { name: "Steady", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Stay inside the track." },

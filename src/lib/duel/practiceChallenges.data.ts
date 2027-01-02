@@ -140,6 +140,8 @@ const meteorRush = (then: ChallengeCond, before: ChallengeCond): ChallengeCond =
 const sc = (op: CmpOp, v: number): ChallengeCond => ({ c: "score", op, v });
 const line = (label: string, op: CmpOp, v: number): ChallengeCond => ({ c: "line", label, op, v });
 const full = (label: string, max: number): ChallengeCond => ({ c: "full", label, max });
+/** Outpost: the forked valleys' rule (outpostRev 3), and the rule older rounds were played under. */
+const outpostValleys = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "outpostRev", from: 3, then, before });
 const tile = (label: string, op: CmpOp, v: number): ChallengeCond => ({ c: "tile", label, op, v });
 const len = (path: string, op: CmpOp, v: number): ChallengeCond => ({ c: "len", path, op, v });
 const eff = (n: number) => f("parts.efficiency", "gte", n);
@@ -727,8 +729,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bringdown", "Demolition expert", "Take all five blocks with one charge each.", "C", "maxout", false, all(f("oneCharge", "gte", 5))),
   ch("bringdown", "Good neighbours", "Bring down every tower on Hard and hit no homes.", "H", "clean", false, all(f("won", "eq", 1), f("homesHit", "eq", 0))),
   ch("outpost", "Not on my watch", "Hold the outpost through every wave.", "C", "finish", false, all(f("finished", "eq", 1), f("held", "gte", "@waves"))),
-  ch("outpost", "Bring it on", "Defend four waves called early.", "C", "maxout", false, part("Early waves defended", 40)),
-  ch("outpost", "All heart", "Hold every wave with all four hearts left.", "C", "clean", false, all(f("finished", "eq", 1), f("hearts", "gte", 4))),
+  // outpostRev 3 (2 Jan 2027, the forked valleys): waves started early and the base's health, for the hearts and the early waves
+  // of outpostRev 2, which runs played before it are still read by.
+  ch("outpost", "Bring it on", "Take all 20 points for starting waves early.", "C", "maxout", false, all(outpostValleys(full("Sent early", 20), full("Early waves defended", 40)))),
+  ch("outpost", "All heart", "Hold every wave with all 100 health left.", "C", "clean", false, all(f("finished", "eq", 1), outpostValleys(f("health", "gte", 100), f("hearts", "gte", 4)))),
 ];
 /* eslint-enable max-len */
 

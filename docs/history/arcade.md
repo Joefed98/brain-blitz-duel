@@ -2103,3 +2103,13 @@ down to pull the rope in, lifts to let go and taps to kick or leap, through a fo
 - **The floor is slow.** In tuning, a player who never left the ground first got further than a beginner. The ground's pace and its leaps were cut
   and the low vines hung closer until the vines were always the better way.
 - **A 120 course deal a level**, each course with a kept run that scores 200 through the server.
+## Outpost: the forked valleys (2 Jan 2027): `outpostRev` 3
+
+Joe played the prototype (`docs/prototypes/outpost-jan1/`) and passed it with one change: richer valleys. Six short waves against a base
+of 100 health, a pause before each that shows only the next one, eight towers with two paths each (four or five in a round's shop),
+ten twists. Every kind of enemy has its own way through a valley whose roads fork and rejoin; the bridge turns troops and bikes back to the
+ford, holds the heavy ones at its gate and tips what stands on it. Base health 100, enemies stopped 60, coins left 20, sent early
+20. Every level deals from 120 seeds proved at 200 through the server. Pin `outpostPreValleys` deals outpostRev 2. Page:
+`docs/arcade-standard/outpost.md` "outpostRev 3". Checks: `outpost-valleys-check`; `scripts/outpost-legacy-record.ts` recorded 132 runs of the
+older stamps before the change (`scripts/fixtures/outpost-legacy.json.gz`, never to be re-recorded). The practice challenges Bring it on
+and All heart follow the stamp. The 3D view stays with outpostRev 1.

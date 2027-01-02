@@ -1817,6 +1817,12 @@ const reactorSummary: SummaryBuilder = (result) => {
 };
 const outpostSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  // outpostRev 3 (2 Jan 2027): the base's health and the bridge.
+  if (n("outpostRev") === 3)
+    return {
+      summary: `${n("health") > 0 ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("health")} of 100 health`,
+      detail: [`${n("built")} towers, ${n("upgrades")} upgrades, bridge raised ${n("raises")} times`],
+    };
   return {
     summary: `${n("finished") ? "Outpost held" : "Outpost fell"}, ${n("held")} of ${n("waves")} waves, ${n("hearts")} of 4 hearts`,
     detail: [`${n("specials")} specials, ${n("upgrades")} upgrades, ${n("earlyHeld")} ${n("outpostRev") === 2 ? "early waves defended" : "sent early"}`],

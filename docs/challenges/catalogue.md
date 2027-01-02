@@ -1062,5 +1062,5 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Not on my watch | Hold the outpost through every wave. | Classic | Finish | `finished` = 1, `held` ≥ `waves` |  | `outpost.not-on-my-watch` |
-| Bring it on | Defend four waves called early. | Classic | Max-out | line “Early waves defended” = 40 of 40 |  | `outpost.bring-it-on` |
-| All heart | Hold every wave with all four hearts left. | Classic | Clean | `finished` = 1, `hearts` ≥ 4 |  | `outpost.all-heart` |
+| Bring it on | Take all 20 points for starting waves early. | Classic | Max-out | from `outpostRev` 3: line “Sent early” = 20 of 20; before: line “Early waves defended” = 40 of 40 |  | `outpost.bring-it-on` |
+| All heart | Hold every wave with all 100 health left. | Classic | Clean | `finished` = 1, from `outpostRev` 3: `health` ≥ 100; before: `hearts` ≥ 4 |  | `outpost.all-heart` |

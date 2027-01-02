@@ -40,7 +40,7 @@ import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { PUCKRUSH_FX } from "./puckrush.renderer";
 import { VERTIGO_FX } from "./vertigo.renderer";
 import { SWERVE_FX } from "./swerve2.renderer";
-import { OUTPOST_FX } from "./outpost.renderer";
+import { OUTPOST_ANY_FX } from "./outpostArt";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { STORM_FX } from "./storm.renderer";
 import { CHARGEBANK_FX } from "./chargebank.renderer";
@@ -2153,7 +2153,7 @@ export const ARCADE_FX_SPECS = {
   divide: DIVIDE_FX,
   onebolt: ONEBOLT_FX,
   hitme: HITME_FX,
-  outpost: OUTPOST_FX,
+  outpost: OUTPOST_ANY_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

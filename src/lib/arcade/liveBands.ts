@@ -94,8 +94,7 @@ import { SENDER_REV } from "./sender";
 import { VOLLEY_STD_SPEC } from "./senderVolley";
 import { FLAIL_REV_THROW, FLAIL_THROW_SPEC } from "./flailThrow";
 import { SWALLOW2_STD_SPEC, SWALLOW_REV2 } from "./swallow";
-import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
-import { OP_X_STD } from "./outpostCrossing";
+import { OUTPOST_REV_VALLEYS, VY_BAND_CURVE, VY_STD } from "./outpostValleys";
 import { MOON_FLIP_STD_SPEC, MOON_RACE_CURVE, MOON_REV_FLIP } from "./moonRace";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
@@ -387,8 +386,9 @@ export const LIVE_BANDS = {
   // flailRev 3 (1 Jan 2027, the thrown ball): wrecked 30, big cuts 40, few throws 50, speed 60, shields 20.
   swallow: { field: "swallowRev", rev: SWALLOW_REV2, curve: stdCoreCurve(SWALLOW2_STD_SPEC), std: SWALLOW2_STD_SPEC, born: true },
   flail: { field: "flailRev", rev: FLAIL_REV_THROW, curve: stdCoreCurve(FLAIL_THROW_SPEC), std: FLAIL_THROW_SPEC, born: true },
-  // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts.
-  outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_X_BAND_CURVE, std: OP_X_STD, born: true },
+  // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts;
+  // outpostRev 3 (2 Jan 2027), the forked valleys: base health 100, enemies stopped 60, coins left 20, sent early 20.
+  outpost: { field: "outpostRev", rev: OUTPOST_REV_VALLEYS, curve: VY_BAND_CURVE, std: VY_STD, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence
   // shooter was born on the arcade scoring standard at bastionRev 2 (the original Bastion, unstamped, never had a score band).
   // bastionRev 4 (15 Nov 2026, the difficulty levels): a gentler game at Easy, Normal and Hard (bastionRev 3's game is

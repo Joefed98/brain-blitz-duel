@@ -95,6 +95,7 @@ import { senderCheckpoint } from "./sender";
 import { flailAnyCheckpoint } from "./flailGame";
 import { swallowCheckpoint } from "./swallow";
 import { opCheckpoint } from "./outpost";
+import { OUTPOST_REV_VALLEYS, vyCheckpoint } from "./outpostValleys";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
 
@@ -133,7 +134,8 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   alleyroll: arCheckpoint,
   puckrush: prCheckpoint,
   vertigo: vgCheckpointAny,
-  outpost: opCheckpoint,
+  // outpostRev 3 (the forked valleys) has its own state.
+  outpost: (s: any) => (s && s.rev === OUTPOST_REV_VALLEYS ? vyCheckpoint(s) : opCheckpoint(s)),
   bubble: bubCheckpoint,
   // bullRev 10 (Flightpath's comeback) is its own sim (flight10.ts), marked by `fp`.
   bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),

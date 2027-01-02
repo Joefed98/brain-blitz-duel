@@ -75,7 +75,8 @@ import { ROUND_TRIP_FULL_BY_MS, ROUND_TRIP_LENGTH_MAX, ROUND_TRIP_SPEED_MAX } fr
 import { SNAP_AGREED_SPEED_FULL_MS } from "../src/lib/duel/standard/snapRules";
 import { TRIO_NORMAL } from "../src/lib/duel/standard/trioRules";
 import { THIEF_PLAY } from "../src/lib/duel/wordPlay/thief";
-import { OP_X_EARLY_MAX } from "../src/lib/arcade/outpostCrossing";
+import { OP_HEARTS } from "../src/lib/arcade/outpost";
+import { VY_BASE, VY_STD } from "../src/lib/arcade/outpostValleys";
 import { OM_BOARDS } from "../src/lib/arcade/onematch";
 import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
 import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
@@ -378,7 +379,8 @@ function expectations(): Record<string, Expect> {
     "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },
     "storm.dry-as-a-bone": { say: [[3, STORM_THREE_STORMS]] },
     "slipstream.off-the-front": { say: [[5, SS_RIVALS]] },
-    "outpost.bring-it-on": { say: [[4, OP_X_EARLY_MAX]] },
+    "outpost.bring-it-on": { say: [[20, VY_STD.parts.find((q) => q.key === "early")!.max]] },
+    "outpost.all-heart": { say: [[100, VY_BASE]], th: [[100, VY_BASE], [4, OP_HEARTS]] }, // outpostRev 2: its four hearts
     "goldrush.one-and-done": { say: [[1, 1]], th: [[1, 1]] }, // one trip
     "rummy.beat-the-deal": { th: [[1, 1]] }, // out: a yes / no
     "roundtrip.travelling-salesman": { th: [[25, ROUND_TRIP_LENGTH_MAX]] },

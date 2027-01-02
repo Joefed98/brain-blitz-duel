@@ -8,7 +8,7 @@
 import { btlBoard, btlChanges, btlDealOf, btlGroups, btlHome, btlTap, encodeBtl, type BtlAction } from "../src/lib/duel/ballTrackLogic";
 import { COMMON_GROUND_LOCK_MS, commonSymbol, encodeCommonGroundTaps, type CommonGroundTap } from "../src/lib/duel/commonGround";
 import { dealLanding } from "../src/lib/arcade/landingDeal";
-import { opCrossingDeal } from "../src/lib/arcade/outpost";
+import { decodeInputEvents } from "../src/lib/arcade/engine";
 import { decodeQueens, encodeQueens } from "../src/lib/duel/queens";
 import { encodeGear, gearDealOf, gearSolution, gearTrainOf, type GearAction } from "../src/lib/duel/ringsGear";
 import { encodeFlowPaths } from "../src/lib/duel/flow";
@@ -26,9 +26,8 @@ import { proveRun as proveBolt } from "./onebolt-lib";
 import { landingPhoneRun } from "./landing-run";
 import { timed } from "./logic-agreed-b-kit";
 import { nightshiftOracleRun } from "./nightshift-oracle";
-import { OP_PROOF_STYLES, crossingRunString } from "./outpost-crossing-deal";
+import { OUTPOST_VALLEYS_BANK, valleysRunString } from "./outpost-valleys-deal";
 import { oneMatchLog, oneMatchPhoneRun } from "./onematch-run";
-import { opFull, playCrossing } from "./outpost-crossing-player";
 import { puckRushOracleRun } from "./puckrush-oracle";
 import { tightFitLog, tightFitPhoneRun } from "./tightfit-run";
 import { provedRun } from "./reactor2-lib";
@@ -87,9 +86,8 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   flail: (p) => run(flailThrowThroughServer(p.seed, "normal", flailThrowProof(p.seed)).raw),
   reactor: (p) => run(provedRun(p.seed, "normal", 400, p.reactorRev).raw),
   outpost: (p) => {
-    const deal = opCrossingDeal(p.seed, "normal");
-    const played = OP_PROOF_STYLES.map((style) => playCrossing(deal, p.seed, "normal", style));
-    return run(crossingRunString(p.seed, "normal", (played.find((r) => opFull(deal, r.state)) ?? played[0]!).events));
+    // outpostRev 3 (2 Jan 2027): the dealt seed's stored proving run.
+    return run(valleysRunString(p.seed, "normal", decodeInputEvents(OUTPOST_VALLEYS_BANK.solve(p.seed, "normal")!)));
   },
   downhill: (p) => sports("downhill", p, "./downhill-race/proof.ts"),
   stampede: (p) => run(stampedeBest(p.seed, "normal", p.stampedeRev).raw),
