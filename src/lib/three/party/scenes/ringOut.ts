@@ -245,7 +245,7 @@ export const scene: PartyScene<RingState> = {
           // In as the floor goes, so the figures grow as it gets worse.
           const rim = n.plates.some((v, i) => i >= RING.wedges && v < 2);
           const wide = s.part === 2 ? mid * 1.45 : rim || s.part === 0 ? R : inner * 1.12;
-          kit.camera({ at: [mx * 0.18, s.part === 0 ? 2.9 : 0.7, mz * 0.14 + 0.05 * R], back: wide * 2.5 + 3.8, down: 0.56, turn: Math.sin(time / 9_000) * 0.05, ease: 1_100 });
+          kit.camera({ at: [mx * 0.18, s.part === 0 ? 2.9 : 0.7, mz * 0.14 + 0.05 * R], back: wide * 2.12 + 2.7, down: 0.56, turn: Math.sin(time / 9_000) * 0.05, ease: 1_100 });
         }
       },
     };

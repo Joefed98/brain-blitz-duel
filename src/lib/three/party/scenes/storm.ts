@@ -303,7 +303,7 @@ export const scene: PartyScene<StormState> = {
           kit.who(seat, { x, z, y: drop, pose, size: BIG, lifted: drop > 0.3, faint: p.safe > 0 && Math.floor(time / 110) % 2 === 0, ...(s.part === 3 || fast < 0.01 ? { face: Math.PI / 2 } : {}) });
         }
         if (s.part === 3 && s.at > 48 && winners.length === 1) kit.camera({ at: [0, 1.7, D * 0.5], back: 11, down: 0.3, ease: 380 });
-        else kit.camera({ at: [0, s.part === 0 ? 3.1 : 2.6, 0.5], back: W * 2.0 + 6.2, down: 0.44, ease: 900 });
+        else kit.camera({ at: [0, s.part === 0 ? 3.5 : 3.45, 0.5], back: W * 1.84 + 5.2, down: 0.44, ease: 900 });
       },
     };
   },

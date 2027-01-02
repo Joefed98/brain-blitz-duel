@@ -2,7 +2,7 @@
  * A party game's picture on the TV: the 3D field, a name over every player, and the one line the game says now and then. It is
  * given what to draw (`look`) and never knows where that came from: the live match (TvParty.tsx), or a made one (scripts/party).
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import type { PartyState } from "@/lib/live/games/party/kit";
 import type { PartyType } from "@/lib/party/catalogue";
@@ -71,6 +71,11 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
   const labels = useRef(new Map<number, HTMLSpanElement>());
   const sizes = useRef(new Map<number, { w: number; h: number }>());
   const [call, setCall] = useState<PartyCall | null>(null);
+  /** Where the big line's words are, measured once as it comes up. */
+  const lines = useRef<{ x: number; y: number; w: number; h: number }[]>([]);
+  const callAt = useCallback((node: HTMLDivElement | null) => {
+    lines.current = node ? ([...node.children] as HTMLElement[]).map((el) => ({ x: el.offsetLeft, y: node.offsetTop + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight })) : [];
+  }, []);
   const props = useRef({ look, found, sound, onFail });
   props.current = { look, found, sound, onFail };
 
@@ -121,9 +126,11 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
       const spots = new Map(spread(sized).map((p) => [p.seat, p]));
       for (const [seat, label] of labels.current) {
         const at = spots.get(seat);
-        label.style.visibility = at ? "visible" : "hidden";
-        if (!at) continue;
-        const own = sized.find((p) => p.seat === seat)!;
+        const own = sized.find((p) => p.seat === seat);
+        // The big line has the place to itself for the moment it is up.
+        const under = !!at && !!own && lines.current.some((b) => at.x + own.w / 2 > b.x && at.x - own.w / 2 < b.x + b.w && at.y > b.y && at.y - own.h < b.y + b.h);
+        label.style.visibility = at && !under ? "visible" : "hidden";
+        if (!at || !own) continue;
         label.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%) scale(${own.big.toFixed(3)})`;
         label.toggleAttribute("data-faint", own.faint);
         label.toggleAttribute("data-found", own.big > 1.5);
@@ -164,7 +171,7 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
         </span>
       ))}
       {call ? (
-        <div className="tvp-call" key={call.big} data-win={call.win ? "" : undefined} style={ink ? ({ "--pc": ink } as React.CSSProperties) : undefined} role="status">
+        <div ref={callAt} className="tvp-call" key={call.big} data-win={call.win ? "" : undefined} style={ink ? ({ "--pc": ink } as React.CSSProperties) : undefined} role="status">
           <b>
             {call.win && call.win.length < 4 ? call.win.map((seat) => players.find((p) => p.seat === seat)).map((p) => p && <PartyMarkIcon key={p.seat} mark={p.mark} size={76} style={{ "--pc": p.ink } as React.CSSProperties} />) : null}
             {call.big}

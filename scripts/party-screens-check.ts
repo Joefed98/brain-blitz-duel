@@ -4,7 +4,7 @@
  *  1. The phone, at 375×667 and 390×844, with the longest name there can be: every word is on the screen, whole, 10 px or more and clear of
  *     the others; nothing scrolls; the stick and the button are big enough to find with a thumb and never move between two moments.
  *  2. The TV, with sixteen of the longest names: the field is drawn, every name shown is wholly on the screen and none lies on
- *     another, and the line in big letters fits.
+ *     another or under the line in big letters, which fits.
  *  3. The result each player sees after it, at both sizes, as the phone.
  *
  * About a minute for three games: the field is drawn without a graphics card.
@@ -129,15 +129,18 @@ async function tv(type: PartyType): Promise<void> {
         if (a.box.left < -1 || a.box.right > innerWidth + 1 || a.box.top < -1 || a.box.bottom > innerHeight + 1) out.push(`${a.text} is off the screen at ${t}`);
         for (const b of names.slice(k + 1)) if (Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 2 && Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 2) out.push(`${a.text} lies on ${b.text} at ${t}`);
       });
-      const call = document.querySelector(".tvp-call")?.getBoundingClientRect();
-      if (call && (call.left < 0 || call.right > innerWidth)) out.push(`the call is off the screen at ${t}`);
+      for (const word of document.querySelectorAll(".tvp-call > *")) {
+        const box = word.getBoundingClientRect();
+        if (box.left < 0 || box.right > innerWidth) out.push(`“${word.textContent}” is off the screen at ${t}`);
+        for (const a of names) if (Math.min(a.box.right, box.right) - Math.max(a.box.left, box.left) > 6 && Math.min(a.box.bottom, box.bottom) - Math.max(a.box.top, box.top) > 6) out.push(`“${word.textContent}” lies on ${a.text} at ${t}`);
+      }
       return { out, n: names.length };
     }, at);
     said.out.forEach((w) => wrong.add(w));
     fewest = Math.min(fewest, said.n);
   }
   check(ready && !errors.length, `${type} on the TV: the field is drawn (${errors[0] ?? "ok"})`);
-  check(!wrong.size, `${type} on the TV: sixteen long names, all on the screen and none on another (${[...wrong].slice(0, 4).join("; ") || "ok"}; never fewer than ${fewest})`);
+  check(!wrong.size, `${type} on the TV: sixteen long names, all on the screen and none on another or under the big line (${[...wrong].slice(0, 4).join("; ") || "ok"}; never fewer than ${fewest})`);
   await page.close();
 }
 

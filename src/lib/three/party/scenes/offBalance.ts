@@ -329,7 +329,7 @@ export const scene: PartyScene<BalanceState> = {
         const [mx, mz] = left.length ? [left.reduce((v, p) => v + metres(p!.x), 0) / left.length, left.reduce((v, p) => v + metres(p!.y), 0) / left.length] : [0, 0];
         const won = s.part === 2 && left.length === 1;
         if (won) kit.camera({ at: [mx, 1.4, mz], back: 11, down: 0.3, ease: 520 });
-        else kit.camera({ at: [mx * (few ? 0.3 : 0.12), few ? 0.7 : 0.8, mz * 0.15 + R * 0.06], back: R * (few ? 2.5 : 2.78) + 2.2, down: few ? 0.44 : 0.5, ease: 900 });
+        else kit.camera({ at: [mx * (few ? 0.3 : 0.12), few ? 0.7 : 0.8, mz * 0.15 + R * 0.06], back: R * (few ? 2.2 : 2.42) + 1.6, down: few ? 0.44 : 0.5, ease: 900 });
       },
     };
   },

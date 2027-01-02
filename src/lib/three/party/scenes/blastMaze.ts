@@ -208,7 +208,7 @@ export const scene: PartyScene<MazeState> = {
           kit.who(seat, { x, z, pose: s.part === 2 ? "sad" : hurt ? "fall" : p.going ? "run" : "ready", size: BIG, lamps, face: FACE[p.way]! });
         }
         if (winners.length) kit.camera({ at: [0, 1.9, oz], back: 12, down: 0.3, ease: 560 });
-        else kit.camera({ at: [0, 0.4, 0.2], back: Math.max(cols * CELL * 0.98, rows * CELL * 1.5) + 4.8, down: 0.95, ease: 900 });
+        else kit.camera({ at: [0, 0.4, 0.75], back: Math.max(cols * CELL * 0.98, rows * CELL * 1.5) + 3.4, down: 0.95, ease: 900 });
       },
     };
   },

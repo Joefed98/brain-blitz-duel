@@ -9,7 +9,7 @@ import { startTheatre } from "./theatre/server";
 
 /** A good moment of each: how many play, the seed and the tick. */
 const MOMENTS: Readonly<Record<PartyType, readonly [n: number, seed: number, tick: number]>> = {
-  offbalance: [8, 3, 1_300], ringout: [8, 3, 1_500], joinstorm: [8, 3, 1_400], jumpstart: [6, 3, 1_500], lastfloor: [6, 3, 760], hotpotato: [7, 3, 900], brink: [6, 3, 900],
+  offbalance: [8, 3, 1_300], ringout: [8, 3, 1_100], joinstorm: [8, 3, 1_400], jumpstart: [6, 3, 1_500], lastfloor: [6, 3, 760], hotpotato: [7, 3, 900], brink: [6, 3, 560],
   goldgrab: [6, 3, 900], deadstill: [6, 3, 900], deflect: [6, 3, 1_500], blastmaze: [6, 3, 1_500], spitfire: [6, 3, 1_500], goingup: [8, 3, 860],
 };
 const named = process.argv.slice(2);

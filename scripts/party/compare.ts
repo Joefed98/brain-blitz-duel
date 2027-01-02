@@ -42,7 +42,7 @@ for (const job of jobs) {
   const phone = [was(`phone-${id}-390`), was(`phone-${id}-375`)];
   const pictures = [was(`${id}-4`), p("tv4"), was(`${id}-16`), p("tv16"), phone[0]!, p("a"), existsSync(phone[1]!) ? phone[1]! : phone[0]!, p("b")];
   const size = ["960:540", "960:540", "960:540", "960:540", "-2:540", "-2:540", "-2:540", "-2:540"];
-  const filter = `${pictures.map((_, i) => `[${i}]scale=${size[i]}:flags=lanczos,setsar=1,format=rgb24[s${i}]`).join(";")};[s0][s1][s4][s5]hstack=4,pad=iw+40:ih:0:0[r1];[s2][s3][s6][s7]hstack=4,pad=iw+40:ih:0:0[r2];[r1]crop=min(iw\\,2420):ih,pad=2420:ih[q1];[r2]crop=min(iw\\,2420):ih,pad=2420:ih[q2];[q1][q2]vstack`;
+  const filter = `${pictures.map((_, i) => `[${i}]scale=${size[i]}:flags=lanczos,setsar=1,format=rgb24[s${i}]`).join(";")};[s0][s1][s4][s5]hstack=4,pad=2540:ih:0:0[q1];[s2][s3][s6][s7]hstack=4,pad=2540:ih:0:0[q2];[q1][q2]vstack`;
   const made = Bun.spawnSync(["ffmpeg", "-loglevel", "error", "-y", ...pictures.flatMap((file) => ["-i", file]), "-filter_complex", filter, "-frames:v", "1", "-quality", "82", join(out, `${game}-signed-and-built.webp`)]);
   if (made.exitCode) throw new Error(made.stderr.toString());
   rmSync(dir, { recursive: true, force: true });

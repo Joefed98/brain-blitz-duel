@@ -196,7 +196,7 @@ export const scene: PartyScene<DeflectState> = {
           kit.who(seat, { x: Math.cos(at) * stand, z: Math.sin(at) * stand, pose, size: BIG, face: s.part === 2 ? Math.PI / 2 : at + Math.PI, lamps: [p.lamps, DEFLECT.lamps], faint: p.out > 0 });
         }
         if (winners.length) kit.camera({ at: [0, 1.8, 0], back: 12.5, down: 0.34, ease: 560 });
-        else kit.camera({ at: [0, 0.5, 0.5], back: out * 2.16 + 5.6, down: 0.62, ease: 900 });
+        else kit.camera({ at: [0, 0.5, 1.45], back: out * 2.06 + 4, down: 0.62, ease: 900 });
       },
     };
   },

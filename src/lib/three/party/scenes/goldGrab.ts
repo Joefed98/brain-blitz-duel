@@ -139,7 +139,7 @@ export const scene: PartyScene<GoldState> = {
         }
         many(stacks, bars);
         if (winners.length) kit.camera({ at: [0, 1.7, D + wall + 2], back: 11.5, down: 0.3, ease: 560 });
-        else kit.camera({ at: [0, 1.7, lerp(-D, D + wall + porch, 0.53)], back: W * 1.72 + 6.2, down: 0.54, ease: 900 });
+        else kit.camera({ at: [0, 1.7, lerp(-D, D + wall + porch, 0.53)], back: W * 1.58 + 4.8, down: 0.54, ease: 900 });
       },
     };
   },

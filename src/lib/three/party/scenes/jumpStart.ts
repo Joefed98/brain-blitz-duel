@@ -213,7 +213,7 @@ export const scene: PartyScene<JumpState> = {
         }
         void tick;
         if (s.part === 2) kit.camera({ at: [0, 1.4, 1.6], back: 11.5, down: 0.34, ease: 650 });
-        else kit.camera({ at: [0, s.part === 0 ? 1.9 : 0.7, 0.75], back: R * 2.16 + 3.9, down: 0.56, ease: 1_000 });
+        else kit.camera({ at: [0, s.part === 0 ? 1.9 : 0.6, 1.35], back: R * 2.02 + 3.1, down: 0.56, ease: 1_000 });
       },
     };
   },
