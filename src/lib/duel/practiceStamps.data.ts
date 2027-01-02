@@ -11,7 +11,7 @@ export const PRACTICE_STAMPS = {
   "blowfirst": "blowRev=2 puzzleScoreRev=3 speedPar=1",
   "blueprint": "blueprintRev=3 puzzleScoreRev=3 speedPar=1",
   "bomb": "bombVersion=4 depthRev=2 puzzleScoreRev=3 speedPar=1",
-  "breaker": "brkRev=17 puzzleScoreRev=3 speedPar=1",
+  "breaker": "brkRev=18 puzzleScoreRev=3 speedPar=1",
   "bridges": "bridgesRev=2 notesRev=1 puzzleScoreRev=3 speedPar=1",
   "bringdown": "bringdownRev=2 puzzleScoreRev=3 speedPar=1",
   "bubble": "bubbleRev=16 puzzleScoreRev=3 speedPar=1",
