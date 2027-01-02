@@ -618,7 +618,8 @@ export function drawCircuit3(ctx: CanvasRenderingContext2D, s: C3State, canvas: 
     return;
   }
   const how = circuit2End(s);
-  const p = progress(c, s, reducedMotion() || Boolean(roundEndNow("circuit")?.still));
+  const phase = progress(c, s, reducedMotion() || Boolean(roundEndNow("circuit")?.still));
+  const p = phase + (how === "win" ? 0.065 : s.charge >= 0.9 * s.lv.coreFull ? -0.09 : 0) * Math.sin(Math.PI * phase);
   const route = lastRoute(s);
   tracks(c, L, s, new Set(route.map((q) => ctIndex(q.x, q.y))), unit);
   if (s.ended === 1 && s.twin) {

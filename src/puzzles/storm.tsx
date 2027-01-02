@@ -347,14 +347,7 @@ function StormReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     <div data-storm-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="text-center text-sm font-semibold text-muted-foreground">{stormLine(result)}</p>
       <StormRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />
-      <div data-storm-parts="" className="grid w-full shrink-0 grid-cols-2 gap-x-4 gap-y-1">
-        {result.parts.map((part) => (
-          <p key={part.key} className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
-            <span className="whitespace-nowrap">{part.label}</span>
-            <span className="tabular-nums text-foreground">{`${part.points}/${part.max}`}</span>
-          </p>
-        ))}
-      </div>
+      <p className="text-center text-sm font-bold">{result.cellsDealt - result.cells} gold missed · {result.closes} close calls</p>
     </div>
   );
 }

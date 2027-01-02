@@ -6,7 +6,11 @@ The review covers active games from `ACTIVE_PUZZLE_TYPES`, including Practice. T
 
 Each game folder contains a before and after set. Open the JPEGs at their native CSS viewport of 375 × 667 or 390 × 844. Chromium ran the Practice screen in the local screen harness. These are desktop captures. No device testing.
 
-For the first three games the harness dealt seed 41, opened play with the public puzzle, drove the board using the Number drivers, and called the server grader on submission. The loss runs the clock out. The reveal shows that same attempt. The finish pictures sample roughly halfway through the effect. They don't show the full motion or every near miss.
+Open [the comparison gallery](index.html) locally with the game folders alongside it. Choose a game, then a width. Select any picture for the original file. The gallery follows catalogue order. The list includes 99 room games and ten Practice-only games.
+
+The local Practice harness uses seeded deals and the game's grade path. For arcade captures it can step through logged inputs to just before the finish, then sample the live canvas. Wins use the game's win outcome, which can occur below 200. The changing play counter during the finish can lag the final grade. The reveal is the submitted loss attempt and displays the stored result. A gold target, distance or time beside the board describes the run.
+
+The starting captures predate each game's edits. The batch and both visual branches moved during this pass, so play art, controls and shared framing can differ. The stills sample the animation at both sizes. They are not frame-locked. A motion change or a light reserved for a near miss can leave the sampled loss unchanged. The stills do not verify frame rate, every deal, a separate Practice record notification or every possible loss.
 
 ## Game notes
 
@@ -77,8 +81,8 @@ These use the game's existing word and move checks. The drivers can restore an i
 | Game | Finish | Answer reveal |
 | --- | --- | --- |
 | [Nucleus](wordsmith/) | Stretch the rays from the centre before settling them. Let a sliver of the sun show through the eclipse within three points of the target. | Show the figures immediately, with up to three long finds and two missed words below the orbit. |
-| [Interlock](tilegrid/) | Compress the dominoes as they land. Highlight the last open crossing on a loss. | Outline open crossings and show word and placement figures without waiting for the chips to drop. |
-| [Roundabout](letterwheel/) | Give the hub a more pronounced burst. Pick out the empty slots with one word outstanding. | Underline the missing letters in the crossword. |
+| [Interlock](tilegrid/) | Compress the dominoes as they land. Highlight the last open crossing on a loss. | Outline open crossings. Compare tiles in words and placed tiles with the full rack. |
+| [Roundabout](letterwheel/) | Give the hub a more pronounced burst. Pick out the empty slots with one word outstanding. | Underline missing letters and separate words left to find from invalid guesses. |
 | [Strikeout](strikeout/) | The last stop on the rail holds a spark. Shutters pause over a row one letter short. | Underline unseen letters. Show the result alongside the words immediately. |
 | [Swapword](swapword/) | Rebound on the last swap and sink the two loose letters more slowly if only a pair remain. | Identify letters in the wrong word and show the swap comparison immediately. |
 
@@ -103,7 +107,7 @@ For the following sets the local harness can also resize a running board for its
 
 | Game | Finish | Answer reveal |
 | --- | --- | --- |
-| [Double Take](spotdiff/) | Open the sunrise rays wider as they rise. Keep the harbour brighter with one difference left. | Thicken the dashed border around missed changes and identify the hidden find. |
+| [Double Take](spotdiff/) | Open the sunrise rays wider as they rise. Keep the harbour brighter with one difference left. | List missed differences first, strengthen their dashed rings and identify the hidden find. |
 | [Labyrinth](maze/) | Let the blossoms overshoot as they open. Slow dusk beside the exit flag. | Give the gold route a thicker stroke and shorter gaps. |
 | [Three Cups](cups/) | Pulse the charge as the beams meet. Leave more light on a neighbouring pick. | Show the actual pick and answer on the table before the optional replay. Distinguish no pick from a wrong pick. |
 | [Bomb](bomb/) | Put the strongest light on the last wire or button. Keep the order visible longer one step short. | Condense the best step count and failed tries. |
@@ -117,8 +121,8 @@ For the following sets the local harness can also resize a running board for its
 | --- | --- | --- |
 | [Gridlock](unblock/) | Widen the flare where the open lanes cross and the gate signal when the car stops one bay short. | Speed up long routes so the last move is visible. Shorten the gate tally. |
 | [Tessellate](blockparty/) | Settle the last piece with a slight recoil. Bring the lamp to the remaining cutout sooner with up to four squares open. | Distinguish gaps, different placements and first tries. |
-| [Pipeline](pipes/) | Spread the returning water pulse over neighbouring joints. Delay the dimming with one pipe unconnected. | Identify the linked pipe count. |
-| [Chroma Lines](flow/) | Give the marbles a stronger spring and soften the shadow with one open pair. | Distinguish joined pairs from filled cells. |
+| [Pipeline](pipes/) | Spread the returning water pulse over neighbouring joints. Delay the dimming with one pipe unconnected. | Put the target, connected count and open ends under the solution. |
+| [Chroma Lines](flow/) | Give the marbles a stronger spring and soften the shadow with one open pair. | Show joined pairs and empty squares under the solution. |
 | [Skid](iceslide/) | Compress the ball on landing. Widen the light near the exit. | Thicken the gold solution path. |
 | [Heave](push/) | Give the last crate the highest hop. Let dusk fall more slowly over a single empty mark. | Show your crate count under the solution. |
 | [Light](laser/) | Expand the rings from the gems. Leave more light when a single gem is dark. | Show your gems and shots under the solution. |
@@ -162,3 +166,6 @@ For the following sets the local harness can also resize a running board for its
 | [Vertigo](vertigo/) | Carry the roll through the gate sooner and delay the fade on the last section of road. | Give the percentage reached beside the course and fall marks. |
 | [Moon Climb](ricochet/) | Advance the summit beat and suspend the fall near the top. | Pair the height reached with the tower goal. |
 | [Fission](burst/) | Accelerate the victory pulse and hold the cannon in the last wave. | Compare waves cleared with all five. |
+| [The Storm](storm/) | Tighten the clearing wave and hold the cause of a late hit on screen. | Put missed gold and close calls beside the storm timeline. |
+| [Charge & Bank](chargebank/) | Bring the surge forward and draw out the discharge close to target. | Keep the bank, surges and unbanked losses with the chart. |
+| [Circuit Duel](circuit/) | Light the winning route earlier and slow the collapse near full charge. | Keep the route and burn count visible at both heights. |

@@ -1419,7 +1419,7 @@ function paintWin(c: Ctx, x: number, y: number, p: number, beat: number, still: 
   const star = 73;
   const open = span(p, 0.02, 0.12);
   const hit = span(p, 0.27, 0.33);
-  const wave = span(p, 0.42, 0.88);
+  const wave = span(p, 0.42, 0.79);
   const settle = easeInOut(span(p, 0.6, 0.84));
   paintHalo(c, x, y, 166, span(p, 0, 0.06) * (1 - 0.35 * pulse(p, 0.42, 0.5, 0.66, 0.8)) * lerp(1, 0.75, settle));
 
@@ -1762,6 +1762,7 @@ function paintLossArcs(c: Ctx, cause: StormCause | null, x: number, y: number, p
 
 /** Struck down: the blow lands, the gold ring breaks and rolls out, and what is left of it settles where the spark was. */
 function paintLoss(c: Ctx, s: StormState, killer: { th: StormThreat; i: number } | null, x: number, y: number, p: number, beat: number, still: boolean): void {
+  if (!still && s.tick >= 2.7 * STORM_THREE_TICKS) p -= 0.08 * Math.sin(Math.PI * p);
   const cause = killer ? stormThreatCause(killer.th) : null;
   paintKiller(c, killer, s, x, y, p, beat, still);
   const broken = span(p, 0.05, 0.12);
