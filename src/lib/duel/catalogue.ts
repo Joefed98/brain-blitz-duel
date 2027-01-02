@@ -135,10 +135,17 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
  * Practice only (Joe, 26 Dec 2026, and Fragile and Bring It Down for now, 27 Dec; docs/roster-moves-dec26.md): playable in Practice, where its stars, bests, challenges and
  * packs count as any game's, but never dealt in new rooms, Ranked, the Daily, tournaments or multi-game friend challenges.
  * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
- * comments in RETIRED_TYPES that say "practice only" mean retired.) Tight Fit, Past Lives and Return to Sender, Swallow the Sun and Flail start here (Joe, 27 Dec 2026); One Match did
- * too, and is dealt everywhere since 1 Jan 2027.
+ * comments in RETIRED_TYPES that say "practice only" mean retired.) Tight Fit starts here (Joe, 27 Dec 2026); One Match did
+ * too, and is dealt everywhere since 1 Jan 2027, and so are Hit Me, Past Lives, Return to Sender and Flail since 2 Jan (ROOM_GAMES_JAN2).
  */
-export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "tightfit", "onebolt", "hitme", "pastlives", "sender", "flail"]);
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "tightfit", "onebolt"]);
+
+/**
+ * Off Practice only on 2 Jan 2027 (Joe; docs/roster-moves-dec26.md section 10): dealt as any live game in its category. A room
+ * saved before that deals without them, as it did (dealEra.ts `roomPreJan2Games`, roomSettings.ts `GAMES_TOKEN`). Not on
+ * Ranked's roster (rankedRoster.ts).
+ */
+export const ROOM_GAMES_JAN2: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["hitme", "pastlives", "sender", "flail"]);
 
 /** Kept out of Ranked whatever the roster says (Joe, 26 Dec 2026). A game not on the roster (rankedRoster.ts) needs no line here. */
 export const RANKED_OUT_TYPES = new Set<PuzzleType>([]);

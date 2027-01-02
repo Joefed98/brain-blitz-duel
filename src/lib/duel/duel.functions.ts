@@ -10,7 +10,7 @@ import { type SubmitExtra } from "./grade";
 import { normaliseCategories, STANDARD_CATEGORIES } from "./categories";
 import { dealRoomRounds } from "./roomDeal";
 import { resultColumns } from "@/lib/round/result";
-import { encodeRoomSettings, readRoomSettings, roomLevelOf } from "./roomSettings";
+import { encodeRoomSettings, inRoomsEra, readRoomSettings, roomLevelOf } from "./roomSettings";
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { placeSeatsOf, stampPlaceSeats } from "./placeRule";
 import { scoringModeFor } from "./roomScoring.server";
@@ -690,7 +690,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     }
     // Check-only: a deal that fails part-way (room-start-check); a production build never reads it.
     if (checkOverride<boolean>("__DUELZ_FAIL_ROOM_DEAL__") === true) throw new Error("the deal failed");
-    const { newRoomSeed } = await import("./selection");
+    const { newRoomSeed, pickRoundOrder } = await import("./selection");
     const roomSeed = newRoomSeed();
     // A format room (stage 9 PRs 2–3; formats are switched off, so none today) builds its held rounds (or the veto's 8
     // shown games) and the underdog's three options, and may open on the veto; every other room deals exactly as
@@ -707,13 +707,14 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       : stored.legacy
         ? undefined
         : dealRoomRounds(stored.settings, { seed: roomSeed, recent }).types;
+    // (An older room's category rule draws from the games of its day too: inRoomsEra.)
     ({ roundOrder, puzzles } = buildRoomPuzzles({
       seed: roomSeed,
       recent,
       categories,
       unblockRow,
       recentBankKeys: recentBanked,
-      roundOrder: dealt,
+      roundOrder: dealt ?? inRoomsEra(stored.settings, () => pickRoundOrder({ seed: roomSeed, recent, categories })),
       // The host's level for the room (room settings; Normal for a legacy room): every player's rounds at it.
       level: stored.legacy ? undefined : roomLevelOf(stored.settings),
     }));

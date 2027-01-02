@@ -12,7 +12,7 @@
  *  - the Mystery round is a seeded middle round.
  */
 import { dealRoomRounds } from "../roomDeal";
-import { clampRounds, eligibleCount, type RoomSettings } from "../roomSettings";
+import { clampRounds, eligibleCount, inRoomsEra, type RoomSettings } from "../roomSettings";
 import type { RecentRounds } from "../selection";
 import type { PuzzleType } from "../types";
 import {
@@ -44,6 +44,14 @@ export interface FormatDeal {
 }
 
 export function dealFormat(
+  room: RoomSettings,
+  format: RoomFormat,
+  options: { seed: number; players: number; recent?: RecentRounds },
+): FormatDeal {
+  return inRoomsEra(room, () => dealFormatRounds(room, format, options));
+}
+
+function dealFormatRounds(
   room: RoomSettings,
   format: RoomFormat,
   options: { seed: number; players: number; recent?: RecentRounds },

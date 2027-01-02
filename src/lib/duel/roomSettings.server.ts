@@ -87,7 +87,8 @@ function isMissingScoringColumn(error: { code?: string; message?: string }): boo
  * categories read as settings (Arcade as its five groups, its 6 or 7 rounds), the defaults for a first room.
  */
 export function rememberedSettings(previous: unknown): string[] {
-  const last = readRoomSettings(previous ?? null).settings;
+  // A new room deals from today's games, whatever the last one dealt from.
+  const { beforeJan2: _era, ...last } = readRoomSettings(previous ?? null).settings;
   // A new room always carries the Joulz switch: the last room's, or on after a room from before it.
   const joulz = last.joulz ?? true;
   const settings = { ...last, joulz, rounds: clampRounds(last.rounds, last.picks, joulz) };

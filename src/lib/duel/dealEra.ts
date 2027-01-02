@@ -8,7 +8,7 @@
  * argument), which sets the eras for one call and always restores them. `activeDealPins()` says whether anything is
  * pinned: with nothing pinned, the deal is the live one, and its stamps are `dealtSignature` (dealSignature.ts).
  *
- * Never set by app code. Pure state; shared by phone and server.
+ * Never set by app code, but for a room stored before an era, dealt inside `beforeEra`. Pure state; shared by phone and server.
  */
 import { setCheckOverride } from "@/lib/checkOverride";
 import { rebuildLiveRecords } from "./roundMax";
@@ -574,6 +574,11 @@ export const DEAL_PINS = {
   senderPreVolley: { texts: true },
   /** flail.server.ts: Flail flailRev 2 (the ball swung on its chain), before flailRev 3's throw and call (1 Jan 2027). Checks written for that stamp pin it. */
   flailPreThrow: { texts: false },
+  /**
+   * dealtNow.ts: the games new rounds were dealt from before Return to Sender, Flail, Past Lives and Hit Me left
+   * Practice only (2 Jan 2027). A room saved before then deals under it (roomSettings.ts `GAMES_TOKEN`).
+   */
+  roomPreJan2Games: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;
@@ -599,6 +604,16 @@ export function setDealPin(pin: DealPin, on: boolean): boolean {
   if (pin === "racingPreCircuits") setCheckOverride("__DUELZ_RACING_PRE_CIRCUITS__", on ? true : undefined);
   if (prev !== on && DEAL_PINS[pin].texts) rebuildLiveRecords();
   return prev;
+}
+
+/** Runs `fn` (never async) as before one era, whatever else is pinned, then puts it back, even on a throw. */
+export function beforeEra<T>(pin: DealPin, fn: () => T): T {
+  const prev = setDealPin(pin, true);
+  try {
+    return fn();
+  } finally {
+    setDealPin(pin, prev);
+  }
 }
 
 /** The puzzleScoreRev a check pinned new puzzles to (puzzleScoreRev.ts), or null for the live one. */
