@@ -27,16 +27,19 @@ export const slowClock = (by: number): string => `(() => {
   const move = () => { const t = pnow(); d += (t - at) / by; p += (t - at) / by; at = t; };
   const date = () => (move(), Math.round(d)), perf = () => (move(), p);
   // Another speed from here on: over 1 is slower, under it quicker.
-  window.__pace = (n) => { move(); by = n; };
+  window.__pace = (n) => { move(); by = n; for (const k of waits.keys()) { ct(waits.get(k).h); arm(k); } };
   window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(date()); } static now() { return date(); } };
   performance.now = perf;
-  const raf = window.requestAnimationFrame.bind(window), st = window.setTimeout.bind(window), si = window.setInterval.bind(window), ci = window.clearInterval.bind(window), ct = window.clearTimeout.bind(window);
+  const raf = window.requestAnimationFrame.bind(window), st = window.setTimeout.bind(window), ci = window.clearInterval.bind(window), ct = window.clearTimeout.bind(window);
   window.requestAnimationFrame = (f) => raf(() => f(perf()));
-  window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) * by, ...a);
-  const every = new Map();
+  // What is waited for is due at a moment of the page's clock, so another speed moves it with everything else.
+  const waits = new Map();
   let id = 1e9;
-  window.setInterval = (f, ms, ...a) => { const k = ++id; const go = () => { every.set(k, st(() => { go(); f(...a); }, (ms || 0) * by)); }; go(); return k; };
-  window.clearInterval = window.clearTimeout = (k) => { if (every.has(k)) { ct(every.get(k)); every.delete(k); } else { ct(k); ci(k); } };
+  const arm = (k) => { const w = waits.get(k); w.h = st(() => { if (w.every === null) waits.delete(k); else { w.due = perf() + w.every; arm(k); } w.f(); }, Math.max(0, w.due - perf()) * by); };
+  const wait = (f, ms, every) => { const k = ++id; waits.set(k, { f, due: perf() + ms, every, h: 0 }); arm(k); return k; };
+  window.setTimeout = (f, ms, ...a) => wait(() => f(...a), ms || 0, null);
+  window.setInterval = (f, ms, ...a) => wait(() => f(...a), ms || 0, ms || 0);
+  window.clearInterval = window.clearTimeout = (k) => { const w = waits.get(k); if (w) { ct(w.h); waits.delete(k); } else { ct(k); ci(k); } };
 })()`;
 /** Hurries a page with that clock to a tick of its race, then goes on at `by`. `quick` is the speed on the way: a phone's own thumbs need near its own. */
 export async function paceTo(page: Page, bench: "__race" | "__raceTv", tick: number, by: number, quick: number, timeout = 240_000): Promise<void> {
