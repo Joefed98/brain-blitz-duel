@@ -44,7 +44,7 @@ import {
   type SprintInput,
   type SprintPuzzleData,
 } from "../src/lib/duel/sprint";
-import { SPRINT_LEVELS, SPRINT_PACE_EASY, SPRINT_LEVEL_NAMES } from "../src/lib/duel/sprintLevels";
+import { SPRINT_LEVELS, SPRINT_PACE2_EASY, SPRINT_PACE2_EXPERT_TIME_MS, SPRINT_LEVEL_NAMES } from "../src/lib/duel/sprintLevels";
 import { gradeSprintAnswer, gradeSprintLog } from "../src/lib/duel/standard/sprint.server";
 import { SPRINT_CLEAN_MAX, SPRINT_CLEAN_PER_SLIP, SPRINT_HURDLES_MAX, SPRINT_SPEED_MAX, sprintSpeedPoints } from "../src/lib/duel/standard/sprintRules";
 import { SPRINT_KIT_LEVELS, sprintKitInputs, sprintKitLog } from "./sprint-kits";
@@ -63,7 +63,8 @@ const lv = (name: string) => (name === "normal" ? null : (name as "easy" | "hard
 /* 1. The deal. */
 const SEEDS = Array.from({ length: 240 }, (_, i) => 1 + i * 104729);
 for (const name of SPRINT_LEVEL_NAMES) {
-  const level = name === "easy" ? SPRINT_PACE_EASY : SPRINT_LEVELS[name];
+  const level = name === "easy" ? SPRINT_PACE2_EASY : SPRINT_LEVELS[name];
+  const clock = name === "expert" ? SPRINT_PACE2_EXPERT_TIME_MS : SPRINT_TIME_MS;
   const base = Array.from({ length: 10 }, (_, k) => SPRINT_FIRST_HURDLE_MM + k * SPRINT_HURDLE_GAP_MM).filter((_, k) => level.hurdles >= 10 || k % 2 === 0);
   for (const seed of SEEDS) {
     const p = generateSprint(seed, lv(name));
@@ -73,7 +74,7 @@ for (const name of SPRINT_LEVEL_NAMES) {
     ok(p.hurdles.length === level.hurdles, `${name} seed ${seed}: ${level.hurdles} hurdles`);
     ok(p.hurdles.every((h, k) => Math.abs(h - base[k]!) <= level.hurdleJitterMm || h > base[k]!), `${name} seed ${seed}: each hurdle within its wobble of its standard place (or moved on for room)`);
     ok(p.zoneFarMm === level.zoneFarMm && p.zoneNearMm === level.zoneNearMm && p.rhythmTolPct === level.rhythmTolPct && p.speedFullMs === level.speedFullMs && p.speedZeroMs === level.speedZeroMs, `${name} seed ${seed}: the level's numbers are copied into the race`);
-    ok(p.goMs === SPRINT_GO_MS && (p.timeLimitMs ?? 0) === SPRINT_TIME_MS, `${name} seed ${seed}: GO at ${SPRINT_GO_MS} ms on a ${SPRINT_TIME_MS} ms clock`);
+    ok(p.goMs === SPRINT_GO_MS && (p.timeLimitMs ?? 0) === clock, `${name} seed ${seed}: GO at ${SPRINT_GO_MS} ms on a ${clock} ms clock`);
   }
 }
 ok(JSON.stringify(generateSprint(1, null).hurdles) !== JSON.stringify(generateSprint(2, null).hurdles), "another seed moves the hurdles");
@@ -352,7 +353,7 @@ ok(SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX + SPRINT_SPEED_MAX === 50 && SPRINT_CLE
   const serverScore = (p: SprintPuzzleData, log: string) => gradeAnswer(p as never, log, SPRINT_TIME_MS);
   const ROOM_SEEDS = 3_000;
   for (const name of SPRINT_LEVEL_NAMES) {
-    const level = name === "easy" ? SPRINT_PACE_EASY : SPRINT_LEVELS[name];
+    const level = name === "easy" ? SPRINT_PACE2_EASY : SPRINT_LEVELS[name];
     const races = new Map<string, SprintPuzzleData>();
     let short: string | null = null;
     let checked = 0;

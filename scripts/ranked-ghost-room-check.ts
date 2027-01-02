@@ -65,7 +65,7 @@ async function watch(page: Page, kind: "recorded" | "live" | "none", run: unknow
           if (kind === "none" ? t > end - 9_000 : first && t > first + 1_000) {
             out.views.push(g ? [g.gx, g.gy, g.gz ?? 0] : null);
             out.ms.push(t);
-            const line = document.querySelector('[data-event-slot="gap"] .dsb-words')?.textContent;
+            const line = document.querySelector('.dsb-by[data-race-gap]')?.textContent;
             if (line && out.line[out.line.length - 1] !== line) out.line.push(line);
           }
           if (t > end || (first && t > first + 5_000)) done();
@@ -122,7 +122,7 @@ for (const [type, kind] of CASES) {
     }
     check(longest < 250, `${id}: it never stands still for a quarter of a second (${Math.round(longest)} ms at most)`);
     check(leap < 4, `${id}: nor leaps (its fastest frame ${leap.toFixed(1)} times its usual pace)`);
-    check(seen.line.length > 0 && seen.line.every((l) => / (level|\d+\.\d s (ahead|behind))$/.test(l)), `${id}: the line says how far apart they are (${seen.line.slice(0, 3).join("; ")})`);
+    check(seen.line.length > 0 && seen.line.every((l) => /^(Level|\d+\.\d s (ahead|behind))$/.test(l)), `${id}: the line says how far apart they are (${seen.line.slice(0, 3).join("; ")})`);
     check(seen.sent === 0, `${id}: nothing was sent for it`);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${type}-${kind}-375x667.png` });
     if (SHOTS) {

@@ -1,27 +1,34 @@
 /*
- * The duel score bar (components/rated/DuelScoreBar.tsx; signed 13 Dec 2026, wave-1-galleries): a ranked 1v1's header on phones,
- * in the live header's place. Every row has a fixed height, so the game under it never moves. Tokens only.
+ * The duel score bar (components/rated/DuelScoreBar.tsx; signed 13 Dec 2026, wave-1-galleries; slim on Joe's word, 2 Jan 2027): a
+ * ranked 1v1's header on phones, 52 px as the live header it stands in for (header-line.css), in every state, so a ranked game is
+ * the size it is in Practice. The event slides over the row, never over the game. Tokens only.
  */
 .duel-bar {
   position: relative;
+  height: 52px;
   flex: none;
   background: var(--jz-bg);
   color: var(--jz-text);
 }
 /* A puzzle's column has 4 px sides, which the bar steps over as the header does. */
 [data-frame="puzzle"] > .duel-bar { margin-inline: -4px; }
+.dsb {
+  position: relative;
+  height: 100%;
+}
 .dsb-top {
   display: flex;
-  height: 52px;
-  align-items: flex-end;
-  padding: var(--jz-space-4) 4px 0 14px;
+  height: 45px;
+  align-items: center;
+  gap: var(--jz-space-4);
+  padding: 0 4px 0 10px;
 }
 .dsb-side {
   display: flex;
   min-width: 0;
   flex: 1 1 0;
   align-items: center;
-  gap: var(--jz-space-8);
+  gap: 6px;
 }
 .dsb-side[data-score-row="them"] {
   justify-content: flex-end;
@@ -46,32 +53,40 @@
 }
 .dsb-score {
   display: block;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: var(--jz-weight-black);
   font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
-  line-height: 28px;
+  line-height: 24px;
 }
 .dsb-side[data-score-row="me"] .dsb-score { color: var(--jz-gold); }
-.dsb-series {
+/* Between the two: the games won, the gap, the gap bar. One width in every state, so the scores never move. */
+.dsb-middle {
   display: flex;
-  height: 46px;
+  width: 84px;
   flex: none;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 6px 6px 0;
-  color: var(--jz-text-3);
-  font: var(--jz-type-caption);
+  gap: 3px;
 }
-.dsb-dots {
+.dsb-dots,
+.dsb-double {
   display: flex;
+  height: 12px;
+  align-items: center;
   gap: 4px;
 }
+.dsb-double {
+  color: var(--jz-gold);
+  font-size: 12px;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  line-height: 12px;
+  white-space: nowrap;
+}
 .dsb-dots i {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--jz-surface-3);
 }
@@ -82,9 +97,29 @@
   background: none;
   box-shadow: inset 0 0 0 2px var(--jz-cyan);
 }
+.dsb-by {
+  height: 16px;
+  color: var(--jz-text);
+  font-size: 16px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.dsb-by[data-by="me"] { color: var(--jz-gold); }
+.dsb-by:is([data-by="hidden"], [data-by="level"]) {
+  color: var(--jz-text-2);
+  font-size: 13px;
+  font-stretch: normal;
+}
+.dsb-by[data-race-gap] {
+  font-size: 13px;
+  font-stretch: normal;
+}
+.dsb-by[data-race-gap="them"] { color: var(--jz-loss-text); }
 .dsb-menu {
   position: relative;
-  align-self: center;
   margin-left: -12px;
 }
 /* 44 x 44 to the finger; the dots stand at its right, and it reaches back over the avatar, which is not tapped. */
@@ -101,10 +136,10 @@
 .dsb-menu [data-game-menu-button]::before { inset: 0; }
 .dsb-gap {
   position: relative;
-  height: 12px;
-  margin: var(--jz-space-8) 14px 0;
+  width: 100%;
+  height: 6px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 3px;
   background: var(--dsb-them);
 }
 .dsb-gap[data-gap-bar="hidden"] { background: var(--jz-surface-2); }
@@ -123,10 +158,11 @@
   margin-left: -1px;
   background: var(--jz-white);
 }
+/* The timer's thin line, along the bar's foot. */
 .dsb-timer {
-  position: relative;
+  position: absolute;
+  inset: auto 10px 1px;
   height: 4px;
-  margin: 6px 14px var(--jz-space-8);
   border-radius: 2px;
   background: var(--jz-surface-2);
 }
@@ -135,48 +171,44 @@
   inset: 0;
   height: 4px;
 }
+/* The event slides over the row: never the timer, and never the menu's dots. */
 .dsb-slot {
-  position: relative;
-  height: 30px;
+  position: absolute;
+  inset: 0 28px 5px 0;
   overflow: hidden;
-  border-bottom: 1px solid var(--jz-line);
-  contain: strict;
+  pointer-events: none;
 }
-.dsb-event,
-.dsb-race,
-.dsb-overcharge {
+.dsb-event {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 0 14px;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--jz-bg);
   white-space: nowrap;
+  animation: dsb-slide 2600ms var(--jz-ease) both;
+}
+.dsb-event[data-who="me"] { --dsb-from: -100%; }
+.dsb-event[data-who="them"] {
+  --dsb-from: 100%;
+  flex-direction: row-reverse;
 }
 .dsb-words {
   min-width: 0;
   color: var(--jz-text-2);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: var(--jz-weight-medium);
-  line-height: 18px;
+  line-height: 20px;
 }
 .dsb-words b { font-weight: var(--jz-weight-bold); }
 .dsb-detail { margin-left: 7px; }
-.dsb-event {
-  animation: dsb-life 2600ms linear both;
-}
-.dsb-event[data-who="them"] { flex-direction: row-reverse; }
 .dsb-event[data-who="me"] b { color: var(--jz-gold); }
 .dsb-event[data-who="them"] b { color: var(--jz-text); }
-.dsb-event > i {
-  height: 1px;
-  flex: 1;
-  background: var(--jz-line);
-}
 .dsb-icon {
   display: inline-flex;
-  min-width: 22px;
-  height: 20px;
+  min-width: 28px;
+  height: 28px;
   flex: none;
   align-items: center;
   justify-content: center;
@@ -184,48 +216,16 @@
   border-radius: var(--jz-round);
   background: var(--jz-surface-2);
   color: var(--jz-gold);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: var(--jz-weight-black);
 }
 .dsb-event[data-who="them"] .dsb-icon { color: var(--dsb-them); }
-.dsb-race > i {
-  width: 10px;
-  height: 10px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--dsb-them);
-}
-.dsb-race .dsb-words > span {
-  margin-right: 3px;
-  color: var(--jz-text);
-  font-weight: var(--jz-weight-bold);
-}
-.dsb-race b {
-  color: var(--jz-text);
-  font-stretch: var(--jz-width-score);
-  font-variant-numeric: tabular-nums;
-}
-.dsb-race[data-ahead="them"] b { color: var(--jz-loss-text); }
-.dsb-overcharge { justify-content: space-between; }
-.dsb-overcharge strong {
-  color: var(--jz-gold);
-  font-size: 27px;
-  font-weight: var(--jz-weight-bold);
-  line-height: 30px;
-  text-transform: uppercase;
-}
-.dsb-overcharge span {
-  color: var(--jz-text);
-  font-size: 15px;
-  font-weight: var(--jz-weight-bold);
-  font-variant-numeric: tabular-nums;
-}
-/* The combo's word is in the line: none over the game. */
+/* The combo's word is in the bar: none over the game. */
 body:has([data-duel-bar]) .feel-callout { visibility: hidden; }
-@keyframes dsb-life {
-  0% { opacity: 0; }
-  8%, 77% { opacity: 1; }
-  100% { opacity: 0; }
+@keyframes dsb-slide {
+  0% { transform: translateX(var(--dsb-from)); }
+  9%, 90% { transform: none; }
+  100% { transform: translateX(var(--dsb-from)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dsb-event { animation: none; }

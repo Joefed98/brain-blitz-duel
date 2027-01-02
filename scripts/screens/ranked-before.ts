@@ -24,6 +24,7 @@ const DARK: ThemeScreen[] = [
   rated("bar lead", "bar-lead"),
   rated("bar combo", "bar-combo"),
   rated("bar overcharge", "bar-overcharge"),
+  rated("bar overcharge opens", "bar-overcharge-opens"),
   rated("bar theirs", "bar-theirs"),
   rated("bar quiet", "bar-quiet"),
   rated("bar hidden", "bar-hidden"),

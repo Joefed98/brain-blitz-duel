@@ -512,6 +512,12 @@ export const BONK_PACE_LEVELS: Readonly<Record<"easy" | "hard" | "expert", BonkL
   hard: BONK_LEVELS.hard,
   expert: { ...BONK_LEVELS.expert, gapPct: 85 },
 };
+/** The second lap (paceRev 2, 2 Jan 2027): targets stay up longer on Normal and Hard. Normal has a row of its own now. */
+export const BONK_PACE2_LEVELS: Readonly<Record<"easy" | "normal" | "hard" | "expert", BonkLevel>> = {
+  ...BONK_PACE_LEVELS,
+  normal: { lifeStart: 60, lifeEnd: 42, maxUp: 3, flips: [3, 5], hedgehogPct: 10, gapPct: 105 },
+  hard: { ...BONK_LEVELS.hard, lifeStart: 64, lifeEnd: 45, gapPct: 104 },
+};
 
 export const TENFALL_PACE_LEVELS: Readonly<Record<"easy" | "hard" | "expert", TenfallLevel>> = {
   easy: { ...TENFALL_LEVELS.easy, maxTarget: 80, speedPct: 95 },
@@ -525,6 +531,9 @@ export const PULL_PACE_LEVELS: typeof PULL_AGREED_LEVELS = {
   ...PULL_AGREED_LEVELS,
   easy: { ...PULL_AGREED_LEVELS.easy, clays: 12, singles: 10, groups: [2], birds: 2, speedPct: 80 },
 };
+
+/** The second lap (paceRev 2): Easy's clays slower again, in three gentle pairs, and two may get away: they cost only their quick points. */
+export const PULL_PACE2_LEVELS: typeof PULL_AGREED_LEVELS & { easy: { spare: number } } = { ...PULL_PACE_LEVELS, easy: { ...PULL_PACE_LEVELS.easy, clays: 14, singles: 8, groups: [2, 2, 2], birds: 1, speedPct: 60, spare: 2 } };
 
 /** Each level's line on the level pace, for the games whose own settings it changes (the others keep theirs). */
 const PACE_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<"easy" | "hard" | "expert", string>>>>> = {
@@ -545,7 +554,9 @@ const PACE_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<"easy" |
     easy: "Easy: 5 objects, two on a card, and 4.3 seconds a card.",
     expert: "Expert: 7 objects, 1.8 seconds a card, upside-down cards and word cards.",
   },
-  clayshoot: { easy: "Easy: 12 slower clays, 10 alone and one gentle pair, and 2 birds." },
+  clayshoot: { easy: "Easy: 14 slow clays, 8 alone and three gentle pairs, and 1 bird. Two can get away." },
+  snap: { easy: "Easy: 36 slower cards, two rules (number, then colour) and a longer pause between them." },
+  sprint: { easy: "Easy: 5 hurdles, a long take-off strip and a forgiving beat; full speed points at 10.4 s." },
 };
 
 /** "– 3.6 s for links 1–13, 3.2 s for 14–26, 2.8 s for 27–40. The first tap is untimed." */
@@ -572,6 +583,6 @@ const PACE_LEVEL_EDITS: Readonly<Record<string, Partial<Record<"easy" | "hard" |
     expert: { how: { "Keep momentum": { detail: chainWindowsText("expert") } } },
   },
   clayshoot: {
-    easy: { goal: "Shoot all 12 clays. Miss the birds.", how: { "Don’t shoot": { detail: "the 2 white birds." }, "Singles and pairs": { detail: "come mixed: 10 clays alone and one gentle pair." } } },
+    easy: { goal: "Shoot the 14 clays. Two can get away. Miss the bird.", how: { "Don’t shoot": { detail: "the white bird." }, "Singles and pairs": { detail: "come mixed: 8 clays alone and three gentle pairs." } } },
   },
 };

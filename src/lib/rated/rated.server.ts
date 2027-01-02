@@ -564,10 +564,20 @@ async function pollAgain(client: Db, userId: string, was: RatedQueueRow, nowMs: 
   return { state: "searching", waitedMs: nowMs - msOf(row.joined_at), band: bandFor(nowMs - msOf(row.joined_at)) };
 }
 
+/**
+ * No place in the queue: nothing, unless they are in a match. The answer that says "found" takes them out of the queue, and the
+ * search page may not be the one it was given to (the last of the two to accept is told by that Accept) or may never get it.
+ */
+async function foundAlready(client: Db, userId: string, nowMs: number): Promise<QueuePoll> {
+  const [matchId] = orThrow(await readOpenMatchIds(client, userId), "rated open matches") ?? [];
+  const match = matchId ? await matchView(client, matchId, userId, nowMs) : null;
+  return match?.status === "playing" ? { state: "found", match } : { state: "idle" };
+}
+
 /** One poll of a searcher: pair them live (placement with placement, placed with placed), or from 8 s give them a recorded run (a beginner's for placement). */
 export async function pollQueue(client: Db, userId: string, nowMs: number): Promise<QueuePoll> {
   const row = orThrow(await readQueueEntry(client, userId), "rated queue");
-  if (!row) return { state: "idle" };
+  if (!row) return foundAlready(client, userId, nowMs);
   const me = entryOf(row);
   if (!me) return { state: "idle" };
   if (row.match_id) {

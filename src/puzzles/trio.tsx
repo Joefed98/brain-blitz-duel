@@ -37,7 +37,7 @@ import {
   type TrioPuzzleData,
 } from "@/lib/duel/trio";
 import { useAnswerAsked } from "@/lib/duel/noClockAnswer";
-import { trioFull, trioRule } from "@/lib/duel/standard/trioRules";
+import { trioFull, trioRule, trioRuleOf } from "@/lib/duel/standard/trioRules";
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { useStageState } from "@/lib/duel/stageState";
@@ -261,8 +261,8 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
   const dims = deal ? trioDims(deal) : 4;
   const slots = deal ? trioTableSize(deal) : 12;
   const easy = deal?.level === "easy";
-  const rule = trioRule(deal?.level);
-  const full = !!deal && !!replay && trioShortRules(deal) && trioFull(deal.level, replay.found.map((f) => f.t));
+  const rule = deal ? trioRuleOf(deal) : trioRule(undefined);
+  const full = !!deal && !!replay && trioShortRules(deal) && trioFull(deal, replay.found.map((f) => f.t));
   // The board is done early when no trio is left (the first rules) or nothing more can be won (trioRev 2's 200).
   const dry = !!replay && (full || findTrios(replay.state.table, dims).length === 0);
   const lastClaim = claims[claims.length - 1];
@@ -593,7 +593,7 @@ function TrioReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
   const asked = useAnswerAsked();
   const puzzle = trioDealOf(stored);
   if (!puzzle) return null;
-  const rule = trioRule(puzzle.level);
+  const rule = trioRuleOf(puzzle);
   if (asked) return <TrioAnswer puzzle={puzzle} answer={myAnswer ?? ""} />;
   let foundAt = myExtra?.["foundAt"] as number[] | undefined;
   let wrongAt = myExtra?.["wrongAt"] as number[] | undefined;
@@ -643,7 +643,7 @@ function achieved(puzzle: unknown, answer: string): Achieved | null {
   const deal = trioDealOf(puzzle);
   if (!deal) return null;
   const log = answer?.startsWith("log1:") ? decodeTrioClaims(answer, trioTimeLimitMs(deal)).claims : [];
-  return count(replayTrio(deal, log).found.length, trioRule(deal.level).goal, "trios");
+  return count(replayTrio(deal, log).found.length, deal.goal, "trios");
 }
 
 /** Everything a PuzzleDefinition needs but key, category ("pattern") and generate. */

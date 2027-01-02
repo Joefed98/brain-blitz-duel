@@ -61,7 +61,7 @@ one flag, `o: 1`, from then on. A run that ended within three seconds of the clo
 
 ## Room
 
-Since 2 Jan 2027 a ranked 1v1 on a phone or tablet draws its own score bar, whose one event line says what the ticker would
+Since 2 Jan 2027 a ranked 1v1 on a phone or tablet draws its own score bar, which says in its one event what the ticker would
 (`docs/rated/score-bar.md`); the strip is for ordinary rooms and for 4 and 8 players.
 
 The strip is 30 px of its own, so the game under it gets 30 px less. It shows only where nothing played or tapped gets any smaller

@@ -52,6 +52,7 @@ export const SHARED_HARNESS: readonly string[] = [
   "winner-name-fit-check.ts",
   "nav-check.ts",
   "play-tab-shift-check.ts",
+  "duel-bar-room-check.ts",
 ];
 
 /**

@@ -7,7 +7,7 @@
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { rngBelow } from "../src/lib/arcade/engine";
 import {
-  FR_CHECKPOINT_INTERVAL, FR_JUGGLE_OF, fragileMarked, FR_FLOOR_Y, FR_FP, FR_INPUT, FR_MOUTH_Y, FR_RACK_X, FR_RACK_Y, FR_W, FRAGILE_LEVELS, FRAGILE_PACE_LEVELS, fragileCheckpoint, fragileFull, fragileInit, fragileRingX, fragileScore, fragileStep,
+  FR_CHECKPOINT_INTERVAL, FR_JUGGLE_OF, fragileMarked, FR_FLOOR_Y, FR_FP, FR_INPUT, FR_MOUTH_Y, FR_RACK_X, FR_RACK_Y, FR_W, fragileLevelsOf, fragileCheckpoint, fragileFull, fragileInit, fragileRingX, fragileScore, fragileStep,
   type FragileFlyer, type FragileRev, type FragileState,
 } from "../src/lib/arcade/fragile";
 import { encodeFragileRun, replayFragileRun, type FragileResult } from "../src/lib/duel/fragile";
@@ -50,7 +50,7 @@ export interface FragileTuning {
 /** One run's log. */
 export function fragilePlay(seed: number, level: Level, player: FragilePlayer, tuning: FragileTuning = player === "great" ? fragileTries(level)[0]! : { salt: 1, extra: 0 }, rev: FragileRev = 1): { events: ArcadeInputEvent[]; state: FragileState } {
   const hand: Hand = player === "great" ? { ...HANDS.great, spare: tuning.spare ?? HANDS.great.spare, late: tuning.late ?? HANDS.great.late } : HANDS[player];
-  const lv = (rev === 3 ? FRAGILE_PACE_LEVELS : FRAGILE_LEVELS)[level];
+  const lv = fragileLevelsOf(rev)[level];
   let rng = (seed ^ (tuning.salt * 0x9e3779b1)) | 0;
   const r = () => {
     const d = rngBelow(rng, 1 << 20);
