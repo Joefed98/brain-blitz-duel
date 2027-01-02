@@ -10,7 +10,6 @@
  * divideRev 3 (1 Jan 2027) reads the thumb sooner and more surely (`thumb` below): a turn after 12 px on a phone, never on a
  * stroke too near a diagonal to be sure of, and a thumb that keeps going the same way asks once.
  */
-import { FitText } from "@/components/app/FitText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
@@ -24,7 +23,6 @@ import {
 } from "@/lib/arcade/divide.renderer";
 import { DIVIDE_FINISH_LOSS_MS, DIVIDE_FINISH_WIN_MS } from "@/lib/arcade/divide2.renderer";
 import { DivideBox } from "@/components/joulz/DivideBox";
-import { partName } from "@/components/joulz/JoulzBox";
 import { divideBoxLine } from "@/components/joulz/lines";
 import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { columnOver, scrollerOf } from "@/components/duel/fitPicture";
@@ -426,7 +424,7 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     <div ref={card} data-fits-itself="" data-divide-run-picture="" className="flex w-full shrink-0 flex-col gap-2">
       <div
         data-divide-info=""
-        className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[15px] font-extrabold"
+        className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-extrabold flex-wrap gap-1"
         style={{ background: "color-mix(in srgb, var(--jz-bg) 72%, transparent)", border: "1px solid color-mix(in srgb, var(--jz-gold) 25%, transparent)" }}
       >
         <span data-divide-land="" className="whitespace-nowrap text-foreground">{`Land ${summary.pct}% · target ${target}%`}</span>
@@ -456,15 +454,9 @@ function DivideReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     <div data-divide-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="text-center text-sm font-semibold text-muted-foreground">{divideLine(result)}</p>
       <DivideRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />
-      {/* One column when the player's own text size is larger (em follows it): two would lie over the map. */}
-      <div data-divide-parts="" className="grid w-full shrink-0 grid-cols-2 gap-x-4 gap-y-1 max-[19.9em]:grid-cols-1">
-        {result.parts.map((part) => (
-          <p key={part.key} className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
-            <FitText className="min-w-0 flex-1">{partName({ name: part.label })}</FitText>
-            <span className="shrink-0 whitespace-nowrap tabular-nums text-foreground">{`${part.points}/${part.max}`}</span>
-          </p>
-        ))}
-      </div>
+      <p className="text-center text-sm font-semibold">
+        {result.loops.length} {result.loops.length === 1 ? "loop" : "loops"} · {result.cuts} {result.cuts === 1 ? "cut" : "cuts"}
+      </p>
     </div>
   );
 }

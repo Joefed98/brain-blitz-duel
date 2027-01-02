@@ -765,7 +765,7 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
   const startX = aim?.startX ?? 0;
   const on = s.over ? curlEndView(s) : null;
   const loss = end?.outcome.result === "loss";
-  const dusk = loss ? smooth(0, 900, endMs) : 0;
+  const dusk = loss ? smooth(0, s.thrown === curlStonesFor(s.rev) ? 1460 : 900, endMs) : 0;
   // What the ice carries.
   const nine = s.rev >= 9;
   if (nine && !s.over && (s.phase === CURL_AIM || s.phase === CURL_SLIDE || s.phase === CURL_TRAVEL)) paintFrost(ctx, s, Math.min(curlStonesFor(s.rev) - 1, s.thrown - (s.phase === CURL_TRAVEL ? 1 : 0)), v);
@@ -851,7 +851,7 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
 
 /** The win on the ice: rings of light run out over the house from the button. */
 function winIce(ctx: CanvasRenderingContext2D, v: CurlView, t: number, run: { x: number; y: number } | null): void {
-  const on = smooth(80, 420, t);
+  const on = smooth(50, 340, t);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   const c = curlProject(0, 0, v);
@@ -1102,7 +1102,7 @@ export function drawCurlScreen(ctx: CanvasRenderingContext2D, s: CurlingState, a
     ctx.arc(X(aim.guide?.ghost.x ?? aim.broomX), Y(aim.guide?.ghost.y ?? aim.broomY), 5.4, 0, TAU);
     ctx.stroke();
   }
-  const dusk = end?.outcome.result === "loss" ? smooth(0, 900, endMs) : 0;
+  const dusk = end?.outcome.result === "loss" ? smooth(0, s.thrown === curlStonesFor(s.rev) ? 1460 : 900, endMs) : 0;
   if (dusk > 0) {
     ctx.fillStyle = `rgba(14,20,48,${(0.5 * dusk).toFixed(3)})`;
     ctx.fillRect(i.x, i.y, i.w, i.h);

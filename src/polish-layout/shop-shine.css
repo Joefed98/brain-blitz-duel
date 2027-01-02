@@ -140,7 +140,7 @@
   width: 100%;
   overflow: hidden;
   color: var(--jz-text);
-  font-size: 27px;
+  font-size: var(--jz-size-title);
   font-stretch: var(--jz-width-title);
   font-weight: var(--jz-weight-black);
   line-height: 32px;
@@ -170,8 +170,8 @@
   width: 100%;
   overflow: hidden;
   color: var(--jz-text);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-bold);
 }
 .shop-set-foot {
@@ -206,7 +206,7 @@
   font-variant-numeric: tabular-nums;
 }
 .shop-set .jz-btn {
-  font-size: 18px;
+  font-size: var(--jz-size-body);
 }
 
 /* ------------------------------------------------------------------ an item's card (Today, the shelves, a themed set) */
@@ -448,8 +448,8 @@
   flex-direction: column;
 }
 .shop-row-name {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
   font-weight: var(--jz-weight-bold);
 }
 .shop-row-line {

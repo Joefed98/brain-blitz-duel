@@ -186,6 +186,12 @@ function ball(ctx: Ctx, value: number, x: number, y: number, r: number, a = 1, t
     if (strip) {
       c.imageSmoothingQuality = "high";
       c.drawImage(strip, kind * BALL_PX, 0, BALL_PX, BALL_PX, 0, 0, s, s);
+      // The cold reflection of the seafloor stays inside the glass.
+      c.beginPath();
+      c.arc(s / 2, s / 2, s * 0.435 / BALL_REACH, 0.24 * Math.PI, 0.57 * Math.PI);
+      c.strokeStyle = "rgba(172,248,255,0.54)";
+      c.lineWidth = s * 0.023;
+      c.stroke();
       return;
     }
     // Before the pictures arrive (and where there are none): plain glass in the bubble's colour.
@@ -943,10 +949,12 @@ function burst(ctx: Ctx, value: number, x: number, y: number, r: number, k: numb
   ctx.arc(x, y, r * (0.96 + 0.32 * outBack(k)), 0, TAU);
   ctx.stroke();
   ctx.restore();
+  const spread = k * (2 - k);
+  const rise = r * k * (0.35 + 0.55 * k);
   for (let i = 0; i < 6; i++) {
     const h = artHash(seed + i * 131);
-    const a = ((h % 628) / 100), d = r * (0.35 + ((h >> 5) % 90) / 70) * (0.5 + k);
-    air(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d - r * 0.9 * k, r * (0.09 + ((h >> 9) % 18) / 100), 0.95 * fade);
+    const a = ((h % 628) / 100), d = r * (0.35 + ((h >> 5) % 90) / 70) * (0.5 + spread);
+    air(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d - rise, r * (0.09 + ((h >> 9) % 18) / 100), 0.95 * fade);
   }
 }
 
@@ -1411,7 +1419,7 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
       const ww = lerp(lerp(chestW(state), 46, up), FLOAT_W, smooth(0.6, 1, fall)) * u;
       if (ms >= land || last) {
         const wide = last ? 1 : part(open, open + 260);
-        const bump = last ? 0 : Math.max(0, 1 - (ms - land) / 180) * 2 * u;
+        const bump = last ? 0 : Math.sin(Math.PI * part(land, land + 210)) * 6 * u;
         chest(ctx, ex, settle - bump, FLOAT_W * u, wide, i % 2 === 1, 1);
         if (!last && ms - land < 340) puff(ctx, ex, settle, FLOAT_W * u, (ms - land) / 340);
         if (!last && wide > 0 && ms - open < 620) glow(ctx, ex, settle - FLOAT_W * 0.7 * u, FLOAT_W * 1.1 * u, "#fff0b8", 0.8 * (1 - (ms - open) / 620));
@@ -1463,7 +1471,7 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
     }
   }
   for (let i = 0; i < Math.min(BUB_V8_CHESTS, state.chests ?? 0); i++) {
-    const open = last ? 1 : clamp((p - 0.515 - i * 0.05) / 0.06);
+    const open = last ? 1 : clamp((p - ((state.chests ?? 0) === BUB_V8_CHESTS - 1 ? 0.32 : 0.515) - i * 0.05) / 0.06);
     chest(ctx, at.gx + slotX(i, state) * u, at.foot, (chestW(state) + 5 * open) * u, open, i % 2 === 1, 1, true);
   }
 }

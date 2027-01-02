@@ -4,7 +4,8 @@
  * and over it the run in plain words. Built by watching the server's own replay of this player's stored log
  * (vgSummaryCollector); nothing is sent or stored.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { vrShare } from "@/lib/arcade/vertigoRoll";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { canvasRatio } from "@/lib/battery";
 import { drawVertigoSummary, vgSummaryHeight } from "@/lib/arcade/vertigoSummary.renderer";
@@ -16,7 +17,7 @@ import { replayVertigoRollRun, replayVertigoRun } from "@/lib/duel/vertigo";
 
 const noArt = () => 0;
 
-export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
+function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
   const data = puzzle.type === "vertigo" ? puzzle : null;
   const sum = useMemo(() => {
     if (!data || !myAnswer) return null;
@@ -67,7 +68,7 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
   const gems = "roll" in sum ? 0 : sum.gems;
   const total = "roll" in sum ? 0 : sum.got.length;
   // vertigoRev 2 is a race: the finish time in the gems' place.
-  const time = sum.falls ? (sum.state.ended === 1 ? `${(Math.floor((sum.state.endTick * 100) / 60) / 100).toFixed(2)} s` : "No finish") : null;
+  const time = sum.falls ? (sum.state.ended === 1 ? `${(Math.floor((sum.state.endTick * 100) / 60) / 100).toFixed(2)} s` : "roll" in sum ? `${vrShare(sum.state, 100)}% reached` : "No finish") : null;
   const label = `The course unrolled: ${words.title.toLowerCase()}, ${time ? time.toLowerCase() : `${gems} of ${total} gems`}, ${words.sub.toLowerCase()}`;
   return (
     <div data-vertigo-summary="" className="flex w-full flex-col gap-2">
@@ -85,3 +86,7 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
     </div>
   );
 }
+
+// The course depends on the stored run. Its width and art subscriptions
+// still redraw it when the available pixels change.
+export default memo(VertigoSummary, (a, b) => a.puzzle === b.puzzle && a.myAnswer === b.myAnswer);

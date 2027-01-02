@@ -1009,12 +1009,12 @@ export function drawTableOver(c: Ctx, s: Readonly<TiltState>, size: CanvasSize, 
   });
   if (end.dark > 0) {
     // The lamp goes down over the whole room; what was won keeps its light.
-    c.fillStyle = DUSK(end.dark);
+    c.fillStyle = DUSK(s.mazes === s.list.length - 1 ? end.dark * 0.68 : end.dark);
     c.fillRect(-1, -1, size.width + 2, size.height + 2);
   }
   const won = end.on && end.won, sec = end.p * TILT_CLIP_S, lastLit = won ? smooth(1.4, 1.6, sec) : 1;
   if (end.on) {
-    if (won) rimLight(c, at, k, clamp((sec - 0.3) / 1.1), 0.5 + 0.5 * (1 - smooth(1.5, 2.1, sec)), true);
+    if (won) rimLight(c, at, k, clamp((sec - 0.3) / 0.92), 0.5 + 0.5 * (1 - smooth(1.5, 2.1, sec)), true);
     else rimLight(c, at, k, 1 - clamp((sec - 0.3) / 1.2), smooth(0, 0.1, sec), false);
     // The marbles keep their light whatever the room does.
     const d: Draw = { c, v, l, dpr: seaDeviceScale(c), at };

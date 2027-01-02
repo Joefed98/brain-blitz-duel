@@ -407,18 +407,20 @@ function moments(c: Ctx, s: ObState, at: Look): void {
     const r = litRand(e.t * 7 + e.k);
     if ((e.k === OB_EV.zap || e.k === OB_EV.crack) && age < 26) {
       const p = age / 26;
+      const front = Math.sqrt(p);
+      const fall = 29 * p * p;
       lit(c, () => {
-        haloRing(c, e.x, e.y, 16 + 44 * Math.sqrt(p), 2 * (1 - p), "#ffe94a", 1 - p);
-        if (!at.low) sparkle(c, r, e.x, e.y, 18, 20 + 50 * Math.sqrt(p), "#fff6b8", 1.5, 1 - p);
+        haloRing(c, e.x, e.y, 16 + 44 * front, 2.4 * (1 - p), "#ffe94a", 1 - p);
+        if (!at.low) sparkle(c, r, e.x, e.y, 18, 14 + 58 * front, "#fff6b8", 1.65, 1 - p);
       });
       if (e.k === OB_EV.crack) {
         // The glass, thrown.
         for (let q = 0; q < (at.low ? 6 : 14); q++) {
           const a = r() * 6.28;
-          const d = 22 + p * (30 + r() * 50);
+          const d = 19 + p * (1.55 - 0.55 * p) * (30 + r() * 50);
           const z = 3 + r() * 6;
           const x = e.x + Math.cos(a) * d;
-          const y = e.y + Math.sin(a) * d;
+          const y = e.y + Math.sin(a) * d + fall;
           c.fillStyle = litInk(q % 3 ? "#e3f0f2" : "#ffffff", 0.75 * (1 - p));
           c.beginPath();
           c.moveTo(x + Math.cos(a + p * 6) * z, y + Math.sin(a + p * 6) * z);
@@ -527,7 +529,7 @@ function hallCard(c: Ctx, s: ObState, at: Look): void {
 function winFinish(c: Ctx, s: ObState, hall: ObHall, at: Look, p: number): void {
   const t = p * (ONEBOLT_WIN_MS / 1000);
   const n = s.wired.length || 1;
-  const every = Math.min(0.13, 1.25 / n);
+  const every = Math.min(0.12, 1.05 / n);
   const pts = s.wired.map((i, q) => [obBotX(hall.bots[i]!, s.wiredAt[q]!) / 256, hall.bots[i]!.y] as const);
   const lineK = 1 - ramp(2.2, 3.2, t);
   const r = litRand(Math.trunc(at.t / 4) + 5);
@@ -554,7 +556,7 @@ function winFinish(c: Ctx, s: ObState, hall: ObHall, at: Look, p: number): void 
     const q = at.still ? 0.35 : clamp01((t - 0.2 - n * every) / 1.2);
     if (q > 0 && q < 1) lit(c, () => {
       haloRing(c, last[0], last[1], 30 + 330 * Math.sqrt(q), 3 * (1 - q * 0.6), "#ffe94a", 1 - q);
-      sparkle(c, litRand(4), last[0], last[1], at.low ? 14 : 60, 60 + 220 * Math.sqrt(q), "#fff6b8", 1.7, 1 - q);
+      sparkle(c, litRand(4), last[0], last[1], at.low ? 14 : 60, 49 + 231 * Math.sqrt(q), "#fff6b8", 1.7, 1 - q);
     });
   }
 }
@@ -576,7 +578,7 @@ export function drawOnebolt(c: Ctx, s: ObState, size: CanvasSize, outcome: { p: 
   // The hit's shake, small and short.
   const crash = s.ev.find((e) => e.k === OB_EV.blow && s.tick - e.t < 7);
   if (crash && !still && !at.low) c.translate(((s.tick * 7) % 5) - 2, ((s.tick * 11) % 5) - 2);
-  floor(c, loss ? ramp(0, 0.3, at.end!.p) : 0);
+  floor(c, loss ? ramp(0, s.hall === s.halls.length - 1 ? 0.56 : 0.3, at.end!.p) : 0);
   if (at.end?.win) {
     for (const p of hall.posts) cell(c, "post", p.x, p.y);
     winFinish(c, s, hall, at, at.end.p);

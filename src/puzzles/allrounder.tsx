@@ -6,7 +6,8 @@
  * High jump: slide with the light. Hammer: circle ahead of the ball and let go in the gold. Pole vault: slide up to set the bar,
  * pull down at the box, let go as the pole springs. What a touch or a key becomes is allrounderThumb.ts.
  */
-import { useMemo, useRef, type PointerEvent } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, useMemo, useRef, type PointerEvent } from "react";
 
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ActionStill } from "@/components/puzzles/ActionStill";
@@ -143,21 +144,37 @@ export function AllrounderRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const run = useRun(puzzle, myAnswer);
   const draw = useMemo(() => {
     const s = run?.state;
-    return s ? (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => drawRounderStill(ctx, s, size) : null;
+    return s ? (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => {
+      // Crop to the vault landing, keeping the points and marks in readable type below.
+      ctx.save();
+      ctx.translate(0, -385);
+      drawRounderStill(ctx, s, { width: size.width, height: PLAY_H });
+      ctx.restore();
+    } : null;
   }, [run]);
   if (!run || !draw) return null;
-  return <RunEndPicture game="allrounder" width={AR_W} height={PLAY_H} shownW={200} draw={draw} label={`The end of the meeting: ${run.marked} of 5 events with a mark`} />;
+  return <RunEndPicture game="allrounder" width={AR_W} height={250} shownW={284} draw={draw} label={`The end of the meeting: ${run.marked} of 5 events with a mark`} />;
 }
 
-function AllrounderReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+function AllrounderReveal({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const run = useRun(puzzle, myAnswer);
   if (!run) return null;
   return (
     <div data-allrounder-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
       <AllrounderRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />
-      {run.parts.map((part) => (
-        <p key={part.key} className="shrink-0 text-center text-sm text-muted-foreground">{`${part.label}: ${part.points} of ${part.max} (${part.detail})`}</p>
-      ))}
+      <div className="grid w-full max-w-80 grid-cols-[1fr_auto_auto] items-baseline gap-x-3 gap-y-1 text-sm tabular-nums">
+        <strong>Event</strong><strong className="text-right">Your mark</strong><strong className="text-right">Points</strong>
+        {run.parts.map((part) => {
+          const points = myExtra?.[`part_${part.key}`];
+          return (
+            <div key={part.key} className="contents">
+              <span>{part.label}</span>
+              <span className="text-right">{part.detail}</span>
+              <strong className="text-right">{typeof points === "number" ? `${points} / ${part.max}` : "—"}</strong>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -197,7 +214,7 @@ export const allrounderPuzzle: PuzzleDefinition = {
     boxParts: ["Sprint", "Long jump", "High jump", "Hammer", "Pole vault"],
   }),
   IntroExample,
-  Stage: AllrounderStage,
+  Stage: memo(AllrounderStage, sameLockedBoard),
   Reveal: AllrounderReveal,
   RunPicture: AllrounderRunPicture,
   generate: () => ({ type: "allrounder", seed: 1, rounderRev: 1 }) satisfies AllrounderPuzzleData,

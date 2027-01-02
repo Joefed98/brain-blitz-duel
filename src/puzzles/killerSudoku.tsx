@@ -155,6 +155,7 @@ export function KillerBoard({
       data-killer-tray=""
       data-finish={finish?.kind}
       data-scene={scene ?? undefined}
+      data-one-left={scene === "loss" && !wrongEnd?.size && values.filter((v) => !v).length === 1 ? "" : undefined}
       className={`killer-tray ${small ? "killer-tray-small" : ""}`}
       style={{ containerType: "inline-size" } as CSSProperties}
     >

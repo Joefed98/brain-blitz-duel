@@ -38,9 +38,9 @@
   display: block;
   min-width: 0;
   color: var(--jz-text);
-  font-size: 16px;
+  font-size: var(--jz-size-body);
   font-weight: var(--jz-weight-bold);
-  line-height: 23px;
+  line-height: var(--jz-line-body);
 }
 .cr-disc {
   display: inline-flex;
@@ -51,62 +51,14 @@
 }
 
 /* ------------------------------------------------------------------ the head */
-.cr-head {
-  display: flex;
-  height: 56px;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-  margin-bottom: 6px;
-}
-.cr-head > button {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  margin-left: -12px;
-  background: none;
-  box-shadow: none;
-}
-.cr-head > button::before {
-  display: none;
-}
-.cr-head > .cr-title {
-  min-width: 0;
-  flex: 1;
-  font-size: var(--jz-size-title);
-  font-stretch: var(--jz-width-title);
-  font-weight: var(--jz-weight-bold);
-  line-height: 30px;
-}
-.cr-head-right {
-  max-width: 46%;
-  flex: none;
-  color: var(--jz-text);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 18px;
-}
 
 /* ------------------------------------------------------------------ the parts' switch */
 .cr-page .cr-seg {
   margin-bottom: 12px;
-  background: linear-gradient(180deg, var(--jz-lit-2), var(--jz-lit-1));
-  box-shadow: inset 0 0 0 1px var(--jz-lit-line);
 }
 /* A tab that opens on a heading: the tabs' own gap is the space above it. */
 .cr-page .cr-seg + .cr-section {
   margin-top: 4px;
-}
-.cr-page .cr-seg > button {
-  color: var(--jz-text-2);
-}
-.cr-page .cr-seg > button[aria-pressed="true"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-navy-edge) 88%, var(--jz-art-sheen)), var(--jz-navy));
-  box-shadow:
-    inset 0 1px 0 var(--jz-lit-edge),
-    inset 0 0 0 1px var(--jz-navy-edge),
-    0 3px 8px -2px var(--jz-lit-drop);
-  color: var(--jz-art-sheen);
 }
 
 /* ------------------------------------------------------------------ the figures */
@@ -122,7 +74,7 @@
   --c: var(--jz-lit-line);
   min-width: 0;
   padding: 10px 4px 9px;
-  border-radius: 14px;
+  border-radius: var(--jz-radius-lg);
   background: linear-gradient(170deg, color-mix(in srgb, var(--c) calc(var(--jz-lit-glow) + 10%), var(--jz-lit-1)), var(--jz-lit-2) 85%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 42%, var(--jz-lit-line));
   text-align: center;
@@ -133,7 +85,7 @@
 .cr-fig[data-tone="purple"] { --c: var(--jz-player-4); }
 .cr-fig-value {
   display: block;
-  font-size: 21px;
+  font-size: var(--jz-size-heading);
   font-stretch: 112%;
   font-weight: var(--jz-weight-black);
   line-height: 25px;
@@ -141,9 +93,9 @@
 .cr-fig-label {
   display: block;
   color: var(--jz-text);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 17px;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
+  line-height: var(--jz-line-caption);
 }
 
 /* ------------------------------------------------------------------ sections */
@@ -158,9 +110,9 @@
 }
 .cr-section > .jz-section-head.jz-section-head > h2 {
   overflow: visible;
-  font-size: 21px;
+  font-size: var(--jz-size-heading);
   font-stretch: var(--jz-width-title);
-  line-height: 26px;
+  line-height: var(--jz-line-heading);
   white-space: normal;
 }
 .cr-panel,
@@ -174,9 +126,9 @@
 .cr-note.cr-note {
   padding: 16px;
   color: var(--jz-text-2);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 20px;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-label);
 }
 .cr-rows > li + li {
   border-top: 1px solid var(--cr-line);
@@ -194,20 +146,20 @@
   gap: 10px;
 }
 .cr-chart-head > h2 {
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 20px;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-label);
 }
 .cr-week {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  font-size: 15px;
+  font-size: var(--jz-size-label);
 }
 .cr-week small {
   color: var(--jz-text-2);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
 }
 .cr-chart svg {
   display: block;
@@ -217,7 +169,7 @@
 }
 .cr-chart text {
   fill: var(--jz-text-2);
-  font: 700 11px var(--jz-font);
+  font: var(--jz-weight-strong) var(--jz-size-caption) var(--jz-font);
 }
 .cr-chart .cr-peak-text {
   fill: var(--jz-text);
@@ -247,9 +199,9 @@
 .cr-page .cr-chart-note {
   margin-top: 4px;
   color: var(--jz-text-2);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-caption);
 }
 
 /* ------------------------------------------------------------------ a move */
@@ -259,7 +211,7 @@
   justify-content: flex-end;
   gap: 4px;
   color: var(--jz-text-2);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
 }
 .cr-move[data-change="up"] { color: var(--jz-cyan); }
 /* A step towards the text colour, as drawn: the loss red alone is 4.3 : 1 on a lit card's bright corner. */
@@ -271,7 +223,7 @@
   color: var(--jz-text-2);
 }
 .cr-mark[data-result="won"] { color: var(--jz-win); }
-.cr-mark[data-result="lost"] { color: var(--jz-loss-text); }
+.cr-mark[data-result="lost"] { color: var(--jz-loss-lit); }
 
 /* ------------------------------------------------------------------ best scores */
 .cr-best {
@@ -283,7 +235,7 @@
   overflow: hidden;
   min-width: 0;
   padding-bottom: 8px;
-  border-radius: 14px;
+  border-radius: var(--jz-radius-lg);
   background: linear-gradient(168deg, var(--jz-lit-1), var(--jz-lit-2));
   box-shadow: inset 0 0 0 1px var(--jz-lit-line);
   text-align: center;
@@ -309,15 +261,15 @@
 .cr-best b {
   display: block;
   margin-top: 12px;
-  font-size: 20px;
+  font-size: var(--jz-size-heading);
   font-weight: var(--jz-weight-black);
   line-height: 23px;
 }
 .cr-best-name {
   display: block;
   padding: 0 3px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
   line-height: 14px;
 }
 
@@ -340,16 +292,16 @@
 .cr-page :is(.cr-match, .cr-rival) small {
   display: block;
   color: var(--jz-text-2);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 19px;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-caption);
 }
 .cr-match-score {
-  font-size: 19px;
+  font-size: var(--jz-size-heading);
   font-weight: var(--jz-weight-black);
 }
 .cr-match .cr-move {
-  font-size: 15px;
+  font-size: var(--jz-size-label);
 }
 .cr-group {
   display: grid;
@@ -386,8 +338,8 @@
 }
 .cr-badge-name {
   display: block;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
   line-height: 14px;
 }
 .cr-badges [data-locked] .cr-badge-name {
@@ -416,15 +368,15 @@
   flex: 1;
 }
 .cr-rival-head > b {
-  font-size: 18px;
-  font-weight: var(--jz-weight-black);
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-bold);
 }
 .cr-rival-bar {
   display: block;
   overflow: hidden;
   height: 10px;
   margin: 6px 0 4px;
-  border-radius: 9px;
+  border-radius: var(--jz-radius-sm);
   background: var(--theirs);
 }
 .cr-rival-bar > i {
@@ -445,8 +397,8 @@
   align-items: center;
   gap: 10px;
   padding: 0 12px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-strong);
 }
 .cr-cats b {
   font-weight: var(--jz-weight-black);
@@ -455,13 +407,13 @@
 .cr-cat-bar {
   overflow: hidden;
   height: 12px;
-  border-radius: 9px;
+  border-radius: var(--jz-radius-sm);
   background: var(--cr-well);
 }
 .cr-cat-bar > i {
   display: block;
   height: 100%;
-  border-radius: 9px;
+  border-radius: var(--jz-radius-sm);
   background: linear-gradient(90deg, color-mix(in srgb, var(--c) 55%, var(--jz-lit-1)), var(--c));
 }
 
@@ -472,17 +424,17 @@
   text-align: center;
 }
 .cr-placement h2 {
-  font-size: 21px;
+  font-size: var(--jz-size-heading);
   font-stretch: 112%;
-  font-weight: 800;
-  line-height: 26px;
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-heading);
 }
 .cr-placement p {
   margin-top: 4px;
   color: var(--jz-text-2);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 20px;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-label);
   text-wrap: balance;
 }
 .cr-page .cr-pips {
@@ -499,8 +451,8 @@
   background: var(--cr-well);
   box-shadow: inset 0 0 0 1px var(--jz-lit-line);
   color: var(--jz-text-2);
-  font-size: 18px;
-  font-weight: var(--jz-weight-black);
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-bold);
   place-items: center;
 }
 .cr-pips > [data-pip="won"] {
@@ -509,16 +461,7 @@
 }
 .cr-pips > [data-pip="lost"] {
   background: linear-gradient(180deg, color-mix(in srgb, var(--jz-loss) 36%, var(--jz-lit-1)), color-mix(in srgb, var(--jz-loss) 18%, var(--jz-lit-2)));
-  color: var(--jz-loss-text);
-}
-/* The one gold button's metal face, as the tab pages draw it (slate.css). */
-.cr-page .jz-btn[data-variant="gold"]:not(:disabled, [aria-disabled="true"])::before {
-  background:
-    var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
-    var(--jz-gold-ledge);
-}
-.cr-page .jz-btn[data-variant="gold"]:is(:active, [data-jz-state="pressed"]):not(:disabled, [aria-disabled="true"])::before {
-  background: var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat;
+  color: var(--jz-loss-lit);
 }
 .cr-placement > .jz-btn {
   margin-top: 12px;
@@ -537,14 +480,14 @@
   flex: 1;
 }
 .cr-who .cr-name {
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 28px;
+  font-size: var(--jz-size-heading);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-heading);
 }
 .cr-who small {
   color: var(--jz-text-2);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-strong);
 }
 
 /* ------------------------------------------------------------------ the match report */
@@ -580,7 +523,7 @@
 }
 .cr-outcome.cr-outcome {
   margin-bottom: 8px;
-  font-size: 32px;
+  font-size: var(--jz-size-display);
   font-stretch: 118%;
   font-weight: var(--jz-weight-black);
   line-height: 38px;
@@ -596,9 +539,9 @@
 .cr-ending.cr-ending {
   margin-bottom: 10px;
   color: var(--jz-text-2);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 18px;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-strong);
+  line-height: var(--jz-line-label);
   text-align: center;
 }
 .cr-sides {
@@ -620,7 +563,7 @@
   text-align: center;
 }
 .cr-score {
-  font-size: 60px;
+  font-size: var(--jz-size-moment);
   font-stretch: 122%;
   font-weight: var(--jz-weight-black);
   line-height: 60px;
@@ -645,37 +588,37 @@
 .cr-rating-text small {
   display: block;
   color: var(--jz-text-2);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 18px;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
+  line-height: var(--jz-line-caption);
 }
 .cr-rating-text b {
   display: block;
-  font-size: 30px;
+  font-size: var(--jz-size-display);
   font-stretch: 115%;
   font-weight: var(--jz-weight-black);
   line-height: 32px;
 }
 .cr-rating > .cr-move {
-  font-size: 24px;
+  font-size: var(--jz-size-title);
   font-weight: var(--jz-weight-black);
 }
 .cr-bar {
   position: relative;
   overflow: hidden;
   height: 10px;
-  border-radius: 9px;
+  border-radius: var(--jz-radius-sm);
   background: var(--cr-well);
   grid-column: 1 / -1;
 }
 .cr-bar > i {
   position: absolute;
-  border-radius: 9px;
+  border-radius: var(--jz-radius-sm);
   background: linear-gradient(90deg, var(--jz-gold-ledge), var(--jz-gold));
   inset: 0 auto 0 0;
 }
 .cr-bar > i[data-moved] {
-  border-radius: 0 9px 9px 0;
+  border-radius: 0 var(--jz-radius-sm) var(--jz-radius-sm) 0;
   background: var(--jz-cyan);
 }
 .cr-bar > i[data-moved="down"] {
@@ -686,10 +629,10 @@
   justify-content: space-between;
   gap: 10px;
   color: var(--jz-text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
   grid-column: 1 / -1;
-  line-height: 18px;
+  line-height: var(--jz-line-caption);
 }
 .cr-report .cr-placement {
   margin: 0 0 10px;
@@ -710,27 +653,27 @@
   min-width: 0;
 }
 .cr-game-text > h3 {
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 24px;
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-body);
 }
 .cr-game-text > small {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 20px;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
+  line-height: var(--jz-line-caption);
 }
 .cr-game-score {
-  font-size: 22px;
+  font-size: var(--jz-size-heading);
   font-weight: var(--jz-weight-black);
 }
 .cr-game-score > em {
   margin-left: 8px;
   color: var(--jz-text-2);
   font-style: normal;
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 .cr-moment {
   display: grid;
@@ -745,14 +688,14 @@
 }
 .cr-moment small {
   display: block;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 18px;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
+  line-height: var(--jz-line-caption);
 }
 .cr-moment p {
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 20px;
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-body);
 }
 .cr-pools {
   display: grid;
@@ -767,8 +710,8 @@
   align-items: baseline;
   gap: 8px;
   padding: 0 6px;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-strong);
 }
 .cr-pools > div + div {
   padding-left: 16px;

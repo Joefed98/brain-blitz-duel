@@ -62,14 +62,14 @@ function CareerRoute() {
   const [now] = useState(() => Date.now());
   if (isStoryPage(search))
     return (
-      <PhoneShell skin="profile" bare results slate>
+      <PhoneShell skin="profile" bare results>
         <Suspense fallback={<SkeletonPage label="Loading your season" rows={6} />}>
           <StoryPages search={search} open={open} />
         </Suspense>
       </PhoneShell>
     );
   return (
-    <PhoneShell skin="profile" bare results slate>
+    <PhoneShell skin="profile" bare results>
       <CareerScreen
         key={player ?? `me/${tab ?? ""}`}
         {...(tab ? { startOn: tab } : {})}

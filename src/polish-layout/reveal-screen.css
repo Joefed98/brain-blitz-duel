@@ -107,7 +107,7 @@
 }
 .reveal-breakdown-detail {
   color: var(--reveal-text-2, var(--jz-text-2));
-  font-size: 13px;
+  font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-regular);
 }
 .reveal-breakdown-points {
@@ -120,7 +120,7 @@
   color: color-mix(in srgb, var(--jz-red) 45%, var(--jz-text));
 }
 .reveal-breakdown-row[data-breakdown-kind="total"] {
-  font-size: 15px;
+  font-size: var(--jz-size-label);
 }
 .reveal-breakdown-row[data-breakdown-kind="total"] .reveal-breakdown-name,
 .reveal-breakdown-row[data-breakdown-kind="total"] .reveal-breakdown-points {
@@ -132,14 +132,14 @@
   right: 0;
   bottom: 2px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--jz-radius-xs);
   background: var(--jz-surface-2);
   overflow: hidden;
 }
 .reveal-breakdown-bar > span {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--jz-radius-xs);
   background: var(--jz-gold);
   /* Filled from the left, one bar after another (RevealBreakdown, SEQUENCE.bars). */
   transform-origin: left center;
@@ -159,7 +159,7 @@
 
 /* "See breakdown" in a room: the shared secondary Button (F3), its label in cyan (info, DESIGN.md section 2). */
 .reveal-see-breakdown-label {
-  font-size: 13px;
+  font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-bold);
   color: var(--jz-cyan);
 }
@@ -183,14 +183,14 @@
 }
 .reveal-meta {
   font-family: var(--jz-font);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-medium);
   color: var(--reveal-text-2, var(--jz-text-2));
 }
 .reveal-score-line {
   font-family: var(--jz-font);
-  font-size: 15px;
+  font-size: var(--jz-size-label);
   line-height: 21px;
   font-weight: var(--jz-weight-medium);
   font-variant-numeric: tabular-nums;
@@ -233,9 +233,9 @@
   gap: 4px;
   margin-bottom: 8px;
   padding: 3px;
-  border-radius: var(--jz-round);
-  background: color-mix(in srgb, var(--jz-bg) 72%, transparent);
-  box-shadow: inset 0 0 0 1px var(--jz-line);
+  border-radius: var(--jz-radius-md);
+  background: linear-gradient(180deg, var(--jz-lit-2), var(--jz-lit-1));
+  box-shadow: var(--jz-card-edge-light);
 }
 .solution-switch[hidden] {
   display: none;
@@ -244,10 +244,10 @@
   min-width: 96px;
   height: 36px;
   padding: 0 14px;
-  border-radius: var(--jz-round);
+  border-radius: var(--jz-radius-sm);
   font-family: var(--jz-font);
   font-size: 14px;
-  font-weight: var(--jz-weight-medium);
+  font-weight: var(--jz-weight-strong);
   color: var(--reveal-text-2, var(--jz-text-2));
 }
 .solution-switch-btn::before {
@@ -260,8 +260,9 @@
   position: relative;
 }
 .solution-switch-btn[data-active] {
-  background: var(--jz-text);
-  color: var(--jz-bg);
+  background: var(--jz-chosen);
+  box-shadow: var(--jz-chosen-edge);
+  color: var(--jz-art-sheen);
 }
 
 /* Reveal text reads as the app, not debug output (3 Nov 2026): the games' reveal lines and word lists drew in a
@@ -378,7 +379,7 @@
   color: var(--jz-text);
   font-size: 18px;
   font-weight: var(--jz-weight-bold);
-  line-height: 22px;
+  line-height: var(--jz-line-body);
   white-space: nowrap;
 }
 .retro-summary-timeline-wrap {
@@ -392,7 +393,7 @@
   height: 14px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 7px;
+  border-radius: var(--jz-radius-sm);
   background: color-mix(in srgb, var(--jz-text) 10%, transparent);
 }
 .retro-summary-unplayed {
@@ -463,7 +464,7 @@
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--jz-radius-xs);
 }
 /*
  * A game's own picture of the run on the arcade reveal (the Action overhaul's stage 2, 15 Nov 2026; Iron Wall first):
@@ -491,7 +492,7 @@
 }
 .reveal-stat-value {
   font-family: var(--jz-font);
-  font-size: 32px;
+  font-size: var(--jz-size-display);
   line-height: 36px;
   font-weight: var(--jz-weight-bold);
   font-variant-numeric: tabular-nums;
@@ -499,8 +500,8 @@
 }
 .reveal-stat-label {
   font-family: var(--jz-font);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-medium);
   color: var(--reveal-text-2, var(--jz-text-2));
   white-space: nowrap;
@@ -579,7 +580,7 @@
   width: 7px;
   height: 7px;
   margin-left: 6px;
-  border-radius: 999px;
+  border-radius: var(--jz-round);
   vertical-align: middle;
   background: var(--jz-gold);
 }
@@ -601,7 +602,7 @@
 }
 .reveal-fact-value {
   font-size: 22px;
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
   color: var(--jz-text);
@@ -661,7 +662,7 @@
 }
 .reveal-step-up-arrow {
   color: var(--jz-gold);
-  font: 800 22px/1 var(--jz-font);
+  font: var(--jz-weight-bold) var(--jz-size-heading)/1 var(--jz-font);
 }
 .reveal-step-up-line {
   margin: 0;
@@ -713,7 +714,7 @@
   font-family: var(--jz-font);
   font-size: 22px;
   line-height: 26px;
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   color: var(--jz-text);
 }
 /* The tier word in gold (Joe, 5 Dec 2026: gold to match the arc), the palest gold token: --jz-metal-gold-4 (#EED79C)
@@ -730,8 +731,8 @@
   gap: var(--jz-space-8);
 }
 .reveal-band-verdict .reveal-verdict {
-  font-size: 17px;
-  line-height: 22px;
+  font-size: var(--jz-size-body);
+  line-height: var(--jz-line-body);
 }
 .reveal-band .reveal-score-line {
   font-size: 14px;
@@ -740,8 +741,8 @@
 }
 .reveal-band-near {
   font-family: var(--jz-font);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-bold);
   color: var(--jz-text);
 }
@@ -768,8 +769,8 @@
   line-height: 23px;
 }
 .reveal-band[data-reveal-band="compact"] .reveal-band-verdict .reveal-verdict {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
 }
 /* The slim step (the fit rule, where main's rows were only the verdict card): an arc sized to that height, the words
    tight beside it, the mark 18 px. Every word still shrinks rather than end in "…". */
@@ -777,11 +778,11 @@
   gap: 0;
 }
 .reveal-band[data-reveal-band="slim"] .reveal-band-word {
-  font-size: 17px;
+  font-size: var(--jz-size-body);
   line-height: 20px;
 }
 .reveal-band[data-reveal-band="slim"] .reveal-band-verdict .reveal-verdict {
-  font-size: 15px;
+  font-size: var(--jz-size-label);
   line-height: 19px;
 }
 .reveal-band[data-reveal-band="slim"] .reveal-band-verdict [data-verdict],
@@ -821,7 +822,7 @@
    (46 px at the full arc), its label under it; the headline slot starts at the column's left, at the band's word size. */
 [data-reveal-band] .arc-meter[data-band] .reveal-big-score {
   font-size: min(46px, max(16px, calc(var(--arc-size) * 0.28)));
-  font-weight: 900;
+  font-weight: var(--jz-weight-black);
 }
 [data-reveal-band] .arc-meter[data-band][data-slim] .reveal-points-label {
   position: absolute;
@@ -843,7 +844,7 @@
 /* The two-player chart's names (ArcadeScoreChart): 13 px on their pill, two tight lines when a name is too long at
    10 px, never "…". */
 .chart-name-pill {
-  font-size: 13px;
+  font-size: var(--jz-size-caption);
 }
 .chart-name[style*="white-space: normal"] {
   line-height: 10px;
@@ -899,7 +900,7 @@
 .breakdown-sheet-section {
   margin: 0 0 var(--jz-space-4);
   font-family: var(--jz-font);
-  font-size: 13px;
+  font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-bold);
   letter-spacing: 0.04em;
   text-transform: uppercase;

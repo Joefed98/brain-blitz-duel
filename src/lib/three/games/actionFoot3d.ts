@@ -6,6 +6,6 @@
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { foldFoot } from "@/lib/arcade/actionFoot.renderer";
 
-export function foot3d(ctx: CanvasRenderingContext2D, scene: HTMLCanvasElement | undefined, size: CanvasSize): void {
-  if (scene) foldFoot(ctx, size, [scene, ctx.canvas]);
+export function foot3d(ctx: CanvasRenderingContext2D, scene: HTMLCanvasElement | undefined, size: CanvasSize, hold = false): void {
+  if (scene) foldFoot(ctx, size, [scene, ctx.canvas], hold);
 }

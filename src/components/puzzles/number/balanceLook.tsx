@@ -4,7 +4,7 @@
  * Drawing only: src/puzzles/balanceShared.tsx keeps the log, the rules and the controls, and lays its buttons over the
  * places `balanceLayout` gives. The finish (`BalanceFinish`) and the performance box (`BalanceBox`) are drawn here too.
  */
-import { memo, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { numberArt } from "@/components/puzzles/number/overhaul";
@@ -135,7 +135,7 @@ const FACES = {
 } as const;
 
 /** The scene's paints, one set to a drawing (`id` keeps two drawings on one page apart). */
-function Paints({ id }: { id: string }) {
+const Paints = memo(function Paints({ id }: { id: string }) {
   return (
     <defs>
       {(["mine", "fixed"] as const).map((kind) => (
@@ -195,10 +195,10 @@ function Paints({ id }: { id: string }) {
       </pattern>
     </defs>
   );
-}
+});
 
 /** A soft-edged shadow or glow of a plain shape: a few thin layers, so nothing on a moving scene needs a filter. */
-function Soft({ x, y, w, h, r, grow, fill, opacity }: { x: number; y: number; w: number; h: number; r: number; grow: number; fill: string; opacity: number }) {
+const Soft = memo(function Soft({ x, y, w, h, r, grow, fill, opacity }: { x: number; y: number; w: number; h: number; r: number; grow: number; fill: string; opacity: number }) {
   const layers = 5;
   const each = 1 - (1 - opacity) ** (1 / layers);
   return (
@@ -209,10 +209,10 @@ function Soft({ x, y, w, h, r, grow, fill, opacity }: { x: number; y: number; w:
       })}
     </g>
   );
-}
+});
 
 /** The chain from a hole down to a weight's ring: its last link closes round the ring. */
-function Chain({ id, length }: { id: string; length: number }) {
+const Chain = memo(function Chain({ id, length }: { id: string; length: number }) {
   return (
     <>
       <rect x="-3" y="0" width="6" height={length} rx="1.4" fill={`url(#${id}-links)`} />
@@ -220,10 +220,10 @@ function Chain({ id, length }: { id: string; length: number }) {
       <path d={`M-1.5 ${length - 4.4}V${length - 1.6}a1.5 1.5 0 0 0 3 0V${length - 4.4}`} fill="none" stroke="#e8d496" strokeWidth="1.1" />
     </>
   );
-}
+});
 
 /** A cast weight: its ring, its rim and its number. */
-export function LookWeight({ id, x, y, r, value, mine, marked = false }: { id: string; x: number; y: number; r: number; value: number; mine: boolean; marked?: boolean }) {
+export const LookWeight = memo(function LookWeight({ id, x, y, r, value, mine, marked = false }: { id: string; x: number; y: number; r: number; value: number; mine: boolean; marked?: boolean }) {
   const kind = mine ? "mine" : "fixed";
   const face = FACES[kind];
   const ringY = y - 1.09 * r;
@@ -241,7 +241,7 @@ export function LookWeight({ id, x, y, r, value, mine, marked = false }: { id: s
       <text x={x} y={y - r * 0.01} dy="0.36em" textAnchor="middle" fontSize={r * 1.23} fontWeight="900" fill="#10232b">{value}</text>
     </g>
   );
-}
+});
 
 function Plate({ id, x, y, w, h, lit, value }: { id: string; x: number; y: number; w: number; h: number; lit: boolean; value: number }) {
   const left = x - w / 2;
@@ -451,14 +451,23 @@ function rayPath(x: number, y: number, count: number, from: number, to: number, 
   return d;
 }
 
+// The wedges do not change shape. Rotate the painted group about its radial gradient
+// instead of rebuilding and parsing 64 SVG subpaths per pivot on every frame.
+const PivotRays = memo(function PivotRays({ x, y, r }: { x: number; y: number; r: number }) {
+  return (
+    <>
+      <path d={rayPath(x, y, 32, 0, r, 0, 0.44)} opacity="0.3" />
+      <path d={rayPath(x, y, 32, 0, r, 0, 0.24)} opacity="0.3" />
+    </>
+  );
+});
+
 /** The light round a pivot, kept to the pivot's own part of the screen. */
-function Rays({ id, x, y, r, clip, turn, opacity }: { id: string; x: number; y: number; r: number; clip: string; turn: number; opacity: number }) {
-  if (opacity <= 0) return null;
+function Rays({ id, x, y, r, clip, turn, opacity, scale }: { scale: number; id: string; x: number; y: number; r: number; clip: string; turn: number; opacity: number }) {
   return (
     <g clipPath={`url(#${clip})`} opacity={opacity}>
-      <g fill={`url(#${id})`}>
-        <path d={rayPath(x, y, 32, 0, r, turn, 0.44)} opacity="0.3" />
-        <path d={rayPath(x, y, 32, 0, r, turn, 0.24)} opacity="0.3" />
+      <g fill={`url(#${id})`} transform={`translate(${x} ${y}) rotate(${turn * 180 / Math.PI}) scale(${scale}) translate(${-x} ${-y})`}>
+        <PivotRays x={x} y={y} r={r} />
       </g>
     </g>
   );
@@ -469,47 +478,59 @@ function parts(layout: BalanceLayout): { top: number; bottom: number }[] {
   return layout.scales.map((g, i) => ({ top: i === 0 ? -60 : layout.scales[i - 1]!.footY + 2, bottom: i === layout.scales.length - 1 ? layout.height + 60 : g.footY + 2 }));
 }
 
+const PivotPaint = memo(function PivotPaint({ id, layout, over }: { id: string; layout: BalanceLayout; over: boolean }) {
+  const { width, height, k, cx } = layout;
+  const reach = 330 * k;
+  const sun = height * SUN;
+  return (
+    <defs>
+      <radialGradient id={`${id}-sun`}>
+        <stop offset="0" stopColor="#fff8e4" stopOpacity="0.56" /><stop offset="0.27" stopColor="#fff8e4" stopOpacity="0.5" /><stop offset="0.31" stopColor="#fff6de" stopOpacity="0.4" />
+        <stop offset="0.62" stopColor="#fff4d8" stopOpacity="0.2" /><stop offset="1" stopColor="#fff2d0" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${id}-beam`} gradientUnits="userSpaceOnUse" cx={cx} cy={sun} r={250 * k}>
+        <stop offset="0.25" stopColor="#fff6d8" stopOpacity="0.16" /><stop offset="0.6" stopColor="#fff6d8" stopOpacity="0.1" /><stop offset="1" stopColor="#fff6d8" stopOpacity="0" />
+      </radialGradient>
+      {parts(layout).map((part, i) => (
+        <clipPath key={i} id={`${id}-part${i}`}>
+          {over ? <rect x={cx - 181 * k} y={layout.bars[i]!.y} width={362 * k} height={layout.bars[i]!.h} rx="7" /> : <rect y={part.top} width={width} height={part.bottom - part.top} />}
+        </clipPath>
+      ))}
+      {layout.scales.map((g, i) => (
+        <radialGradient key={i} id={`${id}-ray${i}`} gradientUnits="userSpaceOnUse" cx={g.cx} cy={g.beamY} r={reach}>
+          <stop offset="0" stopColor="#ffeeb4" stopOpacity="0.5" /><stop offset="0.2" stopColor="#fff0c4" stopOpacity="0.4" />
+          <stop offset="0.6" stopColor="#fff2cf" stopOpacity="0.25" /><stop offset="1" stopColor="#fff2cf" stopOpacity="0" />
+        </radialGradient>
+      ))}
+      <radialGradient id={`${id}-pivot`}>
+        <stop offset="0" stopColor="#fff0b4" stopOpacity="0.8" /><stop offset="0.3" stopColor="#ffe08a" stopOpacity="0.42" /><stop offset="1" stopColor="#ffd676" stopOpacity="0" />
+      </radialGradient>
+    </defs>
+  );
+});
+
 /** The light that stands behind the scales while the finish runs: the sun over the sky, and rays from each level pivot. */
-function FinishLight({ layout, views, on }: { layout: BalanceLayout; views: readonly ScaleView[]; on: "sky" | "scales" | "bars" }) {
+const FinishLight = memo(function FinishLight({ layout, views, on }: { layout: BalanceLayout; views: readonly ScaleView[]; on: "sky" | "scales" | "bars" }) {
   const id = `bg${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const clock = useFinishClock("balance");
+  const clock = useFinishClock("balance", "both", on === "sky" ? 0.4 : 1);
+  const sunRays = useMemo(() => on === "sky" && clock?.outcome.result === "win"
+    ? rayPath(layout.cx, layout.height * SUN, 26, 62 * layout.k, 250 * layout.k, 0.05, 0.4)
+    : undefined, [on, clock?.outcome.result, layout.cx, layout.height, layout.k]);
   if (!clock) return null;
   const { p } = clock;
   const over = on === "bars";
-  const { width, height, k, cx } = layout;
+  const { height, k, cx } = layout;
   const burst = span(p, 0.08, 0.4);
   const settle = span(p, 0.72, 1);
-  const reach = 330 * k * (0.35 + 0.65 * burst);
+  const reach = 330 * k;
   const sun = height * SUN;
   return (
     <g>
-      <defs>
-        <radialGradient id={`${id}-sun`}>
-          <stop offset="0" stopColor="#fff8e4" stopOpacity="0.56" /><stop offset="0.27" stopColor="#fff8e4" stopOpacity="0.5" /><stop offset="0.31" stopColor="#fff6de" stopOpacity="0.4" />
-          <stop offset="0.62" stopColor="#fff4d8" stopOpacity="0.2" /><stop offset="1" stopColor="#fff2d0" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${id}-beam`} gradientUnits="userSpaceOnUse" cx={cx} cy={sun} r={250 * k}>
-          <stop offset="0.25" stopColor="#fff6d8" stopOpacity="0.16" /><stop offset="0.6" stopColor="#fff6d8" stopOpacity="0.1" /><stop offset="1" stopColor="#fff6d8" stopOpacity="0" />
-        </radialGradient>
-        {parts(layout).map((part, i) => (
-          <clipPath key={i} id={`${id}-part${i}`}>
-            {over ? <rect x={cx - 181 * k} y={layout.bars[i]!.y} width={362 * k} height={layout.bars[i]!.h} rx="7" /> : <rect y={part.top} width={width} height={part.bottom - part.top} />}
-          </clipPath>
-        ))}
-        {layout.scales.map((g, i) => (
-          <radialGradient key={i} id={`${id}-ray${i}`} gradientUnits="userSpaceOnUse" cx={g.cx} cy={g.beamY} r={reach}>
-            <stop offset="0" stopColor="#ffeeb4" stopOpacity="0.5" /><stop offset="0.2" stopColor="#fff0c4" stopOpacity="0.4" />
-            <stop offset="0.6" stopColor="#fff2cf" stopOpacity="0.25" /><stop offset="1" stopColor="#fff2cf" stopOpacity="0" />
-          </radialGradient>
-        ))}
-        <radialGradient id={`${id}-pivot`}>
-          <stop offset="0" stopColor="#fff0b4" stopOpacity="0.8" /><stop offset="0.3" stopColor="#ffe08a" stopOpacity="0.42" /><stop offset="1" stopColor="#ffd676" stopOpacity="0" />
-        </radialGradient>
-      </defs>
+      <PivotPaint id={id} layout={layout} over={over} />
       {on === "sky" && clock.outcome.result === "win" ? (
         <g opacity={burst}>
           <circle cx={cx} cy={sun} r={232 * k} fill={`url(#${id}-sun)`} />
-          <path d={rayPath(cx, sun, 26, 62 * k, 250 * k, 0.05, 0.4)} fill={`url(#${id}-beam)`} />
+          <path d={sunRays} fill={`url(#${id}-beam)`} />
         </g>
       ) : null}
       {views.map((view, i) => {
@@ -517,14 +538,63 @@ function FinishLight({ layout, views, on }: { layout: BalanceLayout; views: read
         const g = layout.scales[i]!;
         return (
           <g key={i}>
-            <Rays id={`${id}-ray${i}`} x={g.cx} y={g.beamY} r={reach} clip={`${id}-part${i}`} turn={i * 0.05 + p * 0.1} opacity={burst * (over ? 0.9 : 1) * (1 - 0.62 * settle)} />
+            <Rays id={`${id}-ray${i}`} x={g.cx} y={g.beamY} r={reach} scale={0.35 + 0.65 * burst} clip={`${id}-part${i}`} turn={i * 0.05 + p * 0.1} opacity={burst * (over ? 0.9 : 1) * (1 - 0.62 * settle)} />
             {over ? null : <circle cx={g.cx} cy={g.beamY} r={78 * k * (0.4 + 0.6 * burst)} fill={`url(#${id}-pivot)`} opacity={burst * (1 - 0.94 * settle)} />}
           </g>
         );
       })}
     </g>
   );
-}
+});
+
+const BeamPaint = memo(function BeamPaint({ id }: { id: string }) {
+  return (
+    <defs>
+      <radialGradient id={`${id}-burst`}>
+        <stop offset="0" stopColor="#fff6cf" stopOpacity="0.95" />
+        <stop offset="0.25" stopColor="#ffeeb6" stopOpacity="0.72" />
+        <stop offset="0.6" stopColor="#ffe08e" stopOpacity="0.34" />
+        <stop offset="1" stopColor="#ffd36a" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id={`${id}-bar`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#fff0a8" stopOpacity="0.9" />
+        <stop offset="0.5" stopColor="#fff2b4" stopOpacity="0.8" />
+        <stop offset="0.56" stopColor="#fbeec2" stopOpacity="0.62" />
+        <stop offset="1" stopColor="#f3e4c4" stopOpacity="0.55" />
+      </linearGradient>
+      <linearGradient id={`${id}-warm`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#ffeb94" stopOpacity="0.85" />
+        <stop offset="0.5" stopColor="#ffeea0" stopOpacity="0.75" />
+        <stop offset="0.6" stopColor="#dba44c" stopOpacity="0.4" />
+        <stop offset="1" stopColor="#c98f42" stopOpacity="0.25" />
+      </linearGradient>
+      <linearGradient id={`${id}-side`}>
+        <stop offset="0" stopColor="#ffd35c" stopOpacity="0" /><stop offset="0.3" stopColor="#ffd35c" stopOpacity="0.16" /><stop offset="0.5" stopColor="#ffd35c" stopOpacity="0.55" />
+        <stop offset="0.7" stopColor="#ffd35c" stopOpacity="0.16" /><stop offset="1" stopColor="#ffd35c" stopOpacity="0" />
+      </linearGradient>
+      <radialGradient id={`${id}-mint`}>
+        <stop offset="0.58" stopColor="#6ff5d2" stopOpacity="0" /><stop offset="0.6" stopColor="#6ff5d2" stopOpacity="0.62" /><stop offset="0.76" stopColor="#6ff5d2" stopOpacity="0.26" /><stop offset="1" stopColor="#6ff5d2" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${id}-gold`}>
+        <stop offset="0.61" stopColor="#ffd35c" stopOpacity="0" /><stop offset="0.63" stopColor="#ffd35c" stopOpacity="0.62" /><stop offset="0.76" stopColor="#ffd35c" stopOpacity="0.26" /><stop offset="1" stopColor="#ffd35c" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${id}-mint-in`}><stop offset="0" stopColor="#8bffe2" stopOpacity="0.14" /><stop offset="0.5" stopColor="#8bffe2" stopOpacity="0.24" /><stop offset="1" stopColor="#8bffe2" stopOpacity="0.55" /></radialGradient>
+      <radialGradient id={`${id}-gold-in`}><stop offset="0" stopColor="#ffe9a0" stopOpacity="0.1" /><stop offset="0.5" stopColor="#ffe9a0" stopOpacity="0.24" /><stop offset="1" stopColor="#ffe38a" stopOpacity="0.62" /></radialGradient>
+      <radialGradient id={`${id}-pale`}>
+        <stop offset="0.52" stopColor="#fff6d8" stopOpacity="0" /><stop offset="0.54" stopColor="#fff6d8" stopOpacity="0.62" /><stop offset="0.7" stopColor="#fff6d8" stopOpacity="0.24" /><stop offset="1" stopColor="#fff6d8" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id={`${id}-dim`}>
+        {[[0, 1], [0.18, 0.86], [0.36, 0.42], [0.45, 0.16], [0.5, 0.02], [0.55, 0.16], [0.64, 0.42], [0.82, 0.86], [1, 1]].map(([at, share]) => <stop key={at} offset={at} stopColor="#04060c" stopOpacity={share} />)}
+      </linearGradient>
+      <linearGradient id={`${id}-dark`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#04060c" stopOpacity="0" />
+        <stop offset="0.12" stopColor="#04060c" stopOpacity="0.62" />
+        <stop offset="0.24" stopColor="#04060c" stopOpacity="1" />
+        <stop offset="1" stopColor="#04060c" stopOpacity="1" />
+      </linearGradient>
+    </defs>
+  );
+});
 
 /**
  * The finish, as one function of how far it has run. A win: every beam turns to light, rays open from behind the pivots
@@ -541,6 +611,7 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
   const { width, height, k } = layout;
   const lock = span(p, 0.02, 0.2);
   const settle = span(p, 0.72, 1);
+  // A short reflection travels out from the pivot along each chain.
   const chain = span(p, 0.22, 0.5);
   const glow = span(p, 0.4, 0.5);
   const dark = span(p, 0.1, 0.4);
@@ -552,50 +623,7 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
   const zones = parts(layout);
   return (
     <svg className="nl-layer" style={{ zIndex: 3, overflow: "visible" }} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" data-balance-finish={clock.outcome.result}>
-      <defs>
-        <radialGradient id={`${id}-burst`}>
-          <stop offset="0" stopColor="#fff6cf" stopOpacity="0.95" />
-          <stop offset="0.25" stopColor="#ffeeb6" stopOpacity="0.72" />
-          <stop offset="0.6" stopColor="#ffe08e" stopOpacity="0.34" />
-          <stop offset="1" stopColor="#ffd36a" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`${id}-bar`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff0a8" stopOpacity="0.9" />
-          <stop offset="0.5" stopColor="#fff2b4" stopOpacity="0.8" />
-          <stop offset="0.56" stopColor="#fbeec2" stopOpacity="0.62" />
-          <stop offset="1" stopColor="#f3e4c4" stopOpacity="0.55" />
-        </linearGradient>
-        <linearGradient id={`${id}-warm`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffeb94" stopOpacity="0.85" />
-          <stop offset="0.5" stopColor="#ffeea0" stopOpacity="0.75" />
-          <stop offset="0.6" stopColor="#dba44c" stopOpacity="0.4" />
-          <stop offset="1" stopColor="#c98f42" stopOpacity="0.25" />
-        </linearGradient>
-        <linearGradient id={`${id}-side`}>
-          <stop offset="0" stopColor="#ffd35c" stopOpacity="0" /><stop offset="0.3" stopColor="#ffd35c" stopOpacity="0.16" /><stop offset="0.5" stopColor="#ffd35c" stopOpacity="0.55" />
-          <stop offset="0.7" stopColor="#ffd35c" stopOpacity="0.16" /><stop offset="1" stopColor="#ffd35c" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id={`${id}-mint`}>
-          <stop offset="0.58" stopColor="#6ff5d2" stopOpacity="0" /><stop offset="0.6" stopColor="#6ff5d2" stopOpacity="0.62" /><stop offset="0.76" stopColor="#6ff5d2" stopOpacity="0.26" /><stop offset="1" stopColor="#6ff5d2" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${id}-gold`}>
-          <stop offset="0.61" stopColor="#ffd35c" stopOpacity="0" /><stop offset="0.63" stopColor="#ffd35c" stopOpacity="0.62" /><stop offset="0.76" stopColor="#ffd35c" stopOpacity="0.26" /><stop offset="1" stopColor="#ffd35c" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={`${id}-mint-in`}><stop offset="0" stopColor="#8bffe2" stopOpacity="0.14" /><stop offset="0.5" stopColor="#8bffe2" stopOpacity="0.24" /><stop offset="1" stopColor="#8bffe2" stopOpacity="0.55" /></radialGradient>
-        <radialGradient id={`${id}-gold-in`}><stop offset="0" stopColor="#ffe9a0" stopOpacity="0.1" /><stop offset="0.5" stopColor="#ffe9a0" stopOpacity="0.24" /><stop offset="1" stopColor="#ffe38a" stopOpacity="0.62" /></radialGradient>
-        <radialGradient id={`${id}-pale`}>
-          <stop offset="0.52" stopColor="#fff6d8" stopOpacity="0" /><stop offset="0.54" stopColor="#fff6d8" stopOpacity="0.62" /><stop offset="0.7" stopColor="#fff6d8" stopOpacity="0.24" /><stop offset="1" stopColor="#fff6d8" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={`${id}-dim`}>
-          {[[0, 1], [0.18, 0.86], [0.36, 0.42], [0.45, 0.16], [0.5, 0.02], [0.55, 0.16], [0.64, 0.42], [0.82, 0.86], [1, 1]].map(([at, share]) => <stop key={at} offset={at} stopColor="#04060c" stopOpacity={share} />)}
-        </linearGradient>
-        <linearGradient id={`${id}-dark`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#04060c" stopOpacity="0" />
-          <stop offset="0.12" stopColor="#04060c" stopOpacity="0.62" />
-          <stop offset="0.24" stopColor="#04060c" stopOpacity="1" />
-          <stop offset="1" stopColor="#04060c" stopOpacity="1" />
-        </linearGradient>
-      </defs>
+      <BeamPaint id={id} />
       {views.map((view, i) => {
         const zone = zones[i]!;
         if (view.left === view.right) {
@@ -627,16 +655,15 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
             {Array.from({ length: view.pegs }, (_, peg) => <circle key={peg} cx={g.holeX(peg)} cy={g.beamY} r="3" fill="#5a4320" opacity={lock * 0.6} />)}
             <rect x={x0 + 4} y={at - 0.8} width={g.half * 2 - 8} height="3.8" fill="#fffaea" opacity={lock * lit} />
             <rect x={x0 + 4} y={at + 0.9} width={g.half * 2 - 8} height="1.9" fill="#ffd469" opacity={lock * settle} />
-            {star > 0 ? (
-              <g opacity={star}>
+            <g opacity={star}>
                 <circle cx={g.cx} cy={at + 1} r={62 * k} fill={`url(#${id}-burst)`} />
                 <path d={`M${g.cx - 40 * star} ${at + 1}H${g.cx + 40 * star}M${g.cx} ${at + 1 - 15.5 * star}V${at + 1 + 15.5 * star}`} stroke="#fffdf4" strokeWidth="1.9" />
-              </g>
-            ) : null}
+            </g>
             {[...view.on].map(([peg]) => {
               const x = g.holeX(peg);
               const y = g.beamY + g.drop(peg);
-              const run = Math.max(0, (g.drop(peg) - 1.8 * g.r) * chain);
+              const delay = 0.1 * Math.abs(x - g.cx) / g.half;
+              const run = Math.max(0, (g.drop(peg) - 1.8 * g.r) * span(p, 0.22 + delay, 0.5 + delay));
               return (
                 <g key={peg}>
                   <rect x={x - 17} y={g.beamY + 4} width="34" height={run} fill={`url(#${id}-side)`} opacity={lit} />
@@ -656,7 +683,7 @@ export function BalanceFinish({ layout, views, tray }: { layout: BalanceLayout; 
       {hang ? <LossLine glow={`${id}-burst`} layout={layout} views={views} hang={hang} run={line} fade={span(p, 0.8, 1)} /> : null}
       {waiting.map((w) => {
         const s = layout.slot(w);
-        const r = layout.trayR + 3.4;
+        const r = layout.trayR + 3.4 + (hang ? 5 * Math.sin(Math.PI * line) : 0);
         return (
           <g key={w} opacity={span(p, 0.18, 0.34)}>
             <circle cx={s.x} cy={s.y + 1} r={r * 1.8} fill={`url(#${id}-pale)`} />

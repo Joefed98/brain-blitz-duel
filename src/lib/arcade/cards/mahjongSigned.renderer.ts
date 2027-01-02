@@ -456,7 +456,7 @@ function tileFace(
   const rail = ctx.createLinearGradient(2.4, 0, w + 2.4, 0);
   rail.addColorStop(0, SIGNED_BG);
   rail.addColorStop(0.09, "seagreen");
-  rail.addColorStop(0.17, "#167250");
+  rail.addColorStop(0.23, "#207859");
   rail.addColorStop(0.85, SIGNED_BG);
   rail.addColorStop(0.94, "seagreen");
   rail.addColorStop(1, SIGNED_BG);
@@ -469,8 +469,8 @@ function tileFace(
   const r = 5;
   const ivory = ctx.createLinearGradient(0, 0, w * 0.75, h);
   ivory.addColorStop(0, "#FFFEF9");
-  ivory.addColorStop(0.55, "#FBF5E5");
-  ivory.addColorStop(1, "#ECE0C5");
+  ivory.addColorStop(0.48, "#FFF9EA");
+  ivory.addColorStop(1, "#E9D9B7");
   ctx.fillStyle = ivory;
   roundRect(ctx, 0, 0, w, h, r);
   ctx.fill();
@@ -815,10 +815,17 @@ function draw(
   const moving = Boolean(
     wrong || opened || back || (s.sel >= 0 && view) || freed || (end && !end.win),
   );
-  const ys = end && !end.win ? lay.slots.flatMap((p, i) => (s.face[i]! >= 0 ? [p.y2] : [])) : [];
-  const rowsLeft = ys.length
-    ? ([Math.min(...ys), Math.max(...ys) - Math.min(...ys)] as const)
-    : ([0, 0] as const);
+  let first = Infinity, last = -Infinity, left = 0;
+  if (end && !end.win) {
+    for (let i = 0; i < lay.slots.length; i++) {
+      if (!(s.face[i]! >= 0)) continue;
+      const y = lay.slots[i]!.y2;
+      first = Math.min(first, y);
+      last = Math.max(last, y);
+      left++;
+    }
+  }
+  const rowsLeft = left ? ([first, last - first] as const) : ([0, 0] as const);
   const stack = (c: CanvasRenderingContext2D, live: boolean) => {
     for (const slot of orderOf(lay)) {
       const face = s.face[slot]!;
@@ -871,7 +878,7 @@ function draw(
         bar.x1,
         bar.y,
         b,
-        end && !end.win ? 1 - 0.5 * beat(end.ms, 200, 800) : 1,
+        end && !end.win ? 1 - (left === 2 ? 0.25 : 0.5) * beat(end.ms, 200, 800) : 1,
         0,
       );
     });
@@ -971,14 +978,16 @@ function drawMoves(
     const meet = easeInOut(Math.min(1, pair.k / 0.42));
     const fly = Math.max(0, (pair.k - 0.52) / 0.48);
     ctx.save();
-    ctx.globalAlpha *= 1 - fly;
+    ctx.globalAlpha *= 1 - fly * fly;
+    const arc = Math.sin(Math.PI * meet);
+    const rise = fly * fly * 150;
     for (const [r, face, side] of [
       [ra, pair.data.fa, -flip],
       [rb, pair.data.fb, flip],
     ] as const) {
       const x = r.x + (mx + (side < 0 ? -r.w - 1 : 1) - r.x) * meet;
-      const y = r.y + (my - r.y) * meet - Math.sin(Math.PI * meet) * 10 - fly * fly * 150;
-      drawSignedTile(ctx, face, x, y, r.w, r.h, { shade: 0, gold: meet, glow: 0.5 * meet });
+      const y = r.y + (my - r.y) * meet - arc * (side < 0 ? 13 : 9) - rise;
+      drawSignedTile(ctx, face, x, y, r.w, r.h, { shade: 0, gold: meet, glow: meet * (0.62 - fly * 0.4) });
     }
     ctx.restore();
     if (pair.k > 0.38 && pair.k < 0.76)
@@ -1082,6 +1091,11 @@ function turnDown(
     drawSignedTile(ctx, face, x, y, r.w, r.h, look);
     return;
   }
+  // A tile already lying face down needs no per-frame transform.
+  if (k === 1) {
+    drawSignedTile(ctx, face, x, y, r.w, r.h, { shade: 0, back: true });
+    return;
+  }
   const turn = Math.max(0.05, Math.abs(Math.cos(Math.PI * k)));
   ctx.save();
   ctx.translate(x + r.w / 2, y - Math.sin(Math.PI * k) * 7);
@@ -1116,7 +1130,7 @@ function drawWin(
   const open = Math.max(0, Math.min(1, (ms - 150) / 850)) ** 1.3;
   if (open > 0) {
     const flare = 0.5 + 0.5 * (1 - beat(ms, SLAM + 250, 900));
-    const reach = Math.min(247, h * 0.32) * (0.86 + 0.14 * open);
+    const reach = Math.min(247, h * 0.32) * (0.86 + 0.14 * open + 0.2 * Math.sin(Math.PI * open));
     const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, reach);
     g.addColorStop(0, `rgba(244,208,116,${0.95 * open * flare})`);
     g.addColorStop(0.55, `rgba(214,188,102,${0.52 * open * flare})`);

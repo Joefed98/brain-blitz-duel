@@ -41,7 +41,7 @@ button.pairs-place {
   inset: 0;
   transform-style: preserve-3d;
   transition-property: transform;
-  transition-timing-function: cubic-bezier(0.3, 0.1, 0.3, 1);
+  transition-timing-function: cubic-bezier(0.32, 0.05, 0.24, 1);
 }
 .pairs-card[data-state="down"] {
   transform: rotateY(180deg);
@@ -85,8 +85,7 @@ button.pairs-place {
   width: min(calc(var(--pairs-w) * 0.84), calc(var(--pairs-h) * 0.8));
   aspect-ratio: 1;
   place-items: center;
-  filter: drop-shadow(0 1px 0 color-mix(in srgb, white 60%, transparent))
-    drop-shadow(1px 2px 1.4px color-mix(in srgb, maroon 32%, transparent));
+  filter: drop-shadow(0.7px 1.5px 1px color-mix(in srgb, maroon 30%, transparent));
 }
 .pairs-art[data-pair-art="drawn"] {
   width: min(calc(var(--pairs-w) * 0.76), calc(var(--pairs-h) * 0.74));
@@ -107,7 +106,7 @@ button.pairs-place {
     repeating-linear-gradient(-45deg, rgba(255, 196, 236, 0.36) 0 0.7px, rgba(74, 16, 56, 0.24) 0.7px 1.3px, transparent 1.3px var(--cell)),
     radial-gradient(110% 55% at 22% 12%, rgba(255, 206, 238, 0.26), rgba(255, 206, 238, 0)),
     linear-gradient(160deg, #cd6dad 0%, #a03b83 50%, #701f5a 100%);
-  box-shadow: 0 2px 5px rgba(20, 2, 18, 0.4);
+  box-shadow: inset 0 1px 0 #ffe1f4, 0 1.5px 0 #581444, 0 3px 4px rgba(20, 2, 18, 0.4);
   transform: rotateY(180deg);
 }
 .pairs-back::before {
@@ -120,6 +119,8 @@ button.pairs-place {
 .pairs-badge {
   position: relative;
   width: calc(var(--pairs-w) * 0.415);
+  border-radius: 50%;
+  box-shadow: 0 1px 0 #fba9de, 0 -1px 0 #50173e;
 }
 /* The card just turned: a teal edge. A found pair: gold, with a soft glow. */
 .pairs-place[data-picked] .pairs-face {
@@ -219,4 +220,16 @@ button.pairs-place {
   .pairs-card {
     transition: none;
   }
+}
+
+/* The foil catches the light as a pair turns over. The card stays on its spot. */
+@media (prefers-reduced-motion: no-preference) {
+  .pairs-table:not([data-pair-finish]) .pairs-card[data-state="found"]:not([data-cold]) .pairs-face::before {
+    animation: pair-foil 320ms ease-out;
+  }
+}
+@keyframes pair-foil {
+  from { border-color: #fffde6; opacity: 0.45; }
+  42% { border-color: #fff9c7; opacity: 1; }
+  to { border-color: #cf8f32; }
 }

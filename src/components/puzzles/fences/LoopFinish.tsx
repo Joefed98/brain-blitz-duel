@@ -115,7 +115,7 @@ function WinLight({ geo, states, from }: { geo: LoopGeo; states: readonly number
       <path d={d} pathLength={1} className="ll-head la-fin" style={anim("ll-head", RACE.at, RACE.ms, { "--e": "linear" })} />
       {dots.map((n, i) => {
         const [x, y] = dotXY(geo, n);
-        return <circle key={n} cx={x} cy={y} r="4.9" className="ll-gold-peg la-fin" style={anim("la-in", RACE.at + (at[i]! / whole) * RACE.ms, 120)} />;
+        return <circle key={n} cx={x} cy={y} r={i === 0 ? 6.2 : 4.9} className="ll-gold-peg la-fin" style={anim("la-in", RACE.at + (at[i]! / whole) * RACE.ms, 120)} />;
       })}
       {warm.map((n) => {
         const [x, y] = dotXY(geo, n);
@@ -180,7 +180,7 @@ function LossLight({ geo, states, clues }: { geo: LoopGeo; states: readonly numb
       })}
       {ends.map((d) => {
         const [x, y] = dotXY(geo, d);
-        return <Flare key={d} x={x} y={y} at={1_050} settle={1_100} />;
+        return <Flare key={d} x={x} y={y} at={1_050} settle={ends.length === 2 ? 1_700 : 1_100} />;
       })}
       {short.map((c) => (
         <circle key={c} cx={geo.x0 + ((c % size) + 0.5) * geo.cw} cy={geo.y0 + (Math.floor(c / size) + 0.5) * geo.ch} r="16" className="ll-short la-fin" style={anim("la-in", 700, 500)} />

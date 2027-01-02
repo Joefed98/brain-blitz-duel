@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { FitText } from "@/components/app/FitText";
 import { tileSceneUrl } from "@/components/app/GameIcon";
-import { Button, Icon } from "@/design/components";
+import { Icon, PageHead } from "@/design/components";
 import type { NameplatePlayer } from "@/design/identity";
 import { nameplateName } from "@/design/identity/nameplate";
 import { cardPlayerFromNameplate, PlayerDisc } from "@/design/identity/card";
@@ -13,14 +13,19 @@ export type CareerTone = "gold" | "cyan" | "win" | "purple" | "none";
 
 export function CareerHead({ title, right, aside, onBack }: { title: string; right?: string | null | undefined; aside?: ReactNode; onBack: () => void }) {
   return (
-    <header className="cr-head">
-      <Button variant="icon" onClick={onBack} aria-label="Back" data-career-back>
-        <Icon name="back" size={22} />
-      </Button>
-      <FitText as="h1" className="cr-title">{title}</FitText>
-      {right ? <FitText className="cr-head-right">{right}</FitText> : null}
-      {aside}
-    </header>
+    <PageHead
+      title={title}
+      onBack={onBack}
+      backData={{ "data-career-back": "" }}
+      right={
+        right || aside ? (
+          <>
+            {right ? <FitText className="jz-page-head-note cr-head-right">{right}</FitText> : null}
+            {aside}
+          </>
+        ) : undefined
+      }
+    />
   );
 }
 

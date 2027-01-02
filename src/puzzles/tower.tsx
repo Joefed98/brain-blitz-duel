@@ -1,7 +1,8 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { roomFor } from "@/lib/duel/longRound";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   TOWER_MOVE_MAX,
@@ -323,7 +324,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
         items={[
           { label: "Moves", value: mine.moves, tone: myCorrect && mine.moves <= puzzle.minMoves ? "gold" : undefined },
           { label: "Fewest possible", value: puzzle.minMoves },
-          { label: `On gold of ${puzzle.discs}`, value: onGold, tone: myCorrect ? "good" : undefined },
+          { label: "On gold", value: `${onGold}/${puzzle.discs}`, tone: myCorrect ? "good" : undefined },
         ]}
       />
       <MoveStrip testId="tower" title="Shortest route" moves={route} />
@@ -355,7 +356,7 @@ export const towerPuzzle: PuzzleDefinition = {
   introLine: (puzzle) =>
     puzzle.type === "tower" ? `${towerPegCount(puzzle.start)} posts` : null,
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: TOWER_WIN_MS, loss: TOWER_LOSS_MS }, Box: TowerBox }),

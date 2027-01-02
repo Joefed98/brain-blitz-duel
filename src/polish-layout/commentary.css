@@ -24,7 +24,7 @@
   color: var(--jz-text);
   font-size: var(--jz-size-label);
   line-height: var(--jz-line-label);
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
   text-align: left;
   animation: cm-caption-in var(--jz-base) var(--jz-ease-out) both;
 }
@@ -37,7 +37,7 @@
   overflow-wrap: anywhere;
 }
 .cm-name {
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   color: var(--cm-name, inherit);
 }
 /* The player colours are made for dark pages; on the light theme's white panel the name takes 45 % of its colour in
@@ -56,7 +56,7 @@
   display: block;
   width: 3px;
   height: 16px;
-  border-radius: 2px;
+  border-radius: var(--jz-radius-xs);
   background: var(--jz-cyan);
   transform-origin: center;
   animation: cm-wave 900ms var(--jz-ease) infinite alternate;

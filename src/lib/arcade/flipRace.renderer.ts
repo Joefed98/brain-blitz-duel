@@ -961,7 +961,7 @@ function finish(ctx: Ctx, view: FrView, q: Shown, me: Stand, state: FrState): St
       foot = w.lanes[0]!.mid[1] + 44 * w.fy,
       turn = (((me.turn + Math.PI) % TAU) + TAU) % TAU - Math.PI,
       far = smooth(0.35, 2.3, t),
-      stand: Stand = { x: mix(me.x, 0, down), y: mix(me.y, foot - 96 * far * w.fy, down), turn: mix(turn, 0, down), name: t > 2.35 ? "push" : down < 1 && Math.abs(turn) > 0.4 ? "tuck0" : `run${Math.floor((((view.beat % 1) + 1) % 1) * 24)}`, spin: 0, lift: down < 1 && Math.abs(turn) > 0.4 ? 26 : 0, air: down < 1 && Math.abs(turn) > 0.4, tumbling: false, slide: false },
+      stand: Stand = { x: mix(me.x, 0, down), y: mix(me.y, foot - (96 * far + 9 * Math.sin(Math.PI * down)) * w.fy, down), turn: mix(turn, 0, down), name: t > 2.35 ? "push" : down < 1 && Math.abs(turn) > 0.4 ? "tuck0" : `run${Math.floor((((view.beat % 1) + 1) % 1) * 24)}`, spin: 0, lift: down < 1 && Math.abs(turn) > 0.4 ? 26 : 0, air: down < 1 && Math.abs(turn) > 0.4, tumbling: false, slide: false },
       k = mix(1, 0.72, far);
     ctx.save();
     ctx.translate(w.cx + stand.x * w.k, w.cy + stand.y * w.k);
@@ -974,7 +974,7 @@ function finish(ctx: Ctx, view: FrView, q: Shown, me: Stand, state: FrState): St
   }
   const on = w.lanes[state.lane]!,
     stand: Stand = { x: on.mid[0], y: on.mid[1], turn: on.up, name: t < 0.7 ? "skid" : "duck", spin: 0, lift: 0, air: false, tumbling: false, slide: false };
-  glow(ctx, "fire", w.cx + stand.x * w.k - on.n[0] * 40 * w.k, w.cy + stand.y * w.k - on.n[1] * 40 * w.k, 120 * w.k, 0.5 * smooth(0.2, 1.4, t));
+  glow(ctx, "fire", w.cx + stand.x * w.k - on.n[0] * 40 * w.k, w.cy + stand.y * w.k - on.n[1] * 40 * w.k, (frPercent(state) >= 90 ? 175 : 120) * w.k, 0.5 * smooth(0.2, 1.4, t));
   captain(ctx, w, stand);
   return stand;
 }

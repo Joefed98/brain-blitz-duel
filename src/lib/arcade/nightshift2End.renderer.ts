@@ -42,7 +42,8 @@ export function drawNightshift2(c: Ctx, s: NsState, size: CanvasSize, live: bool
 }
 
 export function drawNightshiftFinish(c: Ctx, s: NsState, size: CanvasSize, end: ActionEnd): void {
-  const t = end.still ? 99 : end.t;
+  const lead = end.outcome.result === "win" ? 0.18 : s.fi === NS_FLOORS - 1 ? -0.25 : 0;
+  const t = end.still ? 99 : end.t + lead * Math.sin(Math.PI * end.p);
   if (end.outcome.result === "win") win(c, s, size, t);
   else loss(c, s, size, t, end.outcome.cause === "beam");
 }
@@ -269,7 +270,7 @@ function loss(c: Ctx, s: NsState, size: CanvasSize, t: number, caught: boolean):
     alarm: true,
     men: men.filter((m): m is Ns2Man => m !== null),
     him: { x: hx, y: hy, rot: sits ? 0 : rot, pose: sits ? "spent" : "walk", scale: slump },
-    ...(has && sits ? { sack: [hx + side * mix(24, 50, drop), hy + 16 * drop] as const } : {}),
+    ...(has && sits ? { sack: [hx + side * mix(24, 50, drop * (2 - drop)), hy + drop * (32 * drop - 16)] as const } : {}),
     van: { y: NS2_VAN_Y, open: 1 - ramp(1.5, 1.8, t), live: 1 - ramp(1.7, 2, t), bars: s.fi },
     under: (q) => {
       if (wash > 0) {

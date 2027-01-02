@@ -310,7 +310,7 @@ export function mcDraw(g: Ctx, sy: (h: number) => number, moon: McMoon, p: McPos
     turn: p.turn,
     crouch: p.crouch,
     alpha: o.alpha,
-    light: o.plain ? undefined : { dir: [moon.x - p.x, moon.y - (y - 20)], colour: o.warm ? "#FFD9A0" : "#F4F0DC", alpha: 0.9, reach: 1.1 },
+    light: o.plain ? undefined : { dir: [moon.x - p.x, moon.y - (y - 20)], colour: o.warm ? "#FFD9A0" : "#F4F0DC", alpha: 0.98, reach: 1.22 },
   });
 }
 
@@ -337,7 +337,10 @@ function eventsOf(c: object, s: MoonState): readonly McEvent[] {
     }
     if (s.djs > p.djs) m.events.push({ kind: "ring", t: s.tick, x: s.x, h: feetOf(s), dir: 0, surf: 0 });
     if (s.hits > p.hits) m.events.push({ kind: "hit", t: s.tick, x: p.x, h: p.y >> 8, dir: p.x < 195 ? -1 : 1, surf: 0 });
-    m.events = m.events.filter((e) => s.tick - e.t < 40);
+    // Contacts are chronological. Keep the same list through frames without a new contact.
+    let expired = 0;
+    while (expired < m.events.length && s.tick - m.events[expired]!.t >= 40) expired++;
+    if (expired) m.events.splice(0, expired);
     m.prev = s;
   }
   return m.events;
@@ -345,22 +348,37 @@ function eventsOf(c: object, s: MoonState): readonly McEvent[] {
 const TONE = ["206,218,250", "190,232,150", "236,250,255", "190,232,150"];
 
 /** A soft burst of steel light where a blade has him. `t` 0 to 1; `k` its size, the finish's own is larger. */
+// The cut steel throws the same fan of sparks on each contact.
+function sparkFan(n: number) {
+  return Array.from({ length: n }, (_, i) => {
+    const q = (i / n) * Math.PI * 2 + actionHash(i, 31) * 0.4;
+    return {
+      x: Math.cos(q), y: Math.sin(q),
+      travel: 26 * (0.5 + actionHash(i, 32)),
+      length: 6 + 12 * actionHash(i, 33),
+      green: 200 + Math.round(40 * actionHash(i, 34)),
+    };
+  });
+}
+const contactSparks = sparkFan(14);
+const finishSparks = sparkFan(26);
+
 export function mcBurst(g: Ctx, x: number, y: number, t: number, k = 1): void {
   if (t >= 1) return;
   const a = 1 - t;
   actionGlow(g, x, y, (46 + 30 * t) * k, k > 1 ? "#FFB27A" : "#FFD9A0", 0.9 * a, 3);
   actionGlow(g, x, y, 16 * k, "#FFFFFF", a, 3);
   g.lineCap = "round";
-  const n = k > 1 ? 26 : 14;
-  for (let i = 0; i < n; i++) {
-    const q = (i / n) * Math.PI * 2 + actionHash(i, 31) * 0.4;
-    const r0 = (6 + 26 * t * (0.5 + actionHash(i, 32))) * k;
-    const r1 = r0 + (6 + 12 * actionHash(i, 33)) * a * k;
+  const travel = t * (2 - t);
+  const fall = 12 * t * t * k;
+  g.lineWidth = 1.8 * a + 0.4;
+  for (const ray of k > 1 ? finishSparks : contactSparks) {
+    const r0 = (6 + ray.travel * travel) * k;
+    const r1 = r0 + ray.length * a * k;
     g.beginPath();
-    g.moveTo(x + Math.cos(q) * r0, y + Math.sin(q) * r0);
-    g.lineTo(x + Math.cos(q) * r1, y + Math.sin(q) * r1);
-    g.strokeStyle = `rgba(255,${200 + Math.round(40 * actionHash(i, 34))},150,${a})`;
-    g.lineWidth = 1.8 * a + 0.4;
+    g.moveTo(x + ray.x * r0, y + ray.y * r0 + fall);
+    g.lineTo(x + ray.x * r1, y + ray.y * r1 + fall);
+    g.strokeStyle = `rgba(255,${ray.green},150,${a})`;
     g.stroke();
   }
 }

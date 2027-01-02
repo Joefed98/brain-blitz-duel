@@ -109,8 +109,8 @@ export function useWelcome(w: WelcomeInput): { screen: ReactNode; over: ReactNod
     }));
   }, []);
 
-  if (step === null) return { screen: asked ? <PhoneShell bare>{null}</PhoneShell> : null, over: null };
-  if (!parts) return { screen: <PhoneShell bare>{null}</PhoneShell>, over: null };
+  if (step === null) return { screen: asked ? <PhoneShell skin="play" bare>{null}</PhoneShell> : null, over: null };
+  if (!parts) return { screen: <PhoneShell skin="play" bare>{null}</PhoneShell>, over: null };
 
   const { WelcomeChoice, WelcomeTry, WelcomeName, WelcomeNext } = parts;
   if (step === "choice")
@@ -143,7 +143,7 @@ export function useWelcome(w: WelcomeInput): { screen: ReactNode; over: ReactNod
   if (step === "try" && w.puzzle)
     return {
       screen: (
-        <Suspense fallback={<PhoneShell bare><LoadingLine label="Getting your game" size={24} /></PhoneShell>}>
+        <Suspense fallback={<PhoneShell skin="play" bare><LoadingLine label="Getting your game" size={24} /></PhoneShell>}>
           <WelcomeTry
             kind={kind}
             puzzle={w.puzzle}
@@ -168,7 +168,7 @@ export function useWelcome(w: WelcomeInput): { screen: ReactNode; over: ReactNod
         }}
       />
     );
-    return stage === "puzzle" ? { screen: null, over: sheet } : { screen: <PhoneShell bare slate>{sheet}</PhoneShell>, over: null };
+    return stage === "puzzle" ? { screen: null, over: sheet } : { screen: <PhoneShell skin="play" bare>{sheet}</PhoneShell>, over: null };
   }
   if (step === "next")
     return {

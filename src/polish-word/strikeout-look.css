@@ -48,7 +48,7 @@
   opacity: 1;
   text-shadow: none;
 }
-[data-word-scene="strikeout"] [data-word-keypad] button[data-key][data-wa-tone]:not([data-wa-tone="pending"])[data-wa][data-wa][data-wa][data-wa] { color: #98a6bb !important; background: #1a304b !important; }
+[data-word-scene="strikeout"] [data-word-keypad] button[data-key][data-wa-tone]:not([data-wa-tone="pending"])[data-wa][data-wa][data-wa][data-wa] { color: #98a6bb !important; background: linear-gradient(180deg, #14263f, #1a304b 35%) !important; box-shadow: inset 0 2px 3px #071326, 0 1px 0 #334f73 !important; }
 [data-word-scene="strikeout"] [data-word-keypad] button[data-key][data-wa-tone]:not([data-wa-tone="pending"])::after {
   content: "";
   position: absolute;
@@ -201,7 +201,7 @@
 .so-reveal { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .so-reveal > div { display: flex; gap: 4px; }
 .so-reveal .word-cap { --wt-lip: 4px; }
-.so-reveal .so-missed { position: relative; inset: auto; display: grid; place-items: center; color: #ff9d8a; font-weight: 800; line-height: 1; }
+.so-reveal .so-missed { text-decoration: underline; text-underline-offset: 0.12em; position: relative; inset: auto; display: grid; place-items: center; color: #ff9d8a; font-weight: 800; line-height: 1; }
 
 /* Desktop: the finish's grounds fade out either side of the board. */
 @media (min-width: 640px) {
@@ -212,4 +212,38 @@
 /* Reduce Motion: what has gone is gone from the first frame. */
 @media (prefers-reduced-motion: reduce) {
   .so-glint[data-t] { animation: none; visibility: hidden; }
+}
+
+/* Recess the spent lamps and keys. The unspent lamps catch a pin of
+   light at the same angle as the cream keycaps. */
+.so-actions [data-so-share-cancel] {
+  outline: 1px solid color-mix(in srgb, #e4eaf8 45%, transparent);
+  outline-offset: -1px;
+}
+.so-pips i:not([data-off]), .so-vowels i:not([data-off]) {
+  background: radial-gradient(ellipse at 34% 22%, white 8%, var(--lamp, #e4eaf8) 45%, #a2b4ca);
+  box-shadow: 0 1px 1px #071326;
+}
+.so-vowels i { --lamp: #fff3dc; }
+.so-pips i[data-off] { box-shadow: inset 0 1px 2px #071326, 0 1px 0 #334f73; }
+[data-word-scene="strikeout"]:not([data-end]) .so-row[data-lit] {
+  background: radial-gradient(ellipse at 5% 0%, #285779, #1f4464 78%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-word-scene="strikeout"]:not([data-end]) .so-here {
+    animation: so-select 160ms var(--jz-ease);
+  }
+  [data-word-scene="strikeout"]:not([data-end]) [data-word-keypad] button[data-key][data-wa-tone]:not([data-wa-tone="pending"])::after {
+    transform-origin: left;
+    animation: so-strike 120ms var(--jz-ease);
+  }
+}
+@keyframes so-select {
+  from { transform: scaleY(.35); }
+  70% { transform: scaleY(1.1); }
+  to { transform: none; }
+}
+@keyframes so-strike {
+  from { transform: scaleX(.06); }
+  to { transform: none; }
 }

@@ -134,19 +134,19 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const sorted = [...mine].sort((a, b) => wordValue(b) - wordValue(a) || b.length - a.length);
   const best = sorted[0] ?? "";
   const path = best ? pathOf(best) : [];
-  const yours: RevealChip[] = sorted.slice(0, REVEAL_WORDS).map((w, i) => ({ text: goldWords.has(w) ? `★ ${w}` : w, sub: wordValue(w), kind: i === 0 && mine.length > 1 ? "longest" : "found" }));
-  const missed = (puzzle.words ?? []).filter((entry) => !mine.includes(entry.word)).sort((a, b) => b.word.length - a.word.length || b.points - a.points).slice(0, 8);
+  const yours: RevealChip[] = sorted.slice(0, play ? 3 : REVEAL_WORDS).map((w, i) => ({ text: goldWords.has(w) ? `★ ${w}` : w, sub: wordValue(w), kind: i === 0 && mine.length > 1 ? "longest" : "found" }));
+  const missed = (puzzle.words ?? []).filter((entry) => !mine.includes(entry.word)).sort((a, b) => b.word.length - a.word.length || b.points - a.points).slice(0, play ? 2 : 8);
   const misses = num("misses");
   return (
     <div data-word-reveal="wordhunt" data-wr-version="overhaul" className="wr" data-wr-compact={play ? "" : undefined} data-reveal-whole={play ? "" : undefined}>
       {/* The words are a number of their own beside the others: a heading above them took its height from the board. */}
       {play ? null : <RevealHeadline>{mine.length} {mine.length === 1 ? "word" : "words"}</RevealHeadline>}
       <RevealNumbers
-        countAfterMs={dropEndsMs(yours.length)}
+        countAfterMs={play ? 0 : dropEndsMs(yours.length)}
         items={play ? [
-          { id: "words", label: mine.length === 1 ? "Word" : "Words", value: mine.length },
-          { id: "value", label: "Points", value: `${num("value") ?? 0}/${puzzle.target ?? 0}`, tone: (num("value") ?? 0) >= (puzzle.target ?? Infinity) ? "gold" : undefined },
-          { id: "lit", label: "Tiles lit", value: `${num("lit") ?? 0}/${puzzle.grid.length}`, tone: (num("lit") ?? 0) >= (puzzle.lightFor ?? Infinity) ? "gold" : undefined },
+          { id: "words", label: "Found", value: `${mine.length} ${mine.length === 1 ? "word" : "words"}` },
+          { id: "value", label: "Target", value: `${num("value") ?? "–"}/${puzzle.target ?? 0}`, tone: (num("value") ?? 0) >= (puzzle.target ?? Infinity) ? "gold" : undefined },
+          { id: "lit", label: "Tiles lit", value: `${num("lit") ?? "–"}/${puzzle.grid.length}`, tone: (num("lit") ?? 0) >= (puzzle.lightFor ?? Infinity) ? "gold" : undefined },
           num("reachedAtMs") !== null ? { id: "reached", label: "Target reached", value: `${(num("reachedAtMs")! / 1000).toFixed(1)}s` } : null,
         ] : litRules ? [
           { id: "value", label: "Letter points", value: num("value") ?? 0, tone: "gold" },
@@ -159,8 +159,8 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         ]}
       />
       {/* G2 (21 Nov 2026): the board at the stage's width (was min(84vw, 320px)). */}
-      <div className="flex flex-col items-center gap-1" style={{ width: stageWidth(420) }}>
-        {best ? <RevealLabel>Your best word: {best}</RevealLabel> : null}
+      <div className="flex flex-col items-center gap-1" style={{ width: play ? "min(100%, 420px, 34svh)" : stageWidth(420) }}>
+        {best ? <RevealLabel>Best word · {best}</RevealLabel> : null}
         {play ? (
           // The December 2026 look carried into the reveal: the same woodland tiles, the best word traced in cyan.
           <div className="fg-reveal"><ForageBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit ?? new Set()} style={{ inset: 0, ["--puzzle-cell-radius" as string]: "8px" }} /></div>
@@ -168,7 +168,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       </div>
       {yours.length > 0 ? (
         <div className="flex w-full flex-col items-center gap-1.5">
-          <RevealLabel>Your words</RevealLabel>
+          <RevealLabel>{play ? "Your best finds" : "Your words"}</RevealLabel>
           <RevealChips id="yours" items={yours} drop />
           {mine.length > yours.length ? <p className="wr-label">+ {mine.length - yours.length} more</p> : null}
         </div>

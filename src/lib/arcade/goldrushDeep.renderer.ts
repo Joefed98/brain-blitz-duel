@@ -518,7 +518,7 @@ function winFinish(ctx: Ctx, view: View, s: Goldrush2State, d: Digger, at: Place
   const r = tunnels(view, s, GR2_DEPOT);
   const [near, far] = reach(r, at);
   const thin = lit(r, lerp(near, far, easeOut((t - 0.12) / 0.7)), at);
-  const thick = lit(r, lerp(near, far, clamp((t - 0.2) / 1.9)), at);
+  const thick = lit(r, lerp(near, far, clamp((t - 0.2) / 1.55)), at);
   if (thin.any) neon(ctx, thin.path, "#FFD24A", 2.4, { a: 0.75 * smooth(0.1, 0.4, t), bloom: 0.8 });
   if (thick.any) {
     const hot = 1 - 0.25 * smooth(2, 2.7, t);
@@ -528,7 +528,7 @@ function winFinish(ctx: Ctx, view: View, s: Goldrush2State, d: Digger, at: Place
   // It is hottest straight down from the depot, with a star every few cells.
   if (thick.any) {
     const hot = done ? 0.25 : 1 - 0.75 * smooth(1.7, 2.6, t);
-    const front = lerp(near, far, clamp((t - 0.2) / 1.9));
+    const front = lerp(near, far, clamp((t - 0.2) / 1.55));
     for (const q of r.list) {
       if (q.d > front || q.d % 4 !== 2) continue;
       const [x, y] = at.px(q.c);
@@ -601,7 +601,7 @@ function lossFinish(ctx: Ctx, view: View, s: Goldrush2State, d: Digger, at: Plac
   const inShaft = (c: number) => colOf(c) === colOf(s.at) && c >= roof && c <= floor;
   const arms = { ...r, list: r.list.filter((q) => !(inShaft(q.c) && inShaft(q.from))) };
   const run = lit(arms, lerp(near, far, clamp((t - 0.25) / 1.75)), at);
-  if (run.any) neon(ctx, run.path, CYAN, 3.4 * size, { a: 0.9, bloom: 0.9 });
+  if (run.any) neon(ctx, run.path, CYAN, (s.load > 0 ? 5.2 : 3.4) * size, { a: 0.9, bloom: 0.9 });
   if (!done) for (const [x, y] of run.ends) starburst(ctx, x, y, 24, 0.95, CYAN);
   const [X, Y] = [at.px(0)[0] + d.x * N * K, at.px(0)[1] + d.y * N * K];
   if (!s.out) neon(ctx, (c) => c.arc(X, Y, 52 * size * easeOut(t / 0.35), 0, TAU), CYAN, 1.8, { a: 0.85 * smooth(0, 0.2, t) });
@@ -708,13 +708,15 @@ function effects(ctx: Ctx, s: Goldrush2State, d: Digger, at: Place): void {
     const col = GEM_LIGHT[clamp(tier, 0, 3)]!;
     const [x, y] = at.px(p.c);
     const [hx, hy] = [at.px(0)[0] + d.x * u, at.px(0)[1] + d.y * u];
-    glow(ctx, x, y, 60 * (1 - k * 0.4), col, 0.9 * (1 - k));
+    glow(ctx, x, y, 52 * (1 - k * 0.42), col, 1 - k);
     if (calm) continue;
+    const reach = easeOut(k * 2);
+    const back = easeIn((k - 0.35) / 0.65);
+    const drop = 20 * k * k;
     for (let i = 0; i < 7; i++) {
       const q = hash(p.c, i, 82) * TAU;
-      const out = 26 * easeOut(k * 2);
-      const back = easeIn((k - 0.35) / 0.65);
-      spark(ctx, lerp(x + Math.cos(q) * out, hx, back), lerp(y + Math.sin(q) * out, hy, back), 6 * (1 - k * 0.6), col, 1 - k * 0.6);
+      const out = (i % 2 ? 32 : 21) * reach;
+      spark(ctx, lerp(x + Math.cos(q) * out, hx, back), lerp(y + Math.sin(q) * out + drop, hy, back), 6 * (1 - k * 0.6), col, 1 - k * 0.6);
     }
   }
   for (const p of since(s, 12, 30)) {
@@ -851,7 +853,7 @@ export function drawGoldrushDeep(ctx: Ctx, s: Goldrush2State, size: FootSize): v
       if (x > -60 && x < W + 60) {
         const gold = cell === GR2_GEM + 3;
         // Spread the colour onto the rock without bleaching the crystal facets.
-        glow(ctx, x, y, gold ? 69 : 46, GEM_LIGHT[cell - GR2_GEM]!, gold ? 0.54 : 0.36);
+        glow(ctx, x, y, gold ? 66 : 51, GEM_LIGHT[cell - GR2_GEM]!, gold ? 0.61 : 0.41);
       }
     }
   }

@@ -19,7 +19,12 @@ const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - (1 - t) ** 3);
 const soft = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 /** How far up a region stands `t` ms after its rise began, 0 to 1. */
-const lifted = (t: number) => (t < WAVE.rise + WAVE.hold ? ease(t / WAVE.rise) : 1 - soft((t - WAVE.rise - WAVE.hold) / WAVE.fall));
+function lifted(t: number) {
+  const drop = (t - WAVE.rise - WAVE.hold) / WAVE.fall;
+  if (drop < 0) return ease(t / WAVE.rise);
+  // One small rebound inside the existing fall, baked into the same keyframes.
+  return drop < 0.7 ? 1 - soft(drop / 0.7) : drop < 1 ? 0.07 * Math.sin(Math.PI * (drop - 0.7) / 0.3) : 0;
+}
 
 /** Plays the win's wave on the board in `root` (its tiles, the lit sides under them, the gold lines), or nothing. */
 export function useRegionWave(root: RefObject<HTMLElement | null>, end: LookFinish | null, size: number, values: readonly number[], from: number | null) {
@@ -88,12 +93,12 @@ export const winDress = () => ({
 });
 
 /** What the loss wears on a square left short: the shadow and the hatch. */
-export const shortDress = (blank: boolean) => ({
+export const shortDress = (blank: boolean, last: boolean) => ({
   over: (
     <>
       <span aria-hidden="true" className="rgn-shade la-fin" data-blank={blank ? "" : undefined} style={anim("la-in", 250, 700)} />
       <span aria-hidden="true" className="rgn-deep la-fin" style={anim("rgn-deep", 250, 2_300)} />
-      <svg aria-hidden="true" viewBox="0 0 26 28" className="rgn-hatch la-fin" style={anim("rgn-hatch", 350, 2_200)}>
+      <svg aria-hidden="true" viewBox="0 0 26 28" className="rgn-hatch la-fin" style={anim("rgn-hatch", 350, last ? 2_700 : 2_200)}>
         <path d="M1 12L25 1M1 16L25 5M1 20L25 9M1 24L25 13M1 28L25 17" />
       </svg>
     </>

@@ -23,7 +23,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 2px;
-  background: linear-gradient(90deg, #a2682c, #ffdc98 35%, #d69a55 65%, #8f5423);
+  background: linear-gradient(90deg, #a2682c, #ffebbe 29%, #cc8c47 62%, #8f5423);
 }
 .tdl-num {
   position: absolute;
@@ -84,7 +84,7 @@
   height: clamp(54px, calc(54px + (100svh - 667px) * 0.0904), 72px);
   border: 1.8px solid #ffe7b8;
   border-radius: 14px;
-  background: linear-gradient(180deg, #ffd8a0 0%, #f2b66f 48%, #cf8b45 100%);
+  background: linear-gradient(180deg, #ffe4b8 0%, #f5be7b 38%, #c9813a 100%);
   box-shadow: 0 4px 7px rgb(44 10 2 / 0.75);
   color: #341a10;
   font: 850 23px / 1 var(--jz-font);
@@ -163,7 +163,7 @@
   height: 79px;
   margin: 3px 2px 0;
   border-radius: 8px;
-  background: linear-gradient(180deg, #ffffff 0%, #dde4f1 48%, #aab6cf 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #e6ebf7 36%, #98a7c7 100%);
 }
 .tdl-box-wells b { font: 900 33px / 28px var(--jz-font); padding-top: 1px; font-stretch: 100%; font-variant-numeric: tabular-nums; min-height: 30px; }
 .tdl-box-wells [data-fact] b { font-size: 21px; font-stretch: 90%; }
@@ -198,7 +198,8 @@
 @keyframes tdl-box-up {
   0% { transform: translateY(70px) scale(0.3) rotate(-10deg); opacity: 0; }
   14% { opacity: 1; }
-  52% { transform: translateY(16px) scale(0.55) rotate(8deg); }
+  52% { transform: translateY(16px) scale(0.64) rotate(6deg); }
+  83% { transform: translateY(-2px) scale(1.03) rotate(-1deg); }
   100% { transform: none; }
 }
 @keyframes tdl-box-was { 0%, 66% { opacity: 1; } 88%, 100% { opacity: 0; } }

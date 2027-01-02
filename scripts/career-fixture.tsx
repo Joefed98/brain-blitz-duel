@@ -148,7 +148,7 @@ export function CareerHarnessScreen(): JSX.Element {
   // Ranked story's pages (scripts/screens/competitive.ts).
   if (h.story) return <StoryHarness {...h.story} />;
   return (
-    <PhoneShell skin="profile" bare results slate>
+    <PhoneShell skin="profile" bare results>
       {h.report ? (
         <MatchReport result={reportFixture(h.report, now)} nowMs={now} onBack={nothing} onNext={nothing} onRematch={h.report === "old" ? undefined : nothing} onCareer={nothing} />
       ) : (

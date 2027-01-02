@@ -194,7 +194,7 @@ export function RoomSettingsSheet({
         <div className="rss-footer shrink-0 px-4 pt-2">
           <Button
             variant="secondary"
-            size={48}
+            size={52}
             block
             data-room-settings-save
             onClick={() => void save()}

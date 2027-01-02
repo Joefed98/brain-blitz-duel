@@ -1,10 +1,12 @@
+import { RunEndPicture } from "@/components/puzzles/RunEndPicture";
+import { drawSvrReveal } from "@/lib/arcade/swerveRace.renderer";
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { useGameKeys, horizontalOf } from "@/lib/desktop";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   MAX_CATCH_UP_TICKS,
@@ -446,7 +448,26 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
   );
 }
 
-function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+function SwerveRacePicture({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
+  const run = useMemo(() => {
+    if (puzzle.type !== "swerve" || (puzzle.swerveRev ?? 0) < SWERVE_REV_RACE || !myAnswer) return null;
+    return replaySwerveRaceRun(puzzle.seed, myAnswer, puzzleLevel(puzzle), puzzle.best, puzzle.swerveRev ?? SWERVE_REV_RACE);
+  }, [puzzle, myAnswer]);
+  const draw = useMemo(() => run
+    ? (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => drawSvrReveal(ctx, run.state, size)
+    : null, [run]);
+  if (!run || !draw) return <Reveal puzzle={puzzle} myAnswer={myAnswer} />;
+  const { state, finished, flown, raceSeconds } = run;
+  return (
+    <div className="flex flex-col items-center gap-2 text-center text-sm font-bold tabular-nums">
+      <RunEndPicture game="swerve" width={350} height={400} shownW={250} draw={draw} label={`Your ship at ${flown}% of the course`} />
+      <progress className="block w-full accent-primary" value={flown} max={100} aria-label="Course flown" />
+      {finished ? `Home in ${raceSeconds.toFixed(1)} s` : `${100 - flown}% left`} · {state.crashes} hits · {state.boosts} boosts
+    </div>
+  );
+}
+
+function Reveal({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
   if (puzzle.type !== "swerve") return null;
   if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
     // The race: how it ended, then what flew it.
@@ -511,6 +532,7 @@ export const swervePuzzle: PuzzleDefinition = {
   IntroExample: SwerveRaceIntroExample,
   Stage,
   Reveal,
+  RunPicture: SwerveRacePicture,
   roundEnd: arcadeRoundEnd<SvState>({
     // An older deal ends as it did.
     // swerveRev 6, the race: through the ring, or short of it when the clock runs out.

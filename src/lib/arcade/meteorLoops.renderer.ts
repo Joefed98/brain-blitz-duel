@@ -610,7 +610,7 @@ export function winFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number, come
   const m = loop.length ? middle(v, loop) : from;
 
   // Gold from the head back.
-  const run = easeOut((t - 0.15) / 1.1) * (n + 8);
+  const run = easeOut((t - 0.12) / 0.92) * (n + 8);
   comet(ctx, s, v, (i, p) => {
     const lead = run - i;
     if (lead < 0) return false;
@@ -702,7 +702,7 @@ export function rockFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number, com
   const u = v.u;
   const cell = hitCell(s);
   const p = v.at(cell);
-  const gone = clamp((t - 0.2) / 1.9) * 4.2;
+  const gone = clamp((t - 0.2) / (s.tick >= SNAKE_RUN_TICKS * 0.9 ? 2.5 : 1.9)) * 4.2;
   // What is left keeps its run of colour, yellow at the front: the light goes down it as it shortens.
   const run = 10 * smooth(0.1, 0.7, t);
   comet(ctx, s, v, (i, b) => {

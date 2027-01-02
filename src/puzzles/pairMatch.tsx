@@ -1,8 +1,9 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { pairLine } from "@/components/puzzles/attention/signedLines";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
 import { useGoalProgress, useGoalText, useLevelGoal } from "@/components/duel/GameFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { pairPreviewMs } from "@/lib/duel/attentionRedesign";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -47,7 +48,6 @@ import { storedScoreParts } from "@/lib/duel/puzzleScoreRev";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
-import { FxCountUp } from "@/components/fx/GameFx";
 
 /**
  * pairRev 4 (the Attention overhaul): the card's symbol is a Blender-rendered enamel inlay with a champagne-gold rim,
@@ -668,7 +668,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       <RevealStats
         game="pairmatch"
         items={[
-          { id: "pairs", label: "Pairs", long: play !== null && pairsOf(puzzle) >= 10, value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
+          { id: "pairs", label: "Pairs", long: play !== null && pairsOf(puzzle) >= 10, value: `${replay.pairs}/${pairsOf(puzzle)}`, tone: replay.solved ? "good" : undefined },
           { id: "flips", label: "Flips", value: replay.flips },
           play ? { id: "mismatches", label: "Mismatches", minLabelPx: 11, value: mismatches } : null,
           play ? { id: "memory", label: "Memory mistakes", minLabelPx: 11, value: memoryMistakes, tone: memoryMistakes === 0 ? "good" : undefined } : null,
@@ -677,7 +677,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
                 id: "streak",
                 label: "Best streak",
                 minLabelPx: 11,
-                value: <FxCountUp value={depth.bestStreak} />,
+                value: depth.bestStreak,
               }
             : null,
           depth ? { id: "gold", label: "Gold", value: goldText, tone: depth.goldTry !== null ? "good" : undefined } : null,
@@ -713,7 +713,7 @@ export const pairMatchPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "The board",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: PAIR_FINISH_MS, outcome: clockLoss, Box: PairBox, line: pairLine }),

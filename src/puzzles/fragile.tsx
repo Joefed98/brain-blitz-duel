@@ -110,7 +110,7 @@ export function fragileRunWords(puzzle: FragilePuzzleData, answer: string): { ho
   const r = replayFragileRun(puzzle.seed, answer, puzzle.level, undefined, puzzle.fragileRev);
   return {
     home: `${r.banked} of ${r.globes} globes home`,
-    rest: `Most up at once: ${r.most} · ${r.broken === 0 ? "None broken" : `${r.broken} broken`}`,
+    rest: `${r.most} up at once · ${r.broken === 0 ? "None broken" : `${r.broken} broken`}`,
   };
 }
 

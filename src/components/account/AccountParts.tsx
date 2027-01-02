@@ -6,7 +6,7 @@ import { FitText } from "@/components/app/FitText";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
-import { Button, Chip, Icon, LoadingMark } from "@/design/components";
+import { Button, Chip, Icon, LoadingMark, PageHead } from "@/design/components";
 import { badgeArtUrl } from "@/lib/badges/catalogue";
 import { usernameShapeProblem } from "@/lib/names/username";
 
@@ -17,20 +17,9 @@ export function playerNumberText(n: number): string {
   return `#${String(Math.max(0, Math.floor(n))).padStart(4, "0")}`;
 }
 
-export function AccountHead({ title, onBack, backLabel = "Back" }: { title?: string; onBack?: () => void; backLabel?: string }) {
-  return (
-    <header className="acct-head">
-      {onBack ? (
-        <Button variant="icon" onClick={onBack} aria-label={backLabel} data-account-back>
-          <Icon name="back" size={22} />
-        </Button>
-      ) : (
-        <span />
-      )}
-      <FitText as="p" className="acct-head-title">{title ?? ""}</FitText>
-      <span />
-    </header>
-  );
+/** Signing in and the event page: a headline stands under it, so the title is the small one (`quiet`) unless the page has none. */
+export function AccountHead({ title, onBack, backLabel = "Back", quiet = true }: { quiet?: boolean; title?: string; onBack?: () => void; backLabel?: string }) {
+  return <PageHead quiet={quiet} title={title ?? ""} onBack={onBack} backLabel={backLabel} backData={{ "data-account-back": "" }} />;
 }
 
 /** "Create your player": step n of 3 (username, birthday, welcome). */

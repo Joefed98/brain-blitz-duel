@@ -610,13 +610,13 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
             </span>
           ))}
         </div>
-        <RevealCaption>Gold: right hits · red: mistakes</RevealCaption>
+        <RevealCaption>Gold counts hits · Red counts mistakes</RevealCaption>
       </RevealPanel>
       <RevealNumbers
         testId="whack"
         items={[
           // Only what the stored breakdown above doesn't already say.
-          best !== null ? { id: "combo", label: s.ag ? "Best run of hits" : "Best combo", value: best, tone: "gold" as const } : null,
+          best !== null ? { id: "combo", label: s.ag ? "Hit streak" : "Best combo", value: best, tone: "gold" as const } : null,
           { id: "hedgehogs", label: "Hedgehogs", value: result.bombs, ...(result.bombs ? { tone: "warn" as const } : { tone: "good" as const }) },
         ]}
       />

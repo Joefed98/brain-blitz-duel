@@ -404,7 +404,7 @@ export function Podium({
 
       {actions ? (
         // A friend challenge's own buttons, pinned to the screen's bottom (no chat under it).
-        <div data-podium-actions className="room-sticky-footer sticky bottom-0 z-30 mt-auto flex flex-col gap-2 bg-background pb-2 pt-2">
+        <div data-podium-actions className="room-sticky-footer sticky bottom-0 z-30 mt-auto flex flex-col gap-2 pb-2 pt-2">
           {actions}
         </div>
       ) : (

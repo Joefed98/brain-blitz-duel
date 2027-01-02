@@ -554,7 +554,7 @@ function chainRing(c: Ctx, L: DivideLayout, s: DivideState, x: number, y: number
 /* ============================== The readouts ============================== */
 
 /** Three lives, top left; the land against its target, top centre, bold white on the board itself. */
-export function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number, field: number = L.g.field): void {
+export function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number, field: number = L.g.field, endUnit?: number): void {
   const y = 7;
   const h = 26;
   // A small picture of the board (the intro) keeps both whole and apart.
@@ -586,6 +586,16 @@ export function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number
   const goal = `/ ${s.lv.target}%`;
   // For the framed desktop screen's side board.
   noteHud({ label: "Land", value: `${now} ${goal}`, desk: true });
+  // The land count stops when the cut lands. Keep just the lettering and
+  // six shadow strokes, leaving the lives and desktop HUD updates above live.
+  if (endUnit && (typeof document === "undefined" || document.fonts?.status === "loaded")) {
+    keepIn(c, { x: 0, y: 0, w: w0, h: 42 }, "divide-end-label", `${w0}:${now}:${goal}`, 1, endUnit * fit,
+      (g) => landLabel(g, w0, now, goal, y + h / 2));
+  } else landLabel(c, w0, now, goal, y + h / 2);
+  c.restore();
+}
+
+function landLabel(c: Ctx, w0: number, now: string, goal: string, mid: number): void {
   const big = `900 18px ${JZ_FONT}`;
   const small = `800 14px ${JZ_FONT}`;
   c.font = big;
@@ -602,12 +612,11 @@ export function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number
     for (const [w, k] of [[7, 0.16], [4.5, 0.3], [2.4, 0.5]] as const) {
       c.strokeStyle = `rgba(3,8,14,${k})`;
       c.lineWidth = w;
-      c.strokeText(words, at, y + h / 2 + dy);
+      c.strokeText(words, at, mid + dy);
     }
     c.fillStyle = "#FFFFFF";
-    c.fillText(words, at, y + h / 2 + dy);
+    c.fillText(words, at, mid + dy);
   }
-  c.restore();
 }
 
 /* ============================== A cut ============================== */

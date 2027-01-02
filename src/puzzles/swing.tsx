@@ -274,6 +274,12 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
           </>
         )}
       </div>
+      {!trace.finished ? (
+        <div className="flex w-full items-center gap-2 text-sm font-bold tabular-nums">
+          <progress className="h-2 min-w-0 flex-1 accent-primary" value={trace.percent} max={100} aria-label="Course completed" />
+          {100 - trace.percent}% left
+        </div>
+      ) : null}
       <div ref={wrap} className="w-full">
         <canvas
           ref={canvas}
@@ -288,7 +294,7 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
         <Legend kind="line" colour={SWING_RUN_COLOURS.cleared} label="Cleared" />
         {trace.finished ? null : <Legend kind="dash" colour={SWING_RUN_COLOURS.current} label="Ended here" />}
         {trace.falls > 0 ? <Legend kind="drop" colour={SWING_RUN_COLOURS.fall} label={trace.falls === 1 ? "Fell once" : `Fell ${trace.falls} times`} /> : null}
-        {trace.caught > 0 ? <Legend kind="wedge" colour={SWING_RUN_COLOURS.caught} label="Caught" /> : null}
+        {trace.caught > 0 ? <Legend kind="wedge" colour={SWING_RUN_COLOURS.caught} label={`${trace.caught} caught`} /> : null}
         {trace.forest ? null : <span data-swing-best-streak="" className="whitespace-nowrap">Best streak {trace.bestStreak}</span>}
       </div>
     </div>

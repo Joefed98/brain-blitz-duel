@@ -153,7 +153,7 @@ export function end6Pose(end: Pick<RacingState, "s" | "x" | "v">, win: boolean, 
  */
 export function end6Rival(end: Pick<RacingState, "x">, how: "win" | "clock" | "overtaken", t: number, road: number): { gap: number; x: number } {
   const beside = how === "win" ? 1.6 : RIVAL6_BESIDE, side = end.x * LAT_M - beside >= -road * LAT_M + 0.6 ? -1 : 1, x = end.x + (side * beside) / LAT_M;
-  const gap = how === "win" ? -3.0 - 0.3 * easeIn(t, 0, 2.2) : how === "clock" ? 1.2 + 1.7 * easeIn(t, 0, 1.0) : -1.8 + 6.4 * easeIn(t, 0, 2.0);
+  const gap = how === "win" ? -3.0 - 0.6 * easeIn(t, 0, 2.2) : how === "clock" ? 1.2 + 1.7 * easeIn(t, 0, 1.0) : -1.8 + 6.4 * easeIn(t, 0, 2.45);
   return { gap, x };
 }
 /** The blue car a finish brings on, or none in a live race: there every car is a player's, and it would be taken for one. */

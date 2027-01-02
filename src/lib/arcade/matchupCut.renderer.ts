@@ -177,8 +177,8 @@ function underGem(c: Ctx, glow: string, wide = 0.62): void {
   c.translate(0, 0.93);
   c.scale(1, 0.26);
   const pool = c.createRadialGradient(0, 0, 0, 0, 0, wide * 1.35);
-  pool.addColorStop(0, fade(glow, 0.5));
-  pool.addColorStop(0.6, fade(glow, 0.2));
+  pool.addColorStop(0, fade(glow, 0.68));
+  pool.addColorStop(0.48, fade(glow, 0.24));
   pool.addColorStop(1, fade(glow, 0));
   c.fillStyle = pool;
   c.beginPath();
@@ -1487,11 +1487,13 @@ function drawBlasts(ctx: Ctx, g: CutLayout, step: MatchupAnimStep, p: number): v
 }
 
 /** Fallen under gravity: the shorter drops land first, each with one small settling bounce. */
-function fall(p: number, share: number): number {
+function fall(p: number, share: number, distance: number): number {
   const land = 0.8 * Math.sqrt(share);
   if (p < land) return (p / land) ** 2;
   const after = (p - land) / Math.max(0.001, 1 - land);
-  return 1 - Math.sin(Math.min(1, after * 1.6) * Math.PI) * 0.045 * (1 - after);
+  // A single, short rebound even when the gem has crossed the entire grid.
+  const lift = Math.min(0.045, 2 / Math.max(1, distance));
+  return 1 - Math.sin(Math.min(1, after * 1.6) * Math.PI) * lift * (1 - after);
 }
 
 function drawPieces(ctx: Ctx, g: CutLayout, cells: readonly number[], skip?: ReadonlySet<number>): void {
@@ -1539,7 +1541,8 @@ function drawAnimated(ctx: Ctx, g: CutLayout, state: MatchupState, elapsed: numb
     ctx.clip();
     const longest = step.moves.reduce((t, m) => Math.max(t, m.toRow - m.fromRow), 1);
     for (const m of step.moves) {
-      const q = still ? p : fall(p, Math.max(1, m.toRow - m.fromRow) / longest);
+      const rows = Math.max(1, m.toRow - m.fromRow);
+      const q = still ? p : fall(p, rows / longest, rows * g.h);
       const row = m.fromRow + (m.toRow - m.fromRow) * q;
       drawCutGem(ctx, m.kind, g.x + (m.toCol + 0.5) * g.w, g.y + (row + 0.5) * g.h, g.r);
     }
@@ -1904,7 +1907,7 @@ function drawCutWin(ctx: Ctx, g: CutLayout, state: MatchupState, m: Memory, ms: 
     for (let k = from; k < from + 3; k++) {
       for (let r = 0; r <= row; r++) {
         const p = at(g, r * COLS + k);
-        drawCutGem(ctx, cells[r * COLS + k] ?? 0, p.x, p.y - (1 - drop) * g.h, g.r);
+        drawCutGem(ctx, cells[r * COLS + k] ?? 0, p.x, p.y - (1 - drop) * g.h + 0.14 * g.h * Math.sin(Math.PI * drop), g.r);
       }
     }
     ctx.restore();
@@ -1986,7 +1989,7 @@ export function drawCutFinish(ctx: Ctx, state: MatchupState, size: CanvasSize, w
   drawPieces(ctx, g, state.cells);
   drawIce(ctx, g, state);
   const dark = (amount: number): string => `rgba(17,9,38,${amount})`;
-  const tray = span(ms, 60, 980);
+  const tray = span(ms, 60, state.goalLeft?.filter((n) => n > 0).length === 1 ? 1740 : 980);
   if (tray > 0) {
     ctx.fillStyle = dark(0.55 * tray);
     ctx.beginPath();

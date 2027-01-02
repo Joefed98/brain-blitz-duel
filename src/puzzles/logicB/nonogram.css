@@ -94,10 +94,10 @@
   inset: 0.9px 0.9px 1px;
   border-radius: 3.6px;
   background:
-    linear-gradient(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.66)) 50% 3.2px / calc(100% - 7.6px) 1.7px no-repeat, /* design-lint-ignore: game art */
+    linear-gradient(100deg, rgb(255 255 255 / 0.88), rgb(255 255 255 / 0.34)) 50% 3.2px / calc(100% - 7.6px) 1.7px no-repeat, /* design-lint-ignore: game art */
     linear-gradient(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.3)) 1.1px 4px / 1px 62% no-repeat, /* design-lint-ignore: game art */
-    linear-gradient(180deg, #41c9b4, #18bda3 46%, #1cbca3 62%, #18b29c); /* design-lint-ignore: game art */
-  box-shadow: inset 0 -1.6px 0 #135a56, inset 0 -3.2px 0.6px #11736a, inset 0 0 0 0.9px rgb(16 92 84 / 0.8), 0 0.9px 0.6px rgb(60 48 40 / 0.5); /* design-lint-ignore: game art */
+    linear-gradient(164deg, #5adac6, #18bda3 42%, #1cbca3 62%, #11978a); /* design-lint-ignore: game art */
+  box-shadow: inset 0 -1.6px 0 #135a56, inset 0 -3.2px 0 #11736a, inset 0 0 0 0.9px rgb(16 92 84 / 0.8), 0 0.9px 0 rgb(60 48 40 / 0.5); /* design-lint-ignore: game art */
 }
 .mz-x {
   position: absolute;
@@ -109,6 +109,17 @@
   fill: none;
   stroke: #b5452f; /* design-lint-ignore: game art */
   stroke-width: 1.9;
+}
+/* The two strokes follow the pencil across the unglazed square. */
+@media (prefers-reduced-motion: no-preference) {
+  .mz-x > path {
+    stroke-dasharray: 48;
+    animation: mz-pencil 150ms ease-out backwards;
+  }
+}
+@keyframes mz-pencil {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
 }
 .mz-cell:focus-visible { outline: 2px solid white; outline-offset: -2px; z-index: 1; }
 
@@ -125,8 +136,12 @@
   transform: none;
 }
 :is(#logic-b, html) .logic-nono.logic-nono .logic-nono-cell.logic-nono-cell.bg-primary::after { display: none; }
+.logic-nono-cell[data-answer-gap] {
+  outline: 2px solid var(--jz-gold);
+  outline-offset: -3px;
+}
 :is(#logic-b, html) .logic-nono.logic-nono .logic-nono-cell.logic-nono-cell[data-missed] {
-  box-shadow: inset 0 0 0 2px #17a48d !important; /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 2px #17a48d, inset 0 0 0 3px var(--jz-white) !important; /* design-lint-ignore: game art */
 }
 :is(#logic-b, html) .logic-nono.logic-nono .logic-nono-cell.logic-nono-cell.border-warn {
   background: linear-gradient(180deg, #de7a69, #da5d4b 42% 62%, #c9523f) !important; /* design-lint-ignore: game art */

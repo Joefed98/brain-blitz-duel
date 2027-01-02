@@ -320,7 +320,7 @@ export function paintCell(c: Ctx, x: number, y: number, lit: boolean, beat = 0, 
     return;
   }
   additive(c, true);
-  glow(c, x, y, 42 + 3 * beat, PAST_AMBER, 0.7 * a);
+  glow(c, x, y, 38 + 4 * beat, PAST_AMBER, 0.66 * a);
   additive(c, false);
   c.beginPath();
   c.arc(x, y, PAST_CELL, 0, TAU);
@@ -528,7 +528,7 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
     const gy = p.y / U;
     const near = Boolean(meets[i]?.hit);
     additive(c, true);
-    glow(c, gx, gy, near ? 46 : 36, near ? PAST_CORAL : pastHue(i), near ? 0.9 : 0.42);
+    glow(c, gx, gy, near ? 46 : 32, near ? PAST_CORAL : pastHue(i), near ? 0.9 : 0.34);
     additive(c, false);
     paintRunner(c, gx, gy, heading((k) => (lt - k >= 1 ? ghostPoint(g, lt - k, o.back) : null)), Math.floor((lt + i * 5) / 12) % 2 === 0, hue, 1, near ? 1 : 0.86);
   });
@@ -555,7 +555,7 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
   // The Captain, lifted off everything under him: covered (a life beginning, or just touched) he stands in a gold ring that runs out.
   glow(c, x, y, 40, [2, 6, 24], 0.85);
   additive(c, true);
-  glow(c, x, y, 62, PAST_GOLD, 0.72);
+  glow(c, x, y, 51, PAST_GOLD, 0.8);
   additive(c, false);
   const moving = n > 2 && (s.path[2 * n] !== s.path[2 * (n - 1)] || s.path[2 * n + 1] !== s.path[2 * (n - 1) + 1]);
   const turn = n > 6 ? pathHeading(s.path, n) : carriedHeading(s, n);
@@ -625,8 +625,8 @@ function paintMoments(c: Ctx, s: PastState, low: boolean): void {
     } else if (m.k === "touch" && age < 46) {
       const k = age / 46;
       const hue = PAST_CORAL;
-      glow(c, x, y, 110, hue, 0.8 * (1 - k));
-      lightRing(c, x, y, 18 + 60 * easeOut(k), 2.4, hue, 1 - k);
+      glow(c, x, y, 86 + 26 * k, hue, 0.94 * (1 - k) * (1 - k));
+      lightRing(c, x, y, 18 + 60 * easeOut(k), 3 - 1.6 * k, hue, 1 - k);
       sparks(c, x, y, low ? 16 : 40, 96, k, hue, 1 - k, m.t, 1.9);
     }
   }
@@ -656,7 +656,7 @@ function paintFinish(c: Ctx, s: PastState, p: number, still: boolean, low: boole
   const x = s.x / U;
   const y = s.y / U;
   const n = (s.path.length >> 1) - 1;
-  const drawn = still ? 1 : easeInOut(span(p, 0.02, win ? 0.5 : 0.36));
+  const drawn = still ? 1 : easeInOut(span(p, 0.02, win ? 0.42 : s.life === s.plan.lives.length - 1 ? 0.62 : 0.36));
   additive(c, true);
   s.ghosts.forEach((g, i) => {
     const hot = s.ended === 2 && i === s.by;
@@ -670,8 +670,8 @@ function paintFinish(c: Ctx, s: PastState, p: number, still: boolean, low: boole
     const k = still ? 1 : easeOut(span(p, 0.3, 0.62));
     additive(c, true);
     glow(c, x, y, 190, [255, 217, 138], 0.9 * Math.max(k, still ? 1 : span(p, 0, 0.1) * 0.5));
-    lightRing(c, x, y, 74 * k, 2.4, PAST_GOLD, 0.9 * k);
-    lightRing(c, x, y, 128 * k, 1.4, pastHue(2), 0.5 * k);
+    lightRing(c, x, y, 74 * easeOut(k), 2.4, PAST_GOLD, 0.9 * k);
+    lightRing(c, x, y, 148 * k, 1.8, pastHue(2), 0.5 * k);
     sparks(c, x, y, low ? 30 : 90, 150, k, [255, 226, 160], still ? 1 : 1 - 0.35 * span(p, 0.7, 1), 7, 1.8);
     additive(c, false);
     // He turns to face up the screen, and stands up off the deck.

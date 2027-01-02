@@ -312,10 +312,10 @@ export function drawWinFx(g: C, f: FinishScene, order: readonly BombAction[], s:
     if (gold <= 0) return;
     if (isCut(a)) {
       const i = Number(a.slice(1));
-      glow(g, (geo.tl + geo.tr) / 2 + (i % 2 ? 18 : -18), geo.wireY(i) + sag(i), k === n - 1 ? 46 : 30, "255,214,130", gold * 0.85);
+      glow(g, (geo.tl + geo.tr) / 2 + (i % 2 ? 18 : -18), geo.wireY(i) + sag(i), k === n - 1 ? 58 : 30, "255,214,130", gold * 0.85);
     } else {
       const key = geo.keys[a.slice(1) as "A" | "B"];
-      glow(g, key.x, key.y, 42, "255,220,150", gold * 0.8);
+      glow(g, key.x, key.y, k === n - 1 ? 58 : 42, "255,220,150", gold * 0.8);
     }
   });
   // Sparks where the last wire parted.

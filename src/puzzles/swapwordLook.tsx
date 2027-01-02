@@ -84,6 +84,7 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
   const cellOf = (t: number) => ({ c: cells[t]! % cols, r: Math.floor(cells[t]! / cols) });
   const words = new Set<number>();
   for (const t of [picked, aim]) if (t !== null && t !== undefined) for (const s of geometry.tileSlots[t] ?? []) words.add(s);
+  const oneSwap = end?.result === "loss" && looks.filter((tile) => tile !== 2).length === 2;
   const pair = end?.result === "win" ? last : undefined;
   const hub = pair ? { c: (cellOf(pair[0]).c + cellOf(pair[1]).c) / 2, r: (cellOf(pair[0]).r + cellOf(pair[1]).r) / 2 } : { c: (cols - 1) / 2, r: (rows - 1) / 2 };
   const from = picked !== null && picked !== undefined ? cellOf(picked) : null;
@@ -112,7 +113,7 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
             ? timed(0, SLAM, { "--fx": `${flight.x * 100}%`, "--fy": `${flight.y * 100}%`, "--ox": `${(-flight.y / (Math.hypot(flight.x, flight.y) || 1)) * 102}%`, "--oy": `${(flight.x / (Math.hypot(flight.x, flight.y) || 1)) * 30}%`, "--fz": pair![0] === t ? "-28deg" : "17deg", zIndex: 4 } as CSSProperties)
             : far < 0.9 ? undefined
             : timed(flipAt(far), 460, { "--ax": Math.abs(dy) >= Math.abs(dx) ? -1 : 0, "--ay": Math.abs(dy) >= Math.abs(dx) ? 0 : -1, "--fz": `${Math.abs(dy) >= Math.abs(dx) || dx > 0 ? 6 : -6}deg` } as CSSProperties)
-          : loose ? timed(260 + ((t * 137) % 3) * 90, 900) : undefined;
+          : loose ? timed(260 + ((t * 137) % 3) * 90, oneSwap ? 1_580 : 900) : undefined;
         return (
           <span
             key={cell}

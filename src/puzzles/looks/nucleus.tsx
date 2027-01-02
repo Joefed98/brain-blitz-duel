@@ -198,7 +198,7 @@ export function NucleusLook(p: NucleusLookProps) {
   return (
     <div data-polish="wordsmith" data-look="nucleus" data-words-played={p.wordsPlayed} className="nu-root">
       <NoInstructions />
-      <div className="nu" data-fin={fin?.kind} data-boxed={fin?.boxed ? "" : undefined} data-fin-still={fin?.still ? "" : undefined} style={fin?.style}>
+      <div className="nu" data-fin={fin?.kind} data-close={fin?.kind === "loss" && left > 0 && left <= 3 ? "" : undefined} data-boxed={fin?.boxed ? "" : undefined} data-fin-still={fin?.still ? "" : undefined} style={fin?.style}>
         {/* The target left to reach, with the one refill as a bead beside it; a tap lists the words banked so far. */}
         <div className="nu-top">
           <button type="button" className="nu-count" data-ws-target={left} aria-label={`${left} of ${p.target} points still to reach. ${p.refilled ? "Refill used" : "Refill still to come"}. Words banked`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>

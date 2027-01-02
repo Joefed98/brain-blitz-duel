@@ -8,7 +8,8 @@
  * clock to show the card that is up, exactly as the server will replay them. It never scores: the stored score is the
  * server's.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { NoInstructions } from "@/components/frame/Placement";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
@@ -1277,7 +1278,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div data-true-colours-reveal="" className="tc-reveal">
       <p className="tc-reveal-line">
-        <span>{tcAgreed(puzzle) ? `${r.right} of ${TC_CARDS} right (${TC_AGREED_GOAL} to finish)` : `Best streak ${r.bestStreak}${x3 ? ` · ×3 on ${x3} card${x3 === 1 ? "" : "s"}` : ""}`}</span>
+        <span>{tcAgreed(puzzle) ? `${r.right}/${TC_CARDS} right · Goal ${TC_AGREED_GOAL}` : `Best streak ${r.bestStreak}${x3 ? ` · ×3 on ${x3} card${x3 === 1 ? "" : "s"}` : ""}`}</span>
         <span className="tc-reveal-slip">{tcAgreed(puzzle) ? `${wrong} wrong, ${r.strikes - wrong} too slow` : slips.length ? `${slips.length === 1 ? "Slip on card" : "Slips on cards"} ${slips.join(", ")}` : "No slips"}</span>
       </p>
       <TrueColoursRevealGrid puzzle={puzzle} replay={r} w={340} h={420} uid="tcr" />
@@ -1320,7 +1321,7 @@ export const trueColoursPuzzle: PuzzleDefinition = {
     return `${L.n} objects, ${(L.windowMs / 1000).toFixed(1)} s a card`;
   },
   IntroExample: TrueColoursIntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({

@@ -19,7 +19,7 @@ export function MakingPuzzle({ game, onBack, onRetry }: { game?: PuzzleType | nu
     return () => window.clearTimeout(timer);
   }, [canLeave]);
   return (
-    <PhoneShell>
+    <PhoneShell skin="practice">
       <div className="pr-making" data-making-puzzle={slow ? "slow" : ""}>
         {game ? (
           <div className="pr-making-game">
@@ -34,10 +34,10 @@ export function MakingPuzzle({ game, onBack, onRetry }: { game?: PuzzleType | nu
               This is taking longer than usual.
             </p>
             <div className="pr-making-actions">
-              <Button variant="secondary" size={50} onClick={onBack} className="flex-1" data-making-back="">
+              <Button variant="secondary" size={52} onClick={onBack} className="flex-1" data-making-back="">
                 Back
               </Button>
-              <Button variant="gold" size={50} onClick={onRetry} className="flex-1" data-making-retry="">
+              <Button variant="gold" size={52} onClick={onRetry} className="flex-1" data-making-retry="">
                 Try again
               </Button>
             </div>

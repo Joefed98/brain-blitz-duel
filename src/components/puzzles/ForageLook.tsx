@@ -95,6 +95,7 @@ export function ForageBoard({ grid, path = [], pointer, golden, lit, gridRef, on
   const won = end?.result === "win";
   const fuse = won ? fuseOf(traces) : null;
   const shown = end ? [] : path;
+  const almostLit = end?.result === "loss" && lit.size === grid.length - 1;
   /** A link running off a tile's lower right corner sends its value to the left. */
   const crossed = new Set<number>();
   shown.forEach((cell, i) => { for (const other of [shown[i - 1], shown[i + 1]]) if (other === cell + N + 1) crossed.add(cell); });
@@ -120,7 +121,8 @@ export function ForageBoard({ grid, path = [], pointer, golden, lit, gridRef, on
               data-bw-lit={traced ? "" : undefined}
               data-fg-lit={lit.has(cell) ? "lit" : "dark"}
               className="fg-place"
-              style={{ left: pct((cell % N) / N), top: pct(Math.floor(cell / N) / rows), zIndex: at !== undefined ? 2 : undefined }}
+              style={{ left: pct((cell % N) / N), top: pct(Math.floor(cell / N) / rows), zIndex: at !== undefined ? 2 : undefined,
+                ...(almostLit && !lit.has(cell) ? { outline: "2px solid var(--jz-gold)", outlineOffset: -2, borderRadius: 8 } : {}) }}
               onPointerDown={onPathStart ? (event) => onPathStart(cell, event) : undefined}
             >
               {at !== undefined ? <span aria-hidden="true" data-t="" className="fg-bed" style={timed(at, FLARE)} /> : null}
@@ -128,7 +130,7 @@ export function ForageBoard({ grid, path = [], pointer, golden, lit, gridRef, on
                 {at !== undefined ? <span aria-hidden="true" data-t="" className="fg-gold" style={timed(at + FLARE * 0.3, 130)} /> : null}
                 <span>{letter === "QU" ? "Qu" : letter}</span>
                 <i data-fg-value="" data-left={crossed.has(cell) ? "" : undefined} aria-hidden="true">{forageTileValue(letter)}</i>
-                {at !== undefined ? <Burst style={timed(at + FLARE * 0.28, 230, { left: "50%", top: "26%", width: "150%", zIndex: 2 })} /> : null}
+                {at !== undefined ? <Burst style={timed(at + FLARE * 0.28, 230, { left: "50%", top: "26%", width: cell === traces[0]?.at(-1) ? "180%" : "150%", zIndex: 2 })} /> : null}
               </span>
             </div>
           );

@@ -2,7 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
 import { Undo2 } from "lucide-react";
 import { playWrong } from "@/lib/sound";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 
@@ -42,7 +42,9 @@ import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { EXACT_PAR_BONUS, closestExactResult, exactFewestRoute, exactParOf } from "@/lib/duel/numberRedesign";
 import { EXACT_ROUNDS_PAR, exactRoundsDealt } from "@/lib/duel/exactParRounds";
 import { parPoints } from "@/lib/duel/standard/shape";
-import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
+import { useRoundEnd } from "@/lib/roundEnd/moment";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { inIntroDemo, useSceneSize } from "@/components/puzzles/number/looks";
 import { ExactBox, exactScene, expressions, ExactLoss, ExactWin, keyFont, lineFont, place, RevealPlates, signFace, TargetPlate, waiting } from "@/components/puzzles/number/exactLook";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { exactLine } from "@/components/puzzles/number/resultLines";
@@ -430,7 +432,7 @@ function TargetStage({
   const solving = useSolveFx(flight !== null, "target.solve", 1150);
   // The signed December look: today's rounds. Older rounds and the recorded intro demo keep the layout they were made on.
   const signed = exactRoundsDealt(puzzle) && !inIntroDemo(stateKey);
-  const clock = useFinishClock("target");
+  const clock = useRoundEnd("target");
   const { ref: sceneRef, size: sceneSize } = useSceneSize<HTMLDivElement>();
 
   const steps = history.map((h) => h.step);
@@ -677,8 +679,7 @@ function TargetStage({
           <NoInstructions />
           <div className="nex-col" style={{ left: scene.left, width: scene.width }}>
             <TargetPlate spot={scene.plate} font={scene.font.target} target={target} par={par} done={roundIndex ?? 0} total={total}
-              gold={won ? Math.max(0, Math.min(1, (clock.p - 0.3) / 0.1)) : landed ? 1 : 0}
-              gap={lost && closest !== null ? { closest, p: clock.p < 0.05 ? 0 : (clock.p - 0.05) / 0.3 } : null} />
+              gold={landed ? 1 : 0} closest={lost ? closest : null} />
             <p className="sr-only" role="status">{`Moves ${steps.length}${par !== null ? `, par ${par}` : ""}${closest !== null && away ? `, ${away} ${closest > target ? "over" : "to go"}` : ""}`}</p>
             {won ? null : (
               <p key={shake} aria-label="Your steps" className={`nex-line${shake ? " nl-refused" : ""}`} style={{ top: scene.line, ...(showValues ? { right: "auto", width: valuesFrom } : {}), fontSize: lineFont(text, showValues && text.length > 10 ? scene.font.line - 4 : scene.font.line, room) }}>{text}</p>
@@ -722,8 +723,8 @@ function TargetStage({
                 <PlayButton tone="blue" data-puzzle-label="" className="press nex-word" disabled={isLockedNow || (history.length === 0 && selectedId === null)} onClick={reset} style={{ ...place(scene.clear), fontSize: scene.font.word }}><span className="nex-face">Clear</span></PlayButton>
               </PlayActions>
             </div>
-            {won && clock && winner ? <ExactWin clock={clock} scene={scene} keys={winner.keys} values={startTiles} text={winner.text} /> : null}
-            {lost && clock ? <ExactLoss clock={clock} scene={scene} keys={nearest?.keys ?? []} /> : null}
+            {won && clock && winner ? <ExactWin scene={scene} keys={winner.keys} values={startTiles} text={winner.text} /> : null}
+            {lost && clock ? <ExactLoss near={closest !== null && Math.abs(closest - target) <= 2} scene={scene} keys={nearest?.keys ?? []} /> : null}
           </div>
         </div>
       </div>
@@ -969,11 +970,11 @@ function Route({ steps, target }: { steps: readonly TargetStep[]; target: number
 }
 
 /** exactParRev 2: a sum as plain lines, one step a line. */
-function StepList({ caption, steps }: { caption: string; steps: readonly TargetStep[] }) {
+function StepList({ caption, steps, highlight }: { highlight: number | null; caption: string; steps: readonly TargetStep[] }) {
   return (
     <div className="flex flex-col items-center gap-1">
       <p className="exact-rv-caption">{caption}</p>
-      {steps.length ? steps.map((step, i) => <p key={i} className="whitespace-nowrap text-lg font-bold tabular-nums">{formatStep(step)}</p>) : <p className="exact-rv-caption">No steps made</p>}
+      {steps.length ? steps.map((step, i) => <p key={i} className="font-bold tabular-nums" style={{ fontSize: formatStep(step).length > 14 ? 13 : 16, lineHeight: 1.35, color: step.result === highlight ? "var(--jz-gold)" : undefined }}>{formatStep(step)}</p>) : <p className="exact-rv-caption">No steps made</p>}
     </div>
   );
 }
@@ -1021,8 +1022,8 @@ function TargetReveal({
       </div>}
       {beside ? (
         <div className="grid w-full grid-cols-2 gap-2" data-exact-beside="">
-          <StepList caption="Your steps" steps={replay.steps} />
-          <StepList caption={`Fewest: ${way.length} ${way.length === 1 ? "step" : "steps"}`} steps={way} />
+          <StepList highlight={best} caption={`Your steps · ${madeSteps}`} steps={replay.steps} />
+          <StepList highlight={puzzle.target} caption={`Fewest: ${way.length} ${way.length === 1 ? "step" : "steps"}`} steps={way} />
         </div>
       ) : null}
       {canSwitch && !beside ? <RevealView value={showing} onChange={setSide} yoursLabel="Your route" /> : null}
@@ -1038,12 +1039,12 @@ function TargetReveal({
           <p className="exact-rv-empty">No steps made</p>
         )}
       </div>}
-      <RevealFacts facts={[
+      {!beside && <RevealFacts facts={[
         { label: "Your steps", value: madeSteps },
         // The Number redesign (exactParRev 1): the par the steps were measured against, in place of numbers used.
         par !== null ? { label: "Par", value: par, ...(hit && madeSteps <= par ? { tone: "good" as const } : {}) } : null,
         par === null && used !== null ? { label: "Numbers used", value: used, ...(used <= EXACT_ELEGANT_TILES ? { tone: "good" as const } : {}) } : null,
-      ]} />
+      ]} />}
     </div>
   );
 }
@@ -1080,7 +1081,7 @@ export const targetNumberPuzzle: PuzzleDefinition = {
     return replay.distance === 0;
   },
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: 3400, loss: 3500 }, Box: ExactBox, line: exactLine }),

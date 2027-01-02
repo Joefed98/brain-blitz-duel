@@ -211,7 +211,7 @@ export function RoomChallengeButton({
         )}
       </Button>
       {state.kind === "error" ? (
-        <p role="alert" className="text-center text-xs text-warn">
+        <p role="alert" className="text-center jz-text-caption text-warn">
           {state.message}
         </p>
       ) : null}

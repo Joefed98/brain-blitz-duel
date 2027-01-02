@@ -150,7 +150,7 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
     if (!win) {
       // The legs never drawn, flickering in broken light: on from the open end by the nearest town each time, then home.
       const on = span(ms, 700, 1_050) * (1 - span(ms, 2_100, 2_600));
-      const flicker = on * (f.p >= 1 ? 0 : 0.62 + 0.38 * Math.sign(Math.sin(ms / 61) + Math.sin(ms / 37)));
+      const flicker = on * (f.p >= 1 ? 0 : rest.length <= 1 ? 1 : 0.78 + 0.22 * Math.sin(ms / 120));
       const left = [...rest];
       const missing = [open];
       while (left.length) {
@@ -190,7 +190,7 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
     if (win) {
       const burst = Math.sin(Math.PI * span(ms, 1_450, 2_750));
       const home = town[0]!;
-      rays(ctx, home.x, home.y, 80 * k, "255 238 150", 0.85 * burst);
+      rays(ctx, home.x, home.y, (54 + 48 * burst) * k, "255 238 150", 0.85 * burst);
       star(ctx, home.x + 9 * k, home.y - 11 * k, 18 * k, burst);
     }
     m.order.forEach((i, at) => {
@@ -202,7 +202,7 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
     // The signs and badges stay readable over the dusk.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `800 ${12 * k}px ${mapFont()}`;
+    ctx.font = `800 ${Math.max(10, 12 * k)}px ${mapFont()}`;
     const spots = signSpots(loop, m.costs.length, k);
     m.costs.slice(0, spots.length).forEach((cost, i) => {
       const text = String(Math.round(cost));

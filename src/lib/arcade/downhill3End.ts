@@ -22,7 +22,7 @@ export const DOWNHILL3_FINISH_MS = { win: 3400, clock: 3000, penalty: 3200, slow
 export const MTN_STOP = { win: 1.5, loss: 2.2 } as const;
 /** Where he is `t` seconds after the end: hard on his edges, so the line stays in the picture under him. */
 export function mtnEndPlace(s0: number, x0: number, finishS: number, won: boolean, t: number): { s: number; x: number; v: number } {
-  const run = won ? MTN_STOP.win : MTN_STOP.loss, tau = 0.3, k = Math.exp(-Math.max(0, t) / tau);
+  const run = won ? MTN_STOP.win : MTN_STOP.loss, tau = won ? 0.25 : finishS - s0 < 12 ? 0.48 : 0.3, k = Math.exp(-Math.max(0, t) / tau);
   return { s: (won ? finishS : s0) + run * (1 - k), x: x0, v: (run / tau) * k };
 }
 

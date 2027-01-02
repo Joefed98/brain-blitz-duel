@@ -64,7 +64,7 @@ function SquadRoute() {
     passLevel: pass.state === "open" ? pass.view.level : null,
   };
   return (
-    <PhoneShell skin="profile" bare results slate>
+    <PhoneShell skin="profile" bare results>
       {isAccount && !identity.live && failed ? (
         <div className="sq-page">
           <CareerHead title="Squad" onBack={back} />

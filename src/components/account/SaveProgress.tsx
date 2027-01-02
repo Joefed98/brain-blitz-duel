@@ -90,10 +90,10 @@ export function SaveProgressPrompt() {
         <p className="jz-heading">{from === "rated" ? "Save your rating and stars?" : "Save your progress?"}</p>
         <p className="acct-lede">Keep your games, bests and stars on every phone.</p>
         <div className="acct-popup-row">
-          <Button variant="secondary" size={46} onClick={dismiss} data-save-progress-dismiss>
+          <Button variant="secondary" size={44} onClick={dismiss} data-save-progress-dismiss>
             Not now
           </Button>
-          <Button variant="gold" size={46} onClick={() => tap("email")} data-save-progress-tap>
+          <Button variant="gold" size={44} onClick={() => tap("email")} data-save-progress-tap>
             Save progress
           </Button>
         </div>
@@ -146,7 +146,7 @@ function SaveProgressSheet({
           <Button variant="gold" size={52} block onClick={() => tap("email")} data-save-progress-tap>
             <Icon name="send" size={20} /> Continue with email
           </Button>
-          <Button variant="quiet" size={48} block onClick={onDismiss} data-save-progress-dismiss>
+          <Button variant="quiet" size={52} block onClick={onDismiss} data-save-progress-dismiss>
             Not now
           </Button>
         </div>

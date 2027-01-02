@@ -582,7 +582,7 @@ function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) 
         ["Hurdles", `${f.cleared}/${puzzle.hurdles.length}`],
       ]
     : [
-        ["Distance", `${Math.floor(f.distanceMm / 1000)} m`],
+        ["Distance", `${Math.floor(f.distanceMm / 1000)}/${SPRINT_DISTANCE_MM / 1000} m`],
         agreed ? ["Hurdles", `${f.cleared}/${puzzle.hurdles.length}`] : ["In rhythm", `${Math.floor(f.rhythmMm / 1000)} m`],
         [slips === 1 ? "Stumble" : "Stumbles", String(slips)],
       ];

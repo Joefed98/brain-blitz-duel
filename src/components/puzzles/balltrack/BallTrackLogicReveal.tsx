@@ -50,7 +50,7 @@ export function BallTrackLogicReveal({ deal, answer, solution, agreed = false }:
     pills.push(`Par ${deal.par}`);
     if (replay.solvedAt === 0 && !agreed) pills.push("First Go");
   } else {
-    pills.push(`${replay.bestHome} of ${deal.colours.length} home`);
+    pills.push(`Best ${replay.bestHome}/${deal.colours.length} home`);
     pills.push(`Par ${deal.par}`);
     pills.push(replay.goes.length ? `${replay.goes.length} Go${replay.goes.length === 1 ? "" : "es"}` : "No Go");
   }
@@ -71,7 +71,7 @@ export function BallTrackLogicReveal({ deal, answer, solution, agreed = false }:
       {miss ? (
         <div className="flex flex-col items-center gap-2 pt-2" data-bt-miss={step ?? ""}>
           <p className="text-center text-sm text-foreground" aria-live="polite">
-            {step === null ? `Your last miss: marble ${miss.marble + 1} was the first to go wrong.` : miss.steps[step]}
+            {step === null ? `${solvedGo ? "Your solution" : solution ? "Solution" : "Last run"} shown · First miss on last failed run was marble ${miss.marble + 1}` : miss.steps[step]}
           </p>
           <div className="flex gap-2">
             {step === null ? (

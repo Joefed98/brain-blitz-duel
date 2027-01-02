@@ -430,7 +430,9 @@ export function drawHoverSkim(ctx: Ctx, s: HoverSkimState, size: FootSize): void
   const v = hoverSkimView({ width: size.width, height: H });
   const { W, k } = v;
   const end = endClock("hover", s.ended !== 0, FINISH_S);
-  const t = end?.t ?? 0;
+  const finishAge = end?.t ?? 0;
+  const lead = end?.won ? 0.14 : s.x / 256 >= 0.9 * s.course.len ? -0.2 : 0;
+  const t = finishAge > 0 && finishAge < FINISH_S ? finishAge + lead * Math.sin(Math.PI * finishAge / FINISH_S) : finishAge;
   remember(s);
   sidePanel(size, () => [["SPEED", `${s.hold > 0 ? 0 : Math.round((100 * s.vx) / s.base)}%`, "main"], ["CHAIN", s.tick - s.chainAt <= HK_CHAIN_TICKS ? s.chain : 0]]);
   // The camera: it gives a little as the momentum comes, and knocks with a skip or a crash.

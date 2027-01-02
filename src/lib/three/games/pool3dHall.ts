@@ -68,9 +68,9 @@ export function hallMats(cloth: CanvasTexture, bump: CanvasTexture, cushion: Can
   const burl = poolBurl();
   const map = burl ? tex(burl, owned, true) : null;
   return {
-    cloth: new MeshStandardMaterial({ map: cloth, bumpMap: bump, bumpScale: 0.35, roughness: 0.95 }),
+    cloth: new MeshStandardMaterial({ map: cloth, bumpMap: bump, bumpScale: 0.28, roughness: 0.97 }),
     cushion: new MeshStandardMaterial({ map: cushion, roughness: 0.95, color: 0x7c8f7c }),
-    rail: new MeshPhysicalMaterial({ map, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.1 }),
+    rail: new MeshPhysicalMaterial({ map, roughness: 0.39, clearcoat: 1, clearcoatRoughness: 0.16 }),
     frame: new MeshStandardMaterial({ map, roughness: 0.6, color: 0x5c4236 }),
   };
 }

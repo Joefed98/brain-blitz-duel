@@ -114,8 +114,8 @@ export function bluePick(X: BlueLayout, turn: number, heights: readonly number[]
 type CubeLook = "blue" | "picked" | "gold" | "amber";
 /** Top (light, dark) · the lit side (light, middle, dark) · the shaded side (dark, band, dark) · the bevel. */
 const CUBE: Record<CubeLook, { top: [string, string]; lit: [string, string, string]; shade: [string, string, string]; edge: string }> = {
-  blue: { top: ["#c4f5ff", "#4fcbf8"], lit: ["#93e9fb", "#47b6ee", "#1553a5"], shade: ["#1457a8", "#1a8ad6", "#0c2d6b"], edge: "#ffffff" }, // design-lint-ignore: game art (a glass-blue cube)
-  picked: { top: ["#ffee9e", "#ffc02a"], lit: ["#ffe596", "#fba92d", "#d8600d"], shade: ["#f08a0c", "#ff9d10", "#8c3602"], edge: "#fff3c4" }, // design-lint-ignore: game art (the picked column)
+  blue: { top: ["#d4faff", "#5ad2fa"], lit: ["#a1eeff", "#49b7ef", "#10498e"], shade: ["#1457a8", "#1a8ad6", "#0c2d6b"], edge: "#ffffff" }, // design-lint-ignore: game art (a glass-blue cube)
+  picked: { top: ["#fff2af", "#ffc02a"], lit: ["#ffe596", "#fba92d", "#d8600d"], shade: ["#f08a0c", "#ff9d10", "#8c3602"], edge: "#fff3c4" }, // design-lint-ignore: game art (the picked column)
   gold: { top: ["#fffbb0", "#ffdd58"], lit: ["#ffe866", "#efbb38", "#a26a18"], shade: ["#a9700f", "#e2a51d", "#694409"], edge: "#fffbd6" }, // design-lint-ignore: game art (the win's gold)
   amber: { top: ["#ffe3a6", "#ffb84a"], lit: ["#ffd48a", "#f0a040", "#b0641c"], shade: ["#b8701c", "#dc9030", "#7a430c"], edge: "#fff0cf" }, // design-lint-ignore: game art (a spare cube)
 };
@@ -158,7 +158,7 @@ export function paintBlueBuild(ctx: CanvasRenderingContext2D, X: BlueLayout, pic
     // The platform: its shadow, the wooden edge on a dark foot, the drafting-blue top, its grid and gold trim.
     ctx.save();
     ctx.shadowColor = "rgba(1, 6, 18, 0.75)";
-    ctx.shadowBlur = 16 * ratio;
+    ctx.shadowBlur = 12 * ratio;
     ctx.shadowOffsetY = (X.thick + 8) * ratio;
     path(ctx, corners);
     ctx.fillStyle = "#0a1f3a"; // design-lint-ignore: game art (under the platform)
@@ -258,7 +258,9 @@ export function paintBlueBuild(ctx: CanvasRenderingContext2D, X: BlueLayout, pic
     const front = foot[f]!, one = foot[(f + 1) % 4]!, two = foot[(f + 3) % 4]!, back = foot[(f + 2) % 4]!;
     const [left, right] = one[0] < two[0] ? [one, two] : [two, one];
     for (let z = 0; z < H; z++) {
-      const falling = pic.drop && pic.drop.c === c && z === H - 1 ? Math.pow(1 - pic.drop.k, 3) * 1.6 : 0;
+      const k = pic.drop && pic.drop.c === c && z === H - 1 ? pic.drop.k : 1;
+      // The last fraction of travel is a tiny rebound on the drafting table.
+      const falling = k < 0.74 ? (1 - k / 0.74) ** 2 * 1.6 : k < 1 ? Math.sin((k - 0.74) * Math.PI / 0.26) * Math.min(0.035, 1.5 / X.up) : 0;
       const look = CUBE[pic.gold ? "gold" : z >= H - spare ? "amber" : pic.picked === c ? "picked" : "blue"];
       const lo = -(z + falling) * X.up, hi = -(z + 1 + falling) * X.up + 0.6;
       const L0 = drop(left, lo), L1 = drop(left, hi), F0 = drop(front, lo), F1 = drop(front, hi), R0 = drop(right, lo), R1 = drop(right, hi), B1 = drop(back, hi);
@@ -415,7 +417,7 @@ function BluePanel({ X, i, view, deal, mine, cells, lamp, matched = false, out =
         </g>
       ) : null}
       {squares}
-      {missed ? <circle data-fx="" className="blue-miss" cx={missed[0]} cy={missed[1]} r={Math.min(ch * 1.3, Math.max(cw, ch)) * 0.95} fill="url(#blue-miss)" /> : null}
+      {missed ? <circle data-fx="" className="blue-miss" cx={missed[0]} cy={missed[1]} r={Math.min(ch * 1.3, Math.max(cw, ch)) * (missing.length === 1 ? 1.3 : 0.95)} fill="url(#blue-miss)" /> : null}
       <g data-fx="" className="blue-gold-cells">{golds}</g>
     </g>
   );
@@ -636,7 +638,7 @@ function BlueBeams({ X, clock, views, heights, turn, keep }: { X: BlueLayout; cl
           <g key={v} style={{ "--fx-at": `${80 + i * 220}ms` } as React.CSSProperties}>
             <g data-fx="" className={stays ? "blue-beam" : "blue-beam blue-beam--out"}>
               <path d={`M${lx - 4} ${ly}H${lx + 4}L${tx + wide} ${ty}H${tx - wide}Z`} fill="url(#blue-beam)" filter="url(#blue-soft)" />
-              <ellipse cx={tx} cy={ty} rx={wide} ry={wide * X.s} fill={win ? "#fffbe0" : color} opacity="0.55" filter="url(#blue-soft)" />
+              <ellipse cx={tx} cy={ty} rx={wide} ry={wide * X.s} fill={win ? "#fffbe0" : color} opacity={win ? 0.8 : 0.55} filter="url(#blue-soft)" />
             </g>
             <path data-fx="" className="blue-line" d={`M${blueCardX(X, i) + X.cardW / 2} ${X.cardY + X.cardH}L${tx} ${ty}`} stroke={color} strokeWidth="1.2" />
             <g data-fx="" className={stays ? "blue-flare" : "blue-flare blue-flare--out"}>

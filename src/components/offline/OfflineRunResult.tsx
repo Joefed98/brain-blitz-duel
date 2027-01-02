@@ -67,10 +67,10 @@ export function OfflineRunResult({
         </div>
       )}
       <div data-practice-reveal-actions className="flex w-full max-w-[320px] gap-2.5">
-        <Button variant="secondary" size={50} onClick={onBack} className="flex-1">
+        <Button variant="secondary" size={52} onClick={onBack} className="flex-1">
           Back
         </Button>
-        <Button variant="gold" size={50} onClick={onPlayAgain} className="flex-1">
+        <Button variant="gold" size={52} onClick={onPlayAgain} className="flex-1">
           Play again
         </Button>
       </div>

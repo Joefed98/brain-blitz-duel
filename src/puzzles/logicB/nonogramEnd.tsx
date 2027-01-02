@@ -89,7 +89,7 @@ export function mosaicFinish(board: () => MosaicEnd): FinishPainter {
   /** How far a tile stands up out of its bed, in tile sides: the middle a little prouder than the ends. */
   const height = (row: number, col: number, w: number) => {
     const middle = 1 - Math.abs((col - (w - 1) / 2) / Math.max(1, (w - 1) / 2));
-    return (row === 0 ? 0.03 : 0.085) + 0.022 * middle;
+    return (row === 0 ? 0.03 : 0.11) + 0.04 * middle;
   };
   const raised = (ctx: Ctx, b: MosaicEnd, x: number, y: number, c: number, row: number, col: number, glaze: Glaze, up: number, light: number) => {
     const lift = height(row, col, b.w) * c * up;
@@ -158,7 +158,8 @@ export function mosaicFinish(board: () => MosaicEnd): FinishPainter {
   const loss = (ctx: Ctx, f: FinishFrame, b: MosaicEnd) => {
     const c = f.board.w / b.w;
     const ms = f.p * NONOGRAM_FINISH_MS.loss;
-    const dusk = easeInOut(span(ms, 1_500, 2_700));
+    const almost = b.met.size === b.w + b.h - 2;
+    const dusk = easeInOut(span(ms, 1_500, 2_700)) * (almost ? 0.62 : 1);
     const up = easeOut(span(ms, 2_050, 3_050));
     const { x: X, y: Y } = f.board;
     ctx.fillStyle = `rgb(24 16 34 / ${0.17 * dusk})`; /* design-lint-ignore: game art */

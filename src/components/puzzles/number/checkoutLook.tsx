@@ -509,7 +509,9 @@ export function WinOverBoard({ darts, p, id }: { darts: readonly FinishDart[]; p
           const shine = d.last ? Math.min(1, t / 0.12) : 0;
           return (
             <g key={i}>
-              <LookDart x={d.x} y={d.y} id={id} finish />
+              <g transform={t < 0.09 ? `rotate(${Math.sin(t * 92) * 7 * (1 - t / 0.09)} ${d.x} ${d.y})` : undefined}>
+                <LookDart x={d.x} y={d.y} id={id} finish />
+              </g>
               {d.last || d.ring === 3 ? <circle cx={d.x} cy={d.y} r="22" fill={`url(#${id}-warm)`} opacity={0.6 * Math.min(1, t / 0.06)} /> : null}
               {shine > 0 ? <path d={`M${d.x - 4.6} ${d.y}L${d.x} ${d.y - 0.6}L${d.x + 4.6} ${d.y}L${d.x} ${d.y + 0.6}ZM${d.x} ${d.y - 5.4}L${d.x + 0.6} ${d.y}L${d.x} ${d.y + 5.4}L${d.x - 0.6} ${d.y}Z`} fill="#fffdf0" opacity={0.9 * shine * warm} /> : null}
             </g>
@@ -550,10 +552,10 @@ export function WinOverBoard({ darts, p, id }: { darts: readonly FinishDart[]; p
 }
 
 /** The losing finish: the lamps dip over the wood and two beams stay on the board. In screen pixels. */
-export function LampsDip({ width, height, top, cx, cy, r, p, glow }: { width: number; height: number; top: number; cx: number; cy: number; r: number; p: number; glow: readonly { x: number; y: number }[] }) {
+export function LampsDip({ near, width, height, top, cx, cy, r, p, glow }: { near: boolean; width: number; height: number; top: number; cx: number; cy: number; r: number; p: number; glow: readonly { x: number; y: number }[] }) {
   const id = `ld${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const dark = span(p, 0.04, 0.34);
-  const beam = span(p, 0.2, 0.45) * (1 - 0.55 * span(p, 0.7, 1));
+  const beam = span(p, 0.2, 0.45) * (1 - (near ? 0.2 : 0.55) * span(p, 0.7, 1));
   return (
     <svg className="nl-layer" style={{ zIndex: 3 }} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" data-checkout-finish="loss">
       <defs>

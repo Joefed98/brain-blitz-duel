@@ -763,6 +763,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
           <div hidden={hosted && shown !== "solution"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-push-solution="">
             <span className={`push-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
             {solutionBoard}
+            {hosted && !myCorrect ? <p className="push-reveal-note">Your crates on marks · {home}/{total}</p> : null}
             {route}
           </div>
           <div hidden={hosted && shown !== "yours"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-push-yours="">

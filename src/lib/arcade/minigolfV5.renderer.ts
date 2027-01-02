@@ -896,7 +896,7 @@ function drawFinish(ctx: CanvasRenderingContext2D, s: MinigolfState, nowMs: numb
       ctx.lineTo(cup.x + bx, cup.y + 150);
       ctx.fill();
     }
-    const r = 14 + 150 * (1 - Math.exp(-Math.max(0, end.t - 0.3) * 1.5));
+    const r = 14 + 170 * (1 - Math.exp(-Math.max(0, end.t - 0.3) * 1.7));
     const pool = ctx.createRadialGradient(cup.x, cup.y, 0, cup.x, cup.y, 130);
     pool.addColorStop(0, `rgba(246,190,84,${(0.4 * k).toFixed(3)})`);
     pool.addColorStop(1, "rgba(246,190,84,0)");
@@ -911,7 +911,8 @@ function drawFinish(ctx: CanvasRenderingContext2D, s: MinigolfState, nowMs: numb
       ctx.stroke();
     }
   } else {
-    const k = smooth((end.t - 0.3) / 1.2);
+    const oneShort = s.holed.filter((v) => v === 1).length === MINIGOLF_HOLES - 1;
+    const k = smooth((end.t - 0.3) / (oneShort ? 1.9 : 1.2));
     MG_PRESENT.dusk = Math.round(k * 12);
     paintDusk(ctx, cup, k, x0, y0, w, h);
   }

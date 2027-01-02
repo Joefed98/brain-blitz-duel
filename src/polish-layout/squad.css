@@ -45,25 +45,26 @@
 }
 .sq-name {
   color: var(--jz-text);
-  font-size: 30px;
+  font-size: var(--jz-size-display);
   font-stretch: var(--jz-width-title);
   font-weight: var(--jz-weight-black);
   line-height: 34px;
 }
 .sq-finish {
   color: var(--jz-text-2);
-  font-size: 16px;
+  font-size: var(--jz-size-label);
   font-weight: var(--jz-weight-medium);
-  line-height: 24px;
+  line-height: var(--jz-line-label);
 }
 .sq-page .sq-state {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: auto 0 16px;
-  font-size: 16px;
+  color: var(--jz-text); /* the stage is a dark picture in both themes: never the page's own ink */
+  font-size: var(--jz-size-body);
   font-weight: var(--jz-weight-bold);
-  line-height: 24px;
+  line-height: var(--jz-line-body);
 }
 /* Every picture is one size with its feet on one line, so stepping through the squad never shifts him. */
 .sq-figure {
@@ -219,9 +220,9 @@
 .sq-tile-name {
   display: block;
   width: 100%;
-  font-size: 14px;
+  font-size: var(--jz-size-label);
   font-weight: var(--jz-weight-bold);
-  line-height: 22px;
+  line-height: var(--jz-line-label);
   text-align: center;
 }
 .sq-tile-mark {
@@ -240,8 +241,8 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 15px;
-  line-height: 22px;
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
 }
 .sq-earn > .jz-progress {
   margin-top: 8px;
@@ -254,8 +255,8 @@
 .sq-page .sq-note {
   margin: 12px 0;
   color: var(--jz-text-2);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
 }
 .sq-foot {
   position: sticky;
@@ -269,9 +270,9 @@
   padding-top: 0;
 }
 .sq-page :is(.sq-on, .sq-message) {
-  font-size: 16px;
+  font-size: var(--jz-size-body);
   font-weight: var(--jz-weight-bold);
-  line-height: 52px;
+  line-height: var(--jz-line-body);
   text-align: center;
 }
 .sq-page .sq-message {

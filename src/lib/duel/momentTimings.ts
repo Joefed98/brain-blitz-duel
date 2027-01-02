@@ -89,7 +89,58 @@ const PACE_TOKEN = "pace:1";
 // Arrival is separate from reading. A new casual room reserves the handoff and
 // board layout on the shared clock. Never extend one phone's timer locally.
 const ARRIVAL_TOKEN = "arrival:1";
+// pace:2 builds on pace:1. The last receipt fixes the start for everyone.
+// Without a receipt (including offline phones) everyone already knows the
+// same upper bound. The arrival:1 schedule remains intact on older deals.
+export const PAGE_WAIT_MS = 2_000;
+export type ReadingPhase = "reveal" | "standings";
+const READING = "pace:2";
+const RECEIPT = "read:";
+export function stampReadingRoom(selected: unknown, form: "room" | "again"): string[] {
+  const picks = Array.isArray(selected)
+    ? selected.filter((v) => typeof v === "string" && v !== READING && !v.startsWith(RECEIPT))
+    : [];
+  return stampNewRoom([...picks, READING], form);
+}
+
+export function readingRoom(room: Pick<DuelRow, "selected_categories">): boolean {
+  return pacedRoom(room) && (room.selected_categories as unknown[]).includes(READING);
+}
+
+export function readingState(room: Timed, phase: ReadingPhase) {
+  const prefix = RECEIPT + room.current_round + ":" + phase + ":";
+  const receipt = (room.selected_categories as string[]).find((s) => typeof s === "string" && s.startsWith(prefix));
+  const [mask, delay] = receipt?.slice(prefix.length).split(":").map(Number) ?? [];
+  return {
+    prefix,
+    mask: mask ?? 0,
+    delay: delay !== undefined && Number.isInteger(delay) && delay >= 0 && delay <= PAGE_WAIT_MS ? delay : null,
+  };
+}
+
+function readingWait(room: Timed, phase: ReadingPhase) {
+  return readingState(room, phase).delay ?? PAGE_WAIT_MS;
+}
+
+/** One transient receipt token for the current screen only. Time comes
+ * from the server. Seats, never identifiers, come from the active roster. */
+export function withPageReceipt(
+  room: Timed, phase: ReadingPhase, slot: number, seats: number[], elapsed: number,
+): string[] | null {
+  if (!readingRoom(room) || elapsed >= PAGE_WAIT_MS || !seats.includes(slot)) return null;
+  const receipt = readingState(room, phase);
+  const bit = 1 << (slot - 1);
+  if (receipt.delay !== null || (receipt.mask & bit)) return null;
+  const mask = receipt.mask | bit;
+  const all = seats.every((s) => mask & (1 << (s - 1)));
+  // Leave a short delivery window, included in (never added to) the cap.
+  const delay = all ? Math.min(PAGE_WAIT_MS, Math.max(0, elapsed + 200)) : -1;
+  const rest = (room.selected_categories as string[]).filter((s) => !s.startsWith(RECEIPT));
+  return [...rest, receipt.prefix + mask + ":" + delay];
+}
+
 export function answerArrivalMs(room: Timed): number {
+  if (readingRoom(room)) return readingWait(room, "reveal");
   return pacedRoom(room) && (room.selected_categories as unknown[]).includes(ARRIVAL_TOKEN) ? 2_600 : 0;
 }
 
@@ -149,7 +200,7 @@ export function paceShiftMs(room: Timed, phase: string | null | undefined, puzzl
   if (!pacedRoom(room)) return 0;
   if (phase === "reveal") return settleMs(room, puzzle) + answerArrivalMs(room) + answerRevealMs(room, puzzle) - roomRevealMs(puzzle);
   if (phase === "result") return room.current_round >= total(room) ? 0 : PACE_ROUND_MS - NEXT_ROUND_AUTO_MS;
-  if (phase === "standings") return PACE_OVERALL_MS - STANDINGS_MS + intervalMs(room);
+  if (phase === "standings") return PACE_OVERALL_MS - STANDINGS_MS + (readingRoom(room) ? readingWait(room, "standings") : 0) + intervalMs(room);
   return 0;
 }
 

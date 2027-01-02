@@ -667,7 +667,7 @@ function trafficRow(b: Brush, p: Plan, r: number, lane: CrossLane, rel: number, 
   each(lane, rel, 60, (x) => {
     const tail = lane.dir > 0 ? x : x + w;
     exhaust(c, tail + lane.dir * 2, y, -lane.dir, 52 + flicker, p.ship * 0.23, true);
-    halo(c, lane.dir > 0 ? x + w : x, y, 20, "#FF3C96", 0.75);
+    halo(c, lane.dir > 0 ? x + w : x, y, 23, "#FF3C96", 0.68);
     sprite(b, `rocket-${ink}-${cols}-${rows}`, cols, rows, x + w / 2, y, (k) => rocket(k, cols, rows, ink), lane.dir > 0);
   });
   const post = Math.round((y - 8) / g) * g;
@@ -850,11 +850,11 @@ function finishFigures(v: Scene, e: SignedEnd): void {
     // At the bay just filled, the size of play (30 Dec 2026; it glided to the middle of a cleared scene and grew).
     if (v.cargo >= 0 && t < 620) parcel(b, v.cargo, v.x + (bayX(v.cargo) + BAY_W / 2 - v.x) * from(t, 0, 520), v.y + (p.row[13]! - v.y) * ease(from(t, 0, 560)));
     const flash = Math.sin(Math.PI * from(t, 420, 1500));
-    halo(b.c, v.x, v.y, 92, "#38F0C8", 0.7 * flash);
+    halo(b.c, v.x, v.y, 82, "#38F0C8", 0.82 * flash);
     halo(b.c, v.x, v.y, 60, "#2C9CFF", 0.5 * from(t, 600, 1500));
     // Two hops on the pad.
     const hops = from(t, 700, 1900);
-    astronaut(b, v.x, v.y - (hops < 1 ? 10 * Math.abs(Math.sin(hops * 2 * Math.PI)) : 0), p.short);
+    astronaut(b, v.x, v.y - (hops < 1 ? (hops < 0.5 ? 16 : 7) * Math.abs(Math.sin(hops * 2 * Math.PI)) : 0), p.short);
     return;
   }
   if (e.cause === "clock") {
@@ -892,7 +892,7 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
       c.fill();
     }
     // The bay itself burns white in its middle, and its beam has a bright core.
-    halo(c, x, p.bays + p.bayH / 2, 40, light, 0.95 * k);
+    halo(c, x, p.bays + p.bayH / 2, 34, light, 0.99 * k);
     halo(c, x, y0 + 6, 26, ink, 0.8 * k);
     c.globalAlpha = 0.5;
     c.fillStyle = ink;
@@ -970,10 +970,11 @@ function trafficNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   const blow = from(t, 100, 900);
   const fade = 1 - from(t, 1150, 1800);
   if (blow > 0) {
-    halo(c, x, y, 150 * ease(blow), "#FF48D0", fade);
-    halo(c, x, y, 84 * ease(blow), "#FFD8F4", 0.8 * fade);
+    const front = ease(blow);
+    halo(c, x, y, 144 * front, "#FF48D0", fade);
+    halo(c, x, y, 73 * front, "#FFE1F6", 0.93 * fade);
     c.globalAlpha = fade;
-    const reach = 128 * ease(blow);
+    const reach = 128 * front;
     if (typeof c.createRadialGradient === "function") {
       const g = c.createRadialGradient(x, y, 0, x, y, reach + 1);
       g.addColorStop(0, "rgba(255,240,255,0.95)");
@@ -983,7 +984,7 @@ function trafficNeon(c: Ctx, v: Scene, e: SignedEnd): void {
     } else c.fillStyle = "rgba(255,140,235,0.4)";
     for (let i = 0; i < 38; i++) {
       const a = (i / 38) * TAU + 0.05;
-      const len = reach * (0.45 + ((i * 41) % 11) * 0.055);
+      const len = reach * (0.36 + ((i * 41) % 11) * 0.064);
       c.beginPath();
       c.moveTo(x, y);
       c.lineTo(x + Math.cos(a - 0.035) * len, y + Math.sin(a - 0.035) * len);
@@ -1023,7 +1024,7 @@ function clockNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   // Gates of light shut across every row of ships, top to bottom.
   const top = p.deckTop[1] + p.deck;
   for (let i = 0; i < 4; i++) {
-    const g = from(t, 620 + i * 190, 1700 + i * 230);
+    const g = from(t, 620 + i * 190, (s.crossings === CROSS_CARGO_JOURNEYS - 1 ? 2060 : 1700) + i * 230);
     if (g <= 0) continue;
     const y = top + p.belt * i;
     const run = (W / 2) * (g * g * (3 - 2 * g));

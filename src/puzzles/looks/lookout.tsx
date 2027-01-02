@@ -303,7 +303,7 @@ export function LookoutLook(p: LookoutLookProps) {
                           const e = ends(b % size < a % size || (a % size === b % size && b < a) ? [...path].reverse() : path, size, k);
                           const len = Math.hypot(e.x2 - e.x1, e.y2 - e.y1);
                           const flat = Math.floor(a / size) === Math.floor(b / size);
-                          return <span key={i} className="lk-dusk" data-left={flat && Math.min(a, b) % size === 0 ? "" : undefined} data-right={flat && Math.max(a, b) % size === size - 1 ? "" : undefined} style={{ left: `${(e.x1 / size) * 100}%`, top: `${(e.y1 / (rows * k)) * 100}%`, ["--len" as string]: len + 1, rotate: `${Math.atan2(e.y2 - e.y1, e.x2 - e.x1)}rad` }} />;
+                          return <span key={i} className="lk-dusk" data-last={p.missed?.length === 1 ? "" : undefined} data-left={flat && Math.min(a, b) % size === 0 ? "" : undefined} data-right={flat && Math.max(a, b) % size === size - 1 ? "" : undefined} style={{ left: `${(e.x1 / size) * 100}%`, top: `${(e.y1 / (rows * k)) * 100}%`, ["--len" as string]: len + 1, rotate: `${Math.atan2(e.y2 - e.y1, e.x2 - e.x1)}rad` }} />;
                         })
                       : null}
                     <Sky fin={fin} at={flare} />
@@ -320,7 +320,7 @@ export function LookoutLook(p: LookoutLookProps) {
                         })}
                         {p.found.map((path, i) => {
                           const e = ends(path, size, k);
-                          return <line key={i} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} pathLength={1} style={{ ["--i" as string]: i }} />;
+                          return <line key={i} data-final={i === p.found.length - 1 ? "" : undefined} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} pathLength={1} style={{ ["--i" as string]: i }} />;
                         })}
                       </svg>
                     ) : null}

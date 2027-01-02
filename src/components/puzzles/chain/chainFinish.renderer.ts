@@ -147,7 +147,7 @@ export function drawChainWin(c: Ctx, s: ChainFinishScene, p: number) {
     const from = s.places[last]!, node = s.nodes[last]!;
     c.save();
     c.globalAlpha = 1 - 0.14 * lit;
-    charm(c, node, from.x + (ring.cx - from.x) * grow, from.y + (ring.cy - 3 - from.y) * grow, size + (ring.gem - size) * grow, s.tilts[last]! * (1 - grow));
+    charm(c, node, from.x + (ring.cx - from.x) * grow, from.y + (ring.cy - 3 - from.y) * grow, size + (ring.gem - size) * grow + ring.gem * 0.08 * Math.sin(Math.PI * chainRamp(p, 0.68, 0.84)), s.tilts[last]! * (1 - grow));
     c.restore();
   }
   if (lit > 0) {
@@ -174,7 +174,7 @@ export function drawChainWin(c: Ctx, s: ChainFinishScene, p: number) {
 }
 
 export function drawChainLoss(c: Ctx, s: ChainFinishScene, p: number) {
-  const { w, h, size, head } = s, dim = chainRamp(p, 0, 0.16), on = chainRamp(p, 0.12, 0.34) * (1 - 0.5 * chainRamp(p, 0.62, 0.86));
+  const { w, h, size, head } = s, dim = chainRamp(p, 0, 0.16) * (s.made >= 0.9 ? 0.62 : 1), on = chainRamp(p, 0.12, 0.34) * (1 - 0.5 * chainRamp(p, 0.62, 0.86));
   const shade = c.createLinearGradient(0, head, 0, h);
   shade.addColorStop(0, `rgba(1, 4, 12, ${0.26 * dim})`);
   shade.addColorStop(1, `rgba(1, 4, 12, ${0.52 * dim})`);

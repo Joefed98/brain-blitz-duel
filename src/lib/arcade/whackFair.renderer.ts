@@ -304,6 +304,11 @@ function drawSweep(ctx: CanvasRenderingContext2D, state: WhackState, w: number, 
 
 /** The hats a hit knocks off, the light it leaves in the burrow and the ring round it. */
 const HIT_TICKS = 18;
+// Fixed directions for the six flecks. Only the radius and fall vary during the hit.
+const FLECKS = Array.from({ length: 6 }, (_, n) => {
+  const angle = (n / 6) * Math.PI * 2 + 0.3;
+  return { x: Math.cos(angle), y: Math.sin(angle) };
+});
 
 /** Bonk on the fairground lawn, filling the canvas. */
 export function drawBonkFair(ctx: CanvasRenderingContext2D, state: WhackState, size: CanvasSize): void {
@@ -349,21 +354,21 @@ export function drawBonkFair(ctx: CanvasRenderingContext2D, state: WhackState, s
       burrowGlow(ctx, at.x, at.y, s, 0.55 * (1 - p), 0.5 * (1 - p), "255,214,110");
       burrowRing(ctx, at.x, at.y, s, calm ? 1 : 0.8 + 0.42 * easeOut(p), 1 - p);
       if (!calm) {
-        if (age < 6) figure(ctx, at.x, at.y, s, "bare", 1 - (age / 6) * 0.9);
+        if (age < 6) figure(ctx, at.x, at.y, s, "bare", 1 - easeOut(age / 6) * 0.9);
         // The hat leaves the head and tumbles.
         ctx.save();
         ctx.globalAlpha = 1 - p ** 3;
         const side = (hole[i] ?? 0) % 2 ? 1 : -1;
-        ctx.translate(at.x + side * 22 * p * s, at.y - (71 + 30 * easeOut(p) - 34 * p * p) * s);
-        ctx.rotate(side * 0.9 * p);
+        ctx.translate(at.x + side * 22 * p * s, at.y - (71 + 70 * p - 74 * p * p) * s);
+        ctx.rotate(side * 0.9 * easeOut(p));
         ctx.scale(s, s);
         ctx.translate(0, 71);
         drawHat(ctx, k === WHACK_RED ? "red" : "gold");
         ctx.restore();
         ctx.fillStyle = `rgba(255,236,176,${1 - p})`;
-        for (let n = 0; n < 6; n++) {
-          const a = (n / 6) * Math.PI * 2 + 0.3;
-          sparkle(ctx, at.x + Math.cos(a) * s * (36 + 44 * p), at.y - 34 * s + Math.sin(a) * s * (28 + 34 * p), 9 * s * (1 - p));
+        const burst = easeOut(p);
+        for (const { x, y } of FLECKS) {
+          sparkle(ctx, at.x + x * s * (36 + 44 * burst), at.y + (-34 + y * (28 + 34 * burst) + 18 * p * p) * s, 9 * s * (1 - p));
         }
       }
     } else if (st === WHACK_STATUS_WRONG) {
@@ -489,7 +494,7 @@ function drawWin(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w:
   // The hats lift off the last gophers and hang turning in the light.
   rings.forEach(({ at, hat, up }, i) => {
     if (up) figure(ctx, at.x, at.y, s, "bare", 1 - easeInOut(span(p, 0.03, 0.2)));
-    const drift = HAT_DRIFT[i]!, turn = HAT_TURNS[i]! * (at.x > w / 2 + 4 ? -1 : 1), hop = Math.sin(Math.PI * lift) * 26 * (1 - span(p, 0.3, 0.5));
+    const drift = HAT_DRIFT[i]!, turn = HAT_TURNS[i]! * (at.x > w / 2 + 4 ? -1 : 1), hop = Math.sin(Math.PI * lift) * (i === 0 ? 41 : 26) * (1 - span(p, 0.3, 0.5));
     ctx.save();
     ctx.globalAlpha = up ? 1 : span(p, 0.02, 0.14);
     ctx.translate(at.x + drift[0] * lift * s, at.y - (71 + hop - drift[1] * lift) * s);
@@ -504,7 +509,7 @@ function drawWin(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w:
 function drawLoss(ctx: CanvasRenderingContext2D, state: WhackState, p: number, w: number, h: number, layout: FairLayout): void {
   const { s, holes } = layout, cast = fairFinishCast(state, false);
   const mid = holes[cast.middle]!;
-  const dusk = easeInOut(span(p, 0.02, 0.5)), warm = easeOut(span(p, 0.22, 0.6)), late = easeInOut(span(p, 0.7, 1));
+  const dusk = easeInOut(span(p, 0.02, 0.5)) * (cast.hats.length === 1 && !cast.hogs.length ? 0.66 : 1), warm = easeOut(span(p, 0.22, 0.6)), late = easeInOut(span(p, 0.7, 1));
   // The dusk closes in.
   ctx.fillStyle = `rgba(16,24,26,${0.46 * dusk})`;
   ctx.fillRect(0, 0, w, h);

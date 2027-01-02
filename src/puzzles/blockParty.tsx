@@ -210,13 +210,13 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleR
   const seconds = myCorrect && typeof myMsRemaining === "number" ? Math.max(0, Math.floor(myMsRemaining / 1000)) : null;
   const items: Array<HudPillItem | null> = [
     { id: "pieces", label: "Pieces placed", value: `${facts.placements.length}/${pieces}`, tone: facts.placements.length === pieces ? "good" : undefined },
-    marks.wrong.length ? { id: "wrong", label: "Off the solution", value: `${marks.wrong.length}`, tone: "warn" } : null,
-    !myCorrect ? { id: "gaps", label: "Squares empty", value: `${Math.max(0, geo.free - facts.covered)}` } : null,
+    marks.wrong.length ? { id: "wrong", label: "Placed differently", value: `${marks.wrong.length}`, tone: "warn" } : null,
+    !myCorrect ? { id: "gaps", label: "Gaps", value: `${Math.max(0, geo.free - facts.covered)}` } : null,
     facts.clashDrops !== null ? { id: "clashes", label: facts.clashDrops === 1 ? "Clash" : "Clashes", value: `${facts.clashDrops}`, tone: facts.clashDrops > 0 ? "warn" : "good" } : null,
     facts.clashDrops !== null ? null : facts.illegalDrops !== null
       ? { id: "illegal", label: facts.illegalDrops === 1 ? "Illegal drop" : "Illegal drops", value: `${facts.illegalDrops}`, tone: facts.illegalDrops > 0 ? "warn" : "good" }
       : facts.rightFirstTime !== null
-        ? { id: "first", label: "Right first time", value: `${facts.rightFirstTime}/${pieces}` }
+        ? { id: "first", label: "First try", value: `${facts.rightFirstTime}/${pieces}` }
         : null,
     seconds !== null ? { id: "time", label: "Time left", value: `${seconds} s` } : null,
   ];

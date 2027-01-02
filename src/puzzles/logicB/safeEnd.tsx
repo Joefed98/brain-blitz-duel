@@ -234,7 +234,8 @@ export function safeFinish(safe: () => SafeEnd | null): FinishPainter {
     ctx.translate(f.board.x, f.board.y);
     ctx.scale(k, k);
     if (!win) {
-      const dim = easeInOut(span(ms, 1_500, 2_700));
+      const almost = s.loose.filter(Boolean).length === 1;
+      const dim = easeInOut(span(ms, 1_500, 2_700)) * (almost ? 0.62 : 1);
       ctx.save();
       ctx.translate(0, s.top);
       const n = s.dials.length;
@@ -293,7 +294,8 @@ export function safeFinish(safe: () => SafeEnd | null): FinishPainter {
     if (swing > 0) {
       paintGold(ctx, w, h, ms);
       const doorW = w - 14;
-      const share = 1 - swing * (1 - 58 / doorW);
+      const recoil = Math.sin(Math.PI * span(ms, 2_690, 3_000));
+      const share = 1 - swing * (1 - 58 / doorW) + 0.035 * recoil;
       ctx.save();
       ctx.translate(6, 0);
       ctx.scale(share, 1);

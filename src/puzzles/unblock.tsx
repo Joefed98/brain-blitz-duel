@@ -280,7 +280,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   useEffect(() => {
     setStep(0);
     if (!visible || reduced || solution.length === 0) return;
-    const gap = Math.max(220, Math.round(3000 / solution.length));
+    const gap = Math.max(90, Math.round(3000 / solution.length));
     let played = 0;
     let id: ReturnType<typeof setInterval> | null = null;
     const wait = setTimeout(() => {
@@ -382,7 +382,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
               </p>
             ) : puzzle.gates && !myCorrect ? (
               <p className="unblock-reveal-note">
-                {homeCount} of {puzzle.gates.length} glowing cars at their gates
+                Cars at gates · {homeCount}/{puzzle.gates.length}
               </p>
             ) : null}
           </div>

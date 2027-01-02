@@ -101,6 +101,8 @@ class Painter implements LookPainter<HeaveBoardProps> {
     this.w = w;
     this.h = h;
     ({ room: this.room, cw: this.cw, ch: this.ch, ox: this.ox, oy: this.oy } = heaveLayout(this.props, w, h));
+    // A pending finish can pick out the very same crates, without measuring the canvas again.
+    this.canvas.dataset["crateGrid"] = [this.props.cols, this.ox, this.oy, this.cw, this.ch].join(",");
     for (const c of [this.canvas, this.still]) {
       c.width = w;
       c.height = h;
@@ -229,7 +231,9 @@ class Painter implements LookPainter<HeaveBoardProps> {
   }
   private offset(key: number | "worker", cell: number, now: number): [number, number] {
     const [x, y] = this.at(cell), s = this.slides.get(key), left = s ? 1 - easeOut((now - s.at) / SLIDE_MS) : 0;
-    return [x + (s?.dx ?? 0) * left * this.cw, y + (s?.dy ?? 0) * left * this.ch];
+    // The crate beds onto its runners as it stops. The worker stays on the walking path.
+    const settle = key === "worker" ? 0 : 4 * left * (1 - left);
+    return [x + (s?.dx ?? 0) * left * this.cw, y + (s?.dy ?? 0) * left * this.ch + settle];
   }
   /** Where a walking worker is and which way it faces, or null when it isn't on a tapped walk. */
   private walking(now: number): { x: number; y: number; dir: string } | null {
@@ -263,7 +267,7 @@ class Painter implements LookPainter<HeaveBoardProps> {
     if (win !== null) return this.paintWin(ctx, win, now);
     const { crates, targets, gates, stuck, held, missed } = props, m = Math.min(cw, ch);
     const empty = targets.filter((cell) => !crates.includes(cell));
-    const dim = loss === null ? 0 : easeInOut(between(loss, 0, 620));
+    const dim = loss === null ? 0 : easeInOut(between(loss, 0, empty.length === 1 ? 1280 : 620));
     if (dim > 0) this.dusk(ctx, dim);
     for (const g of gates) this.shutter(ctx, g, now, 0);
     crates.forEach((cell, i) => {
@@ -411,7 +415,7 @@ class Painter implements LookPainter<HeaveBoardProps> {
     }
     if (!crates.includes(this.props.pusher)) this.worker(ctx, now);
     for (const o of hops) {
-      const [x, y] = this.at(o.cell), tilt = (o.k % 2 ? 1 : -1) * 0.13 * o.lift * (o.k % 3 ? 1 : 0.5), rise = o.lift * m * 0.62;
+      const [x, y] = this.at(o.cell), tilt = (o.k % 2 ? 1 : -1) * 0.13 * o.lift * (o.k % 3 ? 1 : 0.5), rise = o.lift * m * (o.k === hops.length - 1 ? 0.8 : 0.62);
       if (o.p > 0 && o.p < 1) {
         // The light under it, a cage of gold between the crate and its lock.
         ctx.save();

@@ -67,7 +67,7 @@ function CrossingSummary({ puzzle, myAnswer }: RunSummaryProps) {
           {words.left}
         </span>
         <span data-run-stat="hearts" className="text-sm font-bold" style={{ color: "var(--jz-gold-ink)" }}>
-          {words.right}
+          Wave {sum.state.wv} · {words.right}
         </span>
       </div>
       <div ref={box} className="w-full overflow-hidden rounded-xl">

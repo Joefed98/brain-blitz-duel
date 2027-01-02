@@ -43,7 +43,7 @@ export function FloodWin({ w, h, heart }: { w: number; h: number; heart: [number
         </defs>
         <g clipPath={`url(#${uid}c)`}>
           {Array.from({ length: 5 }, (_, i) => (
-            <ellipse key={i} className="fld-ring la-fin" cx={heart[0]} cy={heart[1]} rx={43 * (i + 1)} ry={29.7 * (i + 1)} style={fin("fld-ring", 250 + i * 150, 2_100)} />
+            <ellipse key={i} className="fld-ring la-fin" cx={heart[0]} cy={heart[1]} rx={43 * (i + 1)} ry={29.7 * (i + 1)} style={fin("fld-ring", 220 + i * 120 + i * i * 18, 2_100)} />
           ))}
           <g className="fld-pools la-fin" style={fin("la-in", 1_200, 700)}>
             <ellipse cx={w * 0.902} cy={305 * (h / 678)} rx={28.5} ry={11.5 * Math.max(0.6, s)} />
@@ -84,7 +84,7 @@ export function FloodLoss({ w, h, cols, grid, held }: { w: number; h: number; co
           const late = 120 + ((x + y) / (w + h)) * 500;
           return (
             <g key={c}>
-              <circle className="fld-halo la-fin" cx={x} cy={y} r={r * 4} style={{ ...fin("fld-flash", late + 500, 1_900, "linear"), opacity: 0 }} />
+              <circle className="fld-halo la-fin" cx={x} cy={y} r={r * (dry.length === 1 ? 6 : 4)} style={{ ...fin("fld-flash", late + 500, dry.length === 1 ? 2_400 : 1_900, "linear"), opacity: 0 }} />
               <g className="fld-bead la-fin" style={fin("fld-bead", late, 360)}>
                 <circle cx={x + 0.3} cy={y + 1.1} r={r * 1.52} className="fld-bead-seat" />
                 <circle cx={x} cy={y} r={r * 1.46} fill={paintOf(p.colour).mid} />

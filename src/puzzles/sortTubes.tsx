@@ -1,7 +1,8 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { roomFor } from "@/lib/duel/longRound";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
@@ -462,7 +463,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       </div>
       <RevealFacts
         items={[
-          { label: pourLimit !== null ? `Pours used of ${pourLimit}` : "Pours", value: mine.moves, tone: mine.solved && par && mine.moves <= par ? "gold" : undefined },
+          { label: "Pours used", value: pourLimit !== null ? `${mine.moves}/${pourLimit}` : mine.moves, tone: mine.solved && par && mine.moves <= par ? "gold" : undefined },
           par > 0 && { label: "Par", value: par },
           { label: `Sorted of ${tubesColourCount(puzzle.tubes)}`, value: mine.sorted, tone: mine.solved ? "good" : undefined },
         ]}
@@ -488,7 +489,7 @@ export const sortTubesPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your flasks",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({

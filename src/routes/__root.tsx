@@ -8,7 +8,8 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
-  HeadContent,
+  Asset,
+  useTags,
   Scripts,
 } from "@tanstack/react-router";
 import { installGameLookSource } from "@/lib/identity/gameLooks";
@@ -108,8 +109,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // activates the full sheet in its original position, preserving the route styles' precedence.
       ...(import.meta.env.PROD
         ? [
-            { rel: "preload", as: "style", href: appCss },
-            { rel: "stylesheet", href: appCss, media: "print, (scripting: none)", id: "app-styles" },
+            { rel: "preload", as: "style", href: appCss, fetchPriority: "low" as const },
+            { rel: "stylesheet", href: appCss, fetchPriority: "low" as const, media: "print, (scripting: none)", id: "app-styles" },
           ]
         : [{ rel: "stylesheet", href: appCss }]),
       // The page skin's self-hosted fonts (polish-layout/theme.css), fetched with the stylesheet.
@@ -117,6 +118,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "preload",
         href,
         as: "font",
+        fetchPriority: "low" as const,
         type: "font/woff2",
         crossOrigin: "anonymous" as const,
       })),
@@ -146,11 +148,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 /** One { __html } object for the appearance boot script (CLAUDE.md working rule 6). */
 const APPEARANCE_BOOT_HTML = { __html: APPEARANCE_BOOT };
 
+// Keep the router's tags, nonce and hydration markers. Give preload hints
+// lower priority so the dial can arrive without competing with every route chunk.
+function OpeningHead() {
+  const tags = useTags();
+  const nonce = useRouter().options.ssr?.nonce;
+  const hints = [];
+  const head = [];
+  for (const tag of tags) {
+    const key = JSON.stringify(tag);
+    if (tag.tag === "link" && tag.attrs?.["rel"] === "modulepreload") {
+      hints.push(<Asset key={key} {...tag} {...(nonce ? { nonce } : {})} attrs={{ ...tag.attrs, fetchPriority: "low" }} />);
+    } else head.push(<Asset key={key} {...tag} {...(nonce ? { nonce } : {})} />);
+  }
+  return <>{head}{hints}</>;
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <HeadContent />
+        <OpeningHead />
         {/* Before the first paint: which late Play tab cards to reserve (lib/playCards.ts). */}
         <script dangerouslySetInnerHTML={{ __html: PLAY_CARDS_BOOT }} />
         {/* Before the first paint: the offline banner and Practice's install card (lib/offline/online.ts). */}

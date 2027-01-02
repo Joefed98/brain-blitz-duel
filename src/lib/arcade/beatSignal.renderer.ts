@@ -402,17 +402,19 @@ function strikeBurst(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: L
   const y = cam.hit;
   c.save();
   c.globalCompositeOperation = "lighter";
+  const travel = k * (2 - k);
   c.globalAlpha = 1 - k;
-  halo(c, x, y, w * 0.72, ink.face, 0.9);
-  halo(c, x, y, w * 0.42, "#FFFFFF", 1);
+  halo(c, x, y, w * (0.58 + travel * 0.22), ink.face, 0.93);
+  halo(c, x, y, w * (0.39 - k * 0.19), "#FFFFFF", 1);
   c.fillStyle = inkAt("#FFFFFF", 0.7);
   c.fillRect(x - w * 0.36, y - g, w * 0.72, g * 2);
+  const tip = inkMix(ink.face, "#FFFFFF", 0.69 - 0.33 * k);
   for (let i = 0; i < 7; i++) {
     const a = Math.PI + ((i + 0.5) / 7) * Math.PI;
-    const long = w * (i === 3 ? 0.72 : 0.34 + 0.12 * (i % 2)) * (0.6 + 0.6 * k);
+    const long = w * (i === 3 ? 0.72 : 0.34 + 0.12 * (i % 2)) * (0.49 + 0.71 * travel);
     const ax = Math.cos(a + Math.PI / 2) * g * 1.4;
     const ay = Math.sin(a + Math.PI / 2) * g * 1.4;
-    fillShape(c, [[x + ax, y + ay], [x + Math.cos(a) * long, y + Math.sin(a) * long], [x - ax, y - ay]], inkMix(ink.face, "#FFFFFF", 0.6));
+    fillShape(c, [[x + ax, y + ay], [x + Math.cos(a) * long, y + Math.sin(a) * long], [x - ax, y - ay]], tip);
   }
   c.restore();
 }
@@ -596,7 +598,7 @@ function winGlow(c: Ctx, cam: SignalCam, lanes: number, ms: number, still: boole
   // Each lane's light climbs in a cone, and goes as the lanes settle.
   if (settle < 1)
     for (let lane = 0; lane < lanes; lane++) {
-      const tip = hit * (1 - Math.max(0, Math.min(1, (ms - 260 - lane * 190) / 1500)));
+      const tip = hit * (1 - Math.max(0, Math.min(1, (ms - 260 - lane * 160) / 1260)));
       if (tip >= hit - 8) continue;
       const foot = (w / lanes) * 0.36;
       c.globalAlpha = 1 - settle;
@@ -784,7 +786,7 @@ function frame(pass: PixelPass, state: BeatState, cam: SignalCam, end: SignedEnd
   const keep = lost ? lastLane(state, good) : -1;
   const snapped = lost && end!.cause === "hold" ? lastLane(state, (j, i) => j === BEAT_JUDGE_MISS && state.chart.holds[i]! > 0) : -1;
   const lit = (lane: number): number => {
-    if (lost) return laneLit(lane, lanes, keep, ms);
+    if (lost) return laneLit(lane, lanes, keep, state.misses <= 2 ? ms * 0.8 : ms);
     if (won) return 1;
     // A lane goes dark under a miss, and comes back.
     const s = seen[lane];

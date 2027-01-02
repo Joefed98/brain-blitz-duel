@@ -225,8 +225,8 @@ function trail(ctx: Ctx, pts: readonly P[], width: number, layers: readonly (rea
   if (pts.length < 2) return;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  polyline(ctx, pts);
   for (const [colour, share] of layers) {
-    polyline(ctx, pts);
     ctx.strokeStyle = colour;
     ctx.lineWidth = width * share;
     ctx.stroke();
@@ -452,10 +452,7 @@ function marble(ctx: Ctx, at: P, r: number, halo: string, wide = 2.3): void {
   ctx.fillStyle = g;
   ctx.fillRect(at.x - r * wide, at.y - r * wide, r * wide * 2, r * wide * 2);
   // A short contact shadow separates the marble from the cyan path, even on the tightest grid.
-  ctx.save();
-  ctx.globalAlpha *= 0.52;
-  disc(ctx, { x: at.x + r * 0.16, y: at.y + r * 0.29 }, r + 1, "black");
-  ctx.restore();
+  disc(ctx, { x: at.x + r * 0.16, y: at.y + r * 0.29 }, r + 1, "rgba(0,0,0,0.52)");
   disc(ctx, at, r + 0.9, "#06315a");
   disc(ctx, at, r, "#f2fbff");
   const b = ctx.createRadialGradient(at.x - r * 0.4, at.y - r * 0.42, r * 0.05, at.x - r * 0.24, at.y - r * 0.26, r * 1.24);
@@ -463,7 +460,9 @@ function marble(ctx: Ctx, at: P, r: number, halo: string, wide = 2.3): void {
   b.addColorStop(0.24, "#4fd2fb");
   b.addColorStop(0.52, "#1690ec");
   b.addColorStop(0.8, "#0a55c4");
-  b.addColorStop(1, "#073a97");
+  // Sand and the turquoise wake reflect back into the underside of the glass.
+  b.addColorStop(0.9, "#073a97");
+  b.addColorStop(1, "#51c9ea");
   ctx.fillStyle = b;
   ctx.beginPath();
   ctx.arc(at.x, at.y, r * 0.88, 0, Math.PI * 2);
@@ -504,8 +503,14 @@ export function drawGarden(ctx: Ctx, ground: CanvasImageSource, m: GardenMaze, f
   const rolled = now.rolled ?? 1;
   if (now.from !== null && now.from !== undefined && rolled < 1) {
     const back = centre(f, now.from);
-    at.x = mix(back.x, at.x, rolled);
-    at.y = mix(back.y, at.y, rolled);
+    // The head already occupies its new cell. Seat the marble along the final
+    // two pixels of travel, leaving room for the existing knock displacement.
+    const distance = Math.hypot(back.x - at.x, back.y - at.y);
+    const travel = Math.min(distance, 2 - Math.abs(now.knock ?? 0)) * (1 - rolled) ** 2;
+    if (distance > 0) {
+      at.x += ((back.x - at.x) / distance) * travel;
+      at.y += ((back.y - at.y) / distance) * travel;
+    }
     if (now.path[now.path.length - 2] === now.from) pts.pop();
     pts.push(at);
   }
@@ -518,8 +523,8 @@ export function drawGarden(ctx: Ctx, ground: CanvasImageSource, m: GardenMaze, f
   if (now.ghost && now.ghost.length > 1) {
     const g = now.ghost.map((c) => centre(f, c));
     ctx.save();
-    ctx.setLineDash([f.cw * 0.34, f.cw * 0.42]);
-    trail(ctx, g, wide, [["#5b3a00", 0.62], ["#ffcf33", 0.4]]);
+    ctx.setLineDash([f.cw * 0.4, f.cw * 0.28]);
+    trail(ctx, g, wide, [["#5b3a00", 0.62], ["#ffcf33", 0.5]]);
     ctx.restore();
   }
   if (!lost) trail(ctx, pts, wide, TRAIL);
@@ -637,7 +642,7 @@ function goldRoute(ctx: Ctx, m: GardenMaze, f: GardenFit, path: readonly number[
     // Each leans its own way, a little off the hedge's middle.
     at.x += (((cell * 13) % 7) - 3) * 0.6;
     at.y += (((cell * 5) % 7) - 3) * 0.6;
-    blossom(ctx, at, wideOf * grow * (1 + 0.86 * swell), n % 3 === 0 ? PINK : BUTTER, (cell % 7) * 0.33 + 0.25 * swell);
+    blossom(ctx, at, wideOf * grow * (1 + 0.86 * swell + 0.32 * Math.sin(Math.PI * grow)), n % 3 === 0 ? PINK : BUTTER, (cell % 7) * 0.33 + 0.25 * swell);
     n++;
   }
 }
@@ -765,7 +770,9 @@ function flagUp(ctx: Ctx, f: GardenFit, foot: P, s: number): void {
 
 /** Time ran out: dusk falls, the path walked stays lit and the flag glows a little way off. */
 function dusk(ctx: Ctx, m: GardenMaze, f: GardenFit, pts: readonly P[], at: P, r: number, wide: number, s: number, exitShown: boolean): void {
-  const fall = step(s, 0, 1.35);
+  const flagAt = centre(f, m.exit);
+  const close = exitShown && Math.hypot(at.x - flagAt.x, at.y - flagAt.y) <= 1.5 * f.cw;
+  const fall = step(s, 0, close ? 2.3 : 1.35);
   const deep = pulse(s, 1, 2.2);
   const shade = (day: number, night: number, low: number) => Math.round(mix(mix(day, night, fall), low, deep * 0.55));
   ctx.save();

@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { ColourMark } from "@/components/puzzles/ColourMark";
 import { COLOUR_MARK_PATH } from "@/lib/colourMark";
 import type { VialRules } from "@/lib/duel/agreed/vials";
-import { tubeSortedCap, tubesCapacity, type TubeState } from "@/lib/duel/tubes";
+import { tubeSortedCap, tubesCapacity, tubesColourCount, type TubeState } from "@/lib/duel/tubes";
 import { useMoreContrast } from "@/lib/motion";
 import "@/polish-logic/tubes-dec24.css";
 
@@ -89,6 +89,7 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
       data-capacity={capacity}
       data-compact={compact ? "" : undefined}
       data-tubes-finish={finish ?? undefined}
+      data-last-flask={finish === "loss" && corked.length === tubesColourCount(tubes) - 1 ? "" : undefined}
       className="logic-potions ptn"
       style={{ "--cap": capacity, "--rows": rows, "--across": across, "--n": tubes.length, ...(compact ? { "--layer": layerHeight ?? "14px", "--puzzle-cell-radius": `${Math.min(36, Math.max(12, 88 / across))}px` } : null) } as CSSProperties}
     >

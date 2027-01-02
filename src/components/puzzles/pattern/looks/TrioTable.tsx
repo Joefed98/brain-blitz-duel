@@ -3,7 +3,7 @@
  * enamel marks. Tiles, not cards: no corner number and no suit. The amber outline is the picked mark and nothing else.
  * It draws the table the shared rules decided (lib/duel/trio.ts) and writes nothing.
  */
-import { useId, useState, type CSSProperties } from "react";
+import { memo, useId, useState, type CSSProperties } from "react";
 
 import { TRIO_NUMBER, TRIO_SHAPE, trioValues } from "@/lib/duel/trio";
 import { useMoreContrast } from "@/lib/motion";
@@ -42,7 +42,7 @@ function Mark({ shape, colour, fill, line }: { shape: number; colour: number; fi
     </svg>
   );
 }
-function Marks({ card, easy }: { card: number; easy: boolean }) {
+const Marks = memo(function Marks({ card, easy }: { card: number; easy: boolean }) {
   const [shape, colour, number, fill] = trioValues(card), n = easy ? 1 : number + 1;
   const letters = useMoreContrast();
   return (
@@ -54,7 +54,7 @@ function Marks({ card, easy }: { card: number; easy: boolean }) {
       ))}
     </span>
   );
-}
+});
 
 export type TrioTileState = "picked" | "wrong" | "new";
 /** A tile that turns over in the win: `card` is the one that was claimed there, `last` marks the trio that won it. */
@@ -113,18 +113,19 @@ function Tile({ card, slot, easy, state, turn, still, onPick }: { card: number; 
   );
 }
 
-export function TrioTable({ table, easy, stateOf, turns, finish, still = false, onPick }: {
+export function TrioTable({ table, easy, stateOf, turns, finish, close, still = false, onPick }: {
   table: readonly (number | null)[];
   easy: boolean;
   stateOf?: (slot: number) => TrioTileState | undefined;
   turns?: ReadonlyMap<number, TrioTurn> | undefined;
   finish?: LookFinish | null;
+  close?: boolean;
   /** The finish stands settled from the start (reduced motion, or already over). */
   still?: boolean;
   onPick?: ((slot: number) => void) | undefined;
 }) {
   return (
-    <div className="tr-table" data-trio-table="" data-slots={table.length} data-ending={finish?.kind} data-still={still || undefined} style={{ "--rows": Math.ceil(table.length / 3) } as CSSProperties}>
+    <div className="tr-table" data-trio-table="" data-close={finish?.kind === "loss" && close || undefined} data-slots={table.length} data-ending={finish?.kind} data-still={still || undefined} style={{ "--rows": Math.ceil(table.length / 3) } as CSSProperties}>
       {table.map((card, slot) => {
         const turn = finish?.kind === "win" ? turns?.get(slot) : undefined;
         if (card === null && !turn) return <span key={slot} className="tr-tile" aria-hidden="true" />;

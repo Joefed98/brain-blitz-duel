@@ -948,7 +948,7 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
     }
     if (w.screen === "name")
       return (
-        <PhoneShell bare slate>
+        <PhoneShell bare>
           <WelcomeName score={197} onKeep={nothing} />
         </PhoneShell>
       );

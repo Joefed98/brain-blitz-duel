@@ -367,9 +367,10 @@ export function paintMinesFlag(ctx: CanvasRenderingContext2D, x: number, y: numb
   ctx.fillRect(left + 2.4 * u, top + 17.4 * u, 26 * u, 1.4 * u);
   ctx.fillStyle = "#262A3C";
   ctx.fillRect(left - 1 * u, top, 2.2 * u, 32 * u);
-  const cloth = ctx.createLinearGradient(0, top, 0, top + 17.4 * u);
+  const cloth = ctx.createLinearGradient(left, top, left + 23 * u, top + 5 * u);
   cloth.addColorStop(0, gold ? "#FFE9A6" : "#F0303A");
-  cloth.addColorStop(0.2, gold ? "#F2C75C" : "#EC2432");
+  cloth.addColorStop(0.26, gold ? "#F2C75C" : "#FF4953");
+  cloth.addColorStop(0.6, gold ? "#D9A53F" : "#CB182B");
   cloth.addColorStop(1, gold ? "#D9A53F" : "#E9222F");
   ctx.fillStyle = cloth;
   ctx.fillRect(left, top, 27 * u, 17.4 * u);
@@ -746,7 +747,7 @@ function paintMoment(ctx: CanvasRenderingContext2D, s: MinesState, cell: number,
     const k = Math.max(0, age) / len;
     // The pennant drops onto its square.
     paintMinesCover(ctx, r.x, r.y, r.w, r.h);
-    paintMinesFlag(ctx, r.x, r.y, r.w, still ? k : Math.min(1, k * 1.6), r.h, false, still ? 0 : -8 * (1 - ease(k)));
+    paintMinesFlag(ctx, r.x, r.y, r.w, still ? k : Math.min(1, k * 1.6), r.h, false, still ? 0 : (1 - k) * (5 * k - 2));
     return true;
   }
   if (m.to === MINES_HIDDEN && m.from === MINES_FLAG) {
@@ -754,7 +755,7 @@ function paintMoment(ctx: CanvasRenderingContext2D, s: MinesState, cell: number,
     if (age >= len) return false;
     const k = Math.max(0, age) / len;
     // Lifted off: the pennant rises a little as it fades.
-    paintMinesFlag(ctx, r.x, r.y, r.w, 1 - k, r.h, false, still ? 0 : -6 * ease(k));
+    paintMinesFlag(ctx, r.x, r.y, r.w, 1 - k, r.h, false, still ? 0 : -2 * ease(k));
     return true;
   }
   if (m.to === MINES_BOOM) {
@@ -774,13 +775,13 @@ function paintMoment(ctx: CanvasRenderingContext2D, s: MinesState, cell: number,
       ctx.strokeStyle = "#FF6A3D";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(cx, cy, r.w * (0.4 + k * 1.1), 0, Math.PI * 2);
+      ctx.arc(cx, cy, r.w * (0.4 + ease(k) * 1.1), 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = "#FFD36A";
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2 + cell;
         const d = r.w * (0.3 + ease(k) * 0.9);
-        ctx.fillRect(cx + Math.cos(a) * d - 1.5, cy + Math.sin(a) * d - 1.5, 3, 3);
+        ctx.fillRect(cx + Math.cos(a) * d - 1.5, cy + Math.sin(a) * d + r.h * 0.44 * k * k - 1.5, 3, 3);
       }
     }
     ctx.restore();

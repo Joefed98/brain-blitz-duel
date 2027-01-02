@@ -203,7 +203,10 @@ class Painter {
     ctx.drawImage(this.still, 0, 0);
 
     for (const [cell, turn] of this.turning) {
-      const t = clamp((now - turn.at) / TURN_MS), eased = 1 - (1 - t) ** 3, [x, y] = this.at(cell), pad = Math.round(T * PAD), side = T + pad * 2;
+      const t = clamp((now - turn.at) / TURN_MS);
+      // The coupling reaches the notch just before the end and settles back.
+      const eased = 1 + (t - 1) ** 2 * (1.42 * t - 1);
+      const [x, y] = this.at(cell), pad = Math.round(T * PAD), side = T + pad * 2;
       ctx.save();
       ctx.translate(x + T / 2, y + T / 2);
       ctx.save();
@@ -244,7 +247,8 @@ class Painter {
     const beat = stir > 0 ? (0.45 + 0.55 * stir) * (calm ? 1 : 0.55 + 0.45 * Math.sin(stir * (9 + 33 * stir))) : 0;
     if (beat > 0) this.local(ctx, source, () => this.glow(ctx, 0, 0, 1.05, "140,236,255", Math.min(1, beat * 1.15)));
     const tremble = calm ? 0 : Math.sin(now / 21) * 0.03 * stir;
-    this.local(ctx, source, () => drawValve(ctx, eased(spin) * 0.5 + eased(back) + tremble, Math.max(beat, this.opened > 0 ? swell(now - this.opened, 0, 120, 650) : 0, finish?.kind === "win" ? swell(end * 3700, 1850, 2100, 3200, 0.25) : 0)));
+    const rotation = calm ? 0 : eased(spin) * 0.5 + eased(back) + tremble;
+    this.local(ctx, source, () => drawValve(ctx, rotation, Math.max(beat, this.opened > 0 ? swell(now - this.opened, 0, 120, 650) : 0, finish?.kind === "win" ? swell(end * 3700, 1850, 2100, 3200, 0.25) : 0)));
 
     if (drain !== null) this.paintSpill(ctx, spilled ?? [], now);
     leaks?.forEach((arms, cell) => {
@@ -376,7 +380,7 @@ class Painter {
     ctx.globalCompositeOperation = "lighter";
     // The pulse lights each pipe as it passes, and leaves the whole network a little brighter.
     for (const [cell, d] of this.depth) {
-      const past = ms < 420 ? 0 : clamp(1 - Math.abs(d - back) / 1.3) * 0.75, kept = ms > 420 && d >= back ? 0.1 : 0;
+      const past = ms < 420 ? 0 : clamp(1 - Math.abs(d - back) / 1.65) * 0.88, kept = ms > 420 && d >= back ? 0.1 : 0;
       const alpha = Math.max(past * (ms < 1950 ? 1 : 0), kept);
       if (alpha <= 0) continue;
       const [x, y] = this.at(cell);
@@ -442,7 +446,7 @@ class Painter {
 
   /** The loss (3.2 s): the supply stands in every joined pipe, the lights go down, the open joint glints, the rest stay dry. */
   private paintLoss(ctx: CanvasRenderingContext2D, ms: number): void {
-    const { sides, wet } = this.props, T = this.tile, dim = clamp(ms / 700), joined = new Set(this.depth.keys());
+    const { sides, wet } = this.props, T = this.tile, dim = clamp(ms / (this.depth.size === sides.length - 1 ? 1400 : 700)), joined = new Set(this.depth.keys());
     ctx.save();
     ctx.globalAlpha = clamp(ms / 350);
     for (const cell of joined) if (!wet.has(cell)) this.pipe(ctx, "wet", cell);

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FillominoBoard, regionsOnBoard, type Tone } from "@/components/puzzles/fillomino/RegionBoard";
 import { RegionBlock } from "@/components/puzzles/fillomino/RegionBlock";
@@ -350,7 +351,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             pointer={pointer}
             finish={end ? (end.win ? "win" : "loss") : null}
             links={data.links}
-            dress={end?.win ? winDress : short ? (c) => (short.has(c) ? shortDress(!values[c]) : null) : undefined}
+            dress={end?.win ? winDress : short ? (c) => (short.has(c) ? shortDress(!values[c], short.size === 1) : null) : undefined}
             boardRef={(el) => {
               boardRef.current = el;
             }}
@@ -437,8 +438,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
       solution={board(solution, solTones, false)}
       tally={{ right, wrong, missed, unit: "squares" }}
       facts={[
-        ...(myCorrect ? [] : [{ label: "Squares in finished regions", value: `${regions.size} of ${puzzle.size * puzzle.size}` }]),
-        ...(mistakes !== null ? [{ label: usesRegionsAgreed(puzzle) ? "Strokes that broke a rule" : "Mistakes", value: String(mistakes) }] : []),
+        ...(myCorrect ? [] : [{ label: "In complete regions", value: `${regions.size} of ${puzzle.size * puzzle.size}` }]),
+        ...(mistakes !== null ? [{ label: usesRegionsAgreed(puzzle) ? "Invalid strokes" : "Mistakes", value: String(mistakes) }] : []),
       ]}
     />
   );
@@ -454,7 +455,7 @@ export const fillominoPuzzle: PuzzleDefinition = {
   check: (answer, puzzle) => puzzle.type === "fillomino" && fillominoSolved(puzzle, answer),
   revealHeading: "The solution",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: 3_900, loss: 3_200 }, Box: RegionBlock, line: fillominoLine }),

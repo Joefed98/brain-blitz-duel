@@ -255,7 +255,7 @@ export function ChargebankRunView({ timeline }: { timeline: ChargebankTimeline }
         <span className="uppercase" style={{ fontSize: 13, lineHeight: "16px", fontWeight: 700, letterSpacing: "0.08em", color: "var(--jz-text-3)" }}>
           Banked
         </span>
-        <span className="whitespace-nowrap tabular-nums" style={{ fontSize: 46, lineHeight: "50px", fontWeight: 900, fontStretch: "118%", color: "var(--jz-gold)" }}>
+        <span className="whitespace-nowrap tabular-nums" style={{ fontSize: 34, lineHeight: "38px", fontWeight: 900, fontStretch: "118%", color: "var(--jz-gold)" }}>
           {cbNum(t.banked)}
         </span>
       </div>
@@ -303,15 +303,9 @@ export function ChargebankRunView({ timeline }: { timeline: ChargebankTimeline }
         ) : null}
       </div>
       <div data-chargebank-parts="" style={{ display: "grid", gridTemplateColumns: "1fr auto", columnGap: 12, fontSize: 15, lineHeight: "24px", fontWeight: 600, color: "var(--jz-text-2)" }}>
-        {t.parts.map((part) => (
-          <div key={part.key} className="contents" data-chargebank-part={part.key}>
-            <span className="min-w-0">{part.label}</span>
-            <span style={{ fontVariantNumeric: "tabular-nums", color: "var(--jz-text)", fontWeight: 800, textAlign: "right" }}>{`${part.points} / ${part.max}`}</span>
-          </div>
-        ))}
         {lost > 0 ? (
           <span style={{ gridColumn: "1 / -1", fontSize: 13, lineHeight: "20px", color: "var(--jz-text-3)" }}>
-            {t.lostEnd > 0 ? `Lost ${cbNum(t.wiped)} to surges, ${cbNum(t.lostEnd)} unbanked at the buzzer` : `Lost ${cbNum(t.wiped)} to surges`}
+            {t.lostEnd > 0 ? `${cbNum(t.wiped)} wiped · ${cbNum(t.lostEnd)} unbanked` : `Lost ${cbNum(t.wiped)} to surges`}
           </span>
         ) : null}
       </div>

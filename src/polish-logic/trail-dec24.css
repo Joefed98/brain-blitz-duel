@@ -200,8 +200,8 @@
   border-radius: calc(7.5 * var(--u));
   background: url("@/assets/looks-dec24/trail-stone.svg") 0 0 / 100% 100% no-repeat, #fff0cf; /* design-lint-ignore: game art */
   box-shadow:
-    0 calc(1.8 * var(--u)) 0 #ad9068, /* design-lint-ignore: game art */
-    0 calc(2.8 * var(--u)) calc(3 * var(--u)) rgb(20 14 34 / 0.75); /* design-lint-ignore: game art */
+    0 calc(2 * var(--u)) 0 #96734c, /* design-lint-ignore: game art */
+    0 calc(2.6 * var(--u)) calc(2.4 * var(--u)) rgb(20 14 34 / 0.8); /* design-lint-ignore: game art */
 }
 /* The path's end: a gold disc on a plain square, a gold ring on a stone. */
 .trb-disc,
@@ -210,7 +210,7 @@
   box-shadow:
     inset 0 0 0 calc(3.6 * var(--u)) #ffed77, /* design-lint-ignore: game art */
     0 0 0 calc(0.8 * var(--u)) #ff8b13, /* design-lint-ignore: game art */
-    0 0 calc(12 * var(--u)) calc(4 * var(--u)) rgb(255 108 0 / 0.34); /* design-lint-ignore: game art */
+    0 0 calc(10 * var(--u)) calc(3 * var(--u)) rgb(255 116 0 / 0.42); /* design-lint-ignore: game art */
 }
 .trb-disc {
   width: calc((var(--stone) - 1) * var(--u));
@@ -236,13 +236,15 @@
   font-size: calc((14 + 0.09 * 382 / var(--side)) * var(--u));
 }
 .trb-ghost b {
-  color: rgb(255 255 255 / 0.72); /* design-lint-ignore: game art */
+  font-size: max(10px, calc((16 + 0.09 * 382 / var(--side)) * var(--u)));
+  color: var(--jz-white); /* design-lint-ignore: game art */
 }
 .trb-num[data-reached] > .trb-stone {
   animation: trb-reached 620ms ease-out;
 }
 @keyframes trb-reached {
-  30% { filter: brightness(1.12); transform: scale(1.09); }
+  30% { transform: scale(1.06); }
+  68% { transform: scale(0.985); }
 }
 
 /* ---------------------------------------------------------------- the finishes */
@@ -285,6 +287,7 @@
   background: rgb(14 16 38 / 0.45); /* design-lint-ignore: game art */
   animation: trb-dim 3300ms ease-in-out 1 backwards;
 }
+.trb[data-last-step] .trb-tile::after { opacity: 0.52; }
 @keyframes trb-dim {
   0% { background: rgb(14 16 38 / 0); } /* design-lint-ignore: game art */
   35%, 55% { background: rgb(14 16 38 / 0.6); } /* design-lint-ignore: game art */
@@ -376,7 +379,8 @@
 @keyframes trb-spring {
   0% { transform: none; }
   38%, 58% { transform: translate(-7%, -20%) rotate(7deg) scale(1.3); }
-  84% { transform: translateY(3%) scale(0.98); }
+  80% { transform: translateY(4%) scale(1.09, 0.9); }
+  93% { transform: translateY(-2%) scale(0.98, 1.04); }
   100% { transform: none; }
 }
 .trb-rays {

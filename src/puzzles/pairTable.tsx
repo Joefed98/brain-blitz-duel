@@ -162,14 +162,14 @@ function drawFinish(root: HTMLElement, end: RoundEndMoment, cols: number, found:
       const two = step(s, 1.65 + 0.8 * (1 - (col + row) / far), 0.62);
       const turn = (one + two) * Math.PI;
       const across = Math.max(0.1, Math.abs(Math.cos(turn)));
-      body.style.transform = one + two > 0 && one + two < 2 ? `scaleX(${across.toFixed(3)})` : "";
+      body.style.transform = one + two > 0 && one + two < 2 ? `scaleX(${across.toFixed(3)}) scale(${(1 + 0.065 * Math.sin(Math.PI * two)).toFixed(3)})` : "";
       card.toggleAttribute("data-turning", one + two > 0 && one + two < 2 && across < 0.97);
       return;
     }
     if (!found.has(i)) return;
     // The table dims, then the light swings back over the found cards, right to left.
     const dim = step(s, 0.25, 0.45) * (1 - step(s, 0.5 + 1.15 * (1 - col / Math.max(1, cols - 1)), 0.45));
-    card.style.setProperty("--pairs-dim", (dim * 0.46).toFixed(3));
+    card.style.setProperty("--pairs-dim", (dim * (cards.length - found.size === 2 ? 0.25 : 0.46)).toFixed(3));
   });
   const fan = root.querySelector<SVGElement>(".pairs-fan");
   if (!fan) return;

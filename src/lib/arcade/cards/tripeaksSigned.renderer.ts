@@ -196,7 +196,7 @@ function table(
   ctx.scale(k, k);
   drawBaize(ctx, SIGNED_W, h);
   // A loss dims slowly, while a shadow rolls down the table and leaves everything it has passed at its darkest.
-  const quiet = end && !end.win ? Math.max(0, Math.min(1, (end.ms - 200) / 1700)) : 0;
+  const quiet = end && !end.win ? Math.max(0, Math.min(1, (end.ms - 200) / (state.clearedCount >= TP_CARDS - 2 ? 2450 : 1700))) : 0;
   const edge = end && !end.win ? 80 + Math.max(0, end.ms - 450) * 0.36 : 0;
   const shadeAt = (y: number) =>
     quiet + (1 - quiet) * 0.5 * Math.max(0, Math.min(1, (edge - y) / 40)) * Math.min(1, quiet * 4);
@@ -298,10 +298,10 @@ function table(
     // A refused card leans towards the waste and springs back.
     let nx = 0;
     let ny = 0;
-    if (nudge?.data === i) {
+    if (!still && nudge?.data === i) {
       const dx = waste.x - b.x;
       const dy = waste.y - b.y;
-      const push = (Math.sin(Math.PI * nudge.k) * 12) / (Math.hypot(dx, dy) || 1);
+      const push = (Math.sin(Math.PI * nudge.k) * 2) / (Math.hypot(dx, dy) || 1);
       nx = dx * push;
       ny = dy * push;
     }
@@ -315,7 +315,7 @@ function table(
       b.w,
       b.h,
       {
-        shade: free ? (still ? 0 : 1 - beat(now, bare, 280)) : 1,
+        shade: free ? (still ? 0 : (1 - beat(now, bare, 280)) ** 2) : 1,
         dim: 0.7 * shadeAt(b.y + b.h / 2),
         glow: up || parkable ? 1 : playable ? 0.55 : 0,
         lift: up ? 1 : 0,
@@ -327,7 +327,7 @@ function table(
   const age = state.tick - state.lastTick;
   const landed = state.ended === 0 && state.lastTick > 0 && age < 16 ? 1 - age / 16 : 0;
   cards.card(state.top, state.top, waste.x, waste.y, waste.w, waste.h, {
-    glow: landed * 0.9,
+    glow: landed * landed * 0.96,
     dim: kept > 0 ? 0 : dim,
     mint: kept,
   });
@@ -378,9 +378,9 @@ function under(ctx: CanvasRenderingContext2D, b: SignedBox, n: number, dim: numb
     for (let i = n; i > 0; i--) {
       c.beginPath();
       c.roundRect(0.5, i * 2 + 1, b.w - 1, b.h, b.w * 0.085);
-      c.fillStyle = i % 2 ? "#FFFBF0" : "#F4ECD8";
+      c.fillStyle = i % 2 ? "#FFFBF0" : "#E9DCC1";
       c.fill();
-      c.strokeStyle = "rgba(60,48,26,0.55)";
+      c.strokeStyle = "rgba(60,48,26,0.62)";
       c.lineWidth = 0.7;
       c.stroke();
     }
@@ -586,7 +586,7 @@ function mountains(
       ctx,
       x,
       top,
-      41 + 44 * burst + (end?.win && p === last ? 40 * kept : 0),
+      41 + (end?.win && p === last ? 60 : 44) * burst + (end?.win && p === last ? 40 * kept : 0),
       Math.max(drawn && climb < 0.6 ? 0 : 0.5 * up, 0.72 * kept, burst),
     );
     signedStar(ctx, x, top, 8.5 * kept + 15 * burst, Math.max(kept, burst));

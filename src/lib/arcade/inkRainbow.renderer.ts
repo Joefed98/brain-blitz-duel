@@ -961,7 +961,7 @@ export function drawBowRoundEnd(c: Ctx, ended: InkState, size: CanvasSize, won: 
   c.translate(at.x, 0);
   c.scale(at.k, at.k);
   if (won) winPicture(c, state, lvl, isle, mouth, m, t, size, at.k);
-  else lossPicture(c, state, ended, lvl, isle, mouth, t, size, at);
+  else lossPicture(c, state, ended, lvl, isle, mouth, state.level === state.list.length - 1 ? t - 0.28 * Math.sin(Math.PI * p) : t, size, at);
   c.restore();
   const wave = won ? smooth(1.6, 2.6, t) * (1 - smooth(3.1, 3.8, t)) : 0;
   if (hudInWorld()) drawHud(c, state, size.width, ended.levels, won ? -1 : ended.levels, wave, true);
@@ -979,7 +979,7 @@ function winPicture(c: Ctx, state: InkState, lvl: InkLevel, isle: Isle, mouth: P
   const captain = (): void => {
     if (t < 1.85) drawCaptain(c, "wait", isle.cx, feet, isle.side);
     else if (t < 3.08) drawCaptain(c, "soar", lerp(isle.cx, far.x, out), lerp(feet, far.y, out) - Math.sin(out * Math.PI) * 26, isle.side);
-    else drawCaptain(c, "cheer", lerp(far.x, isle.cx, back), lerp(far.y, feet, back) - Math.sin(back * Math.PI) * 14, isle.side);
+    else drawCaptain(c, "cheer", lerp(far.x, isle.cx, back), lerp(far.y, feet, back) - Math.sin(back * Math.PI) * 23, isle.side);
   };
   if (t < 1.85 || t >= 3.5) captain();
   drawPot(c, isle);

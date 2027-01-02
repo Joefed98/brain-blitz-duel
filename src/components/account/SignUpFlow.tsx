@@ -613,7 +613,7 @@ export function SignUpFlow({
           {progress ? null : (
             <Button
               variant="secondary"
-              size={48}
+              size={52}
               block
               loading={busy}
               data-account-warn-retry
@@ -627,10 +627,10 @@ export function SignUpFlow({
               Check again
             </Button>
           )}
-          <Button variant="secondary" size={48} block data-account-warn-other onClick={otherEmail}>
+          <Button variant="secondary" size={52} block data-account-warn-other onClick={otherEmail}>
             Use a different email
           </Button>
-          <Button variant="quiet" size={48} block data-account-warn-cancel onClick={onDone}>
+          <Button variant="quiet" size={52} block data-account-warn-cancel onClick={onDone}>
             Stay a guest
           </Button>
         </div>
@@ -708,7 +708,7 @@ export function SignUpFlow({
           <Captain pose="ready" size={64} />
         </div>
         <div className="acct-grow" />
-        <Button variant="gold" size={58} block loading={busy} disabled={!dateOfBirth} data-account-dob-continue onClick={() => void submitBirthday()}>
+        <Button variant="gold" size={60} block loading={busy} disabled={!dateOfBirth} data-account-dob-continue onClick={() => void submitBirthday()}>
           {busy ? "Saving" : "Continue"}
         </Button>
       </>,
@@ -735,7 +735,7 @@ export function SignUpFlow({
           ) : null}
         </div>
         <div className="acct-grow" />
-        <Button variant="secondary" size={58} block onClick={onDone}>
+        <Button variant="secondary" size={60} block onClick={onDone}>
           Back
         </Button>
       </>,
@@ -759,7 +759,7 @@ export function SignUpFlow({
         <div className="acct-actions">
           <Button
             variant="gold"
-            size={58}
+            size={60}
             block
             disabled={busy}
             data-account-cancel-deletion
@@ -779,7 +779,7 @@ export function SignUpFlow({
           </Button>
           <Button
             variant="quiet"
-            size={48}
+            size={52}
             block
             onClick={async () => {
               const { signOutAccount } = await import("@/lib/account/accountApi");
@@ -823,7 +823,7 @@ export function SignUpFlow({
           </Row>
         </Panel>
         <div className="acct-grow" />
-        <Button variant="gold" size={58} block data-account-done onClick={onDone}>
+        <Button variant="gold" size={60} block data-account-done onClick={onDone}>
           Back to playing
         </Button>
       </>,
@@ -1059,7 +1059,7 @@ function UsernameStep({
           </div>
           <PlayerCard username={username.trim()} colour={colour} sub="New player" />
           <div className="acct-grow" />
-          <Button variant="gold" size={58} block disabled={check.state !== "ok"} data-account-username-continue onClick={onContinue}>
+          <Button variant="gold" size={60} block disabled={check.state !== "ok"} data-account-username-continue onClick={onContinue}>
             Continue
           </Button>
         </>,

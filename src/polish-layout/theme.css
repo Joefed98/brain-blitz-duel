@@ -67,11 +67,11 @@
     --font-mono: var(--jz-font);
     font-family: var(--font-body);
     color: var(--foreground);
-    font-weight: 500;
+    font-weight: var(--jz-weight-medium);
   }
   [data-skin] :is(h1, h2, h3) {
     font-family: var(--font-display);
-    font-weight: 800;
+    font-weight: var(--jz-weight-bold);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     line-height: 1.1;
@@ -80,7 +80,7 @@
     letter-spacing: 0.03em;
   }
   [data-skin] .font-mono {
-    font-weight: 600;
+    font-weight: var(--jz-weight-medium);
   }
   [data-skin] :is(button, [role="button"], a).uppercase {
     letter-spacing: 0.05em;
@@ -103,11 +103,11 @@
     --font-body: var(--jz-font);
     --font-mono: var(--jz-font);
     font-family: var(--font-body);
-    font-weight: 400;
+    font-weight: var(--jz-weight-regular);
   }
   [data-skin] [data-skin-off] :is(h1, h2, h3) {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: var(--jz-weight-strong);
     text-transform: none;
     letter-spacing: -0.01em;
     line-height: inherit;
@@ -136,24 +136,19 @@
 }
 
 /* ------------------------------------------------------------------ surfaces */
-/* A card: dark gradient, 1px light edge, inset top highlight, deep soft shadow and a glossy sheen. */
-/* The skin card is the guide's flat panel since the components step (14 Nov 2026; style guide round 2: elevation 0,
-   no shadow, no border, no glow): the cards it marks are Panels (jz-panel, 16 px corners) that keep this class for the
-   tint and for theme-check's card count. The gold and teal washes and their glows are gone ("no decorative glows"). */
+/* The cards it marks are Panels (jz-panel, 16 px corners), lit as every card is (slate.css), that keep this class for the
+   tint and for theme-check's card count. */
 .jz-card {
   position: relative;
   isolation: isolate;
-  background-color: var(--jz-surface);
-  background-image: none;
   border-color: transparent;
-  box-shadow: none;
 }
 .jz-card::before {
   display: none;
 }
 /* The player's own card: a 3 px bar on the left in the gold ink ("you"). */
 .jz-card[data-tint="me"] {
-  box-shadow: inset 3px 0 0 var(--jz-gold-ink);
+  box-shadow: inset 3px 0 0 var(--jz-gold-ink), var(--jz-card-shadow-lit);
 }
 /* A dashed empty state stays a quiet outline. */
 .jz-empty-box {
@@ -164,7 +159,7 @@
 /* Small uppercase labels: section kickers and category pills. */
 .jz-kicker {
   font-family: var(--jz-font);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   font-size: var(--jz-size-caption);
   line-height: var(--jz-line-caption);
   text-transform: uppercase;
@@ -180,7 +175,7 @@
   background: color-mix(in oklab, var(--cat) 18%, var(--jz-bg));
   color: var(--cat-hi);
   font-family: var(--jz-font);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   font-size: var(--jz-size-caption);
   line-height: 1;
   letter-spacing: 0.08em;
@@ -199,14 +194,14 @@
 /* Leaderboards: medal discs for the top three, big mono scores. */
 .jz-score {
   font-family: var(--jz-font);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 .jz-name {
   min-width: 0;
   font-family: var(--jz-font);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   letter-spacing: 0;
   text-transform: none;
 }

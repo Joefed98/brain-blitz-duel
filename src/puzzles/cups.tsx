@@ -10,9 +10,10 @@
  * the twelve shuffles as lamps along the top and the pick's five seconds on a dial at the table's far edge. The run ends in
  * its own finish (src/lib/roundEnd) and its performance box, a footlit slate drawn in by a cane (cupsBox.tsx).
  */
+import { sameLockedBoard } from "./sameLockedBoard";
 import { cupsLine } from "@/components/puzzles/attention/signedLines";
 import { useShownRef } from "@/lib/duel/stageState";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
 import { looksEndMoving, looksEndSeconds, step, useLooksEnd } from "@/components/puzzles/attention/looksEnd";
@@ -40,7 +41,6 @@ import {
   type CupsRoundResult,
 } from "@/lib/duel/cups";
 import { cupsHardestMiss, cupsPlay, cupsSlowed } from "@/lib/duel/attentionPlay/threeCups";
-import { cupsLevelOf } from "@/lib/duel/cupsLevels";
 import { cupsInstructions } from "@/lib/duel/cupsText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -153,7 +153,7 @@ function winPicture(round: CupsRound, answer: number, s: number, from: number): 
   const settle = step(s, 2, 1);
   return {
     cups,
-    charge: { slot: answer, size: 1 + 0.72 * step(s, 0.9, 1) - 0.42 * settle },
+    charge: { slot: answer, size: 1 + 0.72 * step(s, 0.9, 1) - 0.42 * settle + 0.22 * Math.sin(Math.PI * step(s, 1.35, 0.72)) },
     lights: {
       spots: { on: step(s, 0, 0.35), meet: step(s, 0.85, 1.05), tight: settle, slot: answer },
       rays: step(s, 1.3, 0.55) * (1 - step(s, 2.1, 0.7)),
@@ -176,7 +176,7 @@ function lossPicture(round: CupsRound, settled: Pick<CupsRoundResult, "pick" | "
     cups[mine] = { ...cups[mine]!, raise: 0.6 * from * (1 - step(s, 0, 0.3)), tip: Math.max(0, Math.min(1, (s - 0.12) / 2.1)), up: true };
   }
   cups[right] = { ...cups[right]!, raise: Math.max(from, step(s, 0.15, 1.35)), up: true };
-  return { cups, charge: { slot: settled.answer }, lights: { narrow: { on: step(s, 0.1, 2.6), slot: settled.answer }, dim: step(s, 0.3, 2.6) }, t: s };
+  return { cups, charge: { slot: settled.answer }, lights: { narrow: { on: step(s, 0.1, 2.6), slot: settled.answer }, dim: step(s, 0.3, 2.6) * (settled.pick !== null && Math.abs(settled.pick - settled.answer) === 1 ? 0.7 : 1) }, t: s };
 }
 
 /** The twelve shuffles along the top: gold won, red missed, an open ring still to come. */
@@ -459,11 +459,10 @@ function CupsSlowReplay({ puzzle, index, pick }: { puzzle: CupsPuzzleData; index
   const settled: CupsRoundResult = { startMs: 0, openMs: stopMs, closeMs: stopMs, pick, pickMs: null, answer, correct: false };
   return (
     <RevealPanel title={`Your hardest miss: ${cupsHeatOf(puzzle) ? "heat" : "shuffle"} ${index + 1}`} testId="cups-replay">
-      {at === null ? null : (
-        <div className="flex justify-center" data-cups-replay={playing ? "playing" : "done"}>
-          <CupsCloseUp w={300} h={210} cups={round.cups} picture={at < stopMs ? playPicture(round, at, at / 1000) : resultPicture(round, settled, at - stopMs, at / 1000)} />
-        </div>
-      )}
+      <div className="flex justify-center" data-cups-replay={playing ? "playing" : "done"}>
+        <CupsCloseUp w={260} h={132} cups={round.cups} picture={at !== null && at < stopMs ? playPicture(round, at, at / 1000) : resultPicture(round, settled, (at ?? endMs) - stopMs, (at ?? endMs) / 1000)} />
+      </div>
+      {!playing ? <RevealCaption>{pick === null ? "No pick" : `You picked ${pick + 1}`} · Charge under cup {answer + 1}</RevealCaption> : null}
       {playing ? null : (
         <div className="flex justify-center">
           <Button variant="secondary" size={44} data-cups-watch="" onClick={() => setAt(0)}>
@@ -494,13 +493,13 @@ function CupsReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
         items={[
           { id: "right", label: "Right", value: `${f.correct} of ${puzzle.rounds.length}`, tone: "gold" },
           { id: "wrong", label: "Wrong", value: f.wrong, tone: f.wrong ? "warn" : "good" },
-          { id: "missed", label: "Missed", value: f.missed, ...(f.missed ? { tone: "warn" as const } : {}) },
-          avg !== null ? { id: "pick", label: "Pick time", value: `${(avg / 1000).toFixed(2)} s` } : null,
+          { id: "missed", label: "No pick", value: f.missed, ...(f.missed ? { tone: "warn" as const } : {}) },
+          avg !== null ? { id: "pick", label: "Avg. pick", value: `${(avg / 1000).toFixed(2)} s` } : null,
         ]}
       />
       <RevealPanel title={cupsHeatOf(puzzle) ? "Each heat" : "Each shuffle"} testId="cups">
         <RevealPips testId="cups" label={cupsHeatOf(puzzle) ? "Your picks, heat by heat" : "Your picks, shuffle by shuffle"} pips={pips} groups={4} />
-        <RevealCaption>{cupsHeatOf(puzzle) ? "More cups and more swaps as it goes on · same heats for everyone" : `${cupsLevelOf(puzzle.level).fifthFrom !== null ? "More cups and faster swaps as it goes on" : "Faster swaps as it goes on"} · same shuffles for everyone`}</RevealCaption>
+        <RevealCaption>{puzzle.rounds.length} rounds · {cupsHeatOf(puzzle) ? "same heats for everyone" : "same shuffles for everyone"}</RevealCaption>
       </RevealPanel>
       {hardest === null ? null : <CupsSlowReplay puzzle={puzzle} index={hardest} pick={f.picks[hardest]!.pick} />}
     </>
@@ -528,7 +527,7 @@ export const cupsPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your picks",
   IntroExample: CupsIntroExample,
-  Stage: CupsStage,
+  Stage: memo(CupsStage, sameLockedBoard),
   Reveal: CupsReveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: FINISH_MS, Box: CupsBox, line: cupsLine }),

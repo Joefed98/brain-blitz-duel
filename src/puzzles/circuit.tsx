@@ -376,7 +376,7 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
             style={{ minWidth: 0, borderRadius: 12, padding: "7px 4px 6px", textAlign: "center", background: "color-mix(in srgb, var(--jz-surface) 70%, transparent)" }}
           >
             <span
-              style={{ display: "block", fontFamily: "var(--jz-font)", fontWeight: 900, fontSize: stat.main ? 34 : 26, lineHeight: "30px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", color: stat.main ? "var(--jz-gold)" : "var(--jz-text)" }}
+              style={{ display: "block", fontFamily: "var(--jz-font)", fontWeight: 900, fontSize: stat.main ? 28 : 22, lineHeight: "30px", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", color: stat.main ? "var(--jz-gold)" : "var(--jz-text)" }}
             >
               {stat.value}
             </span>
@@ -420,7 +420,7 @@ export function CircuitRunView({ trace }: { trace: CircuitTrace }) {
         {trace.burns.length > 0 ? (
           <span style={KEY_ITEM}>
             <KeyDot colour="var(--jz-red)" />
-            Burn-out
+            {trace.burns.length} {trace.burns.length === 1 ? "burn-out" : "burn-outs"}
           </span>
         ) : null}
       </div>
@@ -436,40 +436,15 @@ export function CircuitRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   return trace ? <CircuitRunView trace={trace} /> : null;
 }
 
-/** The reveal's height below which the score's parts fold away, so nothing scrolls on a small phone (CSS px). */
-const PARTS_MIN_H = 640;
-
-/** The game's own reveal: the run's picture and big numbers, then the score's parts underneath where there is room. */
+/** The last route and burn marks explain the run at both heights. */
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = circuitDealOf(puzzle);
   const level = puzzleLevel(data);
   const trace = useMemo(() => (data ? circuitTraceOf(data.seed, myAnswer ?? "", level, data.circuitRev) : null), [data?.seed, data?.circuitRev, level, myAnswer]);
-  const frame = useRef<HTMLDivElement>(null);
-  const [roomy, setRoomy] = useState(true);
-  useLayoutEffect(() => {
-    const node = frame.current;
-    if (!node) return;
-    const measure = () => setRoomy(node.clientHeight >= PARTS_MIN_H);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(node);
-    return () => watch.disconnect();
-  }, []);
   if (!data || !trace) return null;
   return (
-    <div ref={frame} data-circuit-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
+    <div data-circuit-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <CircuitRunView trace={trace} />
-      {roomy ? (
-        <div data-circuit-parts="" style={{ display: "grid", width: "100%", gridTemplateColumns: "1fr auto", columnGap: 10, fontFamily: "var(--jz-font)", fontSize: 15, lineHeight: "26px", color: "var(--jz-text-2)", flexShrink: 0 }}>
-          {trace.result.parts.map((part) => (
-            <div key={part.key} data-circuit-part={part.key} style={{ display: "contents" }}>
-              <span style={{ minWidth: 0, borderTop: "1px solid var(--jz-line)" }}>{`${part.label} · ${part.detail}`}</span>
-              <span style={{ borderTop: "1px solid var(--jz-line)", fontVariantNumeric: "tabular-nums", fontWeight: 800, color: "var(--jz-text)", textAlign: "right" }}>{`${part.points} / ${part.max}`}</span>
-            </div>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { spotLine } from "@/components/puzzles/attention/signedLines";
 import { useShownState } from "@/lib/duel/stageState";
 import { SWEET_NAMES } from "@/components/puzzles/refreshIcons";
@@ -854,7 +855,7 @@ function SpotReveal({ puzzle, myAnswer }: { puzzle: SpotPuzzleData; myAnswer: st
         items={[
           { id: "found", label: "Found", value: `${totalFound} of ${totalDiffs}`, tone: totalFound === totalDiffs ? "good" : undefined },
           { id: "misses", label: "Wrong taps", value: misses, tone: misses ? "bad" : undefined },
-          hiddenPic ? { id: "hidden", label: "Hidden 7th", value: hiddenPic.bonusGot ? "Found" : "Missed", tone: hiddenPic.bonusGot ? "good" : undefined } : null,
+          hiddenPic ? { id: "hidden", label: "Hidden find", value: hiddenPic.bonusGot ? "Found" : "Missed", tone: hiddenPic.bonusGot ? "good" : undefined } : null,
         ]}
       />
     </div>
@@ -1062,7 +1063,7 @@ export const spotDifferencePuzzle: PuzzleDefinition = {
   revealHeading: "The differences",
   // The intro's still shows the live stamp's painted scenes (spotRev 5); older stamps' demos stay stopped.
   IntroExample: PaintedIntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({

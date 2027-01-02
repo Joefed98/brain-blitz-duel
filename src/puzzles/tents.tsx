@@ -1,6 +1,7 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useStageState } from "@/lib/duel/stageState";
 import {
   countTentSolutions,
@@ -245,6 +246,7 @@ export function Board({
       data-camp=""
       data-small={countSize < 26 ? "" : undefined}
       data-camp-finish={finish?.kind}
+      data-last-site={finish?.kind === "loss" && missed?.size === 1 && !wrong?.size ? "" : undefined}
       data-camp-lit={lanterns ? "" : undefined}
       style={
         {
@@ -701,7 +703,7 @@ export const tentsPuzzle: PuzzleDefinition = {
     puzzle.type === "tents" && tentsLayoutValid(puzzle, decodeTents(answer, puzzle.size, tentsHeightOf(puzzle))),
   revealHeading: "The solution",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: TENTS_WIN_MS, loss: TENTS_LOSS_MS }, Box: TentsBox }),

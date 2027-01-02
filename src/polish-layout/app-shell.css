@@ -127,7 +127,7 @@ html:not([data-play-cards~="story"]) [data-play-slot="story"] {
    stored name will show (the input without one, "Playing as" with one; <html data-play-cards~="named">,
    set before the first paint), so reading the name after mount moves nothing. */
 [data-name-row]:not([data-editing]) {
-  height: 50px;
+  height: 52px;
   overflow: hidden;
 }
 html[data-play-cards~="named"] [data-name-row]:not([data-editing]) {

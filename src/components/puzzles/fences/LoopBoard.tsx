@@ -225,19 +225,19 @@ export function FencesBoard({
           <stop offset="1" stopColor="#384b6d" />{/* design-lint-ignore: game art */}
         </linearGradient>
         <linearGradient id={`${uid}-cell`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1f364e" />{/* design-lint-ignore: game art */}
+          <stop offset="0" stopColor="#243d57" />{/* design-lint-ignore: game art */}
           <stop offset="0.5" stopColor="#172d45" />{/* design-lint-ignore: game art */}
-          <stop offset="1" stopColor="#11233a" />{/* design-lint-ignore: game art */}
+          <stop offset="1" stopColor="#0c1d32" />{/* design-lint-ignore: game art */}
         </linearGradient>
         <radialGradient id={`${uid}-peg`} cx="0.34" cy="0.3" r="0.75">
           <stop offset="0" stopColor="#f6fbff" />{/* design-lint-ignore: game art */}
-          <stop offset="0.35" stopColor="#cddfec" />{/* design-lint-ignore: game art */}
-          <stop offset="1" stopColor="#bcd2e3" />{/* design-lint-ignore: game art */}
+          <stop offset="0.25" stopColor="#dceaf6" />{/* design-lint-ignore: game art */}
+          <stop offset="1" stopColor="#9eb8d2" />{/* design-lint-ignore: game art */}
         </radialGradient>
         <radialGradient id={`${uid}-peg-lit`} cx="0.34" cy="0.28" r="0.75">
           <stop offset="0.1" stopColor="#ffffff" />{/* design-lint-ignore: game art */}
           <stop offset="0.34" stopColor="#b4ffea" />{/* design-lint-ignore: game art */}
-          <stop offset="1" stopColor="#8ffcdc" />{/* design-lint-ignore: game art */}
+          <stop offset="1" stopColor="#6be6ca" />{/* design-lint-ignore: game art */}
         </radialGradient>
         <radialGradient id={`${uid}-peg-bad`} cx="0.34" cy="0.28" r="0.75">
           <stop offset="0" stopColor="#fff1ee" />{/* design-lint-ignore: game art */}
@@ -289,7 +289,7 @@ export function FencesBoard({
       {missedEdges && missedEdges.size > 0 ? (
         <g className="logic2-fences-missed ll-missed" data-missed-edges={missedEdges.size}>
           {[...missedEdges].map((e) => (
-            <line key={`m${e}`} {...seg(e)} />
+            <line key={`m${e}`} {...seg(e)} style={{ strokeWidth: 4, strokeLinecap: "round", strokeDasharray: "4 8", strokeOpacity: 1 }} />
           ))}
         </g>
       ) : null}

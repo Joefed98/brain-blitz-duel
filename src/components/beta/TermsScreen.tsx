@@ -7,7 +7,7 @@ import { UNDER_AGE_MESSAGE } from "@/lib/account/age";
 import { ageRefused, agreeToTerms, termsAgreement } from "@/lib/beta/terms";
 import { APP_NAME } from "@/lib/brand";
 import { unlockAudio } from "@/lib/sound";
-import { Button, Icon } from "@/design/components";
+import { Button, PageHead } from "@/design/components";
 
 /** "22 Oct 2026" in UK time. */
 function agreedDay(iso: string): string {
@@ -123,14 +123,7 @@ export function TermsScreen({
     // action pinned at the bottom; a centred column on tablets and computers (polish-layout/settings.css).
     <PhoneShell skin="profile" bare>
       <div data-terms className="tm-page">
-        <header className="st-head">
-          <Button variant="icon" aria-label="Back" onClick={onDecline} className="-ml-2.5">
-            <Icon name="back" size={22} />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="st-title">Beta terms</h1>
-          </div>
-        </header>
+        <PageHead title="Beta terms" onBack={onDecline} />
         <p className="tm-lede" data-terms-refused={refused ? "" : undefined}>
           {refused ? UNDER_AGE_MESSAGE : "Before you play: the short version, in plain English."}
         </p>
@@ -143,7 +136,7 @@ export function TermsScreen({
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <Button variant="quiet" size={48} onClick={() => setFull(true)} data-terms-full>
+            <Button variant="quiet" size={52} onClick={() => setFull(true)} data-terms-full>
               Read the full terms
             </Button>
           </div>
@@ -176,7 +169,7 @@ export function TermsScreen({
               >
                 I agree
               </Button>
-              <Button variant="secondary" size={50} block data-terms-decline onClick={onDecline}>
+              <Button variant="secondary" size={52} block data-terms-decline onClick={onDecline}>
                 Not now
               </Button>
             </>

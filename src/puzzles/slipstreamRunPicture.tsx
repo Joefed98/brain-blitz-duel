@@ -112,7 +112,7 @@ export function SlipstreamRunPicture({ puzzle, myAnswer }: RunPictureProps) {
           {dot("var(--jz-gold)")}
           Swoops and sprints
         </span>
-        <span>{`${place} · ${s.passes} pass${s.passes === 1 ? "" : "es"}`}</span>
+        <span>{`${place} · ${popcount(s.beaten)}/${SS_RIVALS} beaten · ${s.passes} pass${s.passes === 1 ? "" : "es"}`}</span>
       </div>
     </div>
   );

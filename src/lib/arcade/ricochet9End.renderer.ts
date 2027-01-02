@@ -22,7 +22,7 @@ import { hanglow } from "./captain2d/hanglow.data";
 import { victor } from "./captain2d/victor.data";
 import type { CanvasSize } from "./engine";
 import { noteHud } from "./hudPlacement";
-import { moonRaceWon, type MoonRaceState } from "./moonRace";
+import { moonRaceShare, moonRaceWon, type MoonRaceState } from "./moonRace";
 import { disc, lin, type Ctx } from "./actionFlat.renderer";
 import { MC_L, MC_R, MC_W, mcArch, mcLantern } from "./ricochet9Parts.renderer";
 import { KATANA_LEN, MODE_CLING, MODE_RIDE, MOON_SKY_R, moonFullM, moonRideHang, NINJA_BODY, ninjaMetres, type NinjaKatana } from "./ricochetNinja";
@@ -50,7 +50,8 @@ export function drawMoon9(c: Ctx, s: MoonRaceState, size: CanvasSize, live: bool
   drawMoon9Finish(c, s, size, end);
 }
 export function drawMoon9Finish(c: Ctx, s: MoonRaceState, size: CanvasSize, end: ActionEnd): void {
-  const t = end.still ? 99 : end.t;
+  const lead = end.outcome.result === "win" ? 0.14 : moonRaceShare(s, 100) >= 90 ? -0.24 : 0;
+  const t = end.still ? 99 : end.t + lead * Math.sin(Math.PI * end.p);
   if (end.outcome.result === "win") win(c, s, size, t);
   else loss(c, s, size, t, end.outcome.cause === "blade");
 }

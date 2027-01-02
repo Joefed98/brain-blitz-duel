@@ -1,8 +1,9 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { roomFor } from "@/lib/duel/longRound";
 import { useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { LW_JAR_DROPS, lwFreeMissesOf, lwDecode, lwDecodeLog, lwEncodeLog, lwGrade, lwJarDrops, lwJarKept, lwSlotCells, lwUsesJar, lwUsesLog, LW_MAX_TRACES } from "@/lib/duel/letterWheel";
 import { openCrossings, replayRoundabout, withExposedWords } from "@/lib/duel/wordPlay/roundabout";
@@ -755,11 +756,10 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   return (
     <div data-word-reveal="letterwheel" data-wr-version="overhaul" className="wr">
       <RevealNumbers
-        countAfterMs={200}
         items={[
           { id: "words", label: "Words found", value: `${v.slots.length}/${words.length}`, tone: v.slots.length === words.length ? "gold" : undefined },
           ...(play
-            ? [{ id: "misses", label: "Not real words", value: misses, ...(misses > 0 ? { tone: "warn" as const } : {}) }]
+            ? [{ id: "missing", label: "Still to find", value: words.length - v.slots.length }, { id: "misses", label: "Invalid words", value: misses, ...(misses > 0 ? { tone: "warn" as const } : {}) }]
             : [
                 { id: "bonus", label: "Bonus words", value: bonusWords, tone: bonusWords > 0 ? ("gold" as const) : undefined },
                 { id: "misses", label: `Misses (${lwFreeMissesOf(puzzle)} free)`, value: misses, tone: misses > lwFreeMissesOf(puzzle) ? ("warn" as const) : undefined },
@@ -864,11 +864,11 @@ export const letterWheelPuzzle: PuzzleDefinition = {
   },
   revealHeading: "The crossword",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   // Every slot filled is the win (the stored verdict); outcomes.data.ts.
   roundEnd: puzzleRoundEnd({ finishMs: { win: 3900, loss: 3400 }, Box: LetterHub, boxParts: ["Finish", "Progress", "Speed", "Accuracy"], line: slotLine }),
 };
 // Game review fix (15 Nov 2026): the stage plays each check's one sound itself (letterWheelVerdictSound).
-(Stage as { silentWordChecks?: boolean }).silentWordChecks = true;
+(letterWheelPuzzle.Stage as { silentWordChecks?: boolean }).silentWordChecks = true;

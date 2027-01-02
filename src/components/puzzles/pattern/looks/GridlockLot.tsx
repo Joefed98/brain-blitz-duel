@@ -4,7 +4,7 @@
  * opens green while it stands there. Every car keeps its own cells as its drag target; the art inside is drawn at a car's
  * true shape, never stretched to a tall cell. Drawn from the board the shared rules decided; it writes nothing.
  */
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { memo, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 
 import { gateHome } from "@/lib/duel/unblock";
 import type { UnblockGate, UnblockLot, UnblockVehicle } from "@/lib/duel/types";
@@ -25,7 +25,7 @@ const FLAKE = ["M6 15.1h.6M13.9 3.3h.6M9.4 15.4h.6M12.1 16h.6M14.8 1.6h.6M15.5 0
 export const lotGates = (gates: readonly UnblockGate[] | undefined): readonly UnblockGate[] => gates ?? [{ id: 0, side: 1 }];
 
 /** A car or lorry from above, nose to the right, `L` x `W` px; turned by its wrapper. */
-function CarSvg({ L, W, paint, lorry, mark, variant }: { L: number; W: number; paint: Paint; lorry: boolean; mark: number; variant: number }) {
+const CarSvg = memo(function CarSvg({ L, W, paint, lorry, mark, variant }: { L: number; W: number; paint: Paint; lorry: boolean; mark: number; variant: number }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, ""), [light, body, deep, roof] = paint, r1 = (v: number) => Math.round(v * 10) / 10;
   const y = (v: number) => r1(v * W), x = (v: number) => r1(v * L), lamp = r1(W * 0.115);
   const defs = (
@@ -141,6 +141,8 @@ function CarSvg({ L, W, paint, lorry, mark, variant }: { L: number; W: number; p
       {/* The cabin: one dark, rounded glasshouse, its screens inside it and the roof on top. */}
       <path d={`M${x(0.195)} ${y(0.27)}Q${x(0.195)} ${y(0.09)} ${x(0.255)} ${y(0.08)}H${x(0.62)}Q${x(0.72)} ${y(0.13)} ${x(0.74)} ${y(0.23)}Q${x(0.755)} ${y(0.5)} ${x(0.74)} ${y(0.77)}Q${x(0.72)} ${y(0.87)} ${x(0.62)} ${y(0.92)}H${x(0.255)}Q${x(0.195)} ${y(0.91)} ${x(0.195)} ${y(0.73)}z`} fill="#0c1218" stroke={deep} strokeWidth=".7" />
       <path d={`M${x(0.245)} ${y(0.2)}H${x(0.36)}V${y(0.8)}H${x(0.245)}Q${x(0.23)} ${y(0.5)} ${x(0.245)} ${y(0.2)}zM${x(0.55)} ${y(0.17)}L${x(0.68)} ${y(0.21)}Q${x(0.7)} ${y(0.5)} ${x(0.68)} ${y(0.79)}L${x(0.55)} ${y(0.83)}z`} fill={`url(#g${id})`} />
+      {/* The same overhead strip is reflected in both windscreens. */}
+      <path d={`M${x(0.24)} ${y(0.59)}l${x(0.07)} -${y(0.37)}h${x(0.04)}l-${x(0.1)} ${y(0.54)}Z M${x(0.59)} ${y(0.55)}l${x(0.06)} -${y(0.33)}h${x(0.03)}l-${x(0.09)} ${y(0.51)}Z`} fill="#e4f9ff" fillOpacity=".32" />
       <path d={`M${x(0.68)} ${y(0.21)}Q${x(0.7)} ${y(0.5)} ${x(0.68)} ${y(0.79)}`} fill="none" stroke="#8ea9c4" strokeOpacity=".7" strokeWidth=".9" />
       <path d={`M${x(0.25)} ${y(0.17)}H${x(0.62)}M${x(0.25)} ${y(0.83)}H${x(0.62)}`} stroke="#50698a" strokeOpacity=".45" strokeWidth=".8" />
       <path d={`M${x(0.45)} ${y(0.04)}V${y(0.2)}M${x(0.45)} ${y(0.8)}V${y(0.96)}`} stroke="#11161d" strokeWidth="1.6" />
@@ -152,7 +154,7 @@ function CarSvg({ L, W, paint, lorry, mark, variant }: { L: number; W: number; p
       {lamps}
     </svg>
   );
-}
+});
 
 /** The car in its own cells: `cw` x `ch` px each. */
 export function GridlockCar({ vehicle, mark, side = 1, cw, ch }: { vehicle: UnblockVehicle; mark: number; side?: 1 | -1; cw: number; ch: number }) {
@@ -323,7 +325,7 @@ function Meeting({ vehicles, gates, lot, cw, ch, win }: { vehicles: readonly Unb
         const along = v.axis === "h";
         const x = along ? (g.side > 0 ? lot.cols * cw : 0) : (v.col + 0.5) * cw, y = along ? (v.row + 0.5) * ch : g.side > 0 ? lot.rows * ch : 0;
         return (
-          <svg key={g.id} className="gl-call" viewBox="0 0 80 130" style={{ left: x, top: y, "--turn": `${along ? (g.side > 0 ? 180 : 0) : g.side > 0 ? -90 : 90}deg` } as CSSProperties} stroke={MARK_COLOURS[i % 3]} aria-hidden="true">
+          <svg key={g.id} className="gl-call" data-close={(along ? (g.side > 0 ? lot.cols - v.col - v.len : v.col) : (g.side > 0 ? lot.rows - v.row - v.len : v.row)) === 1 || undefined} viewBox="0 0 80 130" style={{ left: x, top: y, "--turn": `${along ? (g.side > 0 ? 180 : 0) : g.side > 0 ? -90 : 90}deg` } as CSSProperties} stroke={MARK_COLOURS[i % 3]} aria-hidden="true">
             <path d="M14 45a28 28 0 0 1 0 40" />
             <path d="M27 28a50 50 0 0 1 0 74" />
             <path d="M42 8a78 78 0 0 1 0 114" />

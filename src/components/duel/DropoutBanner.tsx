@@ -98,10 +98,10 @@ export function DropoutBanner({
       className="mb-2 flex shrink-0 items-center gap-3 rounded-md border border-timer-orange/60 bg-timer-orange/10 px-3 py-2 text-left"
     >
       <div className="min-w-0 flex-1">
-        <p className="break-words font-display text-sm font-semibold text-foreground">
+        <p className="break-words font-display jz-text-label font-semibold text-foreground">
           {named} {dropped ? "lost connection" : "left the game"}
         </p>
-        <p className="text-xs text-foreground/80" data-dropout-line={graceText !== undefined ? "grace" : "rounds"}>
+        <p className="jz-text-caption text-foreground/80" data-dropout-line={graceText !== undefined ? "grace" : "rounds"}>
           You {placing ? ptsLabel(placing.mine) : myTotal}
           {placing
             ? `${placing.absent !== null ? `, ${named} ${ptsLabel(placing.absent)}` : ""} (${myTotal}${absentTotal !== null ? `–${absentTotal}` : ""} on score)`
@@ -110,14 +110,14 @@ export function DropoutBanner({
               : ""}
           . {graceText ?? (waiting ? `Rounds carry on; they score 0. Finish now in ${finishInSeconds} s.` : "Rounds carry on; they score 0.")}
         </p>
-        {error && <p className="text-xs text-warn">{error}</p>}
+        {error && <p className="jz-text-caption text-warn">{error}</p>}
       </div>
       {onFinish && graceText === undefined && !waiting ? (
       <button
         type="button"
         disabled={busy}
         onClick={() => setConfirming(true)}
-        className="press tap-target shrink-0 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground disabled:opacity-50"
+        className="press tap-target shrink-0 rounded-xl bg-primary px-3 jz-text-label font-bold text-primary-foreground disabled:opacity-50"
       >
         Finish now
       </button>
@@ -147,8 +147,8 @@ export function OwnConnectionBanner({ graceSeconds }: { /** A rated match: how l
       className="mb-2 flex shrink-0 items-center gap-3 rounded-md border border-timer-orange/60 bg-timer-orange/10 px-3 py-2 text-left"
     >
       <div className="min-w-0 flex-1">
-        <p className="break-words font-display text-sm font-semibold text-foreground">Connection trouble</p>
-        <p className="text-xs text-foreground/80" data-dropout-line="own">
+        <p className="break-words font-display jz-text-label font-semibold text-foreground">Connection trouble</p>
+        <p className="jz-text-caption text-foreground/80" data-dropout-line="own">
           Reconnecting. {graceSeconds !== undefined ? `The match ends if you’re away for ${graceSeconds} s.` : "The round clock keeps running."}
         </p>
       </div>

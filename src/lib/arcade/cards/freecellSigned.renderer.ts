@@ -201,13 +201,14 @@ function table(
   const { row } = layout;
   const { bottom } = layout.signed!;
   const all = fcCardsOf(state);
+  const home = fcHomeCount(state);
   const topRank = all / 4;
   const end = view
     ? signedEnd(
         ctx,
         "freecell",
         state.ended !== 0,
-        fcHomeCount(state) === all,
+        home === all,
         FC_FINISH_MS,
         state.finishTick || state.tick,
       )
@@ -238,10 +239,10 @@ function table(
   };
   const cards = new CardLayer<SignedCardLook>(ctx, view?.motion ?? null, paint);
 
-  const wobble = view?.fx?.at<{ pile: number; index: number } | null>("wobble") ?? null;
+  const wobble = reducedMotion() ? null : view?.fx?.at<{ pile: number; index: number } | null>("wobble") ?? null;
   const wobbleX = (pile: number, index: number) =>
     wobble?.data && wobble.data.pile === pile && index >= wobble.data.index
-      ? shakeX(wobble.k, 5)
+      ? shakeX(wobble.k, 2)
       : 0;
   const dragging = view?.drag ?? null;
   const pressed = view?.pressed ?? null;
@@ -250,7 +251,7 @@ function table(
     (dragging && dragging.pile === pile && index >= dragging.index);
   const fresh =
     state.lastTick > 0 && state.tick - state.lastTick < 18
-      ? 1 - (state.tick - state.lastTick) / 18
+      ? (1 - (state.tick - state.lastTick) / 18) ** 2
       : 0;
 
   // The storage preview: the free cells the held run needs, coral when there are not enough of them.
@@ -268,11 +269,11 @@ function table(
   const warn = refused > 0 || (!!storage && storage.need > storage.free);
 
   /** The finish: how far each face-down turn has gone, the homes' light. */
-  const loss = end && !end.win ? end.ms : -1;
+  const loss = end && !end.win ? end.ms * (all - home <= 4 ? 0.8 : 1) : -1;
   // The sweep climbs the table from the foot of the longest column, left to right, and takes the cells last.
   const rows = Math.max(1, ...state.cols.map((col) => col.length));
-  const sweepAt = (c: number, i: number) =>
-    100 + c * 83 + (rows - 1 - i) * Math.min(200, 1000 / rows);
+  const rowDelay = Math.min(200, 1000 / rows);
+  const sweepAt = (c: number, i: number) => 100 + c * 83 + (rows - 1 - i) * rowDelay;
   const homeGold = end?.win ? beat(end.ms, 150, 350) : 0;
   const homeMint = loss >= 0 ? beat(loss, 250, 500) : 0;
 
@@ -286,7 +287,11 @@ function table(
       const x = row.cellX(i) + row.w / 2;
       const y = CELL_Y + row.h / 2;
       ctx.save();
-      ctx.fillStyle = "rgba(180,235,211,0.48)";
+      // Recessed plus cut into the free cell, with a pale lower edge.
+      ctx.fillStyle = "rgba(1,19,13,0.68)";
+      ctx.fillRect(x - 7, y - 2.5, 14, 3);
+      ctx.fillRect(x - 1.5, y - 8, 3, 14);
+      ctx.fillStyle = "rgba(180,235,211,0.59)";
       ctx.fillRect(x - 7, y - 1.5, 14, 3);
       ctx.fillRect(x - 1.5, y - 7, 3, 14);
       ctx.restore();
@@ -304,6 +309,7 @@ function table(
       const glow = r !== top ? 0 : homeGold || (state.lastTo === FC_PILE_HOME ? fresh * 0.6 : 0);
       cards.card(card, card, row.homeX(s), CELL_Y, row.w, row.h, {
         glow,
+        flat: r < top,
         mint: r === top ? homeMint : 0,
       });
     }
@@ -319,7 +325,7 @@ function table(
     const wx = wobbleX(pile, 0);
     const turn = turned(loss, sweepAt(i, -1));
     if (turn.lift) {
-      paint(ctx, card, row.cellX(i), CELL_Y - 7 * turn.lift, row.w, row.h, turn);
+      paint(ctx, card, row.cellX(i), CELL_Y - 2 * turn.lift, row.w, row.h, turn);
       continue;
     }
     cards.card(
@@ -363,7 +369,7 @@ function table(
       const turn = turned(loss, sweepAt(c, i));
       // Mid-turn it is drawn here: the layer only turns a card face up.
       if (turn.lift) {
-        paint(ctx, col[i]!, box.x, box.y - 7 * turn.lift, box.w, box.h, turn);
+        paint(ctx, col[i]!, box.x, box.y - 2 * turn.lift, box.w, box.h, turn);
         continue;
       }
       cards.card(
@@ -486,11 +492,14 @@ function foot(
     );
 }
 
+const faceUp: SignedCardLook = {};
+const faceDown: SignedCardLook = { down: true, dim: 0.3 };
+
 /** A card turning face down from `from` ms of the loss: its squeeze, its side and the quieter table it ends on. */
 function turned(ms: number, from: number): SignedCardLook {
-  const t = Math.max(0, Math.min(1, (ms - from) / 240));
-  if (ms < 0 || t <= 0) return {};
-  if (t >= 1) return { down: true, dim: 0.3 };
+  if (ms <= from) return faceUp;
+  if (ms >= from + 240) return faceDown;
+  const t = (ms - from) / 240;
   return {
     down: t >= 0.5,
     flipW: Math.max(0.03, Math.abs(Math.cos(Math.PI * t))),
@@ -598,7 +607,7 @@ function drawCascade(
       if (alpha <= 0.01) continue;
       ctx.save();
       ctx.globalAlpha *= alpha;
-      const y = on(1) * tall + 40 * (1 - tall) + going * 0.16;
+      const y = on(1) * tall + 40 * (1 - tall) + going * 0.16 - 13 * Math.sin(Math.PI * run);
       drawSignedCard(ctx, cardOf(s, top - j), on(0), y, COL_W, COL_H, {
         index: INDEX,
         turn: on(2),

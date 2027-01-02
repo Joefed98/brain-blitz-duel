@@ -40,9 +40,10 @@
 .chroma-rim { opacity: 0; animation: chroma-rim 2300ms ease-in-out; }
 @keyframes chroma-rim { 0% { opacity: 0; } 18% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; } }
 [data-chroma-ending="win"] .chroma-ball { animation: chroma-spring 2300ms ease-in-out; }
-@keyframes chroma-spring { 0% { transform: scale(1); } 22% { transform: scale(1.3); } 36% { transform: scale(1.22); } 58% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes chroma-spring { 0% { transform: scale(1); } 22% { transform: scale(1.42); } 36% { transform: scale(1.22); } 58% { transform: scale(1.22); } 100% { transform: scale(1); } }
 
 [data-chroma-ending="loss"] .chroma-air { fill: #0b0d33; opacity: 0.42; animation: chroma-dark 1700ms ease-out; }
+[data-chroma-ending="loss"][data-close] .chroma-air { opacity: 0.24; }
 @keyframes chroma-dark { from { opacity: 0; } to { opacity: 0.42; } }
 [data-chroma-ending="loss"] .chroma-haze { opacity: 0.18; animation-name: chroma-haze-low; }
 @keyframes chroma-haze-low { 0% { opacity: 0; } 35% { opacity: 0.5; } 60% { opacity: 0.45; } 100% { opacity: 0.18; } }
@@ -54,9 +55,9 @@
 .chroma-pale { animation: chroma-in 600ms ease-out; }
 @keyframes chroma-in { from { opacity: 0; } }
 .chroma-ring { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; animation: chroma-ring 2700ms ease-out; }
-@keyframes chroma-ring { 0% { opacity: 0; transform: scale(0.65); } 30% { opacity: 1; transform: scale(0.97); } 60% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes chroma-ring { 0% { opacity: 0; transform: scale(0.65); } 18% { opacity: 1; transform: scale(1.04); } 29% { opacity: 0.9; transform: scale(0.97); } 60% { opacity: 0.8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
 .chroma-space:has([data-chroma-ending="loss"])::before { content: ""; position: absolute; inset: 0 -12px -60px; background: linear-gradient(rgba(11, 13, 51, 0), rgba(11, 13, 51, 0.32) 80px); animation: chroma-in 1700ms ease-out; }
 
-.chroma-ball[data-warn] { filter: drop-shadow(0 0 4px var(--jz-loss)); }
+.chroma-ball[data-warn] { filter: drop-shadow(0 0 2.5px var(--jz-loss)); }
 .chroma-board:not([data-chroma-ending]) [data-joined] [data-chroma-body] { filter: brightness(1.14); }
-.chroma-board[data-chroma-ending="loss"] .chroma-ball[data-chroma-open] { filter: drop-shadow(0 0 4px var(--jz-red)); }
+.chroma-board[data-chroma-ending="loss"] .chroma-ball[data-chroma-open] { filter: drop-shadow(0 0 2.5px var(--jz-red)); }

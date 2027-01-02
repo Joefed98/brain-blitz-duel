@@ -15,7 +15,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { WORDSMITH_REV_EVERYDAY } from "@/lib/duel/wordOverhaul";
 import { WordDropList } from "@/components/puzzles/WordDropList";
-import { RevealChips, RevealHeadline, RevealLabel, RevealNumbers, TileRow, type RevealChip, dropEndsMs, stageCell } from "@/components/puzzles/WordReveal";
+import { RevealChips, RevealHeadline, RevealLabel, RevealNumbers, TileRow, type RevealChip, stageCell } from "@/components/puzzles/WordReveal";
 
 /** Fixed intro example — never randomised. Centre letter is index 4. */
 const EXAMPLE_TILES = ["C", "A", "R", "E", "P", "N", "T", "E", "R"];
@@ -105,15 +105,14 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const missed = (puzzle.words ?? [])
     .filter((entry) => !mine.includes(entry.word))
     .sort((a, b) => b.word.length - a.word.length || b.points - a.points)
-    // Four, so the orbit keeps its size (30 Dec 2026; eight squeezed it to a third of the stage).
-    .slice(0, run ? 4 : 8);
+    .slice(0, run ? 2 : 8);
   // G2 (21 Nov 2026): the tile from the stage's width (was a fixed 330 px budget).
   const size = stageCell(Math.max(1, pangram.length), (Math.max(1, pangram.length) - 1) * 4, 44);
   return (
     <div data-word-reveal="wordsmith" data-wr-version="overhaul" className="wr">
       <RevealHeadline>{mine.length} {mine.length === 1 ? "word" : "words"}</RevealHeadline>
       <RevealNumbers
-        countAfterMs={dropEndsMs(yours.length)}
+        countAfterMs={0}
         items={run ? [
           { id: "points", label: "Points", value: `${run.value}/${puzzle.target ?? 0}`, tone: run.reached ? "gold" : undefined },
           { id: "uses", label: "Uses / par", value: `${run.uses}/${puzzle.usesPar ?? 0}`, tone: run.reached && run.uses <= (puzzle.usesPar ?? 0) ? "gold" : undefined },
@@ -145,8 +144,8 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       ) : null}
       {yours.length > 0 ? (
         <div className="flex w-full flex-col items-center gap-1.5">
-          <RevealLabel>Your words</RevealLabel>
-          <RevealChips id="yours" items={yours} drop />
+          <RevealLabel>{yours.length > 3 ? "Your longest words" : "Your words"}</RevealLabel>
+          <RevealChips id="yours" items={yours.slice(0, 3)} />
         </div>
       ) : null}
       {missed.length > 0 ? (

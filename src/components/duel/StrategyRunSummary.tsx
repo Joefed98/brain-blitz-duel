@@ -14,7 +14,7 @@
  * the score shown is always the stored one. The pieces are the games' own: the coin and chest renders
  * (public/strategy/), Gemstone's gems and Ball Tracker's marbles drawn by the games' painters (the polish plan, 20 Nov 2026).
  */
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/design/components";
 import { strategyArtUrl, type StrategyArtName } from "@/lib/arcade/strategyArt";
@@ -83,7 +83,7 @@ function TiltSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answer: s
     const { replayTiltRun } = await import("@/lib/duel/tilt");
     const st = replayTiltRun(puzzle.seed, answer, puzzle.tiltRev, puzzle.level).state as unknown as { mazeTicks?: number[]; list?: { par?: number }[] };
     if (!st.mazeTicks) return null;
-    return st.mazeTicks.map((ticks, i) => ({ s: ticks / 60, under: typeof st.list?.[i]?.par === "number" ? ticks <= st.list[i]!.par! : false }));
+    return st.mazeTicks.map((ticks, i) => ({ s: ticks / 60, par: st.list?.[i]?.par, under: typeof st.list?.[i]?.par === "number" ? ticks <= st.list[i]!.par! : false }));
   });
   return (
     <div className="srs-row" data-strategy-summary="tilt">
@@ -102,7 +102,7 @@ function TiltSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answer: s
               ) : null}
             </span>
             <span className="srs-caption">{done ? (t ? `${t.s.toFixed(1)} s` : "Done") : `Maze ${i + 1}`}</span>
-            {t?.under ? <span className="srs-sub">Under par</span> : null}
+            {done && t?.par ? <span className="srs-sub">Par {(t.par / 60).toFixed(1)} s</span> : null}
           </span>
         );
       })}
@@ -170,7 +170,7 @@ function GemstoneSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answe
               ) : null}
             </span>
             <span className="srs-caption" aria-label={g.left === 0 ? "Goal met" : `${g.left} left`}>
-              {g.left === 0 ? "Met" : g.need ? `${g.left} left` : "—"}
+              {g.left === 0 ? "Met" : g.need ? `${g.need - g.left}/${g.need}` : "—"}
             </span>
           </span>
         ))}
@@ -224,7 +224,7 @@ function BubbleSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeR
     <div className="srs-stack" data-strategy-summary="bubble">
       <div className="srs-line">
         <Meter value={pct} max={100} label="Reef cleared" />
-        <Stat label={pct >= 100 ? "reef cleared" : "of the reef"} value={`${pct}%`} />
+        <Stat label="reef cleared" value={`${pct}%`} />
       </div>
       <div className="srs-row">
         <span className="srs-cell" data-done="">
@@ -264,8 +264,11 @@ function InkSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeReve
           </span>
         ))}
       </div>
-      {par && levels > 0 ? <Stat label={perfect === undefined ? "levels within ink par" : "coins within ink target"} value={`${par[0]} of ${levels}`} /> : null}
-      {perfect !== undefined && levels > 0 ? <Stat label={num(perfect) === 1 ? "perfect pluck" : "perfect plucks"} value={perfect} /> : null}
+      <div className="srs-row">
+        <Stat label={unit} value={`${levels} / ${all}`} />
+        {par && levels > 0 ? <Stat label="within ink target" value={`${par[0]} of ${levels}`} /> : null}
+        {perfect !== undefined && levels > 0 ? <Stat label={num(perfect) === 1 ? "perfect pluck" : "perfect plucks"} value={perfect} /> : null}
+      </div>
     </div>
   );
 }
@@ -324,7 +327,7 @@ function BallTrackSummary({ reveal }: { reveal: ArcadeRevealData }) {
   );
 }
 
-export function StrategyRunSummary({ puzzle, myAnswer, reveal }: { puzzle: PuzzleData; myAnswer: string | null; reveal: ArcadeRevealData | null }) {
+export const StrategyRunSummary = memo(function StrategyRunSummary({ puzzle, myAnswer, reveal }: { puzzle: PuzzleData; myAnswer: string | null; reveal: ArcadeRevealData | null }) {
   if (!reveal || !STRATEGY_SUMMARY_TYPES.has(puzzle.type)) return null;
   return (
     <div className="srs animate-fade-in" data-strategy-reveal={puzzle.type}>
@@ -341,4 +344,4 @@ export function StrategyRunSummary({ puzzle, myAnswer, reveal }: { puzzle: Puzzl
       )}
     </div>
   );
-}
+});

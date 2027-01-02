@@ -130,7 +130,7 @@ export function EmptyState({
       {action || secondary ? (
         <div className="jz-empty-actions">
           {action ? <ActionButton action={action} variant="gold" size={52} /> : null}
-          {secondary ? <ActionButton action={secondary} variant="secondary" size={50} /> : null}
+          {secondary ? <ActionButton action={secondary} variant="secondary" size={52} /> : null}
         </div>
       ) : null}
     </div>

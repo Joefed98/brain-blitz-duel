@@ -22,6 +22,8 @@ export interface RetroMark {
 }
 
 export interface RetroStat {
+  /** Short on-board comparison when the plain counter needs a target or cause. */
+  comparison?: string | undefined;
   label: string;
   value: string;
 }
@@ -88,7 +90,7 @@ const PLANS: Record<string, Plan> = {
     legendFor: (s) => (s.skim17 ? { good: "skip", gold: "roll or power skip", miss: "crash" } : s.race16 ? { good: "right motion", gold: "boost", miss: "stall or shield" } : null),
     stats: (s) => s.skim17 ? [
       { label: "Skips", value: `${num(s.skips)}` },
-      { label: "Rolls", value: `${num(s.rolls)}` },
+      { label: "Power skips", value: String(num(s.powers)) },
       { label: "Crashes", value: `${num(s.crashes)}` },
     ] : s.race16 ? [
       { label: "Right motions", value: `${num(s.right)}` },
@@ -112,7 +114,7 @@ const PLANS: Record<string, Plan> = {
       const left = Array.isArray(s.bricks) ? s.bricks.filter((hp: number) => hp > 0).length : 0;
       return [
         { label: "Bricks broken", value: total ? `${total - left} of ${total}` : `${total - left}` },
-        { label: "Gold bricks", value: `${num(s.goldBroken)}` },
+        { label: "Gold bricks", value: s.arc && Array.isArray(s.gild) ? `${num(s.goldBroken)} / ${s.gild.filter((g: number) => g === 1).length}` : `${num(s.goldBroken)}` },
         { label: "Balls lost", value: `${num(s.losses)}` },
       ];
     },
@@ -132,7 +134,7 @@ const PLANS: Record<string, Plan> = {
       s.atk
         ? [
             { label: "Finishes", value: `${num(s.atk.standards) + num(s.atk.difficults)}` },
-            { label: "Setups", value: `${num(s.atk.setups)}` },
+            { label: "Lives left", value: `${num(s.lives)} / ${num(s.atk.lv.lives)}` },
             { label: "Gold returns", value: `${num(s.goldHits)}` },
           ]
         : s.place
@@ -155,7 +157,7 @@ const PLANS: Record<string, Plan> = {
     ],
     legend: { good: "wave cleared", gold: "boss down", miss: "life lost" },
     stats: (s, run) => [
-      { label: "Waves cleared", value: `${num(s.wavesCleared)}` },
+      { label: "Waves cleared", value: s.fleet ? `${num(s.wavesCleared)} / 5` : `${num(s.wavesCleared)}` },
       { label: "Ships down", value: `${num(s.shapesDown)}` },
       { label: "Lives left", value: `${Math.max(0, num(s.lives))} of ${num(run.start.lives)}` },
     ],
@@ -169,7 +171,7 @@ const PLANS: Record<string, Plan> = {
     legend: { good: "wave cleared", gold: "golden atom", miss: "life lost" },
     legendFor: (s) => (s.fu ? { good: "wave cleared", gold: "fusion", miss: "life lost" } : null),
     stats: (s) => [
-      { label: "Waves cleared", value: `${num(s.cleared)}` },
+      { label: "Waves cleared", value: s.fu ? `${num(s.cleared)} / 5` : `${num(s.cleared)}` },
       { label: "Atoms popped", value: `${num(s.hits)}` },
       s.fu ? { label: "Fusions", value: `${num(s.fu.fusions)}` } : { label: "Golden atoms", value: `${bits(num(s.goldHit))}` },
     ],
@@ -178,7 +180,7 @@ const PLANS: Record<string, Plan> = {
     trackers: [{ kind: "gold", count: (s) => num(s.fevers) }],
     legend: { gold: "fever" },
     stats: (s) => [
-      { label: "Perfect", value: `${num(s.perfect)}` },
+      { label: "Perfect", value: String(num(s.perfect)), comparison: s.song && s.chart?.lanes?.length ? `${num(s.perfect)} / ${s.chart.lanes.length}` : undefined },
       s.song ? { label: "Advanced", value: `${(s.song.picks as number[]).filter((p) => p === 2).length} of 5` } : { label: "Best streak", value: `${num(s.maxCombo)}` },
       { label: "Missed", value: `${num(s.misses)}` },
     ],
@@ -197,8 +199,8 @@ const PLANS: Record<string, Plan> = {
       { label: "Stars circled", value: `${num((s.lp as { enclosed?: number }).enclosed)}` },
     ] : s.ru ? [
       { label: "Stars eaten", value: `${num(s.eaten)}` },
-      { label: "Gold stars", value: `${num(s.goldsEaten)}` },
-      { label: "Skims", value: `${num((s.ru as { skims?: number }).skims)}` },
+      { label: "Gold stars", value: String(num(s.goldsEaten)) },
+      { label: "Skims", value: String(num(s.ru.skims)), comparison: `${num(s.ru.skims)} · ${num(s.graceUsed) + Number(Boolean(s.dead))} hits` },
     ] : [
       { label: "Stars eaten", value: `${num(s.eaten)}` },
       { label: "Gold stars", value: `${num(s.goldsEaten)}` },
@@ -213,8 +215,8 @@ const PLANS: Record<string, Plan> = {
     ],
     legend: { good: "crossing", gold: "close call", miss: "hit" },
     stats: (s, run) => s.cargo ? [
-      { label: "Deliveries", value: `${num(s.crossings)}` },
-      s.cargo.open !== undefined ? { label: "Open bays", value: `${num(s.cargo.open)}` } : { label: "Damage-free", value: `${num(s.clean)}` },
+      { label: "Deliveries", value: `${num(s.crossings)} / 5` },
+      s.cargo.open !== undefined ? { label: "On time", value: `${num(s.cargo.open)} / ${num(s.crossings)}` } : { label: "Damage-free", value: `${num(s.clean)}` },
       { label: "Hits", value: `${Math.max(0, num(run.start.lives) - num(s.lives))}` },
     ] : [
       { label: "Crossings", value: `${num(s.crossings)}` },
@@ -233,7 +235,7 @@ const PLANS: Record<string, Plan> = {
     stats: (s) => s.call ? [
       { label: "Called ramps", value: `${num(s.call.called)}` },
       { label: "Combinations", value: `${num(s.call.lr) + num(s.call.rl)}` },
-      { label: "Jackpots", value: `${num(s.jackpots)}` },
+      { label: "Letters", value: `${s.laneSets > 0 ? 5 : bits(num(s.joulz))} / 5` },
     ] : [
       { label: "J-O-U-L-Z sets", value: `${num(s.laneSets)}` },
       { label: "Ramps", value: `${num(s.ramps)}` },
@@ -252,7 +254,7 @@ const PLANS: Record<string, Plan> = {
     stats: (s, run) => [
       { label: "Lines", value: `${num(s.lines)}` },
       { label: "Best clear", value: run.peak.clear ? plural(run.peak.clear, "line") : "none" },
-      { label: "Pieces", value: `${num(s.pieces)}` },
+      s.chained === undefined ? { label: "Pieces", value: `${num(s.pieces)}` } : { label: "By cascade", value: String(num(s.chained)) },
     ],
   },
 };

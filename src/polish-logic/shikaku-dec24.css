@@ -81,12 +81,12 @@
 .shk-board > .shk-card {
   position: relative;
   border-radius: 2.5px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--shk-face), white 94%), var(--shk-face) 50%);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--shk-face), white 85%), var(--shk-face) 48%, color-mix(in srgb, var(--shk-face), var(--shk-dark) 12%));
   box-shadow:
     inset 0 1.2px 0 rgb(104 118 142 / 0.45),
     inset 0 0 0 1.8px var(--shk-dark),
     inset 0 0 0 2.9px rgb(255 255 255 / 0.4),
-    0 1.5px 2px rgb(0 0 0 / 0.3); /* design-lint-ignore: tile art */
+    0 1.5px 1px rgb(0 0 0 / 0.34); /* design-lint-ignore: tile art */
 }
 .shk-board[data-small] > .shk-card {
   border-radius: 2px;
@@ -133,6 +133,17 @@
   --shk-out: #078350; /* design-lint-ignore: game art */
   background: rgb(12 208 99 / 0.2); /* design-lint-ignore: game art */
 }
+/* A placed tile seats against the paper. Clues stay on their grid. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-look="shikaku"]:not([data-look-still], [data-look-end]) .shk-board > .shk-card[data-rect] {
+    animation: shk-seat 190ms ease-out backwards;
+  }
+}
+@keyframes shk-seat {
+  from { translate: 0 -1.5px; }
+  58% { translate: 0 0.5px; }
+  to { translate: 0 0; }
+}
 /* A refused rectangle: a red outline for a moment (the kit's short shake on it alone). */
 .shk-board > .shk-bad {
   margin: -1px 0 0 -1px;
@@ -176,7 +187,8 @@
 .shk-board > .shk-ghost {
   border-radius: 4px;
   margin: 2px;
-  border: 2px dashed color-mix(in srgb, var(--jz-navy) 60%, transparent);
+  border: 2px dashed var(--jz-navy);
+  z-index: 3;
 }
 
 /* ------------------------------------------------------------------ the win: every tile turns over */
@@ -224,7 +236,7 @@
   position: absolute;
   inset: 1.5px;
   border-radius: 1.5px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--shk-face), white 94%), var(--shk-face) 50%);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--shk-face), white 85%), var(--shk-face) 48%, color-mix(in srgb, var(--shk-face), var(--shk-dark) 12%));
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5); /* design-lint-ignore: tile art */
 }
 /* Still on its bed it wears the card's own dark outline, gone as it lifts. */
@@ -359,6 +371,7 @@
   0%, 48% { opacity: 0; transform: scaleX(0.02) skewY(calc(var(--shk-lean) * -1)); }
   48.1% { opacity: 1; transform: scaleX(0.02) skewY(calc(var(--shk-lean) * -1)); }
   54% { transform: scaleX(0.55) skewY(calc(var(--shk-lean) * -1)); animation-timing-function: ease-in-out; }
+  84% { transform: scaleX(1.035) skewY(0deg); }
   100% { opacity: 1; transform: scaleX(1) skewY(0deg); }
 }
 @keyframes shk-side-y {
@@ -385,6 +398,7 @@
   0%, 48% { opacity: 0; transform: scaleY(0.02) skewX(calc(var(--shk-lean) * -1)); }
   48.1% { opacity: 1; transform: scaleY(0.02) skewX(calc(var(--shk-lean) * -1)); }
   54% { transform: scaleY(0.55) skewX(calc(var(--shk-lean) * -1)); animation-timing-function: ease-in-out; }
+  84% { transform: scaleY(1.035) skewX(0deg); }
   100% { opacity: 1; transform: scaleY(1) skewX(0deg); }
 }
 @keyframes shk-side-x {
@@ -489,10 +503,13 @@
   0%, 15% { opacity: 0; }
   19%, 100% { opacity: 1; }
 }
+.shk-board[data-last-box] {
+  --shk-night: 0.16;
+}
 @keyframes shk-dim {
   0% { opacity: 0; }
-  28% { opacity: 0.36; }
-  60% { opacity: 0.32; }
+  28% { opacity: var(--shk-night, 0.36); }
+  60% { opacity: var(--shk-night, 0.32); }
   100% { opacity: 0.2; }
 }
 @keyframes shk-skim {

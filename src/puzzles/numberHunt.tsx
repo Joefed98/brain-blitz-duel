@@ -775,7 +775,7 @@ function RevealField({ spots, reached, next }: { spots: HuntSpot[]; reached: num
           key={index}
           data-ascend-missed={index === next ? "" : undefined}
           className="ascend-spot"
-          style={{ transform: `translate(${field.places[index]!.x - field.size / 2}px, ${field.places[index]!.y - field.size / 2}px)` }}
+          style={{ ...(index === next ? { outline: "2px solid var(--jz-gold)", borderRadius: "50%", outlineOffset: 2 } : {}), transform: `translate(${field.places[index]!.x - field.size / 2}px, ${field.places[index]!.y - field.size / 2}px)` }}
         >
           <AscendCoin n={spot.n} state={ascendRevealDone(index, reached) ? "done" : "todo"} size={field.size} />
         </span>
@@ -831,7 +831,7 @@ function Reveal({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       {/* The result in one plain line for a screen reader (the board and big figures carry it on screen). */}
       <p className="sr-only" data-ascend-reveal-summary="">{finished ? `Finished with ${errors} ${errors === 1 ? "error" : "errors"}.` : `You reached ${reached} of ${puzzle.spots.length}.`}</p>
       <RevealCaption tone={finished ? "good" : undefined}>
-        {finished ? `All ${puzzle.spots.length} in order` : `Next was ${puzzle.spots[nextIndex]?.n ?? "—"} (ringed)`}
+        {finished ? `All ${puzzle.spots.length} in order` : `Next was ${puzzle.spots[nextIndex]?.n ?? "—"} · ${total - nextIndex} left`}
       </RevealCaption>
       <RevealNumbers
         testId="numhunt"

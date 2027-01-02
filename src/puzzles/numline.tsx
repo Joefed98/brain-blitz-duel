@@ -1,5 +1,7 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
+  memo,
   useContext,
   useEffect,
   useId,
@@ -22,6 +24,7 @@ import {
   decodeNumline,
   encodeNumline,
   gradeNumlineItems,
+  numlineValue,
   numlineErrorLabel,
   numlineTicks,
   numlineFullError,
@@ -132,7 +135,7 @@ const NUMLINE_CSS = `
 .nl-reveal-rows { display: flex; width: 100%; max-width: 420px; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .nl-reveal-row { display: flex; min-height: 34px; align-items: center; gap: 10px; padding: 2px 12px; border-radius: 12px; background: var(--jz-surface-2); }
 .nl-reveal-n { display: inline-flex; width: 26px; height: 26px; flex: none; align-items: center; justify-content: center; border-radius: 50%; background: var(--jz-gold); color: var(--jz-on-gold); font-family: var(--jz-font); font-size: 14px; font-weight: 800; }
-.nl-reveal-item { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--jz-font); font-size: 19px; font-weight: 800; color: var(--jz-text); }
+.nl-reveal-item { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; line-height: 1.1; font-family: var(--jz-font); font-size: 16px; font-weight: 800; color: var(--jz-text); }
 .nl-reveal-off { flex: none; font-family: var(--jz-font); font-size: 16px; font-weight: 700; color: var(--jz-red); font-variant-numeric: tabular-nums; }
 .nl-reveal-row[data-close] .nl-reveal-off { color: var(--jz-text); }
 .nl-reveal-off[data-bull] { color: var(--jz-gold); }
@@ -1115,8 +1118,20 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           {line.rows.map((r, i) => (
             <li key={i} data-puzzle-cell={index * NUMLINE_ITEMS + i} data-close={r.close ? "" : undefined} data-placed={r.placement !== null ? "" : undefined} className="nl-reveal-row">
               <span className="nl-reveal-n">{i + 1}</span>
-              <span className="nl-reveal-item">{r.item}</span>
-              <span className="nl-reveal-off" data-bull={r.bull ? "" : undefined}>{numlineOffText(r)}</span>
+              <span className="nl-reveal-item">
+                {r.item}
+                {!r.named && puzzle.values?.[index]?.[i] && (
+                  <b className="block text-xs tabular-nums">
+                    ≈ {nameText(numlineValue(puzzle.values[index]![i]!))}
+                  </b>
+                )}
+              </span>
+              <span className="nl-reveal-off" data-bull={r.bull ? "" : undefined}>
+                {!r.named && r.placement !== null && r.error !== null && !r.bull && Number.isFinite(r.truth)
+                  ? r.placement < r.truth ? "← " : "→ "
+                  : null}
+                {numlineOffText(r)}
+              </span>
             </li>
           ))}
         </ol>
@@ -1140,7 +1155,7 @@ export const numlinePuzzle: PuzzleDefinition = {
   check: (answer) => decodeNumline(answer).length >= NUMLINE_TOTAL,
   revealHeading: "Your markers and the truth",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ outcome: storedScoreOutcome, finishMs: { win: 3500, loss: 3500 }, Box: BallparkBox, line: ballparkLine }),

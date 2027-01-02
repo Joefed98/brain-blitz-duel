@@ -189,7 +189,7 @@ export function AsyncResults({
           now={now}
           challenge={(() => {
             const source = shown.missed ? null : (challengeFrom?.(revealing) ?? null);
-            return source ? <ChallengeAFriendButton source={source} type={shown.puzzle.type} score={shown.result.score} size={36} /> : undefined;
+            return source ? <ChallengeAFriendButton source={source} type={shown.puzzle.type} score={shown.result.score} /> : undefined;
           })()}
         />
         <Button
@@ -207,7 +207,7 @@ export function AsyncResults({
 
   if (card)
     return (
-      <PhoneShell skin="play" bare results slate>
+      <PhoneShell skin="play" bare results>
         <DailyCardPage
           title={title}
           total={view.total}
@@ -285,7 +285,7 @@ export function AsyncResults({
                   onClick={() => setOpen((value) => (value === round.round ? null : round.round))}
                   className="grid min-h-[56px] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 py-1.5 pl-3 pr-2 text-left"
                 >
-                  <GameIcon type={type} size={36} />
+                  <GameIcon type={type} />
                   <span className="flex min-w-0 flex-col">
                     <span className="rs-name leading-tight">
                       {/* Stage 12: the round's game motif before its name (the Daily strip), inside the line. */}
@@ -359,7 +359,7 @@ export function AsyncResults({
           </div>
         ))}
         {onHome ? (
-          <Button variant="quiet" size={48} block data-async-home onClick={onHome}>
+          <Button variant="quiet" size={52} block data-async-home onClick={onHome}>
             Home
           </Button>
         ) : null}

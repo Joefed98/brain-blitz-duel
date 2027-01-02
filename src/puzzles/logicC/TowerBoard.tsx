@@ -44,7 +44,7 @@ export function TowerBoard({
     ({ "--t": discs > 1 ? (size - 1) / (discs - 1) : 1, "--c": ringColour(size), ...extra }) as CSSProperties;
 
   return (
-    <div className="tw" data-live={live ? "" : undefined} data-tw-end={end}>
+    <div className="tw" data-live={live ? "" : undefined} data-tw-end={end} data-last-ring={end === "loss" && pegs[targetPeg]?.length === discs - 1 ? "" : undefined}>
       <div className="tw-board" style={{ "--n": discs, "--cols": posts, "--small": small, "--post": post } as CSSProperties}>
         <span aria-hidden="true" className="tw-beam" />
         {Array.from({ length: posts }, (_, peg) => {

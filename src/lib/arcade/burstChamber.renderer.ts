@@ -805,6 +805,10 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
   };
 
   const finishNeon = (pen: Pen, e: SignedEnd) => {
+    if (!e.still && (e.won || s.wave === FUSION_WAVES)) {
+      const lead = e.won ? 180 : -240;
+      e = { ...e, ms: e.ms + lead * Math.sin(Math.PI * e.k) };
+    }
     if (e.won) winNeon(pen, e, view);
     else if (e.cause === "impact") impactNeon(pen, e, view);
     else clockNeon(pen, e, view, kept !== null);
@@ -849,10 +853,11 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
       const sy = y(m.strike.y);
       const k = still ? 0.4 : hitAge;
       if (hitAge < 0.45) beam(c, m.beamX, sy, floor, 1 - (hitAge / 0.45) ** 2);
-      halo(c, m.beamX, sy, 78, "#28C8E8", 0.8 * (1 - hitAge));
+      halo(c, m.beamX, sy, 58 + 23 * k, "#28C8E8", 0.94 * (1 - hitAge));
       c.strokeStyle = inkAt("#7CF4FF", 1 - hitAge ** 2);
-      c.lineWidth = 2.6;
-      oval(c, m.beamX, sy, 16 + 26 * ease(k * 1.4), 16 + 26 * ease(k * 1.4));
+      c.lineWidth = 3.1 - 1.7 * k;
+      const radius = 16 + 26 * ease(k * 1.4);
+      oval(c, m.beamX, sy, radius, radius);
       strikeStar(c, m.beamX, sy, 27 * (1 - hitAge * 0.5), 1 - hitAge ** 2);
     }
     // Two atoms fused: both light, and a ring opens.
@@ -860,7 +865,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     if (fuse < 1 && !(end && end.ms > 500)) {
       const [fx, fy] = [s.fu!.fuseX / FP, y(s.fu!.fuseY / FP)];
       const k = still ? 0.4 : fuse;
-      halo(c, fx, fy, 60 + 40 * k, GOLD, 0.8 * (1 - fuse));
+      halo(c, fx, fy, 49 + 51 * k, GOLD, 0.92 * (1 - fuse));
       for (const [grow, ink] of [[1, "#FFF2B0"], [0.6, "#6CF8FA"]] as const) {
         c.strokeStyle = inkAt(ink, 1 - fuse);
         c.lineWidth = 3;
@@ -902,7 +907,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
     const lost = m.lost ? (s.tick - m.lost.tick) / 38 : 1;
     if (m.lost && lost < 1 && !end) {
       const k = still ? 0.4 : lost;
-      halo(c, m.lost.x, floor - 18, 90, "#FF9A3C", 0.8 * (1 - lost));
+      halo(c, m.lost.x, floor - 18, 78, "#FFAC4A", 0.88 * (1 - lost));
       fireball(c, m.lost.x, floor - 18, 34 * ease(k * 3), 1 - lost, k);
       c.strokeStyle = inkAt("#FFE08A", 0.8 * (1 - lost));
       c.lineWidth = 2.4;

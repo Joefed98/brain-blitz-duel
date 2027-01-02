@@ -35,9 +35,10 @@
   flex-direction: column;
   gap: var(--jz-space-8);
   padding: var(--jz-space-12);
-  border: 1px solid var(--jz-line);
+  border: 1px solid var(--jz-lit-line);
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: inset 0 1px 0 var(--jz-lit-edge);
   color: var(--jz-text);
   text-align: left;
 }
@@ -55,7 +56,7 @@
 .jz-daily-game {
   flex: 1 1 auto;
   color: var(--jz-text-2);
-  font-size: 14px;
+  font-size: var(--jz-size-label);
   font-weight: var(--jz-weight-bold);
   line-height: 1.2;
 }
@@ -74,21 +75,21 @@
   padding: var(--jz-space-12) var(--jz-space-8);
 }
 .jz-daily-grid[data-three] .jz-daily-score {
-  font-size: 24px;
+  font-size: var(--jz-size-title);
 }
 .jz-daily-score {
-  font-size: 28px;
+  font-size: var(--jz-size-title);
   font-weight: var(--jz-weight-black);
   line-height: 1;
 }
 /* "Missed" is a word, not a figure: smaller, so it fits a three-across tile. */
 .jz-daily-score[data-missed] {
-  font-size: 20px;
-  line-height: 28px;
+  font-size: var(--jz-size-heading);
+  line-height: var(--jz-line-heading);
 }
 .jz-daily-star {
   color: var(--jz-gold-ink);
-  font-size: 18px;
+  font-size: var(--jz-size-body);
   line-height: 1;
 }
 /* The bar to 200 with the tile's open / close chevron at its end. */
@@ -122,11 +123,12 @@
   min-width: 0;
   padding: var(--jz-space-8) var(--jz-space-12);
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
 }
 .jz-daily-streak {
   color: var(--jz-text-2);
-  font-size: 14px;
+  font-size: var(--jz-size-label);
 }
 /* The buttons settle once the grid has. */
 [data-daily-actions] {

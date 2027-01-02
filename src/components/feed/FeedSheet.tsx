@@ -87,7 +87,7 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
           </div>
         ) : null}
         {main ? (
-          <Button variant="gold" size={58} block onClick={main.run} data-feed-main="">
+          <Button variant="gold" size={60} block onClick={main.run} data-feed-main="">
             {main.label}
           </Button>
         ) : null}

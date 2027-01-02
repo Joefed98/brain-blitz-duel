@@ -7,7 +7,7 @@
  * A game opts in with one line in RUN_SUMMARIES (its component lives in its own chunk, so the reveal loads only the
  * game it shows). Games without one show the reveal as before.
  */
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
+import { memo, lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
 import type { PuzzleData } from "@/lib/duel/types";
 
 export interface RunSummaryProps {
@@ -46,7 +46,7 @@ export function hasRunSummary(type: string): boolean {
 }
 
 /** The game's run summary, or nothing (a game without one, or before its answer has arrived). */
-export function RunSummary(props: RunSummaryProps) {
+export const RunSummary = memo(function RunSummary(props: RunSummaryProps) {
   const Summary = RUN_SUMMARIES[props.puzzle.type] ?? (props.practice ? PRACTICE_EXTRAS[props.puzzle.type] : undefined);
   if (!Summary || !props.myAnswer) return null;
   return (
@@ -56,4 +56,4 @@ export function RunSummary(props: RunSummaryProps) {
       </Suspense>
     </div>
   );
-}
+});

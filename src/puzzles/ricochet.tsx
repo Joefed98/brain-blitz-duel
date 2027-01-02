@@ -494,7 +494,7 @@ export function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   return (
     <div data-moon-run-picture="" className="flex w-full shrink-0 flex-col items-center gap-3">
       <div className="flex w-full items-start justify-center gap-2">
-        <MoonStat name="height" value={`${summary.metres} m`} label="Height" />
+        <MoonStat name="height" value={`${summary.metres} m`} label={`Goal ${summary.fullM} m`} />
         {summary.finishTick !== undefined ? (
           <>
             <MoonStat name="time" value={summary.finishTick ? `${(Math.floor((summary.finishTick * 10) / 60) / 10).toFixed(1)} s` : "None"} label="Summit time" />

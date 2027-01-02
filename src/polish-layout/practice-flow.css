@@ -15,7 +15,7 @@
   gap: var(--jz-space-8);
   text-align: center;
   color: var(--jz-text);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 /* Under the loading mark, out of the flow, so the mark never moves when it appears. */
 .pr-making-out {

@@ -105,6 +105,7 @@ export function Grid({ size, givens, path, cell, gap = 3, marks, ghosts, endCell
       data-logic2="trail"
       data-trail-look=""
       data-trail-finish={end ?? undefined}
+      data-last-step={end === "loss" && reach === size * size - 1 ? "" : undefined}
       data-regions={rules ? "" : undefined}
       style={{ "--side": size, "--stone": stone, ...(cell ? { "--b": `${size * (cell + gap)}px` } : null) } as CSSProperties}
     >

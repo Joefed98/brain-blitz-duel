@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
-import { FxCountUp } from "@/components/fx/GameFx";
 import { gameFx } from "@/lib/fx/kit";
 import { curlStonesFor } from "@/lib/arcade/curling";
 import { CURL_SUMMARY_RING, curlingSummary, curlSummaryAt, paintCurlingSummary } from "@/lib/arcade/curlingSummary.renderer";
@@ -78,20 +77,20 @@ export default function CurlingSummary({ puzzle, myAnswer }: RunSummaryProps) {
       <div className="grid w-full max-w-sm grid-cols-3 gap-2">
         <div data-summary-stat={label} className="flex flex-col items-center gap-0.5">
           <span className="text-2xl font-extrabold tabular-nums text-foreground">
-            <FxCountUp value={sum.counting} silent /> of {sum.thrown || curlStonesFor(sum.rev)}
+            {sum.counting} of {sum.thrown || curlStonesFor(sum.rev)}
           </span>
           <span className="text-sm font-semibold text-muted-foreground">{label}</span>
         </div>
         <div data-summary-stat={sum.takeouts === 1 ? "Takeout" : "Takeouts"} className="flex flex-col items-center gap-0.5">
           <span className="text-2xl font-extrabold tabular-nums text-foreground">
-            <FxCountUp value={sum.takeouts} silent />
+            {sum.takeouts}
           </span>
           <span className="text-sm font-semibold text-muted-foreground">{sum.takeouts === 1 ? "Takeout" : "Takeouts"}</span>
         </div>
         {sum.closestCm !== null ? (
           <div data-summary-stat="Closest" className="flex flex-col items-center gap-0.5">
             <span className="text-2xl font-extrabold tabular-nums text-foreground">
-              <FxCountUp value={sum.closestCm} silent /> cm
+              {sum.closestCm} cm
             </span>
             <span className="text-sm font-semibold text-muted-foreground">Closest</span>
           </div>

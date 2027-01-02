@@ -254,11 +254,9 @@ function OneboltReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (!run) return null;
   return (
     <div data-onebolt-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
-      <p className="whitespace-normal break-words text-center text-sm font-semibold text-foreground">{oneboltLine(run)}</p>
+      <p className="whitespace-normal break-words text-center text-sm font-semibold text-foreground">{run.halls} / {run.hallCount} halls · {run.robots} / {run.total} robots</p>
       <OneboltRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />
-      {run.parts.map((part) => (
-        <p key={part.key} className="shrink-0 text-center text-sm text-muted-foreground">{`${part.label}: ${part.points} of ${part.max} (${part.detail})`}</p>
-      ))}
+      <p className="text-center text-base font-bold tabular-nums">{run.total - run.robots} robots left · {run.hallCount - run.halls} halls left</p>
     </div>
   );
 }

@@ -11,7 +11,7 @@ export function TurntableReveal({ deal, answer, turns: asked }: { deal: GearDeal
   const pills = replay.solved
     ? // The round's time is the header's and the breakdown's (the server's clock): the last turn's own second read a little under it.
       [turns, `Par ${deal.par}`]
-    : [`${replay.onMarks} of ${n} on their marks`, `Par ${deal.par}`, turns];
+    : [`${replay.onMarks}/${n} aligned`, turns, `Par ${deal.par}`];
   // A no-clock round's answer (the server's own turns, in order): every jewel home, and the turns that take it there.
   if (typeof asked === "string" && !replay.solved)
     return (

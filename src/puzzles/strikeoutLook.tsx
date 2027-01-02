@@ -97,7 +97,7 @@ export function StrikeoutRow({ row, w, place, maxVowels, onTap, ended }: { row: 
             ><span>{ch}</span></span>
           ) : (
             <span data-so-tile={`${w}-${i}`} data-so-look="hidden" className="so-well">
-              {lost ? Array.from({ length: 5 }, (_, k) => <i key={k} data-t="" className="so-shutter" style={timed(250 + w * 110 + i * 40 + k * 90, 2300 - k * 90, { top: `${18.4 + k * 13.6}%` })} />) : null}
+              {lost ? Array.from({ length: 5 }, (_, k) => <i key={k} data-t="" className="so-shutter" style={timed((row.letters.filter(Boolean).length === row.letters.length - 1 ? 610 : 250) + w * 110 + i * 40 + k * 90, 2300 - k * 90, { top: `${18.4 + k * 13.6}%` })} />) : null}
             </span>
           )}
           {won ? <i aria-hidden="true" data-t="" className="so-glint" style={timed(flipAt(w, i) + 150, 340)} /> : null}
@@ -158,7 +158,7 @@ function WinFinish({ rows, place }: { rows: readonly number[]; place: StrikeoutP
             <span data-t="" className="so-lamp" style={timed(land - 200, 300, { left: lampX, top: y - 2 })} />
             <Burst style={timed(land - 150, 620, { left: lampX - 1, top: y - 2, width: 108, height: 108 })} />
             <span data-t="" data-end-stop={[w === 0 ? "first" : "", w === rows.length - 1 ? "last" : ""].join(" ").trim() || undefined} className="so-rail" style={timed(land - 160, 160, { left: tip(w - 1), width: tip(w) - tip(w - 1) + 1, top: railY })} />
-            <Burst style={timed(land - 150, 640, { left: tip(w), top: railY, width: 122, height: 122 })} />
+            <Burst style={timed(land - 150, w === rows.length - 1 ? 920 : 640, { left: tip(w), top: railY, width: 122, height: 122 })} />
           </span>
         );
       })}

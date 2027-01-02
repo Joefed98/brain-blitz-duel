@@ -38,6 +38,7 @@ import {
 import { ROUND_END_STILL_MS } from "@/lib/roundEnd/timing";
 import { finishLength } from "@/lib/roundEnd/types";
 import { stopFinishSound } from "@/lib/sound";
+import { LAST_MOVE_MS, playLastMove } from "./lastMove";
 
 /** The box is its own chunk: asked for as a round opens, and by the first-time welcome before one does (useWelcome.tsx). */
 export const loadBox = () => import("./RoundEndBox");
@@ -102,6 +103,7 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
   });
   const [, wake] = useState(0);
   const tapped = useRef(false);
+  const move = useRef<{ until: number; stop: () => void } | null>(null);
   /** The round whose play screen this phone had up: a reload into the reveal has none, and gets no sequence. */
   const played = useRef<string | null>(null);
   if (key && input.playing) played.current = key;
@@ -117,6 +119,8 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
     void loadBox();
     const disarm = armRoundEnd(key, type, definition, still, () => wake((n) => n + 1));
     return () => {
+      move.current?.stop();
+      move.current = null;
       disarm();
       cancelSting();
       stopFinishSound();
@@ -152,12 +156,22 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
       tapped: tapped.current,
     });
     const f = facts();
+    // The submitted board can move even on a slow connection. Never run a second
+    // animation alongside a signed finish, or add time to that finish.
+    if (f.ended && !still && definition.kind === "puzzle" && (state.phase === "play" || state.phase === "wait"))
+      f.boardUntil = move.current?.until ?? f.now + LAST_MOVE_MS;
     const next = stepRoundEnd(state, f);
+    if (next.phase === "wait" && f.boardUntil && !move.current)
+      move.current = { until: f.boardUntil, stop: playLastMove(type) };
     // The answers, where this phone already has them for good: its own round is over and stored. Never in a room.
     const answers = input.revealLeftMs === undefined && result && !offline ? input.answered : null;
     setRoundEndRevealed(answers && next.phase !== "play" && next.phase !== "done" ? answers : null);
     if (next !== state || round.key !== key) setRound({ key, state: next });
     if (next.phase !== state.phase) {
+      if (move.current && next.phase !== "wait") {
+        move.current.stop();
+        move.current = null;
+      }
       const outcome = next.outcome;
       if (next.phase === "finish" && outcome && !f.run) {
         // A puzzle's finish starts here; an arcade run's began with its stage's hold (run.ts).
@@ -211,7 +225,8 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
   const clockOut = roundEndFacts(key).ended?.by === "clock" || ranOut || (left ?? 0) <= (outcome?.result === "loss" ? BUZZER_SEND_MS : CLOCK_OUT_MS);
   return {
     holding,
-    waiting: holding && state.phase === "wait",
+    // Keep the slow-grade line off the last move. nextRoundEndAt wakes us when it settles.
+    waiting: holding && state.phase === "wait" && (!move.current || performance.now() >= move.current.until),
     clockMs: !holding || left === null ? null : clockOut ? 0 : left,
     finished: state.phase === "done",
     layer:

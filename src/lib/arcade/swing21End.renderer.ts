@@ -24,7 +24,7 @@ import { victor } from "./captain2d/victor.data";
 import type { CanvasSize } from "./engine";
 import { LEAN, SW_X, swBody, swCame, swChase, swDraw, swHand, swHeld, swLast, swLean, swMemory, swPlay, swPose, swRope, swRound, swScene, swStage, swX, swY, type SwFrame, type SwPose } from "./swing21Look.renderer";
 import { SW_W, swFall, swRoof, swSplash, swTrail } from "./swing21Parts.renderer";
-import { raceRingAt, SR, swingRaceWon, type SwingRaceState } from "./swingRace";
+import { raceRingAt, SR, swingRaceShare, swingRaceWon, type SwingRaceState } from "./swingRace";
 
 export const SWING21_WIN_MS = 3_600;
 export const SWING21_LOSS_MS = { grip: 3_400, clock: 3_300 } as const;
@@ -45,7 +45,8 @@ export function drawSwing21(c: Ctx, s: SwingRaceState, size: CanvasSize, live: b
   drawSwing21Finish(c, s, size, end);
 }
 export function drawSwing21Finish(c: Ctx, s: SwingRaceState, size: CanvasSize, end: ActionEnd): void {
-  const t = end.still ? 99 : end.t;
+  const lead = end.outcome.result === "win" ? 0.19 : swingRaceShare(s, 100) >= 90 ? -0.24 : 0;
+  const t = end.still ? 99 : end.t + lead * Math.sin(Math.PI * end.p);
   if (end.outcome.result === "win") win(c, s, size, t);
   else if (end.outcome.cause === "grip") grip(c, s, size, t);
   else clock(c, s, size, t);

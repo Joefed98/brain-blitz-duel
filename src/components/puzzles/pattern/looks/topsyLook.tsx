@@ -127,17 +127,17 @@ export function TopsyTray({ board, state, width, clock = null, missed = false }:
             const sink = Math.min(1, Math.max(0, now - roll.start - roll.ms) / SINK_MS), after = Math.max(0, now - roll.start - roll.ms) / 620;
             z = UP + (IN_CUP - UP) * sink * sink;
             down = k === 1;
-            if (k === 1 && after < 1) glow = 0.9 * (1 - after);
+            if (k === 1 && after < 1) glow = 0.9 * (1 - after) ** 2;
             if (after < 1) busy = true;
           }
           if (k < 1) busy = true;
         }
         if (won) {
           const from = HOP_FROM + hopAt(i), hop = part(t, from, from + HOP_MS), land = part(t, from + HOP_MS, from + HOP_MS + 520);
-          z += 1.5 * Math.sin(Math.PI * hop) * (hop < 1 ? 1 : 0);
+          z += 1.5 * Math.sin(Math.PI * hop) * (hop < 1 ? 1 : 0) + 0.14 * Math.sin(Math.PI * land);
           down = hop <= 0 || hop >= 1;
           glow = Math.max(glow * (1 - part(t, 0, 200)), part(t, from, from + 200) * (0.7 + 0.6 * (1 - land)) - 0.25 * part(t, 3000, 3700));
-          if (land > 0 && land < 1) flashes.push({ x: tx, y: ty, z: 0.05, r: 0.5 + land * 0.55, a: 1 - land, ink: TOPSY_HUES[i]! });
+          if (land > 0 && land < 1) flashes.push({ x: tx, y: ty, z: 0.05, r: 0.5 + land * (2 - land) * 0.55, a: 1 - land, ink: TOPSY_HUES[i]! });
         }
         if (lost && !home) {
           const k = part(t, ...RING), [hx, hy] = squareAt(board.holes[i]!);
@@ -150,7 +150,7 @@ export function TopsyTray({ board, state, width, clock = null, missed = false }:
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, c.width, c.height);
       ctx.setTransform(ratio * back, 0, 0, ratio * back, (g.w * ratio * (1 - back)) / 2, (g.h * ratio * (1 - back)) / 2);
-      paintTopsy(ctx, g, { board, angle, bar, barLit: waits ? (calm ? 0.6 : 0.5 + 0.5 * Math.sin(now / 160)) : 0, balls, dusk: lost ? smooth(part(t, ...DUSK)) : 0, missed, lit: won }, ratio);
+      paintTopsy(ctx, g, { board, angle, bar, barLit: waits ? (calm ? 0.6 : 0.5 + 0.5 * Math.sin(now / 160)) : 0, balls, dusk: lost ? smooth(part(t, ...DUSK)) * (was.balls.filter((cell) => cell !== TOPSY_HOME).length === 1 ? 0.72 : 1) : 0, missed, lit: won }, ratio);
       for (const f of flashes) {
         const [px, py] = topsyPoint(g, f.x, f.y, f.z, angle);
         ctx.globalAlpha = Math.max(0, f.a);

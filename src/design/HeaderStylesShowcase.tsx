@@ -27,7 +27,7 @@ function Preview({ style, room, msLeft = 52_000 }: { style: GameTimer; room: boo
         <div className="game-frame-left">
           {avatars ? (
             <span data-frame-me className="game-frame-avatar">
-              <FrameMe size={36} />
+              <FrameMe size={44} />
             </span>
           ) : null}
           <span className="game-frame-titles">
@@ -47,7 +47,7 @@ function Preview({ style, room, msLeft = 52_000 }: { style: GameTimer; room: boo
           {room ? <FrameScore value={142} note="Sam_Volt 128" /> : <FrameScore label="Best" value={182} />}
           {avatars && room ? (
             <span data-frame-opponent className="game-frame-avatar game-frame-slot">
-              <PlayerBadge look={{ colour: 6, icon: null }} name="Sam_Volt" size={36} />
+              <PlayerBadge look={{ colour: 6, icon: null }} name="Sam_Volt" size={44} />
             </span>
           ) : (
             <span className="game-frame-slot" />
@@ -77,7 +77,7 @@ export function HeaderStylesShowcase() {
             <Preview style={style} room />
             <Preview style={style} room={false} />
             <Preview style={style} room={false} msLeft={7_000} />
-            <Button variant={inGames === style ? "gold" : "secondary"} size={36} onClick={() => setGameTimer(style)}>
+            <Button variant={inGames === style ? "gold" : "secondary"} size={44} onClick={() => setGameTimer(style)}>
               {inGames === style ? "In games now" : "Use in games"}
             </Button>
           </div>

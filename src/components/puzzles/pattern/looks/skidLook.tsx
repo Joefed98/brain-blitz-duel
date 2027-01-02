@@ -222,7 +222,7 @@ export function SkidBoard({ w, h, data, cols, rows, broken = 0, fresh = 0, ball,
         {route && route.length > 1 ? (
           <>
             <path d={line(route)} stroke="#6b3d05" strokeOpacity="0.65" strokeWidth={s * 0.2} strokeLinecap="round" strokeLinejoin="round" />
-            <path d={line(route)} stroke="#ffcb3d" strokeWidth={s * 0.11} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={line(route)} stroke="#ffcb3d" strokeWidth={s * 0.14} strokeLinecap="round" strokeLinejoin="round" />
           </>
         ) : null}
         {fallen?.map((c) => <circle key={c} cx={at(c).x} cy={at(c).y} r={s * 0.46} stroke="var(--jz-bad, #ff4d5e)" strokeWidth={Math.max(2, s * 0.1)} data-reveal-fell={c} role="img" aria-label="You fell here" />)}
@@ -233,7 +233,7 @@ export function SkidBoard({ w, h, data, cols, rows, broken = 0, fresh = 0, ball,
               <radialGradient id={`${id}-flash`}><stop offset="0" stopColor="#fffdf0" /><stop offset="0.35" stopColor="#ffe26a" stopOpacity="0.8" /><stop offset="1" stopColor="#ffd21e" stopOpacity="0" /></radialGradient>
               <radialGradient id={`${id}-lamp`}><stop offset="0" stopColor="#fff3cf" stopOpacity="0.95" /><stop offset="0.25" stopColor="#d9f6fb" stopOpacity="0.6" /><stop offset="0.6" stopColor="#b9ecfa" stopOpacity="0.24" /><stop offset="1" stopColor="#c8f3ff" stopOpacity="0" /></radialGradient>
               <clipPath id={`${id}-rink`}><rect width={w} height={h} rx="5" /></clipPath>
-              <radialGradient id={`${id}-dusk`} gradientUnits="userSpaceOnUse" cx={e.x} cy={e.y} r={Math.max(w, h) * 0.98}><stop offset="0" stopColor="#e4f0f6" /><stop offset="0.16" stopColor="#bcd3e2" /><stop offset="0.42" stopColor="#8298ae" /><stop offset="0.75" stopColor="#6b7990" /><stop offset="1" stopColor="#5f6a82" /></radialGradient>
+              <radialGradient id={`${id}-dusk`} gradientUnits="userSpaceOnUse" cx={e.x} cy={e.y} r={Math.max(w, h) * (Math.hypot(b.x - e.x, b.y - e.y) <= 1.5 * s ? 1.4 : 0.98)}><stop offset="0" stopColor="#e4f0f6" /><stop offset="0.16" stopColor="#bcd3e2" /><stop offset="0.42" stopColor="#8298ae" /><stop offset="0.75" stopColor="#6b7990" /><stop offset="1" stopColor="#5f6a82" /></radialGradient>
               <radialGradient id={`${id}-ray`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={Math.hypot(w, h) * 0.9}><stop offset="0" stopColor="#a5f2ff" stopOpacity="0" /><stop offset="0.1" stopColor="#a5f2ff" stopOpacity="0.12" /><stop offset="0.5" stopColor="#9beaf2" stopOpacity="0.055" /><stop offset="1" stopColor="#9beaf2" stopOpacity="0" /></radialGradient>
             </defs>
             {won ? <WinArt id={id} cracks={cracks} ex={e.x} ey={e.y} s={s} w={w} h={h} /> : null}

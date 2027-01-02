@@ -73,11 +73,11 @@ function CalmStanding() {
         <p className="cp-standing-sub">{play.gold === "practice" ? "Every game is open to practise, any time." : calmStandingLine(isAccount ? (puzzle?.note ?? arcade?.note ?? null) : null)}</p>
       )}
       {play.gold === "daily" ? (
-        <Button variant="gold" size={48} block onClick={() => void navigate({ to: "/daily" })} data-compete-daily>
+        <Button variant="gold" size={52} block onClick={() => void navigate({ to: "/daily" })} data-compete-daily>
           Play today’s Daily
         </Button>
       ) : null}
-      <Button variant={play.gold === "practice" ? "gold" : "secondary"} size={48} block onClick={() => goToTab(router, "tournaments", "practice")} data-compete-practice>
+      <Button variant={play.gold === "practice" ? "gold" : "secondary"} size={52} block onClick={() => goToTab(router, "tournaments", "practice")} data-compete-practice>
         Practise a game
       </Button>
       <p className="cp-standing-soon">{CALM_STANDING_SOON}</p>

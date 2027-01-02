@@ -98,7 +98,7 @@ function Win({ id, g, rows, at }: { id: string; g: CodeGeometry; rows: readonly 
               </g>
               <CodePeg id={id} c={c ?? 0} d={g.d} bare />
             </g>
-            <path className="la-fin" style={anim("cbx-star", lock, 520)} transform={`translate(${-r * 0.62} ${-r * 0.66})`} d={star(Math.max(9, r * 0.52))} fill="#fff8d6" />{/* design-lint-ignore: game art (a sparkle) */}
+            <path className="la-fin" style={anim("cbx-star", lock, i === n - 1 ? 820 : 520)} transform={`translate(${-r * 0.62} ${-r * 0.66})`} d={star(Math.max(9, r * 0.52))} fill="#fff8d6" />{/* design-lint-ignore: game art (a sparkle) */}
             <path className="la-fin" style={anim("cbx-flash", 1_950 + i * 40, 900, { opacity: 0 })} transform={`translate(0 ${-g.row / 2})`} d={star(Math.max(10, r * 0.62))} fill="#fff8d6" />{/* design-lint-ignore: game art (a sparkle) */}
           </g>
         );
@@ -146,7 +146,7 @@ function Loss({ id, g, rows, last }: { id: string; g: CodeGeometry; rows: readon
         return <path key={i} className="la-fin" style={anim("cbx-pool", pool + 150 + i * 90, 1_000, { transformOrigin: "0 0" })} d={`M${x - g.col * 0.07} 0L${x - wide} ${h - 9}H${x + wide}L${x + g.col * 0.07} 0Z`} fill={`url(#${id}-cool)`} />;
       })}
       {last >= 0 ? (
-        <g className="la-fin" style={anim("la-in", pool, 1_000)} opacity="0.52">
+        <g className="la-fin" style={anim("la-in", pool, 1_000)} opacity={rows[last]?.marks?.[0] === rows[last]!.pegs.length - 1 ? 0.86 : 0.52}>
           <CodeRowView id={id} g={g} r={last} row={rows[last]!} />
         </g>
       ) : null}

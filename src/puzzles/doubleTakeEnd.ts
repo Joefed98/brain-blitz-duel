@@ -33,7 +33,9 @@ const circle = (g: Ctx, x: number, y: number, r: number) => {
 /** A gold ring; `tick` 0 … 1 is its small tick (while the round is played). */
 export function drawFound(g: Ctx, at: Point, r: number, pop = 1, tick = 1): void {
   if (pop <= 0) return;
-  const k = 1.35 - 0.35 * pop;
+  // Close quickly on the find, then settle the rim. The still frame has pop = 1.
+  const remaining = 1 - pop;
+  const k = 1 + remaining * remaining * (0.48 * remaining - 0.13);
   g.save();
   g.globalAlpha *= Math.min(1, pop * 1.5);
   g.strokeStyle = EDGE;
@@ -43,9 +45,14 @@ export function drawFound(g: Ctx, at: Point, r: number, pop = 1, tick = 1): void
   g.stroke();
   g.strokeStyle = RING;
   g.lineWidth = tick > 0 ? 3.7 : 2.9;
-  circle(g, at.x, at.y, r * k);
   g.stroke();
   if (tick > 0) {
+    // The brass catches the light above the picture, away from the check.
+    g.beginPath();
+    g.arc(at.x, at.y, r * k - 0.65, Math.PI * 1.08, Math.PI * 1.57);
+    g.strokeStyle = "#FFF6CB";
+    g.lineWidth = 1.2;
+    g.stroke();
     const x = at.x + r * 0.71 * k;
     const y = at.y - r * 0.71 * k;
     g.globalAlpha *= tick;
@@ -75,14 +82,15 @@ export function drawWrong(g: Ctx, at: Point, a: number): void {
   g.globalAlpha = a;
   glow(g, at.x, at.y, 34, "255,40,80", 0.75);
   g.lineCap = "round";
+  // Reuse the centre line for the enamel, its bevel and a reflected edge.
+  g.beginPath();
+  g.moveTo(at.x - 8.5, at.y - 8.5);
+  g.lineTo(at.x + 8.5, at.y + 8.5);
+  g.moveTo(at.x + 8.5, at.y - 8.5);
+  g.lineTo(at.x - 8.5, at.y + 8.5);
   for (const [width, colour] of [[10, "#4A0A22"], [6, "#FF5468"], [1.8, "rgba(255,214,214,0.85)"]] as const) {
     g.strokeStyle = colour;
     g.lineWidth = width;
-    g.beginPath();
-    g.moveTo(at.x - 8.5, at.y - 8.5);
-    g.lineTo(at.x + 8.5, at.y + 8.5);
-    g.moveTo(at.x + 8.5, at.y - 8.5);
-    g.lineTo(at.x - 8.5, at.y + 8.5);
     g.stroke();
   }
   g.restore();
@@ -158,7 +166,7 @@ export function drawWin(g: Ctx, p: EndPanel, s: number): void {
   g.beginPath();
   g.rect(0, 0, fit.w, o.y + 1);
   g.clip();
-  const reach = Math.hypot(fit.w, fit.h) * (0.3 + 0.7 * rise);
+  const reach = Math.hypot(fit.w, fit.h) * (0.3 + 0.7 * rise + 0.28 * Math.sin(Math.PI * rise));
   for (let i = 0; i < 13; i++) {
     const angle = Math.PI + (Math.PI * (i + 0.5)) / 13;
     wedge(g, o, angle, 0.062, reach, "255,222,150", 0.4 * dawn * rays, 1);
@@ -267,7 +275,7 @@ export function drawLoss(g: Ctx, p: EndPanel, s: number, found: readonly PaintDi
   const { lamp } = SCENE_LIGHTS[p.scene];
   const k = fit.w / 390;
   const rest = step(s, 2.5, 0.9);
-  dim(g, fit, "17,22,51", 0.27 * step(s, 0, 0.8));
+  dim(g, fit, "17,22,51", (p.missed.length === 1 ? 0.16 : 0.27) * step(s, 0, 0.8));
 
   // One bolt over the hills, no flicker.
   const flash = step(s, 1.45, 0.08) * (1 - step(s, 1.95, 0.55));

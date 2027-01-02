@@ -104,7 +104,7 @@ function LiveCard({ ev, now, primary, compact, onOpen }: { ev: TournamentEventVi
           </FitText>
           <p className="tn-meta">{meta}</p>
         </div>
-        <Button variant="secondary" size={48} onClick={() => onOpen(ev.id)} data-tournament-open={ev.id} aria-label={`${short}, ${ev.title}`}>
+        <Button variant="secondary" size={52} onClick={() => onOpen(ev.id)} data-tournament-open={ev.id} aria-label={`${short}, ${ev.title}`}>
           {short}
         </Button>
       </div>
@@ -133,7 +133,7 @@ function LiveCard({ ev, now, primary, compact, onOpen }: { ev: TournamentEventVi
           <dd>{firstPrize(ev)}</dd>
         </div>
       </dl>
-      <Button variant={primary ? "gold" : "secondary"} size={primary ? 60 : 48} block onClick={() => onOpen(ev.id)} data-tournament-open={ev.id}>
+      <Button variant={primary ? "gold" : "secondary"} size={primary ? 60 : 52} block onClick={() => onOpen(ev.id)} data-tournament-open={ev.id}>
         {action}
       </Button>
     </Panel>
@@ -153,11 +153,11 @@ function NothingLive({ hub, onOpen, onRemind }: { hub: TournamentHub; onOpen: (i
         </div>
       </div>
       <div className="tn-actions">
-        <Button variant="secondary" size={48} onClick={() => onOpen(next.id)}>
+        <Button variant="secondary" size={52} onClick={() => onOpen(next.id)}>
           See details
         </Button>
         {hub.account && !next.mine ? (
-          <Button variant="quiet" size={48} onClick={() => onRemind(next.id, !next.reminded)} aria-pressed={next.reminded} data-tournament-remind={next.id}>
+          <Button variant="quiet" size={52} onClick={() => onRemind(next.id, !next.reminded)} aria-pressed={next.reminded} data-tournament-remind={next.id}>
             <Icon name="notifications" size={20} tone={next.reminded ? "gold" : "text-2"} />
             {next.reminded ? "Reminder on" : "Remind me"}
           </Button>

@@ -24,7 +24,7 @@
   min-height: 44px;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 8px;
 }
 .rr-you {
@@ -53,7 +53,7 @@
   flex: 1;
   font-size: var(--jz-size-title);
   font-stretch: var(--jz-width-title);
-  font-weight: var(--jz-weight-bold);
+  font-weight: var(--jz-weight-black);
   line-height: 30px;
 }
 .rr-season {
@@ -65,8 +65,8 @@
   border-radius: var(--jz-round);
   background: var(--jz-surface-2);
   color: var(--jz-text-2);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
   white-space: nowrap;
 }
 
@@ -75,8 +75,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 10px 0 4px;
-  padding: 10px 14px;
+  margin: 12px 0 4px;
+  padding: 12px 16px;
   border-radius: var(--jz-radius-lg);
 }
 .rr-hero > :first-child {
@@ -96,40 +96,40 @@
 }
 .rr-hero-rating {
   flex: none;
-  font-size: 28px;
+  font-size: var(--jz-size-title);
   font-stretch: var(--jz-width-score);
   font-weight: var(--jz-weight-bold);
-  line-height: 32px;
+  line-height: 30px;
 }
 .rr-tier {
   flex: none;
   color: var(--c);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
   line-height: 18px;
 }
 .rr-hero-tier {
-  font-size: 15px;
+  font-size: var(--jz-size-label);
   line-height: 20px;
 }
 .rr-hero-next {
   min-width: 0;
   flex: 1;
   color: var(--jz-text-3);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
   line-height: 18px;
   text-align: right;
 }
 .rr-hero-word {
-  font-size: 20px;
+  font-size: var(--jz-size-heading);
   font-weight: var(--jz-weight-bold);
   line-height: 26px;
 }
 .rr-hero-note {
   color: var(--jz-text-2);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
   line-height: 18px;
 }
 .rr-bar {
@@ -185,8 +185,8 @@
   display: block;
   min-width: 0;
   flex: 1;
-  font-size: 17px;
-  font-weight: 700;
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-strong);
   line-height: 20px;
 }
 .rr-line {
@@ -198,14 +198,14 @@
 .rr-record {
   flex: none;
   color: var(--jz-text-3);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-medium);
   line-height: 18px;
 }
 .rr-rating {
   width: 68px;
   flex: none;
-  font-size: 20px;
+  font-size: var(--jz-size-heading);
   font-stretch: var(--jz-width-score);
   font-weight: var(--jz-weight-bold);
   line-height: 24px;
@@ -218,19 +218,19 @@
 /* ------------------------------------------------------------------ nothing rated yet */
 .rr-empty {
   margin-top: 8px;
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--jz-radius-lg);
 }
 .rr-empty-title {
-  font-size: 17px;
+  font-size: var(--jz-size-body);
   font-weight: var(--jz-weight-bold);
   line-height: 22px;
 }
 .rr-empty-note {
   margin-top: 4px;
   color: var(--jz-text-2);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-medium);
   line-height: 20px;
 }
 .rr-rest {
@@ -238,8 +238,8 @@
 }
 .rr-rest-title {
   color: var(--jz-text-2);
-  font-size: 15px;
-  font-weight: 700;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-strong);
   line-height: 20px;
 }
 
@@ -253,7 +253,6 @@
     padding: 6px 12px;
   }
   .rr-hero-rating {
-    font-size: 24px;
     line-height: 28px;
   }
   .rr-row {

@@ -6,11 +6,10 @@
  * Five Hands' score sum, Free Cell's moves against par). Everything comes from the server-side replay of the stored
  * run (the same replay that scored it), never from the phone's own state.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 
 import { useFitPicture } from "@/components/duel/fitPicture";
 import { canvasRatio } from "@/lib/battery";
-import { FxCountUp } from "@/components/fx/GameFx";
 import { replayFiveHandsRun, replayFreecellRun, replayPyramidRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { replayMahjongRun } from "@/lib/duel/mahjong";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -48,7 +47,6 @@ interface Picture {
   marks?: { label: string; filled: number; of: number };
   sum?: string | undefined;
   /** The number the sum lands on (counted up by the effects kit). */
-  sumTo?: number | undefined;
 }
 
 const seedOf = (p: PuzzleData): number => ("seed" in p ? Number(p.seed) : 1);
@@ -104,10 +102,10 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
         draw: (ctx) => drawFreecell(ctx, s, signed ? { width: SIGNED_W, height: SIGNED_REVEAL_H } : { width: FC_WORLD_W, height: 772 }),
         facts: [
           { label: "Home", value: `${r.home}/${all}`, best: r.finished },
-          { label: "Moves", value: `${r.moves} (par ${r.par})`, best: r.finished && r.moves <= r.par },
+          { label: "Moves / par", value: `${r.moves} / ${r.par}`, best: r.finished && r.moves <= r.par },
           r.finished ? { label: "Time", value: secs(r.finishSeconds) } : puzzle.freecellRev === FC_REV_COSTS ? { label: "Left", value: `${all - r.home}` } : { label: "Sorted", value: `${r.sorted}` },
         ],
-        marks: { label: "Cards home", filled: r.home, of: all },
+        marks: { label: `${r.home} of ${all} home`, filled: r.home, of: all },
       };
     }
     case "tripeaks": {
@@ -128,7 +126,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
         facts: [
           { label: "Cleared", value: `${r.cleared}/28`, best: r.finished },
           puzzle.tripeaksRev === TP_REV_PARK ? { label: "Park", value: ["Not used", "Played", "Still parked"][r.parked ?? 0]! } : { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
-          (puzzle.tripeaksRev ?? 1) >= 2 ? { label: "Stock", value: `${r.stockTurns} (par ${r.stockPar})`, best: r.finished && r.stockTurns <= r.stockPar } : { label: "Time", value: r.finished ? secs(r.finishSeconds) : "–" },
+          (puzzle.tripeaksRev ?? 1) >= 2 ? { label: "Stock / par", value: `${r.stockTurns} / ${r.stockPar}`, best: r.finished && r.stockTurns <= r.stockPar } : { label: "Time", value: r.finished ? secs(r.finishSeconds) : "–" },
         ],
         marks: { label: `Best run ${r.bestRun}`, filled: Math.min(10, r.bestRun), of: 10 },
       };
@@ -164,11 +162,10 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
           : { worldW: FH_WORLD_W, top: 38, bottom: FH_DISCARD_Y + FH_DISCARD_H + 6, draw: (ctx: CanvasRenderingContext2D) => drawFiveHands(ctx, s, { width: FH_WORLD_W, height: 772 }) }),
         facts: [
           { label: "Hands", value: `${rows.made}/5`, best: rows.made === 5 },
-          { label: "Rows", value: `${rows.total}` },
-          v3 ? { label: "Column", value: picked.column >= 0 ? `+${picked.points}` : "not picked" } : { label: "Points", value: `${rows.total}` },
+          { label: "Unmade", value: String(5 - rows.made) },
+          v3 ? { label: "Column pick", value: picked.column >= 0 ? String(picked.column + 1) : "No pick" } : { label: "Rows", value: "5" },
         ],
         sum: s.rev === 5 ? `${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""} = ${rows.total + picked.points}${rows.total + picked.points > 200 ? ", capped at 200" : ""}` : v3 ? `(${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""}) × ${fhMultText(s)}${(s.hints ?? 0) && fhLevelRulesOf(s)?.hintCost ? ` − ${(s.hints ?? 0) * fhLevelRulesOf(s)!.hintCost}` : ""} = ${fhPointsShown(s)}` : undefined,
-        sumTo: v3 ? fhPointsShown(s) : undefined,
       };
     }
     case "mahjong": {
@@ -184,7 +181,7 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
             : { label: "Shuffles", value: `${r.shuffles}`, best: r.cleared && r.shuffles === 0 },
           r.cleared ? { label: "Time", value: secs(r.clearedSeconds) } : { label: "Tiles left", value: `${r.state.face.length - r.pairs * 2}` },
         ],
-        marks: { label: "Pairs taken", filled: r.pairs, of: r.state.face.length / 2 },
+        marks: { label: `${r.state.face.length / 2 - r.pairs} pairs left`, filled: r.pairs, of: r.state.face.length / 2 },
       };
     }
     default:
@@ -241,7 +238,7 @@ function TableCanvas({ picture }: { picture: Picture }) {
   return <canvas ref={ref} aria-hidden="true" data-cards-reveal-table="" className="mx-auto rounded-xl" style={{ aspectRatio: `${picture.worldW} / ${h}`, width: `min(100%, max(180px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - ${AROUND}) * ${(picture.worldW / h).toFixed(4)})))` }} />;
 }
 
-export function CardsRevealPicture({ puzzle, answer }: { puzzle: PuzzleData; answer: string | null }) {
+export const CardsRevealPicture = memo(function CardsRevealPicture({ puzzle, answer }: { puzzle: PuzzleData; answer: string | null }) {
   const picture = useMemo(() => (answer ? cardsRevealPicture(puzzle, answer) : null), [puzzle, answer]);
   if (!picture) return null;
   return (
@@ -250,7 +247,7 @@ export function CardsRevealPicture({ puzzle, answer }: { puzzle: PuzzleData; ans
         {picture.facts.map((f) => (
           <div key={f.label} data-fact={f.label} className={`flex min-w-0 flex-1 flex-col items-center rounded-xl px-2 py-1.5 ${f.best ? "bg-[var(--jz-gold)] text-[var(--jz-on-gold)]" : "bg-black/35 text-foreground"}`}>
             <span className="font-semibold opacity-80" style={{ fontSize: 13 }}>{f.label}</span>
-            <span className="whitespace-nowrap jz-text-body font-extrabold tabular-nums">{f.value}</span>
+            <span className="text-center text-base leading-tight font-extrabold tabular-nums">{f.value}</span>
           </div>
         ))}
       </div>
@@ -265,19 +262,6 @@ export function CardsRevealPicture({ puzzle, answer }: { puzzle: PuzzleData; ans
           </div>
         </div>
       ) : null}
-      {picture.sum ? (
-        <p data-cards-reveal-sum="" className="text-center jz-text-body font-extrabold tabular-nums text-foreground">
-          {/* The sum counts up to the score (the effects kit's count-up, silent: the reveal's score has its own). */}
-          {picture.sumTo !== undefined ? (
-            <>
-              {picture.sum.slice(0, picture.sum.lastIndexOf("=") + 2)}
-              <FxCountUp value={picture.sumTo} silent />
-            </>
-          ) : (
-            picture.sum
-          )}
-        </p>
-      ) : null}
     </div>
   );
-}
+});

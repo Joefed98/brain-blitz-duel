@@ -147,10 +147,16 @@ export function senderLine(r: Pick<SenderResult, "cleared" | "sunk" | "returned"
   const how = r.cleared ? "Every wave cleared" : r.domes === 0 ? "The city fell" : "Time ran out";
   return `${how} · ${r.sunk} of ${r.ships} sunk · ${r.returned} returned to sender${r.full ? ` · ${r.full} full ${r.full === 1 ? "house" : "houses"}` : ""}`;
 }
-function SenderReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+function SenderReveal({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
   const data = senderDealOf(puzzle);
-  const line = useMemo(() => (data && myAnswer ? senderLine(replaySenderRun(data.seed, myAnswer, data.level ?? null, undefined, data.senderRev)) : null), [data?.seed, data?.level, data?.senderRev, myAnswer]);
-  return line ? <p className="text-center text-sm font-bold" style={{ color: "var(--jz-text-2)" }}>{line}</p> : null;
+  const run = useMemo(() => (data && myAnswer ? replaySenderRun(data.seed, myAnswer, data.level ?? null, undefined, data.senderRev) : null), [data?.seed, data?.level, data?.senderRev, myAnswer]);
+  return run ? (
+    <div className="flex flex-wrap justify-evenly gap-2 text-sm font-semibold tabular-nums">
+      <span>{run.sunk}/{run.ships} sunk</span>
+      <span>{run.returned} returned</span>
+      <span>{run.domes} domes left</span>
+    </div>
+  ) : null;
 }
 
 /** The box's line, said from the stored result. */
@@ -182,5 +188,6 @@ export const senderPuzzle: PuzzleDefinition = {
   IntroExample: SenderIntroExample,
   Stage: SenderStage,
   Reveal: SenderReveal,
+  RunPicture: SenderReveal,
 };
 export { SenderStage, SenderIntroExample };

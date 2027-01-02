@@ -529,6 +529,24 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
   );
 }
 
+function FlightPicture({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
+  if (puzzle.type !== "bullseye" || (puzzle.bullRev ?? 0) < BULLSEYE_REV_COMEBACK || !myAnswer) return null;
+  const run = replayFlight10Run(puzzle.seed, myAnswer, puzzleLevel(puzzle), puzzle.bullRev);
+  const { arrows } = run.state as FpState;
+  return (
+    <div className="flex flex-wrap justify-center gap-2" aria-label="Arrow rings by end">
+      {Array.from({ length: Math.ceil(FP_ARROWS / FP_PER_END) }, (_, i) => (
+        <span key={i} className="rounded-lg bg-black/30 px-2 py-1 font-mono text-sm font-bold">
+          {Array.from({ length: FP_PER_END }, (_, j) => {
+            const a = arrows[i * FP_PER_END + j];
+            return a ? a.x10 ? "X" : String(a.ring) : "–";
+          }).join(" ")}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "bullseye") return null;
   if ((puzzle.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK) {
@@ -650,6 +668,7 @@ export const bullseyePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  RunPicture: FlightPicture,
   // The page names no goal, so 150 of the stored 200 is the win; a loss is the quiver spent ("wide") or the clock.
   roundEnd: arcadeRoundEnd<FpState>({
     outcome: (s) => (fpSignedLook(s) ? fpOutcome(s) : null),

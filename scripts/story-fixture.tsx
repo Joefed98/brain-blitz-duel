@@ -189,7 +189,7 @@ export function StoryHarness({ page, runs, long = false }: { page: string; runs:
   const [, tier] = /^finish-(\w+)$/.exec(page) ?? [];
   const [, told] = /^story-(\d)$/.exec(page) ?? [];
   return (
-    <PhoneShell skin="profile" bare results slate>
+    <PhoneShell skin="profile" bare results>
       {told ? <SeasonStory {...finish()} nowMs={now} still from={Number(told) - 1} /> : tier ? <SeasonFinishPage {...finish(tier as TierId)} /> : (pages[page] ?? pages["season"]!)()}
     </PhoneShell>
   );

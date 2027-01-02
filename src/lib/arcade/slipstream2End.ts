@@ -43,7 +43,7 @@ export function slipstreamEnd(nowMs: number): SlipstreamEnd | null {
  */
 export function slipstreamEndRun(win: boolean, cause: SlipstreamLossCause, t: number): { on: number; ticks: number } {
   const ease = (tau: number) => 1 - Math.exp(-Math.max(0, t) / tau);
-  return { on: (win || cause === "outsprinted" ? 0.9 : 0.8) * ease(0.32), ticks: win ? 5 * ease(0.32) : 60 * ease(0.75) };
+  return { on: (win || cause === "outsprinted" ? 0.9 : 0.8) * ease(0.32), ticks: win ? 5 * ease(0.24) : 60 * ease(cause === "outsprinted" ? 1.08 : 0.75) };
 }
 
 /** The finish's own length for a race that has ended, in either view. */

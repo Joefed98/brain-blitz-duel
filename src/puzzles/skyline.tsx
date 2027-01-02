@@ -29,6 +29,7 @@ import {
   skylineGameFor,
   SKYLINE_CHECKPOINT_INTERVAL,
   SKYLINE_REV_LIVES,
+  SKY15,
   SKYLINE_REV_PAIRS,
   skylineWorldHFor,
   SKYLINE_RUN_TICKS,
@@ -357,7 +358,7 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   return (
     <div data-skyline-run-picture className="flex w-full shrink-0 flex-col items-center gap-3">
       <div className="flex w-full items-start justify-center gap-2">
-        <RunStat name="floors" value={summary.placed} label={summary.placed === 1 ? "Floor" : "Floors"} />
+        <RunStat name="floors" value={summary.placed} label={!thrown && paired ? `Of ${SKY15.floors} floors` : summary.placed === 1 ? "Floor" : "Floors"} />
         {thrown ? <RunStat name="pairs" value={thrown.pairs} label={thrown.pairs === 1 ? "Pair balanced" : "Pairs balanced"} /> : null}
         <RunStat name="perfects" value={summary.perfects} label={thrown ? (summary.perfects === 1 ? "Level floor" : "Level floors") : summary.perfects === 1 ? "Perfect drop" : "Perfect drops"} />
         {thrown ? null : paired ? <RunStat name="flush" value={summary.flush} label={summary.flush === 1 ? "Flush narrow floor" : "Flush narrow floors"} /> : <RunStat name="streak" value={summary.bestStreak} label="Best streak" />}

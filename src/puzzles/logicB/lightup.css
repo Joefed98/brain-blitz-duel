@@ -44,11 +44,11 @@
 
 /* ------------------------------------------------------------------ the squares */
 .lu > .lightup-cell > .lu-face {
-  background: linear-gradient(180deg, #111a26, #1c2937); /* design-lint-ignore: game art (dark glass) */
+  background: linear-gradient(164deg, #101924, #1f3040 82%, #182536); /* design-lint-ignore: game art (dark glass) */
   box-shadow: 0 0 0 0.018em rgb(86 104 130 / 0.32); /* design-lint-ignore: game art */
 }
 .lu > .lightup-cell-lit > .lu-face {
-  background: radial-gradient(circle at 50% 50%, #796846, #67583a 55%, #54472f); /* design-lint-ignore: game art (lit glass) */
+  background: radial-gradient(ellipse at 44% 40%, #846f47, #67583a 54%, #4d402b); /* design-lint-ignore: game art (lit glass) */
   box-shadow: inset 0 0 0 0.03em #b1914f, 0 0 0 0.012em rgb(190 158 96 / 0.35); /* design-lint-ignore: game art */
 }
 .lu > .lightup-cell-lit[data-lamp] > .lu-face {
@@ -141,7 +141,8 @@
 }
 @keyframes lu-light-in {
   0% { opacity: 0; }
-  35% { opacity: 1; }
+  20% { opacity: 1; }
+  52% { opacity: 0.28; }
   100% { opacity: 0; }
 }
 
@@ -153,14 +154,14 @@
   width: 0.495em;
   height: 0.495em;
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 36%, #fffbe0, #fee3a0 20%, #f7c44c 48%, #eba82a 70%, #d08c1f 92%); /* design-lint-ignore: game art (the lamp) */
+  background: radial-gradient(circle at 35% 29%, #fffff2 5%, #fee3a0 21%, #f7c44c 49%, #eba82a 67%, #ac651b 92%); /* design-lint-ignore: game art (the lamp) */
 }
 .lu .lu-lamp[data-clash] {
   background: radial-gradient(circle at 40% 36%, #ffe4e0, #ff9a90 26%, #e8433c 60%, #a51d1b); /* design-lint-ignore: game art (two lamps that see each other) */
 }
 .lu .lu-ghost {
-  opacity: 0.42;
-  outline: 0.05em dashed #fbdf8d; /* design-lint-ignore: game art (a lamp not placed) */
+  opacity: 0.68;
+  outline: 0.075em dashed #fbdf8d; /* design-lint-ignore: game art (a lamp not placed) */
   outline-offset: 0.06em;
 }
 .lu .lu-bracket {

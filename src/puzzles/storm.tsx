@@ -257,10 +257,20 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     return () => watch.disconnect();
   }, []);
 
+  // A narrower fit can supersede the first box in the same layout pass.
+  // Keep the timeline when only the height changes and skip identical fits.
+  const drawn = useRef<{ summary: typeof summary; w: number; h: number; tw: number; ratio: number } | null>(null);
   useEffect(() => {
+    if (!summary || !box) {
+      drawn.current = null;
+      return;
+    }
+    const last = drawn.current;
     const ratio = arcadeCanvasRatio();
+    const fresh = !last || last.summary !== summary || last.ratio !== ratio;
+    drawn.current = { summary, ...box, ratio };
     const pic = picture.current;
-    if (pic && summary && box) {
+    if (pic && (fresh || last.w !== box.w || last.h !== box.h)) {
       pic.width = Math.round(box.w * ratio);
       pic.height = Math.round(box.h * ratio);
       const ctx = pic.getContext("2d");
@@ -270,7 +280,7 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
       }
     }
     const tl = timeline.current;
-    if (tl && summary && box) {
+    if (tl && (fresh || last.tw !== box.tw)) {
       tl.width = Math.round(box.tw * ratio);
       tl.height = Math.round(STORM_TIMELINE_H * ratio);
       const ctx = tl.getContext("2d");
@@ -348,14 +358,7 @@ function StormReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     <div data-storm-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="text-center text-sm font-semibold text-muted-foreground">{stormLine(result)}</p>
       <StormRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />
-      <div data-storm-parts="" className="grid w-full shrink-0 grid-cols-2 gap-x-4 gap-y-1">
-        {result.parts.map((part) => (
-          <p key={part.key} className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
-            <span className="whitespace-nowrap">{part.label}</span>
-            <span className="tabular-nums text-foreground">{`${part.points}/${part.max}`}</span>
-          </p>
-        ))}
-      </div>
+      <p className="text-center text-sm font-bold">{result.cellsDealt - result.cells} gold missed · {result.closes} close calls</p>
     </div>
   );
 }

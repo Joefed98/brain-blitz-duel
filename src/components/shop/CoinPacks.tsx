@@ -54,7 +54,7 @@ export function CoinPacks({
             </span>
             <span className="shop-pack-coins">{formatCoins(p.coins)} coins</span>
             {allowed && tester ? (
-              <Button variant="secondary" size={48} block onClick={() => setPack(p)} aria-label={`${formatCoins(p.coins)} coins, ${formatPounds(p.pence)}, test purchase`}>
+              <Button variant="secondary" size={52} block onClick={() => setPack(p)} aria-label={`${formatCoins(p.coins)} coins, ${formatPounds(p.pence)}, test purchase`}>
                 {formatPounds(p.pence)}
               </Button>
             ) : (

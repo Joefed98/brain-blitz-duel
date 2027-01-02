@@ -535,7 +535,7 @@ export function AsyncRun({
     return (
       <PhoneShell skin="play" topAction={leave}>
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <p className="text-sm text-muted-foreground">{step.message}</p>
+          <p className="jz-text-label text-muted-foreground">{step.message}</p>
           <Button
             variant="gold"
             block
@@ -692,10 +692,10 @@ export function AsyncRun({
             {roundEnd.layer}
             {sent && !roundEnd.holding && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-                <span className="animate-stamp-in rounded-lg border-2 border-primary px-4 py-2 font-display text-lg font-bold uppercase tracking-[0.2em] text-primary">
+                <span className="animate-stamp-in rounded-lg border-2 border-primary px-4 py-2 font-display jz-text-body font-bold uppercase tracking-widest text-primary">
                   Locked
                 </span>
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="flex items-center gap-2 jz-text-label text-muted-foreground">
                   <LoadingMark size={24} /> Scoring
                 </span>
               </div>

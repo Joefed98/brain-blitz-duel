@@ -190,7 +190,7 @@ export function TessellateLoss({ clock, gaps, blockers, n }: { clock: FinishCloc
   const x = (at.reduce((s, c) => s + (c % n), 0) / at.length + 0.5) / n;
   const y = (at.reduce((s, c) => s + Math.floor(c / n), 0) / at.length + 0.5) / n;
   return (
-    <div className="look-finish tess-loss" style={{ ...clock.style, "--lx": `${x * 100}%`, "--ly": `${y * 100}%` } as React.CSSProperties} data-tess-finish="loss">
+    <div className="look-finish tess-loss" style={{ ...clock.style, "--lx": `${x * 100}%`, "--ly": `${y * 100}%` } as React.CSSProperties} data-tess-finish="loss" data-close={gaps.length > 0 && gaps.length <= 4 || undefined}>
       <span data-fx="" className="tess-dark" />
       <span data-fx="" className="tess-lamp" />
       <svg viewBox={`0 0 ${n * U} ${n * U}`} className="tess-layer" aria-hidden="true">

@@ -1,8 +1,9 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { Button } from "@/components/ui/button";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
@@ -1385,6 +1386,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
           <span className={`laser-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
           <span className="laser-reveal-caption">
             Lights all {total} gems with {solutionMirrors} mirror{solutionMirrors === 1 ? "" : "s"}
+            {hosted && !view.solved ? <span className="block">You lit {view.gems}/{total} · {view.shotsUsed} shots used</span> : null}
           </span>
         </div>
         <div ref={shown === "yours" ? colRef : undefined} hidden={hosted && shown !== "yours"} className="laser-reveal-col flex min-w-0 flex-1 flex-col items-center gap-1" data-laser-yours="">
@@ -1443,7 +1445,7 @@ export const laserPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "The mirror placement",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: LIGHT_FINISH_MS, outcome: clockOutcome, Box: LightBox, line: lightLine, boxParts: ["Finish", "Speed", "Par"] }),

@@ -109,7 +109,7 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
           {s.plan.race ? `${s.passed} of ${downhillGateCount(s)} gates` : downhillWorld(s.rev).cleanMax ? `${downhillClean(s)} of ${s.plan.gates.length} gates clean` : `${s.passed} of ${s.plan.gates.length} gates`}
         </span>
         {race ? (
-          s.missed > 0 && <span>{`${s.missed} missed, +${(s.missed * downhillWorld(s.rev).missTicks) / 60} s`}</span>
+          <span>{s.missed ? `${s.missed} missed · +${(s.missed * downhillWorld(s.rev).missTicks) / 60} s` : "No missed gates"}</span>
         ) : (
           <span>
             {dot("var(--jz-gold)")}

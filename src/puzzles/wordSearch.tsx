@@ -628,7 +628,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   return (
     <div data-word-reveal="wordsearch" data-wr-version="overhaul" data-wr-compact={play ? "" : undefined} data-reveal-whole={play ? "" : undefined} className="wr">
       <RevealNumbers
-        countAfterMs={dropEndsMs(chips.length)}
+        countAfterMs={play ? 0 : dropEndsMs(chips.length)}
         items={[
           { id: "found", label: "Words found", value: `${verdict.found.length}/${placements.length}`, tone: verdict.found.length === placements.length ? "gold" : undefined },
           puzzle.bonus ? { id: "bonus", label: "Bonus word", value: split.bonusFound ? "Found" : "Missed", tone: split.bonusFound ? "gold" : undefined } : null,
@@ -649,8 +649,8 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
           <Grid grid={puzzle.grid} size={puzzle.size} {...(wsRowsOf(puzzle) === puzzle.size ? {} : { rows: wsRowsOf(puzzle) })} gold={gold} foundPaths={[...verdict.found.map((i) => placements[i]?.cells ?? []), ...(split.bonusFound ? [bonusCells] : [])]} missedPaths={missedPaths} />
         )}
       </div>
-      {message ? <p data-ws-reveal-message="" className="text-balance text-center text-base font-bold text-primary">{puzzle.messages?.[0]}</p> : null}
-      <RevealChips id="words" items={chips} drop />
+      {message && puzzle.messages?.[0] ? <p data-ws-reveal-message="" className="text-balance text-center text-base font-bold text-primary">{message.spacedRight ? "You read" : "Message"} · {puzzle.messages[0]}</p> : null}
+      <RevealChips id="words" items={play ? [...chips].sort((a, b) => Number(b.kind === "missed") - Number(a.kind === "missed")) : chips} drop={!play} />
     </div>
   );
 }

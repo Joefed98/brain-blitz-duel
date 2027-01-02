@@ -389,7 +389,7 @@ function LegendMark({ kind, label }: { label?: string | undefined; kind: "flight
 
 /**
  * Stage 2's reveal (15 Nov 2026): the run as a picture, a course map of the replayed run (folded into four columns, start
- * bottom left, the sun top right), with its key numbers big above it: planets (counting up), stardust, slingshots and
+ * bottom left, the sun top right), with its key numbers big above it: planets, stardust, slingshots and
  * slips. The score's parts are the reveal's breakdown just above. Older stamps (no features) draw nothing here.
  */
 function RunView({ trace }: { trace: OrbitRunTrace }) {
@@ -398,9 +398,9 @@ function RunView({ trace }: { trace: OrbitRunTrace }) {
   const race = trace.result.race !== undefined;
   return (
     <div data-orbit-run-summary="" className="flex w-full shrink-0 flex-col items-center gap-3">
-      {trace.finished ? <p data-orbit-all-planets="" className="text-xl font-extrabold text-foreground">{race ? "Sun reached!" : `All ${ORBIT_TOTAL} planets!`}</p> : null}
+      {trace.finished ? <p data-orbit-all-planets="" className="text-xl font-extrabold text-foreground">{race ? "Sun reached!" : `All ${ORBIT_TOTAL} planets!`}</p> : trace.best < ORBIT_TOTAL ? <p className="text-sm font-bold">{ORBIT_TOTAL - trace.best} {ORBIT_TOTAL - trace.best === 1 ? "planet" : "planets"} to go</p> : null}
       <div className="grid w-full max-w-sm grid-cols-4 gap-2">
-        <BigStat label="Planets" value={trace.best} of={ORBIT_TOTAL} countUp />
+        <BigStat label="Planets" value={trace.best} of={ORBIT_TOTAL} />
         {/* orbitRev 20 (the race to the sun): the slips by kind, no stardust. */}
         {race ? <BigStat label={crashes === 1 ? "Crash" : "Crashes"} value={crashes} /> : <BigStat label="Stardust" value={trace.counts.dust} of={trace.counts.dustTotal} />}
         <BigStat label={race ? "Moons" : "Slings"} value={trace.counts.slings} of={trace.counts.slingsTotal} />

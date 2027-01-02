@@ -444,9 +444,9 @@ export function drawSprintCaptain(ctx: Ctx, pose: SprintPose, x: number, ground:
   const k = tall / SPRINT_CAPTAIN_TALL;
   const air = o.air ?? 0;
   if (o.shadow !== false) {
-    const far = 1 - Math.min(0.55, air / 190);
+    const far = 1 - Math.min(0.61, air / 172);
     ctx.save();
-    ctx.globalAlpha = 0.42 * far;
+    ctx.globalAlpha = 0.49 * far;
     ctx.translate(x + 14 * (tall / 138), ground - 3 * (tall / 138));
     ctx.transform(far, 0, -0.35, 0.1, 0, 0);
     ctx.drawImage(captainShade(img), sx / 2, sy / 2, w / 2, h / 2, -ax * k, -ay * k, w * k, h * k);
@@ -455,8 +455,8 @@ export function drawSprintCaptain(ctx: Ctx, pose: SprintPose, x: number, ground:
     if (air < tall * 0.25) {
       ctx.save();
       ctx.globalAlpha *= (1 - air / (tall * 0.25)) ** 2;
-      glow(ctx, x + tall * 0.13, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.5)"], [1, "rgba(24,6,5,0)"]], 0.17);
-      glow(ctx, x - tall * 0.42, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.42)"], [1, "rgba(24,6,5,0)"]], 0.17);
+      glow(ctx, x + tall * 0.13, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.61)"], [1, "rgba(24,6,5,0)"]], 0.17);
+      glow(ctx, x - tall * 0.42, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.49)"], [1, "rgba(24,6,5,0)"]], 0.17);
       ctx.restore();
     }
   }
@@ -524,7 +524,7 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
   ctx.drawImage(s.crowd, -slide, 0, W * 2, STANDS);
   if (slide > W) ctx.drawImage(s.crowd, W * 2 - slide, 0, W * 2, STANDS);
   ctx.drawImage(s.light, 0, 0, W, STANDS);
-  const dark = f && !f.win ? ease(ramp(f.p, 0, 0.22)) : 0;
+  const dark = f && !f.win ? ease(ramp(f.p, 0, 0.22)) * (f.metres >= 95 ? 0.68 : 1) : 0;
   if (dark) {
     ctx.fillStyle = `rgba(10,11,15,${0.62 * dark})`;
     ctx.fillRect(0, 0, W, STANDS);
@@ -631,15 +631,15 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
     if (broken) {
       // He is through it: both halves stream behind him.
       line(ctx, nearPost, [nearPost[0], nearPost[1] - top], 2.8 * px, "#efdccd");
-      for (const post of [farPost, nearPost]) ribbon(ctx, [post[0], post[1] - top], 105 * px, ramp(o.pos, 100, 100.12), f ? ramp(f.p, 0.3, 0.8) : 0, RIBBON);
+      for (const post of [farPost, nearPost]) ribbon(ctx, [post[0], post[1] - top], (105 + (f?.win ? 16 * Math.sin(Math.PI * ramp(f.p, 0, 0.34)) : 0)) * px, ramp(o.pos, 100, 100.12), f ? ramp(f.p, 0.3, 0.8) : 0, RIBBON);
     }
   }
   if (o.dust) {
     const R = rng(5);
     for (let i = 0; i < 16; i++) {
-      ctx.fillStyle = `rgba(228,158,116,${0.25 + R() * 0.4})`;
+      ctx.fillStyle = `rgba(242,176,124,${0.25 + R() * 0.4})`;
       ctx.beginPath();
-      ctx.arc(L.RUNNER_X + (R() - 0.35) * 90 * px, lane.feet - R() * 14, 1.5 + R() * 3.4, 0, Math.PI * 2);
+      ctx.arc(L.RUNNER_X + (R() - 0.56) * 94 * px, lane.feet - R() * 17, 1.2 + R() * 2.9, 0, Math.PI * 2);
       ctx.fill();
     }
   }

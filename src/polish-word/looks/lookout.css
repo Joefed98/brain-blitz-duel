@@ -16,9 +16,9 @@
     radial-gradient(1.4px 1.4px at 88.2% 96.4%, #5b5da6, transparent 100%),
     radial-gradient(1px 1px at 4% 31%, #5b5da6, transparent 100%),
     radial-gradient(1px 1px at 93% 40%, #6a6cb4, transparent 100%),
-    radial-gradient(90% 46% at 100% 78%, #1b1d60, transparent 100%),
-    radial-gradient(90% 40% at 18% 4%, #2d2469, transparent 100%),
-    linear-gradient(180deg, #231c59 0%, #1f1953 30%, #1a164b 56%, #131241 78%, #0d0f38 100%);
+    radial-gradient(90% 46% at 100% 78%, #212574, transparent 100%),
+    radial-gradient(90% 40% at 18% 4%, #342974, transparent 100%),
+    linear-gradient(180deg, #231c59 0%, #1f1953 30%, #181649 56%, #131241 78%, #0d0f38 100%);
 }
 [data-puzzle-play]:has([data-look="lookout"]) > .screen-background::before { display: none; }
 [data-puzzle-play]:has([data-look="lookout"]) > .screen-background > .screen-drift { display: none; }
@@ -98,7 +98,11 @@
 .lk-live { fill: color-mix(in srgb, #8f7bff 46%, transparent); stroke: #c9beff; stroke-width: 0.035; }
 .lk-bad { fill: color-mix(in srgb, #e4574f 72%, transparent); }
 .lk-missed { fill: color-mix(in srgb, #0d0f38 60%, transparent); stroke: #ff8f86; stroke-width: 0.045; stroke-dasharray: 0.16 0.11; }
-@keyframes lk-route-in { from { opacity: 0.35; } }
+@keyframes lk-route-in {
+  from { opacity: 0.35; }
+  56% { opacity: 1; }
+  78% { opacity: 0.92; }
+}
 .lk-letters {
   position: absolute;
   inset: 0;
@@ -187,7 +191,10 @@
 /* wordSearchRev 9: a letter not lit yet is a short bar on its line; one that lights fades up gold. */
 .lk-letter > b[data-dark] { width: calc(var(--pitch) * 0.62); height: 2.5px; border-radius: 2px; background: color-mix(in srgb, var(--cream) 42%, transparent); translate: 0 9px; }
 .lk[data-clued] .lk-letter > b:not([data-dark]) { animation: lk-lit 420ms ease-out; }
-@keyframes lk-lit { from { opacity: 0; transform: scale(1.35); } }
+@keyframes lk-lit {
+  from { opacity: 0; transform: translateY(-3px) scale(1.18); }
+  72% { opacity: 1; transform: translateY(0.6px) scale(0.97); }
+}
 :is([data-battery-saver], [data-reduced-effects]) .lk[data-clued] .lk-letter > b:not([data-dark]) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .lk[data-clued] .lk-letter > b:not([data-dark]) { animation: none; } }
 /* A run that carries on to the next row: the hyphen a book would set. */
@@ -392,3 +399,16 @@
 .lk-plate .lk-board { width: 100%; }
 /* The answer reveal's sky is as wide as the letters: a margin round it would make the answer board smaller. */
 .wr .lk-plate { padding: 0; }
+
+/* Carry the last drag farther along its capsule. Leave the one missing route underlined. */
+.lk-lights line[data-final] { stroke: #ffe69b; stroke-width: 0.7; animation-duration: 840ms; }
+.lk-dusk[data-last]::after { background: #ffe69b; opacity: 1; }
+
+/* Leave the board at stage width with the missed words and decoded line below it. */
+[data-word-reveal="wordsearch"][data-wr-compact] { --wr-gap: 3px; }
+[data-word-reveal="wordsearch"] .wr-chips { gap: 3px; }
+[data-word-reveal="wordsearch"] .wr-chip { padding: 2px 6px; font-size: 12px; line-height: 16px; }
+[data-word-reveal="wordsearch"] [data-ws-reveal-message] { font-size: 14px; line-height: 18px; }
+@media (max-height: 735px) {
+  [data-word-reveal="wordsearch"] .lk-plate .lk-board { aspect-ratio: 1; }
+}

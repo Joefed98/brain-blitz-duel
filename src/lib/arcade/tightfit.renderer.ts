@@ -1049,18 +1049,19 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
       const neat = row > 0;
       // Glass on stone: the whole edge of the hole flares as the crystal fills it, and sparks come off every corner.
       const flare = 1 - easeStep(since, 0, 6);
+      const { w, h } = holeSize(wall.hole);
+      const corners = flare > 0 || !opts.still ? tightFitHoleLoops(wall.hole) : [];
       if (flare > 0) {
-        const { w, h } = holeSize(wall.hole);
         const on = (x: number, y: number): [number, number] => [v.x + (x - w / 2) * CUBE * 10, cy + (y - h / 2) * CUBE * 10];
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         ctx.lineJoin = "round";
         ctx.beginPath();
-        for (const loop of tightFitHoleLoops(wall.hole)) {
+        for (const loop of corners) {
           loop.forEach(([x, y], i) => (i ? ctx.lineTo(...on(x, y)) : ctx.moveTo(...on(x, y))));
           ctx.closePath();
         }
-        for (const [wide, a] of [[14, 0.14], [7, 0.3], [3.4, 0.95]] as const) {
+        for (const [wide, a] of [[13, 0.16], [6, 0.36], [2.8, 0.98]] as const) {
           ctx.strokeStyle = `rgba(${neat ? "255,226,150" : "214,255,242"},${a * flare})`;
           ctx.lineWidth = wide;
           ctx.stroke();
@@ -1068,12 +1069,11 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
         ctx.restore();
       }
       if (!opts.still)
-        for (const loop of tightFitHoleLoops(wall.hole))
+        for (const loop of corners)
           loop.forEach(([x, y], i) => {
-            const { w, h } = holeSize(wall.hole);
-            throwSparks(ctx, v.x + (x - w / 2) * CUBE * 10, cy + (y - h / 2) * CUBE * 10, { n: neat ? 9 : 5, r: neat ? 110 : 80, t: clamp01((since + 1) / 21), seed: s.i * 13 + i, colours: neat ? ["#fff6d8", "#ffd98a", "#ffc23a"] : ["#ffffff", "#c9fff0", "#7dffe0"], width: 2.4, fall: 26 });
+            throwSparks(ctx, v.x + (x - w / 2) * CUBE * 10, cy + (y - h / 2) * CUBE * 10, { n: neat ? 9 : 5, r: neat ? 117 : 75, t: clamp01((since + 1) / 21), seed: s.i * 13 + i, colours: neat ? ["#fff6d8", "#ffd98a", "#ffc23a"] : ["#ffffff", "#c9fff0", "#7dffe0"], width: 2.4, fall: 26 });
           });
-      softGlow(ctx, v.x, cy, 170, neat ? "255,196,90" : HOLE, 0.3 * k);
+      softGlow(ctx, v.x, cy, 158, neat ? "255,202,99" : HOLE, 0.38 * k * k);
       litRing(ctx, v.x, cy, 70 + 130 * easeStep(past, 0, long), neat ? "255,206,122" : HOLE, 0.8 * k);
       if (met.waited) shout(ctx, "Just in time", v.x, cy - 190, neat ? GOLD_BRIGHT : MINT, since / 60, whole / 60);
       else if (neat) shout(ctx, row > 1 ? `Perfect ×${row}` : "Perfect", v.x, cy - 190, GOLD_BRIGHT, since / 60, whole / 60);
@@ -1100,7 +1100,7 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitVi
   drawArches(ctx, v, at, LIGHT.loss, 200, z);
   drawWall(ctx, v, wall, { z, alpha: 1, rgb: LIGHT.loss, hot: "#ffffff", hotRgb: "255,74,58" });
   drawArches(ctx, v, at, LIGHT.loss, z, -100);
-  const blow = easeStep(e, 0, 0.9);
+  const blow = easeStep(e, 0, s.done.length === s.walls.length ? 1.55 : 0.9);
   drawCrystal(ctx, tfCubes(wall.cubes, way), { x: v.x, y: cy, vx: v.x, vy: v.y, side: CUBE * 10, lean: 0.1, split: 0.35 + 0.65 * blow + 0.06 * Math.min(3, e), spin: 0.2 * blow });
   softGlow(ctx, v.x, cy, 190, "255,122,58", 0.55);
   softGlow(ctx, v.x, cy, 130, "255,240,192", 0.35 + 0.6 * (1 - easeStep(e, 0, 0.7)));
@@ -1144,7 +1144,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitVie
   });
   const { wall, way } = lastWall(s);
   const y = v.top + (v.bottom - v.top) * 0.52;
-  const out = easeStep(e, 0.1, 1.1);
+  const out = easeStep(e, 0.1, 1.1) + 0.2 * Math.sin(Math.PI * easeStep(e, 0.4, 1.6));
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   for (let i = 0; i < 60; i++) {

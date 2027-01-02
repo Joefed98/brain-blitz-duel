@@ -40,7 +40,11 @@
 .chain-spot > img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .chain-spot[data-linked] > img { animation: chain-linked 420ms ease-out; }
 .chain-spot[data-wrong]::after { content: ""; position: absolute; inset: -5px; border: 3px solid #ff6056; border-radius: 50%; }
-@keyframes chain-linked { 0% { filter: brightness(1.9); } 100% { filter: none; } }
+@keyframes chain-linked {
+  0% { translate: 0 -1.5px; filter: brightness(1.68); }
+  26% { translate: 0 0.5px; filter: brightness(1.12); }
+  52%, 100% { translate: none; filter: none; }
+}
 .chain-arrow { transform-box: fill-box; animation: chain-arrow 320ms ease-out; }
 .chain-arrow[data-chain-arrow="left"] { transform-origin: 100% 50%; }
 .chain-arrow[data-chain-arrow="right"] { transform-origin: 0 50%; }
@@ -48,7 +52,7 @@
 @keyframes chain-arrow { 0% { transform: scaleX(0.05); } 100% { transform: none; } }
 @keyframes chain-arrow-soon { 0% { opacity: 1; } 100% { opacity: 0.3; } }
 .chain-link-new { animation: chain-link-new 240ms ease-out; }
-@keyframes chain-link-new { 0% { filter: brightness(2.2); } 100% { filter: none; } }
+@keyframes chain-link-new { 0% { filter: brightness(2); } 48%, 100% { filter: none; } }
 .chain-link-fall { transform-box: view-box; animation: chain-link-fall 900ms cubic-bezier(0.4, 0, 0.9, 0.7) calc(var(--k) * 45ms) both; }
 @keyframes chain-link-fall { 0% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(230px) rotate(var(--turn)); opacity: 0; } }
 .chain-stage[data-end="win"] .chain-field { visibility: hidden; }

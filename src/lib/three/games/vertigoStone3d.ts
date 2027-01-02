@@ -13,6 +13,7 @@ import {
   Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshMatcapMaterial, MeshStandardMaterial, BackSide, BufferGeometry as Geometry, OctahedronGeometry, OneMinusSrcAlphaFactor, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, RepeatWrapping,
   Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, SrcAlphaFactor, Texture, Vector3,
 } from "three";
+import { courseGhostsMost } from "@/lib/arcade/courseGhosts.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { VG_GAP, VG_GEM_R, VG_GLASS, VG_MOVER, VG_MOVER_LEAD, VG_MOVER_PW, VG_STRIP_IN, VG_STRIP_OUT, VG_TILE_COLS, VG_TILES, VG_U, vgMoverX, vgNext, type VgPiece, type VgState } from "@/lib/arcade/vertigo";
 import { drawVertigo, vgLiveView } from "@/lib/arcade/vertigo.renderer";
@@ -959,12 +960,35 @@ export class VertigoStoneView implements ThreeView<VgState> {
     return s.ended ? 0 : Math.min(1, s.boost / 14);
   }
 
+  // Software GL has no moving sun shadows. Once the ball has left the fixed
+  // fall camera, the compositor can keep the last 3D frame. Save a copy for
+  // the reflected strip, which still needs the changing 2D nightfall above it.
+  private drop: { key: string; scene: HTMLCanvasElement } | null = null;
+
   /** The 2D layer and what stands under it are one frame, so they are drawn together. */
   overlay(ctx: CanvasRenderingContext2D, state: Readonly<VgState>, size: CanvasSize): void {
     const s = state as VgState;
     const k = castStone(() => this.paint2d(ctx, s, size), !this.lite);
     const v = k.scene;
     if (!v || !k.gate) return;
+    let key = "";
+    // A rival can still move after our own ball leaves the picture.
+    if (v.dropView && this.lite && !this.host.lost && s.ended && courseGhostsMost() === 0) {
+      // Test the entire ball against the bottom plane. The side bleed only
+      // widens the horizontal view, so it cannot hide a visible ball here.
+      const clip = new Matrix4().fromArray(v.cam.proj).multiply(new Matrix4().fromArray(v.cam.view)).elements;
+      const a = clip[1]! + clip[3]!, b = clip[5]! + clip[7]!, c = clip[9]! + clip[11]!;
+      const centre = k.ball?.pose.centre;
+      if (!centre || a * centre[0] + b * centre[2] - c * centre[1] + clip[13]! + clip[15]! < -2 * VG_BALL.r * Math.hypot(a, b, c)) {
+        const bleed = this.host.renderer.domElement.dataset;
+        key = [size.width, size.height, this.ratio, bleed["bleedL"], bleed["bleedR"], s.tick, ...clip].join();
+        if (this.drop?.key === key) {
+          foot3d(ctx, this.drop.scene, size, v.holdFoot);
+          return;
+        }
+      }
+    }
+    this.drop = null;
     this.eye.set(v.eye[0], v.eye[2], -v.eye[1]);
     this.lay(k, v, s);
     const g = k.gate;
@@ -1002,8 +1026,19 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, this.ratio);
     this.after(v.cam);
+    if (key && typeof document !== "undefined") {
+      const from = this.host.renderer.domElement;
+      const scene = document.createElement("canvas");
+      scene.width = from.width;
+      scene.height = from.height;
+      const copy = scene.getContext("2d");
+      if (copy) {
+        copy.drawImage(from, 0, 0);
+        this.drop = { key, scene };
+      }
+    }
     if (v.rush) this.streak(ctx, v.rush, size);
-    foot3d(ctx, this.host.renderer?.domElement, size);
+    foot3d(ctx, this.host.renderer?.domElement, size, v.holdFoot);
   }
 
   protected readonly smear = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");

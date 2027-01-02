@@ -32,11 +32,11 @@
   white-space: nowrap;
 }
 .tick-rest > b {
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
 }
 .tick-rest > span {
   color: var(--jz-ticker-quiet);
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
 }
 .tick-rest > [data-off] {
   opacity: 0;
@@ -59,7 +59,7 @@
   );
   box-shadow: inset 1px 0 0 var(--jz-ticker-rule);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
   line-height: 16px;
   white-space: nowrap;
   animation: tick-in 280ms ease-in-out backwards;
@@ -71,7 +71,7 @@
   box-shadow: none;
 }
 .tick-line > b {
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
 }
 .tick-line > b[data-long] {
   font-stretch: 80%;
@@ -83,7 +83,7 @@
 .tick-line[data-you] {
   background: linear-gradient(90deg, var(--jz-ticker-you-from), var(--jz-ticker-you-to));
   color: var(--jz-ticker-you-ink);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 .tick-line[data-gone] {
   opacity: 0;

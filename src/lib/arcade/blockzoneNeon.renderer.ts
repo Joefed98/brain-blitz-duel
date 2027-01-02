@@ -166,7 +166,8 @@ function paintBlock(c: Ctx, s: number, tone: number, lit: number): void {
   c.fillRect(p * 0.3, p * 0.3, s - p * 0.6, s - p * 0.6);
   const f = c.createLinearGradient(0, p, 0, z);
   f.addColorStop(0, css(mix(rim, WHITE, 0.26 + lit * 0.6)));
-  f.addColorStop(0.5, css(mix(rim, WHITE, lit * 0.75)));
+  f.addColorStop(0.42, css(mix(rim, WHITE, lit * 0.75)));
+  f.addColorStop(0.82, css(mix(rim, core, 0.32 * (1 - lit))));
   f.addColorStop(1, css(mix(mix(rim, core, 0.42 * (1 - lit)), WHITE, lit * 0.5)));
   c.fillStyle = f;
   c.fillRect(p, p, q, q);
@@ -184,7 +185,7 @@ function paintBlock(c: Ctx, s: number, tone: number, lit: number): void {
   const n = s - 2 * m;
   const g = c.createRadialGradient(s * 0.42, s * 0.4, 0, s / 2, s / 2, n * 0.8);
   g.addColorStop(0, css(mix(rim, WHITE, 0.95)));
-  g.addColorStop(0.45, css(mix(rim, WHITE, 0.5 + lit * 0.4)));
+  g.addColorStop(0.35, css(mix(rim, WHITE, 0.62 + lit * 0.36)));
   g.addColorStop(1, css(mix(mix(rim, core, 0.12), WHITE, lit * 0.6)));
   c.fillStyle = g;
   c.beginPath();
@@ -372,7 +373,7 @@ function play(ctx: Ctx, s: BfState, L: BlockzoneLayout, from: number): void {
     if (to !== p.y) landing(ctx, L, p.shape, p.turn, p.x, to - BF_HIDDEN);
     falling(ctx, L, p.shape, p.turn, p.x, p.y - BF_HIDDEN);
   }
-  moments(ctx, s, L);
+  moments(ctx, s, L, still);
   ctx.restore();
   if (s.cleared.length && since >= 0 && since < BF6_CLEAR_TICKS + 12) {
     const a = clamp(1 - (since - BF6_CLEAR_TICKS) / 12);
@@ -388,7 +389,7 @@ function play(ctx: Ctx, s: BfState, L: BlockzoneLayout, from: number): void {
   }
 }
 /** What the player just did: a turn, a refused move, a drop's streaks and a landing's flash. */
-function moments(ctx: Ctx, s: BfState, L: BlockzoneLayout): void {
+function moments(ctx: Ctx, s: BfState, L: BlockzoneLayout, still: boolean): void {
   const { s: q, x, y } = L;
   const fx = retroFx(ctx, "blockfall", s.tick);
   const p = s.piece;
@@ -414,14 +415,21 @@ function moments(ctx: Ctx, s: BfState, L: BlockzoneLayout): void {
     const reject = fx.latest("reject", 8);
     if (reject) wash(p.shape, p.turn, p.x, p.y, "#FF3B5C", 0.6 * (1 - reject.age));
   }
-  fx.each("drop", 10, (e, age) => {
-    for (const c of new Set(bfCells(e.n, e.x2 ?? 0).map(([i]) => e.x + i))) {
+  if (!still) {
+    fx.each("drop", 10, (e, age) => {
       const a = Math.max(0, e.y - BF_HIDDEN);
       const b = Math.max(0, (e.y2 ?? e.y) - BF_HIDDEN);
-      trail(ctx, x + c * q, y + b * q, q, (b - a) * q, TONES[e.n]![0], 0.75 * (1 - age));
-    }
-  });
-  fx.each("lock", 8, (e, age) => wash(e.n, e.x2 ?? 0, e.x, e.y, WHITE, 0.6 * (1 - age)));
+      // A streak contracts towards its landing. Draw each column only once.
+      let drawn = 0;
+      for (const [i] of bfCells(e.n, e.x2 ?? 0)) {
+        const bit = 1 << i;
+        if (drawn & bit) continue;
+        drawn |= bit;
+        trail(ctx, x + (e.x + i) * q, y + b * q, q, (b - a) * q * (1 - age), TONES[e.n]![0], 0.75 * (1 - age));
+      }
+    });
+  }
+  fx.each("lock", 8, (e, age) => wash(e.n, e.x2 ?? 0, e.x, e.y, WHITE, 0.72 * (1 - age) ** 2));
 }
 
 /* ================================ Finishes ================================ */
@@ -493,9 +501,9 @@ function winFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, fr
   ctx.clip();
   stack(ctx, s, L, from, 0, (r, c) => {
     const far = r >= row ? r - row : 0;
-    const gold = T > 1.62 + far * 0.13 + c * 0.028;
+    const gold = T > 1.49 + far * 0.11 + c * 0.026;
     const flash = r >= row + 1 ? 0 : smooth(0.5, 0.75, T - c * 0.03) * (1 - smooth(1.75, 2.75, T));
-    const turned = gold ? 1 - smooth(0, 0.4, T - (1.62 + far * 0.13 + c * 0.028)) : 0;
+    const turned = gold ? 1 - smooth(0, 0.4, T - (1.49 + far * 0.11 + c * 0.026)) : 0;
     return { ...(gold ? { tone: AMBER } : {}), lit: Math.max(flash, turned * 0.8, 0.35 * (r === row + 1 ? smooth(0.6, 0.9, T) * (1 - smooth(1.8, 2.4, T)) : 0)) };
   });
   // On a completed clear, the upper beam starts as an afterimage of the
@@ -587,7 +595,7 @@ function seamLine(ctx: Ctx, x0: number, x1: number, y: number, u: number, a: num
 
 function entryFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, from: number): void {
   const { s: q, x, y, u } = L;
-  const t = clock.t;
+  const t = clock.t - ((s.pts ?? 0) >= 135 ? 0.18 * Math.sin(Math.PI * clock.t / (BLOCKZONE_FINISH_MS / 1000)) : 0);
   const p = s.piece;
   const cells = bfCells(p.shape, p.turn).map(([i, j]) => [p.x + i, p.y + j - BF_HIDDEN] as const);
   // The piece that could not come in stands over the well's mouth, so the well slides down until it shows.
@@ -621,7 +629,7 @@ function entryFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, 
 
 function timeFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, from: number): void {
   const { s: q, x, y, u } = L;
-  const t = clock.t;
+  const t = clock.t - ((s.pts ?? 0) >= 135 ? 0.18 * Math.sin(Math.PI * clock.t / (BLOCKZONE_FINISH_MS / 1000)) : 0);
   const top = topRow(s);
   const line = Math.min(BF_H, top + 2);
   const at = y + line * q;

@@ -46,7 +46,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #927c9d;
+  background: radial-gradient(circle at 32% 26%, #b6a5bc, #927c9d 48%, #694c75);
 }
 .dt-misses i[data-on] {
   background: #ff4d60;
@@ -58,7 +58,7 @@
   border: 2px solid #ffd9dc;
   border-radius: 50%;
   background: radial-gradient(circle, #ffe9ea 0 1.8px, #ff4d60 2.4px);
-  box-shadow: 0 0 9px 3px rgb(255 50 84 / 0.6);
+  box-shadow: 0 0 6px 2px rgb(255 50 84 / 0.6);
 }
 /* The bottom button's strip, on the stage's own plum. */
 .dt-foot {

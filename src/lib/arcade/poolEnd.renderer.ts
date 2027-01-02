@@ -22,7 +22,7 @@ export function poolLightNow(l: PoolLight, still: boolean): { flare: number; rai
   }
   // The win: up at once, over the whole table, then down to a glow that stays.
   if (still) return { flare: 0.34, rails: 0.34, beam: 0.5, ring: 0, ringAt: 0 };
-  const up = smooth(0, 260, t);
+  const up = smooth(0, 180, t);
   // A shot that ends as the black drops still gives the light its moment.
   const rest = Math.min(l.rest, t - 200);
   const down = smooth(500, 2300, rest);

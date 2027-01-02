@@ -8,7 +8,8 @@
 import { LoadingLine } from "@/design/components";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { Level } from "@/lib/levels/levels";
-import { useEffect } from "react";
+import { memo, useCallback, useEffect, useRef } from "react";
+import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 
 import type { PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "@/puzzles/types";
 import { loadGameSounds } from "@/lib/sound";
@@ -25,12 +26,22 @@ export function GameStage(props: PuzzleStageProps) {
   return <Stage {...props} />;
 }
 
-export function GameReveal(props: PuzzleRevealProps) {
+// The room clock and the Practice ticker change the surrounding readout, not
+// the submitted board. Forward the current win handler without invalidating
+// the board on every tick. Changes to any result prop still render immediately.
+export function GameReveal({ onWin, ...props }: PuzzleRevealProps) {
+  const handler = useRef(onWin);
+  useBeforePaint(() => { handler.current = onWin; }, [onWin]);
+  const win = useCallback(() => handler.current?.(), []);
+  return <ResultBoard {...props} onWin={onWin ? win : undefined} />;
+}
+
+const ResultBoard = memo(function ResultBoard(props: PuzzleRevealProps) {
   const definition = useGameDef(props.puzzle.type);
   if (!definition) return <div data-reveal-waiting=""><LoadingLine label={`Revealing ${gameDisplayName(props.puzzle.type)}`} size={24} /></div>;
   const Reveal = definition.Reveal;
   return <Reveal {...props} />;
-}
+});
 
 export function GameIntroExample({ type, level }: { type: PuzzleType | RemovedPuzzleType; level?: Level | null }) {
   const definition = useGameDef(type);
@@ -43,12 +54,12 @@ export function GameIntroExample({ type, level }: { type: PuzzleType | RemovedPu
  * An arcade game's own picture of the run on the answer reveal (the Action overhaul, stage 2, 15 Nov 2026): drawn by the
  * game's `RunPicture` (PuzzleDefinition) under the score and breakdown when it has one, nothing otherwise. Display only.
  */
-export function GameRunPicture(props: RunPictureProps) {
+export const GameRunPicture = memo(function GameRunPicture(props: RunPictureProps) {
   const definition = useGameDef(props.puzzle.type);
   const Picture = definition?.RunPicture;
   if (!Picture) return null;
   return <Picture {...props} />;
-}
+});
 
 /** True once the game's chunk is in and it draws its own run picture (its stats then replace the reveal's tiles). */
 export function useHasRunPicture(type: PuzzleType): boolean {

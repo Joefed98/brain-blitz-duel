@@ -37,7 +37,7 @@
 .jzcard-av { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--jz-card-base); }
 .jzcard-av > svg { display: block; width: 100%; height: 100%; }
 .jzcard-initial { display: flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; background: var(--jzcard-swatch); color: var(--jz-on-gold); font-weight: 800; line-height: 1; }
-.jzcard-hidden-disc { display: block; flex: none; border-radius: 50%; background: var(--jz-card-socket); }
+.jzcard-hidden-disc { display: block; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--jz-text) 18%, transparent); box-shadow: inset 0 0 0 1px var(--jz-line); }
 
 /* Text shared by the sizes. */
 /* Names are never cut (Joe, 4 Dec 2026): FitName shrinks them, then gives two lines (data-name-lines="2"). */
@@ -215,7 +215,7 @@
 }
 
 /* The open and settle: rises 10 px from 97 % over 320 ms, no overshoot. Under reduced motion the global rule lands it at once. */
-.jzcard-open { position: relative; flex: none; border-radius: calc(12 * var(--jzcard-u)); animation: jzcard-open 320ms var(--jz-ease) both; }
+.jzcard-open { position: relative; flex: none; max-width: 100%; margin-inline: auto; border-radius: calc(12 * var(--jzcard-u)); animation: jzcard-open 320ms var(--jz-ease) both; }
 @keyframes jzcard-open { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
 /* The light pass (Legendary and the two Founding frames): one slow band of light across the frame's metal, once, 900 ms
    after the card opens. The band is masked to the frame's ring and rests past the card's edge, so nothing is hidden at

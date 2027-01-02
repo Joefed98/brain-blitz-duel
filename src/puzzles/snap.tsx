@@ -541,7 +541,7 @@ function SnapReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
             value: `${reactions.length} of ${matches.length}`,
             tone: "good",
           },
-          { id: "avg", label: "Average", value: avg !== null ? `${avg} ms` : "—", tone: "gold" },
+          { id: "avg", label: "Avg. reaction", value: avg !== null ? `${avg} ms` : "—", tone: "gold" },
           {
             id: "missed",
             label: "Missed",

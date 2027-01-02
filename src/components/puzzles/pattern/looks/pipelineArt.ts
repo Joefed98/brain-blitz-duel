@@ -244,17 +244,17 @@ function drawGrille(ctx: CanvasRenderingContext2D, wet: boolean): void {
 /** The red valve over the source, turned by `spin` turns. */
 export function drawValve(ctx: CanvasRenderingContext2D, spin: number, lit: number): void {
   const R = 0.383;
-  ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,.6)";
-  ctx.shadowBlur = 0.06 * Math.abs(ctx.getTransform().a);
-  ctx.shadowOffsetX = 0.02 * Math.abs(ctx.getTransform().a);
-  ctx.shadowOffsetY = 0.035 * Math.abs(ctx.getTransform().a);
+  // The wheel stands proud of the steel plate. Keep its cast shadow in
+  // local units so it stays the same depth even as the spokes turn.
+  ctx.fillStyle = "rgba(5,12,24,.52)";
+  ctx.beginPath();
+  ctx.arc(0.014, 0.035, R + 0.006, 0, 7);
+  ctx.fill();
   ctx.fillStyle = "#e6c9c6";
   ctx.beginPath();
   ctx.arc(0, 0, R, 0, 7);
   ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = gradient(ctx, 0, -R, 0, R, [[0, "#ff6a48"], [0.3, "#fb4030"], [0.6, "#de2227"], [1, "#a80c22"]]);
+  ctx.fillStyle = gradient(ctx, 0, -R, 0, R, [[0, "#ff855e"], [0.3, "#fb4030"], [0.6, "#de2227"], [1, "#a80c22"]]);
   ctx.beginPath();
   ctx.arc(0, 0, R - 0.012, 0, 7);
   ctx.fill();
@@ -282,7 +282,7 @@ export function drawValve(ctx: CanvasRenderingContext2D, spin: number, lit: numb
   ctx.beginPath();
   ctx.arc(0, 0, 0.201, 0, 7);
   ctx.fill();
-  ctx.fillStyle = gradient(ctx, 0, -0.165, 0, 0.165, [[0, "#4fd2fb"], [0.45, "#38e6fb"], [1, "#148fe0"]]);
+  ctx.fillStyle = gradient(ctx, 0, -0.165, 0, 0.165, [[0, "#1278ad"], [0.35, "#2cc8ed"], [0.72, "#43efff"], [1, "#1283cc"]]);
   ctx.beginPath();
   ctx.arc(0, 0, 0.166, 0, 7);
   ctx.fill();
@@ -292,7 +292,7 @@ export function drawValve(ctx: CanvasRenderingContext2D, spin: number, lit: numb
   }
   ctx.fillStyle = "rgba(230,255,255,.88)";
   ctx.beginPath();
-  ctx.arc(0.008, -0.09, 0.038, 0, 7);
+  ctx.ellipse(-0.045, -0.081, 0.066, 0.026, -0.48, 0, 7);
   ctx.fill();
 }
 

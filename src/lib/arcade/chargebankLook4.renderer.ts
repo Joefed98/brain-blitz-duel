@@ -531,7 +531,7 @@ export function drawChargebank4(ctx: CanvasRenderingContext2D, given: Cb4State):
     const head = L.charge.y - L.charge.r;
     c.fillStyle = linear(c, 0, head, 0, foot, [[0, "rgba(3,4,8,0)"], [0.3, `rgba(3,4,8,${(0.3 * into).toFixed(3)})`], [0.75, `rgba(3,4,8,${(0.5 * into).toFixed(3)})`], [1, `rgba(3,4,8,${(0.7 * into).toFixed(3)})`]]);
     c.fillRect(0, head, 390, foot - head);
-    winFinish(c, L, p, t, low, px);
+    winFinish(c, L, p + 0.06 * Math.sin(Math.PI * p), t, low, px);
     const back = 0.3 * span(p, 0.84, 1);
     if (back > 0) {
       c.fillStyle = rgba([2, 3, 7], back);
@@ -539,7 +539,7 @@ export function drawChargebank4(ctx: CanvasRenderingContext2D, given: Cb4State):
     }
   } else if (outcome) {
     dim(c, L, foot, 0.12 * into + 0.6 * span(p, 0.54, 0.9), "all");
-    lossFinish(c, L, outcome, p, t, low, px);
+    lossFinish(c, L, outcome, s.banked >= 0.9 * s.target ? p * p : p, t, low, px);
   }
   additive(c, false);
   c.restore();

@@ -66,7 +66,7 @@ export default function PuckRushSummary({ puzzle, myAnswer }: RunSummaryProps) {
     <div data-puckrush-summary="" className="flex w-full flex-col gap-2">
       <div className="flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg bg-black/30 px-3 py-2">
         <span data-run-stat="shots" className="text-sm font-bold text-foreground">
-          {`${shots} ${shots === 1 ? "shot" : "shots"}, ${sum.goals} ${sum.goals === 1 ? "goal" : "goals"}`}
+          {`${sum.goals} goals / ${shots} shots · ${shots - sum.goals} missed`}
         </span>
         {best ? (
           <span data-run-stat="best" className="text-sm font-bold" style={{ color: "var(--jz-gold-ink)" }}>

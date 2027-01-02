@@ -1095,7 +1095,7 @@ function useParReplay(board: TopsyBoardData, route: string): { chips: { key: str
   useEffect(() => {
     if (!playing) return;
     if (at !== null && at >= chips.length - 1) return setPlaying(false);
-    const t = setTimeout(() => setAt((x) => (x ?? -1) + 1), 800);
+    const t = setTimeout(() => setAt((x) => (x ?? -1) + 1), Math.min(800, Math.max(160, Math.round(4800 / chips.length))));
     return () => clearTimeout(t);
   }, [playing, at, chips]);
   return { chips, at, setAt: (x) => { setPlaying(false); setAt(x); }, playing, play: () => { setAt(-1); setPlaying(true); } };

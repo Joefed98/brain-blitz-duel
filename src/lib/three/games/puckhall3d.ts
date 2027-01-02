@@ -62,6 +62,8 @@ class PuckHall implements ThreeView<PrState> {
   private readonly lamps: Lamp[] = [];
   private readonly lampParts: Object3D[] = [];
   private readonly streak: Mesh;
+  private readonly warmTrail = new Color("#ffbe6e");
+  private readonly coolTrail = new Color("#96d2ff");
   private readonly moving: Object3D[];
   private mirrored = "";
 
@@ -380,17 +382,18 @@ class PuckHall implements ThreeView<PrState> {
     if (!this.streak.visible) return;
     const g = this.streak.geometry;
     const [p, c] = [g.getAttribute("position") as BufferAttribute, g.getAttribute("color") as BufferAttribute];
-    const col = new Color();
     let [nx, ny] = [1, 0];
     pts.forEach((q, i) => {
       const [a, e] = [pts[Math.max(0, i - 1)]!, pts[Math.min(pts.length - 1, i + 1)]!];
       const d = Math.hypot(e.x - a.x, e.y - a.y);
       if (d > 0.004) [nx, ny] = [-(e.y - a.y) / d, (e.x - a.x) / d];
-      const w = (R.puck * 0.92 * i) / (pts.length - 1);
+      const t = i / (pts.length - 1);
+      const w = R.puck * 0.92 * t * (2 - t);
       p.setXYZ(i * 2, q.x - nx * w, 0.004, -(q.y - ny * w));
       p.setXYZ(i * 2 + 1, q.x + nx * w, 0.004, -(q.y + ny * w));
-      col.set(q.back ? "#ffbe6e" : "#96d2ff").multiplyScalar(0.5 * (i / pts.length) ** 1.5);
-      for (const j of [0, 1]) c.setXYZ(i * 2 + j, col.r, col.g, col.b);
+      const col = q.back ? this.warmTrail : this.coolTrail;
+      const light = 0.56 * t * t;
+      for (let j = 0; j < 2; j++) c.setXYZ(i * 2 + j, col.r * light, col.g * light, col.b * light);
     });
     p.needsUpdate = c.needsUpdate = true;
     g.setDrawRange(0, (pts.length - 1) * 6);
@@ -437,7 +440,9 @@ class PuckHall implements ThreeView<PrState> {
       l.bulb.material = a > 0 ? (lamp?.who === 1 ? l.red : l.on) : l.off;
       if (lamp) l.glow.material.color.set(lamp.who === 1 ? "#ff3a18" : "#ff8414");
       l.glow.visible = l.shine.visible = a > 0;
-      l.glow.material.opacity = Math.min(1, a);
+      const heat = Math.min(1, a);
+      l.glow.material.opacity = heat;
+      l.shine.material.opacity = 0.42 * heat * (2 - heat);
     });
     this.glass.set(plGlassLights(s, f));
     this.layStreak(f);

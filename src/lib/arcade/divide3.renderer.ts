@@ -528,21 +528,21 @@ export function drawDivide3(ctx: Ctx, s: Divide3State, size: CanvasSize, opts: {
       words(c, L, "Swipe to go", L.w / 2, row, 22, "#FFFFFF", still ? 1 : clamp01(t / 20));
     }
   } else if (ending === "win") {
-    drawWinLight(c, L, q, k, x, y, low);
+    drawWinLight(c, L, q, k + 0.075 * Math.sin(Math.PI * k), x, y, low);
   } else {
     const shore = skyline(L, on);
     if (ending === "cut" && s.hit) {
       if (burnt && s.cut) drawWireBack(c, wirePts(L, s.cut.anchor, s.cut.trail, at(L, s.hit)), k, true);
-      drawKept(c, L, q, k, shore, low);
+      drawKept(c, L, q, s.land >= 0.7 * s.field ? k * k : k, shore, low);
       drawCutEnd(c, ...at(L, s.hit), k, low);
     } else {
       if (pts.length) drawWireBack(c, wirePts(L, s.anchor, s.trail.slice(0, divide3Laid(s)), [x, y]), k, false);
       else marker(c, x, y, 0, 1 - span(k, 0.5, 0.7) * 0.4, 0.9);
       const run = openRun(L, on, y);
-      drawKept(c, L, q, k, shore, low);
+      drawKept(c, L, q, s.land >= 0.7 * s.field ? k * k : k, shore, low);
       drawTimeEnd(c, run.x0, run.x1, run.y, [x, y], pts.length > 0, k, low);
     }
   }
-  readouts(c, L, q, ending && ending !== "win" ? 1e9 : hitAge, s.field);
+  readouts(c, L, q, ending && ending !== "win" ? 1e9 : hitAge, s.field, ending ? unit : undefined);
   c.restore();
 }

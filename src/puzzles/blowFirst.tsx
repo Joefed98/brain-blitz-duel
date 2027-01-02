@@ -4,7 +4,8 @@
  * The stage runs the shared walk (blowFirst.ts) on the round clock and records every tap ("log1:socket@t,…"); the server
  * walks the same log against the stored deal. The phone never sends a score.
  */
-import { useEffect, useId, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, useEffect, useId, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 
 import { NoInstructions } from "@/components/frame/Placement";
 import { RevealBars, RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
@@ -281,7 +282,7 @@ function BlowFirstStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, 
                 </button>
               );
             })}
-            {finished ? <BlowFinish key={end.phase} win={won} at={lastAt} rows={rows} still={end.still || end.phase === "box"} /> : null}
+            {finished ? <BlowFinish key={end.phase} close={!won && togo <= 1} win={won} at={lastAt} rows={rows} still={end.still || end.phase === "box"} /> : null}
           </div>
           <div className="blw-foot">
             <p className="blw-togo" aria-live="off" data-under={call ? "" : undefined}>
@@ -350,7 +351,7 @@ function BlowFirstReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
                 : { share: 0.06, text: "0", tone: "miss" as const, label: `Bomb ${i + 1}: blew up` },
             )}
           />
-          <RevealCaption>The number you cut each on · gold is the last beat</RevealCaption>
+          <RevealCaption>Your cuts · Gold marks the last beat · 0 means a blast</RevealCaption>
         </RevealPanel>
       ) : null}
     </>
@@ -376,7 +377,7 @@ export const blowFirstPuzzle: PuzzleDefinition = {
   achieved,
   generate: () => ({ type: "blowfirst", blowRev: BLOW_REV_DEALT, bombs: [], live: 5, plates: true, tell: false, calls: [], callAt: 4, callGap: [2, 5] }),
   IntroExample: BlowFirstIntroExample,
-  Stage: BlowFirstStage,
+  Stage: memo(BlowFirstStage, sameLockedBoard),
   Reveal: BlowFirstReveal,
   roundEnd: puzzleRoundEnd({
     // The finish rule read from the run's own walk (the server grades the same log).

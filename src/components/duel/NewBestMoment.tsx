@@ -53,7 +53,7 @@ function NewBestPill({ starLine }: { starLine: string | null }) {
   return (
     <div data-new-best="" aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center">
       <span
-        className={`${calm.current ? "practice-new-best" : "new-best-moment"} rounded-full bg-primary px-4 py-1.5 font-display text-base font-bold uppercase tracking-wide text-primary-foreground shadow-lg`}
+        className={`${calm.current ? "practice-new-best" : "new-best-moment"} rounded-full bg-primary px-4 py-1.5 font-display jz-text-label font-bold uppercase tracking-wide text-primary-foreground shadow-lg`}
         style={{ animationDelay: `${DELAY_MS}ms` }}
       >
         New best!

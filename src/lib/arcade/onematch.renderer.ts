@@ -197,6 +197,11 @@ function litIron(): ArtCanvas | null {
   rim.addColorStop(1, "rgba(255,208,150,0.95)");
   c.fillStyle = rim;
   c.fillRect(0, 0, w, w);
+  // A narrow flame reflected in the iron, baked once with the shoulder.
+  c.beginPath();
+  c.ellipse(x - w * 0.105, y - w * 0.125, w * 0.061, w * 0.015, -0.61, 0, Math.PI * 2);
+  c.fillStyle = "rgba(255,231,176,0.64)";
+  c.fill();
   return (iron = canvas);
 }
 
@@ -348,8 +353,7 @@ function aimRing(ctx: CanvasRenderingContext2D, x: number, y: number, s: number,
   };
   ring(1, "rgba(28,9,0,0.7)", Math.max(4, s * 0.1));
   if (caught >= 1) {
-    ctx.shadowColor = `rgb(${FIRE})`;
-    ctx.shadowBlur = 12;
+    ring(1, "rgba(255,122,22,0.62)", Math.max(5, s * 0.12));
   }
   ring(clamp01(caught), caught >= 1 ? "#fff0d2" : "#ffb066", Math.max(3, s * 0.065));
   ctx.restore();
@@ -486,7 +490,8 @@ function drawBoom(ctx: CanvasRenderingContext2D, x: number, y: number, s: number
   softGlow(ctx, x, y - s * 0.15, s * (0.5 - 0.3 * t) * big, WHITE, Math.min(1, 1.6 * k));
   if (age < 14) {
     // The blow itself: a hot ring off the wood, wider the longer the chain.
-    const u = age / 14;
+    // Let the hot front clear the casing quickly, then lose speed over the board.
+    const u = 1 - (1 - age / 14) ** 2;
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     ctx.strokeStyle = `rgba(255,214,140,${0.8 * (1 - u)})`;
@@ -723,7 +728,7 @@ export interface OneMatchDrawOptions {
 }
 
 /** The squares of a board as its chain stands at beat `now` (Infinity: over). */
-function drawSquares(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneMatchBoard, turns: number, o: { chain: OneMatchChain | null; now: number; t: number; aim: number; caught?: number; swing: number; rise: number; crackle: number }): void {
+function drawSquares(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneMatchBoard, turns: number, o: { chain: OneMatchChain | null; now: number; t: number; aim: number; caught?: number; swing: number; rise: number; crackle: number; still?: boolean }): void {
   const { w, h, cells } = board;
   const at = (i: number) => omSquare(w, h, i);
   const { chain, now } = o;
@@ -764,7 +769,7 @@ function drawSquares(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneM
       alpha: rise,
     });
   }
-  if (!chain || ended) return;
+  if (!chain || ended || o.still) return;
   for (const shot of chain.shots) {
     const dt = (now - chain.when[shot.from]!) * OM_BEAT;
     if (dt < 0 || dt > 26) continue;
@@ -907,7 +912,7 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
   const aim = s.match ? omAim(board, s.match.a, s.match.b, s.rev) : -1;
   const caught = s.rev >= ONE_MATCH_REV_CATCH ? clamp01(s.held / OM_CATCH) : 1;
   const left = s.left / omBurnTicks(s.level, s.rev);
-  drawSquares(ctx, v, board, s.turns, { chain: burn?.chain ?? null, now, t, aim, caught, swing: swingLeft(ctx, s) || (opts.still || burn ? 0 : nudge(s)), rise: opts.still ? 1 : s.age / 26, crackle: 0.85 });
+  drawSquares(ctx, v, board, s.turns, { chain: burn?.chain ?? null, now, t, aim, caught, still: !!opts.still, swing: opts.still ? 0 : swingLeft(ctx, s) || (burn ? 0 : nudge(s)), rise: opts.still ? 1 : s.age / 26, crackle: 0.85 });
   let live: number | null = null;
   if (burn) {
     live = burn.chain.when.reduce((n, q) => n + (q >= 0 && q <= now ? 1 : 0), 0);
@@ -983,7 +988,7 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
   const { w, h } = board;
   const rest = restPoint(v, h);
   if (end.outcome === "loss") {
-    const dark = 0.42 * easeStep(e, 0.1, 0.9);
+    const dark = (last && last.of - last.blown === 1 ? 0.24 : 0.42) * easeStep(e, 0.1, 0.9);
     drawSquares(ctx, v, board, last?.turns ?? 0, { chain, now: Infinity, t: e, aim: -1, swing: 0, rise: 1, crackle: 0.85 - 0.4 * easeStep(e, 0.6, 2) });
     ctx.fillStyle = `rgba(8,3,1,${dark})`;
     ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
@@ -1004,7 +1009,7 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
       const q = omProject(v, at.x, at.y);
       ctx.save();
       ctx.globalAlpha = on;
-      softGlow(ctx, q.x, q.y, q.s * 0.7, "255,192,74", 0.4 + 0.5 * (1 - easeStep(e, 0.15 + (1.1 * when) / beats, 0.8)));
+      softGlow(ctx, q.x, q.y, q.s * (i === last?.start ? 1 : 0.7), "255,192,74", 0.4 + 0.5 * (1 - easeStep(e, 0.15 + (1.1 * when) / beats, 0.8)));
       ctx.strokeStyle = "#ffe3a1";
       ctx.lineWidth = q.s * 0.05;
       ctx.beginPath();
@@ -1042,6 +1047,16 @@ export function drawOneMatchReveal(ctx: CanvasRenderingContext2D, board: OneMatc
     ctx.drawImage(plate, v.cx - pw / 2, v.cy - ph / 2, pw, ph);
   } else paintBoard(ctx, v, board.w, board.h);
   drawSquares(ctx, v, board, o.turns, { chain: o.mine ? chainOf(board, o.start, o.turns) : null, now: Infinity, t: 0, aim: -1, swing: 0, rise: 1, crackle: 0.9 });
+  if (o.mine && o.start >= 0) {
+    const start = omSquare(board.w, board.h, o.start);
+    const mark = omProject(v, start.x, start.y);
+    ctx.save();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(mark.x, mark.y, Math.max(2, mark.s * 0.16), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
   if (o.ring >= 0) {
     const at = omSquare(board.w, board.h, o.ring);
     const p = omProject(v, at.x, at.y);

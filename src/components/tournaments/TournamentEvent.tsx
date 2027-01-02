@@ -70,7 +70,7 @@ function EntryButtons({ ev, busy, onEnter }: { ev: TournamentEventView; busy: bo
         <Button
           key={o.entry}
           variant={o === firstUsable ? "gold" : "secondary"}
-          size={o === firstUsable ? 52 : 46}
+          size={o === firstUsable ? 52 : 44}
           block
           disabled={busy || !o.affordable}
           onClick={() => onEnter(o)}
@@ -210,7 +210,7 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
             <p className="tn-meta" role="status">
               Finding your next opponent…
             </p>
-            <Button variant="secondary" size={46} onClick={() => void stop()}>
+            <Button variant="secondary" size={44} onClick={() => void stop()}>
               Stop
             </Button>
           </div>

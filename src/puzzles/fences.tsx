@@ -1,5 +1,6 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useGameKeys } from "@/lib/desktop";
 import { useShownState, useShownValue, useStageState } from "@/lib/duel/stageState";
@@ -603,8 +604,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
       solution={board(solution, false)}
       tally={tallySets(myEdges, solEdges, "lines")}
       facts={[
-        ...(myCorrect ? [] : [{ label: "Numbers met", value: `${met} of ${clues}` }]),
-        ...(mistakes !== null ? [{ label: usesLooplineAgreed(puzzle) ? "Strokes that broke a rule" : "Mistakes", value: String(mistakes) }] : []),
+        ...(myCorrect ? [] : [{ label: "Clues met", value: `${met} of ${clues}` }]),
+        ...(mistakes !== null ? [{ label: usesLooplineAgreed(puzzle) ? "Invalid strokes" : "Mistakes", value: String(mistakes) }] : []),
       ]}
     />
   );
@@ -620,7 +621,7 @@ export const fencesPuzzle: PuzzleDefinition = {
   check: (answer, puzzle) => puzzle.type === "fences" && fencesSolved(puzzle, answer),
   revealHeading: "The loop",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: 3_800, loss: 3_200 }, Box: LoopSign, line: fencesLine }),

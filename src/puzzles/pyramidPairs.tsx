@@ -548,7 +548,7 @@ export function PyramidPairsReveal({ puzzle, myAnswer, myMsRemaining, timeLimitM
     return mine.map((b, cell) => {
       if (b.given || !solution) return b;
       const off = b.value !== solution[cell];
-      if (view === "solution") return { ...b, value: solution[cell]!, ...(off ? { mark: "fix" as const } : {}) };
+      if (view === "solution") return { ...b, value: solution[cell]!, ...(off ? { mark: "fix" as const, attempt: b.value } : {}) };
       return { ...b, mark: b.value === null ? ("missed" as const) : off ? ("wrong" as const) : undefined };
     });
   }) as [BrickState[], BrickState[]];
@@ -563,7 +563,7 @@ export function PyramidPairsReveal({ puzzle, myAnswer, myMsRemaining, timeLimitM
           <PairPicture board={board} width={space.width} height={Math.max(80, space.height)} bricks={pictures} gold={view === "yours" && marks[index] === "right"} />
         </div>
         <p className="np-rv-note" data-mark={view === "yours" ? marks[index] : "right"} data-np-reveal-note>
-          {marks[index] === "right" ? "Built" : view === "solution" ? "The solution" : marks[index] === "open" ? "Not reached" : npPairFull(board, stones) ? "Not passed" : "Not finished"}
+          {marks[index] === "right" ? "Built" : view === "solution" ? "Gold outlines show what you missed" : marks[index] === "open" ? "Not reached" : npPairFull(board, stones) ? "Not passed" : "Not finished"}
         </p>
       </RevealBoards>
       <RevealFacts

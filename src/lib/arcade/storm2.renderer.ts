@@ -1,3 +1,4 @@
+import { slowPaint } from "./slowFrames";
 /**
  * The Storm's look since stormRev 2's rounds were redrawn (the December 2026 looks build): Joe's signed pictures,
  * docs/design/signed-dec-2026/storm/ (never committed), built in code. Display only: drawn from the state alone (flicker,
@@ -833,10 +834,10 @@ function drawFlow(c: Ctx, x: number, y: number, trail: readonly (readonly [numbe
   c.lineCap = "round";
   c.lineJoin = "round";
   // The gold haze it flies in: soft rounds laid along it, never an edge.
-  for (let i = 1; i <= 5; i++) {
-    const k = i / 5;
+  for (let i = 1; i <= 4; i++) {
+    const k = i / 4;
     const p = pts[Math.round(n * k)]!;
-    glow(c, p[0], p[1], 12 + 15 * k, [214, 176, 80], (0.1 + 0.16 * k) * a);
+    glow(c, p[0], p[1], 12 + 15 * k, [214, 176, 80], (0.11 + 0.2 * k * k) * a);
   }
   ribbon(0.08, 19, 0.85, along([[0, rgba([214, 226, 188], 0.34 * a)], [0.45, rgba([226, 206, 128], 0.24 * a)], [1, rgba([226, 190, 110], 0)]]));
   ribbon(0.2, 13.5, 0.9, along([[0, rgba([222, 238, 232], a)], [0.3, rgba([246, 240, 206], 0.96 * a)], [0.52, rgba([255, 230, 136], 0.8 * a)], [0.8, rgba([255, 206, 92], 0)]]));
@@ -884,7 +885,7 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
     g.fillRect(0, 0, 94, 94);
   }, 1);
   const f = still ? 0 : Math.floor(tick / 3);
-  const turn = still ? 0 : (f % 40) * 0.16;
+  const turn = still ? 0 : tick * (TAU / 120);
   c.lineCap = "round";
   c.lineJoin = "round";
   for (let j = 0; j < 3; j++) {
@@ -901,7 +902,8 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
     const b = from + 1.72;
     c.beginPath();
     c.moveTo(x + Math.cos(b - 0.2) * 11.5, y + Math.sin(b - 0.2) * 11.5);
-    c.lineTo(x + Math.cos(b + 0.1) * (16 + hash(f, j + 20)), y + Math.sin(b + 0.1) * (16 + hash(f, j + 20)));
+    const spur = 16 + hash(f, j + 20);
+    c.lineTo(x + Math.cos(b + 0.1) * spur, y + Math.sin(b + 0.1) * spur);
     c.lineTo(x + Math.cos(b + 0.42) * 12.8, y + Math.sin(b + 0.42) * 12.8);
     c.strokeStyle = "rgba(118,206,242,0.98)";
     c.lineWidth = 1.8;
@@ -920,11 +922,11 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
   c.fill();
   c.fillStyle = "#FFE3A0";
   c.beginPath();
-  c.arc(x, y, STORM_SPARK_R - 2.6, 0, TAU);
+  c.arc(x - 0.3, y - 0.4, STORM_SPARK_R - 2.6, 0, TAU);
   c.fill();
   c.fillStyle = "#FFFFFF";
   c.beginPath();
-  c.arc(x, y, STORM_SPARK_R - 3.4, 0, TAU);
+  c.arc(x - 0.7, y - 0.9, STORM_SPARK_R - 3.4, 0, TAU);
   c.fill();
   paintPointers(c, x, y, 25);
   c.restore();
@@ -1186,7 +1188,7 @@ function paintFoot(columns: readonly ((c: Ctx) => void)[]): void {
 export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: CanvasSize, watched = false): void {
   const c = ctx;
   const still = reducedMotion() || Boolean(roundEndNow("storm")?.still);
-  const low = arcadeReducedEffects();
+  const low = arcadeReducedEffects() || slowPaint(c);
   c.save();
   c.scale(size.width / W, size.height / H);
   const sp = screenScale(c);
@@ -1202,7 +1204,9 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
   const out = stormIsOut(s);
 
   deviceLayer(c, "storm2-field", (g) => paintField(g, 0, W, 0, H));
-  paintRain(c, 0, W, H, t, low ? 0.5 : 1);
+  // Let the rain thin as the arena settles, keeping the bright core clear.
+  const rain = ended ? (low ? 0.5 : 1) * (1 - span(p, 0, 0.55) * 0.75) : low ? 0.5 : 1;
+  paintRain(c, 0, W, H, t, rain);
 
   const nowMs = Date.now();
   const others = watched ? [] : rivalsNow(s, nowMs);
@@ -1419,7 +1423,7 @@ function paintWin(c: Ctx, x: number, y: number, p: number, beat: number, still: 
   const star = 73;
   const open = span(p, 0.02, 0.12);
   const hit = span(p, 0.27, 0.33);
-  const wave = span(p, 0.42, 0.88);
+  const wave = span(p, 0.42, 0.79);
   const settle = easeInOut(span(p, 0.6, 0.84));
   paintHalo(c, x, y, 166, span(p, 0, 0.06) * (1 - 0.35 * pulse(p, 0.42, 0.5, 0.66, 0.8)) * lerp(1, 0.75, settle));
 
@@ -1651,7 +1655,8 @@ function paintKiller(c: Ctx, killer: { th: StormThreat; i: number } | null, s: S
       if (!(th.w & (1 << n))) continue;
       const b = laneOf(cause === "row", n);
       const mine = Math.abs((cause === "row" ? y : x) - b.at) <= b.w / 2 + STORM_SPARK_R;
-      if (on > 0) drawLiveBand(c, b, i + n * 3, still ? 0 : beat, on * (mine ? 1 : 1 - span(p, 0.1, 0.24)), 12);
+      const fade = on * (mine ? 1 : 1 - span(p, 0.1, 0.24));
+      if (fade > 0) drawLiveBand(c, b, i + n * 3, still ? 0 : beat, fade, 12);
       if (mine && trace_ > 0) {
         inBand(c, b, () => {
           c.fillStyle = rgba([190, 30, 56], trace_ * 0.35);
@@ -1735,16 +1740,16 @@ function paintLossArcs(c: Ctx, cause: StormCause | null, x: number, y: number, p
     // Hair forks off it, each a hard zigzag.
     c.strokeStyle = rgba([255, 70, 110], 0.75 * a);
     c.lineWidth = 0.9;
+    c.beginPath();
     for (let j = 0; j < 3; j++) {
       const from = pts[1 + Math.floor(hash(seed + id, 60 + j) * (n - 1))]!;
       const out = (j % 2 ? 1 : -1) * (12 + 14 * hash(seed + id, 70 + j));
-      c.beginPath();
       c.moveTo(from[0], from[1]);
       c.lineTo(from[0] + dx * 12 - dy * out * 0.4, from[1] + dy * 12 + dx * out * 0.4);
       c.lineTo(from[0] + dx * 7 - dy * out * 0.7, from[1] + dy * 7 + dx * out * 0.7);
       c.lineTo(from[0] + dx * 19 - dy * out * 1.3, from[1] + dy * 19 + dx * out * 1.3);
-      c.stroke();
     }
+    c.stroke();
   };
   if (cause === "row") {
     for (const d of [-1, 1]) arc(x + d * lerp(14, 230, run), y - 112, x + d * lerp(14, 230, run), y + 112, d + 2);
@@ -1762,6 +1767,7 @@ function paintLossArcs(c: Ctx, cause: StormCause | null, x: number, y: number, p
 
 /** Struck down: the blow lands, the gold ring breaks and rolls out, and what is left of it settles where the spark was. */
 function paintLoss(c: Ctx, s: StormState, killer: { th: StormThreat; i: number } | null, x: number, y: number, p: number, beat: number, still: boolean): void {
+  if (!still && s.tick >= 2.7 * STORM_THREE_TICKS) p -= 0.08 * Math.sin(Math.PI * p);
   const cause = killer ? stormThreatCause(killer.th) : null;
   paintKiller(c, killer, s, x, y, p, beat, still);
   const broken = span(p, 0.05, 0.12);

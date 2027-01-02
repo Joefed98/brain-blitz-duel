@@ -90,11 +90,11 @@ const SPARKS = Array.from({ length: 90 }, (_, i) => {
 });
 
 /** The finish, drawn over the rack: gold rings and sparks for a win, the last blast for a loss. */
-export function BlowFinish({ win, at, rows, still }: { win: boolean; at: number; rows: number; still: boolean }) {
+export function BlowFinish({ win, at, rows, still, close }: { win: boolean; close: boolean; at: number; rows: number; still: boolean }) {
   return (
-    <div className="blw-finish" data-result={win ? "win" : "loss"} data-still={still || undefined}>
+    <div className="blw-finish" data-close={close || undefined} data-result={win ? "win" : "loss"} data-still={still || undefined}>
       {win ? (
-        <span className="blw-sparks" aria-hidden="true">
+        <span className="blw-sparks" aria-hidden="true" style={{ left: at % 2 ? "74%" : "26%", top: `${((Math.floor(at / 2) + 0.5) / rows) * 100}%` }}>
           {SPARKS.map((s, i) => (
             <i key={i} data-gold={s.gold || undefined} style={{ "--x": `${s.x}cqw`, "--y": `${s.y}cqw`, "--turn": `${s.turn}deg`, "--late": `${s.late}ms` } as CSSProperties} />
           ))}

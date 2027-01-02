@@ -103,7 +103,7 @@ export function YourChallenges({
                   </span>
                 </span>
                 {c.friends.length === 0 ? (
-                  <FitText className="text-sm text-muted-foreground">
+                  <FitText className="jz-text-label text-muted-foreground">
                     No one yet. Send the link.
                   </FitText>
                 ) : (
@@ -112,12 +112,12 @@ export function YourChallenges({
                       <FitText
                         key={`${friend.name}-${i}`}
                         data-challenge-line=""
-                        className={`text-sm ${friend.finished && c.myTotal !== null && (friend.total ?? 0) > c.myTotal ? "text-foreground" : "text-muted-foreground"}`}>
+                        className={`jz-text-label ${friend.finished && c.myTotal !== null && (friend.total ?? 0) > c.myTotal ? "text-foreground" : "text-muted-foreground"}`}>
                         {challengeResultLine(friend, c.myTotal)}
                       </FitText>
                     ))}
                     {c.friends.length > SHOWN ? (
-                      <FitText className="text-xs text-muted-foreground">
+                      <FitText className="jz-text-caption text-muted-foreground">
                         and {c.friends.length - SHOWN} more
                       </FitText>
                     ) : null}
