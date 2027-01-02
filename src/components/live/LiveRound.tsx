@@ -53,7 +53,7 @@ export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, peopl
       if (state === "refused") over.current("none");
       if (state !== "settled" || !mine) return;
       const { done } = mine.phone;
-      const began = mine.kind === "crowd" || mine.phone.settled !== null;
+      const began = mine.phone.settled !== null;
       over.current(done?.kept === "stored" || done?.kept === "held" ? done.kept : began ? "void" : "never", (mine.kind === "crowd" && done?.kept === "stored" && done.record) || undefined);
     };
     void Promise.all([load(), take({ roomId, round, puzzle, onState })]).then(
