@@ -4119,12 +4119,16 @@ export interface DownhillPuzzleData {
  */
 /** Slipstream's round clock: the 75 s run + 3 s, as the other arcade games. */
 export const SLIPSTREAM_TIME_MS = 78_000;
+/** slipstreamRev 4's: the 90 s run + 3 s. */
+export const SLIPSTREAM4_TIME_MS = 93_000;
 
 export interface SlipstreamPuzzleData {
   type: "slipstream";
   seed: number;
-  /** 2 since 22 Dec 2026 (ranked by finish time; Normal's energy on Hard and Expert). */
-  slipstreamRev: 1 | 2 | 3;
+  /** 2 since 22 Dec 2026 (ranked by finish time; Normal's energy on Hard and Expert), 3 since 2 Jan 2027 (the dive from the top), 4 since 2 Jan 2027 (the race rule: five laps, 90 s). */
+  slipstreamRev: 1 | 2 | 3 | 4;
+  /** slipstreamRev 4: the round's own clock; absent, SLIPSTREAM_TIME_MS. */
+  timeLimitMs?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

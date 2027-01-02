@@ -208,7 +208,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
     circuit: "Loops count most, then fresh wire, gold terminals and sparks left. Up to {max}.",
     downhill: dealPinned("downhillPreRace") ? "100 for reaching the finish, 60 for clean gates, the rest for your time. Up to {max}." : "Up to 149 for how far you get, 150 for finishing, then up to 50 more for a fast time.",
-    slipstream: dealPinned("slipstreamPreAgreed") ? "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}." : "Up to 149 for distance, 150 for finishing, then up to 50 for beating the fastest rival.",
+    slipstream: dealPinned("slipstreamPreAgreed") ? "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}." : dealPinned("arcadePreDifficulty") ? "Up to 149 for distance, 150 for finishing, then up to 50 for beating the fastest rival." : "Up to 120 for distance, 30 for finishing, then up to 50 for beating the fastest rival.",
     puckrush: dealPinned("puckrushPreAgreed") ? "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}." : "Score ten goals; a saved shot is worth half of one. More for a fast finish. Up to {max}.",
     vertigo: "Score the distance you roll: 150 at the gate, plus up to 50 for a quick finish. Up to {max}.",
     alleyroll: "Every ball scores where it lands: gold cup 24, pocket 20. Up to {max}.",

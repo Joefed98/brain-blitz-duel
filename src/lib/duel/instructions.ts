@@ -214,6 +214,7 @@ import { RALLY_ATTACK_TUNING, RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttac
 import { BURST_FUSION_STD, BURST_STEPS_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
 import { FUSION19_LEVELS, FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
+import { SLIPSTREAM_V3_STD_SPEC } from "@/lib/arcade/slipstream";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
@@ -2142,21 +2143,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     // and the sprint, all gestures (Joe's signed gallery, #725 round 3). slipstreamRev 2 (22 Dec 2026, the agreed gameplay
     // decisions); slipstreamRev 1's words stay for a check that pins `slipstreamPreAgreed`.
     slipstream: !dealPinned("slipstreamPreAgreed") ? {
-      goal: "Three laps in a pack of six: be the first over the line.",
+      goal: dealPinned("arcadePreDifficulty") || dealPinned("slipstreamPreDive") ? "Three laps in a pack of six: be the first over the line." : "Five laps in a pack of six: be the first over the line.",
       how: [
         { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
         { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
         { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
         { action: "Swipe up in a bend", detail: dealPinned("slipstreamPreDive")
           ? "to climb the banking, then swipe down as you leave it to dive: at the gold arrows on the high boards for the biggest burst."
-          : "to climb the banking. Swipe down from the top for speed. Dive at the gold arrows for the biggest burst." },
+          : dealPinned("arcadePreDifficulty")
+            ? "to climb the banking. Swipe down from the top for speed. Dive at the gold arrows for the biggest burst."
+            : "to climb the banking, then down when the arrows turn gold: a big burst, and energy back. A dive at any other moment gives almost nothing." },
+        ...(dealPinned("arcadePreDifficulty") || dealPinned("slipstreamPreDive") ? [] : [{ action: "Don’t sit still:", detail: "the rivals ride at very different speeds. The first wheel you find is often the slowest: when your energy is up, sprint to the next one.", helpOnly: true }]),
         { action: "The bar at the bottom is your energy.", detail: "The white mark is what a sprint held from here to the line would take; the bar turns amber when you have less than that. The bell rings for the last lap.", helpOnly: true },
         { action: "Slingshots:", detail: "pull out of a rival’s slipstream, or swoop, and pass him while the speed lasts. It scores nothing by itself: it gets you to the line sooner.", helpOnly: true },
         { action: "Keys:", detail: "hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.", helpOnly: true },
-        { action: "The same rivals", detail: "for everyone: they never react to you. The faster finish wins; anyone still out at 75 s is placed by how far they got.", helpOnly: true },
-        { action: "Levels:", detail: "Easy’s rivals are slower and your slipstream stronger; Hard’s and Expert’s attack more, kick from further out and leave a shorter window to cover. Hard and Expert start you with Normal’s energy.", helpOnly: true },
+        { action: "The same rivals", detail: `for everyone: they never react to you. The faster finish wins; anyone still out at ${dealPinned("arcadePreDifficulty") || dealPinned("slipstreamPreDive") ? 75 : 90} s is placed by how far they got.`, helpOnly: true },
+        { action: "Levels:", detail: !(dealPinned("arcadePreDifficulty") || dealPinned("slipstreamPreDive")) ? "Easy gives you the longest moment to dive and the most from a wheel. Each harder level shortens that moment and the time to cover an attack, and its slow rivals ride slower, so there is more road to make up." : "Easy’s rivals are slower and your slipstream stronger; Hard’s and Expert’s attack more, kick from further out and leave a shorter window to cover. Hard and Expert start you with Normal’s energy.", helpOnly: true },
       ],
-      score: liveStdHelp("slipstream"),
+      score: dealPinned("arcadePreDifficulty") ? stdHelp(SLIPSTREAM_V3_STD_SPEC) : liveStdHelp("slipstream"),
     } : {
       goal: "Three laps against five rivals: beat them all to the line.",
       how: [
@@ -3619,7 +3623,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   freekick: { goal: "Score ten free kicks past the wall and keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : !dealPinned("sportsPreFeel") ? "Draw your shot from the ball to the goal." : "Flick through the ball to shoot." },
   racing: { goal: "Finish two laps before everyone else.", how: "Go when the lights go out. Push up to drive." },
   downhill: { goal: "Ski through the gates to the finish, fast.", how: dealPinned("downhillPreRace") ? "Drag to lean, swipe down to push, hold to tuck." : "Drag to lean, flick down to push, hold down to tuck." },
-  slipstream: { goal: "Be first over the line after three laps.", how: "Hold low to sprint, swipe to change lane." },
+  slipstream: { goal: "Be first over the line after five laps.", how: "Hold low to sprint, swipe to change lane." },
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
   stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },

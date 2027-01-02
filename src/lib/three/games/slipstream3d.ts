@@ -15,7 +15,7 @@
  */
 import { Points, ShaderMaterial, type Object3D } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { rivalAt, SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_3, slipstreamPlace, SS_DIST, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, type SlipstreamState } from "@/lib/arcade/slipstream";
+import { rivalAt, SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_DEALT, slipstreamLaps, slipstreamPlace, slipstreamRunTicks, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { repaintBeyondFrom, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamBeyondRect } from "@/lib/arcade/slipstream.renderer";
 import { drawSlipstreamHud, ordinal, slipstreamBellTick, slipstreamLeaderAt, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "@/lib/arcade/slipstreamHud.renderer";
 import { slipstreamRideE, trackE } from "@/lib/arcade/slipstreamView";
@@ -69,7 +69,7 @@ function rivalNow(s: Readonly<SlipstreamState>, i: number, t: number): { pos: nu
   const a = Math.floor(t);
   const k = t - a;
   const o = rivalAt(s.rivals, i, a);
-  if (k <= 0 || a >= SS_RUN_TICKS) return o;
+  if (k <= 0 || a >= slipstreamRunTicks(s.lv)) return o;
   const p = rivalAt(s.rivals, i, a + 1);
   return { pos: lerp(o.pos, p.pos, k), lat: lerp(o.lat, p.lat, k), v: lerp(o.v, p.v, k) };
 }
@@ -187,7 +187,7 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
     const won = state.ended === 1 && place === 1;
     const lost = !!state.ended && !won;
     // The rivals ride on after the end (their scripted cool-down), on the display clock.
-    const tickD = state.ended ? Math.min(SS_RUN_TICKS, state.endTick + tEnd * 60) : state.tick;
+    const tickD = state.ended ? Math.min(state.rivals.run, state.endTick + tEnd * 60) : state.tick;
     const animT = tickD / 60;
 
     // ---- your pose
@@ -237,7 +237,7 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
       this.rivalAt[i] = { s: rs, e: re };
       // The slipstream behind him: exactly the sim's (his lane, draftGap back), lit when you ride in it.
       const near = rs - s > -30 && rs - s < 45;
-      this.drafts[i]!.set(!state.ended && o.pos < SS_DIST && near ? ss3dDraftBound(o.pos / SS_M, o.lat, lv) : null, state.draft === i, animT);
+      this.drafts[i]!.set(!state.ended && o.pos < state.rivals.dist && near ? ss3dDraftBound(o.pos / SS_M, o.lat, lv) : null, state.draft === i, animT);
     }
 
     // ---- the swoop's chevrons: faint in the lanes, lit while you climb and ride high
@@ -288,10 +288,11 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
     this.hall.follow(TP(s, e));
 
     // ---- the boards: the hanging scoreboard, the infield screen, the lap board and the bell
-    const lap = Math.min(SS_LAPS, Math.floor(state.pos / SS_LAP) + 1);
+    const laps = slipstreamLaps(state.lv);
+    const lap = Math.min(laps, Math.floor(state.pos / SS_LAP) + 1);
     const order = raceOrder(state);
     const bt = slipstreamBellTick(state);
-    const bell = bt >= 0 || state.pos >= (SS_LAPS - 1) * SS_LAP;
+    const bell = bt >= 0 || state.pos >= (laps - 1) * SS_LAP;
     let lines: ScoreLine[];
     let accent = "#f2c75c";
     let bg = "#060a18";
@@ -303,19 +304,19 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
       accent = "#2f6bff";
       bg = "#050814";
     } else if (open) {
-      lines = [{ text: `LAP ${lap} / ${SS_LAPS}`, size: 70 }, { text: `#${open.r + 1} ATTACKS`, size: 40, colour: GOLD }];
+      lines = [{ text: `LAP ${lap} / ${laps}`, size: 70 }, { text: `#${open.r + 1} ATTACKS`, size: 40, colour: GOLD }];
     } else if (bell) {
       lines = [{ text: "BELL LAP", size: 76, colour: GOLD }, { text: "1 TO GO", size: 40, colour: DIM }];
       accent = GOLD;
     } else {
       const me = order.indexOf("YOU");
       const ahead = order.slice(0, me).map((n) => String(TEAMS.findIndex((t) => t.name === n) + 1));
-      lines = [{ text: `LAP ${lap} / ${SS_LAPS}`, size: 70 }, { text: [...ahead, "YOU"].join("  "), size: 34, colour: DIM }];
+      lines = [{ text: `LAP ${lap} / ${laps}`, size: 70 }, { text: [...ahead, "YOU"].join("  "), size: 34, colour: DIM }];
     }
     this.hall.setBoard(lines, accent, bg);
-    this.infield.setScreen(state.ended ? { title: "FINAL", lap: "RESULT", order } : { title: "LIVE", lap: bell ? "BELL LAP" : `LAP ${lap} / ${SS_LAPS}`, order });
+    this.infield.setScreen(state.ended ? { title: "FINAL", lap: "RESULT", order } : { title: "LIVE", lap: bell ? "BELL LAP" : `LAP ${lap} / ${laps}`, order });
     const leader = Math.max(slipstreamLeaderAt(state, state.tick), state.pos);
-    this.fin.setLap(Math.max(1, Math.min(SS_LAPS, SS_LAPS - Math.floor(leader / SS_LAP))), bt >= 0);
+    this.fin.setLap(Math.max(1, Math.min(laps, laps - Math.floor(leader / SS_LAP))), bt >= 0);
     if (bt >= 0) {
       const tb = (tickD - bt) / 60;
       const rung = tb > 0 ? Math.exp(-tb * 1.2) : 0;
@@ -434,7 +435,7 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
 
 /** Slipstream was born with its 3D look; slipstreamRev 2 has its signed one, and the first stamp keeps the view it was played in. */
 export const threeView: ThreeViewModule<SlipstreamState> = {
-  supports: (state) => state.rev === SLIPSTREAM_REV || state.rev === SLIPSTREAM_REV_2 || state.rev === SLIPSTREAM_REV_3,
+  supports: (state) => state.rev >= SLIPSTREAM_REV && state.rev <= SLIPSTREAM_REV_DEALT,
   preload: () =>
     // The Captain and the riders are slipstreamRev 2's, which every new race is.
     Promise.all([loadProps(CAPTAIN_3D_URL), loadProps(SLIPSTREAM_RIDERS_URL), loadSuits()]).then(

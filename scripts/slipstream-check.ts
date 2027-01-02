@@ -46,7 +46,7 @@ import {
 } from "../src/lib/arcade/slipstream";
 import {
   rivalAt, slipstreamChecksum, slipstreamDraftOf, slipstreamGameFor, slipstreamInit, slipstreamRivals, slipstreamStdParts, slipstreamStep, SLIPSTREAM_LEVELS,
-  SLIPSTREAM_STD_SPEC, SLIPSTREAM_V3_STD_SPEC, slipstreamLevelRules, SS_DIST, SS_E_MAX, SS_INPUT_RIDE, SS_LAT_STEP, SS_M, SS_RIVALS, SS_RUN_TICKS, SS_SLING_TICKS, SS_START_GAP, SS_WHEEL,
+  SLIPSTREAM_STD_SPEC, SLIPSTREAM_V4_STD_SPEC, slipstreamLevelRules, SS_DIST, SS_E_MAX, SS_INPUT_RIDE, SS_LAT_STEP, SS_M, SS_RIVALS, SS_RUN_TICKS, SS_SLING_TICKS, SS_START_GAP, SS_WHEEL,
   type SlipstreamRivals, type SlipstreamState,
 } from "../src/lib/arcade/slipstream";
 import { setDealPin } from "../src/lib/duel/dealEra";
@@ -104,7 +104,7 @@ function builtRivals(f: (i: number, t: number) => [number, number, number]): Sli
     }
   const done = finish.filter((x) => x > 0);
   const first = done.length ? Math.min(...done) : SS_RUN_TICKS;
-  return { pos, lat, v, finish, first, par: first, strength: [0, 0, 0, 0, 0], attacks: [], rng: 1 };
+  return { pos, lat, v, finish, first, par: first, strength: [0, 0, 0, 0, 0], attacks: [], rng: 1, dist: SS_DIST, run: SS_RUN_TICKS };
 }
 /** Riders 2–5 far behind in the inside lane (never near you). */
 const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20) * SS_M + t * 40, 0, 40];
@@ -220,7 +220,7 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
 {
   // The registry's copy (gameLevels.ts, the Games page's levels and lever picture) is the sim's, level for level.
   const reg = GAME_LEVELS.slipstream!.levels as Record<string, { settings: unknown }>;
-  for (const l of ["easy", "hard", "expert"] as const) ok(JSON.stringify(reg[l]?.settings) === JSON.stringify(slipstreamLevelRules(l, 2)), `levels: gameLevels.ts's ${l} mirrors the sim's numbers on the dealt slipstreamRev 2`);
+  for (const l of ["easy", "hard", "expert"] as const) ok(JSON.stringify(reg[l]?.settings) === JSON.stringify(slipstreamLevelRules(l, 4)), `levels: gameLevels.ts's ${l} mirrors the sim's numbers on the dealt slipstreamRev 4`);
   const lv = SLIPSTREAM_LEVELS.normal;
   const base = slipstreamInit(1);
   const sw = (t: number, a: number): ArcadeInputEvent => ({ t, k: SS_INPUT_SWIPE, a, b: 0, c: 0, d: 0 });
@@ -376,7 +376,7 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
   ok(n.slipstreamRev === 1 && !("level" in n) && SLIPSTREAM_DEALS.normal.includes(n.seed), "deal: Normal stores no level and a seed from its list");
   ok(h.level === "hard" && SLIPSTREAM_DEALS.hard.includes(h.seed), "deal: Hard stores its level and a seed from its list");
   ok(
-    slipstreamDealOf(n) === n && slipstreamDealOf(h) === h && slipstreamDealOf({ ...n, type: "downhill" }) === null && slipstreamDealOf({ ...n, slipstreamRev: 2 }) !== null && slipstreamDealOf({ ...n, slipstreamRev: 3 }) !== null && slipstreamDealOf({ ...n, slipstreamRev: 4 }) === null && slipstreamDealOf({ ...n, level: "silly" }) === null && slipstreamDealOf(null) === null,
+    slipstreamDealOf(n) === n && slipstreamDealOf(h) === h && slipstreamDealOf({ ...n, type: "downhill" }) === null && slipstreamDealOf({ ...n, slipstreamRev: 2 }) !== null && slipstreamDealOf({ ...n, slipstreamRev: 3 }) !== null && slipstreamDealOf({ ...n, slipstreamRev: 4 }) !== null && slipstreamDealOf({ ...n, slipstreamRev: 5 }) === null && slipstreamDealOf({ ...n, level: "silly" }) === null && slipstreamDealOf(null) === null,
     "deal: slipstreamDealOf reads only a Slipstream puzzle",
   );
   if (FULL) {
@@ -410,7 +410,7 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
   const t = entry.type;
   ok(stdSpecMax(entry.parts) === STD_MAX && entry.parts[0]?.key === "core" && entry.parts.every((p) => Number.isInteger(p.max) && p.max > 0) && new Set(entry.parts.map((p) => p.key)).size === entry.parts.length, `${t}: parts sum to 200, the core first, whole and unique`);
   ok(entry.parts.every((p) => p.of !== undefined && p.of > 0), `${t}: every part has a positive item count`);
-  ok(entry.spec === SLIPSTREAM_V3_STD_SPEC && entry.spec.field === entry.field && entry.spec.rev === entry.rev, `${t}: the sim's spec is the entry's`);
+  ok(entry.spec === SLIPSTREAM_V4_STD_SPEC && entry.spec.field === entry.field && entry.spec.rev === entry.rev, `${t}: the sim's spec is the entry's`);
   ok(SLIPSTREAM_ENTRY_SEEDS.length > 0, `${t}: at least one perfect run`);
   for (const r of await entry.perfect()) {
     ok(r.score === STD_MAX, `${t}: perfect run (${r.label}) scores 200 (got ${r.score})`);
@@ -428,12 +428,13 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
   if (entry.core) {
     const coreMax = entry.parts[0]!.max;
     const { fullAt, at, parts: partsOf } = entry.core;
+    const finish = new Set(entry.core.finishParts ?? []); // as arcade-standard-check reads it
     let lineOk = true;
     for (let v = 0; v <= fullAt; v++) {
       const parts = partsOf(at(v));
       const core = parts?.find((p) => p.key === "core");
       const want = Math.floor((coreMax * Math.min(v, fullAt)) / fullAt);
-      const features = (parts ?? []).filter((p) => p.key !== "core").reduce((a, p) => a + p.points, 0);
+      const features = (parts ?? []).filter((p) => p.key !== "core" && (v < fullAt || !finish.has(p.key))).reduce((a, p) => a + p.points, 0);
       if (!core || core.points !== want || features !== 0) {
         lineOk = false;
         failures.push(`${t}: core at ${v} is ${core?.points}, want ${want}, features ${features}`);
