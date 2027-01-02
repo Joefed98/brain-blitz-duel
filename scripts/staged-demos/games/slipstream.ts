@@ -1,12 +1,12 @@
 import {
-  slipstreamGameFor, slipstreamSprintNeed, SLIPSTREAM_REV_2, SS_DIST, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_SWIPE_DOWN, SS_SWIPE_LEFT, SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
+  slipstreamGameFor, slipstreamSprintNeed, SLIPSTREAM_REV_DEALT, SS_DIST, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_SWIPE_DOWN, SS_SWIPE_LEFT, SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
 } from "../../../src/lib/arcade/slipstream";
 import { slipstreamOpenAttack } from "../../../src/lib/arcade/slipstreamHud.renderer";
 import { SLIPSTREAM_HOLD_TICKS, SLIPSTREAM_HOLD_TOP, SLIPSTREAM_SWIPE_PX, SLIPSTREAM_SWIPE_TICKS } from "../../../src/puzzles/slipstream";
 import { metresToExit, slipstreamRider, type RidePlan } from "../../slipstream-oracle";
 import type { Driver, Play, Pt } from "../lib";
 
-const game = slipstreamGameFor(null, SLIPSTREAM_REV_2);
+const game = slipstreamGameFor(null, SLIPSTREAM_REV_DEALT);
 type Touch = readonly ["down" | "move" | "up", number, number];
 /** Where the thumb lands (the game's own px): low and to the right, clear of the riders. */
 const REST: Pt = [250, 590];
