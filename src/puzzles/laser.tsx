@@ -1372,6 +1372,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
           <span className={`laser-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
           <span className="laser-reveal-caption">
             Lights all {total} gems with {solutionMirrors} mirror{solutionMirrors === 1 ? "" : "s"}
+            {hosted && !view.solved ? <span className="block">You lit {view.gems}/{total} · {view.shotsUsed} shots used</span> : null}
           </span>
         </div>
         <div ref={shown === "yours" ? colRef : undefined} hidden={hosted && shown !== "yours"} className="laser-reveal-col flex min-w-0 flex-1 flex-col items-center gap-1" data-laser-yours="">

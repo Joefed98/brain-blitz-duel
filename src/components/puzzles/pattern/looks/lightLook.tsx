@@ -210,7 +210,7 @@ export function LightBoard({ w, h, data, placed, beam = null, done = true, stale
     </g>
   );
   return (
-    <div ref={board} className="light-board" data-light-board="" data-ending={clock?.outcome.result} style={{ width: w, height: h, "--puzzle-cell-radius": `${corner}px`, ...clock?.style } as CSSProperties} onPointerDown={onPointerDown}>
+    <div ref={board} className="light-board" data-light-board="" data-close={lost && data.gems.length - litSet.size === 1 || undefined} data-ending={clock?.outcome.result} style={{ width: w, height: h, "--puzzle-cell-radius": `${corner}px`, ...clock?.style } as CSSProperties} onPointerDown={onPointerDown}>
       <svg className="light-svg" width={w} height={h} viewBox={`0 0 ${w} ${h}`} fill="none">
         <defs>
           <LightDefs id={id} />

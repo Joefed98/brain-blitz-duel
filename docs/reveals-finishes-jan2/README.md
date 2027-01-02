@@ -117,3 +117,6 @@ For the following sets the local harness can also resize a running board for its
 | [Gridlock](unblock/) | Widen the flare where the open lanes cross and the gate signal when the car stops one bay short. | Speed up long routes so the last move is visible. Shorten the gate tally. |
 | [Pipeline](pipes/) | Spread the returning water pulse over neighbouring joints. Delay the dimming with one pipe unconnected. | Identify the linked pipe count. |
 | [Chroma Lines](flow/) | Give the marbles a stronger spring and soften the shadow with one open pair. | Distinguish joined pairs from filled cells. |
+| [Heave](push/) | Give the last crate the highest hop. Let dusk fall more slowly over a single empty mark. | Show your crate count under the solution. |
+| [Light](laser/) | Expand the rings from the gems. Leave more light when a single gem is dark. | Show your gems and shots under the solution. |
+| [Untangle](untangle/) | Spread the light around the winning pins. Widen a lone knot's ring. | Keep the move label consistent alongside par. |

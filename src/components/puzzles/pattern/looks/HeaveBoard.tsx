@@ -263,7 +263,7 @@ class Painter implements LookPainter<HeaveBoardProps> {
     if (win !== null) return this.paintWin(ctx, win, now);
     const { crates, targets, gates, stuck, held, missed } = props, m = Math.min(cw, ch);
     const empty = targets.filter((cell) => !crates.includes(cell));
-    const dim = loss === null ? 0 : easeInOut(between(loss, 0, 620));
+    const dim = loss === null ? 0 : easeInOut(between(loss, 0, empty.length === 1 ? 1280 : 620));
     if (dim > 0) this.dusk(ctx, dim);
     for (const g of gates) this.shutter(ctx, g, now, 0);
     crates.forEach((cell, i) => {
@@ -411,7 +411,7 @@ class Painter implements LookPainter<HeaveBoardProps> {
     }
     if (!crates.includes(this.props.pusher)) this.worker(ctx, now);
     for (const o of hops) {
-      const [x, y] = this.at(o.cell), tilt = (o.k % 2 ? 1 : -1) * 0.13 * o.lift * (o.k % 3 ? 1 : 0.5), rise = o.lift * m * 0.62;
+      const [x, y] = this.at(o.cell), tilt = (o.k % 2 ? 1 : -1) * 0.13 * o.lift * (o.k % 3 ? 1 : 0.5), rise = o.lift * m * (o.k === hops.length - 1 ? 0.8 : 0.62);
       if (o.p > 0 && o.p < 1) {
         // The light under it, a cage of gold between the crate and its lock.
         ctx.save();

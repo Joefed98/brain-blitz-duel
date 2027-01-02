@@ -534,7 +534,7 @@ function UntangleReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
       <RevealNumbers
         testId="untangle"
         items={[
-          { id: "moves", label: rp.finished ? "Untangled in" : "Moves", value: `${rp.moves}`, tone: rp.finished ? "gold" : "warn" },
+          { id: "moves", label: "Your moves", value: `${rp.moves}`, tone: rp.finished ? "gold" : "warn" },
           { id: "par", label: "Par", value: deal.par, ...(rp.finished && rp.moves <= deal.par ? { tone: "good" as const } : {}) },
           { id: "left", label: rp.finished ? "Started at" : "Crossings left", value: rp.finished ? deal.start : `${rp.crossings} of ${deal.start}` },
           secs !== null ? { id: "time", label: "Time", value: `${secs} s` } : null,

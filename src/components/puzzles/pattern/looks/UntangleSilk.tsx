@@ -303,7 +303,7 @@ class SilkPainter implements LookPainter<SilkProps> {
     const busy = knots.length > 14;
     for (const [x, y] of knots) {
       if (loss) {
-        const out = easeOut(ms / 900), back = easeInOut(between(ms, 900, 2300)), r = 7 + 17 * out - 12 * back;
+        const out = easeOut(ms / 900), back = easeInOut(between(ms, 900, 2300)), r = 7 + (knots.length === 1 ? 24 : 17) * out - 12 * back;
         g.strokeStyle = `rgba(236,196,255,${(busy ? 0.3 : 0.75) * turn})`;
         g.lineWidth = 1.6;
         circle(g, x, y, Math.max(7, busy ? r * 0.75 : r));
@@ -345,7 +345,7 @@ class SilkPainter implements LookPainter<SilkProps> {
       g.drawImage(this.bead(look), x - s / 2, y - s / 2, s, s);
       g.globalAlpha = 1;
     };
-    if (f.light > 0) glow(g, x, y, 40, f.win ? "100,255,212" : "226,186,255", (f.win ? 0.42 : 0.5) * f.light);
+    if (f.light > 0) glow(g, x, y, f.win ? 52 : 40, f.win ? "100,255,212" : "226,186,255", (f.win ? 0.42 : 0.5) * f.light);
     draw(pin ? "steel" : "violet", 1);
     if (f.win) draw(pin ? "steelLit" : "mint", f.turn);
     if (f.loss) draw(pin ? "steelPale" : "pale", f.turn * 0.85);
