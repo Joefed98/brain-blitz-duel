@@ -29,7 +29,7 @@
 .sw-place > .word-cap { position: absolute; inset: 2.8px 1.6px 3px 1.4px; font-size: clamp(calc(100cqw / var(--sw-cols) * 0.47), calc(100cqw / var(--sw-cols) * 0.7 - 10.7px), calc(100cqw / var(--sw-cols) * 0.53)); }
 .sw-place:has([data-slam]) { z-index: 4; }
 .sw-place[data-lifted] { opacity: 0.3; }
-.sw-place[data-sw-lit] > .word-cap { box-shadow: 0 0 0 1px #d8fff2, 0 0 3px rgb(122 240 207 / 0.7), 0 2px 3px #061a1c; }
+.sw-place[data-sw-lit] > .word-cap { box-shadow: 0 0 0 1px #d8fff2, 0 0 0 2px #61b99e, 0 2px 0 #061a1c; }
 .word-scene[data-word-scene="swapword"] .word-cap, .wr .sw-board .word-cap { --wt-up: -1.2px; --wt-r: var(--puzzle-cell-radius, 8px); --wt-lip: clamp(5px, calc(100cqh / var(--sw-rows) * 0.085), 10px); }
 .sw-board .word-cap[data-cap="gold"], .sw-ghost.word-cap[data-cap="gold"] {
   --wt: 240 176 40;
@@ -40,9 +40,8 @@
 }
 .sw-board .word-cap[data-cap="gold"]::before, .sw-ghost.word-cap[data-cap="gold"]::before {
   background:
-    linear-gradient(116deg, transparent 12%, rgb(255 249 202 / 0.24) 13%, transparent 18% 74%, rgb(165 85 0 / 0.14) 92%),
     linear-gradient(#fae187, #fae187) 50% 1px / calc(100% - 17px) 2px no-repeat,
-    linear-gradient(150deg, var(--sw-g0) 1%, var(--sw-g1) 19%, var(--sw-g2) 32%, var(--sw-g3) 46%, var(--sw-g4) 62%, var(--sw-g5) 84%, var(--sw-g6));
+    linear-gradient(150deg, var(--sw-g0) 1%, #f9df80 13%, var(--sw-g1) 19%, var(--sw-g2) 32%, var(--sw-g3) 46%, var(--sw-g4) 62%, var(--sw-g5) 84%, var(--sw-g6));
 }
 .sw-ghost { position: fixed; z-index: 40; translate: -50% -58%; pointer-events: none; scale: 1.06; }
 .sw-word { position: absolute; margin: -1px; border-radius: 6px; padding: 1px; box-shadow: inset 0 0 0 2px #74eac9, 0 0 5px rgb(116 234 201 / 0.4); pointer-events: none; }
@@ -50,19 +49,12 @@
 .sw-arrow polyline { fill: none; stroke: #74eac9; stroke-width: 2.5px; }
 .sw-arrow-head { position: absolute; width: 10px; height: 14px; margin: -7px 0 0 -9px; transform-origin: 9px 7px; fill: none; stroke: #74eac9; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 
-/* The printed face stays sharp against the bevel. Light falls across
-   the stationary type and the duplicate held under the finger alike. */
-.word-scene:not([data-end]) .sw-place .sw-letter,
-.sw-ghost .sw-letter {
-  text-shadow: 0 1px 0 rgb(255 250 218 / 0.62);
-}
-.word-scene:not([data-end]) .sw-socket::before {
-  background: linear-gradient(170deg, #041517 15%, #123733 90%, #24544b);
-}
+/* The socket stays deep without a second painted gradient under every cap. */
+.word-scene:not([data-end]) .sw-socket::before { background: #0a2425; }
 @media (prefers-reduced-motion: no-preference) {
-  .word-scene:not([data-end]) .sw-place { transition: opacity 120ms var(--jz-ease); }
-  .word-scene:not([data-end]) .sw-place[data-lifted] { transition-duration: 60ms; }
-  .sw-arrow-head { animation: sw-point 160ms var(--jz-ease); }
+  html:not([data-reduced-effects]) .word-scene:not([data-end]) .sw-place { transition: opacity 120ms var(--jz-ease); }
+  html:not([data-reduced-effects]) .word-scene:not([data-end]) .sw-place[data-lifted] { transition-duration: 60ms; }
+  html:not([data-reduced-effects]) .sw-arrow-head { animation: sw-point 160ms var(--jz-ease); }
 }
 @keyframes sw-point {
   from { transform: translateX(-2px); opacity: .55; }
