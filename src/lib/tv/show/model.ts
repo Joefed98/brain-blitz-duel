@@ -3,14 +3,17 @@
  * view and the room's own clock alone. A TV that joins late, reloads or comes back after a drop therefore draws the same
  * picture as one that was there all along. Pure: nothing here decides anything about the room.
  */
+import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
+import { middleRound } from "@/lib/duel/momentTimings";
 import { LANE_COUNT_MS } from "@/lib/duel/raceLanes";
 import { closeFinish, scenePlan, type ScenePlan } from "@/lib/fx/showTimings";
 import type { TvView } from "../tv";
+import { awardMs } from "./interval";
 
 export type ShowView = TvView & { show: NonNullable<TvView["show"]> };
 
 /** What is on the screen now. One follows another on the room's clock; none is chosen by the TV. */
-export type Beat = "lobby" | "lineup" | "title" | "intro" | "live" | "over" | "lanes" | "board" | "lead" | "standings" | "held" | "winner" | "final";
+export type Beat = "lobby" | "lineup" | "title" | "intro" | "live" | "over" | "lanes" | "board" | "lead" | "standings" | "interval" | "held" | "winner" | "final";
 
 /** The number that fills the screen at the end of a round. */
 export const LAST_MS = 10_000;
@@ -48,6 +51,14 @@ const soonest = (since: number, marks: readonly number[]): number | null => {
   return next.length ? Math.min(...next) - since : null;
 };
 
+/**
+ * Whether this round's board may be the best moment (best.ts): only where the race lanes have already landed every score, so
+ * that the board says nothing new; in every other round at most, and never in the same break as the interval. Counted from the
+ * room's own length, so every TV of a room says the same.
+ */
+export const bestRound = (view: ShowView): boolean =>
+  view.show.lanesMs > 0 && !view.versus && !view.finalHeld && view.round < view.roundCount && Math.abs(view.round - middleRound(view.roundCount)) % 2 === 1 && !!view.game && arcadeGroupOf(view.game.type) !== null;
+
 export const winnerPlan = (view: TvView): ScenePlan => scenePlan(Math.max(2, view.standings.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total), view.placings));
 
 /** When a board's scores land, with the winner's last: from the beat's start. */
@@ -80,7 +91,9 @@ export function nowOf(view: ShowView, roomNow: number): Now {
       return on("board", 0, show.lanesMs ? [] : [BOARD_FROM_MS, boardLanding(view.roundScores.length).done]);
     case "standings": {
       const lead = show.lead?.ms ?? 0;
-      return t < lead ? on("lead", 0, [lead]) : on("standings", lead, [STAND.slide, STAND.places, STAND.climbs, STAND.line]);
+      const rest = show.interval;
+      if (rest && t >= rest.at) return on("interval", rest.at, rest.awards.map((_, i) => (i + 1) * awardMs(rest.awards.length)).slice(0, -1));
+      return t < lead ? on("lead", 0, [lead]) : on("standings", lead, [STAND.slide, STAND.places, STAND.climbs, STAND.line, ...(rest ? [rest.at - lead] : [])]);
     }
     default: {
       const p = winnerPlan(view);
@@ -225,7 +238,7 @@ export interface Board {
 }
 
 /** The stacks, in every beat that has them. */
-export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<Record<number, number>>, replay: boolean, left: number | null, risks: Readonly<Record<number, number>> = {}): Board {
+export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<Record<number, number>>, replay: boolean, left: number | null, risks: Readonly<Record<number, number>> = {}, /** How many live pictures stand beside the stacks. */ pictures = 0): Board {
   const { show } = view;
   const { before, now: after } = tablesOf(view);
   const n = view.players.length;
@@ -295,8 +308,10 @@ export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<
     if (alone && col.gain !== null) return { ...col, base: col.gain, gain: null, total: col.gain };
     return { ...col, total: alone ? null : col.base + (col.gain ?? 0) };
   });
-  const where: Where = dark ? "dark" : last ? "last" : puzzle || (beat === "over" && !scored) ? "wide" : beat === "live" || beat === "over" ? "play" : beat === "board" && replay ? "replay" : "stage";
-  const place = placeFor(n, where);
+  const where: Where = dark ? "dark" : last || (beat === "live" && pictures > 0 && !puzzle) ? "last" : puzzle || (beat === "over" && !scored) ? "wide" : beat === "live" || beat === "over" ? "play" : beat === "board" && replay ? "replay" : "stage";
+  const fits = placeFor(n, where);
+  // One picture where there is room for two: the stacks have the other's.
+  const place = where === "last" && !last && pictures === 1 && n <= 8 ? { ...fits, x1: n > 4 ? 1_490 : 1_432 } : fits;
   // The Captain's stage has the bigger badges only in the standings (signed).
   return { columns, place: where === "stage" && !standing ? { ...place, coin: SIZES[crowd].coin } : place, scale };
 }
@@ -316,6 +331,7 @@ export function contextOf(view: ShowView, now: Now): string {
   if (now.beat === "lobby") return view.show.host ? `${view.show.host}’s room` : "The lobby";
   if (now.beat === "lineup") return "Tonight’s line-up";
   if (now.beat === "winner" || now.beat === "final") return "Tonight’s winner";
+  if (now.beat === "interval") return "The interval";
   if (now.beat === "standings" || now.beat === "lead") return `After round ${view.round} of ${view.roundCount}`;
   const round = view.round >= view.roundCount && view.roundCount > 1 ? "The final" : `Round ${view.round} of ${view.roundCount}`;
   return view.game && now.beat !== "title" && now.beat !== "intro" ? `${round} / ${view.game.name}` : round;
@@ -377,6 +393,8 @@ export function factOf(view: ShowView, now: Now, board: Board | null, left: numb
     }
     case "standings":
       return now.since >= STAND.line && n > 1 ? between(totals(after)) : null;
+    case "interval":
+      return null;
     case "held":
       return "The winner is next";
     case "winner":

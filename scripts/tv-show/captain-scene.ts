@@ -19,6 +19,7 @@ const STILLS: Record<string, [CaptainPose, number]> = {
   count: [pose({ chest: [-4, -6, 4], head: [0, -10, 0], handR: { at: [0.1, -0.4, 2.1], pole: [-0.2, -1, 0.1], dir: [0.02, -0.06, 1], up: [-1, 0, 0], shape: "fist" }, handL: hipL }), 0.35],
   doubt: [pose({ chest: [0, 3, 0], head: [-10, 8, 14], handR: hipR, handL: hipL }), 0.45],
   cheer: [CAPTAIN_POSES.celebrate as CaptainPose, 0.3],
+  applaud: [pose({ chest: [4, -2, 0], head: [8, 2, -4], handL: { at: [0.4, 0.09, 1.42], pole: [-0.3, 1, -0.6], dir: [0.5, -0.25, 0.8], up: [0.1, 1, 0.1], shape: "flat" }, handR: { at: [0.4, -0.07, 1.42], pole: [-0.3, -1, -0.6], dir: [0.5, 0.25, 0.8], up: [0.1, -1, 0.1], shape: "flat" } }), 0.45],
 };
 
 let renderer: WebGLRenderer;

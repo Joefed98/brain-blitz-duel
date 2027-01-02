@@ -951,3 +951,15 @@ html[data-offline] [data-results-screen]:has(.rl-page) [data-offline-banner] {
 .rl-tv-mark[data-ready] {
   color: var(--jz-cyan);
 }
+/* Sixteen to a page: on the badge's corner, so that it takes no room from a name. */
+.rl-tv-mark[data-compact] {
+  position: absolute;
+  top: 2px;
+  left: 26px;
+  display: grid;
+  border-radius: 50%;
+  background: var(--jz-panel);
+}
+.rs-cell:has(> .rl-tv-mark[data-compact]) {
+  position: relative;
+}

@@ -1,8 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { DuelPlayerRow, DuelRow } from "@/lib/duel/types";
 import { lobbyReady } from "@/lib/duel/roomFlow";
 import { onComboMoment } from "@/lib/feel/combo";
-import { leaveShow, showAgain, showMoment, showMoved } from "./phoneShow";
+import { leaveShow, showAgain, showMoment, showMoved, showRun } from "./phoneShow";
+import { pictureKind } from "./pictured";
+
+/** How often a phone sends what it has played since the last time. */
+const RUN_MS = 1_000;
 
 /** Keeps the room's TV told while this phone is in the room (phoneShow.ts): when the room moves, and this player's combos. */
 export function usePhoneShow(duel: DuelRow | null | undefined, players: readonly DuelPlayerRow[], mySlot: number): void {
@@ -15,6 +19,16 @@ export function usePhoneShow(duel: DuelRow | null | undefined, players: readonly
   useEffect(() => {
     if (id) showMoved({ at, r, f, who });
   }, [id, at, r, f, who]);
+  // A game the TV may show being played sends its run while this phone plays it.
+  const puzzle = duel?.status === "in_progress" && duel.phase === "puzzle" && !f ? ((duel.puzzles_public as unknown as { type: string }[] | null)?.[r - 1] ?? null) : null;
+  const pictured = pictureKind(puzzle) !== null;
+  const puzzleRef = useRef(puzzle);
+  puzzleRef.current = puzzle;
+  useEffect(() => {
+    if (!pictured) return;
+    const t = setInterval(() => puzzleRef.current && showRun(puzzleRef.current), RUN_MS);
+    return () => clearInterval(t);
+  }, [pictured, r]);
   useEffect(() => {
     if (!id) return;
     const off = onComboMoment((m) => {

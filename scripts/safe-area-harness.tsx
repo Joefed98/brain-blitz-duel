@@ -76,6 +76,11 @@ import { Route as RoomsRoute } from "@/routes/rooms";
 import { Route as OneGameRoute } from "@/routes/c.$code";
 import { AnswerReveal } from "@/components/duel/AnswerReveal";
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import { showTvSays } from "@/lib/live/show/phoneShow";
+
+// The show on the room's TV (2 Jan 2027, a harness addition; scripts/screens/tv-show-phones.ts): what the room's heartbeat would say.
+if ((window as unknown as { __harnessShowTv?: boolean }).__harnessShowTv) showTvSays(true);
+Object.assign(window, { __harnessTvSays: showTvSays });
 
 interface Verdict {
   isCorrect: boolean;
@@ -637,8 +642,13 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   tvShowTicketFn: async () => (window as unknown as { __harnessTvTicket?: unknown }).__harnessTvTicket ?? "off",
   // The look pass (5 Dec 2026): the players' cards by seat slot (window.__harnessTvCards); none when unset.
   tvCardsFn: async () => (window as unknown as { __harnessTvCards?: unknown }).__harnessTvCards ?? {},
-  // The TV as the show (5 Dec 2026): the round winner's replay (window.__harnessTvReplay); none when unset.
-  tvReplayFn: async () => (window as unknown as { __harnessTvReplay?: unknown }).__harnessTvReplay ?? null,
+  // The TV as the show (5 Dec 2026): the round winner's replay (window.__harnessTvReplay); none when unset. A list: whichever round is asked for, as its player's.
+  tvReplayFn: async (ask?: { data?: { round?: number; slot?: number } }) => {
+    const held = (window as unknown as { __harnessTvReplay?: unknown }).__harnessTvReplay ?? null;
+    if (!Array.isArray(held)) return held;
+    const run = (held as { round: number; winner: object }[]).find((r) => r.round === ask?.data?.round);
+    return run ? { ...run, winner: { ...run.winner, ...(ask?.data?.slot === undefined ? {} : { slot: ask.data.slot }) } } : null;
+  },
   friendsOverviewFn,
   friendProfileFn,
   friendsWaitingFn,

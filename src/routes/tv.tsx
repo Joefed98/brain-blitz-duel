@@ -249,8 +249,8 @@ function TvPage() {
   }, [code, soundOn]);
 
   // The round winner's replay at the round's results (the server refuses it earlier).
-  const loadReplay = (round: number) =>
-    import("@/lib/tv/tv.functions").then(({ tvReplayFn }) => tvReplayFn({ data: { code: code ?? "", round } })) as Promise<import("@/lib/replay/replay.server").ReplayRound | null>;
+  const loadReplay = (round: number, slot?: number) =>
+    import("@/lib/tv/tv.functions").then(({ tvReplayFn }) => tvReplayFn({ data: { code: code ?? "", round, ...(slot === undefined ? {} : { slot }) } })) as Promise<import("@/lib/replay/replay.server").ReplayRound | null>;
 
   // The ticket to watch a live match of two (the server refuses it where nobody may look on).
   const watchMatch = (round: number) => import("@/lib/tv/tv.functions").then(({ tvWatchFn }) => tvWatchFn({ data: { code: code ?? "", round } }));

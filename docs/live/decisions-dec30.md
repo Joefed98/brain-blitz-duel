@@ -227,3 +227,36 @@ check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES || key in TV_ROOMS
 all thirteen again (`docs/live/party-games/review-jan2.md` on its branch). They were recorded in `scripts/fixtures/live-golden.json` this morning, on the old
 rules, so that a change by accident shows. No room has ever been dealt one, so nothing stored is played again differently. **Recommended: yes.** In the file,
 `"hotpotato@1": "4830:xd82l2…"`, `"deadstill@1": "5250:kt3oz6…"` and `"deflect@1": "3631:2qo5j9…"` are taken again, and the other 87 stay as they are.
+Until you answer, that branch's last work waits outside this pull request: these three games' new rules, and **Bluff and Decoys**, which are built on it with
+the server's secrets. The two joined were tried together on 2 January: everything merges cleanly, and these three recordings are all that fails in `live-gate-check`.
+
+**L. Waits for your yes, 2 January. A line of the batch's, not of the live games.** `scripts/room-16-check.ts` fails on the batch of 30 December: Ranked's opponent ghost
+made Apex ask for its ghosts by a function, and the check still looks for the old name. What it guards, that only the nearest three are drawn, is unchanged. **Recommended: yes.**
+
+```ts
+// old
+check(/for \(const g of nearestRacingGhosts\(ghosts, state\.s, state\.x\)\)/.test(src), "the renderer's draw doesn't walk nearestRacingGhosts");
+// new
+check(/for \(const g of nearestRacingGhosts\(racingGhostsNow\(\), state\.s, state\.x\)\)/.test(src), "the renderer's draw doesn't walk nearestRacingGhosts");
+```
+
+**M. Waits for your yes, 2 January.** `scripts/live-games-room-check.ts` plays a Blockzone match on a fresh deal each run and wants the winner's stored score to be the higher.
+Two players level on points at the buzzer are separated by the lower stack (your rule), so the winner's score is then **equal**: 1 match in 50 between two scripted players (148 each),
+and the check fails when it meets one. No game, score or rule changes. The line above it in the check still proves that each stored score is the server's own. **Recommended: yes.**
+
+```ts
+// old
+check(rows.every((r) => r.score >= 0 && r.score <= 200) && (winner === null || own[winner]! > own[1 - winner]!), `${name}: no score over 200, and the winner's is the higher`);
+// new
+check(rows.every((r) => r.score >= 0 && r.score <= 200) && (winner === null || own[winner]! > own[1 - winner]! || (mine!.type === "blockzonelive" && own[winner] === own[1 - winner])), `${name}: no score over 200, and the winner's is the higher (Blockzone's may be level: the lower stack wins)`);
+```
+
+The same in `scripts/live-blockzone-screen-check.ts`, where two sharp scripted players play on the real screen: now and then points **and** stacks are level, the page rightly says
+"A draw", and the check has no case for one. With the new line a draw must say so and have two equal scores. **Recommended: yes.**
+
+```ts
+// old
+check(result.scores.every((s) => s > 0) && (full ? won === (full === "them") : true) && result.won === (won ? "yes" : "no") && result.text.includes(won ? "You win" : `${rival} wins`) && result.scores.every((s) => result.text.includes(String(s))) && result.text.includes("Rows sent"), `${at}: the result says who won and the stored scores (${result.scores.join(" and ")})`);
+// new
+check(result.scores.every((s) => s > 0) && (full ? won === (full === "them") : true) && (!full && result.won === "draw" ? result.scores[0] === result.scores[1] : result.won === (won ? "yes" : "no")) && result.text.includes(!full && result.won === "draw" ? "A draw" : won ? "You win" : `${rival} wins`) && result.scores.every((s) => result.text.includes(String(s))) && result.text.includes("Rows sent"), `${at}: the result says who won and the stored scores (${result.scores.join(" and ")})`);
+```
