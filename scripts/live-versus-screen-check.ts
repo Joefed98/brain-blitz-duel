@@ -86,7 +86,7 @@ const RESULT = `!!document.querySelector("[data-versus-result]")`;
 /** A whole match, its result and its replay. */
 async function whole(kit: VersusKit, size: Size, rival: string, seat: 0 | 1, stronger: "me" | "them"): Promise<void> {
   const at = `${gameDisplayName(kit.type)} ${size.w} x ${size.h}`;
-  const { page, context, errors, seen, shot } = await open(kit, { seed: kit.seed ?? 120, seat, stronger, rivalAfter: 900 }, size, rival);
+  const { page, context, errors, seen, shot } = await open(kit, { seed: kit.seed ?? 120, seat, stronger, rivalAfter: 2_400 }, size, rival);
   const cut: string[] = [];
   const spy = setInterval(() => void spills(page).then((s) => cut.push(...s), () => {}), 700);
   const mode = (m: string) => `document.querySelector("[data-versus-live]")?.dataset.versusLive === "${m}"`;

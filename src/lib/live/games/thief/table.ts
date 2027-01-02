@@ -186,7 +186,7 @@ export class ThiefTable implements VersusTable<S> {
     if (old) {
       const x0 = from.x + (from.w - old.w.length * L.letter) / 2;
       [...old.w].forEach((ch, i) => drawLetter(c, ch, x0 + i * L.letter + 2, from.y, L.letter - 4, L.letter - 4, this.line.some((p) => "pos" in p && p.pos === i) ? "blue" : old.by === 1 ? "you" : "them"));
-    } else write(c, s.words.length ? "Tap a word to steal it or grow it" : "Tap letters to make a word", from.x + from.w / 2, from.y + from.h / 2, 14, "#b9c8dc", "center");
+    } else if (!this.look?.waiting) write(c, s.words.length ? "Tap a word to steal it or grow it" : "Tap letters to make a word", from.x + from.w / 2, from.y + from.h / 2, 14, "#b9c8dc", "center");
     drawTray(c, line);
     // Before the start its clock is below 0.
     const locked = s.locked[0] ? s.locked[0] - time : 0;
