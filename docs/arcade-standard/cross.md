@@ -42,7 +42,7 @@ limits). Median score. Ignoring the timetable, a player takes whichever ship com
 order and the waits on the second deck by it. A tool for tuning, not a claim about people.
 
 **Corrected 2 Jan 2027.** On Easy the four ship rows are one ship, and these players also boarded a ship whose bay was already done:
-with no cargo to give and no other ship to step to, it carried them off the edge. That was 46 of the 60 lives a good player lost there.
+with no cargo to give and no other ship to step to, it carried them off the edge. That was 46 of the 66 lives a good player lost there over 30 rounds.
 They no longer board it. Easy now measures 104, 165.5 and 200 (beginner, good, master, 20 deals), above Normal's 63, 160 and 200, so
 the difficulty pass left the game and its stamp as they are. The Easy rows below are from before the correction.
 

@@ -928,7 +928,7 @@ export function burstGameFor(rev?: number | null, level?: Level | null): ArcadeG
   // burstRev 14 (D5): burstRev 13 with the middle atoms; at a level (D5, 23 Nov 2026) BURST_LEVELS_SMALL's waves, lives,
   // atom size, quick time, free misses and full lines (burstSmallLevelGame).
   // burstRev 18 (22 Dec 2026): splits and fusions (burstFusion.ts) on burstRev 17's inputs.
-  if (burstFusionRev(rev)) return directionalGame(burstFusionFor(burstGame, level ?? "normal", rev));
+  if (burstFusionRev(rev)) return directionalGame(burstFusionFor(burstGame, level ?? "normal", rev!));
   if (rev === BURST_REV_DIRECTIONAL) return directionalGame(burstGameFor(BURST_REV_RETRO, level));
   if (rev === BURST_REV_RETRO) {
     const base = burstOverchargeFor(level);
