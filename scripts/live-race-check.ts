@@ -23,6 +23,7 @@ import { end6Car } from "../src/lib/three/games/racing6Layout";
 import { raceAnswer } from "../src/lib/live/games/race/answers";
 import { RaceBoard } from "../src/lib/live/games/race/board";
 import { RaceDrive } from "../src/lib/live/games/race/drive";
+import { RaceTeller } from "../src/lib/live/games/race/hud";
 import { raceTrack, type RaceField } from "../src/lib/live/games/race/field";
 import { RACE_LOOKS } from "../src/lib/live/games/race/looks";
 import { RACES, raceGameOf } from "../src/lib/live/games/race/races";
@@ -241,6 +242,41 @@ for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(race
   setCourseGhostSource(() => [], null, 7);
   check(ends.every((e) => e() === null), "Apex raced live: no car at the finish that isn't somebody's");
   setCourseGhostSource(null);
+}
+
+/* 9. The last one home: the server ends the race before its last ticks are heard of, and the finish just drawn stays. */
+{
+  const f = raceFixture("hover"), game = raceGameOf(f.solo), moves: CrowdMove[] = [[1, 0, 1], [1, 1, 1]];
+  const timed = f.runs.map((log) => ({ log: new Map(log.map((e) => [e.t, e])), home: raceAnswer(f.solo, f.puzzle, { moves, logs: Array.from({ length: 16 }, () => log) }, 0, game.runTicks)!.lane.home })).filter((r) => r.home).sort((a, b) => b.home - a.home);
+  const pair = [timed[0]!, timed.at(-1)!];
+  const fields = [game.init(f.seed, f.setup)];
+  while (!game.isOver(fields.at(-1)!)) fields.push(crowdTick(game, fields.at(-1)!, (seat, t) => pair[seat]?.log.get(t) ?? null, moves));
+  const end = fields.length - 1;
+  let now = 0;
+  const at = (ms: number): number => (ms * 60) / 1000;
+  const phone = {
+    phase: "playing", playing: true, seat: 0, here: [], settled: fields[0]!, done: null as unknown, time: at, input() {}, startsIn: () => 0, coming: () => [], waitLeft: () => 0,
+    frames: (ms: number) => fields.slice(0, Math.min(end, Math.ceil(at(ms))) + 1),
+  };
+  const drive = new RaceDrive(phone as never, raceTrack(f.solo, { seed: f.seed, level: f.setup.level, deal: f.setup.deal as number[] }), RACE_LOOKS[f.solo.type]!, 0, {}, () => now);
+  const teller = new RaceTeller(drive, phone as never, [0, 1].map((seat) => ({ seat, name: `P${seat}`, ink: "" })));
+  const until = (ms: number) => {
+    for (; now < ms; now += 17) {
+      drive.keepUp(now);
+      // What is settled runs twenty ticks behind what is drawn.
+      if (phone.phase !== "done") phone.settled = fields[Math.min(end, Math.max(0, Math.floor(at(now)) - 20))]!;
+      teller.read("open", now);
+    }
+    return teller.read("open", now);
+  };
+  const home = (end * 1000) / 60;
+  const crossed = until(home + 100);
+  check(crossed.mode === "home" && crossed.finish?.at === pair[0]!.home && !crossed.finish.sure, `the last one home has their time at once, and no place until it can't change (${JSON.stringify(crossed.finish)})`);
+  check(phone.settled.tick < end, "the server's last word is still of a race being run");
+  phone.phase = "done";
+  phone.done = { record: "", result: { ...game.standing(fields[end]!), endTick: end, seats: [0, 1] }, kept: "stored" };
+  const over = until(home + 900);
+  check(over.mode === "over" && over.finish?.at === pair[0]!.home && over.finish.sure && over.finish.place === 2 && over.place === 2, `the race over, their finish stays and has its place (${over.mode}, ${JSON.stringify(over.finish)})`);
 }
 
 check.report();

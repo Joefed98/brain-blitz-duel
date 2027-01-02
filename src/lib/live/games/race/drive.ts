@@ -107,7 +107,8 @@ export class RaceDrive implements LiveDrive {
     const now = phone.time(this.clock()) - (this.how.behind ?? 0);
     this.at += (dt * TICKS_PER_SECOND) / 1000;
     this.at = this.how.exact || Math.abs(now - this.at) > JUMP ? now : this.at + (now - this.at) * LEAN;
-    const end = phone.phase === "done" ? phone.settled.tick : Infinity;
+    // A race ends on the server a moment before its last ticks are heard of: what has been drawn, a finish above all, stays.
+    const end = phone.phase === "done" ? Math.max(phone.settled.tick, this.tick) : Infinity;
     const target = Math.min(end, Math.max(0, Math.ceil(this.at)));
     // The race went back (the server restarted), or this screen has only just come.
     if (!this.field || target < this.tick - JUMP) {
