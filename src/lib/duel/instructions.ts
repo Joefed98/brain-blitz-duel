@@ -169,7 +169,7 @@ import { towerScatterDealt } from "./towerScatter";
 function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: string[] = []): string {
   return scoreList(spec.parts.map((p) => ({ label: p.label, how: hows[p.key] ?? "", max: p.max })), { penalties, total: stdSpecMax(spec) });
 }
-import { HK_CHAIN_TICKS, HK_GO_TICKS, HK_HOLD, HK_RACE_TICKS } from "@/lib/arcade/hoverSkim";
+import { HK_CHAIN_TICKS, HK_GO_TICKS, HK_HOLD, HK_RACE_TICKS, HOVER_SKIM_LEVELS_V18 } from "@/lib/arcade/hoverSkim";
 import { INK_FLEX } from "@/lib/arcade/inkFlex";
 import { INK_PLUCK_LEVELS, INK_PLUCK_RUN_S } from "@/lib/arcade/inkPluck";
 import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N, INK_ANCHOR_RUN_S, INK_V20_STD } from "@/lib/arcade/inkAnchors";
@@ -1212,7 +1212,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A crash", detail: `costs all your speed and holds you for ${HK_HOLD[0]! / 60} seconds, longer each time, up to ${HK_HOLD.at(-1)! / 60}. It never ends the race.`, helpOnly: true },
         { action: "The start:", detail: `three red lights, then green. Press both engines within ${HK_GO_TICKS / 60} s of green for a flying start.`, helpOnly: true },
         { action: "The race", detail: `is the same course for everyone, with ${HK_RACE_TICKS / 60} seconds to reach the line. Every round deals a new one.`, helpOnly: true },
-        { action: "Levels:", detail: "the gates and tunnels get tighter, more stands in them, and the course gets longer and quicker as the level rises.", helpOnly: true },
+        { action: "Levels:", detail: `each level up is a longer race in a quicker ship, with tighter gates and tunnels and more in the way. Every course has its own best run: finish within ${HOVER_SKIM_LEVELS_V18.easy.grace} seconds of it on Easy, ${HOVER_SKIM_LEVELS_V18.normal.grace} on Normal, ${HOVER_SKIM_LEVELS_V18.hard.grace} on Hard or ${HOVER_SKIM_LEVELS_V18.expert.grace} on Expert for all the speed points.`, helpOnly: true },
       ],
       score: liveStdHelp("hover"),
     },
@@ -1237,7 +1237,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "More than one way:", detail: "one way is shorter and asks the most of you, the others go round it. Fly anywhere you like: only rock stops you.", helpOnly: true },
         { action: "The course", detail: `is the same for everyone in the room, and a new one every round. You have ${SVR_RUN_TICKS / 60} seconds to reach the gold ring.`, helpOnly: true },
         { action: "On a computer:", detail: "the arrow keys point the nose, Space is the engine, A and D roll, W flips and S boosts.", helpOnly: true },
-        { action: "Levels:", detail: "each level up is faster, with thinner gaps, sharper bends, taller ridges and more rock in the way. The controls never change.", helpOnly: true },
+        { action: "Levels:", detail: "each level up is a longer course, with thinner gaps, sharper bends, taller ridges and more rock in the way. The controls and the 90 seconds never change.", helpOnly: true },
       ],
       score: liveStdHelp("swerve"),
     },

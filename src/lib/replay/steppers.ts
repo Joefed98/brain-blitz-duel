@@ -23,7 +23,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 
 import { hoverGameFor } from "@/lib/arcade/hover";
 import { HOVER_REV_RACE, hoverRaceGameFor } from "@/lib/arcade/hoverRace";
-import { HOVER_REV_SKIM, hoverSkimGameFor } from "@/lib/arcade/hoverSkim";
+import { hoverSkimGameFor, isHoverSkimRev } from "@/lib/arcade/hoverSkim";
 import { skylineGameFor } from "@/lib/arcade/skyline";
 import { binTossGameFor } from "@/lib/arcade/binToss";
 import { bullseyeGame, bullseyeInitFor } from "@/lib/arcade/bullseye";
@@ -239,7 +239,7 @@ function orbitSource(p: PuzzleData): GameSource {
 /** One entry per replayable type: the arcade games plus Letterfall, Tenfall, Bonk, Pull! and Mixed Signals. */
 const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   // hoverRev 16 (the flight race): its own sim, and events (taps and boosts); a tap list before it.
-  hover: (p) => rev(p, "hoverRev") === HOVER_REV_SKIM ? { game: hoverSkimGameFor(puzzleLevel(p), rev(p, "raceBest")) as AnyGame } : rev(p, "hoverRev") === HOVER_REV_RACE ? { game: hoverRaceGameFor(puzzleLevel(p)) as AnyGame } : ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
+  hover: (p) => isHoverSkimRev(rev(p, "hoverRev")) ? { game: hoverSkimGameFor(puzzleLevel(p), rev(p, "raceBest"), rev(p, "hoverRev")) as AnyGame } : rev(p, "hoverRev") === HOVER_REV_RACE ? { game: hoverRaceGameFor(puzzleLevel(p)) as AnyGame } : ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   skyline: (p) => ({ game: skylineGameFor(rev(p, "skylineRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p), p.type === "bintoss" ? p.swCalls : undefined) as AnyGame }),
   // bullRev 10 (Flightpath's comeback): the archery sim at the deal's level; older revs the darts stall.
@@ -341,7 +341,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   }),
   wordfall: (p) => ({ game: wordfallGameFor(rev(p, "wordfallRev")) as AnyGame, needsDict: true }),
   stroop: (p) => ({ game: colourClashGameFor(clashVariantOf(p as never)) as AnyGame }),
-  // Swerve's race (swerveRev 6, 31 Dec 2026, and 7, 2 Jan 2027) replays on its own sim. Swerve's comeback (swerveRev 2) replays on its engine; the unstamped lane runner has no engine replay.
+  // Swerve's race (swerveRev 6, 31 Dec 2026, and 7 and 8, 2 Jan 2027) replays on its own sim. Swerve's comeback (swerveRev 2) replays on its engine; the unstamped lane runner has no engine replay.
   swerve: (p) => ((rev(p, "swerveRev") ?? 0) >= SWERVE_REV_RACE ? { game: swerveRaceGame(svrLevelOf(puzzleLevel(p)), (p.type === "swerve" && p.best) || SVR_RUN_TICKS, svrRevOf(rev(p, "swerveRev"))) as AnyGame } : (rev(p, "swerveRev") ?? 0) >= SWERVE_REV_COMEBACK ? { game: swerveGame2(svLevelOf(puzzleLevel(p)), rev(p, "swerveRev")) as AnyGame } : null),
 };
 

@@ -98,7 +98,7 @@ import type { HoverState } from "./hover";
 import { HOVER_REV_RACE, isHoverRace } from "./hoverRace";
 import { drawHoverRace } from "./hoverRace.renderer";
 import { replayHoverSkimRun } from "@/lib/duel/hoverSkim";
-import { HOVER_REV_SKIM, isHoverSkim } from "./hoverSkim";
+import { isHoverSkim, isHoverSkimRev } from "./hoverSkim";
 import { drawHoverSkim } from "./hoverSkim.renderer";
 import { replaySkylineRun } from "@/lib/duel/skyline";
 import { replayHomerunRun } from "@/lib/duel/homerun";
@@ -360,7 +360,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // hoverRev 16 (22 Dec 2026): the flight race's own sim and renderer; hoverRev 17 (31 Dec 2026): the skimming race's.
   hover: simple("#2ED3B7", 390, 560,
     { draw: (ctx, state: HoverState, size) => (isHoverSkim(state) ? drawHoverSkim(ctx, state, size) : isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverGame.draw(ctx, state, size)) },
-    (p, a) => (p.type === "hover" && p.hoverRev === HOVER_REV_SKIM ? (replayHoverSkimRun(seedOf(p), a, puzzleLevel(p), p.raceBest) as never) : p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
+    (p, a) => (p.type === "hover" && isHoverSkimRev(p.hoverRev) ? (replayHoverSkimRun(seedOf(p), a, puzzleLevel(p), p.raceBest, undefined, p.hoverRev) as never) : p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
     undefined,
     { draw: (ctx, state: HoverState, size) => (isHoverSkim(state) ? drawHoverSkim(ctx, state, size) : isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverRevealGame.draw(ctx, state, size)) },
     (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),

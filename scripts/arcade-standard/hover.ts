@@ -6,7 +6,8 @@
  * on hoverRev 10 the way the phone plays it, encoded, and scored by the server's replay (replayHoverRun).
  *
  * hoverRev 16 (22 Dec 2026, the gameplay record's flight race) is `earlierToo` below: distance 150, speed 50.
- * hoverRev 17 (31 Dec 2026, the agreed race) is `entry`: distance 150, speed 50 against the course's own best run.
+ * hoverRev 17 (31 Dec 2026, the agreed race) is `earlierThree`: distance 150, speed 50 against the course's own best run.
+ * hoverRev 18 (2 Jan 2027, its levels made real) is `entry`: the same parts, the speed all paid a few seconds behind the best run.
  */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -28,7 +29,7 @@ import { HOVER_RACE_STD_SPEC, HOVER_REV_RACE, HR_FULL_TIME_S, HR_RACE_TICKS, HR_
 import { HOVER16_DEAL_NORMAL } from "../../src/lib/duel/hoverDealV16.server";
 import { hoverRaceOracleRun } from "../hoverRace-oracle";
 import {
-  HK_COURSE_START_X, HK_RACE_TICKS, HK_RUN_TICKS, HK_START_TICKS, HOVER_REV_SKIM, HOVER_SKIM_STD_SPEC, hoverSkimGameFor, hoverSkimLength, hoverSkimStdParts, type HoverSkimState,
+  HK_COURSE_START_X, HK_RACE_TICKS, HK_RUN_TICKS, HK_START_TICKS, HOVER_LEVELS_STD_SPEC, HOVER_REV_LEVELS, HOVER_REV_SKIM, HOVER_SKIM_STD_SPEC, hoverSkimGameFor, hoverSkimLength, hoverSkimStdParts, type HoverSkimState,
 } from "../../src/lib/arcade/hoverSkim";
 import { hoverSkimProofRun, hoverSkimProofs } from "../hoverSkim-proof";
 import type { StdEntry, StdRun } from "./entry";
@@ -83,7 +84,7 @@ const flown = (v: number): HoverRaceState => {
 };
 
 /** The flight race as it stood on hoverRev 16; kept for the rounds stored on it. */
-export const earlierToo: StdEntry = {
+const earlierTwo: StdEntry = {
   type: "hover",
   field: "hoverRev",
   rev: HOVER_REV_RACE,
@@ -108,16 +109,17 @@ export const earlierToo: StdEntry = {
   },
 };
 
-const skim = hoverSkimGameFor("normal", 60);
 const partsOf = (s: HoverSkimState) => Object.fromEntries(hoverSkimStdParts(s)!.map((p) => [p.key, p.points]));
 const mostOf = (s: HoverSkimState) => Object.fromEntries(hoverSkimStdParts(s)!.map((p) => [p.key, p.max]));
+const skim = hoverSkimGameFor("normal", 60);
 /** A race stopped by the clock at `v` per cent of the course; at 100 it crosses the line as the clock runs out. */
 const reached = (v: number): HoverSkimState => {
   const s = skim.init(1);
   return { ...s, acted: 1, tick: HK_RUN_TICKS, x: HK_COURSE_START_X + Math.ceil((hoverSkimLength(s.course) * v) / 100), ended: v >= 100 ? 1 : 2 };
 };
 
-export const entry: StdEntry = {
+/** The agreed race on hoverRev 17; kept for the rounds stored on it. */
+const earlierThree: StdEntry = {
   type: "hover",
   field: "hoverRev",
   rev: HOVER_REV_SKIM,
@@ -139,5 +141,40 @@ export const entry: StdEntry = {
     ok(speed(60) === 50 && speed((HK_RACE_TICKS / 60)) === 0 && speed(75) === 25, "hover: speed 50 level with the course's best run (60 s here), 0 at the 90 s, evenly between");
     ok(skim.score(reached(99.99)) === 149, "hover: short of the line never pays more than 149");
     ok(skim.score({ ...reached(40), skips: 30, rolls: 9, powers: 4, bestChain: 12 }) === 60, "hover: skips, rolls and chains pay nothing of their own");
+  },
+};
+
+export const earlierToo: StdEntry[] = [earlierTwo, earlierThree];
+
+/* hoverRev 18: the same race, its levels made real. */
+const live18 = hoverSkimGameFor("normal", 60, HOVER_REV_LEVELS);
+/** The same on hoverRev 18. */
+const levelled = (v: number): HoverSkimState => {
+  const s = live18.init(1);
+  return { ...s, acted: 1, tick: HK_RUN_TICKS, x: HK_COURSE_START_X + Math.ceil((hoverSkimLength(s.course) * v) / 100), ended: v >= 100 ? 1 : 2 };
+};
+
+export const entry: StdEntry = {
+  type: "hover",
+  field: "hoverRev",
+  rev: HOVER_REV_LEVELS,
+  parts: HOVER_LEVELS_STD_SPEC.parts,
+  spec: HOVER_LEVELS_STD_SPEC,
+  liveSpec: true,
+  perfect: () =>
+    [0, 1, 77, 119].map((i) => {
+      const p = hoverSkimProofs(HOVER_REV_LEVELS).normal[i]!;
+      const r = hoverSkimProofRun("normal", p, HOVER_REV_LEVELS).result;
+      return { label: `course ${p.seed}'s proof run through the server replay`, score: r.score, parts: partsOf(r.state), partMaxes: mostOf(r.state) };
+    }),
+  played: () => [{ label: "an engine on red and no more", score: live18.score({ ...live18.init(4), acted: 1 }), want: 1 }],
+  idle: () => [{ label: "an untouched init(12)", score: live18.score(live18.init(12)) }],
+  help: { terms: ["finish line", "90 s"] },
+  core: { fullAt: 100, at: levelled, parts: hoverSkimStdParts },
+  extra(ok) {
+    const speed = (seconds: number) => partsOf({ ...levelled(100), tick: HK_START_TICKS + seconds * 60 })["speed"];
+    ok(speed(65) === 50 && speed(66) < 50 && speed((HK_RACE_TICKS / 60)) === 0 && speed(77.5) === 25, "hover: speed 50 up to 5 s behind the course's best run on Normal (60 s here), 0 at the 90 s, evenly between");
+    ok(live18.score(levelled(99.99)) === 149, "hover: short of the line never pays more than 149");
+    ok(live18.score({ ...levelled(40), skips: 30, rolls: 9, powers: 4, bestChain: 12 }) === 60, "hover: skips, rolls and chains pay nothing of their own");
   },
 };

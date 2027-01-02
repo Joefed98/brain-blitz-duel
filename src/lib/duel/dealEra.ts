@@ -208,6 +208,8 @@ export const DEAL_PINS = {
   swervePreRace: { texts: false },
   /** arcade.server.ts: Swerve on swerveRev 6 (the space race as first built), before it could be read and was tuned again (swerveRev 7, 2 Jan 2027). */
   swervePreSight: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 7 (the race made readable), before its levels really differed (swerveRev 8, 2 Jan 2027). */
+  swervePreLevels: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
   vertigoPreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 2, before drag from anywhere (vertigoRev 3, 23 Dec 2026). */
@@ -518,6 +520,8 @@ export const DEAL_PINS = {
   hoverPreRace: { texts: false },
   /** hover.server.ts: Hover hoverRev 16 (and older, by their own pins), before hoverRev 17's skimming race (31 Dec 2026). */
   hoverPreSkim: { texts: false },
+  /** hover.server.ts: Hover hoverRev 17, before its levels really differed (hoverRev 18, 2 Jan 2027). */
+  hoverPreLevels: { texts: false },
   /**
    * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.

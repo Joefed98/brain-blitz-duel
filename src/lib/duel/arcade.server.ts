@@ -197,7 +197,8 @@ import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
 import { frLevelOf } from "@/lib/arcade/flipRaceLevels";
 import { swerveDealV6 } from "./swerveDealV6.server";
 import { swerveDealV7 } from "./swerveDealV7.server";
-import { SWERVE_REV_RACE, SWERVE_REV_SIGHT } from "@/lib/arcade/swerveRace";
+import { swerveDealV8 } from "./swerveDealV8.server";
+import { SWERVE_REV_LEVELS, SWERVE_REV_RACE, SWERVE_REV_SIGHT } from "@/lib/arcade/swerveRace";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
 import { MOON_TALL_TIME_MS } from "./types";
 import type {
@@ -441,14 +442,25 @@ export function generateSwerve(level?: unknown): SwervePuzzleData {
   // (swerveDealV6.server.ts) gives the course and its proved best run, which the time points are measured against.
   // swerveRev 7 (2 Jan 2027, docs/arcade-standard/swerve.md "swerveRev 7"): the race made readable and tuned again, from its
   // own proved deal (swerveDealV7.server.ts).
-  const was = dealPinned("swervePreSight"),
-    course = (was ? swerveDealV6 : swerveDealV7)(at, arcadeSeed());
-  return { type: "swerve", seed: course.seed, swerveRev: was ? SWERVE_REV_RACE : SWERVE_REV_SIGHT, best: course.best, timeLimitMs: SWERVE_RACE_TIME_MS, ...(at === "normal" ? {} : { level: at }) };
+  // swerveRev 8 (2 Jan 2027, docs/arcade-standard/swerve.md "swerveRev 8"): the same race on levels that really differ, from its
+  // own proved deal (swerveDealV8.server.ts).
+  const [rev, deal] = dealPinned("swervePreSight")
+      ? ([SWERVE_REV_RACE, swerveDealV6] as const)
+      : dealPinned("swervePreLevels")
+        ? ([SWERVE_REV_SIGHT, swerveDealV7] as const)
+        : ([SWERVE_REV_LEVELS, swerveDealV8] as const),
+    course = deal(at, arcadeSeed());
+  return { type: "swerve", seed: course.seed, swerveRev: rev, best: course.best, timeLimitMs: SWERVE_RACE_TIME_MS, ...(at === "normal" ? {} : { level: at }) };
 }
 
 /** Checks written for swerveRev 6: deal Swerve's race as it was first built, before swerveRev 7 (returns the previous setting). */
 export function pinSwervePreSight(on: boolean): boolean {
   return setDealPin("swervePreSight", on);
+}
+
+/** Checks written for swerveRev 7: deal Swerve's race as it was before its levels really differed, swerveRev 8 (returns the previous setting). */
+export function pinSwervePreLevels(on: boolean): boolean {
+  return setDealPin("swervePreLevels", on);
 }
 
 /** Checks written for swerveRev 5: deal Swerve on the rock field as before the race, swerveRev 6 (returns the previous setting). */

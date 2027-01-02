@@ -39,7 +39,7 @@ function bothThumbs(late: number, ahead: number, lapse: number, lead: number): W
   }));
 }
 const pilot = (id: string): Who => (p, rng, level: Level) => {
-  const f = hkFly(p.seed, level, HK_PLAYERS[id]!, 1 + Math.floor(rnd(rng) * 1000), p.best);
+  const f = hkFly(p.seed, level, HK_PLAYERS[id]!, 1 + Math.floor(rnd(rng) * 1000), p.raceBest ?? 60, { rev: p.hoverRev });
   return { ...fromEvents(p, f.events), facts: { done: f.state.ended === 1 ? 1 : 0, crashes: f.state.crashes, skips: f.state.skips, rolls: f.state.rolls } };
 };
 /** Adds what the last state shows to a run's facts. */

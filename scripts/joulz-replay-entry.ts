@@ -61,14 +61,14 @@ import { bringdownOracle } from "./bringdown-player";
 import { fragileOracle } from "./fragile-player";
 import { BRINGDOWN_DEAL } from "../src/lib/duel/bringdownDeal.server";
 import { FRAGILE_DEAL } from "../src/lib/duel/fragileDeal.server";
-import { SWERVE_V7_DEAL } from "../src/lib/duel/swerveDealV7.server";
+import { SWERVE_V8_DEAL } from "../src/lib/duel/swerveDealV8.server";
 import { fly } from "./swerve-race/pilot";
 import { PLAYERS } from "./swerve-race/players";
 import { raceAnswer } from "./swerve-race/log";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string; puzzle?: PuzzleData }> = {
   swerve: () => {
-    const [seed, best] = SWERVE_V7_DEAL.normal[7]!;
+    const [seed, best] = SWERVE_V8_DEAL.normal[7]!;
     const flown = fly(seed, "normal", PLAYERS.good, 8);
     const puzzle = { ...(generatePuzzle("swerve") as SwervePuzzleData), seed, best } as PuzzleData;
     return { seed, raw: raceAnswer(seed, "normal", best, flown.events), label: "good player", puzzle };

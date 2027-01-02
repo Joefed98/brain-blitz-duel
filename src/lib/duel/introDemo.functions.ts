@@ -23,7 +23,7 @@ import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
 import { TILT_REV_TIMED } from "@/lib/arcade/tiltPlates";
 import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
-import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
+import { HOVER_REV_LEVELS, HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
 import { WAV_REV_DEALT } from "@/lib/arcade/wavefrontFleet";
 import { RALLY_REV_ATTACK, RALLY_REV_BUILD } from "@/lib/arcade/rallyAttack";
 import { BURST_REV_DEALT } from "@/lib/arcade/burstFusion";
@@ -124,6 +124,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // skylineRev 15 (22 Dec 2026): new floors and pairs, so only a demo recorded on it plays.
   // skylineRev 16 (1 Jan 2027): the thrown floor, so only a demo recorded on it plays.
   skyline: [16],
+  // hoverRev 18 (2 Jan 2027) is hoverRev 17's race on its own courses, so a demo recorded on 17 or 18 plays on its own stamp.
+  hover: [HOVER_REV_SKIM, HOVER_REV_LEVELS],
 } as const;
 
 export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: number | null | undefined): boolean {
@@ -445,7 +447,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // hoverRev 12 (D5) plays hoverRev 11 exactly on Normal (only the full lines moved; the HUD shows counts): a demo on either plays.
   // hoverRev 13 (Overcharge, stage 12 O1) plays hoverRev 12 with one seeded window of double barriers: a demo on 11, 12 or 13 plays.
   // Only the current presentation is eligible. Keep archived replays intact.
-  if (data.type === "hover" && demo?.puzzle.type === "hover" && demo.puzzle.hoverRev !== HOVER_REV_SKIM) return null; // hoverRev 17 (31 Dec 2026) is another game: only its own demo plays
+  if (data.type === "hover" && demo?.puzzle.type === "hover" && !demoRevAccepted("hover", demo.puzzle.hoverRev)) return null; // hoverRev 17 (31 Dec 2026) is another game; hoverRev 18 (2 Jan 2027) is the same race on other courses: a demo on either plays
   // Rally rallyRev 11 (phone notes, 27 Oct 2026): spin shots now curve visibly and targets last 5 s, so an older demo
   // would play differently; it stays stopped until one is recorded on rallyRev 11. rallyRev 12 (the arcade scoring
   // standard, 29 Oct 2026) reverses the spin and scores 200 on the standard, so only a rallyRev 12 demo plays.

@@ -28,6 +28,7 @@ import { SWERVE_REV_RACE, SVR_RUN_TICKS, svrInit, svrScore, svrStdParts, type Sv
 import { SVR_LEVEL_NAMES, svrCourse, type SvrRev } from "../../src/lib/arcade/swerveRaceCourse";
 import { SWERVE_V6_DEAL } from "../../src/lib/duel/swerveDealV6.server";
 import { SWERVE_V7_DEAL } from "../../src/lib/duel/swerveDealV7.server";
+import { SWERVE_V8_DEAL } from "../../src/lib/duel/swerveDealV8.server";
 import { replaySwerveRaceRun } from "../../src/lib/duel/swerveRace";
 import { raceAnswer } from "../swerve-race/log";
 import { proofRun } from "../swerve-race/proofs";
@@ -43,12 +44,12 @@ const final2 = (over: Partial<SvState>): SvState => ({ ...svInit(7), acted: 1, e
 /** A final state on the dealt stamp. */
 const final5 = (over: Partial<SvState>): SvState => ({ ...svInit(7, "normal", SWERVE_REV_AUTO), acted: 1, ended: 1, shards: 0, near: 0, lanceBreaks: 0, cutPoints: 0, shields: SV_SHIELDS, ...over });
 
-/* ---- The space race: swerveRev 6 (31 Dec 2026), and 7 (2 Jan 2027, made readable and tuned again), on the same parts: Course 150, Time 50. ---- */
+/* ---- The space race: swerveRev 6 (31 Dec 2026), and 7 (2 Jan 2027, made readable and tuned again) and 8 (the same day, levels that really differ), on the same parts: Course 150, Time 50. ---- */
 const spec6 = ARCADE_STANDARD.swerve!.spec!;
 const raceRec = (s: SvrState) => Object.fromEntries(svrStdParts(s).map((p) => [p.key, p.points]));
 const raceMax = (s: SvrState) => Object.fromEntries(svrStdParts(s).map((p) => [p.key, p.max]));
 const raceEntry = (rev: SvrRev): StdEntry => {
-  const DEAL = rev === 6 ? SWERVE_V6_DEAL : SWERVE_V7_DEAL;
+  const DEAL = rev === 6 ? SWERVE_V6_DEAL : rev === 7 ? SWERVE_V7_DEAL : SWERVE_V8_DEAL;
   const SEED = DEAL.normal[0]![0], LEN = svrCourse(SEED, "normal", rev).len;
   /** A state built by hand on a dealt course: a thumb has moved, `far` of the way flown, not finished unless `done` is given. */
   const race = (over: Partial<SvrState>): SvrState => ({ ...svrInit(SEED, "normal", 4200, rev), acted: 1, tick: SVR_RUN_TICKS, far: 0, ...over });
@@ -56,7 +57,7 @@ const raceEntry = (rev: SvrRev): StdEntry => {
     type: "swerve",
     field: "swerveRev",
     rev,
-    before: rev === 6 ? SWERVE_REV_AUTO : SWERVE_REV_RACE,
+    before: rev === 6 ? SWERVE_REV_AUTO : rev === 7 ? SWERVE_REV_RACE : 7,
     parts: spec6.parts,
     spec: rev === spec6.rev ? spec6 : { ...spec6, rev },
     liveSpec: true,
@@ -80,7 +81,7 @@ const raceEntry = (rev: SvrRev): StdEntry => {
     },
   };
 };
-export const entry: StdEntry = raceEntry(7);
+export const entry: StdEntry = raceEntry(8);
 
 /** swerveRev 5's entry: its proofs still run, as an archived one. */
 const auto: StdEntry = {
@@ -169,4 +170,4 @@ const four: StdEntry = {
   },
 };
 
-export const earlier: StdEntry[] = [raceEntry(6), auto, four];
+export const earlier: StdEntry[] = [raceEntry(7), raceEntry(6), auto, four];

@@ -68,7 +68,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "snake", field: "snakeRev", rev: 19, batch: "A" }, // snakeRev 19 (31 Dec 2026, the rush); Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // hoverRev 11 (16 Nov 2026, the Retro overhaul stage 3): hoverRev 10 starting shielded. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
   // hoverRev 16 (22 Dec 2026, the gameplay record): the flight race (distance 150, speed 50). 15 is an undealt prototype.
-  { type: "hover", field: "hoverRev", rev: 17, batch: "A" }, // Changed 31 Dec 2026 (routine consequence of hoverRev 17, the agreed race) // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "hover", field: "hoverRev", rev: 18, batch: "A" }, // Changed 2 Jan 2027 (routine consequence of hoverRev 18, the levels made real); was 17 // Changed 31 Dec 2026 (routine consequence of hoverRev 17, the agreed race) // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // skylineRev 10 (Nov 2026, the scoring audit): skylineRev 9's play; perfect drops counted, so more floors never score less.
   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul).
@@ -251,7 +251,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // swerveRev 5 (26 Dec 2026, the gun fires by itself): Shards 80, Near misses 50, Lance breaks 50, Untouched 20.
   // swerveRev 6 (31 Dec 2026, the space race): Course 150, Time 50. Was rev: 5.
   // swerveRev 7 (2 Jan 2027, the race made readable and tuned again): the same parts. Was rev: 6.
-  { type: "swerve", field: "swerveRev", rev: 7, batch: "Action" },
+  // swerveRev 8 (2 Jan 2027, levels that really differ): the same parts. Was rev: 7.
+  { type: "swerve", field: "swerveRev", rev: 8, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
   // divideRev 3 (1 Jan 2027, sparks, fire and cages): Cuts 110, Cages 30, Gold beacons 30, Time 20, Lives left 10.
   { type: "divide", field: "divideRev", rev: 3, batch: "Joulz" },
@@ -316,8 +317,8 @@ for (const f of files) {
   // A re-stamped game keeps the proofs of the revision before (its own `earlier` entry), as an archive.
   // Swerve keeps two (swerveRev 6, 31 Dec 2026: rev 5's and rev 4's), and Roofbound too (1 Jan 2027: flipRev 18 and 16). Was: if (earlier) historicalEntries.push(currentEntry(earlier));
   for (const e2 of earlier ? [earlier].flat() : []) historicalEntries.push(currentEntry(e2));
-  // (Hover keeps two: hoverRev 13 and hoverRev 16.)
-  if (earlierToo) historicalEntries.push(currentEntry(earlierToo));
+  // (Hover keeps three: hoverRev 13, 16 and, since 2 Jan 2027, 17.) Was: if (earlierToo) historicalEntries.push(currentEntry(earlierToo));
+  for (const e2 of earlierToo ? [earlierToo].flat() : []) historicalEntries.push(currentEntry(e2));
 }
 
 /* The roster: every game dealt on its standard revision has an entry; every entry is on the roster. */

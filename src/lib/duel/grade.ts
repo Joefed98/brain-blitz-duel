@@ -146,7 +146,7 @@ import { decodeGoldrush2Run, goldrushDepotReplay } from "./goldrush2";
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeHoverSkimRun, replayHoverSkimRun } from "./hoverSkim";
-import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
+import { isHoverSkimRev } from "@/lib/arcade/hoverSkim";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeBringdownRun, replayBringdownRun } from "./bringdown";
 import { decodeFragileRun, replayFragileRun } from "./fragile";
@@ -1401,9 +1401,9 @@ function gradeUnderRev(
       // The run is replayed from the stored seed; the phone's own score is
       // never trusted, only recorded as a claim on the stored result.
       const replayStart = performance.now();
-      if (puzzle.hoverRev === HOVER_REV_SKIM) {
-        // hoverRev 17 (31 Dec 2026, the skimming race): the distance flown, and a finish's time against the course's best run.
-        const run = replayHoverSkimRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.raceBest);
+      if (isHoverSkimRev(puzzle.hoverRev)) {
+        // hoverRev 17 and 18 (31 Dec 2026, the skimming race): the distance flown, and a finish's time against the course's best run.
+        const run = replayHoverSkimRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.raceBest, undefined, puzzle.hoverRev);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         isCorrect = run.finished;

@@ -1,11 +1,11 @@
 /**
- * Swerve's stage and intro still for the race, swerveRev 6 and 7 (docs/arcade-standard/swerve.md). Two thumbs:
+ * Swerve's stage and intro still for the race, swerveRev 6 to 8 (docs/arcade-standard/swerve.md). Two thumbs:
  *  - the left half is a stick that starts where the thumb lands: it points the nose, and lets go to nothing;
  *  - the right half is the engine: held it burns, lifted the ship drifts. A quick flick on it rolls (sideways), flips (up) or
  *    spends the boost (down). A flick made as the thumb lands does not light the engine first, so a drift stays a drift.
  *  - keys: the arrows point the nose, Space is the engine, A and D roll, W flips, S boosts.
  * The world is the 3D view (src/lib/three/games/swerverace3d.ts), or swerveRace.renderer.ts in 2D. Both only read the sim, and on
- * swerveRev 7 both draw what swerveRace.sight.ts works out from it: the flight path, the burn, the gap and what stands in the way.
+ * swerveRev 7 on both draw what swerveRace.sight.ts works out from it: the flight path, the burn, the gap and what stands in the way.
  */
 import { useEffect, useMemo, useRef } from "react";
 import { ActionStill } from "@/components/puzzles/ActionStill";

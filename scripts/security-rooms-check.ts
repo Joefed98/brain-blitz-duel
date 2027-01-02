@@ -399,7 +399,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     const botAnswer = async (puzzle: Record<string, unknown>): Promise<string> => {
       const type = String(puzzle["type"]);
       // Approved 24 Dec 2026: the band bots can't play these three as rooms deal them now, so each plays its own proof run.
-      if (type === "hover") return (await import("./hoverSkim-proof")).hoverSkimBestRun(Number(puzzle["seed"]), "normal", Number(puzzle["raceBest"])).raw; // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
+      if (type === "hover") return (await import("./hoverSkim-proof")).hoverSkimBestRun(Number(puzzle["seed"]), "normal", Number(puzzle["raceBest"]), Number(puzzle["hoverRev"])).raw; // Changed 2 Jan 2027 (routine consequence of hoverRev 18: the round's own stamp). // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
       if (type === "goldrush" || type === "touchdown" || type === "swallow" || type === "flail") return (await (await import("./challenge-kits")).kitAnswer(puzzle as never, "best", Number(puzzle["seed"])))?.answer ?? "";
       const spec = GAMES.find((g) => g.type === type);
       const botFile = new URL(`./arcade-skill-bands/bots/${type}.ts`, import.meta.url);

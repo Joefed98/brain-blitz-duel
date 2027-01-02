@@ -988,7 +988,8 @@ for (const stays of [true, false]) {
       `divide: never a sixth (${named([...stored, "Time"])})`,
     );
   }
-  shows("storm", "Survived 90,Gold cells 90,Untouched 20");
+  // Changed 2 Jan 2027 (routine consequence of stormRev 4): the newest recorded Storm run is its; before: Survived 90, Gold cells 90, Untouched 20.
+  shows("storm", "Survived 77,Gold cells 84,Untouched 0");
   // Changed 2 Jan 2027: the newest recorded Tenfall run is the level pace's; before: Efficiency 14.
   shows("tendrop", "Targets 150,Speed 30,Efficiency 16");
 
