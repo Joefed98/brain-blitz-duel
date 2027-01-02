@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { Delete } from "lucide-react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -931,7 +932,6 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   return (
     <div data-word-reveal="strikeout" data-strikeout-rev={strikeoutRevOf(puzzle)} data-wr-version="overhaul" className="wr">
       <RevealNumbers
-        countAfterMs={0}
         items={[
           { id: "solved", label: "Words solved", value: `${state.solvedWords}/${words.length}`, tone: state.solvedWords === words.length ? "gold" : undefined },
           { id: "strikes", label: "Strikes used", value: `${state.strikes}/${rules.maxStrikes}`, tone: state.strikes >= rules.maxStrikes ? "warn" : undefined },
@@ -1004,7 +1004,7 @@ export const strikeoutPuzzle: PuzzleDefinition = {
   },
   revealHeading: "The five words",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ outcome: wordOutcome("strikes"), finishMs: STRIKEOUT_FINISH_MS, Box: StrikeoutPlateBox }),

@@ -1,8 +1,9 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { roomFor } from "@/lib/duel/longRound";
 import { useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { LW_JAR_DROPS, lwFreeMissesOf, lwDecode, lwDecodeLog, lwEncodeLog, lwGrade, lwJarDrops, lwJarKept, lwSlotCells, lwUsesJar, lwUsesLog, LW_MAX_TRACES } from "@/lib/duel/letterWheel";
 import { openCrossings, replayRoundabout, withExposedWords } from "@/lib/duel/wordPlay/roundabout";
@@ -745,7 +746,6 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   return (
     <div data-word-reveal="letterwheel" data-wr-version="overhaul" className="wr">
       <RevealNumbers
-        countAfterMs={200}
         items={[
           { id: "words", label: "Words found", value: `${v.slots.length}/${words.length}`, tone: v.slots.length === words.length ? "gold" : undefined },
           ...(play
@@ -854,7 +854,7 @@ export const letterWheelPuzzle: PuzzleDefinition = {
   },
   revealHeading: "The crossword",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   // Every slot filled is the win (the stored verdict); outcomes.data.ts.

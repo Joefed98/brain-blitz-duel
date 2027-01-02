@@ -1,6 +1,7 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useStageState } from "@/lib/duel/stageState";
 import {
   countTentSolutions,
@@ -702,7 +703,7 @@ export const tentsPuzzle: PuzzleDefinition = {
     puzzle.type === "tents" && tentsLayoutValid(puzzle, decodeTents(answer, puzzle.size, tentsHeightOf(puzzle))),
   revealHeading: "The solution",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: TENTS_WIN_MS, loss: TENTS_LOSS_MS }, Box: TentsBox }),

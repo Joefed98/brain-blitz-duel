@@ -1,7 +1,8 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { useGridPointer } from "@/components/puzzles/GridDrag";
 import { useStageState } from "@/lib/duel/stageState";
@@ -650,7 +651,7 @@ export const shikakuPuzzle: PuzzleDefinition = {
     puzzle.type === "shikaku" && shikakuSolved(decodeShikaku(answer, puzzle.size, shikakuHeightOf(puzzle)), puzzle.clues, puzzle.size, shikakuHeightOf(puzzle)),
   revealHeading: "The solution",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: SHIKAKU_WIN_MS, loss: SHIKAKU_LOSS_MS }, Box: ShikakuBox }),

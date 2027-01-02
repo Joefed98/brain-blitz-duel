@@ -609,7 +609,6 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
         <Segmented label="Board shown" value={view} onChange={setView} data={{ "data-own-board-switch": view }} options={SWAPWORD_REVEAL_VIEWS.map((v) => ({ value: v.id, label: v.label }))} />
       ) : null}
       <RevealNumbers
-        countAfterMs={0}
         items={[
           { id: "in-place", label: "Tiles in place", value: `${inPlace}/${swGeometry(lattice).tiles}`, tone: run.solved ? "gold" : undefined },
           { id: "swaps", label: run.swaps === 1 ? "Swap used" : "Swaps used", value: run.swaps },

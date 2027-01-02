@@ -651,7 +651,6 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   return (
     <div data-word-reveal="tilegrid" data-wr-version="overhaul" className="wr">
       <RevealNumbers
-        countAfterMs={0}
         items={[
           { id: "placed", label: "Tiles placed", value: `${placedCount(mine)}/${tileGridTiles(puzzle)}` },
           inWords !== null ? { id: "in-words", label: "Tiles in words", value: `${inWords}/${tileGridTiles(puzzle)}`, tone: inWords === tileGridTiles(puzzle) ? "gold" : undefined } : null,
