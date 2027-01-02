@@ -3,11 +3,13 @@
  * bank (scripts/untangle-bank.ts), picked by the deal's seed, so a room's board follows from its seed. The stamp before
  * is generated live, exactly as it was.
  */
+import { levelPaceLive } from "./levelPace";
 import { prePatternDec22Pinned } from "./patternDec22";
 import { UNTANGLE_REV_LEGAL, UNTANGLE_U, untangleShape, type UntanglePuzzleData } from "./untangle";
 import { UNTANGLE_BANK } from "./untangleBank.server";
 import { generateUntangle } from "./untangle.server";
-import { untangleLevelOf, type UntangleLevelName } from "./untangleLevels";
+import { UNTANGLE_PACE_BANK } from "./untanglePaceBank.server";
+import { UNTANGLE_PACE_LEVELS, untangleLevelOf, type UntangleLevelName } from "./untangleLevels";
 
 export type UntangleBankLevel = Exclude<UntangleLevelName, "easy">;
 /** Boards in each level's bank. */
@@ -20,6 +22,9 @@ function mix(value: number): number {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/** The level pace's boards (2 Jan 2027: UNTANGLE_PACE_LEVELS), Normal and Hard; Easy is live and Expert keeps its bank. */
+export const UNTANGLE_PACE_BANK_SIZE = { normal: 300, hard: 220 } as const;
+
 /** The generator seed of a level's bank entry. */
 export function untangleBankSeed(level: UntangleBankLevel, index: number): number {
   return mix(Math.imul(index + 1, 0x9e3779b1) ^ { normal: 0x11, hard: 0x22, expert: 0x33 }[level]) & 0x7fff_ffff;
@@ -31,7 +36,7 @@ export function packUntangle(p: UntanglePuzzleData): string {
 }
 
 export function unpackUntangle(text: string, name: UntangleLevelName): UntanglePuzzleData {
-  const level = untangleLevelOf(name);
+  const level = levelPaceLive() ? UNTANGLE_PACE_LEVELS[name] : untangleLevelOf(name);
   const [dotsFlat, edgesFlat, pins, start, order, spotsFlat] = text.split("|").map((part) => (part ? part.split(".").map(Number) : [])) as [number[], number[], number[], number[], number[], number[]];
   const pairs = (flat: number[]) => Array.from({ length: flat.length / 2 }, (_, i) => [flat[2 * i]!, flat[2 * i + 1]!]);
   const dots = pairs(dotsFlat);
@@ -43,7 +48,7 @@ export function unpackUntangle(text: string, name: UntangleLevelName): UntangleP
 export function dealUntangle(seed: number, levelName?: UntangleLevelName | null): UntanglePuzzleData {
   const name = untangleLevelOf(levelName).name;
   if (prePatternDec22Pinned() || name === "easy") return generateUntangle(seed, name);
-  const bank = UNTANGLE_BANK[name];
+  const bank = levelPaceLive() && name !== "expert" ? UNTANGLE_PACE_BANK[name] : UNTANGLE_BANK[name];
   const h = mix(seed);
   return turnUntangle(unpackUntangle(bank[h % bank.length]!, name), mix(h ^ 0x5bd1e995) & 7);
 }

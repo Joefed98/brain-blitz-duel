@@ -989,7 +989,8 @@ for (const stays of [true, false]) {
     );
   }
   shows("storm", "Survived 90,Gold cells 90,Untouched 20");
-  shows("tendrop", "Targets 150,Speed 30,Efficiency 14");
+  // Changed 2 Jan 2027: the newest recorded Tenfall run is the level pace's; before: Efficiency 14.
+  shows("tendrop", "Targets 150,Speed 30,Efficiency 16");
 
   // A game's own line, on both kinds of reveal: stored figures show; one the server never stored does not.
   for (const type of ["storm", "reactor", "sudoku"]) {

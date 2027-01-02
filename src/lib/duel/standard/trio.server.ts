@@ -8,6 +8,7 @@
  *    goal, and a clean-table part less TRIO_CLEAN_PER_WRONG a wrong claim).
  *  - Otherwise up to TRIO_UNFINISHED_MAX by trios found less half a trio for each wrong claim.
  */
+import { paceFullByS } from "../levelPace";
 import { latestTapMs, type Graded } from "../grade";
 import { decodeTrioClaims, isTrioPuzzle, replayTrio, trioShortRules, trioTimeLimitMs, type TrioPuzzleData } from "../trio";
 import { cleanPoints, speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
@@ -63,7 +64,7 @@ export function gradeTrioLog(puzzle: TrioPuzzleData, answer: string, latestMs = 
   if (finished) {
     extrasPoints = ((short ? TRIO_EXTRAS_ONLY_MAX : TRIO_EXTRAS_MAX) * Math.min(rule.extrasFullAt, found - puzzle.goal)) / rule.extrasFullAt;
     clean = short ? 0 : cleanPoints(TRIO_CLEAN_MAX, TRIO_CLEAN_PER_WRONG, wrong);
-    const speed = speedPoints(TRIO_SPEED_MAX, limit - goalAt!, limit, rule.speedFullByMs);
+    const speed = speedPoints(TRIO_SPEED_MAX, limit - goalAt!, limit, (paceFullByS(puzzle) ?? rule.speedFullByMs / 1000) * 1000);
     s = standardFinish({ speed, bonus: extrasPoints + clean, measure: "extra trios" });
   } else {
     s = standardUnfinished(short ? trioFoundCredit(found, puzzle.goal) : trioUnfinishedCredit(found, wrong, puzzle.goal));

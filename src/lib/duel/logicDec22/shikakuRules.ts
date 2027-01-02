@@ -31,6 +31,14 @@ export const SHIKAKU_LEVELS: Readonly<Record<LogicDec22Level, ShikakuDeeperLevel
   expert: { height: 15, rects: [21, 27], maxArea: 20, openings: [0, 4], options: [5, 12], waves: [8, 60], person: [3, 30], timeLimitMs: 120_000, fullByS: 88 },
 };
 
+/** The level pace's boards (paceRev 1, 2 Jan 2027): smaller grids from Normal up. `fullByS` here is only the time the proof allows a person-style solver; the round's clock and par are levelPace.data.ts's. */
+export const SHIKAKU_PACE_LEVELS: Readonly<Record<LogicDec22Level, ShikakuDeeperLevel>> = {
+  ...SHIKAKU_LEVELS,
+  normal: { height: 9, rects: [13, 17], maxArea: 12, openings: [2, 8], options: [2.5, 6], waves: [4, 9], person: [0, 0], timeLimitMs: 90_000, fullByS: 45 },
+  hard: { height: 10, rects: [14, 18], maxArea: 14, openings: [1, 5], options: [3.5, 8], waves: [5, 40], person: [1, 4], timeLimitMs: 120_000, fullByS: 55 },
+  expert: { height: 11, rects: [15, 20], maxArea: 16, openings: [0, 4], options: [4, 10], waves: [6, 60], person: [2, 8], timeLimitMs: 120_000, fullByS: 65 },
+};
+
 /**
  * The page agrees the 30/20 split and leaves the rest open. Until Joe settles it these keep the live game's rules: four
  * different wrong rectangles empty the bonus, taking one off or resetting wins nothing back, and an unfinished grid is

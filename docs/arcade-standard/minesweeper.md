@@ -1,5 +1,16 @@
 # Minefield (minesweeper) on the arcade scoring standard
 
+## minesRev 12–15: a mine locks the board (2 Jan 2027, `docs/ranked-review-jan2` 1)
+
+Tapping every square as fast as possible, mines and all, used to score 180. Rooms now deal Easy `minesRev` 12, Normal 13,
+Hard 14 and Expert 15, on the same boards:
+
+- a mine locks the whole board for 3 seconds (`MINES_LOCK_TICKS`): taps in that time do nothing, and the board says so;
+- each mine costs 15 points (`MINES_BLAST_COST`) with no floor, cleared or not: the Accuracy part first, then the rest.
+
+The clocks are the levels' own. Every dealt board still reaches 200 by logic from its opening, and the tap-everything player
+scores far below a beginner who reads the numbers (`minefield-blast-check`). Rounds on minesRev 1–11 replay as they did.
+
 ## minesRev 8–11: the accuracy score (22 Dec 2026)
 
 The agreed gameplay page (`docs/gameplay/games/minesweeper.md`). Boards, openings, clocks and "full by" times are the

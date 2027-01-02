@@ -19,6 +19,7 @@ import {
   MINES_BOOM,
   minesCountFor,
   minesGeoFor,
+  minesLockLeft,
   MINES_FLAG,
   MINES_HIDDEN,
   MINES_INPUT_TAP,
@@ -122,6 +123,8 @@ export const bot: SkillBot = ({ game, seed, human }): BotResult => {
     game,
     (s, t) => {
       if (t < nextAt) return null;
+      // The blast has the board (minesRev 12 on): nobody taps into it.
+      if (minesLockLeft(s, t) > 0) return null;
       // Drop planned taps the board has made pointless (a cascade opened them).
       while (queue.length && !queue[0]!.chord && s.open[queue[0]!.cell] === (queue[0]!.mode === MINES_MODE_FLAG ? MINES_FLAG : MINES_OPEN)) queue.shift();
       if (queue.length === 0) {

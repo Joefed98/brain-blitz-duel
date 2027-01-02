@@ -7,6 +7,7 @@
  * Shared by phone and server, pure.
  */
 import type { Level } from "@/lib/levels/levels";
+import { levelPaceLive } from "../levelPace";
 import { puzzleScoreList } from "../scoreList";
 import { PAIR_SHAPES_PLAY, type PairPuzzleData } from "../types";
 
@@ -65,7 +66,7 @@ export function pairPlayHelp(level: Level, total: number, levelsLine: boolean) {
     goal: `Find all ${PAIR_WORDS[row.pairs] ?? row.pairs} pairs.`,
     how: [
       { action: "Learn the cards,", detail: "then turn over two that match." },
-      { action: `Look for ${look} seconds,`, detail: `then the cards turn over and ${row.playMs / 1000} s of play begin.` },
+      { action: `Look for ${look} seconds,`, detail: levelPaceLive() ? "then the cards turn over and play begins." : `then the cards turn over and ${row.playMs / 1000} s of play begin.` },
       { action: "Tap two cards", detail: "to turn them over." },
       { action: "A match stays up;", detail: "a miss flips back (tap another card to skip the wait)." },
       { action: "Memory mistake:", detail: "missing a pair when you had already turned its other card over in play.", helpOnly: true },

@@ -11,10 +11,15 @@ import { saltSeed } from "../seededRng";
 import { trNeighbours } from "../trail";
 import type { TrailPuzzleData } from "../types";
 import type { PuzzlesBLevel } from "../puzzlesB";
-import { TRAIL_REV_TURNS, TRAIL_TURNS_LEVELS, trailTurned } from "./trail";
+import { TRAIL_REV_TURNS, TRAIL_PACE_LEVELS, TRAIL_TURNS_LEVELS, trailTurned } from "./trail";
 import BANK from "./trailBank.server.json";
+import PACE_BANK from "./trailPaceBank.server.json";
+import { levelPaceLive } from "../levelPace";
 
 export const TRAIL_TURNS_BANK = BANK as unknown as Record<PuzzlesBLevel, TrailEntry[]>;
+/** The level pace's own boards (scripts/logic-dec22-bank.ts trailPace); a level without any keeps the bank above. */
+const PACE = PACE_BANK as unknown as Partial<Record<PuzzlesBLevel, TrailEntry[]>>;
+const levels = () => (levelPaceLive() ? TRAIL_PACE_LEVELS : TRAIL_TURNS_LEVELS);
 export const TRAIL_TURNINGS = 8;
 
 /** Steps a search for a way on may take. */
@@ -46,12 +51,12 @@ export function trailCountChoices(e: TrailEntry, side: number): number[] {
 
 /** One try at a level's board under the caller's seeded randomness (scripts/logic-dec22-bank.ts trailB). */
 export function tryTrailTurns(level: PuzzlesBLevel): TrailEntry | null {
-  const l = TRAIL_TURNS_LEVELS[level];
+  const l = levels()[level];
   return tryTrailAt(l, l.donor, (e) => e.c.every((n) => n <= l.mostCrossings) && trailCountChoices(e, l.size).filter((step) => step <= e.s.length / 2).length >= l.early);
 }
 
 export function trailTurnsPuzzle(level: PuzzlesBLevel, e: TrailEntry, turn: number): TrailPuzzleData {
-  const l = TRAIL_TURNS_LEVELS[level];
+  const l = levels()[level];
   const to = (cell: number) => trailTurned(cell, l.size, turn);
   const r: number[] = [];
   e.r.forEach((region, cell) => (r[to(cell)] = region));
@@ -60,7 +65,7 @@ export function trailTurnsPuzzle(level: PuzzlesBLevel, e: TrailEntry, turn: numb
 
 /** The old deal's other stamps stay; its board does not. */
 export function dealTrailB(puzzle: TrailPuzzleData, level: PuzzlesBLevel, seed: number | undefined): TrailPuzzleData {
-  const pool = TRAIL_TURNS_BANK[level];
+  const pool = levelPaceLive() && PACE[level]?.length ? PACE[level]! : TRAIL_TURNS_BANK[level];
   const pick = seed === undefined ? randomBelow(pool.length * TRAIL_TURNINGS) : saltSeed(seed, `trail:turns:${level}`) % (pool.length * TRAIL_TURNINGS);
   return { ...puzzle, ...trailTurnsPuzzle(level, pool[Math.floor(pick / TRAIL_TURNINGS)]!, pick % TRAIL_TURNINGS) };
 }

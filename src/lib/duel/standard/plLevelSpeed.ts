@@ -11,12 +11,16 @@
  * game's own time then, and still do without the stamp.
  */
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
+import { paceFullByS } from "../levelPace";
 
 /**
  * The level's own full-speed time stamped on a D4 level deal, in seconds; null on every other puzzle. The stored level
  * decides: a puzzle without one is Normal, whatever else it carries.
  */
 export function storedLevelFullByS(puzzle: unknown): number | null {
+  // The level pace (levelPace.ts, 2 Jan 2027) stamps every level's time, Normal's too.
+  const pace = paceFullByS(puzzle);
+  if (pace !== null) return pace;
   if (puzzleLevel(puzzle) === "normal") return null;
   const v = (puzzle as { levelFullByS?: unknown } | null)?.levelFullByS;
   return typeof v === "number" && v > 0 ? v : null;

@@ -7,7 +7,8 @@ import { saltSeed } from "../seededRng";
 import { logicDec22Level, logicDec22Live, type LogicDec22Level } from "./live";
 import { dealLamp } from "./lamp.server";
 import { dealReefs } from "./bridges.server";
-import { MINES_ACC_OF } from "../../arcade/minesweeper";
+import { MINES_ACC_OF, MINES_BLAST_OF, MINES_RUN_TICKS, minesGeoFor } from "../../arcade/minesweeper";
+import { levelPaceLive } from "../levelPace";
 import { dealBox } from "./box.server";
 import { dealMosaic } from "./mosaic.server";
 import { dealSafeSlips } from "./safeSlips.server";
@@ -23,6 +24,16 @@ export interface LogicDec22Context {
 
 type Redeal = (stamps: Record<string, unknown>, context: LogicDec22Context) => Record<string, unknown>;
 
+/** Minefield: the same board on the accuracy score, and on the blast (minesRev 12–15, 2 Jan 2027) with its level's own clock. */
+function dealMines(base: Record<string, unknown>): Record<string, unknown> {
+  const acc = MINES_ACC_OF[base["minesRev"] as number];
+  if (acc === undefined || !levelPaceLive()) return { ...base, minesRev: acc ?? base["minesRev"] };
+  const rev = MINES_BLAST_OF[acc]!;
+  const { timeLimitMs: _clock, ...rest } = base;
+  const { runTicks } = minesGeoFor(rev);
+  return { ...rest, minesRev: rev, ...(runTicks === MINES_RUN_TICKS ? {} : { timeLimitMs: (runTicks / 60) * 1000 + 3000 }) };
+}
+
 const GAMES: Partial<Record<string, Redeal>> = {
   tents: dealTentsCamp,
   lightup: dealLamp,
@@ -32,7 +43,7 @@ const GAMES: Partial<Record<string, Redeal>> = {
   nonogram: dealMosaic,
   sudoku: dealBox,
   safe: dealSafeSlips,
-  minesweeper: (base) => ({ ...base, minesRev: MINES_ACC_OF[base["minesRev"] as number] ?? base["minesRev"] }),
+  minesweeper: dealMines,
 };
 
 export function dealLogicDec22<T extends { type: string }>(puzzle: T, context?: { level?: string | undefined; bankSeed?: number | undefined }): T {

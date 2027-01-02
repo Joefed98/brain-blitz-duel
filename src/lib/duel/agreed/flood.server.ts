@@ -3,9 +3,11 @@ import { FLOOD_BLOCKED } from "../flood";
 import type { Graded } from "../grade";
 import { seededRng } from "../seededRng";
 import { parPoints, speedPoints } from "../standard/shape";
+import { levelPaceLive } from "../levelPace";
 import type { FloodPuzzleData } from "../types";
-import { FLOOD_AGREED, FLOOD_REV_AGREED, decodeFloodFronts, floodFrontsPlayed, type FloodAgreedLevel } from "./flood";
+import { FLOOD_AGREED, FLOOD_PLAN, FLOOD_REV_AGREED, FLOOD_REV_PLAN, decodeFloodFronts, floodFrontsPlayed, floodPointsOf, usesFloodPlan, type FloodAgreedLevel } from "./flood";
 import { FLOOD_BANK } from "./floodBank.data";
+import { FLOOD_PLAN_BANK } from "./floodPlanBank.data";
 import { FLOOD_FRONT_STEP } from "./floodFronts";
 import { agreedFinish, agreedUnfinished, type AgreedRun } from "./shell.server";
 
@@ -13,8 +15,11 @@ import { agreedFinish, agreedUnfinished, type AgreedRun } from "./shell.server";
 export function dealFloodAgreed(seed: number, level: FloodAgreedLevel = "normal"): FloodPuzzleData {
   const rng = seededRng(seed);
   const L = FLOOD_AGREED.levels[level];
-  const { cols, spare } = FLOOD_AGREED;
-  const [paint = "", route = ""] = rng.pick(FLOOD_BANK[level]).split("|");
+  const { cols } = FLOOD_AGREED;
+  // floodRev 5 (2 Jan 2027): the boards where taking the most each time goes wrong, and fewer spare moves.
+  const plan = levelPaceLive();
+  const spare = plan ? FLOOD_PLAN.spare[level] : FLOOD_AGREED.spare;
+  const [paint = "", route = ""] = rng.pick((plan ? FLOOD_PLAN_BANK : FLOOD_BANK)[level]).split("|");
   const inks = rng.shuffle(Array.from({ length: L.colours }, (_, i) => i));
   // Turned half round, the two corners change places.
   const turned = rng.below(2) === 1;
@@ -29,7 +34,7 @@ export function dealFloodAgreed(seed: number, level: FloodAgreedLevel = "normal"
     grid,
     par: solution.length,
     solution,
-    floodRev: FLOOD_REV_AGREED,
+    floodRev: plan ? FLOOD_REV_PLAN : FLOOD_REV_AGREED,
     fronts: { lock: L.lock, match: L.match },
     depthRev: 4,
     floodWideRev: 1,
@@ -56,9 +61,10 @@ export function gradeFloodAgreed(run: AgreedRun<FloodPuzzleData>): Graded {
   const r = floodFrontsPlayed(p, decodeFloodFronts(body));
   const counts = { correctCount: r.held, errors: null, facts: { moves: r.moves, par: p.par, region: r.held, useful: r.useful, joined: r.board.joined, outOfMoves: r.outOfMoves } };
   if (r.solved) {
+    const points = floodPointsOf(p);
     return agreedFinish(run, {
-      speed: speedPoints(FLOOD_AGREED.speed, run.msLeft, limitMs, (p.levelFullByS ?? FLOOD_AGREED.levels.normal.fullByS) * 1000),
-      bonus: parPoints(FLOOD_AGREED.par, r.moves, p.par, p.par + (p.moveSpare ?? FLOOD_AGREED.spare)),
+      speed: speedPoints(points.speed, run.msLeft, limitMs, (p.levelFullByS ?? FLOOD_AGREED.levels.normal.fullByS) * 1000),
+      bonus: parPoints(points.par, r.moves, p.par, p.par + points.lose),
       measure: "par",
       ...counts,
     });
@@ -72,5 +78,7 @@ export function gradeFloodAgreed(run: AgreedRun<FloodPuzzleData>): Graded {
     return sum + (g.squares / all) * Math.max(0, 1 - t / limitMs);
   }, 0);
   const credit = FLOOD_AGREED.share * share * (r.moves ? r.useful / r.moves : 0) + FLOOD_AGREED.early * early;
-  return agreedUnfinished(run, { credit, ...counts });
+  // floodRev 5: a move past par costs an unfinished board too, or nearly covering it greedily pays what a good try does.
+  const late = usesFloodPlan(p) ? FLOOD_PLAN.unfinishedOver * Math.max(0, r.moves - p.par) : 0;
+  return agreedUnfinished(run, { credit: Math.max(0, credit - late), ...counts });
 }

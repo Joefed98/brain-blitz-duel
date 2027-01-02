@@ -135,9 +135,25 @@ export function soundSlotGroup(id: string): SoundGroup {
 }
 /* The slot lists read the manifest when asked (at the tap, a game's start), as the full preload did, so a
    file set on a slot after this module loaded is still found. */
+// Slot ownership is fixed by the id. Build its index once, at first use, so
+// each readiness notification needn't classify the entire catalogue per group.
+// File availability still comes from the current manifest on every read.
+let byGame: Map<string | null, SoundId[]> | undefined;
+function slotsFor(owner: string | null): SoundId[] {
+  if (!byGame) {
+    byGame = new Map();
+    for (const id of SOUND_NAMES) {
+      const game = soundSlotGame(id);
+      const list = byGame.get(game);
+      if (list) list.push(id);
+      else byGame.set(game, [id]);
+    }
+  }
+  return (byGame.get(owner) ?? []).filter(hasEffectFile);
+}
 /** Every effect and voice slot with a file that belongs to no one game. */
 export function sharedSoundSlots(): SoundId[] {
-  return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === null);
+  return slotsFor(null);
 }
 export const SOUND_GROUPS: readonly SoundGroup[] = ["core", "room", "voice", "arcade", "puzzle", "commentary", "moments"];
 /** A shared group's slots. */
@@ -146,7 +162,7 @@ export function groupSoundSlots(group: SoundGroup): SoundId[] {
 }
 /** A game's own effect slots (with a file); [] for a game without any. */
 export function gameSoundSlots(type: string): SoundId[] {
-  return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === type);
+  return slotsFor(type);
 }
 /** The files the first tap fetches and decodes (each once, however many slots share it); scripts/perf-budget.ts. */
 export function firstTapSoundUrls(): string[] {
@@ -234,9 +250,31 @@ export function effectsVolume(): number {
 export function setMusicMuted(next: boolean): void {
   if (typeof window === "undefined") return;
   changeChannelMuted("music", next);
+  syncMusicPreference();
   if (!next) unlockAudio();
   applySettings();
   announce();
+}
+
+// Keep the screen's intent, but no silent loops or downloads. A round
+// resumes through its normal late-start gate, never after its deadline.
+function syncMusicPreference(): void {
+  if (!isMusicMuted()) {
+    if (desiredTrack) startMusic(desiredTrack.name, desiredTrack.options);
+    applyRoundPlan();
+    return;
+  }
+  for (const id of musicLoads.keys()) releaseMusicBuffer(id);
+  if (currentTrack) {
+    desiredTrack ??= { name: currentTrack.name, options: {} };
+    dropCurrentTrack(0);
+  }
+  if (roundTrack) {
+    haltRoundMusic("muted");
+    roundBegan = false;
+  }
+  stopBeatTrack();
+  stopSongTrack();
 }
 
 function applySettings(): void {
@@ -265,6 +303,7 @@ export function setMuted(next: boolean): void {
 export function setMusicVolume(value: number): void {
   if (typeof window === "undefined") return;
   changeChannelVolume("music", value);
+  syncMusicPreference();
   if (value > 0) unlockAudio();
   applySettings();
   announce();
@@ -320,14 +359,25 @@ const decodeSlot = turns(() => DECODE_CONCURRENCY);
  * (loadLane.ts), sounds keep to DECODE_CONCURRENCY and leave the line to it.
  */
 const FETCHES_AT_ONCE = 16;
-const fetchSlot = turns(() => (keptGames.length > 0 && !codeLoading() ? FETCHES_AT_ONCE : DECODE_CONCURRENCY));
+// A direct game link can unlock audio on the very first move. On HTTP/1.1
+// sixteen small requests queued ahead of Enter can occupy all six connections
+// until the last batch. Leave room for input and a phase read during play.
+// The intro and multiplexed connections retain their existing parallelism.
+function soundFetchLimit(): number {
+  const limit = keptGames.length > 0 && !codeLoading() ? FETCHES_AT_ONCE : DECODE_CONCURRENCY;
+  if (typeof document === "undefined" || typeof performance.getEntriesByType !== "function") return limit;
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  if (navigation?.nextHopProtocol !== "http/1.1") return limit;
+  return document.querySelector("[data-game-stage]") ? Math.min(limit, 4) : limit;
+}
+const fetchSlot = turns(soundFetchLimit);
 function fetchDecoded(url: string): Promise<{ buffer: AudioBuffer; exact: boolean } | null> {
   let pending = urlBuffers.get(url);
   if (!pending) {
     pending = (async () => {
       let done = await fetchSlot();
       try {
-        const response = await fetch(url);
+        const response = await fetch(url, { priority: "low" });
         if (!response.ok) throw new Error(`${response.status}`);
         const bytes = await response.arrayBuffer();
         done();
@@ -412,8 +462,8 @@ async function preload(): Promise<void> {
   if (!ctx) return;
   const room = wantedGroups.has("room");
   await Promise.all([
-    ...[...wantedGroups].filter((group) => group !== "commentary" || !room).map((group) => loadSlots(groupSoundSlots(group))),
     ...keptGames.map((game) => loadSlots(gameSoundSlots(game))),
+    ...[...wantedGroups].filter((group) => group !== "commentary" || !room).map((group) => loadSlots(groupSoundSlots(group))),
   ]);
   // A room's commentary after everything its first moments need (speed fix F7).
   if (room) await loadSlots(groupSoundSlots("commentary"));
@@ -1725,8 +1775,8 @@ function applyBeatTrackLevel(): void {
  */
 export function syncBeatTrack(beatSeconds: number | null, remainingMs: number): void {
   if (!SOUND_MANIFEST[BEAT_TRACK]?.url) return;
-  // Intro demos stay silent and never fetch the track.
-  if (demoHushed()) {
+  // Intro demos and muted games never fetch or run the track.
+  if (isMusicMuted() || demoHushed()) {
     stopBeatTrack();
     return;
   }
@@ -1823,8 +1873,8 @@ export function songTrackReady(id: SoundId): boolean {
 /** Called every frame by Tempo's stage: the run's seconds (null once it is over), the time left and the lead's level. */
 export function syncSongTrack(id: SoundId, seconds: number | null, remainingMs: number, lead: number): void {
   if (!SOUND_MANIFEST[id]?.url) return;
-  // Intro demos stay silent and never fetch the track.
-  if (demoHushed()) {
+  // Intro demos and muted games never fetch or run the track.
+  if (isMusicMuted() || demoHushed()) {
     stopSongTrack();
     return;
   }
@@ -1915,7 +1965,7 @@ export function startMusic(name: Track, options: MusicOptions = {}): void {
   if (currentTrack?.name === name) return;
   // Remembered so an interruption (call, app switch) can restart it on resume.
   desiredTrack = { name, options };
-  if (!ready() || !ctx || !musicGain) return;
+  if (isMusicMuted() || !ready() || !ctx || !musicGain) return;
   const buffer = musicBuffers.get(name);
   if (!buffer) {
     // Loaded the first time a screen needs it; starts once decoded if still wanted.
@@ -2065,7 +2115,7 @@ export function isMusicPlaying(name: Track): boolean {
 /** Decoded music, loaded on demand (never in the first-tap preload). */
 const musicBuffers = new Map<SoundId, AudioBuffer>();
 const musicLoads = new Map<SoundId, Promise<void>>();
-const musicTokens = new Map<SoundId, object>();
+const musicTokens = new Map<SoundId, AbortController>();
 /** Lobby/standings/podium beds held for the room. */
 const bedBuffers = new Set<SoundId>();
 /** Detected audible start/end (seconds) for MP3 loops; WAV loops play whole. */
@@ -2124,13 +2174,14 @@ function setLoopPoints(id: SoundId, url: string, buffer: AudioBuffer, exact: boo
 }
 
 function loadMusicBuffer(id: SoundId): Promise<void> {
+  if (isMusicMuted()) return Promise.resolve();
   if (musicBuffers.has(id) || failedFiles.has(id)) return Promise.resolve();
   const existing = musicLoads.get(id);
   if (existing) return existing;
   const url = SOUND_MANIFEST[id]?.url;
   const context = ctx;
   if (!url || !context) return Promise.resolve();
-  const token = {};
+  const token = new AbortController();
   musicTokens.set(id, token);
   const load = (async () => {
     try {
@@ -2142,7 +2193,8 @@ function loadMusicBuffer(id: SoundId): Promise<void> {
         await wait;
         if (musicTokens.get(id) !== token) return;
       }
-      const response = await fetch(url, { priority: "low" });
+      if (token.signal.aborted || isMusicMuted()) return;
+      const response = await fetch(url, { priority: "low", signal: token.signal });
       if (!response.ok) throw new Error(`${response.status}`);
       const { buffer: decoded, exact } = await decodeExact(context, url, await response.arrayBuffer());
       // Released while decoding (round moved on): drop it.
@@ -2150,6 +2202,7 @@ function loadMusicBuffer(id: SoundId): Promise<void> {
       if (/\.mp3$/i.test(url)) setLoopPoints(id, url, decoded, exact);
       musicBuffers.set(id, decoded);
     } catch (error) {
+      if (token.signal.aborted) return;
       // Remembered so a missing bed is not fetched again and again; a new round retries once.
       failedFiles.add(id);
       warnOnce(`could not load ${url}`, error);
@@ -2166,6 +2219,7 @@ function releaseMusicBuffer(id: SoundId): void {
   failedFiles.delete(id);
   musicBuffers.delete(id);
   musicLoads.delete(id);
+  musicTokens.get(id)?.abort();
   musicTokens.delete(id);
   loopPoints.delete(id);
 }
@@ -2195,7 +2249,7 @@ export function releaseRoomMusic(): void {
 /* ------------------------------------------------------------- round music */
 
 /* In-round beds have independent ramp × music-slider gain.
-   Tracks prepare even when muted; at most two are held and released on stop. */
+   Track selection is remembered even when muted; at most two are held and released on stop. */
 let roundTrack: { id: SoundId; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 let roundLevel = 0.2;
 /** A game whose own beat is the music (Charge & Bank, bankRev 4) turns the bed down while it is played; 1 otherwise. */
@@ -2234,7 +2288,7 @@ function releaseRoundBuffer(id: SoundId): void {
   releaseMusicBuffer(id);
 }
 
-/** Rooms prepare in starting/title; practice prepares in intro, even while muted. */
+/** Rooms prepare in starting/title; practice prepares in intro. The loader honours mute. */
 export function prepareRoundMusic(wanted: SoundId | null | undefined): void {
   const id = roundBedFor(wanted ?? null);
   pendingRoundMusic = id;
@@ -2364,7 +2418,7 @@ function applyRoundPlan(): void {
     }
     return;
   }
-  if (roundTrack || roundBegan) return;
+  if (roundTrack || roundBegan || isMusicMuted()) return;
   // Not playing yet with 10 s or less left: skip it for this round.
   if (remainingMs !== null && remainingMs <= LATE_START_MIN_MS) {
     roundDone = true;

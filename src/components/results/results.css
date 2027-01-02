@@ -206,16 +206,15 @@
   font-stretch: 115%;
   letter-spacing: -0.01em;
 }
-/* The reveal under the beat (AnswerReveal's data-beat): while the arc charges, the answer and the band's words wait
-   (opacity only, so the board is laid out at its final size from the first frame) and the band arc's place is kept;
-   as the arc glides the board rises 24 px into place; then the band arc settles in with a 2 % step, no overshoot. */
-[data-beat="run"] .answer-reveal-content,
+/* The board is readable during the score roll. Only the band waits for the arc. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-answer-reveal] .answer-reveal-content {
+    animation: jz-beat-rise 320ms var(--jz-ease) both;
+  }
+}
 [data-beat="run"] .reveal-band-side {
   opacity: 0 !important;
   animation: none !important;
-}
-[data-beat="glide"] .answer-reveal-content {
-  animation: jz-beat-rise 300ms var(--jz-ease) both !important;
 }
 [data-beat="glide"] .reveal-band-side {
   animation: jz-beat-fade 300ms var(--jz-ease) both !important;
@@ -229,8 +228,7 @@
 }
 @keyframes jz-beat-rise {
   from {
-    opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;

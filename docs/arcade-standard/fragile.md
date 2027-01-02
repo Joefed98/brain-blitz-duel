@@ -100,3 +100,7 @@ white with a beating red rim; a break sends up the shield it cost, in half; a gl
 ## Bounds
 
 A globe's glass is drawn within 2 px of the circle that collides (fragile-check). Glows, trails and sparks are light, not glass.
+
+## Rev 3 (2 Jan 2027): the level pace
+
+Rooms deal `fragileRev` 3: rev 2's rules on `FRAGILE_PACE_LEVELS`. Easy has fewer globes, lighter and slower to fall, and a wider ring; Normal is unchanged; Hard falls a little faster through a narrower ring; Expert has 22 globes, three heavy ones and a faster ring. Every board is proved to reach 200 by `fragile-pace-check`. Rounds on older stamps replay as they did.

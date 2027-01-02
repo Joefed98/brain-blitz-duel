@@ -16,6 +16,7 @@ import { phoneGradePlugin } from "./src/lib/offline/phoneGradePlugin";
 import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
 import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
+import { startupTables } from "./src/lib/build/startupTables";
 import { splitSharedPlugin } from "./src/lib/build/splitShared";
 import { liveHostsPlugin } from "./scripts/live-hosts/plugin";
 import { liveRacesPlugin } from "./scripts/live-races/plugin";
@@ -196,7 +197,10 @@ function withTasks(base: ReturnType<typeof nitroTasks>, ...sets: TaskSet[]) {
 }
 
 const SERVER_BUILD = Object.assign(
+  // Cloudflare compresses at its edge. Give standalone Node deployments the same
+  // opportunity to negotiate compressed static files without per-request CPU work.
   { minify: true },
+  { compressPublicAssets: process.env["NITRO_PRESET"] === "node-server" ? { gzip: true } : false },
   // Speed fix L1 (Dec 2026): nitro writes server chunks nothing imports (a second copy of the app and its puzzle
   // generator, about 21 MB) and Cloudflare uploads every .mjs in the folder; remove what the entry can't reach.
   // 14 Dec 2026: this is a nitro MODULE adding a listener, never an entry for "compiled" among the options' hooks: that
@@ -241,7 +245,8 @@ export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
-    server: { entry: "server" },
+    // Send the dial and matched route styles with the document. The full app sheet remains a separate URL.
+    server: { entry: "server", build: { inlineCss: true } },
     // Import protection (9 Nov 2026): the phone build refuses any import of a *.server.* file. Lovable's config sets
     // client.files to ["**/server/**"], which replaces TanStack Start's own default ("**/*.server.*"), so a client
     // import of e.g. src/lib/duel/registry.server.ts built without complaint. Vite's mergeConfig concatenates these
@@ -255,6 +260,7 @@ export default defineConfig({
     },
   },
   vite: {
+    plugins: [startupTables()],
     define: {
       __DUELZ_BUILD_ID__: JSON.stringify(buildId()),
       // A check's build turns the phone's own offline scores on (src/config/offlineScoresConfig.ts); a real one never sets it.

@@ -46,7 +46,7 @@ import { useRevealWide, WIDE_ARC } from "@/lib/results/revealLayout";
 import { RetroRunSummary } from "./RetroRunSummary";
 import { GameRunPicture, useHasRunPicture } from "./GameParts";
 import { moonHitsLine } from "@/lib/duel/moonRevealHits";
-import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./CardsRevealPicture";
+import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./cardPicture";
 import { hasRunSummary, RunSummary } from "./runSummary";
 import { poolFoulReasons, poolRunEvents } from "@/lib/arcade/poolRunEvents";
 import { puzzleLevel } from "@/lib/levels/levels";

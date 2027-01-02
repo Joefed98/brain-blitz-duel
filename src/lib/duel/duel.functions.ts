@@ -77,7 +77,7 @@ import {
 } from "./playerLook.server";
 import { acceptsAnswers } from "./answerWindow";
 import { seatFor } from "./roomSeats";
-import { leadChange, momentsOf, prepareMs, PACE_GO_EARLY_MS, pacedRoom, paceShiftMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampInterval, stampRoom, titleMs } from "./momentTimings";
+import { leadChange, momentsOf, prepareMs, PACE_GO_EARLY_MS, pacedRoom, paceShiftMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampInterval, stampNewRoom, titleMs } from "./momentTimings";
 import { WINNER_REVEAL_MS } from "./startPresentation";
 import { winnerRevealMsFor } from "./winnerScene";
 import {
@@ -787,7 +787,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
   // still the ones the deal read) takes it with everything else. Not written (the claim was lost, or the settings
   // changed): the start answers "lost" by itself.
   const again = samePeopleAgain(room.tournament_history, players);
-  const stamped = stampRoom(claim.selected_categories, again ? "again" : "room");
+  const stamped = stampNewRoom(claim.selected_categories, again ? "again" : "room");
   // The interval is for a room whose TV is the game show as it starts (docs/live/tv-show.md).
   const settings = asJson(!formatStart && (await showOnTv(client, room)) ? stampInterval(stamped) : stamped);
   const { error: stampError } = await writeStartStamp(client, room.id, claim, settings);

@@ -14,7 +14,7 @@ import { preloadActionArt } from "@/lib/arcade/actionArt";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer";
-import { FR_CHECKPOINT_INTERVAL, FR_H, FR_INPUT, FR_KEEP_TICKS, FR_W, fragileCheckpoint, fragileGameFor, fragileInit, fragileScore, fragileRevOf, FRAGILE_REV_TOUCH, type FragileState } from "@/lib/arcade/fragile";
+import { FR_CHECKPOINT_INTERVAL, FR_H, FR_INPUT, FR_KEEP_TICKS, FR_W, fragileCheckpoint, fragileGameFor, fragileInit, fragileScore, fragileRevOf, FRAGILE_REV_PACE, type FragileState } from "@/lib/arcade/fragile";
 import { drawFragile, FRAGILE_BG, FRAGILE_FINISH_MS, fragileFit, fragileOutcome, fragileScene } from "@/lib/arcade/fragile.renderer";
 import { encodeFragileRun, FRAGILE_TIME_MS, fragileDealOf, replayFragileRun } from "@/lib/duel/fragile";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -149,7 +149,7 @@ export const fragilePuzzle: PuzzleDefinition = {
   revealMs: 6_000,
   arcadeRun: true,
   // Practice deals on the server (arcade.server.ts); this stands in where no deal has come.
-  generate: () => ({ type: "fragile", seed: 7, fragileRev: FRAGILE_REV_TOUCH }),
+  generate: () => ({ type: "fragile", seed: 7, fragileRev: FRAGILE_REV_PACE }),
   check: () => false,
   revealHeading: "Your run",
   IntroExample,
