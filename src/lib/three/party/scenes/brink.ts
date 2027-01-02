@@ -8,10 +8,12 @@ import { winnersOf } from "@/lib/live/games/party/kit";
 import { box, matt, PAINT, painted } from "../props";
 import { lerp, many, metres, podium, type PartyScene } from "../stage";
 
-const BIG = 1.5;
+const BIG = 1.66;
 const SIDES = { ring: 28, diamond: 4, triangle: 3 } as const;
 
 export const scene: PartyScene<BrinkState> = {
+  frameCast: true,
+  staticSurfaces: true,
   light: "studio",
   bright: 0.72,
   air: { colour: PAINT.dawnSnow, near: 60, far: 210 },
@@ -55,8 +57,20 @@ export const scene: PartyScene<BrinkState> = {
 
     // The ice: scratched, and a cliff under it.
     const ice = painted(1024, 1024, (c) => {
-      c.fillStyle = PAINT.ice;
+      const dawn = c.createLinearGradient(0, 0, 0, 1024);
+      dawn.addColorStop(0, PAINT.dawnOrange);
+      dawn.addColorStop(0.19, PAINT.dawnViolet);
+      dawn.addColorStop(0.52, PAINT.ice);
+      dawn.addColorStop(1, PAINT.iceTint);
+      c.fillStyle = dawn;
       c.fillRect(0, 0, 1024, 1024);
+      // Shallow grooves cut across the low sun's reflection.
+      c.fillStyle = PAINT.dawnGold;
+      for (let i = 0; i < 96; i++) {
+        c.globalAlpha = (96 - i) / 162;
+        const half = 6 + (i * 47) % 90;
+        c.fillRect(600 - half + Math.sin(i * 2.6) * 25, 4 * i, 2 * half, 2);
+      }
       for (let i = 0; i < 150; i++) {
         c.globalAlpha = 0.14 + (i % 5) * 0.05;
         c.strokeStyle = i % 4 ? PAINT.white : PAINT.iceDeep;
@@ -80,6 +94,13 @@ export const scene: PartyScene<BrinkState> = {
       g.addColorStop(1, PAINT.iceDeep);
       c.fillStyle = g;
       c.fillRect(0, 0, 1024, 256);
+      // Shallow grooves cut across the low sun's reflection.
+      c.fillStyle = PAINT.dawnGold;
+      for (let i = 0; i < 96; i++) {
+        c.globalAlpha = (96 - i) / 162;
+        const half = 6 + (i * 47) % 90;
+        c.fillRect(600 - half + Math.sin(i * 2.6) * 25, 4 * i, 2 * half, 2);
+      }
       for (let i = 0; i < 150; i++) {
         c.globalAlpha = 0.1 + (i % 4) * 0.05;
         c.fillStyle = i % 2 ? PAINT.white : PAINT.iceDeep;
@@ -135,10 +156,10 @@ export const scene: PartyScene<BrinkState> = {
         if (kind === BRINK_EVENT.over) {
           fell.set(seat, { tick, x, vx: metres(n.seats[seat]?.vx ?? 0) });
           kit.burst([x, 0.2, edge], { ink: PAINT.white, n: 22, speed: 5, up: 6, size: 0.15 });
-          kit.shake(0.35);
+          kit.shake(0.52);
         } else if (kind === BRINK_EVENT.knock) {
-          kit.star([x, 1.3, z], 1.5, kit.ink(seat));
-          kit.shake(0.35);
+          kit.star([x, 1.3, z], 1.85, kit.ink(seat));
+          kit.shake(0.52);
         } else if (kind === BRINK_EVENT.heels) kit.burst([x, 0.1, z + 0.5], { ink: PAINT.white, n: 16, speed: 4, up: 4, size: 0.12 });
         else if (kind === BRINK_EVENT.end) {
           kit.shake(1);
