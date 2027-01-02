@@ -1,4 +1,4 @@
-import { LIVE_STILLS } from "@/lib/live/match/screens";
+import { LIVE_STILLS, RACE_STILLS } from "@/lib/live/match/screens";
 import { liveKeyOf, liveWordsOf } from "@/lib/live/match/words";
 import { preloadThreeView } from "@/lib/three/gate";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -127,7 +127,7 @@ interface RoundIntroProps {
 
 const stills = new Map<string, ComponentType>();
 const liveStill = (key: string): ComponentType | null => {
-  const load = LIVE_STILLS[key];
+  const load = LIVE_STILLS[key] ?? RACE_STILLS[key];
   if (load && !stills.has(key)) stills.set(key, lazy(load));
   return stills.get(key) ?? null;
 };
@@ -291,7 +291,8 @@ export function RoundIntro({
   // Roofbound (flipRev 13, every level): the course is built and proved from the seed (cached) while the intro is up, so
   // the round's own init is a cache hit (a level's course can take seconds on a phone; rooms and practice).
   useEffect(() => {
-    if (puzzle?.type !== "flip") return;
+    // The lava sprint (flipRev 19) builds its cave in a moment: nothing to prepare.
+    if (puzzle?.type !== "flip" || (puzzle.flipRev ?? 0) >= 19) return;
     const level = (puzzle as { level?: unknown }).level;
     const { seed, flipRev } = puzzle;
     const timer = window.setTimeout(() => prepareFlipCourse(seed, flipRev, level), 120);

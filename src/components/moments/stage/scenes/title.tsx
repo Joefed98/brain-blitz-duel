@@ -3,7 +3,7 @@
  * strikes in the category's colour, the only strong beam in the hall, lights a giant number, and the colour floods in. The hall is a little brighter and the floor line a
  * share longer every round.
  */
-import { type Scene, HUE, dark, hit, inn, mix, out, out5, seg, strike } from "../engine";
+import { type Scene, HUE, dark, hit, inn, mix, out, out5, seg, strike, warp } from "../engine";
 import { Cat, P, T } from "../pieces";
 import { Lamps, MARKS, lampX, lampY, lamps, onStage, toIntro } from "./shared";
 
@@ -81,5 +81,38 @@ export const titleScene: Scene<TitleData> = {
     if (d.note) put("note", { x: W / 2, y: cy + 32, o: co });
     fx.ring(W / 2, fy + 10, 60 + 240 * out(seg(t, 390, 900)), { i: 0.7 * hit(t, 390, 520), squash: 0.14, c });
     return onStage(l, { up: 1.9, tone: c, toneI: 0.35 + 1.05 * seg(t, 740, 1150) });
+  },
+};
+
+/** The long title's number is down. */
+export const TITLE_LAND_MS = 760;
+/** Where the long title stands in the full one: the lamp and the colour as they were, then the number is held far longer. */
+const LONG: Scene<never>["short"] = [[0, 0], [260, 230], [TITLE_LAND_MS, 390], [1_180, 740], [1_700, 1_200], [4_250, 2_350], [5_000, 3_000]];
+const DROP_FROM_MS = 300;
+
+/**
+ * The round's title in a room with the pace between rounds (Joe, 30 Dec 2026): 5 s of its own, and the number arrives. It
+ * falls into the lamp from above and in front, lands, gives under its own weight and settles; the floor rings where it lands.
+ */
+export const titleLongScene: Scene<TitleData> = {
+  ...titleScene,
+  ms: 5_000,
+  holds: [[0, 240], [240, 2_600], [4_700, 4_990]],
+  tick: (e, d, k) => {
+    const w = k.t;
+    const fall = inn(seg(w, DROP_FROM_MS, TITLE_LAND_MS)), since = w - TITLE_LAND_MS;
+    const give = since > 0 ? -0.09 * Math.exp(-since / 130) * Math.cos(since / 62) : 0;
+    if (since > 0) k.fx.ring(e.W / 2, e.H * 0.6 + 10, 40 + 300 * out(seg(since, 0, 620)), { i: 0.9 * hit(w, TITLE_LAND_MS, 620), squash: 0.14, c: d.c });
+    return titleScene.tick(e, d, {
+      ...k,
+      t: warp(LONG, w),
+      put: (key, p) => {
+        if (key !== "num" || w > 4_000) return k.put(key, p);
+        const o = seg(w, DROP_FROM_MS, DROP_FROM_MS + 160);
+        k.put(key, since < 0
+          ? { ...p, s: mix(2.4, 1, fall), y: (p.y ?? 0) - (1 - fall) * e.H * 0.3, o: o * mix(0.55, 1, fall) }
+          : { ...p, s: (p.s ?? 1) * (1 + give), o: Math.max(p.o ?? 1, 1 - seg(since, 0, 400)) });
+      },
+    });
   },
 };

@@ -36,11 +36,11 @@
 |---|---|---|
 | 14 | Which way of attacking? (`attack/`, a page to play) | **Answered: Trade, 2 January**, in Blockzone first, then The Storm |
 | 15 | The live screens of Puck Rush, Cue Ball and Curl Champ (`next-live/`) | **Answered: yes to all seven picks, 2 January.** Judged by playing them |
-| 16 | May a live Puck Rush round be dealt? It needs the two check lines in part D | Yes, with its screens |
+| 16 | May a live Puck Rush round be dealt? | **Answered: yes, 2 January.** Its check lines are in part G |
 | 17 | May the TV's files be on the list of those that touch the live code? (part E) | **Answered: yes, 2 January** |
 
-**Ready but for their screens: Cue Ball and Curl Champ.** `live-next-room-check` plays each through a whole room of two, from the lobby to the final
-results. They need no check line changed. **Puck Rush** needs one more line in the deal, and part D. **Blockzone versus** waits for 14: its rules change.
+**Built, 2 January:** all six games with their real screens: Rally, Puck Rush, Cue Ball, Curl Champ, Blockzone and The Storm. `live-games-room-check` plays each through a whole
+room of two, from the lobby to the final results.
 
 ## Check lines
 
@@ -90,21 +90,7 @@ check((await ask(together.id, together.code, { crowdOn: false })).body.crowd ===
 
 The checks that the server's own settings file says off stay as they are: `scripts/live-server.sh` sends the settings with the deploy.
 
-**D. Waits for your yes, and for Puck Rush's screens.** Two checks say nothing in the app uses live Puck Rush. Its screens have to. Neither line is changed yet.
-The second of the first pair is added, so that Puck Rush is still proved to be dealt only where it may be.
-
-```ts
-// scripts/live-deal-check.tsx, old
-check(plain([["puckrushlive@1"], ["puckrushlive@1"]], { ...ON, stages: ["puckrushlive@1"] }, { ...rally, type: "puckrush" } as PuzzleData), "Puck Rush and Blockzone versus, with their own switches, are dealt by nothing here");
-// new
-check(plain([["blockzonelive@1"], ["blockzonelive@1"]], { ...ON, stages: ["blockzonelive@1"] }, { ...rally, type: "blockfall" } as PuzzleData), "Blockzone versus, with its own switch, is dealt by nothing here");
-check(plain([["puckrushlive@1"], ["puckrushlive@1"]], ON, { ...rally, type: "puckrush" } as PuzzleData) && !plain([["puckrushlive@1"], ["puckrushlive@1"]], { ...ON, stages: ["puckrushlive@1"] }, { ...rally, type: "puckrush" } as PuzzleData), "Puck Rush only where its own switch has put it on the list");
-
-// scripts/live-puck-rush-check.ts, old
-check(users.length === 0, `switch: nothing in the app imports Puck Rush live (${users.join(", ")})`);
-// new
-check(same([...users].sort(), ["lib/live/match/gate.ts", "lib/live/match/screens.ts", "lib/live/match/tvGames.ts"]), `switch: only the lists that read its switch or load its screens name Puck Rush live (${users.join(", ")})`);
-```
+**D. Replaced by G**, 2 January: Blockzone is dealt now too.
 
 **E. Done.** Approved on 2 January and changed exactly so. `scripts/live-field-check.ts`, the same line as C: the list of app files that may touch the two-player code. The TV's view adds
 the TV's own files. They read whether the round is live, ask for a ticket to watch, and draw. None of them can send a move. Nothing is taken off the list. With the new line the whole check passes.
@@ -116,10 +102,92 @@ const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "lib/duel/du
 const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "components/tv/versus/TvVersus.tsx: live/field/game", "components/tv/versus/TvVersus.tsx: live/field/games", "components/tv/versus/TvVersus.tsx: live/field/phone", "components/tv/versus/TvVersus.tsx: live/field/watch", "components/tv/versus/TvVersusResult.tsx: live/field/round", "components/tv/versus/TvVersusResult.tsx: live/games/rally/Story", "components/tv/versus/TvVersusResult.tsx: live/games/rally/match", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "lib/tv/tv.functions.ts: config/liveFieldConfig", "lib/tv/tv.functions.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/round", "lib/tv/tv.server.ts: live/field/ticket.server", "lib/tv/tv.server.ts: live/field/ticket.server", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
 ```
 
-**F. Waits for your yes.** `scripts/live-field-check.ts`, the same list as C and E. The TV's result screen no longer reads Rally's files itself (each game now brings its
-own line and chart), so two entries come off. Nothing is added. Until you say yes, `live-field-check` fails on this one line.
+**F. Done.** Approved on 2 January and changed exactly so. `scripts/live-field-check.ts`, the same list as C and E. The TV's result screen no longer reads Rally's files itself (each game now brings its
+own line and chart), so two entries come off. Nothing is added. 
 
 ```ts
 // taken off the list, nothing else changed
 "components/tv/versus/TvVersusResult.tsx: live/games/rally/Story", "components/tv/versus/TvVersusResult.tsx: live/games/rally/match",
+```
+
+**G. Done.** Approved on 2 January and changed exactly so. Six checks say things that were true while only Rally could be dealt. Each new line was tried on a copy of its check, and the copy
+passes. No limit changes. `live-gate-check` also keeps a record of how each game plays; the new games'
+records are added to it and none that was there is changed.
+
+`scripts/live-door-check.ts`. The build for your rooms now has six games in it, not Rally alone.
+
+```ts
+// old
+check(same(Object.values(HOSTS_SWITCHES).sort(), ["LIVE_FIELD_ENABLED", "LIVE_RALLY_ENABLED"]), "a hosts build has two-player matches and live Rally on, and nothing else");
+// new
+check(same(Object.values(HOSTS_SWITCHES).sort(), ["BLOCKZONE_LIVE_ENABLED", "LIVE_CUE_BALL_ENABLED", "LIVE_CURL_CHAMP_ENABLED", "LIVE_FIELD_ENABLED", "LIVE_PUCK_RUSH_ENABLED", "LIVE_RALLY_ENABLED", "LIVE_STORM_ENABLED"]), "a hosts build has two-player matches and its six games on, and nothing else");
+```
+
+`scripts/live-deal-check.tsx`. Puck Rush and Blockzone are dealt now, each only when its own switch is on. The new lines hold both to that.
+
+```ts
+// old
+check(plain([["puckrushlive@1"], ["puckrushlive@1"]], { ...ON, stages: ["puckrushlive@1"] }, { ...rally, type: "puckrush" } as PuzzleData), "Puck Rush and Blockzone versus, with their own switches, are dealt by nothing here");
+// new
+for (const [type, name] of [["puckrush", "puckrushlive@1"], ["blockfall", "blockzonelive@2"]] as const)
+  check(plain([[name], [name]], ON, { ...rally, type } as PuzzleData) && !plain([[name], [name]], { ...ON, stages: [name] }, { ...rally, type } as PuzzleData), `${name}: dealt only where its own switch has put it on the list`);
+```
+
+`scripts/live-puck-rush-check.ts`. The app has Puck Rush's screens now, so it names the game. The new line allows those four files and no other.
+
+```ts
+// old
+check(users.length === 0, `switch: nothing in the app imports Puck Rush live (${users.join(", ")})`);
+// new
+check(same([...users].sort(), ["lib/fx/gameSounds.ts", "lib/live/match/gate.ts", "lib/live/match/screens.ts", "lib/live/match/tvGames.ts"]), `switch: only the lists that read its switch or load its screens, and its sounds, name Puck Rush live (${users.join(", ")})`);
+```
+
+`scripts/live-blockzone-check.ts`. The same for Blockzone: five files and no other.
+
+```ts
+// old
+check(users.length === 0, `switch: nothing in the app imports it (${users.join(", ")})`);
+// new
+check(same([...users].sort(), ["lib/live/match/deal.server.ts", "lib/live/match/gate.ts", "lib/live/match/screens.ts", "lib/live/match/tvGames.ts", "lib/live/match/words.ts"]), `switch: only the live lists name it (${users.join(", ")})`);
+```
+
+`scripts/live-gate-check.ts`. The first Curl Champ played the same at every level. The new one doesn't: its frost follows the level, as in Practice. The old one is still held to the old rule.
+
+```ts
+// old
+check(id === "curlchamp" ? one && !claims : one === claims, `${name}: ${claims ? "plays the same at every level and says so" : "has levels, and keeps them"}`);
+// new
+check(name === "curlchamp@1" ? one && !claims : one === claims, `${name}: ${claims ? "plays the same at every level and says so" : "has levels, and keeps them"}`);
+```
+
+`scripts/live-next-room-check.ts`. It plays the newest Curl Champ, which is the one rooms are dealt, and the TV has a picture of both games now.
+
+```ts
+// old
+{ key: "curlchamp@1", type: "curling", name: "Curl Champ", pick: "sports", bot: (seat, seed) => new CurlSimBot(seat, seed, CURL_SKILLS.club) as unknown as AnyBot },
+// new
+{ key: "curlchamp@2", type: "curling", name: "Curl Champ", pick: "sports", bot: (seat, seed) => new Curl2SimBot(seat, seed, CURL2_SKILLS.club) as unknown as AnyBot },
+// old
+import { CURL_SKILLS, CurlSimBot } from "./live-curlchamp-bots";
+// new
+import { Curl2SimBot, CURL2_SKILLS } from "./live-curlchamp-v2-bots";
+// old
+check(answer.ok && same(answer.versus, { game: mine!.type, rev: mine!.rev }) && !TV_GAMES[key], `${name}: a TV is told of it, and has no picture for it yet`);
+// new
+  check(answer.ok && same(answer.versus, { game: mine!.type, rev: mine!.rev }) && !!TV_GAMES[key], `${name}: a TV is told of it, and has its picture`);
+```
+
+**H. Done.** Approved on 2 January and changed exactly so. `scripts/live-bundle-check.ts` holds the live server under 100 files and 200 KiB zipped. This branch passes, at 78
+files and 118 KiB. With the races added it is at 99 files and 197 KiB, so the new versus games and the party games will not fit. Both limits are
+our own: Cloudflare's is 64 MiB, and the size costs nothing. The checks beside them, which stop a package, a screen or a timer getting in, stay as they are.
+
+```ts
+// old
+check(files.length < 100, `${files.length} source files in its graph (budget 100)`);
+// new
+check(files.length < 250, `${files.length} source files in its graph (budget 250)`);
+// old
+check(bytes > 10_000 && gz < 200 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 200 KiB gzipped)`);
+// new
+check(bytes > 10_000 && gz < 500 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 500 KiB gzipped)`);
 ```

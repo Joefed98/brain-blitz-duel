@@ -1,6 +1,6 @@
 /**
  * account-flow-check (wave 1 sign-up screens, 10 Nov 2026; headless Chromium, ~3 min): the sign-up screens played for
- * real, on the app's own dev server, against the real server functions and every migration on a local PostgreSQL 16
+ * real, on a production build of the app (production-server.ts), against the real server functions and every migration on a local PostgreSQL 16
  * (scripts/server-fn-harness.ts's PostgREST / GoTrue stand-in, which the browser calls as it calls Supabase). Emails
  * aren't sent: the stand-in keeps each one's 6-digit code, which the check types in as a player would.
  *
@@ -24,12 +24,12 @@
  *
  *   bun scripts/account-flow-check.ts [--shots=<dir>]
  */
-import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 
 import type { Browser, Page } from "playwright";
 
-import { ANON_KEY, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, type LocalDb, type RestServer } from "./server-fn-harness";
+import { startProductionServer, type ProductionServer } from "./production-server";
+import { postgresBin, startLocalDb, startRestServer, type LocalDb, type RestServer } from "./server-fn-harness";
 
 const SHOTS = process.argv.find((a) => a.startsWith("--shots="))?.slice(8);
 const CHROMIUM = [process.env["PLAYWRIGHT_CHROMIUM"], "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find(
@@ -70,13 +70,14 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 let db: LocalDb | null = null;
 let rest: RestServer | null = null;
-let proc: ChildProcess | null = null;
+let app: ProductionServer | null = null;
 let browser: Browser | null = null;
 try {
   db = startLocalDb("account-flow-check-");
   check(db.failed === null, `all migrations apply in order${db.failed ? ` (${db.failed.file}: ${db.failed.error})` : ""}`);
   rest = await startRestServer(db.socketDir);
-  const origin = await startDevServer(rest.url);
+  app = await startProductionServer(rest.url, 5600 + Math.floor(Math.random() * 300));
+  const { origin } = app;
   const { chromium } = await import("playwright");
   browser = await chromium.launch({ executablePath: CHROMIUM });
   await flows(browser, origin, db, rest);
@@ -84,13 +85,7 @@ try {
   check(false, `harness: ${err instanceof Error ? err.message : String(err)}`);
 } finally {
   await browser?.close().catch(() => undefined);
-  if (proc?.pid) {
-    try {
-      process.kill(-proc.pid, "SIGTERM");
-    } catch {
-      /* gone */
-    }
-  }
+  await app?.stop();
   await rest?.stop();
   db?.stop();
 }
@@ -102,37 +97,6 @@ if (failures.length) {
 }
 console.log("PASS: a guest signs up by email code and keeps their games, under 13 refused and remembered, sign-in warns what stays behind and offers to cancel a deletion, Google and Apple hidden, every step fits.");
 process.exit(0);
-
-/* =================================================================== the dev server */
-
-async function startDevServer(restUrl: string): Promise<string> {
-  const port = 5600 + Math.floor(Math.random() * 300);
-  proc = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], {
-    stdio: "ignore",
-    detached: true,
-    env: {
-      ...process.env,
-      NODE_OPTIONS: `${process.env["NODE_OPTIONS"] ?? ""} --max-old-space-size=4096`.trim(),
-      // The browser and the server both talk to the stand-in (process env wins over .env in Vite).
-      VITE_SUPABASE_URL: restUrl,
-      VITE_SUPABASE_PUBLISHABLE_KEY: ANON_KEY,
-      SUPABASE_URL: restUrl,
-      SUPABASE_PUBLISHABLE_KEY: ANON_KEY,
-      SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY,
-    },
-  });
-  const origin = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 180; i++) {
-    try {
-      const r = await fetch(`${origin}/terms`);
-      if (r.ok) return origin;
-    } catch {
-      /* not up yet */
-    }
-    await new Promise((r) => setTimeout(r, 1000));
-  }
-  throw new Error("dev server did not start");
-}
 
 /* =================================================================== the flows */
 
@@ -225,10 +189,13 @@ async function flows(browser: Browser, origin: string, db: LocalDb, rest: RestSe
 
     // "Save your progress" (Joe's decision): a finished game only makes it due; nothing opens over the room's
     // screens; it shows on the next tab page, once, and Not now closes it.
-    await page.evaluate(async () => {
-      const sp = await import("/src/lib/account/saveProgress.ts");
-      sp.noteFinishedGame("room:flow:0", { signedIn: false, from: "room" });
-    });
+    // The app's own function, run in the page from its source: a production build serves no source files, and this one keeps
+    // everything in the phone's storage, so there is nothing else for it to share with the page.
+    const built = await Bun.build({ entrypoints: ["src/lib/account/saveProgress.ts"], target: "browser", format: "cjs" });
+    const source = await built.outputs[0]!.text();
+    const due = await page.evaluate(`(() => { const module = { exports: {} }; const exports = module.exports; ${source}
+      return module.exports.noteFinishedGame("room:flow:0", { signedIn: false, from: "room" }); })()`);
+    if (due !== "sheet") throw new Error(`the finished game was not counted (${String(due)})`);
     await page.waitForTimeout(1500);
     check((await page.locator("[data-save-progress]").count()) === 0, "a finished game draws no prompt over the room's screens");
     await page.goto(`${origin}/profile`, { waitUntil: "load" });

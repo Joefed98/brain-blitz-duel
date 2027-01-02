@@ -33,6 +33,7 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   "reactor:Electricity generated": { short: "Electricity" },
   "reactor:Systems maintained": { short: "Systems" },
   "divide:Gold beacons": { short: "Gold" },
+  "divide:Lives left": { short: "Lives" },
   "divide:Clean captures": { short: "Clean" },
   "divide:Deep capture chains": { short: "Deep" },
   "storm:Gold cells": { short: "Gold" },

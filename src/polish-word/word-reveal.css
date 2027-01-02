@@ -17,6 +17,10 @@
   border-radius: 12px;
   background: color-mix(in srgb, var(--jz-bg) 55%, transparent);
 }
+/* A reveal whose board needs the room (Swapword, Forage, Lookout): its rows stand closer, so the board has the stage's full
+   width on a small phone too. */
+[data-word-reveal][data-wr-compact] { --wr-gap: 6px; }
+[data-wr-compact] .wr-num { gap: 0; padding: 4px 4px 3px; }
 .wr-num-value { font: 800 22px/1.1 var(--jz-font); color: var(--jz-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .wr-num-label { font: 600 12px/1.25 var(--jz-font); color: var(--reveal-text-2, var(--jz-text-2)); text-align: center; }
 .wr-num[data-tone="gold"] .wr-num-value { color: var(--jz-gold); }

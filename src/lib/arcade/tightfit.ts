@@ -1,5 +1,5 @@
 /**
- * Tight Fit (Pattern, real time, Dec 2026; `tightFitRev` 1): the deterministic sim.
+ * Tight Fit (Pattern, real time, Dec 2026; `tightFitRev` 1 and 2): the deterministic sim.
  *
  * Walls come down a tunnel, each with a shape cut out of it. The player turns a crystal of joined cubes so that its outline,
  * seen from the front, is exactly the hole: a quarter turn at a time, left, right, up, down, or a spin on the spot. Holding
@@ -12,6 +12,11 @@
  *
  * A turn takes 8 ticks. One more may wait for it; any after that are lost, and a crystal still turning fits no hole. So the turns
  * a run can make are no more than an eye can follow, however fast the thumb.
+ *
+ * Rev 2 (30 Dec 2026) forgives the thumb, never the eye. A wall that reaches a crystal in the middle of a turn, with no other turn
+ * waiting, leans on it for up to TF_GRACE ticks while the turn ends, and only then is it met. And a finger still holding the
+ * charge as a new crystal comes brings its wall on at the plain pace for TF_LOOK ticks, so there is time to see its shape; a
+ * fresh press charges at once, as ever, and so does the second wall of a pair, whose crystal is known.
  *
  * Integers only, 60 ticks a second, no clock, no Math.random. The walls are dealt once on the server from the room seed
  * (`tightfitDeal.ts`) and stored on the round; the sim only reads them.
@@ -27,7 +32,19 @@ import { inputRange, type ArcadeGame, type ArcadeInputEvent, type InputRange } f
 import { stdFinal, stdLine, stdPart, stdSpeedInt, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve } from "./scoreBands";
 
-export const TIGHT_FIT_REV = 1;
+/** The first rounds (27 Dec 2026): what every function here means when it is told no rev. */
+export const TIGHT_FIT_REV_FIRST = 1;
+/** The rounds dealt since 30 Dec 2026: a turn already begun may end, a held charge waits for a new crystal. */
+export const TIGHT_FIT_REV_GRACE = 2;
+/** The one dealt today. */
+export const TIGHT_FIT_REV = TIGHT_FIT_REV_GRACE;
+export type TightFitRev = typeof TIGHT_FIT_REV_FIRST | typeof TIGHT_FIT_REV_GRACE;
+/** A stored round's rev. One nobody dealt is refused, never played as another. */
+export function tightFitRevOf(puzzle: { tightFitRev?: number }): TightFitRev {
+  const rev = puzzle.tightFitRev ?? TIGHT_FIT_REV_FIRST;
+  if (rev !== TIGHT_FIT_REV_FIRST && rev !== TIGHT_FIT_REV_GRACE) throw new Error(`Tight Fit: no tightFitRev ${rev}`);
+  return rev;
+}
 
 export type TightFitLevel = "easy" | "normal" | "hard" | "expert";
 export const TIGHT_FIT_LEVELS: readonly TightFitLevel[] = ["easy", "normal", "hard", "expert"];
@@ -52,6 +69,10 @@ export const TF_PASS_PAUSE = 20;
 export const TF_CRASH_PAUSE = 44;
 /** A turn takes this long (ticks): the crystal fits nothing until it is done, and only one more turn can wait for it. */
 export const TF_TURN_TICKS = 8;
+/** Rev 2: a wall waits up to this long for a turn already begun (ticks): one begun at least two ticks before it arrived is let end. */
+export const TF_GRACE = 6;
+/** Rev 2: a charge held on from the wall before waits this long at a new crystal (ticks). */
+export const TF_LOOK = 30;
 /** A crystal fits in a box this many cubes a side, and every hole in a square of it. */
 export const TF_SIDE = 3;
 
@@ -230,6 +251,8 @@ export interface TightFitDone {
   way: number;
   /** The tick it met the wall. */
   tick: number;
+  /** Rev 2: ticks the wall waited for its last turn to end, taken off the pause after it. Absent: it did not wait. */
+  waited?: number;
 }
 
 export interface TightFitState {
@@ -259,6 +282,11 @@ export interface TightFitState {
   turned: { k: number; from: number; tick: number } | null;
   done: readonly TightFitDone[];
   acted: 0 | 1;
+  rev: TightFitRev;
+  /** Rev 2: ticks the wall has leaned on a crystal still turning (0: it has not reached one). */
+  lean: number;
+  /** Rev 2: ticks before a charge held on from the last wall takes hold. */
+  look: number;
 }
 
 /** How long a wall takes to arrive without charging (ticks). */
@@ -274,9 +302,9 @@ export function tfNeat(walls: readonly TightFitWall[], done: readonly TightFitDo
   return last < done.length && done[first]!.ok && done[last]!.ok && done[last]!.turns <= walls[last]!.par;
 }
 
-export function tightFitInit(level: TightFitLevel, walls: readonly TightFitWall[]): TightFitState {
+export function tightFitInit(level: TightFitLevel, walls: readonly TightFitWall[], rev: TightFitRev = TIGHT_FIT_REV_FIRST): TightFitState {
   const spec = TIGHT_FIT_LEVEL_SPECS[level];
-  return { tick: 0, level, walls, i: 0, z: tfArrive(level, walls[0]) * TF_PACE, way: 0, next: -1, turns: 0, charge: 0, pause: 0, shields: spec.shields, passed: 0, neat: 0, late: 0, turned: null, done: [], acted: 0 };
+  return { tick: 0, level, walls, i: 0, z: tfArrive(level, walls[0]) * TF_PACE, way: 0, next: -1, turns: 0, charge: 0, pause: 0, shields: spec.shields, passed: 0, neat: 0, late: 0, turned: null, done: [], acted: 0, rev, lean: 0, look: 0 };
 }
 
 /** The longest a run can last: every wall unhurried, every shield spent. */
@@ -296,6 +324,7 @@ export function tightFitStep(prev: TightFitState, input: ArcadeInputEvent | null
     s.acted = 1;
     if (input.a === TF_CHARGE) s.charge = 1;
     else if (input.a === TF_EASE) s.charge = 0;
+    if (input.a === TF_CHARGE || input.a === TF_EASE) s.look = 0;
   }
   if (s.pause > 0) {
     // The wall just met is still going by (or lies in pieces). Between a pair's two walls the crystal is the same one, so a turn
@@ -307,8 +336,10 @@ export function tightFitStep(prev: TightFitState, input: ArcadeInputEvent | null
     s.i++;
     if (s.i >= s.walls.length) return s;
     const z = tfArrive(s.level, s.walls[s.i]) * TF_PACE;
-    return held ? { ...s, z } : { ...s, z, way: 0, next: -1, turns: 0, turned: null };
+    return held ? { ...s, z } : { ...s, z, way: 0, next: -1, turns: 0, turned: null, look: s.rev >= TIGHT_FIT_REV_GRACE && s.charge ? TF_LOOK : 0 };
   }
+  // A wall that leans on a crystal lets the turn it caught end, and takes no other.
+  if (s.lean > 0) return tfTurning(s) && s.lean < TF_GRACE ? { ...s, lean: s.lean + 1 } : meet(s);
   if (input && input.a < TF_TURNS && s.next < 0) s.next = input.a;
   if (s.next >= 0 && !tfTurning(s)) {
     s.turned = { k: s.next, from: s.way, tick: s.tick };
@@ -316,15 +347,25 @@ export function tightFitStep(prev: TightFitState, input: ArcadeInputEvent | null
     s.next = -1;
     s.turns++;
   }
-  s.z -= s.charge ? TF_PACE_CHARGE : TF_PACE;
+  s.z -= s.charge && s.look === 0 ? TF_PACE_CHARGE : TF_PACE;
+  if (s.look > 0) s.look--;
   if (s.z > 0) return s;
   s.z = 0;
+  // A flurry has another turn waiting behind this one: it gets no grace.
+  if (s.rev >= TIGHT_FIT_REV_GRACE && s.next < 0 && tfTurning(s) && s.turned!.tick + TF_TURN_TICKS - s.tick <= TF_GRACE) return { ...s, lean: 1 };
+  return meet(s);
+}
+
+/** The crystal and the wall meet, as they stand this tick (`s` is this tick's own state). */
+function meet(s: TightFitState): TightFitState {
   const wall = s.walls[s.i]!;
   const mid = tfTurning(s);
   const ok = !mid && tfOutline(wall.cubes, s.way) === wall.hole;
-  s.pause = ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE;
+  // The wait comes off the pause, so the run is no longer for it.
+  s.pause = (ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE) - s.lean;
   s.next = -1;
-  s.done = [...s.done, { ok, turns: s.turns, mid, way: s.way, tick: s.tick }];
+  s.done = [...s.done, { ok, turns: s.turns, mid, way: s.way, tick: s.tick, ...(s.lean > 0 ? { waited: s.lean } : {}) }];
+  s.lean = 0;
   if (ok) {
     s.passed++;
     if (wall.pair !== 1 && tfNeat(s.walls, s.done, s.i)) s.neat += wall.pair === 2 ? 2 : 1;
@@ -400,11 +441,11 @@ export function tightFitCheckpoint(s: TightFitState): TightFitCheckpoint {
 }
 
 /** The game for a dealt round (draw is the renderer's; the sim and the server replay never draw). */
-export function tightFitGameFor(level: TightFitLevel, walls: readonly TightFitWall[]): ArcadeGame<TightFitState, ArcadeInputEvent | null> {
+export function tightFitGameFor(level: TightFitLevel, walls: readonly TightFitWall[], rev: TightFitRev = TIGHT_FIT_REV_FIRST): ArcadeGame<TightFitState, ArcadeInputEvent | null> {
   return {
     key: "tightfit",
     runTicks: tfRunTicks(level),
-    init: () => tightFitInit(level, walls),
+    init: () => tightFitInit(level, walls, rev),
     step: tightFitStep,
     isOver: tightFitIsOver,
     score: tightFitScore,

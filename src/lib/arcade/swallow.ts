@@ -31,6 +31,16 @@ import { hashInts } from "./cards/cards";
 import { iatan2, icos, isin } from "./trig";
 
 export const SWALLOW_REV = 1;
+/**
+ * Rev 2 (30 Dec 2026, Joe's phone notes: "the black hole sits in the centre and barely moves"): the thumb steers, and the hole
+ * is seen to go where it says. A shorter stick (SWALLOW_STICK2), a quarter more speed, a hole that takes a new heading in about
+ * three ticks instead of seven, and a camera that trails it, so the hole swings out across the screen with the thumb. The clock,
+ * the worlds, the skims and the score are rev 1's; the deal is proved again. Rev 1 rounds play and score as they always did.
+ */
+export const SWALLOW_REV2 = 2;
+export type SwallowRev = 1 | 2;
+/** A stored stamp as a rev this build plays (1 for anything older or absent). */
+export const swallowRevOf = (rev: unknown): SwallowRev => (rev === 2 ? 2 : 1);
 
 /* ================================ World ================================ */
 
@@ -42,6 +52,22 @@ export const SWALLOW_EDGE = 1150;
 export const SWALLOW_RUN_TICKS = 75 * 60;
 /** The stick's full lean (screen px). */
 export const SWALLOW_STICK = 46;
+/** Rev 2's full lean: a short push of the thumb, so it never has to walk off the screen. */
+export const SWALLOW_STICK2 = 34;
+/** What changes with the rev: the stick, the top speed (×1/100), how fast a new heading is taken and how fast it stops (×1/1024 a tick). */
+export interface SwallowFeel {
+  stick: number;
+  speed: number;
+  turn: number;
+  stop: number;
+}
+export const SWALLOW_FEEL: Readonly<Record<SwallowRev, SwallowFeel>> = {
+  1: { stick: SWALLOW_STICK, speed: 100, turn: 143, stop: 143 },
+  2: { stick: SWALLOW_STICK2, speed: 125, turn: 330, stop: 250 },
+};
+/** Rev 2's camera: it closes this much of the way to the hole a tick (×1/1024), and never lets it further from the middle than this (view px). */
+const CAMERA_EASE = 34;
+export const SWALLOW_LEAD = { x: 104, y: 150 } as const;
 export const SWALLOW_START_R = 9;
 /** Smaller than this and the hole is gone (1/256 px: 5.2). */
 const GONE_R = 1331;
@@ -72,7 +98,7 @@ export function swallowZoom(r: number): number {
   return ZOOM[i]! + Math.trunc(((ZOOM[i + 1]! - ZOOM[i]!) * (r - i * 1024)) / 1024);
 }
 /** The hole's top speed at a size (1/256 px a tick). */
-export const swallowSpeed = (r: number): number => Math.trunc(2149580 / swallowZoom(r));
+export const swallowSpeed = (r: number, rev: SwallowRev = 1): number => Math.trunc((Math.trunc(2149580 / swallowZoom(r)) * SWALLOW_FEEL[rev].speed) / 100);
 
 /* ================================ The deal ================================ */
 
@@ -308,16 +334,21 @@ export interface SwallowState {
   cause: number;
   /** The camera's zoom ×4096, easing to the hole's size (the picture only). */
   zoom: number;
+  /** Rev 2: the middle of the picture (1/256 px), trailing the hole (the picture only; not on rev 1, whose hole is always in the middle). */
+  cx?: number;
+  cy?: number;
+  /** Rev 2: the tick a world was last eaten or peeled (the picture's nudge only). */
+  fedAt?: number;
   events: readonly SwallowEvent[];
 }
 
-export function swallowInit(seed: number, level?: Level | null): SwallowState {
+export function swallowInit(seed: number, level?: Level | null, rev: SwallowRev = 1): SwallowState {
   const plan = swallowPlan(seed, level);
   const r = SWALLOW_START_R * FP;
   return {
-    rev: SWALLOW_REV, plan, tick: 0, acted: 0, ax: 0, ay: 0, x: plan.startX, y: plan.startY, vx: 0, vy: 0, mass: r * r, r, inv: 0,
+    rev, plan, tick: 0, acted: 0, ax: 0, ay: 0, x: plan.startX, y: plan.startY, vx: 0, vy: 0, mass: r * r, r, inv: 0,
     size: plan.bodies.map((b) => b.r * b.r), px: plan.bodies.map(() => 0), py: plan.bodies.map(() => 0), mark: plan.bodies.map(() => 0), rim: plan.bodies.map(() => 0), fresh: 0, freshOn: -1,
-    eaten: 0, skims: 0, bumps: 0, skimming: -1, full: 0, ended: 0, cause: 0, zoom: 10650, events: [],
+    eaten: 0, skims: 0, bumps: 0, skimming: -1, full: 0, ended: 0, cause: 0, zoom: 10650, ...(rev >= 2 ? { cx: plan.startX, cy: plan.startY, fedAt: 0 } : {}), events: [],
   };
 }
 
@@ -342,10 +373,10 @@ export function rimUsed(rim: number): number {
 /** How far out a skim still peels (1/256 px from edge to edge). */
 export const swallowBand = (level: Level, r: number): number => div(r * SWALLOW_LEVELS[level].band, 1000) + 3 * FP;
 
-export function swallowClampStick(x: number, y: number): { x: number; y: number } {
+export function swallowClampStick(x: number, y: number, stick: number = SWALLOW_STICK): { x: number; y: number } {
   const d = isqrt(x * x + y * y);
-  if (d <= SWALLOW_STICK) return { x: Math.trunc(x), y: Math.trunc(y) };
-  return { x: div(x * SWALLOW_STICK, d), y: div(y * SWALLOW_STICK, d) };
+  if (d <= stick) return { x: Math.trunc(x), y: Math.trunc(y) };
+  return { x: div(x * stick, d), y: div(y * stick, d) };
 }
 
 /* ================================ Step ================================ */
@@ -354,6 +385,8 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
   if (prev.ended) return prev;
   const s: SwallowState = { ...prev, tick: prev.tick + 1, skimming: -1, full: 0 };
   const { plan } = s;
+  const rev = swallowRevOf(s.rev);
+  const feel = SWALLOW_FEEL[rev];
   const lv = SWALLOW_LEVELS[plan.level];
   const cutoff = s.tick - EVENT_KEEP;
   const events: SwallowEvent[] = prev.events.length && prev.events[0]!.t < cutoff ? prev.events.filter((e) => e.t >= cutoff) : prev.events.slice();
@@ -361,16 +394,19 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
   const say = (k: SwallowEventKind, x: number, y: number, n: number, r: number) => void events.push({ t: s.tick, k, x, y, n, r });
 
   if (input && input.k === ARCADE_INPUT_DRAG) {
-    const st = swallowClampStick(input.a, input.b);
+    const st = swallowClampStick(input.a, input.b, feel.stick);
     s.ax = st.x;
     s.ay = st.y;
     if (st.x || st.y) s.acted = 1;
   }
 
   s.zoom += div((swallowZoom(s.r) - s.zoom) * 31, 1024);
-  const top = swallowSpeed(s.r);
-  s.vx += div((div(s.ax * top, SWALLOW_STICK) - s.vx) * 143, 1024);
-  s.vy += div((div(s.ay * top, SWALLOW_STICK) - s.vy) * 143, 1024);
+  const top = swallowSpeed(s.r, rev);
+  /** Rev 1's speed at this size: what throws and draws things, whatever the thumb can do. */
+  const pace = swallowSpeed(s.r);
+  const bite = s.ax || s.ay ? feel.turn : feel.stop;
+  s.vx += div((div(s.ax * top, feel.stick) - s.vx) * bite, 1024);
+  s.vy += div((div(s.ay * top, feel.stick) - s.vy) * bite, 1024);
   s.x += s.vx;
   s.y += s.vy;
   const out = len(s.x, s.y);
@@ -417,8 +453,8 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
     if (s.tick < FLOOR_TICKS && mass < FLOOR_R * FLOOR_R) mass = FLOOR_R * FLOOR_R;
     say("tear", s.x, s.y, n, r);
     r = isqrt(mass);
-    s.vx = div(div(dx * top, d) * 26, 10);
-    s.vy = div(div(dy * top, d) * 26, 10);
+    s.vx = div(div(dx * pace, d) * 26, 10);
+    s.vy = div(div(dy * pace, d) * 26, 10);
   };
 
   if (r < GONE_R) lose(CAUSE_FADED);
@@ -455,7 +491,7 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
         // Drawn in: the nearer and the smaller, the faster.
         const share = div((wide - Math.max(0, gap)) * 1024, wide + FP);
         const small = 1024 - div(div(br * 1024, r) * 6, 10);
-        const p = Math.min(d, div(div(div(top * 62, 100) * share, 1024) * Math.max(0, small), 1024));
+        const p = Math.min(d, div(div(div(pace * 62, 100) * share, 1024) * Math.max(0, small), 1024));
         write();
         px[i] = px[i]! + div(dx * p, d);
         py[i] = py[i]! + div(dy * p, d);
@@ -499,8 +535,9 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
         s.fresh = 1 + div(div(d * 402, SWALLOW_RIM * 64) * 1024, top * RIM_PACE);
       }
       const full = moving && s.freshOn === i && s.fresh > 0;
-      const most = Math.min(div(m * (sun ? Math.trunc(lv.strip / 3) : lv.strip), 100_000), div(mass * lv.strip * 14, 1_000_000));
-      const q = full ? most : div(most, SWALLOW_HOVER);
+      // A quicker hole is over a fresh part for less time, so it peels as much of it (rev 1: the plain rate).
+      const most0 = Math.min(div(m * (sun ? Math.trunc(lv.strip / 3) : lv.strip), 100_000), div(mass * lv.strip * 14, 1_000_000));
+      const q = full ? div(most0 * feel.speed, 100) : div(most0, SWALLOW_HOVER);
       size[i] = m - q;
       grow(q);
       s.skimming = i;
@@ -536,6 +573,15 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
   s.rim = rim;
   s.mass = mass;
   s.r = r;
+  if (s.cx !== undefined && s.cy !== undefined) {
+    // The camera trails the hole, so a push of the thumb is seen at once; it is never read by a rule.
+    const hold = (v: number, most: number) => Math.max(-most, Math.min(most, v));
+    const lx = div(SWALLOW_LEAD.x * FP * 4096, s.zoom);
+    const ly = div(SWALLOW_LEAD.y * FP * 4096, s.zoom);
+    if (s.skimming >= 0 || s.eaten !== prev.eaten || !s.acted) s.fedAt = s.tick;
+    s.cx = s.x - hold(div((s.x - s.cx) * (1024 - CAMERA_EASE), 1024), lx);
+    s.cy = s.y - hold(div((s.y - s.cy) * (1024 - CAMERA_EASE), 1024), ly);
+  }
   if (!s.ended && s.tick >= SWALLOW_RUN_TICKS) {
     s.ended = 3;
     say("gone", s.x, s.y, -1, r);
@@ -559,8 +605,10 @@ export const SWALLOW_STD_SPEC: StdSpec = {
     { key: "speed", label: "Speed", max: 30, of: 1, item: "finish", how: `full when the sun is eaten in ${SWALLOW_SPEED.fullAt / 60} seconds` },
   ],
 };
+/** Rev 2 scores on the same parts. */
+export const SWALLOW2_STD_SPEC: StdSpec = { ...SWALLOW_STD_SPEC, rev: SWALLOW_REV2 };
 export function swallowStdParts(s: SwallowState): StdPart[] | null {
-  if (!s || s.rev !== SWALLOW_REV) return null;
+  if (!s || (s.rev !== 1 && s.rev !== 2)) return null;
   const won = s.ended === 1;
   return [
     stdPart(SWALLOW_STD_SPEC, "core", stdLine(80, Math.min(s.eaten, SWALLOW_WORLDS), SWALLOW_WORLDS), `${Math.min(s.eaten, SWALLOW_WORLDS)} of ${SWALLOW_WORLDS}`),
@@ -596,14 +644,15 @@ const LEAN = [-SWALLOW_STICK, SWALLOW_STICK] as const;
 export const SWALLOW_INPUT_RANGES = [inputRange(ARCADE_INPUT_DRAG, LEAN, LEAN)] as const;
 export type SwallowGame = ArcadeGame<SwallowState, ArcadeInputEvent | null>;
 
-const games = new Map<Level, SwallowGame>();
-/** Swallow the Sun at a level (Normal when absent): what the phone plays and the server replays. */
-export function swallowGameFor(levelName?: Level | null): SwallowGame {
+const games = new Map<string, SwallowGame>();
+/** Swallow the Sun at a level (Normal when absent) and a stored stamp (rev 1 when absent): what the phone plays and the server replays. */
+export function swallowGameFor(levelName?: Level | null, rev: SwallowRev = 1): SwallowGame {
   const level = swallowLevelOf(levelName);
-  let g = games.get(level);
+  const key = `${level}/${rev}`;
+  let g = games.get(key);
   if (!g) {
-    g = { key: "swallow", runTicks: SWALLOW_RUN_TICKS, init: (seed: number) => swallowInit(seed, level), step: swallowStep, isOver: (s) => s.ended !== 0, score: swallowScore, draw: () => {}, inputRanges: SWALLOW_INPUT_RANGES };
-    games.set(level, g);
+    g = { key: "swallow", runTicks: SWALLOW_RUN_TICKS, init: (seed: number) => swallowInit(seed, level, rev), step: swallowStep, isOver: (s) => s.ended !== 0, score: swallowScore, draw: () => {}, inputRanges: SWALLOW_INPUT_RANGES };
+    games.set(key, g);
   }
   return g;
 }

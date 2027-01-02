@@ -156,3 +156,77 @@
     height: 22px;
   }
 }
+
+/* Under the play (RunScene, 30 Dec 2026) the summary is one slim band: small pieces in a row, no panel, no second row of figures. */
+.run-scene ~ [data-strategy-summary-fold] .srs {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.run-scene ~ [data-strategy-summary-fold] .srs-stack {
+  gap: 6px;
+}
+.run-scene ~ [data-strategy-summary-fold] .srs-grid {
+  display: flex;
+  width: 100%;
+  justify-content: space-around;
+  gap: 2px;
+}
+.run-scene ~ [data-strategy-summary-fold] .srs-cell {
+  min-width: 0;
+  gap: 2px;
+}
+.run-scene ~ [data-strategy-summary-fold] .srs-grid .srs-piece,
+.run-scene ~ [data-strategy-summary-fold] .srs-disc .srs-piece {
+  width: 26px !important;
+  height: 26px !important;
+}
+.run-scene ~ [data-strategy-summary-fold] .srs-grid .srs-caption {
+  font-size: 11px;
+}
+.run-scene ~ [data-strategy-summary-fold] .srs-tick {
+  width: 16px;
+  height: 16px;
+}
+.run-scene ~ [data-strategy-summary-fold] .srs-tick svg {
+  width: 12px;
+  height: 12px;
+}
+/* Gemstone's treasure and total are parts of the breakdown; Coral Pop's reef is on the stage. */
+.run-scene ~ [data-strategy-summary-fold] [data-strategy-summary="matchup"] > .srs-row,
+.run-scene ~ [data-strategy-summary-fold] [data-strategy-summary="matchup"] > .srs-line,
+.run-scene ~ [data-strategy-summary-fold] [data-strategy-summary="bubble"] .srs-meter {
+  display: none;
+}
+.run-scene ~ [data-strategy-summary-fold] [data-strategy-summary="bubble"] {
+  flex-direction: row;
+  justify-content: space-around;
+}
+.run-scene ~ [data-strategy-summary-fold] [data-strategy-summary="bubble"] .srs-line {
+  width: auto;
+}
+.run-scene ~ [data-strategy-summary-fold] [data-strategy-summary="bubble"] .srs-row {
+  flex-wrap: nowrap;
+}
+.run-scene ~ [data-strategy-summary-fold] [data-strategy-summary="bubble"] .srs-cell > .srs-piece {
+  display: none;
+}
+
+/* Grappler under its own play (30 Dec 2026): the course's figures and its map, close and slim; the play says the rest. */
+.run-scene ~ * [data-swing-run-picture], .run-scene ~ [data-swing-run-picture] { gap: 6px; }
+.run-scene ~ * :is([data-swing-course-cleared], [data-swing-legend]), .run-scene ~ [data-swing-run-picture] :is([data-swing-course-cleared], [data-swing-legend]) { display: none; }
+.run-scene ~ * [data-swing-stat], .run-scene ~ [data-swing-run-picture] [data-swing-stat] { padding-block: 2px; }
+
+/* Roofbound under its own play: the minute's strip, then its four figures on one row. The strip's marks read without the key. */
+.run-scene ~ [data-flip-run-picture], .run-scene ~ * [data-flip-run-picture] { gap: 2px !important; }
+.run-scene ~ [data-flip-run-picture] [data-flip-run-key], .run-scene ~ * [data-flip-run-key] { display: none !important; }
+.run-scene ~ [data-flip-run-picture] [data-flip-run-stats], .run-scene ~ * [data-flip-run-stats] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; column-gap: 6px !important; }
+.run-scene ~ [data-flip-run-picture] [data-flip-run-stats] > * > :first-child, .run-scene ~ * [data-flip-run-stats] > * > :first-child { font-size: 20px !important; line-height: 24px !important; }
+.run-scene ~ [data-flip-run-picture] [data-flip-run-stats] > * > :last-child, .run-scene ~ * [data-flip-run-stats] > * > :last-child { font-size: 11px !important; line-height: 14px !important; }
+
+/* Iron Wall under its own play: the three figures on one row; the wall as it stood says the rest (the wave table leaves). */
+.run-scene ~ [data-bastion-run] > .reveal-stats, .run-scene ~ * [data-bastion-run] > .reveal-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.run-scene ~ [data-bastion-run] > .reveal-run-picture, .run-scene ~ * [data-bastion-run] > .reveal-run-picture { display: none; }
+.run-scene ~ [data-bastion-run] .reveal-stat, .run-scene ~ * [data-bastion-run] .reveal-stat { padding: 4px 2px 6px; }
+.run-scene ~ [data-bastion-run] .reveal-stat-value, .run-scene ~ * [data-bastion-run] .reveal-stat-value { font-size: 22px; line-height: 26px; white-space: nowrap; }
+.run-scene ~ [data-bastion-run] .reveal-stat-label, .run-scene ~ * [data-bastion-run] .reveal-stat-label { font-size: 11px; line-height: 14px; }

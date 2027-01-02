@@ -7,7 +7,11 @@ changed: the engine reads finished matches' stored scores.
 
 **The career page and the match report** (what each part reads, and what is not stored): `career.md`.
 
+**The games Ranked deals** (one list, `src/lib/duel/rankedRoster.ts`; what a smaller roster changes; how each game is to be played live later): `roster-jan1.md`.
+
 **Fair play** (the server's deadline, runs in their own time, match time, boards met before; `fairRev`): `fair-play.md`.
+
+**Live games in Ranked** (the rules and why, who gets them, the switch): `live-ranked.md`.
 
 ## Files
 

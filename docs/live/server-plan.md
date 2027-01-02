@@ -906,3 +906,22 @@ Rally, which now uses them too. **A game never draws these itself.**
 
 **To prove its screens:** a page like `scripts/live-rally-harness.tsx` (it gives `liveBenchPage` the two scripted players) and a check that opens it with
 `startBench(entry)` and `openLive(...)` from `scripts/live-rally-bench.ts`. The live server runs in the page.
+
+Every game in `scripts/live-rehearsal.ts` `TWO_SEAT` plays a whole room of two in `live-games-room-check`, and a real-time match on the Worker in
+`live-rehearse-check`. A new game is a line there.
+
+## 23. The attack: what good play sends
+
+2 January 2027, Joe's choice: Trade (`attack/README.md`). `src/lib/live/games/kit/attack.ts` holds the rules, whole numbers and no clock, for any game:
+
+- Good play sends at once. The next good play without a break in between sends one more.
+- What is sent is warned for three seconds on the other player's own walls.
+- The same good play takes off what is coming, oldest first. What is left over goes back.
+- At most four land at once, then two seconds' rest. At most eight wait.
+- Nothing sent ends a run by itself.
+
+**A game supplies three things:** what good play is, what is sent, and how it is drawn arriving. `games/blockzone/trade.ts` (rows) and `games/storm/game.ts`
+(lightning) are the two. The look they share is `kit/attackLook.renderer.ts`, `attackWords.ts`, `attackWatch.ts`, `AttackWord.tsx` and `attackSounds`.
+
+**To hold a game to the rules,** add it to `ATTACK_USERS` (`scripts/live-attack-users.ts`): `live-attack-kit-check` plays whole matches of it, and fails for a game that uses
+the kit and isn't there. `attackTarget` already picks who is hit in a room of 3 to 16. Both games are for two today; bigger rooms play the ordinary round.

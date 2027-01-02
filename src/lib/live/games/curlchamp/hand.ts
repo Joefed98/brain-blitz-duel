@@ -24,6 +24,8 @@ export class CurlHand {
   readonly hold: CurlHold = { ghost: { x: 0, y: 0 }, startX: 0, turn: 0, pushPx: null, nudge: 0 };
   private at: { mode: "aim" | "stone" | "push" | "slide" | "sweep"; x: number; y: number; from: { sx: number; sy: number }; start: number; pts: { px: number; t: number }[] } | null = null;
   private stone = "";
+  /** A finger held on the ice before the stone got there has begun to sweep it. */
+  private swept = false;
 
   /** `maker`: the guide for this stone, which knows the weight the aim asks for. `notch`: the push has come onto its mark. */
   constructor(private readonly maker: () => CurlGuideMaker, private readonly notch: () => void) {}
@@ -56,6 +58,13 @@ export class CurlHand {
     return this.pushing ? this.letGo() : null;
   }
 
+  /** A finger already down as the stone is let go sweeps from there, however still it is held. Call it on every frame. */
+  holding(may: CurlMay, s: Seen | null): CurlPress | null {
+    if (this.swept || this.at?.mode !== "sweep" || may !== "sweep" || s?.phase !== CURL_TRAVEL) return null;
+    this.swept = true;
+    return TAP(1);
+  }
+
   pointer(kind: "down" | "move" | "up", x: number, y: number, at: number, may: CurlMay, s: Seen | null): CurlPress | null {
     const h = this.hold;
     if (kind === "down") {
@@ -63,16 +72,15 @@ export class CurlHand {
       const from = curlProject(h.ghost.x, h.ghost.y, CURL_VIEW_AIM);
       const mode = may === "sweep" ? "sweep" : y < CURL7_STONE_ROW ? "aim" : "stone";
       this.at = { mode, x, y, from, start: h.startX, pts: [] };
-      return mode === "sweep" && s?.phase === CURL_TRAVEL ? TAP(1) : null;
+      this.swept = mode === "sweep" && s?.phase === CURL_TRAVEL;
+      return this.swept ? TAP(1) : null;
     }
     const g = this.at;
     if (!g) return null;
     if (kind === "up") this.at = null;
     if (g.mode === "sweep") {
       if (may !== "sweep" || s?.phase !== CURL_TRAVEL) return null;
-      if (kind === "up") return TAP(0);
-      // A finger already down as the stone is let go sweeps from there.
-      return s.sweep === 0 && s.travelTicks < 20 ? TAP(1) : null;
+      return kind === "up" ? TAP(0) : this.holding(may, s);
     }
     if (may !== "throw" || s?.phase !== CURL_AIM) {
       h.pushPx = null;

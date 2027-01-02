@@ -20,7 +20,7 @@ import { clampInt, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent } fr
 import { bandStep } from "./scoreBands";
 import { stdPart, stdRoundOnce, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
 import { INK_ANCHOR_COURSES } from "./inkAnchorCourses.data";
-import { decodeInkFlexSpec, inkFlexBuild, inkFlexInit, inkFlexName, inkFlexStep, mirrorInkFlexSpec, type InkFlexLevel, type InkFlexRules, type InkFlexSpec } from "./inkFlex";
+import { moveFlexCoin, type InkFlexCoin, decodeInkFlexSpec, inkFlexBuild, inkFlexInit, inkFlexName, inkFlexStep, mirrorInkFlexSpec, type InkFlexLevel, type InkFlexRules, type InkFlexSpec } from "./inkFlex";
 import * as ink from "./inkBridge";
 import type { InkLevel, InkState } from "./inkBridge";
 
@@ -40,6 +40,47 @@ export const INK_ANCHOR_LEVELS: Readonly<Record<InkFlexLevel, InkAnchorRules>> =
   hard: { potW: 58, inkPct: 160, parPct: 118, speedFullLeftS: 25, liveFrom: 5 },
   expert: { potW: 58, inkPct: 135, parPct: 112, speedFullLeftS: 22, liveFrom: 5 },
 };
+
+/**
+ * inkRev 21 (30 Dec 2026; docs/arcade-standard/inkbridge.md "inkRev 21"): the same six levels, ink, coin and pots; a coin
+ * that comes down on the pot's rim tips in, and what the ink will do is shown before the drop: the coin's way follows the line as it is drawn, for this
+ * many ticks after it first lands (`aim`), and all of the way once the level has been missed twice. Pots and birds that
+ * move are drawn where they are, not where they will be.
+ */
+export const INK_AIM: Readonly<Record<InkFlexLevel, number>> = { easy: 600, normal: 75, hard: 45, expert: 28 };
+/** Misses on a level before the whole way is shown. */
+export const INK_AIM_NUDGE = 2;
+/** The coin's way: a point a tick. */
+export interface InkAim {
+  path: { x: number; y: number }[];
+  /** Where it first meets the ink, and what the way shown comes to. */
+  touch: { x: number; y: number } | null;
+  end: "pot" | "bird" | "lost" | "on";
+}
+/** Where a coin dropped this tick would go on the ink as it stands: the sim's own coin on a copy. Reads the state, changes nothing. */
+export function inkAimOf(state: InkState): InkAim | null {
+  const lvl = state.list[state.level];
+  if (!lvl || state.rev !== ink.INK_REV_AIM || state.dropping || state.ended || !state.segs.length || !state.holds) return null;
+  const show = (state.tries ?? 0) >= INK_AIM_NUDGE ? 600 : INK_AIM[inkFlexName(state.flex)];
+  const out: InkAim = { path: [], touch: null, end: "on" };
+  const coin: InkFlexCoin = { ball: { ...state.ball }, bend: null };
+  ink.inkSized(lvl, () => {
+    let after = 0;
+    for (let n = 1; n <= 600; n++) {
+      const hit = moveFlexCoin(coin, state.segs, state.holds!, lvl, state.tick + n);
+      const at = { x: coin.ball.x / 256, y: coin.ball.y / 256 };
+      out.path.push(at);
+      if (coin.ball.on >= 0 && !out.touch) out.touch = at;
+      if (hit) {
+        out.end = hit === 1 ? "pot" : ink.inkHitsBird(coin.ball, lvl, state.tick + n) ? "bird" : "lost";
+        return;
+      }
+      if (out.touch && ++after >= show) return;
+    }
+  });
+  // A line the coin misses says so: it falls straight past.
+  return out;
+}
 
 /** The first live level (0-based) of a difficulty. */
 export function inkAnchorLiveFrom(name: InkFlexLevel): number {
@@ -61,15 +102,15 @@ export function inkAnchorSeed(random: number): number {
 }
 
 /** A level as the sim plays it. `index` is 0-based. */
-export function inkAnchorLevel(l: InkFlexSpec, name: InkFlexLevel, index: number): InkLevel {
-  return inkFlexBuild(l, INK_ANCHOR_LEVELS[name], index >= inkAnchorLiveFrom(name), name === "easy" && index === 0);
+export function inkAnchorLevel(l: InkFlexSpec, name: InkFlexLevel, index: number, rev: number = ink.INK_REV_ANCHORS): InkLevel {
+  return inkFlexBuild(l, INK_ANCHOR_LEVELS[name], index >= inkAnchorLiveFrom(name), name === "easy" && index === 0, rev === ink.INK_REV_AIM);
 }
 
 /** The six levels of a deal. */
-export function inkAnchorCourse(name: InkFlexLevel, deal: number): InkLevel[] {
+export function inkAnchorCourse(name: InkFlexLevel, deal: number, rev: number = ink.INK_REV_ANCHORS): InkLevel[] {
   const rows = INK_ANCHOR_COURSES[name];
   const specs = rows[(deal >> 1) % rows.length]!.split(" ").map(decodeInkFlexSpec);
-  return specs.map((l, i) => inkAnchorLevel(deal & 1 ? mirrorInkFlexSpec(l) : l, name, i));
+  return specs.map((l, i) => inkAnchorLevel(deal & 1 ? mirrorInkFlexSpec(l) : l, name, i, rev));
 }
 
 /* ============================== Scoring ============================== */
@@ -89,6 +130,9 @@ export const INK_V20_STD: StdSpec = {
   ],
 };
 
+/** inkRev 21: the same parts under its own stamp. */
+export const INK_V21_STD: StdSpec = { ...INK_V20_STD, rev: 21 };
+
 export function inkAnchorParts(state: InkState): StdPart[] {
   const levels = clampInt(state.levels, 0, N);
   const full = INK_ANCHOR_LEVELS[inkFlexName(state.flex)].speedFullLeftS * TICKS_PER_SECOND;
@@ -106,22 +150,22 @@ export function inkAnchorParts(state: InkState): StdPart[] {
   ];
 }
 
-const games = new Map<InkFlexLevel, ArcadeGame<InkState, ArcadeInputEvent | null>>();
-/** inkRev 20 at a level (anything else is Normal). */
-export function inkAnchorGame(level?: unknown): ArcadeGame<InkState, ArcadeInputEvent | null> {
+const games = new Map<string, ArcadeGame<InkState, ArcadeInputEvent | null>>();
+/** inkRev 20, or 21, at a level (anything else is Normal). */
+export function inkAnchorGame(level?: unknown, rev: number = ink.INK_REV_ANCHORS): ArcadeGame<InkState, ArcadeInputEvent | null> {
   const name = inkFlexName(level);
-  let game = games.get(name);
+  let game = games.get(`${rev}:${name}`);
   if (!game) {
     const runTicks = INK_ANCHOR_RUN_S * TICKS_PER_SECOND;
     game = {
       ...ink.inkBridgeGame,
       runTicks,
-      init: (seed) => inkFlexInit(seed, name, ink.INK_REV_ANCHORS, inkAnchorCourse(name, inkAnchorDeal(seed))),
+      init: (seed) => inkFlexInit(seed, name, rev, inkAnchorCourse(name, inkAnchorDeal(seed), rev)),
       step: bandStep((s: InkState, e: ArcadeInputEvent | null) => inkFlexStep(s, e, runTicks, inkAnchorLiveFrom(name))),
       score: (state) => stdScore(inkAnchorParts(state), Boolean(state.acted)),
       inputRanges: ink.INK_FLEX_INPUT_RANGES,
     };
-    games.set(name, game);
+    games.set(`${rev}:${name}`, game);
   }
   return game;
 }

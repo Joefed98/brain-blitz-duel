@@ -14,7 +14,7 @@
  * fill, motion) are the DOM card's alone.
  */
 import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
-import { badgeRender, cardPinTint, compactEmblemUrl } from "@/design/art/rewardArt";
+import { badgeRender, cardPinTint, tierArtUrl } from "@/design/art/rewardArt";
 
 import { avatarMarkup, DEFAULT_AVATAR } from "../avatars";
 import { CARD_ARTS, FRAMES, NAME_COLOURS } from "../liveArt";
@@ -627,7 +627,6 @@ async function paintImage(ctx: CanvasRenderingContext2D, src: string | null | un
   return true;
 }
 
-const emblemSrc = (tier: string) => (compactEmblemUrl(tier));
 const pinSrc = (slug: string) => badgeRender(slug) ?? `/art/badges/${slug}.svg`;
 
 /** Lays out in DOM px at `ref`, drawn scaled by k into `card`. */
@@ -790,7 +789,7 @@ async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card
     const top = 338 * u;
     if (player.rank) {
       const em: PaintBox = { x, y: top + (rowH - emH) / 2, w: emW, h: emH };
-      await paintImage(ctx, emblemSrc(player.rank.tier), em);
+      await paintImage(ctx, tierArtUrl(player.rank.tier, em.w * k), em);
       out.emblem = toCanvas(card, k, em);
       x += emW + 10 * u;
     }
@@ -1070,7 +1069,7 @@ async function paintMini(ctx: CanvasRenderingContext2D, player: CardPlayer, card
     let sy = row.y + (row.h - side.h) / 2;
     if (side.emblem && player.rank) {
       const em: PaintBox = { x: sx + (side.w - 36 * u) / 2, y: sy, w: 36 * u, h: 44 * u };
-      await paintImage(ctx, emblemSrc(player.rank.tier), em);
+      await paintImage(ctx, tierArtUrl(player.rank.tier, em.w * k), em);
       out.emblem = toCanvas(card, k, em);
       sy += 44 * u + 4 * u;
     }

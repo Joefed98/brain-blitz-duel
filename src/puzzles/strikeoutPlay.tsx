@@ -14,7 +14,7 @@ import { effectCue, wordFx } from "@/components/puzzles/wordFx";
 import { PlayActions, WordButton } from "@/components/frame/Placement";
 import { WordScene } from "@/components/puzzles/wordScene/WordScene";
 import { useSceneEnd } from "@/components/puzzles/wordScene/sceneEnd";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import type { SoView } from "@/lib/duel/strikeout";
 import type { StrikeoutPuzzleData } from "@/lib/duel/types";
 import { decodeStrikes, encodeStrikes, isVowel, letterKnown, shareRows, STRIKEOUT_PLAY_SHARES, strikeRules, strikeToken, type StrikeAction } from "@/lib/duel/wordPlay/strikeout";
@@ -35,8 +35,8 @@ export function StrikeoutPlayStage({ data, locked, onSubmit, onDraftAnswer, chec
   const [solving, setSolving] = useStageState<boolean>(key, "so10Solving", () => false);
   const [typed, setTyped] = useStageState<string>(key, "so10Typed", () => "");
   /** Sharing: picking the consonant (""), or the one picked and not confirmed yet. */
-  const [sharing, setSharing] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [sharing, setSharing] = useShownState<string | null>(stateKey, "sharing", null);
+  const [note, setNote] = useShownState<string | null>(stateKey, "note", null);
   const [accepted, setAccepted] = useState<AcceptedWordMoment | null>(null);
   const submitted = useRef(false);
   const root = useRef<HTMLDivElement | null>(null);

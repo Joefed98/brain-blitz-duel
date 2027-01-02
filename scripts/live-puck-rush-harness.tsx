@@ -4,7 +4,7 @@ import { prAt, prCamera, PR_STICK_AHEAD } from "../src/lib/arcade/puckrushView";
 import { PUCK_RUSH_LIVE_INPUT, puckRushLiveGame } from "../src/lib/live/games/puckrush/game";
 import { PuckRushLiveCamera } from "../src/lib/live/games/puckrush/view";
 import { liveBenchPage, type LiveScene } from "./live-bench-page";
-import { Hand } from "./live-puck-rush-hand";
+import { Hand, nextScorer } from "./live-puck-rush-hand";
 
 export interface PuckRushScene extends LiveScene {
   /** Who scores each goal; after the last, nobody touches the puck. */
@@ -23,7 +23,7 @@ await liveBenchPage<Parameters<typeof puckRushLiveGame.step>[0], PuckRushScene>(
       const node = document.querySelector<HTMLCanvasElement>("[data-puck-live] canvas.puzzle-board");
       const box = node?.getBoundingClientRect();
       if (!v || !node || !box) return;
-      const winner = bench.scene.wins[bench.points[0] + bench.points[1]];
+      const winner = nextScorer(bench.scene.wins, (who) => bench.points[who === "me" ? 0 : 1]);
       const { x, y } = hand.move(v, winner ? winner === "me" : null, dt);
       const p = prAt(prCamera(box.width, box.height, "stick"), x, y - PR_STICK_AHEAD);
       const at = { bubbles: true, clientX: box.left + p.x, clientY: box.top + p.y, pointerId: 1, pointerType: "touch" };
@@ -39,7 +39,7 @@ await liveBenchPage<Parameters<typeof puckRushLiveGame.step>[0], PuckRushScene>(
     return (now, dt) => {
       const v = eyes.view(now);
       if (!v) return;
-      const winner = bench.scene.wins[bench.points[0] + bench.points[1]];
+      const winner = nextScorer(bench.scene.wins, (who) => bench.points[who === "me" ? 0 : 1]);
       const { x, y } = hand.move(v, winner ? winner === "them" : null, dt);
       phone.input(PUCK_RUSH_LIVE_INPUT, [Math.round(x * PR_U), Math.round(y * PR_U), 1], now);
     };

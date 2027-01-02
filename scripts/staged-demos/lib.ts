@@ -135,7 +135,17 @@ const PAGE_SIDE = `(async ({ engine }) => {
   };
   if (engine) setInterval(simNow, 50);
   sd.now = () => (engine ? simNow() : (sd.clock ?? performance.now()));
+  // A game held with both thumbs (Driver.thumbs): each side's own list, whichever the browser calls the first finger.
+  sd.second = null;
+  const notes = (kind, e) => {
+    if (!sd.on || !e.isTrusted) return;
+    const r = region.getBoundingClientRect();
+    const f = (v) => Math.round(v * 100000) / 100000;
+    const x = f((e.clientX - r.left) / r.width);
+    (x > 0.5 ? sd.second : sd.touches).push([kind, Math.max(0, Math.round((sd.now() - sd.zero) * 10) / 10), x, f((e.clientY - r.top) / r.height)]);
+  };
   const note = (kind) => (e) => {
+    if (sd.second) return void (kind !== 1 && notes(kind, e));
     if (!e.isTrusted || !e.isPrimary) return;
     const r = region.getBoundingClientRect();
     const f = (v) => Math.round(v * 100000) / 100000;
@@ -442,6 +452,21 @@ export class Driver {
   async release(): Promise<void> {
     await this.touch("touchEnd", null);
   }
+  /** Both thumbs of a game held with two (Hover): which are down now, left and right, each at its own place. */
+  async thumbs(left: Pt | null, right: Pt | null): Promise<void> {
+    const at = (p: Pt, i: number) => ({ x: p[0], y: p[1], radiusX: 6, radiusY: 6, force: 1, id: i + 1 });
+    const now = [left, right];
+    const send = (type: "touchStart" | "touchEnd", touchPoints: ReturnType<typeof at>[]) => this.cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    for (const [i, was] of this.two.entries()) if (was && !now[i]) await send("touchEnd", [at(was, i)]);
+    if (now.some((p, i) => p && !this.two[i])) await send("touchStart", now.flatMap((p, i) => (p ? [at(p, i)] : [])));
+    this.two = [left, right];
+    this.busy();
+  }
+  private two: [Pt | null, Pt | null] = [null, null];
+  /** From here on both thumbs' touches are kept, each in its own list. */
+  async bothThumbs(): Promise<void> {
+    await this.page.evaluate(() => void ((window as Loose).__sd.second = []));
+  }
 
   /** A tap: down, `hold` ms, up, then `after` ms before the next thing. */
   async tap(target: Target, opts: { hold?: number; after?: number; fx?: number; fy?: number } = {}): Promise<void> {
@@ -528,9 +553,16 @@ export class Driver {
     const touch = (kind: 0 | 1, [x, y]: Pt) => [kind, 0, Math.round(((x - r0!.x) / r0!.w) * 1e5) / 1e5, Math.round(((y - r0!.y) / r0!.h) * 1e5) / 1e5];
     const landed = opts.landed && !on ? opts.landed : null;
     const held = r0 ? (landed ? [touch(0, landed), touch(1, this.finger!)] : [touch(on ? 1 : 0, this.finger!)]) : [];
-    const start = await this.page.evaluate(async ({ engine, held }) => {
+    const start = await this.page.evaluate(async ({ engine, held, two }) => {
       const sd = (window as Loose).__sd;
       sd.touches = held;
+      if (sd.second) {
+        // A thumb already down shows from the clip's first frame.
+        const r = sd.region.getBoundingClientRect();
+        const down = (p: Pt | null) => (p ? [[0, 0, Math.round(((p[0] - r.left) / r.width) * 1e5) / 1e5, Math.round(((p[1] - r.top) / r.height) * 1e5) / 1e5]] : []);
+        sd.touches = down(two[0]);
+        sd.second = down(two[1]);
+      }
       const p = sd.props();
       let state: string | undefined;
       if (!engine) {
@@ -541,7 +573,7 @@ export class Driver {
       sd.zero = sd.now();
       sd.on = true;
       return { pre, zero: sd.zero as number, tick: engine ? (sd.state().tick as number) : 0, at: engine ? 0 : Date.now() - (p?.phaseStartedAt ?? Date.now()), state };
-    }, { engine: this.engine, held });
+    }, { engine: this.engine, held, two: this.two });
     if (on) this.clips[this.clips.length - 1]!.ms += Math.round(start.zero - this.lastEnd);
     this.clipZero = start.zero;
     if (!this.clips.length) {
@@ -559,10 +591,11 @@ export class Driver {
       const sd = (window as Loose).__sd;
       sd.on = false;
       const now = sd.now();
-      return { now, ms: now - sd.zero, touches: sd.touches as StagedTouch[] };
+      return { now, ms: now - sd.zero, touches: sd.touches as StagedTouch[], second: sd.second as StagedTouch[] | null };
     });
     await this.noteCrop();
     const clip: StagedClip = { caption, ms: Math.round(end.ms), touches: end.touches };
+    if (end.second?.length) clip.second = end.second;
     if (this.lights.length) clip.lights = this.lights;
     this.inClip = false;
     this.idle = true;

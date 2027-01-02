@@ -18,7 +18,7 @@ function comesTo(s: CueBallLiveState, seat: number, p: readonly number[]): numbe
   return now.play.turn === seat && now.play.table.hand === 0 ? down(now) - down(s) : -1;
 }
 
-/** A shot that pots, and still pots a hair to either side; the one it was given when there is none to be found in `ms`. */
+/** A shot that pots, and still pots a hair to either side and a little softer; the one it was given when there is none to be found in `ms`. */
 export function pottingShot(s: CueBallLiveState, seat: number, or: Press, ms = 700): Press {
   const end = performance.now() + ms;
   const t = s.play.table;
@@ -28,12 +28,12 @@ export function pottingShot(s: CueBallLiveState, seat: number, or: Press, ms = 7
   for (const way of candidates(mine, 80, cueBallBlackOpen(t, seat) ? up : 0, POOL_REV)) {
     for (const k of [0.8, 1.1, 0.6]) {
       if (performance.now() > end) return best ?? or;
-      const at = (off: number) => shotFor(way.angle + off, Math.max(40, Math.min(1000, Math.round(powerFor(way.cueDist, way.objDist, way.cut) * k))), NO_SPIN, POOL_REV);
+      const at = (off: number, less = 0) => shotFor(way.angle + off, Math.max(40, Math.min(1000, Math.round(powerFor(way.cueDist, way.objDist, way.cut) * k) - less)), NO_SPIN, POOL_REV);
       const shot = at(0);
       const p = [shot.a, shot.b, shot.c, shot.d];
       if (comesTo(s, seat, p) <= 0) continue;
       best ??= { k: POOL_INPUT_SHOT, p };
-      if ([-0.0015, 0.0015].every((off) => { const x = at(off); return comesTo(s, seat, [x.a, x.b, x.c, x.d]) > 0; })) return { k: POOL_INPUT_SHOT, p };
+      if (([[-0.0015, 3], [0.0015, 3], [0, 7]] as const).every(([off, less]) => { const x = at(off, less); return comesTo(s, seat, [x.a, x.b, x.c, x.d]) > 0; })) return { k: POOL_INPUT_SHOT, p };
     }
   }
   return best ?? or;

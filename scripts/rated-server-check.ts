@@ -57,6 +57,21 @@ async function section(name: string, body: () => Promise<void>): Promise<void> {
   }
 }
 
+/**
+ * A room's deal of roster games alone (rankedRoster.ts, 1 Jan 2027): a recorded opponent is a room's first three Ranked games, and a
+ * room that deals too few has none to offer. Only these deals: the other games are off the dealt shelf while `deal` runs.
+ */
+async function dealtFromRoster<T>(deal: () => Promise<T>): Promise<T> {
+  const { PRACTICE_ONLY_TYPES, PUZZLE_TYPES, isDealt, isRanked } = await import("../src/lib/duel/catalogue");
+  const others = PUZZLE_TYPES.filter((t) => isDealt(t) && !isRanked(t));
+  others.forEach((t) => PRACTICE_ONLY_TYPES.add(t));
+  try {
+    return await deal();
+  } finally {
+    others.forEach((t) => PRACTICE_ONLY_TYPES.delete(t));
+  }
+}
+
 const quietLog = console.log;
 console.log = (...args: unknown[]) => {
   const line = args.map(String).join(" ");
@@ -426,7 +441,9 @@ async function runAll(db: LocalDb): Promise<void> {
     const practice = await import("../src/lib/duel/practice.functions");
     const { dealRoomRounds } = await import("../src/lib/duel/roomDeal");
     const { matchSettings } = await import("../src/lib/rated/matchmaking");
-    const types = dealRoomRounds(matchSettings("bo3", "puzzles"), { seed: 4242 }).types;
+    // A seed whose games take an empty answer: one with a run to replay (Minefield, One Match) stores it as no run at all.
+    const { puzzleInfo } = await import("../src/lib/duel/catalogue");
+    const types = [4242, 4243, 4244, 4245, 4246, 4247, 4248, 4249].map((seed) => dealRoomRounds(matchSettings("bo3", "puzzles"), { seed }).types).find((t) => !t.some((g) => puzzleInfo(g).arcadeRun))!;
     for (const type of types) {
       const dealt = await call(practice.practiceGenerateFn, { type }, userToken(PRA));
       await call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 1_000 }, userToken(PRA));
@@ -457,7 +474,7 @@ async function runAll(db: LocalDb): Promise<void> {
     const made = await call(duel.createRoomFn, { displayName: "Dee" }, userToken(DEE));
     await call(duel.joinRoomFn, { roomCode: made.roomCode, displayName: "Eve" }, userToken(EVE));
     q(`UPDATE public.duels SET selected_categories = '["word","number","speed","attention","pattern","logic","rounds:6"]'::jsonb WHERE id = '${made.roomId}'`);
-    const started = await call(duel.startRoomFn, { roomId: made.roomId }, userToken(DEE));
+    const started = await dealtFromRoster(() => call(duel.startRoomFn, { roomId: made.roomId }, userToken(DEE)));
     check(started.ok === true, "an ordinary puzzles room starts");
     q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, score, ms_remaining, is_correct, answer)
        SELECT '${made.roomId}', s, r, 100 + r, 1500, true, 'x' FROM generate_series(1, 2) s, generate_series(1, 6) r`);
@@ -1027,7 +1044,7 @@ async function runAll(db: LocalDb): Promise<void> {
       const made = await call(duel.createRoomFn, { displayName: "Host" }, userToken(host));
       await call(duel.joinRoomFn, { roomCode: made.roomCode, displayName: "Guest" }, userToken(guest));
       await call(duel.setRoomSettingsFn, { roomId: made.roomId, picks: ["retro"], rounds: 3 }, userToken(host));
-      const started = await call(duel.startRoomFn, { roomId: made.roomId }, userToken(host));
+      const started = await dealtFromRoster(() => call(duel.startRoomFn, { roomId: made.roomId }, userToken(host)));
       q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, score, ms_remaining, is_correct, answer)
          SELECT '${made.roomId}', s, r, 100 + r, 1500, true, 'x' FROM generate_series(1, 2) s, generate_series(1, 3) r`);
       q(`UPDATE public.duels SET status = 'finished', phase = 'finished', current_round = round_count, phase_started_at = now() WHERE id = '${made.roomId}'`);
@@ -1100,7 +1117,7 @@ async function runAll(db: LocalDb): Promise<void> {
     const again = await call(duel.rematchFn, { roomId: rp.roomId }, userToken(PA1));
     await call(duel.joinRoomFn, { roomCode: rp.roomCode, displayName: "Late" }, userToken(PA3));
     await call(duel.setRoomSettingsFn, { roomId: rp.roomId, picks: ["retro"], rounds: 3 }, userToken(PA1));
-    const second = await call(duel.startRoomFn, { roomId: rp.roomId }, userToken(PA1));
+    const second = await dealtFromRoster(() => call(duel.startRoomFn, { roomId: rp.roomId }, userToken(PA1)));
     q(`INSERT INTO public.round_results (duel_id, player_slot, round_number, score, ms_remaining, is_correct, answer)
        SELECT '${rp.roomId}', p.player_slot, r, 100 + r, 1500, true, 'x' FROM public.duel_players p, generate_series(1, 3) r WHERE p.duel_id = '${rp.roomId}'`);
     q(`UPDATE public.duels SET status = 'finished', phase = 'finished', current_round = round_count, phase_started_at = now() WHERE id = '${rp.roomId}'`);

@@ -112,7 +112,7 @@ window.WebSocket = new Proxy(window.WebSocket, { construct: (T, [url]: [string])
 /* The two players. */
 const players = ([0, 1] as const).map((seat) => {
   const phone = new FieldPhone(blockzoneTradeGame);
-  return { seat, phone, thumb: new BotThumb(scene.seed * 7 + seat, seat ? BOT_STEADY : BOT_SHARP), tick: 0, out: false };
+  return { seat, phone, thumb: new BotThumb(scene.seed * 7 + seat, scene.fills || !seat ? BOT_SHARP : BOT_STEADY), tick: 0, out: false };
 });
 async function join(p: (typeof players)[number]): Promise<void> {
   down.set(p.seat, (body) => {
@@ -177,7 +177,7 @@ function Page() {
         const scores = host.done!.result ? liveScores(blockzoneTradeGame, host.done!.result) : [0, 0];
         const table = [1, 2].map((slot) => ({ slot, name: scene.view.players[slot - 1]!.name, total: totals(slot) + scores[slot - 1]!, position: 1 })).sort((a, b) => b.total - a.total).map((s, i) => ({ ...s, position: i + 1 }));
         setView({ ...scene.view, phase: "result", phaseStartedAtMs: now(), previousStandings: scene.view.standings, standings: table, standingsThrough: scene.view.round, roundScores: table.map((s) => ({ slot: s.slot, name: s.name, score: scores[s.slot - 1]!, place: s.position, shared: false })) });
-      }, 1_200);
+      }, 4_000);
     }, 50);
     return () => clearInterval(t);
   }, []);

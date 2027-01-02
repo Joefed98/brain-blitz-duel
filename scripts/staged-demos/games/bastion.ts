@@ -75,48 +75,70 @@ async function swipe(d: Driver, x: number, y: number): Promise<void> {
 }
 
 export default (async (d) => {
+  const now = () => d.state<ValleyState>();
+  const tank = async (i: number) => (await now()).tanks.find((t) => t.i === i);
+  const check = async (what: string, ok: (s: ValleyState) => boolean) => {
+    const s = await now();
+    d.log(what, `tick ${s.tick} shells ${s.mag} base ${s.health} tanks ${s.tanks.map((t) => `${t.i}:${t.hp}${t.tracks ? "" : "t"}${t.gun ? "" : "g"}`).join(" ")}`);
+    if (!ok(s)) throw new Error(`off the plan: ${what}`);
+  };
+  /** A shell at a tank's part, sent about as soon as it can be. */
+  const quick = async (i: number, part: Part) => shoot(d, i, part, (await d.tick()) + 28);
+
+  // A scout goes in one, wherever it is hit.
   await till(d, 306);
   await d.clip("Drag to aim, lift to fire", async () => {
-    await d.step(20);
-    await shoot(d, 0, "hull", 432, [-66, 80]);
-    await d.wait(1500);
+    await d.step(16);
+    await shoot(d, 1, "hull", 424, [66, 80]);
+    await till(d, 486);
   });
-  // Unseen: the way is cleared for the column on the bridge road.
-  await till(d, 560);
-  for (const i of [2, 2, 2, 1]) await shoot(d, i, "hull", (await d.tick()) + 26);
-  await fast(d, [195, 560]);
-  await d.skipTo(loaded, 140);
-  await till(d, 776);
-  await shoot(d, 5, "hull", 803);
-  await till(d, 834);
-  await swipe(d, 195, 480);
-  await fast(d, [195, 560]);
-  await d.skipTo(loaded, 140);
-  await till(d, 948);
+  await check("the scout is gone", (s) => !s.tanks.some((t) => t.i === 1));
   await d.clip("Tracks: stop a tank", async () => {
-    await d.step(8);
-    await shoot(d, 3, "tracks", 1010, [80, 70]);
-    await till(d, 1102);
+    await shoot(d, 0, "tracks", 548, [80, 70]);
+    await till(d, 624);
   });
-  await d.clip("Turret: silence its gun", async () => {
-    await d.step(8);
-    await shoot(d, 3, "turret", 1158, [70, 60]);
-    await till(d, 1284);
+  await check("its tracks are cut", (s) => s.tanks.some((t) => t.i === 0 && t.tracks === 0));
+  await d.clip("Broken parts glow: double damage", async () => {
+    await d.step(10);
+    while ((await tank(0)) && (await d.tick()) < 760) {
+      await shoot(d, 0, "tracks", (await d.tick()) + 42, [60, 60]);
+      await d.step(34);
+    }
+    await d.step(44);
   });
-  await d.clip("Hull: destroy it", async () => {
-    let t = 1284;
-    for (const by of [36, 36, 36]) await shoot(d, 3, "hull", (t += by), [50, 50]);
-    await till(d, t + 58);
+  await check("and it is destroyed", (s) => !s.tanks.some((t) => t.i === 0) && s.health > 80);
+  // Unseen: the scouts, and the gun filled again.
+  const clear = async (until: (s: ValleyState) => boolean) => {
+    for (let k = 0; k < 40; k++) {
+      const s = await now();
+      if (until(s)) return;
+      const scout = s.tanks.find((t) => t.kind === 0 && t.d > 40_000);
+      if (s.reloadAt >= 0) {
+        await fast(d, [195, 560]);
+        await d.skipTo(loaded, 140);
+      } else if (scout && s.mag > 0) {
+        await quick(scout.i, "hull");
+        await d.step(30);
+      } else if (s.mag < 3) {
+        await swipe(d, 195, 480);
+      } else await d.step(10);
+    }
+  };
+  await clear((s) => s.tick >= 960 && s.reloadAt < 0 && s.mag >= 2);
+  const gunner = (await now()).tanks.find((t) => t.gun)!.i;
+  await d.clip("Cannon: stop it firing", async () => {
+    await d.step(10);
+    await shoot(d, gunner, "turret", (await d.tick()) + 62, [70, 60]);
+    await d.step(86);
   });
-  await d.skipTo(loaded, 140);
-  await shoot(d, 4, "hull", (await d.tick()) + 28);
-  await shoot(d, 6, "turret", (await d.tick()) + 28);
-  await d.step(40);
+  await check("its gun is out", (s) => s.tanks.some((t) => t.i === gunner && t.gun === 0));
+  await quick(gunner, "turret");
+  await d.step(20);
   await d.clip("Swipe down, tap in the green", async () => {
-    await d.wait(500);
+    await d.wait(400);
     await swipe(d, 290, 430);
     await fast(d, [290, 520]);
     await d.skipTo(loaded, 90);
-    await d.wait(1500);
+    await d.wait(1000);
   });
 }) satisfies Play;

@@ -78,14 +78,19 @@ const bits = (v: number) => {
 const PLANS: Record<string, Plan> = {
   hover: {
     trackers: [
+      // hoverRev 17 (the skimming race): skips, rolls with power skips, and crashes.
       // hoverRev 16 (the flight race): right motions, boosts, and a shield used or a stall.
-      { kind: "good", count: (s) => (s.race16 ? num(s.right) : num(s.gates)) },
-      { kind: "gold", count: (s) => (s.race16 ? num(s.boosts) : num(s.stars)) },
-      { kind: "miss", count: (s) => (s.race16 ? num(s.used) + num(s.wrecks) : num(s.shieldBreaks) + (s.crashed ? 1 : 0)) },
+      { kind: "good", count: (s) => (s.skim17 ? num(s.skips) : s.race16 ? num(s.right) : num(s.gates)) },
+      { kind: "gold", count: (s) => (s.skim17 ? num(s.rolls) + num(s.powers) : s.race16 ? num(s.boosts) : num(s.stars)) },
+      { kind: "miss", count: (s) => (s.skim17 ? num(s.crashes) : s.race16 ? num(s.used) + num(s.wrecks) : num(s.shieldBreaks) + (s.crashed ? 1 : 0)) },
     ],
     legend: { good: "gate", gold: "gold star", miss: "crash or shield" },
-    legendFor: (s) => (s.race16 ? { good: "right motion", gold: "boost", miss: "stall or shield" } : null),
-    stats: (s) => s.race16 ? [
+    legendFor: (s) => (s.skim17 ? { good: "skip", gold: "roll or power skip", miss: "crash" } : s.race16 ? { good: "right motion", gold: "boost", miss: "stall or shield" } : null),
+    stats: (s) => s.skim17 ? [
+      { label: "Skips", value: `${num(s.skips)}` },
+      { label: "Rolls", value: `${num(s.rolls)}` },
+      { label: "Crashes", value: `${num(s.crashes)}` },
+    ] : s.race16 ? [
       { label: "Right motions", value: `${num(s.right)}` },
       { label: "Boosts", value: `${num(s.boosts)}` },
       { label: "Stalls", value: `${num(s.wrecks)}` },
@@ -182,14 +187,18 @@ const PLANS: Record<string, Plan> = {
     trackers: [
       { kind: "good", count: (s) => num(s.eaten) },
       { kind: "gold", count: (s) => num(s.goldsEaten) },
-      // snakeRev 18 (loops): a crash a recovery forgave is marked too.
-      { kind: "miss", count: (s) => (s.dead ? 1 : 0) + (s.lp ? num(s.graceUsed) : 0) },
+      // snakeRev 18 on: a crash a recovery forgave is marked too.
+      { kind: "miss", count: (s) => (s.dead ? 1 : 0) + (s.lp || s.ru ? num(s.graceUsed) : 0) },
     ],
     legend: { good: "star", gold: "gold star", miss: "crash" },
     stats: (s) => s.lp ? [
       { label: "Stars eaten", value: `${num(s.eaten)}` },
       { label: "Gold stars", value: `${num(s.goldsEaten)}` },
       { label: "Stars circled", value: `${num((s.lp as { enclosed?: number }).enclosed)}` },
+    ] : s.ru ? [
+      { label: "Stars eaten", value: `${num(s.eaten)}` },
+      { label: "Gold stars", value: `${num(s.goldsEaten)}` },
+      { label: "Skims", value: `${num((s.ru as { skims?: number }).skims)}` },
     ] : [
       { label: "Stars eaten", value: `${num(s.eaten)}` },
       { label: "Gold stars", value: `${num(s.goldsEaten)}` },

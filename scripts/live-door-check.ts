@@ -36,7 +36,7 @@ const HOSTS: LiveDealing = { field: true, crowd: false, stages: [RALLY], door: t
 /* 1. */
 const switches = { LIVE_FIELD_ENABLED, LIVE_RALLY_ENABLED, LIVE_CROWD_ENABLED, SHOW_CHANNEL_ENABLED, LIVE_PUCK_RUSH_ENABLED, BLOCKZONE_LIVE_ENABLED };
 check(Object.values(switches).every((on) => !on) && liveDealing() === null, `in the repo every live switch is off (${Object.keys(switches).length})`);
-check(same(Object.values(HOSTS_SWITCHES).sort(), ["LIVE_FIELD_ENABLED", "LIVE_RALLY_ENABLED"]), "a hosts build has two-player matches and live Rally on, and nothing else");
+check(same(Object.values(HOSTS_SWITCHES).sort(), ["BLOCKZONE_LIVE_ENABLED", "LIVE_CIRCUIT_ENABLED", "LIVE_COMMON_ENABLED", "LIVE_COMMON_ROOM_ENABLED", "LIVE_CROWD_ENABLED", "LIVE_CUE_BALL_ENABLED", "LIVE_CURL_CHAMP_ENABLED", "LIVE_DIVIDE_ENABLED", "LIVE_FIELD_ENABLED", "LIVE_PUCK_RUSH_ENABLED", "LIVE_RALLY_ENABLED", "LIVE_STORM_ENABLED", "LIVE_THIEF_ENABLED", "LIVE_TRIO_ENABLED", "LIVE_TRIO_ROOM_ENABLED", "PARTY_BLAST_MAZE_ENABLED", "PARTY_BRINK_ENABLED", "PARTY_DEAD_STILL_ENABLED", "PARTY_DEFLECT_ENABLED", "PARTY_GOING_UP_ENABLED", "PARTY_GOLD_GRAB_ENABLED", "PARTY_HOT_POTATO_ENABLED", "PARTY_JUMP_START_ENABLED", "PARTY_LAST_FLOOR_ENABLED", "PARTY_OFF_BALANCE_ENABLED", "PARTY_RING_OUT_ENABLED", "PARTY_SPITFIRE_ENABLED", "PARTY_STORM_ENABLED"]), "a hosts build has two-player matches, their eleven games, a room's Common Ground and Trio and the thirteen party games on, and nothing else");
 for (const [file, name] of Object.entries(HOSTS_SWITCHES)) {
   const text = readFileSync(file, "utf8");
   const built = hostsSource(file, text);

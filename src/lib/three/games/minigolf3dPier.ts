@@ -222,7 +222,11 @@ export function pierCanvases(): Promise<PierCanvases> {
       await new Promise((r) => setTimeout(r, 0));
     }
     return out as PierCanvases;
-  })();
+  })().catch((error) => {
+    // A temporary canvas allocation failure must not poison the next round.
+    painted = null;
+    throw error;
+  });
   return painted;
 }
 

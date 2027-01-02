@@ -266,6 +266,14 @@ function table(
     fine: true,
   });
 
+  if (!state.parkUsed && (state.parked ?? -1) < 0) {
+    // A pause mark identifies the one-use park until a card takes its place.
+    ctx.save();
+    ctx.fillStyle = asking ? "#FFD870" : "rgba(211,245,229,0.64)";
+    for (const d of [-6, 6]) ctx.fillRect(slot.x + slot.w / 2 + d - 2.5, slot.y + slot.h / 2 - 10, 5, 20);
+    ctx.restore();
+  }
+
   // The waste, with the last card still under a new one as it lands.
   const d = view?.discard;
   if (d && d.top !== state.top) {

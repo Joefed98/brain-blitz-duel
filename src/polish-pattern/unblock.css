@@ -163,14 +163,26 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.unblock-route-tail { display: inline-flex; align-items: center; height: 26px; }
 .unblock-route-chip[data-done] { color: var(--foreground); }
 .unblock-route-chip[data-active] { box-shadow: inset 0 0 0 2px var(--jz-gold); color: var(--jz-gold-ink); }
+/* The reveal on a short phone: the route's two rows are a fifth smaller (11 px letters) and stand closer, so the lot keeps
+   the width it had before it grew taller. */
+@media (max-height: 720px) {
+  .answer-reveal-content .unblock-route { gap: 2px 4px; }
+  .answer-reveal-content .unblock-route-chip { height: 21px; font-size: 11px; }
+  .answer-reveal-content .unblock-route-chip > span { zoom: 0.8; }
+  .answer-reveal-content .unblock-route-tail { height: 21px; }
+  .answer-reveal-content .unblock-route-tail > .unblock-key { padding: 2px 8px; font-size: 12px; line-height: 17px; }
+  .answer-reveal-content .unblock-reveal-pair > div { gap: 4px; }
+}
 .unblock-route-car { display: block; pointer-events: none; }
 .unblock-route-car--h { width: 22px; height: 11px; }
 .unblock-route-car--v { width: 9px; height: 18px; }
 .unblock-route-move { line-height: 1; }
 /* The key numbers: pills, the value bold. */
-.unblock-reveal-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; flex-shrink: 0; }
+.unblock-reveal-keys[hidden] { display: none; }
+.unblock-reveal-keys:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; flex-shrink: 0; }
 .unblock-key {
   display: inline-block;
   padding: 3px 10px;

@@ -11,10 +11,12 @@
  */
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
-import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { CURLING8_TIME_MS, DOWNHILL4_TIME_MS, FIVEHANDS_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { RANKED_ROSTER } from "./rankedRoster";
+import { REMOVED_GAMES, removedGameName } from "./removedGames";
+import { CURLING8_TIME_MS, DOWNHILL5_TIME_MS, FIVEHANDS_TIME_MS, FLIP_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, SWERVE_TIME_MS, VERTIGO4_TIME_MS, type PuzzleCategory, type PuzzleData, type PuzzleType, type StoredPuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
 import { gameTheme, type GameTheme } from "../fx/theme";
+import { partyGame } from "../party/catalogue";
 
 /** One game's line as generated from its definition (catalogue.data.ts). */
 export interface CatalogueEntry {
@@ -116,18 +118,48 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "reaction",
   // Joe's decision (26 Dec 2026, docs/roster-moves-dec26.md): Slider. Its stored rounds replay and grade as before.
   "wordslide",
+  // Joe's decision (31 Dec 2026, docs/roster-moves-dec26.md section 8): Rummy Rush and nine arcade games, one retirement. Their code,
+  // art, sounds and docs stay for any that returns after a rework; their stored rounds replay and grade as before.
+  "rummy",
+  "touchdown",
+  "swallow",
+  "bintoss",
+  "freekick",
+  "homerun",
+  "alleyroll",
+  "stampede",
+  "bringdown",
+  "reactor",
 ]);
 
 /**
  * Practice only (Joe, 26 Dec 2026, and Fragile and Bring It Down for now, 27 Dec; docs/roster-moves-dec26.md): playable in Practice, where its stars, bests, challenges and
  * packs count as any game's, but never dealt in new rooms, Ranked, the Daily, tournaments or multi-game friend challenges.
  * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
- * comments in RETIRED_TYPES that say "practice only" mean retired.) One Match, Tight Fit, Past Lives and Return to Sender, Swallow the Sun and Flail start here (Joe, 27 Dec 2026).
+ * comments in RETIRED_TYPES that say "practice only" mean retired.) Tight Fit, Past Lives and Return to Sender, Swallow the Sun and Flail start here (Joe, 27 Dec 2026); One Match did
+ * too, and is dealt everywhere since 1 Jan 2027.
  */
-export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours", "blowfirst", "stampede", "fragile", "bringdown", "onematch", "tightfit", "onebolt", "hitme", "pastlives", "sender", "swallow", "flail"]);
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "tightfit", "onebolt", "hitme", "pastlives", "sender", "flail"]);
 
-/** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
-export const RANKED_OUT_TYPES = new Set<PuzzleType>(["rummy"]);
+/** Kept out of Ranked whatever the roster says (Joe, 26 Dec 2026). A game not on the roster (rankedRoster.ts) needs no line here. */
+export const RANKED_OUT_TYPES = new Set<PuzzleType>([]);
+
+/**
+ * Retired on 31 Dec 2026 (Joe): what was dealt before that day plays on. A friend challenge holding one of these stays open to
+ * the end of its week (asyncRoom.server.ts retiredClosed), and a ranked match already dealt with one is still rated
+ * (rated/match.ts). Nothing new is dealt with them, so this only ever reaches what was open when they left.
+ */
+export const PLAY_ON_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
+  "rummy", "touchdown", "swallow", "bintoss", "freekick", "homerun", "alleyroll", "stampede", "bringdown", "reactor",
+]);
+
+/**
+ * The Daily archive keeps every past day until it ages out of its 30 days, a replay already started included (Joe, 1 Jan 2027).
+ * These are the retired games a day inside those 30 days can hold: the ten above, Flash and Slider. Every older retirement's days
+ * have aged out. A game retired later joins this list with its retirement.
+ */
+export const ARCHIVE_OPEN_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([...PLAY_ON_TYPES, "reaction", "wordslide"]);
+const ROSTER: ReadonlySet<PuzzleType> = new Set(RANKED_ROSTER);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
 export const ARCADE_PHASE_SLACK_MS = 3000;
@@ -158,6 +190,23 @@ const REMOVED_INFO = new Map<string, GameInfo>();
 /** The catalogue line a deleted game's id (removedGames.ts) reads as: its name, its clock, nothing to play. */
 function removedInfo(type: string): GameInfo {
   let info = REMOVED_INFO.get(type);
+  // A TV party game (party/catalogue.ts) is never in the catalogue either: it is played only in a room, round a TV.
+  const party = info ? null : partyGame(type);
+  if (party) {
+    info = {
+      key: type as PuzzleType,
+      name: party.name,
+      category: "arcade",
+      timeLimitMs: party.seconds * 1000,
+      showTimer: false,
+      retired: true,
+      revealMs: REVEAL_MS,
+      goal: party.line,
+      theme: gameTheme(undefined, "arcade"),
+      desktop: { mode: "wide", why: "a TV party game: each phone is a controller" },
+    };
+    REMOVED_INFO.set(type, info);
+  }
   if (!info) {
     const known = (REMOVED_GAMES as Record<string, { name: string; accent: PuzzleCategory; timeLimitMs: number } | undefined>)[type];
     const category = known?.accent ?? "pattern";
@@ -181,7 +230,7 @@ function removedInfo(type: string): GameInfo {
  * A type's catalogue line. A deleted game's id, still held by stored rounds, gets a
  * read-only stand-in with its name and clock.
  */
-export function puzzleInfo(type: PuzzleType | RemovedPuzzleType): GameInfo {
+export function puzzleInfo(type: StoredPuzzleType): GameInfo {
   return PUZZLE_CATALOGUE[type as PuzzleType] ?? removedInfo(type);
 }
 
@@ -194,13 +243,13 @@ export const puzzleDef = puzzleInfo;
 export const PUZZLE_REGISTRY = PUZZLE_CATALOGUE;
 
 /** A game's GOAL line as the intro shows it ("" for a deleted game). */
-export function puzzleGoal(type: PuzzleType | RemovedPuzzleType): string {
-  return PUZZLE_CATALOGUE[type as PuzzleType]?.goal ?? "";
+export function puzzleGoal(type: StoredPuzzleType): string {
+  return PUZZLE_CATALOGUE[type as PuzzleType]?.goal ?? partyGame(type)?.line ?? "";
 }
 
 /** A live type's name, or the name a deleted game had (stored history rows still carry its id). */
-export function puzzleName(type: PuzzleType | RemovedPuzzleType): string {
-  return PUZZLE_CATALOGUE[type as PuzzleType]?.name ?? removedGameName(type) ?? type;
+export function puzzleName(type: StoredPuzzleType): string {
+  return PUZZLE_CATALOGUE[type as PuzzleType]?.name ?? partyGame(type)?.name ?? removedGameName(type) ?? type;
 }
 
 /** True for a type the app can still play, reveal and replay; false for deleted ids in stored rounds. */
@@ -227,9 +276,9 @@ export function isDealt(type: PuzzleType): boolean {
   return isPlayable(type) && !PRACTICE_ONLY_TYPES.has(type);
 }
 
-/** True for a game Ranked deals. */
+/** True for a game Ranked deals: dealt, on the roster (rankedRoster.ts) and not in RANKED_OUT_TYPES. */
 export function isRanked(type: PuzzleType): boolean {
-  return isDealt(type) && !RANKED_OUT_TYPES.has(type);
+  return ROSTER.has(type) && isDealt(type) && !RANKED_OUT_TYPES.has(type);
 }
 
 /** Every type still in rotation. */
@@ -312,12 +361,14 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   curling: CURLING8_TIME_MS,
   // Mahjong's mahjongRev 7 (two bridges, 26 Dec 2026) deals every level on a 75 s run.
   mahjong: MAHJONG_TWO_TIME_MS,
-  // Downhill's downhillRev 4 (the clean run, 26 Dec 2026) deals every level on a 75 s run.
-  downhill: DOWNHILL4_TIME_MS,
+  // Downhill's downhillRev 5 (the race, 31 Dec 2026) deals every level on a 90 s run.
+  downhill: DOWNHILL5_TIME_MS,
   // Home Run's homerunRev 10 (three innings, 26 Dec 2026) deals every level on an 80 s run.
-  homerun: HOMERUN10_TIME_MS,
-  // Rainbow Bridge's inkRev 20 (six anchor puzzles, 26 Dec 2026) deals every level on a 75 s run.
+  // retired 31 Dec 2026, kept for its return: homerun: HOMERUN10_TIME_MS,
+  // Rainbow Bridge's inkRev 20 (six anchor puzzles, 26 Dec 2026) and inkRev 22 (the pluck, 1 Jan 2027) deal every level on a 75 s run.
   inkbridge: INKBRIDGE_ANCHORS_TIME_MS,
+  // Vertigo's vertigoRev 4 (the rolling race, 31 Dec 2026) deals every level on a 90 s run.
+  vertigo: VERTIGO4_TIME_MS,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */
@@ -329,6 +380,10 @@ export function shownTimeLimitMs(type: PuzzleType): number {
 const STORED_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Before the draft (fiveHandsRev 5, 22 Dec 2026), whose every deal carries its clock.
   fivehands: FIVEHANDS_TIME_MS,
+  // Before the lava sprint (flipRev 19, 1 Jan 2027), whose every deal carries its clock.
+  flip: FLIP_TIME_MS,
+  // Before the race (swerveRev 6, 31 Dec 2026), whose every deal carries its clock.
+  swerve: SWERVE_TIME_MS,
 };
 
 /**
@@ -341,6 +396,8 @@ export function puzzleTimeLimitMs(puzzle: PuzzleData | undefined): number {
   if (typeof own === "number" && own > 0) return own;
   // Hover before the flight race (hoverRev 16, 22 Dec 2026) stored no clock of its own: those rounds keep their 63 s.
   if (puzzle.type === "hover") return 63_000;
+  // The Divide before divideRev 3 (75 s, 1 Jan 2027) ran 60 s: those stored rounds keep their 63 s.
+  if (puzzle.type === "divide" && puzzle.divideRev < 3) return 63_000;
   return STORED_CLOCK_MS[puzzle.type] ?? typeTimeLimitMs(puzzle.type);
 }
 

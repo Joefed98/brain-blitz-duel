@@ -51,8 +51,8 @@ export type Divide2End = "win" | "cut" | "time";
 export function divide2End(s: DivideState): Divide2End {
   return divideScore(s) >= WIN_SCORE ? "win" : s.ended === 2 ? "cut" : "time";
 }
-export function divide2HoldMs(s: DivideState): number {
-  return s.ended ? (divide2End(s) === "win" ? DIVIDE_FINISH_WIN_MS : DIVIDE_FINISH_LOSS_MS) : 0;
+export function divide2HoldMs(s: DivideState, end: (s: DivideState) => Divide2End = divide2End): number {
+  return s.ended ? (end(s) === "win" ? DIVIDE_FINISH_WIN_MS : DIVIDE_FINISH_LOSS_MS) : 0;
 }
 
 /* ============================== The field ============================== */
@@ -80,7 +80,7 @@ export function divide2Scene(ctx: Ctx, view: ArenaSceneView): void {
   ctx.restore();
 }
 
-function paintField(c: Ctx, L: DivideLayout): void {
+export function paintField(c: Ctx, L: DivideLayout): void {
   c.fillStyle = "#060B13";
   c.fillRect(0, 0, L.w, L.h);
   c.strokeStyle = "rgba(30,72,100,0.2)";
@@ -98,7 +98,7 @@ function paintField(c: Ctx, L: DivideLayout): void {
 }
 
 /** The whole field tiled, blue or gold; the land shows it through its own cells. */
-function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
+export function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
   c.fillStyle = gold ? "#6F5832" : "#0B2D3A";
   c.fillRect(0, 0, L.w, L.h);
   for (let r = 0; r < L.g.rows; r++)
@@ -135,7 +135,7 @@ function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
 }
 
 /** Where the bottom rail's line runs: on the rail's inner side, clear of the screen's own edge so no line rules it off. */
-function footY(L: DivideLayout): number {
+export function footY(L: DivideLayout): number {
   const rail = (L.g.edge / DIVIDE_CELL) * L.ch;
   return L.h - (L.w < 300 ? rail : Math.max(rail, 8)) - 1;
 }
@@ -176,10 +176,10 @@ function paintRail(c: Ctx, L: DivideLayout, gold = false): void {
 
 /* ============================== Land ============================== */
 
-type Has = (cell: number) => boolean;
+export type Has = (cell: number) => boolean;
 
 /** Row runs of the cells `on` names, as rectangles on the current path. */
-function cellsPath(c: Ctx, L: DivideLayout, on: Has): void {
+export function cellsPath(c: Ctx, L: DivideLayout, on: Has): void {
   const { cols, rows } = L.g;
   c.beginPath();
   for (let r = 0; r < rows; r++) {
@@ -198,7 +198,7 @@ function cellsPath(c: Ctx, L: DivideLayout, on: Has): void {
 }
 
 /** The line between land and open ground, joined into long runs. */
-function edgePath(c: Ctx, L: DivideLayout, on: Has): void {
+export function edgePath(c: Ctx, L: DivideLayout, on: Has): void {
   const { cols, rows } = L.g;
   c.beginPath();
   for (let r = 1; r < rows; r++) {
@@ -234,12 +234,12 @@ function edgePath(c: Ctx, L: DivideLayout, on: Has): void {
 }
 
 /** The path on the canvas as a crisp line with light that falls off softly either side. */
-function softLine(c: Ctx, rgb: Rgb, core: string, width: number, reach: number, a: number, low: boolean): void {
+export function softLine(c: Ctx, rgb: Rgb, core: string, width: number, reach: number, a: number, low: boolean): void {
   softLight(c, rgb, core, width, reach, a, low ? 4 : 11);
 }
 
 /** The board as it stands: the field, your land on it, the land's bright edge and the rail round it all. */
-function paintBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean, over = false): void {
+export function paintBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean, over = false): void {
   drawSprite(c, `divide2-field:${L.key}`, 0, 0, L.w, L.h, (g) => paintField(g, L));
   c.save();
   c.beginPath();
@@ -265,7 +265,7 @@ function paintBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean, over = f
   paintRail(c, L);
 }
 /** The same board won: its land gold, light running wide over it from its outline and the walls. */
-function paintWonBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean): void {
+export function paintWonBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean): void {
   drawSprite(c, `divide2-field:${L.key}`, 0, 0, L.w, L.h, (g) => paintField(g, L));
   c.save();
   c.beginPath();
@@ -303,7 +303,7 @@ function paintWonBoard(c: Ctx, L: DivideLayout, ground: Has, low: boolean): void
 }
 
 /** The land's skyline: from the left wall to the right, the top of the ground that stands on the foot of the field. */
-function skyline(L: DivideLayout, on: Has): Point[] {
+export function skyline(L: DivideLayout, on: Has): Point[] {
   const { cols, rows } = L.g;
   const out: Point[] = [];
   for (let col = 0; col < cols; col++) {
@@ -318,10 +318,10 @@ function skyline(L: DivideLayout, on: Has): Point[] {
 
 /* ============================== The pieces ============================== */
 
-const cellAt = (L: DivideLayout, cell: number): Point => divideToScreen(L, divideCellX(L.g, cell), divideCellY(L.g, cell));
+export const cellAt = (L: DivideLayout, cell: number): Point => divideToScreen(L, divideCellX(L.g, cell), divideCellY(L.g, cell));
 
 /** A gold coin with the bolt on it: hollow and ringed while it is out, solid once it is held. */
-function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t: number, hot: number, won = 0): void {
+export function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t: number, hot: number, won = 0): void {
   const r = Math.min(L.cw, L.ch) * 0.94;
   if (held) {
     hot *= 1 - won;
@@ -386,7 +386,7 @@ function beacon(c: Ctx, L: DivideLayout, x: number, y: number, held: boolean, t:
 }
 
 /** A live spark: its core is the size it cuts at, its legs only light. */
-function plasma(c: Ctx, L: DivideLayout, x: number, y: number, beat: number, seed: number, a: number, swell: number, unit: number): void {
+export function plasma(c: Ctx, L: DivideLayout, x: number, y: number, beat: number, seed: number, a: number, swell: number, unit: number): void {
   const r = (DIVIDE_SPARK_R / DIVIDE_CELL) * Math.min(L.cw, L.ch) * 0.78;
   glow(c, x, y, 52, RED, 0.8 * a);
   glow(c, x, y, 32, [255, 40, 84], 0.95 * a);
@@ -451,14 +451,14 @@ function corners(pts: readonly Point[]): Point[] {
   return out;
 }
 
-function wirePts(L: DivideLayout, anchor: number, trail: readonly number[], end: Point | null): Point[] {
+export function wirePts(L: DivideLayout, anchor: number, trail: readonly number[], end: Point | null): Point[] {
   const pts = [cellAt(L, anchor), ...trail.map((cell) => cellAt(L, cell))];
   if (end) pts.push(end);
   return corners(pts);
 }
 
 /** Light pooled where a wire starts or turns: solid at its heart, soft outside it. */
-function joint(c: Ctx, x: number, y: number, r: number, rgb: Rgb, a: number): void {
+export function joint(c: Ctx, x: number, y: number, r: number, rgb: Rgb, a: number): void {
   c.fillStyle = radial(c, x, y, 0, r, [[0, rgba(rgb, a)], [0.2, rgba(rgb, a)], [0.3, rgba(rgb, 0.78 * a)], [0.45, rgba(rgb, 0.46 * a)], [0.65, rgba(rgb, 0.2 * a)], [0.85, rgba(rgb, 0.05 * a)], [1, rgba(rgb, 0)]]);
   c.fillRect(x - r, y - r, r * 2, r * 2);
 }
@@ -503,7 +503,7 @@ function wire(c: Ctx, pts: readonly Point[], hot: number, beat: number, a: numbe
 }
 
 /** Your spark: a white core in gold light with four thin points. */
-function marker(c: Ctx, x: number, y: number, t: number, a: number, size = 1): void {
+export function marker(c: Ctx, x: number, y: number, t: number, a: number, size = 1): void {
   if (a <= 0) return;
   const beat = 0.5 + 0.5 * Math.sin(t / 9);
   glow(c, x, y, 56 * size, [255, 212, 96], (0.5 + 0.1 * beat) * a);
@@ -554,7 +554,7 @@ function chainRing(c: Ctx, L: DivideLayout, s: DivideState, x: number, y: number
 /* ============================== The readouts ============================== */
 
 /** Three lives, top left; the land against its target, top centre, bold white on the board itself. */
-function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number): void {
+export function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number, field: number = L.g.field): void {
   const y = 7;
   const h = 26;
   // A small picture of the board (the intro) keeps both whole and apart.
@@ -582,7 +582,7 @@ function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number): void
     c.arc(x, y + h / 2, 3.4, 0, TAU);
     c.stroke();
   }
-  const now = `${dividePct(s.land, L.g.field)}%`;
+  const now = `${dividePct(s.land, field)}%`;
   const goal = `/ ${s.lv.target}%`;
   // For the framed desktop screen's side board.
   noteHud({ label: "Land", value: `${now} ${goal}`, desk: true });
@@ -613,7 +613,7 @@ function readouts(c: Ctx, L: DivideLayout, s: DivideState, cutAge: number): void
 /* ============================== A cut ============================== */
 
 /** What a cut leaves: the wire burnt from where it was hit, the spark that hit it inside its ring, light on the ground. */
-function cutMark(c: Ctx, L: DivideLayout, s: DivideState, age: number, t: number, low: boolean): void {
+export function cutMark(c: Ctx, L: DivideLayout, s: DivideState, age: number, t: number, low: boolean): void {
   const cut = s.cut;
   if (!cut || age < 0 || age >= CUT_TICKS) return;
   const k = age / CUT_TICKS;
@@ -690,7 +690,7 @@ function jagged(ax: number, ay: number, bx: number, by: number, sway: number, st
 }
 
 /** The win: gold runs out from your spark, each beacon you hold erupts, one bolt joins them and the board settles gold. */
-function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: number, y: number, low: boolean): void {
+export function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: number, y: number, low: boolean): void {
   const beat = Math.floor(k * 90);
   // The bolts themselves strike anew six times a second, so no spot lights more than three (the photosensitive limit; Joe,
   // 25 Dec 2026); their fine branches keep the quick beat.
@@ -799,7 +799,7 @@ function drawWinLight(c: Ctx, L: DivideLayout, s: DivideState, k: number, x: num
 }
 
 /** The board's last light on a loss: the ground you kept lights along its edge, and the beacons you hold answer. */
-function drawKept(c: Ctx, L: DivideLayout, s: DivideState, k: number, line: readonly Point[], low: boolean): void {
+export function drawKept(c: Ctx, L: DivideLayout, s: DivideState, k: number, line: readonly Point[], low: boolean): void {
   const run = easeOut(span(k, 0.5, 0.6));
   if (run <= 0) return;
   const lit = 0.75 + 0.25 * hump(k, 0.6, 0.72, 0.76, 0.96);
@@ -829,7 +829,7 @@ function drawKept(c: Ctx, L: DivideLayout, s: DivideState, k: number, line: read
 }
 
 /** The wire you had open burns white and runs back along itself, your spark at its end: to its anchor, or to where it was hit. */
-function drawWireBack(c: Ctx, pts: readonly Point[], k: number, cut: boolean): void {
+export function drawWireBack(c: Ctx, pts: readonly Point[], k: number, cut: boolean): void {
   const back = easeInOut(span(k, 0.14, 0.34));
   const a = 1 - span(k, 0.3, 0.36);
   if (a <= 0 || pts.length < 2) return;
@@ -848,7 +848,7 @@ function drawWireBack(c: Ctx, pts: readonly Point[], k: number, cut: boolean): v
 }
 
 /** Cut: the hit goes up in a star, two rounds of red lightning run out over the board and a fork climbs from the spark. */
-function drawCutEnd(c: Ctx, x: number, y: number, k: number, low: boolean): void {
+export function drawCutEnd(c: Ctx, x: number, y: number, k: number, low: boolean): void {
   const beat = Math.floor(k * 90);
   glow(c, x, y, 120, RED, 0.8 * hump(k, 0.01, 0.07, 0.34, 0.56));
   needles(c, x, y, low ? 24 : 96, 210, span(k, 0.02, 0.58), 9, ["#FF4C86", "#FF74A8", "#FF9CC4"], 60);
@@ -879,7 +879,7 @@ function drawCutEnd(c: Ctx, x: number, y: number, k: number, low: boolean): void
 }
 
 /** The clock: a red bolt sweeps the open ground from the right wall to the left and takes the wire with it. */
-function drawTimeEnd(c: Ctx, x0: number, x1: number, y: number, at: Point, wired: boolean, k: number, low: boolean): void {
+export function drawTimeEnd(c: Ctx, x0: number, x1: number, y: number, at: Point, wired: boolean, k: number, low: boolean): void {
   const beat = Math.floor(k * 90);
   const run = easeInOut(span(k, 0.02, 0.62));
   const a = hump(k, 0.02, 0.06, 0.5, 0.6);
@@ -906,7 +906,7 @@ function drawTimeEnd(c: Ctx, x0: number, x1: number, y: number, at: Point, wired
 /* ============================== The frame ============================== */
 
 /** The open run the clock's bolt crosses: your row's, or the nearest row with open ground. */
-function openRun(L: DivideLayout, on: Has, y: number): { x0: number; x1: number; y: number } {
+export function openRun(L: DivideLayout, on: Has, y: number): { x0: number; x1: number; y: number } {
   const { cols, rows } = L.g;
   const row = clamp(Math.floor((y - L.ty) / L.ch) + 1, 1, rows - 2);
   for (let d = 0; d < rows; d++)
@@ -927,24 +927,46 @@ function openRun(L: DivideLayout, on: Has, y: number): { x0: number; x1: number;
   return { x0: 0, x1: L.w, y };
 }
 
-/** `reveal`: the finished board alone, for the reveal's picture (no live pieces or readouts). */
-export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { reveal?: boolean } = {}): void {
-  const c = ctx;
+/** What a stamp draws its own way on the shared board. */
+export interface DivideBoardWays {
+  end: (s: DivideState) => Divide2End;
+  /** More of the board, kept with it: painted over the ground as it stands, sunk or won. */
+  also?: (c: Ctx, L: DivideLayout, on: Has, how: "play" | "over" | "won") => void;
+  /** What `also` depends on beside the land. */
+  key?: string;
+}
+/** One frame's board, and what the pieces over it need. */
+export interface DivideFrame {
+  L: DivideLayout;
+  low: boolean;
+  still: boolean;
+  unit: number;
+  ending: Divide2End | null;
+  /** How far the finish has run, 0 to 1. */
+  k: number;
+  /** Where you are. */
+  x: number;
+  y: number;
+  beat: number;
+  on: Has;
+}
+
+/** The board and its beacons, clipped to the field (the caller restores): your land, a claim still filling and the finish's
+ * gold or dusk. */
+export function drawDivideBoard(c: Ctx, s: DivideState, size: CanvasSize, reveal: boolean, ways: DivideBoardWays): DivideFrame {
   const L = divideLayout(size, s.rev);
   const low = arcadeReducedEffects();
   const unit = screenScale(c) * (typeof window === "undefined" ? 1 : arcadeCanvasRatio());
   newBolts();
-  const reveal = Boolean(opts.reveal);
-  const ending = s.ended && !reveal ? divide2End(s) : null;
+  const ending = s.ended && !reveal ? ways.end(s) : null;
   const still = reducedMotion();
   // How far the finish has run: the round end's moment, or the hold's own age where a stage has none.
   let k = 0;
   if (ending) {
     const moment = roundEndNow("divide");
-    k = moment ? (moment.phase === "finish" ? roundEndProgress(moment, performance.now()) : 1) : still ? 1 : clamp01(finishPlaqueAge(c, s.endTick * 4 + s.ended) / divide2HoldMs(s));
+    k = moment ? (moment.phase === "finish" ? roundEndProgress(moment, performance.now()) : 1) : still ? 1 : clamp01(finishPlaqueAge(c, s.endTick * 4 + s.ended) / divide2HoldMs(s, ways.end));
     if (moment?.still || still) k = 1;
   }
-  const lost = ending !== null && ending !== "win";
   const [x, y] = divideToScreen(L, s.px, s.py);
   const beat = Math.floor(s.tick / 5);
   const t = s.tick;
@@ -985,22 +1007,23 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
   c.rect(0, 0, L.w, L.h);
   c.save();
   c.clip();
-  const hazards = s.plan.hazards;
-  const at = (h: DivideHazard, tick: number): Point => {
-    const p = divideHazardAt(h, tick);
-    return divideToScreen(L, p.x, p.y);
+  const play = (g: Ctx) => {
+    paintBoard(g, L, ground, low);
+    ways.also?.(g, L, on, "play");
   };
-
   // The board only changes when land does, so it is one kept picture between claims; a claim still filling is drawn as it runs.
   const wave = ending === "win" ? winWave(k) : 0;
   const whole = { x: 0, y: 0, w: L.w, h: L.h };
   let sum = 0;
   for (let i = 0; i < s.owned.length; i++) if (s.owned[i]) sum = (Math.imul(sum, 31) + i) | 0;
-  const held = `${L.key}:${sum}:${low}`;
-  if (waiting && fill < 1) paintBoard(c, L, ground, low);
-  else if (wave < 1 && !(ending && k >= 0.07)) keepIn(c, whole, reveal ? "divide2-reveal" : "divide2-board", held, 1, unit, (g) => paintBoard(g, L, ground, low));
+  const held = `${L.key}:${sum}:${low}${ways.key ?? ""}`;
+  if (waiting && fill < 1) play(c);
+  else if (wave < 1 && !(ending && k >= 0.07)) keepIn(c, whole, reveal ? "divide2-reveal" : "divide2-board", held, 1, unit, play);
   const sunk = ending && wave < 1 ? span(k, 0, 0.07) : 0;
-  if (sunk > 0) keepIn(c, whole, "divide2-over", held, sunk, unit, (g) => paintBoard(g, L, ground, low, true));
+  if (sunk > 0) keepIn(c, whole, "divide2-over", held, sunk, unit, (g) => {
+      paintBoard(g, L, ground, low, true);
+      ways.also?.(g, L, on, "over");
+    });
   if (wave > 0) {
     const r = wave * (Math.hypot(Math.max(x, L.w - x), Math.max(y, L.h - y)) + 30);
     c.save();
@@ -1009,7 +1032,10 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
       c.arc(x, y, r, 0, TAU);
       c.clip();
     }
-    keepIn(c, whole, "divide2-won", held, 1, unit, (g) => paintWonBoard(g, L, ground, low));
+    keepIn(c, whole, "divide2-won", held, 1, unit, (g) => {
+      paintWonBoard(g, L, ground, low);
+      ways.also?.(g, L, on, "won");
+    });
     c.restore();
     if (wave < 1) {
       c.save();
@@ -1045,6 +1071,21 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
       strokeLight(c, GOLD, "#FFF6D6", 1.6, fresh, 4);
     }
   });
+  return { L, low, still, unit, ending, k, x, y, beat, on };
+}
+
+/** `reveal`: the finished board alone, for the reveal's picture (no live pieces or readouts). */
+export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { reveal?: boolean } = {}): void {
+  const c = ctx;
+  const reveal = Boolean(opts.reveal);
+  const { L, low, unit, ending, k, x, y, beat, on } = drawDivideBoard(c, s, size, reveal, { end: divide2End });
+  const t = s.tick;
+  const lost = ending !== null && ending !== "win";
+  const hazards = s.plan.hazards;
+  const at = (h: DivideHazard, tick: number): Point => {
+    const p = divideHazardAt(h, tick);
+    return divideToScreen(L, p.x, p.y);
+  };
   if (reveal) {
     c.restore();
     return;

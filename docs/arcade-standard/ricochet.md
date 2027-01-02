@@ -1,5 +1,18 @@
 # Moon Climb: ricoRev 5's lines, limits and levels (D5, 23 Nov 2026)
 
+## ricoRev 11 (the double jump flips, 30 Dec 2026)
+
+Rooms deal **`ricoRev 11`** (`MOON_REV_FLIP`, `MR_FLIP`). Joe: "a double tap should show a proper double-jump flip." On ricoRev 10 a quick
+second tap gave him less speed than he already had. The towers, blades, targets and score are ricoRev 10's.
+
+- **The second jump always kicks him up:** at least 1700, or 460 more than he has.
+- **He turns over once,** a tucked somersault of up to 22 ticks, with a ring where he kicked off the air.
+- **Early taps count:** a tap up to 8 ticks before he lands, or before he has his breath back, leaps the moment he can. One within 4 ticks
+  of the wall is the next leap, never a wasted second jump.
+
+**The proof.** 120 seeds a level, built by `bun scripts/moon-flip-deal.ts` with their winning logs in `scripts/fixtures/moon11-deal-witness.json.gz`; every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals ricoRev 10 as before.
+
 ## ricoRev 10 (the bigger Captain, 24 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`ricoRev 10`** (`MOON_REV_HERO`, `src/lib/arcade/moonRace.ts`): ricoRev 9's

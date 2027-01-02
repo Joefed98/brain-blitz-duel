@@ -66,10 +66,10 @@ export const MOODS: readonly Mood[] = [
       "cross",
       "pinball",
       "blockfall",
-      "touchdown",
+      // "touchdown", retired 31 Dec 2026
       "pastlives",
       "sender",
-      "swallow",
+      // "swallow", retired 31 Dec 2026
       "flail",
       "ricochet",
       "bastion",
@@ -79,9 +79,9 @@ export const MOODS: readonly Mood[] = [
       "vertigo",
       "goldrush",
       "divide",
-      "reactor",
+      // "reactor", retired 31 Dec 2026
       "swerve",
-      "stampede",
+      // "stampede", retired 31 Dec 2026
       "onebolt",
     ],
   },
@@ -89,13 +89,13 @@ export const MOODS: readonly Mood[] = [
     id: "steady",
     title: "Slow and steady",
     line: "Cards, tiles, Strategy and Joulz",
-    games: ["freecell", "matchup", "mahjong", "tilt", "tripeaks", "fivehands", "rummy", "hitme", "bubble", "inkbridge", "circuit", "outpost", "bringdown"],
+    games: ["freecell", "matchup", "mahjong", "tilt", "tripeaks", "fivehands", "hitme", "bubble", "inkbridge", "circuit", "outpost"], // retired 31 Dec 2026: rummy (after fivehands), bringdown
   },
   {
     id: "gamenight",
     title: "Game night",
     line: "Sports",
-    games: ["pool", "racing", "minigolf", "curling", "downhill", "slipstream", "freekick", "homerun", "puckrush", "bullseye", "bintoss", "alleyroll"],
+    games: ["pool", "racing", "minigolf", "curling", "downhill", "slipstream", "puckrush", "bullseye"], // retired 31 Dec 2026: freekick, homerun (after slipstream), bintoss, alleyroll
   },
 ];
 

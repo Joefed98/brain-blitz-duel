@@ -13,3 +13,14 @@ Sheets: `docs/design/build-sheets-dec-2026/divide/`. Most visible first.
 **Struck on 25 December (the polish pass), seen on the sheets and beside the signed clips:** the fifth plate, "Speed", now that the shared box takes five; the plates' own golds; the flat dark field, the lit gold tiles and the thin bright rail; the soft light of the wire, the plasma and the beacons; each beacon erupting white as the gold reaches it on a win, one jagged bolt joining them once the tall strikes are gone, the white-gold rail and the great white star; the cut's wire burning white and running back; the clock's and the cut's bolts, needles and stars at their signed times. Before, after and signed side by side: `before-after.jpg` in the sheets' folder.
 
 A round that runs out of lives on 150 or more is a win (`scoreOutcome`), and plays the gold finish.
+
+**`divideRev` 3, 1 January 2027, beside the signed set at 375x667 and 390x844** (`docs/design/build-sheets-jan-2027/divide/`).
+The board, rail, tiles, beacons, red sparks, number and lives, and the three finishes, are the signed ones. What differs, all of
+it from the new rules:
+
+1. New on the board: glassy blocks, violet hunters with a pointed body, the orange patrol on your land's edge.
+2. Your marker is the gold star throughout; the signed green start dot and heated white wire belonged to the chain.
+3. A touched wire shows an orange ring while it smoulders, then burns orange behind a running flame.
+4. The ground a wire would take is shaded while you are out, with its percent, or "Cage" over a pocket that would cage.
+5. Charged: the marker crackles and a dashed gold line shows where lightning would go.
+6. More sparks are alive in the finishes, and a block on your land turns with the tiles (gold on a win).

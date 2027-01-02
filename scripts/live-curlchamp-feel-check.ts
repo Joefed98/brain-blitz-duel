@@ -13,13 +13,14 @@
  *
  *   bun scripts/live-curlchamp-feel-check.ts
  */
-import { CU, CURL_INPUT_THROW, CURL_TRAVEL, TEAM_MINE } from "../src/lib/arcade/curling";
-import type { CurlGuide } from "../src/lib/arcade/curlingGuide";
+import { CU, CURL_INPUT_TAP, CURL_INPUT_THROW, CURL_SLIDE, CURL_TRAVEL, TEAM_MINE } from "../src/lib/arcade/curling";
+import { curl9AidsFor, type CurlGuide, CurlGuideMaker } from "../src/lib/arcade/curlingGuide";
 import { TICKS_PER_SECOND } from "../src/lib/arcade/engine";
 import type { FieldResult } from "../src/lib/live/field/game";
 import type { MatchLineState } from "../src/lib/live/match/line";
 import { CurlChampAction } from "../src/lib/live/games/curlchamp/action";
 import { curlChampLiveGame2, type CurlChampLiveState } from "../src/lib/live/games/curlchamp/game";
+import { CurlHand } from "../src/lib/live/games/curlchamp/hand";
 import { CurlChampHud, winsWith, type Hud } from "../src/lib/live/games/curlchamp/hud";
 import { countedOf, CurlScene, ghostShow, ghostShown, isLast, type CurlLook, unguessed } from "../src/lib/live/games/curlchamp/look";
 import { curlMatchOf, curlWhy, momentWords } from "../src/lib/live/games/curlchamp/match";
@@ -244,5 +245,15 @@ const stored = (r: Awaited<ReturnType<typeof play>>["r"], seed: number, seat: nu
   check(["One stone each: the nearest picks the order", "Ada’s first stone", "Bo’s first stone"].every((t) => text.has(t)) && [...text].some((t) => /scores (one|two|three)$/.test(t)) && /^(Ada|Bo) wins \d–\d$|^Level at/.test(reads.at(-1)!.line), "its line says whose stone it is, what an end came to, and who won");
   check([...text].every((t) => !/\b(you|your)\b/i.test(t)) && reads.every((r) => r.clock === "" || /^0:(0\d|10)$/.test(r.clock)), "never \"you\", and a shot clock of ten seconds");
   check(reads.some((r) => r.won !== null) && curlTvLine(states[200]!, ["Ada", "Bo"]) === "One stone each: the nearest picks the order", "a counted end lights its player");
+}
+// A finger put on the ice while the stone is still in the hand ("Get ready to sweep"), and held quite still, sweeps once the stone runs.
+{
+  const maker = new CurlGuideMaker(curl9AidsFor("normal"));
+  const hand = new CurlHand(() => maker, () => {});
+  const at = (phase: number, travelTicks = 0, sweep = 0) => ({ phase, travelTicks, sweep });
+  const early = [hand.pointer("down", 195, 500, 0, "sweep", at(CURL_SLIDE)), hand.holding("sweep", at(CURL_SLIDE))];
+  const begins = [hand.holding("sweep", at(CURL_TRAVEL, 1)), hand.holding("sweep", at(CURL_TRAVEL, 2)), hand.pointer("move", 197, 500, 40, "sweep", at(CURL_TRAVEL, 3))];
+  const ends = hand.pointer("up", 197, 500, 400, "sweep", at(CURL_TRAVEL, 20, 100));
+  check(early.every((p) => p === null) && begins[0]?.k === CURL_INPUT_TAP && begins[0].p[0] === 1 && !begins[1] && !begins[2] && ends?.k === CURL_INPUT_TAP && ends.p[0] === 0, "a finger held still on the ice before the stone gets there sweeps it, once, till it is lifted");
 }
 check.report();

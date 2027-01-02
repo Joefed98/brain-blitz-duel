@@ -33,6 +33,7 @@ import {
 } from "./engine";
 import { stdFinal, stdLine } from "./arcadeStandard";
 import { isSnakeLoops, snakeLoopFalling, snakeLoopStepTicks, snakeLoopsFold, snakeLoopsFor, SNAKE_REV_LOOPS, type SnakeLoopState } from "./snakeLoops";
+import { isMeteorRush, meteorRushFalling, meteorRushFold, meteorRushFor, meteorRushPace, SNAKE_REV_RUSH, type MeteorRushState } from "./meteorRush";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 
@@ -106,7 +107,8 @@ export function snakeStepTicks(eaten: number): number {
 }
 
 /** Ticks a cell takes for a state: snakeStepTicks, or its level's start and fastest pace (stage 3 of the Retro overhaul). */
-export function snakeStepTicksOf(state: { eaten: number; lv?: SnakeLv | undefined; lp?: SnakeLoopState | undefined }): number {
+export function snakeStepTicksOf(state: { eaten: number; lv?: SnakeLv | undefined; lp?: SnakeLoopState | undefined; ru?: MeteorRushState | undefined }): number {
+  if (state.ru) return meteorRushPace({ eaten: state.eaten, ru: state.ru });
   if (state.lp) return snakeLoopStepTicks({ eaten: state.eaten, lp: state.lp });
   if (!state.lv) return snakeStepTicks(state.eaten);
   const faster = Math.trunc(state.eaten / SNAKE_PELLETS_PER_STEP);
@@ -230,6 +232,8 @@ export interface SnakeState extends BandFields {
   ocExtra?: number;
   /** snakeRev 18 only (the bright tail and its loops, 22 Dec 2026): the loop rules' own facts (snakeLoops.ts). */
   lp?: SnakeLoopState;
+  /** snakeRev 19 only (the rush, 31 Dec 2026): that game's own facts (meteorRush.ts). */
+  ru?: MeteorRushState;
 }
 
 /** Grid rows a state plays on: Tuning E's taller grid, or the original 20. */
@@ -412,7 +416,7 @@ function isOver(state: SnakeState): boolean {
 
 export function snakeSurvived(state: SnakeState): boolean {
   // snakeRev 18: a run that reached 200 ended early, and well.
-  if (state.lp?.done) return true;
+  if (state.lp?.done || state.ru?.done) return true;
   return !state.dead && state.tick >= SNAKE_RUN_TICKS;
 }
 
@@ -661,6 +665,8 @@ export function snakeCheckpoint(state: SnakeState): SnakeCheckpoint {
   if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
   // snakeRev 18: a sim of its own, so its own facts and nothing of the older stamps'.
   if (isSnakeLoops(state)) extra.push(...snakeLoopsFold(state));
+  // snakeRev 19 (the rush): its own facts, after that.
+  if (isMeteorRush(state)) extra.push(...meteorRushFold(state));
   for (const value of [...Object.values(snapshot), ...extra]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -780,6 +786,7 @@ export const snakeRev3Game: ArcadeGame<SnakeState, ArcadeInputEvent | null> = { 
 /** The game for a stored round: its snakeRev picks the rules (absent = original). */
 export function snakeGameFor(rev?: number | null, level?: Level | null): ArcadeGame<SnakeState, ArcadeInputEvent | null> {
   // snakeRev 17 (Overcharge, stage 12 O1): snakeRev 16's play at every level with one seeded 8 s window of double stars.
+  if (rev === SNAKE_REV_RUSH) return meteorRushFor(level);
   if (rev === SNAKE_REV_LOOPS) return snakeLoopsFor(level);
   if (rev === SNAKE_REV_OVERCHARGE) return snakeOverchargeFor(level);
   if (rev === SNAKE_REV_LADDER) return snakeV16For(level);
@@ -838,7 +845,7 @@ export const snakeTallGame: ArcadeGame<SnakeState, ArcadeInputEvent | null> = { 
 
 /** The world height (px) a stored round's snakeRev plays in. */
 export function snakeWorldHForRev(rev?: number | null): number {
-  if (rev === SNAKE_REV_200 || rev === SNAKE_REV_10 || rev === SNAKE_REV_STD || rev === SNAKE_REV_12 || rev === SNAKE_REV_WRAP || rev === SNAKE_REV_SIZES || rev === SNAKE_REV_GRACE || rev === SNAKE_REV_LADDER || rev === SNAKE_REV_OVERCHARGE || rev === SNAKE_REV_LOOPS) return SNAKE_V9_H;
+  if (rev === SNAKE_REV_200 || rev === SNAKE_REV_10 || rev === SNAKE_REV_STD || rev === SNAKE_REV_12 || rev === SNAKE_REV_WRAP || rev === SNAKE_REV_SIZES || rev === SNAKE_REV_GRACE || rev === SNAKE_REV_LADDER || rev === SNAKE_REV_OVERCHARGE || rev === SNAKE_REV_LOOPS || rev === SNAKE_REV_RUSH) return SNAKE_V9_H;
   return rev === SNAKE_REV_TALL || rev === SNAKE_REV_ROCKS || rev === SNAKE_REV_TARGET || rev === SNAKE_REV_STRICT ? SNAKE_TALL_H : SNAKE_WORLD_H;
 }
 
@@ -945,7 +952,7 @@ export function snakeWorldWOf(state: { cols?: number }): number {
 }
 /** The world width (px) a stored round's snakeRev plays in. */
 export function snakeWorldWForRev(rev?: number | null): number {
-  return rev === SNAKE_REV_200 || rev === SNAKE_REV_10 || rev === SNAKE_REV_STD || rev === SNAKE_REV_12 || rev === SNAKE_REV_WRAP || rev === SNAKE_REV_SIZES || rev === SNAKE_REV_GRACE || rev === SNAKE_REV_LADDER || rev === SNAKE_REV_OVERCHARGE || rev === SNAKE_REV_LOOPS ? SNAKE_V9_WORLD_W : SNAKE_WORLD_W;
+  return rev === SNAKE_REV_200 || rev === SNAKE_REV_10 || rev === SNAKE_REV_STD || rev === SNAKE_REV_12 || rev === SNAKE_REV_WRAP || rev === SNAKE_REV_SIZES || rev === SNAKE_REV_GRACE || rev === SNAKE_REV_LADDER || rev === SNAKE_REV_OVERCHARGE || rev === SNAKE_REV_LOOPS || rev === SNAKE_REV_RUSH ? SNAKE_V9_WORLD_W : SNAKE_WORLD_W;
 }
 
 /** The other mouth of a wormhole, or the square itself when it is not a mouth. */
@@ -1212,6 +1219,7 @@ export function snakeRockCells(state: SnakeState): number[] {
 
 /** Every square a falling rock (or the shower) will cover when it lands. */
 export function snakeWarnCells(state: SnakeState): number[] {
+  if (isMeteorRush(state)) return meteorRushFalling(state).map((slot) => slot.cell);
   if (isSnakeLoops(state)) return snakeLoopFalling(state).map((slot) => slot.cell);
   const out = (state.rockWarn ?? -1) >= 0 ? snakeRockSpan(state, state.rockWarn!) : [];
   return [...out, ...(state.showerWarn ?? [])];

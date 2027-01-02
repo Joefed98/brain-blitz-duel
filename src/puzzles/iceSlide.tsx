@@ -21,7 +21,7 @@ import { CostLabel } from "@/components/puzzles/CostLabel";
 import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { useGameKeys } from "@/lib/desktop";
 import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import {
   SLIDE_TIME_MS,
   type SlideDir,
@@ -158,8 +158,8 @@ function Stage({
   const fallsSeen = useRef(0);
   const reducedMotion = usePrefersReducedMotion();
   const inFrame = useInFrame();
-  const [animating, setAnimating] = useState(false);
-  const [visualBall, setVisualBall] = useState<{ cell: number; jump: boolean } | null>(null);
+  const [animating, setAnimating] = useShownState(stateKey, "animating", false);
+  const [visualBall, setVisualBall] = useShownState<{ cell: number; jump: boolean } | null>(stateKey, "visualBall", null);
   const slideTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const slidePath = useRef<number[]>([]);
   // Stage 2 (display only): the resting ball's moment, a settle as it stops or a bump against a wall; a new key plays it.

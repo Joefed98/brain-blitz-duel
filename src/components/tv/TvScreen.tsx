@@ -53,7 +53,6 @@ import { useTvLive } from "./useTvLive";
 import { RoundHighlightView } from "@/components/replay/RoundHighlight";
 import { ReplayBoundary } from "@/components/replay/ReplayBoundary";
 import type { ReplayRound } from "@/lib/replay/replay.server";
-import { NEXT_ROUND_AUTO_MS } from "@/lib/duel/types";
 import type { WatchTicket } from "./versus/TvVersus";
 import "./tv.css";
 
@@ -151,9 +150,23 @@ export function TvScreen({
             </>
           );
           const versus = l.view.versus ? { view: l.view, player, looks, extra: onSoundOn && !soundOn ? sound : null } : null;
+          // Not the layer that is going: a race holds a whole game's picture, and one is enough for a TV.
+          const race = l.view.race && !l.leaving ? { view: l.view, player, looks, extra: onSoundOn && !soundOn ? sound : null } : null;
           return (
             <Layer key={l.key} leaving={l.leaving} className="tv-layer-stage">
-              {versus && m === "live" && watchMatch ? (
+              {l.view.party && m === "live" && watchMatch ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={usual}>
+                    <TvParty view={l.view} looks={looks} watch={watchMatch} extra={onSoundOn && !soundOn ? sound : null} soundOn={soundOn}>{usual}</TvParty>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : l.view.table && m === "live" && watchMatch ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={usual}>
+                    <TvTable view={l.view} player={player} extra={onSoundOn && !soundOn ? sound : null} watch={watchMatch}>{usual}</TvTable>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : versus && m === "live" && watchMatch ? (
                 <ReplayBoundary fallback={usual}>
                   <Suspense fallback={usual}>
                     <TvVersus {...versus} watch={watchMatch}>{usual}</TvVersus>
@@ -163,6 +176,18 @@ export function TvScreen({
                 <ReplayBoundary fallback={usual}>
                   <Suspense fallback={null}>
                     <TvVersusResult {...versus} loadReplay={loadReplay}>{usual}</TvVersusResult>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : race && m === "live" && watchMatch ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={usual}>
+                    <TvRace {...race} watch={watchMatch}>{usual}</TvRace>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : race && m === "round" && loadReplay ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={null}>
+                    <TvRaceResult {...race} loadReplay={loadReplay} soundOn={soundOn}>{usual}</TvRaceResult>
                   </Suspense>
                 </ReplayBoundary>
               ) : (
@@ -458,7 +483,14 @@ function RoundTitleMoment({ view }: { view: TvView }) {
 
 /** A live match of two, and how it ended (versus/): only a round played live needs them. */
 const TvVersus = lazy(() => import("./versus/TvVersus"));
+/** A party game, on the whole screen (party/): only a party round needs it. */
+const TvParty = lazy(() => import("./party/TvParty"));
 const TvVersusResult = lazy(() => import("./versus/TvVersusResult"));
+/** The room's race on one course, and how it ended (race/). */
+const TvRace = lazy(() => import("./race/TvRace"));
+const TvRaceResult = lazy(() => import("./race/TvRaceResult"));
+/** A whole room at one table, while it is played (versus/). */
+const TvTable = lazy(() => import("./versus/TvTable"));
 
 /** Its own chunk: the demo brings the game's code, which only an intro needs. */
 const TvIntroPicture = lazy(() => import("./TvIntroPicture"));
@@ -545,7 +577,7 @@ function useRoundReplay(view: TvView, loadReplay: DrawProps["loadReplay"]): Repl
 function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () => number; player: (slot: number, name: string) => CardPlayer; loadReplay: DrawProps["loadReplay"] }) {
   const scores = view.roundScores ?? [];
   const replay = useRoundReplay(view, loadReplay);
-  const msLeft = view.phaseStartedAtMs === null ? undefined : Math.max(0, NEXT_ROUND_AUTO_MS - (now() - view.phaseStartedAtMs));
+  const msLeft = view.phaseDueAtMs === null ? undefined : Math.max(0, view.phaseDueAtMs - now());
   return (
     <section data-tv-moment="round" className="tv-moment tv-round" data-replay={replay ? "" : undefined}>
       <Board kind="scores" count={scores.length} rowExtra={scores.some((r) => r.mark) ? TV_MARK_W : 0} {...(replay ? { width: TV_SCORES_BESIDE_REPLAY_W } : {})}>

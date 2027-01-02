@@ -179,6 +179,9 @@ export function abortLine(leaverNames: readonly string[], youLeft: boolean | "dr
     : `Match cancelled: ${namesText(leaverNames)} left before it started. No rating change.`;
 }
 
+/** A live match in which no game came to a result: nobody's doing, and nothing moves. */
+export const UNPLAYED_LINE = "We couldn’t play this match. That was us, not either of you. No result, and no rating change.";
+
 /** A forfeit: the line on the result, for the player who stayed, the one who left or the one whose connection went (Joe, 27 Dec 2026). */
 export function forfeitLine(leaverNames: readonly string[], youLeft: boolean, youDropped = false): string {
   if (youLeft && youDropped) return "Your connection was gone too long. It counts as a loss.";

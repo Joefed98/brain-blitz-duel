@@ -1,5 +1,20 @@
 # One Bolt (`onebolt`, `boltRev` 1), Action
 
+## boltRev 2 (the finger draws the line, 30 Dec 2026)
+
+Rooms deal **`boltRev 2`** (`BOLT_REV_DRAW`). Joe on a phone: "it is hard to actually draw the lines." On boltRev 1 the thumb bent a bolt
+that never stopped; now the finger draws a line in the hall and the bolt runs along it. Halls, charge, domes and score are boltRev 1's.
+
+- **Draw:** a drag lays points in the hall (inputs carry the place, world px). The bolt follows, faster the further it is behind, and
+  waits at the fingertip with its charge still running down. **Let go** and it finishes the line, then strikes on from the end.
+- **Forgiving where a fingertip is blunt:** a point within 18 px of a bare robot's edge is laid through it; one on a post goes round
+  it; one past a wall stops short; a strike that would only just miss (about 8 degrees) leans in.
+- **A bounce cuts the line**, and the next touch starts one from the bolt.
+- **Stuck:** a bolt that has bounced off a dome without striking gets a line of text saying how glass breaks (picture only).
+
+**The proof.** 120 seeds a level, built by `bun scripts/onebolt2-deal.ts` with their winning logs in `scripts/fixtures/onebolt2-deal-witness.json.gz`; every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals boltRev 1 as before.
+
 Born on the standard, 27 Dec 2026. One bolt of lightning, a hall of robots, one stroke to wire them all. Pitch and mockup: PR 1005; its colours are
 steel grey and electric yellow (Joe, 27 Dec 2026). **Practice only** (`docs/roster-moves-dec26.md`).
 Sim `src/lib/arcade/onebolt.ts`, levels `oneboltLevels.ts`, art `onebolt.renderer.ts`, stage `src/puzzles/onebolt.tsx`.

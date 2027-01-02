@@ -1,5 +1,5 @@
 /**
- * One Match's round plumbing (oneMatchRev 1, Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
+ * One Match's round plumbing (oneMatchRev 1 and 2, Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
  * the server replays the log on the fixed 60-tick sim (lib/arcade/onematch.ts) against the STORED boards and keeps its own score.
  */
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
@@ -7,6 +7,8 @@ import {
   OM_CHECKPOINT_INTERVAL,
   OM_CHECKPOINT_KEYS,
   ONE_MATCH_REV,
+  ONE_MATCH_REV_FIRST,
+  oneMatchRevOf,
   oneMatchCheckpoint,
   oneMatchGameFor,
   oneMatchScoreParts,
@@ -19,7 +21,7 @@ import {
 
 export interface OneMatchPuzzleData {
   type: "onematch";
-  /** 1: born on the arcade standard (docs/arcade-standard/onematch.md). */
+  /** 1: born on the arcade standard; 2 (30 Dec 2026): the flame catches, slips are forgiven (docs/arcade-standard/onematch.md). */
   oneMatchRev: number;
   /** The level (absent on a Normal deal, as every game's Normal deal). */
   level?: OneMatchLevel;
@@ -33,10 +35,10 @@ export const ONEMATCH_TIME_MS = 117_000;
 
 const runs = new Map<string, ReturnType<typeof runFor>>();
 
-function runFor(puzzle: Pick<OneMatchPuzzleData, "level" | "boards">) {
+function runFor(puzzle: Pick<OneMatchPuzzleData, "level" | "boards"> & { oneMatchRev?: number }) {
   return makeArcadeRun<OneMatchState, OneMatchCheckpoint>({
     tag: "onematch",
-    game: oneMatchGameFor(puzzle.level ?? "normal", puzzle.boards),
+    game: oneMatchGameFor(puzzle.level ?? "normal", puzzle.boards, oneMatchRevOf(puzzle)),
     checkpoint: oneMatchCheckpoint,
     keys: OM_CHECKPOINT_KEYS,
     interval: OM_CHECKPOINT_INTERVAL,
@@ -45,8 +47,8 @@ function runFor(puzzle: Pick<OneMatchPuzzleData, "level" | "boards">) {
 }
 
 /** The run plumbing for a round (cached by what was dealt, not by its seed: a stored round is never dealt again). */
-export function oneMatchRun(puzzle: Pick<OneMatchPuzzleData, "level" | "boards">) {
-  const key = `${puzzle.level ?? "normal"}:${JSON.stringify(puzzle.boards)}`;
+export function oneMatchRun(puzzle: Pick<OneMatchPuzzleData, "level" | "boards"> & { oneMatchRev?: number }) {
+  const key = `${puzzle.oneMatchRev ?? ONE_MATCH_REV_FIRST}:${puzzle.level ?? "normal"}:${JSON.stringify(puzzle.boards)}`;
   let run = runs.get(key);
   if (!run) {
     if (runs.size > 32) runs.clear();

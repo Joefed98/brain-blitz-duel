@@ -55,6 +55,29 @@ export function framesLate(ctx: { canvas?: unknown }): boolean {
 }
 
 /**
+ * Whether a canvas keeps missing 45 frames a second over its first half second or so, whatever its screen has shown before: for a picture
+ * too heavy for a weak phone to show one quick frame first, which framesLate would then never judge. A screen held at 30 Hz is
+ * judged too, so it is only for a picture whose light version plays and reads the same (Vertigo's rolling race in 2D).
+ */
+const HELD = 23;
+const held = new WeakMap<object, { at: number; slow: number }>();
+let heavy = false;
+export function framesHeavy(ctx: { canvas?: unknown }): boolean {
+  const node = ctx.canvas as HTMLCanvasElement | undefined;
+  if (heavy || !node?.isConnected || pinnedFull()) return heavy;
+  const at = performance.now(), had = held.get(node);
+  if (!had) {
+    held.set(node, { at, slow: 0 });
+    return false;
+  }
+  const gap = at - had.at;
+  had.at = at;
+  if (gap > STALL) had.slow = 0;
+  else had.slow = gap > HELD ? had.slow + 1 : Math.max(0, had.slow - 0.5);
+  return (heavy = had.slow >= 12);
+}
+
+/**
  * Asked by a 3D view as it draws: throws once its frames run far behind, or, on a machine that draws WebGL without a GPU,
  * once it keeps missing 60. The stage takes the throw as it takes any view that can't draw: 2D from that frame on, in its
  * light version.

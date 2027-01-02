@@ -55,6 +55,10 @@ export class LiveHud<S extends { tick: number }> {
   protected catchingUp(now: number): boolean {
     return now - this.backAt < CATCH_UP_MS;
   }
+  /** Says something that has happened, but not over "You’re back". */
+  protected news(word: HudWord, now: number, ms = WORD_MS): void {
+    if (now - this.backAt >= CATCH_UP_MS) this.say(word, now, ms);
+  }
 
   /** `count`: seconds until the match starts or resumes (0 once it runs); null before there is a match to draw. */
   protected stage(state: MatchLineState, count: number | null, now: number): StageHud {

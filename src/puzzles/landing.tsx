@@ -286,15 +286,16 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     ? `Most in the air: ${t.peak}${t.busySeconds > 0 ? ` · ${LL_PEAK_PLANES} or more for ${t.busySeconds} s` : ""} · ${t.near.length} near ${t.near.length === 1 ? "miss" : "misses"}`
     : null;
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2" data-landing-reveal="">
+    <div className="flex min-h-0 w-full flex-1 flex-col items-center" data-landing-reveal="">
       <div className="flex min-h-0 w-full flex-1 items-start justify-center" style={{ maxWidth: 360 }}>
         {run ? <TrafficBoard puzzle={data} traffic={run.traffic} /> : null}
       </div>
-      <p className="w-full whitespace-normal break-words text-center text-sm font-semibold text-foreground">
+      {/* Two short lines close under the map, so the second one (24 Dec 2026) takes nothing from the map's height. */}
+      <p className="landing-reveal-line w-full whitespace-normal break-words text-center font-semibold text-foreground">
         {left}
         {right ? <span className="text-muted-foreground">{` · ${right}`}</span> : null}
       </p>
-      {busy ? <p className="w-full whitespace-normal break-words text-center text-sm text-muted-foreground">{busy}</p> : null}
+      {busy ? <p className="landing-reveal-line w-full whitespace-normal break-words text-center text-muted-foreground">{busy}</p> : null}
     </div>
   );
 }

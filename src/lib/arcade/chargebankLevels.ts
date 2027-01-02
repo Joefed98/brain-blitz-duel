@@ -100,6 +100,22 @@ export const CB2_TUNE = {
   longHold: 11 * 60,
 } as const;
 
+/**
+ * bankRev 3 (30 Dec 2026): how forgiving the ring is. A thumb lands late (the eye, the hand and the phone all add to it), so
+ * the window is longer after the mark than before it, and a slightly late press earns more than an early one.
+ */
+export interface Cb3Feel {
+  /** On the mark: up to this many ticks before it, and after it. */
+  onEarly: number;
+  onLate: number;
+  /** Near it: the same, further out. */
+  nearEarly: number;
+  nearLate: number;
+  gainOn: number;
+  gainEarly: number;
+  gainLate: number;
+}
+
 /** A bankRev 2 level (Trial figures; the …0 value at the start runs to the …1 value at the buzzer on a straight line). */
 export interface Cb2Level {
   /** Ticks between CHARGE pulses, and how far a stretch's own pace may differ from it (per cent either way). */
@@ -109,6 +125,8 @@ export interface Cb2Level {
   /** A press this many ticks from the mark is on it; this many, near it. */
   onTicks: number;
   nearTicks: number;
+  /** bankRev 3's timing (a press's window either side of the mark, and what each earns); absent on bankRev 2. */
+  feel?: Cb3Feel;
   /** Charge leaked a tick while any is held. */
   leak: number;
   /** Ticks between warning lights, varied by this much either way (per cent). */
@@ -162,4 +180,89 @@ export const CB2_LEVELS: Readonly<Record<Level, Cb2Level>> = {
     openWarnings: 2, middleWarnings: 8, lastWarnings: 5, middleReal: [3, 5], lastReal: [1, 3],
     calmLeast: 60, calmLeastLast: 30, linkPct: 35, temptAt: 4, labelled: false, targetPct: 90,
   },
+};
+
+/* ================================ bankRev 3 (30 Dec 2026): a beat the thumb can keep ================================ */
+
+/**
+ * The same warnings, on a slower beat that holds steady from one real surge to the next and only quickens there. Each ring
+ * is worth a little more, so a hold fills the meter about as fast as before. Nothing pulls a ring off the beat (no temptAt).
+ */
+const GAINS3 = { gainOn: 720, gainEarly: 280, gainLate: 440 } as const;
+export const CB3_LEVELS: Readonly<Record<Level, Cb2Level>> = {
+  easy: { ...CB2_LEVELS.easy, pulse0: 48, pulse1: 40, pulseVary: 0, onTicks: 12, nearTicks: 18, temptAt: null, feel: { onEarly: 8, onLate: 12, nearEarly: 13, nearLate: 18, ...GAINS3 } },
+  normal: { ...CB2_LEVELS.normal, pulse0: 42, pulse1: 32, pulseVary: 0, onTicks: 9, nearTicks: 14, temptAt: null, feel: { onEarly: 6, onLate: 9, nearEarly: 10, nearLate: 14, ...GAINS3 } },
+  hard: { ...CB2_LEVELS.hard, pulse0: 37, pulse1: 28, pulseVary: 0, onTicks: 7, nearTicks: 12, temptAt: null, feel: { onEarly: 5, onLate: 7, nearEarly: 8, nearLate: 12, ...GAINS3 } },
+  expert: { ...CB2_LEVELS.expert, pulse0: 33, pulse1: 24, pulseVary: 0, onTicks: 6, nearTicks: 10, temptAt: null, feel: { onEarly: 4, onLate: 6, nearEarly: 7, nearLate: 10, ...GAINS3 } },
+};
+
+/* ================================ bankRev 4 (1 Jan 2027): the beat and the catch ================================ */
+
+/** What every level shares. Times in ms; counts and percentages are whole. */
+export interface Cb4Tune {
+  /** Good beats to a multiplier step, and the top step. */
+  notches: number;
+  top: number;
+  /** A beat's charge at ×1: perfect, and on the beat. */
+  gainPerfect: number;
+  gainGood: number;
+  /** Tapping fills the dial to here. Only a catch takes it further, and never past `most`. */
+  full: number;
+  most: number;
+  /** A bank while the bolts run in pays this much more, per cent. */
+  latePct: number;
+  /** The most a beat may shorten, or lengthen, from one to the next. */
+  glide: number;
+  ease: number;
+  /** How far the next beat leans towards the last tap, per cent of how far off it was. */
+  followPct: number;
+  /** The thumb's own lateness: the last taps it is learned from, the share of the way it moves a tap, and its most. */
+  learnTaps: number;
+  learnPct: number;
+  learnMost: number;
+  /** A press earlier than this before its beat teaches nothing. */
+  learnFrom: number;
+  /** After a real third light: the last beat may fall this soon after it, and the catch is live no sooner than `grace`. */
+  lastBeat: number;
+  grace: number;
+  /** The catch is live for this long before the bolts meet: the first press in it is the one try. */
+  reach: number;
+  /** Nothing answers for this long after a surge takes the dial. */
+  stun: number;
+  /** The tick the last surge's bolts meet: late, with time to bank a catch. */
+  lastMeet: CbRange;
+}
+
+export const CB4_TUNE: Cb4Tune = {
+  notches: 2, top: 6, gainPerfect: 50, gainGood: 42, full: 6_000, most: 12_000, latePct: 5,
+  glide: 36, ease: 60, followPct: 30, learnTaps: 8, learnPct: 40, learnMost: 70, learnFrom: 200,
+  lastBeat: 160, grace: 420, reach: 400, stun: 550, lastMeet: [3420, 3498],
+};
+
+/** What each level changes. */
+export interface Cb4Level {
+  /** The beat at ×1 and at the top multiplier, ms. */
+  beat: CbRange;
+  /** How far either side of a beat a tap counts, per thousand of the beat, at ×1 and at the top. */
+  share: CbRange;
+  /** Within this of the beat is perfect, and this close to the meeting is a catch, ms. */
+  perfect: number;
+  catchMs: number;
+  /** Ticks: between lights, the bolts' run, the calm between warnings, the first warning. */
+  gap: CbRange;
+  run: CbRange;
+  calm: CbRange;
+  first: CbRange;
+  /** How many warnings, and how many of them are real (the last always is). */
+  warnings: CbRange;
+  real: CbRange;
+  /** 200 points at this much of the best line on the deal, per cent. */
+  targetPct: number;
+}
+
+export const CB4_LEVELS: Readonly<Record<Level, Cb4Level>> = {
+  easy: { beat: [860, 520], share: [310, 250], perfect: 42, catchMs: 70, gap: [37, 47], run: [75, 108], calm: [138, 595], first: [390, 570], warnings: [8, 9], real: [4, 5], targetPct: 60 },
+  normal: { beat: [800, 460], share: [280, 230], perfect: 38, catchMs: 55, gap: [26, 40], run: [60, 99], calm: [102, 538], first: [360, 540], warnings: [10, 11], real: [5, 6], targetPct: 54 },
+  hard: { beat: [740, 415], share: [250, 205], perfect: 34, catchMs: 48, gap: [20, 35], run: [51, 93], calm: [78, 460], first: [330, 480], warnings: [12, 13], real: [6, 7], targetPct: 52 },
+  expert: { beat: [690, 375], share: [225, 185], perfect: 32, catchMs: 42, gap: [16, 31], run: [44, 90], calm: [54, 412], first: [300, 450], warnings: [13, 15], real: [7, 8], targetPct: 50 },
 };

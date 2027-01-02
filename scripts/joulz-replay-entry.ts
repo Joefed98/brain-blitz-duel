@@ -18,30 +18,32 @@ import type { LandingPuzzleData } from "../src/lib/duel/landing";
 import type { OneMatchPuzzleData } from "../src/lib/duel/onematch";
 import type { TightFitPuzzleData } from "../src/lib/duel/tightfit";
 import { TOUCHDOWN2_DEALS } from "../src/lib/duel/touchdownDealV2.server";
-import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
+import { DOWNHILL5_DEAL } from "../src/lib/duel/downhillDealV5.server";
 import { GOLDRUSH3_DEALS } from "../src/lib/duel/goldrushDealV3.server";
-import { CHARGEBANK2_DEALS } from "../src/lib/duel/chargebank2Deal.server";
-import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
-import { DIVIDE_DEALS } from "../src/lib/duel/divideDeal.server";
+import { CHARGEBANK4_DEALS } from "../src/lib/duel/chargebank4Deal.server";
+import { CIRCUIT3_DEALS } from "../src/lib/duel/circuit3Deal.server";
+import { divide3DealAt } from "../src/lib/duel/divide3Deal.server";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
 import { PAST_DEALS } from "../src/lib/duel/pastlivesDeal.server";
-import { SENDER_DEALS } from "../src/lib/duel/senderDeal.server";
+import { SENDER_VOLLEY_DEALS } from "../src/lib/duel/senderVolleyDeal.server";
 import { pastOracleRun } from "./pastlives-oracle";
-import { senderOracleRun } from "./sender-oracle";
-import { FLAIL_DEALS } from "../src/lib/duel/flailDeal.server";
+import { volleyWin } from "./sender-volley-runs";
+import { FLAIL_THROW_DEALS } from "../src/lib/duel/flailDealV3.server";
 import { SWALLOW_DEALS } from "../src/lib/duel/swallowDeal.server";
-import { flailThroughServer } from "./flail-deal";
+import { flailThrowProof, flailThrowThroughServer } from "./flail-throw-deal";
 import { swallowThroughServer } from "./swallow-deal";
-import { flailProof, swallowProof } from "./space-runs";
-import { downhillEncodeAndReplay, downhillOracleEvents, ORACLE_MOVES } from "./downhill-oracle";
+import { swallowProof } from "./space-runs";
+import { bestEvents, proof as downhillRace } from "./downhill-race/proof";
+import { phoneAnswer } from "./sports-gameplay/proof";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
 import { stampedeBest } from "./stampede-players";
 import { STAMPEDE_DEAL } from "../src/lib/duel/stampedeDeal.server";
-import { planOf, readWitness } from "./slipstream-witness-v2";
+import { divePlan } from "./slipstream-v3-plans";
+import { readWitness } from "./slipstream-witness-v2";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
-import { steadyRun } from "./chargebank2-lib";
-import { pacedRun } from "./circuit2-lib";
-import { deepRun } from "./divide2-lib";
+import { bestRun4 } from "./chargebank4-lib";
+import { provedRun3 } from "./circuit3-lib";
+import { divide3Proof } from "./divide3-deal";
 import { proveRun as proveHit } from "./hitme-lib";
 import { proveRun as proveBolt } from "./onebolt-lib";
 import { HITME_DEALS } from "../src/lib/duel/hitmeDeal.server";
@@ -66,64 +68,59 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   fragile: () => {
     const seed = FRAGILE_DEAL.normal[7]!;
-    return { seed, raw: fragileOracle(seed, "normal")!.raw, label: "proved run" };
+    return { seed, raw: fragileOracle(seed, "normal", 2)!.raw, label: "proved run" };
   },
   bringdown: () => {
     const seed = BRINGDOWN_DEAL.normal[7]!;
-    return { seed, raw: bringdownOracle(seed, "normal")!.raw, label: "proved run" };
+    return { seed, raw: bringdownOracle(seed, "normal", 2)!.raw, label: "proved run" };
   },
   pastlives: () => {
     const seed = PAST_DEALS.normal[7]!;
-    return { seed, raw: pastOracleRun(seed, "normal").answer, label: "proved run" };
+    return { seed, raw: pastOracleRun(seed, "normal", 6, 2).answer, label: "proved run" };
   },
   sender: () => {
-    const seed = SENDER_DEALS.normal[7]!;
-    return { seed, raw: senderOracleRun(seed, "normal").answer, label: "proved run" };
+    const seed = SENDER_VOLLEY_DEALS.normal[7]!;
+    return { seed, raw: volleyWin(seed, "normal").answer, label: "proved run" };
   },
   swallow: () => {
     const seed = SWALLOW_DEALS.normal[7]!;
     return { seed, raw: swallowThroughServer(seed, "normal", swallowProof(seed)).raw, label: "proved run" };
   },
   flail: () => {
-    const seed = FLAIL_DEALS.normal[7]!;
-    return { seed, raw: flailThroughServer(seed, "normal", flailProof(seed)).raw, label: "proved run" };
+    const seed = FLAIL_THROW_DEALS.normal[7]!;
+    return { seed, raw: flailThrowThroughServer(seed, "normal", flailThrowProof(seed)).raw, label: "proved run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;
     return { seed, raw: touchdown2OracleRun(seed, "normal").raw, label: "proved run" };
   },
   downhill: () => {
-    const seed = DOWNHILL4_DEAL.normal[7]!;
-    for (const moves of ORACLE_MOVES) {
-      const r = downhillEncodeAndReplay(seed, downhillOracleEvents(seed, "normal", 4, moves, 4).events, "normal", 4);
-      if (r.result.score === 200) return { seed, raw: r.raw, label: "proved run" };
-    }
-    throw new Error("downhill: no proved run");
+    const seed = DOWNHILL5_DEAL.normal[7]![0]!;
+    return { seed, raw: phoneAnswer(downhillRace, "normal", downhillRace.puzzle("normal", seed), bestEvents("normal", seed)!).raw, label: "proved run" };
   },
   stampede: () => {
     const seed = STAMPEDE_DEAL.normal[7]!;
-    return { seed, raw: stampedeBest(seed).raw, label: "proved run" };
+    return { seed, raw: stampedeBest(seed, "normal", 2).raw, label: "proved run" };
   },
   slipstream: () => {
-    const plan = readWitness().normal[7]!;
-    const seed = plan[0]!;
-    return { seed, raw: slipstreamEncodeAndReplay(seed, slipstreamRideEvents(seed, planOf(plan), "normal", 2).events, "normal", 2).raw, label: "proved run" };
+    const seed = readWitness().normal[7]![0]!;
+    return { seed, raw: slipstreamEncodeAndReplay(seed, slipstreamRideEvents(seed, divePlan("normal", seed), "normal", 3).events, "normal", 3).raw, label: "proved run" };
   },
   goldrush: () => {
     const seed = GOLDRUSH3_DEALS.normal[7]!;
     return { seed, raw: goldrush2OracleRun(seed, "normal", 3).raw, label: "proved run" };
   },
   chargebank: () => {
-    const seed = CHARGEBANK2_DEALS.normal[7]!;
-    return { seed, raw: steadyRun(seed, "normal").raw, label: "steady run" };
+    const seed = CHARGEBANK4_DEALS.normal[7]!;
+    return { seed, raw: bestRun4(seed).raw, label: "the deal's best run" };
   },
   circuit: () => {
-    const seed = CIRCUIT_DEALS.normal[7]!;
-    return { seed, raw: pacedRun(seed).raw, label: "paced run" };
+    const seed = CIRCUIT3_DEALS.normal[7]!;
+    return { seed, raw: provedRun3(seed).raw, label: "proved run" };
   },
   divide: () => {
-    const seed = DIVIDE_DEALS.normal[7]!;
-    return { seed, raw: deepRun(seed, "normal").raw, label: "deep run" };
+    const seed = divide3DealAt(7, "normal");
+    return { seed, raw: divide3Proof(seed, "normal").raw, label: "proving run" };
   },
   onebolt: () => {
     const seed = ONEBOLT_DEALS.normal[7]!;
@@ -131,7 +128,7 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   hitme: () => {
     const seed = HITME_DEALS.normal[7]!;
-    return { seed, raw: proveHit(seed, "normal").raw, label: "proved run" };
+    return { seed, raw: proveHit(seed, "normal", undefined, 2).raw, label: "proved run" };
   },
   landing: () => {
     const dealt = generatePuzzle("landing", { bankSeed: 0x4c11 }) as LandingPuzzleData;
@@ -153,7 +150,7 @@ if (!source) throw new Error(`no entry for "${type}": ${Object.keys(SOURCES).joi
 const live = generatePuzzle(type as "storm") as unknown as Record<string, unknown>;
 const { seed, raw, label, puzzle: dealt } = source();
 const puzzle = { ...(dealt ?? live), seed } as unknown as Parameters<typeof gradeAnswer>[0];
-const entry = { type, label: `${label}, today's revision (added 2026-12-27)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
+const entry = { type, label: `${label}, today's revision (added 2027-01-02)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
 if (process.argv.includes("--append")) {
   const file = new URL("./fixtures/replay-runs.json", import.meta.url).pathname;
   const text = readFileSync(file, "utf8");

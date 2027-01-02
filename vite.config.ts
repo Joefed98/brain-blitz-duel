@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { transformWithOxc } from "vite";
 
+import { guardBuiltServer, guardTestServer } from "./src/lib/build/testServerGuard";
 import { OFFLINE_SCORES_ON } from "./src/config/offlineScoresConfig";
 import { phoneGradePlugin } from "./src/lib/offline/phoneGradePlugin";
 import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
@@ -17,6 +18,10 @@ import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
 import { splitSharedPlugin } from "./src/lib/build/splitShared";
 import { liveHostsPlugin } from "./scripts/live-hosts/plugin";
+import { liveRacesPlugin } from "./scripts/live-races/plugin";
+import { liveRankedPlugin } from "./scripts/live-hosts/ranked";
+import { roomFeaturesPlugin } from "./scripts/room-features/plugin";
+import { tvShowPlugin } from "./scripts/tv-show/plugin";
 import { testAddressPlugin } from "./scripts/test-address/plugin";
 
 /**
@@ -210,6 +215,8 @@ const SERVER_BUILD = Object.assign(
             // 24 Dec 2026: the modules left are written so V8 holds them one byte a character, not two (asciiServerOutput.ts).
             const wide = asciiServerOutput(nitro.options.output.serverDir);
             console.log(`[ascii-server] server chunks escaped: ${wide.changed} files, ${(wide.chars / 1048576).toFixed(1)} MB; left as they are: ${wide.left.join(", ") || "none"}`);
+            // A check's own build (node-server) carries the test server guard; the deployed build is left as it is.
+            if (guardBuiltServer(nitro.options.output.serverDir)) console.log("[test-server-guard] this build can't reach the live database");
           });
         },
       },
@@ -221,6 +228,13 @@ const SERVER_BUILD = Object.assign(
   // standings' hourly trigger), merged so none replaces another.
   withTasks(withTasks(withTasks(withTasks(withTasks(nitroTasks(PUSH_TASKS, RATED_TASKS), MATCHMAKING_TASKS), LEADERBOARD_TASKS), TOURNAMENT_TASKS), BRAIN_PROFILE_TASKS), OPS_TASKS),
 ) as NitroOptions & { minify: boolean };
+
+// First of all: a test server, or a check's build, never holds the live database's address (testServerGuard.ts).
+guardTestServer();
+
+/** The build for Joe's rooms (docs/live/go-live.md) has all of it: the matches, the races, the party games, the kinds of room, Connect a TV, watching and the TV show. Ranked is asked for by itself. */
+const FOR_HOSTS = process.env["JOULZ_LIVE_HOSTS"] === "1";
+if (FOR_HOSTS) process.env["JOULZ_TV_SHOW"] ??= "1";
 
 export default defineConfig({
   nitro: SERVER_BUILD,
@@ -250,5 +264,5 @@ export default defineConfig({
   // Offline practice (31 Oct 2026): /sw.js, filled in with this build's id and files (src/lib/offline/swPlugin.ts).
   // One game loads without every other game's code (Dec 2026): the shared per-game files, split in the phone build only.
   // The test address's copy (docs/test-address.md): nothing at all unless scripts/deploy-test.sh builds it.
-  plugins: [testAddressPlugin(process.env["JOULZ_TEST_BUILD"] === "1"), liveHostsPlugin(process.env["JOULZ_LIVE_HOSTS"] === "1"), splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1")],
+  plugins: [testAddressPlugin(process.env["JOULZ_TEST_BUILD"] === "1"), liveHostsPlugin(process.env["JOULZ_LIVE_HOSTS"] === "1"), liveRacesPlugin(process.env["JOULZ_LIVE_RACES"] ?? (FOR_HOSTS ? "all" : undefined)), liveRankedPlugin(process.env["JOULZ_LIVE_RANKED"] === "1", process.env["JOULZ_LIVE_HOSTS"] === "1"), roomFeaturesPlugin(process.env["JOULZ_ROOM_FEATURES"] ?? (FOR_HOSTS ? "kinds,tv,watch" : undefined)), splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1"), tvShowPlugin(process.env["JOULZ_TV_SHOW"] === "1")],
 });

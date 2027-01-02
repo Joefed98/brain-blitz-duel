@@ -9,7 +9,7 @@
  */
 import { actionFoot } from "./action.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
-import { framesBehind, framesLate } from "./slowFrames";
+import { framesBehind, framesHeavy, framesLate } from "./slowFrames";
 import { reducedMotion } from "./art.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
@@ -21,7 +21,7 @@ import {
 } from "./vertigo";
 import { isleCell, KIT, vgGlow, vgGround, vgImage, type VgPicture, type VgGround, type VgKitPiece } from "./vertigoArt.renderer";
 import { VG_BALL, vgBallFace, vgBallMemory, vgBallPose, vgNoteBall, type VgBallMemory, type VgBallPose } from "./vertigoBall";
-import { VG_HOVER, vgCamSpec, vgDartAt, vgHeading, vgLayout, vgPieceLayout, vgPt, vgStateLayout, type VgCamSpec, type VgLayout } from "./vertigoView";
+import { VG_HOVER, vgCamSpec, vgDartAt, vgHeading, vgLaid, vgPieceLayout, vgPt, vgStateLayout, type VgCamSpec, type VgLaidState, type VgLayout } from "./vertigoView";
 
 type Ctx = CanvasRenderingContext2D;
 type V3 = readonly [number, number, number];
@@ -87,12 +87,16 @@ export interface Scene {
   still: boolean;
   /** A slow phone: the same scene with less laid in it. */
   lite: boolean;
+  /** The rolling race on a phone that still cannot keep up: a softer sky, fewer far islands. */
+  lean?: boolean;
   /** The finish: tiles before this place have already dropped. */
   gone?: number;
   /** 0 to 1: how bright the gate's lamps burn; 1.6 and up on the win. */
   lamps: number;
   /** The fall finish: the island it falls to. */
   land?: Isle;
+  /** From this place along the road a raised kerb stands on its edge, so the low stones beside it are left out (vertigoRev 4). */
+  raised?: number;
   /** 0 to 1: how far the road at the foot streaks past (the 3D view's picture only). */
   rush?: number;
 }
@@ -100,8 +104,9 @@ export interface Scene {
 export function sceneOf(ctx: Ctx, s: VgState, size: CanvasSize, spec?: VgCamSpec): Scene {
   const W = size.width;
   const H = size.height;
-  const L = vgLayout(vgDealOf(s));
+  const L = vgLaid(s);
   const c = spec ?? vgCamSpec(L, s, W / Math.max(1, H));
+  const lean = (s as VgLaidState).laid !== undefined && framesHeavy(ctx);
   const cam = cameraMatrices({ eye: c.eye, target: c.target, up: c.up, fovY: c.fovY, near: 0.05, far: 400 }, W, H);
   const v = cam.view;
   // The scene's frame is (x, up, −ahead); the course's (x, ahead, up).
@@ -110,7 +115,7 @@ export function sceneOf(ctx: Ctx, s: VgState, size: CanvasSize, spec?: VgCamSpec
   return {
     ctx, L, s, W, H, low: H, cam, f: (H / 2) * cam.proj[5]!, dpr: m ? Math.max(1, Math.hypot(m.a, m.b)) : 1,
     eye: [c.eye[0], -c.eye[2], c.eye[1]], right: axis(0), up: axis(1), fwd: axis(2, -1),
-    at: vgDartAt(s).s, still: reducedMotion(), lite: arcadeReducedEffects() || framesBehind(ctx) || framesLate(ctx), lamps: 0.55,
+    at: vgDartAt(s).s, still: reducedMotion(), lite: arcadeReducedEffects() || framesBehind(ctx) || framesLate(ctx) || lean, lean, lamps: 0.55,
   };
 }
 
@@ -158,7 +163,7 @@ function clipped(v: Scene, pts: readonly V3[]): Pt[] {
 }
 /** How much haze lies over something this far off. */
 const hazeAt = (d: number) => 1 - Math.exp(-((d * 0.0068) ** 2)) + clamp((d - 14) / 260) * 0.3;
-function fogged(hex: string, d: number): string {
+export function fogged(hex: string, d: number): string {
   const n = parseInt(hex.slice(1), 16);
   const k = clamp(hazeAt(d));
   return `rgb(${Math.round(lerp((n >> 16) & 255, 200, k))},${Math.round(lerp((n >> 8) & 255, 209, k))},${Math.round(lerp(n & 255, 214, k))})`;
@@ -167,7 +172,7 @@ function fogged(hex: string, d: number): string {
 /* ================================ Laying a picture ================================ */
 
 /** The four corners of a strip of ground: near left and right, far left and right. */
-type Quad = readonly [Pt, Pt, Pt, Pt];
+export type Quad = readonly [Pt, Pt, Pt, Pt];
 /** Sets the pen so (0..1 across, 0 near to 1 far) is the strip; a sliver over at its far side, so no seam shows. */
 function lay(ctx: Ctx, [a, b, c, d]: Quad, run: () => void): void {
   const ux = (b.x - a.x + d.x - c.x) / 2;
@@ -188,7 +193,7 @@ const offView = (v: Scene, [a, b, c, d]: Quad) =>
  * covers. Its own four corners are filled, so its edges are true however the picture leans, and it runs a hair on under the
  * strip beyond it.
  */
-function ground(v: Scene, q: Quad, g: VgGround | null, plain: string, x: number, y: number, w: number, h: number): void {
+export function ground(v: Scene, q: Quad, g: VgGround | null, plain: string, x: number, y: number, w: number, h: number): void {
   const { ctx } = v;
   if (offView(v, q)) return;
   const [a, b, c, d] = q;
@@ -269,7 +274,7 @@ const VALLEY = -58;
  * its pictures at the screen's full size is the dearest thing in the frame.
  */
 const backs = new WeakMap<object, Ctx>();
-function paintBack(v: Scene): void {
+export function paintBack(v: Scene): void {
   const node = v.ctx.canvas as HTMLCanvasElement | undefined;
   let g = node ? backs.get(node) : undefined;
   if (!g && node?.ownerDocument) {
@@ -277,7 +282,7 @@ function paintBack(v: Scene): void {
     if (made) backs.set(node, (g = made));
   }
   if (!g) return paintSky(v);
-  const k = Math.min(1, (v.lite ? 165 : v.dpr > 1.4 ? 300 : 235) / v.W);
+  const k = Math.min(1, (v.lean ? 120 : v.lite ? 165 : v.dpr > 1.4 ? 300 : 235) / v.W);
   const w = Math.ceil(v.W * k);
   const h = Math.ceil(v.H * k);
   if (g.canvas.width !== w || g.canvas.height !== h) [g.canvas.width, g.canvas.height] = [w, h];
@@ -433,7 +438,7 @@ export interface Isle {
   R: number;
   flip: boolean;
   /** Where on the course its piers stand, if it is not found from its place. */
-  pier?: number | null;
+  pier?: number | null | undefined;
 }
 export const ISLE_R = [6, 5, 4, 3] as const;
 const isles = new WeakMap<VgLayout, Isle[]>();
@@ -444,7 +449,7 @@ export function islesWith(L: VgLayout, land: Isle | null | undefined): Isle[] {
 }
 /** The islands beside and below the road: the same for everyone (drawing only), clear of every deck and of the view to the gate. */
 export function islesOf(L: VgLayout): Isle[] {
-  const had = isles.get(L);
+  const had = L.isles ?? isles.get(L);
   if (had) return had;
   const c = L.course;
   const road: { x: number; y: number; z: number; hw: number }[] = [];
@@ -487,7 +492,7 @@ export function islesOf(L: VgLayout): Isle[] {
   isles.set(L, out);
   return out;
 }
-function paintIsle(v: Scene, q: Isle): void {
+export function paintIsle(v: Scene, q: Isle): void {
   const p = see(v, q.w);
   const away = Math.hypot(q.w[0] - v.eye[0], q.w[1] - v.eye[1], q.w[2] - v.eye[2]);
   if (!p || away < q.R + 1.2 || away > 95) return;
@@ -524,7 +529,7 @@ function paintIsle(v: Scene, q: Isle): void {
 }
 
 /** The broad islands the start and the gate stand on: too near to be pictures, so laid as ground. */
-function paintMound(v: Scene, s: number, u: number, R: number, lift: number, seed: number, trees: boolean): void {
+export function paintMound(v: Scene, s: number, u: number, R: number, lift: number, seed: number, trees: boolean): void {
   const { ctx, L } = v;
   const c = vgPt(L, s, u, lift);
   const p0 = see(v, c);
@@ -642,6 +647,8 @@ function paintUnder(v: Scene, L: VgLayout, p: VgPiece, a: number, b: number): vo
     };
     for (const e of [0, 1]) {
       face(e, "lip", "low", "#5E5248");
+      // Behind a raised kerb's own outer face.
+      if (v.raised !== undefined && c[j]! >= v.raised) continue;
       if (d < (v.dpr > 1.4 ? 30 : 14)) face(e, "lip", "mid", "#8A7762");
       face(e, "top", "lip", "#4A7A28");
     }
@@ -650,7 +657,7 @@ function paintUnder(v: Scene, L: VgLayout, p: VgPiece, a: number, b: number): vo
 }
 
 /** A stone kerb block along the road (`along`) or across an open end. */
-function kerbs(v: Scene, L: VgLayout, a: number, b: number, u: number, side: number): void {
+export function kerbs(v: Scene, L: VgLayout, a: number, b: number, u: number, side: number): void {
   const { ctx } = v;
   const kit = vgImage("kit");
   const inner = u - side * KERB_W;
@@ -800,7 +807,7 @@ function paintStrip(v: Scene, L: VgLayout, p: VgPiece, c: readonly number[]): vo
   }
 }
 
-function paintDeck(v: Scene, i: number, a: number, b: number): void {
+export function paintDeck(v: Scene, i: number, a: number, b: number): void {
   const { ctx } = v;
   const deal = v.L.course;
   const p = deal.pieces[i]!;
@@ -845,8 +852,11 @@ function paintDeck(v: Scene, i: number, a: number, b: number): void {
   if (p.strip) paintStrip(v, L, p, c);
   const w = on(v, L, b, 0);
   if (w && w.d > 60) return;
-  kerbs(v, L, a, b, -hw, -1);
-  kerbs(v, L, a, b, hw, 1);
+  const low = Math.min(b, v.raised ?? b);
+  if (low > a) {
+    kerbs(v, L, a, low, -hw, -1);
+    kerbs(v, L, a, low, hw, 1);
+  }
   const next = vgNext(deal, i).map((j) => deal.pieces[j]!);
   if (b >= sim(p.s2) - 1e-6 && next.length === 1 && !solid(next[0]!)) openEnd(v, L, b, hw, false);
   // At a fork, the way onto the high bridge is a brass lip: the only place to leap from.
@@ -1049,9 +1059,10 @@ export function pierAt(L: VgLayout, q: Isle): number | null {
   return p && solid(p) ? best : null;
 }
 /** Piers under the road, down to the island that carries it. */
-function paintPiers(v: Scene, q: Isle): void {
+export function paintPiers(v: Scene, q: Isle): void {
   const { ctx, L } = v;
-  const best = pierAt(L, q);
+  // The rolling race's islands say where (vertigoRoll.renderer.ts).
+  const best = L.isles && q.pier !== undefined ? q.pier : pierAt(L, q);
   if (best === null) return;
   for (const u of [-0.5, 0.5]) {
     const top = vgPt(L, best, u, -0.4);
@@ -1111,6 +1122,8 @@ export function paintGate(v: Scene, g: GateAt): void {
  * How much more of a light to lay when the 3D picture is under it. The layer is clear there, so light only covers what is
  * beneath by its own strength, where on the painted picture it adds to it.
  */
+/** The solid things of this picture are the 3D scene's, and only the marks are drawn here. */
+export const solidElsewhere = (): boolean => cast !== null;
 export const overClear = (): number => (cast ? 2.2 : 1);
 /** Its lamps are let into its near face; the painted gate is one flat picture. */
 export const lampFace = (): number => (cast ? 0.5 : 0);
@@ -1395,6 +1408,13 @@ export function paintWorld(v: Scene, gate: GateAt = gateOf(v), from = v.at - 5, 
     cast = null;
     paintFoot(v, gate, shown);
     cast = list;
+    return;
+  }
+  // The rolling race (vertigoRev 4) lays its own world: its roads at three heights, its slabs and their undersides.
+  const own = (v.s as VgLaidState).world;
+  if (own) {
+    own(v as never, gate as never, from, to, shown);
+    if (v.low === v.H) paintFoot(v, gate, shown);
     return;
   }
   if (v.low === v.H) paintBack(v);

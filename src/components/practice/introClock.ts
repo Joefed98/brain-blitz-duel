@@ -48,13 +48,15 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
   const [held, setHeld] = useState(false);
   const hold = useRef<ScreenHold | null>(null);
   const straight = useRef(false);
+  const progress = useRef(0);
 
   const begin = useCallback((counting: boolean) => {
     hold.current?.release();
     const shown = screenOnShow();
     hold.current = shown ? holdScreen(shown, "loader") : null;
     straight.current = counting;
-    setElapsed(counting ? COUNT_FROM : 0);
+    progress.current = counting ? COUNT_FROM : 0;
+    setElapsed(progress.current);
     setHeld(true);
   }, []);
 
@@ -67,6 +69,9 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
       return;
     }
     if (!held) {
+      // During the count only the digit changes. Keep measuring every gap (including
+      // stalls), but avoid rebuilding the intro and its board preview ten times a second.
+      let at = progress.current;
       let last = performance.now();
       let hidden = document.hidden;
       const id = window.setInterval(() => {
@@ -75,7 +80,11 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
         last = now;
         const away = hidden && document.hidden;
         hidden = document.hidden;
-        setElapsed((at) => nextIntroMs(at, gap, away));
+        const next = nextIntroMs(at, gap, away);
+        if (at < COUNT_FROM || Math.floor((at - COUNT_FROM) / 1000) !== Math.floor((next - COUNT_FROM) / 1000)) {
+          setElapsed(next);
+        }
+        progress.current = at = next;
       }, tickMs);
       return () => window.clearInterval(id);
     }
