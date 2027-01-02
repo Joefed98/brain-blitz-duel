@@ -44,6 +44,7 @@ export const LOGIC_DEC22_BANKS: Readonly<Record<string, () => Promise<BankSpec>>
   shikakuPace: async () => ({ file: "shikakuPaceBank.server.json", size: 200, levels: ["normal", "hard", "expert"], attempt: (await import("../src/lib/duel/logicDec22/shikaku.server")).tryShikaku, block: 400 }),
   lampPace: async () => ({ file: "lampPaceBank.server.json", size: 200, attempt: (await import("../src/lib/duel/logicDec22/lamp.server")).tryLamp, block: 400 }),
   bridgesPace: async () => ({ file: "bridgesPaceBank.server.json", size: 200, levels: ["hard", "expert"], attempt: (await import("../src/lib/duel/logicDec22/bridges.server")).tryReefs, block: 1500 }),
+  bridgesPace2: async () => ({ file: "bridgesPace2Bank.server.json", size: 200, levels: ["easy"], attempt: (await import("../src/lib/duel/logicDec22/bridges.server")).tryReefs, block: 1500 }),
   boxPace: async () => ({ file: "boxPaceBank.server.json", size: 200, attempt: (await import("../src/lib/duel/logicDec22/box.server")).tryBox, block: 60 }),
   trailPace: async () => ({ file: "../puzzlesB/trailPaceBank.server.json", size: 60, levels: ["easy", "hard", "expert"], attempt: (await import("../src/lib/duel/puzzlesB/trail.server")).tryTrailTurns, block: 2 }),
   shikaku: async () => ({ file: "shikakuBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/shikaku.server")).tryShikaku, block: 400 }),
@@ -51,7 +52,8 @@ export const LOGIC_DEC22_BANKS: Readonly<Record<string, () => Promise<BankSpec>>
 
 /** The banks before the level pace are built and proved on the rules of their day. */
 export function bankEra(game: string): void {
-  setDealPin("preLevelPace", !game.endsWith("Pace"));
+  setDealPin("preLevelPace", !/Pace2?$/.test(game));
+  setDealPin("preLevelPace2", game.endsWith("Pace"));
 }
 
 const LEVEL_SEED: Readonly<Record<LogicDec22Level, number>> = { easy: 20261222, normal: 20262222, hard: 20263222, expert: 20264222 };

@@ -45,6 +45,9 @@ export const BOX_PACE_LEVELS: Readonly<Record<LogicDec22Level, BoxLevel>> = {
   expert: { ...BOX_LEVELS.expert, givens: 9, advanced: [3, 40] },
 };
 
+/** The second lap (paceRev 2): this many more digits given than the board's own, so a newcomer finishes Easy. */
+export const BOX_PACE2_SHOWN: Partial<Record<LogicDec22Level, number>> = { easy: 2 };
+
 export const BOX_SCORE = {
   speed: 30,
   clean: 20,

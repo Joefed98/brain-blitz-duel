@@ -9,18 +9,18 @@ import { bandCodes, readScatterBankEntry, scatterDownhill, scatterOntoPosts, SCA
 import { SCATTER_SEARCH_BUDGET, SCATTER_TABLE_MAX, scatterCode, scatterDistance, scatterTable } from "../towerScatterSolve";
 import type { TowerPuzzleData } from "../types";
 import { agreedFinish, agreedUnfinished, type AgreedRun } from "./shell.server";
-import { TOWER_AGREED, TOWER_PACE_EASY, TOWER_REV_AGREED, towerOpeningFits, type TowerAgreedLevel } from "./tower";
+import { TOWER_AGREED, TOWER_PACE2_EASY, TOWER_PACE_EASY, TOWER_REV_AGREED, towerOpeningFits, type TowerAgreedLevel } from "./tower";
 import { TOWER_EXPERT_OPENINGS } from "./towerExpert.data";
 import { towerOpening } from "./towerOpening";
 import { TOWER_PACE_BANK } from "./towerPaceBank.server";
-import { levelPaceLive } from "../levelPace";
+import { levelPace2Live, levelPaceLive } from "../levelPace";
 
 /** Starts drawn before the last one is taken as it is (about one start in four, two in three and one in nine fits). */
 const DRAWS = 400;
 
 /** Every draw from Math.random, so a room's seeded deal is the same for every player. */
 export function dealTowerAgreed(level: TowerAgreedLevel = "normal"): TowerPuzzleData {
-  const settings = level === "easy" && levelPaceLive() ? TOWER_PACE_EASY : TOWER_SCATTER_LEVELS.find((l) => l.level === level)!;
+  const settings = level === "easy" && levelPace2Live() ? TOWER_PACE2_EASY : level === "easy" && levelPaceLive() ? TOWER_PACE_EASY : TOWER_SCATTER_LEVELS.find((l) => l.level === level)!;
   const { discs } = settings;
   const targetPeg = Math.floor(Math.random() * 4);
   let code: number;
