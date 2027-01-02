@@ -221,7 +221,7 @@ export function drawWheelShadow(ctx: Ctx, g: Wheel, s: number, turn: number): vo
   ctx.save();
   ctx.translate(g.x + s * 0.032, g.y + s * 0.058);
   ctx.shadowColor = "rgb(20 6 3 / 0.7)";
-  ctx.shadowBlur = s * 0.135;
+  ctx.shadowBlur = s * 0.092;
   // The gap behind the teeth is dark all round; each tooth then throws its own edge.
   disc(ctx, (g.R + 0.045) * s);
   ctx.fillStyle = "rgb(34 14 8 / 0.92)";
@@ -442,7 +442,7 @@ export function drawJewel(ctx: Ctx, g: Wheel, s: number, turn: number, dim = 0):
   ctx.translate(x, y);
   ctx.save();
   ctx.shadowColor = "rgb(0 0 0 / 0.6)";
-  ctx.shadowBlur = r * 0.35;
+  ctx.shadowBlur = r * 0.22;
   ctx.shadowOffsetY = r * 0.16;
   disc(ctx, r * 1.17);
   ctx.fillStyle = "#2a1008";
@@ -457,7 +457,7 @@ export function drawJewel(ctx: Ctx, g: Wheel, s: number, turn: number, dim = 0):
   ctx.fill();
   ctx.fillStyle = lin(ctx, r, [[0, "rgb(255 255 255 / 0.32)"], [0.46, "rgb(255 255 255 / 0)"], [0.56, "rgb(30 24 30 / 0.12)"], [0.68, "rgb(40 36 42 / 0.6)"], [0.84, "rgb(66 62 68 / 0.8)"], [1, "rgb(92 90 94 / 0.82)"]], Math.PI / 2.6);
   ctx.fill();
-  const hi = ctx.createRadialGradient(-r * 0.36, -r * 0.4, 0, -r * 0.36, -r * 0.4, r * 0.62);
+  const hi = ctx.createRadialGradient(-r * 0.36, -r * 0.4, 0, -r * 0.36, -r * 0.4, r * 0.49);
   hi.addColorStop(0, "rgb(255 255 255 / 0.98)");
   hi.addColorStop(0.3, "rgb(255 255 255 / 0.62)");
   hi.addColorStop(1, "rgb(255 255 255 / 0)");
@@ -514,7 +514,8 @@ export function drawMark(ctx: Ctx, g: Wheel, s: number, glow = 0): void {
   head(k * 0.86, k * 0.02);
   const metal = ctx.createLinearGradient(-k, -k, k, k);
   metal.addColorStop(0, "#d99a45");
-  metal.addColorStop(0.4, "#7a4114");
+  metal.addColorStop(0.2, "#ffde8e");
+  metal.addColorStop(0.45, "#7a4114");
   metal.addColorStop(0.75, "#c07a2e");
   metal.addColorStop(1, "#ffdf9a");
   ctx.fillStyle = metal;

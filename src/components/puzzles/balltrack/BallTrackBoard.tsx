@@ -213,17 +213,19 @@ function BallTrackBoardImpl({ board, layout: l, pose, onTap, stray, finish, ids,
           </radialGradient>
           <linearGradient id={`${ids}-brass`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={BT_ART.brassLight} />
-            <stop offset="0.5" stopColor={BT_ART.brass} />
+            <stop offset="0.2" stopColor={BT_ART.brass} />
+            <stop offset="0.32" stopColor={BT_ART.brassLight} />
+            <stop offset="0.46" stopColor={BT_ART.brass} />
             <stop offset="0.65" stopColor={BT_ART.brassWarm} />
             <stop offset="1" stopColor={BT_ART.brassDark} />
           </linearGradient>
           <linearGradient id={`${ids}-navy`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor={BT_ART.navyLight} />
-            <stop offset="0.55" stopColor={BT_ART.navy} />
+            <stop offset="0.41" stopColor={BT_ART.navy} />
             <stop offset="1" stopColor={BT_ART.navyDeep} />
           </linearGradient>
           <radialGradient id={`${ids}-glow`}>
-            <stop offset="0" stopColor={BT_ART.arrowGlow} stopOpacity="0.8" />
+            <stop offset="0" stopColor={BT_ART.arrowGlow} stopOpacity="0.68" />
             <stop offset="1" stopColor={BT_ART.arrowGlow} stopOpacity="0" />
           </radialGradient>
           <radialGradient id={`${ids}-spark`}>

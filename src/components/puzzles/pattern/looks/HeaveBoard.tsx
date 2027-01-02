@@ -229,7 +229,9 @@ class Painter implements LookPainter<HeaveBoardProps> {
   }
   private offset(key: number | "worker", cell: number, now: number): [number, number] {
     const [x, y] = this.at(cell), s = this.slides.get(key), left = s ? 1 - easeOut((now - s.at) / SLIDE_MS) : 0;
-    return [x + (s?.dx ?? 0) * left * this.cw, y + (s?.dy ?? 0) * left * this.ch];
+    // The crate beds onto its runners as it stops. The worker stays on the walking path.
+    const settle = key === "worker" ? 0 : 4 * left * (1 - left);
+    return [x + (s?.dx ?? 0) * left * this.cw, y + (s?.dy ?? 0) * left * this.ch + settle];
   }
   /** Where a walking worker is and which way it faces, or null when it isn't on a tapped walk. */
   private walking(now: number): { x: number; y: number; dir: string } | null {
