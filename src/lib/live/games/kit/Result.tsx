@@ -21,7 +21,7 @@ export interface LiveOutcome {
   scores: readonly [number, number];
   scoreNote: string;
   /** The chart: its heading, what stands at its right, the picture, and the words under it. */
-  story: { title: string; aside: string; picture: ReactNode; keys?: readonly [string, string] };
+  story: { title: string; aside: string; picture: ReactNode; keys?: readonly [string, string]; /** What its marks mean, where there is room for it. */ note?: string };
 }
 
 export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, label, secondsLeft, next, onReplay }: Pick<LiveResultProps, "ending" | "people" | "mySlot" | "label" | "secondsLeft" | "next" | "onReplay"> & { type: PuzzleType; outcome: LiveOutcome | null; /** The game's own mark, for its checks. */ mark?: `data-${string}` }) {
@@ -96,6 +96,7 @@ export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, la
             <span>{story.keys[1]}</span>
           </p>
         ) : null}
+        {story.note ? <p className="rll-keynote">{story.note}</p> : null}
       </div>
       <div className="rll-panel">
         <h3>Points this round</h3>

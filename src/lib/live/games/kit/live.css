@@ -423,6 +423,17 @@
   font-weight: var(--jz-weight-bold);
   line-height: 16px;
 }
+.rll-keynote {
+  margin: 2px 0 0;
+  color: var(--jz-live-faint);
+  font-size: 12px;
+  line-height: 15px;
+}
+@media (max-height: 740px) {
+  .rll-keynote {
+    display: none;
+  }
+}
 .rll-keys > :last-child {
   color: var(--jz-live-them-ink);
   text-align: right;

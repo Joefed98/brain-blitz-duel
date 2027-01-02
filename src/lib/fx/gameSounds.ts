@@ -1734,6 +1734,37 @@ function minigolfStruck(s: MinigolfState): "rail" | "rock" | "planter" {
   return "rail";
 }
 
+/** Cue Ball live (src/lib/live/games/cueball/action.ts says when): Practice's own cues, the rival's shot a little quieter. */
+export function cueBallLiveSounds() {
+  quiet = new Set();
+  const at = (mine: boolean) => (mine ? 1 : 0.65);
+  return {
+    strike(hard: boolean, mine: boolean) {
+      if (mine && cueHasFile("pool.cueCrack")) effectCue("pool.cueCrack");
+      else effectCue(hard ? "pool.cueHard" : "pool.cueSoft");
+      if (mine) cardFeel();
+    },
+    click: (force: number, mine: boolean) => sfx("pool.click", "tick", (0.2 + 0.5 * force) * at(mine), 1, true),
+    cushion: (_mine: boolean) => effectCue("pool.cushion", 60),
+    pot(mine: boolean) {
+      ownCue("pool.pocket", "shared.celebrate.countDing", 0.9);
+      if (mine) feel("success");
+    },
+    foul(mine: boolean) {
+      ownCue("pool.foul", "shared.celebrate.zap", 0.7);
+      if (mine) feel("error");
+    },
+    turn: () => effectCue("pool.chalk"),
+    hurry: () => sfx("pool.click", "tick", 0.8, 1.5, true),
+    onBlack: () => effectCue("pool.blackUnlock"),
+    end(won: boolean | null) {
+      if (!won) return;
+      ownCue("pool.blackWin", "shared.celebrate.chime");
+      feel("celebrate");
+    },
+  };
+}
+
 /** Speed Pool: the cue (soft or hard), ball on ball, cushions, pockets, fouls, the chalk at the start and the black. */
 export function poolSounds(): GameSounds<PoolState> {
   let prev: PoolState | null = null;

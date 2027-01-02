@@ -169,6 +169,11 @@
   --jz-live-dock: #0F1526;
   --jz-live-key: #1C2A52;
   --jz-live-page: #0E1320;
+  --jz-live-wood: #2A1914;
+  --jz-live-wood-mid: #4A2D24;
+  --jz-live-wood-lit: #5F3E33;
+  --jz-live-brass: rgb(226 170 100 / 0.6);
+  --jz-live-cream: #F0DDCB;
   /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
   --jz-white: #FFFFFF;
 
