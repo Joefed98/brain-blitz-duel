@@ -136,9 +136,9 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
  * packs count as any game's, but never dealt in new rooms, Ranked, the Daily, tournaments or multi-game friend challenges.
  * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
  * comments in RETIRED_TYPES that say "practice only" mean retired.) Tight Fit, Past Lives and Return to Sender, Swallow the Sun and Flail start here (Joe, 27 Dec 2026); One Match did
- * too, and is dealt everywhere since 1 Jan 2027.
+ * too, and is dealt everywhere since 1 Jan 2027. All-Rounder starts here (2 Jan 2027, until Joe has played it).
  */
-export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "tightfit", "onebolt", "hitme", "pastlives", "sender", "flail"]);
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "tightfit", "onebolt", "hitme", "pastlives", "sender", "flail", "allrounder"]);
 
 /** Kept out of Ranked whatever the roster says (Joe, 26 Dec 2026). A game not on the roster (rankedRoster.ts) needs no line here. */
 export const RANKED_OUT_TYPES = new Set<PuzzleType>([]);

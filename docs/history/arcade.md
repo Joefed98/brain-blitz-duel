@@ -2061,3 +2061,12 @@ through everything in its path; the going-cold rule, the fire, guards, twins and
 Wrecked 30, Big cuts 40, Few throws 50, Speed 60, Shields 20. Few throws is new: with it the two weakest computer players fell from the prototype's 115
 and 141 on Normal to 50 and 83 with no hazard made harsher. Hit-stop is in the sim. Practice only, as before. Check: flail-throw-check;
 `docs/arcade-standard/flail.md` "flailRev 3".
+
+## All-Rounder (2 Jan 2027)
+
+- **All-Rounder** (`allrounder`, **`rounderRev` 1**, Sports; drawn on draft PR 988, 26 Dec 2026, Joe's pick the meeting): a sprint, long jump, high
+  jump, hammer and pole vault in one round, 40 points each, the vault always last and the other four in a dealt order. One thumb and one verb an
+  event: tap, hold, slide, circle, pull. `docs/arcade-standard/allrounder.md`.
+- 120 proved seeds a level (`scripts/allrounder-deal.ts`), all 200 through the server replay. Normal medians of the computer players: beginner 70,
+  good 163, master 198. Checks: allrounder-check, allrounder-3d-check.
+- Practice only until Joe has played it. Hundred Metres is unchanged.

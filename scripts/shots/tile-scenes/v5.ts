@@ -224,6 +224,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   bastion: { top: 10, zoom: 1 },
   divide: { top: 4, zoom: 1 },
   onebolt: { top: 4, zoom: 1 },
+  allrounder: { top: 4, zoom: 1 },
   hitme: { top: 4, zoom: 1 },
   flip: { top: 14, zoom: 1.1 },
   inkbridge: { top: 10, zoom: 1 },

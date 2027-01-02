@@ -135,6 +135,7 @@ import type { SwallowState } from "@/lib/arcade/swallow";
 import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
 import { isDivide3, type Divide3State } from "@/lib/arcade/divide3";
 import { HM_EV, type HmState } from "@/lib/arcade/hitme";
+import { AR_DO, AR_EV, AR_PH, AR_SPRINT, arEvent, rounderScore, type ArState as RounderState } from "@/lib/arcade/allrounder";
 import { OB_EV, type ObState } from "@/lib/arcade/onebolt";
 import type { OpState } from "@/lib/arcade/outpost";
 
@@ -4021,6 +4022,74 @@ export function oneboltSounds(): GameSounds<ObState> {
           sfx("onebolt.lost", "arc_lose_life", 0.9);
           feel("impact");
         }
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
+}
+
+/** All-Rounder's rhythmic clap in the run-ups: ticks between claps in the first event, and what each later one takes off. */
+const ROUNDER_CLAP = 40;
+/** A meeting the stand cheers (the finish's own line, ROUNDER_WIN in allrounder.renderer.ts). */
+const ROUNDER_CHEER = 120;
+/**
+ * All-Rounder (Sports, 2 Jan 2027): the sim's own event list, and the stand's clap through every run-up and spin, quicker and
+ * louder with each event, so the pole vault is the loudest. Library sounds stand in until its slots have files.
+ */
+export function rounderSounds(): GameSounds<RounderState> {
+  let prev: RounderState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("allrounder", state);
+      if (prev && state.tick > prev.tick && running) {
+        for (const e of state.ev) {
+          if (e.t <= prev.tick) continue;
+          if (e.k === AR_EV.gun) sfx("allrounder.gun", "arc_blaster", 0.9, 0.7);
+          else if (e.k === AR_EV.falseStart) {
+            sfx("allrounder.falseStart", "arc_horn", 0.6);
+            feel("error");
+          } else if (e.k === AR_EV.step) sfx("allrounder.step", "arc_wood_knock", 0.35, 0.8 + Math.min(2000, e.n) / 5000, false, true);
+          else if (e.k === AR_EV.trip) {
+            sfx("allrounder.trip", "arc_fair_thud", 0.7);
+            feel("error");
+          } else if (e.k === AR_EV.line) sfx("allrounder.line", "arc_fair_bell", 0.7);
+          else if (e.k === AR_EV.push) sfx("allrounder.push", "arc_wood_knock", 0.5, 1.1);
+          else if (e.k === AR_EV.leap) sfx("allrounder.leap", "arc_hover_tap", 0.7, 0.8 + e.n / 2500);
+          else if (e.k === AR_EV.through) sfx("allrounder.through", "arc_orchard_miss", 0.6);
+          else if (e.k === AR_EV.land) {
+            sfx("allrounder.land", "arc_fair_thud", 0.8, 0.9);
+            feel("impact");
+          } else if (e.k === AR_EV.foul) {
+            sfx("allrounder.foul", "arc_horn", 0.6, 0.8);
+            feel("error");
+          } else if (e.k === AR_EV.plant) sfx("allrounder.plant", "arc_clank", 0.6, 0.8);
+          else if (e.k === AR_EV.clear) {
+            sfx("allrounder.clear", "arc_fair_sting", 0.9);
+            feel("success");
+          } else if (e.k === AR_EV.down) sfx("allrounder.down", "arc_clank", 0.7, 1.3);
+          else if (e.k === AR_EV.turn) sfx("allrounder.turn", "arc_thruster", 0.4, Math.min(1.8, 0.8 + e.n * 0.14), false, true);
+          else if (e.k === AR_EV.away) {
+            sfx("allrounder.away", "arc_laser_beam", 0.6, 0.7 + e.n / 2500);
+            feel("impact");
+          } else if (e.k === AR_EV.net) sfx("allrounder.net", "arc_crash", 0.6, 0.8);
+          else if (e.k === AR_EV.dizzy) sfx("allrounder.dizzy", "arc_honk", 0.7);
+          else if (e.k === AR_EV.peg) sfx("allrounder.peg", "arc_latch", 0.5, 1.2);
+          else if (e.k === AR_EV.spring) sfx("allrounder.spring", "arc_bounce", 0.8, 0.8 + e.n / 2500);
+          else if (e.k === AR_EV.points) sfx("allrounder.points", "arc_retro_coin", 0.6, 0.9 + e.n / 100);
+          else if (e.k === AR_EV.next) sfx("allrounder.next", "arc_fair_bell", 0.5, 1.2);
+        }
+        const moving = state.ph === AR_PH.play && arEvent(state) !== AR_SPRINT && (state.act === AR_DO.run || state.act === AR_DO.spin);
+        const gap = ROUNDER_CLAP - state.at * 5;
+        if (moving && Math.trunc(state.tick / gap) > Math.trunc(prev.tick / gap)) sfx("allrounder.clap", "arc_fair_bucket", 0.18 + state.at * 0.08, 1.3);
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (rounderScore(state) >= ROUNDER_CHEER) {
+          sfx("allrounder.won", "arc_retro_pickup", 0.9);
+          feel("celebrate");
+        } else sfx("allrounder.lost", "arc_lose_life", 0.6);
       }
       prev = state;
     },

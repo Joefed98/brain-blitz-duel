@@ -2052,6 +2052,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("hitme"),
     },
+    // All-Rounder (rounderRev 1, Sports, 2 Jan 2027; docs/arcade-standard/allrounder.md).
+    allrounder: {
+      goal: "Five events, one meeting. Make your best mark in each.",
+      how: [
+        { action: "Sprint, long jump:", detail: "tap as each boot lands. Hold while you run on gold, then one last hold, let go at the red line." },
+        { action: "High jump, hammer:", detail: "slide with the light and over the bar. Circle ahead of the ball and let go on the gold." },
+        { action: "Pole vault, always last:", detail: "slide up to raise the bar, pull down at the box, let go as the pole springs straight." },
+        { action: "In the sprint,", detail: "the lights on the track show where each boot lands. Two taps to a stride trip you, so tapping fast is slow. Tap once more on the line to lean.", helpOnly: true },
+        { action: "In the long jump,", detail: "let go whenever you run off the gold. The longer the last hold, the higher you go: about half a second is right, less into a headwind, more with a tailwind. Past the red line is a foul. Two jumps.", helpOnly: true },
+        { action: "In the high jump,", detail: "the closer your thumb stays to the light, the higher you go. The bar then goes just under that height. Three jumps.", helpOnly: true },
+        { action: "With the hammer,", detail: "every turn is faster and its gold shorter. Hold on past six seconds and you get dizzy. Two throws.", helpOnly: true },
+        { action: "In the pole vault,", detail: "a higher bar is worth more, and asks for a closer plant and release. Three vaults.", helpOnly: true },
+        { action: "Your best try counts", detail: "in every event. The first four events come in a new order each round.", helpOnly: true },
+        { action: "On a computer:", detail: "the mouse does what a thumb does. Space taps and holds in the sprint and the long jump. The arrows slide, circle and pull in the other three, and Space lets the hammer go.", helpOnly: true },
+        { action: "The same order, wind and bars", detail: "for everyone in the room.", helpOnly: true },
+        { action: "Levels:", detail: "Easy forgives the most on every moment. Hard and Expert run a quicker beat with more gold stretches, a stronger wind, a narrower light to follow, a smaller gold for the hammer and a stricter pole.", helpOnly: true },
+      ],
+      score: liveStdHelp("allrounder"),
+    },
     // The Divide (divideRev 3, 1 Jan 2027; docs/arcade-standard/divide.md).
     divide: {
       goal: "Cut the board away, cage the sparks and claim three quarters of it.",
@@ -3666,6 +3685,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bullseye: { how: "Drag the dot to gold. Lift on green." },
   divide: { how: "Swipe to steer. Loop back to your land." },
   onebolt: { how: "Draw a line through the robots. Let go to strike." },
+  allrounder: { goal: "Make your best mark in five events.", how: "Tap, hold, slide, circle, pull: one each." },
   hitme: { how: "Flick cards to a gun. Tap to fire at 12–21." },
   flood: { how: "Tap paints to spread colour from both corners." },
   inkbridge: { goal: "Draw a bridge and throw the coin into the pot.", how: "Draw a line, drop the coin, pull and let go." },

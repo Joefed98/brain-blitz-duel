@@ -147,4 +147,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   tightfit: { name: "Tight Fit", category: "pattern", timeLimitMs: 79000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Turn the crystal to match the hole in the wall, then go through." },
   onebolt: { name: "One Bolt", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your last hall", goal: "Wire up every robot with one bolt and blow the hall." },
   hitme: { name: "Hit Me", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your table", goal: "Make 21 to fire your guns before the ships land." },
+  allrounder: { name: "All-Rounder", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your last vault", goal: "Five events, one meeting. Make your best mark in each." },
 };

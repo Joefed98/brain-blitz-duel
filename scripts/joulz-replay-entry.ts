@@ -45,8 +45,10 @@ import { bestRun4 } from "./chargebank4-lib";
 import { provedRun3 } from "./circuit3-lib";
 import { divide3Proof } from "./divide3-deal";
 import { proveRun as proveHit } from "./hitme-lib";
+import { proveRun as proveRounder } from "./allrounder-lib";
 import { proveRun as proveBolt } from "./onebolt-lib";
 import { HITME_DEALS } from "../src/lib/duel/hitmeDeal.server";
+import { ALLROUNDER_DEALS } from "../src/lib/duel/allrounderDeal.server";
 import { ONEBOLT_DEALS } from "../src/lib/duel/oneboltDeal.server";
 import { landingPhoneRun } from "./landing-run";
 import { oneMatchLog, oneMatchPhoneRun } from "./onematch-run";
@@ -129,6 +131,10 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   hitme: () => {
     const seed = HITME_DEALS.normal[7]!;
     return { seed, raw: proveHit(seed, "normal", undefined, 2).raw, label: "proved run" };
+  },
+  allrounder: () => {
+    const seed = ALLROUNDER_DEALS.normal[7]!;
+    return { seed, raw: proveRounder(seed, "normal")!.raw, label: "proved run" };
   },
   landing: () => {
     const dealt = generatePuzzle("landing", { bankSeed: 0x4c11 }) as LandingPuzzleData;

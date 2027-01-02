@@ -22,6 +22,7 @@ import { cupsKitLog } from "./cups-kits";
 import { divide3Proof } from "./divide3-deal";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { proveRun as proveHit } from "./hitme-lib";
+import { proveRun as proveRounder } from "./allrounder-lib";
 import { proveRun as proveBolt } from "./onebolt-lib";
 import { landingPhoneRun } from "./landing-run";
 import { timed } from "./logic-agreed-b-kit";
@@ -110,6 +111,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   divide: (p) => run(divide3Proof(p.seed, "normal").raw),
   onebolt: (p) => run(proveBolt(p.seed, "normal")!.raw),
   hitme: (p) => run(proveHit(p.seed, "normal").raw),
+  allrounder: (p) => run(proveRounder(p.seed, "normal")!.raw),
   freekick: (p) => sports("freekick", p),
 
   /* puzzles: the best player, and a careful one with a slip */

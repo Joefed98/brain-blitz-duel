@@ -91,6 +91,7 @@ export const PERFECT_MOMENTS = {
   divide: { name: "Caged", kept: true },
   onebolt: { name: "First bolt", kept: true },
   hitme: { name: "Two-card 21", kept: true },
+  allrounder: { name: "Five golds", kept: false },
   rally: { name: "Spin return", kept: false },
   beat: { name: "Perfect", kept: true },
   snake: { name: "Full circle", kept: false },

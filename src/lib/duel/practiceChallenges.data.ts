@@ -502,6 +502,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("onebolt", "Short circuit", "Blow up every hall.", "C", "finish", false, all(f("cleared", "eq", 1))),
   ch("onebolt", "First strike", "Clear 4 halls with their first bolt.", "C", "clean", false, all(f("first", "gte", 4))),
   ch("onebolt", "Live wire", "Blow up every hall on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
+  // All-Rounder (2 Jan 2027): sprint, long jump, high jump, hammer and pole vault, 40 each.
+  ch("allrounder", "Full card", "Make a mark in all five events.", "C", "finish", false, all(f("finished", "eq", 1), f("marked", "gte", 5))),
+  ch("allrounder", "Sky high", "Take every point in the pole vault.", "C", "maxout", false, part("Pole vault", 40)),
+  ch("allrounder", "Three golds", "Take every point in three events on Hard.", "H", "maxout", false, all(f("full", "gte", 3))),
   // The Reactor (24 Dec 2026): electricity 100, systems 60, emergencies 25, no meltdown 15.
   ch("reactor", "Cool running", "Reach the buzzer without a meltdown.", "C", "finish", false, all(f("finished", "eq", 1), f("meltdown", "lt", 1))),
   ch("reactor", "All quiet", "Clear every alarm first try.", "C", "clean", false, all(f("cleanAlarms", "gte", "@alarms"), f("alarms", "gte", 1))),

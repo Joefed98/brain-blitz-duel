@@ -382,3 +382,13 @@ the values will differ from these, since those change the same lists.
 -  "26": "6bb8cfd561ed477e4e6e2810"
 +  "26": "114933ca3776a22ba337265a"
 ```
+
+## 10. All-Rounder joins Practice (2 January 2027)
+
+| Game | Where | Why |
+|---|---|---|
+| All-Rounder | Practice only | New on 2 January 2027. Waits for Joe to play it on a phone. |
+
+The live games go from 109 to 110, the arcade games from 46 to 47 and the star total from 327 to 330
+(`supabase/migrations/20270102100000_allrounder_star_total.sql`). To deal it in rooms: take `allrounder` out of `PRACTICE_ONLY_TYPES`
+(`src/lib/duel/catalogue.ts`), which also changes what stored room seeds would deal, so the room fixtures need Joe's yes then.

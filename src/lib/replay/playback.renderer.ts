@@ -94,6 +94,8 @@ import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.ren
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
 import { HM_H, HM_W } from "@/lib/arcade/hitme";
 import { hitmeArtGame } from "@/lib/arcade/hitme.renderer";
+import { AR_H, AR_W } from "@/lib/arcade/allrounder";
+import { rounderArtGame } from "@/lib/arcade/allrounder.renderer";
 import { OB_H, OB_W } from "@/lib/arcade/onebolt";
 import { oneboltArtGame } from "@/lib/arcade/onebolt.renderer";
 import { drawLanding } from "@/lib/arcade/landing.renderer";
@@ -227,6 +229,7 @@ function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
   if (puzzle.type === "circuit") return at(CT_WORLD_W, CT_WORLD_H, gold, circuitArtGame(undefined, levelOfPuzzle(puzzle), puzzle.circuitRev).draw as Draw);
   if (puzzle.type === "onebolt") return at(OB_W, OB_H, gold, oneboltArtGame(levelOfPuzzle(puzzle), puzzle.boltRev).draw as Draw);
   if (puzzle.type === "hitme") return at(HM_W, HM_H, gold, hitmeArtGame(levelOfPuzzle(puzzle), puzzle.hitRev).draw as Draw);
+  if (puzzle.type === "allrounder") return at(AR_W, AR_H, gold, rounderArtGame(levelOfPuzzle(puzzle)).draw as Draw);
   if (puzzle.type === "divide") {
     const world = divideWorldAt(puzzle.divideRev);
     return at(world.w, world.h, gold, divideArtGame(levelOfPuzzle(puzzle), puzzle.divideRev).draw as Draw);

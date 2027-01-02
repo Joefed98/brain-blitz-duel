@@ -251,6 +251,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // One Bolt and Hit Me (27 Dec 2026): born on the standard (Robots 130, First bolt 40, Speed 30; Ships 90, Twenty-ones 90, Unhurt 20).
   { type: "onebolt", field: "boltRev", rev: 2, batch: "Action" },
   { type: "hitme", field: "hitRev", rev: 2, batch: "Cards & Board" },
+  { type: "allrounder", field: "rounderRev", rev: 1, batch: "Sports" },
   // The Reactor (19 Dec 2026): born on the standard at reactorRev 1 (Output 100 + Systems 60 + Alarms 25 + No meltdown 15).
   { type: "reactor", field: "reactorRev", rev: 3, batch: "Action" }, // The gold stripe as a bet, 26 Dec 2026 (was rev: 2)
 ];

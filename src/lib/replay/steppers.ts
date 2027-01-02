@@ -86,6 +86,7 @@ import { chargebankGameOf } from "@/lib/arcade/chargebank2";
 import { circuitGameFor } from "@/lib/arcade/circuit";
 import { divideGameFor } from "@/lib/arcade/divide";
 import { hitmeGameFor } from "@/lib/arcade/hitme";
+import { rounderGameFor } from "@/lib/arcade/allrounder";
 import { oneboltGameFor } from "@/lib/arcade/onebolt";
 import { landingGameFor } from "@/lib/arcade/landing";
 import { oneMatchGameFor, oneMatchRevOf } from "@/lib/arcade/onematch";
@@ -302,6 +303,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   tightfit: (p) => (p.type === "tightfit" ? { game: tightFitGameFor(p.level ?? "normal", p.walls, tightFitRevOf(p)) as AnyGame, rejectInvalidInputs: true } : null),
   onebolt: (p) => ({ game: oneboltGameFor(levelOfPuzzle(p), rev(p, "boltRev")) as AnyGame }),
   hitme: (p) => ({ game: hitmeGameFor(levelOfPuzzle(p), rev(p, "hitRev")) as AnyGame }),
+  allrounder: (p) => ({ game: rounderGameFor(levelOfPuzzle(p)) as AnyGame }),
   landing: (p) => (p.type === "landing" ? { game: landingGameFor(p.level ?? "normal", p.arrivals, p.landingRev) as AnyGame, rejectInvalidInputs: true } : null),
   reactor: (p) => ({ game: reactorGameFor(levelOfPuzzle(p), rev(p, "reactorRev")) as AnyGame }),
   bubble: (p) => ({ game: bubbleGameFor(rev(p, "bubbleRev"), (p as { level?: unknown }).level) as AnyGame }),

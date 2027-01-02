@@ -81,6 +81,7 @@ import { replayDivideRun } from "../src/lib/duel/divide";
 import { replayOneMatchRun } from "../src/lib/duel/onematch";
 import { replayTightFitRun } from "../src/lib/duel/tightfit";
 import { replayHitmeRun } from "../src/lib/duel/hitme";
+import { replayRounderRun } from "../src/lib/duel/allrounder";
 import { replayOneboltRun } from "../src/lib/duel/onebolt";
 import { replayLandingRun } from "../src/lib/duel/landing";
 import { replayPuckRushRun } from "../src/lib/duel/puckrush";
@@ -142,6 +143,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   divide: (p, a) => replayDivideRun(p.seed, a, p.level, undefined, p.divideRev),
   onebolt: (p, a) => replayOneboltRun(p.seed, a, p.level, undefined, p.boltRev),
   hitme: (p, a) => replayHitmeRun(p.seed, a, p.level, undefined, p.hitRev),
+  allrounder: (p, a) => replayRounderRun(p.seed, a, p.level),
   landing: (p, a) => replayLandingRun(p, a),
   onematch: (p, a) => replayOneMatchRun(p, a),
   tightfit: (p, a) => replayTightFitRun(p, a),

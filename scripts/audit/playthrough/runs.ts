@@ -121,6 +121,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   divide: async (_p, l, s) => ({ events: full((await import("../../divide3-deal")).divide3Proof(s, l).events) }),
   onebolt: async (_p, l, s) => ({ events: full((await import("../../onebolt-lib")).proveRun(s, l)!.events) }),
   hitme: async (_p, l, s) => ({ events: full((await import("../../hitme-lib")).proveRun(s, l).events) }),
+  allrounder: async (_p, l, s) => ({ events: full((await import("../../allrounder-lib")).proveRun(s, l)!.events) }),
   reactor: async (p, l, s) => ({ events: full((await import("../../reactor2-lib")).provedRun(s, l, 400, p.reactorRev).events) }),
   tilt: (_p, l, s) => bank("../../tilt-plates-deal", "TILT_PLATES_BANK", l, s),
   matchup: (_p, l, s) => bank("../../gemstone-queue-deal", "GEM_BANK", l, s),

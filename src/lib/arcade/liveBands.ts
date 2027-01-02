@@ -74,6 +74,7 @@ import { BANK_REV_CATCH, CHARGEBANK_STD_SPEC_V4 } from "./chargebank4";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V3 } from "./circuit";
 import { DIVIDE_REV_CAGE, DIVIDE_STD_SPEC_V3 } from "./divide3";
 import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
+import { ROUNDER_REV, ROUNDER_STD_SPEC } from "./allrounder";
 import { BOLT_REV_DEALT, ONEBOLT2_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC, DOWNHILL_STD_SPEC_V4 } from "./downhill";
@@ -411,6 +412,8 @@ export const LIVE_BANDS = {
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): born on the arcade scoring standard at rev 1.
   onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT2_STD_SPEC), std: ONEBOLT2_STD_SPEC, born: true },
   hitme: { field: "hitRev", rev: HIT_REV_DEALT, curve: stdCoreCurve(HITME_STD_SPEC_V2), std: HITME_STD_SPEC_V2, born: true },
+  // All-Rounder (2 Jan 2027; docs/arcade-standard/allrounder.md): born on the arcade scoring standard at rev 1.
+  allrounder: { field: "rounderRev", rev: ROUNDER_REV, curve: stdCoreCurve(ROUNDER_STD_SPEC), std: ROUNDER_STD_SPEC, born: true },
 } as const satisfies Record<string, LiveBand>;
 
 export type LiveBandGame = keyof typeof LIVE_BANDS;
