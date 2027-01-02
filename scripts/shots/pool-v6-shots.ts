@@ -2,7 +2,7 @@
  * Review shots of Cue Ball poolRev 6 and later (the signed Sports redesign, gallery #715 round 3, Dec 2026; a design tool,
  * not a check), on the stamp rooms deal (POOL_REV: poolRev 7 since 19 Dec 2026). A practice round at each size, in 3D (the
  * 3D switch on through `window.__DUELZ_3D__`, the full tier) and in 2D (the fallback), warped (src/lib/arcade/devWarp.ts,
- * development only) into the dealt layout's proven witness run (scripts/fixtures/pool-witness-v<POOL_REV>.json, played at
+ * development only) into the dealt layout's proven witness run (scripts/fixtures/pool-witness-v8.json, whose runs poolRev 9 and 10 play the same, played at
  * a person's pace as scripts/pool-bank-v6.ts plays it):
  *
  *   intro      the round's intro before Ready (the level's line);
@@ -36,7 +36,7 @@ const MODES = (opt("modes") ?? "3d,2d").split(",");
 const LEVEL = (opt("level") ?? "normal") as "easy" | "normal" | "hard" | "expert";
 const SCENES = (opt("scenes") ?? "intro,aim,foul,pos,win,loss").split(",");
 mkdirSync(OUT, { recursive: true });
-const WITNESS = JSON.parse(readFileSync(`scripts/fixtures/pool-witness-v${POOL_REV}.json`, "utf8")) as Record<string, string>;
+const WITNESS = JSON.parse(readFileSync("scripts/fixtures/pool-witness-v8.json", "utf8")) as Record<string, string>;
 
 interface Deal {
   seed: number;

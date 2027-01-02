@@ -18,6 +18,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Parallel.** 90 seconds, seven assigned spots or stripes, four opposing balls and black. Retain aim, power, follow, draw, side spin, cushion physics and fouls. Five required on Easy, seven otherwise. No streak or fifth-pot speed bonus.
 
+**Changed** · 2 January 2027, `poolRev` 10 · Balls pay 22 each (154), the black 16, positions 6 each as before (it was 140, 30 and 30); a foul costs 5 on Easy and Normal, 8 on Hard and 10 on Expert (it was 5, 10, 10 and 15). The table, the cue and the layouts are as they were.
+
 ## Cut
 
 **Agreed** · Remove streak and special pot-order bonuses.

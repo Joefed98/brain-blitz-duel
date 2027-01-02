@@ -73,8 +73,13 @@ import { bounceSeg, collideEqual, idiv, ilen, rollFriction, sumInts, type Seg, t
 
 /* ================================ Constants ================================ */
 
-/** The revision rooms deal: poolRev 9 (23 Dec 2026, the one cue action). */
-export const POOL_REV = 9;
+/** The revision rooms deal: poolRev 10 (2 Jan 2027, balls 22 each and lighter fouls). */
+export const POOL_REV = 10;
+/**
+ * poolRev 10: poolRev 9's table, cue, physics, layouts and rules exactly. Only the points move: each ball pays
+ * more and the black less, and a foul costs less above Easy.
+ */
+export const POOL_REV_BUILD = 10;
 /**
  * poolRev 9: poolRev 8's table, balls, physics, scoring, levels and input exactly; the cue is pulled back and pushed through
  * by hand, from behind the white or from above (poolCue.ts: input mapping and camera only). A new stamp because the shot
@@ -98,7 +103,7 @@ export const POOL_REV_V2 = 2;
 /** The first revision (30 Oct 2026): its encoding, physics and bank are kept exactly for stored rounds. */
 export const POOL_REV_V1 = 1;
 /** A stored revision as the sim reads it: 3 or 2 as stored, else 1 (unstamped rounds were dealt as 1). */
-export const poolRevOf = (rev?: number | null): number => (rev === 9 ? 9 : rev === 8 ? 8 : rev === 7 ? 7 : rev === 6 ? 6 : rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1);
+export const poolRevOf = (rev?: number | null): number => (rev === 10 ? 10 : rev === 9 ? 9 : rev === 8 ? 8 : rev === 7 ? 7 : rev === 6 ? 6 : rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1);
 export const POOL_RUN_S = 120;
 export const POOL_RUN_TICKS = POOL_RUN_S * 60;
 /** poolRev 4's run: 90 s. */
@@ -302,6 +307,10 @@ export const POOL_V8_NEXT_MID = 737;
 export const POOL_V8_BLACK_PTS = 30;
 export const POOL_V8_POSITION_EACH = 6;
 export const POOL_V8_POSITION_PTS = 30;
+/** poolRev 10 (Trial): your balls 154 (22 each where all seven are needed), the black 16, positions as before; a foul costs less. */
+export const POOL_V10_BALLS_PTS = 154;
+export const POOL_V10_BLACK_PTS = 16;
+export const POOL_V10_FOUL: Readonly<Record<"normal" | PoolLevel, number>> = { easy: 5, normal: 5, hard: 8, expert: 10 };
 /** How many of your seven a run needs before the black (poolRev 8's Easy, and Easy since stage 3: five; else all seven). */
 export const poolNeedFor = (rev: number, level: unknown): number =>
   rev >= POOL_REV_AGREED ? POOL_V8_TRIAL[poolLevelOf(level) ?? "normal"].need : POOL_SPOTS - POOL_LEVEL_BLACK_AT[poolLevelOf(level) ?? "normal"];
@@ -360,6 +369,16 @@ export const poolFullByS = (rev: number): number => (rev >= 5 ? POOL_FULL_BY_S_V
 /** A revision's spec: the same parts on both; Speed's full-by time is the revision's own. */
 export function poolStdSpecFor(rev?: number | null): StdSpec {
   const r = poolRevOf(rev);
+  if (r >= POOL_REV_BUILD)
+    return {
+      field: "poolRev",
+      rev: r,
+      parts: [
+        { key: "core", label: "Your balls", max: POOL_V10_BALLS_PTS, of: POOL_SPOTS, item: "ball", how: `${POOL_V10_BALLS_PTS / POOL_SPOTS} for each of your ${POOL_SPOTS} potted (Easy needs ${POOL_V8_TRIAL.easy.need}, about ${Math.round(POOL_V10_BALLS_PTS / POOL_V8_TRIAL.easy.need)} each)` },
+        { key: "black", label: "Black", max: POOL_V10_BLACK_PTS, of: 1, item: "black", how: "pot the black once yours are down" },
+        { key: "position", label: "Position", max: POOL_V8_POSITION_PTS, of: POOL_V8_POSITION_PTS / POOL_V8_POSITION_EACH, item: "position", how: `${POOL_V8_POSITION_EACH} for each clean pot that leaves the cue ball a clear next pot, all of it at ${POOL_V8_POSITION_PTS / POOL_V8_POSITION_EACH}; any clear straight pot counts, no cushion needed` },
+      ],
+    };
   if (r >= POOL_REV_AGREED)
     return {
       field: "poolRev",
@@ -1046,15 +1065,16 @@ function stepState(prev: PoolState, input: ArcadeInputEvent | null): PoolState {
 
 /** Each part of a state, the core first (fouls are the penalty, outside the parts). */
 export function poolStdParts(s: PoolState): StdPart[] | null {
-  if (s.rev !== 1 && s.rev !== 2 && s.rev !== 3 && s.rev !== 4 && s.rev !== 5 && s.rev !== 6 && s.rev !== 7 && s.rev !== 8 && s.rev !== 9) return null;
+  if (s.rev !== 1 && s.rev !== 2 && s.rev !== 3 && s.rev !== 4 && s.rev !== 5 && s.rev !== 6 && s.rev !== 7 && s.rev !== 8 && s.rev !== 9 && s.rev !== 10) return null;
   const spec = poolStdSpecFor(s.rev);
   const legal = s.black === 1;
   if (s.rev >= POOL_REV_AGREED) {
     const n = s.positions ?? 0;
     const need = poolNeedFor(s.rev, s.level);
+    const build = s.rev >= POOL_REV_BUILD;
     return [
-      stdPart(spec, "core", stdLine(140, s.spotsDown, need), `${s.spotsDown} of ${need === POOL_SPOTS ? POOL_SPOTS : `the ${need} needed`} ${poolSetName(s.set ?? POOL_SET_SPOTS)}`),
-      stdPart(spec, "black", legal ? POOL_V8_BLACK_PTS : 0, legal ? "potted last" : s.black === 2 ? "potted too soon" : "still up"),
+      stdPart(spec, "core", stdLine(build ? POOL_V10_BALLS_PTS : 140, s.spotsDown, need), `${s.spotsDown} of ${need === POOL_SPOTS ? POOL_SPOTS : `the ${need} needed`} ${poolSetName(s.set ?? POOL_SET_SPOTS)}`),
+      stdPart(spec, "black", legal ? (build ? POOL_V10_BLACK_PTS : POOL_V8_BLACK_PTS) : 0, legal ? "potted last" : s.black === 2 ? "potted too soon" : "still up"),
       stdPart(spec, "position", stdEach(n, POOL_V8_POSITION_EACH, POOL_V8_POSITION_PTS), `${n} ${n === 1 ? "pot" : "pots"} left a clear next pot`),
     ];
   }
@@ -1074,6 +1094,7 @@ export function poolStdParts(s: PoolState): StdPart[] | null {
 
 /** A foul's cost for this run: its level's (POOL_LEVEL_FOUL; poolRev 6 POOL_V6_FOUL), 10 at Normal on poolRev 1–5. */
 export function poolFoulPts(s: Pick<PoolState, "level"> & { rev?: number }): number {
+  if ((s.rev ?? 0) >= POOL_REV_BUILD) return POOL_V10_FOUL[s.level ?? "normal"];
   if ((s.rev ?? 0) >= POOL_REV_AGREED) return POOL_V8_TRIAL[s.level ?? "normal"].foul;
   return ((s.rev ?? 0) >= 6 ? POOL_V6_FOUL : POOL_LEVEL_FOUL)[s.level ?? "normal"];
 }

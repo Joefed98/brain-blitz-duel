@@ -8,7 +8,7 @@ import { stdHelp } from "@/lib/arcade/arcadeStandard";
 import { BLOCKFALL7_LEVELS } from "@/lib/arcade/retroLevels";
 import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
 import { HOMERUN_STD_SPEC_V5, HOMERUN_STD_SPEC_V7, HOMERUN_STD_SPEC_V8 } from "@/lib/arcade/homerun";
-import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V6 } from "@/lib/arcade/minigolf";
+import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V8 } from "@/lib/arcade/minigolf";
 import { poolStdSpecFor } from "@/lib/arcade/pool";
 import { PR_STD_SPEC, PR_STD_SPEC_V2 } from "@/lib/arcade/puckrush";
 import { SVR_FLY, SVR_RUN_TICKS } from "@/lib/arcade/swerveRace";
@@ -1708,7 +1708,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "When time runs out,", detail: "a ball already moving finishes its roll and counts. An unfinished hole pays by how close the ball lies.", helpOnly: true },
         { action: "Every round is five holes", detail: "from a bank of proven holes, the same five for everyone. On Normal they hold every surface, obstacle and shortcut between them.", helpOnly: true },
       ],
-      score: stdHelp(MINIGOLF_STD_SPEC_V6),
+      score: stdHelp(MINIGOLF_STD_SPEC_V8),
     } : {
       goal: "Hole all five holes in as few strokes as you can.",
       how: [
@@ -1742,7 +1742,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Take hold of the cue,", detail: "pull it back for power and push it through the cue ball to shoot." },
         { action: "Spin:", detail: "place the red dot on the small cue ball, bottom right: high to follow, low to draw back, left or right for side." },
         { action: "Leave a next pot:", detail: "pot one of yours and stop the cue ball where any of your balls has a clear, straight way to a pocket. It scores Position points, five times." },
-        { action: "Your balls first:", detail: "hitting the other set first, potting one of theirs or touching no ball at all is a foul. It costs 10 points (5 on Easy, 15 on Expert)." },
+        { action: "Your balls first:", detail: "hitting the other set first, potting one of theirs or touching no ball at all is a foul. It costs 5 points (8 on Hard, 10 on Expert)." },
         { action: "What counts as a next pot:", detail: "nothing between the cue ball and the ball, nothing between the ball and the pocket, no cushion needed. The ball is ringed when you leave one. After your last ball, it is the black.", helpOnly: true },
         { action: "Tap the table", detail: "to point the cue straight at that spot.", helpOnly: true },
         { action: "The aim line", detail: "runs to the first ball it hits and marks where the cue ball will meet it.", helpOnly: true },
@@ -1755,9 +1755,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The black too early", detail: "(before then) ends your run with no black points.", helpOnly: true },
         { action: "When time runs out,", detail: "a shot already played rolls to its end and counts. Everything you potted stays.", helpOnly: true },
         { action: "Every layout is proved clearable", detail: "without a miss, with full Position points. The same table and set for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "Easy needs five of your seven before the black, runs the object ball’s line all the way and a foul costs 5; Normal needs all seven, shows a shorter line and a foul costs 10; Hard packs the balls tighter and shortens the line again; Expert is the tightest, with only the line to the first ball, and a foul costs 15.", helpOnly: true },
+        { action: "Levels:", detail: "Easy needs five of your seven before the black, runs the object ball’s line all the way and a foul costs 5; Normal needs all seven and shows a shorter line; Hard packs the balls tighter, shortens the line again and a foul costs 8; Expert is the tightest, with only the line to the first ball, and a foul costs 10.", helpOnly: true },
       ],
-      score: liveStdHelp("pool", "Each foul costs 10 (Easy 5, Expert 15)."),
+      score: liveStdHelp("pool", "Each foul costs 5 (Hard 8, Expert 10)."),
     } : !dealPinned("poolPreAgreed") && !dealPinned("poolPreZones") ? {
       goal: "Pot your seven, spots or stripes, then the black, without a miss.",
       how: [
