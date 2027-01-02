@@ -1300,7 +1300,7 @@ export function buildMatchResult(input: {
     rematchOf: match.rematch_of,
     finishedAt: input.finishedAt,
     players: resultPlayers,
-    games: puzzles.map((p, i) => ({ type: p.type, signature: gameVersionOf(p), winner: gameWinner(games[i]!) })),
+    games: puzzles.map((p, i) => ({ type: p.type, signature: gameVersionOf(p), winner: gameWinner(games[i]!), ...(isLiveRound(p) && !results.some((r) => r.round_number === i + 1) ? { noResult: true as const } : {}) })),
     // A forfeit: the player who stayed wins whatever the score (a 1v1); 4 and 8 players are decided by their placings.
     winner: many ? "draw" : leavers.length > 0 && !recorded ? (gone.has(players[0]?.user_id ?? "") ? "b" : "a") : level ? "draw" : outcome.winner,
     ...(!many && leavers.length === 0 && level ? { tiebreak: outcome.winner } : {}),

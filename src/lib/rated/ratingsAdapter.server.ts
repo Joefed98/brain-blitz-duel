@@ -59,7 +59,7 @@ export interface RatedSettlement {
   finishedAt: string;
   players: SettledPlayer[];
   /** Each game: its type, its dealt version (gameVersionOf) and its winner (a: slot 1; b: slot 2 or the recorded run). */
-  games: { type: string; signature: string; winner: Side }[];
+  games: { type: string; signature: string; winner: Side; /** A live game nobody has a result in: shown level, never rated. */ noResult?: true }[];
   /** Who won, as it is rated: level on games won is a draw. (A match from before 26 Dec 2026 broke it on points here.) */
   winner: Side;
   /** Level on games won: who the points, then the time used, put ahead. Shown, never rated. */
@@ -215,6 +215,7 @@ export function toRatingsResult(s: RatedSettlement): RatedMatchResult | null {
       scores: { [live.userId]: live.scores[i] ?? 0, [other.playerId]: other.scores[i] ?? 0 },
       // Each player's stored server grade for the game, as stored (W3a reads the server's flag from it).
       gradeExtras: { [live.userId]: live.extras?.[i] ?? null, [other.playerId]: other.extras?.[i] ?? null },
+      ...(g.noResult ? { noResult: true as const } : {}),
     });
   }
   return {

@@ -274,7 +274,19 @@ async function matches(p: RankedLive, q: (sql: string) => string): Promise<void>
     await oneAtATime(async () => {
       if (!all) {
         await p.shown(label, m, a, b, { a: "won", games: [2, 0] });
-        return p.ratedOnce(label, m.id, a, b, "a");
+        await p.ratedOnce(label, m.id, a, b, "a");
+        // Rated again from one start, with that game and without it: nobody's rating knows it was there.
+        const { applyMatch, newProfileState } = await import("../src/lib/rated/match");
+        const input = JSON.parse(q(`SELECT result FROM public.rated_matches WHERE match_id = '${m.id}'`)) as Parameters<typeof applyMatch>[0];
+        check(input.games[0]!.noResult === true && input.games.slice(1).every((g) => !g.noResult), `${label}: the game nobody scored is stored as one with no result`);
+        const moves = (match: typeof input) => {
+          const pre = () => ({ profile: newProfileState(), ratings: {}, recentGames: { puzzles: 0, arcade: 0 }, standing: null });
+          const out = applyMatch(match, Date.now(), { [a]: pre(), [b]: pre() }, { nowMs: Date.now(), pairCounts: {}, runUsesToday: {}, rematchLosses: {} });
+          return out.players.map(({ change }) => change.changes.map((c) => `${c.key} ${Math.round(c.delta * 1e6)}`).join());
+        };
+        const [as, without, drawn] = [input, { ...input, games: input.games.slice(1) }, { ...input, games: input.games.map(({ noResult: _none, ...g }) => g) }].map((x) => moves(x as typeof input));
+        check(same(as, without) && !same(as, drawn), `${label}: it moves no rating, where a drawn game would`);
+        return;
       }
       const said = await p.on(a, () => p.screens.result(m.id));
       check(!!said && "aborted" in said && said.unplayed === true && said.leaverNames.length === 0, `${label}: both are told the match couldn't be played (${JSON.stringify(said).slice(0, 160)})`);
