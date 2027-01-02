@@ -67,6 +67,7 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 | Trail | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/trail/look/start-mid-play.png) | [Centre][trail] | [Right][trail] | Cut stone, tip light and contact | Median 116.7 → 83.3, mean 199.7 → 126.9, p95 700.0 → 383.3. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, trail-excursion-check |
 | Checkout | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/checkout/look/checkout.png) | [Centre][checkout] | [Right][checkout] | Brass controls and an accelerating drop | Median 100.0 → 83.3, mean 207.0 → 185.2, p95 833.3 → 766.6. Short mean up, p95 down. Tall mean down, p95 down. | PASS assets, number-overhaul-checkout-kakuro-check |
 | Loopline | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/fences/look/mid-play.png) | [Centre][fences] | [Right][fences] | Steel posts and wire response | Median 416.7 → 200.0, mean 567.9 → 255.6, p95 1516.6 → 799.9. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, fences-check |
+| Island Link | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/bridges/look/mid-play.png) | [Centre][bridges] | [Right][bridges] | Deeper water, bridge contact and eased construction | Median 50.1 → 83.3, mean 136.9 → 193.8, p95 483.3 → 716.6. Short mean up, p95 up. Tall mean up, p95 up. | PASS assets, bridges-check |
 
 [letterwheel]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/letterwheel
 [strikeout]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/strikeout
@@ -131,3 +132,4 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 [trail]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/trail
 [checkout]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/checkout
 [fences]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/fences
+[bridges]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/bridges
