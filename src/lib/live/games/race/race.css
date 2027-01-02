@@ -306,12 +306,13 @@
 }
 .rcl-line-up > li {
   display: grid;
-  width: 74px;
+  width: 78px;
   justify-items: center;
   gap: 5px;
 }
 .rcl-line-up > li > span:last-child {
-  max-width: 100%;
+  display: block;
+  width: 100%;
   font-size: 13px;
   font-weight: 700;
   line-height: 16px;

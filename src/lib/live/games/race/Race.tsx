@@ -13,6 +13,7 @@ import { useLiveCount } from "@/components/moments/useLiveCount";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { LiveDriveContext } from "@/components/puzzles/liveDrive";
 import { Button } from "@/design/components";
+import { FitName } from "@/design/identity/card/FitName";
 import { showRivals } from "@/lib/live/useGhostLayer";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { arenaFrame, cancelArenaFrame, setArenaAwake } from "@/lib/battery";
@@ -194,7 +195,7 @@ function Grid({ hud, racers, me, rich, final, lights }: { hud: RaceHud; racers: 
         {racers.map((r) => (
           <li key={r.seat} data-here={hud.here.includes(r.seat) ? "" : undefined}>
             <Disc who={r.who} size={racers.length > 8 ? 36 : 48} ink={r.ink} dim={!hud.here.includes(r.seat)} />
-            <span>{r.seat === me ? "You" : r.name}</span>
+            <FitName text={r.seat === me ? "You" : r.name} min={10} twoLineMin={10} />
           </li>
         ))}
       </ul>

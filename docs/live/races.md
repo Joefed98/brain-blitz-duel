@@ -36,6 +36,8 @@ door list (the ones Joe hosts) are dealt one. **Nobody has raced on a phone yet*
 
 - **A player who drops:** their racer carries on with its last steering for 10 s, then its hands come off and it coasts. They can come back at any
   time before the end and take it over where it is. Someone who never arrived may still start until 5 s after GO, behind by what they missed.
+- **A bad connection:** anything you do counts on the moment you did it if it reaches the server within half a second. Later than that it counts when it
+  arrives, and your own racer moves to where that puts it.
 - **A phone too slow:** the server keeps the race's time, so a slow phone never slows anyone else. It skips drawing to catch
   up, draws 3 rivals instead of 7, and stops showing other racers once it is home.
 - **The live server restarts:** the race stops for everybody, then a 2 s count starts it again where it was.

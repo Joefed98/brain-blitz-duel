@@ -47,6 +47,8 @@ const MARK_NAMES = ["A quarter", "Halfway", "Three quarters"];
 
 export class RaceBoard {
   private order: number[] = [];
+  /** Whether the race's first order has been shown. */
+  private sorted = false;
   private readonly turned = new Map<string, number>();
   private story: { text: string; until: number } | null = null;
   private marks = 0;
@@ -118,6 +120,13 @@ export class RaceBoard {
       const before = [...this.order];
       this.order.sort((a, b) => (racing || over ? places[a]! - places[b]! : 0) || before.indexOf(a) - before.indexOf(b));
       if (!over) this.order.sort((a, b) => a - b);
+      this.sorted = over;
+      return;
+    }
+    // The first order of the race is simply shown: nobody has passed anybody, or taken the lead from anyone.
+    if (!this.sorted) {
+      this.order.sort((a, b) => places[a]! - places[b]! || a - b);
+      this.sorted = true;
       return;
     }
     for (let i = this.order.length - 2; i >= 0; i--) {

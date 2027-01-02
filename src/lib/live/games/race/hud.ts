@@ -223,9 +223,10 @@ export class RaceTeller {
       }
     }
     if (drive.share(me) >= RACE_LAST / 8 && !this.wasLast) {
+      // So close that they may swap while the card is up: it says so, and the header says who is in front.
       this.wasLast = true;
       const near = [hud.ahead, hud.behind].filter((r): r is RaceGapRow => r?.gap != null).sort((a, b) => a.gap! - b.gap!)[0];
-      this.say({ tone: "last", text: "Last stretch", ...(near ? { small: `${near.name} ${near.gap!.toFixed(1)} s ${near === hud.ahead ? "ahead" : "behind"}` } : {}), cue: "last" }, now, true);
+      this.say({ tone: "last", text: "Last stretch", ...(near ? { small: near.gap! < 0.25 ? `Side by side with ${near.name}` : `${near.name} ${near.gap!.toFixed(1)} s ${near === hud.ahead ? "ahead" : "behind"}` } : {}), cue: "last" }, now, true);
     }
     // The first one home, told from the record.
     const home = this.phone.settled!.lanes.flatMap((lane, seat) => (lane?.home ? [{ seat, at: lane.home }] : [])).sort((a, b) => a.at - b.at)[0];

@@ -35,7 +35,7 @@ interface Cell {
   png: Buffer;
 }
 async function sheet(file: string, title: string, rows: Cell[][], width: number): Promise<void> {
-  const page = await browser.newPage({ viewport: { width: 200 + rows[0]!.length * (width + 20), height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 28 + rows[0]!.length * (width + 20), height: 900 } });
   const cell = (c: Cell) => `<figure><figcaption>${c.title}</figcaption><img width="${width}" src="data:image/jpeg;base64,${c.png.toString("base64")}"></figure>`;
   await page.setContent(`<style>body{margin:0;padding:24px;background:#10131c;color:#eef1fa;font:600 20px system-ui;width:max-content}h1{font-size:30px;margin:0 0 16px}div{display:flex;gap:20px;margin-bottom:24px}figure{margin:0}figcaption{margin-bottom:8px}img{display:block;border-radius:10px}</style><h1>${title}</h1>${rows.map((r) => `<div>${r.map(cell).join("")}</div>`).join("")}`);
   await page.waitForTimeout(400);
@@ -71,7 +71,7 @@ async function sheets(type: string, origin: string): Promise<void> {
     await until(page, `document.querySelector('[data-live-race]')?.dataset.liveRace === "count"`, 60_000);
     await page.waitForTimeout(500 * slow);
     cells["grid"] = { title: "4 players: the grid", png: await shot(page) };
-    for (const [name, tick, title] of [["start", at.start, "the first corner of it"], ["mid", at.mid + 12, "halfway"], ["last", at.last + 24, "the last stretch"]] as const) {
+    for (const [name, tick, title] of [["start", at.start, "racing"], ["mid", at.mid + 12, "halfway"], ["last", at.last + 24, "the last stretch"]] as const) {
       await paceTo(page, "__race", tick, slow, slow, 600_000);
       cells[name] = { title: `4 players: ${title}`, png: await shot(page) };
     }

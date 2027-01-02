@@ -14,7 +14,8 @@ export function scoresInOrder(own: readonly number[], places: readonly number[])
 }
 
 /**
- * What a row of a room's race shows beside its score: the final time, the dip in it, or how far a racer got (a game with no metres of its own: its share of the course). Null for a
+ * What a row of a room's race shows beside its score: the final time, the dip in it, or how far a racer got (a game with
+ * no metres of its own: its share of the course). Null for a
  * round that wasn't run together. Two times that differ never read alike: then all are given to the thousandth.
  */
 export function raceMarks(extras: readonly unknown[]): (string | null)[] {
