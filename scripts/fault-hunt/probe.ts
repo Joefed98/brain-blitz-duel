@@ -2,7 +2,7 @@
 import { Hunt, type Pace } from "./kit";
 const [pace, ...paths] = process.argv.slice(2);
 await Promise.all(paths.map(async (path) => {
-  const h = new Hunt("probe", `/tmp/claude-0/s/232749162314/scratchpad/probe${path.replace(/\W/g, "-")}`);
+  const h = new Hunt("probe", `${process.env["FH_OUT"] ?? "/tmp"}/probe${path.replace(/\W/g, "-")}`);
   await h.open();
   const p = await h.phone("probe", { pace: pace as Pace });
   await p.context.addInitScript(() => {

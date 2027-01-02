@@ -16,7 +16,7 @@ import { AnimatedScore } from "@/components/duel/AnimatedScore";
 import type { CardLook } from "@/design/identity";
 import { PlayerDisc } from "@/design/identity/card";
 import { usePageHidden } from "@/lib/battery";
-import { backendNow } from "@/lib/rated/ratedApi";
+import { backendNow, matchSeen, readRatedMatch } from "@/lib/rated/ratedApi";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 import { tickerRival } from "@/lib/live/ticker/store";
 import type { RatedMatch } from "@/lib/rated/backend";
@@ -96,7 +96,7 @@ export function RatedRoomScore({
   active: boolean;
   extra?: React.ReactNode;
 }) {
-  const [match, setMatch] = useState<RatedMatch | null>(null);
+  const [match, setMatch] = useState<RatedMatch | null>(() => matchSeen(matchId));
   const [theirs, setTheirs] = useState<{ round: number; score: number | null; hidden: boolean } | null>(null);
   const [live, setLive] = useState<number | null>(null);
   const sent = useRef<number | null>(null);
@@ -104,8 +104,7 @@ export function RatedRoomScore({
 
   useEffect(() => {
     let on = true;
-    void backendNow().then(async (b) => {
-      const m = b ? await b.match(matchId).catch(() => null) : null;
+    void readRatedMatch(matchId).then((m) => {
       if (on) setMatch(m);
     });
     return () => {

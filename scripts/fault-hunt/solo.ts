@@ -9,19 +9,23 @@ import { playByHand, roundScreen } from "./play";
 const ready = async (p: Phone) => { await p.context.addInitScript(pageSampler); await p.page.addInitScript(pageSampler); };
 const ON = /^(ready|i.m in|let.s go|continue|next|next round|see results|results|see your results|skip|done|got it|carry on)\b/i;
 
-/** The round on this phone answered with a full answer, where the database has its secrets; else its own hands go on. */
+/** The round on this phone answered in full: with the database's secrets for it (a room, a Daily, a challenge), else as the phone has it (practice). */
 async function answer(p: Phone, pick: number): Promise<boolean> {
   const live = (await p.page.evaluate(() => (window as any).__rp?.props?.()?.puzzle ?? null).catch(() => null)) as Any | null;
   if (!live) return false;
   const sql = await db();
-  const rows = await sql`SELECT puzzles_public AS a, puzzles_private AS b FROM public.duel_secrets ORDER BY created_at DESC LIMIT 6`.catch(() => []);
-  for (const r of rows) for (let i = 0; i < (r["a"] ?? []).length; i++) if (r["a"][i]?.type === live["type"] && JSON.stringify(r["a"][i]?.seed ?? r["a"][i]?.grid ?? "") === JSON.stringify(live["seed"] ?? live["grid"] ?? "")) {
-    try {
-      const plan = planFor(mergePuzzle(r["a"][i], r["b"][i]) as PuzzleData, pick);
-      return (await p.page.evaluate((a) => (window as any).__rp.submit(a) as boolean, plan.answer)) === true;
-    } catch { return false; }
+  const rows = [
+    ...(await sql`SELECT d.puzzles_public AS a, s.puzzles_private AS b FROM public.duel_secrets s JOIN public.duels d ON d.id = s.duel_id ORDER BY d.created_at DESC LIMIT 8`.catch(() => [])),
+    ...(await sql`SELECT r.puzzles_public AS a, s.puzzles_private AS b FROM public.async_room_secrets s JOIN public.async_rooms r ON r.id = s.room_id ORDER BY r.created_at DESC LIMIT 8`.catch(() => [])),
+  ] as Any[];
+  const whole = rows.flatMap((r) => ((r["a"] ?? []) as Any[]).map((pub, i) => ({ pub, secret: (r["b"] ?? [])[i] }))).find(({ pub }) => pub?.["type"] === live["type"] && Object.entries(pub).every(([k, v]) => JSON.stringify(live[k]) === JSON.stringify(v)));
+  try {
+    const plan = planFor((whole ? mergePuzzle(whole.pub as never, whole.secret) : live) as PuzzleData, pick);
+    return !!plan.answer && (await p.page.evaluate((a) => (window as any).__rp.submit(a) as boolean, plan.answer)) === true;
+  } catch (e) {
+    console.log(`no answer for ${live["type"]}: ${String(e).slice(0, 160)}`);
+    return false;
   }
-  return false;
 }
 
 /** Plays whatever rounds come until `end` shows, noting each screen and how long it stood. */
@@ -65,7 +69,7 @@ async function daily(h: Hunt, pace: Pace, kind: "puzzle" | "arcade") {
   await look(h, p, "results", [0, 1500, 4000]);
   await down(p, "results");
   const sql = await db();
-  h.write({ stored: (await sql`SELECT r.round_number AS n, r.score FROM public.round_results r JOIN public.duel_players q ON q.duel_id = r.duel_id AND q.player_slot = r.player_slot WHERE q.user_id = ${id} ORDER BY 1`).map((r: Any) => r["score"]) });
+  h.write({ stored: (await sql`SELECT to_jsonb(r)->>'score' AS score FROM public.async_results r JOIN public.async_attempts t ON t.id = r.attempt_id WHERE t.user_id = ${id} ORDER BY r.round_number`).map((r: Any) => r["score"]) });
   await p.page.goBack().catch(() => undefined);
   await look(h, p, "back");
   await p.go("/", "[data-nav-avatar]");
@@ -116,9 +120,12 @@ export async function practice(h: Hunt, pace: Pace, page = "sudoku") {
   for (let i = 0; i < 40 && !["reveal", "box"].includes(await roundScreen(a)); i++) {
     if ((await roundScreen(a)) === "intro") await a.tap(ON, { may: true, ms: 800, quiet: true });
     await playByHand(a, 5000, i + 2);
+    if (i === 2 && (await roundScreen(a)) === "game") h.write({ who: a.who, answered: await answer(a, 1) });
     if ((await roundScreen(a)) === "other") await sleep(500);
   }
-  await look(h, a, "result", [0, 1500, 4000, 7000]);
+  await look(h, a, "box", [0, 1500, 4000]);
+  await a.tap(ON, { may: true, ms: 1500, quiet: true });
+  await look(h, a, "result", [1500, 4000]);
   await down(a, "result");
   await a.tap(/challenge a friend/i, { may: true });
   await look(h, a, "challenge-a-friend", [500, 2500]);
@@ -148,7 +155,9 @@ export async function shop(h: Hunt, pace: Pace) {
   h.write({ wallet: await coins() });
   await p.tap("[data-shop-shelf-item], [data-shop-today] button", {});
   await look(h, p, "item", [400, 1800]);
-  await p.tap("[data-shop-tryon-buy], [data-shop-price]", { may: true });
+  // A shelf opens its full list; a tile there opens the item's own sheet.
+  if (!(await p.page.locator("[data-shop-tryon-buy]").first().isVisible().catch(() => false))) { await p.tap("[data-shop-price]", {}); await sleep(900); await p.shot("try-on"); }
+  await p.tap("[data-shop-tryon-buy]", {});
   await look(h, p, "buy", [300, 1500]);
   await p.tap(p.page.getByRole("button", { name: "Buy", exact: true }), { quiet: true, label: "Buy" });
   await look(h, p, "bought", [200, 1200, 3500]);
@@ -220,6 +229,9 @@ export async function settings(h: Hunt, pace: Pace) {
   const n = await switches.count();
   for (let i = 0; i < n; i++) {
     const s = switches.nth(i);
+    // The voices follow Sound effects, and "On this phone" needs the phone's own leave: off, not broken.
+    if (!(await s.isVisible().catch(() => false))) { h.write({ switch: i, gone: true }); continue; }
+    if (await s.isDisabled().catch(() => false)) { h.write({ switch: i, off: true }); continue; }
     const name = (await s.getAttribute("aria-label").catch(() => "")) || (await s.innerText().catch(() => `switch ${i}`)).slice(0, 40);
     const was = await s.getAttribute("aria-checked");
     await s.scrollIntoViewIfNeeded().catch(() => undefined);

@@ -10,7 +10,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { useMomentElapsed, useRoomMomentCues } from "@/lib/fx/useRoomMoments";
 import { LINEUP, SHOW_LINEUP_SPEC, SHOW_VERSUS_SPEC, VERSUS, gameStartsInSeconds, lineupCardHeight } from "@/lib/fx/showTimings";
 import type { RatedMatch } from "@/lib/rated/backend";
-import { backendNow } from "@/lib/rated/ratedApi";
+import { readRatedMatch } from "@/lib/rated/ratedApi";
 import { bestOfLabel, headToHeadLine } from "@/lib/rated/rules";
 import { useLayoutMode } from "@/lib/layoutMode";
 
@@ -130,8 +130,7 @@ function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, rate
   useEffect(() => {
     if (!ratedMatchId) return;
     let on = true;
-    void backendNow().then(async (b) => {
-      const m = b ? await b.match(ratedMatchId).catch(() => null) : null;
+    void readRatedMatch(ratedMatchId).then((m) => {
       if (on) setMatch(m);
     });
     return () => {

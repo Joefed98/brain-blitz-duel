@@ -1,0 +1,203 @@
+/**
+ * fault-hunt-check (2 Jan 2027, docs/fault-hunt-jan2/README.md; display only). No browser, a few seconds. What the fault hunt's players
+ * met on journeys no check was guarding. Fails unless:
+ *  1. a first visit: the choice ("New here") waits for Home to have started in the browser, and goes straight on anywhere else;
+ *  2. a page opened from a link (a challenge, a friend's one game, the Daily's archive, a tournament, the TV) brings no game's own
+ *     code with it before its first screen, followed through every static import;
+ *  3. a room moment's sounds play once each however often the room redraws it, and the winner's drum roll is not cut by a redraw;
+ *  4. the round's results keep the replay's place from their first frame, and give it back when there is no replay;
+ *  5. a late panel (Compete's ladder, Happening now, You's ratings) has its last height kept until its answer is in, and no longer;
+ *  6. Ranked's radar reads its places on its own canvas, so a page still sliding in can't send it off the screen;
+ *  7. a perfect puzzle's moment name is on the screen and clear of the header, wherever the score stands.
+ *
+ *   bun scripts/fault-hunt-check.tsx
+ */
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { Window } from "happy-dom";
+
+const failures: string[] = [];
+let passes = 0;
+const check = (ok: boolean, message: string) => {
+  if (ok) passes++;
+  else failures.push(message);
+};
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/* A page. */
+const win = new Window({ url: "https://joulz.uk/", width: 390, height: 844 });
+Object.defineProperty(win, "matchMedia", { configurable: true, value: (media: string) => ({ matches: false, media, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }) });
+for (const key of Object.getOwnPropertyNames(win)) {
+  if (key in globalThis && !["navigator", "localStorage", "sessionStorage", "Event", "CustomEvent"].includes(key)) continue;
+  try {
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: (win as unknown as Record<string, unknown>)[key] });
+  } catch {
+    /* the runtime's own */
+  }
+}
+Object.assign(globalThis, { window: win, document: win.document, IS_REACT_ACT_ENVIRONMENT: true });
+
+const { act, createElement: h, StrictMode } = await import("react");
+const { createRoot } = await import("react-dom/client");
+const mount = () => {
+  const el = document.createElement("div");
+  document.body.appendChild(el);
+  const root = createRoot(el);
+  return { el, draw: (node: React.ReactNode) => act(async () => root.render(node)), end: () => act(async () => { root.unmount(); el.remove(); }) };
+};
+
+/* 1. The first visit. */
+{
+  const first = await import("../src/lib/firstOpen");
+  let went = 0;
+  first.whenHomeStarted("/", () => went++);
+  check(went === 0, "a first visit to Home goes on to the choice before Home has started: React throws the page away and draws it again");
+  first.homeStarted();
+  check(went === 1, "Home has started and the choice never comes");
+  first.whenHomeStarted("/", () => went++);
+  check(went === 2, "Home is already up and the choice waits for it again");
+  check(/whenHomeStarted\(/.test(readFileSync("src/routes/__root.tsx", "utf8")) && /homeStarted\(\)/.test(readFileSync("src/routes/index.tsx", "utf8")), "the app no longer waits for Home to start before the choice");
+}
+
+/* 2. What a linked page brings before its first screen. */
+{
+  const scanners = { ts: new Bun.Transpiler({ loader: "ts" }), tsx: new Bun.Transpiler({ loader: "tsx" }) };
+  const find = (from: string, spec: string): string | null => {
+    const base = spec.startsWith("@/") ? join("src", spec.slice(2)) : spec.startsWith(".") ? join(dirname(from), spec) : null;
+    if (!base) return null;
+    for (const tail of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) if (existsSync(base + tail) && statSync(base + tail).isFile()) return relative(".", base + tail);
+    return null;
+  };
+  const reach = (entry: string): Map<string, string> => {
+    const from = new Map<string, string>([[entry, ""]]);
+    for (const file of from.keys()) {
+      // A server function's own imports stay on the server (the build takes its handler out of the phone's code).
+      if (!/\.tsx?$/.test(file) || /\.(functions|server)\.ts$/.test(file)) continue;
+      for (const found of scanners[file.endsWith("x") ? "tsx" : "ts"].scanImports(readFileSync(file, "utf8"))) {
+        if (found.kind !== "import-statement") continue;
+        const next = find(file, found.path);
+        if (next && !from.has(next)) from.set(next, file);
+      }
+    }
+    return from;
+  };
+  for (const page of ["challenge", "c.$code", "daily-archive", "tournament", "tv"]) {
+    const all = reach(`src/routes/${page}.tsx`);
+    const games = [...all.keys()].filter((f) => /^src\/puzzles\/[^/]+\.tsx$/.test(f));
+    const path: string[] = [];
+    for (let f = games[0]; f; f = all.get(f)) path.push(f);
+    check(games.length === 0, `/${page} brings ${games.length} games' own code before its first screen (a black screen on a slow phone): ${path.slice(0, 6).join(" < ")}`);
+  }
+}
+
+/* 3. A room moment's sounds, and the winner's. */
+{
+  const { serverNow } = await import("../src/lib/duel/clock");
+  const { useRoomMomentCues } = await import("../src/lib/fx/useRoomMoments");
+  const { SOUND_CUE_EVENT } = await import("../src/lib/fx/soundCues");
+  const heard: string[] = [];
+  window.addEventListener(SOUND_CUE_EVENT, (e) => heard.push((e as CustomEvent<{ cue: string }>).detail.cue));
+  const Moment = ({ at }: { at: number; n: number }) => {
+    // A new spec on every redraw, as a screen that works its plan out each time hands over.
+    useRoomMomentCues({ moment: "winner", effect: "show-winner", phaseMs: 400, parts: [], cues: [{ cue: "room.winner", atMs: 0 }, { cue: "room.winner.lock", atMs: 60 }] } as never, at);
+    return null;
+  };
+  const page = mount();
+  const at = serverNow();
+  for (let n = 0; n < 12; n++) {
+    await page.draw(h(Moment, { at, n }));
+    await act(async () => void (await sleep(15)));
+  }
+  check(heard.filter((c) => c === "room.winner").length === 1, `the winner's sound plays ${heard.filter((c) => c === "room.winner").length} times as the room redraws`);
+  check(heard.filter((c) => c === "room.winner.lock").length === 1, `the winner's second sound plays ${heard.filter((c) => c === "room.winner.lock").length} times as the room redraws`);
+  heard.length = 0;
+  const again = serverNow();
+  await page.draw(h(Moment, { at: again, n: 99 }));
+  await act(async () => void (await sleep(100)));
+  check(heard.length === 2, "the next moment on the same screen is silent");
+  await page.end();
+  const scene = readFileSync("src/components/moments/show/WinnerScene.tsx", "utf8");
+  check(/const planKey = JSON\.stringify\(planNow\);\s*const plan = useMemo\(\(\) => planNow, \[planKey\]\)/.test(scene), "the winner's scene takes the room's new plan on every redraw, which cuts its drum roll off");
+}
+
+/* 4. The replay's place. */
+{
+  const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+  const { RoundHighlight } = await import("../src/components/replay/RoundHighlight");
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, queryFn: () => new Promise(() => undefined) } } });
+  const show = (type: string, won: boolean, round: number) => h(QueryClientProvider, { client }, h(RoundHighlight, { roomId: "r", round, active: true, players: 2, type, won }));
+  client.setQueryDefaults(["round-replay"], { queryFn: () => new Promise(() => undefined) });
+  const page = mount();
+  await page.draw(show("blockfall", true, 1));
+  check(!!page.el.querySelector('[data-replay-panel="highlight-place"]'), "the round's results open with no place for the replay: the scores are pushed down when it comes");
+  await page.draw(show("blockfall", false, 2));
+  check(page.el.children.length === 0, "a round nobody won keeps a place for a replay that never comes");
+  client.setQueryData(["round-replay", "r", 3], { ok: true, data: null });
+  await page.draw(show("blockfall", true, 3));
+  check(page.el.children.length === 0, "a round with no replay keeps its place for good");
+  await page.end();
+  const room = readFileSync("src/routes/duel.$code.tsx", "utf8");
+  check((room.match(/<RoundHighlight\b/g) ?? []).length === (room.match(/won=\{roundTopSlots\(table\)\.length > 0\}/g) ?? []).length, "a results screen asks for the replay without saying whether the round was won");
+}
+
+/* 5. Kept room. */
+{
+  const kept = await import("../src/lib/keptRoom");
+  const Late = ({ waiting, panel }: { waiting: boolean; panel: boolean }) => {
+    const room = kept.useKeptRoom("check", "[data-late]", waiting);
+    return panel ? h("div", { "data-late": "" }) : room !== null ? h("i", { "data-room": room }) : null;
+  };
+  let page = mount();
+  await page.draw(h(Late, { waiting: true, panel: false }));
+  check(page.el.children.length === 0, "a phone that never showed the panel keeps room for it");
+  await page.end();
+  kept.keepRoom("check", 210.4);
+  page = mount();
+  await page.draw(h(StrictMode, null, h(Late, { waiting: true, panel: false })));
+  check(page.el.querySelector("[data-room]")?.getAttribute("data-room") === "210", "the panel's last height is not kept while its answer is on its way");
+  await page.draw(h(StrictMode, null, h(Late, { waiting: false, panel: false })));
+  check(page.el.children.length === 0 && kept.roomKept("check") === null, "room is still kept for a panel the server says is not there");
+  await page.end();
+  for (const [file, id] of [["src/components/compete/StandingPanel.tsx", "ladder"], ["src/components/feed/FeedRows.tsx", "feed"], ["src/components/identity/ProfileCard.tsx", "ratings"]] as const)
+    check(readFileSync(file, "utf8").includes(`useKeptRoom("${id}"`), `${file} keeps no room for its late panel`);
+}
+
+/* 6. Ranked's radar. */
+{
+  const { boxOf } = await import("../src/components/rated/SearchRadar");
+  const at = (x: number, y: number, w: number, hgt: number) => ({ getBoundingClientRect: () => ({ x, y, width: w, height: hgt }) }) as unknown as Element;
+  const still = boxOf(at(185, 420, 20, 20), at(0, 0, 390, 844));
+  const sliding = boxOf(at(185 + 390, 420, 20, 20), at(390, 0, 390, 844));
+  check(JSON.stringify(still) === JSON.stringify(sliding) && still.x === 185, "the radar is measured on the screen, so a page sliding in draws it off to the side");
+}
+
+/* 7. The perfect puzzle's name. */
+{
+  const { perfectMomentLabel } = await import("../src/lib/fx/signature");
+  const words = { left: 0, width: 150 };
+  const real = (win as unknown as { HTMLElement: { prototype: HTMLElement } }).HTMLElement.prototype;
+  const before = real.getBoundingClientRect;
+  real.getBoundingClientRect = function (this: HTMLElement) {
+    return (this.dataset["perfectMoment"] === undefined ? { left: 0, top: 0, width: 0, height: 0 } : words) as DOMRect;
+  };
+  const place = (box: { left: number; top: number; width: number; height: number }) => {
+    const score = { getBoundingClientRect: () => ({ ...box, right: box.left + box.width, bottom: box.top + box.height }) } as unknown as HTMLElement;
+    perfectMomentLabel(score, "blockparty");
+    const label = [...document.querySelectorAll<HTMLElement>("[data-perfect-moment]")].at(-1);
+    const layer = label?.parentElement;
+    return label && layer ? { x: parseFloat(layer.style.left), top: parseFloat(layer.style.top) + (parseFloat(label.style.top) || 0) } : null;
+  };
+  // The reveal's strip, at the left under a 64 px header; then a score in the middle of the page.
+  const strip = place({ left: 8, top: 70, width: 110, height: 44 });
+  check(!!strip && strip.x - words.width / 2 >= 8 && strip.x + words.width / 2 <= 382 && strip.top >= 114, `over the reveal's strip the moment's name stands at ${JSON.stringify(strip)}: across the header or off the edge`);
+  const middle = place({ left: 140, top: 300, width: 110, height: 60 });
+  check(!!middle && middle.x === 195 && middle.top === 270, `over a score in the middle the moment's name has moved to ${JSON.stringify(middle)}`);
+  real.getBoundingClientRect = before;
+}
+
+if (failures.length) {
+  console.error(`fault-hunt-check FAIL (${failures.length} of ${failures.length + passes})\n  - ${failures.join("\n  - ")}`);
+  process.exit(1);
+}
+console.log(`fault-hunt-check: ${passes} passed`);
+process.exit(0);

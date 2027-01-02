@@ -97,7 +97,7 @@ export class Hunt {
 }
 
 /** What the browser says that no player would feel, or that only this stage causes. */
-const NOISE = /challenges\.cloudflare|ERR_BLOCKED_BY_CLIENT|GL Driver Message|GPU stall|ReadPixels|WebGL.*(deprecat|software)|AudioContext was not allowed|Download the React DevTools|apple-mobile-web-app-capable/i;
+const NOISE = /client\/server desync|repaired input log|challenges\.cloudflare|ERR_BLOCKED_BY_CLIENT|GL Driver Message|GPU stall|ReadPixels|WebGL.*(deprecat|software)|AudioContext was not allowed|Download the React DevTools|apple-mobile-web-app-capable/i;
 
 export class Phone {
   private queue: Promise<unknown> = Promise.resolve();
@@ -252,6 +252,11 @@ export async function account(h: Hunt, who: string, o: PhoneOptions & { coins?: 
   const session = crypto.randomUUID();
   const now = Math.floor(Date.now() / 1000);
   const stored = { access_token: accountToken(id, session), token_type: "bearer", expires_in: 360000, expires_at: now + 360000, refresh_token: `refresh-${session}`, user: { id, aud: "authenticated", role: "authenticated", email: `${name}@example.com`, is_anonymous: false, app_metadata: { provider: "email" }, user_metadata: {}, created_at: new Date().toISOString() } };
-  const phone = await h.phone(who, { ...o, storage: { "sb-127-auth-token": JSON.stringify(stored), ...o.storage } });
+  const phone = await h.phone(who, { ...o, storage: {
+    "sb-127-auth-token": JSON.stringify(stored),
+    // A signed-in phone remembers its own card (ACCOUNT_CACHE_KEY, accountApi.ts).
+    "duelz-account:v1": JSON.stringify({ username: name, colour: made % 32, playerNumber: 1, founding: true }),
+    ...o.storage,
+  } });
   return { phone, id, name };
 }

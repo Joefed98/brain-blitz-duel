@@ -218,7 +218,7 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
   const tier = washTier(rated?.standing);
   // The event feed's newest four (docs/event-feed.md), under the standing.
   const account = useAccount();
-  const { feed } = useFeed(account.kind === "unknown" ? undefined : account.kind === "account" ? account.userId : null);
+  const { feed, settled: feedSettled } = useFeed(account.kind === "unknown" ? undefined : account.kind === "account" ? account.userId : null);
   const section = tournamentsSection(!soon, hub !== null);
   const openTiers = () => {
     recordRatedEvent({ event: "tier_ladder_viewed", from: "home" });
@@ -257,7 +257,7 @@ function TournamentsScreen({ soon }: { soon: boolean }) {
         {/* 1. The standing (stage 10 PR 10.4): the rated ladder where rated play is open, else the calm panel. */}
         <StandingPanel rated={rated} />
 
-        <FeedPanel feed={feed} now={now} />
+        <FeedPanel feed={feed} settled={feedSettled} now={now} />
 
         {/* 2. Tournaments: for a player with tournaments the strip of live and coming events (the week's rows under
             "All n"), else the calm card; any scheduled public game follows as before. */}
