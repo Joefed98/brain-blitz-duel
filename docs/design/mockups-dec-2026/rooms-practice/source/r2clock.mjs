@@ -1,0 +1,18 @@
+// Round 2, no clock: B's page (gold is timed, silver is not), the lights coming up on the press, then C's pale look to the end.
+import { both, btn, icon } from "./kit.mjs";
+import { D, PAGE, NAME, swap, pageOf, head, board, FOOT, answer, full, foot, FT2, facts, F } from "./untimed.mjs";
+const duo = (press) => `<div class="duo">${btn("Play Normal")}<button class="steel ${press ? "prs" : ""}">No clock</button></div><p class="duo-n"><span>120 seconds, for a score</span><span>No score</span></p>`;
+const page = (press) => swap(PAGE, /<button type="button" data-jz="button" data-variant="gold".*?<\/button>/s, duo(press));
+const pale = () => swap(swap(page(true), '<div class="gm-poster-body">', '<div class="gm-poster-body lights-on">'), 'class="gm-page-play gm-poster-play"', 'class="gm-page-play gm-poster-play lights-foot"');
+both("r2-nc-1-page", () => pageOf(page(false), "pb"), "The page: gold for a score, silver for no clock");
+// the light grows out of the silver button
+const AT = { 390: [302, 742], 375: [291, 575] }, lit = (w, r, soft) => { const [x, y] = AT[w]; const m = `radial-gradient(circle at ${x}px ${y}px,#000 ${r}px,transparent ${r + soft}px)`; return `-webkit-mask:${m};mask:${m}`; };
+both("r2-nc-2-press", ({ w, h }) => `<div class="ph" data-bleed data-small><div class="abs" style="inset:0;isolation:isolate">${pageOf(page(true), "pb")}</div><div class="abs" style="inset:0;isolation:isolate;${lit(w, h * 0.35, 90)}">${pageOf(pale(), "pc same")}</div><i class="glo" style="left:${AT[w][0]}px;top:${AT[w][1]}px;--r:${h * 0.35 + 46}px"></i></div>`, "The press: silver goes down and the lights come up from it");
+both("r2-nc-3-lights", ({ w, h }) => board("c", "sudoku", w, `<div class="lup" style="--x:${AT[w][0]}px;--y:${AT[w][1] - 52}px"><h1>No clock, no score</h1><p>Take as long as you like.</p></div>`, { done: true }), "Half a second later: the lights are full up and the board comes out of them");
+let n = 4; for (const g of ["sudoku", "unblock", "wordsmith"]) both(`r2-nc-${n++}-play-${NAME[g].toLowerCase().replace(" ", "-")}`, ({ w }) => board("c", g, w), `In play: ${NAME[g]}`);
+const two = (a, b) => `<div class="two"><button class="ink">${a}</button><button class="ink lo">${b}</button></div>`;
+both("r2-nc-7-ask", ({ w }) => board("c", "sudoku", w, foot("c", w, `<h2>Show the answer? This ends the puzzle.</h2>${two("Show it", "Keep going")}`), { done: true }), "Show answer: asked once, the board still in view");
+both("r2-nc-8-answer", ({ w }) => board("c", "sudoku", w, answer(w, "c") + foot("c", w, `<h2>The answer, in grey</h2>${two("Another one", "Done")}`), { done: true }), "The answer in Box Six: yours in black, the rest in grey");
+both("r2-nc-9-answer-gridlock", ({ w }) => board("c", "unblock", w, `<div class="ft c" style="top:${FT2[w]}px"><h2>The answer: both cars at their gates</h2>${two("Another one", "Done")}</div>`, { src: "unblock-solved", done: true }), "The answer in Gridlock: the cars drive it");
+both("r2-nc-10-answer-nucleus", ({ w }) => board("c", "wordsmith", w, `<div class="wlb"></div><div class="wl"><h2>28 words</h2><div>${D.words.map((x) => `<span>${x}</span>`).join("")}</div></div><div class="ft c" style="top:${FT2[w]}px"><h2>The answer: every word that uses R</h2>${two("Another one", "Done")}</div>`, { done: true }), "The answer in Nucleus: every word");
+both("r2-nc-11-end", ({ w }) => board("c", "sudoku", w, `${full(w)}<div class="end c"><h2>Solved, in your own time</h2>${facts(F)}<div class="two"><button class="ink">Another one</button>${btn("Play it timed", { size: 52 })}</div><p>No clock, so nothing was scored.</p></div>`, { src: "sudoku-last", done: true }), "The end: gold still means timed, for a score");
