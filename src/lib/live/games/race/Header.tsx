@@ -26,7 +26,8 @@ function Row({ row, side }: { row: RaceGapRow; side: "ahead" | "behind" }) {
 export function RaceHeader({ type, hud, me, total, onHelp }: { type: PuzzleType; hud: RaceHud; me: number; total: number; onHelp?: (() => void) | undefined }) {
   const { place, of, ahead, behind, finish, seconds, mode } = hud;
   const told = finish ? (finish.sure ? finish.place : 0) : place;
-  const running = hud.dots.filter((d) => !d.home && !d.gone && d.seat !== me).length;
+  const out = hud.dots.filter((d) => !d.home && d.seat !== me);
+  const running = mode === "over" ? 0 : out.filter((d) => !d.gone).length;
   const ink = seconds <= 10 ? "var(--jz-timer-5)" : INKS[Math.min(3, Math.floor((1 - (seconds - 10) / Math.max(1, total - 10)) * 4))]!;
   return (
     <div data-round-heading data-game-topbar className="rcl rcl-head" style={{ flex: "none" }} data-mode={mode}>
@@ -53,7 +54,7 @@ export function RaceHeader({ type, hud, me, total, onHelp }: { type: PuzzleType;
               <b>{raceTime(finish.at)}</b>
               <span>seconds</span>
             </p>
-            <p className="rcl-row">{running ? `${running} still racing` : "Everybody is home"}</p>
+            <p className="rcl-row">{running ? `${running} still racing` : out.length ? `${out.length} ${mode === "over" ? "didn’t finish" : "away"}` : "Everybody is home"}</p>
           </>
         ) : ahead || behind ? (
           <>

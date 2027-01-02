@@ -19,6 +19,7 @@ import { crowdTick, replayCrowdRecord, type AnyCrowdGame, type CrowdMove } from 
 import { crowdAppGameFor } from "../src/lib/live/crowd/games.server";
 import { dealtCrowd, ownPuzzle } from "../src/lib/live/crowd/round";
 import { raceAnswer } from "../src/lib/live/games/race/answers";
+import { RaceBoard } from "../src/lib/live/games/race/board";
 import { raceTrack, type RaceField } from "../src/lib/live/games/race/field";
 import { RACES, raceGameOf } from "../src/lib/live/games/race/races";
 import { same as alike } from "../src/lib/live/games/race/solo";
@@ -158,4 +159,27 @@ for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(r.ty
     check(solo.deal({ type: solo.type, seed: 1 } as unknown as PuzzleData) === null, `${name}: an older stamp isn't raced live`);
   }
 }
+/* 6. The TV's rows: a pass is shown once it has held, and one who goes by several goes up by several. */
+{
+  const spots = Array.from({ length: 16 }, (_, seat) => 1_000 - seat * 20);
+  const field = { tick: 600, lanes: spots.map(() => ({ home: 0, here: 1, splits: [] })) };
+  const drive = {
+    seat: 0, field, track: { solo: { go: 0, runTicks: 5_400 } }, share: (s: number) => spots[s]! / 2_000, gap: (a: number, b: number) => (spots[a]! >= spots[b]! ? (spots[a]! - spots[b]!) / 2 : null),
+    places: () => spots.map((at) => 1 + spots.filter((o) => o > at).length),
+  };
+  const phone = { phase: "playing", here: [], settled: { tick: 600 }, startsIn: () => 0, coming: () => [] };
+  const board = new RaceBoard(drive as never, phone as never, spots.map((_, seat) => ({ seat, name: `P${seat}`, ink: "" })));
+  const order = (now: number): number[] => board.read(now).rows.map((r) => r.seat);
+  const start = order(0);
+  spots[12] = 915; // by seven at once, into sixth
+  const early = order(100), held = order(300), after = order(460);
+  spots[14] = 1_010; // and a lead that is lost again before it holds
+  const flash = order(500);
+  spots[14] = 720;
+  const back = order(900);
+  const want = [0, 1, 2, 3, 4, 12, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15];
+  check(same(start, spots.map((_, s) => s)) && same(early, start) && same(held, start) && same(after, want), `the TV shows a pass once it has held, all of it at once (${after.join()})`);
+  check(same(flash, want) && same(back, want), `and not one that didn't hold (${back.join()})`);
+}
+
 check.report();

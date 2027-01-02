@@ -134,22 +134,28 @@ export class RaceBoard {
       this.sorted = true;
       return;
     }
-    for (let i = this.order.length - 2; i >= 0; i--) {
-      const [a, b] = [this.order[i]!, this.order[i + 1]!];
-      const key = `${b}>${a}`;
-      if (places[b]! >= places[a]!) {
-        this.turned.delete(key);
-        continue;
+    // Each pass holds from when it was made, whoever stands between the two rows, so one who goes by four goes up four.
+    for (const [i, a] of this.order.entries()) {
+      for (const b of this.order.slice(i + 1)) {
+        const key = `${b}>${a}`;
+        if (places[b]! >= places[a]!) this.turned.delete(key);
+        else if (!this.turned.has(key)) this.turned.set(key, now);
       }
-      const at = this.turned.get(key) ?? now;
-      this.turned.set(key, at);
-      if (now - at < PASS_HOLDS_MS) continue;
-      this.turned.delete(key);
-      [this.order[i], this.order[i + 1]] = [b, a];
-      const home = this.drive.field!.lanes[a]?.home;
-      if (home) continue;
-      if (i === 0) this.say(`${this.who(b).name} takes the lead`, now);
-      else if (i < 4 && (!this.story || this.story.until < now)) this.say(`${this.who(b).name} passes ${this.who(a).name} for ${nth(i + 1)}`, now);
+    }
+    const fresh = !this.story || this.story.until < now;
+    for (let pass = 1, moved = true; moved && pass < this.order.length; pass++) {
+      moved = false;
+      for (let i = this.order.length - 2; i >= 0; i--) {
+        const [a, b] = [this.order[i]!, this.order[i + 1]!];
+        const key = `${b}>${a}`;
+        if (now - (this.turned.get(key) ?? now) < PASS_HOLDS_MS) continue;
+        this.turned.delete(key);
+        [this.order[i], this.order[i + 1]] = [b, a];
+        moved = true;
+        if (this.drive.field!.lanes[a]?.home) continue;
+        if (i === 0) this.say(`${this.who(b).name} takes the lead`, now);
+        else if (i < 4 && fresh) this.say(`${this.who(b).name} passes ${this.who(a).name} for ${nth(i + 1)}`, now);
+      }
     }
   }
 

@@ -181,11 +181,15 @@ const ITEMS: Record<string, () => void | Promise<void>> = {
       const { page, errors } = await open({ type: "ricochet", who: [0, 5, 7] }, PHONE, 1);
       const words = `(window.__said ??= (() => { const s = []; setInterval(() => { const t = [...document.querySelectorAll('.rcl-word, .rcl-finish, .rcl-watch')].concat([...document.querySelectorAll('[data-live-race]')].length && /You.re done|Locked/.test(document.body.innerText) ? [{ innerText: 'THE WAITING PAGE' }] : []).map((n) => n.innerText.replace(/\\s+/g, ' ')).join(' | '); if (t && t !== s.at(-1)) s.push(t); }, 50); return s; })())`;
       await page.evaluate(words);
+      const after = `(window.__after ??= (() => { const s = []; setInterval(() => { const t = ${LIVE} === 'over' && document.querySelector('.rcl-rows')?.textContent; if (t && !s.includes(t)) s.push(t); }, 20); return s; })())`;
+      await page.evaluate(after);
       check(await until(page, `${LIVE} === "home"`, 80_000), "over the line");
       check(await until(page, `/Watching/.test(document.querySelector('.rcl-watch')?.textContent ?? '')`, 20_000), "then it looks on at somebody still out");
       check(await until(page, `!!document.querySelector('[data-race-result="played"]')`, 80_000), "the round's result");
       const said = ((await page.evaluate(words)) as string[]).join(" ~ ");
       check(["Last stretch", "¼|Quarter|quarter", "1st", "You win the race!"].every((w) => new RegExp(w).test(said)), `the quarters, the last stretch and the win were told (${said.slice(0, 400)})`);
+      const ends = (await page.evaluate(after)) as string[];
+      check(ends.length > 0 && ends.every((t) => /Everybody is home|\d didn’t finish/.test(t)), `once it is over nobody is said to be still racing (${ends.join(" ~ ")})`);
       check(!said.includes("THE WAITING PAGE"), "and the ordinary waiting page never covered the race");
       const marks = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".rcl-splits dl > div")].map((n) => n.innerText.split(/\s+/)));
       const told = ["A quarter", "Halfway", "Three quarters"].map((name) => new RegExp(`${name}, ([\\d.]+) (First through|[\\d.]+ behind|Level)`).exec(said));

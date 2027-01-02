@@ -156,7 +156,9 @@ export class RaceTeller {
     const mine = lanes[me] ?? null;
     hud.of = on.length || this.racers.length;
     hud.seconds = Math.max(0, Math.ceil((track.solo.runTicks - tick) / TICKS_PER_SECOND));
-    hud.dots = lanes.flatMap((lane, seat) => (lane ? [{ seat, ink: this.who(seat).ink, at: Math.round(drive.share(seat) * 1000) / 1000, home: lane.home > 0, gone: lane.here === 0 && !lane.home }] : []));
+    // Once it is over the server's record says who got home, however far behind this phone's own picture of it is.
+    const last = over ? phone.settled?.lanes : undefined;
+    hud.dots = lanes.flatMap((lane, seat) => (lane ? [{ seat, ink: this.who(seat).ink, at: Math.round(drive.share(seat) * 1000) / 1000, home: (last?.[seat] ?? lane).home > 0, gone: lane.here === 0 && !(last?.[seat] ?? lane).home }] : []));
     const eye = drive.seat;
     hud.last = drive.share(eye) >= RACE_LAST / 8 && !lanes[eye]?.home;
     if (!mine && hud.mode === "race") hud.mode = "watch";
