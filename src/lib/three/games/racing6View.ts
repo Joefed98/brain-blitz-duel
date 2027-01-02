@@ -25,7 +25,7 @@ import type { V3 } from "./athleteRig";
 import { aimSun, beam, freeTextures, glow, lerp, Puffs, smooth } from "./nightKit";
 import { FAR_PIECE, farPiecesHidden, headingAt, LAT_M, pointAt, racingCamera, racingChunksShown, racingLanes, racingPath, S_M, speedMs, type RacingLanes, type RacingPath } from "./racing3dLayout";
 import { Car6 } from "./racing6Car";
-import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, end6Rival, RIVAL6_SIZE, RACING6_FINISH_MS } from "./racing6Layout";
+import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Car, end6Pose, RIVAL6_SIZE, RACING6_FINISH_MS } from "./racing6Layout";
 import { Racing6World } from "./racing6World";
 import { ghostly, Rivals3D } from "./rivals3d";
 import { isMoltenGold, isNeonPaint, isRacingStripes } from "./skins3d";
@@ -367,10 +367,10 @@ export class Racing6View implements ThreeView<RacingState> {
     const tags: { name: string; x: number; y: number; colour: string }[] = [];
     this.rivals.forEach((r, k) => {
       let g: { s: number; x: number; name: string; colour: string } | null = over ? null : (near[k] ?? null);
-      // The signed finish's own blue car, whoever else is in the room.
+      // The signed finish's own blue car, whoever else is in the room (none in a live race).
       if (over && k === 0) {
-        const e = end6Rival(state, how, t, this.lanes.road);
-        g = { name: "", colour: "", s: s + e.gap / S_M, x: e.x };
+        const e = end6Car(state, how, t, this.lanes.road);
+        g = e && { name: "", colour: "", s: s + e.gap / S_M, x: e.x };
       }
       r.root.visible = !!g;
       if (!g) return;

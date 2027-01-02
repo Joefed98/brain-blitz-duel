@@ -18,6 +18,8 @@ import { LEVELS, puzzleLevel } from "../src/lib/levels/levels";
 import { crowdTick, replayCrowdRecord, type AnyCrowdGame, type CrowdMove } from "../src/lib/live/crowd/game";
 import { crowdAppGameFor } from "../src/lib/live/crowd/games.server";
 import { dealtCrowd, ownPuzzle } from "../src/lib/live/crowd/round";
+import { setCourseGhostSource } from "../src/lib/arcade/courseGhosts.renderer";
+import { end6Car } from "../src/lib/three/games/racing6Layout";
 import { raceAnswer } from "../src/lib/live/games/race/answers";
 import { RaceBoard } from "../src/lib/live/games/race/board";
 import { RaceDrive } from "../src/lib/live/games/race/drive";
@@ -201,7 +203,7 @@ for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(race
     let stage = 0;
     const plays = (): void => {
       if (now >= loads[0] && now < loads[1]) return;
-      for (let n = drive.ticks(now); n > 0; n--) (drive.step(null), stage++);
+      for (let n = drive.ticks(now); n > 0; n--, stage++) drive.step(null);
     };
     for (; now < 9_000; now += frameMs) {
       if (stageFirst) plays();
@@ -217,6 +219,15 @@ for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(race
     }
   const { stage, all } = run(17, false, [2_000, 5_000]);
   check(all > 480 && all - stage > 150 && all - stage < 190, `while the stage loads for three seconds the race goes on without it (${all - stage} ticks of ${all})`);
+}
+
+/* 8. Apex's own finish brings on a computer car just beaten. In a live race it would be taken for a player. */
+{
+  const ends = (["win", "clock", "overtaken"] as const).map((how) => () => end6Car({ x: 0 }, how, 0.5, 3_000));
+  check(ends.every((e) => e() !== null), "Apex alone: its finish has its blue car");
+  setCourseGhostSource(() => [], null, 7);
+  check(ends.every((e) => e() === null), "Apex raced live: no car at the finish that isn't somebody's");
+  setCourseGhostSource(null);
 }
 
 check.report();
