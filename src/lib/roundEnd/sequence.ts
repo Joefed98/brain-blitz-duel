@@ -86,6 +86,15 @@ function boxLeavesAt(s: RoundEndState, f: RoundEndFactsNow): number {
   return Math.max(least, Math.min(read, f.closesAt - ROOM_REVEAL_MIN_MS));
 }
 
+/** Keep the finished arena visible through the last landing, without extending a room's reveal.
+ * The sim has already submitted. Only the transition into the box waits here. */
+function cardAt(s: RoundEndState, f: RoundEndFactsNow): number {
+  const end = s.from + (s.phase === "marquee" ? (f.run?.marqueeMs ?? 0) : finishMsOf(s, f));
+  if (!f.run?.clearMs || (s.phase === "finish" && f.run.marqueeMs)) return end;
+  const latest = typeof f.closesAt === "number" ? f.closesAt - ROOM_REVEAL_MIN_MS - ROOM_BOX_MS : Infinity;
+  return Math.max(end, Math.min(end + f.run.clearMs, latest));
+}
+
 function once(s: RoundEndState, f: RoundEndFactsNow): RoundEndState {
   const to = (
     phase: RoundEndPhase,
@@ -117,12 +126,12 @@ function once(s: RoundEndState, f: RoundEndFactsNow): RoundEndState {
       return typeof f.closesAt === "number" && f.closesAt - f.now < need ? to("done") : s;
     }
     case "finish": {
-      const end = s.from + finishMsOf(s, f);
+      const end = cardAt(s, f);
       if (f.now < end) return s;
       return f.run && f.run.marqueeMs > 0 ? to("marquee", end) : to("box");
     }
     case "marquee":
-      return f.now >= s.from + (f.run?.marqueeMs ?? 0) ? to("box") : s;
+      return f.now >= cardAt(s, f) ? to("box") : s;
     case "box": {
       if (f.landed && s.landedAt === null) return { ...s, landedAt: f.now };
       const open = f.closesAt === null;
@@ -158,8 +167,7 @@ export function nextRoundEndAt(s: RoundEndState, f: RoundEndFactsNow): number | 
   let at = Infinity;
   if (s.phase === "wait" && typeof f.closesAt === "number")
     at = f.closesAt - (ROUND_END_FINISH_MIN_MS + ROOM_BOX_MIN_MS + ROOM_REVEAL_MIN_MS) + 1;
-  if (s.phase === "finish") at = s.from + finishMsOf(s, f);
-  if (s.phase === "marquee") at = s.from + (f.run?.marqueeMs ?? 0);
+  if (s.phase === "finish" || s.phase === "marquee") at = cardAt(s, f);
   if (s.phase === "box") at = boxLeavesAt(s, f);
   const next = Math.min(at, last);
   return Number.isFinite(next) ? next : null;

@@ -18,6 +18,8 @@ export interface ArcadeRunEnd {
   at: number;
   finishMs: number;
   marqueeMs: number;
+  /** Time to read the settled playfield before the card. Never included in the stage's send timer. */
+  clearMs?: number;
 }
 
 /** The round's end as this phone sent it. */
@@ -129,7 +131,9 @@ export function holdRoundEnd(state: unknown, todayMs: number): number {
   const finishMs = still ? ROUND_END_STILL_MS : finishLength(definition.finishMs, outcome);
   const marqueeMs = definition.marquee ? ROUND_END_MARQUEE_MS : 0;
   const at = clock();
-  round.run = { outcome, at, finishMs, marqueeMs };
+  // Retro already shows the run banner, so its final picture needs a shorter pause.
+  // A reduced-motion finish is a held picture from the outset.
+  round.run = { outcome, at, finishMs, marqueeMs, clearMs: still ? 0 : marqueeMs ? 480 : 600 };
   setRoundEndMoment({ type, phase: "finish", outcome, startedAt: at, ms: finishMs, still });
   announceFinish(roundEndCue(type, outcome.result), finishMs + marqueeMs, still);
   if (marqueeMs > 0) {
