@@ -87,6 +87,9 @@ await runReliability("ranked-accept-check", "a ranked match is made only once bo
     const two = await say(b, id, true);
     const mine = await rated.pollQueue(client, a, Date.now());
     check(two.state === "found" && mine.state === "found" && two.match.matchId === id && mine.match.matchId === id && !!mine.match.roomCode, `both in: the same match, with its room (${two.state}, ${mine.state})`);
+    // The last to accept was told by that Accept and has left the queue; their search page's next poll must still find it.
+    const next = await rated.pollQueue(client, b, Date.now());
+    check(next.state === "found" && next.match.matchId === id && !!next.match.roomCode, `the last to accept finds it on their next poll too (${next.state})`);
     check(q(`SELECT count(*) FROM public.mm_matches WHERE id = '${id}'`) === "1" && q(`SELECT count(*) FROM public.mm_queue WHERE user_id IN ('${a}', '${b}')`) === "0", "made once, and both out of the queue");
 
     for (let i = 0; i < 4; i++) {
@@ -96,6 +99,8 @@ await runReliability("ranked-accept-check", "a ranked match is made only once bo
       const both = [await rated.pollQueue(client, p.a, Date.now()), await rated.pollQueue(client, p.b, Date.now())];
       const found = (u: 0 | 1) => both[u]!.state === "found" || said.some((s, k) => (k === 1 ? 1 : 0) === u && s.state === "found");
       check(rooms === "1" && found(0) && found(1), `accepted at the same moment: one match, and both find it (${said.map((s) => s.state)}; ${both.map((s) => s.state)})`);
+      const after = [await rated.pollQueue(client, p.a, Date.now()), await rated.pollQueue(client, p.b, Date.now())];
+      check(after.every((s) => s.state === "found" && s.match.matchId === p.id), `and each finds it on every poll after (${after.map((s) => s.state)})`);
     }
   });
 
