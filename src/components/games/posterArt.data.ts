@@ -44,7 +44,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   flip: "81ced7432a",
   flood: "0bf0040903",
   flow: "3dbc042532",
-  fragile: "5659874585",
+  fragile: "5f08699701",
   freecell: "3589cdd5c2",
   freekick: "bb0f1a61b0",
   goldrush: "d01a1120c5",
