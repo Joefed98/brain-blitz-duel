@@ -14,16 +14,16 @@ export function scoresInOrder(own: readonly number[], places: readonly number[])
 }
 
 /**
- * What a row of a room's race shows beside its score: the final time, the dip in it, or how far a runner got. Null for a
+ * What a row of a room's race shows beside its score: the final time, the dip in it, or how far a racer got (a game with no metres of its own: its share of the course). Null for a
  * round that wasn't run together. Two times that differ never read alike: then all are given to the thousandth.
  */
 export function raceMarks(extras: readonly unknown[]): (string | null)[] {
   const rows = extras.map((extra) => {
-    const x = (extra ?? {}) as { crowd?: unknown; distanceMm?: unknown };
+    const x = (extra ?? {}) as { crowd?: { points?: unknown }; distanceMm?: unknown; race?: unknown };
     const fact = placeFactOf(extra);
-    return x.crowd && fact?.by === "race" ? { at: fact.at, mm: typeof x.distanceMm === "number" ? x.distanceMm : null } : null;
+    return x.crowd && fact?.by === "race" ? { at: fact.at, mm: typeof x.distanceMm === "number" && !x.race ? x.distanceMm : null, share: x.race && typeof x.crowd.points === "number" ? x.crowd.points : null } : null;
   });
   const times = [...new Set(rows.flatMap((r) => r?.at ?? []))];
   const close = new Set(times.map((ms) => (ms / 1000).toFixed(2))).size < times.length;
-  return rows.map((r) => (!r ? null : r.at !== null ? `${(r.at / 1000).toFixed(close ? 3 : 2)} s` : r.mm !== null ? `${Math.floor(r.mm / 1000)} m` : null));
+  return rows.map((r) => (!r ? null : r.at !== null ? `${(r.at / 1000).toFixed(close ? 3 : 2)} s` : r.mm !== null ? `${Math.floor(r.mm / 1000)} m` : r.share !== null ? `${r.share}%` : null));
 }

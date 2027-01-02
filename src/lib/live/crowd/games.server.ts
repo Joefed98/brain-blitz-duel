@@ -4,6 +4,7 @@ import { placeFactFor } from "@/lib/duel/placeFact.server";
 import type { Graded } from "@/lib/duel/resultShape";
 import { isSprintPuzzle } from "@/lib/duel/sprint";
 import type { PuzzleData } from "@/lib/duel/types";
+import { RACE_APP } from "../games/race/app.server";
 import { sprintAnswer, sprintDeal, sprintLiveGame } from "../games/sprint/race";
 import type { AnyCrowdGame, CrowdRecord, CrowdResult } from "./game";
 import { ownPuzzle } from "./round";
@@ -31,7 +32,7 @@ const SPRINT: CrowdAppGame = {
   },
 };
 
-const GAMES: readonly CrowdAppGame[] = [SPRINT];
+const GAMES: readonly CrowdAppGame[] = [SPRINT, ...RACE_APP];
 
 export type CrowdAppLookup = (id: string, rev: number) => CrowdAppGame | null;
 export const crowdAppGameFor: CrowdAppLookup = (id, rev) => GAMES.find(({ game }) => game.id === id && game.rev === rev) ?? null;

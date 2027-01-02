@@ -1,8 +1,9 @@
 /** The live games a whole room plays on one field: one line each. No line: the Worker refuses the ticket. */
+import { RACE_GAMES } from "../games/race/races";
 import { sprintLiveGame } from "../games/sprint/race";
 import type { AnyCrowdGame, CrowdGameLookup } from "./game";
 
-const GAMES = [sprintLiveGame] as unknown as readonly AnyCrowdGame[];
+const GAMES = [sprintLiveGame, ...RACE_GAMES] as unknown as readonly AnyCrowdGame[];
 
 export const crowdGameFor: CrowdGameLookup = (id, rev) => GAMES.find((g) => g.id === id && g.rev === rev) ?? null;
 /** As `<id>@<rev>`, for the Worker's list. */
