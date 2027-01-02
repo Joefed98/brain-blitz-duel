@@ -9,7 +9,7 @@ import { beams, matt, nightCrowd, PAINT, painted } from "../props";
 import { lerp, metres, type PartyScene } from "../stage";
 
 const TAU = Math.PI * 2;
-const BIG = 1.66;
+const BIG = 1.82;
 const THICK = 0.9;
 /** How long a fall off the edge is watched, ticks. */
 const FALL_TICKS = 52;
@@ -17,7 +17,11 @@ const FALL_TICKS = 52;
 /** The canvas from above: warm, worn, with two thin dark rings. Mapped by place, so a plate cut from it matches its neighbours. */
 const canvasTop = (): ReturnType<typeof painted> =>
   painted(1024, 1024, (c) => {
-    c.fillStyle = PAINT.canvas;
+    const spot = c.createRadialGradient(490, 430, 60, 512, 512, 520);
+    spot.addColorStop(0, PAINT.canvasLight);
+    spot.addColorStop(0.74, PAINT.canvas);
+    spot.addColorStop(1, PAINT.canvasDark);
+    c.fillStyle = spot;
     c.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 240; i++) {
       const [x, y] = [(i * 7_919) % 1024, (i * 104_729) % 1024];
@@ -29,6 +33,25 @@ const canvasTop = (): ReturnType<typeof painted> =>
       c.fillStyle = g;
       c.fillRect(x - r, y - r, r * 2, r * 2);
     }
+    // Printed rounds of the fight-night canvas, scuffed through at the centre.
+    c.save();
+    c.translate(512, 512);
+    c.globalAlpha = 0.46;
+    c.fillStyle = PAINT.canvasDark;
+    for (let i = 0; i < 48; i++) {
+      c.rotate(TAU / 48);
+      c.fillRect(-4, 414, 8, i % 4 ? 14 : 36);
+    }
+    c.beginPath();
+    c.moveTo(50, -125);
+    c.lineTo(-92, 24);
+    c.lineTo(-12, 24);
+    c.lineTo(-48, 125);
+    c.lineTo(92, -28);
+    c.lineTo(12, -28);
+    c.closePath();
+    c.fill();
+    c.restore();
     c.globalAlpha = 0.9;
     c.strokeStyle = PAINT.dark;
     c.lineWidth = 5;
@@ -52,12 +75,13 @@ function wedge(from: number, to: number, a: number, b: number, whole: number): B
 
 export const scene: PartyScene<RingState> = {
   light: "lamp",
-  air: { colour: PAINT.night, near: 34, far: 78 },
+  frameCast: true,
+  air: { colour: PAINT.dusk, near: 24, far: 58 },
   make(kit) {
     const { scene: world, lite } = kit;
     const R = metres(ringRadius(kit.n));
     const [mid, inner] = [(R * RING_EDGES[0]) / 100, (R * RING_EDGES[1]) / 100];
-    const people = nightCrowd(kit, { from: R + 7, rows: 9, y: -2.6 });
+    const people = nightCrowd(kit, { from: R + 7, rows: lite ? 5 : 9, y: -2.6 });
     world.add(people.group);
     const lights = beams(kit, { far: R + 9, high: 15, inks: [PAINT.blue, PAINT.violet, PAINT.teal, PAINT.violet, PAINT.blue, PAINT.teal] });
     world.add(lights.group);
@@ -141,6 +165,8 @@ export const scene: PartyScene<RingState> = {
           const out = Math.hypot(x, z) || 1;
           const [vx, vz] = p ? [(p.vx / 65_536) * 60, (p.vy / 65_536) * 60] : [0, 0];
           const way = Math.hypot(vx, vz) > 2 ? 1 : 0;
+          kit.star([x, 0.6, z], 1.6, kit.ink(seat));
+          kit.shake(0.5);
           falls.set(seat, { tick, x, z, vx: way ? vx : (x / out) * 4, vz: way ? vz : (z / out) * 4 });
           joy = 1;
         } else if (kind === RING_EVENT.plate && v >= 100) {
@@ -193,8 +219,8 @@ export const scene: PartyScene<RingState> = {
           const fall = falls.get(seat);
           const since = fall ? tick - fall.tick : Infinity;
           if (fall && since >= 0 && since < FALL_TICKS) {
-            const t = since / 60;
-            kit.who(seat, { x: fall.x + fall.vx * t, z: fall.z + fall.vz * t, y: 0.4 + 5 * t - 21 * t * t, pose: "fall", lifted: true, size: BIG, face: Math.atan2(fall.vz, fall.vx) + t * 9 });
+            const t = since / 60 * (0.62 + 0.38 * since / FALL_TICKS);
+            kit.who(seat, { x: fall.x + fall.vx * t / (1 + 2 * t), z: fall.z + fall.vz * t / (1 + 2 * t), y: 0.4 + 5 * t - 21 * t * t, pose: "fall", lifted: true, size: BIG, face: Math.atan2(fall.vz, fall.vx) + t * 9 });
             continue;
           }
           // At the end whoever won is on the canvas, in from above if they weren't; the others have gone.

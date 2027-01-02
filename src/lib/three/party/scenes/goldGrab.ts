@@ -8,10 +8,13 @@ import { winnersOf } from "@/lib/live/games/party/kit";
 import { box, matt, PAINT, painted } from "../props";
 import { lerp, many, metres, podium, type PartyScene } from "../stage";
 
-const BIG = 1.45;
+const BIG = 1.64;
 const BAR = [0.95, 0.27, 0.46] as const;
 
 export const scene: PartyScene<GoldState> = {
+  frameCast: true,
+  compactCast: true,
+  staticSurfaces: true,
   light: "lamp",
   air: { colour: PAINT.vaultDark, near: 40, far: 110 },
   make(kit) {
@@ -22,7 +25,11 @@ export const scene: PartyScene<GoldState> = {
     const porch = metres(GOLD.porch);
 
     const tiles = painted(256, 256, (c) => {
-      c.fillStyle = PAINT.vaultFloor;
+      const steel = c.createLinearGradient(0, 0, 180, 256);
+      steel.addColorStop(0, PAINT.vaultWall);
+      steel.addColorStop(0.28, PAINT.vaultFloor);
+      steel.addColorStop(1, PAINT.vaultDark);
+      c.fillStyle = steel;
       c.fillRect(0, 0, 256, 256);
       c.strokeStyle = PAINT.vaultDark;
       c.lineWidth = 6;
@@ -37,13 +44,27 @@ export const scene: PartyScene<GoldState> = {
     world.add(floor);
     // The walls: deposit boxes, a brass handle on each.
     const boxes = (cols: number, rows: number) => painted(256, 128, (c) => {
-      c.fillStyle = PAINT.vaultWall;
+      const lacquer = c.createLinearGradient(0, 0, 0, 128);
+      lacquer.addColorStop(0, PAINT.lampCool);
+      lacquer.addColorStop(0.09, PAINT.vaultWall);
+      lacquer.addColorStop(1, PAINT.vaultDark);
+      c.fillStyle = lacquer;
       c.fillRect(0, 0, 256, 128);
       c.strokeStyle = PAINT.vaultDark;
       c.lineWidth = 9;
       c.strokeRect(0, 0, 256, 128);
       c.fillStyle = PAINT.brass;
-      c.fillRect(98, 56, 60, 14);
+      c.fillRect(91, 52, 74, 24);
+      c.fillStyle = PAINT.canvasLight;
+      c.fillRect(91, 52, 74, 6);
+      c.fillStyle = PAINT.vaultDark;
+      c.fillRect(98, 68, 60, 8);
+      c.fillStyle = PAINT.gold;
+      c.beginPath();
+      c.arc(202, 64, 12, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = PAINT.vaultDark;
+      c.fillRect(200, 60, 4, 11);
     }, [cols, rows]);
     const tall = 7.2;
     const rear = box(W * 2 + 1, tall, 0.8, matt(PAINT.white, { map: boxes(Math.round(W * 1.15), 6), rough: 0.5, metal: 0.25 }), [0, tall / 2 - 0.1, -D - 0.4]);
@@ -51,10 +72,11 @@ export const scene: PartyScene<GoldState> = {
     world.add(rear, ...sides);
 
     // The pile, and its light.
-    const gold = new MeshStandardMaterial({ color: PAINT.gold, roughness: 0.26, metalness: 0.75, emissive: PAINT.orange, emissiveIntensity: 0.34 });
+    const gold = new MeshStandardMaterial({ color: PAINT.gold, roughness: 0.26, metalness: 0.75, emissive: PAINT.orange, emissiveIntensity: 0.55 });
     const shape = new BoxGeometry(...BAR);
-    const heaped = lite ? 260 : 620;
+    const heaped = lite ? 180 : 620;
     const pile = new InstancedMesh(shape, gold, heaped);
+    pile.userData['lite'] = 1;
     pile.castShadow = pile.receiveShadow = true;
     world.add(many(pile, Array.from({ length: heaped }, (_, i) => {
       const a = i * 2.39996;
@@ -64,7 +86,21 @@ export const scene: PartyScene<GoldState> = {
     })));
     const shine = new PointLight(PAINT.orange, 130, 26, 1.5);
     shine.position.set(0, 4.6, PY + 2.4);
-    world.add(shine);
+    // Bake the software tier's pool of warm light into a single transparent
+    // disc instead of evaluating the pile's point light on every suit.
+    if (!lite) world.add(shine);
+    else {
+      const halo = painted(128, 128, (c) => {
+        const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+        g.addColorStop(0, PAINT.gold);
+        g.addColorStop(1, "transparent");
+        c.fillStyle = g;
+        c.fillRect(0, 0, 128, 128);
+      });
+      const spill = new Mesh(new PlaneGeometry(PX * 3, D * 1.6).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: halo, transparent: true, opacity: 0.55, depthWrite: false, blending: AdditiveBlending }));
+      spill.position.set(0, 0.03, PY);
+      world.add(spill);
+    }
 
     // The doors, closing. Brass along the top, bolts on the front, and a red glow in the gap.
     const doors = [-1, 1].map((side) => {
@@ -81,6 +117,7 @@ export const scene: PartyScene<GoldState> = {
     world.add(sill);
 
     const stacks = new InstancedMesh(shape, gold, kit.players.length * GOLD.most + GOLD.looseMost);
+    stacks.userData['lite'] = 1;
     stacks.castShadow = true;
     stacks.frustumCulled = false;
     world.add(stacks);
@@ -92,7 +129,7 @@ export const scene: PartyScene<GoldState> = {
         if (kind === GOLD_EVENT.spill) {
           kit.star([x, 1.8, z], 1.9, kit.ink(seat));
           kit.burst([x, 2.6, z], { ink: PAINT.yellow, n: 10 + v * 3, speed: 6, up: 7, size: 0.18 });
-          kit.shake(0.5);
+          kit.shake(0.65);
         } else if (kind === GOLD_EVENT.bank) kit.burst([x, 1, z], { ink: PAINT.yellow, n: 16, speed: 3.5, up: 8, size: 0.15 });
         else if (kind === GOLD_EVENT.shut) {
           clang = 1;

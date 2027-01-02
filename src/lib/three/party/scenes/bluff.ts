@@ -39,6 +39,7 @@ const faceOf = (n: number): CanvasTexture =>
   }) as CanvasTexture;
 
 export const scene: PartyScene<BluffState> = {
+  frameCast: true,
   light: "lamp",
   air: { colour: PAINT.cardDark, near: 40, far: 90 },
   make(kit) {
@@ -46,7 +47,7 @@ export const scene: PartyScene<BluffState> = {
     const n = players.length;
     const big = Math.min(1, Math.max(0, (n - 4) / 12));
     const [RX, RZ] = [6.1 + big * 3.7, 3.7 + big * 2.7];
-    const size = 1.72 - big * 0.14;
+    const size = 1.86 - big * 0.13;
     const wood = matt(PAINT.cardWood, { rough: 0.32, metal: 0.1 });
     const gold = matt(PAINT.gold, { rough: 0.25, metal: 0.85, glow: PAINT.orange, glowK: 0.14 });
 
@@ -111,8 +112,19 @@ export const scene: PartyScene<BluffState> = {
       return mesh;
     };
     const cloth = painted(512, 512, (c) => {
-      c.fillStyle = PAINT.cloth;
+      const felt = c.createRadialGradient(236, 212, 32, 256, 256, 260);
+      felt.addColorStop(0, PAINT.clothLight);
+      felt.addColorStop(0.7, PAINT.cloth);
+      felt.addColorStop(1, PAINT.clothDeep);
+      c.fillStyle = felt;
       c.fillRect(0, 0, 512, 512);
+      c.strokeStyle = PAINT.sunGold;
+      c.globalAlpha = 0.66;
+      for (const r of [222, 229]) {
+        c.beginPath();
+        c.arc(256, 256, r, 0, Math.PI * 2);
+        c.stroke();
+      }
       for (let i = 0; i < 240; i++) {
         c.globalAlpha = 0.07;
         c.fillStyle = i % 2 ? PAINT.clothDeep : PAINT.clothLight;
@@ -249,7 +261,7 @@ export const scene: PartyScene<BluffState> = {
         const q = at.get(seat);
         if (kind === BLUFF_EVENT.bid) bidAt = kit.time;
         if (kind === BLUFF_EVENT.lie) {
-          kit.shake(0.45);
+          kit.shake(0.65);
           if (q) kit.star([q.x, 2.6 * size, q.z + 0.4], 1.1, kit.ink(seat));
         }
         if (kind === BLUFF_EVENT.deal) kit.shake(0.2);

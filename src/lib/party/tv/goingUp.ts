@@ -1,13 +1,13 @@
 import { goingUp, UP, UP_EVENT, type UpState } from "@/lib/live/games/party/goingUp";
-import { winnersOf } from "@/lib/live/games/party/kit";
-import { namesOf, winCall, type PartyTv } from "../tvCall";
+import { namesOf, finishCall, type PartyTv } from "../tvCall";
 
 export const tv: PartyTv<UpState> = {
   call(s, name) {
+    if (s.part === 0 && s.tick < UP.readyTicks) return { big: s.tick < UP.readyTicks - 180 ? "Going Up" : String(Math.ceil((UP.readyTicks - s.tick) / 60)), small: "Pick a lift. The emptiest climbs highest." };
     if (s.part === 0) return { big: "Find yourself", small: "The emptiest lift climbs highest" };
     if (s.part === 1) return s.go === UP.expressFrom ? { big: "Express lifts", small: "Every climb is one floor more" } : { big: "Pick a lift" };
     if (s.part === 2) return { big: "Doors shutting" };
-    if (s.part === 4) return winCall(winnersOf(goingUp, s), name);
+    if (s.part === 4) return finishCall(goingUp.standing(s).places, name);
     if (s.at < UP.arriveAt) return null;
     const top = Math.max(...s.climbs);
     if (!top) return { big: "Nobody’s going anywhere!" };

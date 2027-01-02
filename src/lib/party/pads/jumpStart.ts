@@ -4,7 +4,7 @@ import { nth, WATCH, type PadOf } from "../pad";
 export const pad: PadOf<JumpState> = (s, seat) => {
   const p = s.seats[seat];
   if (!p) return WATCH;
-  const felt = { knock: p.cleared, hit: p.came - p.cleared };
+  const felt = { score: p.cleared, knock: p.cleared, hit: p.came - p.cleared };
   const lives = [p.lamps, JUMP.lamps] as const;
   const button = { label: "Tap to jump, hold to duck", sign: "up" as const };
   if (s.part === 0) return { status: "", lives, head: "Find yourself", sub: "Try a tap, then a hold", button, ...felt };

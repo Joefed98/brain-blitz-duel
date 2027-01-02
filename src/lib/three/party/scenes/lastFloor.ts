@@ -2,18 +2,19 @@
  * Last Floor on the TV (signed: docs/design/mockups-dec-2026/party-games, tv-round, `floor`): honey-coloured stones in a
  * turquoise sea. High stones are honey, low ones dark and wet; a red top is a stone about to drop. Display only.
  */
-import { Color, CylinderGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, TorusGeometry } from "three";
+import { Float32BufferAttribute, Color, CylinderGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, TorusGeometry } from "three";
 import { FLOOR, FLOOR_EVENT, floorSize, lastFloor, stoneAt, stoneSpot, type FloorState } from "@/lib/live/games/party/lastFloor";
 import { winnersOf } from "@/lib/live/games/party/kit";
 import { matt, PAINT, water } from "../props";
 import { lerp, many, metres, type PartyScene } from "../stage";
 
-const BIG = 1.24;
+const BIG = 1.42;
 /** How high a stone's top is, by its height in the game. */
 const TOPS = [-1.5, 0.35, 1.25, 2.15] as const;
 const TONES = [PAINT.stoneWet, PAINT.stoneWet, PAINT.stoneMid, PAINT.stoneHoney] as const;
 
 export const scene: PartyScene<FloorState> = {
+  frameCast: true,
   light: "studio",
   bright: 0.86,
   air: { colour: PAINT.lagoonFar, near: 40, far: 120 },
@@ -23,12 +24,20 @@ export const scene: PartyScene<FloorState> = {
     const count = cols * rows;
     const wide = metres(FLOOR.across) * cols;
     const deep = metres(FLOOR.down) * rows;
-    const sea = water(160, 13, lite, { ink: PAINT.lagoon, how: 0.3, wild: true });
+    const sea = water(160, 9, lite, { flatLight: true, ink: PAINT.lagoon, light: PAINT.poolLight, how: 0.74, wild: true });
     world.add(sea.mesh);
 
     const r = metres(FLOOR.across) / Math.sqrt(3);
     const shape = new CylinderGeometry(r * 0.965, r * 0.985, 1, 6);
-    const stones = new InstancedMesh(shape, new MeshStandardMaterial({ color: PAINT.white, roughness: 0.78 }), count);
+    // Wet basalt darkens at the waterline. The top keeps its exact state colour.
+    const pos = shape.getAttribute("position");
+    const bands = [];
+    for (let i = 0; i < pos.count; i++) {
+      const high = pos.getY(i) > 0;
+      bands.push(high ? 1 : 0.32, high ? 1 : 0.48, high ? 1 : 0.64);
+    }
+    shape.setAttribute("color", new Float32BufferAttribute(bands, 3));
+    const stones = new InstancedMesh(shape, new MeshStandardMaterial({ color: PAINT.white, vertexColors: true, roughness: 0.64 }), count);
     stones.castShadow = stones.receiveShadow = true;
     stones.frustumCulled = false;
     const tops = new InstancedMesh(new CylinderGeometry(r * 0.72, r * 0.72, 0.06, 6), new MeshBasicMaterial({ color: PAINT.danger, toneMapped: false }), count);
@@ -47,7 +56,7 @@ export const scene: PartyScene<FloorState> = {
     const wanted = new Color();
 
     const floats = new Map(kit.players.map((p) => {
-      const tube = new Mesh(new TorusGeometry(0.72, 0.27, 12, 28).rotateX(Math.PI / 2), matt(p.ink, { rough: 0.35 }));
+      const tube = new Mesh(new TorusGeometry(0.79, 0.3, kit.lite ? 7 : 12, 28).rotateX(Math.PI / 2), matt(p.ink, { rough: 0.35 }));
       const mark = new Mesh(new RingGeometry(0.72, 0.95, 32).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: p.ink, toneMapped: false }));
       tube.visible = mark.visible = false;
       world.add(tube, mark);
@@ -69,7 +78,7 @@ export const scene: PartyScene<FloorState> = {
           splash.set(seat, tick);
           kit.burst([x, 0, z], { ink: PAINT.white, n: 26, speed: 4.5, up: 10, size: 0.17 });
           kit.burst([x, 0, z], { ink: PAINT.poolLight, n: 12, speed: 6, up: 6, size: 0.2 });
-          kit.shake(0.4);
+          kit.shake(0.65);
         } else if (kind === FLOOR_EVENT.sink && v === 0) kit.burst([x, 0, z], { ink: PAINT.white, n: 9, speed: 3, up: 4, size: 0.12 });
         else if (kind === FLOOR_EVENT.pull) kit.burst([x, 1.6, z], { ink: kit.ink(seat), n: 12, speed: 4, up: 5 });
         else if (kind === FLOOR_EVENT.tide) kit.shake(0.55);
@@ -88,7 +97,7 @@ export const scene: PartyScene<FloorState> = {
           (tone[i] ??= new Color(TONES[h])).lerp(wanted.set(TONES[h]!), ease);
           const warn = h > 0 && ((n.due[i] ?? 0) > 0 || (stood.get(i) ?? 0) > FLOOR.stoodTicks * 0.5);
           // About to drop: it trembles, and its top is red.
-          const shiver = warn ? Math.sin(time / 21 + i) * 0.035 : soon && h ? Math.sin(time / 27 + i) * 0.05 : 0;
+          const shiver = warn ? Math.sin(time / 21 + i) * 0.062 : soon && h ? Math.sin(time / 27 + i) * 0.05 : 0;
           if (warn) {
             going.push({ at: [x + shiver, height[i]! + 0.02, z], size: [1, 1, 1], ink: PAINT.danger });
             rims.push({ at: [x + shiver, height[i]! + 0.045, z] });

@@ -8,7 +8,7 @@ import { winnersOf } from "@/lib/live/games/party/kit";
 import { box, matt, PAINT, painted } from "../props";
 import { lerp, many, metres, type PartyScene } from "../stage";
 
-const BIG = 1.5;
+const BIG = 1.7;
 const windows = (seed: number): Texture =>
   painted(256, 512, (c) => {
     c.fillStyle = PAINT.cityWall;
@@ -16,8 +16,8 @@ const windows = (seed: number): Texture =>
     for (let y = 0; y < 20; y++)
       for (let x = 0; x < 9; x++) {
         const h = (x * 73 + y * 151 + seed * 997) % 100;
-        if (h > 19) continue;
-        c.fillStyle = h < 14 ? PAINT.lampWarm : PAINT.lampCool;
+        if (h > 34) continue;
+        c.fillStyle = h < 20 ? PAINT.lampWarm : PAINT.lampCool;
         c.globalAlpha = 0.45 + (h % 7) / 12;
         c.fillRect(10 + x * 27, 12 + y * 25, 15, 13);
       }
@@ -43,6 +43,8 @@ function jag(from: readonly [number, number, number], to: readonly [number, numb
 }
 
 export const scene: PartyScene<StormState> = {
+  frameCast: true,
+  staticSurfaces: true,
   light: "night",
   air: { colour: PAINT.stormSky, near: 46, far: 110 },
   make(kit) {
@@ -57,6 +59,16 @@ export const scene: PartyScene<StormState> = {
         c.fillStyle = i % 3 ? PAINT.slabLight : PAINT.slab;
         c.globalAlpha = 0.16 + (i % 4) * 0.06;
         c.fillRect((i % 4) * 128, Math.floor(i / 4) * 128, 128, 128);
+      }
+      c.globalAlpha = 1;
+      // Window reflections broken up by rain on the tiles.
+      for (let i = 0; i < 44; i++) {
+        const x = (i * 193) % 512, y = (i * 71) % 512;
+        c.fillStyle = i % 3 ? PAINT.lampCool : PAINT.lampWarm;
+        for (let j = 0; j < 12; j++) {
+          c.globalAlpha = (12 - j) / 80;
+          c.fillRect(x + (j % 3) * 2, y + j * 4, 9 + (i % 4) * 3, 2);
+        }
       }
       c.globalAlpha = 1;
       c.strokeStyle = PAINT.dark;
@@ -77,7 +89,7 @@ export const scene: PartyScene<StormState> = {
     world.add(box(W * 2 + 1.6, 0.75, 0.8, kerb, [0, 0.1, -D - 0.4]), box(W * 2 + 1.6, 0.5, 0.8, kerb, [0, -0.05, D + 0.4]), box(0.8, 0.75, D * 2, kerb, [-W - 0.4, 0.1, 0]), box(0.8, 0.75, D * 2, kerb, [W + 0.4, 0.1, 0]));
     world.add(box(W * 2 + 1.6, 22, D * 2 + 1.6, matt(PAINT.cityDark), [0, -11.3, 0]));
     // The city.
-    const faces = [0.34, 0.6, 0.84].map((light, i) => new MeshBasicMaterial({ map: windows(i + 1), color: new Color(PAINT.white).multiplyScalar(light) }));
+    const faces = [0.46, 0.8, 1.1].map((light, i) => new MeshBasicMaterial({ map: windows(i + 1), color: new Color(PAINT.white).multiplyScalar(light) }));
     for (let i = 0; i < 20; i++) {
       const row = i % 2;
       const wide = 7 + ((i * 37) % 5);
@@ -137,7 +149,7 @@ export const scene: PartyScene<StormState> = {
     world.add(last, dry);
 
     // The clouds, one for everybody, each with its mark on the roof and the dots between.
-    const puff = new SphereGeometry(1, lite ? 10 : 16, lite ? 8 : 12);
+    const puff = new SphereGeometry(1, lite ? 8 : 16, lite ? 6 : 12);
     const dot = new BoxGeometry(0.34, 0.06, 0.13);
     const clouds = new Map(
       kit.players.map((p) => {
@@ -184,7 +196,7 @@ export const scene: PartyScene<StormState> = {
           if (v) for (const k of [-0.7, 0, 0.7]) strike(x, D * k, tick + k * 10);
           else strike(x, z, tick);
           kit.burst([x, 0.2, v ? 0 : z], { ink: PAINT.rim, n: 22, speed: 8, up: 7, size: 0.13 });
-          kit.shake(0.55);
+          kit.shake(0.7);
         } else if (kind === STORM_EVENT.struck) {
           thrown.set(seat, { tick, x, z });
           kit.star([x, 1.8, z], 2, kit.ink(seat));

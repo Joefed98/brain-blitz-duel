@@ -15,6 +15,7 @@ const HIGH = 3.1;
 const away = (a: number): number => (a / 65_536) * Math.PI * 2;
 
 export const scene: PartyScene<DecoyState> = {
+  frameCast: true,
   light: "studio",
   air: { colour: PAINT.hallSky },
   make(kit, first) {
@@ -31,6 +32,17 @@ export const scene: PartyScene<DecoyState> = {
           const green = (x + y) % 2 === 0;
           c.fillStyle = green ? [PAINT.marbleSea, PAINT.marbleSeaDeep][(x >> 1) % 2]! : [PAINT.marbleCream, PAINT.marbleHoney][(y >> 1) % 2]!;
           c.fillRect(x * 256, y * 256, 256, 256);
+          const sheen = c.createLinearGradient(x * 256, y * 256, (x + 1) * 256, (y + 1) * 256);
+          sheen.addColorStop(0, PAINT.globeLit);
+          sheen.addColorStop(0.34, "transparent");
+          sheen.addColorStop(1, PAINT.columnDark);
+          c.fillStyle = sheen;
+          c.globalAlpha = 0.33;
+          c.fillRect(x * 256, y * 256, 256, 256);
+          c.globalAlpha = 1;
+          c.strokeStyle = PAINT.brass;
+          c.lineWidth = 3;
+          c.strokeRect(x * 256 + 4, y * 256 + 4, 248, 248);
           // Veins, each inside its own tile.
           c.save();
           c.beginPath();
@@ -89,7 +101,7 @@ export const scene: PartyScene<DecoyState> = {
       }
     });
     const columns = Array.from({ length: across + 1 }, (_, i) => ({ at: [(i - across / 2) * gap, 0, back] as const }));
-    const sides = lite ? 14 : 28;
+    const sides = lite ? 10 : 28;
     const gold = matt(PAINT.gold, { rough: 0.24, metal: 0.8, glow: PAINT.orange, glowK: 0.12 });
     const shafts = new InstancedMesh(new CylinderGeometry(1.02, 1.1, 20, sides).translate(0, 10, 0), matt(PAINT.white, { map: stone, rough: 0.2, metal: 0.15 }), columns.length);
     const feet = new InstancedMesh(new CylinderGeometry(1.3, 1.5, 0.75, sides).translate(0, 0.37, 0), gold, columns.length);
@@ -155,7 +167,7 @@ export const scene: PartyScene<DecoyState> = {
           kit.burst(at, { ink: PAINT.postBlack, n: 20, speed: 6, up: 8, size: 0.26, ms: 900 });
           kit.burst(at, { ink: kit.ink(seat), n: 20, speed: 5, up: 9, size: 0.22, ms: 900 });
           kit.star(at, 1.3, kit.ink(seat));
-          kit.shake(0.5);
+          kit.shake(0.65);
         }
         if (kind === DECOY_EVENT.wrong) {
           const p = now.seats[seat];
@@ -170,7 +182,7 @@ export const scene: PartyScene<DecoyState> = {
         lamps.forEach((l, i) => {
           const want = next.part === 2 || next.lit[i]! > 0 ? 1 : 0;
           l.lit += (want - l.lit) * (1 - Math.exp(-kit.dt / 90));
-          l.glass.emissiveIntensity = l.lit * 2.4;
+          l.glass.emissiveIntensity = l.lit * 3.2;
           if (l.light) l.light.intensity = l.lit * 26;
         });
         const shown = new Map<number, number>();

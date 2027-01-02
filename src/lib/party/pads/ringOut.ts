@@ -4,7 +4,7 @@ import { nth, secondsLeft, WATCH, type PadOf } from "../pad";
 export const pad: PadOf<RingState> = (s, seat) => {
   const p = s.seats[seat];
   if (!p) return WATCH;
-  const felt = { knock: p.byAt > 0 ? p.byAt : 0, hit: p.last + p.pushes * 7 };
+  const felt = { score: p.pushes, hit: Math.max(p.last, p.byAt) };
   const out = s.seats.filter((q) => q?.here && q.last).length;
   const status = s.part >= 2 && out ? `${out} out` : p.pushes ? `${p.pushes} pushed off` : "Ring Out";
   const charge = p.charge / RING.chargeTicks;

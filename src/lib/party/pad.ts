@@ -66,16 +66,28 @@ export interface PadRead {
   /** Whatever this player should feel: when it goes up, a small knock; when `hit` does, a hard one. */
   knock?: number;
   hit?: number;
+  /** Public points earned in this go, for the phone flash only. */
+  score?: number;
 }
 /** What a pad may also need: this phone's own secrets, and what the others are called. */
 export interface PadMore {
   own: readonly OwnSecret[];
   name(seat: number): string;
 }
-export type PadOf<S extends PartyState = PartyState> = (state: S, seat: number, more?: PadMore) => PadRead;
+export type PadOf<S extends PartyState = PartyState> = (
+  state: S,
+  seat: number,
+  more?: PadMore,
+) => PadRead;
 
 /** What every game says while the players find themselves, and to one who has come too late for now. */
-export const WATCH: PadRead = { status: "Watching", head: "You’re in next time", sub: "Watch the TV", rest: true };
+export const WATCH: PadRead = {
+  status: "Watching",
+  head: "You’re in next time",
+  sub: "Watch the TV",
+  rest: true,
+};
 /** "1st", "2nd"… */
-export const nth = (n: number): string => `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+export const nth = (n: number): string =>
+  `${n}${n % 100 > 10 && n % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
 export const secondsLeft = (ticks: number): string => `${Math.max(0, Math.ceil(ticks / 60))} s`;

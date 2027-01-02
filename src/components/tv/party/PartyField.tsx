@@ -41,32 +41,56 @@ const onFrames = (draw: () => void): (() => void) => {
 };
 
 /** Names never lie over one another: from the front of the field back, each goes up until it is clear. */
-export function spread(names: readonly (NameAt & { w: number; h: number })[]): { seat: number; x: number; y: number }[] {
+export function spread(
+  names: readonly (NameAt & { w: number; h: number })[],
+): { seat: number; x: number; y: number }[] {
   const put: { x: number; y: number; w: number; h: number }[] = [];
-  return [...names].sort((a, b) => b.y - a.y).map(({ seat, x, y, w, h }) => {
-    const at = { x: Math.min(W - w / 2 - 12, Math.max(w / 2 + 12, x * W)), y: Math.min(H - 30, y * H), w, h };
-    for (let tries = 0; tries < names.length; tries++) {
-      const over = put.find((q) => Math.abs(q.x - at.x) < (q.w + w) / 2 + 4 && at.y > q.y - q.h - 2 && at.y - h < q.y + 2);
-      if (!over) break;
-      at.y = over.y - over.h - 3;
-    }
-    if (at.y < h + 8) {
-      // No room left above: the nearest clear place to where it belongs.
-      const clear = (ax: number, ay: number): boolean => put.every((q) => Math.abs(q.x - ax) >= (q.w + w) / 2 + 4 || ay <= q.y - q.h - 2 || ay - h >= q.y + 2);
-      const home = { x: at.x, y: Math.max(h + 8, Math.min(H - 30, y * H)) };
-      let least = Infinity;
-      for (let down = h + 8; down < H - 30; down += h / 2)
-        for (let side = w / 2 + 12; side <= W - w / 2 - 12; side += w / 6) {
-          const far = Math.abs(side - home.x) + Math.abs(down - home.y);
-          if (far < least && clear(side, down)) [least, at.x, at.y] = [far, side, down];
-        }
-    }
-    put.push(at);
-    return { seat, x: at.x, y: at.y };
-  });
+  return [...names]
+    .sort((a, b) => b.y - a.y)
+    .map(({ seat, x, y, w, h }) => {
+      const at = {
+        x: Math.min(W - w / 2 - 12, Math.max(w / 2 + 12, x * W)),
+        y: Math.min(H - 30, y * H),
+        w,
+        h,
+      };
+      for (let tries = 0; tries < names.length; tries++) {
+        const over = put.find(
+          (q) =>
+            Math.abs(q.x - at.x) < (q.w + w) / 2 + 4 && at.y > q.y - q.h - 2 && at.y - h < q.y + 2,
+        );
+        if (!over) break;
+        at.y = over.y - over.h - 3;
+      }
+      if (at.y < h + 8) {
+        // No room left above: the nearest clear place to where it belongs.
+        const clear = (ax: number, ay: number): boolean =>
+          put.every(
+            (q) =>
+              Math.abs(q.x - ax) >= (q.w + w) / 2 + 4 || ay <= q.y - q.h - 2 || ay - h >= q.y + 2,
+          );
+        const home = { x: at.x, y: Math.max(h + 8, Math.min(H - 30, y * H)) };
+        let least = Infinity;
+        for (let down = h + 8; down < H - 30; down += h / 2)
+          for (let side = w / 2 + 12; side <= W - w / 2 - 12; side += w / 6) {
+            const far = Math.abs(side - home.x) + Math.abs(down - home.y);
+            if (far < least && clear(side, down)) [least, at.x, at.y] = [far, side, down];
+          }
+      }
+      put.push(at);
+      return { seat, x: at.x, y: at.y };
+    });
 }
 
-export function PartyField({ type, players, look, found, sound = false, drive = onFrames, onFail }: PartyFieldProps) {
+export function PartyField({
+  type,
+  players,
+  look,
+  found,
+  sound = false,
+  drive = onFrames,
+  onFail,
+}: PartyFieldProps) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const labels = useRef(new Map<number, HTMLSpanElement>());
   const sizes = useRef(new Map<number, { w: number; h: number }>());
@@ -78,12 +102,26 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
   // The big line has the place to itself for the moment it is up.
   const clear = useCallback(() => {
     for (const { label, x, y, w, h } of placed.current)
-      label.style.visibility = lines.current.some((b) => x + w / 2 > b.x && x - w / 2 < b.x + b.w && y > b.y && y - h < b.y + b.h) ? "hidden" : "visible";
+      label.style.visibility = lines.current.some(
+        (b) => x + w / 2 > b.x && x - w / 2 < b.x + b.w && y > b.y && y - h < b.y + b.h,
+      )
+        ? "hidden"
+        : "visible";
   }, []);
-  const callAt = useCallback((node: HTMLDivElement | null) => {
-    lines.current = node ? ([...node.children] as HTMLElement[]).map((el) => ({ x: el.offsetLeft, y: node.offsetTop + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight })) : [];
-    clear();
-  }, [clear]);
+  const callAt = useCallback(
+    (node: HTMLDivElement | null) => {
+      lines.current = node
+        ? ([...node.children] as HTMLElement[]).map((el) => ({
+            x: el.offsetLeft,
+            y: node.offsetTop + el.offsetTop,
+            w: el.offsetWidth,
+            h: el.offsetHeight,
+          }))
+        : [];
+      clear();
+    },
+    [clear],
+  );
   const props = useRef({ look, found, sound, onFail });
   props.current = { look, found, sound, onFail };
 
@@ -94,15 +132,22 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
     let opening = false;
     let said = "";
     let heard = -1;
-    const nameOf = (seat: number): string => players.find((p) => p.seat === seat)?.name ?? "Somebody";
+    const nameOf = (seat: number): string =>
+      players.find((p) => p.seat === seat)?.name ?? "Somebody";
     const open = async (first: PartyState): Promise<void> => {
       opening = true;
       try {
-        const [{ PartyStage }, { PARTY_SCENES }, words] = await Promise.all([import("@/lib/three/party/stage"), import("@/lib/three/party/scenes"), PARTY_TV[type]()]);
+        const [{ PartyStage }, { PARTY_SCENES }, words] = await Promise.all([
+          import("@/lib/three/party/stage"),
+          import("@/lib/three/party/scenes"),
+          PARTY_TV[type](),
+        ]);
         const { scene } = await PARTY_SCENES[type]();
         if (!live || !canvas.current) return;
         tv = words.tv;
-        stage = await PartyStage.open(canvas.current, scene, players, first, () => props.current.onFail?.());
+        stage = await PartyStage.open(canvas.current, scene, players, first, () =>
+          props.current.onFail?.(),
+        );
         if (!stage) props.current.onFail?.();
         else if (!live) stage.dispose();
       } catch (error) {
@@ -123,14 +168,20 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
       node.dataset["drawn"] = String(now.seen.s.tick);
       const many = players.length > 9;
       // Out of the picture, out of sight: a name never clings to its edge.
-      const sized = names.filter((at) => at.x > -0.02 && at.x < 1.02 && at.y > -0.12 && at.y < 1.04).map((at) => {
-        let size = sizes.current.get(at.seat);
-        const label = labels.current.get(at.seat);
-        if (!size && label) sizes.current.set(at.seat, (size = { w: label.offsetWidth, h: label.offsetHeight }));
-        const asked = now.time - (props.current.found?.(at.seat) ?? -Infinity);
-        const big = asked >= 0 && asked < FOUND_MS ? 1.9 + 0.16 * Math.sin(asked / 90) : Math.min(1.25, Math.max(many ? 0.8 : 0.95, 0.55 + at.size * 0.32));
-        return { ...at, big, w: (size?.w ?? 120) * big, h: (size?.h ?? 40) * big };
-      });
+      const sized = names
+        .filter((at) => at.x > -0.02 && at.x < 1.02 && at.y > -0.12 && at.y < 1.04)
+        .map((at) => {
+          let size = sizes.current.get(at.seat);
+          const label = labels.current.get(at.seat);
+          if (!size && label)
+            sizes.current.set(at.seat, (size = { w: label.offsetWidth, h: label.offsetHeight }));
+          const asked = now.time - (props.current.found?.(at.seat) ?? -Infinity);
+          const big =
+            asked >= 0 && asked < FOUND_MS
+              ? 1.9 + 0.16 * Math.sin(asked / 90)
+              : Math.min(1.25, Math.max(many ? 0.8 : 0.95, 0.55 + at.size * 0.32));
+          return { ...at, big, w: (size?.w ?? 120) * big, h: (size?.h ?? 40) * big };
+        });
       const spots = new Map(spread(sized).map((p) => [p.seat, p]));
       placed.current = [];
       for (const [seat, label] of labels.current) {
@@ -148,7 +199,8 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
       clear();
       const { s, n, tick } = now.seen;
       if (props.current.sound && heard >= 0 && tick - heard < 60)
-        for (const [kind, at] of n.events) if (at > heard && at <= tick && tv.sounds[kind]) playCueSlot(...tv.sounds[kind]!);
+        for (const [kind, at] of n.events)
+          if (at > heard && at <= tick && tv.sounds[kind]) playCueSlot(...tv.sounds[kind]!);
       heard = tick;
       const next = tv.call(s, nameOf);
       const words = JSON.stringify(next);
@@ -172,7 +224,9 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
       {players.map((p) => (
         <span
           key={p.seat}
-          ref={(node) => void (node ? labels.current.set(p.seat, node) : labels.current.delete(p.seat))}
+          ref={(node) =>
+            void (node ? labels.current.set(p.seat, node) : labels.current.delete(p.seat))
+          }
           className="tvp-name"
           style={{ "--pc": p.ink } as React.CSSProperties}
           data-party-name={p.seat}
@@ -182,11 +236,45 @@ export function PartyField({ type, players, look, found, sound = false, drive = 
         </span>
       ))}
       {call ? (
-        <div ref={callAt} className="tvp-call" key={call.big} data-win={call.win ? "" : undefined} style={ink ? ({ "--pc": ink } as React.CSSProperties) : undefined} role="status">
+        <div
+          ref={callAt}
+          className="tvp-call"
+          key={call.big}
+          data-win={call.win ? "" : undefined}
+          style={ink ? ({ "--pc": ink } as React.CSSProperties) : undefined}
+          role="status"
+        >
           <b>
-            {call.win && call.win.length < 4 ? call.win.map((seat) => players.find((p) => p.seat === seat)).map((p) => p && <PartyMarkIcon key={p.seat} mark={p.mark} size={76} style={{ "--pc": p.ink } as React.CSSProperties} />) : null}
+            {call.win && call.win.length < 4
+              ? call.win
+                  .map((seat) => players.find((p) => p.seat === seat))
+                  .map(
+                    (p) =>
+                      p && (
+                        <PartyMarkIcon
+                          key={p.seat}
+                          mark={p.mark}
+                          size={76}
+                          style={{ "--pc": p.ink } as React.CSSProperties}
+                        />
+                      ),
+                  )
+              : null}
             {call.big}
           </b>
+          {call.places && (
+            <ol className="tvp-places">
+              {players
+                .filter((p) => (call.places?.[p.seat] ?? 0) > 0)
+                .sort((a, b) => call.places![a.seat]! - call.places![b.seat]!)
+                .map((p) => (
+                  <li key={p.seat} style={{ "--pc": p.ink } as React.CSSProperties}>
+                    <strong>{call.places![p.seat]}</strong>
+                    {p.name}
+                  </li>
+                ))}
+            </ol>
+          )}
           {call.small ? <span>{call.small}</span> : null}
         </div>
       ) : null}

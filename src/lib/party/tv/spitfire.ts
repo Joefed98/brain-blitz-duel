@@ -1,12 +1,12 @@
 import { SKY, SKY_EVENT, spitfire, type SkyState } from "@/lib/live/games/party/spitfire";
-import { winnersOf } from "@/lib/live/games/party/kit";
-import { winCall, type PartyTv } from "../tvCall";
+import { finishCall, type PartyTv } from "../tvCall";
 
 export const tv: PartyTv<SkyState> = {
   call(s, name) {
     const pairs = s.planes.some((p) => p.pilot !== p.gunner);
+    if (s.part === 0 && s.tick < SKY.readyTicks) return { big: s.tick < SKY.readyTicks - 180 ? "Spitfire" : String(Math.ceil((SKY.readyTicks - s.tick) / 60)), small: pairs ? "The nose flies. The tail fires." : "Get behind a rival. Lift your thumb to fire." };
     if (s.part === 0) return { big: "Find your plane", small: pairs ? "The nose flies, the tail fires" : "Get behind somebody, lift your thumb to fire" };
-    if (s.part === 2) return winCall(winnersOf(spitfire, s), name);
+    if (s.part === 2) return finishCall(spitfire.standing(s).places, name);
     if (s.at < 45) return { big: "Go!" };
     const half = SKY.runTicks / 2;
     if (pairs && s.at >= half && s.at < half + 120) return { big: "Swap!", small: "Whoever flew now fires" };

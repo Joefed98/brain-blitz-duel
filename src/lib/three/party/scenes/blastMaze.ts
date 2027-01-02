@@ -16,6 +16,7 @@ const CELL = metres(MAZE.cell);
 const LOW = 0.35;
 
 export const scene: PartyScene<MazeState> = {
+  frameCast: true,
   light: "sunset",
   air: { colour: PAINT.clayDark, near: 50, far: 130 },
   make(kit, first) {
@@ -23,12 +24,17 @@ export const scene: PartyScene<MazeState> = {
     const [cols, rows] = mazeSize(kit.n);
     const [hx, hz] = [(cols - 1) * (CELL / 2), (rows - 1) * (CELL / 2)];
     const all = cols * rows;
-    const BIG = kit.n > 10 ? 1.3 : 1.36;
+    const BIG = kit.n > 10 ? 1.42 : 1.53;
     const place = (i: number, y = 0): readonly [number, number, number] => [(i % cols) * CELL - hx, y, Math.floor(i / cols) * CELL - hz];
     const put = (x: number, y: number): [number, number] => [metres(x) - hx, metres(y) - hz];
 
     const tile = painted(256, 256, (c) => {
-      c.fillStyle = PAINT.clay;
+      const fired = c.createLinearGradient(0, 0, 192, 256);
+      fired.addColorStop(0, PAINT.clayLine);
+      fired.addColorStop(0.12, PAINT.clay);
+      fired.addColorStop(0.8, PAINT.canvasLight);
+      fired.addColorStop(1, PAINT.clay);
+      c.fillStyle = fired;
       c.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 300; i++) {
         c.globalAlpha = 0.09;
@@ -69,6 +75,21 @@ export const scene: PartyScene<MazeState> = {
       c.fillRect(0, 0, 128, 128);
       c.fillStyle = PAINT.woodDark;
       for (const y of [30, 62, 94]) c.fillRect(0, y, 128, 3);
+      c.strokeStyle = PAINT.woodDark;
+      c.lineWidth = 19;
+      c.beginPath();
+      c.moveTo(12, 116);
+      c.lineTo(116, 12);
+      c.stroke();
+      c.strokeStyle = PAINT.wood;
+      c.lineWidth = 11;
+      c.stroke();
+      c.fillStyle = PAINT.steel;
+      for (const x of [17, 111]) for (const y of [17, 111]) {
+        c.beginPath();
+        c.arc(x, y, 5, 0, Math.PI * 2);
+        c.fill();
+      }
       c.lineWidth = 20;
       c.strokeStyle = PAINT.woodDark;
       c.strokeRect(0, 0, 128, 128);
@@ -87,7 +108,7 @@ export const scene: PartyScene<MazeState> = {
     const spare = inst(new SphereGeometry(0.36, 16, 12), lit(PAINT.teal), all);
     const boot = inst(new ConeGeometry(0.42, 0.95, 4).rotateZ(-Math.PI / 2), lit(PAINT.yellow), all);
 
-    const ball = inst(new SphereGeometry(0.62, lite ? 14 : 26, lite ? 10 : 18), new MeshStandardMaterial({ color: PAINT.dark, roughness: 0.3, metalness: 0.1, envMapIntensity: 0.6 }), 40, true);
+    const ball = inst(new SphereGeometry(0.62, lite ? 10 : 26, lite ? 7 : 18), new MeshStandardMaterial({ color: PAINT.dark, roughness: 0.3, metalness: 0.1, envMapIntensity: 0.6 }), 40, true);
     const belt = inst(new TorusGeometry(0.6, 0.15, 8, 30).rotateX(Math.PI / 2), new MeshBasicMaterial({ color: PAINT.white, toneMapped: false }), 40);
     const spark = inst(new SphereGeometry(0.16, 8, 6), new MeshBasicMaterial({ color: PAINT.fireHot, toneMapped: false }), 40);
     const soft = painted(64, 64, (c) => {
@@ -115,7 +136,7 @@ export const scene: PartyScene<MazeState> = {
           glow.intensity = 170;
           kit.shake(0.35 + Math.min(0.4, v * 0.07));
           kit.burst([x, 0.7, z], { ink: PAINT.fireHot, n: 14, speed: 8, up: 8, size: 0.14 });
-        } else if (kind === MAZE_EVENT.hit) kit.star([x, 1.5, z], 1.6, kit.ink(seat));
+        } else if (kind === MAZE_EVENT.hit) kit.star([x, 1.5, z], 2, kit.ink(seat));
         else if (kind === MAZE_EVENT.crate) kit.burst([x, 0.6, z], { ink: PAINT.wood, n: 10, speed: 5, up: 7, size: 0.2 });
         else if (kind === MAZE_EVENT.got) kit.burst([x, 1.2, z], { ink: kit.ink(seat), n: 12, speed: 3, up: 7 });
         else if (kind === MAZE_EVENT.back) kit.burst([x, 1, z], { ink: kit.ink(seat), n: 24, speed: 4, up: 8 });

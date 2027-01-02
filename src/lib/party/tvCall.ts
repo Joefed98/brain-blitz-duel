@@ -11,6 +11,7 @@ export interface PartyCall {
   seat?: number;
   /** The end of the match: who won it, said at the foot of the picture with their marks. */
   win?: readonly number[];
+  places?: readonly number[];
 }
 export interface PartyTv<S extends PartyState = PartyState> {
   call(s: S, name: (seat: number) => string): PartyCall | null;
@@ -35,7 +36,24 @@ export const PARTY_TV: Readonly<Record<PartyType, () => Promise<{ tv: PartyTv }>
   decoys: () => import("./tv/decoys") as unknown as Promise<{ tv: PartyTv }>,
 };
 /** The last line of every game: "Ada wins". */
-export const winCall = (seats: readonly number[], name: (seat: number) => string): PartyCall => ({ big: `${namesOf(seats, name)} ${seats.length === 1 ? "wins" : "win"}`, win: seats, ...(seats.length === 1 ? { seat: seats[0]! } : {}) });
+export const winCall = (seats: readonly number[], name: (seat: number) => string): PartyCall => ({
+  big: `${namesOf(seats, name)} ${seats.length === 1 ? "wins" : "win"}`,
+  win: seats,
+  ...(seats.length === 1 ? { seat: seats[0]! } : {}),
+});
 /** "Ada", "Ada and Ben", "Ada, Ben and Cy", "5 players". */
 export const namesOf = (seats: readonly number[], name: (seat: number) => string): string =>
-  seats.length > 3 ? `${seats.length} players` : seats.map(name).reduce((a, b, i) => (i === 0 ? b : `${a}${i === seats.length - 1 ? " and " : ", "}${b}`), "");
+  seats.length > 3
+    ? `${seats.length} players`
+    : seats
+        .map(name)
+        .reduce(
+          (a, b, i) => (i === 0 ? b : `${a}${i === seats.length - 1 ? " and " : ", "}${b}`),
+          "",
+        );
+
+/** Only after the match has revealed its results. Ties keep the server's places. */
+export function finishCall(places: readonly number[], name: (seat: number) => string): PartyCall {
+  const first = places.flatMap((place, seat) => (place === 1 ? [seat] : []));
+  return { ...winCall(first, name), places };
+}
