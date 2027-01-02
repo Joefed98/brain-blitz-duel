@@ -847,13 +847,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // Iron Wall (bastionRev 8, 22 Dec 2026, docs/arcade-standard/bastion.md "bastionRev 8"): every level plays River Valley;
-  // the sim's VALLEY_LEVELS, mirrored (bastion-valley-check): the roads in use, the tanks (and the last wave's), their
+  // the sim's VALLEY_LEVELS_V10 (bastionRev 10), mirrored (bastion-valley-check): the roads in use, the tanks (and the last wave's), their
   // armour, the heavies, the pace in per cent, the reload's green zone in thousandths and the cannons' warning in ticks.
   bastion: {
     levels: {
-      easy: { settings: { roads: 2, tanks: 15, lastWave: 3, armour: 30, heavies: 1, pace: 74, zoneW: 170, charge: 210 } },
-      hard: { settings: { roads: 3, tanks: 27, lastWave: 7, armour: 61, heavies: 4, pace: 94, zoneW: 80, charge: 160 } },
-      expert: { settings: { roads: 4, tanks: 32, lastWave: 9, armour: 73, heavies: 5, pace: 100, zoneW: 60, charge: 150 } },
+      easy: { settings: { roads: 2, tanks: 15, lastWave: 3, armour: 113, heavies: 2, pace: 76, zoneW: 170, charge: 210 } },
+      hard: { settings: { roads: 3, tanks: 27, lastWave: 7, armour: 142, heavies: 3, pace: 86, zoneW: 80, charge: 160 } },
+      expert: { settings: { roads: 4, tanks: 32, lastWave: 9, armour: 148, heavies: 4, pace: 92, zoneW: 60, charge: 150 } },
     },
   },
   // Grappler (swingRev 23, 30 Dec 2026; docs/arcade-standard/swing.md "swingRev 23"): the sim reads the stored

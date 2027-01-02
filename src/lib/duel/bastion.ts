@@ -40,6 +40,7 @@ import {
   type Bt2Checkpoint,
 } from "@/lib/arcade/bastionTank";
 import {
+  bastionArmourGames,
   bastionPartsGames,
   bastionValleyGames,
   valleyArmour,
@@ -47,6 +48,7 @@ import {
   valleyParts,
   valleyTankCount,
   valleyWave,
+  BASTION_REV_ARMOUR,
   BASTION_REV_PARTS,
   BASTION_REV_VALLEY,
   VALLEY_CHECKPOINT_INTERVAL,
@@ -159,6 +161,8 @@ const valleyRun = (level: keyof typeof bastionValleyGames, games = bastionValley
 const valleyRuns = { easy: valleyRun("easy"), normal: valleyRun("normal"), hard: valleyRun("hard"), expert: valleyRun("expert") };
 /** bastionRev 9's. */
 const partsRuns = { easy: valleyRun("easy", bastionPartsGames), normal: valleyRun("normal", bastionPartsGames), hard: valleyRun("hard", bastionPartsGames), expert: valleyRun("expert", bastionPartsGames) };
+/** bastionRev 10's. */
+const armourRuns = { easy: valleyRun("easy", bastionArmourGames), normal: valleyRun("normal", bastionArmourGames), hard: valleyRun("hard", bastionArmourGames), expert: valleyRun("expert", bastionArmourGames) };
 
 export interface BastionValleyResult extends FlatReplay<ValleyState, ValleyCheckpoint> {
   destroyedHp: number;
@@ -190,14 +194,14 @@ export function isBastionValley(rev?: number | null): boolean {
 
 /** The single place a bastionRev 8 score is worked out (`level` the stored puzzle's; none is Normal). */
 export function replayBastionValleyRun(seed: number, raw: string, level?: unknown, rev?: number | null): BastionValleyResult {
-  const result = ((rev ?? 0) >= BASTION_REV_PARTS ? partsRuns : valleyRuns)[bastionLadderLevelOf(level)].replay(seed, raw);
+  const result = ((rev ?? 0) >= BASTION_REV_ARMOUR ? armourRuns : (rev ?? 0) >= BASTION_REV_PARTS ? partsRuns : valleyRuns)[bastionLadderLevelOf(level)].replay(seed, raw);
   const s = result.state;
   return {
     ...result,
     destroyedHp: s.destroyedHp,
-    armour: valleyArmour(s.lvl),
+    armour: valleyArmour(s.lvl, s.rev),
     kills: s.kills,
-    tanks: valleyTankCount(s.lvl),
+    tanks: valleyTankCount(s.lvl, s.rev),
     cut: s.cut,
     silenced: s.silenced,
     fast: s.fast,

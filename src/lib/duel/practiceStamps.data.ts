@@ -3,7 +3,7 @@ export const PRACTICE_STAMPS = {
   "alleyroll": "alleyRollRev=5 puzzleScoreRev=3 speedPar=1",
   "balance": "balanceRev=6 depthRev=2 numberClockRev=1 puzzleScoreRev=3 speedPar=1",
   "balltrack": "btRev=12 puzzleScoreRev=3 speedPar=1",
-  "bastion": "bastionRev=9 puzzleScoreRev=3 speedPar=1",
+  "bastion": "bastionRev=10 puzzleScoreRev=3 speedPar=1",
   "beat": "beatRev=17 puzzleScoreRev=3 speedPar=1",
   "bintoss": "binRev=12 puzzleScoreRev=3 speedPar=1",
   "blockfall": "blockfallRev=7 puzzleScoreRev=3 speedPar=1",

@@ -20,6 +20,7 @@ import { FR_CHECKPOINT_INTERVAL, flipRaceGame, frCheckpoint } from "@/lib/arcade
 import { encodeFlipRaceRun, replayFlipRaceRun } from "@/lib/duel/flipRace";
 import { flipDealV19 } from "@/lib/duel/flipDealV19.server";
 import { bastion9DealSeed } from "@/lib/duel/bastionDeal9.server";
+import { bastion10DealSeed } from "@/lib/duel/bastionDeal10.server";
 import { chargebank3DealSeed } from "@/lib/duel/chargebank3Deal.server";
 import { chargebank4DealSeed } from "@/lib/duel/chargebank4Deal.server";
 import { cb4Checkpoint } from "@/lib/arcade/chargebank4";
@@ -2080,6 +2081,8 @@ const GAMES: Game[] = [
       return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
     },
   })),
+  // Iron Wall bastionRev 10.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `bastion/armour-${level}`, interval: VALLEY_CHECKPOINT_INTERVAL, game: bastionValleyGameFor(level, 10), checkpoint: valleyCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionValleyRun, replay: (seed: number, raw: string) => replayBastionValleyRun(seed, raw, level, 10), seedFor: (n: number) => bastion10DealSeed(n, level) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */
