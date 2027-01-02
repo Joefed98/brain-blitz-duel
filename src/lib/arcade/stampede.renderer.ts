@@ -59,14 +59,25 @@ export interface StLookView {
 type Ctx = CanvasRenderingContext2D;
 export const stampedeOutcome = (s: Readonly<StState>): RoundOutcome => (s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 4 ? "clock" : "crash" });
 
+// Perspective changes the label size on every tick. Keep one font per weight
+// and project the text with the gate instead of parsing a new font per draw.
+const LABEL_PX = 32;
+function projectLabel(ctx: Ctx, x: number, y: number, size: number, weight = 850): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / LABEL_PX, size / LABEL_PX);
+  ctx.font = `${weight} ${LABEL_PX}px ${FONT}`;
+}
+
 function say(ctx: Ctx, words: string, x: number, y: number, size: number, colour = "#ffffff", align: CanvasTextAlign = "center", weight = 850): void {
-  ctx.font = `${weight} ${size}px ${FONT}`;
+  projectLabel(ctx, x, y, size, weight);
   ctx.textAlign = align;
   ctx.textBaseline = "middle";
   ctx.fillStyle = "rgba(36,14,6,0.78)";
-  ctx.fillText(words, x + size * 0.03, y + size * 0.07);
+  ctx.fillText(words, LABEL_PX * 0.03, LABEL_PX * 0.07);
   ctx.fillStyle = colour;
-  ctx.fillText(words, x, y + size * 0.03);
+  ctx.fillText(words, 0, LABEL_PX * 0.03);
+  ctx.restore();
 }
 
 /** One of the sheet's people standing with his feet at a screen point, `u` px a unit. */
@@ -361,11 +372,12 @@ function gates(ctx: Ctx, v: StView, row: StRow, cuts: readonly number[], y: numb
       ctx.beginPath();
       ctx.roundRect(mid - Math.min(plate, x1 - x0 - 2) / 2, top.y + h * 0.8 - small * 0.68, Math.min(plate, x1 - x0 - 2), small * 1.36, small * 0.4);
       ctx.fill();
-      ctx.font = `850 ${small}px ${FONT}`;
+      projectLabel(ctx, mid, top.y + h * 0.8, small);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = "#ffffff";
-      ctx.fillText(under, mid, top.y + h * 0.8 + small * 0.05);
+      ctx.fillText(under, 0, LABEL_PX * 0.05);
+      ctx.restore();
     }
     if (count !== null) tally(ctx, v, g, count, mid, top.y, h, x1 - x0);
   });
@@ -382,8 +394,8 @@ function tally(ctx: Ctx, v: StView, g: StGate, count: number, mid: number, top: 
   const words = g.cap ? `${count} of ${g.cap}` : String(count);
   const most = Math.max(w - 4, 34 * v.k);
   const size = Math.max(10, Math.min(Math.max(17 * v.k, h * 0.4), most / (words.length * 0.6 + 0.8)));
-  ctx.font = `850 ${size}px ${FONT}`;
-  const wide = ctx.measureText(words).width + size * 0.8;
+  ctx.font = `850 ${LABEL_PX}px ${FONT}`;
+  const wide = (ctx.measureText(words).width / LABEL_PX + 0.8) * size;
   const x = Math.max(wide / 2 + 3, Math.min(v.W - wide / 2 - 3, mid));
   const tall = size * 1.36;
   const y = top - tall * 0.5 - 2 * v.k;
@@ -401,7 +413,9 @@ function tally(ctx: Ctx, v: StView, g: StGate, count: number, mid: number, top: 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = over || full ? "#241006" : "#ffffff";
-  ctx.fillText(words, x, y + size * 0.05);
+  projectLabel(ctx, x, y, size);
+  ctx.fillText(words, 0, LABEL_PX * 0.05);
+  ctx.restore();
 }
 
 /** A strip of the road between two places across and two up it (units). */

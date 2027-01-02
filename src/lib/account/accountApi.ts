@@ -6,7 +6,7 @@
  *
  * Everything that decides goes through the backend (account.functions.ts, auth.ts); nothing here checks a rule.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { setStoredName } from "@/lib/duel/session";
 
@@ -66,7 +66,8 @@ function writeCache(card: AccountCard | null): void {
   }
 }
 
-let current: PhoneAccount = { kind: "unknown" };
+const initial: PhoneAccount = { kind: "unknown" };
+let current: PhoneAccount = initial;
 let loading: Promise<PhoneAccount> | null = null;
 /** Goes up at each sign-out: an answer asked for before it is never shown after it. */
 let signOuts = 0;
@@ -157,18 +158,18 @@ export async function keepAccount(): Promise<AccountView | null> {
   }
 }
 
-/** The account state, read once per page load and shared by every screen. */
+function subscribeAccount(notify: () => void) {
+  listeners.add(notify);
+  if (current.kind === "unknown") void (loading ?? refreshAccount());
+  return () => {
+    listeners.delete(notify);
+  };
+}
+
+/** A parent can finish reading the guest before a child hydrates. That
+ * child must first match the server's pending card, even on a fast reply. */
 export function useAccount(): PhoneAccount {
-  const [state, setState] = useState<PhoneAccount>(current);
-  useEffect(() => {
-    listeners.add(setState);
-    if (current.kind === "unknown") void (loading ?? refreshAccount());
-    else setState(current);
-    return () => {
-      listeners.delete(setState);
-    };
-  }, []);
-  return state;
+  return useSyncExternalStore(subscribeAccount, accountNow, () => initial);
 }
 
 /**
