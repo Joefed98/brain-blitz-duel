@@ -2812,7 +2812,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Drag to move;", detail: "you fire on your own." },
         { action: "Hold a second, then lift:", detail: "a heavy blast, and shots beside you turn back." },
-        { action: "Shoot the leaders first.", detail: dealPinned("arcadePreDifficulty") ? "They shield, armour or speed up their ships." : "They help their ships, and an early leader scores most." },
+        { action: "Shoot the leaders first.", detail: dealPinned("arcadePreDifficulty") ? "They shield, armour or speed up their ships." : "They shield or armour their ships, and score most if they fall first." },
         { action: "A leader’s letter shows what it gives.", detail: "O shields its ships: only a heavy blast or a shot you turn back gets through. A gives each a plate that takes one more hit. V makes them dive together. F makes them fire faster. It all stops when the leader falls.", helpOnly: true },
         { action: "The heavy blast", detail: `goes through up to ${FLEET_TUNING.heavyPierce} ships, breaks plates and does ${FLEET_TUNING.heavyDamage} hits to a boss’s parts. Shots you turn back do ${FLEET_TUNING.deflectDamage}.`, helpOnly: true },
         { action: "Attacks are shown before they come:", detail: "a fan of lines is a volley, a red bar is a barricade with a gap to stand in, and a ! marks each ship about to dive. Two together close in from both sides.", helpOnly: true },
