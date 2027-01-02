@@ -311,8 +311,8 @@ for (const f of files) {
   // A re-stamped game keeps the proofs of the revision before (its own `earlier` entry), as an archive.
   // Swerve keeps two (swerveRev 6, 31 Dec 2026: rev 5's and rev 4's), and Roofbound too (1 Jan 2027: flipRev 18 and 16). Was: if (earlier) historicalEntries.push(currentEntry(earlier));
   for (const e2 of earlier ? [earlier].flat() : []) historicalEntries.push(currentEntry(e2));
-  // (Hover keeps two: hoverRev 13 and hoverRev 16.)
-  if (earlierToo) historicalEntries.push(currentEntry(earlierToo));
+  // (Hover keeps three: hoverRev 13, 16 and, since 2 Jan 2027, 17.) Was: if (earlierToo) historicalEntries.push(currentEntry(earlierToo));
+  for (const e2 of earlierToo ? [earlierToo].flat() : []) historicalEntries.push(currentEntry(e2));
 }
 
 /* The roster: every game dealt on its standard revision has an entry; every entry is on the roster. */
