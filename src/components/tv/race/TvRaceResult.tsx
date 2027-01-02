@@ -1,6 +1,6 @@
 /** How a live race ended, on the room's TV: everybody's time and points, and the finish again, all from the stored record. */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { setCourseGhostSource } from "@/lib/arcade/courseGhosts.renderer";
+import { showRivals } from "@/lib/live/useGhostLayer";
 import { TICK_MS, TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { arenaFrame, cancelArenaFrame, setArenaAwake } from "@/lib/battery";
 import { ownPuzzle } from "@/lib/live/crowd/round";
@@ -90,11 +90,11 @@ export default function TvRaceResult({ view, player, looks, loadReplay, extra, s
     };
     setArenaAwake(true);
     frame = arenaFrame(loop);
-    setCourseGhostSource(() => raceGhosts(drive, racers), Math.min(RACE_GHOSTS, racers.length - 1));
+    const hide = showRivals(() => raceGhosts(drive, racers), Math.min(RACE_GHOSTS, racers.length - 1));
     return () => {
       cancelArenaFrame(loop, frame);
       setArenaAwake(false);
-      setCourseGhostSource(null);
+      hide();
     };
   }, [made]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

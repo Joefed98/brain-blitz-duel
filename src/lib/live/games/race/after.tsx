@@ -7,7 +7,7 @@ import { GameStage } from "@/components/duel/GameParts";
 import { LiveDriveContext } from "@/components/puzzles/liveDrive";
 import { Button, Icon } from "@/design/components";
 import { FitName } from "@/design/identity/NameFit";
-import { setCourseGhostSource } from "@/lib/arcade/courseGhosts.renderer";
+import { showRivals } from "@/lib/live/useGhostLayer";
 import { TICK_MS, TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { arenaFrame, cancelArenaFrame, setArenaAwake } from "@/lib/battery";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -204,11 +204,11 @@ export function Replay({ puzzle, record, people, mySlot, onClose }: LiveReplayPr
     };
     setArenaAwake(true);
     frame = arenaFrame(loop);
-    setCourseGhostSource(() => raceGhosts(drive, racers, arcadeReducedLevel() ? RACE_GHOSTS_SLOW : RACE_GHOSTS), Math.min(RACE_GHOSTS, racers.length - 1));
+    const hide = showRivals(() => raceGhosts(drive, racers, arcadeReducedLevel() ? RACE_GHOSTS_SLOW : RACE_GHOSTS), Math.min(RACE_GHOSTS, racers.length - 1));
     return () => {
       cancelArenaFrame(loop, frame);
       setArenaAwake(false);
-      setCourseGhostSource(null);
+      hide();
     };
   }, [made, racers]);
   if (!made || typeof document === "undefined") return null;

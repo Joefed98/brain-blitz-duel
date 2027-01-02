@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CardPlayer } from "@/design/identity/card";
-import { setCourseGhostSource } from "@/lib/arcade/courseGhosts.renderer";
+import { showRivals } from "@/lib/live/useGhostLayer";
 import { arenaFrame, cancelArenaFrame, setArenaAwake } from "@/lib/battery";
 import type { PlayerLook } from "@/lib/duel/playerLook";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
@@ -114,11 +114,11 @@ export default function TvRace({ view, player, looks, watch, extra, children }: 
     };
     setArenaAwake(true);
     frame = arenaFrame(loop);
-    setCourseGhostSource(() => raceGhosts(drive, racers), Math.min(RACE_GHOSTS, racers.length - 1));
+    const hide = showRivals(() => raceGhosts(drive, racers), Math.min(RACE_GHOSTS, racers.length - 1));
     return () => {
       cancelArenaFrame(loop, frame);
       setArenaAwake(false);
-      setCourseGhostSource(null);
+      hide();
     };
   }, [drive, phone, key]); // eslint-disable-line react-hooks/exhaustive-deps
   // The phones make their own games' sounds; a second one in the room, half a second late, is only noise.

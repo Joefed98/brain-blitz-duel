@@ -1,13 +1,14 @@
 /**
  * The ghosts' layer for a room's course round (stage 3 PR 4): while `active`, the course renderers draw ghostsNow() (the live
  * channel's ghosts and a recorded run's), through courseGhosts.renderer.ts; nothing is set anywhere else, so practice,
- * replays, reveals, tiles and intro demos draw no ghost. In a rated match against a recorded run it also polls the server for
+ * replays, reveals, tiles and intro demos draw no ghost. A live race (games/race/) shows its rivals through showRivals, on its
+ * own stage, in its own replay and on the TV. In a rated match against a recorded run it also polls the server for
  * the recorded run's track (ratedGhostFn: never in the match's last game, never into the hidden final 20 %) and plays it on
  * the round's clock.
  */
 import { useEffect } from "react";
 
-import { setCourseGhostSource } from "@/lib/arcade/courseGhosts.renderer";
+import { setCourseGhostSource, type CourseGhostView } from "@/lib/arcade/courseGhosts.renderer";
 import { serverNow } from "@/lib/duel/clock";
 import { ratedBackend } from "@/lib/rated/backend";
 import { GHOST_TRACK_POLL_MS } from "@/lib/rated/recordedGhost";
@@ -26,6 +27,12 @@ export interface GhostLayerInput {
   ratedMatchId: string | null;
   /** The dark final round: no recorded ghost either. */
   dark: boolean;
+}
+
+/** A live race's rivals, `most` of them at once, until the answer is called. */
+export function showRivals(rivals: () => readonly CourseGhostView[], most: number): () => void {
+  setCourseGhostSource(rivals, most);
+  return () => setCourseGhostSource(null);
 }
 
 export function useGhostLayer(input: GhostLayerInput): void {

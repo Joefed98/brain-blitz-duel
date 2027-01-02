@@ -13,7 +13,7 @@ import { useLiveCount } from "@/components/moments/useLiveCount";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
 import { LiveDriveContext } from "@/components/puzzles/liveDrive";
 import { Button } from "@/design/components";
-import { setCourseGhostSource } from "@/lib/arcade/courseGhosts.renderer";
+import { showRivals } from "@/lib/live/useGhostLayer";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { arenaFrame, cancelArenaFrame, setArenaAwake } from "@/lib/battery";
 import { arcadeReducedLevel } from "@/lib/fx/lowEnd";
@@ -100,11 +100,11 @@ export default function Race({ seat, state, puzzle, mySlot, people, head, final,
       }
     };
     frame = arenaFrame(loop);
-    setCourseGhostSource(() => raceGhosts(drive, racers, arcadeReducedLevel() ? RACE_GHOSTS_SLOW : RACE_GHOSTS), Math.min(RACE_GHOSTS, racers.length - 1));
+    const hide = showRivals(() => raceGhosts(drive, racers, arcadeReducedLevel() ? RACE_GHOSTS_SLOW : RACE_GHOSTS), Math.min(RACE_GHOSTS, racers.length - 1));
     return () => {
       cancelArenaFrame(loop, frame);
       setArenaAwake(false);
-      setCourseGhostSource(null);
+      hide();
     };
   }, [drive, teller, racers, me]);
 

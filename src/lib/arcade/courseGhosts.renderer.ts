@@ -248,22 +248,6 @@ export function drawGhostEdge(ctx: Ctx, ghost: CourseGhostView, at: { x: number;
   ctx.restore();
 }
 
-/** A live rival in a flat picture with no figure of its own to lend them: a bead in their colour, and their name over it. */
-export function drawGhostBead(ctx: Ctx, ghost: CourseGhostView, x: number, y: number, r: number): void {
-  if (!(r > 0.4) || !Number.isFinite(x + y)) return;
-  ctx.save();
-  ctx.globalAlpha = RACE_GHOST_ALPHA;
-  ctx.fillStyle = ghost.colour;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 0.95;
-  ctx.strokeStyle = TAG_TEXT;
-  ctx.lineWidth = Math.max(1, r * 0.12);
-  ctx.stroke();
-  ctx.restore();
-  drawGhostTag(ctx, ghost, { x: x - r, y: y - r, w: r * 2, h: r * 2 });
-}
 /** The rivals of a live race, in a picture that draws no other ghosts. */
 export const liveRivalsNow = <R extends object>(): (CourseGhostView & { run: R })[] => courseGhostsNow().filter((g): g is CourseGhostView & { run: R } => !!g.run);
 
