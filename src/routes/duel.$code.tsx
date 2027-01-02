@@ -232,6 +232,8 @@ import { useRaceFeed } from "@/lib/live/useRaceFeed";
 import { ghostRulesOf as courseGhostOf, liveGhostGame } from "@/lib/live/ghostRules";
 import { courseProgressGame } from "@/lib/live/courseProgress";
 import { useGhostLayer } from "@/lib/live/useGhostLayer";
+import { rivalRulesOf } from "@/lib/live/rival/rules";
+import { useRivalGhost } from "@/lib/live/rival/useRivalGhost";
 import { useFollowStream } from "@/lib/live/follow/useFollowStream";
 import { heldChatLine, roundChatHeld, roundFinishedWatching, stillPlayingNames } from "@/lib/live/liveStandings";
 import { LiveStandings } from "@/components/live/LiveStandings";
@@ -750,7 +752,9 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // The final round is dark (stage 3 PR 2, src/lib/live/finalRound.ts): no ghosts there, in any room.
   // Whether nobody may look on in this round: the final one, unless a party room shows it (lastRound.ts).
   const roundDark = !duel || lookingOnDark(duel, round, duel.round_count ?? TOTAL_ROUNDS, !!ratedMatchId);
-  const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && (phase === "intro" || phase === "puzzle") && !liveDark(round, duel.round_count ?? TOTAL_ROUNDS) ? round : null;
+  // A ranked race (2 Jan 2027, src/lib/live/rival/): its one ghost is the opponent's, with its own source in place of both below.
+  const rivalRace = duel?.status === "in_progress" && !!me && me.status !== "left" && !!ratedMatchId && !isMulti && !!puzzle && !isLiveRound(puzzle) && !!rivalRulesOf(puzzle.type) && !roundDark;
+  const ghostRound = !rivalRace && duel?.status === "in_progress" && me && puzzle?.type === "racing" && (phase === "intro" || phase === "puzzle") && !liveDark(round, duel.round_count ?? TOTAL_ROUNDS) ? round : null;
   const ghostLook = me ? looks.get(mySlot) : undefined;
   useEffect(() => {
     if (ghostRound === null || !duel || !me) return;
@@ -797,6 +801,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
           ghosts: liveGhostGame(puzzle.type) ? { snap: courseGhostOf(puzzle.type)!.snap } : null,
           // A race without ghosts (22 Dec 2026): its racers go on progress along the course.
           progress: courseProgressGame(puzzle.type),
+          rival: rivalRace,
           dark: roundDark,
         }
       : null;
@@ -806,13 +811,19 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // The ghosts' layer (stage 3 PR 4, useGhostLayer.ts): drawn only in a room's course round; a rated match against a recorded
   // run adds the run's ghost, never in the dark final round.
   useGhostLayer({
-    active: duel?.status === "in_progress" && !!me && me.status !== "left" && phase === "puzzle" && !!puzzle,
+    active: !rivalRace && duel?.status === "in_progress" && !!me && me.status !== "left" && phase === "puzzle" && !!puzzle,
     type: puzzle?.type ?? null,
     round,
     phaseStartMs: phaseStart,
     ratedMatchId: ratedMatchId ?? null,
     dark: roundDark,
   });
+  const rivalFrom = phase === "puzzle" ? phaseStart : null;
+  useRivalGhost(
+    rivalRace && ratedMatchId && puzzle && (phase === "round_title" || phase === "intro" || phase === "puzzle")
+      ? { matchId: ratedMatchId, round, type: puzzle.type, phaseStartMs: rivalFrom, quietFromMs: rivalFrom === null ? null : ghostQuietFrom(rivalFrom, puzzleTimeLimitMs(puzzle)), recorded: roomPlayers.length === 1, colour: racerColour((looks.get(opponentSlot) ?? resolvePlayerLooks(shownPlayers).get(opponentSlot))?.colour), character: rivalSeat && characterIn(puzzle.type, characterOf(rivalSeat.character_id)) ? rivalSeat.character_id : null }
+      : null,
+  );
   // Follow (stage 3 PR 8, src/lib/live/follow/): a round with the race feed, outside the final round, can be followed. While
   // this phone plays such a round its input log streams to whoever follows it (only while someone does); a finished player
   // taps a player still playing in the live standings to watch their screen.

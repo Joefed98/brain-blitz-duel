@@ -19,6 +19,7 @@ import type { RatingKey, TierLadderRung } from "@/lib/data/ratings";
 import type { PlaceFact } from "@/lib/duel/placeRule";
 import type { RatedChoice, RatedFormat } from "@/lib/rated/matchmaking";
 
+import type { StoredRivalTrack } from "./rivalTrack";
 import type { RankView, TierMove } from "./tierDisplay";
 
 /* ------------------------------------------------------------------ what can be picked */
@@ -308,6 +309,8 @@ export interface RatedBackend {
   opponentScore(matchId: string): Promise<OpponentScoreView | null>;
   /** A recorded run's ghost track for the current game (stage 3 PR 4); null when there is none to show. */
   opponentGhost?(matchId: string): Promise<{ round: number; track: readonly (readonly [number, number, number])[] } | null>;
+  /** A recorded opponent's run for a ranked race, in one piece as far as the hidden final 20 % (rivalTrack.ts); null when there is none to show. */
+  opponentRun?(matchId: string): Promise<{ round: number; run: StoredRivalTrack } | null>;
   /** Display only: this player's live score in the current game, shown to a live opponent. */
   progress(matchId: string, round: number, score: number): Promise<void>;
   /**
