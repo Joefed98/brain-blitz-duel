@@ -41,7 +41,7 @@ export const PAST_LEVELS: Readonly<Record<Level, PastLevel>> = {
  */
 export const PAST_LEVELS_V3: Readonly<Record<Level, PastLevel>> = {
   easy: { lives: lives([3, 4], 5, 9), shields: 5, speed: 1126, walls: 2, look: 60, back: false, fullAt: 2400, noneAt: 3600, keep: 4 },
-  normal: { lives: lives([3, 4], 5, 10), shields: 4, speed: 1254, walls: 3, look: 30, back: false, fullAt: 2700, noneAt: 4320, keep: 3 },
-  hard: { lives: lives([3, 5], 6, 10), shields: 5, speed: 1382, walls: 4, look: 0, back: false, fullAt: 2880, noneAt: 4320, keep: 3 },
+  normal: { lives: lives([3, 4], 5, 10), shields: 4, speed: 1254, walls: 3, look: 30, back: false, fullAt: 2700, noneAt: 3600, keep: 3 },
+  hard: { lives: lives([3, 5], 6, 10), shields: 5, speed: 1382, walls: 4, look: 0, back: false, fullAt: 3000, noneAt: 3600, keep: 3 },
   expert: { lives: lives([3, 5], 6, 10), shields: 4, speed: 1510, walls: 4, look: 0, back: true, fullAt: 2700, noneAt: 4320, keep: 3 },
 };

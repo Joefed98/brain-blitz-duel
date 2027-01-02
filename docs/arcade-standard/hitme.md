@@ -15,7 +15,7 @@ cards, the shots and the controls of hitRev 2:
 | | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
 | Ships | 24 | 34 | 36 | 38 |
-| Twenty-ones pay from / full at | 8 / 21 | 14 / 30 | 10 / 31 | 16 / 32 |
+| Twenty-ones pay from / full at | 11 / 21 | 15 / 30 | 10 / 31 | 16 / 32 |
 | Speed of a ship, and ticks between two | 62, 124 | 78, 86 | 98, 73 | 108, 68 |
 
 - **The skill that pays** is counting: with two whole packs, what has gone says which gun to load and when to hold a card back.

@@ -204,7 +204,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows and pick a column. Finishing quickly adds more. Up to {max}.",
     blockfall: "Clear rows: more at once pays more, and so do rows that fall into place. Up to {max}.",
-    storm: dealPinned("arcadePreDifficulty") ? "Lasting pays up to 90, gold up to 90, and taking no hits 20 more. Up to {max}." : "Lasting pays up to 90, gold up to 90. See it out for 20 more, less 5 a hit. Up to {max}.",
+    storm: dealPinned("arcadePreDifficulty") ? "Lasting pays up to 90, gold up to 90, and taking no hits 20 more. Up to {max}." : "Lasting pays up to 80, gold up to 90. See it out for 30 more, less 6 a hit. Up to {max}.",
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
     circuit: "Loops count most, then fresh wire, gold terminals and sparks left. Up to {max}.",
     downhill: dealPinned("downhillPreRace") ? "100 for reaching the finish, 60 for clean gates, the rest for your time. Up to {max}." : "Up to 149 for how far you get, 150 for finishing, then up to 50 more for a fast time.",

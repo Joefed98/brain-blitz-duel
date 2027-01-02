@@ -7,7 +7,7 @@
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
 > **Changed 2 Jan 2027** (the difficulty pass, `stormRev` 4): four hits a storm on Easy, three on Normal and Hard, two on Expert. Each storm
-> starts calmer and builds. Untouched is 20 for being in at the end of the last storm, less 5 for each hit. **Trial.** Where it differs from
+> starts calmer and builds. Survived 80, Gold cells 90, and Untouched is 30 for being in at the end of the last storm, less 6 for each hit. **Trial.** Where it differs from
 > the record below, this is what rooms deal. [The page](../../arcade-standard/storm.md) has the proofs.
 
 **Arcade · Joulz**  

@@ -8,7 +8,7 @@ not reach the top of Hard and Expert. **`stormRev 4`** keeps the three storms, t
 - **More hits a storm:** four on Easy, three on Normal and Hard, two on Expert (they were 3, 2, 2 and 1).
 - **Each storm starts calmer and builds:** the first has the gentlest opening and the last runs hardest, further apart at each level
   (`STORM_THREE_V4` in `stormLevels.ts`).
-- **Score:** Survived 90 and Gold cells 90 as before. Untouched is 20 for being in at the end of the last storm, less 5 for each hit taken,
+- **Score:** Survived 80 (was 90) and Gold cells 90. Untouched is 30 (was 20) for being in at the end of the last storm, less 6 for each hit taken,
   so a hit costs a little and a clean run still pays most.
 - **The deal**: 120 new seeds a level (`stormDealV4.server.ts`, `bun scripts/storm-three-deal.ts --rev=4`), each taken to exactly 200 by the
   oracle through the server's replay (`arcade-difficulty-check storm --full`).

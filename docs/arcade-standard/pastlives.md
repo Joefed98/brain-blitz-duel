@@ -19,7 +19,7 @@ paid 150 for anyone who finished, and lives and shields were too few on the uppe
 |---|---|---|---|---|
 | Lives to run | 9 | 10 | 10 | 10 |
 | Shields | 5 | 4 | 5 | 4 |
-| Full Speed by / none from | 40 / 60 s | 45 / 72 s | 48 / 72 s | 45 / 72 s |
+| Full Speed by / none from | 40 / 60 s | 45 / 60 s | 50 / 60 s | 45 / 72 s |
 
 - **The deal** is pastRev 2's less the seeds a player who only stops for every ghost takes to 190 (`PAST_LEFT_OUT_V3`: 4 on Easy, 1 on
   Normal, 8 on Hard). Every one left is proved at 200 through the server's grade (`arcade-difficulty-check pastlives --full`).

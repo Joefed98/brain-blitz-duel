@@ -1198,16 +1198,18 @@ export const STORM_STD_SPEC_V3: StdSpec = {
   ],
 };
 
-/** stormRev 4's parts (2 Jan 2027): as stormRev 3's, with Untouched paid by the hit. */
-export const STORM_HIT_COSTS = 5;
+/** stormRev 4's parts (2 Jan 2027): stormRev 3's with more on staying out of the way, paid by the hit. */
+export const STORM_CORE_MAX_V4 = 80;
+export const STORM_UNTOUCHED_MAX_V4 = 30;
+export const STORM_HIT_COSTS = 6;
 
 export const STORM_STD_SPEC_V4: StdSpec = {
   field: "stormRev",
   rev: STORM_REV_KINDER,
   parts: [
-    STORM_STD_SPEC_V3.parts[0]!,
+    { key: "core", label: "Survived", max: STORM_CORE_MAX_V4, of: STORM_RUN_TICKS, item: "tick", how: "every second you last counts the same, over the three storms" },
     STORM_STD_SPEC_V3.parts[1]!,
-    { key: "untouched", label: "Untouched", max: STORM_UNTOUCHED_MAX, of: 1, item: "run", how: `be in at the end of the last storm, less ${STORM_HIT_COSTS} for each hit you took` },
+    { key: "untouched", label: "Untouched", max: STORM_UNTOUCHED_MAX_V4, of: 1, item: "run", how: `be in at the end of the last storm, less ${STORM_HIT_COSTS} for each hit you took` },
   ],
 };
 
@@ -1228,9 +1230,9 @@ export function stormStdParts(state: StormState): StdPart[] | null {
   const survived = stormSurvived(state);
   const untouched = state.ended === 1 && state.hits === 0;
   if (state.rev === STORM_REV_KINDER) {
-    const clean = state.ended === 1 ? Math.max(0, STORM_UNTOUCHED_MAX - STORM_HIT_COSTS * state.hits) : 0;
+    const clean = state.ended === 1 ? Math.max(0, STORM_UNTOUCHED_MAX_V4 - STORM_HIT_COSTS * state.hits) : 0;
     return [
-      stdPart(STORM_STD_SPEC_V4, "core", stdLine(STORM_CORE_MAX_V3, survived, STORM_RUN_TICKS), stormSeconds(survived)),
+      stdPart(STORM_STD_SPEC_V4, "core", stdLine(STORM_CORE_MAX_V4, survived, STORM_RUN_TICKS), stormSeconds(survived)),
       stdPart(STORM_STD_SPEC_V4, "cells", stdLine(STORM_CELLS_MAX_V3, state.cells, STORM_THREE_CELLS), `${state.cells} of ${STORM_THREE_CELLS}`),
       stdPart(STORM_STD_SPEC_V4, "untouched", clean, untouched ? "no hits" : state.ended === 1 ? `${state.hits} hit${state.hits === 1 ? "" : "s"}` : "not outlasted"),
     ];
