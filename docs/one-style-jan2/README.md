@@ -32,6 +32,8 @@ Nothing here has been looked at on a phone.
     were three, two of them too faint on a raised face.
 12. **Sheets** keep the 16 px gutter on both sides. The Ranked picker, the leaderboards' board list and a friend's options ran
     edge to edge, and the picker's Play button touched the line above it.
+13. **Large figures and titles** came onto the scale, so most are a little smaller: 48 for a moment's number (a match score was 50 to
+    60, the Daily's total 68), 32 for a page's own figure or a hero's title (36 to 46), 24 for a page title (26 to 28).
 
 ## 1. The tabs (`1-tabs-*.jpg`)
 
@@ -49,7 +51,7 @@ Home, Games, a game's page, Compete, Shop and You. These were the better half, s
 
 - **The Daily:** the title is beside Back, not under it, and "Closes in" is plain text on the right (it was a pill). The page
   starts about 48 px higher, so the top 100 shows without scrolling on the small phone.
-- **Daily results:** unchanged but for the metal Share button and the raised Today's board.
+- **Daily results:** the total is 48 px, was 68; the metal Share button and the raised Today's board. The rows are unchanged.
 - **Daily archive, Challenges:** the title is on the left beside Back; Challenges' was centred. "In progress" fits its tab (it
   touched both edges).
 - **Make a challenge, open a challenge:** the title is beside Back. Chosen chips are navy metal, not white.
@@ -83,7 +85,7 @@ Home, Games, a game's page, Compete, Shop and You. These were the better half, s
   are lit cards. Back has no box.
 - **Daily top 100, King of the Hill:** the same, and the chosen chip was white. Hill rows did not move.
 - **Tournaments:** the event page's gutter is 16, was 40. "Tournament" and "Rules" stand beside Back, were centred.
-- **Match report:** the page starts higher; the score, rating and report are as they were.
+- **Match report:** the page starts higher. The score is 48 px and the title 24, both smaller; its order and words are as they were.
 - **Ranked roster** (new in the batch on 2 January, so its before is the page as it arrived): the title is the heavier cut of every page title. The side's
   rating is 24 px, was 28 on the taller phone, and its card's padding is 12 and 16. Every other size was on the scale already.
 - **Left as they arrived that day:** match found with Accept and Decline, the tale of the tape and the duel score bar, which are
