@@ -676,7 +676,7 @@ function winFinish(c: Ctx, at: Look, p: number): void {
   const t = p * (HITME_WIN_MS / 1000);
   const spots = [[0, 150, 46], [2, 130, 58], [3, 210, 46], [1, 250, 64], [2, 60, 40], [0, 60, 38], [3, 90, 40], [1, 110, 44]] as const;
   for (let l = 0; l < HM_LANES; l++) {
-    const from = 0.08 + l * 0.12;
+    const from = 0.08 + l * 0.16;
     const k = at.still ? 0.8 : clamp01((t - from) * 9) * (1 - ramp(2.1, 2.9, t));
     beam(c, l, 0, l === 2 ? 40 : 26, l === 2 ? "#ffcf5a" : AMBER, k, at, l * 7);
   }
@@ -705,7 +705,7 @@ export function drawHitme(c: Ctx, s: HmState, size: CanvasSize, view: HitmeView 
   // A 21 kicks the table back towards you.
   const kick = s.ended ? undefined : latest(s, (e) => e.k === HM_EV.beam && e.n >= 4);
   if (kick && !still && !at.low && s.tick - kick.t < 12) c.translate(0, 6 * Math.pow(1 - (s.tick - kick.t) / 12, 2));
-  felt(c, loss ? ramp(0, 0.25, end!.p) : 0);
+  felt(c, loss ? ramp(0, s.killed === s.ships.length - 1 ? 0.52 : 0.25, end!.p) : 0);
   if (end?.win) winFinish(c, at, end.p);
   else {
     if (!s.ended) heat(c, s, at);

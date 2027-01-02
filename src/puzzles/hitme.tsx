@@ -187,11 +187,9 @@ function HitmeReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (!run) return null;
   return (
     <div data-hitme-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
-      <p className="whitespace-normal break-words text-center text-sm font-semibold text-foreground">{hitmeLine(run)}</p>
+      <p className="whitespace-normal break-words text-center text-sm font-semibold text-foreground">{run.killed} / {run.total} ships · {run.lives} {run.lives === 1 ? "life" : "lives"} left</p>
       <HitmeRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />
-      {run.parts.map((part) => (
-        <p key={part.key} className="shrink-0 text-center text-sm text-muted-foreground">{`${part.label}: ${part.points} of ${part.max} (${part.detail})`}</p>
-      ))}
+      <p className="text-center text-base font-bold tabular-nums">{run.total - run.killed} ships left · {run.by21} exact hits</p>
     </div>
   );
 }

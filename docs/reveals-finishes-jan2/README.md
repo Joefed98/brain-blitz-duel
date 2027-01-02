@@ -169,3 +169,6 @@ For the following sets the local harness can also resize a running board for its
 | [The Storm](storm/) | Tighten the clearing wave and hold the cause of a late hit on screen. | Put missed gold and close calls beside the storm timeline. |
 | [Charge & Bank](chargebank/) | Bring the surge forward and draw out the discharge close to target. | Keep the bank, surges and unbanked losses with the chart. |
 | [Circuit Duel](circuit/) | Light the winning route earlier and slow the collapse near full charge. | Keep the route and burn count visible at both heights. |
+| [The Divide](divide/) | Sweep light across captured land sooner and hold a large surviving area. | Compare the captured share with target and show loops and cuts. |
+| [One Bolt](onebolt/) | Stagger the hall lights more tightly and delay the fade in the last hall. | Compare halls and robots with totals and show what remained. |
+| [Hit Me](hitme/) | Space the winning lights across the table and keep the fleet visible with one ship left. | Compare ships cleared with the fleet, lives left and exact hits. |

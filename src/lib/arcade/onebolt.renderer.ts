@@ -527,7 +527,7 @@ function hallCard(c: Ctx, s: ObState, at: Look): void {
 function winFinish(c: Ctx, s: ObState, hall: ObHall, at: Look, p: number): void {
   const t = p * (ONEBOLT_WIN_MS / 1000);
   const n = s.wired.length || 1;
-  const every = Math.min(0.13, 1.25 / n);
+  const every = Math.min(0.12, 1.05 / n);
   const pts = s.wired.map((i, q) => [obBotX(hall.bots[i]!, s.wiredAt[q]!) / 256, hall.bots[i]!.y] as const);
   const lineK = 1 - ramp(2.2, 3.2, t);
   const r = litRand(Math.trunc(at.t / 4) + 5);
@@ -576,7 +576,7 @@ export function drawOnebolt(c: Ctx, s: ObState, size: CanvasSize, outcome: { p: 
   // The hit's shake, small and short.
   const crash = s.ev.find((e) => e.k === OB_EV.blow && s.tick - e.t < 7);
   if (crash && !still && !at.low) c.translate(((s.tick * 7) % 5) - 2, ((s.tick * 11) % 5) - 2);
-  floor(c, loss ? ramp(0, 0.3, at.end!.p) : 0);
+  floor(c, loss ? ramp(0, s.hall === s.halls.length - 1 ? 0.56 : 0.3, at.end!.p) : 0);
   if (at.end?.win) {
     for (const p of hall.posts) cell(c, "post", p.x, p.y);
     winFinish(c, s, hall, at, at.end.p);
