@@ -199,7 +199,7 @@ function table(
   const quiet = end && !end.win ? Math.max(0, Math.min(1, (end.ms - 200) / 1700)) : 0;
   const edge = end && !end.win ? 80 + Math.max(0, end.ms - 450) * 0.36 : 0;
   const shadeAt = (y: number) =>
-    quiet + (1 - quiet) * 0.5 * Math.max(0, Math.min(1, (edge - y) / 40)) * Math.min(1, quiet * 4);
+    quiet === 0 ? 0 : quiet + (1 - quiet) * 0.5 * Math.max(0, Math.min(1, (edge - y) / 40)) * Math.min(1, quiet * 4);
   if (quiet > 0) {
     const roll = ctx.createLinearGradient(0, edge - 40, 0, edge);
     roll.addColorStop(0, `rgba(1,20,28,${0.52 * shadeAt(edge - 40)})`);
@@ -289,6 +289,8 @@ function table(
 
   const nudge = view?.fx?.at<number>("nudge") ?? null;
   const help = tpGlows(state);
+  // The loss shadow moves across rows. Cards on a common baseline share its density.
+  let lastY = -Infinity, rowDim = 0;
   for (let i = 0; i < TP_CARDS; i++) {
     if (state.cleared[i] || drag?.index === i) continue;
     const b = summitCardBox(i, t);
@@ -305,6 +307,10 @@ function table(
       nx = dx * push;
       ny = dy * push;
     }
+    if (quiet && b.y !== lastY) {
+      lastY = b.y;
+      rowDim = 0.7 * shadeAt(b.y + b.h / 2);
+    }
     const playable = help && state.ended === 0 && tpPlayable(state, i);
     const parkable = view?.parking && summitCanPark(state, i);
     cards.card(
@@ -316,7 +322,7 @@ function table(
       b.h,
       {
         shade: free ? (still ? 0 : (1 - beat(now, bare, 280)) ** 2) : 1,
-        dim: 0.7 * shadeAt(b.y + b.h / 2),
+        dim: rowDim,
         glow: up || parkable ? 1 : playable ? 0.55 : 0,
         lift: up ? 1 : 0,
       },
