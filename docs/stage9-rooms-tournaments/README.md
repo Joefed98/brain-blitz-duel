@@ -118,6 +118,7 @@
 | 3 | Underdog's pick, Mystery wheel, Mystery round | Yes |
 | 4 | Knockout rooms | Yes |
 | 5 | 1v1 draft (rooms of two; rated only if Joe agrees) | Yes |
+| – | Bans and picks in rooms, from 2 players to 16 (2 Jan 2027, `draft.md`; takes the 1v1 draft further) | Yes |
 | 6 | Commentator (after PRs 2–5 and #631 are on main) | No |
 | 7 | Tonight strip and week guide (after the beta) | No |
 | 8 | Event posters and the pre-event lobby (event channel) (after the beta) | Yes |

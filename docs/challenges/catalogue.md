@@ -6,9 +6,9 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-377 challenges over 132 games. 66 of them, on the 23 retired games, are
+380 challenges over 133 games. 66 of them, on the 23 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-255 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+257 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
 Coins (● in the table): 16 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
@@ -627,10 +627,10 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Topping out | Build all 40 floors. | Classic | Full set | `blocks` ≥ 40 |  | `skyline.gold` |
-| Thirty perfect | Make 30 perfect drops. | Classic | Target | `perfects` ≥ 30 |  | `skyline.perfects` |
-| Steady crane | Make ten perfect drops in a row. | Classic | Streak | `bestStreak` ≥ 10 |  | `skyline.steady-crane` |
-| Skyscraper | Build all 40 floors on Expert. | Expert | Max-out | `blocks` ≥ 40 | ● | `skyline.skyscraper` |
+| Topping out | Build 40 floors. | Classic | Target | `blocks` ≥ 40 |  | `skyline.gold` |
+| Spirit level | Lay 30 level floors. | Classic | Target | `perfects` ≥ 30 |  | `skyline.perfects` |
+| Steady crane | Balance six pairs. | Classic | Target | `pairs` ≥ 6 |  | `skyline.steady-crane` |
+| Skyscraper | Build 40 floors on Expert. | Expert | Max-out | `blocks` ≥ 40 | ● | `skyline.skyscraper` |
 
 #### Slice (`slice`)
 
@@ -695,6 +695,14 @@ challenges never count. How the checks read a run:
 | Short circuit | Blow up every hall. | Classic | Finish | `cleared` = 1 |  | `onebolt.short-circuit` |
 | First strike | Clear 4 halls with their first bolt. | Classic | Clean | `first` ≥ 4 |  | `onebolt.first-strike` |
 | Live wire | Blow up every hall on Expert. | Expert | Finish | `cleared` = 1 |  | `onebolt.live-wire` |
+
+#### All-Rounder (`allrounder`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Full card | Make a mark in all five events. | Classic | Finish | `finished` = 1, `marked` ≥ 5 |  | `allrounder.full-card` |
+| Sky high | Take every point in the pole vault. | Classic | Max-out | line “Pole vault” = 40 of 40 |  | `allrounder.sky-high` |
+| Three golds | Take every point in three events on Hard. | Hard | Max-out | `full` ≥ 3 |  | `allrounder.three-golds` |
 
 #### The Reactor (`reactor`)
 
@@ -1023,7 +1031,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Reef raider | Clear the whole reef. | Classic | Finish | line “Bubbles cleared” = 120 of 120 |  | `bubble.clear` |
 | Treasure chest | Drop all six chests. | Classic | Full set | line “Treasure” = 60 of 60 |  | `bubble.chests` |
-| Every shot counts | Clear the reef in 24 shots on Hard. | Hard | Max-out | line “Shots” = 20 of 20 |  | `bubble.every-shot-counts` |
+| Every shot counts | Clear the reef in 20 shots on Hard. | Hard | Max-out | line “Shots” = 20 of 20 |  | `bubble.every-shot-counts` |
 
 #### Rainbow Bridge (`inkbridge`)
 
@@ -1062,5 +1070,5 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Not on my watch | Hold the outpost through every wave. | Classic | Finish | `finished` = 1, `held` ≥ `waves` |  | `outpost.not-on-my-watch` |
-| Bring it on | Defend four waves called early. | Classic | Max-out | line “Early waves defended” = 40 of 40 |  | `outpost.bring-it-on` |
-| All heart | Hold every wave with all four hearts left. | Classic | Clean | `finished` = 1, `hearts` ≥ 4 |  | `outpost.all-heart` |
+| Bring it on | Take all 20 points for starting waves early. | Classic | Max-out | from `outpostRev` 3: line “Sent early” = 20 of 20; before: line “Early waves defended” = 40 of 40 |  | `outpost.bring-it-on` |
+| All heart | Hold every wave with all 100 health left. | Classic | Clean | `finished` = 1, from `outpostRev` 3: `health` ≥ 100; before: `hearts` ≥ 4 |  | `outpost.all-heart` |

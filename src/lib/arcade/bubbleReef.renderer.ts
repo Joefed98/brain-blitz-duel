@@ -2,7 +2,8 @@
  * Coral Pop's signed look, "Sunlit reef" (December 2026; docs/build-dec-2026/arcade-finals.md, Coral Pop): glass bubbles
  * with a creature in each, hanging from twisted coral roots in open water, a brass launcher with its speed ring, the two
  * bubbles waiting on its arm, the chamber on its left, and the rescued chests on the sand beneath it. Render only, for
- * bubbleRev 16 (coral roots); older revisions keep bubble.renderer.ts's own painters.
+ * bubbleRev 16 (coral roots) and 17, whose earned shots fill the chamber and whose double roots let a cluster swing; older
+ * revisions keep bubble.renderer.ts's own painters.
  *
  * The pictures in public/strategy/reef-*.webp are the signed mockup's own layers (its drawing code and Blender sprites).
  * One layout (`reefLayout`) serves the drawing, the pointer and the finishes; the sim's world is never read any other way.
@@ -19,10 +20,11 @@ import { strategyStats } from "./strategyFrame.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   BUB_CHEST, BUB_COLS, BUB_LAGOON_H, BUB_LEFT, BUB_R, BUB_ROW_H, BUB_SHOOTER_LIFT, BUB_SHOOTER_X, BUB_SHORT_TRAIL_PX, BUB_SIXTH, BUB_TOP,
-  BUB_V8_CHESTS, BUB_WALL, BUB_WORLD_W,
-  bubCellX, bubCellY, bubColour, bubNextColour, bubRowCols, bubRowsOf, bubStdCleared, bubSwapHit, bubV16Forecast,
-  type BubState,
+  BUB_BOMB, BUB_JOKER, BUB_LINE, BUB_SPECIALS, BUB_V17_EARN, BUB_V17_MINE_REACH, BUB_V8_CHESTS, BUB_WALL, BUB_WORLD_W,
+  bubCellX, bubCellY, bubColour, bubNextColour, bubRowCols, bubRowsOf, bubStdCleared, bubSwapHit, bubV16Forecast, bubV17See,
+  type BubLastShot, type BubState, type BubV17Seen,
 } from "./bubble";
+import { colOf, fates, rootAfter, swingStage, waveTimes, type Swinging } from "./bubbleShots";
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -59,11 +61,15 @@ export interface ReefLayout {
   foot: number;
 }
 
+/** The well's height in world px, from the roots' feet to the sand. */
+const WELL = 650;
+
 export function reefLayout({ width, height }: CanvasSize): ReefLayout {
   // Wall to wall with a small margin each side, as signed; a short screen shrinks until the whole well fits.
-  const k = Math.min(width / 349, height / 620);
+  // (650: the feet of the coral roots show above the top row at 375x667, or nobody could see what holds a cluster up.)
+  const k = Math.min(width / 349, height / WELL);
   const u = k / UNIT;
-  const spare = Math.max(0, height - 620 * k);
+  const spare = Math.max(0, height - WELL * k);
   const gy = height - 64 * k - Math.min(spare, 14.5 * u);
   return { k, u, x: (width - BUB_WORLD_W * k) / 2, y: gy - GUN_Y * k, gx: width / 2, gy, foot: height - 1 * u };
 }
@@ -86,6 +92,22 @@ export function reefSwapHit(p: { x: number; y: number }): boolean {
   const next = ARM[0];
   return bubSwapHit(p) || Math.hypot(p.x - BUB_SHOOTER_X - next.x / UNIT, p.y - GUN_Y - next.y / UNIT) <= 24;
 }
+
+/** The chamber's seats, Joker, Mine and Torpedo from the top: their middles from the launcher's centre, signed units. */
+const SEATS = [{ x: -75, y: -47 }, { x: -88.5, y: -0.5 }, { x: -75, y: 46 }] as const;
+/** The ball in a seat, and the seat's brass ring, where the way to the next one shows. */
+const SEAT_R = 16.6;
+const SEAT_RING = 19.4;
+/** The seat a tap is on (1 Joker, 2 Mine, 3 Torpedo), or 0: the nearest one, as far as halfway to the launcher's own ring. */
+export function reefSeatHit(p: { x: number; y: number }): number {
+  const x = (p.x - BUB_SHOOTER_X) * UNIT, y = (p.y - GUN_Y) * UNIT;
+  const far = SEATS.map((seat) => Math.hypot(x - seat.x, y - seat.y));
+  const k = far.indexOf(Math.min(...far));
+  return far[k]! <= 32 && Math.hypot(x, y) > 52 ? k + 1 : 0;
+}
+
+/** The middle of a seat (1 to 3), in world px. */
+export const reefSeatAt = (seat: 1 | 2 | 3): { x: number; y: number } => ({ x: BUB_SHOOTER_X + SEATS[seat - 1]!.x / UNIT, y: GUN_Y + SEATS[seat - 1]!.y / UNIT });
 
 /* ================================ Light and sprites ================================ */
 
@@ -334,6 +356,23 @@ interface Gone {
   seed: number;
   /** A chest: its place on the sand. */
   slot: number;
+  /** bubbleRev 17: nothing of it is drawn before this (the reef still holds it). */
+  from?: number;
+}
+/** bubbleRev 17: one root as it was dealt, over one or two of the bubbles it holds. */
+interface Braid {
+  /** Its middle, world px. */
+  x: number;
+  feet: { cell: number; x: number; broke: number }[];
+  /** How far its twist leans to its last foot, signed units. */
+  lean: number;
+  seat?: RootSeat;
+}
+interface Blast {
+  value: number;
+  x: number;
+  y: number;
+  born: number;
 }
 /** Where a root sits on the top row: its middle (world px) and how wide its two arms stand (1 = as painted). */
 interface RootSeat {
@@ -360,6 +399,15 @@ interface Memo {
   loadAt: number;
   swapAt: number;
   trail: { x: number; y: number }[];
+  /** bubbleRev 17: the roots, the last shot played out, what a Torpedo has gone through, blasts, and shots on their way to a seat. */
+  braids: Braid[];
+  last: BubLastShot | undefined;
+  bored: number[];
+  blasts: Blast[];
+  earns: (Blast & { k: number })[];
+  arm: number;
+  armAt: number;
+  armWas: number;
 }
 const memos = new WeakMap<object, Memo>();
 const POP_MS = 300;
@@ -384,11 +432,13 @@ function memoFor(ctx: Ctx, state: BubState): Memo {
     stems: (state.roots ?? []).map((cell) => ({ col: cell % BUB_COLS, broke: -1 })), flight: state.flightColour,
     shot: { x: state.x / 256, y: state.y / 256 }, stuck: -1, stuckAt: -1e9,
     queueAt: state.queueAt, swaps: state.swaps ?? 0, loadAt: -1e9, swapAt: -1e9, trail: [],
+    braids: state.seats ? braidsOf(state) : [], last: state.last, bored: [], blasts: [], earns: [], arm: state.arm ?? 0, armAt: -1e9, armWas: 0,
   };
   if (m !== known) memos.set(ctx, m);
   if (state.tick === m.tick) return m;
   const removed: number[] = [];
-  for (let i = 0; i < state.grid.length; i++) {
+  if (state.seats) shotOver(m, state, now);
+  else for (let i = 0; i < state.grid.length; i++) {
     if (m.grid[i] && !state.grid[i]) removed.push(i);
     else if (!m.grid[i] && state.grid[i]) {
       m.stuck = i;
@@ -423,7 +473,7 @@ function memoFor(ctx: Ctx, state: BubState): Memo {
     }
     if (m.gone.length > 120) m.gone.splice(0, m.gone.length - 120);
   }
-  for (const cell of m.roots) if (!state.roots?.includes(cell)) {
+  if (!state.seats) for (const cell of m.roots) if (!state.roots?.includes(cell)) {
     const stem = m.stems.find((s) => s.col === cell % BUB_COLS && s.broke < 0);
     if (stem) stem.broke = now;
   }
@@ -444,6 +494,102 @@ function memoFor(ctx: Ctx, state: BubState): Memo {
   m.flight = state.flightColour;
   m.shot = { x: state.x / 256, y: state.y / 256 };
   return m;
+}
+
+/* ================================ bubbleRev 17: what the memo keeps ================================ */
+
+const TICK = 1000 / 60;
+const EARN_MS = 560;
+const BLAST_MS = 420;
+
+/** The roots as dealt: the four of two clusters in pairs, and any other number one by one (as is a run joined part way). */
+function braidsOf(state: BubState): Braid[] {
+  const roots = [...(state.roots ?? [])].sort((a, b) => a - b);
+  const each = roots.length === 4 ? 2 : 1;
+  const out: Braid[] = [];
+  for (let k = 0; k < roots.length; k += each) {
+    const feet = roots.slice(k, k + each).map((cell) => ({ cell, x: bubCellX(0, colOf(cell)), broke: -1 }));
+    out.push({ x: feet.reduce((n, f) => n + f.x, 0) / feet.length, feet, lean: 0 });
+  }
+  return out;
+}
+
+/** Takes in a shot that has ended since the last frame, and the bubbles a Torpedo is going through. */
+function shotOver(m: Memo, state: BubState, now: number): void {
+  const pop = (cell: number, value: number, x: number, y: number, born: number, from: number, falls: boolean, slot = 0): void => {
+    m.gone.push({ value, x, y, born, falls, seed: artHash(cell * 7919 + state.tick), slot, from });
+  };
+  const at = (cell: number, descents: number): [number, number] => [bubCellX(Math.floor(cell / BUB_COLS), colOf(cell)), bubCellY(Math.floor(cell / BUB_COLS), descents)];
+  for (const cell of state.hits ?? []) if (!m.bored.includes(cell)) {
+    m.bored.push(cell);
+    pop(cell, state.grid[cell]!, ...at(cell, state.descents), now, now, false);
+  }
+  if ((state.arm ?? 0) !== m.arm) {
+    m.armAt = now;
+    m.armWas = m.arm;
+    m.arm = state.arm ?? 0;
+  }
+  const last = state.last;
+  if (!last || last === m.last) return;
+  m.last = last;
+  const x = last.x / 256, y = last.y / 256;
+  const special = last.value === BUB_JOKER || last.value === BUB_BOMB || last.value === BUB_LINE;
+  // Frames can be far apart (a follower catching up): what ended long ago is not played again.
+  const began = now - (state.tick - last.tick) * TICK;
+  if (special) m.blasts.push({ value: last.value, x, y, born: began });
+  else if (!last.waves[0]?.popped.length) {
+    for (let i = 0; i < last.grid.length; i++) if (last.grid[i] && !m.grid[i]) {
+      m.stuck = i;
+      m.stuckAt = began;
+    }
+  }
+  const times = waveTimes(last.waves);
+  const grid = [...last.grid];
+  const fallen: { cell: number; value: number; born: number; from: number }[] = [];
+  last.waves.forEach((wave, w) => {
+    const start = began + times[w]!.pops * TICK;
+    const [fx, fy] = w || !wave.popped.length ? (wave.popped.length ? at(wave.popped[0]!, state.descents) : [x, y]) : [x, y];
+    let end = 0;
+    for (const cell of wave.popped) {
+      const [px, py] = at(cell, w ? state.descents : last.descents);
+      const wait = last.value === BUB_LINE && !w ? 0 : Math.min(6, Math.hypot(px - fx, py - fy) / D) * POP_STEP_MS;
+      end = Math.max(end, wait);
+      if (w || !m.bored.includes(cell)) pop(cell, grid[cell]!, px, py, start + wait, start, false);
+      grid[cell] = 0;
+    }
+    for (const cell of wave.fallen) {
+      const born = start + end + 40 + (artHash(cell) % 5) * 16;
+      if (grid[cell] === BUB_CHEST) fallen.push({ cell, value: BUB_CHEST, born, from: start });
+      else pop(cell, grid[cell]!, ...at(cell, w ? state.descents : last.descents), born, start, true);
+      grid[cell] = 0;
+    }
+    for (const { cells, by } of wave.swings) {
+      const values = cells.map((i) => grid[i]!);
+      for (const i of cells) grid[i] = 0;
+      cells.forEach((i, k) => (grid[i + by] = values[k]!));
+    }
+  });
+  let slot = (state.chests ?? 0) - fallen.length;
+  for (const f of fallen) pop(f.cell, f.value, ...at(f.cell, last.descents), f.born, f.from, true, slot++);
+  for (const k of last.earned) m.earns.push({ k, value: BUB_SPECIALS[k]!, x, y, born: began + 180 });
+  // The roots go with their bubbles; a cut one breaks as its bubble pops.
+  for (const braid of m.braids) for (const foot of braid.feet) {
+    if (foot.broke >= 0) continue;
+    const to = rootAfter(foot.cell, last.waves);
+    if (to === null) foot.broke = began;
+    else foot.cell = to;
+  }
+  // Shots missed between two frames (a follower catching up): every foot on a root that still stands, or gone.
+  const spare = (state.roots ?? []).filter((cell) => !m.braids.some((b) => b.feet.some((f) => f.broke < 0 && f.cell === cell)));
+  for (const foot of m.braids.flatMap((b) => b.feet)) {
+    if (foot.broke >= 0 || state.roots?.includes(foot.cell)) continue;
+    spare.sort((a, b) => Math.abs(a - foot.cell) - Math.abs(b - foot.cell));
+    const near = spare.shift();
+    if (near === undefined) foot.broke = 0;
+    else foot.cell = near;
+  }
+  m.bored = [];
+  if (m.gone.length > 120) m.gone.splice(0, m.gone.length - 120);
 }
 
 /* ================================ The pieces ================================ */
@@ -482,6 +628,64 @@ function root(ctx: Ctx, x: number, y: number, u: number, wide: number, flip: boo
   }
   ctx.restore();
   if (broken > 0) glow(ctx, x, foot, 24 * u, "#ffb070", 0.9 * (1 - broken));
+}
+
+/** Where the picture's two thick arms end, from its middle, and where they part (signed units down the picture). */
+const ARMS = [-27.5, 29.5] as const;
+const PART = { from: 425, to: 484, lean: 330 } as const;
+/**
+ * A double root (bubbleRev 17): the same picture, each arm bent to the bubble it holds (`feet`, canvas px; null once cut).
+ * A cut arm draws back to the twist, its break still bright for a moment, and the twist leans to the one that is left.
+ */
+function fork(ctx: Ctx, x: number, y: number, u: number, feet: readonly ({ x: number } | null)[], cut: readonly number[], lean: number, nest: Path2D | null): void {
+  const art = strategyImage("reef-root");
+  ctx.save();
+  if (nest) ctx.clip(nest);
+  if (!art) {
+    ctx.strokeStyle = "#e0523f";
+    ctx.lineWidth = 11 * u;
+    for (const foot of feet) if (foot) {
+      ctx.beginPath();
+      ctx.moveTo(x, -4);
+      ctx.quadraticCurveTo(x, y - 30 * u, foot.x, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+  const px = art.naturalWidth / ROOT.w, half = ROOT.w / 2;
+  const top = Math.max(0, Math.floor((ROOT.y - (y + 6) / u) / 4) * 4);
+  const was = ctx.globalAlpha;
+  // Thin slices where the arms bend, so their edges stay smooth.
+  for (let sy = top, step = 4; sy < ROOT.h; sy += step) {
+    step = sy >= PART.lean && sy < PART.to ? 1 : 4;
+    const h = Math.min(step + 0.6, ROOT.h - sy);
+    const leaning = lean * smooth(PART.lean, PART.to, sy), part = smooth(PART.from, PART.to, sy);
+    const dy = y + (sy - ROOT.y) * u;
+    if (part <= 0) {
+      ctx.drawImage(art, 0, sy * px, ROOT.w * px, h * px, x + (leaning - half) * u, dy, ROOT.w * u, h * u);
+      continue;
+    }
+    // The small twig in the middle goes with the left arm, whole.
+    const split = half + (sy < 490 ? 8 * smooth(430, 445, sy) : 0);
+    feet.forEach((foot, k) => {
+      const slice = (from: number, to: number, bend: number): void =>
+        ctx.drawImage(art, from * px, sy * px, (to - from) * px, h * px, x + (leaning + bend + from - half) * u, dy, (to - from) * u, h * u);
+      if (foot) return slice(k ? split : 0, k ? ROOT.w : split, ((foot.x - x) / u - ARMS[k]! - lean) * part);
+      // A cut arm draws back up; the side branch beside it stays.
+      const beside = sy < 478 ? (k ? lerp(100, 124, smooth(422, 462, sy)) : lerp(72, 50, smooth(422, 466, sy))) : k ? ROOT.w : 0;
+      if (sy < 478) slice(k ? beside : 0, k ? ROOT.w : beside, 0);
+      const back = clamp((lerp(PART.to + 16, 446, cut[k] ?? 1) - sy) / 12);
+      if (back <= 0) return;
+      ctx.globalAlpha = was * back;
+      slice(k ? split : beside, k ? beside : split, 0);
+      ctx.globalAlpha = was;
+    });
+  }
+  ctx.restore();
+  feet.forEach((foot, k) => {
+    if (!foot && (cut[k] ?? 1) < 1) glow(ctx, x + (lean + ARMS[k]! * 0.6) * u, y - lerp(4, 36, cut[k]!) * u, 24 * u, "#ffb070", 0.9 * (1 - cut[k]!));
+  });
 }
 
 /** The rope the reef must not reach, on the sim's own line. `hot` 0 to 1 lights its floats. */
@@ -572,6 +776,97 @@ function launcher(ctx: Ctx, at: ReefLayout, bubbles: { value: number; x: number;
   for (const b of bubbles) ball(ctx, b.value, gx + b.x * u, gy + b.y * u, b.r * u);
 }
 
+/* The chamber (bubbleRev 17). */
+
+/** Each special's own light: the Joker's violet, the Mine's steel, the Torpedo's teal. */
+const LIGHT = ["#c9b6ff", "#e6f0fa", "#7dfbe9"] as const;
+/** What the aimed shot would do for a seat: fill it, or how far it would bring it (0 to 1). */
+interface SeatAim {
+  earns: boolean;
+  share: number;
+}
+
+/** The way to a seat's next shot, on its brass ring: lit as far as it has come, `aim` further as the aimed shot would. */
+function seatRing(ctx: Ctx, at: ReefLayout, k: number, share: number, aim: SeatAim | null): void {
+  const { gx, gy, u } = at;
+  const seat = SEATS[k]!;
+  // A mark for each thing it takes: five matches, ten bubbles in one blow, two chests.
+  const marks = BUB_V17_EARN[k]!;
+  const gap = marks > 5 ? 0.13 : 0.2;
+  const arc = (from: number, to: number, colour: string, width: number): void => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width * u;
+    ctx.beginPath();
+    ctx.arc(gx + seat.x * u, gy + seat.y * u, SEAT_RING * u, from - Math.PI / 2, to - Math.PI / 2);
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineCap = "butt";
+  const reach = Math.max(share, aim?.share ?? 0);
+  for (let n = 0; n < marks; n++) {
+    const from = (n / marks) * TAU + gap / 2, to = ((n + 1) / marks) * TAU - gap / 2;
+    arc(from, to, "rgba(20,28,40,.62)", 4.6);
+    const upTo = (v: number): boolean => v >= (n + 1) / marks - 1e-6;
+    if (upTo(share)) arc(from, to, LIGHT[k]!, 2.9);
+    else if (upTo(reach)) arc(from, to, "#ffffff", 2.9);
+  }
+  ctx.restore();
+}
+
+/** The three seats: a shot that is ready, or how near the next one is. */
+function chamber(ctx: Ctx, at: ReefLayout, state: BubState, m: Memo, now: number, still: boolean): void {
+  const { gx, gy, u } = at;
+  m.earns = still ? [] : m.earns.filter((e) => now - e.born < EARN_MS + 700);
+  const share = [(state.run ?? 0) / BUB_V17_EARN[0], 0, (state.pair ?? 0) / BUB_V17_EARN[2]];
+  SEATS.forEach((seat, k) => {
+    const x = gx + seat.x * u, y = gy + seat.y * u;
+    const fly = m.earns.find((e) => e.k === k);
+    const landed = fly ? now - fly.born - EARN_MS : 1e9;
+    if (!state.seats![k]) return seatRing(ctx, at, k, share[k]!, null);
+    // In the gun: its seat stands empty, lit, so it is plain where a second tap puts it back.
+    if (state.arm === k + 1) return glow(ctx, x, y, 30 * u, LIGHT[k]!, 0.5);
+    if (landed < 0) return;
+    if (landed < 700) glow(ctx, x, y, (26 + landed / 28) * u, LIGHT[k]!, 0.9 * (1 - landed / 700));
+    glow(ctx, x, y, 27 * u, LIGHT[k]!, 0.28);
+    ball(ctx, BUB_SPECIALS[k]!, x, y, SEAT_R * u * (landed < 220 ? outBack(landed / 220) * 0.5 + 0.5 : 1));
+  });
+}
+
+/** Shots just earned, on their way from the reef to their seats. */
+function drawEarned(ctx: Ctx, m: Memo, at: ReefLayout, now: number): void {
+  for (const e of m.earns) {
+    const t = (now - e.born) / EARN_MS;
+    if (t < 0 || t >= 1) continue;
+    const seat = SEATS[e.k]!, k = smooth(0, 1, t);
+    const x = lerp(at.x + e.x * at.k, at.gx + seat.x * at.u, k);
+    const y = lerp(at.y + e.y * at.k, at.gy + seat.y * at.u, k) - Math.sin(Math.PI * t) * 26 * at.u;
+    glow(ctx, x, y, 40 * at.u, LIGHT[e.k]!, 0.9);
+    ball(ctx, e.value, x, y, lerp(BUB_R * at.k, SEAT_R * at.u, k) * (0.6 + 0.4 * Math.min(1, t * 4)));
+  }
+}
+
+/** An earned shot going off: the Mine's round blast at its own reach, the Joker's ring of colours, the Torpedo's end. */
+function drawBlasts(ctx: Ctx, m: Memo, at: ReefLayout, now: number): void {
+  m.blasts = m.blasts.filter((b) => now - b.born < BLAST_MS);
+  for (const b of m.blasts) {
+    const t = clamp((now - b.born) / BLAST_MS), fade = 1 - t;
+    const x = at.x + b.x * at.k, y = at.y + b.y * at.k;
+    const kind = BUB_SPECIALS.indexOf(b.value as (typeof BUB_SPECIALS)[number]);
+    const reach = (b.value === BUB_BOMB ? BUB_V17_MINE_REACH + BUB_R : D * 1.6) * at.k;
+    glow(ctx, x, y, reach * (0.7 + 0.5 * t), b.value === BUB_BOMB ? "#ffd9a0" : LIGHT[kind]!, 0.95 * fade);
+    ctx.save();
+    ctx.lineWidth = (1 + 5 * fade) * at.u;
+    const rings = b.value === BUB_JOKER ? RIM.slice(0, 5) : [LIGHT[kind]!];
+    rings.forEach((colour, n) => {
+      ctx.strokeStyle = rgba(colour, 0.9 * fade);
+      ctx.beginPath();
+      ctx.arc(x, y, reach * (0.35 + 0.65 * (1 - (1 - t) ** 3)), (n / rings.length) * TAU, ((n + 1) / rings.length) * TAU);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+}
+
 /** The speed ring round the loaded bubble, lit as far as the drag reaches. */
 function ring(ctx: Ctx, { gx, gy, u }: ReefLayout, speed: number): void {
   if (speed > 0) {
@@ -601,6 +896,21 @@ function loaded(state: BubState, m: Memo, now: number, still: boolean): { value:
   const load = still ? 1 : smooth(0, 1, (now - m.loadAt) / LOAD_MS);
   const swap = still ? 1 : smooth(0, 1, (now - m.swapAt) / (LOAD_MS + 40));
   const out: { value: number; x: number; y: number; r: number }[] = [];
+  // bubbleRev 17: an earned shot in the gun, the coloured bubbles each a place back while it is there.
+  const turn = still ? 1 : smooth(0, 1, (now - m.armAt) / LOAD_MS);
+  if (state.arm || (turn < 1 && m.armWas)) {
+    const k = state.arm ? turn : 1 - turn;
+    const which = (state.arm || m.armWas) - 1;
+    const back = Boolean(state.arm) || Boolean(state.seats?.[which]);
+    for (let ahead = 0; ahead < 3; ahead++) {
+      const value = bubNextColour(state, ahead);
+      const a = seats[ahead]!, b = seats[ahead + 1]!;
+      if (value) out.push({ value, x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), r: lerp(a.r, b.r, k) });
+    }
+    const seat = SEATS[which]!;
+    if (back) out.push({ value: BUB_SPECIALS[which]!, x: lerp(seat.x, 0, k), y: lerp(seat.y, 0, k), r: lerp(SEAT_R, LOADED_R, k) });
+    return out.filter((b) => b.r > 0.5);
+  }
   for (let ahead = 0; ahead < 3; ahead++) {
     const value = bubNextColour(state, ahead);
     if (!value) continue;
@@ -617,8 +927,9 @@ function loaded(state: BubState, m: Memo, now: number, still: boolean): { value:
 }
 
 /** A rescued chest's place on the sand, in signed units from the launcher's centre line: pairs outward from the middle. */
-const slotX = (slot: number): number => (slot % 2 ? 1 : -1) * (19.5 + Math.floor(slot / 2) * 40);
-const CHEST_W = 38;
+const slotX = (slot: number, state: BubState): number => (state.seats ? -37 + slot * 30 : (slot % 2 ? 1 : -1) * (19.5 + Math.floor(slot / 2) * 40));
+/** With shots to earn (bubbleRev 17) they are smaller, in a row clear of the Torpedo's seat. */
+const chestW = (state: BubState): number => (state.seats ? 30 : 38);
 
 /** A bubble gone: a ring of its own light and a little air. */
 function burst(ctx: Ctx, value: number, x: number, y: number, r: number, k: number, seed: number): void {
@@ -640,7 +951,7 @@ function burst(ctx: Ctx, value: number, x: number, y: number, r: number, k: numb
 }
 
 /** What has left the reef and is still on its way: pops in the order they went, falls, and chests sinking to the sand. */
-function drawGone(ctx: Ctx, m: Memo, at: ReefLayout, now: number): void {
+function drawGone(ctx: Ctx, state: BubState, m: Memo, at: ReefLayout, now: number): void {
   const X = (x: number): number => at.x + x * at.k;
   const Y = (y: number): number => at.y + y * at.k;
   const r = BUB_R * at.k;
@@ -648,6 +959,7 @@ function drawGone(ctx: Ctx, m: Memo, at: ReefLayout, now: number): void {
   m.gone = m.gone.filter((g) => now - g.born < (g.falls ? (g.value === BUB_CHEST ? CHEST_MS : 1100) : POP_MS));
   for (const g of m.gone) {
     const age = now - g.born;
+    if (g.from !== undefined && now < g.from) continue;
     if (!g.falls) {
       if (age < 0) ball(ctx, g.value, X(g.x), Y(g.y), r);
       else {
@@ -661,10 +973,10 @@ function drawGone(ctx: Ctx, m: Memo, at: ReefLayout, now: number): void {
       // Off its bubble, down through the water with a trail of air, and onto the sand beside the others.
       const t = clamp(age / CHEST_MS);
       const fall = t * t * (1.7 - 0.7 * t);
-      const x = lerp(X(g.x), at.gx + slotX(g.slot) * at.u, smooth(0.05, 0.95, t));
-      const y = lerp(Y(g.y), at.foot - CHEST_W * 0.42 * at.u, fall);
+      const x = lerp(X(g.x), at.gx + slotX(g.slot, state) * at.u, smooth(0.05, 0.95, t));
+      const y = lerp(Y(g.y), at.foot - chestW(state) * 0.42 * at.u, fall);
       if (t < 0.16) burst(ctx, g.value, X(g.x), Y(g.y), r, t / 0.16, g.seed);
-      sinking(ctx, x, y, lerp(30, CHEST_W, t) * at.u, Math.sin(t * 9 + g.seed) * 0.16 * (1 - t), 1 - 0.6 * t, g.seed);
+      sinking(ctx, x, y, lerp(30, chestW(state), t) * at.u, Math.sin(t * 9 + g.seed) * 0.16 * (1 - t), 1 - 0.6 * t, g.seed);
       continue;
     }
     const y = g.y + 0.5 * FALL_G * s * s;
@@ -735,7 +1047,11 @@ function drawReef(ctx: Ctx, state: BubState, size: CanvasSize, mood: ReefMood): 
   const Y = (y: number): number => at.y + (y - drop - mood.above) * k;
   drift(ctx, size, u);
   const row0 = Y(bubCellY(0, state.descents));
-  const stems = m.stems.flatMap((stem) => {
+  // bubbleRev 17: a shot's result still swinging, and what a Torpedo in flight has gone through already.
+  const stage = state.last && !still ? swingStage(state.last, state.tick) : null;
+  const grid = stage?.grid ?? (state.hits?.length ? state.grid.map((v, i) => (state.hits!.includes(i) ? 0 : v)) : state.grid);
+  const forks = state.seats ? braids(m, grid, stage?.moving ?? [], now, still) : [];
+  const stems = state.seats ? [] : m.stems.flatMap((stem) => {
     const held = state.roots?.some((cell) => cell % BUB_COLS === stem.col) ?? false;
     if (held) {
       const seat = seatOf(state.grid, stem.col), was = stem.seat ?? seat, ease = still ? 1 : 0.16;
@@ -748,27 +1064,47 @@ function drawReef(ctx: Ctx, state: BubState, size: CanvasSize, mood: ReefMood): 
     return broken < 1 ? [{ x, wide, broken, flip: stem.col % 2 === 1 }] : [];
   });
   const r = BUB_R * k;
-  const rows = bubRowsOf(state.grid);
+  const rows = bubRowsOf(grid);
   const nudge = still ? 1 : clamp((now - m.stuckAt) / 180);
+  const hung = (c: Ctx, value: number, col: number, row: number, cell: number): void => {
+    // A bubble that has just stuck gives a little against what it met (at most 1.5 world px).
+    const give = cell === m.stuck && nudge < 1 ? -Math.sin(nudge * Math.PI) * 1.5 : 0;
+    ball(c, value, X(bubCellX(row, col)), Y(bubCellY(row, state.descents) + give), r);
+  };
   // A reef at rest is one kept picture (steadyLayer); the drops, the shot and the launcher are drawn over it.
   const reef = (c: Ctx): void => {
-    const nest = nestOf(state, size.width, row0, X, Y);
+    const nest = nestOf(grid, state.descents, size.width, row0, X, Y);
     for (const s of stems) root(c, X(s.x), row0, u, s.wide, s.flip, s.broken > 0 ? null : nest, s.broken);
+    for (const f of forks) {
+      if (f.one) root(c, X(f.one.x), row0, u, f.one.wide, f.one.flip, f.broken > 0 ? null : nest, f.broken);
+      else if (f.broken < 1 && f.feet.every((foot) => !foot) && f.cut.every((k) => k >= 1)) continue;
+      else fork(c, X(f.x), row0, u, f.feet.map((foot) => foot && { x: X(foot.x) }), f.cut, f.lean, nest);
+    }
     for (let row = 0; row < rows; row++) for (let col = 0; col < bubRowCols(row); col++)
-      if (state.grid[row * BUB_COLS + col]) shade(c, X(bubCellX(row, col)) + 2 * u, Y(bubCellY(row, state.descents)) + 5 * u, 22 * u, 22 * u, 0.32);
+      if (grid[row * BUB_COLS + col]) shade(c, X(bubCellX(row, col)) + 2 * u, Y(bubCellY(row, state.descents)) + 5 * u, 22 * u, 22 * u, 0.32);
     for (let row = 0; row < rows; row++) for (let col = 0; col < bubRowCols(row); col++) {
       const cell = row * BUB_COLS + col;
-      const value = state.grid[cell];
-      if (!value) continue;
-      // A bubble that has just stuck gives a little against what it met (at most 1.5 world px).
-      const give = cell === m.stuck && nudge < 1 ? -Math.sin(nudge * Math.PI) * 1.5 : 0;
-      ball(c, value, X(bubCellX(row, col)), Y(bubCellY(row, state.descents) + give), r);
+      if (grid[cell]) hung(c, grid[cell]!, col, row, cell);
     }
   };
-  if (nudge < 1 || drop > 0 || stems.some((s) => s.broken > 0)) reef(ctx);
-  else steadyLayer(ctx, "reef", [strategyArtVersion(), state.descents, mood.above, stems.map((s) => `${s.x},${s.wide}`).join(), state.grid.join()].join("|"), reef);
+  const moving = nudge < 1 || drop > 0 || stage !== null || Boolean(state.hits?.length) || stems.some((s) => s.broken > 0) || forks.some((f) => f.busy);
+  if (moving) reef(ctx);
+  else steadyLayer(ctx, "reef", [strategyArtVersion(), state.descents, mood.above, stems.map((s) => `${s.x},${s.wide}`).join(), forks.map((f) => JSON.stringify(f)).join(), grid.join()].join("|"), reef);
+  for (const swing of stage?.moving ?? []) {
+    // The cluster swings about the bubble its root still holds: the side that lost its root drops first, then it settles.
+    const k = smooth(0, 1, swing.p);
+    const px = X(bubCellX(0, colOf(swing.root)) + swing.by * D * k), py = row0;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-Math.sign(swing.by) * Math.sin(Math.PI * Math.min(1, swing.p * 1.15)) * 0.13);
+    swing.cells.forEach((cell, n) => {
+      const row = Math.floor(cell / BUB_COLS);
+      ball(ctx, swing.values[n]!, (bubCellX(row, colOf(cell)) - bubCellX(0, colOf(swing.root))) * at.k, (bubCellY(row, state.descents) - bubCellY(0, state.descents)) * at.k, r);
+    });
+    ctx.restore();
+  }
   if (still) m.gone = [];
-  else drawGone(ctx, m, at, now);
+  else drawGone(ctx, state, m, at, now);
   if (state.flightColour) {
     if (!still && !arcadeReducedEffects()) m.trail.slice(0, -1).forEach((p, i) => {
       const t = (i + 1) / m.trail.length;
@@ -782,15 +1118,67 @@ function drawReef(ctx: Ctx, state: BubState, size: CanvasSize, mood: ReefMood): 
   rope(ctx, size.width, at.y + (state.danger ?? GUN_Y - 94) * k, u, near, mood.spark);
   const speed = state.flightColour ? RING_SPEED[state.boost ?? 0] ?? 0 : 0;
   launcher(ctx, at, mood.empty ? [] : loaded(state, m, now, still), speed);
+  if (state.seats) {
+    chamber(ctx, at, state, m, now, still);
+    if (!still) {
+      drawBlasts(ctx, m, at, now);
+      drawEarned(ctx, m, at, now);
+    }
+  }
   if (mood.chests) {
     const sinkingNow = still ? 0 : m.gone.filter((g) => g.falls && g.value === BUB_CHEST).length;
-    for (let i = 0; i < Math.min(BUB_V8_CHESTS, (state.chests ?? 0) - sinkingNow); i++) chest(ctx, at.gx + slotX(i) * u, at.foot, CHEST_W * u, 0, i % 2 === 1);
+    for (let i = 0; i < Math.min(BUB_V8_CHESTS, (state.chests ?? 0) - sinkingNow); i++) chest(ctx, at.gx + slotX(i, state) * u, at.foot, chestW(state) * u, 0, i % 2 === 1);
   }
   return { at, m };
 }
 
 /** How much of the ring each speed lights. */
 const RING_SPEED = [0.36, 0.7, 1] as const;
+
+interface ForkView {
+  x: number;
+  lean: number;
+  feet: ({ x: number } | null)[];
+  cut: number[];
+  /** A cluster's single root, drawn as bubbleRev 16 draws one. */
+  one: (RootSeat & { flip: boolean }) | null;
+  broken: number;
+  busy: boolean;
+}
+/** bubbleRev 17's roots this frame: each foot on its own bubble, through a swing too. */
+function braids(m: Memo, grid: readonly number[], moving: readonly Swinging[], now: number, still: boolean): ForkView[] {
+  return m.braids.flatMap((braid): ForkView[] => {
+    let busy = false;
+    const cut = braid.feet.map((foot) => (foot.broke < 0 ? 0 : still ? 1 : clamp((now - foot.broke) / 620)));
+    const feet = braid.feet.map((foot) => {
+      if (foot.broke >= 0) return null;
+      // The cell is where the whole result leaves it; a swing under way starts from where it still hangs.
+      const swing = moving.find((s) => s.root + s.by === foot.cell);
+      foot.x = swing ? bubCellX(0, colOf(swing.root)) + swing.by * D * smooth(0, 1, swing.p) : bubCellX(0, colOf(foot.cell));
+      if (swing) busy = true;
+      return { x: foot.x };
+    });
+    if (cut.some((k) => k > 0 && k < 1)) busy = true;
+    if (braid.feet.length === 1) {
+      const foot = braid.feet[0]!;
+      if (foot.broke >= 0 && cut[0]! >= 1) return [];
+      const held = foot.broke < 0;
+      const seat = held && !busy ? seatOf(grid, colOf(foot.cell)) : { x: foot.x, wide: braid.seat?.wide ?? 1 };
+      const was = braid.seat ?? seat, ease = still ? 1 : 0.16;
+      const x = held ? was.x + (seat.x - was.x) * ease : was.x, wide = was.wide + (seat.wide - was.wide) * ease;
+      const rest = Math.abs(seat.x - x) < 0.01 && Math.abs(seat.wide - wide) < 0.001;
+      braid.seat = rest && held ? seat : { x, wide };
+      return [{ x, lean: 0, feet, cut, one: { ...braid.seat, flip: colOf(foot.cell) % 2 === 1 }, broken: held ? 0 : Math.max(0.001, cut[0]!), busy: busy || (held && !rest) }];
+    }
+    const left = feet.flatMap((foot, k) => (foot ? [(foot.x - braid.x) * UNIT - ARMS[k]!] : []));
+    if (!left.length && cut.every((k) => k >= 1)) return [];
+    const want = left.length === 1 ? left[0]! * 0.7 : 0;
+    const lean = still || Math.abs(want - braid.lean) < 0.05 ? want : braid.lean + (want - braid.lean) * 0.14;
+    if (lean !== want) busy = true;
+    braid.lean = lean;
+    return [{ x: braid.x, lean, feet, cut, one: null, broken: 0, busy }];
+  });
+}
 
 /** A root sits over the middle of the bubbles it runs into, never more than half a bubble from the one it holds. */
 function seatOf(grid: readonly number[], col: number): RootSeat {
@@ -802,19 +1190,19 @@ function seatOf(grid: readonly number[], col: number): RootSeat {
 }
 
 /** Where roots may show: the open water above the top row, and the small gaps between bubbles that touch. */
-function nestOf(state: BubState, width: number, row0: number, X: (x: number) => number, Y: (y: number) => number): Path2D | null {
+function nestOf(grid: readonly number[], descents: number, width: number, row0: number, X: (x: number) => number, Y: (y: number) => number): Path2D | null {
   if (typeof Path2D === "undefined") return null;
   const path = new Path2D();
   path.rect(-20, -4, width + 40, row0 + 4);
   const at = (cell: number): [number, number] => {
     const row = Math.floor(cell / BUB_COLS);
-    return [X(bubCellX(row, cell % BUB_COLS)), Y(bubCellY(row, state.descents))];
+    return [X(bubCellX(row, cell % BUB_COLS)), Y(bubCellY(row, descents))];
   };
-  state.grid.forEach((value, cell) => {
-    if (!value || !state.grid[cell + 1] || (cell % BUB_COLS) + 1 >= bubRowCols(Math.floor(cell / BUB_COLS))) return;
+  grid.forEach((value, cell) => {
+    if (!value || !grid[cell + 1] || (cell % BUB_COLS) + 1 >= bubRowCols(Math.floor(cell / BUB_COLS))) return;
     // Two side by side make a gap with the bubble that touches both, above and below.
     const beside = neighbours(cell + 1);
-    for (const n of neighbours(cell)) if (state.grid[n] && beside.includes(n)) {
+    for (const n of neighbours(cell)) if (grid[n] && beside.includes(n)) {
       const [ax, ay] = at(cell), [bx, by] = at(cell + 1), [cx, cy] = at(n);
       path.moveTo(ax, ay);
       path.lineTo(bx, by);
@@ -842,12 +1230,35 @@ export function drawReefAim(ctx: Ctx, size: CanvasSize, shot: { vx: number; vy: 
   const X = (x: number): number => at.x + x * k;
   const Y = (y: number): number => at.y + y * k;
   const r = BUB_R * k;
-  const out = bubV16Forecast(state, shot.vx, shot.vy);
+  const seen = state.seats ? bubV17See(state, shot.vx, shot.vy) : null;
+  const out = state.seats ? null : bubV16Forecast(state, shot.vx, shot.vy);
   const place = (cell: number): { x: number; y: number } => ({ x: bubCellX(Math.floor(cell / BUB_COLS), cell % BUB_COLS), y: bubCellY(Math.floor(cell / BUB_COLS), state.descents) });
-  if (out?.popped.length) {
+  const popped: number[] = [...(out?.popped ?? [])], fallen: number[] = out?.popped.length ? [...out.fallen] : [];
+  if (seen) {
+    // Each bubble as the whole shot leaves it, a swing and what it sets off included.
+    const ghosts: { value: number; to: number }[] = [];
+    for (const [cell, fate] of fates(seen.settled)) {
+      if (cell === seen.cell) continue;
+      if (fate.kind === "pops") popped.push(cell);
+      else if (fate.kind === "falls") fallen.push(cell);
+      else if (fate.kind === "swings") ghosts.push({ value: state.grid[cell]!, to: fate.to });
+    }
+    // Where a cut root lets the cluster swing to: its bubbles faint in the water it will cross.
+    for (const { value, to } of ghosts) {
+      const p = place(to);
+      if (state.grid[to] && !popped.includes(to) && !fallen.includes(to)) continue;
+      ball(ctx, value, X(p.x), Y(p.y), r, 0.34);
+      ctx.strokeStyle = "rgba(224,252,255,.6)";
+      ctx.lineWidth = u;
+      ctx.beginPath();
+      ctx.arc(X(p.x), Y(p.y), r - 0.6 * u, 0, TAU);
+      ctx.stroke();
+    }
+  }
+  if (popped.length) {
     for (const [cells, light, strength, line, width] of [
-      [out.fallen, "#9ff4ff", 0.32, "rgba(214,252,255,.85)", 1.6],
-      [out.popped, "#fff2c0", 0.55, "rgba(255,251,224,.95)", 1.7],
+      [fallen, "#9ff4ff", 0.32, "rgba(214,252,255,.85)", 1.6],
+      [popped, "#fff2c0", 0.55, "rgba(255,251,224,.95)", 1.7],
     ] as const) for (const cell of cells) {
       const p = place(cell);
       const value = state.grid[cell];
@@ -863,7 +1274,9 @@ export function drawReefAim(ctx: Ctx, size: CanvasSize, shot: { vx: number; vy: 
   }
   // The path, as far as the level shows it (Easy two bounces, Hard one, Expert a short way; Normal all of it).
   const left = BUB_WALL + BUB_R, right = BUB_WORLD_W - BUB_WALL - BUB_R;
-  const end = out ? place(out.cell) : null;
+  const end = out ? place(out.cell) : seen ? { x: seen.x, y: seen.y } : null;
+  // A Torpedo runs on through the reef, so its line goes to the very end; anything else stops at its socket.
+  const close = (seen?.value === BUB_LINE ? 5 : 22) / UNIT;
   const reach = state.trail;
   let x = BUB_SHOOTER_X, y = GUN_Y, vx = shot.vx / 64;
   const vy = shot.vy / 64;
@@ -882,7 +1295,7 @@ export function drawReefAim(ctx: Ctx, size: CanvasSize, shot: { vx: number; vy: 
       travelled += step / 4;
       if (reach !== undefined && reach > 0 && bounces > reach) break;
       if (reach === 0 && travelled >= BUB_SHORT_TRAIL_PX) break;
-      if (end && Math.hypot(x - end.x, y - end.y) < 22 / UNIT) {
+      if (end && Math.hypot(x - end.x, y - end.y) < close) {
         arrived = true;
         break;
       }
@@ -896,11 +1309,23 @@ export function drawReefAim(ctx: Ctx, size: CanvasSize, shot: { vx: number; vy: 
     }
     if (arrived || (reach !== undefined && reach > 0 && bounces > reach) || (reach === 0 && travelled >= BUB_SHORT_TRAIL_PX)) break;
   }
+  if (arrived && end && seen?.value === BUB_BOMB) {
+    // The Mine's blast, at its own reach.
+    ctx.save();
+    ctx.fillStyle = "rgba(255,226,170,.14)";
+    ctx.strokeStyle = "rgba(255,240,206,.85)";
+    ctx.lineWidth = 1.6 * u;
+    ctx.beginPath();
+    ctx.arc(X(end.x), Y(end.y), (BUB_V17_MINE_REACH + BUB_R * 0.5) * k, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   if (arrived && end) {
     // The ghost reads as a socket, distinct from a solid bubble even in
     // front of the sunbeams. Never extend a level's shortened guide.
     const cx = X(end.x), cy = Y(end.y);
-    ball(ctx, bubNextColour(state, 0), cx, cy, r, 0.5);
+    ball(ctx, seen?.value ?? bubNextColour(state, 0), cx, cy, r, seen && seen.value !== bubNextColour(state, 0) ? 0.72 : 0.5);
     ctx.save();
     ctx.lineWidth = u * 1.6;
     ctx.strokeStyle = "rgba(224,252,255,.95)";
@@ -912,6 +1337,28 @@ export function drawReefAim(ctx: Ctx, size: CanvasSize, shot: { vx: number; vy: 
     ctx.restore();
   }
   ring(ctx, at, RING_SPEED[clamp(Math.round(shot.fast ?? 0), 0, 2) as 0 | 1 | 2]);
+  if (seen) seatAim(ctx, at, state, seen);
+}
+
+/** What the aimed shot would do for the seats: each empty one's ring as far as it would bring it, lit where it would fill. */
+function seatAim(ctx: Ctx, at: ReefLayout, state: BubState, seen: BubV17Seen): void {
+  const { gx, gy, u } = at;
+  const ordinary = !state.arm;
+  const matched = seen.settled.waves[0]!.popped.length > 0;
+  const now = [(state.run ?? 0) / BUB_V17_EARN[0], 0, (state.pair ?? 0) / BUB_V17_EARN[2]];
+  const then = [
+    ordinary ? (matched ? ((state.run ?? 0) + 1) / BUB_V17_EARN[0] : 0) : now[0]!,
+    Math.min(1, seen.drops / BUB_V17_EARN[1]),
+    Math.min(1, ((state.pair ?? 0) + seen.chests) / BUB_V17_EARN[2]),
+  ];
+  SEATS.forEach((seat, k) => {
+    if (state.seats![k] && state.arm !== k + 1) return;
+    // A miss would lose the run of matches: its marks go out while the shot is aimed there.
+    seatRing(ctx, at, k, Math.min(now[k]!, then[k]!), { earns: seen.earns[k]!, share: then[k]! });
+    if (!seen.earns[k]) return;
+    glow(ctx, gx + seat.x * u, gy + seat.y * u, 32 * u, LIGHT[k]!, 0.75);
+    ball(ctx, BUB_SPECIALS[k]!, gx + seat.x * u, gy + seat.y * u, SEAT_R * u, 0.6);
+  });
 }
 
 /* ================================ Finishes ================================ */
@@ -955,13 +1402,13 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
       const rise = part(180 + i * 60, 960 + i * 64), up = 1 - (1 - rise) ** 2.2;
       const down = part(1330 + (i > 3 ? 150 : 0), land);
       const settle = foot + dy * u;
-      const hx = gx + slotX(i) * u, hy = foot - CHEST_W * 0.42 * u;
+      const hx = gx + slotX(i, state) * u, hy = foot - chestW(state) * 0.42 * u;
       const tx = gx + fx * u, ty = size.height * fy;
       const ex = gx + ax * u, ey = settle - FLOAT_W * 0.42 * u;
       const fall = down * down * (2.2 - 1.2 * down);
       const x = lerp(lerp(hx, tx, up), ex, fall) + (last ? 0 : Math.sin(ms / 170 + i * 1.7) * 3 * u * up * (1 - fall));
       const y = lerp(lerp(hy, ty, up), ey, fall);
-      const ww = lerp(lerp(CHEST_W, 46, up), FLOAT_W, smooth(0.6, 1, fall)) * u;
+      const ww = lerp(lerp(chestW(state), 46, up), FLOAT_W, smooth(0.6, 1, fall)) * u;
       if (ms >= land || last) {
         const wide = last ? 1 : part(open, open + 260);
         const bump = last ? 0 : Math.max(0, 1 - (ms - land) / 180) * 2 * u;
@@ -1017,7 +1464,7 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
   }
   for (let i = 0; i < Math.min(BUB_V8_CHESTS, state.chests ?? 0); i++) {
     const open = last ? 1 : clamp((p - 0.515 - i * 0.05) / 0.06);
-    chest(ctx, at.gx + slotX(i) * u, at.foot, (CHEST_W + 5 * open) * u, open, i % 2 === 1, 1, true);
+    chest(ctx, at.gx + slotX(i, state) * u, at.foot, (chestW(state) + 5 * open) * u, open, i % 2 === 1, 1, true);
   }
 }
 

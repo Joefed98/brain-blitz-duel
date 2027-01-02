@@ -10,12 +10,23 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { courseGhostOf } from "@/lib/live/courseGhosts";
 import { makeStepper, replayToEnd } from "@/lib/replay/steppers";
 
+import { rivalReadOf } from "@/lib/live/rival/readsAll";
+import { rivalRulesOf, type RivalPlace } from "@/lib/live/rival/rules";
+
 import { GHOST_TRACK_STEP_TICKS, type StoredGhostTrack } from "./recordedGhost";
+import { packRival, RIVAL_TRACK_STEP, type StoredRivalTrack } from "./rivalTrack";
 
 /** The stored run's positions over time, or null (no course ghost for the game, or no engine replay). */
-export function ghostTrack(puzzle: PuzzleData, answer: string): StoredGhostTrack | null {
+export const ghostTrack = (puzzle: PuzzleData, answer: string): StoredGhostTrack | null => runTracks(puzzle, answer)?.ghost ?? null;
+
+/**
+ * Both tracks of a stored run from one replay: the course ghost's (`ghost`), and, in a ranked race, the whole run's the ranked
+ * ghost plays (`run`, rivalTrack.ts). Null when the game has neither or the stepper can't play it.
+ */
+export function runTracks(puzzle: PuzzleData, answer: string): { ghost: StoredGhostTrack | null; run: StoredRivalTrack | null } | null {
   const course = courseGhostOf(puzzle.type);
-  if (!course) return null;
+  const rival = rivalRulesOf(puzzle.type) ? rivalReadOf(puzzle.type) : null;
+  if (!course && !rival) return null;
   let stepper;
   try {
     stepper = makeStepper(puzzle, answer);
@@ -24,19 +35,29 @@ export function ghostTrack(puzzle: PuzzleData, answer: string): StoredGhostTrack
   }
   if (!stepper || stepper.needsDict) return null;
   const points: [number, number, number][] = [];
+  const places: RivalPlace[] = [];
+  let whole = true;
+  const seen = (state: unknown) => {
+    const at = rival?.(state);
+    if (at) places.push(at);
+    else whole = false;
+  };
   const note = (tick: number, state: unknown) => {
-    const at = course.read(state, puzzle);
+    const at = course?.read(state, puzzle);
     if (!at) return;
     points.push([Math.round((tick * 1000) / TICKS_PER_SECOND), Math.round(at.gx), Math.round(at.gy)]);
   };
   try {
-    note(0, stepper.init());
+    const first = stepper.init();
+    note(0, first);
+    seen(first);
     const end = replayToEnd(stepper, (state, tick) => {
       if (tick % GHOST_TRACK_STEP_TICKS === 0) note(tick, state);
+      if (tick % RIVAL_TRACK_STEP === 0) seen(state);
     });
     if (end.ticks % GHOST_TRACK_STEP_TICKS !== 0) note(end.ticks, end.state);
   } catch {
     return null;
   }
-  return points.length ? points : null;
+  return { ghost: points.length ? points : null, run: whole && places.length ? packRival(places) : null };
 }

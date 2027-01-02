@@ -30,6 +30,7 @@ import {
   SKYLINE_V9_CORE_MAX,
   type SkylineState,
 } from "../src/lib/arcade/skyline";
+import { SKYLINE_REV_THROW } from "../src/lib/arcade/skylineThrow"; // 1 Jan 2027: the stamp dealt today
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ocActive, ocWindow, OC_TICKS } from "../src/lib/arcade/overcharge";
 import { encodeSkylineRun, replaySkylineRun } from "../src/lib/duel/skyline";
@@ -38,6 +39,7 @@ import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra"; // Change
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { demoRevAccepted } from "../src/lib/duel/introDemo.functions";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+import { hasScorePart } from "../src/lib/duel/scoreList";
 import { PRACTICE_STAMPS } from "../src/lib/duel/practiceStamps.data";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { bot } from "./arcade-skill-bands/bots/skyline";
@@ -68,8 +70,8 @@ for (const level of LEVELS) {
   }
   ok(same === 12, `${level}: 12 of 12 deals are skylineRev 13 on skylineRev 12's seed; skylinePreOvercharge deals skylineRev 12 (${same})`);
 }
-ok(LIVE_BANDS.skyline!.rev === SKYLINE_REV_PAIRS && LIVE_BANDS.skyline!.std?.rev === SKYLINE_REV_PAIRS, "LIVE_BANDS lists skylineRev 15 and its spec"); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
-ok(/skylineRev=15\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
+ok(LIVE_BANDS.skyline!.rev === SKYLINE_REV_THROW && LIVE_BANDS.skyline!.std?.rev === SKYLINE_REV_THROW, "LIVE_BANDS lists skylineRev 16 and its spec"); // Changed 1 Jan 2027 (routine consequence of skylineRev 16) (15 → 16) // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
+ok(/skylineRev=16\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`); // Changed 1 Jan 2027 (routine consequence of skylineRev 16) (15 → 16) // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
 
 /* 2. The window */
 {
@@ -150,7 +152,7 @@ for (const rev of [10, 11, 12]) {
 ok(skylineCheckpoint(skylineGameFor(SKYLINE_REV_OVERCHARGE).init(4242)).checksum !== skylineCheckpoint(skylineGameFor(SKYLINE_REV_FLOORS).init(4242)).checksum, "skylineRev 13's checksum carries the window");
 
 /* 5. The intro demo keeps playing */
-ok(demoRevAccepted("skyline", SKYLINE_REV_PAIRS) && !demoRevAccepted("skyline", 12) && !demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 15 plays; one on 12 or 13 stays stopped"); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
+ok(demoRevAccepted("skyline", SKYLINE_REV_THROW) && !demoRevAccepted("skyline", SKYLINE_REV_PAIRS) && !demoRevAccepted("skyline", 12) && !demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 16 plays; one on 12, 13 or 15 stays stopped"); // Changed 1 Jan 2027 (routine consequence of skylineRev 16) (15 → 16) // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
 ok(!demoRevAccepted("skyline", 11), "a demo on skylineRev 11 stays stopped (the list is the dealt stamp and the one before it)");
 
 /* 6. The words */
@@ -158,7 +160,7 @@ ok(!demoRevAccepted("skyline", 11), "a demo on skylineRev 11 stays stopped (the 
   const help = PUZZLE_INSTRUCTIONS.skyline!;
   // skylineRev 15 (22 Dec 2026) dropped Overcharge, so the live help must not name it.
   ok(!/overcharge/i.test(JSON.stringify(help.how)), "the live help no longer names Overcharge");
-  ok(!/overcharge/i.test(JSON.stringify(help.score)) && /5 for every floor that lands/.test(JSON.stringify(help.score)), "the live score list is skylineRev 15's, with no Overcharge");
+  ok(!/overcharge/i.test(JSON.stringify(help.score)) && hasScorePart(help.score, "Height", 160) && hasScorePart(help.score, "Level floors", 40), "the live score list is skylineRev 16's, with no Overcharge"); // Changed 1 Jan 2027 (routine consequence of skylineRev 16) (was /5 for every floor that lands/)
 }
 
 if (failures.length) {

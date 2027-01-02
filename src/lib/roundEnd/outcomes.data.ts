@@ -131,7 +131,7 @@ export const OUTCOMES = {
   inkbridge: { win: "every coin is potted", losses: ["clock"] },
   tilt: { win: "every maze is cleared", losses: ["clock"] },
   outpost: {
-    win: "the core still stands when the last enemy is dealt with or time ends",
+    win: "the base still stands when the last enemy is dealt with or time ends",
     losses: ["core"],
   },
   storm: { win: "the full 90 seconds are survived", losses: ["struck"] },
@@ -176,7 +176,7 @@ export const OUTCOMES = {
     win: "the line is crossed",
     losses: ["clock", "grip"],
     setback:
-      "grip: `restarts` above 0 (a river fall, a failed ledge or the chase; each puts the hero back)",
+      "grip: in the forest race (swingRev 24) `falls` above 0 (a fall in the river); before it `restarts` above 0 (a river fall, a failed ledge or the chase; each puts the hero back)",
   },
   nightshift: {
     win: "the van is reached with all three bars",
@@ -252,6 +252,8 @@ export const OUTCOMES = {
     losses: ["clock", "outsprinted"],
     readFrom: "phone score",
   },
+  // All-Rounder (2 Jan 2027): a meeting won is 120 points, an average of 24 an event (ROUNDER_WIN, allrounder.renderer.ts).
+  allrounder: { win: "the five events are worth 120 or more", losses: ["short"], readFrom: "phone score" },
   puckrush: {
     win: "the goal quota is reached",
     losses: ["clock", "conceded", "save"],

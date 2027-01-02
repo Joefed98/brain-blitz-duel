@@ -165,6 +165,13 @@ export function recordedDue(waitMs: number): boolean {
   return waitMs >= RECORDED_AFTER_MS;
 }
 
+/* ------------------------------------------------------------------ accept and decline (docs/rated/accept.md) */
+
+/** The ring: how long both players have to accept. */
+export const ACCEPT_MS = 10_000;
+/** Before it: both phones ask about once a second, so both have heard by the time the ring starts. */
+export const ACCEPT_HEAR_MS = 1_000;
+
 /** One waiting player as the queue holds them. */
 export interface QueueEntry {
   userId: string;
@@ -179,6 +186,8 @@ export interface QueueEntry {
    * recorded run.
    */
   placement: boolean;
+  /** Their phone knows Accept and Decline (docs/rated/accept.md); a page opened before it counts as accepted. */
+  accepts?: boolean;
 }
 
 /**
@@ -524,8 +533,10 @@ export function typesOf(games: readonly { type: string }[]): PuzzleType[] {
 export interface AbortCooldown {
   /** When the player may search again (server ms). */
   untilMs: number;
-  /** Set-up leaves counted in the window. */
+  /** Set-up leaves counted in the window, and matches turned down or not accepted in time. */
   aborts: number;
+  /** How many of them were matches not accepted; absent for none. */
+  misses?: number;
 }
 
 /**
@@ -536,13 +547,16 @@ export function abortCooldown(
   abortTimesMs: readonly number[],
   nowMs: number,
   ladder: { periodMs: number; waitsMs: readonly number[] },
+  /** Matches turned down or not accepted in time: on the same ladder, and the latest always waits at least `waitMs`. */
+  missed: { timesMs: readonly number[]; waitMs: number } = { timesMs: [], waitMs: 0 },
 ): AbortCooldown | null {
-  const counted = abortTimesMs.filter((t) => Number.isFinite(t) && t <= nowMs && nowMs - t < ladder.periodMs);
+  const inWindow = (t: number) => Number.isFinite(t) && t <= nowMs && nowMs - t < ladder.periodMs;
+  const misses = missed.timesMs.filter(inWindow);
+  const counted = [...abortTimesMs.filter(inWindow), ...misses];
   if (counted.length === 0) return null;
   const wait = ladder.waitsMs[Math.min(counted.length, ladder.waitsMs.length) - 1] ?? 0;
-  if (wait <= 0) return null;
-  const untilMs = Math.max(...counted) + wait;
-  return untilMs > nowMs ? { untilMs, aborts: counted.length } : null;
+  const untilMs = Math.max(wait > 0 ? Math.max(...counted) + wait : 0, misses.length ? Math.max(...misses) + missed.waitMs : 0);
+  return untilMs > nowMs ? { untilMs, aborts: counted.length, ...(misses.length ? { misses: misses.length } : {}) } : null;
 }
 
 /* ------------------------------------------------------------------ leaving a match (Joe, 12 Nov 2026) */

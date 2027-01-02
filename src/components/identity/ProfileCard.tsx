@@ -20,7 +20,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { SaveProgressOffer } from "@/components/account/SaveProgress";
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, Skeleton } from "@/design/components";
 import { DEFAULT_LOOK, PlayerCard, type CardLook } from "@/design/identity";
 import { cachedAccount, useAccount, type AccountCard } from "@/lib/account/accountApi";
 import { useMyBadges } from "@/lib/badges/badgesApi";
@@ -28,7 +28,8 @@ import { titleName } from "@/lib/badges/catalogue";
 import { useMyIdentity } from "@/lib/identity/identityApi";
 import { recordIdentityEvent } from "@/lib/identity/identityEvents";
 import type { Loadout } from "@/lib/identity/backend";
-import { useRatedStatus } from "@/lib/rated/ratedApi";
+import { useKeptRoom } from "@/lib/keptRoom";
+import { useRatedAsking, useRatedStatus } from "@/lib/rated/ratedApi";
 import { ProfileRating } from "@/components/rated/ProfileRating";
 import { usePlusStatus } from "@/lib/plus/plusApi";
 
@@ -135,7 +136,9 @@ export function ProfileStrongest() {
 function RatingsPart({ part }: { part: "ratings" | "strongest" }) {
   const account = useAccount();
   const rated = useRatedStatus();
+  const room = useKeptRoom("ratings", "[data-profile-rating]", useRatedAsking());
   const isAccount = account.kind === "account" || (account.kind === "unknown" && cachedAccount() !== null);
+  if (isAccount && !rated && part === "ratings" && room !== null) return <Skeleton kind="card" height={room} />;
   if (!isAccount || !rated) return null;
   return <ProfileRating status={rated} part={part} />;
 }

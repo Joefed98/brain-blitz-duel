@@ -10,7 +10,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 import { useMomentElapsed, useRoomMomentCues } from "@/lib/fx/useRoomMoments";
 import { LINEUP, SHOW_LINEUP_SPEC, SHOW_VERSUS_SPEC, VERSUS, gameStartsInSeconds, lineupCardHeight } from "@/lib/fx/showTimings";
 import type { RatedMatch } from "@/lib/rated/backend";
-import { backendNow } from "@/lib/rated/ratedApi";
+import { readRatedMatch } from "@/lib/rated/ratedApi";
 import { bestOfLabel, headToHeadLine } from "@/lib/rated/rules";
 import { useLayoutMode } from "@/lib/layoutMode";
 
@@ -37,6 +37,8 @@ export interface ShowSeat {
   me: boolean;
   /** The seat's colour token for the versus glows (`var(--jz-player-N)`). */
   colour: string;
+  /** The room's cards are still on their way: the blank card stands until this one lands on it. */
+  coming?: boolean;
 }
 
 export interface ShowPrepareProps {
@@ -130,8 +132,7 @@ function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, rate
   useEffect(() => {
     if (!ratedMatchId) return;
     let on = true;
-    void backendNow().then(async (b) => {
-      const m = b ? await b.match(ratedMatchId).catch(() => null) : null;
+    void readRatedMatch(ratedMatchId).then((m) => {
       if (on) setMatch(m);
     });
     return () => {
@@ -164,8 +165,8 @@ function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, rate
             <div className="jz-show-head jz-show-line" style={{ ...line(VERSUS.chipsAt), top: view.headY }}>
               {head.map((t, i) => (t ? <p key={i} className={i ? "jz-show-head2" : "jz-show-head1"} data-one-line>{t}</p> : null))}
             </div>
-            <CardSlot className="jz-show-pos" style={{ left: view.a.x, top: view.a.y }} player={me.player} height={view.cardH} arrive="left" delayMs={at(VERSUS.cardsAt)} />
-            <CardSlot className="jz-show-pos" style={{ left: view.b.x, top: view.b.y }} player={them.player} height={view.cardH} arrive="right" delayMs={at(VERSUS.cardsAt)} />
+            <CardSlot className="jz-show-pos" style={{ left: view.a.x, top: view.a.y }} player={me.player} blank={!!me.coming} height={view.cardH} arrive="left" delayMs={at(VERSUS.cardsAt)} />
+            <CardSlot className="jz-show-pos" style={{ left: view.b.x, top: view.b.y }} player={them.player} blank={!!them.coming} height={view.cardH} arrive="right" delayMs={at(VERSUS.cardsAt)} />
             {rated && stakes ? (
               <div className="jz-show-pos jz-show-line jz-show-stakes" data-stakes-chips style={{ ...line(VERSUS.linesAt[1]), left: view.under.a.x, top: view.under.a.y }}>
                 <span className="jz-show-chip" data-win>+{stakes.win} win</span>
@@ -284,7 +285,7 @@ function ShowLineup({ startedAt, seats, roomCode, rounds, firstGame, tv = false 
         <GoldRule className="jz-show-lineup-rule" delayMs={at(LINEUP.ruleAt)} />
         <div className="jz-show-lineup-grid" data-lineup-count={seats.length}>
           {seats.map((s, i) => (
-            <CardSlot key={s.slot} player={s.player} height={h} arrive="left" delayMs={at(LINEUP.cardsAt + i * LINEUP.gapMs)} />
+            <CardSlot key={s.slot} player={s.player} blank={!!s.coming} height={h} arrive="left" delayMs={at(LINEUP.cardsAt + i * LINEUP.gapMs)} />
           ))}
         </div>
         <p className="jz-show-line jz-show-note" data-show-next data-one-line style={line(LINEUP.nextAt)}>

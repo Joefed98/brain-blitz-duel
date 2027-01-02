@@ -1,98 +1,124 @@
-import { opCanSend, opCanUpgrade, opDealOf, opMapOf, opOrbXY, opStep, OP_BOLT, OP_CHAIN_REACH, OP_RANGE, type OpState } from "../../../src/lib/arcade/outpost";
-import { opOverlap } from "../../../src/lib/arcade/outpostCrossing";
-import { valleyTapCentres } from "../../../src/lib/arcade/outpostValley.renderer";
+import { decodeInputEvents } from "../../../src/lib/arcade/engine";
+import {
+  FIGHT, FOOT, HELI, PLAN, TANK, VY_BRIDGE, VY_BUILD, VY_FOES, VY_GO, VY_SELL, VY_UPGRADE, vyDealOf, vyPrice, vyUpPrice, type VyState,
+} from "../../../src/lib/arcade/outpostValleys";
+import { vySpotAt } from "../../../src/lib/arcade/outpostValleys.renderer";
+import { OUTPOST_VALLEYS_BANK } from "../../outpost-valleys-deal";
 import type { Play, Pt } from "../lib";
 
-/** The example's sockets, as the map lists them: 1 is above the crossing of the two roads, 6 near the core. */
+/**
+ * Outpost outpostRev 3: the example's own proving run, played by touch: each build, upgrade, Go and bridge as its tick comes.
+ * Cut to a build, its upgrade, a wave sent, the bridge turning troops to the ford, and the bridge tipping tanks.
+ */
 export default (async (d) => {
-  const box = (await d.page.locator("[data-game-region] [data-game-arena]").boundingBox())!;
-  const state = () => d.state<OpState>();
-  const socket = async (p: number): Promise<Pt> => {
-    const [x, y] = valleyTapCentres(await state(), { width: box.width, height: box.height })[p]!;
+  const box = (await d.page.locator("[data-game-region] canvas").first().boundingBox())!;
+  const seed = (d.puzzle as { seed: number }).seed;
+  const plan = decodeInputEvents(OUTPOST_VALLEYS_BANK.solve(seed, "normal")!);
+  const state = () => d.state<VyState>();
+  const spot = async (i: number): Promise<Pt> => {
+    const [x, y] = vySpotAt(await state(), { width: box.width, height: box.height }, i);
     return [box.x + x, box.y + y];
   };
-  const deal = opDealOf(await state());
-  const map = opMapOf(deal);
-  /** The raiders in a Bolt's Chain reach. */
-  const near = (s: OpState, p: number): number => {
-    const r = (OP_RANGE[OP_BOLT] * OP_CHAIN_REACH) / 100;
-    return deal.orbs.filter((_, i) => {
-      if (s.st[i] !== 1) return false;
-      const [x, y] = opOrbXY(deal, s, i);
-      return Math.hypot(x - map.pads[p]![0], y - map.pads[p]![1]) < r;
-    }).length;
-  };
-  const chain = (s: OpState) => s.tw.findIndex((t, p) => t === OP_BOLT && s.cd[p] === 0 && near(s, p) >= 3);
   const till = async (t: number) => {
-    const now = await d.tick();
-    if (t > now) await d.step(t - now);
+    for (let now = await d.tick(); now < t; now = await d.tick()) await d.step(Math.min(20, t - now));
   };
-  /** Taps a socket or a tower: a press shorter than the hold that opens its upgrades. */
-  const touch = async (p: number) => {
-    await d.press(await socket(p));
-    await d.step(7);
-    await d.release();
+  let sel = -1, next = 0;
+  /** One of the plan's moves by touch, `look` ticks between a tap and the next. */
+  const move = async (e: (typeof plan)[number], look = 6) => {
+    // A touch lands a tick or two off the plan's, so a coin can come a moment later.
+    const dear = (s: VyState) => (e.a === VY_BUILD ? vyPrice(vyDealOf(s), s, e.c) : e.a === VY_UPGRADE ? vyUpPrice(vyDealOf(s), s.guns[e.b]!, e.c) : 0) > s.coins;
+    for (let n = 0; dear(await state()); n++) {
+      if (n > 90) throw new Error(`outpost: no coins for move ${JSON.stringify(e)} at ${(await state()).tick}`);
+      await d.step(4);
+    }
+    const s = await state(), deal = vyDealOf(s);
+    if (e.a === VY_BUILD) {
+      if (sel !== e.b) await d.tap(await spot(e.b));
+      await d.step(look);
+      await d.tap(`.vy-cards button:nth-child(${deal.shop.indexOf(e.c) + 1})`);
+      sel = e.b;
+    } else if (e.a === VY_UPGRADE) {
+      if (sel !== e.b) await d.tap(await spot(e.b));
+      await d.step(look);
+      await d.tap(`.vy-cards button:nth-child(${e.c + 1})`);
+      sel = e.b;
+    } else if (e.a === VY_SELL) {
+      if (sel !== e.b) await d.tap(await spot(e.b));
+      await d.step(look);
+      await d.tap(".vy-sell");
+      sel = -1;
+    } else {
+      // The button is Go only between waves, and the bridge's only in one.
+      for (let n = 0; (await state()).phase !== (e.a === VY_GO ? PLAN : FIGHT); n++) {
+        if (n > 300) throw new Error(`outpost: waited too long for ${JSON.stringify(e)}`);
+        await d.step(2);
+      }
+      await d.tap(".vy-big");
+      if (e.a === VY_GO) sel = -1;
+    }
+    await d.step(3);
   };
-  const bolt = async (p: number, look = 8) => {
-    await touch(p);
-    await d.step(look);
-    await d.tap('[data-outpost-card="t0"]');
-    await d.step(4);
-    if ((await state()).tw[p] !== OP_BOLT) d.log(`socket ${p} has no Bolt`);
-  };
-  /** Out of sight: builds the sockets in turn as the coins allow and fires full towers, until `until` says so. */
-  const play = async (queue: number[], until: (s: OpState) => boolean, max = 1800) => {
-    const end = (await d.tick()) + max;
-    for (;;) {
-      const s = await state();
-      if (until(s)) return;
-      if (s.ended || s.tick > end) throw new Error(`outpost: waited too long, at ${s.tick}`);
-      const p = chain(s);
-      if (p >= 0) await touch(p);
-      else if (queue.length && s.coins >= 60) await bolt(queue.shift()!);
-      await d.step(5);
+  /** Plays the plan up to (not counting) move `n`. */
+  const play = async (n: number) => {
+    for (; next < n; next++) {
+      await till(plan[next]!.t - 8);
+      await move(plan[next]!);
     }
   };
-  await till(100);
-  await bolt(6);
-  await till(560);
-  await d.clip("Tap a socket, then a tower", async () => {
-    await d.wait(700);
-    await bolt(1, 36);
-    await d.wait(2900);
-  });
-  await d.skipTo((s: OpState) => s.cd[1] === 0 && near(s, 1) >= 3, 1200);
-  await d.clip("Tap a glowing tower", async () => {
-    await d.wait(600);
-    await touch(1);
-    await d.wait(2300);
-  });
-  await play([], (s) => opCanUpgrade(s, 1) && s.coins >= 80);
-  await d.clip("Hold a tower to upgrade it", async () => {
-    await d.wait(600);
-    await d.press(await socket(1));
-    await d.wait(1000);
-    await d.release();
-    await d.wait(600);
-    await d.tap('[data-outpost-card="p0"]');
-    await d.wait(1700);
-  });
-  await play([], (s) => s.wv === 3 && opCanSend(deal, s) && opOverlap(deal, s));
-  await d.clip("Send early and beat it to score", async () => {
-    await d.wait(800);
-    await d.tap("[data-outpost-send]");
-    await d.wait(2400);
-  });
-  /** How long the wave sent early (the fourth) still stands if nothing more is touched. */
-  const left = (s: OpState): number => {
-    let n = s;
-    while (n.tick < s.tick + 400 && deal.orbs.some((o, i) => o.wave === 3 && n.st[i] !== 2)) n = opStep(n, null);
-    return n.tick - s.tick;
+  /** How many heavy ones stand on the bridge. */
+  const on = (s: VyState): number =>
+    s.foes.filter((f) => {
+      if (f.k === HELI) return false;
+      const w = vyDealOf(s).map.ways[vyDealOf(s).way[f.k]!]!;
+      return !VY_FOES[f.k]!.light && !f.up && w.gate >= 0 && f.d > w.gate && f.d < w.over;
+    }).length;
+  /** The plan's first move from here on that `is`. */
+  const find = (is: (e: (typeof plan)[number]) => boolean): number => {
+    const i = plan.findIndex((e, n) => n >= next && is(e));
+    if (i < 0) throw new Error("outpost: the plan has no such move");
+    return i;
   };
-  await play([0, 3, 2, 5], (s) => left(s) <= 130);
-  await d.clip("Wave beaten: a gem lights", async () => {
-    const s = await state();
-    await d.step(left(s));
-    await d.wait(1700);
+  const raise = (e: (typeof plan)[number]) => e.a === VY_BRIDGE && e.c === 1;
+
+  // 1 and 2. The first build, with a good look at its card, and the upgrade that follows it.
+  await d.clip("Tap a spot, then a tower", async () => {
+    await d.wait(700);
+    await move(plan[next++]!, 36);
+    await d.wait(1500);
   });
+  if (plan[next]?.a !== VY_UPGRADE) throw new Error("outpost: the plan's second move is no upgrade");
+  await d.clip("Pick one of two upgrades", async () => {
+    await d.wait(700);
+    await move(plan[next++]!, 30);
+    await d.wait(1500);
+  });
+  // 3. The first wave sent, down its coloured line.
+  await play(find((e) => e.a === VY_GO));
+  await d.clip("Each colour is a kind’s way in", async () => {
+    await d.wait(600);
+    await move(plan[next++]!);
+    await d.wait(3200);
+  });
+  // 4. The raise of the wave that brings troops: they turn off to the ford.
+  while (vyDealOf(await state()).waves[(await state()).wave]!.mix.every(([k]) => k !== FOOT) || (await state()).wave === 0) await play(find((e) => e.a === VY_GO) + 1);
+  await play(find(raise));
+  await d.clip("Raise the bridge: they go round", async () => {
+    await till(plan[next]!.t - 4);
+    await d.wait(400);
+    await move(plan[next++]!);
+    await d.wait(3600);
+  });
+  // 5. Tanks on the bridge as it rises.
+  while (vyDealOf(await state()).waves[(await state()).wave]!.mix.every(([k]) => k !== TANK)) await play(find((e) => e.a === VY_GO) + 1);
+  await play(find(raise) + 2);
+  for (let n = 0; on(await state()) < 2; n++) {
+    if (n > 200) throw new Error("outpost: no tanks came on to the bridge");
+    await d.step(1);
+  }
+  await d.clip("Raise it under tanks to tip them", async () => {
+    await d.step(12);
+    await move(plan[next++]!);
+    await d.wait(2200);
+  });
+  d.log(`ends at ${(await state()).tick}, ${(await state()).hp} health, ${(await state()).rejects} refused`);
 }) satisfies Play;

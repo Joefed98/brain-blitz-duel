@@ -28,7 +28,8 @@ import { inkBridgeGame } from "@/lib/arcade/inkBridge";
 import { burstGame } from "@/lib/arcade/burst";
 import { orbitGame, ORBIT_REV3, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
 import { decodeOrbitExtras, orbitRev3Game, orbitRev3StartFor, orbitStartForPuzzle, initRev3From, decodeOrbitHoles, decodeRev3Planets, buildCourse3, ORBIT_REV3_WORLD_W } from "@/lib/arcade/orbitRev3"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): orbitStartForPuzzle
-import { swingGameFor } from "@/lib/arcade/swing";
+import { grapplerRaceGame } from "@/lib/arcade/grapplerRace";
+import { grLevelOf } from "@/lib/arcade/grapplerLevels";
 import { snipGame } from "@/lib/arcade/snip";
 import { tiltGame } from "@/lib/arcade/tilt";
 import { makeBallTrackGame } from "@/lib/arcade/ballTrack";
@@ -54,7 +55,7 @@ import { replayJunctionRun } from "@/lib/duel/junction";
 import { replayInkBridgeRun } from "@/lib/duel/inkBridge";
 import { replayBurstRun } from "@/lib/duel/burst";
 import { replayOrbitRun } from "@/lib/duel/orbit";
-import { replaySwingRun } from "@/lib/duel/swing";
+import { replayGrapplerRun } from "@/lib/duel/grapplerRace";
 import { replaySnipRun } from "@/lib/duel/snip";
 import { replayTiltRun } from "@/lib/duel/tilt";
 import { replayBallTrackRun } from "@/lib/duel/ballTrack";
@@ -116,7 +117,8 @@ const CASES: Case[] = [
     },
     replay: (p, s, raw) => replayOrbitRun(s, raw, p.type === "orbit" ? p.orbitRev : undefined, p.type === "orbit" ? p.planets : undefined, p.type === "orbit" ? p.holes : undefined, p.type === "orbit" ? p.extras : undefined),
   },
-  { type: "swing", game: (p) => swingGameFor(p.type === "swing" ? p.swingRev : undefined) as unknown as AnyGame, replay: (p, s, raw) => replaySwingRun(s, raw, p.type === "swing" ? p.swingRev : undefined) },
+  // Changed 2 Jan 2027 (routine consequence of swingRev 24: the live stamp moves on, with its level and proved best run).
+  { type: "swing", game: (p) => grapplerRaceGame(grLevelOf((p as { level?: string }).level), p.type === "swing" ? p.best ?? 0 : 0) as unknown as AnyGame, replay: (p, s, raw) => replayGrapplerRun(s, raw, (p as { level?: string }).level, p.type === "swing" ? p.best : 0) },
   { type: "snip", game: g(snipGame), replay: r(replaySnipRun) },
   { type: "tilt", game: g(tiltGame), replay: r(replayTiltRun) },
   {

@@ -1462,7 +1462,7 @@ export class RacingView implements ThreeView<RacingState> {
       if (!gh || over) return;
       placeCar(g, this.path, gh.s, gh.x, 0, 0, true);
       const sp = project(cam, [g.root.position.x, g.root.position.y + 2.2, g.root.position.z]);
-      if (sp.depth < 1 && sp.depth > -1) tags.push({ name: gh.name, x: sp.x, y: sp.y, colour: gh.colour });
+      if (gh.name && sp.depth < 1 && sp.depth > -1) tags.push({ name: gh.name, x: sp.x, y: sp.y, colour: gh.colour });
     });
     this.hud = this.buildHud(state, cam, nowMs, tEnd, fin, tags);
     // The review shots' fast-forward (dev builds only; scripts/shots/racing-3d-shots.ts): frames on the way to a moment

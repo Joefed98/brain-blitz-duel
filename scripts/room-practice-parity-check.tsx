@@ -46,7 +46,8 @@ const PICTURE_CONTROLS: Record<string, string[]> = {
   swerve: ["Hold for the engine"],
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
-  outpost: ["Bolt", "Frost", "Mortar", "Send early"],
+  // Changed 2 Jan 2027 (routine consequence of outpostRev 3): the next wave's card, the round's five towers and Go. Before: ["Bolt", "Frost", "Mortar", "Send early"].
+  outpost: ["13 Troops", "Bolt: Rapid", "Lance: Pierces", "Mortar: Blasts", "Arc: Jumps", "Frost: Chills", "Go"],
   inkbridge: ["Undo", "Clear", "Drop"], // Changed 1 Jan 2027 (routine consequence of inkRev 22): was ["Undo", "Reset", "Release"]
   hover: ["Left engine", "Right engine"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: ["Swipe right to boost"]
   chargebank: ["Charge", "Bank"],

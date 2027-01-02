@@ -62,3 +62,20 @@ On purpose: the Arc / Lance bubble shows no price and Send early no longer says 
 read out by screen readers.
 
 Not checked here: a live room, and any phone.
+
+## outpostRev 3 (2 Jan 2027), against the prototype Joe passed and the signed look
+
+Sheets: `docs/design/build-sheets-dec-2026/outpost/valleys-375.jpg` and `valleys-390.jpg` (top row the prototype, bottom row the real
+game, played by touch in practice). Different deals, so the valleys and shops differ by design.
+
+1. **Header**: the app's own (timer ring with the game's mark, name, score), not the prototype's wave count and heart. The wave, its
+   six pips and what is coming sit on one strip over the top of the field; the base's health is the bar and number under the base.
+2. **The map**: valleys that fork and rejoin with a bridge and a ford, for the prototype's two roads and two bridges. One coloured
+   line with arrows for each kind, dashed for the way round, for the prototype's red chevrons.
+3. **The field fills the screen** behind the strip and the tray, as the signed game's does; the prototype had a navy tray below it.
+4. **Building spots** show a hammer, as the signed sockets do, for the prototype's plus.
+5. **Tower cards** have one or two words below the name, in one line, for the prototype's two lines; the full line is in the words above.
+6. **The Go button** is the signed tray's gold and the bridge's its orange; same words, same draining bar.
+7. **The finish** is the signed one (the roads light gold and the crystal rises; fallen, the crystal snaps and the field darkens),
+   then the signed radio box. The prototype had a plain card with the made-up players' scores.
+8. **The home tile, poster and motif** are the signed ones, which show the older map with the same towers, army, river and bridge.

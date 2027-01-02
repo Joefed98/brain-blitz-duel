@@ -7,6 +7,7 @@ import { MatchReport } from "@/components/career/MatchReport";
 import { RivalRecordPage } from "@/components/story/Rivals";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { FoundMoment, openInDark, useWakeAt } from "@/components/moments/stage/moments";
+import { MatchFound } from "@/components/rated/MatchFound";
 import { PlacementReveal, SearchFailed, VsScreen } from "@/components/rated/RatedMatchScreens";
 import { SEARCH_STOP_MS } from "@/components/rated/SearchRadar";
 import { formatKind, screensFor } from "@/components/rated/formatScreens";
@@ -15,14 +16,15 @@ import { APP_URL } from "@/config/appUrl";
 import { APP_NAME } from "@/lib/brand";
 import { calibrateServerClock, serverNow } from "@/lib/duel/clock";
 import { foundMomentMs } from "@/lib/duel/momentTimings";
-import { formatOf, isAborted, type BestOf, type RatedAborted, type RatedMatch, type RatedPick, type RatedResult, type SearchProgress } from "@/lib/rated/backend";
+import { formatOf, isAborted, type BestOf, type MatchOffer, type RatedAborted, type RatedMatch, type RatedPick, type RatedResult, type SearchProgress } from "@/lib/rated/backend";
 import { isRatedFormat, type RatedFormat } from "@/lib/rated/matchmaking";
-import { backendNow, refreshRated, useRatedPlayOpen, useRatedStatus } from "@/lib/rated/ratedApi";
+import { backendNow, noteMatch, refreshRated, useRatedPlayOpen, useRatedStatus } from "@/lib/rated/ratedApi";
 import { useMatchStory, useOpenStory } from "@/lib/rated/storyApi";
 import { backOrHome } from "@/lib/nav/appBack";
 import { prefersReducedMotion } from "@/lib/motion";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
 import { foundLine, ratedSeat } from "@/lib/rated/momentSeat";
+import { readyTape } from "@/lib/rated/tapeApi";
 import { noteRatedRoom } from "@/lib/rated/ratedRoom";
 import { ABORT_WAIT_LINE, abortLine, bestOfLabel, pickLabel, shownPicks } from "@/lib/rated/rules";
 import { shareResult } from "@/lib/share/shareResult";
@@ -122,12 +124,15 @@ function RatedScreen() {
   const enterRoom = (match: RatedMatch) => {
     if (!match.roomCode) return setPhase({ kind: "error", message: "That match’s room isn’t ready. Try again." });
     noteRatedRoom(match.roomCode, match.id, match.format);
+    noteMatch(match);
     const room = { to: "/duel/$code" as never, params: { code: match.roomCode } as never };
     const go = () => void navigate({ ...room, replace: true });
     // "Opponent found" (a 1v1; signed 24 Dec 2026), on the room's own clock: the search goes on until it starts, so both
     // phones see it together, and the page moves to the room in its last, dark 100 ms.
     const wait = match.opens && !(match.format as string).startsWith("ffa") ? match.opens.atMs - 100 - serverNow() : 0;
     if (wait <= 0) return go();
+    // Both are in: the tape's figures are asked for now, so it opens with them.
+    if (!(match.format as string).startsWith("ffa")) void readyTape(match.id, match);
     void router.preloadRoute(room as never).catch(() => undefined);
     setFound(match);
     window.clearTimeout(enterTimer.current);
@@ -141,6 +146,23 @@ function RatedScreen() {
   useWakeAt([foundAt]);
   const foundSeats = useMemo(() => (found ? { me: ratedSeat(1, found.me), them: ratedSeat(2, found.them), line: foundLine(found) } : null), [found]);
   const landing = useMemo(() => (found?.opens ? { match: found, startedAt: found.opens.atMs - foundMomentMs(found.opens.rematch), ms: foundMomentMs(found.opens.rematch) } : null), [found]);
+  /** The match on offer, and the last one they both accepted, held until its room opens (docs/rated/accept.md). */
+  const offer = phase.kind === "searching" ? (phase.progress?.offer ?? null) : null;
+  const offered = useRef<MatchOffer | null>(null);
+  if (offer) offered.current = offer;
+  const onOffer = found && offered.current?.match.id === found.id ? { ...offered.current, match: found, iAccepted: true, theyAccepted: true } : found ? null : offer;
+  const answerOffer = async (accept: boolean) => {
+    const backend = await backendNow();
+    const id = offer?.match.id;
+    if (!backend?.answerOffer || !id) return false;
+    if (accept) return backend.answerOffer(id, true);
+    // Declined: this player's search is over, and Play says from when they can search again.
+    await backend.answerOffer(id, false);
+    abortRef.current?.abort();
+    void refreshRated();
+    router.history.back();
+    return true;
+  };
   /** Going back after Cancel, once the radar has shut down. */
   const leaveTimer = useRef(0);
   useEffect(
@@ -222,7 +244,12 @@ function RatedScreen() {
     };
   }, [search.match]);
 
-  const again = (p: RatedPick, n: RatedFormat) => void navigate({ to: "/rated" as never, search: { pick: p, format: n } as never, replace: true }).then(() => void startSearch(p, n));
+  // The next match's own search: the page's address changes with it, which is not a second search to start (2 Jan 2027: two at
+  // once from one phone, and both ended in "No match this time").
+  const again = (p: RatedPick, n: RatedFormat) => {
+    started.current = true;
+    void navigate({ to: "/rated" as never, search: { pick: p, format: n } as never, replace: true }).then(() => void startSearch(p, n));
+  };
 
   // Ranked story (30 Dec 2026): what this match was in it. Asked for with the result, so nothing moves on the page.
   const storyOpen = useRatedPlayOpen();
@@ -239,7 +266,7 @@ function RatedScreen() {
         pick={pick ?? null}
         pickText={pick && format ? `${pickLabel(pick)}, ${formatText(format)}` : ""}
         progress={phase.kind === "searching" ? phase.progress : null}
-        landing={landing}
+        landing={onOffer ? null : landing}
         onCancel={() => {
           // The match is made and about to open: nothing left to cancel.
           if (found) return false;
@@ -414,7 +441,8 @@ function RatedScreen() {
       <div className="rt-page" data-rated-phase={phase.kind}>
         {body}
       </div>
-      {found && foundUp && foundSeats && !onRadar ? <FoundMoment startedAt={foundAt!} rematch={found.opens!.rematch} {...foundSeats} /> : null}
+      {onOffer ? <MatchFound offer={onOffer} onAnswer={answerOffer} /> : null}
+      {found && foundUp && foundSeats && !onRadar && !onOffer ? <FoundMoment startedAt={foundAt!} rematch={found.opens!.rematch} {...foundSeats} /> : null}
     </PhoneShell>
   );
 }

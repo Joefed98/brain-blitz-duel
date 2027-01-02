@@ -217,9 +217,11 @@ interface PuzzleHelpProps {
   onClose: () => void;
   /** A round played live. */
   words?: LiveWords | null;
+  /** A button of the caller's own under the text, always in view (the game's page: play from the intro). */
+  action?: ReactNode;
 }
 
-export function PuzzleHelp({ type, open, onClose, level = null, words = null }: PuzzleHelpProps) {
+export function PuzzleHelp({ type, open, onClose, level = null, words = null, action = null }: PuzzleHelpProps) {
   useEffect(() => {
     if (!open) return;
     soundCue("shared.help.open");
@@ -282,6 +284,7 @@ export function PuzzleHelp({ type, open, onClose, level = null, words = null }: 
             Tap outside or × to close
           </p>
         </div>
+        {action ? <div className="shrink-0 border-t border-border px-4 py-3">{action}</div> : null}
       </div>
     </DialogScrim>
   );

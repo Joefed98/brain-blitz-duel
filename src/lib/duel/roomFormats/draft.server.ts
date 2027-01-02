@@ -7,7 +7,7 @@
 import type { Db } from "@/lib/data/db.server";
 import { asJson } from "@/lib/data/db.server";
 import { readRoomResults } from "@/lib/data/results.server";
-import { closeRoomDraft, readFormatPrivate, roomDraftStep } from "@/lib/data/roomChoices.server";
+import { closeRoomDraft, closeRoomLineup, readFormatPrivate, roomDraftStep } from "@/lib/data/roomChoices.server";
 import { orThrow } from "../dbError";
 import { placeFactOf, placeSeatsOf } from "../placeRule";
 import { roundPlacingsOf } from "../scoring";
@@ -17,7 +17,7 @@ import type { DuelRow } from "../types";
 import { draftStateOf, draftSteps, type DraftRoomState } from "./draft";
 import { DRAFT_STEPS, draftApply, draftGames, draftOpen } from "./rules";
 
-async function draftSeed(client: Db, roomId: string): Promise<number> {
+export async function draftSeed(client: Db, roomId: string): Promise<number> {
   const { data, error } = await readFormatPrivate(client, roomId);
   if (error) throw new Error(`draft seed: ${error.message}`);
   return typeof data?.["seed"] === "number" ? (data["seed"] as number) : 0;
@@ -51,7 +51,8 @@ export async function takeDraftStep(
 
 /**
  * Closes the draft: the two picks and the decider (the seed's, from the two left) become the match's three rounds; the
- * decider is round 3's masked Mystery round, revealed by its wheel only if the match needs it.
+ * decider is round 3's masked Mystery round, revealed by its wheel only if the match needs it. In the signed draft (rev 2) it
+ * is drawn and shown as the draft ends.
  */
 async function closeDraft(
   client: Db,
@@ -65,6 +66,18 @@ async function closeDraft(
   const order = (room.round_order ?? []) as unknown as string[];
   const keep = games.map((g) => order.indexOf(g));
   if (keep.some((k) => k < 0)) throw new Error("draft close: a kept game is not in the pool");
+  if (state.rev === 2) {
+    // The signed draft draws the decider in front of both players: three open rounds, no wheel later.
+    const { data, error } = await closeRoomLineup(client, {
+      roomId: room.id,
+      from: draftSteps(state),
+      keep,
+      result: asJson({ decider: games[2] }),
+      at,
+    });
+    if (error) throw new Error(`draft close: ${error.message}`);
+    return data === true;
+  }
   // The decider stays the server's until its wheel (only if game 2 leaves the match open): the phones get the two left.
   const left = draftOpen(state);
   const { data, error } = await closeRoomDraft(client, {
