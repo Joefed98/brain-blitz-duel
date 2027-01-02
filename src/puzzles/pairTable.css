@@ -61,7 +61,7 @@ button.pairs-place {
 .pairs-face {
   border: max(1px, calc(var(--pairs-w) * 0.02)) solid #fff8e6;
   background: var(--attention-grain), linear-gradient(168deg, #fffbe9 0%, #fdefd0 48%, #f3cd9d 100%);
-  box-shadow: 0 1px 0 #c9a06f, 0 2.5px 5px rgba(20, 2, 18, 0.38);
+  box-shadow: 0 1px 0 #c9a06f, 0 2.5px 0 rgba(20, 2, 18, 0.38);
 }
 .pairs-face::before {
   position: absolute;
@@ -125,7 +125,7 @@ button.pairs-place {
 /* The card just turned: a teal edge. A found pair: gold, with a soft glow. */
 .pairs-place[data-picked] .pairs-face {
   border-color: #5ff5c8;
-  box-shadow: 0 0 0 max(2px, calc(var(--pairs-w) * 0.028)) #5ff5c8, 0 3px 7px rgba(20, 2, 18, 0.4);
+  box-shadow: 0 0 0 max(2px, calc(var(--pairs-w) * 0.028)) #5ff5c8, 0 3px 0 rgba(20, 2, 18, 0.4);
 }
 .pairs-card[data-state="found"] .pairs-face {
   border-color: #fff0b8;
@@ -144,7 +144,7 @@ button.pairs-place {
 /* The finish lifts the glow off: the light is the fan's. */
 .pairs-table[data-pair-finish] .pairs-card[data-state="found"] .pairs-face {
   border-color: #fff8e6;
-  box-shadow: 0 1px 0 #c9a06f, 0 2.5px 5px rgba(20, 2, 18, 0.38);
+  box-shadow: 0 1px 0 #c9a06f, 0 2.5px 0 rgba(20, 2, 18, 0.38);
 }
 .pairs-table[data-pair-finish] .pairs-card[data-state="found"] .pairs-face::before {
   border-color: #c98a58;
@@ -229,7 +229,7 @@ button.pairs-place {
   }
 }
 @keyframes pair-foil {
-  from { border-color: #fffde6; opacity: 0.45; }
-  42% { border-color: #fff9c7; opacity: 1; }
-  to { border-color: #cf8f32; }
+  from { opacity: 0.45; }
+  42% { opacity: 1; }
+  to { opacity: 1; }
 }

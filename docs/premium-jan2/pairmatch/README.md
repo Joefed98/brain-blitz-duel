@@ -29,3 +29,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 31.1 → 25.8, p95 100.0 → 83.4 (261 → 308 intervals)
 - Expert 390 × 844 — Median 16.7 → 16.7, mean 34.5 → 41.5, p95 150.0 → 200.1 (437 → 359 intervals)
+
+## Rendering cost
+
+Fade the foil by opacity and use hard badge contacts.
