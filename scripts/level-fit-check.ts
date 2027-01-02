@@ -2,18 +2,18 @@
  * level-fit-check (2 Jan 2027, docs/design/difficulty/puzzle-levels-jan-2027.md): every live puzzle, at every level, as
  * Practice deals it, fits the phone at 375 × 667 and 390 × 844 with nothing cut off.
  *
- * Headless Chromium against a `vite dev` server (or --url=<origin>). For each game and level it opens the round, presses
+ * Headless Chromium against the production build (or --url=<origin>). For each game and level it opens the round, presses
  * Ready and measures the live stage:
  *   1. the page never scrolls sideways;
  *   2. every button and drawing of the stage lies inside the screen and inside the stage (its own scrollers aside);
  *   3. no line of text is cut off (wider or taller than a box that hides what spills);
- *   4. the board (the largest drawing or grid) sits in the middle, left to right.
+ *   4. the board (all that is drawn in the game's arena, as the puzzle frame finds it) sits in the middle, left to right.
  * The dealt round is a real deal at that level (`data-deal`'s stamp isn't read: the clock shown is the level's own).
  *
  *   bun scripts/level-fit-check.ts [games…] [--part=k/n] [--level=hard] [--url=<origin>] [--shots=<dir>]
  */
-import { spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { existsSync, mkdirSync } from "node:fs";
 
 import { chromium, type Page } from "playwright";
 
@@ -32,7 +32,7 @@ const PHONES = [
 const SLACK = 1;
 /** Most a board may sit off the middle. */
 const OFF_CENTRE = 4;
-const PORT = Number(arg("port") ?? 5397);
+const PORT = Number(arg("port") ?? 4397);
 const SHOTS = arg("shots");
 
 const named = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -50,13 +50,17 @@ function ok(cond: boolean, label: string) {
   }
 }
 
+/** The build's own output folder (gitignored); the Nitro node-server preset writes here (as standard-live-check does). */
+const OUT = ".output";
+
 async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
   const url = arg("url");
   if (url) return { origin: url, proc: null };
-  const proc = spawn("npx", ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"], {
+  const built = spawnSync("bunx", ["vite", "build"], { stdio: "ignore", env: { ...process.env, NITRO_PRESET: "node-server" }, timeout: 900_000 });
+  if (built.status !== 0 || !existsSync(`${OUT}/server/index.mjs`)) throw new Error("the production build failed");
+  const proc = spawn("node", [`${OUT}/server/index.mjs`], {
     stdio: "ignore",
-    detached: true,
-    env: { ...process.env, PRACTICE_SEAL_KEY: process.env["PRACTICE_SEAL_KEY"] ?? "level-fit-check-local-key-000000000000" },
+    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", PRACTICE_SEAL_KEY: "level-fit-check", SUPABASE_SERVICE_ROLE_KEY: "", SUPABASE_URL: "" },
   });
   const origin = `http://127.0.0.1:${PORT}`;
   for (let i = 0; i < 120; i++) {
@@ -65,10 +69,10 @@ async function startServer(): Promise<{ origin: string; proc: ChildProcess | nul
     } catch {
       /* not up yet */
     }
-    await new Promise((r) => setTimeout(r, 1000));
+    await new Promise((r) => setTimeout(r, 500));
   }
-  process.kill(-proc.pid!);
-  throw new Error("the dev server did not start");
+  proc.kill();
+  throw new Error("the built server did not start");
 }
 
 interface Seen {
@@ -107,15 +111,21 @@ function measure(slack: number): Seen {
     if (el.classList.contains("sr-only") || (el.clientWidth <= 1 && el.clientHeight <= 1)) continue;
     if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 3) cut.push(`${name(el)} ${el.scrollWidth}×${el.scrollHeight} in ${el.clientWidth}×${el.clientHeight}`);
   }
-  let board: Seen["board"] = null;
-  let area = 0;
-  for (const el of Array.from(stage.querySelectorAll("canvas, svg, [role=grid], [data-board]"))) {
-    if (!shown(el) || el.parentElement?.closest("svg")) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width * r.height <= area) continue;
-    area = r.width * r.height;
-    board = { w: Math.round(r.width), h: Math.round(r.height), off: Math.round((r.left + r.right) / 2 - W / 2) };
-  }
+  // The board as the puzzle frame finds it (PuzzleFrame.tsx `drawn`): everything drawn in the game's arena, in flow.
+  const leaves: DOMRect[] = [];
+  const walk = (el: Element) => {
+    const s = getComputedStyle(el);
+    if (s.display === "none" || s.visibility === "hidden" || el.matches("[data-game-controls], [data-hud-pills], [data-thumb-row]")) return;
+    if (el.children.length === 0 || el.matches("canvas, button, img, svg, [role=button]")) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 1 && r.height > 1) leaves.push(r);
+    } else for (const c of Array.from(el.children)) walk(c);
+  };
+  const arena = stage.querySelector("[data-game-arena]") ?? stage.querySelector("canvas");
+  if (arena) walk(arena);
+  // (Gridlock's way out runs on past the screen's edge, by design: only what the screen shows counts.)
+  const [l, r, t, b] = [Math.max(0, Math.min(...leaves.map((x) => x.left))), Math.min(W, Math.max(...leaves.map((x) => x.right))), Math.min(...leaves.map((x) => x.top)), Math.max(...leaves.map((x) => x.bottom))];
+  const board: Seen["board"] = leaves.length ? { w: Math.round(r - l), h: Math.round(b - t), off: Math.round((l + r) / 2 - W / 2) } : null;
   return { sideways: document.documentElement.scrollWidth - W, out, cut, board };
 }
 
@@ -168,7 +178,7 @@ try {
   }
 } finally {
   await browser.close();
-  if (proc?.pid) process.kill(-proc.pid);
+  proc?.kill();
 }
 console.log(`${fails.length ? "FAIL " : ""}level-fit-check${parts > 1 ? ` part ${part}/${parts}` : ""}: ${passed} passed, ${fails.length} failed`);
 process.exit(fails.length ? 1 : 0);
