@@ -79,6 +79,7 @@ function strip(sheet: "worlds" | "relief", row: number, colour: boolean): Textur
 }
 
 class Globe {
+  private readonly spin = new Quaternion();
   readonly body: Mesh<SphereGeometry, ShaderMaterial>;
   readonly air: Mesh<SphereGeometry, ShaderMaterial>;
   used = false;
@@ -96,8 +97,8 @@ class Globe {
   }
   put(p: Extract<SunPiece, { is: "world" }>, z: number): void {
     const axis = this.body.material.uniforms["uAxis"]!.value as Vector3;
-    axis.copy(seen(0.35 - p.lean * 0.3, 0.9, 0.2));
-    this.body.quaternion.setFromUnitVectors(UP, axis).multiply(new Quaternion().setFromAxisAngle(UP, p.turn));
+    axis.set(0.35 - p.lean * 0.3, 0.9, 0.2).normalize().applyQuaternion(TILT);
+    this.body.quaternion.setFromUnitVectors(UP, axis).multiply(this.spin.setFromAxisAngle(UP, p.turn));
     this.body.position.set(p.x, -p.y, z);
     this.body.scale.setScalar(p.r);
     this.air.position.copy(this.body.position);
@@ -165,6 +166,12 @@ function shine(host: ThreeHost): Texture | null {
 }
 /** The craft with its one dark edge, and its own paint so it can fade. */
 class Craft {
+  private readonly forward = new Vector3();
+  private readonly side = new Vector3();
+  private readonly top = new Vector3();
+  private readonly tilt = new Matrix4().makeRotationFromQuaternion(TILT);
+  private readonly basis = new Matrix4();
+  private readonly place = new Matrix4();
   readonly mesh: Mesh<BufferGeometry, Material[]>;
   readonly line: Mesh<BufferGeometry, ShaderMaterial>;
   used = false;
@@ -193,9 +200,12 @@ class Craft {
     }
   }
   put(p: Extract<SunPiece, { is: "craft" }>, z: number): void {
-    const f = new Vector3(Math.sin(p.heading), 0.08, -Math.cos(p.heading)).normalize(), side = new Vector3().crossVectors(f, UP).normalize(), up = new Vector3().crossVectors(side, f), top = up.multiplyScalar(Math.cos(p.bank)).add(side.multiplyScalar(Math.sin(p.bank))), k = p.px / CRAFT_UNITS;
-    const m = new Matrix4().makeBasis(new Vector3().crossVectors(f, top), f, top).setPosition(f.x * -0.23, 0, f.z * -0.23);
-    m.premultiply(new Matrix4().makeRotationFromQuaternion(TILT)).premultiply(new Matrix4().makeScale(k, k, k)).premultiply(new Matrix4().makeTranslation(p.x, -p.y, z));
+    const f = this.forward.set(Math.sin(p.heading), 0.08, -Math.cos(p.heading)).normalize();
+    const side = this.side.crossVectors(f, UP).normalize();
+    const top = this.top.crossVectors(side, f).multiplyScalar(Math.cos(p.bank)).addScaledVector(side, Math.sin(p.bank));
+    const k = p.px / CRAFT_UNITS;
+    const m = this.basis.makeBasis(side.crossVectors(f, top), f, top).setPosition(f.x * -0.23, 0, f.z * -0.23);
+    m.premultiply(this.tilt).premultiply(this.place.makeScale(k, k, k).setPosition(p.x, -p.y, z));
     this.mesh.matrix.copy(m);
     this.line.matrix.copy(m);
     this.line.material.uniforms["w"]!.value = Math.min(1.1, p.px * 0.022);
@@ -310,11 +320,17 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
     return { mC: this.map(`c${w}`, "worlds", row, true), mN: this.map(`n${w}`, "relief", row, false), mE: look.hot ? this.map("heat", "relief", HEAT, true) : { value: null }, mK: look.sea ? this.map("clouds", "relief", CLOUDS, false) : { value: null } };
   };
 
+  private readonly instance = new Matrix4();
+  private readonly rotation = new Euler();
+  private readonly scale = new Matrix4();
+  private readonly lightColors = new Map<string, number[]>();
+
   /** Everything the painter left out, stood where it said. */
   private stage(list: SunCast): void {
-    for (const q of [...this.globes, ...this.crafts]) q.used = false;
+    for (const g of this.globes) g.used = false;
+    for (const c of this.crafts) c.used = false;
     let lit = 0, at = 20 - FAR;
-    const counts = [0, 0, 0], tint = this.lights.geometry.getAttribute("tint") as InstancedBufferAttribute, shape = this.lights.geometry.getAttribute("shape") as InstancedBufferAttribute, m = new Matrix4(), e = new Euler();
+    const counts = [0, 0, 0], tint = this.lights.geometry.getAttribute("tint") as InstancedBufferAttribute, shape = this.lights.geometry.getAttribute("shape") as InstancedBufferAttribute, m = this.instance, e = this.rotation;
     for (const p of list.pieces) {
       const room = deep(p), z = Math.min(FRONT / 2, at + room / 2);
       at += room;
@@ -330,13 +346,17 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
         if (i >= MOST_ROCKS) continue;
         // The mockup's own eight ways up, turning over slowly.
         e.set(n * 1.3 + PITCH + p.spin * (0.3 + p.h * 0.5), n * 2.1 + p.spin * 0.4, n * 0.7);
-        m.makeRotationFromEuler(e).premultiply(new Matrix4().makeScale(p.r, p.r, p.r)).setPosition(p.x, -p.y, z);
+        m.makeRotationFromEuler(e).premultiply(this.scale.makeScale(p.r, p.r, p.r)).setPosition(p.x, -p.y, z);
         this.rocks[kind]!.setMatrixAt(i, m);
         counts[kind] = i + 1;
       } else if (p.is === "light") {
         if (lit >= MOST_LIGHTS) continue;
-        const [r, g, b] = p.rgb.split(",").map((v) => (Number(v) / 255) * p.a);
-        tint.setXYZW(lit, r!, g!, b!, p.shape === "shade" ? p.a : 0);
+        let rgb = this.lightColors.get(p.rgb);
+        if (!rgb) {
+          rgb = p.rgb.split(",").map((v) => Number(v) / 255);
+          if (this.lightColors.size < 64) this.lightColors.set(p.rgb, rgb);
+        }
+        tint.setXYZW(lit, rgb[0]! * p.a, rgb[1]! * p.a, rgb[2]! * p.a, p.shape === "shade" ? p.a : 0);
         shape.setX(lit, p.shape === "round" ? 1 : p.shape === "front" ? 2 : p.shape === "flare" ? 3 : 0);
         this.lights.setMatrixAt(lit++, m.makeScale(p.rx, p.ry, 1).setPosition(p.x, -p.y, z));
       } else {
@@ -352,11 +372,13 @@ export class OrbitSunView implements ThreeView<OrbitRaceState> {
     for (const c of this.crafts) if (!c.used) c.mesh.visible = c.line.visible = false;
     this.rocks.forEach((r, k) => {
       r.count = counts[k]!;
-      r.instanceMatrix.needsUpdate = true;
+      r.visible = r.count > 0;
+      if (r.visible) r.instanceMatrix.needsUpdate = true;
     });
     this.sun.visible = list.sun !== null;
     this.lights.count = lit;
-    this.lights.instanceMatrix.needsUpdate = tint.needsUpdate = shape.needsUpdate = true;
+    this.lights.visible = lit > 0;
+    if (lit) this.lights.instanceMatrix.needsUpdate = tint.needsUpdate = shape.needsUpdate = true;
     this.halo.visible = Boolean(list.sun?.halo);
     if (list.sun?.halo) {
       const m = this.halo.material, { x, y, R, halo, light } = list.sun;

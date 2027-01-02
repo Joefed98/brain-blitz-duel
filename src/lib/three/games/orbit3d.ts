@@ -1,3 +1,4 @@
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 /**
  * Orbit's 3D view (the Action redesign build, 18 Dec 2026; the signed Action gallery #712, round 3's `01-orbit.html`;
  * display only, never read by the sim). Drawn on orbitRev 19 only (no SET CHECKPOINT); every older stamp keeps the 2D
@@ -732,6 +733,7 @@ class OrbitView implements ThreeView<OrbitRev3State> {
   }
 
   draw(state: Readonly<OrbitRev3State>, size: CanvasSize, ratio: number, nowMs: number): void {
+    leave3dIfSlow(this.host);
     const dt = this.lastMs < 0 ? 0 : nowMs - this.lastMs;
     this.lastMs = nowMs;
     const W = size.width, H = size.height;

@@ -59,3 +59,35 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 ## Rendering cost
 
 Simplify materials once on software rendering and skip hidden planet rotation.
+
+## Before the final rendering changes
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 134.0 → 120.1 → 126.1
+- Median — 116.7 → 116.6 → 116.7
+- 95th percentile — 233.3 → 183.3 → 216.6
+- Compared with the original, the combined build was slower in 3 of 12 pairs. Mean paired difference when the combined build ran first -5.7 ms, when it ran second -10.0 ms.
+- Compared with the frame-rate branch, the combined build was slower in 10 of 12 pairs. Mean paired difference when the combined build ran first +6.7 ms, when it ran second +5.4 ms.
+
+### 375 × 667
+
+- Mean — 127.0 → 112.3 → 119.7
+- Intervals — 464 → 480 → 457
+- Original run means — 112.5, 150.0, 123.9, 128.5, 117.3, 130.0
+- Frame-rate branch run means — 106.3, 105.7, 111.8, 121.6, 106.7, 122.8
+- Combined run means — 121.8, 123.0, 112.0, 128.5, 112.7, 121.2
+
+### 390 × 844
+
+- Mean — 141.1 → 128.1 → 132.6
+- Intervals — 458 → 463 → 456
+- Original run means — 133.5, 161.1, 128.9, 125.9, 177.5, 120.8
+- Frame-rate branch run means — 125.8, 120.9, 133.5, 127.7, 123.8, 136.8
+- Combined run means — 127.4, 128.5, 140.2, 123.8, 138.6, 138.6
+
+## Final rendering changes
+
+Race to the Sun now reuses the ship basis, planet rotations, rock transforms and light colours. Empty instance batches skip uploads. The globe material and trail changes above apply to older courses only.
+
+PASS three-orbit-check, orbit-craft-check, orbit-race-check, arcade-play-check. FAIL arcade-lowend-check.
