@@ -98,7 +98,7 @@ export function ThiefLook(p: ThiefLookProps) {
   return (
     <div data-polish="wordthief" data-look="thief" data-thief-stage="" data-level={p.level} data-reached={p.reached ? "" : undefined} className="th-root">
       <NoInstructions />
-      <div className="th" data-fin={fin?.kind} data-boxed={fin?.boxed ? "" : undefined} data-fin-still={fin?.still ? "" : undefined} style={{ ...fin?.style, ...css({ "--rows": rows, "--lights": lights, "--turn": `${Math.round(step)}ms` }) }}>
+      <div className="th" data-close={fin?.kind === "loss" && p.value === p.goal - 1 || undefined} data-fin={fin?.kind} data-boxed={fin?.boxed ? "" : undefined} data-fin-still={fin?.still ? "" : undefined} style={{ ...fin?.style, ...css({ "--rows": rows, "--lights": lights, "--turn": `${Math.round(step)}ms` }) }}>
         <p className="th-count" data-thief-net={p.value} aria-label={`${p.value} of ${p.goal} points`}>{p.value} / {p.goal}</p>
         <div className="th-vault" data-game-arena="tall">
           <div ref={p.bankRef} className="th-bank" data-thief-bank="">

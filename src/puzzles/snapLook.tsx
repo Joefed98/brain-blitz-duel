@@ -297,6 +297,7 @@ export function SnapFinish({ pair, hands, win, elapsed, held, boxed }: {
 }) {
   const id = useSvgId();
   const ends = ENDS[win ? "win" : "loss"];
+  const close = !win && hands.flatMap((hand) => hand.caught).filter((caught) => !caught).length === 1;
   const lift = hands.length < 3 ? 54 : 0;
   const place = (from: Place, to: Place) => ({ "--from": css(from), "--to": css(to) }) as CSSProperties;
   return (
@@ -312,7 +313,7 @@ export function SnapFinish({ pair, hands, win, elapsed, held, boxed }: {
             ))}
           </linearGradient>
           <linearGradient id={`${id}beam`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={win ? "#f0bd63" : "#747bc4"} stopOpacity={win ? 0.62 : 0.74} />
+            <stop offset="0" stopColor={win ? "#f0bd63" : "#747bc4"} stopOpacity={win ? 0.62 : close ? 0.95 : 0.74} />
             <stop offset="0.55" stopColor={win ? "#f0b458" : "#7f93b8"} stopOpacity={win ? 0.52 : 0.52} />
             <stop offset="0.86" stopColor={win ? "#e09a48" : "#6a7396"} stopOpacity="0.1" />
             <stop offset="1" stopColor={win ? "#e09a48" : "#6a7396"} stopOpacity="0" />

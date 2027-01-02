@@ -830,7 +830,7 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
   const rx = fragileRingX(s, s.tick) / FR_FP;
   const lost = end?.result === "loss";
   const won = end?.result === "win";
-  const dark = lost ? ramp(0, 0.7, end.t) : 0;
+  const dark = lost ? ramp(0, s.banked === s.rack.length - 1 ? 1.5 : 0.7, end.t) : 0;
   drawHall(ctx, v);
   if (end) finishLight(ctx, v, end.result, end.t);
   softTint(ctx, rx, FR_RING_Y, 96, "#ffb52a", lost ? 0.2 : 0.5);
@@ -860,7 +860,7 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
   if (won) {
     /* The last globe goes up as the hall fills with its light. */
     const t = end.t;
-    const y = 132 - 60 * ramp(0, 0.5, t) - 200 * ramp(0.4, 1.1, t);
+    const y = 132 + 11 * Math.sin(Math.PI * ramp(0, 0.24, t)) - 60 * ramp(0, 0.5, t) - 200 * ramp(0.4, 1.1, t);
     if (y > v.top - 40) drawGlobe(ctx, rx, y, { r: 25, hue: 0, heavy: 0, tip: 0 }, { f: 1, gold: true, fading: 0, cracks: 0, tick: s.tick + Math.floor(t * 60), seed: 3, light: 1 });
     flash = Math.max(flash, ramp(0.2, 0.5, t) * (1 - 0.45 * ramp(1.6, 3, t)));
   }

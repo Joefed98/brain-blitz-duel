@@ -113,7 +113,7 @@
 .th-glint { position: absolute; z-index: 2; left: calc(13px + (100% - 48px - 18px) / 7 * var(--len) + 3px * var(--len) - 19px); top: 6.5px; animation: th-glint 900ms calc(var(--fin) + var(--at)) ease-out both; }
 .th-glint::before { content: ""; position: absolute; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, #ffedb8 55%, transparent), color-mix(in srgb, #ffe7a6 20%, transparent) 60%, transparent); translate: -50% -50%; }
 .th-glint .wk-spark { width: 62px; height: 42px; color: #fffef2; }
-@keyframes th-glint { 0% { opacity: 0; scale: 0; } 40% { opacity: 1; scale: 1.7; } }
+@keyframes th-glint { 0% { opacity: 0; scale: 0; } 40% { opacity: 1; scale: 1.7; } 72% { scale: 0.82; } }
 .th-fall { position: absolute; inset: 0; pointer-events: none; }
 .th-fall > i { position: absolute; left: calc(34px + (100cqw - 68px) * var(--to) - 6px); top: calc(100cqh - var(--thief-rail) / 2 - 20px); width: 12px; height: 17px; border-radius: 2.5px; background: linear-gradient(180deg, #fff6d0 0 16%, #ffe680 20%, #ffd047 78%, #ef9410 80%); box-shadow: 0 0 6px color-mix(in srgb, #ffcf5a 55%, transparent); opacity: 0; animation: th-fall calc(var(--drop) * 1ms) calc(var(--fin) + var(--at) - var(--drop) * 1ms) linear both; }
 .th-fall > i::before { content: ""; position: absolute; left: 4px; bottom: calc(100% - 1px); width: 4.5px; height: 11px; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, color-mix(in srgb, #ffe9a0 45%, transparent), #ffd968); }
@@ -150,6 +150,7 @@
 .th-beam > i { position: absolute; left: 50%; right: 11px; top: 3px; bottom: 0; background: linear-gradient(255deg, color-mix(in srgb, #7fe8cc 48%, transparent), color-mix(in srgb, #4ab39c 20%, transparent) 46%, transparent 92%); clip-path: polygon(100% 0, 100% 10%, 36% 100%, 0 100%, 0 66%); opacity: 0.6; animation: th-beam 3500ms var(--fin) ease-in-out both; }
 .th-beam > i[data-left] { left: 7px; right: 50%; scale: -1 1; opacity: 0.16; animation-name: th-beam-left; }
 @keyframes th-beam { 0% { opacity: 0; } 40%, 62% { opacity: 1; } }
+.th[data-close] .th-beam > i[data-left] { animation-name: th-beam; opacity: 0.52; }
 @keyframes th-beam-left { 0% { opacity: 0; } 40%, 62% { opacity: 0.34; } }
 .th-beam > b { position: absolute; left: 7px; top: 2px; animation: th-star 3500ms var(--fin) ease-in-out both; }
 .th-beam > b + b { left: calc(100% - 9px); }

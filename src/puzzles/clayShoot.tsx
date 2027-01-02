@@ -673,7 +673,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               <RangeGun height={field.h} open={gun.reloadFrom >= 0} kick={gun.kick} empty={!runOver && gun.sh === 0} />
               <RangeShells loaded={gun.reloadFrom >= 0 ? 0 : gun.sh} count={CLAY_SHELLS} height={field.h} />
             </> : null}
-            {end ? <RangeEnd from={() => {
+            {end ? <RangeEnd close={hud.hits === clayTotal - 1} from={() => {
               const at = lastClayAt(state.current), box = board.current ? signedSky(board.current) : null;
               return at && box ? { x: box.left + (at.x / CLAY_W) * box.width, y: box.top + (at.y / clayWorldHFor(data.clayRev)) * box.height, w: (rangeSizes(state.current).clay * box.width) / CLAY_W } : null;
             }} /> : null}
@@ -753,7 +753,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     <div className="flex w-full flex-col items-center gap-3">
       <RevealPanel title="Every clay" testId="clayshoot">
         <RevealPips testId="clayshoot" label={`${result.hits} of ${result.total} clays hit`} pips={pips} groups={s.ag ? 0 : groupCount} />
-        <RevealCaption>{result.hits} of {result.total} hit · Filled for hits, hollow for misses</RevealCaption>
+        <RevealCaption>{result.hits} hits · {result.total - result.hits} missed · Hollow marks show misses</RevealCaption>
       </RevealPanel>
       <RevealNumbers
         testId="clayshoot"

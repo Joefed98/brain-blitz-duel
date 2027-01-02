@@ -787,7 +787,7 @@ function endShard(c: Ctx, q: number): void {
  * A finish over the ended stage, in its CSS px: `p` 0 to 1. `from` is where the last clay was and how wide (null: over the range), and
  * the canvas lies over the range, the gun and the shells.
  */
-export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome, p: number, from: { x: number; y: number; w: number } | null, px: number): void {
+export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome, p: number, from: { x: number; y: number; w: number } | null, px: number, close = false): void {
   const vw = w / h > RANGE_WIDEST ? h * RANGE_SHAPE : w, side = (w - vw) / 2, sx = vw / 390, sy = h / 792, s = Math.min(sx, sy), X = (x: number) => side + x * sx, Y = (y: number) => y * sy;
   if (outcome.result === "win") {
     lay(c, GOLDEN, w, h, ramp(p, 0.06, 0.36));
@@ -804,7 +804,7 @@ export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome,
     const at = { x: X(195), y: Y(217) }, start = from ?? { x: X(-40), y: Y(330) };
     if (p < 0.1) {
       const t = p / 0.1;
-      clayAt(c, mix(start.x, at.x, t), mix(start.y, at.y, t), mix(from?.w ?? 65 * s, 104 * s, t), 0.2, false, px);
+      clayAt(c, mix(start.x, at.x, t), mix(start.y, at.y, t) - 32 * s * Math.sin(Math.PI * t), mix(from?.w ?? 65 * s, 104 * s, t), 0.2, false, px);
       return;
     }
     const t = 1 - Math.pow(1 - clamp((p - 0.1) / 0.66), 2.1), bang = clamp((p - 0.1) / 0.46);
@@ -835,7 +835,7 @@ export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome,
     return;
   }
   const lit = ramp(p, 0.16, 0.3) * (p < 0.3 && p > 0.2 ? 0.7 + 0.3 * Math.cos(p * 190) : 1);
-  lay(c, DUSK, w, h, ramp(p, 0, 0.3));
+  lay(c, DUSK, w, h, ramp(p, 0, close ? 0.56 : 0.3));
   glow(c, X(195), Y(338), 180 * s, "247, 150, 108", 0.52 * ramp(p, 0.04, 0.34));
   // The two traps light up, and their lamps fall down the range.
   for (const [x, half, left, right] of [[66, 25, -56, 150], [316, 25, 224, 446]] as const) {

@@ -92,3 +92,8 @@ For the following sets the local harness can also resize a running board for its
 | [Tenfall](tendrop/) | Give the falling tile a short rebound. Keep the light on the final uncleared tile longer. | Compare the total with the target and actions with par. |
 | [Don’t Break the Chain](chain/) | Let the centre gem overshoot its seat. Keep more of the chain lit in the last tenth. | Separate late and wrong taps. |
 | [Bonk](whack/) | Lead the curtain call with a higher jump. Leave a warmer stage for one escape. | Shorten the hit streak label and explain the two colours. |
+| [Snap](snap/) | The two halves swing past their stops and settle back. Keep the glow stronger on a single miss. | Identify the average reaction time. |
+| [Hundred Metres](sprint/) | Lift the broken tape with the runner. Give the stretch from 95 m a lighter dusk. | Put the finish distance next to the distance run. |
+| [Word Thief](wordthief/) | Let the bank glint settle back. Bring up the second vault light one point short. | Name the chain and show up to three missed words. |
+| [Pull!](clayshoot/) | Give the final clay a rising arc from its last position. Delay nightfall for one missed clay. | State hits and misses next to the shot pattern. |
+| [Fragile](fragile/) | Drop the ring slightly before it rises. Slow the blackout with one globe left. | Shorten the peak load figure. |

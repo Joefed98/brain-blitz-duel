@@ -524,7 +524,7 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
   ctx.drawImage(s.crowd, -slide, 0, W * 2, STANDS);
   if (slide > W) ctx.drawImage(s.crowd, W * 2 - slide, 0, W * 2, STANDS);
   ctx.drawImage(s.light, 0, 0, W, STANDS);
-  const dark = f && !f.win ? ease(ramp(f.p, 0, 0.22)) : 0;
+  const dark = f && !f.win ? ease(ramp(f.p, 0, 0.22)) * (f.metres >= 95 ? 0.68 : 1) : 0;
   if (dark) {
     ctx.fillStyle = `rgba(10,11,15,${0.62 * dark})`;
     ctx.fillRect(0, 0, W, STANDS);
@@ -631,7 +631,7 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
     if (broken) {
       // He is through it: both halves stream behind him.
       line(ctx, nearPost, [nearPost[0], nearPost[1] - top], 2.8 * px, "#efdccd");
-      for (const post of [farPost, nearPost]) ribbon(ctx, [post[0], post[1] - top], 105 * px, ramp(o.pos, 100, 100.12), f ? ramp(f.p, 0.3, 0.8) : 0, RIBBON);
+      for (const post of [farPost, nearPost]) ribbon(ctx, [post[0], post[1] - top], (105 + (f?.win ? 16 * Math.sin(Math.PI * ramp(f.p, 0, 0.34)) : 0)) * px, ramp(o.pos, 100, 100.12), f ? ramp(f.p, 0.3, 0.8) : 0, RIBBON);
     }
   }
   if (o.dust) {

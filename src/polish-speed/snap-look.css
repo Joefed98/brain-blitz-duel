@@ -153,8 +153,8 @@
 @keyframes snl-light { 0% { opacity: 0; } 30%, 70% { opacity: 1; } 100% { opacity: 0.6; } }
 @keyframes snl-meet { 0% { opacity: 0; } 30%, 70% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes snl-met { from { opacity: 0; } to { opacity: 0.68; } }
-@keyframes snl-swing-l { from { transform: rotate(34deg); } to { transform: none; } }
-@keyframes snl-swing-r { from { transform: rotate(-34deg); } to { transform: none; } }
+@keyframes snl-swing-l { from { transform: rotate(34deg); } 78% { transform: rotate(-4deg); } to { transform: none; } }
+@keyframes snl-swing-r { from { transform: rotate(-34deg); } 78% { transform: rotate(4deg); } to { transform: none; } }
 @keyframes snl-part-l { 0% { transform: rotate(-34deg); } 42%, 66% { transform: none; } 100% { transform: scaleX(0.62); } }
 @keyframes snl-part-r { 0% { transform: rotate(34deg); } 42%, 66% { transform: none; } 100% { transform: scaleX(0.62); } }
 @keyframes snl-settle { from { transform: var(--peak); } to { transform: var(--rest); } }
