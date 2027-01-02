@@ -16,6 +16,9 @@ silent until recorded; the music is `music_downhill` ([music.md](music.md)).
 | `downhill.halfPush` | Downhill | A half push, early or late (a library stand-in until Joe's recording) | `arrow.whoosh.mp3` (0.45) | 0–30 | 528 ms |
 | `downhill.tuck` | Downhill | The skier drops into a tuck (a library stand-in until Joe's recording) | `signals.whoosh.mp3` (0.5) | 0–10 | 528 ms |
 | `downhill.carve` | Downhill | Skis on edge in a hard carve (loop) (a library stand-in until Joe's recording) | `curling_slide_loop.mp3` | loop | 2177 ms |
+| `downhill.skid` | Downhill | The race: the skis are thrown and scrape (a library stand-in until Joe's recording) | `racing.scrape.mp3` (0.45, gap 250 ms) | 0–20 | 788 ms |
+| `downhill.land` | Downhill | The race: a heavy landing off a roll (a library stand-in until Joe's recording) | `beat.missThud.mp3` (0.5) | 0–10 | 300 ms |
+| `downhill.fall` | Downhill | The race: a fall (a library stand-in until Joe's recording) | `beat.missThud.mp3` | 0–10 | 300 ms |
 | `downhill.finish` | Downhill | Across the finish line (a library stand-in until Joe's recording) | `racing_flag.mp3` | 0–1 | 1357 ms |
 | `downhill.underPar` | Downhill | The win finish: down under par (a library stand-in until Joe's recording) | `curling_applause.mp3` | 0–1 | 1995 ms |
 | `downhill.lightsOut` | Downhill | The loss finish: the clock runs out on the hill (a library stand-in until Joe's recording) | `sports_crowd_groan.mp3` (0.45) | 0–1 | 1995 ms |

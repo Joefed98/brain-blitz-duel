@@ -13,7 +13,7 @@ import { PUCK_RUSH_LIVE_INPUT, puckRushLiveGame } from "../src/lib/live/games/pu
 import { PuckRushLiveCamera } from "../src/lib/live/games/puckrush/view";
 import { signLiveTicket } from "../src/lib/live/match/ticket";
 import "../src/styles.css";
-import { Hand } from "./live-puck-rush-hand";
+import { Hand, nextScorer } from "./live-puck-rush-hand";
 import type { TvBench } from "./live-tv-harness";
 
 const bench = (window as unknown as { __tv: TvBench }).__tv;
@@ -102,7 +102,7 @@ setInterval(() => {
   last = t;
   const s = players[0]!.phone.settled;
   if (s) [bench.tick, bench.points] = [s.tick, [s.goals[0], s.goals[1]]];
-  const winner = scene.wins[bench.points[0] + bench.points[1]];
+  const winner = nextScorer(scene.wins, (seat) => bench.points[seat]);
   for (const p of players) {
     const v = p.phone.phase === "playing" ? p.eyes.view(t) : null;
     if (!v) continue;

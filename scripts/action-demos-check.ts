@@ -72,13 +72,13 @@ const file = JSON.parse(readFileSync(L.ACTION_DEMO_FIXTURE, "utf8")) as import("
 
 /** Older stamps whose demos must stay stopped (they show other rules), per game. Skyline's 10 plays (its play until a miss, SAME_PLAY_DEMO_REVS). */
 const STOPPED: Record<import("./action-demos-lib").ActionDemoType, (number | undefined)[]> = {
-  flip: [16, 15, 13, 12, 11, 10, 8, undefined],
-  swing: [21, 20, 19, 17, 16, 15, undefined],
+  flip: [18, 16, 15, 13, 12, 11, 10, 8, undefined], // 18 added 1 Jan 2027: the lava sprint (flipRev 19) stops the gates' demos.
+  swing: [23, 22, 21, 20, 19, 17, 16, 15, undefined], // 22 and 23 added 2 Jan 2027 (routine consequence of swingRev 24)
   ricochet: [9, 8, 5, 4, 3, 2, undefined], // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5: a ricoRev 4 demo stays stopped)
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Expert): bastionRev 4's Normal is dealt, so
   // a demo recorded on rev 3 (today's game, now Expert) stays stopped too.
   bastion: [7, 5, 3, 2, undefined],
-  skyline: [14, 12, 9, 8, undefined],
+  skyline: [15, 14, 12, 9, 8, undefined], // 15 since 1 Jan 2027 (routine consequence of skylineRev 16)
   orbit: [19, 17, 14, 13, 12],
 };
 

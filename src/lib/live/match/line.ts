@@ -24,6 +24,7 @@ export const MATCH_SILENT_MS = 2_500;
 const QUIET_SILENT_MS = 8_000;
 /** How often it looks whether the phone has something to say. */
 const PUMP_MS = 25;
+const STOOD_STILL_MS = 1_000;
 
 export type MatchLineState =
   /** Not in yet. */
@@ -91,6 +92,7 @@ export function openMatchLine({ phone, ticket, open, clock, onState }: MatchLine
   let refusals = 0;
   let refusal = "";
   let heardAt = 0;
+  let pumpedAt = 0;
   let retryTimer: unknown = null;
   let pumpTimer: unknown = null;
   /** Names the current try: a late word from an older one is nobody's. */
@@ -145,6 +147,9 @@ export function openMatchLine({ phone, ticket, open, clock, onState }: MatchLine
 
   const pump = (): void => {
     const now = clock.now();
+    // A pump this late means the page itself stood still (a 3D world being built): what came meanwhile is still to be read, so the line gets a second more.
+    if (now - pumpedAt >= STOOD_STILL_MS) heardAt = Math.max(heardAt, now - MATCH_SILENT_MS + STOOD_STILL_MS);
+    pumpedAt = now;
     if (now - heardAt >= (!answered || phone.phase === "playing" ? MATCH_SILENT_MS : QUIET_SILENT_MS)) return failed();
     put(phone.outgoing(now));
     pumpTimer = clock.setTimeout(pump, PUMP_MS);
@@ -195,6 +200,7 @@ export function openMatchLine({ phone, ticket, open, clock, onState }: MatchLine
         },
       });
       // It also catches a socket that never opens.
+      pumpedAt = clock.now();
       pumpTimer = clock.setTimeout(pump, PUMP_MS);
     } catch {
       failed();

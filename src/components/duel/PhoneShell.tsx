@@ -92,6 +92,11 @@ interface PhoneShellProps {
    * with this tab current (as the tab's own page), not compact. No effect on a phone or without a rail.
    */
   railTab?: AppTab;
+  /**
+   * A page under a tab that keeps the tab bar but draws its own heading (the Ranked roster, 2 Jan 2027): no app header, and
+   * tapping the current tab goes to the tab's own page through this, not to the top.
+   */
+  onTabHome?: () => void;
   /** One control on the right of a tab page's header (Profile's settings). */
   headerAction?: ReactNode;
   /**
@@ -145,6 +150,8 @@ interface PhoneShellProps {
  * screen it draws, and PhoneShell draws it on the right from 1024 px wide; never on a phone or tablet.
  */
 export const RoomPanelSlot = createContext<ReactNode>(null);
+/** A word beside the game's name in a live round's phone header (the room's TV lost); null: the header as ever. */
+export const HeaderNoteSlot = createContext<ReactNode>(null);
 
 /** Arcade games and the engine games on the arcade stage (Letterfall, Tenfall, Bonk, Pull!, Mixed Signals). */
 export function isArcadeScreenType(type: PuzzleType | undefined): boolean {
@@ -178,7 +185,7 @@ const CONTROL = "button, a, input, textarea, select, [role='button']";
  * the score block, an empty slot (kept for live scores) and the game menu (GameMenu: sound, music, how to play) on the right. Puzzles add the goal line under it (GoalLine) and sit
  * on the tray; arcade worlds start directly under it.
  */
-export function GameLayout({ label, level, title, onHelp, progress, score, ping, ticker, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false, header: ownHeader }: {
+export function GameLayout({ label, level, title, onHelp, progress, score, ping, ticker, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false, header: ownHeader, bar }: {
   /** The context after the category: "Practice", "Round 2 of 6", "Daily". */
   label: ReactNode;
   /**
@@ -221,6 +228,11 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   finishing?: boolean;
   /** A header of the screen's own in place of the live round's (a no-clock round's pale one, practice/noClock). */
   header?: ReactNode;
+  /**
+   * A ranked 1v1's score bar (components/rated/DuelScoreBar.tsx), in the header's and the ticker's place on phones: it draws the
+   * round's timer and the game menu itself, and says Overcharge in its own event line. Never in the arena.
+   */
+  bar?: ((parts: { timer: ReactNode; menu: ReactNode }) => ReactNode) | undefined;
 }) {
   const frame = useContext(GameFrameShell);
   const arcade = Boolean(frame?.arcade);
@@ -265,7 +277,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       </div>
       </PuzzleFrameHost>
       {overlay}
-      {frame && !arenaMount.arena ? <OverchargeEvent /> : null}
+      {frame && !arenaMount.arena && !bar ? <OverchargeEvent /> : null}
     </div>
   );
   const nameLength = typeof title === "string" ? Math.max(6, title.length) : 12;
@@ -299,6 +311,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   // The round's mode, and the final round (lane B's signal; a room only): "FINAL ROUND" stands ahead of the strip in the round line.
   const mode = scoreModeOf(label);
   const room = mode === "room";
+  const headerNote = useContext(HeaderNoteSlot);
   const final = useFinalRoundActive() && room;
   // The live round's header (Hybrid A with the red countdown, signed Dec 2026; docs/mockups/game-header-dec-2026/final/README.md;
   // header-line.css): 52 px. Left, the 46 px timer ring round the game's 28 px motif (red seconds in its place for the last ten);
@@ -306,7 +319,14 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   // round); right, the gold score (or practice's best, or a room puzzle's place), a hairline and the 44 x 44 menu. One look for
   // every live phone header: the player's stored Bar / Ring / Chip now applies to the computer's side panel only.
   const motif = type && hasMotif(type) ? <GameMotif type={type} size={28} data-frame-motif="" /> : null;
-  const header = ownHeader !== undefined ? ownHeader : inArena ? null : (
+  const header = ownHeader !== undefined ? ownHeader : inArena ? null : bar ? (
+    <div data-round-heading data-game-topbar data-game-frame-header className="duel-bar" style={NO_SELECT_STYLE}>
+      {bar({
+        timer: timer && !ownClock ? <TimerLookContext.Provider value={{ kind: "bar", place: "header" }}>{timer}</TimerLookContext.Provider> : null,
+        menu: <GameMenu type={type} onHelp={onHelp} />,
+      })}
+    </div>
+  ) : (
     <div
       data-round-heading
       data-game-topbar
@@ -330,6 +350,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
         <HeaderLine arcade={arcade} room={room} final={final} />
         {ping}
       </div>
+      {headerNote}
       <div data-header-right className="game-frame-right">
         {score}
         {frame?.topAction}
@@ -635,7 +656,7 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, noClock = false, oneColumn = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab }: PhoneShellProps) {
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, noClock = false, oneColumn = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab, onTabHome }: PhoneShellProps) {
   useRootSelectionLock(gameScreen && !still);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
@@ -681,9 +702,9 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   };
   const definition = gameType ? puzzleDef(gameType) : undefined;
   const theme = definition?.theme;
-  const puzzleSurface = Boolean(gameScreen && definition && !definition.retired && !definition.arcadeRun && definition.category !== "arcade");
-  /** Arcade games and the engine games on the arcade stage (their live round is the arcade play screen, polish-layout/bottom.css). */
-  const arcadeScreen = Boolean(gameScreen && isArcadeScreenType(gameType));
+  const puzzleSurface = Boolean(gameScreen && !oneColumn && definition && !definition.retired && !definition.arcadeRun && definition.category !== "arcade");
+  /** Arcade games and the engine games on the arcade stage (their live round is the arcade play screen, polish-layout/bottom.css), and a round of any game played live. */
+  const arcadeScreen = Boolean(gameScreen && (oneColumn || isArcadeScreenType(gameType)));
   /** The live round of an arcade play screen: GameLayout owns the one compact header row. */
   const arcadePlay = arcadeScreen && play;
   useStandaloneShortfall(arcadePlay && constrained && !still);
@@ -719,7 +740,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   /** Every game's live round (Polish 2): GameLayout's frame header replaces the app's top bar. */
   const framePlay = Boolean(gameScreen && play);
   /** A puzzle's game screen, intro or reveal: its edges and the page behind share the screen's own colour (polish-layout/bottom.css). */
-  const puzzleScreen = Boolean(definition && !definition.arcadeRun && definition.category !== "arcade");
+  const puzzleScreen = Boolean(definition && !oneColumn && !definition.arcadeRun && definition.category !== "arcade");
   const shellRef = useRef<HTMLDivElement | null>(null);
   // A `still` screen is only copied: its page effects (geometry hold, rejections, haptics) are given no screen to act on.
   const nowhere = useRef<HTMLDivElement | null>(null);
@@ -819,7 +840,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
           <DeskFrameArt spec={framed.spec} at={framed.at} />
         </Suspense>
       ) : null}
-      {railHere && !framed ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} /> : null}
+      {railHere && !framed ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} onHome={onTabHome} /> : null}
       <div aria-hidden="true" className={tabPage || slate ? "screen-background jz-results-bg jz-slate" : results && !gameScreen ? "screen-background jz-results-bg" : "screen-background"}>
         <div className="screen-drift" />
         {/* The stage backdrop (stage 4 PR 4.1): the spotlight between rounds, depth alone on a reveal's own gradient; inside the
@@ -841,12 +862,12 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
         {/* The four tab screens: their own header (Prompt R; none on the computer layout, where the rail has the logo and sound); every other screen keeps the top bar. */}
         {/* The reveal's own screen (3 Nov 2026) has no top bar: its header row carries the game and the sound button. */}
         {/* Joe, 14 Nov 2026: no wordmark and no sound controls in any page header (Settings and each game's menu have them). */}
-        {tabs && !gameScreen ? <AppHeader title={title} action={headerAction} /> : !bare && !framePlay && !(reveal && gameScreen) && (gameHeader || topAction) ? (
+        {onTabHome ? null : <>{tabs && !gameScreen ? <AppHeader title={title} action={headerAction} /> : !bare && !framePlay && !(reveal && gameScreen) && (gameHeader || topAction) ? (
           <div data-game-topbar={gameScreen ? "" : undefined} className="mb-2 grid h-9 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2" style={gameScreen ? NO_SELECT_STYLE : undefined}>
             <div className="min-w-0">{gameHeader}</div>
             <div className="flex shrink-0 items-center">{topAction}</div>
           </div>
-        ) : null}
+        ) : null}</>}
         {/* Offline practice: the slim banner, drawn only while <html data-offline> is set (never on a game screen). */}
         {gameScreen ? null : <OfflineBanner />}
         {/* An account waiting to be deleted: when, and the button that keeps it (tab pages only). */}
@@ -877,7 +898,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
           <div ref={setArenaMountNode} className="arena-panel-mount" />
         </aside>
       ) : null}
-      {tabPage && !railHere ? <AppTabBar current={tabs!} /> : null}
+      {tabPage && !railHere ? <AppTabBar current={tabs!} onHome={onTabHome} /> : null}
       {/* "Save your progress" shows only here, on the tab pages (src/components/account/SaveProgressSlot.tsx). */}
       {tabs && !gameScreen ? <SaveProgressSlot /> : null}
       {/* The notification ask (B2): the tab pages only, accounts only, nothing while the switch is off. */}

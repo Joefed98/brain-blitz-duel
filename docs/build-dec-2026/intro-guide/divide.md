@@ -2,6 +2,10 @@
 
 Joulz · 60 s clock · Easy, Normal, Hard, Expert · written for `divideRev` 2 and the signed December look
 
+> **`divideRev` 3 (1 January 2027):** the help is in `src/lib/duel/instructions.ts`. The intro demo was recorded again
+> (16.2 s, five clips on one board, one thumb): "Swipe out, cut back to an edge", "Shut a spark in to cage it", "Charged: swipe
+> for lightning", "A touched wire burns: get home", "Claim 75% to win". The plan below was `divideRev` 2's.
+
 ## 1. How to play
 
 **Goal:** Loop out from your land and claim the ground inside.

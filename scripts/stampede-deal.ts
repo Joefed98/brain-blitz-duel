@@ -64,7 +64,7 @@ if (import.meta.main) {
       `/**
  * Stampede's deal (stampedeRev 1, 27 Dec 2026): ${STAMPEDE_DEALS} seeds a level, each proved by the perfect player
  * (scripts/stampede-players.ts) to score exactly 200 through the server replay. Built by \`bun scripts/stampede-deal.ts\`;
- * stampede-check proves them again. Server only.
+ * stampede-check proves them again, and stampede-polish-check at stampedeRev 2 (30 Dec 2026), which rooms deal. Server only.
  */
 import type { Level } from "@/lib/levels/levels";
 import { STAMPEDE_REV } from "@/lib/arcade/stampede";
@@ -74,10 +74,10 @@ ${LEVELS.map((l, i) => `  ${l}: ${(JSON.parse(lists[i]!) as number[]).join(", ")
 };
 
 /** The puzzle a round deals for its own seed; \`level\` is stored only off Normal. */
-export function generateStampede(roomSeed: number, level?: Level | null): { type: "stampede"; seed: number; stampedeRev: number; level?: Level } {
+export function generateStampede(roomSeed: number, level?: Level | null, rev: number = STAMPEDE_REV): { type: "stampede"; seed: number; stampedeRev: number; level?: Level } {
   const lv: Level = level ?? "normal";
   const list = STAMPEDE_DEAL[lv];
-  return { type: "stampede", seed: list[(roomSeed >>> 0) % list.length]!, stampedeRev: STAMPEDE_REV, ...(lv === "normal" ? {} : { level: lv }) };
+  return { type: "stampede", seed: list[(roomSeed >>> 0) % list.length]!, stampedeRev: rev, ...(lv === "normal" ? {} : { level: lv }) };
 }
 `,
     );

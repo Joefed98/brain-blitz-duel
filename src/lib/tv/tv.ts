@@ -5,6 +5,8 @@
  * nothing here is read by a sim, a grader, a deal, a ranking or a timer. Shared rules and the view's shape; pure.
  */
 import { CHALLENGE_CODE_ALPHABET } from "@/lib/duel/challenge";
+import type { PuzzleData } from "@/lib/duel/types";
+import type { PartyType } from "@/lib/party/catalogue";
 
 export const TV_CODE_LENGTH = 6;
 const TV_CODE_RE = new RegExp(`^[${CHALLENGE_CODE_ALPHABET}]{${TV_CODE_LENGTH}}$`);
@@ -19,6 +21,9 @@ export const TV_POLL_MS = 2000;
  */
 export const TV_DUE_POLL_MS = 150;
 export const TV_DUE_FOLLOW_MS = 700;
+
+/** While the players draft (TvView `draft`) the TV asks this often: a turn can be over in a second or two. Under a minute of it. */
+export const TV_DRAFT_POLL_MS = 1000;
 
 /**
  * How long until the TV's next poll (ms): TV_POLL_MS, or sooner when the phase is due before then. `dueAtMs` is the view's
@@ -132,6 +137,12 @@ export interface TvView {
    * every other round, in a rated or tournament room, and in a last round nobody may look on at. The TV then asks to watch it.
    */
   versus?: { game: string; rev: number };
+  /** The same for a room's race on one course (docs/live/races.md), with the round's public puzzle: the course the TV draws. */
+  race?: { game: string; rev: number; puzzle: PuzzleData };
+  /** The same for a whole room at one table (docs/live/versus/room.md), while it is played only: its results are the round's usual ones. */
+  table?: { game: string; rev: number };
+  /** A party game the whole room plays on this screen (lib/party/; components/tv/party/TvParty.tsx). Left out for every other round. */
+  party?: { game: PartyType; rev: number };
   /**
    * The show (5 Dec 2026): the standings one open round earlier (empty before round 2's), so the TV counts totals up
    * and slides each card from its old place to its new one, as the phones' standings do.
@@ -139,8 +150,34 @@ export interface TvView {
   previousStandings: { slot: number; total: number; position: number }[];
   /** The room's picks as its lobby shows them ("Mixed", "Logic, Pattern, Retro"), for Prepare to Duel. */
   picks: string;
+  /**
+   * Bans and picks (roomDraftConfig.ts), while the players draft: the draft as the phones have it (public to the whole room:
+   * never who banned what in a room of three or more, and its picks only once all are in). Absent otherwise.
+   */
+  draft?: { duel: import("@/lib/duel/roomFormats/draft").DraftRoomState } | { group: import("@/lib/duel/roomFormats/groupDraft").GroupDraftState };
   /** Once the whole game is open (the winner reveal on): how it ended, for the TV's closing voice lines. */
   ending: { photoFinish: boolean; cleanSweep: boolean; sharedFirst: boolean } | null;
+  /** The TV game show (docs/live/tv-show.md): only in a room that has it (show/door.server.ts), which then draws it. */
+  show?: TvShowPart;
+}
+
+/** What the TV game show is told beside the view (show/facts.server.ts). */
+export interface TvShowPart {
+  /** The host's name, for the lobby. */
+  host: string | null;
+  /** The room played again with nobody new: the short line-up. */
+  again: boolean;
+  /** A round nobody may look on at: the lights are out and no score is shown. */
+  dark: boolean;
+  /** In the reveal phase, how long the phones have "Round over" and the answer; then how long the race lanes run (0: none). */
+  holdMs: number;
+  lanesMs: number;
+  /** First place changed hands: how long the standings wait for it, who leads now, and who has just drawn level, if that is it. */
+  lead: { ms: number; slots: number[]; level: number | null } | null;
+  /** The round's stored scores for the race lanes, in the reveal phase alone. */
+  lanes: TvRoundScore[] | null;
+  /** Placing points for winning a round, in a room that counts them. */
+  firstPoints: number | null;
 }
 
 export type TvAnswer = TvView | { ok: false; reason: "code" | "ended" | "busy" };

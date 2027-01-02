@@ -451,7 +451,7 @@
   Retired section, search, Recently played, Warm up, `?game=`), the practice deal / grade / pack / queued-grade server
   functions (a retired game is refused: "That game isn’t available any more."; a queued run is rejected `retired`), offline
   packs, Practice challenges (`challengeLive`), recorded rated runs (`recordedRefusal` "retired"), the Plus Daily archive
-  (a day that included one is hidden, `holdsRetiredGame`), friend challenges (none made from such a room; an open one
+  (a day that included one is hidden, `holdsRetiredGame`; since 1 Jan 2027 the games in `ARCHIVE_OPEN_TYPES` keep their days until they age out), friend challenges (none made from such a room; an open one
   holding one reads as closed, `retiredClosed`), the shop's daily pool and Customise (`forRetiredGame`, a retired game's
   skins and themes; owned ones stay owned; bundles are the Cosmetics session's), the star total (`STAR_TOTAL_MAX` = live
   games × 3, 249; `starCounts`), the gems (Diamond is every live star) and the badge facts. In SQL the server keeps a
@@ -816,3 +816,10 @@
   land; a finger during a move ends it. The confirm dialogs, the in-game help, the safety notes and the chat's message menu
   rise and sink too (`DialogScrim`). Games to a game's page still flies the tile. page-motion-check; clips and numbers
   `docs/page-motion/README.md`.
+- **The TV game show** (2 Jan 2027, `claude/tv-show-build-jan2`; Joe's signed round 3 of 25 Dec, PR 896; off: `TV_SHOW_ENABLED`).
+  A room's television as a show on the show channel: everybody's stack rising on one scale from lobby to winner. Presentation only:
+  no rule, deal, score, time or stamp, and the live server is as it was. A build has it with `JOULZ_TV_SHOW=1`, and then only the
+  rooms the database's `live_door` lets in. tv-show-check, tv-show-screens-check, tv-show-room-check; `docs/live/tv-show.md`.
+- **The goal before the clock** (2 Jan 2027, `claude/first-play-goal-jan2`): the first time a player plays a game, Play opens on the intro and
+  waits for Ready before the 3-2-1; after that it goes straight in, and How to play has "Play from the intro". `src/lib/games/met.ts`,
+  `docs/first-play-goal-jan2/README.md`. No stamps. Check: first-play-goal-check.

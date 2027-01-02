@@ -6,3 +6,44 @@
   display: grid;
   place-items: center;
 }
+/* The board remains where the last move landed. Only its pool of light
+   settles under the game's own object. Continue never moves with it. */
+.round-end-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--box-pool, none);
+  pointer-events: none;
+  transition: opacity var(--jz-slow) var(--jz-ease);
+}
+@starting-style {
+  .round-end-box::before { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .round-end-box::before { transition: none; }
+}
+
+/* A reflected pool of light behind the object, leaving the held finish visible.
+   The same object on a loss casts a cooler, quieter shadow. */
+.round-end-box:is(
+  [data-box-game="balance"], [data-box-game="target"], [data-box-game="numpyramid"],
+  [data-box-game="checkout"], [data-box-game="numhunt"], [data-box-game="chain"],
+  [data-box-game="whack"], [data-box-game="tendrop"], [data-box-game="clayshoot"],
+  [data-box-game="sprint"], [data-box-game="unblock"], [data-box-game="push"],
+  [data-box-game="gravity"], [data-box-game="rings"], [data-box-game="trio"]
+) { --box-light: var(--jz-gold); --box-pool: var(--box-wash); }
+.round-end-box:is(
+  [data-box-game="numline"], [data-box-game="kakuro"], [data-box-game="snap"],
+  [data-box-game="blockparty"], [data-box-game="pipes"], [data-box-game="flow"],
+  [data-box-game="iceslide"], [data-box-game="laser"], [data-box-game="blueprint"],
+  [data-box-game="untangle"]
+) { --box-light: var(--jz-cyan); --box-pool: var(--box-wash); }
+.round-end-box[data-outcome="win"] {
+  --box-wash: radial-gradient(ellipse 66% 42% at 50% 46%,
+    color-mix(in srgb, var(--box-light) 33%, transparent), transparent 90%);
+}
+.round-end-box[data-outcome="loss"] {
+  --box-wash: radial-gradient(ellipse 64% 37% at 50% 56%,
+    color-mix(in srgb, var(--box-light) 8%, var(--jz-bg)) 5%, transparent 90%);
+}

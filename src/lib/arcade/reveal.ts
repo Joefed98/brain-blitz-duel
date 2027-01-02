@@ -5,8 +5,10 @@
  * replay that produced round_results.score.
  */
 
+import { isFrState } from "./flipRace";
 import { tdTargetsOf, TD_STREAM_POINTS, type TenDropState } from "./tenDrop";
 import { svShardsFull, SV_MARK, SV_SHIELDS } from "./swerve2";
+import { isSvrState } from "./swerveRace";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
 import { WHACK_AGREED, whackAgreedScore, whackDepthScore, whackOcText, type WhackState } from "./whack";
@@ -14,6 +16,7 @@ import { CLAY_AGREED, CLAY_DOUBLES, clayAgreedScore, clayDepthScore, clayDoubles
 import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, matchupV16RulesOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
 import { hoverRaceTicks, isHoverRace } from "./hoverRace";
+import { hoverSkimFlown, hoverSkimLength, hoverSkimTicks, isHoverSkim } from "./hoverSkim";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
 import { WAV_BOSS_HP, WAV_V2_WAVES } from "./wavefront";
 import { BAND_SPECS } from "./bandParts";
@@ -201,7 +204,19 @@ function freecellCosts(r: Run, s: number): ArcadeRevealData {
 const BUILDERS: Record<string, Builder> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
   // parts (svStdParts).
-  swerve: (r) => ({
+  // swerveRev 6 (31 Dec 2026, the space race): the way flown on the axis, the skills as tiles.
+  swerve: (r) => isSvrState(r["state"]) ? {
+    axis: { value: n(r, "flown"), max: 100, label: "% of the way" },
+    lines: [],
+    tiles: [
+      { label: b(r, "finished") ? "Finished in" : "Out of time", value: sec(n(r, "raceSeconds")) },
+      { label: "Burns", value: String(r["state"].burns) },
+      { label: "Rolls and flips", value: String(r["state"].rolls + r["state"].flips) },
+      { label: "Boosts", value: String(r["state"].boosts) },
+      { label: "Hits", value: String(r["state"].crashes) },
+    ],
+    outcome: b(r, "finished") ? "finish" : "time",
+  } : ({
     axis: { value: n(r, "shards"), max: svShardsFull((r["state"] as { rev?: number } | undefined)?.rev ?? 0), label: "Shards" },
     lines: [],
     tiles: [
@@ -223,6 +238,8 @@ const BUILDERS: Record<string, Builder> = {
   // Blockfall and Alley Roll (1 Nov 2026): the same shape (the lines come from the standard parts).
   blockfall: sportsBuilder("Lines points", (r) => !b(r, "toppedOut")),
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
+  // All-Rounder (2 Jan 2027): the sprint (the standard's first part) on the axis, the other four events as tiles.
+  allrounder: sportsBuilder("Sprint points", (r) => b(r, "finished")),
   // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles; downhillRev 2: the course on the axis, time a tile.
   downhill: (r, s) => sportsBuilder(((r["parts"] as { label: string }[] | undefined) ?? [])[0]?.label === "Course" ? "Course points" : "Gate points", (q) => b(q, "finished"))(r, s),
   // Slipstream (Dec 2026): slipstreamRev 2 the race on the axis, its finish time as a tile; slipstreamRev 1 rivals beaten
@@ -271,8 +288,8 @@ const BUILDERS: Record<string, Builder> = {
     const data = sportsBuilder("Output points", (q) => b(q, "finished"))(r, s);
     return { ...data, outcome: b(r, "meltdown") ? "crash" : "time" };
   },
-  // Outpost (Dec 2026): the waves held on the axis, the parts from the standard; outpostRev 2: the enemies destroyed.
-  outpost: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 2 ? "Enemy points" : "Wave points", (q) => b(q, "finished"))(r, s),
+  // Outpost (Dec 2026): the waves held on the axis, the parts from the standard; outpostRev 2: the enemies destroyed; outpostRev 3: the base's health.
+  outpost: (r, s) => sportsBuilder("health" in r && "clean" in r ? "Base points" : (r["state"] as { rev?: number } | undefined)?.rev === 2 ? "Enemy points" : "Wave points", (q) => b(q, "finished"))(r, s),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
   freecell: (r, s) => (n(r, "freecellRev") === FC_REV_COSTS ? freecellCosts(r, s) : {
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },
@@ -433,6 +450,19 @@ const BUILDERS: Record<string, Builder> = {
   hover: (r, s) => {
     // hoverRev 16 (the flight race): the share of the course on the axis, how it was flown as the tiles.
     const race = r["state"];
+    // hoverRev 17 (the skimming race): the same axis; what won the speed as the tiles.
+    if (isHoverSkim(race))
+      return {
+        axis: { value: race.ended === 1 ? 100 : Math.min(99, Math.floor((100 * hoverSkimFlown(race)) / hoverSkimLength(race.course))), max: 100, label: "Course flown" },
+        lines: [],
+        tiles: [
+          { label: race.ended === 1 ? "Finished in" : "Out of time", value: sec(hoverSkimTicks(race) / 60) },
+          { label: "Skips", value: String(race.skips) },
+          { label: "Rolls", value: String(race.rolls) },
+          { label: "Crashes", value: String(race.crashes) },
+        ],
+        outcome: race.ended === 1 ? "finish" : "time",
+      };
     if (isHoverRace(race))
       return {
         axis: { value: Math.min(100, Math.floor((100 * race.distance) / race.course.len)), max: 100, label: "Course flown" },
@@ -481,8 +511,19 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  // skylineRev 15 (22 Dec 2026): the pairs; the floors are the score.
-  skyline: (r, s) => (r["state"] as { pairs?: object } | undefined)?.pairs ? {
+  // skylineRev 16 (1 Jan 2027): the thrown floor. skylineRev 15 (22 Dec 2026): the pairs; the floors are the score.
+  skyline: (r, s) => (r["state"] as { thr?: object } | undefined)?.thr ? {
+    axis: { value: n(r, "blocks"), max: null, label: "Floors" },
+    lines: [`${n(r, "blocks")} floors → ${s}`],
+    tiles: [
+      { label: "Floors", value: String(n(r, "blocks")) },
+      { label: "Pairs balanced", value: String(n(r, "pairs")) },
+      { label: "Level floors", value: String(n(r, "perfects")) },
+      { label: "Overhangs snapped", value: String(n(r, "snaps")) },
+      { label: "Floors missed", value: `${n(r, "livesLost")} / 3` },
+    ],
+    outcome: ended(r, false),
+  } : (r["state"] as { pairs?: object } | undefined)?.pairs ? {
     axis: { value: n(r, "blocks"), max: 40, label: "Floors" },
     lines: [`${n(r, "blocks")} of 40 floors → ${s}`],
     tiles: [
@@ -910,8 +951,8 @@ const BUILDERS: Record<string, Builder> = {
     axis: { value: n(r, "pellets"), max: null, label: "Stars" },
     lines: [`${n(r, "pellets")} stars → ${s}`],
     tiles: [
-      // snakeRev 18: the stars its loops circled; the comet's length on every older stamp.
-      r["enclosed"] !== undefined ? { label: "Circled", value: String(n(r, "enclosed")) } : { label: "Length", value: String(n(r, "length")) },
+      // snakeRev 19: its skims; snakeRev 18: the stars its loops circled; the comet's length on every older stamp.
+      r["skims"] !== undefined ? { label: "Skims", value: String(n(r, "skims")) } : r["enclosed"] !== undefined ? { label: "Circled", value: String(n(r, "enclosed")) } : { label: "Length", value: String(n(r, "length")) },
       { label: b(r, "survived") ? "Survived" : b(r, "rockHit") ? "Hit a rock at" : "Crashed at", value: b(r, "survived") ? "60 s" : sec(n(r, "endedSeconds")) },
       ...(n(r, "rocks") > 0 ? [{ label: "Rocks dodged", value: String(n(r, "rocksDodged")) }] : []),
     ],
@@ -988,8 +1029,20 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
+  // flipRev 19 (1 Jan 2027, the lava sprint): the way run on the axis, the skills as tiles.
   // flipRev 16 (22 Dec 2026): forty gates; the clean ones, the gold landings and the longest run of clean gates.
-  flip: (r, s) => b(r, "cave") ? {
+  flip: (r, s) => isFrState(r["state"]) ? {
+    axis: { value: n(r, "way"), max: 100, label: "% of the way" },
+    lines: [],
+    tiles: [
+      { label: b(r, "finished") ? "Home in" : "Out of time", value: sec(n(r, "raceSeconds")) },
+      { label: "Late leaps", value: String(r["state"].lates) },
+      { label: "Rocks smashed", value: String(r["state"].smashes) },
+      { label: "Slides", value: String(r["state"].slides) },
+      { label: "Stumbles", value: String(r["state"].hits) },
+    ],
+    outcome: b(r, "finished") ? "finish" : "time",
+  } : b(r, "cave") ? {
     axis: { value: n(r, "clean"), max: 40, label: "Clean gates" },
     lines: [`${n(r, "clean")} of 40 gates clean · ${n(r, "golds")} gold landing${n(r, "golds") === 1 ? "" : "s"} · best streak ${n(r, "streak")} → ${s}`],
     tiles: [
@@ -1058,6 +1111,19 @@ const BUILDERS: Record<string, Builder> = {
     }
     const starLevels = n(r, "starLevels");
     const bonus = 2 * n(r, "stars");
+    // inkRev 22 (the pluck): six coins, how many kept to their ink target, and the perfect plucks.
+    if (rev >= 22)
+      return {
+        axis: { value: levels, max: total, label: "Coins" },
+        lines: [head(`${levels} / ${total} coins`, s, done)],
+        tiles: [
+          { label: "Coins", value: String(levels) },
+          { label: "Within ink target", value: `${n(r, "parLevels")} / ${levels}` },
+          { label: "Perfect plucks", value: String(n(r, "perfect")) },
+          { label: "Misses", value: String(n(r, "fails")) },
+        ],
+        outcome: done ? "finish" : "time",
+      };
     return {
       axis: { value: levels, max: total, label: "Levels" },
       lines:
@@ -1184,6 +1250,22 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   swing: (r, s) => {
+    // swingRev 24 (the race through the forest): its counts, flat, from the grader.
+    if ("overs" in r) {
+      const at = n(r, "finishTick"), share = `${Math.trunc(n(r, "permille") / 10)} %`;
+      return {
+        axis: { value: Math.trunc(n(r, "permille") / 10), max: 100, label: "% of the course" },
+        lines: [at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${share} of the course → ${s}`],
+        tiles: [
+          { label: "Course", value: share },
+          { label: "Falls", value: String(n(r, "falls")) },
+          { label: "High vines", value: String(n(r, "high")) },
+          { label: "Over the top", value: String(n(r, "overs")) },
+          { label: "Kicks", value: String(n(r, "kicks")) },
+        ],
+        outcome: at > 0 ? "finish" : "time",
+      };
+    }
     // swingRev 21 (the race through the jungle): on the replay in its `race`, in a stored result as flat numbers.
     const race = r["race"] && typeof r["race"] === "object" ? (r["race"] as Run) : "skipTotal" in r ? r : null;
     if (race) {
@@ -1576,7 +1658,7 @@ export function buildArcadeReveal(type: string, run: unknown, score: number): Ar
   if (!builder || !run || typeof run !== "object") return null;
   if (type === "bastion" && (run as Run)["std"] !== true) return null;
   // Swerve: only the comeback's rounds (swerveRev 2) have a reveal; the five-lane rounds' stored extra stays as it was.
-  if (type === "swerve" && ((run as Run)["state"] as { sv?: number } | undefined)?.sv !== SV_MARK) return null;
+  if (type === "swerve" && !isSvrState((run as Run)["state"]) && ((run as Run)["state"] as { sv?: number } | undefined)?.sv !== SV_MARK) return null;
   const data = builder(run as Run, score);
   // The arcade scoring standard (arcadeStandard.ts): one line per part (core, then each feature) and the total.
   // Games scored on the standard outside ARCADE_STANDARD (revealStdParts.ts): their live stamps' parts too.

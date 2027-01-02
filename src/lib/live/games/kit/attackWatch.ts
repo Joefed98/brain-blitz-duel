@@ -31,7 +31,8 @@ export class AttackWatch {
   private newest = 0;
   private list: AttackMoment[] = [];
 
-  constructor(private readonly cues: AttackCues | null = null) {}
+  /** `same`: 0 for a game whose own side never goes back, and where two good plays can come closer together than that. */
+  constructor(private readonly cues: AttackCues | null = null, private readonly same = SAME_MS) {}
 
   /** Forgets what came before: a replay was moved, or the match goes on from somewhere else. */
   jump(): void {
@@ -57,7 +58,7 @@ export class AttackWatch {
   }
 
   private add(k: AttackMoment["k"], n: number, left: number, now: number): void {
-    if (n <= 0 || this.list.some((m) => m.k === k && m.n === n && now - m.at < SAME_MS)) return;
+    if (n <= 0 || this.list.some((m) => m.k === k && m.n === n && now - m.at < this.same)) return;
     this.list.push({ k, n, left, at: now });
     this.cues?.[k](n);
   }

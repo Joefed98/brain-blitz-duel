@@ -15,19 +15,27 @@
 import { ARMOUR, BOSS, CHARGE, CHARGER, DRONE, FLAIL_BALL_MAX, FLAIL_BALL_R, FLAIL_BOUNDS, FLAIL_CHAIN, FLAIL_KILL, FLAIL_LEVELS, FLAIL_R, FLAIL_SHIP_MAX, FLAIL_SHIP_R, FLAIL_SWING_TICKS, FLAIL_SWINGS, FLAIL_TWIN_TICKS, FLAIL_UNWIND, FLAIL_WARY, FLAIL_WAVE_TICKS, flailChecksum, flailClampTarget, flailCold, flailGameFor, flailHot, flailInit, flailPlan, flailStdParts, flailStep, GUARD, HURT_BALL, HURT_CHARGER, HURT_TOUCH, MINE, TWIN, type FlailEnemy, type FlailKind, type FlailState } from "../src/lib/arcade/flail";
 import { isDealt, isPlayable, isRanked } from "../src/lib/duel/catalogue";
 import { encodeFlailRun, flailDealOf, replayFlailRun } from "../src/lib/duel/flail";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { generateFlail } from "../src/lib/duel/flail.server";
 import { FLAIL_DEALS } from "../src/lib/duel/flailDeal.server";
 import { FLAIL_LEVELS_PLAIN, FLAIL_NORMAL_PLAIN } from "../src/lib/levels/spaceLevels.data";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
-import { entry } from "./arcade-standard/flail";
+import { entry } from "./flail-swing-entry";
 import { SKILLS } from "./flail-bots";
 import { FLAIL_WITNESS, flailThroughServer } from "./flail-deal";
 import { playFlail } from "./flail-skill";
 import { common, drag, finish, ok } from "./space-check-lib";
 
+/** What was dealt before the ball was thrown (flailRev 3, 1 Jan 2027: flail-throw-check holds what is dealt now). */
+const swung: typeof generateFlail = (seed, level) => {
+  const was = setDealPin("flailPreThrow", true);
+  const p = generateFlail(seed, level);
+  setDealPin("flailPreThrow", was);
+  return p;
+};
 await common({
   type: "flail", field: "flailRev", source: "src/lib/arcade/flail.ts", gameFor: flailGameFor, checksum: flailChecksum, through: flailThroughServer, replay: replayFlailRun, encode: encodeFlailRun as never,
-  deals: FLAIL_DEALS, witness: FLAIL_WITNESS, generate: generateFlail, dealOf: flailDealOf, entry,
+  deals: FLAIL_DEALS, witness: FLAIL_WITNESS, generate: swung, dealOf: flailDealOf, entry,
   wander: (t) => drag(t, (t * 37) % 390, (t * 53) % 730),
 });
 
@@ -247,5 +255,5 @@ for (const level of LEVELS) {
   const cleared = runs.filter((s) => s.ended === 1).length;
   ok(top >= 3 && cleared >= 36, `a real thumb: slow looks and a shaky aim, no planning, it clears ${cleared} of 60 Normal runs and reaches 200 on ${top}`);
 }
-ok(isPlayable("flail") && !isDealt("flail") && !isRanked("flail"), "Flail is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
+ok(isPlayable("flail") && isDealt("flail") && !isRanked("flail"), "Flail is dealt everywhere but Ranked");
 finish("flail-check");

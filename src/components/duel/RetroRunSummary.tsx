@@ -1,63 +1,18 @@
 /**
  * A Retro game's run summary on its answer reveal (the Retro overhaul, stage 2, 15 Nov 2026; display only): the key
- * numbers that explain the score in plain words, a timeline of the run's moments along the clock (Tempo's notes coloured
- * by their judgement), and for Breaker, Meteor and Blockzone the board as the run left it.
+ * numbers that explain the score in plain words, one row under the play itself (RunScene, 30 Dec 2026). Tempo, whose track is
+ * empty when the song ends, keeps the timeline of its notes, coloured by their judgement.
  *
  * Worked out on the phone from the stored run (retroSummary.ts replays it exactly as the server does), loaded and run
  * after the reveal's first paint, in a box whose height is reserved from the start, so nothing moves when it arrives.
  * The score shown above stays the stored one.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { FitText } from "@/components/app/FitText";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { RetroSummary } from "@/lib/replay/retroSummary";
-import { hasRetroSummary, retroSummaryHasPicture } from "@/lib/replay/retroSummaryTypes";
-import { canvasRatio } from "@/lib/battery";
-
-/**
- * The board picture's height (the polish plan's G7, 21 Nov 2026: drawn large in the reveal template's stage, was a
- * 58 × 104 thumbnail); its width follows the world's own shape. Fixed, so the box holds its space before it loads.
- */
-const PICTURE_H = 220;
-
-function SummaryPicture({ puzzle, state }: { puzzle: PuzzleData; state: unknown }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    let live = true;
-    void import("@/lib/replay/playback.renderer").then(({ makePlaybackDrawer }) => {
-      const drawer = makePlaybackDrawer(puzzle);
-      const canvas = ref.current;
-      if (!live || !drawer || !canvas) return;
-      const w = Math.round((PICTURE_H * drawer.worldW) / drawer.worldH);
-      const ratio = canvasRatio();
-      canvas.width = Math.round(w * ratio);
-      canvas.height = Math.round(PICTURE_H * ratio);
-      setWidth(w);
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      ctx.setTransform((ratio * w) / drawer.worldW, 0, 0, (ratio * PICTURE_H) / drawer.worldH, 0, 0);
-      try {
-        drawer.draw(ctx, state, true);
-      } catch {
-        /* a picture that can't be drawn is left blank */
-      }
-    });
-    return () => {
-      live = false;
-    };
-  }, [puzzle, state]);
-  return (
-    <canvas
-      ref={ref}
-      data-retro-summary-picture=""
-      aria-hidden="true"
-      className="retro-summary-picture"
-      style={{ width: width || Math.round(PICTURE_H * 0.55), height: PICTURE_H, maxWidth: "62%" }}
-    />
-  );
-}
+import { hasRetroSummary } from "@/lib/replay/retroSummaryTypes";
 
 const KIND_WORD = { good: "good", gold: "gold", miss: "miss" } as const;
 
@@ -118,15 +73,13 @@ export function RetroRunSummary({ puzzle, answer }: { puzzle: PuzzleData; answer
     };
   }, [eligible, puzzle, answer]);
   if (!eligible || summary === null) return null;
-  const picture = retroSummaryHasPicture(puzzle.type);
   return (
     <section
       data-retro-summary={summary ? puzzle.type : "pending"}
       aria-label="Your run"
-      className={`retro-summary${picture ? " retro-summary-with-picture" : ""}`}
+      className="retro-summary retro-summary-with-picture"
     >
       <div className="retro-summary-top">
-        {picture && summary ? <SummaryPicture puzzle={puzzle} state={summary.finalState} /> : picture ? <span className="retro-summary-picture" /> : null}
         <dl className="retro-summary-stats">
           {(summary?.stats ?? [{ label: "", value: "" }, { label: "", value: "" }, { label: "", value: "" }]).map((s, i) => (
             <div key={i} className="retro-summary-stat">
@@ -138,7 +91,7 @@ export function RetroRunSummary({ puzzle, answer }: { puzzle: PuzzleData; answer
           ))}
         </dl>
       </div>
-      {summary ? <Timeline summary={summary} /> : <div className="retro-summary-timeline-wrap" />}
+      {puzzle.type !== "beat" ? null : summary ? <Timeline summary={summary} /> : <div className="retro-summary-timeline-wrap" />}
     </section>
   );
 }

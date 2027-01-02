@@ -725,6 +725,14 @@ def _(r):
     return pulse(f, n, 0.5) * env(n, 0.001, 0.06, 0.03) * 0.45
 
 
+@sound("snake.goldHere", ["snake.goldHere"], "a gold star appears: three quick bright notes, up, the last left ringing")
+def _(r):
+    n = n_of(0.24)
+    f = steps([1318.5, 1760.0, 2637.0], 0.045, n)
+    ring = tri(f, n) * 0.4 + pulse(f, n, 0.25) * 0.22
+    return ring * env(n, 0.001, 0.2, 0.09)
+
+
 @sound("snake.rockLand", ["snake.rockLand"], "a rock landing: a low chip thud with grit")
 def _(r):
     n = n_of(0.14)

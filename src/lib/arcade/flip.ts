@@ -18,7 +18,7 @@ import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, 
 import { stdBandParts, stdCore, stdFeatures, stdPartLine, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
 import { isin, TRIG_ONE } from "./trig";
 import { drawFlipHazard, flipSurfaceLine } from "./flip.renderer";
-import { caveAir, caveGameFor, FLIP_REV_CAVE, FLIP_REV_PAIRS, isCave } from "./flipCave";
+import { caveAir, caveGameFor, FLIP_REV_CAVE, FLIP_REV_PAIRS, FLIP_REV_STEADY, isCave } from "./flipCave";
 
 /* ============================== Constants ============================== */
 
@@ -778,6 +778,7 @@ export function flipCheckpoint(state: FlipState): FlipCheckpoint {
     extra.push(FLIP_REV_CAVE, c.code, c.target, c.dur, c.touch, c.kept ?? 9, c.rec, c.crumb, c.lost, c.gold, c.clean, c.golds, state.saves ?? 0, state.streak ?? 0, state.bestStreak ?? 0);
     // flipRev 17: its mark, whether the next gate has turned, and the turned gates cleared.
     if (c.pairs) extra.push(FLIP_REV_PAIRS, c.stood ? 1 : 0, c.runs ?? 0);
+    if (c.steady) extra.push(FLIP_REV_STEADY, c.hurt ?? 0);
   }
   for (const value of [...Object.values(snap), ...extra]) {
     checksum ^= value | 0;
@@ -878,7 +879,7 @@ const flipRev2Game: ArcadeGame<FlipState, ArcadeInputEvent | null> = { ...flipGa
 export function flipGameFor(rev?: number | null, level?: string | null): ArcadeGame<FlipState, ArcadeInputEvent | null> {
   // D5 (23 Nov 2026): flipRev 14 at Easy, Hard or Expert, the running-speed ladder; flipRev 14 is never dealt at Normal
   // (Normal stays flipRev 13), and a flipRev 14 puzzle without a level plays flipRev 13's Normal.
-  if (rev === FLIP_REV_CAVE || rev === FLIP_REV_PAIRS) return caveGameFor(level, rev);
+  if (rev === FLIP_REV_CAVE || rev === FLIP_REV_PAIRS || rev === FLIP_REV_STEADY) return caveGameFor(level, rev);
   if (rev === 15) return corridorGame(isFlipLevel(level) ? level : null);
   if (rev === FLIP_REV_LADDER && isFlipLevel(level)) return flipLadderGameAt(level);
   if (rev === FLIP_REV_LADDER) return flipGraceGame;
@@ -1088,7 +1089,7 @@ export function flipWorldHFor(rev?: number | null): number {
   // flipRev 13 (grace) plays flipRev 12's course in the same 730 px cave (display only: the stage's and replay's world box;
   // until 15 Nov 2026 it was left off this list, so a flipRev 13 stage drew its 730 px cave shrunk into a 620 px box).
   // flipRev 14 (D5's level ladder) plays in the same cave.
-  return rev === FLIP_REV_EXPAND || rev === FLIP_REV_LIFT || rev === FLIP_REV_STD || rev === FLIP_REV_FLOW || rev === FLIP_REV_DEAL || rev === FLIP_REV_GRACE || rev === 15 || rev === FLIP_REV_CAVE || rev === FLIP_REV_PAIRS || rev === FLIP_REV_LADDER ? FLIP_V8_WORLD_H : FLIP_WORLD_H;
+  return rev === FLIP_REV_EXPAND || rev === FLIP_REV_LIFT || rev === FLIP_REV_STD || rev === FLIP_REV_FLOW || rev === FLIP_REV_DEAL || rev === FLIP_REV_GRACE || rev === 15 || rev === FLIP_REV_CAVE || rev === FLIP_REV_PAIRS || rev === FLIP_REV_STEADY || rev === FLIP_REV_LADDER ? FLIP_V8_WORLD_H : FLIP_WORLD_H;
 }
 export function flipWorldH(state: Pick<FlipState, "exp">): number {
   return state.exp ? FLIP_V8_WORLD_H : FLIP_WORLD_H;

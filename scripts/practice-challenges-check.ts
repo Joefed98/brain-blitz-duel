@@ -320,6 +320,7 @@ await section("speed against the grader", async () => {
   // Lightbender's and Lookout's answers carry their own times (each shot, each word found), so their speed is judged on
   // those, not on the clock the grade is given: their rule tables are proved in practice-goals-check section 3.
   const OWN_TIMES = new Set(["laser", "wordsearch"]);
+  const CLOCK_JUDGED = new Set(["target.countdown", "sudoku.speed"]);
   for (const c of PRACTICE_CHALLENGES) {
     if (c.goal.kind !== "speed" || !challengeLive(c) || OWN_TIMES.has(c.type)) continue;
     const own = SPEED_PROOF_GAMES.has(c.type);
@@ -339,6 +340,15 @@ await section("speed against the grader", async () => {
       if (!at.isCorrect) continue;
       const late = gradeAnswer(puzzle, lateBy2.answer, lateBy2.left);
       const sp = (g: any) => Math.floor((Number(g.extra?.parts?.speed ?? -1) * c.goal.max) / Number(g.extra?.speedOf ?? c.goal.max)); // on the goal's own scale, as the app reads it
+      if (CLOCK_JUDGED.has(c.id)) {
+        // These two are read off the run's own clock (classicClock, evaluateChallenge): the seconds in their words, not the speed part.
+        const run = (g: any, s: number) => ({ score: g.score, isCorrect: g.isCorrect, extra: g.extra, level: "classic", classicClock: { rev: 1, correct: true, elapsedMs: s * 1000, exactPar: (puzzle as any).exactParRev !== undefined } }) as any;
+        check(evaluateChallenge(c, run(at, withinS)).met, `${c.id}: finished with ${withinS} s used, it is met`);
+        check(!evaluateChallenge(c, run(late, withinS + 2)).met, `${c.id}: 2 s later it isn't`);
+        done = true;
+        proved++;
+        break;
+      }
       check(sp(at) >= c.goal.max, `${c.id}: finished with ${c.goal.withinS} s used, its speed part is full (${sp(at)} of ${c.goal.max})`);
       check(sp(late) < c.goal.max, `${c.id}: 2 s later it isn't (${sp(late)})`);
       done = true;

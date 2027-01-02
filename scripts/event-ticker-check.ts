@@ -25,6 +25,9 @@ import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/catalogue";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { startRaceFeed, type RaceFeedDeps, type RaceFeedInput } from "../src/lib/live/raceFeed";
 import { FADE_MS, GATE_MS, JOIN_OVER, LIFE_MS, lineWho, SLIDE_MS, TickerQueue } from "../src/lib/live/ticker/queue";
+import { SKYLINE_V16_HEIGHT_MAX, SKYLINE_V16_LEVEL_MAX } from "../src/lib/arcade/skyline";
+import { THROW_RULES } from "../src/lib/arcade/skylineThrow";
+import { stdLine } from "../src/lib/arcade/arcadeStandard";
 import { endedOut, GAME_LINES, linesFor, mustHold, OUT_WORDS, topCorners, WORDS, type Reading } from "../src/lib/live/ticker/rules";
 import { hasTickerRoom, TICKER_ROOM } from "../src/lib/live/ticker/room";
 import { leadHoldMs, outWaitMs, SILENT_MS, TickerTracker, type TickerEvent, type TickerRound } from "../src/lib/live/ticker/tracker";
@@ -47,12 +50,11 @@ const stream = (seed: number) => () => ((seed = (Math.imul(seed, 1103515245) + 1
 {
   const SIGNED: Partial<Record<PuzzleType, string[]>> = {
     hover: ["reached the final sprint"], racing: ["started the last lap"], swing: ["is near the finish"], ricochet: ["is near the summit"],
-    vertigo: ["is near the finish"], orbit: ["reached the last checkpoint"], goldrush: ["banked a big haul"], bintoss: ["made a double"],
-    freekick: ["hit the top corner"], alleyroll: ["hit the gold cup"], skyline: ["built 30 floors"], rummy: ["needs one card"],
+    vertigo: ["is near the finish"], orbit: ["reached the last checkpoint"], goldrush: ["banked a big haul"], skyline: ["built 30 floors"],
   };
   check(j(Object.fromEntries(Object.entries(GAME_LINES).map(([t, l]) => [t, l!.map((x) => x.words)]))) === j(SIGNED), "the signed table's lines that phones can send today, word for word, and no others");
   check(j(WORDS) === j({ lead: "took the lead", done: "finished", out: "is out" }), "the shared words");
-  check(j(OUT_WORDS) === j({ breaker: "is out", rally: "is out", wavefront: "is out", burst: "is out", snake: "is out", cross: "is out", pinball: "is out", skyline: "is out", swerve: "is out", stampede: "fell short at a wall", outpost: "is out", bastion: "lost the base", storm: "was struck down", reactor: "had a meltdown", landing: "crashed two planes", fragile: "broke four globes", tightfit: "hit one wall too many" }), "how a run that ends early reads, game by game");
+  check(j(OUT_WORDS) === j({ breaker: "is out", rally: "is out", wavefront: "is out", burst: "is out", snake: "is out", cross: "is out", pinball: "is out", skyline: "is out", outpost: "is out", bastion: "lost the base", storm: "was struck down", landing: "crashed two planes", fragile: "broke four globes", tightfit: "hit one wall too many" }), "how a run that ends early reads, game by game");
   check([...Object.keys(GAME_LINES), ...Object.keys(OUT_WORDS)].every((t) => (ACTIVE_PUZZLE_TYPES as string[]).includes(t)), "every game named is a live one");
   const PLACES = ["hover", "racing", "swing", "ricochet", "vertigo", "orbit"];
   for (const t of Object.keys(GAME_LINES) as PuzzleType[]) {
@@ -64,12 +66,13 @@ const stream = (seed: number) => () => ((seed = (Math.imul(seed, 1103515245) + 1
   const says = (t: PuzzleType, r: Partial<Reading>, mark: number | null = null) => GAME_LINES[t]![0]!.is(at(r), mark);
   check(says("swing", { pr: 900 }) && !says("swing", { pr: 899 }) && !says("swing", {}) && says("orbit", { pr: 875 }) && !says("orbit", { pr: 874 }), "a place line comes at its place, never without one");
   check(says("racing", { gx: 500 }, 500) && !says("racing", { gx: 499 }, 500) && !says("racing", { gx: 500 }, null) && !says("hover", { gx: 9e6 }, null), "a course's own point, once it is known");
-  check(says("skyline", { sc: 150 }) && !says("skyline", { sc: 149 }) && says("rummy", { sc: 120 }) && !says("rummy", { sc: 119 }) && !says("rummy", { sc: 140 }), "30 floors; six of seven cards, not seven");
+  check(says("skyline", { sc: 186 }) && !says("skyline", { sc: 185 }), "30 floors");
+  check(Object.values(THROW_RULES).every((r) => stdLine(SKYLINE_V16_HEIGHT_MAX, 29, r.fullFloors) + SKYLINE_V16_LEVEL_MAX < 186), "30 floors: no level can score it with 29");
   check(says("goldrush", { prevSc: 20, sc: 80 }) && !says("goldrush", { prevSc: 20, sc: 70 }) && !says("goldrush", { sc: 80 }) && !says("goldrush", { prevSc: 0, sc: 70, gapMs: 4000 }), "a big haul: a rise one trip alone explains");
   // Top Bins: every total ten shots can make, with and without corners.
   let topOk = true;
   for (let goals = 0; goals <= 10; goals++) for (let c = 0; c <= Math.min(4, goals); c++) if (topCorners(16 * goals + 10 * c) !== c) topOk = false;
-  check(topOk && topCorners(7) === null && says("freekick", { sc: 26 }) && !says("freekick", { sc: 160 }) && !says("freekick", { sc: 0 }), "Top Bins: every total ten shots can make names its corners");
+  check(topOk && topCorners(7) === null, "Top Bins: every total ten shots can make names its corners");
   // A jump that holds the wanted value: against every way of making it, worked out here from scratch.
   for (const [name, want, values, apart] of [["bintoss", 25, [10, 15, 20, 25], 2150], ["alleyroll", 24, [2, 4, 6, 8, 10, 12, 20, 24], 2150]] as const) {
     let ok = true;

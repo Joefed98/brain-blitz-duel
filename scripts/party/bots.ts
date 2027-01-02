@@ -1,0 +1,453 @@
+/** One scripted player a party game (play.ts). Good enough to make a real match of it, never perfect. */
+import { hubRadius, plateRadius, SLOPE, type BalanceState } from "../../src/lib/live/games/party/offBalance";
+import { middleOf, isFloor, plateAt, RING, type RingState } from "../../src/lib/live/games/party/ringOut";
+import { ARM_ONE, armSpeed, type JumpState } from "../../src/lib/live/games/party/jumpStart";
+import { inStrike, roofOf, type StormState } from "../../src/lib/live/games/party/storm";
+import { FLOOR, stoneAt, stoneSpot, type FloorState } from "../../src/lib/live/games/party/lastFloor";
+import { coreOf, gardenOf, reachOf, type PotatoState } from "../../src/lib/live/games/party/hotPotato";
+import { BRINK, pulled, type BrinkState } from "../../src/lib/live/games/party/brink";
+import { lightOf, STILL, type StillState } from "../../src/lib/live/games/party/deadStill";
+import { DEFLECT, halfShield, rimOf, wayOf, type DeflectState } from "../../src/lib/live/games/party/deflect";
+import { atPile, gapNow, GOLD, isOut, vaultOf, type GoldState } from "../../src/lib/live/games/party/goldGrab";
+import { MAZE, mazeSize, SQUARE, squareOf, wallOrder, type MazeState } from "../../src/lib/live/games/party/blastMaze";
+import { type UpState } from "../../src/lib/live/games/party/goingUp";
+import { leader, SKY, type SkyState } from "../../src/lib/live/games/party/spitfire";
+import { UNIT } from "../../src/lib/live/games/party/kit";
+import { stick, type Play } from "./play";
+
+export const balancePlay: Play<BalanceState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  const R = plateRadius(s.n);
+  const others = s.seats.flatMap((q, i) => (q && i !== seat && q.here && !q.out ? [q] : []));
+  const press = (m.note["held"] = m.note["held"] ? 0 : 1) === 1;
+  if (s.part !== 1) return { x: 0, y: 0, held: s.part === 0 && m.roll(40) === 0 };
+  if (p.out) {
+    // Over whoever is nearest the rim, and a good one aims where it will hurt: the low side.
+    const prey = others.sort((a, b) => b.x * b.x + b.y * b.y - a.x * a.x - a.y * a.y)[m.roll(others.length > 1 && m.skill < 0.5 ? 2 : 1)];
+    if (!prey) return { x: 0, y: 0, held: false };
+    const [dx, dy] = [prey.x + prey.vx * 30 - p.x, prey.y + prey.vy * 30 - p.y];
+    const near = Math.hypot(dx, dy) < 1.2 * UNIT;
+    return { ...stick(dx, dy, near ? 0.3 : 1), held: near && press };
+  }
+  // Close to the dome, round on the high side as far as it is worth running, and out of the balls' way. A weak one reads it all less.
+  const look = 0.15 + 0.85 * m.skill;
+  const slope = Math.hypot(s.sx, s.sy) / SLOPE;
+  const far = Math.hypot(p.x, p.y) || 1;
+  const pull = Math.min(1, slope * 5) * look;
+  const [ux, uy] = slope > 0.01 ? [-s.sx / SLOPE / slope, -s.sy / SLOPE / slope] : [0, 0];
+  let [ax, ay] = [(p.x / far) * (1 - pull) + ux * pull, (p.y / far) * (1 - pull) + uy * pull];
+  const along = Math.hypot(ax, ay) || 1;
+  const stand = hubRadius(s.n) + (1.1 + (1 - look) * 2.2) * UNIT;
+  [ax, ay] = [(ax / along) * stand, (ay / along) * stand];
+  // Round the dome, never through it.
+  let [wx, wy] = [(ax - p.x - p.vx * 14) / (1.6 * UNIT), (ay - p.y - p.vy * 14) / (1.6 * UNIT)];
+  if (far < hubRadius(s.n) + 0.6 * UNIT) [wx, wy] = [wx + (p.x / far) * 1.5, wy + (p.y / far) * 1.5];
+  for (const b of s.balls) {
+    const ahead = 10 + 14 * m.skill;
+    const [dx, dy] = [p.x - b.x - b.vx * ahead, p.y - b.y - b.vy * ahead];
+    const gap = Math.hypot(dx, dy) / UNIT;
+    if (gap < 3.6) [wx, wy] = [wx + (look * 5 * dx) / UNIT / (gap * gap + 0.3), wy + (look * 5 * dy) / UNIT / (gap * gap + 0.3)];
+  }
+  const wild = (1 - m.skill) * 1.2;
+  [wx, wy] = [wx + ((m.roll(201) - 100) / 100) * wild, wy + ((m.roll(201) - 100) / 100) * wild];
+  const long = Math.hypot(wx, wy);
+  // A stomp when somebody stands further out on this side than they do.
+  const beyond = others.some((q) => q.x * p.x + q.y * p.y > 1.25 * (p.x * p.x + p.y * p.y) && Math.hypot(q.x, q.y) > 0.62 * R);
+  return { ...stick(wx, wy, Math.min(1, long * 2.5)), held: !p.wait && press && beyond && m.roll(100) < 20 + 60 * m.skill };
+};
+
+export const ringPlay: Play<RingState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part === 0 || s.part === 3 || p.out) return { x: 0, y: 0, held: s.part === 0 && m.tick % 90 < 40 };
+  const look = 0.2 + 0.8 * m.skill;
+  const mid = Math.hypot(p.x, p.y) || 1;
+  const red = (x: number, y: number): boolean => {
+    const k = plateAt(s, x, y);
+    return !isFloor(s, x, y) || (k >= 0 && s.plates[k] === 1);
+  };
+  // A weak one's aim is a slow wander either side of right.
+  if (m.roll(12) === 0) m.note["off"] = ((m.roll(201) - 100) / 100) * (1 - m.skill) * 1.3;
+  const jitter = m.note["off"] ?? 0;
+  // Off the red first, and away from the edge.
+  const unsafe = red(p.x, p.y);
+  if (unsafe && m.roll(100) < 30 + 70 * look) return { ...stick(-p.x + jitter * mid, -p.y - jitter * mid), held: false };
+  const prey = s.seats.flatMap((q, i) => (q && i !== seat && q.here && !q.out && !q.safe ? [q] : []));
+  if (!prey.length) return { ...stick(-p.x, -p.y, 0.6), held: false };
+  // Whoever is nearest, and a good one picks whoever has the edge behind them.
+  const worth = (q: (typeof prey)[number]): number => {
+    const [dx, dy] = [q.x - p.x, q.y - p.y];
+    const gap = Math.hypot(dx, dy);
+    // Shoving from the middle outward wins; from the edge inward only swaps places with them.
+    const inside = (Math.hypot(q.x, q.y) - mid) / UNIT;
+    const behind = (inside > 0 ? 1.5 : -2) * look + (isFloor(s, Math.trunc(q.x + (dx / gap) * 3.4 * UNIT), Math.trunc(q.y + (dy / gap) * 3.4 * UNIT)) ? 0 : 3.2 * look);
+    return gap / UNIT - behind;
+  };
+  const q = prey.reduce((a, b) => (worth(b) < worth(a) ? b : a));
+  const lead = 12 * look;
+  const [dx, dy] = [q.x + q.vx * lead - p.x, q.y + q.vy * lead - p.y];
+  const gap = Math.hypot(dx, dy) / UNIT;
+  const [ax, ay] = [dx + jitter * Math.abs(dy), dy - jitter * Math.abs(dx)];
+  // Somebody winding up close by: step aside, if it is seen.
+  const danger = prey.find((o) => o.charge > 10 && Math.hypot(o.x - p.x, o.y - p.y) < 3.8 * UNIT && Math.abs(((((o.face * Math.PI) / 32768 - Math.atan2(p.y - o.y, p.x - o.x)) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) < 0.6);
+  if (danger && p.charge < 24 && m.roll(100) < 90 * m.skill) return { ...stick(-(danger.y - p.y) - p.x * 0.4, danger.x - p.x - p.y * 0.4), held: false };
+  const want = m.note["want"] ?? 20;
+  if (p.charge > 0 || p.held) {
+    const reach = 1.4 + 3 * (p.charge / RING.chargeTicks);
+    const go = m.skill > 0.5 ? gap < reach && (p.charge > 34 || gap < 1.7 * (p.charge / 20)) : p.charge >= want && gap < 5.2;
+    if (go || p.charge >= RING.chargeTicks) m.note["want"] = 10 + m.roll(42);
+    return { ...stick(ax, ay), held: !(go || (p.charge >= RING.chargeTicks && m.roll(3) === 0)) };
+  }
+  // Nobody worth it near by: a good one waits in the middle.
+  if (m.skill > 0.5 && worth(q) > 3.4 && mid > middleOf(s) * 0.45) return { ...stick(-p.x, -p.y), held: false };
+  const room = mid < middleOf(s) * 0.9 || s.part === 1;
+  return gap < 4.6 && !p.wait ? { ...stick(ax, ay), held: true } : { ...stick(room ? dx : -p.x, room ? dy : -p.y, 0.9), held: false };
+};
+
+export const stormPlay: Play<StormState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  const look = 0.25 + 0.75 * m.skill;
+  if (m.roll(10) === 0) m.note["off"] = ((m.roll(201) - 100) / 100) * (1 - m.skill) * 1.2;
+  const off = m.note["off"] ?? 0;
+  const turned = (x: number, y: number, push = 1) => stick(x * Math.cos(off) - y * Math.sin(off), x * Math.sin(off) + y * Math.cos(off), push);
+  if (s.part === 0 || s.part === 3) return { x: 0, y: 0, held: false };
+  if (p.up) {
+    const prey = s.seats.filter((q) => q?.here && !q.up && !q.safe) as NonNullable<(typeof s.seats)[number]>[];
+    if (!prey.length) return { x: 0, y: 0, held: false };
+    const q = prey.reduce((a, b) => (Math.hypot(b.x - p.ax, b.y - p.ay) < Math.hypot(a.x - p.ax, a.y - p.ay) ? b : a));
+    const lead = 48 * look;
+    const [dx, dy] = [q.x + q.vx * lead - p.ax, q.y + q.vy * lead - p.ay];
+    const near = Math.hypot(dx, dy) < (1.9 - m.skill) * UNIT;
+    return { ...turned(dx, dy, Math.min(1, Math.hypot(dx, dy) / (1.5 * UNIT))), held: near && !p.held };
+  }
+  if (s.part === 2) return { ...turned(s.dx - p.x, s.dy - p.y, Math.min(1, Math.hypot(s.dx - p.x, s.dy - p.y) / UNIT)), held: false };
+  const bad = s.strikes.filter((k) => inStrike({ ...k, r: k.r + 0.5 * UNIT }, p.x, p.y)).sort((a, b) => a.at - b.at)[0];
+  if (bad && m.roll(100) < 45 + 55 * m.skill) {
+    const [w, d] = roofOf(s.n);
+    const x = bad.strip ? (p.x - bad.x || 1) : p.x - bad.x;
+    const y = bad.strip ? 0 : p.y - bad.y;
+    // Not into the wall: out of it the other way.
+    return { ...turned(Math.abs(p.x + Math.sign(x) * UNIT) > w ? -x * 0.2 : x || 1, Math.abs(p.y + Math.sign(y) * UNIT) > d ? (p.y > 0 ? -1 : 1) * Math.abs(x) * 0.4 : y), held: false };
+  }
+  const stone = [...s.stones].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+  if (stone && m.roll(100) < 30 + 70 * m.skill) return { ...turned(stone.x - p.x, stone.y - p.y), held: false };
+  return { ...turned(-p.x + (m.roll(9) - 4) * UNIT, -p.y + (m.roll(5) - 2) * UNIT, 0.5), held: false };
+};
+
+/** When to press is worked out from the arm as seen; a weak one is early or late by more. */
+export const jumpPlay: Play<JumpState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: 0, y: 0, held: s.part === 0 && m.tick % 100 < 8 };
+  const speed = armSpeed(s.at) / ARM_ONE;
+  let soon = Infinity;
+  let kind = 0;
+  s.arms.forEach((arm, k) => {
+    if (!arm) return;
+    const at = (s.angle / ARM_ONE + (k * 65_536) / 3) % 65_536;
+    const ahead = s.way > 0 ? (p.spot - at + 65_536) % 65_536 : (at - p.spot + 65_536) % 65_536;
+    if (ahead / speed < soon) [soon, kind] = [ahead / speed, arm];
+  });
+  // The field it sees is some way behind, and its own wobble on top.
+  const late = Math.round(24 - 10 * m.skill);
+  if (m.note["for"] !== Math.round((m.tick + soon) / 40)) {
+    m.note["for"] = Math.round((m.tick + soon) / 40);
+    m.note["err"] = ((m.roll(201) - 100) / 100) * (7 + 15 * (1 - m.skill)) * (m.roll(100) < 4 + 10 * (1 - m.skill) ? 3 : 1);
+  }
+  const left = soon - late + (m.note["err"] ?? 0);
+  if (kind === 2) return { x: 0, y: 0, held: left < 16 && left > -8 };
+  return { x: 0, y: 0, held: left < 18 && left > 8 };
+};
+
+export const floorPlay: Play<FloorState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: 0, y: 0, held: false };
+  if (p.out) {
+    const prey = s.seats.filter((q) => q?.here && !q.out) as NonNullable<(typeof s.seats)[number]>[];
+    if (!prey.length) return { x: 0, y: 0, held: false };
+    const q = prey.reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a));
+    const lead = 20 * m.skill;
+    const [dx, dy] = [q.x + q.vx * lead - p.x, q.y + q.vy * lead - p.y];
+    return { ...stick(dx, dy, Math.min(1, Math.hypot(dx, dy) / UNIT)), held: Math.hypot(dx, dy) < 1.1 * UNIT && !p.held };
+  }
+  // The best stone next door: high ones, with more high ones round them.
+  const near = (i: number): number[] => {
+    const [x, y] = stoneSpot(s.n, i);
+    return s.stones.flatMap((_, k) => (k !== i && Math.hypot(stoneSpot(s.n, k)[0] - x, stoneSpot(s.n, k)[1] - y) < 1.2 * FLOOR.across ? [k] : []));
+  };
+  const on = p.on < 0 ? stoneAt(s.n, p.x, p.y) : p.on;
+  if (on < 0) return { ...stick(-p.x, -p.y), held: true };
+  const mine = s.stones[on]!;
+  const worth = (k: number): number => {
+    const h = s.stones[k]!;
+    if (h === 0) return -50;
+    const taken = s.seats.some((q, i) => q && i !== seat && q.here && !q.out && q.on === k);
+    return h * 4 - (h > mine ? 3 : 0) + (m.skill > 0.3 ? near(k).reduce((sum, j) => sum + s.stones[j]!, 0) * 0.55 * m.skill : 0) - (s.due[k] ? 6 : 0) - (taken ? 4 : 0) + (m.roll(100) / 100) * 9 * (1 - m.skill);
+  };
+  const last = m.note["to"] ?? -1;
+  const round = near(on);
+  let to = round.includes(last) && s.stones[last]! > 0 && m.roll(5) ? last : round.reduce((a, b) => (worth(b) > worth(a) ? b : a), round[0]!);
+  let far = false;
+  if (worth(to) < 0 || s.stones[to]! === 0) {
+    // Nothing next door: over the gap.
+    const over = s.stones.flatMap((h, k) => (h && Math.hypot(stoneSpot(s.n, k)[0] - p.x, stoneSpot(s.n, k)[1] - p.y) < 2.1 * FLOOR.across && k !== on ? [k] : []));
+    if (over.length) [to, far] = [over.reduce((a, b) => (worth(b) > worth(a) ? b : a)), true];
+  }
+  m.note["to"] = to;
+  const [x, y] = stoneSpot(s.n, to);
+  // A good one waits for its stone to start going, so as not to waste the floor.
+  const wait = m.skill > 0.5 && !p.air && p.stood < 26 * m.skill && !s.due[on] && mine > 0;
+  if (wait && !far) return { x: 0, y: 0, held: false };
+  return { ...stick(x - p.x, y - p.y), held: (far || s.stones[to]! > mine) && !p.held && !p.air && m.roll(100) < 60 + 40 * m.skill };
+};
+
+export const potatoPlay: Play<PotatoState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1 || p.out) return { x: 0, y: 0, held: false };
+  if (m.roll(10) === 0) m.note["off"] = ((m.roll(201) - 100) / 100) * (1 - m.skill) * 1.1;
+  const off = m.note["off"] ?? 0;
+  const turned = (x: number, y: number, push = 1) => stick(x * Math.cos(off) - y * Math.sin(off), x * Math.sin(off) + y * Math.cos(off), push);
+  const core = coreOf(s, seat);
+  const others = s.seats.flatMap((q, i) => (q?.here && !q.out && i !== seat ? [{ q, i }] : []));
+  if (core) {
+    const can = others.filter(({ i }) => !coreOf(s, i) && !(core.from === i && s.tick - core.fromAt < 90));
+    if (!can.length) return { x: 0, y: 0, held: false };
+    const { q } = can.reduce((a, b) => (Math.hypot(b.q.x - p.x, b.q.y - p.y) < Math.hypot(a.q.x - p.x, a.q.y - p.y) ? b : a));
+    const gap = Math.hypot(q.x - p.x, q.y - p.y);
+    // A good one holds on a moment, to hand it over when it is nearly gone.
+    const ready = core.held > 24 + (m.skill > 0.7 ? 20 : 0) + (1 - m.skill) * 70;
+    return { ...turned(q.x + q.vx * 8 - p.x, q.y + q.vy * 8 - p.y), held: ready && gap < reachOf(core) * 0.97 && !p.held };
+  }
+  const [w, d] = gardenOf(s.n);
+  let [ax, ay] = [-p.x / w / 2.2, -p.y / d / 2.2];
+  for (const c of s.cores) {
+    if (c.who < 0 || c.who === seat) continue;
+    const [dx, dy] = [p.x - c.x, p.y - c.y];
+    const gap = Math.hypot(dx, dy) / UNIT || 1;
+    if (gap > 7.5 || m.roll(100) > 35 + 65 * m.skill) continue;
+    ax += (dx / UNIT / gap) * (4 / gap);
+    ay += (dy / UNIT / gap) * (4 / gap);
+  }
+  return { ...turned(ax, ay, Math.min(1, Math.hypot(ax, ay) * 1.6)), held: false };
+};
+
+/** Pulls for the edge, more or less, and digs in when it looks like going over. */
+export const brinkPlay: Play<BrinkState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part === 0) {
+    if (m.note["slide"] !== s.slide) {
+      m.note["slide"] = s.slide;
+      // A good one goes in hot and means to dig in; a weak one guesses.
+      m.note["pull"] = m.skill > 0.5 ? 12 + m.roll(3) : 8 + m.roll(7);
+      m.note["side"] = m.roll(5) - 2;
+      m.note["err"] = ((m.roll(201) - 100) / 100) * (0.5 + 2.6 * (1 - m.skill));
+    }
+    return { x: m.note["side"]!, y: m.note["pull"]!, held: s.at < 200 };
+  }
+  if (s.part !== 1 || p.over || p.still || p.dug) return { x: 0, y: 0, held: false };
+  const v = Math.hypot(p.vx, p.vy);
+  const late = 24 - 10 * m.skill;
+  const stops = (d: number) => (v * v) / (2 * d);
+  const ahead = p.y + p.vy * late;
+  const room = (BRINK.long - ahead) / UNIT - (m.note["err"] ?? 0);
+  const held = ahead + stops(BRINK.ice) > BRINK.long && room < stops(BRINK.heels) / UNIT + 0.5;
+  return { x: 0, y: 0, held };
+};
+void pulled;
+
+export const goldPlay: Play<GoldState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: 0, y: 0, held: false };
+  const { d, py } = vaultOf(s.n);
+  const gap = gapNow(s);
+  const out = isOut(s, p);
+  if (m.roll(10) === 0) m.note["off"] = ((m.roll(201) - 100) / 100) * (1 - m.skill) * 0.9;
+  const off = m.note["off"] ?? 0;
+  const turned = (x: number, y: number, push = 1) => stick(x * Math.cos(off) - y * Math.sin(off), x * Math.sin(off) + y * Math.cos(off), push);
+  const speed = GOLD.run * (1 - (GOLD.slower / 100) * p.bars);
+  const way = (x: number, y: number): [number, number] => {
+    // By the middle of the gap when the wall is in between.
+    const cross = (p.y > d) !== (y > d);
+    return cross && Math.abs(p.x) > gap * 0.7 ? [-p.x * 2, Math.abs(p.y - d) < UNIT * 1.2 ? 0 : y - p.y] : [x - p.x, y - p.y];
+  };
+  const left = GOLD.raidTicks - s.at;
+  const need = (d + 2 * UNIT - p.y) / speed + Math.abs(p.x) / speed * 0.5;
+  // How close they cut it: a weak one misjudges it, either way.
+  m.note["nerve"] ??= 20 + m.roll(40);
+  const spare = 70 + (m.note["nerve"] + ((m.roll(201) - 100) / 100) * 60) * (1.2 - m.skill);
+  if (out) return left > 2 * need + 260 + 40 * (1 - m.skill) * m.roll(6) ? { ...turned(...way(0, py + UNIT)), held: false } : { x: 0, y: 0, held: false };
+  const go = need + spare > left || p.bars >= 5 + (m.skill > 0.8 ? 0 : m.note["nerve"]! % 6);
+  // A good one sees a barge coming and steps out of its way.
+  const foe = p.bars > 1 && !p.safe ? s.seats.find((q, i) => q?.here && i !== seat && !q.wait && !q.stun && Math.hypot(q.x - p.x, q.y - p.y) < 2.1 * UNIT && (q.vx * (p.x - q.x) + q.vy * (p.y - q.y)) > 0) : null;
+  if (foe && m.roll(100) < 85 * (m.skill - 0.3)) return { ...turned(p.y - foe.y, go ? 1.2 * UNIT : foe.x - p.x), held: false };
+  const prey = s.seats.flatMap((q, i) => (q?.here && i !== seat && !q.safe && !q.stun && q.bars > 2 && Math.hypot(q.x - p.x, q.y - p.y) < 3.2 * UNIT ? [q] : [])).sort((a, b) => b.bars - a.bars)[0];
+  if (prey && p.bars < prey.bars && !p.wait && m.roll(100) < 5 + 22 * m.skill) {
+    const lead = 26;
+    return { ...turned(prey.x + prey.vx * lead - p.x, prey.y + prey.vy * lead - p.y), held: !p.held };
+  }
+  if (go) return { ...turned(...way(0, d + 2.4 * UNIT)), held: false };
+  const loose = [...s.loose].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+  if (loose && Math.hypot(loose.x - p.x, loose.y - p.y) < 4 * UNIT) return { ...turned(loose.x - p.x, loose.y - p.y), held: false };
+  m.note["side"] ??= (m.roll(9) - 4) * 0.16;
+  return atPile(s, p) ? { x: 0, y: 0, held: false } : { ...turned(m.note["side"] * d * 2 - p.x, py + 1.4 * UNIT - p.y), held: false };
+};
+
+export const stillPlay: Play<StillState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: 0, y: 0, held: false };
+  const reach = lightOf(s.n);
+  if (s.keeper === seat) {
+    const prey = s.seats.flatMap((q, i) => (q?.here && i !== seat && !q.back ? [q] : [])).filter((q) => q.vx > 0 || q.x > 3 * UNIT);
+    if (!prey.length) return { ...stick(STILL.long * 0.4 - s.x, -s.y, 0.5), held: false };
+    // Whoever is nearest the diamond and moving, if it can be reached.
+    const worth = (q: (typeof prey)[number]) => q.x * (0.4 + 0.6 * m.skill) + (q.vx > 0 ? 5 * UNIT : 0) - Math.hypot(q.x - s.x, q.y - s.y) * 0.8;
+    const q = prey.reduce((a, b) => (worth(b) > worth(a) ? b : a));
+    const lead = 30 * m.skill;
+    const [dx, dy] = [q.x + q.vx * lead - s.x, q.y - s.y];
+    const wob = (1 - m.skill) * UNIT * 1.4;
+    return { ...stick(dx + ((m.roll(201) - 100) / 100) * wob, dy + ((m.roll(201) - 100) / 100) * wob, Math.min(1, Math.hypot(dx, dy) / (1.6 * UNIT))), held: false };
+  }
+  // Stops when the light will be on them by the time they have: the better, the finer.
+  const late = (24 - 10 * m.skill) + 9;
+  const [lx, ly] = [s.x + s.vx * late, s.y + s.vy * late];
+  const from = Math.min(Math.hypot(lx - p.x, ly - p.y), Math.hypot(s.x - p.x, s.y - p.y));
+  const care = reach + UNIT * (0.35 + 0.5 * m.skill + ((m.roll(201) - 100) / 100) * 1.5 * (1 - m.skill));
+  return { x: 0, y: 0, held: from > care || !!s.swap };
+};
+
+export const deflectPlay: Play<DeflectState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: Math.round(Math.sin(m.tick / 40 + seat) * 12), y: 0, held: false };
+  const R = rimOf(s.n) - DEFLECT.ball;
+  const arc = (Math.PI * 2) / s.cuts;
+  const swing = arc / 2 - (halfShield(s) / 65_536) * Math.PI * 2;
+  let soon = Infinity;
+  let to = 0;
+  for (const b of s.balls) {
+    if (b.wait) continue;
+    const a = (b.turn / 65_536) * Math.PI * 2;
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    const dot = b.x * ux + b.y * uy;
+    const go = -dot + Math.sqrt(Math.max(0, dot * dot - (b.x * b.x + b.y * b.y - R * R)));
+    const at = Math.atan2(b.y + uy * go, b.x + ux * go);
+    let off = at - (p.spot / 65_536) * Math.PI * 2;
+    off = ((off + Math.PI * 5) % (Math.PI * 2)) - Math.PI;
+    if (Math.abs(off) < arc / 2 + 0.05 && go / b.fast < soon) [soon, to] = [go / b.fast, off];
+  }
+  if (soon === Infinity) return { x: 0, y: 0, held: false };
+  if (m.note["ball"] !== Math.round((m.tick + soon) / 30)) {
+    m.note["ball"] = Math.round((m.tick + soon) / 30);
+    m.note["err"] = ((m.roll(201) - 100) / 100) * (0.25 + 1.15 * (1 - m.skill)) + (m.roll(100) < 4 + 14 * (1 - m.skill) ? 1.2 : 0);
+  }
+  const aim = to + (m.note["err"]! * 2 * UNIT) / R;
+  return { x: Math.max(-16, Math.min(16, Math.round((aim / swing) * 16 * wayOf(p)))), y: 0, held: false };
+};
+
+export const mazePlay: Play<MazeState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  if (s.part !== 1) return { x: 0, y: 0, held: false };
+  const [cols, rows] = mazeSize(s.n);
+  if (p.out) {
+    if (m.roll(40) === 0) m.note["way"] = m.roll(3) - 1;
+    return { x: 16 * (m.note["way"] ?? 1), y: 16 * (m.note["way"] ?? 1), held: !p.held };
+  }
+  const [c, r] = squareOf(p);
+  const at = (a: number, b: number): number => (a < 0 || b < 0 || a >= cols || b >= rows ? -1 : b * cols + a);
+  const open = (a: number, b: number): boolean => at(a, b) >= 0 && s.squares[at(a, b)] === SQUARE.open && !s.bombs.some((q) => q.c === a && q.r === b);
+  const inLine = (q: { c: number; r: number; reach: number }, a: number, b: number): boolean => {
+    if (q.c !== a && q.r !== b) return false;
+    const [dx, dy] = [Math.sign(a - q.c), Math.sign(b - q.r)];
+    const long = Math.abs(a - q.c) + Math.abs(b - q.r);
+    if (long > q.reach) return false;
+    for (let k = 1; k < long; k++) if (s.squares[at(q.c + dx * k, q.r + dy * k)] !== SQUARE.open) return false;
+    return true;
+  };
+  const walls = s.at > MAZE.wallsAt - 120 ? new Set(wallOrder(s.n).slice(0, s.walls + 16)) : new Set<number>();
+  const hot = (a: number, b: number, bombs: { c: number; r: number; reach: number }[] = s.bombs): boolean => s.fire[at(a, b)]! > 0 || walls.has(at(a, b)) || bombs.some((q) => inLine(q, a, b));
+  // Out from here, square by square.
+  const search = (good: (a: number, b: number, far: number) => boolean, bombs = s.bombs): [number, number, number] | null => {
+    const seen = new Set([at(c, r)]);
+    let line: [number, number, number, number][] = [[c, r, 0, 0]];
+    for (let far = 0; line.length && far < 11; far++) {
+      const next: typeof line = [];
+      for (const [a, b, fx, fy] of line) {
+        if (good(a, b, far)) return [fx, fy, far];
+        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+          const i = at(a + dx, b + dy);
+          if (i < 0 || seen.has(i) || !open(a + dx, b + dy) || s.fire[i]! > 0) continue;
+          if (!hot(c, r, bombs) && hot(a + dx, b + dy, bombs)) continue;
+          seen.add(i);
+          next.push([a + dx, b + dy, far ? fx : dx, far ? fy : dy]);
+        }
+      }
+      line = next;
+    }
+    return null;
+  };
+  const go = (to: [number, number, number] | null): { x: number; y: number; held: boolean } => (to ? { x: to[0] * 16, y: to[1] * 16, held: false } : { x: 0, y: 0, held: false });
+  if (hot(c, r)) {
+    // A weak one is slow to notice.
+    if (m.roll(100) > 30 + 70 * m.skill) return { x: 0, y: 0, held: false };
+    return go(search((a, b) => !hot(a, b)));
+  }
+  const mine = s.bombs.filter((b) => b.by === seat).length;
+  const foe = (a: number, b: number): boolean => s.seats.some((q, i) => q?.here && !q.out && i !== seat && !q.safe && inLine({ c: a, r: b, reach: p.reach }, ...squareOf(q)) && m.skill > 0.3);
+  const crate = (a: number, b: number): boolean => [[1, 0], [0, 1], [-1, 0], [0, -1]].some(([dx, dy]) => at(a + dx!, b + dy!) >= 0 && s.squares[at(a + dx!, b + dy!)]! > 1);
+  if (mine < p.bombs && (foe(c, r) || (crate(c, r) && m.roll(100) < 40 + 50 * m.skill))) {
+    // Only with somewhere to go.
+    const would = [...s.bombs, { c, r, reach: p.reach }] as typeof s.bombs;
+    const way = search((a, b, far) => far > 0 && !hot(a, b, would), would);
+    if (way || m.roll(100) > 60 + 40 * m.skill) return { ...go(way), held: !p.held };
+  }
+  const thing = search((a, b) => s.things[at(a, b)]! > 0);
+  if (thing && thing[2] < 7) return go(thing);
+  return go(search((a, b, far) => far > 0 && (foe(a, b) || crate(a, b))) ?? search((_, __, far) => far >= 3));
+};
+
+export const skyPlay: Play<SkyState> = (s, seat, m) => {
+  const me = s.seats[seat]!;
+  const p = s.planes[me.plane];
+  if (!p || s.part === 2) return { x: 0, y: 0, held: false };
+  const lock = p.sees >= 0 && p.lock >= SKY.lockTicks * (0.35 + 0.5 * (1 - m.skill)) && !p.wait;
+  if (p.pilot !== p.gunner && p.gunner === seat) {
+    // The guns go after whoever is nearest in front.
+    const near = s.planes.filter((q) => q !== p && !q.down && !q.safe).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    return { ...(near && m.skill > 0.2 ? stick(near.x - p.x, near.y - p.y) : { x: 0, y: 0 }), held: lock && !me.held && m.roll(100) < 35 + 65 * m.skill };
+  }
+  if (p.pilot === p.gunner && lock && m.roll(100) < 35 + 65 * m.skill) return { x: 0, y: 0, held: false };
+  if (m.roll(8) === 0) m.note["off"] = ((m.roll(201) - 100) / 100) * (1 - m.skill) * 0.9;
+  const first = leader(s);
+  let best: (typeof s.planes)[number] | null = null;
+  let worth = -Infinity;
+  s.planes.forEach((q, i) => {
+    if (q === p || q.down || q.safe > 40) return;
+    const gap = Math.hypot(q.x - p.x, q.y - p.y) / UNIT;
+    const off = Math.abs(((q.way - p.way + 98_304) % 65_536) - 32_768) / 32_768;
+    const w = -gap - off * 5 + (i === first ? 3 * m.skill : 0);
+    if (w > worth) [best, worth] = [q, w];
+  });
+  const q = best as (typeof s.planes)[number] | null;
+  if (!q) return { ...stick(-p.x - p.y * 0.5, -p.y + p.x * 0.5), held: false };
+  // For the place behind it, then for the plane.
+  const gap = Math.hypot(q.x - p.x, q.y - p.y);
+  const a = (q.way / 65_536) * Math.PI * 2;
+  const lead = 18 + (gap / UNIT) * 3;
+  const trail = Math.abs(((q.way - p.way + 98_304) % 65_536) - 32_768) > 14_000 ? 4.5 * UNIT * m.skill : 0;
+  const [tx, ty] = [q.x + Math.cos(a) * (SKY.fly * lead * m.skill - trail), q.y + Math.sin(a) * (SKY.fly * lead * m.skill - trail)];
+  const off = m.note["off"] ?? 0;
+  const [dx, dy] = [tx - p.x, ty - p.y];
+  return { ...stick(dx * Math.cos(off) - dy * Math.sin(off), dx * Math.sin(off) + dy * Math.cos(off)), held: false };
+};
+
+export const upPlay: Play<UpState> = (s, seat, m) => {
+  const still = { x: 0, y: 0, held: false };
+  if (s.part !== 2) return still;
+  // Once a go: a weak one has a favourite; a good one goes where there were too many last time, since most go where it went well.
+  if (m.note["go"] !== s.go) {
+    m.note["go"] = s.go;
+    m.note["fav"] ??= m.roll(4);
+    const me = s.seats[seat]!;
+    const well = s.climbs.indexOf(Math.max(...s.climbs));
+    const poor = s.full.indexOf(Math.max(...s.full));
+    m.note["to"] = m.roll(100) < m.skill * 80 && s.go ? poor : m.roll(100) < 55 ? m.note["fav"]! : m.roll(2) ? well : Math.max(0, me.lift);
+  }
+  return { ...still, pick: 1 + m.note["to"]! };
+};

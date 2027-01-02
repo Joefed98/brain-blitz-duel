@@ -19,7 +19,20 @@ export const TEST_SWITCHES: Readonly<Record<string, readonly string[]>> = {
   // Live Rally in friendly rooms of two (Joe, 30 Dec 2026).
   "src/config/liveRallyConfig.ts": ["LIVE_RALLY_ENABLED"],
   "src/config/livePuckRushConfig.ts": ["LIVE_PUCK_RUSH_ENABLED"],
+  "src/config/liveDivideConfig.ts": ["LIVE_DIVIDE_ENABLED"],
+  "src/config/liveCircuitConfig.ts": ["LIVE_CIRCUIT_ENABLED"],
+  "src/config/liveCommonConfig.ts": ["LIVE_COMMON_ENABLED"],
+  "src/config/liveTrioConfig.ts": ["LIVE_TRIO_ENABLED"],
+  "src/config/liveThiefConfig.ts": ["LIVE_THIEF_ENABLED"],
+  "src/config/liveCommonRoomConfig.ts": ["LIVE_COMMON_ROOM_ENABLED"],
+  "src/config/liveTrioRoomConfig.ts": ["LIVE_TRIO_ROOM_ENABLED"],
   "src/lib/live/games/blockzone/switch.ts": ["BLOCKZONE_LIVE_ENABLED"],
+  // Meteor's drum: a Flat / Drum switch on its intro, so Joe can play both and choose (31 Dec 2026).
+  "src/config/meteorDrumConfig.ts": ["METEOR_DRUM_ENABLED"],
   // Ranked, for guests too, so two phones can play it without accounts.
   "src/config/ratedConfig.ts": ["RATED_PLAY_FOR_EVERYONE"],
+  // Live races, all eight (docs/live/races.md).
+  "src/config/liveRacesConfig.ts": ["HOVER", "DOWNHILL", "VERTIGO", "SWERVE", "SLIPSTREAM", "APEX", "MOON", "ORBIT"].map((name) => `LIVE_RACE_${name}_ENABLED`),
+  // The TV game show (docs/live/tv-show.md), for the rooms the test database's own door lets in.
+  "src/config/tvShowConfig.ts": ["TV_SHOW_ENABLED"],
 };

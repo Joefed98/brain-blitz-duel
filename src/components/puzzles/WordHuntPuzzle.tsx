@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/design/components/LoadingMark";
 import { inLongRound } from "@/lib/duel/longRound";
 import { FitText } from "@/components/app/FitText";
 import { useGameKeys } from "@/lib/desktop";
@@ -24,7 +25,7 @@ import { effectCue, flyFrom, stepCue, wordFx } from "./wordFx";
 
 /** Stage 2 effects: one soft note a letter while tracing, rising up the scale. */
 const TRACE_CUES = ["wordhunt.trace1", "wordhunt.trace2", "wordhunt.trace3", "wordhunt.trace4", "wordhunt.trace5", "wordhunt.trace6", "wordhunt.trace7", "wordhunt.trace8", "wordhunt.trace9"] as const;
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { scoreWordHunt, WORDHUNT_MAX_MISSES, WORDHUNT_MISS_MARK, WORDHUNT_REV_MISSES } from "@/lib/duel/scoring";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import "@/polish-word/word-look.css";
@@ -242,7 +243,7 @@ export function WordHuntPuzzle({
   const play = usesWordPlay(puzzle, "wordhunt");
   const worthOf = useCallback((cells: readonly number[]) => (play ? forageWorth(grid, cells, golden) : forageWordValue(grid, cells, golden)), [play, grid, golden]);
   const [reachedMs, setReachedMs] = useStageState<number | null>(stateKey, "wordHuntReached", () => null);
-  const [path, setPath] = useState<number[]>([]);
+  const [path, setPath] = useShownState<number[]>(stateKey, "path", []);
   // Stage 2: a soft note for each letter the trace takes, rising; crossing the golden tile sparkles.
   const tracedLength = useRef(0);
   useEffect(() => {
@@ -257,10 +258,10 @@ export function WordHuntPuzzle({
   // wordHuntRev 2: traces of 4+ letters the check rejected; the server judges which are misses.
   const [misses, setMisses] = useStageState<number[][]>(stateKey, "wordHuntMisses", () => []);
   const sendsMisses = !play && (puzzle.wordHuntRev ?? 0) >= WORDHUNT_REV_MISSES;
-  const [flash, setFlash] = useState<"good" | "bad" | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [acceptedWord, setAcceptedWord] = useState<string | null>(null);
-  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  const [flash, setFlash] = useShownState<"good" | "bad" | null>(stateKey, "flash", null);
+  const [message, setMessage] = useShownState<string | null>(stateKey, "message", null);
+  const [acceptedWord, setAcceptedWord] = useShownState<string | null>(stateKey, "acceptedWord", null);
+  const [pointer, setPointer] = useShownState<{ x: number; y: number } | null>(stateKey, "pointer", null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const tracing = useRef(false);
   const activePointer = useRef<number | null>(null);
@@ -355,6 +356,7 @@ export function WordHuntPuzzle({
   );
 
   const pending = useRef(new Set<string>());
+  const [checking, setChecking] = useShownState<string | null>(stateKey, "checking", null);
   const finish = useCallback(async () => {
     if (closed.current) return;
     const cells = livePath.current;
@@ -377,11 +379,15 @@ export function WordHuntPuzzle({
       return;
     }
     pending.current.add(word);
+    setChecking(word);
     const verdict = await checkWord(
       word,
       foundRef.current.map((entry) => entry.word),
       cells,
-    ).catch(() => null).finally(() => pending.current.delete(word));
+    ).catch(() => null).finally(() => {
+      pending.current.delete(word);
+      setChecking((latest) => latest === word ? null : latest);
+    });
     if (closed.current) return;
     if (!verdict) {
       setMessage("Try again");
@@ -659,6 +665,11 @@ export function WordHuntPuzzle({
                     <FitText as="span" className="min-w-0" data-fg-word-text="">{traced}</FitText>
                     {traced.length >= wordHuntMinLength(puzzle) ? <span data-fg-word-value="" data-tone={banked ? "banked" : undefined}>{banked ? "Banked" : `+${worthOf(path).value}`}</span> : null}
                   </>
+                ) : checking ? (
+                  <>
+                    <FitText as="span" className="min-w-0">{checking}</FitText>
+                    <LoadingMark size={20} label="Checking word" />
+                  </>
                 ) : message ? (
                   <FitText as="span" className="min-w-0" data-tone="wrong">{message}</FitText>
                 ) : last ? (
@@ -668,7 +679,7 @@ export function WordHuntPuzzle({
                   </>
                 ) : null}
               </ForagePlaque>
-              <span className="sr-only" role="status" data-live-summary="wordhunt">{traced || message || acceptedWord || ""}</span>
+              <span className="sr-only" role="status" data-live-summary="wordhunt">{traced || (checking ? "Checking " + checking : message || acceptedWord || "")}</span>
             </>
           );
         }}

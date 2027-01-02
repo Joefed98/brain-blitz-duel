@@ -1,10 +1,10 @@
 /**
- * Hit Me's round plumbing (hitRev 1, 27 Dec 2026; docs/arcade-standard/hitme.md): the phone sends which gun each card went to
+ * Hit Me's round plumbing (hitRev 1, 27 Dec 2026; hitRev 2, 30 Dec 2026; docs/arcade-standard/hitme.md): the phone sends which gun each card went to
  * and which gun was fired; the server replays that on the STORED seed (one of the level's proved deals, hitmeDeal.server.ts)
  * at the stored level and keeps its own score (makeArcadeRun).
  */
 import { LEVELS, type Level } from "@/lib/levels/levels";
-import { HIT_REV, HM_CHECKPOINT_INTERVAL, HM_CHECKPOINT_KEYS, hitmeCheckpoint, hitmeGameFor, hitmeLevelOf, hitmeStdParts, type HmCheckpoint, type HmState } from "@/lib/arcade/hitme";
+import { HIT_REV, HIT_REV_QUEUE, HM_CHECKPOINT_INTERVAL, HM_CHECKPOINT_KEYS, hitmeCheckpoint, hitmeGameFor, hitmeLevelOf, hitmeStdParts, type HmCheckpoint, type HmState } from "@/lib/arcade/hitme";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 import type { HitmePuzzleData } from "./types";
@@ -15,7 +15,7 @@ export { HITME_TIME_MS } from "./types";
 export function hitmeDealOf(puzzle: unknown): HitmePuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "hitme" || !Number.isInteger(p["seed"]) || p["hitRev"] !== HIT_REV) return null;
+  if (p["type"] !== "hitme" || !Number.isInteger(p["seed"]) || (p["hitRev"] !== HIT_REV && p["hitRev"] !== HIT_REV_QUEUE)) return null;
   const level = p["level"];
   if (level !== undefined && !(LEVELS as readonly unknown[]).includes(level)) return null;
   return p as unknown as HitmePuzzleData;

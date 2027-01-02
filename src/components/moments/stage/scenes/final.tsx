@@ -4,7 +4,7 @@
  * what is in it, from totals the room has already seen. He is forty pictures on one sheet (captainSheet.ts); a phone that
  * hasn't unpacked them by the first frame plays the whole moment without him.
  */
-import { type Scene, HUE, clamp, dark, hit, mix, out, out5, seg, strike } from "../engine";
+import { type Scene, HUE, clamp, dark, hit, mix, out, out5, seg, strike, warp } from "../engine";
 import { Cat, FitLine, P, Rank, T, type MomentSeat } from "../pieces";
 import type { CaptainSheet } from "../captainSheet";
 import { Lamps, MARKS, cardLight, lampY, lamps, onStage, toIntro } from "./shared";
@@ -120,4 +120,13 @@ export const finalScene: Scene<FinalData> = {
     toIntro(l, e, seg(t, 3400, 4000), d.c);
     return onStage(l, { up: 1.75, toneI: 0.5 + 0.7 * seg(t, 1600, 1720) });
   },
+};
+
+/** Where the 5 s final title (a room with the pace between rounds, 30 Dec 2026) stands in the 4 s one: the seats and the gap are held a second longer. */
+const LONG: Scene<never>["short"] = [[0, 0], [2_800, 2_800], [4_300, 3_300], [5_000, 4_000]];
+export const finalLongScene: Scene<FinalData> = {
+  ...finalScene,
+  ms: 5_000,
+  holds: [[0, 250], [800, 1100], [1650, 3200], [4600, 4990]],
+  tick: (e, d, k) => finalScene.tick(e, d, { ...k, t: warp(LONG, k.t) }),
 };

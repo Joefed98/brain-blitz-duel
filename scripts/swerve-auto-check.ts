@@ -23,7 +23,7 @@ import {
   SWERVE_REV_AUTO, SWERVE_REV_COMEBACK, SWERVE_REV_FIELD, SWERVE_REV_LANCE, svCheckpointInts, svInit, svLanceLine, svSetup, svStdParts, svStep, swerveGame2, type SvLevel, type SvRock, type SvState,
 } from "../src/lib/arcade/swerve2";
 import { SV4_FIRE_AT, SV5_DISC, SV5_LANCE_AT } from "../src/lib/arcade/swerve4Look.renderer";
-import { generateSwerve, pinSwervePreAuto, pinSwervePreLance } from "../src/lib/duel/arcade.server";
+import { generateSwerve, pinSwervePreAuto, pinSwervePreLance, pinSwervePreRace } from "../src/lib/duel/arcade.server";
 import { replaySwerve2Run } from "../src/lib/duel/swerve2";
 import { SWERVE_V3_DEAL } from "../src/lib/duel/swerveDealV3.server";
 import { SWERVE_V4_DEAL } from "../src/lib/duel/swerveDealV4.server";
@@ -52,8 +52,9 @@ type Dealt = { swerveRev?: number; level?: string; seed: number };
 for (const level of SV_LEVEL_NAMES) {
   const ask = level === "normal" ? undefined : level;
   const deal = () => generateSwerve(ask) as Dealt;
+  pinSwervePreRace(true);
   const now = deal();
-  ok(now.swerveRev === SWERVE_REV_AUTO && now.level === ask && SWERVE_V5_DEAL[level].includes(now.seed), `rooms: ${level} deals swerveRev 5 from its proved deal`);
+  ok(now.swerveRev === SWERVE_REV_AUTO && now.level === ask && SWERVE_V5_DEAL[level].includes(now.seed), `rooms: ${level} with swervePreRace pinned deals swerveRev 5 from its proved deal`);
   pinSwervePreAuto(true);
   const four = deal();
   pinSwervePreAuto(false);
@@ -62,6 +63,7 @@ for (const level of SV_LEVEL_NAMES) {
   const three = deal();
   pinSwervePreLance(false);
   ok(three.swerveRev === SWERVE_REV_FIELD && SWERVE_V3_DEAL[level].includes(three.seed), `rooms: ${level} with swervePreLance pinned deals swerveRev 3`);
+  pinSwervePreRace(false);
   ok(SWERVE_V5_DEAL[level].length >= 200 && new Set(SWERVE_V5_DEAL[level]).size === SWERVE_V5_DEAL[level].length, `deal: ${level} keeps at least 200 of the 260 candidates (${SWERVE_V5_DEAL[level].length})`);
   ok(swerveDealSeedV5(level, 77) === swerveDealSeedV5(level, 77), `deal: ${level}'s seed is the room seed's`);
 }
@@ -226,8 +228,8 @@ function field(rocks: Partial<SvRock>[], over: Partial<SvState> = {}, level: SvL
   ok(spilt >= 3 && core.points === Math.floor((SV5.shardsMax * spilt) / SV5.shardsFull), `shards: each one a rock or a fragment spills counts whole (${spilt})`);
   const help = PUZZLE_INSTRUCTIONS.swerve!;
   const how = JSON.stringify(help.how);
-  ok(/gun fires by itself/.test(how) && /tap the blue button/i.test(how) && /four or more pay 10/.test(how) && !/red button|hold Fire/i.test(how), "help: the gun that fires itself and what a beam pays are explained; no Fire button");
-  ok(DESKTOP_KEYS.swerve!.every(([, w]) => w !== "fire") && DESKTOP_KEYS.swerve!.filter(([, w]) => w === "Lance").length === 2, "keys: Space and Shift both fire the Lance, none fires the gun");
+  ok(/hold for the engine, lift to drift/.test(how) && /sideways to roll, up to flip, down to boost/.test(how) && /lose all your speed/.test(how) && !/gun|Fire|blue button/.test(how), "help: the engine, the drift, the three flicks and what a hit costs are explained; no gun, Fire or Lance button (swerveRev 6)");
+  ok(DESKTOP_KEYS.swerve!.every(([, w]) => w !== "fire" && w !== "Lance") && ["roll", "flip", "boost"].every((w) => DESKTOP_KEYS.swerve!.filter(([, x]) => x === w).length === 1), "keys: the roll, the flip and the boost have a key each; none fires anything (swerveRev 6)");
   ok(SV5_DISC > 44 && SV5_LANCE_AT.bottom - SV5_DISC / 2 >= 16 && Math.abs(SV5_LANCE_AT.right - SV4_FIRE_AT.right) < 12, "button: the Lance is larger, where the thumb held Fire, and clear of the foot of the play area");
   const stage = readFileSync(new URL("../src/puzzles/swerve.tsx", import.meta.url), "utf8");
   ok(/\{!auto && <button/.test(stage), "button: the stage draws no Fire button on swerveRev 5");

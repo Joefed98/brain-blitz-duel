@@ -72,3 +72,5 @@ export function ownResultFrom(event: Partial<RoundResultRow>, mySlot: number | n
 
 /** How long the lead phone has to ask for a step before the others do: a little apart, so a full room never asks at once. */
 export const stepInMs = (slot: number): number => 1_200 + (((slot % 4) + 4) % 4) * 300;
+/** The same at the end of a 3-2-1, which can't wait for a lead that is asleep: only far enough apart that the first usually does it. */
+export const goStepInMs = (slot: number): number => 150 + (((slot % 4) + 4) % 4) * 100;

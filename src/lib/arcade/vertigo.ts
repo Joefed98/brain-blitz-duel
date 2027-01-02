@@ -37,7 +37,9 @@ export const VERTIGO_REV = 1;
 export const VERTIGO_REV_RACE = 2;
 /** 23 Dec 2026: drag from anywhere on the play area (vertigoDrag.ts). The race's own rules: the sim plays and scores it as rev 2, on courses proved for drag and for tilt. */
 export const VERTIGO_REV_DRAG = 3;
-export const VERTIGO_REV_DEALT = VERTIGO_REV_DRAG;
+/** The rolling race (31 Dec 2026): its own sim, course and drawing (vertigoRoll.ts); nothing in this file plays it. */
+export const VERTIGO_REV_ROLL = 4;
+export const VERTIGO_REV_DEALT = VERTIGO_REV_ROLL;
 export const VG_RUN_TICKS = 60 * 45;
 export const VG_INPUT = 1;
 
@@ -987,7 +989,7 @@ export const VG_STD_SPEC_RACE: StdSpec = {
   ],
 };
 /** vertigoRev 3: the race's own two parts. */
-export const VG_STD_SPEC_DRAG: StdSpec = { ...VG_STD_SPEC_RACE, rev: VERTIGO_REV_DRAG };
+export const VG_STD_SPEC_DRAG: StdSpec = /* @__PURE__ */ (() => ({ ...VG_STD_SPEC_RACE, rev: VERTIGO_REV_DRAG }))();
 export const vgStdSpec = (rev?: number | null): StdSpec => ((rev ?? 1) >= VERTIGO_REV_DRAG ? VG_STD_SPEC_DRAG : (rev ?? 1) >= VERTIGO_REV_RACE ? VG_STD_SPEC_RACE : VG_STD_SPEC);
 
 /** The share of the course reached, in `of` parts (the race strip's progress). */
@@ -1029,9 +1031,9 @@ export function vertigoScore(state: VgState): number {
   return stdScore(vertigoStdParts(state) ?? [], Boolean(state.acted));
 }
 
-export const VG_BAND_CURVE = bandCurve([0, 1], [0, VG_COURSE_MAX]);
+export const VG_BAND_CURVE = /* @__PURE__ */ bandCurve([0, 1], [0, VG_COURSE_MAX]);
 /** vertigoRev 2: the share of the course (0–1), up to the finish. */
-export const VG_RACE_CURVE = bandCurve([0, 1], [0, VG2_FINISH]);
+export const VG_RACE_CURVE = /* @__PURE__ */ bandCurve([0, 1], [0, VG2_FINISH]);
 
 export function vertigoBandParts(state: VgState): BandParts {
   const parts = vertigoStdParts(state) ?? [];
@@ -1058,7 +1060,7 @@ export function vgCheckpoint(s: VgState): VgCheckpoint {
   return { tick: s.tick, gems: s.gems, ended: s.ended, checksum: hashInts(flat) };
 }
 
-const INPUT_RANGES = [inputRange(VG_INPUT, [-VG_STEER_MAX, VG_STEER_MAX], [0, 1], [0, 1])];
+const INPUT_RANGES = [/* @__PURE__ */ inputRange(VG_INPUT, [-VG_STEER_MAX, VG_STEER_MAX], [0, 1], [0, 1])];
 
 const games = new Map<string, ArcadeGame<VgState, ArcadeInputEvent | null>>();
 /** The game at a level (Normal unless the stored puzzle says otherwise) on the round's stamp (none: 1). */
@@ -1082,7 +1084,7 @@ export function vertigoGameFor(level?: unknown, rev?: number | null): ArcadeGame
   }
   return g;
 }
-export const vertigoGame = vertigoGameFor("normal");
+export const vertigoGame = /* @__PURE__ */ vertigoGameFor("normal");
 
 /* ================================ The oracle ================================ */
 

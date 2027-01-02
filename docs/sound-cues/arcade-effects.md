@@ -300,6 +300,10 @@ Already sounded: gravity flip (`flip.flip`), crash into the pool (`flip.crash`).
 | `inkbridge.trickShot` | The coin is potted after bouncing off a cloud (inkRev 10) | A TRICK SHOT! pop over the pot | `sfx_spark_chime.mp3` | 0–5 | 600 ms |
 | `inkbridge.silverCoin` | The coin in flight takes a silver coin (inkRev 10; at most one per 60 ms) | The silver coin goes | `pop.perfect.mp3` (higher, quieter) | 0–25 | 150 ms |
 | `inkbridge.shamrock` | The coin in flight takes the run's shamrock (inkRev 10) | The shamrock goes; a SHAMROCK +20! pop when the coin is potted | `sfx_spark_chime.mp3` (a little higher) | 0–1 | 600 ms |
+| `inkbridge.snap` | The pulled bridge is let go (inkRev 22), whenever the coin lands | The cord springs back to the thumb's dial and the bridge flicks | its own file | 5–20 | 150 ms |
+| `inkbridge.pluck` | The coin is thrown by a bridge let go right on the landing (inkRev 22): higher off a shorter bridge and a harder pull | The bridge rings, Perfect or Good over it | its own file | 3–8 | 620 ms |
+| `inkbridge.pluckDull` | The same, let go a little early or late (inkRev 22) | The bridge rings less, Early or Late over it, with its share | its own file | 0–10 | 220 ms |
+| `inkbridge.strain` | While a bridge is pulled (inkRev 22): higher and louder the further the pull | The bridge bends to the thumb, the dial fills | its own file | loop | loop |
 
 Already sounded: drawing (`inkbridge.draw`), pot of gold and level clear (`inkbridge.pot`), stopped on a block (`inkbridge.bump`).
 
@@ -438,6 +442,11 @@ Already sounded: switch and tube turn (`balltrack.switch`), marble home and cup 
 | `skyline.wideBlock` | The wide-block rescue arrives after five trims in a row (skylineRev 11) | The NEXT panel shows WIDE | none yet (silent until it has a file; `arc_pickup` plays meanwhile) | 0–3 | 400 ms |
 | `skyline.trim` | A drop cuts an overhang off (the Action overhaul) | The overhang falls away spinning and the cut edge crumbles (stage 2) | none yet (silent until it has a file; `arc_wood_knock` plays meanwhile) | 10–40 | 700 ms |
 | `skyline.sliver` | A drop lands with under a quarter of the block on the tower (the Action overhaul) | A thin floor on the tower wobbles on its foot (stage 2) | none yet (silent until it has a file; `arc_clank` plays meanwhile) | 0–5 | 700 ms |
+| `skyline.release` | skylineRev 16: a floor leaves the crane | The cable whips up, the floor flies on with the swing | `arrow.whoosh.mp3` (volume 0.45) | 25–60 | 528 ms |
+| `skyline.heavy` | skylineRev 16: a stone floor lands | Dust at both ends, a deeper dip | `arc_fair_thud.mp3` | 8–20 | 160 ms |
+| `skyline.balance` | skylineRev 16: a pair settles level, or one floor balances over both edges | Steel fills in, the tower comes upright | `skyline.goldChime.mp3` | 0–10 | 382 ms |
+| `skyline.strain` | skylineRev 16: an overhang runs low on time | The crack grows, sparks, the tower tips further | `swing.vineCreak.mp3` (volume 0.7) | 0–8 | 522 ms |
+| `skyline.snap` | skylineRev 16: an overhang snaps off | Everything past the edge falls away | `cave.stoneCrack.mp3` | 0–6 | 528 ms |
 
 Already sounded: block lands, chunk and windows (`skyline.drop`), perfect drop (`skyline.perfect`; since stage 2, 15 Nov 2026, a semitone higher for each drop in the streak, up to seven, as the gold ring spreads from the join), streak drop (`skyline.streakDrop`), miss (`skyline.miss`).
 

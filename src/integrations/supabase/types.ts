@@ -1557,6 +1557,7 @@ export type Database = {
           rating_before: number
           rematch_at: string | null
           slot: number
+          stayed_at: string
           user_id: string
         }
         Insert: {
@@ -1567,6 +1568,7 @@ export type Database = {
           rating_before: number
           rematch_at?: string | null
           slot: number
+          stayed_at?: string
           user_id: string
         }
         Update: {
@@ -1577,6 +1579,7 @@ export type Database = {
           rating_before?: number
           rematch_at?: string | null
           slot?: number
+          stayed_at?: string
           user_id?: string
         }
         Relationships: []
@@ -1740,8 +1743,78 @@ export type Database = {
         }
         Relationships: []
       }
+      mm_offer_players: {
+        Row: {
+          accepted_at: string | null
+          auto: boolean
+          match_id: string
+          missed: string | null
+          missed_at: string | null
+          seen_at: string | null
+          slot: number
+          user_id: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          auto?: boolean
+          match_id: string
+          missed?: string | null
+          missed_at?: string | null
+          seen_at?: string | null
+          slot: number
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          auto?: boolean
+          match_id?: string
+          missed?: string | null
+          missed_at?: string | null
+          seen_at?: string | null
+          slot?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mm_offers: {
+        Row: {
+          choice: string
+          ends_at: string
+          format: string
+          kind: string
+          made_at: string
+          match_id: string
+          rival: Json | null
+          run: Json | null
+          state: string
+        }
+        Insert: {
+          choice: string
+          ends_at: string
+          format: string
+          kind: string
+          made_at?: string
+          match_id: string
+          rival?: Json | null
+          run?: Json | null
+          state?: string
+        }
+        Update: {
+          choice?: string
+          ends_at?: string
+          format?: string
+          kind?: string
+          made_at?: string
+          match_id?: string
+          rival?: Json | null
+          run?: Json | null
+          state?: string
+        }
+        Relationships: []
+      }
       mm_queue: {
         Row: {
+          accepts: boolean
           choice: string
           claimed_at: string | null
           format: string
@@ -1753,6 +1826,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          accepts?: boolean
           choice: string
           claimed_at?: string | null
           format: string
@@ -1764,6 +1838,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          accepts?: boolean
           choice?: string
           claimed_at?: string | null
           format?: string
@@ -1970,16 +2045,19 @@ export type Database = {
           hosts: string[]
           only_row: boolean
           open: boolean
+          ranked: boolean
         }
         Insert: {
           hosts?: string[]
           only_row?: boolean
           open?: boolean
+          ranked?: boolean
         }
         Update: {
           hosts?: string[]
           only_row?: boolean
           open?: boolean
+          ranked?: boolean
         }
         Relationships: []
       }
@@ -2001,6 +2079,24 @@ export type Database = {
           games?: string[]
           player_slot?: number
           seen_at?: string
+        }
+        Relationships: []
+      }
+      live_ranked_players: {
+        Row: {
+          games: string[]
+          seen_at: string | null
+          user_id: string
+        }
+        Insert: {
+          games?: string[]
+          seen_at?: string | null
+          user_id: string
+        }
+        Update: {
+          games?: string[]
+          seen_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -2031,6 +2127,21 @@ export type Database = {
           id?: never
           reason?: string | null
           round_number?: number
+        }
+        Relationships: []
+      }
+      room_features: {
+        Row: {
+          feature: string
+          open: boolean
+        }
+        Insert: {
+          feature: string
+          open?: boolean
+        }
+        Update: {
+          feature?: string
+          open?: boolean
         }
         Relationships: []
       }
@@ -2580,6 +2691,44 @@ export type Database = {
         Insert: { key: string; log: string; at?: string }
         Update: { key?: string; log?: string; at?: string }
         Relationships: []
+      }
+      tv_pairings: {
+        Row: {
+          code: string
+          created_at: string
+          duel_id: string | null
+          expires_at: string
+          secret_hash: string
+          seen_at: string
+          tv_code: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          duel_id?: string | null
+          expires_at: string
+          secret_hash: string
+          seen_at?: string
+          tv_code?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          duel_id?: string | null
+          expires_at?: string
+          secret_hash?: string
+          seen_at?: string
+          tv_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tv_pairings_duel_id_fkey"
+            columns: ["duel_id"]
+            isOneToOne: false
+            referencedRelation: "duels"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       unblock_bank: {
         Row: {
@@ -3338,6 +3487,14 @@ export type Database = {
         Returns: Database["public"]["Tables"]["mm_queue"]["Row"][]
       }
       mm_queue_seen: { Args: { p_user: string }; Returns: undefined }
+      mm_offer_make: {
+        Args: { p_choice: string; p_format: string; p_kind: string; p_match: string; p_rival?: Json | null; p_run?: Json | null; p_seconds: number; p_users: string[] }
+        Returns: boolean
+      }
+      mm_offer_look: { Args: { p_match: string; p_user: string }; Returns: Json }
+      mm_offer_answer: { Args: { p_accept: boolean; p_match: string; p_user: string }; Returns: string }
+      mm_offer_done: { Args: { p_made: boolean; p_match: string }; Returns: undefined }
+      mm_recent_misses: { Args: { p_since: string; p_user: string }; Returns: string[] }
       mm_rematch_release: { Args: { p_match: string; p_rematch: string; p_stale_seconds?: number }; Returns: boolean }
       mm_rematch_reserve: { Args: { p_match: string; p_rematch: string }; Returns: string }
       mm_queue_claim: {
@@ -3369,6 +3526,8 @@ export type Database = {
       mm_recent_aborts: { Args: { p_user: string; p_since: string }; Returns: string[] }
       room_send_reaction: { Args: { p_duel_id: string; p_payload: Json }; Returns: undefined }
       room_watch_reaction: { Args: { p_duel_id: string; p_slot: number; p_payload: Json }; Returns: string }
+      room_look_access: { Args: { p_user: string; p_duel_id: string }; Returns: Json }
+      room_look_on: { Args: { p_user: string; p_duel_id: string; p_seats: number[]; p_fresh: boolean; p_ms: number }; Returns: string }
       room_watch_reactions_sent: { Args: { p_duel_id: string; p_round: number }; Returns: number }
       room_topic_allowed: { Args: { p_topic: string; p_write: boolean }; Returns: boolean }
       claim_room_deal: {
@@ -3404,6 +3563,22 @@ export type Database = {
       room_draft_step: {
         Args: { p_at: string; p_draft: Json; p_room_id: string; p_steps: number }
         Returns: boolean
+      }
+      cast_room_draft: {
+        Args: { p_choice: string; p_lock: boolean; p_room_id: string; p_user_id: string; p_window_ms: number }
+        Returns: string
+      }
+      room_draft_next: {
+        Args: { p_at: string; p_from: string; p_next: Json; p_room_id: string }
+        Returns: boolean
+      }
+      close_room_lineup: {
+        Args: { p_at: string; p_from: number | null; p_keep: number[]; p_result: Json; p_room_id: string }
+        Returns: boolean
+      }
+      room_draft_scout: {
+        Args: { p_games: Json; p_least: number; p_now: string; p_users: string[] }
+        Returns: Json
       }
       close_room_draft: {
         Args: { p_at: string; p_keep: number[]; p_mystery: Json; p_result: Json; p_room_id: string }

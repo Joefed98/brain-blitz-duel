@@ -61,6 +61,7 @@ import { rememberLook, rememberedLook, type PlayerLook } from "./playerLook";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow, RoundRevealData } from "./types";
 import type { PuzzleCategory } from "./types";
 import type { RoomSettings } from "./roomSettings";
+import { roomKind, type RoomKind } from "@/lib/party/kind";
 import type { ScoringMode } from "./scoringMode";
 
 export class DuelError extends Error {}
@@ -144,10 +145,10 @@ export async function fetchResults(duelId: string, mySlot: number | null): Promi
 /*  Writes — every one goes through a server function                          */
 /* -------------------------------------------------------------------------- */
 
-export async function createRoom(displayName: string): Promise<{ roomCode: string }> {
+export async function createRoom(displayName: string, /** Chosen from the three pictures; left out without them. */ kind?: RoomKind): Promise<{ roomCode: string }> {
   await ensureSession();
   // The colour and icon this device last chose, used when free (playerLook.ts).
-  const result = await createRoomFn({ data: { displayName, look: rememberedLook() } });
+  const result = await createRoomFn({ data: { displayName, look: rememberedLook(), ...(kind ? { kind } : {}) } });
   return { roomCode: result.roomCode };
 }
 
@@ -184,6 +185,7 @@ export async function setRoomModes(
  * column, its scoring (scoringMode.ts; left out before the migration).
  */
 export async function setRoomSettings(roomId: string, settings: RoomSettings, scoring?: ScoringMode): Promise<void> {
+  const kind = roomKind(settings);
   const result = await setRoomSettingsFn({
     data: {
       roomId,
@@ -194,6 +196,8 @@ export async function setRoomSettings(roomId: string, settings: RoomSettings, sc
       ...(settings.format ? { mode: settings.format.mode, extras: [...settings.format.extras] } : {}),
       ...(scoring ? { scoring } : {}),
       ...(settings.joulz !== undefined ? { joulz: settings.joulz } : {}),
+      // Sent for a room that has a kind, every time: a save without it leaves an ordinary room.
+      ...(kind ? { kind, ...(settings.party ? { showLastRound: settings.party.showLastRound } : {}) } : {}),
     },
   });
   if (!result.ok) throw new DuelError(result.message);
@@ -265,7 +269,7 @@ export async function submitAnswer(params: {
 /** The play so far, kept by the server while the round runs (playCommits.ts). */
 export async function commitPlay(payload: CommitPayload): Promise<void> {
   const { duelId, ...rest } = payload;
-  await commitPlayFn({ data: { roomId: duelId, ...rest }, fetch: fetchFor(POLICIES.heartbeat) });
+  await commitPlayFn({ data: { roomId: duelId, ...rest }, fetch: fetchFor(POLICIES.commit) });
 }
 
 /** A veto (stage 9 PR 2): a tap marks it, Lock in fixes it. The server's refusal, or null when it counted. */
@@ -286,9 +290,9 @@ export async function pickUnderdog(roomId: string, game: string): Promise<string
   return reply && reply.ok === false ? reply.message : null;
 }
 
-/** A 1v1 draft's ban or pick (stage 9 PR 5). The server's refusal, or null when it counted. */
-export async function castDraft(roomId: string, game: string): Promise<string | null> {
-  const reply = (await castDraftFn({ data: { roomId, game }, fetch: fetchFor(POLICIES.step) })) as
+/** A draft's ban or pick (stage 9 PR 5); in a room of three or more, `lock` fixes it. The server's refusal, or null when it counted. */
+export async function castDraft(roomId: string, game: string, lock?: boolean): Promise<string | null> {
+  const reply = (await castDraftFn({ data: { roomId, game, ...(lock === undefined ? {} : { lock }) }, fetch: fetchFor(POLICIES.step) })) as
     | { ok: true }
     | { ok: false; message: string }
     | null;

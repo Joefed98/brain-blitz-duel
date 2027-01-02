@@ -117,6 +117,7 @@ game the round was.
 | `pastlives.life-lived` | A life lived with four or more ghosts about: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `pastlives.every-life` | Every life lived: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `sender.returned` | A ship sunk by its own missile: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `sender.full-house` | A whole volley sent home: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `sender.city-saved` | Every wave cleared: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swallow.world-eaten` | A world eaten: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swallow.world-skimmed` | A bigger world skimmed and eaten: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
@@ -128,6 +129,11 @@ game the round was.
 | `swerve.lance` | The Lance fired: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swerve.full-shards` | The core's shards reached: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swerve.clean-run` | Through the field without a scratch: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swerve.flip-and-burn` | A flip and burn: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swerve.roll-paid` | A roll through rock: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swerve.flip-paid` | A flip over a ridge: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swerve.race-boost` | A boost: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swerve.finish-ring` | Through the finish ring: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `outpost.wave-held` | A wave held: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `outpost.special-fired` | A special fired: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `outpost.outpost-held` | The outpost held: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
@@ -193,6 +199,10 @@ game the round was.
 | `flip.saved` | A crash saved by a checkpoint: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `flip.speed-zone` | Into a speed zone: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `flip.sweet-spot` | A sweet landing on a roof's sweet spot: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `flip.late-leap` | A late leap: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `flip.rock-smashed` | A dash through a wall of rock: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `flip.bar-slid` | A slide under a bar: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `flip.out-of-the-cave` | Out of the cave: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swing.distance` | Distance (every 100 m): the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swing.star` | Star: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swing.dodged` | Stalactite dodged: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
@@ -209,6 +219,10 @@ game the round was.
 | `swing.star14` | Star on a tighter swing (swingRev 14): the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swing.clear14` | Section cleared (swingRev 14): the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swing.course14` | Course cleared (swingRev 14): the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swing.wheel-throw` | Thrown by a wheel (swingRev 24): the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swing.trunk-kick` | A kick off a trunk (swingRev 24): the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swing.high-vine` | A vine caught in the treetops (swingRev 24): the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swing.flag` | The flag reached (swingRev 24): the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `snip.leaf` | Leaf taken: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `snip.level` | Apple fed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `snip.all-apples` | All 10 apples: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |

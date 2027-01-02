@@ -78,7 +78,7 @@ import {
   SWING_V9_BAND_CURVE,
   type SwingState,
 } from "../src/lib/arcade/swing";
-import { SWING_REV_HERO } from "../src/lib/arcade/swingRace";
+import { SWING_REV_FOREST } from "../src/lib/arcade/grapplerRace";
 import { orbitCheckpoint, ORBIT_INPUT_TAP, ORBIT_REV_SWEPT, ORBIT_REV_TALL, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_TOTAL } from "../src/lib/arcade/orbit";
 import {
   decodeOrbitHoles,
@@ -213,7 +213,8 @@ section("New rounds: stamps, start states, checksums, worlds by revision");
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18.
     // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
     // Changed 24 Dec 2026 (Joe's standing rule): rooms deal swingRev 22 (the race with the bigger Captain; action-hero-check).
-    ok(generateSwing().swingRev === SWING_REV_HERO, "rooms deal swingRev 22 (the race with the bigger Captain) unpinned");
+    // Changed 2 Jan 2027 (routine consequence of swingRev 24, the race through the forest). Was: SWING_REV_FLOW, 23.
+    ok(generateSwing().swingRev === SWING_REV_FOREST, "rooms deal swingRev 24 (the race through the forest) unpinned");
     // The fuel meter (orbitRev 14, 1 Nov 2026) moved rooms to its own bank (orbit-fuel-check); pinned, the deal before it.
     const wasFuel = pinOrbitPreFuel(true);
     const orbit = generateOrbit();
@@ -546,7 +547,7 @@ section("Intro demos stay stopped until re-recorded on the taller revision");
   // 14; the swinging course's only on swingRev 15; its dark ledge runs' only on swingRev 16; its sliding hooks' only on swingRev 17.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's swingRev 19: the stop rule moved under approved item 14).
-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_HERO\) return null/.test(src), "Grappler's demo plays only on swingRev 22"); // Changed 24 Dec 2026 (Joe's standing rule): swingRev 22 is dealt
+  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_FOREST\) return null/.test(src), "Grappler's demo plays only on swingRev 24"); // swingRev 24 since 2 Jan 2027 (was SWING_REV_FLOW, 23). Changed 24 Dec 2026 (Joe's standing rule): swingRev 22 is dealt
   // The expansion to 200: Orbit's demo waited for one recorded on orbitRev 12 (orbit-expand-check); the arcade scoring
   // standard (orbitRev 13, as flipRev 9) waits for one recorded on orbitRev 13.
   // The fuel meter (orbitRev 14) waits for one recorded on orbitRev 14 (orbit-fuel-check).

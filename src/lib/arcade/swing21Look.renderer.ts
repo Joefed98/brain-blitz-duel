@@ -8,7 +8,7 @@
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { actionGlow, actionHash, clamp01, mix } from "./actionArt";
-import { drawActionCaptain } from "./actionCaptain.renderer";
+import { drawActionCaptain, type ActionCaptainLight } from "./actionCaptain.renderer";
 import { disc, type Ctx, type Pt } from "./actionFlat.renderer";
 import { actionFoot, sceneBottom } from "./actionFoot.renderer";
 import { noteHud } from "./hudPlacement";
@@ -20,12 +20,12 @@ import { ready } from "./captain2d/ready.data";
 import { run } from "./captain2d/run.data";
 import { soar } from "./captain2d/soar.data";
 import { swing } from "./captain2d/swing.data";
-import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts, RIVAL_ALPHA } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import {
   SW_RIVER, SW_W, swCanopy, swDeck, swFar, swFlag, swHung, swLeaf, swLog, swNear, swPtero, swRail, swReeds, swRing, swRiver, swRock, swRoof, swSplash, swStrut, swTrail, swTree, swVine, swWay,
 } from "./swing21Parts.renderer";
-import { raceBeakOf, raceBodyOf, raceRingAt, raceTarget, SR, swingRaceShare, type SwingRaceState } from "./swingRace";
+import { raceBeakOf, raceBlocked, raceBodyOf, raceLanding, raceLetGo, raceMove, raceRingAt, raceRoofOf, raceTarget, SR, swingRaceShare, type SwingRaceState } from "./swingRace";
 import { ANG_PER_RAD } from "./trig";
 
 const FP = 256;
@@ -160,14 +160,14 @@ export function swHand(p: SwPose): Pt {
   const y = (h[1]! - p.hold[1]) * k;
   return [p.x + x * Math.cos(p.turn) - y * Math.sin(p.turn), p.y + x * Math.sin(p.turn) + y * Math.cos(p.turn)];
 }
-export function swDraw(g: Ctx, p: SwPose, o: { alpha?: number; plain?: boolean } = {}): void {
+export function swDraw(g: Ctx, p: SwPose, o: { alpha?: number; plain?: boolean; light?: ActionCaptainLight } = {}): void {
   drawActionCaptain(g, p.d, p.x, p.y, {
     height: p.tall,
     hold: p.hold,
     flip: p.flip ?? false,
     turn: p.turn,
     alpha: o.alpha,
-    light: o.plain ? undefined : { dir: [0.8, -0.7], colour: "#EEFFC4", alpha: 0.95, reach: p.tall > 50 ? 1.5 : 1 },
+    light: o.plain ? undefined : o.light ?? { dir: [0.8, -0.7], colour: "#EEFFC4", alpha: 0.95, reach: p.tall > 50 ? 1.5 : 1 },
   });
 }
 /** A flight's lean: fist first along the way he goes, never upside down. */
@@ -241,6 +241,39 @@ export interface SwScene {
 }
 export const swLast = (s: SwingRaceState) => s.ledges![s.ledges!.length - 1]!;
 
+const reachNow = new WeakMap<SwingRaceState, number>();
+/** The ring a release now flies within reach of (-1 none), by the sim's own moves on a copy (reads only). */
+export function swingReleaseReach(s: SwingRaceState): number {
+  const kept = reachNow.get(s);
+  if (kept !== undefined) return kept;
+  const b = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, rope: s.rope, len: s.len, th: s.th, om: s.om, grabLen: s.grabLen, reelTo: s.reelTo, reelLeft: s.reelLeft, pumps: s.pumps, ...(s.flow ? { flow: s.flow } : {}), ...(s.turn !== undefined ? { turn: s.turn } : {}) };
+  const body = raceBodyOf(s);
+  let to = -1;
+  raceLetGo(b);
+  if (b.vx > 0)
+    for (let n = 1; n < 80 && to < 0; n++) {
+      const py = b.y;
+      raceMove(b, 0, 0, raceRoofOf(s));
+      if (b.y + body >= SR.river * FP || raceBlocked(s.race.blocks, b.x, b.y, body) || (b.vy > 0 && raceLanding(s.ledges!, b.x, py, b.y, body) >= 0)) break;
+      const j = raceTarget(s, b.x, b.y, s.tick + n);
+      if (j > s.rope) to = j;
+    }
+  reachNow.set(s, to);
+  return to;
+}
+/** "Let go now": a green ring closing on the next vine's. */
+function swGo(g: Ctx, x: number, y: number, k: number): void {
+  g.save();
+  for (const [c, w] of [["rgba(4,34,20,0.75)", 6], ["#B8FF5C", 3.2]] as const) {
+    g.strokeStyle = c;
+    g.lineWidth = w;
+    g.beginPath();
+    g.arc(x, y, 31 - 9 * k, 0, Math.PI * 2);
+    g.stroke();
+  }
+  g.restore();
+}
+
 export function swScene(g: Ctx, s: SwingRaceState, o: SwScene): void {
   const { f } = o;
   const { V, ry } = f;
@@ -303,6 +336,9 @@ export function swScene(g: Ctx, s: SwingRaceState, o: SwScene): void {
   }
   const free = o.call !== 0 && !s.ended && s.rope < 0 && !(s.respawn ?? 0);
   const next = free ? raceTarget(s, s.x, s.y, s.tick) : -1;
+  // swingRev 23: while he swings, the ring a release this moment would carry him to is lit.
+  const go = o.call !== 0 && s.race.flow && !s.ended && s.rope >= 0 ? swingReleaseReach(s) : -1;
+  let ready: Pt | null = null;
   const rings: [Pt, number][] = [];
   s.anchors.forEach((_, i) => {
     const a = raceRingAt(s, i, s.tick);
@@ -311,9 +347,11 @@ export function swScene(g: Ctx, s: SwingRaceState, o: SwScene): void {
     const y = swY(f, a.y);
     swHung(g, x, swRoof(x + cam) - 14, y - 17, i);
     const caught = i === s.rope ? clamp01(1 - (s.tick - s.grabTick) / 14) : 0;
-    rings.push([[x, y], i === next ? 1 : caught]);
+    rings.push([[x, y], i === next || i === go ? 1 : caught]);
+    if (i === go) ready = [x, y];
   });
   for (const [p, call] of rings) swRing(g, p[0], p[1], call);
+  if (ready) swGo(g, ready[0], ready[1], still ? 0.5 : (s.tick % 24) / 24);
   ledges.forEach((l, i) => {
     const a = swX(f, l.x - l.half);
     const b = swX(f, l.x + l.half);
@@ -457,7 +495,9 @@ export function swPlay(c: Ctx, s: SwingRaceState, size: CanvasSize): void {
         for (const e of nearestCourseGhosts(courseGhostsNow(), s.x, s.y)) {
           const [x, y] = [swX(f, e.gx), swY(f, e.gy)];
           const r = swBody(f);
-          drawGhostFigure(q, e, { x: x - 24, y: y - 24, w: 48, h: 48 }, (g2) => swDraw(g2 as Ctx, swRound(f, soar, x, y, r, 0.2), { plain: true }), SW_W);
+          if (e.rival && e.held) ghostRope(q, f, s, e.held - 1, x, y - r, e.colour);
+          const half = e.rival ? 44 : 24; // Room for the whole cape.
+          drawGhostFigure(q, e, { x: x - half, y: y - half, w: 2 * half, h: 2 * half }, (g2) => swDraw(g2 as Ctx, swRound(f, soar, x, y, r, 0.2), { plain: true }), SW_W);
         }
         const fast = clamp01((Math.hypot(...speedOf(f, s)) - 1.4) / 2.6);
         if (!reducedMotion()) swTrail(q, swCame(f, s, m), 5, fast);
@@ -470,6 +510,22 @@ export function swPlay(c: Ctx, s: SwingRaceState, size: CanvasSize): void {
       },
     });
   });
+}
+/** The rope a ranked race's ghost swings on, in its colour: to the ring it holds, while that is near enough to be held. */
+function ghostRope(g: Ctx, f: SwFrame, s: SwingRaceState, ring: number, x: number, y: number, colour: string): void {
+  if (!s.anchors[ring]) return;
+  const a = raceRingAt(s, ring, s.tick), [rx, ry] = [swX(f, a.x), swY(f, a.y)];
+  if (Math.hypot(rx - x, ry - y) > 260) return;
+  g.save();
+  g.globalAlpha = RIVAL_ALPHA;
+  g.strokeStyle = colour;
+  g.lineWidth = 3;
+  g.setLineDash([7, 5]);
+  g.beginPath();
+  g.moveTo(rx, ry);
+  g.lineTo(x, y);
+  g.stroke();
+  g.restore();
 }
 /** His speed on the screen, design px a tick. */
 export function speedOf(f: SwFrame, s: SwingRaceState): [number, number] {

@@ -202,7 +202,7 @@ const BATCH_1: Spec[] = [
   /* Added with Joe's approval, 6 Dec 2026 (batch: stage 9's room formats, each validated through validate.ts). */
   { file: DU, name: "castVetoFn", good: { roomId: ROOM, game: "reaction", lock: true }, fields: { roomId: "text", game: "text", lock: "bool" } },
   { file: DU, name: "pickUnderdogFn", good: { roomId: ROOM, game: "reaction" }, fields: { roomId: "text", game: "text" } },
-  { file: DU, name: "castDraftFn", good: { roomId: ROOM, game: "reaction" }, fields: { roomId: "text", game: "text" } },
+  { file: DU, name: "castDraftFn", good: { roomId: ROOM, game: "reaction", lock: true }, fields: { roomId: "text", game: "text", lock: "bool" } },
   { file: DU, name: "underdogOptionsFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: DU, name: "offerSeriesFn", good: { roomId: ROOM, start: "counts" }, fields: { roomId: "text", start: "text" } },
   { file: DU, name: "answerSeriesFn", good: { roomId: ROOM, accept: true, start: "level" }, fields: { roomId: "text", accept: "bool", start: "text" } },
@@ -534,6 +534,8 @@ const SPECS: Spec[] = [
   { file: RA, name: "ratedRematchFn", good: { matchId: P1 }, fields: { matchId: "text" } },
   { file: RA, name: "ratedHeadToHeadFn", good: { opponentId: P1 }, fields: { opponentId: "text" } },
   { file: RA, name: "ratedRoomFn", good: { roomId: P1 }, fields: { roomId: "text" } },
+  { file: RA, name: "ratedStayFn", good: { roomId: P1 }, fields: { roomId: "text" } },
+  { file: RA, name: "ratedQueuePollFn", good: {}, fields: {}, allowsNothing: true },
   // Phase 2 step 3 (Joe, 14 Nov 2026): the stakes, read-only.
   { file: RA, name: "ratedStakesFn", good: { matchId: P1 }, fields: { matchId: "text" } },
   { file: RA, name: "ratedStakesEstimateFn", good: { format: "bo3", choice: "mixed" }, fields: { format: "text", choice: "text" } },

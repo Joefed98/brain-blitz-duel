@@ -1,6 +1,6 @@
 /** Demo-only presentation. Events inform visual cues, never the replay state. */
 import type { PuzzleData } from "../duel/types";
-import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_INPUT_SHOT, BUB_LAGOON_H, type BubState } from "./bubble";
+import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_SHOTS, BUB_INPUT_SHOT, BUB_LAGOON_H, type BubState } from "./bubble";
 import { drawBubbleAimTrail, drawBubbleArt } from "./bubble.renderer";
 import {
   INK_INPUT_RELEASE,
@@ -18,7 +18,7 @@ import type { CanvasSize } from "./engine";
 
 /** Both HUDs fill the upper right corner. Put the existing badge in open water or sky. */
 export function strategyDemoBadge(puzzle: PuzzleData) {
-  if (puzzle.type === "bubble" && (puzzle.bubbleRev === BUB_REV_LAGOON || puzzle.bubbleRev === BUB_REV_ROOTS))
+  if (puzzle.type === "bubble" && (puzzle.bubbleRev === BUB_REV_LAGOON || puzzle.bubbleRev === BUB_REV_ROOTS || puzzle.bubbleRev === BUB_REV_SHOTS))
     return { top: "auto", bottom: "var(--jz-space-8)" };
   if (puzzle.type === "inkbridge" && (puzzle.inkRev === INK_REV_RIBBON || inkFlexRev(puzzle.inkRev))) return { top: "6%" };
   return undefined;
@@ -54,6 +54,11 @@ export function rainbowIntro(
   ctx.save();
   ctx.scale(k, k);
   drawInkBridgeArt(ctx, state, { width, height: INK_SKY_H }, dockH);
+  // inkRev 22 (the pluck): the line, the cord and the thumb's dial are its own art, and its round buttons are the stage's.
+  if (state.pluck) {
+    ctx.restore();
+    return;
+  }
   const events = decodeInkBridgeRun(answer).events;
   const next = events.findIndex((e) => e.t > state.tick);
   const last = events[next < 0 ? events.length - 1 : next - 1];

@@ -113,6 +113,7 @@ import { boardWinHoldUntil, finishHoldUntil, noteSignatureSubmit, signatureHoldU
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
 import { notePracticeDay, notePracticeFinished, notePracticeOpened, notePracticeStarted } from "@/lib/duel/practiceRecent";
+import { gameMet, noteGameMet } from "@/lib/games/met";
 import { inputTypeField } from "@/lib/inputType";
 import { PageAside } from "@/components/app/PageAside";
 
@@ -160,6 +161,15 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 
 export const Route = createFileRoute("/practice")({
   ssr: false,
+  // Start the requested game's assets while the router fetches Practice. Only load() below
+  // may ask for a deal. A cancelled navigation or a preload cannot start or spend one.
+  beforeLoad: ({ search }) => {
+    const game = search.game;
+    if (typeof window === "undefined" || !isPlayable(game)) return;
+    void import("@/lib/duel/gameLoader").then((m) => m.loadGameDef(game)).catch(() => undefined);
+    void import("@/components/practice/practiceRound").then((m) => m.loadPracticeRound()).catch(() => undefined);
+    if (game === "wordfall") void import("@/lib/duel/gamePreload").then((m) => m.preloadGameData(game)).catch(() => undefined);
+  },
   // ?game=<type>: open that game's round at once (the Play tab's Warm up tiles).
   validateSearch: (search: Record<string, unknown>): { game?: string; q?: string; page?: string; quick?: string; first?: string } => ({
     // ?first=1: the first-time welcome's choice (lib/firstOpen.ts); on a device that isn't owed it, Home.
@@ -312,8 +322,10 @@ type NoClockScreen = typeof import("@/components/practice/noClock/NoClockRound")
 const loadNoClockRound = (): Promise<NoClockScreen> => import("@/components/practice/noClock/NoClockRound").then((m) => m.default);
 
 function PracticeScreen() {
-  const [stage, setStage] = useState<Stage>("list");
   const search = Route.useSearch() as { game?: string; page?: string; quick?: string; first?: string };
+  // A direct Play link used to mount the entire catalogue, its artwork and list queries
+  // for a single frame. Leave the list as the return destination when terms are declined.
+  const [stage, setStage] = useState<Stage>(() => isPlayable(search.game) && !practiceTermsDue() ? "loading" : "list");
   // The first-time welcome (docs/welcome.md), null for everyone but a brand new player: the choice, "your go", an ordinary round, the name, What next?.
   const [welcome, setWelcome] = useState<WelcomeStep | null>(() => (search.first === "1" && !search.game && welcomeOwed() ? "choice" : null));
   const welcomeNow = useRef(welcome);
@@ -361,6 +373,9 @@ function PracticeScreen() {
   const openPage = useCallback(
     (next: PuzzleType) => {
       unlockAudio();
+      // Fetch through the tile's flight. The page and Play reuse these same promises.
+      void loadGameDef(next).catch(() => undefined);
+      void loadPracticeRound().catch(() => undefined);
       setNotice(null);
       // The tile's art flies into the page, or a short crossfade under reduced motion (Lane D, components/transitions/screenSwap.ts).
       swapScreen(() => {
@@ -457,6 +472,7 @@ function PracticeScreen() {
       setStartedAt(Date.now());
     };
     setStartedAt(Date.now());
+    if (type) noteGameMet(type);
     setStage("puzzle");
   }, [sealed, type]);
   const [offlineRunId, setOfflineRunId] = useState<string | null>(null);
@@ -552,8 +568,11 @@ function PracticeScreen() {
      * Deals a round of `next` and opens its intro. `quick` (Play on a game's page, or Play again): the intro opens
      * already in its 3-2-1 (Joe, 14 Nov 2026), since the page has just shown the game's goal and how to play; the
      * intro itself is unchanged. Otherwise (a ?game= link) the full intro, Goal / How / Ready, as before.
+     *
+     * The first time a player plays a game (lib/games/met.ts; Joe, 2 Jan 2027) it always opens on the full intro, which waits
+     * for Ready and then counts 3-2-1; "goal" asks for that again (How to play on the game's page).
      */
-    async (next: PuzzleType, quick = false, levelOverride?: Level, hill = false, again?: { puzzle: PuzzleData; sealed: string }) => {
+    async (next: PuzzleType, quick: boolean | "goal" = false, levelOverride?: Level, hill = false, again?: { puzzle: PuzzleData; sealed: string }) => {
       unlockAudio();
       if (!exampleMode && practiceTermsDue()) return askTerms(() => void load(next, quick, levelOverride, hill, again));
       const id = ++loadId.current;
@@ -563,6 +582,7 @@ function PracticeScreen() {
       // is always Normal).
       const level = hill ? HILL_LEVEL : exampleMode ? NORMAL : (levelOverride ?? playLevel(next));
       const hillDeal = hill && !exampleMode;
+      const goalFirst = !exampleMode && (quick === "goal" || !gameMet(next));
       const unavailable = () => unavailableNotice(next, { hill: hillDeal, again: again !== undefined, level, saved: savedCounts.current });
       // Known before anything is asked for: with no connection this deal can't be made, so no loading screen opens.
       const packable = level === NORMAL && !hillDeal && !again && !ONLINE_ONLY_TYPES.has(next);
@@ -685,7 +705,7 @@ function PracticeScreen() {
       // A new player's first game opens on "your go" (WelcomeTry), and its clock starts on Go.
       if (welcomeNow.current === "choice") setWelcome("try");
       // This screen stays, as a picture, until the intro has been drawn under it; then its clock starts (introClock.ts).
-      else beginIntro(quick);
+      else beginIntro(quick === true && !goalFirst, goalFirst);
       setStage("intro");
     },
     [exampleMode, beginIntro, askTerms],
@@ -1172,6 +1192,7 @@ function PracticeScreen() {
                 level={levelChoice.games[pageType] ?? levelChoice.catalogue}
                 onLevel={(next) => setGameLevel(pageType, next)}
                 onPlay={() => void load(pageType, true)}
+                onIntro={gameMet(pageType) ? () => void load(pageType, "goal") : undefined}
                 onNoClock={offersNoClock(pageType) ? (button) => void openNoClock(pageType, button) : undefined}
                 options={pageType === "beat" ? <TrackRow track={track} onTrack={setTrack} /> : null}
                 hill={hasHill(pageType) ? (
@@ -1304,7 +1325,7 @@ function PracticeScreen() {
   }
 
   if (stage === "loading" || !puzzle || !type) {
-    return <MakingPuzzle key={stateKey} onBack={cancelIntro} onRetry={() => reload.current?.()} />;
+    return <MakingPuzzle key={stateKey} game={type ?? (isPlayable(search.game) ? search.game : null)} onBack={cancelIntro} onRetry={() => reload.current?.()} />;
   }
 
   if (stage === "intro") {
@@ -1320,13 +1341,15 @@ function PracticeScreen() {
             outcomes={[]}
             practice
             held={intro.held}
+            autoStart={!intro.waiting}
             deviceBest={deviceBest}
             onBack={cancelIntro}
             puzzle={puzzle}
             onReady={() => {
               if (introCancelled.current || intro.held) return;
               playLock();
-              beginRound();
+              if (intro.waiting) intro.count();
+              else beginRound();
             }}
           />
         </PhoneShell>

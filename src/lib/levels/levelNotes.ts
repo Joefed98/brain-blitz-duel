@@ -12,9 +12,9 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     expert: "Expert: the quickest keeper, two pillars, a bar sliding across the middle, and 12 goals to score.",
   },
   vertigo: {
-    easy: "Easy: a wide, slower course with gentle turns, few weak tiles and no sliding platforms, and the widest short roads.",
-    hard: "Hard: a narrower, quicker course with sharper turns, two sliding platforms and tiles in a turn.",
-    expert: "Expert: the narrowest and quickest course, the sharpest turns, the most weak tiles, the longest gap and three splits.",
+    easy: "Easy: the widest roads, the gentlest corners and the shortest gaps.",
+    hard: "Hard: narrower and quicker, with sharper corners, longer gaps and one more test on the way.",
+    expert: "Expert: the narrowest roads, the quickest ball, the sharpest corners and the longest gaps.",
   },
   fragile: {
     easy: "Easy: 14 slower globes, a wide ring that barely moves, and three kept up is a juggle.",
@@ -27,9 +27,9 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     expert: "Expert: up to 13 towers a block, more steel, the quickest rings, and a home just past a near tower.",
   },
   outpost: {
-    easy: "Easy: six waves of grunts and runners, one road at a time.",
-    hard: "Hard: ten waves on both roads, with armour and flyers that ignore the road.",
-    expert: "Expert: twelve faster waves, shielded raiders, and a branch that misses the junction.",
+    easy: "Easy: troops, bikes and tanks, four towers to choose from and the longest pauses.",
+    hard: "Hard: shields join them, most waves bring two kinds at once, and enemies are tougher.",
+    expert: "Expert: medics heal the rest, every wave brings two or three kinds, and the pauses are shortest.",
   },
   stampede: {
     easy: "Easy: the count over your squad shows what each split would make, and the walls ask for less.",

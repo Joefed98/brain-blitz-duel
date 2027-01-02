@@ -43,6 +43,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { useRevealStageSize } from "@/components/duel/revealContext";
 import { capital, countWord } from "./logicB/boxParts";
 import { paintCountry, paintRiver } from "./logicB/countryArt";
 import { LbButton, LbStage, type SceneSize } from "./logicB/kit";
@@ -676,7 +677,10 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
 /* -------------------------------------------------------------------------- */
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+  const stage = useRevealStageSize();
   if (puzzle.type !== "roundtrip") return null;
+  // The map at the reveal's own width (320 px on the narrowest phone and wherever the reveal has no stage), its shape kept.
+  const mapW = stage.w > 0 ? Math.max(320, Math.min(335, Math.floor(stage.w) - 23)) : 320;
   const r = replayFor(puzzle, myAnswer);
   const C = roundTripCosts(puzzle);
   const n = puzzle.towns.length;
@@ -706,8 +710,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       <RoundTripMap
         puzzle={puzzle}
         view={{ order: r.order, closed: r.closed, best, tag }}
-        w={320}
-        h={420}
+        w={mapW}
+        h={mapW * (420 / 320)}
         uid="reveal"
         label={r.closed ? "Your loop over the best loop" : "Your open loop and the best loop"}
         legend

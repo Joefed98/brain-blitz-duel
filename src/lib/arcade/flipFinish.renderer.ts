@@ -8,7 +8,7 @@
 import { type FinishLengths, type RoundOutcome, scoreOutcome, WIN_SCORE } from "@/lib/roundEnd/types";
 
 import {
-  BARE, casting, caveCourseShown, caveEye, caveMoment, embers, FAR, HALF, paintCave, paintFoot, paintHim, paintTrail, see, sparks, standAt, turned, turnTo, UNIT, type CaveEye, type Course,
+  BARE, casting, caveCourseShown, caveEye, caveMoment, embers, FAR, HALF, paintCave, paintFoot, paintHim, paintTrail, see, sparks, standAt, steadyEye, turned, turnTo, UNIT, type CaveEye, type Course,
 } from "./flipCave.renderer";
 import { caveScore, type CaveState } from "./flipCave";
 import { cvGlow, cvImage, type CvPose } from "./flipCaveArt.renderer";
@@ -63,6 +63,12 @@ function posts(ctx: Ctx, m: { x: number; y: number; w: number }): void {
 /** Back to the floor from whichever face the run left him on, over the first moments. */
 function down(s: CaveState, t: number): { roll: number; me: ReturnType<typeof standAt>; flying: boolean } {
   const { me, roll } = caveMoment(s);
+  // flipRev 18: the picture never turned, so only he comes down.
+  if (s.cave.steady) {
+    const w = s.flipT ? s.cave.target : s.side;
+    const by = turnTo(w, 0);
+    return { roll: 0, me: by ? standAt(w, by, t) : standAt(0, 0, 0), flying: by !== 0 && t > 0 && t < 1 };
+  }
   const from = Math.round(s.flipT ? s.cave.target : me.q);
   const turn = turnTo(((from % 4) + 4) % 4, 0);
   if (!turn) return { roll: lerp(roll - Math.round(roll), 0, ease(t)), me: standAt(0, 0, 0), flying: false };
@@ -128,6 +134,7 @@ export function paintFlipWin(ctx: Ctx, s: CaveState, W: number, H: number, p: nu
   const ticks = T * t;
   const { roll, me, flying } = down(s, part(p, 0.02, 0.16));
   const v = caveEye(ctx, W, H, s.tick + ticks, roll);
+  if (s.cave.steady) steadyEye(v, me, 1 - ease(part(p, 0.02, 0.16)));
   const end = v.back + 9.4;
   const mouth = end + (T * (0.85 - t)) * UNIT;
   const burst = ease(part(p, 0.1, 0.34)) * (1 - ease(part(p, 0.4, 0.68)));
@@ -249,6 +256,7 @@ export function paintFlipLoss(ctx: Ctx, s: CaveState, W: number, H: number, p: n
   const flung = part(p, HIT, 0.52);
   const back = 12 * (1 - (1 - flung) ** 2);
   const v = caveEye(ctx, W, H, s.tick + ran - back, roll);
+  if (s.cave.steady) steadyEye(v, me, 1 - ease(part(p, 0.02, 0.13)));
   const at = s.tick + 46 - 1;
   const shown = caveCourseShown(s);
   // Past the bed that caught him, the run's last lava, then the way out.

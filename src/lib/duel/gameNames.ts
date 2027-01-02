@@ -117,6 +117,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   divide: "The Divide",
   onebolt: "One Bolt",
   hitme: "Hit Me",
+  allrounder: "All-Rounder",
   steady: "Steady",
   storm: "The Storm",
   stopwatch: "Bang On",

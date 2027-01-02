@@ -28,7 +28,7 @@ const coreOnly = (v: number): TightFitState => ({ ...tightFitInit("normal", HUND
 export const entry: StdEntry = {
   type: "tightfit",
   field: "tightFitRev",
-  rev: 1,
+  rev: 2,
   parts: TF_STD_SPEC.parts,
   spec: TF_STD_SPEC,
   liveSpec: true,
@@ -55,7 +55,7 @@ export const entry: StdEntry = {
   extra(ok) {
     for (const level of TIGHT_FIT_LEVELS) {
       const p = deal(0, level);
-      ok((p.level ?? "normal") === level && p.tightFitRev === 1 && p.walls.length === TIGHT_FIT_LEVEL_SPECS[level].walls, `tightfit: ${level} deals tightFitRev 1 at its level, ${TIGHT_FIT_LEVEL_SPECS[level].walls} walls`);
+      ok((p.level ?? "normal") === level && p.tightFitRev === 2 && p.walls.length === TIGHT_FIT_LEVEL_SPECS[level].walls, `tightfit: ${level} deals tightFitRev 2 at its level, ${TIGHT_FIT_LEVEL_SPECS[level].walls} walls`);
     }
     // One crash: Speed pays nothing, however fast the rest.
     const oneDown = replayTightFitRun(NORMAL, tightFitPhoneRun(NORMAL, tightFitLog(NORMAL, 6, (t, i) => (i === ALONE ? [] : tfWinEvents(NORMAL.walls, i, t)))).answer);

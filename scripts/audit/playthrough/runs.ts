@@ -52,7 +52,7 @@ const gameplay = async (dir: string, type: string, level: string, seed: number) 
 };
 
 const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLog> | RunLog> = {
-  hover: async (_p, l, s) => ({ events: full((await import("../../hoverRace-oracle")).hoverRaceOracleRun(s, l)!.events) }),
+  hover: async (p, l, s) => ({ events: full((await import("../../hoverSkim-proof")).hoverSkimBestRun(s, l, p.raceBest).events) }),
   breaker: async (_p, l, s) => { const r: any = (await import("../../breaker17-oracle")).breaker17Oracle(s, l); return { events: full(r.events ?? ofRaw(r.raw)) }; },
   rally: (_p, l, s) => wins("../../rally17-deal", l, s),
   wavefront: (_p, l, s) => wins("../../wavefront19-deal", l, s),
@@ -60,22 +60,23 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   cross: (_p, l, s) => wins("../../cross18-deal", l, s),
   pinball: (_p, l, s) => wins("../../pinball13-deal", l, s),
   beat: async (_p, l, s) => ({ events: full((await import("../../beat-song-player")).playEvents(s, l)) }),
-  snake: async (_p, l, s) => ({ events: full((await import("../../meteor-loops-deal")).readLoopsWitnesses().witnesses.find((w: any) => w.level === l && w.seed === s)!.events) }),
+  snake: async (_p, l, s) => ({ events: full((await import("../../meteor-rush-deal")).readRushWitnesses().witnesses.find((w: any) => w.level === l && w.seed === s)!.events) }),
   blockfall: async (_p, l, s) => { const r: any = (await import("../../blockzone6-oracle")).blockzone6OracleRun(s, l); return { events: full(r.events) }; },
   goldrush: async (_p, l, s) => { const r: any = (await import("../../goldrush2-oracle")).goldrush2OracleRun(s, l, 3 as never); return { events: full(r.events) }; },
-  fragile: async (_p, l, s) => ({ events: full((await import("../../fragile-player")).fragileOracle(s, l)!.events) }),
-  bringdown: async (_p, l, s) => ({ events: full((await import("../../bringdown-player")).bringdownOracle(s, l)!.events) }),
+  fragile: async (p, l, s) => ({ events: full((await import("../../fragile-player")).fragileOracle(s, l, (p as { fragileRev?: 1 | 2 }).fragileRev)!.events) }),
+  bringdown: async (p, l, s) => ({ events: full((await import("../../bringdown-player")).bringdownOracle(s, l, (p as { bringdownRev?: 1 | 2 }).bringdownRev)!.events) }),
   touchdown: async (_p, l, s) => { const r: any = (await import("../../touchdown2-oracle")).touchdown2OracleRun(s, l); return { events: full(r.events) }; },
-  pastlives: async (_p, l, s) => ({ events: full((await import("../../pastlives-oracle")).pastOracleEvents(s, l).events) }),
-  sender: async (_p, l, s) => ({ events: ofRaw((await import("../../sender-oracle")).senderOracleRun(s, l).answer) }),
+  pastlives: async (p, l, s) => ({ events: full((await import("../../pastlives-oracle")).pastOracleEvents(s, l, 6, p.pastRev).events) }),
+  sender: async (p, l, s) => p.senderRev === 3 ? { events: (await import("../../sender-volley-runs")).volleyWin(s, l as never).events } : ({ events: ofRaw((await import("../../sender-oracle")).senderOracleRun(s, l, 3, 260, p.senderRev).answer) }),
   swallow: async (_p, l, s) => ({ events: full((await import("../../space-runs")).swallowProof(s, l)) }),
   flail: async (_p, l, s) => ({ events: full((await import("../../space-runs")).flailProof(s, l)) }),
   bullseye: (_p, l, s) => gameplay("sports-gameplay", "bullseye", l, s),
   bintoss: (_p, l, s) => gameplay("sports-controls", "bintoss", l, s),
   alleyroll: (_p, l, s) => gameplay("sports-gameplay", "alleyroll", l, s),
+  landing: (p) => recipe("landing", p),
   curling: (_p, l, s) => gameplay("sports-controls", "curling", l, s),
   freekick: (_p, l, s) => gameplay("sports-controls", "freekick", l, s),
-  downhill: (_p, l, s) => gameplay("sports-controls", "downhill", l, s),
+  downhill: (_p, l, s) => gameplay("downhill-race", "proof", l, s),
   minigolf: async (p, l) => {
     const { playCourseV7 } = await import("../../minigolf-v7-play");
     const { WITNESS_FILE_V6 } = await import("../../minigolf-holes-bank-v6");
@@ -88,7 +89,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   },
   homerun: async (_p, l, s) => ({ events: full((await import("../../homerun-v10-oracle")).oracleRunV10(s, l).events) }),
   racing: async (p, _l, s) => ({ events: full((await import("../../racing-oracle")).oracleRun(s, 6, p.racingLevel ?? null)) }),
-  stampede: async (_p, l, s) => ({ events: full((await import("../../stampede-players")).stampedePlay(s, l, "oracle").events) }),
+  stampede: async (p, l, s) => ({ events: full((await import("../../stampede-players")).stampedeProof(s, l, p.stampedeRev)) }),
   slipstream: async (_p, l, s) => {
     const { planOf, readWitness } = await import("../../slipstream-witness-v2");
     const row = (readWitness() as any)[l].find((r: number[]) => r[0] === s);
@@ -100,11 +101,8 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   tripeaks: (p) => recipe("tripeaks", p),
   fivehands: (p) => recipe("fivehands", p),
   rummy: (p) => recipe("rummy", p),
-  flip: async (_p, l, s) => ({ events: full((await import("../../flip-cave-oracle")).caveSolve(s, l)!.events) }),
-  swing: async (p) => {
-    const { swingRaceInit, SWING_REV_HERO } = await import("../../../src/lib/arcade/swingRace");
-    return { events: full((await import("../../swing-race-oracle")).swingRacePlan(swingRaceInit(p.seed, puzzleLevel(p) as never, SWING_REV_HERO)).events) };
-  },
+  flip: async (_p, l, s) => ({ events: full((await import("../../flip-race/best")).bestRun(l as never, s)) }),
+  swing: async (_p, l, s) => ({ events: full((await import("../../grappler/proofs")).proofRun(l as never, s)) }),
   ricochet: async (p, l, s) => ({ events: full((await import("../../moon-race-oracle")).moonRacePlan(s, l, 40, 12, p.ricoRev).events) }),
   bastion: async (_p, l, s) => { const b = await import("../../bastion-valley-oracle"); return { events: full(b.valleyRun(s, l, b.PROOF_HANDS).events) }; },
   skyline: async (_p, l, s) => ({ taps: [...(await import("../../skyline-pairs-deal")).pairsOracle(s, l).taps] }),
@@ -114,23 +112,24 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   },
   nightshift: async (_p, l, s) => { const r: any = (await import("../../nightshift-oracle")).nightshiftOracleRun(s, l, 2); return { events: full(r.events) }; },
   storm: async (_p, l, s) => ({ events: full((await import("../../storm-oracle")).stormThreeRun(s, l).events) }),
-  chargebank: async (_p, l, s) => { const { steadyRun } = await import("../../chargebank2-lib"); const r: any = steadyRun(s, l); return { events: full(r.events ?? ofRaw(r.raw)) }; },
+  chargebank: async (_p, l, s) => { const { bestRun4 } = await import("../../chargebank4-lib"); const r: any = bestRun4(s, l as never); return { events: full(r.events ?? ofRaw(r.raw)) }; },
   vertigo: async (_p, l, s) => ({ events: full(((await import("../../vertigo-drag-deal")).vertigoDragProof(s, l, "drag") as any).events) }),
-  swerve: async (p, l, s) => ({ events: full((await import("../../swerve2-oracle")).swerve2OracleRun(s, l, p.swerveRev).events) }),
-  divide: async (_p, l, s) => { const r: any = (await import("../../divide2-lib")).deepRun(s, l); return { events: full(r.events) }; },
+  swerve: async (_p, l, s) => ({ events: full((await import("../../swerve-race/proofs")).proofRun(l as never, s)) }),
+  divide: async (_p, l, s) => ({ events: full((await import("../../divide3-deal")).divide3Proof(s, l).events) }),
   onebolt: async (_p, l, s) => ({ events: full((await import("../../onebolt-lib")).proveRun(s, l)!.events) }),
   hitme: async (_p, l, s) => ({ events: full((await import("../../hitme-lib")).proveRun(s, l).events) }),
+  allrounder: async (_p, l, s) => ({ events: full((await import("../../allrounder-lib")).proveRun(s, l)!.events) }),
   reactor: async (p, l, s) => ({ events: full((await import("../../reactor2-lib")).provedRun(s, l, 400, p.reactorRev).events) }),
   tilt: (_p, l, s) => bank("../../tilt-plates-deal", "TILT_PLATES_BANK", l, s),
   matchup: (_p, l, s) => bank("../../gemstone-queue-deal", "GEM_BANK", l, s),
   bubble: (_p, l, s) => bank("../../coral-roots-deal", "CORAL_BANK", l, s),
-  outpost: (_p, l, s) => bank("../../outpost-crossing-deal", "OUTPOST_CROSSING_BANK", l, s),
+  outpost: (_p, l, s) => bank("../../outpost-valleys-deal", "OUTPOST_VALLEYS_BANK", l, s),
   inkbridge: async (_p, l, s) => {
-    const { inkAnchorDeal } = await import("../../../src/lib/arcade/inkAnchors");
-    const { anchorWitnessEvents } = await import("../../ink-anchor-courses");
-    return { events: full(anchorWitnessEvents(l, inkAnchorDeal(s))) };
+    const { INK_PLUCK_WITNESS } = await import("../../ink-pluck-deal");
+    const { readFeelWitness, unpackEvents } = await import("../../feel-deal-lib");
+    return { events: full(unpackEvents(readFeelWitness(INK_PLUCK_WITNESS)[l].find((w) => w.seed === s)!.log)) };
   },
-  circuit: async (_p, l, s) => ({ events: full((await import("../../circuit2-lib")).pacedEvents(s, l)) }),
+  circuit: async (_p, l, s) => ({ events: full((await import("../../circuit3-lib")).provedEvents3(s, l)) }),
 };
 export const STRONG_TYPES = Object.keys(STRONG);
 

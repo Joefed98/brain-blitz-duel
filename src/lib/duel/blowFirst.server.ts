@@ -9,6 +9,8 @@
  * patient run meets: spread over the run, never two at once, never on a beat that is already full, always between bombs that
  * blow on different beats, and mixed so that no habit names them all (the left one, the right one, the nearer number, the
  * further one, the quicker one). Integers only; no Math.random.
+ *
+ * blowRev 2 (30 Dec 2026) deals the same bombs and calls from the same seed; only the late grace differs (blowFirst.ts).
  */
 import {
   BLOW_BEATS,
@@ -261,7 +263,7 @@ export function drawBombs(rng: SeededRng, L: BlowLevel): Bomb[] | null {
   return deal.bombs.length === L.bombs ? deal.bombs : null;
 }
 
-export function generateBlowFirst(seed: number, level: BlowLevelName = "normal"): BlowFirstPuzzleData {
+export function generateBlowFirst(seed: number, level: BlowLevelName = "normal", rev: number = BLOW_REV): BlowFirstPuzzleData {
   const L: BlowLevel = BLOW_LEVELS[level];
   const rng = seededRng(seed);
   for (let tries = 0; tries < 2_000; tries++) {
@@ -270,7 +272,7 @@ export function generateBlowFirst(seed: number, level: BlowLevelName = "normal")
     const calls = pickCalls(rng, shell(L, bombs), L);
     if (!calls) continue;
     const deal = shell(L, bombs, calls);
-    if (!blowDealProblems(deal, level).length) return deal;
+    if (!blowDealProblems(deal, level).length) return { ...deal, blowRev: rev };
   }
   throw new Error(`blowfirst: no ${level} deal found`);
 }

@@ -2,7 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import {
   decodeTileGrid,
   encodeTileGrid,
@@ -130,9 +130,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   );
   /** tileGridRev 6 (wordPlay/interlock.ts): the full grids whose Done failed, sent with the answer. */
   const [failed, setFailed] = useStageState<string[]>(stateKey, "tgFailed", () => []);
-  const [verdicts, setVerdicts] = useState<Record<string, boolean>>({});
-  const [flash, setFlash] = useState<Set<number>>(new Set());
-  const [selected, setSelected] = useState<number | null>(null);
+  const [verdicts, setVerdicts] = useShownState<Record<string, boolean>>(stateKey, "verdicts", {});
+  const [flash, setFlash] = useShownState<Set<number>>(stateKey, "flash", new Set());
+  const [selected, setSelected] = useShownState<number | null>(stateKey, "selected", null);
   const [checking, setChecking] = useState(false);
   const [accepted, setAccepted] = useState<AcceptedWordMoment | null>(null);
   const lastTap = useRef<{ tile: number; time: number } | null>(null);
@@ -661,8 +661,8 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       {usesWordPlay(puzzle, "tilegrid") ? (
         // The December 2026 look carried into the reveal: the same bench, mint under the words that counted.
         <BoardPair
-          solution={<InterlockBoard cells={solution} size={side} looks={solution.map((letter) => (letter ? "word" : undefined))} crossings={puzzle.crossings ?? []} holds={(puzzle.crossings ?? []).map(() => true)} style={{ width: stageCell(1, 0, 340), aspectRatio: "1 / 1.06" }} />}
-          yours={<InterlockBoard cells={mine} size={side} looks={mine.map((letter, i) => (letter && bigCells.has(i) ? "word" : undefined))} crossings={puzzle.crossings ?? []} holds={filledCrossings(mine, tileGridRuns(mine), puzzle.crossings ?? [], (word) => goldWords.includes(word))} style={{ width: stageCell(1, 0, 340), aspectRatio: "1 / 1.06" }} />}
+          solution={<InterlockBoard cells={solution} size={side} looks={solution.map((letter) => (letter ? "word" : undefined))} crossings={puzzle.crossings ?? []} holds={(puzzle.crossings ?? []).map(() => true)} style={{ width: stageCell(1, 0, 340), aspectRatio: "1 / 1.06", ["--puzzle-cell-radius" as string]: "7px" }} />}
+          yours={<InterlockBoard cells={mine} size={side} looks={mine.map((letter, i) => (letter && bigCells.has(i) ? "word" : undefined))} crossings={puzzle.crossings ?? []} holds={filledCrossings(mine, tileGridRuns(mine), puzzle.crossings ?? [], (word) => goldWords.includes(word))} style={{ width: stageCell(1, 0, 340), aspectRatio: "1 / 1.06", ["--puzzle-cell-radius" as string]: "7px" }} />}
         />
       ) : <BoardPair
         solution={<MiniGrid cells={solution} cell={cell} gold={new Set(solution.map((l, i) => (l ? i : -1)).filter((i) => i >= 0))} />}

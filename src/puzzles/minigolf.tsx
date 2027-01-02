@@ -99,7 +99,7 @@ function IntroExample() {
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: MinigolfPuzzleData | null = puzzle.type === "minigolf" ? puzzle : null;
   const aim = useRef<MinigolfAim | null>(null);
-  const anchor = useRef<{ x: number; y: number } | null>(null);
+  const anchor = useRef<{ x: number; y: number; three: boolean } | null>(null);
   const pars = data?.pars;
   // golfRev 3 (the Crazy Golf overhaul): a putt or a lofted chip, chosen on the switch under the course.
   const v3 = (data?.golfRev ?? 1) >= 3 && (data?.holes?.length ?? 0) === MINIGOLF_HOLES;
@@ -186,7 +186,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
    */
   const viewPoint = (x: number, y: number): [number, number] => {
     const a = anchor.current;
-    if (!v5 || !a || !MG_PRESENT.three) return [x, y];
+    // A pull keeps the view it began in: the 3D course can arrive, or go, under a finger already pulling.
+    if (!v5 || !a || !a.three) return [x, y];
     const f = MG_PRESENT.forward;
     const sx = x - a.x;
     const sy = y - a.y;
@@ -230,7 +231,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         setMap(true);
         return null;
       }
-      anchor.current = { x, y };
+      anchor.current = { x, y, three: MG_PRESENT.three };
       return null;
     }
     const pull = pullOf(...viewPoint(x, y));

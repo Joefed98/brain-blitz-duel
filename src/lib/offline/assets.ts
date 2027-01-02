@@ -86,11 +86,12 @@ const WORN_ART = /^\/cosmetics\/redrawn\/(?:(?:card|frame|nc|emote|cel|fin|se|ac
 /**
  * Game music kept once played, as most games' music already is (lazyMediaPaths, swPlugin.ts): the ten tracks of 27 Dec 2026
  * are 8.4 MB, more than the offline budget has left. A game not opened yet plays offline without its music.
+ * Ringer's (alleyroll, 2 Jan 2027): the game is retired, so nobody can open it; the track stays for its stored rounds.
  */
-const PLAYED_MUSIC = /^\/sounds\/music_(?:storm|chargebank|touchdown|outpost|downhill|slipstream|swerve|vertigo|puckrush|goldrush)\.mp3$/;
+const PLAYED_MUSIC = /^\/sounds\/music_(?:storm|chargebank|touchdown|outpost|downhill|slipstream|swerve|vertigo|puckrush|goldrush|alleyroll)\.mp3$/;
 
 /**
- * The twelve Practice only games of 27 Dec 2026 (Joe): none of their pictures, music or sounds is downloaded ahead; all of a
+ * The twelve games that arrived practice only on 27 Dec 2026 (Joe; One Match is dealt since 1 Jan 2027): none of their pictures, music or sounds is downloaded ahead; all of a
  * game's are kept the first time it is opened (the worker's KEEP_GAME, sw.template.js). One not opened yet plays offline on
  * its drawn shapes. Its small tile stays in the download, so the Games list has no gap. New files need no line here: a game's
  * pictures live in a folder named by its id, its sounds and music in `<id>.…` and `music_<id>`.

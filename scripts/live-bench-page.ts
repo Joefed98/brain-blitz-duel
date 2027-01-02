@@ -28,7 +28,11 @@ export interface LiveScene {
   /** The room's phase to start from ("puzzle" by default). */
   from?: "intro" | "puzzle";
   /** What the live server says became of the result ("stored" by default). */
-  keeps?: "stored" | "void";
+  keeps?: "stored" | "void" | "held";
+  /** A ranked match: a rival who never comes loses it. */
+  ranked?: boolean;
+  /** No live server answers this phone. */
+  dead?: boolean;
 }
 export interface LiveBench<Scene extends LiveScene = LiveScene> {
   scene: Scene;
@@ -70,7 +74,7 @@ export async function liveBenchPage<S extends { tick: number }, Scene extends Li
   const SECRET = "live-game-screen-check-secret-0123456789";
   const ROOM = "3f0f4c1e-5a52-4f0e-9f55-0d7f6a1b2c3d";
   const setup: FieldSetup = { level: "normal", decider: scene.decider ?? false };
-  const ticket = (seat: number) => signLiveTicket({ room: ROOM, gi: 0, round: 1, seat, role: "player", type: game.id, seed: scene.seed, rev: game.rev, level: "normal", t0: 0, dark: false, quiet: 1000, exp: 8e15, field: { decider: setup.decider, ranked: false, slots: [1, 2] } }, SECRET);
+  const ticket = (seat: number) => signLiveTicket({ room: ROOM, gi: 0, round: 1, seat, role: "player", type: game.id, seed: scene.seed, rev: game.rev, level: "normal", t0: 0, dark: false, quiet: 1000, exp: 8e15, field: { decider: setup.decider, ranked: scene.ranked ?? false, ...(scene.ranked ? { rules: 1 } : {}), slots: [1, 2] } }, SECRET);
   const store = new FieldRows(new MemoryRows());
   const host = new FieldHost({ secret: SECRET, store, games: () => game as unknown as AnyFieldGame, now: Date.now() });
   const hop = (scene.ms ?? 60) / 2;
@@ -105,7 +109,7 @@ export async function liveBenchPage<S extends { tick: number }, Scene extends Li
   }, 15);
 
   /* This phone's line: the app's own code over a stand-in socket. */
-  let blocked = false;
+  let blocked = scene.dead ?? false;
   let mine: BenchSocket | null = null;
   const shadow = new FieldPhone(game);
   class BenchSocket {

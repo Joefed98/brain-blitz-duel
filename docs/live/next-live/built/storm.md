@@ -13,8 +13,9 @@ Remade with `bun scripts/live-storm-sheets.ts` (`docs/live/games/storm.md` has t
 
 - **The arena** is Practice's: the same place and size, the same drawing, the same drag. The live header (52 px) has both names, points,
   hits left this storm and the seconds.
-- **What is coming** lights your two side walls from the floor up, in orange, and drains as its three seconds run out. The count and
-  the seconds are in the top right corner. Gold takes it off.
+- **What is coming** lights your two side walls from the floor up, in orange, and drains as its three seconds run out. The top right
+  corner says how many and how long, what you sent, what you cancelled and your streak. The walls, what flies, the words and the
+  sounds are the shared ones, the same as in Blockzone.
 - **Where it lands** is a dashed orange column for 0.9 s, then an orange and white striped bar. The storm's own warnings are
   red, so the two never look alike.
 - **The rival** is a small orange ring with a tail, in your own arena at their own place. It touches nothing. When they are out it goes,

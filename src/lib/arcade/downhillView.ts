@@ -120,6 +120,8 @@ export interface HillCam extends ChaseCam {
  * The hill's steepness changes, so the height and the tip come from the snow ahead of him (dv3Tip), not from fixed angles.
  */
 export const DV3_CAM = { back: 5.6, up: 5.8, look: 19, follow: 0.86, yaw: 4, far: 150, focal: 686, cy: 360 } as const;
+/** downhillRev 5: the race's two ways and long bends take him far off the middle, so the camera keeps with him and turns less. */
+export const DV5_CAM = { ...DV3_CAM, follow: 0.98, yaw: 1.6 } as const;
 /** Where dv3Tip aims (world px of DV_H): the snow line ahead, the skier's boots, and the boots' share of the aim. */
 export const DV3_AIM = { horizon: 116, boots: 555, share: 0.3, ahead: 70 } as const;
 /** The lowest the snow line ahead may sit: a quarter of the way down the world (proved by three-downhill-check). */
@@ -147,9 +149,9 @@ export function dv3Tip(z: number, back: number, up: number, focal: number, hill:
 }
 
 /** The camera for a skier at sim (px, py) in 1/256 px, with speeds (vx, vy) and the level's full sideways speed. */
-export function downhillCam(px256: number, py256: number, vx: number, vy: number, latMax: number, hill: DvHill = DV_FLAT): HillCam {
+export function downhillCam(px256: number, py256: number, vx: number, vy: number, latMax: number, hill: DvHill = DV_FLAT, race = false): HillCam {
   const flat = hill === DV_FLAT;
-  const c = flat ? { back: DV_CAM_BACK, up: DV_CAM_UP, look: DV_CAM_LOOK, follow: DV_CAM_FOLLOW, yaw: DV_CAM_YAW, far: DV_FAR, focal: DV_FOCAL, cy: DV_CY } : DV3_CAM;
+  const c = flat ? { back: DV_CAM_BACK, up: DV_CAM_UP, look: DV_CAM_LOOK, follow: DV_CAM_FOLLOW, yaw: DV_CAM_YAW, far: DV_FAR, focal: DV_FOCAL, cy: DV_CY } : race ? DV5_CAM : DV3_CAM;
   const x = dvX(px256 / 256);
   const z = dvZ(py256 / 256);
   const cx = x * c.follow;
@@ -164,7 +166,7 @@ export function downhillCam(px256: number, py256: number, vx: number, vy: number
 /** The camera a state is drawn through. */
 export function downhillStateCam(s: Pick<DownhillState, "px" | "py" | "vx" | "vy" | "lv" | "plan" | "rev">): HillCam {
   const [fenceL, fenceR] = dvFences(s.rev);
-  return { ...downhillCam(s.px, s.py, s.vx, s.vy, s.lv.lat, dvHill(s.plan)), fenceL, fenceR };
+  return { ...downhillCam(s.px, s.py, s.vx, s.vy, s.lv.lat, dvHill(s.plan), s.rev >= 5), fenceL, fenceR };
 }
 
 /** Whether the camera shows a thing at sim px (x, y), `up` metres above the snow (on the world's picture under the HUD). */

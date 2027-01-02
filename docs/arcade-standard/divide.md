@@ -1,4 +1,85 @@
-# The Divide (`divide`, `divideRev` 2), a Joulz game
+# The Divide (`divide`, `divideRev` 3), a Joulz game
+
+## divideRev 3 (1 Jan 2027): sparks, fire and cages
+
+Agreed with Joe on 31 December 2026 (`docs/build-dec-2026/races-final-dec31.md`), played first as a rough prototype
+(`docs/prototypes/divide-dec31/`), then built here as a real stamp. The field is divideRev 2's (20 × 34 open cells in a thin
+rail); everything that happens in it is new. Files: sim `src/lib/arcade/divide3.ts`, levels `divide3Levels.ts`, picture
+`divide3.renderer.ts` (on `divide2.renderer.ts`'s board and finishes), deal `src/lib/duel/divide3Deal.server.ts`.
+
+**The rules**
+
+- Swipe off your land and you lay a wire; reach your land again and the wire, with every pocket that holds no spark, is yours.
+  **A wire that reaches a solid block is home too.** Blocks count for no land.
+- **Fire.** A spark that touches the wire lights it there. It **smoulders first** (Normal 0.35 s), then runs along the wire
+  towards you. Get home before it and the cut is yours; caught, you lose a life and go back to where you left your land.
+- **Cages.** A spark shut in a small pocket (34 cells on Normal, 5 %) goes out for good, the pocket is yours and you are
+  charged. A bigger pocket with a spark in it stays open.
+- **Lightning.** Charged, your next swipe off your land cuts straight across in an instant, through blocks. It **cages in
+  pockets three times as big as a wire can**, and never charges you again by itself.
+- **Bouncers** (red) fly straight. **Hunters** (violet) turn towards an open wire. Both speed up as you claim more. A
+  **patrol** runs along your land's edge.
+- Three lives, 75 s. Three quarters of the open field wins there and then.
+- **The thumb.** A turn asked for up to 50 ms after a cell's centre still counts there, a second turn can be asked for before
+  the first is taken, and a swipe is read after 16 world px (about 12 px on a phone) without lifting the thumb.
+
+**Scoring** (200 in all)
+
+| Part | Max | How |
+|---|---|---|
+| Cuts (core) | 110 | a straight line of the cuts' units, full at 1,200; a cut is worth its percent of the field squared |
+| Cages | 30 | 10 for each spark caged, up to three |
+| Gold beacons | 30 | 10 each |
+| Time | 20 | with the win: all of it by 40 s, none at the buzzer |
+| Lives left | 10 | with the win: 5 for each life beyond the one you need |
+
+**To note openly:** the standard asks for a core that is a straight line of what it measures. Here the line is straight in
+*units*, and a unit is a cut's percent squared, because the design pays twice the land four times over. Two cuts of a quarter
+of the board fill it; fifteen of 5 % pay about a third.
+
+**Levels** (`DIVIDE_LEVELS_V3`)
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Bouncers and hunters | 3 and 1 | 4 and 2 | 5 and 3 | 6 and 4 |
+| Spark speed, cells a second (at the target) | 5.0 (8.8) | 5.8 (11.0) | 6.5 (12.7) | 7.2 (14.4) |
+| Smoulder, seconds | 0.43 | 0.35 | 0.30 | 0.27 |
+| Fire, cells a second (you: 7) | 18 | 23 | 27 | 31 |
+| Biggest cage, cells | 40 | 34 | 30 | 28 |
+| Blocks at most | 3 | 4 | 4 | 5 |
+
+**The computer players** (mean score through the server replay on the boards each level deals first: beginner and good over 120
+boards, the rest over 40; `bun scripts/divide3-bots.ts`). They say how the rules pay, not how the game feels under a thumb.
+
+| Level | Beginner | Good | Master | Master who never cages | Only shaves strips |
+|---|---|---|---|---|---|
+| Easy | 132 | 174 | 192 | 168 | 99 |
+| Normal | 78 | 142 | 186 | 124 | 75 |
+| Hard | 48 | 121 | 178 | 91 | 44 |
+| Expert | 33 | 98 | 160 | 58 | 35 |
+
+A master who never cages loses 24, 62, 87 and 102 points from Easy to Expert: caging is the skill.
+
+**The deal.** 1,000 boards a level, each with its blocks, beacons and sparks in new places, none alike; the room's seed picks
+one. Each has a run of 200 found by a player with human hands (never two swipes within 150 ms), kept in
+`scripts/fixtures/divide3-deal-witness.json.gz` and replayed by the server's own code: 4,000 of 4,000 are exactly 200, none was
+dropped (`bun scripts/divide3-deal.ts`; `bun scripts/divide3-check.ts --full`).
+
+**Win and ties.** A win is three quarters claimed, whatever the score (older stamps: 150 or more). Level scores are settled by
+the finish time, as in the other timed games; stored rounds keep their old rule.
+
+**The stamps before.** divideRev 1 and 2 keep their own sim, grade, picture, clock (60 s) and help. Pin `dividePreCage` deals
+2, `joulzPreDec22` deals 1. `scripts/divide-rev2-legacy.ts` holds 28 runs and 82 pictures frozen from the code before.
+
+**Intro film, tile and poster:** the film is one board and one thumb, 16.2 s, five clips (`scripts/staged-demos/games/divide.ts`); players see
+it once it is saved after a deploy (`docs/build-dec-2026/intro-guide/SAVE.md`), the still stands in until then. The tile and poster
+are the same board's proving run at tick 636.
+
+Checks: divide3-check (this stamp), divide2-check, divide-check.
+
+The rest of this page is the older stamps' record.
+
+# divideRev 2
 
 ## divideRev 2 (22 Dec 2026): only deep captures chain
 

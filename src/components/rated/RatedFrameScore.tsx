@@ -16,7 +16,7 @@ import { AnimatedScore } from "@/components/duel/AnimatedScore";
 import type { CardLook } from "@/design/identity";
 import { PlayerDisc } from "@/design/identity/card";
 import { usePageHidden } from "@/lib/battery";
-import { backendNow } from "@/lib/rated/ratedApi";
+import { backendNow, matchSeen, readRatedMatch } from "@/lib/rated/ratedApi";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 import { tickerRival } from "@/lib/live/ticker/store";
 import type { RatedMatch } from "@/lib/rated/backend";
@@ -76,16 +76,7 @@ export function RatedFrameScore({
   );
 }
 
-/** The room route's rated header: W3b's opponent score and your own, for the room's current game. */
-export function RatedRoomScore({
-  matchId,
-  round,
-  storedScore,
-  leftMs,
-  limitMs,
-  active,
-  extra,
-}: {
+export interface RoomScoreProps {
   matchId: string;
   round: number;
   /** Your stored score for this game once the server has graded it, else null. */
@@ -95,8 +86,11 @@ export function RatedRoomScore({
   /** The game is being played (the puzzle phase). */
   active: boolean;
   extra?: React.ReactNode;
-}) {
-  const [match, setMatch] = useState<RatedMatch | null>(null);
+}
+
+/** W3b's opponent score and your own, for the room's current game: the header's figures, whichever header draws them. */
+export function useRoomScores({ matchId, round, storedScore, leftMs, limitMs, active }: Omit<RoomScoreProps, "extra">) {
+  const [match, setMatch] = useState<RatedMatch | null>(() => matchSeen(matchId));
   const [theirs, setTheirs] = useState<{ round: number; score: number | null; hidden: boolean } | null>(null);
   const [live, setLive] = useState<number | null>(null);
   const sent = useRef<number | null>(null);
@@ -104,8 +98,7 @@ export function RatedRoomScore({
 
   useEffect(() => {
     let on = true;
-    void backendNow().then(async (b) => {
-      const m = b ? await b.match(matchId).catch(() => null) : null;
+    void readRatedMatch(matchId).then((m) => {
       if (on) setMatch(m);
     });
     return () => {
@@ -152,13 +145,27 @@ export function RatedRoomScore({
   }, [matchId, round, active, match?.source.kind, hidden]);
 
   const sameRound = theirs?.round === round;
+  const serverHidden = sameRound ? (theirs?.hidden ?? false) : false;
+  return {
+    match,
+    mine: storedScore ?? live,
+    theirs: sameRound ? (theirs?.score ?? null) : null,
+    serverHidden,
+    hidden: serverHidden || opponentScoreHidden(Math.max(0, limitMs - leftMs), limitMs),
+  };
+}
+
+/** The room route's rated header on a computer; a phone's is the duel score bar (DuelScoreBar.tsx). */
+export function RatedRoomScore({ extra, ...room }: RoomScoreProps) {
+  const { match, mine, theirs, serverHidden } = useRoomScores(room);
+  const { leftMs, limitMs } = room;
   return (
     <RatedFrameScore
       me={{ look: match?.me.look ?? { cardArt: null, frame: null, nameColour: null, avatar: null } }}
       them={{ name: match?.them.username ?? "Opponent", look: match?.them.look ?? { cardArt: null, frame: null, nameColour: null, avatar: null } }}
-      myScore={storedScore ?? live}
-      theirScore={sameRound ? (theirs?.score ?? null) : null}
-      serverHidden={sameRound ? (theirs?.hidden ?? false) : false}
+      myScore={mine}
+      theirScore={theirs}
+      serverHidden={serverHidden}
       leftMs={leftMs}
       limitMs={limitMs}
       extra={extra}

@@ -1,4 +1,108 @@
-# Grappler: the race through the jungle (swingRev 21, since 22 Dec 2026; swingRev 22, the bigger Captain, since 24 Dec; swingRev 15 to 20, the swinging course, below)
+# Grappler: the race through the forest (swingRev 24, since 2 Jan 2027; before it the race through the jungle: swingRev 21, 22 Dec 2026, 22, the bigger Captain, and 23, the swing that flows; swingRev 15 to 20, the swinging course, below)
+
+## swingRev 24 (the race through the forest, 2 Jan 2027)
+
+Joe played the prototype ([`docs/prototypes/grappler-jan1/`](../prototypes/grappler-jan1/)) and passed it with one change: more zoomed out. The
+brief is “the rule for every race” and the Grappler section of [`races-final-dec31.md`](../build-dec-2026/races-final-dec31.md). Rooms,
+practice, rated play and the Daily deal **`swingRev 24`** (`SWING_REV_FOREST`) at every level from its own proved deal. Deal pin `swingPreForest`.
+Every older stamp replays, scores and draws as before (`grappler-race-legacy-check`: 240 runs recorded before the race was built). Sim
+`src/lib/arcade/grapplerRace.ts`, courses `grapplerCourse.ts`, levels `grapplerLevels.ts`, picture `grapplerRace.renderer.ts`,
+`grapplerRaceParts.renderer.ts` and `grapplerRaceEnd.renderer.ts`, stage `src/puzzles/grapplerRace.tsx`.
+
+| Part   | Max | How it pays                                                                                                |
+| ------ | --: | ---------------------------------------------------------------------------------------------------------- |
+| Course | 150 | all of it at the flag; short of it, the share of the way gone, 149 at most                                   |
+| Time   |  50 | only for a finish: all 50 at the course's best time or faster, in a straight line to none at 90 s            |
+
+**One thumb**, anywhere on the picture. Hold: he throws the rope to the lit ring as soon as it is in reach, so a hold may be early. Drag down: the
+rope comes in by as much as the thumb has moved; 64 px is all of it, measured from where the thumb was at the catch, with a gauge beside it.
+Lift: he lets go with exactly the speed he has. Tap with his feet on a trunk, a branch or the ground: he springs off.
+
+**How he moves.** Everything is in one object, `GR_MOVE`, and is the same at every level. The Captain is 140 units tall.
+
+- **The pump.** A pull through the bottom of the swing turns into speed, all of it at the very bottom and less the further up he is. The same pull
+  made early or late only shortens the rope. Above an easy pace speed fades, so it has to be earned again on every vine.
+- **The easy pace** is set by height: 13.6 units a tick in the canopy, 9.4 in the middle and 7.9 near the ground. That is why the treetops are the fast way.
+- **Over the top.** A brass wheel can be gone right round, up to three times, if the rope is pulled in hard. Part of the circle turns gold, with a
+  chime and a tap in the hand. A lift anywhere in the gold throws him on at 31, 41 or 50 units a tick by the turn, against 23 at most on a vine. The gold
+  lasts 0.43 s on the first turn, 0.30 on the second and 0.22 on the third. A lift just before it is kept until he comes through. An arrow shows the
+  way he would go and three lamps count the turns. After the third turn he runs out of rope.
+- **A kick** off a trunk is best in the first 7 of the 16 ticks his feet hold. **A leap** from the last stride of a branch adds speed; one from the soft ground hardly does.
+- **The forest floor** is safe and slow: he runs it at 4.6 units a tick, and a player who never leaves it gets about half of the way in 90 seconds. Low vines
+  hang every few strides to climb back up by.
+- **The river** is the only thing that stops him: all his speed, and half a second held on the far bank, a quarter of a second more each time up to 1.5 s.
+  Brambles and trunks knock him back. The **pterodactyl** follows from the second part of the race; its catch drops him with no speed.
+
+**The view** is 820 units across and always the same size, so the whole forest from the leaves to the river is on screen and the camera never moves up or
+down. The prototype showed 625 units: this is 31% more forest, 4 or 5 rings ahead, with the Captain about 66 px tall on a 390 px phone (80 in the
+prototype). The camera's speed changes by 3.3 units (1.6 px on a phone) a tick or less, except where he is stopped dead at full speed: there it brakes by up to
+9 so that he is never left behind.
+
+**The courses.** Three heights run side by side the whole way. The middle is a shuffled hand of figures (vines, a climb, a drop, a long gap, sliding
+vines, trunks to kick off, branches to run, gates to fly through, a wheel), never the same one twice running. Of six courses made for each place in the
+deal, the one on which three learned routines do worst is kept.
+
+| Level | Length | Gaps | Gate, half its height | River | Sliding vines | Low vine every | Pterodactyl |
+| --- | --: | --: | --: | --: | --: | --: | --- |
+| Easy | 48,300 | 92% | 124 to 142 | 95 to 135 | 80% | 310 to 510 | after 64% of the way, 5.4 a tick |
+| Normal | 47,600 | 100% | 110 to 128 | 100 to 155 | 100% | 365 to 630 | 58%, 5.8 |
+| Hard | 46,500 | 105% | 102 to 118 | 110 to 170 | 115% | 390 to 660 | 54%, 6.1 |
+| Expert | 45,900 | 110% | 96 to 110 | 120 to 185 | 130% | 430 to 720 | 50%, 6.4 |
+
+**The proved deal.** `bun scripts/grappler-race-deal.ts`: 120 courses a level (`src/lib/duel/swingDeal24.server.ts`). The best run is not a machine's
+perfect one. It is the fastest of three goes by a computer master whose thumb lands early or late as a very good person's does, kept only if it takes
+57 to 73 seconds and scores exactly 200, unflagged, through the server's replay. The runs are kept (`scripts/fixtures/grappler-race-best.json.gz`),
+and grappler-race-check grades all 480 again. The best runs take 57 to 73 s (65 s in the middle); a machine with a perfect thumb takes about 12 s less.
+
+**Computer players**, 24 dealt courses a level (`bun scripts/grappler/tune.ts table 24 --dealt`). They use the same one thumb and see only the way ahead. They differ in how
+far out their thumb lands, how far ahead they look, whether they pump on every swing and whether they use the wheels; the beginner lets go anywhere on the way up.
+
+| Level | Player | Home | Time, middle (quickest to slowest) | To spare | Way gone, low · middle · high | Score, low · middle · high | Falls | Kicks | Leaps | Wheel throws |
+| --- | --- | --: | --- | --: | --: | --: | --: | --: | --: | --: |
+| Easy | master | 24/24 | 67.5 s (63.9 to 76.6) | 20.6 s | 100 · 100 · 100 | 174 · 194 · 200 | 0.3 | 3.3 | 4 | 3.3 |
+| Easy | good | 17/24 | 87.6 s (84.3 to 89.8) | 2.6 s | 91 · 100 · 100 | 135 · 152 · 160 | 1.1 | 4.6 | 8.8 | 0 |
+| Easy | beginner | 0/24 | – | – | 54 · 62 · 69 | 81 · 92 · 102 | 4.4 | 0.7 | 4.6 | 0 |
+| Normal | master | 24/24 | 70.7 s (60.3 to 83.6) | 19.4 s | 100 · 100 · 100 | 161 · 195 · 200 | 0.9 | 3.7 | 3.5 | 3.2 |
+| Normal | good | 12/24 | 84.7 s (82.2 to 89.9) | 4.3 s | 93 · 100 · 100 | 138 · 150 · 166 | 1.2 | 6 | 8 | 0 |
+| Normal | beginner | 0/24 | – | – | 56 · 59 · 67 | 83 · 88 · 99 | 5.7 | 0.9 | 5.7 | 0 |
+| Hard | master | 24/24 | 69 s (56.7 to 82.4) | 21.3 s | 100 · 100 · 100 | 162 · 198 · 200 | 0.5 | 3.2 | 4.3 | 3.3 |
+| Hard | good | 14/24 | 86.1 s (79 to 88.7) | 4.1 s | 92 · 100 · 100 | 137 · 153 · 173 | 1.6 | 4.8 | 8.1 | 0 |
+| Hard | beginner | 0/24 | – | – | 55 · 59 · 71 | 81 · 88 · 106 | 7.3 | 1 | 4.8 | 0 |
+| Expert | master | 24/24 | 69 s (58.1 to 85.9) | 20 s | 100 · 100 · 100 | 158 · 193 · 200 | 0.8 | 3.1 | 4 | 3.3 |
+| Expert | good | 16/24 | 84.8 s (80 to 89.4) | 5 s | 90 · 100 · 100 | 133 · 153 · 171 | 1.8 | 5.8 | 8.4 | 0 |
+| Expert | beginner | 0/24 | – | – | 53 · 59 · 70 | 79 · 88 · 105 | 7.5 | 1 | 4.9 | 0 |
+
+The times and the time to spare are of the runs that finished. Low and high are a tenth of the way in from each end.
+
+**What each skill is worth** to the master, in seconds over the whole course, with that one skill taken away (48 races a level, `tune.ts skills 24 --dealt`; give or take about 2 s):
+
+| Level | The pump | When to let go | Kicks and leaps | The canopy | Over the top |
+| --- | --: | --: | --: | --: | --: |
+| Easy | 30.9 s | 6 s | 4.8 s | 5 s | 3.5 s |
+| Normal | 32.1 s | 9.1 s | 7 s | 6.8 s | 4.1 s |
+| Hard | 31 s | 8.9 s | 5.1 s | 4.1 s | 4.3 s |
+| Expert | 29.6 s | 8.2 s | 5.9 s | 1.5 s | 3.3 s |
+
+**A learned routine**, always pulling and letting go at the same point of the swing, gets home on 4 to 19 of 24 courses and at best with a couple of seconds left, so
+there is nothing to gain by not looking. Running the ground alone gets 39 to 60% of the way (`scripts/grappler/walk.ts`).
+
+Check: `grappler-race-check` (rooms and pin; 200 on every dealt course; whole numbers and determinism; the courses' variety; what the eye and hand are
+given; the skills; the score; the art's bounds). `grappler-race-legacy-check` keeps the older stamps.
+
+## swingRev 23 (the swing that flows, 30 Dec 2026)
+
+Rooms dealt **`swingRev 23`** until 2 Jan 2027 (`SWING_REV_FLOW`, `SWING_FLOW`, `SWING_FLOW_LEVELS`). Joe: "the Captain is tiny beside everything else, the course
+feels short, and the swing physics do not feel good." The race, the falls, the clock and the parts of the score are swingRev 22's.
+
+- **The Captain** is drawn nearly twice as big, on a body 72 px across and high (44 before), with the rocks and trunks spaced for it.
+- **The course** is about 40 % longer, with about half as many challenges again. The time for all the speed points: Easy 3700 ticks,
+  Normal 3300, Hard and Expert 3200.
+- **The swing keeps its speed:** a catch keeps at least 88 % of the flight's, vines swing quicker, and a release on the way on springs up.
+- **Forgiving:** a press up to 14 ticks early is kept, and a release up to 9 ticks after the swing has turned still flies on.
+- **When to let go:** a green ring closes on the vine a release now would reach, by the sim's own flight (picture only).
+
+**The proof.** 120 seeds a level, built by `bun scripts/swing-flow-deal.ts` with their winning logs in `scripts/fixtures/swing23-deal-witness.json.gz`; every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals swingRev 22 as before.
 
 ## swingRev 22 (the bigger Captain, 24 Dec 2026)
 

@@ -8,9 +8,12 @@ import { generateDownhill } from "./downhill.server";
 import { generateSlipstream } from "./slipstream.server";
 import { generateStorm } from "./storm.server";
 import { generateChargebank2 } from "./chargebank2Deal.server";
+import { chargebank3DealSeed } from "./chargebank3Deal.server";
+import { chargebank4DealSeed } from "./chargebank4Deal.server";
 import { generateCircuit } from "./circuit.server";
 import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf, generatePool } from "./sports.server";
 import { generateGoldrush } from "./goldrush.server";
+import { STAMPEDE_REV, STAMPEDE_REV_DEALT } from "../arcade/stampede";
 import { generateStampede } from "./stampedeDeal.server";
 import { generateTouchdown } from "./touchdown.server";
 import { generateBringdown } from "./bringdownDeal.server";
@@ -18,10 +21,11 @@ import { generateFragile } from "./fragileDeal.server";
 import { generatePastLives } from "./pastlives.server";
 import { generateSender } from "./sender.server";
 import { generateFlail } from "./flail.server";
-import { generateSwallow } from "./swallow.server";
+import { generateSwallow, generateSwallow2 } from "./swallow.server";
 import { generateDivide } from "./divide.server";
 import { generateHitme } from "./hitme.server";
 import { generateOnebolt } from "./onebolt.server";
+import { generateAllrounder } from "./allrounder.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
 import { PUZZLE_SCORE_REV_DEALT, dealtPuzzleScoreRev, puzzleScoreRevOf } from "./puzzleScoreRev";
@@ -206,6 +210,7 @@ import { dealTowerAgreed } from "./agreed/tower.server";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
 import { generateSnap, generateSnapAgreed } from "./snap.server";
+import { BLOW_REV, BLOW_REV_DEALT } from "./blowFirst";
 import { generateBlowFirst } from "./blowFirst.server";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import { generateTrio } from "./trio.server";
@@ -550,7 +555,15 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "storm") return generateStorm(gameSeed("storm", context), context.level);
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): a seed from the level's proved deal, picked
   // by the room seed (salted by type) in rooms and practice.
-  if (type === "chargebank") return generateChargebank2(gameSeed("chargebank", context), context.level ?? "normal");
+  if (type === "chargebank") {
+    const level = context.level ?? "normal";
+    const roomSeed = gameSeed("chargebank", context);
+    if (dealPinned("joulzPreDec22") || dealPinned("actionPreFeel")) return generateChargebank2(roomSeed, level);
+    // bankRev 3 (30 Dec 2026): the steady beat.
+    if (dealPinned("chargebankPreCatch")) return stampLevel<Extract<PuzzleData, { type: "chargebank" }>>({ type: "chargebank", seed: chargebank3DealSeed(roomSeed, level), bankRev: 3 }, level);
+    // bankRev 4 (1 Jan 2027): the beat that follows your thumb, and the catch, from its own proved deal.
+    return stampLevel<Extract<PuzzleData, { type: "chargebank" }>>({ type: "chargebank", seed: chargebank4DealSeed(roomSeed, level), bankRev: 4 }, level);
+  }
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): a seed from the level's proved deal, picked by
   // the room seed (salted by type) in rooms and practice.
   if (type === "circuit") return generateCircuit(gameSeed("circuit", context), context.level ?? "normal");
@@ -559,7 +572,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Gold Rush (Retro, Dec 2026): a seed from the level's proved deal (goldrushDeal.server.ts), each proved at 200.
   if (type === "goldrush") return generateGoldrush(gameSeed(type, context), context.level);
   // Stampede (Action, 27 Dec 2026): a seed from the level's proved deal (stampedeDeal.server.ts), each proved at 200.
-  if (type === "stampede") return generateStampede(gameSeed(type, context), context.level) as PuzzleData;
+  if (type === "stampede") return generateStampede(gameSeed(type, context), context.level, dealPinned("newGamesPrePolish") ? STAMPEDE_REV : STAMPEDE_REV_DEALT) as PuzzleData;
   // Touchdown (Retro, Dec 2026): a seed from the level's proved deal (touchdownDeal.server.ts), each proved at 200.
   if (type === "touchdown") return generateTouchdown(gameSeed(type, context), context.level);
   // Fragile and Bring It Down (27 Dec 2026): a seed from the level's proved deal, each proved at 200.
@@ -569,14 +582,16 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "pastlives") return generatePastLives(gameSeed(type, context), context.level);
   if (type === "sender") return generateSender(gameSeed(type, context), context.level);
   // Swallow the Sun and Flail (Retro, Dec 2026): a seed from the level's proved deal, each proved at 200.
-  if (type === "swallow") return generateSwallow(gameSeed(type, context), context.level);
+  if (type === "swallow") return (dealPinned("actionPreFeel") ? generateSwallow : generateSwallow2)(gameSeed(type, context), context.level);
   if (type === "flail") return generateFlail(gameSeed(type, context), context.level);
-  // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
+  // The Divide (divideRev 3, 1 Jan 2027; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
   // room seed (salted by type) in rooms and practice.
   if (type === "divide") return generateDivide(gameSeed("divide", context), context.level);
   // One Bolt and Hit Me (27 Dec 2026): a seed from the level's proved deal (oneboltDeal.server.ts, hitmeDeal.server.ts), each proved at 200.
   if (type === "onebolt") return generateOnebolt(gameSeed("onebolt", context), context.level);
   if (type === "hitme") return generateHitme(gameSeed("hitme", context), context.level);
+  // All-Rounder (Sports, 2 Jan 2027): a seed from the level's proved deal (allrounderDeal.server.ts), each proved at 200.
+  if (type === "allrounder") return generateAllrounder(gameSeed("allrounder", context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();
@@ -649,8 +664,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "cups") return generateCups(gameSeed(type, context), context.level ?? null);
   // Snap (snapRev 2, 22 Dec 2026): the run at the room's level; the pinned era deals snapRev 1's one run for everyone.
   if (type === "snap") return speedPreAgreedPinned() ? generateSnap(gameSeed(type, context)) : generateSnapAgreed(gameSeed(type, context), context.level ?? "normal");
-  // Who Blows First (Number, blowRev 1, 27 Dec 2026): the whole run of bombs, dealt from the room seed.
-  if (type === "blowfirst") return generateBlowFirst(gameSeed(type, context), context.level ?? "normal");
+  // Who Blows First (Number, blowRev 2 since 30 Dec 2026): the whole run of bombs, dealt from the room seed.
+  if (type === "blowfirst") return generateBlowFirst(gameSeed(type, context), context.level ?? "normal", dealPinned("newGamesPrePolish") ? BLOW_REV : BLOW_REV_DEALT);
   // Trio's levels (Dec 2026, trioRev 1): Easy, Hard and Expert; Normal (no level) is the twelve-card, four-feature game.
   if (type === "trio") return generateTrio(gameSeed(type, context), context.level === "easy" || context.level === "hard" || context.level === "expert" ? context.level : undefined);
   // Hundred Metres (Dec 2026, sprintRev 2): the race from the room seed salted by type, at the asked level.

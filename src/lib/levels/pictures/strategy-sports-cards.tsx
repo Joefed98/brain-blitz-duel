@@ -206,12 +206,12 @@ const racingWords = (level: Level) => (level === "normal" ? "Today's road" : `Th
 
 /* ------------------------------------------------------------------ Downhill: the gates' width */
 
-/** downhillRev 1's Normal: gates 100 px between the poles (downhill.ts DOWNHILL_LEVELS.normal.gateW). */
-const DH_NORMAL = { gateW: 100 };
-const dhGate = (level: Level) => at("downhill", level, DH_NORMAL).gateW as number;
+/** downhillRev 5's Normal: the wide gates' half width, 40 dm (downhillRace.ts DOWNHILL_LEVELS_V5.normal.wide). */
+const DH_NORMAL = { wide: [7, 440, 75, 40] };
+const dhGate = (level: Level) => (at("downhill", level, DH_NORMAL).wide as unknown as number[])[3]!;
 function DownhillPicture({ level, size }: LeverPictureProps) {
   const H = heightOf(size);
-  // Two gates down a slope, their width to scale (Easy's 124 px is the widest drawn, 64 units).
+  // Two gates down a slope, their width to scale (Easy's 46 is the widest drawn, 64 units).
   const gate = (cx: number, y: number, w: number, colour: string) => (
     <g>
       <rect x={cx - w / 2 - 2} y={y} width={4} height={24} rx={2} fill={colour} />
@@ -219,7 +219,7 @@ function DownhillPicture({ level, size }: LeverPictureProps) {
       <rect x={cx - w / 2 + 2} y={y + 2} width={w - 4} height={9} rx={2} fill={colour} opacity={0.85} />
     </g>
   );
-  const w = (64 * dhGate(level)) / 124;
+  const w = (64 * dhGate(level)) / 46;
   return (
     <svg {...svgProps(H, "downhill", level)}>
       <rect x={0} y={0} width={W} height={H} fill="var(--jz-well)" />
@@ -228,7 +228,7 @@ function DownhillPicture({ level, size }: LeverPictureProps) {
     </svg>
   );
 }
-const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 112) * 100)} % of Normal's width`);
+const downhillWords = (level: Level) => (level === "normal" ? "Today's gates" : `Gates ${Math.round((dhGate(level) / 40) * 100)} % of Normal's width`);
 /* ------------------------------------------------------------------ Slipstream: the cover window */
 
 /** slipstreamRev 1's Normal: 66 ticks to cover an attack (slipstream.ts SLIPSTREAM_LEVELS.normal.coverTicks). */
@@ -252,6 +252,30 @@ function SlipstreamPicture({ level, size }: LeverPictureProps) {
   );
 }
 const slipstreamWords = (level: Level) => (level === "normal" ? "Today's cover window" : `A ${(ssCover(level) / 60).toFixed(2)} s cover window (Normal ${(66 / 60).toFixed(2)} s)`);
+
+/* ------------------------------------------------------------------ All-Rounder: the hammer's gold */
+
+/** rounderRev 1's Normal: the gold at 100 per cent of its width (allrounderLevels.ts ROUNDER_LEVELS.normal.gold). */
+const AR_NORMAL = { gold: 100 };
+const arGold = (level: Level) => at("allrounder", level, AR_NORMAL).gold as number;
+function AllrounderPicture({ level, size }: LeverPictureProps) {
+  const H = heightOf(size);
+  // The throwing circle with the gold to let go on, as wide as the level's.
+  const r = H * 0.32;
+  const cx = W / 2;
+  const cy = H / 2;
+  const half = (Math.PI * 0.3 * arGold(level)) / 100;
+  const dot = (a: number) => `${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`;
+  return (
+    <svg {...svgProps(H, "allrounder", level)}>
+      <rect x={0} y={0} width={W} height={H} fill="var(--jz-well)" />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--jz-text-3)" strokeWidth={5} opacity={0.4} />
+      <path d={`M ${dot(-Math.PI / 2 - half)} A ${r} ${r} 0 0 1 ${dot(-Math.PI / 2 + half)}`} fill="none" stroke="var(--jz-gold)" strokeWidth={5} strokeLinecap="round" />
+      <circle cx={cx + r * Math.cos(2.5)} cy={cy + r * Math.sin(2.5)} r={6} fill="var(--jz-text)" />
+    </svg>
+  );
+}
+const allrounderWords = (level: Level) => (level === "normal" ? "Today\u2019s gold on the hammer" : `The hammer\u2019s gold ${arGold(level)} % of Normal\u2019s`);
 
 /* ------------------------------------------------------------------ Gemstone: colours on the board */
 
@@ -350,14 +374,15 @@ const balltrackWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Rainbow Bridge: the pot's width */
 
-/** inkRev 20's Normal: the pot 64 px wide (inkAnchors.ts INK_ANCHOR_LEVELS), the coin's 20 px diameter. */
-const INK_NORMAL = { potW: 64 };
-const INK_COIN = 20;
+/** inkRev 22's Normal: the pot's width on each drop (inkPluck.ts INK_PLUCK_LEVELS), the coin's 36 px diameter. */
+const INK_NORMAL = { potW: [130, 94, 88, 86, 82, 130] };
+const INK_COIN = 36;
+const inkPot = (level: Level) => Math.min(...(at("inkbridge", level, INK_NORMAL).potW as number[]));
 function InkbridgePicture({ level, size }: LeverPictureProps) {
-  const potW = at("inkbridge", level, INK_NORMAL).potW as number;
+  const potW = inkPot(level);
   const H = heightOf(size);
-  // 88 px (Easy's, the widest) spans most of the width; every pot and the coin on that one scale.
-  const k = (W - 30) / 88;
+  // 108 px (Easy's, the widest) spans most of the width; every pot and the coin on that one scale.
+  const k = (W - 30) / 108;
   const w = potW * k;
   const x = (W - w) / 2;
   const y = H / 2;
@@ -368,7 +393,7 @@ function InkbridgePicture({ level, size }: LeverPictureProps) {
     </svg>
   );
 }
-const inkbridgeWords = (level: Level) => `A pot ${at("inkbridge", level, INK_NORMAL).potW as number} px wide`;
+const inkbridgeWords = (level: Level) => `Pots down to ${inkPot(level)} px wide`;
 
 export const LEVER_PICTURES: Partial<Record<string, LeverPictureEntry>> = {
   inkbridge: { Picture: InkbridgePicture, words: inkbridgeWords },
@@ -385,4 +410,5 @@ export const LEVER_PICTURES: Partial<Record<string, LeverPictureEntry>> = {
   racing: { Picture: RacingPicture, words: racingWords },
   downhill: { Picture: DownhillPicture, words: downhillWords },
   slipstream: { Picture: SlipstreamPicture, words: slipstreamWords },
+  allrounder: { Picture: AllrounderPicture, words: allrounderWords },
 };

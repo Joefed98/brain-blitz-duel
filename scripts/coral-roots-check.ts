@@ -1,6 +1,7 @@
 /**
  * Coral Pop bubbleRev 16 (coral roots, Stage 1; docs/gameplay/games/bubble.md, docs/arcade-standard/bubble.md):
- *  1. The deal: every level deals bubbleRev 16 on a seed of its proved bank; bubblePreRoots deals bubbleRev 15 still.
+ *  1. The deal: with bubblePreShots pinned (rooms deal bubbleRev 17 since 2 Jan 2027, coral-shots-check) every level deals
+ *     bubbleRev 16 on a seed of its proved bank; bubblePreRoots deals bubbleRev 15 still.
  *  2. The proof: stored runs replay through the server to exactly 200, every part full, each input 36 ticks or more after
  *     the gun is free (HUMAN_LIMITS allow 24). A sample of each level; every one with --full.
  *  3. The reef: the agreed colours, six chests that never touch, every bubble held at the start, the level's roots and
@@ -8,7 +9,7 @@
  *  4. The rules: only a standing root holds; a cut root is gone; a stray shot falls away; the swap; the aim preview is
  *     the shot's own landing; a fast shot lands where a slow one does; the shot in the air at the buzzer lands.
  *  5. Scoring: three parts to exactly 200, rounded once; shots fired never add; a lost reef keeps what it earned.
- *  6. bubbleRev 15 and earlier carry none of the new state and refuse the swap. Help, levels and stamps read bubbleRev 16.
+ *  6. bubbleRev 15 and earlier carry none of the new state and refuse the swap. Help, levels and stamps read bubbleRev 17.
  *
  *   bun scripts/coral-roots-check.ts [--full]
  */
@@ -54,10 +55,11 @@ for (const level of BANK_LEVELS) {
   ok(bank.size === CORAL_BANK.want, `${level}: ${CORAL_BANK.want} different proved seeds (${bank.size})`);
   for (let n = 0; n < 8; n++) {
     const deal = () => generatePuzzle("bubble", opts as never) as unknown as { seed: number; bubbleRev: number };
-    const now = withSeededRandom(1600 + n, deal);
-    const again = withSeededRandom(1600 + n, deal);
+    const before = () => withDealOptions({ pins: ["bubblePreShots"] }, deal); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17): bubbleRev 16 as rooms dealt it
+    const now = withSeededRandom(1600 + n, before);
+    const again = withSeededRandom(1600 + n, before);
     const old = withSeededRandom(1600 + n, () => withDealOptions({ pins: ["bubblePreRoots"] }, deal));
-    ok(now.bubbleRev === 16 && bank.has(now.seed), `${level} ${n}: rooms deal bubbleRev 16 on a proved seed`);
+    ok(now.bubbleRev === 16 && bank.has(now.seed), `${level} ${n}: bubblePreShots deals bubbleRev 16 on a proved seed`);
     ok(now.seed === again.seed, `${level} ${n}: the room seed alone decides the deal`);
     ok(old.bubbleRev === 15, `${level} ${n}: bubblePreRoots deals bubbleRev 15`);
   }
@@ -105,7 +107,7 @@ for (const level of BANK_LEVELS) {
   if (lv.links) ok(held >= 20, `${level}: linked sections hold each other up (${held} of 40)`);
   // The levels' mirror for the game page.
   const mirror = (GAME_LEVELS as unknown as Record<string, { levels: Record<string, { settings: object }> }>).bubble!.levels[level];
-  if (level !== "normal") ok(JSON.stringify(mirror!.settings) === JSON.stringify(lv), `${level}: gameLevels.ts copies BUB_V16_LEVELS`);
+  if (level !== "normal") ok(JSON.stringify(mirror!.settings) === JSON.stringify(B.BUB_V17_LEVELS[level]), `${level}: gameLevels.ts copies BUB_V17_LEVELS`); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17)
 }
 
 console.log("4. The rules");
@@ -234,9 +236,11 @@ for (const rev of [undefined, 2, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15]) {
 }
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.bubble);
-  ok(!/Overcharge|Joker|torpedo|bank shot|combo|\bmine\b/i.test(help), "the help names nothing bubbleRev 16 removed");
+  // Changed 2 Jan 2027 (routine consequence of bubbleRev 17): the Joker, the Mine and the Torpedo are back as earned shots, so the help must explain them.
+  ok(!/Overcharge|bank shot|combo/i.test(help), "the help names nothing bubbleRev 16 removed and bubbleRev 17 left out");
+  for (const word of ["Joker", "Torpedo", "\\bMine\\b"]) ok(new RegExp(word).test(help), `the help explains the earned ${word.replaceAll("\\b", "")}`);
   for (const word of ["root", "swap", "chest", "light up"]) ok(new RegExp(word, "i").test(help), `the help explains ${word}`);
-  ok(LIVE_BANDS.bubble!.rev === 16 && /bubbleRev=16\b/.test(PRACTICE_STAMPS.bubble ?? ""), "the live band and the practice stamps read bubbleRev 16");
+  ok(LIVE_BANDS.bubble!.rev === 17 && /bubbleRev=17\b/.test(PRACTICE_STAMPS.bubble ?? ""), "the live band and the practice stamps read bubbleRev 17"); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17)
 }
 
 if (failures.length) {

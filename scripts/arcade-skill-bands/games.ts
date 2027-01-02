@@ -19,6 +19,8 @@ import { wavCheckpoint, wavefrontGameFor, WAV_REV, WAV_REV_BAND, WAV_REV_SHAPES,
 import { encodeWavefrontRun, replayWavefrontRun } from "../../src/lib/duel/wavefront";
 import { flipCheckpoint, flipGameFor, FLIP_REV, FLIP_REV_BAND, FLIP_REV_TUNEC } from "../../src/lib/arcade/flip";
 import { encodeFlipRun, replayFlipRun } from "../../src/lib/duel/flip";
+import { FLIP_REV_RACE, flipRaceGame } from "../../src/lib/arcade/flipRace";
+import { frLevelOf } from "../../src/lib/arcade/flipRaceLevels";
 import { moonCheckpoint, MOON_REV, ninjaCheckpoint, ninjaGameFor, NINJA_REV, type NinjaState } from "../../src/lib/arcade/ricochetNinja";
 import { moonAnyGameFor } from "../../src/lib/arcade/moonRace";
 import { encodeMoonRun, encodeNinjaRun, replayMoonRun, replayNinjaRun } from "../../src/lib/duel/ricochet";
@@ -64,6 +66,8 @@ import { burstCheckpoint, burstGameFor, BURST_REV, BURST_REV_BAND, BURST_REV_TAL
 import { encodeBurstRun, replayBurstRun } from "../../src/lib/duel/burst";
 import { swingCheckpoint, swingGameFor, SWING_REV, SWING_REV_BAND, SWING_REV_TUNED, SWING_REV_TUNEC, SWING_REV_SPREAD, SWING_REV_TALL, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG } from "../../src/lib/arcade/swing";
 import { encodeSwingRun, replaySwingRun } from "../../src/lib/duel/swing";
+import { grapplerRaceGame, SWING_REV_FOREST } from "../../src/lib/arcade/grapplerRace";
+import { grLevelOf } from "../../src/lib/arcade/grapplerLevels";
 import { SWING_V4_BANK } from "../../src/lib/duel/swingBankV4.server";
 import { SWING_V9_BANK } from "../../src/lib/duel/swingBankV9.server";
 import { SWING_V13_BANK } from "../../src/lib/duel/swingBankV13.server";
@@ -75,6 +79,8 @@ import { BULLSEYE_REV_COMEBACK, FP_MARK, flightGame, fpCheckpoint, fpLevelOf } f
 import { encodeFlight10Run, replayFlight10Run } from "../../src/lib/duel/flight10";
 import { SWERVE_REV_AUTO, SWERVE_REV_COMEBACK, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "../../src/lib/duel/swerve2";
+import { SWERVE_REV_RACE, swerveRaceGame } from "../../src/lib/arcade/swerveRace";
+import { svrLevelOf, svrRevOf } from "../../src/lib/arcade/swerveRaceLevels";
 import { PIN_REV } from "../../src/lib/arcade/pinball";
 import { pinballGameForAny, pinCheckpointAny } from "../../src/lib/arcade/pinball4";
 import { encodePinballRun, replayPinballRun } from "../../src/lib/duel/pinball";
@@ -252,7 +258,7 @@ export const GAMES: GameSpec[] = [
   },
   { ...simple("wavefront", WAV_REV, WAV_REV_BAND, wavefrontGameFor, wavCheckpoint, encodeWavefrontRun, replayWavefrontRun), tuned: WAV_REV_SHAPES, tunec: WAV_REV_TUNEC, tuneg: WAV_REV_TALL },
   // Levels (15 Nov 2026): the dealt puzzle's level picks the level's course and crash cost.
-  { ...simple("flip", FLIP_REV, FLIP_REV_BAND, flipGameFor, flipCheckpoint, encodeFlipRun, replayFlipRun), tunec: FLIP_REV_TUNEC, gameForPuzzle: (p) => flipGameFor(p.flipRev, puzzleLevel(p)) },
+  { ...simple("flip", FLIP_REV, FLIP_REV_BAND, flipGameFor, flipCheckpoint, encodeFlipRun, replayFlipRun), tunec: FLIP_REV_TUNEC, gameForPuzzle: (p) => (p.flipRev ?? 0) >= FLIP_REV_RACE ? flipRaceGame(frLevelOf(puzzleLevel(p)), p.best ?? 5400) as never : flipGameFor(p.flipRev, puzzleLevel(p)) }, // flipRev 19 (1 Jan 2027, the lava sprint) is measured by its own players (scripts/flip-race/players.ts); a stored round replays here.
   {
     ...simple("inkbridge", INK_REV4, INK_REV_BAND, inkBridgeGameFor, inkCheckpoint, encodeInkBridgeRun, replayInkBridgeRun),
     tunec: INK_REV_TUNEC,
@@ -337,7 +343,8 @@ export const GAMES: GameSpec[] = [
     seedForRev: (n, rev) => (rev === SWING_REV_BIG ? swingBigDealSeed(roomSeed(n)) : rev === SWING_REV_SLIDE ? swingSlideDealSeed(roomSeed(n)) : rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK ? roomSeed(n) : rev === SWING_REV_EXPAND || rev === SWING_REV_STRICT ? SWING_V13_BANK[roomSeed(n) % SWING_V13_BANK.length]!.seed : undefined),
     gameFor: (rev) => swingGameFor(rev ?? undefined),
     // The difficulty levels (15 Nov 2026): the dealt puzzle's stamp and stored level.
-    gameForPuzzle: (p) => swingGameFor(p.swingRev ?? undefined, p.level),
+    // swingRev 24 (2 Jan 2027, the race through the forest) is measured by its own players (scripts/grappler/players.ts); a stored round replays here.
+    gameForPuzzle: (p) => (p.swingRev ?? 0) >= SWING_REV_FOREST ? grapplerRaceGame(grLevelOf(p.level), p.best ?? 0) as never : swingGameFor(p.swingRev ?? undefined, p.level),
     checkpoint: swingCheckpoint,
     encode: (run) => encodeSwingRun(run),
     replay: (seed, raw, rev) => replaySwingRun(seed, raw, rev ?? undefined),
@@ -409,10 +416,10 @@ export const GAMES: GameSpec[] = [
   // bastionRev 4 (15 Nov 2026, the levels): the level tuning plays each level's own game from the dealt puzzle.
   {
     // bastionRev 8 (River Valley, 22 Dec 2026): its own game, log, checkpoints and replay.
-    ...simple("bastion", BASTION_REV_TANK, BASTION_REV_IRON, (rev) => (isBastionValley(rev) ? bastionValleyGameFor(undefined) : bastionTankGameFor(rev)), bastionTankCheckpoint, encodeBastionTankRun, (seed, raw, rev) => (isBastionValley(rev) ? replayBastionValleyRun(seed, raw) : replayBastionTankRun(seed, raw, rev))),
+    ...simple("bastion", BASTION_REV_TANK, BASTION_REV_IRON, (rev) => (isBastionValley(rev) ? bastionValleyGameFor(undefined, rev) : bastionTankGameFor(rev)), bastionTankCheckpoint, encodeBastionTankRun, (seed, raw, rev) => (isBastionValley(rev) ? replayBastionValleyRun(seed, raw, undefined, rev) : replayBastionTankRun(seed, raw, rev))),
     checkpoint: (s) => (isBastionValley(s.rev) ? valleyCheckpoint(s) : bastionTankCheckpoint(s)),
     encode: (run, rev) => (isBastionValley(rev) ? encodeBastionValleyRun(run) : encodeBastionTankRun(run)),
-    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => (isBastionValley(puzzle.bastionRev) ? bastionValleyGameFor(puzzle.level) : bastionTankGameFor(puzzle.bastionRev, puzzle.level)),
+    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => (isBastionValley(puzzle.bastionRev) ? bastionValleyGameFor(puzzle.level, puzzle.bastionRev) : bastionTankGameFor(puzzle.bastionRev, puzzle.level)),
   },
   // The Sports group (30 Oct 2026): Minigolf deals a bank course (seed and pars); golfRev 2 (crazy golf, 31 Oct 2026)
   // from its own bank, golfRev 1 (`seedForRev`) from the first.
@@ -469,8 +476,9 @@ export const GAMES: GameSpec[] = [
     live: SWERVE_REV_AUTO,
     next: SWERVE_REV_AUTO,
     seedFor: plain,
+    // swerveRev 6 (31 Dec 2026, the space race) is measured by its own players (scripts/swerve-race/players.ts); a stored round replays here.
     gameFor: () => swerveGame2("normal", SWERVE_REV_AUTO),
-    gameForPuzzle: (p) => swerveGame2(svLevelOf(p.level), p.swerveRev ?? SWERVE_REV_COMEBACK),
+    gameForPuzzle: (p) => (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? swerveRaceGame(svrLevelOf(p.level), p.best ?? 0, svrRevOf(p.swerveRev)) as never : swerveGame2(svLevelOf(p.level), p.swerveRev ?? SWERVE_REV_COMEBACK),
     checkpoint: svCheckpoint,
     encode: (run) => encodeSwerve2Run(run),
     replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_AUTO),

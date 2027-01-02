@@ -96,6 +96,9 @@ export interface SkylineResult {
   livesLost: number;
   /** skylineRev 15: narrow floors landed flush to their far edge (0 on older rounds). */
   flush: number;
+  /** skylineRev 16: pairs that settled and overhangs that snapped (0 on older rounds; `perfects` counts its level floors). */
+  pairs: number;
+  snaps: number;
   survived: boolean;
   /** Seconds into the run when the tower was missed, or the full run length. */
   endedSeconds: number;
@@ -157,7 +160,9 @@ export function replaySkylineRun(seed: number, raw: string, rev?: number | null,
     bestMult: state.bestMult ?? 1,
     milestones: state.milestones ?? 0,
     livesLost: state.livesLost ?? 0,
-    flush: state.pairs?.flush ?? 0,
+    flush: state.thr?.flush ?? state.pairs?.flush ?? 0,
+    pairs: state.thr?.pairs ?? 0,
+    snaps: state.thr?.snaps ?? 0,
     survived,
     endedSeconds: Math.round((reached / TICKS_PER_SECOND) * 10) / 10,
     score: replayScore,

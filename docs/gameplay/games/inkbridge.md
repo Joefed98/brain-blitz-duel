@@ -10,6 +10,12 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Arcade · Strategy**  
 **Agreed** · 21 December 2026 · gameplay decision
 
+## Changed 1 January 2027 (`inkRev` 22)
+
+Joe passed the prototype of 31 December: a drawn line is firm, and a pluck throws the coin (pull anywhere as it falls, let go as it lands). Six drops in 75 seconds.
+Coins potted 60, ink saved 54, plucks 55, speed 31. The flexible ink, its anchors and the live levels below are gone from what rooms deal; older rounds keep
+them. Rules, levels and the three players' scores: `docs/arcade-standard/inkbridge.md`, "inkRev 22".
+
 ## Changed 26 December 2026 (`inkRev` 20)
 
 **Agreed** · A review with an outside critic found that ten drops over 120 seconds stretch the game. The direction Joe agreed: six

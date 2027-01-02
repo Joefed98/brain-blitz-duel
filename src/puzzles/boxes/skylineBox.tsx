@@ -1,6 +1,7 @@
 /**
  * High Rise's performance box (December 2026): the site's own crane sign, yellow and black, which swings in along its jib and
- * stops. The mast's windows light with the count, one a floor. The same sign for a win and a loss; every figure is the
+ * stops. The mast's windows light with the count, one a floor (skylineRev 16 has no top floor: all 40 are lit from there on).
+ * Its plate says what a floor is worth (skylineRev 15) or counts the level floors (skylineRev 16, two parts). The same sign for a win and a loss; every figure is the
  * stored one (`usePerformanceBox`): the server records each placed floor in blocks.
  */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -56,7 +57,9 @@ export function SkylineBox() {
   const part = box.parts[0];
   const floors = box.count("blocks");
   // The stored line counts the floors, which the sign has already; the signed base says how it ended. Any other line is said as it is.
-  const how = box.outcome.result === "win" ? (floors !== null && floors < TOWER_FLOORS ? "Standing tall" : "Tower complete") : box.outcome.cause === "lives" ? "Last floor fell" : "Time ran out";
+  const thrown = part?.name === "Height";
+  const level = box.count("perfects");
+  const how = thrown ? (box.outcome.result === "win" ? "Standing tall" : box.outcome.cause === "lives" ? "Third floor missed" : "Time ran out") : box.outcome.result === "win" ? (floors !== null && floors < TOWER_FLOORS ? "Standing tall" : "Tower complete") : box.outcome.cause === "lives" ? "Last floor fell" : "Time ran out";
   const lines = twoRows(/^\d+ of \d+ floors$/i.test(box.line) ? how : box.line, 20);
   return (
     <div ref={ref} data-box="skyline" style={{ position: "relative", width: "min(321px, 82.3vw, 45.2dvh)", top: "min(8px, 1dvh)", aspectRatio: "321 / 342" }}>
@@ -95,7 +98,7 @@ export function SkylineBox() {
         {digits === null && box.score.text ? <FitText x={103} y={134} size={16} max={150} style={{ fill: LIT, fontWeight: 800 }}>{box.score.text}</FitText> : null}
         {part ? (
           <>
-            <FitText x={249} y={118} size={15} max={112} style={{ fill: INK, fontWeight: 800 }}>{part.name}</FitText>
+            <FitText x={249} y={118} size={15} max={112} style={{ fill: INK, fontWeight: 800 }}>{thrown ? "Floors" : part.name}</FitText>
             <text x="249" y="151.5" textAnchor="middle" style={{ fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 800, fontSize: 30, fill: INK, fontVariantNumeric: "tabular-nums" }}>{floors ?? ""}</text>
           </>
         ) : null}
@@ -104,8 +107,8 @@ export function SkylineBox() {
         <path d="M36 208h114l9 9v44l-9 9H36l-9-9v-44z" fill="#060414" opacity=".6" filter="url(#skb-soft)" />
         <path d="M34 202.500h118l9 9v47l-9 9H34l-9-9v-47z" fill={INK} />
         <path d="M36 206.500h114l7 7v43l-7 7H36l-7-7v-43z" fill={YELLOW} />
-        <FitText x={93} y={227} size={15} max={116} style={{ fill: INK, fontWeight: 800 }}>Per floor</FitText>
-        <text x="93" y="254" textAnchor="middle" style={{ fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 800, fontSize: 25, fill: INK }}>× {SKY15.points}</text>
+        <FitText x={93} y={227} size={15} max={116} style={{ fill: INK, fontWeight: 800 }}>{thrown ? "Level floors" : "Per floor"}</FitText>
+        <text x="93" y="254" textAnchor="middle" style={{ fontFamily: "Archivo, system-ui, sans-serif", fontWeight: 800, fontSize: 25, fill: INK }}>{thrown ? (level ?? "") : `× ${SKY15.points}`}</text>
         <rect x="189" y="178" width="103" height="118" fill={INK} />
         <rect x="197" y="179.5" width="6" height="115" fill={YELLOW} />
         <rect x="278.500" y="179.5" width="6" height="115" fill={YELLOW} />

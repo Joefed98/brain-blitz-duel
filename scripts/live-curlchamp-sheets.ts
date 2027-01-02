@@ -20,18 +20,25 @@ const browser = await chromium.launch({ executablePath: exe });
 try {
   for (const size of sizes) {
     mkdirSync(`${out}/${size.w}`, { recursive: true });
-    for (const name of shows) {
+    const left = [...shows];
+    const next = async (): Promise<void> => {
+      for (let name = left.shift(); name; name = left.shift()) await shoot(name);
+    };
+    const shoot = async (name: keyof typeof CURL_SHOWS): Promise<void> => {
       const from = Date.now();
       const show = CURL_SHOWS[name]();
-      const { page, context, errors } = await openCurl(browser, bench.origin, show.scene, { ...size, scale: 2 });
+      const { page, context, errors } = await openCurl(browser, bench.origin, show.scene, { ...size, scale: 1 });
       const missed = await walk(page, show, async ({ n }, seen) => {
-        await page.waitForTimeout(700);
+        // The drawing's moment: the last stone, on its way.
+        if (n === 23) for (let i = 0; i < 14; i++) await page.getByRole("button", { name: "The next stone" }).click();
+        await page.waitForTimeout(n === 23 ? 9_000 : 700);
         await page.screenshot({ path: `${out}/${size.w}/k-${String(n).padStart(2, "0")}.png` });
         console.log(size.w, n, seen.mode, seen.say);
-      }, Number(arg("fast") ?? 3));
+      }, Number(arg("fast") ?? 2));
       console.log(size.w, name, `${Math.round((Date.now() - from) / 1000)} s`, missed.length ? `never seen: ${missed.join(", ")}` : "", errors.slice(0, 2));
       await context.close();
-    }
+    };
+    await Promise.all([next(), next()]);
     if (arg("only")) continue;
     const labels = JSON.parse(readFileSync(`${drawn}/out390/labels.json`, "utf8")) as Record<string, string>;
     const data = (path: string) => (existsSync(path) ? `data:image/png;base64,${readFileSync(path).toString("base64")}` : "");

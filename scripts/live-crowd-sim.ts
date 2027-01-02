@@ -204,7 +204,7 @@ export async function playCrowd<S extends { tick: number }>(m: SimCrowd<S>): Pro
       counts.alarms++;
       deliver(timed(() => host.wake(now)), now);
     }
-    if (host.done && down.every((box) => !box.length) && !events.length && openAt.every((t, who) => conn[who] || t > ms + 60_000)) break;
+    if (host.done && down.every((box) => !box.length) && up.every((box) => !box.length) && !events.length && openAt.every((t, who) => conn[who] || t > ms + 60_000)) break;
   }
   counts.ms = ms;
   const row = store.load()!;

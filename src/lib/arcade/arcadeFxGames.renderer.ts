@@ -10,8 +10,9 @@
  * from the same counters its sound observer uses (src/lib/fx/gameSounds.ts), for the
  * shared red edge pulse and, where a point is given, the puff at the miss.
  */
+import { isGrState, type GrState } from "./grapplerRace";
 import { CURLING_FX_V4, MINIGOLF_FX, POOL_FX } from "./sportsFx.renderer";
-import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
+import type { ArcadeFxEvent, ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
 import { mahjongCleared, mahjongLayoutOf, mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W, type MahjongState } from "./mahjong";
 import { DOWNHILL_FX, FREEKICK_FX, HOMERUN_FX, RACING_FX, SLIPSTREAM_FX } from "./sportsFx.renderer";
@@ -39,19 +40,21 @@ import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { PUCKRUSH_FX } from "./puckrush.renderer";
 import { VERTIGO_FX } from "./vertigo.renderer";
 import { SWERVE_FX } from "./swerve2.renderer";
-import { OUTPOST_FX } from "./outpost.renderer";
+import { OUTPOST_ANY_FX } from "./outpostArt";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { STORM_FX } from "./storm.renderer";
 import { CHARGEBANK_FX } from "./chargebank.renderer";
 import { CIRCUIT_FX } from "./circuit.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { DIVIDE_FX } from "./divide.renderer";
+import { ROUNDER_FX } from "./allrounderFx";
 import { HITME_FX } from "./hitme.renderer";
 import { ONEBOLT_FX } from "./onebolt.renderer";
 import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
 import { isHoverRace, type HoverRaceState } from "./hoverRace";
+import { isHoverSkim, type HoverSkimState } from "./hoverSkim";
 import { HOVER_DISC_X, HOVER_EXPAND_H, HOVER_TALL_H, HOVER_WORLD_H, HOVER_WORLD_W, hoverWorldH, type HoverState } from "./hover";
 
 /** hoverRev 2: passed barriers of one kind (original courses have none, so these stay 0). */
@@ -155,6 +158,7 @@ import {
   type SwingState,
 } from "./swing";
 import { isCave } from "./flipCave";
+import { isFrState, type FrState } from "./flipRace";
 import {
   flipCrackTick,
   flipStarsTaken,
@@ -200,6 +204,8 @@ import { bubCellX, bubCellY, BUB_COLS, BUB_TALL_H, BUB_WORLD_H, BUB_WORLD_W, bub
 
 /** Where the last special landed (bubbleRev 2), in world units. */
 function bubSpecialPoint(s: BubState): { x: number; y: number } {
+  // bubbleRev 17 keeps the place the shot ended.
+  if (s.last) return { x: s.last.x / 256, y: s.last.y / 256 };
   const cell = s.lastSpecialCell ?? -1;
   if (cell < 0) return { x: BUB_WORLD_W / 2, y: bubWorldH(s) / 2 };
   const row = Math.floor(cell / BUB_COLS);
@@ -374,6 +380,7 @@ export const ARCADE_GAME_WORLDS = {
   // One Bolt (Action, 27 Dec 2026): a robot hall at night; Hit Me (Cards & Board): the card table.
   onebolt: "space",
   hitme: "cards",
+  allrounder: "realworld",
   // The Reactor (19 Dec 2026, Action): a control room.
   reactor: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
@@ -399,6 +406,17 @@ export const RETIRED_ARCADE_GAMES: readonly ArcadeFxGame[] = [
   // Top Bins is back in rooms on freekickRev 8 (comebacks build 2, 18 Dec 2026).
   "balltrack",
   "pyramid",
+  // Joe's decision (31 Dec 2026).
+  "rummy",
+  "touchdown",
+  "swallow",
+  "bintoss",
+  "freekick",
+  "homerun",
+  "alleyroll",
+  "stampede",
+  "bringdown",
+  "reactor",
 ];
 /** The active arcade games (rooms deal these; Pinball joined on 14 Oct 2026, Scrumper left on 27 Oct 2026, the three Cards & Board games joined on 30 Oct 2026). */
 export const ACTIVE_ARCADE_GAMES = (Object.keys(ARCADE_GAME_WORLDS) as ArcadeFxGame[]).filter((g) => !RETIRED_ARCADE_GAMES.includes(g));
@@ -460,6 +478,8 @@ export function rallyHeat(s: RallyState): number {
 
 /** A count on hoverRev 16's own state (hoverRace.ts); 0 on every other round's. */
 const hoverRaceCount = (s: unknown, of: (r: HoverRaceState) => number): number => (isHoverRace(s) ? of(s) : 0);
+/** A count on hoverRev 17's own state (hoverSkim.ts); 0 on every other round's. */
+const hoverSkimCount = (s: unknown, of: (r: HoverSkimState) => number): number => (isHoverSkim(s) ? of(s) : 0);
 
 export const HOVER_FX: ArcadeFxSpec<HoverState> = {
   game: "hover",
@@ -562,14 +582,18 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     },
     // hoverRev 16 (22 Dec 2026, the flight race; counts stay 0 on every earlier round): a flying start, a boost, the line.
     // Border light only: the race writes its own words by the saucer.
-    { kind: "pop", count: (s) => hoverRaceCount(s, (r) => r.flying), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#4BFF7A"], strong: true } },
+    { kind: "pop", count: (s) => hoverRaceCount(s, (r) => r.flying) + hoverSkimCount(s, (r) => r.flying), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#4BFF7A"], strong: true } },
     { kind: "streak", count: (s) => hoverRaceCount(s, (r) => r.boosts), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
-    { kind: "final", count: (s) => hoverRaceCount(s, (r) => (r.ended === 1 ? 1 : 0)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true } },
+    { kind: "final", count: (s) => hoverRaceCount(s, (r) => (r.ended === 1 ? 1 : 0)) + hoverSkimCount(s, (r) => (r.ended === 1 ? 1 : 0)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true } },
+    // hoverRev 17 (31 Dec 2026, the skimming race; counts stay 0 on every earlier round): a roll, a power skip, every tenth link of a chain.
+    { kind: "streak", count: (s) => hoverSkimCount(s, (r) => r.rolls), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], level: HOVER_ZONE_LIGHT } },
+    { kind: "perfect", count: (s) => hoverSkimCount(s, (r) => r.powers), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
+    { kind: "combo", count: (s) => hoverSkimCount(s, (r) => Math.floor(r.bestChain / 10)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#8FE8FF"], strong: true } },
   ],
   misses: [
     { count: (s) => (s.crashed ? 1 : 0), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
     // hoverRev 9: a shield breaking in place of a crash.
-    { count: (s) => s.shieldBreaks ?? hoverRaceCount(s, (r) => r.used + r.wrecks), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
+    { count: (s) => s.shieldBreaks ?? hoverRaceCount(s, (r) => r.used + r.wrecks) + hoverSkimCount(s, (r) => r.crashes), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
   ],
 };
 
@@ -798,8 +822,8 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     {
       kind: "pop",
       count: (s) => s.rocks?.length ?? 0,
-      // snakeRev 18 lands up to 25 rocks a round: only one within two squares of the head is a dodge.
-      when: (s) => !s.dead && (!s.lp || snakeRockNear(s, 2)),
+      // snakeRev 18 and 19 land many rocks a round: only one within two squares of the head is a dodge.
+      when: (s) => !s.dead && ((!s.lp && !s.ru) || snakeRockNear(s, 2)),
       at: (s) => {
         const rock = s.rocks?.[s.rocks.length - 1] ?? 0;
         return { x: snakeBoardXOf(s) + snakeCol(rock, snakeColsOf(s)) * SNAKE_CELL + SNAKE_CELL / 2, y: SNAKE_BOARD_Y + snakeRow(rock, snakeColsOf(s)) * SNAKE_CELL - 6 };
@@ -823,8 +847,8 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
     },
     {
       kind: "final",
-      // snakeRev 18: every star drawn is far more than a run eats; its end is all 200 points in.
-      count: (s) => ((s.queue.length > 0 && s.eaten >= s.queue.length) || s.lp?.done ? 1 : 0),
+      // snakeRev 18 on: every star drawn is far more than a run eats; its end is all 200 points in.
+      count: (s) => ((s.queue.length > 0 && s.eaten >= s.queue.length) || s.lp?.done || s.ru?.done ? 1 : 0),
       at: snakeHead,
       label: () => null,
     },
@@ -979,7 +1003,8 @@ export const SKYLINE_FX: ArcadeFxSpec<SkylineState> = {
     // The block itself already flashes "PERFECT"; this adds the ring and edge glow only.
     {
       kind: "perfect",
-      count: (s) => s.perfects,
+      // skylineRev 16: the pairs that settle and the floors balanced over both edges (every floor laid inside the roof is level).
+      count: (s) => (s.thr ? s.thr.pairs + s.thr.both : s.perfects),
       at: (s) => ({ x: SKYLINE_WORLD_W / 2, y: skylineWorldH(s) * 0.42 }),
       label: () => null,
     },
@@ -996,7 +1021,7 @@ export const SKYLINE_FX: ArcadeFxSpec<SkylineState> = {
       kind: "perfect",
       count: (s) => s.gustPerfects ?? 0,
       at: (s) => ({ x: SKYLINE_WORLD_W / 2, y: skylineWorldH(s) * 0.36 }),
-      label: () => "PERFECT IN THE WIND!",
+      label: (s) => (s.thr ? "LEVEL IN THE WIND!" : "PERFECT IN THE WIND!"),
     },
   ],
   misses: [{ count: (s) => (s.missed ? 1 : 0) }],
@@ -1380,12 +1405,18 @@ export function flipMoment(ctx: CanvasRenderingContext2D, m: ArcadeFxMoment): vo
   ctx.restore();
 }
 
+/** The lava sprint's state (flipRev 19), or null for an older cave's. */
+const sprint = (s: unknown): FrState | null => (isFrState(s) ? s : null);
+/** An older cave's event: nothing on a sprint (a perfect landing already counts nothing there). */
+const caveOnly = (e: ArcadeFxEvent<FlipState>): ArcadeFxEvent<FlipState> => (e.count === flipSweetsTaken ? e : { ...e, count: (s) => (sprint(s) ? 0 : e.count(s)) });
+
 export const FLIP_FX: ArcadeFxSpec<FlipState> = {
   game: "flip",
   world: "cavelava",
   width: FLIP_WORLD_W,
   height: FLIP_WORLD_H,
   events: [
+    ...([
     {
       kind: "streak",
       count: (s) => (s.ended === 0 ? Math.floor(s.tick / 600) : 0),
@@ -1417,8 +1448,14 @@ export const FLIP_FX: ArcadeFxSpec<FlipState> = {
     // 8–11) a small molten "PERFECT" at the runner's feet, neon orange and dripping, gone in about 0.6 s; no burst
     // (until then a "SWEET!" pop with a small burst).
     { kind: "pop", count: flipSweetsTaken, at: flipPerfectAt, label: () => "PERFECT", textOnly: true, molten: true, textScale: 1.2 },
+    ] satisfies ArcadeFxEvent<FlipState>[]).map(caveOnly),
+    // flipRev 19 (1 Jan 2027, the lava sprint): its own states only; its renderer says its own words.
+    { kind: "streak", count: (s) => sprint(s)?.lates ?? 0, label: () => null },
+    { kind: "perfect", count: (s) => sprint(s)?.smashes ?? 0, label: () => null },
+    { kind: "pop", count: (s) => sprint(s)?.slides ?? 0, label: () => null },
+    { kind: "final", count: (s) => (sprint(s)?.done ? 1 : 0), label: () => null },
   ],
-  misses: [{ count: (s) => (s.ended === 2 ? 1 : 0) }],
+  misses: [{ count: (s) => sprint(s)?.hits ?? (s.ended === 2 ? 1 : 0) }],
   moment: flipMoment,
 };
 /** flipRev 8's taller cave draws its effects on the 730 px world. */
@@ -1901,6 +1938,7 @@ const V14_EVENTS: ArcadeFxSpec<SwingState>["events"] = [
   { kind: "pop", count: (s) => swingAssaultCounts(s).sections, at: (s) => swingAt(s, -30), label: (s) => swingParPop(s), colour: (s) => (swingAssaultPar(s, (s.sec ?? 1) - 1).beat > 0 ? "#FFE9A8" : "#FFFFFF") },
   { kind: "final", count: (s) => (swingAssaultCounts(s).sections >= swingAssaultCounts(s).sectionTotal ? 1 : 0), label: () => "COURSE CLEARED!" },
 ];
+const forest = (s: unknown): GrState | null => (isGrState(s) ? s : null);
 /**
  * One spec for every revision in rev 13's view (the live round's, ARCADE_FX_SPECS): rev 13's events first (their
  * indices unchanged for the replay moments; they never fire on a rev-14 state) and then rev 14's (only on one).
@@ -1908,18 +1946,23 @@ const V14_EVENTS: ArcadeFxSpec<SwingState>["events"] = [
 export const SWING_FX_V14: ArcadeFxSpec<SwingState> = {
   ...SWING_FX_V13,
   events: [
-    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault || s.race ? 0 : e.count(s)) })),
+    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault || s.race || forest(s) ? 0 : e.count(s)) })),
     // (swingRev 21, the race: only its finish.)
     ...V14_EVENTS.map((e) => ({ ...e, count: (s: SwingState) => (s.race ? (e.kind === "final" && s.race.finishTick !== null ? 1 : 0) : s.assault ? e.count(s) : 0) })),
+    // swingRev 24 (2 Jan 2027, the race through the forest): its own states only; its renderer shows them its own way.
+    { kind: "streak", count: (s) => forest(s)?.flings ?? 0, at: (s) => swingAt(s, 0), label: () => null },
+    { kind: "pop", count: (s) => forest(s)?.kicks ?? 0, at: (s) => swingAt(s, 0), label: () => null },
+    { kind: "pop", count: (s) => forest(s)?.high ?? 0, at: (s) => swingAt(s, 0), label: () => null },
+    { kind: "final", count: (s) => (forest(s)?.done ? 1 : 0), at: (s) => swingAt(s, 0), label: () => null },
   ],
-  misses: [...(SWING_FX_V13.misses ?? []), { count: (s) => s.restarts ?? 0, at: (s, before) => swingAt(before ?? s, 0) }],
+  misses: [...(SWING_FX_V13.misses ?? []), { count: (s) => (forest(s)?.falls ?? 0) + (forest(s)?.birds ?? 0), at: () => null }, { count: (s) => s.restarts ?? 0, at: (s, before) => swingAt(before ?? s, 0) }],
 };
 function bitCountFx(n: number): number {
   let c = 0;
   for (let b = n; b; b &= b - 1) c += 1;
   return c;
 }
-export const swingFxFor = (s: SwingState): ArcadeFxSpec<SwingState> => (s.assault || s.race ? SWING_FX_V14 : s.expand ? SWING_FX_V13 : fxSpecAt(SWING_FX, swingWorldH(s)));
+export const swingFxFor = (s: SwingState): ArcadeFxSpec<SwingState> => (s.assault || s.race || forest(s) ? SWING_FX_V14 : s.expand ? SWING_FX_V13 : fxSpecAt(SWING_FX, swingWorldH(s)));
 /** orbitRev 12's drawn height (orbit.renderer.ts ORBIT_XP_DRAW_H: 782 + 80 rows above the frame; not imported, the renderer imports this module). */
 const ORBIT_XP_DRAW_H_FX = 862;
 /** The live round's drawn view on orbitRev 12 (the expansion to 200; 862 tall since 27 Oct 2026), with ORBIT_FX's events (ARCADE_FX_SPECS). */
@@ -2004,15 +2047,20 @@ export const PINBALL_FX: ArcadeFxSpec<PinState> = {
  * still draw in the world's own px (ARCADE_FX_SPECS). The box checks (room-practice-parity) read this first.
  */
 export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { width: number; height: number }>> = {
+  // Hover hoverRev 17 (31 Dec 2026, the agreed race): 390 x 760, taller than its effects world.
+  hover: { width: 390, height: 760 },
   blockfall: BF_VIEW,
   // The signed December looks (24 Dec 2026): Swish and Flightpath fill a phone's own height (before: 430 × 792 and
-  // 390 × 800), and Ringer, Touchdown and Grappler draw a taller view than their effects world.
+  // 390 × 800), and Ringer and Touchdown draw a taller view than their effects world.
   bintoss: { width: 390, height: 792 },
   bullseye: { width: 390, height: 792 },
   alleyroll: { width: 390, height: 792 },
   touchdown: { width: 390, height: 610 },
-  swing: { width: 480, height: 844 },
+  // Grappler's race through the forest (swingRev 24): the whole height of the forest, filling a phone's own height.
+  swing: { width: 390, height: 792 },
   swerve: { width: 390, height: 792 },
+  // Roofbound's lava sprint (flipRev 19): the tunnel fills a phone's own height.
+  flip: { width: 390, height: 792 },
   minigolf: { width: 390, height: 720 },
   matchup: { width: 390, height: 760 },
   bubble: { width: 344, height: 646 },
@@ -2109,7 +2157,8 @@ export const ARCADE_FX_SPECS = {
   divide: DIVIDE_FX,
   onebolt: ONEBOLT_FX,
   hitme: HITME_FX,
-  outpost: OUTPOST_FX,
+  allrounder: ROUNDER_FX,
+  outpost: OUTPOST_ANY_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

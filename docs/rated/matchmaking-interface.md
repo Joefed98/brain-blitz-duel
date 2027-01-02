@@ -77,6 +77,9 @@ is the phone's (W3c: `FinishedGameCounter` / `takePendingPrompt`, as rooms and t
 ## 4. The queue
 
 - Entries are matched only with the same `format` and the same `choice`.
+- **A fit is offered before it is a match** (2 Jan 2027; `accept.md`): both sides, or the one against a recorded run, have ten
+  seconds to accept, and the match is made, and its games dealt, when both have. The poll answers `{ state: "offer", match, endsAtMs, iAccepted, theyAccepted }`.
+- A choice with too few roster games for the format (`enoughGames`) is not offered or accepted, even switched on (`roster-jan1.md`).
 - The band: ±50 (`BAND_START`), +50 (`BAND_STEP`) every 2 s (`BAND_STEP_MS`), so ±200 (`BAND_MAX`) from 6 s; at 8 s
   (`RECORDED_AFTER_MS`) the searcher gets a recorded run. Two searchers pair when their ratings are within the wider
   of their two bands (`canPair`); the nearest rating wins, then the longest wait (`bestPartner`). After 8 s with no run
@@ -117,6 +120,9 @@ is the phone's (W3c: `FinishedGameCounter` / `takePendingPrompt`, as rooms and t
 - Chat: wave 1's stranger rules (`chatPolicy("rated", …)`), enforced in `sendRoomMessageFn`: guests and under-18s send
   quick phrases only (by id or exact text; anything else is refused with `QUICK_PHRASES_ONLY_MESSAGE`); adults with an
   account type through the room's filter. Ordinary rooms are unchanged.
+
+Since 1 Jan 2027 a match deals only the games of `RANKED_ROSTER`, its categories drawn by how many of them they hold
+(`roomDeal.ts`, `roster-jan1.md`). A match dealt before finishes and is rated as dealt.
 
 ## 6. Settling and W3a
 

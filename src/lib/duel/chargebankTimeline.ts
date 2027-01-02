@@ -8,6 +8,7 @@
 import { BANK_REV, CB_RUN_TICKS, cbValue, type CbState } from "@/lib/arcade/chargebank";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import type { Level } from "@/lib/levels/levels";
+import { isCb4 } from "@/lib/arcade/chargebank4";
 import { replayChargebankRun } from "./chargebank";
 
 export interface CbDeposit {
@@ -36,6 +37,9 @@ export interface ChargebankTimeline {
   deposits: CbDeposit[];
   wipes: { tick: number; value: number }[];
   warnings: CbWarning[];
+  /** bankRev 4: each surge caught, what it added, and the catches tried. */
+  catches?: { tick: number; value: number }[];
+  tries?: number;
   banked: number;
   clutches: number;
   chances: number;
@@ -58,6 +62,7 @@ export function chargebankTimeline(seed: number, raw: string, level?: Level | nu
   const held: number[] = [0];
   const deposits: CbDeposit[] = [];
   const wipes: { tick: number; value: number }[] = [];
+  const catches: { tick: number; value: number }[] = [];
   let prev: CbState | null = null;
   const result = replayChargebankRun(seed, raw, level, (s) => {
     if (s.tick % SAMPLE === 0) held.push(cbValue(s.charge, s.held, s.lv.multTicks));
@@ -66,6 +71,7 @@ export function chargebankTimeline(seed: number, raw: string, level?: Level | nu
         deposits.push({ tick: s.tick, value: s.lastBankValue, clutch: s.clutches > prev.clutches, pressured: s.pressured > prev.pressured, total: s.banked });
       }
       if (s.wipes > prev.wipes) wipes.push({ tick: s.tick, value: s.lastWipeValue });
+      if (isCb4(s) && isCb4(prev) && s.catches > prev.catches) catches.push({ tick: s.tick, value: s.sayGain });
     }
     prev = s;
   }, rev);
@@ -81,6 +87,7 @@ export function chargebankTimeline(seed: number, raw: string, level?: Level | nu
     deposits,
     wipes,
     warnings,
+    ...(isCb4(s) ? { catches, tries: s.tries } : {}),
     banked: s.banked,
     clutches: s.clutches,
     chances: s.chances,
