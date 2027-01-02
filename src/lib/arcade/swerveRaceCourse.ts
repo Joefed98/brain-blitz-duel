@@ -7,7 +7,14 @@
  * A rock is one or more chipped balls (a big one and a few lumps in its skin), so what is drawn is what is hit. Nothing here reads a
  * clock or a phone: the same seed and level always give the same course.
  */
-import { SVR_LEVELS, svrLevelOf, type SvrLevel, type SvrLevelSettings } from "./swerveRaceLevels";
+import {
+  svrLevelOf,
+  svrLevels,
+  svrRevOf,
+  type SvrLevel,
+  type SvrLevelSettings,
+  type SvrRev,
+} from "./swerveRaceLevels";
 import { isqrt, rngStep, rngValue } from "./engine";
 import { icos, isin } from "./trig";
 
@@ -80,6 +87,7 @@ export interface SvrRock {
   part: number;
 }
 export interface SvrCourse {
+  rev: SvrRev;
   seed: number;
   level: SvrLevel;
   parts: SvrPart[];
@@ -90,7 +98,7 @@ export interface SvrCourse {
   cells: Map<number, SvrRock[]>;
 }
 
-export { SVR_LEVELS, svrLevelOf, type SvrLevel, type SvrLevelSettings };
+export { svrLevelOf, svrLevels, svrRevOf, type SvrLevel, type SvrLevelSettings, type SvrRev };
 export const SVR_LEVEL_NAMES: readonly SvrLevel[] = ["easy", "normal", "hard", "expert"];
 
 const Q = 65536;
@@ -237,8 +245,8 @@ function order(draw: (lo: number, hi: number) => number): SvrPartKind[] {
   return list;
 }
 
-function build(seed: number, level: SvrLevel): SvrCourse {
-  const L = SVR_LEVELS[level];
+function build(seed: number, level: SvrLevel, rev: SvrRev): SvrCourse {
+  const L = svrLevels(rev)[level];
   let rng = (seed ^ 0x5e7e6) | 0;
   /** A whole number from lo to hi, both included. */
   const draw = (lo: number, hi: number): number => {
@@ -942,17 +950,21 @@ function build(seed: number, level: SvrLevel): SvrCourse {
           else cells.set(key, [k]);
         }
   }
-  return { seed, level, parts, rocks, len: from, cells };
+  return { rev, seed, level, parts, rocks, len: from, cells };
 }
 
 const built = new Map<string, SvrCourse>();
+let last: SvrCourse | null = null;
 /** The course of a seed at a level (kept: a phone plays one, the server grades a room of them). */
-export function svrCourse(seed: number, level: SvrLevel): SvrCourse {
-  const key = `${level}:${seed}`;
+export function svrCourse(seed: number, level: SvrLevel, rev: SvrRev): SvrCourse {
+  // The sim asks every tick, nearly always for the same one.
+  if (last && last.seed === seed && last.level === level && last.rev === rev) return last;
+  const key = `${rev}:${level}:${seed}`;
   let c = built.get(key);
   if (!c) {
     if (built.size > 12) built.delete(built.keys().next().value!);
-    built.set(key, (c = build(seed, level)));
+    built.set(key, (c = build(seed, level, rev)));
   }
+  last = c;
   return c;
 }

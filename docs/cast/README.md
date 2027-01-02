@@ -11,7 +11,7 @@ The signed designs are Codex's final round, `docs/design/mockups-dec-2026/party-
 3. **The shine is polish, not light.** In the 3D views strips of light lie on the plates and slide as he turns. What a strip adds is taken from the plate round it, so he is no brighter as a whole; it fades out at his edge, and on a figure as small as 40 px it is all but gone. The outline is still his to the pixel. Dark matter (Veil) also has light moving inside the armour, in colour alone. On the Squad page the armour glows and shines freely, inside the figure's own outline: nothing is played there.
 4. **Nothing reads it.** No sim, deal, grade or server replay imports the cast. A stored round scores the same whoever played it.
 
-`cast-check` proves all four in every game that draws the hero, flat and 3D, at 40 px and up. A new game with the Captain in it fails the check until it is listed there. Past Lives (27 Dec 2026) is listed and keeps the gold Captain for everyone, so a player finds himself among his cyan ghosts.
+`cast-check` proves all four in every game that draws the hero, flat and 3D, at 40 px and up. A new game with the Captain in it fails the check until it is listed there. Past Lives (27 Dec 2026) is listed and keeps the gold Captain for everyone, so a player finds himself among his cyan ghosts. All-Rounder (2 Jan 2027) is listed too and keeps the gold Captain for now.
 
 ## Who is drawn
 

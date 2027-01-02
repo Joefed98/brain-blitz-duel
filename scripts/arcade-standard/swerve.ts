@@ -5,7 +5,8 @@
  * Shards on a straight line, full at 60, up to 100; Near misses 2 each up to 40; Lance breaks 3 each up to 30;
  * Untouched 10 a shield kept on leaving the field, up to 30. Unstamped rounds (the lanes game) were never on the
  * standard: they keep their coin score exactly (`older`).
- * swerveRev 6 (31 Dec 2026, `entry`) is the dealt stamp: the space race, Course 150 and Time 50, proved by each course's stored best run.
+ * swerveRev 7 (2 Jan 2027, `entry`) is the dealt stamp: the space race made readable and tuned again, Course 150 and Time 50, proved by each
+ * course's stored best run. swerveRev 6 (31 Dec 2026) is the race as first built, on the same parts.
  * swerveRev 5 (26 Dec 2026, `auto`): Shards 80 at 100, Near misses 50 at one each, Lance breaks 50 by what
  * each beam cuts at once (1, 3, 6, 10), Untouched 20. swerveRev 4 (22 Dec 2026, `earlier`): the four parts at the comeback's weights, full at SV4's targets (150 shards, 30
  * near misses, 24 Lance breaks); rev 2 and 3 keep theirs (`extra`).
@@ -24,8 +25,9 @@ import { swerve2EncodeAsPhone } from "../swerve2-deal";
 import { swerve2OracleRun, swerve5OracleRun } from "../swerve2-oracle";
 import type { StdEntry } from "./entry";
 import { SWERVE_REV_RACE, SVR_RUN_TICKS, svrInit, svrScore, svrStdParts, type SvrState } from "../../src/lib/arcade/swerveRace";
-import { SVR_LEVEL_NAMES, svrCourse } from "../../src/lib/arcade/swerveRaceCourse";
+import { SVR_LEVEL_NAMES, svrCourse, type SvrRev } from "../../src/lib/arcade/swerveRaceCourse";
 import { SWERVE_V6_DEAL } from "../../src/lib/duel/swerveDealV6.server";
+import { SWERVE_V7_DEAL } from "../../src/lib/duel/swerveDealV7.server";
 import { replaySwerveRaceRun } from "../../src/lib/duel/swerveRace";
 import { raceAnswer } from "../swerve-race/log";
 import { proofRun } from "../swerve-race/proofs";
@@ -41,40 +43,44 @@ const final2 = (over: Partial<SvState>): SvState => ({ ...svInit(7), acted: 1, e
 /** A final state on the dealt stamp. */
 const final5 = (over: Partial<SvState>): SvState => ({ ...svInit(7, "normal", SWERVE_REV_AUTO), acted: 1, ended: 1, shards: 0, near: 0, lanceBreaks: 0, cutPoints: 0, shields: SV_SHIELDS, ...over });
 
-/* ---- swerveRev 6, the space race (31 Dec 2026): Course 150, Time 50. ---- */
-const rec6 = (s: SvrState) => Object.fromEntries(svrStdParts(s).map((p) => [p.key, p.points]));
-const max6 = (s: SvrState) => Object.fromEntries(svrStdParts(s).map((p) => [p.key, p.max]));
-const SEED6 = SWERVE_V6_DEAL.normal[0]![0], LEN6 = svrCourse(SEED6, "normal").len;
-/** A state built by hand on a dealt course: a thumb has moved, `far` of the way flown, not finished unless `done` is given. */
-const race = (over: Partial<SvrState>): SvrState => ({ ...svrInit(SEED6, "normal", 4200), acted: 1, tick: SVR_RUN_TICKS, far: 0, ...over });
+/* ---- The space race: swerveRev 6 (31 Dec 2026), and 7 (2 Jan 2027, made readable and tuned again), on the same parts: Course 150, Time 50. ---- */
 const spec6 = ARCADE_STANDARD.swerve!.spec!;
-export const entry: StdEntry = {
-  type: "swerve",
-  field: "swerveRev",
-  rev: SWERVE_REV_RACE,
-  before: SWERVE_REV_AUTO,
-  parts: spec6.parts,
-  spec: spec6,
-  liveSpec: true,
-  perfect: () =>
-    SVR_LEVEL_NAMES.flatMap((level) =>
-      SWERVE_V6_DEAL[level].slice(0, 3).map(([seed, best]) => {
-        const r = replaySwerveRaceRun(seed, raceAnswer(seed, level, best, proofRun(level, seed)), level, best);
-        return { label: `rev 6 ${level} course ${seed}'s proved run through the server replay`, score: r.flagged ? -1 : r.score, parts: rec6(r.state), partMaxes: max6(r.state) };
-      }),
-    ),
-  played: () => [{ label: "a race that never left the start", score: svrScore(race({})), want: 1 }],
-  idle: () => [{ label: "an untouched init(12)", score: svrScore(svrInit(12, "normal", 4200)) }],
-  help: { terms: ["finish ring", "90 seconds"] },
-  // The finish itself is the last point of 150: the whole way flown and not through the ring is 149.
-  core: { fullAt: 150, at: (v: number) => (v >= 150 ? race({ far: LEN6, done: SVR_RUN_TICKS }) : race({ far: Math.ceil((v * LEN6) / 149) })), parts: (s: SvrState) => svrStdParts(s) },
-  extra(ok) {
-    const time = (done: number) => rec6(race({ far: LEN6, done })).time!;
-    ok(time(4200) === 50 && time(3900) === 50 && time(4800) === 25 && time(SVR_RUN_TICKS) === 0, "swerve rev 6: all 50 at the best run's time or faster, half of it half way to the clock, none at 90 s");
-    ok(rec6(race({ far: LEN6 })).core === 149 && rec6(race({ far: LEN6 })).time === 0, "swerve rev 6: short of the ring the course stays under 150 and pays no time");
-    ok(svrScore(race({ far: LEN6, done: 4200, crashes: 4 })) === 200, "swerve rev 6: a hit costs time, never points");
-  },
+const raceRec = (s: SvrState) => Object.fromEntries(svrStdParts(s).map((p) => [p.key, p.points]));
+const raceMax = (s: SvrState) => Object.fromEntries(svrStdParts(s).map((p) => [p.key, p.max]));
+const raceEntry = (rev: SvrRev): StdEntry => {
+  const DEAL = rev === 6 ? SWERVE_V6_DEAL : SWERVE_V7_DEAL;
+  const SEED = DEAL.normal[0]![0], LEN = svrCourse(SEED, "normal", rev).len;
+  /** A state built by hand on a dealt course: a thumb has moved, `far` of the way flown, not finished unless `done` is given. */
+  const race = (over: Partial<SvrState>): SvrState => ({ ...svrInit(SEED, "normal", 4200, rev), acted: 1, tick: SVR_RUN_TICKS, far: 0, ...over });
+  return {
+    type: "swerve",
+    field: "swerveRev",
+    rev,
+    before: rev === 6 ? SWERVE_REV_AUTO : SWERVE_REV_RACE,
+    parts: spec6.parts,
+    spec: rev === spec6.rev ? spec6 : { ...spec6, rev },
+    liveSpec: true,
+    perfect: () =>
+      SVR_LEVEL_NAMES.flatMap((level) =>
+        DEAL[level].slice(0, 3).map(([seed, best]) => {
+          const r = replaySwerveRaceRun(seed, raceAnswer(seed, level, best, proofRun(level, seed, rev), rev), level, best, rev);
+          return { label: `rev ${rev} ${level} course ${seed}'s proved run through the server replay`, score: r.flagged ? -1 : r.score, parts: raceRec(r.state), partMaxes: raceMax(r.state) };
+        }),
+      ),
+    played: () => [{ label: "a race that never left the start", score: svrScore(race({})), want: 1 }],
+    idle: () => [{ label: "an untouched init(12)", score: svrScore(svrInit(12, "normal", 4200, rev)) }],
+    help: { terms: ["finish ring", "90 seconds"] },
+    // The finish itself is the last point of 150: the whole way flown and not through the ring is 149.
+    core: { fullAt: 150, at: (v: number) => (v >= 150 ? race({ far: LEN, done: SVR_RUN_TICKS }) : race({ far: Math.ceil((v * LEN) / 149) })), parts: (s: SvrState) => svrStdParts(s) },
+    extra(ok) {
+      const time = (done: number) => raceRec(race({ far: LEN, done })).time!;
+      ok(time(4200) === 50 && time(3900) === 50 && time(4800) === 25 && time(SVR_RUN_TICKS) === 0, `swerve rev ${rev}: all 50 at the best run's time or faster, half of it half way to the clock, none at 90 s`);
+      ok(raceRec(race({ far: LEN })).core === 149 && raceRec(race({ far: LEN })).time === 0, `swerve rev ${rev}: short of the ring the course stays under 150 and pays no time`);
+      ok(svrScore(race({ far: LEN, done: 4200, crashes: 4 })) === 200, `swerve rev ${rev}: a hit costs time, never points`);
+    },
+  };
 };
+export const entry: StdEntry = raceEntry(7);
 
 /** swerveRev 5's entry: its proofs still run, as an archived one. */
 const auto: StdEntry = {
@@ -163,4 +169,4 @@ const four: StdEntry = {
   },
 };
 
-export const earlier: StdEntry[] = [auto, four];
+export const earlier: StdEntry[] = [raceEntry(6), auto, four];

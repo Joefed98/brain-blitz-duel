@@ -13,7 +13,7 @@
  */
 
 import { randomBelow, shuffled, weightedPick, withSeededRandom } from "./random";
-import { dealtTypesInCategory } from "./catalogue";
+import { dealtTypesInCategory } from "./dealtNow";
 import type { PuzzleCategory, PuzzleType, StoredPuzzleType } from "./types";
 import { normaliseCategories } from "./categories";
 

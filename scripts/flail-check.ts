@@ -255,5 +255,5 @@ for (const level of LEVELS) {
   const cleared = runs.filter((s) => s.ended === 1).length;
   ok(top >= 3 && cleared >= 36, `a real thumb: slow looks and a shaky aim, no planning, it clears ${cleared} of 60 Normal runs and reaches 200 on ${top}`);
 }
-ok(isPlayable("flail") && !isDealt("flail") && !isRanked("flail"), "Flail is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
+ok(isPlayable("flail") && isDealt("flail") && !isRanked("flail"), "Flail is dealt everywhere but Ranked");
 finish("flail-check");

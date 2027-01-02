@@ -1,0 +1,262 @@
+{
+ "table": {
+  "master": {
+   "courses": 40,
+   "home": 40,
+   "fastest": 56.5,
+   "middle": 70.7,
+   "slowest": 83.2,
+   "mean": 70.3,
+   "toSpare": 19.7,
+   "far": [
+    100,
+    100,
+    100
+   ],
+   "falls": 0.8,
+   "catches": 54.5,
+   "pulls": 52.7,
+   "kicks": 3.2,
+   "leaps": 6.6,
+   "turns": 9.5,
+   "bonks": 3.5,
+   "bird": 0
+  },
+  "good": {
+   "courses": 40,
+   "home": 34,
+   "fastest": 77.3,
+   "middle": 86,
+   "slowest": 89.8,
+   "mean": 85.4,
+   "toSpare": 4.6,
+   "far": [
+    94,
+    100,
+    100
+   ],
+   "falls": 1.6,
+   "catches": 65.2,
+   "pulls": 47.6,
+   "kicks": 5.6,
+   "leaps": 15.8,
+   "turns": 0,
+   "bonks": 4.2,
+   "bird": 0
+  },
+  "beginner": {
+   "courses": 40,
+   "home": 0,
+   "fastest": null,
+   "middle": null,
+   "slowest": null,
+   "mean": null,
+   "toSpare": null,
+   "far": [
+    67,
+    76,
+    89
+   ],
+   "falls": 4.3,
+   "catches": 35.4,
+   "pulls": 4.1,
+   "kicks": 2.1,
+   "leaps": 13.6,
+   "turns": 0,
+   "bonks": 1.6,
+   "bird": 0.1
+  }
+ },
+ "camera": {
+  "ticks": 115507,
+  "mostChangeInATick": 2.98,
+  "mostAtARelease": 1.05,
+  "acrossTheScreen": [
+   20,
+   26,
+   72
+  ],
+  "nearOrPastAnEdge": 3.23,
+  "twoRingsAhead": 92,
+  "oneRingAhead": 97
+ },
+ "routine": {
+  "otherCourse": {
+   "tries": 120,
+   "home": 0,
+   "farMiddle": 0.163
+  },
+  "fixed": [
+   {
+    "go": 0.35,
+    "pull": -0.45,
+    "sd": 0,
+    "home": 39,
+    "seconds": 84.7,
+    "falls": 1.8
+   },
+   {
+    "go": 0.5,
+    "pull": -0.45,
+    "sd": 0,
+    "home": 36,
+    "seconds": 85.9,
+    "falls": 0.7
+   },
+   {
+    "go": 0.35,
+    "pull": -0.45,
+    "sd": 2.6,
+    "home": 32,
+    "seconds": 86.4,
+    "falls": 1.6
+   },
+   {
+    "go": 0.5,
+    "pull": -0.45,
+    "sd": 2.6,
+    "home": 28,
+    "seconds": 87.2,
+    "falls": 0.8
+   },
+   {
+    "go": 0.35,
+    "pull": -0.25,
+    "sd": 0,
+    "home": 30,
+    "seconds": 87.5,
+    "falls": 1.5
+   },
+   {
+    "go": 0.5,
+    "pull": -0.25,
+    "sd": 0,
+    "home": 31,
+    "seconds": 88,
+    "falls": 0.8
+   },
+   {
+    "go": 0.35,
+    "pull": -0.25,
+    "sd": 2.6,
+    "home": 28,
+    "seconds": 88.4,
+    "falls": 1.5
+   },
+   {
+    "go": 0.65,
+    "pull": -0.45,
+    "sd": 0,
+    "home": 25,
+    "seconds": 88.8,
+    "falls": 0.5
+   },
+   {
+    "go": 0.65,
+    "pull": -0.25,
+    "sd": 0,
+    "home": 20,
+    "seconds": 89.9,
+    "falls": 0.4
+   },
+   {
+    "go": 0.5,
+    "pull": -0.25,
+    "sd": 2.6,
+    "home": 21,
+    "seconds": 90.3,
+    "falls": 1
+   },
+   {
+    "go": 0.65,
+    "pull": -0.45,
+    "sd": 2.6,
+    "home": 18,
+    "seconds": 91.6,
+    "falls": 0.6
+   },
+   {
+    "go": 0.65,
+    "pull": -0.25,
+    "sd": 2.6,
+    "home": 10,
+    "seconds": 92.8,
+    "falls": 0.5
+   },
+   {
+    "go": 0.8,
+    "pull": -0.45,
+    "sd": 0,
+    "home": 13,
+    "seconds": 93.6,
+    "falls": 0.3
+   },
+   {
+    "go": 0.8,
+    "pull": -0.25,
+    "sd": 0,
+    "home": 4,
+    "seconds": 98.1,
+    "falls": 0.3
+   },
+   {
+    "go": 0.8,
+    "pull": -0.45,
+    "sd": 2.6,
+    "home": 2,
+    "seconds": 99,
+    "falls": 0.5
+   },
+   {
+    "go": 0.8,
+    "pull": -0.25,
+    "sd": 2.6,
+    "home": 3,
+    "seconds": 100.9,
+    "falls": 0.3
+   }
+  ]
+ },
+ "skills": {
+  "the pump": {
+   "seconds": 23.1,
+   "giveOrTake": 2.3,
+   "middle": 23.1,
+   "worseOn": 40,
+   "of": 40,
+   "stillHome": 5
+  },
+  "his feet": {
+   "seconds": 4.5,
+   "giveOrTake": 2.8,
+   "middle": 6,
+   "worseOn": 29,
+   "of": 40,
+   "stillHome": 40
+  },
+  "the canopy": {
+   "seconds": 4.6,
+   "giveOrTake": 2.6,
+   "middle": 4.5,
+   "worseOn": 28,
+   "of": 40,
+   "stillHome": 39
+  },
+  "over the top": {
+   "seconds": 4.7,
+   "giveOrTake": 2,
+   "middle": 5.8,
+   "worseOn": 33,
+   "of": 40,
+   "stillHome": 40
+  },
+  "when to let go": {
+   "seconds": 9.9,
+   "giveOrTake": 2.4,
+   "middle": 11.1,
+   "worseOn": 36,
+   "of": 40,
+   "stillHome": 39
+  }
+ }
+}

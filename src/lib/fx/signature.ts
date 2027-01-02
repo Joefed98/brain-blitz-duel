@@ -594,6 +594,14 @@ export function perfectMomentLabel(target: HTMLElement, type: string): void {
   });
   layer.appendChild(label);
   document.body.appendChild(layer);
+  // A score in the reveal's strip stands at the left, right under the header: the name over it covered the round's title and
+  // ran off the edge (2 Jan 2027). There it is a small tag under the strip, in the middle of the screen.
+  const wide = label.getBoundingClientRect().width || 0;
+  const middle = box.left + box.width / 2;
+  if (wide > 0 && (middle - wide / 2 < 8 || middle + wide / 2 > window.innerWidth - 8 || box.top - 30 < 64)) {
+    Object.assign(layer.style, { left: `${window.innerWidth / 2}px`, top: `${box.bottom + 12}px` });
+    Object.assign(label.style, { top: "0", padding: "6px 16px", borderRadius: "var(--jz-radius-sm)", background: "var(--jz-surface)" });
+  }
   if (typeof label.animate === "function")
     label.animate(
       eachEased(reduced

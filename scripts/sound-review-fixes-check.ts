@@ -170,6 +170,10 @@ const DEC27_CUES = [
   ...["deal", "jam", "fire", "twentyOne", "allGuns", "kill", "dent", "shield", "block", "land", "pack", "won", "lost"].map((c) => `hitme.${c}`),
 ];
 const DEC27_CUES_PENDING = "waits for its recording; plays its library stand-in until then (docs/sound-cues/onebolt.md, hitme.md)";
+/** All-Rounder (2 Jan 2027; pre-approved: follows from adding the game): every cue url null, a library sound in its place (docs/sound-cues/allrounder.md). */
+const ROUNDER_CUES = [
+  "gun", "falseStart", "step", "trip", "line", "push", "leap", "through", "land", "foul", "plant", "clear", "down", "turn", "away", "net", "dizzy", "peg", "spring", "points", "next", "clap", "won", "lost",
+].map((c) => `allrounder.${c}`);
 /** Roofbound's lava sprint (flipRev 19, 1 Jan 2027): its new slots with no recording yet (docs/sound-cues/roofbound.md). */
 const ROOFBOUND_RACE_CUES = ["flip.leap", "flip.dash", "flip.smash", "flip.stumble"];
 /** Past Lives and Return to Sender (27 Dec 2026): every slot waits for its recording and plays the library sound its cue table names
@@ -193,6 +197,8 @@ const DEC27_WAITING_CUES = [
 const SWERVE_RACE_CUES = ["swerve.burn", "swerve.boost", "swerve.roll", "swerve.rollPaid", "swerve.flip", "swerve.flipPaid", "swerve.crash", "swerve.back", "swerve.line"];
 /** Circuit Duel circuitRev 3 (1 Jan 2027; follows from the new stamp): its four new cues wait for their recordings. Each leaves this list when its file lands. */
 const CIRCUIT3_WAITING_CUES = ["circuit.gold", "circuit.armed", "circuit.split", "circuit.loop"];
+/** Grappler's race through the forest (swingRev 24, 2 Jan 2027): its new slots, the same (docs/sound-cues/swing.md). */
+const GRAPPLER_RACE_CUES = ["swing.pull", "swing.overTop", "swing.goldOpen", "swing.fling", "swing.kick", "swing.leap", "swing.plant", "swing.knock"];
 const EXEMPT: Record<string, string> = {
   // The Attention and Pattern redesigns (Dec 2026): slots written up for Joe's recordings (docs/sound-cues/attention-elevenlabs.md,
   // pattern-elevenlabs.md, stage12-elevenlabs.md); each entry fails here once its url is set, so it is removed with the file.
@@ -260,7 +266,8 @@ const EXEMPT: Record<string, string> = {
   ...Object.fromEntries(PAST_SENDER_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
   ...Object.fromEntries(DEC27_CUES.map((id) => [id, DEC27_CUES_PENDING])),
-  ...Object.fromEntries(SWERVE_RACE_CUES.map((id) => [id, "waits for its recording; plays a shared sound until then"])),
+  ...Object.fromEntries(ROUNDER_CUES.map((id) => [id, "waits for its recording; plays its library stand-in until then (docs/sound-cues/allrounder.md)"])),
+  ...Object.fromEntries([...SWERVE_RACE_CUES, ...GRAPPLER_RACE_CUES].map((id) => [id, "waits for its recording; plays a shared sound until then"])),
   // Vertigo's rolling race (vertigoRev 4, 31 Dec 2026): its new moments play a library sound until their recordings come.
   ...Object.fromEntries(["shot", "square", "spin", "bite", "hook", "run"].map((id) => [`vertigo.${id}`, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(CIRCUIT3_WAITING_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),

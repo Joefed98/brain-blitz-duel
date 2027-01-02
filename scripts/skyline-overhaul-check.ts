@@ -192,8 +192,8 @@ ok(perfectDrop.trimRun === 0 && perfectDrop.perfects > 0, "a perfect drop restar
 section("4. Rooms deal skylineRev 11");
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): the next three lines read skylineRev 12.
 ok(generateSkyline().skylineRev === SKYLINE_REV_FLOORS + 1 && SKYLINE_REV_FLOORS === 12, "rooms deal skylineRev 13"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 3 && (LIVE_BANDS.skyline as { std?: { rev: number } }).std?.rev === SKYLINE_REV_FLOORS + 3, "LIVE_BANDS lists skylineRev 15 with its spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-ok(ARCADE_STANDARD.skyline.spec.rev === 15 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is the dealt stamp's, skylineRev 15's (skylineRev 12's kept)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 4 && (LIVE_BANDS.skyline as { std?: { rev: number } }).std?.rev === SKYLINE_REV_FLOORS + 4, "LIVE_BANDS lists skylineRev 16 with its spec"); // Changed 1 Jan 2027 (routine consequence of skylineRev 16) (was + 3) // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+ok(ARCADE_STANDARD.skyline.spec.rev === 16 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is the dealt stamp's, skylineRev 16's (skylineRev 12's kept)"); // Changed 1 Jan 2027 (routine consequence of skylineRev 16): 15 → 16 // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 ok(JSON.stringify(SKYLINE_STD_SPEC_V11.parts) === JSON.stringify(SKYLINE_STD_SPEC_V10.parts), "the parts are skylineRev 10's");
 ok(SKYLINE_STD_SPEC_V11.parts.reduce((a, p) => a + p.max, 0) === 200, "the parts sum to 200");
 
@@ -519,7 +519,7 @@ section("9. Stage 2: the effects (a drop, a perfect drop, a trim, a sliver, a lo
   for (const id of ["breaker", "hover", "rally", "pinball", "slice", "inkbridge", "tilt"]) ok(!SR.edgelessGame(id), `${id}: keeps its edge glow (other categories' sessions own theirs)`);
   for (const [name, spec] of Object.entries(SPECS.ARCADE_FX_SPECS as Record<string, { game: string }>)) {
     // The Storm, Charge & Bank, Circuit Duel and The Divide draw their own finishes to their signed mockups, so they set edgeGlow: false.
-    const action = ["flip", "swing", "ricochet", "bastion", "skyline", "orbit", "storm", "chargebank", "circuit", "divide", "onebolt", "hitme", "bringdown", "pastlives", "sender", "swallow", "flail"].includes(name);
+    const action = ["flip", "swing", "ricochet", "bastion", "skyline", "orbit", "storm", "chargebank", "circuit", "divide", "onebolt", "hitme", "bringdown", "pastlives", "sender", "swallow", "flail", "allrounder"].includes(name);
     ok(FX.arcadeFxEdgeless(spec) === action, `${name}: edgeless ${action}`);
   }
   // Painting: an edgeless spec's perfect moment leaves the world's edge untouched and calls its moment hook at the event's

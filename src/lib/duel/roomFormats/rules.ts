@@ -24,6 +24,7 @@ export const SALT = {
   mystery: 0x5be0_cd19,
   mysteryDecoys: 0x6a09_e667,
   mysteryWheel: 0x243f_6a88,
+  draftPickTie: 0x85a3_08d3,
 } as const;
 
 /** A seeded shuffle of a copy (Fisher–Yates on its own stream). */
@@ -229,6 +230,40 @@ export function draftGames(state: DraftState, seed: number): PuzzleType[] | null
   const left = draftOpen(state);
   const decider = seededOrder(left, seed, SALT.draftDecider)[0];
   return decider ? [state.picked[0]!, state.picked[1]!, decider] : null;
+}
+
+/* ───────────────── Draft, three or more players ───────────────── */
+
+/**
+ * Everybody's bans, counted (groupDraft.ts): the veto's own rule (vetoOutcome: most votes go, a tie at the cut settled by
+ * the room's seed), except that a game nobody banned never goes. So three players who ban three games lose those three,
+ * and a room where only one game was banned loses one.
+ */
+export function groupBans(shown: readonly PuzzleType[], votes: readonly (PuzzleType | null)[], bans: number, seed: number): VetoResult {
+  const named = shown.filter((t) => votes.includes(t)).length;
+  return vetoOutcome(shown, votes, Math.min(bans, named), seed);
+}
+
+/** One drafted round: its game and the seats that picked it (none: the room's draw filled it). */
+export interface DraftedRound {
+  game: PuzzleType;
+  by: number[];
+}
+
+/**
+ * The rounds everybody's picks make: the most-picked of the open games fill them, a tie settled by the room's seed, and the
+ * seed fills any round nobody picked a game for. Played from the fewest picks to the most, so the room's favourite is last.
+ */
+export function groupLineup(open: readonly PuzzleType[], picks: readonly { slot: number; game: PuzzleType }[], rounds: number, seed: number): DraftedRound[] {
+  const tie = seededOrder(open, seed, SALT.draftPickTie);
+  const by = (t: PuzzleType) => picks.filter((p) => p.game === t).map((p) => p.slot).sort((a, b) => a - b);
+  return tie
+    .map((game) => ({ game, by: by(game) }))
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => b.r.by.length - a.r.by.length || a.i - b.i)
+    .slice(0, Math.max(0, rounds))
+    .reverse()
+    .map((x) => x.r);
 }
 
 /* ─────────────────────────── Mystery ──────────────────────────── */

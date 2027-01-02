@@ -286,9 +286,9 @@ export async function pickUnderdog(roomId: string, game: string): Promise<string
   return reply && reply.ok === false ? reply.message : null;
 }
 
-/** A 1v1 draft's ban or pick (stage 9 PR 5). The server's refusal, or null when it counted. */
-export async function castDraft(roomId: string, game: string): Promise<string | null> {
-  const reply = (await castDraftFn({ data: { roomId, game }, fetch: fetchFor(POLICIES.step) })) as
+/** A draft's ban or pick (stage 9 PR 5); in a room of three or more, `lock` fixes it. The server's refusal, or null when it counted. */
+export async function castDraft(roomId: string, game: string, lock?: boolean): Promise<string | null> {
+  const reply = (await castDraftFn({ data: { roomId, game, ...(lock === undefined ? {} : { lock }) }, fetch: fetchFor(POLICIES.step) })) as
     | { ok: true }
     | { ok: false; message: string }
     | null;

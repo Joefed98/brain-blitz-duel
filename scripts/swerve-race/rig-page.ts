@@ -4,7 +4,7 @@ import { threeView } from "../../src/lib/three/games/swerverace3d";
 import { drawSvr, svrNewView } from "../../src/lib/arcade/swerveRace.renderer";
 import { preloadActionArt } from "../../src/lib/arcade/actionArt";
 import { svrClone, svrInit, svrStep, type SvrState } from "../../src/lib/arcade/swerveRace";
-import type { SvrLevel } from "../../src/lib/arcade/swerveRaceCourse";
+import type { SvrLevel, SvrRev } from "../../src/lib/arcade/swerveRaceCourse";
 type Ev = { t: number; a: number; b: number; c: number };
 const w = window as unknown as Record<string, unknown>;
 let view3d: Awaited<ReturnType<typeof threeView.create>> = null,
@@ -17,8 +17,8 @@ const V = svrNewView(),
 flat.width = size.width * devicePixelRatio;
 flat.height = size.height * devicePixelRatio;
 const g = flat.getContext("2d")!;
-w["start"] = async (seed: number, level: SvrLevel, events: Ev[], three: boolean) => {
-  s = svrInit(seed, level);
+w["start"] = async (seed: number, level: SvrLevel, events: Ev[], three: boolean, rev: SvrRev) => {
+  s = svrInit(seed, level, 5400, rev);
   log = new Map(events.map((e) => [e.t, e]));
   setSvrLive(V);
   await document.fonts.load("800 20px Archivo").catch(() => undefined);
