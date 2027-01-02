@@ -34,7 +34,7 @@ export function tvView(names: readonly [string, string], inks: readonly [string,
         line: tradeTvLine(s, moments, now, names, { over: seen.over, winner }), won: ended && (winner === 0 || winner === 1) ? winner : null,
       };
     },
-    draw(ctx, w, now, { width, height }) {
+    draw(ctx: CanvasRenderingContext2D, w, now, { width, height }) {
       const seen = w as Watched<BlockzoneTradeState>;
       const s = seen.a;
       const k = width / COURT_W;

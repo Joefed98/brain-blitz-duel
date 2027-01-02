@@ -6,7 +6,6 @@
 import { BF6_START_SQUARE, BF_H, BF_HIDDEN, BF_W, bfCells, type BfState } from "@/lib/arcade/blockfall";
 import { BF_COLOURS } from "@/lib/arcade/blockfall.renderer";
 import { blockzoneLayout, drawBlockzoneNeon, type BlockzoneLayout } from "@/lib/arcade/blockzoneNeon.renderer";
-import type { Ctx } from "@/lib/arcade/retroGlow.renderer";
 import { ATTACK_INKS, drawAttackFlights, drawAttackHits, drawAttackWalls, type AttackGate, type Spot } from "../kit/attackLook.renderer";
 import type { AttackMoment } from "../kit/attackWatch";
 import { waitingIn } from "../kit/attack";
@@ -33,7 +32,7 @@ export interface WellLook {
   inks?: readonly [string, string];
 }
 /** A player's well, whole, in `width` × `height` from the context's own corner. */
-export function drawWell(c: Ctx, seat: TradeSeat, width: number, height: number, look: WellLook): BlockzoneLayout {
+export function drawWell(c: CanvasRenderingContext2D, seat: TradeSeat, width: number, height: number, look: WellLook): BlockzoneLayout {
   const L = blockzoneLayout(width, height);
   // Blockzone's own end of a run (its lock sweep and "Run banked") belongs to a run played alone.
   drawBlockzoneNeon(c, { ...seat.well, ended: 0 }, { width, height });
@@ -53,11 +52,21 @@ export function drawWell(c: Ctx, seat: TradeSeat, width: number, height: number,
   return L;
 }
 
+/** One well alone over the whole picture, `top` down from it. */
+export function drawOne(c: CanvasRenderingContext2D, seat: TradeSeat, width: number, height: number, top: number, look: WellLook): void {
+  c.fillStyle = "#070A24";
+  c.fillRect(0, 0, width, height);
+  c.save();
+  c.translate(0, top);
+  drawWell(c, seat, width, height - top, look);
+  c.restore();
+}
+
 export const SMALL_WELL = { w: 26, h: 45 };
 const CELL = 2.1;
 const STEEL = "#8793B8";
 /** The whole of a well in the header: its squares, the piece in hand and, at its side, what is coming to it. */
-export function drawSmallWell(c: Ctx, seat: TradeSeat | null, ink: string, attacker: string, away: boolean): void {
+export function drawSmallWell(c: CanvasRenderingContext2D, seat: TradeSeat | null, ink: string, attacker: string, away: boolean): void {
   const { w, h } = SMALL_WELL;
   const [x0, y0] = [1.5, 1.5];
   c.clearRect(0, 0, w, h);
@@ -97,7 +106,7 @@ export interface PairLook {
   dim?: readonly [boolean, boolean];
   inks: readonly [string, string];
 }
-export function drawPair(c: Ctx, seats: readonly [TradeSeat, TradeSeat], width: number, height: number, { wells: [w, h], top, left }: { wells: readonly [number, number]; top: number; left: readonly [number, number] }, look: PairLook): void {
+export function drawPair(c: CanvasRenderingContext2D, seats: readonly [TradeSeat, TradeSeat], width: number, height: number, { wells: [w, h], top, left }: { wells: readonly [number, number]; top: number; left: readonly [number, number] }, look: PairLook): void {
   c.fillStyle = "#070A24";
   c.fillRect(0, 0, width, height);
   const gates = ([0, 1] as const).map((i) => {

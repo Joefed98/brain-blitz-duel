@@ -4,7 +4,7 @@
  * away from the walls; what lands flashes where it comes in. A game says where its walls stand (`AttackGate`) and draws what
  * arrives itself. Display only: it reads the lane (attack.ts) and the moments (attackWatch.ts).
  */
-import { glow, neon, starburst, type Ctx } from "@/lib/arcade/retroGlow.renderer";
+import { glow, neon, starburst } from "@/lib/arcade/retroGlow.renderer";
 import { ATTACK, type AttackLane, type AttackRules } from "./attack";
 import { lastOf, type AttackMoment } from "./attackWatch";
 
@@ -40,7 +40,7 @@ const HIT_MS = 270;
 const BURST_MS = 230;
 const SHAKE_MS = 230;
 
-const square = (c: Ctx, x: number, y: number, q: number, ink: string, a: number): void => {
+const square = (c: CanvasRenderingContext2D, x: number, y: number, q: number, ink: string, a: number): void => {
   glow(c, x, y, q * 1.9, ink, 0.55 * a);
   c.globalAlpha = a;
   c.fillStyle = ink;
@@ -51,7 +51,7 @@ const square = (c: Ctx, x: number, y: number, q: number, ink: string, a: number)
 };
 
 /** The walls: what is coming from the floor up, oldest lowest. `tick` may have a fraction. */
-export function drawAttackWalls(c: Ctx, g: AttackGate, lane: Pick<AttackLane, "waiting" | "rested">, tick: number, still = false, rules: AttackRules = ATTACK): void {
+export function drawAttackWalls(c: CanvasRenderingContext2D, g: AttackGate, lane: Pick<AttackLane, "waiting" | "rested">, tick: number, still = false, rules: AttackRules = ATTACK): void {
   const fly = still ? 0 : (FLY_MS * 60) / 1000;
   let y = g.foot;
   for (const hit of lane.waiting) {
@@ -82,7 +82,7 @@ export function drawAttackWalls(c: Ctx, g: AttackGate, lane: Pick<AttackLane, "w
 }
 
 /** What was taken off breaking away from the walls, and the flash of what has come in over `across`. */
-export function drawAttackHits(c: Ctx, g: AttackGate, moments: readonly AttackMoment[], now: number, still = false): void {
+export function drawAttackHits(c: CanvasRenderingContext2D, g: AttackGate, moments: readonly AttackMoment[], now: number, still = false): void {
   for (const m of moments) {
     const age = now - m.at;
     if (m.k === "cancel" && age < CANCEL_MS) {
@@ -117,7 +117,7 @@ export const attackFlies = (moments: readonly AttackMoment[], now: number): bool
  * What is crossing: what this player sent, from where they earned it to `rival`; and what the rival sent, from there to both walls.
  * `big`: the size of one of them as it is sent.
  */
-export function drawAttackFlights(c: Ctx, g: AttackGate, moments: readonly AttackMoment[], now: number, { from, rival, big }: { from: readonly Spot[]; rival: Spot; big: number }): void {
+export function drawAttackFlights(c: CanvasRenderingContext2D, g: AttackGate, moments: readonly AttackMoment[], now: number, { from, rival, big }: { from: readonly Spot[]; rival: Spot; big: number }): void {
   for (const m of moments) {
     if (m.k !== "send" && m.k !== "coming") continue;
     const mine = m.k === "send";

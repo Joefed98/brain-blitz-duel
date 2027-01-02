@@ -13,7 +13,7 @@ import { pairOf } from "../kit/Stage";
 import { useStored } from "../kit/useStored";
 import { RowsSent } from "./RowsSent";
 import { sentBy, tradeMatchOf, tradeMoment, tradeWhy } from "./tradeMatch";
-import { drawPair, drawWell } from "./wells.renderer";
+import { drawOne, drawPair } from "./wells.renderer";
 import "./blockzoneLive.css";
 
 export function Result({ puzzle, mine, ...page }: LiveResultProps) {
@@ -56,13 +56,8 @@ export function Replay({ puzzle, mine, people, mySlot, onClose }: LiveReplayProp
     const moments = [watch.current![0].frame(state.seats[0].lane, time), watch.current![1].frame(state.seats[1].lane, time)] as const;
     const full = state.seats.map((p) => p.well.ended === 2) as [boolean, boolean];
     if (one !== null) {
-      ctx.fillStyle = "#070A24";
-      ctx.fillRect(0, 0, width, height);
-      ctx.save();
-      ctx.translate(0, NAMES);
       const inks = one ? ([ATTACK_INKS.them, ATTACK_INKS.you] as const) : ([ATTACK_INKS.you, ATTACK_INKS.them] as const);
-      drawWell(ctx, state.seats[one], width, height - NAMES, { moments: moments[one], now: time, tick: at, still, dim: full[one], inks });
-      ctx.restore();
+      drawOne(ctx, state.seats[one], width, height, NAMES, { moments: moments[one], now: time, tick: at, still, dim: full[one], inks });
       return;
     }
     const wide = width / 2;
