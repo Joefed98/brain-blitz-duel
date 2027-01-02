@@ -22,7 +22,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { captureStageState, clearStageState, fillStageState } from "@/lib/duel/stageState";
 import { hasThumbRow } from "@/lib/gameFrame/thumbRow";
 import { GuideClock } from "@/lib/guides/clock";
-import { clipOf, partEnd, partMs, stillOf, wallAt, type Guide, type GuideBox, type GuidePart } from "@/lib/guides/types";
+import { clipOf, lookOver, partEnd, partMs, stillOf, wallAt, type Guide, type GuideBox, type GuideLook, type GuidePart } from "@/lib/guides/types";
 import { hushForDemo, noteRealInput } from "@/lib/sound";
 import type { PuzzleStageProps } from "@/puzzles/types";
 import { ghostOf } from "./ghost";
@@ -65,12 +65,7 @@ interface Turn {
   mount: number;
   via: Via;
 }
-interface View {
-  k: number;
-  /** The middle of what is seen, px of the region. */
-  x: number;
-  y: number;
-}
+type View = GuideLook;
 
 const ease = (f: number) => (f <= 0 ? 0 : f >= 1 ? 1 : f < 0.5 ? 4 * f * f * f : 1 - (-2 * f + 2) ** 3 / 2);
 const mix = (a: View, b: View, f: number): View => ({ k: a.k * (b.k / a.k) ** f, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
@@ -211,15 +206,7 @@ export function GuideFilm({ guide, Stage, starts, cue, paused, calm, onReady, on
     if (ghost.current) ghost.current.style.transform = to;
   };
   /** The picture's box over `want`, always filled across and down where the region reaches, `want` in the middle. */
-  const over = (want: GuideBox): View => {
-    const box = boxRef.current!;
-    const k = Math.min(box.clientWidth / want[2], box.clientHeight / want[3]);
-    const axis = (size: number, from: number, span: number, all: number) => {
-      const half = size / k / 2;
-      return half * 2 >= all ? all / 2 : Math.max(half, Math.min(all - half, from + span / 2));
-    };
-    return { k, x: axis(box.clientWidth, want[0], want[2], log.w), y: axis(box.clientHeight, want[1], want[3], log.h) };
-  };
+  const over = (want: GuideBox): View => lookOver(boxRef.current!.clientWidth, boxRef.current!.clientHeight, log, want);
 
   const go = (step: number, index: number) => {
     const from = live.current.turn;

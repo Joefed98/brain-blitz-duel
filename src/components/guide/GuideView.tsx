@@ -1,9 +1,9 @@
 import "./guide.css";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button, Icon } from "@/design/components";
 import { useGameDef } from "@/lib/duel/gameLoader";
-import { KIND_NAMES, type Guide, type GuideScoreRow, type GuideStep } from "@/lib/guides/types";
+import { KIND_NAMES, lookOver, type Guide, type GuideScoreRow, type GuideStep } from "@/lib/guides/types";
 import { GuideFilm, type FilmCue } from "./GuideFilm";
 import { useStarts } from "./starts";
 import type { GuideRun } from "./useGuide";
@@ -85,7 +85,9 @@ function Picture({ guide, run, calm }: { guide: Guide | null; run: GuideRun; cal
   const scoring = Boolean(guide && !guide.steps[run.step]!.parts.length);
   return (
     <div className="guide-picture" data-up={up || undefined}>
-      <div className="guide-wait" aria-hidden="true" />
+      <div className="guide-wait" aria-hidden="true">
+        {guide?.poster ? <Poster guide={guide} step={run.step} /> : null}
+      </div>
       {guide ? <Film guide={guide} run={run} calm={calm} onReady={() => setUp(true)} /> : null}
       {guide ? <Score rows={guide.score} open={scoring} /> : null}
       {run.shared || !guide ? null : (
@@ -105,6 +107,23 @@ function Picture({ guide, run, calm }: { guide: Guide | null; run: GuideRun; cal
       )}
     </div>
   );
+}
+
+/** A 3D game's first picture, exactly where the film will have it, while the game's own view is being made. */
+function Poster({ guide, step }: { guide: Guide; step: number }) {
+  const ref = useRef<HTMLImageElement | null>(null);
+  const first = useRef(step);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const { w, h } = guide.log;
+    const look = lookOver(box.clientWidth, box.clientHeight, guide.log, guide.steps[0]!.parts[0]!.cam?.[0]?.on ?? [0, 0, w, h]);
+    el.style.width = `${w * look.k}px`;
+    el.style.transform = `translate(${box.clientWidth / 2 - look.x * look.k}px, ${box.clientHeight / 2 - look.y * look.k}px)`;
+  }, [guide]);
+  // (A phone that comes late into a room opens on a later step: not this picture.)
+  return first.current === 0 ? <img ref={ref} className="guide-poster" src={`/guides/${guide.puzzle.type}.webp`} alt="" decoding="async" /> : null;
 }
 
 /** The film's cue: the step itself, or under the score, once its rows cover the picture, the step that comes after it. */

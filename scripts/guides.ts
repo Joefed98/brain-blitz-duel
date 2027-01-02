@@ -16,7 +16,7 @@ import { dealtSignature, stampSignature } from "../src/lib/duel/dealSignature";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { GUIDES } from "../src/lib/guides/index.data";
 import { guideMs, partMs, type Guide } from "../src/lib/guides/types";
-import { closePages, hash, makeGuide } from "./guides/bake";
+import { closePages, hash, makeGuide, makePoster } from "./guides/bake";
 import { specPath } from "./guides/build";
 import type { GuideSpec } from "./guides/lib";
 
@@ -33,17 +33,16 @@ if (args.includes("--record")) {
   if (res.status) process.exit(res.status);
 }
 
-const index: Record<string, [string, string]> = Object.fromEntries(Object.entries(GUIDES).map(([k, [a, b]]) => [k, [a, b]]));
 let failed = 0;
 for (const type of types) {
   try {
     if (!existsSync(specPath(type))) throw new Error(`no ${specPath(type)}`);
     const { default: spec } = (await import(`../${specPath(type)}`)) as { default: GuideSpec };
     const guide = await makeGuide(type, spec);
-    const text = JSON.stringify(guide);
     mkdirSync("public/guides", { recursive: true });
+    if (await makePoster(type, guide)) guide.poster = true;
+    const text = JSON.stringify(guide);
     writeFileSync(`public/guides/${type}.json`, `${text}\n`);
-    index[type] = [stampSignature(guide.puzzle), hash(text)];
     console.log(`${type}: ${(guideMs(guide) / 1000).toFixed(1)} s, ${(text.length / 1024).toFixed(0)} KB: ${guide.steps.map((s) => `${s.title}${s.parts.length ? ` (${s.parts.map((p) => `${p.join ?? "cut"} ${(partMs(guide, p) / 1000).toFixed(1)}`).join(", ")})` : ""}`).join(" | ")}`);
   } catch (error) {
     failed++;
@@ -51,6 +50,12 @@ for (const type of types) {
   }
 }
 await closePages();
+// The index is always made from the files that are there, so two builds at once can't drop each other's games.
+const index: Record<string, [string, string]> = {};
+for (const file of readdirSync("public/guides").filter((f) => f.endsWith(".json"))) {
+  const text = readFileSync(`public/guides/${file}`, "utf8").trimEnd();
+  index[file.replace(/\.json$/, "")] = [stampSignature((JSON.parse(text) as Guide).puzzle), hash(text)];
+}
 const lines = Object.keys(index).sort().map((t) => `  ${/^[a-z]\w*$/.test(t) ? t : JSON.stringify(t)}: ${JSON.stringify(index[t])},`);
 writeFileSync(
   "src/lib/guides/index.data.ts",

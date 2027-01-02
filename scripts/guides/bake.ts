@@ -1,4 +1,5 @@
 /** Builds a guide, playing a puzzle's round once on the real play screen where a clip needs the board it starts from (build.ts). */
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -37,7 +38,8 @@ async function bake({ pieces, log, puzzle }: NeedsBake["chains"][number], into: 
     into.set(pieces[i]!.key, got[i - 1]!);
   }
   mkdirSync("node_modules/.cache", { recursive: true });
-  writeFileSync(CACHE, JSON.stringify(cache));
+  // (Another build may have written it since.)
+  writeFileSync(CACHE, JSON.stringify({ ...(existsSync(CACHE) ? (JSON.parse(readFileSync(CACHE, "utf8")) as typeof cache) : {}), ...cache }));
 }
 
 export async function makeGuide(type: PuzzleType, spec: GuideSpec, loose = false): Promise<Guide> {
@@ -48,5 +50,34 @@ export async function makeGuide(type: PuzzleType, spec: GuideSpec, loose = false
     if (!(e instanceof NeedsBake)) throw e;
     for (const chain of e.chains) await bake(chain, baked);
     return buildGuide(type, spec, baked, loose);
+  }
+}
+
+/**
+ * A 3D game's first picture, beside its guide: its view takes a moment to be made, and the picture stands there until then.
+ * Anything else opens at once and has none. Returns whether it has one.
+ */
+export async function makePoster(type: PuzzleType, guide: Guide): Promise<boolean> {
+  const first = guide.steps[0]!;
+  const { w, h, runs } = guide.log;
+  if (!runs) return false;
+  const at = await pagesNow();
+  const still: Guide = { ...guide, steps: [{ ...first, parts: [{ ...first.parts[0]!, holds: [[0, 600_000]], marks: [], cam: [{ at: 0, on: [0, 0, w, h] }] }] }] };
+  // A page tall enough for the whole region at its own size.
+  const { page } = await openGuide(at, still, { size: [Math.round(w) + 60, Math.round(h) + 560], scale: 1.5 });
+  try {
+    await page.waitForFunction(() => document.querySelector("[data-guide-at]")?.getAttribute("data-guide-at")?.endsWith(":1"), undefined, { timeout: 30_000 });
+    if (!(await page.locator(".guide-film canvas[data-three-view]").count())) return false;
+    await page.addStyleTag({ content: ".guide-marks, .guide-touch, .guide-score { display: none !important; }" });
+    await page.waitForTimeout(900);
+    const box = (await page.locator(".guide-film [data-game-region]").boundingBox())!;
+    if (Math.abs(box.width - w) > 2) throw new Error(`the first picture came out ${Math.round(box.width)} px wide, not ${w}`);
+    const png = `node_modules/.cache/guide-poster-${type}.png`;
+    await page.screenshot({ path: png, clip: box });
+    const done = spawnSync("python3", ["-c", "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], quality=72, method=6)", png, `public/guides/${type}.webp`]);
+    if (done.status) throw new Error(String(done.stderr));
+    return true;
+  } finally {
+    await page.context().close();
   }
 }

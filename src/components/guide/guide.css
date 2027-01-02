@@ -102,7 +102,16 @@
   inset: 0;
   border-radius: var(--jz-radius-md);
   background: color-mix(in srgb, var(--jz-surface-1) 55%, transparent);
-  transition: opacity 260ms ease-out;
+  overflow: hidden;
+  transition: opacity 260ms ease-out 200ms;
+}
+.guide-poster {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  height: auto;
+  border-radius: 16px;
 }
 .guide-picture[data-up] > .guide-wait {
   opacity: 0;

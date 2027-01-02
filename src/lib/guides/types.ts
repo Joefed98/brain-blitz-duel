@@ -71,6 +71,24 @@ export interface Guide {
   log: StagedDemoLog;
   steps: GuideStep[];
   score: GuideScoreRow[];
+  /** A 3D game: its first picture is kept beside it (<type>.webp) and stands there until the game's own view is up. */
+  poster?: true;
+}
+
+/** Where the picture's window is on the play region: how much larger, and the middle of what is seen (px of the region). */
+export interface GuideLook {
+  k: number;
+  x: number;
+  y: number;
+}
+/** A picture of this size over `want`: filled across and down where the region reaches, `want` in the middle. */
+export function lookOver(width: number, height: number, region: { w: number; h: number }, want: GuideBox): GuideLook {
+  const k = Math.min(width / want[2], height / want[3]);
+  const axis = (size: number, from: number, span: number, all: number) => {
+    const half = size / k / 2;
+    return half * 2 >= all ? all / 2 : Math.max(half, Math.min(all - half, from + span / 2));
+  };
+  return { k, x: axis(width, want[0], want[2], region.w), y: axis(height, want[1], want[3], region.h) };
 }
 
 export const KIND_NAMES: Record<GuideStepKind, string> = {
