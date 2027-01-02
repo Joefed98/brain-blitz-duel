@@ -11,6 +11,7 @@
  */
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
+import { RANKED_ROSTER } from "./rankedRoster";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
 import { CURLING8_TIME_MS, DOWNHILL5_TIME_MS, FIVEHANDS_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, SWERVE_TIME_MS, VERTIGO4_TIME_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
@@ -134,11 +135,12 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
  * Practice only (Joe, 26 Dec 2026, and Fragile and Bring It Down for now, 27 Dec; docs/roster-moves-dec26.md): playable in Practice, where its stars, bests, challenges and
  * packs count as any game's, but never dealt in new rooms, Ranked, the Daily, tournaments or multi-game friend challenges.
  * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
- * comments in RETIRED_TYPES that say "practice only" mean retired.) One Match, Tight Fit, Past Lives and Return to Sender, Swallow the Sun and Flail start here (Joe, 27 Dec 2026).
+ * comments in RETIRED_TYPES that say "practice only" mean retired.) Tight Fit, Past Lives and Return to Sender, Swallow the Sun and Flail start here (Joe, 27 Dec 2026); One Match did
+ * too, and is dealt everywhere since 1 Jan 2027.
  */
-export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "onematch", "tightfit", "onebolt", "hitme", "pastlives", "sender", "flail"]);
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "tightfit", "onebolt", "hitme", "pastlives", "sender", "flail"]);
 
-/** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
+/** Kept out of Ranked whatever the roster says (Joe, 26 Dec 2026). A game not on the roster (rankedRoster.ts) needs no line here. */
 export const RANKED_OUT_TYPES = new Set<PuzzleType>([]);
 
 /**
@@ -156,6 +158,7 @@ export const PLAY_ON_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
  * have aged out. A game retired later joins this list with its retirement.
  */
 export const ARCHIVE_OPEN_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([...PLAY_ON_TYPES, "reaction", "wordslide"]);
+const ROSTER: ReadonlySet<PuzzleType> = new Set(RANKED_ROSTER);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
 export const ARCADE_PHASE_SLACK_MS = 3000;
@@ -255,9 +258,9 @@ export function isDealt(type: PuzzleType): boolean {
   return isPlayable(type) && !PRACTICE_ONLY_TYPES.has(type);
 }
 
-/** True for a game Ranked deals. */
+/** True for a game Ranked deals: dealt, on the roster (rankedRoster.ts) and not in RANKED_OUT_TYPES. */
 export function isRanked(type: PuzzleType): boolean {
-  return isDealt(type) && !RANKED_OUT_TYPES.has(type);
+  return ROSTER.has(type) && isDealt(type) && !RANKED_OUT_TYPES.has(type);
 }
 
 /** Every type still in rotation. */

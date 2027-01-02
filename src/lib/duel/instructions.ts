@@ -2588,7 +2588,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap a lane", detail: "as its note reaches the line." },
         { action: "Hold long ones,", detail: "swipe arrows, tap pairs twice." },
         { action: "Tap a panel:", detail: "left is easier, right pays more." },
-        { action: "The track:", detail: "75 seconds in six sections, the same notes for everyone. Rooms, the Daily and ranked games share one track a day; in Practice pick one, or shuffle.", helpOnly: true },
+        { action: "The track:", detail: "75 seconds in six sections, the same notes for everyone. Rooms and the Daily share one track a day; in Practice pick one, or shuffle.", helpOnly: true },
         { action: "The five choices:", detail: "one in every section after the intro. The panels show both parts first. While they are lit, tap any lane on the left half for Standard (blue) or on the right half for Advanced (gold); a middle lane is neither. The part starts a bar later.", helpOnly: true },
         { action: "Not choosing", detail: "plays Standard with one missed note.", helpOnly: true },
         { action: "Closer is better:", detail: "Perfect scores all of a note, Good three quarters, OK a quarter, a miss nothing.", helpOnly: true },

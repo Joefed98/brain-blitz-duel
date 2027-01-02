@@ -330,16 +330,20 @@ async function matches(db: LocalDb): Promise<void> {
       const outcome = await settle(m, [m.a, m.b]);
       check(fast < 50_000 && outcome === "a", `tie: level on games and points, ${50_000 - fast} ms really saved still decides it (${outcome})`);
     }
-    // The same performance against the same run, live and recorded.
+    // The same performance against the same run, live and recorded. On roster games (rankedRoster.ts): a run holding Tempo or
+    // Polypotions is no opponent since 1 Jan 2027.
+    const [RUN, THEN] = ["pinball", "unblock"] as const;
+    const [run, then] = [dealOf(RUN)!, dealOf(THEN)!];
+    const [thenMs, over] = [puzzleTimeLimitMs(then.puzzle), puzzleTimeLimitMs(run.puzzle) - 3_000];
     for (const [label, mine, theirs, src] of [
       ["the same play", 0, 4_400, "rated"],
       ["an earlier 200", 0, 0, "old"],
     ] as const) {
       q("DELETE FROM public.mm_runs");
-      const live = await begin(["beat", SECOND, SECOND], src === "old");
-      await playRound(live.room, 1, [live.a, live.b], [[live.a, beatRun.answer, landed, mine], [live.b, beatRun.answer, landed, theirs]]);
-      await playRound(live.room, 2, [live.a, live.b], [[live.a, second.answer, 50_000, secondMs - 50_000], [live.b, "", secondMs, 0]]);
-      await playRound(live.room, 3, [live.a, live.b], [[live.a, "", secondMs, 0], [live.b, second.answer, 50_000, secondMs - 50_000]]);
+      const live = await begin([RUN, THEN, THEN], src === "old");
+      await playRound(live.room, 1, [live.a, live.b], [[live.a, run.answer, over, mine], [live.b, run.answer, over, theirs]]);
+      await playRound(live.room, 2, [live.a, live.b], [[live.a, then.answer, 50_000, thenMs - 50_000], [live.b, "", thenMs, 0]]);
+      await playRound(live.room, 3, [live.a, live.b], [[live.a, "", thenMs, 0], [live.b, then.answer, 50_000, thenMs - 50_000]]);
       await settle(live, [live.a, live.b]);
       q(`DELETE FROM public.mm_runs WHERE match_id = '${live.id}' AND owner_id <> '${live.b}'`);
       const me = player();
@@ -349,9 +353,9 @@ async function matches(db: LocalDb): Promise<void> {
       if (!check(met.state === "found" && met.match.kind === "recorded", `tie: ${label}: the run is met (${met.state})`) || met.state !== "found") continue;
       const m = { id: met.match.matchId as string, room: met.match.roomId as string };
       age(m.id);
-      await playRound(m.room, 1, [me], [[me, beatRun.answer, landed, mine]]);
-      await playRound(m.room, 2, [me], [[me, second.answer, 50_000, secondMs - 50_000]]);
-      await playRound(m.room, 3, [me], [[me, "", secondMs, 0]]);
+      await playRound(m.room, 1, [me], [[me, run.answer, over, mine]]);
+      await playRound(m.room, 2, [me], [[me, then.answer, 50_000, thenMs - 50_000]]);
+      await playRound(m.room, 3, [me], [[me, "", thenMs, 0]]);
       const outcome = await settle(m, [me]);
       check(outcome === "draw", `tie: ${label} against a recorded run dealt ${src === "old" ? "before" : "with"} the rule is a draw, as it is live (${outcome})`);
       const facts = JSON.parse(q(`SELECT jsonb_agg(g->'extra' ? 'placeFact') FROM public.mm_matches, jsonb_array_elements(recorded_games->'games') g WHERE id = '${m.id}'`)) as boolean[];
@@ -655,7 +659,7 @@ async function matches(db: LocalDb): Promise<void> {
 
     // A recorded opponent: of two runs, a player is given the one on boards they have not met.
     q("DELETE FROM public.mm_runs");
-    const runs = [await begin(["maze", "tubes", "tubes"]), await begin(["tilegrid", "spotdiff", "spotdiff"])];
+    const runs = [await begin(["maze", "unblock", "unblock"]), await begin(["pairmatch", "commonground", "commonground"])];
     for (const r of runs) {
       for (const round of [1, 2, 3]) await playRound(r.room, round, [r.a, r.b], [[r.a, "", 60_000, 0], [r.b, "", 60_000, 0]]);
       await settle(r, [r.a, r.b]);
@@ -669,7 +673,7 @@ async function matches(db: LocalDb): Promise<void> {
       q(`UPDATE public.mm_queue SET joined_at = joined_at - interval '9 seconds' WHERE user_id = '${me}'`);
       const met = await call(fns.ratedQueuePollFn, {}, userToken(me));
       const first = met.state === "found" ? heldOf(met.match.roomId as string)[0]!.type : met.state;
-      check(first === (i === 0 ? "tilegrid" : "maze"), `seen: a player who has met one run's boards is given the other run (${first})`);
+      check(first === (i === 0 ? "pairmatch" : "maze"), `seen: a player who has met one run's boards is given the other run (${first})`);
     }
   });
 }

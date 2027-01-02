@@ -7,7 +7,7 @@
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { RATED_CHOICES_ON, RATED_FORMATS_ON } from "@/config/matchmakingConfig";
 import { RATED_PLAY_FOR_EVERYONE } from "@/config/ratedConfig";
-import { isPlayable, isRanked, puzzleInfo } from "@/lib/duel/catalogue";
+import { isPlayable, isRanked, PUZZLE_TYPES, puzzleInfo } from "@/lib/duel/catalogue";
 import { stampSignature, dealtSignature } from "@/lib/duel/dealSignature";
 import {
   ARCADE_PICKS,
@@ -61,12 +61,20 @@ export const RATED_SWITCHES: RatedSwitches = {
   choices: RATED_CHOICES_ON,
 };
 
+/**
+ * Whether the roster (rankedRoster.ts) holds a different game for every game of a match: a choice of one category with fewer
+ * (Speed and Cards & Board have two) isn't offered until more of its games join.
+ */
+export function enoughGames(format: RatedFormat, choice: RatedChoice): boolean {
+  return PUZZLE_TYPES.filter((t) => typeFitsChoice(t, choice)).length >= FORMAT_GAMES[format];
+}
+
 /** Why this format and choice can't be queued for (null: they can). The server's own answer, whatever a phone sends. */
 export function ratedOptionRefusal(format: unknown, choice: unknown, switches: RatedSwitches = RATED_SWITCHES): string | null {
   if (!isRatedFormat(format)) return "That match type doesn’t exist.";
   if (!isRatedChoice(choice)) return "That choice doesn’t exist.";
   if (!switches.formats[format]) return "That match type isn’t open yet.";
-  if (!switches.choices[choice]) return "That choice isn’t open yet.";
+  if (!switches.choices[choice] || !enoughGames(format, choice)) return "That choice isn’t open yet.";
   return null;
 }
 
@@ -87,9 +95,10 @@ export function ratedAccessFor(player: { account: boolean; tester: boolean }, sw
 
 /** What the phone may offer (only what is switched on). */
 export function openOptions(switches: RatedSwitches = RATED_SWITCHES): { formats: RatedFormat[]; choices: RatedChoice[] } {
+  const formats = RATED_FORMATS.filter((f) => switches.formats[f]);
   return {
-    formats: RATED_FORMATS.filter((f) => switches.formats[f]),
-    choices: RATED_CHOICES.filter((c) => switches.choices[c]),
+    formats,
+    choices: RATED_CHOICES.filter((c) => switches.choices[c] && formats.some((f) => enoughGames(f, c))),
   };
 }
 
@@ -103,7 +112,7 @@ export function choicePicks(choice: RatedChoice): RoomPick[] {
 
 /**
  * The room settings a match deals with (roomDeal.ts `dealRoomRounds`, the room seed). `ranked` false is a tournament's duel,
- * which deals the games Ranked leaves out too (catalogue.ts RANKED_OUT_TYPES).
+ * which deals every dealt game, on Ranked's roster (rankedRoster.ts) or not.
  */
 export function matchSettings(format: RatedFormat, choice: RatedChoice, ranked = true): RoomSettings {
   const pool = choicePool(choice);
