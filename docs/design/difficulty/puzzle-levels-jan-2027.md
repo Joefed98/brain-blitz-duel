@@ -10,11 +10,11 @@ player work; Expert stretches the best; the better player clearly scores more; a
 
 | | Before | First lap | Now |
 |---|---:|---:|---:|
-| Wrong marks, 252 levels | 272 | 73 | 17 |
+| Wrong marks, 252 levels | 272 | 73 | 18 |
 | Out of reach of the player the level is for | 91 | 16 | 0 |
 | Two players scoring the same | 72 | 14 | 9 |
 | No harder than the level below | 12 | 0 | 0 |
-| The clock far longer than the finish | 47 | 33 | 8 |
+| The clock far longer than the finish | 47 | 33 | 9 |
 | A par nobody or nearly everybody beats | 37 | 1 | 0 |
 | Too soft at the top | 13 | 9 | 0 |
 
