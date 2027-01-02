@@ -872,6 +872,11 @@
   `JOULZ_LIVE_HOSTS=1` has live Rally in it, and the one row of `live_door` says whose rooms may be dealt it; unticking `open` is the off switch.
   `docs/live/server-plan.md` section 20, `docs/live/go-live.md`. Check: live-door-check.
 - **A live match on the room's TV** (1 Jan 2027, off with the rest): section 21. `TvView.versus`, `tvWatchFn`, `TV_GAMES`. Check: live-tv-match-check.
+- **Six live games for two** (2 Jan 2027, each behind its own switch, all off in the repo): Rally, Puck Rush (`puckrushlive@1`), Cue Ball (`cueball@1`), Curl
+  Champ (`curlchamp@2`: curlRev 9's stone, aim and frost, the same frost for both players; `@1` still replays), Blockzone (`blockzonelive@2`, with the attack
+  Trade; `@1` still replays) and The Storm (`stormlive@1`, the same attack). One kit of screens, and one set of attack rules. `docs/live/server-plan.md` sections
+  22 and 23, `docs/live/games/`, compare sheets in `docs/live/next-live/built/`. No stamp of an ordinary round changed. Checks: live-games-room-check,
+  live-attack-kit-check, live-blockzone-trade-check, live-storm-check, and each game's feel and screen checks.
 
 ## The kind of room, Connect a TV, and watching (2 January 2027)
 
