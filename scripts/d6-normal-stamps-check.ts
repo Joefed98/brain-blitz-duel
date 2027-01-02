@@ -67,7 +67,7 @@ console.log("1. Five Hands fiveHandsRev 4: 200 at 112 hand points");
   ok(FH_REV === 4 && FH_REV_128 === 4 && FH_CORE_FULL_V4 === 112 && fhCoreFullFor(4) === 112 && fhCoreFullFor(3) === 143, "fivehands: rooms deal fiveHandsRev 4, full at 112 (rev 3 keeps 143)");
   for (let n = 0; n < 8; n++) ok(deal("fivehands", n).fiveHandsRev === 4, `fivehands: Normal deal ${n} is fiveHandsRev 4`);
   ok(pinned("fivehandsPre128", () => deal("fivehands", 0).fiveHandsRev) === 3, "fivehands: the era pin fivehandsPre128 deals fiveHandsRev 3");
-  ok(LIVE_BANDS.fivehands.rev === 5 && LIVE_BANDS.fivehands.std?.rev === 5, "fivehands: LIVE_BANDS lists fiveHandsRev 5 with its spec");
+  ok(LIVE_BANDS.fivehands.rev === 6 && LIVE_BANDS.fivehands.std?.rev === 6, "fivehands: LIVE_BANDS lists fiveHandsRev 6 with its spec");
   const g3 = fiveHandsGameFor(3);
   const g4 = fiveHandsGameFor(4);
   for (const seed of [0, 9, 77, 4242]) ok(JSON.stringify({ ...g4.init(seed), rev: 3 }) === JSON.stringify(g3.init(seed)) && fhDeal(seed, 4).deck.join() === fhDeal(seed, 3).deck.join(), `fivehands: seed ${seed}'s rev 4 opening is rev 3's exactly (deck and state)`);
@@ -88,7 +88,7 @@ console.log("1. Five Hands fiveHandsRev 4: 200 at 112 hand points");
 
 console.log("2. Cue Ball poolRev 5: Speed from the fifth pot");
 {
-  ok(POOL_REV === 9 && poolFullByS(5) === 60 && POOL_FULL_BY_S_V5 === 60 && POOL_V5_SPEED_AT === 5 && poolFullByS(4) === 69, "pool: poolRev 5 (rooms deal poolRev 9 since 23 Dec 2026), Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");
+  ok(POOL_REV === 10 && poolFullByS(5) === 60 && POOL_FULL_BY_S_V5 === 60 && POOL_V5_SPEED_AT === 5 && poolFullByS(4) === 69, "pool: poolRev 5 (rooms deal poolRev 10 since 2 Jan 2027), Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");
   for (let n = 0; n < 8; n++) {
     const p = pinned("poolPreZones", () => deal("pool", n));
     ok(p.poolRev === 5 && POOL_BANK_V3.includes(p.seed), `pool: Normal deal ${n} is poolRev 5 from the poolRev 3 bank`);

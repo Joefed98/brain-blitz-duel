@@ -14,7 +14,7 @@ import type { Owned } from "./sportsLiveKit";
 export type Livery = "red" | "blue" | "stripes" | "gold" | "neon";
 type RGB = [number, number, number];
 const PAINT: Record<Livery, { body: RGB; trim: RGB; under: RGB }> = {
-  red: { body: [168, 6, 26], trim: [226, 164, 58], under: [16, 32, 88] },
+  red: { body: [192, 12, 31], trim: [226, 164, 58], under: [16, 32, 88] },
   blue: { body: [14, 104, 190], trim: [126, 214, 240], under: [8, 26, 62] },
   stripes: { body: [0, 40, 235], trim: [70, 214, 255], under: [2, 12, 74] },
   gold: { body: [255, 158, 16], trim: [255, 244, 200], under: [70, 20, 2] },
@@ -86,7 +86,7 @@ function neonLines(pod: boolean) {
 }
 /** Each kit part's colour, and whether it shines. */
 const PART: Record<(typeof RACING_CAR_KIT)[number], readonly [string, string, boolean]> = {
-  carbon: ["#0b0d13", "#0b0d13", false], hole: ["#030304", "#030304", false], rubber: ["#15161a", "#15161a", false], disc: ["#383538", "#383538", false], band: ["#e2b04a", "#9fe3f5", false], // design-lint-ignore: 3D game art (car)
+  carbon: ["#0b0d13", "#0b0d13", false], hole: ["#030304", "#030304", false], rubber: ["#25252a", "#25252a", false], disc: ["#383538", "#383538", false], band: ["#e2b04a", "#9fe3f5", false], // design-lint-ignore: 3D game art (car)
   wing: ["#14265e", "#0b2f66", true], paintw: ["#c8102e", "#1487d6", true], halo: ["#1a2036", "#1a2036", true], jz_shell: ["#0f2350", "#e8eef8", true], jz_visor: ["#12b4e6", "#20242e", true], // design-lint-ignore: 3D game art (car)
   jz_gold: ["#dfa43a", "#4aa8e0", true], glass: ["#c7d6e6", "#c7d6e6", true], metal: ["#4a3b33", "#4a3b33", false], rim: ["#3a3d48", "#3a3d48", true], nut: ["#dfa43a", "#9fe3f5", true], // design-lint-ignore: 3D game art (car)
 };
@@ -106,12 +106,18 @@ const KITS: Partial<Record<Livery, Kit>> = { stripes: STRIPES, gold: GOLD, neon:
 
 /** A kit split into what shines and what doesn't, its parts coloured and its occlusion multiplied in. */
 function split(g: BufferGeometry, c: Livery): { matte: BufferGeometry; gloss: BufferGeometry } {
+  const normals = g.getAttribute("normal");
   const src = g.getAttribute("color"), n = src.count, C = new Float32Array(n * 3), part = new Uint8Array(n), k = new Color();
   for (let i = 0; i < n; i++) {
-    const p = Math.round(src.getY(i) * 255), shiny = PART[RACING_CAR_KIT[p]!]![2], ao = shiny ? 0.82 + 0.18 * src.getX(i) : 0.35 + 0.65 * src.getX(i);
+    const p = Math.round(src.getY(i) * 255), shiny = PART[RACING_CAR_KIT[p]!]![2], ao = shiny ? 0.82 + 0.18 * src.getX(i) : 0.42 + 0.58 * src.getX(i);
     part[i] = p;
     const name = RACING_CAR_KIT[p]!;
     k.set(KITS[c]?.[name] ?? PART[name]![c === "blue" ? 1 : 0]);
+    // Bake a broad band of sky into the tread once. The carbon sidewalls stay dark.
+    if (name === "rubber") {
+      const tread = 1 - Math.abs(normals.getX(i));
+      k.multiplyScalar(1 + 2.2 * tread * tread);
+    }
     C.set([k.r * ao, k.g * ao, k.b * ao], i * 3);
   }
   const I = g.index!, A: number[] = [], B: number[] = [];
@@ -162,8 +168,8 @@ export class Car6 {
     // The model's thin shells (tyres, wing plates) are seen from both sides, as the mockup drew them.
     // A bought paint is metallic, under glass, in a studio of its own; its light spills on the road beneath.
     const dress = DRESS[colour], studio = dress && !lite ? paintStudio(this.owned, dress.studio) : null;
-    const gloss = (o: { map?: ReturnType<typeof livery> }) => lite ? new MeshLambertMaterial({ vertexColors: true, map: o.map ?? null, side: DoubleSide }) : new MeshPhysicalMaterial({ vertexColors: true, map: o.map ?? null, side: DoubleSide, clearcoat: 1, clearcoatRoughness: 0.04, roughness: 0.32, metalness: 0.15, envMapIntensity: 1.15, ...(studio && dress ? { envMap: studio, metalness: dress.metal, roughness: dress.rough, clearcoatRoughness: 0.02, envMapIntensity: 1.6 } : {}) });
-    const matte = lite ? new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }) : new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.6, envMapIntensity: 0.4, ...(studio ? { envMap: studio } : {}) });
+    const gloss = (o: { map?: ReturnType<typeof livery> }) => lite ? new MeshLambertMaterial({ vertexColors: true, map: o.map ?? null, side: DoubleSide }) : new MeshPhysicalMaterial({ vertexColors: true, map: o.map ?? null, side: DoubleSide, clearcoat: 1, clearcoatRoughness: 0.06, roughness: 0.26, metalness: 0.15, envMapIntensity: 1.15, ...(studio && dress ? { envMap: studio, metalness: dress.metal, roughness: dress.rough, clearcoatRoughness: 0.02, envMapIntensity: 1.6 } : {}) });
+    const matte = lite ? new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }) : new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.53, envMapIntensity: 0.52, ...(studio ? { envMap: studio } : {}) });
     const shine = gloss({});
     this.mats.push(matte, shine, this.lamp);
     this.bloom = glow("#ff3a2a", 0.7, 0.75, [0, 0.385, -2.52]); // design-lint-ignore: 3D game art (tail lamp)

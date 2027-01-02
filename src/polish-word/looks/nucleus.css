@@ -51,7 +51,7 @@
 
 /* ---------------------------------------------------------------- the orbit */
 .nu-orbit { position: absolute; inset: 0; }
-.nu-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 7px color-mix(in srgb, #0a0618 45%, transparent)); }
+.nu-rings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 3px color-mix(in srgb, #0a0618 55%, transparent)); }
 /* The dial stands a hair taller than the discs' orbit, as signed. */
 .nu-dial { transform: scaleY(1.007); transform-origin: 50% 50%; }
 .nu-rings * { vector-effect: non-scaling-stroke; fill: none; }
@@ -69,7 +69,7 @@
 
 /* A disc: the button is the place that takes the tap; its ledge and its face are drawn in it, a pixel or two over the edge. */
 :is(#wk, .nu-disc).nu-disc {
-  --face: radial-gradient(circle at 44% 40%, #f5ebd4, #f3ead1 62%, #efe5cb);
+  --face: radial-gradient(circle at 32% 23%, #fff9e8, #f4ead2 53%, #e3cfaa);
   --ledge: linear-gradient(100deg, #dcb06a 12%, #c39d5e 46%, #7d5d2c 78%, #8a6a38);
   --low: #a38a5c;
   position: absolute;
@@ -91,9 +91,9 @@
 .nu-disc { translate: 0 -2px; }
 .nu-disc::before { content: ""; position: absolute; inset: 0.6% -0.2% 0 0.4%; border-radius: 50%; background: var(--ledge); box-shadow: 0 0 0 0.6px color-mix(in srgb, #4a3716 60%, transparent), 0 3px 5px color-mix(in srgb, #0a0618 60%, transparent); transform: translateY(1.8%); }
 .nu-cap { position: absolute; inset: 1% 3.2% 4.4% 1.8%; overflow: hidden; border-radius: 50%; background: var(--face); box-shadow: inset -2.2px -2.6px 2.6px -0.8px var(--low), inset 1px 1.6px 1.4px -0.4px color-mix(in srgb, white 65%, transparent), 0.6px 0.8px 1px color-mix(in srgb, #4a3716 70%, transparent); }
-.nu-disc[data-on]:not([data-centre])::after { content: ""; position: absolute; inset: 0.4%; border-radius: 50%; box-shadow: inset 0 0 0 2.7px #6bdcff, 0 0 0 0.8px #5d7f86, 0 0 10px 3px color-mix(in srgb, #45b8f0 48%, transparent); transform: translateY(1.2%); }
+.nu-disc[data-on]:not([data-centre])::after { content: ""; position: absolute; inset: 0.4%; border-radius: 50%; box-shadow: inset 0 0 0 2.7px #6bdcff, 0 0 0 0.8px #5d7f86, 0 0 6px 2px color-mix(in srgb, #45b8f0 54%, transparent); transform: translateY(1.2%); }
 .nu-disc[data-on]:not([data-centre]) .nu-cap { inset: 2.6% 3.4% 5.4%; }
-:is(#wk, .nu-disc).nu-disc[data-centre] { --face: linear-gradient(160deg, #f7b94f, #f5b548 45%, #f3b13e); --ledge: linear-gradient(140deg, #6e8b98 6%, #35525f 24%, #1b333e 55%, #0b1620 92%); --low: #a87708; width: calc(92 / 372 * 100cqw); height: calc(92 / 372 * 100cqw); margin: calc(-46 / 372 * 100cqw) 0 0 calc(-46 / 372 * 100cqw); }
+:is(#wk, .nu-disc).nu-disc[data-centre] { --face: linear-gradient(152deg, #ffe4a6, #ffc359 28%, #f5b548 52%, #de8825); --ledge: linear-gradient(140deg, #6e8b98 6%, #35525f 24%, #1b333e 55%, #0b1620 92%); --low: #a87708; width: calc(92 / 372 * 100cqw); height: calc(92 / 372 * 100cqw); margin: calc(-46 / 372 * 100cqw) 0 0 calc(-46 / 372 * 100cqw); }
 .nu-disc[data-centre]::before { inset: -2.8% -3% -2.6% -3%; box-shadow: 0 3px 5px color-mix(in srgb, #0a0618 75%, transparent); transform: translateY(2.2%); }
 .nu-disc[data-centre] .nu-cap { inset: 0.6% 0.8% 0.8% 0.6%; box-shadow: inset -3px -3.4px 3.2px -0.8px var(--low), inset 3.6px 4.2px 2.4px -3px color-mix(in srgb, #fff0cc 75%, transparent); }
 :is(#wk, .nu-disc).nu-disc[data-dark]:not([data-on]) { --face: linear-gradient(150deg, #554b70, #494064 55%, #3f3659); --ledge: linear-gradient(140deg, #54798a 4%, #234450 26%, #16313d 60%, #0b1a24 94%); --low: #2c2147; color: #a99bb8 !important; }
@@ -109,6 +109,16 @@
 .nu-beads [data-bead="going"] { background: radial-gradient(circle at 42% 38%, #c4f2ff 0 9%, transparent 15%), #6bdcff; box-shadow: 0 0 0 0.8px #23495c, 0 0 0 1.4px color-mix(in srgb, #fffaf0 80%, transparent); }
 .nu-beads [data-bead="gone"] { background: #272439; box-shadow: inset 0 0 0 0.9px #211e33, inset 0 0 0 1.7px #514e60, 0 0 0 0.8px #1c1930, 0 0 0 1.4px color-mix(in srgb, #fffaf0 80%, transparent); }
 .nu-disc[data-dark] .nu-beads i { background: #272439; box-shadow: 0 0 0 0.8px #1c1930, 0 0 0 1.7px #cfc4da; }
+
+/* A charge moves into its socket independently of the letter and tap target. */
+@media (prefers-reduced-motion: no-preference) {
+  .nu:not([data-fin]) .nu-beads [data-bead="going"] { animation: nu-seat 180ms ease-out backwards; }
+}
+@keyframes nu-seat {
+  from { translate: 0 -1.5px; }
+  58% { translate: 0 0.5px; }
+  to { translate: 0 0; }
+}
 
 /* ---------------------------------------------------------------- the word and the buttons */
 .nu-word { position: relative; display: flex; width: 247px; height: 46px; flex: none; margin-top: calc(5.1cqh + 5px); padding: 0 27px; align-items: center; justify-content: space-between; border-radius: 23px; background: #150f25; box-shadow: inset 0 0 0 1px #0e091b, 0 1px 0 #463e60; color: #fbf8f2; }

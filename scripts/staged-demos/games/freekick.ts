@@ -1,115 +1,93 @@
-import { FlickMeter } from "../../../src/lib/arcade/flick";
-import { FK10_AIM_MAX, FK10_DIR_MAX, FK10_SPEED_MAX, FK10_SPEED_MIN, fk10Pack, type Fk10Fly } from "../../../src/lib/arcade/freekickV10";
-import {
-  FK8_AIM,
-  FK8_FLIGHT,
-  FK8_INPUT_FLICK,
-  FK8_OUT_GOAL,
-  FK8_OUT_SAVED,
-  FK8_SETTLE,
-  fk10Corner,
-  fk10Finish,
-  fk8KickOf,
-  fk8MeetTick,
-  fk8Step,
-  type Fk8State,
-} from "../../../src/lib/arcade/freekickV8";
-import { FK8_W, fk10Direction, fk10Read, fk8BallPx, fk8View } from "../../../src/lib/arcade/freekickV8.view";
+import { FK8_AIM, FK8_FLIGHT, FK8_INPUT_LINE, FK8_OUT_GOAL, FK8_OUT_SAVED, FK8_SETTLE, fk8KickOf, fk8MeetTick, fk8Step, fk10Corner, type Fk8State } from "../../../src/lib/arcade/freekickV8";
+import { fk8BallPx, fk8Camera, fk8Px, fk8View } from "../../../src/lib/arcade/freekickV8.view";
+import { fk11Read, fk11Tip } from "../../../src/lib/arcade/freekickV11.view";
 import type { Driver, Play, Pt } from "../lib";
 
 /** The pitch's box on the recording screen. */
 const TOP = 52;
 const PITCH_H = 792;
 const MS = 1000 / 60;
-/** The finger's ticks from its first move to its lift. */
-const TICKS = 11;
+/** The finger's ticks at rest on the ball, and at the line's end before it lifts. */
+const DOWN = 14;
+const REST = 16;
 
-/** A flick: how far below the ball's middle it starts (px), its lean (degrees, right is +), its length, how far its middle bows right (px). */
-export interface Flick {
-  low: number;
-  lean: number;
-  len: number;
+/** A drawn shot: where it crosses the goal (mm across and up), how far its middle bows right (px), how many ticks it takes. */
+interface Line {
+  x: number;
+  y: number;
   bow: number;
+  ticks: number;
 }
-const path = (s: Fk8State, f: Flick): { x: number; y: number }[] => {
+const path = (s: Fk8State, f: Line): Pt[] => {
   const ball = fk8BallPx(s);
-  const a = (f.lean * Math.PI) / 180;
-  const [ux, uy] = [Math.sin(a), -Math.cos(a)];
-  return Array.from({ length: TICKS + 1 }, (_, n) => {
-    const u = n / TICKS;
-    const side = f.bow * 4 * u * (1 - u);
-    return { x: Math.round(ball.x + ux * f.len * u - uy * side), y: Math.round(ball.y + f.low + uy * f.len * u + ux * side) };
+  const tip = fk11Tip(ball, fk8Px(fk8Camera(s), f.x, f.y, 0));
+  const len = Math.hypot(tip.x - ball.x, tip.y - ball.y);
+  return Array.from({ length: f.ticks + 1 }, (_, n) => {
+    const u = n / f.ticks;
+    const b = f.bow * 4 * u * (1 - u);
+    return [Math.round(ball.x + (tip.x - ball.x) * u - ((tip.y - ball.y) / len) * b), Math.round(ball.y + (tip.y - ball.y) * u + ((tip.x - ball.x) / len) * b)];
   });
 };
-/** The shot flick `f` makes when it lifts at `s` (the stage's own reading of a finger, freekickV8Stage.tsx), and where it ends. */
-export function kick(s: Fk8State, f: Flick): Fk10Fly | null {
+/** What a line does when it lifts on tick `lift` (the stage's own reading of the finger), by the sim. */
+function shoot(from: Fk8State, f: Line, lift = from.tick + 60): { done: Fk8State; fly: NonNullable<Fk8State["fly"]>; bend: number } | null {
   fk8View.h = PITCH_H;
-  const pts = path(s, f);
-  const meter = new FlickMeter();
-  meter.start(pts[0]!.x, pts[0]!.y, 0);
-  pts.slice(1).forEach((p, i) => meter.move(p.x, p.y, (i + 1) * MS));
-  const speed = Math.round((meter.lift(TICKS * MS)!.speed / FK8_W) * 1000);
-  const read = fk10Read(fk8BallPx(s), pts);
-  if (!read || read.dy >= 0 || speed < FK10_SPEED_MIN) return null;
-  const a = fk10Direction(s, read.dx, read.dy);
-  if (Math.abs(a) > Math.min(FK10_DIR_MAX, FK10_AIM_MAX * 2)) return null;
-  const n = fk8Step(s, { t: s.tick + 1, k: FK8_INPUT_FLICK, a, b: Math.min(FK10_SPEED_MAX, speed), c: fk10Pack(read.low, read.side), d: read.curve });
-  return n.fly ? fk10Finish(n.fly, fk8KickOf(s), s.level) : null;
+  let s = from;
+  while (s.tick < lift - 1 && s.phase !== FK8_SETTLE) s = fk8Step(s, null);
+  const line = fk11Read(s, path(from, f).map(([x, y], n) => ({ x, y, at: n * MS })));
+  if (!line) return null;
+  s = fk8Step(s, { t: s.tick + 1, k: FK8_INPUT_LINE, ...line });
+  let fly = s.fly;
+  for (let n = 0; n < 400 && s.phase !== FK8_SETTLE; n++) {
+    s = fk8Step(s, null);
+    if (s.fly) fly = s.fly;
+  }
+  return fly ? { done: s, fly, bend: line.c } : null;
 }
-/** The first flick the test likes whose neighbours (a little left, right, longer, shorter) it likes too, best `worth` first. */
-export function choose(s: Fk8State, flicks: Flick[], worth: (f: Fk10Fly) => number): Flick {
-  let best: Flick | null = null;
+type Shot = NonNullable<ReturnType<typeof shoot>>;
+/** The line the test likes best, if it likes its neighbours (a little left, right, higher, lower) too. */
+function choose(s: Fk8State, lines: Line[], worth: (shot: Shot) => number, lift?: number): Line {
+  let best: Line | null = null;
   let most = 0;
-  for (const f of flicks) {
-    const each = [f, { ...f, lean: f.lean - 1 }, { ...f, lean: f.lean + 1 }, { ...f, len: f.len - 6 }, { ...f, len: f.len + 6 }].map((g) => {
-      const fly = kick(s, g);
-      return fly ? worth(fly) : 0;
-    });
-    const v = Math.min(...each);
+  const rate = (f: Line) => {
+    const shot = shoot(s, f, lift);
+    return shot ? worth(shot) : 0;
+  };
+  for (const f of lines) {
+    let v = rate(f);
+    if (v <= most) continue;
+    for (const [dx, dy] of [[-90, 0], [90, 0], [0, 90], [0, -60]] as const) v = Math.min(v, rate({ ...f, x: f.x + dx, y: Math.max(0, f.y + dy) }));
     if (v > most) [most, best] = [v, f];
   }
-  if (!best) throw new Error(`no flick for kick ${s.k}`);
+  if (!best) throw new Error(`no line for kick ${s.k}`);
   return best;
 }
-const range = (a: number, b: number, by: number) => Array.from({ length: Math.floor((b - a) / by) + 1 }, (_, i) => a + i * by);
-const flicks = (lows: number[], bows: number[], lens = [190, 230, 270]): Flick[] =>
-  lows.flatMap((low) => bows.flatMap((bow) => lens.flatMap((len) => range(-34, 34, 1).map((lean) => ({ low, lean, len, bow })))));
-export const LOW = [30, 26, 22, 18, 14];
-/** The top of the ball: from its middle the strike still rises into the wall. */
-export const TOPS = [-17, -20];
-export { flicks };
-
-const goal = (f: Fk10Fly) => f.out === FK8_OUT_GOAL;
-/** Clear of the keeper and the frame: a goal `side` of the middle. */
-export const over = (side: number) => (f: Fk10Fly) => (goal(f) && !f.under && f.cx * side > 900 ? 1 + f.cy / 4000 : 0);
-export const bent = (s: Fk8State) => (f: Fk10Fly) => (goal(f) && fk10Corner(fk8KickOf(s), f) ? 1 + Math.abs(f.spin) / 100 : 0);
-export const under = (side: number) => (f: Fk10Fly) => (goal(f) && f.under && f.cx * side > 1200 ? 1 : 0);
-export const saved = (side: number) => (f: Fk10Fly) => (f.out === FK8_OUT_SAVED && f.cx * side > 1200 ? 1 + Math.abs(f.cx) / 4000 : 0);
+const lines = (xs: number[], ys: number[], bows: number[], ticks = [26]): Line[] => xs.flatMap((x) => ys.flatMap((y) => bows.flatMap((bow) => ticks.map((t) => ({ x, y, bow, ticks: t })))));
+const WIDE = [-2900, -2500, -2000, -1400, 1400, 2000, 2500, 2900];
+const ACROSS = Array.from({ length: 23 }, (_, i) => -3300 + i * 300);
+const goal = ({ fly }: Shot) => fly.out === FK8_OUT_GOAL;
+const on = (side: number) => (shot: Shot) => (goal(shot) && shot.fly.cx * side > 900 ? 1 + Math.abs(shot.fly.cx) / 4000 : 0);
+const saved = (side: number) => (shot: Shot) => (shot.fly.out === FK8_OUT_SAVED && shot.fly.cx * side > 900 ? 1 + Math.abs(shot.fly.cx) / 4000 : 0);
 
 const state = (d: Driver) => d.state<Fk8State>();
-const page = (p: { x: number; y: number }): Pt => [p.x, p.y + TOP];
-const aiming = (d: Driver) => d.skipTo((s) => s.phase === FK8_AIM, 200);
+const page = ([x, y]: Pt): Pt => [x, y + TOP];
+const aiming = (d: Driver) => d.skipTo((s) => s.phase === FK8_AIM && !s.cue, 260);
 
-/** Puts the finger down where the flick starts, waits `hold` ticks and flicks. */
-async function flick(d: Driver, at: Fk8State, f: Flick, hold = 16): Promise<void> {
+/** Puts the finger on the ball, draws the line, rests at its end and lifts; then on until the kick is over. */
+async function draw(d: Driver, at: Fk8State, f: Line): Promise<void> {
   const pts = path(at, f);
   await d.press(page(pts[0]!));
-  await d.step(hold);
-  for (let n = 1; n <= TICKS; n++) {
-    await d.move(page(pts[n]!));
-    if (n < TICKS) await d.step();
+  await d.step(DOWN);
+  for (const p of pts.slice(1)) {
+    await d.move(page(p));
+    await d.step();
   }
+  await d.step(REST);
   await d.release();
   await d.step(2);
-  await d.skipTo((s) => s.phase !== FK8_FLIGHT, 240);
+  await d.skipTo((s) => s.phase === FK8_SETTLE, 300);
   const s = await state(d);
   d.log(`kick ${s.k}`, f, s.res);
 }
-async function plan(d: Driver, list: Flick[], worth: (s: Fk8State) => (f: Fk10Fly) => number): Promise<{ s: Fk8State; f: Flick }> {
-  const s = await state(d);
-  return { s, f: choose(s, list, worth(s)) };
-}
-const sideOf = async (d: Driver) => Math.sign((await state(d)).res!.k1 || 1);
 
 /** Nothing is drawn while recording (only touches and inputs are kept), so the 3D view's painting is left out: it is most of the time. */
 const unpainted = (d: Driver) =>
@@ -118,64 +96,64 @@ const unpainted = (d: Driver) =>
     for (const name of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) gl[name] = () => undefined;
   });
 
+/** freekickRev 11: the shot is a line drawn from the ball; its end is where the ball goes, its bow the bend, and a lift shoots. */
 export default (async (d) => {
   await unpainted(d);
   fk8View.h = PITCH_H;
   // A first kick off the clips: the game's own opening hint goes with it.
   await aiming(d);
-  let p = await plan(d, flicks(LOW, [0]), () => (f) => (goal(f) ? 1 : 0));
-  await flick(d, p.s, p.f);
+  let s = await state(d);
+  await draw(d, s, choose(s, lines(WIDE, [1500, 1000, 1900], [0]), (x) => (goal(x) ? 1 : 0)));
 
   await aiming(d);
-  p = await plan(d, flicks(LOW, [0]), () => (f) => Math.max(over(1)(f), over(-1)(f)));
-  await d.clip("Flick through the ball", async () => {
+  s = await state(d);
+  let f = choose(s, lines(WIDE, [1900, 1500, 1100], [0]), (x) => Math.max(on(1)(x), on(-1)(x)));
+  await d.clip("Draw from the ball to the goal", async () => {
     await d.step(25);
-    await flick(d, p.s, p.f, 20);
+    await draw(d, s, f);
     await d.step(62);
   });
 
   await aiming(d);
-  p = await plan(d, flicks([30, 22, 14], [-60, -45, -32, 32, 45, 60]), bent);
-  await d.clip("Curve the flick to bend it", async () => {
+  s = await state(d);
+  f = choose(s, lines(WIDE, [1900, 1600], [-46, -36, 36, 46]), (x) => (goal(x) && fk10Corner(fk8KickOf(s), x.fly) ? 1 + Math.abs(x.bend) / 300 : 0));
+  await d.clip("Bow the line to bend it", async () => {
     await d.step(25);
-    await flick(d, p.s, p.f, 20);
+    await draw(d, s, f);
     await d.step(66);
   });
 
   await aiming(d);
-  p = await plan(d, flicks(TOPS, [0], [150, 170, 190]), () => (f) => Math.max(under(1)(f), under(-1)(f)));
-  await d.clip("Start high on it: it stays low", async () => {
+  s = await state(d);
+  // Under the one who jumps, or round the end of the wall: a narrow way, so every line along the grass is tried.
+  f = choose(s, lines(ACROSS, [60, 200], [0, -20, 20, -40, 40, -60, 60], [14, 20, 26]), (x) => (x.fly.cy < 700 ? Math.max(on(1)(x), on(-1)(x)) : 0));
+  await d.clip("End it low: the ball stays low", async () => {
     await d.step(25);
-    await flick(d, p.s, p.f, 20);
+    await draw(d, s, f);
     await d.step(62);
   });
-  const side = await sideOf(d);
+  const side = Math.sign((await state(d)).res!.k1 || 1);
 
   await aiming(d);
-  p = await plan(d, flicks(LOW, [0, -32, 32]), () => (f) => (goal(f) && f.cx * side > 900 ? 1 + Math.abs(f.cx) / 4000 : 0));
+  s = await state(d);
+  // He leans to the side the last one went: the same side again is saved.
+  f = choose(s, lines(ACROSS, [1500, 1100, 700], [0, -36, 36], [26, 34]), saved(side));
   await d.clip("Same side twice, he saves it", async () => {
-    await d.step(15);
-    await flick(d, p.s, p.f, 12);
-    await aiming(d);
-    p = await plan(d, flicks(LOW, [0]), () => saved(side));
-    await d.step(8);
-    await flick(d, p.s, p.f, 12);
-    await d.step(60);
+    await d.step(25);
+    await draw(d, s, f);
+    await d.step(62);
   });
 
   await aiming(d);
-  await d.clip("Flick as the gold ring closes", async () => {
+  await d.clip("Lift as the gold ring closes", async () => {
     await d.step(20);
     await d.tap('[data-mode="pass"]');
-    await d.skipTo((s) => s.mode === 1, 30, 1);
-    let s = await state(d);
+    await d.skipTo((x) => x.mode === 1, 30, 1);
+    s = await state(d);
     const meet = fk8MeetTick(s);
-    const now = s.tick;
-    while (s.tick < meet - 1) s = fk8Step(s, null);
-    const f = choose(s, flicks(LOW, [0]), (g) => Math.max(over(1)(g), over(-1)(g)));
-    await d.step(meet - now - TICKS - 20);
-    await flick(d, s, f, 20);
+    const best = choose(s, lines(WIDE, [1900, 1500, 1100], [0]), (x) => Math.max(on(1)(x), on(-1)(x)), meet);
+    await d.step(meet - s.tick - DOWN - best.ticks - REST - 1);
+    await draw(d, s, best);
     await d.step(62);
   });
-  if ((await state(d)).phase !== FK8_SETTLE) d.log("the last kick ran past its result");
 }) satisfies Play;

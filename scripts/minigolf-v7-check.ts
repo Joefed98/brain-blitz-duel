@@ -121,7 +121,8 @@ for (const level of MG_LEVEL_NAMES) {
   console.log(`  - ${level}: ${n} courses cover all ${bank.flat().length} holes, every one at 200; the slowest possible course takes ${(slowest / 60).toFixed(1)} s of 90`);
 }
 
-// 3. The deal.
+// 3. The deal (rooms deal golfRev 8 since 2 Jan 2027: the same holes and pars on its own points).
+setDealPin("arcadePreDifficulty", true);
 ok(MINIGOLF_STD_SPEC_V7.rev === MINIGOLF_REV_CLUB && MINIGOLF_STD_SPEC_V7.parts.map((p) => `${p.key}:${p.max}`).join() === "core:120,par:80", "two parts: Holes 120 and Par 80");
 for (const [i, level] of MG_LEVEL_NAMES.entries()) {
   let at200 = 0;

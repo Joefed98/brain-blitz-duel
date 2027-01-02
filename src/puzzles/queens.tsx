@@ -9,7 +9,7 @@
  * On queensRev 2 (22 Dec 2026, agreed/queens.ts) a line above the buttons shows the quota, then the tapped square's row,
  * column and region counts, and Pattern switches on the high-contrast region borders. Presentation only.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   QUEENS_CROSS,
@@ -56,13 +56,14 @@ const LIVE_WIDTH = 378;
 const LIVE_RIM = 1.5;
 
 /** The crown on a square: `size` is pearl to pearl. */
-function Crown({ x, y, size, tone, ghost = false }: { x: number; y: number; size: number; tone: "gold" | "red"; ghost?: boolean }) {
+const Crown = memo(function Crown({ x, y, size, tone, ghost = false }: { x: number; y: number; size: number; tone: "gold" | "red"; ghost?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${size / 100})`} className={`cr-crown cr-crown-${tone}`} data-crown-tone={tone}>
       {ghost ? (
         <path d={CROWN_BODY + CROWN_BAND} className="cr-ghost" />
       ) : (
         <>
+          <path d={CROWN_BODY + CROWN_BAND} transform="translate(1 6)" fill="#281814" opacity={0.4} />
           <path d={CROWN_BODY} className="cr-crown-body" />
           <path d={CROWN_BAND} className="cr-crown-band" />
           <path d={CROWN_STRIP} className="cr-crown-strip" />
@@ -74,7 +75,7 @@ function Crown({ x, y, size, tone, ghost = false }: { x: number; y: number; size
       )}
     </g>
   );
-}
+});
 
 /**
  * The board, drawn at `cw` × `ch` px squares with `rim` px round them. Each square is a `[data-cell]` group (the tap

@@ -21,11 +21,17 @@ export const CARDS_DEMO_OVERCHARGE: Readonly<Record<string, number>> = { mahjong
 
 // Current Normal table deals. A recording carries its own seed, scoring and layout.
 export const CARDS_DEMO_TABLE: Readonly<Partial<Record<string, number>>> = {
-  freecell: 8,
-  mahjong: 7,
-  tripeaks: 8,
-  fivehands: 5,
+  freecell: 9,
+  mahjong: 8,
+  tripeaks: 9,
+  fivehands: 6,
 };
+
+/**
+ * The stamps of the recordings made before the difficulty pass (2 Jan 2027). That pass moved clocks, deals and weights and left
+ * the play alone, so these recordings still play and still teach.
+ */
+export const CARDS_DEMO_PRE_DIFFICULTY: Readonly<Partial<Record<string, number>>> = { freecell: 8, mahjong: 7, tripeaks: 8, fivehands: 5 };
 
 /** A recording on a stamp before today's still plays, on its own rules (Free Cell: only the points moved). */
 const CARDS_DEMO_BEFORE: Readonly<Partial<Record<string, readonly number[]>>> = { freecell: [7], tripeaks: [7], mahjong: [5, 6] };
@@ -45,7 +51,8 @@ export function cardsDemoTeaches(type: string, puzzle: unknown): boolean {
   const pin = CARDS_DEMO_CHANGED[type];
   if (!pin || dealPinned(pin)) return true;
   const today = (dealPinned("arcadePreB") ? CARDS_DEMO_PRE_B[type] : undefined) ?? CARDS_DEMO_TABLE[type];
-  return (puzzle as Record<string, unknown>)[CARDS_DEMO_STAMPS[type]!.field] === today;
+  const rev = (puzzle as Record<string, unknown>)[CARDS_DEMO_STAMPS[type]!.field];
+  return rev === today || (!dealPinned("arcadePreB") && rev === CARDS_DEMO_PRE_DIFFICULTY[type]);
 }
 
 /** Whether a saved demo's puzzle may play for `type` (always true for any other game). */
@@ -56,5 +63,5 @@ export function cardsDemoPlays(type: string, puzzle: unknown): boolean {
   const p = puzzle as Record<string, unknown>;
   const rev = p[stamp.field];
   return p["type"] === type && p["level"] === undefined && typeof rev === "number" &&
-    (rev === stamp.rev || rev === CARDS_DEMO_OVERCHARGE[type] || rev === CARDS_DEMO_TABLE[type] || Boolean(CARDS_DEMO_BEFORE[type]?.includes(rev)));
+    (rev === stamp.rev || rev === CARDS_DEMO_OVERCHARGE[type] || rev === CARDS_DEMO_TABLE[type] || rev === CARDS_DEMO_PRE_DIFFICULTY[type] || Boolean(CARDS_DEMO_BEFORE[type]?.includes(rev)));
 }

@@ -29,6 +29,8 @@ export interface HitmeLevel {
   warn: boolean;
   /** Ships to shoot down with 21s for that part in full. */
   goal: number;
+  /** hitRev 3: the twenty-ones' points start after this many of them (absent: from the first). */
+  from?: number;
 }
 
 export const HITME_LEVELS: Readonly<Record<Level, HitmeLevel>> = {
@@ -36,4 +38,12 @@ export const HITME_LEVELS: Readonly<Record<Level, HitmeLevel>> = {
   normal: { ships: 34, speed: 84, gap: 82, two: 32, three: 16, shield: 0, swing: 0, lives: 3, ahead: 1, warn: false, goal: 26 },
   hard: { ships: 36, speed: 88, gap: 80, two: 32, three: 18, shield: 24, swing: 0, lives: 3, ahead: 1, warn: false, goal: 28 },
   expert: { ships: 38, speed: 97, gap: 74, two: 34, three: 24, shield: 28, swing: 34, lives: 3, ahead: 1, warn: false, goal: 29 },
+};
+
+/** hitRev 3 (2 Jan 2027; docs/arcade-standard/hitme.md "Rev 3"): levels further apart in pace, and the points for twenty-ones start past what any hand shoots down by luck. */
+export const HITME_LEVELS_V3: Readonly<Record<Level, HitmeLevel>> = {
+  easy: { ...HITME_LEVELS.easy, speed: 62, gap: 124, from: 11, goal: 21 },
+  normal: { ...HITME_LEVELS.normal, speed: 78, gap: 86, from: 15, goal: 30 },
+  hard: { ...HITME_LEVELS.hard, speed: 98, gap: 73, from: 10, goal: 31 },
+  expert: { ...HITME_LEVELS.expert, speed: 108, gap: 68, from: 16, goal: 32 },
 };

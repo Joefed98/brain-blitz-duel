@@ -75,7 +75,10 @@ class Painter implements LookPainter<PainterProps> {
   private shown(i: number, now: number, pos = this.props.pos): number {
     const steps = this.props.layout.wheels[i]!.steps, from = this.from?.[i];
     if (from === undefined || now - this.at >= TURN_MS) return pos[i]!;
-    return from + shorter(from, pos[i]!, steps) * easeInOut((now - this.at) / TURN_MS);
+    // Take up the slack, then ease the meshed teeth onto their stop.
+    const t = (now - this.at) / TURN_MS;
+    const turn = easeInOut(t);
+    return from + shorter(from, pos[i]!, steps) * (turn + 0.24 * turn * (1 - turn));
   }
 
   paint(now: number): void {

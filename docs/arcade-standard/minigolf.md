@@ -1,10 +1,29 @@
-# Minigolf, shown as Crazy Golf (`minigolf`, `golfRev` 7; `golfRev` 1 to 6 replay)
+# Minigolf, shown as Crazy Golf (`minigolf`, `golfRev` 8; `golfRev` 1 to 7 replay)
 
-Rooms deal **golfRev 7** (the club strikes the ball, 23 Dec 2026; the next section). golfRev 6 (the agreed gameplay
+Rooms deal **golfRev 8** (par pays the most, 2 Jan 2027; the next section). golfRev 7 (the club strikes the ball, 23 Dec 2026), golfRev 6 (the agreed gameplay
 decisions, 22 Dec 2026), golfRev 5 (the signed Sports
 redesign, Dec 2026; "golfRev 5" below), golfRev 4 (D6,
 27 Nov 2026; "D6 levels" at the end), golfRev 3 (the overhaul, 15 Nov 2026), golfRev 2 (crazy golf, 31 Oct 2026) and
 golfRev 1 (everything from "Play" to "Proofs") still replay and score exactly as before.
+
+## golfRev 8 (par pays the most, 2 Jan 2027)
+
+Every level deals **`golfRev` 8** (`MINIGOLF_REV_BUILD`): golfRev 7's holes, pars, club and physics exactly. Only the points move. Stored
+rounds on 7 and older score as before (`arcade-difficulty-check minigolf`, `minigolf-v7-check`); checks written for 7 pin
+`arcadePreDifficulty`.
+
+**What was wrong.** Holing out paid 24 of a hole's 40 however many strokes it took, and a stroke over par cost the same 4 at every level, so a
+good player scored 168 to 176 at all four.
+
+| | golfRev 7 | golfRev 8 |
+| --- | --- | --- |
+| A hole holed | 24 (120 in all) | 16 (80 in all) |
+| An unfinished hole, by how close | up to 20 | up to 12 |
+| Par or better | 16 (80 in all) | 24 (120 in all) |
+| Each stroke over par | 4 | 6 on Easy, 8 on Normal, 10 on Hard, 18 on Expert |
+
+On each level the par points run out no later than the stroke limit does. **The proof** is golfRev 7's routes: each holes out in par or better, so
+it is 200 on both.
 
 ## golfRev 7: a club strikes the ball (23 Dec 2026)
 

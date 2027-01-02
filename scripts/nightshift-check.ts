@@ -158,7 +158,7 @@ for (const level of LEVELS) {
   ok(list.includes(p.seed) && (level === "normal") === (p.level === undefined), `${level}: a room's pick is in the deal, level stamped off Normal`);
   ok(nightshiftDealOf(p) !== null, `${level}: the stored puzzle reads back`);
 }
-ok(nightshiftDealOf({ type: "nightshift", seed: 1, shiftRev: 3 }) === null && nightshiftDealOf({ type: "nightshift", seed: 1.5, shiftRev: 1 }) === null && nightshiftDealOf({ type: "nightshift", seed: 1, shiftRev: 1, level: "normal" }) === null, "the guard refuses other stamps, odd seeds and a stamped Normal");
+ok(nightshiftDealOf({ type: "nightshift", seed: 1, shiftRev: 4 }) === null && nightshiftDealOf({ type: "nightshift", seed: 1.5, shiftRev: 1 }) === null && nightshiftDealOf({ type: "nightshift", seed: 1, shiftRev: 1, level: "normal" }) === null, "the guard refuses other stamps, odd seeds and a stamped Normal");
 
 // ── 4. The arcade standard's entry ───────────────────────────────────────────
 {

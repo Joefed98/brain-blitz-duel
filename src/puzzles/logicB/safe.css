@@ -247,7 +247,7 @@ button.sf-clue[data-opening] .sf-key > svg { rotate: 90deg; transition: rotate 1
     linear-gradient(180deg, rgb(212 192 168 / 0.68), rgb(255 240 206 / 0.6) 70%, transparent) 0 6px / 1.2px 80% no-repeat, /* design-lint-ignore: game art */
     linear-gradient(135deg, transparent calc(50% - 0.6px), rgb(44 30 10 / 0.42) calc(50% - 0.6px) calc(50% + 0.6px), transparent calc(50% + 0.6px)) 100% 100% / 6.5px 6.5px no-repeat, /* design-lint-ignore: game art */
     linear-gradient(90deg, transparent calc(100% - 2px), rgb(60 40 12 / 0.35)), /* design-lint-ignore: game art */
-    linear-gradient(180deg, #7c6743, #7f6945 1.4px, #8a744b 6%, #d6b26c 25%, #fdeebb 50%, #fbecb8 52%, #d4b26d 73%, #a3864c 85%, #5a4622 97%, #3a2c18); /* design-lint-ignore: game art */
+    linear-gradient(180deg, #7c6743, #7f6945 1.4px, #8a744b 6%, #d6b26c 25%, #fff1bd 41%, #fff6d6 44%, #fbecb8 52%, #d4b26d 73%, #a3864c 85%, #5a4622 97%, #3a2c18); /* design-lint-ignore: game art */
   box-shadow: 0 0 0 0.8px rgb(24 30 34 / 0.9), 0 1.4px 0 0.4px #3a2b17, 0 3px 0 0.4px #3f2d14, 0 5px 5px rgb(4 8 14 / 0.4); /* design-lint-ignore: game art */
   color: #0e1b33; /* design-lint-ignore: game art */
   font-size: var(--sf-digit, 36px);
@@ -256,6 +256,18 @@ button.sf-clue[data-opening] .sf-key > svg { rotate: 90deg; transition: rotate 1
   font-variant-numeric: tabular-nums;
   user-select: none;
   -webkit-user-select: none;
+}
+.sf-drum > span {
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.78); /* design-lint-ignore: game art */
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sf-drum > :is(.logic-roll-up, .logic-roll-down) {
+    animation-timing-function: cubic-bezier(0.2, 0.65, 0.28, 1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-drum > :is(.logic-roll-up, .logic-roll-down) { animation: none; }
+  button.sf-clue[data-opening] .sf-key > svg { transition: none; }
 }
 .sf-drums[data-many] { --sf-digit: 30px; }
 .sf-drum[data-keyed] { box-shadow: 0 0 0 2.4px #ffe08a, 0 4px 5px rgb(4 8 14 / 0.4); } /* design-lint-ignore: game art */

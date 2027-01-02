@@ -18,7 +18,7 @@
 .fg-target-count { position: absolute; inset-inline: 0; bottom: 18px; text-align: center; font-size: 20px; font-weight: 800; line-height: 20px; font-variant-numeric: tabular-nums; text-shadow: 0 2px 3px rgb(0 0 0 / 0.4); }
 @media (max-height: 740px) { .fg-target-count { bottom: 9px; } .fg-bar > b.fg-bar-end { width: 9px; height: 9px; } }
 .fg-bar { position: absolute; inset: 0; border-radius: 4px; background: linear-gradient(180deg, #061c1a, #0b2824); box-shadow: 0 1px 0 rgb(160 200 180 / 0.18); }
-.fg-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: #8debcb; transition: width 380ms ease-out; }
+.fg-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(#b7ffe0, #8debcb 48%, #66c7a7); transition: width 380ms cubic-bezier(.2,.72,.24,1); }
 .fg-bar > b { position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; translate: 0 -50%; border-radius: 50%; background: #f6eacb; }
 .fg-target[data-reached] .fg-bar > b { background: #ffd27c; }
 .fg-bar[data-end] > i { background: #79ffda; }
@@ -28,11 +28,23 @@
 .fg-place { position: absolute; width: calc(100% / var(--fg-n)); height: calc(100% / var(--fg-rows)); touch-action: none; font-size: min(calc(100cqw / var(--fg-n) * 0.53), calc(100cqh / var(--fg-rows) * 0.44)); }
 .fg-place > span { position: absolute; inset: 3px 2px; }
 .fg-place > .word-cap { --wt-lip: clamp(6px, calc(100cqh / var(--fg-rows) * 0.09), 10px); --wt-r: 7px; padding-bottom: 4px; color: #13213a; }
-.fg-dark { display: grid; place-items: center; box-sizing: border-box; margin-bottom: 4px; border: 1px solid rgb(132 166 146 / 0.32); border-radius: var(--puzzle-cell-radius, 8px); background: linear-gradient(170deg, #3d534c, #324a43 45%, #28403a 85%); box-shadow: 0 3px 1.5px rgb(4 22 20 / 0.8), 0 4px 4px rgb(3 20 18 / 0.5), inset 0 1px 0 rgb(180 206 180 / 0.2); color: #e5e5cd; font-weight: 800; line-height: 1; }
+.fg-dark { display: grid; place-items: center; box-sizing: border-box; margin-bottom: 4px; border: 1px solid rgb(132 166 146 / 0.32); border-radius: var(--puzzle-cell-radius, 8px); background: linear-gradient(154deg, #496558, #324a43 41%, #213b35 92%); box-shadow: 0 3px 0 rgb(4 22 20 / 0.8), 0 4px 2px rgb(3 20 18 / 0.5), inset 0 1px 0 rgb(180 206 180 / 0.2); color: #e5e5cd; font-weight: 800; line-height: 1; }
 .fg-place > span > span:not([aria-hidden]), .fg-place [data-fg-value] { z-index: 1; }
 .fg-place [data-fg-value] { position: absolute; right: 7px; bottom: calc(var(--wt-lip, 4px) + 1.5px); font-size: clamp(10px, 0.39em, 13px); font-style: normal; font-weight: 700; line-height: 13px; font-variant-numeric: tabular-nums; }
 .fg-place [data-fg-value][data-left] { right: auto; left: 7px; }
 .fg-dark [data-fg-value] { right: 6px; bottom: 5px; }
+/* The traced tile seats in the leaf bed. Pointer coordinates stay on its parent. */
+@media (prefers-reduced-motion: no-preference) {
+  .word-scene:not([data-end]) .fg-place > .word-cap[data-cap="cyan"] { animation: fg-seat 170ms ease-out backwards; }
+}
+@keyframes fg-seat {
+  from { translate: 0 -1px; }
+  56% { translate: 0 1px; }
+  to { translate: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fg-bar > i { transition: none; }
+}
 /* Lit: the ledge carries a mint foot. */
 .fg-place > .word-cap:not([data-cap])::after { content: ""; position: absolute; inset: auto 5px 3.5px; height: max(4.6px, calc(var(--wt-lip) - 2.6px)); border-radius: 1px; background: #8debcb; }
 .fg-place > .word-cap[data-cap="cyan"] { --wt: 141 229 255; --wt-dark: #1a86c6; --wt-ledge: #38b0ea; --wt-edge: #f4f6ec; }

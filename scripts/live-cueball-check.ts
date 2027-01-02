@@ -15,7 +15,7 @@
  */
 import { fp, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  POOL_BALL_R_V7_UNITS as R, POOL_BAULK_Y, POOL_BLACK, POOL_CL, POOL_CUE, POOL_INPUT_SHOT, POOL_POCKETS, POOL_REV, POOL_SPIN2_CENTRE, POOL_V8_TRIAL, poolGameFor, poolScore, poolShot2, type PoolBall,
+  POOL_BALL_R_V7_UNITS as R, POOL_BAULK_Y, POOL_BLACK, POOL_CL, POOL_CUE, POOL_INPUT_SHOT, POOL_POCKETS, POOL_REV_CUE, POOL_SPIN2_CENTRE, POOL_V8_TRIAL, poolGameFor, poolScore, poolShot2, type PoolBall,
 } from "../src/lib/arcade/pool";
 import { LEVELS } from "../src/lib/levels/levels";
 import { FIELD_SETUP } from "../src/lib/live/field/game";
@@ -61,7 +61,7 @@ const potIt = shoot(-1000, -1000, 260);
 
 /* ------------------------------ 1. Solo's table ------------------------------ */
 {
-  const solo = poolGameFor(POOL_REV);
+  const solo = poolGameFor(POOL_REV_CUE);
   let shots = 0;
   let exact = true;
   for (let seed = 1; seed <= 24; seed++) {

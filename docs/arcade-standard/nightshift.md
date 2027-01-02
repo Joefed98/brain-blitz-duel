@@ -4,6 +4,24 @@ Id `nightshift`, Arcade (Action group), the arcade scoring standard, stamp `shif
 Registered in the second half (18 Dec 2026, below); the first half was the rules, the floors and their proofs, the
 deal, the server replay, a rough renderer, the stage, the bots, the check, the pictures and this page.
 
+## shiftRev 3 (time that counts, 2 Jan 2027: what is dealt)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). On shiftRev 2 the whole Speed part came for a pace almost twice the quickest
+way through, so a good player scored 180 to 200 on every level. **`shiftRev 3`** (`SHIFT_REV_PACE`, `NS_PACE_LEVELS`) is the same heist
+on the same controls and parts (Gold and escapes 90, Speed 60, Unseen 50):
+
+- **Speed is full near the quickest way through and gone at about twice it.** The target is a share of the deal's own proved fastest run:
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Full Speed by | 108% | 115% | 125% | 125% |
+| No Speed from | 200% | 200% | 250% | 250% |
+| Floors | shiftRev 2's Easy | shiftRev 2's Normal | half way between rev 2's Normal and Hard | rev 2's Hard, on the 90 s clock |
+
+- **The deal**: 220 new seeds a level (`nightshiftDealV3.server.ts`, `bun scripts/nightshift-heist-deal.ts --rev=3`), each proved at 200
+  through the server's grade (`arcade-difficulty-check nightshift --full`).
+- `arcadePreDifficulty` deals shiftRev 2. Rounds on the stamps before replay and grade as before.
+
 ## The game
 
 A top-down sneak over three floors of a building at night. Guards walk fixed routes with torch beams. Tap a tile to walk

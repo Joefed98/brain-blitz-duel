@@ -1,0 +1,17 @@
+# Labyrinth
+
+From left to right, the signed After column, the previous build and the current build. The deal is identical in the last two pictures.
+
+On Easy the entrance, hedge depths, corridor width and sand colour agree at both widths. The path takes a different turn at the entrance. The rhythm gate is in the lower half, open, rather than across the top passage. Expert in the drawing is deep into a route with three keys. The comparison shows the first section of a different route. The board fills the same area. Hedge shapes, the key positions and the location of the pennant follow the maze. The timer ring follows the recording.
+
+A brighter cyan reflection rounds the low edge of the glass. The outline, radius and hotspot are unchanged. The route now strokes a single path three times instead of rebuilding it for each colour. The previous roll started at the last cell, sometimes a full passage behind the live head. The marble now eases over the last two pixels, sharing that allowance with any knock against a closed gate. Reduced motion paints the occupied cell immediately. Finishing still illuminates the actual route from the entrance.
+
+
+## Slowed Chromium
+
+RequestAnimationFrame intervals while playing the same seeded deal at 4× CPU slowdown, including the driver actions and 1.5 s to settle. Each line gives the median, mean and 95th percentile in milliseconds. These runs include the app and test harness on a shared desktop worker.
+
+- [Easy 375 × 667](easy-375.webp) — 16.7 → 16.7, 20.6 → 26.7, 50.0 → 66.7
+- [Easy 390 × 844](easy-390.webp) — 16.8 → 33.3, 41.2 → 38.6, 133.3 → 83.5
+- [Expert 375 × 667](expert-375.webp) — 16.7 → 16.7, 26.8 → 34.0, 66.7 → 83.4
+- [Expert 390 × 844](expert-390.webp) — 49.9 → 50.0, 50.7 → 67.5, 100.0 → 283.4

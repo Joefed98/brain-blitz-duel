@@ -8,7 +8,7 @@ import { stdHelp } from "@/lib/arcade/arcadeStandard";
 import { BLOCKFALL7_LEVELS } from "@/lib/arcade/retroLevels";
 import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
 import { HOMERUN_STD_SPEC_V5, HOMERUN_STD_SPEC_V7, HOMERUN_STD_SPEC_V8 } from "@/lib/arcade/homerun";
-import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V6 } from "@/lib/arcade/minigolf";
+import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V8 } from "@/lib/arcade/minigolf";
 import { poolStdSpecFor } from "@/lib/arcade/pool";
 import { PR_STD_SPEC, PR_STD_SPEC_V2 } from "@/lib/arcade/puckrush";
 import { SVR_FLY, SVR_RUN_TICKS } from "@/lib/arcade/swerveRace";
@@ -1430,7 +1430,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Undo a gold-capped pair", detail: "and its bridge comes back down. A pair counts while it is off the board, so taking it again earns nothing more.", helpOnly: true },
         { action: "At the buzzer", detail: "you keep the points for the pairs you have taken away.", helpOnly: true },
         { action: "Faces:", detail: "dots, bamboo and characters 1–9, the four winds and three dragons; a face matches only itself.", helpOnly: true },
-        { action: "Levels:", detail: "Every level has 48 tiles, two bridges and 75 seconds. Easy starts with all four gold-capped tiles free, and hints cost nothing. On Normal one of each two has something in its way. On Hard all four do. Expert buries them deepest, and more faces appear four times.", helpOnly: true },
+        { action: "Levels:", detail: `Every level has 48 tiles and two bridges${dealPinned("arcadePreDifficulty") ? " and 75 seconds" : ". Easy gives 110 seconds, Normal 90, Hard 75 and Expert 65"}. Easy starts with all four gold-capped tiles free, and hints cost nothing. On Normal one of each two has something in its way. On Hard all four do. Expert buries them deepest, and more faces appear four times.`, helpOnly: true },
       ],
       score: liveStdHelp("mahjong"),
     } : !(["mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
@@ -1708,7 +1708,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "When time runs out,", detail: "a ball already moving finishes its roll and counts. An unfinished hole pays by how close the ball lies.", helpOnly: true },
         { action: "Every round is five holes", detail: "from a bank of proven holes, the same five for everyone. On Normal they hold every surface, obstacle and shortcut between them.", helpOnly: true },
       ],
-      score: stdHelp(MINIGOLF_STD_SPEC_V6),
+      score: stdHelp(MINIGOLF_STD_SPEC_V8),
     } : {
       goal: "Hole all five holes in as few strokes as you can.",
       how: [
@@ -1742,7 +1742,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Take hold of the cue,", detail: "pull it back for power and push it through the cue ball to shoot." },
         { action: "Spin:", detail: "place the red dot on the small cue ball, bottom right: high to follow, low to draw back, left or right for side." },
         { action: "Leave a next pot:", detail: "pot one of yours and stop the cue ball where any of your balls has a clear, straight way to a pocket. It scores Position points, five times." },
-        { action: "Your balls first:", detail: "hitting the other set first, potting one of theirs or touching no ball at all is a foul. It costs 10 points (5 on Easy, 15 on Expert)." },
+        { action: "Your balls first:", detail: "hitting the other set first, potting one of theirs or touching no ball at all is a foul. It costs 5 points (8 on Hard, 10 on Expert)." },
         { action: "What counts as a next pot:", detail: "nothing between the cue ball and the ball, nothing between the ball and the pocket, no cushion needed. The ball is ringed when you leave one. After your last ball, it is the black.", helpOnly: true },
         { action: "Tap the table", detail: "to point the cue straight at that spot.", helpOnly: true },
         { action: "The aim line", detail: "runs to the first ball it hits and marks where the cue ball will meet it.", helpOnly: true },
@@ -1755,9 +1755,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The black too early", detail: "(before then) ends your run with no black points.", helpOnly: true },
         { action: "When time runs out,", detail: "a shot already played rolls to its end and counts. Everything you potted stays.", helpOnly: true },
         { action: "Every layout is proved clearable", detail: "without a miss, with full Position points. The same table and set for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "Easy needs five of your seven before the black, runs the object ball’s line all the way and a foul costs 5; Normal needs all seven, shows a shorter line and a foul costs 10; Hard packs the balls tighter and shortens the line again; Expert is the tightest, with only the line to the first ball, and a foul costs 15.", helpOnly: true },
+        { action: "Levels:", detail: "Easy needs five of your seven before the black, runs the object ball’s line all the way and a foul costs 5; Normal needs all seven and shows a shorter line; Hard packs the balls tighter, shortens the line again and a foul costs 8; Expert is the tightest, with only the line to the first ball, and a foul costs 10.", helpOnly: true },
       ],
-      score: liveStdHelp("pool", "Each foul costs 10 (Easy 5, Expert 15)."),
+      score: liveStdHelp("pool", "Each foul costs 5 (Hard 8, Expert 10)."),
     } : !dealPinned("poolPreAgreed") && !dealPinned("poolPreZones") ? {
       goal: "Pot your seven, spots or stripes, then the black, without a miss.",
       how: [
@@ -1939,6 +1939,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hands:", detail: "high card 0, pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50, the same at every level. The Poker hands button shows this in the game.", helpOnly: true },
         { action: "The next pair", detail: "is always shown, and every card you turn down stays in sight.", helpOnly: true },
         { action: "At the buzzer", detail: "only full rows count: a row short of five cards scores nothing.", helpOnly: true },
+        { action: "Be quick:", detail: "name your column within 30 seconds for the whole speed part. It falls to nothing at 75 seconds, and it counts only for the share of 200 hand points you make.", helpOnly: true },
         { action: "Score 150 or more", detail: "to win the round.", helpOnly: true },
         { action: "Same cards, same order,", detail: "for everyone.", helpOnly: true },
         { action: "Levels:", detail: "Easy gives 120 seconds and marks the squares that suit your card; Normal 90 seconds, Hard 75 and Expert 60, on decks where the hands pull harder against each other.", helpOnly: true },
@@ -1967,13 +1968,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("blockfall"),
     },
-    // The Storm (stormRev 2, Joulz, 22 Dec 2026; docs/arcade-standard/storm.md).
+    // The Storm (stormRev 4, Joulz, 2 Jan 2027; docs/arcade-standard/storm.md).
     storm: {
       goal: "Outlast three storms and grab the gold.",
       how: [
         { action: "Drag anywhere", detail: "to move your spark; it follows your finger from a distance." },
         { action: "Every threat warns first:", detail: "red stripes show where it will strike, and blue corners mark the safe lane, pocket or gap." },
-        { action: "Two hits", detail: "in one storm and you are out of it (three on Easy, one on Expert). The gold bolts at the top left are your lives." },
+        { action: dealPinned("arcadePreDifficulty") ? "Two hits" : "Three hits", detail: dealPinned("arcadePreDifficulty") ? "in one storm and you are out of it (three on Easy, one on Expert). The gold bolts at the top left are your lives." : "in one storm and you are out of it (four on Easy, two on Expert). The gold bolts at the top left are your lives." },
         { action: "At 30 and 60 seconds", detail: "the next storm starts. Everyone who is out comes back together, and all lives are full again." },
         { action: "Gold", detail: "pays as much as lasting. Most of it lies where a strike is about to land: grab it and get out before it burns." },
         { action: "In a room", detail: "you see the other sparks (they can’t touch you). The higher score places higher; on the same score, whoever lasted longer.", helpOnly: true },
@@ -1982,7 +1983,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Gold cells:", detail: "ten in each storm, two in the calm start and eight in a strike’s way, some in pairs and some in two places at once.", helpOnly: true },
         { action: "On a computer:", detail: "hold the arrow keys to move.", helpOnly: true },
         { action: "The same storm", detail: "for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "Easy gives 3 hits a storm and longer warnings; Normal and Hard give 2, and Hard’s warnings are shorter and its strikes closer together; Expert gives 1 hit a storm and the shortest warnings.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy gives 3 hits a storm and longer warnings; Normal and Hard give 2, and Hard’s warnings are shorter and its strikes closer together; Expert gives 1 hit a storm and the shortest warnings." : "Easy gives 4 hits a storm, longer warnings and a gentler end; Normal and Hard give 3, and Hard’s warnings are shorter and its storms build further; Expert gives 2 hits a storm and the shortest warnings.", helpOnly: true },
       ],
       score: liveStdHelp("storm"),
     },
@@ -2048,7 +2049,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Make 21 to fire your guns before the ships land.",
       how: [
         { action: "Flick the card up", detail: "to one of the four guns." },
-        { action: "21 fires it by itself", detail: "and clears its whole lane. Each ship it takes scores twice. Over 21 jams that gun for 5 seconds." },
+        { action: "21 fires it by itself", detail: dealPinned("arcadePreDifficulty") ? "and clears its whole lane. Each ship it takes scores twice. Over 21 jams that gun for 5 seconds." : "and clears its whole lane. Most of the score is in ships a 21 takes. Over 21 jams that gun for 5 seconds." },
         { action: "Tap a gun to fire early:", detail: "12 to 16 is one hit, 17 to 19 two, 20 three." },
         { action: "21 with two cards", detail: "fires all four guns." },
         { action: "Red ships take one hit,", detail: "orange two, purple three. Three get past and it is over." },
@@ -2057,7 +2058,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A leaning ship", detail: "(Expert) swings into the next lane halfway down: the dots show where.", helpOnly: true },
         { action: "Two packs of 52,", detail: "one after the other: every card comes once in each, so what has gone tells you what is left. When both are gone, only the guns already loaded can fire.", helpOnly: true },
         { action: "On a keyboard:", detail: "1 to 4 deal to a gun, Q W E R fire it.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has 24 ships, shows two cards ahead, writes what the card would make by each total and turns a tray red when it would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy has 24 ships, shows two cards ahead, writes what the card would make by each total and turns a tray red when it would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane." : "Easy has 24 slow ships, shows two cards ahead, writes what the card would make by each total and turns a tray red when it would jam it; Normal 34 ships and one card ahead; Hard 36 quicker ones, some with shields; Expert 38, quicker still, some changing lane. The points for twenty-ones start after the first 11 ships they take on Easy, 15 on Normal, 10 on Hard and 16 on Expert, and are full at 21, 30, 31 and 32.", helpOnly: true },
       ],
       score: liveStdHelp("hitme"),
     },
@@ -2352,7 +2353,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Walls", detail: "stop you, never a ghost’s path: it goes where you went.", helpOnly: true },
         { action: "Keys:", detail: "arrows or WASD (hold) run.", helpOnly: true },
         { action: "The same deck", detail: "for everyone: the walls and every life’s cells.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is 10 lives with long dotted trails ahead of each ghost; Normal is 11 with short ones; Hard is 12 longer lives, faster, with a trail only as a ghost is about to cross you; on Expert a ghost that reaches its end turns round and runs back, so none ever leaves.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 9 lives with long dotted trails ahead of each ghost, and 5 shields, 4 of them for the full shield points; Normal is 10 with short trails and 4 shields; Hard is 10 longer lives, faster, with 5 shields and a trail only as a ghost is about to cross you; Expert is faster again with 4, and a ghost that reaches its end turns round and runs back, so none ever leaves.", helpOnly: true },
       ],
       score: liveStdHelp("pastlives"),
     },
@@ -2502,7 +2503,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Spotted:", detail: "that floor’s gold goes back, its security resets and it no longer counts as unseen. Guards and the clock carry on; earlier floors are safe.", helpOnly: true },
         { action: "The view follows you.", detail: "A gold glow at the edge shows which way the gold is, and a blue one the open exit.", helpOnly: true },
         { action: "On a computer:", detail: "click a tile, or step with the arrow keys or W, A, S and D.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has simple patrols, plenty of cover and 120 seconds; Normal adds automatic doors, conveyors and a second way out, in 105 seconds; Hard has overlapping patrols and 100 seconds; Expert the most security, the longest lights and 90 seconds.", helpOnly: true },
+        { action: "Speed:", detail: dealPinned("arcadePreDifficulty") ? "counts only when all three floors are escaped." : "counts only when all three floors are escaped, and the target is close to the quickest way through. Take about twice that and it pays nothing.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy has simple patrols, plenty of cover and 120 seconds; Normal adds automatic doors, conveyors and a second way out, in 105 seconds; Hard has overlapping patrols and 100 seconds; Expert the most security, the longest lights and 90 seconds." : "Easy has simple patrols, plenty of cover and 120 seconds; Normal adds automatic doors, conveyors and a second way out, in 105 seconds; Hard has overlapping patrols and 100 seconds; Expert adds more guards and lights, in 90 seconds.", helpOnly: true },
         { action: "Same floors, same security,", detail: "for everyone.", helpOnly: true },
       ],
       score: liveStdHelp("nightshift"),

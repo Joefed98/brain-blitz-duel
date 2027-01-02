@@ -4,7 +4,7 @@
  * sim reads): the lanes lit gold and the safe one or two outlined, the warning's length as the fuse filling along the
  * top, and the hits you can take in each of the three storms as bolts under it. Colours only through design tokens.
  */
-import { STORM_LEVELS, STORM_THREE } from "@/lib/arcade/stormLevels";
+import { STORM_LEVELS, STORM_THREE_V4 } from "@/lib/arcade/stormLevels";
 import type { Level } from "@/lib/levels/levels";
 
 export interface StormPictureProps {
@@ -19,7 +19,7 @@ const LONGEST_WARN = 84;
 
 export function StormPicture({ level, size }: StormPictureProps) {
   const lv = STORM_LEVELS[level];
-  const { hits, oneAt } = STORM_THREE[level];
+  const { hits, oneAt } = STORM_THREE_V4[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const top = 12;
@@ -50,6 +50,6 @@ export function StormPicture({ level, size }: StormPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function stormWords(level: Level): string {
-  const { hits } = STORM_THREE[level];
+  const { hits } = STORM_THREE_V4[level];
   return `${hits} hit${hits === 1 ? "" : "s"} a storm, ${(STORM_LEVELS[level].lanesWarn[1] / 60).toFixed(1)} s warnings`;
 }

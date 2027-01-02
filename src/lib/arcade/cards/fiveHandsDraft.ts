@@ -15,11 +15,22 @@
  * Every dealt deck is proved: scripts/fivehands-draft-decks.ts keeps a line that scores 200 for each.
  */
 import { inputRange, type ArcadeGame, type ArcadeInputEvent } from "../engine";
-import { stdPart, stdScore, type StdPart, type StdSpec } from "../arcadeStandard";
+import { stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "../arcadeStandard";
 import { shuffledDeck } from "./cards";
 import { FH_CORE_MAX_V3, FH_INPUT_PICK, FH_ROWS, FH_SEEN, FH_SLOTS, FH_TURNS, FH_V3_TABLE_TEXT, fhColumn, fhPickedHand, fhPicking, fhRowHand, fhTotals, fiveHandsStdParts, type FhState } from "./fiveHands";
 
 export const FH_REV_DRAFT = 5;
+/**
+ * fiveHandsRev 6 (2 Jan 2027, docs/arcade-standard/fivehands.md "Rev 6"): rev 5's table, decks, clocks and hands, scored on two parts:
+ * the hand points to 200 pay 150, and finishing quickly pays up to 50 more, by the share of the 200 hand points made.
+ */
+export const FH_REV_TIMED = 6;
+export const FH6_HANDS_MAX = 150;
+export const FH6_HANDS_FULL = 200;
+export const FH6_SPEED_MAX = 50;
+/** Trial values, for Joe's tuning: the speed part is full for a column named within this many seconds, and nothing from the later. */
+export const FH6_FAST_SECONDS = 30;
+export const FH6_SLOW_SECONDS = 75;
 /** Take card `a` (0 left, 1 right) of the pair and put it in square `b` (row × 5 + column). */
 export const FH_INPUT_DRAFT = 4;
 export const FH_SQUARES = FH_ROWS * FH_SLOTS;
@@ -47,12 +58,26 @@ export const FH_STD_SPEC_V5: StdSpec = {
   ],
 };
 
+export const FH_STD_SPEC_V6: StdSpec = {
+  field: "fiveHandsRev",
+  rev: FH_REV_TIMED,
+  parts: [
+    {
+      key: "core", label: "Hand points", max: FH6_HANDS_MAX, of: FH6_HANDS_FULL, item: "hand point",
+      how: `your five rows’ hands plus the column you pick, complete hands only (${FH_V3_TABLE_TEXT}); all of it at ${FH6_HANDS_FULL} hand points`,
+    },
+    { key: "speed", label: "Speed", max: FH6_SPEED_MAX, of: 1, item: "column", how: `name your column within ${FH6_FAST_SECONDS} s for all of it, falling to nothing at ${FH6_SLOW_SECONDS} s, times your share of the ${FH6_HANDS_FULL} hand points` },
+  ],
+};
+
 /** The pair turned up on turn `t` (0-based), or null past the last. */
 export function fhPair(deck: readonly number[], t: number): [number, number] | null {
   return t >= 0 && t < FH_TURNS ? [deck[FH_ROWS + 2 * t]!, deck[FH_ROWS + 2 * t + 1]!] : null;
 }
 
-export const isFhDraft = (state: Pick<FhState, "rev">): boolean => state.rev === FH_REV_DRAFT;
+/** Whether a stamp is the draft (fiveHandsRev 5 on). */
+export const fhDraftRev = (rev: number | null | undefined): boolean => rev === FH_REV_DRAFT || rev === FH_REV_TIMED;
+export const isFhDraft = (state: Pick<FhState, "rev">): boolean => fhDraftRev(state.rev);
 
 /** The square start card `i` lies on: the diagonal. */
 export const fhStartSquare = (i: number): number => i * (FH_SLOTS + 1);
@@ -67,12 +92,12 @@ const completeRows = (grid: readonly number[]): number[][] =>
     return row.length === FH_SLOTS ? row : [];
   });
 
-export function fhDraftInit(seed: number, level: FhDraftLevel): FhState {
+export function fhDraftInit(seed: number, level: FhDraftLevel, rev: number = FH_REV_DRAFT): FhState {
   const deck = shuffledDeck(seed | 0).deck.slice(0, FH_SEEN);
   const grid = new Array<number>(FH_SQUARES).fill(-1);
   for (let i = 0; i < FH_ROWS; i++) grid[fhStartSquare(i)] = deck[i]!;
   return {
-    tick: 0, rev: FH_REV_DRAFT, deck, turn: 0, rows: completeRows(grid), grid, thrown: [], draftLevel: level,
+    tick: 0, rev, deck, turn: 0, rows: completeRows(grid), grid, thrown: [], draftLevel: level,
     rejects: 0, acted: 0, ended: 0, finishTick: 0, lastRow: -1, lastTick: 0, std: 1, pick: -1, pickTick: 0,
     runTicks: FH_DRAFT_SECONDS[level] * 60,
   };
@@ -112,6 +137,15 @@ export function fhDraftParts(state: FhState): StdPart[] {
   const rows = fhTotals(state.rows, state.rev).total;
   const col = fhPickedHand(state);
   const total = rows + col.points;
+  if (state.rev === FH_REV_TIMED) {
+    const made = Math.min(FH6_HANDS_FULL, total);
+    const [fast, slow] = [FH6_FAST_SECONDS * 60, FH6_SLOW_SECONDS * 60];
+    const left = state.ended === 1 ? Math.max(0, Math.min(slow - fast, slow - state.finishTick)) : 0;
+    return [
+      stdPart(FH_STD_SPEC_V6, "core", stdLine(FH6_HANDS_MAX, made, FH6_HANDS_FULL), col.column >= 0 ? `${rows} from the rows + ${col.points} from column ${col.column + 1} = ${total} hand points` : `${rows} hand points (no column picked)`),
+      stdPart(FH_STD_SPEC_V6, "speed", stdLine(FH6_SPEED_MAX, left * made, (slow - fast) * FH6_HANDS_FULL), state.ended === 1 ? `${(state.finishTick / 60).toFixed(1)} s` : "no column picked"),
+    ];
+  }
   return [stdPart(FH_STD_SPEC_V5, "core", Math.min(FH_CORE_MAX_V3, total), col.column >= 0 ? `${rows} from the rows + ${col.points} from column ${col.column + 1} = ${total} hand points` : `${rows} hand points (no column picked)`)];
 }
 
@@ -120,22 +154,23 @@ export const fhDraftScore = (state: FhState): number => stdScore(fhDraftParts(st
 /** A Five Hands state's parts on whichever stamp dealt it. */
 export const fhStdPartsOf = (state: FhState): StdPart[] | null => (state && isFhDraft(state) ? (state.std ? fhDraftParts(state) : null) : fiveHandsStdParts(state));
 
-const GAMES = new Map<FhDraftLevel, ArcadeGame<FhState, ArcadeInputEvent | null>>();
-export function fiveHandsDraftGame(level?: string | null): ArcadeGame<FhState, ArcadeInputEvent | null> {
+const GAMES = new Map<string, ArcadeGame<FhState, ArcadeInputEvent | null>>();
+export function fiveHandsDraftGame(level?: string | null, rev: number = FH_REV_DRAFT): ArcadeGame<FhState, ArcadeInputEvent | null> {
   const name = fhDraftLevelOf(level);
-  let g = GAMES.get(name);
+  const key = `${rev}:${name}`;
+  let g = GAMES.get(key);
   if (!g) {
     g = {
       key: "fivehands",
       runTicks: FH_DRAFT_SECONDS[name] * 60,
-      init: (seed) => fhDraftInit(seed, name),
+      init: (seed) => fhDraftInit(seed, name, rev),
       step,
       isOver: (state) => state.ended !== 0,
       score: fhDraftScore,
       draw: () => {},
       inputRanges: [inputRange(FH_INPUT_DRAFT, [0, 1], [0, FH_SQUARES - 1]), inputRange(FH_INPUT_PICK, [0, FH_SLOTS - 1])],
     };
-    GAMES.set(name, g);
+    GAMES.set(key, g);
   }
   return g;
 }
