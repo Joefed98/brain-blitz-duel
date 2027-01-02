@@ -376,6 +376,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     let seenStage = 0;
     let seenLogTick = 0;
     let shownKey = "";
+    let previewPlan: TenDropState["plan"] | undefined, previewIndex = -1, next: number[] = [], preview = "";
 
     const loop = (time: number) => {
       frameTiming.begin(time);
@@ -450,13 +451,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         tenDropHolding(s) ? "gold" : s.tick - s.resetTick < 24 ? "red" : "";
       const target = s.plan.targets[Math.min(s.stage, tdTargetsOf(s) - 1)]!;
       // tenRev 9: the incoming tiles, the next target and the held tile's landing.
-      const next = stream ? tdIncoming(s) : [];
+      if (stream && (s.plan !== previewPlan || s.queueIndex !== previewIndex)) {
+        previewPlan = s.plan;
+        previewIndex = s.queueIndex;
+        next = tdIncoming(s);
+        preview = next.join();
+      }
       const nextTarget = stream ? (s.plan.targets[s.stage + 1] ?? null) : null;
       for (const [id, hold] of held.current) if (!s.tiles.some((t) => t.id === hold.id)) held.current.delete(id);
       const holding = held.current.size ? [...held.current.values()].at(-1) : undefined;
       const holdTile = holding ? s.tiles.find((t) => t.id === holding.id) : undefined;
       const landing = holdTile && !tenDropGame.isOver(s) ? tdLanding(holdTile.tile, s.total, target) : "";
-      const key = `${next.join()}|${landing}|${target}|${s.total}|${s.cleared}|${Math.ceil((tenDropGame.runTicks - s.tick) / 60)}|${flash}`;
+      const key = `${preview}|${landing}|${target}|${s.total}|${s.cleared}|${Math.ceil((tenDropGame.runTicks - s.tick) / 60)}|${flash}`;
       if (key !== shownKey) {
         shownKey = key;
         setHud({ target, total: s.total, cleared: s.cleared, tick: s.tick, flash, next, nextTarget, landing });

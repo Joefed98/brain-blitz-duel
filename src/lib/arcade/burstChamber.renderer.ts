@@ -9,6 +9,7 @@ import { cutSince } from "./demoFeed";
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
+import { framesBehind } from "./slowFrames";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { BURST_PLAYER_H, BURST_SHORT_LEN, burstCeilingOf, burstRadius, type BurstBall, type BurstState } from "./burst";
 import { FUSION_WAVES } from "./burstFusion";
@@ -815,7 +816,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
   noteHud({ label: "Wave", value: `${s.wave} of ${FUSION_WAVES}`, main: true });
   ctx.save();
   ctx.scale(u, u);
-  pixelStage(ctx, "burst", W, h, 0.36 + (end ? 0.3 * from(end.ms, 100, 600) : 0), (pass) => {
+  pixelStage(ctx, "burst", W, h, framesBehind(ctx) ? 0 : 0.36 + (end ? 0.3 * from(end.ms, 100, 600) : 0), (pass) => {
     const { c, grid } = pass;
     chamber(pass, h, floor);
     // The deck throws the cannon's light back.

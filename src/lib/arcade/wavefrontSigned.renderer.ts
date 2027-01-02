@@ -9,6 +9,7 @@
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
+import { framesBehind } from "./slowFrames";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
@@ -504,7 +505,7 @@ function fleet(c: Ctx, g: number, s: WavState, y: (v: number) => number, t: numb
       const [ax, ay, bx, by] = [a.x, y(a.y), b.x, y(b.y)];
       const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 4));
       const run = still ? 0 : (s.tick / 4) % 6;
-      for (let i = 4; i < n - 3; i++) {
+      for (let i = 4; i < n - 3; i += lean ? 2 : 1) {
         c.fillStyle = inkAt(ink, Math.floor(i - run + 600) % 6 === 0 ? 1 : 0.42);
         c.fillRect(ax + ((bx - ax) * i) / n - 1, ay + ((by - ay) * i) / n - 1, 2, 2);
       }
@@ -1096,7 +1097,7 @@ export function drawSignedFleet(ctx: Ctx, s: WavState, size: { width: number; he
   ctx.save();
   ctx.scale(scale, scale);
   sky(ctx, h, f.stage, s.enter ?? 0, t);
-  pixelStage(ctx, "wavefront-fleet", W, h, 0.26, (pass) => {
+  pixelStage(ctx, "wavefront-fleet", W, h, framesBehind(ctx) ? 0 : 0.26, (pass) => {
     const { c, grid } = pass;
     if (!end) redLine(c, s, y);
     if (end?.cause === "ship") box(c, 0, y(LINE_Y) - 1, W, 2, inkAt("#FF5C8C", 0.6 * from(ms, 300, 900)));
