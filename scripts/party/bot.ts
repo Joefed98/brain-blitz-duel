@@ -26,6 +26,7 @@ export class PartyBot {
     if (!s) return;
     if (this.slow || this.mind.roll(2) === 0) {
       this.mind.tick = s.tick;
+      this.mind.own = phone.own.at(-1)?.[1] ?? [];
       if (s.seats[phone.seat]) this.pad = GAMES[this.type]!.play(s, phone.seat, this.mind);
     }
     const { x, y, held, pick = 0 } = this.pad;

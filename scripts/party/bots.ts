@@ -12,6 +12,7 @@ import { atPile, gapNow, GOLD, isOut, vaultOf, type GoldState } from "../../src/
 import { MAZE, mazeSize, SQUARE, squareOf, wallOrder, type MazeState } from "../../src/lib/live/games/party/blastMaze";
 import { type UpState } from "../../src/lib/live/games/party/goingUp";
 import { leader, SKY, type SkyState } from "../../src/lib/live/games/party/spitfire";
+import { BLUFF_SAY, bidPad, counts, diceOut, fewest, maySide, type Bid, type BluffState } from "../../src/lib/live/games/party/bluff";
 import { UNIT } from "../../src/lib/live/games/party/kit";
 import { stick, type Play } from "./play";
 
@@ -459,4 +460,73 @@ export const upPlay: Play<UpState> = (s, seat, m) => {
     m.note["to"] = m.roll(100) < m.skill * 80 && s.go ? poor : m.roll(100) < 55 ? m.note["fav"]! : m.roll(2) ? well : Math.max(0, me.lift);
   }
   return { ...still, pick: 1 + m.note["to"]! };
+};
+
+/** The chances of 0, 1, 2… out of `n` dice that each count with chance `p`. */
+function odds(n: number, p: number): number[] {
+  const out = [(1 - p) ** n];
+  for (let i = 0; i < n; i++) out.push((out[i]! * (n - i) * p) / ((i + 1) * (1 - p)));
+  return out;
+}
+/** Knows only its own dice. It reckons the rest by the odds, a good one nearly rightly, and believes a bid a little. */
+export const bluffPlay: Play<BluffState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  const still = { x: 0, y: 0, held: false };
+  const own = m.own.map((v) => v + 1);
+  const all = diceOut(s);
+  const has = (face: number): number => own.filter((d) => counts(d, face)).length;
+  const noise = 0.34 - 0.33 * m.skill;
+  const off = (): number => ((m.roll(2_001) - 1_000) / 1_000) * noise;
+  // A beginner forgets how much the bolts add to everybody else's dice.
+  const like = 1 / 3 - 0.11 * (1 - m.skill);
+  // A good player listens: whoever has bid on a number probably has some, and has fewer of the others.
+  if (s.bid && (m.note["heard"] !== s.hand * 1_000 + s.bid[0] * 10 + s.bid[1])) Object.assign(m.note, { heard: s.hand * 1_000 + s.bid[0] * 10 + s.bid[1], [`said${s.bidder}`]: s.hand * 10 + s.bid[1] });
+  /** The chance that there are `count` of a face: its own, and the rest by the odds. */
+  const least = (face: number, count: number): number => {
+    let rest = [1];
+    s.seats.forEach((q, i) => {
+      if (!q?.cup || i === seat) return;
+      const said = m.note[`said${i}`] ?? -1;
+      const theirs = odds(q.cup, Math.min(0.85, like + (Math.floor(said / 10) === s.hand ? m.skill * (said % 10 === face ? 0.9 / (q.cup + 1) : -0.06) : 0)));
+      const both = Array<number>(rest.length + q.cup).fill(0);
+      rest.forEach((x, j) => theirs.forEach((y, k) => (both[j + k]! += x * y)));
+      rest = both;
+    });
+    return rest.slice(Math.max(0, count - has(face))).reduce((x, y) => x + y, 0);
+  };
+  if (s.part === 3 && maySide(s, seat)) {
+    if (m.note["sided"] !== s.hand) Object.assign(m.note, { sided: s.hand, side: least(s.bid![1], s.bid![0]) + off() > 0.5 ? BLUFF_SAY.holds : BLUFF_SAY.liar, sideAt: m.tick + 25 + m.roll(110) });
+    const t = m.tick - m.note["sideAt"]!;
+    return { ...still, pick: m.note["side"]!, held: t > 0 && t < 20 };
+  }
+  if (s.part !== 2 || s.spot !== seat || !p.cup || !own.length) return still;
+  const key = s.hand * 1_000 + (s.bid ? s.bid[0] * 10 + s.bid[1] : 0);
+  if (m.note["turn"] !== key) Object.assign(m.note, { turn: key, at: m.tick + 70 + m.roll(170), pick: 0 });
+  const t = m.tick - m.note["at"]!;
+  if (t < 0) return still;
+  if (!m.note["pick"]) {
+    const faces = [2, 3, 4, 5, 6];
+    let best: Bid = [1, 2];
+    if (!s.bid) {
+      // Opens on its best face, or now and then on one it hasn't got, about as high as is safe.
+      const like = faces.map((f) => has(f) + m.roll(300) / 1_000);
+      const face = m.roll(100) < 14 * m.skill ? 2 + m.roll(5) : faces[like.indexOf(Math.max(...like))]!;
+      let n = 1;
+      while (n < all && least(face, n + 1) + off() / 2 > 0.6 + m.roll(20) / 100) n++;
+      best = [n, face];
+      m.note["pick"] = BLUFF_SAY.bid;
+    } else {
+      const lie = 1 - least(s.bid[1], s.bid[0]) + off();
+      let worth = -1;
+      for (const face of faces)
+        for (let c = fewest(s.bid, face), k = 0; c <= all && k < 2; c++, k++) {
+          const w = (least(face, c) + off()) * 0.7 + 0.12;
+          if (w > worth) [worth, best] = [w, [c, face]];
+        }
+      m.note["pick"] = s.last || lie > worth ? BLUFF_SAY.lie : BLUFF_SAY.bid;
+    }
+    const pad = bidPad(...best);
+    Object.assign(m.note, { px: pad.x, py: pad.y });
+  }
+  return { x: m.note["px"]!, y: m.note["py"]!, pick: m.note["pick"]!, held: t % 50 > 6 && t % 50 < 26 };
 };

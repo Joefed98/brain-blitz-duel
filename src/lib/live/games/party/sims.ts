@@ -12,7 +12,8 @@ import { deflect } from "./deflect";
 import { blastMaze } from "./blastMaze";
 import { spitfire } from "./spitfire";
 import { goingUp } from "./goingUp";
+import { bluff } from "./bluff";
 import type { AnyPartySim } from "./kit";
 
-export const PARTY_SIMS = [offBalance, ringOut, storm, jumpStart, lastFloor, hotPotato, brink, goldGrab, deadStill, deflect, blastMaze, spitfire, goingUp] as unknown as readonly AnyPartySim[];
+export const PARTY_SIMS = [offBalance, ringOut, storm, jumpStart, lastFloor, hotPotato, brink, goldGrab, deadStill, deflect, blastMaze, spitfire, goingUp, bluff] as unknown as readonly AnyPartySim[];
 export const partySimFor = (id: string, rev: number): AnyPartySim | null => PARTY_SIMS.find((g) => g.id === id && g.rev === rev) ?? null;

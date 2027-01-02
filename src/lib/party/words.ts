@@ -120,6 +120,15 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
     ],
     score: "10 a floor, up to 80 for your place, and 10 for each time your lift was the emptiest.",
   },
+  bluff: {
+    how: [
+      { action: "Your dice", detail: "are on your phone. Nobody else sees them." },
+      { action: "Say how many", detail: "of a number there are under every cup. A bolt counts as any number." },
+      { action: "Raise it, or call the lie.", detail: "Whoever is right takes three chips." },
+      { action: "Not in the call?", detail: "Back a side for a chip. The last hands pay double.", helpOnly: true },
+    ],
+    score: "10 a chip, up to 120, and up to 80 for your place.",
+  },
 };
 export const PARTY_WORDS: Readonly<Record<string, LiveWords>> = Object.fromEntries(
   PARTY_TYPES.map((type) => [partyKey(type), { goal: PARTY_GAMES[type].line, ...HOW[type], how: [{ action: "Look at the TV.", detail: "Your phone is the controller." }, ...HOW[type].how], seconds: PARTY_GAMES[type].seconds }]),

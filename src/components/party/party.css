@@ -112,6 +112,49 @@
 .party-shield-face { stroke: var(--pc); stroke-width: 54; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--pc) 55%, transparent)); }
 .party-shield-grip { stroke: color-mix(in srgb, var(--pc) 35%, var(--jz-party-black)); stroke-width: 2.5; stroke-linecap: round; }
 
+/* Bluff: the dice only this phone shows, and under them the bid and the two answers. */
+.party-hands[data-hands="table"] { flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; }
+.party-tray { flex: none; display: flex; justify-content: center; gap: 4%; width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1.5px solid var(--jz-party-pill-edge); border-radius: 26px; background: linear-gradient(color-mix(in srgb, var(--pr) 34%, var(--jz-party-pill)), var(--jz-party-metal-2)); }
+.party-tray .party-die { width: 21%; max-width: 82px; }
+.party-tray[data-one] { width: auto; padding: 12px 30px; }
+.party-tray[data-one] .party-die { width: 104px; max-width: none; }
+.party-die { display: block; aspect-ratio: 1; overflow: visible; filter: drop-shadow(0 5px 7px var(--jz-party-black)); }
+.party-die-top { fill: var(--jz-party-ivory); }
+.party-die-side { fill: var(--jz-party-ivory-side); }
+.party-die-pip { fill: var(--jz-party-pip); }
+.party-die-bolt { fill: var(--jz-party-gold-low); stroke: var(--jz-party-pip); stroke-width: 1.5; stroke-linejoin: round; }
+.party-die[data-lit="off"] { opacity: 0.38; }
+.party-die[data-lit="on"] { filter: drop-shadow(0 0 12px var(--jz-party-lamp)); }
+.party-answers { flex: none; width: 100%; max-width: 420px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.party-bid { grid-column: 1 / 3; display: flex; align-items: center; justify-content: space-between; }
+.party-bid[data-off] { opacity: 0.35; }
+.party-step { flex: none; width: 60px; height: 60px; display: grid; place-items: center; border: 1.5px solid var(--jz-party-pill-edge); border-radius: 50%; background: var(--jz-party-pill); color: var(--jz-party-white); }
+.party-step svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+.party-step:disabled { opacity: 0.35; }
+.party-bid-count { min-width: 84px; text-align: center; font-size: 78px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.party-face { flex: none; width: 92px; padding: 0; background: none; }
+.party-hint { grid-column: 1 / 3; text-align: center; font-size: 14px; font-weight: 600; color: var(--jz-party-soft); }
+.party-clock { grid-column: 1 / 3; width: 100%; margin: 0; }
+.party-clock i { background: var(--jz-party-white); transform-origin: left; }
+.party-answer { min-height: 104px; border-radius: 20px; font-size: 30px; line-height: 1.1; font-weight: 900; color: var(--jz-party-white); }
+.party-answer:active:not(:disabled) { transform: scale(0.97); }
+.party-answer[data-raise] { background: linear-gradient(var(--jz-party-gold-high), var(--jz-party-gold-low)); color: var(--jz-party-pip); }
+.party-answer[data-lie] { background: linear-gradient(var(--jz-party-lie-high), var(--jz-party-lie-low)); }
+.party-answer[data-true] { background: linear-gradient(var(--jz-party-ivory), var(--jz-party-ivory-low)); color: var(--jz-party-pip); }
+.party-answer:disabled { filter: saturate(0.5) brightness(0.45); }
+.party-answer[data-off] { filter: saturate(0.5) brightness(0.45); }
+.party-answer[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--jz-party-mid), 0 0 0 8px var(--jz-party-white); }
+.party-answers[data-sides] .party-answer { min-height: clamp(150px, 26vh, 236px); }
+@media (max-height: 700px) {
+  .party-hands[data-hands="table"] { padding-top: 8px; gap: 8px; }
+  .party-tray { padding: 6px 14px; }
+  .party-tray .party-die, .party-tray[data-one] .party-die { width: 76px; }
+  .party-answers { gap: 8px 14px; }
+  .party-bid-count { font-size: 64px; }
+  .party-face { width: 78px; }
+  .party-answer { min-height: 92px; }
+}
+
 .party-after { align-items: center; justify-content: center; gap: 18px; overflow: auto; touch-action: auto; }
 .party-after > .party-head, .party-after > .party-sub, .party-after > .party-status { text-align: center; }
 .party-after .party-portrait { width: 132px; height: 132px; border-radius: 26px; }

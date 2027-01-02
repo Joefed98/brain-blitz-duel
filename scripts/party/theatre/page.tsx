@@ -8,10 +8,13 @@ import { flushSync } from "react-dom";
 import PartyPad from "../../../src/components/party/PartyPad";
 import { Result } from "../../../src/components/party/PartyAfter";
 import { PartyField } from "../../../src/components/tv/party/PartyField";
+import { BLUFF_SAY } from "../../../src/lib/live/games/party/bluff";
 import type { PartyState } from "../../../src/lib/live/games/party/kit";
 import type { PartyType } from "../../../src/lib/party/catalogue";
 import { inkOf, markOf } from "../../../src/lib/party/look";
 import type { PartyPoseName } from "../../../src/lib/party/cast";
+import { SecretDraw } from "../../../src/lib/live/match/draw";
+import { SIM_ROOM, SIM_SECRET } from "../../live-field-sim";
 import { GAMES } from "../games";
 import { playSim, type PadNow } from "../play";
 
@@ -38,7 +41,7 @@ else {
   const run = playSim(game, play as never, { seats: n, seed, skills, keep: true });
   const { states } = run;
   Object.assign(theatre, { ticks: run.ticks, states, events: states.flatMap((s) => s.events.filter((e) => e[1] === s.tick)), skills });
-  if (q.get("view") === "pad") pad(states, run.hands);
+  if (q.get("view") === "pad") pad(states, run.hands, game);
   else if (q.get("view") === "after") after(states, game);
   else tv(states);
 }
@@ -90,6 +93,25 @@ function thumbs(hands: PadNow[][]): (tick: number) => void {
       last = pick;
       return show(right, null);
     }
+    if (at(".party-answers")) {
+      // Each tap as it is made: the stepper first, to the bid it has in mind, then the answer.
+      const press = (sel: string): void => {
+        const box = at(sel);
+        if (!box) return;
+        show(left, [box.left + box.width / 2, box.top + box.height / 2]);
+        document.querySelector<HTMLButtonElement>(sel)?.click();
+      };
+      if (Math.floor(tick) % 8) return;
+      const soon = hands.slice(Math.floor(tick), Math.floor(tick) + 130).find((h) => h[seat]!.held)?.[seat];
+      if (!soon) return show(left, null);
+      if (at("[data-sides]")) return now.held ? press(now.pick === BLUFF_SAY.holds ? "[data-true]" : "[data-lie]") : show(left, null);
+      if (soon.pick === BLUFF_SAY.bid) {
+        const [count, face] = [Number(document.querySelector(".party-bid-count")?.textContent), Number(/\d/.exec(document.querySelector(".party-face")?.getAttribute("aria-label") ?? "")?.[0])];
+        if (face !== soon.y) return press(".party-face");
+        if (count !== soon.x + 16) return press(`.party-step:${count < soon.x + 16 ? "last" : "first"}-of-type`);
+      }
+      return now.held ? press(soon.pick === BLUFF_SAY.bid ? "[data-raise]" : "[data-lie]") : show(left, null);
+    }
     const ring = at(".party-stick") ?? at(".party-pull svg") ?? at(".party-arc");
     const pulls = !!at(".party-pull");
     const arc = !!at(".party-arc");
@@ -115,9 +137,10 @@ function thumbs(hands: PadNow[][]): (tick: number) => void {
   };
 }
 
-function pad(states: PartyState[], hands: PadNow[][]): void {
+function pad(states: PartyState[], hands: PadNow[][], game: (typeof GAMES)[PartyType]["game"]): void {
+  const secrets = new SecretDraw(SIM_SECRET, { room: SIM_ROOM, gi: 0, round: 1, game: game.id, rev: game.rev, seed });
   const move = q.has("thumbs") ? thumbs(hands) : null;
-  const phone = { phase: "playing", playing: true, seat, here: players.map((p) => p.seat), shown: [], settled: states[0], startsIn: () => 0, input: () => undefined, show: () => null, done: null };
+  const phone = { phase: "playing", playing: true, seat, here: players.map((p) => p.seat), shown: [], settled: states[0], own: [] as [number, number[]][], startsIn: () => 0, input: () => undefined, show: () => null, done: null };
   const line = { send: () => undefined, retry: () => undefined, again: () => undefined };
   const now = { phase: q.get("phase") };
   if (now.phase) phone.phase = now.phase;
@@ -126,6 +149,7 @@ function pad(states: PartyState[], hands: PadNow[][]): void {
   root.render(<PartyPad seat={{ kind: "crowd", phone, line, stop: () => undefined } as never} state={(q.get("line") ?? "live") as never} puzzle={puzzle} mySlot={seat + 1} people={people as never} final={false} onHelp={() => undefined} {...({} as object)} />);
   theatre.draw = (t) => {
     phone.settled = states[Math.max(0, Math.min(states.length - 1, Math.floor(t)))]!;
+    phone.own = (game.secrets?.held(phone.settled) ?? []).flatMap((ask) => (ask.seat === seat ? [[ask.hand, secrets.draw(ask)] as [number, number[]]] : []));
     move?.(t);
     theatre.ready = true;
   };

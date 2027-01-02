@@ -19,6 +19,7 @@ export const PARTY_PADS: Readonly<Record<PartyType, () => Promise<{ pad: PadOf }
   blastmaze: () => import("./pads/blastMaze") as unknown as Promise<{ pad: PadOf }>,
   spitfire: () => import("./pads/spitfire") as unknown as Promise<{ pad: PadOf }>,
   goingup: () => import("./pads/goingUp") as unknown as Promise<{ pad: PadOf }>,
+  bluff: () => import("./pads/bluff") as unknown as Promise<{ pad: PadOf }>,
 };
 export const PARTY_SCREENS: Readonly<Record<string, () => Promise<{ default: ComponentType<LiveScreenProps> }>>> = Object.fromEntries(partyGamesOn().map((type) => [partyKey(type), () => import("@/components/party/PartyPad")]));
 export const PARTY_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = Object.fromEntries(PARTY_TYPES.map((type) => [partyKey(type), () => import("@/components/party/PartyAfter")]));

@@ -5,6 +5,8 @@
  * (components/party/PartyPad.tsx). Read from the settled match alone, never a guess. Pure.
  */
 import type { PartyState } from "@/lib/live/games/party/kit";
+import type { Bid } from "@/lib/live/games/party/bluff";
+import type { OwnSecret } from "@/lib/live/match/secrets";
 
 export interface PadRead {
   /** Under the name: one fact about this player. */
@@ -42,6 +44,15 @@ export interface PadRead {
     /** In the danger colour. */
     danger?: boolean;
   };
+  /** Dice only this phone shows, 1 to 6 (a one is the bolt); and the number being counted, which lights those that do. */
+  dice?: readonly number[];
+  face?: number;
+  /** A bid to make or a lie to call: a count and a number, begun at `start`. A new `key` is a new turn. */
+  bid?: { key: number; last: Bid | null; start: Bid; dice: number; open: boolean; raise: boolean };
+  /** Which side to back: 1 true, 2 a lie, 0 not yet. */
+  sides?: { key: number; now: number };
+  /** The time left to answer either, 1 down to 0. */
+  left?: number;
   /** A lives row, as so many of so many. */
   lives?: readonly [left: number, of: number];
   /** The whole phone glows hot: it is on you now. */
@@ -52,7 +63,12 @@ export interface PadRead {
   knock?: number;
   hit?: number;
 }
-export type PadOf<S extends PartyState = PartyState> = (state: S, seat: number) => PadRead;
+/** What a pad may also need: this phone's own secrets, and what the others are called. */
+export interface PadMore {
+  own: readonly OwnSecret[];
+  name(seat: number): string;
+}
+export type PadOf<S extends PartyState = PartyState> = (state: S, seat: number, more?: PadMore) => PadRead;
 
 /** What every game says while the players find themselves, and to one who has come too late for now. */
 export const WATCH: PadRead = { status: "Watching", head: "You’re in next time", sub: "Watch the TV", rest: true };
