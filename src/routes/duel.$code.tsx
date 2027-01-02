@@ -509,7 +509,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // The round order is fixed at room start: if Letterfall is in it, fetch its word list
   // now (or load it from the device cache) so no player waits for it at play time.
   const roundOrderKey = Array.isArray(duel?.round_order) ? duel.round_order.join(",") : "";
-  useWarmRoomReveal();
+  useWarmRoomReveal(roundOrderKey);
   useEffect(() => {
     if (roundOrderKey.split(",").includes("wordfall")) void preloadGameData("wordfall");
   }, [roundOrderKey]);
