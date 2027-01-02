@@ -11,16 +11,22 @@ import type { ShikakuPuzzleData } from "../types";
 import type { LogicDec22Context } from "./deal.server";
 import type { LogicDec22Level } from "./live";
 import BANK from "./shikakuBank.server.json";
-import { SHIKAKU_LEVELS, SHIKAKU_REV_DEEPER, SHIKAKU_WIDE } from "./shikakuRules";
+import PACE_BANK from "./shikakuPaceBank.server.json";
+import { levelPaceLive } from "../levelPace";
+import { SHIKAKU_LEVELS, SHIKAKU_PACE_LEVELS, SHIKAKU_REV_DEEPER, SHIKAKU_WIDE } from "./shikakuRules";
 
 /** A bank entry: each answer rectangle as [top, left, bottom, right, its number's square]. */
 export interface ShikakuEntry {
   b: [number, number, number, number, number][];
 }
 const SHIKAKU_BANK = BANK as unknown as Record<LogicDec22Level, ShikakuEntry[]>;
+/** The level pace's own boards (scripts/logic-dec22-bank.ts shikakuPace); a level without any keeps the bank above. */
+const PACE: Partial<Record<LogicDec22Level, ShikakuEntry[]>> = PACE_BANK as unknown as Partial<Record<LogicDec22Level, ShikakuEntry[]>>;
+const bankOf = (level: LogicDec22Level) => (levelPaceLive() && PACE[level]?.length ? PACE[level]! : SHIKAKU_BANK[level]);
+const levels = () => (levelPaceLive() ? SHIKAKU_PACE_LEVELS : SHIKAKU_LEVELS);
 
 export function shikakuPuzzle(level: LogicDec22Level, entry: ShikakuEntry, flipRows = false, flipCols = false): ShikakuPuzzleData {
-  const set = SHIKAKU_LEVELS[level];
+  const set = levels()[level];
   const [h, w] = [set.height, SHIKAKU_WIDE];
   const boxes = entry.b.map(([r0, c0, r1, c1, cell]) => {
     const row = Math.floor(cell / w);
@@ -42,7 +48,7 @@ export function shikakuPuzzle(level: LogicDec22Level, entry: ShikakuEntry, flipR
 
 export function dealShikaku(base: Record<string, unknown>, context: LogicDec22Context): Record<string, unknown> {
   const { clues: _c, solution: _s, height: _h, timeLimitMs: _t, ...stamps } = base;
-  const pool = SHIKAKU_BANK[context.level];
+  const pool = bankOf(context.level);
   const at = context.pick(pool.length * 4);
   return { ...stamps, ...shikakuPuzzle(context.level, pool[at >> 2]!, (at & 1) > 0, (at & 2) > 0) };
 }
@@ -113,7 +119,7 @@ export function shikakuWaves(p: ShikakuPuzzleData): number | null {
 
 /** One try at a level's board under the caller's seeded randomness. */
 export function tryShikaku(name: LogicDec22Level): ShikakuEntry | null {
-  const level = SHIKAKU_LEVELS[name];
+  const level = levels()[name];
   const within = (n: number, [lo, hi]: readonly [number, number]) => n >= lo && n <= hi;
   // The largest rectangle and where numbers sit vary from board to board, so layouts don't repeat a pattern.
   const rects = tryPartition(level.height, randInt(Math.max(8, level.maxArea - 6), level.maxArea));

@@ -15,6 +15,7 @@
  *   score  one run scoring `score` or more;
  *   check  every condition in `all` holds in one graded run (fields of the stored extra, reveal lines and tiles).
  */
+import { LEVEL_PACE } from "./levelPace.data";
 import type { PuzzleType } from "./types";
 
 export type ChallengeLevel = "classic" | "hard" | "expert";
@@ -107,7 +108,12 @@ function ch(
 ): PracticeChallenge {
   const level = LEVEL[lv];
   const coins = (coin ? (level === "expert" ? 250 : 100) : 0) as 0 | 100 | 250;
-  return { id: id ?? `${type}.${slug(name)}`, type, name, text, level, style, coins, reward: coins ? `${coins} coins` : "", goal };
+  const made = { id: id ?? `${type}.${slug(name)}`, type, name, text, level, style, coins, reward: coins ? `${coins} coins` : "", goal };
+  // A speed goal is "every speed point", so since the level pace (levelPace.data.ts, 2 Jan 2027) its time is its level's own.
+  const own = goal.kind === "speed" ? LEVEL_PACE[type]?.[level === "classic" ? "normal" : level].fullByS : undefined;
+  // Matchmaker's speed counts from when the cards turn over: its goal names the clock, Normal's six-second look included.
+  const paced = own !== undefined && type === "pairmatch" ? own + 6 : own;
+  return paced === undefined || goal.kind !== "speed" ? made : { ...made, text: text.replace(/within \d+ s/, `within ${paced} s`), goal: { ...goal, withinS: paced } };
 }
 
 const part = (label: string, max: number): ChallengeGoal => ({ kind: "part", label, max });
@@ -171,14 +177,14 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Mosaic (nonogram): 150 + speed 40 (60 s) + clean picture 10.
   ch("nonogram", "Steady brush", "Finish the picture with no wrong cells.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("nonogram", "Quick sketch", "Finish the picture within 60 s.", "C", "speed", false, speed(40, 60)),
-  // Colour Flood (flood): 150 + speed 30 (30 s) + par 20 (floodRev 4).
+  // Colour Flood (flood): 150 + speed 15 (20 s) + par 35 (floodRev 5, 2 Jan 2027; before: speed 30 in 30 s, par 20).
   // Ball Tracker (balltrack, btRev 12): finish 150 + speed 30 (30 s) + changes 20; First Go has no bonus but stays a challenge.
   ch("balltrack", "First Go", "Get every marble home on your first Go.", "C", "clean", false, all(FIN, f("solvedAt", "eq", 1))),
   ch("balltrack", "Fewest switches", "Get every marble home in par changes.", "C", "par", true, all(FIN, f("changes", "lte", "@par"))),
   ch("balltrack", "Marble rush", "Get every marble home within 30 s.", "C", "speed", false, speed(30, 30)),
-  ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(20), "flood.par"),
-  ch("flood", "Flash flood", "Flood the board within 30 s.", "C", "speed", false, speed(30, 30), "flood.speed"),
-  ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(20)),
+  ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(35), "flood.par"),
+  ch("flood", "Flash flood", "Flood the board within 20 s.", "C", "speed", false, speed(15, 20), "flood.speed"),
+  ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(35)),
   // Tents and Trees (tents): 150 + speed 40 (45 s) + clean camp 10.
   ch("tents", "Happy campers", "Pitch every tent with none in the wrong place.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("tents", "Glamping", "Score 200 on a Hard camp.", "H", "perfect", true, score(200)),
@@ -312,7 +318,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Matchmaker (pairmatch, pairRev 6 since 22 Dec 2026): 150 + speed 30 (50 s after the 6 s look) + memory 20.
   ch("pairmatch", "Golden couple", "Finish with at most two memory mistakes.", "C", "target", false, all(FIN, f("parts.efficiency", "gte", 16))),
   ch("pairmatch", "Total recall", "Finish without a memory mistake.", "C", "clean", false, all(FIN, f("parts.efficiency", "gte", 20))),
-  ch("pairmatch", "Speed dating", "Find all 15 pairs within 56 s, the look included.", "C", "speed", false, speed(30, 56)),
+  ch("pairmatch", "Speed dating", "Find all 15 pairs within 38 s, the look included.", "C", "speed", false, speed(30, 38)),
   // Bomb Defusal (bomb): defuse 150 + speed 30 (30 s) + 20 less 5 a failed attempt (bombVersion 4).
   ch("bomb", "Cool head", "Defuse the bomb.", "C", "finish", false, all(FIN)),
   ch("bomb", "Snip snip", "Defuse it within 30 s.", "C", "speed", false, speed(30, 30)),
@@ -685,8 +691,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("mahjong", "Tile rush", "Clear a Hard stack within 75 s.", "H", "speed", false, part("Speed", 30)),
   // Minefield (minesweeper): safe squares 150 + no mines hit 20 + speed 30 (37 s on minesRev 3, today's Normal, as on
   // minesRev 2, now Hard; 50 s on rev 1). Joe, 16 Nov 2026: Normal keeps 37 s so it stays a clear step below Hard.
+  // 29 s on minesRev 13 (2 Jan 2027).
   ch("minesweeper", "Light feet", "Clear the board without hitting a mine.", "C", "clean", false, all(full("Safe squares", 150), { c: "since", path: "minesRev", from: 8, then: full("Accuracy", 20), before: full("No mines hit", 20) })),
-  ch("minesweeper", "Sweep", "Clear the board within 37 s.", "C", "speed", false, part("Speed", 30)),
+  ch("minesweeper", "Sweep", "Clear the board within 29 s.", "C", "speed", false, part("Speed", 30)),
   ch("minesweeper", "Bomb disposal", "Clear an Expert field.", "E", "finish", true, part("Safe squares", 150)),
   // Thirteen (pyramid): pyramid cards 140 + cleared 15 + speed 25 (22 s since pyramidRev 4, D6; 20 s before) + pyramid pairs 20.
   ch("pyramid", "Lucky thirteen", "Clear the pyramid.", "C", "finish", false, part("Cleared", 15)),

@@ -12,6 +12,7 @@
  * is a strike and the next card flips; the third strike ends the round. A tap under TC_MIN_REACTION_MS after a card
  * lands is thrown out (impossible for a person), as are taps before the face lands or during the lock.
  */
+import { levelPaceLive } from "./levelPace";
 import { saltSeed, seededRng } from "./seededRng";
 import { fullOnlyWhenEarned } from "./speedGameplay";
 import { STANDARD_UNFINISHED_CAP, cleanPoints, standardFinish, standardUnfinished, type StandardScore } from "./standard/shape";
@@ -69,6 +70,17 @@ export const TRUE_COLOURS_LEVEL_RULES: Readonly<Record<TrueColoursLevel, TrueCol
   expert: { n: 7, k: 3, windowMs: 1600, fullByMs: 700, flip: 0.2, word: 0.25 },
 };
 
+/** The level pace's rules (levelPace.ts, `paceRev` 1, 2 Jan 2027), stored on the deal as `rule`: longer cards on Easy and Expert. */
+export const TRUE_COLOURS_PACE_RULES: Readonly<Record<TrueColoursLevel, TrueColoursLevelRule>> = {
+  easy: { ...TRUE_COLOURS_LEVEL_RULES.easy, windowMs: 4300, fullByMs: 1000 },
+  normal: TRUE_COLOURS_LEVEL_RULES.normal,
+  hard: TRUE_COLOURS_LEVEL_RULES.hard,
+  expert: { ...TRUE_COLOURS_LEVEL_RULES.expert, windowMs: 1800 },
+};
+
+/** The rules dealt now. */
+export const trueColoursRules = () => (levelPaceLive() ? TRUE_COLOURS_PACE_RULES : TRUE_COLOURS_LEVEL_RULES);
+
 export const TC_CARDS = 20;
 export const TC_TIME_MS = 60_000;
 /** Card 0's face lands this long after the round starts (its flip): the rule shows under the card back meanwhile. */
@@ -110,6 +122,8 @@ export interface TrueColoursPuzzleData {
   type: "truecolours";
   trueColoursRev: number;
   level?: TrueColoursLevel;
+  /** The level's rule as dealt (2 Jan 2027); absent on older rounds, which play by TRUE_COLOURS_LEVEL_RULES. */
+  rule?: TrueColoursLevelRule;
   timeLimitMs: number;
   cards: TrueColoursCard[];
   /** Server-only until the reveal: each card's one right grab. */
@@ -119,8 +133,8 @@ export interface TrueColoursPuzzleData {
 export function trueColoursLevelOf(p: Pick<TrueColoursPuzzleData, "level">): TrueColoursLevel {
   return p.level ?? "normal";
 }
-export function trueColoursRule(p: Pick<TrueColoursPuzzleData, "level">): TrueColoursLevelRule {
-  return TRUE_COLOURS_LEVEL_RULES[trueColoursLevelOf(p)];
+export function trueColoursRule(p: Pick<TrueColoursPuzzleData, "level" | "rule">): TrueColoursLevelRule {
+  return p.rule ?? TRUE_COLOURS_LEVEL_RULES[trueColoursLevelOf(p)];
 }
 
 /** Is this a trueColoursRev 2 round (the agreed rules of 22 Dec 2026)? */
@@ -145,7 +159,7 @@ export function tcAnswers(items: readonly TrueColoursItem[], n: number): { kind:
 
 /** The deal: the mockup's DEAL block, on the room's seeded rng. Exactly one answer a card, asserted. */
 export function dealTrueColours(seed: number, level: TrueColoursLevel = "normal", rev: number = TRUE_COLOURS_REV): TrueColoursPuzzleData {
-  const L = TRUE_COLOURS_LEVEL_RULES[level];
+  const L = trueColoursRules()[level];
   const rng = seededRng(saltSeed(seed, `truecolours:${level}`));
   const r = rng.next;
   const pickK = (n: number, k: number) => {
@@ -204,7 +218,8 @@ export function dealTrueColours(seed: number, level: TrueColoursLevel = "normal"
     type: "truecolours",
     trueColoursRev: rev,
     ...(level === "normal" ? {} : { level }),
-    timeLimitMs: TC_TIME_MS,
+    ...(levelPaceLive() ? { rule: { ...L } } : {}),
+    timeLimitMs: levelPaceLive() ? Math.max(TC_TIME_MS, 1000 * Math.ceil((TC_FIRST_MS + TC_CARDS * (L.windowMs + TC_FLIP_MS)) / 1000)) : TC_TIME_MS,
     cards,
     answers,
   };

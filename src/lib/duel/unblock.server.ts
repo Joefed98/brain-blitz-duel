@@ -10,7 +10,7 @@ import { NORMAL, type Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import type { UnblockLevelSettings } from "@/lib/levels/pattern/unblock.levels";
 
-import { pick } from "./random";
+import { pick, randomBelow } from "./random";
 import { saltSeed, seededRng } from "./seededRng";
 import { occupancy, parseLayout, serialiseLayout } from "./unblock";
 import { UNBLOCK_BANK } from "./unblockBank.server";
@@ -18,6 +18,9 @@ import { UNBLOCK_LEVEL_BANK } from "./unblockLevelsBank.server";
 import { UNBLOCK_TALL_BANK } from "./unblockTallBank.server";
 import { UNBLOCK_JOINT_LEVELS, UNBLOCK_TALL_LEVELS, type UnblockJointLevel } from "@/lib/levels/pattern/unblock.levels";
 import { UNBLOCK_JOINT_BANK } from "./unblockJointBank.server";
+import { levelPaceLive } from "./levelPace";
+import { unpackJoint } from "./unblockPack.server";
+import { UNBLOCK_WIDE_BANK } from "./unblockWideBank.server";
 import type { PuzzleData } from "./types";
 import { UNBLOCK_COLS, UNBLOCK_TIME_MS, lotOf, type UnblockLotArg, type UnblockPuzzleData, type UnblockVehicle } from "./types";
 
@@ -122,11 +125,40 @@ export function readJointBoard(entry: string, level: UnblockJointLevel): Pick<Un
  * vehicle at its gate at once, picked by the deal's seed; Easy keeps its lot, the gold car alone.
  */
 export function dealUnblockJoint(puzzle: UnblockPuzzleData, levelName: string | undefined, bankSeed: number | undefined): UnblockPuzzleData {
+  if (levelPaceLive()) return dealUnblockWide(puzzle, levelName, bankSeed ?? randomBelow(2 ** 31));
   if (levelName === "easy") return { ...puzzle, unblockRev: 6 };
   const level: UnblockJointLevel = levelName === "hard" || levelName === "expert" ? levelName : "normal";
   const bank = UNBLOCK_JOINT_BANK[level];
   const entry = bankSeed === undefined ? pick(bank) : bank[seededRng(saltSeed(bankSeed, `unblock-joint:${level}`)).below(bank.length)]!;
   return { ...puzzle, ...readJointBoard(entry, level), unblockRev: 6 };
+}
+
+/**
+ * The wide bank (2 Jan 2027, unblockWideBank.server.ts; the deal carries `paceRev`): the rules, sizes and pars of unblockRev 6
+ * over thousands of lots, so a daily player doesn't meet one again for months. Expert's exit is the middle row, so half its
+ * deals are the lot turned upside down.
+ */
+function dealUnblockWide(puzzle: UnblockPuzzleData, levelName: string | undefined, bankSeed: number): UnblockPuzzleData {
+  const level = levelName === "easy" || levelName === "hard" || levelName === "expert" ? levelName : "normal";
+  const rng = seededRng(saltSeed(bankSeed, `unblock-wide:${level}`));
+  const entry = unpackJoint(rng.pick(UNBLOCK_WIDE_BANK[level]));
+  if (level === "easy") {
+    const [layout = "", , min, line = ""] = entry.split("|");
+    return { ...puzzle, vehicles: parseLayout(layout), minMoves: Number(min), ...(puzzle.par !== undefined ? { par: Number(min) } : {}), solution: line.split(";").join(","), unblockRev: 6 };
+  }
+  const board = readJointBoard(entry, level);
+  return { ...puzzle, ...(level === "expert" && rng.below(2) === 1 ? upsideDown(board, UNBLOCK_JOINT_LEVELS.expert.rows) : board), unblockRev: 6 };
+}
+
+/** A lot turned upside down: every row counted from the other end, a down lane's gate at its other end. */
+function upsideDown(b: ReturnType<typeof readJointBoard>, rows: number): ReturnType<typeof readJointBoard> {
+  const down = new Map(b.vehicles.filter((v) => v.axis === "v").map((v) => [v.id, rows - v.len]));
+  return {
+    ...b,
+    vehicles: b.vehicles.map((v) => ({ ...v, row: v.axis === "v" ? rows - v.len - v.row : rows - 1 - v.row })),
+    gates: b.gates!.map((g) => (down.has(g.id) ? { ...g, side: g.side === 1 ? (-1 as const) : (1 as const) } : g)),
+    solution: b.solution!.split(",").map((m) => m.split(":")).map(([id, to]) => (down.has(Number(id)) ? `${id}:${down.get(Number(id))! - Number(to)}` : `${id}:${to}`)).join(","),
+  };
 }
 
 /** How many of the least recently used layouts a draw chooses from. */

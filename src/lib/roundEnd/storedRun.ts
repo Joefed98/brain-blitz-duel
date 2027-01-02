@@ -39,11 +39,14 @@ function figuresIn(value: unknown, out: Set<number>, depth = 0): void {
     for (const inner of Object.values(value)) figuresIn(inner, out, depth + 1);
 }
 
-/** Whether every figure a line shows is a stored one, as stored or to the decimals shown (a stored ms also in seconds). */
+/** A figure of the game's rules its line may quote: Landing Lights' low-fuel landing counts 2. */
+const RULE_FIGURES: Partial<Record<string, readonly number[]>> = { landing: [2] };
+
+/** Whether every figure a line shows is a stored one (or the game's own rule), as stored or to the decimals shown (a stored ms also in seconds). */
 export function figuresStored(line: string, run: StoredRun): boolean {
   const shown = line.match(FIGURE) ?? [];
   if (!shown.length) return true;
-  const stored = new Set<number>([run.score, run.msRemaining / 1000]);
+  const stored = new Set<number>([run.score, run.msRemaining / 1000, ...(RULE_FIGURES[run.puzzle.type] ?? [])]);
   figuresIn([run.extra, run.parts, run.line], stored);
   for (const [key, value] of Object.entries(run.extra))
     if (/ms$/i.test(key) && typeof value === "number") stored.add(value / 1000);

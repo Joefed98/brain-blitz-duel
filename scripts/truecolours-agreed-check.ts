@@ -23,7 +23,7 @@ import {
   TC_FLIP_MS,
   TC_LOCK_MS,
   TRUE_COLOURS_LEVELS,
-  TRUE_COLOURS_LEVEL_RULES,
+  trueColoursRule,
   encodeTrueColours,
   replayTrueColours,
   tcAnswers,
@@ -58,7 +58,7 @@ pinSpeedPreAgreed(false);
 /** Plays the phone's half: `wrong` cards are grabbed wrongly, `late` ones left to run out. */
 function play(p: TrueColoursPuzzleData, react: number, o: { wrong?: number[]; late?: number[] } = {}): TrueColoursTap[] {
   const pub = splitPuzzle(p as never).pub as unknown as TrueColoursPuzzleData;
-  const L = TRUE_COLOURS_LEVEL_RULES[pub.level ?? "normal"];
+  const L = trueColoursRule(pub);
   const taps: TrueColoursTap[] = [];
   let start = TC_FIRST_MS;
   pub.cards.forEach((card, i) => {
@@ -76,7 +76,7 @@ function play(p: TrueColoursPuzzleData, react: number, o: { wrong?: number[]; la
 /* 2 to 4. */
 const SEEDS = process.env["CHECKS_FULL"] === "1" ? 1_000 : 150;
 for (const level of TRUE_COLOURS_LEVELS) {
-  const L = TRUE_COLOURS_LEVEL_RULES[level];
+  const L = trueColoursRule(deal(91_000, level));
   let full = 0;
   for (let s = 0; s < SEEDS; s++) {
     const seed = 91_000 + s * 7919;
@@ -96,7 +96,7 @@ for (const level of TRUE_COLOURS_LEVELS) {
     ok(two.isCorrect && two.correctCount === 18 && two.score >= 150, `${name}: 18 right finish (${two.score})`);
     const three = grade(p, play(p, 300, { wrong: [3, 5], late: [9] }));
     ok(!three.isCorrect && three.score === Math.round((130 * 15) / 18), `${name}: 17 right and two wrong is unfinished (${three.score})`);
-    const slow = replayTrueColours(p, play(p, 300, { wrong: [0, 1, 2, 3, 4] }), 60_000);
+    const slow = replayTrueColours(p, play(p, 300, { wrong: [0, 1, 2, 3, 4] }), p.timeLimitMs);
     ok(slow.strikes === 5 && !slow.out && slow.right === 15 && slow.done, `${name}: five wrong grabs do not end the round`);
     ok(slow.cards.every((c) => !(c.timedOut && c.wrong.length) && c.wrong.length <= 1), `${name}: no card is both wrong and late`);
     ok(slow.cards[1]!.start === slow.cards[0]!.start + 300 + TC_LOCK_MS, `${name}: the next face lands when the lock ends`);

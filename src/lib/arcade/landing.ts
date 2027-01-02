@@ -33,7 +33,9 @@ export const LANDING_REV_FIRST = 1;
  * arrivals, contacts resolved before a landing on the same tick, a touched run at most 199, a run with no landing 0, and
  * the run's busiest moments and near misses recorded.
  */
-export const LANDING_REV = 2;
+export const LANDING_REV_RECORD = 2;
+/** What is dealt now: revision 2's rules on the level pace's levels (LANDING_PACE_SPECS, 2 Jan 2027). */
+export const LANDING_REV = 3;
 
 /* ---- landingRev 2's numbers (docs/gameplay/games/landing.md; Trial, for Joe's tuning) ---- */
 /** Agreed: a traffic peak is this many planes in the air at once (Expert's reference run has two). */
@@ -120,6 +122,14 @@ export const LANDING_LEVEL_SPECS: Readonly<Record<LandingLevel, LandingLevelSpec
   normal: { rws: 3, maxAir: 6, goal: 26, jetEvery: 0, heliEvery: 0, fuel: true, prop: 137, gap: [165, 100] },
   hard: { rws: 3, maxAir: 8, goal: 32, jetEvery: 4, heliEvery: 0, fuel: true, prop: 137, gap: [145, 85] },
   expert: { rws: 4, maxAir: 10, goal: 38, jetEvery: 4, heliEvery: 6, fuel: true, prop: 137, gap: [125, 72] },
+};
+
+/** Revision 3's levels (the level pace, 2 Jan 2027): room between the planes, and a goal the traffic gives a good controller. */
+export const LANDING_PACE_SPECS: Readonly<Record<LandingLevel, LandingLevelSpec>> = {
+  easy: { rws: 2, maxAir: 3, goal: 10, jetEvery: 0, heliEvery: 0, fuel: false, prop: 120, gap: [290, 250] },
+  normal: { rws: 3, maxAir: 4, goal: 18, jetEvery: 0, heliEvery: 0, fuel: true, prop: 128, gap: [230, 190] },
+  hard: { rws: 3, maxAir: 6, goal: 24, jetEvery: 6, heliEvery: 0, fuel: true, prop: 137, gap: [190, 145] },
+  expert: { rws: 4, maxAir: 8, goal: 30, jetEvery: 5, heliEvery: 6, fuel: true, prop: 137, gap: [160, 110] },
 };
 
 /** Jets' and helicopters' speed (FP a tick: 52 and 26 px/s). */
@@ -261,8 +271,9 @@ export function landingPeaks(spells: readonly (readonly [number, number])[]): nu
   return peaks;
 }
 
-export function landingLevelSpec(level: LandingLevel): LandingLevelSpec {
-  return LANDING_LEVEL_SPECS[level] ?? LANDING_LEVEL_SPECS.normal;
+export function landingLevelSpec(level: LandingLevel, rev: number = LANDING_REV): LandingLevelSpec {
+  const specs = rev >= LANDING_REV ? LANDING_PACE_SPECS : LANDING_LEVEL_SPECS;
+  return specs[level] ?? specs.normal;
 }
 
 /** The runways a level uses. */
@@ -271,10 +282,10 @@ export function landingRunways(level: LandingLevel): readonly LandingRunway[] {
 }
 
 /** A plane's speed (FP a tick). */
-export function landingSpeed(level: LandingLevel, kind: number): number {
+export function landingSpeed(level: LandingLevel, kind: number, rev: number = LANDING_REV): number {
   if (kind === LL_KIND_JET) return LL_JET_SPEED;
   if (kind === LL_KIND_HELI) return LL_HELI_SPEED;
-  return landingLevelSpec(level).prop;
+  return landingLevelSpec(level, rev).prop;
 }
 
 /** A runway's approach point (px). */
@@ -353,7 +364,7 @@ export function landingInit(level: LandingLevel, arrivals: readonly LandingArriv
     sel: -1,
     acted: 0,
     grabs: 0,
-    ...(rev >= LANDING_REV ? { rev, rec: { peak: 0, busy: 0, spells: [], near: [] } } : {}),
+    ...(rev >= LANDING_REV_RECORD ? { rev, rec: { peak: 0, busy: 0, spells: [], near: [] } } : {}),
   };
 }
 
@@ -431,7 +442,7 @@ function applyInput(s: LandingState, e: ArcadeInputEvent): void {
 function spawn(s: LandingState): void {
   while (s.next < s.arrivals.length && s.arrivals[s.next]![0] <= s.tick) {
     const [, ex, ey, tx, ty, c, kind, fuel] = s.arrivals[s.next]!;
-    const v = setLength((tx - ex) * LL_FP, (ty - ey) * LL_FP, landingSpeed(s.level, kind));
+    const v = setLength((tx - ex) * LL_FP, (ty - ey) * LL_FP, landingSpeed(s.level, kind, s.rev ?? LANDING_REV_FIRST));
     s.planes.push({ id: s.next, c, kind, x: ex * LL_FP, y: ey * LL_FP, vx: v.vx, vy: v.vy, path: [], ok: 0, fuel: fuel ? LL_FUEL_TICKS : -1, inside: 0 });
     s.next += 1;
   }
@@ -439,7 +450,7 @@ function spawn(s: LandingState): void {
 
 /** Moves one plane a tick; true when it lands. */
 function fly(s: LandingState, p: LandingPlane): boolean {
-  const speed = landingSpeed(s.level, p.kind);
+  const speed = landingSpeed(s.level, p.kind, s.rev ?? LANDING_REV_FIRST);
   let budget = speed;
   let followed = false;
   while (budget > 0 && p.path.length >= 2) {
@@ -629,7 +640,7 @@ export function landingStep(s: LandingState, input: ArcadeInputEvent | null): La
 /* ---- Scoring: the arcade standard ---- */
 
 /** "Easy 18, Normal 26, Hard 32, Expert 38": each level's goal, for the Landings line. */
-const LANDING_GOALS = (["easy", "normal", "hard", "expert"] as const).map((l) => `${l[0]!.toUpperCase()}${l.slice(1)} ${landingLevelSpec(l).goal}`).join(", ");
+const goalsOf = (rev: number) => (["easy", "normal", "hard", "expert"] as const).map((l) => `${l[0]!.toUpperCase()}${l.slice(1)} ${landingLevelSpec(l, rev).goal}`).join(", ");
 
 const SPECS = new Map<string, StdSpec>();
 
@@ -638,12 +649,12 @@ export function landingStdSpec(level: LandingLevel, rev: number = LANDING_REV): 
   const key = `${level}:${rev}`;
   const have = SPECS.get(key);
   if (have) return have;
-  const goal = landingLevelSpec(level).goal;
+  const goal = landingLevelSpec(level, rev).goal;
   const spec: StdSpec = {
     field: "landingRev",
     rev,
     parts: [
-      { key: "core", label: "Landings", max: LL_CORE_MAX, of: goal, item: "landing", how: `all of it at the goal for your level (${LANDING_GOALS}), a low-fuel landing counts 2` },
+      { key: "core", label: "Landings", max: LL_CORE_MAX, of: goal, item: "landing", how: `all of it at the goal for your level (${goalsOf(rev)}), a low-fuel landing counts 2` },
       { key: "survive", label: "Survive", max: LL_SURVIVE_MAX, of: LL_RUN_TICKS, item: "tick", how: "the share of the 75 s flown without a touch" },
       { key: "clean", label: "Clean", max: LL_CLEAN_MAX, of: 1, how: "less 5 for each close call over 1 s and each low-fuel diversion" },
     ],
@@ -655,7 +666,7 @@ export function landingStdSpec(level: LandingLevel, rev: number = LANDING_REV): 
 /** The live (Normal) spec, as LIVE_BANDS and the help read it. */
 export const LL_STD_SPEC: StdSpec = landingStdSpec("normal");
 /** The core's straight line on Normal's goal (LIVE_BANDS' curve for a game on the standard). */
-export const LL_BAND_CURVE = bandCurve([0, LANDING_LEVEL_SPECS.normal.goal], [0, LL_CORE_MAX]);
+export const LL_BAND_CURVE = bandCurve([0, LANDING_PACE_SPECS.normal.goal], [0, LL_CORE_MAX]);
 
 /** The ticks flown without a touch. */
 export function landingSurvived(s: LandingState): number {
@@ -671,7 +682,7 @@ export interface LandingScore {
 }
 
 export function landingScoreParts(s: LandingState): LandingScore {
-  const spec = landingLevelSpec(s.level);
+  const spec = landingLevelSpec(s.level, s.rev ?? LANDING_REV_FIRST);
   const core = stdLine(LL_CORE_MAX, s.pts, spec.goal);
   // landingRev 2: a touch on the very last tick still costs a point, so a touched run never reaches 200 (LL_TOUCH_CAP).
   const full = s.rec && s.crash ? STD_MAX - LL_TOUCH_CAP : 0;
@@ -697,7 +708,7 @@ export function landingStdParts(s: LandingState): StdPart[] {
   const secs = Math.floor(landingSurvived(s) / LL_TICKS_PER_SECOND);
   const fuel = s.landings.filter((l) => l.fuel).length;
   return [
-    stdPart(spec, "core", p.core, `${s.landings.length} landed${fuel ? `, ${fuel} on low fuel` : ""} (${s.pts} of ${landingLevelSpec(s.level).goal})`),
+    stdPart(spec, "core", p.core, `${s.landings.length} landed${fuel ? `, ${fuel} on low fuel` : ""} (${s.pts} of ${landingLevelSpec(s.level, s.rev ?? LANDING_REV_FIRST).goal})`),
     stdPart(spec, "survive", p.survive, s.crash ? `touched at ${secs} s` : `all ${secs} s`),
     stdPart(spec, "clean", p.clean, `${s.close} close call${s.close === 1 ? "" : "s"}, ${s.diverts.length} diverted`),
   ];

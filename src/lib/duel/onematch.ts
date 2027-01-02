@@ -1,5 +1,5 @@
 /**
- * One Match's round plumbing (oneMatchRev 1 and 2, Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
+ * One Match's round plumbing (oneMatchRev 1 to 3). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
  * the server replays the log on the fixed 60-tick sim (lib/arcade/onematch.ts) against the STORED boards and keeps its own score.
  */
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";

@@ -68,8 +68,8 @@ export function nucleusPlayers(p: WordsmithPuzzleData, level: Level, count: numb
   });
 }
 
-export function parOf(level: Level, ring: string): number | null {
-  const p = nucleusPuzzle(level, [ring, 0]);
+export function parOf(level: Level, ring: string, target = NUCLEUS_PLAY[level].target): number | null {
+  const p = nucleusPuzzle(level, [ring, 0], target);
   const words = cheapest(p, familiarIn(p.letters, NUCLEUS_PLAY[level].minLength), 1);
   return words ? Math.round(runNucleus(p, words).uses * NUCLEUS_PLAY_PAR_ROOM) : null;
 }
@@ -78,7 +78,7 @@ export function parOf(level: Level, ring: string): number | null {
 const PLAYERS = { of: 6, need: 4 };
 
 /** What a ring gets wrong for its level, or null. */
-export function ringFault(level: Level, [ring, usesPar]: NucleusEntry): string | null {
+export function ringFault(level: Level, [ring, usesPar]: NucleusEntry, target = NUCLEUS_PLAY[level].target): string | null {
   const s = NUCLEUS_PLAY[level];
   if (!s.sizes.includes(ring.length)) return "wrong size";
   const letters = [...ring];
@@ -90,12 +90,12 @@ export function ringFault(level: Level, [ring, usesPar]: NucleusEntry): string |
   const once = [...new Set(outer)].filter((l) => outer.filter((o) => o === l).length === 1);
   if (s.consonants && once.filter((l) => !VOWELS.includes(l) && wanted(l) >= s.share).length < s.consonants) return "no contested consonants";
   if (s.vowel && !once.some((l) => VOWELS.includes(l) && wanted(l) >= s.share)) return "no contested vowel";
-  const p = nucleusPuzzle(level, [ring, usesPar]);
+  const p = nucleusPuzzle(level, [ring, usesPar], target);
   if (!p.source) return "no everyday every-tile word";
   // Free words never finish on their own, so every finish spends something.
   const free = nucleusWords(letters, s.minLength).filter((w) => w.length >= letters.length);
-  if (free.reduce((sum, w) => sum + nucleusPrice(p, runNucleus(p, []).state, w).value, 0) >= s.target) return "free words reach the target";
-  if (usesPar !== parOf(level, ring)) return "its par";
+  if (free.reduce((sum, w) => sum + nucleusPrice(p, runNucleus(p, []).state, w).value, 0) >= target) return "free words reach the target";
+  if (usesPar !== parOf(level, ring, target)) return "its par";
   const runs = nucleusPlayers(p, level, PLAYERS.of);
   if (runs.filter((r) => r.score === 200).length < PLAYERS.need) return "too few players reach 200";
   return null;

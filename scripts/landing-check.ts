@@ -168,7 +168,7 @@ function dragTo(s: LandingState, fx: number, fy: number, from?: { x: number; y: 
 
 /* ---- 6. the standard's split ---- */
 {
-  const goal = landingLevelSpec("normal").goal;
+  const goal = landingLevelSpec("normal", 1).goal;
   const base = landingInit("normal", []);
   const win = landingScoreParts({ ...base, acted: 1, tick: LL_RUN_TICKS, pts: goal, close: 2 });
   ok(win.core === 120 && win.survive === 50 && win.clean === 20 && win.score === 190, `the design's win: 120 + 50 + 20 = 190 (${JSON.stringify(win)})`);
@@ -184,10 +184,14 @@ function dragTo(s: LandingState, fx: number, fy: number, from?: { x: number; y: 
     ok(spec.parts.reduce((n, p) => n + p.max, 0) === 200 && spec.parts[0]!.of === landingLevelSpec(level).goal, `${level}: the parts add to 200 and Landings is full at the goal (${landingLevelSpec(level).goal})`);
     ok(landingStdSpec(level) === spec, `${level}: one spec object a level`);
   }
-  const g = LANDING_LEVELS.map((l) => landingLevelSpec(l));
+  const g = LANDING_LEVELS.map((l) => landingLevelSpec(l, 2));
   ok(g[0]!.rws === 2 && g[1]!.rws === 3 && g[2]!.rws === 3 && g[3]!.rws === 4, "runways 2 / 3 / 3 / 4 (the design page)");
   ok(g[0]!.maxAir === 4 && g[1]!.maxAir === 6 && g[2]!.maxAir === 8 && g[3]!.maxAir === 10, "up to 4 / 6 / 8 / 10 planes in the air");
   ok(g[0]!.goal === 18 && g[1]!.goal === 26 && g[2]!.goal === 32 && g[3]!.goal === 38, "goals 18 / 26 / 32 / 38");
+  // landingRev 3 (the level pace, 2 Jan 2027): the same runways and kinds, room between the planes and goals to fit.
+  const q = LANDING_LEVELS.map((l) => landingLevelSpec(l));
+  ok(q.map((l) => l.maxAir).join() === "3,4,6,8" && q.map((l) => l.goal).join() === "10,18,24,30", "revision 3: up to 3 / 4 / 6 / 8 in the air, goals 10 / 18 / 24 / 30");
+  ok(q.every((l, i) => l.rws === g[i]!.rws && l.fuel === g[i]!.fuel && l.jetEvery > 0 === g[i]!.jetEvery > 0 && l.heliEvery === g[i]!.heliEvery), "revision 3: the same runways, fuel, jets and helicopters");
   ok(!g[0]!.fuel && g[1]!.fuel && g[2]!.fuel && g[3]!.fuel, "low-fuel planes from Normal up");
   ok(!g[0]!.jetEvery && !g[1]!.jetEvery && g[2]!.jetEvery > 0 && g[3]!.jetEvery > 0 && !g[2]!.heliEvery && g[3]!.heliEvery > 0, "jets on Hard and Expert, helicopters on Expert");
 }

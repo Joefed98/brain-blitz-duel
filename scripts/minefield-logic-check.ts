@@ -17,7 +17,7 @@
  *
  *   bun scripts/minefield-logic-check.ts [--full] [--record]
  */
-import { MINES_REV_HARD_D4, MINES_REV_NORMAL_ACC } from "../src/lib/arcade/minesweeper"; // Changed with Joe's approval, 22 Nov 2026
+import { MINES_REV_HARD_D4, MINES_REV_NORMAL_BLAST } from "../src/lib/arcade/minesweeper"; // Changed with Joe's approval, 22 Nov 2026
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -184,13 +184,15 @@ function ok(cond: unknown, label: string): void {
   ok(PUZZLE_REVEAL_ENGINE_TYPES.has("minesweeper"), "Minefield takes the puzzle reveal with its breakdown");
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Hard): practice's Normal deals minesRev 3.
   // Changed 25 Dec 2026 (Joe's standing rule): Normal deals minesRev 9, the accuracy part (22 Dec 2026); before: MINES_REV_NORMAL (3).
-  ok(PRACTICE_STAMPS.minesweeper?.split(" ").includes(`minesRev=${MINES_REV_NORMAL_ACC}`) === true, `practice stamps name minesRev ${MINES_REV_NORMAL_ACC} (${PRACTICE_STAMPS.minesweeper})`);
+  // Changed 2 Jan 2027: Normal deals minesRev 13, the blast; before: MINES_REV_NORMAL_ACC (9).
+  ok(PRACTICE_STAMPS.minesweeper?.split(" ").includes(`minesRev=${MINES_REV_NORMAL_BLAST}`) === true, `practice stamps name minesRev ${MINES_REV_NORMAL_BLAST} (${PRACTICE_STAMPS.minesweeper})`);
   const ten = PUZZLE_CATALOGUE.tendrop;
   ok(ten.category === "speed" && ten.arcadeRun === true && typesInCategory("speed").includes("tendrop") && !typesInCategory("number").includes("tendrop"), "Tenfall is a Speed game, out of Number");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): Tenfall deals tenRev 6.
   // Changed with Joe's approval, 22 Nov 2026 (D3): Tenfall deals tenRev 7.
   // Changed 25 Dec 2026 (Joe's standing rule): Tenfall deals tenRev 9; before: tenRev=7.
-  ok(PRACTICE_STAMPS.tendrop === "puzzleScoreRev=3 speedPar=1 tenRev=9", `Tenfall's stamps are unchanged (${PRACTICE_STAMPS.tendrop})`);
+  // Changed 2 Jan 2027: the level pace, paceRev 1; before: puzzleScoreRev=3 speedPar=1 tenRev=9.
+  ok(PRACTICE_STAMPS.tendrop === "paceRev=1 puzzleScoreRev=3 speedPar=1 tenRev=9", `Tenfall's stamps are unchanged (${PRACTICE_STAMPS.tendrop})`);
 }
 
 console.log(`minefield-logic-check: ${passes} passed, ${failures.length} failed`);

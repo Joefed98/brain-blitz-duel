@@ -1,5 +1,6 @@
 /** Topsy-Turvy's deal on gravityRev 10 (22 Dec 2026): boards with switch cups from their proved bank. Server only. */
-import { TOPSY_SWITCH_LEVELS } from "@/lib/levels/pattern/gravity.levels";
+import { TOPSY_PACE_BOARDS, TOPSY_SWITCH_LEVELS } from "@/lib/levels/pattern/gravity.levels";
+import { levelPaceLive } from "./levelPace";
 import { PATTERN_DEC22_STAMPS } from "./patternDec22";
 import { randInt } from "./random";
 import { saltSeed, seededRng } from "./seededRng";
@@ -26,7 +27,8 @@ export function dealTopsySwitch(puzzle: GravityPuzzleData, levelName: string | u
   const bank = TOPSY_SWITCH_BANK[level];
   const rng = bankSeed === undefined ? null : seededRng(saltSeed(bankSeed, `gravity-switch:${level}`));
   const picked: number[] = [];
-  while (picked.length < TOPSY_SWITCH_LEVELS[level].boards) {
+  const boards = levelPaceLive() ? TOPSY_PACE_BOARDS : TOPSY_SWITCH_LEVELS[level].boards;
+  while (picked.length < boards) {
     const i = rng ? rng.below(bank.length) : randInt(0, bank.length - 1);
     if (!picked.includes(i)) picked.push(i);
   }

@@ -594,6 +594,8 @@ export const DEAL_PINS = {
    * two drafts. A room with no draft deals the same on either side of it.
    */
   roomPreDraft: { texts: false },
+  /** levelPace.ts: every live puzzle's clock, full-speed time and level boards before the level pace (2 Jan 2027). Checks written for the stamps before pin it. */
+  preLevelPace: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

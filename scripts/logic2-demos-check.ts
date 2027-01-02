@@ -26,7 +26,9 @@ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { LOGIC_DEMO_GAMES, LOGIC_DEMOS_FILE } from "./logic2-demos-lib";
 import { exampleFor } from "./shots/examples";
 
-pinPrePuzzlesB(true); // 26 Dec 2026: rooms deal trailRev 2, whose intro is the staged demo (staged-demos-check); this bundled demo stays on trailRev 1.
+// 26 Dec 2026: rooms deal trailRev 2, whose intro is the staged demo (staged-demos-check); this bundled demo stays on trailRev 1.
+// Regions' and Loopline's stay on their own era too. The other four are today's deal, on the level pace (2 Jan 2027).
+const OLDER_ERA = new Set(["trail", "fillomino", "fences"]);
 
 interface DemoEntry {
   game_type: string;
@@ -63,6 +65,7 @@ check("one demo for each of the seven games, and only them", () => {
 for (const type of LOGIC_DEMO_GAMES) {
   const demo = demos[type];
   if (!demo) continue;
+  pinPrePuzzlesB(OLDER_ERA.has(type));
   const full = exampleFor(type as PuzzleType);
 
   check(`${type}: today's intro example on the stamps rooms deal`, () => {

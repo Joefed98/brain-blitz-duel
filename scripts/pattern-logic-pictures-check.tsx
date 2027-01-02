@@ -66,7 +66,7 @@ const nonZero = (xs: readonly unknown[]) => xs.filter((x) => x !== 0 && x !== nu
 const DEALT: Record<string, (p: Any) => Record<string, number>> = {
   unblock: (p) => ({ cols: p.cols ?? UNBLOCK_COLS, cars: p.vehicles.length - 1 }),
   blockparty: (p) => ({ cols: blockGeometry(p).cols, pieces: blockGeometry(p).pieces.length, pegs: p.blockers.length }),
-  pipes: (p) => ({ cols: Math.round(Math.sqrt(p.tiles.length)), rows: Math.round(Math.sqrt(p.tiles.length)) }),
+  pipes: (p) => ({ cols: p.cols ?? Math.round(Math.sqrt(p.tiles.length)), rows: p.rows ?? Math.round(Math.sqrt(p.tiles.length)) }),
   flow: (p) => ({ cols: flowGrid(p).cols, rows: flowGrid(p).rows, pairs: p.pairs.length }),
   iceslide: (p) => ({ cols: p.cols ?? SLIDE_COLS, rows: p.rows ?? SLIDE_COLS, holes: p.holes.length }),
   push: (p) => ({ crates: p.crates.length }),
@@ -133,6 +133,8 @@ const RANGE: Record<string, Readonly<Record<string, readonly [string, string]>>>
 {
   const COUNTS: Record<string, { count: string; twice?: boolean; exact?: boolean }> = {
     unblock: { count: "cars", twice: true }, flow: { count: "pairs", twice: true }, iceslide: { count: "holes" }, shikaku: { count: "rects" }, trail: { count: "givens", exact: true },
+    // The level pace's boards (2 Jan 2027).
+    push: { count: "crates", exact: true }, sudoku: { count: "givens", exact: true }, tents: { count: "trees" }, lightup: { count: "walls" }, fences: { count: "clues" }, fillomino: { count: "givens" }, bridges: { count: "islands" },
   };
   for (const [game, { count, twice, exact }] of Object.entries(COUNTS)) {
     for (const level of levelsOf(game).filter((l) => l !== "normal")) {
@@ -155,13 +157,8 @@ const SIZE_KEYS = ["cols", "rows", "size", "height"] as const;
       const n: LeverNumbers = LEVER_NUMBERS[game]!(level);
       // Colour Flood's agreed boards (floodRev 4, 22 Dec 2026) replace the level settings' size: the board really dealt is read.
       // So do Pipeline's boards from pipesRev 7 and Trail's from trailRev 2 (26 Dec 2026).
-      const s = (game === "pipes"
-        ? withSeededRandom(0x5eed, () => generatePuzzle("pipes", { level, bankSeed: 0x9e3779b1 } as Any))
-        : game === "trail"
-        ? DEALT.trail!(withSeededRandom(0x5eed, () => generatePuzzle("trail", { level, bankSeed: 0x9e3779b1 } as Any)))
-        : game === "flood"
-        ? DEALT.flood!(withSeededRandom(0x5eed, () => generatePuzzle("flood", { level, bankSeed: 0x9e3779b1 } as Any)))
-        : (gameLevelSettings<Any>(game, level) ?? {})) as Any;
+      // Since the level pace (2 Jan 2027) every game's dealt board is read.
+      const s = DEALT[game]!(withSeededRandom(0x5eed, () => generatePuzzle(game as PuzzleType, { level, bankSeed: 0x9e3779b1 } as Any))) as Any;
       if (n.kind === "board") {
         for (const key of SIZE_KEYS) {
           const v = s[key];
