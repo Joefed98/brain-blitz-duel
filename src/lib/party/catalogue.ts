@@ -6,7 +6,19 @@
  *
  * Plain paths: the build reads the catalogue too, where "@/" means nothing. Pure, and no game's code.
  */
-import { PARTY_OFF_BALANCE_ENABLED, PARTY_RING_OUT_ENABLED, PARTY_STORM_ENABLED, PARTY_JUMP_START_ENABLED, PARTY_LAST_FLOOR_ENABLED, PARTY_HOT_POTATO_ENABLED, PARTY_BRINK_ENABLED, PARTY_GOLD_GRAB_ENABLED, PARTY_DEAD_STILL_ENABLED, PARTY_DEFLECT_ENABLED, PARTY_BLAST_MAZE_ENABLED, PARTY_SPITFIRE_ENABLED, PARTY_GOING_UP_ENABLED } from "../../config/partyGamesConfig";
+import { PARTY_BLAST_MAZE_ENABLED } from "../../config/partyBlastMazeConfig";
+import { PARTY_BRINK_ENABLED } from "../../config/partyBrinkConfig";
+import { PARTY_DEAD_STILL_ENABLED } from "../../config/partyDeadStillConfig";
+import { PARTY_DEFLECT_ENABLED } from "../../config/partyDeflectConfig";
+import { PARTY_GOING_UP_ENABLED } from "../../config/partyGoingUpConfig";
+import { PARTY_GOLD_GRAB_ENABLED } from "../../config/partyGoldGrabConfig";
+import { PARTY_HOT_POTATO_ENABLED } from "../../config/partyHotPotatoConfig";
+import { PARTY_JUMP_START_ENABLED } from "../../config/partyJumpStartConfig";
+import { PARTY_LAST_FLOOR_ENABLED } from "../../config/partyLastFloorConfig";
+import { PARTY_OFF_BALANCE_ENABLED } from "../../config/partyOffBalanceConfig";
+import { PARTY_RING_OUT_ENABLED } from "../../config/partyRingOutConfig";
+import { PARTY_SPITFIRE_ENABLED } from "../../config/partySpitfireConfig";
+import { PARTY_STORM_ENABLED } from "../../config/partyStormConfig";
 
 export interface PartyGameInfo {
   name: string;

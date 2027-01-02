@@ -50,7 +50,7 @@ Going Up is the one game with no skill in it, as signed ("a grandparent can beat
 | The stored result | `src/lib/party/app.server.ts`, `src/components/party/PartyAfter.tsx` |
 
 **To add a game:** its rules, a scripted player (`scripts/party/bots.ts`), its `pads/`, `tv/` and `scenes/` files, one line in each of
-the lists above and in `scripts/party/games.ts`, its room colour (`--jz-party-room-<type>`), a switch in `partyGamesConfig.ts`, and its
+the lists above and in `scripts/party/games.ts`, its room colour (`--jz-party-room-<type>`), a switch in a file of its own (`src/config/party<Name>Config.ts`), and its
 picture (`bun scripts/party/stills.ts <type>`). Its type must not be the id of any ordinary game.
 
 **To change the cast:** a game asks for a figure by seat, pose, place and turn, and never names the Captain. A new cast is one new
@@ -80,13 +80,14 @@ what it shows is settled.
 
 Joe's to do, and only rooms he hosts are let in (the door's list, `server-plan.md` section 20). A game needs all of:
 
-- its own switch in `src/config/partyGamesConfig.ts`;
+- its own switch, one a file, `src/config/party<Name>Config.ts`;
 - `LIVE_CROWD_ENABLED` and `PARTY_ROOMS_ON` in the app;
 - `LIVE_CROWD` on the live server;
 - a room marked as a party room, which the room chooser makes (`claude/rooms-tv-build-jan2`).
 
-The build for Joe's own rooms (`JOULZ_LIVE_HOSTS=1`, `scripts/live-hosts/plugin.ts`) has the two-player games only. It turns on one switch a
-file, and these games have theirs in one, so it needs a change before party rooms can go up that way.
+The build for Joe's own rooms (`JOULZ_LIVE_HOSTS=1`, `scripts/live-hosts/plugin.ts`) has the two-player games only. Each party game's
+switch is in a file of its own so that it can be added to that list, `HOSTS_SWITCHES`; `LIVE_CROWD_ENABLED` and `PARTY_ROOMS_ON` have to be
+on it too.
 
 ## Joins with the other work
 

@@ -14,6 +14,8 @@
  *
  *   bun scripts/party-round-check.ts [game]
  */
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { setCheckOverride } from "../src/lib/checkOverride";
 import { CATALOGUE_DATA } from "../src/lib/duel/catalogue.data";
 import { puzzleName } from "../src/lib/duel/catalogue";
@@ -50,6 +52,9 @@ const dark = { showLastRound: false };
 /* 1. The deal, purely. */
 {
   check(!partyGamesOn().length, "in the repo every party game's switch is off");
+  const files = readdirSync(join(import.meta.dir, "../src/config")).filter((f) => /^party\w+Config\.ts$/.test(f) && f !== "partyRoomsConfig.ts");
+  const odd = files.filter((f) => (readFileSync(join(import.meta.dir, "../src/config", f), "utf8").match(/^export const PARTY_[A-Z_]+_ENABLED: boolean = false;$/gm) ?? []).length !== 1);
+  check(files.length === PARTY_TYPES.length && !odd.length, `each has its switch in a file of its own, in the form the build for Joe's rooms turns on (${files.length}; ${odd.join()})`);
   const taken = PARTY_TYPES.filter((type) => type in CATALOGUE_DATA || isRemovedType(type));
   check(!taken.length, `no party game has the id of an ordinary one, kept or deleted (${taken.join()})`);
   const names = Object.keys(CATALOGUE_DATA).map((type) => puzzleName(type as never).toLowerCase());
