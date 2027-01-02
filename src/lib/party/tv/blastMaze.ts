@@ -1,11 +1,11 @@
 import { blastMaze, MAZE, MAZE_EVENT, type MazeState } from "@/lib/live/games/party/blastMaze";
-import { winnersOf } from "@/lib/live/games/party/kit";
-import { winCall, type PartyTv } from "../tvCall";
+import { finishCall, type PartyTv } from "../tvCall";
 
 export const tv: PartyTv<MazeState> = {
   call(s, name) {
+    if (s.part === 0 && s.tick < MAZE.readyTicks) return { big: s.tick < MAZE.readyTicks - 180 ? "Blast Maze" : String(Math.ceil((MAZE.readyTicks - s.tick) / 60)), small: "Drop a bomb. Get round the corner." };
     if (s.part === 0) return { big: "Find yourself", small: "Drop a bomb, get round the corner" };
-    if (s.part === 2) return winCall(winnersOf(blastMaze, s), name);
+    if (s.part === 2) return finishCall(blastMaze.standing(s).places, name);
     if (s.at < 45) return { big: "Go!" };
     return s.at >= MAZE.wallsAt && s.at < MAZE.wallsAt + 110 ? { big: "The walls are coming in", small: "Out is out" } : null;
   },

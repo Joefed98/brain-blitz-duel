@@ -6,7 +6,7 @@ export const pad: PadOf<MazeState> = (s, seat) => {
   const p = s.seats[seat];
   if (!p) return WATCH;
   const lives = [p.lamps, MAZE.lamps] as const;
-  const felt = { knock: p.hits * 20 + p.reach + p.bombs + p.kick, hit: p.hurt };
+  const felt = { score: p.hits, knock: p.hits * 20 + p.reach + p.bombs + p.kick, hit: p.hurt };
   const drop = "Drop a bomb";
   if (s.part === 0) return { status: "", lives, head: "Find yourself", sub: "Bombs reach along the paths", stick: "Walk", button: { label: drop, ready: 0.5 }, ...felt };
   if (s.part === 2) return { status: "", lives, head: p.out ? "Good game" : "Still lit!", sub: "Look at the TV", rest: true, ...felt };
