@@ -38,3 +38,29 @@ Resting flippers share the same vertical reflection. Only the latest gradient is
 ## Frame rate follow-up
 
 The reduced-effects path skips the flipper blur and ball halo. The bright solid edge still tracks the flipper.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 34.7 → 34.0 → 32.5
+- Median — 33.3 → 33.3 → 16.8
+- 95th percentile — 66.7 → 66.7 → 66.7
+- Compared with the original, the combined build was slower in 5 of 12 pairs. Mean paired difference when the combined build ran first -4.5 ms, when it ran second +1.4 ms.
+- Compared with the frame-rate branch, the combined build was slower in 6 of 12 pairs. Mean paired difference when the combined build ran first +1.0 ms, when it ran second -1.2 ms.
+
+### 375 × 667
+
+- Mean — 34.3 → 33.2 → 28.7
+- Intervals — 700 → 724 → 837
+- Original run means — 26.4, 49.4, 31.0, 34.3, 34.8, 37.5
+- Frame-rate branch run means — 33.9, 46.3, 33.5, 31.2, 33.8, 26.3
+- Combined run means — 23.2, 25.9, 32.1, 36.8, 30.4, 27.6
+
+### 390 × 844
+
+- Mean — 35.2 → 34.8 → 37.5
+- Intervals — 678 → 690 → 639
+- Original run means — 33.5, 38.3, 31.8, 27.1, 47.8, 39.9
+- Frame-rate branch run means — 36.5, 35.2, 36.3, 31.5, 35.7, 33.9
+- Combined run means — 32.1, 38.9, 60.9, 30.2, 36.8, 37.9
