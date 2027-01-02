@@ -18,7 +18,7 @@ import {
   wavefrontWorldHFor,
   WAV_WORLD_W,
 } from "@/lib/arcade/wavefront";
-import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
+import { WAV_REV_DEALT, WAV_REV_FLEET, wavFleet } from "@/lib/arcade/wavefrontFleet";
 import { encodeWavefrontRun, replayWavefrontRun } from "@/lib/duel/wavefront";
 import { WAVEFRONT_TIME_MS, type WavefrontPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
@@ -40,9 +40,9 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 function IntroExample() {
   return (
     <ArtStill
-      game={wavefrontArtGameFor(WAV_REV_FLEET)}
+      game={wavefrontArtGameFor(WAV_REV_DEALT)}
       worldW={WAV_WORLD_W}
-      worldH={wavefrontWorldHFor(WAV_REV_FLEET)}
+      worldH={wavefrontWorldHFor(WAV_REV_DEALT)}
       ticks={150}
       input={null}
       caption="Your ship fires on its own. Hold a second and lift: a heavy blast, and shots beside you turn back."
@@ -62,7 +62,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   return (
     <ArcadeCanvasStage
       diagKey="wavefront"
-      scene={data?.wavRev === WAV_REV_FLEET ? fleetSides : wavefrontFill}
+      scene={wavFleet(data?.wavRev) ? fleetSides : wavefrontFill}
       label={gameDisplayName("wavefront")}
       background={WAV_BG}
       fitWorld
@@ -146,7 +146,7 @@ export const wavefrontPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: WAVEFRONT_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "wavefront", seed: 1, wavRev: WAV_REV_FLEET }) satisfies WavefrontPuzzleData,
+  generate: () => ({ type: "wavefront", seed: 1, wavRev: WAV_REV_DEALT }) satisfies WavefrontPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

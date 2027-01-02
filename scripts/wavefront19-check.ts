@@ -2,7 +2,7 @@
  * wavefront19-check (no browser, about 20 s): Wavefront wavRev 19, linked leaders (docs/gameplay/games/wavefront.md,
  * docs/arcade-standard/wavefront.md "wavRev 19").
  *
- *  1. The deal: rooms deal wavRev 19 on its proved list; the pins deal the older stamps.
+ *  1. The deal: rooms dealt wavRev 19 on its proved list; the pins deal the older stamps.
  *  2. Every dealt seed at every level: the witness scores 200 through the server's grade, inside human input limits.
  *  3. The plan: the first three waves bring every threat, every leader's effect comes, both drops come, nothing depends
  *     on how a run is going.
@@ -17,7 +17,7 @@ import {
   GIFT_SHIELD, GIFT_SPREAD, LEAD_ARMOUR, LEAD_DIVE, LEAD_FAST, LEAD_SHIELD, PART_CORE, PART_GENERATOR, PART_WEAPON, WAV_REV_FLEET,
 } from "../src/lib/arcade/wavefrontFleet";
 import { FLEET_FORMS, FLEET_LEVELS, FLEET_TUNING as T } from "../src/lib/arcade/wavefrontFleetTuning";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import type { WavefrontPuzzleData } from "../src/lib/duel/types";
 import { decodeWavefrontRun, encodeWavefrontRun, replayWavefrontRun } from "../src/lib/duel/wavefront";
@@ -27,6 +27,7 @@ import { LOOK, SLIDE, THINK } from "./wavefront-fleet-player";
 import { dealSource, LEVELS, readWins, WAV19_DEAL } from "./wavefront19-deal";
 
 const FP = 256;
+setDealPin("arcadePreDifficulty", true); // wavRev 20 since 2 Jan 2027 (wavefront20-check)
 const wins = readWins();
 assert.equal(FLEET_STD.parts.reduce((a, p) => a + p.max, 0), 200);
 for (const form of FLEET_FORMS.flat()) assert(form.every((row) => row.length === 6), "every formation row is six columns");

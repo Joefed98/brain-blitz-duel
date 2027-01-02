@@ -27,7 +27,7 @@ import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
 import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
-import { FLEET_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
+import { FLEET20_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
 import { checkOverride } from "@/lib/checkOverride";
 import type { PuzzleType } from "@/lib/duel/types";
 import { LOGIC_GAME_LEVELS } from "@/lib/duel/logicOverhaul2Levels";
@@ -778,8 +778,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   hover: retroGameLevels(HOVER_SKIM_LEVELS),
   // pinRev 11 (22 Dec 2026): the calls' levels (pinballCallTuning.ts).
   pinball: retroGameLevels(PIN_CALL_LEVELS),
-  // wavRev 19 (22 Dec 2026): the linked leaders' levels (wavefrontFleetTuning.ts).
-  wavefront: retroGameLevels(FLEET_LEVELS),
+  // wavRev 20 (2 Jan 2027; 19 since 22 Dec 2026): the linked leaders' levels (wavefrontFleetTuning.ts).
+  wavefront: retroGameLevels(FLEET20_LEVELS),
   // crossRev 18 (22 Dec 2026): the cargo run's levels (crossCargoTuning.ts).
   cross: retroGameLevels(CROSS_CARGO_LEVELS),
   // snakeRev 19 (31 Dec 2026, the rush): the pace, the tail's growth, the rocks, wormhole pairs and recoveries.

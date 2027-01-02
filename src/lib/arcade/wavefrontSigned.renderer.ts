@@ -20,12 +20,13 @@ import { wavDiverCentre, wavLivesOf, WAV_BOSS_Y, type WavState } from "./wavefro
 import {
   ATK_BARRICADE,
   ATK_VOLLEY,
+  fleetBody,
   fleetBossH,
+  fleetBossW,
   fleetGift,
+  fleetHalf,
   fleetPartOpen,
   FLEET_RUN_TICKS,
-  FLEET_SHIP_H,
-  FLEET_SHIP_W,
   FLEET_SHIP_Y,
   FLEET_WORLD_H,
   GIFT_SPREAD,
@@ -35,6 +36,7 @@ import {
   PART_GENERATOR,
   type FleetPart,
   fleetWaveOf,
+  WAV_REV_BUILD,
 } from "./wavefrontFleet";
 import { FLEET_TUNING as T } from "./wavefrontFleetTuning";
 import { fleetCamera } from "./wavefrontRetro.renderer";
@@ -58,8 +60,9 @@ const GOLD = "#FFD23C";
 const RED = "#FF3A5C";
 const PINK = "#FF4FA8";
 /** The line the formation must not reach: the top of the ship. */
-const LINE_Y = FLEET_SHIP_Y - FLEET_SHIP_H / 2;
-const BOSS_W = 334;
+const lineY = (s: WavState): number => FLEET_SHIP_Y - fleetBody(s.rev).shipH / 2;
+/** wavRev 20's signed sizes, or wavRev 19's. */
+const signedSize = (s: WavState): boolean => fleetBody(s.rev).shipW > 52;
 
 /* ------------------------------------------------------------------ the sky */
 
@@ -164,7 +167,7 @@ function squares(c: Ctx, id: Art, ink?: string): void {
   });
 }
 /** A ship with its middle at x, y; `tall` below 1 where a short phone closes the rows up. */
-function ship(c: Ctx, g: number, id: Art, x: number, y: number, opt: { turn?: number; tall?: number; ink?: string } = {}): void {
+function ship(c: Ctx, g: number, id: Art, x: number, y: number, opt: { turn?: number; tall?: number; ink?: string; px?: number } = {}): void {
   const rows = rowsOf(id);
   const [w, h] = [rows[0]!.length, rows.length];
   const key = `${id}${opt.ink ?? ""}`;
@@ -175,7 +178,8 @@ function ship(c: Ctx, g: number, id: Art, x: number, y: number, opt: { turn?: nu
     if (k) squares(k as Ctx, id, opt.ink);
     arts.set(key, (art = k ? canvas : null));
   }
-  const [dw, dh] = [w * 2, h * 2 * (opt.tall ?? 1)];
+  const px = opt.px ?? 2;
+  const [dw, dh] = [w * px, h * px * (opt.tall ?? 1)];
   c.save();
   if (opt.turn) {
     c.translate(x, y);
@@ -185,7 +189,7 @@ function ship(c: Ctx, g: number, id: Art, x: number, y: number, opt: { turn?: nu
     c.imageSmoothingEnabled = false;
     c.drawImage(art as CanvasImageSource, -dw / 2, -dh / 2, dw, dh);
   } else {
-    c.scale(2, 2 * (opt.tall ?? 1));
+    c.scale(px, px * (opt.tall ?? 1));
     c.translate(-w / 2, -h / 2);
     squares(c, id, opt.ink);
   }
@@ -213,11 +217,12 @@ function hero(c: Ctx, g: number, s: WavState, x: number, y: number, t: number): 
   // Under protection after a hit it blinks.
   if (s.invuln > 0 && !s.ended && s.lives > 0) c.globalAlpha = still ? 0.6 : Math.floor(s.tick / 5) % 2 ? 0.35 : 1;
   const beat = still ? 0 : Math.sin(t / 45) * 3;
-  halo(c, x, y + 26, 30, "#FF8A2C", 0.45);
-  flame(c, x, y + 18, 13, 26 + beat, ["#E8702A", "#FFB03C", "#FFF6CC"]);
-  for (const d of [-1, 1]) flame(c, x + d * 23, y + 9, 5, 12 + beat * 0.6, ["#2A7CB8", "#5CE0FF", "#D8FFFF"]);
-  // Centre the 54 × 42 sprite on the 52 × 40 hull. Allow one pixel for grid snapping.
-  ship(c, g, "hero", x, y);
+  // Signed 66 × 50 on the 64 × 48 hull since wavRev 20; 54 × 42 on 52 × 40 before. Allow one pixel for grid snapping.
+  const full = signedSize(s);
+  halo(c, x, y + (full ? 32 : 26), full ? 36 : 30, "#FF8A2C", 0.45);
+  flame(c, x, y + (full ? 23 : 18), full ? 15 : 13, (full ? 32 : 26) + beat, ["#E8702A", "#FFB03C", "#FFF6CC"]);
+  for (const d of [-1, 1]) flame(c, x + d * (full ? 28 : 23), y + (full ? 12 : 9), full ? 6 : 5, 12 + beat * 0.6, ["#2A7CB8", "#5CE0FF", "#D8FFFF"]);
+  ship(c, g, full ? "heroBig" : "hero", x, y);
   c.globalAlpha = 1;
   if (s.spread && !s.ended) for (const d of [-1, 1]) box(c, x + d * 15 - 1, y - 14, 2, 8, CYAN);
 }
@@ -348,9 +353,9 @@ function boss(c: Ctx, s: WavState, y: (v: number) => number, memo: Memo, t: numb
   if (!b || alpha <= 0) return;
   const f = s.fleet!;
   const big = !!b.flagship;
-  const w = big ? BOSS_W : 96;
+  const w = fleetBossW(f.stage, s.rev);
   const drop = (s.fy - s.fyTarget!) * (s.enter ? 1 : 0);
-  const foot = y(WAV_BOSS_Y + fleetBossH(f.stage));
+  const foot = y(WAV_BOSS_Y + fleetBossH(f.stage, s.rev));
   const mid = b.x + w / 2;
   c.save();
   c.globalAlpha = alpha;
@@ -365,7 +370,9 @@ function boss(c: Ctx, s: WavState, y: (v: number) => number, memo: Memo, t: numb
   let k = 1;
   if (big) {
     // From under the lives to its foot.
-    k = Math.min(0.95, (foot - 36) / 184);
+    const wide = w / 334;
+    k = Math.min(0.95 * wide, (foot - 36) / 184);
+    c.scale(wide, 1);
     motherHull(c, k, t);
   } else {
     const beat = reducedMotion() ? 0 : Math.sin(t / 50) * 2;
@@ -417,8 +424,8 @@ function remember(ctx: object, s: WavState): Memo {
   if (m.stage !== f.stage) Object.assign(m, { stage: f.stage, hp: f.parts.map((p) => p.hp), parts: new Map() });
   f.parts.forEach((p, i) => p.hp < (m.hp[i] ?? 0) && m.parts.set(i, { tick: s.tick }));
   if (s.boss) {
-    const foot = WAV_BOSS_Y + fleetBossH(f.stage);
-    if (s.bolts.some((b) => b.y / 256 < foot + 22 && b.y / 256 > foot && Math.abs(b.x / 256 - s.boss!.x - (s.boss!.flagship ? BOSS_W : 96) / 2) < (s.boss!.flagship ? BOSS_W : 96) / 2)) m.wall = s.tick;
+    const foot = WAV_BOSS_Y + fleetBossH(f.stage, s.rev);
+    if (s.bolts.some((b) => b.y / 256 < foot + 22 && b.y / 256 > foot && Math.abs(b.x / 256 - s.boss!.x - fleetBossW(f.stage, s.rev) / 2) < fleetBossW(f.stage, s.rev) / 2)) m.wall = s.tick;
   }
   for (const b of s.bolts) {
     if (!b.hv) continue;
@@ -471,7 +478,7 @@ function heavy(c: Ctx, m: Memo, s: WavState, y: (v: number) => number): void {
     const x = h.x / 256;
     const top = y(h.top);
     // Its light reaches back to the ship, thinning as it leaves.
-    const foot = y(FLEET_SHIP_Y - 22);
+    const foot = y(lineY(s) - 2);
     const long = Math.max(0, 1 - (s.tick - h.from) / 62);
     const tail = Math.min(foot, top + 150 + 480 * Math.max(long, 0.2));
     if (tail <= top) continue;
@@ -488,6 +495,7 @@ function heavy(c: Ctx, m: Memo, s: WavState, y: (v: number) => number): void {
 function fleet(c: Ctx, g: number, s: WavState, y: (v: number) => number, t: number, marks: Mark[]): void {
   const f = s.fleet!;
   const still = reducedMotion();
+  const full = signedSize(s);
   const divers = new Map((s.divers ?? []).map((d) => [d.cell, d]));
   const at = (i: number) => ({ x: s.fx + f.slots[i]![0] + 14, y: s.fy + f.slots[i]![1] + 14 });
   // A leader's links: beads of light running out to its ships.
@@ -511,17 +519,18 @@ function fleet(c: Ctx, g: number, s: WavState, y: (v: number) => number, t: numb
     if (!code) return;
     const d = divers.get(i);
     const p = d ? wavDiverCentre(d) : at(i);
-    const top = y(p.y - 22);
-    const tall = Math.min(1, (y(p.y + 22) - top) / 44);
-    const cy = top + 22 * tall;
+    const [hw, hh] = fleetHalf(s, i, !!d);
+    const top = y(p.y - hh);
+    const tall = Math.min(1, (y(p.y + hh) - top) / (2 * hh));
+    const cy = top + hh * tall;
     const lead = f.groups.find((q) => q.slot === i);
     if (lead) {
-      halo(c, p.x, cy, 40, "#FFB82C", 0.3);
-      ship(c, g, "lead", p.x, cy, { tall });
+      halo(c, p.x, cy, hw + 18, "#FFB82C", 0.3);
+      ship(c, g, full ? "leadBig" : "lead", p.x, cy, { tall });
       if (!d) marks.push({ text: LEAD_MARK[lead.kind]!, x: p.x, y: cy + 1, ink: LEAD_INK[lead.kind]!, plate: true });
     } else if (f.plate[i]) {
-      halo(c, p.x, cy, 32, "#7C5CFF", 0.28);
-      ship(c, g, "plated", p.x, cy, { tall });
+      halo(c, p.x, cy, hw + 10, "#7C5CFF", 0.28);
+      ship(c, g, full ? "platedBig" : "plated", p.x, cy, { tall });
     } else if (d) {
       // Peeled off: a dart, nose along the way it flies.
       let turn = 0;
@@ -533,9 +542,9 @@ function fleet(c: Ctx, g: number, s: WavState, y: (v: number) => number, t: numb
       c.save();
       c.translate(p.x, cy);
       c.rotate(turn);
-      flame(c, 0, -16, 8, -(20 + (still ? 0 : 3 * Math.sin(t / 50 + i))), ["#D8481C", "#FF9A2E", "#FFE9A0"]);
+      flame(c, 0, full ? -22 : -16, full ? 10 : 8, -(20 + (still ? 0 : 3 * Math.sin(t / 50 + i))), ["#D8481C", "#FF9A2E", "#FFE9A0"]);
       c.restore();
-      ship(c, g, "dart", p.x, cy, { turn });
+      ship(c, g, "dart", p.x, cy, { turn, px: full ? 2.5 : 2 });
     } else {
       halo(c, p.x, cy, 30, "#FF3C9C", 0.17);
       ship(c, g, "strike", p.x, cy + 1, { tall });
@@ -544,14 +553,14 @@ function fleet(c: Ctx, g: number, s: WavState, y: (v: number) => number, t: numb
       c.strokeStyle = inkAt(LEAD_INK[LEAD_SHIELD], 0.55 + (still ? 0 : 0.2 * Math.sin(t / 160 + i)));
       c.lineWidth = 2;
       c.beginPath();
-      c.ellipse(p.x, cy, 23, 23 * tall, 0, 0, TAU);
+      c.ellipse(p.x, cy, hw + 1, (hh + 1) * tall, 0, 0, TAU);
       c.stroke();
     } else if (fleetGift(s, i) === LEAD_ARMOUR && f.plate[i]) box(c, p.x - 12, cy + 20 * tall, 24, 2, LEAD_INK[LEAD_ARMOUR]);
   });
   const w = f.warn;
   if (!w) return;
   const lit = still || Math.trunc((s.tick - w.from) / 6) % 2 === 0;
-  const low = s.boss ? WAV_BOSS_Y + fleetBossH(f.stage) : Math.max(...w.cells.map((i) => at(i).y + 14), 0);
+  const low = s.boss ? WAV_BOSS_Y + fleetBossH(f.stage, s.rev) : Math.max(...w.cells.map((i) => at(i).y + 14), 0);
   if (w.k === ATK_BARRICADE) {
     const gap = f.lv.gapPx / 2;
     for (const [x0, x1] of [[0, w.x - gap], [w.x + gap, W]] as const) {
@@ -584,14 +593,15 @@ interface Mark {
 /** The line, only where a ship is close to it. */
 function redLine(c: Ctx, s: WavState, y: (v: number) => number): void {
   const f = s.fleet!;
-  const ly = y(LINE_Y);
+  const ly = y(lineY(s));
   const divers = new Map((s.divers ?? []).map((d) => [d.cell, d]));
   s.shapes.forEach((code, i) => {
     if (!code) return;
     const d = divers.get(i);
     const p = d ? wavDiverCentre(d) : { x: s.fx + f.slots[i]![0] + 14, y: s.fy + f.slots[i]![1] + 14 };
-    const gap = LINE_Y - p.y - 22;
-    const near = gap > 0 ? 1 - gap / 90 : 1 + (gap + 44) / 60;
+    const [, hh] = fleetHalf(s, i, !!d);
+    const gap = lineY(s) - p.y - hh;
+    const near = gap > 0 ? 1 - gap / 90 : 1 + (gap + 2 * hh) / 60;
     const k = Math.min(1, near);
     if (k <= 0 || gap < -110) return;
     const half = 78;
@@ -622,6 +632,13 @@ function bolts(c: Ctx, s: WavState, y: (v: number) => number): void {
     halo(c, x, top + 8, 14, ink, 0.55);
     box(c, x - 2, top, 4, 12, inkMix(ink, "#FFFFFF", 0.25));
     box(c, x - 1, top + 1, 2, 10, "#F0FFFF");
+    if (s.rev === WAV_REV_BUILD) {
+      // The signed bolt is one bright bar: the box that hits, and the light it leaves right behind it.
+      box(c, x - 2, top + 12, 4, 11, inkAt(ink, 0.85));
+      box(c, x - 1, top + 12, 2, 9, inkAt("#F0FFFF", 0.7));
+      box(c, x - 1, top + 23, 2, 2, inkAt(ink, 0.6));
+      continue;
+    }
     box(c, x - 2, top + 12, 4, 4, inkAt(ink, 0.6));
     box(c, x - 1, top + 16, 2, 8, inkAt(ink, 0.45));
   }
@@ -933,7 +950,7 @@ function lineNeon(c: Ctx, n: Scene, e: SignedEnd): void {
       x = s.fx + f.slots[i]![0] + 14;
     }
   });
-  const ly = y(LINE_Y);
+  const ly = y(lineY(s));
   const run = ease(from(t, 120, 760));
   const [x0, x1] = [x - x * run, x + (W - x) * run];
   // Light stands up along the line.
@@ -1085,7 +1102,7 @@ export function drawSignedFleet(ctx: Ctx, s: WavState, size: { width: number; he
   const ended = s.ended !== 0 || s.tick >= FLEET_RUN_TICKS;
   const end = signedEnd(ctx, "wavefront", ended, s.tick, () => wavefrontOutcome(s), WAVEFRONT_FINISH_MS);
   const big = !!s.boss?.flagship;
-  const n: Scene = { s, h, y, sx: s.shipX, sy: y(FLEET_SHIP_Y), bx: s.boss ? s.boss.x + (big ? BOSS_W : 96) / 2 : W / 2, by: y(WAV_BOSS_Y + fleetBossH(f.stage)) - (big ? 78 : 24) };
+  const n: Scene = { s, h, y, sx: s.shipX, sy: y(FLEET_SHIP_Y), bx: s.boss ? s.boss.x + fleetBossW(f.stage, s.rev) / 2 : W / 2, by: y(WAV_BOSS_Y + fleetBossH(f.stage, s.rev)) - (big ? 78 : 24) };
   const ms = end?.ms ?? 0;
   const marks: Mark[] = [];
   const wave = fleetWaveOf(f.stage);
@@ -1096,7 +1113,7 @@ export function drawSignedFleet(ctx: Ctx, s: WavState, size: { width: number; he
   pixelStage(ctx, "wavefront-fleet", W, h, 0.26, (pass) => {
     const { c, grid } = pass;
     if (!end) redLine(c, s, y);
-    if (end?.cause === "ship") box(c, 0, y(LINE_Y) - 1, W, 2, inkAt("#FF5C8C", 0.6 * from(ms, 300, 900)));
+    if (end?.cause === "ship") box(c, 0, y(lineY(s)) - 1, W, 2, inkAt("#FF5C8C", 0.6 * from(ms, 300, 900)));
     if (!end?.won || ms <= 300) boss(c, s, y, memo, t, 1);
     else if (ms < 1250) {
       // The hull tears down the middle and its halves part.
@@ -1141,35 +1158,37 @@ export function drawSignedFleet(ctx: Ctx, s: WavState, size: { width: number; he
     if (!gone) hero(c, grid.g, s, n.sx, n.sy, t);
     if (!end) {
       const { shield } = s;
+      /** Rings stand as far off the signed ship as off the smaller one. */
+      const more = signedSize(s) ? 7 : 0;
       if (shield) {
         halo(c, n.sx, n.sy, 44, CYAN, 0.3);
         c.strokeStyle = inkAt("#7CF4FF", 0.75);
         c.lineWidth = 2;
         c.beginPath();
-        c.arc(n.sx, n.sy, 34, 0, TAU);
+        c.arc(n.sx, n.sy, 34 + more, 0, TAU);
         c.stroke();
       }
       if (s.chargeAt) {
         // The hold: a ring that fills round the ship, gold when the blast is ready.
         const k = Math.min(1, (s.tick - s.chargeAt) / T.chargeTicks);
         const ink = k === 1 ? GOLD : CYAN;
-        halo(c, n.sx, n.sy - 22, 10 + 16 * k, ink, 0.4 + 0.5 * k);
-        disc(c, n.sx, n.sy - 24, 1 + 4 * k, "#FFFFFF");
+        halo(c, n.sx, n.sy - 22 - more, 10 + 16 * k, ink, 0.4 + 0.5 * k);
+        disc(c, n.sx, n.sy - 24 - more, 1 + 4 * k, "#FFFFFF");
         c.lineWidth = 3;
         c.strokeStyle = "rgba(40,50,90,0.7)";
         c.beginPath();
-        c.arc(n.sx, n.sy, 40, 0, TAU);
+        c.arc(n.sx, n.sy, 40 + more, 0, TAU);
         c.stroke();
         c.strokeStyle = ink;
         c.beginPath();
-        c.arc(n.sx, n.sy, 40, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+        c.arc(n.sx, n.sy, 40 + more, -Math.PI / 2, -Math.PI / 2 + TAU * k);
         c.stroke();
       }
       if (f.pulse > 0) {
         // The pulse, exactly as far as it turns bolts back.
-        const top = y(LINE_Y - T.deflectPx);
-        const foot = Math.min(y(FLEET_SHIP_Y + FLEET_SHIP_H / 2 + T.deflectPx), h);
-        const half = FLEET_SHIP_W / 2 + T.deflectPx;
+        const top = y(lineY(s) - T.deflectPx);
+        const foot = Math.min(y(FLEET_SHIP_Y + fleetBody(s.rev).shipH / 2 + T.deflectPx), h);
+        const half = fleetBody(s.rev).shipW / 2 + T.deflectPx;
         const k = f.pulse / T.deflectTicks;
         box(c, n.sx - half, top, half * 2, foot - top, inkAt(GOLD, 0.22 * k));
         c.strokeStyle = inkAt("#FFE27C", 0.4 + 0.6 * k);
