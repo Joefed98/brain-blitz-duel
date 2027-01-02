@@ -63,15 +63,15 @@ Sports · 70 s clock of your own (about 80 s in all) · Easy, Normal, Hard, Expe
 
 ## 2. Intro demo
 
-Normal deal, about 24 s, then loops. The screen has no buttons or words, so the demo teaches the push. Draw a thumb mark and its trail. A thrown stone slides for about 6 s, so clips cut the middle out.
+Recorded again on `curlRev` 9 (2 Jan 2027: drag a ghost stone, push up to a mark, hold to sweep), so every stage but the reds has new words. Normal deal, about 17 s, then loops. Clips cut the middle out of a slide.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Push | A thumb pushes the stone up the ice, the power bar climbs into the pale blue part, it lets go. The stone slides and stops in the house | Push up and let go | 7 |
-| 2. Aim | Before the next push, a thumb drags the gold ring across the house, then slides the stone along the blue line | Drag to aim, slide to start | 4 |
-| 3. Hook | The push bends right at the end: the stone curls right, round a red, and stops near the centre | Hook the push to curl it | 5 |
-| 4. Brush | A stone is running short. A thumb swipes back and forth ahead of it, the ice shines and it reaches the house | Swipe ahead to carry it on | 5 |
-| 5. The reds | The red ribbon shows, the red stone runs along it and is stopped by a stone of yours | The red ribbon is their throw | 3 |
+| 1. Aim | The way to the button runs into a stone. A thumb drags the ghost stone to the nearest place with a clear way | Drag to aim the ghost stone | 3 |
+| 2. Push | A thumb pushes up from the stone, rests on the white mark and lets go | Push up to the white mark | 3 |
+| 3. Sweep | The stone comes to the frost, running short. A thumb holds the ice until the ring reaches the gold, and it stops on the button | Hold to sweep through the frost | 4 |
+| 4. The reds | The red ribbon shows and the red stone runs along it | The red ribbon is their throw | 2 |
+| 5. Knock one away | A push well past the mark: the stone strikes the red nearest the middle and it goes | Push past the mark to hit a red | 5 |
 
 Expert removes the dots and the pale blue part. That needs no stage of its own.
 
