@@ -34,3 +34,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Normal 375 × 667 — Median 50.0 → 49.9, mean 46.5 → 48.8, p95 83.4 → 83.3 (85 → 82 intervals)
 - Normal 390 × 844 — Median 66.6 → 50.1, mean 70.2 → 57.7, p95 166.6 → 83.4 (57 → 69 intervals)
+
+## Rendering cost
+
+Use half the rays and a single bloom on low-end impacts.

@@ -366,13 +366,16 @@ const finishSparks = sparkFan(26);
 export function mcBurst(g: Ctx, x: number, y: number, t: number, k = 1): void {
   if (t >= 1) return;
   const a = 1 - t;
-  actionGlow(g, x, y, (46 + 30 * t) * k, k > 1 ? "#FFB27A" : "#FFD9A0", 0.9 * a, 3);
+  if (!arcadeReducedEffects()) actionGlow(g, x, y, (46 + 30 * t) * k, k > 1 ? "#FFB27A" : "#FFD9A0", 0.9 * a, 3);
   actionGlow(g, x, y, 16 * k, "#FFFFFF", a, 3);
   g.lineCap = "round";
   const travel = t * (2 - t);
   const fall = 12 * t * t * k;
   g.lineWidth = 1.8 * a + 0.4;
-  for (const ray of k > 1 ? finishSparks : contactSparks) {
+  const rays = k > 1 ? finishSparks : contactSparks;
+  const stride = arcadeReducedEffects() ? 2 : 1;
+  for (let i = 0; i < rays.length; i += stride) {
+    const ray = rays[i]!;
     const r0 = (6 + ray.travel * travel) * k;
     const r1 = r0 + ray.length * a * k;
     g.beginPath();
