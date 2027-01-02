@@ -102,10 +102,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   fivehands: (p) => recipe("fivehands", p),
   rummy: (p) => recipe("rummy", p),
   flip: async (_p, l, s) => ({ events: full((await import("../../flip-race/best")).bestRun(l as never, s)) }),
-  swing: async (p) => {
-    const { swingRaceInit, SWING_REV_HERO } = await import("../../../src/lib/arcade/swingRace");
-    return { events: full((await import("../../swing-race-oracle")).swingRacePlan(swingRaceInit(p.seed, puzzleLevel(p) as never, SWING_REV_HERO)).events) };
-  },
+  swing: async (_p, l, s) => ({ events: full((await import("../../grappler/proofs")).proofRun(l as never, s)) }),
   ricochet: async (p, l, s) => ({ events: full((await import("../../moon-race-oracle")).moonRacePlan(s, l, 40, 12, p.ricoRev).events) }),
   bastion: async (_p, l, s) => { const b = await import("../../bastion-valley-oracle"); return { events: full(b.valleyRun(s, l, b.PROOF_HANDS).events) }; },
   skyline: async (_p, l, s) => ({ taps: [...(await import("../../skyline-pairs-deal")).pairsOracle(s, l).taps] }),

@@ -65,7 +65,9 @@ import { soundCue } from "@/lib/fx/soundCues";
 
 /* Game code arrives with the game (speed fix 1, Nov 2026): these build a deal or load a game's art while the intro
    is up, fetching that game's sim or art chunk on first use, never with the room screen. */
-const prepareSwingCourse = (seed: number, rev?: number, level?: unknown) => void import("@/lib/arcade/swing").then((m) => m.prepareSwingCourse(seed, rev, level)).catch(() => undefined);
+const prepareSwingCourse = (seed: number, rev?: number, level?: unknown) =>
+  // swingRev 24 (the race through the forest) has a course of its own.
+  (rev ?? 0) >= 24 ? void Promise.all([import("@/lib/arcade/grapplerCourse"), import("@/lib/arcade/grapplerLevels")]).then(([c, l]) => c.grCourse(seed, l.grLevelOf(level))).catch(() => undefined) : void import("@/lib/arcade/swing").then((m) => m.prepareSwingCourse(seed, rev, level)).catch(() => undefined);
 const prepareFlipCourse = (seed: number, rev: number | undefined, level: unknown) => void import("@/lib/arcade/flip").then((m) => m.prepareFlipCourse(seed, rev, level)).catch(() => undefined);
 const prepareMoonTower = (seed: number, rev: number | undefined, level: unknown) => void import("@/lib/arcade/moonRace").then((m) => m.moonAnyGameFor(rev, level).init(seed)).catch(() => undefined);
 const prepareInkLevels = (seed: number, rev?: number | null, level?: unknown) => void import("@/lib/arcade/inkBridge").then((m) => m.prepareInkLevels(seed, rev, level)).catch(() => undefined);

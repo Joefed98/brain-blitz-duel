@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grappler, the swing prototype</title>
+<meta name="claude:search" content="A small playable race for a phone, a rough prototype. A caped hero swings through a jungle on a rope with one thumb: hold to catch a ring, drag down to pull the rope in and go faster, lift to let go. He kicks off trunks, runs along branches and goes right round at marked wheels. A 90 second clock and a score out of 200. Green and gold forest, dark panels, with sound.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+@font-face{font-family:Archivo;src:url(/*FONT*/) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+/* The app's own values (src/design/tokens.css): a game screen is dark in every theme. */
+:root{color-scheme:dark;--bg:#06080F;--raised:#0B0F1C;--surface:#0F1424;--surface2:#1E2640;--text:#EEF2FF;--text2:#B5C6DD;--text3:#8F9BBF;--gold:#E2C07A;--ledge:#A8843E;--cyan:#22E4FF}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;display:flex;flex-direction:column;color:var(--text);font:600 15px/20px Archivo,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+header{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 4px 0 9px;background:var(--bg);width:100%;max-width:560px;margin:0 auto}
+header b{font-weight:800;font-size:19px;font-stretch:115%}
+#clock{margin-left:auto;font-weight:800;font-size:27px;font-stretch:120%;font-variant-numeric:tabular-nums;color:var(--gold)}
+#pause{width:48px;height:48px;border:0;background:none;color:var(--text2);display:grid;place-items:center;border-left:1px solid var(--surface2);border-radius:0}
+#ring{width:46px;height:46px;flex:none}
+#way{flex:none;height:6px;width:100%;max-width:560px;margin:0 auto;background:var(--surface2);position:relative}
+#way i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--gold);transform-origin:0 50%;transform:scaleX(0)}
+#way u{position:absolute;top:-3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#E5484D;border:2px solid var(--bg);display:none}
+main{flex:1;position:relative;overflow:hidden;width:100%;max-width:560px;margin:0 auto;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hint{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:9px 14px;border-radius:12px;background:rgba(6,8,15,.86);font-weight:700;text-align:center;pointer-events:none}
+#hint:empty{display:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:20px 20px 0 0;border-top:1px solid var(--surface2);padding:16px 20px calc(16px + env(safe-area-inset-bottom));display:grid;gap:11px;max-height:100%;overflow-y:auto;touch-action:pan-y}
+.sheet[hidden]{display:none}
+h1,h2{margin:0;font-weight:800;font-stretch:115%;font-size:24px;line-height:28px}
+p{margin:0;color:var(--text2)}
+.small{font-size:13px;line-height:18px;color:var(--text3)}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ol li{background:var(--surface);border-radius:12px;padding:9px 10px;font-size:13px;line-height:17px;color:var(--text3);border:1px solid transparent}
+ol li b{display:block;font-size:15px;line-height:19px;font-weight:800;color:var(--text2)}
+ol li.on{background:#112A3A;border-color:var(--cyan)}
+ol li.on b{color:var(--text)}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+.pick button{border:0;background:none;height:44px;border-radius:8px;color:var(--text2);font-weight:700}
+.pick button[aria-checked=true]{background:#EEF2FF;color:var(--bg)}
+.gold{border:0;height:52px;width:100%;background:var(--gold);color:var(--bg);font-weight:800;font-size:17px;border-radius:0;box-shadow:inset 0 -4px 0 var(--ledge);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.gold:active{box-shadow:none;transform:translateY(2px)}
+.quiet{border:0;background:var(--surface2);height:48px;border-radius:12px;font-weight:700;width:100%}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;border:0;padding:0;min-height:44px;width:100%;text-align:left}
+.knob{flex:none;width:50px;height:30px;border-radius:15px;background:var(--surface2);position:relative}
+.knob::after{content:"";position:absolute;width:24px;height:24px;top:3px;left:3px;border-radius:50%;background:#B5C6DD;transition:transform .16s}
+[aria-checked=true]>.knob{background:var(--cyan)}[aria-checked=true]>.knob::after{transform:translateX(20px);background:#06080F}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.big{display:flex;align-items:baseline;gap:8px;font-stretch:120%;font-variant-numeric:tabular-nums}
+.big strong{font-size:48px;line-height:50px;font-weight:800;color:var(--gold)}
+.bars{display:grid;gap:7px}
+.bars div{display:grid;grid-template-columns:minmax(0,1fr) 30% 84px;align-items:center;gap:10px;font-size:14px;line-height:18px;color:var(--text2)}
+.bars i{height:7px;border-radius:4px;background:var(--surface2);overflow:hidden;display:block}
+.bars i::before{content:"";display:block;height:100%;width:var(--w);background:var(--c,var(--cyan));border-radius:4px}
+.bars span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--text);font-weight:700}
+.bars .me{color:var(--text)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two .quiet{height:52px}
+@media(max-height:700px){.sheet{gap:8px;padding-top:12px}h1,h2{font-size:20px;line-height:24px}.gold,.two .quiet{height:48px}.big strong{font-size:38px;line-height:40px}.bars{gap:4px}}
+</style>
+</head>
+<body>
+<header>
+  <svg id="ring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="20.5" fill="none" stroke="#1E2640" stroke-width="3"/><circle id="arc" cx="23" cy="23" r="20.5" fill="none" stroke="#2FBF71" stroke-width="3" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 23 23)"/><g transform="translate(10 10) scale(1.08)" fill="#22D6FF" stroke="#22D6FF" stroke-linecap="round"><rect x="2" y="1.5" width="20" height="2" rx="1" stroke="none"/><circle cx="7" cy="4" r="1.8" stroke="none"/><path d="M7 4L16 15M15.5 20L14 22.2M18.6 20L20.4 22" stroke-width="1.8" fill="none"/><circle cx="17" cy="16.5" r="3.6" stroke="none"/></g></svg>
+  <b>Grappler</b><span id="clock" aria-label="Seconds left">90</span>
+  <button id="pause" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
+</header>
+<div id="way" aria-hidden="true"><i></i><u></u></div>
+<main id="stage">
+  <canvas id="game" aria-label="Grappler: hold to catch a ring, drag down to pull the rope in, lift to let go"></canvas>
+  <div id="hint" role="status"></div>
+  <section class="sheet" id="start">
+    <h1>Swing, kick, run, leap</h1>
+    <ol id="steps"></ol>
+    <div class="pick" role="radiogroup" aria-label="How the thumb pulls the rope in" id="ways"><button role="radio" data-way="drag">Drag to pull</button><button role="radio" data-way="press">Press to pull</button></div>
+    <p class="small" id="tell"></p>
+    <button class="row sound" role="switch" aria-checked="true"><span>Sound</span><span class="knob"></span></button>
+    <div class="two"><button class="quiet" id="practise">Practise, no clock</button><button class="gold" id="play">Race</button></div>
+    <p class="small">A rough prototype. It is not in the app and has not been tested on a phone.</p>
+  </section>
+  <section class="sheet" id="paused" hidden>
+    <h2>Paused</h2>
+    <button class="row sound" role="switch" aria-checked="true"><span>Sound</span><span class="knob"></span></button>
+    <div class="two"><button class="quiet" id="quit">Stop</button><button class="gold" id="resume">Carry on</button></div>
+  </section>
+  <section class="sheet" id="result" hidden>
+    <div><h2 id="how"></h2><p class="small" id="best"></p></div>
+    <div class="big"><strong id="total">0</strong><span>of 200</span></div>
+    <div class="bars" id="others"></div>
+    <p id="stats"></p>
+    <p class="small">The others are computer players on this same course, not people.</p>
+    <button class="quiet" id="watch">Watch the best run on this course</button>
+    <div class="two"><button class="quiet" id="again">Same course</button><button class="gold" id="next">New course</button></div>
+  </section>
+</main>
+<script>/*HERO*/</script>
+<script>/*SIM*/</script>
+<script>/*CAMERA*/</script>
+<script>/*DRAW*/</script>
+<script>const SOUNDS = /*SOUNDS*/{}, BANK = /*BANK*/[];</script>
+<script>/*PAGE*/</script>
+</body>
+</html>

@@ -151,8 +151,9 @@ for (const game of [orbitGame, orbitRev3Game] as const) {
 // Changed for Swish's comeback (#765, 18 Dec 2026): its intro names bank points and called shots.
 // Changed with Joe's approval, 22 Dec 2026: Breaker's, Rainbow Bridge's and Tilt's lines read the gameplay build's intros.
 // Changed 27 Dec 2026 (Joe's standing rule): Breaker's reads brkRev 17's intro; before: "clearing it, and fast, adds more. Up to {max}".
+// Changed 2 Jan 2027: Grappler's reads swingRev 24's intro; before: "150 over the line, plus up to 50 for a quick finish. Up to {max}".
 // Text pass (4 Nov 2026): each intro is one plain sentence naming the bonuses, ending "Up to 200." (no internal figures).
-for (const [type, goal] of [["balltrack", "gold marbles, combos and boosted marbles. Up to {max}"], ["bintoss", "off the one you call 20, off two 25. Up to {max}"], ["breaker", "charged ones more than double; a fast clear adds more. Up to {max}"], ["inkbridge", /* Changed 1 Jan 2027 (routine consequence of inkRev 22): was "points for using little ink and for finishing fast. Up to {max}" */ "points for little ink, clean plucks and finishing fast. Up to {max}"], ["swing", "150 over the line, plus up to 50 for a quick finish. Up to {max}"], ["tilt", "bonus points for beating each maze’s time. Up to {max}"]] as const) {
+for (const [type, goal] of [["balltrack", "gold marbles, combos and boosted marbles. Up to {max}"], ["bintoss", "off the one you call 20, off two 25. Up to {max}"], ["breaker", "charged ones more than double; a fast clear adds more. Up to {max}"], ["inkbridge", /* Changed 1 Jan 2027 (routine consequence of inkRev 22): was "points for using little ink and for finishing fast. Up to {max}" */ "points for little ink, clean plucks and finishing fast. Up to {max}"], ["swing", "flag for 150, and beat the clock for 50 more. Up to {max}"], ["tilt", "bonus points for beating each maze’s time. Up to {max}"]] as const) {
   eq(INTRO_SCORE[type].includes(goal.replace("{max}", String(roundMaxFor(type)))), true, `${type} intro goal`);
 }
 // Scrumper and Mixed Signals are not on the split: no partial cap at 130.

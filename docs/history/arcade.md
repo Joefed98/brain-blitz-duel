@@ -1169,6 +1169,7 @@
   - Rules and stamps are unchanged. The capture driver's Top Bins solve is now a real 200 (it scored 135, and the
     reveal's map now keeps each goal inside the mouth).
   - Checks: three-sports-check (new: the bounds rule and observe-only for both views); three-tilt-check's view list.
+
 ## Landing Lights (Attention, new, 18 Dec 2026)
 
 **Landing Lights** (`landing`) is a new Attention game on the arcade play screen, built to the signed round-3 mockup in
@@ -1179,6 +1180,7 @@ integers, the line's end 42 px above the thumb, low-fuel planes from Normal), de
 stage, reveal and intro `src/puzzles/landing.tsx`, art `src/lib/arcade/landing.renderer.ts`. Checks: landing-check,
 landing-200-check, its arcade-standard-check entry and the `landing/v1` self-replay entry. Sheets
 `bun scripts/shots/landing-sheets.ts --mock=<#752 checkout>` (`screenshots/new-games-build-dec-2026/landing/`).
+
 ## The Divide (Joulz, 19 Dec 2026)
 
 - **The Divide** (`divide`, **`divideRev` 1**, born on the arcade standard: Land 100, Beacons 40, Clean 25, Chain 20,
@@ -1230,6 +1232,7 @@ arcade standard (Gates 130, Gold flags 30, Speed 40 = 200; `docs/arcade-standard
 and Expert; every dealt seed (120 a level, `src/lib/duel/downhillDeal.server.ts`) is proved to reach exactly 200
 through `replayDownhillRun` (downhill-check at full depth). The play view is a 3D chase camera on the shared engine
 (`src/lib/three/games/downhill3d*.ts`, three-downhill-check) with the 2D chase view as the fallback.
+
 ## Slipstream (Sports, Dec 2026): `slipstreamRev` 1
 
 **Slipstream** (`slipstream`) is a Sports arcade game: three laps of a banked 250 m velodrome against five scripted
@@ -1243,6 +1246,7 @@ the arcade standard (Rivals beaten 100, Slipstream 40, Slingshots 30, Speed 30 =
 at Easy, Normal, Hard and Expert; every dealt seed (`src/lib/duel/slipstreamDeal.server.ts`) is proved to reach exactly
 200 through `replaySlipstreamRun` (slipstream-check at full depth). The play view is a 3D chase camera on the shared
 engine (`src/lib/three/games/slipstream3d*.ts`, three-slipstream-check) with the 2D chase view as the fallback.
+
 ## The Retro redesign: Rally rallyRev 16 and Tempo beatRev 15 (18 Dec 2026)
 
 From Joe's gallery #711 (signed 14 Dec 2026) and the scoring agreed on 13 Dec 2026. **Rally `rallyRev 16`**: placement
@@ -1261,6 +1265,7 @@ approval (review of #761, 18 Dec 2026): `docs/design/rally-tempo-redesign-check-
 perfect bot, Normal), both 200, appended. The same review took the `GOLD n/6` chip off Rally's HUD (only POINTS and
 STREAK, what scores), gave Rally's 3D view lit corner zones and glowing gold targets (display only), and the Rally
 reveal three key numbers (Corners and pads, Gold targets, Best streak).
+
 ## Puck Rush (18 Dec 2026, `puckRev` 1)
 
 **Puck Rush** (`puckrush`, Sports) is a new arcade game built to the signed round-3 mockup (#752,
@@ -1273,6 +1278,7 @@ sim is 2D and integer; the 3D view (`puckrush3d.ts`, `public/3d/puckrush/puckrus
 rule at 375 and 390 through the camera, observe-only, loading). Every dealt deal reaches 200 through the server replay at
 every level (the oracle, 80 seeds a level). Adding it raised the live star total from 222 to 225 (Diamond follows it;
 `supabase/migrations/20261218090000_puckrush_star_total.sql` seeds the mirror the server also syncs on start).
+
 ## Vertigo (18 Dec 2026, `vertigoRev` 1)
 
 **Vertigo** (`vertigo`, Action) is a new arcade game built to the signed round-3 mockup (#752,
@@ -1289,6 +1295,7 @@ stays behind the per-game switch (three-vertigo-check: the bounds rule through t
 option B: the course unrolled into three columns with the player's line, hops, boosts and gems (`VertigoSummary`).
 Adding it raises the live star total by 3 (`supabase/migrations/20261218100000_vertigo_star_total.sql`, written against
 main's 222, so 225; with Puck Rush also merged the total is 228 and one of the two migrations needs its numbers moved on).
+
 ## The Action and Strategy redesign build (18 Dec 2026, branch `claude/vibrant-darwin-05lisz`)
 
 From the signed Action gallery (#712) and Strategy gallery (#714). Stamps dealt: **`orbitRev` 19** (`ORBIT_REV_CHASE`:
@@ -1325,6 +1332,7 @@ the bottom with the gun mounted there and SHELLS / RELOAD as two pills, in play 
 closer and steeper (planets larger, the course up the screen) and its rocket model 1.2× (sim radii unchanged). The
 check-line changes the build needed (stamp renames, the deal pins `orbitPreChase`, `tiltPreLean`, `bastionPreBig`) were
 applied with Joe's approval (`screenshots/action-build-dec-2026/CHECK-LINES.md`).
+
 ## Comebacks build 1 (18 Dec 2026)
 
 - **Ringer** (`alleyRollRev` 3; `docs/arcade-standard/alleyroll.md`): back from retirement to its signed gallery
@@ -1366,6 +1374,7 @@ applied with Joe's approval (`screenshots/action-build-dec-2026/CHECK-LINES.md`)
   Smaller rocks (big 16, small 9, iron 13 to 17, walls 20) and 7 to 10 decoys a wave, at most one in four iron, so the
   view holds twenty to thirty rocks like the gallery's belt; rev 2's waves, rules and parts. Proved deal
   `swerveDealV3.server.ts` (260 of 260 at every level); rev 2 (never dealt) keeps its field, deal and replay.
+
 ## Gold Rush (Retro, Dec 2026): `goldrushRev` 1
 
 **Gold Rush** (`goldrush`) is a Retro arcade game built to the signed round-3 mockup (#752): dig through three seeded
@@ -1415,6 +1424,7 @@ boxes (375 × 667, home-screen apps) show the same world narrower with the cave'
   bigger ball), every dealt deal 200 through the server's replay at every level and set; poolRev 1–6 replay exactly
   (`scripts/fixtures/pool-v6-legacy.json`, recorded at 056e7ab49); era pin `poolPreBigBall`; check `pool-v7-check`. The
   3D view draws each revision's ball 15 % bigger, within 2 px of it (three-pool-check on both revisions).
+
 ## Touchdown (Retro, Dec 2026): `touchdownRev` 1
 
 **Touchdown** (`touchdown`) is a Retro arcade game built to the signed round-3 mockup (#752): land a small craft on a
@@ -1424,6 +1434,7 @@ It scores on the arcade standard (Pads landed 120, Softness 30, Centre 30, Fuel 
 `docs/arcade-standard/touchdown.md`) at Easy, Normal, Hard and Expert; every dealt seed (120 a level,
 `src/lib/duel/touchdownDeal.server.ts`) is proved to reach exactly 200 through `replayTouchdownRun` (touchdown-check).
 Input: kind 10, `a` the slider's step 0 … 8, `b` the thrust bit.
+
 ## The Reactor (19 Dec 2026)
 
 - **The Reactor** (`reactor`, Action, **`reactorRev 1`**): a new arcade game built to round 4 option A of the
@@ -1434,6 +1445,7 @@ Input: kind 10, `a` the slider's step 0 … 8, `b` the thrust bit.
   `docs/arcade-standard/reactor.md`; checks reactor-check, arcade-standard-check, arcade-self-replay-check
   (`reactor/<level>`, appended last); bots `scripts/reactor-bots.ts` (Expert below Hard at every skill). No star-total
   migration on its branch (the merge captain sets one).
+
 ## Outpost (19 Dec 2026, `outpostRev` 1)
 
 **Outpost** (`outpost`, Strategy) is a new arcade game built to the signed round-4 mockup (#752,
@@ -2077,3 +2089,17 @@ table: `docs/arcade-standard/skyline.md` "skylineRev 16". Proof: `scripts/skylin
 - 2 Jan 2027, still undealt: Joe played it, kept the rules and asked for kinder scoring. Full height is 33 floors on Normal (was the
   proved computer run's 56), 39 / 32 / 32 on the other levels (were 64 / 52 / 48). On Normal the made-up players went from
   157 / 85 / 42 to 190 / 133 / 66, and the master who never leans from 121 to 176.
+
+## Grappler, the race through the forest (2 Jan 2027): `swingRev` 24
+
+Grappler is rebuilt from the prototype Joe played and passed (`docs/prototypes/grappler-jan1/`), more zoomed out. One thumb holds to catch, drags
+down to pull the rope in, lifts to let go and taps to kick or leap, through a forest of three heights against a 90 second clock. Deal pin
+`swingPreForest`. Course 150 and Time 50 against each course's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/swing.md` "swingRev 24". Proof: `scripts/grappler-race-check.ts`; older runs: `scripts/grappler-race-legacy-check.ts`.
+
+- **The view** is 820 units across where the prototype's was 625, still on one scale, with the whole height of the forest always on screen.
+- **Over the top** is read from a gold part of the circle, a chime and a tap in the hand, not guessed: 0.43 s, 0.30 s and 0.22 s wide by the turn.
+- **The best run is a person's.** It is the best of three goes by a computer master whose thumb is as far out as a very good person's.
+- **The floor is slow.** In tuning, a player who never left the ground first got further than a beginner. The ground's pace and its leaps were cut
+  and the low vines hung closer until the vines were always the better way.
+- **A 120 course deal a level**, each course with a kept run that scores 200 through the server.

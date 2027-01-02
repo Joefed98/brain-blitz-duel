@@ -390,6 +390,9 @@ import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
 import { SVR_CHECKPOINT_INTERVAL, swerveRaceGame, svrCheckpoint } from "@/lib/arcade/swerveRace";
 import { encodeSwerveRaceRun, replaySwerveRaceRun } from "@/lib/duel/swerveRace";
 import { swerveDealV6 } from "@/lib/duel/swerveDealV6.server";
+import { GR_CHECKPOINT_INTERVAL, grapplerRaceGame, grCheckpoint } from "@/lib/arcade/grapplerRace";
+import { encodeGrapplerRun, replayGrapplerRun } from "@/lib/duel/grapplerRace";
+import { swingDeal24 } from "@/lib/duel/swingDeal24.server";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { nightshiftGameFor, nsCheckpoint } from "@/lib/arcade/nightshift";
@@ -2001,6 +2004,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `slipstream/v3-${level}`, game: slipstreamGameFor(level, 3), checkpoint: slipstreamCheckpoint, mode: "events" as const, rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, level, 3) })),
   // High Rise skylineRev 16 (1 Jan 2027, the thrown floor) at every level on its proved deal, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `skyline/throw-${level}`, game: skylineGameFor(16, level), checkpoint: skylineCheckpoint, mode: "taps" as const, rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 16, level), seedFor: (n: number) => SKYLINE_V16_DEAL[level][n % SKYLINE_V16_DEAL[level].length]! })),
+  // Grappler swingRev 24 (2 Jan 2027, the race through the forest): holds, pulls and lifts at each level on its proved courses, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swing/forest-${level}`, interval: GR_CHECKPOINT_INTERVAL, game: grapplerRaceGame(level, 3900), checkpoint: grCheckpoint, mode: "events" as const, rate: 20, seedFor: (seed: number) => swingDeal24(level, seed).seed, encode: encodeGrapplerRun, replay: (seed: number, raw: string) => replayGrapplerRun(seed, raw, level, 3900) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

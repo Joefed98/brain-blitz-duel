@@ -400,6 +400,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("swing", 13, "perfect", "star14", 30, "Star on a tighter swing (swingRev 14)"),
   fx("swing", 14, "pop", "clear14", 10, "Section cleared (swingRev 14)"),
   fx("swing", 15, "final", "course14", 95, "Course cleared (swingRev 14)", "finish"),
+  // swingRev 24 (2 Jan 2027, the race through the forest): fire on its rounds only.
+  fx("swing", 16, "streak", "wheel-throw", 45, "Thrown on by a wheel"),
+  fx("swing", 17, "pop", "trunk-kick", 30, "A kick off a trunk"),
+  fx("swing", 18, "pop", "high-vine", 15, "A high vine"),
+  fx("swing", 19, "final", "flag", 95, "Over the line", "finish"),
   // Scrumper
   fx("snip", 0, "pop", "leaf", 15, "Leaf taken"),
   fx("snip", 1, "clear", "level", 35, "Apple fed"),

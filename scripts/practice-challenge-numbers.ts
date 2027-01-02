@@ -31,7 +31,8 @@ import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_T_MAZES } from "../src/lib/arcade/tilt";
 import { TILT_LEVELS_V15, TILT_V15_PAR } from "../src/lib/arcade/tiltPlates";
-import { SWING_RACE_OF, SWING_RACE_STD_SPEC } from "../src/lib/arcade/swingRace";
+import { SWING_RACE_OF } from "../src/lib/arcade/swingRace";
+import { GR_STD_SPEC } from "../src/lib/arcade/grapplerRace";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_AGREED_NORMAL, CLAY_QUICK_FULL_TICKS } from "../src/lib/arcade/clayShoot";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
@@ -121,7 +122,7 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "balltrack") specs.push(BT_STD);
   if (type === "orbit") specs.push(ORBIT_RACE_STD_SPEC);
   if (type === "inkbridge") specs.push(INK_V22_STD);
-  if (type === "swing") specs.push(SWING_RACE_STD_SPEC);
+  if (type === "swing") specs.push(GR_STD_SPEC); // swingRev 24 (2 Jan 2027; SWING_RACE_STD_SPEC before)
   if (type === "matchup")
     // matchupRev 16 (22 Dec 2026): Normal's full figures; Treasure hunter is an Expert challenge, whose chests are the same two.
     specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V16_TREASURE_MAX, of: MATCHUP_V16_LEVELS.expert.full.treasure }, { label: "Colour goals", max: MATCHUP_V16_GOALS_MAX, of: MATCHUP_V16_LEVELS.normal.full.goals }, { label: "Refills", max: MATCHUP_V16_REFILL_MAX }] });

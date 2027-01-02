@@ -127,6 +127,8 @@ import {
   ORBIT_REV3_WORLD_W,
 } from "@/lib/arcade/orbitRev3";
 import { swingGameFor } from "@/lib/arcade/swing";
+import { GR_RUN_TICKS, grapplerRaceGame, SWING_REV_FOREST } from "@/lib/arcade/grapplerRace";
+import { grLevelOf } from "@/lib/arcade/grapplerLevels";
 import { snipGameFor } from "@/lib/arcade/snip";
 import { tiltGameForLevel } from "@/lib/arcade/tilt";
 import { makeBallTrackGame } from "@/lib/arcade/ballTrack";
@@ -315,7 +317,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   inkbridge: (p) => ({ game: inkBridgeGameFor(rev(p, "inkRev"), (p as { level?: unknown }).level) as AnyGame }),
   burst: (p) => ({ game: burstGameFor(rev(p, "burstRev"), puzzleLevel(p)) as AnyGame }),
   orbit: orbitSource,
-  swing: (p) => ({ game: swingGameFor(rev(p, "swingRev"), puzzleLevel(p)) as AnyGame }),
+  // swingRev 24 (the race through the forest) replays on its own sim.
+  swing: (p) => ((rev(p, "swingRev") ?? 0) >= SWING_REV_FOREST ? { game: grapplerRaceGame(grLevelOf(puzzleLevel(p)), (p.type === "swing" && p.best) || GR_RUN_TICKS - 1) as AnyGame } : { game: swingGameFor(rev(p, "swingRev"), puzzleLevel(p)) as AnyGame }),
   snip: (p) => ({ game: snipGameFor(rev(p, "snipRev")) as AnyGame }),
   tilt: (p) => ({ game: tiltGameForLevel(rev(p, "tiltRev"), (p as { level?: unknown }).level) as AnyGame }),
   balltrack: (p) => ({

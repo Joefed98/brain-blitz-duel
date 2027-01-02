@@ -74,7 +74,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   // Swerve (swerveRev 6, 31 Dec 2026): the space race.
   swerve: [["← → ↑ ↓", "point the nose"], ["Hold Space", "engine; let go to drift"], ["A / D", "roll"], ["W", "flip"], ["S", "boost"]],
   stampede: [["← → / A D", "steer"], ["Space (hold)", "pack tight"], ["Let go", "fan out"], ["Mouse", "drag to steer, let go to fan out"]],
-  swing: [["Space (hold)", "catch a vine, let go to fly"], ["↑ ↓", "shorter / longer vine"]],
+  swing: [["Space (hold)", "catch the lit ring, let go to fly"], ["↓", "pull the rope in"], ["↑", "let some out"], ["Space (tap)", "kick or leap"]],
   tilt: [["← → ↑ ↓", "lean the table"]],
   wavefront: [["← →", "move"], ["Space", "hold, let go: blast"]],
   // Arcade, practice only

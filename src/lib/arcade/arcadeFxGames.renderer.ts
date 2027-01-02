@@ -10,6 +10,7 @@
  * from the same counters its sound observer uses (src/lib/fx/gameSounds.ts), for the
  * shared red edge pulse and, where a point is given, the puff at the miss.
  */
+import { isGrState, type GrState } from "./grapplerRace";
 import { CURLING_FX_V4, MINIGOLF_FX, POOL_FX } from "./sportsFx.renderer";
 import type { ArcadeFxEvent, ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
@@ -1933,6 +1934,7 @@ const V14_EVENTS: ArcadeFxSpec<SwingState>["events"] = [
   { kind: "pop", count: (s) => swingAssaultCounts(s).sections, at: (s) => swingAt(s, -30), label: (s) => swingParPop(s), colour: (s) => (swingAssaultPar(s, (s.sec ?? 1) - 1).beat > 0 ? "#FFE9A8" : "#FFFFFF") },
   { kind: "final", count: (s) => (swingAssaultCounts(s).sections >= swingAssaultCounts(s).sectionTotal ? 1 : 0), label: () => "COURSE CLEARED!" },
 ];
+const forest = (s: unknown): GrState | null => (isGrState(s) ? s : null);
 /**
  * One spec for every revision in rev 13's view (the live round's, ARCADE_FX_SPECS): rev 13's events first (their
  * indices unchanged for the replay moments; they never fire on a rev-14 state) and then rev 14's (only on one).
@@ -1940,18 +1942,23 @@ const V14_EVENTS: ArcadeFxSpec<SwingState>["events"] = [
 export const SWING_FX_V14: ArcadeFxSpec<SwingState> = {
   ...SWING_FX_V13,
   events: [
-    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault || s.race ? 0 : e.count(s)) })),
+    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault || s.race || forest(s) ? 0 : e.count(s)) })),
     // (swingRev 21, the race: only its finish.)
     ...V14_EVENTS.map((e) => ({ ...e, count: (s: SwingState) => (s.race ? (e.kind === "final" && s.race.finishTick !== null ? 1 : 0) : s.assault ? e.count(s) : 0) })),
+    // swingRev 24 (2 Jan 2027, the race through the forest): its own states only; its renderer shows them its own way.
+    { kind: "streak", count: (s) => forest(s)?.flings ?? 0, at: (s) => swingAt(s, 0), label: () => null },
+    { kind: "pop", count: (s) => forest(s)?.kicks ?? 0, at: (s) => swingAt(s, 0), label: () => null },
+    { kind: "pop", count: (s) => forest(s)?.high ?? 0, at: (s) => swingAt(s, 0), label: () => null },
+    { kind: "final", count: (s) => (forest(s)?.done ? 1 : 0), at: (s) => swingAt(s, 0), label: () => null },
   ],
-  misses: [...(SWING_FX_V13.misses ?? []), { count: (s) => s.restarts ?? 0, at: (s, before) => swingAt(before ?? s, 0) }],
+  misses: [...(SWING_FX_V13.misses ?? []), { count: (s) => (forest(s)?.falls ?? 0) + (forest(s)?.birds ?? 0), at: () => null }, { count: (s) => s.restarts ?? 0, at: (s, before) => swingAt(before ?? s, 0) }],
 };
 function bitCountFx(n: number): number {
   let c = 0;
   for (let b = n; b; b &= b - 1) c += 1;
   return c;
 }
-export const swingFxFor = (s: SwingState): ArcadeFxSpec<SwingState> => (s.assault || s.race ? SWING_FX_V14 : s.expand ? SWING_FX_V13 : fxSpecAt(SWING_FX, swingWorldH(s)));
+export const swingFxFor = (s: SwingState): ArcadeFxSpec<SwingState> => (s.assault || s.race || forest(s) ? SWING_FX_V14 : s.expand ? SWING_FX_V13 : fxSpecAt(SWING_FX, swingWorldH(s)));
 /** orbitRev 12's drawn height (orbit.renderer.ts ORBIT_XP_DRAW_H: 782 + 80 rows above the frame; not imported, the renderer imports this module). */
 const ORBIT_XP_DRAW_H_FX = 862;
 /** The live round's drawn view on orbitRev 12 (the expansion to 200; 862 tall since 27 Oct 2026), with ORBIT_FX's events (ARCADE_FX_SPECS). */
@@ -2040,12 +2047,13 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   hover: { width: 390, height: 760 },
   blockfall: BF_VIEW,
   // The signed December looks (24 Dec 2026): Swish and Flightpath fill a phone's own height (before: 430 × 792 and
-  // 390 × 800), and Ringer, Touchdown and Grappler draw a taller view than their effects world.
+  // 390 × 800), and Ringer and Touchdown draw a taller view than their effects world.
   bintoss: { width: 390, height: 792 },
   bullseye: { width: 390, height: 792 },
   alleyroll: { width: 390, height: 792 },
   touchdown: { width: 390, height: 610 },
-  swing: { width: 480, height: 844 },
+  // Grappler's race through the forest (swingRev 24): the whole height of the forest, filling a phone's own height.
+  swing: { width: 390, height: 792 },
   swerve: { width: 390, height: 792 },
   // Roofbound's lava sprint (flipRev 19): the tunnel fills a phone's own height.
   flip: { width: 390, height: 792 },

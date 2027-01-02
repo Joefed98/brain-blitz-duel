@@ -8,7 +8,7 @@
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { actionGlow, actionHash, clamp01, mix } from "./actionArt";
-import { drawActionCaptain } from "./actionCaptain.renderer";
+import { drawActionCaptain, type ActionCaptainLight } from "./actionCaptain.renderer";
 import { disc, type Ctx, type Pt } from "./actionFlat.renderer";
 import { actionFoot, sceneBottom } from "./actionFoot.renderer";
 import { noteHud } from "./hudPlacement";
@@ -160,14 +160,14 @@ export function swHand(p: SwPose): Pt {
   const y = (h[1]! - p.hold[1]) * k;
   return [p.x + x * Math.cos(p.turn) - y * Math.sin(p.turn), p.y + x * Math.sin(p.turn) + y * Math.cos(p.turn)];
 }
-export function swDraw(g: Ctx, p: SwPose, o: { alpha?: number; plain?: boolean } = {}): void {
+export function swDraw(g: Ctx, p: SwPose, o: { alpha?: number; plain?: boolean; light?: ActionCaptainLight } = {}): void {
   drawActionCaptain(g, p.d, p.x, p.y, {
     height: p.tall,
     hold: p.hold,
     flip: p.flip ?? false,
     turn: p.turn,
     alpha: o.alpha,
-    light: o.plain ? undefined : { dir: [0.8, -0.7], colour: "#EEFFC4", alpha: 0.95, reach: p.tall > 50 ? 1.5 : 1 },
+    light: o.plain ? undefined : o.light ?? { dir: [0.8, -0.7], colour: "#EEFFC4", alpha: 0.95, reach: p.tall > 50 ? 1.5 : 1 },
   });
 }
 /** A flight's lean: fist first along the way he goes, never upside down. */

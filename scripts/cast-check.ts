@@ -48,7 +48,8 @@ const LAVA = { off: 0.08, level: 16, ofWorn: true };
 
 /** The games whose player is Captain Joulz, and the files that draw him in each. A new one must be added here to pass. */
 const HERO_GAMES: Record<string, string[]> = {
-  swing: ["src/lib/arcade/swing21Look.renderer.ts", "src/lib/arcade/swing21End.renderer.ts"],
+  // grapplerRace, grapplerRaceEnd: the race through the forest (swingRev 24, 2 Jan 2027).
+  swing: ["src/lib/arcade/swing21Look.renderer.ts", "src/lib/arcade/swing21End.renderer.ts", "src/lib/arcade/grapplerRace.renderer.ts", "src/lib/arcade/grapplerRaceEnd.renderer.ts"],
   ricochet: ["src/lib/arcade/ricochet9Look.renderer.ts", "src/lib/arcade/ricochet9End.renderer.ts"],
   inkbridge: ["src/lib/arcade/inkRainbow.renderer.ts"],
   nightshift: ["src/lib/arcade/nightshift2Captain.renderer.ts"],

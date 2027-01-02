@@ -10,7 +10,7 @@ import { swingFillFor } from "@/lib/arcade/arenaFills.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef } from "react";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
-import { isSwingRace, isSwingRaceState, SWING_REV_FLOW, SWING_V21_INTRO_SEED, swingRaceCount, type SwingRaceState } from "@/lib/arcade/swingRace";
+import { isSwingRace, isSwingRaceState, swingRaceCount, type SwingRaceState } from "@/lib/arcade/swingRace";
 import { noteSwingPress } from "@/lib/arcade/swingPress";
 import { SWING_END_HOLD_MS } from "@/lib/arcade/swingEffects.renderer";
 import { traceSwingRun } from "@/lib/duel/swingRunTrace";
@@ -30,7 +30,6 @@ import {
   swingWorldHFor,
   swingWorldWFor,
   SWING_CHECKPOINT_INTERVAL,
-  SWING_GOLD,
   SWING_INPUT_HOLD,
   type SwingState,
 } from "@/lib/arcade/swing";
@@ -44,26 +43,17 @@ import { swingSounds } from "@/lib/fx/gameSounds";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import { GrapplerRaceIntroExample, GrapplerRaceReveal, GrapplerRaceStage, isForestRace } from "./grapplerRace";
+import { isGrState, type GrState } from "@/lib/arcade/grapplerRace";
+import { grOutcome } from "@/lib/arcade/grapplerRaceEnd.renderer";
+import { traceGrapplerRun } from "@/lib/duel/grapplerRunTrace";
 
-/**
- * The intro still (the Action overhaul, 15 Nov 2026): the live stamp's jungle drawn by the game's renderer on a fixed
- * course a second and a half in, the hero swinging from the first vine (no placeholder drawing). Display only.
- */
-function IntroExample() {
-  return (
-    <ArtStill
-      game={swingArtGameFor(SWING_REV_FLOW)}
-      worldW={swingWorldWFor(SWING_REV_FLOW)}
-      worldH={swingWorldHFor(SWING_REV_FLOW)}
-      seed={SWING_V21_INTRO_SEED}
-      ticks={90}
-      input={null}
-      caption="Race through the jungle, vine to vine: let go to fly, hold to catch the next. Fall in the river: back to your last vine."
-    />
-  );
+/** swingRev 24 (2 Jan 2027, the race through the forest) is played on a stage of its own (grapplerRace.tsx). */
+function Stage(props: PuzzleStageProps) {
+  return props.puzzle.type === "swing" && isForestRace(props.puzzle.swingRev) ? <GrapplerRaceStage data={props.puzzle} stage={props} /> : <JungleStage {...props} />;
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function JungleStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: SwingPuzzleData | null = puzzle.type === "swing" ? puzzle : null;
   const race = isSwingRace(data?.swingRev);
   const start = useRef<{ y: number } | null>(null);
@@ -157,6 +147,11 @@ export function raceLine(s: SwingRaceState): string {
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "swing") return null;
+  if (isForestRace(puzzle.swingRev)) return <GrapplerRaceReveal data={puzzle} answer={myAnswer ?? ""} />;
+  return <JungleReveal puzzle={puzzle} myAnswer={myAnswer} />;
+}
+function JungleReveal({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
+  if (puzzle.type !== "swing") return null;
   const result = replaySwingRun(puzzle.seed, myAnswer ?? "", puzzle.swingRev, undefined, puzzleLevel(puzzle));
   const race = isSwingRace(puzzle.swingRev);
   return (
@@ -230,7 +225,7 @@ function Legend({ colour, label, kind }: { colour: string; label: string; kind: 
  */
 export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const trace = useMemo(
-    () => (puzzle.type === "swing" && (puzzle.swingRev ?? 0) >= SWING_REV_SLIDE && myAnswer ? traceSwingRun(puzzle.seed, myAnswer, puzzle.swingRev, puzzleLevel(puzzle)) : null),
+    () => (puzzle.type === "swing" && (puzzle.swingRev ?? 0) >= SWING_REV_SLIDE && myAnswer ? (isForestRace(puzzle.swingRev) ? traceGrapplerRun(puzzle.seed, myAnswer, puzzle.level, puzzle.best) : traceSwingRun(puzzle.seed, myAnswer, puzzle.swingRev, puzzleLevel(puzzle))) : null),
     [puzzle, myAnswer],
   );
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -257,7 +252,13 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
       {trace.finished ? <p data-swing-course-cleared="" className="text-xl font-extrabold text-foreground">Course cleared!</p> : null}
       <div className="grid w-full max-w-sm grid-cols-4 gap-2">
         <BigStat name="course" label="Course" value={trace.percent} unit="%" />
-        {trace.race ? (
+        {trace.forest ? (
+          <>
+            <BigStat name="high" label="High vines" value={trace.forest.high} />
+            <BigStat name="overs" label="Over the top" value={trace.forest.overs} />
+            <BigStat name="falls" label="Falls" value={trace.falls} />
+          </>
+        ) : trace.race ? (
           <>
             <BigStat name="shortcuts" label="Shortcuts" value={trace.race.skips} of={trace.race.skipTotal} />
             <BigStat name="falls" label="Falls" value={trace.falls} />
@@ -277,16 +278,16 @@ export function SwingRunPicture({ puzzle, myAnswer }: RunPictureProps) {
           role="img"
           data-swing-course-path=""
           className="block w-full"
-          aria-label={trace.race ? `The course: ${trace.percent} % of the way, ${trace.falls} ${trace.falls === 1 ? "fall" : "falls"}` : `The course: ${trace.cleared} of ${trace.total} stretches cleared, ${trace.underPar} under par, ${trace.falls} ${trace.falls === 1 ? "fall" : "falls"}, ${trace.gates} of ${trace.gateTotal} gates`}
+          aria-label={trace.race || trace.forest ? `The course: ${trace.percent} % of the way, ${trace.falls} ${trace.falls === 1 ? "fall" : "falls"}` : `The course: ${trace.cleared} of ${trace.total} stretches cleared, ${trace.underPar} under par, ${trace.falls} ${trace.falls === 1 ? "fall" : "falls"}, ${trace.gates} of ${trace.gateTotal} gates`}
         />
       </div>
       <div data-swing-legend="" className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-sm font-semibold text-muted-foreground">
-        {trace.race ? null : <Legend kind="line" colour={SWING_RUN_COLOURS.under} label="Under par" />}
+        {trace.race || trace.forest ? null : <Legend kind="line" colour={SWING_RUN_COLOURS.under} label="Under par" />}
         <Legend kind="line" colour={SWING_RUN_COLOURS.cleared} label="Cleared" />
         {trace.finished ? null : <Legend kind="dash" colour={SWING_RUN_COLOURS.current} label="Ended here" />}
         {trace.falls > 0 ? <Legend kind="drop" colour={SWING_RUN_COLOURS.fall} label={trace.falls === 1 ? "Fell once" : `Fell ${trace.falls} times`} /> : null}
         {trace.caught > 0 ? <Legend kind="wedge" colour={SWING_RUN_COLOURS.caught} label="Caught" /> : null}
-        <span data-swing-best-streak="" className="whitespace-nowrap">Best streak {trace.bestStreak}</span>
+        {trace.forest ? null : <span data-swing-best-streak="" className="whitespace-nowrap">Best streak {trace.bestStreak}</span>}
       </div>
     </div>
   );
@@ -302,13 +303,14 @@ export const swingPuzzle: PuzzleDefinition = {
   generate: () => ({ type: "swing", seed: 1, swingRev: SWING_REV_STRICT }) satisfies SwingPuzzleData,
   check: () => false,
   revealHeading: "Your run",
-  IntroExample,
+  // The live stamp's: the forest race.
+  IntroExample: GrapplerRaceIntroExample,
   Stage,
   Reveal,
   RunPicture: SwingRunPicture,
-  roundEnd: arcadeRoundEnd<SwingRaceState>({
+  roundEnd: arcadeRoundEnd<SwingRaceState | GrState>({
     // An older deal ends as it did.
-    outcome: (s) => (isSwingRaceState(s) ? swing21Outcome(s) : null),
+    outcome: (s) => (isGrState(s) ? grOutcome(s) : isSwingRaceState(s) ? swing21Outcome(s) : null),
     finishMs: { win: SWING21_WIN_MS, loss: SWING21_LOSS_MS },
     Box: SwingBox,
   }),

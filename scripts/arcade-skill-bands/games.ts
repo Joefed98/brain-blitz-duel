@@ -66,6 +66,8 @@ import { burstCheckpoint, burstGameFor, BURST_REV, BURST_REV_BAND, BURST_REV_TAL
 import { encodeBurstRun, replayBurstRun } from "../../src/lib/duel/burst";
 import { swingCheckpoint, swingGameFor, SWING_REV, SWING_REV_BAND, SWING_REV_TUNED, SWING_REV_TUNEC, SWING_REV_SPREAD, SWING_REV_TALL, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG } from "../../src/lib/arcade/swing";
 import { encodeSwingRun, replaySwingRun } from "../../src/lib/duel/swing";
+import { grapplerRaceGame, SWING_REV_FOREST } from "../../src/lib/arcade/grapplerRace";
+import { grLevelOf } from "../../src/lib/arcade/grapplerLevels";
 import { SWING_V4_BANK } from "../../src/lib/duel/swingBankV4.server";
 import { SWING_V9_BANK } from "../../src/lib/duel/swingBankV9.server";
 import { SWING_V13_BANK } from "../../src/lib/duel/swingBankV13.server";
@@ -341,7 +343,8 @@ export const GAMES: GameSpec[] = [
     seedForRev: (n, rev) => (rev === SWING_REV_BIG ? swingBigDealSeed(roomSeed(n)) : rev === SWING_REV_SLIDE ? swingSlideDealSeed(roomSeed(n)) : rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK ? roomSeed(n) : rev === SWING_REV_EXPAND || rev === SWING_REV_STRICT ? SWING_V13_BANK[roomSeed(n) % SWING_V13_BANK.length]!.seed : undefined),
     gameFor: (rev) => swingGameFor(rev ?? undefined),
     // The difficulty levels (15 Nov 2026): the dealt puzzle's stamp and stored level.
-    gameForPuzzle: (p) => swingGameFor(p.swingRev ?? undefined, p.level),
+    // swingRev 24 (2 Jan 2027, the race through the forest) is measured by its own players (scripts/grappler/players.ts); a stored round replays here.
+    gameForPuzzle: (p) => (p.swingRev ?? 0) >= SWING_REV_FOREST ? grapplerRaceGame(grLevelOf(p.level), p.best ?? 0) as never : swingGameFor(p.swingRev ?? undefined, p.level),
     checkpoint: swingCheckpoint,
     encode: (run) => encodeSwingRun(run),
     replay: (seed, raw, rev) => replaySwingRun(seed, raw, rev ?? undefined),

@@ -59,7 +59,7 @@ import { SNAKE_CHECKPOINT_INTERVAL, snakeCheckpoint } from "@/lib/arcade/snake";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
 import { STORM_CHECKPOINT_INTERVAL, stormCheckpoint } from "@/lib/arcade/storm";
 import { SVR_CHECKPOINT_INTERVAL, svrCheckpoint } from "@/lib/arcade/swerveRace";
-import { SWING_CHECKPOINT_INTERVAL, swingCheckpoint } from "@/lib/arcade/swing";
+import { GR_CHECKPOINT_INTERVAL, grCheckpoint } from "@/lib/arcade/grapplerRace";
 import { TD_CHECKPOINT_INTERVAL as TD_TEN, tenDropCheckpoint } from "@/lib/arcade/tenDrop";
 import { TILT_CHECKPOINT_INTERVAL, tiltCheckpoint } from "@/lib/arcade/tilt";
 import { TD_CHECKPOINT_INTERVAL as TD_TOUCH, touchdownCheckpoint } from "@/lib/arcade/touchdown";
@@ -121,7 +121,7 @@ import { encodeStampedeRun } from "@/lib/duel/stampede";
 import { encodeSnakeRun } from "@/lib/duel/snake";
 import { encodeStormRun } from "@/lib/duel/storm";
 import { encodeSwerveRaceRun } from "@/lib/duel/swerveRace";
-import { encodeSwingRun } from "@/lib/duel/swing";
+import { encodeGrapplerRun } from "@/lib/duel/grapplerRace";
 import { encodeTenDropRun } from "@/lib/duel/tenDrop";
 import { encodeTiltRun } from "@/lib/duel/tilt";
 import { encodeTouchdownRun } from "@/lib/duel/touchdown";
@@ -198,7 +198,7 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   inkbridge: { stage: "inkBridge", names: ["inkCheckpoint", "INK_CHECKPOINT_INTERVAL", "encodeInkBridgeRun"], checkpoint: inkCheckpoint, interval: INK_CHECKPOINT_INTERVAL, encode: (run) => encodeInkBridgeRun(run) },
   burst: { stage: "burst", names: ["burstCheckpoint", "BURST_CHECKPOINT_INTERVAL", "encodeBurstRun"], checkpoint: burstCheckpoint, interval: BURST_CHECKPOINT_INTERVAL, encode: (run) => encodeBurstRun(run) },
   orbit: { stage: "orbit", names: ["orbitCheckpoint", "ORBIT_CHECKPOINT_INTERVAL", "encodeOrbitRun"], checkpoint: orbitCheckpoint, interval: ORBIT_CHECKPOINT_INTERVAL, encode: (run) => encodeOrbitRun(run) },
-  swing: { stage: "swing", names: ["swingCheckpoint", "SWING_CHECKPOINT_INTERVAL", "encodeSwingRun"], checkpoint: swingCheckpoint, interval: SWING_CHECKPOINT_INTERVAL, encode: (run) => encodeSwingRun(run) },
+  swing: { stage: "grapplerRace", names: ["grCheckpoint", "GR_CHECKPOINT_INTERVAL", "encodeGrapplerRun"], checkpoint: grCheckpoint, interval: GR_CHECKPOINT_INTERVAL, encode: (run) => encodeGrapplerRun(run) },
   tilt: { stage: "tilt", names: ["tiltCheckpoint", "TILT_CHECKPOINT_INTERVAL", "encodeTiltRun"], checkpoint: tiltCheckpoint, interval: TILT_CHECKPOINT_INTERVAL, encode: (run) => encodeTiltRun(run) },
   tendrop: { stage: "tenDrop", names: ["tenDropCheckpoint", "TD_CHECKPOINT_INTERVAL", "encodeTenDropRun"], checkpoint: tenDropCheckpoint, interval: TD_TEN, encode: (run) => encodeTenDropRun(run) },
   clayshoot: { stage: "clayShoot", names: ["clayCheckpoint", "CLAY_CHECKPOINT_INTERVAL", "encodeClayRun"], checkpoint: clayCheckpoint, interval: CLAY_CHECKPOINT_INTERVAL, encode: (run, p) => encodeClayRun(run, p.clayRev) },

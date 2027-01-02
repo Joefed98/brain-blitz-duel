@@ -614,6 +614,11 @@ if (FIRST_PART) {
       () => ({ ...assaultAt(), starsTaken: [0], stars: 1 }),
       () => ({ ...assaultAt(), sec: 1, secTicks: assaultAt().secTicks.map((t: number, i: number) => (i === 0 ? 100 : t)) }),
       () => ({ ...assaultAt(), sec: assaultAt().sections.length }),
+      // swingRev 24 (the race through the forest, 2 Jan 2027): a wheel's throw, a kick off a trunk, a high vine, the flag.
+      (s) => ({ ...s, gr: 24, flings: 1 }),
+      (s) => ({ ...s, gr: 24, kicks: 1 }),
+      (s) => ({ ...s, gr: 24, high: 1 }),
+      (s) => ({ ...s, gr: 24, done: s.tick }),
     ],
     snip: [
       (s) => ({ ...s, stars: s.stars + 1 }),

@@ -77,7 +77,7 @@ export function swingRunSlot(k: number, total: number, width: number): { row: nu
   return row % 2 === 0 ? { row, x0: left, x1: left + cell, y } : { row, x0: left + cell, x1: left, y };
 }
 
-export function drawSwingRunPicture(ctx: CanvasRenderingContext2D, trace: SwingRunTrace, size: { width: number; height: number }): void {
+export function drawSwingRunPicture(ctx: CanvasRenderingContext2D, trace: Omit<SwingRunTrace, "result">, size: { width: number; height: number }): void {
   const { width } = size;
   const total = trace.stretches.length;
   if (total === 0) return;

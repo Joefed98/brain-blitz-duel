@@ -78,6 +78,7 @@ import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { SVR_LEVELS } from "@/lib/arcade/swerveRaceLevels";
+import { GR_LEVELS } from "@/lib/arcade/grapplerLevels";
 import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
 import { METEOR_RUSH_LEVELS } from "@/lib/arcade/meteorRushTuning";
 
@@ -857,17 +858,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { roads: 4, tanks: 32, lastWave: 9, armour: 73, heavies: 5, pace: 100, zoneW: 60, charge: 150 } },
     },
   },
-  // Grappler (swingRev 23, 30 Dec 2026; docs/arcade-standard/swing.md "swingRev 23"): the sim reads the stored
-  // level (swingRace.ts SWING_FLOW_LEVELS, mirrored; swing-race-check holds them equal): how far a hand reaches, the moving
-  // vines, a narrow platform's width, where the pterodactyl starts, its pace a tick (hundredths of a px) and the time for
-  // all the speed points. Normal: 155 px, 3, 80 px, the last quarter, 156, 55 s.
-  swing: {
-    levels: {
-      easy: { settings: { reachPx: 185, movingVines: 0, narrowPx: 104, chase: "none", chasePx100: 0, targetS: 3700 / 60 } },
-      hard: { settings: { reachPx: 145, movingVines: 5, narrowPx: 70, chase: "first vine", chasePx100: 164, targetS: 3200 / 60 } },
-      expert: { settings: { reachPx: 138, movingVines: 6, narrowPx: 64, chase: "first vine", chasePx100: 195, targetS: 3200 / 60 } },
-    },
-  },
+  // Grappler's race through the forest (swingRev 24, 2 Jan 2027; docs/arcade-standard/swing.md "swingRev 24"): the gaps, the gates, the
+  // river, the moving vines, the canopy and the pterodactyl, from the race's own table. swingRev 23 reads SWING_FLOW_LEVELS (swingRace.ts).
+  swing: retroGameLevels(GR_LEVELS),
   // Moon Climb (ricoRev 9 to 11, the race; docs/arcade-standard/ricochet.md "ricoRev 9" and "ricoRev 11"): the sim reads the stored
   // level (moonRace.ts MOON_RACE_LEVELS, mirrored; moon-race-check holds them equal): the summit, the time for all the
   // speed points, the least gap between blades (px), the share of the wall patches' weight that is ice (Normal 1 in 3 of

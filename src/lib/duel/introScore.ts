@@ -241,7 +241,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     burst: "Clear all five waves; clear speed adds 30, accuracy 20. Up to {max}.",
     orbit: "Get far to score: 150 at the sun, plus up to 50 for a quick finish. Up to {max}.",
     snip: "Points for fruit fed and leaves; golden apples, few cuts and speed add more. Up to {max}.",
-    swing: "Get far to score: 150 over the line, plus up to 50 for a quick finish. Up to {max}.",
+    swing: "Reach the flag for 150, and beat the clock for 50 more. Up to {max}.",
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
     // tiltRev 15 (22 Dec 2026): mazes and par times only.
     tilt: "Finish the mazes; bonus points for beating each maze’s time. Up to {max}.",

@@ -103,7 +103,7 @@ export const PERFECT_MOMENTS = {
   flip: { name: "Late leap", kept: false },
   orbit: { name: "Perfect orbit", kept: true },
   nightshift: { name: "Clean sweep", kept: false },
-  swing: { name: "Over the lava", kept: true },
+  swing: { name: "Over the top", kept: false },
   matchup: { name: "Goals smashed", kept: false },
   bubble: { name: "Reef cleared", kept: true },
   inkbridge: { name: "Clean pot", kept: false },
