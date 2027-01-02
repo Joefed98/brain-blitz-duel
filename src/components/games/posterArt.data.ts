@@ -102,7 +102,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   sprint: "97b33ee0ce",
   stampede: "46da8dc05a",
   storm: "7468b3b1b0",
-  strikeout: "98ea048023",
+  strikeout: "041b1083d5",
   sudoku: "312d3f9f3a",
   swallow: "a2c6077770",
   swapword: "510db03fde",
