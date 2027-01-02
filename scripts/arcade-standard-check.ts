@@ -247,7 +247,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // swerveRev 5 (26 Dec 2026, the gun fires by itself): Shards 80, Near misses 50, Lance breaks 50, Untouched 20.
   // swerveRev 6 (31 Dec 2026, the space race): Course 150, Time 50. Was rev: 5.
   // swerveRev 7 (2 Jan 2027, the race made readable and tuned again): the same parts. Was rev: 6.
-  { type: "swerve", field: "swerveRev", rev: 7, batch: "Action" },
+  // swerveRev 8 (2 Jan 2027, levels that really differ): the same parts. Was rev: 7.
+  { type: "swerve", field: "swerveRev", rev: 8, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
   // divideRev 3 (1 Jan 2027, sparks, fire and cages): Cuts 110, Cages 30, Gold beacons 30, Time 20, Lives left 10.
   { type: "divide", field: "divideRev", rev: 3, batch: "Joulz" },

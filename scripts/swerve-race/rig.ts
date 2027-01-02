@@ -18,7 +18,7 @@ const out = process.argv[2]!,
   deal = Number(arg("deal") ?? 1),
   who = arg("who") ?? "good",
   seed = Number(arg("seed") ?? tuningSeed(deal)),
-  rev: SvrRev = arg("rev") === "6" ? 6 : 7,
+  rev: SvrRev = arg("rev") === "6" ? 6 : arg("rev") === "7" ? 7 : 8,
   log = arg("log");
 const [W, H] = (arg("size") ?? "390x740").split("x").map(Number) as [number, number];
 const events: Ev[] =

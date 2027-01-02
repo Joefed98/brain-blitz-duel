@@ -370,7 +370,7 @@ export function prove(
   width = 24,
   k: Skills = ALL,
   grain = 10,
-  rev: SvrRev = 7,
+  rev: SvrRev = 8,
 ): { events: Ev[]; state: SvrState } {
   const C = svrCourse(seed, level, rev),
     r = beam(C, svrInit(seed, level, SVR_RUN_TICKS, rev), k, {
@@ -401,7 +401,7 @@ export function fly(
   dice: number,
   /** From this state on, and no further than this tick (the intro's recorder flies a race a stretch at a time). */
   part: { from?: SvrState; until?: number } = {},
-  rev: SvrRev = part.from?.svr ?? 7,
+  rev: SvrRev = part.from?.svr ?? 8,
 ): { events: Ev[]; state: SvrState } {
   const C = svrCourse(seed, level, rev),
     slip: Slip = { rng: (dice * 7919 + seed) | 0, ex: 0, ey: 0 },

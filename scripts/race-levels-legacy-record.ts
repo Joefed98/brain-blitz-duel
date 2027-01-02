@@ -1,7 +1,8 @@
 /**
  * race-levels-legacy-record: the races of 31 Dec 2026 whose levels were made real on 2 Jan 2027 (Hover hoverRev 17, Vertigo
- * vertigoRev 4), recorded before any of it was written: proved runs, the three computer players and wild thumbs on dealt courses
- * at every level, each with the puzzle, the input log and a hash of everything the server's grade returns.
+ * vertigoRev 4, Downhill downhillRev 5, Swerve swerveRev 7), recorded before any of it was written: proved runs, the three
+ * computer players and wild thumbs on dealt courses at every level, each with the puzzle, the input log and a hash of everything
+ * the server's grade returns.
  * race-levels-legacy-check grades them again on today's code (CLAUDE.md rule 2).
  *
  *   bun scripts/race-levels-legacy-record.ts <type>     writes the game's fixture (refuses to overwrite)
@@ -32,6 +33,8 @@ function mulberry(seed: number): (n: number) => number {
 const WILD: Record<string, (r: (n: number) => number, t: number) => ArcadeInputEvent> = {
   hover: (r, t) => ({ t, k: 10, a: r(4), b: 0, c: 0, d: 0 }),
   vertigo: (r, t) => ({ t, k: 1, a: (r(5) - 2) * 50, b: r(6) ? 0 : 1, c: r(8) ? 0 : 1 + r(4), d: 0 }),
+  downhill: (r, t) => (r(4) ? { t, k: 7, a: r(129) - 64, b: 0, c: 0, d: 0 } : { t, k: 10, a: 1 + r(3), b: 0, c: 0, d: 0 }),
+  swerve: (r, t) => ({ t, k: 1, a: r(65) - 32, b: r(65) - 32, c: r(6) ? r(4) ? 1 : 0 : r(64), d: 0 }),
 };
 /** The proved logs of the deal as it was. */
 const PROVED: Record<string, (level: Level) => Promise<{ puzzle: any; raw: string }[]>> = {
@@ -47,6 +50,21 @@ const PROVED: Record<string, (level: Level) => Promise<{ puzzle: any; raw: strin
     const logs = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/vertigo-roll-proof.json.gz", import.meta.url))).toString())[level] as string[];
     const like = dealAt("vertigo", level, 0) as any;
     return logs.map((raw, i) => ({ puzzle: { ...like, seed: VERTIGO_V4_DEAL[level][i]! }, raw }));
+  },
+  downhill: async (level) => {
+    const { bestEvents } = await import("./downhill-race/proof");
+    const { DOWNHILL5_DEAL } = await import("../src/lib/duel/downhillDealV5.server");
+    const like = dealAt("downhill", level, 0) as any;
+    return DOWNHILL5_DEAL[level].map(([seed, ...parAt]) => {
+      const puzzle = { ...like, seed, parAt };
+      return { puzzle, raw: logOf(puzzle, { events: (bestEvents as any)(level, seed, 5)! }).raw };
+    });
+  },
+  swerve: async (level) => {
+    const { raceAnswer, unpackRun } = await import("./swerve-race/log");
+    const { proofs } = await import("./swerve-race/proofs");
+    const like = dealAt("swerve", level, 0) as any;
+    return proofs(level, 7).map((p) => ({ puzzle: { ...like, seed: p.seed, best: p.best }, raw: raceAnswer(p.seed, level, p.best, unpackRun(p.run), 7) }));
   },
 };
 

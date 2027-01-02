@@ -1,14 +1,14 @@
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { SVR_RUN_TICKS } from "../../../src/lib/arcade/swerveRace";
-import { svrCourse } from "../../../src/lib/arcade/swerveRaceCourse";
+import { svrCourse, svrRevOf } from "../../../src/lib/arcade/swerveRaceCourse";
 import { raceAnswer } from "../../swerve-race/log";
 import { ALL, fly, type Player } from "../../swerve-race/pilot";
 import { PLAYERS } from "../../swerve-race/players";
 import { arcade, type Players, type Who } from "../lib";
 
 const who = (p: Player): Who => (puzzle, rng, level) => {
-  const r = fly(puzzle.seed, level, p, 1 + rng.below(1e6)), s = r.state;
-  return { answer: raceAnswer(puzzle.seed, level, puzzle.best, r.events), facts: { finished: s.done ? 1 : 0, seconds: (s.done || SVR_RUN_TICKS) / 60, way: (100 * s.far) / svrCourse(puzzle.seed, level).len, hits: s.crashes, burns: s.burns, rolls: s.rolls, flips: s.flips, boosts: s.boosts } };
+  const r = fly(puzzle.seed, level, p, 1 + rng.below(1e6), {}, puzzle.swerveRev), s = r.state;
+  return { answer: raceAnswer(puzzle.seed, level, puzzle.best, r.events, puzzle.swerveRev), facts: { finished: s.done ? 1 : 0, seconds: (s.done || SVR_RUN_TICKS) / 60, way: (100 * s.far) / svrCourse(puzzle.seed, level, svrRevOf(puzzle.swerveRev)).len, hits: s.crashes, burns: s.burns, rolls: s.rolls, flips: s.flips, boosts: s.boosts } };
 };
 const held = (a: number, b: number, c: number) => arcade(() => (t) => (t === 30 ? ({ t, k: 1, a, b, c, d: 0 } as ArcadeInputEvent) : null));
 /** Points straight at the way ahead with the engine on, and nothing else: no burn, roll, flip or boost, one plain aim. */

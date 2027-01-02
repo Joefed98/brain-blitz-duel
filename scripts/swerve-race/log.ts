@@ -45,7 +45,7 @@ export function raceAnswer(
   level: SvrLevel,
   best: number,
   events: readonly Ev[],
-  rev: SvrRev = 7,
+  rev: SvrRev = 8,
 ): string {
   const s = svrInit(seed, level, best, rev),
     checkpoints: ReturnType<typeof svrCheckpoint>[] = [];

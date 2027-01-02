@@ -1,4 +1,52 @@
-# Swerve (`swerve`) on the arcade scoring standard — swerveRev 7
+# Swerve (`swerve`) on the arcade scoring standard: swerveRev 8
+
+## swerveRev 8, levels that really differ (2 Jan 2027)
+
+The ranked review (`docs/ranked-review-jan2/README.md`) found that the level changed little, and swerveRev 7 still had the fault: a good player scored
+least on Easy and a beginner most on Expert. Every course was seven formations, and a harder level's faster engine carried the ship through the thicker
+rock in the same time. Only `SVR_LEVELS_8` (`src/lib/arcade/swerveRaceLevels.ts`) and the number of formations are new. The ship, its controls, the reading, the
+hits, the 90 seconds and the scoring are swerveRev 7's. Deal pin `swervePreLevels` deals swerveRev 7, whose rounds replay as before (`swerve-sight-check`,
+`race-levels-legacy-swerve.json.gz`: 80 rounds recorded before this was written).
+
+| Level | Formations | Course, about | Engine's top speed | Half a slot | Bends | Rock along the way, every | Clear round the way |
+| --- | --: | --: | --: | --: | --: | --: | --: |
+| Easy | 7 | 3,930 m | 33 m/s | 4.30 m | 80% | 56 m | 9.0 m |
+| Normal | 7 | 4,400 m | 39 m/s | 3.45 m | 97% | 44 m | 7.6 m |
+| Hard | 8 | 4,900 m | 43 m/s | 3.05 m | 103% | 38 m | 6.5 m |
+| Expert | 9 | 5,410 m | 48 m/s | 2.75 m | 114% | 29 m | 5.8 m |
+
+- **Longer, and more in it.** Hard has an eighth formation, needles or a ridge, and Expert a ninth as well, a well or a fork. They are dealt like the rest.
+- **Easy is open**: wider slots, softer bends and more room round the way than any level before it.
+- **The engine is a little quicker on each level**, so the ship never feels slower on a harder one. The length more than takes it back.
+- **The proved best run**: 120 courses a level (`src/lib/duel/swerveDealV8.server.ts`, runs in `scripts/fixtures/swerve-levels-best.json.gz`), each at exactly
+  200 through the server's replay. A harder level's best run may leave less of the clock: 12 s at least on Easy and Normal, 7 s on Hard, 4 s on
+  Expert (43.8 to 77.6 s on Easy, 52.4 to 77.8 s on Normal, 59.3 to 82.7 s on Hard, 65.3 to 85.9 s on Expert).
+
+**Computer players**, 20 dealt courses a level, scored as a room would, medians (`bun scripts/arcade-difficulty.ts swerve`):
+
+| Level | Player | swerveRev 7 | Home | To spare | swerveRev 8 | Home | To spare |
+|---|---|--:|--:|--:|--:|--:|--:|
+| Easy | beginner | 80.5 | 0/20 | – | **100** | 0/20 | – |
+| Easy | good | 141.5 | 6/20 | 8.1 s | **179** | 18/20 | 18.8 s |
+| Easy | master | 188 | 20/20 | 16.9 s | **192.5** | 20/20 | 29.4 s |
+| Normal | beginner | 85.5 | 0/20 | – | **93** | 0/20 | – |
+| Normal | good | 156.5 | 12/20 | 6.3 s | **155.5** | 13/20 | 5.9 s |
+| Normal | master | 186 | 20/20 | 15.5 s | **198.5** | 20/20 | 21.6 s |
+| Hard | beginner | 86 | 0/20 | – | **87.5** | 0/20 | – |
+| Hard | good | 142 | 6/20 | 7.2 s | **141.5** | 7/20 | 8.3 s |
+| Hard | master | 184 | 20/20 | 14.7 s | **176.5** | 20/20 | 11.3 s |
+| Expert | beginner | 93.5 | 0/20 | – | **78** | 0/20 | – |
+| Expert | good | 146 | 7/20 | 5.2 s | **121** | 0/20 | – |
+| Expert | master | 178 | 20/20 | 12.3 s | **165.5** | 15/20 | 5.6 s |
+
+The ranked review's one-rule players on 16 dealt courses, Easy to Expert (on swerveRev 6, as the review measured them, in brackets): the good player who
+never burns 134, 130, 118, 105 (130, 138, 129, 137), the engine on and the nose on the next ring 80, 87, 82, 71 (108, 94, 110, 102), the engine held
+with no steering 48, 39, 36, 30 (32, 75, 51, 32). On the same courses the good player scores 166, 163, 140, 124.
+
+**Where the levels miss their aim.** A master scores a little more on Normal (198.5) than on Easy (192.5). On Expert the good player does not get home
+on any of the 20 courses, and the master gets home on 15. On Normal the good player who never burns is 33 behind the good player, where 40 was the aim.
+
+Checks: `swerve-levels-check` (each level asks more than the one before, and all of swerve-race-check on swerveRev 8), `arcade-difficulty-check swerve`.
 
 ## swerveRev 7, made readable and tuned again (2 Jan 2027)
 

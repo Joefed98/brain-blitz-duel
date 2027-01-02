@@ -403,6 +403,7 @@ import { SVR_CHECKPOINT_INTERVAL, swerveRaceGame, svrCheckpoint } from "@/lib/ar
 import { encodeSwerveRaceRun, replaySwerveRaceRun } from "@/lib/duel/swerveRace";
 import { swerveDealV6 } from "@/lib/duel/swerveDealV6.server";
 import { swerveDealV7 } from "@/lib/duel/swerveDealV7.server";
+import { swerveDealV8 } from "@/lib/duel/swerveDealV8.server";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { nightshiftGameFor, nsCheckpoint } from "@/lib/arcade/nightshift";
@@ -2096,6 +2097,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `downhill/levels6-${level}`, game: downhillGameFor(level, 6), gameFor: (seed: number) => downhillGameFor(level, 6, downhill6Par(level, seed)), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 6, downhill6Par(level, seed)), seedFor: (n: number) => downhill6DealRow(level, n)[0]! })),
   // hoverRev 18 (2 Jan 2027, the levels made real), every level on its own dealt courses, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hover/levels-${lv}`, game: hoverSkimGameFor(lv, null, 18), checkpoint: hoverSkimCheckpoint, mode: "events" as const, rate: 200, encode: encodeHoverSkimRun, replay: (seed: number, raw: string) => replayHoverSkimRun(seed, raw, lv, null, undefined, 18), seedFor: (n: number) => HOVER18_DEALS[lv][n % HOVER18_DEALS[lv].length]![0] })),
+  // Swerve swerveRev 8 (2 Jan 2027, levels that really differ), every level on its own dealt courses, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/levels8-${level}`, interval: SVR_CHECKPOINT_INTERVAL, game: swerveRaceGame(level, 4200, 8), checkpoint: svrCheckpoint, mode: "events" as const, rate: 10, seedFor: (seed: number) => swerveDealV8(level, seed).seed, encode: encodeSwerveRaceRun, replay: (seed: number, raw: string) => replaySwerveRaceRun(seed, raw, level, 4200, 8) })),
   // Vertigo vertigoRev 5 (2 Jan 2027, the levels made real) at every level on its proved courses, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `vertigo/levels-${lv}`, game: vertigoRollGameFor(lv, 5), checkpoint: vrCheckpoint, mode: "events" as const, rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 5, lv), seedFor: (n: number) => VERTIGO_V5_DEAL[lv][n % VERTIGO_V5_DEAL[lv].length]! })),
 ];
