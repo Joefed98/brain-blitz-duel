@@ -63,3 +63,5 @@ For the following logic games the driver requests Easy. The local grader sees th
 | [Mosaic](nonogram/) | Raise the centre of each row a little higher. Keep the picture brighter with a row and column unmatched. | Mark the same omissions on both grids, gold on the solution and outlined on the attempt. |
 | [Round Trip](roundtrip/) | Expand the home rays as the route closes. Hold the last return leg steady and soften the broken lights on longer gaps. | Shorten the open route label and keep the best distance alongside. |
 | [Colour Flood](flood/) | Slow successive ripples from the flood front. Let the last dry patch hold a larger bead of light. | Mark the first different move on both colour strips. |
+| [Ball Tracker](balltrack/) | Widen the last cup's rings on a win. Keep the wood lighter with one mixed or unlit cup. | Name the configuration shown before stepping through the last miss. Pair the best count with the number of marbles. |
+| [Minefield](minesweeper/) | Grow a pulse from the final uncovered square. Delay the shadow on the last safe square. | Put correct flags and all flags together for comparison. |

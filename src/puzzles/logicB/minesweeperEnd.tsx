@@ -3,7 +3,7 @@
  * the board as the run left it, the box from the stored score.
  */
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
-import { MINES_BOOM, MINES_FLAG, MINES_HIDDEN, MINES_OPEN, type MinesState } from "@/lib/arcade/minesweeper";
+import { MINES_BOOM, MINES_FLAG, MINES_HIDDEN, MINES_OPEN, minesSafeFor, type MinesState } from "@/lib/arcade/minesweeper";
 import { paintMinesCover, paintMinesFlag, paintMinesMine, paintMinesNumber } from "@/lib/arcade/minesweeper.renderer";
 import { minesViewCellRect, type MinesViewGeo } from "@/lib/arcade/minesweeperView";
 
@@ -78,7 +78,7 @@ export function minesFinish(state: () => MinesState | null, geo: () => MinesView
     // The last cover's lift: a pulse and its rings out from the square.
     const last = middle(s.lastOpen >= 0 ? s.lastOpen : 0, v);
     const pulse = easeOut(span(ms, 80, 420)) * (1 - easeInOut(span(ms, 1_500, 2_050)));
-    glow(ctx, last.x, last.y, w * 1.05, "64 214 190", 0.62 * pulse);
+    glow(ctx, last.x, last.y, w * (0.65 + 0.8 * pulse), "64 214 190", 0.62 * pulse);
     // The radar: its rings from the field's left edge, then the beam round once, its last quarter over the top right.
     const base = middle(Math.floor(v.rows * 0.64) * v.cols, v);
     const rings = easeInOut(span(ms, 1_350, 2_050));
@@ -154,7 +154,8 @@ export function minesFinish(state: () => MinesState | null, geo: () => MinesView
     const ms = f.p * MINEFIELD_FINISH_MS.loss;
     const w = v.cellW;
     const cool = easeInOut(span(ms, 150, 900));
-    const dim = easeInOut(span(ms, 1_500, 2_700));
+    const almost = minesSafeFor(s.rev) === s.revealed + 1;
+    const dim = easeInOut(span(ms, almost ? 2_250 : 1_500, 2_700));
     for (let cell = 0; cell < v.cells; cell++) {
       const at = s.open[cell];
       const safe = !s.mines[cell];

@@ -128,6 +128,7 @@ function FinishLight({ layout: l, finish, ids }: { layout: BtBoardLayout; finish
   const s = l.s;
   const { x, y, w, h } = l.inner;
   const last = finish.last ? l.cups[finish.last.cup]! : null;
+  const almost = !finish.win && finish.lit.filter((lit, i) => !lit || finish.mixed[i]).length === 1;
   return (
     <>
       <defs>
@@ -143,7 +144,7 @@ function FinishLight({ layout: l, finish, ids }: { layout: BtBoardLayout; finish
       {last && finish.last ? (
         <g stroke={finish.last.cup === 1 ? BT_LINK_COLOURS[0] : BT_ART.frameEdge} fill="none" strokeWidth={1.8}>
           {[0, 1, 2].map((k) => (
-            <ellipse key={k} className="la-fin bt-fin-ring" style={{ "--k": k } as CSSProperties} cx={last.x} cy={last.rimY - 9 - 18 * k} rx={22 + 7 * k} ry={5 + 2.2 * k} />
+            <ellipse key={k} className="la-fin bt-fin-ring" style={{ "--k": k } as CSSProperties} cx={last.x} cy={last.rimY - 9 - 18 * k} rx={22 + (finish.win ? 10 : 7) * k} ry={5 + (finish.win ? 3 : 2.2) * k} />
           ))}
         </g>
       ) : null}
@@ -172,7 +173,7 @@ function FinishLight({ layout: l, finish, ids }: { layout: BtBoardLayout; finish
           </g>
         ) : null,
       )}
-      {finish.win ? null : <path d={frameShape(l.frame, 1, 9)} className="la-fin bt-fin-dim" fill={BT_ART.seam} />}
+      {finish.win ? null : <path d={frameShape(l.frame, 1, 9)} className="la-fin bt-fin-dim" fill={BT_ART.seam} fillOpacity={almost ? 0.58 : 1} />}
     </>
   );
 }

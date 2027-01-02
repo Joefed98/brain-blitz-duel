@@ -404,7 +404,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         items={[
           { label: `Safe found of ${ofSafe}`, value: result.revealed - result.opening, tone: result.cleared ? "good" : undefined },
           { label: "Mines hit", value: result.hits, tone: result.hits ? "bad" : undefined },
-          result.flags > 0 && { label: `Flags right of ${result.flags}`, value: flagsRight },
+          result.flags > 0 && { label: "Flags right", value: `${flagsRight}/${result.flags}` },
           result.cleared && { label: "Cleared in", value: `${result.clearedSeconds.toFixed(1)}s`, tone: "gold" },
         ]}
       />
