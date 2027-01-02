@@ -4,6 +4,7 @@
  * state alone through the same chase camera. Players without the 3D engine, or with reduced motion, see this one. The
  * first two stamps keep the night slope (downhill.renderer.ts).
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type Projected, type V3 } from "./chaseCam";
 import { downhillBeat, downhillGateLit, downhillPoles, downhillSplitGates, DH_BEAT, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, type DownhillState } from "./downhill";
@@ -130,19 +131,20 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
   }
 
   /* ---- the snow: banks, the cut piste and its lines */
+  const lean = arcadeReducedEffects();
   const near = z0 - 11, STEP = race ? 3.75 : 7.5, plain = (z: number) => 1 - smooth(finishS + 60, finishS + 170, z) * 0.92;
   const bank = (x: number, z: number): number => hill.y(z) + Math.min(60, Math.max(0, Math.abs(x) - W - 1.5)) * 0.15 * plain(z);
   for (let z = Math.ceil((far + 60) / STEP) * STEP; z > near; z -= STEP) {
     const za = Math.max(near, z - STEP), t = haze(z - cam.pos.z, cam.far * 1.3);
     for (const e of [-1, 1]) {
       const X = [W * e, (W + 14) * e, (W + 62) * e, (W + 200) * e];
-      for (let i = 0; i < 3; i++) quad([[X[i]!, za], [X[i + 1]!, za], [X[i + 1]!, z + 0.4], [X[i]!, z + 0.4]].map(([x, q]) => ({ x: x!, y: bank(x!, q!), z: q! })), mix(["#dfe8f8", "#ecf2fd", "#e2eaf9"][i]!, HAZE, t)); // design-lint-ignore: game art (banks)
+      for (let i = 0; i < 3; i += lean ? 3 : 1) quad([[X[i]!, za], [X[lean ? 3 : i + 1]!, za], [X[lean ? 3 : i + 1]!, z + 0.4], [X[i]!, z + 0.4]].map(([x, q]) => ({ x: x!, y: bank(x!, q!), z: q! })), mix(["#dfe8f8", "#ecf2fd", "#e2eaf9"][i]!, HAZE, t)); // design-lint-ignore: game art (banks)
     }
     flat(-W, W, za, z + 0.4, mix(SNOW, HAZE, t));
   }
   ctx.lineCap = "butt";
   // Fainter with distance, each stretch drawn once, and only the lines that show: strokes this long are the dearest thing here.
-  for (let i = -64; i <= 64; i++) {
+  for (let i = -64; i <= 64; i += lean ? 16 : 1) {
     const x = (i * W) / 64, pass = i % 16 === 0;
     for (const [from, to, a] of pass ? ([[0, 30, 0.24], [30, 70, 0.12]] as const) : ([[0, 22, 0.24], [22, 44, 0.13], [44, 78, 0.06]] as const)) {
       const p0 = at(x, near + 1.5 + from), p1 = at(x, near + 1.5 + to);
@@ -180,7 +182,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
       ctx.strokeStyle = mix(ORANGE, HAZE, t);
       ctx.lineWidth = q.z < 40 ? 1.4 : 1;
       ctx.beginPath();
-      const n = q.z < 45 ? 6 : 2;
+      const n = lean ? 0 : q.z < 45 ? 6 : 2;
       for (let i = 0; i < n; i++) for (const [p, r] of [[on(i / n, 0), on((i + 1) / n, 1)], [on((i + 1) / n, 0), on(i / n, 1)]] as const) {
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(r.x, r.y);
@@ -214,7 +216,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
     if (p) beyond(p.z, () => void (drawLand(ctx, `tree${(Math.abs(n) % 3) as 0 | 1 | 2}`, p, haze(p.z, cam.far * 1.2), tall / 10, 0, b) || spruce(ctx, p, tall, haze(p.z, cam.far * 1.2), n)));
   }
   const folk = (from: number, to: number, rows: number) => {
-    for (let z = Math.max(from, z0 - 3); z < Math.min(to, far + 20); z += 1.05) for (const e of [-1, 1]) for (let r = 0; r < rows; r++) {
+    for (let z = Math.max(from, z0 - 3); z < Math.min(to, far + 20); z += lean ? 5.25 : 1.05) for (const e of [-1, 1]) for (let r = 0; r < rows; r++) {
       const n = Math.round(z * 20) * 8 + r * 2 + (e > 0 ? 1 : 0), x = e * (W + 1 + r * 0.95 + f01(n, 3) * 0.3), p = project(cam, { x, y: bank(x, z) + r * 0.4, z });
       if (p) beyond(p.z, () => fan(ctx, p, n, now, fin?.cause ? 0 : 1));
     }
@@ -436,7 +438,9 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
     if (!feet) return;
     // The cuts his edges leave, curving back the way he came.
     const slip = s.vx / Math.max(256, s.vy), bend = (s.lean / DH_LEAN_MAX) * 0.02;
-    if (memory) raceTracks(ctx, at, memory, z0);
+    if (memory) {
+      if (!lean) raceTracks(ctx, at, memory, z0);
+    }
     else for (const e of [-0.2, 0.2]) for (const [ink, w, o] of [["rgba(112,142,205,.6)", 0.09, 0], ["rgba(255,255,255,.9)", 0.045, 0.07]] as const) { // design-lint-ignore: game art (tracks)
       ctx.beginPath();
       for (let j = 0, on = false; j <= 9; j++) {
@@ -471,7 +475,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
         ctx.fillRect(t.x - feet.k * 0.95, t.y, feet.k * 0.95, feet.k * 0.68 * up);
       }
     }
-    if (memory && !fin && !still) raceSnow(ctx, at, s0);
+    if (memory && !fin && !still && !lean) raceSnow(ctx, at, s0);
     if (!still) spray(s, feet, x0, fin);
   });
   function spray(q: DownhillState, foot: Projected, x: number, end: typeof fin): void {
