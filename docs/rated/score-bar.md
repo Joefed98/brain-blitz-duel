@@ -18,7 +18,7 @@ stand there when nothing else does.
 The game menu keeps its 44 px button at the right; the signed picture drew none, and it is the only way to sound, help and leaving.
 A computer keeps its side panel (`RatedRoomScore`), and rooms, Practice and the Daily keep the live header.
 
-The bar is 118 px tall against the live header's 52, so a game that fills the phone is drawn smaller:
+The bar is 120 px tall against the live header's 52, so a game that fills the phone is drawn smaller:
 `scripts/duel-bar-room-check.ts --report` prints each ranked game's size under both, and the check proves no 44 px target drops below 44.
 
 `src/components/rated/DuelScoreBar.tsx`, `src/polish-layout/duel-bar.css`; figures `useRoomScores` (`RatedFrameScore.tsx`); `GameLayout`'s `bar`.

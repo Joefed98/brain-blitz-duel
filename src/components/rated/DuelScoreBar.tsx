@@ -96,7 +96,7 @@ export function DuelBarView({ me, them, names = ["You", "Opponent"], mine, their
           </div>
         </div>
         <div className="dsb-series">
-          <span>{`Game ${game} of ${games}`}</span>
+          <span data-one-line="">{`Game ${game} of ${games}`}</span>
           <span className="dsb-dots" role="img" aria-label={`Games won: you ${outcomes.filter((o) => o === "win").length}, ${name} ${outcomes.filter((o) => o === "loss").length}`}>
             {Array.from({ length: games }, (_, i) => (
               <i key={i} data-game={outcomes[i] ?? (i === game - 1 ? "now" : "next")} />
@@ -147,7 +147,7 @@ export function DuelBarView({ me, them, names = ["You", "Opponent"], mine, their
           <div className="dsb-race" data-ahead={gap.side}>
             <i aria-hidden="true" />
             <FitText className="dsb-words">
-              <span>{`${name} `}</span>
+              <span>{name}</span>{" "}
               <b>{gap.seconds < 0.05 ? "level" : `${gap.seconds.toFixed(1)} s ${gap.side === "them" ? "ahead" : "behind"}`}</b>
             </FitText>
           </div>

@@ -431,6 +431,29 @@ function watched(type: Game, view: (ms: number) => { at: readonly number[] } | n
       check(false, `${type}: drawn without error (${(e as Error).stack?.split("\n").slice(0, 3).join(" ")})`);
     }
   }
+  // Grappler's ghost swings on its rope (the signed picture): the ring as it was sent, and a line to it while it is near.
+  {
+    const run = latest("swing"), stepper = makeStepper(run.puzzle as never, run.answer)!, read = rivalReadOf("swing")!, list = truth.get("swing")!;
+    const rings = new Set(list.map((s) => s[3]));
+    let between = 0;
+    for (let ms = 0; ms < list[list.length - 1]![0]; ms += 7) if (!rings.has(viewAt(list.filter((_, i) => i % 6 === 0), ms, rivalRulesOf("swing")!)!.held)) between += 1;
+    check(rings.size > 10 && between === 0, `swing: the ghost's ring is always one it held, never one between (${rings.size - 1} rings)`);
+    let state = stepper.init();
+    for (let t = 1; t <= 48; t++) state = stepper.step(state, t);
+    const at = read(state)!;
+    const inked = (held: number): number => {
+      setCourseGhostSource(() => [{ key: "rival", name: "", colour: "#FF2020", character: null, gx: at[0] + 60 * 256, gy: at[1], gz: 0, held, vel: [0, 0, 0], recorded: false, rival: true }], { colour: "#FF2020", character: null });
+      const canvas = createCanvas(size.width, size.height);
+      draws.swing!(canvas.getContext("2d") as unknown as C, state as never);
+      setCourseGhostSource(null);
+      const d = canvas.getContext("2d").getImageData(0, 0, size.width, size.height).data;
+      let red = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i]! > d[i + 1]! + 60 && d[i]! > d[i + 2]! + 60) red += 1;
+      return red;
+    };
+    const [free, holding, far] = [inked(0), inked(at[2]), inked(40)];
+    check(at[2] > 0 && holding > free + 40 && far === free, `swing: a rope to the ring it holds, none in the air or to a ring too far to be held (${free}, ${holding}, ${far} pixels)`);
+  }
   const src = (f: string) => readFileSync(f, "utf8");
   const views = ["racing6View", "downhillMtnView", "slipstreamDayView", "vertigoStone3d", "swerverace3d"];
   check(views.every((v) => /new RivalGhost3d\(/.test(src(`src/lib/three/games/${v}.ts`)) && /ghost\??\.see\(/.test(src(`src/lib/three/games/${v}.ts`))), `the 3D views draw it: ${views.join(", ")}`);

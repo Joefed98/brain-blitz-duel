@@ -30,6 +30,9 @@ const MARGIN = 16;
 const RING = 112;
 const CLEAR = 32;
 const VS_CLEAR = 14;
+/** The cards give way a little more for a VS of this size (the signed 375 page's); where they can't, it goes down to 20. */
+const VS_GOOD = 27;
+const VS_LEAST_SCALE = 0.8;
 /** The line leans this much of the page's width for its whole height. */
 const LEAN = -0.55;
 
@@ -41,6 +44,7 @@ export function foundLayout({ W, H, top, bottom, vsW, vsH }: { W: number; H: num
   // Points to the lower right: the opponent's side.
   const [nx, ny] = [dy, -dx];
   let best!: FoundLayout;
+  let first: FoundLayout | null = null;
   for (let s = 1; s >= 0.5; s -= 0.01) {
     const [w, h] = [CARD_W * s, CARD_H * s];
     const me: [number, number] = [MARGIN, y0];
@@ -71,7 +75,10 @@ export function foundLayout({ W, H, top, bottom, vsW, vsH }: { W: number; H: num
       // Clear of the line, and of the VS where that reaches down beside it.
       statusW: Math.max(110, Math.min(lineX(me[1] + h + 110), mx - (vsW * vsSize) / 2) - 28),
     };
-    if (clear >= CLEAR && vsClear >= VS_CLEAR) break;
+    if (clear < CLEAR || vsClear < VS_CLEAR) continue;
+    first ??= best;
+    if (vsSize >= VS_GOOD) return best;
+    if (s < VS_LEAST_SCALE) break;
   }
-  return best;
+  return first ?? best;
 }

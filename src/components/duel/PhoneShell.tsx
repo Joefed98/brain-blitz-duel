@@ -858,12 +858,12 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
         {/* The four tab screens: their own header (Prompt R; none on the computer layout, where the rail has the logo and sound); every other screen keeps the top bar. */}
         {/* The reveal's own screen (3 Nov 2026) has no top bar: its header row carries the game and the sound button. */}
         {/* Joe, 14 Nov 2026: no wordmark and no sound controls in any page header (Settings and each game's menu have them). */}
-        {tabs && !gameScreen && onTabHome ? null : tabs && !gameScreen ? <AppHeader title={title} action={headerAction} /> : !bare && !framePlay && !(reveal && gameScreen) && (gameHeader || topAction) ? (
+        {onTabHome ? null : <>{tabs && !gameScreen ? <AppHeader title={title} action={headerAction} /> : !bare && !framePlay && !(reveal && gameScreen) && (gameHeader || topAction) ? (
           <div data-game-topbar={gameScreen ? "" : undefined} className="mb-2 grid h-9 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2" style={gameScreen ? NO_SELECT_STYLE : undefined}>
             <div className="min-w-0">{gameHeader}</div>
             <div className="flex shrink-0 items-center">{topAction}</div>
           </div>
-        ) : null}
+        ) : null}</>}
         {/* Offline practice: the slim banner, drawn only while <html data-offline> is set (never on a game screen). */}
         {gameScreen ? null : <OfflineBanner />}
         {/* An account waiting to be deleted: when, and the button that keeps it (tab pages only). */}

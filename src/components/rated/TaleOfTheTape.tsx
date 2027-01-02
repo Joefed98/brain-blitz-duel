@@ -86,7 +86,7 @@ export function TaleOfTheTape({ match, tape, startedAt, games, type, held }: Tap
     <div className="tt game-screen" data-rated-screen="tape" data-tape={tape ? "ready" : "waiting"} role="status" aria-label={`Tale of the tape.${match ? ` You and ${match.them.username}.` : ""}`}>
       <StageBackdrop mode="versus" {...(match ? { a: tintOf(match.me), b: tintOf(match.them) } : {})} />
       <div className="tt-stage">
-        <p className="tt-head" role="heading" aria-level={1}>Tale of the tape</p>
+        <p className="tt-head" data-one-line="" role="heading" aria-level={1}>Tale of the tape</p>
         <div className="tt-cards">
           {seats.map((s) => (
             <div key={s.slot} className="tt-card" data-side={s.slot === 1 ? "me" : "them"}>

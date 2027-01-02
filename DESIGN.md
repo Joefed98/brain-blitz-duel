@@ -549,7 +549,7 @@ Home, Games, Compete, Shop and You follow the same few rules (CLAUDE.md "Stage 1
   Each line is a wash of its player's colour (a named exception to hard rule 5), yours gold. It shows only in a game that keeps
   its size under it (`src/lib/live/ticker/room.ts`), and never tells a held score. Reduce Motion: nothing moves.
 - **The duel score bar** (signed 13 Dec 2026, built 2 Jan 2027; `src/components/rated/DuelScoreBar.tsx`, `docs/rated/score-bar.md`):
-  a ranked 1v1's header on phones, in the live header's and the ticker's place: 88 px of players, scores (yours gold), the series,
+  a ranked 1v1's header on phones, in the live header's and the ticker's place: 90 px of players, scores (yours gold), the series,
   a 12 px gap bar in the two players' colours and the timer's 4 px line, then a 30 px event line that is always there. One
   event at a time, yours from the left and theirs from the right; Overcharge fills the line. Nothing is drawn over the game.
 - **The answer reveal** (option B, signed Dec 2026; `docs/design/answer-reveal/round-3/`): the Hybrid A head, then the

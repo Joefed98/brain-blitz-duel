@@ -8,6 +8,8 @@ import { RIVAL_SAMPLE_MS, type RivalRules, type RivalSample } from "./rules";
 export interface RivalView {
   at: readonly [number, number, number];
   vel: readonly [number, number, number];
+  /** The last known third coordinate as it was sent, never between two: Grappler's ring in hand (reads.ts). */
+  held: number;
 }
 type V3 = [number, number, number];
 
@@ -61,7 +63,7 @@ export function viewAt(list: readonly RivalSample[], ms: number, rules: RivalRul
   const from = Math.max(ms - 50, smoothSince(list, ms, rules.snap));
   const was = ms - from >= 1 ? placeAt(list, from, rules.snap)! : at;
   const per = ms - from >= 1 ? 1000 / (ms - from) : 0;
-  return { at, vel: [(at[0] - was[0]) * per, (at[1] - was[1]) * per, (at[2] - was[2]) * per] };
+  return { at, held: list[Math.max(0, indexAt(list, ms))]![3], vel: [(at[0] - was[0]) * per, (at[1] - was[1]) * per, (at[2] - was[2]) * per] };
 }
 
 /** The steady speed along the course's own coordinate at `ms` (a ms), eased in again after a jump so that nothing leaps. */
@@ -115,11 +117,11 @@ export class LiveRival {
     if (lead === null) {
       // A course that winds: on the way it was going, less and less.
       if (late > 0) v.vel.forEach((s, i) => void (at[i]! += (s / 1000) * DRIFT * (1 - Math.exp(-late / DRIFT))));
-      return { at, vel: v.vel };
+      return { ...v, at };
     }
     const run = late <= RUN_ON ? late : RUN_ON + RUN_ON * (1 - Math.exp((RUN_ON - late) / RUN_ON));
     at[lead] += pace(this.list, on, this.rules) * (run + Math.max(0, Math.min(this.delay, now - this.list[0]![0])));
-    return { at, vel: v.vel };
+    return { ...v, at };
   }
 
   view(now: number): RivalView | null {

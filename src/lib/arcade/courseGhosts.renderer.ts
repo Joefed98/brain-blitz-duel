@@ -25,6 +25,8 @@ export interface CourseGhostView {
   gz?: number;
   vel?: readonly [number, number, number];
   rival?: true;
+  /** What its game sends as it is, never between two places: Grappler's ring in hand, counted from 1 (0: none). */
+  held?: number;
   /** How clear it is of the player's own figure (0 … 1; absent: wholly): fainter where the two would lie on each other. */
   clear?: number;
 }

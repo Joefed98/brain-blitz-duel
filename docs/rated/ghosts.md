@@ -14,8 +14,11 @@ an answer or a score. Ordinary rooms' ghosts (`src/lib/live/courseGhosts.ts`, `u
   which is the agreed 4 messages a second a player. They are played 650 ms behind, then drawn forward along the course at their
   own pace, so level on the course is level on screen. Orbit and Vertigo wind too much for that: there the ghost is drawn where
   the opponent was about 0.65 s ago (the seconds on the line are still right).
+- **Grappler's rope**: the third number of its places is the ring in hand (from 1; 0 in the air), sent as it is and never drawn between
+  two (`held`), so the ghost swings on a dashed rope in its colour while that ring is near.
 - **The gap** (`src/lib/rated/raceGap.ts`, `src/components/rated/useRaceGap.ts`): how long after the one the other came to the
   same place on the course. Null where there is nothing to say: no race, no place yet, the hidden last fifth, the dark last game.
 - **Another source**: `RivalSource` (`rival/store.ts`) is all the ghost and the gap read. A live match server that runs both
   games can give its own in place of `liveSource`.
-- **Check**: `bun scripts/ranked-ghost-check.ts`.
+- **Checks**: `bun scripts/ranked-ghost-check.ts` (the parts, all nine games); `bun scripts/ranked-ghost-room-check.ts` (the whole way
+  to the picture in the app's room screen, a recorded and a live opponent).

@@ -1,5 +1,5 @@
 /**
- * Before a ranked match (2 Jan 2027; docs/rated/accept.md): match found with Accept and Decline, and the tale of the tape (docs/rated/tape.md), for theme-check and
+ * Before a ranked match (2 Jan 2027; docs/rated/accept.md): match found with Accept and Decline, the tale of the tape (docs/rated/tape.md) and the duel score bar (docs/rated/score-bar.md), for theme-check and
  * no-wrap-check, after the core list (scripts/area-screens.ts finds this file). The pages are always the dark set, so the
  * light set is drawn once, on the page that has the most on it. Drawn from scripts/rated-fixture.tsx.
  */

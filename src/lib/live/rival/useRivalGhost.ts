@@ -77,7 +77,7 @@ export function useRivalGhost(input: RivalGhostInput | null): void {
       const race = rivalRaceNow(), at = race && ownRunNow() ? race.source.view(race.now) : null;
       if (!at) return null;
       const [gx, gy, gz] = at.at;
-      return { key: "rival", name: "", colour, character, gx, gy, gz, vel: at.vel, recorded: false, rival: true };
+      return { key: "rival", name: "", colour, character, gx, gy, gz, vel: at.vel, held: at.held, recorded: false, rival: true };
     }, { colour, character });
     return () => {
       takeAway();

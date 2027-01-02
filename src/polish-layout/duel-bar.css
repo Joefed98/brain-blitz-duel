@@ -12,7 +12,7 @@
 [data-frame="puzzle"] > .duel-bar { margin-inline: -4px; }
 .dsb-top {
   display: flex;
-  height: 50px;
+  height: 52px;
   align-items: flex-end;
   padding: var(--jz-space-4) 4px 0 14px;
 }
@@ -61,7 +61,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding-inline: 6px;
+  padding: 6px 6px 0;
   color: var(--jz-text-3);
   font: var(--jz-type-caption);
 }
@@ -85,8 +85,20 @@
 .dsb-menu {
   position: relative;
   align-self: center;
-  margin-left: var(--jz-space-4);
+  margin-left: -12px;
 }
+/* 44 x 44 to the finger; the dots stand at its right, and it reaches back over the avatar, which is not tapped. */
+.dsb-menu [data-game-menu-button] {
+  position: relative;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+  color: var(--jz-text-3);
+}
+.dsb-menu [data-game-menu-button]::before { inset: 0; }
 .dsb-gap {
   position: relative;
   height: 12px;
@@ -176,7 +188,6 @@
   font-weight: var(--jz-weight-black);
 }
 .dsb-event[data-who="them"] .dsb-icon { color: var(--dsb-them); }
-.dsb-race { justify-content: center; }
 .dsb-race > i {
   width: 10px;
   height: 10px;
@@ -184,15 +195,21 @@
   border-radius: 50%;
   background: var(--dsb-them);
 }
+.dsb-race .dsb-words > span {
+  margin-right: 3px;
+  color: var(--jz-text);
+  font-weight: var(--jz-weight-bold);
+}
 .dsb-race b {
   color: var(--jz-text);
+  font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
 }
 .dsb-race[data-ahead="them"] b { color: var(--jz-loss-text); }
 .dsb-overcharge { justify-content: space-between; }
 .dsb-overcharge strong {
   color: var(--jz-gold);
-  font-size: 28px;
+  font-size: 27px;
   font-weight: var(--jz-weight-bold);
   line-height: 30px;
   text-transform: uppercase;

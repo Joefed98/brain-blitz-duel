@@ -87,6 +87,8 @@
 .jzcard-full[data-card-foot] .jzcard-full-avatar { top: calc(92 * var(--jzcard-u)); }
 .jzcard-full[data-card-foot] .jzcard-ring, .jzcard-full[data-card-foot] .jzcard-initial, .jzcard-full[data-card-foot] .jzcard-hidden-disc { zoom: 1.15; }
 .jzcard-full[data-card-foot] .jzcard-full-name { top: calc(274 * var(--jzcard-u)); font-size: calc(35 * var(--jzcard-u)); line-height: 1.2; }
+.jzcard-full[data-card-foot] .jzcard-full-name:has([data-name-lines="2"]) { top: calc(250 * var(--jzcard-u)); }
+.jzcard-full[data-card-foot] .jzcard-full-name [data-name-lines="2"] { line-height: 1.05; }
 .jzcard-full[data-card-foot] .jzcard-full-title { top: calc(322 * var(--jzcard-u)); font-size: calc(26 * var(--jzcard-u)); line-height: 1.2; }
 .jzcard-full-foot { top: calc(372 * var(--jzcard-u)); height: calc(82 * var(--jzcard-u)); gap: calc(14 * var(--jzcard-u)); }
 .jzcard-con-game[data-none] { color: var(--jz-card-ink-3); font-weight: 600; white-space: nowrap; }

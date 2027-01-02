@@ -20,7 +20,8 @@ export const hover: RivalRead = (s) => place(s, [(s as Bag | null)?.["skim17"] ?
 export const downhill: RivalRead = (s) => place(s, ["px", "py"], (x, y) => [x, y, (s as { ski?: { h?: number } }).ski?.h ?? 0, y]);
 export const slipstream: RivalRead = (s) => place(s, ["pos", "lat", "height"], (p, lat, h) => [p, lat, h, p]);
 export const racing: RivalRead = (s) => place(s, ["s", "x"], (d, x) => [d, x, 0, d]);
-export const swing: RivalRead = (s) => place(s, ["x", "y"], (x, y) => [x, y, 0, x]);
+/** With the ring he holds, counted from 1 (0: none), for the rope his ghost swings on. */
+export const swing: RivalRead = (s) => place(s, ["x", "y", "rope"], (x, y, rope) => [x, y, rope + 1, x]);
 export const ricochet: RivalRead = (s) => place(s, ["x", "y"], (x, y) => [x, y, 0, y]);
 /** The sun is up the picture: y falls on the way there. */
 export const orbit: RivalRead = (s) => place(s, ["x", "y"], (x, y) => [x, y, 0, -y]);

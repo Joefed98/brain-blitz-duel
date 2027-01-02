@@ -5,7 +5,7 @@
  *   1. the bar stands in the header's place, edge to edge at the top, its event line always 30 px, and the game starts where it ends;
  *   2. an event coming and going moves nothing of the game and draws nothing outside the line;
  *   3. nothing that can be tapped is under the bar or off the screen, and nothing that gave a whole 44 px of room under the old
- *      header gives less under the bar (the bar is 66 px taller, so a game that fills the phone is drawn smaller);
+ *      header gives less under the bar (the bar is 68 px taller, so a game that fills the phone is drawn smaller);
  *   4. no text in the bar is cut or under 10 px, with the longest names.
  *
  *   bun scripts/duel-bar-room-check.ts [game…] [--part=k/n] [--shots=<folder>] [--report]
@@ -52,6 +52,7 @@ const look = () => {
   const texts = bar ? [...bar.querySelectorAll<HTMLElement>("*")].filter((e) => !e.closest("button, .sr-only") && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim())) : [];
   return {
     bar: bar ? box(bar) : null,
+    menu: bar?.querySelector("[data-game-menu-button]") ? box(bar.querySelector("[data-game-menu-button]")!) : null,
     slot: bar ? box(bar.querySelector("[data-event-slot]")!) : null,
     region: box(region),
     arena: arena ? box(arena) : null,
@@ -76,6 +77,7 @@ async function one(browser: Browser, origin: string, type: PuzzleType): Promise<
       const bar = on.bar!, slot = on.slot!;
       check(bar.y <= 0.5 && bar.x <= 0.5 && bar.w >= w - 0.5 && slot.h === 30 && Math.abs(bar.y + bar.h - slot.y - slot.h) < 1 && on.region.y >= bar.y + bar.h - 0.5 && on.region.y < bar.y + bar.h + 13, `${id}: the bar, its line, the game: one under the other (${bar.h} px, game at ${on.region.y})`);
       check(on.texts.every((t) => !t.cut && t.px >= 10 && !t.text.includes("…")), `${id}: every word in the bar whole, 10 px or more (${on.texts.filter((t) => t.cut || t.px < 10).map((t) => `${t.text} ${t.px}`).join(", ")})`);
+      check(!!on.menu && on.menu.w >= TAP_PX && on.menu.h >= TAP_PX && on.menu.x + on.menu.w <= w && on.menu.y >= 0 && on.menu.y + on.menu.h <= bar.h, `${id}: the game menu is 44 px to the finger (${on.menu?.w} x ${on.menu?.h})`);
       const seen = on.taps.filter((b) => b.w > 0 && b.h > 0);
       const out = seen.filter((b) => b.y < bar.y + bar.h - 0.5 || b.y + b.h > h + 0.5 || b.x < -0.5 || b.x + b.w > w + 0.5);
       // The old header's height in the bar's place.

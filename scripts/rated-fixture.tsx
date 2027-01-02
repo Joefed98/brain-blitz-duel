@@ -349,7 +349,7 @@ const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
   "tape-first-meeting": () => taped({ ...TAPE, met: { wins: 0, losses: 0, latest: [] } }),
   "tape-recorded": () => taped({ ...TAPE, met: null }, { source: { kind: "recorded", label: "Recorded run · 2 h ago" } }),
   "tape-placement": () => taped({ season: "Season 1", me: { record: { wins: 1, losses: 0, draws: 0 }, best: { type: "codebreaker", score: 142 }, last: ["win"] }, them: { record: { wins: 0, losses: 0, draws: 0 }, best: null, last: [] }, met: { wins: 0, losses: 0, latest: [] } }, { placement: 2, me: { ...OFFER_ME, rank: null }, them: { ...OFFER_THEM, rank: null } }),
-  "tape-long-names": () => taped({ ...TAPE, me: { ...TAPE.me, best: { type: "counterweight", score: 200 } }, them: { ...TAPE.them, best: { type: "polypotions", score: 200 } }, met: { wins: 104, losses: 103, latest: TAPE.met!.latest } }, { me: { ...ME, username: "WarMachineMMXXVI" }, them: { ...SAM, username: "WWWWWWWWMMMMMMMM" } }),
+  "tape-long-names": () => taped({ ...TAPE, me: { ...TAPE.me, best: { type: "balance", score: 200 } }, them: { ...TAPE.them, best: { type: "commonground", score: 200 } }, met: { wins: 104, losses: 103, latest: TAPE.met!.latest } }, { me: { ...ME, username: "WarMachineMMXXVI" }, them: { ...SAM, username: "WWWWWWWWMMMMMMMM" } }),
   "tape-waiting": () => taped(null),
   "bar-lead": () => barred({ mine: 112, theirs: 104, event: { id: 1, who: "me", icon: "lead", word: "Lead change", detail: "You’re ahead by 8" } }),
   "bar-combo": () => barred({ mine: 98, theirs: 96, event: { id: 1, who: "me", icon: "×3", word: "CHARGED", detail: "Combo ×3" } }),
