@@ -259,7 +259,7 @@ export default defineConfig({
         name: "opening-tokens",
         enforce: "pre",
         apply: "build",
-        transform(css, id) {
+        transform(css: string, id: string) {
           if (!id.endsWith("/src/opening.css")) return;
           // Only the dark dial is drawn before the full sheet. Resolve its
           // tokens (and their dependencies) from the canonical definitions.
