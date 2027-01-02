@@ -1,0 +1,402 @@
+/* Watching a match (WatchView.tsx), to the signed design D's own sizes. A game's screen: dark in both themes. */
+.wm-page {
+  position: fixed;
+  inset: 0;
+  z-index: var(--jz-z-look);
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--jz-look-bar);
+  color: var(--jz-look-ink);
+  font-family: var(--jz-font);
+  text-align: left;
+  outline: none;
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
+}
+/* These wear the room's skin, for its type; the colour and weight stay the signed ones. */
+.wm-page.wm-page > [data-skin] {
+  color: var(--jz-look-ink);
+  font-weight: inherit;
+}
+.wm-page.wm-page > .wm-line {
+  font-weight: var(--jz-weight-bold);
+}
+.wm-page strong,
+.wm-chip b,
+.wm-line {
+  font-variant-numeric: tabular-nums;
+}
+.wm-back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 70px;
+  color: inherit;
+  position: relative;
+}
+/* Its touch area, 44 px wide, over the page's own edge and the gap beside it. */
+.wm-back::after {
+  content: "";
+  position: absolute;
+  inset: -4px -8px -4px -8px;
+}
+/* Two players. */
+.wm-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  height: 82px;
+  padding: 7px 8px 0 0;
+  background: var(--jz-look-bar);
+}
+.wm-tab {
+  --wm-c: var(--jz-look-a);
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: 0 10px 3px;
+  border-radius: 9px 9px 0 0;
+  text-align: left;
+  color: inherit;
+  background: linear-gradient(180deg, var(--jz-look-tab-1), var(--jz-look-tab-2));
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--wm-c) 45%, var(--jz-look-tab-1));
+}
+.wm-tab[data-side="b"] {
+  --wm-c: var(--jz-look-b);
+}
+.wm-tab[aria-pressed="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wm-c) 46%, var(--jz-look-lit)), color-mix(in srgb, var(--wm-c) 24%, var(--jz-look-lit)));
+  box-shadow: inset 0 -3px 0 var(--wm-c);
+}
+.wm-tab .wm-name {
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: var(--jz-weight-bold);
+}
+.wm-tab-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.wm-tab-row strong {
+  font-size: 30px;
+  line-height: 35px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: 114%;
+}
+.wm-tab-row strong[data-word] {
+  font-size: 18px;
+  font-stretch: 100%;
+}
+.wm-tab-row > span {
+  font-size: 14px;
+  font-weight: var(--jz-weight-medium);
+  color: var(--jz-look-soft);
+}
+.wm-tab[aria-pressed="true"] .wm-tab-row > span {
+  color: inherit;
+}
+.wm-line {
+  flex: none;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  height: 27px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+}
+.wm-line > b {
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-look-live);
+}
+.wm-line > .wm-game {
+  font-weight: var(--jz-weight-medium);
+  text-align: center;
+}
+.wm-line > :last-child {
+  text-align: right;
+}
+.wm-tug {
+  flex: none;
+  position: relative;
+  height: 3px;
+  background: var(--jz-look-b);
+  overflow: hidden;
+}
+.wm-tug i {
+  position: absolute;
+  inset: 0;
+  background: var(--jz-look-a);
+  transform: translateX(calc(var(--wm-at) - 100%));
+  transition: transform 400ms var(--jz-ease-out);
+}
+/* A fuller room. */
+.wm-head {
+  flex: none;
+  position: relative;
+  display: grid;
+  align-content: center;
+  height: 52px;
+  padding: 0 14px 0 40px;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--wm-c) var(--wm-share, 46%), var(--jz-look-lit)), var(--jz-look-tab-2) 80%);
+  box-shadow: inset 0 -3px 0 var(--wm-c);
+}
+.wm-head .wm-back {
+  position: absolute;
+  left: 2px;
+  top: 3px;
+  width: 36px;
+  height: 44px;
+}
+.wm-head > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.wm-head .wm-name {
+  flex: 1;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--jz-weight-bold);
+}
+.wm-head strong {
+  font-size: 26px;
+  line-height: 26px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: 114%;
+}
+.wm-head > div > span:not(.wm-name),
+.wm-head small {
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: var(--jz-weight-medium);
+}
+.wm-head small {
+  flex: 1;
+  text-align: right;
+}
+/* The picture. */
+.wm-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--jz-look-foot);
+}
+.wm-pane {
+  position: absolute;
+  inset: 0;
+}
+.wm-pane[data-slide] {
+  animation: wm-slide 340ms var(--jz-ease-out) both;
+}
+.wm-pane[data-slide="on-right"] {
+  --wm-from: 100%;
+}
+.wm-pane[data-slide="on-left"] {
+  --wm-from: -100%;
+}
+.wm-pane[data-slide="off-left"] {
+  --wm-to: -100%;
+}
+.wm-pane[data-slide="off-right"] {
+  --wm-to: 100%;
+}
+@keyframes wm-slide {
+  from {
+    transform: translateX(var(--wm-from, 0%));
+  }
+  to {
+    transform: translateX(var(--wm-to, 0%));
+  }
+}
+.wm-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wm-board {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--jz-bg);
+}
+/* The play screen's own background, its dark strip for a phone's notch out of sight above the picture. */
+.wm-board .screen-background {
+  position: absolute;
+  top: -80px;
+}
+/* Theirs to press, so not shown, as signed; their room stays. */
+.wm-board[role="img"] button:is([aria-label^="Undo"], [aria-label^="Reset"], [aria-label^="Restart"]) {
+  visibility: hidden;
+}
+.wm-board > .wm-board-in {
+  padding: 8px 4px 16px;
+}
+.wm-board-in {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.wm-say {
+  position: absolute;
+  inset: 42% 16px auto;
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: var(--jz-weight-bold);
+}
+.wm-over {
+  position: absolute;
+  inset: 0;
+  background: var(--jz-look-veil);
+}
+.wm-dots {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  height: 16px;
+  background: var(--jz-look-foot);
+}
+.wm-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--jz-look-dot);
+}
+.wm-dots i[data-on] {
+  width: 20px;
+  border-radius: 4px;
+  background: var(--jz-look-ink);
+}
+.wm-chips {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(var(--wm-n), minmax(0, 60px));
+  justify-content: center;
+  gap: 4px;
+  height: 76px;
+  padding: 6px 8px 0;
+  box-sizing: content-box;
+  padding-bottom: 6px;
+  height: 64px;
+}
+.wm-chips[data-rows] {
+  height: 132px;
+}
+.wm-chip {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 0;
+  border-radius: 11px;
+  color: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wm-c) 30%, var(--jz-look-chip-1)), var(--jz-look-chip-2));
+}
+.wm-chip[aria-pressed="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wm-c) var(--wm-share, 74%), var(--jz-look-deep)), color-mix(in srgb, var(--wm-c) 40%, var(--jz-look-chip-2)));
+  box-shadow: 0 0 0 2px var(--jz-look-ink);
+}
+/* Eight to a row: each takes its share of the gaps, so a thumb has 44 px. */
+.wm-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0 -2px;
+}
+.wm-chip i {
+  min-height: 12px;
+  font-style: normal;
+  font-size: 12px;
+  line-height: 12px;
+  font-weight: var(--jz-weight-bold);
+}
+.wm-chip b {
+  font-size: 14px;
+  line-height: 15px;
+  font-weight: var(--jz-weight-bold);
+}
+.wm-chip b[data-word] {
+  font-size: 11px;
+}
+@media (max-height: 700px) {
+  .wm-tabs {
+    height: 62px;
+    padding-top: 4px;
+  }
+  .wm-tabs .wm-back {
+    height: 54px;
+  }
+  .wm-tab .wm-name {
+    font-size: 15px;
+    line-height: 19px;
+  }
+  .wm-tab-row strong {
+    font-size: 25px;
+    line-height: 28px;
+  }
+  .wm-tab-row > span {
+    font-size: 13px;
+  }
+  .wm-line {
+    height: 21px;
+    font-size: 13px;
+  }
+  .wm-head {
+    height: 46px;
+  }
+  .wm-head .wm-back {
+    top: 0;
+  }
+  .wm-head .wm-name {
+    line-height: 21px;
+  }
+  .wm-head strong {
+    line-height: 22px;
+  }
+  .wm-chips {
+    height: 48px;
+    padding: 4px 8px 6px;
+  }
+  .wm-chips[data-rows] {
+    height: 100px;
+  }
+  .wm-chip i {
+    display: none;
+  }
+  .wm-chip .player-disc {
+    zoom: 0.84;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wm-pane[data-slide] {
+    animation-duration: 1ms;
+  }
+  .wm-tug i {
+    transition: none;
+  }
+}
+/* A wide screen: the picture keeps a phone's shape in the middle of it. */
+@media (min-width: 700px) {
+  .wm-page {
+    align-items: center;
+  }
+  .wm-page > * {
+    width: min(100%, 560px);
+  }
+}

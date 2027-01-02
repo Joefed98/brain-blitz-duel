@@ -6,7 +6,7 @@ import { KakuroBox, KakuroDusk, KakuroKey, kakuroLayout, KakuroLookBoard, Kakuro
 import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { kakuroLine } from "@/components/puzzles/number/resultLines";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { kakuroCopiesLeft, kakuroSetUnsupplied, kakuroSupplyOf } from "@/lib/duel/kakuroSupply";
 import { decodeKakuro, encodeKakuro, kakuroNextEmpty, kakuroRunBroken, kakuroRuns, kakuroRunState, kakuroSolvedGrid, type KakuroRun } from "@/lib/duel/kakuro";
 import { numberArt } from "@/components/puzzles/number/overhaul";
@@ -306,7 +306,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   // The Number redesign (14 Dec 2026, the gallery's round 2): tap a clue to see the digit sets that can make its run
   // (those your digits rule out struck through); the counter tracks the active run.
-  const [tappedRun, setTappedRun] = useState<number | null>(null);
+  const [tappedRun, setTappedRun] = useShownState<number | null>(key, "tappedRun", null);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const active = !locked && !solved && !finish && data !== null;
   const tapClue = (run: number) => {
@@ -342,7 +342,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const clock = useFinishClock("kakuro");
 
   // kakuroRev 4 (kakuroSupply.ts): a used-up digit never goes in; its key shows where the player's own copies are.
-  const [shownDigit, setShownDigit] = useState<number | null>(null);
+  const [shownDigit, setShownDigit] = useShownState<number | null>(key, "shownDigit", null);
   const copiesShort = (board.supply ?? []).filter((s) => (kakuroCopiesLeft(board, values, s.digit) ?? 0) > 0);
   const tapDigit = (digit: number) => {
     if (active && !submitted.current && (kakuroCopiesLeft(board, values, digit) ?? 1) <= 0) {

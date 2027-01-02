@@ -38,8 +38,8 @@ export interface CourseGhostView {
 }
 
 let source: (() => readonly CourseGhostView[]) | null = null;
-let atMost = 0;
 let rivalLook: RivalLook | null = null;
+let atMost = 0;
 /** How a ranked race's opponent looks, known before they are first seen. */
 export interface RivalLook {
   colour: string;
@@ -48,11 +48,14 @@ export interface RivalLook {
 /** How many rivals a live race will draw at most (0: this is no live race), for a world that builds them before it starts. */
 export const courseGhostsMost = (): number => atMost;
 
-/** The live stage sets (and on unmount clears) where its ghosts come from; `rival`: a ranked race's, whose one ghost is theirs; `most`: in a live race, how many there will ever be at once. */
+/**
+ * The live stage sets (and on unmount clears) where its ghosts come from; `rival`: a ranked race's, whose one ghost is theirs.
+ * `most`: in a live race, how many there will ever be at once.
+ */
 export function setCourseGhostSource(fn: (() => readonly CourseGhostView[]) | null, rival: RivalLook | null = null, most = 0): void {
   source = fn;
-  atMost = fn ? most : 0;
   rivalLook = fn ? rival : null;
+  atMost = fn ? most : 0;
 }
 /** A ranked race's opponent, whether or not they can be seen this frame, or null outside one. */
 export const rivalLookNow = (): RivalLook | null => rivalLook;
@@ -88,7 +91,7 @@ export function nearestCourseGhosts<T extends { gx: number; gy: number; run?: ob
 export const GHOST_ALPHA = 0.4;
 /** In a live race the rivals are the game, so they are drawn stronger. */
 export const RACE_GHOST_ALPHA = 0.62;
-export const ghostAlpha = (ghost: CourseGhostView): number => (ghost.run ? RACE_GHOST_ALPHA : ghost.rival ? RIVAL_ALPHA : GHOST_ALPHA);
+export const ghostAlpha = (ghost: CourseGhostView): number => (ghost.run ? RACE_GHOST_ALPHA : (ghost.rival ? RIVAL_ALPHA : GHOST_ALPHA) * ghostClear(ghost));
 /** How strongly the player's colour washes over the figure's own colours (its shading stays readable). */
 export const GHOST_TINT = 0.6;
 /** The ranked race's one ghost is drawn stronger, as in its signed picture (13 Dec 2026): there is only it to follow, and it has no name. */
@@ -173,7 +176,7 @@ export function drawGhostFigure(ctx: Ctx, ghost: CourseGhostView, box: GhostBox,
       c.restore();
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = ghostAlpha(ghost) * ghostClear(ghost);
+      ctx.globalAlpha = ghostAlpha(ghost);
       ctx.drawImage(l.canvas as CanvasImageSource, 0, 0, w, h, rx, ry, w, h);
       ctx.restore();
       drawGhostTag(ctx, ghost, box, worldW, scale);
@@ -181,7 +184,7 @@ export function drawGhostFigure(ctx: Ctx, ghost: CourseGhostView, box: GhostBox,
     }
   }
   ctx.save();
-  ctx.globalAlpha = ghostAlpha(ghost) * ghostClear(ghost);
+  ctx.globalAlpha = ghostAlpha(ghost);
   figure(ctx as CanvasRenderingContext2D);
   ctx.restore();
   drawGhostTag(ctx, ghost, box, worldW, scale);

@@ -10,6 +10,7 @@ import { installServerCrashReporting, reportServerError } from "./lib/serverCras
 import { HEALTH_PATH, handleHealth } from "./lib/health.server";
 import { LIVE_FIELD_ENABLED } from "./config/liveFieldConfig";
 import { LIVE_CROWD_ENABLED, SHOW_CHANNEL_ENABLED } from "./config/liveRoomConfig";
+import { TV_SHOW_ENABLED } from "./config/tvShowConfig";
 import { serverTaskOf } from "./lib/serverTask";
 import { answerServerTask } from "./lib/serverTaskAnswer";
 
@@ -117,7 +118,7 @@ export default {
         const { handleCrowdSettle } = await import("./lib/live/crowd/settle.server");
         return secured(await handleCrowdSettle(request), request);
       }
-      if (SHOW_CHANNEL_ENABLED && new URL(request.url).pathname === "/api/live/show") {
+      if ((SHOW_CHANNEL_ENABLED || TV_SHOW_ENABLED) && new URL(request.url).pathname === "/api/live/show") {
         const { handleShowAsk } = await import("./lib/live/show/app.server");
         return secured(await handleShowAsk(request), request);
       }

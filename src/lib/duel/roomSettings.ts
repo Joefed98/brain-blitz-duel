@@ -95,6 +95,11 @@ export interface RoomSettings {
    */
   party?: PartySettings;
   /**
+   * The host chose Classic from the three pictures (2 Jan 2027; src/lib/party/kind.ts), so the lobby says so. Nothing else about the
+   * room changes. Left out (and never stored) for a room made without them. Stored as `kind:classic` after the party tokens.
+   */
+  classic?: true;
+  /**
    * A stored room from before the four games of 2 Jan 2027 (see the header): only `readRoomSettings` sets it, and everything read
    * from it is worked out without them (`inRoomsEra`). Settings made any other way leave it out.
    */
@@ -230,7 +235,7 @@ export function encodeRoomSettings(settings: RoomSettings): string[] {
   const level = settings.level && settings.level !== NORMAL ? [`${LEVEL_TOKEN}${settings.level}`] : [];
   const joulz = settings.joulz === undefined ? [] : [settings.joulz ? JOULZ_FINAL_TOKEN : JOULZ_OFF_TOKEN];
   const games = settings.beforeJan2 ? [] : [GAMES_TOKEN];
-  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...games, ...joulz, ...level, ...encodeFormat(settings.format), ...encodeParty(settings.party)];
+  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...games, ...joulz, ...level, ...encodeFormat(settings.format), ...encodeParty(settings.party), ...(settings.classic && !settings.party ? [CLASSIC_KIND_TOKEN] : [])];
 }
 
 /** Settings with their format: the same object for Classic with no extras (no field), else `format` set. */
@@ -257,6 +262,15 @@ export function roomFormatOf(settings: RoomSettings): RoomFormat {
 }
 
 const LEVEL_TOKEN = "level:";
+/** The host chose Classic from the three pictures (`classic`, above). */
+const CLASSIC_KIND_TOKEN = "kind:classic";
+
+/** Settings with the kind chosen for the room: both left out for a room made without the three pictures. */
+export function withKind(settings: RoomSettings, kind: { party?: PartySettings | null | undefined; classic?: boolean | undefined }): RoomSettings {
+  const { classic: _c, ...rest } = settings;
+  const plain = withParty(rest, kind.party);
+  return kind.classic && !kind.party ? { ...plain, classic: true } : plain;
+}
 
 /** A room's stored level (no token, or one that isn't a level: Normal). */
 export function storedRoomLevel(values: readonly unknown[]): Level {
@@ -332,12 +346,12 @@ function readStored(values: readonly unknown[]): StoredSettings {
     const joulz = storedJoulz(values);
     const settings = { picks: picks.length ? picks : [...DEFAULT_SETTINGS.picks], rounds, ...(joulz === undefined ? {} : { joulz }) };
     return {
-      settings: withParty(
+      settings: withKind(
         withRoomFormat(
-          withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks, joulz) }, storedRoomLevel(values)),
+          withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks, joulz, readParty(values)) }, storedRoomLevel(values)),
           readFormat(values),
         ),
-        readParty(values),
+        { party: readParty(values), classic: values.includes(CLASSIC_KIND_TOKEN) },
       ),
       legacy: false,
       categories: categoriesOfPicks(settings.picks),
@@ -353,9 +367,18 @@ function readStored(values: readonly unknown[]): StoredSettings {
   };
 }
 
+/**
+ * The highest round count a room of this kind allows: a Party room's rounds aren't from the picks at all, and only half of a Mixed
+ * room's are (docs/rooms-tv-jan2.md). Every other room: roundCap.
+ */
+export function kindRoundCap(picks: readonly RoomPick[], joulz: boolean | undefined, party: PartySettings | null | undefined): number {
+  if (!party) return roundCap(picks, joulz);
+  return party.mixed ? Math.min(MAX_ROUNDS, eligibleCount(picks, false) * 2) : MAX_ROUNDS;
+}
+
 /** A round count held to 3…cap (a stored count above a later, smaller cap deals the cap). */
-export function clampRounds(rounds: number, picks: readonly RoomPick[], joulz?: boolean): number {
-  const cap = roundCap(picks, joulz);
+export function clampRounds(rounds: number, picks: readonly RoomPick[], joulz?: boolean, party?: PartySettings | null): number {
+  const cap = kindRoundCap(picks, joulz, party);
   return Math.max(Math.min(MIN_ROUNDS, cap), Math.min(cap, Math.round(rounds)));
 }
 
@@ -367,7 +390,7 @@ export function validateRoomSettings(
   input: unknown,
   joulzNow?: boolean,
 ): { ok: true; settings: RoomSettings } | { ok: false; message: string } {
-  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown; format?: unknown; joulz?: unknown; party?: unknown } | null;
+  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown; format?: unknown; joulz?: unknown; party?: unknown; classic?: unknown } | null;
   if (!value || !Array.isArray(value.picks) || value.picks.length === 0)
     return { ok: false, message: "Pick at least one category." };
   if (
@@ -390,7 +413,8 @@ export function validateRoomSettings(
   if (value.joulz !== undefined && typeof value.joulz !== "boolean")
     return { ok: false, message: "Turn the Joulz final round on or off." };
   const joulz = value.joulz ?? joulzNow ?? true;
-  const cap = roundCap(picks, joulz);
+  const party = value.party as { showLastRound?: unknown; mixed?: unknown } | null | undefined;
+  const cap = kindRoundCap(picks, joulz, party ? { showLastRound: true, ...(party.mixed === true ? { mixed: true as const } : {}) } : null);
   if (rounds > cap) return { ok: false, message: `Only ${cap} games in your picks.` };
   // The level (optional: a phone that doesn't send it keeps Normal).
   if (value.level !== undefined && !isLevel(value.level))
@@ -406,13 +430,15 @@ export function validateRoomSettings(
     if (!fits.ok) return fits;
   }
   // A party room (optional: a phone that doesn't send it makes an ordinary room). Its last round is shown unless the host says not.
-  const party = value.party as { showLastRound?: unknown } | null | undefined;
   if (party && !partyRoomsOn()) return { ok: false, message: "Party rooms aren’t available yet." };
   return {
     ok: true,
-    settings: withParty(
+    settings: withKind(
       withRoomFormat(withRoomLevel({ picks, rounds, joulz }, isLevel(value.level) ? value.level : NORMAL), format.format),
-      party ? { showLastRound: party.showLastRound !== false } : undefined,
+      {
+        party: party ? { showLastRound: party.showLastRound !== false, ...(party.mixed === true ? { mixed: true as const } : {}) } : undefined,
+        classic: value.classic === true,
+      },
     ),
   };
 }

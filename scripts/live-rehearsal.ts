@@ -24,14 +24,23 @@ import { TradeBot } from "./live-blockzone-trade-bot";
 import { BOT_STEADY } from "./live-blockzone-bot";
 import { CUE_SKILLS, CueBallSimBot } from "./live-cueball-bots";
 import { Curl2SimBot, CURL2_SKILLS } from "./live-curlchamp-v2-bots";
+import { DivideLiveBot } from "./live-divide-bot";
 import type { SimBot } from "./live-field-sim";
 import { PuckRushBot } from "./live-puck-rush-bot";
 import { RallyBot } from "./live-rally-bot";
 import { RaceBot, raceFixture } from "./live-race-kit";
+import { CircuitLiveBot } from "./live-circuit-bot";
+import { CommonLiveBot } from "./live-common-bot";
+import { TrioLiveBot } from "./live-trio-bot";
+import { ThiefLiveBot } from "./live-thief-bot";
 import { RealScreen, type AnyPhone } from "./live-real";
 import { until } from "./live-rooms-harness";
 import { sprintField } from "./live-sprint-bot";
 import { StormBot } from "./live-storm-bot";
+import { COMMON_HAND, COMMON_PACE, PartyBot, partySkills, TRIO_HAND, TRIO_PACE, type PartyHand } from "./live-party-bot";
+import { withLiveSeed } from "../src/lib/live/match/deal.server";
+import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withSeededRandom } from "../src/lib/duel/random";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyBot = SimBot<any>;
@@ -43,6 +52,11 @@ export const TWO_SEAT = {
   "cue-ball": { name: "Cue Ball", id: "cueball", rev: 1, bot: (seat: 0 | 1, seed: number): AnyBot => new CueBallSimBot(seat, seed, CUE_SKILLS.club) },
   "curl-champ": { name: "Curl Champ", id: "curlchamp", rev: 2, bot: (seat: 0 | 1, seed: number): AnyBot => new Curl2SimBot(seat, seed, CURL2_SKILLS.club) },
   storm: { name: "The Storm", id: "stormlive", rev: 1, bot: (_: 0 | 1, seed: number): AnyBot => new StormBot(seed, "good") },
+  divide: { name: "The Divide", id: "dividelive", rev: 1, bot: (_: 0 | 1, seed: number): AnyBot => new DivideLiveBot(seed) },
+  circuit: { name: "Circuit Duel", id: "circuitlive", rev: 1, bot: (_: 0 | 1, seed: number): AnyBot => new CircuitLiveBot(seed) },
+  commonground: { name: "Common Ground", id: "commonlive", rev: 1, bot: (_: 0 | 1, seed: number): AnyBot => new CommonLiveBot(seed) },
+  trio: { name: "Trio", id: "triolive", rev: 1, bot: (_: 0 | 1, seed: number): AnyBot => new TrioLiveBot(seed) },
+  wordthief: { name: "Word Thief", id: "thieflive", rev: 1, bot: (_: 0 | 1, seed: number): AnyBot => new ThiefLiveBot(seed) },
 } as const;
 export type TwoSeat = keyof typeof TWO_SEAT;
 export const twoSeatGame = (key: TwoSeat): AnyFieldGame => {
@@ -188,5 +202,42 @@ function rehearseCrowd(base: string, name: string, game: AnyCrowdGame, bots: rea
     const own = replay.result.seats.map((seat) => app.grade(puzzle, replay, seat).score);
     const scores = scoresInOrder(own, replay.result.seats.map((seat) => replay.result.places[seat]!));
     return { flagged: replay.flagged, reason: replay.reason, result: replay.result, scores, wrong };
+  });
+}
+
+/** The games a whole room plays at one table (docs/live/versus/room.md). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const ROOM_GAMES: Record<"common-room" | "trio-room", { name: string; type: "commonground" | "trio"; hand: PartyHand<any>; pace: readonly [number, number] }> = {
+  "common-room": { name: "Common Ground", type: "commonground", hand: COMMON_HAND, pace: COMMON_PACE },
+  "trio-room": { name: "Trio", type: "trio", hand: TRIO_HAND, pace: TRIO_PACE },
+};
+export type RoomGame = keyof typeof ROOM_GAMES;
+/** Its puzzle, as a room of three or more would be dealt it. */
+export const partyPuzzleOf = (key: RoomGame, seed: number): PuzzleData => {
+  const { type, hand } = ROOM_GAMES[key];
+  return dealtCrowd(withLiveSeed(withSeededRandom(seed, () => generatePuzzle(type as never, { bankSeed: seed })) as PuzzleData), hand.game as unknown as AnyCrowdGame, LIVE_RULES);
+};
+/** One ticket a player, and the TV's last. */
+export function partyTickets(key: RoomGame, n: number, place: Place, puzzle: PuzzleData, secret: string, now = Date.now()): Promise<string[]> {
+  const { game } = ROOM_GAMES[key].hand;
+  const slots = Array.from({ length: n }, (_, i) => i + 1);
+  const { seed } = puzzle as unknown as { seed: number };
+  return Promise.all([...slots, 0].map((slot) => signCrowdTicket({ kind: "crowd", ...place, game: game.id, rev: game.rev, seed, level: "normal", deal: [], rules: LIVE_RULES, t0: now, role: slot ? "player" : "tv", slot, slots, dark: false, exp: now + TICKET_MS }, secret)));
+}
+/** `n` people at one table and a TV, one of them losing their line on the way; each is graded by the app from the record. */
+export function rehearseParty(base: string, key: RoomGame, n: number, place: Place, puzzle: PuzzleData, tickets: readonly string[], botSeed = newSeed() % 1000): Promise<Rehearsed> {
+  const { name, hand, pace } = ROOM_GAMES[key];
+  const app = crowdAppGameFor(hand.game.id, hand.game.rev)!;
+  const { seed, deal } = app.deal(puzzle)!;
+  const bots = partySkills(n, pace).map((skill, i) => new PartyBot(botSeed * 20 + i, hand, skill));
+  const url = socketUrl(base, "crowd", place);
+  const screens = tickets.map((ticket, i) => new RealScreen(url, ticket, (bots[i]?.phone ?? new CrowdPhone(hand.game)) as unknown as AnyPhone, bots[i] && ((now) => bots[i]!.frame(now))));
+  return play(`${name}, ${n} players and a TV`, screens, (hand.game.runTicks * 1000) / 60 + 60_000, 900, (record) => {
+    const replay = replayCrowdRecord(app.game, seed, { level: "normal", deal, rules: LIVE_RULES }, record);
+    const wrong: string[] = [];
+    if (replay.result.seats.length !== n) wrong.push(`${replay.result.seats.length} of ${n} were in it`);
+    if (screens[n]!.phone.seat !== -1) wrong.push("the TV had a seat");
+    const own = replay.result.seats.map((seat) => app.grade(puzzle, replay, seat).score);
+    return { flagged: replay.flagged, reason: replay.reason, result: replay.result, scores: scoresInOrder(own, replay.result.seats.map((seat) => replay.result.places[seat]!)), wrong };
   });
 }

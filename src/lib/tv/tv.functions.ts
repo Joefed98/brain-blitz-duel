@@ -114,7 +114,7 @@ export const tvReplayFn = createServerFn({ method: "POST" })
     }
   });
 
-/** The TV's ticket to watch a live match of two; refused while live games are off, or their door is shut (live/match/door.server.ts). */
+/** The TV's ticket to watch a live match of two, or the whole room's party game; refused while live games are off, or their door is shut (live/match/door.server.ts). */
 export const tvWatchFn = createServerFn({ method: "POST" })
   .middleware([optionalSupabaseAuth])
   .inputValidator((input: { code: string; round: number }) => {

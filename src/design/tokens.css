@@ -174,6 +174,66 @@
   --jz-live-wood-lit: #5F3E33;
   --jz-live-brass: rgb(226 170 100 / 0.6);
   --jz-live-cream: #F0DDCB;
+  /* The TV game show (signed 25 Dec 2026, docs/live/tv-show.md): its slate light, the same in a round's last ten seconds, with the
+     lights out and for the winner (each from the top down), and its quieter words. A TV's screen is dark in every theme. */
+  --jz-show-high: #435068;
+  --jz-show-mid: #2A364D;
+  --jz-show-low: #182132;
+  --jz-show-last-high: #623A46;
+  --jz-show-last-mid: #442B39;
+  --jz-show-last-low: #251D2A;
+  --jz-show-dark-high: #1A202E;
+  --jz-show-dark-mid: #131927;
+  --jz-show-dark-low: #0E131F;
+  --jz-show-gold-high: #7A6236;
+  --jz-show-gold-mid: #3C3834;
+  --jz-show-gold-low: #1B2231;
+  --jz-show-text: #E6ECFA;
+  --jz-show-quiet: #B9C6E2;
+  --jz-show-place: #DCE4F8;
+  --jz-show-rank: #93A2C6;
+  --jz-show-live: #FF8792;
+  --jz-show-line: #111A2B;
+  --jz-show-track: #0F1727;
+  --jz-show-panel: #141C2C;
+  --jz-show-on-cyan: #0B1220;
+  --jz-show-shadow: rgb(5 7 14 / 0.6);
+  /* A TV party game's controller (docs/design/mockups-dec-2026/party-games, tv-round, signed 27 Dec 2026): a near black page that
+     lifts to navy at both ends, white type, the black metal of the stick and the button, and danger's one red. Dark in every theme. */
+  --jz-party-top: #16192C;
+  --jz-party-mid: #07080D;
+  --jz-party-foot: #141634;
+  --jz-party-brass: #C9983F;
+  --jz-party-lamp: #FFE3A3;
+  --jz-party-white: #FFFFFF;
+  --jz-party-soft: #B9C0D2;
+  --jz-party-bar: #23252F;
+  --jz-party-pill: #222633;
+  --jz-party-pill-edge: #474C5C;
+  --jz-party-metal-1: #5C6A88;
+  --jz-party-metal-2: #10131C;
+  --jz-party-metal-3: #2E3648;
+  --jz-party-black: #050608;
+  --jz-party-knob: #1A1E2C;
+  --jz-party-knob-rim: #8A6A2E;
+  --jz-party-bolt: #FFCE5C;
+  --jz-party-danger: #FF2A2A;
+  --jz-party-portrait: #3A3D46;
+  --jz-party-hot: #E8541C;
+  /* Each party game's place, behind its controls on the phone (signed 27 Dec 2026). */
+  --jz-party-room-offbalance: #1E5E8C;
+  --jz-party-room-ringout: #4A3FA8;
+  --jz-party-room-joinstorm: #2C5C94;
+  --jz-party-room-jumpstart: #14589C;
+  --jz-party-room-lastfloor: #1F7C7C;
+  --jz-party-room-hotpotato: #2A6A62;
+  --jz-party-room-brink: #1F7888;
+  --jz-party-room-goldgrab: #2B5A8E;
+  --jz-party-room-deadstill: #1F7A66;
+  --jz-party-room-deflect: #2C3FA0;
+  --jz-party-room-blastmaze: #8A5226;
+  --jz-party-room-spitfire: #8A4A2C;
+  --jz-party-room-goingup: #7C5A26;
   /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
   /*
    * Ranked story's pages (Joe, 27 Dec 2026; DESIGN.md hard rule 5's tier light): near black, the tier's own light behind
@@ -408,6 +468,82 @@
   --jz-results-top: #171D2B;
   --jz-results-bottom: #121825;
   --jz-results-sheen: rgb(226 192 122 / 0.07);
+  /* The kind of room (2 Jan 2027, signed on PR 958, round 4; src/polish-layout/room-kinds.css): three pictures, each a lit panel in its
+     own colour, dark in both themes like a game's poster, and the phones, TV and controllers drawn on them. */
+  --jz-kind-classic: #4F79DE;
+  --jz-kind-party: #14B4CE;
+  --jz-kind-top: #1B2745;
+  --jz-kind-low: #141C33;
+  --jz-kind-cut: #152238;
+  --jz-kind-ink: #DCE4F8;
+  --jz-kind-on: #EEF2FF;
+  --jz-kind-drop: #05070E;
+  --jz-kind-edge: rgb(255 255 255 / 0.18);
+  --jz-device-hi: #5B6A90;
+  --jz-device: #1A2238;
+  --jz-device-low: #0D1222;
+  --jz-device-tv: #0B0F1C;
+  --jz-device-line: #4B5A82;
+  --jz-device-drop: rgb(4 7 15 / 0.5);
+  --jz-pad-top: #3B4B70;
+  --jz-pad-low: #1B2540;
+  --jz-pad-dim: #26324E;
+  /* Watching a match (signed on PR 959, design D; src/components/live/look/watch.css): a game's screen, the same in either theme. */
+  --jz-z-look: 60;
+  --jz-look-a: #76F4F4;
+  --jz-look-b: #D45389;
+  --jz-look-live: #FF6B86;
+  --jz-look-bar: #141E40;
+  --jz-look-ink: #FFFFFF;
+  --jz-look-soft: #D5DCF5;
+  --jz-look-tab-1: #26325F;
+  --jz-look-tab-2: #1C2750;
+  --jz-look-lit: #1B2750;
+  --jz-look-foot: #0D1226;
+  --jz-look-dot: #5A6EA6;
+  --jz-look-chip-1: #1D2A55;
+  --jz-look-chip-2: #17214A;
+  --jz-look-deep: #122044;
+  --jz-look-veil: rgb(7 9 22 / 0.72);
+  /* The TV's own set (Connect a TV, signed on PR 958, "Mix 1"; src/components/tv/pair/): the panelled wall, the floor, the light on them
+     and the blocks a code stands in. A game screen, so the same in either theme. */
+  --jz-set-wall-1: #33415F;
+  --jz-set-wall-2: #28344F;
+  --jz-set-wall-3: #1F2A43;
+  --jz-set-floor-1: #26324E;
+  --jz-set-floor-2: #171F33;
+  --jz-set-dark: #0B101C;
+  --jz-set-panel: #10182E;
+  --jz-set-chip: #2B3A60;
+  --jz-set-chip-edge: #7F9BE8;
+  --jz-set-cyan: #22C7E0;
+  --jz-set-gold: #E2C07A;
+  --jz-set-rest: #7F9BE8;
+  --jz-set-cue: #7CEBFF;
+  --jz-set-warm: #FFF3D6;
+  --jz-set-lamp: #FFE9B8;
+  --jz-set-moon: #CFE0FF;
+  --jz-set-day: #D6E4FF;
+  --jz-set-light: #FFFFFF;
+  --jz-set-ink: #0B1020;
+  --jz-set-shade: #141B30;
+  --jz-set-black: #05070E;
+  --jz-set-say: rgb(15 20 36 / 0.92);
+  /* The phone's pages for it: the room the TV stands in, lit and dark, and the camera's frame. */
+  --jz-set-room-1: #465A87;
+  --jz-set-room-2: #33426A;
+  --jz-set-room-3: #5A5038;
+  --jz-set-room-4: #2A2F45;
+  --jz-set-night-1: #26314C;
+  --jz-set-night-2: #1A2338;
+  --jz-set-night-3: #212C49;
+  --jz-set-night-4: #141C30;
+  --jz-set-finder: #0A0F1C;
+  --jz-set-card-1: #F4F7FF;
+  --jz-set-card-2: #D9E2FA;
+  /* A box for one letter of a TV code. */
+  --jz-tvcode-1: #22304F;
+  --jz-tvcode-2: #182340;
   /* The reveal arc's fill (answer reveal redesign, Joe, 4 Dec 2026; src/lib/results/arcColour.ts): the whole filled arc
      takes the colour of the score it has reached: red up to 50, orange 51–100, yellow 101–149, green 150–174, gold from
      the star at 175 (so a gold arc always means a star). Each is at least 3:1 on every game's reveal gradient
@@ -687,6 +823,8 @@
   --jz-slate-text-3: #535B78;
   --jz-lit-1: #FFFFFF;
   --jz-lit-2: #F3F6FC;
+  --jz-tvcode-1: var(--jz-lit-1);
+  --jz-tvcode-2: var(--jz-lit-2);
   --jz-lit-line: #D0D8E8;
   --jz-lit-edge: rgb(255 255 255 / 0.9);
   --jz-lit-drop: rgb(24 36 72 / 0.14);

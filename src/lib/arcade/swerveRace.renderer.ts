@@ -8,9 +8,9 @@
  *  - `drawSvrWorld` is the whole world in 2D, for a phone with no 3D, Battery saver or reduced motion. A rock's outline
  *    here is worked out from the very shape the sim hits.
  */
+import { drawGhostFigure, liveRivalsNow, rivalGhostNow } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import { actionImage } from "./actionArt";
-import { drawGhostFigure, liveRivalsNow, rivalGhostNow } from "./courseGhosts.renderer";
 import { foldFoot } from "./actionFoot.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {

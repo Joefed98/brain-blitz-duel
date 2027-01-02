@@ -9,6 +9,7 @@
  * server (replayCommonGround) only to show which pair is up, the lock and the count. It never sends a count.
  */
 import { groundLine } from "@/components/puzzles/attention/signedLines";
+import { useShownRef } from "@/lib/duel/stageState";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
@@ -58,10 +59,11 @@ function decodeForDisplay(raw: string | null): CommonGroundTap[] {
 /*  The stage                                                                  */
 /* -------------------------------------------------------------------------- */
 
-function Stage({ puzzle, phaseStartedAt, roundNow, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage({ puzzle, phaseStartedAt, roundNow, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const data: CommonGroundPuzzleData | null = puzzle.type === "commonground" ? puzzle : null;
   const taps = useRef<CommonGroundTap[]>([]);
-  const [n, setN] = useState(0);
+  const [tapped, setN] = useState(0);
+  const n = useShownRef(stateKey, "taps", taps, tapped);
   const [, setTick] = useState(0);
   const sent = useRef(false);
   const clock = () => (roundNow ? roundNow() : serverNow()) - phaseStartedAt;

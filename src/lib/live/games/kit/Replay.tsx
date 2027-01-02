@@ -46,8 +46,8 @@ export interface LiveReplayShellProps {
   story(tick: number): ReactNode;
   /** What lies under the shell's own canvas, for a game whose table is a view of its own. */
   under?: ReactNode;
-  /** Over the table: names, or a place to press. */
-  over?: ReactNode;
+  /** Over the table: names, or a place to press; or those of a moment (a whole room's faces). */
+  over?: ReactNode | ((tick: number) => ReactNode);
   draw(ctx: CanvasRenderingContext2D, size: { width: number; height: number }, moment: ReplayMoment): void;
   /** The place was moved: forget what came before (trails, flashes, sounds). */
   onJump(): void;
@@ -131,7 +131,7 @@ export function LiveReplayShell(props: LiveReplayShellProps) {
             <FitName text={turned ? "You" : rival.name} />
           </span>
         ) : null}
-        {over}
+        {typeof over === "function" ? over(tick) : over}
       </div>
       <div className="rll-dock">
         <p className="rll-moment">

@@ -69,9 +69,11 @@ export class FieldWatch<S extends { tick: number }> {
     const count = Math.max(0, Math.ceil(phone.startsIn(now) / 1000));
     // Only while this screen itself hears the server can it say who is quiet.
     const hearing = now - phone.heardAt < 1_000;
+    // While both play at once and unseen, no news of a player is no silence, unless the server says they are away.
+    const unseen = phone.game.sealed?.(phone.settled) ?? false;
     const quiet = phone.known.map((known, seat) => {
       const was = this.heard[seat];
-      if (!was || known > was.tick || count > 0 || !hearing) this.heard[seat] = { tick: known, at: now };
+      if (!was || known > was.tick || (unseen && known >= 0) || count > 0 || !hearing) this.heard[seat] = { tick: known, at: now };
       const gone = now - this.heard[seat]!.at;
       return over || gone < WATCH_QUIET_MS ? null : Math.max(0, Math.ceil((FIELD_AWAY_MS - gone) / 1000));
     });

@@ -37,7 +37,7 @@ result. A room's content comes from its seed, once. Nothing stored is rewritten.
 | PR [985](https://github.com/Joefed98/brain-blitz-duel/pull/985), which joined them and fixed the audit's faults | On `main` |
 | Wave 0: PRs [695](https://github.com/Joefed98/brain-blitz-duel/pull/695), [697](https://github.com/Joefed98/brain-blitz-duel/pull/697), [702](https://github.com/Joefed98/brain-blitz-duel/pull/702) | On `main` |
 | The live server audit (PR [978](https://github.com/Joefed98/brain-blitz-duel/pull/978)) | **Brought in**: `docs/audit-dec26/live-server.md` |
-| The secret dice proposal (PR [1000](https://github.com/Joefed98/brain-blitz-duel/pull/1000)) | **Brought in**: `docs/live/secret-dice-proposal.md`. Not built |
+| The secret dice proposal (PR [1000](https://github.com/Joefed98/brain-blitz-duel/pull/1000)) | **Built on 2 January**: `server-plan.md` section 24 |
 | Mockups: live match screens (PR [993](https://github.com/Joefed98/brain-blitz-duel/pull/993)), TV game show ([896](https://github.com/Joefed98/brain-blitz-duel/pull/896)), party games ([902](https://github.com/Joefed98/brain-blitz-duel/pull/902)), party TV ([1019](https://github.com/Joefed98/brain-blitz-duel/pull/1019)), rooms and TV ([958](https://github.com/Joefed98/brain-blitz-duel/pull/958)), watching ([959](https://github.com/Joefed98/brain-blitz-duel/pull/959)), Versus ([1000](https://github.com/Joefed98/brain-blitz-duel/pull/1000)) | Left where they are. They are pictures, not code |
 
 All 209 branches on GitHub were searched for live files that `main` lacks. Everything else found was an older copy.
@@ -51,11 +51,11 @@ All 209 branches on GitHub were searched for live files that `main` lacks. Every
 - **One switch:** `scripts/live-server.sh` with `off`, `on`, `drain` and `look`, always told which copy first (`test` or `joulz.uk`), and for joulz.uk
   `secret`, `route` and `unroute`.
 - **A rehearsal** (`scripts/live-rehearse.ts`): scripted players on the real server, in made-up rooms.
-- **The two-phone test:** `test.joulz.uk/test-live`, on the test copy's own live server (`docs/test-address.md`).
+- **The two-phone test** was to be at test.joulz.uk. Joe dropped that address: he plays on joulz.uk, in rooms he hosts (`go-live.md`).
 - **The deal, the phones' word and the seat** (below), off.
 - **Four new checks:** `live-rehearse-check` for all of it together, `live-deal-check` from the lobby to the stored result, `live-show-room-check` for
   the show channel with the app's own answers, and `live-server-check` for the switch.
-- **It has the test address's branch in it** (`claude/test-address-dec30`), so this branch can go straight onto test.joulz.uk.
+- **Since 2 January it has the whole live family in it**, and the batch of 30 December: the table at the top of pull request 1041 says what.
 
 ## What works in a local run
 
@@ -90,7 +90,7 @@ Other checks prove the rest: stopping and restarting the server mid-match and `d
    (`next-live/`), and so is attack for Blockzone (`attack/`).
 2. **Party rooms:** the host's screen, and the party games themselves.
 3. **A limit for slow lines.** It has to be measured first.
-4. **Secret dice,** for Bluff.
+4. **Bluff itself.** What it needed (secret dice) was built on 2 January.
 5. **Wave 0's app side:** tickets for ordinary rounds and the stream from the phone. Not recommended now.
 
 **Built since this page was first written, and off** (`server-plan.md` section 18): the deal, each phone telling the room which live games it can play,

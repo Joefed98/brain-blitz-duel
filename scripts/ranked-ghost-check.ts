@@ -379,14 +379,14 @@ function watched(type: Game, view: (ms: number) => { at: readonly number[] } | n
   const { drawSlipstreamDay } = await import("../src/lib/arcade/slipstream2.renderer");
   const { drawVertigoRoll } = await import("../src/lib/arcade/vertigoRoll.renderer");
   const { drawHoverSkim } = await import("../src/lib/arcade/hoverSkim.renderer");
-  const { swingArtGameFor } = await import("../src/lib/arcade/swing.renderer");
+  const { drawGrapplerRace } = await import("../src/lib/arcade/grapplerRaceEnd.renderer");
   const { moonArtGameFor } = await import("../src/lib/arcade/ricochetNinja.renderer");
   const { orbitRev3ArtGame } = await import("../src/lib/arcade/orbit.renderer");
   type C = CanvasRenderingContext2D;
   const draws: Partial<Record<Game, (c: C, s: never) => void>> = {
     hover: (c, s) => drawHoverSkim(c, s, size),
     slipstream: (c, s) => drawSlipstreamDay(c, s, { x0: 0, y0: 0, x1: size.width, y1: size.height }),
-    swing: (c, s) => swingArtGameFor(latest("swing").puzzle["swingRev"] as number).draw(c, s, size),
+    swing: (c, s) => drawGrapplerRace(c, s, size, true),
     ricochet: (c, s) => (moonArtGameFor(latest("ricochet").puzzle["ricoRev"] as number) as { draw: (c: C, s: never, z: unknown) => void }).draw(c, s, size),
     orbit: (c, s) => (orbitRev3ArtGame as unknown as { draw: (c: C, s: never, z: unknown) => void }).draw(c, s, size),
     vertigo: (c, s) => drawVertigoRoll(c, s, size, null),
@@ -439,7 +439,8 @@ function watched(type: Game, view: (ms: number) => { at: readonly number[] } | n
     for (let ms = 0; ms < list[list.length - 1]![0]; ms += 7) if (!rings.has(viewAt(list.filter((_, i) => i % 6 === 0), ms, rivalRulesOf("swing")!)!.held)) between += 1;
     check(rings.size > 10 && between === 0, `swing: the ghost's ring is always one it held, never one between (${rings.size - 1} rings)`);
     let state = stepper.init();
-    for (let t = 1; t <= 48; t++) state = stepper.step(state, t);
+    // (The first moment past tick 48 when he hangs from a ring: the forest of swingRev 24 starts on his feet.)
+    for (let t = 1; t <= 48 || (t < 600 && read(state)![2] === 0); t++) state = stepper.step(state, t);
     const at = read(state)!;
     const inked = (held: number): number => {
       setCourseGhostSource(() => [{ key: "rival", name: "", colour: "#FF2020", character: null, gx: at[0] + 60 * 256, gy: at[1], gz: 0, held, vel: [0, 0, 0], recorded: false, rival: true }], { colour: "#FF2020", character: null });

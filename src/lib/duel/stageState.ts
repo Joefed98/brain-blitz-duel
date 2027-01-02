@@ -18,11 +18,15 @@
  * stage-state-reload-check proves it.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
 import { DRAFT_TTL_MS, type DraftStorage } from "./roomDraft";
 
 const buckets = new Map<string, Map<string, unknown>>();
+/** What a board shows that is no input of its round (useShownState): here only to be read by a watcher's stream, never stored. */
+const shown = new Map<string, Map<string, unknown>>();
+/** The same on the watcher's side: what the player's board shows, by the watcher's key. */
+const mirrored = new Map<string, Map<string, unknown>>();
 
 export const STAGE_STATE_PREFIX = "duelz.roomStage.v1:";
 /** A stored bucket older than this is never restored (the draft keeper's limit). */
@@ -221,6 +225,8 @@ function bucketFor(stateKey: string): Map<string, unknown> {
 /** Forgets one round's inputs — used when a room ends or practice restarts. */
 export function clearStageState(stateKey: string): void {
   buckets.delete(stateKey);
+  shown.delete(stateKey);
+  mirrored.delete(stateKey);
 }
 
 /**
@@ -246,6 +252,40 @@ export function fillStageState(stateKey: string, text: string, each: (value: unk
     bucket.set(name.replace(/\d{13}/g, (ms) => String(each(Number(ms)))), each(decodeValue(value)));
   }
   buckets.set(stateKey, bucket);
+}
+
+/**
+ * Watching a player's puzzle (2 Jan 2027, src/lib/live/look/): their phone reads its own board's inputs, one tagged text a name, and
+ * the watcher's copy of the board, under a key of its own, is brought up to them. A value that can't round-trip is left out.
+ */
+export function readStageValues(stateKey: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, value] of buckets.get(stateKey) ?? []) {
+    const text = encodeStageValue(value);
+    if (text !== null) out[name] = text;
+  }
+  for (const [name, value] of shown.get(stateKey) ?? []) {
+    const text = encodeStageValue(value);
+    if (text !== null) out[SHOWN_MARK + name] = text;
+  }
+  return out;
+}
+
+/** Marks a value of useShownState among the inputs on the wire. */
+const SHOWN_MARK = "~";
+
+export function patchStageState(stateKey: string, values: Readonly<Record<string, string>>): void {
+  const bucket = bucketFor(stateKey);
+  let extra = mirrored.get(stateKey);
+  if (!extra) mirrored.set(stateKey, (extra = new Map()));
+  for (const [name, text] of Object.entries(values)) {
+    try {
+      if (name.startsWith(SHOWN_MARK)) extra.set(name.slice(SHOWN_MARK.length), decodeStageValue(text));
+      else bucket.set(name, decodeStageValue(text));
+    } catch {
+      // Not one of ours: the board keeps what it had.
+    }
+  }
 }
 
 /**
@@ -297,4 +337,46 @@ export function useStageState<T>(
   );
 
   return [value, set] as const;
+}
+
+/**
+ * Exactly `useState`, for what a board shows that isn't an input of the round (the square picked up, a path under the finger): it
+ * starts afresh with the board and is never stored. Kept here as well so that a watcher's copy of the board (src/lib/live/look/) can
+ * show the same: there, the player's value stands in for the copy's own.
+ */
+export function useShownState<T>(stateKey: string | undefined, name: string, initial: T | (() => T)): readonly [T, Dispatch<SetStateAction<T>>] {
+  const [value, set] = useState(initial);
+  return [useShownValue(stateKey, name, value), set] as const;
+}
+
+/** The same for a value the board works out. */
+export function useShownValue<T>(stateKey: string | undefined, name: string, value: T): T {
+  useShown(stateKey, name, value);
+  const from = stateKey ? mirrored.get(stateKey) : undefined;
+  return from?.has(name) ? (from.get(name) as T) : value;
+}
+
+function useShown(stateKey: string | undefined, name: string, value: unknown, version?: number): void {
+  useEffect(() => {
+    if (!stateKey || mirrored.has(stateKey)) return;
+    let values = shown.get(stateKey);
+    if (!values) shown.set(stateKey, (values = new Map()));
+    values.set(name, value);
+  }, [stateKey, name, value, version]);
+}
+
+/**
+ * The same for a board that keeps its plays in a ref beside a version it counts up: on the watcher's copy the ref is brought up to the
+ * player's, and the version returned goes up with it.
+ */
+export function useShownRef<T>(stateKey: string | undefined, name: string, ref: { current: T }, version: number): number {
+  useShown(stateKey, name, ref.current, version);
+  const last = useRef<{ value: unknown; n: number }>({ value: undefined, n: 0 });
+  const from = stateKey ? mirrored.get(stateKey) : undefined;
+  if (from?.has(name)) {
+    if (from.get(name) !== last.current.value) last.current = { value: from.get(name), n: last.current.n + 1 };
+    // At every draw: the board empties its ref as a round begins.
+    ref.current = from.get(name) as T;
+  }
+  return version + last.current.n;
 }

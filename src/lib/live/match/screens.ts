@@ -10,6 +10,14 @@ import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import { LIVE_STORM_ENABLED } from "@/config/liveStormConfig";
 import { LIVE_RACES_ON } from "@/config/liveRacesConfig";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
+import { LIVE_DIVIDE_ENABLED } from "@/config/liveDivideConfig";
+import { LIVE_CIRCUIT_ENABLED } from "@/config/liveCircuitConfig";
+import { LIVE_COMMON_ENABLED } from "@/config/liveCommonConfig";
+import { LIVE_TRIO_ENABLED } from "@/config/liveTrioConfig";
+import { LIVE_THIEF_ENABLED } from "@/config/liveThiefConfig";
+import { LIVE_COMMON_ROOM_ENABLED } from "@/config/liveCommonRoomConfig";
+import { LIVE_TRIO_ROOM_ENABLED } from "@/config/liveTrioRoomConfig";
+import { PARTY_RESULTS, PARTY_SCREENS } from "@/lib/party/screens";
 import { BLOCKZONE_LIVE_ENABLED } from "../games/blockzone/switch";
 import type { MatchLineState } from "./line";
 import type { LiveEnding, LivePerson } from "./people";
@@ -68,6 +76,14 @@ export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: Comp
   ...(BLOCKZONE_LIVE_ENABLED ? { "blockzonelive@2": () => import("../games/blockzone/BlockzoneLive") } : {}),
   ...(LIVE_STORM_ENABLED ? { "stormlive@1": () => import("../games/storm/StormLive") } : {}),
   ...Object.fromEntries(LIVE_RACES_ON.map((key) => [key, () => import("../games/race/Race")])),
+  ...(LIVE_DIVIDE_ENABLED ? { "dividelive@1": () => import("../games/divide/DivideLive") } : {}),
+  ...(LIVE_CIRCUIT_ENABLED ? { "circuitlive@1": () => import("../games/circuit/CircuitLive") } : {}),
+  ...(LIVE_COMMON_ENABLED ? { "commonlive@1": () => import("../games/common/CommonLive") } : {}),
+  ...(LIVE_TRIO_ENABLED ? { "triolive@1": () => import("../games/trio/TrioLive") } : {}),
+  ...(LIVE_THIEF_ENABLED ? { "thieflive@1": () => import("../games/thief/ThiefLive") } : {}),
+  ...(LIVE_COMMON_ROOM_ENABLED ? { "commonparty@1": () => import("../games/common/RoomLive") } : {}),
+  ...(LIVE_TRIO_ROOM_ENABLED ? { "trioparty@1": () => import("../games/trio/RoomLive") } : {}),
+  ...PARTY_SCREENS,
 };
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
@@ -77,6 +93,13 @@ export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: Compo
   "curlchamp@2": () => import("../games/curlchamp/Still"),
   "blockzonelive@2": () => import("../games/blockzone/Still"),
   "stormlive@1": () => import("../games/storm/Still"),
+  "dividelive@1": () => import("../games/divide/Still"),
+  "circuitlive@1": () => import("../games/circuit/Still"),
+  "commonlive@1": () => import("../games/common/Still"),
+  "triolive@1": () => import("../games/trio/Still"),
+  "thieflive@1": () => import("../games/thief/Still"),
+  "commonparty@1": () => import("../games/common/RoomStill"),
+  "trioparty@1": () => import("../games/trio/RoomStill"),
 };
 /** Every race of the whole room, and the solo game it is: their screens are one (games/race), and so is their TV (components/tv/race). */
 export const RACE_TYPES: Readonly<Record<string, PuzzleType>> = {
@@ -100,4 +123,12 @@ export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: Compo
   "blockzonelive@2": () => import("../games/blockzone/after"),
   "stormlive@1": () => import("../games/storm/after"),
   ...everyRace(() => () => import("../games/race/after")),
+  "dividelive@1": () => import("../games/divide/after"),
+  "circuitlive@1": () => import("../games/circuit/after"),
+  "commonlive@1": () => import("../games/common/after"),
+  "triolive@1": () => import("../games/trio/after"),
+  "thieflive@1": () => import("../games/thief/after"),
+  "commonparty@1": () => import("../games/common/room.after"),
+  "trioparty@1": () => import("../games/trio/room.after"),
+  ...PARTY_RESULTS,
 };

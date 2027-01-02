@@ -81,7 +81,7 @@ one after it in `RACES`, change its number in `liveRacesConfig.ts`, `words.ts` a
 
 ## Switching it on
 
-`JOULZ_LIVE_RACES=hover,orbit` (or `all`) in front of the deploy builds those races in (`scripts/live-races/plugin.ts`); the
+The build for Joe's rooms (`JOULZ_LIVE_HOSTS=1`, [go-live.md](go-live.md)) has all eight. `JOULZ_LIVE_RACES=hover,orbit` beside it builds in only those (`scripts/live-races/plugin.ts`); the
 repo's switches stay off. The live server must carry them too (`go-live.md`). The names: hover, downhill, vertigo, swerve, slipstream, apex,
 moonclimb, orbit. To rehearse against the real server with scripted players in made-up rooms:
 `bun scripts/live-rehearse.ts --at=<address> --only=races` (or `hover`, `apex-16`, …).

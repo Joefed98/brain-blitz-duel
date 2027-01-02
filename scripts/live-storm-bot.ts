@@ -3,7 +3,7 @@
  * threat only after reacting to it, thinks between plans, aims with error and lags), who also sees lightning sent at it once it
  * is marked on the ground. Used by the checks and by nothing else.
  */
-import { STORM_BOLT, STORM_INPUT_TARGET, stormClampTarget, type StormState, type StormThreat } from "../src/lib/arcade/storm";
+import { STORM_BOLT, STORM_H, STORM_INPUT_TARGET, STORM_TOP, STORM_W, stormClampTarget, stormClear, stormLive, type StormState, type StormThreat } from "../src/lib/arcade/storm";
 import { FieldPhone } from "../src/lib/live/field/phone";
 import { seatIn, stormLiveGame, type StormLiveState, type StormSeat } from "../src/lib/live/games/storm/game";
 import { STORM_LIVE_TUNING as T } from "../src/lib/live/games/storm/tuning";
@@ -86,6 +86,22 @@ function withVolley(s: StormState, v: NonNullable<StormSeat["volley"]>): [StormS
   const extra = v.xs.map((x): StormThreat => ({ k: STORM_BOLT, t0: v.at, go: v.go, end: v.end, x: x * 256, y: 0, w: T.width, vx: 0, vy: 0 }));
   const put = <V>(list: readonly V[], more: readonly V[]): V[] => [...list.slice(0, from), ...more, ...list.slice(from)];
   return [{ ...s, plan: { ...s.plan, threats: put(s.plan.threats, extra) }, tf: put(s.tf, extra.map(() => 0)) }, { from, n: extra.length }];
+}
+
+/** Where a spark that wants to be hit by the storm itself goes: the nearest place that something of the storm's will be in. */
+export function intoTheStorm({ run: s }: StormSeat): { x: number; y: number } | null {
+  for (let in_ = 2; in_ <= 90; in_ += 4) {
+    const tick = s.tick + in_;
+    const live = s.plan.threats.filter((th) => stormLive(th, tick));
+    if (!live.length) continue;
+    const places: { x: number; y: number; far: number }[] = [];
+    for (let x = 15; x < STORM_W; x += 20) for (let y = STORM_TOP + 20; y < STORM_H - 10; y += 20) {
+      const far = Math.hypot(x - (s.px >> 8), y - (s.py >> 8));
+      if (far <= in_ * 10 && live.some((th) => stormClear(th, tick, x * 256, y * 256) < -512)) places.push({ x, y, far });
+    }
+    if (places.length) return places.reduce((a, b) => (b.far < a.far ? b : a));
+  }
+  return null;
 }
 
 /** Two thumbs on the rules alone, no lines: the finished match, and every state to `see`. */

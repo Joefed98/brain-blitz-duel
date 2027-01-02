@@ -55,7 +55,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // (27 Dec 2026: 3,847 draws took parts 1 to 7 to 41; 104 parts give about 37 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 104 → 120 parts for the Ranked story screens
   // (30 Dec 2026: 4,409 draws took every part to 42–43; 120 parts give about 37 a part), jobs unchanged.
-  "theme-check.tsx": { parts: 120, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 120 → 136 parts for the joined live branch's
+  // screens (2 Jan 2027: 4,891 draws took every part to 40–41; 136 parts give about 36 a part), jobs unchanged.
+  "theme-check.tsx": { parts: 136, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level
@@ -221,7 +223,9 @@ export const SHARDS: Record<string, string[]> = {
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
   play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4",
     // Live races on a phone and the TV (2 Jan 2027, about 50 s an item, two items a part).
-    "live-race-screen-check.ts@1/7", "live-race-screen-check.ts@2/7", "live-race-screen-check.ts@3/7", "live-race-screen-check.ts@4/7"],
+    "live-race-screen-check.ts@1/7", "live-race-screen-check.ts@2/7", "live-race-screen-check.ts@3/7", "live-race-screen-check.ts@4/7",
+    // The TV party games' screens (2 Jan 2027): about a minute a part.
+    "party-screens-check.ts@1/5", "party-screens-check.ts@2/5", "party-screens-check.ts@3/5", "party-screens-check.ts@4/5", "party-screens-check.ts@5/5"],
   play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx",
     // Live Rally on its own dev server (30 Dec 2026, about 105 s whole), in halves.
     "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2", "live-puck-rush-screen-check.ts@1/4", "live-puck-rush-screen-check.ts@2/4", "live-puck-rush-screen-check.ts@3/4", "live-puck-rush-screen-check.ts@4/4",
@@ -233,10 +237,12 @@ export const SHARDS: Record<string, string[]> = {
     "live-blockzone-screen-check.ts@1/3", "live-blockzone-screen-check.ts@2/3", "live-blockzone-screen-check.ts@3/3", "live-blockzone-tv-check.ts",
     // The Storm live the same way (2 Jan 2027), in thirds.
     "live-storm-screen-check.ts@1/3", "live-storm-screen-check.ts@2/3", "live-storm-screen-check.ts@3/3",
-    // The ranked 1v1's score bar with every ranked game, in quarters (~60-90 s each), and its race ghost in the room (~80 s), 2 Jan 2027.
-    "duel-bar-room-check.ts@1/4", "duel-bar-room-check.ts@2/4", "duel-bar-room-check.ts@3/4", "duel-bar-room-check.ts@4/4", "ranked-ghost-room-check.ts",
     // And the last of the live races' screens.
-    "live-race-screen-check.ts@5/7", "live-race-screen-check.ts@6/7", "live-race-screen-check.ts@7/7"],
+    "live-race-screen-check.ts@5/7", "live-race-screen-check.ts@6/7", "live-race-screen-check.ts@7/7",
+    // Live Ranked's screens, the same way (2 Jan 2027, about 3 min whole), in quarters.
+    "live-ranked-screen-check.ts@1/4", "live-ranked-screen-check.ts@2/4", "live-ranked-screen-check.ts@3/4", "live-ranked-screen-check.ts@4/4",
+    // The ranked 1v1's score bar with every ranked game, in quarters (~60-90 s each), and its race ghost in the room (~80 s), 2 Jan 2027.
+    "duel-bar-room-check.ts@1/4", "duel-bar-room-check.ts@2/4", "duel-bar-room-check.ts@3/4", "duel-bar-room-check.ts@4/4", "ranked-ghost-room-check.ts"],
   // The longest single check (244 answer reveals, ~20 min on 2 cores), on its own dev server: on the bundled page Sprint's
   // answer board settles smaller every time, on a dev server only some of the time, so it is not one that shares.
   // cast-check in tenths (27 Dec 2026): six characters in every game that draws the Captain, about 10 min whole, past run-checks' 300 s.
@@ -266,7 +272,13 @@ export const SHARDS: Record<string, string[]> = {
   // offline-practice-check (24 Dec 2026): every game with the phone's own offline score, played with the network cut and
   // then compared with the server's stored one, on a production build of its own (~2 min build and ~2-3 min a part).
   play30: ["offline-practice-check.ts@1/8", "offline-practice-check.ts@2/8", "offline-practice-check.ts@3/8", "offline-practice-check.ts@4/8"],
-  play31: ["offline-practice-check.ts@5/8", "offline-practice-check.ts@6/8", "offline-practice-check.ts@7/8", "offline-practice-check.ts@8/8"],
+  play31: ["offline-practice-check.ts@5/8", "offline-practice-check.ts@6/8", "offline-practice-check.ts@7/8", "offline-practice-check.ts@8/8",
+    // watching-board-check (2 Jan 2027: every puzzle board beside its watcher, ~170 s whole), in quarters on a dev server.
+    "watching-board-check.ts@1/4", "watching-board-check.ts@2/4", "watching-board-check.ts@3/4", "watching-board-check.ts@4/4"],
+  // The live matches of 2 Jan 2027 on their own dev servers, in real time: five games for two (~8 min whole), and the whole room's
+  // Common Ground and Trio (~9 min whole).
+  play32: ["live-versus-screen-check.ts@1/5", "live-versus-screen-check.ts@2/5", "live-versus-screen-check.ts@3/5", "live-versus-screen-check.ts@4/5", "live-versus-screen-check.ts@5/5"],
+  play33: ["live-party-screen-check.ts@1/4", "live-party-screen-check.ts@2/4", "live-party-screen-check.ts@3/4", "live-party-screen-check.ts@4/4"],
   // theme-check and no-wrap-check: their own jobs, worked out from PAGE_CHECK_SPLITS (above). Never list their parts by hand.
   ...pageCheckJobs(),
   // Non-browser checks. puzzle-bank-check's every-entry verification and
@@ -969,6 +981,20 @@ export const SHARDS: Record<string, string[]> = {
     "live-race-check.ts@2/4",
     "live-race-check.ts@3/4",
     "live-race-check.ts@4/4",
+    // The TV party games (2 Jan 2027): every game's rules and rooms on a simulated network, then at real sockets in real time
+    // (two or three games a part, each under 3 min on a busy 4-core machine).
+    "party-games-check.ts@1/5",
+    "party-games-check.ts@2/5",
+    "party-games-check.ts@3/5",
+    "party-games-check.ts@4/5",
+    "party-games-check.ts@5/5",
+    "party-rooms-worker-check.ts@1/7",
+    "party-rooms-worker-check.ts@2/7",
+    "party-rooms-worker-check.ts@3/7",
+    "party-rooms-worker-check.ts@4/7",
+    "party-rooms-worker-check.ts@5/7",
+    "party-rooms-worker-check.ts@6/7",
+    "party-rooms-worker-check.ts@7/7",
   ],
 };
 

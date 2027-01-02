@@ -7,11 +7,11 @@
  * 3D view (three/games/vertigoRoll3d.ts) the solid things are the 3D canvas's and only the marks are drawn here: the line behind
  * the ball, its shade, the light its spin drags round, the sparks, and the ring that runs down after a fall.
  */
+import { drawGhostFigure, liveRivalsNow, rivalGhostNow } from "./courseGhosts.renderer";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { reducedMotion } from "./art.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { CanvasSize } from "./engine";
-import { drawGhostFigure, liveRivalsNow, rivalGhostNow } from "./courseGhosts.renderer";
 import { VR_EV, VR_FLARE, VR_GAP, VR_HOLD, VR_ROAD, VR_SLAB, VR_U, vrHalf, type VrState } from "./vertigoRoll";
 import { vrBody, vrFrame, vrHead, vrNewView, vrPathOf, vrPt, vrRound, vrShown, vrWallShown, VR_R, VR_ROUND, vrSkin, type V3, type VrFrame, type VrPath, type VrRace, type VrView } from "./vertigoRollView";
 import { vgGlow, vgGround } from "./vertigoArt.renderer";
