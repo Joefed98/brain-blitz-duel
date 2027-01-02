@@ -26,6 +26,7 @@ import { chargebank4DealSeed } from "@/lib/duel/chargebank4Deal.server";
 import { cb4Checkpoint } from "@/lib/arcade/chargebank4";
 import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
 import { moon11DealSeed } from "@/lib/duel/moonDeal11.server";
+import { tiltTimedDeals } from "@/lib/duel/tiltDealTimed.server";
 import { moon12DealSeed } from "@/lib/duel/moonDeal12.server";
 import { onebolt2DealSeed } from "@/lib/duel/oneboltDeal2.server";
 import { onebolt3DealSeed } from "@/lib/duel/oneboltDeal3.server";
@@ -2083,6 +2084,8 @@ const GAMES: Game[] = [
   })),
   // Iron Wall bastionRev 10.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `bastion/armour-${level}`, interval: VALLEY_CHECKPOINT_INTERVAL, game: bastionValleyGameFor(level, 10), checkpoint: valleyCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionValleyRun, replay: (seed: number, raw: string) => replayBastionValleyRun(seed, raw, level, 10), seedFor: (n: number) => bastion10DealSeed(n, level) })),
+  // Tilt tiltRev 16.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `tilt/timed-${lv}`, game: tiltGameForLevel(16, lv === "normal" ? undefined : lv), checkpoint: tiltCheckpoint, mode: "events" as const, rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, 16, lv === "normal" ? undefined : lv), seedFor: (n: number) => tiltTimedDeals(lv)[n % tiltTimedDeals(lv).length]! })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

@@ -53,8 +53,8 @@ import {
   TILT_S_MAZES,
   TILT_V11_BAND_CURVE,
   TILT_X_H,
-  type TiltState, TILT_REV_LEAN, TILT_REV_PLATES } from "../src/lib/arcade/tilt";
-import { TILT_V15_BAND_CURVE } from "../src/lib/arcade/tiltPlates";
+  type TiltState, TILT_REV_LEAN } from "../src/lib/arcade/tilt";
+import { TILT_REV_TIMED, TILT_V16_BAND_CURVE } from "../src/lib/arcade/tiltPlates";
 import { replayTiltRun } from "../src/lib/duel/tilt";
 import { TILT_BANK } from "../src/lib/duel/tiltBank.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -110,7 +110,7 @@ section("wiring: the deal, the help, the intro, the standard module, the demo an
   // Changed with Joe's approval, 23 Nov 2026 (D6): LIVE_BANDS and the standard entry name the dealt tiltRev 13 (tiltRev 12's first three mazes, on tiltRev 11's core line).
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
   // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
-  ok(live.field === "tiltRev" && live.rev === TILT_REV_PLATES && live.curve === TILT_V15_BAND_CURVE, "LIVE_BANDS: the dealt tiltRev 15 on its own core line");
+  ok(live.field === "tiltRev" && live.rev === TILT_REV_TIMED && live.curve === TILT_V16_BAND_CURVE, "LIVE_BANDS: the dealt tiltRev 16 on its own core line");
   ok(TILT_V11_BAND_CURVE.units.join() === `0,${TILT_P_CORE_MAX}` && TILT_V11_BAND_CURVE.points.join() === `0,${TILT_P_CORE_MAX}`, "the core's line is straight, 0 → 0 and 140 → 140");
   ok(TILT_P_CORE_MAX === 140 && TILT_P_PAR_MAX === 24 && TILT_P_CLEAN_POINTS === 12 && TILT_P_SPEED_POINTS === 24, "parts: core 140, par 24, clean 12, speed 24");
   ok(TILT_P_CORE_MAX + TILT_P_PAR_MAX + TILT_P_CLEAN_POINTS + TILT_P_SPEED_POINTS === 200, "the parts' maxima add up to 200");
@@ -135,7 +135,7 @@ section("wiring: the deal, the help, the intro, the standard module, the demo an
   const demos = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14).
   // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
-  ok(/tiltRev !== TILT_REV_PLATES\) return null/.test(demos), "the intro demo plays only when recorded on the dealt tiltRev 15 (22 Dec 2026; 14 since 18 Dec 2026; 13 since D6)"); // Changed with Joe's approval, 23 Nov 2026
+  ok(/tiltRev !== TILT_REV_TIMED\) return null/.test(demos), "the intro demo plays only when recorded on the dealt tiltRev 16 (22 Dec 2026; 14 since 18 Dec 2026; 13 since D6)"); // Changed with Joe's approval, 23 Nov 2026
   const art = readFileSync("src/lib/arcade/tiltArt.renderer.ts", "utf8");
   ok(/if \(state\.parClean\)[\s\S]{0,400}`Par \$\{Math\.ceil\(left \/ 60\)\} s`[\s\S]{0,300}"Clean"/.test(art), "the HUD shows the par countdown and \"Clean\" on tiltRev 11 (no star count)");
   ok(/label: \(\) => "UNDER PAR!"/.test(art) && /if \(rev === TILT_REV_PAR\) return tiltParArtGame;/.test(art), "the success layer pops UNDER PAR! and tiltRev 11 has its own art game");

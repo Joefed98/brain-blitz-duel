@@ -30,7 +30,7 @@ import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
 import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V17_GOALS_MAX, MATCHUP_V17_LEVELS, MATCHUP_V17_REFILL_MAX, MATCHUP_V17_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_T_MAZES } from "../src/lib/arcade/tilt";
-import { TILT_LEVELS_V15, TILT_V15_PAR } from "../src/lib/arcade/tiltPlates";
+import { TILT_LEVELS_V15, TILT_V16_TIME } from "../src/lib/arcade/tiltPlates";
 import { SWING_RACE_OF, SWING_RACE_STD_SPEC } from "../src/lib/arcade/swingRace";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_AGREED_NORMAL, CLAY_QUICK_FULL_TICKS } from "../src/lib/arcade/clayShoot";
@@ -128,7 +128,7 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "tilt")
     // Changed with Joe's approval, 23 Nov 2026 (D6): tiltRev 13's Normal has three mazes (TILT_T_MAZES).
     // Changed 22 Dec 2026 (routine consequence of tiltRev 15): no clean-run or speed parts; par is "Par times" 30.
-    specs.push({ parts: [{ label: "Par times", max: TILT_V15_PAR, of: TILT_T_MAZES }] });
+    specs.push({ parts: [{ label: "Par times", max: TILT_V16_TIME, of: TILT_T_MAZES }] });
   for (const s of specs) {
     const p = s?.parts?.find((x: any) => x.label === label);
     if (p) return { max: p.max, of: p.of, how: p.how };

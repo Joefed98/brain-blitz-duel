@@ -716,11 +716,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 40))),
   ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 60))),
   ch("matchup", "Treasure hunter", "Bring two treasure chests down on Expert.", "E", "fullset", false, all(full("Treasure", 50))),
-  // Tilt (tilt): mazes 170 + par times 30 (tiltRev 15, 22 Dec 2026). A clean run and speed no longer score, so those two
+  // Tilt (tilt): mazes 130 + par times 70 (tiltRev 16, 2 Jan 2027). A clean run and speed no longer score, so those two
   // challenges read the run's own falls and finish time.
-  ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Mazes", 170), f("falls", "eq", 0))),
-  ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par times", 30))),
-  ch("tilt", "Marble madness", "Finish all four Hard mazes within 58 s.", "H", "speed", true, all(full("Mazes", 170), f("endedSeconds", "lte", 58))),
+  ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Mazes", 130), f("falls", "eq", 0))),
+  ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par times", 70))),
+  ch("tilt", "Marble madness", "Finish all four Hard mazes within 58 s.", "H", "speed", true, all(full("Mazes", 130), f("endedSeconds", "lte", 58))),
   // Outpost (24 Dec 2026): enemies destroyed 120, hearts kept 40, early waves defended 40.
   // Bring It Down (27 Dec 2026): towers 110, one charge 50, homes safe 20, speed 20.
   ch("bringdown", "Falling into place", "Bring down every tower.", "C", "finish", false, all(f("won", "eq", 1))),

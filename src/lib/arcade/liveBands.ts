@@ -40,8 +40,8 @@ import { HOVER_REV_STRICT } from "./hover";
 import { HK_V17_BAND_CURVE, HOVER_REV_SKIM, HOVER_SKIM_STD_SPEC } from "./hoverSkim";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
 import { BRK18_SPEC, BRK_V18_BAND_CURVE, BRK_REV_DRILL, BRK_REV_STRICT } from "./breaker";
-import { TILT_REV_PLATES, TILT_REV_STRICT } from "./tilt";
-import { TILT_V15_BAND_CURVE, TILT_V15_STD } from "./tiltPlates";
+import { TILT_REV_STRICT } from "./tilt";
+import { TILT_REV_TIMED, TILT_V16_BAND_CURVE, TILT_V16_STD } from "./tiltPlates";
 import { ORBIT_REV_PACED, ORBIT_REV_STRICT } from "./orbit";
 import { ORBIT_PACED_STD_SPEC, ORBIT_V20_BAND_CURVE } from "./orbitRace";
 import { BEAT_REV_STRICT } from "./beat";
@@ -225,8 +225,9 @@ export const LIVE_BANDS = {
   // tiltRev 12 (3 Nov 2026): tiltRev 11's parts and straight line (35 a maze, to 140) with bigger marbles and keys.
   // tiltRev 13 (22 Nov 2026, the scoring review's I8): Normal deals tiltRev 12's first three mazes, each part over three
   // (the core's straight line 46⅔ a maze, to 140), speed full by 55 s.
-  // tiltRev 15 (pressure plates, 22 Dec 2026): mazes whole and part 170 on a straight line, par times 30 on top.
-  tilt: { field: "tiltRev", rev: TILT_REV_PLATES, curve: TILT_V15_BAND_CURVE, strictRev: TILT_REV_STRICT, std: TILT_V15_STD },
+  // tiltRev 15 (pressure plates, 22 Dec 2026): mazes whole and part 170 on a straight line, par times 30 on top; tiltRev 16
+  // (2 Jan 2027) 130 and 70, the par times by how quick.
+  tilt: { field: "tiltRev", rev: TILT_REV_TIMED, curve: TILT_V16_BAND_CURVE, strictRev: TILT_REV_STRICT, std: TILT_V16_STD },
   // orbitRev 13 (the arcade scoring standard): planets on a straight line to 130; speed and features pay up to 70 more.
   // orbitRev 14 (the fuel meter): the same parts and straight line on the fuel bank's zigzag courses.
   // orbitRev 17 (22 Nov 2026, D5 item H4): orbitRev 16's play and parts; a lost flight ends at once.

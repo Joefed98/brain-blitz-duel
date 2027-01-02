@@ -129,7 +129,7 @@ import {
   TILT_S_MAZES,
   TILT_X_TWO_FROM,
 } from "@/lib/arcade/tilt";
-import { TILT_V15_STD } from "@/lib/arcade/tiltPlates";
+import { TILT_V15_STD, TILT_V16_STD } from "@/lib/arcade/tiltPlates";
 import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
 import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
@@ -3023,6 +3023,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Drag the dial", detail: "to lean; further leans it more." },
         { action: "Keys open gates;", detail: "do every maze in 90 seconds." },
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "Beat each maze’s time", detail: "on the brass plate. After it, the points left count down." }]),
         { action: "Two marbles at once?", detail: "Each to its own colour." },
         { action: "Leaning:", detail: "the further you drag from the dial’s centre, the harder the marbles pull. Let go to level the table. On a computer, hold the arrows or WASD, two at once for a diagonal; short taps lean gently.", helpOnly: true },
         { action: "Keys and gates:", detail: "a gate stays shut until either marble rolls over its key. A gate and its key share a colour.", helpOnly: true },
@@ -3030,10 +3031,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Black holes:", detail: "a marble that falls in goes back to its start. The clock keeps running.", helpOnly: true },
         { action: "Ice:", detail: "on the faintly frosted cells the marble keeps its speed and slides further, so ease off before a turn or a hole.", helpOnly: true },
         { action: "Cups:", detail: "the blue marble goes in the blue cup, the amber marble in the amber cup. The maze is done when every marble is home. The marbles roll through each other.", helpOnly: true },
-        { action: "Maze time:", detail: "every maze has its own time, the same for everyone. It counts down on the top edge of the table; get every marble home before it runs out.", helpOnly: true },
+        { action: "Maze time:", detail: dealPinned("arcadePreDifficulty") ? "every maze has its own time, the same for everyone. It counts down on the top edge of the table; get every marble home before it runs out." : "every maze has its own time, the same for everyone. It counts down on the brass plate at the top edge of the table. Get every marble home inside it for the maze’s whole time share. After that the plate shows the points left, such as +14, counting down to none.", helpOnly: true },
         { action: "Levels:", detail: "Easy is three mazes with one marble and keys, no holes or ice; Normal three mazes with ice and holes, the amber marble joining on maze 3; Hard four tighter mazes, two with a pressure plate; Expert four bigger mazes with two marbles, a key gate and a plate gate in each, ice and more holes.", helpOnly: true },
       ],
-      score: listFromSpec(TILT_V15_STD, Object.fromEntries(TILT_V15_STD.parts.map((p) => [p.key, p.how ?? ""]))),
+      score: ((spec) => listFromSpec(spec, Object.fromEntries(spec.parts.map((p) => [p.key, p.how ?? ""]))))(dealPinned("arcadePreDifficulty") ? TILT_V15_STD : TILT_V16_STD),
     } : {
       goal: "Roll each marble into its own cup.",
       how: [

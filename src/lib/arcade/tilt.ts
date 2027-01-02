@@ -18,7 +18,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdFinal, stdLine } from "./arcadeStandard";
-import { stepPlates, TILT_PLATE, tiltDishOffset, tiltDishPull, tiltPlateBandParts, tiltPlatesGame } from "./tiltPlates";
+import { stepPlates, TILT_PLATE, tiltDishOffset, tiltDishPull, tiltPlateBandParts, tiltPlatesGame, TILT_REV_TIMED } from "./tiltPlates";
 import { icos, isin, TRIG_ONE } from "./trig";
 import { speedBonusCurve } from "../duel/speedPar";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
@@ -341,6 +341,8 @@ export interface TiltState extends BandFields {
   plateLock?: number;
   plateDown?: number;
   plateTick?: number;
+  /** tiltRev 16 only (2 Jan 2027; tiltPlates.ts): the level whose maze times the run pays by. */
+  timed?: TiltLevel | "normal";
   /**
    * Levels (stage 3, 15 Nov 2026; tiltRev 12 only): the level a non-Normal round was dealt at, whose mazes, pars and
    * speed line (TILT_LEVELS) it plays; absent on every Normal round. In the checkpoint checksum.
@@ -1113,6 +1115,7 @@ export function tiltCellCentre(m: Maze, c: number): { x: number; y: number } {
 export const tiltRev2Game: ArcadeGame<TiltState, ArcadeInputEvent | null> = { ...tiltGame, init: initRev2, step: bandStep(stepRev2, tiltTrack), score: bandScoreOf(scoreRev2, scoreBand) };
 export function tiltGameFor(rev?: number | null): ArcadeGame<TiltState, ArcadeInputEvent | null> {
   if (rev === TILT_REV_PLATES) return tiltPlatesGame();
+  if (rev === TILT_REV_TIMED) return tiltPlatesGame(undefined, 16);
   if (rev === TILT_REV_LEAN) return tiltLeanGame;
   if (rev === TILT_REV_THREE) return tiltThreeGame;
   if (rev === TILT_REV_BIG) return tiltBigGame;
@@ -2372,7 +2375,7 @@ export const tiltLiftGame: ArcadeGame<TiltState, ArcadeInputEvent | null> = {
 
 /** True for the revisions that play the expansion's mazes (tiltRev 8, and tiltRev 9 on its lifted curves; tiltRev 13, D6, plays tiltRev 12's). */
 export function tiltIsExpand(rev?: number | null): boolean {
-  return rev === TILT_REV_EXPAND || rev === TILT_REV_LIFT || rev === TILT_REV_STD || rev === TILT_REV_PAR || rev === TILT_REV_BIG || rev === TILT_REV_THREE || rev === TILT_REV_LEAN || rev === TILT_REV_PLATES;
+  return rev === TILT_REV_EXPAND || rev === TILT_REV_LIFT || rev === TILT_REV_STD || rev === TILT_REV_PAR || rev === TILT_REV_BIG || rev === TILT_REV_THREE || rev === TILT_REV_LEAN || rev === TILT_REV_PLATES || rev === TILT_REV_TIMED;
 }
 
 /* ================= tiltRev 10 (29 Oct 2026): the arcade scoring standard ================= */
@@ -3030,6 +3033,7 @@ export function tiltGameForLevel(rev?: number | null, level?: unknown): ArcadeGa
   if (rev === TILT_REV_LEAN && isTiltLevel(level)) return tiltLeanLevelGame(level);
   // tiltRev 15 (tiltPlates.ts): each level's own mazes, plates at Hard and Expert.
   if (rev === TILT_REV_PLATES && isTiltLevel(level)) return tiltPlatesGame(level);
+  if (rev === TILT_REV_TIMED && isTiltLevel(level)) return tiltPlatesGame(level, 16);
   return rev === TILT_REV_BIG && isTiltLevel(level) ? tiltLevelGame(level) : tiltGameFor(rev);
 }
 

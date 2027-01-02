@@ -341,6 +341,15 @@ export function tiltPlateParts(s: TiltState): { core: number; par: number; total
   const prog = mazes < all && s.progMaze === mazes ? clampInt(s.prog ?? 0, 0, tilt.TILT_S_PROGRESS_SCALE) : 0;
   const parsMet = clampInt(s.parsMet ?? 0, 0, mazes);
   const whole = 100 * tilt.TILT_S_PROGRESS_SCALE;
+  if (s.timed) {
+    const level = s.timed;
+    const quick = (s.mazeTicks ?? []).slice(0, mazes).reduce((a, took, i) => a + tiltTimeShare(s.list[i]!, took, level), 0);
+    const t = stdRoundOnce([
+      { max: TILT_V16_CORE, got: mazes * whole + TILT_V15_PARTIAL_PCT * prog, of: all * whole },
+      { max: TILT_V16_TIME, got: quick, of: all * V16_TIME_SCALE },
+    ]);
+    return { core: t.points[0]!, par: t.points[1]!, total: t.total, mazes, parsMet, all };
+  }
   const r = stdRoundOnce([
     { max: TILT_V15_CORE, got: mazes * whole + TILT_V15_PARTIAL_PCT * prog, of: all * whole },
     { max: TILT_V15_PAR, got: parsMet, of: all },
@@ -357,9 +366,69 @@ export function tiltPlateBandParts(s: TiltState): BandParts {
     penalty: 0,
     finished: p.mazes >= p.all,
     text: `${p.mazes} / ${p.all} mazes${p.mazes < p.all ? ` + progress in maze ${p.mazes + 1}` : ""}`,
-    bonusText: `par ${p.parsMet} / ${p.all} +${p.par}`,
+    bonusText: `${s.timed ? "in time" : "par"} ${p.parsMet} / ${p.all} +${p.par}`,
   };
 }
+
+/* ============================== tiltRev 16: a time worth chasing ============================== */
+
+/**
+ * tiltRev 16 (2 Jan 2027, the difficulty pass; docs/arcade-standard/tilt.md "tiltRev 16"): tiltRev 15's table, mazes, marbles
+ * and deals, with tighter maze times that pay by how quick you were. A maze pays its whole time share inside its time, and
+ * less with every tick after it, down to none at `none` % of it. Before, a time was met or missed for 10 points, and Easy's
+ * was three times what a good player needed.
+ */
+export const TILT_REV_TIMED = 16;
+/** A level's maze times: % of tiltRev 15's par, and where the time share is gone, % of the new time. */
+export const TILT_V16_TIMES: Readonly<Record<TiltLevel | "normal", { par: number; none: number }>> = {
+  easy: { par: 36, none: 145 },
+  normal: { par: 90, none: 135 },
+  hard: { par: 78, none: 135 },
+  expert: { par: 84, none: 130 },
+};
+export const TILT_V16_CORE = 130;
+export const TILT_V16_TIME = 70;
+const V16_TIME_SCALE = 1000;
+
+/** A level's settings in one line each, as the registry mirrors them: tiltRev 15's with tiltRev 16's maze times. */
+export function tiltV16LevelSettings(level: TiltLevel) {
+  const t = TILT_V16_TIMES[level];
+  const old = tiltV15LevelSettings(level);
+  return { ...old, parScale: Math.trunc((old.parScale * t.par) / 100), parNone: t.none };
+}
+
+const timed = new WeakMap<Maze, Maze>();
+/** The mazes with tiltRev 16's times (one copy a maze, so what is cached by maze stays cached). */
+const withTimes = (list: readonly Maze[], level: TiltLevel | "normal"): Maze[] =>
+  list.map((m) => {
+    let out = timed.get(m);
+    if (!out) timed.set(m, (out = { ...m, par: Math.trunc(((m.par ?? 0) * TILT_V16_TIMES[level].par) / 100) }));
+    return out;
+  });
+
+/** What a maze finished in `took` ticks earns of its time share, in thousandths. */
+export function tiltTimeShare(m: Pick<Maze, "par">, took: number, level: TiltLevel | "normal"): number {
+  const par = m.par ?? 0;
+  const none = Math.trunc((par * TILT_V16_TIMES[level].none) / 100);
+  if (took <= par) return V16_TIME_SCALE;
+  return took >= none ? 0 : Math.trunc((V16_TIME_SCALE * (none - took)) / (none - par));
+}
+
+/** The points a maze's time is still worth now: its whole share inside its time, then counting down to 0. */
+export function tiltTimeLeftPoints(s: TiltState): number {
+  const m = s.list[s.level];
+  return m ? Math.ceil((TILT_V16_TIME * tiltTimeShare(m, s.tick - (s.mazeAt ?? 0), s.timed ?? "normal")) / (V16_TIME_SCALE * s.list.length)) : 0;
+}
+
+export const TILT_V16_STD: StdSpec = {
+  field: "tiltRev",
+  rev: 16,
+  parts: [
+    { key: "core", label: "Mazes", max: TILT_V16_CORE, how: "an equal share for each maze with every marble home, and part of one for how near home the marbles got in the maze you were on" },
+    { key: "par", label: "Par times", max: TILT_V16_TIME, how: "an equal share for each maze finished inside its own time, and less the longer you take after that" },
+  ],
+};
+export const TILT_V16_BAND_CURVE: BandCurve = { units: [0, TILT_V16_CORE], points: [0, TILT_V16_CORE] };
 
 /** The core's straight line (0 → 170 over a run's mazes, whole or part; LIVE_BANDS reads it). */
 export const TILT_V15_BAND_CURVE: BandCurve = { units: [0, TILT_V15_CORE], points: [0, TILT_V15_CORE] };
@@ -368,12 +437,25 @@ export const TILT_V15_BAND_CURVE: BandCurve = { units: [0, TILT_V15_CORE], point
 
 const games = new Map<string, ArcadeGame<TiltState, ArcadeInputEvent | null>>();
 
-/** tiltRev 15's game, Normal or at a level. */
-export function tiltPlatesGame(level?: TiltLevel): ArcadeGame<TiltState, ArcadeInputEvent | null> {
-  const key = level ?? "normal";
+/** tiltRev 15's game, Normal or at a level; at `rev` 16 its mazes carry tiltRev 16's times. */
+export function tiltPlatesGame(level?: TiltLevel, rev: 15 | 16 = 15): ArcadeGame<TiltState, ArcadeInputEvent | null> {
+  const key = `${rev}:${level ?? "normal"}`;
   let g = games.get(key);
   if (!g) {
     const base = level ? tilt.tiltLeanLevelGame(level) : tilt.tiltLeanGame;
+    if (rev === TILT_REV_TIMED) {
+      const plates = tiltPlatesGame(level);
+      const at = level ?? "normal";
+      g = {
+        ...plates,
+        init: (seed: number) => {
+          const s = plates.init(seed);
+          return { ...s, list: withTimes(s.list, at), timed: at };
+        },
+      };
+      games.set(key, g);
+      return g;
+    }
     g = {
       ...base,
       init: (seed: number) => {

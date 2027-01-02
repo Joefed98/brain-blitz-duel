@@ -73,6 +73,8 @@ import { MAHJONG_BRIDGE_RULES, mahjongBridgeLevel, MAHJONG_CLOCKS, MAHJONG_REV_B
 import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS } from "@/lib/arcade/skyline";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, TILT_REV_PLATES, isTiltLevel } from "@/lib/arcade/tilt";
+import { TILT_REV_TIMED } from "@/lib/arcade/tiltPlates";
+import { tiltTimedDeals } from "./tiltDealTimed.server";
 import { TILT_DEAL_PLATES } from "./tiltDealPlates.server";
 import { TILT_DEAL_LEAN } from "./tiltDealLean.server";
 import { MATCHUP_DEAL_V16 } from "./matchupDealV16.server";
@@ -1428,6 +1430,10 @@ export function generateSwing(level?: Level): SwingPuzzleData {
 }
 
 export function generateTilt(level?: Level): TiltPuzzleData {
+  // tiltRev 16 (2 Jan 2027): tiltRev 15's mazes with times that pay by the second, on the deals proved for them.
+  if (!dealPinned("arcadePreDifficulty") && !dealPinned("tiltPrePlates") && !dealPinned("tiltPreLean") && !dealPinned("tiltPreThree") && !dealPinned("d6PreLevels")) {
+    return { type: "tilt", seed: bankedSeed(tiltTimedDeals(level && isTiltLevel(level) ? level : "normal"), arcadeSeed()), tiltRev: TILT_REV_TIMED };
+  }
   // tiltRev 15 (22 Dec 2026): pressure plates; Normal and every level deal from their own proved lists
   // (scripts/tilt-plates-deal.ts). Checks written for tiltRev 14 pin tiltPrePlates.
   if (!dealPinned("tiltPrePlates") && !dealPinned("tiltPreLean") && !dealPinned("tiltPreThree") && !dealPinned("d6PreLevels")) {
