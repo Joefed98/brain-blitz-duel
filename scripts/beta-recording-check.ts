@@ -226,7 +226,7 @@ const puzzleBranch = advance.slice(
   advance.indexOf('if (room.phase === "reveal")'),
 );
 check(
-  /const at = await setPhase\(client, room\.id, round, "intro", "puzzle"\);\s*if \(at\)\s*await recordRoomEvent\([\s\S]*event: "round_started",\s*at,/.test(
+  /const at = await setPhase\(client, room\.id, round, "intro", "puzzle", early \? new Date\(phaseStart \+ INTRO_MS\)\.toISOString\(\) : undefined\);\s*if \(at\)\s*await recordRoomEvent\([\s\S]*event: "round_started",\s*at,/.test(
     intro,
   ),
   "wiring: the clock's start (intro → puzzle) records round_started once, at the phase's own stamp",

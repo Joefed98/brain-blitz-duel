@@ -1,5 +1,5 @@
 /**
- * The level pace (paceRev 1, 2 Jan 2027; src/lib/duel/levelPace.ts, docs/design/difficulty/puzzle-levels-jan-2027.md), on
+ * The level pace (paceRev 1, and 2 for the games of its second lap, 2 Jan 2027; src/lib/duel/levelPace.ts, docs/design/difficulty/puzzle-levels-jan-2027.md), on
  * the deals rooms get now, every game of LEVEL_PACE and LEVEL_PACE_SETTINGS at every level:
  *   1. the stamp, the clock and the full-speed second are the table's, and no clock is over 120 s;
  *   2. nothing of it is dealt while a check pins the era before it (level-pace-legacy-check has those deals whole);
@@ -16,7 +16,7 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { setDealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
-import { PACE_REV } from "../src/lib/duel/levelPace";
+import { paceRevOf } from "../src/lib/duel/levelPace";
 import { LEVEL_PACE, LEVEL_PACE_SETTINGS } from "../src/lib/duel/levelPace.data";
 import { encodePairFlips } from "../src/lib/duel/pairmatch";
 import { decodePushSolution, encodePushMoves, pushShutters, walkPushSolution } from "../src/lib/duel/push";
@@ -49,6 +49,8 @@ const ok = (cond: unknown, label: string) => {
 
 /** Games whose boards the level pace deals as they were: only the clock and the full-speed second change. */
 const SAME_BOARDS = new Set<PuzzleType>(["letterwheel", "strikeout", "swapword", "balance", "numpyramid", "checkout", "numline", "numhunt", "spotdiff", "maze", "bomb", "pairmatch", "blockparty", "pipes", "flow", "iceslide", "laser", "trio", "blueprint", "tubes", "safe"]);
+/** The levels of those games whose boards the second lap (paceRev 2) did change. */
+const LAP2_BOARDS = new Set(["swapword:hard", "bomb:easy", "trio:easy"]);
 /** Proved at 200 by their own checks on the same deals. */
 const OWN_200 = new Map<PuzzleType, string>([
   ["flood", "flood-plan-check"],
@@ -113,7 +115,7 @@ for (const type of games) {
     for (let seed = 0; seed < SEEDS; seed++) {
       const at = `${type} ${level} deal ${seed}`;
       const p = dealAt(type, level, 900 + seed) as PuzzleData & { paceRev?: number; levelFullByS?: number };
-      ok(p.paceRev === PACE_REV, `${at}: stamped paceRev ${PACE_REV}`);
+      ok(p.paceRev === paceRevOf(type), `${at}: stamped paceRev ${paceRevOf(type)}`);
       const limit = puzzleTimeLimitMs(p);
       if (pace) {
         ok(limit === pace[level].timeS * 1000 && p.levelFullByS === pace[level].fullByS, `${at}: ${pace[level].timeS} s, full speed by ${pace[level].fullByS} (dealt ${limit / 1000}, ${p.levelFullByS})`);
@@ -123,7 +125,7 @@ for (const type of games) {
       const old = dealAt(type, level, 900 + seed) as PuzzleData & { paceRev?: number; levelFullByS?: number };
       setDealPin("preLevelPace", false);
       ok(old.paceRev === undefined, `${at}: no stamp in the era before it`);
-      if (SAME_BOARDS.has(type)) ok(without(old) === without(p), `${at}: the board is the one it was`);
+      if (SAME_BOARDS.has(type) && !LAP2_BOARDS.has(`${type}:${level}`)) ok(without(old) === without(p), `${at}: the board is the one it was`);
       if (OWN_200.has(type)) continue;
       let score = type === "pairmatch" ? pairRun(p as never, limit - (pace![level].fullByS - 1) * 1000) : 0;
       // A player's own luck (a guess, a falling letter) can cost a point, so a deal gets a few players.
