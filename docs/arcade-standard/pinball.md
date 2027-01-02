@@ -18,19 +18,24 @@ made a combination.
 | Letters | 25: 5 each | 20: 4 each |
 | Drop targets | 20: 5 each | 20: 5 each |
 | Skill shots | 15: 5 each | 15: 5 each |
-| Called ramps | 30: 10 each | 30: 10 each |
-| Combinations | 30: 15 each way | 25: 20 for the first, 5 for the other way |
-| Multiball | 15 | 30 |
-| Jackpots | 25: 5, then 10 and 10 | 30 for one |
+| Called ramps | 30: 10 each | 15: 5 each |
+| Combinations | 30: 15 each way | 15: 10 for the first, 5 for the other way |
+| Multiball | 15 | 25 |
+| Jackpots | 25: 5, then 10 and 10 | 15 for one |
+| Ball bonus, paid when the run ends | none | 45 with no ball lost, 40 with one lost, 15 with two lost |
 
 | Level | Balls | Ball save | Multiball | Combination | Gravity, flippers |
 | --- | --- | --- | --- | --- | --- |
-| Easy | 3 (was 4) | 5 s (was 10) | 30 s | 16 s (was 15) | 57 px (was 62) |
+| Easy | 3 (was 4) | 7 s (was 10) | 30 s | 16 s (was 15) | 57 px (was 62) |
 | Normal | 3 | 5 s | 30 s | 15 s (was 12) | as before |
-| Hard | 3 | 4 s (was none) | 30 s | 13 s (was 9) | as before |
-| Expert | 3 (was 2) | 3 s (was none) | 30 s | 10 s (was 7) | 112 % and 51 px (was 115 %, 50 px) |
+| Hard | 3 | 3 s (was none) | 30 s | 13 s (was 9) | 107 % and 53 px (was 110 %, 52 px) |
+| Expert | 3 (was 2) | 2 s (was none) | 30 s | 9 s (was 7) | 107 % and 52 px (was 115 %, 50 px) |
 
 Multiball lasted 20 s before.
+
+**Why a ball bonus.** Both pairs of hands below make much the same goals at "good" and at "master"; what sets them apart is the ball. In the
+first twenty Normal rounds the good player lost one to three balls in every round of the first pair and 16 of the second, and the master lost
+none in 14 and 11. The bonus is no goal: the eight goals still light the table and end the run. A ball the save gives back is not lost.
 
 **A ball that bounced for ever.** A ball that came off the top rail square above a bumper bounced straight up and down on it for the rest
 of the round, out of reach of both flippers (two of the first twenty rounds measured). On pinRev 14 a ball that leaves a bumper dead straight
@@ -42,7 +47,7 @@ through the server's replay (`scripts/fixtures/pinball14-wins.json.gz`).
 
 **Two pairs of hands.** `scripts/arcade-difficulty/players/pinball.ts` tries its flips in the real table before it makes one, which no
 person can do: its master was already at 199 on pinRev 13. `second/pinball.ts` sees the table late and misjudges, as the review's
-player does; its master is the one the levels were set by.
+player does. The levels and points are set so that both keep the three strengths apart.
 
 ## pinRev 13 (the plunger, 23 Dec 2026)
 
