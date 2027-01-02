@@ -10,8 +10,9 @@
  * the twelve shuffles as lamps along the top and the pick's five seconds on a dial at the table's far edge. The run ends in
  * its own finish (src/lib/roundEnd) and its performance box, a footlit slate drawn in by a cane (cupsBox.tsx).
  */
+import { sameLockedBoard } from "./sameLockedBoard";
 import { cupsLine } from "@/components/puzzles/attention/signedLines";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
 import { looksEndMoving, looksEndSeconds, step, useLooksEnd } from "@/components/puzzles/attention/looksEnd";
@@ -523,7 +524,7 @@ export const cupsPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your picks",
   IntroExample: CupsIntroExample,
-  Stage: CupsStage,
+  Stage: memo(CupsStage, sameLockedBoard),
   Reveal: CupsReveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: FINISH_MS, Box: CupsBox, line: cupsLine }),

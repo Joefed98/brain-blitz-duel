@@ -9,6 +9,7 @@
  * On queensRev 2 (22 Dec 2026, agreed/queens.ts) a line above the buttons shows the quota, then the tapped square's row,
  * column and region counts, and Pattern switches on the high-contrast region borders. Presentation only.
  */
+import { sameLockedBoard } from "./sameLockedBoard";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -386,7 +387,7 @@ export const queensPuzzle: PuzzleDefinition = {
   // The goal says one crown; Expert's board takes two.
   introLine: (puzzle) => (puzzle.type === "queens" && puzzle.perLine === 2 ? "Two crowns in every row, column and region this round." : null),
   IntroExample: QueensIntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({

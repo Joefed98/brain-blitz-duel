@@ -4,7 +4,8 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "
 import { useAnswerAsked } from "@/lib/duel/noClockAnswer";
 import { KakuroBox, KakuroDusk, KakuroKey, kakuroLayout, KakuroLookBoard, KakuroSparks, KakuroTool } from "@/components/puzzles/number/kakuroLook";
 import { sameLockedBoard } from "./sameLockedBoard";
-import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
+import { useRoundEnd } from "@/lib/roundEnd/moment";
+import { inIntroDemo, useSceneSize } from "@/components/puzzles/number/looks";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { kakuroLine } from "@/components/puzzles/number/resultLines";
 import { useStageState } from "@/lib/duel/stageState";
@@ -340,7 +341,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   });
 
   const { ref: arena, size: scene } = useSceneSize<HTMLDivElement>();
-  const clock = useFinishClock("kakuro", "loss");
+  const end = useRoundEnd("kakuro");
+  const clock = end ? { outcome: end.outcome, p: 1 } : null;
 
   // kakuroRev 4 (kakuroSupply.ts): a used-up digit never goes in; its key shows where the player's own copies are.
   const [shownDigit, setShownDigit] = useState<number | null>(null);
@@ -448,7 +450,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             {DIGITS.slice(5).map(keyFor)}
             <KakuroTool kind="clear" label="Clear" disabled={!active} onTap={clearCell} />
           </div>
-          {clock && clock.outcome.result !== "win" ? <KakuroDusk p={clock.p} padTop={layout.padTop} /> : null}
+          {clock && clock.outcome.result !== "win" ? <KakuroDusk padTop={layout.padTop} /> : null}
           <p className="sr-only" role="status">
             {finish ? `${filled} of ${board.white.length} filled` : focused ? `${focused.across ? "Across" : "Down"} ${focused.sum}: ${openCount} left, ${remaining} to go` : `${filled} of ${board.white.length} filled`}
             {!finish && filled === board.white.length && copiesShort.length ? `. Still to use: ${copiesShort.map((s) => s.digit).join(", ")}` : ""}

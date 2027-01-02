@@ -11,7 +11,7 @@ import { kakuroRunBroken, kakuroRuns, kakuroRunState } from "@/lib/duel/kakuro";
 import type { KakuroPuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { squareBoard } from "@/lib/gameFrame/placement";
-import { span, useWinPaint, type FinishClock } from "./looks";
+import { span, useFinishPaint, useFinishClock, type FinishClock } from "./looks";
 import "@/polish-number/looks-kakuro.css";
 
 export type KakuroTone = "entry" | "wrong" | "missing" | "missed" | "given";
@@ -115,7 +115,7 @@ export function KakuroLookBoard({
   }, [won]);
   // Keep the clue blocks, notes and all resting tiles mounted. Only write a
   // tile while its own wave is passing. No geometry reads during motion.
-  useWinPaint("kakuro", useCallback(() => {
+  useFinishPaint("kakuro", "win", useCallback(() => {
     const root = grid.current;
     if (!won || !root) return;
     const tiles = Array.from(root.querySelectorAll<HTMLElement>(".nkk-tile"), (node) => {
@@ -148,6 +148,18 @@ export function KakuroLookBoard({
       }
     };
   }, [won, size, rows, last, board]));
+  useFinishPaint("kakuro", "loss", useCallback(() => {
+    const root = grid.current;
+    if (!lost || !root) return;
+    const gaps = root.querySelectorAll<HTMLElement>(".nkk-open");
+    const missing = lastGap ? root.querySelector<HTMLElement>('[data-state="gap"] .nkk-tile') : null;
+    return (progress) => {
+      root.style.setProperty("--grey", String(span(progress, 0.05, 0.95)));
+      const opacity = String(span(progress, 0.25, 0.55));
+      for (const gap of gaps) gap.style.opacity = opacity;
+      if (missing) missing.style.transform = `scale(${1 - 0.1 * Math.sin(Math.PI * span(progress, 0.26, 0.7))})`;
+    };
+  }, [lost, lastGap, board, values]));
   const sum = (i: number, value: number, down: boolean) => (
     <b className={`nkk-sum${down ? " nkk-down" : ""}`} data-state={states[i] === "bad" ? "bad" : states[i] === "done" || lit.has(i) ? "lit" : undefined} data-tapped={tappedRun === i ? "" : undefined} data-kakuro-run={i}>{value}</b>
   );
@@ -245,7 +257,8 @@ export function KakuroLookBoard({
 }
 
 /** The losing finish: the light slides off the board from its far corner, the gaps go grey and the keys go dark. */
-export function KakuroDusk({ p, padTop }: { p: number; padTop: number }) {
+export function KakuroDusk({ padTop }: { padTop: number }) {
+  const p = useFinishClock("kakuro", "loss")?.p ?? 1;
   const dark = span(p, 0.05, 0.45);
   const slide = p < 0.5 ? 1 - 2 * p : -0.62 * span(p, 0.5, 1);
   return (
@@ -284,7 +297,7 @@ const TileFlash = memo(function TileFlash({ cell, x, y, cw, ch, spring }: {
 export function KakuroSparks({ board, clock, last, style }: { board: Board; clock: FinishClock | null; last: number | null; style: { left: number; top: number; width: number; height: number } }) {
   const svg = useRef<SVGSVGElement>(null);
   const rows = board.rows ?? board.size;
-  useWinPaint("kakuro", useCallback(() => {
+  useFinishPaint("kakuro", "win", useCallback(() => {
     if (!svg.current) return;
     const lights = Array.from(svg.current.querySelectorAll<SVGGElement>("[data-flash]"), (node) => {
       const cell = Number(node.dataset["flash"]);

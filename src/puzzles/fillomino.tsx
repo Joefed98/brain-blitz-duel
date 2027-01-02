@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { FillominoBoard, regionsOnBoard, type Tone } from "@/components/puzzles/fillomino/RegionBoard";
 import { RegionBlock } from "@/components/puzzles/fillomino/RegionBlock";
@@ -451,7 +452,7 @@ export const fillominoPuzzle: PuzzleDefinition = {
   check: (answer, puzzle) => puzzle.type === "fillomino" && fillominoSolved(puzzle, answer),
   revealHeading: "The solution",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: 3_900, loss: 3_200 }, Box: RegionBlock, line: fillominoLine }),

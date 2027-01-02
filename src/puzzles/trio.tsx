@@ -11,8 +11,9 @@
  * The stage records every claim on the round clock ("log1:a.b.c@t,…"), walks them through the same `replayTrio` the
  * server grades with to draw the table, and submits the log when the clock ends or no trio is left to find.
  */
+import { sameLockedBoard } from "./sameLockedBoard";
 import { inLongRound, roomFor } from "@/lib/duel/longRound";
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { serverNow } from "@/lib/duel/clock";
 import {
@@ -656,7 +657,7 @@ export const trioPuzzleParts = {
   revealHeading: "Your trios",
   achieved,
   IntroExample: TrioIntroExample,
-  Stage: TrioStage,
+  Stage: memo(TrioStage, sameLockedBoard),
   Reveal: TrioReveal,
   roundEnd: puzzleRoundEnd({
     finishMs: TRIO_LOOK_MS,

@@ -96,10 +96,10 @@ export const inIntroDemo = (stateKey: string | undefined): boolean => stateKey?.
  * update only the lit pieces on the existing arena clock. No React state or
  * layout reads in the frame loop. A resized drawing resumes at its current age.
  */
-export function useWinPaint(type: string, prepare: () => ((p: number) => void) | undefined) {
+export function useFinishPaint(type: string, result: RoundOutcome["result"], prepare: () => ((p: number) => void) | undefined) {
   const moment = useRoundEnd(type);
   useBeforePaint(() => {
-    if (moment?.outcome.result !== "win") return;
+    if (moment?.outcome.result !== result) return;
     const paint = prepare();
     if (!paint) return;
     let frame = 0;
@@ -110,5 +110,5 @@ export function useWinPaint(type: string, prepare: () => ((p: number) => void) |
     };
     draw();
     return () => cancelArenaFrame(draw, frame);
-  }, [moment, prepare]);
+  }, [moment, result, prepare]);
 }

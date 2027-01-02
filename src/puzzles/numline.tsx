@@ -1,5 +1,7 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
+  memo,
   useContext,
   useEffect,
   useId,
@@ -1153,7 +1155,7 @@ export const numlinePuzzle: PuzzleDefinition = {
   check: (answer) => decodeNumline(answer).length >= NUMLINE_TOTAL,
   revealHeading: "Your markers and the truth",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ outcome: storedScoreOutcome, finishMs: { win: 3500, loss: 3500 }, Box: BallparkBox, line: ballparkLine }),

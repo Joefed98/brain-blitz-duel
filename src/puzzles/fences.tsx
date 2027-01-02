@@ -1,5 +1,6 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
@@ -582,7 +583,7 @@ export const fencesPuzzle: PuzzleDefinition = {
   check: (answer, puzzle) => puzzle.type === "fences" && fencesSolved(puzzle, answer),
   revealHeading: "The loop",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: 3_800, loss: 3_200 }, Box: LoopSign, line: fencesLine }),
