@@ -5,6 +5,7 @@ import type { FcMove } from "./freecellSolver";
 const root = new URL("../fixtures/", import.meta.url);
 let fc: FcMove[][] | null = null;
 let fc4: FcMove[][] | null = null;
+let fc9: Record<string, string[]> | null = null;
 let tp: number[][] | null = null;
 
 const fcLines = (file: string) =>
@@ -12,6 +13,7 @@ const fcLines = (file: string) =>
 
 /** FreeCell's solution for bank index `i`: [from, index, to] moves, `par` of them (freecellRev 4: the 40-card bank's). */
 export function freecellSolution(i: number, rev = 1): FcMove[] {
+  if (rev === 9) return (fc9 ??= JSON.parse(readFileSync(new URL("freecell-solutions-v9.json", root), "utf8")) as Record<string, string[]>).normal![i]!.split(",").map((m) => m.split(":").map(Number) as unknown as FcMove);
   if (rev >= 4) {
     fc4 ??= fcLines("freecell-solutions-v4.json");
     return fc4[i]!;

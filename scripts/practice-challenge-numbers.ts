@@ -64,7 +64,7 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed wit
 import { PIN_CALL_TUNING } from "../src/lib/arcade/pinballCallTuning";
 import { MOON_RACE_LEVELS } from "../src/lib/arcade/moonRace";
 import { ALLEYROLL_REV_SUM, AR3_STREAK_AT, arBoardPoints } from "../src/lib/arcade/ringer3";
-import { FC_STD_SPEC_V8 } from "../src/lib/arcade/cards/freecell";
+import { FC_STD_SPEC_V9 } from "../src/lib/arcade/cards/freecell";
 import { INTERLOCK_PLAY } from "../src/lib/duel/wordPlay/interlock";
 import { SLIDER_PLAY } from "../src/lib/duel/wordPlay/slider";
 import { LOOKOUT_PLAY } from "../src/lib/duel/wordPlay/lookout";
@@ -303,8 +303,8 @@ function expectations(): Record<string, Expect> {
     "racing.two-hundred-club": { say: [[200, 200]], th: [[110, Math.floor((160 * (2000 - 1520)) / 695)], [2000, 200 * 10]] },
     "racing.grand-slam": { say: [[8, RACING_SECTORS]], th: [[8, RACING_SECTORS], [40, maxOf("racing", "Clean sectors")]] },
     "fivehands.pick-of-the-bunch": { th: [[0, 0]] },
-    "freecell.all-home": { say: [[40, FC_STD_SPEC_V8.parts[0]?.of ?? NaN]] },
-    "freecell.card-sharp": { say: [[32, withinS("freecell", "Speed")]] },
+    "freecell.all-home": { say: [[36, FC_STD_SPEC_V9.parts[0]?.of ?? NaN]] },
+    "freecell.card-sharp": { say: [[28, withinS("freecell", "Speed")]] },
     // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): Tile rush is a Hard goal, so its number is
     // Hard's own speed rule, not Normal's 65 s. Since 22 Dec 2026 (mahjongRev 6): full by 75 s, MAHJONG_BRIDGE_RULES.hard.
     // Since 26 Dec 2026 (mahjongRev 7): the whole clock, MAHJONG_TWO_SECONDS.

@@ -22,6 +22,7 @@ import {
 } from "../src/lib/arcade/cards/freecell";
 import { FC_BUTTONS, FC_PRACTICE_BUTTONS, fcButtonsOf } from "../src/lib/arcade/cards/freecell.renderer";
 import type { FcMove } from "../src/lib/arcade/cards/freecellSolver";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { encodeFreecellRun, replayFreecellRun } from "../src/lib/duel/cards";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -29,6 +30,8 @@ import { gradeSubmission } from "../src/lib/duel/grade";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { fcOlderStampsSum } from "./cards/freecellOlderStamps";
 
+// This proves freecellRev 8, so deals are pinned to it (2 Jan 2027: rooms deal freecellRev 9, arcade-difficulty-check freecell).
+setDealPin("arcadePreDifficulty", true);
 const failures: string[] = [];
 let assertions = 0;
 const ok = (cond: boolean, label: string) => {

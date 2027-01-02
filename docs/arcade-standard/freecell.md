@@ -1,6 +1,51 @@
-# Free Cell (`freecell`) on the arcade scoring standard (freecellRev 8, 22 Dec 2026; rev 5 7 Nov 2026; rev 4 3 Nov 2026; rev 3 1 Nov 2026; rev 2 31 Oct 2026; rev 1 30 Oct 2026)
+# Free Cell (`freecell`) on the arcade scoring standard (freecellRev 9, 2 Jan 2027; freecellRev 8, 22 Dec 2026; rev 5 7 Nov 2026; rev 4 3 Nov 2026; rev 3 1 Nov 2026; rev 2 31 Oct 2026; rev 1 30 Oct 2026)
 
-## freecellRev 8 (22 Dec 2026, `docs/gameplay/games/freecell.md`: what rooms deal)
+## freecellRev 9 (2 Jan 2027, the difficulty pass: what rooms deal)
+
+freecellRev 8's play, costs and 120 seconds, on deals a level apart, with a newcomer able to finish Easy
+(`docs/arcade-difficulty-jan2027.md`).
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Cards (Ace to) | 28 (7) | 36 (9) | 40 (10) | 44 (Jack) |
+| Free cells | 5 | 5 | 4 | 2 |
+| Par | 9 to 16 | 15 to 25 | Normal's of before | 24 to 36 |
+| Speed full by, nothing at (s) | 15, 60 | 28, 90 | 36, 85 | 42, 112 |
+| freecellRev 8: cards, cells | 32, 5 | 40, 4 | 40, 3 | 48, 2 |
+
+| Part | Max | How |
+| --- | --- | --- |
+| Cards home (core) | 90 | every card home alike |
+| Efficiency | 40 | a finish only: full in up to a quarter more moves than par, falling to nothing at one and a half times par |
+| Speed | 70 | a finish only, on the level's figures above |
+
+- **The deals:** `freecellDealsV9.data.ts` (`scripts/freecell-reach-bank.ts`, 120 a level, each solved on the start rooms play); Hard plays
+  Normal's 300 of before. Every one replays its stored line to 200 through the server (arcade-difficulty-check freecell).
+- Pin `arcadePreDifficulty` deals freecellRev 8.
+
+Two sets of computer hands, 20 deals a level (`bun scripts/arcade-difficulty.ts freecell [--second] [--before]`). The first beginner plays what is
+in front of it; the second looks two moves ahead.
+
+| | Level | Beginner / good / master, middle score | Average | Master beats good on the same deal | Master at 200 |
+|---|---|---|---|---|---|
+| Before | Easy | 143 / 188 / 193.5 | 139 / 182 / 189 | 12 of 20 | 8 |
+| Before | Normal | 52 / 171 / 186.5 | 65 / 159 / 184 | 19 of 20 | 2 |
+| Before | Hard | 40.5 / 160 / 183.5 | 62 / 149 / 181 | 18 of 20 | 2 |
+| Before | Expert | 21 / 37.5 / 170 | 18 / 48 / 169 | 20 of 20 | 0 |
+| Now | Easy | 128 / 174 / 200 | 123 / 160 / 196 | 20 of 20 | 14 |
+| Now | Normal | 60 / 137 / 200 | 72 / 140 / 195 | 20 of 20 | 15 |
+| Now | Hard | 36 / 133 / 200 | 46 / 129 / 197 | 20 of 20 | 15 |
+| Now | Expert | 19 / 122 / 194 | 19 / 92 / 186 | 20 of 20 | 7 |
+| Before, second hands | Easy | 134 / 200 / 200 | 132 / 187 / 200 | 8 of 20 | 19 |
+| Before, second hands | Normal | 66 / 189 / 200 | 84 / 173 / 196 | 20 of 20 | 15 |
+| Before, second hands | Hard | 43.5 / 183.5 / 200 | 71 / 155 / 199 | 20 of 20 | 19 |
+| Before, second hands | Expert | 13 / 65 / 200 | 20 / 95 / 189 | 18 of 20 | 13 |
+| Now, second hands | Easy | 106 / 174 / 200 | 117 / 170 / 199 | 20 of 20 | 19 |
+| Now, second hands | Normal | 82.5 / 164.5 / 200 | 80 / 157 / 200 | 20 of 20 | 20 |
+| Now, second hands | Hard | 45.5 / 154 / 200 | 61 / 143 / 198 | 20 of 20 | 19 |
+| Now, second hands | Expert | 16 / 136 / 200 | 18 / 100 / 191 | 19 of 20 | 17 |
+
+## freecellRev 8 (22 Dec 2026, `docs/gameplay/games/freecell.md`)
 
 The deals and the play are freecellRev 7's at every level (120 s; cards and free cells 32/5, 40/4, 40/3, 48/2). What changed
 is what things cost, and what pays:

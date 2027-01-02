@@ -239,9 +239,9 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
   const falling = (max: number, n: number, full: number, zero: number) =>
     n <= full ? max : n >= zero ? 0 : Math.floor((max * (zero - n)) / (zero - full));
   const finished = extra["finished"] === true;
-  if (extra["tripeaksRev"] === 6 || extra["tripeaksRev"] === 7 || extra["tripeaksRev"] === 8) {
-    // tripeaksRev 8 has no speed points: its challenge still reads the Hard deal's time (full by 31 s, none at 45 s).
-    if (label === "Speed" && extra["tripeaksRev"] === 8) {
+  if (extra["tripeaksRev"] === 6 || extra["tripeaksRev"] === 7 || extra["tripeaksRev"] === 8 || extra["tripeaksRev"] === 9) {
+    // tripeaksRev 8 and 9 have no speed points: their challenge still reads the Hard deal's time (full by 31 s, none at 45 s).
+    if (label === "Speed" && (extra["tripeaksRev"] === 8 || extra["tripeaksRev"] === 9)) {
       const seconds = extra["finishSeconds"];
       return finished && typeof seconds === "number" ? falling(25, Math.ceil(seconds), 31, 45) : 0;
     }
@@ -249,9 +249,10 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
     if (label === "Longest run") return Math.floor((10 * Math.min(6, count("bestRun") ?? 0)) / 6);
     if (label === "Stock par") {
       const turns = count("stockTurns");
+      // tripeaksRev 9's figure is a target, 4 to 6 over the deal's fewest already.
       const par = count("stockPar");
       return finished && turns !== null && par !== null && turns <= 23 && par <= 23
-        ? falling(20, turns, Math.min(23, par + 8), 23)
+        ? falling(20, turns, Math.min(23, par + (extra["tripeaksRev"] === 9 ? 3 : 8)), 23)
         : 0;
     }
   }
@@ -262,10 +263,12 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
   }
   // mahjongRev 7 (26 Dec 2026) runs 75 s in all, so any Hard clear is one "within 75 s".
   if (extra["mahjongRev"] === 7 && label === "Speed") return extra["cleared"] === true ? 30 : 0;
-  if (extra["freecellRev"] === 7 || extra["freecellRev"] === 8) {
+  if (extra["freecellRev"] === 7 || extra["freecellRev"] === 8 || extra["freecellRev"] === 9) {
     if (label === "Cards") {
       const home = count("home");
       const sorted = count("sorted");
+      // freecellRev 9's Normal has 36 cards, and a finish is every one of them.
+      if (extra["freecellRev"] === 9) return finished ? 105 : Math.min(104, Math.floor((105 * (home ?? 0)) / 36));
       if (home === 40 && finished) return 105;
       if (home === null || sorted === null || home >= 40 || sorted > 40 - home) return 0;
       return Math.floor((105 * (2 * home + sorted)) / 80);
@@ -278,7 +281,7 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
     if (label === "Speed") {
       const seconds = extra["finishSeconds"];
       return finished && typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0
-        ? falling(45, Math.round(seconds * 60), 32 * 60, 120 * 60)
+        ? falling(45, Math.round(seconds * 60), (extra["freecellRev"] === 9 ? 28 : 32) * 60, 120 * 60)
         : 0;
     }
   }

@@ -125,13 +125,14 @@ import { CLASH_QUEUE, CLASH_REV_TALL, CLASH_REV_DEPTH, CLASH_REV_TOPUP } from "@
  */
 
 import { randomBelow } from "./random";
-import { FC_REV, FC_REV_COSTS, fcPlayLevelOf, fcV8Bank, FC_REV_PAR98, FC_REV_SHARE, FC_REV_SHORT, fcLevelBank } from "@/lib/arcade/cards/freecell";
+import { FC_REV, FC_REV_COSTS, FC_REV_DEALT, fcPlayLevelOf, fcV8Bank, FC_REV_PAR98, FC_REV_SHARE, FC_REV_SHORT, fcLevelBank } from "@/lib/arcade/cards/freecell";
 import { TP_EXPERT_DEALS, TP_HARD_NOWRAP_DEALS } from "@/lib/arcade/cards/tripeaksExpert.data";
 import { TP_EASY_DEALS } from "@/lib/arcade/cards/tripeaks";
 import { FC_DEALS } from "@/lib/arcade/cards/freecellDeals.data";
-import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK, TP_LEVEL_RULES_V4, TP_REV, TP_REV_EASE, TP_REV_OC, TP_REV_PAR, TP_REV_SHARE, TP_REV_TABLE, TP_REV_STOCK, tpV4Deals } from "@/lib/arcade/cards/tripeaks";
+import { summitLevelOf, summitSeconds, TP_REV_DEALT, TP_REV_PARK, TP_LEVEL_RULES_V4, TP_REV, TP_REV_EASE, TP_REV_OC, TP_REV_PAR, TP_REV_SHARE, TP_REV_TABLE, TP_REV_STOCK, tpV4Deals } from "@/lib/arcade/cards/tripeaks";
 import { TP_DEALS } from "@/lib/arcade/cards/tripeaksDeals.data";
 import { SUMMIT_PARK_DEALS } from "@/lib/arcade/cards/summitParkDeals.data";
+import { SUMMIT_PLAN_DEALS } from "@/lib/arcade/cards/summitPlanDeals.data";
 import { PS_REV } from "@/lib/arcade/cards/pokerSquares";
 import { FH_LEVEL_RULES, FH_LEVEL_RULES_V4, FH_REV, FH_REV_128, FH_REV_FLAT } from "@/lib/arcade/cards/fiveHands";
 import { FH_LEVEL_DECKS } from "./fiveHandsLevelDecks.server";
@@ -245,7 +246,11 @@ export function generateFreecell(level?: Level): FreecellPuzzleData {
   // freecellRev 8 (22 Dec 2026): the same banks at every level. Checks written for the stamps before pin freecellPreCosts
   // (or one of the older eras).
   if (!dealPinned("freecellPreCosts") && !dealPinned("freecellPreTable") && !dealPinned("freecellPrePar98") && !dealPinned("cardsPreShare") && !dealPinned("d6PreLevels"))
-    return { type: "freecell", seed: randomBelow(fcV8Bank(fcPlayLevelOf(level)).length), freecellRev: FC_REV_COSTS };
+  {
+    // freecellRev 9 (2 Jan 2027, the difficulty pass): its own deals a level apart; freecellRev 8 before it.
+    const rev = dealPinned("arcadePreDifficulty") ? FC_REV_COSTS : FC_REV_DEALT;
+    return { type: "freecell", seed: randomBelow(fcV8Bank(fcPlayLevelOf(level), rev).length), freecellRev: rev };
+  }
   const freecellRev = dealPinned("freecellPrePar98") ? FC_REV_SHARE : dealPinned("freecellPreTable") ? FC_REV_PAR98 : FC_REV;
   if (level === "easy" || level === "hard" || level === "expert") {
     // D6's levels (23 Nov 2026): a freecellRev 6 level deal indexes its D6 bank (FC_LEVEL_RULES_V6: Hard 3 free cells on
@@ -264,7 +269,9 @@ export function generateTripeaks(level?: Level): TripeaksPuzzleData {
   // deals. Checks written for the stamps before pin tripeaksPrePark (or an older Summit pin).
   if (!(["tripeaksPrePark", "tripeaksPreStock", "tripeaksPreTable", "tripeaksPreOvercharge", "tripeaksPreEase", "cardsPreShare", "d6PreLevels"] as const).some((pin) => dealPinned(pin))) {
     const name = summitLevelOf(level);
-    return { type: "tripeaks", seed: randomBelow(SUMMIT_PARK_DEALS[name].length), tripeaksRev: TP_REV_PARK, timeLimitMs: SUMMIT_SECONDS[name] * 1000 + ARCADE_PHASE_SLACK_MS } as TripeaksPuzzleData;
+    // tripeaksRev 9 (2 Jan 2027, the difficulty pass): the same deals, three stock cards to read and the points where planning is.
+    const rev = dealPinned("arcadePreDifficulty") ? TP_REV_PARK : TP_REV_DEALT;
+    return { type: "tripeaks", seed: rev === TP_REV_PARK ? randomBelow(SUMMIT_PARK_DEALS[name].length) : SUMMIT_PLAN_DEALS[name][randomBelow(SUMMIT_PLAN_DEALS[name].length)]!, tripeaksRev: rev, timeLimitMs: summitSeconds(name, rev) * 1000 + ARCADE_PHASE_SLACK_MS } as TripeaksPuzzleData;
   }
   // tripeaksRev 4 (D6, 23 Nov 2026): rev 3's game on easier run, stock par and speed figures. Checks written for rev 3
   // pin tripeaksPreEase.
