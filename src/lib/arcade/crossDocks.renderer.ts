@@ -9,6 +9,7 @@
  * now, and while a bay is open its bridge, the two decks' own steel and lamps between the bay's rails, exactly as wide as
  * the sim's.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { cutSince } from "./demoFeed";
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
@@ -667,7 +668,7 @@ function trafficRow(b: Brush, p: Plan, r: number, lane: CrossLane, rel: number, 
   each(lane, rel, 60, (x) => {
     const tail = lane.dir > 0 ? x : x + w;
     exhaust(c, tail + lane.dir * 2, y, -lane.dir, 52 + flicker, p.ship * 0.23, true);
-    halo(c, lane.dir > 0 ? x + w : x, y, 23, "#FF3C96", 0.68);
+    if (!arcadeReducedEffects()) halo(c, lane.dir > 0 ? x + w : x, y, 23, "#FF3C96", 0.68);
     sprite(b, `rocket-${ink}-${cols}-${rows}`, cols, rows, x + w / 2, y, (k) => rocket(k, cols, rows, ink), lane.dir > 0);
   });
   const post = Math.round((y - 8) / g) * g;
@@ -892,7 +893,7 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
       c.fill();
     }
     // The bay itself burns white in its middle, and its beam has a bright core.
-    halo(c, x, p.bays + p.bayH / 2, 34, light, 0.99 * k);
+    if (!arcadeReducedEffects()) halo(c, x, p.bays + p.bayH / 2, 34, light, 0.99 * k);
     halo(c, x, y0 + 6, 26, ink, 0.8 * k);
     c.globalAlpha = 0.5;
     c.fillStyle = ink;
@@ -971,7 +972,7 @@ function trafficNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   const fade = 1 - from(t, 1150, 1800);
   if (blow > 0) {
     const front = ease(blow);
-    halo(c, x, y, 144 * front, "#FF48D0", fade);
+    if (!arcadeReducedEffects()) halo(c, x, y, 144 * front, "#FF48D0", fade);
     halo(c, x, y, 73 * front, "#FFE1F6", 0.93 * fade);
     c.globalAlpha = fade;
     const reach = 128 * front;
