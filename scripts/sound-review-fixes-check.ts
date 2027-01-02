@@ -174,7 +174,8 @@ const DEC27_CUES_PENDING = "waits for its recording; plays its library stand-in 
  *  (docs/sound-cues/pastlives.md, sender.md); each entry fails here once its url is set, so it is removed with the file. */
 const PAST_SENDER_CUES = [
   ...["cell", "life", "ghost", "touch", "lastShield", "lived", "over"].map((k) => `pastlives.${k}`),
-  ...["fire", "open", "hold", "catch", "yours", "lift", "snap", "burst", "hit", "armour", "sunk", "returnedSunk", "dome", "domeDown", "wave", "saved", "lost"].map((k) => `sender.${k}`),
+  // "hold" left the list on 1 Jan 2027 (it borrows Vertigo's hum now); senderRev 3's "lap", "blink", "strip", "chain" and "full" joined it.
+  ...["fire", "open", "catch", "yours", "lift", "snap", "burst", "hit", "armour", "sunk", "returnedSunk", "dome", "domeDown", "wave", "saved", "lost", "lap", "blink", "strip", "chain", "full"].map((k) => `sender.${k}`),
 ];
 /**
  * Changed with Joe's approval, 27 Dec 2026: Who Blows First, One Match, Tight Fit and Stampede wait for their recordings. Each cue leaves

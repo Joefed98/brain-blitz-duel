@@ -2031,3 +2031,15 @@ to fix: the last drop was very hard for a beginner, and an average and a strong 
 - The pin `inkPrePluck` deals inkRev 21 as before. Proof: `scripts/ink-pluck-check.ts`; older runs: `scripts/fixtures/ink-pluck-legacy.json.gz` (208 runs, inkRev 0 to
   21, recorded on 58b61cd2a by `scripts/ink-pluck-legacy-record.ts`). New deals: `scripts/ink-pluck-deal.ts`. Sounds: `scripts/sound-ink-pluck-jan1/make.py`.
   Pictures: `scripts/shots/ink-pluck-shots.ts`. The older checks that read the live Rainbow Bridge now hold inkRev 21 under the pin.
+
+## Return to Sender, one at a time (1 Jan 2027): `senderRev` 3
+
+Joe passed the prototype (`docs/design/prototypes-dec-2026/sender/`) and it became the game: the well fills with a whole volley, a blink throws
+the front one and keeps the rest, a lift throws them all, the swing's speed is the throw's, a ship's own missile sinks it in one, and a
+volley all sent home is a full house. The ships move. To sender 100, Ships 60, Full house 20, City 20; 300 proved deals a level.
+
+- **The blink** is judged on the touches' own times (`src/lib/arcade/senderThumb.ts`). A lift is only called once a touch made in time
+  would have arrived: a browser test had slow blinks read as lifts because the touch back came up to 60 ms late.
+- **Older rounds**: `scripts/fixtures/sender-legacy-runs.json` holds 56 runs on `senderRev` 1 and 2, recorded before the change; they replay tick for tick.
+  The pin `senderPreVolley` deals `senderRev` 2, and `newGamesPrePolish` still deals 1.
+- Checks: `sender-blink-check` (new); `sender-check` and `sender-polish-check` keep the older stamps. Details: `docs/arcade-standard/sender.md`.

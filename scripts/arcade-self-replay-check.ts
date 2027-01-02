@@ -317,7 +317,8 @@ import { fragileCheckpoint, fragileGameFor } from "@/lib/arcade/fragile";
 import { PAST_CHECKPOINT_INTERVAL, pastCheckpoint, pastGameFor } from "@/lib/arcade/pastlives";
 import { encodePastRun, replayPastRun } from "@/lib/duel/pastlives";
 import { PAST_DEALS } from "@/lib/duel/pastlivesDeal.server";
-import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint, senderGameFor } from "@/lib/arcade/sender";
+import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint, senderGameFor, senderVolleyGameFor } from "@/lib/arcade/sender";
+import { SENDER_VOLLEY_DEALS } from "@/lib/duel/senderVolleyDeal.server";
 import { encodeSenderRun, replaySenderRun } from "@/lib/duel/sender";
 import { SENDER_DEALS } from "@/lib/duel/senderDeal.server";
 import { encodeTouchdownRun, replayTouchdownRun } from "@/lib/duel/touchdown";
@@ -1985,6 +1986,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `chargebank/v4-${level}`, game: chargebankGameOf(level, 4), checkpoint: cb4Checkpoint, mode: "events" as const, rate: 12, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, level, undefined, 4), seedFor: (n: number) => chargebank4DealSeed(n, level) })),
   // Rainbow Bridge inkRev 22 (1 Jan 2027: firm ink and the pluck) on its proved deal at every level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `inkbridge/pluck-${level}`, game: inkBridgeGameFor(22, level), checkpoint: inkCheckpoint, mode: "events" as const, rate: 60, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 22, level), seedFor: (n: number) => inkPluckDealSeed(n, level) })),
+  // Return to Sender senderRev 3 (1 Jan 2027, one at a time) at every level on its proved deal, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `sender3/${lv}`, interval: SENDER_CHECKPOINT_INTERVAL, game: senderVolleyGameFor(lv), checkpoint: senderCheckpoint, mode: "events" as const, rate: 60, encode: encodeSenderRun, replay: (seed: number, raw: string) => replaySenderRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => SENDER_VOLLEY_DEALS[lv][n % SENDER_VOLLEY_DEALS[lv].length]! })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

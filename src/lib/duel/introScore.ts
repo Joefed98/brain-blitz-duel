@@ -219,7 +219,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     onebolt: "Every robot in a blown hall pays; first bolts and time left add more. Up to {max}.",
     hitme: "Shoot down every ship; each one a 21 takes and each life left adds more. Up to {max}.",
     pastlives: "Cells pay the most, in every life; then shields kept and a quick finish. Up to {max}.",
-    sender: "Sink the ships, most of it with their own missiles, and keep the domes up. Up to {max}.",
+    sender: "Send each ship its own missiles; bonuses for full houses and a whole city. Up to {max}.",
     swallow: "Eat worlds, skim six bigger than you, then swallow the sun, fast. Up to {max}.",
     flail: "Wreck every ship; bonuses for big swings, shields kept and speed. Up to {max}.",
     divide: "Big cuts pay most; cages, gold beacons, time and lives left add more. Up to {max}.",

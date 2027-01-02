@@ -106,7 +106,8 @@ import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
 import { type PastState } from "@/lib/arcade/pastlives";
-import { type SenderState } from "@/lib/arcade/sender";
+import { isVolley, type SenderAnyState, type SenderState } from "@/lib/arcade/sender";
+import { VOLLEY_TURN, volleyFront, type VolleyState } from "@/lib/arcade/senderVolley";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
 import {
   CB4_BANKED, CB4_CAUGHT, CB4_EARLY, CB4_GONE, CB4_GOOD, CB4_LATE, CB4_PERFECT, CB4_UNIT, CB4_WIPE_EARLY, CB4_WIPE_LATE, CB4_WIPE_NONE, cb4MultOf, cb4Running, isCb4, type Cb4State,
@@ -4172,7 +4173,79 @@ export function pastSounds(): GameSounds<PastState> {
  * (by its own missile it has its own), a dome cracking and falling, a wave and the run's end. Every slot is silent until it has a
  * file; the library sound stands in.
  */
-export function senderSounds(): GameSounds<SenderState> {
+/** How high each one home after the first is called: up a scale, so a volley coming home is heard to climb. */
+const SENDER_LADDER = [1, 1.12, 1.26, 1.5, 1.68];
+/** senderRev 3 (1 Jan 2027): the hum climbs a step a lap and drops away while the thumb is off, each throw as hard as it was swung. */
+function volleySounds(): GameSounds<VolleyState> {
+  let prev: VolleyState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("sender", state);
+      const open = running && state.well !== null && state.ended === 0;
+      loopCue("sender.hold", open, SURFACE_VOLUME);
+      if (open) {
+        const front = volleyFront(state) ?? state.held[0];
+        setCueLoopRate("sender.hold", state.well!.off ? 0.55 : 0.75 + 0.3 * Math.min(3, (front?.swept ?? 0) / VOLLEY_TURN));
+      }
+      if (prev && state.tick > prev.tick && running) {
+        for (const m of state.moments) {
+          if (m.t <= prev.tick) continue;
+          if (m.k === "fire") sfx("sender.fire", "arc_retro_blip", 0.22, 0.7);
+          else if (m.k === "well") sfx("sender.open", "arc_retro_note", 0.4, 0.8);
+          else if (m.k === "catch") sfx("sender.catch", "arc_pickup", 0.5, 0.85 + 0.08 * m.n, true);
+          else if (m.k === "lap") {
+            if (m.own) sfx("sender.lap", "arc_retro_note", 0.4, 1.1 + 0.22 * m.n, true);
+          } else if (m.k === "throw") sfx("sender.lift", "arc_thruster", 0.4 + 0.12 * Math.min(3, m.n), 1.5 - 0.16 * Math.min(3, m.n), true);
+          else if (m.k === "blink") sfx("sender.blink", "arc_retro_blip", 0.5, 1.7);
+          else if (m.k === "snap") sfx("sender.snap", "arc_lose_life", 0.6, 1.1);
+          else if (m.k === "burst") sfx("sender.burst", "arc_retro_explode", 0.35, 1.3);
+          else if (m.k === "hit") sfx("sender.hit", "arc_retro_hit", 0.6);
+          else if (m.k === "strip") sfx("sender.strip", "arc_wood_knock", 0.75, 0.8);
+          else if (m.k === "armour") sfx("sender.armour", "arc_wood_knock", 0.6, 1.3);
+          else if (m.k === "sunk") {
+            if (m.own) {
+              sfx("sender.returnedSunk", "arc_retro_explode", 0.85);
+              sfx("sender.yours", "arc_retro_coin", 0.35, 1, true);
+            } else sfx("sender.sunk", "arc_retro_explode", 0.65, 1.15);
+          } else if (m.k === "chain") sfx("sender.chain", "arc_retro_coin", 0.7, SENDER_LADDER[Math.min(4, m.n - 1)]!, true);
+          else if (m.k === "full") {
+            sfx("sender.full", "arc_fair_sting", 1, 1, true);
+            feel("celebrate");
+          } else if (m.k === "crack") {
+            sfx("sender.dome", "arc_retro_hit", 0.85, 0.8);
+            feel("impact");
+          } else if (m.k === "dome") {
+            sfx("sender.domeDown", "arc_retro_explode", 1, 0.8);
+            feel("impact");
+          } else if (m.k === "wave") sfx("sender.wave", "arc_retro_note", 0.5, 1.2);
+        }
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("sender.saved", "arc_retro_pickup", 0.95);
+        else sfx("sender.lost", "arc_retro_explode", 0.9, 0.85);
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("sender.hold", false);
+      prev = null;
+    },
+  };
+}
+/** Return to Sender on any stamp. */
+export function senderSounds(): GameSounds<SenderAnyState> {
+  const now = volleySounds();
+  const old = pastSenderSounds();
+  return {
+    frame: (state, running) => (isVolley(state) ? now.frame(state, running) : old.frame(state, running)),
+    stop() {
+      now.stop();
+      old.stop();
+    },
+  };
+}
+/** senderRev 1 and 2. */
+function pastSenderSounds(): GameSounds<SenderState> {
   let prev: SenderState | null = null;
   const yours = (s: SenderState) => s.missiles.reduce((n, m) => n + (m.yours ? 1 : 0), 0);
   return {

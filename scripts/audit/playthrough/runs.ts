@@ -67,7 +67,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   bringdown: async (p, l, s) => ({ events: full((await import("../../bringdown-player")).bringdownOracle(s, l, (p as { bringdownRev?: 1 | 2 }).bringdownRev)!.events) }),
   touchdown: async (_p, l, s) => { const r: any = (await import("../../touchdown2-oracle")).touchdown2OracleRun(s, l); return { events: full(r.events) }; },
   pastlives: async (p, l, s) => ({ events: full((await import("../../pastlives-oracle")).pastOracleEvents(s, l, 6, p.pastRev).events) }),
-  sender: async (p, l, s) => ({ events: ofRaw((await import("../../sender-oracle")).senderOracleRun(s, l, 3, 260, p.senderRev).answer) }),
+  sender: async (p, l, s) => p.senderRev === 3 ? { events: (await import("../../sender-volley-runs")).volleyWin(s, l as never).events } : ({ events: ofRaw((await import("../../sender-oracle")).senderOracleRun(s, l, 3, 260, p.senderRev).answer) }),
   swallow: async (_p, l, s) => ({ events: full((await import("../../space-runs")).swallowProof(s, l)) }),
   flail: async (_p, l, s) => ({ events: full((await import("../../space-runs")).flailProof(s, l)) }),
   bullseye: (_p, l, s) => gameplay("sports-gameplay", "bullseye", l, s),

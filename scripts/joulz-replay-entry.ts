@@ -25,9 +25,9 @@ import { CIRCUIT3_DEALS } from "../src/lib/duel/circuit3Deal.server";
 import { divide3DealAt } from "../src/lib/duel/divide3Deal.server";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
 import { PAST_DEALS } from "../src/lib/duel/pastlivesDeal.server";
-import { SENDER_DEALS } from "../src/lib/duel/senderDeal.server";
+import { SENDER_VOLLEY_DEALS } from "../src/lib/duel/senderVolleyDeal.server";
 import { pastOracleRun } from "./pastlives-oracle";
-import { senderOracleRun } from "./sender-oracle";
+import { volleyWin } from "./sender-volley-runs";
 import { FLAIL_DEALS } from "../src/lib/duel/flailDeal.server";
 import { SWALLOW_DEALS } from "../src/lib/duel/swallowDeal.server";
 import { flailThroughServer } from "./flail-deal";
@@ -78,8 +78,8 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     return { seed, raw: pastOracleRun(seed, "normal", 6, 2).answer, label: "proved run" };
   },
   sender: () => {
-    const seed = SENDER_DEALS.normal[7]!;
-    return { seed, raw: senderOracleRun(seed, "normal", 3, 260, 2).answer, label: "proved run" };
+    const seed = SENDER_VOLLEY_DEALS.normal[7]!;
+    return { seed, raw: volleyWin(seed, "normal").answer, label: "proved run" };
   },
   swallow: () => {
     const seed = SWALLOW_DEALS.normal[7]!;

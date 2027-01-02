@@ -2,7 +2,9 @@
  * Return to Sender (27 Dec 2026; docs/arcade-standard/sender.md): a 75-second defence on the arcade engine, born on the arcade
  * scoring standard (`senderRev` 1). `senderRev` 2 (30 Dec 2026) is the same game with a truer hand: a shot let go of on a line that
  * only just passes its own sender is turned onto it, a finger that slips off and back keeps its well, and two shots from one lift that
- * both go home are a double return. A round keeps the stamp it was dealt with.
+ * both go home are a double return. `senderRev` 3 (1 Jan 2027) is the game dealt today, one missile at a time: its rules are their own
+ * file, senderVolley.ts, and only the way in (the stamps, the game for one, its score and checkpoint) is here. Everything else below
+ * is senderRev 1 and 2, as rounds stored on them play. A round keeps the stamp it was dealt with.
  *
  * Ships come over a city of three domes in six waves and fire at it; a dome's glass cracks at the first hit and it comes
  * down at the second. Hold to open a gravity well: a missile that comes within
@@ -21,15 +23,19 @@ import { stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "
 import { hashInts } from "./cards/cards";
 import { ANG_QUARTER, iatan2, icos, isin, isqrt, TRIG_ONE } from "./trig";
 import { SENDER_LEVELS, type SenderLevel, type SenderShipKind } from "./senderLevels";
+import { volleyChecksum, volleyInit, volleyPartsSum, volleyScore, volleyStdParts, volleyStep, type VolleyState } from "./senderVolley";
 
 export { SENDER_LEVELS, type SenderLevel, type SenderShipKind } from "./senderLevels";
 
 /** The stamp dealt today, and the first one: rounds dealt on it replay and score exactly as they did. */
-export const SENDER_REV = 2;
+export const SENDER_REV = 3;
+export const SENDER_REV_SECOND = 2;
 export const SENDER_REV_FIRST = 1;
-export type SenderRev = typeof SENDER_REV | typeof SENDER_REV_FIRST;
+/** The stamps this file's own rules play; and every one. */
+export type SenderOldRev = typeof SENDER_REV_SECOND | typeof SENDER_REV_FIRST;
+export type SenderRev = typeof SENDER_REV | SenderOldRev;
 /** A stored stamp this app can play, or null. */
-export const senderRevOf = (v: unknown): SenderRev | null => (v === SENDER_REV || v === SENDER_REV_FIRST ? v : null);
+export const senderRevOf = (v: unknown): SenderRev | null => (v === SENDER_REV || v === SENDER_REV_SECOND || v === SENDER_REV_FIRST ? v : null);
 
 export const SENDER_W = 390;
 export const SENDER_H = 780;
@@ -164,8 +170,12 @@ export interface SenderMoment {
   kind?: SenderShipKind;
 }
 
+/** A run on any stamp. */
+export type SenderAnyState = SenderState | VolleyState;
+export const isVolley = (s: SenderAnyState): s is VolleyState => s.rev === SENDER_REV;
+
 export interface SenderState {
-  rev: SenderRev;
+  rev: SenderOldRev;
   level: Level;
   plan: SenderPlan;
   tick: number;
@@ -235,7 +245,7 @@ export function senderPlan(seed: number, level: Level): SenderPlan {
   return { waves, ships: waves.reduce((n, w) => n + w.length, 0) };
 }
 
-export function senderInit(seed: number, level: Level = "normal", rev: SenderRev = SENDER_REV_FIRST): SenderState {
+export function senderInit(seed: number, level: Level = "normal", rev: SenderOldRev = SENDER_REV_FIRST): SenderState {
   return { rev, level, plan: senderPlan(seed, level), tick: 0, wave: -1, gap: 0, ships: [], missiles: [], well: null, cool: 0, letGo: null, home: [], domes: [SENDER_DOME_HITS, SENDER_DOME_HITS, SENDER_DOME_HITS], sunk: 0, returned: 0, nextId: 1, ended: 0, endTick: 0, acted: 0, moments: [] };
 }
 
@@ -304,7 +314,7 @@ const SEND_IN = 8;
  * Where this missile would go, let go of now: straight on, or (senderRev 2) turned onto its own sender when the line passes it by no
  * more than the level's `sendOff`. It leads the ship's sway, since both are known. Null when its sender is gone.
  */
-export function senderAim(ships: readonly SenderShip[], m: SenderMissile, level: Level, rev: SenderRev): SenderAim | null {
+export function senderAim(ships: readonly SenderShip[], m: SenderMissile, level: Level, rev: SenderOldRev): SenderAim | null {
   const q = ships.find((v) => v.id === m.from);
   if (!q) return null;
   const y = q.plan.y * U;
@@ -544,9 +554,10 @@ export const SENDER_SHIPS_MAX = 130;
 export const SENDER_RETURN_MAX = 50;
 export const SENDER_CITY_MAX = 20;
 
+/** senderRev 1 and 2's parts. What is dealt today pays by VOLLEY_STD_SPEC (senderVolley.ts). */
 export const SENDER_STD_SPEC: StdSpec = {
   field: "senderRev",
-  rev: SENDER_REV,
+  rev: SENDER_REV_SECOND,
   parts: [
     { key: "core", label: "Ships", max: SENDER_SHIPS_MAX, how: "an even share for every ship you sink" },
     { key: "sender", label: "To sender", max: SENDER_RETURN_MAX, how: "an even share for every ship finished off by a missile it fired itself, once you have let go of it" },
@@ -559,8 +570,9 @@ export const senderDomesUp = (domes: readonly number[]): number => domes.filter(
 export const senderCity = (domes: readonly number[]): number => domes.reduce((a, d) => a + d, 0);
 export const SENDER_CITY_HITS = 3 * SENDER_DOME_HITS;
 
-export function senderStdParts(state: SenderState): StdPart[] | null {
+export function senderStdParts(state: SenderAnyState): StdPart[] | null {
   if (!state || !senderRevOf(state.rev)) return null;
+  if (isVolley(state)) return volleyStdParts(state);
   const up = senderDomesUp(state.domes);
   const done = state.ended === 1;
   return [
@@ -569,9 +581,9 @@ export function senderStdParts(state: SenderState): StdPart[] | null {
     stdPart(SENDER_STD_SPEC, "city", done ? stdLine(SENDER_CITY_MAX, senderCity(state.domes), SENDER_CITY_HITS) : 0, done ? `${up} of 3 domes` : "not cleared"),
   ];
 }
-export const senderScore = (state: SenderState): number => stdScore(senderStdParts(state) ?? [], Boolean(state.acted));
+export const senderScore = (state: SenderAnyState): number => (isVolley(state) ? volleyScore(state) : stdScore(senderStdParts(state) ?? [], Boolean(state.acted)));
 /** The parts' sum before the at-least-1 rule (the live figure). */
-export const senderPartsSum = (state: SenderState): number => stdSum(senderStdParts(state) ?? []);
+export const senderPartsSum = (state: SenderAnyState): number => (isVolley(state) ? volleyPartsSum(state) : stdSum(senderStdParts(state) ?? []));
 
 /* ============================== Checkpoints and game ============================== */
 
@@ -583,7 +595,8 @@ export interface SenderCheckpoint {
   ended: number;
   checksum: number;
 }
-export function senderChecksum(s: SenderState): number {
+export function senderChecksum(s: SenderAnyState): number {
+  if (isVolley(s)) return volleyChecksum(s);
   return hashInts([
     s.tick, s.wave, s.gap, s.cool, ...s.domes, s.sunk, s.returned, s.ended, s.acted, s.nextId,
     ...(s.well ? [s.well.x, s.well.y, s.well.t] : [-1]),
@@ -591,13 +604,33 @@ export function senderChecksum(s: SenderState): number {
     ...s.missiles.flatMap((m) => [m.id, m.x, m.y, m.angle, m.speed, m.swept]),
   ]);
 }
-export const senderCheckpoint = (s: SenderState): SenderCheckpoint => ({ tick: s.tick, sunk: s.sunk, ended: s.ended, checksum: senderChecksum(s) });
+export const senderCheckpoint = (s: SenderAnyState): SenderCheckpoint => ({ tick: s.tick, sunk: s.sunk, ended: s.ended, checksum: senderChecksum(s) });
 
 export const SENDER_INPUT_RANGES = [inputRange(SENDER_INPUT_HOLD, [0, SENDER_W], [0, SENDER_H]), inputRange(SENDER_INPUT_LIFT, [0, 0], [0, 0])] as const;
 
+/** senderRev 3 adds one thing a lift can say: the thumb has been off too long to be a blink (SENDER_LIFT_GONE). */
+export const SENDER_VOLLEY_RANGES = [inputRange(SENDER_INPUT_HOLD, [0, SENDER_W], [0, SENDER_H]), inputRange(SENDER_INPUT_LIFT, [0, 1], [0, 0])] as const;
+
+const volleyGames = new Map<Level, ArcadeGame<VolleyState, ArcadeInputEvent | null>>();
+/** senderRev 3 at a level (Normal when absent). */
+export function senderVolleyGameFor(levelName?: Level | null): ArcadeGame<VolleyState, ArcadeInputEvent | null> {
+  const level = senderLevelOf(levelName);
+  let g = volleyGames.get(level);
+  if (!g) {
+    g = { key: "sender", runTicks: SENDER_RUN_TICKS, init: (seed) => volleyInit(seed, level), step: volleyStep, isOver: (s) => s.ended !== 0, score: volleyScore, draw: () => {}, inputRanges: SENDER_VOLLEY_RANGES };
+    volleyGames.set(level, g);
+  }
+  return g;
+}
+
 const games = new Map<string, ArcadeGame<SenderState, ArcadeInputEvent | null>>();
 /** Return to Sender at a level (Normal when absent) on a stamp (the first when absent): what the phone plays and the server replays. */
-export function senderGameFor(levelName?: Level | null, rev: SenderRev = SENDER_REV_FIRST): ArcadeGame<SenderState, ArcadeInputEvent | null> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- either stamp's game; the overloads below name the state.
+type AnySender = ArcadeGame<any, ArcadeInputEvent | null>;
+export function senderGameFor(levelName?: Level | null, rev?: SenderOldRev): ArcadeGame<SenderState, ArcadeInputEvent | null>;
+export function senderGameFor(levelName: Level | null | undefined, rev: SenderRev | undefined): ArcadeGame<SenderAnyState, ArcadeInputEvent | null>;
+export function senderGameFor(levelName?: Level | null, rev: SenderRev = SENDER_REV_FIRST): AnySender {
+  if (rev === SENDER_REV) return senderVolleyGameFor(levelName) as AnySender;
   const level = senderLevelOf(levelName);
   const key = `${level}:${rev}`;
   let g = games.get(key);

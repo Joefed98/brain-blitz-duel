@@ -2807,8 +2807,8 @@ export interface PastLivesPuzzleData {
 export interface SenderPuzzleData {
   type: "sender";
   seed: number;
-  /** The rules it was dealt on (2 since 30 Dec 2026: the send-off, the second hold, the double return). */
-  senderRev: 1 | 2;
+  /** The rules it was dealt on (2 from 30 Dec 2026: the send-off, the second hold, the double return; 3 since 1 Jan 2027: one at a time). */
+  senderRev: 1 | 2 | 3;
   /** Absent on Normal. */
   level?: Level;
 }

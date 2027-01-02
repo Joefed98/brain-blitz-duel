@@ -431,20 +431,25 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `pastlives.lastShield` | Past Lives | The touch that leaves one shield | `arc_lose_life` (0.95, rate 0.85) | 0–1 | 500 ms |
 | `pastlives.lived` | Past Lives | Every life lived | `arc_retro_pickup` (0.9) | 0–1 | 900 ms |
 | `pastlives.over` | Past Lives | The shields gone (with an `impact` haptic), or the clock | `arc_retro_explode` (0.85) | 0–1 | 900 ms |
-| `sender.fire` | Return to Sender | A ship fires | `arc_retro_blip` (0.3, rate 0.7) | 20–60 | 300 ms |
-| `sender.open` | Return to Sender | The well opens | `arc_retro_note` (0.45, rate 0.8) | 10–40 | 260 ms |
-| `sender.catch` | Return to Sender | A missile is caught | `arc_pickup` (0.6, rate 0.9) | 10–40 | 220 ms |
-| `sender.yours` | Return to Sender | It has swung far enough to be yours | `arc_retro_coin` (0.45) | 10–40 | 260 ms |
-| `sender.lift` | Return to Sender | The lift lets go | `arc_thruster` (0.6, rate 1.2) | 10–40 | 300 ms |
+| `sender.fire` | Return to Sender | A ship fires | `arc_retro_blip` (0.22, rate 0.7) | 20–60 | 300 ms |
+| `sender.open` | Return to Sender | The well opens | `arc_retro_note` (0.4, rate 0.8) | 10–40 | 260 ms |
+| `sender.catch` | Return to Sender | A missile is caught, a little higher for each one held | `arc_pickup` (0.5, rate 0.85 to 1.25) | 10–40 | 220 ms |
+| `sender.lap` | Return to Sender | The next one to go finishes a lap, a step higher each time up to three | `arc_retro_note` (0.4, rate 1.32 to 1.76) | 10–60 | 260 ms |
+| `sender.blink` | Return to Sender | A blink throws one | `arc_retro_blip` (0.5, rate 1.7) | 5–40 | 200 ms |
+| `sender.lift` | Return to Sender | One leaves the well, louder and lower the more laps it swung | `arc_thruster` (0.4 to 0.76, rate 1.5 to 1.02) | 10–60 | 300 ms |
 | `sender.snap` | Return to Sender | The hold runs out | `arc_lose_life` (0.6, rate 1.1) | 0–8 | 500 ms |
-| `sender.burst` | Return to Sender | A missile bursts the well, or lands between the domes | `arc_retro_explode` (0.7, rate 1.1) | 0–20 | 600 ms |
-| `sender.hit` | Return to Sender | A hit that wears a ship down | `arc_retro_hit` (0.7) | 0–12 | 400 ms |
-| `sender.armour` | Return to Sender | Another ship's missile stops at the armour | `arc_wood_knock` (0.6, rate 1.3) | 0–10 | 300 ms |
-| `sender.sunk` | Return to Sender | A ship goes down | `arc_retro_explode` (0.75, rate 1.15) | 0–15 | 700 ms |
-| `sender.returnedSunk` | Return to Sender | A ship goes down by its own missile | `arc_retro_explode` (0.95) | 0–15 | 900 ms |
+| `sender.burst` | Return to Sender | A missile lands between the domes, or two meet | `arc_retro_explode` (0.35, rate 1.3) | 0–20 | 600 ms |
+| `sender.hit` | Return to Sender | A hit that wears a ship down | `arc_retro_hit` (0.6) | 0–12 | 400 ms |
+| `sender.armour` | Return to Sender | A shot stops at a steel plate | `arc_wood_knock` (0.6, rate 1.3) | 0–10 | 300 ms |
+| `sender.strip` | Return to Sender | A heavy shot takes a steel plate off | `arc_wood_knock` (0.75, rate 0.8) | 0–10 | 400 ms |
+| `sender.sunk` | Return to Sender | A ship goes down to another's missile | `arc_retro_explode` (0.65, rate 1.15) | 0–20 | 700 ms |
+| `sender.returnedSunk` | Return to Sender | A ship goes down by its own missile | `arc_retro_explode` (0.85) | 0–20 | 900 ms |
+| `sender.yours` | Return to Sender | With it, a coin | `arc_retro_coin` (0.35) | 0–20 | 260 ms |
+| `sender.chain` | Return to Sender | Each more of the same volley home, up a scale | `arc_retro_coin` (0.7, rate 1 to 1.68) | 0–20 | 300 ms |
+| `sender.full` | Return to Sender | A full house | `arc_fair_sting` (1) | 0–6 | 1.2 s |
 | `sender.dome` | Return to Sender | A dome cracks | `arc_retro_hit` (0.85, rate 0.8) | 0–3 | 700 ms |
 | `sender.domeDown` | Return to Sender | A dome falls | `arc_retro_explode` (1, rate 0.8) | 0–3 | 1 s |
-| `sender.wave` | Return to Sender | A new wave arrives | `arc_retro_note` (0.55, rate 1.2) | 1–6 | 800 ms |
+| `sender.wave` | Return to Sender | A new wave arrives | `arc_retro_note` (0.5, rate 1.2) | 1–6 | 800 ms |
 | `sender.saved` | Return to Sender | The flagship down, the city saved | `arc_retro_pickup` (0.95) | 0–1 | 900 ms |
 | `sender.lost` | Return to Sender | The city lost, or the clock | `arc_retro_explode` (0.9, rate 0.85) | 0–1 | 1 s |
 

@@ -17,10 +17,11 @@ import { readFileSync } from "node:fs";
 
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  SENDER_COOL_LIFT, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REGRASP, SENDER_REGRASP_NEAR, SENDER_REV, senderAim, senderGameFor, type SenderMissile, type SenderRev, type SenderState,
+  SENDER_COOL_LIFT, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REGRASP, SENDER_REGRASP_NEAR, SENDER_REV_SECOND, senderAim, senderGameFor, type SenderMissile, type SenderRev, type SenderState,
 } from "../src/lib/arcade/sender";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { senderDealOf } from "../src/lib/duel/sender";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { generateSender } from "../src/lib/duel/sender.server";
 import { SENDER_DEALS } from "../src/lib/duel/senderDeal.server";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
@@ -30,6 +31,8 @@ console.error = () => {};
 console.warn = () => {};
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const U = 256;
+// Rooms deal senderRev 3 since 1 Jan 2027 (sender-blink-check); this check is senderRev 2's, on the older list.
+setDealPin("senderPreVolley", true);
 let bad = 0;
 function ok(cond: boolean, label: string): void {
   if (!cond) bad++;
@@ -132,8 +135,8 @@ ok(LEVELS.every((l, i) => i === 0 || SENDER_LEVELS[l].sendOff <= SENDER_LEVELS[L
 }
 
 /* 5. The deal. */
-ok(LEVELS.every((l) => Array.from({ length: 200 }, (_, i) => generateSender(i, l)).every((p) => p.senderRev === 2 && p.senderRev === SENDER_REV && SENDER_DEALS[l].includes(p.seed))), "deal: every level deals senderRev 2 from its proved list");
-ok([1, 2].every((r) => senderDealOf(puzzle("normal", 5, r)) !== null) && [0, 3, undefined].every((r) => senderDealOf(puzzle("normal", 5, r as never)) === null), "deal: revisions 1 and 2 are read, any other refused");
+ok(LEVELS.every((l) => Array.from({ length: 200 }, (_, i) => generateSender(i, l)).every((p) => p.senderRev === 2 && p.senderRev === SENDER_REV_SECOND && SENDER_DEALS[l].includes(p.seed))), "deal: every level deals senderRev 2 from its proved list");
+ok([1, 2].every((r) => senderDealOf(puzzle("normal", 5, r)) !== null) && [0, 4, undefined].every((r) => senderDealOf(puzzle("normal", 5, r as never)) === null), "deal: revisions 1 and 2 are read, one this app does not know is refused");
 ok(senderGameFor("normal").init(5).rev === 1, "deal: a game asked for without a revision is the first one");
 
 /* 6. The proof. */

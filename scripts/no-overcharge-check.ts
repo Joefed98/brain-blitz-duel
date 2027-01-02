@@ -128,7 +128,7 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   steady: () => steadyGame,
   touchdown: (p) => touchdownGameFor(levelOfPuzzle(p), num(p, "touchdownRev") as 1 | 2),
   pastlives: (p) => pastGameFor(levelOfPuzzle(p)),
-  sender: (p) => senderGameFor(levelOfPuzzle(p)),
+  sender: (p) => senderGameFor(levelOfPuzzle(p), num(p, "senderRev") as 1 | 2 | 3),
   swallow: (p) => swallowGameFor(levelOfPuzzle(p)),
   flail: (p) => flailGameFor(levelOfPuzzle(p), num(p, "flailRev")),
 };

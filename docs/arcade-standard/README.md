@@ -132,7 +132,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Hit Me (new 27 Dec 2026) | `hitme` | `hitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Cards & Board | [hitme.md](hitme.md) |
 | The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
 | Past Lives | `pastlives` | `pastRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
-| Return to Sender | `sender` | `senderRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
+| Return to Sender | `sender` | `senderRev` 3 (1 Jan 2027, one at a time; 2 from 30 Dec 2026, 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
 | Charge & Bank (Joulz) | `chargebank` | `bankRev` 4 (1 Jan 2027, the beat and the catch; 1 to 3 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
 | Circuit Duel (Joulz) | `circuit` | `circuitRev` 3 (1 Jan 2027; 1 and 2 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
 
@@ -506,11 +506,12 @@ A run of short lives on one deck, each finished life running again beside you as
 Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayPastRun` (pastlives-check).
 [pastlives.md](pastlives.md) has the rules and the levels.
 
-## Return to Sender (Action): `senderRev` 1 (27 Dec 2026), 2 (30 Dec 2026)
+## Return to Sender (Action): `senderRev` 1 (27 Dec 2026), 2 (30 Dec 2026), 3 (1 Jan 2027)
 
-A gravity well that swings the ships' own missiles back at them: Ships 130, To sender 50 and City 20, at Easy, Normal, Hard and
-Expert. Every dealt seed (120 a level) reaches exactly 200 through `replaySenderRun` (sender-check). [sender.md](sender.md) has
-the rules and the levels.
+A gravity well that swings a whole volley of the ships' own missiles: a blink throws one, a lift the rest. To sender 100, Ships 60, Full
+house 20 and City 20, at Easy, Normal, Hard and Expert. Every dealt seed (300 a level) reaches exactly 200 through `replaySenderRun`
+(sender-blink-check). `senderRev` 1 and 2 were Ships 130, To sender 50 and City 20 (sender-check, sender-polish-check).
+[sender.md](sender.md) has the rules and the levels.
 
 ## Swallow the Sun (Retro): `swallowRev` 1 (27 Dec 2026)
 

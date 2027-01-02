@@ -63,7 +63,7 @@ import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TE
 import { SNAP_LEVELS } from "@/lib/duel/snapLevels";
 import { STORM_THREE } from "@/lib/arcade/stormLevels";
 import { PAST_LEVELS } from "@/lib/arcade/pastlivesLevels";
-import { SENDER_LEVELS } from "@/lib/arcade/senderLevels";
+import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CB4_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS_V3 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
@@ -813,8 +813,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   touchdown: retroGameLevels(TOUCHDOWN2_LEVELS_PLAIN),
   // Past Lives (pastRev 1, 27 Dec 2026; docs/arcade-standard/pastlives.md): the lives and their cells, the walls, how far ahead a ghost shows its steps, and (Expert) ghosts that run back; the sim's own table, each level dealt from its own proved list.
   pastlives: retroGameLevels(PAST_LEVELS),
-  // Return to Sender (senderRev 1, 27 Dec 2026; docs/arcade-standard/sender.md): the waves, the armour, the hold and the aim line; the sim's own table, each level dealt from its own proved list.
-  sender: retroGameLevels(SENDER_LEVELS),
+  // Return to Sender (senderRev 3, 1 Jan 2027; docs/arcade-standard/sender.md): the waves, the steel, the hold, the help and how the ships move; the sim's own table, each level dealt from its own proved list.
+  sender: retroGameLevels(VOLLEY_LEVELS),
   // Swallow the Sun and Flail (swallowRev 1, flailRev 1, 27 Dec 2026; docs/arcade-standard/swallow.md and flail.md "Levels"):
   // each level adds a thing to master (pairs, flares; armour, chargers, guards, twins). Plain data mirroring the sims' tables
   // (swallow-check and flail-check prove they agree); each level deals its own proved list.

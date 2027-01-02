@@ -407,6 +407,7 @@ const ENTRIES = {
   "pastlives.every-life": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "sender.returned": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "sender.city-saved": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
+  "sender.full-house": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "swallow.world-eaten": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "swallow.world-skimmed": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
   "swallow.sun-eaten": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/replay.moment.mp3", volume: 0.84 },
@@ -2219,7 +2220,13 @@ const ENTRIES = {
   // Return to Sender (Action, 27 Dec 2026; gameSounds.ts senderSounds, docs/sound-cues/sender.md): silent slots until Joe's files; library sounds stand in.
   "sender.fire": { channel: "effects", frequency: 0, ms: 300, url: null },
   "sender.open": { channel: "effects", frequency: 0, ms: 260, url: null },
-  "sender.hold": { channel: "effects", frequency: 0, ms: 2000, url: null, loop: true },
+  // The well's hum borrows Vertigo's (1 Jan 2027): its pitch climbs a step a lap, which is how a heavy swing is heard.
+  "sender.hold": { channel: "effects", frequency: 0, ms: 1988, url: "/sounds/vertigo.hum.mp3", loop: true },
+  "sender.lap": { channel: "effects", frequency: 0, ms: 260, url: null },
+  "sender.blink": { channel: "effects", frequency: 0, ms: 200, url: null },
+  "sender.strip": { channel: "effects", frequency: 0, ms: 400, url: null },
+  "sender.chain": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "sender.full": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "sender.catch": { channel: "effects", frequency: 0, ms: 220, url: null },
   "sender.yours": { channel: "effects", frequency: 0, ms: 260, url: null },
   "sender.lift": { channel: "effects", frequency: 0, ms: 300, url: null },
