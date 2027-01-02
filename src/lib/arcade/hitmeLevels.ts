@@ -44,6 +44,6 @@ export const HITME_LEVELS: Readonly<Record<Level, HitmeLevel>> = {
 export const HITME_LEVELS_V3: Readonly<Record<Level, HitmeLevel>> = {
   easy: { ...HITME_LEVELS.easy, speed: 62, gap: 124, from: 11, goal: 21 },
   normal: { ...HITME_LEVELS.normal, speed: 78, gap: 86, from: 15, goal: 30 },
-  hard: { ...HITME_LEVELS.hard, speed: 98, gap: 73, from: 10, goal: 31 },
+  hard: { ...HITME_LEVELS.hard, speed: 98, gap: 73, from: 14, goal: 31 },
   expert: { ...HITME_LEVELS.expert, speed: 108, gap: 68, from: 16, goal: 32 },
 };

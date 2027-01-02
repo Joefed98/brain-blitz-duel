@@ -8,7 +8,7 @@ Read with [Platform rules](../platform-rules.md). **Trial**: built 27 December 2
 Joe's play. **Agreed** and **Trial** are explained in the [README](../README.md). The proof and the scripted players' scores are in
 [docs/arcade-standard/hitme.md](../../arcade-standard/hitme.md).
 
-> **Changed 2 Jan 2027** (the difficulty pass, `hitRev` 3): Ships 70, Twenty-ones 110, Unhurt 20. Twenty-ones pay after the first 11, 15, 10
+> **Changed 2 Jan 2027** (the difficulty pass, `hitRev` 3): Ships 70, Twenty-ones 110, Unhurt 20. Twenty-ones pay after the first 11, 15, 14
 > and 16 ships they take (Easy to Expert) and are full at 21, 30, 31 and 32. Easy's and Normal's ships come slower, Hard's and Expert's
 > faster. **Trial.** Where it differs from the record below, this is what rooms deal. [The page](../../arcade-standard/hitme.md) has the
 > proofs.
