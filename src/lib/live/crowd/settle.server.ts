@@ -22,6 +22,7 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { resultColumns } from "@/lib/round/result";
 import { decide, noShowsLeft, sameTerms, settledAnswer, stands, termsFor, type Settled } from "../attempt/attempt.server";
 import { attemptDeadlines, type CrowdManifest } from "../attempt/round";
+import { SecretDraw } from "../match/draw";
 import { recordSum } from "../match/receipt";
 import { bodySigned, LIVE_SIGNATURE_HEADER } from "../match/sign";
 import { liveRulesOf } from "../match/rules";
@@ -46,7 +47,7 @@ export interface CrowdExtra {
 const held = (why: string, final = false): Settled & { final: boolean } => ({ stored: false, state: "held", why, final });
 
 /** Stores one finished match, or says why not. Throws only on a database failure, which is worth another try. */
-export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: CrowdAppLookup = crowdAppGameFor, now = Date.now()): Promise<Settled & { final?: boolean }> {
+export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: CrowdAppLookup = crowdAppGameFor, now = Date.now(), secret = ""): Promise<Settled & { final?: boolean }> {
   const must = <T>({ data, error }: { data: T; error: unknown }): T => {
     if (error) throw new Error("crowd settle: the database did not answer", { cause: error });
     return data;
@@ -80,6 +81,7 @@ export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: 
   if (body.record === null) return decide(client, terms, null, [], body.why ?? "nobody came to play against", now);
   const replay = replayCrowdRecord(app.game, dealt.seed, setup, body.record);
   if (replay.flagged) return held(`the record does not replay: ${replay.reason ?? "changed"}`, true);
+  if (replay.revealed.length && !new SecretDraw(secret, body).drew(replay.revealed)) return held("other secrets than the key draws", true);
   // Only those the round was opened for: anybody else in it is a fault to look at, never dropped in silence.
   const { slots } = terms.manifest as CrowdManifest;
   if (replay.result.seats.some((seat) => !slots.includes(seat + 1))) return held("a runner who isn't in the round", true);
@@ -130,7 +132,7 @@ export async function handleCrowdSettle(request: Request, { client, secret = pro
   if (!body) return answer(400, { stored: false, why: "not a live match" });
   if (Math.abs(now - body.at) > CROWD_SETTLE_FRESH_MS) return answer(401, { stored: false, why: "an old call" });
   try {
-    return await settledAnswer(client ?? (await adminDb()), body, secret, (db) => storeCrowdMatch(db, body, games));
+    return await settledAnswer(client ?? (await adminDb()), body, secret, (db) => storeCrowdMatch(db, body, games, Date.now(), secret));
   } catch (error) {
     console.error("[crowd] settle failed", error);
     return answer(500, { stored: false, why: "try again" });

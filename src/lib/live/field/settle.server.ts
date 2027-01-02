@@ -21,6 +21,7 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { resultColumns } from "@/lib/round/result";
 import { decide, noShowsLeft, settledAnswer, sameTerms, stands, termsFor, type Settled } from "../attempt/attempt.server";
 import { attemptDeadlines } from "../attempt/round";
+import { SecretDraw } from "../match/draw";
 import { recordSum } from "../match/receipt";
 import { bodySigned, LIVE_SIGNATURE_HEADER } from "../match/sign";
 import { fieldNoResult } from "./game";
@@ -33,7 +34,7 @@ import { LIVE_SETTLE_FRESH_MS, LIVE_SETTLE_MAX_CHARS, readSettleBody, type Field
 const held = (why: string, final = false): Settled & { final: boolean } => ({ stored: false, state: "held", why, final });
 
 /** Stores one settled match, or says why not. Throws only on a database failure, which is worth another try. */
-export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: FieldGameLookup = fieldGameFor, now = Date.now()): Promise<Settled & { final?: boolean }> {
+export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: FieldGameLookup = fieldGameFor, now = Date.now(), secret = ""): Promise<Settled & { final?: boolean }> {
   const must = <T>({ data, error }: { data: T; error: unknown }): T => {
     if (error) throw new Error("live settle: the database did not answer", { cause: error });
     return data;
@@ -67,8 +68,9 @@ export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: F
   const terms = termsFor(attempt, { ...body, manifest: { ...said, dark: false, t0: start }, start, deadlines: attemptDeadlines(puzzle, start) });
   if (record === null) return decide(client, terms, null, [], body.why ?? "somebody never came", now);
 
-  const { result, state, logs, flagged, reason } = replayFieldRecord(game, seed, setup, record);
+  const { result, state, logs, revealed, flagged, reason } = replayFieldRecord(game, seed, setup, record);
   if (flagged) return held(`the record does not replay: ${reason ?? "changed"}`, true);
+  if (revealed.length && !new SecretDraw(secret, body).drew(revealed)) return held("other secrets than the key draws", true);
   // A no-show lost before the first tick, and nobody else went.
   const noShow = body.noShow ?? [];
   if (noShow.length && (!body.ranked || !setup.rules || result.endTick !== 0 || result.left.join() !== noShow.join())) return held("a no-show who came", true);
@@ -109,7 +111,7 @@ export async function handleLiveSettle(request: Request, { client, secret = proc
   if (!body) return answer(400, { stored: false, why: "not a live match" });
   if (Math.abs(now - body.at) > LIVE_SETTLE_FRESH_MS) return answer(401, { stored: false, why: "an old call" });
   try {
-    return await settledAnswer(client ?? (await adminDb()), body, secret, (db) => storeLiveMatch(db, body, games));
+    return await settledAnswer(client ?? (await adminDb()), body, secret, (db) => storeLiveMatch(db, body, games, Date.now(), secret));
   } catch (error) {
     console.error("[live] settle failed", error);
     return answer(500, { stored: false, why: "try again" });
