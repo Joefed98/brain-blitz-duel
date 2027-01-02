@@ -46,6 +46,17 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
       { action: "After three minutes", detail: "whoever has more points wins. Level is a draw, except in a last round that has to settle the room: then the next lead wins.", helpOnly: true },
     ],
     score: "35 a ball, 30 for the black, and up to 30 for leaving yourself the next pot. A foul costs 10. Whoever wins the match takes the higher score.",
+  "curlchamp@2": {
+    goal: "Have the stones nearest the middle.",
+      { action: "Drag to aim", detail: "the ring where your stone should stop, then push the stone up to its mark and let go." },
+      { action: "Hold the ice to sweep:", detail: "frost slows a stone, sweeping carries it on. The frost is the same for both of you." },
+      { action: "First, one stone each:", detail: "the nearer one picks who throws first. Throwing last is the better end.", helpOnly: true },
+      { action: "Two ends, three stones each,", detail: "thrown in turn. In the second end the order swaps.", helpOnly: true },
+      { action: "Ten seconds a stone,", detail: "or it is lost.", helpOnly: true },
+      { action: "After each end", detail: "you get a point for every stone nearer the middle than their best one.", helpOnly: true },
+      { action: "Level after two ends:", detail: "one more stone each, and the nearer wins. Level twice is a draw, except in a last round that has to settle the room.", helpOnly: true },
+    ],
+    score: "40 for each point. Whoever wins the match takes the higher score.",
     seconds: 180,
   },
 };

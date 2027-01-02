@@ -5,6 +5,7 @@
  */
 import { LIVE_PUCK_RUSH_ENABLED } from "@/config/livePuckRushConfig";
 import { LIVE_CUE_BALL_ENABLED } from "@/config/liveCueBallConfig";
+import { LIVE_CURL_CHAMP_ENABLED } from "@/config/liveCurlChampConfig";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import { FIELD_PROTOCOL_VERSION } from "../field/protocol";
 
@@ -22,6 +23,7 @@ export const LIVE_STAGES: readonly string[] = [
   ...(LIVE_RALLY_ENABLED ? ["rallylive@1"] : []),
   ...(LIVE_PUCK_RUSH_ENABLED ? ["puckrushlive@1"] : []),
   ...(LIVE_CUE_BALL_ENABLED ? ["cueball@1"] : []),
+  ...(LIVE_CURL_CHAMP_ENABLED ? ["curlchamp@2"] : []),
 ];
 
 export interface LiveDealAsk {
