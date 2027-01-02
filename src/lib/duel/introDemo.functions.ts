@@ -28,7 +28,7 @@ import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_SONG } from "@/lib/arcade/beatSong";
-import { BLOCKFALL_REV_CASCADE } from "@/lib/arcade/blockfall";
+import { BLOCKFALL_REV_DEALT } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_RUSH } from "@/lib/arcade/meteorRush";
 import { POOL_REV } from "@/lib/arcade/pool";
 import { ALLEYROLL_REV_FEEL } from "@/lib/arcade/ringer3";
@@ -112,7 +112,7 @@ export const SAME_PLAY_DEMO_REVS = {
   // so a demo recorded on 2 (replaying on its own stamp, with no window) or 4 plays.
   // blockfallRev 6 (cascades, Hold, 22 Dec 2026) plays differently: only a demo recorded on it plays. Older replays
   // retain their own stamps.
-  blockfall: [BLOCKFALL_REV_CASCADE],
+  blockfall: [BLOCKFALL_REV_DEALT],
   // skylineRev 11 (15 Nov 2026, lives): skylineRev 10's play until a miss, so a demo recorded on 10 or 11 plays.
   // skylineRev 12 (22 Nov 2026, D5 item I5) plays skylineRev 11 exactly (only the score's full lines moved), so a demo
   // recorded on 11 or 12 plays (as every other game's list: the dealt stamp and the one before it).

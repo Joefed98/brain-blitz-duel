@@ -2149,7 +2149,7 @@ function gradeUnderRev(
         height: run.height,
         toppedOut: run.toppedOut,
         pieces: run.pieces,
-        ...(puzzle.blockfallRev === 6 ? { chained: run.chained } : {}),
+        ...((puzzle.blockfallRev ?? 1) >= 6 ? { chained: run.chained } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,

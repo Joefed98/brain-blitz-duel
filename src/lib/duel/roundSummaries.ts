@@ -1541,7 +1541,7 @@ const mugginsSummary: SummaryBuilder = (result) => {
 
 const blockfallSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
-  if (n("blockfallRev") === 6) {
+  if (n("blockfallRev") >= 6) {
     const end = result.score === 200 ? "Full score" : result.extra?.["toppedOut"] ? "The way in was blocked" : "Played to the buzzer";
     return { summary: `${n("lines")} rows, ${n("quads")} four at once`, detail: [end, `${n("chained")} row${n("chained") === 1 ? "" : "s"} by cascade`] };
   }

@@ -1998,6 +1998,9 @@ const GAMES: Game[] = [
   // Roofbound flipRev 19 (1 Jan 2027, the lava sprint), every level on its own dealt caves, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/race-${level}`, interval: FR_CHECKPOINT_INTERVAL, game: flipRaceGame(level, 4300), checkpoint: frCheckpoint, mode: "events" as const, rate: 20, seedFor: (seed: number) => flipDealV19(level, seed).seed, encode: encodeFlipRaceRun, replay: (seed: number, raw: string) => replayFlipRaceRun(seed, raw, level, 4300) })),
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `slipstream/v3-${level}`, game: slipstreamGameFor(level, 3), checkpoint: slipstreamCheckpoint, mode: "events" as const, rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, level, 3) })),
+  // The difficulty pass (2 Jan 2027; docs/arcade-difficulty-jan2027.md): each re-tuned game's new stamp at each level, appended last.
+  // Blockzone blockfallRev 7.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `blockfall/ladder-${lv}`, game: blockfallGameFor(7, lv), checkpoint: bfCheckpoint, mode: "events" as const, rate: 120, encode: encodeBlockfallRun, replay: (seed: number, raw: string) => replayBlockfallRun(seed, raw, 7, lv), seedFor: (n: number) => BLOCKFALL6_DEALS[lv][n % BLOCKFALL6_DEALS[lv].length]! })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

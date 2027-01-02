@@ -78,7 +78,7 @@ import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { SVR_LEVELS } from "@/lib/arcade/swerveRaceLevels";
-import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
+import { BLOCKFALL7_LEVELS, BREAKER17_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
 import { METEOR_RUSH_LEVELS } from "@/lib/arcade/meteorRushTuning";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -797,7 +797,7 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // blockfallRev 6 (22 Dec 2026): the gravity, the lock wait and the starting board, from its own table.
-  blockfall: retroGameLevels(BLOCKFALL6_LEVELS),
+  blockfall: retroGameLevels(BLOCKFALL7_LEVELS),
   // The Storm (stormRev 3, 26 Dec 2026; docs/arcade-standard/storm.md): the hits, the strength and the gold of its three storms, each level dealt from its own proved deal.
   storm: retroGameLevels(STORM_THREE),
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 4's levels (1 Jan 2027), each from its own proved deal.

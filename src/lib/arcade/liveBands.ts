@@ -68,7 +68,7 @@ import { TP_OC_STD_SPEC, TP_STOCK_SPEC, SUMMIT_BAND_CURVE, SUMMIT_STD_SPEC, TP_R
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_STD_SPEC } from "./cards/fiveHands";
 import { FH_REV_DRAFT, FH_STD_SPEC_V5 } from "./cards/fiveHandsDraft";
-import { BF_CASCADE_SPEC, BLOCKFALL_REV_CASCADE } from "./blockfall";
+import { BF_LADDER_SPEC, BLOCKFALL_REV_DEALT } from "./blockfall";
 import { STORM_REV_THREE, STORM_STD_SPEC_V3 } from "./storm";
 import { BANK_REV_CATCH, CHARGEBANK_STD_SPEC_V4 } from "./chargebank4";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V3 } from "./circuit";
@@ -343,7 +343,7 @@ export const LIVE_BANDS = {
   // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026): Blockzone's play and lines at every level, with one seeded 8 s
   // window where lines count twice.
   // blockfallRev 6 (22 Dec 2026): one part, the rows cleared.
-  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CASCADE, curve: stdCoreCurve(BF_CASCADE_SPEC), std: BF_CASCADE_SPEC, born: true },
+  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_DEALT, curve: stdCoreCurve(BF_LADDER_SPEC), std: BF_LADDER_SPEC, born: true },
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
   // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40);
   // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50); 3 since 23 Dec 2026 (the long mountain, the same parts);

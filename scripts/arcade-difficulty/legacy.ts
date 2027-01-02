@@ -24,7 +24,9 @@ export interface LegacyRun {
   hash: string;
 }
 export const gradeHash = (puzzle: PuzzleData, raw: string): { score: number; hash: string } => {
-  const r = gradeAnswer(puzzle, raw, 0);
+  const r = gradeAnswer(puzzle, raw, 0) as any;
+  // How long the replay took is the one figure that differs from run to run.
+  if (r.extra?.diag) r.extra = { ...r.extra, diag: { ...r.extra.diag, replayMs: 0 } };
   return { score: r.score, hash: createHash("sha256").update(JSON.stringify(r)).digest("hex").slice(0, 16) };
 };
 
@@ -42,5 +44,5 @@ if (import.meta.main) {
     writeFileSync(out!, JSON.stringify(old));
     console.log(type, old.filter((r) => r.type === type).map((r) => r.score).join(" "));
   }
-  if (out!.endsWith(".final")) writeFileSync(`${out}.gz`, gzipSync(JSON.stringify(old), { level: 9 }));
+  writeFileSync(out!.replace(/\.json$/, ".json.gz"), gzipSync(JSON.stringify(old), { level: 9 }));
 }

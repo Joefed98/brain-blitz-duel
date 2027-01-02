@@ -1,11 +1,11 @@
 /**
- * Blockzone's lever picture (blockfallRev 6, 22 Dec 2026; docs/arcade-standard/blockfall.md "blockfallRev 6"): how fast the
- * pieces fall and the board they fall on. Drawn from the level's own row of BLOCKFALL6_LEVELS
+ * Blockzone's lever picture (blockfallRev 7, 2 Jan 2027; docs/arcade-standard/blockfall.md "blockfallRev 7"): how fast the
+ * pieces fall and the board they fall on. Drawn from the level's own row of BLOCKFALL7_LEVELS
  * (src/lib/arcade/retroLevels.ts, the table the sim reads): the well, a piece at its top and the drop it makes in its
- * first second at the level's starting gravity (a row every 72, 48, 29 or 17 ticks), the three previews beside it, and the
+ * first second at the level's starting gravity (a row every 72, 56, 40 or 34 ticks), the three previews beside it, and the
  * starting blocks Hard and Expert put in it (an example at the level's height). Colours only through the design tokens.
  */
-import { BLOCKFALL6_LEVELS } from "@/lib/arcade/retroLevels";
+import { BLOCKFALL7_LEVELS } from "@/lib/arcade/retroLevels";
 import type { Level } from "@/lib/levels/levels";
 
 /** The lever picture's props (P2's slot, src/lib/levels/leverPicture.tsx, declares the same shape). */
@@ -14,8 +14,7 @@ export interface BlockfallPictureProps {
   size: "l" | "s";
 }
 
-/** Normal's ticks a row at the start (blockfall.ts BF_ZONE_GRAVITY[0]); the well 10 × 20. */
-const NORMAL_TICKS_A_ROW = 48;
+/** The well, 10 × 20. */
 const ROWS = 20;
 const COLS = 10;
 /** An example starting board, as shares of the level's highest column. */
@@ -23,8 +22,8 @@ const START_SHAPE = [0.5, 0.25, 1, 0.75, 0, 0.5, 0.25, 0, 0.75, 0.5];
 
 /** The level's starting ticks a row, previews and highest starting column. */
 function settingsAt(level: Level): { ticks: number; previews: number; start: number } {
-  const lv = BLOCKFALL6_LEVELS[level];
-  return { ticks: Math.max(1, Math.round((NORMAL_TICKS_A_ROW * lv.gravityPct) / 100)), previews: lv.previews, start: lv.startMax };
+  const lv = BLOCKFALL7_LEVELS[level];
+  return { ticks: lv.fall![0]!, previews: lv.previews, start: lv.startMax };
 }
 
 export function BlockfallPicture({ level, size }: BlockfallPictureProps) {

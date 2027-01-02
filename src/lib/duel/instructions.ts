@@ -5,6 +5,7 @@ import { puzzlesALive, puzzlesANumbersLive } from "./puzzlesA";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import { sprintHelp } from "./standard/sprintRules";
 import { stdHelp } from "@/lib/arcade/arcadeStandard";
+import { BLOCKFALL7_LEVELS } from "@/lib/arcade/retroLevels";
 import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
 import { HOMERUN_STD_SPEC_V5, HOMERUN_STD_SPEC_V7, HOMERUN_STD_SPEC_V8 } from "@/lib/arcade/homerun";
 import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V6 } from "@/lib/arcade/minigolf";
@@ -1954,7 +1955,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Stack to the top", detail: "and the run ends early, keeping its score.", helpOnly: true },
         { action: "Same pieces, same order,", detail: "for everyone.", helpOnly: true },
         { action: "Grey steel blocks", detail: "on Hard and Expert are there from the start. They fill rows and clear like any others.", helpOnly: true },
-        { action: "Levels:", detail: "Easy’s pieces fall slower and wait longer before they lock; Hard starts with blocks in the well and falls faster; Expert starts higher, with covered gaps, and falls faster still.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy’s pieces fall slower and wait longer before they lock; Hard starts with blocks in the well and falls faster; Expert starts higher, with covered gaps, and falls faster still." : `Every run starts calm and ends fast. Easy has no stepped shapes and fills the score at ${BLOCKFALL7_LEVELS.easy.full} points, Normal at ${BLOCKFALL7_LEVELS.normal.full}. Hard starts with a few blocks, ends four times as fast and needs ${BLOCKFALL7_LEVELS.hard.full}; Expert starts higher, with covered gaps, ends faster still and needs ${BLOCKFALL7_LEVELS.expert.full}.`, helpOnly: true },
       ],
       score: liveStdHelp("blockfall"),
     },

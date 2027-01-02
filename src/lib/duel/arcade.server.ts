@@ -148,7 +148,7 @@ import { MG_REV } from "@/lib/arcade/cards/muggins";
 import { rcDeal, RC_REV, RC_REV_DEALT, RC_REV_PEAK } from "@/lib/arcade/reactor";
 import { REACTOR_DEALS_V2 } from "./reactor2Deal.server";
 import { REACTOR_DEALS_V3 } from "./reactor3Deal.server";
-import { BLOCKFALL_REV_CASCADE, BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
+import { BLOCKFALL_REV_CASCADE, BLOCKFALL_REV_LADDER, BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
 import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { breaker16DealSeed } from "./breakerDealV16.server";
@@ -378,7 +378,8 @@ export function generateBlockfall(level?: Level): BlockfallPuzzleData {
   // blockfallRev 6 (22 Dec 2026, the gameplay record): cascades, Hold and one score, at every level from its own proved
   // list (blockfallDealV6.server.ts); blockfallPreCascade deals blockfallRev 5 and older, with their own pins.
   const cascades = !["blockfallPreCascade", "blockfallPreChain", "blockfallPreOvercharge", "blockfallPreLevels"].some((pin) => dealPinned(pin as "blockfallPreCascade"));
-  if (cascades) return { type: "blockfall", seed: blockfall6DealSeed(room, level ?? "normal"), blockfallRev: BLOCKFALL_REV_CASCADE };
+  // blockfallRev 7 (2 Jan 2027, the difficulty pass): the same seeds, proved again on its own levels; arcadePreDifficulty deals blockfallRev 6.
+  if (cascades) return { type: "blockfall", seed: blockfall6DealSeed(room, level ?? "normal"), blockfallRev: dealPinned("arcadePreDifficulty") ? BLOCKFALL_REV_CASCADE : BLOCKFALL_REV_LADDER };
   // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026; docs/arcade-standard/blockfall.md "blockfallRev 4"): the same
   // seeds and play at every level, plus one seeded 8 s window of double lines (blockfallPreOvercharge: 2 and 3 as before).
   const oc = !dealPinned("blockfallPreOvercharge");

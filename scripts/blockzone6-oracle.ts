@@ -129,8 +129,8 @@ export interface Blockzone6Oracle {
   result: BlockfallResult;
 }
 
-export function blockzone6OracleRun(seed: number, level: Level, width = 4, depth = 2): Blockzone6Oracle {
-  const game = blockfallGameFor(BLOCKFALL_REV_CASCADE, level);
+export function blockzone6OracleRun(seed: number, level: Level, width = 4, depth = 2, rev: number = BLOCKFALL_REV_CASCADE): Blockzone6Oracle {
+  const game = blockfallGameFor(rev, level);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   const checkpoints = [];
@@ -155,7 +155,7 @@ export function blockzone6OracleRun(seed: number, level: Level, width = 4, depth
     if (s.tick % BF_CHECKPOINT_INTERVAL === 0) checkpoints.push(bfCheckpoint(s));
   }
   const raw = encodeBlockfallRun({ seed, claimedScore: game.score(s), events, endTick: s.tick, checkpoints });
-  return { events, raw, result: replayBlockfallRun(seed, raw, BLOCKFALL_REV_CASCADE, level) };
+  return { events, raw, result: replayBlockfallRun(seed, raw, rev, level) };
 }
 
 if (import.meta.main) {

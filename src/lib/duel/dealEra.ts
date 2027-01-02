@@ -555,6 +555,8 @@ export const DEAL_PINS = {
    * Ringer alleyRollRev 4, before bullRev 12, freekickRev 11, curlRev 9 and alleyRollRev 5. Checks written for those stamps pin it.
    */
   sportsPreFeel: { texts: true },
+  /** Every arcade game's stamp before the difficulty pass (2 Jan 2027; docs/arcade-difficulty-jan2027.md). */
+  arcadePreDifficulty: { texts: true },
   /**
    * The ten new games' polish (30 Dec 2026): Hit Me, Flail, Return to Sender, Past Lives, One Match, Tight Fit, Fragile, Bring It
    * Down, Stampede and Who Blows First on stamp 1, before stamp 2. Checks written for that stamp pin it.

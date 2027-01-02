@@ -180,7 +180,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the standard (rev 1); Blockzone (Blockfall's id)
   // deals blockfallRev 2 since 3 Nov 2026 (90 s, no hold, four parts re-fitted).
   // blockfallRev 6 (22 Dec 2026, the gameplay record): cascades and Hold, one part (200).
-  { type: "blockfall", field: "blockfallRev", rev: 6, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+  { type: "blockfall", field: "blockfallRev", rev: 7, batch: "Retro" }, // 6 before the difficulty pass (2 Jan 2027). Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Downhill (Sports, Dec 2026): born on the standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
   // downhillRev 5 since 31 Dec 2026 (the race: course 150, time 50).
   { type: "downhill", field: "downhillRev", rev: 5, batch: "Sports" },

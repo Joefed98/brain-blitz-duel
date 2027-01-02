@@ -34,7 +34,8 @@ import {
   BF_ZONE_PIECES_MAX,
   BF6_CORE_MAX,
   BF6_START_SQUARE,
-  BLOCKFALL_REV_CASCADE,
+  bfCascades,
+  bfFullPoints,
   BLOCKFALL_REV_ZONE,
   bfCells,
   bfCoreFullOf,
@@ -51,7 +52,7 @@ import {
 export const BF_VIEW = { width: 390, height: 790 };
 const wide = { cell:37, bx:10, by:45, bw:370, bh:740, nextX:0, sideW:0, pads:false };
 /** The wide cabinet (BF_VIEW): blockfallRev 5 and 6. */
-const isWide = (s: Pick<BfState, "rev" | "backToBack">): boolean => s.backToBack !== undefined || s.rev === BLOCKFALL_REV_CASCADE;
+const isWide = (s: Pick<BfState, "rev" | "backToBack">): boolean => s.backToBack !== undefined || bfCascades(s.rev);
 
 export const BF_WORLD_W = 414;
 export const BF_WORLD_H = 744;
@@ -306,7 +307,7 @@ export const BLOCKFALL_FX: ArcadeFxSpec<BfState> = {
       textScale: 1,
     },
     { kind: "combo", count: (s) => (s.backToBack ?? (s.triples + s.quads)) + (s.chained ?? 0), label: (s) => (s.chain?.link ? "CASCADE!" : s.backToBack ? "BACK-TO-BACK!" : s.cleared.length >= 4 ? "FOUR AT ONCE!" : "THREE AT ONCE!"), neon: true },
-    { kind: "final", count: (s) => ((s.pts === undefined ? s.lines >= bfCoreFullOf(s) : s.pts >= BF6_CORE_MAX) ? 1 : 0), label: (s) => (s.pts === undefined ? "FULL LINES!" : "FULL SCORE!") },
+    { kind: "final", count: (s) => ((s.pts === undefined ? s.lines >= bfCoreFullOf(s) : s.pts >= bfFullPoints(s)) ? 1 : 0), label: (s) => (s.pts === undefined ? "FULL LINES!" : "FULL SCORE!") },
   ],
   misses: [{ count: (s) => (s.ended === 2 ? 1 : 0), at: (s) => {
     const layout = isWide(s) ? wide : bfLayout(s.rev);
@@ -317,7 +318,7 @@ export const BLOCKFALL_FX: ArcadeFxSpec<BfState> = {
 const wideFx = {...BLOCKFALL_FX,...BF_VIEW};
 export function drawBlockfall(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize, view?: BfView): void {
   // blockfallRev 6: the signed December 2026 look.
-  if (state.rev === BLOCKFALL_REV_CASCADE) return drawBlockzoneNeon(ctx, state, size);
+  if (bfCascades(state.rev)) return drawBlockzoneNeon(ctx, state, size);
   // The on-screen text floor for this world (the Retro overhaul, retroScale.ts).
   const fx = isWide(state) ? wideFx : BLOCKFALL_FX;
   withRetroTextFloor(fx.width, fx.height, () =>
@@ -379,7 +380,7 @@ function drawBlockfallFinish(ctx: CanvasRenderingContext2D, state: BfState, size
     true,
     W,
     H,
-    won ? (state.pts !== undefined && state.pts >= BF6_CORE_MAX ? "FULL SCORE!" : "TIME! STACK HELD") : "",
+    won ? (state.pts !== undefined && state.pts >= bfFullPoints(state) ? "FULL SCORE!" : "TIME! STACK HELD") : "",
     [
       { label: "LINES", value: state.lines },
       state.pts === undefined ? { label: "MULTI-CLEARS", value: state.doubles + state.triples + state.quads } : { label: "CASCADES", value: state.chained ?? 0 },

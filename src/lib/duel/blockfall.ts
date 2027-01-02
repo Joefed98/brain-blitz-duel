@@ -18,7 +18,7 @@ const runZone = makeArcadeRun<BfState, BfCheckpoint>({ tag: "blockfall", game: b
 const runZoneByLevel = new Map<string, typeof runZone>();
 function runZoneFor(level?: Level | null, rev?: number | null): typeof runZone {
   // blockfallRev 4 (Overcharge, stage 12 O1): its own runner at every level, Normal included; so are blockfallRev 5's and 6's.
-  if ((rev ?? 2) >= 4) return runOverchargeFor(level, rev === 6 ? 6 : rev === 5 ? 5 : 4);
+  if ((rev ?? 2) >= 4) return runOverchargeFor(level, rev === 7 ? 7 : rev === 6 ? 6 : rev === 5 ? 5 : 4);
   if (!level || level === "normal") return runZone;
   const stamp = (rev ?? 2) >= 3 ? 3 : 2;
   const key = `${stamp}:${level}`;
