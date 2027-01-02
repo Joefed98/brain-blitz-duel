@@ -2,6 +2,18 @@
 
 **Investigation in progress.** These are 4× CPU desktop Chromium observations. They do not establish timing on a phone or readiness for merge. See [the method and played comparisons](PERFORMANCE.md).
 
+## Most recent catalogue pairs
+
+This is a per-game index of the latest attempt in this document. It combines different candidate revisions, not one build. These are the games that still measured slower. The separate played recheck in [Performance](PERFORMANCE.md) covers different attempts.
+
+**Finish slower in 31 of 110**
+
+Orbit (+45.15 ms), Iron Wall (+27.64 ms), Crazy Golf (+22.29 ms), Meteor (+17.03 ms), Hit Me (+16.47 ms), Swerve (+13.01 ms), High Rise (+11.48 ms), Apex (+9.42 ms), Labyrinth (+9.30 ms), Rainbow Bridge (+9.30 ms), Landing Lights (+9.22 ms), Round Trip (+8.63 ms), Night Shift (+8.46 ms), Cue Ball (+8.08 ms), Roofbound (+8.07 ms), Grappler (+7.77 ms), Blockzone (+7.20 ms), One Bolt (+6.55 ms), True Colours (+6.19 ms), Bomb Defusal (+5.03 ms), The Storm (+4.82 ms), Tilt (+3.62 ms), Past Lives (+2.91 ms), Interlock (+2.79 ms), Spacewalk (+2.38 ms), Tenfall (+2.27 ms), Coral Pop (+2.07 ms), Pull! (+1.24 ms), Double Take (+1.03 ms), Word Thief (+0.81 ms), Free Cell (+0.21 ms).
+
+**Reveal slower in 23 of 110**
+
+Box Six (+29.29 ms), Round Trip (+21.49 ms), Blockzone (+11.66 ms), Safe Cracker (+10.35 ms), Spacewalk (+7.54 ms), Matchmaker (+6.54 ms), Hanoi (+5.35 ms), Trio (+5.01 ms), Night Shift (+4.37 ms), Curl Champ (+4.12 ms), Pull! (+3.59 ms), Wavefront (+3.54 ms), Meteor (+3.03 ms), Who Blows First (+2.83 ms), Gemstone (+2.72 ms), Pipeline (+2.41 ms), Hit Me (+1.81 ms), Tilt (+1.61 ms), Fission (+1.39 ms), Cue Ball (+1.37 ms), Vertigo (+0.94 ms), Exact (+0.89 ms), Tenfall (+0.42 ms).
+
 ## First pass
 
 110 games from the catalogue, including the seven Practice-only games. One idle pair produced a measured finish and reveal in 101 games. [118,377 frame intervals](catalogue-first.csv.gz) include live, finish and reveal. Grades, outcomes and signed durations agreed for the measured pairs. The idle path did not expose a measurable finish for Beat, Breaker, Bubble, Cross, Matchup, Pinball, Rally, Skyline or Snake. Those keys need recorded input. No missing run counts as a pass.
@@ -441,3 +453,186 @@ The nine games that did not start their finish in the idle run used the reposito
 - snake reveal slower by +3.03 ms
 
 All 110 catalogue keys now have a pair. Across these first comparisons 57 finish means and 27 reveal means were higher. The first pass and the recorded-input runs use different types of attempts. The timings of an idle board cannot establish how a busy board behaves.
+
+## Rechecks after changes
+
+All attempts below are separate measurements on the same provisional premium and shared-frame revisions. No prior interval was removed. Each run uses a single pair. Positive changes remain open, even when smaller than normal variation between runs.
+
+### Locked boards, card finishes and word counts
+
+24 idle pairs. The temporary premium overlay still used Safe’s previous board. That is corrected in the last pair below. [Individual intervals](idle7.csv.gz).
+
+| Game | Window | Before | After | Mean change | Frames before / after |
+| --- | --- | --- | --- | --- | --- |
+| chain | live | 24.9 / 16.7 / 49.9 | 25.6 / 16.7 / 50.0 | +0.70 | 169 / 165 |
+| chain | finish | 21.8 / 16.7 / 33.4 | 21.3 / 16.7 / 33.4 | -0.48 | 168 / 171 |
+| chain | reveal | 28.9 / 16.7 / 50.0 | 23.0 / 16.7 / 33.4 | -5.98 | 277 / 347 |
+| freecell | live | 30.0 / 16.7 / 66.6 | 34.0 / 33.2 / 83.3 | +4.01 | 140 / 123 |
+| freecell | finish | 38.3 / 33.3 / 83.4 | 38.5 / 33.3 / 116.7 | +0.21 | 80 / 80 |
+| freecell | reveal | 38.1 / 16.7 / 83.3 | 28.2 / 16.7 / 50.0 | -9.93 | 210 / 284 |
+| gravity | live | 23.9 / 16.7 / 50.1 | 25.9 / 16.7 / 66.7 | +2.06 | 176 / 162 |
+| gravity | finish | 116.7 / 116.5 / 166.8 | 97.6 / 83.3 / 300.0 | -19.05 | 29 / 35 |
+| gravity | reveal | 34.6 / 16.7 / 66.7 | 32.3 / 16.7 / 66.7 | -2.36 | 233 / 248 |
+| iceslide | live | 21.3 / 16.7 / 33.3 | 22.9 / 16.7 / 16.8 | +1.58 | 207 / 160 |
+| iceslide | finish | 21.3 / 16.7 / 33.3 | 20.6 / 16.7 / 16.8 | -0.70 | 159 / 166 |
+| iceslide | reveal | 31.9 / 16.7 / 66.7 | 29.5 / 16.7 / 50.1 | -2.33 | 251 / 268 |
+| laser | live | 27.6 / 16.7 / 33.4 | 34.1 / 16.7 / 83.3 | +6.55 | 151 / 123 |
+| laser | finish | 33.2 / 16.7 / 83.3 | 23.5 / 16.7 / 33.4 | -9.63 | 94 / 136 |
+| laser | reveal | 57.9 / 16.7 / 166.7 | 29.8 / 16.7 / 66.7 | -28.15 | 130 / 264 |
+| letterwheel | live | 30.2 / 16.7 / 66.8 | 26.8 / 16.7 / 50.0 | -3.46 | 139 / 157 |
+| letterwheel | finish | 306.0 / 350.0 / 799.9 | 43.1 / 16.7 / 166.6 | -262.97 | 11 / 77 |
+| letterwheel | reveal | 197.4 / 50.0 / 749.9 | 65.0 / 16.7 / 133.3 | -132.39 | 39 / 123 |
+| mahjong | live | 20.8 / 16.7 / 33.4 | 19.2 / 16.7 / 33.3 | -1.65 | 200 / 219 |
+| mahjong | finish | 49.2 / 33.3 / 116.7 | 33.3 / 33.3 / 66.7 | -15.86 | 62 / 92 |
+| mahjong | reveal | 41.2 / 16.7 / 116.7 | 23.2 / 16.7 / 33.4 | -18.05 | 194 / 345 |
+| maze | live | 19.1 / 16.7 / 33.3 | 19.4 / 16.7 / 16.8 | +0.35 | 220 / 216 |
+| maze | finish | 20.5 / 16.7 / 33.4 | 29.8 / 16.7 / 100.0 | +9.30 | 171 / 117 |
+| maze | reveal | 252.1 / 300.0 / 566.7 | 30.9 / 16.7 / 83.3 | -221.25 | 31 / 259 |
+| minesweeper | live | 21.4 / 16.7 / 33.4 | 18.8 / 16.7 / 16.8 | -2.62 | 196 / 210 |
+| minesweeper | finish | 41.7 / 33.3 / 150.0 | 27.5 / 16.7 / 50.0 | -14.12 | 78 / 118 |
+| minesweeper | reveal | 34.0 / 16.7 / 100.1 | 23.8 / 16.7 / 49.9 | -10.21 | 235 / 335 |
+| minigolf | live | 120.9 / 116.6 / 266.7 | 120.9 / 100.0 / 216.7 | -0.00 | 35 / 35 |
+| minigolf | finish | 97.8 / 83.4 / 166.6 | 120.1 / 100.0 / 233.3 | +22.29 | 31 / 24 |
+| minigolf | reveal | 62.0 / 16.7 / 150.0 | 35.9 / 16.7 / 33.4 | -26.07 | 129 / 223 |
+| nonogram | live | 18.1 / 16.7 / 16.8 | 17.7 / 16.7 / 16.8 | -0.38 | 232 / 237 |
+| nonogram | finish | 22.9 / 16.7 / 50.0 | 21.1 / 16.7 / 49.9 | -1.78 | 166 / 180 |
+| nonogram | reveal | 44.0 / 16.7 / 100.1 | 25.6 / 16.7 / 33.4 | -18.31 | 182 / 312 |
+| pairmatch | live | 29.3 / 16.7 / 83.3 | 26.6 / 16.7 / 50.1 | -2.69 | 137 / 154 |
+| pairmatch | finish | 73.8 / 66.6 / 116.6 | 65.9 / 50.0 / 83.4 | -7.87 | 21 / 23 |
+| pairmatch | reveal | 27.1 / 16.7 / 50.1 | 33.6 / 16.7 / 66.7 | +6.54 | 293 / 238 |
+| pipes | live | 18.8 / 16.7 / 33.4 | 28.4 / 16.7 / 83.3 | +9.55 | 224 / 148 |
+| pipes | finish | 27.6 / 16.7 / 66.6 | 27.6 / 16.7 / 50.0 | -0.00 | 116 / 116 |
+| pipes | reveal | 36.1 / 16.7 / 83.3 | 38.5 / 16.7 / 50.0 | +2.41 | 220 / 208 |
+| racing | live | 210.0 / 208.4 / 316.6 | 200.8 / 200.0 / 266.7 | -9.20 | 20 / 21 |
+| racing | finish | 222.6 / 199.9 / 366.7 | 232.0 / 200.0 / 533.3 | +9.42 | 14 / 13 |
+| racing | reveal | 26.6 / 16.7 / 66.7 | 22.6 / 16.7 / 33.4 | -3.99 | 299 / 354 |
+| safe | live | 22.0 / 16.7 / 50.1 | 29.3 / 16.7 / 66.8 | +7.29 | 192 / 147 |
+| safe | finish | 30.4 / 16.7 / 66.7 | 55.6 / 50.0 / 116.7 | +25.12 | 115 / 63 |
+| safe | reveal | 25.6 / 16.7 / 50.0 | 25.7 / 16.7 / 50.0 | +0.08 | 312 / 311 |
+| shikaku | live | 26.9 / 16.7 / 50.0 | 21.8 / 16.7 / 33.4 | -5.12 | 168 / 193 |
+| shikaku | finish | 27.8 / 16.7 / 50.1 | 18.5 / 16.7 / 16.8 | -9.37 | 112 / 168 |
+| shikaku | reveal | 34.3 / 16.7 / 83.3 | 24.7 / 16.7 / 33.5 | -9.64 | 233 / 324 |
+| spotdiff | live | 20.9 / 16.7 / 16.8 | 18.3 / 16.7 / 16.8 | -2.63 | 201 / 230 |
+| spotdiff | finish | 42.3 / 33.3 / 66.7 | 43.3 / 33.4 / 83.3 | +1.03 | 84 / 82 |
+| spotdiff | reveal | 26.6 / 16.7 / 50.0 | 25.9 / 16.7 / 50.0 | -0.69 | 301 / 309 |
+| strikeout | live | 22.1 / 16.7 / 33.5 | 22.1 / 16.7 / 33.4 | -0.00 | 190 / 184 |
+| strikeout | finish | 54.1 / 33.4 / 100.0 | 25.1 / 16.7 / 33.4 | -29.02 | 57 / 123 |
+| strikeout | reveal | 26.1 / 16.7 / 50.0 | 21.7 / 16.7 / 33.4 | -4.38 | 307 / 369 |
+| sudoku | live | 17.6 / 16.7 / 16.8 | 19.1 / 16.7 / 16.8 | +1.44 | 238 / 220 |
+| sudoku | finish | 19.2 / 16.7 / 16.8 | 18.1 / 16.7 / 16.8 | -1.09 | 167 / 178 |
+| sudoku | reveal | 47.6 / 16.7 / 100.0 | 76.9 / 16.7 / 183.4 | +29.29 | 162 / 104 |
+| swapword | live | 21.4 / 16.7 / 33.3 | 18.4 / 16.7 / 16.8 | -3.01 | 196 / 228 |
+| swapword | finish | 27.7 / 16.7 / 83.3 | 31.0 / 16.7 / 133.4 | +3.32 | 112 / 100 |
+| swapword | reveal | 470.6 / 83.4 / 2966.6 | 35.2 / 16.7 / 66.7 | -435.40 | 17 / 227 |
+| tents | live | 22.0 / 16.7 / 50.0 | 23.3 / 16.7 / 50.1 | +1.29 | 191 / 179 |
+| tents | finish | 39.1 / 16.7 / 83.3 | 22.1 / 16.7 / 33.4 | -17.02 | 89 / 159 |
+| tents | reveal | 35.8 / 16.7 / 100.0 | 27.1 / 16.7 / 50.0 | -8.69 | 222 / 295 |
+| tilegrid | live | 24.7 / 16.7 / 66.6 | 17.4 / 16.7 / 16.8 | -7.35 | 170 / 242 |
+| tilegrid | finish | 22.6 / 16.7 / 33.4 | 25.4 / 16.7 / 33.4 | +2.79 | 132 / 126 |
+| tilegrid | reveal | 32.4 / 16.7 / 66.7 | 27.7 / 16.7 / 50.0 | -4.71 | 247 / 289 |
+| tower | live | 21.6 / 16.7 / 16.8 | 24.7 / 16.7 / 33.4 | +3.07 | 194 / 178 |
+| tower | finish | 22.4 / 16.7 / 33.4 | 20.7 / 16.7 / 33.3 | -1.67 | 161 / 174 |
+| tower | reveal | 28.7 / 16.7 / 50.0 | 34.0 / 16.7 / 50.0 | +5.35 | 277 / 233 |
+| tubes | live | 20.6 / 16.7 / 33.3 | 22.8 / 16.7 / 33.4 | +2.24 | 204 / 184 |
+| tubes | finish | 29.9 / 16.7 / 66.7 | 23.1 / 16.7 / 33.3 | -6.78 | 117 / 152 |
+| tubes | reveal | 38.6 / 16.7 / 83.4 | 24.0 / 16.7 / 50.0 | -14.61 | 204 / 334 |
+
+### Open measurements
+
+- freecell finish slower by +0.21 ms
+- maze finish slower by +9.30 ms
+- minigolf finish slower by +22.29 ms
+- pairmatch reveal slower by +6.54 ms
+- pipes reveal slower by +2.41 ms
+- racing finish slower by +9.42 ms
+- safe finish slower by +25.12 ms
+- safe reveal slower by +0.08 ms
+- spotdiff finish slower by +1.03 ms
+- sudoku reveal slower by +29.29 ms
+- swapword finish slower by +3.32 ms
+- tilegrid finish slower by +2.79 ms
+- tower reveal slower by +5.35 ms
+
+### Tempo and Pinball
+
+Two recorded-input pairs. Tempo draws the same timestamp positions grouped by judgement. Pinball keeps its final lamp row beneath the moving lights. [Individual intervals](played8.csv.gz).
+
+| Game | Window | Before | After | Mean change | Frames before / after |
+| --- | --- | --- | --- | --- | --- |
+| beat | live | 65.4 / 50.0 / 116.7 | 58.6 / 50.0 / 133.3 | -6.82 | 65 / 72 |
+| beat | finish | 50.8 / 50.0 / 100.0 | 48.5 / 33.4 / 83.3 | -2.30 | 60 / 68 |
+| beat | reveal | 81.9 / 66.6 / 233.3 | 27.5 / 16.7 / 50.0 | -54.45 | 96 / 291 |
+| pinball | live | 40.2 / 33.3 / 66.7 | 40.0 / 33.3 / 66.7 | -0.22 | 104 / 105 |
+| pinball | finish | 55.2 / 50.0 / 100.0 | 42.4 / 33.4 / 66.7 | -12.79 | 55 / 72 |
+| pinball | reveal | 47.0 / 16.7 / 133.3 | 39.2 / 16.7 / 116.6 | -7.75 | 170 / 204 |
+
+### Kakuro timeout and other locked boards
+
+13 idle pairs. The timeout dimming in Kakuro now updates existing gaps without re-rendering the grid. [Individual intervals](idle8.csv.gz).
+
+| Game | Window | Before | After | Mean change | Frames before / after |
+| --- | --- | --- | --- | --- | --- |
+| allrounder | live | 172.2 / 150.0 / 299.9 | 151.8 / 150.0 / 200.0 | -20.43 | 24 / 28 |
+| allrounder | finish | 129.5 / 116.7 / 183.3 | 119.4 / 116.7 / 166.6 | -10.10 | 22 / 24 |
+| allrounder | reveal | 21.1 / 16.7 / 33.4 | 19.1 / 16.7 / 16.8 | -1.96 | 380 / 419 |
+| balltrack | live | 37.3 / 16.7 / 83.4 | 44.2 / 16.7 / 150.0 | +6.86 | 108 / 95 |
+| balltrack | finish | 55.9 / 16.7 / 133.2 | 19.3 / 16.7 / 16.8 | -36.62 | 62 / 197 |
+| balltrack | reveal | 48.1 / 16.7 / 100.0 | 23.4 / 16.7 / 33.3 | -24.67 | 165 / 341 |
+| blowfirst | live | 24.3 / 16.7 / 66.7 | 30.7 / 16.7 / 116.7 | +6.38 | 173 / 137 |
+| blowfirst | finish | 20.8 / 16.7 / 33.3 | 19.6 / 16.7 / 16.8 | -1.14 | 155 / 164 |
+| blowfirst | reveal | 25.4 / 16.7 / 50.0 | 28.2 / 16.7 / 66.6 | +2.83 | 315 / 284 |
+| commonground | live | 26.6 / 16.7 / 50.0 | 20.5 / 16.7 / 33.3 | -6.09 | 158 / 205 |
+| commonground | finish | 72.0 / 50.0 / 183.3 | 55.5 / 49.9 / 116.7 | -16.52 | 47 / 61 |
+| commonground | reveal | 40.4 / 16.7 / 83.3 | 24.2 / 16.7 / 49.9 | -16.23 | 198 / 331 |
+| cups | live | 33.2 / 33.3 / 66.7 | 31.9 / 33.3 / 50.1 | -1.27 | 127 / 131 |
+| cups | finish | 33.7 / 33.3 / 66.7 | 30.2 / 33.3 / 66.6 | -3.48 | 103 / 116 |
+| cups | reveal | 33.5 / 16.7 / 100.0 | 22.7 / 16.7 / 33.3 | -10.75 | 239 / 352 |
+| fences | live | 27.1 / 16.7 / 83.3 | 45.3 / 16.7 / 133.3 | +18.19 | 155 / 92 |
+| fences | finish | 28.0 / 16.7 / 49.9 | 19.4 / 16.7 / 16.8 | -8.58 | 115 / 165 |
+| fences | reveal | 54.8 / 16.7 / 133.4 | 26.0 / 16.7 / 49.9 | -28.82 | 146 / 308 |
+| fillomino | live | 23.5 / 16.7 / 33.4 | 23.2 / 16.7 / 33.4 | -0.26 | 179 / 181 |
+| fillomino | finish | 58.3 / 33.4 / 283.3 | 28.8 / 16.7 / 33.4 | -29.49 | 52 / 104 |
+| fillomino | reveal | 35.4 / 16.7 / 83.4 | 28.5 / 16.7 / 50.0 | -6.93 | 226 / 281 |
+| kakuro | live | 20.5 / 16.7 / 33.4 | 23.6 / 16.7 / 50.0 | +3.15 | 205 / 177 |
+| kakuro | finish | 56.8 / 50.0 / 150.1 | 48.2 / 33.4 / 100.0 | -8.67 | 56 / 73 |
+| kakuro | reveal | 37.2 / 16.7 / 83.3 | 30.3 / 16.7 / 66.7 | -6.87 | 215 / 256 |
+| numline | live | 20.4 / 16.7 / 33.4 | 20.1 / 16.7 / 16.8 | -0.29 | 206 / 209 |
+| numline | finish | 38.7 / 33.3 / 66.7 | 28.9 / 33.3 / 50.0 | -9.78 | 90 / 121 |
+| numline | reveal | 45.4 / 16.7 / 83.4 | 25.4 / 16.7 / 50.0 | -20.03 | 164 / 315 |
+| queens | live | 21.4 / 16.7 / 33.4 | 21.0 / 16.7 / 33.4 | -0.43 | 196 / 200 |
+| queens | finish | 27.7 / 16.7 / 66.7 | 17.9 / 16.7 / 16.8 | -9.84 | 122 / 190 |
+| queens | reveal | 33.7 / 16.7 / 83.4 | 27.9 / 16.7 / 50.0 | -5.81 | 238 / 287 |
+| roundtrip | live | 20.2 / 16.7 / 33.3 | 24.0 / 16.7 / 33.3 | +3.81 | 208 / 175 |
+| roundtrip | finish | 24.4 / 16.7 / 50.0 | 33.0 / 16.7 / 66.7 | +8.63 | 140 / 112 |
+| roundtrip | reveal | 24.4 / 16.7 / 33.4 | 45.9 / 16.7 / 150.0 | +21.49 | 328 / 174 |
+| trio | live | 38.7 / 16.7 / 116.6 | 19.5 / 16.7 / 33.3 | -19.15 | 109 / 215 |
+| trio | finish | 24.6 / 16.7 / 50.0 | 18.3 / 16.7 / 16.8 | -6.29 | 135 / 197 |
+| trio | reveal | 25.3 / 16.7 / 50.0 | 30.3 / 16.7 / 66.7 | +5.01 | 316 / 255 |
+| truecolours | live | 34.6 / 33.3 / 100.0 | 35.9 / 33.3 / 99.9 | +1.31 | 122 / 118 |
+| truecolours | finish | 25.4 / 16.7 / 33.4 | 31.6 / 33.2 / 50.0 | +6.19 | 130 / 104 |
+| truecolours | reveal | 88.9 / 83.4 / 250.0 | 37.7 / 16.7 / 66.7 | -51.21 | 89 / 212 |
+
+### Open measurements
+
+- blowfirst reveal slower by +2.83 ms
+- roundtrip finish slower by +8.63 ms
+- roundtrip reveal slower by +21.49 ms
+- trio reveal slower by +5.01 ms
+- truecolours finish slower by +6.19 ms
+
+### Safe and Swapword
+
+Two idle pairs, candidate first, with both locked-board changes present in the overlay. [Individual intervals](idle9.csv.gz).
+
+| Game | Window | Before | After | Mean change | Frames before / after |
+| --- | --- | --- | --- | --- | --- |
+| safe | live | 23.7 / 16.7 / 50.1 | 31.1 / 16.7 / 100.0 | +7.38 | 177 / 135 |
+| safe | finish | 35.9 / 16.7 / 66.6 | 27.6 / 16.7 / 50.0 | -8.33 | 98 / 127 |
+| safe | reveal | 24.1 / 16.7 / 49.9 | 34.4 / 16.7 / 66.7 | +10.35 | 329 / 232 |
+| swapword | live | 22.3 / 16.7 / 33.3 | 19.0 / 16.7 / 16.8 | -3.34 | 188 / 221 |
+| swapword | finish | 33.7 / 16.7 / 149.9 | 23.3 / 16.7 / 50.0 | -10.39 | 92 / 133 |
+| swapword | reveal | 160.3 / 16.7 / 1016.6 | 49.7 / 16.7 / 100.0 | -110.64 | 50 / 161 |
+
+### Open measurements
+
+- safe reveal slower by +10.35 ms
