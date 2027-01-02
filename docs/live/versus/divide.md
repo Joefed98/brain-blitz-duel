@@ -41,13 +41,18 @@ somebody ahead wins it. After 30 more seconds still level, it is a draw after al
 - **Shape says it too.** You are The Divide's round spark. They are a diamond with their name on it.
 - **One alarm.** The only thing that flashes is a flame on your wire, and it is where you must look: between it and you.
 - Their runner is drawn where it was last known to be, never guessed ahead, so it never jumps back.
-- The header holds both shares of the board, each with a bar that fills towards 55 %, and the clock between them.
+- The header holds both shares of the board, over a line along its foot that fills from each side as they near 55 %, and the
+  clock between them.
 - The same swipe as solo, anywhere on the board. A tap stops you on your own land.
 
 ## The round's score
 
 Your squares out of the 385 that win: **200 × squares ÷ 385**, at most 200. Half of the board is about 180, a third about 120.
 Whoever wins the match takes the higher of the two scores, as in every live game.
+
+**When a room gets it.** The Divide is a Joulz game, so a friendly room only deals it as its last round: the live match is the
+room's finale. Its TV keeps a last round dark, as it does today, unless it is a party room that shows it; then it shows the board
+on its side, the first player at the left.
 
 ## Improved on the first idea
 

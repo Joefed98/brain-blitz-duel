@@ -22,6 +22,7 @@ import { signLiveTicket } from "../src/lib/live/match/ticket";
 import { BlockzoneBot, BOT_STEADY } from "./live-blockzone-bot";
 import { CUE_SKILLS, CueBallSimBot } from "./live-cueball-bots";
 import { CURL_SKILLS, CurlSimBot } from "./live-curlchamp-bots";
+import { DivideLiveBot } from "./live-divide-bot";
 import type { SimBot } from "./live-field-sim";
 import { PuckRushBot } from "./live-puck-rush-bot";
 import { RallyBot } from "./live-rally-bot";
@@ -38,6 +39,7 @@ export const TWO_SEAT = {
   blockzone: { name: "Blockzone versus", id: "blockzonelive", bot: (_: 0 | 1, seed: number): AnyBot => new BlockzoneBot(seed, BOT_STEADY) },
   "cue-ball": { name: "Cue Ball", id: "cueball", bot: (seat: 0 | 1, seed: number): AnyBot => new CueBallSimBot(seat, seed, CUE_SKILLS.club) },
   "curl-champ": { name: "Curl Champ", id: "curlchamp", bot: (seat: 0 | 1, seed: number): AnyBot => new CurlSimBot(seat, seed, CURL_SKILLS.club) },
+  divide: { name: "The Divide", id: "dividelive", bot: (_: 0 | 1, seed: number): AnyBot => new DivideLiveBot(seed) },
 } as const;
 export type TwoSeat = keyof typeof TWO_SEAT;
 export const twoSeatGame = (key: TwoSeat): AnyFieldGame => {

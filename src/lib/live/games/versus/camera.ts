@@ -8,8 +8,6 @@ export interface VersusView<S> extends Look<S> {
   seconds: number;
   extra: number;
   count: number;
-  /** The settled game, this player's view. */
-  settled: S;
 }
 
 export class VersusCamera<S extends { tick: number }> {
@@ -35,8 +33,8 @@ export class VersusCamera<S extends { tick: number }> {
     const points = phone.done?.result?.points ?? phone.game.standing(phone.settled).points;
     const past = Math.max(0, time) / TICKS_PER_SECOND - spec.seconds;
     return {
-      now: turn(last), known: turn(known), settled: turn(phone.settled), time, knownTime: over ? last.tick : back, points: [points[me]!, points[1 - me]!],
-      waiting: false, over, away: phone.known[1 - me] === -1, still, replay: false,
+      now: turn(last), known: turn(known), sure: turn(phone.settled), time, knownTime: over ? last.tick : back, points: [points[me]!, points[1 - me]!],
+      waiting: false, over, away: phone.known[1 - me] === -1, still, as: "player",
       seconds: Math.max(0, Math.ceil(-past)), extra: phone.setup.decider ? Math.max(0, Math.ceil(past)) : 0, count: Math.max(0, Math.ceil(phone.startsIn(now) / 1000)),
     };
   }

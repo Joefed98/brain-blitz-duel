@@ -31,7 +31,7 @@ const quiet = { log: console.log, warn: console.warn, error: console.error };
 const RACES = [3, 8, 16];
 const KEYS = Object.keys(TWO_SEAT) as TwoSeat[];
 /** What each two-seat game is dealt from: an ordinary room's puzzle of its own type. */
-const TYPES: Record<TwoSeat, string> = { rally: "rally", "puck-rush": "puckrush", blockzone: "blockfall", "cue-ball": "pool", "curl-champ": "curling" };
+const TYPES: Record<TwoSeat, string> = { rally: "rally", "puck-rush": "puckrush", blockzone: "blockfall", "cue-ball": "pool", "curl-champ": "curling", divide: "divide" };
 
 if (!postgresBin()) {
   console.log("live-rehearse-check: NOTE no PostgreSQL programs here, so nothing was run");

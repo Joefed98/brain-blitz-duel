@@ -2,7 +2,7 @@
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { replayFieldRecord } from "../../field/record";
 import { liveScores, type LiveFieldExtra } from "../../field/round";
-import type { VersusMatch, VersusSpec } from "./spec";
+import type { Look, VersusMatch, VersusSpec } from "./spec";
 
 export function versusMatchOf<S extends { tick: number }>(spec: VersusSpec<S>, seed: number, live: LiveFieldExtra, record: string, rival: string): VersusMatch<S> {
   const { game } = spec;
@@ -34,13 +34,21 @@ export function versusMatchOf<S extends { tick: number }>(spec: VersusSpec<S>, s
   };
 }
 
-/** How it was won, for every game: a forfeit in the same words, the rest in the game's own. */
-export function versusWhy<S extends { tick: number }>(spec: VersusSpec<S>, match: VersusMatch<S>, rival: string): string {
-  if (match.left === "them") return `${rival} was gone for ten seconds, so the game is yours.`;
-  if (match.left === "me") return `You were gone for ten seconds, so the game goes to ${rival}.`;
+/** How it was won, for every game: a forfeit in the same words, the rest in the game's own. `me`: a name, where there is no "you" (the TV). */
+export function versusWhy<S extends { tick: number }>(spec: VersusSpec<S>, match: VersusMatch<S>, rival: string, me: string | null = null): string {
+  if (match.left === "them") return me ? `${rival} was gone for ten seconds.` : `${rival} was gone for ten seconds, so the game is yours.`;
+  if (match.left === "me") return me ? `${me} was gone for ten seconds.` : `You were gone for ten seconds, so the game goes to ${rival}.`;
   if (match.won !== null && match.end > spec.seconds * TICKS_PER_SECOND) return `Level after ${spec.seconds} seconds, so it went to extra time.`;
-  return spec.why(match, rival);
+  return spec.why(match, rival, me);
 }
 
 /** The moment a replay is at: the last thing that happened. */
 export const momentAt = <S>({ moments }: VersusMatch<S>, tick: number): string => moments.filter((m) => m.stop && m.tick <= tick).at(-1)?.text ?? "The start";
+
+/** A stored match at `at` ticks, as a table draws it. */
+export function lookAt<S extends { tick: number }>(spec: VersusSpec<S>, match: VersusMatch<S>, at: number, { turned, still, as }: { turned: boolean; still: boolean; as: Look<S>["as"] }): Look<S> {
+  const own = match.states[Math.min(match.states.length - 1, Math.ceil(at))]!;
+  const s = turned ? spec.turn(own) : own;
+  const [a, b] = match.course.filter((c) => c.tick <= own.tick).at(-1)!.points;
+  return { now: s, known: s, sure: s, time: at, knownTime: at, points: turned ? [b, a] : [a, b], waiting: false, over: at >= match.end, away: false, still, as };
+}

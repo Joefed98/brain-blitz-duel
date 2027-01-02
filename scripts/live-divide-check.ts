@@ -14,6 +14,7 @@ import {
   DIVIDE_LIVE_COLS as COLS, DIVIDE_LIVE_FIELD, DIVIDE_LIVE_INPUT, DIVIDE_LIVE_ROWS as ROWS, divideClaim, divideLiveGame as game, divideLiveTurn, divideLiveTurnDir, divideLiveWith, type DivideLiveState,
 } from "../src/lib/live/games/divide/game";
 import { divideSpec } from "../src/lib/live/games/divide/spec";
+import { sayScore } from "../src/lib/live/games/versus/spec";
 import { DIVIDE_LIVE_TUNING as T } from "../src/lib/live/games/divide/tuning";
 import { DivideLiveBot, DivideMind } from "./live-divide-bot";
 import { checker, proveFieldGame, proveMatch, same } from "./live-field-prove";
@@ -68,8 +69,23 @@ for (let seed = 1; seed <= 24; seed++) {
 }
 check(turned, "rules: every tick turned half way round, seats swapped, is the same tick of the turned match (8 whole matches)");
 check(counted && whole, "rules: the points are the squares held, 20 more for each beacon; no square of the rail ever changes");
+check(same(divideLiveTurn(game.init(5, FIELD_SETUP)), game.init(5, FIELD_SETUP)), "rules: the board both start from is its own half turn");
 check(Object.values(seen).every((n) => n >= 8), `rules: the matches above have all of it in them (${JSON.stringify(seen)})`);
 check.note(`even scripted players, 24 matches: seat 1 won ${wins[0]}, seat 2 won ${wins[1]}`);
+{
+  // The same two scripted players, then in each other's seats: who wins goes with the player, never the seat.
+  const play = (seed: number, flip: boolean) => {
+    const minds = [new DivideMind(seed), new DivideMind(seed + 500)];
+    if (flip) minds.reverse();
+    let s: S = game.init(seed, FIELD_SETUP);
+    while (!game.isOver(s)) {
+      const d = [minds[0]!.think(s), divideLiveTurnDir(minds[1]!.think(divideLiveTurn(s)))];
+      s = game.step(s, d.map((way) => (way ? press(s.tick + 1, way) : null)));
+    }
+    return s.points;
+  };
+  check([1, 2, 3, 4, 5, 6].every((seed) => same(play(seed, false), [...play(seed, true)].reverse())), "rules: the same two players in each other's seats play the same match, each with their own points");
+}
 check(DIVIDE_LIVE_FIELD === 640 && T.target === Math.round((DIVIDE_LIVE_FIELD + 3 * T.beacon) * 0.55), "rules: 640 squares and three beacons of 20, and 55% of them wins");
 
 /** A match played by a list of turns, `[tick, seat, way in the field's own frame]`, on a board without sparks. */
@@ -121,7 +137,7 @@ const after = (squares: number) => Math.ceil(squares * SQUARE);
 {
   const s = local(2, false, () => {});
   check(same(divideLiveTurn(divideLiveTurn(s)), s), "screens: turned twice is the board as it was");
-  check(same([0, T.target, 700].map(divideSpec.say), ["0%", "55%", "100%"]), "screens: points are said as whole percents");
+  check(same([0, T.target, 700].map((n) => sayScore(divideSpec, n)), ["0%", "55%", "100%"]), "screens: points are said as whole percents");
 }
 
 /* 2. The standard proof. */

@@ -34,6 +34,8 @@ export interface DivideLivePicture {
   /** What a claim was worth, and a wire's end. */
   news: readonly { x: number; y: number; age: number; text: string; mine: boolean; burst: boolean }[];
   rival: string;
+  /** False on a TV, where the board lies on its side. */
+  words: boolean;
   away: boolean;
   waiting: boolean;
   still: boolean;
@@ -200,7 +202,7 @@ function diamond(c: Ctx, L: DivideLayout, x: number, y: number, name: string, aw
   c.lineWidth = 2.4;
   c.strokeStyle = away ? "#5D6270" : "#FF7A45";
   c.stroke();
-  word(c, L, name, x, y > 34 ? y - 20 : y + 20, 12, away ? "#B9BECB" : "#FFC0A6");
+  if (name) word(c, L, name, x, y > 34 ? y - 20 : y + 20, 12, away ? "#B9BECB" : "#FFC0A6");
 }
 /** Waiting to come back: a ring at home that closes as the second runs out. */
 function returning(c: Ctx, L: DivideLayout, home: number, left: number, rgb: Rgb): void {
@@ -288,7 +290,7 @@ export function drawDivideLive(c: Ctx, p: DivideLivePicture, size: CanvasSize): 
       glow(c, x, y, 70, rgb, 1 - n.age / 700);
       shards(c, x, y, p.low ? 8 : 20, 70, n.age / 700, 5, n.mine ? ["#FF9A5C", "#FFFFFF"] : ["#8CF4FF", "#FFFFFF"], 0.8);
     }
-    word(c, L, n.text, x, y - (p.still ? 0 : n.age * 0.014), n.burst ? 18 : 24, n.mine ? "#C8F8FF" : "#FFC7AE", a, 60);
+    if (p.words) word(c, L, n.text, x, y - (p.still ? 0 : n.age * 0.014), n.burst ? 18 : 24, n.mine ? "#C8F8FF" : "#FFC7AE", a, 60);
   }
   if (p.hint) {
     const [, y] = cellAt(L, divideLiveHome(0));

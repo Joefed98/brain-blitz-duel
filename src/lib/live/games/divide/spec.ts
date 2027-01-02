@@ -1,8 +1,9 @@
 /** The Divide live on the shared screens (docs/live/versus/divide.md). */
 import type { VersusMoment, VersusSpec } from "../versus/spec";
-import { DivideBoard } from "./DivideBoard";
-import { divideLiveGame, divideLiveTurn, divideLiveTurnDir, type DivideLiveState } from "./game";
+import { DIVIDE_LIVE_H, DIVIDE_LIVE_W, divideLiveGame, divideLiveTurn, divideLiveTurnDir, type DivideLiveState } from "./game";
+import { divideStill } from "./picture";
 import { divideShare } from "./share";
+import { DivideTable } from "./table";
 import { DIVIDE_LIVE_TUNING } from "./tuning";
 
 const { target, seconds, beacon } = DIVIDE_LIVE_TUNING;
@@ -36,17 +37,23 @@ export const divideSpec: VersusSpec<DivideLiveState> = {
   game: divideLiveGame,
   seconds,
   target,
-  say: (squares) => `${divideShare(squares)}%`,
+  shown: divideShare,
+  unit: "%",
   turn: divideLiveTurn,
   turnInput: (_k, [a = 0]) => [divideLiveTurnDir(a)],
-  Board: DivideBoard,
+  table: (rival, sounds) => new DivideTable(rival, sounds),
+  widest: 0.62,
+  tvSideways: true,
+  still: { state: divideStill, caption: "You claim from the bottom, they claim from the top.", width: DIVIDE_LIVE_W, height: DIVIDE_LIVE_H, shownW: 210 },
   moments,
-  why({ final: [me, them], won }, rival) {
+  why({ final: [me, them], won, end }, rival, name) {
+    const winner = won ? (name ?? "You") : rival;
     const reached = Math.max(me, them) >= target;
     const by = Math.abs(me - them);
     if (won === null) return "Level on land to the square.";
-    if (reached) return `${won ? "You" : rival} claimed ${divideShare(Math.max(me, them))}% of the field. It takes ${divideShare(target)}%.`;
-    return `${won ? "You" : rival} held the most land after ${seconds} seconds, by ${by} ${by === 1 ? "square" : "squares"}.`;
+    const left = seconds - Math.ceil(end / 60);
+    if (reached) return `${winner} claimed ${divideShare(Math.max(me, them))}% of the field${left > 0 ? ` with ${left} ${left === 1 ? "second" : "seconds"} left` : ""}.`;
+    return `${winner} held the most land after ${seconds} seconds, by ${by} ${by === 1 ? "square" : "squares"}.`;
   },
   nearly: ([me, them]) => (target - me <= 35 && me >= them ? "me" : target - them <= 35 ? "them" : null),
   extra: "Next claim wins",

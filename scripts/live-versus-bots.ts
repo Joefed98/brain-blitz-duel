@@ -14,12 +14,16 @@ export interface VersusKit {
   game: AnyFieldGame;
   /** What a lobby picks to be dealt it. */
   pick: string;
+  /** The room's draw for the pictures, where one reads better than another. */
+  seed?: number;
+  /** A Joulz game: a lobby is only ever dealt it as its last round. */
+  finale?: boolean;
   /** Points that are 200. */
   target: number;
   /** `strong`: one that nearly always beats the other. */
   bot(seat: 0 | 1, seed: number, strong?: boolean): AnyBot;
-  /** In the page only: makes that input on the board, as a thumb would. `payload` is from this player's own view. */
-  gesture(board: HTMLElement, k: number, payload: readonly number[]): void;
+  /** In the page only: makes that input on the table, as a thumb would. `payload` is from this player's own view. */
+  gesture(table: HTMLElement, k: number, payload: readonly number[], phone: AnyBot["phone"], seat: 0 | 1): void;
 }
 
 const pointer = (node: Element, type: string, x: number, y: number): void => void node.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1, pointerType: "touch", isPrimary: true }));
@@ -27,10 +31,9 @@ const WAYS = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0], [0, 0]] as const;
 
 export const VERSUS: readonly VersusKit[] = [
   {
-    key: "dividelive@1", type: "divide", game: divideLiveGame as unknown as AnyFieldGame, pick: "joulz", target: DIVIDE_LIVE_TUNING.target,
+    key: "dividelive@1", type: "divide", game: divideLiveGame as unknown as AnyFieldGame, pick: "retro", finale: true, target: DIVIDE_LIVE_TUNING.target,
     bot: (_, seed, strong = true) => new DivideLiveBot(seed, strong ? DIVIDE_EVEN : { reach: 3, hunt: 0, nerve: 2 }) as unknown as AnyBot,
-    gesture(board, _k, [dir = 0]) {
-      const node = board.querySelector(".vs-field")!;
+    gesture(node, _k, [dir = 0]) {
       const box = node.getBoundingClientRect();
       const [x, y] = [box.left + box.width / 2, box.top + box.height * 0.7];
       const [dx, dy] = WAYS[dir]!;

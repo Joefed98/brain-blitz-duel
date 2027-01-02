@@ -1,34 +1,28 @@
-/* The live games for two on the shared screens (docs/live/versus/README.md): what live Rally's styles (../rally/rally-live.css) don't have. */
-.vs-head .rll-who {
-  gap: 0;
-}
-.vs-head .rll-name {
+/* The live games for two that share a spec (docs/live/versus/README.md): only what the kit's live.css hasn't. */
+.rll-head:has(.vs-score) .rll-name {
   font-stretch: 86%;
 }
-.vs-score {
+.rll-side .vs-score {
   font-size: 24px;
   font-stretch: 108%;
   line-height: 25px;
 }
-.vs-head .rll-quiet {
-  line-height: 25px;
+.rll-head:has(.vs-score) .rll-who {
+  gap: 1px;
 }
-.rll-head.vs-head::after {
+.rll-head:has(.vs-score)::after {
   content: none;
 }
 .vs-fill {
   position: absolute;
+  right: 0;
   bottom: 0;
+  left: 0;
   display: flex;
-  width: calc(50% - 26px);
   height: 5px;
   background: color-mix(in srgb, var(--jz-white) 14%, transparent);
 }
-.vs-fill[data-side="me"] {
-  left: 0;
-}
-.vs-fill[data-side="them"] {
-  right: 0;
+.rll-side[data-side="them"] .vs-fill {
   justify-content: flex-end;
 }
 .vs-fill > i {
@@ -36,50 +30,13 @@
   background: var(--jz-live-you);
   transition: width 240ms ease-out;
 }
-.vs-fill[data-side="them"] > i {
+.rll-side[data-side="them"] .vs-fill > i {
   background: var(--jz-live-them);
 }
-.rll-big[data-long] {
-  gap: 5px;
-  font-size: 38px;
-  font-stretch: 104%;
-  line-height: 60px;
-}
-.rll-big[data-long] > i {
-  font-size: 24px;
-}
-/* Waiting: the rival over the board's upper half, this player under its middle. */
-.vs-wait {
-  position: absolute;
-  z-index: 9;
-  inset: 0;
-  display: grid;
-  align-content: space-evenly;
-  justify-items: center;
-  padding: 0 20px;
-  background: color-mix(in srgb, var(--jz-live-dark) 66%, transparent);
-  pointer-events: none;
-  text-align: center;
-}
-.vs-wait > div {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-}
-.vs-wait h2 {
-  font-size: 21px;
-  font-stretch: 112%;
-  font-weight: 800;
-  line-height: 26px;
-  text-wrap: balance;
-}
-.vs-wait p {
-  max-width: 280px;
-  color: var(--jz-live-soft);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 19px;
-  text-wrap: balance;
+/* Two figures each, between two faces. */
+[data-versus-result] .rll-big:not([data-long]) {
+  font-size: 46px;
+  line-height: 76px;
 }
 /* The result's own numbers: mine, what they are, theirs. */
 .vs-stats {
@@ -108,37 +65,30 @@
   font-weight: 600;
   line-height: 18px;
 }
-.vs-replay-board > * {
-  min-height: 0;
-  flex: 1;
-}
 @media (max-height: 740px) {
-  .rll-big[data-long] {
-    font-size: 36px;
-    line-height: 52px;
+  [data-versus-result] .rll-big:not([data-long]) {
+    font-size: 42px;
+    line-height: 60px;
   }
   .vs-stats dd,
   .vs-stats dt {
     line-height: 18px;
   }
 }
-/* A drawn board: as wide as the phone, its foot clear of the home bar; on a computer no wider than its own shape. */
-.vs-canvas {
+/* The table: as wide as the phone; on a computer no wider than its own shape. */
+.vs-table {
   position: relative;
+  width: 100%;
+  max-width: calc((100dvh - 52px) * var(--widest));
   min-height: 0;
   flex: 1;
   margin: 0 auto;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
-.vs-canvas > canvas {
+.vs-table > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-.vs-field {
-  width: 100%;
-  max-width: calc((100dvh - 52px) * 0.62);
 }
