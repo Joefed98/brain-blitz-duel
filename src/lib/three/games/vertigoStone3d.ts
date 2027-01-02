@@ -10,7 +10,7 @@
  */
 import {
   type BufferGeometry, CanvasTexture, Color, ConeGeometry, CustomBlending, CustomToneMapping, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, FogExp2, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, type Material,
-  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshMatcapMaterial, MeshStandardMaterial, BackSide, BufferGeometry as Geometry, OctahedronGeometry, OneMinusSrcAlphaFactor, PlaneGeometry, PMREMGenerator, PointLight, RepeatWrapping,
+  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshMatcapMaterial, MeshStandardMaterial, BackSide, BufferGeometry as Geometry, OctahedronGeometry, OneMinusSrcAlphaFactor, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, RepeatWrapping,
   Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, SrcAlphaFactor, Texture, Vector3,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
@@ -23,6 +23,7 @@ import { VG_HOVER, vgHeading, vgPieceLayout, vgScenePt, vgStateLayout, type VgLa
 import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import type { ThreeHost } from "../host";
 import { loadProps, type PropSet } from "../loader";
+import { RivalGhost3d } from "../rivalGhost3d";
 import { foot3d } from "./actionFoot3d";
 import type { ThreeView } from "../view";
 import type { CameraMatrices } from "../projection";
@@ -452,6 +453,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
   protected readonly gate: Mesh;
   protected readonly grille: Mesh;
   protected readonly ball = new Group();
+  private readonly ghost: RivalGhost3d<Group>;
   protected readonly tiles: Record<"slab" | "weak0" | "weak1", InstancedMesh>;
   protected readonly plats: InstancedMesh;
   protected readonly rods: InstancedMesh;
@@ -524,6 +526,13 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.ball.add(steel);
     this.ball.matrixAutoUpdate = false;
     s.add(this.ball);
+    // The opponent in a ranked race: the same ball in their colour, turning with the ground it covers.
+    this.ghost = new RivalGhost3d(this.host, () => {
+      const root = new Group();
+      root.add(steel.clone());
+      root.scale.setScalar(VG_BALL.r / 0.3);
+      return { root, model: root };
+    });
 
     const many = (geometry: BufferGeometry, material: Material | Material[], most: number, shadow = false) => {
       const m = new InstancedMesh(geometry, material, most);
@@ -971,6 +980,13 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.seam.emissiveIntensity = 1.1 + 2.1 * boost;
     this.ball.visible = false;
     if (k.ball) this.roll(k.ball.pose, k.ball.alpha);
+    this.ghost.see((ball, g) => {
+      const at = new Vector3(g.gx, g.gz ?? 0, -g.gy).divideScalar(256), by = at.clone().sub(ball.position), far = by.length();
+      if (far > 1e-4 && far < 2) ball.quaternion.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0).cross(by).normalize(), far / VG_BALL.r));
+      ball.position.copy(at);
+      const c = k.ball?.pose.centre;
+      return s.ended || !c ? 0 : clamp((at.distanceTo(new Vector3(c[0], c[2], -c[1])) - 0.2) / 0.5);
+    });
     for (const m of this.far) m.position.copy(this.eye);
     this.floor.position.set(this.eye.x, FLOOR, this.eye.z);
     (this.floor.material.uniforms["eye"]!.value as Vector3).copy(this.eye);
@@ -1032,6 +1048,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
       m.geometry.dispose();
     }
     (this.floor.material.uniforms["map"]!.value as Texture).dispose();
+    this.ghost.drop();
     for (const o of this.owned) o.dispose();
     // The models' shapes and pictures are the loader's, kept for the visit.
     this.host.scene.environment = null;

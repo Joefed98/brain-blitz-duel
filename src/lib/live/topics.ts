@@ -38,7 +38,7 @@ export function followTopic(roomId: string, round: number, finalRound: boolean, 
 
 /**
  * One seat's watching topic for a round (src/lib/live/look, 2 Jan 2027), or null: that player's own phone reads and writes it, a watcher
- * the server let in reads it (supabase/migrations/20270102120000_watching.sql).
+ * the server let in reads it (supabase/migrations/20270102152000_watching.sql).
  */
 export function lookTopic(roomId: string, round: number, finalRound: boolean, seat: number): string | null {
   return followTopic(roomId, round, finalRound, seat)?.replace("room-follow-", "room-look-") ?? null;

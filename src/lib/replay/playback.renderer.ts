@@ -52,7 +52,7 @@ import { blockfallArt } from "@/lib/arcade/blockfall.renderer";
 import { alleyRollArt } from "@/lib/arcade/alleyroll.renderer";
 import { puckRushRevealArt } from "@/lib/arcade/puckrush.renderer";
 import { vertigoRevealArt } from "@/lib/arcade/vertigo.renderer";
-import { outpostRevealArt } from "@/lib/arcade/outpost.renderer";
+import { outpostArt } from "@/lib/arcade/outpostArt";
 import { rallyArtGame } from "@/lib/arcade/rally.renderer";
 import { sliceArtGame } from "@/lib/arcade/slice.renderer";
 import { reactorArtGame } from "@/lib/arcade/reactor.renderer";
@@ -71,6 +71,8 @@ import { orbitArtGame, orbitRev3ArtGame } from "@/lib/arcade/orbit.renderer";
 import { orbitCameraObserve } from "@/lib/arcade/orbitCamera";
 import { orbitRewardObserve } from "@/lib/arcade/orbitRewards.renderer";
 import { swingArtGame } from "@/lib/arcade/swing.renderer";
+import { isGrState } from "@/lib/arcade/grapplerRace";
+import { drawGrapplerRace } from "@/lib/arcade/grapplerRaceEnd.renderer";
 import { drawSnipArt } from "@/lib/arcade/snip.renderer";
 import { snipCamera, snipWorldH, SNIP_CONFIG, type SnipState } from "@/lib/arcade/snip";
 import { drawStormWatched, STORM_WORLD_H, STORM_WORLD_W } from "@/lib/arcade/storm.renderer";
@@ -94,6 +96,8 @@ import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.ren
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
 import { HM_H, HM_W } from "@/lib/arcade/hitme";
 import { hitmeArtGame } from "@/lib/arcade/hitme.renderer";
+import { AR_H, AR_W } from "@/lib/arcade/allrounder";
+import { rounderArtGame } from "@/lib/arcade/allrounder.renderer";
 import { OB_H, OB_W } from "@/lib/arcade/onebolt";
 import { oneboltArtGame } from "@/lib/arcade/onebolt.renderer";
 import { drawLanding } from "@/lib/arcade/landing.renderer";
@@ -172,7 +176,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   puckrush: () => puckRushRevealArt.draw as Draw,
   vertigo: () => vertigoRevealArt.draw as Draw,
   bringdown: () => bringdownRevealArt.draw as Draw,
-  outpost: () => outpostRevealArt.draw as Draw,
+  outpost: () => outpostArt.draw as Draw,
   pool: (_p, look) => ((ctx, s) => drawPool(ctx, s, null, false, look)) as Draw,
   minigolf: (_p, look) => ((ctx, s) => drawMinigolf(ctx, s, null, look)) as Draw,
   rally: () => rallyArtGame.draw as Draw,
@@ -199,7 +203,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   junction: () => junctionArtGame.draw as Draw,
   inkbridge: () => inkBridgeArtGame.draw as Draw,
   burst: (p) => burstArtGameFor(rev(p, "burstRev")).draw as Draw,
-  swing: () => swingArtGame.draw as Draw,
+  swing: () => ((ctx, state, size) => (isGrState(state) ? drawGrapplerRace(ctx, state, size, false) : swingArtGame.draw(ctx, state as never, size))) as Draw,
   tilt: () => tiltArtGame.draw as Draw,
   whack: (p) => (rev(p, "whackRev") === WHACK_REV_AGREED ? whackFairArtGame : whackArtGame).draw as Draw,
   clayshoot: (p) => clayArtGameFor(rev(p, "clayRev"), p.type === "clayshoot" ? p.pullLevel : undefined).draw as Draw,
@@ -229,6 +233,7 @@ function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
   if (puzzle.type === "circuit") return at(CT_WORLD_W, CT_WORLD_H, gold, circuitArtGame(undefined, levelOfPuzzle(puzzle), puzzle.circuitRev).draw as Draw);
   if (puzzle.type === "onebolt") return at(OB_W, OB_H, gold, oneboltArtGame(levelOfPuzzle(puzzle), puzzle.boltRev).draw as Draw);
   if (puzzle.type === "hitme") return at(HM_W, HM_H, gold, hitmeArtGame(levelOfPuzzle(puzzle), puzzle.hitRev).draw as Draw);
+  if (puzzle.type === "allrounder") return at(AR_W, AR_H, gold, rounderArtGame(levelOfPuzzle(puzzle)).draw as Draw);
   if (puzzle.type === "divide") {
     const world = divideWorldAt(puzzle.divideRev);
     return at(world.w, world.h, gold, divideArtGame(levelOfPuzzle(puzzle), puzzle.divideRev).draw as Draw);

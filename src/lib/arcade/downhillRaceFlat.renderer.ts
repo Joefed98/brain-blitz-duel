@@ -13,8 +13,9 @@ import { raceBlock, raceEase, raceFall, raceReach, raceSquare, raceSwing, RaceMe
 import { downhillRivals } from "./downhillRivals";
 import { DOWNHILL_LEANS, DOWNHILL_YAWS, nearestOf } from "./downhillCuts";
 import { DOWNHILL_FLAT, DOWNHILL_FLAT_URL } from "./downhillFlat.data";
-import { dvX, type HillCam } from "./downhillView";
+import { dvX, dvZ, type HillCam } from "./downhillView";
 import { drawCut, flatSheet, type FlatCut } from "./flatSheet";
+import { drawGhostFigure, rivalGhostNow } from "./courseGhosts.renderer";
 
 type Ctx = CanvasRenderingContext2D;
 type RaceCut = keyof (typeof DOWNHILL_FLAT)["race"];
@@ -161,6 +162,19 @@ export function raceField(ctx: Ctx, at: At, s: Readonly<DownhillState>, m: RaceM
       if (c) figure(ctx, c.img, c.dark, c.cut, foot, at(x - 1.24, q.s - 0.72), 0, 0);
     });
   }
+}
+
+/** The opponent in a ranked race: his own picture where they are, turned the way they go, washed in their colour; nothing outside one. */
+export function raceGhost(ctx: Ctx, at: At, s: Readonly<DownhillState>, z0: number, put: (z: number, draw: () => void) => void): void {
+  const g = rivalGhostNow(), his = g && !s.ended ? flatSheet(DOWNHILL_FLAT_URL.race) : null;
+  if (!g || !his) return;
+  const x = dvX(g.gx / 256), z = dvZ(g.gy / 256), foot = at(x, z), [vx, vy] = g.vel ?? [0, 0];
+  if (!foot) return;
+  const turn = vy > 0 ? Math.max(-0.9, Math.min(0.9, Math.atan2(vx, vy))) : 0, lean = Math.max(-1, Math.min(1, turn / 0.55)), fast = vy / 5120 > 21 && Math.abs(lean) < 0.25, k = foot.k;
+  put(foot.z, () => drawGhostFigure(ctx, { ...g, clear: (Math.hypot(x - dvX(s.px / 256), z - z0) - 0.5) / 1.3 }, { x: foot.x - 1.5 * k, y: foot.y - 2.6 * k, w: 3 * k, h: 3.3 * k }, (c) => {
+    const they = characterNow();
+    drawCut(c, they ? dressSheet(his, castSheet("downhillRace", they), they) : his, DOWNHILL_FLAT.race[fast ? "t2" : leaned(lean, turn)], foot.x, foot.y - ((g.gz ?? 0) / 5120) * k, k, 0);
+  }));
 }
 
 /** His grooves: two thin cuts from a carve, a wide scrape from a skid, nothing where he was off the snow. */

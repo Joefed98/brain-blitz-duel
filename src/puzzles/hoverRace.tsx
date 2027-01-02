@@ -9,6 +9,7 @@
 import { useMemo, useRef } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { hover as rivalRead } from "@/lib/live/rival/reads";
 import type { ArcadeGame, ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
   hoverRaceCheckpoint, hrPull, HR_BOOST, HR_CHECKPOINT_INTERVAL, HR_FLOOR, HR_INPUT, HR_START_TICKS, HR_TAP, HR_WORLD_H, HR_WORLD_W,
@@ -107,6 +108,7 @@ export function HoverRaceStage({ data, stage }: { data: HoverPuzzleData; stage: 
   return (
     <ArcadeCanvasStage
       diagKey="hover"
+      rival={rivalRead}
       label={`${gameDisplayName("hover")}: tap to rise, swipe right along the energy bar to boost`}
       background="#000000"
       fitWorld

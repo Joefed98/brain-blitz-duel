@@ -1,4 +1,4 @@
-/** TVs waiting for a room, and the rooms they were given (supabase/migrations/20270102110000_tv_pairings.sql). Service role only. */
+/** TVs waiting for a room, and the rooms they were given (supabase/migrations/20270102151000_tv_pairings.sql). Service role only. */
 import type { Db } from "./db.server";
 import type { Result } from "./rooms.server";
 

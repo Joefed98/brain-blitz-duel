@@ -17,6 +17,7 @@ import { VERTIGO4_TIME_MS, VERTIGO_TIME_MS, type VertigoPuzzleData } from "@/lib
 import { puzzleLevel } from "@/lib/levels/levels";
 import { levelNote } from "@/lib/levels/levelNotes";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { vertigo as rivalRead } from "@/lib/live/rival/readVertigo";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { vertigoRollSounds, vertigoSounds } from "@/lib/fx/gameSounds";
 import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
@@ -348,6 +349,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   return (
     <ArcadeCanvasStage
       diagKey="vertigo"
+      rival={rivalRead}
       label={`${gameDisplayName("vertigo")}: ${tilt.on ? "tilt the phone" : rolls ? "slide a thumb" : drags ? "drag anywhere" : "drag in the strip"} to steer, tap to hop, ${rolls ? "swipe in the air to spin" : `${drags && !tilt.on ? "flick" : "swipe"} up to boost`}`}
       background={VG_BG}
       fitWorld

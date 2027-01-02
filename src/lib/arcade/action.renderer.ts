@@ -203,8 +203,8 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
  * pieces, and keep both ends of the 390 px track visible on thin towers.
  */
 export function riseView(s: SkylineState, W: number, H: number) {
-  // skylineRev 15 has its own signed look and camera (skyline15Look.renderer.ts).
-  if (s.pairs) return sk15View(s, { width: W, height: H });
+  // skylineRev 15 and 16 have their own signed look and camera (skyline15Look.renderer.ts).
+  if (s.pairs || s.thr) return sk15View(s, { width: W, height: H });
   const support = s.blocks[s.placed]!;
   const track = 390 * 256;
   const k = Math.min(W / track, Math.round(W * 0.13) / support.w);

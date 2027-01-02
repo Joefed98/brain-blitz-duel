@@ -68,6 +68,9 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    points a brighter block on top. Nothing under 28 px of 1080, the logo always with its bolt. `src/components/tv/show/` only.
 6. **Sentence case.** Capitals only for the JOULZ wordmark, room codes and the LIVE tag, set with
    `text-transform: uppercase` (not typed in capitals) so screen readers read words, not letters.
+   **Ranked's named exceptions** (Joe's signed mockups of 13 Dec 2026, built 2 Jan 2027): "Accept" on match found
+   (`docs/rated/accept.md`), the "Tale of the tape" caption (`docs/rated/tape.md`) and "Overcharge" in the duel score bar
+   (`docs/rated/score-bar.md`, also gold: a third place gold is not act, you or first).
 7. **Curly apostrophes and quotes** in every string players read: ’ “ ”.
 8. **Every animation ends visible.** Under reduced motion, elements jump to their final visible state.
    Exception: the calm versions named in this file (the calm fades, the charge filling in four steps, the timer's steady red) run their calm form instead, and still end in a visible state.
@@ -549,6 +552,10 @@ Home, Games, Compete, Shop and You follow the same few rules (CLAUDE.md "Stage 1
   doing in the fewest plain words. Lines stand side by side, the newest at the right; the row steps left only when one lands.
   Each line is a wash of its player's colour (a named exception to hard rule 5), yours gold. It shows only in a game that keeps
   its size under it (`src/lib/live/ticker/room.ts`), and never tells a held score. Reduce Motion: nothing moves.
+- **The duel score bar** (signed 13 Dec 2026, built 2 Jan 2027; `src/components/rated/DuelScoreBar.tsx`, `docs/rated/score-bar.md`):
+  a ranked 1v1's header on phones, in the live header's and the ticker's place: 90 px of players, scores (yours gold), the series,
+  a 12 px gap bar in the two players' colours and the timer's 4 px line, then a 30 px event line that is always there. One
+  event at a time, yours from the left and theirs from the right; Overcharge fills the line. Nothing is drawn over the game.
 - **The answer reveal** (option B, signed Dec 2026; `docs/design/answer-reveal/round-3/`): the Hybrid A head, then the
   score strip (`src/components/results/ScoreStrip.tsx`: the stored number with "/200", the tier word from 150 or the
   outcome under it, one line of detail, Breakdown; a 3 px line filling by the share of 200; coral under 100, cyan from

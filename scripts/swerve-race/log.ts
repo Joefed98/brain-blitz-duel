@@ -7,7 +7,7 @@ import {
   SVR_CHECKPOINT_INTERVAL,
   SVR_RUN_TICKS,
 } from "../../src/lib/arcade/swerveRace";
-import type { SvrLevel } from "../../src/lib/arcade/swerveRaceCourse";
+import type { SvrLevel, SvrRev } from "../../src/lib/arcade/swerveRaceCourse";
 import { encodeSwerveRaceRun } from "../../src/lib/duel/swerveRace";
 import type { Ev } from "./pilot";
 
@@ -45,8 +45,9 @@ export function raceAnswer(
   level: SvrLevel,
   best: number,
   events: readonly Ev[],
+  rev: SvrRev = 7,
 ): string {
-  const s = svrInit(seed, level, best),
+  const s = svrInit(seed, level, best, rev),
     checkpoints: ReturnType<typeof svrCheckpoint>[] = [];
   let i = 0;
   while (!s.done && s.tick < SVR_RUN_TICKS) {

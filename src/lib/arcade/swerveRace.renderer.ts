@@ -1,5 +1,5 @@
 /**
- * How Swerve's race is seen (swerveRev 6; display only): it reads the sim's states and never writes to one.
+ * How Swerve's race is seen (swerveRev 6 and 7; display only): it reads the sim's states and never writes to one.
  *
  *  - `svrSee` turns the sim's 60 ticks a second into one smooth picture at whatever rate the screen draws: it keeps the last few
  *    states and shows the ship, the course and the camera at an even clock between them, so an uneven frame never shows as a jump.
@@ -8,7 +8,7 @@
  *  - `drawSvrWorld` is the whole world in 2D, for a phone with no 3D, Battery saver or reduced motion. A rock's outline
  *    here is worked out from the very shape the sim hits.
  */
-import { drawGhostFigure, liveRivalsNow } from "./courseGhosts.renderer";
+import { drawGhostFigure, liveRivalsNow, rivalGhostNow } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import { actionImage } from "./actionArt";
 import { foldFoot } from "./actionFoot.renderer";
@@ -21,16 +21,17 @@ import {
   type Vec3,
 } from "@/lib/three/projection";
 import {
-  SVR_LEVELS,
   SVR_RIDGE,
   SVR_SLOT,
   svrCourse,
+  svrLevels,
   svrReach,
   SVR_CUTS,
   type SvrCourse,
   type SvrRock,
 } from "./swerveRaceCourse";
-import { svrAhead, svrBody, SVR_FLY, SVR_RUN_TICKS, SVR_STICK, type SvrState } from "./swerveRace";
+import { svrFrame, svrNewReading, svrRead, SVR_SIGHT, type SvrReading } from "./swerveRace.sight";
+import { svrAhead, svrBody, svrFly, SVR_RUN_TICKS, SVR_STICK, type SvrState } from "./swerveRace";
 
 const M = 65536,
   MSU = 65536 / 60;
@@ -128,6 +129,8 @@ export interface SvrView {
   size: CanvasSize;
   /** Seconds since the race ended (the sim has stopped; the ship has not). */
   over: number;
+  /** swerveRev 7: the lines, the gap and the rocks in the way (swerveRace.sight.ts). */
+  read: SvrReading;
 }
 export const svrNewView = (still = false): SvrView => ({
   thumbs: { stick: null, engine: null },
@@ -149,6 +152,7 @@ export const svrNewView = (still = false): SvrView => ({
   hitAt: -999,
   flicked: { at: -999, x: 0, y: 0 },
   over: 0,
+  read: svrNewReading(),
   size: { width: 390, height: 792 },
 });
 
@@ -160,14 +164,22 @@ function heard(view: SvrView, s: SvrState): void {
     view.words.push({ text, at: s.tick, gold });
     if (view.words.length > 3) view.words.shift();
   };
-  const pay = Math.round(s.pay / MSU);
+  // (swerveRev 7 leaves out the scraps: a word is for something worth reading.)
+  const paid = Math.round(s.pay / MSU),
+    pay = s.svr >= 7 && paid < 3 ? 0 : paid;
   if (s.cue === 2 && pay > 0) say(`Roll +${pay}`);
   else if (s.cue === 3 && pay > 0) say(`Flip +${pay}`);
-  // A run of short burns says it once.
-  else if (s.cue === 1 && !view.words.some((w) => w.text === "Burn" && s.tick - w.at < 150))
+  // A run of short burns says it once; from swerveRev 7 the engine pad says it.
+  else if (
+    s.svr < 7 &&
+    s.cue === 1 &&
+    !view.words.some((w) => w.text === "Burn" && s.tick - w.at < 150)
+  )
     say("Burn");
-  else if (s.cue === 6) say("Boost");
-  else if (s.cue === 7) view.hitAt = s.tick;
+  else if (s.svr < 7 && s.cue === 6) say("Boost");
+  else if (s.cue === 7) {
+    view.hitAt = s.tick;
+  }
   if (s.cue === 11) view.flicked = { at: s.tick, x: s.rollDir, y: 0 };
   else if (s.cue === 12) view.flicked = { at: s.tick, x: 0, y: -1 };
   else if (s.cue === 6) view.flicked = { at: s.tick, x: 0, y: 1 };
@@ -190,6 +202,7 @@ export function svrSee(view: SvrView, state: SvrState, now: number): SvrShown {
     view.hitAt = -999;
     view.flicked.at = -999;
     view.over = 0;
+    view.read = svrNewReading();
     view.at = state.tick;
     view.now = now;
   }
@@ -250,11 +263,13 @@ export function svrSee(view: SvrView, state: SvrState, now: number): SvrShown {
   const anchor = lerp([a.ax / M, a.ay / M, a.az / M], [b.ax / M, b.ay / M, b.az / M], k),
     v = mix(a.speed, b.speed, k) / MSU,
     s = b,
-    base = SVR_LEVELS[s.level].base;
+    base = svrLevels(s.svr)[s.level].base;
   const ease = (from: number, to: number, ms: number): number =>
     view.still ? to : from + (to - from) * (1 - Math.exp(-dt / ms));
   // The lean of the picture: a share of the bank, and a little more through a roll. Eased, so a roll cut short by a hit never jerks it.
-  const rolling = s.rollT ? Math.sin(Math.PI * (1 - s.rollT / SVR_FLY.roll)) * 0.2 * s.rollDir : 0;
+  const rolling = s.rollT
+    ? Math.sin(Math.PI * (1 - s.rollT / svrFly(s.svr).roll)) * 0.2 * s.rollDir
+    : 0;
   view.lean = ease(view.lean, (mix(a.bank, b.bank, k) / M) * TAU * 0.2 + rolling, 160);
   view.boost = ease(view.boost, s.boostT ? 1 : 0, s.boostT ? 160 : 380);
   view.pull = ease(view.pull, 3.4 * view.boost + clamp((v - base) / 40, -0.5, 1) * 2.2, 420);
@@ -299,7 +314,7 @@ export function svrSee(view: SvrView, state: SvrState, now: number): SvrShown {
   }
   view.shown = {
     s,
-    course: svrCourse(s.seed, s.level),
+    course: svrCourse(s.seed, s.level, s.svr),
     at: view.at,
     p,
     n,
@@ -319,6 +334,7 @@ export function svrSee(view: SvrView, state: SvrState, now: number): SvrShown {
     down: s.holdT && s.holdN ? s.holdT / s.holdN : 0,
     hitAge,
   };
+  if (state.svr >= 7) svrRead(view.read, state, eye, p, dt, view.still);
   return view.shown;
 }
 export function svrPose(q: SvrShown): CameraPose {
@@ -534,7 +550,8 @@ export function drawSvrOverlay(
     done = s.done ? 1 : s.far / q.course.len;
   ctx.save();
   // A hit: the light of it, gone in a tenth of a second or two.
-  if (q.hitAge < 0.28) {
+  if (s.svr >= 7) drawHit(ctx, q, W, H);
+  else if (q.hitAge < 0.28) {
     ctx.fillStyle = `rgba(255,236,214,${(0.5 * (1 - q.hitAge / 0.28)).toFixed(3)})`;
     ctx.fillRect(0, 0, W, H);
   }
@@ -579,25 +596,28 @@ export function drawSvrOverlay(
     text(ctx, `${Math.round(q.v)}`, W / 2, H - 74, 30, s.boostT ? SVR_GOLD : "#FFFFFF");
     text(ctx, "m/s", W / 2, H - 50, 12, "#D6CCFF", "center", 700);
   }
+  const cam = svrCamera(q, size);
+  if (s.svr >= 7 && view.over <= 0) drawReading(ctx, view.read, q, cam, size);
   // What the last move did, rising off the ship: only the newest, so no two ever lie on each other.
-  const cam = svrCamera(q, size),
-    at = project(cam, svrScene(q.p));
-  for (const w of view.over > 0 ? [] : view.words.slice(-1)) {
+  const at = project(cam, svrScene(q.p));
+  for (const w of view.over > 0 || (s.svr >= 7 && s.holdT) ? [] : view.words.slice(-1)) {
     const age = (q.at - w.at) / 60;
     if (age < 0 || age > 0.95) continue;
     ctx.globalAlpha = clamp(age / 0.08) * clamp((0.95 - age) / 0.35);
+    // swerveRev 7: over the speed it has just gone into, clear of the lines ahead of the ship.
+    const low = s.svr >= 7;
     text(
       ctx,
       w.text,
-      clamp(at.x, 70, W - 70),
-      clamp(at.y - 62 - age * 26, 60, H - 150),
+      low ? W / 2 : clamp(at.x, 70, W - 70),
+      low ? H - 112 - age * 8 : clamp(at.y - 62 - age * 26, 60, H - 150),
       21,
       w.gold ? SVR_GOLD : "#FFFFFF",
     );
   }
   ctx.globalAlpha = 1;
   // Off the way, in the dust: an arrow back.
-  const wide = SVR_LEVELS[s.level].wide;
+  const wide = svrLevels(s.svr)[s.level].wide;
   if (!s.done && !s.holdT && view.over <= 0 && s.off / 256 > wide * 0.85) {
     const t = svrAhead(q.course, s, 40).map((n) => n / 256) as V,
       d = unit(add(t, q.p, -1)),
@@ -633,7 +653,24 @@ export function drawSvrOverlay(
     text(ctx, s.off / 256 > wide ? "In the dust" : "Come back", W / 2, 60, 16, "#FFFFFF");
     ctx.globalAlpha = 1;
   }
-  if (s.holdT) text(ctx, `${(s.holdT / 60).toFixed(1)} s`, W / 2, H * 0.4, 26, "#FFFFFF");
+  if (s.holdT && s.svr >= 7) {
+    // The hold, round the ship itself: the ring runs out and the ship is off.
+    const k = clamp(s.holdT / Math.max(1, s.holdN)),
+      x = clamp(at.x, 60, W - 60),
+      hy = clamp(at.y, 110, H - 190);
+    ctx.lineCap = "round";
+    ctx.lineWidth = 11;
+    ctx.strokeStyle = "rgba(16,6,40,0.66)";
+    ctx.beginPath();
+    ctx.arc(x, hy, 54, 0, TAU);
+    ctx.stroke();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#FF6B5E"; // design-lint-ignore: game art
+    ctx.beginPath();
+    ctx.arc(x, hy, 54, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+    ctx.stroke();
+    text(ctx, `Hit ${(s.holdT / 60).toFixed(1)} s`, x, hy - 76, 24, "#FFFFFF");
+  } else if (s.holdT) text(ctx, `${(s.holdT / 60).toFixed(1)} s`, W / 2, H * 0.4, 26, "#FFFFFF");
   if (view.over > 0) {
     // The end, in the world: how it finished, over the picture.
     const k = smooth(0.05, 0.4, view.over),
@@ -651,8 +688,441 @@ export function drawSvrOverlay(
     if (s.done) text(ctx, w.small, W / 2, H * 0.125 + 72, 15, "#D6CCFF", "center", 700);
     ctx.globalAlpha = 1 - k;
   }
-  if (view.over < 0.45) drawThumbs(ctx, view, q, size);
+  if (view.over < 0.45) (s.svr >= 7 ? drawControls : drawThumbs)(ctx, view, q, size);
   ctx.restore();
+}
+
+/* ------------------------------ swerveRev 7: what can be read ------------------------------------- */
+
+const PATH = [85, 225, 255] as const,
+  BURN = [255, 200, 61] as const,
+  RED = [255, 92, 78] as const; // design-lint-ignore: game art
+/** From one colour to another by way of white, so that it never passes through grey. */
+const hue = (a: readonly number[], b: readonly number[], t: number, alpha: number): string =>
+  `rgba(${a
+    .map((n, i) => Math.round(t < 0.5 ? mix(n, 255, t * 2) : mix(255, b[i]!, t * 2 - 1)))
+    .join(",")},${alpha.toFixed(3)})`;
+
+/** The red at the edges for as long as a hit holds the ship, and the light of the moment itself. */
+function drawHit(ctx: CanvasRenderingContext2D, q: SvrShown, W: number, H: number): void {
+  if (q.hitAge < 0.14) {
+    ctx.fillStyle = `rgba(255,236,214,${(0.5 * (1 - q.hitAge / 0.14)).toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const k = Math.max(q.s.holdT ? 1 : 0, clamp(1 - (q.hitAge - 0.3) / 0.4)) * clamp(q.hitAge / 0.05);
+  if (k < 0.01 || q.hitAge > 9) return;
+  const g = ctx.createRadialGradient(
+    W / 2,
+    H / 2,
+    Math.min(W, H) * 0.42,
+    W / 2,
+    H / 2,
+    Math.hypot(W, H) * 0.56,
+  );
+  g.addColorStop(0, "rgba(255,60,48,0)");
+  g.addColorStop(1, `rgba(255,60,48,${(0.62 * k).toFixed(3)})`); // design-lint-ignore: game art
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+type Dot = { x: number; y: number; z: number };
+/** A line in the world that narrows as it goes, in one piece: a dark casing, then its colour. */
+function ribbon(
+  ctx: CanvasRenderingContext2D,
+  pts: readonly Dot[],
+  wide: number,
+  colour: string,
+  k: number,
+): void {
+  const p = pts.filter(
+    (q, i) => q.z > 1.5 && (!i || Math.hypot(q.x - pts[i - 1]!.x, q.y - pts[i - 1]!.y) > 0.6),
+  );
+  if (p.length < 2) return;
+  const side = p.map((q, i) => {
+    const a = p[Math.max(0, i - 1)]!,
+      b = p[Math.min(p.length - 1, i + 1)]!,
+      l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return {
+      x: -(b.y - a.y) / l,
+      y: (b.x - a.x) / l,
+      w: mix(wide, wide * 0.55, i / (p.length - 1)) / 2,
+    };
+  });
+  for (const [more, c] of [
+    [2, `rgba(16,6,40,${(0.6 * k).toFixed(3)})`],
+    [0, colour],
+  ] as const) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    p.forEach((q, i) => {
+      const e = side[i]!,
+        x = q.x + e.x * (e.w + more),
+        y = q.y + e.y * (e.w + more);
+      if (i) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+    });
+    for (let i = p.length - 1; i >= 0; i--)
+      ctx.lineTo(
+        p[i]!.x - side[i]!.x * (side[i]!.w + more),
+        p[i]!.y - side[i]!.y * (side[i]!.w + more),
+      );
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+/** The flight path, the nose, the turn a burn would buy, and the gap ahead. */
+function drawReading(
+  ctx: CanvasRenderingContext2D,
+  R: SvrReading,
+  q: SvrShown,
+  cam: CameraMatrices,
+  size: CanvasSize,
+): void {
+  const f = unit(add(q.look, q.eye, -1)),
+    px = (p: V): Dot => {
+      const o = project(cam, svrScene(p));
+      return {
+        x: o.x,
+        y: o.y,
+        z: (p[0] - q.eye[0]) * f[0] + (p[1] - q.eye[1]) * f[1] + (p[2] - q.eye[2]) * f[2],
+      };
+    };
+  const line = (w: readonly V[]): Dot[] => {
+    // From the ship's own nose, so a line never lies across the ship.
+    const all: V[] = [[0, 0, 0], ...w],
+      out: Dot[] = [];
+    for (const p of all) if (Math.hypot(...p) > 4.2) out.push(px(add(q.p, p)));
+    return out;
+  };
+  const path = line(R.path),
+    burn = line(R.burn);
+  ctx.save();
+  if (R.gate && R.gateK > 0.02) drawGate(ctx, R, px, q);
+  if (R.pathK > 0.02 && path.length > 1) {
+    const k = R.pathK;
+    // The turn being bought: everything between where it is going and where it would go.
+    if (R.burnK > 0.02 && burn.length > 1 && [...path, ...burn].every((p) => p.z > 1.5)) {
+      ctx.fillStyle = hue(BURN, RED, R.burnRed, 0.16 * R.burnK);
+      ctx.beginPath();
+      path.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      for (const p of [...burn].reverse()) ctx.lineTo(p.x, p.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // The path steps back a little while a burn is on offer: one line to look at.
+    const a = k * (1 - 0.35 * R.burnK);
+    ribbon(ctx, path, 6, hue(PATH, RED, R.red, a), a);
+    mark(ctx, path.at(-1)!, hue(PATH, RED, R.red, a), R.red, a);
+    if (R.burnK > 0.02 && burn.length > 1) {
+      ribbon(ctx, burn, 7, hue(BURN, RED, R.burnRed, R.burnK), R.burnK);
+      mark(ctx, burn.at(-1)!, hue(BURN, RED, R.burnRed, R.burnK), R.burnRed, R.burnK);
+    }
+  }
+  // The nose: a short white needle with a head. It says where the ship points, and nothing about where it goes.
+  if (!q.s.holdT && !q.s.flipT) {
+    const a = px(add(q.p, q.n, 3.6)),
+      b = px(add(q.p, q.n, 9.4));
+    if (a.z > 1.5 && b.z > 1.5) {
+      const l = Math.hypot(b.x - a.x, b.y - a.y),
+        dx = l > 2 ? (b.x - a.x) / l : 0,
+        dy = l > 2 ? (b.y - a.y) / l : -1,
+        h = 7;
+      for (const [w, c] of [
+        [6, "rgba(16,6,40,0.6)"],
+        [2.5, "#FFFFFF"],
+      ] as const) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.moveTo(b.x - dx * h - dy * h * 0.75, b.y - dy * h + dx * h * 0.75);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineTo(b.x - dx * h + dy * h * 0.75, b.y - dy * h - dx * h * 0.75);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+  void size;
+}
+/** A line's end: a ring where the ship will be, or a cross where it will hit. */
+function mark(ctx: CanvasRenderingContext2D, p: Dot, colour: string, red: number, k: number): void {
+  if (p.z < 1.5) return;
+  const r = clamp(420 / p.z, 6, 13);
+  for (const [w, c] of [
+    [6.5, `rgba(16,6,40,${(0.55 * k).toFixed(3)})`],
+    [3, colour],
+  ] as const) {
+    ctx.lineWidth = w;
+    ctx.strokeStyle = c;
+    ctx.beginPath();
+    if (red < 0.5) ctx.arc(p.x, p.y, r * (1 - red * 0.4), 0, TAU);
+    else {
+      const e = r * (0.6 + 0.6 * red);
+      ctx.moveTo(p.x - e, p.y - e);
+      ctx.lineTo(p.x + e, p.y + e);
+      ctx.moveTo(p.x + e, p.y - e);
+      ctx.lineTo(p.x - e, p.y + e);
+    }
+    ctx.stroke();
+  }
+}
+/** The gap ahead: its frame and the move it asks for. Lit right through when the path goes through it, brightest when a flick now takes it. */
+function drawGate(
+  ctx: CanvasRenderingContext2D,
+  R: SvrReading,
+  px: (p: V) => Dot,
+  q: SvrShown,
+): void {
+  const g = R.gate!,
+    slot = g.kind === SVR_SLOT,
+    F = svrFrame(g.kind, svrLevels(q.s.svr)[q.s.level].slot),
+    at = (a: number, b: number): Dot => px(add(add(g.at, g.r, a), g.u, F.up + b)),
+    box = [at(-F.w, -F.h), at(F.w, -F.h), at(F.w, F.h), at(-F.w, F.h)],
+    k = R.gateK;
+  if (box.some((p) => p.z < 2)) return;
+  const trace = (): void => {
+    ctx.beginPath();
+    box.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
+  };
+  ctx.lineJoin = "round";
+  if (R.lined > 0.02) {
+    trace();
+    ctx.fillStyle = `rgba(255,200,61,${(k * (0.16 * R.lined + 0.14 * R.now)).toFixed(3)})`;
+    ctx.fill();
+  }
+  for (const [w, c] of [
+    [8 + 2 * R.now, `rgba(16,6,40,${(0.6 * k).toFixed(3)})`],
+    [
+      4 + 2 * R.now,
+      `rgba(255,${Math.round(200 + 40 * R.now)},${Math.round(61 + 120 * R.now)},${(k * (0.85 + 0.15 * R.lined)).toFixed(3)})`,
+    ],
+  ] as const) {
+    trace();
+    ctx.lineWidth = w;
+    ctx.strokeStyle = c;
+    ctx.stroke();
+  }
+  // Its move, over the frame, at a size that is read from the first.
+  const top = { x: (box[2]!.x + box[3]!.x) / 2, y: Math.min(box[2]!.y, box[3]!.y) };
+  ctx.globalAlpha = k;
+  move(ctx, slot ? "roll" : "flip", top.x, top.y - 17, 11, "#FFFFFF");
+  ctx.globalAlpha = 1;
+}
+/** The sign for a move: a roll goes round, a flip goes up and over, a boost goes down. */
+function move(
+  ctx: CanvasRenderingContext2D,
+  kind: "roll" | "flip" | "boost",
+  x: number,
+  y: number,
+  r: number,
+  colour: string,
+): void {
+  for (const [w, c] of [
+    [6, "rgba(16,6,40,0.72)"],
+    [2.6, colour],
+  ] as const) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = w;
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.beginPath();
+    if (kind === "roll") {
+      // Both ways: a slot takes either.
+      ctx.moveTo(x - r, y);
+      ctx.lineTo(x + r, y);
+      ctx.moveTo(x - r + 5, y - 5);
+      ctx.lineTo(x - r, y);
+      ctx.lineTo(x - r + 5, y + 5);
+      ctx.moveTo(x + r - 5, y - 5);
+      ctx.lineTo(x + r, y);
+      ctx.lineTo(x + r - 5, y + 5);
+    } else {
+      const e = kind === "flip" ? 1 : -1;
+      ctx.moveTo(x, y + e * r * 0.8);
+      ctx.lineTo(x, y - e * r * 0.8);
+      ctx.moveTo(x - 6, y - e * (r * 0.8 - 6));
+      ctx.lineTo(x, y - e * r * 0.8);
+      ctx.lineTo(x + 6, y - e * (r * 0.8 - 6));
+    }
+    ctx.stroke();
+  }
+}
+/** The engine's own shape: a tall pad, not a second stick. Half its width and height. */
+export const SVR_PAD = { w: 37, h: 46, r: 18 } as const;
+const pad = (ctx: CanvasRenderingContext2D, x: number, y: number, grow = 0): void => {
+  const w = SVR_PAD.w + grow,
+    h = SVR_PAD.h + grow,
+    r = SVR_PAD.r + grow;
+  // From the top middle and round, so the boost fills it like a clock.
+  ctx.beginPath();
+  ctx.moveTo(x, y - h);
+  ctx.arcTo(x + w, y - h, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x - w, y + h, r);
+  ctx.arcTo(x - w, y + h, x - w, y - h, r);
+  ctx.arcTo(x - w, y - h, x, y - h, r);
+  ctx.closePath();
+};
+const around = (grow: number): number =>
+  4 * (SVR_PAD.w + SVR_PAD.h + 2 * grow) - (8 - TAU) * (SVR_PAD.r + grow);
+
+/** swerveRev 7: a stick with the ship on it, and an engine pad that says what it is doing and the one flick worth making. */
+function drawControls(
+  ctx: CanvasRenderingContext2D,
+  view: SvrView,
+  q: SvrShown,
+  size: CanvasSize,
+): void {
+  const { s } = q,
+    R = SVR_THUMB.r,
+    y = size.height - SVR_THUMB.foot,
+    st = view.thumbs.stick,
+    en = view.thumbs.engine,
+    F = svrFly(s.svr),
+    read = view.read;
+  /* Left: the nose. A ring to push out to, and the ship itself on the knob, turned the way it is pushed. */
+  const lx = st ? st.x : SVR_THUMB.side,
+    ly = st ? st.y : y,
+    near = R * 0.72,
+    kx = st ? st.tx : lx + (s.ea * near) / (256 * SVR_STICK),
+    ky = st ? st.ty : ly - (s.eb * near) / (256 * SVR_STICK),
+    push = Math.hypot(kx - lx, ky - ly);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = st ? "rgba(224,216,255,0.7)" : "rgba(224,216,255,0.45)";
+  ctx.beginPath();
+  ctx.arc(lx, ly, R + 8, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(224,216,255,0.6)";
+  for (let i = 0; i < 4; i++) {
+    const a = (i * TAU) / 4,
+      c = Math.cos(a),
+      n = Math.sin(a),
+      o = R + 1;
+    ctx.beginPath();
+    ctx.moveTo(lx + c * (o + 3), ly + n * (o + 3));
+    ctx.lineTo(lx + c * (o - 3) - n * 5, ly + n * (o - 3) + c * 5);
+    ctx.lineTo(lx + c * (o - 3) + n * 5, ly + n * (o - 3) - c * 5);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.translate(kx, ky);
+  // Turned the way the thumb pushes; straight up when it rests.
+  ctx.rotate(push > 3 ? (Math.atan2(ky - ly, kx - lx) + Math.PI / 2) * clamp((push - 3) / 8) : 0);
+  ctx.beginPath();
+  ctx.moveTo(0, -18);
+  ctx.lineTo(17, 11);
+  ctx.lineTo(6, 8);
+  ctx.lineTo(0, 13);
+  ctx.lineTo(-6, 8);
+  ctx.lineTo(-17, 11);
+  ctx.closePath();
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "rgba(16,6,40,0.66)";
+  ctx.stroke();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.restore();
+  text(ctx, "Nose", lx, ly + R + 24, 13, "#FFFFFF");
+
+  /* Right: the engine. A pad with its flame, alight or out. Its rim fills with the boost. */
+  const f = clamp(1 - (q.at - view.flicked.at) / 18),
+    by = q.at < view.flicked.at ? 0 : Math.sin(Math.PI * f) * 22,
+    rx = (en ? en.x : size.width - SVR_THUMB.side) + (en ? en.dx * 0.6 : view.flicked.x * by),
+    ry = (en ? en.y : y) + (en ? en.dy * 0.6 : view.flicked.y * by),
+    on = !!s.engine && !s.holdT,
+    ready = s.charge >= F.boostFrom,
+    // Gold only for a burn that ends in clear space.
+    armed = read.burnK * (1 - read.burnRed);
+  pad(ctx, rx, ry);
+  ctx.fillStyle = on ? "rgba(40,120,210,0.72)" : "rgba(24,12,58,0.62)"; // design-lint-ignore: game art
+  ctx.fill();
+  if (armed > 0.02) {
+    ctx.fillStyle = `rgba(255,200,61,${(0.5 * armed).toFixed(3)})`;
+    ctx.fill();
+  }
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = "rgba(16,6,40,0.66)";
+  pad(ctx, rx, ry, 3);
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = on ? "rgba(255,255,255,0.9)" : "rgba(224,216,255,0.5)";
+  pad(ctx, rx, ry);
+  ctx.stroke();
+  const rim = (share: number, colour: string, w: number): void => {
+    const l = around(5);
+    ctx.save();
+    ctx.setLineDash([l * clamp(share), l * 2]);
+    ctx.lineCap = "butt";
+    ctx.lineWidth = w;
+    ctx.strokeStyle = colour;
+    pad(ctx, rx, ry, 5);
+    ctx.stroke();
+    ctx.restore();
+  };
+  if (s.boostT) rim(s.boostT / F.boostFor, "#FFFFFF", 5);
+  else if (s.charge > 10) rim(s.charge / 1000, ready ? SVR_GOLD : "#55D6FF", 5); // design-lint-ignore: game art
+  flame(ctx, rx, ry + 2, on, armed);
+  text(ctx, "Engine", rx, Math.min(ry + SVR_PAD.h + 18, size.height - 9), 13, "#FFFFFF");
+
+  /* Over the pad, one thing at a time: what it is doing, or the one flick worth making now. */
+  const say: [string, string, "roll" | "flip" | "boost" | null] | null = s.holdT
+    ? null
+    : read.now > 0.5 && read.gate
+      ? read.gate.kind === SVR_SLOT
+        ? ["Roll", "#FFFFFF", "roll"]
+        : ["Flip", "#FFFFFF", "flip"]
+      : armed > 0.5
+        ? ["Burn", SVR_GOLD, null]
+        : s.boostT
+          ? ["Boost", "#FFFFFF", null]
+          : ready && s.engine && read.red < 0.3
+            ? ["Boost", SVR_GOLD, "boost"]
+            : !s.engine
+              ? ["Drift", "#D6CCFF", null]
+              : null;
+  if (say) {
+    const ty = ry - SVR_PAD.h - 24;
+    text(ctx, say[0], rx + (say[2] ? 13 : 0), ty, 17, say[1]);
+    if (say[2]) move(ctx, say[2], rx - 24, ty, 9, say[1]);
+  }
+}
+/** The flame on the pad: alight, or its outline alone. */
+function flame(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  on: boolean,
+  armed: number,
+): void {
+  const shape = (k: number, dy = 0): void => {
+    const at = (a: number, b: number): [number, number] => [x + a * k, y + dy + b * k];
+    ctx.beginPath();
+    ctx.moveTo(...at(3, -25));
+    // Down the right, round the foot, up to the small tongue on the left and back into the tall one.
+    ctx.bezierCurveTo(...at(4, -14), ...at(17, -8), ...at(16, 7));
+    ctx.bezierCurveTo(...at(15, 17), ...at(8, 22), ...at(0, 22));
+    ctx.bezierCurveTo(...at(-10, 22), ...at(-16, 15), ...at(-16, 5));
+    ctx.bezierCurveTo(...at(-16, -2), ...at(-13, -7), ...at(-11, -11));
+    ctx.bezierCurveTo(...at(-9, -7), ...at(-8, -4), ...at(-5, -3));
+    ctx.bezierCurveTo(...at(-6, -12), ...at(-2, -19), ...at(3, -25));
+    ctx.closePath();
+  };
+  shape(1);
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 2.5;
+  if (on) {
+    ctx.fillStyle = "#FF8A1F"; // design-lint-ignore: game art
+    ctx.fill();
+    shape(0.55, 8);
+    ctx.fillStyle = "#FFF3B8"; // design-lint-ignore: game art
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = armed > 0.5 ? "#FFFFFF" : "rgba(224,216,255,0.75)";
+    ctx.stroke();
+  }
 }
 
 function drawThumbs(
@@ -697,7 +1167,7 @@ function drawThumbs(
   const rx = en ? en.x : W - SVR_THUMB.side,
     ry = en ? en.y : y,
     full = s.charge / 1000,
-    ready = s.charge >= SVR_FLY.boostFrom;
+    ready = s.charge >= svrFly(s.svr).boostFrom;
   ctx.lineCap = "round";
   ctx.lineWidth = 9;
   ctx.strokeStyle = "rgba(16,6,40,0.62)";
@@ -705,7 +1175,7 @@ function drawThumbs(
   ctx.arc(rx, ry, R + 8, 0, TAU);
   ctx.stroke();
   if (s.boostT) {
-    const k = clamp(s.boostT / SVR_FLY.boostFor);
+    const k = clamp(s.boostT / svrFly(s.svr).boostFor);
     ctx.lineWidth = 6;
     ctx.strokeStyle = "#FFFFFF";
     ctx.beginPath();
@@ -720,7 +1190,7 @@ function drawThumbs(
     ctx.stroke();
   }
   // The mark the ring has to pass before it can be spent.
-  const g = -Math.PI / 2 + (TAU * SVR_FLY.boostFrom) / 1000;
+  const g = -Math.PI / 2 + (TAU * svrFly(s.svr).boostFrom) / 1000;
   ctx.lineWidth = 2;
   ctx.strokeStyle = "rgba(255,255,255,0.7)";
   ctx.beginPath();
@@ -879,11 +1349,31 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
     drawn = true;
     if (!(s.holdT && q.hitAge < 0.05)) drawShip2d(ctx, q, px);
   };
+  // The opponent in a ranked race: a ship of its own at its depth, under yours, washed in their colour.
+  const g2 = s.done || s.tick >= SVR_RUN_TICKS ? null : rivalGhostNow(),
+    gAt: V | null = g2 ? [g2.gx / 256, g2.gy / 256, (g2.gz ?? 0) / 256] : null,
+    gz = gAt ? px(gAt).z : -1;
+  let other = gz < 3;
+  const ghost = (): void => {
+    other = true;
+    if (!g2 || !gAt) return;
+    const v = (g2.vel ?? [0, 0, 0]) as V,
+      n = Math.hypot(...v) > 256 ? unit(v) : q.n,
+      r = unit(cross(q.u, n)),
+      o = px(gAt),
+      w = ((4.4 * H) / 2 / Math.tan((q.fov * Math.PI) / 360)) / o.z,
+      clear = (Math.hypot(gAt[0] - q.p[0], gAt[1] - q.p[1], gAt[2] - q.p[2]) - 2) / 6;
+    drawGhostFigure(ctx, { ...g2, clear }, { x: o.x - w, y: o.y - w, w: 2 * w, h: 2 * w }, (c) =>
+      drawShip2d(c, { ...q, p: gAt, n, r, u: cross(n, r), flame: 0 }, px),
+    );
+  };
   for (const { i, d } of seen) {
+    if (!other && d < gz) ghost();
     if (!drawn && d < shipZ) ship();
     const k = C.rocks[i]!,
       r = k.r / 256,
-      near = smooth(4, 13, d - r + 2);
+      how = s.svr >= 7 ? view.read.rocks.get(k.group) : undefined,
+      near = smooth(4, 13, d - r + 2) * (how?.show ?? 1);
     if (near < 0.03 || (r * foc) / d < 1) continue;
     const line = svrOutline(q, size, k);
     if (!line) continue;
@@ -914,8 +1404,24 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
       line.forEach((p, n) => (n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
       ctx.fill();
     }
+    if (how) {
+      // In the way: its rim stays. Going to be hit, or just hit: red.
+      ctx.beginPath();
+      line.forEach((p, n) => (n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+      ctx.closePath();
+      if (how.red > 0.02) {
+        ctx.globalAlpha = 0.3 * how.red;
+        ctx.fillStyle = "#FF3C30"; // design-lint-ignore: game art
+        ctx.fill();
+      }
+      ctx.globalAlpha = smooth(4, 13, d - r + 2) * Math.max(0.6 * (1 - how.show), how.red);
+      ctx.strokeStyle = how.red > 0.3 ? "#FF5C4E" : "#8F7BE0"; // design-lint-ignore: game art
+      ctx.lineWidth = how.red > 0.3 ? 2.5 : 1.5;
+      ctx.stroke();
+    }
     ctx.restore();
   }
+  if (!other) ghost();
   if (!drawn) ship();
   for (const g of liveRivalsNow<SvrState>()) {
     const b = svrBody(g.run),
@@ -934,7 +1440,8 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
   for (let i = Math.max(0, s.part - 1); i < Math.min(C.parts.length, s.part + 2); i++)
     for (const w of C.parts[i]!.ways)
       w.posts.forEach((o, j) => {
-        if (!j || (o.kind !== SVR_SLOT && o.kind !== SVR_RIDGE)) return;
+        // swerveRev 7 draws the next one's whole frame over the world instead (drawGate).
+        if (s.svr >= 7 || !j || (o.kind !== SVR_SLOT && o.kind !== SVR_RIDGE)) return;
         ctx.strokeStyle = SVR_GOLD;
         ctx.lineWidth = 2;
         for (const c of svrMark(w.dx[j - 1]!, w.dy[j - 1]!, w.dz[j - 1]!, o)) {
@@ -1065,7 +1572,7 @@ export function svrWords(s: SvrState): { big: string; small: string } {
         small: `${((SVR_RUN_TICKS - s.done) / 60).toFixed(1)} s to spare`,
       }
     : {
-        big: `${Math.floor((100 * s.far) / svrCourse(s.seed, s.level).len)}%`,
+        big: `${Math.floor((100 * s.far) / svrCourse(s.seed, s.level, s.svr).len)}%`,
         small: "of the way",
       };
 }

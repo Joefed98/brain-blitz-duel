@@ -36,6 +36,8 @@ export interface SwingRunTrace {
   finished: boolean;
   /** swingRev 21 (the race): the shortcuts flown past, of all of them. */
   race?: { skips: number; skipTotal: number };
+  /** swingRev 24 (the race through the forest): swings in the canopy and times over the top of a wheel. */
+  forest?: { high: number; overs: number };
 }
 /** swingRev 21: the course's equal parts the picture draws (it has no stretches of its own). */
 const RACE_PARTS = 24;

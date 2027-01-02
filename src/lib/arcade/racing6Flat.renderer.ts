@@ -8,7 +8,7 @@
  * Bounds rule: every edge a car meets (kerb, wall, divider) is the sim's lateral through the same projection, and the
  * car's picture is as wide across its rear tyres as the sim's car at its own place on the road.
  */
-import { drawGhostTag, type CourseGhostView } from "./courseGhosts.renderer";
+import { drawGhostFigure, drawGhostTag, type CourseGhostView } from "./courseGhosts.renderer";
 import { flatSheet, drawCut, type FlatCut } from "./flatSheet";
 import { RACING_CAR_MARKS, RACING_FLAT, RACING_FLAT_URL } from "./racingFlat.data";
 import {
@@ -33,6 +33,8 @@ export interface FlatRival {
   paint?: CarPaint | null;
   /** Another player in a live race: their colour on the road under them, and their name. */
   live?: CourseGhostView;
+  /** A ranked race's opponent: the car washed in their colour and see-through, with no shadow. */
+  ghost?: CourseGhostView;
 }
 export interface Flat6View {
   /** The whole play area in world units: its size, and where the world's box starts in it. */
@@ -1081,9 +1083,10 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
       if (p[2] < 1) return;
       const t = at(r, x, 1.75);
       out.tags[n] = { x: t[0], y: t[1] };
+      const pic = ahead < 0 ? "r0" : ahead < 2 ? "r1" : ahead < 4.5 ? "r2" : ahead < 9 ? "r3" : "r4";
+      if (rv.ghost) return drawGhostFigure(g, rv.ghost, { x: p[0] - 1.6 * k, y: p[1] - 1.9 * k, w: 3.2 * k, h: 2.6 * k }, (c) => painted(c, img, place, pic, CUT[pic]!, null, p[0], p[1], k, right));
       g.globalAlpha = rv.alpha;
       shade(p, 2.42 * k);
-      const pic = ahead < 0 ? "r0" : ahead < 2 ? "r1" : ahead < 4.5 ? "r2" : ahead < 9 ? "r3" : "r4";
       if (rv.live) {
         g.fillStyle = rv.live.colour;
         g.beginPath();

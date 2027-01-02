@@ -664,7 +664,7 @@ function drawGustLines(ctx: CanvasRenderingContext2D, dir: number, tick: number,
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawSkylineArt(ctx: CanvasRenderingContext2D, state: SkylineState, size: CanvasSize, crashIndicator = true): void {
-  if (state.pairs) return drawSkyline15(ctx, state, size);
+  if (state.pairs || state.thr) return drawSkyline15(ctx, state, size);
   if (state.perfectGold !== undefined) return drawRise(ctx, state, size);
   arcadeFx(ctx, state.expandRev ? SKYLINE_FX_EXPAND : skylineFxFor(state), state, () => drawSkylineArtWorld(ctx, state, size, crashIndicator), size);
 }

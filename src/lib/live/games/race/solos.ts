@@ -113,14 +113,14 @@ export const swerveLive: RaceSolo<SvrState> = {
   late: "latest",
   deal: (p) => (p.type === "swerve" && p.swerveRev === SWERVE_REV_RACE && p.best ? { seed: p.seed, deal: [p.best] } : null),
   course: (seed, level, [best]) => {
-    const game = swerveRaceGame(svrLevelOf(level), best!);
+    const game = swerveRaceGame(svrLevelOf(level), best!, SWERVE_REV_RACE);
     const start = game.init(seed);
     return {
       init: () => start,
       step: game.step,
       over: game.isOver,
       home: (s) => s.done > 0,
-      length: svrCourse(seed, svrLevelOf(level)).len,
+      length: svrCourse(seed, svrLevelOf(level), SWERVE_REV_RACE).len,
       far: (s) => s.along,
       pace: (s) => s.speed,
       // The count of flicks stays as it was, or letting go would look like one.

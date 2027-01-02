@@ -22,7 +22,7 @@
 import { setRaceStripFeed } from "@/lib/gameFrame/raceStripFeed";
 import type { RaceStripRacer } from "@/lib/gameFrame/raceStrip";
 
-import { liveHz, STALE_MS } from "./budget";
+import { liveHz, RANKED_RACE_HZ, STALE_MS } from "./budget";
 import { liveDark } from "./finalRound";
 import { createLiveChannel, type ChannelOpener, type LiveChannel, type LiveClock } from "./liveChannel";
 import { GhostBook, type GhostNow } from "./ghosts";
@@ -31,6 +31,7 @@ import { decodePacket, newerThan, PROGRESS_MAX, type LivePacket, type PacketCont
 import { setLiveSeats, type LiveSeats } from "./liveSeats";
 import { readFollowing, setWatchedBy } from "./follow/state";
 import { FOLLOW_LINGER_MS } from "./budget";
+import { hearRivalTrail, readRivalTrail } from "./rival/live";
 import { readTickerOut, tickerHear } from "./ticker/store";
 import { liveTopic } from "./topics";
 
@@ -64,6 +65,8 @@ export interface RaceFeedInput {
   progress?: boolean;
   /** Whether nobody may look on in this round (lastRound.ts); left out: the last round. */
   dark?: boolean;
+  /** A ranked race between two (rival/, 2 Jan 2027): each packet carries this run's last second and a half, at twice the rate. */
+  rival?: boolean;
 }
 
 export interface RaceFeedDeps {
@@ -83,6 +86,9 @@ export interface RaceFeedDeps {
   wantGhost?(): () => void;
   /** Where the other players' ghosts go (ghosts.ts's live source by default). */
   publishGhosts?(source: ((nowMs: number) => GhostNow[]) | null): void;
+  /** A ranked race: this phone's last second of places for a packet, and where the opponent's go (rival/live.ts by default). */
+  readTrail?(): readonly number[] | null;
+  hearTrail?(trail: readonly number[]): void;
   /** Where the racers go (Lane A's store by default). */
   publish?(racers: readonly RaceStripRacer[] | null): void;
   /** Where the rivals' readings go for the live standings (liveSeats.ts by default; stage 3 PR 5). */
@@ -160,6 +166,8 @@ export function watchersOf(
   return out.sort();
 }
 
+const withTrail = (packet: LivePacket, tr: readonly number[] | null): LivePacket => (tr?.length ? { ...packet, tr } : packet);
+
 /** Starts feeding the strip for one round. Returns the stop (clears the strip). */
 export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => void {
   const publish = deps.publish ?? ((racers) => setRaceStripFeed(racers ? { racers } : null));
@@ -186,6 +194,7 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
     roundEndMs: input.roundEndMs,
     scoreMax: input.scoreMax,
   };
+  const pair = input.rival === true && input.seats.length === 2;
   const quiet = () => input.quietFromMs !== null && deps.serverNow() >= input.quietFromMs;
   const topic = dark ? null : liveTopic(input.roomId, input.round, false);
   let channel: LiveChannel | null =
@@ -193,7 +202,8 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
       ? createLiveChannel({
           topic,
           event: "live",
-          hz: liveHz(input.seats.length),
+          hz: pair ? RANKED_RACE_HZ : liveHz(input.seats.length),
+          ...(pair ? { fill: (packet) => withTrail(packet, deps.readTrail?.() ?? readRivalTrail()) } : {}),
           scoreMax: input.scoreMax,
           opener: deps.opener,
           clock: deps.clock,
@@ -202,6 +212,7 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
             const packet = decodePacket(raw, ctx);
             if (!packet || !newerThan(heard.get(packet.k)?.packet, packet)) return;
             heard.set(packet.k, { packet, at: deps.clock.now() });
+            if (pair && packet.tr) (deps.hearTrail ?? hearRivalTrail)(packet.tr);
             onPacket(packet, deps.clock.now());
             const seat = seatOf.get(packet.k);
             if (book && seat && packet.gx !== undefined && packet.gy !== undefined) {

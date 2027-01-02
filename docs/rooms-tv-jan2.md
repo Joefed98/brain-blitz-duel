@@ -12,7 +12,7 @@ off in the repo, and its own row in the database; with a switch off, rooms, the 
 **A thing is there only when all three hold**: the build has it, its row is open, and the room's host is in `live_door.hosts` while
 `live_door.open` is on: the list of the live games, and their one off switch. The server decides room by room (`src/lib/roomFeatures/door.server.ts`); a read that fails means shut.
 
-Turning it on, once the migrations are on the database (`20270102100000` on):
+Turning it on, once the migrations are on the database (`20270102150000` on):
 
 - Build: `JOULZ_LIVE_HOSTS=1` in front of the deploy brings all three with everything else live (`docs/live/go-live.md`). `JOULZ_ROOM_FEATURES=kinds,tv,watch`
   (any of the three) asks for these alone.
@@ -60,7 +60,7 @@ Turning it on, once the migrations are on the database (`20270102100000` on):
 Measured on a simulated line, never a phone (`watching-check` prints it): on a good line a puzzle touch is seen in about a quarter of a second and Breaker runs about
 0.3 seconds behind; on a poor one (120 to 380 ms each way, a message in ten lost) about 0.35 and 0.7.
 
-`room_topic_allowed` is redefined by `20270102120000_watching.sql` (the 26 December version and two additions). A later migration that redefines it must start from this one.
+`room_topic_allowed` is redefined by `20270102152000_watching.sql` (the 26 December version and two additions). A later migration that redefines it must start from this one.
 
 ## Checks
 

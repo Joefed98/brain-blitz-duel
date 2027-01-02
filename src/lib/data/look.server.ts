@@ -1,4 +1,4 @@
-/** Who may look at whom, and telling a player's phone somebody is (supabase/migrations/20270102120000_watching.sql). Service role only. */
+/** Who may look at whom, and telling a player's phone somebody is (supabase/migrations/20270102152000_watching.sql). Service role only. */
 import type { Db } from "./db.server";
 import type { Result } from "./rooms.server";
 

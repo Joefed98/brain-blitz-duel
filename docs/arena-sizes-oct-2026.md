@@ -41,7 +41,7 @@ revisions keep their own world in reveals and replays.
 | Flightpath | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
 | Coral Pop | 344x646 | 375x591 → 315x591 | 390x624 → 332x624 | 390x768 → 390x732 | 414x772 → 411x772 | 430x856 → 430x808 | 1280x724 → 386x724 | 1.134x | 60px | 0px | 36px | 0px | - |
 | Roofbound | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
-| Grappler | 480x844 | 375x591 → 336x591 | 390x624 → 355x624 | 390x768 → 390x686 | 414x772 → 414x728 | 430x856 → 430x756 | 1280x724 → 412x724 | 0.813x | 60px | 0px | 82px | 0px | - |
+| Grappler | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
 | Scrumper | 360x672 | 375x567 → 304x567 | 390x600 → 321x600 | 390x744 → 390x728 | 414x748 → 401x748 | 430x832 → 430x803 | 1280x700 → 375x700 | 1.083x | 84px | 8px | 8px | 0px | - |
 | Tilt | 440x820 | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x801 | 1280x724 → 388x724 | 0.886x | 60px | 21px | 21px | 0px | - |
 | Ball Tracker | 700x1400 | 375x555 → 278x555 | 390x588 → 294x588 | 390x732 → 366x732 | 414x736 → 368x736 | 430x820 → 410x820 | 1280x688 → 344x688 | 0.523x | 96px | 0px | -0px | 24px | - |
@@ -87,6 +87,7 @@ revisions keep their own world in reveals and replays.
 | The Divide | 496x832 | 375x591 → 352x591 | 390x624 → 372x624 | 390x768 → 390x654 | 414x772 → 414x694 | 430x856 → 430x721 | 1280x724 → 432x724 | 0.786x | 60px | 0px | 114px | 0px | - |
 | One Bolt | 390x735 | 375x591 → 314x591 | 390x624 → 331x624 | 390x768 → 390x735 | 414x772 → 410x772 | 430x856 → 430x810 | 1280x724 → 384x724 | 1.000x | 60px | 0px | 33px | 0px | - |
 | Hit Me | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
+| All-Rounder | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
 | Outpost | 359x471 | 375x591 → 375x492 | 390x624 → 390x512 | 390x768 → 390x512 | 414x772 → 414x543 | 430x856 → 430x564 | 1280x724 → 552x724 | 1.086x | 60px | 0px | 256px | 0px | - |
 | Letterfall | 390x700 | 375x591 → 329x591 | 390x624 → 348x624 | 390x768 → 390x700 | 414x772 → 414x743 | 430x856 → 430x772 | 1280x724 → 403x724 | 1.000x | 60px | 0px | 68px | 0px | - |
 | Tenfall | 360x520 | 375x535 → 370x535 | 390x568 → 390x563 | 390x712 → 390x563 | 414x716 → 414x598 | 430x800 → 430x621 | 1280x668 → 462x668 | 1.083x | 116px | 0px | 149px | 0px | - |
@@ -125,7 +126,7 @@ stars, walkers, lava, reactions) that holds still under reduced motion or reduce
 | Flightpath | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | the counter's front, a kick board and the fairground floor |
 | Coral Pop | 375x591 → 315x591 | 390x624 → 332x624 | 390x768 → 390x732 | 414x772 → 411x772 | 430x856 → 430x808 | 1280x724 → 386x724 | the deep water settles onto soft sand |
 | Roofbound | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | deep rock below the floor's rock, faint lava streaks drifting and bubbling (still under reduced motion) |
-| Grappler | 375x591 → 336x591 | 390x624 → 355x624 | 390x768 → 390x686 | 414x772 → 414x728 | 430x856 → 430x756 | 1280x724 → 412x724 | more lava under the cavern's lava, then dark rock |
+| Grappler | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | more lava under the cavern's lava, then dark rock |
 | Scrumper | 375x567 → 304x567 | 390x600 → 321x600 | 390x744 → 390x728 | 414x748 → 401x748 | 430x832 → 430x803 | 1280x700 → 375x700 | the orchard grass runs on below, a deeper green (world centred) |
 | Tilt | 375x591 → 317x591 | 390x624 → 335x624 | 390x768 → 390x727 | 414x772 → 414x772 | 430x856 → 430x801 | 1280x724 → 388x724 | the walnut bench under the table runs on to the screen's edges, darker away from the pad's light (older stamps: the board's wood) |
 | Ball Tracker | 375x555 → 278x555 | 390x588 → 294x588 | 390x732 → 366x732 | 414x736 → 368x736 | 430x820 → 410x820 | 1280x688 → 344x688 | the wooden board runs on across the sides and to the bottom |
@@ -204,7 +205,7 @@ than half hidden; Hover's world is cut the same way, its disc at the top).
 | Flightpath | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
 | Coral Pop | 414x724 → 386x724, 64px | 414x772 → 411x772, 16px | world 32px |
 | Roofbound | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
-| Grappler | 414x724 → 412x724, 64px | 414x772 → 414x728, 16px | world none |
+| Grappler | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
 | Scrumper | 414x700 → 375x700, 64px | 414x748 → 401x748, 16px | world 32px |
 | Tilt | 414x724 → 388x724, 64px | 414x772 → 414x772, 16px | world 32px |
 | Ball Tracker | 414x688 → 344x688, 64px | 414x736 → 368x736, 16px | world 32px |
@@ -250,6 +251,7 @@ than half hidden; Hover's world is cut the same way, its disc at the top).
 | The Divide | 414x724 → 414x694, 64px | 414x772 → 414x694, 16px | world none |
 | One Bolt | 414x724 → 384x724, 64px | 414x772 → 410x772, 16px | world 32px |
 | Hit Me | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
+| All-Rounder | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
 | Outpost | 414x724 → 414x543, 64px | 414x772 → 414x543, 16px | world none |
 | Letterfall | 414x724 → 403x724, 64px | 414x772 → 414x743, 16px | world 3px |
 | Tenfall | 414x668 → 414x598, 64px | 414x716 → 414x598, 16px | world none |
@@ -281,7 +283,7 @@ bottom; the spare space was the game's arena fill or the page colour. Same arith
 | Flightpath | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
 | Coral Pop | 367x543 → 289x543 | 382x576 → 307x576 | 382x720 → 382x717 | 422x808 → 422x792 | 1272x676 → 360x676 |
 | Roofbound | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
-| Grappler | 367x543 → 309x543 | 382x576 → 328x576 | 382x720 → 382x672 | 422x808 → 422x742 | 1272x676 → 384x676 |
+| Grappler | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
 | Scrumper | 367x503 → 269x503 | 382x536 → 287x536 | 382x680 → 364x680 | 422x768 → 411x768 | 1272x636 → 341x636 |
 | Tilt | 367x503 → 270x503 | 382x536 → 288x536 | 382x680 → 365x680 | 422x768 → 412x768 | 1272x636 → 341x636 |
 | Ball Tracker | 367x503 → 251x503 | 382x536 → 268x536 | 382x680 → 340x680 | 422x768 → 384x768 | 1272x636 → 318x636 |
@@ -327,4 +329,5 @@ bottom; the spare space was the game's arena fill or the page colour. Same arith
 | The Divide | 367x543 → 324x543 | 382x576 → 343x576 | 382x720 → 382x641 | 422x808 → 422x708 | 1272x676 → 403x676 |
 | One Bolt | 367x543 → 288x543 | 382x576 → 306x576 | 382x720 → 382x720 | 422x808 → 422x795 | 1272x676 → 359x676 |
 | Hit Me | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
+| All-Rounder | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
 | Outpost | 367x543 → 367x481 | 382x576 → 382x501 | 382x720 → 382x501 | 422x808 → 422x554 | 1272x676 → 515x676 |

@@ -1,4 +1,4 @@
-/** Which of the three room features are open, and to whom (supabase/migrations/20270102100000_room_features.sql). Service role only. */
+/** Which of the three room features are open, and to whom (supabase/migrations/20270102150000_room_features.sql). Service role only. */
 import type { Db } from "./db.server";
 import type { Result } from "./rooms.server";
 

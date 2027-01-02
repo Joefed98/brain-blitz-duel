@@ -9,6 +9,7 @@ import {
   clampRounds,
   encodeRoomSettings,
   readRoomSettings,
+  roomFormatOf,
   roomSettingsUnlocked,
   storedJoulz,
   validateRoomSettings,
@@ -16,7 +17,7 @@ import {
   withRoomFormat,
   type RoomSettings,
 } from "./roomSettings";
-import { roomFormatsOn } from "./roomFormats/format";
+import { offeredFormat } from "./roomFormats/format";
 import { isScoringMode, type ScoringMode } from "./scoringMode";
 import { dbError, orThrow } from "./dbError";
 import { partyGamesBuilt } from "@/lib/party/games";
@@ -89,13 +90,14 @@ function isMissingScoringColumn(error: { code?: string; message?: string }): boo
  * categories read as settings (Arcade as its five groups, its 6 or 7 rounds), the defaults for a first room.
  */
 export function rememberedSettings(previous: unknown): string[] {
-  const last = readRoomSettings(previous ?? null).settings;
+  // A new room deals from today's games, whatever the last one dealt from.
+  const { beforeJan2: _era, ...last } = readRoomSettings(previous ?? null).settings;
   // A new room always carries the Joulz switch: the last room's, or on after a room from before it.
   const joulz = last.joulz ?? true;
   const settings = { ...last, joulz, rounds: clampRounds(last.rounds, last.picks, joulz) };
   // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse. The kind
   // of room never does: its host chooses it each time.
-  return encodeRoomSettings(withKind(roomFormatsOn() ? settings : withRoomFormat(settings, undefined), {}));
+  return encodeRoomSettings(withKind(withRoomFormat(settings, offeredFormat(roomFormatOf(settings))), {}));
 }
 
 /** Why this host's rooms can't be of this kind now, or null: the door (roomFeatures/door.server.ts), then the games there are. */

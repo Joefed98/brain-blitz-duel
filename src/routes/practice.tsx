@@ -113,6 +113,7 @@ import { boardWinHoldUntil, finishHoldUntil, noteSignatureSubmit, signatureHoldU
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
 import { notePracticeDay, notePracticeFinished, notePracticeOpened, notePracticeStarted } from "@/lib/duel/practiceRecent";
+import { gameMet, noteGameMet } from "@/lib/games/met";
 import { inputTypeField } from "@/lib/inputType";
 import { PageAside } from "@/components/app/PageAside";
 
@@ -471,6 +472,7 @@ function PracticeScreen() {
       setStartedAt(Date.now());
     };
     setStartedAt(Date.now());
+    if (type) noteGameMet(type);
     setStage("puzzle");
   }, [sealed, type]);
   const [offlineRunId, setOfflineRunId] = useState<string | null>(null);
@@ -566,8 +568,11 @@ function PracticeScreen() {
      * Deals a round of `next` and opens its intro. `quick` (Play on a game's page, or Play again): the intro opens
      * already in its 3-2-1 (Joe, 14 Nov 2026), since the page has just shown the game's goal and how to play; the
      * intro itself is unchanged. Otherwise (a ?game= link) the full intro, Goal / How / Ready, as before.
+     *
+     * The first time a player plays a game (lib/games/met.ts; Joe, 2 Jan 2027) it always opens on the full intro, which waits
+     * for Ready and then counts 3-2-1; "goal" asks for that again (How to play on the game's page).
      */
-    async (next: PuzzleType, quick = false, levelOverride?: Level, hill = false, again?: { puzzle: PuzzleData; sealed: string }) => {
+    async (next: PuzzleType, quick: boolean | "goal" = false, levelOverride?: Level, hill = false, again?: { puzzle: PuzzleData; sealed: string }) => {
       unlockAudio();
       if (!exampleMode && practiceTermsDue()) return askTerms(() => void load(next, quick, levelOverride, hill, again));
       const id = ++loadId.current;
@@ -577,6 +582,7 @@ function PracticeScreen() {
       // is always Normal).
       const level = hill ? HILL_LEVEL : exampleMode ? NORMAL : (levelOverride ?? playLevel(next));
       const hillDeal = hill && !exampleMode;
+      const goalFirst = !exampleMode && (quick === "goal" || !gameMet(next));
       const unavailable = () => unavailableNotice(next, { hill: hillDeal, again: again !== undefined, level, saved: savedCounts.current });
       // Known before anything is asked for: with no connection this deal can't be made, so no loading screen opens.
       const packable = level === NORMAL && !hillDeal && !again && !ONLINE_ONLY_TYPES.has(next);
@@ -699,7 +705,7 @@ function PracticeScreen() {
       // A new player's first game opens on "your go" (WelcomeTry), and its clock starts on Go.
       if (welcomeNow.current === "choice") setWelcome("try");
       // This screen stays, as a picture, until the intro has been drawn under it; then its clock starts (introClock.ts).
-      else beginIntro(quick);
+      else beginIntro(quick === true && !goalFirst, goalFirst);
       setStage("intro");
     },
     [exampleMode, beginIntro, askTerms],
@@ -1186,6 +1192,7 @@ function PracticeScreen() {
                 level={levelChoice.games[pageType] ?? levelChoice.catalogue}
                 onLevel={(next) => setGameLevel(pageType, next)}
                 onPlay={() => void load(pageType, true)}
+                onIntro={gameMet(pageType) ? () => void load(pageType, "goal") : undefined}
                 onNoClock={offersNoClock(pageType) ? (button) => void openNoClock(pageType, button) : undefined}
                 options={pageType === "beat" ? <TrackRow track={track} onTrack={setTrack} /> : null}
                 hill={hasHill(pageType) ? (
@@ -1334,13 +1341,15 @@ function PracticeScreen() {
             outcomes={[]}
             practice
             held={intro.held}
+            autoStart={!intro.waiting}
             deviceBest={deviceBest}
             onBack={cancelIntro}
             puzzle={puzzle}
             onReady={() => {
               if (introCancelled.current || intro.held) return;
               playLock();
-              beginRound();
+              if (intro.waiting) intro.count();
+              else beginRound();
             }}
           />
         </PhoneShell>

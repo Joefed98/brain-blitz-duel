@@ -67,8 +67,11 @@ import { decodeFlipRaceRun, replayFlipRaceRun } from "./flipRace";
 import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
 import { decodeSwerveRaceRun, replaySwerveRaceRun } from "./swerveRace";
 import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
+import { decodeGrapplerRun, replayGrapplerRun } from "./grapplerRace";
+import { grPermille, SWING_REV_FOREST } from "@/lib/arcade/grapplerRace";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
 import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
+import { SKYLINE_REV_THROW } from "@/lib/arcade/skylineThrow";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
@@ -155,8 +158,11 @@ import { decodeSwallowRun, replaySwallowRun } from "./swallow";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeHitmeRun, replayHitmeRun } from "./hitme";
 import { decodeOneboltRun, replayOneboltRun } from "./onebolt";
+import { decodeRounderRun, replayRounderRun } from "./allrounder";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeOutpostRun, replayOutpostRun } from "./outpost";
+import { decodeValleysRun, replayValleysRun } from "./outpostValleys";
+import { OUTPOST_REV_VALLEYS } from "@/lib/arcade/outpostValleys";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1492,7 +1498,7 @@ function gradeUnderRev(
       if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
         // swerveRev 6 (31 Dec 2026, the space race): the stored course at the stored level; only the server's replay scores.
         const replayStart = performance.now();
-        const run = replaySwerveRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best);
+        const run = replaySwerveRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best, puzzle.swerveRev ?? 6);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         if (arcadeDiag.replayMs > 500)
@@ -1604,6 +1610,8 @@ function gradeUnderRev(
         ...(puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS || puzzle.skylineRev === 14 || puzzle.skylineRev === SKYLINE_REV_OVERCHARGE ? { livesLost: run.livesLost } : {}),
         // skylineRev 15 (the pairs): lives lost and the narrow floors landed flush.
         ...(puzzle.skylineRev === SKYLINE_REV_PAIRS ? { livesLost: run.livesLost, flush: run.flush } : {}),
+        // skylineRev 16 (the thrown floor): lives lost, the floors laid flush, the pairs balanced and the overhangs snapped.
+        ...(puzzle.skylineRev === SKYLINE_REV_THROW ? { livesLost: run.livesLost, flush: run.flush, pairs: run.pairs, snaps: run.snaps } : {}),
         survived: run.survived,
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -2222,6 +2230,38 @@ function gradeUnderRev(
       };
       break;
     }
+    // All-Rounder (rounderRev 1, Sports, 2 Jan 2027): the thumb's log replayed on the stored seed at the stored level.
+    case "allrounder": {
+      const replayStart = performance.now();
+      const run = replayRounderRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished && run.marked === run.marks.length;
+      correctCount = run.marked;
+      score = run.score;
+      extraDetail = {
+        rounderRev: puzzle.rounderRev,
+        finished: run.finished,
+        events: run.events,
+        marked: run.marked,
+        full: run.full,
+        sprint: run.marks[0]!,
+        long: run.marks[1]!,
+        high: run.marks[2]!,
+        hammer: run.marks[3]!,
+        vault: run.marks[4]!,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeRounderRun(answer).events.length,
+        claimedScore: decodeRounderRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
     // Hit Me (hitRev 1, Cards & Board, 27 Dec 2026): the deals and shots replayed on the stored seed at the stored level.
     case "hitme": {
       const replayStart = performance.now();
@@ -2317,6 +2357,39 @@ function gradeUnderRev(
     // Outpost (outpostRev 1 and 2, Dec 2026): the builds, upgrades, specials and early calls are replayed on the stored seed and level; only that scores.
     case "outpost": {
       const replayStart = performance.now();
+      // outpostRev 3 (2 Jan 2027, the forked valleys): the builds, upgrades, sales, Go and the bridge, replayed the same way.
+      if (puzzle.outpostRev === OUTPOST_REV_VALLEYS) {
+        const run = replayValleysRun(puzzle.seed, answer, puzzle.level);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.finished;
+        correctCount = run.held;
+        score = run.score;
+        const sent = decodeValleysRun(answer);
+        extraDetail = {
+          outpostRev: puzzle.outpostRev,
+          held: run.held,
+          waves: run.waves,
+          clean: run.clean,
+          health: run.health,
+          coins: run.coins,
+          earlyHeld: run.earlyHeld,
+          raises: run.raises,
+          built: run.built,
+          upgrades: run.upgrades,
+          finished: run.finished,
+          ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: sent.events.length,
+          claimedScore: sent.claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const run = replayOutpostRun(puzzle.seed, answer, puzzle.outpostRev, puzzle.level);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
@@ -3967,6 +4040,48 @@ function gradeUnderRev(
       break;
     }
     case "swing": {
+      if ((puzzle.swingRev ?? 0) >= SWING_REV_FOREST) {
+        // swingRev 24 (2 Jan 2027, the race through the forest): the stored course at the stored level; only the server's replay scores.
+        const replayStart = performance.now();
+        const run = replayGrapplerRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best), s = run.state;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        if (arcadeDiag.replayMs > 500)
+          console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+        isCorrect = run.finished;
+        storedMs = raceStoredMs(timeLimitMs, run.finished ? s.done : null);
+        correctCount = run.share;
+        score = run.score;
+        const log = decodeGrapplerRun(answer);
+        extraDetail = {
+          swingRev: puzzle.swingRev,
+          finishTick: s.done,
+          permille: grPermille(s),
+          falls: s.falls,
+          caught: s.birds,
+          restarts: s.falls,
+          bestStreak: run.bestStreak,
+          // (streakBlocks: whole runs of eight catches without a fall, as the older stamps' results count them.)
+          streakBlocks: Math.trunc(run.bestStreak / 8),
+          catches: s.catches,
+          high: s.high,
+          overs: s.overs,
+          kicks: s.kicks,
+          leaps: s.leaps,
+          coursePts: run.coursePts,
+          timePts: run.timePts,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: log.events.length,
+          claimedScore: log.claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        // The reveal reads its counts from these fields.
+        revealRun = { ...run, ...extraDetail };
+        break;
+      }
       const replayStart = performance.now();
       // (swingRev 18's levels: the stored level's course and rules; Normal exactly as before.)
       const run = replaySwingRun(puzzle.seed, answer, puzzle.swingRev, undefined, puzzleLevel(puzzle));

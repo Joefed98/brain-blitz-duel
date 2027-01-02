@@ -5,6 +5,7 @@
  */
 export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, string]>> = {
   alleyroll: ["#9C1C2D", "#6B131F", "#2C080D"],
+  allrounder: ["#912C2C", "#631E1E", "#290C0C"],
   balance: ["#195B37", "#113E25", "#07190F"],
   balltrack: ["#145A4E", "#0D3D35", "#061916"],
   bastion: ["#8B3419", "#602411", "#270F07"],

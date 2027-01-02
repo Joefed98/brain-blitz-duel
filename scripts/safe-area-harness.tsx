@@ -58,6 +58,7 @@ import { celebrationsOn } from "@/lib/fx/celebrations";
 import { RatedHarnessScreen } from "./rated-fixture";
 import { homeStory } from "./story-fixture";
 import { CareerHarnessScreen } from "./career-fixture";
+import { RankedRosterHarness } from "./ranked-roster-fixture";
 import { PassScreen } from "@/components/pass/PassScreen";
 import { standInPass } from "@/lib/pass/passApi";
 import type { HarnessPass } from "./pass-fixture";
@@ -986,6 +987,8 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   rated: () => <RatedHarnessScreen />,
   // The career page and the match report (25 Dec 2026): window.__harnessCareer, drawn from scripts/career-fixture.tsx.
   career: () => <CareerHarnessScreen />,
+  // The Ranked roster (2 Jan 2027): window.__harnessRankedRoster, drawn from scripts/ranked-roster-fixture.tsx.
+  "ranked-roster": () => <RankedRosterHarness />,
   // The Squad page (27 Dec 2026, scripts/screens/squad.ts): the /squad route itself, from window.__harnessCustomise.
   squad: () => {
     const Squad = SquadRoute.options.component as () => JSX.Element;
