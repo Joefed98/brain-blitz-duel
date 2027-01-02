@@ -23,7 +23,27 @@ freecellRev 8's play, costs and 120 seconds, on deals a level apart, with a newc
   Normal's 300 of before. Every one replays its stored line to 200 through the server (arcade-difficulty-check freecell).
 - Pin `arcadePreDifficulty` deals freecellRev 8.
 
-@@FCTABLE@@
+Two sets of computer hands, 20 deals a level (`bun scripts/arcade-difficulty.ts freecell [--second] [--before]`). The first beginner plays what is
+in front of it; the second looks two moves ahead.
+
+| | Level | Beginner / good / master, middle score | Average | Master beats good on the same deal | Master at 200 |
+|---|---|---|---|---|---|
+| Before | Easy | 143 / 188 / 193.5 | 139 / 182 / 189 | 12 of 20 | 8 |
+| Before | Normal | 52 / 171 / 186.5 | 65 / 159 / 184 | 19 of 20 | 2 |
+| Before | Hard | 40.5 / 160 / 183.5 | 62 / 149 / 181 | 18 of 20 | 2 |
+| Before | Expert | 21 / 37.5 / 170 | 18 / 48 / 169 | 20 of 20 | 0 |
+| Now | Easy | 128 / 174 / 200 | 123 / 160 / 196 | 20 of 20 | 14 |
+| Now | Normal | 60 / 137 / 200 | 72 / 140 / 195 | 20 of 20 | 15 |
+| Now | Hard | 36 / 133 / 200 | 46 / 129 / 197 | 20 of 20 | 15 |
+| Now | Expert | 19 / 122 / 194 | 19 / 92 / 186 | 20 of 20 | 7 |
+| Before, second hands | Easy | 134 / 200 / 200 | 132 / 187 / 200 | 8 of 20 | 19 |
+| Before, second hands | Normal | 66 / 189 / 200 | 84 / 173 / 196 | 20 of 20 | 15 |
+| Before, second hands | Hard | 43.5 / 183.5 / 200 | 71 / 155 / 199 | 20 of 20 | 19 |
+| Before, second hands | Expert | 13 / 65 / 200 | 20 / 95 / 189 | 18 of 20 | 13 |
+| Now, second hands | Easy | 106 / 174 / 200 | 117 / 170 / 199 | 20 of 20 | 19 |
+| Now, second hands | Normal | 82.5 / 164.5 / 200 | 80 / 157 / 200 | 20 of 20 | 20 |
+| Now, second hands | Hard | 45.5 / 154 / 200 | 61 / 143 / 198 | 20 of 20 | 19 |
+| Now, second hands | Expert | 16 / 136 / 200 | 18 / 100 / 191 | 19 of 20 | 17 |
 
 ## freecellRev 8 (22 Dec 2026, `docs/gameplay/games/freecell.md`)
 

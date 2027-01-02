@@ -281,7 +281,7 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
     if (label === "Speed") {
       const seconds = extra["finishSeconds"];
       return finished && typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0
-        ? falling(45, Math.round(seconds * 60), 32 * 60, 120 * 60)
+        ? falling(45, Math.round(seconds * 60), (extra["freecellRev"] === 9 ? 28 : 32) * 60, 120 * 60)
         : 0;
     }
   }

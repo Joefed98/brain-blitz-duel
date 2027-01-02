@@ -19,7 +19,27 @@ tripeaksRev 8 a player who planned the stock and the park scored about what one 
   end furthest apart. Each keeps its proved line, so each still reaches 200 through the server (arcade-difficulty-check tripeaks).
 - Pin `arcadePreDifficulty` deals tripeaksRev 8.
 
-@@TPTABLE@@
+Two sets of computer hands, 20 deals a level (`bun scripts/arcade-difficulty.ts tripeaks [--second] [--before]`). The first master draws out
+the lines ahead on the cards it can see; the second plays on feel, a few moves deep, and pictures several ways the rest may go.
+
+| | Level | Beginner / good / master, middle score | Average | Master beats good on the same deal | Master at 200 |
+|---|---|---|---|---|---|
+| Before | Easy | 121 / 174.5 / 177.5 | 124 / 177 / 179 | 10 of 20 | 2 |
+| Before | Normal | 92 / 165 / 171.5 | 91 / 166 / 175 | 12 of 20 | 0 |
+| Before | Hard | 53 / 119.5 / 176 | 53 / 120 / 179 | 20 of 20 | 4 |
+| Before | Expert | 39 / 99.5 / 165 | 38 / 98 / 171 | 20 of 20 | 0 |
+| Now | Easy | 106 / 152 / 200 | 103 / 166 / 193 | 16 of 20 | 14 |
+| Now | Normal | 84 / 152 / 200 | 83 / 153 / 196 | 19 of 20 | 15 |
+| Now | Hard | 48 / 116 / 200 | 49 / 112 / 192 | 20 of 20 | 12 |
+| Now | Expert | 40 / 104 / 200 | 46 / 105 / 193 | 20 of 20 | 12 |
+| Before, second hands | Easy | 142 / 166 / 177.5 | 142 / 166 / 178 | 13 of 20 | 1 |
+| Before, second hands | Normal | 105 / 158 / 173 | 104 / 159 / 177 | 19 of 20 | 0 |
+| Before, second hands | Hard | 83.5 / 156 / 176 | 83 / 156 / 180 | 18 of 20 | 4 |
+| Before, second hands | Expert | 71 / 132.5 / 182 | 67 / 130 / 177 | 19 of 20 | 1 |
+| Now, second hands | Easy | 124 / 151 / 185 | 121 / 158 / 180 | 16 of 20 | 6 |
+| Now, second hands | Normal | 100 / 144 / 192 | 101 / 154 / 184 | 16 of 20 | 9 |
+| Now, second hands | Hard | 88 / 160 / 198 | 83 / 161 / 186 | 14 of 20 | 10 |
+| Now, second hands | Expert | 72 / 128 / 196 | 74 / 127 / 189 | 20 of 20 | 6 |
 
 ## tripeaksRev 8 (the park, 22 Dec 2026, `docs/gameplay/games/tripeaks.md`)
 
