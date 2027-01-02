@@ -250,6 +250,7 @@ export default defineConfig({
     },
   },
   vite: {
+    plugins: [startupTables()],
     define: {
       __DUELZ_BUILD_ID__: JSON.stringify(buildId()),
       // A check's build turns the phone's own offline scores on (src/config/offlineScoresConfig.ts); a real one never sets it.
@@ -259,5 +260,5 @@ export default defineConfig({
   // Offline practice (31 Oct 2026): /sw.js, filled in with this build's id and files (src/lib/offline/swPlugin.ts).
   // One game loads without every other game's code (Dec 2026): the shared per-game files, split in the phone build only.
   // The test address's copy (docs/test-address.md): nothing at all unless scripts/deploy-test.sh builds it.
-  plugins: [startupTables(), testAddressPlugin(process.env["JOULZ_TEST_BUILD"] === "1"), splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1")],
+  plugins: [testAddressPlugin(process.env["JOULZ_TEST_BUILD"] === "1"), splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1")],
 });
