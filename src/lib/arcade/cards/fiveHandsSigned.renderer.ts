@@ -264,7 +264,7 @@ function table(
       end && view && !end.win && !made[r] ? Math.max(0, Math.min(1, (end.ms - from) / 240)) : 0;
     if (turn > 0) {
       const eased = turn * turn * (3 - 2 * turn);
-      const hop = still ? 0 : Math.sin(Math.PI * turn);
+      const hop = still ? 0 : Math.sin(Math.PI * eased);
       drawSignedCard(ctx, card, b.x, b.y - 7 * hop, b.w, b.h, {
         index: GRID_INDEX,
         lift: hop,
@@ -276,7 +276,7 @@ function table(
       continue;
     }
     cards.card(card, card, b.x, b.y, b.w, b.h, {
-      glow: state.lastSquare === sq ? fresh : 0,
+      glow: state.lastSquare === sq ? fresh * fresh * (3 - 2 * fresh) : 0,
     });
   }
 
@@ -334,8 +334,8 @@ function widthAt(t: FiveHandsTable, x: number, y: number, w: number): number {
 /** An empty square's depth: dark at the top, the cloth showing towards its foot. */
 function well(ctx: CanvasRenderingContext2D, b: SignedBox): void {
   const g = ctx.createLinearGradient(0, b.y, b.w * 0.25, b.y + b.h);
-  g.addColorStop(0, "rgba(0,14,10,0.52)");
-  g.addColorStop(1, "rgba(0,18,12,0.06)");
+  g.addColorStop(0, "rgba(0,12,10,0.66)");
+  g.addColorStop(1, "rgba(0,24,16,0.03)");
   ctx.fillStyle = g;
   roundRect(ctx, b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, b.w * 0.08);
   ctx.fill();
@@ -551,7 +551,7 @@ function inHand(
     ctx.save();
     const gold = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h);
     gold.addColorStop(0, "#F8E6A8");
-    gold.addColorStop(0.5, "#D29A40");
+    gold.addColorStop(0.41, "#E2AC4D");
     gold.addColorStop(1, "#94783A");
     ctx.fillStyle = gold;
     ctx.shadowColor = "rgba(255,196,80,0.4)";
@@ -763,7 +763,8 @@ function handsPanel(ctx: CanvasRenderingContext2D, t: FiveHandsTable, a: number)
   ctx.shadowBlur = 18;
   ctx.shadowOffsetY = 6;
   const wood = ctx.createLinearGradient(0, y, 0, y + h);
-  wood.addColorStop(0, "#6B3C22");
+  wood.addColorStop(0, "#855333");
+  wood.addColorStop(0.28, "#65391E");
   wood.addColorStop(1, "#3A1F12");
   roundRect(ctx, x, y, w, h, 12);
   ctx.fillStyle = wood;
