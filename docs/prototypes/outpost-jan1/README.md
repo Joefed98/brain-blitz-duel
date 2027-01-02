@@ -87,4 +87,4 @@ The page deals only from a list of 40 deals a level on which the master did reac
 | `shots.mjs` | plays the page by touch in a phone-sized browser |
 | `art.ts` | paints the pictures from the app's own Outpost models |
 
-To play it here, serve this folder (`python3 -m http.server`) and open it. The sounds and font are copies of the app's.
+To play it here, serve this folder (`python3 -m http.server`) and open it. The font is a copy of the app's. The sounds it played were copies of `public/sounds/outpost.*.mp3`; they were taken out when the real game was built (2 Jan 2027), so this folder plays silently.

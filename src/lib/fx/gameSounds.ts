@@ -4131,6 +4131,12 @@ export function divideSounds(): GameSounds<DivideState> {
   };
 }
 
+/** An enemy at Outpost's base, on every stamp. */
+function outpostHit(): void {
+  sfx("outpost.heart", "arc_lose_life", 0.85);
+  feel("impact");
+}
+
 /**
  * Outpost (library sounds until Joe's recordings; every slot `url: null` in manifest.ts): a tower built, an upgrade, the
  * Bolt's shot and the Mortar's thump, an orb destroyed, each special (Chain, Freeze, Barrage), a ring filling, a wave
@@ -4171,10 +4177,7 @@ export function outpostSounds(): GameSounds<OpState> {
           if (state.early > prev.early) sfx("outpost.send", "arc_horn", 0.6);
           else sfx("outpost.wave", "arc_horn", 0.6);
         }
-        if (state.hearts < prev.hearts) {
-          sfx("outpost.heart", "arc_lose_life", 0.85);
-          feel("impact");
-        }
+        if (state.hearts < prev.hearts) outpostHit();
         if (state.ended === 2 && prev.ended !== 2) sfx("outpost.fall", "arc_crash", 0.9);
       }
       prev = state;
@@ -4213,10 +4216,7 @@ export function valleysSounds(): GameSounds<VyState> {
           if (state.early > 0) sfx("outpost.send", "arc_horn", 0.6);
           else sfx("outpost.wave", "arc_horn", 0.6);
         }
-        if (heard.has(N_LEAK)) {
-          sfx("outpost.heart", "arc_lose_life", 0.85);
-          feel("impact");
-        }
+        if (heard.has(N_LEAK)) outpostHit();
         if (state.ended === 2 && prev.ended !== 2) sfx("outpost.fall", "arc_crash", 0.9);
       }
       prev = state;

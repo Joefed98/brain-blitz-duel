@@ -115,6 +115,10 @@ export function VyStrip({ info, only, onKind }: { info: VyInfo; only: number; on
 /** Press to see what it would reach, let go to buy, slide off to think again. A keyboard's or a reader's press buys at once. */
 function usePress(down: () => void, up: () => void, away: () => void) {
   const on = useRef(false);
+  // The cards can change under a finger (a demo's build lands before its lift): the look it was giving goes with them.
+  const gone = useRef(away);
+  useEffect(() => { gone.current = away; });
+  useEffect(() => () => { if (on.current) gone.current(); }, []);
   const inside = (e: PointerEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     return e.clientX > r.left - 8 && e.clientX < r.right + 8 && e.clientY > r.top - 8 && e.clientY < r.bottom + 8;
