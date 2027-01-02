@@ -7,7 +7,7 @@
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { rngBelow } from "../src/lib/arcade/engine";
 import {
-  FR_CHECKPOINT_INTERVAL, FR_JUGGLE_OF, fragileMarked, FR_FLOOR_Y, FR_FP, FR_INPUT, FR_MOUTH_Y, FR_RACK_X, FR_RACK_Y, FR_W, FRAGILE_LEVELS, fragileCheckpoint, fragileFull, fragileInit, fragileRingX, fragileScore, fragileStep,
+  FR_CHECKPOINT_INTERVAL, FR_JUGGLE_OF, fragileMarked, FR_FLOOR_Y, FR_FP, FR_INPUT, FR_MOUTH_Y, FR_RACK_X, FR_RACK_Y, FR_W, FRAGILE_LEVELS, FRAGILE_PACE_LEVELS, fragileCheckpoint, fragileFull, fragileInit, fragileRingX, fragileScore, fragileStep,
   type FragileFlyer, type FragileRev, type FragileState,
 } from "../src/lib/arcade/fragile";
 import { encodeFragileRun, replayFragileRun, type FragileResult } from "../src/lib/duel/fragile";
@@ -50,7 +50,7 @@ export interface FragileTuning {
 /** One run's log. */
 export function fragilePlay(seed: number, level: Level, player: FragilePlayer, tuning: FragileTuning = player === "great" ? fragileTries(level)[0]! : { salt: 1, extra: 0 }, rev: FragileRev = 1): { events: ArcadeInputEvent[]; state: FragileState } {
   const hand: Hand = player === "great" ? { ...HANDS.great, spare: tuning.spare ?? HANDS.great.spare, late: tuning.late ?? HANDS.great.late } : HANDS[player];
-  const lv = FRAGILE_LEVELS[level];
+  const lv = (rev === 3 ? FRAGILE_PACE_LEVELS : FRAGILE_LEVELS)[level];
   let rng = (seed ^ (tuning.salt * 0x9e3779b1)) | 0;
   const r = () => {
     const d = rngBelow(rng, 1 << 20);
@@ -176,14 +176,14 @@ export function fragileServerRun(seed: number, level: Level, run: { events: Arca
 /** The settings the oracle tries on a seed, in order: the first clean 200 is the seed's proof. */
 const GROUP: Record<Level, FragileTuning["group"]> = { easy: { spare: 6, late: 40, more: 0 }, normal: { spare: 6, late: 56, more: 0 }, hard: { spare: 6, late: 40, more: 0 }, expert: { spare: 14, late: 40, more: 0 } };
 export const fragileTries = (level: Level, rev: FragileRev = 1): FragileTuning[] => [
-  ...Array.from({ length: rev === 2 ? 16 : 4 }, (_, k) => k + 1).flatMap((salt) =>
+  ...Array.from({ length: rev >= 2 ? 16 : 4 }, (_, k) => k + 1).flatMap((salt) =>
     (level === "expert"
       ? [{ late: 32, high: 385 }, { late: 32, high: 440 }, { late: 32, high: 340 }]
       : [{ late: 20, high: 440 }, { late: 20, high: 340 }, { late: 32, high: 385 }]
     ).map((t) => ({ salt, extra: 0, ...t, group: GROUP[level]! })),
   ),
   // The kinder touch (rev 2) bounces a globe a tick sooner, so some Hard and Expert deals want another way of building the group.
-  ...(rev === 2 ? [1, 2, 3, 4].flatMap((salt) => [{ spare: 10, late: 50, more: 1 }, { spare: 14, late: 40, more: 0 }].flatMap((group) => [20, 26, 32].flatMap((late) => [340, 370, 400, 440].map((high) => ({ salt, extra: 0, late, high, group }))))) : []),
+  ...(rev >= 2 ? [1, 2, 3, 4].flatMap((salt) => [{ spare: 10, late: 50, more: 1 }, { spare: 14, late: 40, more: 0 }].flatMap((group) => [20, 26, 32].flatMap((late) => [340, 370, 400, 440].map((high) => ({ salt, extra: 0, late, high, group }))))) : []),
 ];
 
 /** A proved 200 on this seed through the server replay, or null. */

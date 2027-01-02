@@ -107,7 +107,7 @@ export class RaceBoard {
       const g = back.get(seat) ?? 0;
       const at = Math.round(drive.share(seat) * 1000) / 1000;
       const away = here === 0 && !home;
-      const tail = home ? (home === first ? raceTime(home, close) : `+${raceTime(home - first, close)}`) : over ? `${Math.floor(at * 100)}%` : away ? "Away" : since <= ORDER_AFTER ? "" : !i ? "Leads" : g < 0.05 ? "Level" : `+${g.toFixed(1)}`;
+      const tail = home ? (home === first ? raceTime(home, close) : `+${raceTime(home - first, close)}`) : over ? `${Math.floor(at * 100)}%` : away ? "Away" : since <= ORDER_AFTER ? "" : !i && places[seat] !== places[order[1]!] ? "Leads" : g < 0.05 ? "Level" : `+${g.toFixed(1)}`;
       return { ...rowOf(this.who(seat)), place: since > ORDER_AFTER || over ? place : 0, at, home, tail, away };
     });
     view.last = drive.share(lead) >= RACE_LAST / 8 && !first;
@@ -153,7 +153,7 @@ export class RaceBoard {
         [this.order[i], this.order[i + 1]] = [b, a];
         moved = true;
         if (this.drive.field!.lanes[a]?.home) continue;
-        if (i === 0) this.say(`${this.who(b).name} takes the lead`, now);
+        if (i === 0) this.say(`${this.who(b).name} ${places.filter((p) => p === places[b]).length > 1 ? "is level at the front" : "takes the lead"}`, now);
         else if (i < 4 && fresh) this.say(`${this.who(b).name} passes ${this.who(a).name} for ${nth(i + 1)}`, now);
       }
     }

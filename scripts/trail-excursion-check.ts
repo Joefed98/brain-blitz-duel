@@ -11,6 +11,7 @@
  *     put down; never won back; 0 at worst. The buzzer, the unfinished share, an untouched round.
  *  5. The words: the help, the intro and the reveal's figure state the new rule.
  */
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { gameSeconds } from "../src/components/games/gameMeta";
 import { shownTimeLimitMs } from "../src/lib/duel/catalogue";
 import { withDealOptions } from "../src/lib/duel/dealEra";
@@ -169,7 +170,7 @@ ok(trTurnsBack([1, null, null, null], [[0], [0, 1], [0, 2]]) === 1 && trTurnsBac
   const older = withDealOptions({ pins: ["prePuzzlesB"] }, () => JSON.stringify([PUZZLE_INSTRUCTIONS.trail, INTRO_SCORE.trail]));
   ok(/2 less for each of your squares taken back/.test(older) && /few squares taken back/.test(older), "pinned to the rules before, the words are the ones from then");
   ok(/not turning back/.test(INTRO_SCORE.trail) && INTRO_SCORE.trail.length <= 90, "the intro's score line");
-  ok(shownTimeLimitMs("trail") === N.timeLimitMs, "the game's page shows Normal's clock");
-  for (const level of LEVELS) ok(gameSeconds("trail", level) === TRAIL_TURNS_LEVELS[level].timeLimitMs / 1000, `the game's page shows ${level}'s clock (${gameSeconds("trail", level)})`);
+  ok(shownTimeLimitMs("trail") === LEVEL_PACE.trail!.normal.timeS * 1000, "the game's page shows Normal's clock");
+  for (const level of LEVELS) ok(gameSeconds("trail", level) === LEVEL_PACE.trail![level].timeS, `the game's page shows ${level}'s clock (${gameSeconds("trail", level)})`);
 }
 done("trail-excursion");

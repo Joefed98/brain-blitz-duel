@@ -7,7 +7,7 @@
 import type { Level } from "../levels/levels";
 import { kakuroBlocks, kakuroClueCells, kakuroPersonSolve, kakuroSolutions, layoutPuzzle, leaningFill, levelLayoutWhite, solverOf, usedAround } from "./kakuro.server";
 import { kakuroRuns } from "./kakuro";
-import { KAKURO_REV_SUPPLY, KAKURO_SUPPLY_LEVELS, type KakuroSupplyLevel } from "./kakuroSupply";
+import { KAKURO_REV_SUPPLY, kakuroSupplyLevels, type KakuroSupplyLevel } from "./kakuroSupply";
 import { kakuroSets } from "./numberRedesign";
 import { seededRng, type SeededRng } from "./seededRng";
 import type { KakuroPuzzleData, KakuroSupply } from "./types";
@@ -64,7 +64,7 @@ function supplies(all: readonly (readonly number[])[], white: readonly number[],
 }
 
 export function generateKakuroSupply(seed: number, level: Level): KakuroPuzzleData {
-  const l = KAKURO_SUPPLY_LEVELS[level];
+  const l = kakuroSupplyLevels()[level];
   const { size } = l;
   const rng = seededRng((seed ^ 0x6b737570) >>> 0);
   let white: number[] = [];

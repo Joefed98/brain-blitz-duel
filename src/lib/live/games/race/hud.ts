@@ -152,7 +152,8 @@ export class RaceTeller {
 
     const { lanes, tick } = field;
     const since = tick - track.solo.go;
-    const places = drive.places();
+    // Over, the places are the server's own.
+    const places = (over && phone.done?.result?.places) || drive.places();
     const mine = lanes[me] ?? null;
     hud.of = on.length || this.racers.length;
     hud.seconds = Math.max(0, Math.ceil((track.solo.runTicks - tick) / TICKS_PER_SECOND));
@@ -204,7 +205,7 @@ export class RaceTeller {
     const by = Math.abs(mine - this.told);
     const other = up ? hud.behind : hud.ahead;
     this.told = mine;
-    if (up && mine === 1) this.say({ tone: "up", text: "You take the lead", ...(other ? { small: `${other.name} behind you` } : {}), cue: "lead", place: mine }, now);
+    if (up && mine === 1) this.say({ tone: "up", text: hud.level ? "Level at the front" : "You take the lead", ...(other ? { small: hud.level ? `With ${other.name}` : `${other.name} behind you` } : {}), cue: "lead", place: mine }, now);
     else if (by === 1 && other) this.say(up ? { tone: "up", text: `You pass ${other.name}`, small: nth(mine), cue: "pass", place: mine } : { tone: "down", text: `${other.name} passes you`, small: nth(mine), cue: "passed", place: mine }, now);
     else this.say({ tone: up ? "up" : "down", text: `${up ? "Up" : "Down"} to ${nth(mine)}`, cue: up ? "pass" : "passed", place: mine }, now);
   }
@@ -247,15 +248,15 @@ export class RaceTeller {
 
   private finishOf(hud: RaceHud, me: number): void {
     const { drive } = this;
-    const { settled, phase } = this.phone;
+    const { settled, done } = this.phone;
     const known = drive.known(me);
     const at = known?.home || drive.field!.lanes[me]!.home;
     const lanes = (known?.home ? settled : drive.field)!.lanes;
     const times = lanes.flatMap((lane, seat) => (lane?.home && seat !== me ? [{ seat, at: lane.home }] : [])).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at));
     const clock = ((settled!.tick - drive.track.solo.go) * 1000) / TICKS_PER_SECOND;
     // Nobody still out there can come in under this time once the settled clock has passed it.
-    const sure = !!known?.home && (phase === "done" || clock >= at || lanes.every((lane) => !lane || lane.home > 0 || lane.here === 0));
+    const sure = !!done?.result || (!!known?.home && (clock >= at || lanes.every((lane) => !lane || lane.home > 0 || lane.here === 0)));
     const near = times[0];
-    hud.finish = { at, place: 1 + times.filter((t) => t.at < at).length, sure, photo: sure && near ? photoWords(at, near.at, this.who(near.seat).name) : null };
+    hud.finish = { at, place: done?.result?.places[me] || 1 + times.filter((t) => t.at < at).length, sure, photo: sure && known?.home && near ? photoWords(at, near.at, this.who(near.seat).name) : null };
   }
 }

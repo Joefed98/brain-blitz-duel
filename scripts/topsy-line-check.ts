@@ -9,10 +9,11 @@
  *  3. gravityRev 9 Normal: a flawless solve is 200 with 40 s used, less with 45 s used; the same answer on gravityRev 8
  *     is less than 200 with 40 s used (its 32 s line); a level round grades on its own level line, the same on either.
  *  4. The texts: the "?" help names 40 s on gravityRev 9 and 32 s under the pin; the Classic "Head rush" challenge
- *     asks for 40 s.
+ *     asks for the seconds rooms deal now (40 s until the level pace, 2 Jan 2027).
  *
  * Fast (no browser): bun scripts/topsy-line-check.ts
  */
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
@@ -98,7 +99,7 @@ const used = (s: number) => 120_000 - s * 1000;
   pinPreTopsyLine(was);
   check(parMovesPatternHelp("iceslide").includes("30 s"), "help: Skid's 30 s moved");
   const rush = PRACTICE_CHALLENGES.find((c) => c.id === "gravity.head-rush");
-  check(!!rush && rush.text.includes(`${TOPSY_NORMAL_FULL_BY_S} s`) && rush.goal.kind === "speed" && rush.goal.withinS === TOPSY_NORMAL_FULL_BY_S, `Head rush asks for 40 s (${rush?.text})`);
+  check(!!rush && rush.text.includes(`${LEVEL_PACE.gravity!.normal.fullByS} s`) && rush.goal.kind === "speed" && rush.goal.withinS === LEVEL_PACE.gravity!.normal.fullByS, `Head rush asks for the level pace's ${LEVEL_PACE.gravity!.normal.fullByS} s (${rush?.text})`);
 }
 
 if (failures.length) {

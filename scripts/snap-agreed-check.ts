@@ -17,7 +17,7 @@ import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { TAP_LOG_MAX } from "../src/lib/duel/tapLog";
 import { snapAgreedProblems } from "../src/lib/duel/snap.server";
 import { SNAP_LEVELS, SNAP_LEVEL_NAMES } from "../src/lib/duel/snapLevels";
-import { SNAP_FASTEST_MS, replaySnap, snapMatches, snapRunEndMs, snapWindow, type SnapPuzzleData } from "../src/lib/duel/snap";
+import { SNAP_FASTEST_MS, replaySnap, snapMatches, snapRunEndMs, snapTimeLimitMs, snapWindow, type SnapPuzzleData } from "../src/lib/duel/snap";
 import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { KIT_LEVELS, snapKitLog } from "./snap-trio-kits";
 
@@ -63,7 +63,7 @@ for (const level of SNAP_LEVEL_NAMES) {
     ok(at.length === spec.blocks.reduce((n, b) => n + b.matches, 0), `${name}: ${at.length} matches`);
     ok(p.phases.every((k) => !match[k]), `${name}: nothing to match on a rule's first card`);
     for (let k = 1; k < p.cards.length; k++) ok(snapWindow(p, k - 1)[1] <= snapWindow(p, k)[0], `${name}: windows ${k - 1} and ${k} apart`);
-    ok(snapRunEndMs(p) < 70_000 - 3_000, `${name}: the run ends at ${snapRunEndMs(p)} ms`);
+    ok(snapRunEndMs(p) < snapTimeLimitMs(p) - 3_000, `${name}: the run ends at ${snapRunEndMs(p)} ms`);
     // The full-credit run: every match at the full average, alternating quicker and slower taps around it.
     const full = at.map((k, n) => p.at[k]! + 450 + (n % 2 ? -60 : 60) * (n === at.length - 1 && at.length % 2 ? 0 : 1));
     best.push(grade(p, full).score);

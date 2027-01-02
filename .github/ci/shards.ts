@@ -1028,6 +1028,8 @@ export const OPTIONAL = [
   "orbit-outside-belt-deep-check.ts",
   "puzzle-bank-rebuild-check.ts",
   "puzzle-bands-depth-check.ts",
+  // Every live puzzle at every level on two phone sizes (about 500 rounds opened on a production build, 2 Jan 2027).
+  "level-fit-check.ts",
   // A report, not a check (docs/scoring-report-oct-2026.md): never run in CI.
   "scoring-report.ts",
 ];

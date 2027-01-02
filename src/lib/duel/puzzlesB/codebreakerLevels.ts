@@ -26,3 +26,10 @@ export const CODEBREAKER_PROBES_LEVELS: Readonly<Record<CodebreakerLevelName, Co
   hard: { pegs: 5, colours: 7, repeats: true, tries: 7, par: 4, timeLimitMs: 90_000, fullByMs: 45_000, opening: [0, 0, 1, 1, 2], left: [60, 400] },
   expert: { pegs: 6, colours: 8, repeats: true, tries: 8, par: 5, timeLimitMs: 110_000, fullByMs: 60_000, opening: [0, 0, 1, 1, 2, 2], left: [300, 1_800] },
 };
+
+/** The level pace's codes (paceRev 1, 2 Jan 2027): Hard is four pegs in eight colours and Expert five in seven, so a good player can crack each inside its clock. */
+export const CODEBREAKER_PACE_LEVELS: Readonly<Record<CodebreakerLevelName, CodebreakerProbesLevel>> = {
+  ...CODEBREAKER_PROBES_LEVELS,
+  hard: { pegs: 4, colours: 8, repeats: true, tries: 7, par: 4, timeLimitMs: 90_000, fullByMs: 45_000, opening: [0, 1, 2, 3], left: [60, 300] },
+  expert: { ...CODEBREAKER_PROBES_LEVELS.hard, tries: 7 },
+};

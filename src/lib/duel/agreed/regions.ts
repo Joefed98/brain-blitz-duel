@@ -3,6 +3,7 @@
  * marked cells in different regions of the same size, every size used has a given, and a stroke that makes something
  * plainly wrong costs once. The grid, the pad and the answer are fillomino.ts's. Pure; shared by phone and server.
  */
+import { levelPaceLive } from "../levelPace";
 import { decodeFillomino, encodeFillomino, fillominoGroups, fillominoOversized } from "../fillomino";
 import type { PuzzleInstructions } from "../instructions";
 import { puzzleScoreList } from "../scoreList";
@@ -43,6 +44,15 @@ export const REGIONS_AGREED = {
     expert: { size: 8, links: [3, 2, 2], fixedEnd: false, givens: [15, 21], person: [15, 72], timeLimitMs: 120_000, fullByS: 88 },
   } satisfies Record<RegionsLevel, RegionsLevelRules> as Record<RegionsLevel, RegionsLevelRules>,
 } as const;
+
+/** The level pace's boards (paceRev 1, 2 Jan 2027): Hard and Expert a size smaller or with more shown. The clocks here are only the proof's; the round's are levelPace.data.ts's. */
+export const REGIONS_PACE_LEVELS: Readonly<Record<RegionsLevel, RegionsLevelRules>> = {
+  ...REGIONS_AGREED.levels,
+  hard: { size: 7, links: [2, 2, 2], fixedEnd: false, givens: [11, 17], person: [28, 46], timeLimitMs: 95_000, fullByS: 78 },
+  expert: { size: 8, links: [3, 2, 2], fixedEnd: false, givens: [20, 27], person: [14, 28], timeLimitMs: 115_000, fullByS: 88 },
+};
+/** The levels new deals are built and dealt at. */
+export const regionsLevels = (): Readonly<Record<RegionsLevel, RegionsLevelRules>> => (levelPaceLive() ? REGIONS_PACE_LEVELS : REGIONS_AGREED.levels);
 
 /** The fewest numbers any banked board of a level shows, for the level pictures (regions-agreed-check). */
 export const REGIONS_NUMBERS_FROM: Record<RegionsLevel, number> = { easy: 11, normal: 16, hard: 22, expert: 19 };
@@ -85,7 +95,7 @@ export function regionViolationStrokes(p: Pick<FillominoPuzzleData, "size" | "gi
 export const REGIONS_AGREED_INTRO = "Fill every region; bonuses for speed and no broken rules. Up to 200.";
 
 export function regionsAgreedInstructions(): PuzzleInstructions {
-  const { easy, normal, hard, expert } = REGIONS_AGREED.levels;
+  const { easy, normal, hard, expert } = regionsLevels();
   const s = (ms: number) => `${ms / 1000} seconds`;
   return {
     goal: "Fill the grid so each number is the size of its region.",

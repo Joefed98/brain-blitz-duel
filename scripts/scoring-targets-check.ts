@@ -132,7 +132,7 @@ section("Rooms deal the revisions after the target ones (score bands); older rev
 for (const [type, live] of Object.entries(LIVE_BANDS) as [LiveBandGame, (typeof LIVE_BANDS)[LiveBandGame]][]) {
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker's live band is the arcade run's, dealt with `balltrackPreLogic`.
   const dealt = (generatePuzzle(type as PuzzleType, {}, /* Changed 24 Dec 2026 (Joe's standing rule): Minefield's minesRev 9 (22 Dec 2026) is dealt only with no
-    older era pinned (logicDec22/live.ts), and this file pins the word games' preDepth, so it is dealt without that pin. */ type === "balltrack" || type === "minesweeper" ? { pins: ["balltrackPreLogic"] } : undefined) as unknown as Record<string, unknown>)[live.field];
+    older era pinned (logicDec22/live.ts), and this file pins the word games' preDepth, so it is dealt without that pin. */ type === "balltrack" || type === "minesweeper" || /* Changed 2 Jan 2027: the level pace's own stamps (rev 3) are dealt the same way */ ["landing", "onematch", "tightfit", "fragile"].includes(type) ? { pins: ["balltrackPreLogic"] } : undefined) as unknown as Record<string, unknown>)[live.field];
   ok(dealt === live.rev, `${type}: rooms deal ${live.field} ${live.rev} (got ${String(dealt)})`);
   // Junction keeps its old bands; the Cards & Board and Sports games were born on the arcade scoring standard (no band history).
   if (type === "junction" || liveBornOnStandard(type)) continue;

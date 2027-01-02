@@ -86,6 +86,13 @@ const total = (room: Timed) => room.round_count ?? TOTAL_ROUNDS;
 /* ------------------------------------------------------------------ the pace between rounds (30 Dec 2026) */
 
 const PACE_TOKEN = "pace:1";
+// Arrival is separate from reading. A new casual room reserves the handoff and
+// board layout on the shared clock. Never extend one phone's timer locally.
+const ARRIVAL_TOKEN = "arrival:1";
+export function answerArrivalMs(room: Timed): number {
+  return pacedRoom(room) && (room.selected_categories as unknown[]).includes(ARRIVAL_TOKEN) ? 2_600 : 0;
+}
+
 /** The answer reveal, for everyone from the same moment. */
 export const PACE_ANSWER_MS = 8_000;
 /** The race lanes (a room of two: the head to head). None in the final round. */
@@ -116,6 +123,12 @@ export function stampRoom(selectedCategories: unknown, form: "room" | "again"): 
   return stampMoments([...values, PACE_TOKEN], form);
 }
 
+/** Only at start. Preserve the previous schedule on existing pace:1 rooms. */
+export function stampNewRoom(selectedCategories: unknown, form: "room" | "again"): string[] {
+  const picks = Array.isArray(selectedCategories) ? selectedCategories.filter((v) => v !== ARRIVAL_TOKEN) : [];
+  return stampRoom([...picks, ARRIVAL_TOKEN], form);
+}
+
 /** From the reveal phase's start to "Round over": the last finish and its box. 0 without the pace. */
 export function settleMs(room: Timed, puzzle: PuzzleData | undefined): number {
   if (!pacedRoom(room)) return 0;
@@ -134,7 +147,7 @@ export function answerRevealMs(room: Timed, puzzle: PuzzleData | undefined): num
  */
 export function paceShiftMs(room: Timed, phase: string | null | undefined, puzzle: PuzzleData | undefined): number {
   if (!pacedRoom(room)) return 0;
-  if (phase === "reveal") return settleMs(room, puzzle) + answerRevealMs(room, puzzle) - roomRevealMs(puzzle);
+  if (phase === "reveal") return settleMs(room, puzzle) + answerArrivalMs(room) + answerRevealMs(room, puzzle) - roomRevealMs(puzzle);
   if (phase === "result") return room.current_round >= total(room) ? 0 : PACE_ROUND_MS - NEXT_ROUND_AUTO_MS;
   if (phase === "standings") return PACE_OVERALL_MS - STANDINGS_MS + intervalMs(room);
   return 0;
