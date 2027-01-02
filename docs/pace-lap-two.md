@@ -258,3 +258,9 @@ Each cell is mean/p95 gap in ms with pass or fail against the unchanged mean lim
 | Tight Fit | 33.40 | 58.9/216 F → 35.3/90 F | 125.7/1025 F → 44.8/140 F |
 | One Bolt | 33.40 | 42.7/153 F → 23.4/43 P | 56.7/199 F → 27.1/48 P |
 | Hit Me | 33.40 | 25.1/70 P → 20.1/41 P | 76.9/255 F → 39.5/126 F |
+
+## Heavy game follow-ups
+
+The same five-game order on both builds began with Codebreaker and Stampede, then Orbit, Apex and Vertigo. All entries below are mean/p95 in ms. The means use the same budgets as the full table. The CPU profiles used a separate five-second 390 sample, starting Stampede first.
+
+Stampede was creating new font sizes for the projected gate labels every frame. A fixed font with a local transform keeps the changing projected size. Sampled CPU time in fillText fell from 765 to 25 ms in the profiles. The profiled mean fell from 248 to 151.4. Canvas work still dominates. The 2 s comparisons were 146.1/189 → 88.6/127 F and 176.4/253 → 76.2/157 F. This helps but still needs a cheaper renderer on slow hardware. Font hinting can vary at the new scale.
