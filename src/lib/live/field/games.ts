@@ -8,6 +8,7 @@ import { blockzoneLiveGame } from "../games/blockzone/game";
 import { cueBallLiveGame } from "../games/cueball/game";
 import { curlChampLiveGame } from "../games/curlchamp/game";
 import { rallyLiveGame } from "../games/rally/game";
+import { circuitLiveGame } from "../games/circuit/game";
 import type { AnyFieldGame } from "./game";
 
 const GAMES: readonly AnyFieldGame[] = [
@@ -17,6 +18,7 @@ const GAMES: readonly AnyFieldGame[] = [
   cueBallLiveGame as unknown as AnyFieldGame,
   curlChampLiveGame as unknown as AnyFieldGame,
   divideLiveGame as unknown as AnyFieldGame,
+  circuitLiveGame as unknown as AnyFieldGame,
 ];
 
 /** Finds a game by its ticket. The checks and the try-it page pass their own. */

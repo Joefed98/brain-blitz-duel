@@ -4146,6 +4146,22 @@ export function divideLiveSounds() {
     },
   };
 }
+/** Circuit Duel live (2 Jan 2027): Circuit Duel's own cues, the rival's softer. */
+export function circuitLiveSounds() {
+  quiet = new Set();
+  return {
+    turn: (mine: boolean) => sfx("circuit.turn", "arc_retro_blip", mine ? 0.4 : 0.2, mine ? 1 : 0.8),
+    refused: () => sfx("circuit.refused", "arc_retro_hit", 0.35, 0.7),
+    launch: () => sfx("circuit.launch", "arc_retro_note", 0.55),
+    gold: (mine: boolean) => sfx("circuit.gold", "arc_retro_pickup", mine ? 0.8 : 0.35, 1.1),
+    loop: (mine: boolean, points: number) => (points > 0 ? sfx("circuit.loop", "arc_fair_sting", mine ? 0.9 : 0.4, 1 + Math.min(0.3, points / 30)) : undefined),
+    /** A spark burnt out: this player's own (felt as well), or the rival's. */
+    burn(mine: boolean) {
+      sfx("circuit.burn", "arc_lose_life", mine ? 0.85 : 0.35);
+      if (mine) feel("impact");
+    },
+  };
+}
 
 /**
  * Outpost (library sounds until Joe's recordings; every slot `url: null` in manifest.ts): a tower built, an upgrade, the

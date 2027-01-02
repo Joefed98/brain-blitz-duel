@@ -5,6 +5,7 @@
 import type { ComponentType } from "react";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import { LIVE_DIVIDE_ENABLED } from "@/config/liveDivideConfig";
+import { LIVE_CIRCUIT_ENABLED } from "@/config/liveCircuitConfig";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { MatchLineState } from "./line";
 import type { LiveEnding, LivePerson } from "./people";
@@ -53,13 +54,16 @@ export interface LiveReplayProps {
 export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: ComponentType<LiveScreenProps> }>>> = {
   ...(LIVE_RALLY_ENABLED ? { "rallylive@1": () => import("../games/rally/RallyLive") } : {}),
   ...(LIVE_DIVIDE_ENABLED ? { "dividelive@1": () => import("../games/divide/DivideLive") } : {}),
+  ...(LIVE_CIRCUIT_ENABLED ? { "circuitlive@1": () => import("../games/circuit/CircuitLive") } : {}),
 };
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
   "rallylive@1": () => import("../games/rally/Still"),
   "dividelive@1": () => import("../games/divide/Still"),
+  "circuitlive@1": () => import("../games/circuit/Still"),
 };
 export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = {
   "rallylive@1": () => import("../games/rally/after"),
   "dividelive@1": () => import("../games/divide/after"),
+  "circuitlive@1": () => import("../games/circuit/after"),
 };

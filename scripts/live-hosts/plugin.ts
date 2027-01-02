@@ -16,6 +16,7 @@ export const HOSTS_SWITCHES: Readonly<Record<string, string>> = {
   "src/config/liveFieldConfig.ts": "LIVE_FIELD_ENABLED",
   "src/config/liveRallyConfig.ts": "LIVE_RALLY_ENABLED",
   "src/config/liveDivideConfig.ts": "LIVE_DIVIDE_ENABLED",
+  "src/config/liveCircuitConfig.ts": "LIVE_CIRCUIT_ENABLED",
 };
 
 /** `file`'s text with its switch on. Throws when the line isn't there, so no half-made build goes out. */

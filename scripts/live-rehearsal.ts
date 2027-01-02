@@ -26,6 +26,7 @@ import { DivideLiveBot } from "./live-divide-bot";
 import type { SimBot } from "./live-field-sim";
 import { PuckRushBot } from "./live-puck-rush-bot";
 import { RallyBot } from "./live-rally-bot";
+import { CircuitLiveBot } from "./live-circuit-bot";
 import { RealScreen, type AnyPhone } from "./live-real";
 import { until } from "./live-rooms-harness";
 import { sprintField } from "./live-sprint-bot";
@@ -40,6 +41,7 @@ export const TWO_SEAT = {
   "cue-ball": { name: "Cue Ball", id: "cueball", bot: (seat: 0 | 1, seed: number): AnyBot => new CueBallSimBot(seat, seed, CUE_SKILLS.club) },
   "curl-champ": { name: "Curl Champ", id: "curlchamp", bot: (seat: 0 | 1, seed: number): AnyBot => new CurlSimBot(seat, seed, CURL_SKILLS.club) },
   divide: { name: "The Divide", id: "dividelive", bot: (_: 0 | 1, seed: number): AnyBot => new DivideLiveBot(seed) },
+  circuit: { name: "Circuit Duel", id: "circuitlive", bot: (_: 0 | 1, seed: number): AnyBot => new CircuitLiveBot(seed) },
 } as const;
 export type TwoSeat = keyof typeof TWO_SEAT;
 export const twoSeatGame = (key: TwoSeat): AnyFieldGame => {

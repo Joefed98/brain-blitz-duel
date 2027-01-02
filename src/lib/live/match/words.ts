@@ -40,6 +40,19 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
     score: "55% of the field is 200 points. Whoever wins the match takes the higher score.",
     seconds: 60,
   },
+  "circuitlive@1": {
+    goal: "First to 12 points, or the most in 75 seconds.",
+    how: [
+      { action: "Tap a tile", detail: "to turn it, in front of your spark or theirs. Gold terminals are a point." },
+      { action: "Close a loop", detail: "by running back into your own live wire: a point for each tile inside." },
+      { action: "Inside a loop,", detail: "their live wire counts double, a terminal is 3, and their spark is 2 more.", helpOnly: true },
+      { action: "You burn out", detail: "off the board, on a tile that doesn’t meet you, or into their live wire. You’re back a second and a half later.", helpOnly: true },
+      { action: "Can’t be turned:", detail: "live wire, terminals, and the next tile of the other spark.", helpOnly: true },
+      { action: "The tiles you have joined up ahead", detail: "make your spark run faster.", helpOnly: true },
+    ],
+    score: "12 points is 200. Fewer are a share of it.",
+    seconds: 75,
+  },
 };
 
 /** `<id>@<rev>` of a round dealt live, or null. */
