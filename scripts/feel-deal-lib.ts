@@ -53,6 +53,9 @@ export interface FeelDeal {
   /** The day it was dealt and the check that replays its witness, when not the action-feel batch's. */
   date?: string;
   check?: string;
+  /** The day it was made and the check that replays its logs, where they are not the action-feel batch's. */
+  made?: string;
+  check?: string;
   /** The log that takes the seed to 200 through the server replay, or null. */
   prove: (seed: number, level: Level) => readonly ArcadeInputEvent[] | null;
 }
@@ -90,7 +93,7 @@ export async function buildFeelDeal(d: FeelDeal): Promise<void> {
   }
   writeFileSync(d.witness, gzipSync(JSON.stringify(witness), { level: 9 }));
   writeFileSync(d.out, `/**
- * ${d.name}'s deal (${d.stamp}, ${d.date ?? "30 Dec 2026"}): ${FEEL_DEAL_SIZE} seeds a level, each proved by ${d.prover} to score exactly 200
+ * ${d.name}'s deal (${d.stamp}, ${d.date ?? d.made ?? "30 Dec 2026"}): ${FEEL_DEAL_SIZE} seeds a level, each proved by ${d.prover} to score exactly 200
  * through the server replay at that level. Built by \`bun ${d.script.slice(d.script.indexOf("scripts/"))}\`, whose winning logs are in
  * ${d.witness}: ${d.check ?? "action-feel-check"} replays every one. Server-only.
  */

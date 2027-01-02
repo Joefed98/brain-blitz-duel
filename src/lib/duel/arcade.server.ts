@@ -48,8 +48,9 @@ import { skylineDealSeedV15 } from "./skylineDealV15.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
-import { INK_REV_AIM, INK_REV_ANCHORS, INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
+import { INK_REV_AIM, INK_REV_ANCHORS, INK_REV_PLUCK, INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
 import { inkAnchorSeed } from "@/lib/arcade/inkAnchors";
+import { inkPluckDealSeed } from "./inkPluckDeal.server";
 import { inkBigDealSeed } from "./inkBigDeal.server";
 import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
@@ -1100,6 +1101,9 @@ export function generateInkBridge(level?: string): InkBridgePuzzleData {
     // inkRev 20 (six anchor puzzles, 26 Dec 2026; inkAnchors.ts): 80 proved deals a level, one a seed, on a 75 s run.
     // inkRev 21 (30 Dec 2026): the same proved deals; a coin on the pot's rim tips in and its way is shown (action-feel-check).
     // arcadePreB: inkRev 19 as rooms dealt it before.
+    // inkRev 22 (the pluck, 1 Jan 2027; inkPluck.ts): firm ink, six drops, 120 proved deals a level. inkPrePluck: inkRev 21.
+    if (!(["strategyPreVisual", "inkPreFlex", "arcadePreB", "actionPreFeel", "inkPrePluck"] as const).some((pin) => dealPinned(pin)))
+      return { type: "inkbridge", seed: inkPluckDealSeed(arcadeSeed(), isInkDiff(level) ? level : "normal"), inkRev: INK_REV_PLUCK, timeLimitMs: INKBRIDGE_ANCHORS_TIME_MS };
     if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex") && !dealPinned("arcadePreB"))
       return { type: "inkbridge", seed: inkAnchorSeed(arcadeSeed()), inkRev: dealPinned("actionPreFeel") ? INK_REV_ANCHORS : INK_REV_AIM, timeLimitMs: INKBRIDGE_ANCHORS_TIME_MS };
     if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex")) return { type: "inkbridge", seed: arcadeSeed(), inkRev: INK_REV_FLEX };

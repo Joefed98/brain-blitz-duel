@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 186 | 0 | 1624 | 1810 |
+| game event | 186 | 0 | 1627 | 1813 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 109 | 113 |
 | UI tap | 3 | 0 | 75 | 78 |
-| ambience | 0 | 1 | 32 | 33 |
+| ambience | 0 | 1 | 33 | 34 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 225 | 225 |
-| **all** | 465 | 1 | 2628 | 3094 |
+| **all** | 465 | 1 | 2632 | 3098 |
 
 ## Silent and placeholder cues
 
@@ -4027,6 +4027,10 @@ Grouped by game or screen.
 | `inkbridge.trickShot` | The coin is potted after bouncing off a cloud (inkRev 10) [arcade-effects.md] | A TRICK SHOT! pop over the pot | 0–5 | recorded sound | `inkbridge.trickShot` | 600 | game event | `inkbridge.trickShot` |
 | `inkbridge.silverCoin` | The coin in flight takes a silver coin (inkRev 10; at most one per 60 ms) [arcade-effects.md] | The silver coin goes | 0–25 | recorded sound | `inkbridge.silverCoin` | 150 | game event | `inkbridge.silverCoin` |
 | `inkbridge.shamrock` | The coin in flight takes the run's shamrock (inkRev 10) [arcade-effects.md] | The shamrock goes; a SHAMROCK +20! pop when the coin is potted | 0–1 | recorded sound | `inkbridge.shamrock` | 600 | game event | `inkbridge.shamrock` |
+| `inkbridge.snap` | The pulled bridge is let go (inkRev 22), whenever the coin lands [arcade-effects.md] | The cord springs back to the thumb's dial and the bridge flicks | 5–20 | recorded sound | `inkbridge.snap` | 150 | game event | `inkbridge.snap` |
+| `inkbridge.pluck` | The coin is thrown by a bridge let go right on the landing (inkRev 22): higher off a shorter bridge and a harder pull [arcade-effects.md] | The bridge rings, Perfect or Good over it | 3–8 | recorded sound | `inkbridge.pluck` | 620 | game event | `inkbridge.pluck` |
+| `inkbridge.pluckDull` | The same, let go a little early or late (inkRev 22) [arcade-effects.md] | The bridge rings less, Early or Late over it, with its share | 0–10 | recorded sound | `inkbridge.pluckDull` | 220 | game event | `inkbridge.pluckDull` |
+| `inkbridge.strain` | While a bridge is pulled (inkRev 22): higher and louder the further the pull [arcade-effects.md] | The bridge bends to the thumb, the dial fills | loop | recorded sound | `inkbridge.strain` | loop | ambience | `inkbridge.strain` |
 | `inkbridge.draw` | Rainbow Bridge: The first segment of each drawn stroke [arcade.md] |  | 10–30 | recorded sound | `inkbridge.draw` | 910 | game event | `inkbridge.draw` |
 | `inkbridge.pot` | Rainbow Bridge: The pot of gold is reached [arcade.md] |  | 3–10 | recorded sound | `arc_rainbow_pot` (shared) | 1000 | success sting | `inkbridge.pot` |
 | `inkbridge.bump` | Rainbow Bridge: A level fails on a block [arcade.md] |  | 0–5 | recorded sound | `arc_rainbow_bump` (shared) | 200 | fail sting | `inkbridge.bump` |
@@ -6220,6 +6224,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `inkbridge.fail` | effects | `inkbridge.fail` | 528 |
 | `inkbridge.inkOut` | effects | `inkbridge.inkOut` | 528 |
 | `inkbridge.reject` | effects | `inkbridge.reject` | 528 |
+| `inkbridge.snap` | effects | `inkbridge.snap` | 150 |
+| `inkbridge.pluck` | effects | `inkbridge.pluck` | 620 |
+| `inkbridge.pluckDull` | effects | `inkbridge.pluckDull` | 220 |
+| `inkbridge.strain` | effects | `inkbridge.strain` | 1500 |
 | `slice.slicedStreak` | effects | `slice.slicedStreak` | 528 |
 | `slice.mayoSqueeze` | effects | `slice.mayoSqueeze` | 450 |
 | `slice.manyInOne` | effects | `slice.manyInOne` | 648 |

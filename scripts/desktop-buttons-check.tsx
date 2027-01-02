@@ -94,7 +94,7 @@ function backed(type: string, key: string): boolean {
   return Boolean(alt && alt.pattern.test(read(alt.file)));
 }
 const SAMPLE_TEXT: Record<string, string[]> = {
-  curling: ["↻ In", "↺ Out", "Throw"], inkbridge: ["UNDO", "RESET", "RELEASE", "Drop again"],
+  curling: ["↻ In", "↺ Out", "Throw"], inkbridge: ["Undo", "Clear", "Drop"], // Changed 1 Jan 2027 (routine consequence of inkRev 22): its three buttons
   mahjong: ["↶ Undo · free", "⤺ Reset · free"], minigolf: ["Putt", "Chip"], orbit: ["SET CHECKPOINT"], pool: ["Spin: centre"],
   bridges: ["Undo", "Reset"], fences: ["Undo", "Reset"], bomb: ["Defuse", "Reset"], spotdiff: ["Next picture"], fillomino: ["5", "Eraser"],
   minesweeper: ["Reveal", "⚑ Flag"], safe: ["Try"], sudoku: ["4", "Pencil", "Clear"], tower: ["Undo", "Reset"], trail: ["Undo", "Reset"],

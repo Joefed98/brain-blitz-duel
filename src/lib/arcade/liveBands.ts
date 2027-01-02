@@ -16,8 +16,9 @@ import { OM_BAND_CURVE, OM_STD_SPEC, ONE_MATCH_REV } from "./onematch";
 import { TF_BAND_CURVE, TF_STD_SPEC, TIGHT_FIT_REV } from "./tightfit";
 import { FLIP_REV_STRICT } from "./flip";
 import { FLIP_REV_STEADY, STEADY_STD_SPEC } from "./flipCave";
-import { INK_REV_AIM, INK_REV_STRICT, INK_V20_BAND_CURVE } from "./inkBridge";
+import { INK_REV_PLUCK, INK_REV_STRICT, INK_V22_BAND_CURVE } from "./inkBridge";
 import { INK_V21_STD } from "./inkAnchors";
+import { INK_V22_STD } from "./inkPluck";
 import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
 import { BUB_REV_ROOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V16_STD_SPEC } from "./bubble";
 import { WAV_REV_STRICT } from "./wavefront";
@@ -156,7 +157,8 @@ export const LIVE_BANDS = {
   // D6 (27 Nov 2026): inkRev 16, inkRev 15's world on each level's own figures (the levels line unchanged).
   // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026): 12 for each coin potted (0 → 120); ink efficiency and speed on top.
   // inkRev 20 (six anchor puzzles, 26 Dec 2026): 20 for each of six coins (0 → 120); ink efficiency and speed on top.
-  inkbridge: { field: "inkRev", rev: INK_REV_AIM, curve: INK_V20_BAND_CURVE, strictRev: INK_REV_STRICT, std: INK_V21_STD },
+  // inkRev 22 (the pluck, 1 Jan 2027): 10 for each of six coins (0 → 60); ink saved, plucks and speed on top.
+  inkbridge: { field: "inkRev", rev: INK_REV_PLUCK, curve: INK_V22_BAND_CURVE, strictRev: INK_REV_STRICT, std: INK_V22_STD },
   // matchupRev 12 (the arcade scoring standard, six goals and six treasures): the core's straight line (gems cleared, to
   // 108); treasure, goals, ice and big lines pay fixed amounts on top, to 200 (the help says so). matchupRev 11 before it.
   // matchupRev 13 (two-hit ice and levels): Normal's core line, matchupRev 12's (the help states Normal's figures).
@@ -438,6 +440,7 @@ export function liveStdHelp(game: LiveBandGame, lead = ""): string {
   if (game === "mahjong" && dealPinned("mahjongPreBridges")) return stdHelp(MAHJONG_TURTLE_SPEC, lead);
   if (game === "mahjong" && dealPinned("arcadePreB")) return stdHelp(MAHJONG_BRIDGE_SPEC, lead);
   if (game === "downhill" && dealPinned("downhillPreRace")) return stdHelp(DOWNHILL_STD_SPEC_V4, lead);
+  if (game === "inkbridge" && dealPinned("inkPrePluck")) return stdHelp(INK_V21_STD, lead);
   if (game === "fivehands" && (dealPinned("fivehandsPreDraft") || dealPinned("fivehandsPre128"))) return stdHelp(FH_STD_SPEC, lead);
   if (game === "rummy" && dealPinned("rummyPrePar")) return stdHelp(RUMMY_STD_SPEC, lead);
   return stdHelp(live.std, lead);

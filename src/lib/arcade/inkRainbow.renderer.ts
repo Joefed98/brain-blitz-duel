@@ -82,7 +82,7 @@ export function bowPoint(x: number, y: number, size: CanvasSize, hold: boolean):
 /* ================================ Light and pictures ================================ */
 
 /** A soft round light, kept as a sprite and scaled. */
-function glow(c: Ctx, x: number, y: number, r: number, hex: string, a: number, mode: GlobalCompositeOperation = "source-over"): void {
+export function glow(c: Ctx, x: number, y: number, r: number, hex: string, a: number, mode: GlobalCompositeOperation = "source-over"): void {
   if (a <= 0.004 || r <= 0.5) return;
   const sprite = seaSprite(`bow-glow-${hex}`, 128, (q, s) => {
     const g = q.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
@@ -98,7 +98,7 @@ function glow(c: Ctx, x: number, y: number, r: number, hex: string, a: number, m
   c.restore();
 }
 /** A soft contact shadow, wider than tall. */
-function shade(c: Ctx, x: number, y: number, rx: number, ry: number, a: number): void {
+export function shade(c: Ctx, x: number, y: number, rx: number, ry: number, a: number): void {
   const sprite = seaSprite("bow-shade", 64, (q, s) => {
     const g = q.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
     g.addColorStop(0, "rgba(8,40,20,1)");
@@ -113,7 +113,7 @@ function shade(c: Ctx, x: number, y: number, rx: number, ry: number, a: number):
   c.drawImage(sprite as CanvasImageSource, x - rx * 1.3, y - ry * 1.3, rx * 2.6, ry * 2.6);
   c.restore();
 }
-function glint(c: Ctx, x: number, y: number, r: number, a = 1): void {
+export function glint(c: Ctx, x: number, y: number, r: number, a = 1): void {
   if (a <= 0.01 || r <= 0.5) return;
   glow(c, x, y, r * 1.1, "#FFFFFF", 0.6 * a, "lighter");
   c.save();
@@ -289,12 +289,12 @@ function ribbon(c: Ctx, line: readonly P[], width: (t: number) => number, red: 1
     c.fill();
   });
 }
-function trace(c: Ctx, line: readonly P[]): void {
+export function trace(c: Ctx, line: readonly P[]): void {
   c.beginPath();
   line.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)));
 }
 /** A stroke's points, one line a stroke. */
-function strokes(segs: readonly InkSeg[], starts: readonly number[]): P[][] {
+export function strokes(segs: readonly InkSeg[], starts: readonly number[]): P[][] {
   return starts.flatMap((from, i) => {
     const own = segs.slice(from, starts[i + 1] ?? segs.length);
     return own.length ? [[{ x: own[0]!.x0, y: own[0]!.y0 }, ...own.map((s) => ({ x: s.x1, y: s.y1 }))]] : [];
@@ -304,7 +304,7 @@ function strokes(segs: readonly InkSeg[], starts: readonly number[]): P[][] {
 const redUp = (line: readonly P[]): 1 | -1 => (line[line.length - 1]!.x >= line[0]!.x ? -1 : 1);
 
 /** One drawn rail, exactly the 12 px the coin rolls on: a dark edge, seven bands with round ends, and a wet light on top. */
-function rail(c: Ctx, line: P[]): void {
+export function rail(c: Ctx, line: P[]): void {
   const R = INK_RIBBON_HALF - 0.9;
   c.save();
   c.lineCap = c.lineJoin = "round";
@@ -395,13 +395,15 @@ function preview(c: Ctx, state: InkState): void {
 
 /** The pot picture's lip: its middle, its width and its height, and the pot's feet, in the picture's own px. */
 const POT = { w: 328, h: 295, lipX: 164.5, lipW: 246, lipY: 43, foot: 284 };
-interface Isle {
+export interface Isle {
   /** The pot's middle, its lip and its feet; the picture's two scales. */
   x: number;
   lip: number;
   foot: number;
   kx: number;
   ky: number;
+  /** The picture's row that lies at the lip. */
+  row?: number;
   /** The island's middle and its size. */
   ix: number;
   iw: number;
@@ -411,30 +413,38 @@ interface Isle {
   cx: number;
   side: 1 | -1;
 }
-function isleOf(lvl: InkLevel, tick: number): Isle {
+export function isleOf(lvl: InkLevel, tick: number): Isle {
   const x = inkBucketX(lvl, tick), mouth = lvl.potW ?? 64;
   // The lip runs cap to cap (the sim's 4 px caps either side of the mouth). A wide pot is squat, not taller.
   const kx = (mouth + 8) / POT.lipW, ky = Math.min(kx, 0.34);
-  const lip = lvl.bucketY, foot = lip + (POT.foot - POT.lipY) * ky;
+  // inkRev 22's pots go to 130 px, where the lip's rounded top came 2.5 px short: its full width lies at the rim's height there.
+  const row = lvl.spoutY === undefined ? POT.lipY : 48;
+  const lip = lvl.bucketY, foot = lip + (POT.foot - row) * ky;
   const half = (POT.w * kx) / 2;
+  if (lvl.ask === "two") {
+    // inkRev 22's last drop has its bridges and birds on the pot's inner side: the island and the Captain keep to the outer one, whole inside the world (a small phone shows sky past its edge).
+    const out: 1 | -1 = lvl.bucketX > INK_WORLD_W / 2 ? 1 : -1, wall = out > 0 ? INK_WORLD_W - 1 : 1;
+    const near = x - out * half * 0.86, iw = Math.abs(wall - near);
+    return { x, lip, foot, kx, ky, row, ix: (near + wall) / 2, iw, grass: foot - 13, ih: iw * 0.55, cx: clamp(x + out * (half + 13), 22, INK_WORLD_W - 22), side: out };
+  }
   const side: 1 | -1 = lvl.bucketX > INK_WORLD_W / 2 ? -1 : 1;
   const iw = Math.max(212, POT.w * kx * 0.6 + 150);
   const ix = clamp(x + side * 40, iw / 2, INK_WORLD_W - iw / 2);
-  return { x, lip, foot, kx, ky, ix, iw, grass: foot - 13, ih: iw * 0.55, cx: x + side * (half + 26), side };
+  return { x, lip, foot, kx, ky, row, ix, iw, grass: foot - 13, ih: iw * 0.55, cx: x + side * (half + 26), side };
 }
-function drawIsland(c: Ctx, at: Isle, height: number, k: number): void {
+export function drawIsland(c: Ctx, at: Isle, height: number, k: number): void {
   // Its rock keeps clear of the foot of the screen: it is drawn shallower on a short one.
   const room = (height - 6) / k - at.grass;
   const ih = Math.max(64, Math.min(at.ih, room / 0.89));
   pic(c, "bow-island", at.ix, at.grass + ih * 0.39, at.iw, ih);
 }
-function drawPot(c: Ctx, at: Isle): void {
+export function drawPot(c: Ctx, at: Isle): void {
   shade(c, at.x, at.foot - 4, 142 * at.kx, 18 * at.ky, 0.36);
   const i = strategyImage("bow-pot");
   if (!i) return;
   c.save();
   c.imageSmoothingQuality = "high";
-  c.drawImage(i, at.x - POT.lipX * at.kx, at.lip - POT.lipY * at.ky, POT.w * at.kx, POT.h * at.ky);
+  c.drawImage(i, at.x - POT.lipX * at.kx, at.lip - (at.row ?? POT.lipY) * at.ky, POT.w * at.kx, POT.h * at.ky);
   c.restore();
 }
 /** Only the gold heaped in the pot, over a dimmed screen. */
@@ -445,9 +455,12 @@ function drawGold(c: Ctx, at: Isle, a: number): void {
   c.ellipse(at.x, at.lip - 1 * at.ky, 100 * at.kx, 44 * at.ky, 0, 0, TAU);
   c.clip();
   const i = strategyImage("bow-pot");
-  if (i) c.drawImage(i, at.x - POT.lipX * at.kx, at.lip - POT.lipY * at.ky, POT.w * at.kx, POT.h * at.ky);
+  if (i) c.drawImage(i, at.x - POT.lipX * at.kx, at.lip - (at.row ?? POT.lipY) * at.ky, POT.w * at.kx, POT.h * at.ky);
   c.restore();
 }
+
+/** Where the spout holds its coin (inkRev 22 deals its own height). */
+const spoutYOf = (lvl: InkLevel): number => lvl.spoutY ?? INK_RIBBON_SPOUT_Y;
 
 type Pose = "wait" | "cheer" | "soar" | "crouch";
 /** How tall each pose stands on the 390-wide course. */
@@ -455,7 +468,7 @@ const TALL: Record<Pose, number> = { wait: 86, cheer: 92, soar: 84, crouch: 70 }
 /** The shared final Captain's own drawings (captain2d.renderer.ts). */
 const CAPTAIN: Record<Pose, CaptainDrawing> = { wait: threeQuarter, cheer: celebrate, soar, crouch };
 /** The Captain by the middle of his feet. `side` is which side of the pot he is on: he faces it. `turn` is about his middle. */
-function drawCaptain(c: Ctx, pose: Pose, x: number, y: number, side: 1 | -1, turn = 0): void {
+export function drawCaptain(c: Ctx, pose: Pose, x: number, y: number, side: 1 | -1, turn = 0): void {
   const d = CAPTAIN[pose];
   const [x0, y0, x1, y1] = d.box as readonly [number, number, number, number];
   const k = TALL[pose] / (y1 - y0), flip = side > 0;
@@ -465,7 +478,7 @@ function drawCaptain(c: Ctx, pose: Pose, x: number, y: number, side: 1 | -1, tur
 }
 
 /** The coin at the sim's own radius: its rim is the circle that collides. */
-function drawBowCoin(c: Ctx, x: number, y: number, r: number, turn = 0, a = 1): void {
+export function drawBowCoin(c: Ctx, x: number, y: number, r: number, turn = 0, a = 1): void {
   c.save();
   c.globalAlpha *= a;
   if (!pic(c, "bow-coin", x, y, r * 2, r * 2, false, turn)) {
@@ -487,7 +500,7 @@ function drawAnchor(c: Ctx, p: P, held: boolean): void {
   }
 }
 /** Birds, one to each of the sim's boxes and exactly its size, beating their wings where they hover. */
-function drawFlock(c: Ctx, lvl: InkLevel, tick: number, startled: Map<string, number> | null): void {
+export function drawFlock(c: Ctx, lvl: InkLevel, tick: number, startled: Map<string, number> | null): void {
   const still = reducedMotion();
   lvl.blocks.forEach((b, j) => {
     if (!b.h) return;
@@ -504,13 +517,23 @@ function drawFlock(c: Ctx, lvl: InkLevel, tick: number, startled: Map<string, nu
     }
   });
 }
-function drawSpout(c: Ctx, x: number): void {
-  const w = 56, h = (w * 208) / 188;
-  pic(c, "bow-spout", x, INK_RIBBON_SPOUT_Y - INK_RIBBON_COIN - h / 2 + 3, w, h);
+/** How far the spout's picture stands above the coin it holds, and the height of its collar, as a share of the picture. */
+const PIPE = { from: 34 / 208, to: 74 / 208 };
+export function drawSpout(c: Ctx, x: number, y = INK_RIBBON_SPOUT_Y): void {
+  const w = 56, h = (w * 208) / 188, top = y - INK_RIBBON_COIN - h + 3;
+  const i = top > 0 ? strategyImage("bow-spout") : null;
+  if (i) {
+    // inkRev 22: a low spout hangs on a longer pipe, the picture's own shaft carried up off the screen.
+    const iw = i.width, ih = i.height;
+    c.drawImage(i, 0, ih * PIPE.from, iw, ih * (PIPE.to - PIPE.from), x - w / 2, -4, w, top + 4 + h * PIPE.from + 1);
+    c.drawImage(i, 0, ih * PIPE.from, iw, ih * (1 - PIPE.from), x - w / 2, top + h * PIPE.from, w, h * (1 - PIPE.from));
+    return;
+  }
+  pic(c, "bow-spout", x, top + h / 2, w, h);
 }
 
 /** The bank swallows a missed coin: it sinks where it fell, and the cloud closes over it. */
-function sinkCoin(c: Ctx, x: number, k: number, r: number, foot: number): void {
+export function sinkCoin(c: Ctx, x: number, k: number, r: number, foot: number): void {
   const y = lerp(foot - 40, foot + 14, k);
   drawBowCoin(c, x, y, r, 0, 1 - smooth(0.55, 1, k));
   const t: Tone = { lit: BANK_FOOT.lit, body: BANK_FOOT.body, shade: BANK_FOOT.shade };
@@ -525,7 +548,7 @@ function sinkCoin(c: Ctx, x: number, k: number, r: number, foot: number): void {
 
 /* ================================ The ink bar and the levels (canvas px) ================================ */
 
-function drawHud(c: Ctx, state: InkState, width: number, levels: number, now: number, shine = 0, over = false): void {
+export function drawHud(c: Ctx, state: InkState, width: number, levels: number, now: number, shine = 0, over = false): void {
   if (width < 340) {
     // A small picture (a reveal, a card): the same bar, scaled with it.
     c.save();
@@ -638,7 +661,7 @@ interface Memory {
   last: InkState | null;
   passes: Map<string, number>;
 }
-function remember(c: Ctx, state: InkState): Memory {
+export function remember(c: Ctx, state: InkState): Memory {
   const m = fxMemory<Memory>(c, "bow", state.tick, () => ({ tick: -1, turn: 0, x: 0, y: 0, on: -1, touch: -100, touchAt: { x: 0, y: 0 }, path: [], last: null, passes: new Map(), missed: null }));
   if (state.tick === m.tick && m.last) return m;
   const x = state.ball.x / FP, y = state.ball.y / FP;
@@ -672,6 +695,9 @@ function remember(c: Ctx, state: InkState): Memory {
   m.y = y;
   m.on = state.ball.on;
   m.tick = state.tick;
+  // inkRev 22 keeps the drop's own way in its state, a place a tick.
+  const trail = state.pluck?.trail;
+  if (trail?.length) m.path = Array.from({ length: trail.length >> 1 }, (_, i) => ({ x: trail[2 * i]!, y: trail[2 * i + 1]! }));
   if (!state.ended) m.last = state;
   return m;
 }
@@ -799,7 +825,7 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
   shade(c, isle.cx, isle.foot - 6, 22, 4.5, 0.34);
   drawCaptain(c, cheering ? "cheer" : ducking ? "crouch" : "wait", isle.cx, isle.foot - 4 - (cheering && !still ? Math.abs(Math.sin(age / 8)) * 14 : 0), isle.side);
   drawPot(c, isle);
-  drawSpout(c, lvl.spoutX);
+  drawSpout(c, lvl.spoutX, spoutYOf(lvl));
   if (!state.dropping && !state.ended) {
     if (m.missed) drawMissed(c, m.missed);
     preview(c, state);
@@ -863,7 +889,7 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
   }
 }
 /** A coin home: a light in the pot's mouth and a few coins that hop out of it and fall back in. */
-function landed(c: Ctx, isle: Isle, age: number): void {
+export function landed(c: Ctx, isle: Isle, age: number): void {
   const f = 1 - age / 42;
   glow(c, isle.x, isle.lip - 6, 62, "#FFE07A", 0.75 * f);
   [[-1.5, 3.4], [-0.5, 4.3], [0.6, 4], [1.5, 3.2]].forEach(([vx, vy], i) => {
@@ -902,7 +928,7 @@ function upTo(line: readonly P[], share: number): P[] {
 }
 /** The winning coin's own way down, broken wherever it bounced. */
 function wayDown(path: readonly P[], lvl: InkLevel, pot: P): P[][] {
-  const all = [{ x: lvl.spoutX, y: INK_RIBBON_SPOUT_Y - 17 }, ...path.filter((_, i) => i % 3 === 0), pot];
+  const all = [{ x: lvl.spoutX, y: spoutYOf(lvl) - 17 }, ...path.filter((_, i) => i % 3 === 0), pot];
   const out: P[][] = [[all[0]!]];
   for (let i = 1; i < all.length; i++) {
     const a = all[i - 1]!, b = all[i]!, n = all[i + 1];
@@ -957,7 +983,7 @@ function winPicture(c: Ctx, state: InkState, lvl: InkLevel, isle: Isle, mouth: P
   };
   if (t < 1.85 || t >= 3.5) captain();
   drawPot(c, isle);
-  drawSpout(c, lvl.spoutX);
+  drawSpout(c, lvl.spoutX, spoutYOf(lvl));
   const parts = wayDown(m.path.length > 4 ? m.path : state.positions.map((q) => ({ x: q.x / FP, y: q.y / FP })), lvl, mouth);
   // The way down passes behind the rails, as it did in play.
   const total = parts.reduce((n, q) => n + q.length, 0);
@@ -994,7 +1020,7 @@ function winPicture(c: Ctx, state: InkState, lvl: InkLevel, isle: Isle, mouth: P
   if (t < 0.24) drawBowCoin(c, isle.x, lerp(isle.lip - 40, isle.lip + 2, t / 0.24), INK_RIBBON_COIN, 0, 1 - smooth(0.16, 0.24, t));
   glow(c, isle.x, isle.lip - 8, 70, "#FFF0C0", 0.42 * smooth(0.2, 0.5, t));
   if (t > 0.3) glint(c, isle.x + 26 * (isle.kx / 0.293), isle.lip - 14, 9 + 3 * Math.sin(t * 5), 0.9);
-  if (t > 0.18 && pour <= 0.02) glint(c, lvl.spoutX, INK_RIBBON_SPOUT_Y - 14, 13 * smooth(0.18, 0.32, t));
+  if (t > 0.18 && pour <= 0.02) glint(c, lvl.spoutX, spoutYOf(lvl) - 14, 13 * smooth(0.18, 0.32, t));
   for (const h of heads) glint(c, h.p.x, h.p.y, h.r, h.a);
 }
 
@@ -1006,7 +1032,7 @@ function lossPicture(c: Ctx, state: InkState, ended: InkState, lvl: InkLevel, is
   shade(c, isle.cx, isle.foot - 6, 22, 4.5, 0.34);
   if (t < 1.9) drawCaptain(c, "wait", isle.cx, feet, isle.side);
   drawPot(c, isle);
-  drawSpout(c, lvl.spoutX);
+  drawSpout(c, lvl.spoutX, spoutYOf(lvl));
   drawFlock(c, lvl, ended.endedTick, null);
   if (!state.dropping) {
     c.save();
@@ -1016,7 +1042,7 @@ function lossPicture(c: Ctx, state: InkState, ended: InkState, lvl: InkLevel, is
   }
   drawRails(c, state.segs, state.strokeStarts, null);
   for (const q of anchors) drawAnchor(c, q, false);
-  if (!state.dropping) drawBowCoin(c, lvl.spoutX, INK_RIBBON_SPOUT_Y, lvl.ballR ?? INK_RIBBON_COIN);
+  if (!state.dropping) drawBowCoin(c, lvl.spoutX, spoutYOf(lvl), lvl.ballR ?? INK_RIBBON_COIN);
   // The colour runs out of every line from its middle to its ends, leaving the bare track.
   c.save();
   c.lineCap = c.lineJoin = "round";

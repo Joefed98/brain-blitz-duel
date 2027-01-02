@@ -26,8 +26,7 @@ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { CVP, PAIRS_STD_SPEC } from "../src/lib/arcade/flipCave";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
-import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
-import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N } from "../src/lib/arcade/inkAnchors";
+import { INK_PLUCK_DROPS, INK_PLUCK_LEVELS, INK_V22_STD } from "../src/lib/arcade/inkPluck";
 import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
 import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
@@ -122,7 +121,7 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "flip") specs.push(PAIRS_STD_SPEC);
   if (type === "balltrack") specs.push(BT_STD);
   if (type === "orbit") specs.push(ORBIT_RACE_STD_SPEC);
-  if (type === "inkbridge") specs.push(inkStdSpecFor(19));
+  if (type === "inkbridge") specs.push(INK_V22_STD);
   if (type === "swing") specs.push(SWING_RACE_STD_SPEC);
   if (type === "matchup")
     // matchupRev 16 (22 Dec 2026): Normal's full figures; Treasure hunter is an Expert challenge, whose chests are the same two.
@@ -330,8 +329,9 @@ function expectations(): Record<string, Expect> {
     "bubble.every-shot-counts": { say: [[24, BUB_V16_LEVELS.hard.par]] },
     // Changed 22 Dec 2026 (routine consequence of inkRev 19): the speed part for the trick shots.
     // Changed 26 Dec 2026 (routine consequence of inkRev 20): six levels, and Hard's own seconds left.
-    "inkbridge.pot-of-gold": { say: [[6, INK_ANCHOR_LEVELS_N]] },
-    "inkbridge.quick-draw": { say: [[6, INK_ANCHOR_LEVELS_N], [25, INK_ANCHOR_LEVELS.hard.speedFullLeftS]] },
+    // Changed 1 Jan 2027 (routine consequence of inkRev 22): its six drops and Hard's seconds left.
+    "inkbridge.pot-of-gold": { say: [[6, INK_PLUCK_DROPS]] },
+    "inkbridge.quick-draw": { say: [[6, INK_PLUCK_DROPS], [37, INK_PLUCK_LEVELS.hard.speedFullLeftS]] },
     "matchup.forward-planner": {},
     "matchup.goal-getter": { say: [[5, of("matchup", "Colour goals")]] },
     "matchup.treasure-hunter": { say: [[2, of("matchup", "Treasure")]] },

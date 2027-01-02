@@ -296,7 +296,8 @@ section("Grappler, Hover, Rainbow Bridge and Tempo: same play, new curves");
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's beatRev 13): Tempo's help reads beatRev 13's spec.
   // Changed 22 Dec 2026 (routine consequence of inkRev 19): Rainbow Bridge's core reads "Coins potted" (was "Levels"), still 120.
   // Changed 25 Dec 2026 (Joe's standing rule): Tempo's help reads beatRev 16's spec and Grappler's live help is the race's (Course 150, Speed 50), both read here beside the archived swingRev 20 help; before: beat.score.includes(stdHelpLines(BEAT_STD_SPEC_V13)).
-  ok(hasScorePart(SWING_V20_HELP.score, "Course", 110) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Course", 150) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Speed", 50) && hasScorePart(PUZZLE_INSTRUCTIONS.inkbridge.score, "Coins potted", 120) && PUZZLE_INSTRUCTIONS.beat.score.includes(stdHelpLines(BEAT_SONG_STD)), "the \"?\" help states the parts rooms deal");
+  // Changed 1 Jan 2027 (routine consequence of inkRev 22): Rainbow Bridge's "Coins potted" is 60 (was 120).
+  ok(hasScorePart(SWING_V20_HELP.score, "Course", 110) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Course", 150) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Speed", 50) && hasScorePart(PUZZLE_INSTRUCTIONS.inkbridge.score, "Coins potted", 60) && PUZZLE_INSTRUCTIONS.beat.score.includes(stdHelpLines(BEAT_SONG_STD)), "the \"?\" help states the parts rooms deal");
 }
 
 /* ================================ 4a. Gemstone ================================ */

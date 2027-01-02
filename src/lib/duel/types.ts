@@ -3287,7 +3287,7 @@ export interface JunctionPuzzleData {
 
 export interface InkBridgePuzzleData {
   type: "inkbridge";
-  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C); 19 = flexible ink; 21 = 20 with the coin's way shown, 30 Dec 2026; 20 = six anchor puzzles in 75 s. Absent = original blocks. */
+  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C); 19 = flexible ink; 21 = 20 with the coin's way shown, 30 Dec 2026; 20 = six anchor puzzles in 75 s. 22 = firm ink and the pluck, 1 Jan 2027. Absent = original blocks. */
   inkRev?: number;
   /** Draws the drops and bucket moves — identical for everyone. */
   seed: number;

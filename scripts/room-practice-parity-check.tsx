@@ -47,7 +47,7 @@ const PICTURE_CONTROLS: Record<string, string[]> = {
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],
-  inkbridge: ["Undo", "Reset", "Release"],
+  inkbridge: ["Undo", "Clear", "Drop"], // Changed 1 Jan 2027 (routine consequence of inkRev 22): was ["Undo", "Reset", "Release"]
   hover: ["Left engine", "Right engine"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: ["Swipe right to boost"]
   chargebank: ["Charge", "Bank"],
   // Changed 1 Jan 2027 (follows from circuitRev 3): the rail's button that moves it to the other side, until the first pulse starts.

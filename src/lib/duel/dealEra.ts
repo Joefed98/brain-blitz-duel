@@ -564,6 +564,8 @@ export const DEAL_PINS = {
   dividePreCage: { texts: false },
   /** circuit.server.ts: Circuit Duel circuitRev 2, before the gold terminals, the dead squares and the split (circuitRev 3, 1 Jan 2027). */
   circuitPreSplit: { texts: false },
+  /** arcade.server.ts: Rainbow Bridge inkRev 21 (flexible ink), before inkRev 22 (firm ink and the pluck, 1 Jan 2027). Checks written for it pin it. */
+  inkPrePluck: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

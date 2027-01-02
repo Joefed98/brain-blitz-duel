@@ -21,6 +21,7 @@ import { moonRaceGameFor, MR_FLIP } from "../src/lib/arcade/moonRace";
 import { obBotX, obHall, oneboltGameFor, OB_INPUT, OB_LIFT, OB_MAGNET, OB_STEP, type ObState } from "../src/lib/arcade/onebolt";
 import { swallowGameFor, swallowSpeed, SWALLOW_FEEL, type SwallowState } from "../src/lib/arcade/swallow";
 import { raceCatch, raceLetGo, raceMove, SWING_FLOW, swingRaceInit, SWING_REV_FLOW, SWING_REV_HERO, type RaceBody } from "../src/lib/arcade/swingRace";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { BASTION9_DEALS } from "../src/lib/duel/bastionDeal9.server";
 import { CHARGEBANK3_DEALS } from "../src/lib/duel/chargebank3Deal.server";
@@ -286,7 +287,8 @@ for (const [i, g] of GAMES.entries()) {
   for (const level of LEVELS) {
     for (let n = 0; n < 12; n++) {
       // (Rooms deal Charge & Bank's bankRev 4 since 1 Jan 2027: bankRev 3 is asked for by its era.)
-      const deal = () => generatePuzzle(g.type as never, (level === "normal" ? undefined : { level }) as never, g.type === "chargebank" ? { pins: ["chargebankPreCatch"] } : undefined) as unknown as Record<string, number>;
+      // Changed 1 Jan 2027 (routine consequence of inkRev 22): Rainbow Bridge's inkRev 21 is dealt under its era's pin.
+      const deal = () => withDealOptions({ pins: g.type === "inkbridge" ? ["inkPrePluck"] : [] }, () => generatePuzzle(g.type as never, (level === "normal" ? undefined : { level }) as never, g.type === "chargebank" ? { pins: ["chargebankPreCatch"] } : undefined)) as unknown as Record<string, number>;
       const [a, b] = [withSeededRandom(7300 + n, deal), withSeededRandom(7300 + n, deal)];
       ok(a[field] === g.rev && g.deals[level].includes(a["seed"]!), `${g.type} ${level} ${n}: rooms deal ${field} ${g.rev} from the proved list`);
       ok(JSON.stringify(a) === JSON.stringify(b), `${g.type} ${level} ${n}: the room's seed alone decides the deal`);
