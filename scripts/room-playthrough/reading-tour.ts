@@ -1,5 +1,7 @@
 /** Local disposable stage only. bun scripts/room-playthrough/reading-tour.ts stage.json 10
  * Set ONE_SCREEN=1 for one measured seat per deal, alternating sizes.
+ * IN_PAGE=1 sends the measured seats through the mounted game, with the
+ * observer installed in the lobby. Without it, submit all seats externally.
  * Other seats submit through the server and report ready at the boundary.
  * One first-round reveal and overall board in each independent deal.
  * Set up at play. Never advance the browser clock or Continue. */
@@ -13,6 +15,7 @@ import {
   callServerFn,
 } from "../server-fn-harness";
 import { mergePuzzle, splitPuzzle } from "../../src/lib/duel/secrets";
+import { pageSampler } from "./sampler";
 import { planFor } from "./answers";
 import type { PuzzleData } from "../../src/lib/duel/types";
 import { handMs, settleMs } from "../../src/lib/duel/momentTimings";
@@ -93,7 +96,7 @@ async function observe(page: Page) {
   return page.evaluate(
     () =>
       new Promise<Record<string, number>>((resolve) => {
-        const marks: Record<string, number> = {};
+        const marks: Record<string, number> = { startedAt: Date.now() };
         const start = performance.now();
         const visible = (s: string) => {
           const el = document.querySelector<HTMLElement>(s);
@@ -153,6 +156,9 @@ async function run(size: number, index: number, fixture?: string) {
         await p.waitForSelector("[data-lobby]", { timeout: 30000 });
       }),
     );
+    const inPage = !fixture && !!process.env.IN_PAGE;
+    if (inPage) await Promise.all(pages.map((p) => p.evaluate(pageSampler)));
+    const fromLobby = inPage ? Promise.all(pages.map(observe)) : null;
     await call("startRoomFn", { roomId });
     if (fixture) {
       // The same archive as retired-mid-play-check. Recreate the old room
@@ -197,7 +203,7 @@ async function run(size: number, index: number, fixture?: string) {
     const [d] =
       await sql`select puzzles_public,puzzles_private from public.duel_secrets where duel_id=${roomId}`;
     const puzzle = mergePuzzle(d!.puzzles_public[0], d!.puzzles_private[0]) as PuzzleData;
-    // Local fixture skips lobby, title and instruction waiting only.
+    // The local fixture skips title and instruction waiting only.
     await sql`update public.duels set phase='puzzle',phase_started_at=now(),round_started_at=now() where id=${roomId} and status='in_progress' and current_round=1`;
 
     await Promise.all(pages.map((p) => p.waitForSelector("[data-game-stage]", { timeout: 45000 })));
@@ -212,16 +218,26 @@ async function run(size: number, index: number, fixture?: string) {
         ),
       ),
     );
-    const result = Promise.all(pages.map(observe));
+    const result = fromLobby ?? Promise.all(pages.map(observe));
     await Promise.all(
-      users.map((_, i) =>
-        call(
+      users.map((_, i) => {
+        const page = pages[i];
+        if (page && inPage)
+          return page.evaluate(
+            (answer) => {
+              const sampler = (window as unknown as { __rp: { submit(s: string): boolean } }).__rp;
+              if (!sampler.submit(answer)) throw Error("game did not take submission");
+            },
+            planFor(puzzle, i + 1).answer,
+          );
+        return call(
           "submitAnswerFn",
           { roomId, roundNumber: 1, answer: planFor(puzzle, i + 1).answer, msRemaining: 0 },
           i,
-        ),
-      ),
+        );
+      }),
     );
+    const phaseStarts: Record<string, number> = {};
     const receipts: Record<string, string> = {};
     const sent = new Set<string>();
     const start = Date.now();
@@ -232,6 +248,7 @@ async function run(size: number, index: number, fixture?: string) {
       if (!r || r.current_round > 1) break;
       const phase = r.phase;
       if (phase === "reveal" || phase === "standings") {
+        phaseStarts[phase] = +r.phase_started_at;
         receipts[phase] =
           r.selected_categories.find((s: string) => s.startsWith("read:")) ?? "bound";
         const at =
@@ -260,7 +277,18 @@ async function run(size: number, index: number, fixture?: string) {
     }
     const [hero, second] = await result;
     console.log(
-      JSON.stringify({ size, index, widths, game: puzzle.type, hero, second, receipts, errors }),
+      JSON.stringify({
+        size,
+        index,
+        widths,
+        inPage,
+        game: puzzle.type,
+        hero,
+        second,
+        phaseStarts,
+        receipts,
+        errors,
+      }),
     );
   } finally {
     await Promise.all(pages.map((p) => p.close()));
