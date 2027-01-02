@@ -11,9 +11,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { chromiumPath } from "../arcade-viewport-lib";
 import { startSafeAreaServer } from "../safe-area-server";
-import { cardsOf, farOf, liveOf, replayOf, shotView } from "./cast";
+import { cardsOf, replayOf, shotView } from "./cast";
 import { SCENES, type Scene } from "./scenes";
-import { openTv, settled } from "./stage";
+import { bring, openTv, settled } from "./stage";
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const signed = arg("signed");
@@ -29,17 +29,13 @@ const made = new Map<string, Buffer>();
 
 async function shoot(scene: Scene): Promise<void> {
   const { players } = scene.shot;
-  // What comes after the play is shown to a TV that was there for it.
-  const played = scene.live && scene.beat !== "live";
-  const first = shotView(played ? { ...scene.shot, phase: "puzzle", at: undefined, leaves: 30_000 } : scene.shot);
+  const first = shotView(scene.shot);
   const tv = await openTv(browser, server.origin, first, { width, height, cards: cardsOf(players), replay: scene.run ? replayOf(players) : null });
   await tv.page.waitForSelector("[data-tv-beat]", { timeout: 30_000 });
-  // The line carries on saying things while the code loads, and the room's clock runs: put it back where the picture is.
-  if (scene.live) tv.say(scene.live === "far" ? { m: "far", s: farOf(players) } : { m: "live", s: liveOf(players, scene.live === "late") });
-  await tv.page.waitForTimeout(300);
-  tv.view(shotView(scene.shot));
+  // The room's clock runs while the code loads: put it back where the picture is.
+  await bring(tv, scene, scene.shot, scene.live === "climb" ? 1_500 : 300);
   await tv.page.waitForSelector(`[data-tv-beat="${scene.beat}"]`, { timeout: 5_000 }).catch(() => console.log(`  ${scene.id}: never came to ${scene.beat}`));
-  await settled(tv.page, scene.beat === "lineup" || scene.beat === "winner" ? 1_200 : 1_000);
+  await settled(tv.page, scene.live === "climb" ? 2_000 : scene.beat === "lineup" || scene.beat === "winner" ? 1_200 : 1_000);
   if (tv.errors.length) console.log(`  ${scene.id}: ${tv.errors.join(" | ")}`);
   const png = await tv.page.screenshot({ type: "png" });
   made.set(scene.id, png);

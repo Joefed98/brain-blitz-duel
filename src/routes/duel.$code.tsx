@@ -151,6 +151,7 @@ import {
   finishNow,
   leaveRoom,
   disbandRoom,
+  readyInLobby,
   readyUp,
   lockRoom,
   removePlayer,
@@ -260,6 +261,7 @@ import type { LiveReplayProps } from "@/lib/live/match/screens";
 import type { LiveEnding, LivePerson, LiveRanked } from "@/lib/live/match/people";
 import { RankedRoom } from "@/lib/live/match/rankedRoom";
 import { liveWordsOf } from "@/lib/live/match/words";
+import { useShowTv } from "@/lib/tv/show/useShowTv";
 import { usePhoneShow } from "@/lib/live/show/usePhoneShow";
 import { useWatchReactions } from "@/lib/live/useWatchReactions";
 import { whilePlayingLine } from "@/lib/live/watchReactions";
@@ -612,6 +614,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
         duel.phase === "reveal" ||
         duel.phase === "winner_reveal")
     );
+  // The game show on a TV in this room (docs/live/tv-show.md): the phones leave it the room's reveals and its pace.
+  const showTv = useShowTv();
   usePhoneShow(me && me.status !== "left" ? duel : null, players, me?.player_slot ?? 0);
   const chat = useRoomChat(duel?.id ?? null, myKey, chatActive, players);
 
@@ -1953,7 +1957,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
                 </>
               )}
             </>
-          ) : isCompactRoom(roomPlayers.length) ? (
+          ) : isCompactRoom(roomPlayers.length) || showTv ? (
             <LobbyHead code={duel.room_code} share={<LobbyActions roomCode={duel.room_code} compact />} menu={<RoomMenu items={lobbyMenu} />} />
           ) : (
             <>
@@ -1989,6 +1993,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
             canChooseLook={lookColumnsPresent(players)}
             onLookChange={(look) => setPlayerLook(duel.id, look)}
             onReport={(slot, reason) => reportPlayer(duel.id, slot, reason)}
+            onReady={() => readyInLobby(duel.id)}
           />
           {tvSheet}
           {confirmDisband && (

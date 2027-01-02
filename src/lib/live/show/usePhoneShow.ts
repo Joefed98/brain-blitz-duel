@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { DuelPlayerRow, DuelRow } from "@/lib/duel/types";
+import { lobbyReady } from "@/lib/duel/roomFlow";
 import { onComboMoment } from "@/lib/feel/combo";
 import { leaveShow, showAgain, showMoment, showMoved } from "./phoneShow";
 
@@ -10,7 +11,7 @@ export function usePhoneShow(duel: DuelRow | null | undefined, players: readonly
   // The round as the TV's view numbers it (buildTvView): 0 before the first.
   const r = duel && (duel.status === "in_progress" || duel.status === "finished") ? duel.current_round : 0;
   const f = duel?.status === "in_progress" && players.some((p) => p.player_slot === mySlot && p.submitted_round === duel.current_round);
-  const who = players.map((p) => `${p.player_slot}:${p.status}:${p.display_name}:${p.colour ?? ""}:${p.icon ?? ""}`).sort().join("|");
+  const who = players.map((p) => `${p.player_slot}:${p.status}:${p.display_name}:${p.colour ?? ""}:${p.icon ?? ""}${duel?.status === "waiting" && lobbyReady(p) ? ":ready" : ""}`).sort().join("|");
   useEffect(() => {
     if (id) showMoved({ at, r, f, who });
   }, [id, at, r, f, who]);

@@ -15,6 +15,14 @@ let show: PhoneShow | null = null;
 let seen: RoomSeen | null = null;
 let tv: { on: boolean; sound: boolean } | null = null;
 const listeners = new Set<() => void>();
+const tell = (): void => {
+  for (const fn of listeners) fn();
+};
+/** The room's TV has the game show (docs/live/tv-show.md), as the heartbeat last said; and since when the line has said that none is on. */
+let staged = false;
+let offSince: number | null = null;
+/** A TV whose page is opened again is back within this: the phones don't change their screens for it. */
+const TV_BACK_MS = 5_000;
 
 /** Whether a TV is showing the room now; null when nobody knows, so the phone shows everything itself. */
 export const readRoomTv = (): { on: boolean; sound: boolean } | null => tv;
@@ -22,6 +30,17 @@ export const onRoomTv = (fn: () => void): (() => void) => {
   listeners.add(fn);
   return () => listeners.delete(fn);
 };
+
+/**
+ * Whether the game show is on a TV in this room now, its sound on or off. The heartbeat says it is there; while the line is up
+ * the line knows sooner when it has gone. Always false in a room without the show, whose phones are as they always were.
+ */
+export const readShowTv = (): boolean => staged && (tv?.on !== false || (offSince !== null && Date.now() - offSince < TV_BACK_MS));
+export function showTvSays(on: boolean): void {
+  if (staged === on) return;
+  staged = on;
+  tell();
+}
 
 /** From the heartbeat: a TV has asked for this room lately. Opens the line once; it stays until the phone leaves the room. */
 export async function showWantedFor(roomId: string, ticketAsker: () => Promise<AskTicket>): Promise<void> {
@@ -32,8 +51,13 @@ export async function showWantedFor(roomId: string, ticketAsker: () => Promise<A
     const [{ startPhoneShow }, { openBrowserLine }, ask] = await Promise.all([import("./phoneLine"), import("./browserLine"), ticketAsker()]);
     if (room !== roomId) return;
     show = startPhoneShow(openBrowserLine, ask, (now) => {
+      if (now?.on !== false) offSince = null;
+      else if (offSince === null) {
+        offSince = Date.now();
+        setTimeout(tell, TV_BACK_MS + 50);
+      }
       tv = now;
-      for (const fn of listeners) fn();
+      tell();
     });
     onFar((share) => show?.far(share));
     if (seen) show.moved(seen);
@@ -53,6 +77,9 @@ export function leaveShow(): void {
   room = null;
   tv = null;
   seen = null;
+  staged = false;
+  offSince = null;
+  tell();
 }
 
 /** The line's own word on the TV's sound is quicker than the heartbeat's, which is only used while the line knows of no TV. */

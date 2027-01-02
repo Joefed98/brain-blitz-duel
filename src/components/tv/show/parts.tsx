@@ -183,9 +183,9 @@ export const Tick = ({ size }: { size: number }) => (
 );
 
 /** A player's badge in their colour. */
-export function Coin({ player, paint, size, dim = false }: { player: CardPlayer; paint: Paint; size: number; dim?: boolean }) {
+export function Coin({ player, paint, size, dim = false, half = false }: { player: CardPlayer; paint: Paint; size: number; dim?: boolean; /** Here, and not ready yet. */ half?: boolean }) {
   return (
-    <span className="tvs-coin" data-dim={dim ? "" : undefined} style={{ width: size, height: size, boxShadow: `0 0 0 ${Math.max(3, size * 0.04)}px ${paint.hot}` }}>
+    <span className="tvs-coin" data-dim={dim ? "" : undefined} data-half={half && !dim ? "" : undefined} style={{ width: size, height: size, boxShadow: `0 0 0 ${Math.max(3, size * 0.04)}px ${paint.hot}` }}>
       <PlayerDisc player={player} size={size} />
     </span>
   );

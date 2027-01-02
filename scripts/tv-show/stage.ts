@@ -5,7 +5,8 @@
 import type { Browser, Page, WebSocketRoute } from "playwright";
 import type { TvView } from "../../src/lib/tv/tv";
 import { DEVICE_INIT } from "../device-emulation";
-import { ROOM } from "./cast";
+import { climbOf, farOf, liveOf, ROOM, shotView, type Shot } from "./cast";
+import type { Scene } from "./scenes";
 
 export interface Tv {
   page: Page;
@@ -68,4 +69,28 @@ export async function settled(page: Page, ms = 900): Promise<void> {
     await document.fonts.ready;
     await Promise.all([...document.images].map((i) => i.decode().catch(() => undefined)));
   });
+}
+
+/** Brings a scene on as a game would: what comes after the play is shown to a TV that was there for it. */
+export async function bring(tv: Tv, scene: Scene, shot: Shot, wait = 60): Promise<void> {
+  if (scene.live) {
+    // From the round's start, so what the line then says is news to this TV.
+    tv.view(shotView({ ...shot, phase: "puzzle", leaves: undefined, at: 500, done: [] }));
+    await tv.page.waitForTimeout(wait);
+    if (scene.live === "climb") {
+      const [first, ...rest] = climbOf(shot.players);
+      tv.say({ m: "live", s: first! });
+      await tv.page.waitForTimeout(300);
+      tv.view(shotView(shot));
+      for (const s of rest) {
+        tv.say({ m: "live", s });
+        await tv.page.waitForTimeout(Math.max(500, wait));
+      }
+      await tv.page.waitForSelector("[data-tv-cut]", { state: "attached", timeout: 5_000 }).catch(() => undefined);
+      return;
+    }
+    tv.say(scene.live === "far" ? { m: "far", s: farOf(shot.players) } : { m: "live", s: liveOf(shot.players, scene.live === "late") });
+    await tv.page.waitForTimeout(wait);
+  }
+  tv.view(shotView(shot));
 }

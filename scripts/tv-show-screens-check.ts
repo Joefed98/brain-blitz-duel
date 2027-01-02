@@ -16,9 +16,9 @@ import { chromium, type Page } from "playwright";
 import { chromiumPath } from "./arcade-viewport-lib";
 import { checker } from "./live-field-prove";
 import { startSafeAreaServer } from "./safe-area-server";
-import { cardsOf, castOf, farOf, liveOf, replayOf, seatOf, shotView, slotOf, type Shot } from "./tv-show/cast";
+import { cardsOf, castOf, liveOf, replayOf, seatOf, shotView, slotOf, type Shot } from "./tv-show/cast";
 import { SCENES, type Scene } from "./tv-show/scenes";
-import { openTv, settled, type Tv } from "./tv-show/stage";
+import { bring, openTv, settled, type Tv } from "./tv-show/stage";
 
 const check = checker("tv-show-screens-check");
 /** Every name as long as the app allows, and as wide. */
@@ -49,7 +49,7 @@ const look = (page: Page): Promise<Seen> =>
       if (!text || el.closest("[data-tvs-leaving], svg, .tvs-run, .tvs-coin, button")) continue;
       let shown = 1;
       for (let e: HTMLElement | null = el; e; e = e.parentElement) shown *= Number(getComputedStyle(e).opacity);
-      if (shown < 0.05) continue;
+      if (shown < 0.05 || getComputedStyle(el).visibility === "hidden") continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const r = box(range);
@@ -76,14 +76,7 @@ const look = (page: Page): Promise<Seen> =>
   });
 
 async function put(tv: Tv, scene: Scene, shot: Shot): Promise<void> {
-  if (scene.live) {
-    // What comes after the play is shown to a TV that was there for it.
-    tv.view(shotView({ ...shot, phase: "puzzle", leaves: shot.leaves ?? 30_000, done: [] }));
-    await tv.page.waitForTimeout(60);
-    tv.say(scene.live === "far" ? { m: "far", s: farOf(shot.players) } : { m: "live", s: liveOf(shot.players, scene.live === "late") });
-    await tv.page.waitForTimeout(60);
-  }
-  tv.view(shotView(shot));
+  await bring(tv, scene, shot);
   await tv.page.waitForSelector(`[data-tv-beat="${scene.beat}"]`, { timeout: 5_000 }).catch(() => undefined);
   await settled(tv.page, scene.beat === "lead" ? 800 : 1_100);
 }

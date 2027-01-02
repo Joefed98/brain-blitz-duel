@@ -6,8 +6,11 @@
  */
 import { handMs, leadChange, PACE_ANSWER_MS, PACE_ROOM_VIEW_MS, pacedRoom, momentsOf, settleMs } from "@/lib/duel/momentTimings";
 import { placingTable, type ScoringMode } from "@/lib/duel/scoringMode";
+import { lobbyReady } from "@/lib/duel/roomFlow";
 import { roomRevealMs } from "@/lib/duel/catalogue";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
+import { duelMoment, podiumMoment } from "@/lib/sound/commentary";
+import type { CommentaryMoment } from "@/lib/sound/commentaryLines";
 import { lookingOnDark } from "@/lib/live/lastRound";
 import { tvRoundScores } from "../tv.server";
 import type { TvShowPart, TvView } from "../tv";
@@ -19,6 +22,7 @@ export function tvShowPart(room: DuelRow, players: readonly DuelPlayerRow[], res
   const dark = playing && room.current_round >= 1 && lookingOnDark(room, room.current_round, room.round_count, match);
   const lanes = playing && !dark && pacedRoom(room) && room.current_round < room.round_count;
   const lead = view.phase === "standings" ? leadChange(room, [...players], [...results]) : null;
+  const over = !view.finalHeld && (view.status === "finished" || view.phase === "winner_reveal");
   return {
     host: players.find((p) => p.user_id && p.user_id === room.host_user_id)?.display_name?.trim() || null,
     again: momentsOf(room.selected_categories) === "again",
@@ -30,6 +34,19 @@ export function tvShowPart(room: DuelRow, players: readonly DuelPlayerRow[], res
       lanes && view.phase === "reveal"
         ? tvRoundScores(results, room.current_round, new Map(view.players.map((p) => [p.slot, p.name])), puzzle)
         : null,
+    ...(view.status === "waiting" ? { ready: players.filter((p) => lobbyReady(p) || (p.user_id && p.user_id === room.host_user_id)).map((p) => p.player_slot) } : {}),
+    games: (room.tournament_history ?? []).length,
+    ...(over ? { story: storyOf(view, results) } : {}),
     firstPoints: mode === "placings" ? (placingTable(players.length)[0] ?? 0) : null,
   };
+}
+
+/** As the phones' own commentary picks it, from the same stored rounds. */
+function storyOf(view: TvView, results: readonly RoundResultRow[]): CommentaryMoment | null {
+  const rows = view.standings.map((s) => ({ slot: s.slot, position: s.position, previousPosition: null, total: s.total, ...(view.placings ? { points: s.total } : {}) }));
+  const [a, b] = rows;
+  if (rows.length > 2) return podiumMoment(rows, results, view.roundCount);
+  if (!a || !b || view.placings) return null;
+  const score = (slot: number, round: number) => results.find((r) => r.player_slot === slot && r.round_number === round)?.score ?? 0;
+  return duelMoment(Array.from({ length: view.roundCount }, (_, i) => ({ mine: score(a.slot, i + 1), theirs: score(b.slot, i + 1) })), a.total, b.total);
 }

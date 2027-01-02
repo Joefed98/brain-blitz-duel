@@ -4,7 +4,7 @@ import { APP_BUILD_ID } from "@/lib/appVersion";
 import { trackSubmission } from "@/lib/appUpdate";
 import { POLICIES, fetchFor, supabaseRead } from "@/lib/net/request";
 import { liveInvited, liveWordIn, liveWordReady } from "@/lib/live/match/phoneWord";
-import { showKnowsTv, showWantedFor } from "@/lib/live/show/phoneShow";
+import { showKnowsTv, showTvSays, showWantedFor } from "@/lib/live/show/phoneShow";
 import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import {
   readOwnAnswers,
@@ -32,6 +32,7 @@ import {
   joinRoomFn,
   leaveRoomFn,
   continueFn,
+  lobbyReadyFn,
   finishNowFn,
   roomPreviewFn,
   readyUpFn,
@@ -317,10 +318,11 @@ export async function readyUp(roomId: string, roundNumber: number): Promise<void
 export async function heartbeat(roomId: string): Promise<Record<string, string> | null> {
   // Before a game: the live games this phone can play, so the room's rounds can be dealt live (null while they are off).
   const live = liveWordIn(roomId);
-  const reply = (await heartbeatFn({ data: { roomId, ...(live ? { live } : {}) }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string>; tv?: boolean; show?: true; live?: true };
+  const reply = (await heartbeatFn({ data: { roomId, ...(live ? { live } : {}) }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string>; tv?: boolean; show?: true; stage?: true; live?: true };
   // The TV as the show (5 Dec 2026): while the room's TV plays the room's sounds, this phone keeps only its game's own.
   // The show channel says so itself, and sooner, while this phone has a line to it (live/show/phoneShow.ts).
   if (!showKnowsTv()) setRoomSoundsOnTv(reply?.tv === true);
+  if (reply) showTvSays(reply.stage === true);
   if (reply?.show)
     void showWantedFor(roomId, () => import("@/lib/live/show/show.functions").then(({ showTicketFn }) => () => showTicketFn({ data: { roomId } })));
   // This room may be dealt live rounds (live/match/door.server.ts): this phone finds out what it can play, and says so at once.
@@ -358,6 +360,11 @@ export async function checkMoves(
   moves: string,
 ): Promise<MovesView | null> {
   return (await checkMovesFn({ data: { roomId: duelId, roundNumber, moves }, fetch: fetchFor(POLICIES.read) })) as MovesView | null;
+}
+
+/** "I'm ready", in the lobby of a room whose TV has the game show. */
+export async function readyInLobby(roomId: string): Promise<void> {
+  await lobbyReadyFn({ data: { roomId }, fetch: fetchFor(POLICIES.step) });
 }
 
 /** "Continue" on the round results or standings screen. */

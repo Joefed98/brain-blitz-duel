@@ -202,6 +202,8 @@ export interface Column {
   line: number | null;
   place: number | null;
   climb: number;
+  /** Points they could still lose: drawn above the block, never as a number. */
+  risk: number;
   /** 0 lit, to 1 out. */
   dim: number;
   /** Finished: marked, and their stack stays as it is. */
@@ -223,7 +225,7 @@ export interface Board {
 }
 
 /** The stacks, in every beat that has them. */
-export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<Record<number, number>>, replay: boolean, left: number | null): Board {
+export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<Record<number, number>>, replay: boolean, left: number | null, risks: Readonly<Record<number, number>> = {}): Board {
   const { show } = view;
   const { before, now: after } = tablesOf(view);
   const n = view.players.length;
@@ -254,7 +256,7 @@ export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<
     const was = before.total.get(slot) ?? 0;
     const is = after.total.get(slot) ?? was;
     const row = stored.get(slot);
-    const col: Column = { slot, name: p.name, base: alone ? 0 : was, gain: null, total: null, line: null, place: null, climb: 0, dim: 0, home: false, ring: null, away: p.away, delay: 0, rise: RISE_MS, steady: false };
+    const col: Column = { slot, name: p.name, base: alone ? 0 : was, gain: null, total: null, line: null, place: null, climb: 0, risk: 0, dim: 0, home: false, ring: null, away: p.away, delay: 0, rise: RISE_MS, steady: false };
     if (dark) {
       const home = p.finished || beat === "held" || beat === "over";
       return { ...col, base: 0, home, dim: home ? 0 : 0.84 };
@@ -263,6 +265,7 @@ export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<
       const got = locked.get(slot);
       // A TV that came after somebody finished was never told their score: their stack waits at where it was, marked.
       if (got !== undefined || (scored && !puzzle && !p.finished)) col.gain = got ?? 0;
+      if (beat === "live" && got !== undefined && !p.finished) col.risk = Math.min(ROUND_MOST - got, risks[slot] ?? 0);
       col.home = p.finished;
       if (puzzle) col.ring = p.finished ? 1 : Math.min(0.99, far[slot] ?? 0);
       if (last && p.finished) col.dim = 0.55;
@@ -326,8 +329,11 @@ export function factOf(view: ShowView, now: Now, board: Board | null, left: numb
   const totals = (t: Table) => view.players.map((p) => t.total.get(p.slot) ?? 0);
   const done = view.players.filter((p) => p.finished).length;
   switch (now.beat) {
-    case "lobby":
-      return `${n} in`;
+    case "lobby": {
+      // Nobody has said yet: how many are here. The host says it by starting.
+      const ready = view.players.filter((p) => show.ready?.includes(p.slot)).length;
+      return ready > 1 && ready < n ? `${ready} in, ${n - ready} to come` : ready > 1 ? `${n} in, everybody’s ready` : `${n} in`;
+    }
     case "lineup": {
       if (now.since < (show.again ? LINEUP_SHOW.short : LINEUP_SHOW.line)) return null;
       const rounds = `${inWords(view.roundCount).toLowerCase()} ${view.roundCount === 1 ? "round" : "rounds"}`;

@@ -27,7 +27,7 @@ import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { liveFieldOf } from "@/lib/live/field/round";
 import { isLiveRound } from "@/lib/live/attempt/round";
 import { LIVE_WORD_MAX, liveDealing } from "@/lib/live/match/dealing";
-import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
+import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, LOBBY_READY, roomLeadKey } from "./roomFlow";
 import { isSeat } from "./seatKey";
 import { duelOutcome } from "./scoring";
 import {
@@ -139,6 +139,7 @@ import {
   deletePlayerAtSlot,
   insertRoomRemoval,
   markIntroReady,
+  markLobbyReady,
   readPlayer,
   reopenPlayerSeat,
   readPlayers,
@@ -1571,6 +1572,19 @@ export const readyUpFn = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/** "I'm ready" in the lobby, asked for while the room's TV has the game show (docs/live/tv-show.md). It is shown; the host still starts. */
+export const lobbyReadyFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string }) => ({ roomId: text(record(input)["roomId"], ID_MAX, "roomId") }))
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const player = await requireParticipant(client, data.roomId, context.userId);
+    const room = await getRoom(client, data.roomId);
+    const shown = TV_SHOW_ENABLED && room.status === "waiting" && !playerHasLeft(player) && (await (await import("@/lib/tv/show/door.server")).roomHasShow(client, room.id, Date.now()));
+    if (shown) orThrow(await markLobbyReady(client, player.id, LOBBY_READY, new Date().toISOString()), "lobby ready");
+    return { ok: true as const };
+  });
+
 /**
  * A veto (stage 9 PR 2): a tap marks the player's veto (changeable), Lock in fixes it. Only during the veto's window,
  * only a shown game, only a player still in; the server keeps who vetoed what to itself and deletes it at the close.
@@ -1810,9 +1824,11 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     if (!shown) return { ok: true as const };
     // The show channel (docs/live/server-plan.md section 13): a TV is showing the room, so the phone opens its line. Off: nothing said.
     const show = (SHOW_CHANNEL_ENABLED || TV_SHOW_ENABLED) && (await (await import("@/lib/live/show/app.server")).showWanted(client, data.roomId, Date.now()).catch(() => false)) && (await (await import("@/lib/tv/show/door.server")).roomOnChannel(client, data.roomId, Date.now()));
+    // And that TV is the game show (docs/live/tv-show.md): the phones leave it the room's reveals and its pace.
+    const stage = show && TV_SHOW_ENABLED && (await (await import("@/lib/tv/show/door.server")).roomHasShow(client, data.roomId, Date.now()));
     // The room's host is let in (live/match/door.server.ts): its phones say what they can play live. Any other room: nothing said.
     const live = !!liveDealing()?.door && (await (await import("@/lib/live/match/door.server")).roomLetIn(client, data.roomId, Date.now()));
-    return { ok: true as const, seen: shown, tv, ...(show ? { show: true as const } : {}), ...(live ? { live: true as const } : {}) };
+    return { ok: true as const, seen: shown, tv, ...(show ? { show: true as const } : {}), ...(stage ? { stage: true as const } : {}), ...(live ? { live: true as const } : {}) };
   });
 
 /**

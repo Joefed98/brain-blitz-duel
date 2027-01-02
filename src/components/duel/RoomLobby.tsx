@@ -33,10 +33,13 @@ import { RoomFooter, RoomMenu } from "./RoomFooter";
 import { RoomSettingsSheet } from "./RoomSettingsSheet";
 import { ReportSheet } from "./ReportSheet";
 import { StartBolt } from "./LobbyParts";
+import { ReadyButton, ReadyCount, ReadyMark, readyOf, ShowYou } from "./ShowLobby";
 import { isCompactRoom } from "./Standings";
 import { RoomPlate, useRoomNameplate } from "./RoomPlayer";
 import type { ReportReason } from "@/lib/safety/reports";
 import { scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
+import { lobbyReady } from "@/lib/duel/roomFlow";
+import { useShowTv } from "@/lib/tv/show/useShowTv";
 import { Button, Icon, LoadingLine, LoadingMark, Panel } from "@/design/components";
 import { FitText } from "@/components/app/FitText";
 
@@ -83,6 +86,8 @@ interface RoomLobbyProps {
   onLookChange: (look: Partial<PlayerLook>) => Promise<void>;
   /** Safety (10 Nov 2026): reports another player by their name (a tap on it, then a reason). */
   onReport?: (slot: number, reason: ReportReason) => Promise<string | void>;
+  /** "I'm ready", offered while the game show is on the room's TV (ShowLobby.tsx). */
+  onReady?: () => Promise<void>;
 }
 
 /** Ring radii as a share of the wheel's radius less half a swatch, outside in. */
@@ -253,10 +258,13 @@ export function RoomLobby({
   canChooseLook,
   onLookChange,
   onReport,
+  onReady,
 }: RoomLobbyProps) {
   const [reporting, setReporting] = useState<DuelPlayerRow | null>(null);
   const plateOf = useRoomNameplate();
   const canStart = players.length >= MIN_PLAYERS;
+  const showTv = useShowTv() && !!onReady && !inviting;
+  const crew = readyOf(players, (p) => isSeat(p, hostUserId));
   const celebrate = useCelebrationsOn();
   // A big room's lobby (11 and up): two columns, and the settings share the count's row (LobbyParts.tsx).
   // A room with a kind (rooms/KindLobby.tsx) has two columns at any size, its settings and the count in one line over them.
@@ -369,6 +377,8 @@ export function RoomLobby({
   return (
     <div className={inviting ? "flex w-full flex-1 flex-col gap-5 text-left" : "rl-lobby"} data-inviting={inviting ? "" : undefined} data-lobby={kind ? (players.length > KIND_RING_MAX ? "code" : "ring") : compact ? "compact" : "rows"}>
       {inviting ? openRow : null}
+      {showTv && me && !isHost ? <ShowYou player={me} look={myLook} /> : null}
+      {showTv && isHost && canStart ? <ReadyCount ready={crew.ready.size} of={players.length} waiting={crew.waiting} /> : null}
       {/* Under the room code: the room's settings in one line for everyone; the host's opens Room settings. */}
       {inviting && canEditSettings ? (
         <button type="button" className="jz-lit rs-invite-row press" data-room-settings disabled={dealing} onClick={() => setSettingsOpen(true)}>
@@ -515,6 +525,7 @@ export function RoomLobby({
                 ) : (
                   <span className="flex min-h-11 min-w-0 flex-1 items-center gap-2">{nameLine}</span>
                 )}
+                {showTv ? <ReadyMark ready={crew.ready.has(player.player_slot)} compact={compact} /> : null}
                 {isHost && !isMe && (
                   <RoomMenu
                     label={`Options for ${player.display_name}`}
@@ -659,7 +670,7 @@ export function RoomLobby({
               ) : (
                 <>
                   <StartBolt />
-                  <span>Start game</span>
+                  <span>{showTv ? "Start the show" : "Start game"}</span>
                 </>
               )}
             </Button>
@@ -672,6 +683,8 @@ export function RoomLobby({
         ) : (
 dealing ? (
             <LoadingLine className="rs-status" label="Dealing" size={24} />
+          ) : showTv && me && !lobbyReady(me) ? (
+            <ReadyButton onReady={onReady} />
           ) : (
             <WaitingLine className="rs-status" label={hostName ? `Waiting for ${hostName} (host) to start` : "Waiting for the host to start"} />
           )

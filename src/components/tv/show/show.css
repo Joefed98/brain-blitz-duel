@@ -65,10 +65,17 @@
   .tvs-name { position: absolute; top: 0; left: -700px; width: 1400px; text-align: center; transition: transform 420ms var(--tvs-ease), opacity 300ms ease; }
   .tvs-coin { position: relative; display: block; border-radius: 50%; transition: opacity 300ms ease; }
   .tvs-coin[data-dim] { opacity: 0.35; }
+  .tvs-coin[data-half] { opacity: 0.5; }
+  .tvs-risk { position: absolute; left: 0; width: 100%; border: 3px solid; border-radius: 7px; transform-origin: 50% 100%; opacity: 0.7; transition: transform var(--rise) var(--how) var(--wait); }
   .tvs-ring { position: absolute; }
   .tvs-ring-track { stroke: var(--jz-show-track); }
   .tvs-ring-far { transition: stroke-dashoffset 600ms ease; }
   .tvs-home { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--jz-live-you-ink); color: var(--jz-show-on-cyan); animation: tvs-pop 340ms var(--tvs-ease) both; }
+
+  /* Somebody brilliant */
+  .tvs-draw { animation: tvs-draw 900ms linear both; }
+  .tvs-thick { animation: tvs-fade 200ms ease both; }
+  .tvs-chart-place { font-size: 36px; line-height: 44px; text-align: center; color: var(--jz-show-rank); }
 
   /* Cards, frames and the panel */
   .tvs-card { position: relative; overflow: visible; border-radius: 12px; }
@@ -106,6 +113,7 @@
 @keyframes tvs-fall { from { transform: translateY(-1000px); } }
 @keyframes tvs-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes tvs-drop { from { opacity: 0; transform: translateY(-36px); } to { opacity: 1; transform: none; } }
+@keyframes tvs-draw { from { transform: scaleX(0); } }
 @keyframes tvs-fade { from { opacity: 0; } }
 @keyframes tvs-pop { from { opacity: 0; transform: scale(0.6); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {

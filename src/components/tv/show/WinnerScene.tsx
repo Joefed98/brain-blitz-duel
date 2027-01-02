@@ -77,7 +77,7 @@ export function WinnerScene({ view, now, player, colourOf }: { view: ShowView; n
     place: { ...placeFor(table.length, "stage"), ...placeSizes(crowd), x0: from, x1: 1868, ...(crowd === 16 && rest.some((s) => s.name.length > ROOMY) ? { rows: 4, reach: [44, 24] as [number, number] } : {}) },
     columns: rest.map((s, i) => {
       const on = t >= shownFrom(i);
-      return { slot: s.slot, name: nameOf(s), base: on ? s.total : 0, gain: null, total: on ? s.total : null, line: null, place: on ? s.position : null, climb: 0, dim: s.left ? 0.5 : 0, home: false, ring: null, away: false, delay: 0, rise: 400, steady: false };
+      return { slot: s.slot, name: nameOf(s), base: on ? s.total : 0, gain: null, total: on ? s.total : null, line: null, place: on ? s.position : null, climb: 0, risk: 0, dim: s.left ? 0.5 : 0, home: false, ring: null, away: false, delay: 0, rise: 400, steady: false };
     }),
   };
   const big = crowd === 4 ? 96 : 108;

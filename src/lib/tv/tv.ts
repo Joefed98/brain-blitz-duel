@@ -178,6 +178,12 @@ export interface TvShowPart {
   lanes: TvRoundScore[] | null;
   /** Placing points for winning a round, in a room that counts them. */
   firstPoints: number | null;
+  /** In the lobby: the seats that have said they are ready, and the host's. */
+  ready?: number[];
+  /** How many games this room had finished before this one. */
+  games?: number;
+  /** What the evening's end was, once the winner is known: one of the commentary's own moments (sound/commentaryLines.ts). */
+  story?: import("@/lib/sound/commentaryLines").CommentaryMoment | null;
 }
 
 export type TvAnswer = TvView | { ok: false; reason: "code" | "ended" | "busy" };

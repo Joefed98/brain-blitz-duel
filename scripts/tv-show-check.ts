@@ -9,6 +9,12 @@
  *  5. A room that counts places: the round's points alone in play, the points for places only at the standings.
  *  6. What the Captain says is true for 1, 2 and 16, level or not, and when nobody scores.
  *  7. Anything the show has no screen for is the TV as it was.
+ *  8. Who is ready in the lobby: counted only once somebody has said, and asked of nobody in a room without the show.
+ *  9. Points at risk: an outline over the block and never a number, and none for somebody who has finished.
+ * 10. Somebody brilliant: a climb of two places or a new leader that lasts, five seconds, twice a round at most, apart, and
+ *     never in a small room, the last ten or for a TV that has only just come.
+ * 11. The Captain's own lines: written ones only, without a name or a number, none twice until its pool is empty, never two
+ *     within 20 seconds nor six in a round, and none for a moment that has gone by.
  *
  *   bun scripts/tv-show-check.ts
  */
@@ -19,6 +25,9 @@ import { placingPoints } from "../src/lib/duel/scoringMode";
 import { LANE_COUNT_MS } from "../src/lib/duel/raceLanes";
 import { roomHasShow } from "../src/lib/tv/show/door.server";
 import { boardLanding, boardOf, contextOf, factOf, LANES_FROM_MS, lockScores, nowOf, showDraws, STAND, winsLine, type Locked, type ShowView } from "../src/lib/tv/show/model";
+import { CaptainLines, LINE, lineAsk, linesFor, type Pool } from "../src/lib/tv/show/captain";
+import { chartRows, CLIMB, cutFact, RoundWatch, type Cut } from "../src/lib/tv/show/watch";
+import { lobbyReady } from "../src/lib/duel/roomFlow";
 import { checker, same } from "./live-field-prove";
 import { HOSTS_SWITCHES } from "./live-hosts/plugin";
 import { TEST_SWITCHES } from "./test-address/config";
@@ -182,6 +191,102 @@ const room = (phase: string, field: object) => showDraws({ ...show({ players: 4 
 check(!room("puzzle", { party: { game: "offbalance", rev: 1 } }) && room("reveal", { party: { game: "offbalance", rev: 1 } }), "a party game's field has the screen while it is played, and the show has it again from the reveal");
 check(!room("puzzle", { table: { game: "trioparty", rev: 1 } }) && !room("result", { race: { game: "hoverlive", rev: 1 } }), "so have a room at one table and a race");
 check(/if \(!showDraws\(view\)\) return usual;/.test(read("src/routes/tv.tsx")) && /lazy\(/.test(read("src/routes/tv.tsx")), "the TV page asks that, and fetches the show's code only for it");
+
+/* 8. Who is ready */
+{
+  const eight = castOf(8);
+  const lobby = (ready: string[]) => show({ players: 8, status: "waiting", phase: "starting", ready });
+  line("8 in", says(lobby([]), 0));
+  line("7 in, 1 to come", says(lobby(eight.filter((id) => id !== "jo")), 0));
+  line("8 in, everybody’s ready", says(lobby(eight.slice(1)), 0));
+  check(same(lobby(["kit"]).show.ready, [1, eight.indexOf("kit") + 1]), "the seats that have said so, and the host’s");
+  check(show({ players: 8 }).show.ready === undefined, "and nothing of it once the game is on");
+  check(!lobbyReady({ ready_round: 0 }) && lobbyReady({ ready_round: 1 }), "the mark is one the game itself never makes");
+  const fn = read("src/lib/duel/duel.functions.ts").split("export const lobbyReadyFn")[1]!.split("\nexport const")[0]!;
+  check(/TV_SHOW_ENABLED && room\.status === "waiting"/.test(fn) && /roomHasShow\(/.test(fn), "only a room with the show, in its lobby, takes it");
+  check(/\.eq\("status", "active"\)\.eq\("ready_round", 0\)/.test(read("src/lib/data/players.server.ts").split("markLobbyReady")[1]!.split("\n}")[0]!), "and it is never written over a mark a game has made");
+}
+
+/* 9. Points at risk */
+{
+  const v = show({ players: 4, leaves: 40_000, done: [castOf(4)[0]!] });
+  const live = new Map(liveOf(4));
+  const b = boardOf(v, nowOf(v, Date.now()), live, {}, false, 40_000, { 1: 30, 2: 30, 3: 9_999 });
+  const col = (slot: number) => b.columns.find((c) => c.slot === slot)!;
+  check(col(2).risk === 30 && col(4).risk === 0, "what a player could still lose stands over their points");
+  check(col(1).risk === 0, "a finished player has nothing at risk");
+  check(col(3).risk === 200 - live.get(3)!, "and nobody stands higher than a round can take them");
+  check(col(2).gain === live.get(2) && col(2).total === col(2).base + live.get(2)!, "their figures count none of it");
+  const r = show({ players: 4, phase: "result" });
+  check(boardOf(r, at(r, 4_000), live, {}, false, null, { 2: 30 }).columns.every((c) => c.risk === 0), "nor does a board of stored scores show any");
+}
+
+/* 10. Somebody brilliant */
+{
+  const totals = (kit: number, n = 8) => new Map(Array.from({ length: n }, (_, i): [number, number] => (i === n - 1 ? [n, kit] : [i + 1, 500 - i * 10])));
+  /** A round told from its start: `kit` at each second. Returns what was cut to, and when. */
+  const run = (kit: (s: number) => number, opts: { n?: number; length?: number; from?: number } = {}) => {
+    const w = new RoundWatch();
+    const cuts: [number, Cut][] = [];
+    const length = opts.length ?? 90;
+    for (let t = (opts.from ?? 0) * 1_000; t < length * 1_000; t += 250) {
+      const cut = w.see({ key: "r", now: 1_000_000 + t, since: t, left: length * 1_000 - t, totals: totals(kit(t / 1_000), opts.n), best: 50 });
+      if (cut && !cuts.some(([, c]) => c === cut)) cuts.push([t, cut]);
+    }
+    return { cuts, w };
+  };
+  const climb = run((s) => (s < 30 ? 400 : s < 36 ? 445 : 455));
+  check(climb.cuts.length === 1 && climb.cuts[0]![1].from === 8 && climb.cuts[0]![1].to === 6 && !climb.cuts[0]![1].lead && climb.cuts[0]![0] - 36_000 <= 1_500, `two places up, and the cut within 1.5 s (${JSON.stringify(climb.cuts.map(([t, c]) => [t, c.from, c.to, c.secs]))})`);
+  line("8th to 6th in 6 seconds", climb.cuts[0] ? cutFact(climb.cuts[0][1], "Kit") : null);
+  const slow = run((s) => (s < 20 ? 400 : s < 40 ? 445 : 455));
+  check(slow.cuts.length === 0, "two places in twenty seconds are nothing to stop for");
+  const brief = run((s) => (s >= 30 && s < 30.5 ? 455 : 400));
+  check(brief.cuts.length === 0, "nor is a place won and lost again at once");
+  const first = run((s) => (s < 30 ? 495 : 505), { n: 8 });
+  check(first.cuts.length === 1 && first.cuts[0]![1].lead && cutFact(first.cuts[0]![1], "Kit") === "Kit takes the lead", "a new leader is");
+  const often = run((s) => (Math.floor(s / 12) % 2 ? 505 : 400), { length: 200 });
+  check(often.cuts.length === CLIMB.most && often.cuts[1]![0] - often.cuts[0]![0] >= CLIMB.apart, `twice a round at most, 15 s apart (${often.cuts.map(([t]) => t).join(", ")})`);
+  check(run((s) => (s < 76 ? 400 : 505)).cuts.length === 0, "never so late that the last ten would cut it short");
+  check(run((s) => (s < 30 ? 400 : 505), { n: 4 }).cuts.length === 0, "never in a room of four or fewer");
+  check(run((s) => (s < 41 ? 400 : 505), { from: 40 }).cuts.length === 0, "a TV that has just come hears everybody’s score at once, and nobody climbed");
+  check(same([chartRows(8, 6), chartRows(16, 1), chartRows(16, 12), chartRows(16, 16)], [{ rows: 8, first: 1 }, { rows: 9, first: 1 }, { rows: 9, first: 8 }, { rows: 9, first: 8 }]), "the chart has everybody, or the nine places round the climber");
+}
+
+/* 11. The Captain's own lines */
+{
+  const pools: Pool[] = ["again", "title_vertigo", "title_final", "sixty", "lead", "climb", "reveal_vertigo", "standingsPerfect", "standingsTight", "standingsPull", "standingsFinal", "standingsClimb", "podiumComeback", "podiumLastRound", "podiumDominant", "duelLastRound", "duelClose", "duelDominant"];
+  const all = pools.flatMap((p) => linesFor(p));
+  check(all.length === 33 && !all.some((l) => /\d|\byou\b|\byour\b|'/i.test(l)), `${all.length} written lines: no number, and none said to one player`);
+  check(linesFor("standingsSlip").length === 0, "nothing is said of somebody who has slipped");
+  let kept: string[] = [];
+  const store = { read: () => kept, write: (said: readonly string[]) => void (kept = [...said]) };
+  let him = new CaptainLines("ZK4P", store);
+  const first = him.line({ key: "standings:2", pool: "standingsTight" }, "standings", 2, 0);
+  check(linesFor("standingsTight").includes(first ?? ""), "a moment has a line of its own");
+  check(him.line(null, "standings", 2, LINE.shown - 1) === first && him.line(null, "standings", 2, LINE.shown) === null, "for three seconds, and then the fact again");
+  check(him.line({ key: "standings:2", pool: "standingsTight" }, "standings", 2, 60_000) === null, "once for each moment");
+  check(him.line({ key: "sixty:3", pool: "sixty" }, "live", 3, LINE.apart - 1) === null, "never two within 20 seconds");
+  const heard = [first];
+  for (let r = 3; r <= 4; r++) {
+    him = new CaptainLines("ZK4P", store);
+    heard.push(him.line({ key: `standings:${r}`, pool: "standingsTight" }, "standings", r, r * 100_000));
+  }
+  check(new Set(heard).size === 3 && !heard.includes(null), "a room hears every line of a pool before one comes back, even on a TV opened again");
+  check(him.line({ key: "standings:5", pool: "standingsTight" }, "standings", 5, 600_000) !== null, "and then they may");
+  const talker = new CaptainLines("AAAA", { read: () => [], write: () => undefined });
+  const many = pools.filter((_, i) => talker.line({ key: `k${i}`, pool: pools[i]! }, "live", 1, i * 30_000) !== null);
+  check(many.length === LINE.most, "no more than five in a round");
+  const quiet = { moved: true, leads: 1, climbed: true, cut: false };
+  const live = show({ players: 8, leaves: 9_000 });
+  check(lineAsk(live, nowOf(live, Date.now()), 9_000, quiet) === null, "the clock has the last ten seconds to itself");
+  check(lineAsk(live, nowOf(live, Date.now()), 30_000, { ...quiet, cut: true }) === null, "and a close look has its own fact");
+  const dark = show({ players: 8, round: 6, leaves: 30_000 });
+  check(lineAsk(dark, nowOf(dark, Date.now()), 30_000, quiet) === null, "in a dark final he says nothing of the game");
+  const standings = show({ players: 8, phase: "standings" });
+  const from = (standings.show.lead?.ms ?? 0) + STAND.line;
+  check(lineAsk(standings, at(standings, from), null, quiet) !== null && lineAsk(standings, at(standings, from + LINE.late), null, quiet) === null, "a moment that has gone by isn’t spoken of");
+  check(lineAsk(show({ players: 8, phase: "starting", round: 1, games: 1 }), { beat: "lineup", since: 2_700, next: null }, null, quiet) === null && lineAsk(show({ players: 8, phase: "starting", round: 1, games: 2 }), { beat: "lineup", since: 2_700, next: null }, null, quiet)?.pool === "again", "“We’ve been here before” is for the third show");
+}
 
 check.report();
 process.exit(0);
