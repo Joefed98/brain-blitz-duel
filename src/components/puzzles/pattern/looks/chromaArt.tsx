@@ -1,4 +1,5 @@
 /** Chroma Lines' December 2026 marbles and tubes (docs/build-dec-2026/, signed): the art the board and its box share. */
+import { memo } from "react";
 import type { FlowColour } from "@/lib/duel/types";
 
 /** A line's colour in this look. Colour is the only thing that tells the marbles apart, so the fourteen stand well clear. */
@@ -31,10 +32,10 @@ export function ChromaPaints({ id, colours, glow = false }: { id: string; colour
     <defs>
       {[...new Set(colours)].map((c) => (
         <radialGradient key={c} id={`${id}-${c}`} cx="0.34" cy="0.3" r="0.76">
-          <stop offset="0" stopColor={chromaMix(CHROMA_HEX[c], 0.1)} />
+          <stop offset="0" stopColor={chromaMix(CHROMA_HEX[c], 0.2)} />
           <stop offset="0.42" stopColor={chromaMix(CHROMA_HEX[c], -0.03)} />
           <stop offset="0.66" stopColor={chromaMix(CHROMA_HEX[c], -0.24)} />
-          <stop offset="0.86" stopColor={chromaMix(CHROMA_HEX[c], -0.5)} />
+          <stop offset="0.86" stopColor={chromaMix(CHROMA_HEX[c], -0.55)} />
           <stop offset="0.96" stopColor={chromaMix(CHROMA_HEX[c], -0.4)} />
           <stop offset="1" stopColor={chromaMix(CHROMA_HEX[c], -0.12)} />
         </radialGradient>
@@ -61,7 +62,7 @@ export function ChromaPaints({ id, colours, glow = false }: { id: string; colour
 }
 
 /** One glossy marble of radius `r` at (x, y). */
-export function Marble({ id, colour, x, y, r }: { id: string; colour: FlowColour; x: number; y: number; r: number }) {
+export const Marble = memo(function Marble({ id, colour, x, y, r }: { id: string; colour: FlowColour; x: number; y: number; r: number }) {
   const hex = CHROMA_HEX[colour];
   return (
     <g transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(r / 20).toFixed(4)})`}>
@@ -73,7 +74,7 @@ export function Marble({ id, colour, x, y, r }: { id: string; colour: FlowColour
       <path d="M2 16.600C7 16.200 11.500 13 14.200 8.800" stroke={chromaMix(hex, 0.88)} strokeWidth="1.300" strokeLinecap="round" fill="none" opacity="0.85" />
     </g>
   );
-}
+});
 
 /** A one-way route's end: a ring of its colour round an open middle. */
 export function MarbleRing({ colour, x, y, r }: { colour: FlowColour; x: number; y: number; r: number }) {
@@ -114,7 +115,7 @@ export function tubeStrokes(hex: string, w: number): { stroke: string; width: nu
     { stroke: chromaMix(hex, -0.07), width: w * 0.8 },
     { stroke: hex, width: w * 0.68 },
     { stroke: chromaMix(hex, 0.3), width: w * 0.17, opacity: 0.5, dx: -w * 0.18, dy: -w * 0.2 },
-    { stroke: chromaMix(hex, 0.6), width: w * 0.09, opacity: 0.9, dx: -w * 0.18, dy: -w * 0.2 },
+    { stroke: chromaMix(hex, 0.76), width: w * 0.075, opacity: 0.94, dx: -w * 0.18, dy: -w * 0.2 },
     { stroke: chromaMix(hex, 0.6), width: Math.max(0.6, w * 0.03), opacity: 0.45, dx: w * 0.22, dy: w * 0.3 },
   ];
 }
