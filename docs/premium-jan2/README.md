@@ -47,6 +47,7 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 | Coral Pop | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/bubble/look/mid-390x844.webp) | [Centre][bubble] | [Right][bubble] | Reef reflections, rim light and burst | Median 16.7 → 16.7, mean 29.7 → 24.1, p95 66.6 → 33.4. Both means and p95 lower. | PASS assets, e6-check, reveal-score-check. Pending arcade-play-check, arcade-fx-check, arcade-self-replay-check |
 | Interlock | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/tilegrid/look/sheet.png) | [Centre][tilegrid] | [Right][tilegrid] | Raised tiles, ring light and a softer landing | Median 16.7 → 16.7, mean 30.9 → 24.5, p95 83.3 → 66.6. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, depth-tilegrid-check |
 | Double Take | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/spotdiff/look/spotdiff.png) | [Centre][spotdiff] | [Right][spotdiff] | Image depth and finish movement | Median 16.7 → 16.7, mean 29.1 → 19.8, p95 66.6 → 33.3. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, depth-doubletake-check |
+| Forage | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/wordhunt/look/sheet.png) | [Centre][wordhunt] | [Right][wordhunt] | Letter press and path response | Median 33.4 → 16.7, mean 73.8 → 51.8, p95 250.0 → 183.3. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, depth-wordhunt-check |
 
 [letterwheel]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/letterwheel
 [strikeout]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/strikeout
@@ -91,3 +92,4 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 [bubble]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/bubble
 [tilegrid]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/tilegrid
 [spotdiff]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/spotdiff
+[wordhunt]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/wordhunt

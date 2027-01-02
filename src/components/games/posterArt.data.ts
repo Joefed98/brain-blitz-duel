@@ -127,7 +127,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   vertigo: "69916a4466",
   wavefront: "cd199d5ae1",
   whack: "1846c19aef",
-  wordhunt: "23a66369ab",
+  wordhunt: "0ac7dac6c5",
   wordsearch: "29867bfcee",
   wordslide: "ed2a7dc607",
   wordsmith: "533d2157c9",
