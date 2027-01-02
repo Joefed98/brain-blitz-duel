@@ -185,3 +185,4 @@ For the following sets the local harness can also resize a running board for its
 | [Grappler](swing/) | Bring the finish forward on the rope and hang longer on a late drop. | Count catches and show the fraction left beside the route. |
 | [Crazy Golf](minigolf/) | Spread the light from the cup faster and linger if one hole remains. | Keep stroke counts visible on unfinished holes, marked ×. |
 | [Downhill](downhill/) | Shorten the winning glide and let the skis run on when close to the line. | Show missed gates and the time they cost, including a clean run. |
+| [Blockzone](blockfall/) | Turn the rows gold in a tighter wave. Stretch the last compression on a close score. | Compare cleared lines and biggest clear with cascade lines. |

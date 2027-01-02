@@ -254,7 +254,7 @@ const PLANS: Record<string, Plan> = {
     stats: (s, run) => [
       { label: "Lines", value: `${num(s.lines)}` },
       { label: "Best clear", value: run.peak.clear ? plural(run.peak.clear, "line") : "none" },
-      { label: "Pieces", value: `${num(s.pieces)}` },
+      s.chained === undefined ? { label: "Pieces", value: `${num(s.pieces)}` } : { label: "By cascade", value: String(num(s.chained)) },
     ],
   },
 };

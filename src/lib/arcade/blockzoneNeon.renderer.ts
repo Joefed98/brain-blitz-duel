@@ -493,9 +493,9 @@ function winFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, fr
   ctx.clip();
   stack(ctx, s, L, from, 0, (r, c) => {
     const far = r >= row ? r - row : 0;
-    const gold = T > 1.62 + far * 0.13 + c * 0.028;
+    const gold = T > 1.49 + far * 0.11 + c * 0.026;
     const flash = r >= row + 1 ? 0 : smooth(0.5, 0.75, T - c * 0.03) * (1 - smooth(1.75, 2.75, T));
-    const turned = gold ? 1 - smooth(0, 0.4, T - (1.62 + far * 0.13 + c * 0.028)) : 0;
+    const turned = gold ? 1 - smooth(0, 0.4, T - (1.49 + far * 0.11 + c * 0.026)) : 0;
     return { ...(gold ? { tone: AMBER } : {}), lit: Math.max(flash, turned * 0.8, 0.35 * (r === row + 1 ? smooth(0.6, 0.9, T) * (1 - smooth(1.8, 2.4, T)) : 0)) };
   });
   // On a completed clear, the upper beam starts as an afterimage of the
@@ -587,7 +587,7 @@ function seamLine(ctx: Ctx, x0: number, x1: number, y: number, u: number, a: num
 
 function entryFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, from: number): void {
   const { s: q, x, y, u } = L;
-  const t = clock.t;
+  const t = clock.t - ((s.pts ?? 0) >= 135 ? 0.18 * Math.sin(Math.PI * clock.t / (BLOCKZONE_FINISH_MS / 1000)) : 0);
   const p = s.piece;
   const cells = bfCells(p.shape, p.turn).map(([i, j]) => [p.x + i, p.y + j - BF_HIDDEN] as const);
   // The piece that could not come in stands over the well's mouth, so the well slides down until it shows.
@@ -621,7 +621,7 @@ function entryFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, 
 
 function timeFinish(ctx: Ctx, s: BfState, L: BlockzoneLayout, clock: EndClock, from: number): void {
   const { s: q, x, y, u } = L;
-  const t = clock.t;
+  const t = clock.t - ((s.pts ?? 0) >= 135 ? 0.18 * Math.sin(Math.PI * clock.t / (BLOCKZONE_FINISH_MS / 1000)) : 0);
   const top = topRow(s);
   const line = Math.min(BF_H, top + 2);
   const at = y + line * q;
