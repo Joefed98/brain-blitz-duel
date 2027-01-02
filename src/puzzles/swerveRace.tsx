@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import { ActionStill } from "@/components/puzzles/ActionStill";
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { swerve as rivalRead } from "@/lib/live/rival/reads";
 import { preloadActionArt } from "@/lib/arcade/actionArt";
@@ -342,7 +343,12 @@ export function SwerveRaceStage({
       encodeRun={encodeSwerveRaceRun}
       inputKind={SVR_INPUT_KIND}
       pointer={() => null}
-      overlay={(send) => <Thumbs controls={controls} view={view} send={send} />}
+      overlay={(send) => (
+        <>
+          <Thumbs controls={controls} view={view} send={send} />
+          <ActionEdge />
+        </>
+      )}
       keys={(kind, key, send, _state: SvrState, event) => {
         const k = key.length === 1 ? key.toLowerCase() : key,
           on = kind === "down";
