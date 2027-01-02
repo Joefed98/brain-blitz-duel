@@ -1490,7 +1490,7 @@ function gradeUnderRev(
       if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
         // swerveRev 6 (31 Dec 2026, the space race): the stored course at the stored level; only the server's replay scores.
         const replayStart = performance.now();
-        const run = replaySwerveRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best);
+        const run = replaySwerveRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best, puzzle.swerveRev ?? 6);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         if (arcadeDiag.replayMs > 500)

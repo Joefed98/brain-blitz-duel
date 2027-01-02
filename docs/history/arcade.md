@@ -1943,6 +1943,21 @@ thumb points the nose, the right thumb is the engine, and lifting it is the drif
   flips pay speed when done by rock, and the boost has to be earned by flying close.
 - **A 120 course deal a level**, each course with a kept run that scores 200 through the server.
 
+## Swerve, made readable (2 Jan 2027): `swerveRev` 7
+
+An independent review called Swerve the weakest game on the Ranked roster, 5 out of 10, because a player cannot see what they are doing: the nose and
+the way the ship is going can differ and nothing showed it, rocks in front hid the gap and the hit, and two circles read as twin sticks. The reading
+was fixed first and the tuning after it. Deal pin `swervePreSight`. Everything about it, with the tables: `docs/arcade-standard/swerve.md` "swerveRev 7".
+Proof: `scripts/swerve-sight-check.ts`; swerveRev 6's rounds: `scripts/swerve-sight-legacy-check.ts` (120 runs recorded before any of it was written).
+
+- **The line is the sim's own.** The blue flight path is the sim run on with the thumbs as they are, and the gold one is the sim run on with the
+  engine pressed, so neither can promise a turn the ship does not make. Both only read: swerveRev 6's numbers would have allowed them, but its rounds
+  keep the look they were played with.
+- **One thing at a time.** One word by the engine pad, for the one move that matters now; the words over the ship for a burn and a boost are gone.
+- **The tuning moved the pay, not the rule.** The engine alone is slower, the flip, the boost and the burn are worth more, and the proved best run is
+  one a person could come near.
+- Found on the way: in 3D the planets and stars were painted over rocks that stood in front of them. Fixed for both stamps (drawing only).
+
 
 ## Vertigo, the rolling race (31 Dec 2026): `vertigoRev` 4
 

@@ -100,7 +100,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   bintoss: (p, a) => replayBinTossRun(p.seed, a, p.binRev, p.level, p.swCalls),
   bullseye: (p, a) => ((p.bullRev ?? 0) >= BULLSEYE_REV_COMEBACK ? replayFlight10Run(p.seed, a, p.level, p.bullRev) : replayBullseyeRun(p.seed, a, p.winds, p.bullRev)),
   // Swerve: the race (swerveRev 6) and the rock field (swerveRev 2 to 5) have an engine replay; the lane runner has none.
-  swerve: (p, a) => (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? replaySwerveRaceRun(p.seed, a, puzzleLevel(p), p.best) : replaySwerve2Run(p.seed, a, p.level, p.swerveRev),
+  swerve: (p, a) => (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? replaySwerveRaceRun(p.seed, a, puzzleLevel(p), p.best, p.swerveRev!) : replaySwerve2Run(p.seed, a, p.level, p.swerveRev),
   matchup: (p, a) => replayMatchupRun(p.seed, a, p.matchupRev),
   breaker: (p, a) => replayBreakerRun(p.seed, a, p.brkRev),
   pinball: (p, a) => replayPinballRun(p.seed, a, p.pinRev),

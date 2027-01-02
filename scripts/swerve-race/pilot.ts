@@ -7,11 +7,11 @@ import { rngStep, rngValue } from "../../src/lib/arcade/engine";
 import {
   svrCourse,
   svrNear,
-  SVR_LEVELS,
   SVR_RIDGE,
   SVR_SLOT,
   type SvrCourse,
   type SvrLevel,
+  type SvrRev,
 } from "../../src/lib/arcade/swerveRaceCourse";
 import {
   svrAhead,
@@ -22,7 +22,7 @@ import {
   svrStep,
   SVR_BOOST,
   SVR_FLIP,
-  SVR_FLY,
+  svrFly,
   SVR_ROLL_LEFT,
   SVR_ROLL_RIGHT,
   SVR_RUN_TICKS,
@@ -104,7 +104,9 @@ function stick(C: SvrCourse, s: SvrState, it: Intent, slip?: Slip): [number, num
     const sx = (px * rx + py * ry + pz * rz) / Q,
       sy = (px * s.ux + py * s.uy + pz * s.uz) / Q,
       sl = Math.hypot(sx, sy) || 1;
-    const share = curve(it.eng ? (ang * it.gain) / SVR_FLY.leanOn : (ang * 1.06) / SVR_FLY.leanOff);
+    const share = curve(
+      it.eng ? (ang * it.gain) / svrFly(s.svr).leanOn : (ang * 1.06) / svrFly(s.svr).leanOff,
+    );
     a = (sx / sl) * share;
     b = (sy / sl) * share;
   }
@@ -293,7 +295,7 @@ function choices(C: SvrCourse, s: SvrState, k: Skills, fine: boolean): Intent[] 
       if (fine && k.burn) add({ eng: 0, aim: 0, flick: SVR_FLIP });
     }
   }
-  if (k.boost && s.charge >= SVR_FLY.boostFrom && (fine || s.charge > 420)) {
+  if (k.boost && s.charge >= svrFly(s.svr).boostFrom && (fine || s.charge > 420)) {
     add({ aim: 48, flick: SVR_BOOST });
     if (fine) add({ aim: 80, flick: SVR_BOOST });
   }
@@ -368,9 +370,15 @@ export function prove(
   width = 24,
   k: Skills = ALL,
   grain = 10,
+  rev: SvrRev = 7,
 ): { events: Ev[]; state: SvrState } {
-  const C = svrCourse(seed, level),
-    r = beam(C, svrInit(seed, level), k, { width, grain, ticks: SVR_RUN_TICKS, fine: true });
+  const C = svrCourse(seed, level, rev),
+    r = beam(C, svrInit(seed, level, SVR_RUN_TICKS, rev), k, {
+      width,
+      grain,
+      ticks: SVR_RUN_TICKS,
+      fine: true,
+    });
   return { events: log(r.best), state: r.best.s };
 }
 
@@ -393,8 +401,9 @@ export function fly(
   dice: number,
   /** From this state on, and no further than this tick (the intro's recorder flies a race a stretch at a time). */
   part: { from?: SvrState; until?: number } = {},
+  rev: SvrRev = part.from?.svr ?? 7,
 ): { events: Ev[]; state: SvrState } {
-  const C = svrCourse(seed, level),
+  const C = svrCourse(seed, level, rev),
     slip: Slip = { rng: (dice * 7919 + seed) | 0, ex: 0, ey: 0 },
     events: Ev[] = [];
   const roll = (): number => {
@@ -403,7 +412,7 @@ export function fly(
   };
   const until = part.until ?? SVR_RUN_TICKS;
   fresh = part.from?.tick ?? -9;
-  let s = part.from ? svrClone(part.from) : svrInit(seed, level),
+  let s = part.from ? svrClone(part.from) : svrInit(seed, level, SVR_RUN_TICKS, rev),
     lapse = 0,
     held: Intent = { eng: 1, aim: 48, ox: 0, oy: 0, flick: 0, gain: 2, way: -1 };
   while (!s.done && s.tick < until) {
@@ -443,4 +452,4 @@ export function fly(
   return { events, state: s };
 }
 export const metres = (s: SvrState): number => Math.round(s.far / 256);
-export { SVR_LEVELS, SVR_RIDGE, SVR_SLOT };
+export { SVR_RIDGE, SVR_SLOT };
