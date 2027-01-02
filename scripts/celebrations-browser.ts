@@ -138,8 +138,7 @@
  *    Changed with Joe's approval, 25 Dec 2026 (#919, #920 and the Solution / Yours fix): only "reveal150" re-recorded; every
  *    other entry byte-identical. Attribute order on three tags, an empty style="", and "repeat(3, minmax(0px, 1fr))"
  *    written out as three columns. The settled screen is pixel-identical to the one recorded with #906.
- *    2 Jan 2027 (Joe's yes that day to a page changed only by a signed look): only "home", by exactly the two content hashes of
- *    Hover's tile (its new look, hoverRev 17); every other entry byte-identical.
+ *    Changed with Joe's approval, 2 Jan 2027: only "lobby3" ("About 13 min") and "home" (Hover's tile, its new look); every other entry byte-identical.
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

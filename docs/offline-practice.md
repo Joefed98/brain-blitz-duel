@@ -132,11 +132,6 @@ never asks again, and the launch screen would stay up for good. The start guard 
 again once: when the start-up module fails, or with no signal after 12 s. Never twice in a minute, and never once the app has
 started. `offline-start-check` proves it.
 
-Since 2 Jan 2027, when that second open can't start either, the launch screen says "Joulz couldn’t open. Check your signal, then
-try again." with a Try again button, where "Opening Joulz" used to stay up for good. It happened when the signal dropped while
-Practice's own file was still on its way: the router opens the page again when a page's file fails, and then nothing arrives.
-The early fetch of a game's files (1 Jan 2027) made that moment likelier, since a cut that meets the game now meets the page too.
-
 ## An update with the app open
 
 A page still on the old version may ask for a game's code after the files are gone. Practice then goes back to the list

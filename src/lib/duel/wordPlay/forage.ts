@@ -28,6 +28,11 @@ export const FORAGE_PLAY: Readonly<
   hard: { minLength: 5, targetWords: 7, lightFor: 25, rare: 4, edge: 3, rareShare: 1, timeLimitMs: 80_000, fullByMs: 45_000 },
   expert: { minLength: 5, targetWords: 7, lightFor: 24, rare: 4, edge: 3, rareShare: 0.35, timeLimitMs: 75_000, fullByMs: 45_000 },
 };
+/**
+ * The level pace's targets (paceRev 1, 2 Jan 2027, levelPace.ts): each board's own target times this. Hard and Expert asked
+ * for no more than Normal; now every level takes a good player longer.
+ */
+export const FORAGE_PACE_TARGET: Readonly<Record<Level, number>> = { easy: 0.9, normal: 1.4, hard: 1.7, expert: 2.1 };
 /** Long words: from six letters ×1.5 (a half rounds up), from seven ×2. */
 export const FORAGE_PLAY_LONG = { from: 6, times: 1.5, doubleFrom: 7, double: 2 } as const;
 

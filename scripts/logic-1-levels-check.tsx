@@ -72,7 +72,7 @@ const { countNonoSolutions, nonoDimsOf, nonoLogicSolve } = await import("../src/
 const { FLOOD_BLOCKED, floodPlayable, replayFlood } = await import("../src/lib/duel/flood");
 const { floodLevelMinimum } = await import("../src/lib/duel/floodLevels.server");
 const { FLOOD_LEVEL_BANK } = await import("../src/lib/duel/logicLevelBanks.server");
-const { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL } = await import("../src/lib/arcade/minesweeper"); // Changed with Joe's approval, 22 Nov 2026
+const { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT, MINES_REV_EXPERT_D4, MINES_REV_EASY_BLAST, MINES_REV_HARD_BLAST, MINES_REV_EXPERT_BLAST, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL } = await import("../src/lib/arcade/minesweeper"); // Changed with Joe's approval, 22 Nov 2026
 const { miniSudokuPuzzle } = await import("../src/puzzles/miniSudoku");
 const { sortTubesPuzzle } = await import("../src/puzzles/sortTubes");
 const { safeCrackerPuzzle } = await import("../src/puzzles/safeCracker");
@@ -325,7 +325,8 @@ for (const level of LEVELS) {
   ok(minesGeoFor(MINES_REV_NORMAL).count === 16 && minesGeoFor(MINES_REV_LOGIC).count === 20, "minesweeper: Normal has 16 mines, Hard today's 20");
   ok(minesGeoFor(MINES_REV_EXPERT).runTicks === 120 * 60, "minesweeper: Expert runs 120 s");
   // The registry's settings describe each revision's board exactly (Joe, 16 Nov 2026: Expert 34 mines, opening 8–16).
-  for (const [level, rev] of [["easy", MINES_REV_EASY], ["hard", MINES_REV_HARD_D4], ["expert", MINES_REV_EXPERT_D4]] as const) { // Changed with Joe's approval, 22 Nov 2026
+  // Changed 2 Jan 2027 (the blast, minesRev 12–15): the registry describes the boards dealt now; before: MINES_REV_EASY, MINES_REV_HARD_D4, MINES_REV_EXPERT_D4.
+  for (const [level, rev] of [["easy", MINES_REV_EASY_BLAST], ["hard", MINES_REV_HARD_BLAST], ["expert", MINES_REV_EXPERT_BLAST]] as const) { // Changed with Joe's approval, 22 Nov 2026
     const lv = settings<{ cols: number; rows: number; mines: number; opening: [number, number]; seconds: number }>("minesweeper", level);
     const gg = minesGeoFor(rev);
     ok(lv.cols === gg.cols && lv.rows === gg.rows && lv.mines === gg.count && lv.opening[0] === gg.openMin && lv.opening[1] === gg.openMax && lv.seconds * 60 === gg.runTicks, `minesweeper ${level}: the registry matches minesRev ${rev}'s board`);

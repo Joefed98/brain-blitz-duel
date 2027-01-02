@@ -16,7 +16,6 @@
 import { saltSeed, seededRng, type SeededRng } from "@/lib/duel/seededRng";
 import type { ArcadeInputEvent } from "./engine";
 import {
-  LANDING_LEVEL_SPECS,
   LL_FP,
   LL_H,
   LL_HELIPAD,
@@ -29,7 +28,8 @@ import {
   LL_OFF_RAMP,
   LL_RUN_TICKS,
   LL_W,
-  LANDING_REV,
+  LANDING_REV_RECORD,
+  landingLevelSpec,
   LANDING_REV_FIRST,
   LL_PEAKS,
   LL_STAGGER,
@@ -149,8 +149,8 @@ function holdsClear(s: LandingState, events: Map<number, ArcadeInputEvent>, id: 
 }
 
 function tryDeal(seed: number, level: LandingLevel, attempt: number, rev: number): LandingDeal | null {
-  const spec = LANDING_LEVEL_SPECS[level];
-  const rng = seededRng(saltSeed(seed, `landing${rev >= LANDING_REV ? rev : ""}:${level}:${attempt}`));
+  const spec = landingLevelSpec(level, rev);
+  const rng = seededRng(saltSeed(seed, `landing${rev >= LANDING_REV_RECORD ? rev : ""}:${level}:${attempt}`));
   const rws = landingRunways(level);
   const arrivals: LandingArrival[] = [];
   const events = new Map<number, ArcadeInputEvent>();
@@ -176,7 +176,7 @@ function tryDeal(seed: number, level: LandingLevel, attempt: number, rev: number
       const jet = !heli && spec.jetEvery > 0 && index % spec.jetEvery === 1;
       const kind = heli ? LL_KIND_HELI : jet ? LL_KIND_JET : LL_KIND_PROP;
       let e = entryPoint(rng);
-      if (rev >= LANDING_REV) for (let k = 0; k < 20 && entered && dist(e, entered) < LL_STAGGER; k++) e = entryPoint(rng);
+      if (rev >= LANDING_REV_RECORD) for (let k = 0; k < 20 && entered && dist(e, entered) < LL_STAGGER; k++) e = entryPoint(rng);
       // Most planes are for the runway nearest where they come in (three in five), the rest for any runway.
       const nearest = rws.reduce((a, b) => (dist(e, landingApproach(b)) < dist(e, landingApproach(a)) ? b : a));
       const c = heli ? LL_HELI_C : rng.next() < 0.6 ? nearest.c : rws[rng.below(rws.length)]!.c;
@@ -229,8 +229,8 @@ function tryDeal(seed: number, level: LandingLevel, attempt: number, rev: number
   while (!landingIsOver(s)) s = landingAdvance(s, events.get(s.tick + 1) ?? null);
   const parts = landingScoreParts(s);
   if (s.crash || s.close || s.diverts.length || s.pts < spec.goal || parts.score !== 200) return null;
-  // landingRev 2, Expert: the clean run has its separate traffic peaks.
-  if (level === "expert" && s.rec && landingPeaks(s.rec.spells) < LL_PEAKS) return null;
+  // landingRev 2, Expert: the clean run has its separate traffic peaks (one is enough on landingRev 3's calmer field).
+  if (level === "expert" && s.rec && landingPeaks(s.rec.spells) < (rev >= 3 ? 1 : LL_PEAKS)) return null;
   return { arrivals, events: list, pts: s.pts };
 }
 

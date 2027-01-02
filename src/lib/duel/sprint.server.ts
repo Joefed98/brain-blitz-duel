@@ -19,10 +19,11 @@ import {
   type SprintPuzzleData,
 } from "./sprint";
 import { speedPreAgreedPinned } from "./speedGameplay";
-import { sprintLevelOf, type SprintLevelName } from "./sprintLevels";
+import { levelPaceLive } from "./levelPace";
+import { SPRINT_PACE_EASY, sprintLevelOf, type SprintLevelName } from "./sprintLevels";
 
 export function generateSprint(seed: number, levelName?: SprintLevelName | null): SprintPuzzleData {
-  const level = sprintLevelOf(levelName);
+  const level = levelName === "easy" && levelPaceLive() ? SPRINT_PACE_EASY : sprintLevelOf(levelName);
   const rng = seededRng(seed);
   const all = Array.from({ length: 10 }, (_, k) => SPRINT_FIRST_HURDLE_MM + k * SPRINT_HURDLE_GAP_MM);
   const base = level.hurdles >= 10 ? all : all.filter((_, k) => k % 2 === 0).slice(0, level.hurdles);

@@ -1,4 +1,5 @@
 /** Ball Tracker's deal and grade on btRev 12 (agreed/ballTrack.ts), server only. */
+import { paceFullByS } from "../levelPace";
 import { generateBallTrackLogic } from "../ballTrack.server";
 import { btlDealOf, replayBtl } from "../ballTrackLogic";
 import type { Graded } from "../grade";
@@ -26,7 +27,7 @@ export function gradeBallTrackAgreed(run: AgreedRun<BallTrackLogicPuzzleData>): 
     // The Go's own press is the finish: its marbles run on after it, past the buzzer too.
     const msLeft = limitMs - Math.min(limitMs, go.t);
     return agreedFinish(run, {
-      speed: speedPoints(BALLTRACK_AGREED.speed, msLeft, limitMs, BALLTRACK_AGREED.fullByMs),
+      speed: speedPoints(BALLTRACK_AGREED.speed, msLeft, limitMs, (paceFullByS(p) ?? BALLTRACK_AGREED.fullByMs / 1000) * 1000),
       bonus: parPoints(BALLTRACK_AGREED.changes, r.solveChanges ?? r.changes, deal.par),
       measure: "par",
       msLeft,

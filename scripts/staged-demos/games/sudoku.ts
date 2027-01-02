@@ -15,18 +15,18 @@ export default (async (d) => {
   });
   await d.clip("3 in two squares is 1 and 2", async () => {
     await d.wait(700);
-    await put(9, solution[9]!, 900);
-    await put(3, solution[3]!, 1300);
+    await put(0, solution[0]!, 900);
+    await put(6, solution[6]!, 1300);
   });
   await d.clip("Once in each row, column and box", async () => {
     await d.wait(600);
-    await d.tap(cell(0), { after: 600 });
-    await d.tap(key(4), { after: 1500 });
+    await d.tap(cell(1), { after: 600 });
+    await d.tap(key(6), { after: 1500 });
     await d.tap(d.text(/^Clear$/), { after: 900 });
   });
-  const last = 35;
+  const last = 34;
   for (let i = 0; i < 36; i++) {
-    if (givens[i] || i === last || [3, 4, 9].includes(i)) continue;
+    if (givens[i] || i === last || [0, 4, 6].includes(i)) continue;
     await d.tap(cell(i), { hold: 20, after: 20 });
     await d.tap(key(solution[i]!), { hold: 20, after: 20 });
   }

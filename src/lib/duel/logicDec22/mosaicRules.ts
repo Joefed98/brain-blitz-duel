@@ -24,6 +24,12 @@ export const MOSAIC_LEVELS: Readonly<Record<LogicDec22Level, MosaicLevel>> = {
   expert: { cols: 9, rows: 14, lockLines: false, timeLimitMs: 100_000, fullByS: 65 },
 };
 
+/**
+ * The grids rooms deal now (2 Jan 2027, with the level pace, `paceRev`): Hard's 9 × 11 took a good player longer than the two
+ * minutes a round may last, so it is a row less, and never mostly ink. The clocks and speed lines are levelPace.data.ts's.
+ */
+export const MOSAIC_PACE_LEVELS: Readonly<Record<LogicDec22Level, MosaicLevel>> = { ...MOSAIC_LEVELS, hard: { ...MOSAIC_LEVELS.hard, rows: 10 } };
+
 /** One-square trials ("if this were filled, that line couldn't work") a picture may need, at most. */
 export const MOSAIC_TRIALS_MAX = 1;
 

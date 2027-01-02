@@ -2,7 +2,7 @@ import type { Play, Pt } from "../lib";
 import { heaveLayout } from "../../../src/components/puzzles/pattern/looks/HeaveBoard";
 import { slideFinger } from "./unblock";
 
-/** The dealt five-crate room on pushRev 6: a tap walks to the square behind a crate, a swipe pushes it. */
+/** The dealt room on pushRev 6: a tap walks to the square behind a crate, a swipe pushes it. */
 export default (async (d) => {
   const by = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] } as const;
   type Dir = keyof typeof by;
@@ -23,27 +23,36 @@ export default (async (d) => {
     }
     worker = step(cell, dir, n - 1);
   };
+  // The example's own route, a push an entry ("24:D"); pushes of one crate the same way running on are one sweep.
+  const sweeps: { cell: number; dir: Dir; n: number }[] = [];
+  for (const entry of (d.puzzle.solution as string).split(",")) {
+    const [cell, dir] = [Number(entry.split(":")[0]), entry.split(":")[1] as Dir];
+    const before = sweeps.at(-1);
+    if (before && before.dir === dir && step(before.cell, dir, before.n) === cell) before.n++;
+    else sweeps.push({ cell, dir, n: 1 });
+  }
+  const plate = (d.puzzle.gates as { plate: number }[])[0]!.plate;
+  const opens = sweeps.findIndex((s) => step(s.cell, s.dir, s.n) === plate);
+  const show = (i: number, after: number) => push(sweeps[i]!.cell, sweeps[i]!.dir, sweeps[i]!.n, after);
+  const rush = async (from: number, to: number) => {
+    for (const s of sweeps.slice(from, to)) await push(s.cell, s.dir, s.n);
+  };
   await d.clip("Tap to walk, swipe to push", async () => {
     await d.wait(700);
-    await push(29, "L", 1, 900);
+    await show(0, 900);
   });
-  await push(21, "L");
-  await push(20, "U");
-  await push(11, "L");
+  await rush(1, opens);
   await d.clip("Gold holds the shutter open", async () => {
     await d.wait(600);
-    await push(23, "L", 1, 1600);
+    await show(opens, 1600);
   });
   await d.clip("Send crates through first", async () => {
     await d.wait(300);
-    await push(28, "D", 3, 1200);
+    await show(opens + 1, 1200);
   });
-  await push(57, "D");
-  await push(66, "R", 3);
-  await push(55, "D");
-  await push(50, "L");
+  await rush(opens + 2, sweeps.length - 1);
   await d.clip("Then bring the gold crate home", async () => {
     await d.wait(600);
-    await push(22, "U", 1, 3400);
+    await show(sweeps.length - 1, 3400);
   });
 }) satisfies Play;

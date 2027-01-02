@@ -227,51 +227,34 @@
   top: min(calc(50% + 160px), 85%);
   color: var(--jz-text-3);
   font: var(--jz-type-label);
-  transition: opacity var(--jz-fast) var(--jz-ease) 800ms;
-}
-@starting-style {
-  .jz-launch-status { opacity: 0; }
+  transition: opacity var(--jz-fast) var(--jz-ease);
 }
 .jz-launch[data-leaving] .jz-launch-status {
   opacity: 0;
   transition-delay: 0ms;
 }
-/* The app could not start, twice (src/lib/offline/online.ts START_GUARD): what happened and Try again, where the label was. */
-.jz-launch-failed {
-  position: fixed;
-  z-index: 201;
-  top: min(calc(50% + 162px), 78%);
-  right: var(--jz-space-16);
-  left: var(--jz-space-16);
-  display: grid;
-  justify-items: center;
-  gap: var(--jz-space-12);
-  color: var(--jz-text);
-  font: var(--jz-type-label);
+.jz-launch-slow {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: max(20px, env(safe-area-inset-bottom));
   text-align: center;
-}
-.jz-launch-failed > p {
-  margin: 0;
-  max-width: 280px;
-  text-wrap: balance;
-}
-.jz-launch-failed > button {
-  min-height: 48px;
-  padding: 0 var(--jz-space-24) var(--jz-ledge);
-  border: 0;
-  border-radius: var(--jz-radius-md);
-  background:
-    linear-gradient(var(--jz-surface-2), var(--jz-surface-2)) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
-    var(--jz-ledge-2);
-  color: var(--jz-text);
+  color: var(--jz-white);
   font: var(--jz-type-label);
-  font-weight: 700;
-  cursor: pointer;
+  visibility: visible;
+  transition: visibility 0s 4s;
 }
-.jz-launch:has(~ .jz-launch-failed) .jz-launch-status,
-.jz-launch:is([data-leaving], [data-done]) ~ .jz-launch-failed {
-  display: none;
+@starting-style {
+  .jz-launch-slow { visibility: hidden; }
 }
+.jz-launch-slow a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--jz-cyan);
+  text-decoration: underline;
+}
+.jz-launch[data-leaving] .jz-launch-slow { display: none; }
 /* Leaving: the bolt shrinks into the avatar (or simply fades, where the screen has none), Home fading up in place. */
 .jz-launch[data-leaving] {
   pointer-events: none;

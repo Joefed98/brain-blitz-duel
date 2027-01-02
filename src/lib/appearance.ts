@@ -1,3 +1,4 @@
+import { FIRST_GAME_ON_OPEN } from "@/config/betaConfig";
 import { useEffect, useState } from "react";
 
 /**
@@ -135,6 +136,35 @@ export function useAppearance(): Appearance {
  */
 // This script runs after the links, before hydration and independently of access to storage.
 // A cached sheet may already have fired load. A resource error must not strand the dial.
-const ENABLE_STYLES = `(function(){var s=document.getElementById&&document.getElementById("app-styles");if(!s)return;function show(){s.media="all"}if(s.sheet)show();else s.addEventListener("load",show,{once:true})})();`;
+// Download immediately, but let the dial paint before applying the page's
+// full sheet. LaunchSplash also enables it on exit for a background tab.
+const ENABLE_STYLES = `(function(){
+  var s=document.getElementById&&document.getElementById("app-styles");
+  if(!s)return;
+  function show(){s.media="all"}
+  function loaded(){
+    if(document.hidden||!window.requestAnimationFrame||performance.getEntriesByType("paint").length)return show();
+    requestAnimationFrame(function(){requestAnimationFrame(show)});
+  }
+  if(s.sheet)loaded();else s.addEventListener("load",loaded,{once:true})
+})();`;
 
-export const APPEARANCE_BOOT = `${ENABLE_STYLES}(function(){try{var c=localStorage.getItem(${JSON.stringify(APPEARANCE_KEY)});if(c!=="light"&&c!=="system")c="dark";var l=c==="light"||(c==="system"&&window.matchMedia&&matchMedia(${JSON.stringify(SYSTEM_LIGHT)}).matches);var r=document.documentElement;if(l)r.setAttribute("data-theme","light");r.setAttribute("data-appearance",c);var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",l?${JSON.stringify(STATUS_BAR.light)}:${JSON.stringify(STATUS_BAR.dark)});}catch(e){}})();`;
+// A pristine browser at the front door only. This records no visit, accepts
+// no terms and deals no game. Practice consumes one trusted gesture once
+// decideWelcome has independently confirmed the welcome is owed.
+const FIRST_CHOICE_BOOT = import.meta.env.PROD && FIRST_GAME_ON_OPEN ? `(function(){
+  try {
+    if(location.pathname!=="/"||location.search||location.hash||navigator.webdriver||!navigator.onLine||localStorage.length||sessionStorage.length)return;
+    var root=document.documentElement;
+    function choose(event){
+      if(!event.isTrusted||!root.hasAttribute("data-first-choice-ready"))return;
+      var b=event.target.closest("[data-first-choice] button");
+      if(!b)return;
+      root.setAttribute("data-first-pick",b.dataset.card||b.dataset.way);
+      document.removeEventListener("click",choose,true);
+    }
+    document.addEventListener("click",choose,true);
+    root.setAttribute("data-first-choice-ready","");
+  } catch(e){}
+})();` : "";
+export const APPEARANCE_BOOT = `${ENABLE_STYLES}${FIRST_CHOICE_BOOT}(function(){try{var c=localStorage.getItem(${JSON.stringify(APPEARANCE_KEY)});if(c!=="light"&&c!=="system")c="dark";var l=c==="light"||(c==="system"&&window.matchMedia&&matchMedia(${JSON.stringify(SYSTEM_LIGHT)}).matches);var r=document.documentElement;if(l)r.setAttribute("data-theme","light");r.setAttribute("data-appearance",c);var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++)m[i].setAttribute("content",l?${JSON.stringify(STATUS_BAR.light)}:${JSON.stringify(STATUS_BAR.dark)});}catch(e){}})();`;

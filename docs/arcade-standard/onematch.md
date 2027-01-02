@@ -1,4 +1,4 @@
-# One Match on the arcade scoring standard (`oneMatchRev` 1 and 2)
+# One Match on the arcade scoring standard (`oneMatchRev` 1 to 3)
 
 **One Match** (`onematch`, Logic, new 27 Dec 2026) is built from the pitch and mockup Joe chose on PR 1003. Five boards of
 bombs, one burning match each: find the one bomb whose chain clears the board, drag the match to it and let go.
@@ -99,3 +99,13 @@ through it. Since 30 Dec 2026 (every round, old or new: the picture never touche
 big brass points for its arms, and the bomb under the flame shows where its own first blasts go and no further. The chain counts
 itself up, the last bomb of a clean board lands hardest, and a chain that falls short dims the board but for the bombs left standing,
 with its last blasts drawn on to where they went. The five trays under the board say how many of each board's bombs went. The performance box is the matchbox (`src/puzzles/onematchBox.tsx`).
+
+## Rev 3 (2 Jan 2027): the level pace
+
+Rooms deal `oneMatchRev` 3: rev 2 with one number a level changed, so each level is a step a good player feels. The boards, the chain, the hand, the parts and their lines are as they were.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| A match burns for (`ONE_MATCH_PACE_BURN`; 17 s everywhere before) | 17 s | 14 s | 15 s | 14 s |
+
+Rounds on stamps 1 and 2, or none, keep 17 s and replay as they did (`onematch-polish-check`, `level-pace-legacy-check`, `replay-check`). Measured in `docs/design/difficulty/puzzle-levels-jan-2027.md`.
