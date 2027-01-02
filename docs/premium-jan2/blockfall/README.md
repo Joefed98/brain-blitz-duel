@@ -55,3 +55,29 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 Store a unit gradient per colour and the top cell of each column per piece rotation. The trail length and brightness still follow the fall.
 
 PASS arcade-play-check, retro-overhaul-check.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 29.3 → 32.1 → 29.3
+- Median — 16.7 → 16.7 → 16.7
+- 95th percentile — 66.6 → 66.7 → 66.7
+- Compared with the original, the combined build was slower in 6 of 12 pairs. Mean paired difference when the combined build ran first -3.2 ms, when it ran second +3.1 ms.
+- Compared with the frame-rate branch, the combined build was slower in 4 of 12 pairs. Mean paired difference when the combined build ran first -5.8 ms, when it ran second +0.9 ms.
+
+### 375 × 667
+
+- Mean — 28.4 → 32.3 → 27.0
+- Intervals — 839 → 741 → 877
+- Original run means — 25.1, 34.9, 28.7, 30.0, 32.4, 23.0
+- Frame-rate branch run means — 33.5, 38.1, 29.3, 30.2, 30.8, 33.5
+- Combined run means — 34.0, 30.2, 23.1, 21.9, 29.6, 27.4
+
+### 390 × 844
+
+- Mean — 30.3 → 31.9 → 31.9
+- Intervals — 784 → 749 → 754
+- Original run means — 31.5, 27.5, 25.1, 29.9, 27.7, 50.0
+- Frame-rate branch run means — 31.2, 27.6, 36.5, 27.2, 28.7, 48.2
+- Combined run means — 41.4, 24.9, 27.3, 33.9, 41.7, 30.0
