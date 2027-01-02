@@ -87,7 +87,9 @@ less about them than about the others.
 
 Even fixed. Everybody watches their own bit of rim, so nobody sees what happens to anybody else, and with sixteen players there are up to nine
 balls and no story. The fix made it a fair game with skill in it. It didn't make it one to watch. The signed notes of 27 December said the
-same: "If one has to go, it is this one." Nothing else depends on it: its switch stays off.
+same: "If one has to go, it is this one." Nothing else depends on it.
+
+**Joe, 2 January: Deflect stays in for now.** He will judge all fifteen on a TV once the live server is on.
 
 Next would be **Going Up**. It is slower and quieter than Deflect, but it does a job no other game does: it is the one a grandparent can win.
 
