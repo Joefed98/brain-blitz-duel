@@ -15,7 +15,7 @@
  */
 import { Points, ShaderMaterial, type Object3D } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { rivalAt, SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_DEALT, slipstreamLaps, slipstreamPlace, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
+import { rivalAt, SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_DEALT, slipstreamLaps, slipstreamPlace, slipstreamRunTicks, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { repaintBeyondFrom, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamBeyondRect } from "@/lib/arcade/slipstream.renderer";
 import { drawSlipstreamHud, ordinal, slipstreamBellTick, slipstreamLeaderAt, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "@/lib/arcade/slipstreamHud.renderer";
 import { slipstreamRideE, trackE } from "@/lib/arcade/slipstreamView";
@@ -69,7 +69,7 @@ function rivalNow(s: Readonly<SlipstreamState>, i: number, t: number): { pos: nu
   const a = Math.floor(t);
   const k = t - a;
   const o = rivalAt(s.rivals, i, a);
-  if (k <= 0 || a >= SS_RUN_TICKS) return o;
+  if (k <= 0 || a >= slipstreamRunTicks(s.lv)) return o;
   const p = rivalAt(s.rivals, i, a + 1);
   return { pos: lerp(o.pos, p.pos, k), lat: lerp(o.lat, p.lat, k), v: lerp(o.v, p.v, k) };
 }
