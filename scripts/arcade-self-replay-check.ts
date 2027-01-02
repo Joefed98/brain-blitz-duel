@@ -2015,6 +2015,10 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `rally/build-${lv}`, game: rallyGameFor(18, lv), checkpoint: rallyCheckpoint, mode: "events" as const, rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 18, lv) })),
   // Wavefront wavRev 20.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `wavefront/v20/${lv}`, game: wavefrontGameFor(20, lv), checkpoint: wavCheckpoint, mode: "events" as const, rate: 300, encode: encodeWavefrontRun, replay: (seed: number, raw: string) => replayWavefrontRun(seed, raw, 20, lv) })),
+  // Slipstream slipstreamRev 4.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `slipstream/v4-${level}`, game: slipstreamGameFor(level, 4), checkpoint: slipstreamCheckpoint, mode: "events" as const, rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, level, 4) })),
+  // Fission burstRev 19.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `burst/v19/${lv}`, game: burstGameFor(19, lv), checkpoint: burstCheckpoint, mode: "events" as const, rate: 120, controls: (s: any, w: ArcadeInputEvent) => burstEdge(s, w.k === BURST_INPUT_FIRE ? s.heldDir : (((Math.abs(w.a) % 3) - 1) as -1 | 0 | 1), w.k === BURST_INPUT_FIRE), encode: encodeBurstRun, replay: (seed: number, raw: string) => replayBurstRun(seed, raw, 19, lv) })),
   // One Bolt boltRev 3.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `onebolt/v3-${lv}`, interval: OB_CHECKPOINT_INTERVAL, game: oneboltGameFor(lv, 3), checkpoint: oneboltCheckpoint, mode: "events" as const, rate: 60, encode: encodeOneboltRun, replay: (seed: number, raw: string) => replayOneboltRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => onebolt3DealSeed(n, lv) })),
   // Gold Rush goldrushRev 4.

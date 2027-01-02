@@ -46,6 +46,8 @@ import {
   type BurstBall,
   type BurstState,
 } from "../../../src/lib/arcade/burst";
+import { fusionBody, fusionBounceV, fusionRadius } from "../../../src/lib/arcade/burstFusion";
+import type { FusionBody } from "../../../src/lib/arcade/burstFusionTuning";
 import type { SkillLevel } from "../human";
 import { driveEvents, Plan, type SkillBot } from "../bot";
 
@@ -67,7 +69,9 @@ const GOLDEN: Record<SkillLevel, number> = { weak: 0.2, average: 0.35, good: 0.5
 const STD_PERFECT_GAP = 4;
 
 const FP = 256;
-const WALK = 4;
+let WALK = 4;
+/** burstRev 18 on: the cannon as the game collides it (burstRev 19: the signed steps), and the beam's own half width. */
+let body: FusionBody | null = null;
 let HALF_W = 12;
 const PLAYER_H = 36;
 const GRAVITY = 32;
@@ -105,10 +109,10 @@ interface Tracked {
  * A ball's centre over the next n ticks (floor, walls and ceiling; no ceiling deflection, which the player
  * cannot know in advance), and whether it has touched the ceiling by then (`c`: past that the read is a guess).
  */
-function path(b: BurstBall, ceil: number, n: number, big?: number, small?: number): { x: number; y: number; c?: number }[] { // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14: the middle atoms' radius)
+function path(b: BurstBall, ceil: number, n: number, big?: number, small?: number, fused?: BurstState): { x: number; y: number; c?: number }[] { // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14: the middle atoms' radius)
   const out: { x: number; y: number; c?: number }[] = [];
   let touched = 0;
-  const r = burstRadius({ big, small }, b.size) * FP; // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14: the middle atoms' radius)
+  const r = (fused ? fusionRadius(fused, b) : burstRadius({ big, small }, b.size)) * FP; // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14: the middle atoms' radius)
   let { x, y, vx, vy } = b;
   for (let i = 0; i < n; i++) {
     vy += GRAVITY;
@@ -116,7 +120,7 @@ function path(b: BurstBall, ceil: number, n: number, big?: number, small?: numbe
     x += vx;
     if (y + r >= BURST_FLOOR_Y * FP) {
       y = BURST_FLOOR_Y * FP - r;
-      vy = -BOUNCE_V[b.size]!;
+      vy = fused ? -fusionBounceV(b.bounce ?? 0, b.size) : -BOUNCE_V[b.size]!; // light and heavy atoms bounce as their arrow says
     }
     if (y - r < ceil * FP) {
       y = ceil * FP + r;
@@ -170,6 +174,12 @@ function goldenPath(s: BurstState, ceil: number, n: number): { x: number; y: num
 
 /** Does a ball at (bx, by) of radius r touch the figure at px (with a margin)? */
 function touches(bx: number, by: number, r: number, px: number, margin: number): boolean {
+  if (body)
+    return body.boxes.some(([half, high]) => {
+      const dx = bx - Math.max(px - half - margin, Math.min(px + half + margin, bx));
+      const dy = by - Math.max(BURST_FLOOR_Y - high - margin, Math.min(BURST_FLOOR_Y, by));
+      return dx * dx + dy * dy <= r * r;
+    });
   const left = px - HALF_W - margin;
   const right = px + HALF_W + margin;
   const top = BURST_FLOOR_Y - PLAYER_H - margin;
@@ -181,7 +191,10 @@ function touches(bx: number, by: number, r: number, px: number, margin: number):
 }
 
 export const bot: SkillBot = ({ game, seed, human, fixes }) => {
-  HALF_W = (game.init(seed) as BurstState).retro ? 17 : 12;
+  const first = game.init(seed) as BurstState;
+  body = first.fu ? fusionBody(first) : null;
+  WALK = body?.walk ?? 4;
+  HALF_W = body?.half ?? (first.retro ? 17 : 12);
   MIN_X = HALF_W;
   MAX_X = BURST_WORLD_W - HALF_W;
   /** Oct 2026 competence fixes (BotCtx.fixes): BURST mode's short shots fired as short shots. */
@@ -248,9 +261,9 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
       const tr = tracked[i]!;
       if (t < tr.noticeAt) return;
       const frozen = (seen.freeze ?? 0) > 0;
-      const raw: { x: number; y: number; c?: number }[] = frozen ? Array.from({ length: horizon + lag }, () => ({ x: b.x / FP, y: b.y / FP })) : path(b, ceil, horizon + lag, s.big, s.small); // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14: the middle atoms' radius)
+      const raw: { x: number; y: number; c?: number }[] = frozen ? Array.from({ length: horizon + lag }, () => ({ x: b.x / FP, y: b.y / FP })) : path(b, ceil, horizon + lag, s.big, s.small, s.fu ? s : undefined); // Changed with Joe's approval, 23 Nov 2026 (D5's burstRev 14: the middle atoms' radius)
       const pts = raw.slice(lag).map((p, k) => ({ x: p.x + tr.err * read * (k + 1), y: p.y, c: p.c }));
-      reads.push({ tr, pts, r: burstRadius(s, b.size) });
+      reads.push({ tr, pts, r: s.fu ? fusionRadius(s, b) : burstRadius(s, b.size) });
     });
 
     const x = s.x / FP;

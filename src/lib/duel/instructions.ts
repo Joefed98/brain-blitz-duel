@@ -211,9 +211,10 @@ import {
 import { RALLY_BUILD_PTS } from "@/lib/arcade/rallyAttack";
 import { RALLY_ATTACK_TUNING, RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 
-import { BURST_FUSION_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
-import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
+import { BURST_FUSION_STD, BURST_STEPS_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
+import { FUSION19_LEVELS, FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
+import { SLIPSTREAM_V3_STD_SPEC } from "@/lib/arcade/slipstream";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
@@ -2142,21 +2143,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     // and the sprint, all gestures (Joe's signed gallery, #725 round 3). slipstreamRev 2 (22 Dec 2026, the agreed gameplay
     // decisions); slipstreamRev 1's words stay for a check that pins `slipstreamPreAgreed`.
     slipstream: !dealPinned("slipstreamPreAgreed") ? {
-      goal: "Three laps in a pack of six: be the first over the line.",
+      goal: dealPinned("arcadePreDifficulty") || dealPinned("slipstreamPreDive") ? "Three laps in a pack of six: be the first over the line." : "Five laps in a pack of six: be the first over the line.",
       how: [
         { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
         { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
         { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
         { action: "Swipe up in a bend", detail: dealPinned("slipstreamPreDive")
           ? "to climb the banking, then swipe down as you leave it to dive: at the gold arrows on the high boards for the biggest burst."
-          : "to climb the banking. Swipe down from the top for speed. Dive at the gold arrows for the biggest burst." },
+          : dealPinned("arcadePreDifficulty")
+            ? "to climb the banking. Swipe down from the top for speed. Dive at the gold arrows for the biggest burst."
+            : "to climb the banking, then down when the arrows turn gold: a big burst, and energy back. A dive at any other moment gives almost nothing." },
+        ...(dealPinned("arcadePreDifficulty") || dealPinned("slipstreamPreDive") ? [] : [{ action: "Don’t sit still:", detail: "the rivals ride at very different speeds. The first wheel you find is often the slowest: when your energy is up, sprint to the next one.", helpOnly: true }]),
         { action: "The bar at the bottom is your energy.", detail: "The white mark is what a sprint held from here to the line would take; the bar turns amber when you have less than that. The bell rings for the last lap.", helpOnly: true },
         { action: "Slingshots:", detail: "pull out of a rival’s slipstream, or swoop, and pass him while the speed lasts. It scores nothing by itself: it gets you to the line sooner.", helpOnly: true },
         { action: "Keys:", detail: "hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.", helpOnly: true },
-        { action: "The same rivals", detail: "for everyone: they never react to you. The faster finish wins; anyone still out at 75 s is placed by how far they got.", helpOnly: true },
-        { action: "Levels:", detail: "Easy’s rivals are slower and your slipstream stronger; Hard’s and Expert’s attack more, kick from further out and leave a shorter window to cover. Hard and Expert start you with Normal’s energy.", helpOnly: true },
+        { action: "The same rivals", detail: `for everyone: they never react to you. The faster finish wins; anyone still out at ${dealPinned("arcadePreDifficulty") || dealPinned("slipstreamPreDive") ? 75 : 90} s is placed by how far they got.`, helpOnly: true },
+        { action: "Levels:", detail: !(dealPinned("arcadePreDifficulty") || dealPinned("slipstreamPreDive")) ? "Easy gives you the longest moment to dive and the most from a wheel. Each harder level shortens that moment and the time to cover an attack, and its slow rivals ride slower, so there is more road to make up." : "Easy’s rivals are slower and your slipstream stronger; Hard’s and Expert’s attack more, kick from further out and leave a shorter window to cover. Hard and Expert start you with Normal’s energy.", helpOnly: true },
       ],
-      score: liveStdHelp("slipstream"),
+      score: dealPinned("arcadePreDifficulty") ? stdHelp(SLIPSTREAM_V3_STD_SPEC) : liveStdHelp("slipstream"),
     } : {
       goal: "Three laps against five rivals: beat them all to the line.",
       how: [
@@ -2929,16 +2933,17 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hold the arrows to move,", detail: "tap higher up to fire." },
         { action: "Hit the left side to send both halves right,", detail: "the right side to send them left, the middle to part them." },
         { action: "Atoms in a broken ring", detail: "fuse with another of their size. Both go." },
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "The marks under an atom:", detail: "the lit bar is the side your beam would hit now, and the dots are where its halves would go. Easy shows the dots on every atom.", helpOnly: true as const }]),
         { action: "One beam at a time.", detail: "A miss climbs to the top before you can fire again. The smallest atoms vanish when hit.", helpOnly: true },
         { action: "A side hit", detail: "sends one half off fast and low, the other slow and high. Walls and the ceiling bounce atoms back exactly.", helpOnly: true },
         { action: "A fusion counts everything", detail: "the two atoms would still have split into. Twins from the same split don’t fuse with each other, and plain atoms pass through.", helpOnly: true },
-        { action: "Shield:", detail: "the first fusion of a wave gives you one if you have none. It stays until an atom touches you.", helpOnly: true },
+        { action: "Shield:", detail: dealPinned("arcadePreDifficulty") ? "the first fusion of a wave gives you one if you have none. It stays until an atom touches you." : "the first fusion of a wave gives you a dome if you have none. It stays until an atom touches it.", helpOnly: true },
         { action: "Arrows on atoms:", detail: "up bounces higher, down stays lower. Their halves do the same.", helpOnly: true },
         { action: "Wave 5 is one big atom", detail: `with ${FUSION_BOSS_RINGS} whole gold rings. Break them, then aim the third hit: it splits in two.`, helpOnly: true },
         { action: "A touch costs a life, never points.", detail: "You are safe for a second and the atoms keep moving. The run ends when all five waves are clear, your last life goes or the 90 seconds are up.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has bigger, fewer atoms and ${FUSION_LEVELS.easy.lives} lives. Normal and Hard give ${FUSION_LEVELS.normal.lives} lives, Expert ${FUSION_LEVELS.expert.lives}. Harder waves mix high and low bounces.`, helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? `Easy has bigger, fewer atoms and ${FUSION_LEVELS.easy.lives} lives. Normal and Hard give ${FUSION_LEVELS.normal.lives} lives, Expert ${FUSION_LEVELS.expert.lives}. Harder waves mix high and low bounces.` : `Easy has bigger atoms that split fewer times, and ${FUSION19_LEVELS.easy.lives} lives. Normal gives ${FUSION19_LEVELS.normal.lives} lives, Hard and Expert ${FUSION19_LEVELS.hard.lives}. Harder waves mix high and low bounces.`, helpOnly: true },
       ],
-      score: stdHelp(BURST_FUSION_STD),
+      score: stdHelp(dealPinned("arcadePreDifficulty") ? BURST_FUSION_STD : BURST_STEPS_STD),
     },
     orbit: {
       goal: "First to the sun wins the race.",
@@ -3618,7 +3623,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   freekick: { goal: "Score ten free kicks past the wall and keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : !dealPinned("sportsPreFeel") ? "Draw your shot from the ball to the goal." : "Flick through the ball to shoot." },
   racing: { goal: "Finish two laps before everyone else.", how: "Go when the lights go out. Push up to drive." },
   downhill: { goal: "Ski through the gates to the finish, fast.", how: dealPinned("downhillPreRace") ? "Drag to lean, swipe down to push, hold to tuck." : "Drag to lean, flick down to push, hold down to tuck." },
-  slipstream: { goal: "Be first over the line after three laps.", how: "Hold low to sprint, swipe to change lane." },
+  slipstream: { goal: "Be first over the line after five laps.", how: "Hold low to sprint, swipe to change lane." },
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
   stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
   freecell: { goal: "Get all 36 cards home in two minutes.", how: "Tap a card to move it." },

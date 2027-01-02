@@ -5,14 +5,16 @@
  * first half: the second half calls `generateSlipstream(gameSeed("slipstream", context), level)` from generatePuzzle.
  */
 import type { Level } from "@/lib/levels/levels";
-import { SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_DEALT } from "@/lib/arcade/slipstream";
+import { SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_3, SLIPSTREAM_REV_4, SLIPSTREAM_REV_DEALT } from "@/lib/arcade/slipstream";
 import { dealPinned } from "./dealEra";
 import { slipstreamDealSeed } from "./slipstreamDeal.server";
-import type { SlipstreamPuzzleData } from "./slipstream";
+import { slipstream4DealSeed } from "./slipstreamDealV4.server";
+import { SLIPSTREAM4_TIME_MS, type SlipstreamPuzzleData } from "./slipstream";
 
 /** The puzzle a room (or practice) deals for its own random seed; `level` is stored only off Normal. */
 export function generateSlipstream(roomSeed: number, level?: Level | null): SlipstreamPuzzleData {
   const lv: Level = level && level !== "normal" ? level : "normal";
-  const seed = slipstreamDealSeed(roomSeed, lv);
-  return { type: "slipstream", seed, slipstreamRev: dealPinned("slipstreamPreAgreed") ? SLIPSTREAM_REV : dealPinned("slipstreamPreDive") ? SLIPSTREAM_REV_2 : SLIPSTREAM_REV_DEALT, ...(lv === "normal" ? {} : { level: lv }) };
+  const rev = dealPinned("slipstreamPreAgreed") ? SLIPSTREAM_REV : dealPinned("slipstreamPreDive") ? SLIPSTREAM_REV_2 : dealPinned("arcadePreDifficulty") ? SLIPSTREAM_REV_3 : SLIPSTREAM_REV_DEALT;
+  const seed = rev === SLIPSTREAM_REV_4 ? slipstream4DealSeed(roomSeed, lv) : slipstreamDealSeed(roomSeed, lv);
+  return { type: "slipstream", seed, slipstreamRev: rev, ...(rev === SLIPSTREAM_REV_4 ? { timeLimitMs: SLIPSTREAM4_TIME_MS } : {}), ...(lv === "normal" ? {} : { level: lv }) };
 }

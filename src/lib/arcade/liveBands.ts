@@ -50,7 +50,7 @@ import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice"
 import { SWING_REV_STRICT } from "./swing";
 import { SWING_FLOW_STD_SPEC, SWING_REV_FLOW, SWING_V21_BAND_CURVE } from "./swingRace";
 import { BURST_REV_STRICT } from "./burst";
-import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
+import { BURST_REV_DEALT, BURST_STEPS_STD, BURST_V19_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
 import { BULLSEYE_REV_BUILD, FP13_BAND_CURVE, FP13_STD_SPEC } from "./flight10";
 import { PIN_CALL_STD_V13, PIN_REV_PLUNGER, PIN_V11_BAND_CURVE } from "./pinballCalls";
@@ -77,7 +77,7 @@ import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
 import { BOLT_REV_DEALT, ONEBOLT3_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC, DOWNHILL_STD_SPEC_V4 } from "./downhill";
-import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V3_STD_SPEC } from "./slipstream";
+import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V4_STD_SPEC } from "./slipstream";
 import { ST_STD_SPEC_V2, STAMPEDE_REV_DEALT } from "./stampede";
 import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V4, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT } from "./vertigo";
@@ -248,7 +248,7 @@ export const LIVE_BANDS = {
   // burstRev 13 (15 Nov 2026): bigger atoms; burstRev 14 (D5, 22 Nov 2026): the middle atoms, the same parts.
   // burstRev 15 (Overcharge, stage 12 O1, 3 Dec 2026): burstRev 14's play and lines, one seeded 8 s window of double atoms.
   // burstRev 18 (the gameplay build, 22 Dec 2026): the five waves 20/25/30/35/40; clear speed and accuracy add up to 50 more.
-  burst: { field: "burstRev", rev: BURST_REV_FUSION, curve: BURST_V18_BAND_CURVE, strictRev: BURST_REV_STRICT, std: BURST_FUSION_STD },
+  burst: { field: "burstRev", rev: BURST_REV_DEALT, curve: BURST_V19_BAND_CURVE, strictRev: BURST_REV_STRICT, std: BURST_STEPS_STD },
   // swingRev 17 (the sliding hooks and the clean-swing streak, 90 s): the course's straight line to 140, full at SWING_V17_FULL
   // per mille; pars, gates and the streak pay up to 60 more (the help says so).
   // swingRev 19 (D5, 23 Nov 2026, the ladder): swingRev 18 at every level with the pterodactyl's chase as the levels'
@@ -352,7 +352,7 @@ export const LIVE_BANDS = {
   // 4 since 26 Dec 2026 (the clean run: course 100, clean gates 60, time 40); 5 since 31 Dec 2026 (the race: course 150, time 50).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
-  slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V3_STD_SPEC), std: SLIPSTREAM_V3_STD_SPEC, born: true },
+  slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V4_STD_SPEC), std: SLIPSTREAM_V4_STD_SPEC, born: true },
   // Stampede (Action, 27 Dec 2026): born on the arcade scoring standard at stampedeRev 1 (gates 100, walls 50, clean passes 30, men 20); stampedeRev 2 (30 Dec 2026) scores the same.
   stampede: { field: "stampedeRev", rev: STAMPEDE_REV_DEALT, curve: stdCoreCurve(ST_STD_SPEC_V2), std: ST_STD_SPEC_V2, born: true },
   // Puck Rush (puckRev 4, 2 Jan 2027; born on the standard at puckRev 1): goals, accuracy and speed at every level.

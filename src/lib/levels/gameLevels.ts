@@ -26,7 +26,7 @@ import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
-import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
+import { FUSION19_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { FLEET20_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
 import { checkOverride } from "@/lib/checkOverride";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -829,8 +829,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
   // for each level.
   beat: retroGameLevels(SONG17_LEVELS),
-  // burstRev 18 (22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
-  burst: retroGameLevels(FUSION_LEVELS),
+  // burstRev 19 (2 Jan 2027; 18 since 22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
+  burst: retroGameLevels(FUSION19_LEVELS),
   // rallyRev 18 (2 Jan 2027): setups and finishes' levels (rallyAttackTuning.ts).
   rally: retroGameLevels(RALLY_BUILD_LEVELS),
   // Roofbound (flipRev 19, 1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): how fast the ground carries the Captain, how close
@@ -1100,15 +1100,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { keep: 35, road: 47200, kerb: 55392, wall: 89798, tight: 2, tightBy: [2, 2, 0], aids: 0, pace: [1945, 2102, 1823], spread: 200, cleanFull: 1 } },
     },
   },
-  // Slipstream (Dec 2026, slipstreamRev 1; docs/arcade-standard/slipstream.md "Levels"): the lever is the cover window,
-  // 75 / 66 (Normal) / 58 / 50 ticks after a rival attacks, with the rivals' pace, attacks and kicks, your slipstream's
-  // reach and energy, and the swoop's windows moving with it. Plain data mirroring the sim's SLIPSTREAM_LEVELS (lengths
-  // in 1/256 m), slipstreamRev 2's energy at the start (22 Dec 2026: Normal's 600 on Hard and Expert, 500 / 400 before); each level deals from its own proved list (slipstreamDeal.server.ts), every seed at 200.
+  // Slipstream (slipstreamRev 4, 2 Jan 2027, the difficulty pass; docs/arcade-standard/slipstream.md "Levels"): plain data mirroring
+  // the sim's SLIPSTREAM_LEVELS_V4 (lengths in 1/256 m). The levers are the dive's window (swoopPerfect) and burst (top, diveE),
+  // how much a wheel saves, and how far apart the five rivals ride (rLadder); the cover window moves with them as before.
+  // Each level deals from its own proved list (slipstreamDealV4.server.ts), every seed at 200.
   slipstream: {
     levels: {
-      easy: { settings: { cruise: 58, sprint: 86, draftBonus: 10, draftGap: 1024, outer: 247, eStart: 700, sprintCost: 3, draftCost: 1, regen: 3, rCruise: [54, 59], rStrength: [-3, 1], rSeg: [150, 300], rAttack16: 2, rAttackV: 68, rKick: [66, 72], rKickM: [120, 200], highCost: 2, swoopPerfect: 768, swoopGood: 2048, swoopTicks: 120, swoopV: 12, coverTicks: 75, coverReach: 3584 } },
-      hard: { settings: { cruise: 58, sprint: 84, draftBonus: 7, draftGap: 896, outer: 247, eStart: 600, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [56, 62], rStrength: [-1, 2], rSeg: [130, 260], rAttack16: 4, rAttackV: 73, rKick: [70, 76], rKickM: [160, 260], highCost: 2, swoopPerfect: 512, swoopGood: 1536, swoopTicks: 90, swoopV: 10, coverTicks: 58, coverReach: 2560 } },
-      expert: { settings: { cruise: 58, sprint: 84, draftBonus: 6, draftGap: 768, outer: 247, eStart: 600, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [57, 62], rStrength: [0, 2], rSeg: [120, 240], rAttack16: 5, rAttackV: 74, rKick: [71, 76], rKickM: [170, 270], highCost: 2, swoopPerfect: 448, swoopGood: 1280, swoopTicks: 80, swoopV: 9, coverTicks: 50, coverReach: 2304 } },
+      easy: { settings: { cruise: 50, sprint: 90, draftBonus: 17, draftGap: 1024, outer: 247, eStart: 700, sprintCost: 3, draftCost: 1, regen: 4, rCruise: [57, 61], rStrength: [0, 0], rSeg: [150, 300], rAttack16: 2, rAttackV: 68, rKick: [68, 72], rKickM: [120, 200], highCost: 2, swoopPerfect: 420, swoopGood: 1536, swoopTicks: 140, swoopV: 11, coverTicks: 75, coverReach: 3584, laps: 5, run: 5400, lapUp: [0, 1, 2, 3, 4], winAt: [4200, 4560], top: [40, -6, -9], diveE: 280, rLadder: [-5, -1, 2, 6, 11] } },
+      hard: { settings: { cruise: 46, sprint: 94, draftBonus: 14, draftGap: 1024, outer: 247, eStart: 600, sprintCost: 3, draftCost: 1, regen: 5, rCruise: [55, 59], rStrength: [0, 0], rSeg: [130, 260], rAttack16: 4, rAttackV: 69, rKick: [69, 73], rKickM: [160, 260], highCost: 2, swoopPerfect: 300, swoopGood: 1536, swoopTicks: 140, swoopV: 11, coverTicks: 58, coverReach: 2560, laps: 5, run: 5400, lapUp: [0, 1, 2, 3, 4], winAt: [4200, 4560], top: [48, -5, -7], diveE: 420, rLadder: [-7, -3, 2, 7, 12] } },
+      expert: { settings: { cruise: 45, sprint: 94, draftBonus: 12, draftGap: 1024, outer: 247, eStart: 600, sprintCost: 3, draftCost: 1, regen: 4, rCruise: [54, 58], rStrength: [0, 0], rSeg: [120, 240], rAttack16: 5, rAttackV: 68, rKick: [68, 72], rKickM: [170, 270], highCost: 2, swoopPerfect: 280, swoopGood: 1536, swoopTicks: 150, swoopV: 11, coverTicks: 50, coverReach: 2304, laps: 5, run: 5400, lapUp: [0, 1, 2, 3, 4], winAt: [4200, 4560], top: [56, -5, -7], diveE: 420, rLadder: [-9, -4, 2, 8, 13] } },
     },
   },
   // Puck Rush (puckRev 4, 2 Jan 2027; docs/arcade-standard/puckrush.md "Levels"): plain data mirroring PR4_LEVELS

@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Three 250 m laps, 75 seconds, rolling pack, two lanes. Hold lower screen to sprint, swipe sideways to change lane or time a cover, draft for energy, swipe up on bends to climb and down to swoop. Keep slingshots and final bell. Energy marker estimates continuous final sprint.
+**Agreed** · Three 250 m laps, 75 seconds (five laps and 90 seconds since 2 Jan 2027, `slipstreamRev` 4), rolling pack, two lanes. Hold lower screen to sprint, swipe sideways to change lane or time a cover, draft for energy, swipe up on bends to climb and down to swoop. Keep slingshots and final bell. Energy marker estimates continuous final sprint.
 
 ## Cut
 
