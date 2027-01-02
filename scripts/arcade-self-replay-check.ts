@@ -16,6 +16,9 @@
  *   bun scripts/arcade-self-replay-check.ts [runsPerGame] [keys,…] [--part=k/n]
  */
 
+import { FR_CHECKPOINT_INTERVAL, flipRaceGame, frCheckpoint } from "@/lib/arcade/flipRace";
+import { encodeFlipRaceRun, replayFlipRaceRun } from "@/lib/duel/flipRace";
+import { flipDealV19 } from "@/lib/duel/flipDealV19.server";
 import { bastion9DealSeed } from "@/lib/duel/bastionDeal9.server";
 import { chargebank3DealSeed } from "@/lib/duel/chargebank3Deal.server";
 import { chargebank4DealSeed } from "@/lib/duel/chargebank4Deal.server";
@@ -1992,6 +1995,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `sender3/${lv}`, interval: SENDER_CHECKPOINT_INTERVAL, game: senderVolleyGameFor(lv), checkpoint: senderCheckpoint, mode: "events" as const, rate: 60, encode: encodeSenderRun, replay: (seed: number, raw: string) => replaySenderRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => SENDER_VOLLEY_DEALS[lv][n % SENDER_VOLLEY_DEALS[lv].length]! })),
   // Flail flailRev 3 (1 Jan 2027), the ball that is thrown: every level on its own proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `flail3/${lv}`, game: flailAnyGameFor(lv, 3), checkpoint: flailAnyCheckpoint, mode: "events" as const, rate: 20, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => flailThrowDealSeed(n, lv) })),
+  // Roofbound flipRev 19 (1 Jan 2027, the lava sprint), every level on its own dealt caves, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/race-${level}`, interval: FR_CHECKPOINT_INTERVAL, game: flipRaceGame(level, 4300), checkpoint: frCheckpoint, mode: "events" as const, rate: 20, seedFor: (seed: number) => flipDealV19(level, seed).seed, encode: encodeFlipRaceRun, replay: (seed: number, raw: string) => replayFlipRaceRun(seed, raw, level, 4300) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

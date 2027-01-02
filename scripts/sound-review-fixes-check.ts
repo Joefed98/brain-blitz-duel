@@ -170,6 +170,8 @@ const DEC27_CUES = [
   ...["deal", "jam", "fire", "twentyOne", "allGuns", "kill", "dent", "shield", "block", "land", "pack", "won", "lost"].map((c) => `hitme.${c}`),
 ];
 const DEC27_CUES_PENDING = "waits for its recording; plays its library stand-in until then (docs/sound-cues/onebolt.md, hitme.md)";
+/** Roofbound's lava sprint (flipRev 19, 1 Jan 2027): its new slots with no recording yet (docs/sound-cues/roofbound.md). */
+const ROOFBOUND_RACE_CUES = ["flip.leap", "flip.dash", "flip.smash", "flip.stumble"];
 /** Past Lives and Return to Sender (27 Dec 2026): every slot waits for its recording and plays the library sound its cue table names
  *  (docs/sound-cues/pastlives.md, sender.md); each entry fails here once its url is set, so it is removed with the file. */
 const PAST_SENDER_CUES = [
@@ -254,6 +256,7 @@ const EXEMPT: Record<string, string> = {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the stage-2 effects' slots,
   // now fired, wait for Joe's files the same way.
   "ricochet.scrollTally": ACTION_ELEVENLABS,
+  ...Object.fromEntries(ROOFBOUND_RACE_CUES.map((id) => [id, "waits for its recording; plays a shared sound until then"])),
   ...Object.fromEntries(PAST_SENDER_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
   ...Object.fromEntries(DEC27_CUES.map((id) => [id, DEC27_CUES_PENDING])),

@@ -25,11 +25,12 @@ import { FLIP_V16_DEAL } from "../src/lib/duel/flipDealV16.server";
 import { FLIP_V17_DEAL } from "../src/lib/duel/flipDealV17.server";
 import { flipRunTimeline } from "../src/lib/duel/flipTimeline";
 import { replayFlipRun } from "../src/lib/duel/flip";
+import { FR_LEVELS } from "../src/lib/arcade/flipRaceLevels";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { FLIP_NORMAL } from "../src/lib/levels/pictures/retro-action/flip";
 import { CAVE_BEAT, CAVE_ROOM } from "./flip-cave-deal";
 import { caveSolve } from "./flip-cave-oracle";
-import { pairsForgive, pairsProof, pairsShown } from "./flip-pairs-deal";
+import { pairsForgive, pairsProof } from "./flip-pairs-deal";
 
 const FULL = process.argv.includes("--full") || process.env["CHECKS_FULL"] === "1";
 let checks = 0;
@@ -64,8 +65,8 @@ for (const level of LEVELS) {
   const q = generateFlip(asked);
   pinFlipPrePairs(was);
   ok(q.flipRev === 16 && FLIP_V16_DEAL[level].includes(q.seed), `rooms: ${level} with flipPrePairs pinned deals flipRev 16`);
-  const shown = gameLevelSettings<Record<string, number>>("flip", level) ?? { ...FLIP_NORMAL };
-  ok(Object.entries(pairsShown(level)).every(([k, v]) => shown[k] === v), `levels: ${level}: gameLevels.ts mirrors the dealt figures`);
+  const shown = gameLevelSettings<Record<string, number>>("flip", level) ?? ({ ...FLIP_NORMAL } as Record<string, number>);
+  ok(Object.entries(FR_LEVELS[level]).every(([k, v]) => shown[k] === v), `levels: ${level}: gameLevels.ts mirrors the dealt figures (flipRev 19)`);
 }
 
 /* 2. The proved deal. */

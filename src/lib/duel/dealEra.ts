@@ -393,6 +393,8 @@ export const DEAL_PINS = {
   flipPreCave: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 16, before the paired gates (flipRev 17, 26 Dec 2026). */
   flipPrePairs: { texts: false },
+  /** arcade.server.ts: Roofbound flipRev 18 (the cave of gates that stands still), before the lava sprint (flipRev 19, 1 Jan 2027). */
+  flipPreRace: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
   orbitPreRace: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 20, before the bigger craft (orbitRev 21, 24 Dec 2026). */

@@ -30,6 +30,8 @@ import type { StState } from "@/lib/arcade/stampede";
 import { isCave } from "@/lib/arcade/flipCave";
 import { isRaceState, OR } from "@/lib/arcade/orbitRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
+import { FR_MS, FR_RUN, type FrState } from "@/lib/arcade/flipRace";
+import { frHappened } from "@/lib/arcade/flipRaceFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import type { SvrState } from "@/lib/arcade/swerveRace";
 import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRECK, HR_POP_WRONG, HR_START_TICKS, isHoverRace, type HoverRaceState } from "@/lib/arcade/hoverRace";
@@ -607,6 +609,46 @@ export function flipSounds(): GameSounds<FlipState> {
       prev = state;
     },
     stop: () => {},
+  };
+}
+
+/**
+ * Roofbound's lava sprint (flipRev 19): the rush of the air with his speed, crystal that rises as the charge fills, the scrape of a slide,
+ * and each leap, late leap, charge, smash and stumble. The home stretch's own sounds are the round end's.
+ */
+export function flipRaceSounds(): GameSounds<FrState> {
+  let prev: FrState | null = null;
+  const quietAll = (): void => { for (const c of ["flip.wind", "flip.crystalRun", "flip.slideScrape"]) loopCue(c, false); };
+  return {
+    frame(state, running) {
+      beginFrame("flip", state);
+      const live = running && !state.done,
+        up = live && state.hold === 0,
+        v = state.v / FR_MS,
+        filling = up && prev !== null && state.crystal > prev.crystal && state.charge < FR_RUN.charge;
+      loopCue("flip.wind", live && v > 12, 0.3);
+      if (live && v > 12) setCueLoopRate("flip.wind", Math.min(1.45, 0.62 + v / 50 + (state.burn ? 0.1 : 0)));
+      loopCue("flip.crystalRun", filling, 0.3);
+      if (filling) setCueLoopRate("flip.crystalRun", 0.8 + (0.8 * state.charge) / FR_RUN.charge);
+      loopCue("flip.slideScrape", up && state.duck > 0, 0.3);
+      if (prev && state.tick > prev.tick)
+        for (const { what } of frHappened(prev, state)) {
+          if (what === "hit") { sfx("flip.stumble", "arc_crash"); feel("impact"); }
+          else if (what === "smash") { sfx("flip.smash", "arc_crash"); effectCue("flip.smashRock"); feel("success"); }
+          else if (what === "dash") sfx("flip.dash", "arc_laser_beam", 0.6);
+          else if (what === "leap") sfx("flip.leap", "arc_gravity_flip", 0.55, 1, true);
+          else if (what === "land") effectCue("flip.land", 60);
+          else if (what === "stride") effectCue("flip.lastStride");
+          else if (what === "late") effectCue("flip.lateLeap");
+          else if (what === "full") effectCue("flip.charged");
+          else if (what === "under") effectCue("flip.underBar");
+        }
+      prev = state;
+    },
+    stop() {
+      quietAll();
+      prev = null;
+    },
   };
 }
 

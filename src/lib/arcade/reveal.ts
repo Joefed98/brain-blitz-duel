@@ -5,6 +5,7 @@
  * replay that produced round_results.score.
  */
 
+import { isFrState } from "./flipRace";
 import { tdTargetsOf, TD_STREAM_POINTS, type TenDropState } from "./tenDrop";
 import { svShardsFull, SV_MARK, SV_SHIELDS } from "./swerve2";
 import { isSvrState } from "./swerveRace";
@@ -1015,8 +1016,20 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
+  // flipRev 19 (1 Jan 2027, the lava sprint): the way run on the axis, the skills as tiles.
   // flipRev 16 (22 Dec 2026): forty gates; the clean ones, the gold landings and the longest run of clean gates.
-  flip: (r, s) => b(r, "cave") ? {
+  flip: (r, s) => isFrState(r["state"]) ? {
+    axis: { value: n(r, "way"), max: 100, label: "% of the way" },
+    lines: [],
+    tiles: [
+      { label: b(r, "finished") ? "Home in" : "Out of time", value: sec(n(r, "raceSeconds")) },
+      { label: "Late leaps", value: String(r["state"].lates) },
+      { label: "Rocks smashed", value: String(r["state"].smashes) },
+      { label: "Slides", value: String(r["state"].slides) },
+      { label: "Stumbles", value: String(r["state"].hits) },
+    ],
+    outcome: b(r, "finished") ? "finish" : "time",
+  } : b(r, "cave") ? {
     axis: { value: n(r, "clean"), max: 40, label: "Clean gates" },
     lines: [`${n(r, "clean")} of 40 gates clean · ${n(r, "golds")} gold landing${n(r, "golds") === 1 ? "" : "s"} · best streak ${n(r, "streak")} → ${s}`],
     tiles: [

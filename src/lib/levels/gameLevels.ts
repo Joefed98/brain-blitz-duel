@@ -22,6 +22,7 @@
  * boards have exactly one solution (a script that exists and runs in CI), or `{ open: "<why>" }` for a game whose
  * answers are open by design (word finds, reaction games). difficulty-check enforces it.
  */
+import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { RALLY_ATTACK_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
@@ -832,16 +833,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   burst: retroGameLevels(FUSION_LEVELS),
   // rallyRev 17 (22 Dec 2026): setups and finishes' levels (rallyAttackTuning.ts).
   rally: retroGameLevels(RALLY_ATTACK_LEVELS),
-  // Roofbound (flipRev 18, 30 Dec 2026, docs/arcade-standard/flip.md "flipRev 18"): the sim's CAVE_STEADY_LEVELS, mirrored
-  // (flip-cave-check): a spike row's ticks, how often (per cent) a row leaves two walls clear, the changes of wall inside
-  // gates (turned ones too), the beds of spikes, the crumbling stretches and a gold landing's ticks.
-  flip: {
-    levels: {
-      easy: { settings: { row: 10, twoClear: 100, changes: 14, beds: 0, crumbling: 0, gold: 44 } },
-      hard: { settings: { row: 13, twoClear: 25, changes: 21, beds: 2, crumbling: 1, gold: 30 } },
-      expert: { settings: { row: 14, twoClear: 0, changes: 39, beds: 3, crumbling: 3, gold: 27 } },
-    },
-  },
+  // Roofbound (flipRev 19, 1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): how fast the ground carries the Captain, how close
+  // the dangers stand, how many surfaces they shut and how long the cave is, from the sprint's own table. Older stamps read CAVE_LEVELS and CAVE_STEADY_LEVELS (flipCave.ts).
+  flip: retroGameLevels(FR_LEVELS),
   // High Rise (skylineRev 15, 22 Dec 2026, docs/arcade-standard/skyline.md "skylineRev 15"): the sim's SKYLINE_PAIR_RULES,
   // mirrored (skyline-pairs-check): the first roof's width (cap) and the snap in 1/256 px, the slide in 1/256 px a tick,
   // windFrom null = no wind, and the ordinary floors before the first pair and between pairs.

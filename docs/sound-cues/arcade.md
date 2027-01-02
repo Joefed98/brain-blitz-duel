@@ -54,6 +54,10 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `flip.flip` | Roofbound | Gravity flips | `arc_gravity_flip` (0.7) | 20–60 | 330 ms |
 | `flip.flipUp` | Roofbound | Gravity flips and the runner rises to the roof (flipRev 11–13; the Action overhaul, Joe's file to come) | `arc_gravity_flip` (0.7) | 10–30 | 300 ms |
 | `flip.flipDown` | Roofbound | Gravity flips and the runner drops to the floor (flipRev 11–13; Joe's file to come) | `arc_gravity_flip` (0.7) | 10–30 | 300 ms |
+| `flip.leap` | Roofbound | The sprint: he leaps to the surface touched | `arc_gravity_flip` (0.55) | 25–55 | 330 ms |
+| `flip.dash` | Roofbound | The sprint: a full charge turns a leap at cracked rock into a dash | `arc_laser_beam` (0.6) | 0–8 | 420 ms |
+| `flip.smash` | Roofbound | The sprint: the rock breaks | `arc_crash` | 0–8 | 600 ms |
+| `flip.stumble` | Roofbound | The sprint: he hits something and goes down | `arc_crash` | 0–10 | 420 ms |
 | `ricochet.leap` | Moon Climb | The ninja leaps off a wall, a ledge or a sky lantern (ricoRev 2–3) | `arc_gravity_flip` (0.5) | 80–140 | 330 ms |
 | `ricochet.doubleJump` | Moon Climb | The double jump in the air (ricoRev 2–3) | `arc_gravity_flip` (0.6, ×1.25) | 10–60 | 330 ms |
 | `ricochet.hit` | Moon Climb | A katana or shuriken knocks the ninja down (ricoRev 2–3) | `arc_crash` | 0–20 | 200 ms |

@@ -13,7 +13,7 @@ import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { RANKED_ROSTER } from "./rankedRoster";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { CURLING8_TIME_MS, DOWNHILL5_TIME_MS, FIVEHANDS_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, SWERVE_TIME_MS, VERTIGO4_TIME_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { CURLING8_TIME_MS, DOWNHILL5_TIME_MS, FIVEHANDS_TIME_MS, FLIP_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, SWERVE_TIME_MS, VERTIGO4_TIME_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
 import { gameTheme, type GameTheme } from "../fx/theme";
 
@@ -362,6 +362,8 @@ export function shownTimeLimitMs(type: PuzzleType): number {
 const STORED_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Before the draft (fiveHandsRev 5, 22 Dec 2026), whose every deal carries its clock.
   fivehands: FIVEHANDS_TIME_MS,
+  // Before the lava sprint (flipRev 19, 1 Jan 2027), whose every deal carries its clock.
+  flip: FLIP_TIME_MS,
   // Before the race (swerveRev 6, 31 Dec 2026), whose every deal carries its clock.
   swerve: SWERVE_TIME_MS,
 };

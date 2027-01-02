@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>High Rise prototype</title>
+<meta name="claude:search" content="A playable rough prototype of High Rise, a one-tap tower stacking game at night. Tap to let the crane's floor go: it keeps the swing, lands and slides. The tower sways, the crane speeds up and gusts blow as it gets taller. Sixty seconds. Made for a phone held upright.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:Archivo;src:url(art/archivo.woff2) format("woff2");font-weight:100 900;font-display:block}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#0d0826;color:#f3f0ff;color-scheme:dark}
+body{font:500 16px/1.4 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+#top,#hud,#stage{width:min(100vw,56vh,480px)}@media(max-width:600px){#top,#hud,#stage{width:100vw}}
+#top{white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 6px 0 14px;height:44px;flex:none;font-size:14px;color:#c3b8ee}
+#sound{font:700 14px Archivo,sans-serif;color:#f3f0ff;background:none;border:0;height:44px;padding:0 8px;display:flex;align-items:center;gap:8px}#sound i{width:38px;height:22px;border-radius:11px;background:#3a2f6b;position:relative}#sound i:after{content:"";position:absolute;inset:3px auto 3px 3px;width:16px;border-radius:8px;background:#f3f0ff;transition:transform .15s}#sound[aria-checked=true] i{background:#ffb545}#sound[aria-checked=true] i:after{transform:translateX(16px)}
+#hud{flex:none;height:46px;background:#06080f;display:grid;grid-template-columns:44px 1fr auto auto;align-items:center;gap:10px;padding:0 14px 0 8px}
+#hud .t{position:relative;width:42px;height:42px;display:grid;place-items:center;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}#hud svg{position:absolute;inset:0;transform:rotate(-90deg)}#ring{stroke-dasharray:100;transition:stroke .3s}
+#bar{position:relative;height:4px;border-radius:2px;background:#1e2a5c;margin-right:8px}#done{position:absolute;inset:0 auto 0 0;background:#e2c07a;border-radius:2px}#dot{position:absolute;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#3b62c9;border:2px solid #e2c07a}
+#hud .v{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;text-align:right;min-width:0}#hud .v small{font-size:13px;font-weight:600;color:#a99fd0;margin-left:3px}
+#stage{position:relative;flex:1;overflow:hidden;touch-action:none;background:#140c36}
+#tower{position:absolute;inset:0;will-change:transform}#tower canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#say{position:absolute;top:26px;left:0;right:0;text-align:center;font-weight:900;font-size:34px;line-height:1;pointer-events:none;text-shadow:0 2px 0 #120a34,0 0 16px #120a34;opacity:0}#say.pop{opacity:1;animation:pop .22s ease-out}#say.gold{color:#ffd84a}#say.blue,#say.ice{color:#8feaff}#say.ice{font-size:46px}#say.red{color:#ff9c86}
+@keyframes pop{from{transform:scale(1.5);opacity:0}}
+#tip{position:absolute;left:50%;transform:translateX(-50%);top:78px;width:max-content;max-width:86%;background:rgba(13,8,38,.86);padding:9px 14px;border-radius:12px;text-align:center;font-weight:600;font-size:16px;line-height:1.25;pointer-events:none}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;padding:18px 18px 20px;background:linear-gradient(180deg,rgba(13,8,38,.05),rgba(13,8,38,.82) 42%,rgba(13,8,38,.95));overflow:auto;touch-action:auto}
+h1{font-weight:900;font-size:clamp(40px,13vw,56px);line-height:.95;margin:0 0 12px}h2{font-weight:900;font-size:40px;line-height:1;margin:0 0 6px}p{margin:0 0 14px}
+ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:9px}li{display:grid;grid-template-columns:34px 1fr;gap:11px;align-items:center;line-height:1.25;font-size:15.5px}li svg{width:34px;height:34px;display:block}li b{font-weight:800}
+.over>:first-child{margin-top:auto}.over button{font:800 20px Archivo,sans-serif;border:0;border-radius:14px;min-height:56px;width:100%;background:#ffb545;color:#1d1240;flex:none}.over button+button{margin-top:8px;background:none;color:#ded6ff;font-size:16px;min-height:44px}.over button:active{transform:scale(.98)}button:focus-visible{outline:3px solid #8feaff;outline-offset:2px}
+dl{margin:4px 0 14px;display:grid;gap:0}dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid rgba(170,150,255,.22)}dt{color:#c9c0ec}dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:#c9c0ec}#watch{position:absolute;left:12px;right:12px;bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(13,8,38,.82);padding:6px 6px 6px 14px;border-radius:14px;font-weight:600}#watch button{font:800 15px Archivo,sans-serif;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:#ffb545;color:#1d1240}#why{color:#ff9c86}
+@media(max-height:600px){li{font-size:14px}ul{gap:6px}h1{font-size:36px}}
+#hud b{font-weight:800;font-size:18px}.cost{color:#ff8a7a;animation:cost .7s}@keyframes cost{30%{transform:scale(1.5)}}#say{font-size:30px}#say.white{font-size:24px;color:#fff}
+</style></head><body>
+<div id="top"><span>Rough prototype, not the finished game</span><button id="sound" role="switch" aria-checked="true"><i></i><b>Sound</b></button></div>
+<div id="hud" hidden><div class="t"><svg viewBox="0 0 42 42" fill="none" stroke-width="3.2"><circle cx="21" cy="21" r="18.6" stroke="#1e2640"/><circle id="ring" cx="21" cy="21" r="18.6" stroke="#e5484d" stroke-linecap="round" pathLength="100"/></svg><span id="clock">60</span></div><b>High Rise</b><div class="v"><span id="wide">8</span><small>wide</small></div><div class="v"><span id="floors">0</span><small>floors</small></div></div>
+<div id="stage"><div id="tower"></div><div id="say"></div><div id="tip" hidden></div>
+<div id="watch" hidden><span>A made-up master is playing</span><button id="stop">Let me play</button></div>
+<div id="menu" class="over"><h1>High Rise</h1><ul>
+<li><svg viewBox="0 0 34 34"><path d="M2 5h30" stroke="#ffb545" stroke-width="3"/><path d="M17 6 9 17" stroke="#cfc8ee" stroke-width="1.6"/><path d="M1 17h17v8H1z" fill="#ffe08a"/><path d="M20 28q8-1 11-8m0 0-5 2m5-2 1 5" fill="none" stroke="#fff" stroke-width="2"/></svg><span><b>Tap to let go.</b> The floor keeps the crane's swing, lands and slides. The first swing is the fastest.</span></li>
+<li><svg viewBox="0 0 34 34"><path d="M8 24h18v7H8z" fill="#8f86c4"/><path d="M12 16h19v7H12z" fill="#ffe08a"/><path d="M3 8h19v7H3z" fill="#8feaff"/></svg><span><b>An overhang tips the tower.</b> Hang the next floor over the other side and the pair settles into a wider roof. Leave it and it snaps.</span></li>
+<li><svg viewBox="0 0 34 34"><path d="M6 31V5" stroke="#cfc8ee" stroke-width="2"/><path d="M7 6l22 3v5L7 16z" fill="#ff6b4a"/><path d="M14 7l5 .8v7l-5 .6z" fill="#fff"/></svg><span><b>Above ten floors it gets hard.</b> The tower sways, the crane speeds up, and gusts push a floor as it falls. Read the sock.</span></li>
+<li><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="none" stroke="#e5484d" stroke-width="4"/><path d="M11 17h12" stroke="#fff" stroke-width="3"/></svg><span><b>Miss the roof</b> and you lose the floor and 3 seconds. Three misses stop the crane.</span></li></ul>
+<button id="go" disabled>Loading the crane</button><button id="show">Watch a made-up master first</button><span id="why"></span></div>
+<div id="end" class="over" hidden><h2 id="big"></h2><p id="small"></p><dl id="rows"></dl><p class="note">Made-up players on these rules: a master builds about 33 floors, a good player about 22 and a beginner about 11.</p><button id="again">Build again</button><button id="show2">Watch a made-up master</button></div>
+<div id="pause" class="over" hidden><h2>Paused</h2><button id="resume">Carry on</button></div></div>
+<script type="module" src="play.js"></script></body></html>

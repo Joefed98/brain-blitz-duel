@@ -15,7 +15,7 @@ import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
 import { OM_BAND_CURVE, OM_STD_SPEC, ONE_MATCH_REV } from "./onematch";
 import { TF_BAND_CURVE, TF_STD_SPEC, TIGHT_FIT_REV } from "./tightfit";
 import { FLIP_REV_STRICT } from "./flip";
-import { FLIP_REV_STEADY, STEADY_STD_SPEC } from "./flipCave";
+import { FLIP_REV_RACE, FLIP_V19_BAND_CURVE, FR_STD_SPEC } from "./flipRace";
 import { INK_REV_PLUCK, INK_REV_STRICT, INK_V22_BAND_CURVE } from "./inkBridge";
 import { INK_V21_STD } from "./inkAnchors";
 import { INK_V22_STD } from "./inkPluck";
@@ -152,7 +152,8 @@ export const LIVE_BANDS = {
   // flipRev 13 (15 Nov 2026, the Action overhaul): grace (no crash ends the run, each costs 10 s); the core full at 55 s.
   // flipRev 16 (22 Dec 2026, docs/arcade-standard/flip.md "flipRev 16"): the cave of forty gates, 4 a clean one and 40 for gold.
   // flipRev 17 (26 Dec 2026, "flipRev 17"): the paired gates, 3 a clean one and 80 for gold.
-  flip: { field: "flipRev", rev: FLIP_REV_STEADY, curve: stdCoreCurve(STEADY_STD_SPEC), strictRev: FLIP_REV_STRICT, std: STEADY_STD_SPEC },
+  // flipRev 19 (1 Jan 2027, "flipRev 19"): the lava sprint: distance 150, time 50.
+  flip: { field: "flipRev", rev: FLIP_REV_RACE, curve: FLIP_V19_BAND_CURVE, strictRev: FLIP_REV_STRICT, std: FR_STD_SPEC },
   // inkRev 14 (3 Nov 2026: inkRev 13's rules and parts with a bigger coin, clovers and birds; inkRev 13 before it, clovers,
   // ink par, more birds): levels on a straight line to 120; ink par, trick shots, clovers and speed add up to 80 more.
   // D6 (27 Nov 2026): inkRev 16, inkRev 15's world on each level's own figures (the levels line unchanged).

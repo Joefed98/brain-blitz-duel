@@ -615,7 +615,8 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // Return to Sender's senderRev 3 (1 Jan 2027, approved with the build: follows the new stamp): a full house (celebrate), a dome's hit and its fall
 // (impact): impact 60 → 62, celebrate 9 → 10. The older stamps' three are still there.
 // Flail flailRev 3 (1 Jan 2027; follows from the new stamp): a full-speed throw leaving the chain: impact 60 → 61.
-const FEEL = { success: 38, error: 16, impact: 66, tick: 12, go: 2, celebrate: 10 };
+// Roofbound's lava sprint (flipRev 19, 1 Jan 2027): a stumble (impact 60 → 61) and a rock smashed (success 35 → 36).
+const FEEL = { success: 39, error: 16, impact: 67, tick: 12, go: 2, celebrate: 10 };
 // Hover hoverRev 17 (31 Dec 2026, routine consequence of the new stamp): a skip (go 1 → 2), a power skip and a crash (impact 54 → 56), a roll (success 33 → 34), a scrape (error 14 → 15).
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.

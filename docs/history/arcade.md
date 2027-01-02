@@ -1921,6 +1921,15 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
 
+## Roofbound, the lava sprint (1 Jan 2027): `flipRev` 19
+
+Roofbound stops being the cave of forty gates. The same name, a different game: a 90 second sprint down a six-sided lava cave, seen straight down the
+tunnel. Tap a surface to leap to it; leap late for speed; fill up on crystal and dash through cracked rock; hold his own surface to slide under a bar. Joe passed the
+prototype on 31 December and asked for one change: a full charge is kept until he leaps at a wall. Rooms deal it at every level from its own proved
+deal (`flipDealV19.server.ts`, 120 caves a level, each either way round); rounds on flipRev 18 and before replay as they did behind the deal pin
+`flipPreRace`. Distance 150 and Time 50 against each cave's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/flip.md` "flipRev 19". Proof: `scripts/flip-race-check.ts`; older runs: `scripts/flip-race-legacy-check.ts`.
+
 ## Swerve, the space race (31 Dec 2026): `swerveRev` 6
 
 Swerve stops being a shooter. The same name, a different game: a real 3D race seen from behind the ship, 90 seconds, no gun and no pickups. The left

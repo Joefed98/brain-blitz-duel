@@ -22,7 +22,8 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   bullseye: [["Hold Space", "draw, let go to shoot"], ["← → ↑ ↓", "aim while you hold"]],
   burst: [["← →", "move"], ["Space", "fire"]],
   cross: [["← → ↑ ↓", "step"]],
-  flip: [["Space", "flip"], ["← →", "cross to that wall"]],
+  // Roofbound (flipRev 19, 1 Jan 2027): a key for each of the cave's six surfaces, laid out as they lie.
+  flip: [["Q / E", "up top"], ["A / D", "the walls"], ["Z / C", "the floor"], ["Hold Space", "slide"]],
   hover: [["←", "left engine"], ["→", "right engine"], ["Space", "both"]],
   homerun: [["Mouse swipe", "swing: faster hits further"], ["Space", "swing (hold ← / → to aim, ↑ for a full swing)"]],
   inkbridge: [["Mouse", "draw, then pull"], ["Enter", "drop"], ["Z", "undo"], ["R", "clear"]],

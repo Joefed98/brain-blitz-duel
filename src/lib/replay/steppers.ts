@@ -96,6 +96,8 @@ import { snakeGameFor } from "@/lib/arcade/snake";
 import { crossGameFor } from "@/lib/arcade/cross";
 import { wavefrontGameFor } from "@/lib/arcade/wavefront";
 import { flipGameFor } from "@/lib/arcade/flip";
+import { FLIP_REV_RACE, FR_RUN_TICKS, flipRaceGame } from "@/lib/arcade/flipRace";
+import { frLevelOf } from "@/lib/arcade/flipRaceLevels";
 import { junctionGameFor } from "@/lib/arcade/junction";
 import { inkBridgeGameFor } from "@/lib/arcade/inkBridge";
 import { burstGameFor } from "@/lib/arcade/burst";
@@ -307,7 +309,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   snake: (p) => ({ game: snakeGameFor(rev(p, "snakeRev"), puzzleLevel(p)) as AnyGame }),
   cross: (p) => ({ game: crossGameFor(rev(p, "crossRev"), puzzleLevel(p)) as AnyGame }),
   wavefront: (p) => ({ game: wavefrontGameFor(rev(p, "wavRev"), puzzleLevel(p)) as AnyGame }),
-  flip: (p) => ({ game: flipGameFor(rev(p, "flipRev"), puzzleLevel(p)) as AnyGame }),
+  // flipRev 19 (1 Jan 2027, the lava sprint) replays on its own sim.
+  flip: (p) => ({ game: ((rev(p, "flipRev") ?? 0) >= FLIP_REV_RACE ? flipRaceGame(frLevelOf(puzzleLevel(p)), (p.type === "flip" && p.best) || FR_RUN_TICKS) : flipGameFor(rev(p, "flipRev"), puzzleLevel(p))) as AnyGame }),
   junction: (p) => ({ game: junctionGameFor(rev(p, "junctionRev")) as AnyGame }),
   inkbridge: (p) => ({ game: inkBridgeGameFor(rev(p, "inkRev"), (p as { level?: unknown }).level) as AnyGame }),
   burst: (p) => ({ game: burstGameFor(rev(p, "burstRev"), puzzleLevel(p)) as AnyGame }),

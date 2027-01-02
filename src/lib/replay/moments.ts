@@ -378,6 +378,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("flip", 9, "pop", "saved", 35, "A crash saved by a checkpoint (flipRev 8)", "save"),
   fx("flip", 10, "streak", "speed-zone", 15, "Into a speed zone (flipRev 8)"),
   fx("flip", 11, "pop", "sweet-spot", 25, "A sweet landing on a roof’s sweet spot (flipRev 8)"),
+  // flipRev 19 (1 Jan 2027, the lava sprint): fire on its rounds only.
+  fx("flip", 12, "streak", "late-leap", 40, "A late leap"),
+  fx("flip", 13, "perfect", "rock-smashed", 60, "A dash through a wall of rock"),
+  fx("flip", 14, "pop", "bar-slid", 35, "A slide under a bar"),
+  fx("flip", 15, "final", "out-of-the-cave", 90, "Out of the cave", "finish"),
   // Grappler
   fx("swing", 0, "streak", "distance", 30, "Distance (every 100 m)"),
   fx("swing", 1, "perfect", "star", 25, "Star"),

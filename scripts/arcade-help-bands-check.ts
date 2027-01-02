@@ -38,7 +38,7 @@ const RETIRED_13_NOV: readonly string[] = ["stroop", "tiles", "rings", "lightsou
 const SIM_MODULES: Record<LiveBandGame, string[]> = {
   balltrack: ["ballTrack"],
   wavefront: ["wavefront", "wavefrontFleet"],
-  flip: ["flip", "flipCave"],
+  flip: ["flip", "flipCave", "flipRace"],
   inkbridge: ["inkBridge"],
   matchup: ["matchup"],
   bubble: ["bubble"],
