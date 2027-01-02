@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="270" viewBox="0 0 860 270" font-family="sans-serif">
+<rect width="860" height="270" fill="#0c1430"/>
+<defs><g id="h"><circle r="80" fill="#1a56c4"/><circle r="54" fill="#eef5ff"/><circle r="27" fill="#c8203c"/><circle r="8" fill="#fff"/></g></defs>
+<g fill="#fff" font-size="15" font-weight="700" text-anchor="middle">
+<text x="110" y="28">1. Draw, 30</text><text x="320" y="28">2. Guard, 40</text><text x="530" y="28">3. Take-out, 50</text><text x="740" y="28">4. Last stone, 80</text></g>
+<g transform="translate(110,130)"><use href="#h"/><circle cx="-20" cy="10" r="14" fill="none" stroke="#2fd07a" stroke-width="5"/></g>
+<g transform="translate(320,130)"><use href="#h"/><circle cx="-20" cy="10" r="9" fill="#f4b41c"/><circle cx="-14" cy="62" r="14" fill="none" stroke="#2fd07a" stroke-width="5"/></g>
+<g transform="translate(530,130)"><use href="#h"/><circle cx="-20" cy="10" r="9" fill="#f4b41c"/><circle cx="-14" cy="62" r="9" fill="#f4b41c"/><circle cx="26" cy="-6" r="9" fill="#e23b4e"/><circle cx="26" cy="-6" r="16" fill="none" stroke="#2fd07a" stroke-width="5"/><path d="M34 2 L64 -40" stroke="#fff" stroke-width="3" stroke-dasharray="5 4"/></g>
+<g transform="translate(740,130)"><use href="#h"/><circle cx="-20" cy="10" r="9" fill="#f4b41c"/><circle cx="-14" cy="62" r="9" fill="#f4b41c"/><circle cx="0" cy="0" r="14" fill="none" stroke="#2fd07a" stroke-width="5"/></g>
+<g fill="#cfe0ff" font-size="13" text-anchor="middle"><text x="110" y="238">stop on the ring</text><text x="110" y="256">push to 150</text><text x="320" y="238">stop short, in front of yours</text><text x="320" y="256">push to 90</text><text x="530" y="238">knock the red away</text><text x="530" y="256">push to 220</text><text x="740" y="238">round the guard, to the middle</text><text x="740" y="256">push to 150</text></g>
+</svg>
