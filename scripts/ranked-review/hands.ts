@@ -6,7 +6,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { dealFor, save, type Level } from "./lib";
+import { dealFor, handsFile, save, type Level } from "./lib";
 import { launch, openRound, tickNow } from "./look";
 
 /** The stage's own refs, read through React: the newest sim state (an object with a tick) and the input log (an array of {t,k,…} or of tick numbers). */
@@ -52,7 +52,7 @@ if (import.meta.main && !process.env["RR_SLOT"]) {
   const args = process.argv.slice(2);
   const opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
   const type = args.find((a) => !a.startsWith("--"))!;
-  const file = join(import.meta.dir, "hands", `${type}.ts`);
+  const file = handsFile(type);
   const level = (opt("level") ?? "normal") as Level;
   const browser = await launch();
   const o = await openRound(browser, type, dealFor(type, level, Number(opt("deal") ?? 0)), level, [390, 844], 1);

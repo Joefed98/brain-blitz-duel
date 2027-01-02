@@ -6,7 +6,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { dealFor, save, type Level } from "./lib";
+import { dealFor, handsFile, save, type Level } from "./lib";
 import { launch, openRound, tickNow } from "./look";
 import { SLOW } from "./slow";
 
@@ -54,7 +54,7 @@ if (import.meta.main && !process.env["RR_SLOT"]) {
   const args = process.argv.slice(2);
   const opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
   const type = args.find((a) => !a.startsWith("--"))!;
-  const file = join(import.meta.dir, "hands", `${type}.ts`);
+  const file = handsFile(type);
   const level = (opt("level") ?? "normal") as Level;
   const browser = await launch(), make = browser.newContext.bind(browser);
   (browser as any).newContext = async (o: any) => { const c = await make(o); await c.addInitScript(SLOW(slow)); return c; };

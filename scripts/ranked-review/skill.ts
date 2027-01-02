@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { hashText } from "../puzzle-fairness/kit";
 import { kitPlayers } from "./kit-players";
-import { clockS, DATA, dealFor, grade, isArcadeRun, LEVELS, makeRng, rote, save, spread, trace, type Level, type Players } from "./lib";
+import { clockS, dataFile, dealFor, grade, isArcadeRun, LEVELS, makeRng, playersFile, rote, save, spread, trace, type Level, type Players } from "./lib";
 
 const args = process.argv.slice(2);
 const opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -21,7 +21,7 @@ const only = opt("who")?.split(",");
 const worker = opt("worker") as Level | undefined;
 
 async function playersFor(): Promise<Players> {
-  const own = join(import.meta.dir, "players", `${type}.ts`);
+  const own = playersFile(type);
   if (existsSync(own)) return (await import(own)).default as Players;
   const kit = kitPlayers(type);
   if (!kit) throw new Error(`no players for ${type}`);
@@ -86,7 +86,7 @@ if (worker) {
   if (!args.includes("--nosave") && !only) save(type, "skill", { deals: N, about: P.about, levels: rows, variety });
   // --who=rules --merge: the rules alone, put into the numbers already saved.
   if (args.includes("--merge")) {
-    const file = join(DATA, `${type}.json`), old = JSON.parse(readFileSync(file, "utf8")).skill;
+    const file = dataFile(type), old = JSON.parse(readFileSync(file, "utf8")).skill;
     for (const r of rows) { const o = old.levels.find((x: any) => x.level === r.level); for (const k of Object.keys(o.who)) if (k.startsWith("rule: ")) delete o.who[k]; Object.assign(o.who, r.who); }
     save(type, "skill", old);
   }

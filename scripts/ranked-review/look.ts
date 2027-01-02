@@ -22,12 +22,12 @@ import { hashText } from "../puzzle-fairness/kit";
 import { probePage } from "../shots/playthrough/probe";
 import { PLAYS } from "../shots/playthrough/plays";
 import { kitPlayers } from "./kit-players";
-import { dealFor, eventsOf, isArcadeRun, LEVELS, makeRng, type Level, type Players } from "./lib";
+import { dealFor, eventsOf, isArcadeRun, LEVELS, makeRng, PICTURES, playersFile, type Level, type Players } from "./lib";
 
 const args = process.argv.slice(2);
 const opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 export const URL_ = opt("url") ?? "http://127.0.0.1:5190";
-const OUT = opt("out") ?? "/tmp/claude-0/s/759276648600/scratchpad/look";
+const OUT = opt("out") ?? PICTURES;
 
 const fnName = (url: string) => {
   try { return Buffer.from(decodeURIComponent(url.split("/_serverFn/")[1]?.split("?")[0] ?? ""), "base64").toString("utf8"); } catch { return ""; }
@@ -85,8 +85,14 @@ export async function openRound(browser: Browser, type: string, puzzle: PuzzleDa
   m.up = async () => { down = false; await send("touchEnd"); };
   m.click = async (x: number, y: number, o?: { delay?: number }) => { at = { x, y }; await m.down(); await page.waitForTimeout(o?.delay ?? 40); await m.up(); };
   page.setDefaultTimeout(15_000);
-  await page.goto(practiceGameUrl(URL_, type), { waitUntil: "domcontentloaded", timeout: 90_000 });
-  await page.getByRole("button", { name: /^Ready/ }).first().waitFor({ timeout: 120_000 });
+  // The dev server runs out of memory now and then and starts again (serve.sh): wait for it, and open the page afresh.
+  for (let go = 0; ; go++) {
+    for (let i = 0; i < 60 && !(await fetch(URL_).then((r) => r.ok, () => false)); i++) await rest(2000);
+    const open = await page.goto(practiceGameUrl(URL_, type), { waitUntil: "domcontentloaded", timeout: 90_000 })
+      .then(() => page.getByRole("button", { name: /^Ready/ }).first().waitFor({ timeout: go < 3 ? 45_000 : 120_000 })).then(() => true, (e) => { if (go >= 3) throw e; return false; });
+    if (open) break;
+    faults.length = 0;
+  }
   return { page, cdp, faults, close: async () => { await page.unrouteAll({ behavior: "ignoreErrors" }).catch(() => undefined); await ctx.close(); } };
 }
 /** The sim tick on screen (arcade). */
@@ -123,7 +129,7 @@ async function one(browser: Browser, type: string, level: Level) {
     const way = opt("way") ?? "win";
     const arc = isArcadeRun(type);
     if (arc && way !== "none") {
-      const file = join(import.meta.dir, "players", `${type}.ts`);
+      const file = playersFile(type);
       const P = (existsSync(file) ? (await import(file)).default : kitPlayers(type)) as Players | null;
       const who = opt("who") ?? "good";
       const run = P ? await ((P as any)[who] ?? P.rules?.[who])(puzzle, makeRng(hashText(`${type}:${level}:${opt("deal") ?? 0}:${who}`)), level) : null;

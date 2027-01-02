@@ -1,5 +1,5 @@
 /**
- * bun scripts/ranked-review/arcade-look.ts <type> [--part=none,good,beginner,levels] : look.ts's pictures for an arcade game in one browser: nobody
+ * bun scripts/ranked-review/arcade-look.ts <type> [--part=none,good,beginner,levels] [--size=375x667] : look.ts's pictures for an arcade game in one browser: nobody
  * playing (10 s), the good computer player's whole round on Normal, the first half minute of the beginner's and of Expert, and 15 s of Hard. Writes to
  * look.ts's folder as <level>-<shot>-<who>.jpg and prints text sizes, faults and frame gaps (software drawing: not a phone's).
  */
@@ -8,26 +8,27 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { hashText } from "../puzzle-fairness/kit";
 import { probePage } from "../shots/playthrough/probe";
-import { dealFor, eventsOf, makeRng, type Level, type Players } from "./lib";
+import { dealFor, eventsOf, makeRng, PICTURES, playersFile, type Level, type Players } from "./lib";
 import { launch, openRound, targets, tickNow } from "./look";
 
 const args = process.argv.slice(2), opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const type = args.find((a) => !a.startsWith("--"))!;
 if (!process.env["RR_SLOT"]) process.exit(await Bun.spawn([join(import.meta.dir, "slot.sh"), "browser", "2", "bun", import.meta.path, ...args], { stdout: "inherit", stderr: "inherit" }).exited);
-const dir = join(opt("out") ?? "/tmp/claude-0/s/759276648600/scratchpad/look", type);
+const dir = join(opt("out") ?? PICTURES, type);
 mkdirSync(dir, { recursive: true });
-const P = (await import(join(import.meta.dir, "players", `${type}.ts`))).default as Players;
+const P = (await import(playersFile(type))).default as Players;
 const rest = (ms: number) => new Promise((f) => setTimeout(f, ms));
 const browser = await launch();
 const deal = Number(opt("deal") ?? 0);
+const size = (opt("size") ?? "390x844").split("x").map(Number) as [number, number], small = opt("size") ? `-${opt("size")}` : "";
 async function play(level: Level, who: string | null, at: number[], toEnd: boolean) {
   const puzzle = dealFor(type, level, deal), tag = (who ?? "none").replace(/\W+/g, "_").slice(0, 24);
   const run = who ? await ((P as any)[who] ?? P.rules![who])(puzzle, makeRng(hashText(`${type}:${level}:${deal}:${who}`)), level) : null;
   for (let i = 0; i < 60 && !(await fetch("http://127.0.0.1:5190/").then((r) => r.ok, () => false)); i++) await rest(3000);
-  const o = await openRound(browser, type, puzzle, level), { page } = o;
+  const o = await openRound(browser, type, puzzle, level, size), { page } = o;
   const fonts: string[] = [], faults = new Set<string>();
   const shot = async (name: string) => {
-    await page.screenshot({ path: join(dir, `${level}-${name}-${tag}.jpg`), type: "jpeg", quality: 86 });
+    await page.screenshot({ path: join(dir, `${level}-${name}-${tag}${small}.jpg`), type: "jpeg", quality: 86 });
     const p = await page.evaluate(probePage);
     fonts.push(`${name}:${p.minFont}`);
     p.faults.forEach((f: string) => faults.add(`[${name}] ${f}`));

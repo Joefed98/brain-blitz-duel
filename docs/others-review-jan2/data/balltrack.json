@@ -1,0 +1,24 @@
+{
+ "variety": {
+  "easy": {
+   "deals": 400,
+   "different": 23,
+   "store": 23
+  },
+  "normal": {
+   "deals": 400,
+   "different": 211,
+   "store": 275
+  },
+  "hard": {
+   "deals": 400,
+   "different": 341,
+   "store": 1216
+  },
+  "expert": {
+   "deals": 400,
+   "different": 395,
+   "store": 15827
+  }
+ }
+}

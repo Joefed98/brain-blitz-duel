@@ -5,11 +5,13 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 
 import { decodeInputEvents, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { dealOne, gradeAnswer } from "../../src/lib/duel/generate.server";
 import { withSeededRandom } from "../../src/lib/duel/random";
+import { RANKED_ROSTER } from "../../src/lib/duel/rankedRoster";
 import { puzzleTimeLimitMs } from "../../src/lib/duel/registry";
 import type { PuzzleData, PuzzleType } from "../../src/lib/duel/types";
 import { parseRun } from "../../src/lib/replay/steppers";
@@ -20,7 +22,13 @@ export { makeRng, type Player, type Rng };
 export const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 export type Level = (typeof LEVELS)[number];
 export const ROOT = new URL("../../", import.meta.url).pathname;
-export const DATA = join(ROOT, "docs/ranked-review-jan2/data");
+/** Two reviews share these tools: a game on the Ranked roster files under ranked-review, any other under others-review. */
+const review = (type: string) => ((RANKED_ROSTER as readonly string[]).includes(type) ? "ranked-review" : "others-review");
+export const dataFile = (type: string) => join(ROOT, `docs/${review(type)}-jan2/data/${type}.json`);
+export const playersFile = (type: string) => join(ROOT, `scripts/${review(type)}/players/${type}.ts`);
+export const handsFile = (type: string) => join(ROOT, `scripts/${review(type)}/hands/${type}.ts`);
+/** Where pictures go unless --out says otherwise. */
+export const PICTURES = process.env["RR_OUT"] ?? join(tmpdir(), "joulz-review", "look");
 
 /** Deal `n` of a level: the same board every time it is asked for. */
 export function dealFor(type: string, level: Level, n: number): PuzzleData {
@@ -82,8 +90,8 @@ export function spread(xs: readonly number[]) {
   return { n: s.length, min: s[0], p25: at(0.25), med: at(0.5), p75: at(0.75), max: s.at(-1), full: s.filter((x) => x >= 200).length, zero: s.filter((x) => x <= 1).length };
 }
 export function save(type: string, part: string, value: unknown): void {
-  mkdirSync(DATA, { recursive: true });
-  const file = join(DATA, `${type}.json`);
+  const file = dataFile(type);
+  mkdirSync(dirname(file), { recursive: true });
   const all = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   all[part] = value;
   writeFileSync(file, JSON.stringify(all, null, 1) + "\n");
