@@ -138,12 +138,29 @@ class SilkPainter implements LookPainter<SilkProps> {
     this.canvas.height = ch;
     this.ratio = ratio;
     this.beads.clear();
+    this.contacts.clear();
     this.bedKey = "";
     return true;
   }
   busy(now: number): boolean {
     const f = this.props.finish;
     return Boolean(f && f.progress(now) < 1);
+  }
+
+  private contacts = new Map<boolean, HTMLCanvasElement>();
+  private contact(held: boolean): HTMLCanvasElement {
+    const old = this.contacts.get(held);
+    if (old) return old;
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = Math.ceil(56 * this.ratio);
+    const g = tile.getContext("2d");
+    if (g) {
+      g.scale(tile.width / 56, tile.width / 56);
+      if (held) glow(g, 28, 28, 28, "4,1,12", 0.68);
+      else glow(g, 28, 28, BEAD * 1.35, "4,2,12", 0.8);
+      this.contacts.set(held, tile);
+    }
+    return tile;
   }
 
   private bead(look: Look): HTMLCanvasElement {
@@ -337,8 +354,7 @@ class SilkPainter implements LookPainter<SilkProps> {
     const { scene } = this.props, pin = scene.pins.includes(k), s = 44;
     const x = x0 + (scene.shake?.k === k ? Math.sin(scene.shake.t * Math.PI * 5) * 2 * (1 - scene.shake.t) ** 2 : 0);
     // The contact shadow leaves the silk as the bead lifts.
-    if (f.held) glow(g, x + 4, y + 13, 28, "4,1,12", 0.68);
-    else glow(g, x + 2, y + 5, BEAD * 1.35, "4,2,12", 0.8);
+    g.drawImage(this.contact(!!f.held), x + (f.held ? 4 : 2) - 28, y + (f.held ? 13 : 5) - 28, 56, 56);
     const draw = (look: Look, a: number) => {
       if (a <= 0) return;
       g.globalAlpha = a;
