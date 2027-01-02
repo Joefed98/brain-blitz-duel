@@ -176,6 +176,8 @@ export interface TvShowPart {
   games?: number;
   /** What the evening's end was, once the winner is known: one of the commentary's own moments (sound/commentaryLines.ts). */
   story?: import("@/lib/sound/commentaryLines").CommentaryMoment | null;
+  /** In the standings of the game's middle round, where the room's pace has an interval (momentTimings.ts): when it begins, ms into the phase, and its awards. */
+  interval?: { at: number; awards: import("./show/interval").Award[] };
   /** In a round being played that the TV may show pictures of: what each is held back by (live/show/pictured.ts), and the deal every phone holds. */
   pics?: { by: import("@/lib/live/show/pictured").PictureKind; deal: import("@/lib/duel/types").PuzzleData };
 }

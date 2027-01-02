@@ -390,6 +390,23 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     await move("standings", 2, "standings", 8_000);
     ok(await same((slot) => total(slot, 2), (s) => Number(s.total)), "after two rounds the totals are the stored ones");
 
+    /* The interval, in a game long enough to have one: after the standings' own time, on the same channel. */
+    const plainLength = (await seen(room.code)).phaseDueAtMs;
+    q(`UPDATE public.duels SET round_count = 4, selected_categories = selected_categories || '["interval:1"]'::jsonb WHERE id = '${room.id}'`);
+    await move("standings", 2, "standings", 6_000);
+    const rest = await seen(room.code);
+    ok(plainLength !== null && rest.phaseDueAtMs! - rest.phaseStartedAtMs! >= 18_000 && !!rest.show?.interval?.awards.length, `the interval: the standings last ten seconds longer (${rest.phaseDueAtMs! - rest.phaseStartedAtMs!} ms)`);
+    await move("standings", 2, "interval", rest.show!.interval!.at + 200);
+    await sleep(500);
+    const best = slots.reduce((a, b) => (storedOf(b, 1) > storedOf(a, 1) ? b : a));
+    const award = await page.evaluate(() => (document.querySelector("[data-tv-moment=interval]") as HTMLElement | null)?.innerText ?? "");
+    ok(award.includes(NAMES[best - 1]!) && award.includes(String(storedOf(best, 1))) && /Fastest start/.test(award) && (await page.locator("[data-tv-award=start]").count()) === 1, `its first award is the stored best of round one (${NAMES[best - 1]}, ${storedOf(best, 1)})`);
+    await callServerFn(duel.advancePhaseFn, { roomId: room.id }, userToken(host));
+    ok(q(`SELECT phase FROM public.duels WHERE id = '${room.id}'`) === "standings", "a phone's clock doesn't end it early");
+    await callServerFn(duel.advancePhaseFn, { roomId: room.id, hostNext: true }, userToken(host));
+    ok(q(`SELECT phase FROM public.duels WHERE id = '${room.id}'`) !== "standings", "the host's Continue does");
+    q(`UPDATE public.duels SET round_count = 3, selected_categories = selected_categories - 'interval:1' WHERE id = '${room.id}'`);
+
     /* The last round is dark. */
     await move("round_title", 3, "title", 1_000);
     await move("puzzle", 3, "live", 5_000);
@@ -442,6 +459,20 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
   let closing: { page: Page; phones: PhoneShow[]; id: string } | null = null;
   const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",").map(Number);
   await Promise.all([2, 8, 16].filter((n) => !only || only.includes(n)).map((n) => evening(n)));
+  // The interval is settled as a room starts: with the show on a TV then, and not without one.
+  if (!only || only.includes(2)) {
+    const start = async (watched: boolean): Promise<string> => {
+      const room = await makeRoom(host, "Priya");
+      await join(room.roomCode, "Sam");
+      if (watched) await seen(room.code);
+      const answer = await callServerFn(duel.startRoomFn, { roomId: room.id }, userToken(host));
+      const kept = q(`SELECT status || ' ' || selected_categories::text FROM public.duels WHERE id = '${room.id}'`);
+      return (answer as { ok: boolean }).ok ? kept : JSON.stringify(answer);
+    };
+    const [withTv, without] = [await start(true), await start(false)];
+    check(/^in_progress/.test(withTv) && withTv.includes('"interval:1"'), `a room that starts with the show on its TV has an interval (${withTv})`);
+    check(/^in_progress/.test(without) && !without.includes("interval"), `one with no TV has none (${without})`);
+  }
   if (closing) {
     const { page, phones } = closing as { page: Page; phones: PhoneShow[] };
     door(false);

@@ -17,7 +17,7 @@ import { chromium, type Page } from "playwright";
 import { chromiumPath } from "./arcade-viewport-lib";
 import { checker } from "./live-field-prove";
 import { startSafeAreaServer } from "./safe-area-server";
-import { cardsOf, castOf, liveOf, replayOf, seatOf, shotView, slotOf, type Shot } from "./tv-show/cast";
+import { cardsOf, castOf, liveOf, replayOf, replaysOf, seatOf, shotView, slotOf, type Shot } from "./tv-show/cast";
 import { SCENES, type Scene } from "./tv-show/scenes";
 import { bring, openTv, settled, type Tv } from "./tv-show/stage";
 
@@ -131,7 +131,51 @@ async function television(name: string, scenes: Scene[], opts: { width?: number;
   check(!tv.errors.length, `${name}: nothing went wrong on the page (${tv.errors.join(" | ") || "ok"})`);
   await tv.close();
 }
-const of = (n: number) => SCENES.filter((s) => s.shot.players === n);
+const of = (n: number) => SCENES.filter((s) => s.shot.players === n && !s.after);
+
+/** The best moment and the interval: their pictures are made before they are on, play as they stand, and go as the room moves on. */
+async function breaks(name: string, opts: { width?: number; height?: number; names?: Shot["names"]; reduced?: boolean }): Promise<void> {
+  const with_ = (shot: Shot): Shot => ({ ...shot, ...(opts.names ? { names: opts.names } : {}) });
+  for (const scene of SCENES.filter((s) => s.after && (s.id !== "int3"))) {
+    const shot = with_(scene.shot);
+    const tv = await openTv(browser, server.origin, shotView({ ...shot, ...scene.after!.shot }), { ...opts, cards: cardsOf(8), replay: scene.beat === "interval" ? replaysOf(8) : replayOf(8) });
+    await tv.page.waitForSelector("[data-tv-beat]", { timeout: 30_000 });
+    // The second award's own opening is the first one, on the screen already.
+    const early = scene.id === "int2" ? 0 : await tv.page.evaluate(() => document.querySelectorAll("[data-tv-moment=best], [data-tv-moment=interval]").length);
+    await tv.page.evaluate(() => {
+      const film: { of: string; ticks: number[] }[] = ((window as unknown as { __film: unknown }).__film = []);
+      setInterval(() => {
+        const on = document.querySelector<HTMLElement>("[data-tv-moment=best], [data-tv-moment=interval]");
+        if (on) film.push({ of: on.dataset["tvAward"] ?? "best", ticks: [...on.querySelectorAll<HTMLCanvasElement>("canvas[data-tick]")].filter((c) => c.checkVisibility({ visibilityProperty: true })).map((c) => Number(c.dataset["tick"])) });
+      }, 100);
+    });
+    await bring(tv, scene, shot);
+    const which = scene.beat === "interval" ? "interval" : "best";
+    await tv.page.waitForSelector(`[data-tv-moment="${which}"]`, { timeout: 5_000 }).catch(() => undefined);
+    await settled(tv.page, which === "best" ? 1_100 : 700);
+    judge(`${name}, ${scene.title}`, await look(tv.page), scene.beat);
+    // What stood in it at every tenth of a second it was on: of an interval, while its own award was.
+    const film = (await tv.page.evaluate(() => (window as unknown as { __film: { of: string; ticks: number[] }[] }).__film)).filter((f) => f.of === (which === "best" ? "best" : scene.id === "int1" ? "start" : "climb"));
+    const run = film.flatMap((f) => f.ticks);
+    check(!early && film.length > 2 && film.every((f) => f.ticks.length === 1) && run.every((t, i) => !i || t >= run[i - 1]!) && (opts.reduced ? run.at(-1) === run[0] : run.at(-1)! > run[0]!), `${name}, ${scene.title}: one game on the screen, ${opts.reduced ? "standing still" : "playing"} (${film.map((f) => f.ticks.join("+") || "none").join(" ")}), and nothing of it before its time`);
+    if (which === "best") {
+      const seen = await tv.page.evaluate(() => ({ words: document.querySelector("[data-tv-best-words]")?.textContent ?? "", claps: !!document.querySelector(".tvs-layer:not([data-tvs-leaving]) [data-tv-captain=applaud]"), stacks: [...document.querySelectorAll(".tvs-layer:not([data-tvs-leaving]) .tvs-bar")].filter((e) => e.checkVisibility({ visibilityProperty: true })).length, drawn: [...document.querySelectorAll<HTMLCanvasElement>(".tvs-side")].map((c) => { const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; let full = 0; for (let i = 3; i < d.length; i += 400) if (d[i]!) full++; return full / (d.length / 400); }) }));
+      check(/^\d+\.\d s ?in: [a-z]/.test(seen.words) && seen.claps && seen.stacks === 0 && seen.drawn.length === 2 && seen.drawn.every((d) => d > 0.99), `${name}, ${scene.title}: what it was has landed, the Captain claps, before and after are whole (${JSON.stringify(seen)})`);
+    }
+    tv.view(shotView({ ...shot, phase: which === "best" ? "standings" : "round_title", at: 300, ...(which === "best" ? {} : { round: shot.round ?? 5 }) }));
+    await settled(tv.page, 1_100);
+    check((await tv.page.locator("[data-tv-moment=best], [data-tv-moment=interval]").count()) === 0, `${name}, ${scene.title}: gone as the room moves on`);
+    check(!tv.errors.length, `${name}, ${scene.title}: nothing went wrong on the page (${tv.errors.join(" | ") || "ok"})`);
+    await tv.close();
+  }
+  // A TV that comes in the middle of it: the board and its winner's run, as in any other round.
+  const best = SCENES.find((s) => s.id === "best8")!;
+  const late = await openTv(browser, server.origin, shotView(with_(best.shot)), { ...opts, cards: cardsOf(8), replay: replayOf(8) });
+  await late.page.waitForSelector(".tvs-stack[data-tv-up]", { state: "attached", timeout: 30_000 });
+  await settled(late.page);
+  check((await late.page.locator("[data-tv-moment=best]").count()) === 0 && (await late.page.locator("[data-tv-moment=round]").count()) === 1, `${name}: a TV that comes in the middle has the round board`);
+  await late.close();
+}
 
 async function rules(): Promise<void> {
   const tv = await openTv(browser, server.origin, shotView({ players: 4 }), { cards: cardsOf(4) });
@@ -183,21 +227,31 @@ async function rules(): Promise<void> {
   await tv.close();
 }
 
+// `--only=<words>`: the televisions whose name has them, while working on one. With none named, all of them.
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 try {
-  // The first alone, so the page's code is built once; then side by side, few enough for a laptop to keep time.
-  await television("2 players", of(2), {});
-  await television("8 players, by itself", of(8).filter((s) => s.live === "climb"), { alone: true });
-  const jobs: (() => Promise<void>)[] = [
-    () => television("16 players, the longest names", of(16), { names: longest }),
-    () => television("8 players", of(8), {}),
-    () => television("16 players at 1280 × 720", of(16), { width: 1280, height: 720 }),
-    () => television("4 players, the longest names", of(4), { names: longest }),
-    () => television("8 players, the longest names, no movement", of(8), { names: longest, reduced: true }),
-    rules,
-    () => television("6 players", of(6), {}),
-  ];
+  const wide = { width: 1280, height: 720 };
+  type Job = [string, () => Promise<void>];
+  const jobs: Job[] = (
+    [
+      // The first two alone, so the page's code is built once; then side by side, few enough for a laptop to keep time.
+      ["2 players", () => television("2 players", of(2), {})],
+      ["8 players, by itself", () => television("8 players, by itself", of(8).filter((s) => s.live === "climb"), { alone: true })],
+      ["breaks", () => breaks("8 players", {})],
+      ["breaks at 1280", () => breaks("8 players at 1280 × 720, the longest names", { ...wide, names: longest })],
+      ["breaks, no movement", () => breaks("8 players, no movement", { reduced: true })],
+      ["16 players, the longest names", () => television("16 players, the longest names", of(16), { names: longest })],
+      ["8 players", () => television("8 players", of(8), {})],
+      ["16 players at 1280", () => television("16 players at 1280 × 720", of(16), wide)],
+      ["4 players, the longest names", () => television("4 players, the longest names", of(4), { names: longest })],
+      ["8 players, the longest names, no movement", () => television("8 players, the longest names, no movement", of(8), { names: longest, reduced: true })],
+      ["rules", rules],
+      ["6 players", () => television("6 players", of(6), {})],
+    ] as Job[]
+  ).filter(([name]) => !only || name.includes(only));
+  for (const [, job] of jobs.splice(0, only ? 1 : 2)) await job();
   await Promise.all([1, 2, 3, 4].map(async () => {
-    for (let job = jobs.shift(); job; job = jobs.shift()) await job();
+    for (let next = jobs.shift(); next; next = jobs.shift()) await next[1]();
   }));
   check(castOf(16).length === 16, "sixteen seats");
 } finally {

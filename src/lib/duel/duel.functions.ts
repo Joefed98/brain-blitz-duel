@@ -77,7 +77,7 @@ import {
 } from "./playerLook.server";
 import { acceptsAnswers } from "./answerWindow";
 import { seatFor } from "./roomSeats";
-import { leadChange, momentsOf, prepareMs, PACE_GO_EARLY_MS, pacedRoom, paceShiftMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampRoom, titleMs } from "./momentTimings";
+import { leadChange, momentsOf, prepareMs, PACE_GO_EARLY_MS, pacedRoom, paceShiftMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampInterval, stampRoom, titleMs } from "./momentTimings";
 import { WINNER_REVEAL_MS } from "./startPresentation";
 import { winnerRevealMsFor } from "./winnerScene";
 import {
@@ -282,6 +282,17 @@ async function closeRoom(client: Db, roomId: string): Promise<void> {
 }
 
 /** A rated match's or a tournament's room: nobody hosts it. */
+/** Whether the TV game show is on a television in this room now (docs/live/tv-show.md), a match's own apart. Asks nothing with the show off; never throws. */
+async function showOnTv(client: Db, room: DuelRow): Promise<boolean> {
+  if (!TV_SHOW_ENABLED) return false;
+  try {
+    const [{ showWanted }, { roomHasShow }] = await Promise.all([import("@/lib/live/show/app.server"), import("@/lib/tv/show/door.server")]);
+    return (await showWanted(client, room.id, Date.now())) && (await roomHasShow(client, room.id, Date.now(), room.host_user_id)) && !(await isMatchRoom(client, room.id));
+  } catch {
+    return false;
+  }
+}
+
 async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
   const { isRatedRoom } = await import("@/lib/rated/rated.server");
   if (await isRatedRoom(client, roomId)) return true;
@@ -762,7 +773,9 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
   // still the ones the deal read) takes it with everything else. Not written (the claim was lost, or the settings
   // changed): the start answers "lost" by itself.
   const again = samePeopleAgain(room.tournament_history, players);
-  const settings = asJson(stampRoom(claim.selected_categories, again ? "again" : "room"));
+  const stamped = stampRoom(claim.selected_categories, again ? "again" : "room");
+  // The interval is for a room whose TV is the game show as it starts (docs/live/tv-show.md).
+  const settings = asJson(!formatStart && (await showOnTv(client, room)) ? stampInterval(stamped) : stamped);
   const { error: stampError } = await writeStartStamp(client, room.id, claim, settings);
   if (stampError) {
     await releaseRoomDeal(client, room.id, claim.claimed_at);

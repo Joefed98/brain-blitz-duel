@@ -177,6 +177,9 @@ export function picsOf(players: number, tick: number, from: Map<number, number>)
   });
 }
 
+/** Every round of the evening that has a stored run, for the interval. */
+export const replaysOf = (players: number): unknown[] => TYPES.flatMap((type, i) => (type === "queens" ? [] : [replayOf(players, type, i + 1)]));
+
 /** A stored run of the round's game for the board's replay, under the winner's name. */
 export function replayOf(players: number, type = "vertigo", round = 5): unknown {
   const run = storedRun(type);

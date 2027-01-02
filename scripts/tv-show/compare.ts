@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { chromiumPath } from "../arcade-viewport-lib";
 import { startSafeAreaServer } from "../safe-area-server";
-import { cardsOf, replayOf, shotView } from "./cast";
+import { cardsOf, replayOf, replaysOf, shotView } from "./cast";
 import { SCENES, type Scene } from "./scenes";
 import { bring, openTv, settled } from "./stage";
 
@@ -30,7 +30,7 @@ const made = new Map<string, Buffer>();
 async function shoot(scene: Scene): Promise<void> {
   const { players } = scene.shot;
   const first = shotView(scene.shot);
-  const tv = await openTv(browser, server.origin, first, { width, height, cards: cardsOf(players), replay: scene.run ? replayOf(players) : null });
+  const tv = await openTv(browser, server.origin, first, { width, height, cards: cardsOf(players), replay: scene.beat === "interval" ? replaysOf(players) : scene.run ? replayOf(players) : null });
   await tv.page.waitForSelector("[data-tv-beat]", { timeout: 30_000 });
   // The room's clock runs while the code loads: put it back where the picture is.
   await bring(tv, scene, scene.shot, scene.live === "climb" ? 1_500 : 300);
@@ -63,7 +63,7 @@ async function sheet(name: string, list: Scene[]): Promise<void> {
   const w = 1200;
   const h = (w * 9) / 16;
   const pairs = await Promise.all(list.map(async (s) => {
-    const file = s.sheet && signed ? `${signed}/${s.sheet}.webp` : null;
+    const file = s.sheet && signed ? `${s.sheet.startsWith("extras/") ? `${signed}/../round-2` : signed}/${s.sheet}.webp` : null;
     return { s, was: file && existsSync(file) ? await loadImage(readFileSync(file)) : null, is: await loadImage(made.get(s.id)!) };
   }));
   const c = createCanvas(w * 2 + 60, 20 + pairs.length * (h + 64));

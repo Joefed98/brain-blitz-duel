@@ -109,6 +109,17 @@ export async function bring(tv: Tv, scene: Scene, shot: Shot, wait = 60): Promis
     tv.say(scene.live === "far" ? { m: "far", s: farOf(shot.players) } : { m: "live", s: liveOf(shot.players, scene.live === "late") });
     await tv.page.waitForTimeout(wait);
   }
+  if (scene.after) {
+    // The room's clock is held where it is meanwhile: a machine without a graphics card takes its time over a 3D picture.
+    for (let i = 0, made = false; i < 20 && !made; i++) {
+      tv.view(shotView({ ...shot, ...scene.after.shot }));
+      made = await tv.page.waitForSelector(scene.after.until, { state: "attached", timeout: 1_500 }).then(() => true, () => false);
+    }
+    if (scene.after.from !== undefined) {
+      tv.view(shotView({ ...shot, at: scene.after.from }));
+      await tv.page.waitForTimeout(700);
+    }
+  }
   tv.view(shotView(shot));
   // The pictures take a moment to be made; then the clock goes back to where the sheet has it.
   if (scene.live && feeds.has(tv.page)) {
