@@ -119,7 +119,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // skylineRev 13 (Overcharge, 29 Nov 2026) plays skylineRev 12 exactly (one seeded window of double floors), so a demo
   // recorded on 12 (the live one) keeps playing on its own stamp, and one recorded on 13 plays (the dealt stamp and the one before it).
   // skylineRev 15 (22 Dec 2026): new floors and pairs, so only a demo recorded on it plays.
-  skyline: [15],
+  // skylineRev 16 (1 Jan 2027): the thrown floor, so only a demo recorded on it plays.
+  skyline: [16],
 } as const;
 
 export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: number | null | undefined): boolean {
@@ -139,7 +140,7 @@ export const ACTION_DEMO_REVS = {
   swing: SWING_REV_FLOW,
   ricochet: MOON_REV_FLIP,
   bastion: BASTION_REV_PARTS,
-  skyline: 15,
+  skyline: 16,
   orbit: ORBIT_REV_CRAFT,
 } as const;
 import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION, ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_TUNED, ORBIT_REV_XP, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17: ORBIT_REV_LOST)

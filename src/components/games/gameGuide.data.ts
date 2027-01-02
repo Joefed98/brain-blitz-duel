@@ -52,7 +52,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   rings: {"goal":"Turn the rings until every jewel meets its mark.","how":["Tap a ring, then hold one of the two arrows beside it to see where every jewel would land.","Let go to turn it. Slide off the arrow to change your mind.","Only the rings it touches (lit blue) turn, the other way. A small ring marked ×2 turns twice as far."]},
   hover: {"goal":"Skip and roll to the line.","how":["Hold both sides to climb; let go to fall.","Hold one side to tip. Right round is a roll.","Skim lit ledges: touch, bounce, touch again."]},
   swerve: {"goal":"Fly the course in 90 seconds.","how":["Left thumb points the nose.","Right thumb: hold for the engine, lift to drift.","Flick it: sideways to roll, up to flip, down to boost."]},
-  skyline: {"goal":"Stack 40 floors in 60 seconds.","how":["Tap to drop each floor on the tower.","Narrow floors: land away from the steel.","The steel then holds up the next wide floor."]},
+  skyline: {"goal":"Build a tall tower in 60 seconds.","how":["Tap to let go. The floor flies and slides.","Hang one over and the tower tips.","Hang the next the other way to balance."]},
   bintoss: {"goal":"Bounce paper balls into a bucket.","how":["Tap an object to call it, or two in order.","Flick the ball at it to bounce it in.","Sink it that way for 20, or 25 off two."]},
   bullseye: {"goal":"Put the dot on the gold.","how":["Press and drag to aim.","Hold until the ring closes.","Lift to shoot. It hits the dot."]},
   matchup: {"goal":"Meet the goals, bring chests down.","how":["Swap neighbours to make a line of three.","Look above the board: those gems fall in next.","Bring chests down: clear the gems below them."]},

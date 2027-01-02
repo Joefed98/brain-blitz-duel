@@ -68,6 +68,7 @@ import { decodeSwerveRaceRun, replaySwerveRaceRun } from "./swerveRace";
 import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
 import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
+import { SKYLINE_REV_THROW } from "@/lib/arcade/skylineThrow";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
 import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
@@ -1602,6 +1603,8 @@ function gradeUnderRev(
         ...(puzzle.skylineRev === SKYLINE_REV_LIVES || puzzle.skylineRev === SKYLINE_REV_FLOORS || puzzle.skylineRev === 14 || puzzle.skylineRev === SKYLINE_REV_OVERCHARGE ? { livesLost: run.livesLost } : {}),
         // skylineRev 15 (the pairs): lives lost and the narrow floors landed flush.
         ...(puzzle.skylineRev === SKYLINE_REV_PAIRS ? { livesLost: run.livesLost, flush: run.flush } : {}),
+        // skylineRev 16 (the thrown floor): lives lost, the floors laid flush, the pairs balanced and the overhangs snapped.
+        ...(puzzle.skylineRev === SKYLINE_REV_THROW ? { livesLost: run.livesLost, flush: run.flush, pairs: run.pairs, snaps: run.snaps } : {}),
         survived: run.survived,
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,

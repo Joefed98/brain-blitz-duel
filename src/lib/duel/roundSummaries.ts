@@ -1224,6 +1224,20 @@ const skylineSummary: SummaryBuilder = (result) => {
   const perfects = Number(result.extra?.["perfects"] ?? 0);
   const survived = result.extra?.["survived"] === true;
   const ended = Number(result.extra?.["endedSeconds"] ?? 0);
+  // skylineRev 16 (1 Jan 2027): the thrown floor.
+  if (Number(result.extra?.["skylineRev"] ?? 0) >= 16) {
+    const pairs = Number(result.extra?.["pairs"] ?? 0);
+    const snaps = Number(result.extra?.["snaps"] ?? 0);
+    return {
+      summary: survived ? `${blocks} floor${blocks === 1 ? "" : "s"}, still standing` : `${blocks} floor${blocks === 1 ? "" : "s"}, a third miss at ${ended.toFixed(1)}s`,
+      detail: [
+        `${pairs} pair${pairs === 1 ? "" : "s"} balanced`,
+        `${perfects} level floor${perfects === 1 ? "" : "s"}`,
+        `${snaps} overhang${snaps === 1 ? "" : "s"} snapped`,
+        `${Number(result.extra?.["livesLost"] ?? 0)} of 3 floors missed`,
+      ],
+    };
+  }
   // skylineRev 15 (22 Dec 2026): the pairs.
   if (Number(result.extra?.["skylineRev"] ?? 0) >= 15)
     return {

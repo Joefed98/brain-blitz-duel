@@ -627,10 +627,10 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Topping out | Build all 40 floors. | Classic | Full set | `blocks` ≥ 40 |  | `skyline.gold` |
-| Thirty perfect | Make 30 perfect drops. | Classic | Target | `perfects` ≥ 30 |  | `skyline.perfects` |
-| Steady crane | Make ten perfect drops in a row. | Classic | Streak | `bestStreak` ≥ 10 |  | `skyline.steady-crane` |
-| Skyscraper | Build all 40 floors on Expert. | Expert | Max-out | `blocks` ≥ 40 | ● | `skyline.skyscraper` |
+| Topping out | Build 40 floors. | Classic | Target | `blocks` ≥ 40 |  | `skyline.gold` |
+| Spirit level | Lay 30 level floors. | Classic | Target | `perfects` ≥ 30 |  | `skyline.perfects` |
+| Steady crane | Balance six pairs. | Classic | Target | `pairs` ≥ 6 |  | `skyline.steady-crane` |
+| Skyscraper | Build 40 floors on Expert. | Expert | Max-out | `blocks` ≥ 40 | ● | `skyline.skyscraper` |
 
 #### Slice (`slice`)
 

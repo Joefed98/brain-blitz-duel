@@ -509,8 +509,19 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  // skylineRev 15 (22 Dec 2026): the pairs; the floors are the score.
-  skyline: (r, s) => (r["state"] as { pairs?: object } | undefined)?.pairs ? {
+  // skylineRev 16 (1 Jan 2027): the thrown floor. skylineRev 15 (22 Dec 2026): the pairs; the floors are the score.
+  skyline: (r, s) => (r["state"] as { thr?: object } | undefined)?.thr ? {
+    axis: { value: n(r, "blocks"), max: null, label: "Floors" },
+    lines: [`${n(r, "blocks")} floors → ${s}`],
+    tiles: [
+      { label: "Floors", value: String(n(r, "blocks")) },
+      { label: "Pairs balanced", value: String(n(r, "pairs")) },
+      { label: "Level floors", value: String(n(r, "perfects")) },
+      { label: "Overhangs snapped", value: String(n(r, "snaps")) },
+      { label: "Floors missed", value: `${n(r, "livesLost")} / 3` },
+    ],
+    outcome: ended(r, false),
+  } : (r["state"] as { pairs?: object } | undefined)?.pairs ? {
     axis: { value: n(r, "blocks"), max: 40, label: "Floors" },
     lines: [`${n(r, "blocks")} of 40 floors → ${s}`],
     tiles: [

@@ -998,7 +998,8 @@ export const SKYLINE_FX: ArcadeFxSpec<SkylineState> = {
     // The block itself already flashes "PERFECT"; this adds the ring and edge glow only.
     {
       kind: "perfect",
-      count: (s) => s.perfects,
+      // skylineRev 16: the pairs that settle and the floors balanced over both edges (every floor laid inside the roof is level).
+      count: (s) => (s.thr ? s.thr.pairs + s.thr.both : s.perfects),
       at: (s) => ({ x: SKYLINE_WORLD_W / 2, y: skylineWorldH(s) * 0.42 }),
       label: () => null,
     },
@@ -1015,7 +1016,7 @@ export const SKYLINE_FX: ArcadeFxSpec<SkylineState> = {
       kind: "perfect",
       count: (s) => s.gustPerfects ?? 0,
       at: (s) => ({ x: SKYLINE_WORLD_W / 2, y: skylineWorldH(s) * 0.36 }),
-      label: () => "PERFECT IN THE WIND!",
+      label: (s) => (s.thr ? "LEVEL IN THE WIND!" : "PERFECT IN THE WIND!"),
     },
   ],
   misses: [{ count: (s) => (s.missed ? 1 : 0) }],

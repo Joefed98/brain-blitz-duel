@@ -2061,3 +2061,19 @@ through everything in its path; the going-cold rule, the fire, guards, twins and
 Wrecked 30, Big cuts 40, Few throws 50, Speed 60, Shields 20. Few throws is new: with it the two weakest computer players fell from the prototype's 115
 and 141 on Normal to 50 and 83 with no hazard made harsher. Hit-stop is in the sim. Practice only, as before. Check: flail-throw-check;
 `docs/arcade-standard/flail.md` "flailRev 3".
+
+## High Rise, the thrown floor (1 Jan 2027): `skylineRev` 16
+
+Joe passed the prototype (`docs/design/mockups-dec-2026/clips-dec31/high-rise/`) and asked for two fixes: leaning on purpose was
+worth only a floor, and the wind hardly mattered. The pin `skylinePreThrow` deals skylineRev 15. Rules, numbers and the players'
+table: `docs/arcade-standard/skyline.md` "skylineRev 16". Proof: `scripts/skyline-throw-check.ts`.
+
+- **Why leaning pays now:** a pair widens the roof and the building steps in every ten floors or so, so width keeps having to be won
+  back; a wide roof takes an early throw at full swing. Worth 7 to 15 floors to the made-up master.
+- **Why the wind matters now:** it pushes a floor for its whole fall, harder with height and on light floors. Ignoring it costs the
+  master 7 to 11 floors.
+- The crane waits 3 s after a miss, and an overhang's time waits with it, so a miss never costs the overhang as well.
+- A floor in the air at the buzzer comes down and counts: the last throw is always worth making.
+- 2 Jan 2027, still undealt: Joe played it, kept the rules and asked for kinder scoring. Full height is 33 floors on Normal (was the
+  proved computer run's 56), 39 / 32 / 32 on the other levels (were 64 / 52 / 48). On Normal the made-up players went from
+  157 / 85 / 42 to 190 / 133 / 66, and the master who never leans from 121 to 176.

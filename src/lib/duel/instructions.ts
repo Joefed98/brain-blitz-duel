@@ -107,10 +107,7 @@ const RANGE_0_200 = Array.from({ length: 201 }, (_, i) => i);
 const RANGE_0_80 = Array.from({ length: 81 }, (_, i) => i);
 import { CLASH_QUEUE } from "@/lib/arcade/colourClash";
 import { VALLEY, VALLEY_KINDS, valleyTankCount } from "@/lib/arcade/bastionValley";
-import {
-  SKY15,
-  SKYLINE_PAIR_RULES,
-} from "@/lib/arcade/skyline";
+import { THROW_RULES } from "@/lib/arcade/skylineThrow";
 import { JUNC_V2_BUS_POINTS, JUNC_V2_CAR_POINTS, JUNC_V2_SURVIVE_BONUS } from "@/lib/arcade/junction";
 import {
   TILT_V2_FINISH_BONUS,
@@ -1233,27 +1230,30 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("swerve"),
     },
     skyline: {
-      goal: "Stack 40 floors in 60 seconds.",
+      goal: "Build a tall tower in 60 seconds.",
       how: [
-        { action: "Tap to drop", detail: "each floor on the tower." },
-        { action: "Narrow floors:", detail: "land away from the steel." },
-        { action: "The steel", detail: "then holds up the next wide floor." },
-        // skylineRev 15 (22 Dec 2026, docs/gameplay/games/skyline.md): the planned pairs.
-        { action: "Pairs of floors:", detail: "a narrow floor carries folded orange steel on one side, and a wide floor always follows it. The sides take turns.", helpOnly: true },
-        { action: "Land it to the far side:", detail: "with steel on the left, put the narrow floor flush with the roof’s right edge. The steel covers all the bare roof, so an accurate wide floor keeps the tower’s full width. In the middle, only the marked side is covered and you lose the rest. Past the edge, what hangs over breaks off.", helpOnly: true },
-        { action: "Overhang is cut", detail: "so the next floor is narrower. An edge that lands within a few pixels of the one below counts as flush, on a wide roof or a thin one.", helpOnly: true },
-        { action: "Perfect drops", detail: "win width back: line an ordinary floor up on both sides and the tower grows a little, up to the width it started at. They don’t score on their own.", helpOnly: true },
-        { action: "Lives:", detail: `you have ${SKY15.lives} at every level, shown as the red lamps on the crane. A floor that misses falls away and costs a life; the tower and its steel stay, and the same floor comes again. Losing the last life ends the run. A tap just after a lost life is ignored, so a double tap can’t cost two.`, helpOnly: true },
-        { action: "Next floors:", detail: "the two to come hang small under the left end of the crane. A narrow one shows which side its steel is on.", helpOnly: true },
-        { action: "Wind:", detail: "the windsock on the crane fills and points the way a second before each gust. While it blows, it pushes the sliding floor that way.", helpOnly: true },
-        { action: "The end:", detail: `the run ends at ${SKY15.floors} floors, on your last life or at 60 seconds. A drop made before the buzzer counts.`, helpOnly: true },
+        { action: "Tap to let go.", detail: "The floor flies and slides." },
+        { action: "Hang one over", detail: "and the tower tips." },
+        { action: "Hang the next", detail: "the other way to balance." },
+        // skylineRev 16 (1 Jan 2027, docs/arcade-standard/skyline.md "skylineRev 16"): the thrown floor.
+        { action: "A drop is a throw:", detail: "the floor keeps the crane’s swing, lands and slides until it grips. Let go early at full swing for pace, or wait for the crane to slow.", helpOnly: true },
+        { action: "Weights:", detail: "a light floor is glass on one cable. It slides furthest and the wind pushes it most. A heavy floor is stone on four cables. It stops short, and hung over an edge it tips the tower hardest.", helpOnly: true },
+        { action: "Overhangs:", detail: "a floor left hanging over stays up, but the tower tips that way. Hang the next one over the other side and both stay: the steel fills in and the roof is wider. Leave it too long and it snaps off at the edge.", helpOnly: true },
+        { action: "Read the strain:", detail: "the tower leans further, the crack grows and the sparks come faster until it snaps. The further and heavier it hangs, the less time you have.", helpOnly: true },
+        { action: "Level floors", detail: "score extra: wholly on the roof, evenly over both edges, or both floors of a pair that balances.", helpOnly: true },
+        { action: "A miss", detail: `puts out a red lamp on the crane, and you wait ${THROW_RULES.normal.miss / 60} seconds for the next floor (${THROW_RULES.easy.miss / 60} on Easy). The third miss ends the run.`, helpOnly: true },
+        { action: "Next floors:", detail: "the two to come hang small under the left end of the crane, so you can see how wide and how heavy they are.", helpOnly: true },
+        { action: "Wind:", detail: "the windsock turns just before a gust and white lines cross the sky while it blows. It pushes a floor in the air, harder the higher you are, so aim into it.", helpOnly: true },
+        { action: "Setbacks:", detail: "now and then the building steps in, and you carry on from a new, narrower roof.", helpOnly: true },
+        { action: "Higher up", detail: "the crane swings faster, the tower sways and an overhang snaps sooner. A pair that balances steadies the sway for a while.", helpOnly: true },
+        { action: "The end:", detail: "the tower never falls. The run ends at 60 seconds, and a floor let go before the buzzer counts.", helpOnly: true },
         {
           action: "Levels:",
-          detail: `Easy starts wide and slow, with few pairs and no wind. Normal has more pairs and wind from floor ${SKYLINE_PAIR_RULES.normal.windFrom}. Hard starts narrower, with pairs closer together and wind from floor ${SKYLINE_PAIR_RULES.hard.windFrom}. Expert is fast, with strong gusts from floor ${SKYLINE_PAIR_RULES.expert.windFrom} and pairs almost back to back.`,
+          detail: `Easy has a wider first roof, more time to balance and wind from floor ${THROW_RULES.easy.gustFrom}. Normal has wind from floor ${THROW_RULES.normal.gustFrom}. Hard has wind from floor ${THROW_RULES.hard.gustFrom}, more sway and less time. Expert has strong wind from floor ${THROW_RULES.expert.gustFrom} and the least time to balance.`,
           helpOnly: true,
         },
         { action: "On a computer:", detail: "Space, Down or S drops the floor.", helpOnly: true },
-        { action: "Everyone", detail: "gets the same floors, steel sides and gusts.", helpOnly: true },
+        { action: "Everyone", detail: "gets the same floors, setbacks and gusts.", helpOnly: true },
       ],
       score: liveStdHelp("skyline"),
     },

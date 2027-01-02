@@ -98,7 +98,7 @@ export const PRACTICE_STAMPS = {
   "safe": "depthRev=3 puzzleScoreRev=3 safeRev=1 speedPar=1",
   "sender": "puzzleScoreRev=3 senderRev=3 speedPar=1",
   "shikaku": "depthRev=3 puzzleScoreRev=3 shikakuRev=1 speedPar=1",
-  "skyline": "puzzleScoreRev=3 skylineRev=15 speedPar=1",
+  "skyline": "puzzleScoreRev=3 skylineRev=16 speedPar=1",
   "slice": "puzzleScoreRev=3 sliceRev=13 speedPar=1",
   "slipstream": "puzzleScoreRev=3 slipstreamRev=3 speedPar=1",
   "snake": "puzzleScoreRev=3 snakeRev=19 speedPar=1",

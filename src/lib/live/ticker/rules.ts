@@ -76,8 +76,8 @@ export const GAME_LINES: Readonly<Partial<Record<PuzzleType, readonly GameLine[]
   // retired 31 Dec 2026, kept for its return: bintoss: [{ words: "made a double", from: ["binRev", 11], is: (r) => mustHold(jumpOf(r), SWISH.double, SWISH.all, r.gapMs, SWISH.apartMs) }],
   // retired 31 Dec 2026, kept for its return: freekick: [{ words: "hit the top corner", from: ["freekickRev", 9], is: (r) => r.sc !== null && (topCorners(r.sc) ?? 0) > 0 }],
   // retired 31 Dec 2026, kept for its return: alleyroll: [{ words: "hit the gold cup", from: ["alleyRollRev", 4], is: (r) => mustHold(jumpOf(r), RINGER.gold, RINGER.all, r.gapMs, RINGER.apartMs) }],
-  /** Five points a floor. */
-  skyline: [{ words: "built 30 floors", from: ["skylineRev", 15], is: (r) => r.sc !== null && r.sc >= 150 }],
+  /** skylineRev 16: 29 floors and every level floor's point is 185 at most, on any level, so 186 is 30 floors or more. */
+  skyline: [{ words: "built 30 floors", from: ["skylineRev", 16], is: (r) => r.sc !== null && r.sc >= 186 }],
   /** Twenty points a card in a set or run: six of the seven. */
   // retired 31 Dec 2026, kept for its return: rummy: [{ words: "needs one card", from: ["rummyRev", 2], is: (r) => r.sc !== null && r.sc >= 120 && r.sc < 140 }],
 };

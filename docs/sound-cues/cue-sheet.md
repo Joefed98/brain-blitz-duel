@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 185 | 0 | 1645 | 1830 |
+| game event | 185 | 0 | 1650 | 1835 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 109 | 113 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 37 | 38 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 230 | 230 |
-| **all** | 464 | 1 | 2659 | 3124 |
+| **all** | 464 | 1 | 2664 | 3129 |
 
 ## Silent and placeholder cues
 
@@ -3643,6 +3643,11 @@ Grouped by game or screen.
 | `skyline.wideBlock` | The wide-block rescue arrives after five trims in a row (skylineRev 11) [arcade-effects.md] | The NEXT panel shows WIDE | 0–3 | recorded sound | `skyline.wideBlock` | 400 | game event | `skyline.wideBlock` |
 | `skyline.trim` | A drop cuts an overhang off (the Action overhaul) [arcade-effects.md] | The overhang falls away spinning and the cut edge crumbles (stage 2) | 10–40 | recorded sound | `skyline.trim` | 700 | game event | `skyline.trim` |
 | `skyline.sliver` | A drop lands with under a quarter of the block on the tower (the Action overhaul) [arcade-effects.md] | A thin floor on the tower wobbles on its foot (stage 2) | 0–5 | recorded sound | `skyline.sliver` | 700 | game event | `skyline.sliver` |
+| `skyline.release` | skylineRev 16: a floor leaves the crane [arcade-effects.md] | The cable whips up, the floor flies on with the swing | 25–60 | recorded sound | `skyline.release` | 528 | game event | `skyline.release` |
+| `skyline.heavy` | skylineRev 16: a stone floor lands [arcade-effects.md] | Dust at both ends, a deeper dip | 8–20 | recorded sound | `arc_fair_thud` (shared) | 160 | game event | `skyline.heavy` |
+| `skyline.balance` | skylineRev 16: a pair settles level, or one floor balances over both edges [arcade-effects.md] | Steel fills in, the tower comes upright | 0–10 | recorded sound | `skyline.balance` | 382 | game event | `skyline.balance` |
+| `skyline.strain` | skylineRev 16: an overhang runs low on time [arcade-effects.md] | The crack grows, sparks, the tower tips further | 0–8 | recorded sound | `skyline.strain` | 522 | game event | `skyline.strain` |
+| `skyline.snap` | skylineRev 16: an overhang snaps off [arcade-effects.md] | Everything past the edge falls away | 0–6 | recorded sound | `skyline.snap` | 528 | game event | `skyline.snap` |
 | `skyline.drop` | High Rise: A block lands [arcade.md] |  | 20–50 | recorded sound | `arc_clank` (shared) | 150 | game event | `skyline.drop` |
 | `skyline.perfect` | High Rise: A perfect drop [arcade.md] |  | 5–20 | recorded sound | `skyline.perfect` | 483 | success sting | `skyline.perfect` |
 | `skyline.streakDrop` | High Rise: A streak bonus drop (skylineRev 2+) [arcade.md] |  | 2–10 | recorded sound | `skyline.streakDrop` | 120 | game event | `skyline.streakDrop` |
@@ -4889,7 +4894,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_retro_coin` | effects | `sender.yours`, `sender.chain`, `divide.saved`, `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `bringdown.home`, `circuit.dead`, `flail.blast`, `goldrush.tnt`, `hitme.kill`, `pastlives.over`, `sender.burst`, `sender.sunk`, `sender.returnedSunk`, `sender.domeDown`, `sender.lost`, `divide.lost`, `storm.struck`, `touchdown.crash` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `flail.kill`, `hitme.dent`, `sender.hit`, `sender.dome`, `wavefront.armourHit` | 120 |
-| `arc_fair_thud` | effects | `wordsmith.empty`, `goldrush.rockLand`, `puckrush.buzzer`, `word.boardMiss` | 160 |
+| `arc_fair_thud` | effects | `wordsmith.empty`, `goldrush.rockLand`, `skyline.heavy`, `puckrush.buzzer`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `onebolt.hall`, `slipstream.bell`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `arc_fair_bucket` | 200 |
 | `arc_fair_sting` | effects | `circuit.loop`, `bullseye.perfect`, `onebolt.wired`, `sender.full`, `swerve.cleanRun`, `swerve.line`, `bintoss.perfect` | 300 |
@@ -6008,6 +6013,11 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `skyline.lifeLost` | effects | `skyline.lifeLost` | 481 |
 | `skyline.wideBlock` | effects | `skyline.wideBlock` | 388 |
 | `skyline.trim` | effects | `skyline.trim` | 671 |
+| `skyline.release` | effects | `skyline.release` | 528 |
+| `skyline.heavy` | effects | `skyline.heavy` | 160 |
+| `skyline.balance` | effects | `skyline.balance` | 382 |
+| `skyline.strain` | effects | `skyline.strain` | 522 |
+| `skyline.snap` | effects | `skyline.snap` | 528 |
 | `skyline.sliver` | effects | `skyline.sliver` | 675 |
 | `hover.skip` | effects | `hover.skip` | 250 |
 | `hover.powerSkip` | effects | `hover.powerSkip` | 460 |

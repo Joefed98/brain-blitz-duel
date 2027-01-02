@@ -836,14 +836,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Roofbound (flipRev 19, 1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): how fast the ground carries the Captain, how close
   // the dangers stand, how many surfaces they shut and how long the cave is, from the sprint's own table. Older stamps read CAVE_LEVELS and CAVE_STEADY_LEVELS (flipCave.ts).
   flip: retroGameLevels(FR_LEVELS),
-  // High Rise (skylineRev 15, 22 Dec 2026, docs/arcade-standard/skyline.md "skylineRev 15"): the sim's SKYLINE_PAIR_RULES,
-  // mirrored (skyline-pairs-check): the first roof's width (cap) and the snap in 1/256 px, the slide in 1/256 px a tick,
-  // windFrom null = no wind, and the ordinary floors before the first pair and between pairs.
+  // High Rise (skylineRev 16, 1 Jan 2027, docs/arcade-standard/skyline.md "skylineRev 16"): what the sim's THROW_RULES say of a
+  // level (throwLevelShown, mirrored; skyline-throw-check): the first roof (px), the swing and how much quicker each floor makes
+  // it (of 1000), the most ticks an overhang holds, the floors sway and wind start from and how strong they get, the ticks a
+  // miss costs, and the floors and level floors for all the points.
   skyline: {
     levels: {
-      easy: { settings: { cap: 61440, speedStart: 512, speedStep: 14, speedMax: 1024, snap: 1024, windFrom: null, gust: 0, first: 3, firstMore: 1, gap: 4, gapMore: 1 } },
-      hard: { settings: { cap: 40960, speedStart: 768, speedStep: 22, speedMax: 1536, snap: 896, windFrom: 8, gust: 320, first: 2, firstMore: 1, gap: 1, gapMore: 1 } },
-      expert: { settings: { cap: 35840, speedStart: 832, speedStep: 24, speedMax: 1664, snap: 896, windFrom: 2, gust: 448, first: 1, firstMore: 1, gap: 0, gapMore: 1 } },
+      easy: { settings: { roof: 220, swing: 5150, faster: 15, holdMost: 270, swayFrom: 10, swayMost: 28, gustFrom: 14, gust: 30, gustHigh: 64, miss: 120, fullFloors: 39, fullLevel: 58 } },
+      hard: { settings: { roof: 200, swing: 5284, faster: 22, holdMost: 220, swayFrom: 8, swayMost: 40, gustFrom: 7, gust: 52, gustHigh: 92, miss: 180, fullFloors: 32, fullLevel: 46 } },
+      expert: { settings: { roof: 200, swing: 5284, faster: 24, holdMost: 210, swayFrom: 5, swayMost: 44, gustFrom: 4, gust: 66, gustHigh: 104, miss: 180, fullFloors: 32, fullLevel: 42 } },
     },
   },
   // Iron Wall (bastionRev 8, 22 Dec 2026, docs/arcade-standard/bastion.md "bastionRev 8"): every level plays River Valley;

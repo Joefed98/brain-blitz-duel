@@ -247,7 +247,9 @@ export function judgeWindow(type: ActionDemoType, puzzle: PuzzleData, raw: strin
     need(valley ? s.health === 100 : s.base === (s.rev >= 4 ? 4 : 3), "a base hit in the window");
     need((s.destroyedHp ?? 0) >= 4, `only ${s.destroyedHp ?? 0} armour destroyed`);
   } else if (type === "skyline") {
-    Object.assign(moments, { floors: s.placed ?? 0, perfects: s.perfects ?? 0, livesLost: s.livesLost ?? 0 });
+    Object.assign(moments, { floors: s.placed ?? 0, perfects: s.perfects ?? 0, livesLost: s.livesLost ?? 0, ...(s.thr ? { pairs: s.thr.pairs } : {}) });
+    // skylineRev 16 (1 Jan 2027, the thrown floor): the window shows a pair balanced too.
+    if (s.thr) need(s.thr.pairs >= 1, "no pair balanced in the window");
     need((s.livesLost ?? 0) === 0, "a life lost in the window");
     need((s.placed ?? 0) >= 8, `only ${s.placed ?? 0} floors`);
   } else if (type === "orbit") {
