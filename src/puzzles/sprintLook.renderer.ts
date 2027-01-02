@@ -444,9 +444,9 @@ export function drawSprintCaptain(ctx: Ctx, pose: SprintPose, x: number, ground:
   const k = tall / SPRINT_CAPTAIN_TALL;
   const air = o.air ?? 0;
   if (o.shadow !== false) {
-    const far = 1 - Math.min(0.55, air / 190);
+    const far = 1 - Math.min(0.61, air / 172);
     ctx.save();
-    ctx.globalAlpha = 0.42 * far;
+    ctx.globalAlpha = 0.49 * far;
     ctx.translate(x + 14 * (tall / 138), ground - 3 * (tall / 138));
     ctx.transform(far, 0, -0.35, 0.1, 0, 0);
     ctx.drawImage(captainShade(img), sx / 2, sy / 2, w / 2, h / 2, -ax * k, -ay * k, w * k, h * k);
@@ -455,8 +455,8 @@ export function drawSprintCaptain(ctx: Ctx, pose: SprintPose, x: number, ground:
     if (air < tall * 0.25) {
       ctx.save();
       ctx.globalAlpha *= (1 - air / (tall * 0.25)) ** 2;
-      glow(ctx, x + tall * 0.13, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.5)"], [1, "rgba(24,6,5,0)"]], 0.17);
-      glow(ctx, x - tall * 0.42, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.42)"], [1, "rgba(24,6,5,0)"]], 0.17);
+      glow(ctx, x + tall * 0.13, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.61)"], [1, "rgba(24,6,5,0)"]], 0.17);
+      glow(ctx, x - tall * 0.42, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.49)"], [1, "rgba(24,6,5,0)"]], 0.17);
       ctx.restore();
     }
   }
@@ -637,9 +637,9 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
   if (o.dust) {
     const R = rng(5);
     for (let i = 0; i < 16; i++) {
-      ctx.fillStyle = `rgba(228,158,116,${0.25 + R() * 0.4})`;
+      ctx.fillStyle = `rgba(242,176,124,${0.25 + R() * 0.4})`;
       ctx.beginPath();
-      ctx.arc(L.RUNNER_X + (R() - 0.35) * 90 * px, lane.feet - R() * 14, 1.5 + R() * 3.4, 0, Math.PI * 2);
+      ctx.arc(L.RUNNER_X + (R() - 0.56) * 94 * px, lane.feet - R() * 17, 1.2 + R() * 2.9, 0, Math.PI * 2);
       ctx.fill();
     }
   }

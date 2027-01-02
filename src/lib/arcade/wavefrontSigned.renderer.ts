@@ -11,7 +11,7 @@ import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
-import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
 import { label, clock } from "./retroOrbit.renderer";
 import { fillShape, halo, inkAt, inkMix, pixelStage, wash, type PixelPass, type Point } from "./pixelStage.renderer";
 import { ease, fireball, from, neon, ring, star } from "./signedNeon.renderer";
@@ -117,10 +117,18 @@ const STARS = (() => {
 /** The few that shine, from the second wave on. */
 const GLINTS: readonly Point[] = [[0.72, 0.28], [0.56, 0.51], [0.565, 0.86], [0.06, 0.95], [0.18, 0.71], [0.045, 0.985]];
 
-function sky(c: Ctx, h: number, stage: number, enter: number, t: number): void {
-  c.fillStyle = wash(c, 0, 0, 0, h, [[0, "#07051E"], [1, "#02030A"]]);
+// A single backing plate per logical height. Moving stars and wave fades stay live.
+function paintSky(c: Ctx, h: number): void {
+  c.fillStyle = wash(c, 0, 0, 0, h, [[0, "#07051E"], [0.56, "#100C29"], [1, "#03081A"]]);
   c.fillRect(0, 0, W, h);
-  halo(c, 312, h * 0.2, 275, "#493A96", 0.09);
+  halo(c, 312, h * 0.19, 275, "#493A96", 0.14);
+  halo(c, 365, h * 0.54, 175, "#AB296B", 0.19);
+  halo(c, 24, h * 0.8, 153, "#5146C7", 0.23);
+  halo(c, 306, h, 125, "#137BBC", 0.26);
+}
+
+function sky(c: Ctx, h: number, stage: number, enter: number, t: number): void {
+  deviceLayer(c, `wavefront-sky-${h}`, (ctx) => paintSky(ctx, h));
   const now = skyOf(stage);
   const was = skyOf(stage - 1);
   const k = now === was ? 1 : 1 - enter / T.enterTicks;
@@ -219,7 +227,7 @@ function hero(c: Ctx, g: number, s: WavState, x: number, y: number, t: number): 
   const beat = still ? 0 : Math.sin(t / 45) * 3;
   // Signed 66 × 50 on the 64 × 48 hull since wavRev 20; 54 × 42 on 52 × 40 before. Allow one pixel for grid snapping.
   const full = signedSize(s);
-  halo(c, x, y + (full ? 32 : 26), full ? 36 : 30, "#FF8A2C", 0.45);
+  halo(c, x, y + (full ? 26 : 21), full ? 38 : 32, "#FF8A2C", 0.52);
   flame(c, x, y + (full ? 23 : 18), full ? 15 : 13, (full ? 32 : 26) + beat, ["#E8702A", "#FFB03C", "#FFF6CC"]);
   for (const d of [-1, 1]) flame(c, x + d * (full ? 28 : 23), y + (full ? 12 : 9), full ? 6 : 5, 12 + beat * 0.6, ["#2A7CB8", "#5CE0FF", "#D8FFFF"]);
   ship(c, g, full ? "heroBig" : "hero", x, y);
@@ -422,7 +430,13 @@ function remember(ctx: object, s: WavState): Memo {
   if (!m || s.tick < m.tick || s.tick - m.tick > 90) memos.set(ctx, (m = { tick: s.tick, stage: f.stage, hp: f.parts.map((p) => p.hp), parts: new Map(), wall: 0, heavy: [], bolts: s.bolts.length }));
   if (m.tick === s.tick) return m;
   if (m.stage !== f.stage) Object.assign(m, { stage: f.stage, hp: f.parts.map((p) => p.hp), parts: new Map() });
-  f.parts.forEach((p, i) => p.hp < (m.hp[i] ?? 0) && m.parts.set(i, { tick: s.tick }));
+  // Keep previous-frame health in the renderer, never on the fleet.
+  for (let i = 0; i < f.parts.length; i++) {
+    const hp = f.parts[i]!.hp;
+    if (hp < (m.hp[i] ?? 0)) m.parts.set(i, { tick: s.tick });
+    m.hp[i] = hp;
+  }
+  m.hp.length = f.parts.length;
   if (s.boss) {
     const foot = WAV_BOSS_Y + fleetBossH(f.stage, s.rev);
     if (s.bolts.some((b) => b.y / 256 < foot + 22 && b.y / 256 > foot && Math.abs(b.x / 256 - s.boss!.x - fleetBossW(f.stage, s.rev) / 2) < fleetBossW(f.stage, s.rev) / 2)) m.wall = s.tick;
@@ -434,8 +448,11 @@ function remember(ctx: object, s: WavState): Memo {
     if (was) Object.assign(was, { top, tick: s.tick });
     else m.heavy.push({ x: b.x, top, tick: s.tick, from: s.tick });
   }
-  m.heavy = m.heavy.filter((h) => s.tick - h.tick < 16);
-  Object.assign(m, { tick: s.tick, hp: f.parts.map((p) => p.hp), bolts: s.bolts.length });
+  let keep = 0;
+  for (const h of m.heavy) if (s.tick - h.tick < 16) m.heavy[keep++] = h;
+  m.heavy.length = keep;
+  m.tick = s.tick;
+  m.bolts = s.bolts.length;
   return m;
 }
 
@@ -656,13 +673,15 @@ function bursts(c: Ctx, s: WavState, y: (v: number) => number): void {
     halo(c, x, cy, 24 * big, "#FFE65A", 0.9 * (1 - k));
     if (k > 0.45) disc(c, x, cy, (6 * k + 2) * big, inkAt("#FF9A2E", 1 - k));
     if (still) continue;
-    // The hull's halves and splinters fly.
+    // A cut plate has more inertia than the small pieces of hot metal.
+    const travel = ease(k);
+    const fall = k * k * big;
     for (const d of [-1, 1]) {
-      const [dx, dy] = [d * (12 + 26 * ease(k)) * big, (-8 - 6 * k + 16 * k * k) * big];
+      const [dx, dy] = [d * (12 + 26 * travel) * big, (-8 - 15 * k) * big + 33 * fall];
       c.save();
       c.globalAlpha = 1 - k ** 3;
       c.translate(x + dx, cy + dy);
-      c.rotate(d * (0.4 + k * 2));
+      c.rotate(d * (0.4 + travel * 2));
       fillShape(c, [[-13, -6], [10, -9], [14, 2], [3, 10], [-10, 5]], e.c === 3 ? "#D8D8F4" : "#FFA8D4");
       fillShape(c, [[-10, -4], [8, -7], [11, 1], [2, 7], [-8, 3]], e.c === 3 ? "#8E8EC0" : "#FF3C96");
       fillShape(c, [[-10, -4], [8, -7], [3, -2]], e.c === 3 ? "#D8D8F4" : "#FFD0E8");
@@ -670,8 +689,8 @@ function bursts(c: Ctx, s: WavState, y: (v: number) => number): void {
     }
     for (let i = 0; i < 7; i++) {
       const a = i * 0.9 + e.t;
-      const r = (10 + 34 * ease(k)) * big;
-      box(c, x + Math.cos(a) * r - 1, cy + Math.sin(a) * r - 1, 3, 3, i % 2 ? "#FFF0A0" : "#FF9A2C");
+      const r = (10 + (i % 2 ? 28 : 38) * travel) * big;
+      box(c, x + Math.cos(a) * r - 1, cy + Math.sin(a) * r + 15 * fall - 1, 3, 3, i % 2 ? "#FFF0A0" : "#FF9A2C");
     }
   }
 }

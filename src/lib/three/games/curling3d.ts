@@ -360,12 +360,13 @@ function buildRink(scene: Scene, host: ThreeHost, owned: { dispose(): void }[]):
 function graniteTex(): CanvasTexture {
   return canvasTex(256, 256, (g, w, h) => {
     const R = rng(9);
-    g.fillStyle = "#8B9098";
+    g.fillStyle = "#808690";
     g.fillRect(0, 0, w, h);
     for (let i = 0; i < 9000; i++) {
-      const v = Math.floor(80 + R() * 150);
+      const v = Math.floor(54 + R() * 184);
       g.fillStyle = `rgba(${v},${v + 2},${v + 6},${0.35 + R() * 0.5})`;
-      g.fillRect(R() * w, R() * h, 1 + R() * 2.2, 1 + R() * 2.2);
+      // Occasional long pale crystals interrupt the finer dark grains.
+      g.fillRect(R() * w, R() * h, 1 + R() * (v > 220 ? 5 : 2.2), 1 + R() * 2);
     }
   }, { repeat: [3, 1] });
 }
@@ -383,7 +384,7 @@ function buildStone(mine: boolean, granite: Texture): StoneMesh {
   const h = CURL3D_STONE_H;
   const r = CURL3D_STONE_R;
   const pts = curl3dStoneProfile().map(([x, y]) => new Vector2(x, y));
-  const body = new Mesh(new LatheGeometry(pts, 40), new MeshPhysicalMaterial({ map: granite, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 0.9 }));
+  const body = new Mesh(new LatheGeometry(pts, 40), new MeshPhysicalMaterial({ map: granite, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.9 }));
   body.castShadow = true;
   grp.add(body);
   // The running band, a hair inside the widest point (so nothing drawn reaches past the collision circle).
@@ -391,7 +392,7 @@ function buildStone(mine: boolean, granite: Texture): StoneMesh {
   band.position.y = h / 2;
   grp.add(band);
   const col = mine ? 0xe2b450 : 0xd8232f;
-  const handleM = new MeshPhysicalMaterial({ color: col, roughness: 0.25, metalness: mine ? 0.6 : 0.1, clearcoat: 1, emissive: col, emissiveIntensity: 0 });
+  const handleM = new MeshPhysicalMaterial({ color: col, roughness: 0.19, metalness: mine ? 0.48 : 0.1, clearcoat: 1, emissive: col, emissiveIntensity: 0 });
   const curve = new CatmullRomCurve3([new Vector3(0, h, -0.035), new Vector3(0, h + 0.05, -0.03), new Vector3(0, h + 0.06, 0.02), new Vector3(0, h + 0.05, 0.085)]);
   const handle = new Mesh(new TubeGeometry(curve, 16, 0.014, 8), handleM);
   grp.add(handle);
@@ -862,6 +863,7 @@ class CurlingView implements ThreeView<CurlingState> {
   private readonly redEnd: Mesh;
   private redPathKey = "";
   private readonly granite: Texture;
+  private readonly dimHandle = new Color(0x3a3324);
   private throwKey = "";
   private throwSpeed = 0;
   private aimClock0 = 0;
@@ -982,15 +984,15 @@ class CurlingView implements ThreeView<CurlingState> {
       const mats = this.stoneMat(st);
       const dim = out?.kind === "red" && mine ? k : 0;
       mats.body.color.setScalar(1 - 0.55 * dim);
-      mats.handle.color.setHex(mine ? 0xe2b450 : 0xd8232f).lerp(new Color(0x3a3324), dim * 0.8);
-      if ("emissiveIntensity" in mats.handle) mats.handle.emissiveIntensity = out?.kind === "win" && counting.has(i) ? 0.6 * k : out?.kind === "red" && out.holding.includes(i) ? 0.9 * k : 0;
+      mats.handle.color.setHex(mine ? 0xe2b450 : 0xd8232f).lerp(this.dimHandle, dim * 0.8);
+      if ("emissiveIntensity" in mats.handle) mats.handle.emissiveIntensity = out?.kind === "win" && counting.has(i) ? 0.6 * k * (2 - k) : out?.kind === "red" && out.holding.includes(i) ? 0.9 * k : 0;
       // A gold ring under each stone of yours that counts once it has settled (and through a win; not on a loss).
       if (mine && counting.has(i) && !(s.phase === CURL_TRAVEL && i === s.active) && out?.kind !== "red") {
         const r = this.rings[i]!;
         r.visible = true;
         r.position.set(p[0], 0.007, p[2]);
         // Settled in play it pulses gently; through a win it comes up solid with the house light.
-        const a = out?.kind === "win" ? Math.max(0.8, k) : 0.75 + 0.2 * Math.sin(nowMs / 200);
+        const a = out?.kind === "win" ? Math.max(0.8, k) : 0.79 + 0.16 * Math.sin(nowMs / 200);
         (r.material as MeshBasicMaterial).opacity = a;
         const e = this.ringEdges[i]!;
         e.visible = true;

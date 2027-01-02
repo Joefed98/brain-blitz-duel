@@ -301,9 +301,9 @@ function weather(host: ThreeHost): Texture | null {
   return env;
 }
 const daylight = (root: Scene, i: number): DirectionalLight => {
-  const l = new DirectionalLight("#ffeed8", i * 0.8); // design-lint-ignore: 3D game art (light)
+  const l = new DirectionalLight("#ffe8c7", i * 0.86); // design-lint-ignore: 3D game art (light)
   l.position.copy(SUN).multiplyScalar(30);
-  root.add(l, l.target, new HemisphereLight("#c3c8cc", "#6e5c48", 0.95)); // design-lint-ignore: 3D game art (light)
+  root.add(l, l.target, new HemisphereLight("#b8c9d6", "#6b5140", 0.9)); // design-lint-ignore: 3D game art (light)
   return l;
 };
 

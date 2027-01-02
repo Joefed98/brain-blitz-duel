@@ -306,7 +306,7 @@ function digit(
   for (const k of "abcdefg") {
     const lit = segs.includes(k);
     ctx.shadowColor = on;
-    ctx.shadowBlur = lit ? 10 : 0;
+    ctx.shadowBlur = lit ? 6 : 0;
     const [sx, sy, sw, sh] = S[k]!;
     R(ctx, sx, sy, sw, sh, t / 2, lit ? on : off);
   }
@@ -584,7 +584,7 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
     if (body)
       segs.forEach(([a, b], si) => {
         ctx.save();
-        if (isCutWire) ctx.translate(0, si ? 3 : 2);
+        if (isCutWire) ctx.translate(0, si ? 2 : 1);
         ctx.lineCap = "round";
         ctx.strokeStyle = "rgba(0,0,0,0.55)";
         ctx.lineWidth = 10;
@@ -599,7 +599,7 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
         ctx.stroke();
         ctx.strokeStyle = colour === "BLACK" ? "#2C2C36" : WIRE_HEX[colour];
         ctx.lineWidth = 8;
-        path(a, b);
+        // The coloured jacket follows the outline exactly. Stroke its path again.
         ctx.stroke();
         ctx.strokeStyle = "rgba(255,255,255,0.45)";
         ctx.lineWidth = 2;
@@ -638,7 +638,8 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
           2,
           lin(ctx, 0, y - 5, 0, y + 5, [
             [0, "#F6DE9A"],
-            [0.5, "#C9963A"],
+            [0.32, "#FFE9B0"],
+            [0.54, "#C9963A"],
             [1, "#6E4E1E"],
           ]),
         ),
@@ -872,7 +873,7 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
   // the loss: a flash, then smoke rising
   if (p.blastMs != null) {
     const t = p.blastMs;
-    const flash = Math.max(0, 1 - t / 600);
+    const flash = Math.max(0, 1 - t / 600) ** 2;
     if (flash > 0) {
       const fg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
       fg.addColorStop(0, `rgba(255,250,235,${0.95 * flash})`);
@@ -883,18 +884,18 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
     }
     const fade = Math.max(0.15, 1 - Math.max(0, t - 600) / 2000);
     const sm = rng(4);
+    const rise = t / 1000 * (1.4 - Math.min(1, t / 3000) * 0.4);
     for (let i = 0; i < 26; i++) {
       const px = W * (0.2 + sm() * 0.6);
-      const py = H * (0.35 + sm() * 0.5) - (t / 1000) * (0.3 + sm() * 0.6) * 40;
+      const py = H * (0.35 + sm() * 0.5) - rise * (0.3 + sm() * 0.6) * 40;
       const r = (30 + sm() * 60) * (1 + t / 3000);
       const a = (0.25 + sm() * 0.3) * fade;
       const s = ctx.createRadialGradient(px, py, 0, px, py, r);
       s.addColorStop(0, `rgba(120,124,140,${a})`);
       s.addColorStop(1, "rgba(60,62,72,0)");
       ctx.fillStyle = s;
-      ctx.beginPath();
-      ctx.arc(px, py, r, 0, 7);
-      ctx.fill();
+      // The gradient fades to transparent at the radius.
+      ctx.fillRect(px - r, py - r, 2 * r, 2 * r);
     }
   }
   return g;
