@@ -25,3 +25,17 @@ export const crowdTicketFn = createServerFn({ method: "POST" })
     if (ticket.ok) await (await import("@/lib/rated/rated.server")).noteSignOfLife(client, { roomId: data.roomId }, context.userId);
     return ticket;
   });
+
+/** The round's match, once it is stored: what the live server told each phone at its end (record.server.ts). */
+export const crowdRecordFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string; round: number }) => {
+    const b = record(input);
+    return { roomId: uuid(b["roomId"], "roomId"), round: whole(b["round"], 1, 99, "round") };
+  })
+  .handler(async ({ data, context }): Promise<{ record: string | null }> => {
+    if (!LIVE_CROWD_ENABLED) return { record: null };
+    const { adminDb } = await import("@/lib/data/db.server");
+    const { crowdRecordFor } = await import("./record.server");
+    return { record: await crowdRecordFor(await adminDb(), context.userId, data.roomId, data.round) };
+  });

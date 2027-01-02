@@ -11,7 +11,7 @@ import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
-import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setLoopLevel, setRoundBed, stopCueLoop, stopSlotLoop } from "@/lib/sound";
+import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playGameCue, playSlotOr, setCueLoopRate, setLoopLevel, setRoundBed, stopCueLoop, stopSlotLoop } from "@/lib/sound";
 import { beatDrop, beatHit, beatMiss, beatPulse, catchBoom, surgeClimb, surgeHush } from "@/lib/fx/chargebankBeat";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
 import { haptic, type HapticPattern } from "@/lib/haptics";
@@ -4451,6 +4451,86 @@ export function divideSounds(): GameSounds<DivideState> {
     stop() {
       prev = null;
     },
+  };
+}
+
+/** The Divide live (live/games/divide/DivideBoard.tsx says when): The Divide's own cues, and nothing new. The rival's are further away. */
+export function divideLiveSounds() {
+  quiet = new Set();
+  return {
+    turn: () => sfx("divide.turn", "arc_retro_blip", 0.25, 1.3),
+    leave: () => sfx("divide.leave", "arc_retro_blip", 0.4, 0.8),
+    claim: (mine: boolean) => sfx("divide.claim", "arc_retro_pickup", mine ? 0.85 : 0.4),
+    beacon: (mine: boolean) => sfx("divide.beacon", "arc_retro_coin", mine ? 0.8 : 0.35),
+    lit: () => sfx("divide.lit", "arc_retro_blip", 0.8, 0.55),
+    burn: () => sfx("divide.burn", "arc_laser_beam", 0.7, 0.8),
+    /** A wire burnt: this player's own (felt as well), or the rival's. */
+    cut(mine: boolean) {
+      if (!mine) return sfx("divide.saved", "arc_retro_coin", 0.8, 1.25);
+      sfx("divide.cut", "arc_lose_life", 0.85);
+      feel("impact");
+    },
+  };
+}
+/** Circuit Duel live (2 Jan 2027): Circuit Duel's own cues, the rival's softer. */
+export function circuitLiveSounds() {
+  quiet = new Set();
+  return {
+    turn: (mine: boolean) => sfx("circuit.turn", "arc_retro_blip", mine ? 0.4 : 0.2, mine ? 1 : 0.8),
+    refused: () => sfx("circuit.refused", "arc_retro_hit", 0.35, 0.7),
+    launch: () => sfx("circuit.launch", "arc_retro_note", 0.55),
+    gold: (mine: boolean) => sfx("circuit.gold", "arc_retro_pickup", mine ? 0.8 : 0.35, 1.1),
+    loop: (mine: boolean, points: number) => (points > 0 ? sfx("circuit.loop", "arc_fair_sting", mine ? 0.9 : 0.4, 1 + Math.min(0.3, points / 30)) : undefined),
+    /** A spark burnt out: this player's own (felt as well), or the rival's. */
+    burn(mine: boolean) {
+      sfx("circuit.burn", "arc_lose_life", mine ? 0.85 : 0.35);
+      if (mine) feel("impact");
+    },
+  };
+}
+
+/** Common Ground live (src/lib/live/games/common/, and the room's): a card taken, a wrong tap, one just missed, a new ground. The puzzle's own cues, played as the puzzles play theirs. */
+export function commonLiveSounds() {
+  return {
+    take: (mine: boolean, gold: boolean) => playGameCue("commonground.pair", mine ? (gold ? 1 : 0.85) : 0.3),
+    wrong() {
+      playGameCue("commonground.wrong", 0.8);
+      feel("error");
+    },
+    late: () => playGameCue("commonground.wrong", 0.3),
+    ground: () => playGameCue("commonground.pair", 0.2),
+  };
+}
+
+/** Trio live (src/lib/live/games/trio/, and the room's): a tile picked, a trio claimed, a wrong claim, one just missed, new tiles. */
+export function trioLiveSounds() {
+  return {
+    pick: () => playGameCue("trio.pick", 0.6),
+    take: (mine: boolean, full: boolean) => playGameCue("trio.found", mine ? (full ? 1 : 0.85) : 0.3),
+    wrong() {
+      playGameCue("trio.wrong", 0.8);
+      feel("error");
+    },
+    late: () => playGameCue("trio.wrong", 0.3),
+    laid: () => playGameCue("trio.pick", 0.25),
+  };
+}
+
+/** Word Thief live (src/lib/live/games/thief/): a letter, a word made, one stolen (either way), one refused or just missed. */
+export function thiefLiveSounds() {
+  return {
+    letter: () => playGameCue("wordthief.letter", 0.4),
+    bank: (mine: boolean) => playGameCue("wordthief.bank", mine ? 0.85 : 0.3),
+    /** A word grown or stolen: theirs taken is this player's best moment; their own gone is felt. */
+    steal(mine: boolean, stolen: boolean) {
+      playGameCue("wordthief.grow", mine || stolen ? 0.9 : 0.35);
+      if (stolen && !mine) feel("impact");
+    },
+    refused() {
+      playGameCue("wordthief.refused", 0.8);
+      feel("error");
+    },
+    late: () => playGameCue("wordthief.refused", 0.3),
   };
 }
 

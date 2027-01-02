@@ -616,7 +616,8 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // (impact): impact 60 → 62, celebrate 9 → 10. The older stamps' three are still there.
 // Flail flailRev 3 (1 Jan 2027; follows from the new stamp): a full-speed throw leaving the chain: impact 60 → 61.
 // Roofbound's lava sprint (flipRev 19, 1 Jan 2027): a stumble (impact 60 → 61) and a rock smashed (success 35 → 36).
-// The live attack's knock (2 Jan 2027, counted on the live branch) beside all of these, as the two branches meet: impact 67 → 68.
+// The live matches of 2 Jan 2027 (pre-approved: follows from adding the games): The Divide, Circuit Duel and Word Thief, a loss of your own (impact 67 → 70); Common Ground, Trio and Word Thief, a wrong claim (error 16 → 19).
+// The attack live Blockzone and The Storm share (2 Jan 2027, pre-approved the same way): a hit landing (impact 70 → 71).
 // High Rise's thrown floor (skylineRev 16, 1 Jan 2027; follows from the new stamp, whose sounds are its own): a pair settling (success), an
 // overhang snapping (error), a miss and the last one (impact), a floor landing (tick) and a stone one (go): success 35 → 36,
 // error 16 → 17, impact 60 → 62, tick 11 → 12, go 2 → 3.
@@ -624,7 +625,7 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // opening on the wheel (tick 12 → 13) and the flag (celebrate 10 → 11).
 // All-Rounder (2 Jan 2027; follows from adding the game): a bar cleared (success 39 → 40), a false start, a trip and a foul (error 16 → 19), a
 // landing and a throw (impact 67 → 69) and the meeting won (celebrate 10 → 11).
-const FEEL = { success: 41, error: 20, impact: 74, tick: 14, go: 3, celebrate: 12 };
+const FEEL = { success: 41, error: 23, impact: 77, tick: 14, go: 3, celebrate: 12 };
 // Hover hoverRev 17 (31 Dec 2026, routine consequence of the new stamp): a skip (go 1 → 2), a power skip and a crash (impact 54 → 56), a roll (success 33 → 34), a scrape (error 14 → 15).
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.

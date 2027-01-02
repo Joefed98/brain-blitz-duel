@@ -19,6 +19,7 @@
  * catalogue, names, levels and identity. Until then the type lives here.
  */
 import { commonGroundPlay, commonGroundPlayLayout, type CommonGroundPlayRules } from "./attentionPlay/commonGround";
+import { COMMON_GROUND_GLYPHS } from "./commonGroundCount";
 import { saltSeed, seededRng } from "./seededRng";
 
 export const COMMON_GROUND_REV = 1;
@@ -160,8 +161,7 @@ export function commonSymbol(a: readonly number[], b: readonly number[]): number
 /*  The deal                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/** Glyphs in the library (commonGroundSymbols.ts): enough for order 9's 91 symbols. */
-export const COMMON_GROUND_GLYPHS = 91;
+export { COMMON_GROUND_GLYPHS };
 
 export function commonGroundLevelOf(p: Pick<CommonGroundPuzzleData, "level">): CommonGroundLevel {
   return p.level ?? "normal";

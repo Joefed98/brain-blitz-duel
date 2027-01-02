@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { Delete } from "lucide-react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { usesStandard } from "@/lib/duel/standard/stamps";
 import { strikeoutEarlyThreshold, strikeoutEarlySolvePoints } from "@/lib/duel/standard/word";
 import { SO2_VOWELS, SO2_WORDS, SO_LEN, SO_MAX_STRIKES, SO_ROWS, SO4_RULES, STRIKEOUT_REV2, STRIKEOUT_REV5, decodeStrikeout, decodeStrikeout2, encodeStrikeout, encodeStrikeout2, replayStrikeout, replayStrikeout2, so2GivenLetters, so2Rules, strikeoutRevOf, type So2Action, type SoAction, type SoView, so2RulesFor } from "@/lib/duel/strikeout";
@@ -479,7 +479,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
   // strikeoutRev 5 (word depth): tiles still hidden when each word was solved with Solve (public: the board showed them).
   const [early, setEarly] = useStageState<number[]>(key, "so5Early", () => []);
   const earlyRef = useRef<HTMLSpanElement | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useShownState<string | null>(key, "note", null);
   const [accepted, setAccepted] = useState<AcceptedWordMoment | null>(null);
   const submitted = useRef(false);
   const root = useRef<HTMLDivElement | null>(null);

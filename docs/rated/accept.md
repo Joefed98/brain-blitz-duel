@@ -48,4 +48,7 @@ Nothing stored is rewritten: one new column on the queue (false for every row), 
 
 `claude/live-ranked-build-jan2` decides whether a match is live as it is **made**. That is step 3: `answerOfferedMatch` calls
 `createLiveMatch` once both are in. The phones keep polling the queue through the ring, so the word each phone gives on a poll is
-fresh when the match is made. Nothing in the offer knows how the match will be played.
+fresh when the match is made. Nothing in the offer knows how the match will be played. Proved in `live-ranked-match-check` (8).
+
+The last of the two to accept is answered "found" by that Accept, which takes them out of the queue. Their search page asks the queue
+next, so a poll with no place left in it answers with the match they are in (`foundAlready` in `rated.server.ts`).

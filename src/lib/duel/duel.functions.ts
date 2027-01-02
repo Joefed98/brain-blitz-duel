@@ -22,11 +22,12 @@ import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { TV_SHOW_ENABLED } from "@/config/tvShowConfig";
 import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { liveFieldOf } from "@/lib/live/field/round";
 import { isLiveRound } from "@/lib/live/attempt/round";
 import { LIVE_WORD_MAX, liveDealing } from "@/lib/live/match/dealing";
-import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
+import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, LOBBY_READY, roomLeadKey } from "./roomFlow";
 import { isSeat } from "./seatKey";
 import { duelOutcome } from "./scoring";
 import {
@@ -104,6 +105,8 @@ import {
 import { dbError, isMissingRelation, isUuid, orThrow } from "./dbError";
 import { DEAL_CLAIM_MS, DEALING_MESSAGE, dealClaimFresh } from "./dealClaim";
 import { checkOverride } from "@/lib/checkOverride";
+import { partyRoomsOn } from "@/lib/live/lastRound";
+import { ROOM_KINDS, type RoomKind } from "@/lib/party/kind";
 import { bool, compact, listOf, maybe, numIn, oneOf, optional, record, sizedRecord, text, uuid, whole } from "@/lib/validate";
 import { adminDb, asJson, UNIQUE_VIOLATION, type Db } from "@/lib/data/db.server";
 import { playedMs, recordEvents } from "@/lib/data/events.server";
@@ -136,6 +139,7 @@ import {
   deletePlayerAtSlot,
   insertRoomRemoval,
   markIntroReady,
+  markLobbyReady,
   readPlayer,
   reopenPlayerSeat,
   readPlayers,
@@ -447,9 +451,9 @@ async function recentBankKeys(client: Db, hostUserId: string | null): Promise<Se
 
 export const createRoomFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { displayName: string; look?: LookPreference }) => {
+  .inputValidator((input: { displayName: string; look?: LookPreference; kind?: RoomKind }) => {
     const b = record(input);
-    return compact({ displayName: text(b["displayName"], NAME_MAX, "displayName"), look: maybe(b["look"], (x) => sizedRecord(x, LOOK_MAX, "look")) as LookPreference | undefined });  })
+    return compact({ kind: optional(b["kind"], (x) => oneOf(x, ROOM_KINDS, "kind")), displayName: text(b["displayName"], NAME_MAX, "displayName"), look: maybe(b["look"], (x) => sizedRecord(x, LOOK_MAX, "look")) as LookPreference | undefined });  })
   .handler(async ({ data, context }) => {
     const client = await db();
     // A signed-in player's rooms show their username (insertPlayer); only a guest's typed name is checked.
@@ -471,12 +475,16 @@ export const createRoomFn = createServerFn({ method: "POST" })
     // Remember the host's room settings from their last room (roomSettings.server.ts: a room from before
     // settings is read as settings, Arcade as its five groups; a first room gets Mixed, 6 rounds).
     const { data: previous } = await readHostLastCategories(client, context.userId);
-    const { rememberedSettings } = await import("./roomSettings.server");
+    const { kindRefusal, rememberedAsKind, rememberedSettings } = await import("./roomSettings.server");
+    // The kind its host chose from the three pictures (2 Jan 2027); without one, the room is made exactly as before.
+    const notThat = data.kind ? await kindRefusal(client, context.userId, data.kind) : null;
+    if (notThat) throw new Error(notThat);
+    const remembered = rememberedSettings(previous?.selected_categories);
     const room = await createRoomRow(
       client,
       context.userId,
       data.displayName,
-      rememberedSettings(previous?.selected_categories),
+      data.kind ? rememberedAsKind(remembered, data.kind) : remembered,
       data.look ?? {},
     );
     recordEvents({ event: "room_created", playerId: context.userId, mode: "room", roomId: room.id });
@@ -634,6 +642,9 @@ export const startRoomFn = createServerFn({ method: "POST" })
     return { roomId: text(b["roomId"], ID_MAX, "roomId") };
   })
   .handler(async ({ data, context }) => startRoomFor(await db(), data.roomId, context.userId));
+
+/** Whether this host's rooms may be of a kind (src/lib/roomFeatures/door.server.ts), asked only about a room that says it is one. */
+const kindsOpenFor = async (client: Db, host: string | null): Promise<boolean> => (await import("@/lib/roomFeatures/door.server")).kindsOpen(client, host);
 
 /**
  * The host's Start (startRoomFn), also run by the friendly best of 3 for the room's host when the next game begins
@@ -904,13 +915,17 @@ export const setRoomModesFn = createServerFn({ method: "POST" })
  */
 export const setRoomSettingsFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { roomId: string; picks: string[]; rounds: number; scoring?: string; level?: string; mode?: string; extras?: string[]; joulz?: boolean; party?: boolean; showLastRound?: boolean }) => {
+  .inputValidator((input: { roomId: string; picks: string[]; rounds: number; scoring?: string; level?: string; mode?: string; extras?: string[]; joulz?: boolean; party?: boolean; showLastRound?: boolean; kind?: RoomKind }) => {
     const b = record(input);
-    return compact({ party: optional(b["party"], (x) => bool(x, "party")), showLastRound: optional(b["showLastRound"], (x) => bool(x, "showLastRound")), roomId: text(b["roomId"], ID_MAX, "roomId"), picks: listOf(b["picks"], LIST_MAX, (x, f) => text(x, SHORT_MAX, f), "picks"), rounds: numIn(b["rounds"], -NUMBER_MAX, NUMBER_MAX, "rounds"), scoring: optional(b["scoring"], (x) => text(x, SHORT_MAX, "scoring")), level: optional(b["level"], (x) => text(x, SHORT_MAX, "level")), mode: optional(b["mode"], (x) => text(x, SHORT_MAX, "mode")), extras: optional(b["extras"], (x) => listOf(x, LIST_MAX, (y, f) => text(y, SHORT_MAX, f), "extras")), joulz: optional(b["joulz"], (x) => bool(x, "joulz")) });  })
+    return compact({ kind: optional(b["kind"], (x) => oneOf(x, ROOM_KINDS, "kind")), party: optional(b["party"], (x) => bool(x, "party")), showLastRound: optional(b["showLastRound"], (x) => bool(x, "showLastRound")), roomId: text(b["roomId"], ID_MAX, "roomId"), picks: listOf(b["picks"], LIST_MAX, (x, f) => text(x, SHORT_MAX, f), "picks"), rounds: numIn(b["rounds"], -NUMBER_MAX, NUMBER_MAX, "rounds"), scoring: optional(b["scoring"], (x) => text(x, SHORT_MAX, "scoring")), level: optional(b["level"], (x) => text(x, SHORT_MAX, "level")), mode: optional(b["mode"], (x) => text(x, SHORT_MAX, "mode")), extras: optional(b["extras"], (x) => listOf(x, LIST_MAX, (y, f) => text(y, SHORT_MAX, f), "extras")), joulz: optional(b["joulz"], (x) => bool(x, "joulz")) });  })
   .handler(async ({ data, context }) => {
     const client = await db();
     await requireParticipant(client, data.roomId, context.userId);
-    const { changeRoomSettings } = await import("./roomSettings.server");
+    const { changeRoomSettings, kindRefusal } = await import("./roomSettings.server");
+    // A kind of room (src/lib/party/kind.ts), and a party room asked for without one, go through the same door.
+    const kind: RoomKind | undefined = data.kind ?? (data.party && partyRoomsOn() ? "party" : undefined);
+    const notThat = data.kind ? await kindRefusal(client, context.userId, data.kind) : kind && !(await kindsOpenFor(client, context.userId)) ? "Party rooms aren’t available yet." : null;
+    if (notThat) return { ok: false as const, message: notThat };
     const result = await changeRoomSettings(client, data.roomId, context.userId, {
       picks: data.picks,
       rounds: data.rounds,
@@ -919,7 +934,8 @@ export const setRoomSettingsFn = createServerFn({ method: "POST" })
       // The room's format (stage 9; roomFormats/format.ts): refused while formats are off.
       ...(data.mode !== undefined ? { format: { mode: data.mode, extras: data.extras ?? [] } } : {}),
       // A party room (live/lastRound.ts): refused while party rooms are off.
-      ...(data.party ? { party: { showLastRound: data.showLastRound !== false } } : {}),
+      ...(data.party || kind === "party" || kind === "mixed" ? { party: { showLastRound: data.showLastRound !== false, ...(kind === "mixed" ? { mixed: true } : {}) } } : {}),
+      ...(kind === "classic" ? { classic: true } : {}),
       ...(data.scoring !== undefined ? { scoring: data.scoring } : {}),
       // The Joulz final round's switch (roomSettings.ts `joulz`).
       ...(data.joulz !== undefined ? { joulz: data.joulz } : {}),
@@ -1556,6 +1572,19 @@ export const readyUpFn = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+/** "I'm ready" in the lobby, asked for while the room's TV has the game show (docs/live/tv-show.md). It is shown; the host still starts. */
+export const lobbyReadyFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string }) => ({ roomId: text(record(input)["roomId"], ID_MAX, "roomId") }))
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    const player = await requireParticipant(client, data.roomId, context.userId);
+    const room = await getRoom(client, data.roomId);
+    const shown = TV_SHOW_ENABLED && room.status === "waiting" && !playerHasLeft(player) && (await (await import("@/lib/tv/show/door.server")).roomHasShow(client, room.id, Date.now()));
+    if (shown) orThrow(await markLobbyReady(client, player.id, LOBBY_READY, new Date().toISOString()), "lobby ready");
+    return { ok: true as const };
+  });
+
 /**
  * A veto (stage 9 PR 2): a tap marks the player's veto (changeable), Lock in fixes it. Only during the veto's window,
  * only a shown game, only a player still in; the server keeps who vetoed what to itself and deletes it at the close.
@@ -1794,10 +1823,12 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     const shown = await seenForPhone(client, data.roomId, seen, context.userId);
     if (!shown) return { ok: true as const };
     // The show channel (docs/live/server-plan.md section 13): a TV is showing the room, so the phone opens its line. Off: nothing said.
-    const show = SHOW_CHANNEL_ENABLED && (await (await import("@/lib/live/show/app.server")).showWanted(client, data.roomId, Date.now()).catch(() => false));
+    const show = (SHOW_CHANNEL_ENABLED || TV_SHOW_ENABLED) && (await (await import("@/lib/live/show/app.server")).showWanted(client, data.roomId, Date.now()).catch(() => false)) && (await (await import("@/lib/tv/show/door.server")).roomOnChannel(client, data.roomId, Date.now()));
+    // And that TV is the game show (docs/live/tv-show.md): the phones leave it the room's reveals and its pace.
+    const stage = show && TV_SHOW_ENABLED && (await (await import("@/lib/tv/show/door.server")).roomHasShow(client, data.roomId, Date.now()));
     // The room's host is let in (live/match/door.server.ts): its phones say what they can play live. Any other room: nothing said.
     const live = !!liveDealing()?.door && (await (await import("@/lib/live/match/door.server")).roomLetIn(client, data.roomId, Date.now()));
-    return { ok: true as const, seen: shown, tv, ...(show ? { show: true as const } : {}), ...(live ? { live: true as const } : {}) };
+    return { ok: true as const, seen: shown, tv, ...(show ? { show: true as const } : {}), ...(stage ? { stage: true as const } : {}), ...(live ? { live: true as const } : {}) };
   });
 
 /**

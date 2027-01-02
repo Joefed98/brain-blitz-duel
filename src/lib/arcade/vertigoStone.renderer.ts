@@ -1122,6 +1122,8 @@ export function paintGate(v: Scene, g: GateAt): void {
  * How much more of a light to lay when the 3D picture is under it. The layer is clear there, so light only covers what is
  * beneath by its own strength, where on the painted picture it adds to it.
  */
+/** The solid things of this picture are the 3D scene's, and only the marks are drawn here. */
+export const solidElsewhere = (): boolean => cast !== null;
 export const overClear = (): number => (cast ? 2.2 : 1);
 /** Its lamps are let into its near face; the painted gate is one flat picture. */
 export const lampFace = (): number => (cast ? 0.5 : 0);

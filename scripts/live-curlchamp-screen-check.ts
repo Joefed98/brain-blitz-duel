@@ -50,7 +50,7 @@ const table = (page: Page) =>
   });
 /** How many different colours a picture of the hall has, roughly: a blank one has next to none. */
 const inks = async (page: Page, selector: string): Promise<number> => {
-  const png = (await page.locator(selector).first().screenshot()).toString("base64");
+  const png = (await page.locator(selector).first().screenshot({ timeout: 90_000 })).toString("base64");
   return page.evaluate(async (data) => {
     const img = new Image();
     img.src = `data:image/png;base64,${data}`;

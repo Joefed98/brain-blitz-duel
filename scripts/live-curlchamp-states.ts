@@ -10,6 +10,8 @@ export interface CurlState {
   when: string;
   /** What the card, the page or the header must say. */
   says?: RegExp;
+  /** How fast the match may go up to it, for one that is soon over. */
+  fast?: number;
 }
 /** What `when` may ask of. */
 export const LOOK = `(() => {
@@ -71,7 +73,7 @@ const lines = (): CurlShow => ({
   states: [
     S(16, `/gone quiet/.test(say)`, /Marlowe’s gone quiet\. Their shot clock keeps running/),
     S(17, `/’s back/.test(say)`, /Marlowe’s back\. Still their stone/),
-    S(8, `at.turns === 1 && at.moving && /^Sweep/.test(say)`, /Sweep! Bring the ring in/),
+    { ...S(8, `at.turns === 1 && at.moving && /^Sweep/.test(say)`, /Sweep! Bring the ring in/), fast: 1 },
     S(18, `mode === "lost"`, /Connection lost Reconnecting The match is still going\. You have \d+ seconds to get back\. Try again/),
   ],
 });
@@ -91,7 +93,7 @@ const ask = (when: string, hold: number) => `(() => { const seen = ${LOOK}; cons
 export async function walk(page: Page, show: CurlShow, look: (state: CurlState, seen: { mode: string; say: string; text: string }) => Promise<void>, fast = 4): Promise<number[]> {
   const missed: number[] = [];
   for (const state of show.states) {
-    await speed(page, fast);
+    await speed(page, state.fast ?? fast);
     if (state.n === 23) await page.getByRole("button", { name: "Watch the replay" }).click();
     const still = state.n === 23 || state.n === 20 || state.n === 21 || state.n === 22 || state.n === 24;
     const there = await page.waitForFunction(ask(state.when, still ? 1 : 0.02), null, { timeout: 75_000, polling: 15 }).then(() => true, () => false);

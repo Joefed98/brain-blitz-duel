@@ -36,7 +36,7 @@ import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
 import { playFlowLoss, playFlowWin } from "@/components/puzzles/pattern/flowFinish";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useShownValue, useStageState } from "@/lib/duel/stageState";
 import {
   FLOW_CELLS,
   FLOW_COLS,
@@ -461,7 +461,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   // flowRev 5 (22 Dec 2026): finished connections broken so far (the server counts them again from the round's record).
   const lanes = usesPatternDec22(puzzle, "flow");
   const [breaks, setBreaks] = useStageState<number>(stateKey, "flowBreaks", () => 0);
-  const [warn, setWarn] = useState<number[] | null>(null);
+  const [warn, setWarn] = useShownState<number[] | null>(stateKey, "warn", null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seen = useRef<{ paths: number[][]; joined: boolean[] } | null>(null);
   useEffect(() => {
@@ -659,7 +659,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   }, [tapClears, locked, setPaths, redesign, setLines, lanes, letGo, onDraftAnswer]);
 
   const busy = locked || submitted.current;
-  const canUndo = redesign && !busy && history.length > 0;
+  const canUndo = useShownValue(stateKey, "undo", redesign && !busy && history.length > 0);
   const canReset = redesign && !busy && paths.some((path) => path.length > 0);
   /** flowRev 5: what going to `next` costs, 4 for each finished line it breaks while there are points left to lose. */
   const costTo = (next: number[][] | undefined): string => {

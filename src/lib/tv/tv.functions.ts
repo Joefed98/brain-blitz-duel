@@ -125,7 +125,7 @@ export const tvWatchFn = createServerFn({ method: "POST" })
     const secret = process.env["LIVE_HMAC_KEY"] ?? "";
     const off: LiveTicketAnswer = { ok: false, message: "Live games are off." };
     const code = normaliseTvCode(data.code);
-    if ((!LIVE_FIELD_ENABLED && !LIVE_CROWD_ENABLED) || secret.length < 32 || !code) return off;
+    if (!(LIVE_FIELD_ENABLED || LIVE_CROWD_ENABLED) || secret.length < 32 || !code) return off;
     const { adminDb } = await import("@/lib/data/db.server");
     const client = await adminDb();
     const { IP_TV_VIEW_LIMIT, PUBLIC_CARD_LIMIT, TV_CODE_READ_LIMIT, tvCodeKey, withinIpRateLimit, withinRateLimit } = await import("@/lib/duel/rateLimit.server");

@@ -31,9 +31,6 @@ piece and was easier for the last, and the games a stranger understands quickest
 
 **Not built**
 
-- **Bluff** and **Decoys** (both signed 27 December) depend on one player knowing what the others must not. The live server sends
-  every phone the same field, so an altered phone could read the secret. Joe said yes to keeping secrets on the server on 30 December
-  (`decisions-dec30.md`, 10; the method is in `secret-dice-proposal.md`). The live server's session is building it, and these two follow (Joe, 2 January).
 - **Roll Over** and **Live Wire** (only in the eight of 24 December) are not wanted (Joe, 2 January).
 
 Going Up is the one game with no skill in it, as signed ("a grandparent can beat a gamer").
@@ -87,19 +84,15 @@ Joe's to do, and only rooms he hosts are let in (the door's list, `server-plan.m
 - `LIVE_CROWD` on the live server;
 - a room marked as a party room, which the room chooser makes (`claude/rooms-tv-build-jan2`).
 
-The build for Joe's own rooms (`JOULZ_LIVE_HOSTS=1`, `scripts/live-hosts/plugin.ts`) has the two-player games only. Each party game's
-switch is in a file of its own so that it can be added to that list, `HOSTS_SWITCHES`; `LIVE_CROWD_ENABLED` and `PARTY_ROOMS_ON` have to be
-on it too.
+The build for Joe's own rooms (`JOULZ_LIVE_HOSTS=1`, `docs/live/go-live.md`) has all of it: every party game's switch is in `HOSTS_SWITCHES`
+(`scripts/live-hosts/plugin.ts`), which is why each is in a file of its own.
 
 ## Joins with the other work
 
-- **The room chooser** (`claude/rooms-tv-build-jan2`) owns how a room is marked (`party:room`, `party:mixed`, `party:dark`) and reads the list of
-  games from `src/lib/party/catalogue.ts`. This branch reads `mixed` if it is there. Whoever is merged second makes that branch's empty `BUILT` list
-  (`src/lib/party/games.ts`) this branch's `partyGamesOn()`; until then the chooser shows Party and Mixed as not ready. A party round doesn't
-  wait for a TV that is lost in the middle of it, so that branch's "Party paused" stays off.
-- **The TV show** (`claude/tv-show-build-jan2`) draws everything around a round. `TvView.party` says which game to draw; the party field has the
-  screen while the round is played, and the show has it again from the reveal. Whoever is merged second adds to `showDraws`: not while
-  `view.party` is set in the `puzzle` phase, with an assertion in `tv-show-check`.
+- **The room chooser** (`docs/rooms-tv-jan2.md`) owns how a room is marked (`party:room`, `party:mixed`, `party:dark`), and offers Party and Mixed once
+  a party game is switched on. A party round doesn't wait for a TV that is lost in the middle of it, so its "Party paused" stays off.
+- **The TV show** (`docs/live/tv-show.md`) draws everything around a round. `TvView.party` says which game to draw; the party field has the
+  screen while the round is played, and the show has it again from the reveal (`showDraws`).
 
 ## Checks
 

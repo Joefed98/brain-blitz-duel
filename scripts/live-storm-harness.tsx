@@ -4,7 +4,7 @@ import type { FieldPhone } from "../src/lib/live/field/phone";
 import { STORM_LIVE_DRAG_GAIN } from "../src/lib/live/games/storm/drag";
 import { stormLiveGame, type StormLiveState, type StormSeat } from "../src/lib/live/games/storm/game";
 import { liveBenchPage, type LiveScene } from "./live-bench-page";
-import { StormThumb, type StormSkill } from "./live-storm-bot";
+import { intoTheStorm, StormThumb, type StormSkill } from "./live-storm-bot";
 
 interface Player {
   skill: StormSkill;
@@ -12,8 +12,8 @@ interface Player {
   walksIn?: boolean;
   /** Takes no gold, so nothing sent at it is ever taken off. */
   leaves?: boolean;
-  /** Between these ticks it stands where it is. */
-  rests?: [number, number][];
+  /** Between these ticks it goes where the storm strikes, until it is out. */
+  falls?: [number, number][];
 }
 /** What is happening to this player, for the check and the sheets to wait for. */
 export type StormTag = "sent" | "off" | "coming" | "marked" | "strikes" | "struck" | "spared" | "out" | "theyOut" | "last" | "hitThem";
@@ -31,7 +31,10 @@ function script(seen: FieldPhone<StormLiveState>, player: Player, seed: number, 
     tick = s.tick;
     const mine: StormSeat = s.seats[seat];
     if (mine.run.out) out?.();
-    if (player.rests?.some(([a, b]) => tick >= a && tick < b)) return;
+    if (player.falls?.some(([a, b]) => tick >= a && tick < b)) {
+      const into = tick % 4 || mine.run.out ? null : intoTheStorm(mine);
+      return into ? put(into.x, into.y, now) : undefined;
+    }
     const v = mine.volley;
     if (player.walksIn && v && !v.hit && tick <= v.end) {
       const x = [...v.xs].sort((a, b) => Math.abs(a * 256 - mine.run.px) - Math.abs(b * 256 - mine.run.px))[0]!;

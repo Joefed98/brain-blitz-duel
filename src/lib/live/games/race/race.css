@@ -1,0 +1,577 @@
+/* A live race (docs/live/races.md): the header, what is said over the stage, the result and the replay. The stage itself is the
+   solo game's own. Dark in every theme, as every game screen is. */
+.rcl {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  color: var(--jz-white);
+  font-family: var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+.rcl-stage {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.rcl :is(h1, h2, h3, p, ul),
+.rcl-page :is(h1, h2, h3, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ------------------------------------------------------------------ the header */
+.rcl-head {
+  z-index: 20;
+  display: grid;
+  height: 52px;
+  flex: none;
+  align-items: center;
+  padding: 0 0 13px 10px;
+  background: var(--jz-live-head);
+  column-gap: 8px;
+  grid-template-columns: auto minmax(0, 1fr) 38px 40px;
+}
+.rcl-head > .rcl-place {
+  display: flex;
+  min-width: 58px;
+  align-items: center;
+  gap: 2px;
+}
+.rcl-place > b {
+  font-size: 34px;
+  font-stretch: 116%;
+  font-weight: 900;
+  line-height: 36px;
+}
+.rcl-place > span {
+  display: grid;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 15px;
+}
+.rcl-place small {
+  color: var(--jz-live-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.rcl-place[data-place="1"] > b {
+  color: var(--jz-place-1);
+}
+.rcl-place[data-place="2"] > b {
+  color: var(--jz-place-2);
+}
+.rcl-place[data-place="3"] > b {
+  color: var(--jz-place-3);
+}
+.rcl-rows {
+  display: grid;
+  min-width: 0;
+}
+.rcl-head .rcl-row {
+  display: flex;
+  min-width: 0;
+  height: 18px;
+  align-items: center;
+  gap: 5px;
+  color: var(--jz-live-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+}
+.rcl-row > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.rcl-row > i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+}
+.rcl-row .rcl-name {
+  min-width: 0;
+  flex: 1;
+  color: var(--jz-white);
+  font-weight: 700;
+}
+.rcl-row > b {
+  color: var(--jz-white);
+  font-weight: 800;
+}
+.rcl-row[data-side="lead"] {
+  color: var(--jz-place-1);
+  font-weight: 800;
+}
+.rcl-rows[data-one] .rcl-row {
+  height: 30px;
+  font-size: 16px;
+}
+.rcl-row[data-side="home"] > b {
+  font-size: 16px;
+}
+.rcl-clock b {
+  position: relative;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 18px;
+}
+.rcl-clock b[data-last] {
+  color: var(--jz-live-last);
+}
+.rcl-clock .rll-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.rcl-menu {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+/* The course, end to end, along the header's foot. */
+.rcl-line {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 4px;
+}
+.rcl-line > u {
+  position: absolute;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--jz-white) 18%, transparent);
+  inset: 0;
+}
+/* The last stretch: the end of the line lights. */
+.rcl-line > u::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 12.5%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--jz-white) 42%, transparent);
+}
+.rcl-line[data-last] > u::after {
+  background: var(--jz-white);
+}
+.rcl-line > i {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at) * 100%);
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--jz-live-head);
+  border-radius: 50%;
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+}
+.rcl-line > i[data-me] {
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--jz-gold);
+}
+.rcl-line > i[data-gone] {
+  opacity: 0.35;
+}
+
+/* ------------------------------------------------------------------ over the stage */
+.rcl-word {
+  position: absolute;
+  z-index: 15;
+  left: 50%;
+  display: grid;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  justify-items: center;
+  padding: 7px 18px;
+  animation: rcl-word-in 200ms ease-out;
+  background: var(--jz-live-pill);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  pointer-events: none;
+  text-align: center;
+  transform: translateX(-50%);
+}
+@keyframes rcl-word-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+}
+.rcl-word > b {
+  font-size: 19px;
+  font-stretch: 110%;
+  font-weight: 800;
+  line-height: 23px;
+  text-wrap: balance;
+}
+.rcl-word > small {
+  color: var(--jz-live-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+}
+.rcl-word[data-tone="up"] > b {
+  color: var(--jz-live-you);
+}
+.rcl-word[data-tone="down"] > b {
+  color: var(--jz-live-them-ink);
+}
+.rcl-word[data-tone="last"] {
+  background: var(--jz-white);
+  color: var(--jz-live-dark);
+}
+.rcl-word[data-tone="last"] > small {
+  color: var(--jz-live-dark);
+}
+.rcl-over {
+  position: absolute;
+  z-index: 12;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  background: color-mix(in srgb, var(--jz-live-dark) 62%, transparent);
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+}
+.rcl-number {
+  font-size: 120px;
+  font-stretch: 118%;
+  font-weight: 900;
+  line-height: 124px;
+}
+.rcl-over h2,
+.rcl-wait h2 {
+  font-size: 24px;
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 30px;
+  text-wrap: balance;
+}
+.rcl-over p,
+.rcl-wait p {
+  max-width: 290px;
+  color: var(--jz-live-soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-wrap: balance;
+}
+.rcl-grid {
+  position: absolute;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9% 16px 22px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-live-dark) 72%, transparent), color-mix(in srgb, var(--jz-live-dark) 22%, transparent) 34% 62%, color-mix(in srgb, var(--jz-live-dark) 82%, transparent));
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+}
+.rcl-wait {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.rcl-count {
+  display: grid;
+  width: 100%;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+}
+/* A floor of its own: the game's dials stand at the foot too, and showed through the names. */
+.rcl .rcl-line-up {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  justify-content: center;
+  padding: 16px 16px 22px;
+  margin: 0 -16px -22px;
+  background: color-mix(in srgb, var(--jz-live-dark) 94%, transparent);
+  gap: 12px 10px;
+}
+.rcl-line-up > li {
+  display: grid;
+  width: 78px;
+  justify-items: center;
+  gap: 5px;
+}
+.rcl-line-up > li > span:last-child {
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+.rcl-line-up > li:not([data-here]) > span:last-child {
+  color: var(--jz-live-gone-ink);
+}
+.rcl-line-up[data-many] {
+  gap: 8px 4px;
+}
+.rcl-line-up[data-many] > li {
+  width: 82px;
+}
+.rcl-line-up[data-many] > li > span:last-child {
+  font-size: 12px;
+  line-height: 14px;
+}
+/* A pill at the foot: whose race is on show, and what is happening when nobody's is. */
+.rcl-stage > .rcl-watch {
+  position: absolute;
+  z-index: 14;
+  bottom: 16px;
+  left: 50%;
+  display: flex;
+  max-width: calc(100% - 32px);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: var(--jz-live-pill);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.rcl-watch > i {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ink);
+}
+/* This player's own finish: the time at once, the place when it can't change. */
+.rcl-finish {
+  position: absolute;
+  z-index: 14;
+  right: 24px;
+  bottom: 13%;
+  left: 24px;
+  display: grid;
+  justify-items: center;
+  padding: 14px 16px 16px;
+  animation: rcl-word-in-plain 240ms ease-out;
+  background: var(--jz-live-pill);
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  pointer-events: none;
+  text-align: center;
+}
+@keyframes rcl-word-in-plain {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rcl-finish > b {
+  display: grid;
+  min-height: 62px;
+  align-items: center;
+  font-size: 58px;
+  font-stretch: 118%;
+  font-weight: 900;
+  line-height: 62px;
+}
+.rcl-finish[data-place="1"] > b {
+  color: var(--jz-place-1);
+}
+.rcl-finish[data-place="2"] > b {
+  color: var(--jz-place-2);
+}
+.rcl-finish[data-place="3"] > b {
+  color: var(--jz-place-3);
+}
+.rcl-finish > p {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 22px;
+}
+.rcl-finish > span {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+}
+.rcl-finish > small {
+  color: var(--jz-live-soft);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rcl-word,
+  .rcl-finish {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ the result */
+.rcl-table {
+  display: flex;
+  min-height: 0;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rcl-table > li {
+  display: grid;
+  height: 46px;
+  min-height: 24px;
+  flex: 0 1 46px;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--jz-lit-1);
+  font-size: 15px;
+  font-weight: 700;
+  gap: 10px;
+  grid-template-columns: 24px auto minmax(0, 1fr) auto 38px;
+  line-height: 20px;
+}
+.rcl-table > li[data-me] {
+  background: var(--jz-live-key);
+  box-shadow: inset 0 0 0 2px var(--jz-gold);
+}
+.rcl-table > li > b {
+  font-size: 18px;
+  font-weight: 900;
+  text-align: center;
+}
+.rcl-table > li[data-place="1"] > b {
+  color: var(--jz-place-1);
+}
+.rcl-table > li[data-place="2"] > b {
+  color: var(--jz-place-2);
+}
+.rcl-table > li[data-place="3"] > b {
+  color: var(--jz-place-3);
+}
+.rcl-table > li > span:nth-of-type(3) {
+  color: var(--jz-live-soft);
+}
+.rcl-table em {
+  font-size: 17px;
+  font-style: normal;
+  font-weight: 900;
+  text-align: right;
+}
+.rcl-page[data-many] .rcl-table {
+  flex: 1 1 auto;
+  gap: 2px;
+  margin-top: 10px;
+}
+.rcl-page[data-many] .rcl-table > li {
+  flex: 1 1 24px;
+  max-height: 40px;
+  border-radius: 7px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.rcl-page[data-many] .rcl-table :is(b, em) {
+  font-size: 15px;
+}
+.rcl-splits {
+  margin-top: 16px;
+}
+.rcl-splits h3 {
+  color: var(--jz-live-soft);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 17px;
+}
+.rcl-splits dl {
+  display: grid;
+  margin: 6px 0 0;
+  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.rcl-splits dl > div {
+  display: grid;
+  justify-items: center;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--jz-lit-1);
+}
+.rcl-splits dt,
+.rcl-splits dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+}
+.rcl-splits dt,
+.rcl-splits dd:last-child {
+  color: var(--jz-live-soft);
+}
+.rcl-splits dd:nth-child(2) {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 22px;
+}
+.rcl-splits div[data-first] > dd:last-child {
+  color: var(--jz-place-1);
+}
+.rcl-again {
+  min-height: 0;
+}
+.rcl-scrub {
+  height: 44px;
+  margin-top: 4px;
+}
+.rcl-scrub .rcl-line {
+  right: 6px;
+  bottom: 20px;
+  left: 6px;
+}
+@media (max-height: 740px) {
+  .rcl-table {
+    gap: 3px;
+    margin-top: 10px;
+  }
+  .rcl-table > li {
+    flex-basis: 36px;
+  }
+  .rcl-splits {
+    margin-top: 10px;
+  }
+  .rcl-page[data-many] .rll-why {
+    font-size: 14px;
+    line-height: 17px;
+  }
+}
+/* The result before everybody's race has come: this player's own, and the wait. */
+.rcl-fetch {
+  margin-top: 24px;
+  color: var(--jz-text-2);
+  font-size: 15px;
+  text-align: center;
+}

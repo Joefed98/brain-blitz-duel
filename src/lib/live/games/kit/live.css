@@ -307,7 +307,7 @@
   font-variant-numeric: tabular-nums;
   --tint: color-mix(in srgb, var(--jz-place-2) 12%, transparent);
 }
-.rll-page[data-won="yes"] {
+.rll-page:is([data-won="yes"], [data-side="won"]) {
   --tint: color-mix(in srgb, var(--jz-gold) 26%, transparent);
 }
 .rll-page[data-won="no"] {
@@ -492,9 +492,45 @@
   display: flex;
   gap: 16px;
 }
+.rll-nobody {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  color: var(--jz-white);
+  background: var(--jz-lit-1);
+}
+.rll-nobody > * {
+  zoom: 1.6;
+}
 .rll-none .rll-title {
   font-size: 28px;
   line-height: 34px;
+}
+/* A ranked game with nothing to show (1-8, 1-10, 5-10, 7-3): higher up, and closer together. */
+.rll-none[data-ranked] {
+  margin: 15vh 0 auto;
+  gap: 6px;
+}
+.rll-none[data-ranked] .rll-title {
+  max-width: 320px;
+  font-size: 32px;
+  line-height: 38px;
+  text-wrap: balance;
+}
+.rll-none[data-ranked] .rll-why {
+  margin-top: 0 !important;
+  font-size: 16px;
+  line-height: 23px;
+}
+.rll-none[data-ranked] .rll-big {
+  margin-top: 6px;
+  font-size: 44px;
+  line-height: 50px;
+}
+.rll-none[data-ranked] .rll-big > i {
+  color: inherit;
 }
 /* A short phone: the same page, closer together. */
 @media (max-height: 740px) {

@@ -872,11 +872,6 @@
   `JOULZ_LIVE_HOSTS=1` has live Rally in it, and the one row of `live_door` says whose rooms may be dealt it; unticking `open` is the off switch.
   `docs/live/server-plan.md` section 20, `docs/live/go-live.md`. Check: live-door-check.
 - **A live match on the room's TV** (1 Jan 2027, off with the rest): section 21. `TvView.versus`, `tvWatchFn`, `TV_GAMES`. Check: live-tv-match-check.
-- **Six live games for two** (2 Jan 2027, each behind its own switch, all off in the repo): Rally, Puck Rush (`puckrushlive@1`), Cue Ball (`cueball@1`), Curl
-  Champ (`curlchamp@2`: curlRev 9's stone, aim and frost, the same frost for both players; `@1` still replays), Blockzone (`blockzonelive@2`, with the attack
-  Trade; `@1` still replays) and The Storm (`stormlive@1`, the same attack). One kit of screens, and one set of attack rules. `docs/live/server-plan.md` sections
-  22 and 23, `docs/live/games/`, compare sheets in `docs/live/next-live/built/`. No stamp of an ordinary round changed. Checks: live-games-room-check,
-  live-attack-kit-check, live-blockzone-trade-check, live-storm-check, and each game's feel and screen checks.
 - **Four more games in rooms** (2 Jan 2027): Hit Me, Past Lives, Return to Sender and Flail left the practice only shelf, for rooms, the Daily,
   challenges and tournaments; not Ranked. New era `roomPreJan2Games`, stored token `games:2`; older rooms deal as before.
   `docs/roster-moves-dec26.md` section 11. Check: room-games-jan2-check.
@@ -887,7 +882,24 @@
   `format_state.draft.rev` 2; rooms before it, and every room without a draft, deal the same (room-bans-check against
   `scripts/fixtures/room-draft-old-deals.json`, recorded on the commit before). Scouting averages are worked out once at the start
   (`room_draft_scout`) and stored with the draft. Migration `20270102110000_room_bans_and_picks.sql`.
+- **Six live games for two** (2 Jan 2027, each behind its own switch, all off in the repo): Rally, Puck Rush (`puckrushlive@1`), Cue Ball (`cueball@1`), Curl
+  Champ (`curlchamp@2`: curlRev 9's stone, aim and frost, the same frost for both players; `@1` still replays), Blockzone (`blockzonelive@2`, with the attack
+  Trade; `@1` still replays) and The Storm (`stormlive@1`, the same attack). One kit of screens, and one set of attack rules. `docs/live/server-plan.md` sections
+  22 and 23, `docs/live/games/`, compare sheets in `docs/live/next-live/built/`. No stamp of an ordinary round changed. Checks: live-games-room-check,
+  live-attack-kit-check, live-blockzone-trade-check, live-storm-check, and each game's feel and screen checks.
+- **Live Ranked** (2 Jan 2027, off in the repo: `LIVE_RANKED_ENABLED`, `live_door.ranked` and the list `live_ranked_players`): a ranked match between two
+  accounts let in plays a game live when it has a live form and both phones can play it; Rally first (`RANKED_LIVE_GAMES`). New stamp on a dealt live round,
+  `liveField.toWin: 1`: level at time, the next point wins. A live round without it, and every ordinary round, plays and scores as before. Rules and reasons:
+  `docs/rated/live-ranked.md`. Checks `live-ranked-check`, `live-ranked-match-check`, `live-ranked-screen-check`.
 - **TV party games** (2 Jan 2027, `docs/live/party-games.md`): thirteen games a whole room of 3 to 16 plays on one field on the TV, on the live
   server's crowd match. Each behind its own switch (`src/config/party<Name>Config.ts`, all off). Every game is `rev` 1 and none has been dealt, so
   Hot Potato, Dead Still and Deflect had their rules changed in place the same day after Joe asked for all thirteen to be judged again
   (`docs/live/party-games/review-jan2.md`). Checks: party-games-check, party-rooms-worker-check, party-round-check, party-screens-check.
+
+## The kind of room, Connect a TV, and watching (2 January 2027)
+
+- Three things signed as pictures (PRs 958 and 959), each off in the repo behind its own switch and open only to rooms hosted by the accounts in `live_door`.
+  A build gets them with `JOULZ_ROOM_FEATURES=kinds,tv,watch`. How they work, and the joins with the party games and the TV's show: `docs/rooms-tv-jan2.md`.
+- No stamp, no stored round, result or setting changed. Migrations `20270102150000`, `20270102151000`, `20270102152000` (new tables and functions;
+  `room_topic_allowed` is the 26 December version and two additions).
+- Checks: room-kinds-check, connect-tv-check, connect-tv-page-check, watching-check, watching-board-check.
