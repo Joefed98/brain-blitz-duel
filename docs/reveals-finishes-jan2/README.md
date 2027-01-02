@@ -150,3 +150,7 @@ For the following sets the local harness can also resize a running board for its
 | [Tempo](beat/) | Bring the wave across the lanes sooner. Hold the notes with one or two misses. | Put perfect notes against all notes and keep the timeline key. |
 | [Spacewalk](cross/) | Give the astronaut a large hop then a smaller one. Slow the fade one delivery short. | Show deliveries against five and on-time arrivals against deliveries. |
 | [Wavefront](wavefront/) | Expand the blast at the boss. Draw out the wreckage in the last fleet stage. | Compare cleared waves against five. |
+| [Roofbound](flip/) | Give the runner a spring on landing and hold the fire in the last tenth of the escape. | Pair the remaining distance with stumbles. |
+| [Rainbow Bridge](inkbridge/) | Carry the captain over the arc and slow the final drop on a close miss. | Compare coins collected, bridges within target and perfect plucks in one row. |
+| [Tilt](tilt/) | Light the rim earlier and hold its glow on the last maze. | Put each completed maze time beside par. |
+| [Gold Rush](goldrush/) | Spread the gold up the shaft sooner. Strengthen the cyan around an unbanked load. | Separate banked gold, cargo still aboard and gold lost in transit. |

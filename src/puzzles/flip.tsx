@@ -146,12 +146,21 @@ export function flipLine(r: { survived: boolean; survivedSeconds: number }): str
 function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const flip = puzzle.type === "flip" ? puzzle : null;
   const timeline = useMemo(() => (flip && (flip.flipRev ?? 0) < FLIP_REV_RACE ? flipRunTimeline(flip.seed, myAnswer, flip.flipRev, puzzleLevel(flip)) : null), [flip, myAnswer]);
-  if (!timeline) return null;
-  return (
+  if (timeline) return (
     <div data-run-picture="flip" className="flex w-full shrink-0 justify-center animate-fade-in">
       <FlipRunPicture timeline={timeline} />
     </div>
   );
+  if (flip && (flip.flipRev ?? 0) >= FLIP_REV_RACE) {
+    const { state, way, raceSeconds, finished } = replayFlipRaceRun(flip.seed, myAnswer, puzzleLevel(flip), flip.best);
+    return (
+      <div className="text-center text-sm font-bold">
+        <progress className="block w-full accent-primary" value={way} max={100} aria-label="Cave crossed" />
+        {finished ? `Home in ${raceSeconds.toFixed(1)} s` : `${100 - way}% left`} · {state.hits} {state.hits === 1 ? "stumble" : "stumbles"}
+      </div>
+    );
+  }
+  return null;
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {

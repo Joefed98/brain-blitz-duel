@@ -413,11 +413,21 @@ export function goldrush2Line(r: Pick<Goldrush2Result, "banked" | "trips" | "abo
   return `${r.banked} banked in ${r.trips} ${r.trips === 1 ? "trip" : "trips"}${gone ? `, ${gone} lost on the way` : ""}`;
 }
 
-function GoldrushReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+function GoldrushReveal({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
   const data = goldrushDealOf(puzzle);
   if (!data || !myAnswer) return null;
   const depot = data.goldrushRev === GOLDRUSH_REV_DEEP ? replayGoldrush3Run : data.goldrushRev === GOLDRUSH_REV_DEPOT ? replayGoldrush2Run : null;
-  const line = depot ? goldrush2Line(depot(data.seed, myAnswer, data.level ?? null)) : goldrushLine(replayGoldrushRun(data.seed, myAnswer, data.level ?? null));
+  if (depot) {
+    const run = depot(data.seed, myAnswer, data.level ?? null);
+    return (
+      <div className="grid w-full grid-cols-3 text-center text-sm font-semibold tabular-nums">
+        <span>Banked<br />{run.banked}</span>
+        <span>Still aboard<br />{run.aboard}</span>
+        <span>Lost in transit<br />{run.lostValue}</span>
+      </div>
+    );
+  }
+  const line = goldrushLine(replayGoldrushRun(data.seed, myAnswer, data.level ?? null));
   return <p className="text-center text-sm font-bold" style={{ color: "var(--jz-text-2)" }}>{line}</p>;
 }
 
@@ -445,6 +455,7 @@ export const goldrushPuzzleParts = {
   IntroExample: Goldrush2IntroExample,
   Stage: GoldrushStage,
   Reveal: GoldrushReveal,
+  RunPicture: GoldrushReveal,
 };
 
 export { GoldrushStage, GoldrushReveal, Goldrush2IntroExample };

@@ -83,7 +83,7 @@ function TiltSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answer: s
     const { replayTiltRun } = await import("@/lib/duel/tilt");
     const st = replayTiltRun(puzzle.seed, answer, puzzle.tiltRev, puzzle.level).state as unknown as { mazeTicks?: number[]; list?: { par?: number }[] };
     if (!st.mazeTicks) return null;
-    return st.mazeTicks.map((ticks, i) => ({ s: ticks / 60, under: typeof st.list?.[i]?.par === "number" ? ticks <= st.list[i]!.par! : false }));
+    return st.mazeTicks.map((ticks, i) => ({ s: ticks / 60, par: st.list?.[i]?.par, under: typeof st.list?.[i]?.par === "number" ? ticks <= st.list[i]!.par! : false }));
   });
   return (
     <div className="srs-row" data-strategy-summary="tilt">
@@ -102,7 +102,7 @@ function TiltSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answer: s
               ) : null}
             </span>
             <span className="srs-caption">{done ? (t ? `${t.s.toFixed(1)} s` : "Done") : `Maze ${i + 1}`}</span>
-            {t?.under ? <span className="srs-sub">Under par</span> : null}
+            {done && t?.par ? <span className="srs-sub">Par {(t.par / 60).toFixed(1)} s</span> : null}
           </span>
         );
       })}
@@ -264,8 +264,11 @@ function InkSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeReve
           </span>
         ))}
       </div>
-      {par && levels > 0 ? <Stat label={perfect === undefined ? "levels within ink par" : "coins within ink target"} value={`${par[0]} of ${levels}`} /> : null}
-      {perfect !== undefined && levels > 0 ? <Stat label={num(perfect) === 1 ? "perfect pluck" : "perfect plucks"} value={perfect} /> : null}
+      <div className="srs-row">
+        <Stat label={unit} value={`${levels} / ${all}`} />
+        {par && levels > 0 ? <Stat label="within ink target" value={`${par[0]} of ${levels}`} /> : null}
+        {perfect !== undefined && levels > 0 ? <Stat label={num(perfect) === 1 ? "perfect pluck" : "perfect plucks"} value={perfect} /> : null}
+      </div>
     </div>
   );
 }
