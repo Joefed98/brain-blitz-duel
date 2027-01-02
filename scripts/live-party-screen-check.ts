@@ -192,7 +192,7 @@ async function tv(type: PartyType, players: number): Promise<void> {
   const view = {
     ok: true, roomCode: "BLTZ", status: "in_progress", phase: "puzzle", round: 2, roundCount: 6, game: { type, name: gameDisplayName(type) }, category: type === "trio" ? "pattern" : "attention", phaseStartedAtMs: Date.now(), phaseDueAtMs: null, timeLimitMs: 120_000, serverNowMs: Date.now(),
     players: people.map((name, i) => ({ slot: i + 1, name, colour: i * 2, icon: null, finished: false, away: false })), standings: people.map((name, i) => ({ slot: i + 1, name, total: 180 - i * 9, position: i + 1 })), standingsThrough: 1, previousStandings: [], picks: "Mixed", ending: null, roundScores: null, finalHeld: false, live: null,
-    party: { game: stamp.id, rev: stamp.rev },
+    table: { game: stamp.id, rev: stamp.rev },
   } as unknown as TvView;
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
   const errors: string[] = [];

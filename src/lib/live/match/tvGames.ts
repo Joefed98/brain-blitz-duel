@@ -60,7 +60,7 @@ export const TV_RESULTS: Readonly<Record<string, () => Promise<{ tvResult(seed: 
   "triolive@1": () => import("../games/trio/tv"),
   "thieflive@1": () => import("../games/thief/tv"),
 };
-/** The games a whole room plays at one table, as the TV shows them while they are played (components/tv/versus/TvParty.tsx). */
+/** The games a whole room plays at one table, as the TV shows them while they are played (components/tv/versus/TvTable.tsx). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const TV_ROOMS: Readonly<Record<string, () => Promise<{ spec: PartySpec<any> }>>> = {
   "commonparty@1": () => import("../games/common/room.spec").then(({ commonRoomSpec: spec }) => ({ spec })),

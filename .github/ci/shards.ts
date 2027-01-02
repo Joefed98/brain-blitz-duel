@@ -220,7 +220,9 @@ export const SHARDS: Record<string, string[]> = {
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
   play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4",
     // Live races on a phone and the TV (2 Jan 2027, about 50 s an item, two items a part).
-    "live-race-screen-check.ts@1/7", "live-race-screen-check.ts@2/7", "live-race-screen-check.ts@3/7", "live-race-screen-check.ts@4/7"],
+    "live-race-screen-check.ts@1/7", "live-race-screen-check.ts@2/7", "live-race-screen-check.ts@3/7", "live-race-screen-check.ts@4/7",
+    // The TV party games' screens (2 Jan 2027): about a minute a part.
+    "party-screens-check.ts@1/5", "party-screens-check.ts@2/5", "party-screens-check.ts@3/5", "party-screens-check.ts@4/5", "party-screens-check.ts@5/5"],
   play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx",
     // Live Rally on its own dev server (30 Dec 2026, about 105 s whole), in halves.
     "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2", "live-puck-rush-screen-check.ts@1/4", "live-puck-rush-screen-check.ts@2/4", "live-puck-rush-screen-check.ts@3/4", "live-puck-rush-screen-check.ts@4/4",
@@ -963,6 +965,20 @@ export const SHARDS: Record<string, string[]> = {
     "live-race-check.ts@2/4",
     "live-race-check.ts@3/4",
     "live-race-check.ts@4/4",
+    // The TV party games (2 Jan 2027): every game's rules and rooms on a simulated network, then at real sockets in real time
+    // (two or three games a part, each under 3 min on a busy 4-core machine).
+    "party-games-check.ts@1/5",
+    "party-games-check.ts@2/5",
+    "party-games-check.ts@3/5",
+    "party-games-check.ts@4/5",
+    "party-games-check.ts@5/5",
+    "party-rooms-worker-check.ts@1/7",
+    "party-rooms-worker-check.ts@2/7",
+    "party-rooms-worker-check.ts@3/7",
+    "party-rooms-worker-check.ts@4/7",
+    "party-rooms-worker-check.ts@5/7",
+    "party-rooms-worker-check.ts@6/7",
+    "party-rooms-worker-check.ts@7/7",
   ],
 };
 

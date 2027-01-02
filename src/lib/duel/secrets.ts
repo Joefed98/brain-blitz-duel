@@ -1,3 +1,4 @@
+import { isPartyType } from "@/lib/party/catalogue";
 import type { PuzzleData, PuzzleType } from "./types";
 
 /**
@@ -218,6 +219,8 @@ export interface SplitPuzzle {
  * figure, so only its solving start is secret; every other puzzle (and every arcade Ball Tracker round) as listed.
  */
 function secretKeysOf(puzzle: PuzzleData): string[] {
+  // A TV party game's round is only a seed (party/rounds.ts): there is no answer in it to hide.
+  if (isPartyType(puzzle.type)) return [];
   const keys = SECRET_KEYS[puzzle.type];
   if (puzzle.type === "balltrack" && typeof puzzle.btRev === "number" && puzzle.btRev >= 11) return keys.filter((k) => k !== "par");
   return keys;

@@ -32,7 +32,7 @@ import { LIVE_RESULTS, LIVE_SCREENS, LIVE_STILLS } from "../src/lib/live/match/s
 import { LIVE_RULES } from "../src/lib/live/match/rules";
 import { TV_ROOMS } from "../src/lib/live/match/tvGames";
 import { liveWordsOf } from "../src/lib/live/match/words";
-import { tvParty } from "../src/lib/tv/tv.server";
+import { tvTable } from "../src/lib/tv/tv.server";
 import { playCrowd, proveCrowd, type SimCrowd } from "./live-crowd-sim";
 import { checker, same } from "./live-field-prove";
 import { simRandom } from "./live-field-sim";
@@ -263,7 +263,7 @@ for (const kit of KITS.filter((k) => !asked.length || asked.includes(k.key))) {
     const words = liveWordsOf(three);
     check(!!words && words.seconds * 60 <= game.runTicks && crowdRoundMs(app.game as AnyCrowdGame) > (game.runTicks * 1000) / 60, `${name}: its words and its clock (${words?.seconds} s at the most)`);
     const room = (over: object) => ({ status: "in_progress", phase: "puzzle", current_round: 1, round_count: 3, puzzles_public: [three, puzzle, three], selected_categories: [], ...over }) as unknown as DuelRow;
-    check(same(tvParty(room({}), false), { game: game.id, rev: 1 }) && !tvParty(room({ current_round: 2 }), false) && !tvParty(room({}), true) && !tvParty(room({ current_round: 3 }), false) && !tvParty(room({ phase: "result" }), false), `${name}: the TV is told of it while it is played; never in a rated room, nor in a dark last round`);
+    check(same(tvTable(room({}), false), { game: game.id, rev: 1 }) && !tvTable(room({ current_round: 2 }), false) && !tvTable(room({}), true) && !tvTable(room({ current_round: 3 }), false) && !tvTable(room({ phase: "result" }), false), `${name}: the TV is told of it while it is played; never in a rated room, nor in a dark last round`);
   }
 }
 check.report();

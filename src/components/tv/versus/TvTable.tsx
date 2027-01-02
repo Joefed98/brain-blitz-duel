@@ -37,7 +37,7 @@ interface Shown {
 }
 type AnySpec = PartySpec<unknown>;
 
-export interface TvPartyProps {
+export interface TvTableProps {
   view: TvView;
   player: (slot: number, name: string) => CardPlayer;
   watch: (round: number) => Promise<WatchTicket>;
@@ -45,11 +45,11 @@ export interface TvPartyProps {
   children: ReactNode;
 }
 
-export default function TvParty({ view, player, watch, extra, children }: TvPartyProps) {
+export default function TvTable({ view, player, watch, extra, children }: TvTableProps) {
   const [line, setLine] = useState<MatchLineState>("connecting");
   const [shown, setShown] = useState<Shown | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
-  const { game: id, rev } = view.party!;
+  const { game: id, rev } = view.table!;
   const { round } = view;
   const watchRef = useRef(watch);
   watchRef.current = watch;

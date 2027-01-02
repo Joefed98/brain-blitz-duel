@@ -16,6 +16,7 @@ import { LIVE_TRIO_ENABLED } from "@/config/liveTrioConfig";
 import { LIVE_THIEF_ENABLED } from "@/config/liveThiefConfig";
 import { LIVE_COMMON_ROOM_ENABLED } from "@/config/liveCommonRoomConfig";
 import { LIVE_TRIO_ROOM_ENABLED } from "@/config/liveTrioRoomConfig";
+import { partyGamesOn, partyKey } from "@/lib/party/catalogue";
 import { FIELD_PROTOCOL_VERSION } from "../field/protocol";
 import { BLOCKZONE_LIVE_ENABLED } from "../games/blockzone/switch";
 
@@ -44,6 +45,7 @@ export const LIVE_STAGES: readonly string[] = [
   ...(LIVE_THIEF_ENABLED ? ["thieflive@1"] : []),
   ...(LIVE_COMMON_ROOM_ENABLED ? ["commonparty@1"] : []),
   ...(LIVE_TRIO_ROOM_ENABLED ? ["trioparty@1"] : []),
+  ...partyGamesOn().map(partyKey),
 ];
 
 export interface LiveDealAsk {

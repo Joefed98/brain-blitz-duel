@@ -17,6 +17,7 @@ import { LIVE_TRIO_ENABLED } from "@/config/liveTrioConfig";
 import { LIVE_THIEF_ENABLED } from "@/config/liveThiefConfig";
 import { LIVE_COMMON_ROOM_ENABLED } from "@/config/liveCommonRoomConfig";
 import { LIVE_TRIO_ROOM_ENABLED } from "@/config/liveTrioRoomConfig";
+import { PARTY_RESULTS, PARTY_SCREENS } from "@/lib/party/screens";
 import { BLOCKZONE_LIVE_ENABLED } from "../games/blockzone/switch";
 import type { MatchLineState } from "./line";
 import type { LiveEnding, LivePerson } from "./people";
@@ -82,6 +83,7 @@ export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: Comp
   ...(LIVE_THIEF_ENABLED ? { "thieflive@1": () => import("../games/thief/ThiefLive") } : {}),
   ...(LIVE_COMMON_ROOM_ENABLED ? { "commonparty@1": () => import("../games/common/RoomLive") } : {}),
   ...(LIVE_TRIO_ROOM_ENABLED ? { "trioparty@1": () => import("../games/trio/RoomLive") } : {}),
+  ...PARTY_SCREENS,
 };
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
@@ -128,4 +130,5 @@ export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: Compo
   "thieflive@1": () => import("../games/thief/after"),
   "commonparty@1": () => import("../games/common/room.after"),
   "trioparty@1": () => import("../games/trio/room.after"),
+  ...PARTY_RESULTS,
 };

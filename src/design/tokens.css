@@ -197,6 +197,42 @@
   --jz-show-panel: #141C2C;
   --jz-show-on-cyan: #0B1220;
   --jz-show-shadow: rgb(5 7 14 / 0.6);
+  /* A TV party game's controller (docs/design/mockups-dec-2026/party-games, tv-round, signed 27 Dec 2026): a near black page that
+     lifts to navy at both ends, white type, the black metal of the stick and the button, and danger's one red. Dark in every theme. */
+  --jz-party-top: #16192C;
+  --jz-party-mid: #07080D;
+  --jz-party-foot: #141634;
+  --jz-party-brass: #C9983F;
+  --jz-party-lamp: #FFE3A3;
+  --jz-party-white: #FFFFFF;
+  --jz-party-soft: #B9C0D2;
+  --jz-party-bar: #23252F;
+  --jz-party-pill: #222633;
+  --jz-party-pill-edge: #474C5C;
+  --jz-party-metal-1: #5C6A88;
+  --jz-party-metal-2: #10131C;
+  --jz-party-metal-3: #2E3648;
+  --jz-party-black: #050608;
+  --jz-party-knob: #1A1E2C;
+  --jz-party-knob-rim: #8A6A2E;
+  --jz-party-bolt: #FFCE5C;
+  --jz-party-danger: #FF2A2A;
+  --jz-party-portrait: #3A3D46;
+  --jz-party-hot: #E8541C;
+  /* Each party game's place, behind its controls on the phone (signed 27 Dec 2026). */
+  --jz-party-room-offbalance: #1E5E8C;
+  --jz-party-room-ringout: #4A3FA8;
+  --jz-party-room-joinstorm: #2C5C94;
+  --jz-party-room-jumpstart: #14589C;
+  --jz-party-room-lastfloor: #1F7C7C;
+  --jz-party-room-hotpotato: #2A6A62;
+  --jz-party-room-brink: #1F7888;
+  --jz-party-room-goldgrab: #2B5A8E;
+  --jz-party-room-deadstill: #1F7A66;
+  --jz-party-room-deflect: #2C3FA0;
+  --jz-party-room-blastmaze: #8A5226;
+  --jz-party-room-spitfire: #8A4A2C;
+  --jz-party-room-goingup: #7C5A26;
   /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
   /*
    * Ranked story's pages (Joe, 27 Dec 2026; DESIGN.md hard rule 5's tier light): near black, the tier's own light behind

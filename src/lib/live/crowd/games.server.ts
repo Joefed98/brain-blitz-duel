@@ -7,6 +7,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { RACE_APP } from "../games/race/app.server";
 import { commonRoomGame } from "../games/common/room";
 import { partyDeal, partyGrade } from "../games/party/grade";
+import { PARTY_APP_GAMES } from "@/lib/party/app.server";
 import { sprintAnswer, sprintDeal, sprintLiveGame } from "../games/sprint/race";
 import { trioRoomGame } from "../games/trio/room";
 import type { AnyCrowdGame, CrowdRecord, CrowdResult } from "./game";
@@ -17,7 +18,7 @@ export interface CrowdAppGame {
   /** The dealt round as whole numbers and its seed; null when the puzzle isn't one this game can play. */
   deal(puzzle: PuzzleData): { seed: number; deal: number[] } | null;
   /** One seat's stored grade. */
-  grade(puzzle: PuzzleData, replay: { record: CrowdRecord; result: CrowdResult }, seat: number): Graded;
+  grade(puzzle: PuzzleData, replay: { record: CrowdRecord; result: CrowdResult; /** How the match stood at its end. */ state: { tick: number } }, seat: number): Graded;
 }
 
 /** Hundred Metres: each runner's log is an ordinary answer to the puzzle and is graded as one, so its reveal and replay are the usual ones. */
@@ -39,7 +40,7 @@ const SPRINT: CrowdAppGame = {
 const COMMON: CrowdAppGame = { game: commonRoomGame as unknown as AnyCrowdGame, deal: partyDeal("commonground"), grade: (_, replay, seat) => partyGrade(commonRoomGame, replay, seat) };
 const TRIO: CrowdAppGame = { game: trioRoomGame as unknown as AnyCrowdGame, deal: partyDeal("trio"), grade: (_, replay, seat) => partyGrade(trioRoomGame, replay, seat) };
 
-const GAMES: readonly CrowdAppGame[] = [SPRINT, ...RACE_APP, COMMON, TRIO];
+const GAMES: readonly CrowdAppGame[] = [SPRINT, ...RACE_APP, COMMON, TRIO, ...PARTY_APP_GAMES];
 
 export type CrowdAppLookup = (id: string, rev: number) => CrowdAppGame | null;
 export const crowdAppGameFor: CrowdAppLookup = (id, rev) => GAMES.find(({ game }) => game.id === id && game.rev === rev) ?? null;
