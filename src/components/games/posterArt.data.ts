@@ -82,7 +82,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   puckrush: "dfbbf65b7c",
   push: "f1b11dd2db",
   pyramid: "fb628b0bb5",
-  queens: "d697ac9a5a",
+  queens: "d6eb3f6403",
   racing: "94cc642334",
   rally: "de2d7cae20",
   reaction: "c9dc767baf",
