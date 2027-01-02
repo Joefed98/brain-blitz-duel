@@ -54,3 +54,12 @@ The Practice harness uses each game's round-end driver on seed 41. The loss and 
 | [Trail](trail/) | The last stone bounces back into its socket. Keep the route brighter one step short. | Brighten and enlarge missed numbers and shorten the path facts. |
 | [Hanoi](tower/) | The glow expands as the final ring lands. A cap stays on the single stray ring longer. | Pair the rings on gold with their total. Keep the move comparison and shortest route together. |
 | [Polypotions](tubes/) | Corks compress and lift as they reseat. The last unsorted colour holds its glint. | Put used and allowed pours on the same line above the illustrated route. |
+| [Box Six](sudoku/) | Land the flying digits with a slight compression. Soften the dusk for one blank with no errors. | Underline missed solution digits in red so they stand apart from correct entries. |
+
+For the following logic games the driver requests Easy. The local grader sees the submitted moves. In Colour Flood, the outlined move marks the first place where the two paths differ. Other routes can also make par.
+
+| Game | Finish | Answer reveal |
+| --- | --- | --- |
+| [Mosaic](nonogram/) | Raise the centre of each row a little higher. Keep the picture brighter with a row and column unmatched. | Mark the same omissions on both grids, gold on the solution and outlined on the attempt. |
+| [Round Trip](roundtrip/) | Expand the home rays as the route closes. Hold the last return leg steady and soften the broken lights on longer gaps. | Shorten the open route label and keep the best distance alongside. |
+| [Colour Flood](flood/) | Slow successive ripples from the flood front. Let the last dry patch hold a larger bead of light. | Mark the first different move on both colour strips. |

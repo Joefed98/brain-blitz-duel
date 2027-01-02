@@ -704,7 +704,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div data-round-trip-reveal="" className="rt-reveal">
       <p className="rt-reveal-line">
-        <span>{r.closed ? `Yours ${km(len)} km` : `${r.order.length} of ${n} towns, loop open`}</span>
+        <span>{r.closed ? `Yours ${km(len)} km` : `${r.order.length}/${n} towns · Open`}</span>
         <span className="rt-reveal-best">{`Best ${km(puzzle.bestKm)} km`}</span>
       </p>
       <RoundTripMap

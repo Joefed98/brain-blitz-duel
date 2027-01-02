@@ -160,9 +160,10 @@ export function Board({
                 key={popped ? `${index}-${tapped?.key}` : index}
                 type="button"
                 // 7 Nov 2026 (accessibility audit #16): the cell's state in its name (it was only its place).
-                aria-label={`Row ${row + 1} column ${col + 1}, ${gold ? "filled" : mark === 1 ? "filled" : mark === 2 ? "crossed" : "empty"}${wrong ? ", wrong" : ""}${missed ? ", missed" : ""}`}
+                aria-label={`Row ${row + 1} column ${col + 1}, ${gold ? "filled" : mark === 1 ? "filled" : mark === 2 ? "crossed" : "empty"}${wrong ? ", wrong" : ""}${missed || (reveal && gold) ? ", missed" : ""}`}
                 data-nono-index={index}
                 data-missed={missed ? "" : undefined}
+                data-answer-gap={reveal && gold ? "" : undefined}
                 onPointerDown={onCell ? (event) => {
                   // Touch pointers capture to the cell they started on; release it so the drag reaches the others.
                   (event.target as HTMLElement).releasePointerCapture?.(event.pointerId);
@@ -721,7 +722,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
             {/* Always "Solution": the shared Solution / Yours switch finds its pair by these labels, and with the picture's name
                 here it found none, so both boards stood side by side at half size. The name is the first fact below. */}
             <span className="text-xs uppercase tracking-widest text-muted-foreground">Solution</span>
-            <Board rows={puzzle.rows} cols={puzzle.cols} marks={solutionMarks} size={size} reveal />
+            <Board rows={puzzle.rows} cols={puzzle.cols} marks={solutionMarks} size={size} goldCells={missedCells} reveal />
           </div>
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
             <span className="text-xs uppercase tracking-widest text-muted-foreground">Yours</span>

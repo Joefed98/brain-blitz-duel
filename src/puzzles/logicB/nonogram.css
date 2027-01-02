@@ -125,8 +125,12 @@
   transform: none;
 }
 :is(#logic-b, html) .logic-nono.logic-nono .logic-nono-cell.logic-nono-cell.bg-primary::after { display: none; }
+.logic-nono-cell[data-answer-gap] {
+  outline: 2px solid var(--jz-gold);
+  outline-offset: -3px;
+}
 :is(#logic-b, html) .logic-nono.logic-nono .logic-nono-cell.logic-nono-cell[data-missed] {
-  box-shadow: inset 0 0 0 2px #17a48d !important; /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 2px #17a48d, inset 0 0 0 3px var(--jz-white) !important; /* design-lint-ignore: game art */
 }
 :is(#logic-b, html) .logic-nono.logic-nono .logic-nono-cell.logic-nono-cell.border-warn {
   background: linear-gradient(180deg, #de7a69, #da5d4b 42% 62%, #c9523f) !important; /* design-lint-ignore: game art */

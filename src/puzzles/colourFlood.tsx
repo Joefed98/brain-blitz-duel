@@ -745,6 +745,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const wide = rows > FLOOD_STILL_ROWS ? 1.9 : 1;
   const tone = par > 0 && replay.solved ? (replay.moves <= par ? "gold" : undefined) : undefined;
   const flooded = Math.round((100 * replay.region) / floodPlayable(puzzle.grid));
+  // Mark the first difference from this route. Other routes can also reach par.
+  const fork = route.findIndex((move, i) => made[i] !== move);
   const swatches = (list: readonly number[], over: number, joinAt = joinOf(list)) =>
     list.map((move, i) => ({ move, colour: move % FLOOD_FRONT_STEP, i })).map(({ move, colour, i }) => (
       <i
@@ -752,7 +754,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         className="flood-reveal-swatch"
         data-over-par={over > 0 && i >= over ? "" : undefined}
         aria-label={FLOOD_NAMES[colour] ?? ""}
-        style={{ backgroundColor: fillOf(colour) }}
+        style={{ backgroundColor: fillOf(colour), outline: i === fork && !(replay.solved && made.length <= par) ? "2px solid var(--jz-gold)" : undefined }}
       >
         {fronts && (joinAt < 0 || i <= joinAt) ? <span className="block text-center text-xs font-bold not-italic leading-none text-foreground">{FRONT_LETTERS[move >= FLOOD_FRONT_STEP ? 1 : 0]}</span> : null}
       </i>
