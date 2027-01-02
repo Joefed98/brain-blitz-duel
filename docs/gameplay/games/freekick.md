@@ -32,6 +32,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
+**Trial** · 30 December 2026, `freekickRev` 11 · Draw the shot from the ball: it goes where the line ends, bends as the line bows, and flies harder the more briskly it is drawn. The path shown is the ball's own flight. (Joe asked for it after playing `freekickRev` 10; `docs/arcade-standard/freekick.md`. The rest of this section, the flick, is `freekickRev` 10.)
+
 **Agreed** · 23 December 2026, `freekickRev` 10 · Flick through the ball. The ball goes the way the flick points, on a screen of any shape, and a faster flick hits it harder. Striking the ball low lifts it. Striking it off centre or curving the flick bends it. The number 10 starts his run-up as the finger lands and strikes on the tick it lifts. No aim line before the flick; the ball's path is traced after it. (Replaces drawing the shot.)
 
 **Agreed** · On the short pass the flick is the timed strike.

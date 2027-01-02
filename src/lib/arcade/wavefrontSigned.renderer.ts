@@ -608,8 +608,11 @@ function bolts(c: Ctx, s: WavState, y: (v: number) => number): void {
     const lean = ((b.v ?? 0) / (b.vy ?? s.redSpeed)) * 40;
     for (let n = 0; n < 5; n++) box(c, x - (n < 2 ? 2 : 1) - lean * ((n + 1) / 5), top - (n + 1) * 8, n < 2 ? 4 : 2, 8, inkAt("#FF3048", 0.62 - n * 0.12));
     halo(c, x, top + 6, 13, "#FF2C50", 0.75);
-    box(c, x - 2, top, 4, 12, "#FF4866");
-    box(c, x - 1, top + 2, 2, 8, "#FFE0E8");
+    // A pale leading edge points down even where the flare crosses a burst.
+    box(c, x - 3, top - 1, 6, 14, "#520E2C");
+    box(c, x - 2, top, 4, 12, "#FF3250");
+    box(c, x - 1, top + 2, 2, 8, "#FFD1C0");
+    box(c, x - 2, top + 9, 4, 3, "#FFF4DA");
   }
   for (const b of s.bolts) {
     if (b.hv) continue;
@@ -782,7 +785,7 @@ interface Scene {
 /** The fighter's flight up through the break: where it is, and how large. */
 function flight(n: Scene, t: number): { x: number; y: number; k: number } {
   const k = from(t, 180, 620) ** 2;
-  return { x: n.sx + (W / 2 - n.sx) * k, y: n.sy + (n.h * 0.152 - n.sy) * k, k: 0.72 + 0.8 * k };
+  return { x: n.sx + (W / 2 - n.sx) * k, y: n.sy + (n.h * 0.152 - n.sy) * k, k: 0.76 };
 }
 /** How much of the ship's own blast is up. */
 const blast = (t: number) => from(t, 40, 480) * (1 - from(t, 1300, 1800));

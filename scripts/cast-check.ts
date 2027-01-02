@@ -52,8 +52,8 @@ const HERO_GAMES: Record<string, string[]> = {
   ricochet: ["src/lib/arcade/ricochet9Look.renderer.ts", "src/lib/arcade/ricochet9End.renderer.ts"],
   inkbridge: ["src/lib/arcade/inkRainbow.renderer.ts"],
   nightshift: ["src/lib/arcade/nightshift2Captain.renderer.ts"],
-  flip: ["src/lib/three/games/flipCave3d.ts", "src/lib/arcade/flipCaveArt.renderer.ts"],
-  downhill: ["src/lib/three/games/downhillCaptain.ts", "src/lib/arcade/downhillFlat.data.ts"],
+  flip: ["src/lib/three/games/flipCave3d.ts", "src/lib/arcade/flipCaveArt.renderer.ts"], // and flipRace.renderer.ts (flipRev 19), which dresses its own sheet of him
+  downhill: ["src/lib/three/games/downhillCaptain.ts", "src/lib/arcade/downhillFlat.data.ts", "src/lib/arcade/downhillRaceFlat.renderer.ts"],
   slipstream: ["src/lib/three/games/slipstreamRiders.ts", "src/lib/arcade/slipstreamFlat.data.ts"],
   minigolf: ["src/lib/three/games/minigolf3dCaptain.ts"],
   sprint: ["src/puzzles/sprintLook.renderer.ts"],
@@ -98,6 +98,8 @@ if (PART === 1) {
     for (const view of flat) ok(existsSync(`public/captain/cast/${who}/${view}.webp`), `${who}: no ${view} picture`);
     ok(readFileSync(`public${CAST_MODEL_URL[who].split("?")[0]}`).length === corners * 3, `${who}: a colour for every corner of today's model (rebuild with scripts/three-art/cast/suit3d.py)`);
     ok(existsSync(`public${CAST_SHEETS.downhill[who].split("?")[0]}`), `${who}: no Downhill sheet`);
+    // Downhill's race (downhillRev 5, 31 Dec 2026) has its own flat sheet: pushes, tucks and falls.
+    ok(existsSync(`public${CAST_SHEETS.downhillRace[who].split("?")[0]}`), `${who}: no sheet for Downhill's race`);
     ok(CAST_PAINT[who].armour.length === 3 && CAST_PAINT[who].cloth.length === 3, `${who}: no plain colours`);
     for (const v of ["full", "head"]) ok(existsSync(`public/captain/cast/${who}/${v}.webp`), `${who}: no ${v} picture for the Squad page`);
   }
@@ -186,6 +188,8 @@ const SHINE_PART: Partial<Record<string, number>> = { relay: 1, luna: 2, bank: 1
 const shone: Record<string, { whole: number; rim: number; lift: number }> = {};
 type Job = { name: string; go: (call: <T>(fn: string, ...args: unknown[]) => Promise<T>) => Promise<void> };
 const latest = Object.keys(HERO_GAMES).filter((g) => g !== "sprint").map((g) => runs.filter((r) => r.type === g).at(-1)!);
+/** The run each game's own 3D view is read on. Roofbound's is the cave before the lava sprint (flipRev 19, 1 Jan 2027: flat, read in its run below). */
+const latest3d = (g: string): Run => (g === "flip" ? runs.filter((r) => r.type === g && ((r.puzzle as { flipRev?: number }).flipRev ?? 0) < 19).at(-1)! : latest.find((l) => l.type === g)!);
 const ONLY = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 const WHO = process.argv.find((a) => a.startsWith("--who="))?.slice(6).split(",");
 const jobs: Job[] = CHARACTER_IDS.filter((id) => !WHO || WHO.includes(id)).flatMap((who): Job[] => [
@@ -232,7 +236,7 @@ const jobs: Job[] = CHARACTER_IDS.filter((id) => !WHO || WHO.includes(id)).flatM
   ...CAST_3D.filter((g) => g !== "downhill").map((g): Job => ({
     name: `${g} 3D`,
     go: async (call) => {
-      const r = latest.find((l) => l.type === g)!;
+      const r = latest3d(g);
       const list = await call<Seen[]>("view3d", who, r.puzzle, r.answer, g === "minigolf" ? [0.1, 0.45, 0.8] : [0, 0.3, 0.6, 1]);
       judge(`${who}, ${g} 3D`, list, true, g === "flip" ? LAVA : undefined);
       ok(list.some((s) => s.changed > 100), `${g} 3D: ${who} is not in it`);
@@ -247,7 +251,8 @@ const jobs: Job[] = CHARACTER_IDS.filter((id) => !WHO || WHO.includes(id)).flatM
       ok(list.some((s) => s.changed > 300), `Downhill 3D: ${who} is not on the mountain`);
     },
   },
-  ...latest.map((r): Job => ({
+  // Both of Roofbound's: the sprint, and the cave before it.
+  ...[...latest, latest3d("flip")].map((r): Job => ({
     name: `run ${r.type}`,
     go: async (call) => {
       const out = await call<{ seen: Seen[]; score: number | null; state: boolean }>("run", who, r.puzzle, r.answer, 12);

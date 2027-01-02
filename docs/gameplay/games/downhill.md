@@ -1,8 +1,8 @@
 # Downhill
 
-| Type id | Category in the record | Stamps dealt on `main` at 591e720f |
+| Type id | Category in the record | Stamps dealt |
 |---|---|---|
-| `downhill` | Arcade · Sports | `downhillRev=4` `puzzleScoreRev=3` `speedPar=1` |
+| `downhill` | Arcade · Sports | `downhillRev=5` `puzzleScoreRev=3` `speedPar=1` |
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
@@ -42,6 +42,16 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | Open stretches of three | 2 | 2 | 2 | 2 |
 | Target time, about | 56 s | 50 s | 47 s | 44 s |
 
+**Agreed** · 31 December 2026 · The race (`downhillRev` 5, `docs/build-dec-2026/races-final-dec31.md`): one long, steep mountain in parts, on a 90 second clock, against five other skiers, with a split at the end of each part. Real skiing: carving keeps speed and a skid loses it, the poles are knocked flat by leaning into them, the push is a swipe down and lift in rhythm, the tuck is a drag down and hold, and crouching before a roll keeps him low.
+
+**Trial** · Course 150 and time 50, against a proved best run. A missed gate adds two seconds. A fall takes all his speed and holds him half a second, growing to one and a half.
+
+| Trial, `downhillRev` 5 | Easy | Normal | Hard | Expert |
+|---|--:|--:|--:|--:|
+| Length | 1,484 m | 1,455 m | 1,411 m | 1,322 m |
+| Gates | 37 | 38 | 40 | 40 |
+| Best run, about | 70 s | 68 s | 67 s | 69 s |
+
 ## Cut
 
 **Agreed** · Drop gold flags, collection and gate points. (26 December 2026: points for clean gates are back, see Keep.)
@@ -70,13 +80,15 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · 26 December 2026 (`downhillRev` 4) · Three parts: **Trial** course 0–99, 100 at the finish; clean gates 60, an equal share for each gate taken without touching a pole; adjusted time 40, 2 fewer a second after the target time, none 20 seconds after. The two seconds a missed gate adds stay, because a room places finishers by the adjusted time.
 
+**Agreed** · 31 December 2026: a quick swipe down and lift is a push, a drag down that is held is the tuck, a sideways drag leans. Holding still no longer tucks.
+
 ## At time or failure
 
 **Agreed** · Use adjusted time for finishers and verified course progress for unfinished skiers.
 
 ## Open details
 
-**Agreed** · Check that deliberate misses never make a shortcut worthwhile. Tested 23 December 2026 on `downhillRev` 3 with the best line the planner finds: leaving out one of the sharpest gates saved up to 1.2 seconds, so at one second a miss it paid now and then. A missed gate now adds two seconds, and none of the gates tested pays. Tested again 26 December 2026 on `downhillRev` 4: 0.8 seconds at the most.
+**Agreed** · Check that deliberate misses never make a shortcut worthwhile. Tested 23 December 2026 on `downhillRev` 3 with the best line the planner finds: leaving out one of the sharpest gates saved up to 1.2 seconds, so at one second a miss it paid now and then. A missed gate now adds two seconds, and none of the gates tested pays. Tested again 26 December 2026 on `downhillRev` 4: 0.8 seconds at the most. On `downhillRev` 5, 31 December 2026: the gates that bend the line most were timed on every mountain before it was dealt. On a few, one saved more than the penalty (2.8 seconds at the worst), so no mountain where one saves more than 1.8 seconds is dealt.
 
 ## Mode fit
 

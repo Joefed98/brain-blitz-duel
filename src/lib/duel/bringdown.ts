@@ -6,7 +6,7 @@
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  BD_CHECKPOINT_INTERVAL, BD_CHECKPOINT_KEYS, BRINGDOWN_REV, bringdownCheckpoint, bringdownGameFor, bringdownLevelOf, bringdownStdParts, bringdownTotal, bringdownWon,
+  BD_CHECKPOINT_INTERVAL, BD_CHECKPOINT_KEYS, BRINGDOWN_REV, BRINGDOWN_REV_TOUCH, bringdownCheckpoint, bringdownGameFor, bringdownLevelOf, bringdownRevOf, bringdownStdParts, bringdownTotal, bringdownWon,
   type BringdownCheckpoint, type BringdownState,
 } from "@/lib/arcade/bringdown";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -20,19 +20,20 @@ export { BRINGDOWN_TIME_MS } from "./types";
 export function bringdownDealOf(puzzle: unknown): BringdownPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "bringdown" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["bringdownRev"] !== BRINGDOWN_REV) return null;
+  if (p["type"] !== "bringdown" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["bringdownRev"] !== BRINGDOWN_REV && p["bringdownRev"] !== BRINGDOWN_REV_TOUCH)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as BringdownPuzzleData;
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<BringdownState, BringdownCheckpoint>>>();
-function runFor(levelName?: Level | null) {
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<BringdownState, BringdownCheckpoint>>>();
+function runFor(levelName?: Level | null, rev?: number | null) {
   const level = bringdownLevelOf(levelName);
-  let r = runs.get(level);
+  const id = `${level}/${bringdownRevOf(rev)}`;
+  let r = runs.get(id);
   if (!r) {
-    r = makeArcadeRun<BringdownState, BringdownCheckpoint>({ tag: "bringdown", game: bringdownGameFor(level), checkpoint: bringdownCheckpoint, keys: BD_CHECKPOINT_KEYS, interval: BD_CHECKPOINT_INTERVAL });
-    runs.set(level, r);
+    r = makeArcadeRun<BringdownState, BringdownCheckpoint>({ tag: "bringdown", game: bringdownGameFor(level, bringdownRevOf(rev)), checkpoint: bringdownCheckpoint, keys: BD_CHECKPOINT_KEYS, interval: BD_CHECKPOINT_INTERVAL });
+    runs.set(id, r);
   }
   return r;
 }
@@ -56,9 +57,9 @@ export interface BringdownResult extends FlatReplay<BringdownState, BringdownChe
   parts: StdPart[];
 }
 
-/** The single place a Bring It Down score is worked out. */
-export function replayBringdownRun(seed: number, raw: string, level?: Level | null, observe?: (state: BringdownState) => void): BringdownResult {
-  const r = runFor(level).replay(seed, raw, observe);
+/** The single place a Bring It Down score is worked out: on the round\'s own stamp (`rev`, revision 1 when absent). */
+export function replayBringdownRun(seed: number, raw: string, level?: Level | null, observe?: (state: BringdownState) => void, rev?: number | null): BringdownResult {
+  const r = runFor(level, rev).replay(seed, raw, observe);
   const s = r.state;
   return { ...r, won: bringdownWon(s), why: s.ended, towers: bringdownTotal(s.level), down: s.down, oneCharge: s.ones, homesHit: s.homes, charges: s.spent, best: s.best, parts: bringdownStdParts(s) };
 }

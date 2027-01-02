@@ -11,8 +11,12 @@
  *    house, so the stone runs on into a still picture and nothing that hits it there can jerk the view.
  *    On curlRev 7 it swings from the aim to behind the hero as he pushes off, and slides out with him to the release.
  *  - house: from overhead, for the red team's turn, a stone out of play and the end.
+ *
+ * On curlRev 9 no camera is ever cut to: each change is an ease worked out from the state alone (curlPose9), so the same
+ * tick always gives the same picture. The aim stands still while the throw is set, the camera flies back behind the hero over
+ * his slide, waits on a stone that has stopped, and only then eases back up to the aim.
  */
-import { CU, CURL_AIM, CURL_SLIDE, CURL_TRAVEL, CURL7_RUNUP, CURL7_SWING_TICKS, HOG_NEAR, type CurlingState } from "./curling";
+import { CU, CURL_AIM, CURL_OPP_SHOW, CURL_SLIDE, CURL_TRAVEL, CURL7_RUNUP, CURL7_SWING_TICKS, curlSlideTicksFor, HOG_NEAR, type CurlingState } from "./curling";
 
 export type CurlShot = "aim" | "throw" | "house";
 
@@ -47,9 +51,69 @@ const smooth = (k: number) => {
 };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
+/** curlRev 9: the camera waits on a stopped stone this long, then takes this long back to the aim; and to the house for the red (ticks). */
+export const CURL9_CAM_WAIT = 14;
+export const CURL9_CAM_BACK = 46;
+export const CURL9_CAM_RED = 44;
+/** curlRev 9: stone on stone knocks the picture this far (m) for this long (ticks). */
+const KNOCK_M = 0.014;
+const KNOCK_TICKS = 16;
+
+export const mixPose = (a: CurlPose, b: CurlPose, k: number): CurlPose => ({
+  eye: { x: lerp(a.eye.x, b.eye.x, k), h: lerp(a.eye.h, b.eye.h, k), z: lerp(a.eye.z, b.eye.z, k) },
+  at: { x: lerp(a.at.x, b.at.x, k), h: lerp(a.at.h, b.at.h, k), z: lerp(a.at.z, b.at.z, k) },
+  fovY: lerp(a.fovY, b.fovY, k),
+});
+
+type Seen = Pick<CurlingState, "phase" | "active" | "live" | "over" | "x" | "y" | "travelTicks" | "swing" | "pushX" | "out"> & { rev?: number };
+type Seen9 = Seen & Pick<CurlingState, "tick" | "restTick" | "hits" | "hitTick" | "theirs" | "thrown" | "slide" | "redPlan" | "redNext" | "redShow">;
+
+/** curlRev 9: how far the camera is on its way: from the stone last thrown or the house (0) to the aim (1), for a state that aims. */
+export function curlBack(s: Pick<CurlingState, "tick" | "restTick" | "thrown">): number {
+  return s.thrown === 0 ? 1 : smooth((s.tick - s.restTick - CURL9_CAM_WAIT) / CURL9_CAM_BACK);
+}
+/** curlRev 9: how far he is through his slide out (0 to 1). */
+export const curlSlideK = (s: Pick<CurlingState, "slide" | "rev">): number => smooth((s.slide ?? 0) / curlSlideTicksFor(s.rev));
+
+/** Behind your stone `i` as it runs, or where it stopped. */
+function follow(s: Seen, i: number, ticks: number): CurlPose {
+  return curlPose({ ...s, rev: 7, over: 0, phase: CURL_TRAVEL, active: i, live: s.live.map(() => 1), travelTicks: ticks });
+}
+
+function curlPose9(s: Seen9): CurlPose {
+  const last = s.theirs + s.thrown - 1;
+  if (s.phase === CURL_SLIDE) {
+    const x = (s.pushX ?? 0) / 100;
+    const z = ((s.out ?? 0) / CU - CURL7_RUNUP) / 100;
+    const r = CURL_CAM_RELEASE;
+    return mixPose(CURL_CAM_AIM, { eye: { x: x + r.eye.x, h: r.eye.h, z: z + r.eye.z }, at: { x: x + r.at.x, h: r.at.h, z: z + r.at.z }, fovY: r.fovY }, curlSlideK(s as CurlingState));
+  }
+  if (s.phase === CURL_TRAVEL) {
+    const p = follow(s, s.active, s.travelTicks);
+    const age = s.tick - s.hitTick;
+    if (!s.hits || age < 0 || age >= KNOCK_TICKS) return p;
+    const jolt = KNOCK_M * (1 - age / KNOCK_TICKS) ** 2 * Math.cos(age * Math.PI / KNOCK_TICKS);
+    return { ...p, at: { ...p.at, h: p.at.h + jolt }, eye: { ...p.eye, h: p.eye.h - jolt * 0.35 } };
+  }
+  if (s.phase === CURL_OPP_SHOW) return mixPose(follow(s, last, 1000), CURL_CAM_HOUSE, smooth((s.redShow ?? 0) / CURL9_CAM_RED));
+  if (s.phase === CURL_AIM) {
+    const k = curlBack(s);
+    if (k >= 1) return CURL_CAM_AIM;
+    const red = s.redPlan?.[(s.redNext ?? 0) - 1];
+    return mixPose(red && red[1] === s.thrown ? CURL_CAM_HOUSE : follow(s, last, 1000), CURL_CAM_AIM, k);
+  }
+  return CURL_CAM_HOUSE;
+}
+
 /** Which camera a state is seen through. */
-export function curlShot(s: Pick<CurlingState, "phase" | "active" | "live" | "over" | "swing">): CurlShot {
+export function curlShot(s: Pick<CurlingState, "phase" | "active" | "live" | "over" | "swing"> & Partial<Pick<CurlingState, "rev" | "tick" | "restTick" | "thrown" | "redShow">>): CurlShot {
   if (s.over) return "house";
+  if ((s.rev ?? 7) >= 9) {
+    // Anything on its way between two cameras is drawn as the moving one.
+    if (s.phase === CURL_AIM) return curlBack(s as CurlingState) >= 1 ? "aim" : "throw";
+    if (s.phase === CURL_OPP_SHOW) return (s.redShow ?? 0) >= CURL9_CAM_RED ? "house" : "throw";
+    return s.phase === CURL_SLIDE || s.phase === CURL_TRAVEL ? "throw" : "house";
+  }
   if (s.phase === CURL_SLIDE) return "throw";
   if (s.phase === CURL_AIM) return (s.swing ?? 0) > 0 ? "throw" : "aim";
   if (s.phase === CURL_TRAVEL && s.active >= 0 && s.live[s.active]) return "throw";
@@ -57,7 +121,8 @@ export function curlShot(s: Pick<CurlingState, "phase" | "active" | "live" | "ov
 }
 
 /** The camera for a state. */
-export function curlPose(s: Pick<CurlingState, "phase" | "active" | "live" | "over" | "x" | "y" | "travelTicks" | "swing" | "pushX" | "out"> & { rev?: number }): CurlPose {
+export function curlPose(s: Seen): CurlPose {
+  if ((s.rev ?? 7) >= 9 && !s.over) return curlPose9(s as Seen9);
   const shot = curlShot(s);
   if (shot === "aim") return (s.rev ?? 7) >= 7 ? CURL_CAM_AIM : CURL_CAM_AIM_V5;
   if (shot === "house") return CURL_CAM_HOUSE;

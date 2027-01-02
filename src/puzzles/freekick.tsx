@@ -68,7 +68,7 @@ function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <img src="/intro/freekick-v10.webp" width={210} height={280} alt="" aria-hidden="true" decoding="async" style={{ width: 210, height: 280, borderRadius: 10, display: "block" }} />
-      <p className="text-center text-xs text-muted-foreground">Flick through the ball: the flick is the shot. Curve the flick to bend it.</p>
+      <p className="text-center text-xs text-muted-foreground">Draw your shot from the ball: it goes where the line ends. Bow the line to bend it.</p>
     </div>
   );
 }

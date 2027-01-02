@@ -3,10 +3,11 @@
  * each kept only when the game's oracle scores exactly 200, legal and unflagged, through the server's grade of the dealt
  * puzzle (scripts/sports-gameplay/proof.ts).
  *
- *   bun scripts/sports-gameplay-deal.ts <type> [--check] [--set=controls|arcade-b]
+ *   bun scripts/sports-gameplay-deal.ts <type> [--check] [--set=controls|arcade-b|feel]
  *
  * --set=controls builds a natural-controls stamp's deal (23 Dec 2026) from its proof in scripts/sports-controls/, and
- * --set=arcade-b a "Game changes, Arcade B" stamp's (26 Dec 2026) from its proof in scripts/arcade-b/.
+ * --set=arcade-b a "Game changes, Arcade B" stamp's (26 Dec 2026) from its proof in scripts/arcade-b/,
+ * --set=feel a "Sports feel" stamp's (30 Dec 2026) from its proof in scripts/sports-feel/.
  *
  * The four levels run side by side (this script starts itself once a level).
  */
@@ -14,12 +15,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { LEVELS, candidateSeeds, proofFor, proofRun, reaches200, type Level } from "./sports-gameplay/proof";
 import { controlsProofFor } from "./sports-controls/proof";
 import { arcadeBProofFor } from "./arcade-b/proof";
+import { feelProofFor } from "./sports-feel/proof";
 
 const type = process.argv[2]!;
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const set = arg("set");
-const p = await (set === "controls" ? controlsProofFor : set === "arcade-b" ? arcadeBProofFor : proofFor)(type);
-const day = set === "controls" ? "23" : set === "arcade-b" ? "26" : "22";
+const p = await (set === "controls" ? controlsProofFor : set === "arcade-b" ? arcadeBProofFor : set === "feel" ? feelProofFor : proofFor)(type);
+const day = set === "controls" ? "23" : set === "arcade-b" ? "26" : set === "feel" ? "30" : "22";
 const n = p.candidates ?? 160;
 const SPLIT = 4;
 

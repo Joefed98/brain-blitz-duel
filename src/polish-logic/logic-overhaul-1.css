@@ -457,9 +457,9 @@
 :is(#logic-overhaul-1, html) .logic-safe-clue-list > li[data-broken] > span { color: inherit; }
 /* Hanoi and Polypotions: the board grows into the reveal's room. */
 :is(#logic-overhaul-1, html) .logic-hanoi-reveal { width: min(100cqw, 380px); height: min(100cqh, 260px); }
-:is(#logic-overhaul-1, html) .logic-potions-reveal { width: min(100cqw, 340px); height: min(100cqh, 280px); }
+:is(#logic-overhaul-1, html) .logic-potions-reveal { width: min(100cqw, 340px); height: min(100cqh, 340px); }
 /* The rack grows inside its own space (the reveal's fit keeps a board in a box that clips): its lower shelf was drawn over the figures. */
-:is(#logic-overhaul-1, html) .logic-reveal-board:has(> .logic-potions-reveal) { overflow: clip; padding-top: 8px; }
+:is(#logic-overhaul-1, html) .logic-reveal-board:has(> .logic-potions-reveal) { overflow: clip; padding-top: 2px; }
 /* The arcade reveal's picture of the run (ArcadeRunSummary): the board as large as the column allows, never cropped. */
 :is(#logic-overhaul-1, html) .arcade-run-summary {
   width: min(100%, 340px);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FinishedGameCounter } from "@/components/account/SaveProgress";
 import { goToTab } from "@/components/app/AppTabBar";
 import { MatchReport } from "@/components/career/MatchReport";
+import { RivalRecordPage } from "@/components/story/Rivals";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { FoundMoment, openInDark, useWakeAt } from "@/components/moments/stage/moments";
 import { PlacementReveal, SearchFailed, VsScreen } from "@/components/rated/RatedMatchScreens";
@@ -16,7 +17,8 @@ import { calibrateServerClock, serverNow } from "@/lib/duel/clock";
 import { foundMomentMs } from "@/lib/duel/momentTimings";
 import { formatOf, isAborted, type BestOf, type RatedAborted, type RatedMatch, type RatedPick, type RatedResult, type SearchProgress } from "@/lib/rated/backend";
 import { isRatedFormat, type RatedFormat } from "@/lib/rated/matchmaking";
-import { backendNow, refreshRated, useRatedStatus } from "@/lib/rated/ratedApi";
+import { backendNow, refreshRated, useRatedPlayOpen, useRatedStatus } from "@/lib/rated/ratedApi";
+import { useMatchStory, useOpenStory } from "@/lib/rated/storyApi";
 import { backOrHome } from "@/lib/nav/appBack";
 import { prefersReducedMotion } from "@/lib/motion";
 import { recordRatedEvent } from "@/lib/rated/ratedEvents";
@@ -40,7 +42,7 @@ import { shareResult } from "@/lib/share/shareResult";
  * A guest's finished rated match counts for the save-your-progress prompt ("Save your rating and stars"), shown on the
  * next tab page, never over this result.
  */
-type Search = { pick?: string | undefined; format?: RatedFormat | undefined; match?: string | undefined; report?: true | undefined };
+type Search = { pick?: string | undefined; format?: RatedFormat | undefined; match?: string | undefined; report?: true | undefined; record?: true | undefined };
 
 export const Route = createFileRoute("/rated")({
   ssr: false,
@@ -50,6 +52,8 @@ export const Route = createFileRoute("/rated")({
     match: typeof s["match"] === "string" ? s["match"] : undefined,
     // The match report over the result (25 Dec 2026; docs/rated/career.md): its own history entry, so back is the result.
     ...(s["report"] ? { report: true as const } : {}),
+    // Your record against a rival, over the result and before the report (30 Dec 2026; docs/rated/story.md).
+    ...(s["record"] ? { record: true as const } : {}),
   }),
   head: () => ({
     meta: [{ title: `${APP_NAME} ranked match` }, { name: "robots", content: "noindex" }],
@@ -220,6 +224,11 @@ function RatedScreen() {
 
   const again = (p: RatedPick, n: RatedFormat) => void navigate({ to: "/rated" as never, search: { pick: p, format: n } as never, replace: true }).then(() => void startSearch(p, n));
 
+  // Ranked story (30 Dec 2026): what this match was in it. Asked for with the result, so nothing moves on the page.
+  const storyOpen = useRatedPlayOpen();
+  const story = useMatchStory(storyOpen && phase.kind === "result" && formatKind(phase.result.match.format) === "duel" ? phase.result.match.id : null);
+  const myStory = useOpenStory();
+
   let body;
   if (phase.kind === "searching" || phase.kind === "waiting") {
     const Search = screens?.Search;
@@ -251,7 +260,14 @@ function RatedScreen() {
   } else if (phase.kind === "result") {
     const result = phase.result;
     const Result = screensFor(result.match.format)?.Result;
-    const reporting = !!search.report && formatKind(result.match.format) === "duel";
+    const duel = formatKind(result.match.format) === "duel";
+    const reporting = !!search.report && duel;
+    const rival = duel && story?.rival ? story.rival : null;
+    const recording = !!search.record && !reporting && rival !== null;
+    const openOver = (what: { report: true } | { record: true }) => {
+      window.scrollTo(0, 0);
+      void navigate({ to: "/rated" as never, search: { match: result.match.id, ...what } as never });
+    };
     const rematch = async () => {
       const b = await backendNow();
       const until = Date.parse(result.rematchUntil ?? "");
@@ -271,10 +287,8 @@ function RatedScreen() {
           nowMs={now}
           onNext={() => again(result.match.pick, result.match.format)}
           onRematch={() => void rematch()}
-          onReport={() => {
-            window.scrollTo(0, 0);
-            void navigate({ to: "/rated" as never, search: { match: result.match.id, report: true } as never });
-          }}
+          onReport={() => openOver(rival ? { record: true } : { report: true })}
+          {...(rival ? { reportLabel: `Your rival, ${rival.wins}–${rival.losses}` } : {})}
           onTiers={() => {
             recordRatedEvent({ event: "tier_ladder_viewed", from: "result" });
             void navigate({ to: "/tiers" as never });
@@ -292,7 +306,19 @@ function RatedScreen() {
     body = (
       <>
         {/* The result stays mounted under its report, so its count-up, sound and tier moment never play twice. */}
-        <div className="rt-under" hidden={reporting}>{drawn}</div>
+        <div className="rt-under" hidden={reporting || recording}>{drawn}</div>
+        {recording ? (
+          <RivalRecordPage
+            record={rival}
+            result={result}
+            tier={result.match.me.rank?.tier ?? null}
+            nowMs={now}
+            onBack={() => backOrHome(router as never, "/")}
+            onReport={() => openOver({ report: true })}
+            onNext={() => again(result.match.pick, result.match.format)}
+            onRematch={() => void rematch()}
+          />
+        ) : null}
         {reporting ? (
           <MatchReport
             result={result}
@@ -301,6 +327,10 @@ function RatedScreen() {
             onNext={() => again(result.match.pick, result.match.format)}
             onRematch={() => void rematch()}
             onCareer={(player) => void navigate({ to: "/career" as never, search: (player ? { player } : {}) as never })}
+            story={story}
+            mine={myStory}
+            onRival={() => openOver({ record: true })}
+            onMoment={(moment) => void navigate({ to: "/career" as never, search: { moment } as never })}
           />
         ) : null}
       </>
@@ -378,7 +408,7 @@ function RatedScreen() {
 
   // A match found while searching lands on the radar itself (SearchRadar.tsx); a rematch has its own moment.
   const onRadar = phase.kind === "searching" && !!format && formatKind(format) === "duel";
-  const reportOpen = phase.kind === "result" && !!search.report;
+  const reportOpen = phase.kind === "result" && (!!search.report || !!search.record);
   return (
     <PhoneShell skin="profile" bare results={phase.kind === "vs" || reportOpen} slate={reportOpen}>
       <div className="rt-page" data-rated-phase={phase.kind}>

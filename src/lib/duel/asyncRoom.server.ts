@@ -21,11 +21,12 @@
  */
 import { puzzleLevel } from "@/lib/levels/levels";
 import { mergePuzzle, splitPuzzle } from "./secrets";
-import { DAILY_ARCHIVE_KIND, asyncReceipt, asyncRoundWindow, isArchiveKind, solutionLockKind, type AsyncAttemptView, type SolutionLock } from "./asyncRoom";
+import { DAILY_ARCHIVE_KIND, asyncReceipt, asyncRoundWindow, asyncStartsAt, isArchiveKind, solutionLockKind, type AsyncAttemptView, type SolutionLock } from "./asyncRoom";
 import { recordAsyncEvent, recordRoundRecordsFor, roundRecords } from "./betaRecord.server";
 import { asyncMode, playedMs, recordEvents } from "@/lib/data/events.server";
 import { dropLogRev } from "./brokenLog";
 import { dropFairRev } from "./fairRule";
+import { ARCHIVE_OPEN_TYPES, PLAY_ON_TYPES } from "./catalogue";
 import { isPlayable, puzzleDef, puzzleTimeLimitMs } from "./registry";
 import { roundTimeUsedMs, type TieRound } from "./scoring";
 import { tieRoundFor } from "./tieBreak";
@@ -33,7 +34,7 @@ import { phaseReceiptOf } from "@/lib/round/receipt";
 import { resultColumns } from "@/lib/round/result";
 import { noteEarlyArcadeRun } from "@/lib/round/wallClock.server";
 import type { SubmitExtra } from "./grade";
-import type { PuzzleData, RoundResultRow } from "./types";
+import type { PuzzleData, PuzzleType, RoundResultRow } from "./types";
 import { dbError, isMissingRelation, orThrow } from "./dbError";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { UNIQUE_VIOLATION, type Db, type DbError } from "@/lib/data/db.server";
@@ -349,11 +350,14 @@ export async function insertAttemptRow(
 /**
  * A friend challenge or Daily archive replay that holds a retired game is closed (13 Nov 2026, Joe's rule: retired
  * games are out of the app; catalogue.ts isPlayable): no new attempt and no new round. Nothing stored changes, so it
- * opens again the moment the game returns. The Dailies and Score Attack are dealt from live games only.
+ * opens again the moment the game returns. The Dailies and Score Attack are dealt from live games only. A challenge
+ * whose only retired games are in catalogue.ts PLAY_ON_TYPES is not closed early, nor is an archive replay with ARCHIVE_OPEN_TYPES.
  */
 export function retiredClosed(room: Pick<AsyncRoomRow, "kind" | "puzzles_public">): boolean {
   if (room.kind !== "challenge" && room.kind !== DAILY_ARCHIVE_KIND) return false;
-  return (room.puzzles_public ?? []).some((p) => !isPlayable(p?.type));
+  const open = room.kind === "challenge" ? PLAY_ON_TYPES : ARCHIVE_OPEN_TYPES;
+  const types: (string | undefined)[] = (room.puzzles_public ?? []).map((p) => p?.type);
+  return types.some((type) => !isPlayable(type) && !open.has(type as PuzzleType));
 }
 
 export async function startAttempt(
@@ -688,7 +692,8 @@ export async function attemptView(
 /**
  * Starts the caller's round (or returns the start already stored, so a reload continues on the
  * same clock). Rounds go in order; no round starts once the room has closed. Returns the round's
- * public half only: the puzzle reaches the phone here and nowhere earlier.
+ * public half only: the puzzle reaches the phone here and nowhere earlier. `goAtMs`: the end of the
+ * phone's 3-2-1 on this clock, when the round starts: never before now or more than ASYNC_GO_EARLY_MS after it.
  */
 export async function startAsyncRound(
   client: Db,
@@ -696,6 +701,7 @@ export async function startAsyncRound(
   attempt: AsyncAttemptRow,
   round: number,
   nowMs: number,
+  goAtMs = 0,
 ): Promise<{ ok: true; puzzle: PuzzleData; startedAt: number } | { ok: false; message: string }> {
   const held = room.puzzles_public[round - 1];
   if (!held || !Number.isInteger(round)) return { ok: false, message: "That round doesn’t exist." };
@@ -716,13 +722,14 @@ export async function startAsyncRound(
   // The puzzle sent is the stored room's own, whatever copy of it the caller holds.
   const pub = (await wholeRoom(client, room.id))?.puzzles_public[round - 1];
   if (!pub) throw dbError({ message: `half-made room ${room.id} (${room.room_key}): round ${round} not started` }, "asyncRoom");
+  const startsAt = asyncStartsAt(nowMs, goAtMs);
   const row: AsyncResultRow = {
     id: crypto.randomUUID(),
     room_id: room.id,
     attempt_id: attempt.id,
     user_id: attempt.user_id,
     round_number: round,
-    started_at: iso(nowMs),
+    started_at: iso(startsAt),
     answered: false,
     answered_at: null,
     missed: false,
@@ -763,7 +770,7 @@ export async function startAsyncRound(
     // A Daily archive replay (Plus) keeps the daily mode and is marked, so it is counted apart from real Daily games.
     props: isArchiveKind(room.kind) ? { round, archive: true, level: puzzleLevel(pub) } : { round, level: puzzleLevel(pub) },
   });
-  return { ok: true, puzzle: pub, startedAt: nowMs };
+  return { ok: true, puzzle: pub, startedAt: startsAt };
 }
 
 /**
@@ -780,6 +787,8 @@ export async function gradeAsyncAnswer(
   extra?: SubmitExtra,
 ) {
   const { gradeRoomAnswer } = await import("./roomGrade.server");
+  // A round is stored a moment before it starts: nothing arrives before then.
+  nowMs = Math.max(nowMs, startedAt);
   const receipt = asyncReceipt(puzzle, startedAt, nowMs);
   return {
     receipt,

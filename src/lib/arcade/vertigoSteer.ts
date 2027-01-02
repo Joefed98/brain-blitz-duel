@@ -36,6 +36,16 @@ export function vgTiltSteer(deg: number): number {
   return Math.sign(deg) * Math.round(k * VG_TILT_STEP) || 0;
 }
 
+/** Trial: on the rolling race (vertigoRev 4) a tilt is the push itself, so level is no push: all of it at this many degrees. */
+export const VG_TILT_PUSH_DEG = 17;
+/** The push held (−100 to 100, right positive) for a tilt of `deg` from straight. */
+export function vgTiltPush(deg: number): number {
+  if (!Number.isFinite(deg)) return 0;
+  const a = Math.abs(deg);
+  if (a <= VG_TILT_DEAD_DEG) return 0;
+  return Math.sign(deg) * Math.round(Math.min(1, (a - VG_TILT_DEAD_DEG) / (VG_TILT_PUSH_DEG - VG_TILT_DEAD_DEG)) * 50) * 2;
+}
+
 /* ================================ Drag anywhere (vertigoRev 3; Trial: Joe tunes these on his phone) ================================ */
 
 /** Read by vertigoDrag.ts. Older stamps' strip keeps its own numbers (puzzles/vertigo.tsx). */
@@ -177,9 +187,9 @@ export function forgetStraight(): void {
 
 /**
  * The stage's tilt. `on`: tilt is steering (else the strip shows); `lost`: tilt was chosen but the phone gives no motion;
- * `steer()`: this tick's steering change.
+ * `steer()`: this tick's steering change; `push()`: the push held (vertigoRev 4).
  */
-export function useVertigoTilt(): { on: boolean; lost: boolean; steer: () => number } {
+export function useVertigoTilt(): { on: boolean; lost: boolean; steer: () => number; push: () => number } {
   const hand = useSteersByHand();
   const wanted = useVertigoSteer() === "tilt" && hand;
   const now = useVertigoMotion();
@@ -209,5 +219,6 @@ export function useVertigoTilt(): { on: boolean; lost: boolean; steer: () => num
     };
   }, [on]);
   const steer = useRef(() => vgTiltSteer(deg.current));
-  return { on, lost, steer: steer.current };
+  const push = useRef(() => vgTiltPush(deg.current));
+  return { on, lost, steer: steer.current, push: push.current };
 }

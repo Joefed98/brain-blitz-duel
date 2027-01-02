@@ -9,6 +9,7 @@
  * under its own name, so the way a run turned must be the very one every run was dealt.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { withDealOptions } from "../../src/lib/duel/dealEra";
 import { flipGameFor } from "../../src/lib/arcade/flip";
 import { CV, CVP, FLIP_REV_PAIRS, GATE_TURNED, type CaveGate, type CaveState } from "../../src/lib/arcade/flipCave";
 import { generateFlip } from "../../src/lib/duel/arcade.server";
@@ -25,7 +26,7 @@ export const x200Room: X200Room = {
   rev: FLIP_REV_PAIRS,
   deals: 6,
   deal(n) {
-    const puzzle = withSeededRandom(roomSeed(n), () => generateFlip());
+    const puzzle = withSeededRandom(roomSeed(n), () => withDealOptions({ pins: ["actionPreFeel"] }, () => generateFlip()));
     if (puzzle.flipRev !== FLIP_REV_PAIRS) throw new Error(`rooms deal flipRev ${puzzle.flipRev}, not ${FLIP_REV_PAIRS}`);
     return { seed: puzzle.seed, game: flipGameFor(puzzle.flipRev) };
   },

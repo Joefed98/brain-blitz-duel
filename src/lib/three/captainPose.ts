@@ -203,6 +203,28 @@ const spline = (a: P3, b: P3, c: P3, d: P3, f: number): V => {
  */
 export function capeSheet(j: CaptainJoints, cape: CaptainCape, nu: number, nv: number, at: Float32Array, print: Float32Array, sway = 0): void {
   const c = cape.behind ? BEHIND : CAPE;
+  drape(c.length, j, cape, nu, nv, at, print, sway);
+  // Where the cape curls hard (the brace out of a skid) its middle takes the inside of the bend and comes out short: let out.
+  const down = middleRun(nu, nv, at);
+  const least = c.length * CAPE_LEAST;
+  if (down < least) drape((c.length * least) / down, j, cape, nu, nv, at, print, sway);
+}
+
+/** The least of the cloth's length a pose may show down its middle, folds and all. */
+const CAPE_LEAST = 0.92;
+
+/** How long the sheet is down its middle column. */
+function middleRun(nu: number, nv: number, at: Float32Array): number {
+  let run = 0;
+  for (let i = 1; i < nv; i++) {
+    const [a, b] = [((i - 1) * nu + (nu >> 1)) * 3, (i * nu + (nu >> 1)) * 3];
+    run += Math.hypot(at[b]! - at[a]!, at[b + 1]! - at[a + 1]!, at[b + 2]! - at[a + 2]!);
+  }
+  return run;
+}
+
+function drape(length: number, j: CaptainJoints, cape: CaptainCape, nu: number, nv: number, at: Float32Array, print: Float32Array, sway: number): void {
+  const c = cape.behind ? BEHIND : CAPE;
   const top = add(j.chest, out(j.Rc, c.top));
   const tuck = add(top, out(j.Rc, c.tuck));
   const along = (k: number): V[] => {
@@ -224,7 +246,7 @@ export function capeSheet(j: CaptainJoints, cape: CaptainCape, nu: number, nv: n
   let [lo, hi] = [0.3, 4];
   for (let i = 0; i < 14; i++) {
     const k = (lo + hi) / 2;
-    if (long(k) < c.length) lo = k;
+    if (long(k) < length) lo = k;
     else hi = k;
   }
   const pts = along((lo + hi) / 2);

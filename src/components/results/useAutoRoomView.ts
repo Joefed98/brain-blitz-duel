@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
+import { serverNow } from "@/lib/duel/clock";
 import { prefersReducedMotion } from "@/lib/motion";
 
 /**
@@ -15,9 +16,10 @@ export const ROOM_SLIDE_PX = 40;
 
 /**
  * Calls `onSlide` once, `landMs + ROOM_SLIDE_AFTER_LAND_MS` after mount (landMs: when the score lands on the reveal's
- * own sequence, 0 when none plays), unless `stop()` was called first. Off (`on` false): nothing.
+ * own sequence, 0 when none plays), unless `stop()` was called first. Off (`on` false): nothing. `atMs` (a room with the pace
+ * between rounds, momentTimings.ts): on the room's own clock instead, so every phone turns together, however late its reveal began.
  */
-export function useAutoRoomView(on: boolean, landMs: number, onSlide: () => void): { stop: () => void; stopped: () => boolean } {
+export function useAutoRoomView(on: boolean, landMs: number, onSlide: () => void, atMs?: number): { stop: () => void; stopped: () => boolean } {
   const mountedAt = useRef<number | null>(null);
   const stoppedRef = useRef(false);
   const slide = useRef(onSlide);
@@ -25,14 +27,14 @@ export function useAutoRoomView(on: boolean, landMs: number, onSlide: () => void
   useEffect(() => {
     if (!on || stoppedRef.current) return;
     if (mountedAt.current === null) mountedAt.current = performance.now();
-    const due = mountedAt.current + landMs + ROOM_SLIDE_AFTER_LAND_MS - performance.now();
+    const due = atMs !== undefined ? atMs - serverNow() : mountedAt.current + landMs + ROOM_SLIDE_AFTER_LAND_MS - performance.now();
     const id = window.setTimeout(() => {
       if (stoppedRef.current) return;
       stoppedRef.current = true;
       slide.current();
     }, Math.max(0, due));
     return () => window.clearTimeout(id);
-  }, [on, landMs]);
+  }, [on, landMs, atMs]);
   const stop = useCallback(() => {
     stoppedRef.current = true;
   }, []);

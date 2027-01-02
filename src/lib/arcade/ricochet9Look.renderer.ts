@@ -23,13 +23,13 @@ import { run } from "./captain2d/run.data";
 import { wall } from "./captain2d/wall.data";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
-import { MR, moonRaceBody, moonRaceClimbedPx, moonRaceCfg, moonRaceSurface, SURF_VINE, type MoonRaceState } from "./moonRace";
+import { MR, MR_FLIP, moonRaceBody, moonRaceClimbedPx, moonRaceCfg, moonRaceSurface, SURF_VINE, type MoonRaceState } from "./moonRace";
 import {
   MC_EAVES, MC_L, MC_R, MC_W, mcArch, mcBlade, mcCourt, mcIce, mcLantern, mcLedge, mcMoss, mcNight, mcNiche, mcSmoke, mcStar, mcSummit, mcVines, mcWalls,
   type McMoon,
 } from "./ricochet9Parts.renderer";
 import {
-  KATANA_HALF, KATANA_LEN, MODE_CLING, MODE_FLIGHT, MODE_RIDE, MODE_STUN, MOON_LEDGE_HW, MOON_SKY_R, moonRideHang, moonSkyAt, NINJA_BODY, ninjaBodyFor, MOON_REV_HERO, NINJA_WALL_L, NINJA_WALL_R, ninjaSurface, SHURIKEN_R, shurikenAt, SURF_ICE, SURF_MOSS,
+  KATANA_HALF, KATANA_LEN, MODE_CLING, MODE_FLIGHT, MODE_RIDE, MODE_STUN, MOON_LEDGE_HW, MOON_SKY_R, moonRideHang, moonSkyAt, NINJA_BODY, ninjaBodyFor, MOON_REV_FLIP, MOON_REV_HERO, NINJA_WALL_L, NINJA_WALL_R, ninjaSurface, SHURIKEN_R, shurikenAt, SURF_ICE, SURF_MOSS,
   type MoonState,
 } from "./ricochetNinja";
 
@@ -253,6 +253,14 @@ export const mcFlying = (d: CaptainDrawing, x: number, h: number, flip: boolean,
 /** The surface under his hands and boots: the side of his box that touches it, a wall's or a ledge's alike. */
 const faceOf = (s: MoonState): number => mcX(s.x + (s.wall === 0 ? -1 : 1) * ninjaBodyFor(s.rev).hw);
 /** How he is drawn for a state in play. */
+/** Tucked, the coil turns inside a circle no wider than his box and 2 px. */
+const TUCK_TALL = 53;
+/** How far round the second jump's flip is, 0 to 1 (null: none running). */
+function flipShare(s: MoonRaceState): number | null {
+  if (!s.flipTick || !s.flipLen || s.dj === 0) return null;
+  const age = s.tick - s.flipTick;
+  return age >= 0 && age < s.flipLen ? age / s.flipLen : null;
+}
 export function mcPose(s: MoonRaceState): McPose {
   const still = reducedMotion();
   const h = s.y / 256;
@@ -266,6 +274,12 @@ export function mcPose(s: MoonRaceState): McPose {
   }
   if (s.mode === MODE_RIDE) return { d: dangle, hold: [dangle.at.handL![0]!, dangle.at.handL![1]!], x, h: h + moonRideHang(s.rev) - MOON_SKY_R * 1.02, tall: mcTall(s), flip, turn: still ? 0 : lanternSway(s) };
   if (s.mode === MODE_FLIGHT) {
+    const q = flipShare(s);
+    if (q !== null && !still) {
+      // ricoRev 11's second jump: tucked tight inside his box, once right over the way he is going, quick in and slow out.
+      const left = s.toX < s.fromX;
+      return { d: coil, hold: [(coil.box[0]! + coil.box[2]!) / 2, (coil.box[1]! + coil.box[3]!) / 2], x, h, tall: TUCK_TALL, flip: left, turn: (left ? -1 : 1) * Math.PI * 2 * (1 - (1 - q) * (1 - q * 0.35)) };
+    }
     // Up along the leap, and over it as it falls; the second jump kicks him upright again. Never so far that he leaves his box.
     const kick = s.dj && s.hang > 0 ? s.hang / MR.doubleHang : 0;
     const lean = clamp01((MR.fullVy - s.vy) / (MR.fullVy * 1.6)) * (1 - kick);
@@ -396,6 +410,18 @@ function under(g: Ctx, s: MoonRaceState, sy: (h: number) => number, events: read
         const h = actionHash(i + e.t, 61);
         disc(g, x + e.dir * (3 + i * 2.2 + q * (12 + 16 * h)), y - 14 + i * 5 * (0.5 + h) + q * 8, 2 + 4.5 * h * (0.5 + q), `rgba(${TONE[e.surf] ?? TONE[0]},${(0.6 * (1 - q)).toFixed(3)})`);
       }
+    } else if (e.kind === "ring" && (s.rev ?? 0) >= MOON_REV_FLIP && age < 26) {
+      // ricoRev 11: he kicks off the air itself, a burst under his boots.
+      const q = still ? 0.35 : age / 26;
+      const a = 1 - q;
+      if (age < 10) actionGlow(g, x, y + 4, 30, "#BFD8FF", 0.7 * (1 - age / 10), 3);
+      disc(g, x, y + 5, 10 + 34 * Math.sqrt(q), null, `rgba(232,240,255,${(0.95 * a).toFixed(3)})`, 3.4 * a + 0.6, 0.3);
+      disc(g, x, y + 5, 6 + 18 * Math.sqrt(q), null, `rgba(255,232,170,${(0.7 * a).toFixed(3)})`, 2.2 * a + 0.5, 0.3);
+      if (!low && !still)
+        for (let i = 0; i < 9; i++) {
+          const k = actionHash(i + e.t, 71);
+          disc(g, x + (i - 4) * (3 + 6 * q), y + 8 + (10 + 26 * k) * q, 3.4 * a * (0.5 + k), `rgba(226,236,255,${(0.6 * a).toFixed(3)})`);
+        }
     } else if (e.kind === "ring" && age < 22) {
       const q = still ? 0.4 : age / 22;
       for (const [k, a] of [[1, 0.75], [0.62, 0.4]] as const) disc(g, x, y + 2, (8 + 22 * Math.sqrt(q)) * k, null, `rgba(225,235,255,${(a * (1 - q)).toFixed(3)})`, 2.2 * (1 - q) + 0.5, 0.3);
@@ -429,6 +455,47 @@ export function mcPlay(c: Ctx, s: MoonRaceState, size: CanvasSize): void {
       him: (q, sy) => {
         // Safe for a moment after a blade: he flickers, never gone.
         const soft = s.safe > 0 && s.mode !== MODE_STUN && !reducedMotion() ? 0.62 + 0.3 * Math.cos(s.tick * 0.7) : 1;
+        // A lift still in reserve. The same rings burst under his boots when
+        // spent. Near the wall a tap queues the next leap instead.
+        if ((s.rev ?? 0) >= MOON_REV_FLIP && s.mode === MODE_FLIGHT && !s.dj && s.ft - s.prog > MR_FLIP.close) {
+          const x = mcX(s.x), y = sy(s.y / 256) + STRIDE_TALL / 2 + 6;
+          q.save();
+          q.lineCap = "round";
+          q.lineJoin = "round";
+          q.beginPath();
+          for (const dy of [0, 6]) {
+            q.moveTo(x - 7, y + dy + 3);
+            q.lineTo(x, y + dy);
+            q.lineTo(x + 7, y + dy + 3);
+          }
+          q.lineWidth = 5;
+          q.strokeStyle = "#182344";
+          q.stroke();
+          q.lineWidth = 2.5;
+          q.strokeStyle = "#FFE8AA";
+          q.stroke();
+          q.restore();
+        }
+        const turn = flipShare(s);
+        if (turn !== null && !reducedMotion()) {
+          // The turn's own streaks, round him: light behind his heels, drawn under him.
+          const cx = mcX(s.x), cy = sy(s.y / 256);
+          const way = s.toX < s.fromX ? -1 : 1;
+          const at = pose.turn;
+          q.save();
+          q.lineCap = "round";
+          for (const [r, w, off, rgb] of [[31, 3.4, 0.6, "255,236,176"], [25, 2.2, 1.9, "214,228,255"], [35, 1.6, 3.4, "255,255,255"]] as const) {
+            for (let i = 0; i < 6; i++) {
+              const a1 = at + way * (off - i * 0.2);
+              q.beginPath();
+              q.strokeStyle = `rgba(${rgb},${(0.8 * (1 - i / 6) * Math.min(1, (1 - turn) * 3)).toFixed(3)})`;
+              q.lineWidth = w * (1 - i / 8);
+              q.arc(cx, cy, r, Math.min(a1, a1 - way * 0.21), Math.max(a1, a1 - way * 0.21));
+              q.stroke();
+            }
+          }
+          q.restore();
+        }
         mcDraw(q, sy, moon, pose, { alpha: soft });
         for (const e of events) if (e.kind === "hit" && s.tick - e.t < 24) mcBurst(q, mcX(e.x) + e.dir * 8, sy(e.h), reducedMotion() ? 0.3 : (s.tick - e.t) / 24);
       },

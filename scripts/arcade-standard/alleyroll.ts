@@ -26,6 +26,7 @@ import { RINGER_V3_DEAL } from "../../src/lib/duel/ringerDealV3.server";
 import { AR3_STD_SPEC } from "../../src/lib/arcade/ringer3";
 import { gameplayEntry } from "../sports-gameplay/entry";
 import { proof } from "../sports-gameplay/alleyroll";
+import { proof as feel } from "../sports-feel/alleyroll";
 import type { StdEntry } from "./entry";
 
 const spec = AR3_STD_SPEC;
@@ -117,4 +118,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, before);
+export const entry: StdEntry = gameplayEntry(feel, gameplayEntry(proof, before));

@@ -2,7 +2,7 @@
 
 | Type id | Category in the record | Stamps |
 |---|---|---|
-| `pastlives` | Arcade · Action (proposed, 27 December 2026) | `pastRev=1` |
+| `pastlives` | Arcade · Action (proposed, 27 December 2026) | `pastRev=2` |
 
 Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 

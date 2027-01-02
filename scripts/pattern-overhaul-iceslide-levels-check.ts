@@ -66,10 +66,13 @@ const { ICESLIDE_LEVELS_NORMAL_FIXTURE, ICESLIDE_LEVELS_NORMAL_SEEDS, dealNormal
 import type { IceSlideLevelsNormalFixture } from "./pattern-overhaul-iceslide-levels-record";
 import type { IceSlideLevelSettings } from "../src/lib/levels/pattern/iceslide.levels";
 import type { SlidePuzzleData } from "../src/lib/duel/types";
+import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 
 // These are the stamps before slideRev 6 (22 Dec 2026), which has skid-save-check.ts.
 pinPrePatternDec22(true);
+// …and before the slide log's own clock (patternTimingRev 1, 14 Dec 2026), which pattern-redesign-iceslide-check proves.
+pinPrePatternDec14(true);
 
 const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
 const failures: string[] = [];
@@ -272,28 +275,14 @@ for (const level of LEVELS) {
 
 /* 9. The drawn squares in Chromium (Joe, 16 Nov 2026). */
 {
-  const { spawn } = await import("node:child_process");
   const { chromium } = await import("playwright");
-  const { warmUp, gotoRetried } = await import("./browser-load");
-  const { practiceGameUrl } = await import("./practice-side-lib");
+  const { gotoRetried } = await import("./browser-load");
+  const { playFromCatalogue } = await import("./practice-side-lib");
+  const { startSafeAreaServer } = await import("./safe-area-server");
+  const { splitPuzzle } = await import("../src/lib/duel/secrets");
   const CHROMIUM = process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium";
-  const PORT = 5297;
-  const given = process.argv.find((a) => a.startsWith("--url="))?.slice(6) ?? process.env.ICESLIDE_LEVELS_URL;
-  let proc: ReturnType<typeof spawn> | null = null;
-  let origin = given?.replace(/\/$/, "") ?? `http://127.0.0.1:${PORT}`;
-  if (!given) {
-    proc = spawn("npx", ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true });
-    let up = false;
-    for (let i = 0; i < 180 && !up; i++) {
-      try {
-        up = (await fetch(`${origin}/practice`)).ok;
-      } catch {
-        /* not up yet */
-      }
-      if (!up) await new Promise((r) => setTimeout(r, 1000));
-    }
-    check(up, "browser: the dev server didn't start");
-  }
+  // The real practice screen on the harness, handed this file's own deals: a dev server deals slideRev 6, whose board is another.
+  const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-iceslide-levels", buildId: "iceslide-levels" });
   const browser = await chromium.launch({ executablePath: CHROMIUM });
   type Measured = {
     cols: number;
@@ -311,23 +300,22 @@ for (const level of LEVELS) {
   };
   const sizes: Record<string, Record<string, Measured>> = {};
   try {
-    await warmUp(browser, practiceGameUrl(origin, "iceslide"), (page) => page.getByRole("button", { name: /^ready/i }).first().waitFor({ timeout: 180_000 }));
     for (const [w, h] of [[375, 667], [390, 844]] as const) {
       sizes[`${w}x${h}`] = {};
       for (const level of ["easy", "normal", "hard", "expert"] as const) {
         const context = await browser.newContext({ viewport: { width: w, height: h } });
-        await context.addInitScript((lv: string) => {
+        await context.addInitScript((puzzle) => {
+          (window as unknown as Record<string, unknown>)["__harness"] = { puzzles: { iceslide: puzzle }, verdict: { isCorrect: false, score: 40 }, latencyMs: 50, submissions: [], verdictAt: null, room: null };
           try {
-            localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: "normal", games: { iceslide: lv } }));
-            localStorage.setItem("duelz-level-intro:v1", "seen");
+            localStorage.setItem("duelz_onboarding_seen", "1");
           } catch {
             /* */
           }
-        }, level);
+        }, splitPuzzle(deal(1, level === "normal" ? undefined : level)).pub as never);
         const page = await context.newPage();
         try {
-          await gotoRetried(page, practiceGameUrl(origin, "iceslide"), `iceslide ${level}`, { waitUntil: "domcontentloaded" });
-          await page.getByRole("button", { name: /^ready/i }).first().click({ timeout: 180_000 });
+          await gotoRetried(page, `${server.origin}/safe-area.html?mode=practice`, `iceslide ${level}`, { waitUntil: "domcontentloaded" });
+          await playFromCatalogue(page, "iceslide", 180_000);
           await page.waitForSelector("[data-game-stage] .ice-board-grid", { timeout: 60_000 });
           // The round's entrance fades in (no movement); wait out any settle before measuring.
           await page.waitForTimeout(2500);
@@ -375,13 +363,7 @@ for (const level of LEVELS) {
     }
   } finally {
     await browser.close();
-    if (proc?.pid) {
-      try {
-        process.kill(-proc.pid);
-      } catch {
-        /* gone */
-      }
-    }
+    await server.close();
   }
   for (const [vp, byLevel] of Object.entries(sizes)) {
     for (const [level, m] of Object.entries(byLevel)) {

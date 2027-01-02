@@ -2,40 +2,46 @@
 
 | Type id | Category in the record | Stamps |
 |---|---|---|
-| `sender` | Arcade · Action (proposed, 27 December 2026) | `senderRev=1` |
+| `sender` | Arcade · Action (proposed, 27 December 2026) | `senderRev=3` |
 
 Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
-**Trial** · Built from Joe's pick on PR 986. Everything below is as built and waits for Joe's view.
+**Agreed** · The rework Joe played as a prototype and passed on 31 December 2026 (`docs/build-dec-2026/races-final-dec31.md`), built on 1 January 2027. The tuning waits for Joe on a phone.
 
 ## Objective
 
-**Trial** · Save the city by flinging the ships' own missiles back. The skill is the moment of letting go, and choosing between any ship now and the right ship half a turn later.
+**Agreed** · Save the city by sending the ships' own missiles back to them. The skill is choosing which missile goes to which ship, and when.
 
 ## Rules
 
-**Trial** · **The well** — Hold to open it, drag to move it, lift to let go. It catches what comes inside its ring and swings it round faster and faster. It snaps when its hold runs out, and a missile that reaches the middle bursts it; both cost a second. It stays below the ships, so nothing can be dragged into one.
+**Agreed** · **The well** — Hold to open it. It catches a whole volley and swings it round, faster every lap. Held too long, it snaps and everything comes down on the city.
 
-**Trial** · **Ships** — Six waves, the flagship last. Colour says whose missile is whose. A ship's own missile, once let go, returns it to sender. Another ship's only wears a big one down.
+**Agreed** · **Blink and lift** — A blink throws the front one and keeps the rest. A lift throws them all.
 
-**Trial** · **The city** — Three domes. A hit cracks one and a second brings it down. Three down ends the run.
+**Agreed** · **Power** — The speed of the swing is the power of the throw. Three laps makes a heavy shot, the only kind that goes through steel.
+
+**Agreed** · **Ships** — Six waves, the flagship last, all of them moving. Colour says whose missile is whose. Its own missile sinks a ship in one hit. Another ship's takes more and pays less.
+
+**Agreed** · **Full house** — A whole volley of three or more sent home from one hold.
+
+**Agreed** · **The city** — Three domes. A hit cracks one and a second brings it down. Three down ends the run.
 
 ## Controls
 
-**Trial** · One finger: hold, drag, lift. The well opens a little above the thumb. On a computer, the mouse.
+**Agreed** · One thumb. A blink is off and back within a fifth of a second; longer is a lift. The well opens a little above the thumb. On a computer, the mouse.
 
 ## Levels
 
 | Status | Level | What it asks |
 |---|---|---|
-| **Trial** | Easy | Slow missiles, and the longest of the short lines that show the way a held missile would leave |
-| **Trial** | Normal | Quicker, with a shorter line |
-| **Trial** | Hard | Faster, and the big ships are armoured against any missile but their own |
-| **Trial** | Expert | Every ship is armoured, twins need two of their own, and the hold is shortest |
+| **Trial** | Easy | Slow missiles, small volleys, no steel, and the line turns gold when a throw would go home |
+| **Trial** | Normal | Quicker, with steel on the big ships |
+| **Trial** | Hard | Ships weave, the line is short and never turns gold, and the flagship takes four |
+| **Trial** | Expert | The biggest volleys, the shortest line and the shortest hold |
 
 ## Scoring
 
-**Trial** · Ships 130, To sender 50 and City 20. City pays only when all six waves are cleared. Every dealt round has a proven 200.
+**Trial** · To sender 100, Ships 60, Full house 20 (two of them) and City 20. City pays only when all six waves are cleared. Every dealt round has a proven 200.
 
 ## At time or failure
 
@@ -47,4 +53,4 @@ Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are e
 
 ## Open details
 
-**Trial** · Joe tests the height of the well above the thumb on a phone.
+**Trial** · Joe tests the blink, and the height of the well above the thumb, on a phone.

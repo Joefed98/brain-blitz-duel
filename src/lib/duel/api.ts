@@ -265,7 +265,7 @@ export async function submitAnswer(params: {
 /** The play so far, kept by the server while the round runs (playCommits.ts). */
 export async function commitPlay(payload: CommitPayload): Promise<void> {
   const { duelId, ...rest } = payload;
-  await commitPlayFn({ data: { roomId: duelId, ...rest }, fetch: fetchFor(POLICIES.heartbeat) });
+  await commitPlayFn({ data: { roomId: duelId, ...rest }, fetch: fetchFor(POLICIES.commit) });
 }
 
 /** A veto (stage 9 PR 2): a tap marks it, Lock in fixes it. The server's refusal, or null when it counted. */

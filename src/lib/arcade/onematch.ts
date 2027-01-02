@@ -1,5 +1,5 @@
 /**
- * One Match (Logic, real time, Dec 2026; `oneMatchRev` 1): the deterministic sim.
+ * One Match (Logic, real time, Dec 2026; `oneMatchRev` 1 and 2): the deterministic sim.
  *
  * Five boards of bombs and one match for each. A bomb blasts along each of its arms to the first bomb still standing in
  * that direction, which goes one beat later (a slow fuse: three beats later). A bomb that has gone leaves a gap, so a later
@@ -12,6 +12,10 @@
  * 1 the lit match held over it, 0 the match let go (it lights the bomb standing on that square; anywhere else nothing
  * happens), 2 a tap (it turns the loose bomb a quarter turn clockwise; on any other square nothing happens).
  *
+ * Rev 2 (30 Dec 2026) changes only the hand and the wait, never the boards or the score: the flame has to rest on a bomb for
+ * OM_CATCH ticks before letting go lights it (a brush across the board burns no match); a thumb that slips off as it lifts still
+ * lights the bomb it had caught; a place just beside a bomb counts as on it; and a board left standing stays up a little longer.
+ *
  * Scoring (the arcade standard, `docs/arcade-standard/onematch.md`): Blown 120 on a straight line over every bomb of the five
  * boards; Clean sweeps 40, 8 a board with nothing left; Match left 40, up to 8 a clean board, full with half the match left.
  */
@@ -19,7 +23,19 @@ import { inputRange, type ArcadeGame, type ArcadeInputEvent, type InputRange } f
 import { stdFinal, stdLine, stdPart, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve } from "./scoreBands";
 
-export const ONE_MATCH_REV = 1;
+/** The first rounds (27 Dec 2026): what every function here means when it is told no rev. */
+export const ONE_MATCH_REV_FIRST = 1;
+/** The rounds dealt since 30 Dec 2026: the flame catches, slips are forgiven. */
+export const ONE_MATCH_REV_CATCH = 2;
+/** The one dealt today. */
+export const ONE_MATCH_REV = ONE_MATCH_REV_CATCH;
+export type OneMatchRev = typeof ONE_MATCH_REV_FIRST | typeof ONE_MATCH_REV_CATCH;
+/** A stored round's rev. One nobody dealt is refused, never played as another. */
+export function oneMatchRevOf(puzzle: { oneMatchRev?: number }): OneMatchRev {
+  const rev = puzzle.oneMatchRev ?? ONE_MATCH_REV_FIRST;
+  if (rev !== ONE_MATCH_REV_FIRST && rev !== ONE_MATCH_REV_CATCH) throw new Error(`One Match: no oneMatchRev ${rev}`);
+  return rev;
+}
 
 export type OneMatchLevel = "easy" | "normal" | "hard" | "expert";
 export const ONE_MATCH_LEVELS: readonly OneMatchLevel[] = ["easy", "normal", "hard", "expert"];
@@ -33,6 +49,15 @@ export const OM_INPUT = 7;
 export const OM_BEAT = 15;
 /** How long a board stays up once its chain has stopped (ticks). */
 export const OM_REST = 45;
+/** Rev 2: the same once a chain has left bombs standing, so there is time to see where it stopped. */
+export const OM_REST_SHORT = 70;
+/** Rev 2: the flame rests on a bomb this long before letting go lights it (ticks). */
+export const OM_CATCH = 6;
+/** Rev 2: a bomb the flame had caught is still the one lit this soon after the thumb slid off it (ticks), this near its middle. */
+export const OM_SLIP = 6;
+export const OM_SLIP_REACH = 40;
+/** Rev 2: a place this near a bomb's middle is on that bomb (board units; its own square reaches 16). */
+export const OM_NEAR_REACH = 24;
 /** A slow fuse goes this many beats later than a plain one. */
 export const OM_SLOW_BEATS = 2;
 /** The longest chain a dealt board may make (beats): what bounds the run. */
@@ -88,7 +113,7 @@ export const ONE_MATCH_LEVEL_SPECS: Readonly<Record<OneMatchLevel, OneMatchLevel
 
 export const omBurnTicks = (level: OneMatchLevel): number => ONE_MATCH_LEVEL_SPECS[level].burn * 60;
 /** The longest a run can last. */
-export const omRunTicks = (level: OneMatchLevel): number => OM_BOARDS * (omBurnTicks(level) + OM_MAX_BEATS * OM_BEAT + OM_REST);
+export const omRunTicks = (level: OneMatchLevel, rev: OneMatchRev = ONE_MATCH_REV_FIRST): number => OM_BOARDS * (omBurnTicks(level) + OM_MAX_BEATS * OM_BEAT + (rev >= ONE_MATCH_REV_CATCH ? OM_REST_SHORT : OM_REST));
 
 /* ---- The chain ---- */
 
@@ -218,13 +243,21 @@ export interface OneMatchState {
   age: number;
   done: readonly OneMatchDone[];
   acted: 0 | 1;
+  rev: OneMatchRev;
+  /** Rev 2: the bomb under the flame (-1: none) and the ticks it has been there. */
+  on: number;
+  held: number;
+  /** Rev 2: the last bomb that had caught before the flame left it, and when it left. */
+  slip: { at: number; tick: number } | null;
+  /** Rev 2: the tick a bomb was let go of before it had caught (display only), or -1. */
+  brushed: number;
 }
 
-export function oneMatchInit(level: OneMatchLevel, boards: readonly OneMatchBoard[]): OneMatchState {
-  return { tick: 0, level, boards, i: 0, left: omBurnTicks(level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [], acted: 0 };
+export function oneMatchInit(level: OneMatchLevel, boards: readonly OneMatchBoard[], rev: OneMatchRev = ONE_MATCH_REV_FIRST): OneMatchState {
+  return { tick: 0, level, boards, i: 0, left: omBurnTicks(level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [], acted: 0, rev, on: -1, held: 0, slip: null, brushed: -1 };
 }
 
-export const oneMatchIsOver = (s: OneMatchState): boolean => s.i >= s.boards.length || s.tick >= omRunTicks(s.level);
+export const oneMatchIsOver = (s: OneMatchState): boolean => s.i >= s.boards.length || s.tick >= omRunTicks(s.level, s.rev);
 
 /** The bomb standing on a place on the board, or -1. */
 export function omBombAt(board: OneMatchBoard, a: number, b: number): number {
@@ -235,8 +268,50 @@ export function omBombAt(board: OneMatchBoard, a: number, b: number): number {
   return board.cells[i] ? i : -1;
 }
 
+/** How far a place is from the middle of a square, squared. */
+const offBomb = (board: OneMatchBoard, i: number, a: number, b: number): number => {
+  const x = a - ((i % board.w) * OM_UNIT + OM_UNIT / 2);
+  const y = b - (Math.trunc(i / board.w) * OM_UNIT + OM_UNIT / 2);
+  return x * x + y * y;
+};
+/** The bomb a place on the board means: the one standing there and, from rev 2, else the nearest one just beside it. */
+export function omAim(board: OneMatchBoard, a: number, b: number, rev: OneMatchRev = ONE_MATCH_REV_FIRST): number {
+  const under = omBombAt(board, a, b);
+  if (under >= 0 || rev < ONE_MATCH_REV_CATCH) return under;
+  let best = -1;
+  let near = OM_NEAR_REACH * OM_NEAR_REACH + 1;
+  board.cells.forEach((cell, i) => {
+    if (!cell) return;
+    const d = offBomb(board, i, a, b);
+    if (d < near) (near = d), (best = i);
+  });
+  return best;
+}
+/** The bomb letting go at a place lights, or -1. */
+function letGo(s: OneMatchState, board: OneMatchBoard, a: number, b: number): number {
+  const at = omAim(board, a, b, s.rev);
+  if (s.rev < ONE_MATCH_REV_CATCH) return at;
+  if (at >= 0 && at === s.on && s.held >= OM_CATCH) return at;
+  // The thumb rolled as it lifted: the bomb it had caught a moment ago, if it is still beside it.
+  const had = s.held >= OM_CATCH ? s.on : s.slip && s.tick - s.slip.tick <= OM_SLIP ? s.slip.at : -1;
+  return had >= 0 && offBomb(board, had, a, b) <= OM_SLIP_REACH * OM_SLIP_REACH ? had : -1;
+}
+/** Rev 2: how long the flame has rested on the bomb under it, counted once a tick. */
+function rest(s: OneMatchState, board: OneMatchBoard): void {
+  const at = s.match ? omAim(board, s.match.a, s.match.b, s.rev) : -1;
+  if (at === s.on) {
+    if (at >= 0) s.held++;
+    return;
+  }
+  if (s.on >= 0 && s.held >= OM_CATCH) s.slip = { at: s.on, tick: s.tick };
+  s.on = at;
+  s.held = at >= 0 ? 1 : 0;
+}
+/** How long a board stays up once its chain has stopped. */
+export const omRest = (s: Pick<OneMatchState, "rev" | "burn">, board: OneMatchBoard): number => (s.rev >= ONE_MATCH_REV_CATCH && s.burn && s.burn.chain.count < omBombs(board) ? OM_REST_SHORT : OM_REST);
+
 function nextBoard(s: OneMatchState, done: OneMatchDone): OneMatchState {
-  return { ...s, i: s.i + 1, left: omBurnTicks(s.level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [...s.done, done] };
+  return { ...s, i: s.i + 1, left: omBurnTicks(s.level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [...s.done, done], on: -1, held: 0, slip: null, brushed: -1 };
 }
 
 /** One tick. Pure: the state passed in is never changed. */
@@ -248,7 +323,7 @@ export function oneMatchStep(prev: OneMatchState, input: ArcadeInputEvent | null
   if (s.burn) {
     const t = s.burn.t + 1;
     s.burn = { ...s.burn, t };
-    if (t < s.burn.chain.beats * OM_BEAT + OM_REST) return s;
+    if (t < s.burn.chain.beats * OM_BEAT + omRest(s, board)) return s;
     return nextBoard(s, { blown: s.burn.chain.count, of: omBombs(board), left: s.left, start: s.burn.start, turns: s.turns });
   }
   if (s.out > 0) {
@@ -259,17 +334,19 @@ export function oneMatchStep(prev: OneMatchState, input: ArcadeInputEvent | null
   if (input) {
     if (input.c === 1) s.match = { a: input.a, b: input.b };
     else if (input.c === 2) {
-      const at = omBombAt(board, input.a, input.b);
+      const at = omAim(board, input.a, input.b, s.rev);
       if (at >= 0 && board.cells[at]! & OM_LOOSE) s.turns = (s.turns + 1) & 3;
     } else {
       s.match = null;
-      const at = omBombAt(board, input.a, input.b);
+      const at = letGo(s, board, input.a, input.b);
+      if (at < 0 && s.rev >= ONE_MATCH_REV_CATCH && omAim(board, input.a, input.b, s.rev) >= 0) s.brushed = s.tick;
       if (at >= 0) {
         s.burn = { t: 0, start: at, chain: omChain(board, at, s.turns) };
         return s;
       }
     }
   }
+  if (s.rev >= ONE_MATCH_REV_CATCH) rest(s, board);
   s.left--;
   if (s.left <= 0) {
     s.left = 0;
@@ -371,11 +448,11 @@ export function oneMatchCheckpoint(s: OneMatchState): OneMatchCheckpoint {
 }
 
 /** The game for a dealt round (draw is the renderer's; the sim and the server replay never draw). */
-export function oneMatchGameFor(level: OneMatchLevel, boards: readonly OneMatchBoard[]): ArcadeGame<OneMatchState, ArcadeInputEvent | null> {
+export function oneMatchGameFor(level: OneMatchLevel, boards: readonly OneMatchBoard[], rev: OneMatchRev = ONE_MATCH_REV_FIRST): ArcadeGame<OneMatchState, ArcadeInputEvent | null> {
   return {
     key: "onematch",
-    runTicks: omRunTicks(level),
-    init: () => oneMatchInit(level, boards),
+    runTicks: omRunTicks(level, rev),
+    init: () => oneMatchInit(level, boards, rev),
     step: oneMatchStep,
     isOver: oneMatchIsOver,
     score: oneMatchScore,

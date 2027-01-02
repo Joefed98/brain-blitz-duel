@@ -485,7 +485,7 @@ function InningsField({ inn }: { inn: Hr5Inn }) {
   const bases = [base(1), base(2), base(3)];
   const marks = inn.hits.filter((h) => h.st >= 0 && h.out !== HR5_WHIFF && h.out !== HR5_FOUL);
   return (
-    <svg viewBox="0 18 360 282" className="w-full" style={{ maxWidth: 420, maxHeight: "34vh" }} role="img" aria-label="Where each batted ball landed">
+    <svg viewBox="0 18 360 282" className="w-full" style={{ maxWidth: 420, maxHeight: "42vh" }} role="img" aria-label="Where each batted ball landed">
       <path d={`M${PX},${PY} L${right.x},${right.y} L${fence.join(" L")} L${left.x},${left.y} Z`} fill="var(--jz-surface-2)" stroke="var(--jz-line)" strokeWidth={1.5} />
       <polyline points={fence.join(" ")} fill="none" stroke="var(--jz-text-3)" strokeWidth={3} />
       <path d={`M${PX},${PY} L${bases[0]!.x},${bases[0]!.y} L${bases[1]!.x},${bases[1]!.y} L${bases[2]!.x},${bases[2]!.y} Z`} fill="var(--jz-surface-3)" stroke="var(--jz-text-3)" strokeWidth={1.2} />
