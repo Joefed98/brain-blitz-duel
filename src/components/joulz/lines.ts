@@ -21,9 +21,14 @@ export function chargebankBoxLine(run: StoredRun): string | null {
   return figure(run, "wipes") > 0 || figure(run, "lostEnd") > 0 ? `Surge hit. ${said} stayed safe.` : `${said} banked at the buzzer.`;
 }
 
-/** Easy deals four sparks, every other level three (circuitLevels.ts). */
+/** circuitRev 1 and 2 dealt four sparks on Easy and three elsewhere, circuitRev 3 three on every level (circuitLevels.ts). */
 export function circuitBoxLine(run: StoredRun): string | null {
   if (run.extra["dead"] !== false) return null;
+  const loops = figure(run, "loops");
+  if (figure(run, "circuitRev") >= 3) {
+    if (loops > 0) return `${loops} ${loops === 1 ? "loop" : "loops"} closed. Best loop ${figure(run, "bestLoop")}.`;
+    return figure(run, "burns") === 0 ? "All three sparks intact." : `${figure(run, "fresh")} fresh tiles at the buzzer.`;
+  }
   return figure(run, "burns") === 0 ? `All ${puzzleLevel(run.puzzle) === "easy" ? "four" : "three"} sparks intact.` : `${figure(run, "fresh")} fresh tiles at the buzzer.`;
 }
 

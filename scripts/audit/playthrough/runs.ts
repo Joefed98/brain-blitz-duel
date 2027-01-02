@@ -131,7 +131,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
     const { anchorWitnessEvents } = await import("../../ink-anchor-courses");
     return { events: full(anchorWitnessEvents(l, inkAnchorDeal(s))) };
   },
-  circuit: async (_p, l, s) => ({ events: full((await import("../../circuit2-lib")).pacedEvents(s, l)) }),
+  circuit: async (_p, l, s) => ({ events: full((await import("../../circuit3-lib")).provedEvents3(s, l)) }),
 };
 export const STRONG_TYPES = Object.keys(STRONG);
 

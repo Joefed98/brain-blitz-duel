@@ -206,7 +206,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     blockfall: "Clear rows: more at once pays more, and so do rows that fall into place. Up to {max}.",
     storm: "Lasting pays up to 90, gold up to 90, and taking no hits 20 more. Up to {max}.",
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
-    circuit: "Run the pulse through fresh wire; bonuses for your best streak and sparks kept. Up to {max}.",
+    circuit: "Loops count most, then fresh wire, gold terminals and sparks left. Up to {max}.",
     downhill: dealPinned("downhillPreRace") ? "100 for reaching the finish, 60 for clean gates, the rest for your time. Up to {max}." : "Up to 149 for how far you get, 150 for finishing, then up to 50 more for a fast time.",
     slipstream: dealPinned("slipstreamPreAgreed") ? "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}." : "Up to 149 for distance, 150 for finishing, then up to 50 for beating the fastest rival.",
     puckrush: dealPinned("puckrushPreAgreed") ? "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}." : "Score your goals; more for few shots wasted and a fast finish. Up to {max}.",

@@ -1997,3 +1997,11 @@ lightning for a cage a wire shut. Kept from the prototype Joe passed: the smould
 points for lives left. 1,000 proved boards a level; 75 s; three quarters claimed wins. Cuts 110 (each worth its percent
 squared), Cages 30, Gold beacons 30, Time 20, Lives left 10. Pin `dividePreCage` deals divideRev 2. Rules, levels, scores by
 computer player and proofs: `docs/arcade-standard/divide.md`. Checks: divide3-check; divide-rev2-legacy.ts holds stamps 1 and 2.
+
+## Circuit Duel reworked (1 Jan 2027): `circuitRev` 3
+
+The prototype Joe passed on 31 Dec 2026, built for real: gold terminals, dead squares, the split pulse and the closed loop, a
+run to the buzzer. Fresh wire 50, Loops 90, Gold terminals 40, Sparks left 20. In the prototype loops paid a good player too
+little; here a good player goes from about 110 to 160 on Normal by closing them, and nobody gets far past 110 without. 500
+dealt boards a level, each proved at 200. Rounds on circuitRev 1 and 2 are unchanged (pin `circuitPreSplit` deals 2). The
+page: `docs/arcade-standard/circuit.md`.

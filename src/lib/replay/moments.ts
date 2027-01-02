@@ -14,6 +14,7 @@
  * and its rows ever drift apart. Bonk, Pull!, Tenfall and Mixed Signals fire no
  * shared success events, so their rows read their own sim counters here.
  */
+import { isC3 } from "@/lib/arcade/circuit";
 import type { ArcadeFxEvent, ArcadeFxKind } from "@/lib/arcade/arcadeFx.renderer";
 import { ARCADE_FX_SPECS, ENGINE_FX_SPECS, ORBIT3_FX } from "@/lib/arcade/arcadeFxGames.renderer";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -203,6 +204,8 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("chargebank", "target-banked", 90, "The whole target banked", "finish"),
   own("circuit", "wire-streak", 35, "Ten more fresh tiles without a burn-out"),
   own("circuit", "no-burn-out", 85, "The buzzer without a burn-out", "finish"),
+  // circuitRev 3 (1 Jan 2027): the two halves of a split brought together.
+  own("circuit", "loop-closed", 50, "A loop closed"),
   own("onebolt", "hall-blown", 45, "A whole hall blown on one bolt"),
   own("onebolt", "dome-broken", 20, "A glass dome broken by a strike"),
   own("onebolt", "every-hall", 90, "Every hall blown", "finish"),
@@ -585,6 +588,8 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
       return [
         { row: row("wire-streak"), count: (s) => s.best, every: 10, label: (_s, n) => `${n} IN A ROW` },
         { row: row("no-burn-out"), count: (s) => (s.ended === 1 && s.acted === 1 && s.burns === 0 ? 1 : 0), label: () => "STILL LIVE!" },
+        // An older stamp's `loops` counts crossings back over used wire: not a moment.
+        { row: row("loop-closed"), count: (s) => (isC3(s) ? s.loops : 0), label: () => "LOOP CLOSED!" },
       ];
     case "onebolt":
       return [

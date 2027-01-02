@@ -332,7 +332,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   bubble: { cut: [0, 80, 215] },
   inkbridge: { shot: "win", at: 2000, size: SHORT, cut: [191, 183, 256] },
   tilt: { cut: [60, 215, 270] },
-  circuit: { shot: "win", at: 2000, cut: [36, 72, 326] },
+  // circuitRev 3 (1 Jan 2027): a pulse split in two round a gold terminal, without the loop's count.
+  circuit: { shot: "win", at: 3034, live: 3.3, cut: [2, 122, 322], patch: { "src/lib/arcade/circuit3.renderer.ts": [["`Loop ${ready.worth}`", '""']] } },
   // Cards
   mahjong: { size: [640, 700], cut: [116, 62, 520] },
   freecell: { size: WIDE, cut: [415, 8, 406] },

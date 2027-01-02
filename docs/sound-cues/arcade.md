@@ -418,6 +418,10 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `circuit.fresh` | Circuit Duel | The pulse runs a fresh tile (pitch rises with the streak) | `arc_retro_coin` (only until its file loads) | per event | 0.2 s |
 | `circuit.burn` | Circuit Duel | A burn-out with sparks left (haptic `impact`) | `arc_lose_life` (only until its file loads) | per event | 0.6 s |
 | `circuit.launch` | Circuit Duel | A source releases the pulse | `arc_retro_note` (only until its file loads) | per event | 0.4 s |
+| `circuit.gold` | Circuit Duel | The pulse runs through a gold terminal | `arc_retro_pickup` (slot silent until recorded) | per event | 0.4 s |
+| `circuit.armed` | Circuit Duel | A crossing is tapped: the pulse will split there (higher than a turn) | `arc_retro_blip` (slot silent until recorded) | per event | 0.2 s |
+| `circuit.split` | Circuit Duel | The pulse splits in two | `arc_laser_beam` (slot silent until recorded) | per event | 0.4 s |
+| `circuit.loop` | Circuit Duel | The halves meet and the loop closes, higher for a bigger loop (haptic `success`) | `arc_fair_sting` (slot silent until recorded) | per event | 0.8 s |
 | `circuit.dead` | Circuit Duel | The last spark burns out (haptic `impact`) | `arc_retro_explode` (slot silent until recorded) | per event | 1.2 s |
 | `circuit.stillLive` | Circuit Duel | The buzzer with the pulse still live | `arc_retro_pickup` (slot silent until recorded) | per event | 1.5 s |
 | `pastlives.cell` | Past Lives | A power cell taken, a step higher for each one of the life | `arc_pickup` (0.7) | 0–68 | 260 ms |

@@ -557,6 +557,8 @@ export const DEAL_PINS = {
   snakePreRush: { texts: false },
   /** divide.server.ts: The Divide divideRev 2 (deep loops and chains), before divideRev 3's sparks, fire and cages (1 Jan 2027). */
   dividePreCage: { texts: false },
+  /** circuit.server.ts: Circuit Duel circuitRev 2, before the gold terminals, the dead squares and the split (circuitRev 3, 1 Jan 2027). */
+  circuitPreSplit: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

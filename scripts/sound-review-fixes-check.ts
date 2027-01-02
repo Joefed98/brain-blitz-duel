@@ -188,6 +188,8 @@ const DEC27_WAITING_CUES = [
 ];
 /** Swerve's race (swerveRev 6, 31 Dec 2026): its new slots, played by shared sounds until Joe's recordings (docs/sound-cues/swerve.md). */
 const SWERVE_RACE_CUES = ["swerve.burn", "swerve.boost", "swerve.roll", "swerve.rollPaid", "swerve.flip", "swerve.flipPaid", "swerve.crash", "swerve.back", "swerve.line"];
+/** Circuit Duel circuitRev 3 (1 Jan 2027; follows from the new stamp): its four new cues wait for their recordings. Each leaves this list when its file lands. */
+const CIRCUIT3_WAITING_CUES = ["circuit.gold", "circuit.armed", "circuit.split", "circuit.loop"];
 const EXEMPT: Record<string, string> = {
   // The Attention and Pattern redesigns (Dec 2026): slots written up for Joe's recordings (docs/sound-cues/attention-elevenlabs.md,
   // pattern-elevenlabs.md, stage12-elevenlabs.md); each entry fails here once its url is set, so it is removed with the file.
@@ -257,6 +259,7 @@ const EXEMPT: Record<string, string> = {
   ...Object.fromEntries(SWERVE_RACE_CUES.map((id) => [id, "waits for its recording; plays a shared sound until then"])),
   // Vertigo's rolling race (vertigoRev 4, 31 Dec 2026): its new moments play a library sound until their recordings come.
   ...Object.fromEntries(["shot", "square", "spin", "bite", "hook", "run"].map((id) => [`vertigo.${id}`, "waits for its recording; plays its library sound until then"])),
+  ...Object.fromEntries(CIRCUIT3_WAITING_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(DEC27_WAITING_CUES.map((id) => [id, "a new game's cue waits for its recording (url null until its file is set)"])),
 };
 const needed: string[] = [];

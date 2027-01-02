@@ -21,7 +21,7 @@ import { TOUCHDOWN2_DEALS } from "../src/lib/duel/touchdownDealV2.server";
 import { DOWNHILL5_DEAL } from "../src/lib/duel/downhillDealV5.server";
 import { GOLDRUSH3_DEALS } from "../src/lib/duel/goldrushDealV3.server";
 import { CHARGEBANK2_DEALS } from "../src/lib/duel/chargebank2Deal.server";
-import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
+import { CIRCUIT3_DEALS } from "../src/lib/duel/circuit3Deal.server";
 import { divide3DealAt } from "../src/lib/duel/divide3Deal.server";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
 import { PAST_DEALS } from "../src/lib/duel/pastlivesDeal.server";
@@ -41,7 +41,7 @@ import { STAMPEDE_DEAL } from "../src/lib/duel/stampedeDeal.server";
 import { planOf, readWitness } from "./slipstream-witness-v2";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { steadyRun } from "./chargebank2-lib";
-import { pacedRun } from "./circuit2-lib";
+import { provedRun3 } from "./circuit3-lib";
 import { divide3Proof } from "./divide3-deal";
 import { proveRun as proveHit } from "./hitme-lib";
 import { proveRun as proveBolt } from "./onebolt-lib";
@@ -115,8 +115,8 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     return { seed, raw: steadyRun(seed, "normal").raw, label: "steady run" };
   },
   circuit: () => {
-    const seed = CIRCUIT_DEALS.normal[7]!;
-    return { seed, raw: pacedRun(seed).raw, label: "paced run" };
+    const seed = CIRCUIT3_DEALS.normal[7]!;
+    return { seed, raw: provedRun3(seed).raw, label: "proved run" };
   },
   divide: () => {
     const seed = divide3DealAt(7, "normal");

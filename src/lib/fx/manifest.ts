@@ -2323,6 +2323,11 @@ const ENTRIES = {
   "circuit.overdrive": { channel: "effects", frequency: 0, ms: 1988, url: "/sounds/circuit.overdrive.mp3", loop: true },
   "circuit.burn": { channel: "effects", frequency: 0, ms: 543, url: "/sounds/circuit.burn.mp3" },
   "circuit.launch": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/circuit.launch.mp3" },
+  // circuitRev 3 (1 Jan 2027): a terminal taken, a crossing tapped, the split and the loop closing; library sounds until Joe's files.
+  "circuit.gold": { channel: "effects", frequency: 0, ms: 400, url: null },
+  "circuit.armed": { channel: "effects", frequency: 0, ms: 200, url: null },
+  "circuit.split": { channel: "effects", frequency: 0, ms: 400, url: null },
+  "circuit.loop": { channel: "effects", frequency: 0, ms: 800, url: null },
   "circuit.dead": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "circuit.stillLive": { channel: "effects", frequency: 0, ms: 1500, url: null },
   "music_circuit": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_chargebank.mp3" },

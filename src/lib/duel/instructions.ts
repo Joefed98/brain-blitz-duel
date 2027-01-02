@@ -1989,21 +1989,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("chargebank"),
     },
-    // Circuit Duel (circuitRev 1, Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md).
+    // Circuit Duel (circuitRev 3, Joulz, 1 Jan 2027; docs/arcade-standard/circuit.md).
     circuit: {
-      goal: "Keep the pulse running through fresh wire.",
+      goal: "Wire the pulse through gold, split it and close loops.",
       how: [
         { action: "Tap a tile", detail: "to turn it a quarter. The tile the pulse is heading into is outlined in gold." },
-        { action: "Hold the Overdrive bar", detail: "under the board to run the pulse nearly twice as fast. It scores nothing itself: it fits more fresh wire into the time." },
-        { action: "A dead end or the edge", detail: "burns out a spark (three on Normal, four on Easy); a new source starts the pulse again." },
-        { action: "Used wire", detail: "is replaced a few seconds after the pulse runs through it. Running it again earns nothing, but keeps your streak.", helpOnly: true },
-        { action: "The next two tiles", detail: "on the pulse’s route are outlined in blue, with a red spark where it would burn out.", helpOnly: true },
-        { action: "The pulse speeds up", detail: "over the run.", helpOnly: true },
-        { action: "On a computer:", detail: "the arrows pick a tile, Space turns it, and Shift or O holds Overdrive.", helpOnly: true },
-        { action: "At the buzzer", detail: "only tiles the pulse has finished count.", helpOnly: true },
-        { action: "The same tiles and sources", detail: "for everyone.", helpOnly: true },
-        { action: "Fresh wire", detail: "is full at 120 fresh tiles on Normal (101 on Easy, 139 on Hard, 158 on Expert).", helpOnly: true },
-        { action: "Levels:", detail: "Easy is slower, with longer countdowns, a fourth spark and more crosses; Hard and Expert are faster, with shorter countdowns, fewer crosses and used wire replaced sooner.", helpOnly: true },
+        { action: "Tap a ringed crossing", detail: "to split the pulse there. Bring the two halves together and the loop closes: every tile on it counts, and every tile inside it counts twice." },
+        { action: "Steer through the gold terminals.", detail: "One inside a loop counts as two." },
+        { action: "Hold Overdrive", detail: "beside the board to run faster. Fresh tiles count twice while you hold it, then three times, then four." },
+        { action: "Broken wire, a dead square or the edge", detail: "burns out one of your three sparks. Lose either half of a split and the loop goes with it." },
+        { action: "A gold wash", detail: "means the loop is ready: split at the crossing and it will close. The number is what it counts.", helpOnly: true },
+        { action: "After a loop", detail: "the pulse waits where the halves met. Tap it to turn its arrow.", helpOnly: true },
+        { action: "The dots on the Overdrive rail", detail: "are the tiles ready ahead. A red spark on the board marks where the pulse would burn out.", helpOnly: true },
+        { action: "Used wire", detail: "is replaced a few seconds after the pulse runs through it. Running it again earns nothing.", helpOnly: true },
+        { action: "The pulse speeds up", detail: "over the run, most of all in the last 20 seconds.", helpOnly: true },
+        { action: "The arrows at the foot of the rail", detail: "move it to the other side before the first pulse starts.", helpOnly: true },
+        { action: "On a computer:", detail: "the arrows pick a tile, Space taps it, and Shift or O holds Overdrive.", helpOnly: true },
+        { action: "The same tiles, terminals and sources", detail: "for everyone.", helpOnly: true },
+        { action: "Full marks", detail: "on Normal take 100 tiles of wire (90 on Easy, 110 on Hard, 120 on Expert), 108 from loops (96 on Easy, 114 on Hard and Expert) and 8 terminals.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is slower, with longer countdowns, more crossings and one dead square. Hard and Expert are faster, with fewer crossings, three and four dead squares, and used wire replaced sooner.", helpOnly: true },
       ],
       score: liveStdHelp("circuit"),
     },
@@ -3636,5 +3640,5 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   // 19 Dec 2026 (new-games batch): the two longest intro texts, which took the demo box under its 47 % of the screen
   // (moments-intro-check); the full goal and every how line stay in the "?" help and on the game's page.
   alleyroll: { goal: "Roll nine balls up the lane into the cups.", how: "Swipe up; a curve adds spin." },
-  circuit: { goal: "Keep the pulse running through fresh wire.", how: "Tap a tile to turn it." },
+  circuit: { goal: "Wire the pulse, split it and close loops.", how: "Tap a tile to turn it." },
 };
