@@ -34,7 +34,7 @@
   display: grid;
   height: 52px;
   flex: none;
-  grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) var(--rll-mid, 52px) minmax(0, 1fr);
   margin-inline: calc(-1 * var(--rll-gutter, 0px));
   background: var(--jz-live-head);
 }
@@ -43,7 +43,7 @@
   position: absolute;
   inset: auto 0 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--jz-live-you) 0 calc(50% - 26px), transparent 0 calc(50% + 26px), var(--jz-live-them) 0);
+  background: linear-gradient(90deg, var(--jz-live-you) 0 calc(50% - var(--rll-mid, 52px) / 2), transparent 0 calc(50% + var(--rll-mid, 52px) / 2), var(--jz-live-them) 0);
 }
 .rll-side {
   position: relative;
@@ -380,6 +380,19 @@
   font-size: 40px;
   font-style: normal;
 }
+/* Two figures of two numbers each, and of three. */
+.rll-big[data-long="2"] {
+  gap: 7px;
+  font-size: 48px;
+}
+.rll-big[data-long="3"] {
+  gap: 5px;
+  font-size: 35px;
+  line-height: 80px;
+}
+.rll-big[data-long] > i {
+  font-size: 26px;
+}
 .rll-big > i,
 .rll-big > span[data-lost] {
   color: var(--jz-live-lost);
@@ -508,6 +521,12 @@
   .rll-big {
     font-size: 56px;
     line-height: 62px;
+  }
+  .rll-big[data-long="2"] {
+    font-size: 44px;
+  }
+  .rll-big[data-long="3"] {
+    font-size: 34px;
   }
   .rll-panel {
     margin-top: 10px;
@@ -678,5 +697,18 @@
   }
   .rll-keyrow > .rll-play {
     width: 56px;
+  }
+}
+/* A line under a result chart's keys; left out where there is no height for it. */
+.rll-page .rll-keynote {
+  margin: 3px 0 0;
+  color: var(--jz-live-soft);
+  font-size: 12px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 16px;
+}
+@media (max-height: 740px) {
+  .rll-page .rll-keynote {
+    display: none;
   }
 }

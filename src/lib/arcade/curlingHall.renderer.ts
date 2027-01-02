@@ -551,14 +551,13 @@ function redRibbon(ctx: CanvasRenderingContext2D, path: readonly { x: number; y:
 }
 
 /** The line of blue light the start is set on, the stone's place burning on it (the stone itself is drawn with the others). */
-function rail(ctx: CanvasRenderingContext2D, x: number, v: CurlView): void {
+function rail(ctx: CanvasRenderingContext2D, x: number, v: CurlView, rival = false): void {
   const y = HOG_NEAR - CURL_RAIL_Z * 100;
   const a = curlProject(-CURL_START_MAX, y, v);
   const b = curlProject(CURL_START_MAX, y, v);
   const p = curlProject(x, y, v);
   ctx.save();
-  ctx.strokeStyle = ctx.fillStyle = "#1fa8ff"; // design-lint-ignore: game art (the start light)
-  ctx.shadowColor = "#1fa8ff"; // design-lint-ignore: game art (the start light)
+  ctx.strokeStyle = ctx.fillStyle = ctx.shadowColor = rival ? "#ff2338" : "#1fa8ff"; // design-lint-ignore: game art (the start light)
   ctx.shadowBlur = 7;
   ctx.lineWidth = 4.4;
   ctx.beginPath();
@@ -768,14 +767,14 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
   if (nine && !s.over && (s.phase === CURL_AIM || s.phase === CURL_SLIDE || s.phase === CURL_TRAVEL)) paintFrost(ctx, s, Math.min(curlStonesFor(s.rev) - 1, s.thrown - (s.phase === CURL_TRAVEL ? 1 : 0)), v);
   // curlRev 9: the red's plan shows in its own turn alone, so the one line on the ice while you aim is yours.
   if (nine) {
-    if (aim?.guide && aim.aids9 && !s.over && (s.phase === CURL_AIM || s.phase === CURL_TRAVEL)) paintGuideIce(ctx, s, aim.guide, curlGuideWay(s, aim), v, now);
+    if (aim?.guide && aim.aids9 && !s.over && (s.phase === CURL_AIM || s.phase === CURL_TRAVEL)) paintGuideIce(ctx, s, aim.guide, curlGuideWay(s, aim), v, now, aim.rival);
   } else if (s.phase === CURL_AIM || s.phase === CURL_SLIDE) redRibbon(ctx, curlRedIntent(s), v, 1);
   else if (s.phase === CURL_TRAVEL && s.travelTicks < 40) redRibbon(ctx, curlRedIntent(s), v, 1 - s.travelTicks / 40);
   if (s.phase === CURL_OPP_SHOW) redRibbon(ctx, curlRedPath(s), v, 1, Math.min(1, ((s.redShow ?? 0) + 1) / 30));
   if (aim && s.phase === CURL_AIM) {
     if (!nine && aim.path && v.shot === "aim") ownPath(ctx, aim.path, v);
     if (!nine) target(ctx, aim.broomX, aim.broomY, v);
-    if (v.shot === "aim") rail(ctx, startX, v);
+    if (v.shot === "aim") rail(ctx, startX, v, aim.rival);
   }
   const running = s.phase === CURL_TRAVEL && s.active >= 0 && s.team[s.active] === TEAM_MINE && s.live[s.active] ? s.active : on === "throw" ? lastOf(s) : -1;
   const held = curlHeldSeen(s, aim, v);
@@ -804,13 +803,13 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
   const put = (x: number, y: number, mine: boolean, turn: number, i: number) => items.push({ y, draw: () => (body ? body(ctx, x, y, mine, i, v) : stone(ctx, x, y, !mine, turn, v)) });
   for (let i = 0; i < s.x.length; i++) if (s.live[i]) put(s.x[i]! / CU, s.y[i]! / CU, s.team[i] === TEAM_MINE, curlStoneTurn(s, i), i);
   const next = s.theirs + s.thrown;
-  if (aim && s.phase === CURL_AIM && v.shot === "aim" && !s.over) put(startX, HOG_NEAR - CURL_RAIL_Z * 100, true, curlNextTurn(s, aim, now, null), next);
+  if (aim && s.phase === CURL_AIM && v.shot === "aim" && !s.over) put(startX, HOG_NEAR - CURL_RAIL_Z * 100, !aim.rival, curlNextTurn(s, aim, now, null), next);
   // curlRev 9: the ghost of your next stone, where it is asked to stop.
-  if (nine && aim?.guide && s.phase === CURL_AIM && !s.over) items.push({ y: aim.guide.ghost.y, draw: () => stone(ctx, aim.guide!.ghost.x, aim.guide!.ghost.y, false, STRAIGHT, v, 0.72) });
+  if (nine && aim?.guide && !aim.rival && s.phase === CURL_AIM && !s.over) items.push({ y: aim.guide.ghost.y, draw: () => stone(ctx, aim.guide!.ghost.x, aim.guide!.ghost.y, false, STRAIGHT, v, 0.72) });
   if (held) {
     // Held out in front of him: his far hand is on it, so he is drawn over it.
-    put(held.x, held.y, true, curlNextTurn(s, aim, now, curlSlid(held.y)), next);
-    items.push({ y: held.y + 1, draw: () => heroAt(ctx, "slide", held.x, held.y, v) });
+    put(held.x, held.y, !aim?.rival, curlNextTurn(s, aim, now, curlSlid(held.y)), next);
+    if (!aim?.rival) items.push({ y: held.y + 1, draw: () => heroAt(ctx, "slide", held.x, held.y, v) });
   }
   if (wait) {
     put(wait.x, wait.y, true, curlNextTurn(s, aim, now, 0), next);
@@ -1093,7 +1092,7 @@ export function drawCurlScreen(ctx: CanvasRenderingContext2D, s: CurlingState, a
     ctx.fill();
   }
   if (aim && !s.over && s.phase === CURL_AIM) {
-    ctx.strokeStyle = "#ffbe32"; // design-lint-ignore: game art (the target)
+    ctx.strokeStyle = aim.rival ? "#ff2338" : "#ffbe32"; // design-lint-ignore: game art (the target)
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.arc(X(aim.guide?.ghost.x ?? aim.broomX), Y(aim.guide?.ghost.y ?? aim.broomY), 5.4, 0, TAU);

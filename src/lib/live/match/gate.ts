@@ -3,9 +3,13 @@
  * after: a stamped round can't be played as an ordinary one, so it is dealt only where everything it needs is there. Every
  * doubt is a no, and a no deals the ordinary round. Pure; `liveSupport` is its one question to the live server.
  */
+import { LIVE_PUCK_RUSH_ENABLED } from "@/config/livePuckRushConfig";
+import { LIVE_CUE_BALL_ENABLED } from "@/config/liveCueBallConfig";
+import { LIVE_CURL_CHAMP_ENABLED } from "@/config/liveCurlChampConfig";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import { LIVE_STORM_ENABLED } from "@/config/liveStormConfig";
 import { FIELD_PROTOCOL_VERSION } from "../field/protocol";
+import { BLOCKZONE_LIVE_ENABLED } from "../games/blockzone/switch";
 
 /** What the live server says of itself (GET /live/field/supported and /live/crowd/supported). */
 export interface LiveSupport {
@@ -19,6 +23,10 @@ export interface LiveSupport {
  */
 export const LIVE_STAGES: readonly string[] = [
   ...(LIVE_RALLY_ENABLED ? ["rallylive@1"] : []),
+  ...(LIVE_PUCK_RUSH_ENABLED ? ["puckrushlive@1"] : []),
+  ...(LIVE_CUE_BALL_ENABLED ? ["cueball@1"] : []),
+  ...(LIVE_CURL_CHAMP_ENABLED ? ["curlchamp@2"] : []),
+  ...(BLOCKZONE_LIVE_ENABLED ? ["blockzonelive@2"] : []),
   ...(LIVE_STORM_ENABLED ? ["stormlive@1"] : []),
 ];
 

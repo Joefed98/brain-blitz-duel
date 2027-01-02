@@ -4,7 +4,8 @@
  *
  * A game supplies three things: what counts as good play (how much each thing is worth), what is sent (what a hit does when it
  * lands), and how it is drawn arriving. The rest is here, and no game changes it alone: the warning, the answer, the caps, the
- * rest between hits, and who is hit in a room of more than two. kit-attack-check holds every game to it.
+ * rest between hits, and who is hit in a room of more than two. live-attack-kit-check holds every game to it (its players are in
+ * scripts/live-attack-users.ts).
  *
  * Pure and whole numbers only: it runs inside a live game's rules, on the server, on both phones and in the replay. A player's
  * own lane is changed only by their own play and by what was sent at least a warning ago, so on their own phone it is never corrected.
