@@ -765,7 +765,7 @@ export const beatRev2Game: ArcadeGame<BeatState, ArcadeInputEvent | null> = { ..
 /** Takes puzzle.beatRev; anything else is the original game. */
 export function beatGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BeatState, ArcadeInputEvent | null> {
   // beatRev 16 (22 Dec 2026): the original tracks and their choices (beatSong.ts).
-  if (beatSongRev(rev)) return beatSongGame(level, rev);
+  if (beatSongRev(rev)) return beatSongGame(level, rev!);
   // beatRev 14 (Overcharge, stage 12 O2): beatRev 13 at the level, with one seeded window of double judged notes.
   if (rev === BEAT_REV_OVERCHARGE) return beatOverchargeFor(level);
   // beatRev 15 (the Retro redesign, 18 Dec 2026): beatRev 14 at the level, the Perfect streak worth 25.
