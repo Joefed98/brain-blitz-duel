@@ -84,6 +84,10 @@ Home, Games, a game's page, Compete, Shop and You. These were the better half, s
 - **Daily top 100, King of the Hill:** the same, and the chosen chip was white. Hill rows did not move.
 - **Tournaments:** the event page's gutter is 16, was 40. "Tournament" and "Rules" stand beside Back, were centred.
 - **Match report:** the page starts higher; the score, rating and report are as they were.
+- **Ranked roster** (new in the batch on 2 January, so its before is the page as it arrived): the title is the heavier cut of every page title. The side's
+  rating is 24 px, was 28 on the taller phone, and its card's padding is 12 and 16. Every other size was on the scale already.
+- **Left as they arrived that day:** match found with Accept and Decline, the tale of the tape and the duel score bar, which are
+  signed mockups, and bans and picks in rooms, which is off (`ROOM_DRAFT_ON`). Bans and picks still has text at 11 and 12 px.
 
 ## 5. Profile, shop sheets, pass, settings and sign-in (`5-you-*.jpg`)
 
@@ -104,6 +108,7 @@ The live header, timer, ticker, 3-2-1, Prepare to Duel, the round title and the 
 were measured against the set and kept. What changed:
 
 - **Answer reveal:** Solution and Yours, and Your run and Room, are the one switch (a white pill, and a white outline, before).
+  Its score strip, text and pictures are the signed sizes.
 - **Ready page:** small text that was 12 px is 13, and the scoring line that was 14 is 15, where the page is not already fitting
   them to the screen; the sheets show no visible move.
 - **How to play:** the same sizes: 13 for labels, 15 for the lines, 20 and 24 for the goal.
