@@ -62,6 +62,7 @@ import "@/components/moments/introHero.css";
 import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
 import { soundCue } from "@/lib/fx/soundCues";
+import { noteGameMet } from "@/lib/games/met";
 
 /* Game code arrives with the game (speed fix 1, Nov 2026): these build a deal or load a game's art while the intro
    is up, fetching that game's sim or art chunk on first use, never with the room screen. */
@@ -115,7 +116,7 @@ interface RoundIntroProps {
   totalRounds?: number;
   /**
    * False where the intro waits for READY (an async room's round, played on the player's own
-   * clock): no "auto-start in" line. Rooms and practice keep it.
+   * clock, or a game met for the first time in Practice): no "auto-start in" line. Rooms and practice keep it.
    */
   autoStart?: boolean;
   /** A control in the header before the sound button (a room guest's or the daily's "⋯" menu). */
@@ -243,6 +244,13 @@ export function RoundIntro({
     },
     [],
   );
+  // This player has met the game once its intro has been up and the count begins (lib/games/met.ts). Practice says so itself,
+  // as its round starts. A live round is another game than Practice's.
+  const read = useRef<PuzzleType | null>(null);
+  if (!atCount && !live) read.current = type;
+  useEffect(() => {
+    if (counting && !practice && read.current === type) noteGameMet(type);
+  }, [counting, practice, type]);
   // Haptics: a firmer one on GO.
   useEffect(() => (counting ? goFelt(onGo) : undefined), [counting]);
 
@@ -486,6 +494,8 @@ export function RoundIntro({
                 howLine={steer.howLine}
                 words={live}
                 beforeScore={
+                  // The picture's box: a step by step guide of the game goes here in place of the demo, and every way into a round
+                  // then shows it. A first play waits for Ready (introClock.ts), so it may be any length; a room gives it 30 s.
                   <>
                   <IntroStage
                     key={type}

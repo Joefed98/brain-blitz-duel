@@ -392,3 +392,54 @@ the values will differ from these, since those change the same lists.
 The live games go from 109 to 110, the arcade games from 46 to 47 and the star total from 327 to 330
 (`supabase/migrations/20270102100000_allrounder_star_total.sql`). To deal it in rooms: take `allrounder` out of `PRACTICE_ONLY_TYPES`
 (`src/lib/duel/catalogue.ts`), which also changes what stored room seeds would deal, so the room fixtures need Joe's yes then.
+
+## 11. Rooms deal Hit Me, Past Lives, Return to Sender and Flail (2 January 2027)
+
+Joe: "let rooms deal them, as any other live game in their categories." `hitme` (Cards & Board), `pastlives` and `sender` (Action) and `flail`
+(Retro) are off `PRACTICE_ONLY_TYPES`. Like One Match before them they are dealt everywhere a live game is: rooms, the Daily, friend
+challenges and tournaments. Ranked is its own list (`RANKED_ROSTER`) and is unchanged. Still practice only: Hanoi, True Colours, Who Blows
+First, Fragile, Tight Fit, One Bolt and All-Rounder.
+
+**Rooms made before deal exactly as before.** A room's settings are stored with `games:2` from now on. A room without it (and every older
+plain category list) is read and dealt with the new era `roomPreJan2Games` (`DEAL_PINS`, dealEra.ts) pinned, which leaves the four
+(`ROOM_GAMES_JAN2`) out of every list its deal draws from (`dealtNow.ts`, `inRoomsEra` in roomSettings.ts). That covers a room waiting in its
+lobby or between rounds when this goes live; a room already started has its order stored and is never dealt again. A host who saves the
+settings, or starts another room, is on the new list.
+
+`room-games-jan2-check` proves it against the old shelves. The same file with `--dump=<file>` was run on the commit before (18fdbb37b) and on
+this one: 83,815 lines (every stored form of an old room over 200 seeds, and 300 seeds of every match Ranked can make) with the same digest,
+`9c14870eeffd...`.
+
+### The check lines that follow (approved in the brief, 2 Jan 2027)
+
+```diff
+# scripts/roster-moves-check.ts
+-ok(["onebolt", "hitme"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "One Bolt and Hit Me are practice only (27 Dec 2026)");
+-ok(["pastlives", "sender"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Past Lives and Return to Sender are practice only"); // Joe, 27 Dec 2026
+-// Joined the shelf when they were added (Joe, 27 Dec 2026).
+-ok(PRACTICE_ONLY_TYPES.has("flail") && !isRanked("flail"), "Flail is practice only");
++ok(PRACTICE_ONLY_TYPES.has("onebolt"), "One Bolt is practice only (27 Dec 2026)");
++ok((["hitme", "pastlives", "sender", "flail"] as const).every((t) => isDealt(t) && !isRanked(t)), "Hit Me, Past Lives, Return to Sender and Flail are dealt everywhere but Ranked (Joe, 2 Jan 2027)");
+# scripts/hitme-check.ts
+-// Practice only (Joe, 27 Dec 2026).
+-ok(isPlayable("hitme") && !isDealt("hitme") && !isRanked("hitme"), "Hit Me is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
++// Dealt since 2 Jan 2027 (Joe); never in Ranked.
++ok(isPlayable("hitme") && isDealt("hitme") && !isRanked("hitme"), "Hit Me is dealt everywhere but Ranked");
+# scripts/flail-check.ts
+-ok(isPlayable("flail") && !isDealt("flail") && !isRanked("flail"), "Flail is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
++ok(isPlayable("flail") && isDealt("flail") && !isRanked("flail"), "Flail is dealt everywhere but Ranked");
+# scripts/room-settings-check.tsx (Action's list, and the older rooms' digest dealt as their start deals it; its fixture holds)
+-... "vertigo", "swerve", "divide"]) && same(pickTypes("strategy") ...
++... "vertigo", "swerve", "divide", "pastlives", "sender"]) && same(pickTypes("strategy") ...
+-    legacyDigest.update(`${pickRoundOrder({ categories, seed }).join()}|${categoryOrderFor(categories, seed).join()};`);
++    legacyDigest.update(inRoomsEra(readRoomSettings(stored).settings, () => `${pickRoundOrder({ categories, seed }).join()}|${categoryOrderFor(categories, seed).join()};`));
+# scripts/joulz-finale-check.ts (on the games of that day, so its fixture holds)
+-for (const [what, digest] of Object.entries(oldDeals())) check(...)
++for (const [what, digest] of Object.entries(withDealOptions({ pins: ["roomPreJan2Games"] }, oldDeals))) check(...)
+# scripts/deal-identity-check.ts
+-    ok(names.size === 245, `245 era switches (${names.size})`);
++    ok(names.size === 246, `246 era switches (${names.size})`);
+# scripts/deal-identity-lib.ts: "roomPreJan2Games" joins POST_RECORDING_PINS and the pins roomDigests sets, as each new era does
+```
+
+No fixture was re-recorded and no limit changed.

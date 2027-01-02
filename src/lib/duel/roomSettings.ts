@@ -22,6 +22,10 @@
  * (on, the default: with any arcade group ticked the last round is a Joulz game, and no earlier one is) or `joulz:off`
  * (no Joulz games). A room without the token was saved before it and deals exactly as it did: its Action and Strategy
  * picks still hold the Joulz games (arcadeGroups.ts `roomGroupTypes`). Ranked matches and tournaments never set it.
+ *
+ * Hit Me, Past Lives, Return to Sender and Flail (2 Jan 2027, Joe) are dealt as any live game. Every room saved since carries
+ * `games:2`; one without it, an older room's plain category list included, was saved before and deals without them
+ * (`beforeJan2`, dealEra.ts `roomPreJan2Games`) until its host saves new settings.
  */
 import { ROOM_SETTINGS_PLUS_ONLY } from "@/config/betaConfig";
 import { encodeParty, partyRoomsOn, readParty, type PartySettings } from "@/lib/live/lastRound";
@@ -31,7 +35,9 @@ import { typesAlsoIn } from "./alsoIn";
 import { CLASSIC, checkFormat, encodeFormat, isClassic, readFormat, roomFormatsOn, validateFormat, type RoomFormat } from "./roomFormats/format";
 import { arcadeGroupInfo, arcadeGroupTypes, isJoulzGame, roomGroupOf, roomGroupTypes, type ArcadeGroup, type RoomGroup } from "./arcadeGroups";
 import { normaliseCategories } from "./categories";
-import { dealtTypesInCategory, isDealt, puzzleDef, shownTimeLimitMs } from "./catalogue";
+import { puzzleDef, shownTimeLimitMs } from "./catalogue";
+import { beforeEra } from "./dealEra";
+import { dealtTypesInCategory, isDealt } from "./dealtNow";
 import { roomRoundCount } from "./selection";
 import type { PuzzleCategory, PuzzleType } from "./types";
 
@@ -88,6 +94,16 @@ export interface RoomSettings {
    * every other room. Stored as `party:` tokens after the format.
    */
   party?: PartySettings;
+  /**
+   * A stored room from before the four games of 2 Jan 2027 (see the header): only `readRoomSettings` sets it, and everything read
+   * from it is worked out without them (`inRoomsEra`). Settings made any other way leave it out.
+   */
+  beforeJan2?: true;
+}
+
+/** Runs `fn` on the games this room deals from: without the four of 2 Jan 2027 for a room saved before them. */
+export function inRoomsEra<T>(settings: Pick<RoomSettings, "beforeJan2">, fn: () => T): T {
+  return settings.beforeJan2 ? beforeEra("roomPreJan2Games", fn) : fn();
 }
 
 export type PresetId = "mixed" | "puzzles" | "arcade";
@@ -198,6 +214,8 @@ export const GROUPS_TOKEN = "groups:2";
 /** The Joulz switch (25 Dec 2026); neither token: a room saved before it. */
 export const JOULZ_FINAL_TOKEN = "joulz:final";
 export const JOULZ_OFF_TOKEN = "joulz:off";
+/** Saved since Hit Me, Past Lives, Return to Sender and Flail were dealt (2 Jan 2027); see the header. */
+export const GAMES_TOKEN = "games:2";
 
 /** A room's stored Joulz switch: undefined for a room saved before it. */
 export function storedJoulz(values: readonly unknown[]): boolean | undefined {
@@ -205,13 +223,14 @@ export function storedJoulz(values: readonly unknown[]): boolean | undefined {
 }
 
 /**
- * The stored form: picks, `rounds:N`, then `groups:2`, then the Joulz switch's token when it is set, then `level:<level>` when the level isn't Normal, then the
+ * The stored form: picks, `rounds:N`, then `groups:2`, then `games:2` (but for a room from before it), then the Joulz switch's token when it is set, then `level:<level>` when the level isn't Normal, then the
  * format's tokens when it isn't Classic with no extras (roomFormats/format.ts), then a party room's.
  */
 export function encodeRoomSettings(settings: RoomSettings): string[] {
   const level = settings.level && settings.level !== NORMAL ? [`${LEVEL_TOKEN}${settings.level}`] : [];
   const joulz = settings.joulz === undefined ? [] : [settings.joulz ? JOULZ_FINAL_TOKEN : JOULZ_OFF_TOKEN];
-  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...joulz, ...level, ...encodeFormat(settings.format), ...encodeParty(settings.party)];
+  const games = settings.beforeJan2 ? [] : [GAMES_TOKEN];
+  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...games, ...joulz, ...level, ...encodeFormat(settings.format), ...encodeParty(settings.party)];
 }
 
 /** Settings with their format: the same object for Classic with no extras (no field), else `format` set. */
@@ -297,9 +316,15 @@ export interface StoredSettings {
   categories: PuzzleCategory[];
 }
 
-/** Reads a room's `selected_categories` as settings. */
+/** Reads a room's `selected_categories` as settings (a room from before 2 Jan 2027 as it read then). */
 export function readRoomSettings(stored: unknown): StoredSettings {
   const values = Array.isArray(stored) ? stored : [];
+  if (values.includes(GAMES_TOKEN)) return readStored(values);
+  const read = beforeEra("roomPreJan2Games", () => readStored(values));
+  return { ...read, settings: { ...read.settings, beforeJan2: true } };
+}
+
+function readStored(values: readonly unknown[]): StoredSettings {
   if (isSettingsRoom(values)) {
     const token = values.find((v): v is string => typeof v === "string" && ROUNDS_TOKEN.test(v))!;
     const rounds = Number(ROUNDS_TOKEN.exec(token)![1]);
@@ -422,6 +447,10 @@ function averageLimitS(types: readonly PuzzleType[]): number {
 
 /** The room's estimated length in whole minutes (at least 1), from the chosen games' round lengths. */
 export function estimateRoomMinutes(settings: RoomSettings): number {
+  return inRoomsEra(settings, () => estimate(settings));
+}
+
+function estimate(settings: RoomSettings): number {
   const picks = settings.picks.filter((p) => pickTypes(p).length > 0);
   if (!picks.length || settings.rounds <= 0) return 0;
   // Fair shares: every pick plays rounds ÷ picks of the rounds, on average.
