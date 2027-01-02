@@ -63,12 +63,12 @@ const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
       return racingSubmission(seed, (await import("./racing-oracle")).oracleRun(seed, 6), 6);
     },
   },
-  // curlRev 8 (four stones, 26 Dec 2026): its own proof player's run.
+  // curlRev 9 (aim, push, sweep, 30 Dec 2026): its own proof player's run.
   curling: {
     field: "curlRev",
-    rev: 8,
+    rev: 9,
     run: async (seed, puzzle) => {
-      const [{ proof }, { phoneAnswer }] = await Promise.all([import("./arcade-b/curling"), import("./sports-gameplay/proof")]);
+      const [{ proof }, { phoneAnswer }] = await Promise.all([import("./sports-feel/curling"), import("./sports-gameplay/proof")]);
       const events = proof.oracle("normal", seed);
       return events ? phoneAnswer(proof, "normal", puzzle, events).raw : null;
     },

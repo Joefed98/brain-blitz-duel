@@ -39,8 +39,10 @@ import {
 import { sportsSprite, sportsSpritesVersion } from "./sportsSprites";
 import { CURL_CAM_AIM, CURL_CAM_AIM_V5, CURL_CAM_HOUSE, CURL_RAIL_Z, curlGround, curlPose, curlShot, type CurlPose, type CurlShot } from "./curlingView";
 import { roundEndNow } from "@/lib/roundEnd/moment";
-import { curlHallFixed, curlHallFrame, drawCurlPower, drawCurlScreen, paintCurlHall, paintCurlHallFrame, type CurlHallCam, type CurlHallFrame, type CurlHallPaint } from "./curlingHall.renderer";
+import { curlHallFixed, curlHallFrame, curlHallView, drawCurlPower, drawCurlScreen, paintCurlHall, paintCurlHallFrame, type CurlHallCam, type CurlHallFrame, type CurlHallPaint } from "./curlingHall.renderer";
 import { noteHud } from "./hudPlacement";
+import type { Curl9Aids, CurlGuide } from "./curlingGuide";
+import { drawCurlGuideHud } from "./curlingGuide.renderer";
 import {
   BACK_FAR,
   BACK_NEAR,
@@ -141,6 +143,7 @@ const VIEW_HOUSE = viewOf(CURL_CAM_HOUSE, "house");
 export function curlStateView(s: CurlingState): CurlView {
   if (s.rev < 5) return curlViewFor(s.rev);
   const shot = curlShot(s);
+  if (s.rev >= 9 && !s.over) return curlHallView(s, null, 0);
   return shot === "aim" ? (s.rev >= 7 ? CURL_VIEW_AIM : VIEW_AIM_V5) : shot === "house" ? VIEW_HOUSE : viewOf(curlPose(s), "throw");
 }
 
@@ -914,6 +917,9 @@ export interface CurlAim {
   /** curlRev 7 (display only): the finger brushing (world px and when it was last there), and the push while it lasts. */
   brush?: { x: number; y: number; at: number } | null;
   pushing?: boolean;
+  /** curlRev 9 (display only): what the player is asked to do now and where everything ends (curlingGuide.ts), and the level's aids. */
+  guide?: CurlGuide | null;
+  aids9?: Curl9Aids;
 }
 
 /** curlRev 3's weight meter (world px, curlRev 2's 390 × 540 view): a bar on the right, weight 0 at the bottom. */
@@ -1798,7 +1804,9 @@ export function drawCurlHallHud(ctx: CanvasRenderingContext2D, s: CurlingState, 
   const aiming = s.phase === CURL_AIM;
   // For the framed desktop screen's side board.
   noteHud({ label: "Stone", value: `${Math.max(1, Math.min(curlStonesFor(s.rev), s.thrown + (aiming || s.phase === CURL_SLIDE ? 1 : 0)))} / ${curlStonesFor(s.rev)}`, desk: true });
-  if (aim?.keyWeight != null && !s.over && (aiming || s.phase === CURL_SLIDE)) drawCurlPower(ctx, aim.keyWeight, aiming ? (aim.zone ?? null) : null);
+  if (s.rev >= 9) {
+    if (aim?.guide && aim.aids9) drawCurlGuideHud(ctx, s, aim.guide, aim.aids9, curlStateView(s), typeof performance !== "undefined" ? performance.now() : 0);
+  } else if (aim?.keyWeight != null && !s.over && (aiming || s.phase === CURL_SLIDE)) drawCurlPower(ctx, aim.keyWeight, aiming ? (aim.zone ?? null) : null);
 }
 
 /**

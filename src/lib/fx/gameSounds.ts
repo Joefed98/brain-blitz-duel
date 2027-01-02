@@ -64,7 +64,7 @@ import { mahjongShowsFinish } from "@/lib/arcade/mahjong.renderer";
 import { minigolfShowsFinish } from "@/lib/arcade/minigolf.renderer";
 import { poolShowsFinish } from "@/lib/arcade/pool.renderer";
 import { freekickShowsFinish } from "@/lib/arcade/freekick.renderer";
-import { FK8_AIM, FK8_FLIGHT, FK8_OUT_GOAL, FK8_OUT_SAVED, FK8_OUT_WALL, FREEKICK_REV_8, type Fk8State } from "@/lib/arcade/freekickV8";
+import { FK8_AIM, FK8_FLIGHT, FK8_OUT_GOAL, FK8_OUT_SAVED, FK8_OUT_WALL, FREEKICK_REV_8, FREEKICK_REV_11, type Fk8State } from "@/lib/arcade/freekickV8";
 import { racingShowsTimeUp } from "@/lib/arcade/racingFx.renderer";
 import { tiltShowsFinish } from "@/lib/arcade/tiltArt.renderer";
 import { arcadeFxMomentUntil, arcadeFxNow } from "@/lib/arcade/arcadeFx.renderer";
@@ -2182,7 +2182,9 @@ function strokeBow(pts: readonly { x: number; y: number }[]): number {
 /** Top Bins freekickRev 8: the whistle, the strike, the wall's jump, the keeper's save, the net and the hoop. */
 function fk8Sound(prev: Fk8State, state: Fk8State): void {
   if (prev.phase !== FK8_AIM && state.phase === FK8_AIM && state.k === 0) effectCue("freekick.whistle");
-  if (prev.phase !== FK8_FLIGHT && state.phase === FK8_FLIGHT) sfx("freekick.kick", "arc_fair_thud", 0.9, 1.1);
+  if (prev.phase !== FK8_FLIGHT && state.phase === FK8_FLIGHT) sfx("freekick.kick", "arc_fair_thud", state.freekickRev >= FREEKICK_REV_11 ? 0.75 + 0.25 * Math.min(1, Math.max(0, ((state.strike?.pace ?? 400) - 300) / 190)) : 0.9, 1.1);
+  // freekickRev 11: the woodwork is heard as it is struck.
+  if (state.freekickRev >= FREEKICK_REV_11 && state.fly?.frame && !prev.fly?.frame) sfx("freekick.post", "arc_clank", 0.95);
   const i = Math.min(state.k, 9);
   if (prev.outs[i] !== state.outs[i] && state.outs[i] !== undefined && state.outs[i]! >= 0) {
     const out = state.outs[i]!;

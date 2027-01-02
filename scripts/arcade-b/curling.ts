@@ -22,6 +22,7 @@ export const proof: GameplayProof = {
   type: "curling",
   field: "curlRev",
   rev: CURLING_REV,
+  laterPin: "sportsPreFeel",
   spec: CURLING_STD_SPEC_V8,
   game: (level) => curlingGameFor(CURLING_REV, level),
   checkpoint: curlingCheckpoint,

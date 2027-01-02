@@ -149,7 +149,7 @@ import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
 import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS } from "./types";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
-import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_RUN_TICKS } from "@/lib/arcade/flight10";
+import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE, FP_RUN_TICKS } from "@/lib/arcade/flight10";
 
 /** Flightpath bullRev 10's round clock: its 60 s of arrows and the arcade slack. */
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
@@ -162,6 +162,7 @@ import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { wavefrontFleetDealSeed } from "./wavefrontFleetDeals.server";
 import { flightDealSeedV10 } from "./flightDealV10.server";
 import { flightDealSeed } from "./flightDealV11.server";
+import { flight12DealSeed } from "./flightDealV12.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { swerveDealSeedV4 } from "./swerveDealV4.server";
 import { swerveDealSeedV5 } from "./swerveDealV5.server";
@@ -464,6 +465,8 @@ export function generateBullseye(level?: unknown): BullseyePuzzleData {
   // deals from its own proved deal (flightDealV10.server.ts); the sim deals its own winds from the seed and level, so
   // `winds` is empty; `level` is stamped off Normal.
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // "Sports feel" (bullRev 12, 30 Dec 2026): the sight's dot is where the arrow strikes; its own proved deal.
+  if (!dealPinned("sportsPreGameplay") && !dealPinned("sportsPreFeel")) return { type: "bullseye", seed: flight12DealSeed(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_TRUE, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
   // The agreed gameplay (bullRev 11, 22 Dec 2026): seeds proved on it.
   if (!dealPinned("sportsPreGameplay")) return { type: "bullseye", seed: flightDealSeed(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_SETS, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
   return { type: "bullseye", seed: flightDealSeedV10(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
