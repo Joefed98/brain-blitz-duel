@@ -4,7 +4,7 @@
  * replay the stage already runs. The table is one drawing in the 390 x 844 picture's own pixels (`TOP` is its first row),
  * stretched to its place as the 375 x 667 picture is. Imported by snap.tsx (and its pictures) alone.
  */
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useId, useState, type CSSProperties, type ReactNode } from "react";
 
 import { ColourMark } from "@/components/puzzles/ColourMark";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -54,7 +54,7 @@ const RAYS = Array.from({ length: 15 }, (_, i) => {
 const GLOSS = `M${-W / 2 + 14} ${-H / 2 + 32}Q${-W / 2 + 14} ${-H / 2 + 14} ${-W / 2 + 32} ${-H / 2 + 14}H${W / 2 - 32}Q${W / 2 - 22} ${-H / 2 + 15} ${W / 2 - 20} ${-H / 2 + 26}L${-W / 2 + 14} ${-H / 2 + 126}Z`;
 
 /** The paints one drawing of cards uses, under its own ids. */
-function CardPaints({ id }: { id: string }) {
+const CardPaints = memo(function CardPaints({ id }: { id: string }) {
   return (
     <>
       {FACES.map((stops, c) => (
@@ -82,7 +82,7 @@ function CardPaints({ id }: { id: string }) {
       </linearGradient>
     </>
   );
-}
+});
 
 /** The soft shade under a card: each layer's reach past its edge and how dark it is. */
 const SHADE = [[13, 0.06], [9.5, 0.09], [6, 0.12], [2.5, 0.16], [-1, 0.2]] as const;
@@ -192,7 +192,7 @@ function Table({ children, paints, id, className, wide = 0 }: { children: ReactN
   );
 }
 /** Three faint rings round the middle of the table. */
-function Rings({ opacity = 0.2 }: { opacity?: number }) {
+const Rings = memo(function Rings({ opacity = 0.2 }: { opacity?: number }) {
   return (
     <g fill="none" stroke="#c0713c" strokeOpacity={opacity} strokeWidth="1.2">
       <ellipse cx="195" cy="472" rx="164" ry="224" />
@@ -200,7 +200,7 @@ function Rings({ opacity = 0.2 }: { opacity?: number }) {
       <ellipse cx="195" cy="472" rx="140" ry="200" />
     </g>
   );
-}
+});
 /** Lint on the felt, the same on every phone. */
 const SPECKS = Array.from({ length: 90 }, (_, i) => `M${15 + ((i * 149) % 360)} ${158 + ((i * 263) % 622)}h${1 + (i % 3) * 0.6}`).join("");
 

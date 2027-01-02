@@ -866,7 +866,10 @@ export function ns2Scene(c: Ctx, s: NsState, size: CanvasSize, o: Ns2Scene): voi
       c.save();
       c.globalAlpha = a;
       c.beginPath();
-      c.rect(0, r * Q, NS_COLS * Q, Q + (r < NS_ROWS - 1 && o.on(r + 1) === a ? 0.6 : 0));
+      // Adjacent equally lit rows share one clip and one copy of the bank.
+      const start = r;
+      if (low) while (r < NS_ROWS - 1 && o.on(r + 1) === a) r++;
+      c.rect(0, start * Q, NS_COLS * Q, (r - start + 1) * Q + (r < NS_ROWS - 1 && o.on(r + 1) === a ? 0.6 : 0));
       c.clip();
       still(c, f, "lit", scale, -up, tall, (g) => paintBank(g, f, fi, true));
       c.restore();
