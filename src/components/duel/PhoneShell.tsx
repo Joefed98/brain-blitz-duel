@@ -92,6 +92,11 @@ interface PhoneShellProps {
    * with this tab current (as the tab's own page), not compact. No effect on a phone or without a rail.
    */
   railTab?: AppTab;
+  /**
+   * A page under a tab that keeps the tab bar but draws its own heading (the Ranked roster, 2 Jan 2027): no app header, and
+   * tapping the current tab goes to the tab's own page through this, not to the top.
+   */
+  onTabHome?: () => void;
   /** One control on the right of a tab page's header (Profile's settings). */
   headerAction?: ReactNode;
   /**
@@ -647,7 +652,7 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, noClock = false, oneColumn = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab }: PhoneShellProps) {
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, noClock = false, oneColumn = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab, onTabHome }: PhoneShellProps) {
   useRootSelectionLock(gameScreen && !still);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
@@ -831,7 +836,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
           <DeskFrameArt spec={framed.spec} at={framed.at} />
         </Suspense>
       ) : null}
-      {railHere && !framed ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} /> : null}
+      {railHere && !framed ? <AppRail current={tabPage ? tabs : (railTab && !gameScreen ? railTab : undefined)} compact={!tabPage && !(railTab && !gameScreen)} onHome={onTabHome} /> : null}
       <div aria-hidden="true" className={tabPage || slate ? "screen-background jz-results-bg jz-slate" : results && !gameScreen ? "screen-background jz-results-bg" : "screen-background"}>
         <div className="screen-drift" />
         {/* The stage backdrop (stage 4 PR 4.1): the spotlight between rounds, depth alone on a reveal's own gradient; inside the
@@ -853,7 +858,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
         {/* The four tab screens: their own header (Prompt R; none on the computer layout, where the rail has the logo and sound); every other screen keeps the top bar. */}
         {/* The reveal's own screen (3 Nov 2026) has no top bar: its header row carries the game and the sound button. */}
         {/* Joe, 14 Nov 2026: no wordmark and no sound controls in any page header (Settings and each game's menu have them). */}
-        {tabs && !gameScreen ? <AppHeader title={title} action={headerAction} /> : !bare && !framePlay && !(reveal && gameScreen) && (gameHeader || topAction) ? (
+        {tabs && !gameScreen && onTabHome ? null : tabs && !gameScreen ? <AppHeader title={title} action={headerAction} /> : !bare && !framePlay && !(reveal && gameScreen) && (gameHeader || topAction) ? (
           <div data-game-topbar={gameScreen ? "" : undefined} className="mb-2 grid h-9 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2" style={gameScreen ? NO_SELECT_STYLE : undefined}>
             <div className="min-w-0">{gameHeader}</div>
             <div className="flex shrink-0 items-center">{topAction}</div>
@@ -889,7 +894,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
           <div ref={setArenaMountNode} className="arena-panel-mount" />
         </aside>
       ) : null}
-      {tabPage && !railHere ? <AppTabBar current={tabs!} /> : null}
+      {tabPage && !railHere ? <AppTabBar current={tabs!} onHome={onTabHome} /> : null}
       {/* "Save your progress" shows only here, on the tab pages (src/components/account/SaveProgressSlot.tsx). */}
       {tabs && !gameScreen ? <SaveProgressSlot /> : null}
       {/* The notification ask (B2): the tab pages only, accounts only, nothing while the switch is off. */}

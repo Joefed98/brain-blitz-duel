@@ -41,6 +41,7 @@ export type CheckOverrideName =
   | "__DUELZ_TAPE__"
   | "__DUELZ_FAIL_ROOM_DEAL__"
   | "__DUELZ_CAREER__"
+  | "__DUELZ_RANKED_ROSTER__"
   | "__DUELZ_CHALLENGES__"
   | "__DUELZ_FIRST_GAME__"
   | "__DUELZ_GAME_LEVELS__"
