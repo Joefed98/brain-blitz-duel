@@ -78,6 +78,13 @@ if (import.meta.main) {
   const afterFile = process.argv.find((a) => a.startsWith("--after="))?.slice(8);
   const after = afterFile ? load(afterFile) : null;
   const games = [...new Set(before.map((r) => r.game))].map((g) => ({ g, bad: badness(before.filter((r) => r.game === g)) })).sort((a, b) => b.bad - a.bad);
+  if (process.argv.includes("--compact")) {
+    console.log("| # | Game | Easy | Normal | Hard | Expert |\n|---|---|---|---|---|---|");
+    const list = after ?? before;
+    const order = after ? [...new Set(after.map((r) => r.game))].map((g) => ({ g, bad: badness(after.filter((r) => r.game === g)) })).sort((a, b) => b.bad - a.bad) : games;
+    order.forEach(({ g }, i) => console.log(`| ${i + 1} | ${name(g)} | ${LEVELS.map((l) => list.find((r) => r.game === g && r.level === l)).map((r) => (r ? STRENGTHS.map((s) => cell(r.cells[s])).join(" / ") : "")).join(" | ")} |`));
+    process.exit(0);
+  }
   if (after) console.log("| Game | Level | Beginner | Good | Master | Beginner now | Good now | Master now | Still to watch |\n|---|---|---|---|---|---|---|---|---|");
   else console.log("| # | Game | Level | Beginner | Good | Master | What is wrong |\n|---|---|---|---|---|---|---|");
   games.forEach(({ g }, i) => {

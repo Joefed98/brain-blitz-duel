@@ -24,6 +24,7 @@ import { FLIGHT_V10_DEAL } from "../../src/lib/duel/flightDealV10.server";
 import { flight10ProofRun } from "../flight10-deal";
 import { flight10OracleRun } from "../flight10-oracle";
 import { proof } from "../sports-gameplay/bullseye";
+import { build } from "../arcade-difficulty/proofs/bullseye";
 import { proof as feel } from "../sports-feel/bullseye";
 import { gameplayEntry } from "../sports-gameplay/entry";
 
@@ -131,4 +132,5 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(feel, gameplayEntry(proof, before));
+/** bullRev 13 (2 Jan 2027, the difficulty pass): gold points 140 and 5 an X; bullRev 12's and older assertions all still run. */
+export const entry: StdEntry = gameplayEntry(build, gameplayEntry(feel, gameplayEntry(proof, before)));

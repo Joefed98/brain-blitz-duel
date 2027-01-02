@@ -4,7 +4,9 @@ import type { PuzzleType } from "../../src/lib/duel/types";
 import { bandPlayer } from "./bands";
 import type { Player } from "./lib";
 
-export async function playerFor(type: PuzzleType): Promise<Player> {
+/** `second`: a second pair of hands, written apart from the first (second/<type>.ts), so a level is not tuned to one player's habits. */
+export async function playerFor(type: PuzzleType, second = false): Promise<Player> {
+  if (second) return (await import(new URL(`./second/${type}.ts`, import.meta.url).href)).player;
   const own = new URL(`./players/${type}.ts`, import.meta.url);
   if (existsSync(own)) return (await import(own.href)).player;
   const bot = new URL(`../arcade-skill-bands/bots/${type}.ts`, import.meta.url);
