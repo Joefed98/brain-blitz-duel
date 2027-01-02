@@ -76,10 +76,10 @@ function chestLine({ extra }: StoredRun): string | null {
   return extra["cleared"] === true ? `Reef clear. ${count} saved.` : `${count} rescued.`;
 }
 
-/** Fixed intro still: a shot bouncing off the wall into a matching group. */
+/** Fixed intro still: a shot bouncing off the wall into a matching group, with two earned shots in their seats. */
 function IntroExample() {
-  // A fixed frame of the Normal recording, exported by scripts/shots/strategy-intros.ts.
-  return <FrameStill type="bubble" src="/intro/bubble-v15.webp" ratio={682 / 390} caption="Pop threes to clear the reef; drag further for a faster shot." />;
+  // A fixed frame of the staged demo (bubbleRev 17), exported by scripts/shots/coral-intro-still.ts.
+  return <FrameStill type="bubble" src="/intro/bubble-v17.webp" ratio={682 / 390} caption="Pop threes to cut the roots. Good shots fill the three seats." />;
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
