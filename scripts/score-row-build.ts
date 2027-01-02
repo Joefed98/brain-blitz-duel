@@ -26,7 +26,7 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   "alleyroll:Called cups": { short: "Called" },
   "alleyroll:Bank shots": { short: "Bank" },
   "pinball:Called ramps": { short: "Called" },
-  "burst:Clear speed": { short: "Speed" },
+  "burst:Clear speed": { short: "Clear" },
   "burst:Lives kept": { short: "Lives" },
   "circuit:Sparks retained": { short: "Sparks" },
   "chargebank:Clutch banks": { short: "Clutch" },

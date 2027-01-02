@@ -30,6 +30,11 @@ finishes it came only after five seconds with no break.
 | Wall cleared | 25 | 20 |
 | Speed | 25, all of it for a clear by 75 s | 20, by 75 s |
 
+**The step between levels.** A good player nearly always fills the bricks and just misses the clear, so their score barely moved from
+Normal to Expert while the charged hits asked about the same of every wall. They now ask more as the level rises, and a clear pays less.
+Medians over 60 dealt rounds (beginner, good, master): Easy 101, 173, 184.5; Normal 84, 149, 193.5; Hard 55, 140, 179.5; Expert 21, 133,
+172.5. Each of Normal's 60 dealt seeds played once: the master beats the good player on 51 (49 with the second pair of hands).
+
 **The proof** (`scripts/breaker18-deal.ts`, `breaker18-check`): 60 seeds a level of its own, each cleared by
 `scripts/breaker18-oracle.ts` inside a player's limits (0.25 s to react, 0.15 s between taps, 600 px a second) for exactly 200
 through the server replay. The intro demo was recorded on 17, whose walls it shows, so it is off until one is recorded on 18.

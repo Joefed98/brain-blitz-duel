@@ -129,7 +129,7 @@ export const entry: StdEntry = {
     const speed = (t: number) => rec18({ ...broken18(100), cleared: true, endedTick: t })["speed"];
     ok(speed(75 * 60) === 25 && speed(BRK_RUN_TICKS) === 0 && speed(75 * 60 + 1) === 24 && speed(0) === 25, "breaker: speed 25 by 75 s, 0 at the buzzer");
     ok(rec18({ ...broken18(100), endedTick: 10 })["speed"] === 0 && rec18({ ...broken18(100), endedTick: 10 })["clear"] === 0, "breaker: no clear or speed points without the clear");
-    ok(drill.score({ ...broken18(100), cleared: true, endedTick: 60 * 60 }) === 145, "breaker: the whole wall by plain returns is 145 at most");
-    ok(drill.score({ ...broken18(60), charged: 40, shots: 6, powerUps: 4, queue: [BRK16_DOUBLE], goldBroken: 3, bestChain: 30 }) === 51, "breaker: charged returns, launches, powers, gold and chains pay nothing of their own");
+    ok(drill.score({ ...broken18(100), cleared: true, endedTick: 60 * 60 }) === 140, "breaker: the whole wall by plain returns is 140 at most");
+    ok(drill.score({ ...broken18(60), charged: 40, shots: 6, powerUps: 4, queue: [BRK16_DOUBLE], goldBroken: 3, bestChain: 30 }) === 54, "breaker: charged returns, launches, powers, gold and chains pay nothing of their own");
   },
 };
