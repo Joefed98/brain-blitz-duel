@@ -1,0 +1,44 @@
+import { defineGuide, type Look } from "../lib";
+
+/** The lower rows with the number keys; the top left box. */
+const LOW: Look = [0, 349, 382, 430];
+const BOX: Look = [0, 37, 214, 240];
+
+export default defineGuide({
+  steps: [
+    { kind: "goal", title: "Make every cage add up", words: "Fill the grid. Each outlined cage adds to the small number in its corner.", play: { clip: "Every cage adds to its sum", cam: LOW } },
+    { kind: "controls", title: "Tap a square, then a digit", words: "No digit twice in a row, a column, a box or a cage.", play: { clip: "control", cam: LOW } },
+    {
+      kind: "skill",
+      title: "Start with the small cages",
+      words: "A 3 in two squares can only be 1 and 2. The row decides which is where.",
+      play: {
+        clip: "three",
+        holds: [[100, 1700]],
+        cam: LOW,
+        marks: [
+          { at: 100, kind: "ring", on: "three" },
+          { at: 100, kind: "ring", on: "one", say: "This row has its 1", side: "below" },
+        ],
+      },
+    },
+    { kind: "score", title: "Where the 200 points are", words: "Finishing is worth 150. Speed and no wrong digits are the last 50." },
+    {
+      kind: "master",
+      title: "Every box adds up to 21",
+      words: "Take away the cages that lie wholly inside it. What is left is your digit.",
+      play: {
+        clip: "box",
+        holds: [[60, 1500], [120, 1500]],
+        cam: BOX,
+        marks: [
+          { at: 60, ms: 3000, kind: "dim", on: ["eightA", "eightB", "seven"] },
+          { at: 60, kind: "say", on: "box", say: "8 and 7 make 15", side: "below" },
+          { at: 120, kind: "ring", on: "left", say: "21 take away 15 is 6", side: "below" },
+        ],
+      },
+    },
+  ],
+  score: { "Clean grid": "no wrong digit entered" },
+  master: "Speed",
+});
