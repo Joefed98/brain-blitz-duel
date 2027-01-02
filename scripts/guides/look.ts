@@ -4,7 +4,7 @@
  *
  *   bun scripts/guides/look.ts <type> "<caption>" ["<caption>@<from>-<to>" ...] [--n=8]     ms of the clip
  *   bun scripts/guides/look.ts <type> t<from>-<to> [--src=demo] [--run=0]                    sim ticks of a run
- *   --out=<dir>; each clip is <out>/<type>-look-<i>.jpg
+ *   --out=<dir>; each clip is <out>/<type>-look-<i>.jpg, and all of them <out>/<type>-look.jpg
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -82,5 +82,7 @@ for (const [sheet, want] of clips.entries()) {
   const made = spawnSync("python3", ["scripts/guides/look.py", meta], { encoding: "utf8" });
   console.log(made.status ? made.stderr : `${want}: ${path}`);
 }
+const all = spawnSync("python3", ["scripts/guides/look.py", "--join", `${out}/${type}-look.jpg`, ...clips.map((_, i) => `${out}/${type}-look-${i}.jpg`)], { encoding: "utf8" });
+console.log(all.status ? all.stderr : `all: ${out}/${type}-look.jpg`);
 await closePages();
 process.exit(0);

@@ -57,3 +57,11 @@ export function loadGuide(type: PuzzleType): Promise<Guide | null> {
   }
   return got;
 }
+
+/** Fetches a game's guide (and a 3D game's first picture) ahead of its intro. */
+export function warmGuide(type: PuzzleType | undefined): void {
+  if (!type || !guidesShown() || !hasGuide(type)) return;
+  void loadGuide(type).then((guide) => {
+    if (guide?.poster) new Image().src = `/guides/${type}.webp`;
+  });
+}

@@ -817,5 +817,10 @@
   rise and sink too (`DialogScrim`). Games to a game's page still flies the tile. page-motion-check; clips and numbers
   `docs/page-motion/README.md`.
 - **The goal before the clock** (2 Jan 2027, `claude/first-play-goal-jan2`): the first time a player plays a game, Play opens on the intro and
-  waits for Ready before the 3-2-1; after that it goes straight in, and How to play has "Play from the intro". `src/lib/games/met.ts`,
+  waits for Ready before the 3-2-1; after that it goes straight in, and How to play has "Show me how". `src/lib/games/met.ts`,
   `docs/first-play-goal-jan2/README.md`. No stamps. Check: first-play-goal-check.
+- **Intro guides** (2 Jan 2027, `claude/intro-guides-build-jan2`, Joe chose treatment A of `docs/design/intro-guides-jan2/`): an intro is a
+  step by step guide on the real game, one thing at a time (the goal, the controls, the first skill, where the 200 points are, the master's
+  skill), in place of the intro film. Alone it plays itself and taps move it; in a room it runs on the server's clock inside the same 33 s.
+  A guide is built from one spec file a game and the staged demo's recordings, and shows only while the game deals the stamp it was made on
+  (the older intro otherwise). `docs/intro-guides/README.md`. No stamps. Check: guides-check.

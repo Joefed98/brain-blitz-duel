@@ -7,7 +7,7 @@
  *     round has started. Ready then counts 3-2-1 and the board comes after it.
  *  2. From then on Play goes straight to the 3-2-1. Back from the intro leaves the game unmet, and it is shown again.
  *  3. A game finished here before this was kept goes straight to the 3-2-1.
- *  4. The game's page: Play shows the intro the first time; once met, How to play has "Play from the intro", which shows it again.
+ *  4. The game's page: Play shows the intro the first time; once met, How to play has "Show me how", which shows it again.
  *  5. A room: a game met for the first time and one met before have the same intro for the same time, the count starting on the
  *     room's own clock; the game is met once the count begins, so Practice goes straight in after it.
  *  6. An automated browser that doesn't ask for it (every other check) keeps the quick start.

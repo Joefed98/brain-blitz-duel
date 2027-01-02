@@ -187,12 +187,12 @@ export const SHARDS: Record<string, string[]> = {
   // room-e2e-check (14 Nov 2026, Security C1a, ~2 min with its production build): two phones on the real app get each round's
   // puzzle only from its intro; here beside demo-intro's four sixths (286 s on the 13 Nov Full suite).
   play18: ["demo-intro-check.ts@1/6", "demo-intro-check.ts@2/6", "demo-intro-check.ts@3/6", "demo-intro-check.ts@4/6", "room-e2e-check.ts", "countdown-frames-check.ts@10/12"],
-  play19: ["demo-intro-check.ts@5/6", "replay-board-check.ts", "arcade-device-bottom-check.ts@4/8", "countdown-frames-check.ts@11/12", "signed-finish-check.ts@2/2"],
+  play19: ["demo-intro-check.ts@5/6", "replay-board-check.ts", "arcade-device-bottom-check.ts@4/8", "countdown-frames-check.ts@11/12", "signed-finish-check.ts@2/2", "guides-check.ts@3/6", "guides-check.ts@4/6"],
   // Offline practice (31 Oct 2026): offline-check builds the app for production, installs the service worker, fills
   // every practice pack, plays three games offline, uploads the queue and swaps in a new build's worker; in halves since 26 Dec 2026
   // (every game's own finish now plays first, so the whole check came close to its 900 s limit).
   // arcade-device-bottom-check's fifth layout part (@5/8, 2 Nov 2026) rides here, the lightest play job (~3.5 min).
-  play20: ["offline-check.ts@1/2", "offline-check.ts@2/2", "arcade-device-bottom-check.ts@5/8", "number-demos-check.ts@2/2", "practice-flow-check.ts@2/5", "practice-flow-check.ts@5/5", "room-go-check.ts@2/3", "welcome-check.ts@3/3"],
+  play20: ["offline-check.ts@1/2", "offline-check.ts@2/2", "arcade-device-bottom-check.ts@5/8", "number-demos-check.ts@2/2", "practice-flow-check.ts@2/5", "practice-flow-check.ts@5/5", "room-go-check.ts@2/3", "welcome-check.ts@3/3", "guides-check.ts@5/6", "guides-check.ts@6/6"],
   // Browser checks that used to ride in the fast shards (1 Nov 2026): help-scroll-check (Chromium on a static page,
   // ~110 s, from g), battery-check (~190 s) and practice-switch-check (~60 s), both unlisted in the catch-all
   // before. BROWSER_CATCH_ALL: any browser check no shard lists runs here too.
@@ -203,6 +203,7 @@ export const SHARDS: Record<string, string[]> = {
   // the new checks every build session adds.
   // event-ticker-room-check (25 Dec 2026: every live game in a room of 16, the event ticker covering nothing and no board smaller) in
   // sixths (~80 s each) and event-ticker-frames-check (its frame times, a game a part, ~60 s each), each with a dev server.
+  // guides-check (2 Jan 2027: the intro guides, every one on the real intro at 375x667 and 390x844) is in sixths on play19, play20 and play24.
   // first-play-goal-check (2 Jan 2027: the goal before the clock, in Practice and a room, Chromium on the safe-area harness, ~90 s).
   play21: ["help-scroll-check.tsx", "first-play-goal-check.ts", "moments-intro-check.ts", "event-ticker-room-check.ts@1/6", "event-ticker-room-check.ts@2/6", "event-ticker-room-check.ts@3/6", "event-ticker-room-check.ts@4/6", "event-ticker-room-check.ts@5/6", "event-ticker-room-check.ts@6/6", "event-ticker-frames-check.ts@1/3", "event-ticker-frames-check.ts@2/3", "event-ticker-frames-check.ts@3/3"],
   play26: [
@@ -249,7 +250,7 @@ export const SHARDS: Record<string, string[]> = {
   // one beside each of these four, two more on play22 and play23.
   play22: ["desktop-layout-check.ts@1/3", "desktop-fairness-check.ts@1/2", "desktop-fairness-check.ts@2/2", "arena-world-check.ts@1/8", "arena-world-check.ts@5/8", "names-fit-check.ts@1/6", "names-fit-check.ts@5/6"],
   play23: ["desktop-layout-check.ts@2/3", "desktop-layout-check.ts@3/3", "arena-world-check.ts@2/8", "arena-world-check.ts@6/8", "names-fit-check.ts@2/6", "names-fit-check.ts@6/6"],
-  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/8", "arena-world-check.ts@7/8", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6", "countdown-frames-check.ts@12/12"],
+  play24: ["arcade-play-desktop-check.ts@1/2", "arena-world-check.ts@3/8", "arena-world-check.ts@7/8", "card-art-fit-check.tsx@1/2", "names-fit-check.ts@3/6", "countdown-frames-check.ts@12/12", "guides-check.ts@1/6", "guides-check.ts@2/6"],
   play25: ["arcade-play-desktop-check.ts@2/2", "arena-world-check.ts@4/8", "arena-world-check.ts@8/8", "card-art-fit-check.tsx@2/2", "names-fit-check.ts@4/6"],
   // offline-practice-check (24 Dec 2026): every game with the phone's own offline score, played with the network cut and
   // then compared with the server's stored one, on a production build of its own (~2 min build and ~2-3 min a part).

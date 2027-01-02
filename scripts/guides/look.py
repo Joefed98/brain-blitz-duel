@@ -5,6 +5,16 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
+if sys.argv[1] == "--join":
+    # Every clip's sheet on one, two across.
+    ims = [Image.open(f).convert("RGB") for f in sys.argv[3:]]
+    W, H = max(i.width for i in ims), max(i.height for i in ims)
+    both = Image.new("RGB", (W * min(2, len(ims)), -(-len(ims) // 2) * H), (24, 28, 40))
+    for i, im in enumerate(ims):
+        both.paste(im, ((i % 2) * W, (i // 2) * H))
+    both.save(sys.argv[2], quality=86)
+    sys.exit(0)
+
 meta = json.load(open(sys.argv[1]))
 os.remove(sys.argv[1])
 w, h = meta["w"], meta["h"]

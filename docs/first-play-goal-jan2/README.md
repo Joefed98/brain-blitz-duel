@@ -21,7 +21,7 @@ parts that score, in the game's colours.
 Rooms, Ranked and the Daily already said the goal before every round, so only Practice's quick start was missing it, and no room or Ranked
 timing changed. In a room the intro can't step aside for one player without the others waiting on them, so there it always shows.
 
-**Seeing it again:** the game's page, How to play, "Play from the intro".
+**Seeing it again:** the game's page, How to play, "Show me how".
 
 ## How it knows
 

@@ -67,6 +67,9 @@ interface Turn {
 }
 type View = GuideLook;
 
+/** The part a step opens on: its first, or under Reduce Motion the one its still is of. */
+const opensOn = (guide: Guide, step: number, calm: boolean): number => (calm && guide.steps[step]!.parts.length ? stillOf(guide, guide.steps[step]!)[0] : 0);
+
 const ease = (f: number) => (f <= 0 ? 0 : f >= 1 ? 1 : f < 0.5 ? 4 * f * f * f : 1 - (-2 * f + 2) ** 3 / 2);
 const mix = (a: View, b: View, f: number): View => ({ k: a.k * (b.k / a.k) ** f, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f });
 
@@ -115,7 +118,7 @@ export function GuideFilm({ guide, Stage, starts, cue, paused, calm, onReady, on
   const trayRef = useRef<HTMLDivElement | null>(null);
   const marksRef = useRef<HTMLCanvasElement | null>(null);
   const [thumbHost, setThumbHost] = useState<HTMLElement | null>(null);
-  const [turn, setTurn] = useState<Turn>(() => ({ id: 1, step: cue.step, part: 0, start: Date.now(), mount: 1, via: "cut" }));
+  const [turn, setTurn] = useState<Turn>(() => ({ id: 1, step: cue.step, part: opensOn(guide, cue.step, calm), start: Date.now(), mount: 1, via: "cut" }));
   const part = guide.steps[turn.step]!.parts[turn.part]!;
   const clip = clipOf(guide, part);
   const stateKey = `guide-${puzzle.type}-${engine ? "run" : turn.mount}`;
@@ -256,8 +259,9 @@ export function GuideFilm({ guide, Stage, starts, cue, paused, calm, onReady, on
     asked.current = { step: cue.step, replay: cue.replay };
     // (An arcade run still being stepped to that moment: as soon as it is there.)
     const wait = () => {
-      if (engine && !starts.has(partKey(cue.step, 0))) id = window.setTimeout(wait, 40);
-      else goRef.current(cue.step, 0);
+      const first = opensOn(guide, cue.step, calm);
+      if (engine && !starts.has(partKey(cue.step, first))) id = window.setTimeout(wait, 40);
+      else goRef.current(cue.step, first);
     };
     let id = 0;
     // The words start to slide first: a new board laying itself out may take a few frames.

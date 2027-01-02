@@ -36,7 +36,7 @@ export function useStarts(guide: Guide, calm: boolean): { ready: boolean; starts
         });
       });
       if (!log.runs) return void (off || setReady(true));
-      const first = wanted[0]!;
+      const first = (calm && wanted.find((w) => w.key === partKey(0, stillOf(guide, steps[0]!)[0]))) || wanted[0]!;
       const order = [first.run, ...log.runs.keys()].filter((r, i, all) => all.indexOf(r) === i);
       let sliceEnds = performance.now() + SLICE_MS;
       for (const index of order) {
