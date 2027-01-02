@@ -3,6 +3,7 @@
  * after: a stamped round can't be played as an ordinary one, so it is dealt only where everything it needs is there. Every
  * doubt is a no, and a no deals the ordinary round. Pure; `liveSupport` is its one question to the live server.
  */
+import { LIVE_CURL_CHAMP_ENABLED } from "@/config/liveCurlChampConfig";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import { FIELD_PROTOCOL_VERSION } from "../field/protocol";
 
@@ -18,6 +19,7 @@ export interface LiveSupport {
  */
 export const LIVE_STAGES: readonly string[] = [
   ...(LIVE_RALLY_ENABLED ? ["rallylive@1"] : []),
+  ...(LIVE_CURL_CHAMP_ENABLED ? ["curlchamp@2"] : []),
 ];
 
 export interface LiveDealAsk {

@@ -599,6 +599,22 @@
   --jz-wl-field: #0C1326;
 }
 
+/* Live Curl Champ (docs/live/next-live): gold against red, as the stones are, and the parts of its header. */
+[data-live-game="curling"] {
+  --jz-live-you: #FFC34A;
+  --jz-live-you-ink: #FFC94F;
+  --jz-live-them: #FF6A78;
+  --jz-live-them-ink: #FF97A0;
+  --jz-live-head: #16265E;
+  --ccl-line: #FFC24A;
+  --ccl-tile: #F2F7FD;
+  --ccl-tile-ink: #101B44;
+  --ccl-rim: #8C96AC;
+  --ccl-granite: #B4BDCE;
+  --ccl-gone: #66718F;
+  --ccl-gone-top: #4A5677;
+}
+
 /*
  * The light theme (style guide round 2; phase 2 step 2b, 14 Nov 2026): every page under <html data-theme="light">,
  * set by Settings → Appearance (src/lib/appearance.ts; dark, the default, is the attribute's absence, so nothing

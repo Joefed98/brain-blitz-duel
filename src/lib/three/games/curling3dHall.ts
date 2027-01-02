@@ -895,8 +895,8 @@ export class CurlArena implements ThreeView<CurlingState> {
     for (let i = 0; i < s.x.length; i++) if (s.live[i]) put(s.x[i]! / CU, s.y[i]! / CU, s.team[i] === TEAM_MINE, curlStoneTurn(s, i));
     const aiming = s.phase === CURL_AIM && !s.over && !!aim;
     const setting = aiming && shot === "aim";
-    if (setting) put(startX, HOG_NEAR - CURL_RAIL_Z * 100, true, curlNextTurn(s, aim, nowMs, null));
-    if (held) put(held.x, held.y, true, curlNextTurn(s, aim, nowMs, curlSlid(held.y)));
+    if (setting) put(startX, HOG_NEAR - CURL_RAIL_Z * 100, !aim!.rival, curlNextTurn(s, aim, nowMs, null));
+    if (held) put(held.x, held.y, !aim?.rival, curlNextTurn(s, aim, nowMs, curlSlid(held.y)));
     if (wait) put(wait.x, wait.y, true, curlNextTurn(s, aim, nowMs, 0));
     let m = n;
     if (soft && hero && shot === "throw") this.shades.setMatrixAt(m++, M.compose(at(mx(hero.x) - 0.25, mz(hero.y) - (held ? 0.9 : -0.5), 0.0012), Q.identity(), new Vector3(1.7, 1, 1.5)));
@@ -917,7 +917,7 @@ export class CurlArena implements ThreeView<CurlingState> {
     this.release.hide();
     this.sweep.hide();
     let brush = 0;
-    if (held) this.slide.show(mx(held.x), mz(held.y), 1);
+    if (held && !aim?.rival) this.slide.show(mx(held.x), mz(held.y), 1);
     if (run && sweep && shot === "throw") {
       if (t < 40) this.release.show(mx(run.x), mz(run.y) - (t * t * 0.11) / 100, 1 - smooth(6, 40, t));
       if (t > 10) {
@@ -949,11 +949,11 @@ export class CurlArena implements ThreeView<CurlingState> {
     };
     const mine = s.phase === CURL_AIM || s.phase === CURL_TRAVEL;
     const G = this.guide;
-    showRing(G.gold, g9 && mine ? g9.ghost : null);
+    showRing(G.gold, g9 && mine ? g9.ghost : null, aim?.rival ? GUIDE.red : GUIDE.gold);
     showRing(G.stop, g9?.look?.live && mine && (g9.push || !aiming) ? g9.look : null, g9 ? ringColour(g9.tone) : undefined);
     const red9 = g9 && aiming && g9.lit >= 0 && s.live[g9.lit] ? { x: s.x[g9.lit]! / CU, y: s.y[g9.lit]! / CU } : null;
     showRing(G.lit, red9, undefined, still ? 1 : 1 + 0.07 * Math.sin(nowMs / 190));
-    G.wish.visible = !!g9 && aiming;
+    G.wish.visible = !!g9 && aiming && !aim!.rival;
     if (G.wish.visible) G.wish.position.copy(at(mx(g9!.ghost.x), mz(g9!.ghost.y)));
     const icy = nine && !s.over && (mine || s.phase === CURL_SLIDE) ? (s.frost?.[Math.min(curlStonesFor(s.rev) - 1, s.thrown - (s.phase === CURL_TRAVEL ? 1 : 0))] ?? []) : [];
     G.frost.forEach((q, i) => {
@@ -987,7 +987,7 @@ export class CurlArena implements ThreeView<CurlingState> {
     const letGo = !!held || (!!run && !s.over && s.travelTicks < 60);
     const lineZ = setting ? CURL_RAIL_Z : 0;
     const edge = CURL_START_MAX / 100;
-    if (setting || letGo) this.rail.set([[-edge, lineZ], [0, lineZ], [edge, lineZ]], setting ? 0.0225 : 0.03, new Color(BLUE), () => 1, 2.6);
+    if (setting || letGo) this.rail.set([[-edge, lineZ], [0, lineZ], [edge, lineZ]], setting ? 0.0225 : 0.03, new Color(aim?.rival ? RED : BLUE), () => 1, 2.6);
     else this.rail.off();
     const r = this.rings;
     r.ends.forEach((q, i) => {

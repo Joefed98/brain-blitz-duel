@@ -14,6 +14,7 @@ import type { FieldClientMessage } from "../src/lib/live/field/protocol";
 import { curlChampLiveGame2, type CurlChampLiveState } from "../src/lib/live/games/curlchamp/game";
 import { CURL_CHAMP_INPUT_ORDER } from "../src/lib/live/games/curlchamp/opener";
 import { curlCount } from "../src/lib/live/games/curlchamp/sheet";
+import { unguessed } from "../src/lib/live/games/curlchamp/look";
 import { curlChampCamera } from "../src/lib/live/games/curlchamp/view";
 import { CURL_CHAMP_LIVE_TUNING_V2 } from "../src/lib/live/games/curlchamp/tuning";
 import { opened } from "../src/lib/live/games/opener";
@@ -100,7 +101,7 @@ export class Curl2Bot {
   press(s: CurlChampLiveState): Press | null {
     if (!s.openedAt) {
       const o = s.opener;
-      if (o.winner !== null) return o.winner === this.seat && s.tick - o.wonAt === 90 ? { k: CURL_CHAMP_INPUT_ORDER, p: [1] } : null;
+      if (o.winner !== null) return o.winner === this.seat && s.tick - o.wonAt >= 90 ? { k: CURL_CHAMP_INPUT_ORDER, p: [1] } : null;
       if (o.stage[this.seat] === 1) return this.sweep(o.sheets[this.seat]!);
       if (o.stage[this.seat] !== 0 || s.tick - o.since < this.skill.think) return null;
       return this.once(`o${o.retakes}`, () => draw(0, 0, 0));
@@ -164,7 +165,7 @@ export class Curl2SimBot implements SimBot<CurlChampLiveState> {
     const { phone } = this;
     const v = phone.phase === "playing" ? this.camera.view(now) : null;
     if (!v) return null;
-    const live = phone.at(Infinity, now)!;
+    const live = unguessed(phone.at(Infinity, now)!, phone.settled);
     const mine = live.play.turn === phone.seat && opened(live);
     const may = !opened(live) ? live.openedAt === 0 : live.play.moving ? mine : v.mine && !live.play.table.clearAt;
     const press = may ? this.hand.press(live) : null;

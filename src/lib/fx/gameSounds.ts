@@ -1015,6 +1015,38 @@ export function rallyLiveSounds() {
   };
 }
 
+/** Live Curl Champ (src/lib/live/games/curlchamp/action.ts says when): Practice's own cues. */
+export function curlChampLiveSounds() {
+  quiet = new Set();
+  return {
+    slide: (on: boolean) => loopCue("curling.slide", on, SURFACE_VOLUME),
+    sweep: (on: boolean) => loopCue("curling.sweep", on, SURFACE_VOLUME),
+    release(mine: boolean) {
+      effectCue("curling.release");
+      if (mine) cardFeel();
+    },
+    hit(mine: boolean) {
+      effectCue("curling.hit", 80);
+      if (mine) cardFeel();
+    },
+    board: (_mine: boolean) => effectCue("curling.board", 120),
+    count(mine: boolean | null) {
+      effectCue(mine ? "curling.applause" : mine === null ? "curling.ooh" : "curling.aw");
+      if (mine) cardFeel();
+    },
+    notch() {
+      sfx("shared.celebrate.countTick", "tick", 0.8);
+      cardFeel();
+    },
+    tick: () => sfx("shared.celebrate.countTick", "tick", 0.8),
+    turn: () => effectCue("curling.shot"),
+    stop() {
+      loopCue("curling.slide", false);
+      loopCue("curling.sweep", false);
+    },
+  };
+}
+
 export function rallySounds(): GameSounds<RallyState> {
   let prev: RallyState | null = null;
   const start = retroStart("rally.start");

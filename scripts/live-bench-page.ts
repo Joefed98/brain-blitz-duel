@@ -45,8 +45,8 @@ export interface LiveBenchGame<S extends { tick: number }, Scene extends LiveSce
    * (pointer events on the game), as a person does. Called about every 12 ms once there is a match.
    */
   me(seen: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => void;
-  /** The rival: the same phone code, and a script that gives it inputs. */
-  rival(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => void;
+  /** The rival: the same phone code, and a script that gives it inputs; what it gives back (its aim, shown) is sent as well. */
+  rival(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => FieldClientMessage | null | void;
   /** More to keep up to date for the check, from the match as it stands. */
   note?(state: S, bench: LiveBench<Scene>, seat: 0 | 1): void;
 }
@@ -190,7 +190,8 @@ export async function liveBenchPage<S extends { tick: number }, Scene extends Li
       spec.note?.(s, bench, mySeat);
     }
     if (shadow.phase === "playing") myHand(now, dt);
-    if (!rivalOut && rival.phase === "playing") theirHand(now, dt);
+    const shown = !rivalOut && rival.phase === "playing" ? theirHand(now, dt) : null;
+    if (shown) setTimeout(() => void up(1 - mySeat, JSON.stringify(shown)), hop);
   }, 12);
   setInterval(() => {
     const out = rivalOut ? null : rival.outgoing(Date.now());

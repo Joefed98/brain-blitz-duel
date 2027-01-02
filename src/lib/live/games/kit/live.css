@@ -427,6 +427,18 @@
   color: var(--jz-live-them-ink);
   text-align: right;
 }
+.rll-page .rll-note {
+  margin-top: 4px;
+  color: var(--jz-live-soft);
+  font-size: 12px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 16px;
+}
+@media (max-height: 740px) {
+  .rll-page .rll-note {
+    display: none;
+  }
+}
 .rll-points {
   display: grid;
   align-items: center;
