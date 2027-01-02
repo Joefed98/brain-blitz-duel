@@ -38,7 +38,8 @@ import { phoneAnswer } from "./sports-gameplay/proof";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
 import { stampedeBest } from "./stampede-players";
 import { STAMPEDE_DEAL } from "../src/lib/duel/stampedeDeal.server";
-import { planOf, readWitness } from "./slipstream-witness-v2";
+import { divePlan } from "./slipstream-v3-plans";
+import { readWitness } from "./slipstream-witness-v2";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { bestRun4 } from "./chargebank4-lib";
 import { provedRun3 } from "./circuit3-lib";
@@ -102,9 +103,8 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     return { seed, raw: stampedeBest(seed, "normal", 2).raw, label: "proved run" };
   },
   slipstream: () => {
-    const plan = readWitness().normal[7]!;
-    const seed = plan[0]!;
-    return { seed, raw: slipstreamEncodeAndReplay(seed, slipstreamRideEvents(seed, planOf(plan), "normal", 2).events, "normal", 2).raw, label: "proved run" };
+    const seed = readWitness().normal[7]![0]!;
+    return { seed, raw: slipstreamEncodeAndReplay(seed, slipstreamRideEvents(seed, divePlan("normal", seed), "normal", 3).events, "normal", 3).raw, label: "proved run" };
   },
   goldrush: () => {
     const seed = GOLDRUSH3_DEALS.normal[7]!;
@@ -150,7 +150,7 @@ if (!source) throw new Error(`no entry for "${type}": ${Object.keys(SOURCES).joi
 const live = generatePuzzle(type as "storm") as unknown as Record<string, unknown>;
 const { seed, raw, label, puzzle: dealt } = source();
 const puzzle = { ...(dealt ?? live), seed } as unknown as Parameters<typeof gradeAnswer>[0];
-const entry = { type, label: `${label}, today's revision (added 2027-01-01)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
+const entry = { type, label: `${label}, today's revision (added 2027-01-02)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
 if (process.argv.includes("--append")) {
   const file = new URL("./fixtures/replay-runs.json", import.meta.url).pathname;
   const text = readFileSync(file, "utf8");
