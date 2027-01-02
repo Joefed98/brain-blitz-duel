@@ -17,7 +17,7 @@ import { Driver, pathTo, roads } from "./goldrush2-oracle";
 const NONE: ReadonlySet<number> = new Set();
 
 /** A run that turns back at row `cap`, waiting `think` ticks before each choice; its score by the server's replay. */
-export function standIn(seed: number, level: Level, cap: number, think: number): { score: number; state: Goldrush2State } {
+export function standIn(seed: number, level: Level, cap: number, think: number): { score: number; state: Goldrush2State; raw: string } {
   const game = goldrush2GameFor(level, GOLDRUSH_REV_DEEP);
   const d = new Driver(game.init(seed), game.step);
   let up = false;
@@ -78,9 +78,10 @@ export function standIn(seed: number, level: Level, cap: number, think: number):
     s = game.step(s, d.events[i]?.t === s.tick + 1 ? d.events[i++]! : null);
     if (s.tick % GR2_CHECKPOINT_INTERVAL === 0) checkpoints.push(goldrush2Checkpoint(s));
   }
-  const r = replayGoldrush3Run(seed, encodeGoldrush2Run({ seed, claimedScore: game.score(s), events: d.events, endTick: s.tick, checkpoints }), level);
+  const raw = encodeGoldrush2Run({ seed, claimedScore: game.score(s), events: d.events, endTick: s.tick, checkpoints });
+  const r = replayGoldrush3Run(seed, raw, level);
   if (r.flagged) console.log(`  ${level} seed ${seed}: the replay flagged the stand-in's log (${r.reason ?? "no reason"})`);
-  return { score: r.score, state: r.state };
+  return { score: r.score, state: r.state, raw };
 }
 
 if (import.meta.main) {

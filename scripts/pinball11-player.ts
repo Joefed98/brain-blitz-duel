@@ -172,6 +172,18 @@ export function served(seed: number, level: Level, raw: string, rev: number = PI
   return { score: r.score, flagged: r.flagged };
 }
 
+/** Weaker hands than the proof's (scripts/arcade-difficulty/players/pinball.ts). None: the proof's own. */
+export interface PinHands {
+  /** Ticks to answer a bounce. */
+  react: number;
+  /** How far off its moment a press lands, ticks. */
+  off: () => number;
+  /** How much the choice is blurred (points). */
+  blur: number;
+  /** Looks one return further. */
+  deep: boolean;
+}
+
 /** One player at one moment of a run: `decide` plays the next plunge, letter shift or flip. */
 class Player {
   s: S;
@@ -179,7 +191,7 @@ class Player {
   /** Each thumb's last press, and the last bounce seen. */
   pressed = [-99, -99];
   bounced = -99;
-  constructor(readonly g: Game, seed: number, readonly roll: () => number) {
+  constructor(readonly g: Game, seed: number, readonly roll: () => number, readonly hands: PinHands | null = null) {
     this.s = g.init(seed) as S;
   }
   clone(): Player {
@@ -187,7 +199,9 @@ class Player {
     return Object.assign(p, this, { events: this.events.slice(), pressed: this.pressed.slice() });
   }
   decide(): void {
-    const { g, roll } = this;
+    const { g, roll, hands } = this;
+    const react = hands?.react ?? REACT;
+    const blur = () => (hands ? (roll() + roll() - 1) * hands.blur : 0);
     const run = (from: S, list: readonly ArcadeInputEvent[], until: number): S => {
       let q = from;
       let i = 0;
@@ -223,7 +237,7 @@ class Player {
       }
       if (s.plunge) {
         // Every pull into the flashing lane, and a few others, from either half.
-        const t = s.tick + Math.max(1, REACT - s.charge);
+        const t = s.tick + Math.max(1, react - s.charge);
         const pulls: number[] = [];
         for (let pull = 1; pull <= PIN_PULL_MAX; pull++) if (p4PlungeLane(pull - 1) === s.skillLane) pulls.push(pull);
         for (let pull = 1 + Math.trunc(roll() * 5); pull <= PIN_PULL_MAX; pull += 5) pulls.push(pull);
@@ -234,7 +248,7 @@ class Player {
             const list = pullOf(t, side, pull);
             const go = list.at(-1)!.t;
             const end = arrival(g, run(s, list, go + 1), go + 420, go);
-            const v = worth(end.state) - danger(end.state) + roll() * 3;
+            const v = worth(end.state) - danger(end.state) + roll() * 3 + blur();
             if (!best || v > best.v) best = { v, list, until: go };
           }
         if (best) commit(best.list, best.until);
@@ -254,7 +268,7 @@ class Player {
           if (!free(t, mask)) continue;
           const list = tap(t, mask, HOLD);
           const end = arrival(g, run(s, list, t + HOLD + 1), t + 420, t);
-          const v = worth(end.state) - danger(end.state) + roll() * 3;
+          const v = worth(end.state) - danger(end.state) + roll() * 3 + blur();
           if (!best || v > best.v) best = { v, list, until: t + HOLD };
         }
       if (!best) {
@@ -285,14 +299,14 @@ class Player {
       return;
     }
     const at = seen.at;
-    const from = Math.max(s.tick + 1, at.bounced + REACT);
+    const from = Math.max(s.tick + 1, at.bounced + react);
     const found: { v: number; list: ArcadeInputEvent[]; until: number; next: S; at: Arrival | null }[] = [];
     const multi = s.extras.length > 0;
     const consider = (list: ArcadeInputEvent[], until: number) => {
       const after = run(s, list, until);
       const next = multi ? { state: run(after, [], until + 70), at: null } : arrival(g, after, until + 260, until);
       // A real shot over a tap that leaves the ball at the flippers: its flight counts for it.
-      const v = worth(next.state) - danger(next.state) + 0.03 * (next.state.tick - until) + roll() * 1.5;
+      const v = worth(next.state) - danger(next.state) + 0.03 * (next.state.tick - until) + roll() * 1.5 + blur();
       found.push({ v, list, until, next: next.state, at: next.at });
     };
     // Leave it (a sling or a post sends it back), but never lying on a flipper.
@@ -310,7 +324,7 @@ class Player {
       commit([], s.tick + 1);
       return;
     }
-    if (!multi) {
+    if (!multi && hands?.deep !== false) {
       // Look one return further from the most useful few: what can that ball still do?
       let top = -Infinity;
       for (const f of found.slice(0, DEEP)) {
@@ -320,7 +334,7 @@ class Player {
           reach -= 6;
           for (let press = f.at.tick - 4; press <= f.at.tick + 24; press += 2) {
             const mask = 1 << f.at.side;
-            if (press <= f.next.tick || press < f.at.bounced + REACT || press - last < MOVE) continue;
+            if (press <= f.next.tick || press < f.at.bounced + react || press - last < MOVE) continue;
             const q = arrival(g, run(f.next, tap(press, mask, 12), press + 12), press + 240, press + 12).state;
             reach = Math.max(reach, worth(q) - danger(q));
           }
@@ -331,13 +345,15 @@ class Player {
         }
       }
     }
-    commit(best.list, best.until);
+    // A weaker thumb lands a little off the moment it meant.
+    const off = hands && best.list.length ? Math.max(hands.off(), s.tick + 1 - best.list[0]!.t) : 0;
+    commit(off ? best.list.map((e) => ({ ...e, t: e.t + off })) : best.list, best.until + off);
   }
 }
 
 /** One run with no second thoughts (the attempt varies its choices). */
-export function play(seed: number, level: Level, attempt = 0, rev: number = PIN_REV_CALLS): ArcadeInputEvent[] {
-  const p = new Player(gameOf(rev, level), seed, rng(Math.imul(seed ^ 0x5bd1e995, attempt + 1) + attempt));
+export function play(seed: number, level: Level, attempt = 0, rev: number = PIN_REV_CALLS, hands: PinHands | null = null): ArcadeInputEvent[] {
+  const p = new Player(gameOf(rev, level), seed, rng(Math.imul(seed ^ 0x5bd1e995, attempt + 1) + attempt), hands);
   while (!p.g.isOver(p.s)) p.decide();
   return p.events;
 }

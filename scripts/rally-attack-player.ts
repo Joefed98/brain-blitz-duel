@@ -30,11 +30,11 @@ interface Node {
   hope: Record<number, number>;
   events: { e: ArcadeInputEvent[]; up: Node["events"] | null };
 }
-const drag = (t: number, a: number): ArcadeInputEvent => ({ t, k: ARCADE_INPUT_DRAG, a, b: 0, c: 0, d: 0 });
-const sum = (s: RallyState) => rallyAttackParts(s)!.reduce((n, p) => n + p.points, 0);
+export const drag = (t: number, a: number): ArcadeInputEvent => ({ t, k: ARCADE_INPUT_DRAG, a, b: 0, c: 0, d: 0 });
+export const sum = (s: RallyState) => rallyAttackParts(s)!.reduce((n, p) => n + p.points, 0);
 
 /** The next ball to reach the paddle's line if nothing moves: when, where and which (-1 blue). */
-function nextArrival(game: Game, from: RallyState): { tick: number; x: number; id: number } | null {
+export function nextArrival(game: Game, from: RallyState): { tick: number; x: number; id: number } | null {
   // The paddle's touch changes the ball, so look at each ball the tick it crosses the line.
   let s = from;
   while (!game.isOver(s)) {
@@ -47,7 +47,7 @@ function nextArrival(game: Game, from: RallyState): { tick: number; x: number; i
 }
 
 /** What a gold ball's flight up the court will bring, looked at on its own: the score it ends on. */
-function flightScore(game: Game, s: RallyState, id: number): number {
+export function flightScore(game: Game, s: RallyState, id: number): number {
   let t: RallyState = { ...s, relaunch: NEVER, golds: s.golds.filter((g) => g.id === id) };
   for (let i = 0; i < 400 && t.golds[0]?.ret === 1 && !game.isOver(t); i++) t = game.step(t, null);
   // A lit chance is worth part of the finish it opens.
@@ -55,7 +55,7 @@ function flightScore(game: Game, s: RallyState, id: number): number {
 }
 
 /** How badly the balls' next arrivals crowd each other: two a finger cannot get between cost the run. */
-function crowded(game: Game, s: RallyState): number {
+export function crowded(game: Game, s: RallyState): number {
   const at: { t: number; x: number }[] = [];
   const see = (id: number) => {
     let t: RallyState = { ...s, golds: id < 0 ? [] : s.golds.filter((g) => g.id === id), relaunch: id < 0 ? s.relaunch ?? 0 : NEVER, atk: { ...s.atk!, due: [0, 0] } };

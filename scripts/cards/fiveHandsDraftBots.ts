@@ -164,7 +164,7 @@ export const FH_DRAFT_PLAYERS = {
 export type FhDraftPlayerName = keyof typeof FH_DRAFT_PLAYERS;
 
 /** The best move for the turn, reading only what is in sight. */
-function chooseMove(s: FhState, p: FhDraftPlayer): [number, number] {
+export function fhDraftMove(s: FhState, p: FhDraftPlayer): [number, number] {
   const grid = s.grid!;
   const pair = fhPair(s.deck, s.turn)!;
   const next = p.ahead ? fhPair(s.deck, s.turn + 1) : null;
@@ -196,7 +196,7 @@ export function fhDraftPlay(seed: number, level: FhDraftLevel, p: FhDraftPlayer,
     if (rnd() < p.slip) {
       const open = s.grid!.map((c, i) => (c < 0 ? i : -1)).filter((i) => i >= 0);
       move = [rnd() < 0.5 ? 0 : 1, open[(rnd() * open.length) | 0]!];
-    } else move = chooseMove(s, p);
+    } else move = fhDraftMove(s, p);
     s = fhDraftApply(s, move[0], move[1])!;
     line.push(move);
   }

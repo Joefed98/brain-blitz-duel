@@ -34,7 +34,18 @@ export interface FleetStyle {
   heavy: number;
 }
 
-export function playFleet(seed: number, level: Level, style: FleetStyle): FleetRun {
+/** Weaker hands than the proof's (scripts/arcade-difficulty/players/wavefront.ts): how late they see and decide, how fast they slide, how far off they stop. */
+export interface FleetHands {
+  look: number;
+  think: () => number;
+  slide: number;
+  off: () => number;
+  heavy: boolean;
+}
+
+export function playFleet(seed: number, level: Level, style: FleetStyle, hands?: FleetHands): FleetRun {
+  const look = hands?.look ?? LOOK, slide = hands?.slide ?? SLIDE;
+  let think = hands?.think() ?? THINK;
   const game = wavefrontGameFor(WAV_REV_FLEET, level);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
@@ -53,10 +64,10 @@ export function playFleet(seed: number, level: Level, style: FleetStyle): FleetR
       const key = `${(r.x - Math.round(((r.v ?? 0) * r.y) / vy)) >> 9}:${(r.y - vy * now) >> 8}:${r.v ?? 0}`;
       const at = seen.get(key) ?? now;
       next.set(key, at);
-      if (now - at >= LOOK) known.push({ x: r.x / FP, y: r.y / FP, v: (r.v ?? 0) / FP, vy: vy / FP });
+      if (now - at >= look) known.push({ x: r.x / FP, y: r.y / FP, v: (r.v ?? 0) / FP, vy: vy / FP });
     });
     seen = next;
-    const dives = s.divers!.filter((d) => d.t >= LOOK && d.t < T.diveTicks).map((d) => ({ d, x1: d.tx / FP }));
+    const dives = s.divers!.filter((d) => d.t >= look && d.t < T.diveTicks).map((d) => ({ d, x1: d.tx / FP }));
     /** The danger of standing at x, k ticks from now. */
     const threat = (x: number, k: number): number => {
       let bad = 0;
@@ -81,7 +92,7 @@ export function playFleet(seed: number, level: Level, style: FleetStyle): FleetR
     const cost = (to: number): number => {
       let x = s.shipX, bad = 0;
       for (let k = 1; k <= AHEAD; k += 2) {
-        x += Math.max(-2 * SLIDE, Math.min(2 * SLIDE, to - x));
+        x += Math.max(-2 * slide, Math.min(2 * slide, to - x));
         bad += threat(x, k);
         if (bad > 400) break;
       }
@@ -97,8 +108,9 @@ export function playFleet(seed: number, level: Level, style: FleetStyle): FleetR
       }
       return x;
     };
-    if (now - thought >= THINK) {
+    if (now - thought >= think) {
       thought = now;
+      think = hands?.think() ?? THINK;
       // Where to shoot from: each target's place when a bolt fired now would meet it.
       const wants: { x: number; w: number }[] = [];
       const flight = (y: number) => Math.max(0, (FLEET_SHIP_Y - 26 - y) / (T.boltSpeedFp / FP));
@@ -139,7 +151,7 @@ export function playFleet(seed: number, level: Level, style: FleetStyle): FleetR
       if (s.saucerDir && f.flown < T.saucerDeployPx) wants.push({ x: fleetSaucerX(s) + s.saucerDir * T.saucerSpeedPx * flight(62), w: style.saucer });
       for (const p of s.pickups!) if (p.y / FP > 450) wants.push({ x: p.x / FP, w: 14 });
       let best = target, least = Infinity;
-      const w = f.warn && now - f.warn.from >= LOOK ? f.warn : null;
+      const w = f.warn && now - f.warn.from >= look ? f.warn : null;
       for (let x = 27; x <= 363; x += 7) {
         let gain = 0;
         for (const q of wants) {
@@ -152,11 +164,11 @@ export function playFleet(seed: number, level: Level, style: FleetStyle): FleetR
           best = x;
         }
       }
-      target = best;
+      target = hands ? Math.max(27, Math.min(363, Math.round(best + hands.off()))) : best;
     }
-    const x = Math.round(s.shipX + Math.max(-SLIDE, Math.min(SLIDE, target - s.shipX)));
+    const x = Math.round(s.shipX + Math.max(-slide, Math.min(slide, target - s.shipX)));
     let c = 0;
-    if (!hold && now - lifted >= THINK) {
+    if (!hold && now - lifted >= THINK && hands?.heavy !== false) {
       hold = now + 1;
       c = 1;
     } else if (hold && now + 1 - hold >= T.chargeTicks && Math.abs(target - x) < 4) {
