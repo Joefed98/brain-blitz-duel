@@ -9,6 +9,7 @@ import { forwardRef, memo, useEffect, useImperativeHandle, useRef } from "react"
 
 import { DR_MISS_TICKS } from "@/lib/arcade/downhillRace";
 import type { DownhillState } from "@/lib/arcade/downhill";
+import { courseGhostsMost } from "@/lib/arcade/courseGhosts.renderer";
 import { downhillStanding } from "@/lib/arcade/downhillRivals";
 import { playCornerOf } from "@/lib/deskFrame/playCorner";
 
@@ -54,7 +55,8 @@ export const DownhillRaceBoard = memo(
           }
           if (part !== shown.current.split) {
             shown.current.split = part;
-            const at = part < 0 ? null : downhillStanding(state, part), el = split.current;
+            // (Raced live, the five aren't there: the race tells the splits itself, against the people in it.)
+            const at = part < 0 || courseGhostsMost() ? null : downhillStanding(state, part), el = split.current;
             el.hidden = !at;
             if (at) {
               const [time, gap, place] = el.children as unknown as HTMLElement[];

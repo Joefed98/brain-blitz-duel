@@ -26,7 +26,7 @@ import { LIVE_STAGES } from "../src/lib/live/match/gate";
 import { LIVE_SCREENS } from "../src/lib/live/match/screens";
 import { TV_GAMES } from "../src/lib/live/match/tvGames";
 import { CUE_SKILLS, CueBallSimBot } from "./live-cueball-bots";
-import { CURL_SKILLS, CurlSimBot } from "./live-curlchamp-bots";
+import { Curl2SimBot, CURL2_SKILLS } from "./live-curlchamp-v2-bots";
 import { checker, same } from "./live-field-prove";
 import { playSim, SIM_SECRET, type SimBot } from "./live-field-sim";
 import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
@@ -35,7 +35,7 @@ type AnyBot = SimBot<{ tick: number }>;
 /** The two that only wait for their screens (docs/live/next-live). */
 const NEXT: { key: string; type: StoredPuzzleType; name: string; pick: string; bot: (seat: 0 | 1, seed: number) => AnyBot }[] = [
   { key: "cueball@1", type: "pool", name: "Cue Ball", pick: "sports", bot: (seat, seed) => new CueBallSimBot(seat, seed, seat ? CUE_SKILLS.club : CUE_SKILLS.expert) as unknown as AnyBot },
-  { key: "curlchamp@1", type: "curling", name: "Curl Champ", pick: "sports", bot: (seat, seed) => new CurlSimBot(seat, seed, CURL_SKILLS.club) as unknown as AnyBot },
+  { key: "curlchamp@2", type: "curling", name: "Curl Champ", pick: "sports", bot: (seat, seed) => new Curl2SimBot(seat, seed, CURL2_SKILLS.club) as unknown as AnyBot },
 ];
 const ON: LiveDealing = { field: true, crowd: true, stages: NEXT.map((n) => n.key) };
 
@@ -158,7 +158,7 @@ async function room(db: LocalDb, { key, type, name, pick, bot }: (typeof NEXT)[n
     check(ticketSetupKey(tickets[0]!) === ticketSetupKey(tickets[1]!) && mine!.seed === (puzzle as { seed?: number }).seed && mine!.type === key.split("@")[0], `${name}: the two tickets are for one match, on the seed the room was dealt`);
     const { code } = (await tv.tvCodeFor(client, id, users[0]!, Date.now()))!;
     const { answer } = await tv.tvReadFor(client, code, Date.now());
-    check(answer.ok && same(answer.versus, { game: mine!.type, rev: mine!.rev }) && !TV_GAMES[key], `${name}: a TV is told of it, and has no picture for it yet`);
+    check(answer.ok && same(answer.versus, { game: mine!.type, rev: mine!.rev }) && !!TV_GAMES[key], `${name}: a TV is told of it, and has its picture`);
 
     const game = fieldGameFor(mine!.type, mine!.rev)! as AnyFieldGame;
     const field = mine!.field!;

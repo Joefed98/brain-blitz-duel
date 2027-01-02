@@ -904,3 +904,62 @@ html[data-offline] [data-results-screen]:has(.rl-page) [data-offline-banner] {
 :is(.tv-screen, .tv-entry) .jz-backdrop::before {
   display: none;
 }
+
+/* The game show is on the room's TV (ShowLobby.tsx): who you are up there, and who is ready. */
+.rl-tv-tag {
+  display: flex;
+  align-self: flex-end;
+  align-items: center;
+  gap: var(--jz-space-8);
+  color: var(--jz-cyan);
+  font: var(--jz-type-label);
+}
+.rl-tv-you {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jz-space-8);
+  text-align: center;
+}
+.rl-tv-you > i {
+  width: 200px;
+  height: 8px;
+  margin-top: var(--jz-space-8);
+}
+.rl-tv-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--jz-text);
+  font: var(--jz-type-title);
+  font-stretch: var(--jz-width-title);
+}
+.rl-tv-count {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+}
+.rl-tv-count h2 {
+  color: var(--jz-text);
+  font: var(--jz-type-title);
+  font-stretch: var(--jz-width-title);
+}
+.rl-tv-mark {
+  flex: none;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+}
+.rl-tv-mark[data-ready] {
+  color: var(--jz-cyan);
+}
+/* Sixteen to a page: on the badge's corner, so that it takes no room from a name. */
+.rl-tv-mark[data-compact] {
+  position: absolute;
+  top: 2px;
+  left: 26px;
+  display: grid;
+  border-radius: 50%;
+  background: var(--jz-panel);
+}
+.rs-cell:has(> .rl-tv-mark[data-compact]) {
+  position: relative;
+}

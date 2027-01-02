@@ -1,9 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
+import { ReplayBoundary } from "@/components/replay/ReplayBoundary";
 import { AppWordmark } from "@/components/brand/AppWordmark";
 import { Button, CodeInput, StageBackdrop } from "@/design/components";
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { TV_SHOW_ENABLED } from "@/config/tvShowConfig";
 import { APP_NAME } from "@/lib/brand";
 import { checkOverride } from "@/lib/checkOverride";
 import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
@@ -12,10 +14,17 @@ import { showFeedHealth, takeShowMessage } from "@/lib/live/show/tvFeed";
 import { loadSoundGroup, unlockAudio } from "@/lib/sound";
 import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DRAFT_POLL_MS, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
 import { tvViewIsOlder } from "@/lib/tv/tvOnce";
+import { showDraws } from "@/lib/tv/show/model";
 import { createTvSession } from "@/lib/tv/tvSession";
+import { featureBuilt } from "@/lib/roomFeatures/features";
+import { PairedTv, usePairPage } from "@/components/tv/pair/PairedTv";
+import { tvTrial, useTvPair } from "@/lib/tv/pair/useTvPair";
 
 import "@/components/tv/tv.css";
 
+const PairHere = lazy(() => import("@/components/tv/pair/PairHere").then((m) => ({ default: m.PairHere })));
+/** The TV game show (docs/live/tv-show.md): its code comes only to a TV whose room has it. */
+const TvShow = lazy(() => import("@/components/tv/show/TvShow").then((m) => ({ default: m.TvShow })));
 /* The room's screen brings every game's art and replay (680 files), so the code entry comes first and the screen arrives behind
    it (2 Jan 2027, the fault hunt: a TV stood black for six seconds before it could ask for the code). */
 const loadScreen = () => import("@/components/tv/TvScreen");
@@ -26,19 +35,35 @@ const TvScreen = lazy(() => loadScreen().then((m) => ({ default: m.TvScreen })))
  * got from "Show on a TV" in the lobby, then shows the room (TvScreen), asking the server every TV_POLL_MS. The code is
  * kept in the address (?code=), so a reload carries on. Never joins the room: it's not a player and sends nothing but
  * the code.
+ *
+ * Connect a TV (2 Jan 2027, src/lib/tv/pair/; off): a screen let in to it (?new=1, once) waits with a code of its own for a phone to scan.
+ * ?pair= is that code's square opened with a phone's own camera.
  */
 export const Route = createFileRoute("/tv")({
   ssr: false,
   head: () => ({ meta: [{ title: `${APP_NAME} TV` }, { name: "robots", content: "noindex" }] }),
-  validateSearch: (search: Record<string, unknown>): { code?: string } => {
+  validateSearch: (search: Record<string, unknown>): { code?: string; pair?: string; new?: 1 } => {
     const code = normaliseTvCode(search["code"]);
-    return code ? { code } : {};
+    if (code) return { code };
+    const pair = normaliseTvCode(search["pair"]);
+    return pair && featureBuilt("tv") ? { pair } : search["new"] && featureBuilt("tv") ? { new: 1 } : {};
   },
-  component: TvPage,
+  component: TvOrPhone,
 });
 
+function TvOrPhone() {
+  const { pair } = Route.useSearch();
+  return pair ? (
+    <Suspense fallback={null}>
+      <PairHere code={pair} />
+    </Suspense>
+  ) : (
+    <TvPage />
+  );
+}
+
 function TvPage() {
-  const { code } = Route.useSearch();
+  const { code, new: letIn } = Route.useSearch();
   const navigate = useNavigate({ from: "/tv" });
   // Held in a ref so the poll below depends on the code alone: a router that hands out a new navigate function would
   // otherwise restart the poll (and its count of failed tries) on every render.
@@ -62,6 +87,28 @@ function TvPage() {
     for (const group of ["core", "room", "voice"] as const) loadSoundGroup(group);
     setSoundOn(true);
   };
+  // Connect a TV: what this screen waits with, and the room a phone gave it (off: nothing, and the page is as it was).
+  const [typing, setTyping] = useState(false);
+  const [trial] = useState(() => tvTrial(letIn === 1));
+  const pair = useTvPair(trial, code ?? null, (tvCode) => {
+    setView(null);
+    setRefusal(null);
+    shownFor.current = null;
+    setTyping(false);
+    void navigateRef.current({ search: tvCode ? { code: tvCode } : {}, replace: true });
+  });
+  const pairPage = usePairPage(pair, view, fails > 0, typing, soundOn);
+  // Typing a code on a TV that waits: Back, or a minute with nothing typed, and it waits again.
+  useEffect(() => {
+    if (!pair.on || !typing || code) return;
+    const t = typed ? null : setTimeout(() => setTyping(false), 60_000);
+    const on = (e: KeyboardEvent) => e.key === "Escape" && setTyping(false);
+    window.addEventListener("keydown", on);
+    return () => {
+      if (t) clearTimeout(t);
+      window.removeEventListener("keydown", on);
+    };
+  }, [pair.on, typing, typed, code]);
   useEffect(() => void loadScreen().catch(() => undefined), []);
   // The room's clock: the shared one (as the room's moments read it) once measured, else the view's own.
   useEffect(() => {
@@ -109,7 +156,7 @@ function TvPage() {
     // The show channel (docs/live/server-plan.md section 13; off): while its line is up nothing is asked for. When it isn't, or
     // never comes up, the polls below go on as ever.
     let pushed = false;
-    if (checkOverride<boolean>("__DUELZ_SHOW_CHANNEL__") ?? SHOW_CHANNEL_ENABLED)
+    if (checkOverride<boolean>("__DUELZ_SHOW_CHANNEL__") ?? (SHOW_CHANNEL_ENABLED || TV_SHOW_ENABLED))
       void Promise.all([import("@/lib/live/show/browserLine"), import("@/lib/live/show/show.functions")])
         .then(([{ openBrowserLine }, { tvShowTicketFn }]) => {
           if (!live) return;
@@ -202,12 +249,13 @@ function TvPage() {
   }, [code, soundOn]);
 
   // The round winner's replay at the round's results (the server refuses it earlier).
-  const loadReplay = (round: number) =>
-    import("@/lib/tv/tv.functions").then(({ tvReplayFn }) => tvReplayFn({ data: { code: code ?? "", round } })) as Promise<import("@/lib/replay/replay.server").ReplayRound | null>;
+  const loadReplay = (round: number, slot?: number) =>
+    import("@/lib/tv/tv.functions").then(({ tvReplayFn }) => tvReplayFn({ data: { code: code ?? "", round, ...(slot === undefined ? {} : { slot }) } })) as Promise<import("@/lib/replay/replay.server").ReplayRound | null>;
 
   // The ticket to watch a live match of two (the server refuses it where nobody may look on).
   const watchMatch = (round: number) => import("@/lib/tv/tv.functions").then(({ tvWatchFn }) => tvWatchFn({ data: { code: code ?? "", round } }));
 
+  if (pairPage) return <PairedTv page={pairPage} pair={pair} view={code ? view : null} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} onType={() => setTyping(true)} />;
   const submit = () => {
     const next = normaliseTvCode(typed);
     if (!next) {
@@ -270,11 +318,22 @@ function TvPage() {
       </div>
     </form>
   );
-  if (code && view)
-    return (
+  if (code && view) {
+    const screen = { nowMs: now, cards, soundOn, onSoundOn: turnSoundOn, clock, loadReplay, watchMatch, lost: fails >= TV_FAILS_BEFORE_LINE };
+    // The usual screen wherever the show isn't: another room, a moment it has no picture for, or its code not here.
+    const usual = (
       <Suspense fallback={entry}>
-        <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} loadReplay={loadReplay} watchMatch={watchMatch} lost={fails >= TV_FAILS_BEFORE_LINE} />
+        <TvScreen view={view} {...screen} />
       </Suspense>
     );
+    if (!showDraws(view)) return usual;
+    return (
+      <ReplayBoundary fallback={usual}>
+        <Suspense fallback={usual}>
+          <TvShow view={view} {...screen} />
+        </Suspense>
+      </ReplayBoundary>
+    );
+  }
   return entry;
 }

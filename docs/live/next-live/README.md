@@ -147,4 +147,6 @@ goal isn't hidden behind the buttons.
 - The scripted players are not people. How long a real match takes, and how often it is drawn, is for your two phones.
 - The TV's view of these games isn't here.
 
+`source/page/` makes these same pictures into one page for a phone (`build.py`).
+
 What was drawn by is in `source/`: it goes on top of the December pictures' own source on `claude/live-screens-mockups-dec26`.

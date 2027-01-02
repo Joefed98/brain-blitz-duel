@@ -9,6 +9,7 @@ import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, M
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { downhillBeat, downhillGateLit, DH_BEAT, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
 import { downhillEnd, DOWNHILL3_FINISH_MS, mtnEndPlace, shadeRound } from "@/lib/arcade/downhill3End";
+import { courseGhostsMost } from "@/lib/arcade/courseGhosts.renderer";
 import { downhillSplitShown } from "@/lib/arcade/downhillBest";
 import { dvHill, type DvHill } from "@/lib/arcade/downhillView";
 import type { ThreeHost } from "../host";
@@ -17,6 +18,7 @@ import { cameraMatrices, project } from "../projection";
 import { RivalGhost3d } from "../rivalGhost3d";
 import type { ThreeView } from "../view";
 import type { V3 } from "./athleteRig";
+import { ghostly, Rivals3D } from "./rivals3d";
 import { dh3dHeading, dh3dMps, dh3dPlayPose, dh3dRing, dh3dS, dh3dWidths, dh3dX, easeK, type DownhillCamEase } from "./downhill3dLayout";
 import { SkiCaptain } from "./downhillCaptain";
 import { MTN_GOLD, MTN_MARK, mtnFill, mtnHill, mtnWinBack } from "./downhillMtnLayout";
@@ -101,6 +103,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
   /** downhillRev 5: the race's own. */
   private readonly race: RaceLayer | null;
   private readonly over2d: HTMLCanvasElement | null;
+  private readonly rivals: Rivals3D<DownhillState>;
 
   constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement | null, captain: PropSet | null, state: Readonly<DownhillState>) {
     const s = host.scene, plan = state.plan;
@@ -150,7 +153,13 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
       this.over2d.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;pointer-events:none";
       canvas.parentElement.insertBefore(this.over2d, canvas.nextSibling);
     }
+    this.rivals = new Rivals3D(s, canvas, () => {
+      const cap = new SkiCaptain(captain, true, { cape: "#ffffff" }); // design-lint-ignore: 3D game art (a cape to be dyed)
+      return { root: cap, paint: ghostly(cap), stand: (run) => this.race?.rival(cap, run, this.at) ?? null, dispose: () => cap.dispose() };
+    }, 1.2);
   }
+  /** How far down the hill he is drawn, m. */
+  private at = 0;
 
   /** His pose: standing, folded into the tuck, and his poles swinging to each beat while the skis run flat. */
   private pose(state: Readonly<DownhillState>, pushAge: number, half: boolean): { tuck: number; plant: number; drive: number } {
@@ -205,6 +214,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     this.cap.rotation.set(-fall * 0.6, -h, 0, "YXZ");
     this.cap.position.set(x, hill.y(s), -s);
     const run: RaceFrame = { state, x, s, v, tuck: this.ease.tuck, over, rest: home ? smooth(0.2, 1.1, t) : 0, t: over ? state.tick / 60 + t : state.tick / 60, dt: dt / 1000 };
+    this.at = s;
     if (this.race) {
       this.race.him(this.cap, run, h, lean);
       this.race.field(run);
@@ -247,10 +257,11 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     }
     const pose = mtnFill(this.race ? this.race.camera(chase, run) : chase, size.height, H), cam = cameraMatrices(pose, W, H);
     this.host.setCamera(cam);
+    this.rivals.pose(pose.eye, [x, hill.y(s) + 1, -s]);
     const cheer = over ? (win ? smooth(0, 0.5, t) : 0) : smooth(this.finishS - 160, this.finishS - 40, s) * 0.5, hush = over && !win ? smooth(0.2, 1.4, t) : 0;
     this.world.update(pose.eye as V3, s, home ? 1e6 : state.next, (i) => downhillGateLit(state, i), now, cheer, hush, this.race?.rank(state));
-    // Two splits at most, each on its own arch once its gate is behind him.
-    this.world.splits.forEach((_, i) => this.world.say(i, downhillSplitShown(state, i)));
+    // Two splits at most, each on its own arch once its gate is behind him. Raced live they keep the bolt: the race tells the splits.
+    this.world.splits.forEach((_, i) => this.world.say(i, courseGhostsMost() ? null : downhillSplitShown(state, i)));
     aimSun(this.world.sun, [x, hill.y(s + 7), -(s + 7)]);
 
     // The arch lights as he crosses; a missed gate's flag stands beside him on the penalty.
@@ -291,6 +302,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     const foot = project(cam, [x, hill.y(s) + 0.9, -s]);
     if (import.meta.env?.DEV && typeof window !== "undefined" && (window as unknown as { __DUELZ_3D_SKIP__?: boolean }).__DUELZ_3D_SKIP__) return;
     this.host.render(W, H, ratio);
+    this.rivals.names(cam, ratio);
     this.dim(over && !win ? smooth(0.35, 1.7, t) : 0, W, H, foot, ratio);
     this.grab();
   }
@@ -379,6 +391,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     this.cap.dispose();
     this.ghost.drop();
     this.race?.dispose();
+    this.rivals.dispose();
     this.over2d?.remove();
     this.host.dispose();
   }

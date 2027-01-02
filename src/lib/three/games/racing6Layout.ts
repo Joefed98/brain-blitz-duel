@@ -6,6 +6,7 @@
  * horizon lies in the top quarter), scaled to the car the sim collides, which is 2.42 m wide.
  */
 import { RACING_CAR_HALF, RACING_SEG, RACING_TOTAL, racingBalanceSpeed, racingSegAt, racingTrackOf, type RacingState } from "@/lib/arcade/racing";
+import { courseGhostsMost } from "@/lib/arcade/courseGhosts.renderer";
 import type { CameraPose } from "../projection";
 import { CAR_HALF_M, easeIn, gradeAt, headingAt, LAT_M, pointAt, S_M, speedMs, type RacingPath } from "./racing3dLayout";
 
@@ -155,6 +156,8 @@ export function end6Rival(end: Pick<RacingState, "x">, how: "win" | "clock" | "o
   const gap = how === "win" ? -3.0 - 0.3 * easeIn(t, 0, 2.2) : how === "clock" ? 1.2 + 1.7 * easeIn(t, 0, 1.0) : -1.8 + 6.4 * easeIn(t, 0, 2.0);
   return { gap, x };
 }
+/** The blue car a finish brings on, or none in a live race: there every car is a player's, and it would be taken for one. */
+export const end6Car = (...at: Parameters<typeof end6Rival>): ReturnType<typeof end6Rival> | null => (courseGhostsMost() ? null : end6Rival(...at));
 const RIVAL6_BESIDE = 1.95;
 /** The signed finishes draw the blue car smaller than the player's; only there, where nothing can be hit. */
 export const RIVAL6_SIZE = { win: 0.55, clock: 0.74, overtaken: 0.74 } as const;

@@ -7,17 +7,17 @@
  * 3D view (three/games/vertigoRoll3d.ts) the solid things are the 3D canvas's and only the marks are drawn here: the line behind
  * the ball, its shade, the light its spin drags round, the sparks, and the ring that runs down after a fall.
  */
+import { drawGhostFigure, liveRivalsNow, rivalGhostNow } from "./courseGhosts.renderer";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { reducedMotion } from "./art.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { CanvasSize } from "./engine";
-import { drawGhostFigure, rivalGhostNow } from "./courseGhosts.renderer";
 import { VR_EV, VR_FLARE, VR_GAP, VR_HOLD, VR_ROAD, VR_SLAB, VR_U, vrHalf, type VrState } from "./vertigoRoll";
-import { vrFrame, vrHead, vrNewView, vrPathOf, vrPt, vrRound, vrShown, vrWallShown, VR_R, VR_ROUND, vrSkin, type V3, type VrFrame, type VrPath, type VrRace, type VrView } from "./vertigoRollView";
+import { vrBody, vrFrame, vrHead, vrNewView, vrPathOf, vrPt, vrRound, vrShown, vrWallShown, VR_R, VR_ROUND, vrSkin, type V3, type VrFrame, type VrPath, type VrRace, type VrView } from "./vertigoRollView";
 import { vgGlow, vgGround } from "./vertigoArt.renderer";
 import { drawVertigoFinish } from "./vertigoFinish.renderer";
 import {
-  fogged, gateOf, type Isle, ISLE_R, ground, islesOf, overClear, paintBack, paintBall, paintDeck, paintGate, paintIsle, paintMound, paintPiers, paintWorld, sceneOf, see, shape, vignette, type GateAt, type Pt, type Scene,
+  fogged, gateOf, type Isle, ISLE_R, ground, islesOf, overClear, paintBack, paintBall, paintDeck, paintGate, paintIsle, paintMound, paintPiers, paintWorld, sceneOf, see, shape, solidElsewhere, vignette, type GateAt, type Pt, type Scene,
 } from "./vertigoStone.renderer";
 import { vgHeading, vgPt } from "./vertigoView";
 import type { VgPiece } from "./vertigo";
@@ -482,6 +482,13 @@ function paintRace(ctx: Ctx, s: VrState, size: CanvasSize, m: VrView, f: VrFrame
   paintHold(v, f);
   if (s.phase === 1 || s.phase === 0) paintShade(v, f);
   const gain = s.phase === 1 && (s.ev === VR_EV.shot || s.ev === VR_EV.run || s.ev === VR_EV.strip) ? clamp(1 - (s.tick - s.evT) / 26) : 0;
+  // In the 3D scene they stand in it, names and all (three/games/rivals3d.ts).
+  for (const g of solidElsewhere() ? [] : liveRivalsNow<VrState>()) {
+    const b = vrBody(f.w, g.run), p = see(v, b.p);
+    if (!p || p.d <= 2.5 || p.d >= 90) continue;
+    const r = (VR_R * v.f) / p.d, pose = { ...f.pose, centre: b.p, squash: 1, lean: 0, height: b.high };
+    drawGhostFigure(ctx, g, { x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 }, (c) => paintBall({ ...v, ctx: c }, pose, 0));
+  }
   if (!s.ended) paintGhost(v, f);
   ctx.save();
   ctx.globalAlpha = f.body.a;

@@ -80,7 +80,7 @@ export function paintFrost(ctx: CanvasRenderingContext2D, s: CurlingState, k: nu
 }
 
 /** What lies on the ice under the stones: the way, the ghost's ring and the ring where the stone would stop. */
-export function paintGuideIce(ctx: CanvasRenderingContext2D, s: CurlingState, g: CurlGuide, way: readonly { x: number; y: number }[] | null, v: CurlView, now: number): void {
+export function paintGuideIce(ctx: CanvasRenderingContext2D, s: CurlingState, g: CurlGuide, way: readonly { x: number; y: number }[] | null, v: CurlView, now: number, rival = false): void {
   if (way && way.length > 1) {
     let gone = 0;
     let due = 12;
@@ -103,7 +103,7 @@ export function paintGuideIce(ctx: CanvasRenderingContext2D, s: CurlingState, g:
     const beat = reducedMotion() ? 0 : Math.sin(now / 190) * 2;
     ring(ctx, s.x[g.lit]! / CU, s.y[g.lit]! / CU, STONE_R + 8 + beat, 6, GUIDE.red, v);
   }
-  ring(ctx, g.ghost.x, g.ghost.y, GHOST_R, 5, GUIDE.gold, v);
+  ring(ctx, g.ghost.x, g.ghost.y, GHOST_R, 5, rival ? GUIDE.red : GUIDE.gold, v);
   if (g.look && (g.push || s.phase !== CURL_AIM) && g.look.live) ring(ctx, g.look.x, g.look.y, STOP_R, 7, ringColour(g.tone), v);
 }
 

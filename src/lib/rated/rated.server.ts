@@ -20,8 +20,11 @@ import { foundWaitMs, hasTape, stampMoments, stampTape, TAPE_MS } from "@/lib/du
 import { DUEL_START_MS, ROUND_TITLE_MS } from "@/lib/duel/startPresentation";
 import { tieRoundFor } from "@/lib/duel/tieBreak";
 import { roundTimeUsedMs } from "@/lib/duel/scoring";
-import { isLiveRound } from "@/lib/live/attempt/round";
+import { readLiveStoredAt } from "@/lib/data/live.server";
+import { gameIndexOf } from "@/lib/duel/betaRecord.server";
+import { isLiveRound, liveAbsence } from "@/lib/live/attempt/round";
 import { liveFieldOf } from "@/lib/live/field/round";
+import { rankedDealing } from "@/lib/live/match/rankedGames";
 import { ukDayKey, ukDayWindow } from "@/lib/duel/daily";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { asJson, UNIQUE_VIOLATION, type Db, type Json } from "@/lib/data/db.server";
@@ -61,6 +64,7 @@ import {
   claimMatchEnd,
   endRatedRoom,
   endRunOutRoom,
+  noteNoShowStays,
   markMatchPlayerLeft,
   markMatchPlayersGone,
   markRoomPlayersLeft,
@@ -721,7 +725,7 @@ async function createStartedRoom(
  */
 export async function createDealtMatchRoom(
   client: Db,
-  input: { format: RatedFormat; choice: RatedChoice; userIds: readonly string[]; displayNames?: readonly (string | null)[]; rated?: boolean; waitMs?: number; tape?: boolean },
+  input: { format: RatedFormat; choice: RatedChoice; userIds: readonly string[]; displayNames?: readonly (string | null)[]; rated?: boolean; waitMs?: number; tape?: boolean; /** Two people in Ranked: its games may be live. */ live?: boolean },
   nowMs: number,
 ): Promise<{ id: string; code: string }> {
   const settings = matchSettings(input.format, input.choice, input.rated === true);
@@ -749,7 +753,10 @@ export async function createDealtMatchRoom(
   // No board its players have met before, in any mode, while there is another (seenContent.server.ts).
   const fresh = unseenRounds(puzzles, seen, seed, (type, again) => dealRounds([type], { seed: again, level: modeLevel("rated", null) })[0]!);
   const dealt = fresh.map((p) => stampFairRev(stampPlaceRev(p)));
-  return createStartedRoom(client, { players, puzzles: input.rated ? dealt.map(stampLogRev) : dealt, picks: settings.picks }, nowMs, input.waitMs, input.tape);
+  const games = input.rated ? dealt.map(stampLogRev) : dealt;
+  // The games both phones can play live are dealt live (docs/rated/live-ranked.md). Off, or on any doubt: as they are.
+  const live = input.live && rankedDealing() ? await (await import("@/lib/live/match/ranked.server")).dealRankedLive(client, input.userIds, games, nowMs) : games;
+  return createStartedRoom(client, { players, puzzles: live, picks: settings.picks }, nowMs, input.waitMs, input.tape);
 }
 
 /**
@@ -779,7 +786,7 @@ export async function createLiveMatch(
   const tape = await opensOnTape(client, input);
   const room = await createDealtMatchRoom(
     client,
-    { format: input.format, choice: input.choice, userIds: input.players.map((p) => p.userId), rated: true, waitMs, tape },
+    { format: input.format, choice: input.choice, userIds: input.players.map((p) => p.userId), rated: true, waitMs, tape, live: FORMAT_PLAYERS[input.format] === 2 },
     nowMs,
   );
   const { error } = await insertRatedMatch(client, {
@@ -1423,7 +1430,7 @@ export function buildMatchResult(input: {
     rematchOf: match.rematch_of,
     finishedAt: input.finishedAt,
     players: resultPlayers,
-    games: puzzles.map((p, i) => ({ type: p.type, signature: gameVersionOf(p), winner: gameWinner(games[i]!) })),
+    games: puzzles.map((p, i) => ({ type: p.type, signature: gameVersionOf(p), winner: gameWinner(games[i]!), ...(isLiveRound(p) && !results.some((r) => r.round_number === i + 1) ? { noResult: true as const } : {}) })),
     // A forfeit: the player who stayed wins whatever the score (a 1v1); 4 and 8 players are decided by their placings.
     winner: many ? "draw" : leavers.length > 0 && !recorded ? (gone.has(players[0]?.user_id ?? "") ? "b" : "a") : level ? "draw" : outcome.winner,
     ...(!many && leavers.length === 0 && level ? { tiebreak: outcome.winner } : {}),
@@ -1451,7 +1458,7 @@ export type SettleOutcome =
   | { state: "settled"; result: RatedSettlement }
   | { state: "missing" }
   /** Left during set-up (Joe, 12 Nov 2026): no result, no rating, no Joules; the players who stayed are searching again. */
-  | { state: "aborted"; leavers: MatchLeaver[] };
+  | { state: "aborted"; leavers: MatchLeaver[]; /** Nobody left: no game of it came to a result (nothingPlayed). */ unplayed?: true };
 
 /**
  * A settlement as the phone gets it: every stored grade (`extras`) left out (they are for the ratings engine only), and
@@ -1471,7 +1478,7 @@ export type PublicSettleOutcome =
   | { state: "settled"; result: PublicSettlement }
   | { state: "missing" }
   /** `youDropped`: the caller is one of its leavers and never pressed Leave. Said to nobody else. */
-  | { state: "aborted"; leavers: PhoneLeaver[]; youDropped?: true };
+  | { state: "aborted"; leavers: PhoneLeaver[]; youDropped?: true; unplayed?: true };
 
 /**
  * The account ids stored inside a settlement, as the match's own rows name them now (E11, 26 Dec 2026). A deleted
@@ -1502,7 +1509,7 @@ export async function publicSettleOutcome(client: Db, outcome: SettleOutcome, vi
     const ids = await toPublic(client, outcome.leavers.map((l) => l.userId));
     const mine = viewerId ? outcome.leavers.find((l) => l.userId === viewerId) : undefined;
     const dropped = !!mine && !!matchId && (await viewerDropped(client, matchId, mine.userId));
-    return { state: "aborted", leavers: phoneLeavers(outcome.leavers, ids), ...(dropped ? { youDropped: true as const } : {}) };
+    return { state: "aborted", leavers: phoneLeavers(outcome.leavers, ids), ...(dropped ? { youDropped: true as const } : {}), ...(outcome.unplayed ? { unplayed: true as const } : {}) };
   }
   if (outcome.state !== "settled") return outcome;
   const { players, recorded, placings, ending, ratings, ...rest } = outcome.result;
@@ -1558,13 +1565,17 @@ export async function settleMatch(client: Db, matchId: string, nowMs: number): P
   if (!match) return { state: "missing" };
   if (match.status === "settled" && match.result) return { state: "settled", result: match.result as unknown as RatedSettlement };
   // An abort (left during set-up, Joe 12 Nov 2026): never settled, never handed to the ratings engine.
-  if (match.ended === "abort") return { state: "aborted", leavers: storedLeavers(match) };
+  if (match.ended === "abort") return { state: "aborted", leavers: storedLeavers(match), ...(match.ended_step === UNPLAYED_STEP ? { unplayed: true as const } : {}) };
   if (!match.duel_id) return { state: "missing" };
   const room = orThrow(await readRoom(client, match.duel_id), "rated room");
   if (!room) return { state: "missing" };
   const finishedMs = roomFinishedAtMs(room);
   if (finishedMs === null || (match.status !== "playing" && match.status !== "settling")) return { state: "playing" };
   const finishedAt = nowIso(Number.isFinite(finishedMs) ? finishedMs : nowMs);
+  if (await nothingPlayed(client, match, room)) {
+    orThrow(await claimMatchEnd(client, matchId, { ended: "abort", at: finishedAt, step: UNPLAYED_STEP, leavers: asJson([]) }), "rated match end");
+    return settleMatch(client, matchId, nowMs);
+  }
   const claimed = orThrow(await claimSettle(client, matchId, finishedAt), "rated settle claim");
   if (!claimed) return { state: "playing" };
   try {
@@ -1629,6 +1640,20 @@ export async function settleMatch(client: Db, matchId: string, nowMs: number): P
   }
 }
 
+/** Where such a match is said to have ended (`ended_step`). */
+const UNPLAYED_STEP = "live";
+/**
+ * Whether every game of this match was played live and not one came to a result (the live server was down, or both lines went
+ * each time; docs/rated/live-ranked.md): there is nothing to rate, and 0–0 would be rated as a draw. It ends as a match that
+ * nobody left does, with nobody named. Never true of a match with an ordinary game in it, or one already ended.
+ */
+async function nothingPlayed(client: Db, match: RatedMatchRow, room: { id: string; current_round: number; puzzles_public: unknown }): Promise<boolean> {
+  if (match.kind !== "live" || match.status !== "playing" || match.ended) return false;
+  const played = (Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : []).slice(0, Math.max(1, room.current_round));
+  if (!played.length || !played.every((p) => isLiveRound(p))) return false;
+  return !(orThrow(await readRoomResults(client, room.id), "rated settle: results") ?? []).length;
+}
+
 /** The room's results with each live player's scores as the ratings engine recorded them (null: nothing to go by). */
 function resultsAsRated(input: Json | null, players: RatedMatchPlayerRow[], results: RoundResultRow[]): { results: RoundResultRow[]; games: number; changed: boolean } | null {
   const games = (input as { games?: unknown } | null)?.games;
@@ -1653,7 +1678,7 @@ function resultsAsRated(input: Json | null, players: RatedMatchPlayerRow[], resu
 /** Each live player's run of a settled match joins the recorded-run pool (a player who answered every game). */
 async function storeRatedRuns(client: Db, match: RatedMatchRow, players: RatedMatchPlayerRow[], puzzles: PuzzleData[], results: RoundResultRow[]): Promise<void> {
   // A match played live is between two people: nobody can play against one side of it later.
-  if (puzzles.some((p) => liveFieldOf(p))) return;
+  if (puzzles.some((p) => isLiveRound(p))) return;
   const rows = [];
   for (const p of players) {
     const rounds: SourceRound[] = [];
@@ -2130,6 +2155,34 @@ export async function noteSignOfLife(client: Db, where: { roomId: string } | { m
   } catch (error) {
     console.error("[rated] sign of life failed", error instanceof Error ? error.message : error);
   }
+}
+
+/**
+ * A player who never got to a live game, and so lost it and was marked as leaving (live/attempt noShowsLeft), is here after
+ * all: their phone says so, with the room in front of them, inside the same twenty seconds (docs/rated/live-ranked.md). The
+ * game stays lost; the match goes on. Never undoes a Leave they pressed: that one came before the game was settled, or has
+ * no such game behind it. True when the match goes on for them.
+ */
+export async function stayAfterNoShow(client: Db, roomId: string, userId: string, nowMs: number): Promise<boolean> {
+  const match = await matchOfRoom(client, roomId);
+  if (!match || match.kind !== "live") return false;
+  // Too late is too late: who has gone is looked at first.
+  await reviewDepartures(client, match.id, nowMs);
+  const [now, room] = [orThrow(await readRatedMatch(client, match.id), "rated match"), orThrow(await readRoom(client, roomId), "rated room")];
+  if (!now || now.status !== "playing" || now.ended || !room || room.status !== "in_progress") return false;
+  const round = gamesPlayed(room);
+  const settled = orThrow(await readLiveStoredAt(client, { duel_id: roomId, game_index: gameIndexOf(room), round_number: round }), "rated stay: live");
+  if (!settled) return false;
+  // Twice: the mark may be made between the read and the write.
+  for (let go = 0; go < 2; go++) {
+    const me = orThrow(await readMatchPlayers(client, match.id), "rated match players").find((p) => p.user_id === userId);
+    if (!me || (me.left_at && msOf(me.left_at) < msOf(settled))) return false;
+    // A pair's no-show has a row that says so; in a race they have none.
+    const mine = (orThrow(await readRoomResults(client, roomId), "rated results") ?? []).find((r) => r.player_slot === me.slot && r.round_number === round);
+    if (mine && liveAbsence(mine.extra).missed !== "me") return false;
+    if (orThrow(await noteNoShowStays(client, match.id, userId, me.left_at, nowIso(Math.max(nowMs, msOf(settled)))), "rated stay")) return true;
+  }
+  return false;
 }
 
 /** A player's own Leave in a rated room: noted (it starts their grace, or aborts during set-up), never a disband. */

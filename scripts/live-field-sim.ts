@@ -75,6 +75,8 @@ export interface SimMatch<S extends { tick: number }> {
   watchAt?: number;
   /** What a phone's message becomes on the way up (a tampering client). */
   tamper?: (seat: number, msg: FieldClientMessage) => FieldClientMessage;
+  /** Hears every message as it is sent, and to whom (the seat, or -1 for whoever watches), ms from the start. */
+  tap?: (to: number, body: string, ms: number) => void;
 }
 
 export interface SimResult<S extends { tick: number }> {
@@ -127,12 +129,16 @@ export async function playSim<S extends { tick: number }>(m: SimMatch<S>): Promi
   const deliver = (out: readonly FieldOut[], now: number): void => {
     for (const { seat, msg } of out) {
       if (seat === FIELD_WATCHERS) {
-        if (watcher && watcher.phase !== "joining") watcher.receive(JSON.stringify(msg), now);
+        if (watcher && watcher.phase !== "joining") {
+          m.tap?.(-1, JSON.stringify(msg), now - T0);
+          watcher.receive(JSON.stringify(msg), now);
+        }
         continue;
       }
       if (!conn[seat]) continue;
       const body = JSON.stringify(msg);
       counts.out++;
+      m.tap?.(seat, body, now - T0);
       counts.outChars += body.length;
       post(down[seat]!, seat, body, now);
     }
@@ -222,10 +228,11 @@ export async function playSim<S extends { tick: number }>(m: SimMatch<S>): Promi
   // The stored match, played once more: what it says on each tick is what the phones must have shown.
   const inputs = row.logs.map((log) => new Map(log.map((e) => [e.t, e])));
   let truth = m.game.init(row.seed, row.setup);
+  const opened = new Map(row.opened ?? []);
   for (const seat of [0, 1] as const) if (shown[seat]!.has(0) && shown[seat]!.get(0) !== m.game.standing(truth).points.join()) undone[seat]++;
   while (truth.tick < row.through) {
     const t = truth.tick + 1;
-    truth = m.game.step(truth, inputs.map((log) => log.get(t) ?? null));
+    truth = m.game.step(truth, inputs.map((log) => log.get(t) ?? null), opened.get(t) ?? null);
     const points = m.game.standing(truth).points.join();
     for (const seat of [0, 1] as const) if ((shown[seat]!.get(t) ?? points) !== points) undone[seat]++;
   }

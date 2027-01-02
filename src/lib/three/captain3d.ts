@@ -89,6 +89,8 @@ const f = (n: number) => n.toFixed(5);
 const PRINT = `float boltAt(vec2 p){ vec2 b[${CAPE_BOLT.length}]; ${CAPE_BOLT.map(([x, y], i) => `b[${i}] = vec2(${f(x)}, ${f(y)});`).join(" ")}
   float d = 1e9, s = 1.0; for (int i = 0; i < ${CAPE_BOLT.length}; i++) { vec2 a = b[i], c = b[(i + ${CAPE_BOLT.length - 1}) % ${CAPE_BOLT.length}], e = c - a, w = p - a, q = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
   d = min(d, dot(q, q)); bvec3 t = bvec3(p.y >= a.y, p.y < c.y, e.x * w.y > e.y * w.x); if (all(t) || all(not(t))) s = -s; } return s * sqrt(d); }`;
+/** His cape's bolt, for a crowd of him (party/marchers.ts). */
+export const CAPE_PRINT = PRINT;
 const NOISE = `float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
