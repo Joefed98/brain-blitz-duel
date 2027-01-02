@@ -37,7 +37,7 @@ import { useGameKeys } from "@/lib/desktop";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import "@/polish-word/word-look.css";
 import "@/polish-word/interlock.css";
-import { BoardPair, RevealChips, RevealNumbers, cellCss, cellFont, dropEndsMs, stageCell, type CellSize } from "@/components/puzzles/WordReveal";
+import { BoardPair, RevealChips, RevealNumbers, cellCss, cellFont, stageCell, type CellSize } from "@/components/puzzles/WordReveal";
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import { HudPills } from "@/components/puzzles/HudPills";
 import { Cross } from "lucide-react";
@@ -650,7 +650,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   return (
     <div data-word-reveal="tilegrid" data-wr-version="overhaul" className="wr">
       <RevealNumbers
-        countAfterMs={dropEndsMs(bigWords.length)}
+        countAfterMs={0}
         items={[
           { id: "placed", label: "Tiles placed", value: `${placedCount(mine)}/${tileGridTiles(puzzle)}` },
           inWords !== null ? { id: "in-words", label: "Tiles in words", value: inWords, tone: inWords === tileGridTiles(puzzle) ? "gold" : undefined } : null,
@@ -668,7 +668,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         solution={<MiniGrid cells={solution} cell={cell} gold={new Set(solution.map((l, i) => (l ? i : -1)).filter((i) => i >= 0))} />}
         yours={<MiniGrid cells={mine} cell={cell} gold={bigCells} />}
       />}
-      {bigWords.length > 0 ? <RevealChips id="big-words" items={bigWords.map((w) => ({ text: w, kind: "longest" as const }))} drop /> : null}
+      {bigWords.length > 0 ? <RevealChips id="big-words" items={bigWords.map((w) => ({ text: w, kind: "longest" as const }))} /> : null}
     </div>
   );
 }

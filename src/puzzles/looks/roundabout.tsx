@@ -315,7 +315,7 @@ export function RoundaboutLook(p: RoundaboutLookProps) {
   return (
     <div ref={p.root} data-polish="letterwheel" data-look="roundabout" className="rb-root">
       <NoInstructions />
-      <div className="rb" data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} data-boxed={fin?.boxed ? "" : undefined} style={fin?.style}>
+      <div className="rb" data-fin={fin?.kind} data-last-slot={fin?.kind === "loss" && p.filled === p.slots.length - 1 ? "" : undefined} data-fin-still={fin?.still ? "" : undefined} data-boxed={fin?.boxed ? "" : undefined} style={fin?.style}>
         <div data-game-arena="board" data-word-first="" className="rb-arena">
           <RoundaboutBoard cols={p.cols} rows={p.rows} slots={p.slots} letters={p.letters} square={p.square} sideways={standsUp(p.cols, p.rows)} picked={fin ? undefined : p.picked} onCell={p.onCell} gold={fin?.kind === "win"} dusk={fin?.kind === "loss"} light={fin?.kind === "win" && !fin.still ? <Beams slots={p.slots} cols={p.cols} /> : null} />
         </div>

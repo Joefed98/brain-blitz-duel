@@ -111,7 +111,8 @@
 @keyframes sw-slam {
   0% { transform: translate(var(--fx), var(--fy)); }
   45% { transform: translate(calc(var(--fx) * 0.5 + var(--ox)), calc(var(--fy) * 0.5 + var(--oy))) rotate(var(--fz)) scale(1.03); }
-  88% { transform: scale(0.95); }
+  82% { transform: scale(1.08, 0.9); }
+  94% { transform: scale(0.98, 1.045); }
   100% { transform: none; }
 }
 .sw-board .word-plate[data-t] { animation-name: scene-in; }

@@ -201,7 +201,7 @@
 .so-reveal { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .so-reveal > div { display: flex; gap: 4px; }
 .so-reveal .word-cap { --wt-lip: 4px; }
-.so-reveal .so-missed { position: relative; inset: auto; display: grid; place-items: center; color: #ff9d8a; font-weight: 800; line-height: 1; }
+.so-reveal .so-missed { text-decoration: underline; text-underline-offset: 0.12em; position: relative; inset: auto; display: grid; place-items: center; color: #ff9d8a; font-weight: 800; line-height: 1; }
 
 /* Desktop: the finish's grounds fade out either side of the board. */
 @media (min-width: 640px) {

@@ -77,7 +77,7 @@ export function InterlockBoard({ cells, size, looks, aim, crossings, holds, styl
   const step = order ? dominoStep(order.size) : 0;
   const place = (i: number): CSSProperties => ({ left: pct((i % size) / size), top: pct(Math.floor(i / size) / size) });
   return (
-    <div className="il-board" data-won={won ? "" : undefined} style={style}>
+    <div className="il-board" data-won={won ? "" : undefined} data-last-cross={end?.result === "loss" && crossings.filter((_, i) => !holds[i]).length === 1 ? "" : undefined} style={style}>
       <div
         ref={gridRef}
         className="il-grid"

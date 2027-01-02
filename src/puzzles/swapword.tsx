@@ -609,7 +609,7 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
         <Segmented label="Board shown" value={view} onChange={setView} data={{ "data-own-board-switch": view }} options={SWAPWORD_REVEAL_VIEWS.map((v) => ({ value: v.id, label: v.label }))} />
       ) : null}
       <RevealNumbers
-        countAfterMs={200}
+        countAfterMs={0}
         items={[
           { id: "in-place", label: "Tiles in place", value: `${inPlace}/${swGeometry(lattice).tiles}`, tone: run.solved ? "gold" : undefined },
           { id: "swaps", label: run.swaps === 1 ? "Swap used" : "Swaps used", value: run.swaps },
@@ -631,7 +631,7 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
             yours={<SwapBoard letters={run.board} looks={marks} lattice={lattice} style={revealBox(side)} />}
           />}
           <div data-wr-key="" className="sw-key">
-            {([["gold", "In place"], ["mint", "In its word"], ["cream", "Neither"]] as const).map(([cap, label]) => <span key={cap}><i className="word-cap" data-cap={cap} />{label}</span>)}
+            {([["gold", "In place"], ["mint", "In its word"], ["cream", "Wrong word"]] as const).map(([cap, label]) => <span key={cap}><i className="word-cap" data-cap={cap} />{label}</span>)}
           </div>
         </>
       ) : (

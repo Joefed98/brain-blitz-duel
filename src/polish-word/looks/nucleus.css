@@ -173,7 +173,7 @@
 @keyframes nu-heat { 42%, 58% { filter: brightness(1.08); } }
 .nu-burst { position: absolute; left: 50%; top: 50%; }
 .nu-burst i { position: absolute; left: -1px; top: 0; width: 2px; height: calc(81 / 372 * 100cqw); border-radius: 1px; background: linear-gradient(180deg, transparent 59%, #f0d38f 59%); transform-origin: 50% 0; animation: nu-burst 3700ms var(--fin) ease-out both; }
-@keyframes nu-burst { 0%, 12% { opacity: 0; scale: 1 0.6; } 30% { opacity: 1; scale: 1; } }
+@keyframes nu-burst { 0%, 12% { opacity: 0; scale: 1 0.6; } 30% { opacity: 1; scale: 1 1.22; } 46% { scale: 1 0.94; } }
 .nu-stars.nu-stars { justify-content: center; gap: 10px; background: none; box-shadow: none; }
 .nu-stars > span { position: relative; width: 17px; height: 17px; animation: nu-pip 420ms calc(var(--fin) + 700ms + var(--k) * 130ms) ease-out both; }
 .nu-stars .wk-spark { left: 50%; top: 50%; width: 19.5px; height: 19.5px; color: #ffe3a6; }
@@ -189,6 +189,7 @@
 /* Loss: the centre slips into eclipse and shadow rings spread from the spent letters. */
 .nu[data-fin="loss"] :is(#wk, .nu-disc).nu-disc[data-centre] { --face: linear-gradient(160deg, #f4b245, #efa62f); --low: #cf8f22; color: #fbf4ea !important; }
 .nu[data-fin="loss"] .nu-disc[data-centre] .nu-cap::before { content: ""; position: absolute; inset: -1%; border-radius: 50%; background: radial-gradient(circle at 54% 52%, #6b58a0, #4d4078 24%, #352c4e 46%); box-shadow: 0 0 2px 0.5px #6a4a3a; translate: -6% -3.4%; animation: nu-eclipse 1300ms calc(var(--fin) + 250ms) ease-in-out backwards, nu-corona 3400ms var(--fin) ease-in-out both; }
+.nu[data-fin="loss"][data-close] .nu-disc[data-centre] .nu-cap::before { translate: -23% -8%; }
 @keyframes nu-eclipse { from { translate: -104% -30%; } }
 @keyframes nu-corona { 42%, 58% { filter: brightness(1.32); } }
 .nu-shade { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform: translateY(1%); }

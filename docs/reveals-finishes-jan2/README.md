@@ -69,3 +69,15 @@ For the following logic games the driver requests Easy. The local grader sees th
 | [Safe Cracker](safe/) | Let the door ease back slightly at the hinge. Soften the dimming when a single dial spins. | Keep the number of free clues with the count. Never draw a fabricated zero code. |
 
 [One Match](onematch/) uses the normal deal and the round-end driver's played input logs. The first bomb sends out a broader glow. One bomb left standing keeps the wood brighter. A white dot marks the start of the player's chain and a gold ring marks a winning start on missed boards. I used the game's existing art for this game. It has no finish folder in the December signed pack.
+
+## Word boards
+
+These use the game's existing word and move checks. The drivers can restore an in-progress Practice attempt from the local screenshot fixtures before playing the last moves. Timing and stored grades can vary across captures.
+
+| Game | Finish | Answer reveal |
+| --- | --- | --- |
+| [Nucleus](wordsmith/) | Stretch the rays from the centre before settling them. Let a sliver of the sun show through the eclipse within three points of the target. | Show the figures immediately, with up to three long finds and two missed words below the orbit. |
+| [Interlock](tilegrid/) | Compress the dominoes as they land. Highlight the last open crossing on a loss. | Outline open crossings and show word and placement figures without waiting for the chips to drop. |
+| [Roundabout](letterwheel/) | Give the hub a more pronounced burst. Pick out the empty slots with one word outstanding. | Underline the missing letters in the crossword. |
+| [Strikeout](strikeout/) | The last stop on the rail holds a spark. Shutters pause over a row one letter short. | Underline unseen letters. Show the result alongside the words immediately. |
+| [Swapword](swapword/) | Rebound on the last swap and sink the two loose letters more slowly if only a pair remain. | Identify letters in the wrong word and show the swap comparison immediately. |

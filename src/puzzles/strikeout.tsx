@@ -931,7 +931,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   return (
     <div data-word-reveal="strikeout" data-strikeout-rev={strikeoutRevOf(puzzle)} data-wr-version="overhaul" className="wr">
       <RevealNumbers
-        countAfterMs={200}
+        countAfterMs={0}
         items={[
           { id: "solved", label: "Words solved", value: `${state.solvedWords}/${words.length}`, tone: state.solvedWords === words.length ? "gold" : undefined },
           { id: "strikes", label: "Strikes used", value: `${state.strikes}/${rules.maxStrikes}`, tone: state.strikes >= rules.maxStrikes ? "warn" : undefined },
