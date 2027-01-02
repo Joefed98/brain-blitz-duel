@@ -11,7 +11,7 @@
  *     The games being played stand in their frames with a picture in each, clear of the stacks, the number and each other.
  *  6. Away, left, level and nobody scored: each has its picture.
  *
- *   bun scripts/tv-show-screens-check.ts
+ *   bun scripts/tv-show-screens-check.ts [--part=k/3] [--only=<words of one television>]
  */
 import { chromium, type Page } from "playwright";
 import { chromiumPath } from "./arcade-viewport-lib";
@@ -19,6 +19,7 @@ import { checker } from "./live-field-prove";
 import { startSafeAreaServer } from "./safe-area-server";
 import { cardsOf, castOf, liveOf, replayOf, replaysOf, seatOf, shotView, slotOf, type Shot } from "./tv-show/cast";
 import { SCENES, type Scene } from "./tv-show/scenes";
+import { partOf } from "./theme-screens";
 import { bring, openTv, settled, type Tv } from "./tv-show/stage";
 
 const check = checker("tv-show-screens-check");
@@ -235,10 +236,10 @@ const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 try {
   const wide = { width: 1280, height: 720 };
   type Job = [string, () => Promise<void>];
-  const jobs: Job[] = (
+  const jobs: Job[] = partOf((
     [
-      // The first five alone: the page's code is built once, and the breaks are looked at ten times a second as they run. Then
-      // side by side, three at a time.
+      // By themselves: the first, so the page's code is built once, and those looked at closely as they run. Then the rest, three
+      // at a time. In thirds for the suite (--part=k/3).
       ["2 players", () => television("2 players", of(2), {})],
       ["8 players, by itself", () => television("8 players, by itself", of(8).filter((s) => s.live === "climb"), { alone: true })],
       ["breaks", () => breaks("8 players", {})],
@@ -252,8 +253,10 @@ try {
       ["rules", rules],
       ["6 players", () => television("6 players", of(6), {})],
     ] as Job[]
-  ).filter(([name]) => !only || name.includes(only));
-  for (const [, job] of jobs.splice(0, only ? jobs.length : 5)) await job();
+  ).filter(([name]) => !only || name.includes(only)), process.argv);
+  const alone = jobs.filter(([name], i) => !i || name.startsWith("breaks") || name.endsWith("by itself"));
+  for (const job of alone) await job[1]();
+  jobs.splice(0, jobs.length, ...jobs.filter((job) => !alone.includes(job)));
   await Promise.all([1, 2, 3].map(async () => {
     for (let next = jobs.shift(); next; next = jobs.shift()) await next[1]();
   }));

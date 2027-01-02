@@ -281,6 +281,8 @@ export const SHARDS: Record<string, string[]> = {
   // Common Ground and Trio (~9 min whole).
   play32: ["live-versus-screen-check.ts@1/5", "live-versus-screen-check.ts@2/5", "live-versus-screen-check.ts@3/5", "live-versus-screen-check.ts@4/5", "live-versus-screen-check.ts@5/5"],
   play33: ["live-party-screen-check.ts@1/4", "live-party-screen-check.ts@2/4", "live-party-screen-check.ts@3/4", "live-party-screen-check.ts@4/4"],
+  // The TV game show (2 Jan 2027): every screen on its own dev server (~5 min whole), and whole games of 2, 8 and 16 (~90 s).
+  play34: ["tv-show-screens-check.ts@1/3", "tv-show-screens-check.ts@2/3", "tv-show-screens-check.ts@3/3", "tv-show-room-check.ts", "tv-show-phones-check.ts"],
   // theme-check and no-wrap-check: their own jobs, worked out from PAGE_CHECK_SPLITS (above). Never list their parts by hand.
   ...pageCheckJobs(),
   // Non-browser checks. puzzle-bank-check's every-entry verification and
