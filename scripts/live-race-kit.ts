@@ -24,9 +24,14 @@ export interface RaceFixture {
   /** Sixteen races on it, the quickest first. */
   runs: ArcadeInputEvent[][];
 }
+/** A race by what the checks call it: its game for the one dealt now (`swerve`), with its version for an older one (`swerve@1`). */
+export const NEWEST = RACES.filter((r, i) => !RACES.slice(i + 1).some((later) => later.type === r.type));
+export const raceName = (solo: RaceSolo): string => (NEWEST.includes(solo) ? solo.type : `${solo.type}@${solo.rev}`);
+/** Each version's runs in a file of their own, so a new stamp never touches an old one's. */
+export const raceRunsFile = (solo: RaceSolo): string => join(import.meta.dir, "fixtures/live-races", `${solo.type}${solo.rev > 1 ? `-${solo.rev}` : ""}.json`);
 export function raceFixture(type: string): RaceFixture {
-  const solo = RACES.find((r) => r.type === type)!;
-  const raw = JSON.parse(readFileSync(join(import.meta.dir, "fixtures/live-races", `${type}.json`), "utf8")) as { puzzle: PuzzleData; runs: string[] };
+  const solo = RACES.find((r) => raceName(r) === type)!;
+  const raw = JSON.parse(readFileSync(raceRunsFile(solo), "utf8")) as { puzzle: PuzzleData; runs: string[] };
   const dealt = solo.deal(raw.puzzle);
   if (!dealt) throw new Error(`${type}: its recorded course can't be raced; run scripts/live-race-runs.ts ${type}`);
   return { solo, puzzle: raw.puzzle, seed: dealt.seed, setup: { level: puzzleLevel(raw.puzzle), deal: dealt.deal }, runs: raw.runs.map((log) => decodeInputEvents(log)) };

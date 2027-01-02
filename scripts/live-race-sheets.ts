@@ -10,9 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Page } from "playwright";
 import { raceTrack } from "../src/lib/live/games/race/field";
-import { RACES } from "../src/lib/live/games/race/races";
 import { openRace, openRaceTv, paceTo, slowClock, startRaceBench, startRaceTvBench, type RaceShot } from "./live-race-bench";
-import { raceFixture } from "./live-race-kit";
+import { NEWEST, raceFixture } from "./live-race-kit";
 import { CHROMIUM_PATHS } from "./theme-screens";
 
 const args = process.argv.slice(2);
@@ -154,7 +153,7 @@ async function tv(type: string, origin: string): Promise<void> {
   await sheet(`${type}-tv.jpg`, `${NAMES[type]} on the room's TV`, [cells.slice(0, 2), cells.slice(2)], 960);
 }
 
-for (const type of types.length ? types : RACES.map((r) => r.type)) {
+for (const type of types.length ? types : NEWEST.map((r) => r.type)) {
   const from = Date.now();
   if (only !== "tv") {
     const bench = await startRaceBench();

@@ -24,7 +24,8 @@ export const slowClock = (by: number): string => `(() => {
   let by = ${by};
   const D = Date, now = D.now.bind(D), pnow = performance.now.bind(performance);
   let at = pnow(), d = now(), p = at;
-  const move = () => { const t = pnow(); d += (t - at) / by; p += (t - at) / by; at = t; };
+  // However long the page is held up, its own time moves by a few ticks at most: a stall here must not make a thumb late.
+  const move = () => { const t = pnow(), by1 = Math.min((t - at) / by, 50); d += by1; p += by1; at = t; };
   const date = () => (move(), Math.round(d)), perf = () => (move(), p);
   // Another speed from here on: over 1 is slower, under it quicker.
   window.__pace = (n) => { move(); by = n; for (const k of waits.keys()) { ct(waits.get(k).h); arm(k); } };
@@ -35,7 +36,7 @@ export const slowClock = (by: number): string => `(() => {
   // What is waited for is due at a moment of the page's clock, so another speed moves it with everything else.
   const waits = new Map();
   let id = 1e9;
-  const arm = (k) => { const w = waits.get(k); w.h = st(() => { if (w.every === null) waits.delete(k); else { w.due = perf() + w.every; arm(k); } w.f(); }, Math.max(0, w.due - perf()) * by); };
+  const arm = (k) => { const w = waits.get(k); w.h = st(() => { if (w.due - perf() > 1) return arm(k); if (w.every === null) waits.delete(k); else { w.due = perf() + w.every; arm(k); } w.f(); }, Math.max(0, w.due - perf()) * by); };
   const wait = (f, ms, every) => { const k = ++id; waits.set(k, { f, due: perf() + ms, every, h: 0 }); arm(k); return k; };
   window.setTimeout = (f, ms, ...a) => wait(() => f(...a), ms || 0, null);
   window.setInterval = (f, ms, ...a) => wait(() => f(...a), ms || 0, ms || 0);

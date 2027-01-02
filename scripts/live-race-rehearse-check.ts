@@ -23,11 +23,10 @@ import { ownPuzzle } from "../src/lib/live/crowd/round";
 import { CROWD_SETTLE_PATH } from "../src/lib/live/crowd/settle";
 import { raceAnswer } from "../src/lib/live/games/race/answers";
 import type { RaceExtra } from "../src/lib/live/games/race/app.server";
-import { RACES } from "../src/lib/live/games/race/races";
 import { LIVE_RULES } from "../src/lib/live/match/rules";
 import { checker, same } from "./live-field-prove";
 import { SIM_SECRET } from "./live-field-sim";
-import { raceFixture } from "./live-race-kit";
+import { NEWEST, raceFixture } from "./live-race-kit";
 import { LIVE_RACE_NAMES, livePuzzle, liveRaceTickets, madeUpRoom, rehearseLiveRace, type Rehearsed } from "./live-rehearsal";
 import { LocalWorker } from "./live-rooms-harness";
 import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
@@ -38,7 +37,7 @@ const quiet = { log: console.log, warn: console.warn, error: console.error };
 /** Every size of room, among the eight. */
 const SIZES: Record<string, number> = { hover: 16, downhill: 8, vertigo: 4, swerve: 3, slipstream: 2, racing: 16, ricochet: 5, orbit: 2 };
 const named = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const TYPES = partOf(RACES.map((r) => r.type).filter((t) => !named.length || named.includes(t)), process.argv);
+const TYPES = partOf(NEWEST.map((r) => r.type).filter((t) => !named.length || named.includes(t)), process.argv);
 
 if (!postgresBin()) {
   console.log("live-race-rehearse-check: NOTE no PostgreSQL programs here, so nothing was run");
@@ -172,7 +171,7 @@ async function run(local: LocalDb): Promise<void> {
     check(q(`SELECT (SELECT count(*) FROM public.round_results WHERE duel_id = '${place.room}') + (SELECT count(*) FROM public.live_attempts WHERE duel_id = '${place.room}')`) === "0", "the rehearsal: and nothing else is stored of it");
   };
 
-  check(RACES.every((r) => SIZES[r.type] && LIVE_RACE_NAMES[r.type]), "every race is rehearsed");
+  check(NEWEST.every((r) => SIZES[r.type] && LIVE_RACE_NAMES[r.type]), "every race is rehearsed");
   await Promise.all([...TYPES.map(race), rehearsal()]);
   check(q("SELECT count(*) FROM public.live_quarantine WHERE why <> 'no such room'") === "0", "no race in a real room was put aside");
   check(!/NOT TAKEN|does(n't| not) replay/.test(worker.log), "the live server logged no race the app hadn't taken, and no record that doesn't replay");

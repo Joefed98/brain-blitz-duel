@@ -44,7 +44,7 @@ export default function Race({ seat, state, puzzle, mySlot, people, head, final,
   const racers = useMemo(() => racersOf(people), [people]);
   const own = useMemo(() => ownPuzzle(puzzle), [puzzle]);
   const drive = useMemo(() => {
-    const solo = raceSoloOf(own.type)!;
+    const solo = raceSoloOf(own)!;
     const dealt = solo.deal(own)!;
     return new RaceDrive(phone, raceTrack(solo, { seed: dealt.seed, level: puzzleLevel(own), deal: dealt.deal }), RACE_LOOKS[own.type]!, me);
   }, [phone, own, me]);

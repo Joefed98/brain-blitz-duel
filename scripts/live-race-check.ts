@@ -26,8 +26,12 @@ import { same as alike } from "../src/lib/live/games/race/solo";
 import { makeStepper } from "../src/lib/replay/steppers";
 import { playCrowd, proveCrowd, type SimCrowd } from "./live-crowd-sim";
 import { checker, same } from "./live-field-prove";
-import { RaceBot, raceFixture, type RaceFixture } from "./live-race-kit";
+import type { DealPin } from "../src/lib/duel/dealEra";
+import { RaceBot, raceFixture, raceName, type RaceFixture } from "./live-race-kit";
 import { partOf } from "./theme-screens";
+
+/** An older version is dealt under its own pin. */
+const OLD_PINS: Record<string, DealPin> = { "swerve@1": "swervePreSight" };
 
 const check = checker("live-race-check");
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -61,8 +65,8 @@ function gradesOf(name: string, f: RaceFixture, record: string): { scores: numbe
   return { scores: graded.map((g) => g.score), places: seats.map((s) => places[s]!), homes, seats };
 }
 
-for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(r.type)), process.argv)) {
-  const name = solo.type;
+for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(raceName(r))), process.argv)) {
+  const name = raceName(solo);
   const f = raceFixture(name);
   const game = raceGameOf(solo);
   const track = raceTrack(solo, { seed: f.seed, ...f.setup });
@@ -145,7 +149,7 @@ for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(r.ty
     const no: string[] = [];
     for (const level of LEVELS)
       for (let i = 0; i < 12; i++) {
-        const puzzle = generatePuzzle(solo.type, { level } as never);
+        const puzzle = generatePuzzle(solo.type, { level } as never, OLD_PINS[name] ? { pins: [OLD_PINS[name]] } : undefined);
         const dealt = solo.deal(dealtCrowd(puzzle, game as unknown as AnyCrowdGame));
         if (!dealt || dealt.deal.length > 64 || dealt.deal.some((v) => !Number.isSafeInteger(v) || Math.abs(v) > 1e9)) {
           no.push(`${level} ${i}`);
