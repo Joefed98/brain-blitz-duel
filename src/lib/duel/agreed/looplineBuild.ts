@@ -8,7 +8,7 @@ import { randomLoop, solveFencesTied } from "../fences.server";
 import { personSeconds, solveLikePerson } from "../logicHuman.server";
 import type { SeededRng } from "../seededRng";
 import type { FencesPuzzleData } from "../types";
-import { FENCES_REV_AGREED, LOOPLINE_AGREED, type LooplineLevel } from "./loopline";
+import { FENCES_REV_AGREED, looplineLevels, type LooplineLevel } from "./loopline";
 import type { LoopTie } from "./loopTies";
 
 const middle = (size: number, e: number): [number, number] => {
@@ -23,7 +23,7 @@ const apart = (size: number, a: number, b: number) => {
 
 /** One try; null when a test fails: one loop with the pairs, two or more without any one of them, fair for a person. */
 export function buildLoopline(rng: SeededRng, level: LooplineLevel): FencesPuzzleData | null {
-  const L = LOOPLINE_AGREED.levels[level];
+  const L = looplineLevels()[level];
   const { size } = L;
   const solution = randomLoop(rng, size);
   const on = new Set(solution);

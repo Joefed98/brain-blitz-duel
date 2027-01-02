@@ -4,16 +4,21 @@
  * byte. Easy takes a few seconds an entry, Expert about a minute.
  *
  *   bun scripts/regions-agreed-bank.ts --part=k/n    build every nth entry into .regions-bank/ (kept entries are skipped)
+ *   … --pace                                        the level pace's Hard and Expert (paceRev 1), into regionsPaceBank.data.ts
  *   bun scripts/regions-agreed-bank.ts --merge       join the entries into the bank
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import type { RegionsLevel } from "../src/lib/duel/agreed/regions";
 import { buildRegionsBoard } from "../src/lib/duel/agreed/regionsBuild";
 import { saltSeed, seededRng } from "../src/lib/duel/seededRng";
 
-export const REGIONS_BANK_SIZE: Record<RegionsLevel, number> = { easy: 60, normal: 60, hard: 60, expert: 30 };
-const OUT = "src/lib/duel/agreed/regionsBank.data.ts";
-const DIR = ".regions-bank";
+/** The level pace's own boards, or (without --pace) the boards of their day. */
+const PACE = process.argv.includes("--pace");
+
+export const REGIONS_BANK_SIZE: Partial<Record<RegionsLevel, number>> = PACE ? { hard: 40, expert: 40 } : { easy: 60, normal: 60, hard: 60, expert: 30 };
+const OUT = PACE ? "src/lib/duel/agreed/regionsPaceBank.data.ts" : "src/lib/duel/agreed/regionsBank.data.ts";
+const DIR = PACE ? ".regions-bank/pace" : ".regions-bank";
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 
 export function regionsEntry(level: RegionsLevel, i: number): string {
@@ -25,12 +30,13 @@ export function regionsEntry(level: RegionsLevel, i: number): string {
 }
 
 if (import.meta.main) {
-  const jobs = (Object.keys(REGIONS_BANK_SIZE) as RegionsLevel[]).filter((l) => !only || l === only).flatMap((level) => Array.from({ length: REGIONS_BANK_SIZE[level] }, (_, i) => ({ level, i })));
+  setDealPin("preLevelPace", !PACE);
+  const jobs = (Object.keys(REGIONS_BANK_SIZE) as RegionsLevel[]).filter((l) => !only || l === only).flatMap((level) => Array.from({ length: REGIONS_BANK_SIZE[level]! }, (_, i) => ({ level, i })));
   const file = (level: string, i: number) => `${DIR}/${level}-${i}.txt`;
   if (process.argv.includes("--merge")) {
     const levels = Object.keys(REGIONS_BANK_SIZE) as RegionsLevel[];
-    const body = levels.map((l) => `  ${l}: [\n${Array.from({ length: REGIONS_BANK_SIZE[l] }, (_, i) => `    "${readFileSync(file(l, i), "utf8")}",`).join("\n")}\n  ],`).join("\n");
-    writeFileSync(OUT, `/** Written by scripts/regions-agreed-bank.ts: "solution|numbers shown|links" per board. Do not edit. */\nimport type { RegionsLevel } from "./regions";\n\nexport const REGIONS_BANK: Record<RegionsLevel, readonly string[]> = {\n${body}\n};\n`);
+    const body = levels.map((l) => `  ${l}: [\n${Array.from({ length: REGIONS_BANK_SIZE[l]! }, (_, i) => `    "${readFileSync(file(l, i), "utf8")}",`).join("\n")}\n  ],`).join("\n");
+    writeFileSync(OUT, `/** Written by scripts/regions-agreed-bank.ts: "solution|numbers shown|links" per board. Do not edit. */\nimport type { RegionsLevel } from "./regions";\n\nexport const ${PACE ? `REGIONS_PACE_BANK: Partial<Record<RegionsLevel, readonly string[]>>` : `REGIONS_BANK: Record<RegionsLevel, readonly string[]>`} = {\n${body}\n};\n`);
     console.log(`wrote ${OUT}`);
   } else {
     const [k = 1, n = 1] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number);

@@ -38,3 +38,5 @@ dist-ssr
 __pycache__/
 .logic-level-bank/
 .flood-plan-bank/
+.loopline-bank/
+.regions-bank/

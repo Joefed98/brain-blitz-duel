@@ -19,7 +19,7 @@
  * Scoring, the puzzle standard: a closed loop is 150 + length (25, full at the best loop's length, 0 at 10 % over) +
  * speed (25, full by 30 s, 0 at the buzzer). Not closed: up to 120 by the share of legs drawn (legs ÷ towns).
  */
-import { paceFullByS } from "./levelPace";
+import { levelPaceLive, paceFullByS } from "./levelPace";
 import { roomFor } from "./longRound";
 import { saltSeed, seededRng } from "./seededRng";
 import { STANDARD_MAX, speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./standard/shape";
@@ -56,6 +56,14 @@ export const ROUND_TRIP_LEVEL_RULES: Readonly<Record<RoundTripLevel, RoundTripLe
   normal: { towns: 11, gapKm: 18, timeMs: 75_000, river: false },
   hard: { towns: 14, gapKm: 15, timeMs: 90_000, river: false },
   expert: { towns: 14, gapKm: 15, timeMs: 90_000, river: true },
+};
+
+/** The level pace's maps (paceRev 1, 2 Jan 2027): more towns from Normal up. The clocks here are levelPace.data.ts's. */
+export const ROUND_TRIP_PACE_RULES: Readonly<Record<RoundTripLevel, RoundTripLevelRule>> = {
+  easy: ROUND_TRIP_LEVEL_RULES.easy,
+  normal: { ...ROUND_TRIP_LEVEL_RULES.normal, towns: 12, gapKm: 17 },
+  hard: { ...ROUND_TRIP_LEVEL_RULES.hard, towns: 15 },
+  expert: { ...ROUND_TRIP_LEVEL_RULES.expert, towns: 16, gapKm: 14 },
 };
 
 export const ROUND_TRIP_TOLL_KM = 20;
@@ -313,7 +321,7 @@ export function pickFerry(p: Pick<RoundTripPuzzleData, "towns" | "river" | "toll
  * and stores it.
  */
 export function dealRoundTrip(seed: number, level: RoundTripLevel = "normal"): RoundTripPuzzleData {
-  const rule = ROUND_TRIP_LEVEL_RULES[level];
+  const rule = (levelPaceLive() ? ROUND_TRIP_PACE_RULES : ROUND_TRIP_LEVEL_RULES)[level];
   const rng = seededRng(saltSeed(seed, `roundtrip:${level}`));
   const gap = rule.gapKm * RT_UNIT;
   for (let attempt = 0; attempt < 200; attempt++) {

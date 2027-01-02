@@ -40,7 +40,7 @@ import { sprintKitLog } from "../sprint-kits";
 import { thiefKitLog } from "../wordthief-kits";
 import { fragilePlay, fragileServerRun } from "../fragile-player";
 import { OWN_PLAYERS } from "./players";
-import { PEOPLE3, PERSON_SKILL, type Person } from "./people";
+import { atBoardDepth, PEOPLE3, PERSON_SKILL, type Person } from "./people";
 
 export interface Run {
   score: number;
@@ -78,6 +78,7 @@ const KIT_NAME: Record<Person, "weak" | "good" | "near"> = { beginner: "weak", g
 
 /** A run of a game whose answer carries its own times: the grade, finished at 150 or more. */
 function logRun(puzzle: PuzzleData, answer: string, limitMs: number): Run {
+  sent.answer = answer;
   const g = gradeAnswer(puzzle, answer, 0);
   return parted({ score: g.score, done: g.score >= 150, s: endSeconds(g, answer, limitMs) }, g);
 }
@@ -94,6 +95,9 @@ function endSeconds(g: any, answer: string, limitMs: number): number {
 
 const WORD_OWN = new Set(["wordsmith", "wordhunt", "letterwheel", "wordsearch"]);
 
+/** The last answer `play` sent for a game graded step by step (level-pace-replay-entry stores one a game). */
+export const sent = { answer: "" };
+
 /** The grade's own parts on the run's row. */
 const parted = (r: Run, graded: any): Run => {
   const p = graded?.extra?.parts;
@@ -104,11 +108,12 @@ export function play(puzzle: PuzzleData, person: Person, n: number): Run {
   const type = puzzle.type as string;
   const level = puzzleLevel(puzzle);
   const limit = puzzleTimeLimitMs(puzzle);
-  const skill: Skill = PERSON_SKILL[person];
+  const skill: Skill = atBoardDepth(PERSON_SKILL[person], puzzle, level);
   const salt = `${level}:${n}`;
   const rng = makeRng(hashText(`difficulty:${type}:${salt}:${person}`));
   const p = puzzle as any;
   const graded = (pl: Play): Run => {
+    sent.answer = pl.steps.at(-1)?.answer ?? "";
     const r = gradeSteps(puzzle, asPhoneSends(puzzle, pl.steps), pl.timed);
     // Bonk and Pull! call a run correct only when it is perfect; here, as everywhere, 150 is the finish.
     const done = type === "whack" || type === "clayshoot" ? r.score >= 150 : r.isCorrect;
@@ -116,6 +121,7 @@ export function play(puzzle: PuzzleData, person: Person, n: number): Run {
   };
   if (OWN_PLAYERS[type]) {
     const pl = OWN_PLAYERS[type]!(p, rng, skill, limit);
+    sent.answer = pl.steps.at(-1)?.answer ?? "";
     const r = gradeSteps(puzzle, pl.steps, pl.timed);
     return parted({ score: r.score, done: r.isCorrect, s: r.seconds }, r.graded);
   }
@@ -150,7 +156,7 @@ export function play(puzzle: PuzzleData, person: Person, n: number): Run {
     return { score: r.score, done: r.isCorrect, s: r.seconds };
   }
   if ((PL_GAMES as readonly string[]).includes(type)) {
-    const r = plRun(puzzle, person as any, salt);
+    const r = plRun(puzzle, person as any, salt, (own) => atBoardDepth(own, puzzle, level));
     return { score: r.score, done: r.isCorrect, s: r.seconds };
   }
   switch (type) {

@@ -1,4 +1,4 @@
-# Tight Fit on the arcade scoring standard (`tightFitRev` 1 and 2)
+# Tight Fit on the arcade scoring standard (`tightFitRev` 1 to 3)
 
 **Tight Fit** (`tightfit`, Pattern, new 27 Dec 2026) is built from the pitch and mockup Joe chose on PR 986. Walls come down a
 crystal cave, each with a shape cut out of it: turn the crystal of joined cubes until its outline is the hole, then go through.
@@ -92,3 +92,16 @@ the wall is far off and squares up as it arrives, its front plane then exactly t
 Since 30 Dec 2026 (every round, old or new: the picture never touches the sim) the hole is full of pale light with its squares marked, the jade is dark round it, and its
 edge is drawn over the crystal. A wall comes into view nearer, so its hole is never tiny. A fit holds the picture for 3 ticks as the hole's edge flares; a crash holds
 it for 9, with the squares that struck the wall burning red on it. "Perfect" counts a run of them.
+
+## Rev 3 (2 Jan 2027): the level pace
+
+Rooms deal `tightFitRev` 3: rev 2's walls, crystals, turns and parts, with the walls coming on faster from Normal up (`TIGHT_FIT_PACE_SPECS`) and Speed's line to match.
+
+| Level | A wall arrives in | A pair's walls take | Speed full / none |
+|---|---|---|---|
+| Easy | as rev 2 | | 31 / 42 s |
+| Normal | 3.7 s | 4.7 s, 2.4 s | 33 / 44 s |
+| Hard | 3.2 s | 4.2 s, 2.0 s | 36 / 48 s |
+| Expert | 2.7 s | 3.9 s, 1.8 s | 39 / 52 s |
+
+Rounds on stamps 1 and 2, or none, keep their own times and replay as they did. Measured in `docs/design/difficulty/puzzle-levels-jan-2027.md`.

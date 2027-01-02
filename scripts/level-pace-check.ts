@@ -17,7 +17,8 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PACE_REV } from "../src/lib/duel/levelPace";
 import { LEVEL_PACE, LEVEL_PACE_SETTINGS } from "../src/lib/duel/levelPace.data";
 import { encodePairFlips } from "../src/lib/duel/pairmatch";
-import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
+import { decodePushSolution, encodePushMoves, pushShutters, walkPushSolution } from "../src/lib/duel/push";
+import type { PuzzleData, PushPuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { levelAbout } from "../src/lib/levels/levelAbout";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { speedLevelLine } from "../src/lib/levels/speedLevels";
@@ -44,7 +45,7 @@ const ok = (cond: unknown, label: string) => {
 };
 
 /** Games whose boards the level pace deals as they were: only the clock and the full-speed second change. */
-const SAME_BOARDS = new Set<PuzzleType>(["letterwheel", "strikeout", "swapword", "balance", "numpyramid", "checkout", "numline", "numhunt", "spotdiff", "maze", "bomb", "pairmatch"]);
+const SAME_BOARDS = new Set<PuzzleType>(["letterwheel", "strikeout", "swapword", "balance", "numpyramid", "checkout", "numline", "numhunt", "spotdiff", "maze", "bomb", "pairmatch", "blockparty", "pipes", "flow", "iceslide", "laser", "trio", "blueprint", "tubes", "safe"]);
 /** Proved at 200 by their own checks on the same deals. */
 const OWN_200 = new Map<PuzzleType, string>([
   ["flood", "flood-plan-check"],
@@ -60,7 +61,7 @@ const PERFECT = { level: "perfect", pace: 0.02, err: 0, reactionMs: 1, reactionS
 for (const people of [NUMBER_PEOPLE, PL_PEOPLE, PERSON_SKILL] as unknown as Record<string, unknown>[]) people["master"] = PERFECT;
 (WORD_PEOPLE as unknown as Record<string, unknown>)["master"] = { ...WORD_PEOPLE.near, know: [1, 1, 1, 1, 1], knowRare: 1, findS: 0.05, growth: 1, depletion: 0, slip: 0 };
 
-const CLOCK_KEYS = new Set(["paceRev", "levelFullByS", "timeLimitMs", "fullByS", "fullByMs", "speedFullByS"]);
+const CLOCK_KEYS = new Set(["paceRev", "levelFullByS", "timeLimitMs", "fullByS", "fullByMs", "speedFullByS", "fillByS"]);
 const without = (p: PuzzleData): string =>
   JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k]) => !CLOCK_KEYS.has(k)).map(([k, v]) => [k, k === "play" && v && typeof v === "object" ? { ...(v as object), fullByS: 0, playMs: 0 } : v])));
 
@@ -69,6 +70,12 @@ function pairRun(p: Extract<PuzzleData, { type: "pairmatch" }>, leftMs: number):
   const at = new Map<string, number[]>();
   p.cards.forEach((c, i) => at.set(String(c), [...(at.get(String(c)) ?? []), i]));
   return gradeAnswer(p, encodePairFlips([...at.values()].flat()), leftMs).score;
+}
+
+/** Heave by the route the board was proved with (the player now and then misplays a board with two shutters). */
+function pushRun(p: PushPuzzleData, leftMs: number): number {
+  const steps = walkPushSolution(p.walls, p.pusher, p.crates, decodePushSolution(p.solution!), pushShutters(p));
+  return gradeAnswer(p, encodePushMoves(steps as never), leftMs).score;
 }
 
 const games = [...new Set([...(Object.keys(LEVEL_PACE) as PuzzleType[]), ...LEVEL_PACE_SETTINGS])].filter((t, i) => (only ? only.includes(t) : i % parts === part - 1));
@@ -94,6 +101,7 @@ for (const type of games) {
       let score = type === "pairmatch" ? pairRun(p as never, limit - (pace![level].fullByS - 1) * 1000) : 0;
       // A player's own luck (a guess, a falling letter) can cost a point, so a deal gets a few players.
       for (let salt = 0; salt < 60 && score < 200; salt++) score = Math.max(score, play(structuredClone(p), "master", salt).score);
+      if (type === "push" && score < 200) score = pushRun(p as never, limit - (pace![level].fullByS - 1) * 1000);
       ok(score === 200, `${at}: reaches 200 through the server (best ${score})`);
       best = Math.max(best, score);
     }

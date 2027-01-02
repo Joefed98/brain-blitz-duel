@@ -11,24 +11,28 @@
  *     buzzer; an untouched round scores 0.
  *  5. The words: the help, the intro and the level lines state the deal's own numbers.
  */
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { checkCodebreakerMoves, codebreakerMarks, encodeCodebreakerLog, type CodebreakerPuzzleData } from "../src/lib/duel/codebreaker";
 import { CODEBREAKER_LEVELS } from "../src/lib/duel/codebreakerLevels";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { INTRO_SHORT, PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { shownTimeLimitMs } from "../src/lib/duel/catalogue";
-import { CODEBREAKER_PROBES_LEVELS } from "../src/lib/duel/puzzlesB/codebreaker";
+import { CODEBREAKER_PACE_LEVELS } from "../src/lib/duel/puzzlesB/codebreakerLevels";
 import { dealCodebreakerProbes } from "../src/lib/duel/puzzlesB/codebreaker.server";
 import { allCodes, codesFitting, packCode, playLine, splitOf, unpackCode } from "../src/lib/duel/puzzlesB/codebreakerSolve.server";
 import { gameSeconds } from "../src/components/games/gameMeta";
 import { levelAbout } from "../src/lib/levels/levelAbout";
 import { FULL, LEVELS, deal, dealBasics, done, grade, ok, partsOf, publicHalf, roomSeeds } from "./logic-agreed-b-kit";
 
+
 const SEEDS = { easy: 300, normal: 200, hard: 60, expert: 16 } as const;
 
 for (const level of LEVELS) {
-  const L = CODEBREAKER_PROBES_LEVELS[level];
+  const table = CODEBREAKER_PACE_LEVELS[level];
+  // The clock and the full-speed time are the level pace's (2 Jan 2027).
+  const L = { ...table, timeLimitMs: LEVEL_PACE.codebreaker![level].timeS * 1000, fullByMs: LEVEL_PACE.codebreaker![level].fullByS * 1000 };
   const was = CODEBREAKER_LEVELS[level];
-  ok(L.timeLimitMs < was.timeLimitMs && L.fullByMs <= was.fullByMs && L.fullByMs < L.timeLimitMs, `${level}: a shorter clock`);
+  ok(table.timeLimitMs < was.timeLimitMs && table.fullByMs <= was.fullByMs && L.fullByMs < L.timeLimitMs, `${level}: a shorter clock`);
   ok(L.par < L.tries && L.tries < was.tries, `${level}: fewer tries, the target below them`);
   const all = allCodes(L);
   const seeds = roomSeeds(SEEDS[level] * (FULL ? 5 : 1));
@@ -43,7 +47,7 @@ for (const level of LEVELS) {
   const distinct = new Set<string>();
   for (const [n, seed] of seeds.entries()) {
     const at = `${level} seed ${seed}`;
-    const p = deal<CodebreakerPuzzleData>("codebreaker", level, seed);
+    const p = deal<CodebreakerPuzzleData>("codebreaker", level, seed, true);
     if (n < 3) dealBasics("codebreaker", level, seed, ["code"]);
     distinct.add(JSON.stringify([p.code, p.probe, p.probe2]));
     const pub = publicHalf(p);
@@ -129,10 +133,10 @@ for (const level of LEVELS) {
 }
 
 {
-  const L = CODEBREAKER_PROBES_LEVELS;
+  const L = CODEBREAKER_PACE_LEVELS;
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.codebreaker);
   ok(/Two Free rows are already marked/.test(help) && !/The Free row is/.test(help), "the help says there are two free rows");
-  for (const level of LEVELS) ok(help.includes(`${L[level].fullByMs / 1000} s`), `the help gives ${level}'s full-speed time`);
+  for (const level of LEVELS) ok(help.includes(`${LEVEL_PACE.codebreaker![level].fullByS} s`), `the help gives ${level}'s full-speed time`);
   ok(help.includes("up to 200") || help.includes("200"), "the help's total is 200");
   const older = withDealOptions({ pins: ["prePuzzlesB"] }, () => JSON.stringify(PUZZLE_INSTRUCTIONS.codebreaker));
   ok(older !== help && /The Free row is already marked/.test(older), "pinned to the rules before, the help is the one from then");
@@ -140,9 +144,9 @@ for (const level of LEVELS) {
   ok(`${short.goal} ${short.how}`.split(/\s+/).length <= 15, "the intro is at most 15 words");
   for (const level of ["easy", "hard", "expert"] as const) {
     const line = levelAbout("codebreaker", level);
-    ok(line.includes(`${L[level].pegs} pegs`) && line.includes(`${L[level].colours} colours`) && line.includes(`${L[level].tries} tries`) && line.includes(`${L[level].timeLimitMs / 1000} s`), `${level}'s line gives its numbers: ${line}`);
+    ok(line.includes(`${L[level].pegs} pegs`) && line.includes(`${L[level].colours} colours`) && line.includes(`${L[level].tries} tries`), `${level}'s line gives its numbers: ${line}`);
   }
-  ok(shownTimeLimitMs("codebreaker") === L.normal.timeLimitMs, "the game's page shows Normal's clock");
-  for (const level of LEVELS) ok(gameSeconds("codebreaker", level) === L[level].timeLimitMs / 1000, `the game's page shows ${level}'s clock`);
+  ok(shownTimeLimitMs("codebreaker") === LEVEL_PACE.codebreaker!.normal.timeS * 1000, "the game's page shows Normal's clock");
+  for (const level of LEVELS) ok(gameSeconds("codebreaker", level) === LEVEL_PACE.codebreaker![level].timeS, `the game's page shows ${level}'s clock`);
 }
 done("codebreaker-probes");

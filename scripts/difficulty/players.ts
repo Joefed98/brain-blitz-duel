@@ -17,6 +17,8 @@ import { omTries, omWinEvents } from "../../src/lib/arcade/onematchDeal";
 import { TF_CHARGE, TF_INPUT, tfPlan, tfSolve, tfSolvePair, tfTurning, tightFitGameFor, tightFitRevOf } from "../../src/lib/arcade/tightfit";
 import { LL_CHECKPOINT_INTERVAL, LL_FP, LL_HELIPAD, LL_HELI_C, LL_INPUT, LL_OFF, LL_TOUCH, LL_WARN, landingApproach, landingClone, landingGameFor, landingIsOver, landingRunways, landingAdvance, type LandingState } from "../../src/lib/arcade/landing";
 import { pipesValvePlay as pipes, safeSlipsPlay as safe } from "../puzzle-fairness/kits-dec22";
+import { topsyCleared, topsyMove, topsyStart, topsyTilt } from "../../src/lib/duel/topsy";
+import { TOPSY_READ_S, TOPSY_SKILLS, TOPSY_TILT_S } from "../d5-remodels/bots";
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { oneMatchPhoneRun } from "../onematch-run";
 import { tightFitPhoneRun } from "../tightfit-run";
@@ -285,6 +287,38 @@ function onematch(p: P, rng: Rng, skill: Skill): Play {
     s = g.step(s, (at.get(s.tick + 1) ?? null) as any);
   }
   return { steps: [{ answer: oneMatchPhoneRun(p, game).answer, atMs: Math.round(s.tick / 0.06) }], timed: true };
+}
+
+/**
+ * Topsy-Turvy: the fairness kit's player (par's stored route, its reading and choosing times), except that a slip is a wrong
+ * tilt taken back. The kit plays the right tilt early and undoes that, which on a board's last tilt clears the board and
+ * leaves the Undo to spoil the next one, so its people often never finish whatever the clock.
+ */
+function gravity(p: P, rng: Rng, skill: Skill): Play {
+  const ts = TOPSY_SKILLS[skill.level] ?? skill;
+  const think = (s: number) => Math.round(s * ts.pace * (0.65 + 0.7 * rng.next()) * 1000);
+  const tokens: string[] = [];
+  const steps: Play["steps"] = [];
+  let at = 0;
+  for (const [b, board] of p.boards.entries()) {
+    const load = board.starts.length / 6;
+    const walls = new Set<number>(board.walls);
+    let state = topsyStart(board);
+    const tilt = (d: string) => (board.bar || board.spins ? topsyMove(board, state, d as "U") : topsyTilt(board, walls, state, d as "U"));
+    at += think(TOPSY_READ_S * load);
+    for (const d of p.boardSolutions[b] as string) {
+      if (rng.next() < ts.err * load) {
+        const wrong = (["U", "D", "L", "R"] as const).filter((x) => x !== d && tilt(x).moved && !topsyCleared(tilt(x).state));
+        at += think(TOPSY_TILT_S * 1.6 * Math.sqrt(load));
+        if (wrong.length) tokens.push(wrong[rng.below(wrong.length)]!, "X");
+      }
+      at += think(TOPSY_TILT_S * Math.sqrt(load));
+      tokens.push(d);
+      state = tilt(d).state;
+      steps.push({ answer: tokens.join(""), atMs: at });
+    }
+  }
+  return { steps };
 }
 
 /**
@@ -673,5 +707,5 @@ function tendrop(p: P, rng: Rng, skill: Skill): Play {
 }
 
 export const OWN_PLAYERS: Readonly<Record<string, (p: P, rng: Rng, skill: Skill, limitMs: number) => Play>> = {
-  queens, roundtrip, balltrack, commonground, truecolours, onematch, tightfit, landing, tubes, pipes, safe, rings, flow, lightup, chain, tendrop,
+  gravity, queens, roundtrip, balltrack, commonground, truecolours, onematch, tightfit, landing, tubes, pipes, safe, rings, flow, lightup, chain, tendrop,
 };

@@ -7,7 +7,7 @@
  */
 import type { CodebreakerPuzzleData } from "../codebreaker";
 import type { CodebreakerLevelName } from "../codebreakerLevels";
-import { CODEBREAKER_PROBES_LEVELS, type CodebreakerProbesLevel } from "./codebreakerLevels";
+import { CODEBREAKER_PACE_LEVELS, CODEBREAKER_PROBES_LEVELS, type CodebreakerProbesLevel } from "./codebreakerLevels";
 import { CODEBREAKER_AGREED, type CodebreakerProbe } from "../agreed/codebreaker";
 import type { PuzzleInstructions } from "../instructions";
 import { scoreList } from "../scoreList";
@@ -23,12 +23,12 @@ export function codebreakerFreeRows(p: Pick<CodebreakerPuzzleData, "probe" | "pr
   return [p?.probe, p?.probe2].filter((r): r is CodebreakerProbe => !!r);
 }
 
-const about = (l: CodebreakerProbesLevel) => `${l.pegs} pegs, ${l.colours} colours, ${l.repeats ? "repeats allowed" : "no repeats"}, ${l.tries} tries, ${l.timeLimitMs / 1000} s.`;
+const about = (l: CodebreakerProbesLevel) => `${l.pegs} pegs, ${l.colours} colours, ${l.repeats ? "repeats allowed" : "no repeats"}, ${l.tries} tries.`;
 /** One plain line a level, for the intro and the "?" help (levelAbout.ts). */
 export const CODEBREAKER_PROBES_ABOUT: Readonly<Record<Exclude<CodebreakerLevelName, "normal">, string>> = {
-  easy: about(CODEBREAKER_PROBES_LEVELS.easy),
-  hard: about(CODEBREAKER_PROBES_LEVELS.hard),
-  expert: about(CODEBREAKER_PROBES_LEVELS.expert),
+  easy: about(CODEBREAKER_PACE_LEVELS.easy),
+  hard: about(CODEBREAKER_PACE_LEVELS.hard),
+  expert: about(CODEBREAKER_PACE_LEVELS.expert),
 };
 
 export const CODEBREAKER_PROBES_INTRO_SHORT = { goal: "Two rows are marked for you. Crack the code.", how: "Fill a row, then press Check." } as const;

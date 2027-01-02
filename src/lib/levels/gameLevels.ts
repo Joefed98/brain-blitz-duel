@@ -39,9 +39,9 @@ import { PATTERN_LEVELS } from "./pattern";
 const LOGIC1_PROOF = "scripts/logic-1-levels-check.tsx";
 import { WORD_LEVELS } from "./word";
 import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
-import { CODEBREAKER_PROBES_LEVELS } from "@/lib/duel/puzzlesB/codebreakerLevels";
+import { CODEBREAKER_PACE_LEVELS } from "@/lib/duel/puzzlesB/codebreakerLevels";
 import { BLUEPRINT_KEPT_LEVELS } from "@/lib/duel/puzzlesB/blueprint";
-import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
+import { UNTANGLE_PACE_LEVELS } from "@/lib/duel/untangleLevels";
 import { SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
 import { BOMB_PLAY_LEVELS } from "@/lib/duel/attentionPlay/bombDefusal";
 import { COMMON_GROUND_PACE_LEVELS } from "@/lib/duel/attentionPlay/commonGround";
@@ -58,8 +58,8 @@ const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
 const BALLTRACK_OPEN = { open: "Every deal is proved solvable at exactly its par by brute force (balltrack-logic-check); a single answer only is not claimed." } as const;
 import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { LANDING_PACE_SPECS } from "@/lib/arcade/landing";
-import { ONE_MATCH_LEVEL_SPECS } from "@/lib/arcade/onematch";
-import { TIGHT_FIT_LEVEL_SPECS } from "@/lib/arcade/tightfit";
+import { ONE_MATCH_LEVEL_SPECS, ONE_MATCH_PACE_BURN } from "@/lib/arcade/onematch";
+import { TIGHT_FIT_PACE_SPECS } from "@/lib/arcade/tightfit";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { SNAP_LEVELS } from "@/lib/duel/snapLevels";
 import { STORM_THREE } from "@/lib/arcade/stormLevels";
@@ -468,9 +468,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // code a deal leaves possible (codebreaker-probes-check).
   codebreaker: {
     levels: {
-      easy: { settings: { ...CODEBREAKER_PROBES_LEVELS.easy }, oneSolution: { proof: "scripts/codebreaker-probes-check.ts" } },
-      hard: { settings: { ...CODEBREAKER_PROBES_LEVELS.hard }, oneSolution: { proof: "scripts/codebreaker-probes-check.ts" } },
-      expert: { settings: { ...CODEBREAKER_PROBES_LEVELS.expert }, oneSolution: { proof: "scripts/codebreaker-probes-check.ts" } },
+      easy: { settings: { ...CODEBREAKER_PACE_LEVELS.easy }, oneSolution: { proof: "scripts/codebreaker-probes-check.ts" } },
+      hard: { settings: { ...CODEBREAKER_PACE_LEVELS.hard }, oneSolution: { proof: "scripts/codebreaker-probes-check.ts" } },
+      expert: { settings: { ...CODEBREAKER_PACE_LEVELS.expert }, oneSolution: { proof: "scripts/codebreaker-probes-check.ts" } },
     },
   },
   // Blueprint (Dec 2026, blueprintRev 1; plain data in blueprintLevels.ts). Levers: the base, the tallest, the views shown,
@@ -488,9 +488,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // (untangle-check).
   untangle: {
     levels: {
-      easy: { settings: { ...UNTANGLE_LEVELS.easy }, oneSolution: { proof: "scripts/untangle-check.ts" } },
-      hard: { settings: { ...UNTANGLE_LEVELS.hard }, oneSolution: { proof: "scripts/untangle-check.ts" } },
-      expert: { settings: { ...UNTANGLE_LEVELS.expert }, oneSolution: { proof: "scripts/untangle-check.ts" } },
+      easy: { settings: { ...UNTANGLE_PACE_LEVELS.easy }, oneSolution: { proof: "scripts/untangle-check.ts" } },
+      hard: { settings: { ...UNTANGLE_PACE_LEVELS.hard }, oneSolution: { proof: "scripts/untangle-check.ts" } },
+      expert: { settings: { ...UNTANGLE_PACE_LEVELS.expert }, oneSolution: { proof: "scripts/untangle-check.ts" } },
     },
   },
   kakuro: {
@@ -646,28 +646,28 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { globes: 22, up: 5, gravity: 34, ring: 50, travel: 115, gold: 330, heavy: 3 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
     },
   },
-  // One Match (oneMatchRev 1, Dec 2026; lib/arcade/onematch.ts ONE_MATCH_LEVEL_SPECS): the board, its bombs and arms, the gaps
+  // One Match (oneMatchRev 3, Jan 2027; lib/arcade/onematch.ts ONE_MATCH_LEVEL_SPECS and ONE_MATCH_PACE_BURN): the board, its bombs and arms, the gaps
   // the winning chain must cross, the loose bomb, the slow fuses, what a blind match may blow and how long the match burns. Expert's boards
   // come from a bank (onematchBank.server.ts): on each, missing the slow fuses points at a wrong bomb.
   // Every dealt board has exactly one bomb (and one way round for the loose one) that takes it all: scripts/onematch-check.ts,
   // and scripts/onematch-200-check.ts sends that run through the server's replay to 200 at every level.
   onematch: {
     levels: {
-      easy: { settings: { ...ONE_MATCH_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/onematch-check.ts" } },
-      hard: { settings: { ...ONE_MATCH_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/onematch-check.ts" } },
-      expert: { settings: { ...ONE_MATCH_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/onematch-check.ts" } },
+      easy: { settings: { ...ONE_MATCH_LEVEL_SPECS.easy, burn: ONE_MATCH_PACE_BURN.easy }, oneSolution: { proof: "scripts/onematch-check.ts" } },
+      hard: { settings: { ...ONE_MATCH_LEVEL_SPECS.hard, burn: ONE_MATCH_PACE_BURN.hard }, oneSolution: { proof: "scripts/onematch-check.ts" } },
+      expert: { settings: { ...ONE_MATCH_LEVEL_SPECS.expert, burn: ONE_MATCH_PACE_BURN.expert }, oneSolution: { proof: "scripts/onematch-check.ts" } },
     },
   },
-  // Tight Fit (tightFitRev 1, Dec 2026; lib/arcade/tightfit.ts TIGHT_FIT_LEVEL_SPECS): walls, how long one takes to arrive,
+  // Tight Fit (tightFitRev 3, Jan 2027; lib/arcade/tightfit.ts TIGHT_FIT_PACE_SPECS): walls, how long one takes to arrive,
   // shields, cubes and turns, flat crystals or none, the hidden cube, how near right the crystal arrives, how many of its 24
   // ways round may fit, the crystals that go through two walls in a row (pairs: how long each wall takes, the turns both ask for
   // and how many the wrong first fit costs), and Speed's two figures. One outline fits each hole; scripts/tightfit-200-check.ts sends the par
   // run through the server's replay to 200 at every level.
   tightfit: {
     levels: {
-      easy: { settings: { ...TIGHT_FIT_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
-      hard: { settings: { ...TIGHT_FIT_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
-      expert: { settings: { ...TIGHT_FIT_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
+      easy: { settings: { ...TIGHT_FIT_PACE_SPECS.easy }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
+      hard: { settings: { ...TIGHT_FIT_PACE_SPECS.hard }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
+      expert: { settings: { ...TIGHT_FIT_PACE_SPECS.expert }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
     },
   },
   // Labyrinth: the board's columns and rows (a bigger maze grows downwards), the route's length, the false trails (and
