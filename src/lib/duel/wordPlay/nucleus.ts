@@ -29,6 +29,8 @@ export const NUCLEUS_PLAY: Readonly<
   hard: { sizes: [9, 10], minLength: 5, target: 19, consonants: 2, share: 0.5, timeLimitMs: 80_000, fullByMs: 45_000 },
   expert: { sizes: [9, 10], minLength: 5, target: 21, vowel: true, share: 0.6, timeLimitMs: 75_000, fullByMs: 50_000 },
 };
+/** Easy's target on the level pace (paceRev 1, 2 Jan 2027, levelPace.ts): one a beginner reaches; 34 was past nearly every one. */
+export const NUCLEUS_PACE_EASY_TARGET = 18;
 /** Par: the fewest uses found with everyday words and no every-tile word, with this much room. */
 export const NUCLEUS_PLAY_PAR_ROOM = 1.2;
 

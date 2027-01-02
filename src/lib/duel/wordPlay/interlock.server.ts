@@ -6,13 +6,14 @@ import { decodeTileGrid, encodeTileGrid, tileGridSize, tileGridTiles } from "../
 import type { TileGridPuzzleData } from "../types";
 import { rngBelow, rngShuffle, seededRng, wordGameSeed } from "../wordSeed.server";
 import type { PlayInput } from "./grade.server";
-import { decodeInterlock, encodeInterlock, INTERLOCK_PLAY, INTERLOCK_PLAY_MISS, judgeInterlock } from "./interlock";
+import { levelPaceLive } from "../levelPace";
+import { INTERLOCK_PACE_BANK } from "./interlockPaceBank.server";
+import { decodeInterlock, encodeInterlock, INTERLOCK_PACE_EASY, INTERLOCK_PLAY, INTERLOCK_PLAY_MISS, judgeInterlock } from "./interlock";
 import { INTERLOCK_PLAY_BANK, type InterlockBankEntry } from "./interlockBank.server";
 import { playAccuracy, playFinish, playSpeed, playUnfinished } from "./score";
 import { WORD_PLAY_STAMPS } from "./stamps";
 
-export function interlockPuzzle(level: Level, [grid, crossings]: InterlockBankEntry, rng: () => number): TileGridPuzzleData {
-  const s = INTERLOCK_PLAY[level];
+export function interlockPuzzle(level: Level, [grid, crossings]: InterlockBankEntry, rng: () => number, s: (typeof INTERLOCK_PLAY)[Level] = INTERLOCK_PLAY[level]): TileGridPuzzleData {
   const solution = decodeTileGrid(grid, s.size);
   return {
     type: "tilegrid",
@@ -29,6 +30,10 @@ export function interlockPuzzle(level: Level, [grid, crossings]: InterlockBankEn
 }
 
 export function dealInterlockPlay(level: Level, seed: number | undefined): TileGridPuzzleData {
+  if (level === "easy" && levelPaceLive()) {
+    const own = seededRng(wordGameSeed("tilegrid:pace:easy", seed));
+    return interlockPuzzle(level, INTERLOCK_PACE_BANK[rngBelow(own, INTERLOCK_PACE_BANK.length)]!, own, INTERLOCK_PACE_EASY);
+  }
   const bank = INTERLOCK_PLAY_BANK[level];
   const rng = seededRng(wordGameSeed(`tilegrid:play:${level}`, seed));
   return interlockPuzzle(level, bank[rngBelow(rng, bank.length)]!, rng);

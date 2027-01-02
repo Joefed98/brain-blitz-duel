@@ -29,6 +29,7 @@ import { LOOPLINE_AGREED } from "@/lib/duel/agreed/loopline";
 import { POTIONS_AGREED } from "@/lib/duel/agreed/potions";
 import { REGIONS_AGREED, REGIONS_NUMBERS_FROM } from "@/lib/duel/agreed/regions";
 import { FLOOD_WIDE_LEVELS, floodWideDealt } from "@/lib/duel/floodWide";
+import { levelPaceLive } from "@/lib/duel/levelPace";
 import { logicDec22Live } from "@/lib/duel/logicDec22/live";
 import { prePatternDec22Pinned } from "@/lib/duel/patternDec22";
 import { BRIDGES_SIZE, FENCES_SIZE, FILLOMINO_SIZE, FLOOD_SIZE, LASER_COLS, PUSH_COLS, SAFE_DIALS, SAFE_TRIES, SLIDE_COLS, UNBLOCK_COLS } from "@/lib/duel/types";
@@ -142,6 +143,27 @@ const DEC22_LOWS: Readonly<Record<"unblock" | "flow" | "iceslide" | "shikaku", R
 const dec22Low = (type: keyof typeof DEC22_LOWS, level: Level): number | null =>
   (type === "shikaku" ? logicDec22Live() : !prePatternDec22Pinned()) ? DEC22_LOWS[type][level] : null;
 
+/**
+ * What the level pace's boards are where they left the tables above (2 Jan 2027): a board's rows and the fewest of its count a
+ * level deals. Read only while that pace is dealt; proved at every level by pattern-logic-pictures-check.
+ */
+type PaceGame = "push" | "gravity" | "sudoku" | "nonogram" | "tents" | "shikaku" | "lightup" | "trail" | "fences" | "fillomino" | "bridges";
+const PACE_BOARDS: Readonly<Record<PaceGame, Readonly<Record<Level, { rows: number; count: number }>>>> = {
+  push: { easy: { rows: PUSH_COLS, count: 3 }, normal: { rows: PUSH_COLS, count: 4 }, hard: { rows: PUSH_COLS, count: 5 }, expert: { rows: PUSH_COLS, count: 7 } },
+  gravity: { easy: { rows: 2, count: 3 }, normal: { rows: 2, count: 6 }, hard: { rows: 2, count: 7 }, expert: { rows: 2, count: 8 } },
+  sudoku: { easy: { rows: 6, count: 24 }, normal: { rows: 6, count: 19 }, hard: { rows: 6, count: 14 }, expert: { rows: 6, count: 9 } },
+  nonogram: { easy: { rows: 5, count: 0 }, normal: { rows: 8, count: 0 }, hard: { rows: 10, count: 0 }, expert: { rows: 14, count: 0 } },
+  tents: { easy: { rows: 6, count: 6 }, normal: { rows: 9, count: 12 }, hard: { rows: 9, count: 12 }, expert: { rows: 10, count: 14 } },
+  shikaku: { easy: { rows: 7, count: 10 }, normal: { rows: 9, count: 13 }, hard: { rows: 10, count: 14 }, expert: { rows: 11, count: 15 } },
+  lightup: { easy: { rows: 5, count: 9 }, normal: { rows: 8, count: 18 }, hard: { rows: 10, count: 22 }, expert: { rows: 11, count: 24 } },
+  trail: { easy: { rows: 5, count: 9 }, normal: { rows: 5, count: 6 }, hard: { rows: 6, count: 15 }, expert: { rows: 6, count: 13 } },
+  fences: { easy: { rows: 5, count: 11 }, normal: { rows: 6, count: 13 }, hard: { rows: 6, count: 13 }, expert: { rows: 7, count: 17 } },
+  fillomino: { easy: { rows: 6, count: 11 }, normal: { rows: 7, count: 16 }, hard: { rows: 7, count: 15 }, expert: { rows: 8, count: 20 } },
+  bridges: { easy: { rows: 6, count: 7 }, normal: { rows: 7, count: 10 }, hard: { rows: 7, count: 12 }, expert: { rows: 8, count: 13 } },
+};
+/** The level pace's board at a level (null: the rules before it). */
+const paceBoard = (type: PaceGame, level: Level) => (levelPaceLive() ? PACE_BOARDS[type][level] : null);
+
 export const NORMAL_NUMBERS = {
   unblock: { cols: UNBLOCK_COLS, get cars() { return dec22Low("unblock", "normal") ?? 10; } },
   blockparty: { cols: 7, pieces: 9, pegs: 16 },
@@ -149,11 +171,11 @@ export const NORMAL_NUMBERS = {
   pipes: { get cols() { return prePuzzlesBPinned() ? 7 : PIPES_AUTO_LEVELS.normal.cols; }, get rows() { return prePuzzlesBPinned() ? 7 : PIPES_AUTO_LEVELS.normal.rows; }, scrambled: 0.8 },
   flow: { cols: 9, rows: 9, get pairs() { return dec22Low("flow", "normal") ?? 10; } },
   iceslide: { cols: SLIDE_COLS, rows: SLIDE_COLS, holes: 2 },
-  push: { crates: 5 },
+  push: { get crates() { return paceBoard("push", "normal")?.count ?? 5; } },
   laser: { bombs: 3, maxBombs: 4, shots: 3 },
-  gravity: { balls: 6, boards: 3 },
+  gravity: { balls: 6, get boards() { return paceBoard("gravity", "normal")?.rows ?? 3; } },
   // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026): Normal gives 3 digits (killerSudokuLevels.ts).
-  sudoku: { givens: KILLER_LEVELS.normal.givens },
+  sudoku: { get givens() { return paceBoard("sudoku", "normal")?.count ?? KILLER_LEVELS.normal.givens; } },
   // towerRev 2 (the scattered start, towerScatter.ts) deals four posts every time; before it Normal dealt 3 or 4.
   tower: { get pegs() { return towerScatterDealt() ? TOWER_SCATTER_PEGS : 3; }, maxPegs: 4, discs: 9 },
   tubes: { flasks: 10, capacity: 5, colours: 8 },
@@ -163,8 +185,8 @@ export const NORMAL_NUMBERS = {
   flood: { get cols() { return dealsAgreed("flood") ? FLOOD_AGREED.cols : FLOOD_SIZE; }, get rows() { return dealsAgreed("flood") ? FLOOD_AGREED.levels.normal.rows : FLOOD_SIZE; }, colours: 5 },
   minesweeper: { cols: 10, rows: 16, mines: 16 },
   tents: { rows: 9, trees: 12 },
-  shikaku: { rows: 11, get rects() { return dec22Low("shikaku", "normal") ?? 17; } },
-  lightup: { rows: 10, walls: 20 },
+  shikaku: { get rows() { return paceBoard("shikaku", "normal")?.rows ?? 11; }, get rects() { return paceBoard("shikaku", "normal")?.count ?? dec22Low("shikaku", "normal") ?? 17; } },
+  lightup: { get rows() { return paceBoard("lightup", "normal")?.rows ?? 10; }, get walls() { return paceBoard("lightup", "normal")?.count ?? 20; } },
   // Trail's crossing counts (trailRev 1, 22 Dec 2026), then its smaller grid (trailRev 2, 26 Dec 2026).
   trail: { get size() { return trailNow("normal")?.size ?? TR_SIZE; }, get givens() { return trailNow("normal")?.givens ?? 10; } },
   fences: { size: FENCES_SIZE, get clues() { return dealsAgreed("fences") ? LOOPLINE_AGREED.levels.normal.minClues : 15; } },
@@ -217,7 +239,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Heave: the warehouse and its crates. */
   push: (level) => {
-    const crates = settingsOf("push", level)?.crates ?? N.push.crates;
+    const crates = paceBoard("push", level)?.count ?? settingsOf("push", level)?.crates ?? N.push.crates;
     return board(PUSH_COLS, PUSH_COLS, crates, "ink", `${crates} crates to push home`);
   },
   /** Lightbender: the board and its bombs. */
@@ -231,14 +253,14 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   gravity: (level) => {
     const s = settingsOf("gravity", level);
     const balls = s?.balls ?? N.gravity.balls;
-    const boards = s?.boards ?? N.gravity.boards;
+    const boards = paceBoard("gravity", level)?.rows ?? s?.boards ?? N.gravity.boards;
     return row(boards, balls, `${boards} boards of ${balls} marbles`);
   },
   /** Box Six: the numbers given at the start. */
   sudoku: (level) => {
     // Killer Sudoku (sudokuRev 2): the level's own givens and cages; pinned to the stamp before, today's numbers.
     if (killerDealt()) {
-      const k = KILLER_LEVELS[level];
+      const k = { ...KILLER_LEVELS[level], givens: paceBoard("sudoku", level)?.count ?? KILLER_LEVELS[level].givens };
       return board(6, 6, k.givens, "ink", `${k.givens === 0 ? "No" : k.givens} ${k.givens === 1 ? "digit" : "digits"} given, cages of ${k.sizes[0]} to ${k.sizes[1]}${k.clashes === "check" ? ", clashes on Check" : ""}`);
     }
     const s = settingsOf("sudoku", level);
@@ -277,7 +299,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   nonogram: (level) => {
     const s = settingsOf("nonogram", level);
     const cols = s?.cols ?? N.nonogram.cols;
-    const rows = s?.rows ?? N.nonogram.rows;
+    const rows = paceBoard("nonogram", level)?.rows ?? s?.rows ?? N.nonogram.rows;
     return board(cols, rows, Math.round(cols * rows * 0.55), "ink", `a ${cols} by ${rows} picture`);
   },
   /** Colour Flood: the board and its blocked squares. */
@@ -303,22 +325,25 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   /** Tents and Trees: the board and its trees. */
   tents: (level) => {
     const s = settingsOf("tents", level);
-    const rows = s?.height ?? N.tents.rows;
-    const trees = low(s?.pairs, N.tents.trees);
+    const now = paceBoard("tents", level);
+    const rows = now?.rows ?? s?.height ?? N.tents.rows;
+    const trees = now?.count ?? low(s?.pairs, N.tents.trees);
     return board(TENTS_SIZE, rows, trees, "ink", `an ${TENTS_SIZE} by ${rows} board, ${trees} or more trees`);
   },
   /** Shikaku: the board and its numbers (one a rectangle). */
   shikaku: (level) => {
     const s = settingsOf("shikaku", level);
-    const rows = s?.height ?? N.shikaku.rows;
-    const rects = dec22Low("shikaku", level) ?? low(s?.rects, N.shikaku.rects);
+    const now = paceBoard("shikaku", level);
+    const rows = now?.rows ?? s?.height ?? N.shikaku.rows;
+    const rects = now?.count ?? dec22Low("shikaku", level) ?? low(s?.rects, N.shikaku.rects);
     return board(SHIKAKU_SIZE, rows, rects, "ink", `a ${SHIKAKU_SIZE} by ${rows} board, ${rects} or more rectangles`);
   },
   /** Lamplighter: the board and its walls. */
   lightup: (level) => {
     const s = settingsOf("lightup", level);
-    const rows = s?.height ?? N.lightup.rows;
-    const walls = low(s?.walls, N.lightup.walls);
+    const now = paceBoard("lightup", level);
+    const rows = now?.rows ?? s?.height ?? N.lightup.rows;
+    const walls = now?.count ?? low(s?.walls, N.lightup.walls);
     return board(LIGHTUP_SIZE, rows, walls, "ink", `a ${LIGHTUP_SIZE} by ${rows} board, ${walls} or more walls`);
   },
   /** Trail: the board and the numbers shown. */
@@ -326,14 +351,16 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
     const s = settingsOf("trail", level);
     const now = trailNow(level);
     const n = now?.size ?? s?.size ?? N.trail.size;
-    const givens = now?.givens ?? s?.givens ?? N.trail.givens;
+    const givens = paceBoard("trail", level)?.count ?? now?.givens ?? s?.givens ?? N.trail.givens;
     return board(n, n, givens, "gold", `1 to ${n * n}, ${givens} numbers shown`);
   },
   /** Loopline: the grid and its numbered squares. */
   fences: (level) => {
     if (dealsAgreed("fences")) {
       const a = LOOPLINE_AGREED.levels[level];
-      return board(a.size, a.size, a.minClues, "ink", `a ${a.size} by ${a.size} grid, ${a.minClues} or more numbers`);
+      const now = paceBoard("fences", level);
+      const [n, clues] = [now?.rows ?? a.size, now?.count ?? a.minClues];
+      return board(n, n, clues, "ink", `a ${n} by ${n} grid, ${clues} or more numbers`);
     }
     const s = settingsOf("fences", level);
     const n = s?.size ?? N.fences.size;
@@ -343,8 +370,9 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   /** Regions: the grid and the numbers shown. */
   fillomino: (level) => {
     if (dealsAgreed("fillomino")) {
-      const a = REGIONS_AGREED.levels[level];
-      return board(a.size, a.size, REGIONS_NUMBERS_FROM[level], "ink", `a ${a.size} by ${a.size} grid, ${REGIONS_NUMBERS_FROM[level]} or more numbers shown`);
+      const now = paceBoard("fillomino", level);
+      const [n, givens] = [now?.rows ?? REGIONS_AGREED.levels[level].size, now?.count ?? REGIONS_NUMBERS_FROM[level]];
+      return board(n, n, givens, "ink", `a ${n} by ${n} grid, ${givens} or more numbers shown`);
     }
     const s = settingsOf("fillomino", level);
     const n = s?.size ?? N.fillomino.size;
@@ -354,8 +382,9 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   /** Island Link: the sea and its islands. */
   bridges: (level) => {
     const s = settingsOf("bridges", level);
-    const n = s?.size ?? N.bridges.size;
-    const islands = low(s?.islands, N.bridges.islands);
+    const now = paceBoard("bridges", level);
+    const n = now?.rows ?? s?.size ?? N.bridges.size;
+    const islands = now?.count ?? low(s?.islands, N.bridges.islands);
     return board(n, n, islands, "gold", `${islands} or more islands on a ${n} by ${n} sea`);
   },
 };

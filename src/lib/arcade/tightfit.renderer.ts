@@ -29,7 +29,8 @@ import {
   tfOutline,
   tightFitIsOver,
   tightFitWon,
-  TIGHT_FIT_LEVEL_SPECS,
+  tightFitSpec,
+  type TightFitRev,
   type TightFitCube,
   type TightFitLevel,
   type TightFitState,
@@ -782,7 +783,7 @@ function shield(ctx: CanvasRenderingContext2D, x: number, y: number, on: boolean
 }
 
 function drawTop(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitView): void {
-  const spec = TIGHT_FIT_LEVEL_SPECS[s.level];
+  const spec = tightFitSpec(s.level, s.rev);
   noteHud({ label: "Walls", value: `${s.passed} / ${s.walls.length}`, main: true, gold: s.passed === s.walls.length });
   noteHud({ label: "Shields", value: `${s.shields} / ${spec.shields}` });
   if (!hudInWorld()) return;
@@ -835,11 +836,11 @@ export interface TightFitDrawOptions {
 /** Units of cave gone by while a wall that has been met rushes past. */
 const PASS_RUN = 2 * BAY;
 /** How far off a wall starts: every wall comes at its level's one pace, so the longer look at a pair's first is a longer way (up to where its hole would be too small to read). */
-const deepOf = (level: TightFitLevel, wall: TightFitWall): number => Math.min(106, (DEEP * tfArrive(level, wall)) / TIGHT_FIT_LEVEL_SPECS[level].arrive);
+const deepOf = (level: TightFitLevel, wall: TightFitWall, rev: TightFitRev): number => Math.min(106, (DEEP * tfArrive(level, wall, rev)) / tightFitSpec(level, rev).arrive);
 /** Units of cave gone by before wall `i`. */
 function runTo(s: TightFitState, i: number): number {
   let run = 0;
-  for (let j = 0; j < i; j++) run += deepOf(s.level, s.walls[j]!) + PASS_RUN;
+  for (let j = 0; j < i; j++) run += deepOf(s.level, s.walls[j]!, s.rev) + PASS_RUN;
   return run;
 }
 
@@ -967,8 +968,8 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
     return;
   }
   const wall = s.walls[s.i]!;
-  const total = tfArrive(s.level, wall) * TF_PACE;
-  const deep = deepOf(s.level, wall);
+  const total = tfArrive(s.level, wall, s.rev) * TF_PACE;
+  const deep = deepOf(s.level, wall, s.rev);
   const met = s.pause > 0 ? s.done.at(-1)! : null;
   // Rev 2 takes what the wall waited for the last turn off the pause.
   const whole = (met?.ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE) - (met?.waited ?? 0);
@@ -992,11 +993,11 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
   // The wall slows into view, keeps an even pace, and once met rushes by.
   const wz = met ? -past * (met.ok ? 2.3 : 0) : deep * (s.z / total);
   const gone = met ? (met.ok ? 1 - easeStep(past, 7, 5) : 1 - easeStep(past, 26, 14)) : on ? 1 : clamp01(age / 4); // quickly: a half-clear dark wall greyed the cave's bright mouth
-  drawArches(ctx, v, run, rgb, 200, stays ? deepOf(s.level, s.walls[s.i + 1]!) : wz);
+  drawArches(ctx, v, run, rgb, 200, stays ? deepOf(s.level, s.walls[s.i + 1]!, s.rev) : wz);
   if (stays) {
     // The second wall is there already, behind the first.
     const next = s.walls[s.i + 1]!;
-    const far = deepOf(s.level, next);
+    const far = deepOf(s.level, next, s.rev);
     drawWall(ctx, v, next, { z: far, alpha: easeStep(past, 0, 10), rgb, hot: "#ffffff", hotRgb: HOLE });
     drawArches(ctx, v, run, rgb, far, wz);
   }

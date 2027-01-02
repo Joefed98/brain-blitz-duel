@@ -4,17 +4,19 @@ import type { Graded } from "../grade";
 import { seededRng } from "../seededRng";
 import { cleanPoints, speedPoints } from "../standard/shape";
 import type { FillominoPuzzleData } from "../types";
-import { FILLOMINO_REV_AGREED, REGIONS_AGREED, regionViolationStrokes, type RegionsLevel } from "./regions";
+import { FILLOMINO_REV_AGREED, REGIONS_AGREED, regionsLevels, regionViolationStrokes, type RegionsLevel } from "./regions";
 import { REGIONS_BANK } from "./regionsBank.data";
+import { REGIONS_PACE_BANK } from "./regionsPaceBank.data";
+import { levelPaceLive } from "../levelPace";
 import { agreedFinish, agreedUnfinished, type AgreedRun } from "./shell.server";
 import { turnSquare } from "./squareTurns";
 
 /** A board of the level's bank, turned or mirrored, both from the seed. */
 export function dealRegionsAgreed(seed: number, level: RegionsLevel = "normal"): FillominoPuzzleData {
   const rng = seededRng(seed);
-  const L = REGIONS_AGREED.levels[level];
+  const L = regionsLevels()[level];
   const { size } = L;
-  const [solution = "", given = "", linkText = ""] = rng.pick(REGIONS_BANK[level]).split("|");
+  const [solution = "", given = "", linkText = ""] = rng.pick((levelPaceLive() && REGIONS_PACE_BANK[level]) || REGIONS_BANK[level]).split("|");
   const at = turnSquare(size, rng.below(8));
   const turned = (text: string) => {
     const out = new Array<number>(size * size).fill(0);

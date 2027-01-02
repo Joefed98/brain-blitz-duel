@@ -119,6 +119,15 @@ export const PUSH_PLATE_LEVELS: Record<"easy" | "normal" | "hard" | "expert", Pu
   hard: { crates: 6, far: 3, farCrates: 1, bay: 0, pushes: [18, 34], twice: true, bank: 130 },
   expert: { crates: 7, far: 3, farCrates: 2, bay: 1, pushes: [20, 40], bank: 120 },
 };
+/**
+ * The level pace (paceRev 1, 2 Jan 2027): shorter warehouses for Easy, Normal and Hard, whose boards took a good player 54, 96
+ * and 133 s. Expert keeps its bank. Boards: PLATE_PACE=1 scripts/push-plate-bank.ts.
+ */
+export const PUSH_PACE_LEVELS: Record<"easy" | "normal" | "hard", PushPlateLevel> = {
+  easy: { crates: 3, far: 1, farCrates: 0, bay: 0, pushes: [5, 7], bank: 400 },
+  normal: { crates: 4, far: 2, farCrates: 1, bay: 0, pushes: [10, 14], openWithin: [3, 8], homeWithinMs: 20_000, bank: 400 },
+  hard: { crates: 5, far: 3, farCrates: 1, bay: 0, pushes: [15, 20], twice: true, bank: 400 },
+};
 /** Full speed at every level (seconds), and the strong player it is checked against: ms to read the room, for each step, and to line up each crate. */
 export const PUSH_PLATE_FULL_BY_S = 45;
 export const PUSH_PLATE_PACE = { readMs: 6_000, stepMs: 180, lineUpMs: 700 } as const;

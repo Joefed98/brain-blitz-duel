@@ -1,4 +1,5 @@
 /** Small shared pieces for the agreed Logic checks (22 Dec 2026): the tally, live room deals and timed answers. */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -25,9 +26,17 @@ export function done(name: string): void {
 /** Room seeds spread as rooms' are. */
 export const roomSeeds = (n: number) => Array.from({ length: n }, (_, i) => (0x51ed + i * 7919) >>> 0);
 
-/** A live room deal at a level. */
-export function deal<P>(type: PuzzleType, level: KitLevel, seed: number): P {
-  return withSeededRandom(seed, () => generatePuzzle(type, { bankSeed: seed, ...(level === "normal" ? {} : { level }) })) as unknown as P;
+/**
+ * A room deal at a level, as these games were dealt from 22 Dec 2026 (their checks prove those boards and clocks). Since 2 Jan
+ * 2027 rooms add the level pace, which wide-boards-check, flood-plan-check and level-pace-check prove (`livePace`).
+ */
+export function deal<P>(type: PuzzleType, level: KitLevel, seed: number, livePace = false): P {
+  const was = setDealPin("preLevelPace", !livePace); // beside any pin the check set
+  try {
+    return withSeededRandom(seed, () => generatePuzzle(type, { bankSeed: seed, ...(level === "normal" ? {} : { level }) })) as unknown as P;
+  } finally {
+    setDealPin("preLevelPace", was);
+  }
 }
 export const publicHalf = <P>(p: P): P => splitPuzzle(p as unknown as PuzzleData).pub as unknown as P;
 

@@ -30,11 +30,13 @@ import { hashInts } from "./cards/cards";
 import { isin, isqrt } from "./trig";
 
 export const FRAGILE_REV = 1;
-/** The kinder touch (30 Dec 2026): what is dealt now. */
+/** The kinder touch (30 Dec 2026). */
 export const FRAGILE_REV_TOUCH = 2;
-export type FragileRev = 1 | 2;
+/** The level pace (2 Jan 2027): revision 2's touch on FRAGILE_PACE_LEVELS. What is dealt now. */
+export const FRAGILE_REV_PACE = 3;
+export type FragileRev = 1 | 2 | 3;
 export function fragileRevOf(rev: unknown): FragileRev {
-  return rev === FRAGILE_REV_TOUCH ? 2 : 1;
+  return rev === FRAGILE_REV_PACE ? 3 : rev === FRAGILE_REV_TOUCH ? 2 : 1;
 }
 
 /* ================================ The hall ================================ */
@@ -126,6 +128,18 @@ export const FRAGILE_LEVELS: Readonly<Record<Level, FragileLevel>> = {
   expert: { n: 25, g: 36, heavyG: 50, fill: 690, ring: 44, move: 125, crack: 3200, up: 5, gold: 270, heavy: 5 },
 };
 
+/** Revision 3's levels: Easy gives a newcomer's two globes time and a still, wide ring; Hard and Expert sit a step nearer a master. */
+export const FRAGILE_PACE_LEVELS: Readonly<Record<Level, FragileLevel>> = {
+  easy: { n: 9, g: 22, heavyG: 22, fill: 520, ring: 66, move: 24, crack: 0, up: 3, gold: 0, heavy: 0 },
+  normal: FRAGILE_LEVELS.normal,
+  hard: { ...FRAGILE_LEVELS.hard, g: 33, heavyG: 33, ring: 50, gold: 330 },
+  expert: { ...FRAGILE_LEVELS.expert, n: 22, g: 34, heavyG: 42, ring: 50, move: 115, gold: 330, heavy: 3 },
+};
+/** The settings a state is played on. */
+export function fragileLevelFor(s: Pick<FragileState, "level" | "rev">): FragileLevel {
+  return (s.rev === FRAGILE_REV_PACE ? FRAGILE_PACE_LEVELS : FRAGILE_LEVELS)[s.level];
+}
+
 export function fragileLevelOf(level?: Level | null): Level {
   return level && (LEVELS as readonly string[]).includes(level) ? level : "normal";
 }
@@ -195,8 +209,8 @@ export const FR_POP = { launch: 1, flick: 2, full: 3, bank: 4, rim: 5, clink: 6,
 
 export interface FragileState {
   level: Level;
-  /** 2 from fragileRev 2, with what its touch remembers; absent on revision 1. */
-  rev?: 2;
+  /** 2 or 3 from fragileRev 2, with what its touch remembers; absent on revision 1. */
+  rev?: 2 | 3;
   kind?: FragileKind;
   tick: number;
   /** The round's globes and the next one on the rack. */
@@ -226,8 +240,8 @@ export interface FragileState {
 }
 
 /** A full globe: the fill counts hundredths of a rate-1 tick, so each level's full is `fill` × 100. */
-export function fragileFull(s: Pick<FragileState, "level">): number {
-  return FRAGILE_LEVELS[s.level].fill * 100;
+export function fragileFull(s: Pick<FragileState, "level" | "rev">): number {
+  return fragileLevelFor(s).fill * 100;
 }
 
 /** The rack's tip: 1.2 to 2.2 px a tick to one side. */
@@ -237,7 +251,7 @@ const SIZES = [21, 24, 24, 28] as const;
 
 export function fragileInit(seed: number, levelName?: Level | null, rev: FragileRev = FRAGILE_REV): FragileState {
   const level = fragileLevelOf(levelName);
-  const lv = FRAGILE_LEVELS[level];
+  const lv = (rev === FRAGILE_REV_PACE ? FRAGILE_PACE_LEVELS : FRAGILE_LEVELS)[level];
   let rng = seed | 0;
   const draw = (n: number) => {
     const d = rngBelow(rng, n);
@@ -257,13 +271,13 @@ export function fragileInit(seed: number, levelName?: Level | null, rev: Fragile
   return {
     level, tick: 0, rack, next: 0, load: 0, phase: draw(65536), pace: 84 + draw(42), up: [], banked: 0, smashed: 0, juggled: 0, most: 0,
     down: 0, path: [], fromX: 0, fromY: 0, fromT: 0, acted: 0, ended: 0, endTick: 0, pops: [],
-    ...(rev === FRAGILE_REV_TOUCH ? { rev: 2 as const, kind: { caught: 0, x: 0, y: 0, vx: 0, vy: 0, t: 0, qx: 0, qy: 0, save: 0 } } : {}),
+    ...(rev >= FRAGILE_REV_TOUCH ? { rev: rev as 2 | 3, kind: { caught: 0, x: 0, y: 0, vx: 0, vy: 0, t: 0, qx: 0, qy: 0, save: 0 } } : {}),
   };
 }
 
 /** The ring's middle (1/256 px) at a tick. */
 export function fragileRingX(s: Pick<FragileState, "level" | "phase" | "pace">, tick: number): number {
-  return FR_W * 128 + ((isin(s.phase + s.pace * tick) * FRAGILE_LEVELS[s.level].move) >> 6);
+  return FR_W * 128 + ((isin(s.phase + s.pace * tick) * fragileLevelFor(s).move) >> 6);
 }
 
 /** Ticks of light a globe gains each tick with `n` up, in hundredths. */
@@ -320,7 +334,7 @@ function touching(e: Pick<FragileFlyer, "x" | "y">, ax: number, ay: number, x: n
 
 export function fragileStep(prev: FragileState, input: ArcadeInputEvent | null): FragileState {
   if (prev.ended) return prev;
-  const lv = FRAGILE_LEVELS[prev.level];
+  const lv = fragileLevelFor(prev);
   const tick = prev.tick + 1;
   const s: FragileState = { ...prev, tick, up: prev.up.map((g) => ({ ...g })), pops: prev.pops };
   const pops: FragilePop[] = [];
@@ -610,6 +624,8 @@ export const FRAGILE_STD_SPEC: StdSpec = {
 
 /** The same parts under revision 2's stamp. */
 export const FRAGILE2_STD_SPEC: StdSpec = { ...FRAGILE_STD_SPEC, rev: FRAGILE_REV_TOUCH };
+/** And under revision 3's. */
+export const FRAGILE3_STD_SPEC: StdSpec = { ...FRAGILE_STD_SPEC, rev: FRAGILE_REV_PACE };
 
 export function fragileStdParts(s: FragileState): StdPart[] {
   const n = s.rack.length;

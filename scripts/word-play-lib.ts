@@ -1,4 +1,5 @@
 /** Shared by the Word gameplay build's checks (22 Dec 2026): the assertion counter, deals and grades. Script-only. */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -24,9 +25,9 @@ export function checker(name: string) {
   };
 }
 
-/** A room's deal (the seed also fixes anything a deal draws freely). */
+/** A room's deal before the level pace (2 Jan 2027: level-pace-check has the deals since), the seed also fixing anything a deal draws freely. */
 export function playDeal<T extends PuzzleType>(type: T, level: Level, seed: number): Extract<PuzzleData, { type: T }> {
-  return withSeededRandom(seed, () => generatePuzzle(type, { bankSeed: seed, ...(level === "normal" ? {} : { level }) })) as Extract<PuzzleData, { type: T }>;
+  return withDealOptions({ pins: ["preLevelPace"] }, () => withSeededRandom(seed, () => generatePuzzle(type, { bankSeed: seed, ...(level === "normal" ? {} : { level }) }))) as Extract<PuzzleData, { type: T }>;
 }
 
 /** The server's grade of an answer finished at `usedMs` on the round clock. */

@@ -3,6 +3,7 @@ import type { Play } from "../lib";
 /** Played at par, with one tap on a locked paint. Row B is the bottom right corner's (a move of 10 and up). */
 export default (async (d) => {
   const { solution } = d.puzzle as { solution: number[] };
+  const end = solution.length;
   const pot = (move: number) => `[data-front="${Math.floor(move / 10)}"] [data-pot="${move % 10}"]`;
   await d.clip("Tap a colour to spread it", async () => {
     await d.wait(700);
@@ -15,12 +16,12 @@ export default (async (d) => {
   });
   await d.clip("Touching corners join", async () => {
     await d.wait(300);
-    for (const m of solution.slice(2, 8)) await d.tap(pot(m), { after: 720 });
-    await d.tap(pot(solution[8]!), { after: 1700 });
+    for (const m of solution.slice(2, end - 3)) await d.tap(pot(m), { after: 720 });
+    await d.tap(pot(solution[end - 3]!), { after: 1700 });
   });
   await d.clip("Fill it in the fewest moves", async () => {
     await d.wait(500);
-    await d.tap(pot(solution[9]!), { after: 1000 });
-    await d.tap(pot(solution[10]!), { after: 2600 });
+    await d.tap(pot(solution[end - 2]!), { after: 1000 });
+    await d.tap(pot(solution[end - 1]!), { after: 2600 });
   });
 }) satisfies Play;

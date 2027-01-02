@@ -40,8 +40,8 @@ export function thiefLevelOf(level: Level | null | undefined): ThiefLevel {
 
 /** One plain line a level, for the intro and help in the second half. */
 export const THIEF_LEVEL_ABOUT: Record<Level, string> = {
-  easy: "20 letters, slower; 3-letter words bank; 8 points to finish.",
+  easy: "20 letters, slower; 3-letter words bank; 7 points to finish.",
   normal: "24 letters; 3-letter words bank; 12 points to finish.",
   hard: "26 faster letters, J, X and Z can come up; 4-letter words and up; 13 points to finish.",
-  expert: "28 fast letters, Q too; 4-letter words and up; 15 points to finish.",
+  expert: "28 fast letters, Q too; 4-letter words and up; 17 points to finish.",
 };
