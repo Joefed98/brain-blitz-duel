@@ -172,3 +172,6 @@ For the following sets the local harness can also resize a running board for its
 | [The Divide](divide/) | Sweep light across captured land sooner and hold a large surviving area. | Compare the captured share with target and show loops and cuts. |
 | [One Bolt](onebolt/) | Stagger the hall lights more tightly and delay the fade in the last hall. | Compare halls and robots with totals and show what remained. |
 | [Hit Me](hitme/) | Space the winning lights across the table and keep the fleet visible with one ship left. | Compare ships cleared with the fleet, lives left and exact hits. |
+| [Iron Wall](bastion/) | Stagger the collapsing defences and hold a late breach before the dust takes over. | Shorten armour and tank labels so the counts fit under the battlefield. |
+| [Night Shift](nightshift/) | Carry the alarm or escape through the last floor at different speeds. | Keep escaped floors and sightings with the last room. |
+| [Swerve](swerve/) | Speed the home flight and hold the approach when close. | Mark progress, remaining course, hits and boosts. |

@@ -446,6 +446,17 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
   );
 }
 
+function SwerveRacePicture({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
+  if (puzzle.type !== "swerve" || (puzzle.swerveRev ?? 0) < SWERVE_REV_RACE || !myAnswer) return null;
+  const { state, finished, flown, raceSeconds } = replaySwerveRaceRun(puzzle.seed, myAnswer, puzzleLevel(puzzle), puzzle.best);
+  return (
+    <div className="text-center text-sm font-bold tabular-nums">
+      <progress className="block w-full accent-primary" value={flown} max={100} aria-label="Course flown" />
+      {finished ? `Home in ${raceSeconds.toFixed(1)} s` : `${100 - flown}% left`} · {state.crashes} hits · {state.boosts} boosts
+    </div>
+  );
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "swerve") return null;
   if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
@@ -511,6 +522,7 @@ export const swervePuzzle: PuzzleDefinition = {
   IntroExample: SwerveRaceIntroExample,
   Stage,
   Reveal,
+  RunPicture: SwerveRacePicture,
   roundEnd: arcadeRoundEnd<SvState>({
     // An older deal ends as it did.
     // swerveRev 6, the race: through the ring, or short of it when the clock runs out.

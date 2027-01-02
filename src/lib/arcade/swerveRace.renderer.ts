@@ -283,7 +283,7 @@ export function svrSee(view: SvrView, state: SvrState, now: number): SvrShown {
     const t = view.over,
       dir: V = [b.cx / M, b.cy / M, b.cz / M],
       slow = 1 - Math.exp(-t / 0.9),
-      go = s.done ? v * t + 26 * t * t : v * 0.9 * slow,
+      go = s.done ? v * t + 32 * t * t : v * 0.9 * slow,
       cam = v * 0.9 * slow;
     const on = (q: V, k2: number): void => {
       q[0] += dir[0] * k2;
@@ -293,7 +293,7 @@ export function svrSee(view: SvrView, state: SvrState, now: number): SvrShown {
     on(p, go);
     on(eye, cam);
     on(look, cam);
-    if (!s.done) view.flame = ease(view.flame, 0, 90);
+    if (!s.done) view.flame = ease(view.flame, 0, s.far >= 0.9 * svrCourse(s.seed, s.level).len ? 210 : 90);
   }
   view.shown = {
     s,

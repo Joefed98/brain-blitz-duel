@@ -42,7 +42,8 @@ export function drawNightshift2(c: Ctx, s: NsState, size: CanvasSize, live: bool
 }
 
 export function drawNightshiftFinish(c: Ctx, s: NsState, size: CanvasSize, end: ActionEnd): void {
-  const t = end.still ? 99 : end.t;
+  const lead = end.outcome.result === "win" ? 0.18 : s.fi === NS_FLOORS - 1 ? -0.25 : 0;
+  const t = end.still ? 99 : end.t + lead * Math.sin(Math.PI * end.p);
   if (end.outcome.result === "win") win(c, s, size, t);
   else loss(c, s, size, t, end.outcome.cause === "beam");
 }

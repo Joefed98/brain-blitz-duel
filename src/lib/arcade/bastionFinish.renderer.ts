@@ -8,6 +8,7 @@ import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { debris, endPiece, facing, fieldImage, fieldMuzzle, glow, kitPiece, kitSpin, paintFieldBreach, scatter } from "./bastionField.renderer";
+import { BT2_RUN_TICKS } from "./bastionTank";
 import { BASTION_KIT } from "./bastionField.data";
 import { valleyRects, valleySurvived, ROAD_BRIDGE, ROAD_HILL, ROAD_WEST, VALLEY_LENGTH, VALLEY_W, type ValleyRects, type ValleyState } from "./bastionValley";
 
@@ -202,7 +203,8 @@ export function paintBastionFinish(ctx: Ctx, state: ValleyState, outcome: RoundO
   if (!fieldImage("kit") || !fieldImage("ends")) return false;
   if (outcome.result === "win") return paintHeld(ctx, ms, view);
   if (!fieldImage("breach")) return false;
-  return paintBreach(ctx, state, ms, view);
+  const heldLate = !view.still && state.tick >= BT2_RUN_TICKS * 0.9;
+  return paintBreach(ctx, state, heldLate ? ms - 240 * Math.sin(Math.PI * Math.min(1, ms / 3000)) : ms, view);
 }
 
 /** Three places to set alight: the nearest tanks on the field, then where the last ones died, then the roads. */
@@ -221,7 +223,7 @@ function targets(view: FinishView): FinishTank[] {
 function paintHeld(ctx: Ctx, ms: number, view: FinishView): boolean {
   const list = targets(view);
   // The last tank first, then the others, one at a time.
-  const at = (n: number) => [FALL_MS, 1130, 1880][n] ?? Math.min(2500, 2100 + (n - 3) * 130);
+  const at = (n: number) => [FALL_MS, 990, 1630][n] ?? Math.min(2500, 2100 + (n - 3) * 130);
   const gone = new Set(list.filter((_, n) => ms >= at(n)).map((t) => t.i));
   overcast(ctx, view.still ? 1 : Math.min(1, ms / 420));
   view.front?.(gone);

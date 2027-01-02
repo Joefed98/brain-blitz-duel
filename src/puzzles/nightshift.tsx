@@ -144,19 +144,15 @@ function NightshiftStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   );
 }
 
-function NightshiftReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+function NightshiftReveal({ puzzle, myAnswer }: Pick<PuzzleRevealProps, "puzzle" | "myAnswer">) {
   const data = nightshiftDealOf(puzzle);
   if (!data) return null;
   const r = replayNightshiftRun(data.seed, myAnswer ?? "", puzzleLevel(data), undefined, data.shiftRev);
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto px-3" data-nightshift-reveal="">
+    <div className="w-full" data-nightshift-reveal="">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
         {`${r.floors} of 3 floors · ${r.seen ? `seen ${r.seen} time${r.seen === 1 ? "" : "s"}` : "never seen"}`}
       </p>
-      {r.parts.map((part) => (
-        <p key={part.key} className="shrink-0 text-center font-mono text-sm text-foreground" data-nightshift-part={part.key}>{`${part.label}: ${part.detail} · ${part.points} of ${part.max}`}</p>
-      ))}
-      <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">Same floors, same guards, for everyone</p>
     </div>
   );
 }
@@ -185,6 +181,7 @@ export const nightshiftPuzzleParts = {
   IntroExample: NightshiftIntroExample,
   Stage: NightshiftStage,
   Reveal: NightshiftReveal,
+  RunPicture: NightshiftReveal,
   roundEnd: arcadeRoundEnd<NsState>({
     // An older deal ends as it did.
     outcome: (s) => (s.rev >= SHIFT_REV_HEIST ? nightshiftOutcome(s) : null),

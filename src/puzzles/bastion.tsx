@@ -470,8 +470,8 @@ function ValleyReveal({ seed, answer, level, rev }: { seed: number; answer: stri
   // eslint-disable-next-line react-hooks/exhaustive-deps -- painted again as each picture arrives
   const paint = useMemo(() => (ctx: CanvasRenderingContext2D) => paintValleySummary(ctx, state), [state, art]);
   const stats = [
-    { value: `${state.destroyedHp} / ${valleyArmour(state.lvl)}`, label: "Armour destroyed" },
-    { value: `${state.kills} / ${valleyTankCount(state.lvl)}`, label: "Tanks destroyed" },
+    { value: `${state.destroyedHp} / ${valleyArmour(state.lvl)}`, label: "Armour hit" },
+    { value: `${state.kills} / ${valleyTankCount(state.lvl)}`, label: "Tanks down" },
     { value: `${state.health} / ${VALLEY.health}`, label: "Base health" },
   ];
   return <RunSummary stats={stats} rows={valleySummaryRows(state)} paint={paint} w={VALLEY_SUMMARY_W} h={VALLEY_SUMMARY_H} />;
