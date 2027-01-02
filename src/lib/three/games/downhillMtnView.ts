@@ -15,6 +15,7 @@ import { dvHill, type DvHill } from "@/lib/arcade/downhillView";
 import type { ThreeHost } from "../host";
 import type { PropSet } from "../loader";
 import { cameraMatrices, project } from "../projection";
+import { RivalGhost3d } from "../rivalGhost3d";
 import type { ThreeView } from "../view";
 import type { V3 } from "./athleteRig";
 import { dh3dHeading, dh3dMps, dh3dPlayPose, dh3dRing, dh3dS, dh3dWidths, dh3dX, easeK, type DownhillCamEase } from "./downhill3dLayout";
@@ -70,6 +71,8 @@ class Tracks {
 export class DownhillMtnView implements ThreeView<DownhillState> {
   readonly world: MountainWorld;
   readonly cap: SkiCaptain;
+  /** The opponent in a ranked race. */
+  private readonly ghost: RivalGhost3d<SkiCaptain>;
   private readonly hill: DvHill;
   private readonly finishS: number;
   private readonly tracks = new Tracks();
@@ -107,6 +110,10 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     this.world = new MountainWorld(host, { gates: plan.gates, finish: plan.finish, lv: state.lv }, this.hill, dh3dWidths(state.rev), plan.race ? mtnRace(state) : undefined);
     this.cap = new SkiCaptain(captain, host.software, plan.race ? {} : undefined);
     this.race = plan.race ? new RaceLayer(s, captain, state, this.hill, this.finishS) : null;
+    this.ghost = new RivalGhost3d(host, () => {
+      const model = new SkiCaptain(captain, true, plan.race ? {} : undefined);
+      return { root: model, model, free: () => model.dispose() };
+    });
     const px = () => host.renderer?.domElement.height || 800;
     this.billow = new Puffs("#ffffff", px, { op: 0.9, snow: true }); // design-lint-ignore: 3D game art (thrown snow)
     this.grains = new Puffs("#ffffff", px, { hard: true }); // design-lint-ignore: 3D game art (thrown snow)
@@ -205,6 +212,14 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
       this.race.field(run);
       this.race.poles(state, (i, side, a) => this.world.bend(i, side, a));
     }
+    this.ghost.see((cap, g) => {
+      const X = dh3dX(g.gx / 256), S = dh3dS(g.gy / 256), along = dh3dS((g.vel?.[1] ?? 0) / 256), turn = Math.max(-0.9, Math.min(0.9, dh3dHeading(g.vel?.[0] ?? 0, g.vel?.[1] ?? 0)));
+      const down = Math.atan(this.race?.slope(X, S) ?? hill.slope(S)), side = Math.max(-1, Math.min(1, turn / 0.55)) * smooth(2, 9, along);
+      cap.pose({ lean: side, tuck: smooth(17, 25, along) * (1 - Math.abs(side)), plant: 0, drive: 0, rest: 0 }, state.tick / 60, Math.min(1, along / 32), down * (Math.cos(turn) - 0.6));
+      cap.rotation.set(-down * 0.6, -turn, 0, "YXZ");
+      cap.position.set(X, (this.race?.high(X, S) ?? hill.y(S)) + (g.gz ?? 0) / 5120, -S);
+      return over ? 0 : smooth(0.5, 1.8, Math.hypot(X - x, S - s));
+    });
 
     // His way down, a point every other tick; at the end his last metres.
     const ring = over ? null : dh3dRing(state), carve = Math.abs(lean);
@@ -364,6 +379,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     freeTextures(this.host.scene);
     this.world.dispose();
     this.cap.dispose();
+    this.ghost.drop();
     this.race?.dispose();
     this.over2d?.remove();
     this.host.dispose();

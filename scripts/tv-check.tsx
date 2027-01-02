@@ -357,7 +357,7 @@ for (const key of ["window", "document", "navigator", "HTMLElement", "Element", 
     [{ status: "finished", current_round: 3, phase: "result" }, "podium"],
   ];
   for (const [o, want] of moments) check(S.tvMomentOf(at(o)) === want, `${o.status ?? "in_progress"} ${o.phase} round ${o.current_round}: the TV shows ${want} (${S.tvMomentOf(at(o))})`);
-  check(Object.keys(S.TV_BEDS).length === 11 && S.TV_BEDS.lobby === "lobby_loop" && S.TV_BEDS.round === "standings_loop" && S.TV_BEDS.podium === "podium_loop" && S.TV_BEDS.live === null, "each moment's bed is the room's own (round music in the live round)");
+  check(Object.keys(S.TV_BEDS).length === 12 && S.TV_BEDS.draft === "lobby_loop" && S.TV_BEDS.lobby === "lobby_loop" && S.TV_BEDS.round === "standings_loop" && S.TV_BEDS.podium === "podium_loop" && S.TV_BEDS.live === null, "each moment's bed is the room's own (round music in the live round)");
   const title = at({ current_round: 2, phase: "round_title" });
   check(title.game === null && title.category === "arcade", "the round title: its category as the phones show it, still no game");
   check(at({ current_round: 1, phase: "starting" }).category === null, "Prepare to Duel names no round's category");

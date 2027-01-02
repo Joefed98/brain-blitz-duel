@@ -223,7 +223,7 @@ const drawnLine = (names: readonly string[]) => `${names.slice(0, -1).join(", ")
 function lobbySettings(stored: unknown): RoomSettings {
   const read = readRoomSettings(stored);
   const categories = read.categories;
-  return read.legacy ? { picks: read.settings.picks, rounds: roomRoundCount(categories) } : read.settings;
+  return read.legacy ? { ...read.settings, rounds: roomRoundCount(categories) } : read.settings;
 }
 
 /** The waiting room for two to sixteen players. */

@@ -65,7 +65,7 @@ export const rowMid = (g: CodeGeometry, r: number): number => rowTop(g, r) + g.r
 export const pegX = (g: CodeGeometry, i: number): number => g.cx + i * g.col;
 
 /** The gradients every peg and shelf reads, one set an svg (`id` keeps two boards on a page apart). */
-// The local gradient component would otherwise remount every SVG stop on every clock tick.
+// The board clock can tick without remounting each gradient and its stops.
 export const CodeDefs = memo(function CodeDefs({ id }: { id: string }) {
   const V = ({ n, stops }: { n: string; stops: [number, string][] }) => (
     <linearGradient id={`${id}-${n}`} x1="0" y1="0" x2="0" y2="1">
@@ -136,7 +136,7 @@ export function CodePeg({ id, c, d, bare }: { id: string; c: number; d: number; 
 }
 
 /** A tray key's peg. */
-export function TrayPeg({ c, size }: { c: number; size: number }) {
+export const TrayPeg = memo(function TrayPeg({ c, size }: { c: number; size: number }) {
   const id = `cbt${useId().replace(/[^a-z0-9]/gi, "")}`;
   return (
     <svg className="cbx-peg" width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} aria-hidden="true">
@@ -144,7 +144,7 @@ export function TrayPeg({ c, size }: { c: number; size: number }) {
       <CodePeg id={id} c={c} d={size} />
     </svg>
   );
-}
+});
 
 /** The marks, three to a line, pins first; a checked row with none carries a short dash. */
 export function Marks({ marks, drop }: { marks: readonly [number, number]; drop?: boolean | undefined }) {

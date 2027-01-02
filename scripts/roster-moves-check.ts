@@ -47,10 +47,9 @@ ok(PRACTICE_ONLY_TYPES.has("blowfirst"), "Who Blows First starts as practice onl
 ok(PRACTICE_ONLY_TYPES.has("fragile"), "Fragile is practice only");
 ok(PRACTICE_ONLY_TYPES.has("tightfit"), "Tight Fit, new on 27 Dec 2026, starts practice only");
 ok(isDealt("onematch") && isRanked("onematch"), "One Match is dealt everywhere, Ranked included (Joe, 1 Jan 2027)");
-ok(["onebolt", "hitme"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "One Bolt and Hit Me are practice only (27 Dec 2026)");
-ok(["pastlives", "sender"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Past Lives and Return to Sender are practice only"); // Joe, 27 Dec 2026
-// Joined the shelf when they were added (Joe, 27 Dec 2026).
-ok(PRACTICE_ONLY_TYPES.has("flail") && !isRanked("flail"), "Flail is practice only");
+ok(PRACTICE_ONLY_TYPES.has("onebolt"), "One Bolt is practice only (27 Dec 2026)");
+ok(PRACTICE_ONLY_TYPES.has("allrounder"), "All-Rounder, new on 2 Jan 2027, starts practice only");
+ok((["hitme", "pastlives", "sender", "flail"] as const).every((t) => isDealt(t) && !isRanked(t)), "Hit Me, Past Lives, Return to Sender and Flail are dealt everywhere but Ranked (Joe, 2 Jan 2027)");
 ok(isDealt("sprint") && !isRanked("sprint"), "Hundred Metres is dealt everywhere but Ranked");
 
 const seen = new Set<PuzzleType>();

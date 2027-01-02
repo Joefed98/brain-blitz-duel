@@ -37,7 +37,7 @@ import {
   type SnapRule,
 } from "./snap";
 
-import { SNAP_FIRST_MATCH_BY, SNAP_LEVELS, SNAP_LONG_WAIT, SNAP_OLD_RULE_BY, type SnapBlock, type SnapLevel, type SnapLevelName } from "./snapLevels";
+import { SNAP_FIRST_MATCH_BY, snapLevels, SNAP_LONG_WAIT, SNAP_OLD_RULE_BY, type SnapBlock, type SnapLevel, type SnapLevelName } from "./snapLevels";
 
 /** Places for a stretch's matches: seeded, none adjacent, none on the stretch's first card (offsets 1 to length − 1). */
 function matchOffsets(rng: SeededRng, count: number): Set<number> {
@@ -185,7 +185,7 @@ function agreedBlock(rng: SeededRng, block: SnapBlock, old: SnapRule | null, irr
 
 /** The structural rules a snapRev 2 deal keeps at its level (the deal throws on any; the check reads them too). */
 export function snapAgreedProblems(puzzle: SnapPuzzleData, level: SnapLevelName): string[] {
-  const spec: SnapLevel = SNAP_LEVELS[level];
+  const spec: SnapLevel = snapLevels()[level];
   const out: string[] = [];
   const match = snapMatches(puzzle);
   let from = 0;
@@ -215,7 +215,7 @@ export function snapAgreedProblems(puzzle: SnapPuzzleData, level: SnapLevelName)
 
 /** snapRev 2's run at a level, all from the seed. */
 export function generateSnapAgreed(seed: number, level: SnapLevelName = "normal"): SnapPuzzleData {
-  const spec: SnapLevel = SNAP_LEVELS[level];
+  const spec: SnapLevel = snapLevels()[level];
   const rng = seededRng(seed);
   const cards: SnapCard[] = [];
   const phases: number[] = [];
@@ -230,7 +230,7 @@ export function generateSnapAgreed(seed: number, level: SnapLevelName = "normal"
   const gaps = cards.map((_, i) => Math.round(spec.gapStartMs - ((spec.gapStartMs - spec.gapEndMs) * Math.min(i, n - 2)) / (n - 2)));
   const at: number[] = [SNAP_LEAD_IN_MS];
   for (let i = 1; i < n; i++) at.push(at[i - 1]! + gaps[i - 1]! + (phases.includes(i) ? spec.pauseMs : 0));
-  const puzzle: SnapPuzzleData = { type: "snap", snapRev: SNAP_REV_AGREED, timeLimitMs: SNAP_TIME_MS, cards, at, phases, rules: spec.blocks.map((x) => x.rule), gaps };
+  const puzzle: SnapPuzzleData = { type: "snap", snapRev: SNAP_REV_AGREED, timeLimitMs: Math.max(SNAP_TIME_MS, 1_000 * Math.floor((at[n - 1]! + gaps[n - 1]!) / 1_000) + 4_000), cards, at, phases, rules: spec.blocks.map((x) => x.rule), gaps };
   const problems = snapAgreedProblems(puzzle, level);
   if (problems.length) throw new Error(`snap ${level} deal broke its rules: ${problems.join("; ")}`);
   return puzzle;

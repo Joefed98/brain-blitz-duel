@@ -20,7 +20,7 @@ import { FeedWire } from "@/components/feed/FeedWire";
 import { RivalLine } from "@/components/home/RivalLine";
 import { StoryStrip, useStoryStrip } from "@/components/home/StoryStrip";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { welcomeAtDoor } from "@/lib/firstOpen";
+import { homeStarted, welcomeAtDoor } from "@/lib/firstOpen";
 import { markOnboardingSeen, onboardingSeen } from "@/lib/onboarding";
 import { isShareRef } from "@/lib/share/shareRef";
 import { isPlayable } from "@/lib/duel/catalogue";
@@ -159,6 +159,8 @@ function Home() {
     if (isShareRef(window.location.search)) markOnboardingSeen();
     else if (!onboardingSeen()) markOnboardingSeen();
   }, []);
+  // A newcomer waiting to be sent on to the first-time welcome goes now, never while this page is still starting.
+  useEffect(() => homeStarted(), []);
   // The app-wide home bed (docs/sound-cues/music.md): held here, carried on unbroken to the other tabs and the lobby.
   useHomeBed(true, screenMusic("music_home"));
 

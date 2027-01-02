@@ -1,7 +1,7 @@
-/** The dealt courses' proved best runs (scripts/fixtures/swerve-race-best.json.gz, written by scripts/swerve-race-deal.ts). */
+/** The dealt courses' proved best runs (scripts/fixtures/swerve-sight-best.json.gz for swerveRev 7, swerve-race-best.json.gz for 6; written by scripts/swerve-race-deal.ts). */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import type { SvrLevel } from "../../src/lib/arcade/swerveRaceLevels";
+import type { SvrLevel, SvrRev } from "../../src/lib/arcade/swerveRaceLevels";
 import { unpackRun } from "./log";
 import type { Ev } from "./pilot";
 
@@ -10,16 +10,19 @@ export interface Proof {
   best: number;
   run: string;
 }
-let all: Record<SvrLevel, { dropped: number; runs: Proof[] }> | null = null;
-export const proofs = (level: SvrLevel): Proof[] =>
-  (all ??= JSON.parse(
+type All = Record<SvrLevel, { dropped: number; runs: Proof[] }>;
+const all: Partial<Record<SvrRev, All>> = {};
+export const proofs = (level: SvrLevel, rev: SvrRev): Proof[] =>
+  (all[rev] ??= JSON.parse(
     gunzipSync(
-      readFileSync(new URL("../fixtures/swerve-race-best.json.gz", import.meta.url)),
+      readFileSync(
+        new URL(`../fixtures/swerve-${rev === 6 ? "race" : "sight"}-best.json.gz`, import.meta.url),
+      ),
     ).toString(),
-  ) as NonNullable<typeof all>)[level].runs;
+  ) as All)[level].runs;
 /** The proved run of a dealt course. */
-export function proofRun(level: SvrLevel, seed: number): Ev[] {
-  const p = proofs(level).find((q) => q.seed === seed);
+export function proofRun(level: SvrLevel, seed: number, rev: SvrRev): Ev[] {
+  const p = proofs(level, rev).find((q) => q.seed === seed);
   if (!p) throw new Error(`swerve: course ${seed} is not in ${level}'s deal`);
   return unpackRun(p.run);
 }

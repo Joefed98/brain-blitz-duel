@@ -1,0 +1,221 @@
+/*
+ * Match found, Accept or Decline (components/rated/MatchFound.tsx; signed Dec 2026, wave-1-galleries round 3). The page is
+ * the whole screen over the versus backdrop, always the dark set (.game-screen). foundLayout.ts places the pieces; this
+ * only draws them. Everything that enters ends visible.
+ */
+.mf {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: var(--jz-stage-bottom);
+  color: var(--jz-text);
+  animation: mf-in var(--jz-dur-page) ease-out both;
+}
+.mf-stage {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 100%;
+  max-width: 520px;
+  transform: translateX(-50%);
+}
+.mf-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.mf-line line {
+  stroke: var(--jz-gold);
+  stroke-width: 2;
+  opacity: 0.5;
+}
+.mf-head {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + var(--jz-space-12));
+  right: var(--jz-space-20);
+  left: var(--jz-space-20);
+}
+.mf-head p {
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+}
+.mf-head h1 {
+  font: var(--jz-type-display);
+  font-stretch: var(--jz-width-title);
+}
+.mf-card,
+.mf-ring-at,
+.mf-status,
+.mf-vs { position: absolute; }
+.mf-card[data-side="me"] { animation: mf-from-left var(--jz-dur-reward) var(--jz-ease) 80ms both; }
+.mf-card[data-side="them"] { animation: mf-from-right var(--jz-dur-reward) var(--jz-ease) 160ms both; }
+.mf-rank {
+  display: grid;
+  text-align: left;
+}
+.mf-rank b {
+  color: var(--mf-tier, var(--jz-text-2));
+  font: var(--jz-type-caption);
+  line-height: 1.3;
+}
+.mf-rank strong {
+  font: var(--jz-type-body);
+  font-weight: var(--jz-weight-bold);
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.mf-rank[data-tier="spark"] { --mf-tier: var(--jz-tier-spark); }
+.mf-rank[data-tier="charge"] { --mf-tier: var(--jz-tier-charge); }
+.mf-rank[data-tier="volt"] { --mf-tier: var(--jz-tier-volt); }
+.mf-rank[data-tier="surge"] { --mf-tier: var(--jz-tier-surge); }
+.mf-rank[data-tier="storm"] { --mf-tier: var(--jz-tier-storm); }
+.mf-rank:is([data-tier="lightning"], [data-tier="top500"]) { --mf-tier: var(--jz-tier-lightning); }
+
+/* The ring: 112 px, drawn smaller only where the line would come near it. */
+.mf-ring {
+  position: relative;
+  display: grid;
+  width: 112px;
+  height: 112px;
+  place-content: center;
+  justify-items: center;
+  transform-origin: top left;
+}
+.mf-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.mf-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+.mf-ring-track { stroke: var(--jz-surface-2); }
+.mf-ring-arc {
+  stroke: var(--jz-cyan);
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--mf-left));
+  stroke-linecap: round;
+}
+.mf-ring-arc:not([data-held]) { animation: mf-run var(--mf-ms) linear both; }
+.mf-ring b {
+  position: relative;
+  font: var(--jz-type-display);
+  font-size: 42px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: var(--jz-width-countdown);
+  font-variant-numeric: tabular-nums;
+  line-height: 44px;
+}
+.mf-ring span {
+  position: relative;
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+}
+.mf-vs {
+  color: var(--jz-text);
+  font: var(--jz-type-display);
+  font-weight: var(--jz-weight-black);
+  font-stretch: var(--jz-width-countdown);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+/* Who is in, and the record. */
+.mf-status {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  font: var(--jz-type-caption);
+}
+.mf-status p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--jz-text-3);
+}
+.mf-status p[data-in] { color: var(--jz-cyan); }
+.mf-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.mf-tick {
+  display: grid;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jz-cyan);
+  color: var(--jz-bg);
+}
+.mf-h2h {
+  display: grid;
+  margin-top: 2px;
+}
+.mf-h2h span { color: var(--jz-text-3); }
+.mf-h2h strong {
+  font: var(--jz-type-title);
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+}
+.mf-h2h b { color: var(--jz-gold); }
+.mf-h2h i {
+  color: var(--jz-text-3);
+  font-style: normal;
+}
+
+/* The answers: the gold button, Decline under it; once you're in, a plain plate at the same height. */
+.mf-foot {
+  position: absolute;
+  right: var(--jz-space-20);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-12));
+  left: var(--jz-space-20);
+  display: grid;
+  height: 120px;
+  align-content: start;
+  justify-items: center;
+  gap: var(--jz-space-8);
+}
+.mf-foot .mf-accept {
+  height: 64px;
+  font-size: var(--jz-size-title);
+  font-weight: var(--jz-weight-bold);
+  font-stretch: var(--jz-width-title);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mf-in {
+  display: grid;
+  width: 100%;
+  height: 60px;
+  place-items: center;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface-2);
+  box-shadow: 0 4px 0 var(--jz-ledge-2);
+  color: var(--jz-cyan);
+  font: var(--jz-type-body);
+  text-align: center;
+}
+.mf-in[data-waiting] { color: var(--jz-text); }
+.mf-failed {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 4px;
+  font: var(--jz-type-caption);
+}
+
+@keyframes mf-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mf-from-left { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes mf-from-right { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes mf-run { from { stroke-dashoffset: calc(1 - var(--mf-from)); } to { stroke-dashoffset: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .mf-card[data-side] { animation: mf-in var(--jz-dur-reduced) linear both; }
+  .mf-ring-arc:not([data-held]) { animation: none; }
+}
+[data-battery-saver] .mf-card[data-side] { animation: mf-in var(--jz-dur-reduced) linear both; }
+[data-battery-saver] .mf-ring-arc:not([data-held]) { animation: none; }

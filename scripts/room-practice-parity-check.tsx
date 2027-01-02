@@ -46,7 +46,8 @@ const PICTURE_CONTROLS: Record<string, string[]> = {
   swerve: ["Hold for the engine"],
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
-  outpost: ["Bolt", "Frost", "Mortar", "Send early"],
+  // Changed 2 Jan 2027 (routine consequence of outpostRev 3): the next wave's card, the round's five towers and Go. Before: ["Bolt", "Frost", "Mortar", "Send early"].
+  outpost: ["13 Troops", "Bolt: Rapid", "Lance: Pierces", "Mortar: Blasts", "Arc: Jumps", "Frost: Chills", "Go"],
   inkbridge: ["Undo", "Clear", "Drop"], // Changed 1 Jan 2027 (routine consequence of inkRev 22): was ["Undo", "Reset", "Release"]
   hover: ["Left engine", "Right engine"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: ["Swipe right to boost"]
   chargebank: ["Charge", "Bank"],
@@ -97,6 +98,12 @@ for (const [key, definition] of active) {
       assert.ok(` ${buttons[0]!.getAttribute("class") ?? ""} `.includes(" h-11 "), `${key}: the corner button is 44px tall`);
       assert.deepEqual(inSlot, [row, buttons[0]], `${key}: nothing else in the slot but the corner row and its button`);
       assert.equal(host.querySelectorAll("[data-game-controls]").length, 1, `${key}: no row below the world on orbitRev 12`);
+    } else if (key === "curling" && ((puzzle as { curlRev?: number }).curlRev ?? 1) >= 9) {
+      // curlRev 9 (the sports feel pass, 30 Dec 2026) has one button over the sheet: which way the stone curls.
+      assert.equal(inSlot.length, 1, `${key}: one button over the sheet on curlRev 9`);
+      assert.equal(inSlot[0]!.getAttribute("data-game-controls"), "turn", `${key}: the button picks the turn`);
+      assert.ok(` ${inSlot[0]!.getAttribute("class") ?? ""} `.includes(" h-[44px] "), `${key}: the turn button is 44px tall`);
+      assert.equal(host.querySelectorAll("[data-game-controls]").length, 1, `${key}: no row below the world on curlRev 9`);
     } else if (key === "curling" && ((puzzle as { curlRev?: number }).curlRev ?? 1) >= 7) {
       // Changed 24 Dec 2026 (Joe's standing rule): curlRev 7 (natural controls, 23 Dec 2026) has no buttons: the push throws and the
       // hook at its end picks the turn. Before: every curlRev from 4 held the In, Out and Throw row, as the branch below.

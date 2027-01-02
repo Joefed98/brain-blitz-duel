@@ -86,18 +86,20 @@ const WORN_ART = /^\/cosmetics\/redrawn\/(?:(?:card|frame|nc|emote|cel|fin|se|ac
 /**
  * Game music kept once played, as most games' music already is (lazyMediaPaths, swPlugin.ts): the ten tracks of 27 Dec 2026
  * are 8.4 MB, more than the offline budget has left. A game not opened yet plays offline without its music.
+ * Ringer's (alleyroll, 2 Jan 2027): the game is retired, so nobody can open it; the track stays for its stored rounds.
  */
-const PLAYED_MUSIC = /^\/sounds\/music_(?:storm|chargebank|touchdown|outpost|downhill|slipstream|swerve|vertigo|puckrush|goldrush)\.mp3$/;
+const PLAYED_MUSIC = /^\/sounds\/music_(?:storm|chargebank|touchdown|outpost|downhill|slipstream|swerve|vertigo|puckrush|goldrush|alleyroll)\.mp3$/;
 
 /**
  * The twelve games that arrived practice only on 27 Dec 2026 (Joe; One Match is dealt since 1 Jan 2027): none of their pictures, music or sounds is downloaded ahead; all of a
  * game's are kept the first time it is opened (the worker's KEEP_GAME, sw.template.js). One not opened yet plays offline on
- * its drawn shapes. Its small tile stays in the download, so the Games list has no gap. New files need no line here: a game's
+ * its drawn shapes. All-Rounder, practice only too, joined them on 2 Jan 2027. Its small tile stays in the download, so the Games list has no gap. New files need no line here: a game's
  * pictures live in a folder named by its id, its sounds and music in `<id>.…` and `music_<id>`.
  */
 export const KEPT_ONCE_OPENED = [
   "blowfirst", "stampede", "fragile", "bringdown", "onebolt", "hitme",
   "onematch", "tightfit", "pastlives", "sender", "swallow", "flail",
+  "allrounder",
 ] as const;
 const OPENED = KEPT_ONCE_OPENED.join("|");
 const OPENED_GAME = new RegExp(`^/(?:(?:[\\w-]+/)?(${OPENED})/|sounds/(?:music_)?(${OPENED})[._])`);
@@ -138,6 +140,8 @@ export function keepPublicFile(path: string): boolean {
   // The computer's framed game screen (24 Dec 2026; lib/deskFrame/): its frames and world pictures are fetched for the game being
   // played, on a computer only, never downloaded ahead.
   if (path.startsWith("/desk-frame/")) return false;
+  // Earlier intro pictures no screen asks for any more (2 Jan 2027): Coral Pop's and Rainbow Bridge's before today's.
+  if (/^\/intro\/(?:bubble-v15|inkbridge-v(?:18|20))\.webp$/.test(path)) return false;
   if (/\.txt$/.test(path) && !path.startsWith("/wordfall/")) return false;
   return true;
 }

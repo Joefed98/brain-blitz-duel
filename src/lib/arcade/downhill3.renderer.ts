@@ -11,7 +11,7 @@ import { downhillBeat, downhillGateLit, downhillPoles, downhillSplitGates, DH_BE
 import { downhillSplitShown } from "./downhillBest";
 import { drawLand, drawPeaks } from "./downhill3Land.renderer";
 import { drawDaySkier } from "./downhill3Skier.renderer";
-import { drawRaceSkier, flatLean, flatMemory, raceField, raceSnow, raceTracks, raceTrees } from "./downhillRaceFlat.renderer";
+import { drawRaceSkier, flatLean, flatMemory, raceField, raceGhost, raceSnow, raceTracks, raceTrees } from "./downhillRaceFlat.renderer";
 import { raceHillAt, raceRank, raceRows } from "./downhillRaceShow";
 import { downhillEnd, downhillOutcome, DOWNHILL3_FINISH_MS, mtnEndPlace, shadeRound, type DownhillLossCause } from "./downhill3End";
 import { downhillStateCam, dv3Skyline, dvX, dvZ, DV3_CAM, DV_PX_PER_M, type HillCam } from "./downhillView";
@@ -200,6 +200,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
       if (p) put(p.z, () => void (drawLand(ctx, `tree${(n % 3) as 0 | 1 | 2}`, p, haze(p.z, cam.far * 1.2), tall / 10, 0, b) || spruce(ctx, p, tall, haze(p.z, cam.far * 1.2), n)));
     }, (x, z) => netting(x, z, put));
     raceField(ctx, at, s0, flatMemory(s0), z0, Math.min(far, 90 + z0), put);
+    if (!fin) raceGhost(ctx, at, s0, z0, put);
   }
   // Spruces, chalets and people beyond the nets, each from its own place's hash.
   for (let k = Math.floor((z0 - 6) / 6); k * 6 < (lean ? Math.min(far + 40, z0 + 90) : far + 40); k++) for (const e of [-1, 1]) {

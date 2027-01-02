@@ -252,6 +252,23 @@ export interface BubState extends BandFields {
   origTotal?: number;
   origCleared?: number;
   swaps?: number;
+  /**
+   * bubbleRev 17 only (the earned shots; absent otherwise): what each seat of the chamber holds (Joker, Mine, Torpedo: 0 or
+   * 1), the matches in a row and the chests towards the next, the earned shot in the gun (1 to 3, 0 none), the ticks the gun
+   * still waits while a cluster swings, the cells a Torpedo in flight has gone through, and the run's own counts.
+   */
+  seats?: number[];
+  run?: number;
+  pair?: number;
+  arm?: number;
+  busy?: number;
+  hits?: number[];
+  specials?: number;
+  earned?: number;
+  swung?: number;
+  chained?: number;
+  /** What the last shot did, for the drawing alone: the sim never reads it back and it is in no checksum. */
+  last?: BubLastShot;
 }
 
 function cellIndex(row: number, col: number): number {
@@ -898,6 +915,8 @@ export function bubCheckpoint(state: BubState): BubCheckpoint {
   if (state.danger) extra.push(state.danger);
   // bubbleRev 16 (coral roots): the standing roots, the reef's own bubbles gone, the chests and the swaps, last.
   if (state.roots) extra.push(state.roots.reduce((sum, cell) => (sum * 31 + cell + 1) | 0, 0), state.origCleared ?? 0, state.swaps ?? 0, state.queue[state.queueAt] ?? 0);
+  // bubbleRev 17 (the earned shots): the seats, what is earned towards them, the gun, and the run's counts, last.
+  if (state.seats) extra.push(state.seats[0]! + 2 * state.seats[1]! + 4 * state.seats[2]!, state.run ?? 0, state.pair ?? 0, state.arm ?? 0, state.busy ?? 0, (state.hits ?? []).length, state.specials ?? 0, state.earned ?? 0, state.swung ?? 0, state.chained ?? 0);
   for (const value of [...Object.values(snapshot), ...extra]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1094,6 +1113,7 @@ export const bubbleRev2Game: ArcadeGame<BubState, ArcadeInputEvent | null> = { .
 /** The game for a stored round: its bubbleRev picks the rules (absent = original). */
 export function bubbleGameFor(rev?: number | null, level?: unknown): ArcadeGame<BubState, ArcadeInputEvent | null> {
   // Levels (stage 3) exist on bubbleRev 12 only; Normal, a missing level and every older stamp play as before.
+  if (rev === BUB_REV_SHOTS) return bubbleShotsGame(level);
   if (rev === BUB_REV_ROOTS) return bubbleRootsGame(level);
   if (rev === BUB_REV_LAGOON) {
     const base = bubbleOvercharge(level);
@@ -1228,7 +1248,7 @@ export const bubbleTallGame: ArcadeGame<BubState, ArcadeInputEvent | null> = {
 
 /** The tank height (px) a stored round's bubbleRev plays in. */
 export function bubbleWorldHFor(rev?: number | null): number {
-  if (rev === BUB_REV_LAGOON || rev === BUB_REV_ROOTS) return BUB_LAGOON_H;
+  if (rev === BUB_REV_LAGOON || rev === BUB_REV_ROOTS || rev === BUB_REV_SHOTS) return BUB_LAGOON_H;
   return rev === BUB_REV_ARC || rev === BUB_REV_STD + 2 /* bubbleRev 13 (BUB_REV_OC) */ || rev === BUB_REV_STD + 1 /* bubbleRev 12 (BUB_REV_FAST) */ || rev === BUB_REV_STD || rev === BUB_REV_TALL || rev === BUB_REV_TARGET || rev === BUB_REV_STRICT || rev === BUB_REV_REEF || rev === BUB_REV_CREDIT || rev === BUB_REV_BLAST ? BUB_TALL_H : BUB_WORLD_H;
 }
 
@@ -1604,6 +1624,7 @@ export const BUB_INPUT_RANGES_V12: readonly InputRange[] = [
 
 /** The input ranges a stored round's bubbleRev replays with (only bubbleRev 12 reads `c`). */
 export function bubbleInputRangesFor(rev?: number | null): readonly InputRange[] {
+  if (rev === BUB_REV_SHOTS) return BUB_INPUT_RANGES_V17;
   if (rev === BUB_REV_ROOTS) return BUB_INPUT_RANGES_V16;
   return rev === BUB_REV_FAST || rev === BUB_REV_OC || rev === BUB_REV_ARC || rev === BUB_REV_LAGOON ? BUB_INPUT_RANGES_V12 : BUB_INPUT_RANGES;
 }
@@ -2126,7 +2147,9 @@ export const BUB_V16_STD_SPEC: StdSpec = {
 export const BUB_V16_BAND_CURVE = bandCurve([0, 100], [0, BUB_V16_CORE_MAX]);
 
 function bubbleV16Parts(state: BubState): StdPart[] {
-  const { par, none } = bubV16RulesOf(state);
+  // bubbleRev 17 scores the same three parts on its own pars.
+  const spec = state.seats ? BUB_V17_STD_SPEC : BUB_V16_STD_SPEC;
+  const { par, none } = state.seats ? bubV17RulesOf(state) : bubV16RulesOf(state);
   const total = state.origTotal ?? 1;
   const cleared = state.origCleared ?? 0;
   const chests = state.chests ?? 0;
@@ -2136,9 +2159,9 @@ function bubbleV16Parts(state: BubState): StdPart[] {
     { max: BUB_V16_SHOTS_MAX, got: state.cleared ? none - state.shots : 0, of: none - par },
   ]);
   return [
-    stdPart(BUB_V16_STD_SPEC, "core", points[0]!, `${cleared} of ${total} bubbles`),
-    stdPart(BUB_V16_STD_SPEC, "chests", points[1]!, `${chests} of ${BUB_V8_CHESTS} fell`),
-    stdPart(BUB_V16_STD_SPEC, "shots", points[2]!, state.cleared ? `reef cleared in ${state.shots} shots` : "reef not cleared"),
+    stdPart(spec, "core", points[0]!, `${cleared} of ${total} bubbles`),
+    stdPart(spec, "chests", points[1]!, `${chests} of ${BUB_V8_CHESTS} fell`),
+    stdPart(spec, "shots", points[2]!, state.cleared ? `reef cleared in ${state.shots} shots` : "reef not cleared"),
   ];
 }
 
@@ -2156,6 +2179,611 @@ export function bubbleRootsGame(level?: unknown): ArcadeGame<BubState, ArcadeInp
       inputRanges: BUB_INPUT_RANGES_V16,
     };
     rootsGames.set(name, game);
+  }
+  return game;
+}
+
+/* ================= The earned shots and the swinging roots (bubbleRev 17, 2 Jan 2027) ================= */
+
+/**
+ * bubbleRev 17 (docs/gameplay/games/bubble.md "Stage 2", docs/arcade-standard/bubble.md "bubbleRev 17"): bubbleRev 16's
+ * tank, gun, colours, swap and scoring, with the two things Stage 1 left out.
+ *  - **Double roots that swing.** From Normal up a cluster hangs from two roots. Two hold it still. Cut one and the
+ *    cluster swings two bubbles across, towards the root that is left, or until it bumps the wall or another cluster
+ *    (`bubV17Swing`). Cut the last and it falls. A cluster shot apart into halves with a root each swings both ways open.
+ *    Three of a colour that meet where a swing bumps another cluster pop, and what that cuts can swing or fall in turn.
+ *    The root goes with the bubble it holds, so that bubble is still the one to hit.
+ *  - **Three earned shots**, one of each at most, fired when the player likes (input 4 puts one in the gun or back):
+ *      Joker    five matches in a row. Matches every colour it touches two of.
+ *      Mine     ten bubbles dropped by one shot. Blows a small round hole.
+ *      Torpedo  every second chest freed. Runs on through up to six bubbles; a chest stops it.
+ *    A seat earns only while it is empty: holding one costs the next. Firing one costs no shot and never breaks or adds
+ *    to the run of matches. A special that does a seat's job earns it again (a Mine that drops ten comes back), so each is
+ *    worth holding for the blow that pays. None harms a chest, stays in the reef, or scores for itself.
+ * Every rule is a pure function of the grid, the roots and the cell hit, so the aim preview is the shot's own result.
+ */
+export const BUB_REV_SHOTS = 17;
+/** Put an earned shot in the gun (a = 1 Joker, 2 Mine, 3 Torpedo), or take it out again (the same a, or 0). */
+export const BUB_INPUT_ARM = 4;
+export const BUB_INPUT_RANGES_V17: readonly InputRange[] = [...BUB_INPUT_RANGES_V16, inputRange(BUB_INPUT_ARM, [0, 3])];
+/** The seats in the chamber, top to bottom, as grid values. */
+export const BUB_SPECIALS = [BUB_JOKER, BUB_BOMB, BUB_LINE] as const;
+/** What fills each seat: matches in a row, bubbles one shot drops, chests. */
+export const BUB_V17_EARN = [5, 10, 2] as const;
+/** The Mine clears every bubble whose centre is this close to where it lands (world px: the two nearest rings' middle). */
+export const BUB_V17_MINE_REACH = 62;
+/** The most bubbles a Torpedo goes through. */
+export const BUB_V17_TORPEDO_HITS = 6;
+/** How far a cluster swings, in whole bubbles, and how long the gun waits while it does (ticks a wave). */
+export const BUB_V17_SWING = 2;
+export const BUB_V17_SWING_TICKS = 30;
+/** A wave of pops set off by a swing, in ticks. */
+export const BUB_V17_CHAIN_TICKS = 16;
+
+export interface BubV17Rules {
+  colours: number;
+  rows: number;
+  /** The clusters' widths at the ceiling. Empty: bubbleRev 16's three single-root sections. */
+  widths: readonly number[];
+  /** Roots a cluster, left to right (shuffled by the seed when they differ). */
+  rootsEach: readonly number[];
+  /** Rows at full width before a cluster starts to taper. */
+  full: number;
+  /** Rows in which a bridge of bubbles joins the clusters. */
+  links: number;
+  /** Bubbles in a patch of one colour near the ceiling, and from row `deep` down: generous at the tips, tight at the roots. */
+  patch: readonly [number, number];
+  tips: readonly [number, number];
+  deep: number;
+  chestRow: number;
+  every: number;
+  trail: number;
+  par: number;
+  none: number;
+}
+export const BUB_V17_LEVELS: Readonly<Record<BubV16Level, BubV17Rules>> = {
+  easy: { colours: 3, rows: 10, widths: [], rootsEach: [], full: 0, links: 0, patch: [2, 3], tips: [2, 3], deep: 99, chestRow: 4, every: 10, trail: 2, par: 14, none: 36 },
+  normal: { colours: 5, rows: 10, widths: [4, 4], rootsEach: [2, 2], full: 7, links: 0, patch: [1, 3], tips: [5, 7], deep: 4, chestRow: 3, every: 10, trail: 2, par: 16, none: 40 },
+  hard: { colours: 5, rows: 11, widths: [4, 4], rootsEach: [2, 2], full: 6, links: 1, patch: [1, 3], tips: [4, 6], deep: 4, chestRow: 2, every: 9, trail: 1, par: 20, none: 44 },
+  expert: { colours: 6, rows: 11, widths: [4, 4], rootsEach: [2, 2], full: 7, links: 2, patch: [1, 3], tips: [4, 6], deep: 4, chestRow: 2, every: 8, trail: 0, par: 22, none: 48 },
+};
+export function bubV17RulesOf(state: { lv?: number }): BubV17Rules {
+  return BUB_V17_LEVELS[BUB_V16_ORDER[(state.lv ?? 2) - 1] ?? "normal"];
+}
+
+/** One wave of a shot's result: what pops, what then falls, and which bubbles swing how many bubbles across (after both). */
+export interface BubWave {
+  popped: number[];
+  fallen: number[];
+  swings: { cells: number[]; root: number; by: number }[];
+}
+export interface BubSettled {
+  /** The reef the first wave pops from: a bubble that stuck included. */
+  from: readonly number[];
+  grid: number[];
+  roots: number[];
+  waves: BubWave[];
+}
+
+/** Every cell's touching cells. */
+const AROUND: readonly (readonly number[])[] = Array.from({ length: BUB_V8_ROWS * BUB_COLS }, (_, index) =>
+  neighbours(Math.floor(index / BUB_COLS), index % BUB_COLS)
+    .filter(([r, c]) => inGrid(r, c, BUB_V8_ROWS))
+    .map(([r, c]) => cellIndex(r, c)),
+);
+const around = (index: number): readonly number[] => AROUND[index]!;
+
+/** Marks everything that hangs together with `from` (and is not marked yet), in `mark`. */
+function reachV17(grid: readonly number[], from: number, mark: Uint8Array): number[] {
+  const found = mark[from] ? [] : [from];
+  mark[from] = 1;
+  for (let k = 0; k < found.length; k++) for (const n of around(found[k]!)) if (grid[n] && !mark[n]) {
+    mark[n] = 1;
+    found.push(n);
+  }
+  return found;
+}
+/** Everything that hangs together with a bubble. */
+function hangsWith(grid: readonly number[], from: number): number[] {
+  return reachV17(grid, from, new Uint8Array(grid.length)).sort((a, b) => a - b);
+}
+/** Every bubble no root in `roots` holds. */
+function looseV17(grid: readonly number[], roots: readonly number[]): number[] {
+  const mark = new Uint8Array(grid.length);
+  for (const root of roots) if (grid[root]) reachV17(grid, root, mark);
+  const loose: number[] = [];
+  for (let i = 0; i < grid.length; i++) if (grid[i] && !mark[i]) loose.push(i);
+  return loose;
+}
+
+/** How many bubbles across a cluster can swing `dir` (-1 or 1): up to BUB_V17_SWING, stopping where it bumps. */
+export function bubV17Swing(grid: readonly number[], cells: readonly number[], dir: number): number {
+  const own = new Set(cells);
+  let by = 0;
+  for (let step = 1; step <= BUB_V17_SWING; step++) {
+    const to = cells.map((i) => i + dir * step);
+    const fits = cells.every((i, k) => {
+      const col = (i % BUB_COLS) + dir * step;
+      return col >= 0 && col < bubRowCols(Math.floor(i / BUB_COLS)) && (!grid[to[k]!] || own.has(to[k]!));
+    });
+    if (!fits) break;
+    by = step;
+    if (to.some((i) => around(i).some((n) => grid[n] && !own.has(n)))) break;
+  }
+  return by * dir;
+}
+
+/**
+ * What a hit does, to its very end. `held` is the reef as it hung before the shot, `grid` the reef now (a bubble that
+ * stuck included), `first` what the hit pops. Each wave: pop, drop what no root holds, swing what hangs by its last root;
+ * then what a swing's bump matched pops as the next wave.
+ */
+export function bubV17Settle(held: readonly number[], grid: readonly number[], roots: readonly number[], first: readonly number[]): BubSettled {
+  let now = [...grid];
+  let was: readonly number[] = held;
+  let standing = [...roots];
+  let pop = [...first];
+  const waves: BubWave[] = [];
+  for (let guard = 0; guard < 8; guard++) {
+    for (const i of pop) now[i] = 0;
+    const left = standing.filter((i) => now[i]);
+    const fallen = looseV17(now, left);
+    for (const i of fallen) now[i] = 0;
+    const wave: BubWave = { popped: pop, fallen, swings: [] };
+    const moved = new Set<number>();
+    const after = [...left];
+    for (const root of [...left].sort((a, b) => a - b)) {
+      const cells = hangsWith(now, after[left.indexOf(root)]!);
+      if (left.some((r, k) => r !== root && cells.includes(after[k]!))) continue;
+      // It hung from two roots or more before this wave and has one now: away from where the lost ones were.
+      const mates = hangsWith(was, root).filter((i) => i !== root && standing.includes(i));
+      if (!mates.length) continue;
+      const lean = (root % BUB_COLS) * mates.length - mates.reduce((n, i) => n + (i % BUB_COLS), 0);
+      const by = lean ? bubV17Swing(now, cells, lean > 0 ? 1 : -1) : 0;
+      if (!by) continue;
+      wave.swings.push({ cells, root, by });
+      const values = cells.map((i) => now[i]!);
+      for (const i of cells) now[i] = 0;
+      cells.forEach((i, k) => {
+        now[i + by] = values[k]!;
+        moved.delete(i);
+      });
+      for (const i of cells) moved.add(i + by);
+      after[left.indexOf(root)] = root + by;
+    }
+    waves.push(wave);
+    standing = after;
+    was = [...now];
+    if (!moved.size) break;
+    // Where a swing bumped: a colour that now runs across from a swung bubble to a still one, three or more of it.
+    const met = new Set<number>();
+    for (const i of moved) {
+      if (!bubIsColour(now[i]!) || met.has(i)) continue;
+      if (!around(i).some((n) => now[n] === now[i] && !moved.has(n))) continue;
+      const group = colourGroup(now, i);
+      if (group.length >= BUB_MIN_GROUP) for (const g of group) met.add(g);
+    }
+    if (!met.size) break;
+    pop = [...met].sort((a, b) => a - b);
+  }
+  return { from: grid, grid: now, roots: standing.sort((a, b) => a - b), waves };
+}
+
+/** What a shot that stops in a free cell does: an ordinary bubble, a Joker or a Mine. */
+export function bubV17Landing(grid: readonly number[], roots: readonly number[], landed: number, value: number): BubSettled {
+  if (value === BUB_BOMB) {
+    const row = Math.floor(landed / BUB_COLS);
+    const x = bubCellX(row, landed % BUB_COLS);
+    const blown: number[] = [];
+    for (let i = 0; i < grid.length; i++) {
+      if (!grid[i] || grid[i] === BUB_CHEST) continue;
+      const r = Math.floor(i / BUB_COLS);
+      const dx = bubCellX(r, i % BUB_COLS) - x;
+      const dy = (r - row) * BUB_ROW_H;
+      if (dx * dx + dy * dy <= BUB_V17_MINE_REACH * BUB_V17_MINE_REACH) blown.push(i);
+    }
+    return bubV17Settle(grid, grid, roots, blown);
+  }
+  if (value === BUB_JOKER) {
+    const next = [...grid];
+    const gone = new Set<number>();
+    for (const colour of new Set(around(landed).map((i) => grid[i]!).filter(bubIsColour))) {
+      next[landed] = colour;
+      const group = colourGroup(next, landed);
+      if (group.length >= BUB_MIN_GROUP) for (const i of group) if (i !== landed) gone.add(i);
+    }
+    return bubV17Settle(grid, grid, roots, [...gone].sort((a, b) => a - b));
+  }
+  const next = [...grid];
+  next[landed] = value;
+  const group = colourGroup(next, landed);
+  return bubV17Settle(grid, next, roots, group.length >= BUB_MIN_GROUP ? group : []);
+}
+
+/** One tick of a Torpedo's run at normal speed: the shot's own flight, going on through what it meets. True when it is over. */
+function bore(shot: { x: number; y: number; vx: number; vy: number }, grid: readonly number[], descents: number, hits: number[]): boolean {
+  const leftWall = (BUB_WALL + BUB_R) * 256;
+  const rightWall = (BUB_WORLD_W - BUB_WALL - BUB_R) * 256;
+  const reach = (BUB_D - 2) * (BUB_D - 2);
+  const ceiling = BUB_TOP + BUB_R + descents * BUB_ROW_H;
+  const { vy } = shot;
+  for (let sub = 0; sub < 4; sub++) {
+    shot.x += sub === 3 ? shot.vx - 3 * Math.trunc(shot.vx / 4) : Math.trunc(shot.vx / 4);
+    shot.y += sub === 3 ? vy - 3 * Math.trunc(vy / 4) : Math.trunc(vy / 4);
+    if (shot.x < leftWall) {
+      shot.x = leftWall + (leftWall - shot.x);
+      shot.vx = -shot.vx;
+    } else if (shot.x > rightWall) {
+      shot.x = rightWall - (shot.x - rightWall);
+      shot.vx = -shot.vx;
+    }
+    const xPx = Math.trunc(shot.x / 256);
+    const yPx = Math.trunc(shot.y / 256);
+    const from = Math.max(0, Math.floor((yPx - ceiling) / BUB_ROW_H) - 1);
+    for (let row = from; row < Math.min(BUB_V8_ROWS, from + 4); row++)
+      for (let col = 0; col < bubRowCols(row); col++) {
+        const index = cellIndex(row, col);
+        if (!grid[index] || hits.includes(index)) continue;
+        const dx = bubCellX(row, col) - xPx;
+        const dy = bubCellY(row, descents) - yPx;
+        if (dx * dx + dy * dy > reach) continue;
+        if (grid[index] === BUB_CHEST) return true;
+        hits.push(index);
+        if (hits.length >= BUB_V17_TORPEDO_HITS) return true;
+      }
+    if (yPx <= ceiling) return true;
+  }
+  return false;
+}
+
+/** The shot the gun would fire now: the earned one in it, or the loaded bubble. */
+export function bubV17Loaded(state: BubState): number {
+  return state.arm ? BUB_SPECIALS[state.arm - 1]! : (state.queue[state.queueAt] ?? 0);
+}
+
+/** What the gun's shot would do on a line, to its end (the aim preview; null where it cannot be fired). */
+export interface BubV17Seen {
+  value: number;
+  /** Where it stops: its cell, or null for a Torpedo, which ends at (x, y). */
+  cell: number | null;
+  x: number;
+  y: number;
+  ticks: number;
+  settled: BubSettled;
+  /** Bubbles dropped and chests freed, all told, and the seats it would fill. */
+  drops: number;
+  chests: number;
+  earns: [boolean, boolean, boolean];
+}
+export function bubV17See(state: BubState, vx: number, vy: number): BubV17Seen | null {
+  const value = bubV17Loaded(state);
+  if (!state.seats || !state.roots || state.flightColour || !value || vy >= 0) return null;
+  const { grid, roots, descents } = state;
+  if (value === BUB_LINE) {
+    const shot = launchV16(vx, vy);
+    const hits: number[] = [];
+    let ticks = 1;
+    while (!bore(shot, grid, descents, hits) && ticks < BUB_RUN_TICKS) ticks++;
+    return seen(state, value, null, Math.trunc(shot.x / 256), Math.trunc(shot.y / 256), ticks, bubV17Settle(grid, grid, roots, [...hits].sort((a, b) => a - b)));
+  }
+  const aim = bubV16Aim(grid, descents, vx, vy);
+  return aim && bubV17SeeAt(state, aim.cell, aim.ticks);
+}
+/** The same for a shot known to stop in a cell (not a Torpedo). */
+export function bubV17SeeAt(state: BubState, cell: number, ticks = 0): BubV17Seen {
+  const value = bubV17Loaded(state);
+  const row = Math.floor(cell / BUB_COLS);
+  return seen(state, value, cell, bubCellX(row, cell % BUB_COLS), bubCellY(row, state.descents), ticks, bubV17Landing(state.grid, state.roots!, cell, value));
+}
+/** The state a seen shot leaves, the clock apart (the planning players and the intro's search; a run is only ever stepped). */
+export function bubV17Fired(state: BubState, shot: BubV17Seen): BubState {
+  const next: BubState = { ...state };
+  if (next.arm) next.seats = next.seats!.map((v, k) => (k === next.arm! - 1 ? 0 : v));
+  else next.queueAt += 1;
+  next.arm = 0;
+  settledV17(next, shot.value, shot.settled);
+  return next;
+}
+function seen(state: BubState, value: number, cell: number | null, x: number, y: number, ticks: number, settled: BubSettled): BubV17Seen {
+  const { drops, chests } = bubV17Tally(state.grid, settled);
+  const seats = state.arm ? state.seats!.map((v, k) => (k === state.arm! - 1 ? 0 : v)) : state.seats!;
+  const after = earnV17({ seats, run: state.run ?? 0, pair: state.pair ?? 0 }, state.arm ? 0 : value, settled, drops, chests);
+  return { value, cell, x, y, ticks, settled, drops, chests, earns: after.seats.map((v, k) => v > seats[k]!) as [boolean, boolean, boolean] };
+}
+
+/** Every bubble a shot drops, over all its waves, and the chests among them (a swing carries a chest along with it). */
+export function bubV17Tally(before: readonly number[], settled: BubSettled): { drops: number; chests: number } {
+  let drops = 0;
+  for (const wave of settled.waves) drops += wave.fallen.length;
+  const count = (grid: readonly number[]) => grid.reduce((n, v) => n + (v === BUB_CHEST ? 1 : 0), 0);
+  return { drops, chests: count(before) - count(settled.grid) };
+}
+
+/** The seats after a shot. `ordinary` is the colour fired, 0 for an earned shot (which leaves the run of matches alone). */
+function earnV17(was: { seats: readonly number[]; run: number; pair: number }, ordinary: number, settled: BubSettled, drops: number, chests: number): { seats: number[]; run: number; pair: number } {
+  const seats = [...was.seats];
+  let { run, pair } = was;
+  if (ordinary) run = seats[0] || !settled.waves[0]!.popped.length ? 0 : run + 1;
+  if (run >= BUB_V17_EARN[0]) {
+    seats[0] = 1;
+    run = 0;
+  }
+  if (!seats[1] && drops >= BUB_V17_EARN[1]) seats[1] = 1;
+  if (!seats[2]) pair += chests;
+  if (pair >= BUB_V17_EARN[2]) {
+    seats[2] = 1;
+    pair = 0;
+  }
+  return { seats, run, pair };
+}
+
+/** The reef, its roots and the queue at a level, all from the seed. */
+function initShots(seed: number, level: BubV16Level): BubState {
+  const set = BUB_V17_LEVELS[level];
+  const base = set.widths.length ? initClusters(seed, level, set) : { ...initRoots(seed, level), every: set.every, trail: set.trail };
+  return { ...base, seats: [0, 0, 0], run: 0, pair: 0, arm: 0, busy: 0, hits: [], specials: 0, earned: 0, swung: 0, chained: 0, jokers: 0, bombs: 0, lines: 0 };
+}
+
+/** Two clusters hanging side by side, wide at the ceiling and drawn in to a point, each from its roots. */
+function initClusters(seed: number, level: BubV16Level, set: BubV17Rules): BubState {
+  let rng = seed | 0;
+  const draw = (n: number): number => {
+    const d = rngBelow(rng, n);
+    rng = d.state;
+    return d.value;
+  };
+  const grid = new Array<number>(BUB_V8_ROWS * BUB_COLS).fill(0);
+  const section = new Array<number>(grid.length).fill(-1);
+  // Places are counted in half bubbles from the left: even on even rows, odd on odd ones.
+  const turn = draw(2);
+  const widths = set.widths.map((_, k) => set.widths[turn ? set.widths.length - 1 - k : k]!);
+  const spare = BUB_COLS - widths.reduce((n, w) => n + w, 0);
+  // At least one empty column between them; the rest is swinging room, at a wall or in the middle.
+  const room = [0, 1, 0];
+  for (let n = 1; n < spare; n++) room[draw(3)]! += 1;
+  const from = [2 * room[0]!, 2 * (room[0]! + widths[0]! + room[1]!)];
+  const edge: [number, number][][] = [];
+  for (let k = 0; k < widths.length; k++) {
+    const first = from[k]!;
+    const last = first + 2 * (widths[k]! - 1);
+    // How far a cluster may lean out on the odd rows: half a bubble, but never so that the two touch.
+    const low = Math.max(0, first - (k === 0 || room[1]! > 1 ? 1 : 0));
+    const high = Math.min(18, last + 1);
+    const rows: [number, number][] = [[first, last]];
+    for (let row = 1; row < set.rows; row++) {
+      const [l, r] = rows[row - 1]!;
+      const tip = set.rows - 1 - set.full;
+      const want = row <= set.full ? widths[k]! - (row % 2 && draw(3) === 0 ? 1 : 0) : Math.max(1, Math.ceil(((widths[k]! - 0.5) * (set.rows - 1 - row)) / Math.max(1, tip)) + draw(2));
+      const fits: [number, number][] = [];
+      for (let wide = Math.min(want, widths[k]!); wide >= 1 && !fits.length; wide--)
+        for (let at = l - 1; at + 2 * (wide - 1) <= r + 1; at += 2) if (at >= low && at + 2 * (wide - 1) <= high) fits.push([at, at + 2 * (wide - 1)]);
+      rows.push(fits[draw(fits.length)]!);
+    }
+    edge.push(rows);
+    rows.forEach(([l, r], row) => {
+      for (let p = l; p <= r; p += 2) section[cellIndex(row, (p - (row % 2)) / 2)] = k;
+    });
+  }
+  // Bridges: whole rows filled from one cluster to the other, never next to each other.
+  const bridged: number[] = [];
+  for (let guard = 0; bridged.length < set.links && guard < 200; guard++) {
+    const row = 2 + draw(set.rows - 5);
+    if (bridged.some((r) => Math.abs(r - row) < 3)) continue;
+    bridged.push(row);
+    for (let p = edge[0]![row]![1] + 2; p < edge[1]![row]![0]; p += 2) section[cellIndex(row, (p - (row % 2)) / 2)] = 0;
+  }
+  // The roots: one or two a cluster, two never on bubbles side by side.
+  const each = turn ? [...set.rootsEach].reverse() : [...set.rootsEach];
+  const roots: number[] = [];
+  widths.forEach((wide, k) => {
+    const left = from[k]! / 2;
+    if (each[k] === 1) {
+      roots.push(left + draw(wide));
+      return;
+    }
+    const pairs: [number, number][] = [];
+    for (let a = 0; a < wide; a++) for (let b = a + 2; b < wide; b++) pairs.push([a, b]);
+    const [a, b] = pairs[draw(pairs.length)]!;
+    roots.push(left + a, left + b);
+  });
+  const near = (index: number) => around(index).filter((i) => section[i]! >= 0);
+  // Colour patches, grown over touching cells from the roots down.
+  for (const start of [...roots, ...section.flatMap((k, index) => (k >= 0 ? [index] : []))]) {
+    if (grid[start]) continue;
+    const [least, most] = Math.floor(start / BUB_COLS) >= set.deep ? set.tips : set.patch;
+    const size = least + draw(most - least + 1);
+    const patch = [start];
+    while (patch.length < size) {
+      const open = [...new Set(patch.flatMap(near))].filter((i) => !grid[i] && !patch.includes(i)).sort((a, b) => a - b);
+      if (!open.length) break;
+      patch.push(open[draw(open.length)]!);
+    }
+    const beside = new Set(patch.flatMap(near).map((i) => grid[i]!));
+    const free = Array.from({ length: set.colours }, (_, i) => bubColourValue(i)).filter((v) => !beside.has(v));
+    const colour = free.length ? free[draw(free.length)]! : bubColourValue(draw(set.colours));
+    for (const index of patch) grid[index] = colour;
+  }
+  // Six chests, three a cluster, never touching, in place of a bubble below chestRow.
+  const chests: number[] = [];
+  for (let guard = 0; chests.length < BUB_V8_CHESTS && guard < 600; guard++) {
+    const k = guard < 300 ? chests.length % widths.length : draw(widths.length);
+    const cells = section.flatMap((v, index) => (v === k && Math.floor(index / BUB_COLS) >= set.chestRow && !chests.includes(index) && !near(index).some((i) => chests.includes(i)) ? [index] : []));
+    if (cells.length) chests.push(cells[draw(cells.length)]!);
+  }
+  for (const index of chests) grid[index] = BUB_CHEST;
+  const queue: number[] = [];
+  while (queue.length < BUB_QUEUE) {
+    const bag = Array.from({ length: set.colours * 2 }, (_, i) => bubColourValue(i % set.colours));
+    while (bag.length) queue.push(bag.splice(draw(bag.length), 1)[0]!);
+  }
+  queue.length = BUB_QUEUE;
+  const gun = BUB_LAGOON_H - BUB_SHOOTER_LIFT;
+  const orig: number[] = grid.map((v) => (v ? 1 : 0));
+  const total = orig.reduce((n, v) => n + v, 0) - chests.length;
+  return bandInit({
+    tick: 0, rng, grid, queue, queueAt: 0, descents: 0, shots: 0, popped: 0, dropped: 0, flightColour: 0,
+    x: BUB_SHOOTER_X * 256, y: gun * 256, vx: 0, vy: 0, cleared: false, dead: false, endedTick: 0, startCount: total,
+    rev: BUB_REV, worldH: BUB_LAGOON_H, danger: gun - 94, reef: 1, std: 1, fast: 1, boost: 0, chests: 0,
+    lv: BUB_V16_ORDER.indexOf(level) + 1, every: set.every, colours: set.colours, trail: set.trail,
+    roots, orig, origTotal: total, origCleared: 0, swaps: 0,
+  });
+}
+
+/** The last shot as the drawing plays it: the tick it ended, what it was, where, and the reef and roots as it met them. */
+export interface BubLastShot {
+  tick: number;
+  value: number;
+  x: number;
+  y: number;
+  descents: number;
+  grid: readonly number[];
+  roots: readonly number[];
+  waves: readonly BubWave[];
+  /** The seats it filled. */
+  earned: readonly number[];
+}
+
+/** A shot is over: count what it did, fill the seats, step the reef down when it is due, and see whether the run ends. */
+function settledV17(next: BubState, value: number, settled: BubSettled): void {
+  const special = bubIsSpecial(value);
+  const { drops, chests } = bubV17Tally(next.grid, settled);
+  // The reef's own bubbles keep their mark through a swing.
+  let orig = [...next.orig!];
+  let own = 0;
+  let popped = 0;
+  let chest = [...next.grid];
+  for (const wave of settled.waves) {
+    for (const i of [...wave.popped, ...wave.fallen]) {
+      if (orig[i] && chest[i] !== BUB_CHEST) own += 1;
+      orig[i] = 0;
+      chest[i] = 0;
+    }
+    popped += wave.popped.length;
+    for (const { cells, by } of wave.swings) {
+      const marks = cells.map((i) => [orig[i]!, chest[i]!] as const);
+      orig = orig.map((v, i) => (cells.includes(i) ? 0 : v));
+      chest = chest.map((v, i) => (cells.includes(i) ? 0 : v));
+      cells.forEach((i, k) => {
+        orig[i + by] = marks[k]![0];
+        chest[i + by] = marks[k]![1];
+      });
+    }
+  }
+  const was = next.seats!.reduce((n, v) => n + v, 0);
+  const earned = earnV17({ seats: next.seats!, run: next.run ?? 0, pair: next.pair ?? 0 }, special ? 0 : value, settled, drops, chests);
+  next.last = {
+    tick: next.tick, value, x: next.x, y: next.y, descents: next.descents, grid: settled.from, roots: next.roots!, waves: settled.waves,
+    earned: earned.seats.flatMap((v, k) => (v > next.seats![k]! ? [k] : [])),
+  };
+  Object.assign(next, earned);
+  next.earned = (next.earned ?? 0) + earned.seats.reduce((n, v) => n + v, 0) - was;
+  if (special && settled.waves[0]!.popped.length) {
+    // The counters the replay's moments, the sounds and the reveal already read (bubbleRev 2's).
+    if (value === BUB_JOKER) next.jokers = (next.jokers ?? 0) + 1;
+    else if (value === BUB_BOMB) next.bombs = (next.bombs ?? 0) + 1;
+    else next.lines = (next.lines ?? 0) + 1;
+    next.lastSpecial = value;
+    next.lastSpecialCleared = settled.waves[0]!.popped.length;
+  }
+  next.flightColour = 0;
+  next.boost = 0;
+  next.hits = [];
+  next.grid = settled.grid;
+  next.roots = settled.roots;
+  next.orig = orig;
+  next.origCleared = (next.origCleared ?? 0) + own;
+  next.chests = (next.chests ?? 0) + chests;
+  next.popped += popped;
+  next.dropped += drops;
+  const swings = settled.waves.reduce((n, w) => n + w.swings.length, 0);
+  next.swung = (next.swung ?? 0) + swings;
+  next.chained = (next.chained ?? 0) + settled.waves.length - 1;
+  next.busy = settled.waves.filter((w) => w.swings.length).length * BUB_V17_SWING_TICKS + (settled.waves.length - 1) * BUB_V17_CHAIN_TICKS;
+  if (!special) {
+    next.shots += 1;
+    if (next.shots % (next.every ?? BUB_DESCEND_EVERY) === 0) next.descents += 1;
+  }
+  if (!orig.includes(1)) next.cleared = true;
+  else if (reachedShooter(next.grid, next.descents, bubDangerLine(next))) next.dead = true;
+}
+
+function stepV17(state: BubState, input: ArcadeInputEvent | null): BubState {
+  if (isOver(state)) return state;
+  const next: BubState = { ...state, tick: state.tick + 1 };
+  const busy = next.busy ?? 0;
+  if (busy) next.busy = busy - 1;
+  if (input && next.flightColour === 0) {
+    if (input.k === BUB_INPUT_SWAP && next.queueAt + 1 < next.queue.length) {
+      // With an earned shot in the gun, the tap takes it out again.
+      if (next.arm) next.arm = 0;
+      else {
+        const queue = [...next.queue];
+        queue[next.queueAt] = next.queue[next.queueAt + 1]!;
+        queue[next.queueAt + 1] = next.queue[next.queueAt]!;
+        next.queue = queue;
+        next.swaps = (next.swaps ?? 0) + 1;
+      }
+    } else if (input.k === BUB_INPUT_ARM) {
+      next.arm = input.a > 0 && input.a !== next.arm && next.seats![input.a - 1] ? input.a : 0;
+    } else if (input.k === BUB_INPUT_SHOT && input.b < 0 && !busy && (next.arm || next.queueAt < next.queue.length)) {
+      Object.assign(next, launchV16(input.a, input.b));
+      next.flightColour = bubV17Loaded(next);
+      next.boost = clampInt(input.c | 0, 0, BUB_V12_FAST_MAX);
+      if (next.arm) {
+        next.seats = next.seats!.map((v, k) => (k === next.arm! - 1 ? 0 : v));
+        next.specials = (next.specials ?? 0) + 1;
+        next.arm = 0;
+      } else next.queueAt += 1;
+    }
+  }
+  // A fast shot covers the same path sooner; at the buzzer the shot in the air flies on to its end.
+  const runs = next.tick >= BUB_RUN_TICKS ? BUB_RUN_TICKS : 1 + (next.boost ?? 0);
+  const value = next.flightColour;
+  if (value) {
+    const shot = { x: next.x, y: next.y, vx: next.vx, vy: next.vy };
+    if (value === BUB_LINE) {
+      const hits = [...(next.hits ?? [])];
+      let done = false;
+      for (let k = 0; k < runs && !done; k++) done = bore(shot, next.grid, next.descents, hits);
+      Object.assign(next, shot);
+      next.hits = hits;
+      if (done) settledV17(next, value, bubV17Settle(next.grid, next.grid, next.roots!, [...hits].sort((a, b) => a - b)));
+    } else {
+      let landed: number | null = null;
+      for (let k = 0; k < runs && landed === null; k++) landed = flyV16(shot, next.grid, next.descents);
+      Object.assign(next, shot);
+      if (landed !== null) settledV17(next, value, bubV17Landing(next.grid, next.roots!, landed, value));
+    }
+  }
+  if (isOver(next)) next.endedTick = next.tick;
+  return next;
+}
+
+const V17 = BUB_V17_LEVELS;
+export const BUB_V17_STD_SPEC: StdSpec = {
+  field: "bubbleRev",
+  rev: BUB_REV_SHOTS,
+  parts: [
+    BUB_V16_STD_SPEC.parts[0]!,
+    BUB_V16_STD_SPEC.parts[1]!,
+    { key: "shots", label: "Shots", max: BUB_V16_SHOTS_MAX, how: `clear the reef in few shots, earned shots not counted: all of it in ${V17.easy.par} shots on Easy, ${V17.normal.par} Normal, ${V17.hard.par} Hard, ${V17.expert.par} Expert, falling to 0 at ${V17.easy.none}, ${V17.normal.none}, ${V17.hard.none} and ${V17.expert.none}` },
+  ],
+};
+
+const shotsGames = new Map<BubV16Level, ArcadeGame<BubState, ArcadeInputEvent | null>>();
+/** bubbleRev 17 at a level (anything else is Normal). */
+export function bubbleShotsGame(level?: unknown): ArcadeGame<BubState, ArcadeInputEvent | null> {
+  const name = bubV16LevelName(level);
+  let game = shotsGames.get(name);
+  if (!game) {
+    game = {
+      ...bubbleGame,
+      init: (seed) => initShots(seed, name),
+      step: bandStep(stepV17),
+      score: (state) => stdScore(bubbleStdParts(state) ?? [], Boolean(state.acted)),
+      inputRanges: BUB_INPUT_RANGES_V17,
+    };
+    shotsGames.set(name, game);
   }
   return game;
 }

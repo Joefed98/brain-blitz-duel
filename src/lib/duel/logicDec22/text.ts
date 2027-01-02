@@ -7,29 +7,34 @@ import { TICKS_PER_SECOND } from "../../arcade/engine";
 import {
   minesGeoFor,
   MINES_EARLY_MAX,
+  MINES_BLAST_COST,
+  MINES_BLAST_OF,
   MINES_HIT_COST,
+  MINES_LOCK_SECONDS,
   MINES_REV_EASY_ACC,
   MINES_REV_EXPERT_ACC,
   MINES_REV_HARD_ACC,
   MINES_REV_NORMAL_ACC,
   MINES_SHARE_MAX,
   MINES_STD_SPEC_ACC,
+  MINES_STD_SPEC_BLAST,
   type MinesGeo,
 } from "../../arcade/minesweeper";
 import type { PuzzleInstructionLine, PuzzleInstructions } from "../instructions";
 import { puzzleScoreList } from "../scoreList";
 import type { PuzzleType } from "../types";
+import { levelPaceLive } from "../levelPace";
 import { logicDec22Live, type LogicDec22Level } from "./live";
-import { LAMP_LEVELS, LAMP_SCORE } from "./lampRules";
-import { REEF_LEVELS, REEF_SCORE } from "./bridgesRules";
-import { BOX_LEVELS, BOX_SCORE } from "./boxRules";
-import { MOSAIC_LEVELS, MOSAIC_SCORE } from "./mosaicRules";
+import { LAMP_LEVELS, LAMP_PACE_LEVELS, LAMP_SCORE } from "./lampRules";
+import { REEF_LEVELS, REEF_PACE_LEVELS, REEF_SCORE } from "./bridgesRules";
+import { BOX_LEVELS, BOX_PACE_LEVELS, BOX_SCORE } from "./boxRules";
+import { MOSAIC_LEVELS, MOSAIC_PACE_LEVELS, MOSAIC_SCORE } from "./mosaicRules";
 import { SAFE_SLIPS_SCORE, SAFE_SLIP_LEVELS } from "./safeRules";
-import { SHIKAKU_LEVELS, SHIKAKU_SCORE } from "./shikakuRules";
+import { SHIKAKU_LEVELS, SHIKAKU_PACE_LEVELS, SHIKAKU_SCORE } from "./shikakuRules";
 import { TRAIL_LEVELS, TRAIL_SCORE } from "./trailRules";
 import { prePuzzlesBPinned } from "../puzzlesB";
 import { trailTurnsText } from "../puzzlesB/trail";
-import { TENTS_CAMP_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
+import { TENTS_CAMP_LEVELS, TENTS_PACE_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
 
 export interface LogicDec22Text extends PuzzleInstructions {
   /** The round intro's SCORE line. */
@@ -49,7 +54,7 @@ function speedOf(max: number, levels: Readonly<Record<LogicDec22Level, { fullByS
 const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
   tents: () => {
     const s = TENTS_CAMP_SCORE;
-    const l = TENTS_CAMP_LEVELS;
+    const l = levelPaceLive() ? TENTS_PACE_LEVELS : TENTS_CAMP_LEVELS;
     return {
       goal: "Pitch a tent by every tree, each with a way to a gate.",
       how: [
@@ -76,7 +81,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
   },
   lightup: () => {
     const s = LAMP_SCORE;
-    const l = LAMP_LEVELS;
+    const l = levelPaceLive() ? LAMP_PACE_LEVELS : LAMP_LEVELS;
     return {
       goal: "Place lamps so every open square is lit.",
       how: [
@@ -130,7 +135,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
   },
   bridges: () => {
     const s = REEF_SCORE;
-    const l = REEF_LEVELS;
+    const l = levelPaceLive() ? REEF_PACE_LEVELS : REEF_LEVELS;
     return {
       goal: "Link all islands in one network and match every reef.",
       how: [
@@ -155,7 +160,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
   },
   shikaku: () => {
     const s = SHIKAKU_SCORE;
-    const l = SHIKAKU_LEVELS;
+    const l = levelPaceLive() ? SHIKAKU_PACE_LEVELS : SHIKAKU_LEVELS;
     return {
       goal: "Cut the grid into rectangles, one number each.",
       how: [
@@ -181,7 +186,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
   },
   nonogram: () => {
     const s = MOSAIC_SCORE;
-    const l = MOSAIC_LEVELS;
+    const l = levelPaceLive() ? MOSAIC_PACE_LEVELS : MOSAIC_LEVELS;
     return {
       goal: "Fill the squares the numbers describe to reveal the picture.",
       how: [
@@ -205,7 +210,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
   },
   sudoku: () => {
     const s = BOX_SCORE;
-    const l = BOX_LEVELS;
+    const l = levelPaceLive() ? BOX_PACE_LEVELS : BOX_LEVELS;
     return {
       goal: "Fill the grid with 1 to 6 so every cage adds to its sum.",
       how: [
@@ -257,7 +262,9 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
     };
   },
   minesweeper: () => {
-    const [easy, normal, hard, expert] = [MINES_REV_EASY_ACC, MINES_REV_NORMAL_ACC, MINES_REV_HARD_ACC, MINES_REV_EXPERT_ACC].map(minesGeoFor) as [MinesGeo, MinesGeo, MinesGeo, MinesGeo];
+    const blast = levelPaceLive();
+    const revs = [MINES_REV_EASY_ACC, MINES_REV_NORMAL_ACC, MINES_REV_HARD_ACC, MINES_REV_EXPERT_ACC].map((rev) => (blast ? MINES_BLAST_OF[rev]! : rev));
+    const [easy, normal, hard, expert] = revs.map(minesGeoFor) as [MinesGeo, MinesGeo, MinesGeo, MinesGeo];
     const s = (ticks: number) => ticks / TICKS_PER_SECOND;
     return {
       goal: "Reveal every safe square before time runs out.",
@@ -266,12 +273,15 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
         { action: "Flag a mine", detail: "by holding its square, or press Flag first and then tap." },
         { action: "With Reveal on,", detail: "tap a number whose flags are all placed to reveal the rest round it." },
         help("The opening is revealed for you:", "every board can be solved by logic alone, no guessing."),
-        help("A mine you hit", "stays marked and counts like a flag; play goes on. A wrong flag can make a tapped number hit a mine."),
+        blast
+          ? { action: "A mine you hit", detail: `locks the board for ${MINES_LOCK_SECONDS} seconds and costs ${MINES_BLAST_COST} points, every time.` }
+          : help("A mine you hit", "stays marked and counts like a flag; play goes on. A wrong flag can make a tapped number hit a mine."),
+        ...(blast ? [help("After a hit", "the mine stays marked and counts like a flag. A wrong flag can make a tapped number hit a mine.")] : []),
         help("Flags", "are optional: only the safe squares need opening. Hold a flag to lift it, or press Flag first and then tap it."),
         help("One board for everyone,", `on Normal ${normal.count} mines on ${normal.cols} × ${normal.rows}, ${s(normal.runTicks)} seconds.`),
         help("Levels:", `Easy is ${easy.cols} × ${easy.rows} with ${easy.count} mines; Hard ${hard.count} mines, ${s(hard.runTicks)} seconds; Expert ${expert.count} mines on the same ${expert.cols} × ${expert.rows} with a small opening, ${s(expert.runTicks)} seconds. For full speed: Easy ${s(easy.speedFullTicks)} s, Hard ${s(hard.speedFullTicks)} s, Expert ${s(expert.speedFullTicks)} s.`),
       ],
-      score: stdHelp(MINES_STD_SPEC_ACC, `If time runs out: ${MINES_SHARE_MAX} for the share of safe squares you opened and ${MINES_EARLY_MAX} for opening them early, less ${MINES_HIT_COST} for each mine hit.`),
+      score: stdHelp(blast ? MINES_STD_SPEC_BLAST : MINES_STD_SPEC_ACC, `If time runs out: ${MINES_SHARE_MAX} for the share of safe squares you opened and ${MINES_EARLY_MAX} for opening them early, less ${blast ? MINES_BLAST_COST : MINES_HIT_COST} for each mine hit.`),
       intro: "Clear the board; bonuses for speed and for hitting no mines. Up to 200.",
     };
   },

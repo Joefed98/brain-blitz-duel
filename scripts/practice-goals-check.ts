@@ -44,7 +44,8 @@
  *   bun scripts/practice-goals-check.ts
  */
 import { BALLTRACK_AGREED } from "../src/lib/duel/agreed/ballTrack";
-import { FLOOD_AGREED } from "../src/lib/duel/agreed/flood";
+import { FLOOD_PLAN } from "../src/lib/duel/agreed/flood";
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { POTIONS_AGREED } from "../src/lib/duel/agreed/potions";
 import { REGIONS_AGREED } from "../src/lib/duel/agreed/regions";
 import { TOWER_AGREED } from "../src/lib/duel/agreed/tower";
@@ -149,15 +150,15 @@ check(!/STAR_THRESHOLDS|function starsFor|function starsOf|function starTotal|fu
 // 27 Dec 2026: One Match's and Tight Fit's three each (two Classic, one Expert, no coins), 353 → 359 challenges, 124 → 126 games.
 // 27 Dec 2026: Fragile's and Bring It Down's three each (two Classic, one Hard), 341 → 347 challenges, 120 → 122 games.
 // 27 Dec 2026: Swallow the Sun and Flail, three each (two Classic, one Hard), 365 → 371 challenges, 128 → 130 games.
-check(PRACTICE_CHALLENGES.length === 377, `377 challenges (got ${PRACTICE_CHALLENGES.length})`);
-check(PRACTICE_CHALLENGES.filter((c) => c.level === "classic").length === 307, "307 Classic challenges");
+check(PRACTICE_CHALLENGES.length === 380, `380 challenges (got ${PRACTICE_CHALLENGES.length})`);
+check(PRACTICE_CHALLENGES.filter((c) => c.level === "classic").length === 309, "309 Classic challenges");
 // Changed with Joe's approval, 13 Nov 2026: the 22 Classic challenges on the nine retired games are hidden (217 → 195 live).
-check(PRACTICE_CHALLENGES.filter(challengeLive).length === 255 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 255 Classic ones on live games are live; Hard and Expert wait");
-check(PRACTICE_CHALLENGES.filter((c) => c.level === "hard").length === 49 && PRACTICE_CHALLENGES.filter((c) => c.level === "expert").length === 21, "49 Hard and 21 Expert");
+check(PRACTICE_CHALLENGES.filter(challengeLive).length === 257 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 257 Classic ones on live games are live; Hard and Expert wait");
+check(PRACTICE_CHALLENGES.filter((c) => c.level === "hard").length === 50 && PRACTICE_CHALLENGES.filter((c) => c.level === "expert").length === 21, "50 Hard and 21 Expert");
 const games = [...new Set(PRACTICE_CHALLENGES.map((c) => c.type))];
 // Changed with Joe's approval, 13 Nov 2026: retired games' challenges are kept hidden, not deleted (Joe's rule, 13 Nov), so the catalogue still covers the
 // same 92 games; every live game has its challenges.
-check(games.length === 132, `the catalogue's 132 games (got ${games.length})`);
+check(games.length === 133, `the catalogue's 133 games (got ${games.length})`);
 check(ACTIVE_PUZZLE_TYPES.every((t) => games.includes(t)), "every live game has challenges");
 check(new Set(PRACTICE_CHALLENGES.map((c) => c.id)).size === PRACTICE_CHALLENGES.length, "challenge ids are unique");
 check(new Set(PRACTICE_CHALLENGES.map((c) => c.name)).size === PRACTICE_CHALLENGES.length, "challenge names are unique");
@@ -178,7 +179,7 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   tiles: { speed: PATTERN_STD.tiles.speed, fullByS: PATTERN_STD.tiles.fullByS, bonus: PATTERN_STD.tiles.par ?? -1 },
   lightsout: LOGIC_STANDARD.lightsout,
   sudoku: LOGIC_STANDARD.sudoku,
-  flood: { speed: FLOOD_AGREED.speed, fullByS: FLOOD_AGREED.levels.normal.fullByS, bonus: FLOOD_AGREED.par }, // floodRev 4 (22 Dec 2026)
+  flood: { speed: FLOOD_PLAN.speed, fullByS: LEVEL_PACE.flood!.normal.fullByS, bonus: FLOOD_PLAN.par }, // floodRev 5 (2 Jan 2027)
   tower: { speed: TOWER_AGREED.speed, fullByS: TOWER_AGREED.fullByS.normal, bonus: TOWER_AGREED.moves }, // towerRev 3 (22 Dec 2026)
   safe: LOGIC_STANDARD.safe,
   codeword: { speed: STD_CRYPTOGRID.speed, fullByS: STD_CRYPTOGRID.fullByS, bonus: STD_CRYPTOGRID.clean },
@@ -255,7 +256,10 @@ for (const c of PRACTICE_CHALLENGES) {
     check(Boolean(STANDARD_GAMES[c.type]), `${c.id}: graded on the puzzle scoring standard`);
     if (rule && g.kind === "bonus") check(g.max === rule.bonus && g.max > 0, `${c.id}: bonus ${g.max} is the rule's ${rule.bonus}`);
     // Changed with Joe's approval, 22 Nov 2026: a Hard or Expert goal of the D4 games quotes its level's own speed line (stamped on the deal).
-    const fullBy = (c.type === "pipes" && c.level !== "classic" ? PIPES_AUTO_LEVELS[c.level].fullByS : c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
+    // Changed 2 Jan 2027 (the level pace, paceRev 1): a paced game's goal quotes its level's full-speed time (levelPace.data.ts).
+    const look = c.type === "pairmatch" ? PAIR_PLAY_LEVELS.normal.previewMs / 1000 : 0; // its speed counts from when the cards turn over
+    const pace = LEVEL_PACE[c.type]?.[c.level === "classic" ? "normal" : c.level].fullByS;
+    const fullBy = (pace === undefined ? undefined : pace + look) ?? (c.type === "pipes" && c.level !== "classic" ? PIPES_AUTO_LEVELS[c.level].fullByS : c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
     if (rule && g.kind === "speed") check(g.max === rule.speed && g.withinS === fullBy && c.text.includes(`${fullBy} s`), `${c.id}: speed ${g.max} within ${g.withinS} s is the rule's ${rule.speed} by ${fullBy} s`); // Changed with Joe's approval, 22 Nov 2026
     if (rule) check(rule.speed + rule.bonus <= 50, `${c.id}: speed and bonus both fit a finish's 50 (standardFinish never trims either)`);
   } else if (g.kind === "score") {
@@ -278,8 +282,8 @@ const coinsOf = (level: string, coins: number) => PRACTICE_CHALLENGES.filter((c)
 check(coinsOf("classic", 100) === 18 && coinsOf("classic", 250) === 0, `18 Classic challenges at 100 coins (got ${coinsOf("classic", 100)})`);
 check(coinsOf("hard", 100) === 22 && coinsOf("hard", 250) === 0, `22 Hard challenges at 100 coins (got ${coinsOf("hard", 100)})`);
 check(coinsOf("expert", 250) === 11 && coinsOf("expert", 100) === 0, `11 Expert challenges at 250 coins (got ${coinsOf("expert", 250)})`);
-check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).length === 377 - 18 - 22 - 11, "no coins on the other 326");
-check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).every((c) => c.reward === ""), "no reward on the other 326");
+check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).length === 380 - 18 - 22 - 11, "no coins on the other 329");
+check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).every((c) => c.reward === ""), "no reward on the other 329");
 
 /* ------------------------------------------------------------------ 4. progress from recorded results */
 /** An arcade run's stored extra: its parts through the real reveal-line writer. */
@@ -441,7 +445,7 @@ for (const file of walk("src")) {
 /* ------------------------------------------------------------------ 7. the full catalogue's numbers */
 const report = await numbersReport();
 for (const r of report.results) check(r.ok, r.label);
-check(report.challenges === 377, `the numbers check covers all 377 challenges (got ${report.challenges})`);
+check(report.challenges === 380, `the numbers check covers all 380 challenges (got ${report.challenges})`);
 
 if (failures.length) {
   for (const m of failures) console.log(`FAIL ${m}`);

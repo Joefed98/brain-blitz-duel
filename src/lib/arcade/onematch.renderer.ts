@@ -909,7 +909,7 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
   deviceLayer(ctx, `onematch:${w}x${h}:${sheetsReady(["onematch/deck", ...BOARDS])}`, layer);
   const aim = s.match ? omAim(board, s.match.a, s.match.b, s.rev) : -1;
   const caught = s.rev >= ONE_MATCH_REV_CATCH ? clamp01(s.held / OM_CATCH) : 1;
-  const left = s.left / omBurnTicks(s.level);
+  const left = s.left / omBurnTicks(s.level, s.rev);
   drawSquares(ctx, v, board, s.turns, { chain: burn?.chain ?? null, now, t, aim, caught, swing: swingLeft(ctx, s) || (opts.still || burn ? 0 : nudge(s)), rise: opts.still ? 1 : s.age / 26, crackle: 0.85 });
   let live: number | null = null;
   if (burn) {
@@ -1030,7 +1030,7 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
     drawMatch(ctx, rest.x, rest.y, v.s, { left: 0.62, t: e, lit: true });
     callout(ctx, last && last.blown === last.of ? "The lot!" : `${p.blown} of ${p.of} gone`, calloutY(v, h), GOLD_BRIGHT, e, 1);
   }
-  drawLine(ctx, { ...s, i: s.boards.length - 1 }, v, last ? last.left / omBurnTicks(s.level) : 0, null);
+  drawLine(ctx, { ...s, i: s.boards.length - 1 }, v, last ? last.left / omBurnTicks(s.level, s.rev) : 0, null);
 }
 
 /** The reveal's small board: what one board was, its winning bomb ringed and what the player's own match left standing. */

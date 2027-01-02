@@ -20,6 +20,7 @@ import { cbCheckpoint } from "./chargebank";
 import { ctCheckpoint } from "./circuit";
 import { divideCheckpoint } from "./divide";
 import { hitmeCheckpoint } from "./hitme";
+import { rounderCheckpoint } from "./allrounder";
 import { oneboltCheckpoint } from "./onebolt";
 import { fcCheckpoint } from "./cards/freecell";
 import { nsCheckpoint } from "./nightshift";
@@ -66,6 +67,7 @@ import { inkCheckpoint } from "./inkBridge";
 import { burstCheckpoint } from "./burst";
 import { orbitCheckpoint } from "./orbit";
 import { swingCheckpoint } from "./swing";
+import { grCheckpoint, isGrState } from "./grapplerRace";
 import { tiltCheckpoint } from "./tilt";
 import { hotfloorCheckpoint } from "./hotFloor";
 import { snipCheckpoint } from "./snip";
@@ -94,6 +96,7 @@ import { senderCheckpoint } from "./sender";
 import { flailAnyCheckpoint } from "./flailGame";
 import { swallowCheckpoint } from "./swallow";
 import { opCheckpoint } from "./outpost";
+import { OUTPOST_REV_VALLEYS, vyCheckpoint } from "./outpostValleys";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
 
@@ -132,7 +135,8 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   alleyroll: arCheckpoint,
   puckrush: prCheckpoint,
   vertigo: vgCheckpointAny,
-  outpost: opCheckpoint,
+  // outpostRev 3 (the forked valleys) has its own state.
+  outpost: (s: any) => (s && s.rev === OUTPOST_REV_VALLEYS ? vyCheckpoint(s) : opCheckpoint(s)),
   bubble: bubCheckpoint,
   // bullRev 10 (Flightpath's comeback) is its own sim (flight10.ts), marked by `fp`.
   bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),
@@ -162,7 +166,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   inkbridge: inkCheckpoint,
   burst: burstCheckpoint,
   orbit: orbitCheckpoint,
-  swing: swingCheckpoint,
+  swing: (s: any) => (isGrState(s) ? grCheckpoint(s) : swingCheckpoint(s)),
   tilt: tiltCheckpoint,
   hotfloor: hotfloorCheckpoint,
   snip: snipCheckpoint,
@@ -187,6 +191,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   divide: divideCheckpoint, // Joulz, 19 Dec 2026
   onebolt: oneboltCheckpoint, // Action, 27 Dec 2026
   hitme: hitmeCheckpoint, // Cards & Board, 27 Dec 2026
+  allrounder: rounderCheckpoint, // Sports, 2 Jan 2027
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

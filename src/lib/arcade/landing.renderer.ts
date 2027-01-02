@@ -1040,7 +1040,7 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: LandingState, runways: reado
   glow(ctx, ax, ay, 98, "#d9b070", 0.62 * dark);
   ctx.save();
   ctx.globalAlpha *= 1 - 0.3 * dark;
-  drawApron(ctx, s.pts / landingLevelSpec(s.level).goal, "#cfc8c0");
+  drawApron(ctx, s.pts / landingLevelSpec(s.level, s.rev ?? 1).goal, "#cfc8c0");
   ctx.restore();
   if (strength) {
     const beam = (tx: number, ty: number, wide: number, a: number) => {
@@ -1086,7 +1086,7 @@ export const landingOutcome = (s: Pick<LandingState, "crash">): RoundOutcome => 
 
 /** The count of landings, bold white on the field; the computer's panel lists it with the rest instead. */
 function drawCount(ctx: CanvasRenderingContext2D, s: LandingState, view: LandingView): void {
-  noteHud({ label: "Landed", value: `${s.pts} / ${landingLevelSpec(s.level).goal}`, main: true, gold: s.pts >= landingLevelSpec(s.level).goal });
+  noteHud({ label: "Landed", value: `${s.pts} / ${landingLevelSpec(s.level, s.rev ?? 1).goal}`, main: true, gold: s.pts >= landingLevelSpec(s.level, s.rev ?? 1).goal });
   noteHud({ label: "Close calls", value: String(s.close) });
   if (!hudInWorld()) return;
   ctx.save();
@@ -1114,7 +1114,7 @@ export function drawLanding(ctx: CanvasRenderingContext2D, s: LandingState, opts
     drawCount(ctx, s, view);
     return;
   }
-  drawApron(ctx, s.pts / landingLevelSpec(s.level).goal, "#9299ac");
+  drawApron(ctx, s.pts / landingLevelSpec(s.level, s.rev ?? 1).goal, "#9299ac");
   drawBeacon(ctx, t);
   drawRabbits(ctx, runways, t);
   // Landings rolling out (1.5 s) and helicopters settling.

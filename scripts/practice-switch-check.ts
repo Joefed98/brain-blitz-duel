@@ -91,7 +91,7 @@ const BRIEF: Record<string, string[]> = {
   // Slipstream joined on 18 Dec 2026.
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins back in Sports.
   // Downhill, Slipstream, Puck Rush (Dec 2026) and the comebacks Flightpath, Swish and Ringer join Sports (batch lists, 19 Dec 2026).
-  sports: ["Flightpath", "Crazy Golf", "Cue Ball", "Curl Champ", "Apex", "Downhill", "Slipstream", "Puck Rush"],
+  sports: ["Flightpath", "Crazy Golf", "Cue Ball", "Curl Champ", "Apex", "Downhill", "Slipstream", "Puck Rush", "All-Rounder"],
   // Minesweeper and Mahjong Solitaire registered on 30 Oct 2026 (#205); the group's other ids join as they register.
   // Minesweeper shown as Minefield, and FreeCell, TriPeaks and Poker Squares as Free Cell, Summit and Full House, since
   // 31 Oct 2026 (ids unchanged); Five Hands added. Full House retired to practice on 1 Nov 2026 (Joe's decision): the

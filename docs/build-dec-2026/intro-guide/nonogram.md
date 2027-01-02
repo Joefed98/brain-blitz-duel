@@ -41,9 +41,9 @@ Normal deal (the fixed example), about 17 s, then loops.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Fill | A finger drags down the second column, marked 8. Eight tiles fill, its number dims and the count reads "Lines 1 / 16" | 8 means eight in a row | 4 |
-| 2. Runs | In the top row, marked 2 1, one tile is there already. It taps the square beside it, then the last square. The numbers dim | 2 1: two, a gap, then one | 4 |
-| 3. Cross | It presses Cross and drags over the row's empty squares: a × lands on each | Cross marks the gaps | 4 |
+| 1. Fill | A finger drags along the third row, marked 8. Eight tiles fill, its number dims and the count reads "Lines 1 / 16" | 8 means eight in a row | 4 |
+| 2. Runs | In the first column, marked 1 2, one tile is there already. It taps the two squares further down. The numbers dim | 1 2: one, a gap, then two | 4 |
+| 3. Cross | It presses Cross and drags over the column's empty squares: a × lands on each | Cross marks the gaps | 4 |
 | 4. Picture | Cut to the last tile, with Fill pressed: the last line matches and the picture comes to life | Match every line to finish | 5 |
 
 Hard and Expert add: nothing new to do, only bigger grids. On Easy, stage 3 is done for the player.

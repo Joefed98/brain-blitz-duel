@@ -18,6 +18,9 @@ export function liveHz(players: number): number {
   return players <= PER_PLAYER_MESSAGES ? 1 : PER_PLAYER_MESSAGES / players;
 }
 
+/** A ranked race between two (2 Jan 2027, rival/): two sends a second each, so each still accounts for the same 4 messages. */
+export const RANKED_RACE_HZ = PER_PLAYER_MESSAGES / 2;
+
 /** A followed player sends its new inputs this often while at least one finished player follows it. */
 export const FOLLOW_BATCH_MS = 1_000;
 export const FOLLOW_HZ = 1000 / FOLLOW_BATCH_MS;

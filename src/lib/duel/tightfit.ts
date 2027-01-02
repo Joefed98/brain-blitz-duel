@@ -1,5 +1,5 @@
 /**
- * Tight Fit's round plumbing (tightFitRev 1 and 2, Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
+ * Tight Fit's round plumbing (tightFitRev 1 to 3). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
  * the server replays the log on the fixed 60-tick sim (lib/arcade/tightfit.ts) against the STORED walls and keeps its own score.
  */
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";

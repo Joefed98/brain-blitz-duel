@@ -34,7 +34,6 @@
  *   bun scripts/swing-x200-check.ts          (CHECKS_FULL=1: every bank course's features, sections and ceiling)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { SWING_REV_FLOW } from "../src/lib/arcade/swingRace";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { fnv } from "./arcade-tuning-a-legacy";
@@ -341,7 +340,8 @@ ok(best200 !== null, "a stored swingRev 13 run (an elite skill-band run) reaches
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's swingRev 19, the ladder): rooms deal swingRev 19.
-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_FLOW\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 23, the stamp rooms deal (a swingRev 13 to 21 one stays stopped)");
+  // Changed 2 Jan 2027 (routine consequence of swingRev 24, the race through the forest: rooms deal 24). Was: swingRev 23, SWING_REV_FLOW.
+  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_FOREST\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 24, the stamp rooms deal (a swingRev 13 to 21 one stays stopped)");
   const art = readFileSync("src/lib/arcade/swing.renderer.ts", "utf8");
   ok(/PAR \$\{/.test(art) && /swingRunningSection/.test(art), "the art shows each section's par and its running clock");
 }

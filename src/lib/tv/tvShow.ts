@@ -48,6 +48,7 @@ export { isRoomLevelSound } from "./tvSoundGate";
 
 export type TvMoment =
   | "lobby"
+  | "draft"
   | "prepare"
   | "title"
   | "intro"
@@ -60,11 +61,12 @@ export type TvMoment =
   | "podium";
 
 /** The moment the TV shows for a view: one for each of the room's screens. */
-export function tvMomentOf(view: Pick<TvView, "status" | "phase" | "finalHeld" | "roundScores" | "standings">): TvMoment {
+export function tvMomentOf(view: Pick<TvView, "status" | "phase" | "finalHeld" | "roundScores" | "standings" | "draft">): TvMoment {
   if (view.status === "waiting" || view.status === "countdown") return "lobby";
   if (view.status === "finished") return "podium";
   if (view.phase === "winner_reveal") return "winner";
   if (view.finalHeld) return "held";
+  if (view.draft) return "draft";
   if (view.phase === "starting") return "prepare";
   if (view.phase === "round_title") return "title";
   if (view.phase === "intro") return "intro";
@@ -81,6 +83,7 @@ export function tvMomentOf(view: Pick<TvView, "status" | "phase" | "finalHeld" |
  */
 export const TV_BEDS: Record<TvMoment, string | null> = {
   lobby: "lobby_loop",
+  draft: "lobby_loop",
   prepare: "music_prepare",
   title: "music_round_title",
   intro: "intro_loop",
@@ -95,5 +98,6 @@ export const TV_BEDS: Record<TvMoment, string | null> = {
 
 /** A key for a moment's showing: a new key is a new moment to hand over to (the same moment of the next round too). */
 export function tvMomentKey(view: Pick<TvView, "round" | "phaseStartedAtMs">, moment: TvMoment): string {
-  return `${moment}:${view.round}:${moment === "lobby" || moment === "podium" ? "" : (view.phaseStartedAtMs ?? "")}`;
+  // The draft is one showing from its first ban to its line-up: its turns change in place.
+  return `${moment}:${view.round}:${moment === "lobby" || moment === "podium" || moment === "draft" ? "" : (view.phaseStartedAtMs ?? "")}`;
 }

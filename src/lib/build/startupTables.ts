@@ -32,7 +32,7 @@ export function startupTables() {
             ${JSON.stringify(entries)}.map(([slot, index, ms, url]) => [slot, {...shapes[index], ms, url}])
           );`;
       }
-      return undefined;
+      return null;
     },
   };
 }

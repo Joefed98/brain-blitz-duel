@@ -31,6 +31,7 @@ export const THREE_ENGINE_GAMES: readonly string[] = [
   "alleyroll",
   "puckrush",
   "swerverace",
+  "allrounder",
 ];
 
 /**

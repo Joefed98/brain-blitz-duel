@@ -111,7 +111,7 @@ try {
           assert.equal(await page.locator(".intro-demo canvas").count(), 0);
           const still = page.locator("img[data-frame-still]").first();
           await still.evaluate((el: HTMLImageElement) => el.decode());
-          assert((await still.getAttribute("src"))?.includes(type === "bubble" ? "v15" : "v20"));
+          assert((await still.getAttribute("src"))?.includes(type === "bubble" ? "v17" : "v20"));
           await page
             .getByRole("button", { name: /^Ready/i })
             .first()
