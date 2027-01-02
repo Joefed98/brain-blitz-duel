@@ -1,5 +1,6 @@
 import { AR_FLY, AR_ROLL, AR_WAIT } from "../../../src/lib/arcade/alleyroll";
-import { ringer3SwipeInput } from "../../../src/lib/arcade/alleyrollSwipe";
+import { ringer5Speed, ringer5SwipeInput } from "../../../src/lib/arcade/alleyrollSwipe";
+import { rl5Aim } from "../../../src/lib/arcade/ringerFeel.renderer";
 import { rlReleaseAt } from "../../../src/lib/arcade/ringerLook.renderer";
 import { AR3_F_CALLED, stepV3, type Ar3State } from "../../../src/lib/arcade/ringer3";
 import type { Driver, Play, Pt } from "../lib";
@@ -32,9 +33,10 @@ const pathOf = ({ x, v, lean, bend }: Swipe): Pt[] => {
 const SIZE = { width: 390, height: 792 };
 export const inputOf = (swipe: Swipe) => {
   const path = pathOf(swipe).map(([x, y]) => ({ x, y: y - TOP }));
-  const [s, f, e] = [path[0]!, path[N - 8]!, path[N]!];
-  const speed = Math.hypot(e.x - f.x, e.y - f.y) / ((8 * 1000) / 60);
-  return ringer3SwipeInput(rlReleaseAt(SIZE, s.x, s.y)!, [...path, e], Math.hypot(e.x - s.x, e.y - s.y) / speed)!;
+  const s = path[0]!;
+  // alleyRollRev 5: read through the still camera the ball is lined up in, its speed off the last of the trail.
+  const trail = path.map((p, i) => ({ ...p, at: (i * 1000) / 60 }));
+  return ringer5SwipeInput(rlReleaseAt(SIZE, s.x, s.y, rl5Aim(SIZE, true))!, path, ringer5Speed(trail))!;
 };
 export const land = (from: Ar3State, t: number, input: NonNullable<ReturnType<typeof inputOf>>) => {
   let s = from;
@@ -71,7 +73,9 @@ async function roll(d: Driver, { swipe, wait }: { swipe: Swipe; wait: number }, 
   const before = (await state(d)).balls.length;
   await d.release();
   await d.step(2);
-  if ((await state(d)).balls.length === before) throw new Error("the swipe rolled nothing");
+  const now = await state(d);
+  if (now.balls.length === before) throw new Error("the swipe rolled nothing");
+  d.log("read as", now.ball ?? null);
 }
 const settle = async (d: Driver) => {
   await d.skipTo((s) => s.phase !== AR_WAIT, 12);
