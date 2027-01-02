@@ -21,7 +21,7 @@ import { dealtCrowd, ownPuzzle } from "../src/lib/live/crowd/round";
 import { raceAnswer } from "../src/lib/live/games/race/answers";
 import { raceTrack, type RaceField } from "../src/lib/live/games/race/field";
 import { RACES, raceGameOf } from "../src/lib/live/games/race/races";
-import { same as alike } from "../src/lib/live/games/race/same";
+import { same as alike } from "../src/lib/live/games/race/solo";
 import { makeStepper } from "../src/lib/replay/steppers";
 import { playCrowd, proveCrowd, type SimCrowd } from "./live-crowd-sim";
 import { checker, same } from "./live-field-prove";

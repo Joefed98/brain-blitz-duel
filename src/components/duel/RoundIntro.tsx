@@ -1,4 +1,4 @@
-import { LIVE_STILLS } from "@/lib/live/match/screens";
+import { LIVE_STILLS, RACE_STILLS } from "@/lib/live/match/screens";
 import { liveKeyOf, liveWordsOf } from "@/lib/live/match/words";
 import { preloadThreeView } from "@/lib/three/gate";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -127,7 +127,7 @@ interface RoundIntroProps {
 
 const stills = new Map<string, ComponentType>();
 const liveStill = (key: string): ComponentType | null => {
-  const load = LIVE_STILLS[key];
+  const load = LIVE_STILLS[key] ?? RACE_STILLS[key];
   if (load && !stills.has(key)) stills.set(key, lazy(load));
   return stills.get(key) ?? null;
 };

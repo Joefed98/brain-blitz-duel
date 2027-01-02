@@ -3,6 +3,8 @@
  * server (crowd/host.ts) runs in the page, everybody plays a recorded run on a phone of their own, and the TV watches through a
  * stand-in WebSocket. `window.__raceTv` says what happens. Nothing here is app code.
  */
+// First, as the app's page has it: the layers take their order from it.
+import "../src/styles.css";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { TvScreen } from "../src/components/tv/TvScreen";
@@ -18,7 +20,6 @@ import { signCrowdTicket } from "../src/lib/live/crowd/protocol";
 import { MemoryRows } from "../src/lib/live/field/rows";
 import type { RaceField } from "../src/lib/live/games/race/field";
 import type { TvCards, TvView } from "../src/lib/tv/tv";
-import "../src/styles.css";
 
 export interface RaceTvScene {
   game: string;

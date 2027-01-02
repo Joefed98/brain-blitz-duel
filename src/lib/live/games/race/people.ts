@@ -6,6 +6,8 @@ import type { RaceRacer } from "./hud";
 export interface RacePerson extends RaceRacer {
   who: LivePerson;
 }
+/** A lane whose player isn't known yet. */
+export const NO_INK = PLAYER_COLOURS[0]!.hex;
 export const inkOf = (colour: number | undefined, slot: number): string => (PLAYER_COLOURS[colour ?? (slot - 1) % PLAYER_COLOURS.length] ?? PLAYER_COLOURS[0]!).hex;
 /** A player's seat is their room slot less one (crowd/settle.server.ts). */
 export const racersOf = (people: readonly LivePerson[]): RacePerson[] =>

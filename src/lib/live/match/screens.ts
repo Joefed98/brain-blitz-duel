@@ -62,6 +62,9 @@ export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: Comp
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
   "rallylive@1": () => import("../games/rally/Still"),
+};
+/** The same for a race of the whole room. Its picture on the TV is components/tv/race, which draws any of them (TV_GAMES is the matches for two). */
+export const RACE_STILLS: typeof LIVE_STILLS = {
   "hoverlive@1": async () => (await import("../games/race/stills")).raceStill("hover"),
   "downhilllive@1": async () => (await import("../games/race/stills")).raceStill("downhill"),
   "vertigolive@1": async () => (await import("../games/race/stills")).raceStill("vertigo"),

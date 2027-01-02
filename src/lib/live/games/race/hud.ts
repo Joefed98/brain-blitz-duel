@@ -4,6 +4,7 @@
  *
  * Nothing said is taken back: a pass is told once it has held, a place at the line once the server's record can no longer move it.
  */
+import { NO_INK } from "./people";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import type { MatchLineState } from "../../match/line";
 import { CROWD_AWAY_MS } from "../../crowd/protocol";
@@ -111,7 +112,7 @@ export class RaceTeller {
     // Old news isn't told late: at most one waits behind the one being shown.
     this.words = [...this.words.slice(-1), { word, from: now }];
   }
-  private who = (seat: number): RaceRacer => this.racers.find((r) => r.seat === seat) ?? { seat, name: "Player", ink: "#C9CCD6" };
+  private who = (seat: number): RaceRacer => this.racers.find((r) => r.seat === seat) ?? { seat, name: "Player", ink: NO_INK };
 
   /** `me`: this player's seat, whoever's run is on show. */
   read(line: MatchLineState, now: number): RaceHud {

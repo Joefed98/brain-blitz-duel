@@ -5,7 +5,7 @@ import type { PuzzleData } from "../src/lib/duel/types";
 import { dealOneLive } from "../src/lib/live/match/deal.server";
 import { liveRulesOf } from "../src/lib/live/match/rules";
 import { crowdFieldOf } from "../src/lib/live/crowd/round";
-import { raceFixture, raceRowsOf, type RaceFixture } from "./live-race-kit";
+import { raceFixture, raceRecordOf, raceRowsOf, type RaceFixture } from "./live-race-kit";
 import type { RaceScene } from "./live-race-harness";
 import type { RaceTvScene } from "./live-race-tv-harness";
 import type { TvView } from "../src/lib/tv/tv";
@@ -21,15 +21,33 @@ export const startRaceBench = () => startBench("live-race-harness.tsx", [liveRac
  * lasts a few ticks, as on a phone, not a dozen, and a recorded thumb lands on its own tick. The app's code doesn't know.
  */
 export const slowClock = (by: number): string => `(() => {
-  const by = ${by}, D = Date, now = D.now.bind(D), p0 = performance.now(), pnow = performance.now.bind(performance), d0 = now();
-  const date = () => Math.round(d0 + (now() - d0) / by), perf = () => p0 + (pnow() - p0) / by;
+  let by = ${by};
+  const D = Date, now = D.now.bind(D), pnow = performance.now.bind(performance);
+  let at = pnow(), d = now(), p = at;
+  const move = () => { const t = pnow(); d += (t - at) / by; p += (t - at) / by; at = t; };
+  const date = () => (move(), Math.round(d)), perf = () => (move(), p);
+  // Another speed from here on: over 1 is slower, under it quicker.
+  window.__pace = (n) => { move(); by = n; };
   window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(date()); } static now() { return date(); } };
   performance.now = perf;
-  const raf = window.requestAnimationFrame.bind(window), st = window.setTimeout.bind(window), si = window.setInterval.bind(window);
+  const raf = window.requestAnimationFrame.bind(window), st = window.setTimeout.bind(window), si = window.setInterval.bind(window), ci = window.clearInterval.bind(window), ct = window.clearTimeout.bind(window);
   window.requestAnimationFrame = (f) => raf(() => f(perf()));
   window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) * by, ...a);
-  window.setInterval = (f, ms, ...a) => si(f, (ms || 0) * by, ...a);
+  const every = new Map();
+  let id = 1e9;
+  window.setInterval = (f, ms, ...a) => { const k = ++id; const go = () => { every.set(k, st(() => { go(); f(...a); }, (ms || 0) * by)); }; go(); return k; };
+  window.clearInterval = window.clearTimeout = (k) => { if (every.has(k)) { ct(every.get(k)); every.delete(k); } else { ct(k); ci(k); } };
 })()`;
+/** Hurries a page with that clock to a tick of its race, then goes on at `by`. `quick` is the speed on the way: a phone's own thumbs need near its own. */
+export async function paceTo(page: Page, bench: "__race" | "__raceTv", tick: number, by: number, quick: number, timeout = 240_000): Promise<void> {
+  const until = (n: number) => page.waitForFunction(([b, t]) => (window as unknown as Record<string, { tick: number }>)[b as string]!.tick >= (t as number), [bench, n] as const, { timeout, polling: 20 });
+  if (tick > 240 && quick !== by) {
+    await page.evaluate((n) => (window as unknown as { __pace(n: number): void }).__pace(n), quick);
+    await until(tick - 120);
+    await page.evaluate((n) => (window as unknown as { __pace(n: number): void }).__pace(n), by);
+  }
+  await until(tick);
+}
 
 const NAMES = ["Joe", "Marlowe", "Ines", "Tobias", "Wren", "Kofi", "Sunniva", "Bartholomew", "Ayo", "Petra", "Lucian", "Mei", "Rafferty", "Zuzanna", "Oskar", "Philippa"];
 /** Colours as a room deals them, and cards for a few. */
@@ -42,6 +60,8 @@ export interface RaceShot extends Partial<Omit<RaceScene, "game" | "rev" | "seed
   /** Which of the fixture's runs each seat plays, this phone first; null for a seat that never comes. */
   who: (number | null)[];
   names?: string[];
+  /** Straight to the result: these runs, raced out. */
+  straight?: boolean;
 }
 /** The round's puzzle as the deal stamps it, when every phone in the room has said it can. */
 export function liveRacePuzzle({ solo, puzzle }: RaceFixture, seats: number): PuzzleData {
@@ -52,8 +72,8 @@ export function liveRacePuzzle({ solo, puzzle }: RaceFixture, seats: number): Pu
 export async function openRace(browser: Browser, origin: string, shot: RaceShot, size: { w: number; h: number; scale?: number; reducedMotion?: boolean }, first?: string): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
   const fixture = raceFixture(shot.type);
   const live = liveRacePuzzle(fixture, shot.who.length);
-  const { type: _type, who, names = NAMES, ...over } = shot;
-  const scene: RaceScene = { game: fixture.solo.id, rev: fixture.solo.rev, seed: fixture.seed, setup: { ...fixture.setup, ...liveRulesOf(crowdFieldOf(live)) }, runs: who.map((i) => (i === null ? null : encodeInputEvents(fixture.runs[i]!))), me: 0, ...over };
+  const { type: _type, who, names = NAMES, straight, ...over } = shot;
+  const scene: RaceScene = { ...(straight ? { record: raceRecordOf(shot.type, who, live) } : {}), game: fixture.solo.id, rev: fixture.solo.rev, seed: fixture.seed, setup: { ...fixture.setup, ...liveRulesOf(crowdFieldOf(live)) }, runs: who.map((i) => (i === null ? null : encodeInputEvents(fixture.runs[i]!))), me: 0, ...over };
   const errors: string[] = [];
   const { context, page } = await openThemeScreen(
     browser,
@@ -97,15 +117,16 @@ export interface RaceTvShot extends Partial<Omit<RaceTvScene, "game" | "rev" | "
   type: string;
   who: (number | null)[];
   names?: string[];
+  straight?: boolean;
 }
 export const startRaceTvBench = () => startBench("live-race-tv-harness.tsx", [liveRacesPlugin("all")]);
 export async function openRaceTv(browser: Browser, origin: string, shot: RaceTvShot, size = { width: 1920, height: 1080 }, first?: string): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
   const fixture = raceFixture(shot.type);
   const puzzle = liveRacePuzzle(fixture, shot.who.length);
-  const { type: _type, who, names = NAMES, ...over } = shot;
+  const { type: _type, who, names = NAMES, straight, ...over } = shot;
   const view = raceTvView(puzzle, who.map((_, i) => names[i] ?? `Player ${i + 1}`));
   const standings = view.players.map((p, i) => ({ slot: p.slot, name: p.name, total: 190 - i * 7, position: i + 1 }));
-  const scene: RaceTvScene = { game: fixture.solo.id, rev: fixture.solo.rev, seed: fixture.seed, setup: { ...fixture.setup, ...liveRulesOf(crowdFieldOf(puzzle)) }, puzzle, runs: who.map((i) => (i === null ? null : encodeInputEvents(fixture.runs[i]!))), view: { ...view, standings, standingsThrough: 1 }, cards: {}, ...over };
+  const scene: RaceTvScene = { ...(straight ? { record: raceRecordOf(shot.type, who, puzzle) } : {}), game: fixture.solo.id, rev: fixture.solo.rev, seed: fixture.seed, setup: { ...fixture.setup, ...liveRulesOf(crowdFieldOf(puzzle)) }, puzzle, runs: who.map((i) => (i === null ? null : encodeInputEvents(fixture.runs[i]!))), view: { ...view, standings, standingsThrough: 1 }, cards: {}, ...over };
   const errors: string[] = [];
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
   await context.exposeFunction("__raceScores", (record: string) => {

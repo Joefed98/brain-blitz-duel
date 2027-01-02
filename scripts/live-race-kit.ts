@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { decodeInputEvents, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { puzzleLevel } from "../src/lib/levels/levels";
-import { replayCrowdRecord, type CrowdSetup } from "../src/lib/live/crowd/game";
+import { CROWD_CHECKPOINT_TICKS, CROWD_SEATS, crowdResult, crowdTick, encodeCrowdRecord, replayCrowdRecord, type CrowdMove, type CrowdSetup } from "../src/lib/live/crowd/game";
 import { CrowdPhone } from "../src/lib/live/crowd/phone";
 import type { RaceField } from "../src/lib/live/games/race/field";
+import { fieldChecksum } from "../src/lib/live/field/game";
 import { crowdFieldOf } from "../src/lib/live/crowd/round";
 import { scoresInOrder } from "../src/lib/live/crowd/scores";
 import { RACE_APP } from "../src/lib/live/games/race/app.server";
@@ -29,6 +30,23 @@ export function raceFixture(type: string): RaceFixture {
   const dealt = solo.deal(raw.puzzle);
   if (!dealt) throw new Error(`${type}: its recorded course can't be raced; run scripts/live-race-runs.ts ${type}`);
   return { solo, puzzle: raw.puzzle, seed: dealt.seed, setup: { level: puzzleLevel(raw.puzzle), deal: dealt.deal }, runs: raw.runs.map((log) => decodeInputEvents(log)) };
+}
+
+/** The record of a race between these runs with nobody late or lost, without running a server for it. */
+export function raceRecordOf(type: string, who: readonly (number | null)[], puzzle: PuzzleData): string {
+  const f = raceFixture(type);
+  const game = raceGameOf(f.solo);
+  const moves = who.flatMap((run, seat): CrowdMove[] => (run === null ? [] : [[1, seat, 1]]));
+  const logs = Array.from({ length: CROWD_SEATS }, (_, seat) => [...(f.runs[who[seat] ?? -1] ?? [])]);
+  const byTick = logs.map((log) => new Map(log.map((e) => [e.t, e])));
+  let s = game.init(f.seed, { ...f.setup, ...liveRulesOf(crowdFieldOf(puzzle)) });
+  const checkpoints: [number, number][] = [];
+  while (!game.isOver(s) && s.tick < game.runTicks) {
+    s = crowdTick(game, s, (seat, t) => byTick[seat]!.get(t) ?? null, moves);
+    if (s.tick % CROWD_CHECKPOINT_TICKS === 0) checkpoints.push([s.tick, fieldChecksum(game.sums(s))]);
+  }
+  const result = crowdResult(game, s, moves);
+  return encodeCrowdRecord({ seed: f.seed, endTick: s.tick, stopped: false, moves, logs: logs.map((log) => log.filter((e) => e.t <= s.tick)), checkpoints, final: { checksum: fieldChecksum(game.sums(s)), places: result.places } });
 }
 
 /** The rows a finished race is stored as (crowd/settle.server.ts, which live-race-check runs in full), for a page with no database. */

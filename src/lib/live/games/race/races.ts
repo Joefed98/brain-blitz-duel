@@ -2,14 +2,8 @@
 import { raceGame, type RaceField } from "./field";
 import type { CrowdGame } from "../../crowd/game";
 import type { RaceSolo } from "./solo";
-import { downhillLive } from "./solos/downhill";
-import { hoverLive } from "./solos/hover";
-import { orbitLive } from "./solos/orbit";
-import { racingLive } from "./solos/racing";
-import { ricochetLive } from "./solos/ricochet";
-import { slipstreamLive } from "./solos/slipstream";
-import { swerveLive } from "./solos/swerve";
-import { vertigoLive } from "./solos/vertigo";
+import { orbitLive } from "./orbit";
+import { downhillLive, hoverLive, racingLive, ricochetLive, slipstreamLive, swerveLive, vertigoLive } from "./solos";
 
 export const RACES = [hoverLive, downhillLive, vertigoLive, swerveLive, slipstreamLive, racingLive, ricochetLive, orbitLive] as unknown as readonly RaceSolo[];
 export const RACE_GAMES: readonly CrowdGame<RaceField>[] = RACES.map(raceGame);

@@ -1,7 +1,7 @@
 /* A live race on the room's TV (docs/live/races.md): the 1920 × 1080 stage, its top row and its line as a live match's (versus.css). */
 @layer components {
   .tvr-camera { position: absolute; top: 128px; left: 52px; display: flex; width: 440px; height: 790px; flex-direction: column; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--jz-live-lost) 55%, var(--jz-live-page)); }
-  .tvr-camera > p { position: absolute; z-index: 20; bottom: 20px; left: 50%; display: flex; height: 60px; align-items: center; gap: 14px; padding: 0 24px; width: fit-content; max-width: 400px; border-radius: 99px; background: var(--jz-live-pill); font-size: 32px; font-weight: 800; color: var(--jz-white); transform: translateX(-50%); }
+  .tvr-camera > p { position: absolute; z-index: 20; bottom: 20px; right: 20px; left: 20px; display: flex; height: 60px; align-items: center; gap: 14px; padding: 0 24px; width: fit-content; margin: 0 auto; border-radius: 99px; background: var(--jz-live-pill); font-size: 32px; font-weight: 800; color: var(--jz-white); }
   .tvr-camera > p > i { width: 20px; height: 20px; flex: none; border-radius: 50%; background: var(--ink); }
   .tvr-board { position: absolute; top: 140px; right: 52px; left: 544px; --track-left: 420px; --track-right: 200px; }
   .tvr-board[data-points] { --track-right: 304px; }
