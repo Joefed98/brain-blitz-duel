@@ -30,7 +30,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 - Easy 375 × 667 — Median 50.0 → 33.3, mean 60.5 → 52.2, p95 150.0 → 166.7 (217 → 256 intervals)
 - Expert 390 × 844 — Median 66.6 → 66.6, mean 82.1 → 72.8, p95 233.3 → 216.6 (493 → 536 intervals)
 
-## Six orders
+## Before the last rendering changes
 
 Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
 
@@ -55,3 +55,7 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 - Original run means — 56.4, 65.3, 52.0, 58.6, 55.3, 51.0
 - Frame-rate branch run means — 53.3, 68.1, 60.9, 49.8, 62.3, 52.2
 - Combined run means — 77.0, 53.0, 58.3, 50.1, 54.1, 45.7
+
+## Rendering cost
+
+Reuse the backplate and both resting valve positions.

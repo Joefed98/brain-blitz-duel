@@ -114,6 +114,10 @@ class Painter {
   tile = 0;
   private sprites!: PipeSprites;
   private still = document.createElement("canvas");
+  // Turning a pipe changes the pipework twice. The backing plates and
+  // fasteners only change when the highlighted cells or tile size change.
+  private plates = document.createElement("canvas");
+  private plateKey: string | null = null;
   private scratch = document.createElement("canvas");
   private wash = document.createElement("canvas");
   private stillKey = "";
@@ -135,7 +139,8 @@ class Painter {
     if (tile === this.tile) return false;
     this.tile = tile;
     this.sprites = pipeSprites(tile);
-    for (const c of [this.canvas, this.still]) {
+    this.plateKey = null;
+    for (const c of [this.canvas, this.still, this.plates]) {
       c.width = tile * this.props.cols;
       c.height = tile * this.props.rows;
     }
@@ -171,14 +176,24 @@ class Painter {
 
   private paintStill(draining: boolean): void {
     const { cols, rows, sides, wet, front, source, untouched } = this.props;
-    const key = `${sides.join()}|${[...wet].join()}|${[...(front ?? [])].join()}|${[...this.turning.keys()].join()}|${draining}|${untouched?.size ?? 0}`;
+    const lit = [...(front ?? [])].join();
+    const key = `${sides.join()}|${[...wet].join()}|${lit}|${[...this.turning.keys()].join()}|${draining}|${untouched?.size ?? 0}`;
     if (key === this.stillKey) return;
     this.stillKey = key;
     this.depth = layers(sides, source, cols, rows);
     const ctx = this.still.getContext("2d");
     if (!ctx) return;
     ctx.clearRect(0, 0, this.still.width, this.still.height);
-    drawPlates(ctx, cols, rows, this.tile, front ?? new Set());
+    if (this.plateKey !== lit) {
+      const plates = this.plates.getContext("2d");
+      if (plates) {
+        plates.clearRect(0, 0, this.plates.width, this.plates.height);
+        drawPlates(plates, cols, rows, this.tile, front ?? new Set());
+        this.plateKey = lit;
+      }
+    }
+    if (this.plateKey === lit) ctx.drawImage(this.plates, 0, 0);
+    else drawPlates(ctx, cols, rows, this.tile, front ?? new Set());
     sides.forEach((_, cell) => {
       if (this.turning.has(cell) || front?.has(cell) || (draining && wet.has(cell))) return;
       ctx.globalAlpha = untouched?.has(cell) ? 0.42 : 1;
@@ -248,7 +263,13 @@ class Painter {
     if (beat > 0) this.local(ctx, source, () => this.glow(ctx, 0, 0, 1.05, "140,236,255", Math.min(1, beat * 1.15)));
     const tremble = calm ? 0 : Math.sin(now / 21) * 0.03 * stir;
     const rotation = calm ? 0 : eased(spin) * 0.5 + eased(back) + tremble;
-    this.local(ctx, source, () => drawValve(ctx, rotation, Math.max(beat, this.opened > 0 ? swell(now - this.opened, 0, 120, 650) : 0, finish?.kind === "win" ? swell(end * 3700, 1850, 2100, 3200, 0.25) : 0)));
+    const brightness = Math.max(beat, this.opened > 0 ? swell(now - this.opened, 0, 120, 650) : 0, finish?.kind === "win" ? swell(end * 3700, 1850, 2100, 3200, 0.25) : 0);
+    if (!brightness && (rotation === 0 || rotation === 0.5)) {
+      const [x, y] = this.at(source);
+      ctx.drawImage(this.sprites.valve(rotation), x, y);
+    } else {
+      this.local(ctx, source, () => drawValve(ctx, rotation, brightness));
+    }
 
     if (drain !== null) this.paintSpill(ctx, spilled ?? [], now);
     leaks?.forEach((arms, cell) => {

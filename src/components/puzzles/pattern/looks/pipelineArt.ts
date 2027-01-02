@@ -306,6 +306,21 @@ export class PipeSprites {
     if (!c) this.kept.set(key, (c = bakeBody(body, mask, this.px, variant * 1.7 + mask * 0.37)));
     return c;
   }
+  /** Only the two unlit rest positions. A moving or lit valve is drawn live. */
+  valve(rotation: 0 | 0.5): HTMLCanvasElement {
+    const key = `valve-${rotation}`;
+    let c = this.kept.get(key);
+    if (c) return c;
+    c = canvas(this.px);
+    const ctx = c.getContext("2d");
+    if (ctx) {
+      ctx.scale(this.px, this.px);
+      ctx.translate(0.5, 0.5);
+      drawValve(ctx, rotation, 0);
+      this.kept.set(key, c);
+    }
+    return c;
+  }
   /** The joints at every opening, and an end's grille. */
   fittings(mask: number, wet: boolean): HTMLCanvasElement {
     const end = bits(mask).length === 1, key = `f${mask}${end && wet ? "w" : ""}`;
