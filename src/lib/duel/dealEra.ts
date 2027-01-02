@@ -555,6 +555,8 @@ export const DEAL_PINS = {
   downhillPreRace: { texts: true },
   /** arcade.server.ts: Meteor snakeRev 18 (the bright tail and its loops), before snakeRev 19's rush (31 Dec 2026). snakePreLoops wins over it. */
   snakePreRush: { texts: false },
+  /** divide.server.ts: The Divide divideRev 2 (deep loops and chains), before divideRev 3's sparks, fire and cages (1 Jan 2027). */
+  dividePreCage: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

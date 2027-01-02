@@ -89,9 +89,10 @@ import { CIRCUIT_REV_WIRE, circuitGameFor, ctCheckpoint } from "@/lib/arcade/cir
 import { encodeCircuitRun, replayCircuitRun } from "@/lib/duel/circuit";
 import { CIRCUIT_DEALS } from "@/lib/duel/circuitDeal.server";
 // The Divide (Joulz, 19 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
-import { DIVIDE_REV_DEEP, divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
+import { DIVIDE_REV_CAGE, DIVIDE_REV_DEEP, divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
 import { encodeDivideRun, replayDivideRun } from "@/lib/duel/divide";
 import { DIVIDE_DEALS } from "@/lib/duel/divideDeal.server";
+import { divide3DealAt } from "@/lib/duel/divide3Deal.server";
 // One Bolt and Hit Me (27 Dec 2026): their level entries are appended at the end of the list (pre-approved: follows from adding the games).
 import { HM_CHECKPOINT_INTERVAL, hitmeCheckpoint, hitmeGameFor } from "@/lib/arcade/hitme";
 import { OB_CHECKPOINT_INTERVAL, oneboltCheckpoint, oneboltGameFor } from "@/lib/arcade/onebolt";
@@ -1972,6 +1973,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `downhill/race5-${level}`, game: downhillGameFor(level, 5), gameFor: (seed: number) => downhillGameFor(level, 5, downhill5Par(level, seed)), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 5, downhill5Par(level, seed)), seedFor: (n: number) => downhill5DealRow(level, n)[0]! })),
   // Meteor snakeRev 19 (31 Dec 2026, the rush): turns at each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `snake/rush-${lv}`, game: snakeGameFor(19, lv), checkpoint: snakeCheckpoint, mode: "events" as const, rate: 60, encode: encodeSnakeRun, replay: (seed: number, raw: string) => replaySnakeRun(seed, raw, 19, lv), seedFor: (n: number) => SNAKE19_DEALS[lv][n % SNAKE19_DEALS[lv].length]! })),
+  // The Divide (divideRev 3, 1 Jan 2027): sparks, fire and cages; one entry per level, appended at the end.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `divide/v3-${level}`, game: divideGameFor(level, DIVIDE_REV_CAGE), checkpoint: divideCheckpoint, mode: "events" as const, rate: 60, encode: encodeDivideRun, replay: (seed: number, raw: string) => replayDivideRun(seed, raw, level, undefined, DIVIDE_REV_CAGE), seedFor: (n: number) => divide3DealAt(n, level) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

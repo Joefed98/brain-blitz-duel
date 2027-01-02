@@ -1599,6 +1599,13 @@ const hitmeSummary: SummaryBuilder = (result) => {
 const divideSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const cuts = n("cuts");
+  if (n("divideRev") >= 3) {
+    const cages = n("cages");
+    return {
+      summary: `${n("pct")}% claimed, ${cages} spark${cages === 1 ? "" : "s"} caged, ${n("beacons")} of 3 beacons`,
+      detail: [`Biggest cut ${n("biggest")}%, ${cuts ? `${cuts} ${cuts === 1 ? "life" : "lives"} lost` : "no lives lost"}`],
+    };
+  }
   return {
     summary: `${n("pct")}% claimed, ${n("beacons")} of 3 beacons, ${cuts ? `${cuts} cut${cuts === 1 ? "" : "s"}` : "no cuts"}`,
     detail: [`${result.extra?.["won"] ? "Target reached" : "Target missed"}${n("divideRev") >= 2 ? `, ${n("deep")} deep capture${n("deep") === 1 ? "" : "s"}` : ""}`],

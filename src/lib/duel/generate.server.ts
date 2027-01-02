@@ -580,7 +580,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Swallow the Sun and Flail (Retro, Dec 2026): a seed from the level's proved deal, each proved at 200.
   if (type === "swallow") return (dealPinned("actionPreFeel") ? generateSwallow : generateSwallow2)(gameSeed(type, context), context.level);
   if (type === "flail") return generateFlail(gameSeed(type, context), context.level);
-  // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
+  // The Divide (divideRev 3, 1 Jan 2027; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
   // room seed (salted by type) in rooms and practice.
   if (type === "divide") return generateDivide(gameSeed("divide", context), context.level);
   // One Bolt and Hit Me (27 Dec 2026): a seed from the level's proved deal (oneboltDeal.server.ts, hitmeDeal.server.ts), each proved at 200.

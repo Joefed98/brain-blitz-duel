@@ -148,11 +148,7 @@ export const OUTCOMES = {
   onebolt: { win: "every hall is blown", losses: ["clock", "bolts"] },
   // The last ship is down or landed well before the buzzer, so a round never ends on the clock.
   hitme: { win: "every ship is dealt with and a life is left", losses: ["lives"] },
-  divide: {
-    win: "the run scores 150 or more",
-    losses: ["clock", "lives"],
-    readFrom: "phone score",
-  },
+  divide: { win: "three quarters of the board is claimed", losses: ["clock", "lives"] },
   // retired 31 Dec 2026, kept for its return: reactor: {
   //   win: "the buzzer is reached without a meltdown",
   //   losses: ["meltdown"],

@@ -210,7 +210,8 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("hitme", "two-card-21", 50, "A two-card 21: all four guns"),
   own("hitme", "sky-clear", 90, "Every ship dealt with", "finish"),
   own("divide", "beacon-claimed", 40, "A gold beacon claimed"),
-  own("divide", "line-near", 20, "A spark past the open line", "near-miss"),
+  own("divide", "spark-caged", 35, "A spark caged"),
+  own("divide", "line-near", 20, "Home ahead of the fire", "near-miss"),
   own("divide", "land-target", 85, "The land target reached", "finish"),
   own("onematch", "clean-board", 45, "Every bomb on a board gone"),
   own("onematch", "all-five", 90, "Five boards, nothing left standing", "finish"),
@@ -600,7 +601,9 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
     case "divide":
       return [
         { row: row("beacon-claimed"), count: (s) => s.beacons, label: () => "BEACON!" },
-        { row: row("line-near"), count: (s) => s.nears, label: () => "CLOSE!" },
+        // divideRev 3's cages and the cuts brought home alight; the older stamps' sparks past the wire.
+        { row: row("spark-caged"), count: (s) => s.cages ?? 0, label: () => "CAGED!" },
+        { row: row("line-near"), count: (s) => s.saves ?? s.nears, label: (s) => (s.saves === undefined ? "CLOSE!" : "BEAT THE FIRE!") },
         { row: row("land-target"), count: (s) => (s.targetTick > 0 ? 1 : 0), label: () => "LAND CLAIMED!" },
       ];
     case "fragile":

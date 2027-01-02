@@ -32,6 +32,8 @@ import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { divide2HoldMs, divide2Scene, drawDivide2 } from "./divide2.renderer";
+import { isDivide3 } from "./divide3";
+import { divide3HoldMs, drawDivide3 } from "./divide3.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   divideCellX, divideCellY, divideCentre, divideClaim, divideGameFor, divideGridAt, divideHazardAt, divideHazardLive, divideIsBorder, divideLine, dividePct, divideScore, divideTargetCells, divideWon,
@@ -74,6 +76,7 @@ export const DIVIDE_WIN_HOLD_MS = DIVIDE_WIN_CARD_MS + CARD_READ_MS;
 export const DIVIDE_LOSS_HOLD_MS = DIVIDE_LOSS_CARD_MS + CARD_READ_MS;
 
 export function divideEndHoldMs(s: DivideState): number {
+  if (isDivide3(s)) return divide3HoldMs(s);
   if (s.rev >= DIVIDE_REV_DEEP) return divide2HoldMs(s);
   if (!s.ended) return 0;
   return divideWon(s) ? DIVIDE_WIN_HOLD_MS : DIVIDE_LOSS_HOLD_MS;
@@ -170,7 +173,7 @@ const markAt = (L: DivideLayout, m: { x: number; y: number }): [number, number] 
 const cellCx = (L: DivideLayout, cell: number) => L.x0 + (divideCellX(L.g, cell) / DIVIDE_CU) * L.cw;
 const cellCy = (L: DivideLayout, cell: number) => L.y0 + (divideCellY(L.g, cell) / DIVIDE_CU) * L.ch;
 /** A percentage of the stamp's open field, at least 1. */
-const share = (n: number, g: DivideGrid) => Math.max(1, Math.round((n * 100) / g.field));
+const share = (n: number, field: number) => Math.max(1, Math.round((n * 100) / field));
 
 /* ================================ Cached plates ================================ */
 
@@ -981,7 +984,7 @@ export function divideStake(owned: readonly number[], trail: readonly number[], 
     r0 = Math.min(r0, row);
     r1 = Math.max(r1, row);
   }
-  const out = { cells, pct: share(cells.length, g), box: { c0, r0, c1, r1 } };
+  const out = { cells, pct: share(cells.length, g.field), box: { c0, r0, c1, r1 } };
   if (stakeMemo.size > 64) stakeMemo.clear();
   stakeMemo.set(key, out);
   return out;
@@ -1393,7 +1396,8 @@ function finishAgeOf(s: DivideState): number {
  * view (src/lib/three/games/divide3d.ts), which draws the glass, the gold slab and the light on them; this draws the rest.
  */
 export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: CanvasSize, opts: { reveal?: boolean; overlay?: boolean } = {}): void {
-  // divideRev 2 is drawn in the signed look (divide2.renderer.ts); everything below is divideRev 1's.
+  // divideRev 2 and 3 are drawn in the signed look (divide2.renderer.ts, divide3.renderer.ts); everything below is divideRev 1's.
+  if (isDivide3(s)) return drawDivide3(ctx, s, size, { reveal: opts.reveal ?? false });
   if (s.rev >= DIVIDE_REV_DEEP) return drawDivide2(ctx, s, size, { reveal: opts.reveal ?? false });
   const c = ctx;
   const still = reducedMotion();
@@ -1747,7 +1751,7 @@ export function drawDivide(ctx: CanvasRenderingContext2D, s: DivideState, size: 
       const chainPop = pops.find((q) => q.k === 5 && q.t === p.t);
       // Clear of the pills and the chain meter (the top 2 rows and the meter under them).
       const top = L.top + 30 + (chainPop ? 34 : 0) + 16;
-      const word = `+${share(p.v, L.g)}%`;
+      const word = `+${share(p.v, L.g.field)}%`;
       const wx = clamp(mx, 60, L.w - 60);
       const ty = chainPop
         ? clear(`Chain ×${chainPop.v}`, wx, clamp(my - rise, top, L.h - L.ch * 3) - 34, 22) + 34
@@ -2090,7 +2094,7 @@ export function drawDivideRunPicture(ctx: CanvasRenderingContext2D, d: DivideRun
     c.fillText(String(i + 1), cx, cy + 0.5);
     taken.push({ x0: cx - r, y0: cy - r, x1: cx + r, y1: cy + r });
     if (big) {
-      const gain = `+${share(lp.n, L.g)}%`;
+      const gain = `+${share(lp.n, isDivide3(s) ? s.field : L.g.field)}%`;
       const gw = gain.length * 8;
       const box = { x0: cx - gw / 2, y0: cy + r + 2, x1: cx + gw / 2, y1: cy + r + 18 };
       if (!free(box)) return;

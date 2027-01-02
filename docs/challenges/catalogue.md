@@ -684,9 +684,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Land grab | Reach the land target without a cut trail. | Classic | Clean | `won` = 1, `cuts` = 0 |  | `divide.land-grab` |
-| Beacon hill | Enclose all three gold beacons. | Classic | Full set | `beacons` ≥ 3 |  | `divide.beacon-hill` |
-| Divide and conquer | Reach the land target on Expert. | Expert | Finish | `won` = 1 |  | `divide.divide-and-conquer` |
+| Land grab | Win without losing a life. | Classic | Clean | `won` = 1, `cuts` = 0 |  | `divide.land-grab` |
+| Beacon hill | Take all three gold beacons. | Classic | Full set | `beacons` ≥ 3 |  | `divide.beacon-hill` |
+| Divide and conquer | Win on Expert. | Expert | Finish | `won` = 1 |  | `divide.divide-and-conquer` |
 
 #### One Bolt (`onebolt`)
 

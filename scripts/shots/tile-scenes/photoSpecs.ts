@@ -303,7 +303,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
       lift(machine, [30, 250, 360, 578], 6, 8, 246, 123); lift(machine, [10, 638, 192, 820], 258, 8, 122, 61); lift(machine, [238, 670, 360, 788], 260, 138, 118, 12);`,
     cut: [0, 0, 390], glow: "light",
   },
-  divide: { shot: "win", at: 362, cut: [0, 440, 390] },
+  divide: { shot: "win", at: 636, cut: [60, 218, 290] },
   // One Bolt: the bolt about to strike a dome, its chain of robots behind it. Hit Me: a 21 going up a full lane, the guns and the cards under it.
   onebolt: { shot: "win", at: 862, cut: [88, 200, 262] },
   hitme: { shot: "tile", at: 2138, cut: [0, 262, 390] },

@@ -122,6 +122,7 @@ import type { TouchdownState } from "@/lib/arcade/touchdown";
 import { flailHot, type FlailState } from "@/lib/arcade/flail";
 import type { SwallowState } from "@/lib/arcade/swallow";
 import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
+import { isDivide3, type Divide3State } from "@/lib/arcade/divide3";
 import { HM_EV, type HmState } from "@/lib/arcade/hitme";
 import { OB_EV, type ObState } from "@/lib/arcade/onebolt";
 import type { OpState } from "@/lib/arcade/outpost";
@@ -3809,8 +3810,9 @@ export function hitmeSounds(): GameSounds<HmState> {
 /**
  * The Divide (Joulz, 19 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/divide.md): a turn, stepping off
  * your land, a loop closing (the claim front), the chain rising, a beacon taken, a near miss, a cut trail (with a haptic),
- * the target reached, the edge patrol coming out, and the run's end (won or lost). Every slot is silent until it has a
- * file; the library sound stands in.
+ * the target reached, the edge patrol coming out, and the run's end (won or lost). divideRev 3 (1 Jan 2027) adds the
+ * wire catching light, the fire starting to run, home ahead of it, a spark caged, the charge and lightning. Every slot is
+ * silent until it has a file; the library sound stands in.
  */
 export function divideSounds(): GameSounds<DivideState> {
   let prev: DivideState | null = null;
@@ -3824,6 +3826,21 @@ export function divideSounds(): GameSounds<DivideState> {
         if (state.chainPts > prev.chainPts) sfx("divide.chain", "arc_retro_note", 0.7, state.chain >= 3 ? 1.3 : 1.12, false, true);
         if (state.beacons > prev.beacons) sfx("divide.beacon", "arc_retro_coin", 0.8);
         if (state.nears > prev.nears) sfx("divide.close", "arc_pickup", 0.6, 1.2);
+        if (isDivide3(state)) {
+          const runs = (s: DivideState) => (s as Divide3State).fires.some((f) => !f.hold);
+          const now = state.tick;
+          const pop = (k: number) => state.pops.some((p) => p.k === k && p.t === now);
+          if (pop(9)) sfx("divide.lit", "arc_retro_blip", 0.8, 0.55);
+          // The smoulder is over: the fire runs.
+          if (runs(state) && !runs(prev)) sfx("divide.burn", "arc_laser_beam", 0.7, 0.8);
+          if (pop(12)) sfx("divide.saved", "arc_retro_coin", 0.8, 1.25);
+          if (pop(8)) sfx("divide.cage", "arc_latch", 0.9);
+          if (pop(10)) sfx("divide.charged", "arc_retro_note", 0.8, 1.3);
+          if (pop(11)) {
+            sfx("divide.bolt", "arc_blaster", 0.9);
+            feel("impact");
+          }
+        }
         if (state.cuts > prev.cuts && state.ended !== 2) {
           sfx("divide.cut", "arc_lose_life", 0.85);
           feel("impact");
