@@ -26,14 +26,11 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   "alleyroll:Called cups": { short: "Called" },
   "alleyroll:Bank shots": { short: "Bank" },
   "pinball:Called ramps": { short: "Called" },
-<<<<<<< HEAD
   // rallyRev 18 (2 Jan 2027): four parts again, the label's own first word on the chip.
   "rally:Gold returns": { short: "Gold" },
   "rally:Blue returns": { short: "Blue" },
-=======
   "burst:Clear speed": { short: "Clear" },
   "burst:Lives kept": { short: "Lives" },
->>>>>>> origin/claude/difficulty-arcade-jan2
   "circuit:Sparks retained": { short: "Sparks" },
   "chargebank:Clutch banks": { short: "Clutch" },
   "stampede:Clean passes": { short: "Clean" },
