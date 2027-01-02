@@ -30,8 +30,8 @@ piece and was easier for the last, and the games a stranger understands quickest
 **Not built**
 
 - **Bluff** and **Decoys** (both signed 27 December) depend on one player knowing what the others must not. The live server sends
-  every phone the same field, so an altered phone could read the secret. `secret-dice-proposal.md` has ways to hold a secret on the
-  server. That changes how the server works, and Joe hasn't chosen one.
+  every phone the same field, so an altered phone could read the secret. Joe said yes to keeping secrets on the server on 30 December
+  (`decisions-dec30.md`, 10; the method is in `secret-dice-proposal.md`), but it isn't built, and it changes how the live server works.
 - **Roll Over** and **Live Wire** were in the eight of 24 December and not in the fourteen of 27 December.
 
 Going Up is the one game with no skill in it, as signed ("a grandparent can beat a gamer").
@@ -84,6 +84,9 @@ Joe's to do, and only rooms he hosts are let in (the door's list, `server-plan.m
 - `LIVE_CROWD_ENABLED` and `PARTY_ROOMS_ON` in the app;
 - `LIVE_CROWD` on the live server;
 - a room marked as a party room, which the room chooser makes (`claude/rooms-tv-build-jan2`).
+
+The build for Joe's own rooms (`JOULZ_LIVE_HOSTS=1`, `scripts/live-hosts/plugin.ts`) has the two-player games only. It turns on one switch a
+file, and these games have theirs in one, so it needs a change before party rooms can go up that way.
 
 ## Joins with the other work
 
