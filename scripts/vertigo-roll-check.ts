@@ -3,7 +3,7 @@
  * docs/arcade-standard/vertigo.md "vertigoRev 4"). No browser.
  *
  *  1. The thumbs (vertigoRollThumbs.ts), the tilt and what the sim is sent.
- *  2. Rooms deal vertigoRev 4 on its 90 second clock from its proved deal; pinned, revs 3, 2 and 1 as before; and 144 rounds recorded
+ *  2. Rooms dealt vertigoRev 4 (since 2 Jan 2027 under the pin vertigoPreLevels; vertigo-levels-check has what is dealt now) on its 90 second clock from its proved deal; pinned, revs 3, 2 and 1 as before; and 144 rounds recorded
  *     on them before this race grade exactly as they did.
  *  3. The deal: every course dealt scores exactly 200 through the server's grade of the dealt puzzle, and no two courses are alike.
  *  4. The sim: whole numbers only, one input kind, the same state from the same log, a fall's cost, the score short of the gate.
@@ -30,6 +30,7 @@ import { vrFrame, vrNewView, VR_R, vrSeam, vrShown } from "../src/lib/arcade/ver
 import { vgTiltPush, VG_TILT_DEAD_DEG, VG_TILT_PUSH_DEG } from "../src/lib/arcade/vertigoSteer";
 import { generateVertigo, pinVertigoPreDrag, pinVertigoPreRace, pinVertigoPreRoll } from "../src/lib/duel/arcade.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { replayVertigoRollRun } from "../src/lib/duel/vertigo";
@@ -125,7 +126,8 @@ const uu = (n: number) => n / VR_U;
 }
 
 /* 2. Rooms and pins. */
-ok(VERTIGO_REV_DEALT === 4 && VERTIGO_REV_ROLL === 4, "stamp: rooms deal vertigoRev 4");
+setDealPin("vertigoPreLevels", true); // This check keeps vertigoRev 4, dealt under its pin (2 Jan 2027, routine consequence of vertigoRev 5).
+ok(VERTIGO_REV_DEALT === 5 && VERTIGO_REV_ROLL === 4, "stamp: rooms deal vertigoRev 5, the same race; pinned, vertigoRev 4"); // Changed 2 Jan 2027 (routine consequence of vertigoRev 5); before: VERTIGO_REV_DEALT === 4
 for (const level of VG_LEVEL_ORDER) {
   const p = generateVertigo(level);
   ok(p.vertigoRev === 4 && p.timeLimitMs === 93_000 && VERTIGO_V4_DEAL[level].includes(p.seed), `rooms: ${level} deals vertigoRev 4 from its proved deal`);

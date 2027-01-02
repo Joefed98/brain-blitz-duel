@@ -1,18 +1,18 @@
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { VR_GAP, VR_INPUT, VR_U, type VrState } from "../../../src/lib/arcade/vertigoRoll";
+import { VR_GAP, VR_INPUT, VR_U, vrRevOf, type VrState } from "../../../src/lib/arcade/vertigoRoll";
 import { VR_ALL, vrCourse } from "../../../src/lib/arcade/vertigoRollCourse";
 import { PLAYERS, race } from "../../vertigo-roll-players";
 import { arcade, fromEvents, type Level, type Players, type Who } from "../lib";
 
 const who = (name: "beginner" | "good" | "master"): Who => (puzzle, rng, level) => {
-  const r = race(puzzle.seed, level as never, PLAYERS[name]!, 1 + rng.below(1e6));
+  const r = race(puzzle.seed, level as never, PLAYERS[name]!, 1 + rng.below(1e6), undefined, vrRevOf(puzzle["vertigoRev"]));
   const s = r.s;
   return { ...fromEvents(puzzle, r.events), facts: { finished: s.best >= VR_ALL ? 1 : 0, seconds: s.endTick / 60, falls: s.falls, hops: s.hops, spins: s.spins, under: s.unders } };
 };
 const ev = (t: number, a: number, b = 0): ArcadeInputEvent => ({ t, k: VR_INPUT, a, b, c: 0, d: 0 });
 /** Pushes back towards the middle of the road; hops every gap a moment before it, if asked. */
 const middle = (hop: boolean): Who => arcade((puzzle, _r, level: Level) => {
-  const c = vrCourse(puzzle.seed, level as never);
+  const c = vrCourse(puzzle.seed, level as never, vrRevOf(puzzle["vertigoRev"]));
   let held = 0, next = 0;
   return (t, st) => {
     const s = st as unknown as VrState, p = c.pieces[s.pi]!;

@@ -14,7 +14,7 @@ import { vertigoRollProof } from "../../vertigo-roll-line";
 const races = (puzzle: any) => Number(puzzle.vertigoRev ?? 1) >= 2;
 const rolls = (puzzle: any) => Number(puzzle.vertigoRev ?? 1) >= 4;
 const eventsOf = (puzzle: any) =>
-  (rolls(puzzle) ? vertigoRollProof(Number(puzzle.seed), puzzle.level).events : races(puzzle)
+  (rolls(puzzle) ? vertigoRollProof(Number(puzzle.seed), puzzle.level, Number(puzzle.vertigoRev)).events : races(puzzle)
     ? vgRaceRun(Number(puzzle.seed), vgLevelOf(puzzle.level)).events
     : vgOracleEvents(Number(puzzle.seed), vgLevelOf(puzzle.level))
   ).map((e) => ({ ...e, d: e.d ?? 0 }));
@@ -41,7 +41,7 @@ export const vertigoDriver: Driver = {
   solveShotsMs: [150, 900, 1800],
   answer: (puzzle) =>
     rolls(puzzle)
-      ? vertigoRollProof(Number(puzzle.seed), puzzle.level).raw
+      ? vertigoRollProof(Number(puzzle.seed), puzzle.level, Number(puzzle.vertigoRev)).raw
       : races(puzzle)
       ? vertigoRaceProof(Number(puzzle.seed), vgLevelOf(puzzle.level)).raw
       : vertigoOracleRun(Number(puzzle.seed), vgLevelOf(puzzle.level)).raw,

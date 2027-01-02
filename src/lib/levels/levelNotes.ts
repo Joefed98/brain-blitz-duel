@@ -12,9 +12,9 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     expert: "Expert: the quickest keeper, two pillars or a wide bar from the start, and all of them from your sixth goal.",
   },
   vertigo: {
-    easy: "Easy: the widest roads, the gentlest corners and the shortest gaps.",
-    hard: "Hard: narrower and quicker, with sharper corners, longer gaps and one more test on the way.",
-    expert: "Expert: the narrowest roads, the quickest ball, the sharpest corners and the longest gaps.",
+    easy: "Easy: a short course, the widest roads, the gentlest corners and the shortest gaps.",
+    hard: "Hard: narrower and quicker, more of the hard tests packed closer together, and a low road that bends.",
+    expert: "Expert: the longest course, the narrowest roads, the quickest ball, the sharpest corners and the longest gaps.",
   },
   fragile: {
     easy: "Easy: 14 slower globes, a wide ring that barely moves, and three kept up is a juggle.",

@@ -15,7 +15,7 @@ import { flip18DealSeed } from "./flipDeal18.server";
 import { bastion10DealSeed } from "./bastionDeal10.server";
 import { bastion9DealSeed } from "./bastionDeal9.server";
 import { BASTION_REV_ARMOUR, BASTION_REV_PARTS, BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
-import { VERTIGO_REV, VERTIGO_REV_DRAG, VERTIGO_REV_RACE, VERTIGO_REV_ROLL, vgLevelOf } from "@/lib/arcade/vertigo";
+import { VERTIGO_REV, VERTIGO_REV_DRAG, VERTIGO_REV_LEVELS, VERTIGO_REV_RACE, VERTIGO_REV_ROLL, vgLevelOf } from "@/lib/arcade/vertigo";
 import { SHIFT_REV_DEALT, SHIFT_REV_HEIST } from "@/lib/arcade/nightshift";
 import { nightshiftTimeMs, type NightshiftPuzzleData } from "./nightshift";
 import { generateNightshift } from "./nightshiftDeal.server";
@@ -24,6 +24,7 @@ import { nightshiftDealSeedV3 } from "./nightshiftDealV3.server";
 import { vertigoDealSeedV2 } from "./vertigoDealV2.server";
 import { vertigoDealSeedV3 } from "./vertigoDealV3.server";
 import { vertigoDealSeedV4 } from "./vertigoDealV4.server";
+import { vertigoDealSeedV5 } from "./vertigoDealV5.server";
 import { OUTPOST_REV, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
 import { OUTPOST_DEAL_CROSSING } from "./outpostDealCrossing.server";
 import type { Level } from "@/lib/levels/levels";
@@ -959,6 +960,8 @@ export function pinShiftPreHeist(on: boolean): boolean {
 }
 
 export function generateVertigo(level?: unknown): VertigoPuzzleData {
+  // vertigoRev 5 (2 Jan 2027, docs/arcade-standard/vertigo.md "vertigoRev 5"): the rolling race on levels that really differ, from its own proved deal.
+  if (!dealPinned("vertigoPreRace") && !dealPinned("vertigoPreDrag") && !dealPinned("vertigoPreRoll") && !dealPinned("vertigoPreLevels")) return { type: "vertigo", seed: vertigoDealSeedV5(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_LEVELS, timeLimitMs: VERTIGO4_TIME_MS };
   // vertigoRev 4 (31 Dec 2026, docs/build-dec-2026/races-final-dec31.md): the rolling race, from its own proved deal.
   if (!dealPinned("vertigoPreRace") && !dealPinned("vertigoPreDrag") && !dealPinned("vertigoPreRoll")) return { type: "vertigo", seed: vertigoDealSeedV4(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_ROLL, timeLimitMs: VERTIGO4_TIME_MS };
   // vertigoRev 3 (23 Dec 2026, docs/gameplay/games/vertigo.md): drag from anywhere, on the race's courses proved for drag and tilt.

@@ -15,10 +15,13 @@ import { inputRange, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdLine, stdPart, stdScore, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
 import { hashInts } from "./cards/cards";
-import { VERTIGO_REV_ROLL, vgLevelOf, type VgLevel, VG_LEVEL_ORDER } from "./vertigo";
-import { vrCourse, VR_ALL, type VrCourse, type VrPiece } from "./vertigoRollCourse";
+import { VERTIGO_REV_LEVELS, VERTIGO_REV_ROLL, vgLevelOf, type VgLevel, VG_LEVEL_ORDER } from "./vertigo";
+import { vrCourse, vrRules, VR_ALL, type VrCourse, type VrPiece } from "./vertigoRollCourse";
 
-export { VERTIGO_REV_ROLL };
+export { VERTIGO_REV_LEVELS, VERTIGO_REV_ROLL };
+/** The stamps this sim plays. */
+export type VrRev = 4 | 5;
+export const vrRevOf = (rev: number | null | undefined): VrRev => ((rev ?? 4) >= VERTIGO_REV_LEVELS ? 5 : 4);
 export const VR_RUN_TICKS = 60 * 90;
 export const VR_INPUT = 2;
 export const VR_U = 1 << 20;
@@ -83,7 +86,8 @@ export const VR_RIGHT = 4;
 
 export interface VrState {
   tick: number;
-  rev: 4;
+  /** 4, or 5: the same race on levels that really differ (its own level table, courses and speed line). */
+  rev: VrRev;
   seed: number;
   lv: number;
   /** 0 waiting at the start, 1 rolling, 2 held after a fall. */
@@ -144,14 +148,14 @@ export interface VrState {
   std: number;
 }
 
-export function vrInit(seed: number, level: VgLevel = "normal"): VrState {
+export function vrInit(seed: number, level: VgLevel = "normal", rev: VrRev = 4): VrState {
   return {
-    tick: 0, rev: 4, seed, lv: VG_LEVEL_ORDER.indexOf(level), phase: 0, pi: 0, at: D(0.6), u: 0, v: 0, vu: 0, h: 0, vh: 0, air: 0,
+    tick: 0, rev, seed, lv: VG_LEVEL_ORDER.indexOf(level), phase: 0, pi: 0, at: D(0.6), u: 0, v: 0, vu: 0, h: 0, vh: 0, air: 0,
     st: 0, sr: 0, spin: 0, hook: 0, side: 0, bite: 0, wind: 0, buf: 0, coy: 0, rest: 99, hold: 0, safe: 0, falls: 0, near: 0, own: 0, fp: 0, fa: 0, fu: 0, fh: 0, fv: 0, fvu: 0,
     hops: 0, spins: 0, shots: 0, bites: 0, hooks: 0, runs: 0, unders: 0, ways: 0, ev: 0, evT: -99, evN: 0, best: 0, acted: 0, ended: 0, endTick: 0, std: 1,
   };
 }
-export const vrCourseOf = (s: Pick<VrState, "seed" | "lv">): VrCourse => vrCourse(s.seed, VG_LEVEL_ORDER[s.lv] ?? "normal");
+export const vrCourseOf = (s: Pick<VrState, "seed" | "lv" | "rev">): VrCourse => vrCourse(s.seed, VG_LEVEL_ORDER[s.lv] ?? "normal", s.rev);
 
 /** Half the road's width here (a fork widens along its length). */
 export const vrHalf = (p: VrPiece, at: number): number => (p.hw === p.hw2 ? p.hw : p.hw + Math.trunc(((p.hw2 - p.hw) * at) / p.len));
@@ -378,6 +382,13 @@ export const VG_STD_SPEC_ROLL: StdSpec = {
     { key: "pace", label: "Speed", max: VR_SPEED, how: "a finish only: all of it at the course’s target time, none at the 90-second buzzer" },
   ],
 };
+/** vertigoRev 5: the same parts, the speed all paid to a finish close behind the course's best run. */
+export const VG_STD_SPEC_LEVELS: StdSpec = {
+  ...VG_STD_SPEC_ROLL,
+  rev: VERTIGO_REV_LEVELS,
+};
+/** The finish that pays all of the speed part (ticks): the best run on vertigoRev 4, the level's `grace` later on 5. */
+export const vrTarget = (s: Pick<VrState, "seed" | "lv" | "rev">): number => vrCourseOf(s).par + (vrRules(VG_LEVEL_ORDER[s.lv] ?? "normal", s.rev).grace ?? 0);
 const secs = (t: number) => (Math.floor((t * 100) / 60) / 100).toFixed(2);
 
 /** The score's bands: a straight line over the course, as the race's. */
@@ -387,10 +398,10 @@ export const VR_CURVE = bandCurve([0, 1], [0, VR_FINISH]);
 export const vrShare = (s: VrState, of: number): number => Math.floor((Math.min(s.best, VR_ALL) * of) / VR_ALL);
 
 export function vrStdParts(s: VrState): StdPart[] {
-  const won = s.ended === 1, par = vrCourseOf(s).par;
+  const won = s.ended === 1, par = vrTarget(s), spec = s.rev >= VERTIGO_REV_LEVELS ? VG_STD_SPEC_LEVELS : VG_STD_SPEC_ROLL;
   return [
-    stdPart(VG_STD_SPEC_ROLL, "core", stdLine(VR_FINISH, won ? VR_ALL : Math.min(s.best, VR_ALL - 1), VR_ALL), won ? "through the gate" : `${vrShare(s, 100)}% of the course`),
-    stdPart(VG_STD_SPEC_ROLL, "pace", won ? stdSpeedInt(VR_SPEED, s.endTick, par, VR_RUN_TICKS) : 0, won ? `${secs(s.endTick)} s, target ${secs(par)} s` : "no finish"),
+    stdPart(spec, "core", stdLine(VR_FINISH, won ? VR_ALL : Math.min(s.best, VR_ALL - 1), VR_ALL), won ? "through the gate" : `${vrShare(s, 100)}% of the course`),
+    stdPart(spec, "pace", won ? stdSpeedInt(VR_SPEED, s.endTick, par, VR_RUN_TICKS) : 0, won ? `${secs(s.endTick)} s, target ${secs(par)} s` : "no finish"),
   ];
 }
 export const vrScore = (s: VrState): number => stdScore(vrStdParts(s), Boolean(s.acted));
@@ -406,14 +417,14 @@ export const VR_CHECKPOINT_KEYS = ["tick", "gems", "ended", "checksum"] as const
 export function vrCheckpoint(s: VrState): { tick: number; gems: number; ended: number; checksum: number } {
   return {
     tick: s.tick, gems: 0, ended: s.ended,
-    checksum: hashInts([s.tick, s.phase, s.pi, s.at, s.u, s.v, s.vu, s.h, s.vh, s.air, s.st, s.sr, s.spin, s.hook, s.bite, s.wind, s.hold, s.safe, s.falls, s.near, s.own, s.hops, s.spins, s.shots, s.unders, s.ways, s.best, s.ended, s.lv]),
+    checksum: hashInts([s.tick, s.phase, s.pi, s.at, s.u, s.v, s.vu, s.h, s.vh, s.air, s.st, s.sr, s.spin, s.hook, s.bite, s.wind, s.hold, s.safe, s.falls, s.near, s.own, s.hops, s.spins, s.shots, s.unders, s.ways, s.best, s.ended, s.lv, ...(s.rev > VERTIGO_REV_ROLL ? [s.rev] : [])]),
   };
 }
 const ranges = [inputRange(VR_INPUT, [-100, 100], [0, 1], [0, 4])];
-const games = new Map<VgLevel, ArcadeGame<VrState, ArcadeInputEvent | null>>();
-export function vertigoRollGameFor(level?: unknown): ArcadeGame<VrState, ArcadeInputEvent | null> {
-  const lv = vgLevelOf(level);
-  let g = games.get(lv);
-  if (!g) games.set(lv, (g = { key: "vertigo", runTicks: VR_RUN_TICKS, init: (seed) => vrInit(seed, lv), step: vrStep, isOver: (s) => s.ended !== 0, score: vrScore, draw: () => {}, inputRanges: ranges }));
+const games = new Map<string, ArcadeGame<VrState, ArcadeInputEvent | null>>();
+export function vertigoRollGameFor(level?: unknown, stamp?: number | null): ArcadeGame<VrState, ArcadeInputEvent | null> {
+  const lv = vgLevelOf(level), rev = vrRevOf(stamp), key = `${rev}:${lv}`;
+  let g = games.get(key);
+  if (!g) games.set(key, (g = { key: "vertigo", runTicks: VR_RUN_TICKS, init: (seed) => vrInit(seed, lv, rev), step: vrStep, isOver: (s) => s.ended !== 0, score: vrScore, draw: () => {}, inputRanges: ranges }));
   return g;
 }

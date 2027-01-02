@@ -25,7 +25,7 @@ export const WANT_RACE: typeof WANT = {
   hard: { beginner: [60, 120], good: [115, 165], master: [175, 200] },
   expert: { beginner: [45, 110], good: [90, 155], master: [165, 200] },
 };
-export const RACES = new Set(["racing", "orbit", "ricochet", "slipstream", "hover", "downhill", "swerve"]);
+export const RACES = new Set(["racing", "orbit", "ricochet", "slipstream", "hover", "vertigo", "downhill", "swerve"]);
 /** "Roughly": a median this far outside is still right. */
 const SLACK = 4;
 /** The clock a race should leave (seconds): a master, a good player. */

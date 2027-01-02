@@ -1,7 +1,7 @@
 # Vertigo on the arcade scoring standard
 
-Live stamp: **`vertigoRev` 4**, the rolling race (31 Dec 2026, [below](#vertigorev-4-the-rolling-race-31-dec-2026)), a sim of its own.
-`vertigoRev` 1, 2 and 3 replay and score as they always did; rev 1's rules come first. Since 23 Dec 2026 the hero is drawn as a ball on every stamp; "the Dart" below is the same hero.
+Live stamp: **`vertigoRev` 5**, the rolling race with its levels made real (2 Jan 2027, [below](#vertigorev-5-the-levels-made-real-2-jan-2027)).
+`vertigoRev` 1 to 4 replay and score as they always did; rev 1's rules come first. Since 23 Dec 2026 the hero is drawn as a ball on every stamp; "the Dart" below is the same hero.
 
 **Vertigo** (`vertigo`, `vertigoRev` 1, Dec 2026; Action) flies the Dart, a small light craft, down a course hung
 above the clouds, built to Joe's signed round-3 mockup (#752: `docs/mockups/new-games-dec-2026/vertigo.html`,
@@ -127,6 +127,70 @@ are the same, so the same log ends the same on both. What is new is how a phone'
   is in the air, with none over a gap. It reads the sim's state and writes nothing to it. The ball has no weight or momentum of
   its own yet: that is a later stamp.
 - **Check**: `scripts/vertigo-drag-check.ts` (`--full` proves every course dealt).
+
+## vertigoRev 5: the levels made real (2 Jan 2027)
+
+The ranked review found that the level changed nothing in Vertigo: every player scored within a few points of themselves from Easy to
+Expert, because each course was picked so that the computer players finished in the same time at every level. Joe: "Each level must be a
+real step up in what the course asks, with the race rule holding on Normal and harder levels leaving less time to spare."
+
+The race is vertigoRev 4's, below: the ball, the thumbs, the spins, the kerbs, the falls, the picture, the 90 seconds and the 150 and 50
+points have not moved (`VERTIGO_REV_LEVELS`; the same sim, `vertigoRoll.ts`, told its stamp). Three things are new.
+
+- **The level table** (`VR_LEVELS_V5`, `vertigoRollCourse.ts`). Measured section by section, narrower roads and sharper corners alone
+  hardly moved anybody: what parts the players is how many sections ask for a move (a wall to go under, a sharp corner for back spin,
+  stepping stones, a side spin bend, a road that splits). So each level has more of those and less plain road between them, on a longer
+  course. The low road of a split now bends harder with each level and, from Normal up, always has its second gap: until now a ball that was
+  only kept to the middle rolled down the short way for nothing.
+- **The deal** (`vertigoDealV5.server.ts`, `bun scripts/vertigo-levels-deal.ts`): 60 courses a level, each dealt as drawn and in a mirror,
+  each proved at exactly 200 through the server. The computer players' windows move on with the level instead of standing still, and a
+  course that the ball kept to the middle gets down quickly is refused.
+- **The target** (`grace`): all 50 speed points for a finish within 5, 4, 3 or 1 seconds of the course's best run, by level, none at the buzzer.
+
+| | Easy | Normal | Hard | Expert |
+| --- | ---: | ---: | ---: | ---: |
+| Base speed, hundredths of a unit a second | 360 | 394 | 430 | 455 |
+| Road half width, hundredths | 122 | 108 | 98 | 85 |
+| Narrow road half width, hundredths | 92 | 80 | 71 | 58 |
+| Slab half width, hundredths | 84 | 76 | 70 | 61 |
+| Sharpest corner | 290 | 350 | 400 | 470 |
+| Side corner | 400 | 480 | 520 | 580 |
+| Back-spin corner | 1,140 | 1,250 | 1,340 | 1,420 |
+| A gap, hundredths | 160 to 190 | 185 to 215 | 200 to 235 | 225 to 260 |
+| A long leap, hundredths | 310 to 330 | 345 to 365 | 365 to 385 | 390 to 415 |
+| Bend of the low road | 130 | 170 | 200 | 230 |
+| Length of the stretches, hundredths of the drawn | 78 | 95 | 62 | 56 |
+| Road from start to gate, units (mean) | 340 | 365 | 380 | 406 |
+| Sections that ask for a move (mean) | 4.8 | 6.7 | 8.0 | 9.0 |
+| All the time points within, of the best run | 5 s | 4 s | 3 s | 1 s |
+| The middle best run | 61.8 s | 65.3 s | 70.9 s | 76.2 s |
+| Courses dealt (60 drawn, with their mirrors) | 114 | 112 | 115 | 113 |
+
+The middle of 20 dealt courses a level, one race by each computer player (`bun scripts/arcade-difficulty.ts vertigo --deals=20`):
+
+| Level | Player | Score before | Score now | Home before | Home now | To spare before | To spare now |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Easy | Beginner | 130 | 134.5 | 0 of 20 | 2 of 20 | - | 6.4 s |
+| Easy | Good | 164 | 172 | 16 of 20 | 19 of 20 | 7.8 s | 8.4 s |
+| Easy | Master | 188 | 200 | 20 of 20 | 20 of 20 | 19.5 s | 23.4 s |
+| Normal | Beginner | 135 | 130 | 0 of 20 | 0 of 20 | - | - |
+| Normal | Good | 165 | 161 | 20 of 20 | 15 of 20 | 7.2 s | 5.4 s |
+| Normal | Master | 188.5 | 196 | 20 of 20 | 20 of 20 | 19.4 s | 18.3 s |
+| Hard | Beginner | 128 | 114.5 | 0 of 20 | 0 of 20 | - | - |
+| Hard | Good | 169 | 147.5 | 16 of 20 | 8 of 20 | 10.6 s | 4.2 s |
+| Hard | Master | 189 | 187.5 | 20 of 20 | 20 of 20 | 19.6 s | 11.9 s |
+| Expert | Beginner | 131 | 109.5 | 1 of 20 | 0 of 20 | 1.5 s | - |
+| Expert | Good | 158 | 139 | 18 of 20 | 3 of 20 | 5.2 s | 5.7 s |
+| Expert | Master | 189.5 | 177 | 20 of 20 | 18 of 20 | 18.3 s | 7.8 s |
+
+Over all 60 drawn courses a level, one more race each: the good player is home on 56, 51, 32 and 5 of them, the master on 60, 60, 59 and
+49. The ball that is only kept to the middle and hopped over the gaps scores 150, 129, 125 and 109 (the ranked review's own players, 16
+deals; it was 142, 140, 140 and 136). On Normal that is 35 below the good player.
+
+- **Older rounds**: vertigoRev 4 and before replay and score as they did (`race-levels-legacy-check`: 80 rounds recorded on the code before this was
+  written). Era pin `vertigoPreLevels` deals vertigoRev 4.
+- **Checks**: `vertigo-levels-check` (`--full` for every course's corners), `arcade-difficulty-check vertigo`; vertigo-roll-check keeps vertigoRev 4 and
+  the sim both stamps share.
 
 ## vertigoRev 4: the rolling race (31 Dec 2026)
 
