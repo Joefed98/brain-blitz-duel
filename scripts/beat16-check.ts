@@ -21,7 +21,7 @@ import { BEAT_INPUT_FEVER, BEAT_INPUT_TAP, beatGameFor, type BeatState } from ".
 import { BEAT_REV_SONG, BEAT_SONG_STD, beatSongParts, beatSongPoints, SONG_BLUE, SONG_GOLD, SONG_LET_GO, SONG_RUN_TICKS, SONG_TRACKS, songChart, songForkAt, songLanes, songRotation, songSide, songTrackIndex } from "../src/lib/arcade/beatSong";
 import { SONG_CARDS_BEFORE, SONG_CHOICE_MISS, SONG_LEVELS, SONG_LIST, songSoundFor } from "../src/lib/arcade/beatSongTuning";
 import { checkInputEvents, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { dealOne, dealRounds } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -33,6 +33,8 @@ import { dealAt } from "./level-tune";
 import { createCanvas } from "./retro-render-lib";
 import { drumBar, leadNotes, sectionsOf, TRACKS } from "./tempo-tracks/tracks";
 
+// beatRev 17 (2 Jan 2027, the difficulty pass) is a later deal on its own charts (beat17-check): this check proves beatRev 16.
+setDealPin("arcadePreDifficulty", true);
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 const SEEDS = [2, 3] as const;
 const GOLD: Pick[] = [2, 2, 2, 2, 2];
@@ -220,8 +222,7 @@ pass(`thumbs: every mix playable by two thumbs, choices in quiet bars (notes wit
   assert.equal(BEAT_SONG_STD.parts.reduce((a, p) => a + p.max, 0), 200);
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.beat);
   assert(!/overcharge|golden notes|TAP FEVER/i.test(help) && /Advanced/.test(help) && /Standard/.test(help), "the help is beatRev 16's");
-  const { beatNotesShare } = await import("../src/lib/levels/pictures/retro-action/beat");
-  for (const level of LEVELS) assert(Math.abs(beatNotesShare(level) - (100 * totals[level]) / totals.expert) <= 1, `the ${level} picture is as busy as its charts`);
+  // The lever picture shows beatRev 17's charts since 2 Jan 2027: beat17-check.
   for (const level of LEVELS)
     for (const seed of SEEDS) {
       const game = beatGameFor(BEAT_REV_SONG, level);

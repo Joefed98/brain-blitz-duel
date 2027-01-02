@@ -45,7 +45,7 @@ import { TILT_V15_BAND_CURVE, TILT_V15_STD } from "./tiltPlates";
 import { ORBIT_REV_CRAFT, ORBIT_REV_STRICT } from "./orbit";
 import { ORBIT_CRAFT_STD_SPEC, ORBIT_V20_BAND_CURVE } from "./orbitRace";
 import { BEAT_REV_STRICT } from "./beat";
-import { BEAT_REV_SONG, BEAT_SONG_STD, BEAT_V16_BAND_CURVE } from "./beatSong";
+import { BEAT_BUILD_STD, BEAT_REV_DEALT, BEAT_V16_BAND_CURVE } from "./beatSong";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
 import { SWING_REV_STRICT } from "./swing";
 import { SWING_FLOW_STD_SPEC, SWING_REV_FLOW, SWING_V21_BAND_CURVE } from "./swingRace";
@@ -238,7 +238,8 @@ export const LIVE_BANDS = {
   // beatRev 14 (Overcharge, stage 12 O2, 4 Dec 2026): beatRev 13's play and lines, one seeded 8 s window of double judged notes.
   // beatRev 15 (the Retro redesign, 18 Dec 2026): beatRev 14's play and lines; the Perfect streak worth 25, accuracy 120.
   // beatRev 16 (the gameplay build, 22 Dec 2026): the shared notes on a straight line to 150, five choices up to 50 more.
-  beat: { field: "beatRev", rev: BEAT_REV_SONG, curve: BEAT_V16_BAND_CURVE, strictRev: BEAT_REV_STRICT, std: BEAT_SONG_STD },
+  // beatRev 17 (the difficulty pass, 2 Jan 2027): the same parts on its own charts, windows and worths.
+  beat: { field: "beatRev", rev: BEAT_REV_DEALT, curve: BEAT_V16_BAND_CURVE, strictRev: BEAT_REV_STRICT, std: BEAT_BUILD_STD },
   // sliceRev 11 (the arcade scoring standard): the core's straight line to 120; combo, golden fruit, tickets and dodges pay up to 80 more.
   // sliceRev 12 (3 Nov 2026): bigger food; the core's straight line from half the food thrown to 120.
   slice: { field: "sliceRev", rev: SLICE_REV_LINE, curve: SLICE_V13_BAND_CURVE, strictRev: SLICE_REV_STRICT },

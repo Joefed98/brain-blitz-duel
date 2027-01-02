@@ -77,7 +77,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Pinball | `pinball` | `pinRev` 6 | B | [pinball.md](pinball.md) |
 | Rally | `rally` | `rallyRev` 12 | B | [rally.md](rally.md) |
 | Coral Pop | `bubble` | `bubbleRev` 16 (coral roots, 22 Dec 2026; 11 to 15 before) | B | [bubble.md](bubble.md) |
-| Tempo | `beat` | `beatRev` 11 | B | [beat.md](beat.md) |
+| Tempo | `beat` | `beatRev` 17 (2 Jan 2027, its own charts and timing; older rounds replay) | B | [beat.md](beat.md) |
 | Spacewalk (was Jaywalk) | `cross` | `crossRev` 19 (26 Dec 2026, the timetable; 18, the cargo run, and before, back to 10) | C | [cross.md](cross.md) |
 | Wavefront | `wavefront` | `wavRev` 12 | C | [wavefront.md](wavefront.md) |
 | Roofbound | `flip` | `flipRev` 19 (1 Jan 2027, the lava sprint: Distance 150, Time 50; 18, the cave stands still; 17, the paired gates; 16, the cave of forty gates, and before, back to 10) | C | [flip.md](flip.md) |

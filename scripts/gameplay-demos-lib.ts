@@ -25,10 +25,10 @@ const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
   cross: { field: "crossRev", rev: 19, run: async (seed) => won((await import("./cross19-deal")).readWins().normal, seed) },
   beat: {
     field: "beatRev",
-    rev: 16,
+    rev: 17,
     run: async (seed) => {
       const { playEvents, runOf } = await import("./beat-song-player");
-      return runOf(seed, "normal", playEvents(seed, "normal")).raw;
+      return runOf(seed, "normal", playEvents(seed, "normal", { rev: 17 }), 17).raw;
     },
   },
   fivehands: {

@@ -2626,7 +2626,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The track:", detail: "75 seconds in six sections, the same notes for everyone. Rooms and the Daily share one track a day; in Practice pick one, or shuffle.", helpOnly: true },
         { action: "The five choices:", detail: "one in every section after the intro. The panels show both parts first. While they are lit, tap any lane on the left half for Standard (blue) or on the right half for Advanced (gold); a middle lane is neither. The part starts a bar later.", helpOnly: true },
         { action: "Not choosing", detail: "plays Standard with one missed note.", helpOnly: true },
-        { action: "Closer is better:", detail: "Perfect scores all of a note, Good three quarters, OK a quarter, a miss nothing.", helpOnly: true },
+        { action: "Closer is better:", detail: dealPinned("arcadePreDifficulty") ? "Perfect scores all of a note, Good three quarters, OK a quarter, a miss nothing." : "Perfect scores all of a note, Good half, OK a tenth, a miss nothing.", helpOnly: true },
         { action: "Long notes:", detail: "press as the front reaches the line and let go as the end does. Both must be Perfect for Perfect, or within Good for Good; otherwise it is a miss.", helpOnly: true },
         { action: "Arrow notes:", detail: "flick your finger that way in the lane as the note reaches the line. A plain tap won’t hit them, and the wrong way is a miss.", helpOnly: true },
         { action: "Double taps:", detail: "two notes joined by a bar in one lane. Tap both.", helpOnly: true },
@@ -2634,7 +2634,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The lead tune", detail: "drops away when you miss and comes back when you hit.", helpOnly: true },
         { action: "A tap with no note", detail: "costs nothing.", helpOnly: true },
         // Levels (beatRev 16, 22 Dec 2026; docs/arcade-standard/beat.md "beatRev 16").
-        { action: "Levels:", detail: "Easy has three lanes, the fewest notes, wide timing and slow notes; Normal four lanes and a fifth from the Instrumental; Hard five lanes, busier, tighter and faster; Expert six lanes, the busiest parts and the fastest notes.", helpOnly: true },
+        { action: "Levels:", detail: `${dealPinned("arcadePreDifficulty") ? "" : "every song opens plain and ends busy. "}Easy has three lanes, the fewest notes, wide timing and slow notes; Normal four lanes and a fifth from the Instrumental; Hard five lanes, busier, tighter and faster; Expert six lanes, the busiest parts and the fastest notes.`, helpOnly: true },
       ],
       score: liveStdHelp("beat"),
     },
