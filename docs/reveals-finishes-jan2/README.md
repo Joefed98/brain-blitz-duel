@@ -6,11 +6,15 @@ The review covers active games from `ACTIVE_PUZZLE_TYPES`, including Practice. T
 
 Each game folder contains a before and after set. Open the JPEGs at their native CSS viewport of 375 × 667 or 390 × 844. Chromium ran the Practice screen in the local screen harness. These are desktop captures. No device testing.
 
-Open [the comparison gallery](index.html) locally with the game folders alongside it. Choose a game, then a width. Select any picture for the original file. The gallery follows catalogue order. The list includes 99 room games and ten Practice-only games.
+Open [the comparison gallery](index.html) with the game folders alongside it. In browsers that block local files, serve this directory on localhost. Choose a game, then a width. Select any picture for the original file. The gallery follows catalogue order. The list includes 99 room games and ten Practice-only games.
 
 The local Practice harness uses seeded deals and the game's grade path. For arcade captures it can step through logged inputs to just before the finish, then sample the live canvas. Wins use the game's win outcome, which can occur below 200. The changing play counter during the finish can lag the final grade. The reveal is the submitted loss attempt and displays the stored result. A gold target, distance or time beside the board describes the run.
 
 The starting captures predate each game's edits. The batch and both visual branches moved during this pass, so play art, controls and shared framing can differ. The stills sample the animation at both sizes. They are not frame-locked. A motion change or a light reserved for a near miss can leave the sampled loss unchanged. The stills do not verify frame rate, every deal, a separate Practice record notification or every possible loss.
+
+## Comparing stills
+
+At both sizes the sampled loss is identical for Exact, Checkout, Lookout, Puck Rush and Curl Champ. The new loss details in these games depend on how close the player came or how many throws remained. The captured attempts did not reach those states. A few other images coincide at one size. The notes below describe changes that need motion or a different attempt to see.
 
 ## Game notes
 

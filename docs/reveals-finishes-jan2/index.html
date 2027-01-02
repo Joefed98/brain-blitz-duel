@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joulz · Round comparisons</title>
+<style>
+:root { color-scheme:dark; background:#0a101d; color:#f1f6ff; font:16px/1.5 system-ui,sans-serif }
+body { margin:0 auto; padding:0 12px; max-width:804px }
+header { position:sticky; top:0; padding:12px 0; background:#0a101df7; border-bottom:1px solid #36435b }
+nav { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+select,button { max-width:100%; font:inherit; padding:8px; border:1px solid #536481; border-radius:8px; background:#172239 }
+button { min-width:44px; cursor:pointer }
+a,strong { color:#78e0da }
+h1 { font-size:1.4rem; margin-bottom:0 }
+h2 { margin:24px 0 0; font-size:1.2rem }
+p { margin:6px 0 12px; color:#c2cee3 }
+section { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+img { display:block; width:100%; height:auto; margin-top:6px }
+main { padding-bottom:30px }
+</style>
+<header>
+<nav aria-label="Compare games">
+<button id="prev" aria-label="Previous game">←</button>
+<select id="game" aria-label="Game"></select>
+<button id="next" aria-label="Next game">→</button>
+<select id="size" aria-label="Viewport"><option>375x667</option><option>390x844</option></select>
+</nav>
+</header>
+<main></main>
+<script>
+const games = [
+ [
+  "wordsmith",
+  "Nucleus",
+  "word",
+  "room",
+  "Stretch the rays from the centre before settling them. Let a sliver of the sun show through the eclipse within three points of the target.",
+  "Show the figures immediately, with up to three long finds and two missed words below the orbit."
+ ],
+ [
+  "tilegrid",
+  "Interlock",
+  "word",
+  "room",
+  "Compress the dominoes as they land. Highlight the last open crossing on a loss.",
+  "Outline open crossings. Compare tiles in words and placed tiles with the full rack."
+ ],
+ [
+  "balance",
+  "Counterweight",
+  "number",
+  "room",
+  "The signed pivot light reaches the outer chains last. If one weight would level the beam, its ring expands while the guide reaches the peg.",
+  "Ring missing weights and changes of peg on the same scale as well as changes of scale."
+ ],
+ [
+  "target",
+  "Exact",
+  "number",
+  "room",
+  "Keep the keys striking the brass target. Each settles against its bottom edge in return order. Within two of the target the rail catches a second reflection and stays partially lit.",
+  "Mark the closest result and target in the two routes. Put the step counts in their headings and remove the repeated row for paired routes."
+ ],
+ [
+  "numhunt",
+  "Ascend",
+  "speed",
+  "room",
+  "The last tap sends a wider flash through its coin. A single remaining coin holds a warm halo as the line settles.",
+  "Identify the next coin on the final layout and give the count left alongside its number."
+ ],
+ [
+  "spotdiff",
+  "Double Take",
+  "attention",
+  "room",
+  "Open the sunrise rays wider as they rise. Keep the harbour brighter with one difference left.",
+  "List missed differences first, strengthen their dashed rings and identify the hidden find."
+ ],
+ [
+  "wordhunt",
+  "Forage",
+  "word",
+  "room",
+  "The last letter of the newest trace carries a larger spark. A lone unlit tile keeps its outline under the night wash.",
+  "Pair the count with the word, show target and lighting progress immediately and stop substituting zero for missing figures. Limit the recap to three finds and two misses to fit the short screen."
+ ],
+ [
+  "unblock",
+  "Gridlock",
+  "pattern",
+  "room",
+  "Widen the flare where the open lanes cross and the gate signal when the car stops one bay short.",
+  "Speed up long routes so the last move is visible. Shorten the gate tally."
+ ],
+ [
+  "blockparty",
+  "Tessellate",
+  "pattern",
+  "room",
+  "Settle the last piece with a slight recoil. Bring the lamp to the remaining cutout sooner with up to four squares open.",
+  "Distinguish gaps, different placements and first tries."
+ ],
+ [
+  "pipes",
+  "Pipeline",
+  "pattern",
+  "room",
+  "Spread the returning water pulse over neighbouring joints. Delay the dimming with one pipe unconnected.",
+  "Put the target, connected count and open ends under the solution."
+ ],
+ [
+  "sudoku",
+  "Box Six",
+  "logic",
+  "room",
+  "Land the flying digits with a slight compression. Soften the dusk for one blank with no errors.",
+  "Underline missed solution digits in red so they stand apart from correct entries."
+ ],
+ [
+  "flow",
+  "Chroma Lines",
+  "pattern",
+  "room",
+  "Give the marbles a stronger spring and soften the shadow with one open pair.",
+  "Show joined pairs and empty squares under the solution."
+ ],
+ [
+  "iceslide",
+  "Skid",
+  "pattern",
+  "room",
+  "Compress the ball on landing. Widen the light near the exit.",
+  "Thicken the gold solution path."
+ ],
+ [
+  "push",
+  "Heave",
+  "pattern",
+  "room",
+  "Give the last crate the highest hop. Let dusk fall more slowly over a single empty mark.",
+  "Show your crate count under the solution."
+ ],
+ [
+  "laser",
+  "Lightbender",
+  "pattern",
+  "room",
+  "Expand the rings from the gems. Leave more light when a single gem is dark.",
+  "Show your gems and shots under the solution."
+ ],
+ [
+  "tower",
+  "Hanoi",
+  "logic",
+  "practice",
+  "The glow expands as the final ring lands. A cap stays on the single stray ring longer.",
+  "Pair the rings on gold with their total. Keep the move comparison and shortest route together."
+ ],
+ [
+  "maze",
+  "Labyrinth",
+  "attention",
+  "room",
+  "Let the blossoms overshoot as they open. Slow dusk beside the exit flag.",
+  "Give the gold route a thicker stroke and shorter gaps."
+ ],
+ [
+  "tubes",
+  "Polypotions",
+  "logic",
+  "room",
+  "Corks compress and lift as they reseat. The last unsorted colour holds its glint.",
+  "Put used and allowed pours on the same line above the illustrated route."
+ ],
+ [
+  "safe",
+  "Safe Cracker",
+  "logic",
+  "room",
+  "Let the door ease back slightly at the hinge. Soften the dimming when a single dial spins.",
+  "Keep the number of free clues with the count. Never draw a fabricated zero code."
+ ],
+ [
+  "bomb",
+  "Bomb Defusal",
+  "attention",
+  "room",
+  "Put the strongest light on the last wire or button. Keep the order visible longer one step short.",
+  "Condense the best step count and failed tries."
+ ],
+ [
+  "gravity",
+  "Topsy-Turvy",
+  "pattern",
+  "room",
+  "Give each ball a second, smaller bounce. Keep the last empty cup brighter.",
+  "Pace the optional par replay by route length."
+ ],
+ [
+  "chain",
+  "Don’t Break the Chain",
+  "speed",
+  "room",
+  "Let the centre gem overshoot its seat. Keep more of the chain lit in the last tenth.",
+  "Separate late and wrong taps."
+ ],
+ [
+  "nonogram",
+  "Mosaic",
+  "logic",
+  "room",
+  "Raise the centre of each row a little higher. Keep the picture brighter with a row and column unmatched.",
+  "Mark the same omissions on both grids, gold on the solution and outlined on the attempt."
+ ],
+ [
+  "pairmatch",
+  "Matchmaker",
+  "attention",
+  "room",
+  "Lift each card on the return wave. Soften the dimming with one pair outstanding.",
+  "Show the final pair and streak figures at once."
+ ],
+ [
+  "flood",
+  "Colour Flood",
+  "logic",
+  "room",
+  "Slow successive ripples from the flood front. Let the last dry patch hold a larger bead of light.",
+  "Mark the first different move on both colour strips."
+ ],
+ [
+  "rings",
+  "Turntable",
+  "pattern",
+  "room",
+  "Let the gears turn further past their stops and slow the dimming for one misaligned wheel.",
+  "Put turns beside par after a compact alignment count."
+ ],
+ [
+  "hover",
+  "Hover",
+  "arcade",
+  "room",
+  "Carry speed through the line and slow the last tenth of a missed approach.",
+  "Show power skips alongside skips and crashes."
+ ],
+ [
+  "swerve",
+  "Swerve",
+  "arcade",
+  "room",
+  "Speed the home flight and hold the approach when close.",
+  "Mark progress, remaining course, hits and boosts."
+ ],
+ [
+  "skyline",
+  "High Rise",
+  "arcade",
+  "room",
+  "Bring the tower lights forward and delay the fall one floor short.",
+  "Compare the built height with the floor target."
+ ],
+ [
+  "bullseye",
+  "Flightpath",
+  "arcade",
+  "room",
+  "Settle the target sooner and widen the flash on a nine or better.",
+  "Group the actual rings by end, with X for the centre and a dash for unshot arrows."
+ ],
+ [
+  "matchup",
+  "Gemstone",
+  "arcade",
+  "room",
+  "Let gems dip below their seats on landing. Hold the tray with one colour left.",
+  "Show collected versus required beneath each unfinished colour."
+ ],
+ [
+  "breaker",
+  "Breaker",
+  "arcade",
+  "room",
+  "Push the ring beyond the brick's edge and ease it back. Let three or fewer surviving bricks linger.",
+  "Compare broken gold bricks with those dealt."
+ ],
+ [
+  "pinball",
+  "Pinball",
+  "arcade",
+  "room",
+  "Pop the lane letters as they light. Keep the lamps brighter with four letters.",
+  "Show the letters lit out of five beside called ramps and combos."
+ ],
+ [
+  "minesweeper",
+  "Minefield",
+  "logic",
+  "room",
+  "Grow a pulse from the final uncovered square. Delay the shadow on the last safe square.",
+  "Put correct flags and all flags together for comparison."
+ ],
+ [
+  "mahjong",
+  "Mahjong Solitaire",
+  "arcade",
+  "room",
+  "Spring the last pair open in the rays. Hold the light on a single pair left.",
+  "Count the remaining pairs beside the progress strip."
+ ],
+ [
+  "racing",
+  "Apex",
+  "arcade",
+  "room",
+  "Change the camera distance from the finishing car.",
+  "Show clean sectors against all sectors alongside the speed and race figures."
+ ],
+ [
+  "freecell",
+  "Free Cell",
+  "arcade",
+  "room",
+  "Lift the returning cards into their columns. Dim the felt more slowly with four or fewer cards left.",
+  "Put moves and par in the same order and label progress against the full deal."
+ ],
+ [
+  "tripeaks",
+  "Summit",
+  "arcade",
+  "room",
+  "Make the last peak shine brightest. Slow the shadow with two cards left.",
+  "Compare stock turns with par in the same format as Free Cell."
+ ],
+ [
+  "fivehands",
+  "Five Hands",
+  "arcade",
+  "room",
+  "Give the chips a higher arc and keep the fourth made hand brighter on a miss.",
+  "Show made and unmade hands and the column picked. Remove the extra score count from the table."
+ ],
+ [
+  "minigolf",
+  "Crazy Golf",
+  "arcade",
+  "room",
+  "Spread the light from the cup faster and linger if one hole remains.",
+  "Keep stroke counts visible on unfinished holes, marked ×."
+ ],
+ [
+  "pool",
+  "Cue Ball",
+  "arcade",
+  "room",
+  "Lift the winning ball sooner. Hold the ball in the jaws on a narrow miss.",
+  "Keep the foul count and remove the locally calculated penalty."
+ ],
+ [
+  "curling",
+  "Curl Champ",
+  "arcade",
+  "room",
+  "Bring the house lights in sooner and leave the last stone visible longer.",
+  "Compare counting stones with throws, takeouts and closest distance in centimetres."
+ ],
+ [
+  "blockfall",
+  "Blockzone",
+  "arcade",
+  "room",
+  "Turn the rows gold in a tighter wave. Stretch the last compression on a close score.",
+  "Compare cleared lines and biggest clear with cascade lines."
+ ],
+ [
+  "puckrush",
+  "Puck Rush",
+  "arcade",
+  "room",
+  "Stagger the rink lights earlier and hold the ice one goal short.",
+  "Show goals against shots and how many missed."
+ ],
+ [
+  "vertigo",
+  "Vertigo",
+  "arcade",
+  "room",
+  "Carry the roll through the gate sooner and delay the fade on the last section of road.",
+  "Give the percentage reached beside the course and fall marks."
+ ],
+ [
+  "pastlives",
+  "Past Lives",
+  "arcade",
+  "practice",
+  "Expand the rings and hold the final life longer before fading.",
+  "Compare lives completed and cells collected against their totals, with shields."
+ ],
+ [
+  "sender",
+  "Return to Sender",
+  "arcade",
+  "practice",
+  "Start the ship response sooner and leave the domes visible on a partial defence.",
+  "Summarise ships sunk, returns and surviving domes beside the final defence."
+ ],
+ [
+  "flail",
+  "Flail",
+  "arcade",
+  "practice",
+  "Resolve the winning throw earlier and hold a last remaining target.",
+  "Put the best throw beside total throws."
+ ],
+ [
+  "outpost",
+  "Outpost",
+  "arcade",
+  "room",
+  "Run the signal across the valley sooner and hold the last wave on defeat.",
+  "Identify the wave alongside the valley result."
+ ],
+ [
+  "rally",
+  "Rally",
+  "arcade",
+  "room",
+  "Bring the table lights forward on a win and slow the drain late in the round.",
+  "Show lives left against starting lives with finishes and gold returns."
+ ],
+ [
+  "bubble",
+  "Coral Pop",
+  "arcade",
+  "room",
+  "Bounce the landing on the reef. Start the chest lights earlier with one left.",
+  "Name the cleared percentage beside the reef, pops, drops and shots."
+ ],
+ [
+  "beat",
+  "Tempo",
+  "arcade",
+  "room",
+  "Bring the wave across the lanes sooner. Hold the notes with one or two misses.",
+  "Put perfect notes against all notes and keep the timeline key."
+ ],
+ [
+  "snake",
+  "Meteor",
+  "arcade",
+  "room",
+  "Send the light through the tail earlier and slow the collapse on a late hit.",
+  "Put impacts beside skims and keep gold stars separate."
+ ],
+ [
+  "cross",
+  "Spacewalk",
+  "arcade",
+  "room",
+  "Give the astronaut a large hop then a smaller one. Slow the fade one delivery short.",
+  "Show deliveries against five and on-time arrivals against deliveries."
+ ],
+ [
+  "ricochet",
+  "Moon Climb",
+  "arcade",
+  "room",
+  "Advance the summit beat and suspend the fall near the top.",
+  "Pair the height reached with the tower goal."
+ ],
+ [
+  "whack",
+  "Bonk",
+  "speed",
+  "room",
+  "Lead the curtain call with a higher jump. Leave a warmer stage for one escape.",
+  "Shorten the hit streak label and explain the two colours."
+ ],
+ [
+  "tents",
+  "Tents and Trees",
+  "logic",
+  "room",
+  "Add a squash and rebound to the lantern wave. Hold the cool light longer over a final free pitch.",
+  "Thicken the missing tents' dashed silhouettes."
+ ],
+ [
+  "shikaku",
+  "Shikaku",
+  "logic",
+  "room",
+  "Let each tile settle after its turn. Dim the board less when just one clue has no box.",
+  "Raise the correct outlines over misplaced tiles and deepen their ink."
+ ],
+ [
+  "lightup",
+  "Lamplighter",
+  "logic",
+  "room",
+  "The lamp that starts the wave rises further. A single dark square holds its pool of blue light.",
+  "Strengthen the missing lamps and dashed outlines."
+ ],
+ [
+  "wavefront",
+  "Wavefront",
+  "arcade",
+  "room",
+  "Expand the blast at the boss. Draw out the wreckage in the last fleet stage.",
+  "Compare cleared waves against five."
+ ],
+ [
+  "bastion",
+  "Iron Wall",
+  "arcade",
+  "room",
+  "Stagger the collapsing defences and hold a late breach before the dust takes over.",
+  "Shorten armour and tank labels so the counts fit under the battlefield."
+ ],
+ [
+  "flip",
+  "Roofbound",
+  "arcade",
+  "room",
+  "Give the runner a spring on landing and hold the fire in the last tenth of the escape.",
+  "Pair the remaining distance with stumbles."
+ ],
+ [
+  "inkbridge",
+  "Rainbow Bridge",
+  "arcade",
+  "room",
+  "Carry the captain over the arc and slow the final drop on a close miss.",
+  "Compare coins collected, bridges within target and perfect plucks in one row."
+ ],
+ [
+  "burst",
+  "Fission",
+  "arcade",
+  "room",
+  "Accelerate the victory pulse and hold the cannon in the last wave.",
+  "Compare waves cleared with all five."
+ ],
+ [
+  "orbit",
+  "Orbit",
+  "arcade",
+  "room",
+  "Sweep sunlight further across the planets and slow the dusk one stop from home.",
+  "Show the planets still to go and the actual count immediately above the flight path."
+ ],
+ [
+  "swing",
+  "Grappler",
+  "arcade",
+  "room",
+  "Bring the finish forward on the rope and hang longer on a late drop.",
+  "Count catches and show the fraction left beside the route."
+ ],
+ [
+  "tilt",
+  "Tilt",
+  "arcade",
+  "room",
+  "Light the rim earlier and hold its glow on the last maze.",
+  "Put each completed maze time beside par."
+ ],
+ [
+  "balltrack",
+  "Ball Tracker",
+  "logic",
+  "room",
+  "Widen the last cup's rings on a win. Keep the wood lighter with one mixed or unlit cup.",
+  "Name the configuration shown before stepping through the last miss. Pair the best count with the number of marbles."
+ ],
+ [
+  "wordsearch",
+  "Lookout",
+  "word",
+  "room",
+  "The last route has a longer gold trace. A single missed path keeps its underline when paths are available.",
+  "Put missed words first, label the message and leave space for the word list below the board."
+ ],
+ [
+  "letterwheel",
+  "Roundabout",
+  "word",
+  "room",
+  "Give the hub a more pronounced burst. Pick out the empty slots with one word outstanding.",
+  "Underline missing letters and separate words left to find from invalid guesses."
+ ],
+ [
+  "strikeout",
+  "Strikeout",
+  "word",
+  "room",
+  "The last stop on the rail holds a spark. Shutters pause over a row one letter short.",
+  "Underline unseen letters. Show the result alongside the words immediately."
+ ],
+ [
+  "swapword",
+  "Swapword",
+  "word",
+  "room",
+  "Rebound on the last swap and sink the two loose letters more slowly if only a pair remain.",
+  "Identify letters in the wrong word and show the swap comparison immediately."
+ ],
+ [
+  "wordthief",
+  "Word Thief",
+  "word",
+  "room",
+  "Let the bank glint settle back. Bring up the second vault light one point short.",
+  "Name the chain and show up to three missed words."
+ ],
+ [
+  "tendrop",
+  "Tenfall",
+  "speed",
+  "room",
+  "Give the falling tile a short rebound. Keep the light on the final uncleared tile longer.",
+  "Compare the total with the target and actions with par."
+ ],
+ [
+  "clayshoot",
+  "Pull!",
+  "speed",
+  "room",
+  "Give the final clay a rising arc from its last position. Delay nightfall for one missed clay.",
+  "State hits and misses next to the shot pattern."
+ ],
+ [
+  "downhill",
+  "Downhill",
+  "arcade",
+  "room",
+  "Shorten the winning glide and let the skis run on when close to the line.",
+  "Show missed gates and the time they cost, including a clean run."
+ ],
+ [
+  "slipstream",
+  "Slipstream",
+  "arcade",
+  "room",
+  "Settle the winning rider sooner and extend an outsprinted finish.",
+  "Separate rivals beaten from repeated passes."
+ ],
+ [
+  "goldrush",
+  "Gold Rush",
+  "arcade",
+  "room",
+  "Spread the gold up the shaft sooner. Strengthen the cyan around an unbanked load.",
+  "Separate banked gold, cargo still aboard and gold lost in transit."
+ ],
+ [
+  "numpyramid",
+  "Integer Pyramid",
+  "number",
+  "room",
+  "Each stone settles under the next course. In the dusk scene a lone socket on either pyramid lifts once and keeps a rim.",
+  "The solution keeps wrong entries crossed out beside their replacements. Explain the gold outlines below the pair."
+ ],
+ [
+  "trail",
+  "Trail",
+  "logic",
+  "room",
+  "The last stone bounces back into its socket. Keep the route brighter one step short.",
+  "Brighten and enlarge missed numbers and shorten the path facts."
+ ],
+ [
+  "checkout",
+  "Checkout",
+  "number",
+  "room",
+  "Each dart flexes about its point on impact. If the final target remains, the two lamps hold more light on the board.",
+  "Show the returned route above the player's unfinished darts. Explain when the player threw none on that target."
+ ],
+ [
+  "numline",
+  "Ballpark",
+  "number",
+  "room",
+  "Badges settle with a second small movement. The ruler stays brighter when every mark in the current set is close.",
+  "Add the returned numeric values beneath expressions, show direction beside the distance and wrap long labels."
+ ],
+ [
+  "fences",
+  "Loopline",
+  "logic",
+  "room",
+  "Enlarge the peg where the loop closes. Keep the two open ends lit longer on a single chain.",
+  "Distinguish missing segments with short round dashes. Shorten the clue and stroke labels."
+ ],
+ [
+  "fillomino",
+  "Regions",
+  "logic",
+  "room",
+  "Bake a small rebound into the landing of each group. Hold the hatch on a single gap.",
+  "Cross out a wrong entry beside its correction and shorten the region and stroke labels."
+ ],
+ [
+  "bridges",
+  "Island Link",
+  "logic",
+  "room",
+  "Lift both islands on the final span higher. Let the last available crossing send out broader, longer ripples.",
+  "Draw missed lanes with heavier round dots."
+ ],
+ [
+  "kakuro",
+  "Kakuro",
+  "number",
+  "room",
+  "The gold wave runs across and down as in the sheet. The last tile now compresses against its lower edge as it lands. Under the loss sweep, a single open square on an otherwise unbroken board gets an inset rim and a short dip.",
+  "Cross out a wrong entry beside the returned solution digit on Yours. Count corrected and empty cells in the key. Keep the plain solution view."
+ ],
+ [
+  "queens",
+  "Crowns",
+  "logic",
+  "room",
+  "Compress each crown as it lands. Leave more light if a single crown is missing with no clashes.",
+  "Enlarge the outline of a missing crown."
+ ],
+ [
+  "commonground",
+  "Common Ground",
+  "attention",
+  "room",
+  "Get the rim light to the winning pair sooner and strengthen it one pair short.",
+  "Show the unanswered pair with its shared symbol, or the slowest match after reaching the goal."
+ ],
+ [
+  "cups",
+  "Three Cups",
+  "attention",
+  "room",
+  "Pulse the charge as the beams meet. Leave more light on a neighbouring pick.",
+  "Show the actual pick and answer on the table before the optional replay. Distinguish no pick from a wrong pick."
+ ],
+ [
+  "snap",
+  "Snap",
+  "speed",
+  "room",
+  "The two halves swing past their stops and settle back. Keep the glow stronger on a single miss.",
+  "Identify the average reaction time."
+ ],
+ [
+  "blowfirst",
+  "Who Blows First",
+  "number",
+  "practice",
+  "Send the sparks from the actual last bomb. Keep the blast tighter with one left. Stop the backdrop on a still finish.",
+  "Explain the gold last beat and the zero on a blast."
+ ],
+ [
+  "trio",
+  "Trio",
+  "pattern",
+  "room",
+  "Let the tiles rock back onto the felt. Keep the felt brighter one set short.",
+  "Compare trios found against the goal."
+ ],
+ [
+  "nightshift",
+  "Night Shift",
+  "arcade",
+  "room",
+  "Carry the alarm or escape through the last floor at different speeds.",
+  "Keep escaped floors and sightings with the last room."
+ ],
+ [
+  "sprint",
+  "Hundred Metres",
+  "speed",
+  "room",
+  "Lift the broken tape with the runner. Give the stretch from 95 m a lighter dusk.",
+  "Put the finish distance next to the distance run."
+ ],
+ [
+  "storm",
+  "The Storm",
+  "arcade",
+  "room",
+  "Tighten the clearing wave and hold the cause of a late hit on screen.",
+  "Put missed gold and close calls beside the storm timeline."
+ ],
+ [
+  "chargebank",
+  "Charge & Bank",
+  "arcade",
+  "room",
+  "Bring the surge forward and draw out the discharge close to target.",
+  "Keep the bank, surges and unbanked losses with the chart."
+ ],
+ [
+  "circuit",
+  "Circuit Duel",
+  "arcade",
+  "room",
+  "Light the winning route earlier and slow the collapse near full charge.",
+  "Keep the route and burn count visible at both heights."
+ ],
+ [
+  "roundtrip",
+  "Round Trip",
+  "logic",
+  "room",
+  "Expand the home rays as the route closes. Hold the last return leg steady and soften the broken lights on longer gaps.",
+  "Shorten the open route label and keep the best distance alongside."
+ ],
+ [
+  "truecolours",
+  "True Colours",
+  "speed",
+  "practice",
+  "Let the cards spring back as they settle. Hold the light one mark below the goal.",
+  "Put correct cards and the finish goal on one line."
+ ],
+ [
+  "landing",
+  "Landing Lights",
+  "attention",
+  "room",
+  "Sweep runway lights further out as the last plane lands. Let dusk fall more slowly in the last tenth of the flight.",
+  "Show actual incident counts or collision time. Remove the local calculation of a points deduction."
+ ],
+ [
+  "fragile",
+  "Fragile",
+  "speed",
+  "practice",
+  "Drop the ring slightly before it rises. Slow the blackout with one globe left.",
+  "Shorten the peak load figure."
+ ],
+ [
+  "codebreaker",
+  "Codebreaker",
+  "logic",
+  "room",
+  "Hold the last clasp's spark longer and leave a shelf one peg short more visible.",
+  "Remove unused shelves below the tries and shorten the caption."
+ ],
+ [
+  "blueprint",
+  "Blueprint",
+  "pattern",
+  "room",
+  "Strengthen the light where it strikes the towers. Pick out a lone missing square with a wider pool.",
+  "Compare the player's cube count with par."
+ ],
+ [
+  "untangle",
+  "Untangle",
+  "pattern",
+  "room",
+  "Spread the light around the winning pins. Widen a lone knot's ring.",
+  "Keep the move label consistent alongside par."
+ ],
+ [
+  "divide",
+  "The Divide",
+  "arcade",
+  "room",
+  "Sweep light across captured land sooner and hold a large surviving area.",
+  "Compare the captured share with target and show loops and cuts."
+ ],
+ [
+  "onematch",
+  "One Match",
+  "logic",
+  "room"
+ ],
+ [
+  "tightfit",
+  "Tight Fit",
+  "pattern",
+  "practice",
+  "Extend the rays as the cave opens. Slow the fracture on a last-wall crash.",
+  "Add the wall count and a key to gold outlines above the crystal and turns."
+ ],
+ [
+  "onebolt",
+  "One Bolt",
+  "arcade",
+  "practice",
+  "Stagger the hall lights more tightly and delay the fade in the last hall.",
+  "Compare halls and robots with totals and show what remained."
+ ],
+ [
+  "hitme",
+  "Hit Me",
+  "arcade",
+  "practice",
+  "Space the winning lights across the table and keep the fleet visible with one ship left.",
+  "Compare ships cleared with the fleet, lives left and exact hits."
+ ]
+];
+const game = document.querySelector('#game'), size = document.querySelector('#size'), main = document.querySelector('main');
+games.forEach(([id,name],i) => game.add(new Option((i+1)+' · '+name,id)));
+function show(){
+  const [id,name,genre,mode,finish,reveal] = games[game.selectedIndex];
+  const [w,h] = size.value.split('x').map(Number);
+  main.style.maxWidth = (2*w+12)+'px';
+  main.replaceChildren();
+  function add(tag,text,parent=main){
+    const e=document.createElement(tag);
+    e.textContent=text;
+    parent.append(e);
+    return e;
+  }
+  add('h1',name);
+  add('strong',genre+' · '+(mode==='practice'?'Practice only':'Rooms')+' · '+(game.selectedIndex+1)+' of '+games.length);
+  add('p','Desktop Chromium at '+w+' × '+h+'. Select a picture for full size. Stills sample the motion. The reveal follows the loss.');
+  for (const kind of ['win','loss','reveal']){
+    add('h2',kind==='win'?'Win':kind==='loss'?'Loss':'Reveal');
+    if(kind!=='loss') add('p', kind==='win'?finish:reveal);
+    const section=add('section','');
+    for(const version of ['before','after']){
+      const url = id+'/'+version+'/'+kind+'-'+size.value+'.jpg';
+      const a=add('a',version==='before'?'Before':'After',section);
+      a.href=url;
+      const img=add('img','',a);
+      Object.assign(img,{src:url,width:w,height:h,alt:[name,kind,version,size.value].join(' ')});
+    }
+  }
+  location.replace('#'+id+'/'+size.value);
+  scrollTo(0,0);
+}
+function select(step){
+  game.selectedIndex=(game.selectedIndex+step+games.length)%games.length;
+  show();
+}
+document.querySelector('#prev').onclick=()=>select(-1);
+document.querySelector('#next').onclick=()=>select(1);
+game.onchange=size.onchange=show;
+function readHash(){
+  const [id,view]=location.hash.slice(1).split('/');
+  if(games.some(g=>g[0]===id)) game.value=id;
+  if(['375x667','390x844'].includes(view)) size.value=view;
+  show();
+}
+readHash();
+</script>
+</html>
