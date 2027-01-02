@@ -52,6 +52,7 @@ import {
   BackSide,
   type Texture,
 } from "three";
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { FP, ORBIT_BELT_SPAN, ORBIT_REV_CHASE, ORBIT_TOTAL, orbitBeltOffset, orbitBeltStart, type Planet } from "@/lib/arcade/orbit";
 import { orbitPlanetLook as orbitPlanetLook3d, orbitRendererPathOffset } from "@/lib/arcade/orbit.renderer";
@@ -705,10 +706,12 @@ class OrbitView implements ThreeView<OrbitRev3State> {
     // A hot core that fades to a fine thread. Keep one buffer for the whole run.
     let count = 0;
     const gold = this.trailGold;
-    for (const p of this.trailPts) {
+    const span = arcadeReducedEffects() ? 16 : 40;
+    for (let i = Math.max(0, this.trailPts.length - span); i < this.trailPts.length; i++) {
+      const p = this.trailPts[i]!;
       const age = state.tick - p.tick;
-      if (age >= 40 || Math.hypot(p.x - x, p.y - y) >= 400) continue;
-      const a = 0.92 * (1 - age / 40) ** 2;
+      if (age >= span || (p.x - x) ** 2 + (p.y - y) ** 2 >= 400 ** 2) continue;
+      const a = 0.92 * (1 - age / span) ** 2;
       this.trailPosition.setXYZ(count, p.x, 0.5, p.y);
       this.trailColour.setXYZ(count++, gold.r * a, gold.g * a, gold.b * a);
     }
