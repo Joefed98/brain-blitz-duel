@@ -24,11 +24,11 @@
 .ncl-strip i[data-used] { background: currentColor; }
 .ncl-strip li[data-state="done"] { color: #62f2cf; }
 .ncl-strip li[data-state="done"] b { text-shadow: 0 0 7px rgb(98 242 207 / 0.5); }
-.ncl-strip li[data-state="now"] { margin: 0 1.5px; color: #ffcb68; background: linear-gradient(#603d20, #663f1e); }
+.ncl-strip li[data-state="now"] { margin: 0 1.5px; color: #ffcb68; background: linear-gradient(#724925, #523017); }
 .ncl-strip li[data-state="now"] b { font-size: 37px; }
 .ncl-strip li[data-state="now"] b[data-long] { font-size: 31px; }
 .ncl-strip li[data-bust] { color: #ffb3a4; background: linear-gradient(#8f1d2b, #6f1420); }
-.ncl-strip li[data-state="gold"] { margin: 1.5px 3px 4px; padding: 0 0 1px; gap: 9px; border-radius: 7px; color: #4a240a; background: linear-gradient(172deg, #fff6cd 4%, #ffe28e 34%, #f6c253 66%, #ffd879 84%, #ffe49a); box-shadow: 0 2px 0 #c98528, 0 3.5px 0 #7f3f12, inset 0 0 0 1px #fff3bd; }
+.ncl-strip li[data-state="gold"] { margin: 1.5px 3px 4px; padding: 0 0 1px; gap: 9px; border-radius: 7px; color: #4a240a; background: linear-gradient(172deg, #fff6cd 4%, #ffe8a5 27%, #eeb848 63%, #ffd879 84%, #ffe49a); box-shadow: 0 2px 0 #c98528, 0 3.5px 0 #7f3f12, inset 0 0 0 1px #fff3bd; }
 .ncl-strip li[data-state="gold"]::before { left: -4px; }
 .ncl-strip li[data-state="gold"] span { gap: 5px; height: 7px; color: #7a3c10; }
 .ncl-strip li[data-state="gold"] i { width: 7px; height: 7px; border-width: 1.2px; }
@@ -37,12 +37,12 @@
 .ncl-strip li[data-turning]::after { content: ""; position: absolute; left: 12px; top: 1px; width: 26px; height: 26px; translate: -50% -50%; background: linear-gradient(#fffdf0, #fffdf0) center / 1.4px 100% no-repeat, linear-gradient(#fffdf0, #fffdf0) center / 100% 1.4px no-repeat, radial-gradient(circle, rgb(255 251 226 / 0.9), transparent 40%); }
 .ncl-strip em { position: absolute; top: calc(100% + 15px); font-style: normal; font-size: 13px; line-height: 16px; font-weight: 800; white-space: nowrap; color: #fff8e6; text-shadow: 0 0 1px #1d0a04, 0 1px 1px #1d0a04, 0 0 2px #1d0a04, 0 1px 3px #2a0f07; }
 .ncl-strip em[data-long] { font-size: 10.5px; letter-spacing: -0.02em; }
-@keyframes ncl-bust { 0%, 100% { translate: 0 0; } 20% { translate: -5px 0; } 45% { translate: 4px 0; } 70% { translate: -2px 0; } }
+@keyframes ncl-bust { 0%, 100% { translate: 0 0; } 20% { translate: -2px 0; } 45% { translate: 1.5px 0; } 70% { translate: -2px 0; } }
 .ncl-strip li[data-bust] b { animation: ncl-bust 260ms ease-out; }
 
 .ncl-board { position: absolute; display: block; overflow: visible; font-family: var(--jz-font); }
 .ncl-aim { position: absolute; z-index: 6; left: 0; right: 0; text-align: center; pointer-events: none; font: 900 21px/28px var(--jz-font); color: #fff8e6; text-shadow: 0 1px 2px #2a0f07, 0 0 5px #2a0f07; font-variant-numeric: tabular-nums; }
-@keyframes ncl-drop { 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(26px); } }
+@keyframes ncl-drop { 40% { opacity: 1; transform: translateY(3px); } 100% { opacity: 0; transform: translateY(26px); } }
 .ncl-bust { animation: ncl-drop 700ms ease-in both; }
 /* A thrown dart's shade is there once the dart is (FLIGHT, checkoutWedges.tsx). */
 @keyframes ncl-shade { from { opacity: 0; } }
@@ -52,7 +52,7 @@
 .ncl-keys { position: absolute; z-index: 2; left: 0; right: 0; }
 .ncl-keys .play-actions { gap: 14px; }
 /* The shared button, in the picture's brass and square size. */
-.play-button.ncl-key { min-width: 0; width: 56px; height: 50px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 12px; background: linear-gradient(#fbdc8e, #dca24d 38%, #c88839 58%, #eab765); box-shadow: 0 2.5px 0 #7c4516, 0 5px 9px rgb(20 5 2 / 0.6), inset 0 1.5px 0 #ffeebc, inset 0 -1px 0 #f3cb80; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.play-button.ncl-key { min-width: 0; width: 56px; height: 50px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 12px; background: linear-gradient(#ffebaf, #e6ae5a 29%, #bf7a2d 58%, #eab765); box-shadow: 0 2.5px 0 #7c4516, 0 5px 9px rgb(20 5 2 / 0.6), inset 0 1.5px 0 #ffeebc, inset 0 -1px 0 #f3cb80; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .play-button.ncl-key:active:not(:disabled) { box-shadow: 0 0.5px 0 #7c4516, inset 0 1.5px 0 #ffeebc; }
 .play-button.ncl-key:disabled { opacity: 1; }
 .play-button.ncl-key:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 3px; }
