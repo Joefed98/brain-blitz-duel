@@ -309,5 +309,5 @@
   z-index: 5;
   margin: var(--jz-space-8) calc(-1 * var(--jz-page-pad)) 0;
   padding: var(--jz-space-16) var(--jz-page-pad) calc(var(--jz-space-12) + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, transparent, var(--background) 36%);
+  background: linear-gradient(180deg, transparent, var(--page-foot, var(--jz-bg)) 36%);
 }

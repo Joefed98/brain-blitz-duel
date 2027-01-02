@@ -13,11 +13,11 @@
 /* The quiet text is a step lighter on the slate, so it keeps 4.5:1. */
 [data-skin]:has(> .jz-slate) {
   /* What a pinned bar or a page's own strip is drawn on: the slate's foot, so no black band shows over it. */
-  --background: var(--jz-results-bottom);
+  --page-foot: var(--jz-results-bottom);
 }
 /* Between rounds the stage's own dark (StageBackdrop) is the ground. */
 [data-skin]:has(> .jz-slate > [data-jz="stage-backdrop"]) {
-  --background: var(--jz-stage-bottom);
+  --page-foot: var(--jz-stage-bottom);
 }
 [data-skin]:has(> .jz-slate),
 .jz-sheet[data-skin] {

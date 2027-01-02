@@ -224,7 +224,7 @@
     gap: 8px;
     margin-top: 8px;
     padding: 8px 0;
-    background: var(--background);
+    background: var(--page-foot, var(--background));
   }
   .room-footer::before {
     content: "";
@@ -233,7 +233,7 @@
     bottom: 100%;
     left: 0;
     height: 16px;
-    background: linear-gradient(to top, var(--background), transparent);
+    background: linear-gradient(to top, var(--page-foot, var(--background)), transparent);
     pointer-events: none;
   }
   .room-footer-main {
