@@ -98,7 +98,7 @@ const look = (page: Page): Promise<Seen> =>
 async function put(tv: Tv, scene: Scene, shot: Shot): Promise<void> {
   await bring(tv, scene, shot);
   await tv.page.waitForSelector(`[data-tv-beat="${scene.beat}"]`, { timeout: 5_000 }).catch(() => undefined);
-  await settled(tv.page, scene.beat === "lead" ? 800 : 1_100);
+  await settled(tv.page, scene.beat === "lead" ? 800 : 1_100, scene.beat === "lead" || scene.live === "climb");
 }
 const judge = (name: string, seen: Seen, beat: string): void => {
   check(seen.beat === beat, `${name}: it shows ${beat} (${seen.beat})`);
@@ -140,6 +140,9 @@ async function breaks(name: string, opts: { width?: number; height?: number; nam
     const shot = with_(scene.shot);
     const tv = await openTv(browser, server.origin, shotView({ ...shot, ...scene.after!.shot }), { ...opts, cards: cardsOf(8), replay: scene.beat === "interval" ? replaysOf(8) : replayOf(8) });
     await tv.page.waitForSelector("[data-tv-beat]", { timeout: 30_000 });
+    // The page may have taken longer to load than its first moment lasts: from the opening once more.
+    tv.view(shotView({ ...shot, ...scene.after!.shot }));
+    await tv.page.waitForTimeout(700);
     // The second award's own opening is the first one, on the screen already.
     const early = scene.id === "int2" ? 0 : await tv.page.evaluate(() => document.querySelectorAll("[data-tv-moment=best], [data-tv-moment=interval]").length);
     await tv.page.evaluate(() => {
@@ -152,7 +155,7 @@ async function breaks(name: string, opts: { width?: number; height?: number; nam
     await bring(tv, scene, shot);
     const which = scene.beat === "interval" ? "interval" : "best";
     await tv.page.waitForSelector(`[data-tv-moment="${which}"]`, { timeout: 5_000 }).catch(() => undefined);
-    await settled(tv.page, which === "best" ? 1_100 : 700);
+    await settled(tv.page, which === "best" ? 1_100 : 700, true);
     judge(`${name}, ${scene.title}`, await look(tv.page), scene.beat);
     // What stood in it at every tenth of a second it was on: of an interval, while its own award was.
     const film = (await tv.page.evaluate(() => (window as unknown as { __film: { of: string; ticks: number[] }[] }).__film)).filter((f) => f.of === (which === "best" ? "best" : scene.id === "int1" ? "start" : "climb"));
@@ -234,7 +237,8 @@ try {
   type Job = [string, () => Promise<void>];
   const jobs: Job[] = (
     [
-      // The first two alone, so the page's code is built once; then side by side, few enough for a laptop to keep time.
+      // The first five alone: the page's code is built once, and the breaks are looked at ten times a second as they run. Then
+      // side by side, three at a time.
       ["2 players", () => television("2 players", of(2), {})],
       ["8 players, by itself", () => television("8 players, by itself", of(8).filter((s) => s.live === "climb"), { alone: true })],
       ["breaks", () => breaks("8 players", {})],
@@ -249,8 +253,8 @@ try {
       ["6 players", () => television("6 players", of(6), {})],
     ] as Job[]
   ).filter(([name]) => !only || name.includes(only));
-  for (const [, job] of jobs.splice(0, only ? 1 : 2)) await job();
-  await Promise.all([1, 2, 3, 4].map(async () => {
+  for (const [, job] of jobs.splice(0, only ? jobs.length : 5)) await job();
+  await Promise.all([1, 2, 3].map(async () => {
     for (let next = jobs.shift(); next; next = jobs.shift()) await next[1]();
   }));
   check(castOf(16).length === 16, "sixteen seats");

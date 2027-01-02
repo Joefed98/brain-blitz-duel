@@ -142,6 +142,8 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
   async function television(room: { id: string; code: string }) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     await context.addInitScript(DEVICE_INIT);
+    // Three televisions without a graphics card on one computer would find themselves slow, and a slow screen goes without pictures.
+    await context.addInitScript(() => void Object.assign(window, { __duelzEffects: "full" }));
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
