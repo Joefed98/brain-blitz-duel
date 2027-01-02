@@ -40,7 +40,7 @@ async function play(level: Level, who: string | null, at: number[], toEnd: boole
     await page.evaluate(() => { (window as any).__rr.gaps.length = 0; });
     await page.getByRole("button", { name: /^Ready/ }).first().click();
     await page.locator("[data-game-stage]").first().waitFor({ timeout: 40_000 });
-    const over = () => page.evaluate(() => !!document.querySelector("[data-round-end-box],[data-reveal-score],[data-arcade-reveal]"));
+    const over = () => page.evaluate(() => !!document.querySelector("[data-round-end-box],[data-reveal-score],[data-arcade-reveal]") || (!document.querySelector("[data-game-stage]") && /Play again/.test(document.body.innerText)));
     for (const s of at) {
       const until = Date.now() + 120_000;
       while ((await tickNow(page)) < s * 60 && !(await over()) && Date.now() < until) await rest(20);

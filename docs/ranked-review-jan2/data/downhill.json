@@ -4,6 +4,249 @@
   "about": "The rebuild's own computer skiers. Beginner: looks 1.3 s ahead, slow and uneven pushes, hands about 0.08 s out, always takes the long way round the trees, never tucks. Good: 1.6 s, tucks, 0.06 s. Master: 2.4 s, 0.02 s, leans into the poles and takes the chute.",
   "levels": [
    {
+    "level": "easy",
+    "clock": 93,
+    "who": {
+     "beginner": {
+      "n": 10,
+      "min": 103,
+      "p25": 108,
+      "med": 114,
+      "p75": 116,
+      "max": 121,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       108,
+       110,
+       117,
+       103,
+       108,
+       114,
+       110,
+       121,
+       114,
+       116
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 0.9,
+       "falls": 0.3,
+       "skids": 12.8,
+       "pushes": 2.2,
+       "seconds": 88.2
+      }
+     },
+     "good": {
+      "n": 10,
+      "min": 151,
+      "p25": 169,
+      "med": 176,
+      "p75": 177,
+      "max": 177,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       177,
+       157,
+       177,
+       176,
+       176,
+       169,
+       172,
+       177,
+       151,
+       169
+      ],
+      "facts": {
+       "home": 1,
+       "missed": 0.6,
+       "falls": 0.1,
+       "skids": 0,
+       "pushes": 2.5,
+       "seconds": 80.8
+      }
+     },
+     "master": {
+      "n": 10,
+      "min": 171,
+      "p25": 192,
+      "med": 193,
+      "p75": 195,
+      "max": 196,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       195,
+       192,
+       193,
+       196,
+       194,
+       192,
+       196,
+       174,
+       193,
+       171
+      ],
+      "facts": {
+       "home": 1,
+       "missed": 0,
+       "falls": 0.2,
+       "skids": 0.3,
+       "pushes": 12,
+       "seconds": 74.4
+      }
+     },
+     "rule: never touch it": {
+      "n": 10,
+      "min": 0,
+      "p25": 0,
+      "med": 0,
+      "p75": 0,
+      "max": 0,
+      "full": 0,
+      "zero": 10,
+      "scores": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 7.9,
+       "falls": 2.9,
+       "skids": 0,
+       "pushes": 0,
+       "seconds": 74.5
+      }
+     },
+     "rule: push in rhythm, never steer": {
+      "n": 10,
+      "min": 74,
+      "p25": 89,
+      "med": 91,
+      "p75": 92,
+      "max": 101,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       101,
+       81,
+       92,
+       89,
+       91,
+       89,
+       89,
+       74,
+       101,
+       91
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 9,
+       "falls": 3.7,
+       "skids": 0,
+       "pushes": 23.9,
+       "seconds": 72.1
+      }
+     },
+     "rule: push, then point at the next gate": {
+      "n": 10,
+      "min": 109,
+      "p25": 112,
+      "med": 113,
+      "p75": 115,
+      "max": 118,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       113,
+       115,
+       113,
+       110,
+       118,
+       109,
+       112,
+       115,
+       113,
+       116
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 1.1,
+       "falls": 0.9,
+       "skids": 12.5,
+       "pushes": 16.5,
+       "seconds": 87.8
+      }
+     },
+     "rule: push, then point at the next gate, tucked all the way": {
+      "n": 10,
+      "min": 63,
+      "p25": 80,
+      "med": 87,
+      "p75": 91,
+      "max": 94,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       91,
+       80,
+       88,
+       75,
+       94,
+       87,
+       81,
+       63,
+       91,
+       80
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 6.6,
+       "falls": 2.1,
+       "skids": 11.2,
+       "pushes": 0,
+       "seconds": 77.1
+      }
+     }
+    },
+    "builds": [
+     2,
+     6,
+     13,
+     21,
+     31,
+     43,
+     54,
+     66,
+     78,
+     92,
+     107,
+     120,
+     133,
+     145,
+     195
+    ],
+    "byHeart": {
+     "n": 8,
+     "min": 88,
+     "p25": 93,
+     "med": 97,
+     "p75": 104,
+     "max": 112,
+     "full": 0,
+     "zero": 0
+    }
+   },
+   {
     "level": "normal",
     "clock": 93,
     "who": {
@@ -246,10 +489,498 @@
      "full": 0,
      "zero": 0
     }
+   },
+   {
+    "level": "hard",
+    "clock": 93,
+    "who": {
+     "beginner": {
+      "n": 10,
+      "min": 110,
+      "p25": 117,
+      "med": 128,
+      "p75": 136,
+      "max": 143,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       120,
+       128,
+       112,
+       131,
+       139,
+       136,
+       143,
+       110,
+       117,
+       120
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 1.5,
+       "falls": 0.5,
+       "skids": 14.7,
+       "pushes": 0.9,
+       "seconds": 87
+      }
+     },
+     "good": {
+      "n": 10,
+      "min": 163,
+      "p25": 168,
+      "med": 172,
+      "p75": 177,
+      "max": 184,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       184,
+       172,
+       168,
+       170,
+       181,
+       163,
+       166,
+       176,
+       177,
+       168
+      ],
+      "facts": {
+       "home": 1,
+       "missed": 2.6,
+       "falls": 0.1,
+       "skids": 0,
+       "pushes": 2.8,
+       "seconds": 74.9
+      }
+     },
+     "master": {
+      "n": 10,
+      "min": 179,
+      "p25": 185,
+      "med": 192,
+      "p75": 193,
+      "max": 194,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       193,
+       191,
+       192,
+       192,
+       185,
+       179,
+       183,
+       190,
+       194,
+       193
+      ],
+      "facts": {
+       "home": 1,
+       "missed": 1.1,
+       "falls": 0,
+       "skids": 2.5,
+       "pushes": 9.4,
+       "seconds": 70.4
+      }
+     },
+     "rule: never touch it": {
+      "n": 10,
+      "min": 0,
+      "p25": 0,
+      "med": 0,
+      "p75": 0,
+      "max": 0,
+      "full": 0,
+      "zero": 10,
+      "scores": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 11.1,
+       "falls": 4,
+       "skids": 0,
+       "pushes": 0,
+       "seconds": 67.8
+      }
+     },
+     "rule: push in rhythm, never steer": {
+      "n": 10,
+      "min": 70,
+      "p25": 84,
+      "med": 88,
+      "p75": 92,
+      "max": 106,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       88,
+       106,
+       84,
+       70,
+       94,
+       85,
+       82,
+       85,
+       88,
+       92
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 12.4,
+       "falls": 4.4,
+       "skids": 0,
+       "pushes": 24.8,
+       "seconds": 65.4
+      }
+     },
+     "rule: push, then point at the next gate": {
+      "n": 10,
+      "min": 103,
+      "p25": 105,
+      "med": 109,
+      "p75": 113,
+      "max": 116,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       113,
+       114,
+       103,
+       105,
+       109,
+       107,
+       116,
+       107,
+       113,
+       103
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 4.9,
+       "falls": 2.6,
+       "skids": 14.1,
+       "pushes": 20.2,
+       "seconds": 80.2
+      }
+     },
+     "rule: push, then point at the next gate, tucked all the way": {
+      "n": 10,
+      "min": 70,
+      "p25": 71,
+      "med": 77,
+      "p75": 82,
+      "max": 109,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       74,
+       109,
+       82,
+       71,
+       70,
+       77,
+       70,
+       90,
+       74,
+       81
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 11.7,
+       "falls": 2.2,
+       "skids": 14.3,
+       "pushes": 0,
+       "seconds": 67.4
+      }
+     }
+    },
+    "builds": [
+     2,
+     7,
+     15,
+     24,
+     35,
+     48,
+     64,
+     79,
+     91,
+     104,
+     116,
+     127,
+     139,
+     193
+    ],
+    "byHeart": {
+     "n": 8,
+     "min": 82,
+     "p25": 90,
+     "med": 94,
+     "p75": 97,
+     "max": 107,
+     "full": 0,
+     "zero": 0
+    }
+   },
+   {
+    "level": "expert",
+    "clock": 93,
+    "who": {
+     "beginner": {
+      "n": 10,
+      "min": 109,
+      "p25": 124,
+      "med": 127,
+      "p75": 139,
+      "max": 145,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       109,
+       139,
+       123,
+       124,
+       139,
+       133,
+       127,
+       145,
+       124,
+       125
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 1.8,
+       "falls": 0.7,
+       "skids": 18.4,
+       "pushes": 1.6,
+       "seconds": 86.4
+      }
+     },
+     "good": {
+      "n": 10,
+      "min": 158,
+      "p25": 171,
+      "med": 177,
+      "p75": 182,
+      "max": 185,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       170,
+       158,
+       183,
+       177,
+       181,
+       171,
+       185,
+       182,
+       176,
+       176
+      ],
+      "facts": {
+       "home": 1,
+       "missed": 3.8,
+       "falls": 0.2,
+       "skids": 0,
+       "pushes": 3.9,
+       "seconds": 70.7
+      }
+     },
+     "master": {
+      "n": 10,
+      "min": 178,
+      "p25": 186,
+      "med": 188,
+      "p75": 192,
+      "max": 194,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       187,
+       186,
+       187,
+       184,
+       194,
+       192,
+       192,
+       178,
+       193,
+       188
+      ],
+      "facts": {
+       "home": 1,
+       "missed": 1.2,
+       "falls": 0.1,
+       "skids": 5.6,
+       "pushes": 9.5,
+       "seconds": 70.8
+      }
+     },
+     "rule: never touch it": {
+      "n": 10,
+      "min": 0,
+      "p25": 0,
+      "med": 0,
+      "p75": 0,
+      "max": 0,
+      "full": 0,
+      "zero": 10,
+      "scores": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 15.5,
+       "falls": 2.1,
+       "skids": 0,
+       "pushes": 0,
+       "seconds": 59.4
+      }
+     },
+     "rule: push in rhythm, never steer": {
+      "n": 10,
+      "min": 79,
+      "p25": 81,
+      "med": 90,
+      "p75": 93,
+      "max": 112,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       81,
+       94,
+       88,
+       92,
+       79,
+       93,
+       90,
+       89,
+       81,
+       112
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 16.4,
+       "falls": 2.5,
+       "skids": 0,
+       "pushes": 17.3,
+       "seconds": 57.3
+      }
+     },
+     "rule: push, then point at the next gate": {
+      "n": 10,
+      "min": 92,
+      "p25": 110,
+      "med": 113,
+      "p75": 118,
+      "max": 121,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       110,
+       119,
+       92,
+       121,
+       110,
+       113,
+       114,
+       118,
+       110,
+       112
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 6.9,
+       "falls": 2.2,
+       "skids": 15.2,
+       "pushes": 19,
+       "seconds": 76.4
+      }
+     },
+     "rule: push, then point at the next gate, tucked all the way": {
+      "n": 10,
+      "min": 66,
+      "p25": 68,
+      "med": 88,
+      "p75": 93,
+      "max": 114,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       68,
+       77,
+       66,
+       91,
+       69,
+       114,
+       93,
+       88,
+       68,
+       104
+      ],
+      "facts": {
+       "home": 0,
+       "missed": 12,
+       "falls": 3.2,
+       "skids": 12.8,
+       "pushes": 0,
+       "seconds": 66.4
+      }
+     }
+    },
+    "builds": [
+     2,
+     7,
+     16,
+     24,
+     33,
+     43,
+     53,
+     62,
+     71,
+     85,
+     101,
+     117,
+     131,
+     144,
+     187
+    ],
+    "byHeart": {
+     "n": 8,
+     "min": 85,
+     "p25": 90,
+     "med": 91,
+     "p75": 92,
+     "max": 99,
+     "full": 0,
+     "zero": 0
+    }
    }
   ],
   "variety": {
-   "normal": "60 of 300"
+   "easy": "60 of 300",
+   "normal": "60 of 300",
+   "hard": "60 of 300",
+   "expert": "60 of 300"
   }
  }
 }
