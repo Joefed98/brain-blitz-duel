@@ -2007,6 +2007,10 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `beat/v17/${lv}`, game: beatGameFor(17, lv), checkpoint: beatCheckpoint, mode: "events" as const, rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 17, lv) })),
   // Puck Rush puckRev 4.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `puckrush/build-${level}`, game: puckRushGameFor(level, 4), checkpoint: prCheckpoint, mode: "events" as const, rate: 900, encode: encodePuckRushRun, replay: (seed: number, raw: string) => replayPuckRushRun(seed, raw, 4, level) })),
+  // Curl Champ curlRev 10.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `curling/aim-${level}`, game: curlingGameFor(10, level), checkpoint: curlingCheckpoint, mode: "events" as const, rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 10, level), seedFor: (n: number) => CURLING9_DEAL[level][n % CURLING9_DEAL[level].length]! })),
+  // Rally rallyRev 18.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `rally/build-${lv}`, game: rallyGameFor(18, lv), checkpoint: rallyCheckpoint, mode: "events" as const, rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 18, lv) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

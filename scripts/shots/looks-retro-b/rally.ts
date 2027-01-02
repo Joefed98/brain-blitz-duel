@@ -1,11 +1,11 @@
 import { rallyArtGame } from "../../../src/lib/arcade/rally.renderer";
 import { rallyGameFor, RALLY_RUN_TICKS, type RallyState } from "../../../src/lib/arcade/rally";
-import { RALLY_REV_ATTACK } from "../../../src/lib/arcade/rallyAttack";
+import { RALLY_REV_BUILD } from "../../../src/lib/arcade/rallyAttack";
 import { RALLY_FINISH_MS } from "../../../src/lib/arcade/rallyTable.renderer";
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { decodeRallyRun } from "../../../src/lib/duel/rally";
 import type { Level } from "../../../src/lib/levels/levels";
-import { readWins } from "../../rally17-deal";
+import { readWins18 as readWins } from "../../rally18-deal";
 import type { Scene } from "../looks-retro-b";
 
 const draw = (s: RallyState): Scene["draw"] => (ctx, size) => rallyArtGame.draw(ctx, s, size);
@@ -19,7 +19,7 @@ export const dealt = (level: Level, n = 0) => {
 export function run(level: Level, n = 0, until = Infinity, then: (s: RallyState) => number | null = () => null): RallyState[] {
   const { seed, events } = dealt(level, n);
   const by = new Map(events.filter((e) => e.t < until).map((e) => [e.t, e]));
-  const game = rallyGameFor(RALLY_REV_ATTACK, level);
+  const game = rallyGameFor(RALLY_REV_BUILD, level);
   const out = [game.init(seed)];
   while (!game.isOver(out.at(-1)!)) {
     const t = out.length;

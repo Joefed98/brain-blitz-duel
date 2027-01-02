@@ -28,7 +28,7 @@ import { CROSS_REV_TIMETABLE, CROSS_TIMETABLE_STD, CROSS_V19_BAND_CURVE } from "
 import { MINES_REV_NORMAL_ACC, MINES_STD_SPEC_ACC, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
 import { MAHJONG_BRIDGE_SPEC, MAHJONG_REV_TWO, MAHJONG_TURTLE_SPEC, MAHJONG_TWO_CURVE, MAHJONG_TWO_SPEC } from "./mahjong";
 import { RALLY_REV_STRICT } from "./rally";
-import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rallyAttack";
+import { RALLY_V18_BAND_CURVE, RALLY_BUILD_STD, RALLY_REV_BUILD } from "./rallyAttack";
 import { SNAKE_REV_STRICT } from "./snake";
 import { METEOR_RUSH_STD_SPEC, SNAKE_REV_RUSH, SNAKE_V19_BAND_CURVE } from "./meteorRush";
 import { BINTOSS_REV_STRICT } from "./binToss";
@@ -105,7 +105,7 @@ import { MINIGOLF_REV_CLUB, MINIGOLF_STD_SPEC_V7 } from "./minigolf";
 import { RC_REV_DEALT, RC_STD_SPEC_V3, RC_V3_BAND_CURVE } from "./reactor";
 import { MINIGOLF_REV_D6, MINIGOLF_STD_SPEC_V4 } from "./minigolf";
 import { POOL_REV, POOL_STD_SPEC } from "./pool";
-import { CURLING_REV_V9, CURLING_STD_SPEC } from "./curling";
+import { CURLING_REV_V10, CURLING_STD_SPEC } from "./curling";
 
 export interface LiveBand {
   /** The puzzle field that carries the stamp, and the revision new rounds are dealt. */
@@ -184,7 +184,7 @@ export const LIVE_BANDS = {
   // rallyRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): rallyRev 14's play and lines, one seeded 8 s window of double gold-ball hits.
   // rallyRev 16 (the Retro redesign, 18 Dec 2026): every return placed (corner 3, pad 2, elsewhere 1, gold target 5 more) to 150, best streak 50.
   // rallyRev 17 (the gameplay build, 22 Dec 2026): finishes 80, gold returns 50, setups 40, blue returns 30.
-  rally: { field: "rallyRev", rev: RALLY_REV_ATTACK, curve: RALLY_V17_BAND_CURVE, strictRev: RALLY_REV_STRICT, std: RALLY_ATTACK_STD },
+  rally: { field: "rallyRev", rev: RALLY_REV_BUILD, curve: RALLY_V18_BAND_CURVE, strictRev: RALLY_REV_STRICT, std: RALLY_BUILD_STD },
   // snakeRev 12 (1 Nov 2026): the core's straight line to 120 at 20 core stars (a gold star counts 2); gold stars, combos, lane rides
   // and warp stars pay up to 80 more (the help says so). snakeRev 11: 120 at 27 stars (SNAKE_V11_BAND_CURVE).
   // snakeRev 13 (the Retro overhaul, 15 Nov 2026): wrap-around edges; the core full at 36 core stars.
@@ -338,7 +338,7 @@ export const LIVE_BANDS = {
   // D6 (27 Nov 2026): golfRev 4, golfRev 3's holes on each level's own figures.
   minigolf: { field: "golfRev", rev: MINIGOLF_REV_CLUB, curve: stdCoreCurve(MINIGOLF_STD_SPEC_V7), std: MINIGOLF_STD_SPEC_V7, born: true },
   pool: { field: "poolRev", rev: POOL_REV, curve: stdCoreCurve(POOL_STD_SPEC), std: POOL_STD_SPEC, born: true },
-  curling: { field: "curlRev", rev: CURLING_REV_V9, curve: stdCoreCurve(CURLING_STD_SPEC), std: CURLING_STD_SPEC, born: true },
+  curling: { field: "curlRev", rev: CURLING_REV_V10, curve: stdCoreCurve(CURLING_STD_SPEC), std: CURLING_STD_SPEC, born: true },
   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the arcade scoring standard at revision 1.
   // Blockzone (blockfallRev 2, 3 Nov 2026): 90 s, no hold, its own parts (lines, pieces, multi-line clears, low stack).
   // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026): Blockzone's play and lines at every level, with one seeded 8 s

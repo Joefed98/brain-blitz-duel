@@ -1,10 +1,10 @@
-import { RALLY_REV_ATTACK } from "../../../src/lib/arcade/rallyAttack";
+import { RALLY_REV_BUILD } from "../../../src/lib/arcade/rallyAttack";
 import type { LiveScene } from "../looks-retro-b-live";
 import { dealt, run } from "./rally";
 
 export async function live(): Promise<LiveScene[]> {
   const { seed, events } = dealt("normal");
-  const puzzle = { type: "rally", seed, rallyRev: RALLY_REV_ATTACK };
+  const puzzle = { type: "rally", seed, rallyRev: RALLY_REV_BUILD };
   const won = run("normal").length / 60;
   return [
     { name: "win", puzzle, events, shots: [4, ...[1, 2.6, 4].map((t) => Math.round((won + t) * 10) / 10)] },

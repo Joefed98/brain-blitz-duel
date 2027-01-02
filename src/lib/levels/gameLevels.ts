@@ -24,7 +24,7 @@
  */
 import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
-import { RALLY_ATTACK_LEVELS } from "@/lib/arcade/rallyAttackTuning";
+import { RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
 import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { FLEET_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
@@ -831,8 +831,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   beat: retroGameLevels(SONG17_LEVELS),
   // burstRev 18 (22 Dec 2026): the fusions' levels (burstFusionTuning.ts).
   burst: retroGameLevels(FUSION_LEVELS),
-  // rallyRev 17 (22 Dec 2026): setups and finishes' levels (rallyAttackTuning.ts).
-  rally: retroGameLevels(RALLY_ATTACK_LEVELS),
+  // rallyRev 18 (2 Jan 2027): setups and finishes' levels (rallyAttackTuning.ts).
+  rally: retroGameLevels(RALLY_BUILD_LEVELS),
   // Roofbound (flipRev 19, 1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): how fast the ground carries the Captain, how close
   // the dangers stand, how many surfaces they shut and how long the cave is, from the sprint's own table. Older stamps read CAVE_LEVELS and CAVE_STEADY_LEVELS (flipCave.ts).
   flip: retroGameLevels(FR_LEVELS),

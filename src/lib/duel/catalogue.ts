@@ -13,7 +13,7 @@ import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { RANKED_ROSTER } from "./rankedRoster";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { CURLING8_TIME_MS, DOWNHILL5_TIME_MS, FIVEHANDS_TIME_MS, FLIP_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, SWERVE_TIME_MS, VERTIGO4_TIME_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { CURLING10_TIME_MS, DOWNHILL5_TIME_MS, FIVEHANDS_TIME_MS, FLIP_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, SWERVE_TIME_MS, VERTIGO4_TIME_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
 import { gameTheme, type GameTheme } from "../fx/theme";
 
@@ -339,8 +339,8 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Codebreaker with two free rows (codebreakerRev 3) and Trail on its smaller grid (trailRev 2), both 26 Dec 2026.
   codebreaker: 75_000,
   trail: 75_000,
-  // Curl Champ's curlRev 8 (four stones, 26 Dec 2026) deals every level on the player's own 70 s.
-  curling: CURLING8_TIME_MS,
+  // Curl Champ's curlRev 10 (2 Jan 2027) deals every level on 100 s of the player's own aiming.
+  curling: CURLING10_TIME_MS,
   // Mahjong's mahjongRev 7 (two bridges, 26 Dec 2026) deals every level on a 75 s run.
   mahjong: MAHJONG_TWO_TIME_MS,
   // Downhill's downhillRev 5 (the race, 31 Dec 2026) deals every level on a 90 s run.

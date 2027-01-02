@@ -28,6 +28,9 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 // Changed with Joe's approval, 23 Nov 2026 (D6): Cue Ball's and Apex's demos were re-recorded on today's stamps (poolRev 5, racingRev 5), so the check deals today's game, no pin.
 
 setDealPin("poolPreCue", true);
+// 2 Jan 2027 (the difficulty pass): Curl Champ's saved demo is on curlRev 9, the same four throws as curlRev 10 on a shorter clock, and still plays.
+setDealPin("arcadePreDifficulty", true);
+const LATER: Record<string, number> = { curling: 10 };
 // Changed 26 Dec 2026 (routine consequence of curlRev 8): Curl Champ's demo is recorded on the stamp rooms deal, so the example deal is read unpinned; before: setDealPin("sportsPreControls", true).
 const failures: string[] = [];
 let passes = 0;
@@ -49,9 +52,9 @@ const RULES: [string, string, string, number][] = [
   ["racing", "racingRev", "RACING_REV_DEALT", RACING_REV_DEALT],
 ];
 for (const [type, field, name, rev] of RULES) {
-  const rule = `if (data.type === "${type}" && demo?.puzzle.type === "${type}" && demo.puzzle.${field} !== ${name}) return null;`;
+  const rule = `if (data.type === "${type}" && demo?.puzzle.type === "${type}" && ${LATER[type] ? `(demo.puzzle.${field} ?? 0) <` : `demo.puzzle.${field} !==`} ${name}) return null;`;
   ok(src.includes(rule), `${type}: the intro demo plays only when recorded on ${field} ${rev} (${name})`);
-  ok(live[type]?.rev === rev, `${type}: ${name} is the stamp rooms deal (LIVE_BANDS ${live[type]?.rev})`);
+  ok(live[type]?.rev === (LATER[type] ?? rev), `${type}: ${name} is the stamp rooms deal (LIVE_BANDS ${live[type]?.rev})`);
 }
 ok(RACING_REV_DEALT === RACING_REV_6, "Apex: the demo's stamp is racingRev 6, the three circuits ranked by finish time (22 Dec 2026)"); // Changed with Joe's approval, 23 Nov 2026
 

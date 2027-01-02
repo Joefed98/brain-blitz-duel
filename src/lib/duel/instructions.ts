@@ -208,8 +208,8 @@ import {
   BULLSEYE_V8_STREAK_STEP,
   BULLSEYE_V9_DEAD_CAP,
 } from "@/lib/arcade/bullseye";
-import { RALLY_FINISH_PTS } from "@/lib/arcade/rallyAttack";
-import { RALLY_ATTACK_LEVELS, RALLY_ATTACK_TUNING } from "@/lib/arcade/rallyAttackTuning";
+import { RALLY_BUILD_PTS } from "@/lib/arcade/rallyAttack";
+import { RALLY_ATTACK_TUNING, RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 
 import { BURST_FUSION_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
 import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
@@ -1798,19 +1798,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Drag to aim:", detail: "the gold ghost stone moves with your finger from wherever you touch the ice, and the gold dots show its way there." },
         { action: "Push up from below", detail: "to throw. How far you push sets the power, not how fast. Reach the white mark and let go, and the stone is thrown to the ghost." },
         { action: "Hold the ice to sweep", detail: "while your stone runs. Frost slows it unless you sweep through it. The ring shows where it will stop: let go when it reaches the gold ring." },
-        { action: "The line at the top", detail: "always says what to do now. The lit red is the one to beat." },
+        { action: "Before each throw", detail: "the line at the top says what this stone is for, and the green ring on the ice shows where to put it. Your clock waits while you read." },
         { action: "The red team throws", detail: "once, after your 2nd stone. A red ribbon shows its path first; your clock is stopped.", helpOnly: true },
-        { action: "Your four stones", detail: "each score by how close to the centre (the button) they come to rest, up to 30, whatever happens to them later.", helpOnly: true },
-        { action: "The final house:", detail: "each of your stones nearer the button than every red in the house adds 20, up to four. With no red in the house every stone of yours in it counts; one exactly as near as a red does not.", helpOnly: true },
-        { action: "Your 70 seconds", detail: "run only while you aim, from a second after the last stone stops. They stand still while any stone runs.", helpOnly: true },
-        { action: "The frost", detail: "is the same for everyone, and new for each stone: 1 band on Easy, 2 on Normal, 3 on Hard and Expert. Swept clean, it does not slow the stone at all.", helpOnly: true },
+        { action: "Your four stones", detail: "each score by how close to the centre (the button) they come to rest, up to 35, whatever happens to them later. One that misses the rings still scores a little.", helpOnly: true },
+        { action: "The final house:", detail: "each of your stones nearer the button than every red in the house adds 20, up to three. With no red in the house every stone of yours in it counts; one exactly as near as a red does not.", helpOnly: true },
+        { action: "Your 100 seconds", detail: "run only while you aim, from three seconds after the last stone stops. They stand still while any stone runs.", helpOnly: true },
+        { action: "The frost", detail: "is the same for everyone, and there is more of it as the round goes on: one band on most Easy stones, up to four on Expert’s last. Swept clean, it does not slow the stone at all.", helpOnly: true },
         { action: "Sweeping clean ice", detail: "carries the stone a little further and straighter. Nothing pulls a long stone back, except frost you leave alone.", helpOnly: true },
         { action: "The power bar:", detail: "the pale blue part stops in the house and the white mark is always the same push. Past it is takeout weight. Slide back down and let go to aim again: nothing is thrown.", helpOnly: true },
         { action: "The button at the bottom left", detail: "changes which side the stone curls to. Drag the stone sideways to change where it starts.", helpOnly: true },
         { action: "Red-handled stones", detail: "are the red team’s: two start in the house, the same for everyone.", helpOnly: true },
         { action: "A stone short of the far hog line,", detail: "or through the back or the sides, is out of play.", helpOnly: true },
         // D6 levels (27 Nov 2026), curlRev 5's red team (Dec 2026), curlRev 9's frost: what Easy, Hard and Expert change.
-        { action: "Levels:", detail: "Every level has 2 reds in the house and 1 thrown. Easy: they sit further from the centre, with less frost; Hard: closer than Normal, more frost, and a third of the stone’s way shown; Expert: the closest and the hardest frost, with no way shown, no pale blue part and no ring while the stone runs.", helpOnly: true },
+        { action: "Levels:", detail: "Every level has 2 reds in the house and 1 thrown. Easy: they sit further from the centre, with less frost; Hard: closer than Normal, more frost, and a third of the stone’s way shown; Expert: the closest and the hardest frost, with no way shown, no pale blue part and no ring while the stone runs. On Easy the gold stone starts on the green ring.", helpOnly: true },
       ],
       score: liveStdHelp("curling"),
     },
@@ -2539,24 +2539,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("muggins"),
     },
     rally: {
-      // rallyRev 17 (the gameplay build, 22 Dec 2026; docs/gameplay/games/rally.md): setups and finishes with gold.
+      // rallyRev 18 (the difficulty pass, 2 Jan 2027; docs/gameplay/games/rally.md): setups and finishes with gold.
       goal: "Attack with gold, keep blue alive.",
       how: [
         { action: "Drag the paddle.", detail: "Keep the blue ball alive." },
         { action: "Gold onto pink", detail: "lights a finish." },
-        { action: "Then hit a finish:", detail: `wide ${RALLY_FINISH_PTS.standard}, narrow ${RALLY_FINISH_PTS.difficult}.` },
+        { action: "Then hit a finish:", detail: `wide ${RALLY_BUILD_PTS.standard}, narrow ${RALLY_BUILD_PTS.difficult}.` },
         { action: "Drag to move the paddle", detail: "along the bottom.", helpOnly: true },
         { action: "Every return", detail: "makes the paddle narrower and the balls faster.", helpOnly: true },
-        { action: "Aim with the paddle:", detail: "where the ball meets it sets the angle, the edges the widest. Walls and bumpers bounce a ball like a mirror, never at random.", helpOnly: true },
+        { action: "Aim with the paddle:", detail: "where the ball meets it sets the angle, the edges the widest. As a gold ball comes near, dots show where it would go from there. Walls and bumpers bounce a ball like a mirror, never at random.", helpOnly: true },
         { action: "Swipe as you hit", detail: "to spin the return: it sets off the way you swiped, then curves back round the other way. Spin aims a shot; it scores nothing itself.", helpOnly: true },
-        { action: "The first gold ball", detail: `arrives after ${RALLY_ATTACK_LEVELS.normal.goldAtS[0]} seconds. Lose one and another arrives ${RALLY_ATTACK_TUNING.goldBackTicks / 60} seconds later; it costs no life.`, helpOnly: true },
-        { action: "Setup:", detail: "return a gold ball onto a pink pad on the far wall. The ball gets a white ring: your next return of it is a finish.", helpOnly: true },
-        { action: "Finish:", detail: `send the ringed ball onto one of the two finish panels, the wide cyan one (${RALLY_FINISH_PTS.standard}) or the narrow gold one (${RALLY_FINISH_PTS.difficult}). Off the side walls counts too. Miss and the chance is gone, but the setup’s points stay. The gold ball plays on either way.`, helpOnly: true },
-        { action: "The pads and panels", detail: "take new places on the wall after each finish or miss, the same for everyone in the room.", helpOnly: true },
+        { action: "The first gold ball", detail: `arrives after ${RALLY_BUILD_LEVELS.normal.goldAtS[0]} second. Lose one and another arrives ${RALLY_ATTACK_TUNING.goldBackTicks / 60} seconds later; it costs no life.`, helpOnly: true },
+        { action: "Setup:", detail: "return a gold ball onto a pink pad on the far wall. The ball burns white: your next return of it can score a finish.", helpOnly: true },
+        { action: "Finish:", detail: `send the white ball onto one of the two finish panels, the wide cyan one (${RALLY_BUILD_PTS.standard}) or the narrow gold one (${RALLY_BUILD_PTS.difficult}). Off the side walls counts too. Miss and it stays white, so try again; only losing that ball, or blue, puts it out.`, helpOnly: true },
+        { action: "The pads and panels", detail: "take new places on the wall after each finish or lost chance, the same for everyone in the room.", helpOnly: true },
         { action: "Lose blue", detail: `and you lose a life and every lit chance. The small balls at the top left show your lives. Blue serves again from mid-court after ${RALLY_ATTACK_TUNING.blueBackTicks / 60} seconds; gold and the clock carry on.`, helpOnly: true },
         { action: "The run ends", detail: "when you lose your last blue ball, at 200, or after 60 seconds. You keep what you have scored.", helpOnly: true },
-        { action: "Bumpers in mid-court", detail: `bounce the balls. On Normal one comes at ${RALLY_ATTACK_LEVELS.normal.bumper1S} seconds and another at ${RALLY_ATTACK_LEVELS.normal.bumper2S}; a ring closes in on the place first.`, helpOnly: true },
-        { action: "Levels:", detail: `Easy has a wider paddle, wider finishes, no bumpers and ${RALLY_ATTACK_LEVELS.easy.lives} lives; Hard a narrower paddle, both bumpers from the first serve, a second gold ball and ${RALLY_ATTACK_LEVELS.hard.lives} lives; Expert the narrowest paddle and finishes, two gold balls, the fastest balls and ${RALLY_ATTACK_LEVELS.expert.lives} life. With two gold balls each has its own chance.`, helpOnly: true },
+        { action: "Bumpers in mid-court", detail: `bounce the balls. On Normal one comes at ${RALLY_BUILD_LEVELS.normal.bumper1S} seconds and another at ${RALLY_BUILD_LEVELS.normal.bumper2S}; a ring closes in on the place first.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy has a wider paddle, slower balls, no bumpers and ${RALLY_BUILD_LEVELS.easy.lives} lives; Hard a narrower paddle, the bumpers sooner and a second gold ball after ${RALLY_BUILD_LEVELS.hard.goldAtS[1]} seconds; Expert the narrowest paddle and finishes, two gold balls, the fastest balls and ${RALLY_BUILD_LEVELS.expert.lives} lives. With two gold balls each has its own chance.`, helpOnly: true },
       ],
       score: liveStdHelp("rally"),
     },

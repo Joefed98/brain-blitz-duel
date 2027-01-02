@@ -292,7 +292,7 @@ function expectations(): Record<string, Expect> {
     "homerun.good-eye": { say: [[5, 5]] },
     "homerun.homers": {},
     "homerun.streak": { say: [[10, of("homerun", "Perfect streak")]] },
-    "curling.house-clearance": { say: [[4, of("curling", "Final house")]] },
+    "curling.house-clearance": { say: [[3, of("curling", "Final house")]] },
     // curlRev 8 (26 Dec 2026) throws four stones; the goal's older rule reads the eight of the stamps before.
     "curling.red-ring-circus": { say: [[4, curlStonesFor(CURLING_REV)]], th: [[4, curlStonesFor(CURLING_REV)], [8, curlStonesFor(CURLING_REV_V7)]] },
     "freekick.five-alive": { say: [[5, 5]] },

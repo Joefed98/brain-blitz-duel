@@ -11,6 +11,7 @@ import { scoreOutcome, type FinishLengths, type RoundOutcome } from "@/lib/round
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   RALLY_BUMPER_R,
+  RALLY_HUD_H,
   RALLY_RUN_TICKS,
   RALLY_TARGET_W,
   RALLY_V13_RELAUNCH,
@@ -22,9 +23,11 @@ import {
   rallyTargetLeft,
   rallyWorldH,
   rallyWorldW,
+  type RallyBall,
   type RallyState,
 } from "./rally";
 import { RALLY_KIND_DIFFICULT, RALLY_KIND_MISSED, RALLY_KIND_STANDARD, RALLY_LANES, rallyAttackLit, rallyAttackParts } from "./rallyAttack";
+import { RALLY_ATTACK_TUNING } from "./rallyAttackTuning";
 import { courtAt, type RallyCourtCam } from "./rallyCourt";
 import { stdScore } from "./arcadeStandard";
 import { reducedMotion } from "./art.renderer";
@@ -393,6 +396,59 @@ export interface Paint {
 }
 const BLUE_BALL: Paint = { core: "#FFFFFF", light: "#A4E8FF", ink: "#4C9CFF", deep: "#1C3CA8" };
 const GOLD_BALL: Paint = { core: "#FFFFF0", light: "#FFF88C", ink: "#FFE024", deep: "#C87C10" };
+
+/** rallyRev 18: a lit gold ball burns white. */
+const LIT_BALL: Paint = { core: "#FFFFFF", light: "#FFFFFF", ink: "#FFF6CC", deep: "#E89A18" };
+
+/** How close to the paddle (share of the court) a gold ball is when its way back is drawn. */
+const AIM_NEAR = 0.42;
+/**
+ * rallyRev 18: where a gold ball about to be returned would go from a paddle held where it is now, as points up the court (world
+ * px): off the paddle at the angle the sim gives its contact point, mirrored by the side walls, and ending at a bumper in its
+ * way or at the far wall. Empty when the ball is far off or the paddle would miss it.
+ */
+export function rallyAimPath(s: RallyState, g: RallyBall): { x: number; y: number }[] {
+  const line = rallyPaddleY(s) - RALLY_V16_BALL_R;
+  const y = g.y / 256;
+  if (g.vy <= 0 || y >= line || line - y > (line - RALLY_HUD_H) * AIM_NEAR) return [];
+  const lo = RALLY_WALL + RALLY_V16_BALL_R;
+  const span = rallyWorldW(s) - 2 * lo;
+  const fold = (x: number) => {
+    const k = (((x - lo) % (2 * span)) + 2 * span) % (2 * span);
+    return lo + (k > span ? 2 * span - k : k);
+  };
+  const x0 = fold(g.x / 256 + ((line - y) * g.vx) / g.vy);
+  const half = Math.trunc(rallyPaddleWOf(s) / 2);
+  const off = x0 - s.paddleX;
+  if (Math.abs(off) > half + RALLY_V16_BALL_R) return [];
+  const r = (Math.max(-half, Math.min(half, off)) / half) * (RALLY_ATTACK_TUNING.steer / 256);
+  const lean = r / Math.sqrt(1 - r * r);
+  const top = RALLY_HUD_H + RALLY_WALL + RALLY_V16_BALL_R;
+  const blocks = [s.bumper, s.bumper2].filter((b, i) => b && s.tick >= rallyBumperFromTick(s, i as 0 | 1));
+  const out: { x: number; y: number }[] = [];
+  for (let d = 0; line - d > top; d += 6) {
+    const p = { x: fold(x0 + d * lean), y: line - d };
+    out.push(p);
+    if (blocks.some((b) => Math.hypot(b!.x - p.x, b!.y - p.y) < RALLY_BUMPER_R + RALLY_V16_BALL_R)) return out;
+  }
+  out.push({ x: fold(x0 + (line - top) * lean), y: top });
+  return out;
+}
+
+/** The way back, in faint dots that grow towards the paddle, with a small bar where it meets the far wall. */
+function aim(c: Ctx, v: View, path: readonly { x: number; y: number }[], ink: string): void {
+  if (path.length < 2) return;
+  for (let i = 2; i < path.length - 1; i += 3) {
+    const p = v.at(path[i]!.x, path[i]!.y);
+    c.fillStyle = inkAt(ink, 0.62);
+    c.beginPath();
+    c.arc(p.x, p.y, 2.4 * p.s + 0.6, 0, TAU);
+    c.fill();
+  }
+  const e = v.at(path.at(-1)!.x, path.at(-1)!.y);
+  c.fillStyle = inkAt(ink, 0.9);
+  c.fillRect(e.x - RALLY_V16_BALL_R * e.s, e.y - 1.5, 2 * RALLY_V16_BALL_R * e.s, 3);
+}
 
 export function trail(c: Ctx, v: View, path: readonly { x: number; y: number }[], paint: Paint): void {
   const n = path.length;
@@ -944,7 +1000,7 @@ function brokenPaddle(c: Ctx, n: Scene, t: number): void {
 
 /* ------------------------------------------------------------------ the frame */
 
-/** Rally's whole table for rallyRev 17, in the arena's box (CSS px). */
+/** Rally's whole table for rallyRev 17 and 18, in the arena's box (CSS px). */
 export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; height: number }): void {
   const scale = size.width / W;
   const h = size.height / scale;
@@ -999,7 +1055,8 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
       const path = memo.balls.get(id)?.path ?? [];
       return short ? path.slice(-8) : path;
     };
-    const drawn = [...s.golds.map((g) => ({ id: g.id ?? 0, x: g.x, y: g.y, paint: GOLD_BALL, spin: g.spin ?? 0, lit: g.lit === 1 })), ...(waiting || s.dead ? [] : [{ id: -1, x: s.x, y: s.y, paint: BLUE_BALL, spin: s.spin ?? 0, lit: false }])];
+    const drawn = [...s.golds.map((g) => ({ id: g.id ?? 0, x: g.x, y: g.y, paint: g.lit === 1 && s.atk!.rev ? LIT_BALL : GOLD_BALL, spin: g.spin ?? 0, lit: g.lit === 1 })), ...(waiting || s.dead ? [] : [{ id: -1, x: s.x, y: s.y, paint: BLUE_BALL, spin: s.spin ?? 0, lit: false }])];
+    if (!end && s.atk!.rev) for (const g of s.golds) aim(c, v, rallyAimPath(s, g), g.lit ? "#FFFFFF" : "#FFE024");
     for (const b of drawn) trail(c, v, tails(b.id), b.paint);
     if (n && end!.cause === "drain") brokenPaddle(c, n, end!.ms);
     else {

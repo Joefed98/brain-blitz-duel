@@ -15,7 +15,7 @@ import { rallyGameFor, rallyPaddleWOf, RALLY_PADDLE_LIFT, RALLY_TARGET_W, RALLY_
 import { rallyAttackLit, rallyAttackParts, RALLY_ATTACK_STD, RALLY_KIND_DIFFICULT, RALLY_KIND_MISSED, RALLY_KIND_SETUP, RALLY_KIND_STANDARD, RALLY_LANES, RALLY_REV_ATTACK } from "../src/lib/arcade/rallyAttack";
 import { RALLY_ATTACK_LEVELS, RALLY_ATTACK_TUNING as T } from "../src/lib/arcade/rallyAttackTuning";
 import { drawRallyCourt, rallyFinishPanels } from "../src/lib/arcade/rallyCourt.renderer";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { decodeRallyRun } from "../src/lib/duel/rally";
 import { RALLY_ATTACK_DEALS } from "../src/lib/duel/rallyAttackDeals.server";
@@ -25,6 +25,8 @@ import { MOVE, REACT, finishRun, serverAttack } from "./rally-attack-player";
 import { dealSource, LEVELS, RALLY17_DEAL, readWins, SPARE_S } from "./rally17-deal";
 import { createCanvas } from "./retro-render-lib";
 
+// Rooms deal rallyRev 18 since 2 Jan 2027 (arcade-difficulty-check rally): this check proves rallyRev 17 under its pin.
+setDealPin("arcadePreDifficulty", true);
 const FP = 256;
 const wins = readWins();
 assert.equal(RALLY_ATTACK_STD.parts.reduce((a, p) => a + p.max, 0), 200);
