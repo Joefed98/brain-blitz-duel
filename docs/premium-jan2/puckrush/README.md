@@ -21,7 +21,14 @@ The draft row reports the latest sample. The first run on this worker gave the f
 
 ## Paired repeat
 
-Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The draft row pools the intervals from both sizes. The earlier samples above include varying worker load.
+Chromium at 4× CPU slowdown with no concurrent game checks. Each pair uses the same viewport and play script. The base ran first at 375 and last at 390. Values are frame intervals in milliseconds before → after. The earlier samples above include varying worker load.
 
 - Normal 375 × 667 — Median 166.8 → 200.0, mean 178.8 → 206.8, p95 233.3 → 300.0 (73 → 71 intervals)
 - Normal 390 × 844 — Median 216.6 → 233.3, mean 226.6 → 240.8, p95 300.0 → 316.7 (69 → 69 intervals)
+
+## Reverse order
+
+The light behind the puck now draws in a single additive pass and reads directly from the trail, avoiding a temporary array and point copies. The draft reports the run with this change. The branch ran first at 375 and last at 390 under the same 4× slowdown.
+
+- Normal 375 × 667 — Median 183.3 → 183.3, mean 184.5 → 184.5, p95 233.3 → 233.3 (71 → 71 intervals)
+- Normal 390 × 844 — Median 266.6 → 216.7, mean 268.3 → 222.8, p95 350.0 → 283.4 (69 → 70 intervals)

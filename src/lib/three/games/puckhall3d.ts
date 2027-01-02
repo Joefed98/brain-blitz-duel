@@ -340,32 +340,42 @@ class PuckHall implements ThreeView<PrState> {
     const g = new BufferGeometry();
     for (const n of ["position", "color"]) g.setAttribute(n, new BufferAttribute(new Float32Array((TRAIL + 1) * 6), 3).setUsage(DynamicDrawUsage));
     g.setIndex(Array.from({ length: TRAIL }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat());
-    const m = this.kit.mesh(g, this.kit.own(new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false })));
+    const light = this.kit.own(new MeshBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, toneMapped: false }));
+    // A single sheet of additive light needs no separate back-face draw.
+    light.forceSinglePass = true;
+    const m = this.kit.mesh(g, light);
     m.frustumCulled = false;
     m.renderOrder = 6;
     return m;
   }
   private layStreak(f: PlFrame): void {
-    const pts = [...f.trail, { ...f.puck, back: f.trail.at(-1)?.back ?? false }].slice(-TRAIL - 1);
-    this.streak.visible = pts.length >= 3;
+    const last = Math.min(TRAIL, f.trail.length);
+    this.streak.visible = last >= 2;
     if (!this.streak.visible) return;
+    const start = f.trail.length - last;
     const g = this.streak.geometry;
-    const [p, c] = [g.getAttribute("position") as BufferAttribute, g.getAttribute("color") as BufferAttribute];
-    let [nx, ny] = [1, 0];
-    pts.forEach((q, i) => {
-      const [a, e] = [pts[Math.max(0, i - 1)]!, pts[Math.min(pts.length - 1, i + 1)]!];
+    const p = g.getAttribute("position") as BufferAttribute;
+    const c = g.getAttribute("color") as BufferAttribute;
+    let nx = 1, ny = 0;
+    for (let i = 0; i <= last; i++) {
+      const q = i === last ? f.puck : f.trail[start + i]!;
+      const a = f.trail[start + Math.max(0, i - 1)]!;
+      const e = i + 1 >= last ? f.puck : f.trail[start + i + 1]!;
       const d = Math.hypot(e.x - a.x, e.y - a.y);
-      if (d > 0.004) [nx, ny] = [-(e.y - a.y) / d, (e.x - a.x) / d];
-      const t = i / (pts.length - 1);
+      if (d > 0.004) {
+        nx = -(e.y - a.y) / d;
+        ny = (e.x - a.x) / d;
+      }
+      const t = i / last;
       const w = R.puck * 0.92 * t * (2 - t);
       p.setXYZ(i * 2, q.x - nx * w, 0.004, -(q.y - ny * w));
       p.setXYZ(i * 2 + 1, q.x + nx * w, 0.004, -(q.y + ny * w));
-      const col = q.back ? this.warmTrail : this.coolTrail;
+      const col = f.trail[start + Math.min(i, last - 1)]!.back ? this.warmTrail : this.coolTrail;
       const light = 0.56 * t * t;
       for (let j = 0; j < 2; j++) c.setXYZ(i * 2 + j, col.r * light, col.g * light, col.b * light);
-    });
+    }
     p.needsUpdate = c.needsUpdate = true;
-    g.setDrawRange(0, (pts.length - 1) * 6);
+    g.setDrawRange(0, last * 6);
   }
 
   /** Every piece where this state has it. */
