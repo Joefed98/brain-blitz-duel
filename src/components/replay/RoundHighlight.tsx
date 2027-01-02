@@ -412,7 +412,9 @@ function TimelapseHighlight({
         isCorrect={winner.isCorrect}
         height={Math.max(HIGHLIGHT_MIN_PX, px - 30)}
         score={winner.score}
-        onEnd={() => (tv ? undefined : window.setTimeout(() => setDone(true), 1500))}
+        // 2 Jan 2027 (the fault hunt): the finished board stays up, as on the TV. It closed by itself 1.5 s after its last move,
+        // and everyone's scores jumped up the page two seconds before the results moved on. Skip still closes it.
+        onEnd={() => undefined}
         {...(tv ? { maxScale: TV_BOARD_MAX_SCALE } : {})}
       />
     </ReplayFrame>

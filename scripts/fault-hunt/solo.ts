@@ -211,7 +211,7 @@ export async function tournament(h: Hunt, pace: Pace) {
   await p.tap(/^enter/i, { quiet: true });
   await look(h, p, "entered", [300, 1500, 3500]);
   await p.tap(/^(play|start|play now|take)/i, { quiet: true });
-  await playOn(h, p, "[data-tn-event], [data-tournament-event], .tn-event", { ms: 400_000, hands: 5000 });
+  await playOn(h, p, "[data-tournament-result]", { ms: 400_000, hands: 5000 });
   await look(h, p, "after-run", [0, 1500, 4000]);
   await down(p, "after-run");
   const sql = await db();

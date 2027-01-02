@@ -2,7 +2,7 @@
 import { sleep, stage, type Hunt, type Pace } from "./kit";
 import { playByHand, roundScreen } from "./play";
 
-async function welcome(h: Hunt, pace: Pace, kind: "puzzle" | "arcade", size: [number, number], reduced = false) {
+async function welcome(h: Hunt, pace: Pace, kind: "puzzle" | "arcade", size: [number, number], reduced = false, lost = false) {
   const p = await h.phone(kind, { known: false, pace, size, reduced });
   await p.go("/");
   if (!(await p.see("[data-welcome=choice]", 40_000, "the welcome"))) return p;
@@ -11,11 +11,13 @@ async function welcome(h: Hunt, pace: Pace, kind: "puzzle" | "arcade", size: [nu
   await p.strip("dealt", [150, 700, 1500]);
   await p.see("[data-welcome-lesson], [data-game-stage]", 20_000, "the first game");
   await p.strip("lesson", [0, 1500, 4000]);
+  if (lost) { await p.offline(true); h.say("no signal from here"); }
   h.say(`lesson: ${(await p.text()).slice(0, 240)}`);
   for (let i = 0; i < 20; i++) {
     const s = await roundScreen(p);
     if (["reveal", "box"].includes(s)) break;
     if (kind === "puzzle") {
+      await p.tap(/^go$/i, { may: true, ms: 300, quiet: true });
       // The next number, as a finger finds it.
       const spots = p.page.locator("[data-ascend-spot]:not([inert])").filter({ visible: true });
       for (let n = 0, all = await spots.count().catch(() => 0); n < Math.min(all, 6); n++) await spots.nth(n).tap({ timeout: 500 }).catch(() => undefined);
@@ -45,6 +47,9 @@ async function welcome(h: Hunt, pace: Pace, kind: "puzzle" | "arcade", size: [nu
 }
 export const puzzle = async (h: Hunt, pace: Pace) => void (await welcome(h, pace, "puzzle", [390, 844]));
 export const arcade = async (h: Hunt, pace: Pace) => void (await welcome(h, pace, "arcade", [375, 667]));
+/** The signal goes as the lesson opens, and stays gone. */
+export const offline = async (h: Hunt, pace: Pace) => void (await welcome(h, pace, "puzzle", [390, 844], false, true));
+export const offlineArcade = async (h: Hunt, pace: Pace) => void (await welcome(h, pace, "arcade", [375, 667], false, true));
 export const still = async (h: Hunt, pace: Pace) => void (await welcome(h, pace, "arcade", [360, 640], true));
 
 /** The code from the last email the stage's sign-in stand-in "sent". */
