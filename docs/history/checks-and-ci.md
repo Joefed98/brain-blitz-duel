@@ -287,3 +287,18 @@
   are Lovable working notes, not app code.
 - Not legal advice: naming, IP, dictionary licensing and real-money items need Joe's
   adviser (see the master plan).
+
+## Batch repairs (2 Jan 2027)
+
+- **A check's own dev server is the suite's lean, warmed one** (`scripts/dev-server-env.ts`): a cold `vite dev` on this batch needs
+  about 6 GB and up to three minutes for its first practice deal, and at the usual 4 GB limit it never got there, so app-shell-check,
+  no-clock-ui-check and the others said a screen "never appears". They now start the guard the full suite uses on a small machine.
+  `JOULZ_VITE_GUARD=off` asks for plain vite. No wait or assertion changed.
+- **Fixed dates run out.** daily-tournaments-play-check entered cups dated December 2026 against the database's own clock; its days are
+  now in 2036, with the same spacing.
+- **A check that reads a sealed deal gives its server the key** (no-clock-ui-check, `PRACTICE_SEAL_KEY`), so it doesn't depend on what
+  the machine has set.
+- **Nothing read while the page is still settling**: countdown-preview-check waits in real time for a page whose clock is held, and
+  opens an intro afresh when the app gave its picture up; event-ticker-room-check has fresh news for each size and leaves out of its
+  comparison whatever changes by itself.
+- **Swerve left the event ticker**: from swerveRev 6 its whole screen steers, so the strip shrank it (`docs/live/ticker.md`).
