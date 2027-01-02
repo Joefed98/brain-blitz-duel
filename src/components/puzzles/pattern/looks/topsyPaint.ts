@@ -184,7 +184,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
   // The tray's own shadow on the table, its deep side, then the slate floor.
   ctx.save();
   ctx.shadowColor = "rgba(24, 4, 28, 0.6)";
-  ctx.shadowBlur = cell * 0.27 * ratio;
+  ctx.shadowBlur = 0;
   ctx.shadowOffsetY = cell * 0.16 * ratio;
   const out = HALF + RIM;
   fill(quad(-out, -out, out, out, RIM_DOWN), "#2c0a1c");
@@ -235,7 +235,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
   ctx.save();
   const AWAY = 4000;
   ctx.shadowColor = "rgba(28, 2, 24, 0.68)";
-  ctx.shadowBlur = cell * 0.24 * ratio;
+  ctx.shadowBlur = 0;
   ctx.shadowOffsetX = AWAY * ratio;
   ctx.fillStyle = "#000";
   ctx.translate(-AWAY, 0);
@@ -270,7 +270,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
     const ink = dim(hue, ball.home ? 0.1 : 0.42), r = cell * 0.46;
     ctx.save();
     ctx.shadowColor = "rgba(16, 2, 20, 0.55)";
-    ctx.shadowBlur = 2 * ratio;
+    ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 1.4 * ratio;
     ctx.beginPath();
     ctx.ellipse(px, py, r, r * COS, 0, 0, 7);
