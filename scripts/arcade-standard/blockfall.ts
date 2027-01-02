@@ -83,7 +83,7 @@ export const entry: StdEntry = {
   played: () => [{ label: "a turn and nothing cleared, the way in blocked", score: seven.score({ ...bf6Init(4, "normal", 7), acted: 1, ended: 2 }), want: 1 }],
   idle: () => [{ label: "an untouched init(12)", score: seven.score(bf6Init(12, "normal", 7)) }],
   help: { terms: ["1, 2, 3 or 4", "3, 7, 12 or 18", "cascade"] },
-  core: { fullAt: 104, at: scored, parts: blockfallStdParts },
+  core: { fullAt: 112, at: scored, parts: blockfallStdParts },
   older: () => (blockfallStdParts({ ...bzInit(5), acted: 1 }) ?? []).length === 4,
   extra(ok) {
     ok(bf6ChainPoints(0, 1) === 4 && bf6ChainPoints(0, 2) === 8 && bf6ChainPoints(14, 2) === 7 && bf6ChainPoints(BF6_EXTRA_CAP, 3) === 9, "blockfall: a cascade row pays 3, and 1 more for the first 15");
