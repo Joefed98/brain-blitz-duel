@@ -839,7 +839,7 @@ say yes before a room is dealt a live round.
 
 | | What it is | In the repo, and on joulz.uk today |
 |---|---|---|
-| The build | `JOULZ_LIVE_HOSTS=1` in front of the deploy turns on `LIVE_FIELD_ENABLED` and `LIVE_RALLY_ENABLED` as the app is built (`scripts/live-hosts/plugin.ts`) | Off. The files always say off |
+| The build | `JOULZ_LIVE_HOSTS=1` in front of the deploy turns on everything live as the app is built: the matches, the races, the tables, the party games, the kinds of room, Connect a TV, watching and the TV show (`FOR_HOSTS`, `vite.config.ts`). Not Ranked | Off. The files always say off |
 | The live server | `LIVE_FIELD` on `joulz-live` | Off, and never put up |
 | The door | One row, `public.live_door`: `open`, and the accounts in `hosts` (`match/door.server.ts`) | Shut, with nobody in it |
 

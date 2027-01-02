@@ -2,10 +2,17 @@
 
 2 January 2027. For Joe. It goes on joulz.uk itself. There is no test address, and your laptop isn't needed.
 
-**What you get.** Two of your phones in a friendly room of two **that you host** play six games live: Rally, Puck Rush, Cue
-Ball, Curl Champ, Blockzone and The Storm. Nobody else sees any change: in everybody else's rooms they are the ordinary games, as today. Ranked, tournaments and challenges are never live.
+**What you get, in rooms that you host and nowhere else:**
 
-**To turn it all off at once:** the last part of this page.
+- **Eleven games for two**, both of you in one match: Rally, Puck Rush, Cue Ball, Curl Champ, Blockzone, The Storm, The Divide, Circuit Duel, Common Ground, Trio and Word Thief.
+- **Eight races** for the whole room, 2 to 16: Hover, Downhill, Vertigo, Swerve, Slipstream, Apex, Moon Climb and Orbit.
+- **Common Ground and Trio at one table**, 3 to 16.
+- **Thirteen party games on the TV**, 3 to 16, in a Party or a Mixed room.
+- **Connect a TV** with a code or a QR, **the TV show** round every room, and **watching** a friend's match.
+
+Nobody else sees any change. Tournaments and challenges are never live. Live Ranked is ready too, and is a separate step for another day.
+
+**To turn it all off at once:** [the last part of your pages](#turning-it-off).
 
 ---
 
@@ -30,7 +37,7 @@ Send any Claude session:
 
 > Get pull request 1041 ready and merge it into main. Deploy nothing.
 
-**Right:** it says merged. Nothing has changed on joulz.uk.
+It has everything above in it, and the batch of 30 December with it. **Right:** it says merged. Nothing has changed on joulz.uk.
 
 ### 3. Put it up, shut
 
@@ -41,7 +48,7 @@ Start a new session in **Joulz deploy** and send:
 
 Read what it says. Answer **JOULZ.UK**.
 
-**Right:** it ends with *"6 matches, 0 wrong"* and *"Live rounds: shut, for everybody"*. The live games are there and nobody can reach them, not even you.
+**Right:** it ends with *"0 wrong"* and *"Live rounds: shut, for everybody"*. It is all there and nobody can reach it, not even you.
 
 **If it says "Cloudflare said no"**, the key is missing a permission. Do "If the key is refused", below, and then tell it to carry on.
 
@@ -55,54 +62,66 @@ Read what it says. Answer **JOULZ.UK**.
 
 ### 5. Play
 
-1. On both phones, close joulz.uk and open it again.
-2. On phone 1, make a **new** friendly room with **10 rounds**. Choose **one** kind of game, from the table below.
-3. Join it on phone 2. Any account will do, or a guest.
-4. Wait 10 seconds in the lobby, then start.
+Close joulz.uk on every phone and open it again first. Always make the room on **phone 1**, and wait 10 seconds in the lobby before you start. Anybody can
+join, with any account or as a guest.
 
-| To meet | Choose | Live when its instructions say |
-|---|---|---|
-| **Puck Rush** | Sports | "First to five goals." |
-| **Cue Ball** | Sports | "Pot any four of yours, then the black." |
-| **Curl Champ** | Sports | "Have the stones nearest the middle." |
-| **Rally** | Retro | "First to five points." |
-| **Blockzone** | Retro | "Clear rows together to send rows to your rival." |
-| **The Storm** | Any of these, with the Joulz final round on. It only ever comes **last** | "Outlast the same three storms, and send lightning to the other player." |
+**First: two phones.** Create a room, choose **Classic**, 10 rounds, and **one** kind of game:
 
-The rounds are drawn by chance, so a game may not come up. If it doesn't, make another room.
+| Choose | Live games it can bring, and what their instructions say |
+|---|---|
+| **Sports** | Puck Rush "First to five goals." · Cue Ball "Pot any four of yours, then the black." · Curl Champ "Have the stones nearest the middle." · Downhill · Slipstream · Apex |
+| **Retro** | Rally "First to five points." · Blockzone "Clear rows together to send rows to your rival." · Hover |
+| **Action** | Vertigo · Swerve · Moon Climb · Orbit |
+| **Word** | Word Thief "First to 24 points, or the most in 90 seconds." |
+| **Attention** | Common Ground "First to 20 points, or the most in 60 seconds." |
+| **Pattern** | Trio "First to 10 points, or the most in 90 seconds." |
+| Any of these, with the **Joulz final round** on | The Storm, The Divide or Circuit Duel. They only ever come **last** |
+
+A race says "First over the line", "First down the mountain" or the like. Games are drawn by chance, so one may not come up. Make another room if it doesn't.
+
+**Then: a TV.** On the TV's browser, open **joulz.uk/tv?new=1**. In the room on phone 1, tap **⋯**, then **Connect a TV**, and point the phone at the code. **Right:** the
+TV shows your room, and the show runs round every round.
+
+**Then: three phones or more, and the TV.** A third phone can be a friend's, or a browser on a computer. Make a new room, choose **Party**, connect the TV, and start. **Right:** every round
+is played on the TV, and the phones are the controllers. **Mixed** does it every second round.
 
 ---
 
 ## What to look for
 
-Everything below was tried by scripted players on one computer. None of it can be proved without real phones, a real network and Cloudflare itself.
+Everything below was tried by scripted players on one computer. None of it can be proved without real phones, a real TV, a real network and Cloudflare itself.
 
-| Try, in any live game | Right | Only your phones can show it, because |
+| Try | Right | Only you can show it, because |
 |---|---|---|
-| Both on Wi-Fi, a whole match | The same score on both. You are at the bottom on both. Your own hits flash and sound at once | No phone has run it: its speed, sound and touch are unknown |
-| One on Wi-Fi, one on mobile data | The ball never jumps. The rival's paddle is smooth | Real delay comes in lumps. The tests used made-up delays |
+| Two phones on Wi-Fi, a whole match | The same score on both. Your own hits flash and sound at once | No phone has run it: its speed, sound and touch are unknown |
+| One on Wi-Fi, one on mobile data | Nothing jumps. The rival is smooth | Real delay comes in lumps. The tests used made-up delays |
 | Turn Wi-Fi off on one phone | It carries on within a few seconds | Changing network can't be tried on one computer |
-| Lock one phone for 5 seconds | The other says they've gone quiet, then that they're back | Each phone freezes a locked page in its own way |
-| Lock one phone for 15 seconds | The other wins | The same |
-| Add a third player to the room | All six are the ordinary games | |
-| Connect a TV, if you have one | The match, as you both play. Never the last round, so never The Storm | A TV's browser is slow |
+| Lock one phone for 5 seconds, then for 15 | 5: they've gone quiet, then they're back. 15: the other one wins. In a race, theirs runs on with its hands off | Each phone freezes a locked page in its own way |
+| A third player in a Classic room | The games for two are the ordinary ones. Races, Common Ground and Trio are live for all three | |
+| The TV, in every kind of round | It is smooth, it never shows a score early, and the last round stays dark until the winner | A TV's browser is slow |
+| A party game | Your figure moves as your thumb does, about a quarter of a second later | The TV adds its own delay, and nobody has felt it |
+| Turn the TV off in a party round, and on again | The round goes on without it, and it comes back to where the room is | |
 
-**And in each game:**
+**Game by game:**
 
 | Game | Look for |
 |---|---|
 | **Puck Rush** | Your stick stays under your thumb. The puck leaves it at once when you strike. Theirs doesn't jump |
-| **Cue Ball** | You see their cue move while they aim. Their shot plays out the same on both phones, and every ball stops in the same place |
-| **Curl Champ** | Their aim is a red ring. The frost is in the same place for both of your stones. Sweeping answers at once |
-| **Blockzone** | Clear two rows together: the other phone's walls light within a moment, and the rows land about three seconds later. Clearing two or more takes them off |
-| **The Storm** | Take gold before lightning reaches it: the other phone is warned, then strikes come in your colour. Theirs never takes your last hit |
+| **Cue Ball** | You see their cue move while they aim. Every ball stops in the same place on both phones |
+| **Curl Champ** | Their aim is a red ring. The frost is in the same place for both of your stones |
+| **Blockzone** | Clear two rows together: the other phone's walls light within a moment, and the rows land about three seconds later |
+| **The Storm** | Take gold before lightning reaches it: the other phone is warned, then strikes come in your colour |
+| **The Divide, Circuit Duel** | You see their line or their turns as they make them. When you both go for one place, both phones agree who had it |
+| **Common Ground, Trio, Word Thief** | When you both go for one thing, one phone has it and the other says it was just missed |
+| **The races** | The others are see-through and smooth, and nobody can touch you. Your place and the gaps match on every phone |
+| **The party games** | A stranger on the sofa understands each one from its one line |
 
-**Also unproved until it's up:** that Cloudflare runs the live server as this computer did, what it does to a match when it moves the match to another
-of its machines or when a deploy lands in the middle of one, and the cost. It should be pennies for two phones.
+**Also unproved until it's up:** that Cloudflare runs the live server as this computer did, what it does to a match when it moves it to another of its machines or a
+deploy lands in the middle of one, and the cost. It should be pennies for a few phones.
 
-**Tell Claude:** anything that felt late, jumped or went silent, which phone, and whether it was on Wi-Fi or mobile data.
+**Tell Claude:** anything that felt late, jumped or went silent, which game and which phone, and whether it was on Wi-Fi or mobile data.
 
-**Ask a friend to play an ordinary room** the same day. They should notice nothing.
+**Ask a friend to host an ordinary room** the same day. They should notice nothing.
 
 ---
 
@@ -120,7 +139,7 @@ already started ends by itself in about 20 seconds, and nobody scores it.
 
 **Or** send a session in **Joulz deploy**: *"On main, run box C of docs/live/go-live.md. JOULZ.UK."*
 
-**Right:** your next friendly room has the ordinary games. To open it again, set `open` back to `TRUE`.
+**Right:** your next room has the ordinary games and the ordinary TV, and asks for no kind of room. To open it again, set `open` back to `TRUE`.
 
 **Don't:**
 
@@ -148,9 +167,12 @@ Under **Zone Resources** choose **Specific zone**, `joulz.uk`.
 
 ---
 
-## Later: for everybody
+## Later
 
-Not now, and not by this page's switch. First a week of rehearsals with none wrong (box D, five rounds on each of five days, 150 matches), then a pull
+**Live Ranked**, for you and one friend: Rally only, and it does count for your ratings. Ask a session in **Joulz deploy**: *"Do box F of docs/live/go-live.md."*
+It needs a deploy of its own, so leave it until friendly rooms have gone well.
+
+**For everybody:** not now, and not by this page's switch. First a week of rehearsals with none wrong (box D, five rounds on each of five days), then a pull
 request that turns the switches on in the repo and changes the four check lines in `decisions-dec30.md`, part B, which you have to approve.
 
 ---
@@ -160,13 +182,14 @@ request that turns the switches on in the repo and changes the four check lines 
 - `scripts/live-server.sh` takes the copy as its first word and refuses without it. Here that is always `joulz.uk`. It asks for the copy's name before it
   changes anything: answer only after Joe has said so.
 - Keys come from the environment. Never print, write down or commit one. If a step doesn't say what is right, stop and report.
-- **`JOULZ_LIVE_HOSTS=1` belongs to every deploy of joulz.uk from now on.** It puts the six live games into the build, for the rooms the database lets in. The
-  repo's switches stay off. A deploy without it is safe: the live games are simply gone until the next deploy with it. `look` says which it is.
+- **`JOULZ_LIVE_HOSTS=1` belongs to every deploy of joulz.uk from now on.** It puts everything on this page into the build (`vite.config.ts`, `FOR_HOSTS`): the
+  games for two, the races, the tables, the party games, the kinds of room, Connect a TV, watching and the TV show, for the rooms the database lets in. The repo's
+  switches stay off. Ranked isn't in it (box F). A deploy without it is safe: the live games are simply gone until the next deploy with it. `look` says which it is.
 
 **A. Up, and shut.** First say what will change, with `--dry-run` at the end of the three `live-server.sh` lines that change something. Then, after Joe's
 word, in this order.
 
-The app, with the live games in it. Its migrations add the table `live_door`, shut and empty. Deploy it as `docs/local-deploy.md` says, with this in front:
+The app, with the live games in it. Its migrations add `live_door` and the room features' rows, all shut. Deploy it as `docs/local-deploy.md` says, with this in front:
 
 ```bash
 JOULZ_LIVE_HOSTS=1 bash scripts/deploy-local.sh <the secrets file>
@@ -193,13 +216,13 @@ bash scripts/live-server.sh joulz.uk look
 `look` must say the live server is on the site, both kinds of match `off`, and `The app's half: in this build`. If `joulz.uk` turns out to be joined to the
 app by a Route and not as a Custom domain (Workers & Pages → joulz → Settings → Domains & Routes), stop and report: the live server couldn't reach the app.
 
-Then on. Nobody is dealt a live round while the door is shut:
+Then on, with the TV's channel. Nobody is dealt a live round while the door is shut:
 
 ```bash
-echo joulz.uk | bash scripts/live-server.sh joulz.uk on
+echo joulz.uk | bash scripts/live-server.sh joulz.uk on show
 ```
 
-Rehearse once (box D, about 5 minutes), and last:
+Rehearse once (box D, both lines, one after the other), and last:
 
 ```bash
 bash scripts/live-server.sh joulz.uk who
@@ -222,13 +245,19 @@ It prints the host's name in that room. If that isn't Joe, stop. It refuses a gu
 echo joulz.uk | bash scripts/live-server.sh joulz.uk open
 ```
 
+And the kinds of room, Connect a TV and watching, for the same rooms:
+
+```bash
+echo joulz.uk | bash scripts/room-features.sh open all
+```
+
 **C. The off switch:**
 
 ```bash
 echo joulz.uk | bash scripts/live-server.sh joulz.uk stop
 ```
 
-It changes one row in the database and deploys nothing. It works from any checkout.
+It changes one row in the database and deploys nothing. It works from any checkout. It shuts everything on this page, the room features and the TV show too.
 
 **D. Rehearse** with scripted players in made-up rooms, so nobody's results are touched (`--rounds=5` is about 25 minutes: run it in the background):
 
@@ -237,10 +266,14 @@ bash scripts/live-server.sh joulz.uk key
 ```
 
 ```bash
-bun scripts/live-rehearse.ts --at=https://joulz.uk --rounds=1 --only=rally,puck-rush,blockzone,cue-ball,curl-champ,storm
+bun scripts/live-rehearse.ts --at=https://joulz.uk --rounds=1 --only=rally,puck-rush,blockzone,cue-ball,curl-champ,storm,divide,circuit,common,trio,thief
 ```
 
-Keep `--only`: the whole-room matches have nowhere to be handed in, because that half of the app is off. The app replays each match, then puts it aside in `live_quarantine` as `no such room`. If it says a live line doesn't open from this machine, that is the
+```bash
+bun scripts/live-rehearse.ts --at=https://joulz.uk --rounds=1 --only=trio-room-8,races
+```
+
+The app replays each match, then puts it aside in `live_quarantine` as `no such room`. If it says a live line doesn't open from this machine, that is the
 cloud session's own network. Report it, and don't work around it: Joe's phones are then the first to try it.
 
 **E. Take the live server itself off.** Not needed to turn live games off. An hour after box C:
@@ -251,11 +284,17 @@ echo joulz.uk | bash scripts/live-server.sh joulz.uk off
 
 `… unroute` instead of `… off` takes its address away at once.
 
-# For the Claude session: the live races
+**F. Live Ranked**, only when Joe asks for it, and with his friend's username. The whole of it is in `docs/rated/live-ranked.md`. Deploy with
+`JOULZ_LIVE_RANKED=1` beside `JOULZ_LIVE_HOSTS=1`, then:
 
-Hover, Downhill, Vertigo, Swerve, Slipstream, Apex, Moon Climb and Orbit, for the whole room (`docs/live/races.md`). Everything above holds for them too.
+```bash
+bun scripts/live-ranked.ts let <username>
+```
 
-- **Races are asked for by name**, beside `JOULZ_LIVE_HOSTS=1`: `JOULZ_LIVE_RACES=hover,orbit`, or `all`. Without it no race is in the build, and the
-  deploy is safe. The build prints `[live-races]` and the races it has.
-- The live server has to be one that carries them: `/live/crowd/supported` names them.
-- To rehearse them, put `--only=races` (or `hover`, `apex-16`, …) on the rehearsal in box D.
+once for each of the two, and
+
+```bash
+bun scripts/live-ranked.ts open
+```
+
+Its own off switch is `bun scripts/live-ranked.ts stop`. Box C stops it too, but leaves a ranked match being played with a live round nobody scores, so stop Ranked first.

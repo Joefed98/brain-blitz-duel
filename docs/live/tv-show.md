@@ -11,19 +11,13 @@ Three things have to be true, and each is off or shut by itself:
 
 | | Where | Who it lets in |
 |---|---|---|
-| The show is in the build | `JOULZ_TV_SHOW=1` in front of the deploy (`scripts/tv-show/plugin.ts`). The repo's `TV_SHOW_ENABLED` stays `false` | Nobody yet |
+| The show is in the build | `JOULZ_LIVE_HOSTS=1` in front of the deploy brings it with everything else live ([go-live.md](go-live.md)); `JOULZ_TV_SHOW=1` is the show alone (`scripts/tv-show/plugin.ts`). The repo's `TV_SHOW_ENABLED` stays `false` | Nobody yet |
 | The live server's show channel | `bash scripts/live-server.sh joulz.uk on show` | Nobody yet |
 | The door | The one row of `live_door` ([go-live.md](go-live.md), boxes B and C) | Rooms hosted by an account on its list |
 
 **The door is the live rounds' own.** Opening it for live Rally opens it for the show, if the show is in the build, and shutting it shuts
 both, within 5 seconds and with no deploy. Without the second, the show still works: it asks every two seconds, like the TV today, but live
 scores come with each answer and puzzle progress doesn't come at all.
-
-To deploy it with live Rally, both flags go in front of the same command:
-
-```bash
-JOULZ_LIVE_HOSTS=1 JOULZ_TV_SHOW=1 bash scripts/deploy-local.sh <the secrets file>
-```
 
 The build must print `[tv-show] the TV game show is in this build`. The test address has it on already (`TEST_SWITCHES`); its own door has to be
 opened the same way.

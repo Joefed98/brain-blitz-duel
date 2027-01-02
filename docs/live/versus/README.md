@@ -48,7 +48,7 @@ The Divide and Circuit Duel are Joulz games, so they come up only as a friendly 
 | `live-gate-check` | every game's recorded match still plays as it did |
 
 What a run here can't prove: how it feels on a phone, a real mobile line, a real TV, or the live server on Cloudflare itself. For that:
-`bun scripts/live-rehearse.ts --at=https://test.joulz.uk`, then a room you host.
+the steps in [go-live.md](../go-live.md).
 
 ## Worth knowing
 
