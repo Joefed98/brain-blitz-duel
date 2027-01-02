@@ -4,7 +4,7 @@
  * Drawing only: src/puzzles/balanceShared.tsx keeps the log, the rules and the controls, and lays its buttons over the
  * places `balanceLayout` gives. The finish (`BalanceFinish`) and the performance box (`BalanceBox`) are drawn here too.
  */
-import { memo, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { numberArt } from "@/components/puzzles/number/overhaul";
@@ -463,11 +463,11 @@ const PivotRays = memo(function PivotRays({ x, y, r }: { x: number; y: number; r
 });
 
 /** The light round a pivot, kept to the pivot's own part of the screen. */
-function Rays({ id, x, y, r, clip, turn, opacity }: { id: string; x: number; y: number; r: number; clip: string; turn: number; opacity: number }) {
+function Rays({ id, x, y, r, clip, turn, opacity, scale }: { scale: number; id: string; x: number; y: number; r: number; clip: string; turn: number; opacity: number }) {
   if (opacity <= 0) return null;
   return (
     <g clipPath={`url(#${clip})`} opacity={opacity}>
-      <g fill={`url(#${id})`} transform={`rotate(${turn * 180 / Math.PI} ${x} ${y})`}>
+      <g fill={`url(#${id})`} transform={`translate(${x} ${y}) rotate(${turn * 180 / Math.PI}) scale(${scale}) translate(${-x} ${-y})`}>
         <PivotRays x={x} y={y} r={r} />
       </g>
     </g>
@@ -483,13 +483,16 @@ function parts(layout: BalanceLayout): { top: number; bottom: number }[] {
 function FinishLight({ layout, views, on }: { layout: BalanceLayout; views: readonly ScaleView[]; on: "sky" | "scales" | "bars" }) {
   const id = `bg${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const clock = useFinishClock("balance");
+  const sunRays = useMemo(() => on === "sky" && clock?.outcome.result === "win"
+    ? rayPath(layout.cx, layout.height * SUN, 26, 62 * layout.k, 250 * layout.k, 0.05, 0.4)
+    : undefined, [on, clock?.outcome.result, layout.cx, layout.height, layout.k]);
   if (!clock) return null;
   const { p } = clock;
   const over = on === "bars";
   const { width, height, k, cx } = layout;
   const burst = span(p, 0.08, 0.4);
   const settle = span(p, 0.72, 1);
-  const reach = 330 * k * (0.35 + 0.65 * burst);
+  const reach = 330 * k;
   const sun = height * SUN;
   return (
     <g>
@@ -519,7 +522,7 @@ function FinishLight({ layout, views, on }: { layout: BalanceLayout; views: read
       {on === "sky" && clock.outcome.result === "win" ? (
         <g opacity={burst}>
           <circle cx={cx} cy={sun} r={232 * k} fill={`url(#${id}-sun)`} />
-          <path d={rayPath(cx, sun, 26, 62 * k, 250 * k, 0.05, 0.4)} fill={`url(#${id}-beam)`} />
+          <path d={sunRays} fill={`url(#${id}-beam)`} />
         </g>
       ) : null}
       {views.map((view, i) => {
@@ -527,7 +530,7 @@ function FinishLight({ layout, views, on }: { layout: BalanceLayout; views: read
         const g = layout.scales[i]!;
         return (
           <g key={i}>
-            <Rays id={`${id}-ray${i}`} x={g.cx} y={g.beamY} r={reach} clip={`${id}-part${i}`} turn={i * 0.05 + p * 0.1} opacity={burst * (over ? 0.9 : 1) * (1 - 0.62 * settle)} />
+            <Rays id={`${id}-ray${i}`} x={g.cx} y={g.beamY} r={reach} scale={0.35 + 0.65 * burst} clip={`${id}-part${i}`} turn={i * 0.05 + p * 0.1} opacity={burst * (over ? 0.9 : 1) * (1 - 0.62 * settle)} />
             {over ? null : <circle cx={g.cx} cy={g.beamY} r={78 * k * (0.4 + 0.6 * burst)} fill={`url(#${id}-pivot)`} opacity={burst * (1 - 0.94 * settle)} />}
           </g>
         );

@@ -169,6 +169,7 @@ function nightfall(v: Scene, c: Pt, r: number, dark: number, pool: number): void
 
 export function paintVertigoShut(ctx: Ctx, s: VgState, size: CanvasSize, p: number): void {
   const main = vgLaid(s);
+  if (p > 0 && p < 1 && s.s >= main.course.gate * 0.9) p -= 0.09 * Math.sin(Math.PI * p);
   const c = main.course;
   const d = vgDartAt(s);
   // On the road it had reached; in the air, on the road it was going to.
@@ -234,8 +235,7 @@ export function paintVertigoShut(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
 }
 
 /** Where the last fall went over: its place, side and piece (the sim keeps the place and the side; a fall on a route is shown on its short one). */
-function overAt(s: VgState): { i: number; at: number; side: number; L: VgLayout } {
-  const L = vgLaid(s);
+function overAt(s: VgState, L: VgLayout): { i: number; at: number; side: number; L: VgLayout } {
   const c = L.course;
   const falling = s.phase === VG_FALL;
   let i = s.pi;
@@ -265,7 +265,8 @@ function landUnder(v: Scene, L: VgLayout, lip: number, road: number): Isle {
 }
 export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: number): void {
   const main = vgLaid(s);
-  const { i, at, side, L } = overAt(s);
+  if (p > 0 && p < 1 && s.s >= main.course.gate * 0.9) p -= 0.09 * Math.sin(Math.PI * p);
+  const { i, at, side, L } = overAt(s, main);
   const c = main.course;
   const q = c.pieces[i]!;
   // Off a side: the kerb it rolled over. Into a gap: the open end of the road, from beside it. Through a tile: the tiles
@@ -289,6 +290,9 @@ export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
     : tiles ? [[lip - 2.6, 0.5, 1.75], [lip + 0.2, 0.2, -2.1]]
     : [[lip - 2.1, edge + look * 0.75, 1.75], [lip + 0.75, edge + look * 0.5, -2.1]];
   const v = sceneOf(ctx, s, size, { ...spec(M, eye[0], eye[1], lens(64, size)), up: [look * 0.12, 1, 0] });
+  // Keep the ball and the kerb at full detail. Use the existing light scenery
+  // on a slow canvas as soon as the camera switches to the drop.
+  if (v.lite && "laid" in s) v.lean = true;
   v.at = lip;
   v.lamps = 0;
   const [inner, outer] = [on(v, L, lip, edge - look), on(v, L, lip, edge)];
@@ -346,9 +350,7 @@ export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
 
 /** The finish at `p`; the boost cells keep their place over it. */
 export function drawVertigoFinish(ctx: Ctx, s: VgState, size: CanvasSize, end: RoundOutcome, p: number): void {
-  // The last section of road stays visible a little longer on a late fall.
-  const nearGate = end.result === "loss" && s.s >= vgLaid(s).course.gate * 0.9;
-  if (p > 0 && p < 1) p += (end.result === "win" ? 0.055 : nearGate ? -0.09 : 0) * Math.sin(Math.PI * p);
+  if (end.result === "win" && p > 0 && p < 1) p += 0.055 * Math.sin(Math.PI * p);
   if (end.result === "win") paintVertigoWin(ctx, s, size, p);
   else if (end.cause === "edge") paintVertigoEdge(ctx, s, size, p);
   else paintVertigoShut(ctx, s, size, p);

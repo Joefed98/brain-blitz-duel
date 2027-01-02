@@ -3,7 +3,7 @@
  * a dark board that fills the screen, square on the 5x5. Drawing only: kakuro.tsx keeps every rule, entry and answer. Every
  * stamp plays on this board; the intro example keeps its own.
  */
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { memo, useMemo, type CSSProperties, type ReactNode } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
@@ -210,6 +210,29 @@ export function KakuroDusk({ p, padTop }: { p: number; padTop: number }) {
   );
 }
 
+// Only the group's opacity varies during a pop. Keep the path coordinates and stars fixed.
+const TileFlash = memo(function TileFlash({ cell, x, y, cw, ch, spring }: {
+  cell: number; x: number; y: number; cw: number; ch: number; spring: boolean;
+}) {
+  const n = spring ? 22 : 11;
+  const ray = (k: number) => {
+    const a = (k * 2 * Math.PI) / n + (cell % 3) * 0.2 + (k % 3) * 0.07;
+    const far = cw * (spring ? 1.5 : 0.98) * (0.72 + 0.28 * (((k * 5) % 4) / 3));
+    return `M${(x + Math.cos(a) * cw * 0.56).toFixed(1)} ${(y + Math.sin(a) * ch * 0.4).toFixed(1)}L${(x + Math.cos(a) * far).toFixed(1)} ${(y + Math.sin(a) * far).toFixed(1)}`;
+  };
+  const all = Array.from({ length: n }, (_, k) => k);
+  const [sx, sy] = [x + cw * 0.34, y - ch * 0.3];
+  return (
+    <>
+      <circle cx={x} cy={y + ch * 0.1} r={cw * (spring ? 1.7 : 1.15)} fill="url(#nkk-glow)" />
+      <path d={all.map(ray).join("")} stroke="#fff2a0" strokeWidth="0.8" strokeOpacity="0.75" />
+      {spring ? <path d={all.filter((k) => k % 3 === 0).map(ray).join("")} stroke="#fffef0" strokeWidth="1.3" /> : null}
+      <circle cx={sx} cy={sy} r="8" fill="url(#nkk-star)" />
+      <path d={`M${sx - 12} ${sy}L${sx} ${sy - 0.8}L${sx + 12} ${sy}L${sx} ${sy + 0.8}ZM${sx} ${sy - 9.5}L${sx + 0.8} ${sy}L${sx} ${sy + 9.5}L${sx - 0.8} ${sy}Z`} fill="#fffef4" />
+    </>
+  );
+});
+
 /** The light round the tiles that are up, drawn over the board in its own box: long fine rays from each and a star at its corner. */
 export function KakuroSparks({ board, clock, last, style }: { board: Board; clock: FinishClock | null; last: number | null; style: { left: number; top: number; width: number; height: number } }) {
   if (clock?.outcome.result !== "win" || clock.p >= 0.96) return null;
@@ -230,21 +253,9 @@ export function KakuroSparks({ board, clock, last, style }: { board: Board; cloc
         const x = 5 + (col + 0.5) * cw;
         const y = 5 + (row + 0.42) * ch;
         const spring = cell === last && clock.p > 0.68;
-        const n = spring ? 22 : 11;
-        const ray = (k: number) => {
-          const a = (k * 2 * Math.PI) / n + (cell % 3) * 0.2 + (k % 3) * 0.07;
-          const far = cw * (spring ? 1.5 : 0.98) * (0.72 + 0.28 * (((k * 5) % 4) / 3));
-          return `M${(x + Math.cos(a) * cw * 0.56).toFixed(1)} ${(y + Math.sin(a) * ch * 0.4).toFixed(1)}L${(x + Math.cos(a) * far).toFixed(1)} ${(y + Math.sin(a) * far).toFixed(1)}`;
-        };
-        const all = Array.from({ length: n }, (_, k) => k);
-        const [sx, sy] = [x + cw * 0.34, y - ch * 0.3];
         return (
           <g key={cell} opacity={up}>
-            <circle cx={x} cy={y + ch * 0.1} r={cw * (spring ? 1.7 : 1.15)} fill="url(#nkk-glow)" />
-            <path d={all.map(ray).join("")} stroke="#fff2a0" strokeWidth="0.8" strokeOpacity="0.75" />
-            {spring ? <path d={all.filter((k) => k % 3 === 0).map(ray).join("")} stroke="#fffef0" strokeWidth="1.3" /> : null}
-            <circle cx={sx} cy={sy} r="8" fill="url(#nkk-star)" />
-            <path d={`M${sx - 12} ${sy}L${sx} ${sy - 0.8}L${sx + 12} ${sy}L${sx} ${sy + 0.8}ZM${sx} ${sy - 9.5}L${sx + 0.8} ${sy}L${sx} ${sy + 9.5}L${sx - 0.8} ${sy}Z`} fill="#fffef4" />
+            <TileFlash cell={cell} x={x} y={y} cw={cw} ch={ch} spring={spring} />
           </g>
         );
       })}

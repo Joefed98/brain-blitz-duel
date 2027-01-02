@@ -1203,7 +1203,9 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
   const out = stormIsOut(s);
 
   deviceLayer(c, "storm2-field", (g) => paintField(g, 0, W, 0, H));
-  paintRain(c, 0, W, H, t, low ? 0.5 : 1);
+  // Let the rain thin as the arena settles, keeping the bright core clear.
+  const rain = ended ? (low ? 0.5 : 1) * (1 - span(p, 0, 0.55) * 0.75) : low ? 0.5 : 1;
+  paintRain(c, 0, W, H, t, rain);
 
   const nowMs = Date.now();
   const others = watched ? [] : rivalsNow(s, nowMs);
@@ -1652,7 +1654,8 @@ function paintKiller(c: Ctx, killer: { th: StormThreat; i: number } | null, s: S
       if (!(th.w & (1 << n))) continue;
       const b = laneOf(cause === "row", n);
       const mine = Math.abs((cause === "row" ? y : x) - b.at) <= b.w / 2 + STORM_SPARK_R;
-      if (on > 0) drawLiveBand(c, b, i + n * 3, still ? 0 : beat, on * (mine ? 1 : 1 - span(p, 0.1, 0.24)), 12);
+      const fade = on * (mine ? 1 : 1 - span(p, 0.1, 0.24));
+      if (fade > 0) drawLiveBand(c, b, i + n * 3, still ? 0 : beat, fade, 12);
       if (mine && trace_ > 0) {
         inBand(c, b, () => {
           c.fillStyle = rgba([190, 30, 56], trace_ * 0.35);
@@ -1736,16 +1739,16 @@ function paintLossArcs(c: Ctx, cause: StormCause | null, x: number, y: number, p
     // Hair forks off it, each a hard zigzag.
     c.strokeStyle = rgba([255, 70, 110], 0.75 * a);
     c.lineWidth = 0.9;
+    c.beginPath();
     for (let j = 0; j < 3; j++) {
       const from = pts[1 + Math.floor(hash(seed + id, 60 + j) * (n - 1))]!;
       const out = (j % 2 ? 1 : -1) * (12 + 14 * hash(seed + id, 70 + j));
-      c.beginPath();
       c.moveTo(from[0], from[1]);
       c.lineTo(from[0] + dx * 12 - dy * out * 0.4, from[1] + dy * 12 + dx * out * 0.4);
       c.lineTo(from[0] + dx * 7 - dy * out * 0.7, from[1] + dy * 7 + dx * out * 0.7);
       c.lineTo(from[0] + dx * 19 - dy * out * 1.3, from[1] + dy * 19 + dx * out * 1.3);
-      c.stroke();
     }
+    c.stroke();
   };
   if (cause === "row") {
     for (const d of [-1, 1]) arc(x + d * lerp(14, 230, run), y - 112, x + d * lerp(14, 230, run), y + 112, d + 2);
