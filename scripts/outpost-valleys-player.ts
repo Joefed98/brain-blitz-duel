@@ -3,10 +3,11 @@
  * valley and every kind's way through it, the twist, and the next wave's enemies and counts. Each acts at a person's pace:
  * seconds to take a wave in, then seconds for each choice (a build or an upgrade is two touches).
  *
- *   bun scripts/outpost-valleys-player.ts [deals=24] [level|all] [players joined by +|all] [first=1001] [--json]
+ *   bun scripts/outpost-valleys-player.ts [deals=24] [level|all] [players joined by +|all] [first=1001|deals|deals40]
  *
  * Runs on every processor, one worker each. outpost-valleys-deal.ts proves the deals with the master here.
  */
+import { vyCanRaise } from "../src/lib/arcade/outpostValleys";
 import { spawn } from "node:child_process";
 import { cpus } from "node:os";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -102,6 +103,7 @@ function bridgeHand(D: VyDeal, rule: Hand | null): (s: VyState) => Act | null {
       want = call;
       due = s.tick + rule.lag;
     }
+    if (want >= 0 && s.tick >= due && !(want ? vyCanRaise(s) : s.up)) want = -1;
     if (want >= 0 && s.tick >= due) {
       const a = [VY_BRIDGE, 0, want] as const;
       if (want && rule.how !== "tip" && (!rule.again || s.winch < 240)) used = true;
@@ -398,6 +400,8 @@ export const PLAYERS: Record<string, (D: VyDeal, r: Rand, o: Style) => Brain> = 
   "master, bridge only to bunch": (D, r, o) => master(D, r, { ...o, only: "bunch" }),
   "master, bridge only to turn": (D, r, o) => master(D, r, { ...o, only: "turn" }),
   "master, bridge only to tip": (D, r, o) => master(D, r, { ...o, only: "tip" }),
+  /** The master with a practised hand: quicker to choose, as a player who has met the deal before is. */
+  practised: (D, r, o) => master(D, r, { look: 0.9, each: 0.75, ...o }),
   "good, never uses the bridge": (D, r, o) => good(D, r, { ...o, noBridge: true }),
   learned,
 };
@@ -431,7 +435,7 @@ export interface Played {
 export function playRound(seed: number, level: VyLevel, who: string, o: Style = {}, keep = false): Played {
   const D = vyDeal(seed, level), s = vyStart(D), r = randOf(seed * 31 + who.length * 977 + (o.salt ?? 0) * 7919);
   const P = PLAYERS[who]!(D, r, o), events: ArcadeInputEvent[] = [], fights: number[] = [];
-  let hand: ((s: VyState) => Act | null) | null = null, next = 0, wave = -1, done = false, press = false, last = false;
+  let hand: ((s: VyState) => Act | null) | null = null, next = 0, wave = -1, done = false, press = false, last = false, touched = -99;
   vyQuietly(() => {
     while (!s.ended) {
       let a: Act | null = null;
@@ -444,7 +448,9 @@ export function playRound(seed: number, level: VyLevel, who: string, o: Style = 
           hand = null;
           P.open?.(s);
         }
-        if (!done && s.tick >= next) {
+        if (s.tick + 1 - touched < 34) {
+          // The hand is still on its way.
+        } else if (!done && s.tick >= next) {
           a = P.plan(s);
           if (a) next = s.tick + P.each;
           else {
@@ -456,10 +462,14 @@ export function playRound(seed: number, level: VyLevel, who: string, o: Style = 
       } else {
         if (s.wave === VY_WAVES - 1) last = true;
         hand ??= bridgeHand(D, P.hand(s));
-        a = hand(s);
+        // No two touches closer than a person's pace (HUMAN_LIMITS: 0.25 s to react, 0.15 s to move).
+        if (s.tick + 1 - touched >= 24) a = hand(s);
       }
       const e = a ? ev(s, a) : null;
-      if (e) events.push(e);
+      if (e) {
+        events.push(e);
+        touched = e.t;
+      }
       vyAdvance(D, s, e);
     }
   });
@@ -505,11 +515,14 @@ if (import.meta.main) {
     process.stdout.write(JSON.stringify(jobs.map(([i, j]) => [i, playRound(...j)])));
   } else {
     const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+    // `deals` for the first seed: the proved deals themselves (outpostDealValleys.server.ts), from the first.
     const [n = "24", lv = "all", wh = "beginner+good+master", from = "1001"] = args;
+    const bank = from.startsWith("deals") ? (await import("../src/lib/duel/outpostDealValleys.server")).OUTPOST_DEAL_VALLEYS : null;
+    const seedAt = (l: VyLevel, i: number) => (bank ? bank[l][(Number(from.slice(5) || 0) + i) % bank[l].length]! : Number(from) + i);
     const levels = lv === "all" ? VY_LEVELS : (lv.split(",") as VyLevel[]);
     const who = wh === "all" ? [...TABLE] : wh.split("+").map((w) => (PLAYERS[w] ? w : Object.keys(PLAYERS).find((k) => k.endsWith(w))!));
     const jobs: Job[] = [];
-    for (const l of levels) for (const w of who) for (let i = 0; i < Number(n); i++) jobs.push([Number(from) + i, l, w]);
+    for (const l of levels) for (const w of who) for (let i = 0; i < Number(n); i++) jobs.push([seedAt(l, i), l, w]);
     const t = Date.now(), rows = await runJobs(jobs);
     for (const l of levels) {
       console.log(`\n${l}`);
