@@ -244,7 +244,7 @@ export function NoClockReveal({ puzzle, myAnswer, myCorrect, myExtra }: { puzzle
         header={null}
         score={null}
         stage={
-          <div ref={board} data-skin-off="" className="answer-reveal-content relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto jz-text-label">
+          <div ref={board} data-skin-off="" className="answer-reveal-content relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto text-base">
             <div ref={tray} aria-hidden="true" data-reveal-tray="" className="reveal-tray" />
             <SolutionSwitch type={puzzle.type} root={board} onChange={() => undefined} off={gameViews.groups.length > 0} />
             <div ref={card} data-reveal-card="" className="reveal-card">
@@ -1506,7 +1506,7 @@ function LiveAnswerReveal({
         ) : null}
         {/* The board fills the template's stage box; the tray behind its card hugs what the card draws (useRevealFit,
            until each family's boards draw at the box's size: S5). */}
-        <div ref={solvedBoard} data-skin-off data-race-hidden={lanesOn && roomView ? "" : undefined} className="answer-reveal-content relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto jz-text-label animate-rise-settle">
+        <div ref={solvedBoard} data-skin-off data-race-hidden={lanesOn && roomView ? "" : undefined} className="answer-reveal-content relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start overflow-x-hidden overflow-y-auto text-base animate-rise-settle">
           <div ref={trayRef} aria-hidden="true" data-reveal-tray className="reveal-tray" />
           {/* Drawn from the first frame (P2, 22 Nov 2026): while a room's board is still on its way, its row is held. */}
           {answersReady && !solutionLock ? <SolutionSwitch type={puzzle.type} root={solvedBoard} onChange={setSwitchState} off={gameViews.groups.length > 0} /> : !solutionLock && gameViews.groups.length === 0 ? (
