@@ -28,7 +28,14 @@ A board that runs on the real clock (cards, bombs, a race) would run on while th
 Files: `src/lib/guides/` (types, index, the clock), `src/components/guide/` (the view, the film, the change between steps),
 `public/guides/<type>.json` (built, fetched when needed), `src/lib/guides/index.data.ts` (built).
 
+A game that is slow to draw its first board opens on a picture of it (`public/guides/<type>.webp`): every 3D game, and any other
+whose spec says `poster: true` (only where its first part stands still at its start: a board on the real clock has moved on).
+
 ## Redo a game when its stamp changes
+
+A level's pace stamp alone (`paceRev`: its clock and full-speed time) does not put a guide out of date, as with the demos
+(`playStamps`, `src/lib/duel/dealSignature.ts`). Rebuild it anyway to show the new clock. When the demo's board has changed, the
+game's play stops with what no longer holds ("the 2 has a side to spare"): choose the same lesson's place on the new board.
 
     bun scripts/guides.ts --stale            which guides are behind
     bun scripts/staged-demos.ts <type>       re-record the demo it is cut from (if that has not been done)

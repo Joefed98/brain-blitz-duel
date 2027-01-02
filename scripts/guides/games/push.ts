@@ -10,7 +10,7 @@ export default defineGuide({
       kind: "skill",
       title: "Gold opens the shutter",
       words: "Push the gold crate onto its plate. It holds the shutter open.",
-      play: { clip: "Gold holds the shutter open", from: 200, to: 3000, cam: ROOM, marks: [{ at: 1900, ms: 1100, kind: "ring", on: [46, 356, 46, 60], say: "Open", side: "right" }] },
+      play: { clip: "Gold holds the shutter open", from: 200, to: 3000, cam: ROOM, marks: [{ at: 1900, ms: 1100, kind: "ring", on: [254, 348, 46, 60], say: "Open", side: "left" }] },
     },
     { kind: "score", title: "Where the 200 points are", words: "Finishing is worth 150. Speed and few pushes are the last 50." },
     {
@@ -22,8 +22,8 @@ export default defineGuide({
         holds: [[60, 2000]],
         cam: ROOM,
         marks: [
-          { at: 60, kind: "ring", on: [[178, 416, 36, 50], [52, 532, 36, 50], [262, 532, 36, 50]], say: "3 marks", side: "above" },
-          { at: 60, kind: "say", on: [136, 474, 40, 50], say: "but 2 crates", side: "right" },
+          { at: 60, kind: "ring", on: [[93, 462, 40, 56], [175, 462, 40, 56]], say: "2 marks", side: "above" },
+          { at: 60, kind: "say", on: [134, 462, 40, 56], say: "but 1 crate", side: "below" },
         ],
       },
     },

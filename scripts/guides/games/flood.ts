@@ -22,7 +22,7 @@ export default defineGuide({
     {
       kind: "master",
       title: "Reach for the far side",
-      words: "The biggest patch is not always best. Open a way to what is furthest off.",
+      words: "Pick the colour that carries you furthest, not just the patch beside you.",
       play: { clip: "Touching corners join", from: 2300, to: 5000, holds: [[2360, 1900]], cam: TOP, marks: [{ at: 2360, kind: "ring", on: [266, 96, 113, 220], say: "Still far from both floods", side: "left" }] },
     },
   ],
