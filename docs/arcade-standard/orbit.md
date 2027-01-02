@@ -14,6 +14,9 @@ checkpoint rules for what hits what, and the score's parts are orbitRev 21's. Wh
 - **You see how far this launch goes.** A line of dots runs out ahead of the rocket, grows as the charge fills and ends, in white, where the
   launch would. It shows from the moment the engine lights. The help says what it is.
 - **A crash or a lost flight goes back to the furthest planet reached,** not the last of every five, and costs 0.4 seconds (0.67 before) as well as the flight.
+- **A tap at the very end of that hold is kept** (2 Jan 2027, inside the same stamp): one in its last 6 ticks (`ORBIT_KEEP_TICKS`, a
+  tenth of a second) launches on the first tick after it. An earlier one is lost as before, and a kept one never goes into the
+  crossing between a pair of planets.
 - **200 is home in 70 s (68.5 s on Normal)** (55 s, 50 s, 50 s and 52.5 s before).
 - **The pin** `arcadePreDifficulty` deals orbitRev 21 as before. Older rounds keep their flights, checkpoints and scores.
 

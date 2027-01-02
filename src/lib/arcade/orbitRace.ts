@@ -80,6 +80,9 @@ export type OrbitPaced = 1 | 2 | 3 | 4;
 export const orbitPacedOf = (level: OrbitRaceLevel): OrbitPaced => (ORBIT_RACE_LEVELS_LIST.indexOf(level) + 1) as OrbitPaced;
 /** A course's or a run's numbers: orbitRev 22's where it says so, orbitRev 20 and 21's otherwise. */
 export const raceNumbers = (c: { paced?: OrbitPaced | undefined } | null | undefined): OrbitRaceNumbers => (c?.paced ? OR22[c.paced - 1]! : OR);
+/** orbitRev 22: how long before the end of the hold after a slip a tap is kept (ticks, of its 24). Longer, and the rocket has turned too
+ * far from where it was tapped: at 10, tapping early cost more than it saved. */
+export const ORBIT_KEEP_TICKS = 6;
 const BODY = ORBIT_ROCKET_DIAMETER / 2;
 /** Half the craft's body on orbitRev 21 (px ×256): the 20 px body orbitRev 20 flies, half as big again. */
 export const ORBIT_CRAFT_BODY = 15 * FP;
@@ -162,6 +165,8 @@ export interface OrbitRaceFields {
   /** Why and when the last flight was lost (0 none, 1 crash, 2 missed). */
   why: number;
   lostAt: number;
+  /** orbitRev 22 on: 1 while a tap made in the last moments of the hold after a slip waits for the hold to end. */
+  kept?: number;
 }
 export type OrbitRaceState = OrbitRev3State & { race: OrbitRaceFields };
 export const isRaceState = (s: object | null | undefined): s is OrbitRaceState => !!(s as { race?: unknown } | null | undefined)?.race;
@@ -485,8 +490,14 @@ export function raceStep(state: OrbitRaceState, input: ArcadeInputEvent | null):
   const cfg = raceCfg(s.race);
   let tap = input !== null && input.k === ORBIT_INPUT_TAP;
   if ((s.hold ?? 0) > 0) {
+    // orbitRev 22: a tap in the hold's last moments goes as it ends (before it, and earlier in the hold, a tap is lost).
+    if (tap && s.race.paced && s.hold! <= ORBIT_KEEP_TICKS) s.race.kept = 1;
     s.hold = s.hold! - 1;
     tap = false;
+  } else if (s.race.kept) {
+    s.race.kept = 0;
+    // Never into the crossing between a pair: that is a crash nobody chose the moment of.
+    tap = tap || !innerLobe(s.race.here, s.angle);
   }
   // orbitRev 22: no launch before the engine has lit.
   if (tap && s.flying === 0 && !raceLit(s.race)) tap = false;

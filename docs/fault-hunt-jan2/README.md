@@ -95,7 +95,7 @@ All six are played by `touch-check`, which fails on each with the code as it was
 
 | Game | What a player feels | Where |
 |---|---|---|
-| Orbit | After a slip, taps do nothing for two thirds of a second, and nothing says so | `orbitRace.ts`, `s.hold` (`OR.recover`): the tap is dropped; one in its last moments could be kept, as a tap on the way out of a black hole is |
+| Orbit | After a slip, taps do nothing for two thirds of a second, and nothing says so | `orbitRace.ts`, `s.hold` (`OR.recover`): the tap is dropped; one in its last moments could be kept, as a tap on the way out of a black hole is. **Fixed 2 January inside orbitRev 22** (not yet dealt): one in the last 6 of its 24 ticks goes as the hold ends |
 | Spacewalk | A swipe made in the wait before a crossing is lost, so the first hop often needs two | `crossCargo.ts`, `waiting` (and `crossPaused` in `cross.tsx`, which throws them away on purpose): one made in the last moments could go as the crossing opens |
 | Flightpath | An arrow let go a moment before full draw isn't shot: it goes back to the start | Done inside bullRev 13: from 15 of the draw's 22 ticks a lift shoots, at the dot |
 | Apex | A push tapped while braking does nothing, though the button is lit | `racing.ts:786`, `s0.pedal >= 0`. **Fixed 2 January inside racingRev 7** (not yet dealt): the push is kept, its button lit, and goes as the brake is let go |

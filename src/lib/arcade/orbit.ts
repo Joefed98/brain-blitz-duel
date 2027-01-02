@@ -859,8 +859,10 @@ export function orbitCheckpoint(state: OrbitState): OrbitCheckpoint {
   const nocp = state as { noCp?: number };
   if (nocp.noCp) values.push(nocp.noCp);
   // orbitRev 20 (the race to the sun): the catch, the charge and the slips, last (earlier states never carry `race`).
-  const race = (state as { race?: { charge: number; depth: number; crashes: number; misses: number; skips: number } }).race;
+  const race = (state as { race?: { charge: number; depth: number; crashes: number; misses: number; skips: number; kept?: number } }).race;
   if (race) values.push(race.charge, race.depth, race.crashes, race.misses, race.skips, (state as { hold?: number }).hold ?? 0);
+  // orbitRev 22: a tap kept through the end of the hold, only while there is one.
+  if (race?.kept) values.push(race.kept);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
