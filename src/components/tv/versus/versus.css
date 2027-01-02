@@ -40,3 +40,21 @@
   .tvv-key { min-height: 88px; margin: 18px 0 0; font-size: 38px; font-weight: 600; line-height: 1.15; color: var(--jz-live-soft); }
   .tvv-told .rll-story { display: block; width: 850px; height: 230px; overflow: visible; }
 }
+/* A whole room at one table (docs/live/versus/room.md "On the TV"): the faces down both sides of it, first at the top left. */
+@layer components {
+  .tvp-side { position: absolute; top: 128px; display: grid; width: 256px; height: 790px; margin: 0; padding: 0; align-content: start; gap: 6px; list-style: none; }
+  .tvp-side > li { display: grid; height: 92px; align-items: center; gap: 14px; padding: 0 10px; border-radius: 14px; grid-template-columns: 62px minmax(0, 1fr); }
+  .tvp-side > li > :first-child { border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, var(--jz-white) 30%, transparent); }
+  .tvp-side > li[data-first] > :first-child { box-shadow: 0 0 0 4px var(--jz-gold); }
+  .tvp-side > li > span { display: grid; align-items: baseline; gap: 0 10px; grid-template-columns: auto 1fr; }
+  .tvp-side b { font-size: 46px; font-stretch: 118%; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 46px; }
+  .tvp-side small { font-size: 26px; font-weight: 600; line-height: 30px; color: var(--jz-live-soft); }
+  .tvp-side i { justify-self: start; padding: 0 9px; border-radius: 8px; background: var(--jz-live-them); font-size: 30px; font-style: normal; font-weight: 900; line-height: 38px; color: var(--jz-live-dark); }
+  .tvp-side > li[data-up] { background: color-mix(in srgb, var(--jz-live-them) 30%, transparent); }
+  .tvp-side > li[data-out] > :first-child { opacity: 0.45; }
+  .tvp-side > li[data-gone] { filter: grayscale(1) brightness(0.55); }
+  .tvp-name { font-size: 26px; font-weight: 700; line-height: 30px; grid-column: 1 / -1; }
+  .tvp-faces { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+  .tvp-deal { position: absolute; top: 826px; left: 314px; width: 1292px; margin: 0; font-size: 38px; font-weight: 700; line-height: 60px; text-align: center; color: var(--jz-live-soft); }
+  .tvp-deal b { margin-left: 18px; font-size: 50px; font-stretch: 118%; font-weight: 900; color: var(--jz-white); }
+}

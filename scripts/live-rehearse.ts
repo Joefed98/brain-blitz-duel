@@ -16,22 +16,24 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { askLine, askServer, copyAt, liveSecret, stop } from "./live-real";
-import { crowdTickets, fieldTickets, madeUpRoom, newSeed, racePuzzle, rehearseField, rehearseRace, TWO_SEAT, type Rehearsed, type TwoSeat } from "./live-rehearsal";
+import { crowdTickets, fieldTickets, madeUpRoom, newSeed, partyPuzzleOf, partyTickets, racePuzzle, rehearseField, rehearseParty, rehearseRace, ROOM_GAMES, TWO_SEAT, type Rehearsed, type RoomGame, type TwoSeat } from "./live-rehearsal";
 
 const LOG_FILE = join(homedir(), ".joulz", "rehearsals.jsonl");
 const RACES = { "race-3": 3, "race-8": 8, "race-16": 16 } as const;
+/** The games a whole room plays at one table: "trio-room-8" and the like. */
+const TABLES = new Map(Object.keys(ROOM_GAMES).flatMap((key) => [3, 8, 16].map((n) => [`${key}-${n}`, [key as RoomGame, n]] as const)));
 
 const options = new Map(process.argv.slice(2).map((arg) => [/^--([a-z]+)=/.exec(arg)?.[1] ?? stop(`Unknown option ${arg}.`), arg.slice(arg.indexOf("=") + 1)]));
 for (const name of options.keys()) if (!["at", "rounds", "only"].includes(name)) stop(`Unknown option --${name}. The options: --at, --rounds, --only.`);
 const { at, what } = copyAt(options.get("at"));
 console.log(`POINTED AT: ${what}, ${at}`);
 const rounds = Math.min(50, Math.max(1, Math.round(Number(options.get("rounds") ?? 1)) || 1));
-const all = [...Object.keys(TWO_SEAT), ...Object.keys(RACES)];
+const all = [...Object.keys(TWO_SEAT), ...Object.keys(RACES), ...TABLES.keys()];
 const only = options.get("only")?.split(",") ?? all;
 for (const name of only) if (!all.includes(name)) stop(`There is no "${name}". There are: ${all.join(", ")}.`);
 const secret = liveSecret(at);
 for (const kind of ["field", "crowd"] as const) {
-  const needed = only.some((name) => name in (kind === "field" ? TWO_SEAT : RACES));
+  const needed = only.some((name) => kind === "field" ? name in TWO_SEAT : name in RACES || TABLES.has(name));
   const why = needed ? ((await askServer(at, kind)) ?? (await askLine(at, kind))) : null;
   if (why) stop(why);
 }
@@ -40,6 +42,11 @@ const one = async (name: string): Promise<Rehearsed> => {
   const place = madeUpRoom();
   const seed = newSeed();
   if (name in TWO_SEAT) return rehearseField(`${at}/live`, name as TwoSeat, place, seed, await fieldTickets(name as TwoSeat, place, seed, secret));
+  const table = TABLES.get(name);
+  if (table) {
+    const puzzle = partyPuzzleOf(table[0], seed);
+    return rehearseParty(`${at}/live`, ...table, place, puzzle, await partyTickets(...table, place, puzzle, secret));
+  }
   const n = RACES[name as keyof typeof RACES];
   const puzzle = racePuzzle(seed);
   return rehearseRace(`${at}/live`, n, place, puzzle, await crowdTickets(n, place, puzzle, secret));

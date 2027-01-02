@@ -22,7 +22,7 @@ import { dealtLive } from "../src/lib/live/field/round";
 import { puckRushLiveGame } from "../src/lib/live/games/puckrush/game";
 import { rallyLiveGame } from "../src/lib/live/games/rally/game";
 import { sprintLiveGame } from "../src/lib/live/games/sprint/race";
-import { CROWD_SUPPORTED } from "../src/lib/live/crowd/games";
+import { CROWD_SUPPORTED, crowdGameFor } from "../src/lib/live/crowd/games";
 import { levelOfPuzzle, LEVELS } from "../src/lib/levels/levels";
 import type { PuzzleData } from "../src/lib/duel/types";
 import type { MatchLine, MatchLineState } from "../src/lib/live/match/line";
@@ -291,6 +291,14 @@ for (const name of FIELD_SUPPORTED) {
   let state = sprintLiveGame.init(77, setup);
   const step = (inputs: (ArcadeInputEvent | null)[]): void => void (state = sprintLiveGame.step(state, { inputs, enter: state.tick === 0 ? [0, 1, 2] : [], leave: [] }));
   now[CROWD_SUPPORTED[0]!] = golden(sprintLiveGame as never, 3, { state, step, over: () => sprintLiveGame.isOver(state), sums: () => sprintLiveGame.sums(state) });
+}
+for (const name of CROWD_SUPPORTED.slice(1)) {
+  const [id, rev] = name.split("@") as [string, string];
+  const game = crowdGameFor(id, Number(rev))!;
+  const here = [0, 1, 2, 3, 4, 5, 6, 7];
+  let state = game.init(77, { level: "normal", deal: [], rules: 1 });
+  const step = (inputs: (ArcadeInputEvent | null)[]): void => void (state = game.step(state, { inputs, enter: state.tick === 0 ? here : [], leave: [] }));
+  now[name] = golden(game as never, here.length, { state, step, over: () => game.isOver(state), sums: () => [...game.sums(state), ...game.standing(state).points] });
 }
 const FIXTURE = join(ROOT, "scripts/fixtures/live-golden.json");
 const kept = existsSync(FIXTURE) ? (JSON.parse(readFileSync(FIXTURE, "utf8")) as Record<string, string>) : {};

@@ -1,0 +1,391 @@
+/* A whole room at one table (docs/live/versus/room.md): only what the live games' kit (../kit/live.css) hasn't. */
+.pty-head::after {
+  content: none;
+}
+.pty-place {
+  font-size: 13px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 15px;
+  white-space: nowrap;
+}
+.pty-head .rll-who {
+  gap: 1px;
+}
+.pty-head .rll-score {
+  font-size: 24px;
+  line-height: 25px;
+}
+.pty-lead {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.pty-lead > small {
+  color: var(--jz-live-soft);
+  font-size: 12px;
+  font-weight: var(--jz-weight-bold);
+}
+/* The strip: one row of up to eight faces, or two. The table under it never moves while a match is on. */
+.pty-top {
+  height: 82px;
+  flex: none;
+  padding: 7px 8px 0;
+  background: var(--jz-live-head);
+  color: var(--jz-white);
+  font-family: var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+.pty-top[data-rows="2"] {
+  height: 130px;
+}
+.pty-strip {
+  display: grid;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  gap: 4px;
+  grid-auto-flow: row;
+  grid-auto-rows: 44px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  list-style: none;
+}
+.pty-strip[data-rows="2"] {
+  height: 92px;
+}
+.pty-strip > li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  border-radius: 8px;
+}
+.pty-strip > li > :first-child {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--jz-white) 26%, transparent);
+}
+.pty-strip > li > b {
+  position: absolute;
+  bottom: 0;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--jz-live-dark);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 15px;
+  text-align: center;
+}
+.pty-strip > li[data-me] > :first-child {
+  box-shadow: 0 0 0 2.5px var(--jz-live-you);
+}
+.pty-strip > li[data-me] > b {
+  color: var(--jz-live-you);
+}
+.pty-strip > li[data-up] {
+  background: color-mix(in srgb, var(--jz-live-them) 46%, transparent);
+}
+.pty-strip > li[data-me][data-up] {
+  background: color-mix(in srgb, var(--jz-live-you) 44%, transparent);
+}
+.pty-strip > li > i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--jz-live-them);
+  color: var(--jz-live-dark);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 15px;
+}
+.pty-strip > li[data-me] > i {
+  background: var(--jz-live-you);
+}
+.pty-strip > li[data-out] > :first-child {
+  opacity: 0.45;
+}
+.pty-strip > li[data-gone] {
+  filter: grayscale(1) brightness(0.55);
+}
+/* A room of three or four has the width for its names. */
+.pty-strip[data-few] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pty-strip[data-few="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pty-strip[data-few] > li {
+  grid-template-columns: 40px minmax(0, 1fr);
+  padding-right: 6px;
+}
+.pty-strip[data-few] > li > b {
+  left: 20px;
+  transform: translateX(-50%);
+}
+.pty-strip[data-few] > li > i {
+  right: auto;
+  left: 24px;
+}
+.pty-who {
+  align-self: center;
+  justify-self: stretch;
+  font-size: 13px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 14px;
+}
+.pty-line {
+  display: flex;
+  height: 27px;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0 !important;
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 17px;
+  white-space: nowrap;
+}
+.pty-line > span:first-child {
+  flex: none;
+  color: var(--jz-live-soft);
+}
+.pty-said {
+  min-width: 0;
+  flex: 1;
+}
+.pty-line > span > b {
+  margin-left: 6px;
+  color: var(--jz-white);
+  font-weight: 900;
+}
+.pty-table {
+  position: relative;
+  width: 100%;
+  max-width: calc((100dvh - 52px) * var(--widest));
+  min-height: 0;
+  flex: 1;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pty-table > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pty-faces {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+.pty-spot {
+  position: absolute;
+  display: grid;
+  width: max-content;
+  justify-items: center;
+  font-family: var(--jz-font);
+  transform: translate(-50%, -50%);
+}
+.pty-spot > span {
+  display: flex;
+  align-items: center;
+}
+.pty-face {
+  display: block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.pty-face > * {
+  display: block;
+}
+.pty-face + .pty-face {
+  margin-left: -8px;
+}
+.pty-spot > span > b {
+  margin-left: 5px;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--jz-live-dark);
+  font-size: 20px;
+  font-stretch: 112%;
+  font-weight: 900;
+  line-height: 25px;
+}
+.pty-spot > small {
+  max-width: 132px;
+  margin-top: 4px;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: var(--jz-live-pill);
+  color: var(--jz-white);
+  font-size: 12px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.pty-spot[data-news] {
+  animation: pty-land 180ms ease-out;
+}
+@keyframes pty-land {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pty-spot[data-news] {
+    animation: none;
+  }
+}
+.pty-wait {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--jz-live-dark) 55%, transparent);
+  text-align: center;
+}
+.pty-wait h2 {
+  font-size: 22px;
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 27px;
+}
+.pty-wait p {
+  color: var(--jz-live-soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.pty-wait > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+/* ------------------------------------------------------------------ the result */
+.pty-room {
+  display: grid;
+  margin-bottom: 0;
+  gap: 2px 14px;
+  list-style: none;
+}
+.pty-room[data-many] {
+  grid-auto-flow: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--down), auto);
+}
+.pty-room > li {
+  display: grid;
+  height: 28px;
+  align-items: center;
+  gap: 7px;
+  grid-template-columns: 30px 24px minmax(0, 1fr) auto;
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+}
+/* Two columns: the width goes to the names. */
+.pty-room[data-many] {
+  column-gap: 10px;
+}
+.pty-room[data-many] > li {
+  gap: 5px;
+  grid-template-columns: 27px 24px minmax(0, 1fr) auto;
+}
+.pty-room > li > span:first-child {
+  color: var(--jz-live-soft);
+  font-size: 12px;
+}
+.pty-room > li > b {
+  font-weight: 900;
+}
+.pty-room > li[data-me] {
+  margin-inline: -6px;
+  padding-inline: 6px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--jz-live-you) 26%, transparent);
+}
+.pty-name {
+  font-size: 14px;
+  line-height: 15px;
+}
+.pty-deals {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pty-deals > li {
+  display: grid;
+  justify-items: center;
+  color: var(--jz-live-faint);
+}
+.pty-deals > li > b {
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 22px;
+}
+.pty-deals > li[data-won] > b {
+  color: var(--jz-live-you);
+}
+.pty-deals > li > small {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+}
+.pty-score {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pty-score > b {
+  color: var(--jz-gold);
+  font-size: 30px;
+  font-stretch: 114%;
+  font-weight: 900;
+  line-height: 36px;
+}
+.pty-score > span {
+  color: var(--jz-live-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+}
+@media (max-height: 740px) {
+  .pty-page .rll-title {
+    font-size: 30px;
+    line-height: 34px;
+  }
+  .pty-page .rll-panel {
+    margin-top: 8px;
+    padding: 8px 12px;
+  }
+  .pty-room > li {
+    height: 26px;
+  }
+}
+/* ------------------------------------------------------------------ the replay: the strip over the table, as it was */
+.pty-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.pty-below {
+  position: relative;
+  flex: 1;
+}

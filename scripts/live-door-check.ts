@@ -36,7 +36,7 @@ const HOSTS: LiveDealing = { field: true, crowd: false, stages: [RALLY], door: t
 /* 1. */
 const switches = { LIVE_FIELD_ENABLED, LIVE_RALLY_ENABLED, LIVE_CROWD_ENABLED, SHOW_CHANNEL_ENABLED, LIVE_PUCK_RUSH_ENABLED, BLOCKZONE_LIVE_ENABLED };
 check(Object.values(switches).every((on) => !on) && liveDealing() === null, `in the repo every live switch is off (${Object.keys(switches).length})`);
-check(same(Object.values(HOSTS_SWITCHES).sort(), ["LIVE_CIRCUIT_ENABLED", "LIVE_DIVIDE_ENABLED", "LIVE_FIELD_ENABLED", "LIVE_RALLY_ENABLED"]), "a hosts build has two-player matches, live Rally, live Divide and live Circuit Duel on, and nothing else");
+check(same(Object.values(HOSTS_SWITCHES).sort(), ["LIVE_CIRCUIT_ENABLED", "LIVE_COMMON_ENABLED", "LIVE_COMMON_ROOM_ENABLED", "LIVE_DIVIDE_ENABLED", "LIVE_FIELD_ENABLED", "LIVE_RALLY_ENABLED", "LIVE_THIEF_ENABLED", "LIVE_TRIO_ENABLED", "LIVE_TRIO_ROOM_ENABLED"]), "a hosts build has two-player matches, live Rally, Divide, Circuit Duel, Common Ground, Trio and Word Thief, and a room's Common Ground and Trio on, and nothing else");
 for (const [file, name] of Object.entries(HOSTS_SWITCHES)) {
   const text = readFileSync(file, "utf8");
   const built = hostsSource(file, text);

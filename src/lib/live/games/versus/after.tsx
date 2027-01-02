@@ -53,7 +53,7 @@ export function versusAfter<S extends { tick: number }>(spec: VersusSpec<S>): { 
         name={gameDisplayName(spec.type)} sub={`You ${sayScore(spec, final[0])}–${sayScore(spec, final[1])} ${rival.name}${won === null ? ", a draw" : ""}`} me={me} rival={rival} end={end}
         starts={moments.filter((m) => m.stop).map((m) => Math.max(0, m.tick - LEAD_TICKS))} step="moment" moment={(tick) => momentAt(match, tick)}
         story={(tick) => <Course match={match} seconds={spec.seconds} width={354} height={54} pad={14} now={tick} />}
-        draw={draw} onJump={() => void (tables.mine.forget(), tables.theirs.forget())} mark="data-versus-replay" onClose={onClose}
+        turns={spec.turns ?? true} draw={draw} onJump={() => void (tables.mine.forget(), tables.theirs.forget())} mark="data-versus-replay" onClose={onClose}
       />
     );
   }

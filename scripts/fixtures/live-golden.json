@@ -34,5 +34,22 @@
   "circuitlive@1 normal": "4500:tbqjlk.1lugmox.12gw1s.r51t1k.1egi4vb.dmq2b0.1oxscur.5pwshk.4udqzv.168l403.9l6i4l.18pta8a.a74rjt.162kpo3.jlpk0f.jlpk0f",
   "circuitlive@1 hard": "4500:tbqjlk.1lugmox.12gw1s.r51t1k.1egi4vb.dmq2b0.1oxscur.5pwshk.4udqzv.168l403.9l6i4l.18pta8a.a74rjt.162kpo3.jlpk0f.jlpk0f",
   "circuitlive@1 expert": "4500:tbqjlk.1lugmox.12gw1s.r51t1k.1egi4vb.dmq2b0.1oxscur.5pwshk.4udqzv.168l403.9l6i4l.18pta8a.a74rjt.162kpo3.jlpk0f.jlpk0f",
-  "circuitlive@1 decider": "4500:n7w0yp.1sbwa74.1f5yqe5.s8qy8d.rtk3vq.1wppe0l.knzcha.f2cobx.1hx1yu2.1uc6vmq.hbsja0.in9aj3.sefl8w.bxc8vy.1y6vx4i.1y6vx4i"
+  "circuitlive@1 decider": "4500:n7w0yp.1sbwa74.1f5yqe5.s8qy8d.rtk3vq.1wppe0l.knzcha.f2cobx.1hx1yu2.1uc6vmq.hbsja0.in9aj3.sefl8w.bxc8vy.1y6vx4i.1y6vx4i",
+  "commonlive@1 easy": "3600:m0usal.l4e90i.15kxhki.khxdsd.rq0nmu.1kl39ip.ytsye4.1jb6w5n.12lc79c.1l4bzpo.1pxtpub.1p86uw1.1p86uw1",
+  "commonlive@1 normal": "3600:1j8yslp.1fl0yfi.3mnfqt.1n367jq.vnunih.11yyxrd.1nv6zf4.dldkfm.1l20bmp.16g1cad.ftrfx2.1j5tau8.1j5tau8",
+  "commonlive@1 hard": "3600:15zuf52.xtx9f1.1jvzlsh.vp5lui.1t8l5xh.vcsagw.1dna601.15i5wzj.2bga3g.cvnh7s.vjyvhg.1tib6lm.1tib6lm",
+  "commonlive@1 expert": "3600:15zuf52.xtx9f1.1jvzlsh.vp5lui.1t8l5xh.vcsagw.1dna601.15i5wzj.2bga3g.cvnh7s.vjyvhg.1tib6lm.1tib6lm",
+  "commonlive@1 decider": "5400:1rpkq2s.nfoyo3.15p8vw0.p71ixf.1ncuzq4.u3ehoo.18m3az5.tvrppz.qylqts.1h8g8ww.159zcu7.1h4f3sx.g9lkwp.1jeuwoc.20wauv.dg5lt6.8uux8x.1wq5rte.1wq5rte",
+  "triolive@1 easy": "5400:1xz98ih.1uiyb1g.17qpsrn.uzyw9o.89b4nz.1ys639d.trnlb0.f5d4uv.19yetv6.zhhal1.19fd820.13xuu0k.1dh2ie3.mye0m2.1wnn1f4.12tp4p5.r5ugdi.1jmqjbk.1jmqjbk",
+  "triolive@1 normal": "5400:1qlop8c.1bd8w95.1s3dh6e.1kaow3v.1jg3ya8.9s4uom.m4ws3v.y8o58o.gqr7xh.bdjlaq.1nobodb.1gzgqyt.ibhvsv.1v4m7g3.1kc25v9.7jkhx0.1gb7xpz.1ux9w0l.1ux9w0l",
+  "triolive@1 hard": "5400:1qlop8c.1bd8w95.1s3dh6e.1kaow3v.1jg3ya8.9s4uom.m4ws3v.y8o58o.gqr7xh.bdjlaq.1nobodb.1gzgqyt.ibhvsv.1v4m7g3.1kc25v9.7jkhx0.1gb7xpz.1ux9w0l.1ux9w0l",
+  "triolive@1 expert": "5400:1qlop8c.1bd8w95.1s3dh6e.1kaow3v.1jg3ya8.9s4uom.m4ws3v.y8o58o.gqr7xh.bdjlaq.1nobodb.1gzgqyt.ibhvsv.1v4m7g3.1kc25v9.7jkhx0.1gb7xpz.1ux9w0l.1ux9w0l",
+  "triolive@1 decider": "7200:7allqp.181ai7o.4vyk7n.61eqni.1hrjmrp.dbxipf.1uspulq.5ncvst.1w1agq8.1xf5jhr.z8w81u.zbsl3k.1l5te0y.zrrs5y.1jcu8gs.11azep9.11fwhs6.zag70.ev1xt1.550i0j.a10v4g.xv1hd3.1xafsz2.1ukwg4w.1ukwg4w",
+  "thieflive@1 easy": "5400:nh2ji0.1kkgfui.q1nfa4.ivg4r3.1e7deya.xshbm0.1t46a1q.vq6pre.vrj94k.1vgh1up.1yn9pp9.skq6e1.1xpj63m.qvwlb2.1th3q5b.ssb63n.11ixi01.1a3ode9.1a3ode9",
+  "thieflive@1 normal": "5400:nh2ji0.1kkgfui.q1nfa4.ivg4r3.1e7deya.xshbm0.1t46a1q.vq6pre.vrj94k.1vgh1up.1yn9pp9.skq6e1.1xpj63m.qvwlb2.1th3q5b.ssb63n.11ixi01.1a3ode9.1a3ode9",
+  "thieflive@1 hard": "5400:xa7z3h.1f7pxjl.1bd7t0l.hzwbyl.43yhgz.1x5wts5.1etpfy7.dm5zx5.1w8ddbk.12zml7b.2fy94s.1m1pxf8.bx8ldd.eymuaf.1oh6mr3.j89hy2.lyffiu.v0ydre.v0ydre",
+  "thieflive@1 expert": "5400:xa7z3h.1f7pxjl.1bd7t0l.hzwbyl.43yhgz.1x5wts5.1etpfy7.dm5zx5.1w8ddbk.12zml7b.2fy94s.1m1pxf8.bx8ldd.eymuaf.1oh6mr3.j89hy2.lyffiu.v0ydre.v0ydre",
+  "thieflive@1 decider": "7200:1cijluh.1xtx4ar.1b2bea1.dmhxxu.1mditpf.34us6p.snkmjv.1k5jp63.ywxjkh.1130gu0.1gjzhgg.19uhlvs.1szkdlv.htjj3n.12lnx8u.1tgblvu.ngpibc.ggeqgk.1eep8i5.1mxesh4.4v5anl.wnpipe.1l8jad6.1kueu5g.1kueu5g",
+  "commonparty@1": "6654:2oidx9.o3lsle.v833wq.1h1znxg.b7u4z0.1vttnj6.1ucizgc.rba6l3.n6zx4e.1hmymt9.1nzwkuw.14qys43.1rw1cel.kz46es.pceokq.fl3tpf.15b8sb9.i5a2cu.14ogpbu.vy5gw1.1tvrkk8.y18vj1.194exuq",
+  "trioparty@1": "6690:193c76.1cubb5f.129tqr8.ukn4gt.1jp315l.1khr4fb.26zc3a.pvl81u.1mip6ma.1lih6w5.1xhhgx4.1bfjbhe.166zva6.11k77si.rw0hpx.c2aa58.sgn3dr.1nfh4s2.4xc1kf.xeoifs.u9qjg5.1dnpame.1494vqs"
 }

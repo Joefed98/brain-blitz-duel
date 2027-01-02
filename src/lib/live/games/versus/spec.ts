@@ -82,6 +82,8 @@ export interface VersusSpec<S extends { tick: number }> {
   shown(points: number): number;
   unit?: string;
   turn(s: S): S;
+  /** False where both see the same table from the same side: the replay has no other end to turn to. */
+  turns?: boolean;
   /** An input from the other end, if that differs. */
   turnInput?(k: number, payload: readonly number[]): readonly number[];
   /** `rival`: their name. `sounds`: false for a picture. */

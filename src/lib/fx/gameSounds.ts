@@ -4163,6 +4163,54 @@ export function circuitLiveSounds() {
   };
 }
 
+/** Common Ground live (src/lib/live/games/common/, and the room's): a card taken, a wrong tap, one just missed, a new ground. */
+export function commonLiveSounds() {
+  quiet = new Set();
+  return {
+    take: (mine: boolean, gold: boolean) => sfx("commonground.pair", "arc_retro_pickup", mine ? 0.85 : 0.3, (mine ? 1 : 0.8) * (gold ? 1.2 : 1)),
+    wrong() {
+      sfx("commonground.wrong", "arc_retro_hit", 0.8);
+      feel("error");
+    },
+    late: () => sfx("commonground.wrong", "arc_retro_hit", 0.3, 0.8),
+    ground: () => sfx("commonground.pair", "arc_retro_blip", 0.2, 0.7),
+  };
+}
+
+/** Trio live (src/lib/live/games/trio/, and the room's): a tile picked, a trio claimed, a wrong claim, one just missed, new tiles. */
+export function trioLiveSounds() {
+  quiet = new Set();
+  return {
+    pick: () => sfx("trio.pick", "arc_retro_blip", 0.6),
+    take: (mine: boolean, full: boolean) => sfx("trio.found", "arc_retro_pickup", mine ? 0.9 : 0.3, (mine ? 1 : 0.8) * (full ? 1.15 : 1)),
+    wrong() {
+      sfx("trio.wrong", "arc_retro_hit", 0.8);
+      feel("error");
+    },
+    late: () => sfx("trio.wrong", "arc_retro_hit", 0.3, 0.8),
+    laid: () => sfx("trio.pick", "arc_retro_blip", 0.25, 0.7),
+  };
+}
+
+/** Word Thief live (src/lib/live/games/thief/): a letter, a word made, one stolen (either way), one refused or just missed. */
+export function thiefLiveSounds() {
+  quiet = new Set();
+  return {
+    letter: () => sfx("wordthief.letter", "arc_retro_blip", 0.4),
+    bank: (mine: boolean) => sfx("wordthief.bank", "arc_retro_pickup", mine ? 0.85 : 0.3, mine ? 1 : 0.8),
+    /** A word grown or stolen: theirs taken is this player's best moment; their own gone is felt. */
+    steal(mine: boolean, stolen: boolean) {
+      sfx("wordthief.grow", "arc_retro_coin", mine || stolen ? 0.9 : 0.35, mine ? 1 : 0.75);
+      if (stolen && !mine) feel("impact");
+    },
+    refused() {
+      sfx("wordthief.refused", "arc_retro_hit", 0.8);
+      feel("error");
+    },
+    late: () => sfx("wordthief.refused", "arc_retro_hit", 0.3, 0.8),
+  };
+}
+
 /**
  * Outpost (library sounds until Joe's recordings; every slot `url: null` in manifest.ts): a tower built, an upgrade, the
  * Bolt's shot and the Mortar's thump, an orb destroyed, each special (Chain, Freeze, Barrage), a ring filling, a wave

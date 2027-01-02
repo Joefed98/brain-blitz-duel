@@ -50,13 +50,15 @@ export interface LiveReplayShellProps {
   /** The game's own mark, for its checks: "playing" or "paused". */
   mark?: `data-${string}`;
   onClose(): void;
+  /** Something of the page's own over the table, at a moment (a whole room's faces). */
+  over?(tick: number): ReactNode;
 }
 
 /** A jump to a moment lands this long before it, so it is seen happen. */
 export const LEAD_TICKS = 150;
 
 export function LiveReplayShell(props: LiveReplayShellProps) {
-  const { name, sub, me, rival, end, starts, step, moment, story, onJump, turns = true, mark, onClose } = props;
+  const { name, sub, me, rival, end, starts, step, moment, story, onJump, turns = true, mark, onClose, over } = props;
   const [playing, setPlaying] = useState(true);
   const [half, setHalf] = useState(false);
   const [turned, setTurned] = useState(false);
@@ -120,6 +122,7 @@ export function LiveReplayShell(props: LiveReplayShellProps) {
             <FitName text={turned ? "You" : rival.name} />
           </span>
         ) : null}
+        {over?.(tick)}
       </div>
       <div className="rll-dock">
         <p className="rll-moment">

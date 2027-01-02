@@ -129,10 +129,15 @@ async function whole(kit: VersusKit, size: Size, rival: string, seat: 0 | 1, str
   await page.waitForTimeout(250);
   const [t3, held] = [await tick(), await page.locator("[data-versus-replay]").getAttribute("data-versus-replay")];
   await shot("replay");
-  await page.getByRole("button", { name: "Turn round" }).click();
-  await page.waitForTimeout(250);
-  await shot("turned");
-  check(t3 !== t2 && held === "paused" && (await tick()) === t3 && (await page.locator(".rll-replay-head").innerText()).includes(`From ${rival}’s end`), `${at}: it pauses, moves to a moment and turns round`);
+  check(t3 !== t2 && held === "paused" && (await tick()) === t3, `${at}: it pauses and moves to a moment`);
+  const turn = page.getByRole("button", { name: "Turn round" });
+  if (VERSUS_SPECS[kit.key]!.turns === false) check((await turn.count()) === 0, `${at}: a table both see alike has no other end to turn to`);
+  else {
+    await turn.click();
+    await page.waitForTimeout(250);
+    await shot("turned");
+    check((await tick()) === t3 && (await page.locator(".rll-replay-head").innerText()).includes(`From ${rival}’s end`), `${at}: it turns round`);
+  }
   cut.push(...(await spills(page)));
   await page.evaluate(() => (window as unknown as { __versusGo: (p: string) => void }).__versusGo("result"));
   await page.waitForTimeout(500);

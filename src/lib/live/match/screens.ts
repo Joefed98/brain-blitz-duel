@@ -6,6 +6,11 @@ import type { ComponentType } from "react";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import { LIVE_DIVIDE_ENABLED } from "@/config/liveDivideConfig";
 import { LIVE_CIRCUIT_ENABLED } from "@/config/liveCircuitConfig";
+import { LIVE_COMMON_ENABLED } from "@/config/liveCommonConfig";
+import { LIVE_TRIO_ENABLED } from "@/config/liveTrioConfig";
+import { LIVE_THIEF_ENABLED } from "@/config/liveThiefConfig";
+import { LIVE_COMMON_ROOM_ENABLED } from "@/config/liveCommonRoomConfig";
+import { LIVE_TRIO_ROOM_ENABLED } from "@/config/liveTrioRoomConfig";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { MatchLineState } from "./line";
 import type { LiveEnding, LivePerson } from "./people";
@@ -55,15 +60,30 @@ export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: Comp
   ...(LIVE_RALLY_ENABLED ? { "rallylive@1": () => import("../games/rally/RallyLive") } : {}),
   ...(LIVE_DIVIDE_ENABLED ? { "dividelive@1": () => import("../games/divide/DivideLive") } : {}),
   ...(LIVE_CIRCUIT_ENABLED ? { "circuitlive@1": () => import("../games/circuit/CircuitLive") } : {}),
+  ...(LIVE_COMMON_ENABLED ? { "commonlive@1": () => import("../games/common/CommonLive") } : {}),
+  ...(LIVE_TRIO_ENABLED ? { "triolive@1": () => import("../games/trio/TrioLive") } : {}),
+  ...(LIVE_THIEF_ENABLED ? { "thieflive@1": () => import("../games/thief/ThiefLive") } : {}),
+  ...(LIVE_COMMON_ROOM_ENABLED ? { "commonparty@1": () => import("../games/common/RoomLive") } : {}),
+  ...(LIVE_TRIO_ROOM_ENABLED ? { "trioparty@1": () => import("../games/trio/RoomLive") } : {}),
 };
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
   "rallylive@1": () => import("../games/rally/Still"),
   "dividelive@1": () => import("../games/divide/Still"),
   "circuitlive@1": () => import("../games/circuit/Still"),
+  "commonlive@1": () => import("../games/common/Still"),
+  "triolive@1": () => import("../games/trio/Still"),
+  "thieflive@1": () => import("../games/thief/Still"),
+  "commonparty@1": () => import("../games/common/RoomStill"),
+  "trioparty@1": () => import("../games/trio/RoomStill"),
 };
 export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = {
   "rallylive@1": () => import("../games/rally/after"),
   "dividelive@1": () => import("../games/divide/after"),
   "circuitlive@1": () => import("../games/circuit/after"),
+  "commonlive@1": () => import("../games/common/after"),
+  "triolive@1": () => import("../games/trio/after"),
+  "thieflive@1": () => import("../games/thief/after"),
+  "commonparty@1": () => import("../games/common/room.after"),
+  "trioparty@1": () => import("../games/trio/room.after"),
 };

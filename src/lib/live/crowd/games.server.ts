@@ -4,7 +4,10 @@ import { placeFactFor } from "@/lib/duel/placeFact.server";
 import type { Graded } from "@/lib/duel/resultShape";
 import { isSprintPuzzle } from "@/lib/duel/sprint";
 import type { PuzzleData } from "@/lib/duel/types";
+import { commonRoomGame } from "../games/common/room";
+import { partyDeal, partyGrade } from "../games/party/grade";
 import { sprintAnswer, sprintDeal, sprintLiveGame } from "../games/sprint/race";
+import { trioRoomGame } from "../games/trio/room";
 import type { AnyCrowdGame, CrowdRecord, CrowdResult } from "./game";
 import { ownPuzzle } from "./round";
 
@@ -31,7 +34,11 @@ const SPRINT: CrowdAppGame = {
   },
 };
 
-const GAMES: readonly CrowdAppGame[] = [SPRINT];
+/** Common Ground and Trio for a whole room: the record is everybody's answer, as in a match for two. */
+const COMMON: CrowdAppGame = { game: commonRoomGame as unknown as AnyCrowdGame, deal: partyDeal("commonground"), grade: (_, replay, seat) => partyGrade(commonRoomGame, replay, seat) };
+const TRIO: CrowdAppGame = { game: trioRoomGame as unknown as AnyCrowdGame, deal: partyDeal("trio"), grade: (_, replay, seat) => partyGrade(trioRoomGame, replay, seat) };
+
+const GAMES: readonly CrowdAppGame[] = [SPRINT, COMMON, TRIO];
 
 export type CrowdAppLookup = (id: string, rev: number) => CrowdAppGame | null;
 export const crowdAppGameFor: CrowdAppLookup = (id, rev) => GAMES.find(({ game }) => game.id === id && game.rev === rev) ?? null;

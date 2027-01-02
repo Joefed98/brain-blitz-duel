@@ -6,6 +6,11 @@
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import { LIVE_DIVIDE_ENABLED } from "@/config/liveDivideConfig";
 import { LIVE_CIRCUIT_ENABLED } from "@/config/liveCircuitConfig";
+import { LIVE_COMMON_ENABLED } from "@/config/liveCommonConfig";
+import { LIVE_TRIO_ENABLED } from "@/config/liveTrioConfig";
+import { LIVE_THIEF_ENABLED } from "@/config/liveThiefConfig";
+import { LIVE_COMMON_ROOM_ENABLED } from "@/config/liveCommonRoomConfig";
+import { LIVE_TRIO_ROOM_ENABLED } from "@/config/liveTrioRoomConfig";
 import { FIELD_PROTOCOL_VERSION } from "../field/protocol";
 
 /** What the live server says of itself (GET /live/field/supported and /live/crowd/supported). */
@@ -22,6 +27,11 @@ export const LIVE_STAGES: readonly string[] = [
   ...(LIVE_RALLY_ENABLED ? ["rallylive@1"] : []),
   ...(LIVE_DIVIDE_ENABLED ? ["dividelive@1"] : []),
   ...(LIVE_CIRCUIT_ENABLED ? ["circuitlive@1"] : []),
+  ...(LIVE_COMMON_ENABLED ? ["commonlive@1"] : []),
+  ...(LIVE_TRIO_ENABLED ? ["triolive@1"] : []),
+  ...(LIVE_THIEF_ENABLED ? ["thieflive@1"] : []),
+  ...(LIVE_COMMON_ROOM_ENABLED ? ["commonparty@1"] : []),
+  ...(LIVE_TRIO_ROOM_ENABLED ? ["trioparty@1"] : []),
 ];
 
 export interface LiveDealAsk {

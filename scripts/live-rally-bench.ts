@@ -75,6 +75,7 @@ export interface OpenLive {
   rounds?: number;
   /** An ordinary round instead. */ puzzle?: PuzzleData;
   /** Run in the page before anything of its own. */ first?: string;
+  /** A whole room (live-party-bench.ts): everybody's name by slot, and their cards. Two players when absent. */ room?: { names: readonly string[]; cards: object };
 }
 /** A room of two at a live round of any game, on that game's own page (`startBench`'s entry): `hook` is the window's name for its scene. */
 export async function openLive(browser: Browser, origin: string, hook: string, scene: LiveScene, live: PuzzleData, size: Size, opts: Omit<OpenLive, "puzzle"> = {}): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
@@ -87,13 +88,14 @@ export async function openLive(browser: Browser, origin: string, hook: string, s
       name: "a live game",
       mode: "room",
       room: () => {
-        const r = room("in_progress", "round_title", { arcade: true, arcadeType: live.type, arcadePuzzle: live, players: 2 })();
+        const r = room("in_progress", "round_title", { arcade: true, arcadeType: live.type, arcadePuzzle: live, players: opts.room?.names.length ?? 2 })();
         r.duel = { ...r.duel, round_count: rounds, current_round: 1, round_order: Array(rounds).fill(live.type), puzzles_public: Array(rounds).fill(live) } as typeof r.duel;
         r.revealed = Array(rounds).fill(live);
         r.players[1]!.display_name = opts.rival ?? "Marlowe";
+        opts.room?.names.forEach((name, i) => (r.players[i]!.display_name = name));
         return r;
       },
-      globals: { [hook]: { scene }, __harnessRoomCards: CARDS },
+      globals: { [hook]: { scene }, __harnessRoomCards: opts.room?.cards ?? CARDS },
       waitMs: 0,
     },
     { name: `${size.w}x${size.h}`, ...size } as never,
