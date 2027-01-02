@@ -5,7 +5,7 @@
  * that adds, the crowd in the other; `wiggle` stays in the middle and only twitches the thumb.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { ST_CHECKPOINT_INTERVAL, ST_EDGE, ST_FAN, ST_GATE, ST_HALF, ST_INPUT, ST_MAN, ST_RUN_TICKS, ST_STEER, ST_TURN, ST_WALL, stampedeGameFor, stAt, stBest, stCheckpoint, stCuts, stGateOut, stInit, stPack, stRoad, stStep, stWide, type StRow, type StState } from "../src/lib/arcade/stampede";
+import { ST_CHECKPOINT_INTERVAL, ST_EDGE, ST_FAN, ST_GATE, ST_HALF, ST_INPUT, ST_MAN, ST_RUN_TICKS, ST_STEER, ST_TURN, ST_WALL, STAMPEDE_REV, stampedeGameFor, stAt, stBest, stCheckpoint, stCuts, stGateOut, stInit, stPack, stRoad, stStep, stWide, type StRow, type StState } from "../src/lib/arcade/stampede";
 import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
 import { encodeStampedeRun } from "../src/lib/duel/stampede";
 import type { Level } from "../src/lib/levels/levels";
@@ -22,12 +22,12 @@ const SKILL = {
 } as const;
 const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 
-export function stampedePlay(seed: number, level: Level, who: StPlayer, luck = 1): { events: ArcadeInputEvent[]; state: StState } {
+export function stampedePlay(seed: number, level: Level, who: StPlayer, luck = 1, rev: number = STAMPEDE_REV): { events: ArcadeInputEvent[]; state: StState } {
   const rng = seededRng(luck * 7919 + seed);
   const road = stRoad(seed, level);
   const speed = STAMPEDE_LEVELS[level].speed;
   const events: ArcadeInputEvent[] = [];
-  let s = stInit(seed, level);
+  let s = stInit(seed, level, rev);
   let a = 0;
   let b = 0;
   const gauss = () => rng.next() + rng.next() + rng.next() - 1.5;
@@ -136,8 +136,8 @@ function placeFor(s: StState, row: StRow, at: number, split: boolean, wrong: boo
 export const ARCADE_NO_EVENTS: ArcadeInputEvent[] = [];
 
 /** The log the phone would send of these inputs: its checkpoints every ST_CHECKPOINT_INTERVAL ticks and its own score. */
-export function stampedeLog(seed: number, level: Level, events: readonly ArcadeInputEvent[]): { raw: string; state: StState } {
-  const g = stampedeGameFor(level);
+export function stampedeLog(seed: number, level: Level, events: readonly ArcadeInputEvent[], rev: number = STAMPEDE_REV): { raw: string; state: StState } {
+  const g = stampedeGameFor(level, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   const checkpoints = [];
   let s = g.init(seed);
@@ -147,5 +147,15 @@ export function stampedeLog(seed: number, level: Level, events: readonly ArcadeI
   }
   return { raw: encodeStampedeRun({ seed, claimedScore: g.score(s), events: [...events], endTick: s.tick, checkpoints }), state: s };
 }
+/**
+ * The inputs that prove a dealt seed at a revision: the perfect player's, or on stampedeRev 2 its revision 1 run where the player
+ * itself sets off for a gate too late (its bigger squad there changes its mind about the men on the way).
+ */
+export function stampedeProof(seed: number, level: Level, rev: number = STAMPEDE_REV): ArcadeInputEvent[] {
+  const { events } = stampedePlay(seed, level, "oracle", 1, rev);
+  if (rev === STAMPEDE_REV) return events;
+  const game = stampedeGameFor(level, rev);
+  return game.score(stampedeLog(seed, level, events, rev).state) === 200 ? events : stampedePlay(seed, level, "oracle").events;
+}
 /** The perfect player's run as the phone sends it. */
-export const stampedeBest = (seed: number, level: Level = "normal") => stampedeLog(seed, level, stampedePlay(seed, level, "oracle").events);
+export const stampedeBest = (seed: number, level: Level = "normal", rev: number = STAMPEDE_REV) => stampedeLog(seed, level, stampedeProof(seed, level, rev), rev);

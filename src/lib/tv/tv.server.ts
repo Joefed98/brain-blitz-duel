@@ -25,7 +25,7 @@ import type { Standing } from "@/lib/duel/scoring";
 import { FINAL_SCORES_IN_MS, goneAtEnd } from "@/lib/duel/roomFlow";
 import { dbError, isMissingRelation, orThrow } from "@/lib/duel/dbError";
 import { withPresence } from "@/lib/duel/presence.server";
-import { leadChange, type LeadChange, prepareMs, revealPhaseMs, standingsPhaseMs, titleMs } from "@/lib/duel/momentTimings";
+import { countingToMs, leadChange, type LeadChange, paceShiftMs, prepareMs, revealPhaseMs, standingsPhaseMs, titleMs } from "@/lib/duel/momentTimings";
 import { INTRO_MS, NEXT_ROUND_AUTO_MS } from "@/lib/duel/types";
 import { winnerRevealMsFor } from "@/lib/duel/winnerScene";
 import { standings } from "@/lib/duel/scoring";
@@ -306,20 +306,23 @@ export function tvPhaseDueAtMs(
                   : room.phase === "winner_reveal"
                     ? winnerMs()
                     : null;
-  return length === null ? null : start + length;
+  return length === null ? null : start + length + paceShiftMs(room, room.phase, puzzle);
 }
 
 /** The view itself, from rows the server read (pure; tv-check proves it never carries what the room keeps back). */
 export function buildTvView(
-  room: DuelRow,
+  stored: DuelRow,
   players: readonly DuelPlayerRow[],
   results: readonly RoundResultRow[],
   nowMs: number,
   /** A rated or tournament room: no live scores on the TV, and its last round held. */
   match = false,
   /** The scoring the room is read with (roomScoring.server.ts: a rated room is always Total score). */
-  mode: ScoringMode = roomScoringMode(room),
+  mode: ScoringMode = roomScoringMode(stored),
 ): TvView {
+  // A round moved on during its 3-2-1 (momentTimings.ts PACE_GO_EARLY_MS) is still counting here too, until it starts.
+  const goAt = countingToMs(stored, nowMs);
+  const room: DuelRow = goAt === null ? stored : { ...stored, phase: "intro", phase_started_at: new Date(goAt - INTRO_MS).toISOString() };
   const status = room.status as TvView["status"];
   const playing = status === "in_progress";
   const round = playing || status === "finished" ? room.current_round : 0;

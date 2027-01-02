@@ -1,10 +1,10 @@
 /**
- * Roofbound's lever picture (flipRev 17, the paired gates, 26 Dec 2026; docs/arcade-standard/flip.md "flipRev 17").
- * Drawn from the level's own settings (GAME_LEVELS.flip, the display copy of flipCave.ts CAVE_LEVELS); Normal is mirrored
- * here, so the Games page never loads the sim. The cave's four walls as four lanes: rows of spikes as long as the level's,
- * the clear walls between them (two on Easy), more changes of wall as the level goes up, and the gold landing's length.
- * Colours through the design tokens only.
+ * Roofbound's lever picture (flipRev 19, 1 Jan 2027; docs/arcade-standard/flip.md "flipRev 19").
+ * Drawn from the level's own settings (GAME_LEVELS.flip, the sprint's FR_LEVELS); Normal is mirrored here. The cave seen as it is
+ * run, down the tunnel: its six surfaces, the ones a row shuts at the level, rows closer together as the level goes up, and the
+ * way out at the end. Colours through the design tokens only.
  */
+import { FR_LEVELS, type FrTune } from "@/lib/arcade/flipRaceLevels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import type { Level } from "@/lib/levels/levels";
 
@@ -14,42 +14,30 @@ export interface FlipPictureProps {
   size: "l" | "s";
 }
 
-interface FlipLook {
-  row: number;
-  twoClear: number;
-  changes: number;
-  beds: number;
-  crumbling: number;
-  gold: number;
-}
+/** Normal: the sprint's own table. */
+export const FLIP_NORMAL: FrTune = FR_LEVELS.normal;
 
-/** Normal (flipCave.ts CAVE_LEVELS.normal). */
-export const FLIP_NORMAL: FlipLook = { row: 12, twoClear: 20, changes: 17, beds: 3, crumbling: 3, gold: 34 };
-
-const settingsAt = (level: Level): FlipLook => (level === "normal" ? null : gameLevelSettings<FlipLook>("flip", level)) ?? FLIP_NORMAL;
+const settingsAt = (level: Level): FrTune => (level === "normal" ? null : gameLevelSettings<FrTune>("flip", level)) ?? FLIP_NORMAL;
+/** The tunnel's corners, from the floor on the left round to the floor on the right (surface i lies between corner i and i + 1). */
+const CORNERS = [[0, 1], [-0.95, 0.62], [-0.95, -0.62], [0, -1], [0.95, -0.62], [0.95, 0.62]] as const;
+/** Which surfaces each row shuts first: never the same one left open twice running. */
+const SHUT = [[1, 4, 3, 0], [2, 5, 0, 3], [0, 3, 4, 1]] as const;
 
 export function FlipPicture({ level, size }: FlipPictureProps) {
   const lv = settingsAt(level);
   const W = 180;
   const H = size === "l" ? 112 : 80;
-  const lane = (H - 12) / 4;
-  // One row for every six changes of wall, on top of two plain gates.
-  const rows = 2 + Math.round(lv.changes / 6);
-  const step = (W - 60) / rows;
-  const long = Math.min(step - 3, lv.row * 0.7);
+  const at = (i: number, r: number) => `${(W / 2 + CORNERS[i % 6]![0] * r * H * 0.78).toFixed(1)} ${(H / 2 + CORNERS[i % 6]![1] * r * H * 0.48).toFixed(1)}`;
+  const face = (i: number, far: number, near: number) => `M${at(i, far)}L${at(i + 1, far)}L${at(i + 1, near)}L${at(i, near)}Z`;
   const parts = [];
-  for (let w = 0; w < 4; w++) parts.push(<rect key={`lane-${w}`} x={4} y={6 + w * lane + 1} width={W - 8} height={lane - 2} rx={3} fill="var(--jz-surface-3)" />);
-  let open = 1;
-  for (let i = 0; i < rows; i++) {
-    open = (open + 1 + (i % 2)) % 4;
-    for (let w = 0; w < 4; w++) {
-      if (w === open || (lv.twoClear >= 50 && w === (open + 1) % 4)) continue;
-      parts.push(<rect key={`row-${i}-${w}`} x={34 + i * step} y={6 + w * lane + 2} width={long} height={lane - 4} rx={2} fill="var(--jz-red)" data-flip-row={i} />);
-    }
+  for (let i = 0; i < 6; i++) parts.push(<path key={`face-${i}`} d={face(i, 0.14, 1)} fill={i % 2 ? "var(--jz-surface-3)" : "var(--jz-surface-2)"} stroke="var(--jz-bg)" strokeWidth={1} />);
+  // The rows: nearer one another as the level's gap shrinks.
+  let r = 0.9;
+  for (let row = 0; row < 3; row++) {
+    for (const i of SHUT[row]!.slice(0, lv.shut)) parts.push(<path key={`row-${row}-${i}`} d={face(i, r * 0.86, r)} fill="var(--jz-red)" data-flip-row={row} />);
+    r *= 1 - 0.0036 * lv.gap;
   }
-  const gold = lv.gold * 0.5;
-  parts.push(<rect key="gold" x={W - 8 - gold} y={6 + 2 * lane + 2} width={gold} height={lane - 4} rx={2} fill="var(--jz-gold)" data-flip-gold="" />);
-  parts.push(<circle key="runner" cx={18} cy={6 + 1.5 * lane} r={lane * 0.32} fill="var(--jz-cyan)" />);
+  parts.push(<path key="out" d={`M${[0, 1, 2, 3, 4, 5].map((i) => at(i, 0.14)).join("L")}Z`} fill="var(--jz-cyan)" />);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-flip-picture={level}>
       {parts}
@@ -57,9 +45,9 @@ export function FlipPicture({ level, size }: FlipPictureProps) {
   );
 }
 
+const SURFACES = ["", "One surface", "Two surfaces", "Three surfaces", "Four surfaces"] as const;
 /** The lever in a few words, from the same settings. */
 export function flipWords(level: Level): string {
   const lv = settingsAt(level);
-  const clear = lv.twoClear >= 50 ? "Two clear walls at each row" : lv.twoClear > 0 ? "One or two clear walls at each row" : "One clear wall at each row";
-  return `${clear}, ${lv.changes} quick changes`;
+  return `${SURFACES[lv.shut]} of six shut at a row, ${lv.length.toLocaleString("en-GB")} m of cave`;
 }

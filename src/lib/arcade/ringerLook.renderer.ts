@@ -11,14 +11,15 @@
  */
 import { scoreOutcome, WIN_SCORE, type RoundOutcome } from "@/lib/roundEnd/types";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
-import { cameraMatrices, project, unproject, type Vec3 } from "@/lib/three/projection";
+import { cameraMatrices, project, unproject, type CameraMatrices, type Vec3 } from "@/lib/three/projection";
 import { AR2_POCKETS, AR_BALLS, AR_BALL_R, AR_BOARD_HALF, AR_FLY, AR_LANE_HALF, AR_RAMP_Y, AR_RELEASE_MAX, AR_ROLL, AR_SHOW, AR_WAIT, type ArBall, type ArState } from "./alleyroll";
 import { clamp01, dusk, footed, kitDraw, lightAt, lightRing, mix, ramp, shadeAt, smooth, type KitPiece, type LookSize } from "./lookKit.renderer";
 import { lookFinishNow, type LookFinish } from "./lookFinish";
 import {
-  ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, AR3_CUP_POINTS, AR3_F_BOOST, AR3_F_CALLED, AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PIN_Y, AR3_RING_CX, AR3_RING_CY,
+  ALLEYROLL_REV_SUM, AR4_FULL, AR5_BACK_TICKS, AR5_HOLD_TICKS, ar3Totals, AR3_CALLED_POINTS, AR3_CUP_POINTS, AR3_F_BOOST, AR3_F_CALLED, AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PIN_Y, AR3_RING_CX, AR3_RING_CY,
   AR3_RING_CUPS, AR3_RING_H, ar3CalledCup, ar3Cups, ar3LaneLit, ar3RingDir, ar3RingTurn, ar3Score, arBoardPoints, type Ar3State,
 } from "./ringer3";
+import { drawRinger5Marks, rl5Frame, rl5Gold, rlFeel } from "./ringerFeel.renderer";
 import { sportsSprite } from "./sportsSprites";
 import type { R3View } from "./ringer3.renderer";
 import { RINGER_KIT } from "./ringerLook.data";
@@ -88,6 +89,8 @@ export interface RlFrame {
   y: number;
   w: number;
   h: number;
+  /** The camera, where it isn't the signed one (alleyRollRev 5 in 3D, following the ball). */
+  cam?: CameraMatrices;
 }
 
 /** The whole machine always shows: a shorter screen has the fair's dark at its sides, as signed at 375 x 667. */
@@ -98,22 +101,23 @@ export function rlFrame(size: Size): RlFrame {
 }
 
 export function rlAt(f: RlFrame, p: Vec3): Pt {
-  const q = project(CAM, p);
+  const q = project(f.cam ?? CAM, p);
   return { x: f.x + q.x * f.k, y: f.y + q.y * f.k };
 }
 
 /** Canvas px to `r` units at a point. */
 export function rlPx(f: RlFrame, p: Vec3, r: number): number {
-  const a = project(CAM, p);
-  const b = project(CAM, [p[0] + r, p[1], p[2]]);
+  const cam = f.cam ?? CAM;
+  const a = project(cam, p);
+  const b = project(cam, [p[0] + r, p[1], p[2]]);
   return Math.abs(b.x - a.x) * f.k;
 }
 
 /** The release point under a finger (canvas px): straight down onto the wood, held to the lane's visible length. */
-export function rlReleaseAt(size: Size, x: number, y: number): number | null {
-  const f = rlFrame(size);
-  const top = project(CAM, rlLane(0, FLAT, BALL)).y;
-  const p = unproject(CAM, (x - f.x) / f.k, Math.min(H0 - DROP - 8, Math.max(top, (y - f.y) / f.k)), BALL);
+export function rlReleaseAt(size: Size, x: number, y: number, f: RlFrame = rlFrame(size)): number | null {
+  const cam = f.cam ?? CAM;
+  const top = project(cam, rlLane(0, FLAT, BALL)).y;
+  const p = unproject(cam, (x - f.x) / f.k, Math.min(H0 - DROP - 8, Math.max(top, (y - f.y) / f.k)), BALL);
   if (!p) return null;
   return Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, Math.round(p[0] * P)));
 }
@@ -408,6 +412,8 @@ export function rlBallsNow(s: Ar3State, view: R3View, f: RlFacts): RlBallNow[] {
     onWood(x, y, (s.bf & AR3_F_BOOST) !== 0 ? [{ p: c, r: BALL * 4.2, colour: "#78f0ff", a: 0.62 }, ...wakeOf(rolledBy(s), BALL * 1.35, "#82f0ff", 0.6)] : undefined);
   }
   if (!s.ended && s.phase === AR_WAIT && s.balls.length < AR_BALLS) onWood(view.release, cameBy(s));
+  const coming = rlFeel(s) ? nextUp(s) : null;
+  if (coming !== null) onWood(view.release, coming);
   if (lost && fin.cause === "clock" && s.balls.length < AR_BALLS) onWood(view.release, -260 * smooth((fin.t - 60) / 900) ** 1.4);
   if (lost && f.showing && f.ninth && f.cup < 0) {
     const q = backAt(f.last!, fin.t);
@@ -415,8 +421,14 @@ export function rlBallsNow(s: Ar3State, view: R3View, f: RlFacts): RlBallNow[] {
   }
   return out;
 }
-/** The next ball rolls up to its place at the front of the lane. */
-const cameBy = (s: Ar3State) => mix(-70, 0, s.balls.length ? ramp(s.tick - s.phaseTick, 0, 12) : 1);
+/** The next ball rolls up to its place at the front of the lane (on alleyRollRev 5 it is there before it is live). */
+const cameBy = (s: Ar3State) => (rlFeel(s) ? 0 : mix(-70, 0, s.balls.length ? ramp(s.tick - s.phaseTick, 0, 12) : 1));
+/** alleyRollRev 5: the next ball rolls up while the camera comes back to the lane (null: not yet, or none left). */
+function nextUp(s: Ar3State): number | null {
+  const t = s.tick - s.phaseTick - AR5_HOLD_TICKS;
+  if (s.ended || s.phase !== AR_SHOW || t < 4 || s.balls.length >= AR_BALLS || ar3Totals(s).rings >= AR4_FULL) return null;
+  return mix(-110, 0, ramp(t, 4, AR5_BACK_TICKS - 4));
+}
 /** Where a ball in the air, or one off a lit lane, was `k` steps ago: its wake. */
 function flownBy(s: Ar3State, k: number): Vec3 {
   const [x, y, h] = [s.x / 256, s.y / 256, s.z / 256];
@@ -567,7 +579,7 @@ function drawWheel(ctx: Ctx, img: CanvasImageSource | null, f: RlFrame, s: Ar3St
       kitDraw(ctx, img, KIT[isGold ? "goldcup" : "plaincup"]!, q.x, q.y, k);
       glow(ctx, img, isGold ? "litgold" : "litplain", q.x, q.y, k, q.lit);
       // the gold cup breathes a little, so it is found at a glance
-      if (isGold && !s.ended) breathe(ctx, q, tick);
+      if (isGold && !s.ended) (rlFeel(s) ? rl5Gold : breathe)(ctx, q, tick);
       if (inCup?.cup === q.i) {
         const e = clamp01(inCup.k / 7);
         const r = rlPx(f, rlBoard(0, AR3_RING_CY, AR3_RING_H), BALL) * mix(1, 0.93, e);
@@ -595,9 +607,11 @@ const RUNBACK = 34;
 export function drawRingerLook(ctx: Ctx, state: ArState, size: Size, view: R3View, reveal = false): void {
   const s = state as Ar3State;
   view.size = footed(size, view);
-  const f = rlFrame(view.size);
   const img = sportsSprite("ringer", "kit");
   const now = rlFacts(s, view, reveal);
+  const feel = rlFeel(s) && !reveal;
+  if (feel) view.three = false;
+  const f = feel ? rl5Frame(s, view.size, false, now) : rlFrame(view.size);
   const { mem, fin, on, turned, last, showing, after, cup, ninth } = now;
   const lost = fin && !fin.win;
 
@@ -642,6 +656,9 @@ export function drawRingerLook(ctx: Ctx, state: ArState, size: Size, view: R3Vie
   if (!s.ended && s.phase === AR_WAIT && s.balls.length < AR_BALLS) {
     drawOnWood(ctx, img, f, view.release, cameBy(s));
   }
+  const coming = feel ? nextUp(s) : null;
+  if (coming !== null) drawOnWood(ctx, img, f, view.release, coming);
+  if (feel) drawRinger5Marks(ctx, s, f, view, now);
 
   if (fin?.win) {
     drawRingerLookGlow(ctx, s, now, f);
@@ -669,8 +686,10 @@ function lastDusk(ctx: Ctx, f: RlFrame, fin: RlFinish): void {
 export function drawRingerLookOver(ctx: Ctx, state: ArState, size: Size, view: R3View): void {
   const s = state as Ar3State;
   view.size = footed(size, view);
-  const f = rlFrame(view.size);
   const now = rlFacts(s, view, false);
+  const feel = rlFeel(s);
+  if (feel) view.three = true;
+  const f = feel ? rl5Frame(s, view.size, true, now) : rlFrame(view.size);
   const { fin, turned } = now;
   const lit = fin && !fin.win ? 1 - ramp(fin.t, 150, 900) : 1;
   const two = s.r3.rings.length > 1;
@@ -681,7 +700,8 @@ export function drawRingerLookOver(ctx: Ctx, state: ArState, size: Size, view: R
     const inner = rlChevrons(s, 0, turned, !!s.ended);
     chevrons(ctx, f, 38 / P - 0.03, 0.325, 12, inner.dir, inner.warn, turned, lit * 0.6, false);
   }
-  if (!s.ended) for (const q of rlCupsNow(s, now)) if (q.gold) breathe(ctx, rlCup(f, s, q.x, q.y), turned);
+  if (!s.ended) for (const q of rlCupsNow(s, now)) if (q.gold) (feel ? rl5Gold : breathe)(ctx, rlCup(f, s, q.x, q.y), turned);
+  if (feel) drawRinger5Marks(ctx, s, f, view, now);
   if (!fin || fin.win) return;
   dusk(ctx, f.w, f.h, ramp(fin.t, 150, 1300), undefined, "8,8,30", 0.52, 0.3);
   lastDusk(ctx, f, fin);

@@ -53,7 +53,6 @@ import { useTvLive } from "./useTvLive";
 import { RoundHighlightView } from "@/components/replay/RoundHighlight";
 import { ReplayBoundary } from "@/components/replay/ReplayBoundary";
 import type { ReplayRound } from "@/lib/replay/replay.server";
-import { NEXT_ROUND_AUTO_MS } from "@/lib/duel/types";
 import type { WatchTicket } from "./versus/TvVersus";
 import "./tv.css";
 
@@ -545,7 +544,7 @@ function useRoundReplay(view: TvView, loadReplay: DrawProps["loadReplay"]): Repl
 function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () => number; player: (slot: number, name: string) => CardPlayer; loadReplay: DrawProps["loadReplay"] }) {
   const scores = view.roundScores ?? [];
   const replay = useRoundReplay(view, loadReplay);
-  const msLeft = view.phaseStartedAtMs === null ? undefined : Math.max(0, NEXT_ROUND_AUTO_MS - (now() - view.phaseStartedAtMs));
+  const msLeft = view.phaseDueAtMs === null ? undefined : Math.max(0, view.phaseDueAtMs - now());
   return (
     <section data-tv-moment="round" className="tv-moment tv-round" data-replay={replay ? "" : undefined}>
       <Board kind="scores" count={scores.length} rowExtra={scores.some((r) => r.mark) ? TV_MARK_W : 0} {...(replay ? { width: TV_SCORES_BESIDE_REPLAY_W } : {})}>

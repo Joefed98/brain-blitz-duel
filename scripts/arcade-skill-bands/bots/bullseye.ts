@@ -16,8 +16,9 @@
  * end of its swing (where it pauses; the stronger habit of better players) or
  * leads it through the middle.
  */
-import { BULLSEYE_REV_COMEBACK, FP_AIM_MAX, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_READY, type FpState } from "../../../src/lib/arcade/flight10";
+import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_TRUE, FP12_DRAW_TICKS, FP12_LEVELS, fpLevelName, FP_AIM_MAX, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_READY, type FpState } from "../../../src/lib/arcade/flight10";
 import { fpOracleAim, FP_ORACLE_WAIT } from "../../flight10-oracle";
+import { flight12Aim } from "../../sports-feel/bullseye";
 import {
   bullseyeBoard,
   bullseyeDxOf,
@@ -116,7 +117,32 @@ const botV10: SkillBot = ({ game, seed, human }) => {
   }, init as never);
 };
 
-export const bot: SkillBot = (ctx) => ((ctx.rev ?? 0) >= BULLSEYE_REV_COMEBACK ? botV10(ctx) : botV9(ctx));
+/** bullRev 12 ("Sports feel", 30 Dec 2026): presses, drags the dot to the gold off by the hand's error, waits for the ring to close and lets go. */
+const botV12: SkillBot = ({ game, seed, human }) => {
+  const init = game.init(seed) as unknown as FpState;
+  let planned = -1;
+  let plan: { press: number; at: number; b: number; c: number } | null = null;
+  return driveEvents(game as never, (s: FpState, t) => {
+    if (s.phase !== FP_READY && s.phase !== FP_DRAW) return null;
+    if (planned !== s.arrowIndex) {
+      planned = s.arrowIndex;
+      const press = t + human.reactTicks();
+      const at = press + FP12_DRAW_TICKS + FP12_LEVELS[fpLevelName(s)].steady + 8 + human.thinkTicks(500);
+      const aim = flight12Aim(s, at) ?? { b: 0, c: 0 };
+      const clamp = (v: number) => Math.max(-FP_AIM_MAX, Math.min(FP_AIM_MAX, Math.round(v)));
+      plan = { press, at: at + Math.round(human.timingTicks(0.3)), b: clamp(aim.b + human.aim(12)), c: clamp(aim.c + human.aim(12)) };
+    }
+    if (!plan) return null;
+    if (t >= plan.at && s.phase === FP_DRAW && s.drawV >= FP_DRAW_MAX) {
+      const ev = { t, k: FP_INPUT_RELEASE, a: FP_DRAW_MAX, b: plan.b, c: plan.c, d: 0 };
+      plan = null;
+      return ev;
+    }
+    return t >= plan.press && s.phase === FP_READY ? { t, k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: plan.b, c: plan.c, d: 0 } : null;
+  }, init as never);
+};
+
+export const bot: SkillBot = (ctx) => ((ctx.rev ?? 0) >= BULLSEYE_REV_TRUE ? botV12(ctx) : (ctx.rev ?? 0) >= BULLSEYE_REV_COMEBACK ? botV10(ctx) : botV9(ctx));
 
 const botV9: SkillBot = ({ game, seed, human, fixes }) => {
   const level = human.level;

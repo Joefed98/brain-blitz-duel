@@ -1,0 +1,5 @@
+// bun bundle.ts: puts look.ts and the app's own High Rise painters (read only) into look.js, with the art asked for beside the page.
+import { existsSync } from "node:fs"; import { resolve } from "node:path"; const here = import.meta.dir, src = resolve(here, "../../../../../../src") + "/", file = (p: string) => ["", ".ts", ".tsx", "/index.ts"].map((e) => p + e).find((q) => existsSync(q) && /\.tsx?$/.test(q))!;
+const r = await Bun.build({ entrypoints: [`${here}/look.ts`], target: "browser", external: ["./sim.js"], define: { "import.meta.env.DEV": "false", "import.meta.env.PROD": "true" }, plugins: [{ name: "app", setup(b) { b.onResolve({ filter: /^@\// }, (a) => ({ path: file(src + a.path.slice(2)) })); } }] });
+if (!r.success) { console.log(r.logs); process.exit(1); }
+const out = (await r.outputs[0]!.text()).replace(/`\/action\/\$\{name\}\.webp\?v=\$\{[^}]+\}`/, "`art/${name}.webp`"); if (!out.includes("`art/${name}.webp`")) throw new Error("the art's address was not found"); await Bun.write(`${here}/look.js`, out); console.log("look.js", out.length);

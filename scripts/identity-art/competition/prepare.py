@@ -35,6 +35,7 @@ for i, tier in enumerate(
 ):
     fit(f"r0{i}", f"emblems/{tier}", (503, 578))
     fit(f"x0{i}", f"compact-{tier}" if i < 6 else "emblems/top500", (64, 80))
+fit("medium", "compact-top500", (64, 80))
 for i, metal in enumerate(["bronze", "silver", "gold", "championship"]):
     size = [(160, 192), (188, 238), (224, 317), (352, 430)][i]
     fit(f"t0{i}", f"trophy/trophy-{metal}", size)

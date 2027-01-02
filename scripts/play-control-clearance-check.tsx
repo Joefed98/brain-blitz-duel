@@ -52,7 +52,8 @@ assert.match(readFileSync("src/puzzles/rotatingRings.tsx", "utf8"), /ring \{sele
 const arcadeRows = [
   // Tuning B: Fission has no FIRE button (a tap on the arena fires); two 76px arrows, 16px apart.
   { file: "burst", row: /data-game-controls="pad" className="grid h-\[76px\] shrink-0 touch-none select-none grid-cols-2 items-start gap-4">/, button: /className="h-\[76px\] w-full/g, count: 2, width: (w: number) => (w - 8 - 16) / 2, tall: 76 },
-  { file: "inkBridge", row: /data-game-controls="tools" className="flex h-12 shrink-0 gap-1\.5"/, button: /className="h-12 min-w-0 flex-1/g, count: 1, width: (w: number) => (w - 8 - 3 * 6) / 4, tall: 48 },
+  // Changed 1 Jan 2027 (routine consequence of inkRev 22): its stage's own row (three buttons of the same height, so wider) beside the older rounds', count 1 → 2.
+  { file: "inkBridge", row: /data-game-controls="tools" className="flex h-12 shrink-0 gap-1\.5"/, button: /className="h-12 min-w-0 flex-1/g, count: 2, width: (w: number) => (w - 8 - 3 * 6) / 4, tall: 48 },
   // Orbit's 44 px row holds its 44 px button (it was a 76 px row with the button 28 px up from its bottom);
   // since 15 Oct 2026 the button is narrower: 11 px text, 12 px sides.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the button is CheckpointHoldButton (44 px, 11 px text, 12 px sides).

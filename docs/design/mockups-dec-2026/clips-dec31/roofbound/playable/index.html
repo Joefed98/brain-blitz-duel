@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Roofbound prototype</title>
+<meta name="claude:search" content="A playable rough prototype of Roofbound, an endless-runner sprint through an orange lava cave with six surfaces. Tap a surface to leap to it, hold your own to slide, fill a crystal charge to smash rock walls, and get home inside ninety seconds. Made for a phone held upright.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:Archivo;src:url(art/archivo.woff2) format("woff2");font-weight:100 900;font-display:block}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#120507;color:#fff3e4;color-scheme:dark}
+body{font:500 16px/1.4 Archivo,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+#top,#hud,#stage{width:min(100vw,56vh,480px)}@media(max-width:600px){#top,#hud,#stage{width:100vw}}
+#top{white-space:nowrap;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 6px 0 14px;height:44px;flex:none;font-size:14px;color:#ffc79a}
+#sound{font:700 14px Archivo,sans-serif;color:#fff3e4;background:none;border:0;height:44px;padding:0 8px;display:flex;align-items:center;gap:8px}#sound i{width:38px;height:22px;border-radius:11px;background:#5b2a20;position:relative}#sound i:after{content:"";position:absolute;inset:3px auto 3px 3px;width:16px;border-radius:8px;background:#fff3e4;transition:transform .15s}#sound[aria-checked=true] i{background:#ff6a1a}#sound[aria-checked=true] i:after{transform:translateX(16px)}
+#hud{flex:none;height:46px;background:#06080f;display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:0 14px 0 8px}
+#hud .t{position:relative;width:42px;height:42px;display:grid;place-items:center;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}#hud svg{position:absolute;inset:0;transform:rotate(-90deg)}#ring{stroke-dasharray:100;transition:stroke .3s}
+#bar{position:relative;height:4px;border-radius:2px;background:#1e2a5c;margin-right:8px}#done{position:absolute;inset:0 auto 0 0;background:#e2c07a;border-radius:2px}#dot{position:absolute;top:-5px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#3b62c9;border:2px solid #e2c07a}
+#hud .v{font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;text-align:right;min-width:74px}#hud .v small{font-size:13px;font-weight:600;color:#c8b39e;margin-left:3px}
+#stage{position:relative;flex:1;overflow:hidden;touch-action:none;background:#1a0705}
+#cave{position:absolute;inset:0;will-change:transform}#cave canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#say{position:absolute;top:26px;left:0;right:0;text-align:center;font-weight:900;font-size:34px;line-height:1;pointer-events:none;text-shadow:0 2px 0 #2a0a04,0 0 16px #2a0a04;opacity:0}#say.pop{opacity:1;animation:pop .22s ease-out}#say.gold{color:#ffd84a}#say.blue,#say.ice{color:#8feaff}#say.ice{font-size:46px}#say.red{color:#ff9c86}
+@keyframes pop{from{transform:scale(1.5);opacity:0}}
+#tip{position:absolute;left:50%;transform:translateX(-50%);top:78px;width:max-content;max-width:86%;background:rgba(18,5,7,.86);padding:9px 14px;border-radius:12px;text-align:center;font-weight:600;font-size:16px;line-height:1.25;pointer-events:none}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;padding:18px 18px 20px;background:linear-gradient(180deg,rgba(18,5,7,.05),rgba(18,5,7,.82) 42%,rgba(18,5,7,.95));overflow:auto;touch-action:auto}
+h1{font-weight:900;font-size:clamp(40px,13vw,56px);line-height:.95;margin:0 0 12px}h2{font-weight:900;font-size:40px;line-height:1;margin:0 0 6px}p{margin:0 0 14px}
+ul{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:9px}li{display:grid;grid-template-columns:34px 1fr;gap:11px;align-items:center;line-height:1.25;font-size:15.5px}li svg{width:34px;height:34px;display:block}li b{font-weight:800}
+.over>:first-child{margin-top:auto}.over button{font:800 20px Archivo,sans-serif;border:0;border-radius:14px;min-height:56px;width:100%;background:#ff6a1a;color:#1c0703;flex:none}.over button+button{margin-top:8px;background:none;color:#ffd9b8;font-size:16px;min-height:44px}.over button:active{transform:scale(.98)}button:focus-visible{outline:3px solid #8feaff;outline-offset:2px}
+dl{margin:4px 0 14px;display:grid;gap:0}dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid rgba(255,180,120,.22)}dt{color:#f1cdb0}dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:#f1cdb0}#watch{position:absolute;left:12px;right:12px;bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(18,5,7,.82);padding:6px 6px 6px 14px;border-radius:14px;font-weight:600}#watch button{font:800 15px Archivo,sans-serif;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:#ff6a1a;color:#1c0703}#why{color:#ff9c86}
+@media(max-height:600px){li{font-size:14px}ul{gap:6px}h1{font-size:36px}}
+</style></head><body>
+<div id="top"><span>Rough prototype, not the finished game</span><button id="sound" role="switch" aria-checked="true"><i></i><b>Sound</b></button></div>
+<div id="hud" hidden><div class="t"><svg viewBox="0 0 42 42" fill="none" stroke-width="3.2"><circle cx="21" cy="21" r="18.6" stroke="#1e2640"/><circle id="ring" cx="21" cy="21" r="18.6" stroke="#8bd86a" stroke-linecap="round" pathLength="100"/></svg><span id="clock">90</span></div><div id="bar"><i id="done"></i><i id="dot"></i></div><div class="v"><span id="speed">9</span><small>m/s</small></div></div>
+<div id="stage"><div id="cave"></div><div id="say" aria-live="off"></div><div id="tip" hidden></div>
+<div id="watch" hidden><span>A made-up master is playing</span><button id="stop">Let me play</button></div>
+<div id="menu" class="over"><h1>Roofbound</h1><ul>
+<li><svg viewBox="0 0 34 34"><path d="M17 17 2 9v16zM17 17l15-8v16z" fill="#7a3a2a"/><path d="M17 17 2 25l15 8zM17 17l15 8-15 8z" fill="#ff6a1a"/><path d="M17 17 2 9l15-8zM17 17l15-8-15-8z" fill="#a24a2c"/></svg><span><b>Tap a surface</b> to leap to it. There are six: floor, wall and roof on each side.</span></li>
+<li><svg viewBox="0 0 34 34"><path d="M4 30h26v-7H4z" fill="#ffd84a"/><path d="M5 21 9 7l4 14zM13 21l4-14 4 14zM21 21l4-14 4 14z" fill="#1a0b10" stroke="#ff7a1a" stroke-width="1.6"/></svg><span><b>Leave late.</b> Go on the gold strip, the last stride before a danger, and you are kicked on.</span></li>
+<li><svg viewBox="0 0 34 34"><path d="M3 9h28v9H3z" fill="#2b1a20" stroke="#ffd84a" stroke-width="2"/><path d="M12 24h12l5 4v3H7z" fill="#ffd84a"/></svg><span><b>Hold your own surface</b> to slide under a yellow bar. Let go to run.</span></li>
+<li><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="13.5" fill="none" stroke="#46c8ff" stroke-width="4"/><path d="m18.500 7-7 12h5l-1 8 7-12h-5z" fill="#dffaff"/></svg><span><b>Run on blue crystal</b> to fill your ring. Full, your next leap smashes one rock wall.</span></li></ul>
+<button id="go" disabled>Loading the cave</button><button id="show">Watch a made-up master first</button><span id="why"></span></div>
+<div id="end" class="over" hidden><h2 id="big"></h2><p id="small"></p><dl id="rows"></dl><p class="note">Made-up players on these rules: a master is home in about 72 s, a good player in about 82 s, and a beginner gets about 90% of the way.</p><button id="again">Play a new cave</button><button id="show2">Watch a made-up master</button></div>
+<div id="pause" class="over" hidden><h2>Paused</h2><button id="resume">Carry on</button></div></div>
+<script type="module" src="play.js"></script></body></html>

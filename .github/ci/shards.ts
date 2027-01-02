@@ -53,7 +53,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // 2026 (2,842 draws took every part to 44–45; 80 parts give about 36 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 96 → 104 parts for the Squad page's screens
   // (27 Dec 2026: 3,847 draws took parts 1 to 7 to 41; 104 parts give about 37 a part), jobs unchanged.
-  "theme-check.tsx": { parts: 104, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 104 → 120 parts for the Ranked story screens
+  // (30 Dec 2026: 4,409 draws took every part to 42–43; 120 parts give about 37 a part), jobs unchanged.
+  "theme-check.tsx": { parts: 120, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level
@@ -75,7 +77,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 96 → 108 parts for the signed room moments
   // (24 Dec 2026: 3,851 draws took parts to 41; 108 parts give about 36 a part), jobs unchanged. 126 parts from 25 Dec 2026
   // (the event feed, the career page and the match report: 4,456 draws took parts to 42; 126 give about 35).
-  "no-wrap-check.tsx": { parts: 126, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 126 → 153 parts for the Ranked story screens
+  // (30 Dec 2026: 5,520 draws took every part to 43–44; 153 parts give about 36 a part), jobs unchanged.
+  "no-wrap-check.tsx": { parts: 153, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
@@ -562,12 +566,28 @@ export const SHARDS: Record<string, string[]> = {
     // Changed with Joe's approval, 29 Nov 2026 (each third took ~280 of its 300 s alone on 29 Nov 2026): the self-replay entries in quarters.
     "arcade-self-replay-check.ts@4/8",
     "arcade-self-replay-check.ts@8/8",
+    // The Divide divideRev 3 (1 Jan 2027): a level a part, ~50 s each locally.
+    "divide3-check.ts@1/4",
+    "divide3-check.ts@2/4",
+    "divide3-check.ts@3/4",
+    "divide3-check.ts@4/4",
     "sports-gameplay-check.ts@3/3",
     // The natural controls of four Sports games (23 Dec 2026): Downhill ~80 s locally, Swish ~35 s, Top Bins ~40 s, Curl Champ ~20 s.
     "sports-controls-check.ts@1/4",
     "sports-controls-check.ts@2/4",
     "sports-controls-check.ts@3/4",
     "sports-controls-check.ts@4/4",
+    // The eight action-feel stamps (30 Dec 2026): two games a part, every dealt seed through the server; and the stamps before them.
+    "action-feel-check.ts@1/4",
+    "action-feel-check.ts@2/4",
+    "action-feel-check.ts@3/4",
+    "action-feel-check.ts@4/4",
+    "action-feel-legacy-check.ts",
+    // Rainbow Bridge inkRev 22 (1 Jan 2027): every dealt seed through the server, the three players, and the runs of every older stamp.
+    "ink-pluck-check.ts@1/4",
+    "ink-pluck-check.ts@2/4",
+    "ink-pluck-check.ts@3/4",
+    "ink-pluck-check.ts@4/4",
     // The existing voice and crowd cues on their events (18 Nov 2026, the sound wiring; ~90 s, too slow for the catch-all).
     "voice-cues-check.ts",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.

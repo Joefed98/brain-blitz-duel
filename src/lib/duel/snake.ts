@@ -157,10 +157,10 @@ export function replaySnakeRun(seed: number, raw: string, rev?: number | null, l
 
   const replayScore = snakeGame.score(state);
   const mismatch = run.claimedScore !== replayScore || run.seed !== seed;
-  const landed = state.lp ? (state.rockSlot ?? 0) : (state.rocks?.length ?? 0);
+  const landed = state.lp || state.ru ? (state.rockSlot ?? 0) : (state.rocks?.length ?? 0);
   const result: SnakeResult = {
     pellets: state.eaten,
-    // snakeRev 18 starts some levels with rocks already down: only those that landed count.
+    // snakeRev 18 and 19 start some levels with rocks already down: only those that landed count.
     rocks: landed,
     rocksDodged: landed - (state.rockHit === 2 ? 1 : 0),
     rockHit: (state.rockHit ?? 0) > 0,

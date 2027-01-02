@@ -4,13 +4,13 @@
  *
  *   win  The last floor lands with a flash, a light runs up the tower window by window, then the crane's lamp, the moon and
  *        the city come up bright with it.
- *   loss The camera stands back until the whole tower is in the picture. On lives, the floor that missed goes down the
- *        tower's side and breaks on the street; on the clock, the crane's lamp goes out over the floor still on its hook.
+ *   loss On the play camera, held still. On lives, the floor that missed goes down the tower's side (and breaks on the
+ *        street, where the street is in the picture); on the clock, the crane's lamp goes out over the floor still on its hook.
  *        The city dims; what was built stays lit.
  *
  * It reads the ended state and what play last drew, and writes to neither.
  */
-import { actionGlow, actionHash, actionImage, clamp01, mix, ramp } from "./actionArt";
+import { actionGlow, actionHash, clamp01, mix, ramp } from "./actionArt";
 import { actionEndNow, type ActionEnd } from "./actionEnd";
 import type { CanvasSize } from "./engine";
 import { scoreOutcome, type RoundOutcome } from "@/lib/roundEnd/types";
@@ -172,53 +172,12 @@ function fallenBeside(ctx: Ctx, s: SkylineState, cam: Sk15Cam, t: number): void 
   ctx.restore();
 }
 
-/** The camera that has the whole tower and the street in it. */
-function farCam(f: Sk15Frame, placed: number): Sk15Cam {
-  const tall = (placed + 1) * SK15_FLOOR;
-  const z = Math.min(0.74, (f.H - 59 - 104) / tall);
-  const ground = f.H - 59;
-  const roof = ground - tall * z;
-  return { z, ground, roof, jib: Math.max(19, roof - 110 * z), hang: 60, eye: Math.max(roof - 40, 160), back: 1 };
-}
-
 function loss(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, sock: number, t: number, lives: boolean, home: Ctx): void {
-  const near = sk15Cam(f, up);
-  const far = farCam(f, s.placed);
-  // The signed strip opens on the whole tower: the camera is back before the floor is a storey down.
-  const q = ramp(0, 0.42, t);
-  const z = Math.exp(mix(0, Math.log(far.z), q));
-  const top = mix(near.roof, far.roof, q);
-  const cam: Sk15Cam = {
-    z,
-    roof: top,
-    ground: top + (s.placed + 1) * SK15_FLOOR * z - (near.ground - (up + 1) * SK15_FLOOR - near.roof) * (1 - q),
-    jib: mix(near.jib, far.jib, q),
-    hang: mix(near.hang, far.hang, q),
-    eye: mix(near.eye, far.eye, q),
-    back: q,
-  };
+  // The play camera, held where the run ended (30 Dec 2026; it stood back to the whole tower, which read as another scene).
+  const cam = sk15Cam(f, up);
   const at = (x: number) => SK15_W / 2 + (x - SK15_W / 2) * cam.z;
   sk15Backdrop(ctx, f, sk15BackOf(s, cam, s.placed), 0, home);
-  const mast = actionImage("skyline/mast");
-  if (q > 0) {
-    // The crane's mast stands behind the street, right of the tower.
-    const mx = at(435);
-    const w = 32 * cam.z;
-    const step = 104.3 * cam.z;
-    ctx.save();
-    ctx.globalAlpha = ramp(0, 0.4, q);
-    if (mast) for (let y = cam.jib; y < cam.ground - 40 * cam.z; y += step) ctx.drawImage(mast, mx - w / 2, y, w, step + 0.4);
-    else {
-      ctx.fillStyle = "#c98612";
-      ctx.fillRect(mx - w / 2, cam.jib, w, cam.ground - cam.jib);
-    }
-    ctx.fillStyle = "#e79a1c";
-    ctx.fillRect(mx - 14 * cam.z, cam.jib + 4 * cam.z, 28 * cam.z, 34 * cam.z);
-    ctx.fillStyle = "#35406a";
-    ctx.fillRect(mx - 10 * cam.z, cam.jib + 12 * cam.z, 14 * cam.z, 12 * cam.z);
-    ctx.restore();
-  }
-  sk15Street(ctx, f, cam, ramp(0.05, 0.6, q));
+  sk15Street(ctx, f, cam, 0);
   // The crane, at the camera's own size about the jib's middle.
   const x = s.x / P;
   const w = s.w / P;
@@ -235,21 +194,18 @@ function loss(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, sock: number,
   const wide: Sk15Frame = { ...f, left: SK15_W / 2 - f.W / cam.z / 2 - 2, W: f.W / cam.z + 4 };
   if (lives) {
     const swing = 0.3 * Math.exp(-t * 0.5) * Math.cos(t * 4.4);
-    const hookY = cam.jib + mix(near.roof - near.hang - 73 - near.jib, 118, q);
+    const hookY = cam.roof - cam.hang - 73;
     const bar = Math.min((s.lostW ?? s.w) / P * 0.62, 110);
     sk15Spreader(ctx, tx, cam.jib, tx + swing * 34, hookY, bar, -0.24 + swing * 0.5);
     slings(ctx, tx + swing * 34, hookY, bar, t, -0.24 + swing * 0.5);
   } else {
-    const foot = cam.jib + mix(near.roof - near.hang - near.jib, 98, q);
+    const foot = cam.roof - cam.hang;
     sk15Hanging(ctx, s, s.placed + 1, skylinePlanAt(s, s.placed), x, w, foot, tx, cam.jib, cam.jib - 100, mix(1, 0.35, out));
   }
   sk15Trolley(ctx, tx, cam.jib, light);
   sk15Sock(ctx, SK15_SOCK_X, cam.jib - 8, sock, t);
   sk15Jib(ctx, wide, cam.jib, lives && t < 0.5 ? ([1, 0.2, 0.9, 0.1, 0.6, 0][Math.floor(t * 12)] ?? 0) : (s.lives ?? 0));
-  if (q < 1) {
-    ctx.globalAlpha = 1 - q;
-    sk15Next(ctx, s, cam.jib, 0);
-  }
+  sk15Next(ctx, s, cam.jib, 0);
   ctx.restore();
   // The city goes dark behind it; the tower keeps its light.
   const dim = ramp(lives ? 1.6 : 0.6, lives ? 2.9 : 1.9, t);
@@ -259,21 +215,21 @@ function loss(ctx: Ctx, s: SkylineState, f: Sk15Frame, up: number, sock: number,
     const base = s.blocks[Math.floor(s.placed / 2)]!;
     const cx = at((base.x + base.w / 2) / P);
     const r = (base.w / P) * cam.z * 0.5 + 62;
-    for (let y = cam.roof + 20; y < cam.ground; y += r * 0.6) actionGlow(ctx, cx, y, r, "#6a49c8", 0.34 * dim, 2);
+    for (let y = cam.roof + 20; y < Math.min(cam.ground, f.H + r); y += r * 0.6) actionGlow(ctx, cx, y, r, "#6a49c8", 0.34 * dim, 2);
   }
   sk15Tower(ctx, s, f, cam, { bright: () => 0.12 * dim });
-  sk15Street(ctx, f, cam, ramp(0.05, 0.6, q), true);
+  sk15Street(ctx, f, cam, 0, true);
   if (dim > 0) {
     // The street in front is part of the dark city too.
     ctx.fillStyle = `rgba(12,6,20,${0.5 * dim})`;
     ctx.fillRect(f.left, cam.ground, f.W, f.H - cam.ground);
   }
-  if (lives && s.lostX !== undefined) falling(ctx, s, cam, near, t, at);
+  if (lives && s.lostX !== undefined) falling(ctx, s, cam, t, at);
   sk15Haze(ctx, f, cam);
 }
 
 /** The floor that missed: off the hook, down the side, onto the street, where it stays. */
-function falling(ctx: Ctx, s: SkylineState, cam: Sk15Cam, near: Sk15Cam, t: number, at: (x: number) => number): void {
+function falling(ctx: Ctx, s: SkylineState, cam: Sk15Cam, t: number, at: (x: number) => number): void {
   const w = s.lostW! / P;
   const on = s.blocks[s.placed]!;
   const dir = s.lostX! + s.lostW! / 2 > on.x + on.w / 2 ? 1 : -1;

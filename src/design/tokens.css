@@ -170,6 +170,42 @@
   --jz-live-key: #1C2A52;
   --jz-live-page: #0E1320;
   /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
+  /*
+   * Ranked story's pages (Joe, 27 Dec 2026; DESIGN.md hard rule 5's tier light): near black, the tier's own light behind
+   * its emblem (1) and two quiet ones at the right and the foot (2, 3). The same in both themes: the pages stay dark.
+   */
+  --jz-light-spark-1: #C2491A;
+  --jz-light-spark-2: #14708A;
+  --jz-light-spark-3: #4A1E5E;
+  --jz-light-charge-1: #1F6FD0;
+  --jz-light-charge-2: #12808F;
+  --jz-light-charge-3: #3E2478;
+  --jz-light-volt-1: #B5832A;
+  --jz-light-volt-2: #12758A;
+  --jz-light-volt-3: #2C2A6E;
+  --jz-light-surge-1: #12936A;
+  --jz-light-surge-2: #175FA0;
+  --jz-light-surge-3: #3A2372;
+  --jz-light-storm-1: #6E3FD0;
+  --jz-light-storm-2: #1A5FA6;
+  --jz-light-storm-3: #6A1E62;
+  --jz-light-lightning-1: #1597BC;
+  --jz-light-lightning-2: #2456B8;
+  --jz-light-lightning-3: #7A5A1E;
+  --jz-light-top500-1: #C41E50;
+  --jz-light-top500-2: #5A2A96;
+  --jz-light-top500-3: #8A6420;
+  --jz-story-top: #161C30;
+  --jz-story-bottom: #080C1A;
+  --jz-story-foot: #0A0E1E;
+  --jz-story-ink: #FFFFFF;
+  --jz-story-text: #E8EDF9;
+  --jz-story-text-2: #CBD3E6;
+  --jz-story-anon: #2C3752;
+  --jz-story-anon-ink: #A9B4CF;
+  --jz-story-line: rgb(255 255 255 / 0.13);
+  --jz-story-beam: rgb(255 255 255 / 0.08);
+  --jz-story-shade: rgb(4 6 12 / 0.92);
   --jz-white: #FFFFFF;
 
   /* ------------------------------------------------ art metals (Joulz art v1, docs/art/README.md; F5, 6 Nov 2026) */

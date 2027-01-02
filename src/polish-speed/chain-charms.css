@@ -104,3 +104,8 @@
   .chain-link-fall { animation: none; visibility: hidden; }
   .chain-box:not([data-still]) .chain-box-lid { animation: none; }
 }
+
+/* Tighten the shadow where a charm is pressed against the cloth. */
+.chain-field .chain-spot > img { filter: drop-shadow(1px 4px 2px color-mix(in srgb, black 48%, transparent)); }
+.chain-field .chain-spot:active > img { filter: drop-shadow(0 1px 1px black) brightness(1.16); }
+.chain-spot[data-wrong]::after { box-shadow: 0 0 8px var(--jz-loss); }

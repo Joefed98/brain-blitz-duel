@@ -91,3 +91,10 @@
 :is([data-battery-saver], [data-reduced-effects]) .bonk-fair-banner[data-slam] > *,
 :is([data-battery-saver], [data-reduced-effects]) .bonk-box :is(.bonk-box-hat, .bonk-box-mallet) { animation: none; }
 :is([data-battery-saver], [data-reduced-effects]) .bonk-fair-banner::after { transition: none; }
+
+/* Light from the active hat catches the painted fascia. */
+.bonk-fair-banner .bonk-fair-now {
+  background-image: radial-gradient(ellipse at 68% 100%, color-mix(in srgb, currentColor 24%, transparent), transparent 72%);
+}
+.bonk-fair-banner[data-slam] .bonk-fair-now canvas,
+.bonk-fair-banner[data-glow="win"] .bonk-fair-now canvas { filter: drop-shadow(0 0 6px currentColor); }

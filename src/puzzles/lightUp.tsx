@@ -477,7 +477,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   const missed = new Set(hasSolution ? [...solution].filter((c) => !mineSet.has(c)).map(lampCell) : []);
   const status = lightUpStatus(puzzle, mine);
   const board = (marks: Mark[], compare: boolean) => (
-    <div className="lu-box logic2-reveal-lamps">
+    <div className="lu-box logic2-reveal-lamps" style={{ "--puzzle-cell-radius": "5px" } as CSSProperties}>
       <Board board={puzzle} marks={marks} wrong={compare ? wrong : undefined} missed={compare ? missed : undefined} />
     </div>
   );

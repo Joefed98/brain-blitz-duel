@@ -15,14 +15,13 @@
  *    (`mg3dViewDir`: towards the opening of the first wall between the ball and the cup, else the cup);
  *  - roll: low behind the ball as it runs, rising over a windmill or a castle that stands between the camera and the ball;
  *  - plan: the whole hole from behind the tee (the map button), its field of view fitted to the box;
- *  - win and loss: the same low camera behind the ball, looking on to the cup. At a loss it draws back only as far as it
- *    must for the ball, the cup, the flag and the bunker by the cup to be in the picture.
+ *  - win: the same low camera, behind the cup; loss: the play camera the run ended in, held where it stood.
  *
  * Joe's review of #764 (the ball is never hidden): with the 2D HUD's tip at the foot, the aim camera is pitched just
  * enough that the ball's foot stands MG5_TIP_GAP clear above it on the canvas it is drawn on (`Mg3dFit`: where the world
  * box sits in the canvas). With the signed corner signs (`signs`) there is no tip, and the ball stands above the signs.
  */
-import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MG_SWING, MINIGOLF_HOLES, MINIGOLF_REV_CLUB, MINIGOLF_W, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
+import { MG_AIM, MG_BALL_R, MG_CHIP_PEAK_PX, MG_DONE, MG_PAUSE, MG_ROLL, MG_SWING, MINIGOLF_HOLES, MINIGOLF_REV_CLUB, MINIGOLF_W, mgStrokeLimit, minigolfRunTicksFor, type MgHole, type MinigolfState } from "@/lib/arcade/minigolf";
 import { MG5_TIP_FOOT, MG5_TIP_GAP, MG5_SIGN_CSS, MG5_VIEW_H } from "@/lib/arcade/minigolfV5.renderer";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose, type Vec3 } from "../projection";
 
@@ -94,9 +93,20 @@ export function mg3dBallLift(s: Pick<MinigolfState, "air" | "airTotal" | "hop">)
   return 4 * ((s.hop ?? 0) > 0 ? MG3D_HOP_PEAK : MG3D_CHIP_PEAK) * u * (1 - u);
 }
 
-/** Seconds since the shot in play was struck (sim ticks), or −1 while aiming. */
+/** Seconds since the shot in play was struck (sim ticks), or −1 while aiming. A run lost on a stroke holds that stroke's. */
 function rollSeconds(s: MinigolfState): number {
-  return s.phase === MG_ROLL ? s.rollTicks / 60 : -1;
+  return s.phase === MG_ROLL || s.over ? s.rollTicks / 60 : -1;
+}
+
+/**
+ * Whether the clock ran out on a player still aiming: the hole is not holed, and the last stroke let go had come to rest
+ * before the run's last tick (golfRev 7 keeps the tick its club met the ball; one never played has no such tick).
+ */
+function outWhileAiming(s: MinigolfState): boolean {
+  const i = Math.min(s.hole, MINIGOLF_HOLES - 1);
+  if (s.rev < MINIGOLF_REV_CLUB || s.holed[i] || s.tick < minigolfRunTicksFor(s.rev)) return false;
+  if (s.strokes === 0) return true;
+  return s.strokes < mgStrokeLimit(s.rev, s.pars[i]!, s.level) && !!s.sw && s.sw.at + s.rollTicks < s.tick;
 }
 
 export type Mg3dShot = "aim" | "roll" | "win" | "rest";
@@ -104,7 +114,9 @@ export type Mg3dShot = "aim" | "roll" | "win" | "rest";
 /** Which camera a state is seen through. */
 export function mg3dShot(s: MinigolfState): Mg3dShot {
   if (s.over && s.holed[MINIGOLF_HOLES - 1] === 1) return "win";
-  if (s.over || s.phase === MG_PAUSE || s.phase === MG_DONE) return "rest";
+  // A lost run keeps the camera it was played through to its last tick (Joe, 30 Dec 2026): it never leaves for another view.
+  if (s.over) return outWhileAiming(s) ? "aim" : "roll";
+  if (s.phase === MG_PAUSE || s.phase === MG_DONE) return "rest";
   // golfRev 7: the club comes down in the same low view; the roll starts when it strikes.
   if (s.phase === MG_AIM || s.phase === MG_SWING) return "aim";
   return "roll";
@@ -414,130 +426,6 @@ function winStand(h: MgHole, c: Vec3, f: { x: number; y: number }): { turn: numb
 /** The flag's top (m): the signed look's 1.32 m pin. */
 export const MG3D_PIN_H = 1.32;
 
-/**
- * The loss camera at its furthest back: high behind the ball, looking on to the cup at `elev` (about 50°), drawn back (and its aim set between them) until the
- * ball, the cup, the flag's top and the nearest bunker by the cup all stand inside ±0.8 of the frame across and ±0.6 up
- * and down.
- */
-function wideLossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number, elev = 0.9): CameraPose {
-  const ball = mg3dUnits(s.x, s.y);
-  const cup = mg3dUnits(h.cup.x, h.cup.y);
-  let dx = cup[0] - ball[0];
-  let dz = cup[2] - ball[2];
-  let dl = Math.hypot(dx, dz);
-  if (dl < 0.05) {
-    const f = mg3dViewDir(h, s.x, s.y);
-    dx = f.x;
-    dz = f.y;
-    dl = 1;
-  }
-  dx /= dl;
-  dz /= dl;
-  const pts: Vec3[] = [ball, [ball[0], MG3D_BALL_R * 2, ball[2]], cup, [cup[0], MG3D_PIN_H, cup[2]]];
-  // The bunker nearest the cup (within 3 m of it): its middle and its edge either side across the line.
-  let best: { c: Vec3; r: number } | null = null;
-  let bestD = 3;
-  for (const sd of h.sands ?? []) {
-    const c = mg3dUnits(sd.x, sd.y);
-    const d = Math.hypot(c[0] - cup[0], c[2] - cup[2]);
-    if (d < bestD) {
-      bestD = d;
-      best = { c, r: (sd.r / 256) * MG3D_M };
-    }
-  }
-  if (best) for (const [ox, oz] of [[0, 0], [best.r, 0], [-best.r, 0], [0, best.r], [0, -best.r]] as const) pts.push([best.c[0] + ox, 0, best.c[2] + oz]);
-  const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
-  const cz = pts.reduce((a, p) => a + p[2], 0) / pts.length;
-  const fov = 48;
-  const pose = (d: number): CameraPose => ({
-    eye: [cx - dx * d * Math.cos(elev), d * Math.sin(elev), cz - dz * d * Math.cos(elev)],
-    target: [cx, 0, cz],
-    up: [0, 1, 0],
-    fovY: fov,
-    near: 0.1,
-    far: FAR,
-  });
-  const fits = (d: number) => {
-    const cam = cameraMatrices(pose(d), 100 * aspect, 100);
-    return pts.every((p) => {
-      const q = project(cam, p);
-      const y = q.y / 50 - 1;
-      return q.depth > -1 && q.depth < 1 && Math.abs(q.x / (50 * aspect) - 1) <= 0.8 && y >= -0.6 && y <= 0.6;
-    });
-  };
-  // At least the gallery's height (its loss camera stands 5.9 m up): above the lamps and their strings of bulbs.
-  let lo = 4.6 / Math.sin(elev);
-  let hi = 40;
-  if (fits(lo)) return pose(lo);
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2;
-    if (fits(mid)) hi = mid;
-    else lo = mid;
-  }
-  return pose(hi);
-}
-
-/** Whether a building on the hole stands between an eye and a point (m). */
-function hidden(h: MgHole, eye: Vec3, p: Vec3): boolean {
-  for (const g of h.gates ?? []) {
-    const i = g.across ? 2 : 0;
-    const j = g.across ? 0 : 2;
-    const at = ((g.across ? g.cy : g.cx) / 256) * MG3D_M;
-    const d = p[i]! - eye[i]!;
-    if (Math.abs(d) < 1e-6) continue;
-    const t = (at - eye[i]!) / d;
-    if (t <= 0.02 || t >= 0.98) continue;
-    const lo = ((g.across ? Math.min(g.ax, g.bx) : Math.min(g.ay, g.by)) / 256) * MG3D_M;
-    const hi = ((g.across ? Math.max(g.ax, g.bx) : Math.max(g.ay, g.by)) / 256) * MG3D_M;
-    const side = eye[j]! + (p[j]! - eye[j]!) * t;
-    if (side < lo || side > hi) continue;
-    if (lerp(eye[1], p[1], t) < (g.kind === "mill" ? 2 : 0.8)) return true;
-  }
-  return false;
-}
-
-const lossKeys = new Map<string, CameraPose>();
-/**
- * The loss: the strike camera behind the ball where it stopped, turned to the cup. It draws back towards the wide view
- * only until the ball, the cup, the flag's top and the bunker by the cup are all in the picture and no building hides
- * the cup.
- */
-function lossPose(h: MgHole, s: Pick<MinigolfState, "x" | "y">, aspect: number): CameraPose {
-  const key = `${h.holeId ?? 0}:${h.index}:${s.x}:${s.y}:${aspect.toFixed(4)}`;
-  const known = lossKeys.get(key);
-  if (known) return known;
-  const dx = h.cup.x - s.x;
-  const dy = h.cup.y - s.y;
-  const l = Math.hypot(dx, dy);
-  const low = lowPose(s.x, s.y, l < 800 ? mg3dViewDir(h, s.x, s.y) : { x: dx / l, y: dy / l }, aspect);
-  const cup = mg3dUnits(h.cup.x, h.cup.y, 0.2);
-  // From 50° up, and steeper only when a building would still stand before the ball or the cup.
-  const ball = mg3dUnits(s.x, s.y, MG3D_BALL_R);
-  const ups = [0.9, 1.08, 1.26, 1.42].map((e) => wideLossPose(h, s, aspect, e));
-  const wide = ups.find((p) => !hidden(h, p.eye, ball) && !hidden(h, p.eye, cup)) ?? ups[0]!;
-  const pts: Vec3[] = [mg3dUnits(s.x, s.y), mg3dUnits(s.x, s.y, MG3D_BALL_R * 2), cup, [cup[0], MG3D_PIN_H, cup[2]]];
-  const sands = (h.sands ?? []).map((sd) => mg3dUnits(sd.x, sd.y)).filter((c) => Math.hypot(c[0] - cup[0], c[2] - cup[2]) < 3);
-  sands.sort((a, b) => Math.hypot(a[0] - cup[0], a[2] - cup[2]) - Math.hypot(b[0] - cup[0], b[2] - cup[2]));
-  if (sands[0]) pts.push(sands[0]);
-  let pose = wide;
-  for (let i = 0; i < 20; i++) {
-    const p = mg3dMixPose(low, wide, i / 20);
-    const cam = cameraMatrices(p, 100 * aspect, 100);
-    const inside = pts.every((q) => {
-      const o = project(cam, q);
-      const y = o.y / 50 - 1;
-      return o.depth > -1 && o.depth < 1 && Math.abs(o.x / (50 * aspect) - 1) <= 0.9 && y >= -0.92 && y <= 0.62;
-    });
-    if (inside && !hidden(h, p.eye, cup) && !hidden(h, p.eye, pts[0]!)) {
-      pose = p;
-      break;
-    }
-  }
-  if (lossKeys.size > 24) lossKeys.clear();
-  lossKeys.set(key, pose);
-  return pose;
-}
-
 /** The hole's own frame: its middle, its way (up or down the world) and its size against the mockup's 10.4 × 5.2 m. */
 function holeFrame(h: MgHole): { c: Vec3; f: number; k: number } {
   const c = mg3dPoint(h.box.x + h.box.w / 2, h.box.y + h.box.h / 2);
@@ -589,7 +477,6 @@ export function mg3dPose(s: MinigolfState, aspect: number, endS = 0, stand: Mg3d
     const fovY = s.rev >= MINIGOLF_REV_CLUB && d < WIN_D ? Math.atan(Math.tan(half) * WIN_D / d) * 360 / Math.PI : strike(aspect).fov;
     return { eye: [c[0] + bx * d, WIN_UP, c[2] + bz * d], target: [c[0] - bx * 2.8, -0.03, c[2] - bz * 2.8], up: [0, 1, 0], fovY, near: 0.05, far: FAR };
   }
-  if (s.over) return lossPose(h, s, aspect);
   const f = mg3dViewDir(h, s.fromX, s.fromY);
   const run = mg3dMixPose(chasePose(s.x, s.y, f, aspect), overPose(s.x, s.y, f, aspect), mg3dRise(h, s.x, s.y, f));
   if (shot === "rest") return run;

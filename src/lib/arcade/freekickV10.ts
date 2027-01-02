@@ -164,7 +164,7 @@ export function fk10Keeper(L: Fk8LevelSettings, k0: number, tx: number, ty: numb
   const d = isqrt(gx * gx + gy * gy) || 1;
   const u = Math.max(0, t - L.react);
   const pushed = u < 8 ? Math.trunc((L.speed * u * u) / 16) : L.speed * (u - 4);
-  const ext = Math.min(d, FK10_STRETCH, pushed);
+  const ext = Math.min(d, L.stretch ?? FK10_STRETCH, pushed);
   const arm = Math.min(ext, FK10_ARM);
   const hx = k0 + Math.trunc((gx * ext) / d);
   const hy = FK10_CHEST + Math.trunc((gy * ext) / d);

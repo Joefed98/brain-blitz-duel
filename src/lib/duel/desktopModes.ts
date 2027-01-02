@@ -211,7 +211,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   freekick: BEHIND,
   puckrush: { ...BEHIND, why: "the arena table seen low from behind your end: kept upright at full height, the arena carried to the sides" },
   bullseye: BEHIND,
-  // Swerve's comeback (swerveRev 2): the chase camera behind the ship, the nebula carried to the sides.
+  // Swerve (swerveRev 6, the space race; the rock field before it): the chase camera behind the ship, the nebula carried to the sides.
   swerve: { ...BEHIND, why: "chase camera behind the ship: kept upright at full height, the nebula carried to the sides" },
   bintoss: SIDE,
   hover: SIDE,

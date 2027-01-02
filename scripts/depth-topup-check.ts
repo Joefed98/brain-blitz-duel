@@ -29,6 +29,7 @@ import { roomPuzzle } from "./puzzle-fairness/run";
 import { freshSeeds, measure, STRETCH_ONLY, TOPUP_GAMES, type GameMeasure } from "./depth-topup-bands";
 import { TOPUP_FIXTURE, type TopupFixture } from "./depth-topup-record";
 import { pinPrePhoneNotes } from "../src/lib/duel/phoneNotes";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { pinPreStandard } from "../src/lib/duel/standard/stamps";
 import { pinPreNov7 } from "../src/lib/duel/speedPipesNov7";
 import { pinPreWordOverhaul } from "../src/lib/duel/wordOverhaul";
@@ -45,6 +46,7 @@ pinPreNov7(true);
 // so new deals here keep them (wordOverhaul.ts; word-overhaul-check proves the new stamps).
 pinPreWordOverhaul(true);
 pinPreWordStar(true); // Changed with Joe's approval, 21 Nov 2026
+setDealPin("preKiller", true); // Box Six before it became Killer Sudoku (14 Dec 2026)
 
 const args = process.argv.slice(2);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);

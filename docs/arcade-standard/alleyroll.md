@@ -1,5 +1,48 @@
 # Ringer (Alley Roll) on the arcade scoring standard
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
+## The throw you can judge (alleyRollRev 5, 30 Dec 2026)
+
+Joe on his phone: "the camera does not feel good. Find the view that makes the throw satisfying to judge." Rev 4 looked at the
+whole machine from one place for the whole round: the cups never got nearer, nothing happened as a ball dropped in, the gold cup
+hardly stood out, and nothing showed how hard a swipe had been, or that the wheel turns about a sixth of the way round while the
+ball is on its way. The lane, board, flight, values, levels and the one 200-point part are rev 4's exactly.
+
+**The camera** (`src/lib/arcade/ringerFeel.renderer.ts`; worked out from the sim's state, never read by it). Three places were
+rendered: low and close behind the ball (the best ball and lane, but the near cups hide the far ones), a high three-quarter view
+(the lane runs off at an angle to the finger and a pocket leaves the screen), and a still view behind the ball that goes to the
+board. The third won. While a ball waits the camera is still, lower and nearer than rev 4's; it leans in 16% up the lane, goes
+to the place the ball comes down while the ball is in the air (the cups about 1.4 times as large), holds 34 ticks, and is back
+in 27, before the next ball is live. A cup presses it in 2 to 4%; only a gold cup or a pocket shakes it (2 px at most, 14 ticks).
+A touch is read through the still view (`rl5Aim`) whatever the camera is doing. The 2D picture is painted from one place, so there
+the picture is drawn 1.5 times as large instead. Reduced effects: no movement.
+
+**The marks.** A dashed gold ring where the gold cup will be when a straight ball swiped now gets there (not on Expert), the way
+round to it in dots, the ball's straight line up the lane, a blue line for how far the last ball went and a cyan one for the
+swipe under your finger, a ring closing on the place a ball in the air comes down, and what it paid. All of it is the sim's own
+step run ahead on a copy (`ringerAim.ts`).
+
+**The swipe** (`ringer5SwipeInput`). Power follows the ratio of the swipe's speed from 0.9 to 3.6 px a ms (10% too fast is about
+11 board px on the wheel; rev 4: about 24), and the slow end runs 0.3 to 0.9. The speed is the fastest steady stretch of 60 ms in
+the last 80, so a finger that slows as it lifts keeps its roll. A bow under 0.22 rad is no spin (rev 4: 0.08).
+
+**In the sim.** The hardest roll is 14.25 px a tick (rev 4: 13.5, whose straight ball stops 21 px short of the back cushion, so a
+gold cup at the top of the wheel could only be met off a lit speed lane). A landed ball shows for 64 ticks (rev 4: 40). A swipe made in the last 30 of them is kept (`next`) and rolls on
+the tick the ball is live, where rev 4 threw it away.
+
+**Simulated hands** (`bun scripts/sports-feel/alleyroll-hands.ts`, 40 runs each; median on rev 4 then rev 5):
+
+| Hand | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| New | 40, 66 | 36, 52 | 36, 34 | 22, 22 |
+| Steady | 56, 102 | 54, 80 | 44, 70 | 30, 32 |
+| Good | 88, 170 | 80, 126 | 78, 104 | 46, 46 |
+
+**Dealt** from `alleyrollDealV5.server.ts` (each seed proved to 200 through the server's grade); the pin `sportsPreFeel` deals
+rev 4. Checks: sports-feel-check, sports-feel-legacy-check.
+
 ## The agreed gameplay (alleyRollRev 4, 22 Dec 2026)
 
 From `docs/gameplay/games/alleyroll.md`. Rooms deal rev 4 at every level; rev 3 and older rounds replay and score as

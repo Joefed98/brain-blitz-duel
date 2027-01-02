@@ -251,10 +251,12 @@ function InkSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeReve
   const coin: StrategyArtName = puzzle.type === "inkbridge" && (puzzle.inkRev ?? 0) >= 19 ? "bow-coin" : "inkbridge-coin";
   const levels = reveal.axis.value;
   const all = reveal.axis.max ?? 10;
-  const par = frac(tile(reveal, "Within ink par"));
+  const par = frac(tile(reveal, "Within ink par") ?? tile(reveal, "Within ink target"));
+  /** inkRev 22: the coins, and its perfect plucks. */
+  const perfect = tile(reveal, "Perfect plucks"), unit = perfect === undefined ? "levels" : "coins";
   return (
     <div className="srs-stack" data-strategy-summary="inkbridge">
-      <div className={`srs-grid ${all === 6 ? "srs-grid-6" : "srs-grid-5"}`} aria-label={`${levels} of ${all} levels`}>
+      <div className={`srs-grid ${all === 6 ? "srs-grid-6" : "srs-grid-5"}`} aria-label={`${levels} of ${all} ${unit}`}>
         {Array.from({ length: all }, (_, i) => (
           <span key={i} className="srs-cell" data-done={i < levels ? "" : undefined}>
             <Piece name={coin} size={40} dim={i >= levels} />
@@ -262,7 +264,8 @@ function InkSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeReve
           </span>
         ))}
       </div>
-      {par && levels > 0 ? <Stat label="levels within ink par" value={`${par[0]} of ${levels}`} /> : null}
+      {par && levels > 0 ? <Stat label={perfect === undefined ? "levels within ink par" : "coins within ink target"} value={`${par[0]} of ${levels}`} /> : null}
+      {perfect !== undefined && levels > 0 ? <Stat label={num(perfect) === 1 ? "perfect pluck" : "perfect plucks"} value={perfect} /> : null}
     </div>
   );
 }

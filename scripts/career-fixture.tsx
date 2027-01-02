@@ -14,6 +14,8 @@ import type { RatedPlayer, RatedResult } from "@/lib/rated/backend";
 import type { CareerAnswer, CareerMatch, CareerRival, MyCareer, TheirCareer } from "@/lib/rated/career";
 import { tierFor } from "@/lib/rated/tiers";
 
+import { StoryHarness, type StoryRuns } from "./story-fixture";
+
 type Who = "me" | "mar" | "kez" | "kit" | "jo" | "sol" | "bea" | "finn";
 const CAST: Record<Who, [name: string, long: string, colour: number, avatar: string, art: string, frame: string, rating: number]> = {
   me: ["TheInventor_2026", "TheInventor_2026", 4, "captain-joulz", "neon-skyline", "gold", 1482],
@@ -41,7 +43,7 @@ const ratedOf = (id: Who, long: boolean): RatedPlayer => {
   return { userId: `p-${id}`, username: p.name, playerNumber: p.playerNumber ?? null, look: nameplateLook(p.card), title: "Rookie", badges: [], rank: null, guest: false, deleted: false };
 };
 
-const RATE = [1318, 1331, 1322, 1337, 1349, 1340, 1352, 1366, 1358, 1349, 1361, 1374, 1386, 1377, 1391, 1403, 1395, 1409, 1421, 1434, 1425, 1417, 1429, 1442, 1455, 1467, 1480, 1494, 1485, 1476, 1467, 1460, 1469, 1478, 1474, 1482];
+export const RATE = [1318, 1331, 1322, 1337, 1349, 1340, 1352, 1366, 1358, 1349, 1361, 1374, 1386, 1377, 1391, 1403, 1395, 1409, 1421, 1434, 1425, 1417, 1429, 1442, 1455, 1467, 1480, 1494, 1485, 1476, 1467, 1460, 1469, 1478, 1474, 1482];
 const DAY = 86_400_000;
 const matchOf = (now: number, long: boolean) => (id: Who, won: boolean, mine: number, theirs: number, change: number | null, days: number, i: number): CareerMatch => ({
   id: `m${i}`, atMs: now - days * DAY, result: won ? "win" : "loss", them: plate(id, long), players: null, place: null, recorded: false, score: { mine, theirs }, change, report: true,
@@ -140,9 +142,11 @@ export function reportFixture(kind: string, now: number): RatedResult {
 
 /** window.__harnessCareer: { screen: "full" | … } for the career page, { report: "won" | … } for the report. */
 export function CareerHarnessScreen(): JSX.Element {
-  const h = (window as unknown as { __harnessCareer?: { screen?: string; report?: string } }).__harnessCareer ?? {};
+  const h = (window as unknown as { __harnessCareer?: { screen?: string; report?: string; story?: { page: string; runs: StoryRuns; long?: boolean } } }).__harnessCareer ?? {};
   const now = Date.now();
   const nothing = () => undefined;
+  // Ranked story's pages (scripts/screens/competitive.ts).
+  if (h.story) return <StoryHarness {...h.story} />;
   return (
     <PhoneShell skin="profile" bare results slate>
       {h.report ? (

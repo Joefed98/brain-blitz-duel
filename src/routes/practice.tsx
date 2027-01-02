@@ -160,6 +160,15 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
 
 export const Route = createFileRoute("/practice")({
   ssr: false,
+  // Start the requested game's assets while the router fetches Practice. Only load() below
+  // may ask for a deal. A cancelled navigation or a preload cannot start or spend one.
+  beforeLoad: ({ search }) => {
+    const game = search.game;
+    if (typeof window === "undefined" || !isPlayable(game)) return;
+    void import("@/lib/duel/gameLoader").then((m) => m.loadGameDef(game)).catch(() => undefined);
+    void import("@/components/practice/practiceRound").then((m) => m.loadPracticeRound()).catch(() => undefined);
+    if (game === "wordfall") void import("@/lib/duel/gamePreload").then((m) => m.preloadGameData(game)).catch(() => undefined);
+  },
   // ?game=<type>: open that game's round at once (the Play tab's Warm up tiles).
   validateSearch: (search: Record<string, unknown>): { game?: string; q?: string; page?: string; quick?: string; first?: string } => ({
     // ?first=1: the first-time welcome's choice (lib/firstOpen.ts); on a device that isn't owed it, Home.
@@ -312,8 +321,10 @@ type NoClockScreen = typeof import("@/components/practice/noClock/NoClockRound")
 const loadNoClockRound = (): Promise<NoClockScreen> => import("@/components/practice/noClock/NoClockRound").then((m) => m.default);
 
 function PracticeScreen() {
-  const [stage, setStage] = useState<Stage>("list");
   const search = Route.useSearch() as { game?: string; page?: string; quick?: string; first?: string };
+  // A direct Play link used to mount the entire catalogue, its artwork and list queries
+  // for a single frame. Leave the list as the return destination when terms are declined.
+  const [stage, setStage] = useState<Stage>(() => isPlayable(search.game) && !practiceTermsDue() ? "loading" : "list");
   // The first-time welcome (docs/welcome.md), null for everyone but a brand new player: the choice, "your go", an ordinary round, the name, What next?.
   const [welcome, setWelcome] = useState<WelcomeStep | null>(() => (search.first === "1" && !search.game && welcomeOwed() ? "choice" : null));
   const welcomeNow = useRef(welcome);
@@ -361,6 +372,9 @@ function PracticeScreen() {
   const openPage = useCallback(
     (next: PuzzleType) => {
       unlockAudio();
+      // Fetch through the tile's flight. The page and Play reuse these same promises.
+      void loadGameDef(next).catch(() => undefined);
+      void loadPracticeRound().catch(() => undefined);
       setNotice(null);
       // The tile's art flies into the page, or a short crossfade under reduced motion (Lane D, components/transitions/screenSwap.ts).
       swapScreen(() => {
@@ -1304,7 +1318,7 @@ function PracticeScreen() {
   }
 
   if (stage === "loading" || !puzzle || !type) {
-    return <MakingPuzzle key={stateKey} onBack={cancelIntro} onRetry={() => reload.current?.()} />;
+    return <MakingPuzzle key={stateKey} game={type ?? (isPlayable(search.game) ? search.game : null)} onBack={cancelIntro} onRetry={() => reload.current?.()} />;
   }
 
   if (stage === "intro") {

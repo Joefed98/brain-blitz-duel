@@ -238,3 +238,9 @@
   .snl-ring { animation: none; }
   .snl-box:not([data-still]) .snl-box-banner span { animation: none; }
 }
+
+/* A match lights both cards. Only the new one takes the impact of a miss. */
+.snl-ring { filter: drop-shadow(0 0 6px var(--jz-win)); }
+.snl-ring[data-kind="wrong"] { filter: drop-shadow(0 0 6px var(--jz-loss)); }
+.snl-strip i[data-k="caught"] { box-shadow: inset 0 2px 1px color-mix(in srgb, white 58%, transparent), 0 2px 3px black; }
+.snl-table:enabled:active .snl-turn { filter: brightness(1.13); }

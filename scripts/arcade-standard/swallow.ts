@@ -4,6 +4,10 @@
  * one at every level). The core is the worlds eaten on a straight line, full at 34 of the 37; skims 40 at six; the sun 50 and
  * speed 30 only for eating it.
  */
+import { unpackLog } from "../proved-deal-lib";
+import { ARCADE_INPUT_DRAG } from "../../src/lib/arcade/engine";
+import { SWALLOW2_STD_SPEC } from "../../src/lib/arcade/swallow";
+import { feelPerfect } from "../feel-standard";
 import { SWALLOW_SKIMS, SWALLOW_SPEED, SWALLOW_STD_SPEC, SWALLOW_WORLDS, swallowGame, swallowInit, swallowStdParts, type SwallowState } from "../../src/lib/arcade/swallow";
 import { SWALLOW_DEALS } from "../../src/lib/duel/swallowDeal.server";
 import { swallowProof } from "../space-runs";
@@ -12,30 +16,25 @@ import type { StdEntry } from "./entry";
 
 const rec = (s: SwallowState) => Object.fromEntries((swallowStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: SwallowState) => Object.fromEntries((swallowStdParts(s) ?? []).map((p) => [p.key, p.max]));
-const base = swallowInit(3, "normal");
+const base = swallowInit(3, "normal", 2);
 /** Out of time with `eaten` worlds gone and nothing else earned. */
 const coreOnly = (eaten: number): SwallowState => ({ ...base, acted: 1, ended: 3, tick: 4500, eaten });
 
 export const entry: StdEntry = {
   type: "swallow",
   field: "swallowRev",
-  rev: 1,
-  parts: SWALLOW_STD_SPEC.parts,
-  spec: SWALLOW_STD_SPEC,
+  rev: 2,
+  parts: SWALLOW2_STD_SPEC.parts,
+  spec: SWALLOW2_STD_SPEC,
   liveSpec: true,
-  perfect: () =>
-    [0, 1].map((i) => {
-      const seed = SWALLOW_DEALS.normal[i]!;
-      const r = swallowThroughServer(seed, "normal", swallowProof(seed)).result;
-      return { label: `Normal deal seed ${seed}'s proof through the server replay`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
-    }),
+  perfect: () => feelPerfect("swallow", 2, "swallow2", (log) => unpackLog(log, ARCADE_INPUT_DRAG)),
   played: () => [
     { label: "a drag straight into something bigger", score: swallowGame.score({ ...base, acted: 1, ended: 2, cause: 2, tick: 200 }), want: 1 },
     { label: "ten worlds eaten and out of time", score: swallowGame.score(coreOnly(10)) },
   ],
   idle: () => [
-    { label: "an untouched init(12)", score: swallowGame.score(swallowInit(12, "normal")) },
-    { label: "no input, out of time", score: swallowGame.score({ ...swallowInit(12, "normal"), ended: 3, tick: 4500 }) },
+    { label: "an untouched init(12)", score: swallowGame.score(swallowInit(12, "normal", 2)) },
+    { label: "no input, out of time", score: swallowGame.score({ ...swallowInit(12, "normal", 2), ended: 3, tick: 4500 }) },
   ],
   help: { terms: ["Worlds", "Skims", "sun"] },
   core: { fullAt: SWALLOW_WORLDS, at: coreOnly, parts: swallowStdParts },

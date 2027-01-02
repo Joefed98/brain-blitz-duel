@@ -256,7 +256,7 @@ export function buildRoomPuzzles(
         generatePuzzle(type, {
           unblockRow: options.unblockRow ?? null,
           bankSeed: seed,
-          recentBankKeys: options.recentBankKeys,
+          recentBankKeys: options.recentBankKeys, ...(type === "beat" ? { track: "rotation" as const } : {}),
         }),
       ),
     ),
@@ -287,7 +287,7 @@ export function dealDaily(
         generatePuzzle(type, {
           unblockRow: input.unblockRow ?? null,
           bankSeed: input.seed,
-          recentBankKeys: input.recentBankKeys,
+          recentBankKeys: input.recentBankKeys, ...(type === "beat" ? { track: "rotation" as const } : {}),
         }),
       ),
     ),
@@ -311,7 +311,7 @@ export function dealChallenge(input: {
     roundOrder,
     puzzles: roundOrder.map((type) =>
       stampTieRev(
-        generatePuzzle(type, { unblockRow: input.unblockRow ?? null, bankSeed: input.seed }),
+        generatePuzzle(type, { unblockRow: input.unblockRow ?? null, bankSeed: input.seed, ...(type === "beat" ? { track: "rotation" as const } : {}), }),
       ),
     ),
   };

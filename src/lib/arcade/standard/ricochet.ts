@@ -7,5 +7,5 @@
 import { moonRaceStdParts, type MoonRaceState } from "../moonRace";
 import { ricochetStdParts } from "../ricochetNinja";
 
-export { MOON_HERO_STD_SPEC as spec } from "../moonRace";
+export { MOON_FLIP_STD_SPEC as spec } from "../moonRace";
 export const parts: typeof ricochetStdParts = (state) => ((state as Partial<MoonRaceState> | null)?.race ? moonRaceStdParts(state as MoonRaceState) : ricochetStdParts(state));

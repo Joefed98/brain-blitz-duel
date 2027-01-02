@@ -125,6 +125,13 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
     hurryCharge(root.current, wait);
     const latest = since + wait + SPLASH_READY_WAIT_MS;
     const lift = () => {
+      // A warm JS cache can beat a cold stylesheet. Never uncover an unstyled page.
+      const sheet = document.getElementById("app-styles") as HTMLLinkElement | null;
+      if (sheet && !sheet.sheet && performance.now() < latest) {
+        timer = window.setTimeout(lift, 50);
+        return;
+      }
+      if (sheet && sheet.media !== "all") sheet.media = "all";
       // Home behind it is still waiting for what to play: the cover holds a little longer, never past `latest`.
       // A brand new player's choice waits its own time, and lets go by itself (firstOpen.ts holdOpeningForWelcome).
       if (document.documentElement.hasAttribute(WELCOME_PENDING_ATTR) || (performance.now() < latest && document.querySelector(NOT_READY))) {
@@ -160,6 +167,7 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
         <div className="jz-launch-ground">
           <span className="jz-launch-navy" />
         </div>
+        <span className="jz-launch-status">Opening Joulz</span>
         <div className="jz-launch-dial" data-app-wordmark="">
           <div className="jz-launch-meter">
             <DialFace />

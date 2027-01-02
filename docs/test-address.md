@@ -17,7 +17,8 @@ joulz.uk. It has its own Workers and its own database: nothing done there reache
 
 The free database holds 500 MB, and may go to sleep after a quiet week (the deploy says so, and one button wakes it).
 
-**Different from joulz.uk on purpose:** Ranked is open to everybody, guests too, and the live server's switches are on. Everything else is as the
+**Different from joulz.uk on purpose:** Ranked is open to everybody, guests too, and the live server's switches are on. Meteor's
+intro has a Flat / Drum switch, to play both boards (`docs/arcade-standard/snake.md`). Everything else is as the
 branch has it. Notifications don't arrive.
 
 **Live games:** a friendly room of two plays **Rally live** here, on the real live server, when both phones and the server can; otherwise it's an

@@ -200,10 +200,14 @@ export const DEAL_PINS = {
   swervePreLance: { texts: false },
   /** arcade.server.ts: Swerve on swerveRev 4 (its own Fire button), before the gun that fires by itself (swerveRev 5, 26 Dec 2026). */
   swervePreAuto: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 5 (the rock field and the gun), before the space race (swerveRev 6, 31 Dec 2026). */
+  swervePreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
   vertigoPreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 2, before drag from anywhere (vertigoRev 3, 23 Dec 2026). */
   vertigoPreDrag: { texts: false },
+  /** arcade.server.ts: Vertigo on vertigoRev 3, before the rolling race (vertigoRev 4, 31 Dec 2026). */
+  vertigoPreRoll: { texts: false },
   /** arcade.server.ts: High Rise on skylineRev 14, before the planned pairs (skylineRev 15, 22 Dec 2026). */
   skylinePrePairs: { texts: false },
   /** arcade.server.ts: Iron Wall on bastionRev 7, before River Valley (bastionRev 8, 22 Dec 2026). */
@@ -350,6 +354,8 @@ export const DEAL_PINS = {
    * ranked by finish time, Normal's energy on Hard and Expert). Checks written for slipstreamRev 1 pin it.
    */
   slipstreamPreAgreed: { texts: true },
+  /** Slipstream rev 2 and its timed exit instructions, before the full-height dive. */
+  slipstreamPreDive: { texts: true },
   /**
    * sports.server.ts: Cue Ball poolRev 7, before poolRev 8 (22 Dec 2026, the agreed gameplay decisions: position by the next
    * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.
@@ -389,6 +395,8 @@ export const DEAL_PINS = {
   flipPreCave: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 16, before the paired gates (flipRev 17, 26 Dec 2026). */
   flipPrePairs: { texts: false },
+  /** arcade.server.ts: Roofbound flipRev 18 (the cave of gates that stands still), before the lava sprint (flipRev 19, 1 Jan 2027). */
+  flipPreRace: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
   orbitPreRace: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 20, before the bigger craft (orbitRev 21, 24 Dec 2026). */
@@ -498,6 +506,8 @@ export const DEAL_PINS = {
   breakerPreLaunch: { texts: false },
   /** hover.server.ts: Hover hoverRev 14 (and older, by their own pins), before hoverRev 16's flight race (22 Dec 2026). */
   hoverPreRace: { texts: false },
+  /** hover.server.ts: Hover hoverRev 16 (and older, by their own pins), before hoverRev 17's skimming race (31 Dec 2026). */
+  hoverPreSkim: { texts: false },
   /**
    * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
@@ -512,6 +522,16 @@ export const DEAL_PINS = {
   joulzPreDec22: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 17 (and older, by their own pins), before snakeRev 18's bright tail and loops (22 Dec 2026). */
   snakePreLoops: { texts: false },
+  /**
+   * "Action feel" (30 Dec 2026): Swallow the Sun swallowRev 1, One Bolt boltRev 1, Charge & Bank bankRev 2, Moon Climb, Iron
+   * Wall, Grappler, Roofbound and Rainbow Bridge on the stamps before that batch. Checks written for those stamps pin it.
+   */
+  actionPreFeel: { texts: false },
+  /**
+   * generate.server.ts: Charge & Bank bankRev 3 (and older, by their own pins), before bankRev 4's beat and catch (1 Jan 2027).
+   * Checks written for bankRev 3 pin it.
+   */
+  chargebankPreCatch: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
   /**
@@ -530,6 +550,30 @@ export const DEAL_PINS = {
   stormPreThree: { texts: false },
   /** arcade.server.ts: The Reactor reactorRev 2 (Peak Demand alone paid the gold stripe), before reactorRev 3's bet and calm start (26 Dec 2026). */
   reactorPreBet: { texts: false },
+  /**
+   * "Sports feel" (30 Dec 2026, Joe's phone notes): Flightpath bullRev 11, Top Bins freekickRev 10, Curl Champ curlRev 8 and
+   * Ringer alleyRollRev 4, before bullRev 12, freekickRev 11, curlRev 9 and alleyRollRev 5. Checks written for those stamps pin it.
+   */
+  sportsPreFeel: { texts: true },
+  /**
+   * The ten new games' polish (30 Dec 2026): Hit Me, Flail, Return to Sender, Past Lives, One Match, Tight Fit, Fragile, Bring It
+   * Down, Stampede and Who Blows First on stamp 1, before stamp 2. Checks written for that stamp pin it.
+   */
+  newGamesPrePolish: { texts: false },
+  /** downhill.server.ts: Downhill downhillRev 4 (the clean run), before downhillRev 5 (the race, 31 Dec 2026). Checks written for downhillRev 4 pin it. */
+  downhillPreRace: { texts: true },
+  /** arcade.server.ts: Meteor snakeRev 18 (the bright tail and its loops), before snakeRev 19's rush (31 Dec 2026). snakePreLoops wins over it. */
+  snakePreRush: { texts: false },
+  /** divide.server.ts: The Divide divideRev 2 (deep loops and chains), before divideRev 3's sparks, fire and cages (1 Jan 2027). */
+  dividePreCage: { texts: false },
+  /** circuit.server.ts: Circuit Duel circuitRev 2, before the gold terminals, the dead squares and the split (circuitRev 3, 1 Jan 2027). */
+  circuitPreSplit: { texts: false },
+  /** arcade.server.ts: Rainbow Bridge inkRev 21 (flexible ink), before inkRev 22 (firm ink and the pluck, 1 Jan 2027). Checks written for it pin it. */
+  inkPrePluck: { texts: true },
+  /** Return to Sender on senderRev 2 and its own deal, before one at a time (senderRev 3, 1 Jan 2027). */
+  senderPreVolley: { texts: true },
+  /** flail.server.ts: Flail flailRev 2 (the ball swung on its chain), before flailRev 3's throw and call (1 Jan 2027). Checks written for that stamp pin it. */
+  flailPreThrow: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;
