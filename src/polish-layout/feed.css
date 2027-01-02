@@ -210,8 +210,8 @@
 .fd-chip {
   position: relative;
   min-height: 36px;
-  /* 13 px at 390; a narrower phone takes it from the chips, so the row ends with the panel. */
-  padding: 0 clamp(6px, calc(10vw - 26px), 13px);
+  /* Under 13 px on a phone up to 405 wide, so the row ends with the panel. */
+  padding: 0 clamp(6px, calc(10vw - 27.5px), 13px);
   border-radius: var(--jz-round);
   background: linear-gradient(180deg, var(--jz-lit-1), var(--jz-lit-2));
   box-shadow: var(--jz-card-edge-light);

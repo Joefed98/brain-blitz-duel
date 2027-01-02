@@ -421,14 +421,15 @@
 .rt-option[aria-checked="true"] {
   border-color: var(--jz-gold);
 }
+.rt-option-grid .rt-option {
+  gap: var(--jz-space-8);
+  padding-inline: var(--jz-space-12);
+}
 .rt-option-grid .rt-option-name {
-  overflow: hidden;
   font-size: var(--jz-size-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .rt-option-moves {
-  max-width: 40%;
+  max-width: 92px;
   font-size: var(--jz-size-caption);
   line-height: var(--jz-line-caption);
   color: var(--jz-text-3);

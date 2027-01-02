@@ -349,7 +349,7 @@ export function RatedPicker({
             </span>
           ) : null}
         </span>
-        {big ? <span className="rt-option-moves">{pickMoves(p)}</span> : r !== null ? <span className="rt-option-rating">{ratingText(r)}</span> : null}
+        {big ? <span className="rt-option-moves" data-wrap-ok>{pickMoves(p)}</span> : r !== null ? <span className="rt-option-rating">{ratingText(r)}</span> : null}
       </button>
     );
   };
