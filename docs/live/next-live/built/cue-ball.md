@@ -19,7 +19,11 @@
 7. **Your foul and their foul** use one line in the rail for three seconds; the white is carried with a ring of the player's colour.
 8. **The chart of shots** puts a cross for a foul, which the mockup's key did not name. Its key gives way on a short screen (667 px).
 9. **The replay** steps from shot to shot and has "From above" in place of Rally's "Turn the table": a pool table has no ends to swap.
-10. **TV** (drawn for no game's sheet): the table on its side, framed in the shooter's colour, their shot clock along its foot, both players'
+10. **The result's line says how it was won**, "You potted the black", and not whether both were on it. A player who never struck a ball has
+    0 points where one who did has at least 1, so a draw nobody scored in can read 0 and 1 (Cue Ball's own scoring).
+11. **With the white in hand in extra time** the rail says "Ball in hand, next lead wins". It was not drawn.
+12. **The corner map** shows every ball and the line of aim; it goes while the balls run, as Practice's does.
+13. **TV** (drawn for no game's sheet): the table on its side, framed in the shooter's colour, their shot clock along its foot, both players'
     bars. It does not show a cue: the cue is told to the other player's phone only. The result has every shot on one line.
 
 ## How late the rival is drawn
