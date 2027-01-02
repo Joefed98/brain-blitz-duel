@@ -250,3 +250,13 @@ check(rows.every((r) => r.score >= 0 && r.score <= 200) && (winner === null || o
 // new
 check(rows.every((r) => r.score >= 0 && r.score <= 200) && (winner === null || own[winner]! > own[1 - winner]! || (mine!.type === "blockzonelive" && own[winner] === own[1 - winner])), `${name}: no score over 200, and the winner's is the higher (Blockzone's may be level: the lower stack wins)`);
 ```
+
+The same in `scripts/live-blockzone-screen-check.ts`, where two sharp scripted players play on the real screen: now and then points **and** stacks are level, the page rightly says
+"A draw", and the check has no case for one. With the new line a draw must say so and have two equal scores. **Recommended: yes.**
+
+```ts
+// old
+check(result.scores.every((s) => s > 0) && (full ? won === (full === "them") : true) && result.won === (won ? "yes" : "no") && result.text.includes(won ? "You win" : `${rival} wins`) && result.scores.every((s) => result.text.includes(String(s))) && result.text.includes("Rows sent"), `${at}: the result says who won and the stored scores (${result.scores.join(" and ")})`);
+// new
+check(result.scores.every((s) => s > 0) && (full ? won === (full === "them") : true) && (!full && result.won === "draw" ? result.scores[0] === result.scores[1] : result.won === (won ? "yes" : "no")) && result.text.includes(!full && result.won === "draw" ? "A draw" : won ? "You win" : `${rival} wins`) && result.scores.every((s) => result.text.includes(String(s))) && result.text.includes("Rows sent"), `${at}: the result says who won and the stored scores (${result.scores.join(" and ")})`);
+```
