@@ -299,13 +299,13 @@ function hits(c: Ctx, x: number, y: number, n: number): void {
 /** Only a 21 breaks it: a gold bubble round the ship. */
 function shield(c: Ctx, x: number, y: number, hp: number, at: Look): void {
   const R = [38, 41, 44][hp - 1]!;
-  const g = c.createRadialGradient(x, y - 8, R * 0.3, x, y, R);
-  g.addColorStop(0, "rgba(255,212,94,.04)");
-  g.addColorStop(0.75, "rgba(255,212,94,.16)");
-  g.addColorStop(1, "rgba(255,226,140,.5)");
+  const g = at.low ? null : c.createRadialGradient(x, y - 8, R * 0.3, x, y, R);
+  g?.addColorStop(0, "rgba(255,212,94,.04)");
+  g?.addColorStop(0.75, "rgba(255,212,94,.16)");
+  g?.addColorStop(1, "rgba(255,226,140,.5)");
   c.beginPath();
   c.arc(x, y, R, 0, 6.2832);
-  c.fillStyle = g;
+  c.fillStyle = g ?? "rgba(255,226,140,.16)";
   c.fill();
   c.strokeStyle = "#ffe08a";
   c.lineWidth = at.more ? 3.4 : 2.2;

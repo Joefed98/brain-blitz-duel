@@ -25,3 +25,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Normal 375 × 667 — Median 33.3 → 33.3, mean 39.2 → 36.4, p95 100.0 → 83.4 (102 → 110 intervals)
 - Normal 390 × 844 — Median 16.7 → 33.3, mean 35.1 → 38.8, p95 66.7 → 100.0 (114 → 103 intervals)
+
+## Rendering cost
+
+Use a solid shield on low-end devices.
