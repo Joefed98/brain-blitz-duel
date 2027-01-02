@@ -3614,7 +3614,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   freekick: { goal: "Score ten free kicks past the wall and keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : !dealPinned("sportsPreFeel") ? "Draw your shot from the ball to the goal." : "Flick through the ball to shoot." },
   racing: { goal: "Finish two laps before everyone else.", how: "Go when the lights go out. Push up to drive." },
   downhill: { goal: "Ski through the gates to the finish, fast.", how: dealPinned("downhillPreRace") ? "Drag to lean, swipe down to push, hold to tuck." : "Drag to lean, flick down to push, hold down to tuck." },
-  slipstream: { goal: "Be first over the line after three laps.", how: "Hold low to sprint, swipe to change lane." },
+  slipstream: { goal: "Be first over the line after five laps.", how: "Hold low to sprint, swipe to change lane." },
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
   stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },

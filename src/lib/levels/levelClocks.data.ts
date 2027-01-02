@@ -21,6 +21,7 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   roundtrip: { easy: 60000, hard: 90000, expert: 90000 },
   rummy: { easy: 123000, hard: 78000, expert: 63000 },
   safe: { hard: 90000, expert: 120000 },
+  slipstream: { easy: 93000, normal: 93000, hard: 93000, expert: 93000 },
   target: { hard: 100000, expert: 120000 },
   tower: { expert: 120000 },
   trail: { easy: 60000, hard: 90000, expert: 110000 },
