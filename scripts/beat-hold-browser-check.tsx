@@ -168,7 +168,7 @@ const server = await createServer({
   plugins: [harnessEdge(), react(), tailwind()],
   resolve: { alias: { "@": resolve("src") } },
   define: { __DUELZ_BUILD_ID__: JSON.stringify("beat-hold-check") },
-  server: { host: "127.0.0.1", port: 0, hmr: false },
+  server: { host: "127.0.0.1", port: 0, hmr: false, watch: null },
   optimizeDeps: { entries: ["scripts/beat-hold-harness.tsx"] },
   cacheDir: "node_modules/.vite-beat-hold",
 });

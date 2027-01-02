@@ -129,7 +129,9 @@ export async function startSafeAreaServer(opts: { cacheDir: string; buildId: str
     plugins: [harnessEdge(), react(), tailwind()],
     resolve: { alias: { "@": resolve("src") } },
     define: { __DUELZ_BUILD_ID__: JSON.stringify(opts.buildId) },
-    server: { host: "127.0.0.1", port: 0, hmr: false },
+    // Nothing is watched (2 Jan 2027): each server put a watch on every file of the repo, mockups in docs included (about 31,000), and a few
+    // at once used up the machine's 128,000 and ended the next one ("ENOSPC: no space left on device, watch"). No check edits a file it serves.
+    server: { host: "127.0.0.1", port: 0, hmr: false, watch: null },
     optimizeDeps: { entries: ["scripts/safe-area-harness.tsx"] },
     cacheDir: opts.cacheDir,
   });

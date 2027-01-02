@@ -304,4 +304,6 @@
 - **The machine's load is not the player's**: duel-bar-room-check starts the round's clock afresh before its event (a ranked round's
   last fifth keeps the other player's news private, and a slow page load could reach it); landscape-check makes Meteor's moves again on
   a fresh run when the run in hand crashed part way; three-switch-check runs in quarters, as 19 games no longer fit one run's limit.
+- **A harness server watches no files** (`scripts/safe-area-server.ts`, `watch: null`): each one watched the whole repo, mockups included,
+  and four at once ran the machine out of file watches (goal-line-check, "ENOSPC"). arcade-standard-check is in eighths.
 - **Swerve left the event ticker**: from swerveRev 6 its whole screen steers, so the strip shrank it (`docs/live/ticker.md`).
