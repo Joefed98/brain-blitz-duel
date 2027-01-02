@@ -30,6 +30,8 @@ const PHONES = [
 ] as const;
 /** A hair: sub-pixel layout and a stroke's half width. */
 const SLACK = 1;
+/** Pieces strewn over the whole play space: no board has an edge to measure. */
+const STREWN: ReadonlySet<string> = new Set(["chain"]);
 /** Most a board may sit off the middle. */
 const OFF_CENTRE = 4;
 const PORT = Number(arg("port") ?? 4397);
@@ -93,13 +95,15 @@ function measure(slack: number): Seen {
     return r.width > 1 && r.height > 1;
   };
   const name = (el: Element) => `${el.tagName.toLowerCase()}${el.getAttribute("aria-label") ? ` "${el.getAttribute("aria-label")!.slice(0, 40)}"` : el.textContent?.trim() ? ` "${el.textContent.trim().slice(0, 24)}"` : ""}`;
+  // One scene drawn edge to edge (Hundred Metres, True Colours) runs under the stage's bottom margin to the screen's end.
+  const scene = (el: Element, r: DOMRect) => el.matches("canvas, svg") && r.left <= 0 && r.right >= W;
   const scrolled = (el: Element) => !!el.closest("[data-scrollable]");
   const home = stage.getBoundingClientRect();
   const out: string[] = [];
   for (const el of Array.from(stage.querySelectorAll("button, [role=button], input, canvas, svg, [role=grid]"))) {
     if (!shown(el) || scrolled(el) || el.closest("[aria-hidden=true]") || el.parentElement?.closest("svg")) continue;
     const r = el.getBoundingClientRect();
-    if (r.left < -slack || r.right > W + slack || r.top < -slack || r.bottom > H + slack || r.bottom > home.bottom + slack)
+    if (r.left < -slack || r.right > W + slack || r.top < -slack || r.bottom > H + slack || (r.bottom > home.bottom + slack && !scene(el, r)))
       out.push(`${name(el)} at ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} (screen ${W} × ${H}, stage ends ${Math.round(home.bottom)})`);
   }
   const cut: string[] = [];
@@ -115,14 +119,24 @@ function measure(slack: number): Seen {
   const leaves: DOMRect[] = [];
   const walk = (el: Element) => {
     const s = getComputedStyle(el);
-    if (s.display === "none" || s.visibility === "hidden" || el.matches("[data-game-controls], [data-hud-pills], [data-thumb-row]")) return;
+    if (s.display === "none" || el.matches("[data-game-controls], [data-hud-pills], [data-thumb-row]")) return;
+    const r = el.getBoundingClientRect();
+    const box = s.visibility !== "hidden" && r.width > 1 && r.height > 1;
     if (el.children.length === 0 || el.matches("canvas, button, img, svg, [role=button]")) {
-      const r = el.getBoundingClientRect();
-      if (r.width > 1 && r.height > 1) leaves.push(r);
-    } else for (const c of Array.from(el.children)) walk(c);
+      if (box) leaves.push(r);
+      return;
+    }
+    // A frame round the pieces is the board's edge (Word Thief's rack, painted by its ::before), unless it's a layer set over them.
+    const framed = (parseFloat(s.borderLeftWidth) > 0 && parseFloat(s.borderRightWidth) > 0) || ["::before", "::after"].some((p) => !["none", "normal"].includes(getComputedStyle(el, p).content));
+    if (box && framed && s.position !== "absolute") leaves.push(r);
+    const found = leaves.length;
+    for (const c of Array.from(el.children)) walk(c);
+    // A square with nothing in it yet (Roundabout's) is still a square.
+    if (box && leaves.length === found && s.backgroundImage + s.backgroundColor !== "nonergba(0, 0, 0, 0)") leaves.push(r);
   };
-  const arena = stage.querySelector("[data-game-arena]") ?? stage.querySelector("canvas");
-  if (arena) walk(arena);
+  for (const arena of Array.from(stage.querySelectorAll("[data-game-arena]"))) walk(arena);
+  // No arena, or a bare one (Roundabout's grid stands beside its wheel): all that the stage draws.
+  if (!leaves.length) walk(stage);
   // (Gridlock's way out runs on past the screen's edge, by design: only what the screen shows counts.)
   const [l, r, t, b] = [Math.max(0, Math.min(...leaves.map((x) => x.left))), Math.min(W, Math.max(...leaves.map((x) => x.right))), Math.min(...leaves.map((x) => x.top)), Math.max(...leaves.map((x) => x.bottom))];
   const board: Seen["board"] = leaves.length ? { w: Math.round(r - l), h: Math.round(b - t), off: Math.round((l + r) / 2 - W / 2) } : null;
@@ -165,7 +179,7 @@ try {
           ok(seen.sideways <= 0, `${at}: the page is ${seen.sideways} px wider than the screen`);
           ok(!seen.out.length, `${at}: outside the screen: ${seen.out.slice(0, 2).join("; ")}`);
           ok(!seen.cut.length, `${at}: text cut off: ${seen.cut.slice(0, 2).join("; ")}`);
-          ok(!!seen.board && Math.abs(seen.board.off) <= OFF_CENTRE, `${at}: the board is in the middle (${seen.board ? `${seen.board.off} px off` : "no board drawn"})`);
+          ok(!!seen.board && (STREWN.has(game) || Math.abs(seen.board.off) <= OFF_CENTRE), `${at}: the board is in the middle (${seen.board ? `${seen.board.off} px off` : "no board drawn"})`);
           if (w === 375) sizes.push(`${level} ${seen.board?.w}×${seen.board?.h}`);
         } catch (error) {
           ok(false, `${at}: opens (${String((error as Error).message).split("\n")[0]})`);
