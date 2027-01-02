@@ -30,6 +30,7 @@ import { SHOW_LINEUP_SPEC } from "@/lib/fx/showTimings";
 import { useRoomMomentCues } from "@/lib/fx/useRoomMoments";
 import { EMPTY_FEED, onShowFeed, readShowFeed } from "@/lib/live/show/tvFeed";
 import { readPics } from "@/lib/live/show/picsFeed";
+import { isPartyType } from "@/lib/party/catalogue";
 import type { ReplayRound } from "@/lib/replay/replay.server";
 import { bestRound, boardOf, contextOf, crowdOf, factOf, LAST_MS, LINEUP_SHOW, lockScores, nowOf, REPLAY_UPTO, stillLine, winnerPlan, type Beat, type Board, type Locked, type Now, type ShowView } from "@/lib/tv/show/model";
 import { WHITE } from "@/lib/tv/show/colours.data";
@@ -535,7 +536,7 @@ function Title({ view, now }: Scene) {
   const colour = own ? mixHex(own, WHITE, 0.35) : "var(--jz-gold)";
   const goal = type ? (INTRO_SHORT[type]?.goal ?? PUZZLE_INSTRUCTIONS[type]?.goal ?? "").replace(/\.$/, "") : "";
   const last = view.round >= view.roundCount && view.roundCount > 1;
-  const poster = type ? posterUrl(type) : null;
+  const poster = !type ? null : isPartyType(type) ? `/party/${type}.webp` : posterUrl(type);
   const still = poster ? <img src={poster} alt="" className="tvs-poster" /> : type ? <Plain><TvIntroStill type={type} /></Plain> : null;
   return (
     <section data-tv-moment={type ? "intro" : "title"} data-tv-category={category ?? undefined}>

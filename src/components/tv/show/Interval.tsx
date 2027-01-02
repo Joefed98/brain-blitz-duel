@@ -11,6 +11,7 @@ import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
 import { puzzleInfo } from "@/lib/duel/catalogue";
 import { clipFor, type Clip } from "@/lib/tv/show/best";
 import { SLATE, WHITE } from "@/lib/tv/show/colours.data";
+import { isPartyType } from "@/lib/party/catalogue";
 import { awardWords, awardMs, type Award } from "@/lib/tv/show/interval";
 import { mixHex } from "@/lib/tv/show/mix";
 import type { ReplayRound } from "@/lib/replay/replay.server";
@@ -90,7 +91,7 @@ function Scene({ award, since, each, i, of, load, player, nameOf, colourOf }: { 
 function Picture({ award, since, each, i, load, label }: { award: Award; since: number | null; each: number; i: number; load: Load | undefined; label: string }) {
   const [run, setRun] = useState<ReplayRound | null>(null);
   const [there, setThere] = useState(false);
-  const poster = posterUrl(award.type);
+  const poster = isPartyType(award.type) ? `/party/${award.type}.webp` : posterUrl(award.type);
   const wanted = !!load && arcadeGroupOf(award.type) !== null;
   useEffect(() => {
     if (!wanted) return;

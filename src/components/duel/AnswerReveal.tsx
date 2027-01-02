@@ -1114,7 +1114,7 @@ function LiveAnswerReveal({
   // which stays laid out underneath at its full size; a second tap goes back. Never in practice or the final round.
   // Nor while the show is on the room's TV, which says who's ahead itself (docs/live/tv-show.md).
   const showTv = useShowTv();
-  const lanesOn = !practice && !showTv && !finalRound && !!players && players.length >= RACE_LANES_FROM - (roomViewAt !== undefined ? 1 : 0) && !arcadeRevealOf(puzzle);
+  const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM - (roomViewAt !== undefined ? 1 : 0) && !arcadeRevealOf(puzzle) && !showTv;
   const [roomView, setRoomViewState] = useState(false);
   // Joe's room reveal flow (5 Dec 2026): the reveal opens on the player's own board and score, then
   // ROOM_SLIDE_AFTER_LAND_MS after the score lands (the opening beat's landing, or the reveal's start without one) the
