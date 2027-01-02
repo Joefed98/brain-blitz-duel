@@ -214,10 +214,12 @@ export async function liveBenchPage<S extends { tick: number }, Scene extends Li
     bench.phases.push(phase);
   };
   let settled = false;
+  let endedAt: number | null = null;
   let revealAt = 0;
   setInterval(() => {
     const { done } = host;
-    if (!settled && done) {
+    if (done) endedAt ??= Date.now();
+    if (!settled && done && Date.now() - endedAt! >= (scene.storeMs ?? 0)) {
       settled = true;
       const keeps = scene.keeps ?? (done.result ? "stored" : "void");
       if (done.result && keeps === "stored") {
@@ -244,8 +246,7 @@ export async function liveBenchPage<S extends { tick: number }, Scene extends Li
           }),
         ];
       }
-      if (scene.storeMs) setTimeout(() => deliver(host.told(keeps)), scene.storeMs);
-      else deliver(host.told(keeps));
+      deliver(host.told(keeps));
       bench.done = true;
       revealAt = Date.now() + 900;
     }

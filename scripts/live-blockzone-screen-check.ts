@@ -170,7 +170,7 @@ async function whole(size: Size, rival: string, scene: BlockzoneScene, full: "me
 }
 
 async function lines(size: Size): Promise<void> {
-  const { page, context, seen } = await open({ seed: 7, me: "steady", them: "steady", drops: [{ who: "them", tick: 120, forMs: 5_000 }, { who: "me", tick: 700, forMs: 6_500 }] }, size, { rate: 1.5 });
+  const { page, context, seen } = await open({ seed: 7, me: "steady", them: "steady", drops: [{ who: "them", tick: 120, forMs: 5_000 }, { who: "me", tick: 700, forMs: 5_000 }] }, size, { rate: 1.5 });
   const cut: string[] = [];
   const spy = setInterval(() => void spills(page).then((s) => cut.push(...s), () => {}), 500);
   await until(page, `window.__seen.some((s) => s.text.includes("You’re back"))`, 50_000);
