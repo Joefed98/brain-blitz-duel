@@ -41,7 +41,7 @@ import { touchdownGameFor } from "../src/lib/arcade/touchdown";
 import { pastGameFor } from "../src/lib/arcade/pastlives";
 import { senderGameFor } from "../src/lib/arcade/sender";
 import { swallowGameFor } from "../src/lib/arcade/swallow";
-import { flailGameFor } from "../src/lib/arcade/flail";
+import { flailAnyGameFor } from "../src/lib/arcade/flailGame";
 import {
   isPlayable,
   isRetired,
@@ -130,7 +130,7 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   pastlives: (p) => pastGameFor(levelOfPuzzle(p)),
   sender: (p) => senderGameFor(levelOfPuzzle(p), num(p, "senderRev") as 1 | 2 | 3),
   swallow: (p) => swallowGameFor(levelOfPuzzle(p)),
-  flail: (p) => flailGameFor(levelOfPuzzle(p), num(p, "flailRev")),
+  flail: (p) => flailAnyGameFor(levelOfPuzzle(p), num(p, "flailRev")),
 };
 
 /** The round's start state, or null where no sim is known for it. */

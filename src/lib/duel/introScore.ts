@@ -221,7 +221,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pastlives: "Cells pay the most, in every life; then shields kept and a quick finish. Up to {max}.",
     sender: "Send each ship its own missiles; bonuses for full houses and a whole city. Up to {max}.",
     swallow: "Eat worlds, skim six bigger than you, then swallow the sun, fast. Up to {max}.",
-    flail: "Wreck every ship; bonuses for big swings, shields kept and speed. Up to {max}.",
+    flail: "Wreck every ship; most of it is speed, few throws and big cuts. Up to {max}.",
     divide: "Big cuts pay most; cages, gold beacons, time and lives left add more. Up to {max}.",
     reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",
     // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.

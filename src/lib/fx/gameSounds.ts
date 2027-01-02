@@ -126,7 +126,9 @@ import { SWERVE_REV_AUTO, type SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
 import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import type { TouchdownState } from "@/lib/arcade/touchdown";
-import { flailHot, type FlailState } from "@/lib/arcade/flail";
+import { ARMOUR, flailHot } from "@/lib/arcade/flail";
+import { isFlailThrow, type FlailAnyState } from "@/lib/arcade/flailGame";
+import { BALL_CHAIN, FLAIL_CUT, FLAIL_THROW_LEVELS, FLAIL_THROW_MIN } from "@/lib/arcade/flailThrow";
 import type { SwallowState } from "@/lib/arcade/swallow";
 import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
 import { isDivide3, type Divide3State } from "@/lib/arcade/divide3";
@@ -3861,23 +3863,35 @@ export function swallowSounds(): GameSounds<SwallowState> {
  * Flail (Retro, 27 Dec 2026): the ball burning (a loop while it does), a wreck, a hit armour or a plate shrugs off, a twin
  * going down and getting up, a mine, a hit on the boss, a big swing, a shield lost, a new wave (and a cold ball lit again) and the end. Library
  * stand-ins until Joe's recordings (manifest.ts).
+ * flailRev 3 (1 Jan 2027): the swing is heard by its speed, a throw by its power, each ship of one cut a step higher than the
+ * last, then the call, the catch and the big cut as it lands home.
  */
-export function flailSounds(): GameSounds<FlailState> {
-  let prev: FlailState | null = null;
+export function flailSounds(): GameSounds<FlailAnyState> {
+  let prev: FlailAnyState | null = null;
   return {
     frame(state, running) {
       beginFrame("flail", state);
-      loopCue("flail.burn", running && !state.ended && flailHot(state), SURFACE_VOLUME);
+      const live = running && !state.ended;
+      const thrown = isFlailThrow(state);
+      loopCue("flail.burn", live && !thrown && flailHot(state), SURFACE_VOLUME);
+      if (thrown) {
+        loopCue("flail.whirr", live && state.speed >= FLAIL_THROW_MIN, SURFACE_VOLUME);
+        setCueLoopRate("flail.whirr", 0.55 + Math.min(1.3, state.speed / FLAIL_THROW_LEVELS[state.plan.level].full) * 1.05);
+      }
       if (prev && state.tick > prev.tick) {
         for (const e of state.events) {
           if (e.t <= prev.tick) continue;
-          if (e.k === "kill") effectCue("flail.kill", 50);
+          const cut = "cut" in e ? e.cut : 0;
+          if (e.k === "kill") effectCue("flail.kill", thrown ? 30 : 50, thrown ? (state.mode === BALL_CHAIN ? 0.85 : Math.min(2.2, 0.9 + cut * 0.1) * (e.n === ARMOUR ? 0.7 : 1)) : undefined);
+          else if (e.k === "throw") { effectCue("flail.throw", 0, 0.75 + e.n * 0.15); if (e.n === 3) feel("impact"); }
+          else if (e.k === "call") effectCue("flail.call", 0, 1.2);
+          else if (e.k === "catch") { effectCue("flail.catch"); if (cut >= FLAIL_CUT) effectCue("flail.big", 0, Math.min(1.5, 0.85 + cut * 0.05)); }
           else if (e.k === "clang" || e.k === "plate") effectCue("flail.clang", 120);
           else if (e.k === "down") effectCue("flail.down");
           else if (e.k === "up") effectCue("flail.up", 120);
           else if (e.k === "blast") { effectCue("flail.blast"); feel("impact"); }
           else if (e.k === "bossHit") { effectCue("flail.bossHit"); feel("impact"); }
-          else if (e.k === "big") { effectCue("flail.big"); feel("success"); }
+          else if (e.k === "big" || e.k === "cut") { if (!thrown) effectCue("flail.big"); feel("success"); }
           else if (e.k === "hurt") { effectCue("flail.hurt", 200); feel("error"); }
           else if (e.k === "wave" || e.k === "relit") effectCue("flail.wave");
           else if (e.k === "win") { effectCue("flail.win"); feel("celebrate"); }
@@ -3888,6 +3902,7 @@ export function flailSounds(): GameSounds<FlailState> {
     },
     stop() {
       loopCue("flail.burn", false);
+      loopCue("flail.whirr", false);
       prev = null;
     },
   };

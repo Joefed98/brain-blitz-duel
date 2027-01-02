@@ -2043,3 +2043,12 @@ volley all sent home is a full house. The ships move. To sender 100, Ships 60, F
 - **Older rounds**: `scripts/fixtures/sender-legacy-runs.json` holds 56 runs on `senderRev` 1 and 2, recorded before the change; they replay tick for tick.
   The pin `senderPreVolley` deals `senderRev` 2, and `newGamesPrePolish` still deals 1.
 - Checks: `sender-blink-check` (new); `sender-check` and `sender-polish-check` keep the older stamps. Details: `docs/arcade-standard/sender.md`.
+
+## Flail thrown (1 Jan 2027): `flailRev` 3
+
+Joe played the boomerang prototype (`docs/prototypes/flail-dec31/`) and passed it. Hold and circle to swing, let go to throw, touch to call the ball home
+through everything in its path; the going-cold rule, the fire, guards, twins and your own ball's bite are gone. A new sim beside the old one
+(`flailThrow.ts`; `flailGame.ts` picks by the stamp), its own proved deal (`flailDealV3.server.ts`) and the pin `flailPreThrow` for flailRev 2.
+Wrecked 30, Big cuts 40, Few throws 50, Speed 60, Shields 20. Few throws is new: with it the two weakest computer players fell from the prototype's 115
+and 141 on Normal to 50 and 83 with no hazard made harsher. Hit-stop is in the sim. Practice only, as before. Check: flail-throw-check;
+`docs/arcade-standard/flail.md` "flailRev 3".

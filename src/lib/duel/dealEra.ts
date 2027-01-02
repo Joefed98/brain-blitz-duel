@@ -568,6 +568,8 @@ export const DEAL_PINS = {
   inkPrePluck: { texts: true },
   /** Return to Sender on senderRev 2 and its own deal, before one at a time (senderRev 3, 1 Jan 2027). */
   senderPreVolley: { texts: true },
+  /** flail.server.ts: Flail flailRev 2 (the ball swung on its chain), before flailRev 3's throw and call (1 Jan 2027). Checks written for that stamp pin it. */
+  flailPreThrow: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

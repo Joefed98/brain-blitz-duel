@@ -330,6 +330,8 @@ import { SWALLOW_DEALS } from "@/lib/duel/swallowDeal.server";
 import { flailCheckpoint, flailGameFor } from "@/lib/arcade/flail";
 import { encodeFlailRun, replayFlailRun } from "@/lib/duel/flail";
 import { FLAIL_DEALS } from "@/lib/duel/flailDeal.server";
+import { flailAnyCheckpoint, flailAnyGameFor } from "@/lib/arcade/flailGame";
+import { flailThrowDealSeed } from "@/lib/duel/flailDealV3.server";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
@@ -1988,6 +1990,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `inkbridge/pluck-${level}`, game: inkBridgeGameFor(22, level), checkpoint: inkCheckpoint, mode: "events" as const, rate: 60, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 22, level), seedFor: (n: number) => inkPluckDealSeed(n, level) })),
   // Return to Sender senderRev 3 (1 Jan 2027, one at a time) at every level on its proved deal, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `sender3/${lv}`, interval: SENDER_CHECKPOINT_INTERVAL, game: senderVolleyGameFor(lv), checkpoint: senderCheckpoint, mode: "events" as const, rate: 60, encode: encodeSenderRun, replay: (seed: number, raw: string) => replaySenderRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => SENDER_VOLLEY_DEALS[lv][n % SENDER_VOLLEY_DEALS[lv].length]! })),
+  // Flail flailRev 3 (1 Jan 2027), the ball that is thrown: every level on its own proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `flail3/${lv}`, game: flailAnyGameFor(lv, 3), checkpoint: flailAnyCheckpoint, mode: "events" as const, rate: 20, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => flailThrowDealSeed(n, lv) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

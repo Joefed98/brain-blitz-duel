@@ -37,7 +37,7 @@ export const PRACTICE_STAMPS = {
   "fences": "fencesRev=2 notesRev=1 puzzleScoreRev=3 speedPar=1",
   "fillomino": "fillominoRev=4 puzzleScoreRev=3 speedPar=1",
   "fivehands": "fiveHandsRev=5 puzzleScoreRev=3 speedPar=1",
-  "flail": "flailRev=2 puzzleScoreRev=3 speedPar=1",
+  "flail": "flailRev=3 puzzleScoreRev=3 speedPar=1",
   "flip": "flipRev=18 puzzleScoreRev=3 speedPar=1",
   "flood": "depthRev=4 floodDeadlineRev=1 floodRev=4 floodWideRev=1 puzzleScoreRev=3 speedPar=1",
   "flow": "flowRev=5 puzzleScoreRev=3 speedPar=1",

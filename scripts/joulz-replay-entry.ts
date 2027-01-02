@@ -28,11 +28,11 @@ import { PAST_DEALS } from "../src/lib/duel/pastlivesDeal.server";
 import { SENDER_VOLLEY_DEALS } from "../src/lib/duel/senderVolleyDeal.server";
 import { pastOracleRun } from "./pastlives-oracle";
 import { volleyWin } from "./sender-volley-runs";
-import { FLAIL_DEALS } from "../src/lib/duel/flailDeal.server";
+import { FLAIL_THROW_DEALS } from "../src/lib/duel/flailDealV3.server";
 import { SWALLOW_DEALS } from "../src/lib/duel/swallowDeal.server";
-import { flailThroughServer } from "./flail-deal";
+import { flailThrowProof, flailThrowThroughServer } from "./flail-throw-deal";
 import { swallowThroughServer } from "./swallow-deal";
-import { flailProof, swallowProof } from "./space-runs";
+import { swallowProof } from "./space-runs";
 import { bestEvents, proof as downhillRace } from "./downhill-race/proof";
 import { phoneAnswer } from "./sports-gameplay/proof";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
@@ -86,8 +86,8 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     return { seed, raw: swallowThroughServer(seed, "normal", swallowProof(seed)).raw, label: "proved run" };
   },
   flail: () => {
-    const seed = FLAIL_DEALS.normal[7]!;
-    return { seed, raw: flailThroughServer(seed, "normal", flailProof(seed, "normal", 2), 2).raw, label: "proved run" };
+    const seed = FLAIL_THROW_DEALS.normal[7]!;
+    return { seed, raw: flailThrowThroughServer(seed, "normal", flailThrowProof(seed)).raw, label: "proved run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;
@@ -150,7 +150,7 @@ if (!source) throw new Error(`no entry for "${type}": ${Object.keys(SOURCES).joi
 const live = generatePuzzle(type as "storm") as unknown as Record<string, unknown>;
 const { seed, raw, label, puzzle: dealt } = source();
 const puzzle = { ...(dealt ?? live), seed } as unknown as Parameters<typeof gradeAnswer>[0];
-const entry = { type, label: `${label}, today's revision (added 2026-12-27)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
+const entry = { type, label: `${label}, today's revision (added 2027-01-01)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
 if (process.argv.includes("--append")) {
   const file = new URL("./fixtures/replay-runs.json", import.meta.url).pathname;
   const text = readFileSync(file, "utf8");

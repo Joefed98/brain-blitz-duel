@@ -210,7 +210,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the standard at swallowRev 1 (worlds 80, skims 40, the sun 50, speed 30)
   // and flailRev 1 (wrecked 130, big swings 30, shields 20, speed 20).
   { type: "swallow", field: "swallowRev", rev: 2, batch: "Retro" },
-  { type: "flail", field: "flailRev", rev: 2, batch: "Retro" },
+  // flailRev 3 (1 Jan 2027): the ball is thrown and called home (wrecked 30, big cuts 40, few throws 50, speed 60, shields 20).
+  { type: "flail", field: "flailRev", rev: 3, batch: "Retro" },
   // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
   { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Outpost (Dec 2026): born on the standard at outpostRev 1, four parts at every level.

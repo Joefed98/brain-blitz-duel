@@ -71,7 +71,7 @@ import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { BLOW_LEVELS } from "@/lib/duel/blowFirstLevels";
 import { STAMPEDE_LEVELS } from "@/lib/arcade/stampedeLevels";
-import { FLAIL_LEVELS_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
+import { FLAIL_THROW_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
 import { DIVIDE_LEVELS_V3 } from "@/lib/arcade/divide3Levels";
 import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
@@ -816,10 +816,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Return to Sender (senderRev 3, 1 Jan 2027; docs/arcade-standard/sender.md): the waves, the steel, the hold, the help and how the ships move; the sim's own table, each level dealt from its own proved list.
   sender: retroGameLevels(VOLLEY_LEVELS),
   // Swallow the Sun and Flail (swallowRev 1, flailRev 1, 27 Dec 2026; docs/arcade-standard/swallow.md and flail.md "Levels"):
-  // each level adds a thing to master (pairs, flares; armour, chargers, guards, twins). Plain data mirroring the sims' tables
-  // (swallow-check and flail-check prove they agree); each level deals its own proved list.
+  // each level adds a thing to master (pairs, flares; armour, formations that turn, mines, chargers). Plain data mirroring the sims' tables
+  // (swallow-check and flail-throw-check prove they agree); each level deals its own proved list.
   swallow: retroGameLevels(SWALLOW_LEVELS_PLAIN),
-  flail: retroGameLevels(FLAIL_LEVELS_PLAIN),
+  flail: retroGameLevels(FLAIL_THROW_PLAIN),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 3's levels (1 Jan 2027), each dealt from its own 1,000 proved boards.
   divide: retroGameLevels(DIVIDE_LEVELS_V3),
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): the tables the sims read, each level dealt from its own proved deal.

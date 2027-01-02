@@ -246,7 +246,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   fragile: { shot: "tile", cut: [25, 112, 340] },
   bringdown: { shot: "expert", cut: [138, 404, 252] },
   swallow: { shot: "win", at: 2640, cut: [98, 316, 278] },
-  flail: { shot: "win", at: 1175, cut: [84, 408, 252], patch: { "src/lib/arcade/flail.renderer.ts": [['spaceLabel(c, "Big swing",', 'spaceLabel(c, "",']] } },
+  // The tile kept is the swing's (flailRev 2): taken again, this names a moment of flailRev 3.
+  flail: { shot: "win", at: 1175, cut: [84, 408, 252], patch: {} },
   rally: { shot: "win", at: 850, size: TALL, cut: [50, 52, 540] },
   beat: { shot: "win", at: 1900, size: [640, 610], cut: [85, 52, 470] },
   snake: { shot: "win", at: 2407, cut: [58, 314, 196] },

@@ -2260,6 +2260,11 @@ const ENTRIES = {
   "flail.big": { channel: "effects", frequency: 0, ms: 382, url: "/sounds/skyline.goldChime.mp3" },
   "flail.wave": { channel: "effects", frequency: 0, ms: 90, url: "/sounds/arc_retro_note.mp3", volume: 0.7 },
   "flail.win": { channel: "effects", frequency: 0, ms: 1368, url: "/sounds/podium_fanfare.mp3" },
+  // flailRev 3 (1 Jan 2027, the thrown ball): the swing you can hear, the throw, the call and the catch. Stand-ins too.
+  "flail.whirr": { channel: "effects", frequency: 0, ms: 1332, url: "/sounds/orbit.thrust.mp3", loop: true, volume: 0.45 },
+  "flail.throw": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/arrow.whoosh.mp3", volume: 0.8 },
+  "flail.call": { channel: "effects", frequency: 0, ms: 100, url: "/sounds/arc_retro_pickup.mp3", volume: 0.5 },
+  "flail.catch": { channel: "effects", frequency: 0, ms: 100, url: "/sounds/arc_latch.mp3", volume: 0.8 },
   "flail.lost": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3" },
   "alleyroll.streak": { channel: "effects", frequency: 0, ms: 679, url: "/sounds/alleyroll.streak.mp3" },
   // Puck Rush (Dec 2026): its own slots, library sounds until Joe's files (url null).

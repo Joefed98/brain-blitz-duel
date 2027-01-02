@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 185 | 0 | 1633 | 1818 |
+| game event | 185 | 0 | 1636 | 1821 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 109 | 113 |
 | UI tap | 3 | 0 | 75 | 78 |
-| ambience | 0 | 1 | 33 | 34 |
+| ambience | 0 | 1 | 34 | 35 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 226 | 226 |
-| **all** | 464 | 1 | 2639 | 3104 |
+| **all** | 464 | 1 | 2643 | 3108 |
 
 ## Silent and placeholder cues
 
@@ -3443,6 +3443,10 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `flail.burn` | Flail: The ball is burning (loop while it is) (a library stand-in until Joe's recording) [flail.md] |  | loop | recorded sound | `flail.burn` | loop | ambience | `flail.burn` |
+| `flail.whirr` | Flail: The swing, from a throw's least speed up: its pitch rises with the ball (flailRev 3) (a library stand-in until Joe's recording) [flail.md] |  | loop | recorded sound | `flail.whirr` | loop | ambience | `flail.whirr` |
+| `flail.throw` | Flail: Let go: lower for a lazy throw, higher at full speed (flailRev 3) (a library stand-in until Joe's recording) [flail.md] |  | 0–40 | recorded sound | `flail.throw` | 528 | game event | `flail.throw` |
+| `flail.call` | Flail: Touched: the ball starts home (flailRev 3) (a library stand-in until Joe's recording) [flail.md] |  | 0–40 | recorded sound | `arc_retro_pickup` (shared) | 100 | game event | `flail.call` |
+| `flail.catch` | Flail: The chain takes it again (flailRev 3) (a library stand-in until Joe's recording) [flail.md] |  | 0–40 | recorded sound | `arc_latch` (shared) | 100 | game event | `flail.catch` |
 | `flail.kill` | Flail: A ship wrecked (a library stand-in until Joe's recording) [flail.md] |  | 0–45 | recorded sound | `arc_retro_hit` (shared) | 120 | game event | `flail.kill` |
 | `flail.clang` | Flail: Armour or a plate turns the ball (a library stand-in until Joe's recording) [flail.md] |  | 0–20 | recorded sound | `arc_clank` (shared) | 150 | game event | `flail.clang` |
 | `flail.down` | Flail: One of a pair of twins knocked down (a library stand-in until Joe's recording) [flail.md] |  | 0–8 | recorded sound | `arc_shape_pop` (shared) | 150 | game event | `flail.down` |
@@ -3450,7 +3454,7 @@ Grouped by game or screen.
 | `flail.hurt` | Flail: A shield lost (a library stand-in until Joe's recording) [flail.md] |  | 0–5 | recorded sound | `arc_lose_life` (shared) | 220 | game event | `flail.hurt` |
 | `flail.blast` | Flail: A mine goes off (a library stand-in until Joe's recording) [flail.md] |  | 0–4 | recorded sound | `arc_retro_explode` (shared) | 260 | game event | `flail.blast` |
 | `flail.bossHit` | Flail: The boss takes a hit (a library stand-in until Joe's recording) [flail.md] |  | 0–6 | recorded sound | `arc_crash` (shared) | 200 | game event | `flail.bossHit` |
-| `flail.big` | Flail: Four wrecked in one swing (a library stand-in until Joe's recording) [flail.md] |  | 0–9 | recorded sound | `flail.big` | 382 | game event | `flail.big` |
+| `flail.big` | Flail: Four wrecked in one swing; from flailRev 3 the ball back from a throw that wrecked five or more (a library stand-in until Joe's recording) [flail.md] |  | 0–9 | recorded sound | `flail.big` | 382 | game event | `flail.big` |
 | `flail.wave` | Flail: A new wave comes in, or a cold ball is lit again (a library stand-in until Joe's recording) [flail.md] |  | 0–6 | recorded sound | `arc_retro_note` (shared) | 90 | game event | `flail.wave` |
 | `flail.win` | Flail: The last wave cleared: the win finish begins (a library stand-in until Joe's recording) [flail.md] |  | 0–1 | recorded sound | `podium_fanfare` (shared) | 1368 | game event | `flail.win` |
 | `flail.lost` | Flail: The last shield gone, or out of time (a library stand-in until Joe's recording) [flail.md] |  | 0–1 | recorded sound | `flail.lost` | 800 | fail sting | `flail.lost` |
@@ -4864,7 +4868,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_lose_life` | effects | `fragile.fade`, `bringdown.settle`, `bubble.reefLost`, `burst.lifeLost`, `flail.hurt`, `goldrush.hurt`, `hitme.land`, `onebolt.fizzle`, `onebolt.lost`, `pastlives.touch`, `pastlives.lastShield`, `sender.snap`, `swallow.tear`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `onebolt.wall`, `onebolt.post`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `vertigo.shot`, `vertigo.hook` | 80 |
 | `arc_retro_note` | effects | `flail.wave`, `sender.open`, `sender.lap`, `sender.wave`, `divide.charged`, `arc_retro_note` | 90 |
-| `arc_retro_pickup` | effects | `chargebank.buzzer`, `circuit.gold`, `circuit.stillLive`, `hitme.won`, `onebolt.won`, `pastlives.lived`, `sender.saved`, `divide.won`, `storm.outlasted`, `arc_retro_pickup` | 100 |
+| `arc_retro_pickup` | effects | `chargebank.buzzer`, `circuit.gold`, `circuit.stillLive`, `flail.call`, `hitme.won`, `onebolt.won`, `pastlives.lived`, `sender.saved`, `divide.won`, `storm.outlasted`, `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `circuit.armed`, `flail.up`, `pastlives.ghost`, `sender.fire`, `sender.blink`, `divide.lit` | 50 |
 | `arc_retro_coin` | effects | `sender.yours`, `sender.chain`, `divide.saved`, `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `bringdown.home`, `circuit.dead`, `flail.blast`, `goldrush.tnt`, `hitme.kill`, `pastlives.over`, `sender.burst`, `sender.sunk`, `sender.returnedSunk`, `sender.domeDown`, `sender.lost`, `divide.lost`, `storm.struck`, `touchdown.crash` | 260 |
@@ -4878,7 +4882,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_wood_knock` | effects | `balltrack.stray`, `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `hitme.deal`, `sender.armour`, `sender.strip`, `bintoss.spinnerKnock`, `vertigo.square` | 90 |
 | `arc_clank` | effects | `fragile.rim`, `bringdown.clang`, `flail.clang`, `swing.rockShake`, `skyline.drop`, `hitme.jam`, `hitme.block`, `junction.newRoad`, `onebolt.steel`, `vertigo.bite` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
-| `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `rings.gearPick`, `balltrack.flip`, `safe.tryIn`, `pinball.bankReset`, `divide.cage`, `tilt.gate` | 100 |
+| `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `rings.gearPick`, `balltrack.flip`, `safe.tryIn`, `flail.catch`, `pinball.bankReset`, `divide.cage`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `fragile.clink`, `rings.jewelOn`, `balltrack.marbleHome`, `balltrack.marbleIn`, `onebolt.zap`, `inkbridge.coinLand`, `tilt.cup` | 120 |
 | `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
@@ -6611,6 +6615,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `flail.big` | effects | `flail.big` | 382 |
 | `flail.wave` | effects | `flail.wave` | 90 |
 | `flail.win` | effects | `flail.win` | 1368 |
+| `flail.whirr` | effects | `flail.whirr` | 1332 |
+| `flail.throw` | effects | `flail.throw` | 528 |
+| `flail.call` | effects | `flail.call` | 100 |
+| `flail.catch` | effects | `flail.catch` | 100 |
 | `flail.lost` | effects | `flail.lost` | 800 |
 | `alleyroll.streak` | effects | `alleyroll.streak` | 679 |
 | `puckrush.shot` | effects | `puckrush.shot` | 238 |
