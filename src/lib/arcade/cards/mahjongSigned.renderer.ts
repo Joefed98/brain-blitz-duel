@@ -815,10 +815,17 @@ function draw(
   const moving = Boolean(
     wrong || opened || back || (s.sel >= 0 && view) || freed || (end && !end.win),
   );
-  const ys = end && !end.win ? lay.slots.flatMap((p, i) => (s.face[i]! >= 0 ? [p.y2] : [])) : [];
-  const rowsLeft = ys.length
-    ? ([Math.min(...ys), Math.max(...ys) - Math.min(...ys)] as const)
-    : ([0, 0] as const);
+  let first = Infinity, last = -Infinity, left = 0;
+  if (end && !end.win) {
+    for (let i = 0; i < lay.slots.length; i++) {
+      if (!(s.face[i]! >= 0)) continue;
+      const y = lay.slots[i]!.y2;
+      first = Math.min(first, y);
+      last = Math.max(last, y);
+      left++;
+    }
+  }
+  const rowsLeft = left ? ([first, last - first] as const) : ([0, 0] as const);
   const stack = (c: CanvasRenderingContext2D, live: boolean) => {
     for (const slot of orderOf(lay)) {
       const face = s.face[slot]!;
@@ -871,7 +878,7 @@ function draw(
         bar.x1,
         bar.y,
         b,
-        end && !end.win ? 1 - (ys.length === 2 ? 0.25 : 0.5) * beat(end.ms, 200, 800) : 1,
+        end && !end.win ? 1 - (left === 2 ? 0.25 : 0.5) * beat(end.ms, 200, 800) : 1,
         0,
       );
     });
@@ -1082,6 +1089,11 @@ function turnDown(
   const k = Math.max(0, Math.min(1, (end.ms - from) / 300));
   if (k <= 0) {
     drawSignedTile(ctx, face, x, y, r.w, r.h, look);
+    return;
+  }
+  // A tile already lying face down needs no per-frame transform.
+  if (k === 1) {
+    drawSignedTile(ctx, face, x, y, r.w, r.h, { shade: 0, back: true });
     return;
   }
   const turn = Math.max(0.05, Math.abs(Math.cos(Math.PI * k)));

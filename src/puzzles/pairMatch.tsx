@@ -1,8 +1,9 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { pairLine } from "@/components/puzzles/attention/signedLines";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
 import { useGoalProgress, useGoalText, useLevelGoal } from "@/components/duel/GameFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { pairPreviewMs } from "@/lib/duel/attentionRedesign";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -712,7 +713,7 @@ export const pairMatchPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "The board",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: PAIR_FINISH_MS, outcome: clockLoss, Box: PairBox, line: pairLine }),

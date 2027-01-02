@@ -6,7 +6,7 @@
  * Five Hands' score sum, Free Cell's moves against par). Everything comes from the server-side replay of the stored
  * run (the same replay that scored it), never from the phone's own state.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 
 import { useFitPicture } from "@/components/duel/fitPicture";
 import { canvasRatio } from "@/lib/battery";
@@ -238,7 +238,7 @@ function TableCanvas({ picture }: { picture: Picture }) {
   return <canvas ref={ref} aria-hidden="true" data-cards-reveal-table="" className="mx-auto rounded-xl" style={{ aspectRatio: `${picture.worldW} / ${h}`, width: `min(100%, max(180px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - ${AROUND}) * ${(picture.worldW / h).toFixed(4)})))` }} />;
 }
 
-export function CardsRevealPicture({ puzzle, answer }: { puzzle: PuzzleData; answer: string | null }) {
+export const CardsRevealPicture = memo(function CardsRevealPicture({ puzzle, answer }: { puzzle: PuzzleData; answer: string | null }) {
   const picture = useMemo(() => (answer ? cardsRevealPicture(puzzle, answer) : null), [puzzle, answer]);
   if (!picture) return null;
   return (
@@ -264,4 +264,4 @@ export function CardsRevealPicture({ puzzle, answer }: { puzzle: PuzzleData; ans
       ) : null}
     </div>
   );
-}
+});

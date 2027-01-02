@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import "./logicB/minesweeper.css";
 
@@ -424,7 +425,7 @@ export const minesweeperPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your run",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   // It runs on the arcade stage, so its finish plays in that stage's end hold and reads the run's own ended state.

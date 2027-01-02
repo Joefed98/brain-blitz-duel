@@ -7,7 +7,7 @@
  * after the reveal's first paint, in a box whose height is reserved from the start, so nothing moves when it arrives.
  * The score shown above stays the stored one.
  */
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 
 import { FitText } from "@/components/app/FitText";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -55,7 +55,7 @@ function Timeline({ summary }: { summary: RetroSummary }) {
   );
 }
 
-export function RetroRunSummary({ puzzle, answer }: { puzzle: PuzzleData; answer: string | null }) {
+export const RetroRunSummary = memo(function RetroRunSummary({ puzzle, answer }: { puzzle: PuzzleData; answer: string | null }) {
   const [summary, setSummary] = useState<RetroSummary | null | undefined>(undefined);
   const eligible = hasRetroSummary(puzzle.type) && !!answer;
   useEffect(() => {
@@ -94,4 +94,4 @@ export function RetroRunSummary({ puzzle, answer }: { puzzle: PuzzleData; answer
       {puzzle.type !== "beat" ? null : summary ? <Timeline summary={summary} /> : <div className="retro-summary-timeline-wrap" />}
     </section>
   );
-}
+});

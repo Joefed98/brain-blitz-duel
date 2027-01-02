@@ -1,7 +1,8 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { useLogicDeadline } from "./useLogicDeadline";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { memo, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 
 import {
   decodeNonoCells,
@@ -761,7 +762,7 @@ export const nonogramPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "The picture",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({

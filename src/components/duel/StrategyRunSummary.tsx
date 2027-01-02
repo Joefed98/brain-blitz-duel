@@ -14,7 +14,7 @@
  * the score shown is always the stored one. The pieces are the games' own: the coin and chest renders
  * (public/strategy/), Gemstone's gems and Ball Tracker's marbles drawn by the games' painters (the polish plan, 20 Nov 2026).
  */
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/design/components";
 import { strategyArtUrl, type StrategyArtName } from "@/lib/arcade/strategyArt";
@@ -327,7 +327,7 @@ function BallTrackSummary({ reveal }: { reveal: ArcadeRevealData }) {
   );
 }
 
-export function StrategyRunSummary({ puzzle, myAnswer, reveal }: { puzzle: PuzzleData; myAnswer: string | null; reveal: ArcadeRevealData | null }) {
+export const StrategyRunSummary = memo(function StrategyRunSummary({ puzzle, myAnswer, reveal }: { puzzle: PuzzleData; myAnswer: string | null; reveal: ArcadeRevealData | null }) {
   if (!reveal || !STRATEGY_SUMMARY_TYPES.has(puzzle.type)) return null;
   return (
     <div className="srs animate-fade-in" data-strategy-reveal={puzzle.type}>
@@ -344,4 +344,4 @@ export function StrategyRunSummary({ puzzle, myAnswer, reveal }: { puzzle: Puzzl
       )}
     </div>
   );
-}
+});

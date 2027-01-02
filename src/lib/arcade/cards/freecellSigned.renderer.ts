@@ -201,13 +201,14 @@ function table(
   const { row } = layout;
   const { bottom } = layout.signed!;
   const all = fcCardsOf(state);
+  const home = fcHomeCount(state);
   const topRank = all / 4;
   const end = view
     ? signedEnd(
         ctx,
         "freecell",
         state.ended !== 0,
-        fcHomeCount(state) === all,
+        home === all,
         FC_FINISH_MS,
         state.finishTick || state.tick,
       )
@@ -268,11 +269,11 @@ function table(
   const warn = refused > 0 || (!!storage && storage.need > storage.free);
 
   /** The finish: how far each face-down turn has gone, the homes' light. */
-  const loss = end && !end.win ? end.ms * (all - fcHomeCount(state) <= 4 ? 0.8 : 1) : -1;
+  const loss = end && !end.win ? end.ms * (all - home <= 4 ? 0.8 : 1) : -1;
   // The sweep climbs the table from the foot of the longest column, left to right, and takes the cells last.
   const rows = Math.max(1, ...state.cols.map((col) => col.length));
-  const sweepAt = (c: number, i: number) =>
-    100 + c * 83 + (rows - 1 - i) * Math.min(200, 1000 / rows);
+  const rowDelay = Math.min(200, 1000 / rows);
+  const sweepAt = (c: number, i: number) => 100 + c * 83 + (rows - 1 - i) * rowDelay;
   const homeGold = end?.win ? beat(end.ms, 150, 350) : 0;
   const homeMint = loss >= 0 ? beat(loss, 250, 500) : 0;
 
@@ -491,11 +492,14 @@ function foot(
     );
 }
 
+const faceUp: SignedCardLook = {};
+const faceDown: SignedCardLook = { down: true, dim: 0.3 };
+
 /** A card turning face down from `from` ms of the loss: its squeeze, its side and the quieter table it ends on. */
 function turned(ms: number, from: number): SignedCardLook {
-  const t = Math.max(0, Math.min(1, (ms - from) / 240));
-  if (ms < 0 || t <= 0) return {};
-  if (t >= 1) return { down: true, dim: 0.3 };
+  if (ms <= from) return faceUp;
+  if (ms >= from + 240) return faceDown;
+  const t = (ms - from) / 240;
   return {
     down: t >= 0.5,
     flipW: Math.max(0.03, Math.abs(Math.cos(Math.PI * t))),

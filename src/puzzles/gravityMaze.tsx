@@ -1,6 +1,7 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solvedMovesText } from "@/lib/duel/scoring";
-import { useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
 
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { ArrowPad, useGridMetrics } from "@/components/puzzles/GridDrag";
@@ -252,7 +253,7 @@ export const gravityMazePuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Shortest routes",
   IntroExample: TopsyIntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: TOPSY_LOOK_FINISH_MS, outcome: clockOutcome, Box: TopsyBox, line: topsyLine, boxParts: ["Finish", "Speed", "Par"] }),

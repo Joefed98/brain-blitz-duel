@@ -1,9 +1,10 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { useGoalText } from "@/components/duel/GameFrame";
 import { serverNow } from "@/lib/duel/clock";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { speedArtCss, speedArtUrl, type SpeedArtName } from "@/lib/fx/speedArt";
 
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
@@ -941,7 +942,7 @@ export const chainTapPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your chain",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   // The signed round end (December 2026): won when the whole chain is linked; the one loss is the clock.
