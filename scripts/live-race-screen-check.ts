@@ -189,7 +189,7 @@ const ITEMS: Record<string, () => void | Promise<void>> = {
       const said = ((await page.evaluate(words)) as string[]).join(" ~ ");
       check(["Last stretch", "¼|Quarter|quarter", "1st", "You win the race!"].every((w) => new RegExp(w).test(said)), `the quarters, the last stretch and the win were told (${said.slice(0, 400)})`);
       const ends = (await page.evaluate(after)) as string[];
-      check(ends.length > 0 && ends.every((t) => /Everybody is home|\d didn’t finish/.test(t)), `once it is over nobody is said to be still racing (${ends.join(" ~ ")})`);
+      check(ends.length > 0 && ends.every((t) => /The race is over/.test(t)), `once it is over nobody is said to be still racing (${ends.join(" ~ ")})`);
       check(!said.includes("THE WAITING PAGE"), "and the ordinary waiting page never covered the race");
       const marks = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".rcl-splits dl > div")].map((n) => n.innerText.split(/\s+/)));
       const told = ["A quarter", "Halfway", "Three quarters"].map((name) => new RegExp(`${name}, ([\\d.]+) (First through|[\\d.]+ behind|Level)`).exec(said));

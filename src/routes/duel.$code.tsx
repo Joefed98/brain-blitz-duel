@@ -2502,9 +2502,9 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
             {puzzle && (
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} words={liveWordsOf(puzzle)} />
             )}
-            {roundEnd.holding ? null : <>
-            {/* A live field ends for everybody at once, on its own screen: nobody is waited for between its record and the reveal. */}
-            {myResult && !boardHeld && !crowdFieldOf(puzzle) && (finishedWatching ? (
+            {/* Nor over a live field: it ends for everybody at once, on its own screen, and nobody is waited for before the reveal. */}
+            {roundEnd.holding || crowdFieldOf(puzzle) ? null : <>
+            {myResult && !boardHeld && (finishedWatching ? (
               // Stage 3 PR 5: the live standings over the locked, dimmed board (the board keeps its size and its stamp).
               // Over the phone's status panel too (z-index 2, game-fx.css), so one screen shows.
               <div className="absolute inset-0 z-10">
