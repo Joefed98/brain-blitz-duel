@@ -194,7 +194,8 @@ function withTasks(base: ReturnType<typeof nitroTasks>, ...sets: TaskSet[]) {
 const SERVER_BUILD = Object.assign(
   // Cloudflare compresses at its edge. Give standalone Node deployments the same
   // opportunity to negotiate compressed static files without per-request CPU work.
-  { minify: true, compressPublicAssets: process.env.NITRO_PRESET === "node-server" ? { gzip: true } : false },
+  { minify: true },
+  { compressPublicAssets: process.env.NITRO_PRESET === "node-server" ? { gzip: true } : false },
   // Speed fix L1 (Dec 2026): nitro writes server chunks nothing imports (a second copy of the app and its puzzle
   // generator, about 21 MB) and Cloudflare uploads every .mjs in the folder; remove what the entry can't reach.
   // 14 Dec 2026: this is a nitro MODULE adding a listener, never an entry for "compiled" among the options' hooks: that
