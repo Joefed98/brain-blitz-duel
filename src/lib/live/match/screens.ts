@@ -8,6 +8,7 @@ import { LIVE_CUE_BALL_ENABLED } from "@/config/liveCueBallConfig";
 import { LIVE_CURL_CHAMP_ENABLED } from "@/config/liveCurlChampConfig";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import type { PuzzleData } from "@/lib/duel/types";
+import { BLOCKZONE_LIVE_ENABLED } from "../games/blockzone/switch";
 import type { MatchLineState } from "./line";
 import type { LiveEnding, LivePerson } from "./people";
 import type { LiveSeat } from "./seat.browser";
@@ -57,6 +58,7 @@ export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: Comp
   ...(LIVE_PUCK_RUSH_ENABLED ? { "puckrushlive@1": () => import("../games/puckrush/PuckRushLive") } : {}),
   ...(LIVE_CUE_BALL_ENABLED ? { "cueball@1": () => import("../games/cueball/CueBallLive") } : {}),
   ...(LIVE_CURL_CHAMP_ENABLED ? { "curlchamp@2": () => import("../games/curlchamp/CurlChampLive") } : {}),
+  ...(BLOCKZONE_LIVE_ENABLED ? { "blockzonelive@2": () => import("../games/blockzone/BlockzoneLive") } : {}),
 };
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
@@ -70,4 +72,6 @@ export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: Compo
   "cueball@1": () => import("../games/cueball/after"),
   "curlchamp@2": () => import("../games/curlchamp/Still"),
   "curlchamp@2": () => import("../games/curlchamp/after"),
+  "blockzonelive@2": () => import("../games/blockzone/Still"),
+  "blockzonelive@2": () => import("../games/blockzone/after"),
 };

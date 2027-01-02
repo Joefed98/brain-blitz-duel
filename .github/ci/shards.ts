@@ -221,7 +221,9 @@ export const SHARDS: Record<string, string[]> = {
     // Live Cue Ball (2 Jan 2027) the same way: whole matches are played on its screen.
     "live-cueball-screen-check.ts@1/4", "live-cueball-screen-check.ts@2/4", "live-cueball-screen-check.ts@3/4", "live-cueball-screen-check.ts@4/4",
     // Live Curl Champ on its own dev server (2 Jan 2027).
-    "live-curlchamp-screen-check.ts@1/5", "live-curlchamp-screen-check.ts@2/5", "live-curlchamp-screen-check.ts@3/5", "live-curlchamp-screen-check.ts@4/5", "live-curlchamp-screen-check.ts@5/5", "live-curlchamp-tv-check.ts"],
+    "live-curlchamp-screen-check.ts@1/5", "live-curlchamp-screen-check.ts@2/5", "live-curlchamp-screen-check.ts@3/5", "live-curlchamp-screen-check.ts@4/5", "live-curlchamp-screen-check.ts@5/5", "live-curlchamp-tv-check.ts",
+    // Live Blockzone likewise, with its TV (2 Jan 2027), in thirds.
+    "live-blockzone-screen-check.ts@1/3", "live-blockzone-screen-check.ts@2/3", "live-blockzone-screen-check.ts@3/3", "live-blockzone-tv-check.ts"],
   // The longest single check (244 answer reveals, ~20 min on 2 cores), on its own dev server: on the bundled page Sprint's
   // answer board settles smaller every time, on a dev server only some of the time, so it is not one that shares.
   // cast-check in tenths (27 Dec 2026): six characters in every game that draws the Captain, about 10 min whole, past run-checks' 300 s.

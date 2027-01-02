@@ -58,6 +58,17 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
     ],
     score: "40 for each point. Whoever wins the match takes the higher score.",
     seconds: 180,
+  "blockzonelive@2": {
+    goal: "Clear rows together to send rows to your rival.",
+      { action: "Clear 2, 3 or 4", detail: "rows at once to send 1, 2 or 4. Clear again with the next piece for one more." },
+      { action: "Your walls light", detail: "when rows are coming. Clear two or more to cancel them." },
+      { action: "You have three seconds", detail: "before they land, and they land only after a piece has locked. Four at most at once.", helpOnly: true },
+      { action: "Drag and tap", detail: "as in Blockzone: drag to move, tap to turn, flick down to drop, tap the violet box to hold.", helpOnly: true },
+      { action: "A full well loses", detail: "at once, but what your rival sends never fills your well by itself.", helpOnly: true },
+      { action: "After 90 seconds", detail: "more points wins, then the lower stack. In a last round that has to settle the room, a level match plays on and the next row wins.", helpOnly: true },
+    ],
+    score: "Blockzone’s own points, up to 200. Whoever wins the match takes the higher score.",
+    seconds: 90,
   },
 };
 
