@@ -15,6 +15,7 @@ const TRAIL = 46;
 const TAU = Math.PI * 2;
 
 export const scene: PartyScene<SkyState> = {
+  frameCast: true,
   light: "sunset",
   bright: 0.95,
   air: { colour: PAINT.skyTop },
@@ -32,6 +33,19 @@ export const scene: PartyScene<SkyState> = {
       for (const [at, ink] of [[0, PAINT.skyTop], [0.42, PAINT.skyMid], [0.74, PAINT.sunset], [1, PAINT.sunGold]] as const) g.addColorStop(at, ink);
       c.fillStyle = g;
       c.fillRect(0, 0, 1024, 430);
+      // Crepuscular rays above the sea. Keep the flight corridor clear.
+      const light = c.createRadialGradient(330, 352, 18, 330, 352, 490);
+      light.addColorStop(0, PAINT.sunGold);
+      light.addColorStop(1, "transparent");
+      c.fillStyle = light;
+      for (let i = 0; i < 13; i++) {
+        c.globalAlpha = i % 2 ? 0.18 : 0.32;
+        c.beginPath();
+        c.moveTo(330, 352);
+        c.lineTo(-500 + i * 150, 0);
+        c.lineTo(-455 + i * 150, 0);
+        c.fill();
+      }
       // Long lit clouds.
       for (let i = 0; i < 90; i++) {
         const y = 50 + ((i * 83) % 300);
@@ -82,7 +96,7 @@ export const scene: PartyScene<SkyState> = {
       g.add(mesh);
       return mesh;
     };
-    const ballish = new SphereGeometry(1, lite ? 18 : 30, lite ? 10 : 18);
+    const ballish = new SphereGeometry(1, lite ? 12 : 30, lite ? 8 : 18);
     const build = () => {
       const g = new Group();
       const own = { pilot: new MeshStandardMaterial({ roughness: 0.35 }), gunner: new MeshStandardMaterial({ roughness: 0.35 }) };
@@ -134,10 +148,10 @@ export const scene: PartyScene<SkyState> = {
       on([kind, , seat, ex, ey]) {
         const [x, y] = [metres(ex), -metres(ey)];
         if (kind === SKY_EVENT.down) {
-          kit.star([x, y, 1], 2.3, kit.ink(seat));
+          kit.star([x, y, 1], 2.8, kit.ink(seat));
           kit.burst([x, y, 0.6], { ink: PAINT.fire, n: 30, speed: 8, up: 7, size: 0.24, ms: 900 });
           kit.burst([x, y, 0.6], { ink: PAINT.fireHot, n: 14, speed: 5, up: 5, size: 0.3 });
-          kit.shake(0.5);
+          kit.shake(0.72);
         }
       },
       draw({ s, n, k }) {
@@ -154,7 +168,7 @@ export const scene: PartyScene<SkyState> = {
         while (fleet.length < n.planes.length) fleet.push(build());
         const first1 = leader(s);
         const winners = s.part === 2 ? winnersOf(spitfire, n) : [];
-        const size = 1.16;
+        const size = 1.3;
         fleet.forEach((f, i) => {
           const [a, p] = [s.planes[i] ?? n.planes[i], n.planes[i]];
           f.shots.forEach((m) => (m.visible = false));

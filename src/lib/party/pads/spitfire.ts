@@ -6,7 +6,7 @@ export const pad: PadOf<SkyState> = (s, seat) => {
   const p = me && s.planes[me.plane];
   if (!me || !p) return WATCH;
   const status = `${me.hits} ${me.hits === 1 ? "hit" : "hits"}`;
-  const felt = { knock: me.hits, hit: me.downs };
+  const felt = { score: me.hits, knock: me.hits, hit: me.downs };
   const alone = p.pilot === p.gunner;
   const flying = p.pilot === seat;
   const thumb = alone ? { stick: "Lift your thumb to fire" } : flying ? { stick: "You fly" } : { stick: "Swing the guns", button: { label: "Fire", ready: 1 - p.wait / SKY.againTicks } };
