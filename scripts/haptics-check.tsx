@@ -623,6 +623,7 @@ const FEEL = { success: 39, error: 19, impact: 71, tick: 12, go: 2, celebrate: 1
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
 // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
+// Live attacks (2 Jan 2027; pre-approved: follows from adding live Blockzone and The Storm for two): the knock when what a rival sent lands, impact 54 → 55.
 
 /**
  * Puck Rush (18 Dec 2026, follows from adding the game): a goal (success 16 → 17) and a save (impact 24 → 25).
