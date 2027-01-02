@@ -1,5 +1,5 @@
 /**
- * Swerve's race in 3D (swerveRev 6; display only): the look of the drawings Joe passed (docs/design/mockups-dec-2026/races/
+ * Swerve's race in 3D (swerveRev 6 and 7; display only): the look of the drawings Joe passed (docs/design/mockups-dec-2026/races/
  * swerve/), built from three.js's own shapes and two painted pictures. It reads the sim's state and never writes to it.
  *
  * Every rock is the sim's own balls, drawn as balls of exactly that size (their crags are light, not shape), the ship is built
@@ -60,8 +60,9 @@ import {
   type SvrView,
 } from "@/lib/arcade/swerveRace.renderer";
 import { svrLiveView } from "@/lib/arcade/swerveRace.live";
-import { isSvrState, type SvrState } from "@/lib/arcade/swerveRace";
+import { isSvrState, SVR_RUN_TICKS, type SvrState } from "@/lib/arcade/swerveRace";
 import { createHost } from "../host";
+import { RivalGhost3d } from "../rivalGhost3d";
 import type { ThreeView, ThreeViewModule } from "../view";
 
 const FOG = "#2A1466"; // design-lint-ignore: 3D game art
@@ -126,8 +127,8 @@ vec3 back(vec3 d, float turn) { d = turn < 0.5 ? d : turn < 1.5 ? vec3(-d.z, d.y
 `;
 const FACES = SVR_CUTS[0]!.length;
 const ROCK_V = `
-attribute vec3 kind;
-varying vec3 vAt; varying vec3 vDir; varying vec3 vEye; varying float vIron; varying float vDeep; flat varying vec2 vCut;
+attribute vec3 kind; attribute vec2 how;
+varying vec2 vHow; varying vec3 vAt; varying vec3 vDir; varying vec3 vEye; varying float vIron; varying float vDeep; flat varying vec2 vCut;
 ${SHAPE}
 void main() {
   vec3 dir = normalize(position), o = own(dir, kind.z);
@@ -135,16 +136,19 @@ void main() {
   for (int i = 0; i < ${FACES}; i++) { vec4 f = cuts[from + i]; float c = dot(o, f.xyz); if (c > 0.0) out1 = min(out1, f.w / c); }
   vec4 w = instanceMatrix * vec4(dir * out1, 1.0);
   vec4 e = modelViewMatrix * w;
-  vAt = w.xyz; vDir = dir; vEye = normalize(cameraPosition - w.xyz); vIron = kind.x; vDeep = -e.z; vCut = kind.yz;
+  vAt = w.xyz; vDir = dir; vEye = normalize(cameraPosition - w.xyz); vIron = kind.x; vDeep = -e.z; vCut = kind.yz; vHow = how;
   gl_Position = projectionMatrix * e;
 }`;
 const ROCK_F = `
 uniform sampler2D skin; uniform vec3 key; uniform vec3 fog; uniform float near;
-varying vec3 vAt; varying vec3 vDir; varying vec3 vEye; varying float vIron; varying float vDeep; flat varying vec2 vCut;
+varying vec2 vHow; varying vec3 vAt; varying vec3 vDir; varying vec3 vEye; varying float vIron; varying float vDeep; flat varying vec2 vCut;
 ${SHAPE}
 void main() {
   // Between the camera and the ship a rock thins to nothing, in a fine even grain.
   float show = smoothstep(near * 0.36, near * 0.74, vDeep);
+  // Standing in front of what has to be seen (swerveRace.sight.ts), all of it goes but a grain and its rim.
+  float facing = abs(dot(normalize(vDir), normalize(vEye)));
+  if (vHow.x < 0.999) show *= max(vHow.x, 0.62 * (1.0 - smoothstep(0.1, 0.34, facing)));
   if (show < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > show) discard;
   // The face this point is on: its own flat light, softened just at the edges.
   vec3 d = normalize(vDir), o = own(d, vCut.y), sum = vec3(0.0); float least = 1.0, edge = 9.0; int from = int(vCut.x + 0.5) * ${FACES};
@@ -174,7 +178,10 @@ void main() {
   c += vec3(0.02, 0.85, 0.66) * v * 1.2 + vec3(0.5, 1.0, 0.9) * smoothstep(0.75, 1.0, v) * 0.6;
   float rim = pow(1.0 - max(0.0, dot(flatN, vEye)), 4.0);
   c += vec3(0.30, 0.20, 0.95) * rim * 0.5;
-  gl_FragColor = vec4(mix(c, fog, smoothstep(130.0, 640.0, vDeep) * 0.94), 1.0);
+  c = mix(c, fog, smoothstep(130.0, 640.0, vDeep) * 0.94);
+  // The rock the ship is going to hit, or has just hit.
+  c = mix(c, vec3(1.0, 0.10, 0.06) * (0.35 + 0.9 * sun) + vec3(1.0, 0.16, 0.1) * (1.0 - smoothstep(0.1, 0.5, facing)), vHow.y * 0.62);
+  gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -444,7 +451,6 @@ export const threeView: ThreeViewModule<SvrState> = {
               map: planet,
               transparent: true,
               depthWrite: false,
-              depthTest: false,
               rotation: (R2() - 0.5) * 0.7,
               opacity: i ? 0.75 : 1,
             }),
@@ -485,11 +491,14 @@ export const threeView: ThreeViewModule<SvrState> = {
         iron = new InstancedBufferAttribute(new Float32Array(c.room * 3), 3);
       iron.setUsage(DynamicDrawUsage);
       g.setAttribute("kind", iron);
+      const how = new InstancedBufferAttribute(new Float32Array(c.room * 2), 2);
+      how.setUsage(DynamicDrawUsage);
+      g.setAttribute("how", how);
       m.instanceMatrix.setUsage(DynamicDrawUsage);
       m.frustumCulled = false;
       m.count = 0;
       scene.add(m);
-      return { m, iron, ...c };
+      return { m, iron, how, ...c };
     });
 
     /* What marks the ways: lights in pairs, gold at every slot and ridge, the ring at the end. Built for the course. */
@@ -539,7 +548,8 @@ export const threeView: ThreeViewModule<SvrState> = {
                 tint.push(...(HUES[wi] ?? HUES[0]));
               }
             const q = w.posts[j + 1]!;
-            if (q.kind === SVR_SLOT || q.kind === SVR_RIDGE)
+            // swerveRev 7 draws the next one's whole frame over the world instead (drawGate).
+            if (c.rev < 7 && (q.kind === SVR_SLOT || q.kind === SVR_RIDGE))
               for (const line of svrMark(w.dx[j]!, w.dy[j]!, w.dz[j]!, q))
                 for (let i = 1; i < line.length; i++)
                   strokes.push([
@@ -592,6 +602,11 @@ export const threeView: ThreeViewModule<SvrState> = {
 
     const { ship, flames, cores, halos } = buildShip(dot);
     scene.add(ship);
+    /* The opponent in a ranked race: a ship of its own, in their colour. */
+    const ghost = new RivalGhost3d(host, () => {
+      const { ship: root } = buildShip(dot);
+      return { root, model: root };
+    });
 
     /* Dust streams along the course it is really on; two ribbons keep the path its wings have flown. */
     const R = stream(3),
@@ -672,7 +687,7 @@ export const threeView: ThreeViewModule<SvrState> = {
       V.size = size;
       const q = svrSee(V, state as SvrState, now),
         { s, course: c } = q,
-        key = `${s.level}:${s.seed}`;
+        key = `${s.svr}:${s.level}:${s.seed}`;
       if (key !== courseOf) {
         courseOf = key;
         lay(c);
@@ -730,6 +745,8 @@ export const threeView: ThreeViewModule<SvrState> = {
         m4.makeScale(r, r, r).setPosition(-k.x / 256, k.y / 256, k.z / 256);
         cuts[i]!.m.setMatrixAt(n[i]!, m4);
         cuts[i]!.iron.setXYZ(n[i]!, k.iron, k.cut, k.turn);
+        const how = s.svr >= 7 ? V.read.rocks.get(k.group) : undefined;
+        cuts[i]!.how.setXY(n[i]!, how?.show ?? 1, how?.red ?? 0);
         n[i] = n[i]! + 1;
       }
       cuts.forEach((e, i) => {
@@ -741,6 +758,9 @@ export const threeView: ThreeViewModule<SvrState> = {
         e.iron.clearUpdateRanges();
         e.iron.addUpdateRange(0, n[i]! * 3);
         e.iron.needsUpdate = true;
+        e.how.clearUpdateRanges();
+        e.how.addUpdateRange(0, n[i]! * 2);
+        e.how.needsUpdate = true;
       });
       rockMat.uniforms["near"]!.value = eye.distanceTo(shipAt);
       (rockMat.uniforms["key"]!.value as Vector3)
@@ -765,6 +785,16 @@ export const threeView: ThreeViewModule<SvrState> = {
         ship.rotateZ(3.6 * a * w);
       }
       ship.visible = !(s.holdT > 0 && q.hitAge < 0.05);
+      ghost.see((o, g) => {
+        o.position.copy(v3([g.gx / 256, g.gy / 256, (g.gz ?? 0) / 256]));
+        const way = v3(g.vel ?? [0, 0, 0]);
+        if (way.length() > 256) {
+          const on = way.normalize(), side = new Vector3().crossVectors(roof, on).normalize();
+          basis.makeBasis(side, new Vector3().crossVectors(on, side), on);
+          o.quaternion.setFromRotationMatrix(basis);
+        }
+        return s.done || s.tick >= SVR_RUN_TICKS ? 0 : clamp((o.position.distanceTo(shipAt) - 2) / 6);
+      });
       const beat = 0.94 + 0.06 * Math.sin(now * 0.09),
         long = q.flame * (2.5 + 4 * q.boost + 1.9 * q.burn) * beat,
         fat = 0.9 + 0.35 * q.boost + 0.2 * q.burn;
@@ -927,7 +957,6 @@ function pointMaterial(map: Texture, far: number, least: number, most: number): 
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    depthTest: far > 0,
     blending: AdditiveBlending,
     vertexColors: true,
     uniforms: { map: { value: map }, far: { value: far } },

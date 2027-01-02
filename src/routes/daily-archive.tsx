@@ -1,8 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 
-import { AsyncResults } from "@/components/async/AsyncResults";
-import { AsyncRun } from "@/components/async/AsyncRun";
+import { AsyncResults, AsyncRun, useRunWarm } from "@/components/async/runScreens";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { LoadFailed } from "@/components/app/LoadFailed";
 import { PLUS_FOR_EVERYONE } from "@/config/plusConfig";
@@ -46,6 +45,7 @@ function dayLabel(day: string): string {
 function ArchiveScreen() {
   const router = useRouter();
   const account = useAccount();
+  useRunWarm();
   const [kind, setKind] = useState<DailyKind>("puzzle");
   const [days, setDays] = useState<ArchiveDay[] | null>(null);
   const [refused, setRefused] = useState<string | null>(null);

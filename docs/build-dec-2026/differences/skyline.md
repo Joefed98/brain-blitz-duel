@@ -1,5 +1,24 @@
 # High Rise: differences left from the signed pictures
 
+## skylineRev 16, the thrown floor (1 January 2027)
+
+The signed look, kept: the same painters, palette, street, city, moon, crane, lamps, windsock and finishes
+(`src/lib/arcade/skyline16Look.renderer.ts` on `skyline15Look.renderer.ts`). What differs, and why:
+
+1. **Floors differ.** Silver floors are as signed. Light ones are glass on one cable, heavy ones grey stone on four, because
+   weights have to be seen before the floor lands.
+2. **The steel** fills whatever storey a balanced floor leaves open, so it can be on either side, on both, or long. Signed: a fold on
+   the narrow floor.
+3. **Setbacks.** Every ten floors or so there is a ledge with planting and a narrower white deck. Not in any signed picture.
+4. **The tower leans** over its top nine storeys when an overhang pulls it. Signed: upright.
+5. **The crane swings**, so a wide floor is partly off the screen at the ends of its first passes. Signed: a sliding floor.
+6. **The next two floors** move to the other side of the lamp when the crane is over them, and each hangs on its weight's cables.
+7. **Finishes** as signed (gold light and the clearing sky; the lamps out and the city dark), over the tower the player built.
+   A run that ends on the clock with a tall tower plays the win; one that ends low plays the clock's loss, as before.
+8. **The box** has Floors, Level floors and one line on how it ended. Signed for the forty planned floors: "40 of 40 floors".
+
+The rest of this page is skylineRev 15's.
+
 Built 24 December 2026 for skylineRev 15 (the pairs), second pass the same day. Sheets:
 `../../design/build-sheets-dec-2026/skyline/` (the compare tool's, built beside signed, both sizes). Most visible first. Files:
 `src/lib/arcade/skyline15Look.renderer.ts`, `skyline15End.renderer.ts`, `src/puzzles/boxes/skylineBox.tsx`, art

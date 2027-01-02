@@ -24,6 +24,8 @@ import {
   type SkylineState,
 } from "../../../src/lib/arcade/skyline";
 import { driveTaps, type SkillBot } from "../bot";
+import type { SkillLevel } from "../human";
+import { HANDS, thrower, type Hands } from "../../skyline-throw-players";
 
 const TICK_MS = 1000 / 60;
 
@@ -60,7 +62,23 @@ function alignTick(seen: SkylineState, from: number): number | null {
   return null;
 }
 
+/** skylineRev 16 (1 Jan 2027, the thrown floor): another game, so its own players (skyline-throw-players.ts). */
+const THROWERS: Readonly<Record<SkillLevel, Hands>> = {
+  perfect: { ...HANDS.master, shake: 0.5, judge: 0.03 },
+  elite: HANDS.master,
+  near: { ...HANDS.master, shake: 1.6, judge: 0.1 },
+  great: { ...HANDS.master, shake: 1.8, judge: 0.12 },
+  good: HANDS.good,
+  average: { ...HANDS.good, shake: 3.4, wind: 0.4, sway: 0.4, wait: 168 },
+  weak: HANDS.beginner,
+};
+
 export const bot: SkillBot = ({ game, seed, human }) => {
+  const first = game.init(seed) as SkylineState;
+  if (first.thr) {
+    const tap = thrower(THROWERS[human.level], (seed ^ human.int(1, 1 << 20)) >>> 0);
+    return driveTaps(game, (s: SkylineState) => tap(s), first);
+  }
   const lag = human.lagTicks();
   const commitLead = Math.round(human.p.reactionMs[0] / TICK_MS);
   const history: SkylineState[] = [];

@@ -6,6 +6,7 @@ import type { PuzzleType } from "@/lib/duel/types";
 
 export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   alleyroll: "6da44391bc",
+  allrounder: "c971a0448d",
   balance: "aafe889af3",
   balltrack: "7a46721672",
   bastion: "5bd17d4f64",
@@ -121,7 +122,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   swallow: "453432f7b5",
   swapword: "8dab8ba71c",
   swerve: "3432d528e0",
-  swing: "68fc65267a",
+  swing: "b58a9fe812",
   symscan: "46c734a61a",
   target: "77198e30f3",
   tendrop: "79cead38fd",
@@ -152,6 +153,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
 
 /** The active games' larger tile (public/tiles-416/<type>.webp, 416 px), never kept offline, and its content hash. */
 export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
+  allrounder: "63b568017c",
   balance: "e3c86090fb",
   balltrack: "9931287c24",
   bastion: "5f4b1a8134",
@@ -239,7 +241,7 @@ export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
   sudoku: "d5053d2e87",
   swapword: "48bf2dc828",
   swerve: "d38fa6a91e",
-  swing: "2a22c7b072",
+  swing: "18371023a3",
   target: "7c5311c4ab",
   tendrop: "831b6d0e72",
   tents: "d9dde053f4",
@@ -268,6 +270,7 @@ export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
  * coloured border, and below 100 px draws the art about 30 % larger centred there.
  */
 export const TILE_V5_SPOTS: Partial<Record<PuzzleType, readonly [number, number]>> = {
+  allrounder: [0.5, 0.08],
   balance: [0.5, 0.08],
   balltrack: [0.5, 0.08],
   bastion: [0.5, 0.08],

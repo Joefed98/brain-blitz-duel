@@ -31,6 +31,9 @@ import {
   fittingExtras,
   extraLabel,
   modeLabel,
+  offeredExtras,
+  offeredFormat,
+  roomDraftOn,
   roomFormatsOn,
   type RoomExtra,
   type RoomFormat,
@@ -41,6 +44,9 @@ import { NORMAL, type Level } from "@/lib/levels/levels";
 import { SCORING_MODES, scoringLabel, type ScoringMode } from "@/lib/duel/scoringMode";
 import { Button, Chip, LevelMark, Panel, Row, Segmented, Sheet, SwitchKnob } from "@/design/components";
 import { soundCue } from "@/lib/fx/soundCues";
+
+const DRAFT_NOTE =
+  "Two players ban and pick in turn for a best of three. Three or more ban together, then pick together, for up to 6 rounds. The room draws any rounds past that.";
 
 /**
  * The host's room settings (31 Oct 2026; rules in src/lib/duel/roomSettings.ts): three presets over a grid of
@@ -79,11 +85,16 @@ export function RoomSettingsSheet({
   const [level, setLevel] = useState<Level>(() => initial.level ?? NORMAL);
   /** The room's format (stage 9): drawn and sent only while room formats are on (roomFormatsConfig.ts). */
   const formatsOn = roomFormatsOn();
+  /** The draft has its own switch (roomDraftConfig.ts): with only that one on, the sheet offers the draft alone. */
+  const draftOn = roomDraftOn();
+  const extrasShown = offeredExtras();
   const [format, setFormat] = useState<RoomFormat>(() => initial.format ?? CLASSIC);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cap = roundCap(picks, joulz);
   const games = eligibleCount(picks, joulz);
+  // What a format may deal from: no Joulz games (roomFormats/deal.ts), as the server counts them.
+  const formatGames = draftOn ? eligibleCount(picks, false) : games;
   const hasArcade = picks.some(isArcadePick);
   const joulzOn = endsOnJoulz(picks, joulz);
 
@@ -115,8 +126,8 @@ export function RoomSettingsSheet({
     setError(null);
     try {
       // An extra that no longer fits these picks or rounds is dropped on save (the sheet shows it greyed out).
-      const kept: RoomFormat = { mode: format.mode, extras: fittingExtras(format, rounds, games) };
-      await onSave(withRoomFormat(withRoomLevel({ picks, rounds, joulz }, level), formatsOn ? kept : initial.format), scoring);
+      const kept: RoomFormat = { mode: format.mode, extras: fittingExtras(format, rounds, formatGames) };
+      await onSave(withRoomFormat(withRoomLevel({ picks, rounds, joulz }, level), formatsOn || draftOn ? offeredFormat(kept) : initial.format), scoring);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn’t save the settings. Try again.");
@@ -126,11 +137,36 @@ export function RoomSettingsSheet({
   };
   const minutes = estimateRoomMinutes({ picks, rounds, joulz });
   /** Why an extra can't be on (null when it can), and the extras that fit together as the sheet stands. */
-  const fitting = fittingExtras(format, rounds, games);
-  const extraBlock = (extra: RoomExtra) => extraUnavailable(format, extra, rounds, games);
+  const fitting = fittingExtras(format, rounds, formatGames);
+  const extraBlock = (extra: RoomExtra) => extraUnavailable(format, extra, rounds, formatGames);
+  const drafting = draftOn && fitting.includes("draft");
   const toggleExtra = (extra: RoomExtra) => {
     setFormat((f) => ({ ...f, extras: EXTRAS.filter((e) => (e === extra ? !f.extras.includes(e) : f.extras.includes(e))) }));
     setError(null);
+  };
+  const extraRow = (extra: RoomExtra) => {
+    const blocked = extraBlock(extra);
+    const on = fitting.includes(extra);
+    return (
+      <Row
+        key={extra}
+        as="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={extraLabel(extra)}
+        data-room-extra={extra}
+        disabled={blocked !== null}
+        onClick={() => toggleExtra(extra)}
+      >
+        <span className="jz-row-text items-start text-left">
+          <span className="jz-row-title">{extraLabel(extra)}</span>
+          <span data-room-extra-note className="jz-row-sub">
+            {blocked ?? extraDetail(extra)}
+          </span>
+        </span>
+        <SwitchKnob on={on} disabled={blocked !== null} />
+      </Row>
+    );
   };
 
   return (
@@ -202,7 +238,9 @@ export function RoomSettingsSheet({
               </Chip>
             </div>
             <p id="rss-joulz-note" data-room-joulz-note className="rss-note" aria-live="polite">
-              {!hasArcade
+              {drafting
+                ? "No Joulz final round with a draft: the players choose the last game."
+                : !hasArcade
                 ? "Tick an arcade group to end on a Joulz game."
                 : joulzOn
                   ? "The last round is a Joulz game."
@@ -247,6 +285,15 @@ export function RoomSettingsSheet({
                 : "3 to 12 rounds, every one a different game."}
             </p>
           </section>
+          {!formatsOn && draftOn ? (
+            <section aria-label="Bans and picks" data-room-extras="" className="flex flex-col gap-2.5">
+              <div className="rs-head">
+                <h3 className="jz-group-title">Bans and picks</h3>
+              </div>
+              <Panel className="rss-extras">{extrasShown.map(extraRow)}</Panel>
+              {drafting ? <p className="rss-note" data-room-draft-note>{DRAFT_NOTE}</p> : null}
+            </section>
+          ) : null}
           {formatsOn ? (
             <section aria-label="Format" data-room-format className="flex flex-col gap-2.5">
               <div className="rs-head">
@@ -268,30 +315,7 @@ export function RoomSettingsSheet({
               </p>
               <h3 className="jz-group-title">Extras</h3>
               <Panel className="rss-extras" data-room-extras="">
-                {EXTRAS.map((extra) => {
-                  const blocked = extraBlock(extra);
-                  const on = fitting.includes(extra);
-                  return (
-                    <Row
-                      key={extra}
-                      as="button"
-                      role="switch"
-                      aria-checked={on}
-                      aria-label={extraLabel(extra)}
-                      data-room-extra={extra}
-                      disabled={blocked !== null}
-                      onClick={() => toggleExtra(extra)}
-                    >
-                      <span className="jz-row-text items-start text-left">
-                        <span className="jz-row-title">{extraLabel(extra)}</span>
-                        <span data-room-extra-note className="jz-row-sub">
-                          {blocked ?? extraDetail(extra)}
-                        </span>
-                      </span>
-                      <SwitchKnob on={on} disabled={blocked !== null} />
-                    </Row>
-                  );
-                })}
+                {extrasShown.map(extraRow)}
               </Panel>
             </section>
           ) : null}

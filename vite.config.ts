@@ -237,7 +237,8 @@ export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
-    server: { entry: "server" },
+    // Send the dial and matched route styles with the document. The full app sheet remains a separate URL.
+    server: { entry: "server", build: { inlineCss: true } },
     // Import protection (9 Nov 2026): the phone build refuses any import of a *.server.* file. Lovable's config sets
     // client.files to ["**/server/**"], which replaces TanStack Start's own default ("**/*.server.*"), so a client
     // import of e.g. src/lib/duel/registry.server.ts built without complaint. Vite's mergeConfig concatenates these

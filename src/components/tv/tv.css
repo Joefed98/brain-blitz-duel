@@ -855,3 +855,302 @@
 .tv-replay:has([data-replay-panel] > header:only-child) {
   display: none;
 }
+/*
+ * Bans and picks (2 Jan 2027; TvDraft.tsx). A room of two is Joe's signed board (Wave 2 gallery 02-draft-a-tv), its
+ * smallest words brought up to this stage's 28 px; a bigger room is the phones' wall of twelve.
+ */
+.tv-body[data-tv-body="draft"]:has(.tvd-duel) {
+  inset: 0;
+}
+/* The board's top corners are the two players', so the TV's one button stands at its foot. */
+.tv-screen:has(.tvd-duel) .tv-sound-float {
+  top: auto;
+  bottom: 40px;
+}
+.tvd-duel {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.tvd-top {
+  position: absolute;
+  top: 56px;
+  right: 96px;
+  left: 96px;
+  display: grid;
+  grid-template-columns: 560px minmax(0, 1fr) 560px;
+  align-items: center;
+  gap: 32px;
+}
+.tvd-side {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 24px;
+}
+.tvd-side > :first-child {
+  flex: none;
+  border-radius: var(--jz-round);
+  box-shadow: 0 0 0 4px var(--a);
+}
+.tvd-side[data-side="b"] {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.tvd-side[data-side="b"] > :first-child {
+  box-shadow: 0 0 0 4px var(--b);
+}
+.tvd-side-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.tvd-side[data-side="b"] .tvd-side-text {
+  align-items: flex-end;
+}
+.tvd-duel [data-fit],
+.tvd-group [data-fit] {
+  max-width: 100%;
+  white-space: nowrap;
+}
+.tvd-side-name {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.tvd-side-sub {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--jz-text-2);
+}
+.tvd-mid {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.tvd-mid-sub {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--jz-text-3);
+}
+.tvd-title {
+  font-size: 72px;
+  font-weight: 850;
+  line-height: 80px;
+}
+/* Whose turn: a bar in their colour under the title (gold for the draw), the title itself white so it always reads. */
+.tvd-turn {
+  position: absolute;
+  top: 196px;
+  left: 860px;
+  width: 200px;
+  height: 8px;
+  border-radius: var(--jz-round);
+  background: var(--jz-gold);
+}
+.tvd-turn[data-turn="a"] {
+  background: var(--a);
+}
+.tvd-turn[data-turn="b"] {
+  background: var(--b);
+}
+.tvd-ring {
+  position: absolute;
+  top: 262px;
+  left: 885px;
+  display: grid;
+  width: 150px;
+  height: 150px;
+  place-items: center;
+  visibility: hidden;
+}
+.tvd-ring[data-on] {
+  visibility: visible;
+}
+.tvd-ring > svg {
+  position: absolute;
+  inset: 0;
+}
+.tvd-ring circle {
+  fill: none;
+  stroke: var(--jz-surface-2);
+  stroke-width: 8;
+}
+.tvd-ring circle[data-run] {
+  stroke: var(--jz-cyan);
+  stroke-linecap: round;
+}
+.tvd-ring > b {
+  font-size: 60px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.tvd-row {
+  position: absolute;
+  top: 500px;
+  right: 96px;
+  left: 96px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 24px;
+}
+.tvd-game {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.tvd-art {
+  position: relative;
+  display: flex;
+  border-radius: 24px;
+}
+.tvd-name {
+  margin-top: 6px;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+/* A long name takes a second line: nothing on the board is smaller than 28 px. */
+.tvd-tag,
+.tvd-line,
+.tvd-mid-sub {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.tvd-tag,
+.tvd-pair {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--jz-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.tvd-pair {
+  display: flex;
+  gap: 10px;
+}
+.tvd-pair > i {
+  color: var(--jz-text-3);
+}
+.tvd-pair > b {
+  color: var(--a);
+}
+.tvd-pair > b[data-side="b"] {
+  color: var(--b);
+}
+.tvd-game[data-tone="pick"] .tvd-art {
+  box-shadow: 0 0 0 7px var(--a);
+}
+.tvd-game[data-tone="pick"][data-side="b"] .tvd-art {
+  box-shadow: 0 0 0 7px var(--b);
+}
+.tvd-game[data-tone="pick"] .tvd-tag {
+  color: var(--jz-text);
+}
+.tvd-game[data-tone="decider"] .tvd-art {
+  box-shadow: 0 0 0 7px var(--jz-gold);
+}
+.tvd-game[data-tone="decider"] .tvd-tag {
+  color: var(--jz-gold);
+}
+.tvd-game[data-tone="left"] {
+  opacity: 0.4;
+}
+.tvd-game[data-light]:not([data-tone]) .tvd-art {
+  box-shadow: 0 0 0 7px var(--jz-cyan);
+}
+.tvd-game[data-tone="ban"] .tvd-art > :first-child {
+  filter: grayscale(1) brightness(0.45);
+}
+.tvd-game[data-tone="ban"] .tvd-art::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 47%, var(--jz-loss) 47%, var(--jz-loss) 53%, transparent 53%);
+  content: "";
+}
+.tvd-game[data-tone="ban"] .tvd-tag {
+  color: var(--jz-loss-text);
+}
+.tvd-group {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+}
+.tvd-wall {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-content: center;
+  gap: 34px 24px;
+}
+.tvd-round {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--jz-text-2);
+}
+.tvd-game[data-card] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity var(--jz-slow) var(--jz-ease),
+    transform var(--jz-slow) var(--jz-ease);
+}
+.tvd-game[data-landed] {
+  opacity: 1;
+  transform: none;
+}
+.tvd-game[data-favourite] .tvd-art {
+  box-shadow: 0 0 0 7px var(--jz-cyan);
+}
+.tvd-foot {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+}
+.tvd-line {
+  min-width: 0;
+  font-size: 36px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+.tvd-in {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.tvd-in > span {
+  display: flex;
+  border-radius: var(--jz-round);
+  opacity: 0.3;
+}
+.tvd-in > span[data-in] {
+  opacity: 1;
+  box-shadow: 0 0 0 4px var(--jz-cyan);
+}
+.tvd-in > b {
+  margin-left: 16px;
+  font-size: 36px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tvd-game[data-card] {
+    transform: none;
+    transition: none;
+  }
+}

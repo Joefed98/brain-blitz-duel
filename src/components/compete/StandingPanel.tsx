@@ -9,15 +9,17 @@
  */
 import { useNavigate, useRouter } from "@tanstack/react-router";
 
-import { Button } from "@/design/components";
+import { Button, Skeleton } from "@/design/components";
 import { goToTab } from "@/components/app/AppTabBar";
 import { shownDailyStatus, useDailyStatus } from "@/components/daily/DailyCard";
 import { RatedHome } from "@/components/rated/RatedHome";
 import { useAccount } from "@/lib/account/accountApi";
 import { ordinal } from "@/lib/duel/ordinal";
 import type { DailyStatus } from "@/lib/duel/daily";
+import { useKeptRoom } from "@/lib/keptRoom";
 import { useDailyTopPlace } from "@/lib/leaderboards/dailyPlace";
 import type { RatedStatus } from "@/lib/rated/backend";
+import { useRatedAsking } from "@/lib/rated/ratedApi";
 
 /** The calm panel's words. */
 export const CALM_STANDING_KICKER = "Play today";
@@ -43,7 +45,9 @@ export function calmStandingLine(note: string | null): string {
 }
 
 export function StandingPanel({ rated }: { rated: RatedStatus | null }) {
+  const room = useKeptRoom("ladder", "[data-rated-home]", useRatedAsking());
   if (rated) return <RatedHome />;
+  if (room !== null) return <Skeleton kind="card" height={room} />;
   return <CalmStanding />;
 }
 

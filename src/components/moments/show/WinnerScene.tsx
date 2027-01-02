@@ -99,7 +99,11 @@ function useBox(): [React.RefObject<HTMLDivElement | null>, number, number] {
   return [ref, box[0], box[1]];
 }
 
-export function WinnerSceneView({ startedAt, rows, plan, mySlot, cardOf, nameOf, round, colourOf }: WinnerSceneProps & { startedAt: number }) {
+export function WinnerSceneView({ startedAt, rows, plan: planNow, mySlot, cardOf, nameOf, round, colourOf }: WinnerSceneProps & { startedAt: number }) {
+  // The room works the plan out again on every redraw. One object while it says the same: a new one started the scene's
+  // sounds again, which played the winner sound twice and cut the drum roll off for good (2 Jan 2027).
+  const planKey = JSON.stringify(planNow);
+  const plan = useMemo(() => planNow, [planKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [skip, setSkip] = useState(() => sceneSkipped(startedAt));
   const t = useSceneTime(startedAt, plan.end, skip);
   const e0 = useMomentElapsed(startedAt);

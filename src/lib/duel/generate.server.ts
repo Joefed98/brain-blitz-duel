@@ -25,6 +25,7 @@ import { generateSwallow, generateSwallow2 } from "./swallow.server";
 import { generateDivide } from "./divide.server";
 import { generateHitme } from "./hitme.server";
 import { generateOnebolt } from "./onebolt.server";
+import { generateAllrounder } from "./allrounder.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
 import { PUZZLE_SCORE_REV_DEALT, dealtPuzzleScoreRev, puzzleScoreRevOf } from "./puzzleScoreRev";
@@ -589,6 +590,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // One Bolt and Hit Me (27 Dec 2026): a seed from the level's proved deal (oneboltDeal.server.ts, hitmeDeal.server.ts), each proved at 200.
   if (type === "onebolt") return generateOnebolt(gameSeed("onebolt", context), context.level);
   if (type === "hitme") return generateHitme(gameSeed("hitme", context), context.level);
+  // All-Rounder (Sports, 2 Jan 2027): a seed from the level's proved deal (allrounderDeal.server.ts), each proved at 200.
+  if (type === "allrounder") return generateAllrounder(gameSeed("allrounder", context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();

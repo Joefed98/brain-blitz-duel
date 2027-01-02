@@ -26,6 +26,8 @@ const plan = ROOMS[process.argv[2] ?? ""];
 if (!plan) throw new Error(`which room? ${Object.keys(ROOMS).join(", ")}`);
 // Optional two-seat pace tour. Keep the normal disruption plans intact for other runs.
 const pace = process.argv.includes("--pace");
+// Measure the whole automatic window independently of the usual Continue tour.
+const readThrough = pace && process.argv.includes("--read-through");
 if (pace) {
   if (plan.id !== "2" || !plan.second) throw Error("Use room 2 for the pace tour");
   plan.again = plan.lateRound = plan.second.close = plan.second.reload = undefined;
@@ -155,7 +157,7 @@ async function runBot(bot: Bot, user: string, seed: number, host: boolean): Prom
       done_ = key;
       const round = room.round;
       if (room.phase === "intro") await call("readyUpFn", { roomId, roundNumber: round }, user);
-      else if ((room.phase === "result" || room.phase === "standings") && bot.plays !== "never") await call("continueFn", { roomId, roundNumber: round, phase: room.phase }, user);
+      else if ((room.phase === "result" || room.phase === "standings") && !readThrough && bot.plays !== "never") await call("continueFn", { roomId, roundNumber: round, phase: room.phase }, user);
       else if (room.phase === "puzzle" && bot.plays !== "never") {
         const puzzle = await puzzleOf(round);
         const { answer, source } = planFor(puzzle, seed);
@@ -255,7 +257,7 @@ async function runPhone(f: Followed, plays: Play[], active: () => boolean, seed:
         if (Date.now() > tapAt && (await press(f.page, /ready|i.m in|let.s go/i))) tapAt = Date.now() + 60_000;
       } else if (phase === "result" || phase === "standings") {
         if (doneKey !== key) { doneKey = key; tapAt = Date.now() + 5500; }
-        if (Date.now() > tapAt && (await press(f.page, /^continue/i))) tapAt = Date.now() + 60_000;
+        if (!readThrough && Date.now() > tapAt && (await press(f.page, /^continue/i))) tapAt = Date.now() + 60_000;
       } else if (phase === "puzzle" && doneKey !== key && f.last["screen"] === "game") {
         doneKey = key;
         void playRound(f, plays[(round - 1) % plays.length]!, round, game, seed).catch((e) => log.errors.push({ at: at(), who: f.who, round, error: `play: ${String(e).slice(0, 200)}` }));

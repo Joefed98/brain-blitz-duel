@@ -222,7 +222,7 @@ export function useCooldownLine(status: RatedStatus): string | null {
     return () => window.clearInterval(id);
   }, [cooldown?.untilMs]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!cooldown || now >= cooldown.untilMs) return null;
-  return cooldownLine(cooldown.aborts, cooldown.untilMs, now);
+  return cooldownLine(cooldown.aborts, cooldown.untilMs, now, cooldown.misses);
 }
 
 /** The cooldown line, where Play is. */

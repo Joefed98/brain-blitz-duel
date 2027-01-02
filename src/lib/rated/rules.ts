@@ -201,8 +201,10 @@ export function cooldownMinutesLeft(untilMs: number, nowMs: number): number {
 }
 
 /** The cooldown's line on Play and the picker, e.g. "You left your last 2 matches before they started. You can search again in 9 min." */
-export function cooldownLine(aborts: number, untilMs: number, nowMs: number): string {
+export function cooldownLine(aborts: number, untilMs: number, nowMs: number, misses = 0): string {
   const matches = aborts === 1 ? "your last match" : `your last ${aborts} matches`;
+  // Matches turned down or not accepted in time (docs/rated/accept.md), alone or among set-up leaves.
+  if (misses > 0) return `You ${misses >= aborts ? "didn’t accept" : "left or didn’t accept"} ${matches}. You can search again in ${cooldownMinutesLeft(untilMs, nowMs)} min.`;
   return `You left ${matches} before they started. You can search again in ${cooldownMinutesLeft(untilMs, nowMs)} min.`;
 }
 

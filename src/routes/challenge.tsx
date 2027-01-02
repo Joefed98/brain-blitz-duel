@@ -9,8 +9,7 @@ import { FinishedGameCounter } from "@/components/account/SaveProgress";
 import { ErrorState } from "@/components/app/ErrorState";
 import { useTermsFirst } from "@/components/beta/useTermsFirst";
 import { LoadFailed } from "@/components/app/LoadFailed";
-import { AsyncResults } from "@/components/async/AsyncResults";
-import { AsyncRun } from "@/components/async/AsyncRun";
+import { AsyncResults, AsyncRun, useRunWarm, warmAsyncRun } from "@/components/async/runScreens";
 import { rivalLooks, rivalRows, type AsyncRivals } from "@/components/async/rivals";
 import { ChallengeCreate } from "@/components/challenge/ChallengeCreate";
 import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
@@ -132,6 +131,7 @@ function ChallengeScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const terms = useTermsFirst();
+  useRunWarm();
 
   useEffect(() => {
     const stored = getStoredName();
@@ -232,6 +232,7 @@ function ChallengeScreen() {
     terms.guard(() => void createNow(trimmed));
   };
   const createNow = async (trimmed: string) => {
+    warmAsyncRun();
     setBusy(true);
     setError(null);
     try {
@@ -266,6 +267,7 @@ function ChallengeScreen() {
     terms.guard(() => void playNow(info, trimmed));
   };
   const playNow = async (info: Extract<ChallengeInfo, { found: true }>, trimmed: string) => {
+    warmAsyncRun();
     setBusy(true);
     setError(null);
     try {

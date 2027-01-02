@@ -1,72 +1,51 @@
 # Grappler (`swing`)
 
-Action · 90 s clock · Easy, Normal, Hard, Expert · written for `swingRev` 21 and the signed December look
+Action · 90 s clock · Easy, Normal, Hard, Expert · written for `swingRev` 24, the race through the forest (2 January 2027)
 
 ## 1. How to play
 
-**Goal:** First through the jungle wins.
+**Goal:** Reach the flag in 90 seconds.
 
-**Intro line:** Hold to grab, let go to fly.
+**Intro line:** Hold to catch, drag down to pull, lift to fly.
 
 **Controls**
-- Hold to catch the brightest gold ring. Let go to fly.
-- While you hold, swipe up for a shorter vine or down for a longer one.
+- Hold to catch the lit ring.
+- Drag down to pull the rope in for speed.
+- Lift to fly. Tap to kick or leap.
 
 **Score well**
-- Let go early for a low, flat flight. Let go late, on the way up, for a high one.
-- You keep your speed when you catch. Before a long gap, swing back and forth to build more.
-- A low ring is the safe way. Wait until you are past it to fly straight to the next one.
-- A fall puts you back on the last vine you held. The clock keeps running.
+- Pull as he passes the bottom of the swing. A pull made early or late only shortens the rope.
+- The dotted line is where he would fly if you let go now. Gold marks a good place to end up.
+- The treetops are the fastest way, the middle is steady and the ground is slow.
+- On a brass wheel, pull in hard and keep holding to go over the top. Lift in the gold part of the circle and it throws you on.
+- The sooner you tap as his feet land on a trunk, the higher and faster he goes.
 
-**Scoring:** Course 150 over the line. Speed up to 50, all of it at 50 s or quicker on Normal. Not finished: up to 149 for how far you got.
+**Scoring:** Course 150 at the flag; short of it, up to 149 for how far you got. Time up to 50, all of it at the course’s best time or faster.
 
-**Levels**
-- Easy: a long reach, wide platforms, no rocks, trunks or pterodactyl.
-- Normal: every challenge, and a pterodactyl over the last quarter.
-- Hard: more moving vines, narrower platforms, a pterodactyl from the start.
-- Expert: the shortest reach, the longest gaps, the fastest pterodactyl.
+**Levels:** each level up has longer gaps, tighter gates, wider rivers, faster moving vines and an earlier, quicker pterodactyl. The controls
+never change.
 
-**On a computer:** hold Space to catch, let go to fly, Up and Down for the vine.
+**On a computer:** hold Space to catch and let go to fly. Down pulls the rope in, Up lets it out.
 
-**Lines that change in the app** (`src/lib/duel/instructions.ts`)
-
-1. Out of date: The ring round a vine: the white ring is gone. The gold ring you would catch glows brighter.
-   - Old: "The ring round a vine marks the one you would catch now. That is the nearest in front of you, or the nearest behind when nothing in front is in reach."
-   - New: "The brightest gold ring is the one you would catch now. That is the nearest in front of you, or the nearest behind when nothing in front is in reach."
-2. Out of date: The streak: it is no longer on the play screen, only in the result.
-   - Old: "The streak counts new vines caught without a fall. It is only there to cheer you on."
-   - New: "The streak counts new vines caught without a fall. You see your best one at the end. It scores nothing."
-3. Out of date: Levels: Easy also has no rocks, trunks or moving vines.
-   - Old: "Levels: Easy has a long reach, wide platforms and no pterodactyl. Normal has every challenge and a pterodactyl over the last quarter. Hard has more moving vines, narrower platforms and the pterodactyl from the start. Expert has a shorter reach, longer crossings and a faster pterodactyl."
-   - New: "Levels: Easy has a long reach, wide platforms, and no rocks, trunks, moving vines or pterodactyl. Normal has every challenge and a pterodactyl over the last quarter. Hard has more moving vines, narrower platforms and the pterodactyl from the start. Expert has a shorter reach, longer crossings and a faster pterodactyl."
-4. Controls line 3: say what the choice is.
-   - Old: "Low vine or long flight: straight is faster."
-   - New: "The low ring is safe; flying past is faster."
-5. Keys: missing today.
-   - Old: none
-   - New: "On a computer: hold Space to catch and let go to fly. Up and Down shorten and lengthen the vine."
-
-**Checked against:** `src/lib/arcade/swingRace.ts` (catches, vine length, falls, pterodactyl, levels, points), `src/puzzles/swing.tsx` (hold, swipe, keys, result); the look branch's `swing21Look.renderer.ts` (gold rings).
+**Checked against:** `src/lib/arcade/grapplerRace.ts`, `grapplerCourse.ts`, `grapplerLevels.ts`, `src/puzzles/grapplerRace.tsx`.
 
 ## 2. Intro demo
 
-Normal deal, about 21 s, then loops. This demo is the only place the controls are taught: the play screen shows no buttons and no words. Show a thumb mark while it holds, lift it when it lets go, and a trail for the swipe.
+Normal deal, about 20 s, then loops. The thumb mark shows where the thumb is and how far it has been dragged.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Hold and let go | A thumb presses, he catches the bright ring, swings down and up, the thumb lifts and he flies to the next | Hold to grab, let go to fly | 5 |
-| 2. Low or high | He lets go early and flies flat under a trunk, then lets go late and flies high over a rock | Early flies low, late flies high | 5 |
-| 3. Vine length | While he hangs, a thumb swipes up, the vine shortens and he swings quicker | Swipe up for a shorter vine | 4 |
-| 4. Shortcut | A low ring waits below a long gap. He flies past it and catches the far one | Skip the low ring to save time | 4 |
-| 5. Fall | He lets go too soon, drops in the river and is back on the last vine | Fall, back to your last vine | 3 |
+| 1. Hold and lift | The thumb presses, he catches the lit ring, swings up, the thumb lifts and he flies to the next | Hold to catch, lift to fly | 4 to 5 |
+| 2. The pump | On the way down the thumb drags down, the rope comes in and he leaves the vine faster | Drag down to pull for speed | 4 to 5 |
+| 3. Over the top | On a brass wheel he goes right round, the circle turns gold, the thumb lifts and he is thrown on | On a wheel, lift in the gold | 3 to 5 |
+| 4. Kick or leap | His feet land on a trunk or reach the end of a branch, and a tap springs him on | Tap to kick or leap | 2 to 4 |
+| 5. The floor | He drops to the forest floor, runs slowly and catches a low vine back up | The ground is safe but slow | 3 to 4 |
 
-Hard and Expert add: rings that slide along a rail and the pterodactyl behind him from the start.
-
-**Needs:** one new recording on `swingRev` 21, played in clips. The demo draws the thumb marks; play does not.
+**Needs:** a recording on `swingRev` 24 (`scripts/staged-demos/games/swing.ts`).
 
 ## 3. Rules page lines (`docs/gameplay/games/swing.md`)
 
-None.
+The box at its top says what replaced it.
 
 ## For Joe
 

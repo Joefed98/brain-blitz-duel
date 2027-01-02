@@ -442,6 +442,11 @@ Already sounded: switch and tube turn (`balltrack.switch`), marble home and cup 
 | `skyline.wideBlock` | The wide-block rescue arrives after five trims in a row (skylineRev 11) | The NEXT panel shows WIDE | none yet (silent until it has a file; `arc_pickup` plays meanwhile) | 0–3 | 400 ms |
 | `skyline.trim` | A drop cuts an overhang off (the Action overhaul) | The overhang falls away spinning and the cut edge crumbles (stage 2) | none yet (silent until it has a file; `arc_wood_knock` plays meanwhile) | 10–40 | 700 ms |
 | `skyline.sliver` | A drop lands with under a quarter of the block on the tower (the Action overhaul) | A thin floor on the tower wobbles on its foot (stage 2) | none yet (silent until it has a file; `arc_clank` plays meanwhile) | 0–5 | 700 ms |
+| `skyline.release` | skylineRev 16: a floor leaves the crane | The cable whips up, the floor flies on with the swing | `arrow.whoosh.mp3` (volume 0.45) | 25–60 | 528 ms |
+| `skyline.heavy` | skylineRev 16: a stone floor lands | Dust at both ends, a deeper dip | `arc_fair_thud.mp3` | 8–20 | 160 ms |
+| `skyline.balance` | skylineRev 16: a pair settles level, or one floor balances over both edges | Steel fills in, the tower comes upright | `skyline.goldChime.mp3` | 0–10 | 382 ms |
+| `skyline.strain` | skylineRev 16: an overhang runs low on time | The crack grows, sparks, the tower tips further | `swing.vineCreak.mp3` (volume 0.7) | 0–8 | 522 ms |
+| `skyline.snap` | skylineRev 16: an overhang snaps off | Everything past the edge falls away | `cave.stoneCrack.mp3` | 0–6 | 528 ms |
 
 Already sounded: block lands, chunk and windows (`skyline.drop`), perfect drop (`skyline.perfect`; since stage 2, 15 Nov 2026, a semitone higher for each drop in the streak, up to seven, as the gold ring spreads from the join), streak drop (`skyline.streakDrop`), miss (`skyline.miss`).
 
