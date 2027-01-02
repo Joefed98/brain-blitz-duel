@@ -24,3 +24,14 @@ A direct link can unlock audio on the first move. The 375 baseline showed Enter 
 | Visible verdict | 432 → 753, 1111 | 1751 → 540 |
 
 The startup-only build in between gave 142/376 and 127/664 for acknowledgement/verdict. A second 375 attempt timed out before the board was playable. All completed samples were server rejections. The fetch queue is only part of the problem. The browser waited as much as 369 ms before issuing the request. Verify in a device trace with a real audio path.
+
+## Long lists and labels
+
+The 60-level pass can mount hundreds of fitted labels. FitText formerly wrote a size and forced a layout read for each pixel of each label. It now reads a round of widths together before applying the next set of sizes, preserving the floor, tightening and wrapping. ResizeObserver watches the box instead of also forcing a width read on every unchanged clock tick.
+
+| Warm destination ≤1000 | 390 startup build → batched labels and audio | 375 startup build → batched labels and audio |
+|---|---|---|
+| Shop | 961 → 2796 F | 2717 → 3447 F |
+| Pass | 280 → 596 P | 1094 → 512 P |
+
+This run does not establish a Shop improvement. The route marker can precede a populated list. The wait includes the transition out of the preceding screen.
