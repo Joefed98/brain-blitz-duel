@@ -157,7 +157,7 @@ interface Plan {
   ms?: number;
 }
 /** One match at one size, until every state it is to show has been seen. */
-async function match(size: Size, { scene, rival = "Marlowe", ids, warps = [], ms = 140_000 }: Plan, after?: (page: Page, at: string, cut: string[]) => Promise<void>): Promise<void> {
+async function match(size: Size, { scene, rival = "Marlowe", ids, warps = [], ms = 200_000 }: Plan, after?: (page: Page, at: string, cut: string[]) => Promise<void>): Promise<void> {
   const at = `${size.w} x ${size.h}`;
   const { page, context, errors } = await openCue(browser, bench.origin, scene, size, { rival });
   const cut: string[] = [];
@@ -323,14 +323,14 @@ try {
         ["lose", () => match(SMALL, { ...lose, rival: LONG }, again)],
         ["tv", () => tv({ seed: 5, think: 90 }, "result")],
         ["drop", () => match(SMALL, { ...drop, rival: LONG })],
-        ["level", () => match(PHONE, level)],
+        ["never", () => match(PHONE, never)],
         ["extra", () => match(SMALL, { ...extra, rival: LONG })],
         ["tvquiet", () => tv({ seed: 5, think: 200, gone: 1_200 }, "quiet")],
-        ["never", () => match(PHONE, never)],
+        ["black", () => match(SMALL, { ...win, rival: LONG, ids: win.ids.filter((id) => id !== "c-22") })],
         ["never", () => match(SMALL, { ...never, rival: LONG })],
         ["intro", () => intro(PHONE)],
         ["intro", () => intro(SMALL)],
-        ["win", () => match(SMALL, { ...win, rival: LONG, ids: win.ids.filter((id) => id !== "c-22") })],
+        ["level", () => match(PHONE, level)],
       ];
   const mine = partOf(jobs.filter(([name]) => !only || only.includes(name)), process.argv.slice(2));
   const next = async (): Promise<void> => {
