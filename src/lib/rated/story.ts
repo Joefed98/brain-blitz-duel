@@ -114,6 +114,8 @@ export interface GameMastery {
   earned: Step[];
   /** The stars this game can give: a level it doesn't offer, or Ranked where it isn't dealt, is left out. */
   open: Step[];
+  /** Whether Ranked deals it today (rankedRoster.ts). One that left keeps its stars, scores and average; nothing asks for more. */
+  ranked: boolean;
   masterWins: number;
   /** Scores in the version dealt today. */
   count: number;
@@ -166,7 +168,7 @@ export function friendPlace(g: Pick<GameMastery, "friends">): number | null {
 }
 /** The small line under a game's average in the list. */
 export function gameNote(g: GameMastery): string {
-  if (g.average === null) return g.count ? `${g.count} of ${AVERAGE_FROM} scores` : "";
+  if (g.average === null) return g.count && g.ranked ? `${g.count} of ${AVERAGE_FROM} scores` : "";
   const place = friendPlace(g);
   return topText(g.top) ?? (place ? `${placeText(place)} among friends` : "");
 }

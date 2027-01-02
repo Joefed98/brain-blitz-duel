@@ -1,0 +1,42 @@
+/* A live match on the room's TV: the signed 1920 × 1080 stage (docs/design/mockups-dec-2026/live-match, 9A and 9-7). */
+@layer components {
+  .tvv { position: absolute; inset: 0; font-weight: 700; }
+  .tvv-head { position: absolute; top: 38px; right: 52px; left: 52px; display: flex; height: 64px; align-items: center; gap: 44px; font-size: 38px; font-weight: 600; white-space: nowrap; }
+  .tvv-head > b { font-size: 52px; font-weight: 900; font-stretch: 118%; font-variant-numeric: tabular-nums; }
+  .tvv-head > b[data-last] { color: var(--jz-live-last); }
+  .tvv-head > i { font-size: 30px; font-style: normal; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--jz-live-last); }
+  .tvv-head .tv-wordmark { zoom: 2.15; }
+  .tvv-code { flex: 1; text-align: right; color: var(--jz-live-soft); }
+  .tvv-code b { font-weight: 900; font-stretch: 118%; color: var(--jz-white); }
+  .tvv-court { position: absolute; top: 128px; left: 314px; width: 1292px; height: 675px; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--jz-live-lost) 55%, var(--jz-live-page)); }
+  .tvv-court[data-won] { box-shadow: 0 0 0 5px var(--ink), 0 0 60px color-mix(in srgb, var(--ink) 34%, transparent); }
+  .tvv[data-last] .tvv-court:not([data-won]) { box-shadow: 0 0 0 5px var(--jz-live-last); }
+  .tvv-court canvas { display: block; width: 100%; height: 100%; }
+  .tvv-side { position: absolute; top: 0; width: 230px; height: 1080px; text-align: center; }
+  .tvv-side[data-quiet] { --ink: var(--jz-live-gone) !important; }
+  .tvv-base, .tvv-gain { position: absolute; left: 25px; width: 180px; border-radius: 7px; transition: top 360ms cubic-bezier(0.2, 0.7, 0.2, 1), height 360ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .tvv-base { background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 92%, var(--jz-white)), color-mix(in srgb, var(--ink) 42%, var(--jz-live-key))); }
+  .tvv-gain { background: linear-gradient(135deg, color-mix(in srgb, var(--ink) 34%, var(--jz-white)), color-mix(in srgb, var(--ink) 74%, var(--jz-white))); box-shadow: 0 0 34px color-mix(in srgb, var(--ink) 40%, transparent); }
+  .tvv-up, .tvv-total { position: absolute; right: 0; left: 0; font-stretch: 118%; font-variant-numeric: tabular-nums; }
+  .tvv-up { font-size: 46px; line-height: 50px; font-weight: 800; color: color-mix(in srgb, var(--ink) 40%, var(--jz-white)); transition: top 360ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .tvv-total { font-size: 58px; line-height: 64px; font-weight: 800; }
+  .tvv-disc { position: absolute; left: 53px; display: grid; width: 124px; height: 124px; place-items: center; border-radius: 50%; box-shadow: 0 0 0 5px var(--lit, color-mix(in srgb, var(--ink) 64%, var(--jz-white))); transition: top 360ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .tvv-disc > * { grid-area: 1 / 1; }
+  .tvv-disc > b { z-index: 1; font-size: 78px; font-weight: 900; }
+  .tvv-side[data-quiet] .jzcard-disc { opacity: 0.35; filter: grayscale(1); }
+  .tvv-name { position: absolute; top: 874px; right: -10px; left: -10px; font-size: 40px; line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; color: color-mix(in srgb, var(--ink) 58%, var(--jz-white)); }
+  .tvv-name[data-long] { font-size: 28px; }
+  .tvv-side[data-beaten] :is(.tvv-base, .tvv-gain, .tvv-up, .tvv-name) { opacity: 0.45; box-shadow: none; }
+  .tvv-side[data-beaten] .tvv-total { color: var(--jz-live-faint); }
+  .tvv-visor { position: absolute; top: 930px; left: 40px; width: 112px; height: 112px; mask-image: radial-gradient(var(--jz-white) 52%, transparent 70%); }
+  .tvv-line { position: absolute; top: 950px; right: 52px; left: 168px; display: flex; height: 72px; align-items: center; font-size: 46px; font-weight: 800; font-stretch: 115%; line-height: 1; color: var(--jz-live-you-ink); }
+  .tvv-captain { position: absolute; top: 120px; left: 0; width: 388px; height: 800px; mask-image: linear-gradient(90deg, var(--jz-white) 90%, transparent); }
+  .tvv-told { position: absolute; top: 210px; left: 1000px; width: 870px; }
+  .tvv-title { font-size: 120px; line-height: 126px; font-weight: 900; font-stretch: 118%; overflow-wrap: anywhere; }
+  /* Two lines of a long name in the one line's place: nothing under it moves. */
+  .tvv-title[data-size="less"] { font-size: 84px; }
+  .tvv-title[data-size="two"] { margin: -14px 0 14px; font-size: 60px; line-height: 63px; }
+  .tvv-points { font-size: 210px; line-height: 230px; font-weight: 900; font-stretch: 118%; font-variant-numeric: tabular-nums; }
+  .tvv-key { min-height: 88px; margin: 18px 0 0; font-size: 38px; font-weight: 600; line-height: 1.15; color: var(--jz-live-soft); }
+  .tvv-told .rll-story { display: block; width: 850px; height: 230px; overflow: visible; }
+}

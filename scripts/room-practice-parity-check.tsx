@@ -47,10 +47,11 @@ const PICTURE_CONTROLS: Record<string, string[]> = {
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],
-  inkbridge: ["Undo", "Reset", "Release"],
+  inkbridge: ["Undo", "Clear", "Drop"], // Changed 1 Jan 2027 (routine consequence of inkRev 22): was ["Undo", "Reset", "Release"]
   hover: ["Left engine", "Right engine"], // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: ["Swipe right to boost"]
   chargebank: ["Charge", "Bank"],
-  circuit: ["Hold for overdrive"],
+  // Changed 1 Jan 2027 (follows from circuitRev 3): the rail's button that moves it to the other side, until the first pulse starts.
+  circuit: ["Hold for overdrive", "Move Overdrive to the left"],
   // Added 25 Dec 2026 (Joe's standing rule): Top Bins' signed picture has its two shots on the grass, Apex's its push button on the road.
   freekick: ["Direct", "Short pass"],
   racing: ["Push to pass"],

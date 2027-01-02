@@ -25,7 +25,12 @@ import {
   ARMOUR, BOSS, CHARGE, CHARGER, DRONE, flailGameFor, FLAIL_BALL_R, FLAIL_BLAST, FLAIL_BLAST_SHIP, FLAIL_H, FLAIL_LEVELS, FLAIL_R, FLAIL_SWING_KILLS, FLAIL_SWINGS, FLAIL_TWIN_TICKS, FLAIL_W, FLAIL_WAVES, GUARD, MINE, TWIN,
   flailCold, flailHot, FLAIL_BRUSH, FLAIL_SELF_CLOSE, FLAIL_SWING_TICKS, FLAIL_UNWIND, HURT_BALL, HURT_BOSS, HURT_CHARGER, HURT_MINE, type FlailEnemy, type FlailKind, type FlailState,
 } from "./flail";
-import { FLAIL_CELLS, FLAIL_SPRITE_SCALE } from "./flailArt.data";
+import { flailAnyGameFor, isFlailThrow, type FlailAnyState } from "./flailGame";
+import { FLAIL_THROW_LEVELS } from "./flailThrow";
+import { drawFlailThrow } from "./flailThrow.renderer";
+import {
+  AMBER, ASH, boom, CYAN, drawChain, drawEmbers, drawLost, drawRibbon, drawSpriteAt, drawWin, FIRE, flailFit, FLAIL_BG, FLAIL_FINISH_MS, flailScene, flailSceneKey, floorLayer, LIGHT, paintFloor, plain, RED, shadow, shield, shipHeading, SPRITE, streak,
+} from "./flailKit.renderer";
 import { hudInWorld } from "./hudPlacement";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { additive, clamp, clamp01, dash, easeIn, easeOut, glow, hash, lerp, linear, radial, rgba, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
@@ -34,320 +39,7 @@ import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { Level } from "@/lib/levels/levels";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 
-export const FLAIL_BG = "#120507";
-export const FLAIL_FINISH_MS = { win: 3400, loss: 2800 } as const;
-
-const CYAN: Rgb = [34, 214, 255];
-const FIRE: Rgb = [255, 122, 40];
-const RED: Rgb = [255, 52, 40];
-/** A ball gone cold, and the smoke off it. */
-const ASH: Rgb = [196, 200, 210];
-const AMBER: Rgb = [255, 190, 92];
-const BLACK: Rgb = [6, 1, 2];
-const LIGHT: Readonly<Record<FlailKind, Rgb>> = { 1: RED, 2: [255, 122, 36], 3: [255, 170, 40], 4: RED, 5: [255, 40, 46], 6: [255, 214, 150], 7: [255, 150, 190] };
-const SPRITE: Readonly<Record<FlailKind, string>> = { 1: "drone", 2: "armour", 3: "charger", 4: "mine", 5: "boss", 6: "guard", 7: "twin" };
-const plain = (rgb: Rgb) => `rgb(${rgb.join(",")})`;
-
-/** The play area as the picture is laid out: the 390 × 730 arena at its largest even scale, in the middle. */
-export function flailFit(width: number, height: number): { k: number; ox: number; oy: number } {
-  const k = Math.min(width / FLAIL_W, height / FLAIL_H);
-  return { k, ox: (width - FLAIL_W * k) / 2, oy: (height - FLAIL_H * k) / 2 };
-}
-
-/* ============================== The arena floor ============================== */
-
-/** The scorched floor over a box in px of a 390 wide play area, from its top left corner. The same picture in it and round it. */
-function paintFloor(c: Ctx, x0: number, y0: number, x1: number, y1: number): void {
-  c.fillStyle = FLAIL_BG;
-  c.fillRect(x0, y0, x1 - x0, y1 - y0);
-  const floor = spaceImage("flail", "sky");
-  // Tall enough for any phone's play area and foot, laid from a little above the arena.
-  const top = -26;
-  if (floor) {
-    c.imageSmoothingEnabled = true;
-    // Mirrored past its sides and foot, so a computer's wide screen has no seam.
-    for (let i = Math.floor(x0 / FLAIL_W); i * FLAIL_W < x1; i++) {
-      for (let j = Math.floor((y0 - top) / 844); j * 844 + top < y1; j++) {
-        c.save();
-        c.translate(i * FLAIL_W + (i & 1 ? FLAIL_W : 0), top + j * 844 + (j & 1 ? 844 : 0));
-        c.scale(i & 1 ? -1 : 1, j & 1 ? -1 : 1);
-        c.drawImage(floor, 0, 0, FLAIL_W + 0.5, 844.5);
-        c.restore();
-      }
-    }
-  }
-  // Banked down: the cracks go from the brightest thing on the screen to a low, cool ember, the plates to charcoal.
-  const shade = c.globalCompositeOperation;
-  c.globalCompositeOperation = "multiply";
-  c.fillStyle = "rgb(200,142,140)";
-  c.fillRect(x0, y0, x1 - x0, y1 - y0);
-  c.globalCompositeOperation = shade;
-  c.fillStyle = "rgba(20,9,13,0.2)";
-  c.fillRect(x0, y0, x1 - x0, y1 - y0);
-  // Darker still where the fight is; the heat is left to the arena's rim.
-  if (x1 > 0 && x0 < FLAIL_W) {
-    c.save();
-    c.translate(FLAIL_W / 2, 372);
-    c.scale(1, 1.9);
-    c.fillStyle = radial(c, 0, 0, 0, 222, [[0, "rgba(15,10,15,0.6)"], [0.55, "rgba(15,10,15,0.5)"], [0.82, "rgba(15,10,15,0.2)"], [1, "rgba(15,10,15,0)"]]);
-    c.beginPath();
-    c.rect(x0 - FLAIL_W / 2, (y0 - 372) / 1.9, x1 - x0, (y1 - y0) / 1.9);
-    c.fill();
-    c.restore();
-  }
-  additive(c, true);
-  for (let i = Math.floor(x0 / FLAIL_W); i * FLAIL_W < x1; i++) {
-    c.save();
-    c.translate(i * FLAIL_W, top);
-    paintDust(c, FLAIL_W, 900, 70, 87 + i, [255, 120, 60]);
-    c.restore();
-  }
-  additive(c, false);
-}
-const floorLayer = keptLayer();
-
-/** Embers lifting off the floor. */
-function drawEmbers(c: Ctx, t: number): void {
-  additive(c, true);
-  for (let i = 0; i < 26; i++) {
-    const life = (t * (0.05 + 0.07 * hash(61, i)) + hash(62, i)) % 1;
-    const x = hash(63, i) * FLAIL_W + Math.sin(t * 0.7 + i * 2.1) * 9;
-    const y = FLAIL_H * (1.02 - life * 1.08);
-    const d = 1 + 1.5 * hash(64, i);
-    c.fillStyle = rgba(i % 3 ? [255, 96, 40] : [255, 186, 90], 0.6 * Math.sin(life * Math.PI));
-    c.fillRect(x, y, d, d);
-  }
-  additive(c, false);
-}
-/** A body's shadow on the floor, down and to the right of it: the light comes from above the screen's left shoulder. */
-function shadow(c: Ctx, x: number, y: number, r: number, a = 0.8): void {
-  glow(c, x + r * 0.34, y + r * 0.5, r * 1.95, BLACK, a);
-}
-
-/* ============================== Sprites ============================== */
-
-/** The rim each body wears, by its rows in the kit. */
-const RIMS: Readonly<Record<string, string>> = { ship: "#F4FDFF", ball: "#D9D3DA", hot: "#FFE7B0", drone: "#FFDCD2", charger: "#FFEDBE", guard: "#FFF8EC", twin: "#FFEAF1", armour: "#FFC890", mine: "#FFD9CC" };
-/** Dark iron, given some light: how much of the sprite is added to itself. */
-const LIFT: Readonly<Record<string, number>> = { ball: 0.5, armour: 0.55, mine: 0.4 };
-let kit: ArtCanvas | null = null;
-/**
- * The kit with a pale rim round every body, made once when the picture has come: the shapes laid out 1.3 px each way (the sprites
- * are drawn to their radius in the sim, and 2 px over is the most a body may be), coloured by row, and the bodies over them.
- */
-function rimmedKit(image: HTMLImageElement): ArtCanvas | HTMLImageElement {
-  if (kit) return kit;
-  const made = artCanvas(image.naturalWidth, image.naturalHeight);
-  const c = made && (artContext(made) as Ctx | null);
-  if (!made || !c) return image;
-  for (let i = 0; i < 8; i++) c.drawImage(image, Math.cos((i / 8) * TAU) * 4, Math.sin((i / 8) * TAU) * 4);
-  for (const [name, colour] of Object.entries(RIMS)) {
-    const cell = FLAIL_CELLS[name]!;
-    const tall = Math.ceil(cell.frames / cell.per) * cell.size;
-    c.globalCompositeOperation = "source-atop";
-    c.fillStyle = colour;
-    c.fillRect(0, cell.y, image.naturalWidth, tall);
-    c.globalCompositeOperation = "source-over";
-    c.drawImage(image, 0, cell.y, image.naturalWidth, tall, 0, cell.y, image.naturalWidth, tall);
-    if (LIFT[name]) {
-      c.globalCompositeOperation = "lighter";
-      c.globalAlpha = LIFT[name];
-      c.drawImage(image, 0, cell.y, image.naturalWidth, tall, 0, cell.y, image.naturalWidth, tall);
-      c.globalAlpha = 1;
-      c.globalCompositeOperation = "source-over";
-    }
-  }
-  kit = made;
-  return kit;
-}
-
-/** A body's sprite at a heading (radians, 0 to the right, clockwise on the screen). */
-function drawSpriteAt(c: Ctx, name: string, x: number, y: number, heading: number, r: number, colour: string, scale = 1): void {
-  const image = spaceImage("flail", name === "boss" || name === "bossplate" ? "boss" : "kit");
-  const cell = FLAIL_CELLS[name]!;
-  if (!image) {
-    c.fillStyle = colour;
-    c.beginPath();
-    c.arc(x, y, r * scale, 0, TAU);
-    c.fill();
-    return;
-  }
-  const covers = name === "armour" ? TAU / 6 : TAU;
-  const turn = (((heading + Math.PI / 2) % covers) + covers) % covers;
-  const f = cell.frames === 1 ? 0 : Math.round((turn / covers) * cell.frames) % cell.frames;
-  const d = (cell.size / FLAIL_SPRITE_SCALE) * scale;
-  c.drawImage((name === "boss" || name === "bossplate" ? image : rimmedKit(image)) as CanvasImageSource, cell.x + (f % cell.per) * cell.size, cell.y + Math.floor(f / cell.per) * cell.size, cell.size, cell.size, x - d / 2, y - d / 2, d, d);
-}
-
-/** A tapering streak of light behind something that flies. */
-function streak(c: Ctx, x: number, y: number, dx: number, dy: number, long: number, wide: number, rgb: Rgb, a: number): void {
-  const v = Math.hypot(dx, dy);
-  if (v < 0.2) return;
-  const ux = dx / v;
-  const uy = dy / v;
-  c.fillStyle = linear(c, x, y, x - ux * long, y - uy * long, [[0, rgba(rgb, a)], [1, rgba(rgb, 0)]]);
-  c.beginPath();
-  c.moveTo(x - uy * wide, y + ux * wide);
-  c.lineTo(x + uy * wide, y - ux * wide);
-  c.lineTo(x - ux * long, y - uy * long);
-  c.closePath();
-  c.fill();
-}
-
-/** A fireball: one of three baked bursts, turned and grown by its age (`k` 0 to 1). */
-function boom(c: Ctx, x: number, y: number, r: number, k: number, seed: number): void {
-  if (k <= 0 || k >= 1) return;
-  const image = spaceImage("flail", "fire");
-  const grow = r * (0.55 + 0.75 * easeOut(k * 1.6));
-  const a = clamp01((1 - k) * 2.2);
-  additive(c, true);
-  glow(c, x, y, r * 2.6, FIRE, 0.7 * a);
-  additive(c, false);
-  if (image) {
-    const was = c.globalAlpha;
-    c.save();
-    c.translate(x, y);
-    c.rotate(hash(seed, 1) * TAU + k * 0.5);
-    c.globalAlpha = was * a;
-    c.drawImage(image, 300 * (seed % 3), 0, 300, 300, -grow, -grow, grow * 2, grow * 2);
-    c.restore();
-  }
-}
-
-/* ============================== The ship, its chain and ball ============================== */
-
-const headings = new WeakMap<object, { tick: number; a: number }>();
-/** Which way the ship points: where it flies, eased from frame to frame; at rest, away from its ball. */
-function shipHeading(c: Ctx, s: FlailState): number {
-  const v = Math.hypot(s.svx, s.svy);
-  const want = v > 200 ? Math.atan2(s.svy, s.svx) : Math.atan2(s.sy - s.by, s.sx - s.bx);
-  const seen = headings.get(c);
-  if (!seen || s.tick < seen.tick || s.tick - seen.tick > 12) {
-    headings.set(c, { tick: s.tick, a: want });
-    return want;
-  }
-  const off = ((want - seen.a + Math.PI * 3) % TAU) - Math.PI;
-  const a = seen.a + off * (1 - 0.8 ** (s.tick - seen.tick));
-  headings.set(c, { tick: s.tick, a });
-  return a;
-}
-
-/** Links from the ship's tail to the ball, hanging in a curve while the chain is slack. */
-function drawChain(c: Ctx, sx: number, sy: number, bx: number, by: number, hot: number): void {
-  const d = Math.hypot(bx - sx, by - sy);
-  const slack = Math.max(0, 96 - d);
-  const mx = (sx + bx) / 2 - ((by - sy) / Math.max(1, d)) * slack * 0.42;
-  const my = (sy + by) / 2 + ((bx - sx) / Math.max(1, d)) * slack * 0.42;
-  const at = (p: number) => ({ x: (1 - p) ** 2 * sx + 2 * p * (1 - p) * mx + p * p * bx, y: (1 - p) ** 2 * sy + 2 * p * (1 - p) * my + p * p * by });
-  const n = 15;
-  for (let pass = 0; pass < 2; pass++) {
-    c.strokeStyle = pass ? (hot > 0.5 ? "#FFE2B0" : "#D8CFCB") : "#120809";
-    c.lineWidth = pass ? 1.3 : 3;
-    for (let i = 0; i < n; i++) {
-      const a = at((i + 0.1) / n);
-      const b = at((i + 1.05) / n);
-      const x = (a.x + b.x) / 2;
-      const y = (a.y + b.y) / 2;
-      const turn = Math.atan2(b.y - a.y, b.x - a.x);
-      c.beginPath();
-      if (typeof c.ellipse === "function") c.ellipse(x, y, Math.max(1.4, Math.hypot(b.x - a.x, b.y - a.y) * 0.56), i % 2 ? 0.7 : 2.1, turn, 0, TAU);
-      c.stroke();
-    }
-  }
-}
-
-const mix = (a: Rgb, b: Rgb, p: number): Rgb => [lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(a[2], b[2], p)];
-
-/** The fire's colours, 0 a dark ember to 1 white. */
-const FIRES: readonly Rgb[] = [[0, 0, 0], [92, 10, 20], [232, 52, 16], [255, 148, 34], [255, 226, 130], [255, 252, 232]];
-function heat(v: number): Rgb {
-  const at = clamp01(v) * (FIRES.length - 1);
-  const i = Math.min(FIRES.length - 2, Math.floor(at));
-  return mix(FIRES[i]!, FIRES[i + 1]!, at - i);
-}
-/**
- * The ball's last places, each corner eased toward its neighbours (both ends stay put, so the ribbon still starts on the
- * ball), with two more laid between each pair on a curve: a quick swing is an arc and not corners.
- */
-function smooth(trail: FlailState["trail"]): [number, number, number][] {
-  let pts = trail;
-  for (let n = 0; n < 4; n++) {
-    const was = pts;
-    pts = was.map((q, i) => (i === 0 || i === was.length - 1 ? q : [(was[i - 1]![0] + 2 * q[0] + was[i + 1]![0]) / 4, (was[i - 1]![1] + 2 * q[1] + was[i + 1]![1]) / 4, q[2]]));
-  }
-  const out: [number, number, number][] = [];
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [a, b, d, e] = [pts[Math.max(0, i - 1)]!, pts[i]!, pts[i + 1]!, pts[Math.min(pts.length - 1, i + 2)]!];
-    for (let n = 0; n < 3; n++) {
-      const t = n / 3;
-      const on = (k: 0 | 1) => 0.5 * (2 * b[k] + (d[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * t * t * t);
-      out.push([on(0), on(1), lerp(b[2], d[2], t)]);
-    }
-  }
-  out.push([...pts[pts.length - 1]!]);
-  return out;
-}
-
-/** The ribbon the ball has just flown: burning over the level's heat, a pale breath of smoke under it, or when it is cold. */
-function drawRibbon(c: Ctx, s: FlailState, low: boolean): void {
-  const pts = s.trail;
-  if (pts.length < 3) return;
-  const hotAt = flailCold(s) ? Infinity : FLAIL_LEVELS[s.plan.level].hot;
-  const quickAt = FLAIL_LEVELS[s.plan.level].hot;
-  additive(c, true);
-  c.lineCap = "round";
-  // Nested sheets from a wide ember to a white core. Each is laid with "lighten" and not added, so the round ends of its
-  // pieces don't show as beads.
-  c.globalCompositeOperation = "lighten";
-  const sheets = low ? 5 : hotAt === Infinity ? 6 : 10;
-  const way = smooth(pts);
-  for (let n = 0; n < sheets; n++) {
-    const p = n / (sheets - 1);
-    const wide = lerp(60, 10, Math.pow(p, 0.75));
-    const cold = mix([44, 34, 34], [226, 216, 212], p);
-    for (let i = 1; i < way.length; i++) {
-      const from = way[i - 1]!;
-      const q = way[i]!;
-      const f = i / (way.length - 1);
-      const burn = hotAt === Infinity ? 0 : span(q[2], hotAt * 0.86, hotAt);
-      const quick = span(q[2], 700, quickAt);
-      if (quick <= 0.02) continue;
-      // It cools as it falls behind: white by the ball, orange, then a dark ember, never grey.
-      const hot = heat(p * lerp(0.3, 1, f) + 0.06 * f);
-      const dim = lerp(0.4 * quick, 1, burn) * Math.min(1, f * 1.6);
-      c.strokeStyle = `rgb(${mix(cold, hot, burn).map((v) => Math.round(v * dim)).join(",")})`;
-      c.lineWidth = Math.max(0.6, wide * f * lerp(0.5, 1, burn));
-      c.beginPath();
-      c.moveTo(from[0] / 256, from[1] / 256);
-      c.lineTo(q[0] / 256, q[1] / 256);
-      c.stroke();
-    }
-  }
-  additive(c, true);
-  if (!low && s.speed >= hotAt) {
-    // Sparks thrown off it.
-    for (let i = 2; i < pts.length; i++) {
-      const q = pts[i]!;
-      const p = pts[i - 1]!;
-      const id = s.tick - (pts.length - i);
-      if (q[2] < hotAt || hash(id, 1) > 0.7) continue;
-      const side = hash(id, 2) - 0.5;
-      const out = (pts.length - i) * 2.2;
-      const v = Math.max(1, Math.hypot(q[0] - p[0], q[1] - p[1]));
-      const ux = (q[0] - p[0]) / v;
-      const uy = (q[1] - p[1]) / v;
-      const x = q[0] / 256 - uy * side * out;
-      const y = q[1] / 256 + ux * side * out;
-      c.strokeStyle = `rgba(255,192,96,${(0.75 * (i / pts.length)).toFixed(2)})`;
-      c.lineWidth = 0.8 + hash(id, 3);
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x - uy * side * 22 + ux * 8, y + ux * side * 22 + uy * 8);
-      c.stroke();
-    }
-  }
-  additive(c, false);
-}
+export { FLAIL_BG, FLAIL_FINISH_MS, flailFit, flailScene, flailSceneKey };
 
 /* ============================== Enemies ============================== */
 
@@ -771,7 +463,7 @@ export function drawFlail(c: Ctx, s: FlailState, size: CanvasSize): void {
     }
     drawEmbers(c, t);
     drawTies(c, s);
-    if (!s.ended || won) drawRibbon(c, s, low);
+    if (!s.ended || won) drawRibbon(c, s, flailCold(s) ? Infinity : FLAIL_LEVELS[s.plan.level].hot, FLAIL_LEVELS[s.plan.level].hot, low);
     for (const e of s.enemies) drawEnemy(c, s, e, t, low);
     if (won) drawWin(c, s, end, low);
 
@@ -866,19 +558,6 @@ function jolt(s: FlailState): { x: number; y: number } | null {
   return { x: (hash(age, 1) - 0.5) * k * 2, y: (hash(age, 2) - 0.5) * k * 2 };
 }
 
-function shield(c: Ctx, x: number, y: number, on: boolean): void {
-  c.beginPath();
-  c.moveTo(x, y - 7.5);
-  c.quadraticCurveTo(x + 4, y - 5.5, x + 6.5, y - 5.5);
-  c.quadraticCurveTo(x + 7, y + 3.5, x, y + 8);
-  c.quadraticCurveTo(x - 7, y + 3.5, x - 6.5, y - 5.5);
-  c.quadraticCurveTo(x - 4, y - 5.5, x, y - 7.5);
-  c.fillStyle = on ? "#22D6FF" : "rgba(90,52,52,0.4)";
-  c.fill();
-  c.strokeStyle = on ? "rgba(255,255,255,0.75)" : "rgba(255,255,255,0.28)";
-  c.lineWidth = 1;
-  c.stroke();
-}
 function drawHud(c: Ctx, s: FlailState, w: number): void {
   hudShade(c, w);
   const max = FLAIL_LEVELS[s.plan.level].shields;
@@ -887,53 +566,9 @@ function drawHud(c: Ctx, s: FlailState, w: number): void {
   dotRow(c, w - 14, 34, s.bigs, FLAIL_SWINGS, [255, 200, 96]);
 }
 
-/* ============================== The finishes ============================== */
-
-/** The boss goes up: a white-hot shock ring over the scorched floor, three fires where it hung, sparks across the screen. */
-function drawWin(c: Ctx, s: FlailState, end: number, low: boolean): void {
-  const last = [...s.events].reverse().find((e) => e.k === "kill" && e.n === BOSS) ?? [...s.events].reverse().find((e) => e.k === "kill");
-  const x = clamp((last?.x ?? FLAIL_W * 128) / 256, 110, FLAIL_W - 110);
-  const y = clamp((last?.y ?? FLAIL_H * 100) / 256, 170, FLAIL_H - 200);
-  const ring = easeOut(span(end, 0.06, 0.5));
-  additive(c, true);
-  glow(c, x, y, 340, [255, 60, 24], 0.75 * (1 - span(end, 0.6, 1) * 0.5));
-  glow(c, x, y, 260, [255, 240, 220], span(end, 0, 0.05) * (1 - span(end, 0.05, 0.25)));
-  neonRing(c, x, y, 150 * ring, 3, AMBER, 1);
-  neonRing(c, x, y, 330 * easeOut(span(end, 0.2, 0.9)), 1.8, RED, 0.7 * (1 - span(end, 0.5, 0.9)));
-  additive(c, false);
-  // The fires hold at their height, so the last frame is the explosion and not its smoke.
-  boom(c, x, y, 84, Math.min(0.5, 0.02 + end * 1.5), 9);
-  if (end > 0.1) boom(c, x - 70, y - 45, 44, Math.min(0.5, (end - 0.1) * 1.4), 4);
-  if (end > 0.18) boom(c, x + 70, y + 50, 46, Math.min(0.5, (end - 0.18) * 1.4), 11);
-  additive(c, true);
-  sparks(c, x, y, low ? 40 : 100, 300, clamp(end * 0.9, 0.01, 0.6), 21, ["#FFD0A0", "#FFFFFF", "#FF9A4A"], 1.9);
-  additive(c, false);
-}
-
-/** The last shield is gone and the ship with it: a cyan ring, the fire, the light flying out. */
-function drawLost(c: Ctx, x: number, y: number, end: number, low: boolean): void {
-  additive(c, true);
-  glow(c, x, y, 210, [255, 106, 58], 0.55 * span(end, 0, 0.05));
-  neonRing(c, x, y, 92 * easeOut(span(end, 0.03, 0.4)), 2.2, CYAN, 0.95);
-  additive(c, false);
-  boom(c, x, y, 50, Math.min(0.5, 0.02 + end * 1.4), 5);
-  additive(c, true);
-  sparks(c, x, y, low ? 34 : 80, 190, clamp(end * 0.9, 0.01, 0.6), 17, ["#BFF2FF", "#FFFFFF", "#FFB07A"], 1.8);
-  additive(c, false);
-}
-
-/* ============================== Round the play area ============================== */
-
-/** The same floor on past the play area: the phone's foot and a computer's sides, with no seam. */
-export function flailScene(c: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  paintFloor(c, view.left, view.top, view.right, view.bottom);
-}
-/** The scene repaints when the floor's picture arrives. */
-export const flailSceneKey = (): number => (spaceImage("flail", "sky") ? 1 : 0);
-
 /* ============================== The game ============================== */
 
-export const FLAIL_FX: ArcadeFxSpec<FlailState> = {
+export const FLAIL_FX: ArcadeFxSpec<FlailAnyState> = {
   game: "flail",
   world: "retro",
   width: FLAIL_W,
@@ -943,23 +578,27 @@ export const FLAIL_FX: ArcadeFxSpec<FlailState> = {
   // The game draws its own moments (its finish and labels too), so the shared layer only marks a mistake.
   events: [],
   edgeGlow: false,
-  misses: [{ count: (s) => FLAIL_LEVELS[s.plan.level].shields - s.shields }],
+  misses: [{ count: (s) => (isFlailThrow(s) ? FLAIL_THROW_LEVELS : FLAIL_LEVELS)[s.plan.level].shields - s.shields }],
 };
 
-export function flailArtGame(level?: Level | null, rev?: number): ArcadeGame<FlailState, ArcadeInputEvent | null> {
+/** The picture of a state, by its own stamp: flailRev 1 and 2 here, flailRev 3 in flailThrow.renderer.ts. */
+export const drawFlailAny = (c: Ctx, s: FlailAnyState, size: CanvasSize): void => (isFlailThrow(s) ? drawFlailThrow(c, s, size) : drawFlail(c, s, size));
+export function flailArtGame(level?: Level | null, rev?: number): ArcadeGame<FlailAnyState, ArcadeInputEvent | null> {
   preloadSpaceArt("flail");
-  return { ...flailGameFor(level, rev), draw: drawFlail };
+  return { ...flailAnyGameFor(level, rev), draw: drawFlailAny };
 }
-export function flailPlayGame(level?: Level | null, rev?: number): ArcadeGame<FlailState, ArcadeInputEvent | null> {
+export function flailPlayGame(level?: Level | null, rev?: number): ArcadeGame<FlailAnyState, ArcadeInputEvent | null> {
   const g = flailArtGame(level, rev);
   return { ...g, draw: withArcadeFx(FLAIL_FX, g.draw) };
 }
 
 /* ============================== The reveal's run picture ============================== */
 
-export const FLAIL_RUN_COLOURS = { path: "#D8CFCB", hot: "#FFB020", wreck: "#FF4A3A", big: "#FFE08A", hurt: "#22D6FF" } as const;
+export const FLAIL_RUN_COLOURS = { path: "#D8CFCB", hot: "#FFB020", wreck: "#FF4A3A", big: "#FFE08A", hurt: "#22D6FF", home: "#22D6FF" } as const;
 export interface FlailRunPictureData {
   path: readonly (readonly [number, number, number])[];
+  /** flailRev 3: each throw's own way out and home, drawn in place of the ball's whole path. */
+  loops?: readonly { out: readonly (readonly [number, number])[]; home: readonly (readonly [number, number])[]; cut: number }[];
   wrecks: readonly { x: number; y: number; n: number }[];
   hurts: readonly { x: number; y: number }[];
   bigMarks: readonly { x: number; y: number }[];
@@ -972,7 +611,20 @@ export function drawFlailRunPicture(c: Ctx, d: FlailRunPictureData, size: { widt
   c.scale(k, k);
   paintFloor(c, -ox / k, -oy / k, (size.width - ox) / k, (size.height - oy) / k);
   c.lineCap = "round";
-  for (const hot of [0, 1]) {
+  c.lineJoin = "round";
+  const loops = d.loops ?? [];
+  // Every throw as a loop, out amber and home cyan: the more it cut, the brighter. The swinging in between is left out.
+  for (const loop of loops) {
+    const a = loop.cut >= 5 ? 0.85 : loop.cut >= 2 ? 0.4 : 0.2;
+    for (const [way, rgb] of [[loop.out, "255,176,32"], [[...loop.out.slice(-1), ...loop.home], "34,214,255"]] as const) {
+      c.strokeStyle = `rgba(${rgb},${a})`;
+      c.lineWidth = loop.cut >= 5 ? 2.4 : 1.4;
+      c.beginPath();
+      way.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])));
+      c.stroke();
+    }
+  }
+  for (const hot of loops.length ? [] : [0, 1]) {
     c.strokeStyle = hot ? "rgba(255,176,32,0.7)" : "rgba(224,214,210,0.34)";
     c.lineWidth = hot ? 2.6 : 1.4;
     c.beginPath();

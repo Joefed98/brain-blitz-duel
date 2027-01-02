@@ -53,6 +53,7 @@ import { useTvLive } from "./useTvLive";
 import { RoundHighlightView } from "@/components/replay/RoundHighlight";
 import { ReplayBoundary } from "@/components/replay/ReplayBoundary";
 import type { ReplayRound } from "@/lib/replay/replay.server";
+import type { WatchTicket } from "./versus/TvVersus";
 import "./tv.css";
 
 /**
@@ -79,6 +80,7 @@ export function TvScreen({
   onSoundOn,
   clock,
   loadReplay,
+  watchMatch,
   lost = false,
 }: {
   view: TvView;
@@ -92,6 +94,8 @@ export function TvScreen({
   clock?: () => number;
   /** The round winner's replay for the results moment (tvReplayFn); absent: no replay (a check's still). */
   loadReplay?: (round: number) => Promise<ReplayRound | null>;
+  /** The ticket to watch the round's live match (tvWatchFn); absent: the usual screen (a check's still). */
+  watchMatch?: (round: number) => Promise<WatchTicket>;
   /** The last few polls got no answer: what's shown may be old, and the header says so (24 Dec 2026). */
   lost?: boolean;
 }) {
@@ -133,8 +137,8 @@ export function TvScreen({
       <div className="tv-stage" style={{ width: TV_STAGE_W, height: TV_STAGE_H, transform: `translate(-50%, -50%) scale(${scale})` }}>
         {layers.map((l) => {
           const m = tvMomentOf(l.view);
-          return (
-            <Layer key={l.key} leaving={l.leaving} className="tv-layer-stage">
+          const usual = (
+            <>
               {m === "prepare" ? (
                 onSoundOn && !soundOn ? <div className="tv-sound-float">{sound}</div> : null
               ) : (
@@ -143,6 +147,26 @@ export function TvScreen({
               <main className="tv-body" data-tv-body={m}>
                 <Moment {...draw(l.view, m)} landAt={winnerLanding(l.view)} />
               </main>
+            </>
+          );
+          const versus = l.view.versus ? { view: l.view, player, looks, extra: onSoundOn && !soundOn ? sound : null } : null;
+          return (
+            <Layer key={l.key} leaving={l.leaving} className="tv-layer-stage">
+              {versus && m === "live" && watchMatch ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={usual}>
+                    <TvVersus {...versus} watch={watchMatch}>{usual}</TvVersus>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : versus && m === "round" && loadReplay ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={null}>
+                    <TvVersusResult {...versus} loadReplay={loadReplay}>{usual}</TvVersusResult>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : (
+                usual
+              )}
             </Layer>
           );
         })}
@@ -430,6 +454,10 @@ function RoundTitleMoment({ view }: { view: TvView }) {
     </section>
   );
 }
+
+/** A live match of two, and how it ended (versus/): only a round played live needs them. */
+const TvVersus = lazy(() => import("./versus/TvVersus"));
+const TvVersusResult = lazy(() => import("./versus/TvVersusResult"));
 
 /** Its own chunk: the demo brings the game's code, which only an intro needs. */
 const TvIntroPicture = lazy(() => import("./TvIntroPicture"));

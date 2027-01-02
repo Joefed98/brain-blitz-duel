@@ -21,8 +21,6 @@
  *
  *   bun scripts/flip-x200-check.ts        (~1 min)
  */
-import { STEADY_STD_SPEC } from "../src/lib/arcade/flipCave";
-import { FLIP_REV_STEADY } from "../src/lib/arcade/flipCave";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import {
@@ -76,6 +74,7 @@ import { decodeFlipRun, replayFlipRun } from "../src/lib/duel/flip";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
+import { FLIP_REV_RACE, FR_STD_SPEC } from "../src/lib/arcade/flipRace";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { LIVE_BANDS, liveStrictRev } from "../src/lib/arcade/liveBands";
 import { randomBot } from "./arcade-skill-bands/bots/flip";
@@ -130,11 +129,11 @@ const gz = <T>(url: URL): T => JSON.parse(gunzipSync(readFileSync(url)).toString
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal flipRev 13 (flipRev 8's
 // course and moves with grace: a crash no longer ends the run), so the flipRev 8 play and curve are read on flipRev 12,
 // its deal with the pin, and LIVE_BANDS names flipRev 13 on its own line (flip-overhaul-check).
-ok(playRevOf("flip", FLIP_REV_GRACE - 1) === FLIP_REV_EXPAND && LIVE_BANDS.flip.rev === 18 && liveStrictRev("flip") === FLIP_REV_STRICT, "LIVE_BANDS deals flipRev 18 (flipRev 17 before 30 Dec 2026, flipRev 16 before 26 Dec 2026, flipRev 12, flipRev 8's play, before 15 Nov 2026) and keeps flipRev 6 as its strict revision");
+ok(playRevOf("flip", FLIP_REV_GRACE - 1) === FLIP_REV_EXPAND && LIVE_BANDS.flip.rev === 19 && liveStrictRev("flip") === FLIP_REV_STRICT, "LIVE_BANDS deals flipRev 19 (flipRev 18 before 1 Jan 2027, flipRev 17 before 30 Dec 2026, flipRev 16 before 26 Dec 2026, flipRev 12, flipRev 8's play, before 15 Nov 2026) and keeps flipRev 6 as its strict revision");
 // Since 29 Oct 2026 rooms deal flipRev 10 (the arcade scoring standard, arcade-standard-check proves its parts): LIVE_BANDS
 // lists its core's straight line; flipRev 9's lifted curve stays on flipRev 8's units.
 // Since 3 Nov 2026 rooms deal flipRev 11 (flipRev 8's course and moves, no star pickups, the flow streak; flip-rev11-check).
-ok(LIVE_BANDS.flip.rev === FLIP_REV_STEADY && LIVE_BANDS.flip.std === STEADY_STD_SPEC && FLIP_V9_BAND_CURVE.units.join() === FLIP_V8_BAND_CURVE.units.join(), "LIVE_BANDS' curve is the dealt one (flipRev 18's; flipRev 17's until 30 Dec 2026, flipRev 16's until 26 Dec 2026, flipRev 13's until 22 Dec 2026, flipRev 11's until 15 Nov 2026, flipRev 10's before 3 Nov 2026); flipRev 9's is on flipRev 8's units");
+ok(LIVE_BANDS.flip.rev === FLIP_REV_RACE && LIVE_BANDS.flip.std === FR_STD_SPEC && FLIP_V9_BAND_CURVE.units.join() === FLIP_V8_BAND_CURVE.units.join(), "LIVE_BANDS' curve is the dealt one (flipRev 19's; flipRev 18's until 1 Jan 2027, flipRev 17's until 30 Dec 2026, flipRev 16's until 26 Dec 2026, flipRev 13's until 22 Dec 2026, flipRev 11's until 15 Nov 2026, flipRev 10's before 3 Nov 2026); flipRev 9's is on flipRev 8's units");
 {
   const was = pinFlipPreGrace(true);
   ok(playRevOf("flip", (generatePuzzle("flip") as { flipRev?: number }).flipRev) === FLIP_REV_EXPAND, "rooms deal flipRev 8's play (on flipRev 12, before the grace of 15 Nov 2026)");
@@ -310,11 +309,11 @@ const v8Runs = gz<FlipLegacyRun[]>(FLIP_RUNS_FIXTURE);
   const intro = help.how.filter((l) => !l.helpOnly);
   ok(intro.length <= 3, "intro HOW in at most three lines");
   for (const l of intro) ok(`${l.action} ${l.detail}`.length <= 110, `short intro line "${l.action}"`);
-  ok(intro.some((l) => /gold in a gate/i.test(`${l.action} ${l.detail}`)), "the intro names the gold landings");
+  ok(intro.some((l) => /leap late/i.test(`${l.action} ${l.detail}`)), "the intro names the late leap");
   const all = help.how.map((l) => `${l.action} ${l.detail}`).join(" ");
-  for (const word of ["opposite wall", "left or right", "gold landings", "crystal", "rough rock", "crumbling rock", "a crash", "gates"])
+  for (const word of ["tap a surface", "late leap", "the charge", "crystal", "rough rock", "cracked rock", "a stumble", "the slide"])
     ok(new RegExp(word, "i").test(all), `the help explains ${word}`);
-  ok(/\b200\b/.test(INTRO_SCORE.flip) && INTRO_SCORE.flip.length <= 90 && /clean gate/.test(INTRO_SCORE.flip) && /gold landing/.test(INTRO_SCORE.flip), `intro SCORE states 200, the clean gates and the gold landings: ${INTRO_SCORE.flip}`);
+  ok(/\b200\b/.test(INTRO_SCORE.flip) && INTRO_SCORE.flip.length <= 90 && /150/.test(INTRO_SCORE.flip) && /clock/.test(INTRO_SCORE.flip), `intro SCORE states 200, the 150 for getting out and the clock: ${INTRO_SCORE.flip}`);
   // Since 29 Oct 2026 rooms deal flipRev 10 (the arcade scoring standard): the help states its parts, which total 200,
   // with no rising scale (on flipRev 8 and 9 it ended "Up to 200." after the skill pay's rising scale).
   // Since 3 Nov 2026 rooms deal flipRev 11, whose core tops out at 100: the help states the parts total 200 and ends on
@@ -322,7 +321,7 @@ const v8Runs = gz<FlipLegacyRun[]>(FLIP_RUNS_FIXTURE);
   // Text pass (4 Nov 2026): the help is a list, one line a part, then penalties, then the total; the intro names the
   // bonuses in one plain sentence (no internal figures).
   ok(/ Total 200\.$/.test(FLIP_V13_HELP) && /12 for each perfect landing \(5 for all of it\)/.test(FLIP_V13_HELP) && !/rising scale/.test(FLIP_V13_HELP), `"?" score help: ${FLIP_V13_HELP}`);
-  ok(/ Total 200\.$/.test(help.score) && /Clean gates: 3 for every gate/.test(help.score) && /Gold landings: 4 more/.test(help.score) && !/rising scale/.test(help.score), `the live score help states flipRev 17's parts: ${help.score}`);
+  ok(/ Total 200\.$/.test(help.score) && /Distance/.test(help.score) && /150/.test(help.score) && /Time/.test(help.score) && /50/.test(help.score) && !/rising scale/.test(help.score), `the live score help states flipRev 19's parts: ${help.score}`);
 }
 
 if (failures.length) {

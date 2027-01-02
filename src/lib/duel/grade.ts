@@ -62,6 +62,8 @@ import { decodeHoverRun, replayHoverRun } from "./hover";
 import { decodeSwerveRun, replaySwerveRun } from "./swerve";
 import { decodeSwerve2Run, replaySwerve2Run } from "./swerve2";
 import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
+import { decodeFlipRaceRun, replayFlipRaceRun } from "./flipRace";
+import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
 import { decodeSwerveRaceRun, replaySwerveRaceRun } from "./swerveRace";
 import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
@@ -130,6 +132,7 @@ import { decodeSlipstreamRun, replaySlipstreamRun } from "./slipstream";
 import { decodeStormRun, replayStormRun } from "./storm";
 import { decodeChargebankRun, replayChargebankRun } from "./chargebank";
 import { isCb2 } from "@/lib/arcade/chargebank2";
+import { isCb4 } from "@/lib/arcade/chargebank4";
 import { decodeCircuitRun, replayCircuitRun } from "./circuit";
 import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
@@ -2248,7 +2251,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // The Divide (divideRev 1, Joulz, 19 Dec 2026): the swipe log replayed on the stored seed at the stored level.
+    // The Divide (divideRev 1 to 3, Joulz): the swipe log replayed on the stored seed at the stored level.
     case "divide": {
       const replayStart = performance.now();
       const run = replayDivideRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.divideRev);
@@ -2266,7 +2269,8 @@ function gradeUnderRev(
         beacons: run.beacons,
         chainPts: run.chainPts,
         loops: run.loops.length,
-        ...(puzzle.divideRev >= 2 ? { deep: run.loops.filter((l) => l.chain > 0).length } : {}),
+        ...(puzzle.divideRev === 2 ? { deep: run.loops.filter((l) => l.chain > 0).length } : {}),
+        ...(puzzle.divideRev >= 3 ? { cages: run.cages, saves: run.saves, biggest: run.biggest } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -2377,7 +2381,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Circuit Duel (circuitRev 1 and 2, Joulz, Dec 2026): the turn and overdrive log replayed on the stored seed and level.
+    // Circuit Duel (circuitRev 1 to 3, Joulz, Dec 2026): the turn and overdrive log replayed on the stored seed and level.
     case "circuit": {
       const replayStart = performance.now();
       const run = replayCircuitRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.circuitRev);
@@ -2394,6 +2398,7 @@ function gradeUnderRev(
         best: run.best,
         burns: run.burns,
         dead: run.dead,
+        ...run.split,
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -2423,6 +2428,9 @@ function gradeUnderRev(
         surges: run.surges,
         pressured: run.pressured,
         ...(isCb2(run.state) ? { target: run.state.target, pulsesOn: run.state.on, pulsesNear: run.state.near, pulsesMissed: run.state.missed } : {}),
+        ...(isCb4(run.state)
+          ? { target: run.state.target, perfects: run.state.perfects, goods: run.state.goods, beatsMissed: run.state.misses, catches: run.state.catches, catchesTried: run.state.tries, topMult: run.state.topMult }
+          : {}),
         biggest: run.biggest,
         wipes: run.wipes,
         lostWiped: run.lostWiped,
@@ -2750,7 +2758,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Return to Sender (Action, senderRev 2, 30 Dec 2026): the well's log replayed on the stored seed, level and stamp.
+    // Return to Sender (Action, senderRev 3, 1 Jan 2027): the well's log replayed on the stored seed, level and stamp.
     case "sender": {
       const replayStart = performance.now();
       const run = replaySenderRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.senderRev);
@@ -2768,6 +2776,7 @@ function gradeUnderRev(
         returned: run.returned,
         ships: run.ships,
         domes: run.domes,
+        ...(run.full === undefined ? {} : { full: run.full, best: run.best, blinks: run.blinks, lifts: run.lifts }),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -2810,7 +2819,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Flail (Retro, Dec 2026, flailRev 1): the drag log replayed on the stored seed and level.
+    // Flail (Retro, Dec 2026, flailRev 1 to 3): the thumb's log replayed on the stored seed, level and stamp.
     case "flail": {
       const replayStart = performance.now();
       const run = replayFlailRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.flailRev);
@@ -2827,6 +2836,7 @@ function gradeUnderRev(
         total: run.total,
         bigs: run.bigs,
         bestSwing: run.bestSwing,
+        ...(run.throws ? { throws: run.throws } : {}),
         shields: run.shields,
         maxShields: run.maxShields,
         wave: run.wave,
@@ -3747,6 +3757,40 @@ function gradeUnderRev(
       break;
     }
     case "flip": {
+      if ((puzzle.flipRev ?? 0) >= FLIP_REV_RACE) {
+        // flipRev 19 (1 Jan 2027, the lava sprint): the stored cave at the stored level; only the server's replay scores.
+        const replayStart = performance.now();
+        const run = replayFlipRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        if (arcadeDiag.replayMs > 500)
+          console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+        const s = run.state;
+        isCorrect = run.finished;
+        correctCount = run.way;
+        score = run.score;
+        extraDetail = {
+          flipRev: puzzle.flipRev,
+          finished: run.finished,
+          raceSeconds: run.raceSeconds,
+          way: run.way,
+          hits: s.hits,
+          lates: s.lates,
+          slides: s.slides,
+          smashes: s.smashes,
+          coursePts: run.coursePts,
+          timePts: run.timePts,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeFlipRaceRun(answer).events.length,
+          claimedScore: decodeFlipRaceRun(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const replayStart = performance.now();
       const run = replayFlipRun(puzzle.seed, answer, puzzle.flipRev, puzzleLevel(puzzle));
       revealRun = run;

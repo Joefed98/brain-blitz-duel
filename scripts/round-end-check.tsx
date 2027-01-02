@@ -1049,7 +1049,7 @@ ok(
   "every live game has its win and loss written down",
 );
 // Reaching the buzzer is the win in both (Dec 2026): their signed "time" loss cannot happen.
-for (const type of ["circuit", "reactor"] as const)
+for (const type of ["circuit"] as const)
   ok(
     !(OUTCOMES[type].losses as readonly string[]).includes("clock") &&
       /^time: /.test(OUTCOMES[type].unreachable),

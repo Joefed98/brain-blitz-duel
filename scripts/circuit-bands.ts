@@ -5,9 +5,9 @@
  *
  *   bun scripts/circuit-bands.ts [--seeds=24] [--levels=easy,normal] [--skills=weak,good] [--rev=1] [--json]
  *
- * circuitRev 2 (the dealt stamp) unless --rev=1; its perfect level is the paced player (circuit2-lib.ts).
+ * circuitRev 2 unless --rev=1 (the dealt circuitRev 3 has players of its own: scripts/circuit3-bots.ts); its perfect level is the paced player (circuit2-lib.ts).
  */
-import { CIRCUIT_REV_DEALT } from "../src/lib/arcade/circuit";
+import { CIRCUIT_REV_WIRE } from "../src/lib/arcade/circuit";
 import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
 import type { Level } from "../src/lib/levels/levels";
 import { ALL_LEVELS, LEVEL_LABEL, type SkillLevel } from "./arcade-skill-bands/human";
@@ -32,7 +32,7 @@ const q = (v: readonly number[], p: number) => {
   return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))]!;
 };
 
-export function circuitBands(seeds: number, levels = GAME_LEVELS, skills: readonly SkillLevel[] = ALL_LEVELS, rev: number = CIRCUIT_REV_DEALT): BandRow[] {
+export function circuitBands(seeds: number, levels = GAME_LEVELS, skills: readonly SkillLevel[] = ALL_LEVELS, rev: number = CIRCUIT_REV_WIRE): BandRow[] {
   const rows: BandRow[] = [];
   for (const level of levels) {
     const deal = CIRCUIT_DEALS[level];
@@ -72,7 +72,7 @@ if (import.meta.main) {
   const levels = (arg("levels")?.split(",") ?? GAME_LEVELS) as Level[];
   const skills = (arg("skills")?.split(",") ?? ALL_LEVELS) as SkillLevel[];
   console.log(`Circuit Duel bands, ${seeds} dealt seeds a cell: min / p25 / median / p75 / max`);
-  const rows = circuitBands(seeds, levels, skills, Number(arg("rev") ?? CIRCUIT_REV_DEALT));
+  const rows = circuitBands(seeds, levels, skills, Number(arg("rev") ?? CIRCUIT_REV_WIRE));
   for (const r of rows) console.log(bandLine(r));
   if (process.argv.includes("--json")) console.log(JSON.stringify(rows));
 }

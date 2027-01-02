@@ -2,6 +2,7 @@
 // sim envelope as well as coverage up to each edge. No crop to the target box.
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { INK_PLUCK_LEVELS } from "../src/lib/arcade/inkPluck";
 const base = "src/lib/arcade/";
 const result = await Bun.build({
   entrypoints: [
@@ -10,6 +11,7 @@ const result = await Bun.build({
     "matchup.renderer",
     "strategyArt",
     "inkSky.renderer",
+    "inkRainbow.renderer",
   ].map((id) => base + id + ".ts"),
   target: "browser",
   splitting: true,
@@ -31,22 +33,23 @@ try {
     return route.fulfill({ body: "<!doctype html>", contentType: "text/html" });
   });
   await page.goto("http://localhost/");
-  const data = await page.evaluate(async () => {
+  const data = await page.evaluate(async (pots: number[]) => {
     const load = (name: string) => import("/" + name + ".js");
-    const [ink, reef, gem, art, sky] = await Promise.all(
+    const [ink, reef, gem, art, sky, bow] = await Promise.all(
       [
         "inkBridge.renderer",
         "bubble.renderer",
         "matchup.renderer",
         "strategyArt",
         "inkSky.renderer",
+        "inkRainbow.renderer",
       ].map(load),
     );
     art.preloadStrategyArt(["matchup", "bubble", "inkbridge"]);
     for (
       let n = 0;
       n < 200 &&
-      !["matchup-chest", "bubble-red", "bubble-orange", "inkbridge-coin"].every((key) =>
+      !["matchup-chest", "bubble-red", "bubble-orange", "inkbridge-coin", "bow-coin", "bow-pot", "bow-bird-up", "bow-bird-down"].every((key) =>
         art.strategyImage(key),
       );
       n++
@@ -61,10 +64,10 @@ try {
     const report = [] as { piece: string; box: number[]; pixels: number[]; max: number }[];
     const sheet = document.createElement("canvas");
     sheet.width = 1200;
-    sheet.height = 1020;
+    sheet.height = 1500;
     const g = sheet.getContext("2d")!;
     g.fillStyle = "#101829";
-    g.fillRect(0, 0, 1200, 1020);
+    g.fillRect(0, 0, 1200, 1500);
     g.fillStyle = "#fff";
     g.font = "bold 24px sans-serif";
     g.fillText("Collision envelopes    /    Chromium    /    4×", 30, 38);
@@ -190,8 +193,29 @@ try {
         max: Math.max(...pixels.map((p, i) => Math.abs(p - box[i]!))),
       });
     }
+    // Rainbow Bridge inkRev 22 (1 Jan 2027): the signed art at the sim's own sizes: the coin, the birds' boxes, the ink (12 px) and every level's pots.
+    measure("Gold coin", 36, 36, (c) => bow.drawBowCoin(c, 18, 18, 18), false, circle(18));
+    for (const tick of [0, 13])
+      measure("Gull " + tick, 52, 32, (c) => bow.drawFlock(c, { blocks: [{ x0: 0, x1: 52, y: 0, h: 32, kind: "low" }] }, tick, null));
+    for (const line of [[{ x: 6, y: 6 }, { x: 58, y: 6 }], [{ x: 6, y: 6 }, { x: 58, y: 38 }]])
+      measure("Firm ink " + line[1]!.y, 64, line[1]!.y + 6, (c) => bow.rail(c, line), false);
+    for (const mouth of pots) {
+      const surface = document.createElement("canvas");
+      surface.width = surface.height = 200 * scale;
+      const ctx = surface.getContext("2d")!;
+      ctx.scale(scale, scale);
+      bow.drawPot(ctx, bow.isleOf({ bucketX: 100, bucketY: 80, potW: mouth, slideAmp: 0, spoutY: 40, blocks: [] }, 0));
+      const row = ctx.getImageData(0, 80 * scale, surface.width, 1).data;
+      const solid = Array.from({ length: surface.width }, (_, i) => i).filter((i) => row[i * 4 + 3]! >= 128);
+      const box = [100 - mouth / 2 - 4, 100 + mouth / 2 + 4], pixels = [solid[0]! / scale, (solid.at(-1)! + 1) / scale];
+      // And nothing of the lip, 6 px either side of that height (its handles hang lower), stands out past the caps.
+      const near = ctx.getImageData(0, 74 * scale, surface.width, 12 * scale).data;
+      let out = 0;
+      for (let i = 0; i < near.length / 4; i++) if (near[i * 4 + 3]! >= 128) out = Math.max(out, box[0]! - (i % surface.width) / scale, ((i % surface.width) + 1) / scale - box[1]!);
+      report.push({ piece: "Pot " + mouth, box, pixels, max: Math.max(out, ...pixels.map((p, i) => Math.abs(p - box[i]!))) });
+    }
     return { report, image: sheet.toDataURL() };
-  });
+  }, [...new Set(Object.values(INK_PLUCK_LEVELS).flatMap((l) => l.potW))]);
   console.table(data.report);
   mkdirSync(".shots/strategy", { recursive: true });
   writeFileSync(".shots/strategy/bounds.png", Buffer.from(data.image.split(",")[1]!, "base64"));

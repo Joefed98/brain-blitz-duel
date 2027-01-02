@@ -6,9 +6,13 @@
  *
  * bankRev 2 (22 Dec 2026): timed pulses, true and false warnings and one scoring measure (src/lib/arcade/chargebank2.ts);
  * the same wire format. Every function takes the stamp, bankRev 1's rules when none is given.
+ *
+ * bankRev 4 (1 Jan 2027): the beat and the catch (src/lib/arcade/chargebank4.ts). The same wire format again, with each press
+ * carrying how long before its tick's end the finger landed (`a`, 0 on every older stamp).
  */
 import { isLevel, type Level } from "@/lib/levels/levels";
 import { BANK_REV, CB_CHECKPOINT_INTERVAL, CB_CHECKPOINT_KEYS, cbLevelOf, type CbCheckpoint, type CbState } from "@/lib/arcade/chargebank";
+import { BANK_REV_CATCH } from "@/lib/arcade/chargebank4";
 import { BANK_REV_BEAT, BANK_REV_PULSE, bankRevOf, chargebankCheckpointOf, chargebankGameOf, chargebankPartsOf } from "@/lib/arcade/chargebank2";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
@@ -23,7 +27,7 @@ export { CHARGEBANK_TIME_MS } from "./types";
 export function chargebankDealOf(puzzle: unknown): ChargebankPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "chargebank" || (p["bankRev"] !== BANK_REV && p["bankRev"] !== BANK_REV_PULSE && p["bankRev"] !== BANK_REV_BEAT)) return null;
+  if (p["type"] !== "chargebank" || (p["bankRev"] !== BANK_REV && p["bankRev"] !== BANK_REV_PULSE && p["bankRev"] !== BANK_REV_BEAT && p["bankRev"] !== BANK_REV_CATCH)) return null;
   const seed = p["seed"];
   if (typeof seed !== "number" || !Number.isInteger(seed)) return null;
   const level = p["level"];

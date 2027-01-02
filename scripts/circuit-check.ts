@@ -31,6 +31,7 @@ import {
 } from "../src/lib/arcade/circuit";
 import { CIRCUIT_TIME_MS, circuitDealOf, decodeCircuitRun, encodeCircuitRun, replayCircuitRun } from "../src/lib/duel/circuit";
 import { generateCircuit } from "../src/lib/duel/circuit.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { CIRCUIT_DEALS, circuitDealSeed } from "../src/lib/duel/circuitDeal.server";
 import type { Level } from "../src/lib/levels/levels";
 // 22 Dec 2026: circuitRev 1's entry kept its assertions as entryV1; circuitRev 2 has its own check, circuit2-check.
@@ -314,7 +315,7 @@ console.log("4. scoring");
     const tap = circuitRunThroughServer(CIRCUIT_DEALS[level][0]!, [turn(30, 0, 0)], level).result;
     ok(idle.score === 0 && !idle.flagged && tap.score >= 1 && !tap.flagged, `${level}: no input scores 0 through the server, one tap ${tap.score} (at least 1)`);
   }
-  const parts0 = circuitStdParts({ ...ctInit(2), rev: 3 });
+  const parts0 = circuitStdParts({ ...ctInit(2), rev: 4 });
   ok(parts0 === null, "a state on another revision has no circuitRev 1 parts");
 }
 
@@ -411,7 +412,7 @@ console.log(`7. the deal (${FULL ? "every seed" : "a sample a level; CHECKS_FULL
   const all = LEVELS.flatMap((l) => CIRCUIT_DEALS[l]);
   ok(new Set(all).size === all.length, "no seed is in two levels' lists");
   for (const level of LEVELS) {
-    const p = generateCircuit(12345, level);
+    const p = withDealOptions({ pins: ["circuitPreSplit"] }, () => generateCircuit(12345, level));
     const read = circuitDealOf(p);
     ok(
       read !== null && p.seed === circuitDealSeed(12345, level) && CIRCUIT_DEALS[level].includes(p.seed) && p.circuitRev === 2 && (level === "normal" ? !("level" in p) : p.level === level) && read.level === p.level,
@@ -419,7 +420,7 @@ console.log(`7. the deal (${FULL ? "every seed" : "a sample a level; CHECKS_FULL
     );
   }
   ok(generateCircuit(99).seed === generateCircuit(99).seed && generateCircuit(99).seed !== generateCircuit(100).seed, "the deal is the room seed's, the same every time");
-  ok(circuitDealOf({ type: "circuit", seed: 1, circuitRev: 1, level: "normal" }) === null && circuitDealOf({ type: "circuit", seed: 1.5, circuitRev: 1 }) === null && circuitDealOf({ type: "circuit", seed: 1, circuitRev: 1 })?.circuitRev === 1 && circuitDealOf({ type: "circuit", seed: 1, circuitRev: 3 }) === null, "a stored Normal carries no level; odd seeds and stamps don't read");
+  ok(circuitDealOf({ type: "circuit", seed: 1, circuitRev: 1, level: "normal" }) === null && circuitDealOf({ type: "circuit", seed: 1.5, circuitRev: 1 }) === null && circuitDealOf({ type: "circuit", seed: 1, circuitRev: 1 })?.circuitRev === 1 && circuitDealOf({ type: "circuit", seed: 1, circuitRev: 4 }) === null, "a stored Normal carries no level; odd seeds and stamps don't read");
   ok(CIRCUIT_TIME_MS === 78_000, `the round's clock is the 75 s run and 3 s more (${CIRCUIT_TIME_MS} ms)`);
 }
 

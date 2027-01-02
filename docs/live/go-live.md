@@ -1,192 +1,161 @@
-# Switching the live games server on
+# Switching live Rally on, for your rooms only
 
-30 December 2026. For Joe, one step at a time. **The test copy first, joulz.uk only after that has gone well.** Each step says what is
-**right**. If you see anything else, stop and send Claude a picture. You can stop after any step. **Turning it off is at the end.**
+1 January 2027. For Joe. It goes on joulz.uk itself. There is no test address, and your laptop isn't needed.
 
-Nothing here needs your laptop or a sign-in to Cloudflare from a command line. You do the few things only you can do, in a browser. A Claude session
-in your **Joulz deploy** environment does the rest: you send it the message in the box. It rehearses first, and changes something only after you
-type the word it asks for.
+**What you get.** Two of your phones in a friendly room of two **that you host** play Rally live. Nobody else sees any change: in everybody else's
+rooms Rally is the ordinary game, as today. Ranked, tournaments and challenges are never live.
 
-**What this gives you.** The live server, tried on the real internet and ready for the first live game. On the test copy a friendly
-room of two plays Rally live. **On joulz.uk no player sees anything new**: live Rally has a switch of its own there, and it stays off.
+**To turn it all off at once:** the last part of this page.
 
 ---
 
-# Part 1: the test copy, https://test.joulz.uk
+## Your five steps
 
-joulz.uk is not touched in this part.
+Do step 1 once. Don't start step 3 on the same day as another deploy.
 
-**1. Have the test copy.** Do `docs/test-address.md`, "Set it up, once". When it asks which branch, use `claude/live-consolidation-dec30`: it has
-both the live server and the test copy's own files.
-**Right:** test.joulz.uk opens on your phone after you type your code. Its live server is already on.
+### 1. An email if Cloudflare's bill grows
 
-**2. The plan.** Cloudflare → **Workers & Pages** → **Plans**.
-**Right:** it says **Workers Paid** ($5 a month for the whole account).
+1. On your phone or any computer, sign in at **dash.cloudflare.com**.
+2. Tap **Manage Account**.
+3. Tap **Billing**.
+4. Tap **Billable Usage**.
+5. Tap **Create budget alert**.
+6. Name it `Live server`. Type **50** dollars. Add your email. Save.
 
-**3. The billing alert.** Cloudflare → **Manage Account** → **Billing** → **Billable Usage** → **Create budget alert**. Name it `Live server`, set
-**50** dollars, add your email, save.
 **Right:** the alert is in the list. It only emails you. It stops nothing.
 
-**4. Scripted players first.** Start a new session in **Joulz deploy** and send:
+### 2. Say yes to the merge
 
-> On the branch claude/live-consolidation-dec30, follow docs/live/go-live.md, "For the Claude session", box A: rehearse on the TEST copy, two rounds.
-> Tell me in plain English how many matches there were and how many were wrong. Change nothing and never print a key.
+Send any Claude session:
 
-**Right:** 16 matches, 0 wrong. That is every live game, and rooms of 3, 8 and 16 players with a TV.
+> Get pull request 1041 ready and merge it into main. Deploy nothing.
 
-**5. Two phones.** On both, open **test.joulz.uk/test-live** and choose the same game. They are plain test pages, not finished screens. The number
-at the top is the delay in milliseconds.
+**Right:** it says merged. Nothing has changed on joulz.uk.
 
-| Try | Right |
-|---|---|
-| Both on Wi-Fi, a whole match | The same score on both. The rival's paddle looks smooth |
-| One on Wi-Fi, one on mobile data | The same. Note the delay on each |
-| In a match, turn Wi-Fi off on one phone | It carries on within a few seconds |
-| Lock one phone for 5 seconds, then unlock | It comes back into the match |
-| Lock one phone for 15 seconds | That player loses. The other wins |
-| Close the page on one phone | The other wins after about 10 seconds |
+### 3. Put it up, shut
 
-Do all six with **Rally**, then one whole match each of Puck Rush, Blockzone versus, Cue Ball and Curl Champ.
+Start a new session in **Joulz deploy** and send:
 
-**6. A room with a TV.** Make a room on test.joulz.uk with two phones. Open **test.joulz.uk/tv** on a TV or a computer (type your code there too),
-and type the room's TV code. Play three rounds.
-**Right:** the TV changes at the same moment as the phones, not a second or two later. Then turn the TV's Wi-Fi off and on: it catches up by itself.
+> On main, follow docs/live/go-live.md, "For the Claude session", box A. Tell me in plain English what will change on joulz.uk, then stop. When I say
+> JOULZ.UK, do it. Never print a key.
 
-**7. A real live Rally round.** On two phones, make a friendly room on test.joulz.uk, choose **Retro** games and 10 rounds, and start. Rally may or may not
-come up: if it doesn't, make another room.
-**Right:** Rally's instructions say "First to five points". Both press Ready, both see one 3-2-1 on the court, and each sees themselves at the bottom.
-The two results agree, each point is worth 40, and the room's standings count it. "Watch the replay" plays it.
+Read what it says. Answer **JOULZ.UK**.
 
-| Try, in a live round | Right |
-|---|---|
-| Lock one phone for 5 seconds | The other says they have gone quiet, then that they're back |
-| Lock one phone for 15 seconds | The other wins |
-| A third player in the room | Rally is ordinary, as today |
+**Right:** it ends with *"5 matches, 0 wrong"* and *"Live rounds: shut, for everybody"*. Live Rally is there and nobody can reach it, not even you.
 
-**Then tell Claude** the delays and anything that felt wrong: the rival's paddle, the ball, the sound of a hit.
+**If it says "Cloudflare said no"**, the key is missing a permission. Do "If the key is refused", below, and then tell it to carry on.
 
-**Gone well means:** 0 wrong in step 4, all of step 5 right on Wi-Fi and mobile data, and steps 6 and 7 right. Only then go on.
+### 4. Let your rooms in
 
----
+1. On phone 1, open **joulz.uk**. Make sure you are **signed in**, not a guest.
+2. Make a friendly room. Leave it open.
+3. Send the same session the room's code: **My room is ABCD. Do box B.**
 
-# Part 2: joulz.uk
+**Right:** it says the name you use in that room, and then *"Live rounds: OPEN, for rooms one account hosts and no others"*.
 
-Don't do this on the same day as another deploy.
+### 5. Play
 
-**8. Merge.** Tell Claude to get this pull request ready, then merge it. Merging puts nothing live. Then have `main` deployed to joulz.uk as you do
-now, and see that it has settled. The app must have this code before the steps below.
+1. On both phones, close joulz.uk and open it again.
+2. On phone 1, make a **new** friendly room. Choose **Retro** games and **10 rounds**.
+3. Join it on phone 2. Any account will do, or a guest.
+4. Wait 10 seconds in the lobby, then start.
 
-**9. What the Cloudflare token may do.** Cloudflare → your picture → **Profile** → **API Tokens** → **⋯** beside the token that **Joulz deploy** uses →
-**Edit**. It needs these rows:
+Rally may not come up in the 10 rounds. If it doesn't, make another room.
 
-| Row | For |
-|---|---|
-| **Account** · Workers Scripts · **Edit** | Putting up both live servers and the app, their secrets and their storage |
-| **Account** · Account Settings · **Read** | Finding your account |
-| **Zone** · Workers Routes · **Edit** | Leading `joulz.uk/live/*` to the live server, and taking that away |
-| **Zone** · Zone · **Read** | Finding `joulz.uk` in your account |
-
-Under **Account Resources** choose only your account. Under **Zone Resources** choose **Specific zone**, `joulz.uk`. Leave any other row that is there:
-the app's own deploy may use it. It needs nothing for billing, DNS or members.
-**Right:** the last two rows say `joulz.uk` only. Save. Editing a token keeps its value, so **Joulz deploy** needs no change.
-
-*Good to know:* **Workers Scripts, Edit** covers every Worker in the account, joulz.uk's too. That is why each script here is told which copy it is for.
-
-**10. How joulz.uk is connected.** **Workers & Pages** → **joulz** → **Settings** → **Domains & Routes**.
-**Right:** `joulz.uk` is there as a **Custom domain**. If it says **Route**, stop: the live server couldn't reach the app.
-
-**11. Put it up, switched off.** In a new session in **Joulz deploy**:
-
-> On main, follow docs/live/go-live.md, "For the Claude session", box B. Dry run first, tell me in plain English what each step would change on
-> joulz.uk, and stop. When I say JOULZ.UK, do it. Never print a key.
-
-**Right:** it ends with `The live server is on the site`, and both kinds of match `off`. Play a game on joulz.uk: all as before.
-
-**12. The app's half.** Send any Claude session:
-
-> Do step 12 of docs/live/go-live.md: turn on LIVE_FIELD_ENABLED and LIVE_CROWD_ENABLED and change the four check lines in
-> docs/live/decisions-dec30.md, part B. Nothing else. Draft PR.
-
-This opens the app's address for finished matches. It deals nothing: live Rally's own switch, `LIVE_RALLY_ENABLED`, stays off. Merge it, and have `main` deployed as usual.
-
-**13. Switch it on.** Always after step 12, never before:
-
-> On main, follow docs/live/go-live.md, "For the Claude session", box C. When I say JOULZ.UK, do it. Never print a key.
-
-**Right:** both kinds of match say `ON`, and then 8 matches, 0 wrong.
-
-**14. A trial beside today's scoring, for a week.** The scripted players use made-up rooms, so nobody's results are touched: the app replays each match
-with its own code, then puts it aside. On **five** days, at different times, send:
-
-> On main, follow docs/live/go-live.md, "For the Claude session", box D: five rounds on joulz.uk. Tell me the total and how many were wrong.
-
-After the last one, in Supabase → SQL Editor:
-
-```sql
-SELECT why, count(*) FROM public.live_quarantine GROUP BY why;
-```
-
-| Look at | Right |
-|---|---|
-| The five reports | 40 matches each, `0 wrong`. One wrong match stops the trial until it is explained |
-| The question above | One row, `no such room`, with 200 or more: your rehearsals |
-| **Billable Usage** in Cloudflare | Durable Objects at $0, or a few pence |
-| Real rooms | Nothing changed for anybody |
-
-**15. Finish.** Leave it on: it costs nothing while nobody plays. The first thing players get is the TV that updates at once, then Rally, in friendly
-rooms only (`docs/live/decisions-dec30.md`). Each is its own pull request, tried on the test copy first; Rally's is one switch, `LIVE_RALLY_ENABLED`.
+**Right:** Rally's instructions say **"First to five points"**. That is the live one.
 
 ---
 
-# Turning it off
+## What to look for
 
-**At once, joulz.uk, from your phone.** Cloudflare → **Workers & Pages** → **joulz-live** → **Settings** → **Domains & Routes** → **⋯** on
-`joulz.uk/live/*` → **Delete**. No phone can reach it. A live round being played ends without a result within a few minutes. Everything else in the app
-carries on, and TVs go back to asking every 2 seconds.
+Everything below was tried by scripted players on one computer. None of it can be proved without real phones, a real network and Cloudflare itself.
 
-**Gently, joulz.uk**, when live games are being played:
+| Try, in a live Rally | Right | Only your phones can show it, because |
+|---|---|---|
+| Both on Wi-Fi, a whole match | The same score on both. You are at the bottom on both. Your own hits flash and sound at once | No phone has run it: its speed, sound and touch are unknown |
+| One on Wi-Fi, one on mobile data | The ball never jumps. The rival's paddle is smooth | Real delay comes in lumps. The tests used made-up delays |
+| Turn Wi-Fi off on one phone | It carries on within a few seconds | Changing network can't be tried on one computer |
+| Lock one phone for 5 seconds | The other says they've gone quiet, then that they're back | Each phone freezes a locked page in its own way |
+| Lock one phone for 15 seconds | The other wins | The same |
+| Add a third player to the room | Rally is the ordinary one | |
+| Connect a TV, if you have one | The court, as you both play. Never the last round | A TV's browser is slow |
 
-> On main, follow docs/live/go-live.md, "For the Claude session", box E. When I say JOULZ.UK, do it.
+**Also unproved until it's up:** that Cloudflare runs the live server as this computer did, what it does to a match when it moves the match to another
+of its machines or when a deploy lands in the middle of one, and the cost. It should be pennies for two phones.
 
-Matches already dealt are finished and no more are dealt. **An hour later** ask for box F, which turns it all the way off. An hour, because a room's
-rounds are all dealt when it starts, so a live round may still be to come.
+**Tell Claude:** anything that felt late, jumped or went silent, which phone, and whether it was on Wi-Fi or mobile data.
 
-**The test copy:** ask for box G. Or close test.joulz.uk altogether (`docs/test-address.md`, "To close it").
+**Ask a friend to play an ordinary room** the same day. They should notice nothing.
 
-**The app's half** can stay. To take it out too, turn the server off first, then ask Claude to undo step 12's pull request.
+---
+
+## Turning it off
+
+One switch. From the next room that starts, everything is as it was before. A live match being played is finished. A live round still to come in a room
+already started ends by itself in about 20 seconds, and nobody scores it.
+
+**From your phone:**
+
+1. Sign in at **supabase.com/dashboard** and tap the Joulz project.
+2. Tap **Table Editor**.
+3. Tap **live_door**. It has one row.
+4. Change **open** from `TRUE` to `FALSE`. Save.
+
+**Or** send a session in **Joulz deploy**: *"On main, run box C of docs/live/go-live.md. JOULZ.UK."*
+
+**Right:** your next friendly room has the ordinary Rally. To open it again, set `open` back to `TRUE`.
 
 **Don't:**
 
-- **Don't delete the `joulz-live` Worker.** Matches that aren't handed in yet may go with it, for good.
-- **Don't use Cloudflare's Rollback button on it.** Cloudflare refuses to go back past a change to its storage. Off is the way back.
-- **Don't set a spending limit for Durable Objects.** When it is reached, every live match stops for the rest of the month.
+- **Don't delete the `joulz-live` Worker** in Cloudflare. Matches not handed in yet may go with it.
+- **Don't use Cloudflare's Rollback button on it.** Cloudflare refuses to go back past a change to its storage.
+- **Don't set a spending limit for Durable Objects.** When it's reached, every live match stops for the rest of the month.
+
+---
+
+## If the key is refused
+
+1. In Cloudflare, tap your picture, then **Profile**, then **API Tokens**.
+2. Tap **⋯** beside the key that **Joulz deploy** uses, then **Edit**.
+3. Add any of these four rows that isn't there. Leave the others alone.
+4. Save. The key's value stays the same, so nothing else needs changing.
+
+| Row | For |
+|---|---|
+| **Account** · Workers Scripts · **Edit** | The live server and the app |
+| **Account** · Account Settings · **Read** | Finding your account |
+| **Zone** · Workers Routes · **Edit** | Leading `joulz.uk/live/*` to the live server |
+| **Zone** · Zone · **Read** | Finding `joulz.uk` |
+
+Under **Zone Resources** choose **Specific zone**, `joulz.uk`.
+
+---
+
+## Later: for everybody
+
+Not now, and not by this page's switch. First a week of rehearsals with none wrong (box D, five rounds on each of five days, 125 matches), then a pull
+request that turns the switches on in the repo and changes the four check lines in `decisions-dec30.md`, part B, which you have to approve.
 
 ---
 
 # For the Claude session
 
-`scripts/live-server.sh` takes the copy as its first word, `test` or `joulz.uk`, says `POINTED AT: …` each time, and refuses without it. It asks for the
-copy's name before it changes anything: type it only after Joe has said so. Keys come from the environment. Never print, write down or commit one.
-If a step doesn't say what is right, stop and report. First install as `docs/test-address.md` "For the Claude session" does.
+- `scripts/live-server.sh` takes the copy as its first word and refuses without it. Here that is always `joulz.uk`. It asks for the copy's name before it
+  changes anything: answer only after Joe has said so.
+- Keys come from the environment. Never print, write down or commit one. If a step doesn't say what is right, stop and report.
+- **`JOULZ_LIVE_HOSTS=1` belongs to every deploy of joulz.uk from now on.** It puts live Rally into the build, for the rooms the database lets in. The
+  repo's switches stay off. A deploy without it is safe: live Rally is simply gone until the next deploy with it. `look` says which it is.
 
-**A. Rehearse on the test copy** (about 8 minutes):
+**A. Up, and shut.** First say what will change, with `--dry-run` at the end of the three `live-server.sh` lines that change something. Then, after Joe's
+word, in this order.
 
-```bash
-bun scripts/test-address/setup.ts live-key
-```
-
-```bash
-bash scripts/live-server.sh test look
-```
+The app, with live Rally in it. Its migrations add the table `live_door`, shut and empty. Deploy it as `docs/local-deploy.md` says, with this in front:
 
 ```bash
-bun scripts/live-rehearse.ts --at=https://test.joulz.uk --rounds=2
+JOULZ_LIVE_HOSTS=1 bash scripts/deploy-local.sh <the secrets file>
 ```
 
-If it says a live line doesn't open from this machine, that is the cloud session's own network (its rules don't promise WebSockets, though one
-opened when tried on 30 December). Report it, and don't work around it: Joe goes on with the phones, and the trial waits for an answer.
-
-**B. joulz.uk, up and off.** Each with `--dry-run` at the end first. Then, after Joe's word, in this order: the live server, its secret, its route.
+The build must print `[live-hosts] live Rally is in this build`. Then the live server, off, its secret and its address:
 
 ```bash
 echo joulz.uk | bash scripts/live-server.sh joulz.uk off
@@ -204,44 +173,63 @@ echo joulz.uk | bash scripts/live-server.sh joulz.uk route
 bash scripts/live-server.sh joulz.uk look
 ```
 
-- `secret` makes one value from the database's own secret key and gives it to `joulz-live` and `joulz`. Any session makes the same one, so it is stored
-  nowhere. It needs `SUPABASE_ACCESS_TOKEN` to be allowed to read the project's API keys. If the database's secret key is ever changed, drain, turn off,
-  and run `secret` again.
-- "Cloudflare said no" names the row the token is missing (step 9).
+`look` must say the live server is on the site, both kinds of match `off`, and `The app's half: in this build`. If `joulz.uk` turns out to be joined to the
+app by a Route and not as a Custom domain (Workers & Pages → joulz → Settings → Domains & Routes), stop and report: the live server couldn't reach the app.
 
-**C. joulz.uk, on.** Only when step 12 is deployed:
+Then on. Nobody is dealt a live round while the door is shut:
 
 ```bash
 echo joulz.uk | bash scripts/live-server.sh joulz.uk on
 ```
 
-If it still says off, `look` again after five minutes. Then box D with one round.
+Rehearse once (box D, about 5 minutes), and last:
 
-**D. Rehearse on joulz.uk** (`--rounds=5` is about 20 minutes: run it in the background). On two of the trial's days run box C's command again while it
-plays: the matches must carry on and agree.
+```bash
+bash scripts/live-server.sh joulz.uk who
+```
+
+- `secret` makes one value from the database's own secret key and gives it to `joulz-live` and `joulz`. Any session makes the same one, so it is stored
+  nowhere. It needs `SUPABASE_ACCESS_TOKEN` to be allowed to read the project's API keys. If the database's secret key is ever changed: box C, then box E,
+  then `secret` and `on` again.
+- Cloudflare takes a few minutes to change over. If `on` still says off, `look` again after five.
+
+**B. Let Joe's rooms in.** With the code of a room he has open:
+
+```bash
+echo joulz.uk | bash scripts/live-server.sh joulz.uk host ABCD
+```
+
+It prints the host's name in that room. If that isn't Joe, stop. It refuses a guest. Then:
+
+```bash
+echo joulz.uk | bash scripts/live-server.sh joulz.uk open
+```
+
+**C. The off switch:**
+
+```bash
+echo joulz.uk | bash scripts/live-server.sh joulz.uk stop
+```
+
+It changes one row in the database and deploys nothing. It works from any checkout.
+
+**D. Rehearse** with scripted players in made-up rooms, so nobody's results are touched (`--rounds=5` is about 20 minutes: run it in the background):
 
 ```bash
 bash scripts/live-server.sh joulz.uk key
 ```
 
 ```bash
-bun scripts/live-rehearse.ts --at=https://joulz.uk --rounds=5
+bun scripts/live-rehearse.ts --at=https://joulz.uk --rounds=1 --only=rally,puck-rush,blockzone,cue-ball,curl-champ
 ```
 
-**E. joulz.uk, drain:**
+Keep `--only`: the whole-room matches have nowhere to be handed in, because that half of the app is off. The app replays each match, then puts it aside in `live_quarantine` as `no such room`. If it says a live line doesn't open from this machine, that is the
+cloud session's own network. Report it, and don't work around it: Joe's phones are then the first to try it.
 
-```bash
-echo joulz.uk | bash scripts/live-server.sh joulz.uk drain
-```
-
-**F. joulz.uk, off**, an hour after E. `… unroute` instead of `… off` takes the address away at once.
+**E. Take the live server itself off.** Not needed to turn live games off. An hour after box C:
 
 ```bash
 echo joulz.uk | bash scripts/live-server.sh joulz.uk off
 ```
 
-**G. The test copy, off** (the next `deploy-test.sh` turns it on again):
-
-```bash
-echo test | bash scripts/live-server.sh test off
-```
+`… unroute` instead of `… off` takes its address away at once.

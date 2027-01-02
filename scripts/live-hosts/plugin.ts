@@ -1,0 +1,52 @@
+/**
+ * A build of joulz.uk with live rounds in it for the rooms on the door's list (docs/live/go-live.md; Joe, 1 Jan 2027). The repo's
+ * switches stay off, and a build that isn't asked gets no plugin at all: only `JOULZ_LIVE_HOSTS=1` in front of the deploy turns
+ * these on as the files go by. Even then the database's door decides room by room (src/lib/live/match/door.server.ts), and it starts shut.
+ *
+ * Node only: imported by vite.config.ts and the checks, never by the app.
+ */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+
+/** What such a build has on, by the file each is in. Nothing else: no whole-room matches, no show channel, no other game. */
+export const HOSTS_SWITCHES: Readonly<Record<string, string>> = {
+  "src/config/liveFieldConfig.ts": "LIVE_FIELD_ENABLED",
+  "src/config/liveRallyConfig.ts": "LIVE_RALLY_ENABLED",
+};
+
+/** `file`'s text with its switch on. Throws when the line isn't there, so no half-made build goes out. */
+export function hostsSource(file: string, text: string): string {
+  const name = HOSTS_SWITCHES[file];
+  if (!name) return text;
+  const line = new RegExp(`^export const ${name}: boolean = (?:false|true);$`, "m");
+  if (!line.test(text)) throw new Error(`Live rounds can't be built in: the switch ${name} isn't in ${file} as expected (scripts/live-hosts/plugin.ts).`);
+  return text.replace(line, `export const ${name}: boolean = true;`);
+}
+
+interface LiveHostsPlugin {
+  name: string;
+  enforce: "pre";
+  configResolved(): void;
+  transform(code: string, id: string): { code: string; map: null } | null;
+}
+
+export function liveHostsPlugin(on: boolean): LiveHostsPlugin | false {
+  if (!on) return false;
+  const files = new Map(Object.keys(HOSTS_SWITCHES).map((file) => [resolve(ROOT, file), file]));
+  return {
+    name: "joulz-live-hosts",
+    enforce: "pre",
+    configResolved() {
+      for (const [path, file] of files) hostsSource(file, readFileSync(path, "utf8"));
+      console.log("[live-hosts] live Rally is in this build, for the rooms the database's door lets in and no others");
+    },
+    transform(code, id) {
+      const [path = "", query] = id.split("?");
+      const file = files.get(path);
+      return file && !query ? { code: hostsSource(file, code), map: null } : null;
+    },
+  };
+}

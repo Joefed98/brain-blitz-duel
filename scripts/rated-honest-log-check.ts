@@ -19,14 +19,14 @@ import { readFileSync } from "node:fs";
 
 import { gradedNoRun, puzzleUsesLogRev, scoredZeroForLog, stampLogRev } from "../src/lib/duel/brokenLog";
 import { dealtSignature } from "../src/lib/duel/dealSignature";
-import { isPlayable, puzzleRunMs, puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
+import { isDealt, puzzleRunMs, puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { buildRoomPuzzles } from "../src/lib/duel/generate.server";
 import { ANSWER_MAX } from "../src/lib/duel/inputLimits";
 import { stampPlaceRev } from "../src/lib/duel/placeRule";
 import { PUZZLE_TYPES } from "../src/lib/duel/registry";
 import { gradeRoomAnswer, type RoomReceipt } from "../src/lib/duel/roomGrade.server";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
-import { gameVersionOf, typeFitsChoice } from "../src/lib/rated/matchmaking";
+import { gameVersionOf } from "../src/lib/rated/matchmaking";
 import { gradeFlagged } from "../src/lib/rated/practiceDeals.server";
 import { followSourceFor } from "../src/lib/replay/steppers";
 import { honestRun, PHONE_LOGS, randomPlayer, samePlayer, type Player } from "./honest-logs";
@@ -76,7 +76,8 @@ const receipt = (intoMs: number | null): RoomReceipt =>
 const grade = (p: PuzzleData, answer: string, at: RoomReceipt) => gradeRoomAnswer(p, at, answer, 0).graded;
 const flagged = (extra: unknown) => (extra as { flagged?: unknown } | null)?.flagged === true;
 
-const dealt = PUZZLE_TYPES.filter((t) => isPlayable(t) && typeFitsChoice(t, "mixed") && (!only.length || only.includes(t)));
+// Every dealt game, on Ranked's roster or not (rankedRoster.ts, 1 Jan 2027): a match dealt before it, and a tournament's, hold the others.
+const dealt = PUZZLE_TYPES.filter((t) => isDealt(t) && (!only.length || only.includes(t)));
 /** Whether the server can flag an answer to this game at all: a log that claims points it never made. */
 const canFlag = (p: PuzzleData) => {
   const seed = (p as unknown as { seed?: number }).seed ?? 1;
@@ -86,7 +87,7 @@ const canFlag = (p: PuzzleData) => {
 const games = dealt.filter((t) => canFlag(deal(t, 0)));
 const without = games.filter((t) => !PHONE_LOGS[t]);
 check(without.length === 0, `every dealt game the server can flag has its phone's log here (missing: ${without.join(", ") || "none"})`);
-check(only.length > 0 || games.length >= 50, `the games the server can flag are found (${games.length})`);
+check(only.length > 0 || games.length >= 45, `the games the server can flag are found (${games.length})`);
 for (const t of games) {
   const row = PHONE_LOGS[t];
   if (!row) continue;

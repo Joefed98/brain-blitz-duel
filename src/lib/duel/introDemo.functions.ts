@@ -10,10 +10,10 @@ import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_PARTS } from "@/lib/arcade/bastionValley";
 import { MOON_REV_FLIP } from "@/lib/arcade/moonRace";
 import { SWING_REV_FLOW } from "@/lib/arcade/swingRace";
-import { FLIP_REV_STEADY } from "@/lib/arcade/flipCave";
+import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
-import { INK_REV_AIM } from "@/lib/arcade/inkBridge";
+import { INK_REV_PLUCK } from "@/lib/arcade/inkBridge";
 import { CLAY_REV_BODY } from "@/lib/arcade/clayShoot";
 import { WHACK_REV_AGREED } from "@/lib/arcade/whack";
 import { fillominoEverySizeGiven } from "./regionsSizes";
@@ -135,7 +135,7 @@ export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: num
  */
 export const ACTION_DEMO_REVS = {
   // 22 Dec 2026: the December gameplay batch's stamps, with the demos re-recorded on them.
-  flip: FLIP_REV_STEADY,
+  flip: FLIP_REV_RACE,
   swing: SWING_REV_FLOW,
   ricochet: MOON_REV_FLIP,
   bastion: BASTION_REV_PARTS,
@@ -364,7 +364,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // levels: only a demo recorded on inkRev 14 plays.
   // D6: inkRev 16 is inkRev 15's world and play (only the scoring moved), so an inkRev 15 demo still shows the round.
   // The taller world changes the drop, and inkRev 20 the courses: only a demo recorded on the live stamp plays.
-  if (data.type === "inkbridge" && demo?.puzzle.type === "inkbridge" && demo.puzzle.inkRev !== INK_REV_AIM) return null;
+  if (data.type === "inkbridge" && demo?.puzzle.type === "inkbridge" && demo.puzzle.inkRev !== INK_REV_PLUCK) return null;
   // Speed gallery. Old logs remain replayable with their stored rules, but would teach
   // different controls, timings or layouts in a new intro. Fall back to the still.
   if (demo && ["reaction", "numhunt", "chain", "whack", "tendrop", "clayshoot"].includes(type)) {
@@ -431,7 +431,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // new parts its HUD shows, so only a demo recorded on flipRev 13 plays (scripts/action-demos-save.ts records one).
   // flipRev 16 (22 Dec 2026) is a new game on new courses (the cave of forty gates): only a demo recorded on it plays.
   // flipRev 17 (26 Dec 2026, the paired gates) has its own courses and scoring: only a demo recorded on it plays.
-  if (data.type === "flip" && demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_STEADY) return null;
+  // flipRev 19 (1 Jan 2027, the lava sprint) is a different game again: only a demo recorded on it plays.
+  if (data.type === "flip" && demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_RACE) return null;
   // The 200-point expansion (26 Oct 2026, docs/expansions/x200-hover.md): Hover hoverRev 9 plays in a 390 × 727 world with
   // tight gates, centre lines, star chains and shields, so its demo stays stopped until one is recorded there. hoverRev 10
   // (the arcade scoring standard, 29 Oct 2026) keeps hoverRev 9's play on new scoring (its HUD's centre figure is the

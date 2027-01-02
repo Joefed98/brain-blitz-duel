@@ -271,7 +271,8 @@ const GAMES: Record<string, AnyGame> = {
   touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
   // Past Lives and Return to Sender (Action, 27 Dec 2026; pre-approved: follows from adding the games): their own art, which draws its own juice.
   pastlives: pastArtGame() as AnyGame,
-  sender: senderArtGame() as AnyGame,
+  // The stamp rooms deal (senderRev 3, 1 Jan 2027).
+  sender: senderArtGame(null, 3) as AnyGame,
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): Normal on seed 5, each through its success layer.
   swallow: { ...swallowArtGame(), draw: withArcadeFx(SWALLOW_FX, swallowArtGame().draw) } as AnyGame,
   flail: { ...flailArtGame(), draw: withArcadeFx(FLAIL_FX, flailArtGame().draw) } as AnyGame,
@@ -587,6 +588,11 @@ if (FIRST_PART) {
       (s) => ({ ...s, saves: (s.saves ?? 0) + 1 }),
       (s) => ({ ...s, tick: s.v8.zones[0] + 1 }),
       (s) => ({ ...s, sweetGot: (s.sweetGot ?? 0) | 1, sweetT: s.tick }),
+      // The lava sprint (flipRev 19, 1 Jan 2027): a late leap, a rock smashed, a slide, out of the cave.
+      (s) => ({ ...s, fr: 19, lates: 1 }),
+      (s) => ({ ...s, fr: 19, smashes: 1 }),
+      (s) => ({ ...s, fr: 19, slides: 1 }),
+      (s) => ({ ...s, fr: 19, done: s.tick }),
     ],
     swing: [
       (s) => ({ ...s, maxX: s.maxX + 100 * 256 * 40 }),

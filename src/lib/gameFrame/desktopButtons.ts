@@ -47,8 +47,8 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   push: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD step; or drag-flick on the board", hints: [{ match: /^undo\b/i, key: "Z" }, { match: /^reset\b/i, key: "R" }] },
   // Choice pads: kept, with key hints.
   curling: { mode: "keep", hints: [{ match: /\bIn$/, key: "I" }, { match: /\bOut$/, key: "O" }, ENTER(/^throw$/i)] },
-  homerun: { mode: "keep", hints: [], note: "no buttons since homerunRev 9 (23 Dec 2026): the swipe is the swing" },
-  inkbridge: { mode: "keep", hints: [{ match: /^undo$/i, key: "Z" }, R, ENTER(/^release$/i), { match: /^drop again$/i, key: "D" }] },
+  // retired 31 Dec 2026, kept for its return: homerun: { mode: "keep", hints: [], note: "no buttons since homerunRev 9 (23 Dec 2026): the swipe is the swing" },
+  inkbridge: { mode: "keep", hints: [{ match: /^undo$/i, key: "Z" }, R, { match: /^clear$/i, key: "R" }, ENTER(/^(release|drop)$/i)] },
   mahjong: { mode: "keep", hints: [{ match: /undo( · free)?$/i, key: "Z" }, { match: /reset( · free)?$/i, key: "R" }] },
   minigolf: { mode: "keep", hints: [{ match: /^(putt|chip)$/i, key: "C" }], note: "C switches between putt and chip" },
   orbit: { mode: "keep", hints: [] },
@@ -96,7 +96,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   wordthief: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
   codebreaker: { mode: "keep", hints: [BACK(/^lift$/i), ENTER(/^check$/i)], note: "1–8 pick a colour on the tray, which is not a pad: no hint" },
   // The December games (24 Dec 2026).
-  bintoss: { mode: "keep", hints: [], note: "its one button is the cancel spot shown while a flick is held: no key" },
+  // retired 31 Dec 2026, kept for its return: bintoss: { mode: "keep", hints: [], note: "its one button is the cancel spot shown while a flick is held: no key" },
   circuit: { mode: "keep", hints: [{ match: /overdrive/i, key: "O", row: "overdrive" }] },
   divide: { mode: "keep", hints: [], note: "the strip is a thumb's own; the keys are in the Controls list (← → ↑ ↓, Space)" },
   flow: { mode: "keep", hints: [{ match: /^undo\b/i, key: "Z" }, { match: /^reset\b/i, key: "R" }] },

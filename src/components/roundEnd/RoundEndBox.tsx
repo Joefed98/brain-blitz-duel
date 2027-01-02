@@ -58,12 +58,20 @@ function useCount(ready: boolean, still: boolean, length: number): { t: number; 
   const [arrived, setArrived] = useState(still);
   const [t, setT] = useState(still ? Infinity : 0);
   useEffect(() => {
+    // A preference change during the count cancels its animation frame. Land
+    // the values as well, or the button stays in the counting state forever.
+    if (still) {
+      setArrived(true);
+      setT(Infinity);
+      return;
+    }
     if (arrived) return;
     const timer = setTimeout(() => setArrived(true), BOX_ARRIVE_MS);
     return () => clearTimeout(timer);
-  }, [arrived]);
+  }, [arrived, still]);
+  const landed = t === Infinity;
   useEffect(() => {
-    if (!ready || !arrived || still) return;
+    if (!ready || !arrived || still || landed) return;
     const start = performance.now();
     let frame = requestAnimationFrame(function draw() {
       const now = performance.now() - start;
@@ -71,7 +79,7 @@ function useCount(ready: boolean, still: boolean, length: number): { t: number; 
       if (now < length) frame = requestAnimationFrame(draw);
     });
     return () => cancelAnimationFrame(frame);
-  }, [ready, arrived, still, length]);
+  }, [ready, arrived, still, length, landed]);
   return { t, arrived };
 }
 

@@ -64,6 +64,7 @@ const DARK: ThemeScreen[] = [
   story("a game", "game"),
   story("a game under 100 players", "game-few"),
   story("a game with no friends in it", "game-alone"),
+  story("a game that left Ranked", "game-left"),
   story("a game not started", "game-new"),
   story("a game mastered", "game-master"),
   story("match report", "report"),

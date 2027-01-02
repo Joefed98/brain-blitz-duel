@@ -7,6 +7,8 @@ import { CareerHead } from "@/components/career/CareerParts";
 import { APP_URL } from "@/config/appUrl";
 import { EmptyState, SkeletonPage } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
+import { isRanked } from "@/lib/duel/catalogue";
+import type { PuzzleType } from "@/lib/duel/types";
 import { prefersReducedMotion } from "@/lib/motion";
 import { backOrHome } from "@/lib/nav/appBack";
 import { gamePageHref } from "@/lib/nav/gamePage";
@@ -71,7 +73,7 @@ function Page({ story, search, nowMs, onBack }: { story: MyStory; search: StoryS
   if (search.moment) return <OneMoment id={search.moment} story={story} nowMs={nowMs} onBack={onBack} />;
   if (search.moments) return <MomentsPage moments={story.moments} tier={tier} season={story.season} nowMs={nowMs} onOpen={(moment) => to({ moment })} onBack={onBack} />;
   if (search.game) {
-    const game = story.games.find((g) => g.type === search.game) ?? { type: search.game, earned: [], open: ["easy", "normal", "hard"], masterWins: 0, count: 0, average: null, move: null, scores: [], top: null, friends: [] };
+    const game = story.games.find((g) => g.type === search.game) ?? { type: search.game, earned: [], open: ["easy", "normal", "hard"], ranked: isRanked(search.game as PuzzleType), masterWins: 0, count: 0, average: null, move: null, scores: [], top: null, friends: [] };
     return (
       <GamePage
         game={game}

@@ -368,6 +368,12 @@ function key(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: LaneInk, 
   const top = inkMix(inkMix(line, "#05070F", 0.24), glow, lit);
   const low = inkMix(inkMix(line, "#05070F", 0.74), ink.face, lit);
   plate(g * 3, wash(c, 0, y, 0, b, [[0, top], [0.35 + lit * 0.1, inkMix(top, low, 0.35)], [1, low]]));
+  // One continuous strike line, split at lane boundaries. Keep the timing edge
+  // visible above the bloom even while a key is down.
+  c.fillStyle = "#121333";
+  c.fillRect(x, cam.hit - 2, wide, 4);
+  c.fillStyle = lit ? "#FFFFFF" : inkMix(ink.face, "#FFFFFF", 0.72);
+  c.fillRect(x, cam.hit - 1, wide, 2);
   c.fillStyle = dark > 0.5 ? "rgba(214,220,240,0.7)" : inkMix(ink.face, "#FFFFFF", 0.78);
   c.fillRect(x + Math.round((wide * 0.2) / g) * g, b - g * 7, Math.round((wide * 0.6) / g) * g, g);
 }

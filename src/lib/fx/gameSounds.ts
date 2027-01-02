@@ -11,7 +11,8 @@ import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
-import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setLoopLevel, stopCueLoop, stopSlotLoop } from "@/lib/sound";
+import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setLoopLevel, setRoundBed, stopCueLoop, stopSlotLoop } from "@/lib/sound";
+import { beatDrop, beatHit, beatMiss, beatPulse, catchBoom, surgeClimb, surgeHush } from "@/lib/fx/chargebankBeat";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
 import { haptic, type HapticPattern } from "@/lib/haptics";
 import type { SoundId } from "@/lib/fx/manifest";
@@ -29,6 +30,8 @@ import type { StState } from "@/lib/arcade/stampede";
 import { isCave } from "@/lib/arcade/flipCave";
 import { isRaceState, OR } from "@/lib/arcade/orbitRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
+import { FR_MS, FR_RUN, type FrState } from "@/lib/arcade/flipRace";
+import { frHappened } from "@/lib/arcade/flipRaceFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import type { SvrState } from "@/lib/arcade/swerveRace";
 import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRECK, HR_POP_WRONG, HR_START_TICKS, isHoverRace, type HoverRaceState } from "@/lib/arcade/hoverRace";
@@ -105,11 +108,17 @@ import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
 import { type PastState } from "@/lib/arcade/pastlives";
-import { type SenderState } from "@/lib/arcade/sender";
+import { isVolley, type SenderAnyState, type SenderState } from "@/lib/arcade/sender";
+import { VOLLEY_TURN, volleyFront, type VolleyState } from "@/lib/arcade/senderVolley";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
+import {
+  CB4_BANKED, CB4_CAUGHT, CB4_EARLY, CB4_GONE, CB4_GOOD, CB4_LATE, CB4_PERFECT, CB4_UNIT, CB4_WIPE_EARLY, CB4_WIPE_LATE, CB4_WIPE_NONE, cb4MultOf, cb4Running, isCb4, type Cb4State,
+} from "@/lib/arcade/chargebank4";
+import { cb4FrameNow, type Cb4Hand } from "@/lib/arcade/chargebank4Hand";
 import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
-import type { CtState } from "@/lib/arcade/circuit";
+import { isC3, type CtState } from "@/lib/arcade/circuit";
+import type { C3State } from "@/lib/arcade/circuit3";
 import { PR3_TRIAL, PR_LIVE, PUCKRUSH_REV_STICK, type PrState } from "@/lib/arcade/puckrush";
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
 import { VR_EV, VR_U, type VrState } from "@/lib/arcade/vertigoRoll";
@@ -119,9 +128,12 @@ import { SWERVE_REV_AUTO, type SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
 import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import type { TouchdownState } from "@/lib/arcade/touchdown";
-import { flailHot, type FlailState } from "@/lib/arcade/flail";
+import { ARMOUR, flailHot } from "@/lib/arcade/flail";
+import { isFlailThrow, type FlailAnyState } from "@/lib/arcade/flailGame";
+import { BALL_CHAIN, FLAIL_CUT, FLAIL_THROW_LEVELS, FLAIL_THROW_MIN } from "@/lib/arcade/flailThrow";
 import type { SwallowState } from "@/lib/arcade/swallow";
 import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
+import { isDivide3, type Divide3State } from "@/lib/arcade/divide3";
 import { HM_EV, type HmState } from "@/lib/arcade/hitme";
 import { OB_EV, type ObState } from "@/lib/arcade/onebolt";
 import type { OpState } from "@/lib/arcade/outpost";
@@ -600,6 +612,46 @@ export function flipSounds(): GameSounds<FlipState> {
       prev = state;
     },
     stop: () => {},
+  };
+}
+
+/**
+ * Roofbound's lava sprint (flipRev 19): the rush of the air with his speed, crystal that rises as the charge fills, the scrape of a slide,
+ * and each leap, late leap, charge, smash and stumble. The home stretch's own sounds are the round end's.
+ */
+export function flipRaceSounds(): GameSounds<FrState> {
+  let prev: FrState | null = null;
+  const quietAll = (): void => { for (const c of ["flip.wind", "flip.crystalRun", "flip.slideScrape"]) loopCue(c, false); };
+  return {
+    frame(state, running) {
+      beginFrame("flip", state);
+      const live = running && !state.done,
+        up = live && state.hold === 0,
+        v = state.v / FR_MS,
+        filling = up && prev !== null && state.crystal > prev.crystal && state.charge < FR_RUN.charge;
+      loopCue("flip.wind", live && v > 12, 0.3);
+      if (live && v > 12) setCueLoopRate("flip.wind", Math.min(1.45, 0.62 + v / 50 + (state.burn ? 0.1 : 0)));
+      loopCue("flip.crystalRun", filling, 0.3);
+      if (filling) setCueLoopRate("flip.crystalRun", 0.8 + (0.8 * state.charge) / FR_RUN.charge);
+      loopCue("flip.slideScrape", up && state.duck > 0, 0.3);
+      if (prev && state.tick > prev.tick)
+        for (const { what } of frHappened(prev, state)) {
+          if (what === "hit") { sfx("flip.stumble", "arc_crash"); feel("impact"); }
+          else if (what === "smash") { sfx("flip.smash", "arc_crash"); effectCue("flip.smashRock"); feel("success"); }
+          else if (what === "dash") sfx("flip.dash", "arc_laser_beam", 0.6);
+          else if (what === "leap") sfx("flip.leap", "arc_gravity_flip", 0.55, 1, true);
+          else if (what === "land") effectCue("flip.land", 60);
+          else if (what === "stride") effectCue("flip.lastStride");
+          else if (what === "late") effectCue("flip.lateLeap");
+          else if (what === "full") effectCue("flip.charged");
+          else if (what === "under") effectCue("flip.underBar");
+        }
+      prev = state;
+    },
+    stop() {
+      quietAll();
+      prev = null;
+    },
   };
 }
 
@@ -1556,6 +1608,71 @@ export function inkBridgeSounds(): GameSounds<InkState> {
       prev = state;
     },
     stop: () => stopCueLoop("inkbridge.coinRoll"),
+  };
+}
+
+/** What the strain loop's file hums at (Hz), and the pitch the pluck's string was made at. */
+const STRAIN_HZ = 200, PLUCK_HZ = 223;
+/** A bridge's own note: lower the longer it is. */
+const bridgeNote = (chord: number): number => Math.max(0.6, Math.min(1.45, (340 - 0.9 * chord) / PLUCK_HZ));
+
+/** A loop that follows the thumb: louder and higher the further the pull, with no slow fade in. */
+function strainCue(cue: "inkbridge.strain", level: number, rate: number): void {
+  ensureCueLoop(cue, level);
+  setLoopLevel(cue, level, 40);
+  setCueLoopRate(cue, rate);
+}
+
+/** Rainbow Bridge inkRev 22 (the pluck): the strain under the thumb, the snap as it lets go, and the string that throws the coin. */
+export function inkPluckSounds(): GameSounds<InkState> {
+  let prev: InkState | null = null;
+  const quietAll = (): void => {
+    stopCueLoop("inkbridge.coinRoll");
+    stopCueLoop("inkbridge.strain", 60);
+  };
+  return {
+    frame(state, running) {
+      beginFrame("inkbridge", state);
+      const p = state.pluck, was = prev?.pluck;
+      if (!p) return;
+      loopCue("inkbridge.coinRoll", running && !!state.dropping && p.coin.on >= 0 && !p.bag && Math.abs(state.ball.sp) > INK_ROLL_SPEED, 0.25);
+      const pull = running && p.hold ? p.hold.pull / 1024 : 0;
+      if (pull > 0.04) {
+        strainCue("inkbridge.strain", 0.1 + 0.3 * pull, (120 + 190 * pull) / STRAIN_HZ);
+      } else stopCueLoop("inkbridge.strain", 40);
+      if (prev && was && state.tick > prev.tick) {
+        // A line begun, set down, or out of ink.
+        if (p.raw.length && !was.raw.length) sfx("inkbridge.draw", "arc_rainbow", 0.5);
+        if (p.dryAt !== was.dryAt && p.dryAt - was.dryAt > 20) effectCue("inkbridge.inkOut", 400);
+        if (state.dropping && !prev.dropping) {
+          effectCue("inkbridge.release");
+          effectCue("inkbridge.coinWobble");
+        }
+        // Let go: the cord snaps free at once, whenever the coin lands.
+        if (was.hold && !p.hold && was.hold.pull > 50 && state.dropping) effectCue("inkbridge.snap");
+        const m = p.made[p.made.length - 1];
+        if (m && p.made.length > was.made.length && m.share >= 62) {
+          const rate = bridgeNote((p.bridges[m.i]?.chord ?? 0) / 4096) * (1 + 0.08 * (m.pull / 1024)), clean = m.share >= 1020;
+          if (clean) {
+            effectCue("inkbridge.pluck", 0, rate);
+            feel("tick");
+          } else effectCue("inkbridge.pluckDull", 0, rate);
+        } else if (p.landAt !== was.landAt && p.landAt > 0) effectCue("inkbridge.coinLand", 120, Math.max(0.75, 1.15 - p.into / 4096 / 30));
+        if (state.flashTick > prev.flashTick) {
+          if (state.flashKind === 1) {
+            sfx("inkbridge.pot", "arc_rainbow_pot");
+            feel("success");
+            if ((state.parLevels ?? 0) > (prev.parLevels ?? 0)) later(BONUS_AFTER_MS, () => effectCue("inkbridge.parFlourish"));
+          } else if (p.missed?.how === "bird") effectCue("inkbridge.birdScatter");
+          else effectCue("inkbridge.fail");
+        }
+        const lvl = state.list[Math.min(state.level, state.list.length - 1)];
+        // Past the rim with nothing ahead to land on.
+        if (lvl && state.dropping && p.lost === 1) effectCue("inkbridge.missWhistle", 600);
+      }
+      prev = state;
+    },
+    stop: quietAll,
   };
 }
 
@@ -2892,6 +3009,118 @@ export function chargebankSounds(): GameSounds<CbState> {
 }
 
 /**
+ * Charge & Bank, bankRev 4 (1 Jan 2027; docs/sound-cues/chargebank.md "The beat"). `answer` is called from the tap itself with the
+ * state as that tap leaves it, so its sound and its touch never wait for a frame; `frame` says whatever no tap brought (a
+ * beat gone by, a surge not caught) and keeps the beat, the lights and the climb. The beat is the round's music, so the bed
+ * goes quiet under it.
+ */
+export function chargebank4Sounds(hand: Cb4Hand): GameSounds<CbState> & { answer: (state: Cb4State) => void } {
+  let prev: Cb4State | null = null;
+  let heard = 0;
+  let sent = -1;
+  let climbing = -1;
+  const answer = (s: Cb4State): void => {
+    if (s.says === heard) return;
+    heard = s.says;
+    switch (s.say) {
+      case CB4_PERFECT:
+      case CB4_GOOD:
+        beatHit(cb4MultOf(s.notch, s.tune), s.say === CB4_PERFECT, s.upU === s.sayU);
+        feel(s.upU === s.sayU ? "go" : "tick");
+        break;
+      case CB4_EARLY:
+      case CB4_GONE:
+      case CB4_LATE:
+        beatMiss();
+        break;
+      case CB4_BANKED: {
+        surgeHush();
+        const late = s.lastBankClutch === 1;
+        if (late) sfx("chargebank.clutch", "arc_retro_pickup", 0.95);
+        else sfx("chargebank.bank", "arc_retro_coin", 0.8);
+        feel(late ? "success" : "go");
+        break;
+      }
+      case CB4_CAUGHT:
+        surgeHush();
+        sfx("chargebank.clutch", "arc_retro_pickup", 1);
+        sfx("chargebank.surge", "arc_retro_hit", 0.7, 1, true);
+        catchBoom();
+        feel("success");
+        break;
+      case CB4_WIPE_EARLY:
+      case CB4_WIPE_LATE:
+      case CB4_WIPE_NONE:
+        surgeHush();
+        sfx("chargebank.wipe", "arc_retro_explode", 0.9);
+        feel("impact");
+        break;
+    }
+  };
+  const quietAll = (): void => {
+    beatDrop();
+    surgeHush();
+    sent = -1;
+    climbing = -1;
+  };
+  return {
+    answer,
+    frame(state, running) {
+      beginFrame("chargebank", state);
+      if (!isCb4(state)) return;
+      hand.see(running ? state : null);
+      if (!running || state.ended) {
+        if (prev && state.ended !== 0 && prev.ended === 0) sfx("chargebank.buzzer", "arc_retro_pickup", 0.8, 0.8);
+        quietAll();
+        setRoundBed(1);
+        prev = state;
+        return;
+      }
+      setRoundBed(0);
+      const s = hand.ahead(state);
+      const now = cb4FrameNow();
+      if (!prev || state.tick < prev.tick) heard = s.says;
+      else {
+        answer(s);
+        const lit = cbPhase(state.cycles, state.ci, state.tick);
+        const was = cbPhase(prev.cycles, prev.ci, prev.tick);
+        // The lights rise in pitch for a real surge and fall for a false alarm (the chevrons already say it).
+        if (lit.lit > was.lit) sfx("chargebank.light", "arc_retro_note", 0.55, lit.cycle?.surge ? 0.9 + lit.lit * 0.12 : 1.26 - lit.lit * 0.12, false, true);
+        if (lit.fizzledAgo !== null && was.fizzledAgo === null) sfx("chargebank.fizzle", "arc_retro_blip", 0.45, 0.6);
+        // A surge through an empty dial takes nothing.
+        if (state.surges > prev.surges && state.wipes === prev.wipes && state.catches === prev.catches) sfx("chargebank.surge", "arc_retro_hit", 0.5);
+      }
+      // The next beat, put on the audio clock just ahead of time. One called off before it fell is taken back; one tapped a little early still falls.
+      if (sent >= 0 && s.beatU !== sent && s.prevU !== sent && s.beatU !== s.prevU) {
+        beatDrop();
+        sent = -1;
+      }
+      if (s.beatU >= 0 && s.beatU !== sent) {
+        const ms = hand.msTo(state, s.beatU, now);
+        if (ms !== null && beatPulse(ms, cb4MultOf(s.notch, s.tune))) sent = s.beatU;
+      }
+      // The bolts away with something to take: the climb to their meeting.
+      const bolts = s.charge > 0 ? cb4Running(s, state.tick * CB4_UNIT) : null;
+      if (bolts && climbing !== s.ci) {
+        const ms = hand.msTo(state, bolts.end * CB4_UNIT, now);
+        if (ms !== null) {
+          climbing = s.ci;
+          surgeClimb(ms);
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      hand.see(null);
+      quietAll();
+      setRoundBed(1);
+      prev = null;
+      heard = 0;
+    },
+  };
+}
+
+/**
  * Ringer (Alley Roll; library sounds until Joe's recordings, docs/sound-cues/blockfall-alleyroll.md): the roll, the
  * rumble up the lane (a loop), off the ramp, the ball dropping into a cup, a 100 pocket and the gold cup (each with a
  * haptic), the gutter, and the roll streak's chime when a ball keeps it going.
@@ -3194,6 +3423,29 @@ export function slipstreamSounds(): GameSounds<SlipstreamState> {
   };
 }
 
+/** circuitRev 3 (1 Jan 2027): a terminal, a split and a loop closing have slots of their own; each thing that happened says so once. */
+function circuit3Sounds(s: C3State, from: number): void {
+  for (const e of s.events) {
+    if (e.t <= from) continue;
+    if (e.kind === "tile") {
+      // The pitch climbs with the Overdrive hold, as its worth does.
+      if (e.worth > 0) sfx("circuit.fresh", "arc_retro_coin", e.od ? 0.5 : 0.4, 1 + Math.min(0.5, (e.od ? s.held : 0) / 24), false, true);
+    } else if (e.kind === "gold") sfx("circuit.gold", "arc_retro_pickup", 0.8, 1.1);
+    else if (e.kind === "arm") sfx("circuit.armed", "arc_retro_blip", 0.7, 1.5);
+    else if (e.kind === "split") sfx("circuit.split", "arc_laser_beam", 0.6, 1.4);
+    else if (e.kind === "loop") {
+      sfx("circuit.loop", "arc_fair_sting", 0.9, 1 + Math.min(0.3, e.worth / 100));
+      feel("success");
+    } else if (e.kind === "turn" || e.kind === "aim") sfx("circuit.turn", "arc_retro_blip", 0.4);
+    else if (e.kind === "early" || e.kind === "locked") sfx("circuit.refused", "arc_retro_hit", 0.35, 0.7);
+    else if (e.kind === "go") sfx("circuit.launch", "arc_retro_note", 0.55);
+    else if (e.kind === "burn" && s.ended !== 2) {
+      sfx("circuit.burn", "arc_lose_life", 0.85);
+      feel("impact");
+    }
+  }
+}
+
 /**
  * Circuit Duel (Joulz, 18 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/circuit.md): a tile turned, a
  * turn refused, the pulse running a fresh tile, overdrive on (a loop while held with a pulse running), a burn-out (with
@@ -3206,7 +3458,9 @@ export function circuitSounds(): GameSounds<CtState> {
     frame(state, running) {
       beginFrame("circuit", state);
       loopCue("circuit.overdrive", running && state.od === 1 && state.pulse !== null);
-      if (prev && state.tick > prev.tick && running) {
+      if (isC3(state)) {
+        if (prev && state.tick > prev.tick && running) circuit3Sounds(state, prev.tick);
+      } else if (prev && state.tick > prev.tick && running) {
         const turned = state.turned.some((t, i) => t !== prev!.turned[i]);
         if (turned) sfx("circuit.turn", "arc_retro_blip", 0.4);
         if (state.refused > prev.refused) sfx("circuit.refused", "arc_retro_hit", 0.35, 0.7);
@@ -3654,23 +3908,35 @@ export function swallowSounds(): GameSounds<SwallowState> {
  * Flail (Retro, 27 Dec 2026): the ball burning (a loop while it does), a wreck, a hit armour or a plate shrugs off, a twin
  * going down and getting up, a mine, a hit on the boss, a big swing, a shield lost, a new wave (and a cold ball lit again) and the end. Library
  * stand-ins until Joe's recordings (manifest.ts).
+ * flailRev 3 (1 Jan 2027): the swing is heard by its speed, a throw by its power, each ship of one cut a step higher than the
+ * last, then the call, the catch and the big cut as it lands home.
  */
-export function flailSounds(): GameSounds<FlailState> {
-  let prev: FlailState | null = null;
+export function flailSounds(): GameSounds<FlailAnyState> {
+  let prev: FlailAnyState | null = null;
   return {
     frame(state, running) {
       beginFrame("flail", state);
-      loopCue("flail.burn", running && !state.ended && flailHot(state), SURFACE_VOLUME);
+      const live = running && !state.ended;
+      const thrown = isFlailThrow(state);
+      loopCue("flail.burn", live && !thrown && flailHot(state), SURFACE_VOLUME);
+      if (thrown) {
+        loopCue("flail.whirr", live && state.speed >= FLAIL_THROW_MIN, SURFACE_VOLUME);
+        setCueLoopRate("flail.whirr", 0.55 + Math.min(1.3, state.speed / FLAIL_THROW_LEVELS[state.plan.level].full) * 1.05);
+      }
       if (prev && state.tick > prev.tick) {
         for (const e of state.events) {
           if (e.t <= prev.tick) continue;
-          if (e.k === "kill") effectCue("flail.kill", 50);
+          const cut = "cut" in e ? e.cut : 0;
+          if (e.k === "kill") effectCue("flail.kill", thrown ? 30 : 50, thrown ? (state.mode === BALL_CHAIN ? 0.85 : Math.min(2.2, 0.9 + cut * 0.1) * (e.n === ARMOUR ? 0.7 : 1)) : undefined);
+          else if (e.k === "throw") { effectCue("flail.throw", 0, 0.75 + e.n * 0.15); if (e.n === 3) feel("impact"); }
+          else if (e.k === "call") effectCue("flail.call", 0, 1.2);
+          else if (e.k === "catch") { effectCue("flail.catch"); if (cut >= FLAIL_CUT) effectCue("flail.big", 0, Math.min(1.5, 0.85 + cut * 0.05)); }
           else if (e.k === "clang" || e.k === "plate") effectCue("flail.clang", 120);
           else if (e.k === "down") effectCue("flail.down");
           else if (e.k === "up") effectCue("flail.up", 120);
           else if (e.k === "blast") { effectCue("flail.blast"); feel("impact"); }
           else if (e.k === "bossHit") { effectCue("flail.bossHit"); feel("impact"); }
-          else if (e.k === "big") { effectCue("flail.big"); feel("success"); }
+          else if (e.k === "big" || e.k === "cut") { if (!thrown) effectCue("flail.big"); feel("success"); }
           else if (e.k === "hurt") { effectCue("flail.hurt", 200); feel("error"); }
           else if (e.k === "wave" || e.k === "relit") effectCue("flail.wave");
           else if (e.k === "win") { effectCue("flail.win"); feel("celebrate"); }
@@ -3681,6 +3947,7 @@ export function flailSounds(): GameSounds<FlailState> {
     },
     stop() {
       loopCue("flail.burn", false);
+      loopCue("flail.whirr", false);
       prev = null;
     },
   };
@@ -3812,8 +4079,9 @@ export function hitmeSounds(): GameSounds<HmState> {
 /**
  * The Divide (Joulz, 19 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/divide.md): a turn, stepping off
  * your land, a loop closing (the claim front), the chain rising, a beacon taken, a near miss, a cut trail (with a haptic),
- * the target reached, the edge patrol coming out, and the run's end (won or lost). Every slot is silent until it has a
- * file; the library sound stands in.
+ * the target reached, the edge patrol coming out, and the run's end (won or lost). divideRev 3 (1 Jan 2027) adds the
+ * wire catching light, the fire starting to run, home ahead of it, a spark caged, the charge and lightning. Every slot is
+ * silent until it has a file; the library sound stands in.
  */
 export function divideSounds(): GameSounds<DivideState> {
   let prev: DivideState | null = null;
@@ -3827,6 +4095,21 @@ export function divideSounds(): GameSounds<DivideState> {
         if (state.chainPts > prev.chainPts) sfx("divide.chain", "arc_retro_note", 0.7, state.chain >= 3 ? 1.3 : 1.12, false, true);
         if (state.beacons > prev.beacons) sfx("divide.beacon", "arc_retro_coin", 0.8);
         if (state.nears > prev.nears) sfx("divide.close", "arc_pickup", 0.6, 1.2);
+        if (isDivide3(state)) {
+          const runs = (s: DivideState) => (s as Divide3State).fires.some((f) => !f.hold);
+          const now = state.tick;
+          const pop = (k: number) => state.pops.some((p) => p.k === k && p.t === now);
+          if (pop(9)) sfx("divide.lit", "arc_retro_blip", 0.8, 0.55);
+          // The smoulder is over: the fire runs.
+          if (runs(state) && !runs(prev)) sfx("divide.burn", "arc_laser_beam", 0.7, 0.8);
+          if (pop(12)) sfx("divide.saved", "arc_retro_coin", 0.8, 1.25);
+          if (pop(8)) sfx("divide.cage", "arc_latch", 0.9);
+          if (pop(10)) sfx("divide.charged", "arc_retro_note", 0.8, 1.3);
+          if (pop(11)) {
+            sfx("divide.bolt", "arc_blaster", 0.9);
+            feel("impact");
+          }
+        }
         if (state.cuts > prev.cuts && state.ended !== 2) {
           sfx("divide.cut", "arc_lose_life", 0.85);
           feel("impact");
@@ -3992,7 +4275,79 @@ export function pastSounds(): GameSounds<PastState> {
  * (by its own missile it has its own), a dome cracking and falling, a wave and the run's end. Every slot is silent until it has a
  * file; the library sound stands in.
  */
-export function senderSounds(): GameSounds<SenderState> {
+/** How high each one home after the first is called: up a scale, so a volley coming home is heard to climb. */
+const SENDER_LADDER = [1, 1.12, 1.26, 1.5, 1.68];
+/** senderRev 3 (1 Jan 2027): the hum climbs a step a lap and drops away while the thumb is off, each throw as hard as it was swung. */
+function volleySounds(): GameSounds<VolleyState> {
+  let prev: VolleyState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("sender", state);
+      const open = running && state.well !== null && state.ended === 0;
+      loopCue("sender.hold", open, SURFACE_VOLUME);
+      if (open) {
+        const front = volleyFront(state) ?? state.held[0];
+        setCueLoopRate("sender.hold", state.well!.off ? 0.55 : 0.75 + 0.3 * Math.min(3, (front?.swept ?? 0) / VOLLEY_TURN));
+      }
+      if (prev && state.tick > prev.tick && running) {
+        for (const m of state.moments) {
+          if (m.t <= prev.tick) continue;
+          if (m.k === "fire") sfx("sender.fire", "arc_retro_blip", 0.22, 0.7);
+          else if (m.k === "well") sfx("sender.open", "arc_retro_note", 0.4, 0.8);
+          else if (m.k === "catch") sfx("sender.catch", "arc_pickup", 0.5, 0.85 + 0.08 * m.n, true);
+          else if (m.k === "lap") {
+            if (m.own) sfx("sender.lap", "arc_retro_note", 0.4, 1.1 + 0.22 * m.n, true);
+          } else if (m.k === "throw") sfx("sender.lift", "arc_thruster", 0.4 + 0.12 * Math.min(3, m.n), 1.5 - 0.16 * Math.min(3, m.n), true);
+          else if (m.k === "blink") sfx("sender.blink", "arc_retro_blip", 0.5, 1.7);
+          else if (m.k === "snap") sfx("sender.snap", "arc_lose_life", 0.6, 1.1);
+          else if (m.k === "burst") sfx("sender.burst", "arc_retro_explode", 0.35, 1.3);
+          else if (m.k === "hit") sfx("sender.hit", "arc_retro_hit", 0.6);
+          else if (m.k === "strip") sfx("sender.strip", "arc_wood_knock", 0.75, 0.8);
+          else if (m.k === "armour") sfx("sender.armour", "arc_wood_knock", 0.6, 1.3);
+          else if (m.k === "sunk") {
+            if (m.own) {
+              sfx("sender.returnedSunk", "arc_retro_explode", 0.85);
+              sfx("sender.yours", "arc_retro_coin", 0.35, 1, true);
+            } else sfx("sender.sunk", "arc_retro_explode", 0.65, 1.15);
+          } else if (m.k === "chain") sfx("sender.chain", "arc_retro_coin", 0.7, SENDER_LADDER[Math.min(4, m.n - 1)]!, true);
+          else if (m.k === "full") {
+            sfx("sender.full", "arc_fair_sting", 1, 1, true);
+            feel("celebrate");
+          } else if (m.k === "crack") {
+            sfx("sender.dome", "arc_retro_hit", 0.85, 0.8);
+            feel("impact");
+          } else if (m.k === "dome") {
+            sfx("sender.domeDown", "arc_retro_explode", 1, 0.8);
+            feel("impact");
+          } else if (m.k === "wave") sfx("sender.wave", "arc_retro_note", 0.5, 1.2);
+        }
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("sender.saved", "arc_retro_pickup", 0.95);
+        else sfx("sender.lost", "arc_retro_explode", 0.9, 0.85);
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("sender.hold", false);
+      prev = null;
+    },
+  };
+}
+/** Return to Sender on any stamp. */
+export function senderSounds(): GameSounds<SenderAnyState> {
+  const now = volleySounds();
+  const old = pastSenderSounds();
+  return {
+    frame: (state, running) => (isVolley(state) ? now.frame(state, running) : old.frame(state, running)),
+    stop() {
+      now.stop();
+      old.stop();
+    },
+  };
+}
+/** senderRev 1 and 2. */
+function pastSenderSounds(): GameSounds<SenderState> {
   let prev: SenderState | null = null;
   const yours = (s: SenderState) => s.missiles.reduce((n, m) => n + (m.yours ? 1 : 0), 0);
   return {

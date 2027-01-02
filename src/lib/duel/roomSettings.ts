@@ -64,7 +64,7 @@ export interface RoomSettings {
    * (Pull!, a Speed puzzle also in Sports) never joins an "All arcade" match. Rooms leave it out and deal as before.
    */
   pool?: "puzzles" | "arcade";
-  /** Ranked matches only (never stored): leaves out the games Ranked doesn't deal (catalogue.ts RANKED_OUT_TYPES). */
+  /** Ranked matches only (never stored): deals only the games Ranked deals (catalogue.ts isRanked), each as likely as the next (roomDeal.ts). */
   ranked?: boolean;
   /**
    * The room's level (phase 2 step 4, docs/design/difficulty/README.md): every player's rounds are dealt at it; a game

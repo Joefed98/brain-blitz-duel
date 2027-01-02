@@ -19,6 +19,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   SENDER_CORE, SENDER_COOL_LIFT, SENDER_DOME_HITS, SENDER_H, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REACH, SENDER_RUN_TICKS, SENDER_SHIP_R, SENDER_W, SENDER_WELL_TOP, senderGameFor, senderPlan, senderStdParts, type SenderMissile, type SenderShipKind, type SenderState,
 } from "../src/lib/arcade/sender";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { encodeSenderRun, replaySenderRun, senderDealOf } from "../src/lib/duel/sender";
@@ -30,6 +31,8 @@ import { senderBotEvents } from "./sender-bots";
 import { SENDER_LAZY, SENDER_LAZY_MOST, senderLazyRun } from "./sender-lazy";
 import { senderOracleRun, senderProve } from "./sender-oracle";
 
+// Rooms deal senderRev 3 since 1 Jan 2027 (sender-blink-check); this check is senderRev 1's, on the older list and its own words.
+setDealPin("senderPreVolley", true);
 console.error = () => {};
 console.warn = () => {};
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
@@ -176,7 +179,7 @@ for (const level of LEVELS) {
   const dealt = LEVELS.map((level) => generateSender(123456, level));
   ok(dealt.every((p, i) => SENDER_DEALS[LEVELS[i]!].includes(p.seed) && senderDealOf(p)?.seed === p.seed), "deal: a room is dealt from its level's proved list");
   ok(JSON.stringify(generateSender(77)) === JSON.stringify(generateSender(77)) && generateSender(77).level === undefined, "deal: the same room seed deals the same round, and Normal stores no level");
-  ok(senderDealOf({ type: "sender", seed: 5, senderRev: 3 } as never) === null, "deal: a revision this app does not know is refused");
+  ok(senderDealOf({ type: "sender", seed: 5, senderRev: 4 } as never) === null, "deal: a revision this app does not know is refused");
 }
 
 /* 6. The server. */

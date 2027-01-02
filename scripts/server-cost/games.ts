@@ -18,7 +18,7 @@ import { touchdownGameFor } from "../../src/lib/arcade/touchdown";
 import { pastGameFor } from "../../src/lib/arcade/pastlives";
 import { senderGameFor } from "../../src/lib/arcade/sender";
 import { swallowGameFor } from "../../src/lib/arcade/swallow";
-import { flailGameFor } from "../../src/lib/arcade/flail";
+import { flailAnyGameFor } from "../../src/lib/arcade/flailGame";
 import type { PuzzleData } from "../../src/lib/duel/types";
 import { puzzleLevel } from "../../src/lib/levels/levels";
 import { followSourceFor } from "../../src/lib/replay/steppers";
@@ -37,7 +37,7 @@ const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
   pastlives: (p) => pastGameFor(p.level ?? null, p.pastRev),
   sender: (p) => senderGameFor(p.level ?? null, p.senderRev),
   swallow: (p) => swallowGameFor(p.level ?? null),
-  flail: (p) => flailGameFor(p.level ?? null, p.flailRev),
+  flail: (p) => flailAnyGameFor(p.level ?? null, p.flailRev),
   landing: (p) => landingGameFor(puzzleLevel(p), p.arrivals, p.landingRev),
 };
 

@@ -14,11 +14,11 @@ import { readAsyncPrivate } from "@/lib/data/async.server";
 import { recordEvents } from "@/lib/data/events.server";
 import { DAILY_ARCHIVE_KIND } from "@/lib/duel/asyncRoom";
 import { attemptFor, completeAsyncRoom, createAsyncRoom, roomByKey, startAttempt, type AsyncRoomRow } from "@/lib/duel/asyncRoom.server";
-import { isPlayable } from "@/lib/duel/catalogue";
+import { ARCHIVE_OPEN_TYPES, isPlayable } from "@/lib/duel/catalogue";
 import { DAILY_KINDS, DAILY_ROOM_KIND, dailyRoomKey, isDailyKind, shiftDayKey, ukDayKey, type DailyKind } from "@/lib/duel/daily";
 import { dbError } from "@/lib/duel/dbError";
 import { mergePuzzle } from "@/lib/duel/secrets";
-import type { PuzzleData } from "@/lib/duel/types";
+import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 
 import { memberFor, plusRefusal } from "./plus.server";
 
@@ -38,10 +38,11 @@ export function isArchiveDay(day: string, nowMs: number): boolean {
 
 /**
  * True when a stored Daily holds a retired game (catalogue.ts RETIRED_TYPES): the archive hides that day, which returns
- * the moment the game does (13 Nov 2026, Joe's rule). The stored day is never changed.
+ * the moment the game does (13 Nov 2026, Joe's rule). The games in ARCHIVE_OPEN_TYPES don't count: their days stay open until
+ * they age out (Joe, 1 Jan 2027). The stored day is never changed.
  */
 export function holdsRetiredGame(puzzles: readonly { type: string }[] | null | undefined): boolean {
-  return (puzzles ?? []).some((p) => !isPlayable(p?.type));
+  return (puzzles ?? []).some((p) => !isPlayable(p?.type) && !ARCHIVE_OPEN_TYPES.has(p?.type as PuzzleType));
 }
 
 export interface ArchiveDay {
@@ -62,7 +63,7 @@ export async function archiveDays(client: Db, userId: string, nowMs: number): Pr
     const day = shiftDayKey(today, -back);
     for (const kind of DAILY_KINDS) {
       const source = await roomByKey(client, dailyRoomKey(kind, day));
-      // A day that included a retired game is hidden (it returns with the game).
+      // A day that included a game retired long ago is hidden (ARCHIVE_OPEN_TYPES: the recent ones stay).
       if (source && holdsRetiredGame(source.puzzles_public)) continue;
       let replay: ArchiveDay["replay"] = null;
       if (source) {
@@ -98,7 +99,7 @@ export async function startArchive(
     if (error || !privates) return null;
     return source.puzzles_public.map((pub, i) => mergePuzzle(pub, privates[i]));
   };
-  // A day holding a retired game is out of the archive, a replay already started included.
+  // A day the archive hides is closed, a replay already started included.
   if (room && holdsRetiredGame(room.puzzles_public)) return { ok: false, message: "That day isn’t in the archive." };
   if (room) {
     // A replay stored without its private half by a call that failed part way: finished from the day's stored rounds.

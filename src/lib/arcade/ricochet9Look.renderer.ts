@@ -23,7 +23,7 @@ import { run } from "./captain2d/run.data";
 import { wall } from "./captain2d/wall.data";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
-import { MR, moonRaceBody, moonRaceClimbedPx, moonRaceCfg, moonRaceSurface, SURF_VINE, type MoonRaceState } from "./moonRace";
+import { MR, MR_FLIP, moonRaceBody, moonRaceClimbedPx, moonRaceCfg, moonRaceSurface, SURF_VINE, type MoonRaceState } from "./moonRace";
 import {
   MC_EAVES, MC_L, MC_R, MC_W, mcArch, mcBlade, mcCourt, mcIce, mcLantern, mcLedge, mcMoss, mcNight, mcNiche, mcSmoke, mcStar, mcSummit, mcVines, mcWalls,
   type McMoon,
@@ -455,6 +455,27 @@ export function mcPlay(c: Ctx, s: MoonRaceState, size: CanvasSize): void {
       him: (q, sy) => {
         // Safe for a moment after a blade: he flickers, never gone.
         const soft = s.safe > 0 && s.mode !== MODE_STUN && !reducedMotion() ? 0.62 + 0.3 * Math.cos(s.tick * 0.7) : 1;
+        // A lift still in reserve. The same rings burst under his boots when
+        // spent. Near the wall a tap queues the next leap instead.
+        if ((s.rev ?? 0) >= MOON_REV_FLIP && s.mode === MODE_FLIGHT && !s.dj && s.ft - s.prog > MR_FLIP.close) {
+          const x = mcX(s.x), y = sy(s.y / 256) + STRIDE_TALL / 2 + 6;
+          q.save();
+          q.lineCap = "round";
+          q.lineJoin = "round";
+          q.beginPath();
+          for (const dy of [0, 6]) {
+            q.moveTo(x - 7, y + dy + 3);
+            q.lineTo(x, y + dy);
+            q.lineTo(x + 7, y + dy + 3);
+          }
+          q.lineWidth = 5;
+          q.strokeStyle = "#182344";
+          q.stroke();
+          q.lineWidth = 2.5;
+          q.strokeStyle = "#FFE8AA";
+          q.stroke();
+          q.restore();
+        }
         const turn = flipShare(s);
         if (turn !== null && !reducedMotion()) {
           // The turn's own streaks, round him: light behind his heels, drawn under him.

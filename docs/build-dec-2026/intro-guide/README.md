@@ -131,8 +131,8 @@ These are about single games. Joe has not answered them yet.
 | Joulz | The Reactor | [reactor.md](reactor.md) | App text: 6 lines to change. Rules page: 1 line. Demo: 5 stages, 22 s, new recording. |
 | Joulz | The Storm | [storm.md](storm.md) | App text: 3 lines to change. Rules page: right. Demo: 5 stages, 20 s, new recording. |
 | Joulz | Charge & Bank | [chargebank.md](chargebank.md) | App text: 5 lines to change. Rules page: right. Demo: 5 stages, 22 s, new recording. |
-| Joulz | Circuit Duel | [circuit.md](circuit.md) | App text: 6 lines to change. Rules page: right. Demo: 4 stages, 20 s, new recording. |
-| Joulz | The Divide | [divide.md](divide.md) | App text: 5 lines to change. Rules page: 2 lines. Demo: 4 stages, 22 s, new recording. |
+| Joulz | Circuit Duel | [circuit.md](circuit.md) | Rewritten for circuitRev 3 (1 Jan 2027). App text: right. Demo: 4 stages, 15 s, recorded. |
+| Joulz | The Divide | [divide.md](divide.md) | Rewritten for divideRev 3 (1 Jan 2027). App text: right. Demo: 5 stages, 16 s, recorded. |
 | Action | Swerve | [swerve.md](swerve.md) | App text: 7 lines to change. Rules page: 4 lines. Demo: 5 stages, 21 s, new recording. |
 | Action | High Rise | [skyline.md](skyline.md) | App text: 5 lines to change. Rules page: 1 line. Demo: 4 stages, 18 s, new recording. |
 | Action | Vertigo | [vertigo.md](vertigo.md) | App text: 5 lines to change. Rules page: 2 lines. Demo: 5 stages, 21 s, new recording. |

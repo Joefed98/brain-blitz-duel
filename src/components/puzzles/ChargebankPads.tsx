@@ -29,10 +29,11 @@ const place = (r: CbRect): CSSProperties => ({
 });
 
 /**
- * The overlay: `onPress` is called once per pointerdown on a zone (never while `locked`). With `look2` (bankRev 2's rounds)
+ * The overlay: `onPress` is called once per pointerdown on a zone (never while `locked`), with the event's own time (when the finger
+ * landed, which a busy frame can't make late). With `look2` (bankRev 2's rounds)
  * the zones stand over the December 2026 look's controls, placed for the box's own shape by the function that draws them.
  */
-export function ChargebankPads({ onPress, locked, look2 = false }: { onPress: (press: ChargebankPress) => void; locked: boolean; look2?: boolean }) {
+export function ChargebankPads({ onPress, locked, look2 = false }: { onPress: (press: ChargebankPress, at: number) => void; locked: boolean; look2?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: CB_WORLD_W, h: CB_WORLD_H });
   useLayoutEffect(() => {
@@ -67,7 +68,7 @@ export function ChargebankPads({ onPress, locked, look2 = false }: { onPress: (p
             style={place(zone.rect)}
             onPointerDown={(event) => {
               event.preventDefault();
-              if (!locked) onPress(zone.key);
+              if (!locked) onPress(zone.key, event.timeStamp);
             }}
             onContextMenu={(event) => event.preventDefault()}
           />
@@ -80,7 +81,7 @@ export function ChargebankPads({ onPress, locked, look2 = false }: { onPress: (p
             style={place(zone.rect)}
             onPointerDown={(event) => {
               event.preventDefault();
-              if (!locked) onPress(zone.key);
+              if (!locked) onPress(zone.key, event.timeStamp);
             }}
             onContextMenu={(event) => event.preventDefault()}
           />

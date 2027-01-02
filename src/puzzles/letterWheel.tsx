@@ -306,7 +306,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const [path, setPath] = useState<number[]>([]);
   const [shake, setShake] = useState(false);
   const [quietShake, setQuietShake] = useState(false);
+  // Keep just the latest trace's status in the hub. Every verdict still updates its
+  // own slot, bonus or miss. An older reply must never blank a newer message.
   const [flash, setFlash] = useState<string | null>(null);
+  const latestTrace = useRef(0);
+  useEffect(() => {
+    if (!flash || flash === "Checking") return;
+    const timer = window.setTimeout(() => setFlash(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
   // The Word overhaul: a miss and a harmless repeat look different (a red tint and "Not a word" for a miss; a quiet
   // shake and a grey note for a repeat).
   const [missFlash, setMissFlash] = useState(false);
@@ -479,6 +487,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     if (submitted.current || lockedNow.current) return;
     const word = path.map((i) => wheel[i]).join("");
     setPath([]);
+    const trace = ++latestTrace.current;
+    setFlash(null);
     // wheelRev 7: a word already played goes nowhere: a quiet shake, no attempt logged.
     if (play && (words.includes(word) || bonus.includes(word))) {
       setQuietShake(true);
@@ -498,7 +508,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       }
       return;
     }
+    const say = (text: string | null) => {
+      if (latestTrace.current === trace) setFlash(text);
+    };
+    say("Checking");
     void checkWord(word, words).then((v) => {
+      say(null);
       if (submitted.current || lockedNow.current) return;
       // Game review fix (15 Nov 2026): the checks are silent in FeedbackStage (silentWordChecks); each trace plays its
       // one sound here (letterWheelVerdictSound): a bonus word is a positive sound, never `wrong`.
@@ -530,14 +545,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         // wheelRev 7: a real word that is not in the crossword is neutral: no shake and no points either way.
         const word = v.word.toUpperCase();
         setBonus((b) => (b.includes(word) ? b : [...b, word]));
-        setFlash("Real word, not in this one");
-        setTimeout(() => setFlash(null), 900);
+        say("Real word, not in this one");
       } else if (v.reason === "Not in this puzzle" && usesJar && !bonus.includes(v.word.toUpperCase())) {
         // wheelRev 2: a real word not in the crossword drops into the bonus jar.
         const word = v.word.toUpperCase();
         setBonus((b) => (b.includes(word) ? b : [...b, word]));
-        setFlash(`Bonus · ${word}`);
-        setTimeout(() => setFlash(null), 900);
+        say(`Bonus · ${word}`);
         // In the figure row the jar is the figure's pill (the row's own jar is hidden), so that pill pulses.
         jarPulse(figureShown ? (document.querySelector<HTMLElement>(".figure-side-item:has(.figure-side-icon)") ?? jarRef.current) : jarRef.current);
         // Stage 2: the bonus word drops into the jar with a coin plink.
@@ -554,8 +567,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
           setShake(false);
           setQuietShake(false);
         }, 350);
-        setFlash(usesJar ? "Already in the jar" : "Not in this puzzle");
-        setTimeout(() => setFlash(null), 900);
+        say(usesJar ? "Already in the jar" : "Not in this puzzle");
       } else {
         if (usesLog && v.reason === "Not a word") setMisses((m) => m + 1);
         setShake(true);
@@ -564,13 +576,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
           if (!lockedNow.current) effectCue("letterwheel.miss");
           setMissFlash(true);
           setTimeout(() => setMissFlash(false), 450);
-          setFlash("Not a word");
-          setTimeout(() => setFlash(null), 900);
+          say("Not a word");
         } else if (v.reason) {
-          setFlash("Already found");
-          setTimeout(() => setFlash(null), 900);
+          say("Already found");
         }
       }
+    }, () => {
+      if (!submitted.current && !lockedNow.current) say("Check unavailable");
     });
   };
 

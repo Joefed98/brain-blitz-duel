@@ -62,6 +62,8 @@ import { snakeArtGame } from "@/lib/arcade/snake.renderer";
 import { crossArtGame } from "@/lib/arcade/cross.renderer";
 import { wavefrontArtGame } from "@/lib/arcade/wavefront.renderer";
 import { flipArtGame } from "@/lib/arcade/flipArt.renderer";
+import { FLIP_REV_RACE, type FrState } from "@/lib/arcade/flipRace";
+import { drawFr, frNewView, type FrView } from "@/lib/arcade/flipRace.renderer";
 import { junctionArtGame } from "@/lib/arcade/junction.renderer";
 import { inkBridgeArtGame } from "@/lib/arcade/inkBridge.renderer";
 import { burstArtGameFor } from "@/lib/arcade/burst.renderer";
@@ -281,6 +283,17 @@ function playbackDrawer(puzzle: PuzzleData, look: GameLook): PlaybackDrawer | nu
           undefined,
           camera,
         );
+      },
+    };
+  }
+  // flipRev 19 (1 Jan 2027, the lava sprint): as he ran it while it plays, and a picture that stands still when paused or scrubbed.
+  if (puzzle.type === "flip" && (puzzle.flipRev ?? 0) >= FLIP_REV_RACE) {
+    let view: FrView | null = null;
+    return {
+      ...base,
+      draw: (ctx, state: FrState, jumped) => {
+        view = jumped ? null : (view ?? frNewView());
+        drawFr(ctx, state, size, view ?? frNewView(true));
       },
     };
   }

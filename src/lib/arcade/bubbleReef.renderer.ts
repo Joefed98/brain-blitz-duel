@@ -548,6 +548,27 @@ function launcher(ctx: Ctx, at: ReefLayout, bubbles: { value: number; x: number;
     }
   }
   ring(ctx, at, speed);
+  if (!speed && bubbles.length > 1) {
+    // A swap symbol above the first reserve, clear of the power ring.
+    ctx.save();
+    ctx.translate(gx + ARM[0].x * u, gy - 17 * u);
+    ctx.scale(u, u);
+    ctx.beginPath();
+    for (const d of [-1, 1]) {
+      ctx.moveTo(-10 * d, -4 * d);
+      ctx.lineTo(10 * d, -4 * d);
+      ctx.lineTo(5 * d, -9 * d);
+    }
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#11254E";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = "#FFF3AE";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
   for (const b of bubbles) ball(ctx, b.value, gx + b.x * u, gy + b.y * u, b.r * u);
 }
 

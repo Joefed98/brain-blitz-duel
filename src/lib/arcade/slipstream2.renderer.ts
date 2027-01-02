@@ -1,3 +1,4 @@
+import { diveRails } from "./slipstreamDive.renderer";
 /**
  * Slipstream's signed look in the flat view (slipstreamRev 2; looks build, December 2026; display only): the daylight
  * velodrome, the numbered riders, the slipstream and the finishes of the 3D view (lib/three/games/slipstreamDayView.ts),
@@ -707,6 +708,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
     ctx.translate(-b.x0, -b.y0);
   }
   ctx.translate(b.x0, b.y0);
+  diveRails(ctx, w, h, state);
   slipstreamEnergyBar(ctx, w, h, state.energy / SS_E_MAX, slipstreamSprintNeed(state) / SS_E_MAX, fin ? 1 - smooth(0, 0.35, fin.t) : 1);
   ctx.restore();
 }

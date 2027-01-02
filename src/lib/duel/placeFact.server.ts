@@ -34,10 +34,10 @@ const RACES: Readonly<Record<string, readonly [field: string, from: number]>> = 
 /**
  * Arcade games whose completed objective ends the run and whose live scoring has points for doing it quickly. The others
  * that end on a clear (Bubble, Mini Golf, Pool, Rummy, TriPeaks) score no speed, so they draw when level below 200; so
- * does The Divide, whose speed points are for the target and whose run plays on after it.
+ * do The Divide's older stamps, which play on after the target (divideRev 3 ends with it; timedFinish).
  */
 export const TIMED_FINISHES: ReadonlySet<string> = new Set([
-  "breaker", "bringdown", "cross", "flail", "freecell", "golfsol", "inkbridge", "mahjong", "minesweeper", "muggins", "nightshift", "puckrush",
+  "breaker", "bringdown", "cross", "divide", "flail", "freecell", "golfsol", "inkbridge", "mahjong", "minesweeper", "muggins", "nightshift", "puckrush",
   "pastlives", "pyramid", "slipstream", "swallow", "tilt", "touchdown", "wavefront",
 ]);
 
@@ -58,6 +58,8 @@ export function isRaceRound(puzzle: PuzzleData): boolean {
 }
 
 const endTickOf = (extra: Extra) => above0((extra["diag"] as Extra | undefined)?.["replayEndTick"]);
+/** A timed finish on this round's own stamp. */
+const timedFinish = (puzzle: PuzzleData): boolean => TIMED_FINISHES.has(puzzle.type) && !(puzzle.type === "divide" && puzzle.divideRev < 3);
 const finishedRun = (extra: Extra) => (extra["reveal"] as Extra | undefined)?.["outcome"] === "finish";
 
 /** A race's verified finish, ms, penalties included; null short of the line. */
@@ -115,7 +117,7 @@ export function placeFactFor(puzzle: PuzzleData, sent: string, graded: Pick<Grad
       const tick = reached === null ? endTick : Math.min(reached, endTick ?? reached);
       return tick === null ? none : { by: "score", at: tickMs(tick) };
     }
-    if (!TIMED_FINISHES.has(puzzle.type) || !finishedRun(extra) || endTick === null || tickMs(endTick) >= runMs) return none;
+    if (!timedFinish(puzzle) || !finishedRun(extra) || endTick === null || tickMs(endTick) >= runMs) return none;
     return { by: "score", at: tickMs(endTick) };
   }
   if (NO_TIME.has(puzzle.type)) return none;
