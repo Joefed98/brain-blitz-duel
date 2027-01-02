@@ -293,6 +293,7 @@ import { vertigoGameFor, vgCheckpoint } from "@/lib/arcade/vertigo";
 import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
 import { VERTIGO_V3_DEAL } from "@/lib/duel/vertigoDealV3.server";
 import { VERTIGO_V4_DEAL } from "@/lib/duel/vertigoDealV4.server";
+import { VERTIGO_V5_DEAL } from "@/lib/duel/vertigoDealV5.server";
 import { vertigoRollGameFor, vrCheckpoint } from "@/lib/arcade/vertigoRoll";
 import { opCheckpoint, outpostGameFor, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
 import { OUTPOST_DEAL_CROSSING } from "@/lib/duel/outpostDealCrossing.server";
@@ -2126,6 +2127,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hover/levels-${lv}`, game: hoverSkimGameFor(lv, null, 18), checkpoint: hoverSkimCheckpoint, mode: "events" as const, rate: 200, encode: encodeHoverSkimRun, replay: (seed: number, raw: string) => replayHoverSkimRun(seed, raw, lv, null, undefined, 18), seedFor: (n: number) => HOVER18_DEALS[lv][n % HOVER18_DEALS[lv].length]![0] })),
   // Swerve swerveRev 8 (2 Jan 2027, levels that really differ), every level on its own dealt courses, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/levels8-${level}`, interval: SVR_CHECKPOINT_INTERVAL, game: swerveRaceGame(level, 4200, 8), checkpoint: svrCheckpoint, mode: "events" as const, rate: 10, seedFor: (seed: number) => swerveDealV8(level, seed).seed, encode: encodeSwerveRaceRun, replay: (seed: number, raw: string) => replaySwerveRaceRun(seed, raw, level, 4200, 8) })),
+  // Vertigo vertigoRev 5 (2 Jan 2027, the levels made real) at every level on its proved courses, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `vertigo/levels-${lv}`, game: vertigoRollGameFor(lv, 5), checkpoint: vrCheckpoint, mode: "events" as const, rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 5, lv), seedFor: (n: number) => VERTIGO_V5_DEAL[lv][n % VERTIGO_V5_DEAL[lv].length]! })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

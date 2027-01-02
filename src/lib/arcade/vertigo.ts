@@ -39,7 +39,9 @@ export const VERTIGO_REV_RACE = 2;
 export const VERTIGO_REV_DRAG = 3;
 /** The rolling race (31 Dec 2026): its own sim, course and drawing (vertigoRoll.ts); nothing in this file plays it. */
 export const VERTIGO_REV_ROLL = 4;
-export const VERTIGO_REV_DEALT = VERTIGO_REV_ROLL;
+/** vertigoRev 5 (2 Jan 2027): the rolling race on levels that really differ, from its own proved deal. */
+export const VERTIGO_REV_LEVELS = 5;
+export const VERTIGO_REV_DEALT = VERTIGO_REV_LEVELS;
 export const VG_RUN_TICKS = 60 * 45;
 export const VG_INPUT = 1;
 

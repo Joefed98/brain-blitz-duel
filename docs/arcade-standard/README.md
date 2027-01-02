@@ -112,7 +112,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Downhill | `downhill` | `downhillRev` 6 (2 Jan 2027, the race with levels that really differ; 1 to 5 replay) | Sports | [downhill.md](downhill.md) |
 | Puck Rush | `puckrush` | `puckRev` 4 (2 Jan 2027; 1 to 3 replay) | Sports | [puckrush.md](puckrush.md) |
 | All-Rounder (new 2 Jan 2027) | `allrounder` | `rounderRev` 1 (2 Jan 2027, born on the standard) | Sports | [allrounder.md](allrounder.md) |
-| Vertigo | `vertigo` | `vertigoRev` 3 (23 Dec 2026, drag from anywhere; 1 and 2 replay) | Action | [vertigo.md](vertigo.md) |
+| Vertigo | `vertigo` | `vertigoRev` 5 (2 Jan 2027, the levels made real; 1 to 4 replay) | Action | [vertigo.md](vertigo.md) |
 | Stampede | `stampede` | `stampedeRev` 2 (30 Dec 2026; 1 from 27 Dec 2026) | Action | [stampede.md](stampede.md) |
 | Outpost | `outpost` | `outpostRev` 3 (the forked valleys, 2 Jan 2027; 2, The Crossing, and 1 before) | Strategy | [outpost.md](outpost.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 12 (2 Jan 2027, the taller race at the signed size; 11, the double jump flips; 9, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |

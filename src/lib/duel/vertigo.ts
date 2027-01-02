@@ -11,7 +11,7 @@ import {
   type VgCheckpoint, type VgLevel, type VgState,
 } from "@/lib/arcade/vertigo";
 import {
-  VERTIGO_REV_ROLL, vertigoRollGameFor, vrCheckpoint, vrShare, vrStdParts, VR_CHECKPOINT_INTERVAL, VR_CHECKPOINT_KEYS, type VrState,
+  VERTIGO_REV_ROLL, vertigoRollGameFor, vrCheckpoint, vrRevOf, vrShare, vrStdParts, VR_CHECKPOINT_INTERVAL, VR_CHECKPOINT_KEYS, type VrRev, type VrState,
 } from "@/lib/arcade/vertigoRoll";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
@@ -28,10 +28,11 @@ function runFor(level: VgLevel, rev = 1) {
 }
 
 type VrCheckpoint = ReturnType<typeof vrCheckpoint>;
-const rolls = new Map<VgLevel, ReturnType<typeof makeArcadeRun<VrState, VrCheckpoint>>>();
-function rollFor(level: VgLevel) {
-  let r = rolls.get(level);
-  if (!r) rolls.set(level, (r = makeArcadeRun<VrState, VrCheckpoint>({ tag: "vertigo", game: vertigoRollGameFor(level), checkpoint: vrCheckpoint, keys: VR_CHECKPOINT_KEYS, interval: VR_CHECKPOINT_INTERVAL })));
+const rolls = new Map<string, ReturnType<typeof makeArcadeRun<VrState, VrCheckpoint>>>();
+function rollFor(level: VgLevel, rev: VrRev) {
+  const key = `${rev}:${level}`;
+  let r = rolls.get(key);
+  if (!r) rolls.set(key, (r = makeArcadeRun<VrState, VrCheckpoint>({ tag: "vertigo", game: vertigoRollGameFor(level, rev), checkpoint: vrCheckpoint, keys: VR_CHECKPOINT_KEYS, interval: VR_CHECKPOINT_INTERVAL })));
   return r;
 }
 
@@ -60,9 +61,9 @@ export interface VertigoRollResult extends FlatReplay<VrState, VrCheckpoint>, Pi
   roll: NonNullable<VertigoResult["roll"]>;
 }
 
-/** The single place a rolling race's score is worked out (vertigoRev 4). */
-export function replayVertigoRollRun(seed: number, raw: string, level?: unknown, observe?: (state: VrState) => void): VertigoRollResult {
-  const r = rollFor(vgLevelOf(level)).replay(seed, raw, observe);
+/** The single place a rolling race's score is worked out (vertigoRev 4 and 5). */
+export function replayVertigoRollRun(seed: number, raw: string, level?: unknown, observe?: (state: VrState) => void, rev?: number | null): VertigoRollResult {
+  const r = rollFor(vgLevelOf(level), vrRevOf(rev)).replay(seed, raw, observe);
   const s = r.state;
   return {
     ...r, gems: 0, gemsTotal: 0, boosts: 0, coursePct: vrShare(s, 100), hops: s.hops, finished: s.ended === 1, falls: s.falls, finishTick: s.ended === 1 ? s.endTick : null, parts: vrStdParts(s),
@@ -73,8 +74,8 @@ export function replayVertigoRollRun(seed: number, raw: string, level?: unknown,
 /** The single place a Vertigo score is worked out (`rev` and `level` the stored puzzle's, none: Normal). */
 export function replayVertigoRun(seed: number, raw: string, rev?: number | null, level?: unknown, observe?: (state: VgState) => void): VertigoResult {
   const lv = vgLevelOf(level);
-  // The rolling race's state is its own (`rev` 4 in it): whatever draws or reads a run's state tells them apart by that.
-  if ((rev ?? 1) >= VERTIGO_REV_ROLL) return replayVertigoRollRun(seed, raw, lv, observe as unknown as (state: VrState) => void) as unknown as VertigoResult;
+  // The rolling race's state is its own (`rev` 4 or 5 in it): whatever draws or reads a run's state tells them apart by that.
+  if ((rev ?? 1) >= VERTIGO_REV_ROLL) return replayVertigoRollRun(seed, raw, lv, observe as unknown as (state: VrState) => void, rev) as unknown as VertigoResult;
   // `observe` (display only, the reveal's run summary): each state the replay steps to; it never changes the replay.
   const stamp = (rev ?? 1) >= VERTIGO_REV_RACE ? VERTIGO_REV_RACE : 1;
   const r = runFor(lv, stamp).replay(seed, raw, observe);

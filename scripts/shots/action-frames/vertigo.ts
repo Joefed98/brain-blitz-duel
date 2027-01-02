@@ -8,8 +8,8 @@ import { threeView } from "@/lib/three/games/vertigo3d";
 
 type Size = { width: number; height: number };
 type Ctx = CanvasRenderingContext2D;
-export function adapter(run: { seed: number; level: string; data?: { solid?: boolean } }) {
-  const game = vertigoRollGameFor(run.level as VgLevel), view = vgNewView(), gl = document.createElement("canvas");
+export function adapter(run: { seed: number; level: string; data?: { solid?: boolean; rev?: number } }) {
+  const game = vertigoRollGameFor(run.level as VgLevel, run.data?.rev), view = vgNewView(), gl = document.createElement("canvas");
   let s = game.init(run.seed), shown = -1, three: Awaited<ReturnType<typeof threeView.create>> = null;
   vgSetLiveView(view);
   if (run.data?.solid) {

@@ -1007,7 +1007,7 @@ export const vertigoRevealArt = { draw: (ctx: CanvasRenderingContext2D, s: VgSta
 /** The stage's game: the sim at the level with this renderer (canvas-size drawing). */
 export function vertigoArtGame(view: VgView | null, level?: unknown, rev?: number | null): ArcadeGame<VgState, ArcadeInputEvent | null> {
   // On vertigoRev 4 the state is the rolling race's own; everything here only draws it, by its rev.
-  const base = (rev ?? 1) >= VERTIGO_REV_ROLL ? (vertigoRollGameFor(vgLevelOf(level)) as unknown as ArcadeGame<VgState, ArcadeInputEvent | null>) : vertigoGameFor(level, rev);
+  const base = (rev ?? 1) >= VERTIGO_REV_ROLL ? (vertigoRollGameFor(vgLevelOf(level), rev) as unknown as ArcadeGame<VgState, ArcadeInputEvent | null>) : vertigoGameFor(level, rev);
   return { ...base, draw: (ctx, s, size) => drawVertigo(ctx, s, size, view) };
 }
 

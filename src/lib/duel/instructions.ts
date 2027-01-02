@@ -2260,7 +2260,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tilt or drag:", detail: "on a phone, choose in the game menu (⋮) or Settings → Game controls. With tilt, lean the phone to steer; tap and swipe as before.", helpOnly: true },
         { action: "The first through the gate wins;", detail: "short of it, the furthest along.", helpOnly: true },
         { action: "On a computer:", detail: "Left and Right or A and D steer, Space or Up hops. In the air Up, Down, Left and Right spin the ball.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has the widest roads and the gentlest corners; each level after it is quicker and narrower, with sharper corners and longer gaps.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is the shortest course, with the widest roads and the gentlest corners. Each level after it is quicker and narrower, with more walls, sharp corners and split roads, longer gaps, and less time to spare.", helpOnly: true },
         { action: "The same course", detail: "for everyone in a room, and a new one every time.", helpOnly: true },
       ],
       score: liveStdHelp("vertigo"),

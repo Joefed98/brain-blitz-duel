@@ -11,7 +11,7 @@ import { vertigoRollProof } from "../../vertigo-roll-line";
 import { type Deal, endOf, midPlay } from "./arcadeLog";
 import type { Recipes } from "./recipe";
 
-const run = (d: Deal) => ((d as { vertigoRev?: number }).vertigoRev ?? 1) >= 4 ? vertigoRollProof(d.seed, d.level).events : vgRaceRun(d.seed, vgLevelOf(d.level)).events;
+const run = (d: Deal) => ((d as { vertigoRev?: number }).vertigoRev ?? 1) >= 4 ? vertigoRollProof(d.seed, d.level, (d as { vertigoRev?: number }).vertigoRev).events : vgRaceRun(d.seed, vgLevelOf(d.level)).events;
 const letGo = (d: Deal) => run(d).filter((e) => e.t < 800);
 
 const recipes: Recipes = { easy: midPlay("easy", 9, run), expert: midPlay("expert", 14, run), win: endOf(run), "loss-edge": endOf(letGo) };

@@ -76,6 +76,11 @@ export interface VrRules {
   leap: readonly [number, number];
   /** The sections in the middle of every course at this level: one dealt from each list, then the order dealt. */
   need: readonly (readonly VrKind[])[];
+  /** vertigoRev 5: how far behind the course's best run a finish still pays all of the speed part (ticks; absent: none). */
+  grace?: number;
+  /** vertigoRev 5: how sharp the low road of three bends (thousandths of a radian a unit; absent: 90), and whether it always has its second gap. */
+  low?: number;
+  hops?: boolean;
 }
 export const VR_LEVELS: Readonly<Record<VgLevel, VrRules>> = {
   easy: {
@@ -95,6 +100,25 @@ export const VR_LEVELS: Readonly<Record<VgLevel, VrRules>> = {
     need: [["bends"], ["back", "stones"], ["side"], ["climb", "drop"], ["wall"], ["three"], ["two"]],
   },
 };
+
+/** vertigoRev 5 (2 Jan 2027, the levels made real; docs/arcade-standard/vertigo.md "vertigoRev 5"): the same race. */
+export const VR_LEVELS_V5: Readonly<Record<VgLevel, VrRules>> = {
+  easy: { ...VR_LEVELS.easy, stretch: 78, grace: 300, low: 130 },
+  normal: {
+    ...VR_LEVELS.normal, stretch: 95, grace: 240, low: 170, hops: true,
+    need: [["bends", "back"], ["wall"], ["wall", "back"], ["three"], ["three", "two"], ["stones"], ["side"]],
+  },
+  hard: {
+    ...VR_LEVELS.hard, base: 430, stretch: 62, grace: 180, low: 200, hops: true,
+    need: [["side"], ["back"], ["three"], ["wall"], ["three", "two"], ["stones"], ["wall", "back"], ["three"]],
+  },
+  expert: {
+    base: 455, stretch: 56, wide: 85, thin: 58, slab: 61, sharp: 470, side: 580, back: 1420, pinch: 74, round: [205, 225], gap: [225, 260], leap: [390, 415], grace: 60, low: 230, hops: true,
+    need: [["side"], ["back"], ["three"], ["wall"], ["three", "two"], ["stones"], ["three"], ["wall"], ["back", "side"]],
+  },
+};
+/** The level table a stamp's courses are drawn from. */
+export const vrRules = (level: VgLevel, rev: number): VrRules => (rev >= 5 ? VR_LEVELS_V5 : VR_LEVELS)[level];
 
 /* ================================ Shapes ================================ */
 
@@ -123,8 +147,8 @@ interface Sec { kind: VrKind; head: Raw[]; ways: Way[]; tail: Raw[] }
 const lenOf = (row: readonly Raw[]) => row.reduce((n, r) => n + r.len, 0);
 const poseOf = (row: readonly Raw[], from: Pose = { x: 0, y: 0, a: 0 }) => row.reduce((p, r) => go(p, r.len, r.k), from);
 
-export function vrDraw(seed: number, level: VgLevel, draws = 0): { secs: Sec[]; turns: number[] } {
-  const R = VR_LEVELS[level];
+export function vrDraw(seed: number, level: VgLevel, draws = 0, rev = 4): { secs: Sec[]; turns: number[] } {
+  const R = vrRules(level, rev);
   let st = hashInts([0x56f2, seed >>> 1, VG_LEVEL_ORDER.indexOf(level), draws]) >>> 0;
   const below = (n: number) => { const r = rngBelow(st, n); st = r.state; return r.value; };
   /** A dealt number of hundredths between two, as units. */
@@ -190,10 +214,10 @@ export function vrDraw(seed: number, level: VgLevel, draws = 0): { secs: Sec[]; 
   };
 
   const three = (): Sec => {
-    const e = flip(), K = { kerb: true }, thin = { hw: N, hw2: N };
-    const low: Raw[] = [road(2.6, K), gap(cu(R.gap[0] + 20, R.gap[1] + 30), 1.35), road(1.5, { hw: W, hw2: N }), strip(road(cu(560, 720), { ...thin, down: 0.05 }), 0), ...swing(flip(), cu(70, 120), 0.09, thin)];
-    if (below(2)) low.push(road(1.6, thin), gap(cu(R.gap[0], R.gap[1]), 0.2, N), road(1.4, thin));
-    const lowRow = [...home(low, thin, 0.09), { ...strip(road(3, thin), 0), fill: true }, road(6.5, { hw: N, hw2: W, ramp: true, kerb: false }), road(2, K)];
+    const e = flip(), K = { kerb: true }, thin = { hw: N, hw2: N }, lk = (R.low ?? 90) / 1000;
+    const low: Raw[] = [road(2.6, K), gap(cu(R.gap[0] + 20, R.gap[1] + 30), 1.35), road(1.5, { hw: W, hw2: N }), strip(road(cu(560, 720), { ...thin, down: 0.05 }), 0), ...swing(flip(), cu(70, 120), lk, thin)];
+    if (below(2) || R.hops) low.push(road(1.6, thin), gap(cu(R.gap[0], R.gap[1]), 0.2, N), road(1.4, thin));
+    const lowRow = [...home(low, thin, lk), { ...strip(road(3, thin), 0), fill: true }, road(6.5, { hw: N, hw2: W, ramp: true, kerb: false }), road(2, K)];
     const m = 0.17 + below(5) / 100, mid: Raw[] = [road(1.4, K), ...swing(e, cu(760, 860), 0.27, K, 1), road(1.2, K), road(2.6, { ...K, k: -e * m }), road(5.2, { ...K, k: e * m }), road(2.6, { ...K, k: -e * m }), { ...strip(road(3.5), e * W * 0.42, 0.24), fill: true }];
     const midRow = [...home(mid, K, 0.27, 1), road(3, { ...K, ramp: true })];
     const high: Raw[] = [road(1.4, K), ...swing(-e, cu(1480, 1620), 0.28, { ...K, down: -0.15 }, 1.15), road(cu(200, 320), K), road(3.5, { ...K, k: e * 0.13 }), road(7, { ...K, k: -e * 0.13 }), road(3.5, { ...K, k: e * 0.13 }), { ...road(1, K), fill: true }];
@@ -259,8 +283,8 @@ export function vrDraw(seed: number, level: VgLevel, draws = 0): { secs: Sec[]; 
 const q16 = (x: number) => Math.round(x * 65536);
 const qu = (x: number) => Math.round(x * U);
 
-function build(seed: number, level: VgLevel, draws: number): { c: VrCourse; clear: boolean } {
-  const { secs, turns } = vrDraw(seed, level, draws), R = VR_LEVELS[level];
+function build(seed: number, level: VgLevel, draws: number, rev: number): { c: VrCourse; clear: boolean } {
+  const { secs, turns } = vrDraw(seed, level, draws, rev), R = vrRules(level, rev);
   const pieces: VrPiece[] = [], sections: VrSection[] = [], units = secs.map((s) => lenOf(s.head) + lenOf(s.tail) + (s.ways.length ? Math.min(...s.ways.map((w) => lenOf(w.row))) : 0));
   const all = units.reduce((a, b) => a + b, 0);
   let open: { i: number; off: number }[] = [], done = 0, at: Pose = { x: 0, y: 0, a: 0 };
@@ -323,13 +347,13 @@ function build(seed: number, level: VgLevel, draws: number): { c: VrCourse; clea
 const kept = new Map<string, VrCourse>();
 export const VR_PAR_SPAN = 8192;
 /** The course for a seed and level: drawn again until no part of it lies over another. */
-export function vrCourse(seed: number, level: VgLevel): VrCourse {
-  const key = `${level}:${seed}`;
+export function vrCourse(seed: number, level: VgLevel, rev = 4): VrCourse {
+  const key = `${rev}:${level}:${seed}`;
   let c = kept.get(key);
   if (c) return c;
   const draw = Math.floor(seed / VR_PAR_SPAN), told = seed % VR_PAR_SPAN;
-  for (let n = 0; n < 40; n++) { const b = build(draw, level, n); c = b.c; if (b.clear) break; }
-  c!.par = told >= 2400 && told < 5400 ? told : Math.min(5300, Math.round((c!.units * 6000 * 60) / (VR_LEVELS[level].base * 100 * 60) / 1.42 * 60));
+  for (let n = 0; n < 40; n++) { const b = build(draw, level, n, rev); c = b.c; if (b.clear) break; }
+  c!.par = told >= 2400 && told < 5400 ? told : Math.min(5300, Math.round((c!.units * 6000 * 60) / (vrRules(level, rev).base * 100 * 60) / 1.42 * 60));
   if (kept.size > 24) kept.delete(kept.keys().next().value!);
   kept.set(key, c!);
   return c!;
