@@ -59,3 +59,29 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 ## Rendering cost
 
 Reuse the backplate and both resting valve positions.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 55.0 → 56.4 → 50.5
+- Median — 33.4 → 33.4 → 33.3
+- 95th percentile — 150.0 → 166.6 → 149.9
+- Compared with the original, the combined build was slower in 3 of 12 pairs. Mean paired difference when the combined build ran first -4.9 ms, when it ran second -5.4 ms.
+- Compared with the frame-rate branch, the combined build was slower in 3 of 12 pairs. Mean paired difference when the combined build ran first -5.6 ms, when it ran second -7.2 ms.
+
+### 375 × 667
+
+- Mean — 49.2 → 51.9 → 43.6
+- Intervals — 1587 → 1519 → 1624
+- Original run means — 56.1, 71.8, 47.4, 45.6, 42.7, 39.0
+- Frame-rate branch run means — 62.0, 59.4, 47.4, 39.7, 55.3, 50.8
+- Combined run means — 42.8, 46.5, 54.9, 45.6, 35.3, 39.0
+
+### 390 × 844
+
+- Mean — 57.7 → 58.3 → 53.7
+- Intervals — 3374 → 3526 → 3535
+- Original run means — 60.8, 67.0, 54.0, 52.9, 55.6, 57.2
+- Frame-rate branch run means — 64.9, 60.4, 56.2, 61.2, 52.9, 54.4
+- Combined run means — 53.3, 57.9, 51.5, 49.2, 47.9, 64.2
