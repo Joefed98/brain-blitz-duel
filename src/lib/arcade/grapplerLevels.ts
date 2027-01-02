@@ -34,10 +34,10 @@ export interface GrLevelSettings {
 }
 
 export const GR_LEVELS: Readonly<Record<GrLevel, GrLevelSettings>> = {
-  easy: { length: 47600, gap: 92, gate: [124, 142], river: [95, 135], slide: [35, 55], slideSpeed: 80, canopy: [9, 13], clearing: [260, 480], low: [360, 600], wheels: [3200, 5000], gates: 1, trunks: 2, bird: 1370, birdFrom: 64 },
-  normal: { length: 46600, gap: 100, gate: [110, 128], river: [100, 155], slide: [45, 75], slideSpeed: 100, canopy: [7, 11], clearing: [300, 600], low: [430, 740], wheels: [3000, 4800], gates: 2, trunks: 3, bird: 1480, birdFrom: 58 },
-  hard: { length: 45000, gap: 105, gate: [102, 118], river: [110, 170], slide: [55, 85], slideSpeed: 115, canopy: [7, 10], clearing: [340, 640], low: [520, 860], wheels: [2800, 4400], gates: 3, trunks: 3, bird: 1560, birdFrom: 54 },
-  expert: { length: 45000, gap: 110, gate: [96, 110], river: [120, 185], slide: [65, 95], slideSpeed: 130, canopy: [6, 10], clearing: [400, 720], low: [620, 980], wheels: [2600, 4200], gates: 4, trunks: 4, bird: 1640, birdFrom: 50 },
+  easy: { length: 48300, gap: 92, gate: [124, 142], river: [95, 135], slide: [35, 55], slideSpeed: 80, canopy: [9, 13], clearing: [260, 480], low: [310, 510], wheels: [3200, 5000], gates: 1, trunks: 2, bird: 1370, birdFrom: 64 },
+  normal: { length: 47600, gap: 100, gate: [110, 128], river: [100, 155], slide: [45, 75], slideSpeed: 100, canopy: [7, 11], clearing: [300, 600], low: [365, 630], wheels: [3000, 4800], gates: 2, trunks: 3, bird: 1480, birdFrom: 58 },
+  hard: { length: 46500, gap: 105, gate: [102, 118], river: [110, 170], slide: [55, 85], slideSpeed: 115, canopy: [7, 10], clearing: [340, 640], low: [390, 660], wheels: [2800, 4400], gates: 3, trunks: 3, bird: 1560, birdFrom: 54 },
+  expert: { length: 45900, gap: 110, gate: [96, 110], river: [120, 185], slide: [65, 95], slideSpeed: 130, canopy: [6, 10], clearing: [400, 720], low: [430, 720], wheels: [2600, 4200], gates: 4, trunks: 4, bird: 1640, birdFrom: 50 },
 };
 export const GR_LEVEL_NAMES = ["easy", "normal", "hard", "expert"] as const;
 export const grLevelOf = (level?: unknown): GrLevel => (level === "easy" || level === "hard" || level === "expert" ? level : "normal");

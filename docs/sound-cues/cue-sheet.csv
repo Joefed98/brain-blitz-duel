@@ -832,6 +832,10 @@ swing.gem14,Replays,Gem on a harder line (swingRev 14): the clip reaches the mom
 swing.star14,Replays,Star on a tighter swing (swingRev 14): the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,swing.star14,250,replay,swing.star14,
 swing.clear14,Replays,Section cleared (swingRev 14): the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,swing.clear14,250,replay,swing.clear14,
 swing.course14,Replays,Course cleared (swingRev 14): the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,swing.course14,250,replay,swing.course14,
+swing.wheel-throw,Replays,Thrown by a wheel (swingRev 24): the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,swing.wheel-throw,250,replay,swing.wheel-throw,
+swing.trunk-kick,Replays,A kick off a trunk (swingRev 24): the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,swing.trunk-kick,250,replay,swing.trunk-kick,
+swing.high-vine,Replays,A vine caught in the treetops (swingRev 24): the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,swing.high-vine,250,replay,swing.high-vine,
+swing.flag,Replays,The flag reached (swingRev 24): the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,swing.flag,250,replay,swing.flag,
 snip.leaf,Replays,Leaf taken: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,snip.leaf,250,replay,snip.leaf,public/sounds/snip.leaf.mp3 (from replay.moment.mp3)
 snip.level,Replays,Apple fed: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,snip.level,250,replay,snip.level,public/sounds/snip.level.mp3 (from replay.moment.mp3)
 snip.all-apples,Replays,All 10 apples: the clip reaches the moment's key tick [replays.md],,0–2 per highlight,recorded sound,snip.all-apples,250,replay,snip.all-apples,public/sounds/snip.all-apples.mp3 (from replay.moment.mp3)
@@ -2212,6 +2216,14 @@ swing.vineCreak,Grappler,"Grappler: The vine catches (swingRev 17, the jungle ca
 swing.splash,Grappler,Grappler: A miss drops the hero into the river (swingRev 17; swing.crash before; Joe's swing.splash.mp3 since 6 Nov 2026) [arcade.md],,0–10,recorded sound,swing.splash,880,game event,swing.splash,
 swing.pterodactyl,Grappler,Grappler: The pterodactyl swoops in over the last quarter (swingRev 17; swing.dragon before; Joe's swing.pterodactyl.mp3 since 6 Nov 2026) [arcade.md],,0–1,recorded sound,swing.pterodactyl,1200,game event,swing.pterodactyl,
 swing.pteroCatch,Grappler,Grappler: The pterodactyl catches the hero (swingRev 17; clayshoot.birdStartle.mp3 a little lower) [arcade.md],,0–3,recorded sound,swing.pteroCatch,600,game event,swing.pteroCatch,
+swing.pull,Grappler,Grappler: The race through the forest (swingRev 24): the rope pulled in (its note climbs with the speed) [arcade.md],,20–70,recorded sound,arc_grapple (shared),300,game event,swing.pull,
+swing.overTop,Grappler,"Grappler: The forest race: over the top of a wheel, a note higher each turn [arcade.md]",,0–20,recorded sound,arc_retro_note (shared),320,game event,swing.overTop,
+swing.goldOpen,Grappler,"Grappler: The forest race: the wheel's circle turns gold, the moment to let go (with a light tick of the phone), a note higher each turn [arcade.md]",,0–20,recorded sound,arc_fair_bell (shared),380,game event,swing.goldOpen,
+swing.fling,Grappler,Grappler: The forest race: a wheel throws him [arcade.md],,0–8,recorded sound,arc_laser_beam (shared),600,game event,swing.fling,
+swing.kick,Grappler,Grappler: The forest race: a kick off a trunk [arcade.md],,0–20,recorded sound,arc_wood_knock (shared),260,game event,swing.kick,
+swing.leap,Grappler,Grappler: The forest race: a leap off a branch or the ground [arcade.md],,0–40,recorded sound,arc_hover_tap (shared),260,game event,swing.leap,
+swing.plant,Grappler,Grappler: The forest race: his feet land on a trunk [arcade.md],,0–20,recorded sound,arc_fair_thud (shared),200,game event,swing.plant,
+swing.knock,Grappler,Grappler: The forest race: a knock on a gate's wood [arcade.md],,0–15,recorded sound,arc_wood_knock (shared),240,game event,swing.knock,
 music.swing,Grappler,Grappler: music_swing,,loop,recorded sound,music_swing,loop,music,music_swing,
 swing.finish.win,Grappler, [round-end.md],,0–1,recorded sound,swing.finish.win,1000,success sting,swing.finish.win,
 swing.sting.win,Grappler, [round-end.md],,5–40 (per move),recorded sound,swing.sting.win,200,game event,swing.sting.win,

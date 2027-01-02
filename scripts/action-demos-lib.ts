@@ -21,7 +21,18 @@ import { Human, type SkillLevel } from "./arcade-skill-bands/human";
 import type { SkillBot } from "./arcade-skill-bands/bot";
 import { orbitRev3Game, orbitStartForPuzzle } from "../src/lib/arcade/orbitRev3";
 import { replayOrbitRun } from "../src/lib/duel/orbit";
-import type { ArcadeGame } from "../src/lib/arcade/engine";
+import type { ArcadeGame, ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { grapplerRaceGame, SWING_REV_FOREST } from "../src/lib/arcade/grapplerRace";
+import { grLevelOf } from "../src/lib/arcade/grapplerLevels";
+import { replayGrapplerRun } from "../src/lib/duel/grapplerRace";
+import { runAnswer } from "./grappler/log";
+import { play, thinker } from "./grappler/players";
+
+/** Grappler's race through the forest (swingRev 24, 2 Jan 2027): the level and proved best run its puzzle carries. */
+const forestOf = (type: ActionDemoType, puzzle: PuzzleData): { level: ReturnType<typeof grLevelOf>; best: number } | null => {
+  const p = puzzle as { swingRev?: number; level?: string; best?: number };
+  return type === "swing" && (p.swingRev ?? 0) >= SWING_REV_FOREST ? { level: grLevelOf(p.level), best: p.best! } : null;
+};
 
 /** The six Action games and the field of their stored puzzle that carries the stamp. */
 export const ACTION_DEMO_GAMES = [
@@ -81,6 +92,8 @@ export function gameForPuzzle(type: ActionDemoType, puzzle: PuzzleData): ArcadeG
     if (!start) throw new Error(`orbit: no course on the puzzle (orbitRev ${stampOf(type, puzzle)})`);
     return { ...orbitRev3Game, init: start } as ArcadeGame<any, any>;
   }
+  const forest = forestOf(type, puzzle);
+  if (forest) return grapplerRaceGame(forest.level, forest.best) as ArcadeGame<any, any>;
   return specFor(type).gameFor(stampOf(type, puzzle), (puzzle as { seed: number }).seed);
 }
 
@@ -92,6 +105,13 @@ export function playDemoRun(type: ActionDemoType, puzzle: PuzzleData, bot: Skill
   const rev = stampOf(type, puzzle);
   const seed = (puzzle as { seed: number }).seed;
   const game = gameForPuzzle(type, puzzle);
+  const forest = forestOf(type, puzzle);
+  if (forest) {
+    // The forest race is played by its own master (scripts/grappler/players.ts), a different go for each level and human seed.
+    const mine: ArcadeInputEvent[] = [];
+    const end = play(seed, forest.level, thinker("master", humanSeed * 10 + DEMO_LEVELS.indexOf(level)), { log: mine, best: forest.best });
+    return { raw: appendClientCounters(runAnswer(seed, forest.level, forest.best, mine), arcadeCounters(type, end, game.score(end))), score: game.score(end) };
+  }
   const out = bot({ game, seed, rev, human: new Human(type, humanSeed, level), fixes: true });
   let state = game.init(seed);
   const checkpoints: unknown[] = [];
@@ -116,6 +136,8 @@ export function serverReplay(type: ActionDemoType, puzzle: PuzzleData, raw: stri
     const p = puzzle as Extract<PuzzleData, { type: "orbit" }>;
     return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras) as never;
   }
+  const forest = forestOf(type, puzzle);
+  if (forest) return replayGrapplerRun(seed, raw, forest.level, forest.best) as never;
   return specFor(type).replay(seed, raw, stampOf(type, puzzle));
 }
 
@@ -201,6 +223,10 @@ export function judgeWindow(type: ActionDemoType, puzzle: PuzzleData, raw: strin
     Object.assign(moments, { flips, crashes: s.saves ?? 0, sweet: bits(s.sweetGot) });
     need((s.saves ?? 0) === 0 && (s.respawns ?? 0) === 0, "a crash in the window");
     need(flips >= 3, `only ${flips} flips`);
+  } else if (forestOf(type, puzzle)) {
+    Object.assign(moments, { falls: s.falls, birds: s.birds, knocks: s.knocks, catches: s.catches, pulls: s.pulls, high: s.high });
+    need(s.falls === 0 && s.birds === 0 && s.knocks === 0, "a slip in the window");
+    need(s.catches >= 4 && s.pulls >= 3, `only ${s.catches} vines and ${s.pulls} pulls`);
   } else if (type === "swing") {
     Object.assign(moments, { restarts: s.restarts ?? 0, caught: s.caught ?? 0, streak: s.streak ?? 0, gates: s.gatesLit ?? 0 });
     need((s.restarts ?? 0) === 0 && (s.caught ?? 0) === 0, "a miss in the window");

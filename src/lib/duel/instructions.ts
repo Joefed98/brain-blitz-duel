@@ -3586,7 +3586,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
   nightshift: { goal: "Take the gold from three floors and reach the van.", how: "Tap a tile to walk there; keep out of the light." },
   flip: { goal: "Get through the cave’s 40 gates without a crash.", how: "Swipe at the wall you want. Tap to flip across." },
-  swing: { how: "Hold to catch, drag down to pull in, lift to fly." },
+  swing: { how: "Hold to catch, drag down to pull, lift to fly." },
   // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
   balltrack: { how: "Tap paddles, then press Go." },
   wordsearch: { goal: "Find every hidden word and read the leftover message.", how: "Drag in a straight line through a word." },

@@ -37,6 +37,14 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `swing.splash` | Grappler | A miss drops the hero into the river (swingRev 17; `swing.crash` before; Joe's `swing.splash.mp3` since 6 Nov 2026) | `arc_crash` | 0–10 | 880 ms |
 | `swing.pterodactyl` | Grappler | The pterodactyl swoops in over the last quarter (swingRev 17; `swing.dragon` before; Joe's `swing.pterodactyl.mp3` since 6 Nov 2026) | `arc_siren` (0.6) | 0–1 | 1200 ms |
 | `swing.pteroCatch` | Grappler | The pterodactyl catches the hero (swingRev 17; `clayshoot.birdStartle.mp3` a little lower) | `arc_crash` | 0–3 | 600 ms |
+| `swing.pull` | Grappler | The race through the forest (swingRev 24): the rope pulled in (its note climbs with the speed) | `arc_grapple` (0.3) | 20–70 | 300 ms |
+| `swing.overTop` | Grappler | The forest race: over the top of a wheel, a note higher each turn | `arc_retro_note` (0.5) | 0–20 | 320 ms |
+| `swing.goldOpen` | Grappler | The forest race: the wheel's circle turns gold, the moment to let go (with a light tick of the phone), a note higher each turn | `arc_fair_bell` (0.55) | 0–20 | 380 ms |
+| `swing.fling` | Grappler | The forest race: a wheel throws him | `arc_laser_beam` (0.5) | 0–8 | 600 ms |
+| `swing.kick` | Grappler | The forest race: a kick off a trunk | `arc_wood_knock` (0.7) | 0–20 | 260 ms |
+| `swing.leap` | Grappler | The forest race: a leap off a branch or the ground | `arc_hover_tap` (0.45) | 0–40 | 260 ms |
+| `swing.plant` | Grappler | The forest race: his feet land on a trunk | `arc_fair_thud` (0.4) | 0–20 | 200 ms |
+| `swing.knock` | Grappler | The forest race: a knock on a gate's wood | `arc_wood_knock` (0.5, rate 0.75) | 0–15 | 240 ms |
 | `wavefront.fire` | Wavefront | A shot is fired (one per volley; at most one per 120 ms, two at once) | `arc_blaster` (0.6, overlapping); own soft file `wavefront.greenBolt.mp3` at 0.36 (sound batch 4, slot volume 0.6; batch 3's `wavefront.fire.mp3` deleted) | about 250 in 90 s | 90 ms |
 | `wavefront.pierce` | Wavefront | A piercing power-up is taken | `arc_retro_pickup` | 0–3 | 100 ms |
 | `wavefront.bigExplode` | Wavefront | A ship or the armoured ship is destroyed | `arc_big_explode` (0.8) | 5–20 | 810 ms |

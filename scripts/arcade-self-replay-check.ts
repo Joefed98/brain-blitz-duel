@@ -378,6 +378,9 @@ import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
 import { SVR_CHECKPOINT_INTERVAL, swerveRaceGame, svrCheckpoint } from "@/lib/arcade/swerveRace";
 import { encodeSwerveRaceRun, replaySwerveRaceRun } from "@/lib/duel/swerveRace";
 import { swerveDealV6 } from "@/lib/duel/swerveDealV6.server";
+import { GR_CHECKPOINT_INTERVAL, grapplerRaceGame, grCheckpoint } from "@/lib/arcade/grapplerRace";
+import { encodeGrapplerRun, replayGrapplerRun } from "@/lib/duel/grapplerRace";
+import { swingDeal24 } from "@/lib/duel/swingDeal24.server";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { nightshiftGameFor, nsCheckpoint } from "@/lib/arcade/nightshift";
@@ -1972,6 +1975,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `downhill/race5-${level}`, game: downhillGameFor(level, 5), gameFor: (seed: number) => downhillGameFor(level, 5, downhill5Par(level, seed)), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 5, downhill5Par(level, seed)), seedFor: (n: number) => downhill5DealRow(level, n)[0]! })),
   // Meteor snakeRev 19 (31 Dec 2026, the rush): turns at each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `snake/rush-${lv}`, game: snakeGameFor(19, lv), checkpoint: snakeCheckpoint, mode: "events" as const, rate: 60, encode: encodeSnakeRun, replay: (seed: number, raw: string) => replaySnakeRun(seed, raw, 19, lv), seedFor: (n: number) => SNAKE19_DEALS[lv][n % SNAKE19_DEALS[lv].length]! })),
+  // Grappler swingRev 24 (2 Jan 2027, the race through the forest): holds, pulls and lifts at each level on its proved courses, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swing/forest-${level}`, interval: GR_CHECKPOINT_INTERVAL, game: grapplerRaceGame(level, 3900), checkpoint: grCheckpoint, mode: "events" as const, rate: 20, seedFor: (seed: number) => swingDeal24(level, seed).seed, encode: encodeGrapplerRun, replay: (seed: number, raw: string) => replayGrapplerRun(seed, raw, level, 3900) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

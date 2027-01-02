@@ -62,8 +62,11 @@ export const GR_MOVE = {
   mid: u(9.4),
   low: u(7.9),
   /** Running: the forest floor is slow going, a branch is quick. */
-  runFloor: u(5.5),
+  runFloor: u(4.6),
   runBranch: u(7),
+  /** What a leap at the very edge adds: a branch springs, the soft ground hardly does. */
+  offFloor: u(1.2),
+  offBranch: u(2.4),
   /** Ticks his feet hold on a trunk, and how many of them a kick is at its best for. */
   plant: 16,
   kickBest: 7,
@@ -71,7 +74,7 @@ export const GR_MOVE = {
   turns: 3,
   wind: 230,
   spin: [0, rad(0.145), rad(0.17), rad(0.195)],
-  fling: [0, u(30), u(38), u(46)],
+  fling: [0, u(31), u(41), u(50)],
   /**
    * The gold part of the circle, by turns done: where it starts (coming down the far side) and where it ends (up the near side).
    * Lift anywhere in it and the wheel throws him forward: a lift on the way down is kept until he is through the bottom (`from`).
@@ -87,6 +90,8 @@ export const GR_MOVE = {
   view: u(820),
   behind: u(215),
   ease: u(1.6),
+  /** The hardest the camera brakes when he is stopped dead at full speed. */
+  brake: u(6.5),
 } as const;
 const M = GR_MOVE;
 /** The tops of the trees: he brushes through the leaves here and goes no higher. */
@@ -330,12 +335,12 @@ function kick(s: GrState, q: number): void {
   s.kicks++;
   s.lastV = s.vx;
 }
-function leap(s: GrState, edge: boolean): void {
+function leap(s: GrState, edge: boolean, soft: boolean): void {
   s.mode = GR_AIR;
   s.since = s.coyote = 0;
   s.was = -1;
   if (edge) {
-    s.vx = Math.min(M.fast, s.vx + u(2.4));
+    s.vx = Math.min(M.fast, s.vx + (soft ? M.offFloor : M.offBranch));
     s.leaps++;
   }
   s.vy = edge ? -u(11.6) : -u(9.6);
@@ -463,7 +468,7 @@ function run(s: GrState, c: GrCourse, press: boolean): void {
   if (s.vx > pace) s.vx -= div((s.vx - pace) * (p.floor ? 9 : 2), 256) + 1;
   else s.vx = Math.min(pace, s.vx + 41);
   if (press) {
-    leap(s, p.x1 - s.x < s.vx * 8);
+    leap(s, p.x1 - s.x < s.vx * 8, p.floor);
     return;
   }
   s.x += s.vx;
@@ -612,15 +617,23 @@ function bird(s: GrState): void {
 }
 /** The camera. It only watches, and its speed changes a little at a time, so a catch, a release or a fall never jerks the picture. */
 function look(s: GrState, px: number): void {
-  // Round a wheel it watches the wheel, with the way he is about to be thrown in view. On a vine it goes with the swing and a little
+  // Round a wheel it watches the wheel, with the way he is about to be thrown in view and room for the whole of his circle. On a vine it goes with the swing and a little
   // with him. In the air and on his feet it goes with him.
   const round = s.mode === GR_ROPE && (s.turns > 0 || s.th > rad(1.7)), rope = s.mode === GR_ROPE;
-  const at = round ? s.ax + u(30) : rope ? s.ax + div((s.x - s.ax) * 3, 4) : s.x;
-  const moved = s.x - px, pace = round || Math.abs(moved) > u(60) ? 0 : clamp(rope ? div(moved * 3, 4) : moved, -u(10), u(44));
+  const at = round ? s.ax + Math.min(u(30), u(150) - s.len) : rope ? s.ax + div((s.x - s.ax) * 3, 4) : s.x;
+  const moved = s.x - px, pace = round || Math.abs(moved) > u(60) ? 0 : clamp(rope ? div(moved * 3, 4) : moved, -u(10), u(48));
   const off = at - M.behind - s.camX, more = pace + div(off, 14) - s.camV;
   // The further he is from his place on the screen, the more it may hurry.
   const most = M.ease + Math.min(M.ease, div(Math.abs(off), 90));
-  s.camV += clamp(div(more, 4), -most, most);
+  let by = clamp(div(more, 4), -most, most);
+  // Stopped dead by a trunk or thrown back, he must not be left behind: it brakes as evenly as will keep him in the picture.
+  // On a wheel what must stay in is the near side of his circle, not him: he comes back to it every turn.
+  const near = round ? s.ax - s.len : s.x, fast = s.camV - (round ? 0 : moved), room = near - s.camX - u(round ? 60 : 110);
+  if (fast > 0) {
+    const need = room > u(20) ? div(fast * fast, 2 * room) : M.brake;
+    if (need > u(1)) by = Math.min(by, -Math.min(need, M.brake, fast));
+  }
+  s.camV += by;
   s.camX += s.camV;
 }
 
@@ -652,6 +665,8 @@ export function grStep(s: GrState, e: Pick<ArcadeInputEvent, "a" | "b" | "c"> | 
   const lift = held && !s.down;
   if (lift) s.reach = s.buffer = 0;
   const px = s.x, feet = s.y + M.foot;
+  // The wheel throws him, or the branch ends, after he has moved this tick: the air takes over on the next, so no tick moves him twice.
+  let moved = false;
   if (s.mode === GR_HELD) {
     if (--s.wait <= 0) {
       s.mode = GR_RUN;
@@ -666,6 +681,7 @@ export function grStep(s: GrState, e: Pick<ArcadeInputEvent, "a" | "b" | "c"> | 
     if (s.mode === GR_ROPE) {
       if (s.ring === s.sa && c.rings[s.ring]!.kind === GR_SLIDE) s.da++;
       swing(s, c);
+      moved = true;
     }
   } else if (s.mode === GR_PLANT) {
     s.plant++;
@@ -680,10 +696,13 @@ export function grStep(s: GrState, e: Pick<ArcadeInputEvent, "a" | "b" | "c"> | 
       s.vy = u(1);
       s.slips++;
     }
-  } else if (s.mode === GR_RUN) run(s, c, press);
+  } else if (s.mode === GR_RUN) {
+    run(s, c, press);
+    moved = !press;
+  }
   if (s.mode === GR_AIR) {
     if (press && s.since > 1) {
-      if (s.coyote > 0) leap(s, true);
+      if (s.coyote > 0) leap(s, true, c.plats[s.on]!.floor);
       else if (grMeeting(s, 8)) s.buffer = 9;
       else s.reach = 1;
     }
@@ -693,7 +712,7 @@ export function grStep(s: GrState, e: Pick<ArcadeInputEvent, "a" | "b" | "c"> | 
     if (s.down && !s.reach && !s.buffer && s.since > 12) s.reach = 1;
     const q = s.reach ? grTarget(s) : null;
     if (q) grab(s, c, q);
-    else fly(s, c, feet);
+    else if (!moved) fly(s, c, feet);
   }
   if (s.mode === GR_AIR || s.mode === GR_PLANT || s.mode === GR_RUN) if (s.y > u(GR_WATER - 20)) fall(s, c);
   bird(s);
@@ -730,7 +749,7 @@ export function grStdParts(s: GrState): StdPart[] {
 }
 export const grScore = (s: GrState): number => stdScore(grStdParts(s), s.acted === 1);
 /** The band curve (liveBands.ts): the way covered, in per cent, on a straight line to the flag. */
-export const GR_BAND_CURVE = bandCurve([0, 100], [0, 150]);
+export const GR_V24_BAND_CURVE = bandCurve([0, 100], [0, 150]);
 export function grBandParts(s: GrState): BandParts {
   const parts = grStdParts(s), pct = grShare(s);
   return { units: pct, points: parts[0]!.points, bonus: parts[1]!.points, penalty: 0, finished: s.done > 0, text: `${pct}% of the way` };

@@ -43,6 +43,8 @@ import { replayInkBridgeRun } from "../src/lib/duel/inkBridge";
 import { replayBurstRun } from "../src/lib/duel/burst";
 import { replayOrbitRun } from "../src/lib/duel/orbit";
 import { replaySwingRun } from "../src/lib/duel/swing";
+import { replayGrapplerRun } from "../src/lib/duel/grapplerRace";
+import { SWING_REV_FOREST } from "../src/lib/arcade/grapplerRace";
 import { replaySnipRun } from "../src/lib/duel/snip";
 import { replayTiltRun } from "../src/lib/duel/tilt";
 import { replayBallTrackRun } from "../src/lib/duel/ballTrack";
@@ -157,7 +159,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   inkbridge: (p, a) => replayInkBridgeRun(p.seed, a, p.inkRev),
   burst: (p, a) => replayBurstRun(p.seed, a, p.burstRev),
   orbit: (p, a) => replayOrbitRun(p.seed, a, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level),
-  swing: (p, a) => replaySwingRun(p.seed, a, p.swingRev, undefined, p.level),
+  swing: (p, a) => (p.swingRev ?? 0) >= SWING_REV_FOREST ? replayGrapplerRun(p.seed, a, puzzleLevel(p), p.best) : replaySwingRun(p.seed, a, p.swingRev, undefined, p.level),
   snip: (p, a) => replaySnipRun(p.seed, a, p.snipRev),
   tilt: (p, a) => replayTiltRun(p.seed, a, p.tiltRev, p.level),
   balltrack: (p, a) => replayBallTrackRun(p.course, p.seed, a, p.btRev),

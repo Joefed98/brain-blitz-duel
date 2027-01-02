@@ -607,7 +607,9 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // Downhill's race (downhillRev 5, 31 Dec 2026; follows from the new stamp): the poles driven down in full and a landing hit hard (impact), an off-beat
 // push and a gate's pole knocked flat (tick) and a fall (error): impact 54 → 56, tick 8 → 10, error 14 → 15.
 // Meteor's skim (snakeRev 19, 31 Dec 2026; Joe: easy to see, hear and feel): a tick as the burst starts: tick 10 → 11.
-const FEEL = { success: 35, error: 16, impact: 60, tick: 11, go: 2, celebrate: 9 };
+// Grappler's forest race (swingRev 24, 2 Jan 2027; Joe: see and feel the moment to let go): a knock and a dunk (impact 60 → 62), the gold
+// opening on the wheel (tick 11 → 12) and the flag (celebrate 9 → 10).
+const FEEL = { success: 35, error: 16, impact: 62, tick: 12, go: 2, celebrate: 10 };
 // Hover hoverRev 17 (31 Dec 2026, routine consequence of the new stamp): a skip (go 1 → 2), a power skip and a crash (impact 54 → 56), a roll (success 33 → 34), a scrape (error 14 → 15).
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.

@@ -4,7 +4,7 @@ import { GR_AIR, GR_PLANT, GR_PULL, GR_RAD, GR_ROPE, GR_RUN, grInit, grStep, grT
 
 /** The first course of Normal's deal. */
 export const GR_INTRO_SEED = 1185653616;
-const TICKS = 268;
+const TICKS = 328;
 
 export function grIntroState(ticks = TICKS): GrState {
   const s = grInit(GR_INTRO_SEED, "normal");

@@ -1978,3 +1978,18 @@ beside a rock or your own older tail), a tail that grows about three a star, and
 150 for stars and 50 for gold. Pin `snakePreRush` deals snakeRev 18. Page: `docs/arcade-standard/snake.md`. Checks: `meteor-rush-check`,
 `meteor-rush-deal-check`. Two practice challenges follow the stamp: Star eater (30 stars) and Golden comet (six gold stars).
 - The intro film was recorded on snakeRev 19 and the tile and poster shot from it on 1 Jan 2027 (`scripts/staged-demos/games/snake.ts`, `photoSpecs.ts`).
+
+## Grappler, the race through the forest (2 Jan 2027): `swingRev` 24
+
+Grappler is rebuilt from the prototype Joe played and passed (`docs/prototypes/grappler-jan1/`), more zoomed out. One thumb holds to catch, drags
+down to pull the rope in, lifts to let go and taps to kick or leap, through a forest of three heights against a 90 second clock. Deal pin
+`swingPreForest`. Course 150 and Time 50 against each course's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/swing.md` "swingRev 24". Proof: `scripts/grappler-race-check.ts`; older runs: `scripts/grappler-race-legacy-check.ts`.
+
+- **The view** is 820 units across where the prototype's was 625, still on one scale, with the whole height of the forest always on screen.
+- **Over the top** is read from a gold part of the circle, a chime and a tap in the hand, not guessed: 0.43 s, 0.30 s and 0.22 s wide by the turn.
+- **The best run is a person's.** It is the best of three goes by a computer master whose thumb is as far out as a very good person's.
+- **The floor is slow.** In tuning, a player who never left the ground first got further than a beginner. The ground's pace and its leaps were cut
+  and the low vines hung closer until the vines were always the better way.
+- **A 120 course deal a level**, each course with a kept run that scores 200 through the server.
+

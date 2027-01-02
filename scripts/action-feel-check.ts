@@ -8,6 +8,7 @@
  *
  *   bun scripts/action-feel-check.ts [--part=k/n]   # shared out by game, in the order above
  */
+import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { BASTION_REV_PARTS, bastionValleyGameFor, VALLEY, valleyOpen, type ValleyState } from "../src/lib/arcade/bastionValley";
 import { BANK_REV_BEAT, cb2Init, cb2Step, CB2_PRESS_MISS, CB2_PRESS_ON, type Cb2State } from "../src/lib/arcade/chargebank2";
@@ -268,13 +269,13 @@ function inkbridge(): void {
 
 const inkRows = (level: ActionLevel): Rows => Array.from({ length: INK_ANCHOR_DEALS }, (_, d) => ({ seed: seedOf(d), events: anchorWitnessEvents(level, d) }));
 const inkSeeds = Array.from({ length: INK_ANCHOR_DEALS }, (_, d) => seedOf(d));
-const GAMES: { type: string; rev: number; deals: Readonly<Record<ActionLevel, readonly number[]>>; rows: (level: ActionLevel) => Rows; rules: () => void }[] = [
+const GAMES: { type: string; rev: number; deals: Readonly<Record<ActionLevel, readonly number[]>>; rows: (level: ActionLevel) => Rows; rules: () => void; pin?: DealPin }[] = [
   { type: "swallow", rev: 2, deals: SWALLOW2_DEALS, rows: (level) => readWitness("scripts/fixtures/swallow2-deal-witness.json.gz")[level].map((w) => ({ seed: w.seed, events: unpackLog(w.log, ARCADE_INPUT_DRAG) })), rules: swallow },
   { type: "onebolt", rev: 2, deals: ONEBOLT2_DEALS, rows: witness("onebolt2"), rules: onebolt },
   { type: "chargebank", rev: 3, deals: CHARGEBANK3_DEALS, rows: witness("chargebank3"), rules: chargebank },
   { type: "ricochet", rev: 11, deals: MOON11_DEALS, rows: witness("moon11"), rules: ricochet },
   { type: "bastion", rev: 9, deals: BASTION9_DEALS, rows: witness("bastion9"), rules: bastion },
-  { type: "swing", rev: 23, deals: SWING23_DEALS, rows: witness("swing23"), rules: swing },
+  { type: "swing", rev: 23, deals: SWING23_DEALS, rows: witness("swing23"), rules: swing, pin: "swingPreForest" }, // swingRev 24 (2 Jan 2027) is dealt now: 23 behind its pin.
   { type: "flip", rev: 18, deals: FLIP18_DEALS, rows: witness("flip18"), rules: flip },
   { type: "inkbridge", rev: 21, deals: { easy: inkSeeds, normal: inkSeeds, hard: inkSeeds, expert: inkSeeds }, rows: inkRows, rules: inkbridge },
 ];
@@ -285,7 +286,7 @@ for (const [i, g] of GAMES.entries()) {
   let full = 0;
   for (const level of LEVELS) {
     for (let n = 0; n < 12; n++) {
-      const deal = () => generatePuzzle(g.type as never, (level === "normal" ? undefined : { level }) as never) as unknown as Record<string, number>;
+      const deal = () => withDealOptions({ pins: g.pin ? [g.pin] : [] }, () => generatePuzzle(g.type as never, (level === "normal" ? undefined : { level }) as never)) as unknown as Record<string, number>;
       const [a, b] = [withSeededRandom(7300 + n, deal), withSeededRandom(7300 + n, deal)];
       ok(a[field] === g.rev && g.deals[level].includes(a["seed"]!), `${g.type} ${level} ${n}: rooms deal ${field} ${g.rev} from the proved list`);
       ok(JSON.stringify(a) === JSON.stringify(b), `${g.type} ${level} ${n}: the room's seed alone decides the deal`);
