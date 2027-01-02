@@ -340,7 +340,7 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
   const ask = input?.k === BURST_INPUT_FIRE;
   const keeps = was.rev === BURST_REV_STEPS;
   if (s.shots.length === 0) {
-    const kept = keeps && was.askAt! > 0 && tick - was.askAt <= FUSION_ASK_TICKS;
+    const kept = keeps && was.askAt! > 0 && tick - was.askAt! <= FUSION_ASK_TICKS;
     if (ask || kept) s.shots.push({ x: ask ? s.x : was.askX!, top: FLOOR * FP, short: 0 });
     if (keeps) fu.askAt = 0;
   } else if (ask && keeps) Object.assign(fu, { askAt: was.askAt ? -1 : tick, askX: s.x });
