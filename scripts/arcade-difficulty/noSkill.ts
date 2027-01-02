@@ -45,7 +45,7 @@ if (import.meta.main) {
       const spare: number[] = [];
       for (let n = 0; n < Number(deals); n++) {
         const puzzle = dealFor(type!, level, n) as any;
-        const run = (await player(puzzle, who as never)) as any;
+        const run = (await player(puzzle, who, level)) as any;
         (by[who] ??= []).push(grade(puzzle, { answer: run.raw }).score);
         if (run.spare != null) spare.push(run.spare);
       }

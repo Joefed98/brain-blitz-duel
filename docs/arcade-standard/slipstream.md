@@ -11,15 +11,29 @@ and older rounds replay exactly as before; `arcadePreDifficulty` deals revision 
 - **The dive is the skill.** A dive at the gold arrows on a bend's exit is worth 40 to 56 more speed than before and gives back
   `diveE` energy. A dive at any other moment adds almost nothing. The gold window is `swoopPerfect` either side of the exit
   (1.6 m on Easy to 1.1 m on Expert) and the dim arrows reach 6 m at every level.
-- **The score.** Distance pays up to 120 in a straight line, being over the line 30 more (150 for finishing), and the finish time
+- **The score.** Distance pays up to 110 in a straight line, being over the line 40 more (150 for finishing), and the finish time
   50: all of it for crossing before the fastest rival, falling in a straight line to none at 90 s.
 
 | Part                 |     Max | How it pays                                                                       |
 | -------------------- | ------: | --------------------------------------------------------------------------------- |
-| Race (core)          |     120 | your share of the five laps, in a straight line                                   |
-| Over the line        |      30 | for finishing                                                                     |
+| Race (core)          |     110 | your share of the five laps, in a straight line                                   |
+| Over the line        |      40 | for finishing                                                                     |
 | Finish time          |      50 | all of it for crossing before the fastest rival, in a straight line to none at 90 s |
 | **Total**            | **200** | rivals beaten, drafting, slingshots, swoops and covers score nothing of their own |
+
+### No skill, no score (2 Jan 2027, inside the same stamp)
+
+On revision 3 one touch and then nothing scored 171 on Normal. Five laps, quicker rivals and pay by distance brought that to 99,
+but sitting in the line and holding Sprint late still scored 106, so the distance now pays 110 (was 120) and the line 40 (was 30).
+`bun scripts/arcade-difficulty/noSkill.ts slipstream` measures ten such rules beside the three players, and
+`arcade-difficulty-check slipstream` holds the best of them at 100 or less on Normal. Medians over 20 deals:
+
+| Level  | Best rule with no skill | Beginner | Good | Master |
+| ------ | ----------------------: | -------: | ---: | -----: |
+| Easy   |                     101 |      105 |  182 |    199 |
+| Normal |                      97 |      102 |  167 |    199 |
+| Hard   |                      91 |      100 |  160 |    192 |
+| Expert |                      90 |       96 |  153 |    184 |
 
 ### Levels
 
