@@ -39,7 +39,47 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 What a move does, costs and scores is as it was: these are only how a finger reaches a game. Every one was made to happen with a real browser's own touches where
 `touch-check` is named; the others were read in the code and put right there.
 
-SECONDLAP
+**The six from the ranked review** (`docs/ranked-review-jan2/README.md` on `claude/ranked-review-jan2`, point 8)
+
+| Game | What was thrown away | Now |
+|---|---|---|
+| Gemstone | A swipe made while gems fall | Kept, and played as they settle |
+| Circuit Duel, Moon Climb | The second thumb while the first is down | The newest finger plays; the older one's lift lets go of nothing. The cause was the stage itself (`ArcadeCanvasStage.tsx`), which followed one finger and ignored the rest |
+| Blockzone | The flick in a stroke that slid first | A stroke can slide and then drop |
+| Wavefront | A drag that starts high on the screen | It steers from anywhere |
+| Slipstream | A slowish swipe, read as the sprint | A slide across is a swipe however slow; a thumb that settles first is the sprint; one thumb can swipe while the other sprints |
+
+All six are played by `touch-check`, which fails on each with the code as it was.
+
+**The same kind of fault, found in other games**
+
+| Game | What was thrown away | Now |
+|---|---|---|
+| Every game with plain buttons (keypads, number keys, answer tiles) | Two thumbs that overlap: a phone gives a click for neither | Each is a tap, in the order they landed (`useTwoThumbTaps.ts`) |
+| Every grid that is drawn or painted on (`GridDrag.tsx`) | A second finger joined or ended the first one's stroke; a touch the phone took was played as a release; a held piece followed any finger | One stroke, one finger; a new finger takes over only from a tap; a taken touch puts things back |
+| Breaker | The other thumb's tap to let the ball go | Counts while the first thumb drags |
+| Coral Pop | A shot let go while the last bubble flies | Leaves as it lands |
+| Spacewalk | A swipe was read only as the finger lifted, and lost if made during a hop | Taken as it is made; one during a hop is hopped on landing |
+| Meteor | An older finger's drift turned the ship | The newest finger steers |
+| Tight Fit, Hit Me | The second thumb | Each thumb plays |
+| Pinball | A held flipper lost as the other thumb pulls the plunger | Thumbs pass between the two |
+| Night Shift | A tap a little inside a wall | Goes to the open tile beside it, up to a third of a tile |
+| One Bolt, The Storm, Tilt, Downhill, Landing Lights, The Divide, Fragile, Grappler, Outpost | The second thumb | The newest finger plays |
+| Free Cell, Summit, Mahjong Solitaire, Five Hands, One Match | A tap that slid a little; a second thumb's tap | A slide of a thumb's slip is a tap; a card being dragged keeps its finger |
+| Pull!, The Divide, Vertigo | A slid tap; a slanted flick; a tap just before landing | Each counts |
+| Iron Wall, Crazy Golf, Curl Champ, Cue Ball | A pull the phone interrupted was fired or stuck; a finger already down as the balls stopped did nothing | It is dropped cleanly; the finger takes hold as they stop |
+| Apex | The stick let go above its old top edge | It steers there |
+| Rally | A resting second finger pulled the paddle back | The newest finger leads |
+| Forage, Roundabout | The second thumb, letters skipped by a fast swipe, a slid tap, the last letter of a flick | All count |
+| Swapword, Interlock, Integer Pyramid | The second thumb, and taps that slid | Both count |
+| Nucleus | Letters tapped while the last word is being checked | They start the next word |
+| Checkout, Ballpark | The second finger's dart; a drag begun while the last answer is held | Both count |
+| Tessellate, Blueprint | A tap that slid 8 to 16 px | A tap |
+| Chroma Lines, Mosaic, Loopline, Trail, Labyrinth | Squares skipped or corners cut by a fast stroke; the second finger | Every square passed is read; one stroke, one finger |
+| Shikaku, Regions | A taken touch laid a rectangle; a fast stroke could undo a solved board | Neither |
+| Island Link, Round Trip, Lightbender, Untangle | Slid taps; any finger moved or ended the drag; a taken touch spent a move | One finger; nothing is spent |
+| Skid, Topsy-Turvy | A swipe made while the board still moves | The newest is kept and played as it comes to rest |
+| Heave, Safe Cracker, Turntable, Minefield | A short swipe that was neither swipe nor tap; a slanted swipe; the second thumb; a press that slipped | Each counts |
 
 ## For another session
 
@@ -69,6 +109,8 @@ High Rise (skylineRev 16) and Grappler (swingRev 24) already keep an early tap: 
 |---|---|---|
 | Compete still moves the first time a phone ever opens it | A signed-in player's first visit | The phone has no height to remember yet |
 | Several game sounds at once after a stutter | A slowed phone: Storm's warning and bolt, Three Cups' swap, Wavefront's march | Seen only when frames bunch up on the slowed machine; the sim is right. To be heard on a phone first |
+| The host's menu between rounds still has no Leave | Any room, between rounds, as the host | It was made so and a check holds it there (link-join-check). During a round it is now there |
+| A touch that is still lost | Apex: a thumb on the unlit push button may not steer. Curl Champ: a finger already down as the aim begins. Round Trip: a very fast drag can jump a town. Minefield: a press of 300 to 380 ms with a second finger landing in it. Blueprint: a sideways slide of 16 to 28 px. Nucleus: Enter while the last word is being checked | Small, or the fix risks a throw nobody meant |
 | The finishing list moves about 30 px as a round closes | Any room, when the last player finishes | Small; the heading over it takes a second line |
 
 ## What was played

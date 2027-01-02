@@ -336,3 +336,5 @@ export const eight = (h: Hunt, pace: Pace) => night(h, pace, { picks: ["action",
 export const sixteen = (h: Hunt, pace: Pace) => night(h, pace, { picks: ["word", "number", "speed", "attention", "pattern", "logic", "retro", "sports", "cards", "action", "strategy"], rounds: 6, scoring: "placings", bots: 14, tv: true, phones: [{ name: "Ann" }, { name: "Ben", size: small, trouble: { 2: "close", 4: "back" } }] });
 /** Three on arcade games: the host leaves by the game's menu in the middle of round 2, and the other two play on to the end. */
 export const leaver = (h: Hunt, pace: Pace) => night(h, pace, { picks: ["retro", "action", "sports"], rounds: 4, scoring: "total", bots: 0, phones: [{ name: "Ann", plays: "hands", trouble: { 2: "leave by the game menu" } }, { name: "Ben", size: small, plays: "hands" }, { name: "Cy", plays: "hands" }] });
+/** Two on two arcade games, for the final board with its play of the game. */
+export const finale = (h: Hunt, pace: Pace) => night(h, pace, { picks: ["retro", "action"], rounds: 3, scoring: "total", bots: 0, phones: [{ name: "Ann", plays: "hands", size: small }, { name: "Ben", plays: "hands" }] });
