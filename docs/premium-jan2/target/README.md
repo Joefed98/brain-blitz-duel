@@ -63,3 +63,29 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 ## Rendering cost
 
 Memoize the brass plate and its layout.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 26.2 → 24.9 → 24.6
+- Median — 16.7 → 16.7 → 16.7
+- 95th percentile — 66.7 → 66.6 → 66.6
+- Compared with the original, the combined build was slower in 5 of 12 pairs. Mean paired difference when the combined build ran first -2.4 ms, when it ran second -1.3 ms.
+- Compared with the frame-rate branch, the combined build was slower in 6 of 12 pairs. Mean paired difference when the combined build ran first +0.7 ms, when it ran second -1.7 ms.
+
+### 375 × 667
+
+- Mean — 27.2 → 24.5 → 23.7
+- Intervals — 636 → 675 → 674
+- Original run means — 21.1, 33.2, 26.8, 27.3, 30.8, 25.0
+- Frame-rate branch run means — 22.5, 21.5, 25.3, 26.5, 19.7, 33.0
+- Combined run means — 23.9, 23.2, 24.9, 23.0, 24.2, 23.0
+
+### 390 × 844
+
+- Mean — 25.4 → 25.3 → 25.5
+- Intervals — 763 → 768 → 747
+- Original run means — 21.3, 27.3, 28.6, 26.4, 28.2, 21.7
+- Frame-rate branch run means — 23.9, 21.7, 24.8, 25.9, 30.8, 26.0
+- Combined run means — 22.5, 25.5, 30.0, 27.2, 24.5, 23.9
