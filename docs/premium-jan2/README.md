@@ -73,6 +73,7 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 | Hundred Metres | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/sprint/look/sheet.png) | [Centre][sprint] | [Right][sprint] | Runner contact, dust and finish landing | Median 83.4 → 83.3, mean 134.6 → 118.2, p95 416.6 → 316.7. Short mean up, p95 up. Tall mean down, p95 down. | PASS assets, sprint-agreed-check |
 | Round Trip | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/roundtrip/look/mid-play.png) | [Centre][roundtrip] | [Right][roundtrip] | Canopy light, contact and route fade | Median 33.4 → 16.7, mean 101.8 → 60.4, p95 366.7 → 183.4. Short mean up, p95 down. Tall mean down, p95 down. | PASS assets, roundtrip-agreed-check |
 | True Colours | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/truecolours/look/sheet.png) | [Centre][truecolours] | [Right][truecolours] | Wood light, answer flash and card tilt | Median 50.1 → 83.3, mean 74.7 → 113.2, p95 150.0 → 283.4. Short mean up, p95 up. Tall mean up, p95 up. | PASS assets, truecolours-agreed-check |
+| Landing Lights | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/landing/look/landing.png) | [Centre][landing] | [Right][landing] | Runway light, touchdown haze and finish | Median 50.0 → 50.1, mean 70.1 → 82.4, p95 183.4 → 266.6. Short mean up, p95 up. Tall mean down, p95 down. | PASS assets, landing-check. Pending arcade-play-check, arcade-fx-check, arcade-self-replay-check |
 
 [letterwheel]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/letterwheel
 [strikeout]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/strikeout
@@ -143,3 +144,4 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 [sprint]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/sprint
 [roundtrip]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/roundtrip
 [truecolours]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/truecolours
+[landing]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/landing
