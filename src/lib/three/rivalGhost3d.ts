@@ -6,7 +6,7 @@
 import { Color, type Material, type Mesh, type Object3D } from "three";
 
 import { characterOf, withCharacter } from "@/lib/arcade/cast/cast";
-import { ghostClear, GHOST_ALPHA, GHOST_TINT, rivalGhostNow, rivalLookNow, type CourseGhostView } from "@/lib/arcade/courseGhosts.renderer";
+import { ghostClear, RIVAL_ALPHA, RIVAL_TINT, rivalGhostNow, rivalLookNow, type CourseGhostView } from "@/lib/arcade/courseGhosts.renderer";
 
 import type { ThreeHost } from "./host";
 
@@ -31,7 +31,7 @@ class Wash {
     q.onBeforeCompile = (shader, renderer) => {
       base.call(m, shader, renderer);
       shader.uniforms["uGhost"] = this.tint;
-      shader.fragmentShader = `uniform vec3 uGhost;\n${shader.fragmentShader.replace("#include <opaque_fragment>", `outgoingLight = mix(outgoingLight, uGhost, ${GHOST_TINT.toFixed(2)});\n#include <opaque_fragment>`)}`;
+      shader.fragmentShader = `uniform vec3 uGhost;\n${shader.fragmentShader.replace("#include <opaque_fragment>", `outgoingLight = mix(outgoingLight, uGhost, ${RIVAL_TINT.toFixed(2)});\n#include <opaque_fragment>`)}`;
     };
     q.customProgramCacheKey = () => `${key.call(m)}-ghost`;
     q.transparent = true;
@@ -90,7 +90,7 @@ export class RivalGhost3d<T> {
     figure.root.visible = ready && ghost !== null;
     if (!figure.root.visible) return;
     const clear = withCharacter(who, () => place(figure.model, ghost!));
-    wash.on(figure.root, GHOST_ALPHA * ghostClear({ clear }));
+    wash.on(figure.root, RIVAL_ALPHA * ghostClear({ clear }));
   }
 
   drop(): void {
