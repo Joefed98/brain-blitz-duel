@@ -52,7 +52,7 @@ export function LiveStage({ seat, state, head, final, hud, rival, header, marks,
                 </Ring>
               )}
               <h2>{hud.missed ? `${rival.name} didn’t connect` : hud.waitLeft === null ? `${rival.name} is connecting` : `${rival.name} has ${plural(hud.waitLeft)}`}</h2>
-              {hud.waitLeft === null ? null : <p>{ranked ? "If they don’t make it, this game is yours." : "If they don’t make it, nobody scores this round."}</p>}
+              {hud.waitLeft === null ? null : <p>{ranked ? "If they don’t make it, you win the game." : "If they don’t make it, nobody scores this round."}</p>}
             </div>
             <div className="rll-seat" data-side="me">
               <h2>{hud.seated ? "You’re in" : "Connecting you"}</h2>
