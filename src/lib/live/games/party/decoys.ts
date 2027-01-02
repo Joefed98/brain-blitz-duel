@@ -6,7 +6,7 @@
  * Nobody ever stands still or runs, so a player gives themselves away only by where they go. A lamp lights when a player
  * touches it, so somebody by it is a person, and it is no use to anyone until it goes dark: whoever hangs about one is worth a look. Found out, a player bursts into their own colour, then is somebody else in the crowd
  * with every lamp they had. Expose a decoy and it is the one who pressed who is shown, and a lamp of theirs goes. Two races to five lamps: between them everybody
- * is shown for who they were, and then they are all somebody else.
+ * is shown for who they were, and then they are all somebody else. The second is worth double, so nobody is out of it.
  *
  * Who is who is drawn by the live server and is in nobody's hands until the end: a screen is sent only `view`, and a phone isn't
  * even sent the hall (../../match/secrets.ts). Places are 1,024ths of a unit here, so a picture of the hall stays small.
@@ -54,7 +54,7 @@ export const hallOf = (n: number): readonly [number, number] => [Math.round(FINE
 /** Half as wide as the hall is at `y`: narrower toward the sofa, as a TV sees it, so that nobody can walk out of the picture. */
 export const wideAt = ([w, h]: readonly [number, number], y: number): number => w - part(part(w, 3, 10), y + h, 2 * h);
 /** From the left to the right, as the phone's row of them is. */
-const POSTS = [[-72, -66], [-52, 34], [2, -72], [54, 38], [74, -64]] as const;
+const POSTS = [[-72, -66], [-54, 42], [2, -72], [56, 46], [74, -64]] as const;
 export const postsOf = (n: number): readonly (readonly [number, number])[] => {
   const [w, h] = hallOf(n);
   return POSTS.map(([x, y]) => [part(w, x, 100), part(h, y, 100)] as const);
@@ -63,7 +63,7 @@ export const postsOf = (n: number): readonly (readonly [number, number])[] => {
 export interface Decoy extends PartySeat {
   /** The lamps this player has in this race, a bit each. Their own until everybody is shown. */
   lamps: number;
-  /** Lamps from the race before, and races they were first in. */
+  /** Lamps from the race before, and the races they were first in, a bit each. */
   kept: number;
   firsts: number;
   /** Ticks until they can expose somebody again. */
@@ -137,7 +137,7 @@ function wander(s: DecoyState, i: number, posts: ReturnType<typeof postsOf>, [w,
   const [cos, sin] = [icos(s.to[i]!), isin(s.to[i]!)];
   const stuck = (x > wide - edge && cos > 0) || (x < edge - wide && cos < 0) || (y > h - edge && sin > 0) || (y < edge - h && sin < 0);
   if (--s.wait[i]! > 0 && !stuck) return;
-  if (!stuck && chance(s, 100) < 38) {
+  if (!stuck && chance(s, 100) < 32) {
     const k = chance(s, posts.length);
     s.goal[i] = k;
     s.to[i] = iatan2(posts[k]![1] - y, posts[k]![0] - x);
@@ -145,13 +145,13 @@ function wander(s: DecoyState, i: number, posts: ReturnType<typeof postsOf>, [w,
     return;
   }
   s.goal[i] = -1;
-  // Somewhere in the hall, so never long into a wall: the emptiest of three, or they would all end up in the middle.
+  // Somewhere in the hall, so never long into a wall: the emptiest of four, often an edge and most of all the front, or they would all end up in the middle.
   let [tx, ty, least] = [0, 0, Infinity];
-  for (let k = 0; k < 3; k++) {
-    const ay = chance(s, 2 * h) - h;
+  for (let k = 0; k < 4; k++) {
+    const ay = Math.max(-h, Math.min(h, chance(s, 3 * h) - part(h, 9, 10)));
     const half = wideAt([w, h], ay);
-    const ax = chance(s, 2 * half) - half;
-    const there = s.x.filter((ox, j) => far(ox - ax, s.y[j]! - ay) < FINE * 3).length;
+    const ax = Math.max(-half, Math.min(half, chance(s, 3 * half) - part(half, 3, 2)));
+    const there = s.x.filter((ox, j) => far(ox - ax, s.y[j]! - ay) < FINE * 4).length;
     if (there < least) [tx, ty, least] = [ax, ay, there];
   }
   s.to[i] = iatan2(ty - y, tx - x);
@@ -333,7 +333,7 @@ export const decoys = partySim<DecoyState>({
     const done = s.seats.flatMap((p, seat) => (p?.lamps === ALL ? [seat] : []));
     if (!done.length && s.at < DECOY.runTicks) return s;
     s.first = done.length ? done[chance(s, done.length)]! : -1;
-    if (s.first >= 0) s.seats[s.first]!.firsts++;
+    if (s.first >= 0) s.seats[s.first]!.firsts |= 1 << s.race;
     // Nobody is half shown when everybody is.
     for (const p of s.seats) if (p) p.out = 0;
     Object.assign(s, { part: s.race + 1 < DECOY.races ? 3 : 2, at: 0 });
@@ -347,9 +347,9 @@ export const decoys = partySim<DecoyState>({
   parts(s, seat) {
     const p = s.seats[seat]!;
     return [
-      { name: "Lamps", points: (p.kept + lampsOf(p.lamps)) * 12, most: 120 },
+      { name: "Lamps", points: s.race ? p.kept * 8 + lampsOf(p.lamps) * 16 : lampsOf(p.lamps) * 8, most: 120 },
       { name: "People found", points: Math.min(4, p.caught) * 10, most: 40 },
-      { name: "First to five", points: p.firsts * 20, most: 40 },
+      { name: "First to five", points: (p.firsts & 1) * 10 + (p.firsts >> 1) * 30, most: 40 },
     ];
   },
   /** What a screen may see: the hall and no more on the TV, and on a phone only the player's own lamps and shot. All of it at the end. */

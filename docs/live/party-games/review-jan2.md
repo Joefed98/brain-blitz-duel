@@ -1,6 +1,6 @@
-# The thirteen party games, played again (2 January 2027)
+# The party games, played again (2 January 2027)
 
-Joe asked three things of every game, with 3, 8 and 16 players: is it funny to watch, can a skilful player shine, and does whoever is last
+Joe asked three things of every one of the first thirteen games, with 3, 8 and 16 players: is it funny to watch, can a skilful player shine, and does whoever is last
 still have a chance? This is the answer, the three that were fixed, and the one to cut if one has to go.
 
 **How it was judged.** Every game was watched on the TV picture at all three sizes, and played 24 to 60 times a size by scripted players
@@ -67,6 +67,21 @@ old rules with the new player.
 - The middle of the shield is marked. Meet a ball with it and it goes back **on fire, half as fast again**.
 - A burning ball that beats somebody throws them in the air, and **their lamp is yours**, even if you were out.
 - Shields cover at most 40% of a stretch, balls are faster, and new balls go at whoever has the most lamps.
+
+## Bluff and Decoys, built after this review
+
+Sixty matches a size, by the same measures.
+
+| Game | Funny to watch? | A skilful player shines? | Last place has a chance? |
+|---|---|---|---|
+| Bluff | A quiet game with a loud moment about every 20 seconds. The laugh is the cups coming off | A little: 37, 18, 15% | Yes: 61, 63, 65%. The last hands are worth two chips |
+| Decoys | Yes, with eight or more: somebody presses Expose at a poor decoy. 4, 18, 48 | Well with three, a little with more: 53, 20, 10% | Some: 60, 65, 72%. The second race is worth double |
+
+Decoys was first built with two equal races, and whoever was last stayed there (79, 74, 81%). Making the second worth double, and filling the
+front of the hall, is what fixed it.
+
+The scripted players can't lie with a straight face, or notice that somebody on the sofa is grinning. Both games are mostly that, so these numbers say
+less about them than about the others.
 
 ## If one has to go: Deflect
 

@@ -1,6 +1,6 @@
 # The TV party games (2 January 2027)
 
-A whole room, 3 to 16 players, on one field on the television, each steering their own figure from their phone. Thirteen are built.
+A whole room, 3 to 16 players, on one field on the television, each steering their own figure from their phone. Fifteen are built.
 **Every one is off in the repo.** Nothing here has been tried on a real TV or a real phone.
 
 Signed pictures: `claude/party-tv-mockups-dec27` (fourteen games) and `claude/party-games-mockups-dec24` (the older eight and their
@@ -8,7 +8,7 @@ rules). Neither is merged. How the live server works: `server-plan.md` section 1
 
 ## The games
 
-All thirteen were played again and judged on 2 January, and three were fixed: `party-games/review-jan2.md`.
+The first thirteen were played again and judged on 2 January, and three were fixed: `party-games/review-jan2.md`.
 
 In the order they were built. Off Balance is the pilot and Ring Out the second, as asked. After that each one needed one new shared
 piece and was easier for the last, and the games a stranger understands quickest came first.
@@ -28,6 +28,17 @@ piece and was easier for the last, and the games a stranger understands quickest
 | Blast Maze | `blastmaze` | Drop a bomb and get round the corner. | Walls, squares, things to find |
 | Spitfire | `spitfire` | Get behind a rival and lift your thumb to fire. | Two players to one figure |
 | Going Up | `goingup` | Four lifts. The emptiest climbs highest. | A choice nobody else can see |
+| Bluff | `bluff` | Raise the bid, or say they're lying. Everybody else backs a side. | Secrets: dice only their owner is sent |
+| Decoys | `decoys` | A hall of Captains all alike. Find yourself, touch five posts, and don't look like a player. | A secret kept from its own player, and a crowd in one draw |
+
+**Secrets.** Bluff and Decoys use the live server's own way of keeping one (`server-plan.md` section 24). A phone in Bluff is sent its own dice and
+nobody else's, and the TV none. A phone in Decoys isn't sent the hall at all: where everybody is, which figure is theirs and who has how many
+lamps are only on the TV, and the TV isn't told who is who. Both show everything when the cups come off or somebody is found. The dice and the
+hall are drawn by the server as they are needed and written in the record, so the app replays the same match. A game that hides who is ahead says so
+(`hush` in the kit), and then the room's running order reads nought for everybody until it may be told.
+
+**The crowd** in Decoys (`src/lib/three/party/marchers.ts`) is up to 48 Captains in one draw, baked from the signed model. A new cast needs its own
+bake there as well as its figures.
 
 **Not built**
 
@@ -120,4 +131,5 @@ Tools, not checks: `scripts/party/judge.ts` (is it funny, does skill show, can t
 
 - Hot Potato's hidden time left is in the field every phone holds. The app never shows it, but an altered phone could read it.
 - Going Up's choices reach the other phones only while the doors are shutting, 1.3 seconds in which nobody can change theirs.
+- Decoys can't be played from a phone alone, by design: it needs the TV in sight.
 - The names haven't been searched. Joe's adviser should clear them before anything is public, Spitfire first.

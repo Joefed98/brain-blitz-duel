@@ -9,7 +9,7 @@
  *  - idle: how much of the match a player has nothing to do in, on average, and for whoever had it worst.
  */
 import { BALANCE_EVENT } from "../../src/lib/live/games/party/offBalance";
-import type { PartyEvent, PartyState } from "../../src/lib/live/games/party/kit";
+import { placesOf, type PartyEvent, type PartyState } from "../../src/lib/live/games/party/kit";
 import { GAMES } from "./games";
 import { playSim } from "./play";
 
@@ -49,7 +49,9 @@ function judge(type: string, seats: number, times: number): string {
     const run = states.filter((s) => (s as unknown as Seat)["part"] !== 0 || (s as unknown as Seat)["go"]! > 0 || (s as unknown as Seat)["slide"]! > 0 || (s as unknown as Seat)["raid"]! > 0);
     const on = run.slice(0, Math.max(1, run.length - 270));
     const lastAt = (share: number): number[] => {
-      const { places } = game.standing(on[Math.floor(on.length * share)]!);
+      // From the parts: a game that hides how it stands says nothing else.
+      const then = on[Math.floor(on.length * share)]!;
+      const places = placesOf(then.seats.map((p, k) => (p ? game.parts(then, k).reduce((sum, q) => sum + q.points, 0) : 0)), then.seats.map(Boolean));
       const low = Math.max(...places.slice(0, seats));
       return places.slice(0, seats).flatMap((q, k) => (q === low ? [k] : []));
     };

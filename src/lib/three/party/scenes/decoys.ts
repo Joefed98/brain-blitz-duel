@@ -132,13 +132,24 @@ export const scene: PartyScene<DecoyState> = {
     }, (error: unknown) => console.error("The crowd did not load", error));
     const gone = new Float32Array(most);
     let still = 0;
-    const SIZE = 1;
+    const SIZE = 1.14;
     const SHOW = 1.16;
+    /** Whoever is shown steps out from behind a post, or the sofa misses who it was. */
+    const sofa = near * Math.cos(0.54) - 0.5;
+    const inSight = (x: number, z: number): number => {
+      for (const [px, pz] of posts) {
+        if (pz <= z || pz - z > HIGH / 0.6) continue;
+        const seen = (sofa - pz) / (sofa - z);
+        const off = x * seen - px;
+        if (Math.abs(off) < 1.35) return (px + (off * px > 0 && Math.abs(off) > 0.5 ? Math.sign(px) : -Math.sign(px || 1)) * 1.35) / seen;
+      }
+      return x;
+    };
 
     return {
       on(e, { n: now }) {
         const [kind, , seat, x, y, more] = e;
-        const at = [x / FINE, 1.2, y / FINE] as const;
+        const at = [inSight(x / FINE, y / FINE), 1.2, y / FINE] as const;
         if (kind === DECOY_EVENT.touch) kit.burst([posts[more]![0], HIGH + 0.9, posts[more]![1]], { ink: PAINT.globeLit, n: 14, speed: 3, up: 4, size: 0.13 });
         if (kind === DECOY_EVENT.found) {
           kit.burst(at, { ink: PAINT.postBlack, n: 20, speed: 6, up: 8, size: 0.26, ms: 900 });
@@ -148,7 +159,7 @@ export const scene: PartyScene<DecoyState> = {
         }
         if (kind === DECOY_EVENT.wrong) {
           const p = now.seats[seat];
-          if (p) kit.burst([p.ox / FINE, 1.2, p.oy / FINE], { ink: kit.ink(seat), n: 16, speed: 4, up: 7, size: 0.2 });
+          if (p) kit.burst([inSight(p.ox / FINE, p.oy / FINE), 1.2, p.oy / FINE], { ink: kit.ink(seat), n: 16, speed: 4, up: 7, size: 0.2 });
         }
         if (kind === DECOY_EVENT.end) for (const [px, pz] of posts) kit.burst([px, HIGH + 0.9, pz], { ink: PAINT.gold, n: 12, speed: 4, up: 7, size: 0.2, ms: 1_100 });
       },
@@ -182,7 +193,7 @@ export const scene: PartyScene<DecoyState> = {
           // The winner has the middle to themselves.
           if (winners.length && Math.abs(px - stage[0]) < 1.6 + winners.length * 1.3 && pz > stage[2] - 2) return;
           if (seat !== undefined) {
-            if (!winners.includes(seat)) kit.who(seat, { x: px, z: pz, pose: next.part === 2 ? "sad" : next.part === 3 ? (next.first === seat ? "cheer" : "stand") : next.seats[seat]!.why === 1 ? "flail" : "sad", face: open ? Math.PI / 2 : face, size: SHOW });
+            if (!winners.includes(seat)) kit.who(seat, { x: inSight(px, pz), z: pz, pose: next.part === 2 ? "sad" : next.part === 3 ? (next.first === seat ? "cheer" : "stand") : next.seats[seat]!.why === 1 ? "flail" : "sad", face: open ? Math.PI / 2 : face, size: SHOW });
             return;
           }
           if (i < most) crowd?.put(i++, px, pz, face, gone[f]! + f * 0.37, still, SIZE);

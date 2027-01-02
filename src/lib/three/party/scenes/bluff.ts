@@ -46,7 +46,7 @@ export const scene: PartyScene<BluffState> = {
     const n = players.length;
     const big = Math.min(1, Math.max(0, (n - 4) / 12));
     const [RX, RZ] = [6.1 + big * 3.7, 3.7 + big * 2.7];
-    const size = 1.18 + big * 0.24;
+    const size = 1.72 - big * 0.14;
     const wood = matt(PAINT.cardWood, { rough: 0.32, metal: 0.1 });
     const gold = matt(PAINT.gold, { rough: 0.25, metal: 0.85, glow: PAINT.orange, glowK: 0.14 });
 
@@ -81,7 +81,7 @@ export const scene: PartyScene<BluffState> = {
       }
     }, [2.2, 1]);
     const wide = 52;
-    const lower = new Mesh(new PlaneGeometry(wide, 3.3), new MeshStandardMaterial({ map: panel, roughness: 0.6 }));
+    const lower = new Mesh(new PlaneGeometry(wide, 3.3), new MeshStandardMaterial({ map: panel, color: PAINT.steel, roughness: 0.8 }));
     lower.position.set(0, 1.65, back);
     const upper = new Mesh(new PlaneGeometry(wide, 12), matt(PAINT.cardWall, { rough: 0.9 }));
     upper.position.set(0, 9.2, back - 0.05);
@@ -141,7 +141,7 @@ export const scene: PartyScene<BluffState> = {
         spots.push(from + ((to - from) * k) / steps);
       }
     }
-    const cupR = 0.56 - big * 0.16;
+    const cupR = 0.47 - big * 0.08;
     const places = players.map((p, i) => {
       const a = spots[i]!;
       const [x, z] = ring(a, 0.95);
@@ -362,9 +362,9 @@ export const scene: PartyScene<BluffState> = {
           let pose: PartyPoseName = "stand";
           if (over) pose = "sad";
           else if (said) pose = q.seat === right ? "cheer" : q.seat === wrong ? "flail" : p.won ? "cheer" : "stand";
-          else if (s.part === 3) pose = q.seat === s.caller ? "aim" : q.seat === s.bidder ? "hit" : "ready";
-          else if (s.part === 4) pose = "ready";
-          else if (mine) pose = "ready";
+          else if (s.part === 3) pose = q.seat === s.caller ? "aim" : q.seat === s.bidder ? "hit" : "stand";
+          else if (s.part === 4) pose = "stand";
+          else if (mine) pose = "aim";
           else if (s.part === 1 && t > 16 && t < 50) pose = "brace";
           const look = s.part === 3 && q.seat === s.caller ? at.get(s.bidder) : undefined;
           const hop = said && p.won ? Math.abs(Math.sin(time / 130)) * 0.3 : 0;
@@ -373,7 +373,7 @@ export const scene: PartyScene<BluffState> = {
         if (winners.length) kit.camera({ at: [0, 1.9, -RZ - 1.5], back: 10.5, down: 0.16, ease: 620 });
         else {
           const close = s.part === 3 || said ? 0.92 : 1;
-          kit.camera({ at: [0, 2.2 + big * 0.5, -0.9 + big * 0.1], back: (18.4 + big * 8.4) * close, down: 0.33 + big * 0.22, ease: 800 });
+          kit.camera({ at: [0, 2.2 + big * 0.5, -0.9 + big * 0.1], back: (19 + big * 8.6) * close, down: 0.33 + big * 0.22, ease: 800 });
         }
       },
     };
