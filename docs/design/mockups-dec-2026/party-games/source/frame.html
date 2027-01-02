@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Party games frame</title><link rel="stylesheet" href="kit.css"><body><script type="module">
+const q = new URLSearchParams(location.search), [game, id] = q.get("f").split("/");
+const { frames } = await import(`./games/${game}.js`);
+await document.fonts.load("800 20px Archivo"); await document.fonts.load("900 20px Archivo"); await document.fonts.ready;
+const f = frames[id], root = document.createElement("div");
+root.className = `frame ${f.kind}`;
+if (f.kind === "ph") root.style.cssText = `width:${f.w}px;height:${f.h}px`;
+document.body.append(root);
+await f.draw(root, f.w ?? 1920, f.h ?? 1080);
+await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+window.__ready = true;
+</script></body></html>

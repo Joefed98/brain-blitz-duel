@@ -1,0 +1,4 @@
+@import url("../../source/page.css");
+.style { display: inline-block; padding: 4px 12px; background: var(--jz-surface-2); font-size: 15px; font-weight: 800; border-radius: 99px; } .g3 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; } .g3 > :first-child { grid-column: 1 / -1; }
+.lo { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 210px) 1fr; gap: 24px; margin-top: 28px; align-items: start; } .lo h3 + p { margin-bottom: 18px; }
+@media (max-width: 760px) { .g3 { grid-template-columns: 1fr; } .lo { grid-template-columns: 1fr 1fr; } .lo > div { grid-column: 1 / -1; } }

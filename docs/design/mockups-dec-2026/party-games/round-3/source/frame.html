@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Party arena frame</title><link rel="stylesheet" href="/round-3/source/r3.css"><body><script type="module">
+const [game, id] = new URLSearchParams(location.search).get("f").split("/"); await document.fonts.load("800 20px Archivo"); await document.fonts.load("900 20px Archivo"); await document.fonts.ready;
+const { draw } = await import("/round-3/source/hud.js"), p = id.match(/phone-(\d+)x(\d+)/), w = p ? +p[1] : 1920, h = p ? +p[2] : 1080, root = document.createElement("div");
+root.className = `frame ${p ? "ph" : "tv"}`; root.style.cssText = `width:${w}px;height:${h}px`; document.body.append(root); await draw(root, game, id, w, h); await Promise.all([...document.images].map((i) => i.decode())); window.__ready = true;
+</script></body></html>
