@@ -403,8 +403,9 @@ const scenarios: Record<string, (o: PhoneOptions, tag: string) => Promise<void>>
 
 /** The games each scenario opens (warmed before it, and no others: Practice's page alone takes the dev server near 4 GB). */
 const GAMES: Record<string, string[]> = { start: ["flip"], calm: ["chain", PAGE_GAME], intro: ["chain", "numhunt"], stale: [PAGE_GAME, OTHER_GAME], grade: [PAGE_GAME, "hover"] };
-/** Longest first, so the parts (every n-th) are even; every scenario is here once. In sixths since 2 Jan 2027: "intro" has a part to itself. */
-const ORDER = ["start", "grade", "calm", "intro", "stale", "loader", "offline", "back", "memory"];
+/** In the order that keeps the parts (every n-th) even; every scenario is here once. In sixths since 2 Jan 2027: "intro" and "memory" each have a
+ *  part to themselves. */
+const ORDER = ["start", "grade", "calm", "intro", "memory", "stale", "offline", "loader", "back"];
 ok(ORDER.length === Object.keys(scenarios).length && ORDER.every((n) => scenarios[n]), "every scenario is in a part");
 const chosen = ORDER.filter((name, i) => (only ? only.includes(name) : i % parts === part - 1)).map((name) => [name, scenarios[name]!] as const);
 const server = await startServer(arg("url"), 5317, 6144);
