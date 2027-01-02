@@ -1384,10 +1384,11 @@ function LiveAnswerReveal({
               className="press game-frame-icon-button flex h-11 w-11 items-center justify-center text-foreground"
               aria-label="Who’s ahead"
               aria-pressed={roomView}
-              title="Who’s ahead"
+              aria-description={roomView ? "Show the answer again" : undefined}
+              title={roomView ? "Back to the answer" : "Who’s ahead"}
               onClick={() => setRoomView((v) => !v)}
             >
-              <Icon name="leaderboard" size={20} />
+              <Icon name={roomView ? "back" : "leaderboard"} size={20} />
             </button>
           ) : null}
           <MuteToggle variant="speaker" />

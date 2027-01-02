@@ -1130,6 +1130,10 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     liveOver,
   ]);
 
+  // My score can arrive while the reveal request is still in flight. Keep
+  // that request. Retry on receipt of a score only if the reply actually
+  // withheld the answer pending submission.
+  const answerNowAvailable = !!revealed?.data.awaitingAnswer && !!myResult;
   // The correct answer only exists on the client once the round has ended.
   useEffect(() => {
     if (!duel || round < 1 || (phase !== "reveal" && phase !== "result" && phase !== "standings"))
@@ -1163,7 +1167,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [tournamentKey, phase, round, revealed?.round, revealed?.tournamentKey, revealed?.data.partial, revealed?.data.awaitingAnswer, !!myResult]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tournamentKey, phase, round, revealed?.round, revealed?.tournamentKey, revealed?.data.partial, revealed?.data.awaitingAnswer, answerNowAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Beds are requested only outside rounds; manifest music is silent until supplied.
   // The prepare, title, reveal and winner screens stay silent until their slot has a file.

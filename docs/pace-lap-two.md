@@ -54,3 +54,18 @@ The grouped trace ran alongside checks. Time to first response rose from 837 to 
 The Practice route used to rebuild the whole play shell at the timer cadence. The static frame now receives only changes to its own props. The timer, live board and finish still receive the current tick and callbacks through context. No deadline or time sample was changed.
 
 At 390 the seven-game probe before → after the frame and startup grouping changes gave these mean gaps in ms. Nucleus 171.9 → 176.6, Box Six 20.9 → 19.8, Ascend 18.1 → 17.3, Tilt insufficient → 22.8, Ink Bridge 38.9 → 19.4, Swing 31.6 → 21.1, Orbit 55.5 → 34.6. The first game still stalls. These short no-input runs cannot isolate the two changes.
+
+## Lobby and shared phases
+
+Previously a stale full read could lose the room ticket yet overwrite the players and scores. One React snapshot now holds the phase, seats, results and released puzzles. Full reads publish together, with separate ordering for newer pushed seats and results. This is a client snapshot assembled from existing access-controlled reads, not a new database transaction. The initial clock measurement overlaps the reads. The reveal request stays alive if a score arrives mid-request, with a re-read if the server withheld the answer. The lanes button points back to the answer while lanes are up.
+
+Under suppressed join broadcasts, Start appeared at 7884 → 8285 and 11522 → 7265. Both joins recovered. There is no consistent timing gain. The three-seat production run used the same local bot host and two throttled seats as the first lap. Both saw the finish, with no errors in the playthrough log. Numbers are observed dwell in round order.
+
+| Visible phase / goal | 390 before → after | 375 before → after |
+|---|---|---|
+| Answer 8000 | 2140/3810/7140 → 7380 F / 5300 F / 9820 P | 6780/6220/11090 → 7670 F / 4630 F / 7880 F |
+| Lanes 6000 | 6710/5000 → 7880 P / 7260 P | 7660/9970 → 7630 P / 7040 P |
+| Round board 5000 | 5720/6830 → 6150 P / 6040 P | 6950/4860 → 5940 P / 6190 P |
+| Overall 8000 | 10840/11000 → 6020 F / 7750 F | 7800/7940 → 7150 F / 7710 F |
+
+Late handoff, server delivery and the first rendered frame can still eat into shared windows. The answer can be revisited while lanes are up. No extra time is inserted into an existing match. Keep the late readings as failures even if sampling or an allowed early advance explains some of the difference.
