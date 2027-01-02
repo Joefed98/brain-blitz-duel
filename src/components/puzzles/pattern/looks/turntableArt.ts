@@ -221,7 +221,7 @@ export function drawWheelShadow(ctx: Ctx, g: Wheel, s: number, turn: number): vo
   ctx.save();
   ctx.translate(g.x + s * 0.032, g.y + s * 0.058);
   ctx.shadowColor = "rgb(20 6 3 / 0.7)";
-  ctx.shadowBlur = s * 0.092;
+  ctx.shadowBlur = 0;
   // The gap behind the teeth is dark all round; each tooth then throws its own edge.
   disc(ctx, (g.R + 0.045) * s);
   ctx.fillStyle = "rgb(34 14 8 / 0.92)";
@@ -442,7 +442,7 @@ export function drawJewel(ctx: Ctx, g: Wheel, s: number, turn: number, dim = 0):
   ctx.translate(x, y);
   ctx.save();
   ctx.shadowColor = "rgb(0 0 0 / 0.6)";
-  ctx.shadowBlur = r * 0.22;
+  ctx.shadowBlur = 0;
   ctx.shadowOffsetY = r * 0.16;
   disc(ctx, r * 1.17);
   ctx.fillStyle = "#2a1008";
