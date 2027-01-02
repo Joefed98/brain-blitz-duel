@@ -329,11 +329,11 @@ if (wanted("puckrush")) {
   const { puckRushPuzzle } = await import("../src/puzzles/puckrush");
   type S = import("../src/lib/arcade/puckrush").PrState;
   const LEVELS = ["easy", "normal", "hard", "expert"] as const;
-  // every serve of a perfect run at each level: at rest, just struck, going in; and the end
+  // every serve of a perfect run at each level, on puckRev 3 and at puckRev 4's signed size: at rest, just struck, going in; and the end
   const states: S[] = [];
-  for (const [i, l] of LEVELS.entries()) {
-    const at = new Map(P.prOracleEvents(i + 1, l, P.PUCKRUSH_REV_STICK).map((e) => [e.t, e]));
-    let s = P.prInit(i + 1, l, P.PUCKRUSH_REV_STICK);
+  for (const rev of [P.PUCKRUSH_REV_STICK, P.PUCKRUSH_REV_BUILD]) for (const [i, l] of LEVELS.entries()) {
+    const at = new Map(P.prOracleEvents(i + 1, l, rev).map((e) => [e.t, e]));
+    let s = P.prInit(i + 1, l, rev);
     while (!s.ended) {
       const was = s;
       s = P.prStep(s, at.get(s.tick + 1) ?? null);
@@ -349,8 +349,9 @@ if (wanted("puckrush")) {
   const tu = (v: number) => v / P.PR_U;
   let off = 0;
   let shots = 0;
-  for (const [size, reveal] of [[SCREENS[0], false], [SCREENS[1], false], [{ width: 820, height: 1128 }, false], [{ width: 390, height: 730 }, true]] as const) {
-    const sc = L.plScene(size, reveal);
+  for (const rev of [P.PUCKRUSH_REV_STICK, P.PUCKRUSH_REV_BUILD]) for (const [size, reveal] of [[SCREENS[0], false], [SCREENS[1], false], [{ width: 820, height: 1128 }, false], [{ width: 390, height: 730 }, true]] as const) {
+    const sc = L.plScene(size, reveal, { rev });
+    const body = P.prBodyOf({ rev });
     /** The piece alone in the part of the picture it should be in, with 12 px to spare all round. */
     const seen = (s: S, what: Parameters<typeof L.plLookAlone>[3], pts: { x: number; y: number }[]) => {
       const [left, top] = [Math.floor(Math.min(...pts.map((p) => p.x))) - 12, Math.floor(Math.min(...pts.map((p) => p.y))) - 90];
@@ -373,12 +374,12 @@ if (wanted("puckrush")) {
       if (top) off = Math.max(off, Math.abs(b.y0 - y0));
       shots++;
     };
-    for (const s of states.filter((_, i) => i % 5 === 0)) {
+    for (const s of states.filter((q) => q.rev === rev).filter((_, i) => i % 5 === 0)) {
       const rules = P.prDealOf(s).rules;
-      judge(s, "puck", ring(tu(s.x), tu(s.y), tu(P.PR_PR), 0.029), true);
-      judge(s, "stick", ring(tu(s.mx!), tu(s.my!), tu(P.PR3_TRIAL.stickR), 0.03));
+      judge(s, "puck", ring(tu(s.x), tu(s.y), tu(body.puckR), (0.029 * body.puckR) / P.PR_PR), true);
+      judge(s, "stick", ring(tu(s.mx!), tu(s.my!), tu(body.stickR), (0.03 * body.stickR) / P.PR3_TRIAL.stickR));
       judge(s, "keeper", ring(tu(s.kx), tu(P.PR_KY), tu(rules.keeperR), 0.02));
-      if (rules.pillars.length) judge(s, "pillars", rules.pillars.flatMap(([x, y]) => ring(tu(x), tu(y), tu(P.PR_PILLAR_R), 0.02)));
+      if (rules.pillars.length) judge(s, "pillars", rules.pillars.flatMap(([x, y]) => ring(tu(x), tu(y), tu(body.pillarR), 0.02)));
       if (rules.bar) {
         const x = tu(P.prBarX(P.prDealOf(s), s.tick));
         const [y, half] = [tu(rules.bar.y), tu(rules.bar.half)];

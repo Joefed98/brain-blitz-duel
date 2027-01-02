@@ -47,7 +47,7 @@ import {
   rallyWorldW,
   type RallyState,
 } from "./rally";
-import { RALLY_FINISH_PTS, RALLY_KIND_DIFFICULT, RALLY_KIND_MISSED, RALLY_KIND_SETUP, RALLY_KIND_STANDARD, RALLY_SETUP_PTS, rallyAttackLit } from "./rallyAttack";
+import { RALLY_KIND_DIFFICULT, RALLY_KIND_MISSED, RALLY_KIND_SETUP, RALLY_KIND_STANDARD, rallyAttackLit, rallyPtsOf } from "./rallyAttack";
 import { RALLY_FAR_WALL_H, RALLY_RAIL_H, courtAt, rallyCourtCam, type RallyCourtCam } from "./rallyCourt";
 
 type Ctx = CanvasRenderingContext2D;
@@ -82,8 +82,8 @@ export function rallyFinishPanels(state: RallyState): { left: number; w: number;
   const a = state.atk;
   if (!a) return [];
   return [
-    { left: a.standard, w: a.lv.standardW, pts: RALLY_FINISH_PTS.standard, colour: RC_EDGE },
-    { left: a.difficult, w: a.lv.difficultW, pts: RALLY_FINISH_PTS.difficult, colour: RC_GOLD },
+    { left: a.standard, w: a.lv.standardW, pts: rallyPtsOf(a).standard, colour: RC_EDGE },
+    { left: a.difficult, w: a.lv.difficultW, pts: rallyPtsOf(a).difficult, colour: RC_GOLD },
   ];
 }
 
@@ -397,7 +397,7 @@ function drawOverlay(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canv
   for (const spot of state.live ?? []) {
     const left = rallyTargetLeft(state.spots ?? [], spot);
     const c = courtAt(cam, left + RALLY_TARGET_W / 2, cam.yF, RALLY_FAR_WALL_H / 2 - 1);
-    retroText(ctx, `+${state.atk ? RALLY_SETUP_PTS : RALLY_V16_PAD_PTS}`, c.x, c.y, 12, RETRO_WHITE, "center");
+    retroText(ctx, `+${state.atk ? rallyPtsOf(state.atk).setup : RALLY_V16_PAD_PTS}`, c.x, c.y, 12, RETRO_WHITE, "center");
   }
   // rallyRev 17: each finish's points on its panel, and a white ring on a gold ball whose chance is lit.
   const lit = !!state.atk && rallyAttackLit(state);
@@ -424,9 +424,9 @@ function drawOverlay(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canv
   // The landing word beside the latest placement (CORNER +3, PAD +2, TARGET +5, +1).
   if (last && !ended && state.atk) {
     const [word, colour] =
-      last.kind === RALLY_KIND_SETUP ? [`SETUP +${RALLY_SETUP_PTS}`, "#FF8BE6"]
-      : last.kind === RALLY_KIND_STANDARD ? [`FINISH +${RALLY_FINISH_PTS.standard}`, RC_EDGE]
-      : last.kind === RALLY_KIND_DIFFICULT ? [`FINISH +${RALLY_FINISH_PTS.difficult}`, RC_GOLD]
+      last.kind === RALLY_KIND_SETUP ? [`SETUP +${rallyPtsOf(state.atk).setup}`, "#FF8BE6"]
+      : last.kind === RALLY_KIND_STANDARD ? [`FINISH +${rallyPtsOf(state.atk).standard}`, RC_EDGE]
+      : last.kind === RALLY_KIND_DIFFICULT ? [`FINISH +${rallyPtsOf(state.atk).difficult}`, RC_GOLD]
       : last.kind === RALLY_KIND_MISSED ? ["MISSED", RETRO_WHITE] : ["", RETRO_WHITE];
     const at = courtAt(cam, Math.max(110, Math.min(W - 110, last.x)), corner.y + 70);
     retroText(ctx, word!, at.x, at.y - (reducedMotion() ? 0 : last.age * 0.3), 15, colour!, "center", 3);

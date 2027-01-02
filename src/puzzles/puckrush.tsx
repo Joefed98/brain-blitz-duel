@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  PR3_TRIAL, PR_CHECKPOINT_INTERVAL, PR_INPUT_SHOT, PR_INPUT_STICK, PR_U, PR_VMAX, PR_VMIN, prCanShoot, prCheckpoint, prLevelOf, puckRevOf, PUCKRUSH_REV_DEALT, PUCKRUSH_REV_STICK, type PrState,
+  PR3_TRIAL, prBodyOf, PR_CHECKPOINT_INTERVAL, PR_INPUT_SHOT, PR_INPUT_STICK, PR_U, PR_VMAX, PR_VMIN, prCanShoot, prCheckpoint, prLevelOf, puckRevOf, PUCKRUSH_REV_DEALT, PUCKRUSH_REV_STICK, type PrState,
 } from "@/lib/arcade/puckrush";
 import {
   PR_BG, prNewView, prSetLiveView, prShotFromDrag, prStill, prTouchStarts, puckRushArtGame, drawPuckRush, type PrView,
@@ -82,7 +82,7 @@ interface Gesture {
   trail: { x: number; at: number }[];
 }
 
-/** The stage: puckRev 3's stick, or the pull-back shot of a round dealt before it. */
+/** The stage: the stick (puckRev 3 and later), or the pull-back shot of a round dealt before it. */
 function Stage(props: PuzzleStageProps) {
   const rev = props.puzzle.type === "puckrush" ? puckRevOf(props.puzzle.puckRev) : PUCKRUSH_REV_DEALT;
   return rev >= PUCKRUSH_REV_STICK ? <StickStage {...props} /> : <PullStage {...props} />;
@@ -100,7 +100,9 @@ function StickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     const art = puckRushArtGame(view, level, data?.puckRev);
     return { ...art, draw: (ctx: CanvasRenderingContext2D, s: PrState, size: { width: number; height: number }) => drawingLive(() => art.draw(ctx, s, size)) };
   }, [view, level, data?.puckRev]);
-  const signed = plSignedLook({ rev: puckRevOf(data?.puckRev) });
+  const rev = puckRevOf(data?.puckRev);
+  const body = prBodyOf({ rev });
+  const signed = plSignedLook({ rev });
   useEffect(() => {
     if (signed) preloadSportsSprites(LOOK_ART.game, LOOK_ART.names);
   }, [signed]);
@@ -127,7 +129,7 @@ function StickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   /** The stick's input: where the thumb asks for it, and whether it is touching. */
   const at = (c: 0 | 1): PointerPayload => ({ k: PR_INPUT_STICK, ...last.current, c });
   const target = (wx: number, wy: number): PointerPayload | null => {
-    const t = prStickTarget(view.size.width, view.size.height, (wx * view.size.width) / PR_WORLD_W, (wy * view.size.height) / PR_WORLD_H, mouse.current);
+    const t = prStickTarget(view.size.width, view.size.height, (wx * view.size.width) / PR_WORLD_W, (wy * view.size.height) / PR_WORLD_H, mouse.current, rev);
     if (t) last.current = t;
     return at(1);
   };
@@ -144,7 +146,7 @@ function StickStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     const y = (k.has("ArrowUp") ? 1 : 0) - (k.has("ArrowDown") ? 1 : 0);
     const up = k.has(" ") ? PR3_TRIAL.stickMax : y * KEY_SPEED;
     const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-    last.current = { a: clamp((s.mx ?? 0) + x * KEY_SPEED, -PR3_TRIAL.stickX, PR3_TRIAL.stickX), b: clamp((s.my ?? 0) + up, PR3_TRIAL.stickLow, PR3_TRIAL.stickHigh) };
+    last.current = { a: clamp((s.mx ?? 0) + x * KEY_SPEED, -body.stickX, body.stickX), b: clamp((s.my ?? 0) + up, body.stickLow, body.stickHigh) };
     return at(1);
   };
   return (

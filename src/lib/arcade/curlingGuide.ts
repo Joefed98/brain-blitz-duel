@@ -4,7 +4,7 @@
  * input mapping only: it never writes to a state, and neither the sim nor the server replay imports it.
  */
 import {
-  CURL9_READ_TICKS, CURL_AIM, CURL_OPP_SHOW, CURL_OPP_TRAVEL, CURL_SLIDE, CURL_TRAVEL, CURL_WEIGHT_MAX, CU, curlCall, curlDist, curlGoal, curlInHouse, curlOnFrost, curlRunOutlook, curlStonesFor, curlThrowOutlook,
+  CURL9_READ_TICKS, CURL_AIM, CURL_OPP_SHOW, CURL_OPP_TRAVEL, CURL_SLIDE, CURL_TRAVEL, CURL_WEIGHT_MAX, CU, curlCall, curlDist, curlGoal, curlInHouse, curlOnFrost, curlReadTicksFor, curlRunOutlook, curlSpot, curlStonesFor, curlThrowOutlook,
   isCurlLevel, ON_BUTTON, type CurlingState, type CurlLevel, type CurlOutlook,
 } from "./curling";
 
@@ -85,6 +85,9 @@ export interface CurlGuide {
   strike: boolean;
   /** Where the player asks the stone to stop (cm). */
   ghost: { x: number; y: number };
+  /** curlRev 10: the small line over the others (which stone, and that the clock waits), and the place marked on the ice for this stone. */
+  top?: string;
+  spot?: { x: number; y: number } | null;
   /** What the ghost calls for. */
   call: { broomX: number; weight: number };
   /** Where everything ends as things stand: the aim's throw, the push's, or the running stone's. */
@@ -117,6 +120,19 @@ export class CurlGuideMaker {
   private lastTravel: CurlingState | null = null;
   /** The mark the running stone is judged by: the ghost, or where the throw was to end when it was to hit. */
   private want = { x: 0, y: 0, hit: false };
+  private spotKey = -1;
+  private spot = { x: 0, y: 0 };
+
+  /** curlRev 10: the place to put this stone, worked out once as the sheet comes to rest. */
+  place(s: CurlingState): { x: number; y: number } {
+    const key = s.thrown * 1e6 + s.restTick;
+    if (key !== this.spotKey) {
+      this.spotKey = key;
+      const goal = curlGoal(s);
+      this.spot = goal.kind === "hit" ? { x: Math.round(s.x[goal.red]! / CU), y: Math.round(s.y[goal.red]! / CU) } : curlSpot(s);
+    }
+    return this.spot;
+  }
   /** How many times the sheet was really looked ahead over (the perf check counts them). */
   looks = 0;
 
@@ -136,6 +152,18 @@ export class CurlGuideMaker {
       this.call = curlCall(hold.startX, g.x, g.y, hold.turn);
     }
     return this.call;
+  }
+
+  /** curlRev 10: what this stone is for and where to put it, before every throw. */
+  private brief(s: CurlingState, hold: CurlHold, hit: boolean, touches: boolean): Pick<CurlGuide, "say" | "sub" | "tone" | "top" | "spot"> {
+    const spot = this.place(s);
+    const waits = s.tick - s.restTick <= curlReadTicksFor(s.rev);
+    const top = `Stone ${s.thrown + 1} of ${curlStonesFor(s.rev)}${waits ? " · your clock waits" : ""}`;
+    const there = Math.abs(hold.ghost.x - spot.x) <= 10 && Math.abs(hold.ghost.y - spot.y) <= 14;
+    if (hit) return { top, spot, say: "Knock the lit red away", sub: there ? "Push up past the white mark" : "Drag your gold stone onto it", tone: "gold" };
+    const say = spot.x === 0 && spot.y === 0 ? "Stop this one on the button" : "Stop this one beside the button";
+    if (there) return { top, spot, say, sub: "Now push up to the white mark", tone: "good" };
+    return { top, spot, say, sub: touches ? "This way hits a stone: try the green ring" : "Drag your gold stone to the green ring", tone: touches ? "warn" : "gold" };
   }
 
   make(s: CurlingState, hold: CurlHold): CurlGuide {
@@ -171,6 +199,7 @@ export class CurlGuideMaker {
       const adjusted = hold.ghost.x !== 0 || hold.ghost.y !== 0 || hold.nudge !== 0;
       const read = !adjusted && s.thrown > 0 && s.tick - s.restTick < CURL9_READ_TICKS ? verdict(s) : null;
       if (read) return { ...base, look: null, ...read };
+      if (s.rev >= 10) return { ...base, look: this.look, ...this.brief(s, hold, goal.kind === "hit", this.look!.hit >= 0) };
       const of = `Stone ${s.thrown + 1} of ${curlStonesFor(s.rev)}`;
       const touches = this.look!.hit >= 0;
       if (goal.kind === "hit") return { ...base, look: this.look, say: "Knock the lit red away", sub: `${of}. ${touches ? "Push up past the mark" : "Drag to aim at it"}`, tone: "gold" };

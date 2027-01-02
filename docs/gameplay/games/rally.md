@@ -18,6 +18,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · 60 seconds. Keep blue in play while attacking with gold. Horizontal drag or mouse/arrows/A/D. Contact point sets angle, lateral movement through contact adds spin. Predictable rebounds, increasing speed, narrowing paddle, bumpers. No random angle changes, standalone spin awards or separate target bonuses.
 
+**Changed** · 2 January 2027, `rallyRev` 18 · Finishes pay 26 and 33 up to 130, gold returns 3 up to 30, setups 5 up to 20, blue returns 2 up to 20. A lit ball stays lit until it scores or is lost (the agreed rule below lost the chance on a miss). Gold comes after one second, and dots show where a near gold ball will go.
+
 ## Cut
 
 **Agreed** · Remove random angles and isolated spin and target awards.
