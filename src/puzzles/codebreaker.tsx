@@ -454,7 +454,10 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
   const rows: CodeRow[] = [
     ...(code ? [{ kind: "code" as const, label: "Code", pegs: code, marks: null }] : []),
     ...codebreakerFreeRows(deal).map((r) => row("free", "Free", r)),
-    ...(replay?.rows ?? []).map((r, t) => row("try", String(t + 1), r)),
+    ...Array.from({ length: deal.tries }, (_, t): CodeRow => {
+      const r = replay?.rows[t];
+      return r ? row("try", String(t + 1), r) : { kind: "blank", label: String(t + 1), pegs: Array<null>(deal.pegs).fill(null), marks: null };
+    }),
   ];
   // On a short phone the shelves close up (never under 31 px) before the reveal's fit shrinks the board, so the shelf
   // names stay 10 px or more; with room to spare they stand as tall as in play. 210 px: the figures, title and line.

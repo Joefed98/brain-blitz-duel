@@ -263,7 +263,7 @@ export function BalanceSharedReveal({ puzzle, myAnswer, myCorrect, myMsRemaining
   const solution = codes?.map(balanceSpotOf) ?? null;
   const shown = showing === "solution" && solution ? solution : mine;
   // Compare each hanging weight with the revealed position, including the peg.
-  const elsewhere = new Set(showing === "solution" && solution ? solution.flatMap((s, w) => (s && (mine[w]?.scale !== s.scale || mine[w]?.peg !== s.peg) ? [w] : [])) : []);
+  const elsewhere = new Set(showing === "solution" && solution && mine.some(Boolean) ? solution.flatMap((s, w) => (s && (mine[w]?.scale !== s.scale || mine[w]?.peg !== s.peg) ? [w] : [])) : []);
   const shownViews = scales.map((scale, i) => scaleView(scale, group.tray, shown, i, false));
   const off = group.tray.filter((_, w) => !shown[w]);
   const word = groupWord(group.scales);
@@ -278,7 +278,7 @@ export function BalanceSharedReveal({ puzzle, myAnswer, myCorrect, myMsRemaining
           {shownViews.map((v, i) => <span key={i} className="sr-only">{`Scale ${i + 1}, left ${v.left}, right ${v.right}`}</span>)}
         </div>
         {off.length ? <p className="bal-reveal-note">{showing === "solution" ? "Stays on the tray" : "Still on the tray"}: {off.join(", ")}</p> : null}
-        {elsewhere.size ? <p className="bal-reveal-note"><span className="bal-reveal-ring" aria-hidden="true" /> Ringed weights were missing or misplaced</p> : null}
+        {elsewhere.size ? <p className="bal-reveal-note"><span className="bal-reveal-ring" aria-hidden="true" /> Ringed weights need a move</p> : null}
       </RevealBoards>
       <RevealFacts facts={[
         { label: "Level", value: `${balanceSharedLevel(run)} of ${data.scales.length}`, ...(myCorrect ? { tone: "good" as const } : {}) },

@@ -396,3 +396,12 @@
 /* Carry the last drag farther along its capsule. Leave the one missing route underlined. */
 .lk-lights line[data-final] { stroke: #ffe69b; stroke-width: 0.7; animation-duration: 840ms; }
 .lk-dusk[data-last]::after { background: #ffe69b; opacity: 1; }
+
+/* Leave the board at stage width with the missed words and decoded line below it. */
+[data-word-reveal="wordsearch"][data-wr-compact] { --wr-gap: 3px; }
+[data-word-reveal="wordsearch"] .wr-chips { gap: 3px; }
+[data-word-reveal="wordsearch"] .wr-chip { padding: 2px 6px; font-size: 12px; line-height: 16px; }
+[data-word-reveal="wordsearch"] [data-ws-reveal-message] { font-size: 14px; line-height: 18px; }
+@media (max-height: 735px) {
+  [data-word-reveal="wordsearch"] .lk-plate .lk-board { aspect-ratio: 1; }
+}

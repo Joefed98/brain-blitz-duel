@@ -638,7 +638,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         ]}
       />
       {/* G2 (21 Nov 2026): the sheet at the stage's width (was min(84vw, 340px)). */}
-      <div style={{ width: play ? "min(100%, 420px, 36svh)" : stageWidth(420), containerType: "inline-size" }}>
+      <div style={{ width: stageWidth(420), containerType: "inline-size" }}>
         {play ? (
           // Rev 8's look (Dec 2026): the board as it was played, the words not found outlined.
           <div className="lk-plate" data-look-sky="lookout">

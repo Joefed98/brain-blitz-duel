@@ -73,7 +73,7 @@ For the following logic games the driver requests Easy. The local grader sees th
 | [Colour Flood](flood/) | Slow successive ripples from the flood front. Let the last dry patch hold a larger bead of light. | Mark the first different move on both colour strips. |
 | [Ball Tracker](balltrack/) | Widen the last cup's rings on a win. Keep the wood lighter with one mixed or unlit cup. | Name the configuration shown before stepping through the last miss. Pair the best count with the number of marbles. |
 | [Minefield](minesweeper/) | Grow a pulse from the final uncovered square. Delay the shadow on the last safe square. | Put correct flags and all flags together for comparison. |
-| [Codebreaker](codebreaker/) | Hold the last clasp's spark longer and leave a shelf one peg short more visible. | Remove unused shelves below the tries and shorten the caption. |
+| [Codebreaker](codebreaker/) | Hold the last clasp's spark longer and leave a shelf one peg short more visible. | Keep the full rack for comparison and shorten the caption below the code. |
 | [Safe Cracker](safe/) | Let the door ease back slightly at the hinge. Soften the dimming when a single dial spins. | Keep the number of free clues with the count. Never draw a fabricated zero code. |
 
 [One Match](onematch/) uses the normal deal and the round-end driver's played input logs. The first bomb sends out a broader glow. One bomb left standing keeps the wood brighter. A white dot marks the start of the player's chain and a gold ring marks a winning start on missed boards. I used the game's existing art for this game. It has no finish folder in the December signed pack.

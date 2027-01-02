@@ -761,7 +761,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     ));
 
   return (
-    <div className="logic-reveal" data-flood-paint={cols === FLOOD_WIDE_COLS ? "" : undefined}>
+    <div className="logic-reveal" style={isFloodWide(puzzle) ? { rowGap: 4 } : undefined} data-flood-paint={cols === FLOOD_WIDE_COLS ? "" : undefined}>
       {/* A bounded holder keeps the reveal fitter from enlarging a tall board over the move totals. */}
       <div className="logic-reveal-board flex flex-col items-center gap-3" style={isFloodWide(puzzle) ? { overflow: "clip" } : undefined}>
         <div
