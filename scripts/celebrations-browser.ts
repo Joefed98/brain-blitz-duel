@@ -142,6 +142,7 @@
  *    Changed with Joe's approval, 2 Jan 2027 (one style): only "podium", "standings" and "final2" re-recorded with
  *    --record-off: the page's ground gains jz-slate and the player's name is jz-text-label; every other entry byte-identical.
  *    One style again, the same day: only "home" re-recorded; Create room and Join room are the one 52 px button (data-size 48 to 52).
+ *    And only "lobby3", Joe's yes the same day: its ground gains jz-slate, like every page; nothing else in it changed.
  *    Changed with Joe's approval, 2 Jan 2027: only "reveal150" ("Who’s ahead" becomes a back arrow while it is open; Box Six prints more digits on Normal since the level pace) and "final2" (two attributes in another order, the same picture); every other entry byte-identical.
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
