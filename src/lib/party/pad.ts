@@ -55,6 +55,10 @@ export interface PadRead {
   left?: number;
   /** A lives row, as so many of so many. */
   lives?: readonly [left: number, of: number];
+  /** Which of that row are lit, a bit each, when it matters which. */
+  lit?: number;
+  /** "Find me" is put away: nobody may be pointed out on the TV. */
+  unseen?: boolean;
   /** The whole phone glows hot: it is on you now. */
   alarm?: boolean;
   /** Nothing to do for now: the pad is dimmed. */

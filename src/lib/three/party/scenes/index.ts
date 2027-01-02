@@ -17,4 +17,5 @@ export const PARTY_SCENES: Readonly<Record<PartyType, () => Promise<{ scene: Par
   spitfire: () => import("./spitfire") as unknown as Promise<{ scene: PartyScene }>,
   goingup: () => import("./goingUp") as unknown as Promise<{ scene: PartyScene }>,
   bluff: () => import("./bluff") as unknown as Promise<{ scene: PartyScene }>,
+  decoys: () => import("./decoys") as unknown as Promise<{ scene: PartyScene }>,
 };

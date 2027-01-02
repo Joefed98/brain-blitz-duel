@@ -13,6 +13,7 @@ import { MAZE, mazeSize, SQUARE, squareOf, wallOrder, type MazeState } from "../
 import { type UpState } from "../../src/lib/live/games/party/goingUp";
 import { leader, SKY, type SkyState } from "../../src/lib/live/games/party/spitfire";
 import { BLUFF_SAY, bidPad, counts, diceOut, fewest, maySide, type Bid, type BluffState } from "../../src/lib/live/games/party/bluff";
+import { DECOY, FINE, postsOf, type DecoyState } from "../../src/lib/live/games/party/decoys";
 import { UNIT } from "../../src/lib/live/games/party/kit";
 import { stick, type Play } from "./play";
 
@@ -529,4 +530,71 @@ export const bluffPlay: Play<BluffState> = (s, seat, m) => {
     Object.assign(m.note, { px: pad.x, py: pad.y });
   }
   return { x: m.note["px"]!, y: m.note["py"]!, pick: m.note["pick"]!, held: t % 50 > 6 && t % 50 < 26 };
+};
+
+/**
+ * Isn't told which figure it is, as nobody is. It holds its stick one way, watches the TV for who turns that way, and only then makes
+ * for its lamps, a good one for those that are dark and have company; it watches the lamps that glow for who was by them. A weak one sees less, and presses on a whim.
+ */
+export const decoyPlay: Play<DecoyState> = (s, seat, m) => {
+  const p = s.seats[seat]!;
+  const tv = m.tv as DecoyState | null;
+  const n = m.note;
+  const still = { x: 0, y: 0, held: false };
+  if (s.part >= 2 || p.out) {
+    for (const k of Object.keys(n)) delete n[k];
+    return still;
+  }
+  if ((n["till"] ?? 0) <= m.tick) Object.assign(n, { way: m.roll(65_536), held: m.tick, till: m.tick + 70 + m.roll(50) });
+  const push = (way: number): { x: number; y: number } => ({ x: Math.round(Math.cos((way / 65_536) * Math.PI * 2) * 16), y: Math.round(Math.sin((way / 65_536) * Math.PI * 2) * 16) });
+  if (!tv?.x.length) return { ...push(n["way"]!), held: false };
+  const count = tv.x.length;
+  const turn = (a: number, b: number): number => Math.abs(((((b - a + 32_768) % 65_536) + 65_536) % 65_536) - 32_768);
+  // Who is going the way the stick has been held for a while?
+  const posts = postsOf(tv.n);
+  const gap = 9_000 - 5_000 * m.skill;
+  if (m.tick - n["held"]! > 46 + 16 * (1 - m.skill) && m.tick - (n["saw"] ?? 0) >= 8) {
+    n["saw"] = m.tick;
+    for (let i = 0; i < count; i++) {
+      // Nobody watches everybody at once.
+      if (m.roll(1_000) > 350 + 620 * m.skill) continue;
+      n[`e${i}`] = Math.max(-4, Math.min(9, (n[`e${i}`] ?? 0) + (turn(tv.a[i]!, n["way"]!) < gap ? 1 : -2)));
+    }
+  }
+  // Who was by a lamp as it lit up?
+  tv.lit.forEach((t, k) => {
+    if (t <= (n[`l${k}`] ?? 0)) return void (n[`l${k}`] = t);
+    n[`l${k}`] = t;
+    // A weak one was looking elsewhere.
+    if (m.roll(1_000) > 250 + 750 * m.skill) return;
+    const by = tv.x.flatMap((x, i) => (Math.hypot(x - posts[k]![0], tv.y[i]! - posts[k]![1]) < DECOY.touch * 1.15 ? [i] : []));
+    for (const i of by) n[`u${i}`] = (n[`u${i}`] ?? 0) + 1 / by.length;
+  });
+  const order = Array.from({ length: count }, (_, i) => i).sort((a, b) => (n[`e${b}`] ?? 0) - (n[`e${a}`] ?? 0));
+  const [me, other] = [order[0]!, order[1]!];
+  const sure = (n[`e${me}`] ?? 0) >= 4 && (n[`e${me}`] ?? 0) - (n[`e${other}`] ?? 0) >= 2;
+  if (!sure) {
+    // Another way, so that those who only happened to go the same one drop out.
+    if (m.tick - n["held"]! > 100) Object.assign(n, { way: (n["way"]! + 16_384 + m.roll(32_768)) % 65_536, held: m.tick, till: m.tick + 130 });
+    const whim = s.part === 1 && !p.ready && m.skill < 0.3 && m.roll(160) === 0;
+    return { ...push(n["way"]!), held: whim };
+  }
+  const [x, y] = [tv.x[me]!, tv.y[me]!];
+  const want = posts.flatMap(([px, py], k) => ((p.lamps >> k) & 1 ? [] : [[px, py, Math.hypot(px - x, py - y) + m.skill * (2 * Math.max(0, tv.lit[k]! * DECOY.march - Math.hypot(px - x, py - y)) - 500 * Math.min(3, tv.x.filter((ox, i) => i !== me && Math.hypot(ox - px, tv.y[i]! - py) < DECOY.touch * 1.15).length))] as const])).sort((a, b) => a[2] - b[2])[0];
+  if (want && m.tick - n["held"]! > 62) {
+    // Steers round whatever lamp stands between, and a good one not too straight.
+    const way = Math.round((Math.atan2(want[1] - y, want[0] - x) / (Math.PI * 2)) * 65_536) + (m.roll(2) ? 1 : -1) * Math.round(m.skill * 1_500) + (Math.hypot(want[0] - x, want[1] - y) < FINE * 2.2 ? 0 : m.roll(3_000) - 1_500);
+    Object.assign(n, { way: ((way % 65_536) + 65_536) % 65_536, held: m.tick, till: m.tick + 200 });
+  }
+  let held = false;
+  if (s.part === 1 && !p.ready) {
+    const near = tv.x.flatMap((ox, i) => {
+      const d = Math.hypot(ox - x, tv.y[i]! - y);
+      const at = Math.round((Math.atan2(tv.y[i]! - y, ox - x) / (Math.PI * 2)) * 65_536);
+      return i !== me && d < DECOY.reach * 0.95 && turn(tv.a[me]!, at) < DECOY.wide * 0.9 ? [[i, d] as const] : [];
+    }).sort((a, b) => a[1] - b[1])[0];
+    const doubt = near ? (n[`u${near[0]}`] ?? 0) : 0;
+    held = !!near && (doubt > 0.42 + m.skill * (16 - tv.n) * 0.022 || (m.skill < 0.4 && m.roll(140) === 0));
+  }
+  return { ...push(n["way"]!), held };
 };

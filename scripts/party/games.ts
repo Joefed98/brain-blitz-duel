@@ -13,8 +13,9 @@ import { brink } from "../../src/lib/live/games/party/brink";
 import { deadStill } from "../../src/lib/live/games/party/deadStill";
 import { deflect } from "../../src/lib/live/games/party/deflect";
 import { bluff } from "../../src/lib/live/games/party/bluff";
+import { decoys } from "../../src/lib/live/games/party/decoys";
 import { goldGrab } from "../../src/lib/live/games/party/goldGrab";
-import { balancePlay, bluffPlay, brinkPlay, deflectPlay, floorPlay, goldPlay, jumpPlay, mazePlay, potatoPlay, ringPlay, skyPlay, upPlay, stillPlay, stormPlay } from "./bots";
+import { balancePlay, bluffPlay, decoyPlay, brinkPlay, deflectPlay, floorPlay, goldPlay, jumpPlay, mazePlay, potatoPlay, ringPlay, skyPlay, upPlay, stillPlay, stormPlay } from "./bots";
 import type { Play } from "./play";
 
 export interface ScriptedGame {
@@ -44,4 +45,5 @@ export const GAMES: Readonly<Record<string, ScriptedGame>> = {
   spitfire: line(spitfire, skyPlay),
   goingup: { ...line(goingUp, upPlay), luck: true },
   bluff: line(bluff, bluffPlay),
+  decoys: line(decoys, decoyPlay),
 };

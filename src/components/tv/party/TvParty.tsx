@@ -35,6 +35,11 @@ export interface TvPartyProps {
 
 /** The moment a TV draws: between the two ticks round `tick`, both as settled as they are known. */
 export function seenAt<S extends PartyState>(phone: CrowdPhone<S>, tick: number, now: number): Seen<S> | null {
+  if (phone.game.view) {
+    // Pictures ten a second: between the two of them.
+    const pair = phone.between(tick);
+    return pair && { s: pair[0], n: pair[1], k: pair[2], tick: Math.min(tick, pair[1].tick) };
+  }
   const s = phone.at(tick, now);
   const n = s && phone.at(tick + 1, now);
   return s && n ? { s, n, k: n === s ? 0 : Math.min(1, Math.max(0, tick - s.tick)), tick: Math.min(tick, n.tick) } : null;

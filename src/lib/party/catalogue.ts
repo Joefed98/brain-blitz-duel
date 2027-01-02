@@ -10,6 +10,7 @@ import { PARTY_BLAST_MAZE_ENABLED } from "../../config/partyBlastMazeConfig";
 import { PARTY_BLUFF_ENABLED } from "../../config/partyBluffConfig";
 import { PARTY_BRINK_ENABLED } from "../../config/partyBrinkConfig";
 import { PARTY_DEAD_STILL_ENABLED } from "../../config/partyDeadStillConfig";
+import { PARTY_DECOYS_ENABLED } from "../../config/partyDecoysConfig";
 import { PARTY_DEFLECT_ENABLED } from "../../config/partyDeflectConfig";
 import { PARTY_GOING_UP_ENABLED } from "../../config/partyGoingUpConfig";
 import { PARTY_GOLD_GRAB_ENABLED } from "../../config/partyGoldGrabConfig";
@@ -49,6 +50,7 @@ export const PARTY_GAMES = {
   spitfire: { name: "Spitfire", line: "Get behind a rival and lift your thumb to fire.", live: { id: "spitfire", rev: 1 }, seconds: 85, seats: ALL, on: PARTY_SPITFIRE_ENABLED },
   goingup: { name: "Going Up", line: "Four lifts. The emptiest climbs highest.", live: { id: "goingup", rev: 1 }, seconds: 94, seats: ALL, on: PARTY_GOING_UP_ENABLED },
   bluff: { name: "Bluff", line: "Say how many dice there are. Raise it, or call the lie.", live: { id: "bluff", rev: 1 }, seconds: 155, seats: ALL, on: PARTY_BLUFF_ENABLED },
+  decoys: { name: "Decoys", line: "Everyone looks the same. Touch five lamps before anyone spots you.", live: { id: "decoys", rev: 1 }, seconds: 147, seats: ALL, on: PARTY_DECOYS_ENABLED },
 } as const satisfies Record<string, PartyGameInfo>;
 
 /** A party game's id, which is also its rounds' type. Stored: never rename one, and never one an ordinary game has or had (party-round-check). */

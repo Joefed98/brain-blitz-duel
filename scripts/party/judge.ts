@@ -30,6 +30,7 @@ const READ: Record<string, { laugh: readonly number[]; done: (e: PartyEvent) => 
   spitfire: { laugh: [2], done: () => true, idle: (p, s) => ((s as unknown as { planes: Seat[] }).planes[p["plane"]!]?.["down"] ?? 0) > 0 },
   goingup: { laugh: [4], done: () => true, idle: (_, s) => s["part"] !== 1 },
   bluff: { laugh: [5], done: () => true, idle: () => false },
+  decoys: { laugh: [2, 3], done: (e) => e[0] === 2, idle: (p) => p["out"]! > 0 },
 };
 
 const mean = (l: readonly number[]): number => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);

@@ -41,9 +41,11 @@ else {
   const run = playSim(game, play as never, { seats: n, seed, skills, keep: true });
   const { states } = run;
   Object.assign(theatre, { ticks: run.ticks, states, events: states.flatMap((s) => s.events.filter((e) => e[1] === s.tick)), skills });
-  if (q.get("view") === "pad") pad(states, run.hands, game);
+  // As each screen is sent it: a game that keeps something back shows here only what it would there.
+  const sent = (who: number): PartyState[] => (game.view ? states.map((s) => game.view!(s, who)) : states);
+  if (q.get("view") === "pad") pad(sent(seat), run.hands, game);
   else if (q.get("view") === "after") after(states, game);
-  else tv(states);
+  else tv(sent(-1));
 }
 
 function tv(states: PartyState[]): void {

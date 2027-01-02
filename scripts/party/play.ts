@@ -16,6 +16,8 @@ export interface Mind {
   note: Record<string, number>;
   /** The tick of the field it is looking at. */
   tick: number;
+  /** The TV's picture, in a game that keeps some of it from the phones; null when there is no TV to look at. */
+  tv: PartyState | null;
   /** What only its own phone is told (a game with secrets): this hand's numbers. */
   own: readonly number[];
 }
@@ -23,7 +25,7 @@ export interface Mind {
 export type Play<S> = (s: S, seat: number, mind: Mind) => PadNow;
 
 export const SETUP: CrowdSetup = { level: "normal", deal: [], rules: 1 };
-export const mindOf = (seed: number, skill: number): Mind => ({ skill, roll: simRandom(seed), note: {}, tick: 0, own: [] });
+export const mindOf = (seed: number, skill: number): Mind => ({ skill, roll: simRandom(seed), note: {}, tick: 0, tv: null, own: [] });
 /** A stick pushed toward (x, y), as the phone sends it. */
 export function stick(x: number, y: number, push = 1): { x: number; y: number } {
   const long = Math.hypot(x, y);
@@ -56,6 +58,7 @@ export function playSim<S extends PartyState>(game: PartySim<S>, play: Play<S>, 
         const view = seen[Math.max(0, seen.length - late)]!;
         m.tick = view.tick;
         m.own = ownOf(view, i);
+        if (game.view) m.tv = game.view(view, -1);
         if (view.seats[i]) pads[i] = play(game.view ? game.view(view, i) : view, i, m);
       }
       const p = pads[i]!;

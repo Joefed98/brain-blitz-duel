@@ -317,17 +317,19 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
           <span className="party-who">
             <FitName text={me.name} className="party-name" />
             {shown.lives ? (
-              <span className="party-lives" role="img" aria-label={`${shown.lives[0]} of ${shown.lives[1]} left`}>
-                {Array.from({ length: shown.lives[1] }, (_, i) => <i key={i} data-on={i < shown.lives![0] ? "" : undefined} />)}
+              <span className="party-lives" role="img" aria-label={`${shown.lives[0]} of ${shown.lives[1]} ${shown.lit === undefined ? "left" : "lit"}`}>
+                {Array.from({ length: shown.lives[1] }, (_, i) => <i key={i} data-on={(shown.lit === undefined ? i < shown.lives![0] : (shown.lit >> i) & 1) ? "" : undefined} />)}
               </span>
             ) : (
               <span className="party-status">{shown.status}</span>
             )}
           </span>
         </button>
-        <button type="button" className="party-find" onClick={find} disabled={finding || mode !== "play"}>
-          {finding ? "On the TV" : "Find me"}
-        </button>
+        {shown.unseen ? null : (
+          <button type="button" className="party-find" onClick={find} disabled={finding || mode !== "play"}>
+            {finding ? "On the TV" : "Find me"}
+          </button>
+        )}
       </header>
       <div className="party-say" role="status">
         <FitName text={shown.head} className="party-head" />

@@ -129,6 +129,15 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
     ],
     score: "10 a chip, up to 120, and up to 80 for your place.",
   },
+  decoys: {
+    how: [
+      { action: "Which one is you?", detail: "Move your stick and see who turns." },
+      { action: "Touch all five lamps", detail: "without being noticed. A lit one is no use until it goes dark." },
+      { action: "Expose", detail: "whoever you’re facing if they walk like a person. Get it wrong and it’s you who is shown." },
+      { action: "Found out?", detail: "You’re somebody else in the crowd, and you keep your lamps. Two races.", helpOnly: true },
+    ],
+    score: "12 a lamp in each race, 10 for everyone you find, up to 40, and 20 for being first to all five.",
+  },
 };
 export const PARTY_WORDS: Readonly<Record<string, LiveWords>> = Object.fromEntries(
   PARTY_TYPES.map((type) => [partyKey(type), { goal: PARTY_GAMES[type].line, ...HOW[type], how: [{ action: "Look at the TV.", detail: "Your phone is the controller." }, ...HOW[type].how], seconds: PARTY_GAMES[type].seconds }]),

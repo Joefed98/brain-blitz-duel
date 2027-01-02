@@ -48,6 +48,10 @@ const app = Bun.serve({
 const worker = new LocalWorker();
 const url = (round: number) => `${worker.base}/crowd/ws?room=${SIM_ROOM}&gi=0&round=${round}`;
 
+/** One number for a state as a TV has it: the match's own sum, or, where it is only sent a picture, the picture's every figure. */
+const drawn = (game: { sums(s: PartyState): readonly number[]; view?: unknown }, s: PartyState): number =>
+  fieldChecksum(game.view ? [...JSON.stringify(s)].map((c) => c.charCodeAt(0)) : game.sums(s));
+
 /** A phone or the TV at a real socket, coming back by itself whenever its line has gone. */
 class Screen {
   line!: Line<CrowdServerMessage>;
@@ -87,7 +91,7 @@ class Screen {
     this.ahead.push(Math.max(0, s.tick - phone.settled.tick));
     if (s.tick <= phone.settled.tick) {
       this.settledDraws++;
-      this.drew.set(s.tick, fieldChecksum(phone.game.sums(s)));
+      this.drew.set(s.tick, drawn(phone.game, s));
     }
   }
   private connect(): void {
@@ -130,6 +134,7 @@ async function room(type: PartyType, seats: number, round: number): Promise<void
   const bots = slots.map((_, i) => new PartyBot(type, i, round, 0.35 + ((i * 5) % 7) / 11, i === seats - 1 ? 400 : 0));
   const screens = tickets.map((ticket, i) => new Screen(bots[i]?.phone ?? new CrowdPhone<PartyState>(game), ticket, round, (i - 3) * 61_000, bots[i], i === seats - 1 ? 250 : 0));
   const tv = screens[seats]!;
+  for (const bot of bots) bot.watches(tv.phone);
   const at = (tick: number) => until(() => (tv.phone.settled?.tick ?? 0) >= tick || tv.phone.phase === "done", 60_000);
   void (async () => {
     await at(700);
@@ -148,7 +153,7 @@ async function room(type: PartyType, seats: number, round: number): Promise<void
   const truth = new Map<number, number>();
   const watched = { ...game, step: (s: PartyState, turn: Parameters<typeof game.step>[1]) => {
     const next = game.step(s, turn);
-    truth.set(next.tick, fieldChecksum(game.sums(next)));
+    truth.set(next.tick, drawn(game, game.view ? game.view(next, -1) : next));
     return next;
   } };
   const replay = replayCrowdRecord(watched, seed, setup, record);
