@@ -45,7 +45,9 @@ const PICTURED: Partial<Record<PuzzleType, Pictured>> = {
 };
 
 const rulesOf = (puzzle: { type: string } | null | undefined): Pictured | null => {
-  const rules = puzzle ? PICTURED[puzzle.type as PuzzleType] : undefined;
+  // A round played on the live server has its own view for the TV, and may hold what one player knows and the others must not.
+  if (!puzzle || "liveField" in puzzle || "crowdField" in puzzle) return null;
+  const rules = PICTURED[puzzle.type as PuzzleType];
   return rules && Number((puzzle as unknown as Record<string, unknown>)[rules.rev] ?? 0) >= rules.from ? rules : null;
 };
 

@@ -61,13 +61,15 @@ as on the TV today, with the show round them.
 
 Thirteen games have them: **Tempo, The Storm, Iron Wall, Charge & Bank** (the whole room at one moment) and **Hover, Roofbound, Grappler, Moon
 Climb, Orbit, Vertigo, Downhill, Slipstream, Apex** (a course). In 3D where the game is. No puzzle, board or hand is ever shown, nor anything in the last round, a
-rated room or a tournament.
+rated room or a tournament, nor a round played on the live server, which has its own view for the TV.
 
 The rule that no phone or person in the room can learn from the TV what is coming:
 
 1. A phone says its own run in pieces, about once a second, over the show channel. Only its inputs: the TV replays them.
 2. The live server holds a piece back until **everybody still playing has passed that moment** and, on a course, that place.
 3. Only televisions are sent pieces. Phones never are.
+4. What a phone sends isn't trusted: 20 messages a second at most, 4,000 characters in one, 400,000 kept for a player in a round. Past that it has
+   no more pictures.
 
 So a picture is a little behind the play. Somebody slow or silent holds everybody's back, and there may be none in a round; somebody finished or
 away holds back nobody. A page that is reloaded in the middle of a run has no picture until the next one. `src/lib/live/show/heldRuns.ts`

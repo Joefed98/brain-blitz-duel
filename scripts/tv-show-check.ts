@@ -314,6 +314,7 @@ check(/if \(!showDraws\(view\)\) return usual;/.test(read("src/routes/tv.tsx")) 
 {
   check(PICTURED_GAMES.length === 13 && PICTURED_GAMES.every((t) => pictureKind(puzzleFor(t)) !== null), `${PICTURED_GAMES.length} games have live pictures, on the rules they are dealt today`);
   check(["queens", "wordsearch", "swerve", "freekick", "pool", "puckrush"].every((t) => pictureKind(puzzleFor(t)) === null) && pictureKind({ type: "vertigo" }) === null, "a puzzle, a board and a game whose next wave comes early have none, nor older rules");
+  check(PICTURED_GAMES.every((t) => ["liveField", "crowdField"].every((live) => pictureKind({ ...puzzleFor(t), [live]: { id: t, rev: 1 } }) === null && placeIn({ ...puzzleFor(t), [live]: { id: t, rev: 1 } }, { x: 1, y: 1, z: 1, s: 1 }) === null)), "nor does any of them in a round played on the live server");
   check(show({ players: 8, leaves: 40_000 }).show.pics?.by === "place" && ["intro", "reveal", "result"].every((phase) => show({ players: 8, phase }).show.pics === undefined), "the TV is told of pictures only while the round is played");
   check(show({ players: 8, round: 6, leaves: 40_000 }).show.pics === undefined && show({ players: 2, leaves: 40_000, match: true }).show.pics === undefined && show({ players: 8, round: 4, leaves: 40_000 }).show.pics === undefined, "and never in a dark final, a match of two or a puzzle");
 
