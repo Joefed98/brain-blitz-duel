@@ -68,12 +68,12 @@ The strip is 30 px of its own, so the game under it gets 30 px less. It shows on
 for it (`src/lib/live/ticker/room.ts`). Measured 25 Dec 2026 with the game's clock stopped, the same instant with and without
 the strip, in a room of 16 with 16-character names at 375 x 667 and 390 x 844.
 
-**21 of the 108 games have the room:** Blueprint, Breaker, Checkout, Chroma Lines, Crowns, Flightpath, Free Cell, Gold Rush, Grappler, High Rise, Lamplighter, Moon Climb, Mosaic, Night Shift, Pipeline, Puck Rush, Shikaku, Swapword, Swerve, Tents and Trees, Trail.
+**19 of the 108 games measured have the room** (Grappler and Swerve left on 2 Jan 2027: on short phones the strip made their picture smaller, so they keep the "finished" ping instead): Blueprint, Breaker, Checkout, Chroma Lines, Crowns, Flightpath, Free Cell, Gold Rush, High Rise, Lamplighter, Moon Climb, Mosaic, Night Shift, Pipeline, Puck Rush, Shikaku, Swapword, Tents and Trees, Trail.
 
 In Safari with its bars showing (390 x 664) three of those would shrink, so the strip stays away there: Flightpath, Shikaku, Swapword. On any
 screen shorter for its width than that, and on tablets, no game has it.
 
-**87 games don't.** Most screens now draw their board to fill the phone, so 30 px off the top comes off the board. There the strip isn't
+**89 games don't.** Most screens now draw their board to fill the phone, so 30 px off the top comes off the board. There the strip isn't
 drawn at all and the "finished" ping stays as it was.
 
 - **12 shrink at 375 x 667 only** (about 5 %) and keep their size at 390 x 844: Coral Pop, Curl Champ, Heave, Hover, Iron Wall, Landing Lights, Orbit, Outpost, Rainbow Bridge, Swish, Tilt, Topsy-Turvy (since 26 Dec 2026, when its buttons got their signed place back).
