@@ -53,6 +53,6 @@ export const SWAPWORD_LEVELS: GameLevels | null = {
 /** One plain line per level beyond Normal: what changes (the game page, the intro and the help say it). */
 export const SWAPWORD_LEVEL_ABOUT: Partial<Record<Exclude<Level, "normal">, string>> = {
   easy: "Fewer tiles out of place and plenty of spare swaps.",
-  hard: "Three loops of words: 30 tiles on a bigger board and 8 spare swaps.",
-  expert: "A window of six 7-letter words, 33 tiles and 6 spare swaps.",
+  hard: "Three loops of words: 30 tiles on a bigger board, 8 spare swaps and 110 seconds.",
+  expert: "A window of six 7-letter words, 33 tiles, 6 spare swaps and 110 seconds.",
 };

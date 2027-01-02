@@ -17,10 +17,14 @@
  *
  *   bun scripts/number-levels-ladder-check.ts [--part=k/3] [games…]
  */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { dealAt } from "./level-tune";
 import "./number-human-players";
 import { NUMBER_GAMES, personRun, type NumberGame } from "./number-human";
 import { puzzleLevel, type Level } from "../src/lib/levels/levels";
+
+// The level pace (2 Jan 2027) has its own ladder (level-pace-check); this keeps proving the one before it.
+setDealPin("preLevelPace", true);
 
 const LEVELS: readonly Level[] = ["easy", "normal", "hard", "expert"];
 /** The table's boards: seeds 0–95. */

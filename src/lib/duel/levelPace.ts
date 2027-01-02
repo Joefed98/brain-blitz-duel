@@ -13,10 +13,13 @@
  */
 import type { Level } from "@/lib/levels/levels";
 import { activeDealPins, setDealPin } from "./dealEra";
-import { LEVEL_PACE, LEVEL_PACE_SETTINGS, type Pace } from "./levelPace.data";
+import { LEVEL_PACE, LEVEL_PACE_1, LEVEL_PACE_2, LEVEL_PACE_SETTINGS, LEVEL_PACE_SETTINGS_2, type Pace } from "./levelPace.data";
 import type { PuzzleType } from "./types";
 
 export const PACE_REV = 1;
+/** The second lap (2 Jan 2027): the games retuned after the first was measured (LEVEL_PACE_2, LEVEL_PACE_SETTINGS_2). The rest stay on 1. */
+export const PACE_REV_2 = 2;
+const LAP_2_PIN = "preLevelPace2";
 
 /** Checks written for the stamps before the level pace deal them; returns the previous setting. */
 export function pinPreLevelPace(on: boolean): boolean {
@@ -28,12 +31,22 @@ const MARBLE_PIN = "balltrackPreLogic";
 
 /** True while new deals carry the level pace: no era is pinned (the help and intro texts follow it). */
 export function levelPaceLive(): boolean {
-  return activeDealPins().every((pin) => pin === MARBLE_PIN);
+  return activeDealPins().every((pin) => pin === MARBLE_PIN || pin === LAP_2_PIN);
+}
+
+/** True while new deals carry the second lap (off under `preLevelPace2`, which deals the first exactly). */
+export function levelPace2Live(): boolean {
+  return levelPaceLive() && !activeDealPins().includes(LAP_2_PIN);
+}
+
+/** The stamp a game's new deals carry. */
+export function paceRevOf(type: string): number {
+  return levelPace2Live() && (type in LEVEL_PACE_2 || LEVEL_PACE_SETTINGS_2.has(type as PuzzleType)) ? PACE_REV_2 : PACE_REV;
 }
 
 /** A game's pace at each level, or null for a game this change leaves alone. */
 export function paceOf(type: string): Readonly<Record<Level, Pace>> | null {
-  return (LEVEL_PACE as Partial<Record<string, Readonly<Record<Level, Pace>>>>)[type] ?? null;
+  return ((levelPace2Live() || !levelPaceLive() ? LEVEL_PACE : LEVEL_PACE_1) as Partial<Record<string, Readonly<Record<Level, Pace>>>>)[type] ?? null;
 }
 
 /** True for a stored puzzle dealt on the level pace. */
@@ -57,10 +70,10 @@ const OWN_S = ["fullByS", "speedFullByS", "killerFullByS", "fillByS"] as const;
 export function dealLevelPace<T extends object>(puzzle: T, level: Level): T {
   const p = puzzle as T & Record<string, unknown>;
   const marble = p["type"] === "balltrack" && activeDealPins().includes(MARBLE_PIN);
-  if (levelPaceLive() && LEVEL_PACE_SETTINGS.has(p["type"] as PuzzleType)) return { ...p, paceRev: PACE_REV } as T;
+  if (levelPaceLive() && LEVEL_PACE_SETTINGS.has(p["type"] as PuzzleType)) return { ...p, paceRev: paceRevOf(String(p["type"])) } as T;
   const pace = levelPaceLive() && !marble ? paceOf(String(p["type"]))?.[level] : undefined;
   if (!pace) return puzzle;
-  const out: Record<string, unknown> = { ...p, paceRev: PACE_REV, timeLimitMs: pace.timeS * 1000, levelFullByS: pace.fullByS };
+  const out: Record<string, unknown> = { ...p, paceRev: paceRevOf(String(p["type"])), timeLimitMs: pace.timeS * 1000, levelFullByS: pace.fullByS };
   for (const k of OWN_MS) if (typeof p[k] === "number") out[k] = pace.fullByS * 1000;
   for (const k of OWN_S) if (typeof p[k] === "number") out[k] = pace.fullByS;
   // The Attention games keep the numbers a round is graded on together (attentionPlay/, `play`).

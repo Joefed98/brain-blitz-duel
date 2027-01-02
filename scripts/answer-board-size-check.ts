@@ -295,7 +295,11 @@ for (const key of keys) {
   // Current painted scenes are 8:5. Only the listed draws use approved-branch geometry below.
   const painted = key === "spotdiff 375x667" ? [177.01, 110.21] as const
     : key === "spotdiff 390x844 low" ? [332, 207] as const : null;
-  const [minW, minH] = painted ?? [was.w, was.h];
+  // 2 Jan 2027, the level pace: fewer rows on Normal (Lamplighter 10 to 8, Kakuro 6 to 5), the squares as large or larger.
+  const small = key.includes("375x667");
+  const fewerRows = key.startsWith("lightup ") ? (small ? [319, 283.5] : [334, 296.88]) as const
+    : key.startsWith("kakuro ") ? (small ? [313, 259.83] : [328, 272.33]) as const : null;
+  const [minW, minH] = painted ?? fewerRows ?? [was.w, was.h];
   if (now.w < minW - 0.5 || now.h < minH - 0.5)
     failures.push(`${key}: answer board below ${minW}×${minH} (${fmt(now)}, main ${fmt(was)})`);
   if (painted && (now.w * now.h < (minW - 0.5) * (minH - 0.5) || Math.abs(now.h - now.w / 1.6) > 1))

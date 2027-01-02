@@ -57,7 +57,7 @@ import { decodeBombActions } from "../src/lib/duel/bomb";
 import { inspectBombLevel, bombActionsOf } from "../src/lib/duel/bombLevels.server";
 import { BOMB_EASY_BANK, BOMB_EXPERT_BANK, BOMB_HARD_BANK } from "../src/lib/duel/bombLevelsBank.server";
 import { checkPuzzleMoves } from "../src/lib/duel/moves.server";
-import { BOMB_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/bombDefusal";
+import { BOMB_PACE2_LEVELS } from "../src/lib/duel/attentionPlay/bombDefusal";
 import { SPOT_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/doubleTake";
 import { MAZE_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/labyrinth";
 import { PAIR_PLAY_LEVELS } from "../src/lib/duel/attentionPlay/matchmaker";
@@ -78,7 +78,7 @@ const GAMES = ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"] as
 const OFF = ["easy", "hard", "expert"] as const;
 const ROWS = { symscan: SCAN_LEVELS, spotdiff: SPOT_LEVELS, countup: TALLY_LEVELS, maze: MAZE_LEVELS, bomb: BOMB_LEVELS, pairmatch: PAIR_LEVELS } as const;
 // The registry holds the rows new rounds are dealt from: the Attention gameplay build's for its four games here.
-const LIVE_ROWS = { ...ROWS, spotdiff: SPOT_PLAY_LEVELS, maze: MAZE_PLAY_LEVELS, bomb: BOMB_PLAY_LEVELS, pairmatch: PAIR_PLAY_LEVELS } as const;
+const LIVE_ROWS = { ...ROWS, spotdiff: SPOT_PLAY_LEVELS, maze: MAZE_PLAY_LEVELS, bomb: BOMB_PACE2_LEVELS, pairmatch: PAIR_PLAY_LEVELS } as const;
 
 const failures: string[] = [];
 let passes = 0;
