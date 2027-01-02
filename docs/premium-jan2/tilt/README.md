@@ -25,3 +25,9 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Normal 375 × 667 — Median 83.4 → 83.4, mean 109.0 → 108.4, p95 266.6 → 183.4 (81 → 81 intervals)
 - Normal 390 × 844 — Median 100.0 → 83.4, mean 109.0 → 97.9, p95 183.3 → 150.0 (85 → 89 intervals)
+
+## Final rendering changes
+
+Convert materials on software WebGL only when the maze or its pips change. Use the shared slow-frame fallback for the table.
+
+PASS three-tilt-check, tilt-plates-check, three-tilt-browser-check, arcade-play-check. FAIL arcade-lowend-check.

@@ -1,3 +1,4 @@
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 /**
  * Tilt's walnut table in 3D (December 2026, the signed look for tiltRev 15; display only). The mockup's own scene and
  * models (docs/design/mockups-dec-2026/claude/strategy/src/tilt.ts and blender/tilt_models.py on
@@ -426,13 +427,16 @@ export class TiltTableView implements ThreeView<TiltState> {
   }
 
   draw(state: Readonly<TiltState>, size: CanvasSize, ratio: number): void {
+    leave3dIfSlow(this.host);
     if (!this.walnut) this.loadWalnut();
     noteTableStage(tableStage, size, state);
     const v = (this.view = tableView(size.width, size.height));
     const now = (this.now = tableNow(state, this.mem));
-    if (now.t !== this.built) this.build(tableMaze(mazeNow(state)));
+    const rebuild = now.t !== this.built;
+    if (rebuild) this.build(tableMaze(mazeNow(state)));
     const all = state.list.length;
-    if (all !== this.count) {
+    const addPips = all !== this.count;
+    if (addPips) {
       this.count = all;
       for (let n = 0; n < all; n++) {
         const [x, y, z] = pipAt(n, all), bezel = this.prop("pip-bezel"), jewel = this.prop("pip");
@@ -485,7 +489,8 @@ export class TiltTableView implements ThreeView<TiltState> {
     const [kx, kz] = knobAt(state);
     this.knob.scale.setScalar(r);
     this.knob.position.set(v.padAt[0] + kx * r, TABLE.bench + 0.25, v.padAt[2] + kz * r);
-    if (this.host.software) liteMaterials(this.host.scene);
+    // Only a rebuilt maze or new pips introduce materials.
+    if (this.host.software && (rebuild || addPips)) liteMaterials(this.host.scene);
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, ratio);
   }
