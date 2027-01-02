@@ -62,7 +62,7 @@ function game(r) {
   let dy = -4,
     aiming = false;
   return {
-    seconds: 60,
+    seconds: 48,
     input,
     get hint() {
       return held

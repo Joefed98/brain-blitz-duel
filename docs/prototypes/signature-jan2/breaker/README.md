@@ -6,6 +6,6 @@ Catch every return by sliding underneath. On a fresh press, steer the held ball 
 
 A good player takes two close ends. A master deliberately leaves a far corner, banks to it from a poor catch and uses the return position to reach the opposite edge. Watch whether you start looking at the far end before the first hit lands.
 
-60 seconds. Floor 140 × fraction of the original wall removed, plus 5 per intervening brick up to 60. The three players sample 3, 14 or 65 visible aiming lines per catch, wait 48, 30 or 18 ticks and track the return increasingly often. The last also favours edge starts. [24 deals](scores.csv).
+48 seconds. Floor 140 × fraction of the original wall removed, plus 5 per intervening brick up to 60. The three players sample 3, 14 or 65 visible aiming lines per catch, wait 48, 30 or 18 ticks and track the return increasingly often. The last also favours edge starts. [24 deals](scores.csv).
 
 Alternative from the December card — brush across contact to curl behind the wall. I’d try the rip first because the empty sockets show the setup even in a still picture.
