@@ -28,7 +28,7 @@ import { HM_CHECKPOINT_INTERVAL, hitmeCheckpoint } from "@/lib/arcade/hitme";
 import { OB_CHECKPOINT_INTERVAL, oneboltCheckpoint } from "@/lib/arcade/onebolt";
 import { DH_CHECKPOINT_INTERVAL, downhillCheckpoint } from "@/lib/arcade/downhill";
 import { FP_CHECKPOINT_INTERVAL, fpCheckpoint } from "@/lib/arcade/flight10";
-import { FLIP_CHECKPOINT_INTERVAL, flipCheckpoint } from "@/lib/arcade/flip";
+import { FR_CHECKPOINT_INTERVAL, frCheckpoint } from "@/lib/arcade/flipRace";
 import { FREEKICK_CHECKPOINT_INTERVAL, freekickCheckpoint } from "@/lib/arcade/freekick";
 import { GR2_CHECKPOINT_INTERVAL, goldrush2Checkpoint } from "@/lib/arcade/goldrush2";
 import { HOMERUN_CHECKPOINT_INTERVAL, homerunCheckpoint } from "@/lib/arcade/homerun";
@@ -66,7 +66,8 @@ import { TD_CHECKPOINT_INTERVAL as TD_TOUCH, touchdownCheckpoint } from "@/lib/a
 import { BD_CHECKPOINT_INTERVAL, bringdownCheckpoint } from "@/lib/arcade/bringdown";
 import { FR_CHECKPOINT_INTERVAL, fragileCheckpoint } from "@/lib/arcade/fragile";
 import { SWALLOW_CHECKPOINT_INTERVAL, swallowCheckpoint } from "@/lib/arcade/swallow";
-import { FLAIL_CHECKPOINT_INTERVAL, flailCheckpoint } from "@/lib/arcade/flail";
+import { FLAIL_CHECKPOINT_INTERVAL } from "@/lib/arcade/flail";
+import { flailAnyCheckpoint } from "@/lib/arcade/flailGame";
 import { VG_CHECKPOINT_INTERVAL } from "@/lib/arcade/vertigo";
 import { vrCheckpoint } from "@/lib/arcade/vertigoRoll";
 import { WAV_CHECKPOINT_INTERVAL, wavCheckpoint } from "@/lib/arcade/wavefront";
@@ -90,7 +91,7 @@ import { encodeHitmeRun } from "@/lib/duel/hitme";
 import { encodeOneboltRun } from "@/lib/duel/onebolt";
 import { encodeDownhillRun } from "@/lib/duel/downhill";
 import { encodeFlight10Run } from "@/lib/duel/flight10";
-import { encodeFlipRun } from "@/lib/duel/flip";
+import { encodeFlipRaceRun } from "@/lib/duel/flipRace";
 import { encodeFreekickRun } from "@/lib/duel/freekick";
 import { encodeGoldrush2Run } from "@/lib/duel/goldrush2";
 import { encodeHomerunRun } from "@/lib/duel/homerun";
@@ -181,7 +182,7 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   pastlives: { stage: "pastlives", names: ["pastCheckpoint", "PAST_CHECKPOINT_INTERVAL", "encodePastRun"], checkpoint: pastCheckpoint, interval: PAST_CHECKPOINT_INTERVAL, encode: (run) => encodePastRun(run) },
   sender: { stage: "sender", names: ["senderCheckpoint", "SENDER_CHECKPOINT_INTERVAL", "encodeSenderRun"], checkpoint: senderCheckpoint, interval: SENDER_CHECKPOINT_INTERVAL, encode: (run) => encodeSenderRun(run) },
   swallow: { stage: "swallow", names: ["swallowCheckpoint", "SWALLOW_CHECKPOINT_INTERVAL", "encodeSwallowRun"], checkpoint: swallowCheckpoint, interval: SWALLOW_CHECKPOINT_INTERVAL, encode: (run) => encodeSwallowRun(run) },
-  flail: { stage: "flail", names: ["flailCheckpoint", "FLAIL_CHECKPOINT_INTERVAL", "encodeFlailRun"], checkpoint: flailCheckpoint, interval: FLAIL_CHECKPOINT_INTERVAL, encode: (run) => encodeFlailRun(run) },
+  flail: { stage: "flail", names: ["flailAnyCheckpoint", "FLAIL_CHECKPOINT_INTERVAL", "encodeFlailRun"], checkpoint: flailAnyCheckpoint, interval: FLAIL_CHECKPOINT_INTERVAL, encode: (run) => encodeFlailRun(run) },
   reactor: { stage: "reactor", names: ["rcCheckpoint", "RC_CHECKPOINT_INTERVAL", "encodeReactorRun"], checkpoint: rcCheckpoint, interval: RC_CHECKPOINT_INTERVAL, encode: (run) => encodeReactorRun(run) },
   outpost: { stage: "outpost", names: ["opCheckpoint", "OP_CHECKPOINT_INTERVAL", "encodeOutpostRun"], checkpoint: opCheckpoint, interval: OP_CHECKPOINT_INTERVAL, encode: (run) => encodeOutpostRun(run) },
   rally: { stage: "rally", names: ["rallyCheckpoint", "RALLY_CHECKPOINT_INTERVAL", "encodeRallyRun"], checkpoint: rallyCheckpoint, interval: RALLY_CHECKPOINT_INTERVAL, encode: (run) => encodeRallyRun(run) },
@@ -193,7 +194,7 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   whack: { stage: "whack", names: ["whackCheckpoint", "WHACK_CHECKPOINT_INTERVAL", "encodeWhackRun"], checkpoint: whackCheckpoint, interval: WHACK_CHECKPOINT_INTERVAL, encode: (run) => encodeWhackRun(run) },
   wavefront: { stage: "wavefront", names: ["wavCheckpoint", "WAV_CHECKPOINT_INTERVAL", "encodeWavefrontRun"], checkpoint: wavCheckpoint, interval: WAV_CHECKPOINT_INTERVAL, encode: (run) => encodeWavefrontRun(run) },
   bastion: { stage: "bastion", names: ["valleyCheckpoint", "VALLEY_CHECKPOINT_INTERVAL", "encodeBastionValleyRun"], checkpoint: valleyCheckpoint, interval: VALLEY_CHECKPOINT_INTERVAL, encode: (run) => encodeBastionValleyRun(run) },
-  flip: { stage: "flip", names: ["flipCheckpoint", "FLIP_CHECKPOINT_INTERVAL", "encodeFlipRun"], checkpoint: flipCheckpoint, interval: FLIP_CHECKPOINT_INTERVAL, encode: (run) => encodeFlipRun(run) },
+  flip: { stage: "flipRace", names: ["frCheckpoint", "FR_CHECKPOINT_INTERVAL", "encodeFlipRaceRun"], checkpoint: frCheckpoint, interval: FR_CHECKPOINT_INTERVAL, encode: (run) => encodeFlipRaceRun(run) },
   inkbridge: { stage: "inkBridge", names: ["inkCheckpoint", "INK_CHECKPOINT_INTERVAL", "encodeInkBridgeRun"], checkpoint: inkCheckpoint, interval: INK_CHECKPOINT_INTERVAL, encode: (run) => encodeInkBridgeRun(run) },
   burst: { stage: "burst", names: ["burstCheckpoint", "BURST_CHECKPOINT_INTERVAL", "encodeBurstRun"], checkpoint: burstCheckpoint, interval: BURST_CHECKPOINT_INTERVAL, encode: (run) => encodeBurstRun(run) },
   orbit: { stage: "orbit", names: ["orbitCheckpoint", "ORBIT_CHECKPOINT_INTERVAL", "encodeOrbitRun"], checkpoint: orbitCheckpoint, interval: ORBIT_CHECKPOINT_INTERVAL, encode: (run) => encodeOrbitRun(run) },

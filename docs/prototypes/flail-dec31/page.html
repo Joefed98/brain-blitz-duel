@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flail, the boomerang prototype</title>
+<meta name="claude:search" content="A small playable arcade game for a phone, a rough prototype. You swing a spiked iron ball on a chain, let go to throw it like a boomerang through lines, rings and clusters of ships, and touch to bring it home. Four levels, six waves in 75 seconds, a score out of 200. A scorched red arena, dark, with a sound switch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+@font-face{font-family:Archivo;src:url(/*FONT*/) format("woff2");font-weight:100 900;font-stretch:62% 125%}
+/* The app's own values (src/design/tokens.css): a game screen is dark in every theme. */
+:root{color-scheme:dark;--bg:#06080F;--raised:#0B0F1C;--surface:#0F1424;--surface2:#1E2640;--text:#EEF2FF;--text2:#B5C6DD;--text3:#8F9BBF;--gold:#E2C07A;--ledge:#A8843E;--cyan:#22E4FF}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;display:flex;flex-direction:column;color:var(--text);font:600 15px/20px Archivo,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+header{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 4px 0 9px;background:var(--bg);width:100%;max-width:560px;margin:0 auto}
+header b{font-weight:800;font-size:19px;font-stretch:115%}
+#score{margin-left:auto;font-weight:800;font-size:27px;font-stretch:120%;font-variant-numeric:tabular-nums;color:var(--gold)}
+#pause{width:48px;height:48px;border:0;background:none;color:var(--text2);display:grid;place-items:center;border-left:1px solid var(--surface2);border-radius:0}
+#ring{width:46px;height:46px;flex:none}
+main{flex:1;position:relative;overflow:hidden;width:100%;max-width:560px;margin:0 auto;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--raised);border-radius:20px 20px 0 0;border-top:1px solid var(--surface2);padding:16px 20px calc(16px + env(safe-area-inset-bottom));display:grid;gap:12px;max-height:100%;overflow-y:auto;touch-action:pan-y}
+.sheet[hidden]{display:none}
+h1,h2{margin:0;font-weight:800;font-stretch:115%;font-size:24px;line-height:28px}
+p{margin:0;color:var(--text2)}
+.small{font-size:13px;line-height:18px;color:var(--text3)}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ol li{background:var(--surface);border-radius:12px;padding:9px 10px;font-size:13px;line-height:17px;color:var(--text3);border:1px solid transparent}
+ol li b{display:block;font-size:15px;line-height:19px;font-weight:800;color:var(--text2)}
+ol li.on{background:#112A3A;border-color:var(--cyan)}
+ol li.on b{color:var(--text)}
+.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+.levels button{border:0;background:none;height:44px;border-radius:8px;color:var(--text2);font-weight:700}
+.levels button[aria-checked=true]{background:#EEF2FF;color:var(--bg)}
+.gold{border:0;height:52px;width:100%;background:var(--gold);color:var(--bg);font-weight:800;font-size:17px;border-radius:0;box-shadow:inset 0 -4px 0 var(--ledge);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.gold:active{box-shadow:none;transform:translateY(2px)}
+.quiet{border:0;background:var(--surface2);height:48px;border-radius:12px;font-weight:700;width:100%}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:none;border:0;padding:0;min-height:44px;width:100%;text-align:left}
+.knob{flex:none;width:50px;height:30px;border-radius:15px;background:var(--surface2);position:relative}
+.knob::after{content:"";position:absolute;width:24px;height:24px;top:3px;left:3px;border-radius:50%;background:#B5C6DD;transition:transform .16s}
+[aria-checked=true]>.knob{background:var(--cyan)}[aria-checked=true]>.knob::after{transform:translateX(20px);background:#06080F}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.big{display:flex;align-items:baseline;gap:8px;font-stretch:120%;font-variant-numeric:tabular-nums}
+.big strong{font-size:48px;line-height:50px;font-weight:800;color:var(--gold)}
+.bars{display:grid;gap:7px}
+.bars div{display:grid;grid-template-columns:minmax(0,1fr) 34% 56px;align-items:center;gap:10px;font-size:14px;line-height:18px;color:var(--text2)}
+.bars i{height:7px;border-radius:4px;background:var(--surface2);overflow:hidden;display:block}
+.bars i::before{content:"";display:block;height:100%;width:var(--w);background:var(--c,var(--cyan));border-radius:4px}
+.bars span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--text);font-weight:700}
+.bars .me{color:var(--text)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;position:sticky;bottom:calc(-1*env(safe-area-inset-bottom));background:var(--raised);padding-top:4px}.two .quiet{height:52px}
+@media(max-height:640px){.sheet{gap:9px;padding-top:12px}h1,h2{font-size:20px;line-height:24px}.gold{height:48px}.big strong{font-size:38px;line-height:40px}.bars{gap:4px}}
+</style>
+</head>
+<body>
+<header>
+  <svg id="ring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="20.5" fill="none" stroke="#1E2640" stroke-width="3"/><circle id="arc" cx="23" cy="23" r="20.5" fill="none" stroke="#2FBF71" stroke-width="3" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 23 23)"/><g id="motif" transform="translate(9 9) scale(1.1667)" fill="#22D6FF"><path fill-rule="evenodd" d="M15.84 17.81L12.69 18.67L11.85 21.83L9.01 20.2L6.19 21.84L5.33 18.69L2.17 17.85L3.8 15.01L2.16 12.19L5.31 11.33L6.15 8.17L8.99 9.8L11.81 8.16L12.67 11.31L15.83 12.15L14.2 14.99ZM6.2 13.4A1.2 1.2 0 1 0 8.6 13.4A1.2 1.2 0 1 0 6.2 13.4Z"/><circle cx="15.7" cy="8.3" r="1.5"/><circle cx="18.2" cy="5.8" r="1.5"/><circle cx="20.7" cy="3.3" r="1.7"/></g><text id="last" x="23" y="31" text-anchor="middle" fill="#E5484D" font-size="24" font-weight="900"></text></svg>
+  <b>Flail</b><span id="score" aria-label="Score">0</span>
+  <button id="pause" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="4" y="3" width="4" height="14" rx="1"/><rect x="12" y="3" width="4" height="14" rx="1"/></svg></button>
+</header>
+<main id="stage">
+  <canvas id="game" aria-label="Flail: hold and circle to swing the ball, let go to throw it, touch to bring it home"></canvas>
+  <section class="sheet" id="start">
+    <h1>Swing, throw, catch</h1>
+    <ol id="steps"><li><b>Hold</b>Circle your thumb to swing</li><li><b>Let go</b>It flies the way it was going</li><li><b>Touch</b>Fly, and it comes home to you</li></ol>
+    <div class="levels" role="radiogroup" aria-label="Level" id="levels"></div>
+    <button class="row sound" role="switch" aria-checked="true"><span>Sound</span><span class="knob"></span></button>
+    <button class="gold" id="play">Play</button>
+    <p class="small">This is a rough prototype. It is not in the app, and nothing here has been tested on a phone.</p>
+  </section>
+  <section class="sheet" id="paused" hidden>
+    <h2>Paused</h2>
+    <button class="row sound" role="switch" aria-checked="true"><span>Sound</span><span class="knob"></span></button>
+    <button class="gold" id="resume">Carry on</button>
+    <button class="quiet" id="quit">Stop and change level</button>
+  </section>
+  <section class="sheet" id="result" hidden>
+    <div><h2 id="how"></h2><p class="small" id="best"></p></div>
+    <div class="big"><strong id="total">0</strong><span>of 200</span></div>
+    <div class="bars" id="parts"></div>
+    <p id="stats"></p>
+    <div class="bars" id="others"></div>
+    <p class="small">Grey rows are computer players, not people. This is a rough prototype.</p>
+    <div class="two"><button class="quiet" id="change">Change level</button><button class="gold" id="again">Play again</button></div>
+  </section>
+</main>
+<script>/*SIM*/</script>
+<script>/*DRAW*/</script>
+<script>const ART = /*ART*/{}, SOUNDS = /*SOUNDS*/{}, OTHERS = /*OTHERS*/{};</script>
+<script>/*PAGE*/</script>
+</body>
+</html>

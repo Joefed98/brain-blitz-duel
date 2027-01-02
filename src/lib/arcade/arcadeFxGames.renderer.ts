@@ -11,7 +11,7 @@
  * shared red edge pulse and, where a point is given, the puff at the miss.
  */
 import { CURLING_FX_V4, MINIGOLF_FX, POOL_FX } from "./sportsFx.renderer";
-import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
+import type { ArcadeFxEvent, ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
 import { mahjongCleared, mahjongLayoutOf, mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W, type MahjongState } from "./mahjong";
 import { DOWNHILL_FX, FREEKICK_FX, HOMERUN_FX, RACING_FX, SLIPSTREAM_FX } from "./sportsFx.renderer";
@@ -156,6 +156,7 @@ import {
   type SwingState,
 } from "./swing";
 import { isCave } from "./flipCave";
+import { isFrState, type FrState } from "./flipRace";
 import {
   flipCrackTick,
   flipStarsTaken,
@@ -400,6 +401,17 @@ export const RETIRED_ARCADE_GAMES: readonly ArcadeFxGame[] = [
   // Top Bins is back in rooms on freekickRev 8 (comebacks build 2, 18 Dec 2026).
   "balltrack",
   "pyramid",
+  // Joe's decision (31 Dec 2026).
+  "rummy",
+  "touchdown",
+  "swallow",
+  "bintoss",
+  "freekick",
+  "homerun",
+  "alleyroll",
+  "stampede",
+  "bringdown",
+  "reactor",
 ];
 /** The active arcade games (rooms deal these; Pinball joined on 14 Oct 2026, Scrumper left on 27 Oct 2026, the three Cards & Board games joined on 30 Oct 2026). */
 export const ACTIVE_ARCADE_GAMES = (Object.keys(ARCADE_GAME_WORLDS) as ArcadeFxGame[]).filter((g) => !RETIRED_ARCADE_GAMES.includes(g));
@@ -1388,12 +1400,18 @@ export function flipMoment(ctx: CanvasRenderingContext2D, m: ArcadeFxMoment): vo
   ctx.restore();
 }
 
+/** The lava sprint's state (flipRev 19), or null for an older cave's. */
+const sprint = (s: unknown): FrState | null => (isFrState(s) ? s : null);
+/** An older cave's event: nothing on a sprint (a perfect landing already counts nothing there). */
+const caveOnly = (e: ArcadeFxEvent<FlipState>): ArcadeFxEvent<FlipState> => (e.count === flipSweetsTaken ? e : { ...e, count: (s) => (sprint(s) ? 0 : e.count(s)) });
+
 export const FLIP_FX: ArcadeFxSpec<FlipState> = {
   game: "flip",
   world: "cavelava",
   width: FLIP_WORLD_W,
   height: FLIP_WORLD_H,
   events: [
+    ...([
     {
       kind: "streak",
       count: (s) => (s.ended === 0 ? Math.floor(s.tick / 600) : 0),
@@ -1425,8 +1443,14 @@ export const FLIP_FX: ArcadeFxSpec<FlipState> = {
     // 8–11) a small molten "PERFECT" at the runner's feet, neon orange and dripping, gone in about 0.6 s; no burst
     // (until then a "SWEET!" pop with a small burst).
     { kind: "pop", count: flipSweetsTaken, at: flipPerfectAt, label: () => "PERFECT", textOnly: true, molten: true, textScale: 1.2 },
+    ] satisfies ArcadeFxEvent<FlipState>[]).map(caveOnly),
+    // flipRev 19 (1 Jan 2027, the lava sprint): its own states only; its renderer says its own words.
+    { kind: "streak", count: (s) => sprint(s)?.lates ?? 0, label: () => null },
+    { kind: "perfect", count: (s) => sprint(s)?.smashes ?? 0, label: () => null },
+    { kind: "pop", count: (s) => sprint(s)?.slides ?? 0, label: () => null },
+    { kind: "final", count: (s) => (sprint(s)?.done ? 1 : 0), label: () => null },
   ],
-  misses: [{ count: (s) => (s.ended === 2 ? 1 : 0) }],
+  misses: [{ count: (s) => sprint(s)?.hits ?? (s.ended === 2 ? 1 : 0) }],
   moment: flipMoment,
 };
 /** flipRev 8's taller cave draws its effects on the 730 px world. */
@@ -2023,6 +2047,8 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   touchdown: { width: 390, height: 610 },
   swing: { width: 480, height: 844 },
   swerve: { width: 390, height: 792 },
+  // Roofbound's lava sprint (flipRev 19): the tunnel fills a phone's own height.
+  flip: { width: 390, height: 792 },
   minigolf: { width: 390, height: 720 },
   matchup: { width: 390, height: 760 },
   bubble: { width: 344, height: 646 },

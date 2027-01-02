@@ -7,6 +7,21 @@
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
 
+> **Replaced 1 January 2027 (flipRev 19, the lava sprint).** Joe agreed a new game for Roofbound on 31 December and passed its prototype:
+> [`races-final-dec31.md`](../../build-dec-2026/races-final-dec31.md), "Roofbound". **Everything below this box is the cave of gates, flipRev 16 to 18, kept for its
+> stored rounds.** The sprint, as built:
+>
+> - A 90 second race down a six-sided lava cave, seen straight down the tunnel, three surfaces a side. Tap a surface and the Captain leaps to it.
+> - Speed climbs while the run is clean. A hit is a stumble that takes it. Nobody is ever out.
+> - Every danger lights its surface before he gets there: spikes, lava, fire, boulders, walls of rock and low bars.
+> - Three skills: the **late leap** (leave in the last stride before a danger for a kick of speed), the **crystal charge** (run on crystal to fill it; it is kept until he
+>   leaps at cracked rock, and then it is a dash that smashes it), and the **slide** (hold his own surface to go under a low bar).
+> - Score: Distance 150 for getting out (short of it, by how far), Time 50 against the cave's proved best run.
+> - On a computer: Q, E, A, D, Z and C are the six surfaces as they lie, the arrows work too, and Space slides.
+>
+> Numbers, levels and computer players: [`flip.md`](../../arcade-standard/flip.md) "flipRev 19".
+
+
 **Arcade · Action**  
 **Agreed** · 21 December 2026 · gameplay decision
 

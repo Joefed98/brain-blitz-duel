@@ -607,10 +607,19 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // Downhill's race (downhillRev 5, 31 Dec 2026; follows from the new stamp): the poles driven down in full and a landing hit hard (impact), an off-beat
 // push and a gate's pole knocked flat (tick) and a fall (error): impact 54 → 56, tick 8 → 10, error 14 → 15.
 // Meteor's skim (snakeRev 19, 31 Dec 2026; Joe: easy to see, hear and feel): a tick as the burst starts: tick 10 → 11.
+// The Divide divideRev 3 (1 Jan 2027, follows from the new stamp): lightning crossing the board, impact 60 → 61.
+// Circuit Duel circuitRev 3 (1 Jan 2027; follows from the new stamp): a loop closed (success) and its burn-out (impact): success 35 → 36, impact 60 → 61.
+// Charge & Bank's beat and catch (bankRev 4, 1 Jan 2027; follows from the new stamp, whose sounds are its own): a catch or a last-moment bank
+// (success) and a wipe (impact), as the older stamps' clutch and wipe: success 35 → 36, impact 60 → 61.
+// Changed 1 Jan 2027 (routine consequence of inkRev 22): Rainbow Bridge's clean pluck (tick) and its coin potted (success), success 35 → 36, tick 11 → 12.
+// Return to Sender's senderRev 3 (1 Jan 2027, approved with the build: follows the new stamp): a full house (celebrate), a dome's hit and its fall
+// (impact): impact 60 → 62, celebrate 9 → 10. The older stamps' three are still there.
+// Flail flailRev 3 (1 Jan 2027; follows from the new stamp): a full-speed throw leaving the chain: impact 60 → 61.
+// Roofbound's lava sprint (flipRev 19, 1 Jan 2027): a stumble (impact 60 → 61) and a rock smashed (success 35 → 36).
 // High Rise's thrown floor (skylineRev 16, 1 Jan 2027; follows from the new stamp, whose sounds are its own): a pair settling (success), an
 // overhang snapping (error), a miss and the last one (impact), a floor landing (tick) and a stone one (go): success 35 → 36,
 // error 16 → 17, impact 60 → 62, tick 11 → 12, go 2 → 3.
-const FEEL = { success: 36, error: 17, impact: 62, tick: 12, go: 3, celebrate: 9 };
+const FEEL = { success: 40, error: 17, impact: 69, tick: 13, go: 3, celebrate: 10 };
 // Hover hoverRev 17 (31 Dec 2026, routine consequence of the new stamp): a skip (go 1 → 2), a power skip and a crash (impact 54 → 56), a roll (success 33 → 34), a scrape (error 14 → 15).
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.

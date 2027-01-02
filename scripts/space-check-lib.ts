@@ -59,10 +59,15 @@ export interface Spec<S extends Sim> {
   dealOf: (p: unknown) => unknown;
   entry: StdEntry;
   wander: (t: number) => ArcadeInputEvent;
+  /** The stamp these rules carry (1 unless said), and how its witness's logs are packed (flailRev 3's keep the thumb). */
+  rev?: number;
+  unpack?: (packed: readonly number[]) => ArcadeInputEvent[];
 }
 
 export async function common<S extends Sim>(spec: Spec<S>): Promise<void> {
   const { type } = spec;
+  const rev = spec.rev ?? 1;
+  const unpack = spec.unpack ?? ((packed: readonly number[]) => unpackLog(packed, ARCADE_INPUT_DRAG));
   /* Integer-only, pure, deterministic. */
   const src = readFileSync(spec.source, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
   for (const bad of ["Math.random", "Math.sin", "Math.cos", "Math.atan", "Math.sqrt", "Math.hypot", "Math.pow", "Date", "performance"]) ok(!src.includes(bad), `sim: no ${bad}`);
@@ -110,7 +115,7 @@ export async function common<S extends Sim>(spec: Spec<S>): Promise<void> {
     let short = 0;
     let slowest = 0;
     for (const w of witness[level]) {
-      const r = spec.through(w.seed, level, unpackLog(w.log, ARCADE_INPUT_DRAG)).result;
+      const r = spec.through(w.seed, level, unpack(w.log)).result;
       if (r.score !== 200 || r.flagged) short++;
       slowest = Math.max(slowest, r.state.tick);
     }
@@ -120,10 +125,10 @@ export async function common<S extends Sim>(spec: Spec<S>): Promise<void> {
 
   /* The server path. */
   const seed = witness.normal[0]!.seed;
-  const log = unpackLog(witness.normal[0]!.log, ARCADE_INPUT_DRAG);
+  const log = unpack(witness.normal[0]!.log);
   const good = spec.through(seed, "normal", log);
   ok(good.claimed === good.result.score, "server: the phone's own score is the server's");
-  const puzzle = { ...spec.generate(1), seed, [spec.field]: 1 } as unknown as PuzzleData;
+  const puzzle = { ...spec.generate(1), seed, [spec.field]: rev } as unknown as PuzzleData;
   ok(gradeAnswer(puzzle, good.raw, 0).score === 200, "server: graded as a room grades it, 200");
   ok(gradeAnswer(puzzle, "", 0).score === 0 && gradeAnswer(puzzle, "{nonsense", 0).score === 0, "server: no answer or a garbled one is 0, never a crash");
   ok(spec.replay(seed, good.raw, "expert").score < 200 || spec.replay(seed, good.raw, "expert").flagged, "server: a run is replayed at the stored level, not the one it was played on");
@@ -142,7 +147,7 @@ export async function common<S extends Sim>(spec: Spec<S>): Promise<void> {
     ok(inside, `generate ${level}: always a proved seed, the level stored only off Normal`);
   }
   ok(JSON.stringify(spec.generate(99, "hard")) === JSON.stringify(spec.generate(99, "hard")), "generate: the same room seed deals the same round");
-  ok(!spec.dealOf(null) && !spec.dealOf({ type: "storm", seed: 1, [spec.field]: 1 }) && !spec.dealOf({ type, seed: 1 }) && !spec.dealOf({ type, seed: 1, [spec.field]: 1, level: "odd" }), "generate: only this game's own stamped puzzle is read as one");
+  ok(!spec.dealOf(null) && !spec.dealOf({ type: "storm", seed: 1, [spec.field]: rev }) && !spec.dealOf({ type, seed: 1 }) && !spec.dealOf({ type, seed: 1, [spec.field]: rev, level: "odd" }), "generate: only this game's own stamped puzzle is read as one");
 
   /* The arcade standard's entry (arcade-standard-check runs it with every other game's). */
   const e = spec.entry;

@@ -511,6 +511,23 @@ export function drawTrueSight(ctx: Ctx, now: FpNow): void {
       ctx.stroke();
     }
   }
+  // Keep the four guides on the hand centre while the arrow point breathes.
+  if (drawn) {
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const dx = Math.cos(i * Math.PI / 2);
+      const dy = Math.sin(i * Math.PI / 2);
+      ctx.moveTo(mid.x + dx * (r + 3 * u), mid.y + dy * (r + 3 * u));
+      ctx.lineTo(mid.x + dx * (r + 11 * u), mid.y + dy * (r + 11 * u));
+    }
+    ctx.lineCap = "round";
+    ctx.strokeStyle = SIGHT.edge;
+    ctx.lineWidth = 5 * u;
+    ctx.stroke();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 2.5 * u;
+    ctx.stroke();
+  }
   ctx.fillStyle = SIGHT.edge;
   ctx.beginPath();
   ctx.arc(dot.x, dot.y, 5.2 * u, 0, Math.PI * 2);

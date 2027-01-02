@@ -49,8 +49,9 @@ import { skylineDealSeedV16 } from "./skylineDealV16.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
-import { INK_REV_AIM, INK_REV_ANCHORS, INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
+import { INK_REV_AIM, INK_REV_ANCHORS, INK_REV_PLUCK, INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
 import { inkAnchorSeed } from "@/lib/arcade/inkAnchors";
+import { inkPluckDealSeed } from "./inkPluckDeal.server";
 import { inkBigDealSeed } from "./inkBigDeal.server";
 import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
@@ -175,6 +176,9 @@ import { flight12DealSeed } from "./flightDealV12.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { swerveDealSeedV4 } from "./swerveDealV4.server";
 import { swerveDealSeedV5 } from "./swerveDealV5.server";
+import { flipDealV19 } from "./flipDealV19.server";
+import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
+import { frLevelOf } from "@/lib/arcade/flipRaceLevels";
 import { swerveDealV6 } from "./swerveDealV6.server";
 import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
@@ -217,7 +221,7 @@ import type {
   HotFloorPuzzleData,
   StroopPuzzleData,
 } from "./types";
-import { SWERVE_RACE_TIME_MS } from "./types";
+import { FLIP_RACE_TIME_MS, SWERVE_RACE_TIME_MS } from "./types";
 
 /** A fresh 32-bit seed from the platform CSPRNG. */
 export function arcadeSeed(): number {
@@ -1011,6 +1015,12 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   // Checks written for flipRev 12 pin it (pinFlipPreGrace).
   // flipRev 16 (22 Dec 2026, docs/gameplay/games/flip.md): the cave of forty gates, from its own proved deal (flipDealV16.server.ts).
   // flipRev 17 (26 Dec 2026): the paired gates (a gold landing turns the next gate), from its own proved deal (flipDealV17.server.ts).
+  // flipRev 19 (1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): the lava sprint. Its own proved deal (flipDealV19.server.ts)
+  // gives the cave and its proved best run, which the time points are measured against. Any older pin deals as it did.
+  if (!(["flipPreRace", "flipPrePairs", "flipPreCave", "flipPreCorridor", "flipPreLadder", "flipPreGrace", "actionPreFeel"] as const).some((p) => dealPinned(p))) {
+    const cave = flipDealV19(frLevelOf(level), arcadeSeed());
+    return { type: "flip", seed: cave.seed, flipRev: FLIP_REV_RACE, best: cave.best, timeLimitMs: FLIP_RACE_TIME_MS };
+  }
   if (!(["flipPreCave", "flipPreCorridor", "flipPreLadder", "flipPreGrace"] as const).some((p) => dealPinned(p)))
     // flipRev 18 (30 Dec 2026): the cave that stands still, from its own proved deal.
     return !dealPinned("actionPreFeel") && !dealPinned("flipPrePairs")
@@ -1028,6 +1038,11 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   if (!dealPinned("flipPreCorridor") && !dealPinned("flipPreLadder")) return { type: "flip", seed: arcadeSeed(), flipRev: 15 };
   if (isFlipLevel(level)) return { type: "flip", seed: flipLadderDealSeed(level, arcadeSeed()), flipRev: FLIP_REV_LADDER };
   return { type: "flip", seed: flipDealSeedV13(arcadeSeed()), flipRev: FLIP_REV_GRACE };
+}
+
+/** Checks written for flipRev 18: deal the cave of gates as before the lava sprint (returns the previous setting). */
+export function pinFlipPreRace(on: boolean): boolean {
+  return setDealPin("flipPreRace", on);
 }
 
 /** Checks written for flipRev 16: deal the cave of forty gates as before the paired gates (returns the previous setting). */
@@ -1105,6 +1120,9 @@ export function generateInkBridge(level?: string): InkBridgePuzzleData {
     // inkRev 20 (six anchor puzzles, 26 Dec 2026; inkAnchors.ts): 80 proved deals a level, one a seed, on a 75 s run.
     // inkRev 21 (30 Dec 2026): the same proved deals; a coin on the pot's rim tips in and its way is shown (action-feel-check).
     // arcadePreB: inkRev 19 as rooms dealt it before.
+    // inkRev 22 (the pluck, 1 Jan 2027; inkPluck.ts): firm ink, six drops, 120 proved deals a level. inkPrePluck: inkRev 21.
+    if (!(["strategyPreVisual", "inkPreFlex", "arcadePreB", "actionPreFeel", "inkPrePluck"] as const).some((pin) => dealPinned(pin)))
+      return { type: "inkbridge", seed: inkPluckDealSeed(arcadeSeed(), isInkDiff(level) ? level : "normal"), inkRev: INK_REV_PLUCK, timeLimitMs: INKBRIDGE_ANCHORS_TIME_MS };
     if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex") && !dealPinned("arcadePreB"))
       return { type: "inkbridge", seed: inkAnchorSeed(arcadeSeed()), inkRev: dealPinned("actionPreFeel") ? INK_REV_ANCHORS : INK_REV_AIM, timeLimitMs: INKBRIDGE_ANCHORS_TIME_MS };
     if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex")) return { type: "inkbridge", seed: arcadeSeed(), inkRev: INK_REV_FLEX };

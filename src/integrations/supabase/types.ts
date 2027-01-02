@@ -1965,6 +1965,24 @@ export type Database = {
         }
         Relationships: []
       }
+      live_door: {
+        Row: {
+          hosts: string[]
+          only_row: boolean
+          open: boolean
+        }
+        Insert: {
+          hosts?: string[]
+          only_row?: boolean
+          open?: boolean
+        }
+        Update: {
+          hosts?: string[]
+          only_row?: boolean
+          open?: boolean
+        }
+        Relationships: []
+      }
       live_phones: {
         Row: {
           duel_id: string

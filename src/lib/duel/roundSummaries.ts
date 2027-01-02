@@ -1,4 +1,5 @@
 import { ONEMATCH_TIME_MS } from "./onematch";
+import { INK_REV_PLUCK } from "@/lib/arcade/inkBridge";
 import { TIGHTFIT_TIME_MS } from "./tightfit";
 import { spotPlay } from "./attentionPlay/doubleTake";
 import { bombPlay } from "./attentionPlay/bombDefusal";
@@ -1581,7 +1582,8 @@ const chargebankSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const wipes = n("wipes");
   return {
-    summary: `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
+    // bankRev 4 (1 Jan 2027): the catch.
+    summary: n("bankRev") >= 4 ? `${n("banked").toLocaleString("en-GB")} banked, ${n("catches")} surge${n("catches") === 1 ? "" : "s"} caught` : `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
     // bankRev 2 (22 Dec 2026): one measure, so the line is the target, not the older parts.
     detail: n("bankRev") >= 2 ? [`Target ${n("target").toLocaleString("en-GB")}, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`] : [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
   };
@@ -1589,9 +1591,18 @@ const chargebankSummary: SummaryBuilder = (result) => {
 const circuitSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const burns = n("burns");
+  const ends = burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs";
+  // circuitRev 3 (1 Jan 2027): the loops closed, beside the wire.
+  if (n("circuitRev") >= 3) {
+    const loops = n("loops");
+    return {
+      summary: `${loops} loop${loops === 1 ? "" : "s"} closed, ${n("fresh")} fresh tiles`,
+      detail: [`${loops ? `best loop ${n("bestLoop")}, ` : ""}${ends}`],
+    };
+  }
   return {
     summary: `${n("fresh")} fresh tiles, best streak ${n("best")}`,
-    detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
+    detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${ends}`],
   };
 };
 const oneboltSummary: SummaryBuilder = (result) => {
@@ -1613,6 +1624,13 @@ const hitmeSummary: SummaryBuilder = (result) => {
 const divideSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const cuts = n("cuts");
+  if (n("divideRev") >= 3) {
+    const cages = n("cages");
+    return {
+      summary: `${n("pct")}% claimed, ${cages} spark${cages === 1 ? "" : "s"} caged, ${n("beacons")} of 3 beacons`,
+      detail: [`Biggest cut ${n("biggest")}%, ${cuts ? `${cuts} ${cuts === 1 ? "life" : "lives"} lost` : "no lives lost"}`],
+    };
+  }
   return {
     summary: `${n("pct")}% claimed, ${n("beacons")} of 3 beacons, ${cuts ? `${cuts} cut${cuts === 1 ? "" : "s"}` : "no cuts"}`,
     detail: [`${result.extra?.["won"] ? "Target reached" : "Target missed"}${n("divideRev") >= 2 ? `, ${n("deep")} deep capture${n("deep") === 1 ? "" : "s"}` : ""}`],
@@ -1761,13 +1779,15 @@ const pastlivesSummary: SummaryBuilder = (result) => {
   const end = result.extra?.["finished"] ? `${left} shield${left === 1 ? "" : "s"} left` : left === 0 ? "Out of shields" : "Out of time";
   return { summary: `${n("livesDone")} of ${n("lives")} lives lived`, detail: [`${n("cells")} of ${n("cellsDealt")} cells`, end] };
 };
-/** Return to Sender (27 Dec 2026): the ships sunk, how many by their own missiles, and the city, as the grader stored them. */
+/** Return to Sender (27 Dec 2026): the ships sunk, how many by their own missiles, and the city, as the grader stored them. senderRev 3
+ *  (1 Jan 2027) stores its full houses too. */
 const senderSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const up = n("domes");
+  const full = n("full");
   return {
     summary: `${n("sunk")} of ${n("ships")} ships sunk, ${n("returned")} by their own fire`,
-    detail: [result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
+    detail: [...(full ? [`${full} full ${full === 1 ? "house" : "houses"}`] : []), result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
   };
 };
 /** Swallow the Sun (Dec 2026): what was eaten and how the run ended, as the grader stored it. */
@@ -1784,7 +1804,8 @@ const flailSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
     summary: `${n("killed")} of ${n("total")} wrecked${result.extra?.["cleared"] ? "" : `, wave ${n("wave")} of 6`}`,
-    detail: [`${n("bigs")} big ${n("bigs") === 1 ? "swing" : "swings"}, best ${n("bestSwing")}`, `${n("shields")} of ${n("maxShields")} shields left`],
+    // flailRev 3 stores its throws; its big cuts and best cut are the same two numbers.
+    detail: [n("throws") ? `${n("throws")} ${n("throws") === 1 ? "throw" : "throws"}, ${n("bigs")} big ${n("bigs") === 1 ? "cut" : "cuts"}, best ${n("bestSwing")}` : `${n("bigs")} big ${n("bigs") === 1 ? "swing" : "swings"}, best ${n("bestSwing")}`, `${n("shields")} of ${n("maxShields")} shields left`],
   };
 };
 const reactorSummary: SummaryBuilder = (result) => {
@@ -2219,6 +2240,14 @@ const rooftopSummary: SummaryBuilder = (result) => {
 };
 
 const flipSummary: SummaryBuilder = (result) => {
+  // flipRev 19, the lava sprint: home and its time, or how far, and the skills used.
+  if (result.extra?.["raceSeconds"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0), some = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+    return {
+      summary: result.extra["finished"] === true ? `Home in ${x("raceSeconds").toFixed(1)}s` : `${x("way")}% of the way`,
+      detail: [`${some(x("lates"), "late leap")}, ${some(x("smashes"), "smash", "smashes")}, ${some(x("slides"), "slide")}`, x("hits") === 0 ? "No stumbles" : some(x("hits"), "stumble")],
+    };
+  }
   // flipRev 16, the cave of gates.
   if (result.extra?.["clean"] !== undefined) {
     const golds = Number(result.extra["golds"] ?? 0);
@@ -2257,6 +2286,7 @@ const inkBridgeSummary: SummaryBuilder = (result, puzzle) => {
   const levels = Number(result.extra?.["levels"] ?? 0);
   const total = Number(result.extra?.["total"] ?? 10);
   const rev = puzzle.type === "inkbridge" ? puzzle.inkRev : undefined;
+  if (rev === INK_REV_PLUCK) return { summary: `${levels} of ${total} coins, ${result.score} ${result.score === 1 ? "point" : "points"}`, detail: ["Same six drops for everyone"] };
   const current = levels < total ? levels + 1 : total;
   let phase = "";
   if (rev === 3 && levels < total) {

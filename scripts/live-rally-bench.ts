@@ -7,7 +7,7 @@ import type { PuzzleData } from "../src/lib/duel/types";
 import { dealOneLive } from "../src/lib/live/match/deal.server";
 import type { RallyScene } from "./live-rally-harness";
 import { harnessEdge, harnessPage } from "./safe-area-server";
-import { testAddressPlugin } from "./test-address/plugin";
+import { liveHostsPlugin } from "./live-hosts/plugin";
 import { openThemeScreen, room } from "./theme-screens";
 
 export const RALLY_KEY = "rallylive@1";
@@ -17,17 +17,18 @@ export const liveRally = (seed: number): PuzzleData => {
   return dealOneLive(plain, [[RALLY_KEY], [RALLY_KEY]], { field: true, crowd: false, stages: [RALLY_KEY] });
 };
 
-export async function startBench(): Promise<{ origin: string; close(): Promise<void> }> {
+/** `entry`: the page's own script, in scripts/. */
+export async function startBench(entry = "live-rally-harness.tsx"): Promise<{ origin: string; close(): Promise<void> }> {
   const { createServer } = await import("vite");
   const cacheDir = mkdtempSync(join(tmpdir(), "live-rally-"));
-  const page = (path: string, entry: string) => ({
+  const page = (path: string, script: string) => ({
     name: `bench${path}`,
     enforce: "pre" as const,
     configureServer(server: import("vite").ViteDevServer) {
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith("/safe-area.html")) return next();
         res.setHeader("content-type", "text/html");
-        res.end(await server.transformIndexHtml(req.url, harnessPage("", entry)));
+        res.end(await server.transformIndexHtml(req.url, harnessPage("", script)));
       });
     },
   });
@@ -37,12 +38,12 @@ export async function startBench(): Promise<{ origin: string; close(): Promise<v
     configFile: false,
     root: process.cwd(),
     logLevel: "error",
-    // The switches as on the test address, by its own plugin: the files are as they are, off.
-    plugins: [testAddressPlugin(true), page("/safe-area.html", "/scripts/live-rally-harness.tsx"), harnessEdge(), (await import("@vitejs/plugin-react")).default(), (await import("@tailwindcss/vite")).default()],
+    // The switches as in a joulz.uk build with live games in it, by its own plugin: the files are as they are, off.
+    plugins: [liveHostsPlugin(true), page("/safe-area.html", `/scripts/${entry}`), harnessEdge(), (await import("@vitejs/plugin-react")).default(), (await import("@tailwindcss/vite")).default()],
     resolve: { alias: { "@": resolve("src") } },
     define: { __DUELZ_BUILD_ID__: JSON.stringify("live-rally") },
     server: { host: "127.0.0.1", port: 0, hmr: false },
-    optimizeDeps: { entries: ["scripts/live-rally-harness.tsx"] },
+    optimizeDeps: { entries: [`scripts/${entry}`] },
     cacheDir,
   });
   await server.listen();

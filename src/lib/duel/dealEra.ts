@@ -356,6 +356,8 @@ export const DEAL_PINS = {
    * ranked by finish time, Normal's energy on Hard and Expert). Checks written for slipstreamRev 1 pin it.
    */
   slipstreamPreAgreed: { texts: true },
+  /** Slipstream rev 2 and its timed exit instructions, before the full-height dive. */
+  slipstreamPreDive: { texts: true },
   /**
    * sports.server.ts: Cue Ball poolRev 7, before poolRev 8 (22 Dec 2026, the agreed gameplay decisions: position by the next
    * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.
@@ -395,6 +397,8 @@ export const DEAL_PINS = {
   flipPreCave: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 16, before the paired gates (flipRev 17, 26 Dec 2026). */
   flipPrePairs: { texts: false },
+  /** arcade.server.ts: Roofbound flipRev 18 (the cave of gates that stands still), before the lava sprint (flipRev 19, 1 Jan 2027). */
+  flipPreRace: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
   orbitPreRace: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 20, before the bigger craft (orbitRev 21, 24 Dec 2026). */
@@ -525,6 +529,11 @@ export const DEAL_PINS = {
    * Wall, Grappler, Roofbound and Rainbow Bridge on the stamps before that batch. Checks written for those stamps pin it.
    */
   actionPreFeel: { texts: false },
+  /**
+   * generate.server.ts: Charge & Bank bankRev 3 (and older, by their own pins), before bankRev 4's beat and catch (1 Jan 2027).
+   * Checks written for bankRev 3 pin it.
+   */
+  chargebankPreCatch: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
   /**
@@ -557,6 +566,16 @@ export const DEAL_PINS = {
   downhillPreRace: { texts: true },
   /** arcade.server.ts: Meteor snakeRev 18 (the bright tail and its loops), before snakeRev 19's rush (31 Dec 2026). snakePreLoops wins over it. */
   snakePreRush: { texts: false },
+  /** divide.server.ts: The Divide divideRev 2 (deep loops and chains), before divideRev 3's sparks, fire and cages (1 Jan 2027). */
+  dividePreCage: { texts: false },
+  /** circuit.server.ts: Circuit Duel circuitRev 2, before the gold terminals, the dead squares and the split (circuitRev 3, 1 Jan 2027). */
+  circuitPreSplit: { texts: false },
+  /** arcade.server.ts: Rainbow Bridge inkRev 21 (flexible ink), before inkRev 22 (firm ink and the pluck, 1 Jan 2027). Checks written for it pin it. */
+  inkPrePluck: { texts: true },
+  /** Return to Sender on senderRev 2 and its own deal, before one at a time (senderRev 3, 1 Jan 2027). */
+  senderPreVolley: { texts: true },
+  /** flail.server.ts: Flail flailRev 2 (the ball swung on its chain), before flailRev 3's throw and call (1 Jan 2027). Checks written for that stamp pin it. */
+  flailPreThrow: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

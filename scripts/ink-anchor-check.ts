@@ -10,13 +10,14 @@
  *  4. No drawing of a course pots the coin on another of its levels.
  *  5. The courses: pots, birds, moving pots, live levels, ink and sky as the levels say; every step up from Easy is one.
  *  6. The rest is inkRev 19's: the ink's rule, the coin and the drawing. Help, levels, clock and stamps read inkRev 20.
- *  7. The intro demo's plan (scripts/staged-demos/games/inkbridge.ts) pots its four coins in the sim, drawn as its finger draws.
+ *  7. The intro demo's plan on that stamp (scripts/ink-anchor-demo.ts) pots its four coins in the sim, drawn as its finger draws.
  *
  *   bun scripts/ink-anchor-check.ts [--full]
  */
 import * as ink from "../src/lib/arcade/inkBridge";
 import type { InkState } from "../src/lib/arcade/inkBridge";
 import * as A from "../src/lib/arcade/inkAnchors";
+import { INK_PLUCK_LEVELS, INK_V22_STD } from "../src/lib/arcade/inkPluck";
 import { inkFlexGame } from "../src/lib/arcade/inkFlex";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
@@ -32,7 +33,7 @@ import { alike, checkAnchorCourses, highPot, KINDS, readAnchorWitnesses, slotOf,
 import { bowLayout } from "../src/lib/arcade/inkRainbow.renderer";
 import { InkInputQueue } from "../src/lib/arcade/inkInputQueue";
 import { exampleFor } from "./shots/examples";
-import { demoLines } from "./staged-demos/games/inkbridge";
+import { demoLines } from "./ink-anchor-demo";
 import { FULL_DEPTH } from "./check-depth";
 
 let checks = 0;
@@ -51,7 +52,7 @@ for (const level of INK_FLEX_NAMES) {
     const now = withSeededRandom(2600 + n, () => withDealOptions({ pins: ["actionPreFeel"] }, deal));
     const old = withSeededRandom(2600 + n, () => withDealOptions({ pins: ["arcadePreB"] }, deal));
     ok(now.inkRev === 20 && now.timeLimitMs === 78_000, `${level} ${n}: with actionPreFeel pinned, rooms deal inkRev 20 on its own clock`);
-    ok(now.seed >= 1 && now.seed <= A.INK_ANCHOR_DEALS && withSeededRandom(2600 + n, deal).seed === now.seed, `${level} ${n}: a seed of the proved deals, from the room seed alone`);
+    ok(now.seed >= 1 && now.seed <= A.INK_ANCHOR_DEALS && withSeededRandom(2600 + n, () => withDealOptions({ pins: ["inkPrePluck"] }, deal)).seed === now.seed, `${level} ${n}: a seed of the proved deals, from the room seed alone`); // Changed 1 Jan 2027 (routine consequence of inkRev 22): inkRev 21's deal under its pin
     ok(old.inkRev === 19 && old.timeLimitMs === undefined, `${level} ${n}: arcadePreB deals inkRev 19 with no clock of its own`);
   }
 }
@@ -121,7 +122,7 @@ for (const level of INK_FLEX_NAMES) {
   }
   ok(texts.size === A.INK_ANCHOR_DEALS, `${level}: ${A.INK_ANCHOR_DEALS} different deals (${texts.size})`);
   const mirror = (GAME_LEVELS as unknown as Record<string, { levels: Record<string, { settings: object }> }>)["inkbridge"]!.levels[level];
-  if (level !== "normal") ok(JSON.stringify(mirror!.settings) === JSON.stringify(A.INK_ANCHOR_LEVELS[level]), `${level}: gameLevels.ts copies INK_ANCHOR_LEVELS`);
+  if (level !== "normal") ok(JSON.stringify(mirror!.settings) === JSON.stringify(INK_PLUCK_LEVELS[level]), `${level}: gameLevels.ts copies INK_PLUCK_LEVELS`); // Changed 1 Jan 2027 (routine consequence of inkRev 22)
 }
 {
   const r = A.INK_ANCHOR_LEVELS;
@@ -164,9 +165,9 @@ console.log("6. The run, older stamps, help and stamps");
 }
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.inkbridge);
-  ok(/anchor/i.test(help) && /White dashes/.test(help) && /six/i.test(help) && !/\bten\b/i.test(help), "the help says what anchors and the dashes are, and six levels, not ten");
-  ok(LIVE_BANDS.inkbridge?.rev === 21 && LIVE_BANDS.inkbridge.std === A.INK_V21_STD, "LIVE_BANDS lists inkRev 21 and its parts");
-  ok(JSON.stringify(PRACTICE_STAMPS.inkbridge ?? null).includes("inkRev=21"), "practice deals inkRev 21");
+  ok(!/anchor|White dashes/i.test(help) && /Six drops/.test(help) && !/\bten\b/i.test(help), "the help says six drops, not ten, and nothing of anchors"); // Changed 1 Jan 2027 (routine consequence of inkRev 22)
+  ok(LIVE_BANDS.inkbridge?.rev === 22 && LIVE_BANDS.inkbridge.std === INK_V22_STD, "LIVE_BANDS lists inkRev 22 and its parts"); // Changed 1 Jan 2027 (routine consequence of inkRev 22)
+  ok(JSON.stringify(PRACTICE_STAMPS.inkbridge ?? null).includes("inkRev=22"), "practice deals inkRev 22"); // Changed 1 Jan 2027 (routine consequence of inkRev 22)
   ok(shownTimeLimitMs("inkbridge") === 78_000, "the game's clock reads 75 s and its slack");
 }
 

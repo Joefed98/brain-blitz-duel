@@ -19,6 +19,8 @@ import { wavCheckpoint, wavefrontGameFor, WAV_REV, WAV_REV_BAND, WAV_REV_SHAPES,
 import { encodeWavefrontRun, replayWavefrontRun } from "../../src/lib/duel/wavefront";
 import { flipCheckpoint, flipGameFor, FLIP_REV, FLIP_REV_BAND, FLIP_REV_TUNEC } from "../../src/lib/arcade/flip";
 import { encodeFlipRun, replayFlipRun } from "../../src/lib/duel/flip";
+import { FLIP_REV_RACE, flipRaceGame } from "../../src/lib/arcade/flipRace";
+import { frLevelOf } from "../../src/lib/arcade/flipRaceLevels";
 import { moonCheckpoint, MOON_REV, ninjaCheckpoint, ninjaGameFor, NINJA_REV, type NinjaState } from "../../src/lib/arcade/ricochetNinja";
 import { moonAnyGameFor } from "../../src/lib/arcade/moonRace";
 import { encodeMoonRun, encodeNinjaRun, replayMoonRun, replayNinjaRun } from "../../src/lib/duel/ricochet";
@@ -254,7 +256,7 @@ export const GAMES: GameSpec[] = [
   },
   { ...simple("wavefront", WAV_REV, WAV_REV_BAND, wavefrontGameFor, wavCheckpoint, encodeWavefrontRun, replayWavefrontRun), tuned: WAV_REV_SHAPES, tunec: WAV_REV_TUNEC, tuneg: WAV_REV_TALL },
   // Levels (15 Nov 2026): the dealt puzzle's level picks the level's course and crash cost.
-  { ...simple("flip", FLIP_REV, FLIP_REV_BAND, flipGameFor, flipCheckpoint, encodeFlipRun, replayFlipRun), tunec: FLIP_REV_TUNEC, gameForPuzzle: (p) => flipGameFor(p.flipRev, puzzleLevel(p)) },
+  { ...simple("flip", FLIP_REV, FLIP_REV_BAND, flipGameFor, flipCheckpoint, encodeFlipRun, replayFlipRun), tunec: FLIP_REV_TUNEC, gameForPuzzle: (p) => (p.flipRev ?? 0) >= FLIP_REV_RACE ? flipRaceGame(frLevelOf(puzzleLevel(p)), p.best ?? 5400) as never : flipGameFor(p.flipRev, puzzleLevel(p)) }, // flipRev 19 (1 Jan 2027, the lava sprint) is measured by its own players (scripts/flip-race/players.ts); a stored round replays here.
   {
     ...simple("inkbridge", INK_REV4, INK_REV_BAND, inkBridgeGameFor, inkCheckpoint, encodeInkBridgeRun, replayInkBridgeRun),
     tunec: INK_REV_TUNEC,

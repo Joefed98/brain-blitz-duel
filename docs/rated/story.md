@@ -21,6 +21,9 @@ until `RATED_PLAY_FOR_EVERYONE`). Nothing here changes a match, a rating, a scor
   name on, and never shown if they are hidden outside their rooms. The page has the moment, the sharer's name and disc and the
   match score: no id, rating, tier or date. `sharedMoment` is the only thing that builds it.
 
+- **A game out of Ranked** (not on the roster, `roster-jan1.md`) keeps its stars, average, scores and place. Its page says "Not in Ranked right
+  now. What you earned stays yours." and its button is Play; nothing there asks for a ranked score (`GameMastery.ranked`).
+
 ## Where it shows
 
 | Place | What |

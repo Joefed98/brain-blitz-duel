@@ -1,8 +1,92 @@
 # Roofbound on the arcade scoring standard
 
+## flipRev 19 (the lava sprint, 1 Jan 2027)
+
+Joe played the prototype and passed it: a sprint through a lava cave, seen straight down a six-sided tunnel. The brief is the Roofbound
+section and "After the clips" of [`races-final-dec31.md`](../build-dec-2026/races-final-dec31.md); the prototype, its clips and its players are in
+[`clips-dec31/roofbound/`](../design/mockups-dec-2026/clips-dec31/roofbound/). It is a different game under the same name. Rooms deal **`flipRev 19`**
+(`FLIP_REV_RACE`) at every level from its own proved deal. Deal pin `flipPreRace`. Rounds on flipRev 18 and before replay, score and draw as they did
+(`flip-race-legacy-check`: 240 runs over eighteen older stamps, recorded before the sprint was built).
+
+Sim `src/lib/arcade/flipRace.ts`, caves `flipRaceCourse.ts`, levels `flipRaceLevels.ts`, the tunnel's geometry and the finger's surface
+`flipRaceView.ts`, the cave painter `flipRaceCave.renderer.ts` (one WebGL shader; plain 2D where there is none), everything else drawn in
+`flipRace.renderer.ts`, stage `src/puzzles/flipRace.tsx`, server `src/lib/duel/flipRace.ts`.
+
+| Part     | Max | How it pays                                                                                               |
+| -------- | --: | --------------------------------------------------------------------------------------------------------- |
+| Distance | 150 | all of it out of the cave; short of it, the share of the way run, 149 at most                              |
+| Time     |  50 | only for a run that gets home: all 50 at the cave's proved best run or faster, in a straight line to none at 90 s |
+
+**How he runs.** Everything is in one object, `FR_RUN`, and is the same at every level. Sixty ticks a second, whole numbers.
+
+- **The ground carries him.** Rock, rough rock and crystal each have a speed, and he is drawn to the one he is on. A vein of crystal is dull where it
+  begins and at its brightest 60 m on. Every clean second lifts what the ground carries by 0.3 m/s, to 6 m/s at most. No kick takes him over 42 m/s.
+- **A leap** goes to the surface touched: 14 ticks next door, 20 two round, 27 right across. He loses a little speed in the air. A touch in mid-leap, or in
+  the last third of a second of a stumble, is kept and happens the moment it can. Leave up to 5 ticks after running into a danger and it still counts.
+- **The late leap.** Leave with 18 ticks or fewer to the danger and it pays 6 to 16 m/s, all of it from 7 ticks.
+- **The crystal charge.** About 2.5 s of running on crystal fills it. A full charge stays, through ordinary leaps and through a stumble, until he leaps at cracked
+  rock: the leap is a dash, the rock breaks, and the speed of it (+10 m/s) is held for 4 s. A part charge is lost in a stumble. Run into cracked rock on foot with a
+  full charge and it breaks too, for no kick.
+- **The slide.** Hold his own surface. At least 18 ticks; it builds no speed. The only way under a low bar without leaving the surface.
+- **A stumble** is half a second at walking pace, 0.15 s more each time to 1.5 s, and then nothing touches him for 1.1 s. Where the danger is still
+  long ahead of him it throws him to the nearest clear surface. He is never out.
+
+**The caves.** Dealt whole from the seed and the level: seven kinds of stretch (open, spikes, low bars, a vault, falling rock, a flood of lava, a narrow way), one of
+each in an order of its own, then more, never the same twice running and a vault at least every third. Seven dangers: spikes, lava, a wave of fire, boulders, a
+surface walled off, cracked rock and low bars. Every danger lights the surface it is on before he gets there. One surface is always left open, or has only a low bar to slide under.
+The last bit of a seed is the cave in a mirror.
+
+| Level | Length | Rock | Crystal, dull to bright | Space between rows | Surfaces a row shuts |
+| --- | --: | --: | --: | --: | --: |
+| Easy | 2,300 m | 15.5 m/s | 20.5 to 34.5 m/s | 118% | 2 of 6 |
+| Normal | 2,420 m | 17 m/s | 23 to 38 m/s | 100% | 3 |
+| Hard | 2,500 m | 18 m/s | 24.5 to 40.5 m/s | 96% | 3 |
+| Expert | 2,560 m | 19 m/s | 26 to 43 m/s | 92% | 4 |
+
+**The proved deal.** `bun scripts/flip-race-deal.ts`: 120 caves a level, each dealt either way round (`src/lib/duel/flipDealV19.server.ts`), each with the fastest run a
+wide search finds through the real controls. A cave is kept only if that run is home with 12 s or more to spare and scores exactly 200, unflagged, through the
+server's replay, both ways round. The runs are kept (`scripts/fixtures/flip-race-best.json.gz`), and flip-race-check replays all 960 again. The best runs take 65.3 to 77.0 s on Easy, 67.1 to 75.8 s on Normal, 67.4 to 76.1 s on Hard and 66.5 to 75.4 s on Expert.
+
+**Computer players**, 24 caves a level that are not in the deal (`bun scripts/flip-race/players.ts 24`). They use the real controls and see only the way ahead.
+They differ in how far ahead they look, how late they dare leave, how much their thumbs slip and how often they lapse.
+
+| Level | Player | Home | Time, mean (quickest to slowest) | To spare | Way run | Stumbles | Top speed | Leaps | Late leaps | Smashes | Slides |
+| --- | --- | --: | --- | --: | --: | --: | --: | --: | --: | --: | --: |
+| Easy | master | 24/24 | 73.0 s (67.8 to 77.6) | 17.0 s | 2,300 m | 0.0 | 42 m/s | 42 | 30 | 5.8 | 1.7 |
+| Easy | good | 23/24 | 82.1 s (71.3 to 89.1) | 7.9 s | 2,297 m | 1.0 | 41 | 42 | 16 | 4.9 | 4.2 |
+| Easy | beginner | 1/24 | 87.7 s | 2.3 s | 2,018 m | 1.0 | 36 | 27 | 7 | 2.2 | 5.1 |
+| Normal | master | 24/24 | 73.4 s (68.9 to 76.7) | 16.6 s | 2,420 m | 0.0 | 42 | 47 | 35 | 6.1 | 4.2 |
+| Normal | good | 23/24 | 82.1 s (73.7 to 88.5) | 7.9 s | 2,408 m | 1.0 | 42 | 49 | 19 | 4.6 | 5.5 |
+| Normal | beginner | 0/24 | – | – | 2,066 m | 1.3 | 38 | 33 | 11 | 2.0 | 6.4 |
+| Hard | master | 24/24 | 73.6 s (69.5 to 77.8) | 16.4 s | 2,500 m | 0.0 | 43 | 49 | 38 | 6.3 | 4.5 |
+| Hard | good | 21/24 | 80.2 s (73.1 to 89.7) | 9.8 s | 2,487 m | 0.8 | 42 | 50 | 21 | 5.0 | 5.9 |
+| Hard | beginner | 1/24 | 89.7 s | 0.3 s | 2,126 m | 1.4 | 40 | 35 | 12 | 1.9 | 6.9 |
+| Expert | master | 24/24 | 74.0 s (69.4 to 77.6) | 16.0 s | 2,560 m | 0.0 | 43 | 51 | 41 | 6.7 | 5.2 |
+| Expert | good | 21/24 | 84.3 s (77.7 to 89.4) | 5.7 s | 2,551 m | 1.6 | 43 | 54 | 24 | 5.3 | 6.9 |
+| Expert | beginner | 1/24 | 88.6 s | 1.4 s | 2,196 m | 1.3 | 40 | 38 | 14 | 2.1 | 7.3 |
+
+The time and the time to spare are of the runs that got home.
+
+**What each skill is worth** to the master on Normal (73.4 s with everything): without the late leap 78.9 s, without planning for the charge 78.5 s, without the slide
+79.2 s, and keeping off crystal 82.6 s.
+
+**Beside the prototype** ([the sheet](../design/roofbound-sprint-jan-2027/beside-the-prototype.jpg), 375 × 667 and 390 × 844). The cave, its materials, the dangers and the
+Captain are the prototype's. What is different:
+
+- A full charge stays until he leaps at cracked rock (Joe's one change), and the ring round him says how full it is; the prototype had none.
+- His speed stands at the top of the cave, with a small track and flag under it. The header shows the score in practice, and the strip with everyone on it in a room; the
+  prototype's header had the track alone.
+- "Last stride" shows the moment a late leap pays. Crystal goes from dull to bright along a vein, and is white hot under a dash.
+- Cracked rock glows blue when the charge is full. Low bars have yellow arrows pointing down the tunnel.
+- He is a little larger, and on the two side walls his heels can touch the screen's edge.
+- Home is the day outside the cave, with his time; out of time is the cave going dark, with how far he got.
+
+Check: `flip-race-check` (rooms and pin; 200 on every dealt cave, both ways round; whole numbers and determinism; the caves' variety; a finger anywhere gives the surface
+under it; the three skills; the kept charge; stumbles; the score; the art's bounds). `flip-race-legacy-check` and the older stamps' own checks keep what came before.
+
 ## flipRev 18 (the cave stands still, 30 Dec 2026)
 
-Rooms deal **`flipRev 18`** (`FLIP_REV_STEADY`, `CV_STEADY`, `CAVE_STEADY_LEVELS`). Joe: "the wall-to-wall move does not read well and the game is
+Rooms dealt **`flipRev 18`** until 1 Jan 2027 (`FLIP_REV_STEADY`, `CV_STEADY`, `CAVE_STEADY_LEVELS`). Joe: "the wall-to-wall move does not read well and the game is
 hard to understand and play." The picture rolled a quarter or half turn with every move, and seven gates showed at once. The forty
 gates, the pairs, the surfaces and the score are flipRev 17's.
 

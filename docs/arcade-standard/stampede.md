@@ -1,5 +1,8 @@
 # Stampede (`stampede`, `stampedeRev` 2), an Action game
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
 New on 27 Dec 2026 (one of the two games Joe picked from the idea rounds; pitch and mockup on PRs 986 and 1005). Five men run
 up a road at pairs of gates. **A gate works only on the men who go through it, and one gate of most rows has a limit**: “max 12” takes
 twelve and any more are lost. So the game is how many go each way: +20 pays twenty for a single man, ×3 wants its twelve and not a man more, −15 wants

@@ -860,3 +860,15 @@
 - Rivals, mastery, seasons and best moments, from Joe's signed final set (draft PR 1010); for testers, like the rest of Ranked;
   no stamps, no stored result changed. Rules and places: `docs/rated/story.md`. Migrations `20261230100000`, `20261230110000`,
   `20261230130000`. Check: ranked-story-check.
+
+## The Ranked roster (1 Jan 2027)
+
+- Ranked deals only Joe's 49 games (`RANKED_ROSTER`, `src/lib/duel/rankedRoster.ts`; a place is held for Word Thief). 55 dealt games left
+  Ranked and nothing else. One Match left the practice only shelf. Page: `docs/rated/roster-jan1.md`.
+- A ranked match draws its categories by the roster games each holds; rooms, the Daily and tournaments draw as before. No stamp, no
+  migration, no stored match, run or rating changed.
+- Checks: roster-moves-check (the roster part), ranked-story-check.
+- **Live Rally on joulz.uk, for the rooms of chosen hosts only** (1 Jan 2027, off in the repo). The test address is dropped. A build made with
+  `JOULZ_LIVE_HOSTS=1` has live Rally in it, and the one row of `live_door` says whose rooms may be dealt it; unticking `open` is the off switch.
+  `docs/live/server-plan.md` section 20, `docs/live/go-live.md`. Check: live-door-check.
+- **A live match on the room's TV** (1 Jan 2027, off with the rest): section 21. `TvView.versus`, `tvWatchFn`, `TV_GAMES`. Check: live-tv-match-check.

@@ -22,6 +22,12 @@ import type { SkillBot } from "./arcade-skill-bands/bot";
 import { orbitRev3Game, orbitStartForPuzzle } from "../src/lib/arcade/orbitRev3";
 import { replayOrbitRun } from "../src/lib/duel/orbit";
 import type { ArcadeGame } from "../src/lib/arcade/engine";
+import { FLIP_REV_RACE, flipRaceGame } from "../src/lib/arcade/flipRace";
+import { frLevelOf } from "../src/lib/arcade/flipRaceLevels";
+import { replayFlipRaceRun } from "../src/lib/duel/flipRace";
+import { bestRun } from "./flip-race/best";
+import { raceAnswer } from "./flip-race/log";
+import { play as playSprint, SKILLS } from "./flip-race/pilot";
 
 /** The six Action games and the field of their stored puzzle that carries the stamp. */
 export const ACTION_DEMO_GAMES = [
@@ -59,6 +65,12 @@ export function puzzleDigest(puzzle: unknown): string {
   return createHash("sha256").update(JSON.stringify(sort(puzzle))).digest("hex").slice(0, 16);
 }
 
+/** Roofbound as the lava sprint (flipRev 19, 1 Jan 2027): its own sim, replay and computer players, the best time on the puzzle. */
+function sprintOf(type: ActionDemoType, puzzle: PuzzleData): { level: ReturnType<typeof frLevelOf>; best: number } | null {
+  const p = puzzle as Extract<PuzzleData, { type: "flip" }>;
+  return type === "flip" && (p.flipRev ?? 0) >= FLIP_REV_RACE ? { level: frLevelOf(p.level), best: p.best ?? 0 } : null;
+}
+
 export function specFor(type: ActionDemoType): GameSpec {
   const spec = GAMES.find((g) => g.type === type);
   if (!spec) throw new Error(`no skill-band spec for ${type}`);
@@ -81,6 +93,8 @@ export function gameForPuzzle(type: ActionDemoType, puzzle: PuzzleData): ArcadeG
     if (!start) throw new Error(`orbit: no course on the puzzle (orbitRev ${stampOf(type, puzzle)})`);
     return { ...orbitRev3Game, init: start } as ArcadeGame<any, any>;
   }
+  const sprint = sprintOf(type, puzzle);
+  if (sprint) return flipRaceGame(sprint.level, sprint.best) as ArcadeGame<any, any>;
   return specFor(type).gameFor(stampOf(type, puzzle), (puzzle as { seed: number }).seed);
 }
 
@@ -92,6 +106,14 @@ export function playDemoRun(type: ActionDemoType, puzzle: PuzzleData, bot: Skill
   const rev = stampOf(type, puzzle);
   const seed = (puzzle as { seed: number }).seed;
   const game = gameForPuzzle(type, puzzle);
+  const sprint = sprintOf(type, puzzle);
+  if (sprint) {
+    // The sprint's own players: the cave's proved best run (perfect), the master (elite) and the good player (near).
+    const run = level === "perfect" ? bestRun(sprint.level, seed) : playSprint(seed, sprint.level, level === "elite" ? SKILLS.master : SKILLS.good, humanSeed).events;
+    const answer = raceAnswer(seed, sprint.level, sprint.best, run);
+    const end = replayFlipRaceRun(seed, answer, sprint.level, sprint.best);
+    return { raw: appendClientCounters(answer, arcadeCounters(type, end.state, end.score)), score: end.score };
+  }
   const out = bot({ game, seed, rev, human: new Human(type, humanSeed, level), fixes: true });
   let state = game.init(seed);
   const checkpoints: unknown[] = [];
@@ -116,6 +138,8 @@ export function serverReplay(type: ActionDemoType, puzzle: PuzzleData, raw: stri
     const p = puzzle as Extract<PuzzleData, { type: "orbit" }>;
     return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras) as never;
   }
+  const sprint = sprintOf(type, puzzle);
+  if (sprint) return replayFlipRaceRun(seed, raw, sprint.level, sprint.best) as never;
   return specFor(type).replay(seed, raw, stampOf(type, puzzle));
 }
 
@@ -189,7 +213,13 @@ export function judgeWindow(type: ActionDemoType, puzzle: PuzzleData, raw: strin
   need(s.tick === DEMO_LENGTH_TICKS, `the window ends at tick ${s.tick}`);
   need(!game.isOver(s), "the run is over inside the window");
   need(end.score > 0, "nothing scored in the window");
-  if (type === "flip") {
+  if (sprintOf(type, puzzle)) {
+    Object.assign(moments, { leaps: s.leaps, lates: s.lates, slides: s.slides, smashes: s.smashes, stumbles: s.hits });
+    need(s.hits === 0, "a stumble in the window");
+    // The first eight seconds are the run up: speed building, and the first danger leapt (the staged film shows the rest).
+    need(s.leaps >= 1, "no leap");
+    need(s.v > demoFrame(type, puzzle, raw, 60).state.v, "his speed did not build");
+  } else if (type === "flip") {
     // Count the gravity flips the window shows (the runner's side changing), sampled every 10 ticks.
     let flips = 0;
     let side = demoFrame(type, puzzle, raw, 1).state.side;

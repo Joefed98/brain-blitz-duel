@@ -182,5 +182,5 @@ for (const level of LEVELS) {
   const suns = runs.filter((s) => s.ended === 1).length;
   ok(mean <= HOVER_MOST && suns <= 5 && skims < 4, `lazy ${level}: stopping beside every bigger world averages ${mean.toFixed(0)} of 200 (at most ${HOVER_MOST}), ${skims.toFixed(1)} skims, the sun in ${suns} of ${runs.length}`);
 }
-ok(isPlayable("swallow") && !isDealt("swallow") && !isRanked("swallow"), "Swallow the Sun is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
+ok(!isPlayable("swallow") && !isDealt("swallow") && !isRanked("swallow"), "Swallow the Sun is retired: out of Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
 finish("swallow-check");

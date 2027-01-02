@@ -1,5 +1,8 @@
 # Swallow the Sun (`swallow`), a Retro game
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
 ## swallowRev 2 (the thumb steers, 30 Dec 2026)
 
 Rooms deal **`swallowRev 2`**. Joe on a phone: "you end up dragging off the screen while the black hole sits in the centre and
