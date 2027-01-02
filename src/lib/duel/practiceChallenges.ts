@@ -249,7 +249,7 @@ function tableProgress(label: string, extra: Record<string, unknown>): number | 
     if (label === "Longest run") return Math.floor((10 * Math.min(6, count("bestRun") ?? 0)) / 6);
     if (label === "Stock par") {
       const turns = count("stockTurns");
-      // tripeaksRev 9's figure is a target, 4 to 6 over the deal's fewest already.
+      // tripeaksRev 9's figure is a target, 3 to 6 over the deal's fewest already.
       const par = count("stockPar");
       return finished && turns !== null && par !== null && turns <= 23 && par <= 23
         ? falling(20, turns, Math.min(23, par + (extra["tripeaksRev"] === 9 ? 3 : 8)), 23)

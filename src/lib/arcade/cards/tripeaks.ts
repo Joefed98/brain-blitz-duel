@@ -33,6 +33,7 @@ import { TP_DEALS } from "./tripeaksDeals.data";
 import { TP_STOCK_PARS } from "./tripeaksStockPar.data";
 import { TP_EXPERT_DEALS, TP_HARD_NOWRAP_DEALS } from "./tripeaksExpert.data";
 import { SUMMIT_PARK_DEALS } from "./summitParkDeals.data";
+import { SUMMIT_PLAN_DEALS } from "./summitPlanDeals.data";
 
 /**
  * The dealt revision (rev 4: rev 3's game with the run, stock par and speed within reach; rev 3: more of the 200 on the
@@ -217,6 +218,8 @@ export interface TpState {
   lastPlay: number;
   lastTick: number;
   std: number;
+  /** tripeaksRev 9 only: what the long runs have paid so far (summitRunPay), uncapped. */
+  climb?: number;
   /** tripeaksRev 2 only: the deal's stock par (the fewest stock turns on a clearing line with a run of ten). */
   stockPar?: number;
   /**
@@ -818,9 +821,10 @@ export function tpOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
  */
 export const TP_REV_PARK = 8;
 /**
- * tripeaksRev 9 (2 Jan 2027, docs/arcade-standard/tripeaks.md): the park's play on the same proved deals, where planning pays.
- * The next three stock cards can be read instead of one; the run and the stock hold more of the 200 and the cards less; the
- * stock target is the deal's fewest draws and a few more; Hard and Expert have longer. tripeaksRev 8 is unchanged.
+ * tripeaksRev 9 (2 Jan 2027, docs/arcade-standard/tripeaks.md): the park's play where planning pays, on the proved deals that ask for it (summitPlanDeals.data.ts).
+ * The next three stock cards can be read instead of one; long runs hold 80 of the 200 and the cards 60, all of it for the first
+ * fifteen, so tapping whatever plays is not enough; the stock target is the deal's fewest draws and a few more; Normal, Hard and
+ * Expert have longer. tripeaksRev 8 is unchanged.
  */
 export const TP_REV_PLAN = 9;
 /** The stamp rooms deal. */
@@ -837,8 +841,8 @@ export const SUMMIT_LEVELS: readonly SummitLevel[] = ["easy", "normal", "hard", 
 export const SUMMIT_SECONDS: Readonly<Record<SummitLevel, number>> = { easy: 90, normal: 60, hard: 45, expert: 32 };
 export const SUMMIT_DRAWS: Readonly<Record<SummitLevel, number>> = { easy: 23, normal: 23, hard: 18, expert: 14 };
 /** tripeaksRev 9: the clock, and the draws allowed over the deal's fewest before the stock part falls. */
-export const SUMMIT9_SECONDS: Readonly<Record<SummitLevel, number>> = { easy: 90, normal: 60, hard: 50, expert: 40 };
-export const SUMMIT9_SLACK: Readonly<Record<SummitLevel, number>> = { easy: 6, normal: 6, hard: 5, expert: 4 };
+export const SUMMIT9_SECONDS: Readonly<Record<SummitLevel, number>> = { easy: 90, normal: 75, hard: 55, expert: 40 };
+export const SUMMIT9_SLACK: Readonly<Record<SummitLevel, number>> = { easy: 6, normal: 6, hard: 3, expert: 3 };
 /** The stock cards past the discard that can be read. */
 export const SUMMIT9_SEEN = 3;
 export const summitSeen = (state: Pick<TpState, "rev">): number => (state.rev === TP_REV_PLAN ? SUMMIT9_SEEN : 1);
@@ -853,14 +857,23 @@ export const SUMMIT_RUN_MAX = SUMMIT_RUN_EACH * SUMMIT_RUN_FULL;
 export const SUMMIT_STOCK_MAX = 30;
 export const SUMMIT_STOCK_OVER = 3;
 export const SUMMIT_BAND_CURVE = bandCurve([0, TP_CARDS], [0, SUMMIT_CARDS_MAX]);
-/** tripeaksRev 9's points: 4 a card, 4 a card of the longest run to ten, 48 for the stock with 6 off a draw over the target. */
+/**
+ * tripeaksRev 9's points. Cards: 4 each for the first fifteen. Long runs: in every run, each card from the fifth on pays 3 more
+ * than the one before, to 21 (on Easy from the third, to 9); 80 in all. The stock: 60 for a clear, 8 off a draw over the
+ * target. Short runs pay nothing past their cards, so what scores is setting a long run up.
+ */
 export const SUMMIT9_CARD_POINTS = 4;
-export const SUMMIT9_CARDS_MAX = SUMMIT9_CARD_POINTS * TP_CARDS;
-export const SUMMIT9_RUN_EACH = 4;
-export const SUMMIT9_RUN_MAX = SUMMIT9_RUN_EACH * SUMMIT_RUN_FULL;
-export const SUMMIT9_STOCK_MAX = 48;
-export const SUMMIT9_STOCK_OVER = 6;
-export const SUMMIT9_BAND_CURVE = bandCurve([0, TP_CARDS], [0, SUMMIT9_CARDS_MAX]);
+export const SUMMIT9_CARDS_FULL = 15;
+export const SUMMIT9_CARDS_MAX = SUMMIT9_CARD_POINTS * SUMMIT9_CARDS_FULL;
+export const SUMMIT9_RUN_FROM: Readonly<Record<SummitLevel, number>> = { easy: 3, normal: 5, hard: 5, expert: 5 };
+export const SUMMIT9_RUN_STEP = 3;
+export const SUMMIT9_RUN_TOP: Readonly<Record<SummitLevel, number>> = { easy: 9, normal: 21, hard: 21, expert: 21 };
+export const SUMMIT9_RUN_MAX = 80;
+export const SUMMIT9_STOCK_MAX = 60;
+export const SUMMIT9_STOCK_OVER = 8;
+export const SUMMIT9_BAND_CURVE = bandCurve([0, SUMMIT9_CARDS_FULL], [0, SUMMIT9_CARDS_MAX]);
+/** What the `n`-th card of a run adds for long runs. */
+export const summitRunPay = (level: SummitLevel, n: number): number => Math.min(SUMMIT9_RUN_TOP[level], SUMMIT9_RUN_STEP * Math.max(0, n - SUMMIT9_RUN_FROM[level] + 1));
 
 export const SUMMIT_STD_SPEC: StdSpec = {
   field: "tripeaksRev",
@@ -876,8 +889,8 @@ export const SUMMIT9_STD_SPEC: StdSpec = {
   field: "tripeaksRev",
   rev: TP_REV_PLAN,
   parts: [
-    { key: "core", label: "Cards cleared", max: SUMMIT9_CARDS_MAX, of: TP_CARDS, item: "card", how: `${SUMMIT9_CARD_POINTS} for each of the 28 peak cards; a parked card counts once you play it` },
-    { key: "run", label: "Longest run", max: SUMMIT9_RUN_MAX, of: SUMMIT_RUN_FULL, item: "card", how: `${SUMMIT9_RUN_EACH} for each card in your longest run, up to ten` },
+    { key: "core", label: "Cards cleared", max: SUMMIT9_CARDS_MAX, of: SUMMIT9_CARDS_FULL, item: "card", how: `${SUMMIT9_CARD_POINTS} for each of the first ${SUMMIT9_CARDS_FULL} peak cards; a parked card counts once you play it` },
+    { key: "run", label: "Long runs", max: SUMMIT9_RUN_MAX, of: 1, how: `from the fifth card of a run each card pays ${SUMMIT9_RUN_STEP} more than the last, up to ${SUMMIT9_RUN_TOP.normal} (on Easy from the third card, up to ${SUMMIT9_RUN_TOP.easy})` },
     { key: "par", label: "Stock target", max: SUMMIT9_STOCK_MAX, of: 1, how: `clear all 28 within the deal’s stock target for all of it, ${SUMMIT9_STOCK_OVER} off for each draw over` },
   ],
 };
@@ -891,8 +904,8 @@ export function summitLevelOfState(state: { lvl?: number }): SummitLevel {
 export const summitPark = (state: Pick<TpState, "rev">): boolean => isSummitPark(state.rev);
 
 /** A deal: its shuffle, its stock par (the fewest draws that clear it; tripeaksRev 9 adds SUMMIT9_SLACK for the state's target). */
-export function summitDeal(level: SummitLevel, seed: number): { index: number; dealSeed: number; par: number } {
-  const bank = SUMMIT_PARK_DEALS[level];
+export function summitDeal(level: SummitLevel, seed: number, rev: number = TP_REV_PARK): { index: number; dealSeed: number; par: number } {
+  const bank = (rev === TP_REV_PLAN ? SUMMIT_PLAN_DEALS : SUMMIT_PARK_DEALS)[level];
   const index = ((Math.trunc(seed) % bank.length) + bank.length) % bank.length;
   return { index, dealSeed: bank[index]![0], par: bank[index]![1] };
 }
@@ -904,7 +917,7 @@ export function summitInit(level: SummitLevel, dealSeed: number, par: number, de
     tick: 0, rev, deal, tab: deck.slice(0, TP_CARDS), cleared: new Array<number>(TP_CARDS).fill(0),
     stock, stockPos: 1, top: stock[0]!, run: 0, bestRun: 0, peaks: 0, clearedCount: 0, plays: 0, turns: 0, rejects: 0,
     acted: 0, ended: 0, finishTick: 0, lastPlay: -1, lastTick: 0, std: 1, stockPar: rev === TP_REV_PLAN ? par + SUMMIT9_SLACK[level] : par,
-    parked: -1, parkUsed: 0, lvl: SUMMIT_LEVELS.indexOf(level),
+    parked: -1, parkUsed: 0, lvl: SUMMIT_LEVELS.indexOf(level), ...(rev === TP_REV_PLAN ? { climb: 0 } : {}),
   };
 }
 
@@ -942,6 +955,7 @@ export function summitApply(state: TpState, kind: number, a: number): TpState | 
   return {
     ...state, cleared, top: state.tab[card]!, run, bestRun: Math.max(state.bestRun, run), peaks: state.peaks + (card < 3 ? 1 : 0),
     clearedCount: state.clearedCount + 1, plays: state.plays + 1, lastPlay: card, lastTick: state.tick, ...(parked ? { parked: -1 } : {}),
+    ...(state.climb === undefined ? {} : { climb: state.climb + summitRunPay(summitLevelOfState(state), run) }),
   };
 }
 
@@ -974,8 +988,8 @@ export function summitParts(state: TpState): StdPart[] {
   const par = state.stockPar ?? 0;
   if (state.rev === TP_REV_PLAN)
     return [
-      stdPart(SUMMIT9_STD_SPEC, "core", stdLine(SUMMIT9_CARDS_MAX, state.clearedCount, TP_CARDS), `${state.clearedCount} / ${TP_CARDS} cleared`),
-      stdPart(SUMMIT9_STD_SPEC, "run", SUMMIT9_RUN_EACH * Math.min(SUMMIT_RUN_FULL, state.bestRun), `best run ${state.bestRun}`),
+      stdPart(SUMMIT9_STD_SPEC, "core", stdLine(SUMMIT9_CARDS_MAX, state.clearedCount, SUMMIT9_CARDS_FULL), `${state.clearedCount} / ${TP_CARDS} cleared`),
+      stdPart(SUMMIT9_STD_SPEC, "run", Math.min(SUMMIT9_RUN_MAX, state.climb ?? 0), `best run ${state.bestRun}`),
       stdPart(SUMMIT9_STD_SPEC, "par", done ? Math.max(0, SUMMIT9_STOCK_MAX - SUMMIT9_STOCK_OVER * Math.max(0, state.turns - par)) : 0, done ? `${state.turns} draws, target ${par}` : "not cleared"),
     ];
   return [
@@ -996,7 +1010,7 @@ export function summitParkGame(level: string | null | undefined, rev: number = T
       key: "tripeaks",
       runTicks,
       init: (seed) => {
-        const d = summitDeal(name, seed);
+        const d = summitDeal(name, seed, rev);
         return summitInit(name, d.dealSeed, d.par, d.index, rev);
       },
       step: summitStep(runTicks),

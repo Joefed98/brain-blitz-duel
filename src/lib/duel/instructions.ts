@@ -1870,15 +1870,15 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     tripeaks: !dealPinned("tripeaksPrePark") && !dealPinned("tripeaksPreStock") && !dealPinned("tripeaksPreTable") && !dealPinned("tripeaksPreOvercharge") && tripeaksEaseDealt() ? {
       goal: "Clear the three peaks in long runs, with few stock cards.",
       how: [
-        { action: "Tap an uncovered card", detail: "one higher or lower than the discard. Change direction as you like; an Ace goes with a King and a Two." },
+        { action: "Tap an uncovered card", detail: dealPinned("arcadePreDifficulty") ? "one higher or lower than the discard. Change direction as you like; an Ace goes with a King and a Two." : "one higher or lower than the discard, up or down as you like; an Ace goes with a King and a Two. Look ahead: a long run scores far more than the same cards in short ones." },
         { action: "Tap the stock", detail: dealPinned("arcadePreDifficulty") ? "when you are stuck: the next stock card is face up, so you can plan for it. Drawing it ends your run of cards." : "when you are stuck: the next three stock cards show above it, the first to come lowest, so you can plan for them. Drawing one ends your run of cards." },
         { action: "Park one card a game:", detail: "tap the empty slot, then any uncovered card (or drag it to the slot). Your run carries on, no longer and no shorter." },
         { action: "Play the parked card", detail: "one higher or lower than the discard, like any other. It counts as cleared only once you play it." },
-        { action: "The count", detail: dealPinned("arcadePreDifficulty") ? "under the stock is cards taken and the target: the fewest this deal can be cleared with. Clear it within the target for the full bonus; each card over costs 3 points." : "under the stock is cards taken and the target, a few more than this deal needs. Clear it within the target for 48 points; each card over costs 6.", helpOnly: true },
+        { action: "The count", detail: dealPinned("arcadePreDifficulty") ? "under the stock is cards taken and the target: the fewest this deal can be cleared with. Clear it within the target for the full bonus; each card over costs 3 points." : "under the stock is cards taken and the target, a few more than this deal needs. Clear it within the target for 60 points; each card over costs 8.", helpOnly: true },
         { action: "Covered cards", detail: "are dimmed, but you can read them; a card opens when both cards over it are gone.", helpOnly: true },
         { action: "No plays left", detail: "ends the run: no card to play, no stock and nothing to park.", helpOnly: true },
         { action: "One deal for everyone,", detail: "always clearable within the stock target with a run of ten.", helpOnly: true },
-        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy gives 90 seconds and 23 stock cards, Normal 60 seconds and 23, Hard 45 seconds and 18, Expert 32 seconds and 14. Playable cards glow on Easy and Normal. The higher the level, the fewer ways through." : "Easy gives 90 seconds and 23 stock cards, Normal 60 seconds and 23, Hard 50 seconds and 18, Expert 40 seconds and 14. Playable cards glow on Easy and Normal. The higher the level, the fewer ways through.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy gives 90 seconds and 23 stock cards, Normal 60 seconds and 23, Hard 45 seconds and 18, Expert 32 seconds and 14. Playable cards glow on Easy and Normal. The higher the level, the fewer ways through." : "Easy gives 90 seconds and 23 stock cards, Normal 75 seconds and 23, Hard 55 seconds and 18, Expert 40 seconds and 14. Playable cards glow on Easy and Normal. Runs pay from the third card on Easy, from the fifth on the rest.", helpOnly: true },
       ],
       score: liveStdHelp("tripeaks"),
     } : {
@@ -2663,7 +2663,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Wait on the wall", detail: "to crouch, then tap to spring higher." },
         { action: "Catch a sky lantern;", detail: "tap its left or right to kick away." },
         { action: "The crouch:", detail: "you slide down as it builds. Once you are fully crouched, waiting only loses height.", helpOnly: true },
-        { action: "Second jump:", detail: "one in every leap, and it always kicks you higher. Save it to clear a blade or to reach higher.", helpOnly: true },
+        { action: "Second jump:", detail: dealPinned("arcadePreDifficulty") ? "one in every leap, and it always kicks you higher. Save it to clear a blade or to reach higher." : "one in every leap, as strong as the crouch you leapt from. After a hasty tap it gains very little.", helpOnly: true },
         { action: "Stone, ice and moss:", detail: "stone slides slowly. Ice slides fast and allows less than half a crouch, so leave it early. Moss grips and builds a crouch quickest.", helpOnly: true },
         { action: "Vines:", detail: "hold to climb. Let go, then tap to leap.", helpOnly: true },
         { action: "Ledges", detail: "in the middle of the shaft hold you still while you plan. The clock keeps running.", helpOnly: true },

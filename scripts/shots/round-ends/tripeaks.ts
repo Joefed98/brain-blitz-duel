@@ -1,7 +1,6 @@
 /** Summit's ends by real play: the deal's own clearing line, that line left at its first peak, and the stock drawn out from there with nothing to play. */
-import { readFileSync } from "node:fs";
 import { summitApply, summitDeal, summitInit, summitLevelOf, TP_INPUT_TAP, TP_REV_DEALT, TP_STOCK_PILE, type TpState } from "../../../src/lib/arcade/cards/tripeaks";
-import { summitChoice, summitLineAct, summitRandom, SUMMIT_PLAYERS } from "../../cards/summitParkBots";
+import { summitChoice, summitLineAct, summitParkLine, summitRandom, SUMMIT_PLAYERS } from "../../cards/summitParkBots";
 import type { FullPuzzle } from "../driver";
 import { CARD_DRIVERS } from "../drivers/cards";
 import { dealOf, midPlay, played, type CardAct } from "./cardsPlay";
@@ -10,12 +9,11 @@ import type { Recipe, Recipes } from "./recipe";
 const lineOf = (puzzle: FullPuzzle | null): CardAct[] => {
   const { seed, level } = dealOf(puzzle);
   const name = summitLevelOf(level);
-  const lines = JSON.parse(readFileSync(new URL("../../fixtures/summit-park-deals.json", import.meta.url), "utf8")) as Record<string, { line: string }[]>;
-  return lines[name]![summitDeal(name, seed).index]!.line.split(",").map(Number).map(summitLineAct);
+  return summitParkLine(name, summitDeal(name, seed, TP_REV_DEALT).index, TP_REV_DEALT).map(summitLineAct);
 };
 const start = (puzzle: FullPuzzle | null): TpState => {
   const { seed, level } = dealOf(puzzle);
-  const deal = summitDeal(summitLevelOf(level), seed);
+  const deal = summitDeal(summitLevelOf(level), seed, TP_REV_DEALT);
   return summitInit(summitLevelOf(level), deal.dealSeed, deal.par, deal.index, TP_REV_DEALT);
 };
 
@@ -46,8 +44,8 @@ const stuck: Recipe["audit"] = (puzzle) => {
 };
 
 export default {
-  easy: midPlay("easy", CARD_DRIVERS.tripeaks!),
-  expert: midPlay("expert", CARD_DRIVERS.tripeaks!),
+  easy: midPlay("easy", CARD_DRIVERS["tripeaks"]!),
+  expert: midPlay("expert", CARD_DRIVERS["tripeaks"]!),
   win: { audit: (puzzle) => played(lineOf(puzzle), 40) },
   "loss-clock": { audit: (puzzle) => played(firstPeak(puzzle).acts, 40) },
   "loss-stuck": { audit: stuck },

@@ -870,12 +870,12 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Moon Climb (ricoRev 12, the 90 second race; docs/arcade-standard/ricochet.md "ricoRev 12"): the sim reads the stored
   // level (moonRace.ts MOON_TALL_LEVELS, mirrored; moon-race-check holds them equal): the summit, the time for all the
   // speed points, the least gap between blades at the top (px), the share of the wall patches' weight that is ice (Normal 1 in 3 of
-  // ice, moss and vines), the knock-down and the lanterns in a chain. Normal: 525 m, 73 s, 330 px, 4 m, one lantern.
+  // ice, moss and vines), the knock-down and the lanterns in a chain. Normal: 525 m, 73 s, 405 px, 7 m, one lantern.
   ricochet: {
     levels: {
-      easy: { settings: { summitM: 550, targetS: 4400 / 60, bladeGapPx: 420, ice: 0.17, knockM: 3, lanterns: 1 } },
-      hard: { settings: { summitM: 490, targetS: 4400 / 60, bladeGapPx: 240, ice: 0.5, knockM: 5, lanterns: 1 } },
-      expert: { settings: { summitM: 480, targetS: 4400 / 60, bladeGapPx: 210, ice: 0.5, knockM: 6, lanterns: 2 } },
+      easy: { settings: { summitM: 550, targetS: 4400 / 60, bladeGapPx: 445, ice: 0.17, knockM: 5, lanterns: 1 } },
+      hard: { settings: { summitM: 490, targetS: 4400 / 60, bladeGapPx: 260, ice: 0.5, knockM: 7, lanterns: 1 } },
+      expert: { settings: { summitM: 480, targetS: 4400 / 60, bladeGapPx: 200, ice: 0.5, knockM: 8, lanterns: 2 } },
     },
   },
   // Orbit (orbitRev 20, the race to the sun, 22 Dec 2026; docs/arcade-standard/orbit.md "orbitRev 20"): the sim reads the
@@ -913,9 +913,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   tripeaks: {
     levels: {
-      // tripeaksRev 9 (2 Jan 2027, SUMMIT9_SECONDS, SUMMIT_DRAWS): the lever is seconds on the clock 90 / 60 (Normal) / 50 / 40; one park a game.
+      // tripeaksRev 9 (2 Jan 2027, SUMMIT9_SECONDS, SUMMIT_DRAWS): the lever is seconds on the clock 90 / 75 (Normal) / 55 / 40; one park a game.
       easy: { settings: { seconds: 90, stockTurns: 23, glow: true, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
-      hard: { settings: { seconds: 50, stockTurns: 18, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
+      hard: { settings: { seconds: 55, stockTurns: 18, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
       expert: { settings: { seconds: 40, stockTurns: 14, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
     },
   },

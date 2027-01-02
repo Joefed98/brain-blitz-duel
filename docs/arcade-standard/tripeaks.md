@@ -7,16 +7,21 @@ tripeaksRev 8 a player who planned the stock and the park scored about what one 
 
 | Part | Max | How |
 | --- | --- | --- |
-| Cards cleared (core) | 112 | 4 a card; a parked card counts once it is played |
-| Longest run | 40 | 4 a card in the longest run, full at ten |
-| Stock target | 48 | a clear only: full at the target or fewer draws, 6 off for each draw over |
+| Cards cleared (core) | 60 | 4 a card for the first fifteen; a parked card counts once it is played |
+| Long runs | 80 | in every run, each card from the fifth on pays 3 more than the one before, to 21 a card; on Easy from the third, to 9 |
+| Stock target | 60 | a clear only: full at the target or fewer draws, 8 off for each draw over |
 
+- **No score for tapping what glows** (2 Jan 2027, the ranked review: a player who tapped any card that plays scored 155 on tripeaksRev 8
+  and 128 to 158 on this stamp's first tuning, above a good player on Hard and Expert). A card used to pay 4 points however it was taken
+  and the longest run 4 more, so 28 quick taps were most of the score. Now the cards stop paying at fifteen and a run pays for its
+  length, every time. The small `+N` under the run's count is what its last card paid.
 - **Three stock cards are on show** (`SUMMIT9_SEEN`), the next to come lowest: enough to choose what to open for a card that is coming. It was one.
-- **The target** is the deal's fewest draws and 6, 6, 5 or 4 more (`SUMMIT9_SLACK`, Easy to Expert). Nobody plays the fewest without seeing
+- **The target** is the deal's fewest draws and 6, 6, 3 or 3 more (`SUMMIT9_SLACK`, Easy to Expert). Nobody plays the fewest without seeing
   the whole stock, so the old par was out of reach on most deals.
-- **Clocks:** 90 / 60 / 50 / 40 s (were 90 / 60 / 45 / 32). The stock is still 23 / 23 / 18 / 14 cards.
-- **The deals** (`summitPlanDeals.data.ts`, `scripts/summit-plan-deals.ts`): the 120 of each level's 200 on which planning and not planning
-  end furthest apart. Each keeps its proved line, so each still reaches 200 through the server (arcade-difficulty-check tripeaks).
+- **Clocks:** 90 / 75 / 55 / 40 s (were 90 / 60 / 45 / 32). The stock is still 23 / 23 / 18 / 14 cards.
+- **The deals** (`summitPlanDeals.data.ts`, `scripts/summit-plan-deals.ts`): for each level the 100 of tripeaksRev 8's 800 on which looking
+  ahead pays most and tapping pays least. Each has a proved line to 200 (`scripts/fixtures/summit-plan-lines.json`), played through the
+  server by arcade-difficulty-check tripeaks.
 - Pin `arcadePreDifficulty` deals tripeaksRev 8.
 
 Two sets of computer hands, 20 deals a level (`bun scripts/arcade-difficulty.ts tripeaks [--second] [--before]`). The first master draws out
@@ -28,18 +33,28 @@ the lines ahead on the cards it can see; the second plays on feel, a few moves d
 | Before | Normal | 92 / 165 / 171.5 | 91 / 166 / 175 | 12 of 20 | 0 |
 | Before | Hard | 53 / 119.5 / 176 | 53 / 120 / 179 | 20 of 20 | 4 |
 | Before | Expert | 39 / 99.5 / 165 | 38 / 98 / 171 | 20 of 20 | 0 |
-| Now | Easy | 106 / 152 / 200 | 103 / 166 / 193 | 16 of 20 | 14 |
-| Now | Normal | 84 / 152 / 200 | 83 / 153 / 196 | 19 of 20 | 15 |
-| Now | Hard | 48 / 116 / 200 | 49 / 112 / 192 | 20 of 20 | 12 |
-| Now | Expert | 40 / 104 / 200 | 46 / 105 / 193 | 20 of 20 | 12 |
+| Now | Easy | 75 / 152 / 200 | 77 / 149 / 197 | 18 of 20 | 17 |
+| Now | Normal | 60 / 133.5 / 200 | 64 / 131 / 198 | 18 of 20 | 16 |
+| Now | Hard | 40 / 140 / 200 | 44 / 122 / 189 | 20 of 20 | 13 |
+| Now | Expert | 28 / 135 / 200 | 30 / 120 / 188 | 20 of 20 | 13 |
 | Before, second hands | Easy | 142 / 166 / 177.5 | 142 / 166 / 178 | 13 of 20 | 1 |
 | Before, second hands | Normal | 105 / 158 / 173 | 104 / 159 / 177 | 19 of 20 | 0 |
 | Before, second hands | Hard | 83.5 / 156 / 176 | 83 / 156 / 180 | 18 of 20 | 4 |
 | Before, second hands | Expert | 71 / 132.5 / 182 | 67 / 130 / 177 | 19 of 20 | 1 |
-| Now, second hands | Easy | 124 / 151 / 185 | 121 / 158 / 180 | 16 of 20 | 6 |
-| Now, second hands | Normal | 100 / 144 / 192 | 101 / 154 / 184 | 16 of 20 | 9 |
-| Now, second hands | Hard | 88 / 160 / 198 | 83 / 161 / 186 | 14 of 20 | 10 |
-| Now, second hands | Expert | 72 / 128 / 196 | 74 / 127 / 189 | 20 of 20 | 6 |
+| Now, second hands | Easy | 94.5 / 140 / 188 | 95 / 143 / 179 | 16 of 20 | 8 |
+| Now, second hands | Normal | 64.5 / 117.5 / 193.5 | 72 / 114 / 182 | 19 of 20 | 8 |
+| Now, second hands | Hard | 63 / 126 / 180 | 64 / 126 / 169 | 16 of 20 | 3 |
+| Now, second hands | Expert | 50 / 139 / 179 | 54 / 126 / 172 | 16 of 20 | 5 |
+
+**Players with no skill** (`scripts/arcade-difficulty/summitTap.ts`, `bun scripts/arcade-difficulty/noSkill.ts tripeaks 100`): the ranked
+review's tappers, and the same with the park used blindly. 100 deals a level, middle scores. arcade-difficulty-check keeps the best of them
+at or under 100 on Normal.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| The best of them | 120 | 99 | 82 | 87 |
+| The best of the review's three | 112.5 | 81 | 75 | 76.5 |
+| A good player, first hands / second hands | 168 / 140 | 140 / 130.5 | 132 / 129 | 126 / 117 |
 
 ## tripeaksRev 8 (the park, 22 Dec 2026, `docs/gameplay/games/tripeaks.md`)
 

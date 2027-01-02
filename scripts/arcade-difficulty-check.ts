@@ -6,7 +6,7 @@
  *     exactly the same result, whole;
  *  3. 200 on the dealt deals through the server's own grade: four a level here, every deal of every level with --full.
  *  4. where players/<game>.ts exports `noSkill` (rules anybody could follow without playing well), the best of them stays at or
- *     under NO_SKILL_MOST on Normal (the median of six fixed deals): only the game's own skill may score.
+ *     under NO_SKILL_MOST on Normal (the median of six fixed deals, or of the file's own `noSkillDeals`): only the game's own skill may score.
  *
  *   bun scripts/arcade-difficulty-check.ts [games…] [--full] [--level=hard] [--part=k/n]   (every n-th game from the k-th)
  */
@@ -73,9 +73,10 @@ for (const game of games.filter((g, i) => (asked.length ? asked.includes(g) : i 
     console.log(`  ${game} ${level}: ${which.length - low.length} of ${which.length} deals at 200 through the server${low.length ? ` (${low.join(" ")})` : ""}`);
   }
   const own = new URL(`./arcade-difficulty/players/${game}.ts`, import.meta.url);
-  const rules = existsSync(own) ? ((await import(own.href)).noSkill as NoSkill | undefined) : undefined;
+  const players = existsSync(own) ? ((await import(own.href)) as { noSkill?: NoSkill; noSkillDeals?: number }) : {};
+  const rules = players.noSkill;
   if (rules && levels.includes("normal")) {
-    const all = Object.entries(await noSkillScores(proof.type, rules, "normal", 6)).map(([name, xs]) => [name, median(xs)] as const);
+    const all = Object.entries(await noSkillScores(proof.type, rules, "normal", players.noSkillDeals ?? 6)).map(([name, xs]) => [name, median(xs)] as const);
     const best = all.reduce((a, b) => (b[1] > a[1] ? b : a));
     ok(best[1] <= NO_SKILL_MOST, `${game} normal: the best player with no skill scores at most ${NO_SKILL_MOST} (${best[1]}: ${best[0]})`);
     console.log(`  ${game} normal: the best of ${all.length} players with no skill scores ${best[1]} (${best[0]})`);

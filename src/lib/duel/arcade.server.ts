@@ -280,9 +280,9 @@ export function generateTripeaks(level?: Level): TripeaksPuzzleData {
   // deals. Checks written for the stamps before pin tripeaksPrePark (or an older Summit pin).
   if (!(["tripeaksPrePark", "tripeaksPreStock", "tripeaksPreTable", "tripeaksPreOvercharge", "tripeaksPreEase", "cardsPreShare", "d6PreLevels"] as const).some((pin) => dealPinned(pin))) {
     const name = summitLevelOf(level);
-    // tripeaksRev 9 (2 Jan 2027, the difficulty pass): the same deals, three stock cards to read and the points where planning is.
+    // tripeaksRev 9 (2 Jan 2027, the difficulty pass): its own proved deals, three stock cards to read and the points where planning is.
     const rev = dealPinned("arcadePreDifficulty") ? TP_REV_PARK : TP_REV_DEALT;
-    return { type: "tripeaks", seed: rev === TP_REV_PARK ? randomBelow(SUMMIT_PARK_DEALS[name].length) : SUMMIT_PLAN_DEALS[name][randomBelow(SUMMIT_PLAN_DEALS[name].length)]!, tripeaksRev: rev, timeLimitMs: summitSeconds(name, rev) * 1000 + ARCADE_PHASE_SLACK_MS } as TripeaksPuzzleData;
+    return { type: "tripeaks", seed: randomBelow((rev === TP_REV_PARK ? SUMMIT_PARK_DEALS : SUMMIT_PLAN_DEALS)[name].length), tripeaksRev: rev, timeLimitMs: summitSeconds(name, rev) * 1000 + ARCADE_PHASE_SLACK_MS } as TripeaksPuzzleData;
   }
   // tripeaksRev 4 (D6, 23 Nov 2026): rev 3's game on easier run, stock par and speed figures. Checks written for rev 3
   // pin tripeaksPreEase.

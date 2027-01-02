@@ -10,11 +10,14 @@ import { gameOf, play } from "../bands";
 import type { Player, Strength } from "../lib";
 import { summitFeel, summitQuick } from "../summitFeel";
 
-/** Ticks to choose, ticks a tap, how often the stock is turned with a play showing, and how many endings are pictured. */
-const HANDS: Record<Strength, { think: number; tap: number; careless: number; tries: number }> = {
-  beginner: { think: 92, tap: 20, careless: 0.17, tries: 0 },
-  good: { think: 46, tap: 13, careless: 0.04, tries: 0 },
-  master: { think: 30, tap: 10, careless: 0.004, tries: 40 },
+/**
+ * Ticks to choose, ticks a tap, how often the stock is turned with a play showing, how many endings are pictured, and how many cards
+ * they see follow on. tripeaksRev 9 pays for runs of five and more, so a good player there looks three cards on for one, not one.
+ */
+const HANDS: Record<Strength, { think: number; tap: number; careless: number; tries: number; look: number }> = {
+  beginner: { think: 92, tap: 20, careless: 0.17, tries: 0, look: 1 },
+  good: { think: 46, tap: 13, careless: 0.04, tries: 0, look: 3 },
+  master: { think: 30, tap: 10, careless: 0.004, tries: 40, look: 1 },
 };
 
 export const player: Player = (puzzle, strength) => {
@@ -27,7 +30,7 @@ export const player: Player = (puzzle, strength) => {
     if (t < due) return null;
     due = t + me.tap + Math.round(me.think * (0.7 + 0.6 * rnd()));
     const draw = s.stockPos < s.stock.length ? { k: TP_INPUT_TAP, a: TP_STOCK_PILE } : null;
-    const act = draw && rnd() < me.careless ? draw : me.tries ? summitFeel(s, me.tries, (end) => tripeaksScore({ ...end, ended: end.clearedCount === 28 ? 1 : end.ended }), rnd, summitSeen(s)) : summitQuick(s, rnd, strength === "good");
+    const act = draw && rnd() < me.careless ? draw : me.tries ? summitFeel(s, me.tries, (end) => tripeaksScore({ ...end, ended: end.clearedCount === 28 ? 1 : end.ended }), rnd, summitSeen(s)) : summitQuick(s, rnd, strength === "good", s.climb === undefined ? 1 : me.look);
     return act ? { ...act, b: 0, c: 0, d: 0 } : null;
   }, game.init(puzzle.seed));
   return play(puzzle, { events });

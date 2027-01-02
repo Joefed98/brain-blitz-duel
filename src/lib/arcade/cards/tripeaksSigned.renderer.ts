@@ -39,6 +39,8 @@ import {
   TP_STOCK_PILE,
   summitSeen,
   TP_REV_PLAN,
+  summitLevelOfState,
+  summitRunPay,
   tpFree,
   tpGlows,
   tpPlayable,
@@ -437,6 +439,9 @@ function counts(
   ctx.scale(s, s);
   // The reveal draws the table smaller (no view): 17 stays 10 px there.
   signedCount(ctx, `Run ${state.run}`, 0, 0, view ? 15 : 17, t.slot.x - from - 6);
+  // tripeaksRev 9: what this run's last card paid for its length, under the count.
+  const pay = state.rev === TP_REV_PLAN ? summitRunPay(summitLevelOfState(state), state.run) : 0;
+  if (pay > 0) signedCount(ctx, `+${pay}`, 0, view ? 19 : 21, view ? 15 : 17, t.slot.x - from - 6);
   ctx.restore();
 }
 

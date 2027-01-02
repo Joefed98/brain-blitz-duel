@@ -1152,6 +1152,8 @@ export interface MoonRaceFields {
   back: number[];
   /** The summit (1/256 px, the climber's centre). */
   top: number;
+  /** ricoRev 12: the crouch the leap in the air left from, which his second jump has too. */
+  from?: number;
 }
 export type MoonState = NinjaState & MoonFields & OcFields & { tower: NinjaTower & { ledges: MoonLedge[]; sky: MoonSky[] } };
 

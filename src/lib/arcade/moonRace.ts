@@ -71,12 +71,13 @@ export const MR = {
 export type MoonRules = { readonly [K in keyof typeof MR]: (typeof MR)[K] extends readonly number[] ? readonly [number, number, number, number] : number };
 /**
  * ricoRev 12 (2 Jan 2027): the same moves for the Captain at his signed size. Everything that goes up or down goes a fifth
- * further, as he is two fifths taller; a quarter of his crouch is lost in the time it used to take to lose a sixth.
+ * further, as he is two fifths taller; a quarter of his crouch is lost in the time it used to take to lose a sixth. A leap with no
+ * crouch leaves only a seventh faster and one from a full crouch a third, so waiting for the crouch is what climbs.
  */
 export const MR_TALL: MoonRules = {
   ...MR,
-  quickVy: 2520,
-  fullVy: 3758,
+  quickVy: 2400,
+  fullVy: 4200,
   gravity: 110,
   doubleVy: 1800,
   slide: [192, 58, 1080, 0],
@@ -102,9 +103,18 @@ export const MR_FLIP = {
   early: 8,
   close: 4,
 } as const;
-/** ricoRev 12's second jump: a fifth stronger, like the first. */
-const MR_FLIP_TALL: { readonly [K in keyof typeof MR_FLIP]: number } = { ...MR_FLIP, vy: 2040, kick: 552 };
-const flipOf = (s: { rev?: number }) => ((s.rev ?? 0) >= MOON_REV_TALL ? MR_FLIP_TALL : MR_FLIP);
+/**
+ * ricoRev 12's second jump, by the crouch the leap left from: a fifth stronger than ricoRev 11's after a full one, little more than a
+ * pause after none. Since it always gave full lift, two hasty taps climbed nearly as well as one judged leap.
+ */
+export const MR_FLIP_TALL = { none: { vy: 1200, kick: 100 }, full: { vy: 2040, kick: 552 } } as const;
+/** The least upward speed a second jump leaves him with now, and what it adds. */
+function flipOf(s: { rev?: number; race: MoonRaceFields }): { vy: number; kick: number } {
+  if ((s.rev ?? 0) < MOON_REV_TALL) return MR_FLIP;
+  const { none, full } = MR_FLIP_TALL;
+  const part = (lo: number, hi: number): number => lo + Math.trunc(((hi - lo) * Math.min(MR.full, s.race.from ?? 0)) / MR.full);
+  return { vy: part(none.vy, full.vy), kick: part(none.kick, full.kick) };
+}
 const flips = (s: { rev?: number }): boolean => (s.rev ?? 0) >= MOON_REV_FLIP;
 
 export interface MoonRaceCfg {
@@ -142,10 +152,10 @@ export const MOON_RACE_LEVELS: Readonly<Record<MoonRaceLevel, MoonRaceCfg>> = {
 export const MOON_TALL_TICKS = 90 * 60;
 /** ricoRev 12's levels. */
 export const MOON_TALL_LEVELS: Readonly<Record<MoonRaceLevel, MoonRaceCfg>> = {
-  easy: { summit: 22000, target: 4400, blade: [580, 200], bladeTop: [420, 180], shuriken: [0, 0], shurikenTop: [250, 0], pace: 160, mix: [3, 1, 3, 2, 2, 1], chain: 1, knock: 120, salt: 0x1a51, run: MOON_TALL_TICKS },
-  normal: { summit: 21000, target: 4400, blade: [480, 180], bladeTop: [330, 160], shuriken: [200, 0], shurikenTop: [600, 250], pace: 130, mix: [2, 2, 2, 2, 1, 2], chain: 1, knock: 160, salt: 0x2b62, run: MOON_TALL_TICKS },
-  hard: { summit: 19600, target: 4400, blade: [400, 150], bladeTop: [240, 130], shuriken: [400, 0], shurikenTop: [850, 400], pace: 115, mix: [1, 4, 2, 2, 1, 2], chain: 1, knock: 200, salt: 0x3c73, run: MOON_TALL_TICKS },
-  expert: { summit: 19200, target: 4400, blade: [340, 130], bladeTop: [210, 110], shuriken: [600, 200], shurikenTop: [950, 600], pace: 100, mix: [1, 4, 2, 2, 1, 3], chain: 2, knock: 240, salt: 0x4d84, run: MOON_TALL_TICKS },
+  easy: { summit: 22000, target: 4400, blade: [600, 215], bladeTop: [445, 195], shuriken: [0, 0], shurikenTop: [150, 0], pace: 160, mix: [3, 1, 3, 2, 2, 1], chain: 1, knock: 200, salt: 0x1a51, run: MOON_TALL_TICKS },
+  normal: { summit: 21000, target: 4400, blade: [560, 195], bladeTop: [405, 170], shuriken: [200, 0], shurikenTop: [600, 250], pace: 130, mix: [2, 2, 2, 2, 1, 2], chain: 1, knock: 280, salt: 0x2b62, run: MOON_TALL_TICKS },
+  hard: { summit: 19600, target: 4400, blade: [420, 160], bladeTop: [260, 140], shuriken: [400, 0], shurikenTop: [850, 400], pace: 115, mix: [1, 4, 2, 2, 1, 2], chain: 1, knock: 280, salt: 0x3c73, run: MOON_TALL_TICKS },
+  expert: { summit: 19200, target: 4400, blade: [320, 120], bladeTop: [200, 110], shuriken: [600, 200], shurikenTop: [950, 600], pace: 100, mix: [1, 4, 2, 2, 1, 3], chain: 2, knock: 320, salt: 0x4d84, run: MOON_TALL_TICKS },
 };
 export const moonRaceLevels = (rev: number | null | undefined): Readonly<Record<MoonRaceLevel, MoonRaceCfg>> => ((rev ?? 0) >= MOON_REV_TALL ? MOON_TALL_LEVELS : MOON_RACE_LEVELS);
 /** The clock of a race on a stamp, in ticks. */
@@ -393,7 +403,7 @@ function takeOff(s: MoonRaceState, toWall: number, crouch: number): void {
   s.ledge = -1;
   s.ride = 0;
   s.leaps += 1;
-  s.race = { ...s.race, crouch: 0 };
+  s.race = (s.rev ?? 0) >= MOON_REV_TALL ? { ...s.race, crouch: 0, from: crouch } : { ...s.race, crouch: 0 };
 }
 function landed(s: MoonRaceState): void {
   s.mode = MODE_CLING;
@@ -529,7 +539,8 @@ export function moonRaceStep(state: MoonRaceState, input: ArcadeInputEvent | nul
       else if (flips(s) && (s.dj !== 0 || (s.hang === 0 && s.ft - s.prog <= MR_FLIP.close))) s.early = s.tick;
       else if (flips(s)) {
         s.dj = 1;
-        s.vy = Math.max(flipOf(s).vy, s.vy + flipOf(s).kick);
+        const f = flipOf(s);
+        s.vy = Math.max(f.vy, s.vy + f.kick);
         s.hang = MR_FLIP.hang;
         s.djs += 1;
         s.flipTick = s.tick;
