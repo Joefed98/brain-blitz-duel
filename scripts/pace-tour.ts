@@ -126,10 +126,12 @@ try {
       });
       await p.touchscreen.tap(target.x, target.y);
       await p.waitForSelector('[data-welcome="try"],[data-welcome-note]', { timeout: 90000 });
+      const lesson = await p.waitForSelector('[data-welcome="try"][data-step="try"]', { timeout: 90000 });
       console.log(
         JSON.stringify({
           width,
           target,
+          lesson: await lesson.getAttribute("data-kind"),
           deals,
           screen: await p.evaluate(() => document.body.innerText.slice(0, 150)),
         }),
