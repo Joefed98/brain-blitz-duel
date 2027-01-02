@@ -15,7 +15,7 @@ import {
   PieceArt,
   sweepDelay,
 } from "@/components/puzzles/pattern/blockPartyArt";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { gameFx, releaseGameFx } from "@/lib/fx/kit";
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 
@@ -320,11 +320,11 @@ export function BlockPartyPuzzle({
   const [illegal, setIllegal] = useStageState(keep, "blockIllegal", () => 0);
   const [pose, setPose] = useStageState<Record<number, { rot: number; flip: boolean }>>(keep, "blockPose", () => ({}));
   // A single tap's turn, held back for the double-tap window: the pose the piece shows until then.
-  const [held, setHeld] = useState<{ piece: number; pose: { rot: number; flip: boolean } } | null>(null);
+  const [held, setHeld] = useShownState<{ piece: number; pose: { rot: number; flip: boolean } } | null>(keep, "held", null);
   const heldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The December 2026 look: the piece raised from the tray into the holder on the board (display only). */
-  const [holder, setHolder] = useState<number | null>(null);
-  const [ghost, setGhost] = useState<{ cells: number[]; legal: boolean; joins?: JoinState } | null>(null);
+  const [holder, setHolder] = useShownState<number | null>(keep, "holder", null);
+  const [ghost, setGhost] = useShownState<{ cells: number[]; legal: boolean; joins?: JoinState } | null>(keep, "ghost", null);
   const lastTap = useRef<{ piece: number; at: number } | null>(null);
   const lifted = useRef<number | null>(null);
   // The last legal drop (stage 2): the piece's drop effect and its squares' flash play once for each.

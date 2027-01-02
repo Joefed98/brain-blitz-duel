@@ -1,4 +1,5 @@
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
+import { useShownState, useShownValue } from "@/lib/duel/stageState";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useGameKeys } from "@/lib/desktop";
 
@@ -273,6 +274,7 @@ const ANSWER_MOST_MS = 5_000;
 const ANSWER_HOME_MS = 1_400;
 
 interface UnblockPuzzleProps {
+  stateKey?: string | undefined;
   puzzle: UnblockPuzzleData;
   phaseStartedAt: number;
   now: number;
@@ -289,6 +291,7 @@ export function UnblockPuzzle({
   locked,
   onSubmit,
   onDraftAnswer,
+  stateKey,
 }: UnblockPuzzleProps) {
   const reduced = usePrefersReducedMotion();
   const inFrame = useInFrame();
@@ -305,13 +308,13 @@ export function UnblockPuzzle({
   const lit = look === "lit";
   const clockMs = puzzle.timeLimitMs ?? UNBLOCK_TIME_MS;
   const boardRef = useRef<HTMLDivElement>(null);
-  const [vehicles, setVehicles] = useState<UnblockVehicle[]>(() =>
+  const [vehicles, setVehicles] = useShownState<UnblockVehicle[]>(stateKey, "vehicles", () =>
     puzzle.vehicles.map((v) => ({ ...v })),
   );
   const [history, setHistory] = useState<UnblockVehicle[][]>([]);
-  const [moves, setMoves] = useState<UnblockMove[]>([]);
+  const [moves, setMoves] = useShownState<UnblockMove[]>(stateKey, "moves", []);
   const [escaping, setEscaping] = useState(false);
-  const [ghost, setGhost] = useState<{ vehicle: UnblockVehicle; to: number } | null>(null);
+  const [ghost, setGhost] = useShownState<{ vehicle: UnblockVehicle; to: number } | null>(stateKey, "ghost", null);
   const [release, setRelease] = useState<Release | null>(null);
   const [knocked, setKnocked] = useState<number | null>(null);
   /** The lane-cleared glint (stage 2): bumps each time a move opens the gold car's lane short of the solve. */
@@ -476,7 +479,9 @@ export function UnblockPuzzle({
 
   // unblockRev 4 (the Pattern overhaul): Undo and Reset give the move back, so the count is the slides on the board,
   // as the server counts them; older stamps count every slide played.
-  const moveCount = usesPatternNov15(puzzle, "unblock") ? history.length : moves.filter((move) => move.id >= 0).length;
+  const undoable = useShownValue(stateKey, "undoable", history.length);
+  const played = usesPatternNov15(puzzle, "unblock") ? history.length : moves.filter((move) => move.id >= 0).length;
+  const moveCount = useShownValue(stateKey, "moveCount", played);
 
   const par = (puzzle.unblockRev ?? 0) >= 1 && (puzzle.par ?? 0) > 0 ? puzzle.par! : null;
   // The December look draws its own count (PlayCount), so the frame gets none.
@@ -545,7 +550,7 @@ export function UnblockPuzzle({
         actions={
           ending || answer ? null : (
             <PlayActions>
-              <CornerButton icon="undo" label="Undo" data-unblock-dock="undo" disabled={locked || history.length === 0} onClick={undo} />
+              <CornerButton icon="undo" label="Undo" data-unblock-dock="undo" disabled={locked || undoable === 0} onClick={undo} />
               <CornerButton icon="reset" label="Reset" data-unblock-dock="reset" disabled={locked || moves.length === 0} onClick={reset} />
             </PlayActions>
           )
@@ -672,7 +677,7 @@ export function UnblockPuzzle({
         <button
           type="button"
           onClick={undo}
-          disabled={locked || history.length === 0}
+          disabled={locked || undoable === 0}
           data-unblock-dock="undo"
           className="press tap-target flex-1 rounded-xl border border-border bg-card font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >

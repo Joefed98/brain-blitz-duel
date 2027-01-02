@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { TvScreen } from "@/components/tv/TvScreen";
 import { AppWordmark } from "@/components/brand/AppWordmark";
@@ -14,27 +14,48 @@ import { loadSoundGroup, unlockAudio } from "@/lib/sound";
 import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
 import { tvViewIsOlder } from "@/lib/tv/tvOnce";
 import { createTvSession } from "@/lib/tv/tvSession";
+import { featureBuilt } from "@/lib/roomFeatures/features";
+import { PairedTv, usePairPage } from "@/components/tv/pair/PairedTv";
+import { tvTrial, useTvPair } from "@/lib/tv/pair/useTvPair";
 
 import "@/components/tv/tv.css";
+
+const PairHere = lazy(() => import("@/components/tv/pair/PairHere").then((m) => ({ default: m.PairHere })));
 
 /**
  * The room TV (stage 3, 4 Dec 2026; src/lib/tv/tv.ts): a TV or second screen opens joulz.uk/tv, enters the code a player
  * got from "Show on a TV" in the lobby, then shows the room (TvScreen), asking the server every TV_POLL_MS. The code is
  * kept in the address (?code=), so a reload carries on. Never joins the room: it's not a player and sends nothing but
  * the code.
+ *
+ * Connect a TV (2 Jan 2027, src/lib/tv/pair/; off): a screen let in to it (?new=1, once) waits with a code of its own for a phone to scan.
+ * ?pair= is that code's square opened with a phone's own camera.
  */
 export const Route = createFileRoute("/tv")({
   ssr: false,
   head: () => ({ meta: [{ title: `${APP_NAME} TV` }, { name: "robots", content: "noindex" }] }),
-  validateSearch: (search: Record<string, unknown>): { code?: string } => {
+  validateSearch: (search: Record<string, unknown>): { code?: string; pair?: string; new?: 1 } => {
     const code = normaliseTvCode(search["code"]);
-    return code ? { code } : {};
+    if (code) return { code };
+    const pair = normaliseTvCode(search["pair"]);
+    return pair && featureBuilt("tv") ? { pair } : search["new"] && featureBuilt("tv") ? { new: 1 } : {};
   },
-  component: TvPage,
+  component: TvOrPhone,
 });
 
+function TvOrPhone() {
+  const { pair } = Route.useSearch();
+  return pair ? (
+    <Suspense fallback={null}>
+      <PairHere code={pair} />
+    </Suspense>
+  ) : (
+    <TvPage />
+  );
+}
+
 function TvPage() {
-  const { code } = Route.useSearch();
+  const { code, new: letIn } = Route.useSearch();
   const navigate = useNavigate({ from: "/tv" });
   // Held in a ref so the poll below depends on the code alone: a router that hands out a new navigate function would
   // otherwise restart the poll (and its count of failed tries) on every render.
@@ -58,6 +79,28 @@ function TvPage() {
     for (const group of ["core", "room", "voice"] as const) loadSoundGroup(group);
     setSoundOn(true);
   };
+  // Connect a TV: what this screen waits with, and the room a phone gave it (off: nothing, and the page is as it was).
+  const [typing, setTyping] = useState(false);
+  const [trial] = useState(() => tvTrial(letIn === 1));
+  const pair = useTvPair(trial, code ?? null, (tvCode) => {
+    setView(null);
+    setRefusal(null);
+    shownFor.current = null;
+    setTyping(false);
+    void navigateRef.current({ search: tvCode ? { code: tvCode } : {}, replace: true });
+  });
+  const pairPage = usePairPage(pair, view, fails > 0, typing, soundOn);
+  // Typing a code on a TV that waits: Back, or a minute with nothing typed, and it waits again.
+  useEffect(() => {
+    if (!pair.on || !typing || code) return;
+    const t = typed ? null : setTimeout(() => setTyping(false), 60_000);
+    const on = (e: KeyboardEvent) => e.key === "Escape" && setTyping(false);
+    window.addEventListener("keydown", on);
+    return () => {
+      if (t) clearTimeout(t);
+      window.removeEventListener("keydown", on);
+    };
+  }, [pair.on, typing, typed, code]);
   // The room's clock: the shared one (as the room's moments read it) once measured, else the view's own.
   useEffect(() => {
     void initServerClock();
@@ -202,6 +245,7 @@ function TvPage() {
   // The ticket to watch a live match of two (the server refuses it where nobody may look on).
   const watchMatch = (round: number) => import("@/lib/tv/tv.functions").then(({ tvWatchFn }) => tvWatchFn({ data: { code: code ?? "", round } }));
 
+  if (pairPage) return <PairedTv page={pairPage} pair={pair} view={code ? view : null} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} onType={() => setTyping(true)} />;
   if (code && view) return <TvScreen view={view} nowMs={now} cards={cards} soundOn={soundOn} onSoundOn={turnSoundOn} clock={clock} loadReplay={loadReplay} watchMatch={watchMatch} lost={fails >= TV_FAILS_BEFORE_LINE} />;
   const submit = () => {
     const next = normaliseTvCode(typed);

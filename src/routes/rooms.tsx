@@ -30,6 +30,10 @@ import { useHomeBed } from "@/lib/useScreenMusic";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { useAccountName } from "@/lib/account/accountApi";
 import { useRoomStart, type RoomStartMode } from "@/lib/home/useRoomStart";
+import { KindChooser } from "@/components/rooms/KindChooser";
+import type { RoomKind } from "@/lib/party/kind";
+import { featureBuilt } from "@/lib/roomFeatures/features";
+import { askRoomFeatures } from "@/lib/roomFeatures/useRoomFeatures";
 
 /**
  * Rooms (phase 2 step 3, 14 Nov 2026; Joe: reached from Play → Rooms): everything for playing with friends in a room,
@@ -52,6 +56,9 @@ function OfflineRooms() {
     </OnlineOnly>
   );
 }
+
+/** The longest Create a room waits to hear whether this host chooses a kind, ms; then the room is made as ever. */
+const KINDS_ASK_MS = 4_000;
 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -110,10 +117,26 @@ function Rooms() {
   };
   // The path last tapped: its own panel shows what went wrong.
   const [tried, setTried] = useState<RoomStartMode>("join");
-  const start = (mode: RoomStartMode) => {
+  const start = (mode: RoomStartMode, kind?: RoomKind) => {
     setTried(mode);
-    void room.start(mode, accountName ?? name, code, focusName);
+    void room.start(mode, accountName ?? name, code, () => {
+      setChoosing(false);
+      focusName();
+    }, kind);
   };
+  // The kind of room (2 Jan 2027, docs/rooms-tv-jan2.md): a host the door lets in chooses it from three pictures first. In a build without
+  // them, and for everybody else, Create a room is the tap it always was.
+  const [choosing, setChoosing] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const create = async () => {
+    if (!featureBuilt("kinds")) return start("create");
+    setAsking(true);
+    const has = await Promise.race([askRoomFeatures(null), new Promise<null>((no) => setTimeout(() => no(null), KINDS_ASK_MS))]);
+    setAsking(false);
+    if (has?.kinds) setChoosing(true);
+    else start("create");
+  };
+  const making = asking || room.busy === "create";
   const problem = room.error ? (
     <p role="alert" className="text-sm text-warn">
       {room.error}
@@ -121,6 +144,19 @@ function Rooms() {
   ) : null;
 
   if (room.termsFor) return <TermsScreen onAgree={room.agree} onDecline={room.decline} />;
+
+  if (choosing)
+    return (
+      <KindChooser
+        busy={room.busy !== null}
+        problem={tried === "create" ? problem : null}
+        onBack={() => {
+          room.clearError();
+          setChoosing(false);
+        }}
+        onCreate={(kind) => start("create", kind)}
+      />
+    );
 
   return (
     <PhoneShell skin="play" results>
@@ -230,11 +266,11 @@ function Rooms() {
                 unlockAudio();
                 celebrationSound("zap");
               }
-              start("create");
+              void create();
             }}
-            disabled={room.busy !== null}
+            disabled={room.busy !== null || asking}
           >
-            {room.busy === "create" ? (
+            {making ? (
               <>
                 <span>Making your room</span>
                 <LoadingMark />

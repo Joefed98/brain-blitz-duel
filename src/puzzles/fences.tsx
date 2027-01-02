@@ -2,7 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useGameKeys } from "@/lib/desktop";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useShownValue, useStageState } from "@/lib/duel/stageState";
 import {
   FENCES_CROSS,
   FENCES_EMPTY,
@@ -330,7 +330,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     // `lifted`: a drag's end sends what the drag held back.
   }, [agreed, encoded, lifted, onDraftAnswer, solved]);
   /** The tagged edge touched last. */
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useShownState<number | null>(stateKey, "picked", null);
   const pick = (edges: readonly number[]) => {
     const ties = data?.ties;
     if (ties) setPicked(edges.find((e) => ties.some((t) => t.a === e || t.b === e)) ?? null);
@@ -442,7 +442,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   }
 
   const marked = states.some((s) => s !== FENCES_EMPTY);
-  const canUndo = active && !submitted.current && history.length > 0;
+  const canUndo = useShownValue(stateKey, "undo", active && !submitted.current && history.length > 0);
   const canReset = active && !submitted.current && marked;
   const undo = () => {
     if (!canUndo) return;

@@ -4,8 +4,17 @@
  * game: it must not lead to the TV's, the shop's or the server's code (economy-neutral-check, plus-check).
  */
 let said: ((share: number) => void) | null = null;
+let last: number | null = null;
 
 export const onFar = (fn: ((share: number) => void) | null): void => {
   said = fn;
 };
-export const showFar = (share: number): void => said?.(share);
+export const showFar = (share: number): void => {
+  last = share;
+  said?.(share);
+};
+/** The last said in this round, for whoever is watching this player (look/stream.ts), which forgets it as the round ends. */
+export const readFar = (): number | null => last;
+export const forgetFar = (): void => {
+  last = null;
+};

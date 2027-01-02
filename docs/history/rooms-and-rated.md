@@ -881,3 +881,11 @@
   accounts let in plays a game live when it has a live form and both phones can play it; Rally first (`RANKED_LIVE_GAMES`). New stamp on a dealt live round,
   `liveField.toWin: 1`: level at time, the next point wins. A live round without it, and every ordinary round, plays and scores as before. Rules and reasons:
   `docs/rated/live-ranked.md`. Checks `live-ranked-check`, `live-ranked-match-check`, `live-ranked-screen-check`.
+
+## The kind of room, Connect a TV, and watching (2 January 2027)
+
+- Three things signed as pictures (PRs 958 and 959), each off in the repo behind its own switch and open only to rooms hosted by the accounts in `live_door`.
+  A build gets them with `JOULZ_ROOM_FEATURES=kinds,tv,watch`. How they work, and the joins with the party games and the TV's show: `docs/rooms-tv-jan2.md`.
+- No stamp, no stored round, result or setting changed. Migrations `20270102100000`, `20270102110000`, `20270102120000` (new tables and functions;
+  `room_topic_allowed` is the 26 December version and two additions).
+- Checks: room-kinds-check, connect-tv-check, connect-tv-page-check, watching-check, watching-board-check.
