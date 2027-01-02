@@ -29,3 +29,33 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 ## Frame rate follow-up
 
 Reduced effects omit the background rain and the three decorative lightning arcs around the player. The bright core and direction markers remain.
+
+## Before the last rendering changes
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 31.2 → 31.1 → 31.3
+- Median — 16.7 → 16.7 → 16.7
+- 95th percentile — 83.3 → 83.3 → 83.3
+- Compared with the original, the combined build was slower in 7 of 12 pairs. Mean paired difference when the combined build ran first +1.3 ms, when it ran second -2.6 ms.
+- Compared with the frame-rate branch, the combined build was slower in 7 of 12 pairs. Mean paired difference when the combined build ran first -0.6 ms, when it ran second -0.3 ms.
+
+### 375 × 667
+
+- Mean — 32.7 → 29.2 → 30.9
+- Intervals — 721 → 818 → 769
+- Original run means — 29.4, 27.8, 25.6, 57.7, 43.8, 28.9
+- Frame-rate branch run means — 28.1, 24.0, 27.9, 27.7, 42.9, 29.9
+- Combined run means — 30.5, 24.2, 28.5, 35.5, 42.4, 29.8
+
+### 390 × 844
+
+- Mean — 29.9 → 33.4 → 31.8
+- Intervals — 791 → 711 → 748
+- Original run means — 27.9, 28.0, 34.7, 30.6, 29.4, 29.6
+- Frame-rate branch run means — 26.8, 39.1, 27.3, 46.7, 28.3, 42.7
+- Combined run means — 31.7, 32.1, 28.5, 40.8, 36.2, 25.7
+
+## Rendering cost
+
+Cache the lit core and direction markers at the display scale.

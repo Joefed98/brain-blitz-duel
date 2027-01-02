@@ -909,6 +909,12 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
     c.lineWidth = 1.8;
     c.stroke();
   }
+  drawSprite(c, "storm-fixed-core", x - 34, y - 34, 68, 68, paintSparkCore);
+  c.restore();
+}
+
+function paintSparkCore(c: Ctx): void {
+  const x = 34, y = 34;
   c.fillStyle = linear(c, x - 26, y, x + 26, y, [[0, "rgba(255,214,130,0)"], [0.5, "rgba(255,226,160,0.8)"], [1, "rgba(255,214,130,0)"]]);
   c.fillRect(x - 26, y - 0.6, 52, 1.2);
   // A dark keyline separates the vulnerable core from the much wider corona.
@@ -929,7 +935,6 @@ function drawSpark(c: Ctx, x: number, y: number, tick: number, still: boolean, a
   c.arc(x - 0.7, y - 0.9, STORM_SPARK_R - 3.4, 0, TAU);
   c.fill();
   paintPointers(c, x, y, 25);
-  c.restore();
 }
 function paintPointers(c: Ctx, x: number, y: number, r: number): void {
   c.fillStyle = "#FFD988";
