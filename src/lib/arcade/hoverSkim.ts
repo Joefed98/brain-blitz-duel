@@ -107,6 +107,12 @@ export const HK_SCRAPE_PACE = 860;
 export const HK_HOLD: readonly number[] = [30, 45, 60, 75, 90];
 export const HK_AGAIN = 350;
 export const HK_SAFE_TICKS = 54;
+/** A block longer than this (px) is a wall: a ship that can't be hurt goes through a shorter one and never through a wall. */
+export const HK_LONG = 120;
+/** How far a ship that can't be hurt slides along a wall's face in a tick (1/256 px): under its fastest fall (hoverRev 18). */
+export const HK_SLIDE = 7 * 256;
+/** The most a ship that can't be hurt moves up or down in a tick (1/256 px): a little over its fastest dive (hoverRev 18). */
+export const HK_STEP = 12 * 256;
 
 /* ================================ World ================================ */
 
@@ -274,8 +280,11 @@ function crash(s: HoverSkimState): void {
 export function hkNear(c: HkCourse, x: number): readonly HkSolid[] {
   return c.bins[Math.max(0, Math.min(c.bins.length - 1, x >> 15))]!;
 }
-/** Where a ship held at (x, y) is carried to: the nearest clear air at the next stretch of course, well inside it. */
-export function hkClear(c: HkCourse, x: number, y: number): number {
+/**
+ * Where a ship held at (x, y) is carried to: the nearest clear air at the next stretch of course, well inside it. `round` (hoverRev 18):
+ * the nearest it can reach without going through the wall it is over or under, if there is any.
+ */
+export function hkClear(c: HkCourse, x: number, y: number, round = false): number {
   const at = x >> 8;
   const shut: [number, number][] = [];
   for (let b = (at - 24) >> 7; b <= (at + 72) >> 7; b++) {
@@ -286,10 +295,20 @@ export function hkClear(c: HkCourse, x: number, y: number): number {
   let far = Infinity;
   let from = 0;
   const me = y >> 8;
+  let roof = 0;
+  let floor = HK_HIGH;
+  if (round) {
+    for (const q of hkNear(c, x)) {
+      if (q.w <= HK_LONG || q.x >= at + 10 || q.x + q.w <= at - 10) continue;
+      if (q.y + (q.h >> 1) < me) roof = Math.max(roof, q.y + q.h);
+      else floor = Math.min(floor, q.y);
+    }
+  }
   const air = (a: number, b: number) => {
     if (b - a < 60) return;
     const pad = Math.min(90, (b - a) >> 1);
     const to = Math.max(a + pad, Math.min(b - pad, me));
+    if (to < roof || to > floor) return;
     if (Math.abs(to - me) < far) {
       far = Math.abs(to - me);
       best = to;
@@ -300,7 +319,7 @@ export function hkClear(c: HkCourse, x: number, y: number): number {
     from = Math.max(from, b);
   }
   if (from < HK_HIGH) air(from, HK_HIGH);
-  return best * FP;
+  return round && far === Infinity ? hkClear(c, x, y) : best * FP;
 }
 
 /** One tick, on the state itself (`step` hands it a copy). `act`: the engines held. */
@@ -325,8 +344,8 @@ export function hoverSkimAdvance(s: HoverSkimState, act: number): void {
     // Held: it is righted and carried into clear air, and is there when it goes on.
     s.a = Math.trunc((hkWrap(s.a) * 9) / 10);
     s.w = 0;
-    const way = hkClear(s.course, s.x, s.y) - s.y;
-    const most = Math.max(HK_CARRY, Math.ceil(Math.abs(way) / s.hold));
+    const way = hkClear(s.course, s.x, s.y, s.rev >= HOVER_REV_LEVELS) - s.y;
+    const most = s.rev >= HOVER_REV_LEVELS ? HK_CARRY : Math.max(HK_CARRY, Math.ceil(Math.abs(way) / s.hold));
     s.y += Math.max(-most, Math.min(most, Math.trunc(way / Math.max(1, Math.min(8, s.hold)))));
     s.hold -= 1;
     if (s.hold === 0) {
@@ -374,6 +393,8 @@ export function hoverSkimAdvance(s: HoverSkimState, act: number): void {
   s.gain -= Math.trunc((s.gain * HK_FADE) / 10_000);
   const want = hkPace(s.base, s.y) + s.gain + Math.trunc((HK_LEAN * push * isin(s.a)) / (512 * 16_384));
   s.vx += Math.trunc((want - s.vx) / HK_ANSWER);
+  const px = s.x;
+  const py = s.y;
   s.x += s.vx >> 8;
   s.y += s.vy >> 8;
 
@@ -389,7 +410,12 @@ export function hoverSkimAdvance(s: HoverSkimState, act: number): void {
     s.y = HK_HIGH * FP - HK_SHIP_R;
     if (s.safe <= 0) crash(s);
     else s.vy = -HK_KICK;
-  } else touch(s);
+  } else if (s.rev < HOVER_REV_LEVELS) touch(s);
+  else if (s.safe <= 0 || !slide(s, px, py)) {
+    const most = s.safe > 0 ? HK_STEP : HK_CARRY;
+    touch(s);
+    s.y = Math.max(py - most, Math.min(py + most, s.y));
+  }
   finish(s);
 }
 
@@ -398,6 +424,33 @@ function finish(s: HoverSkimState): void {
     s.ended = 1;
     pop(s, HK_POP_FINISH);
   } else if (s.tick >= HK_RUN_TICKS) s.ended = 2;
+}
+
+/**
+ * hoverRev 18: a ship that can't be hurt meets the face of a long wall. It stops there and is slid past the wall's end, a step a tick,
+ * until it flies on. (hoverRev 17 put it past the end at once, a jump of up to 124 px; `touch` still does for its rounds.) True if it slid.
+ */
+function slide(s: HoverSkimState, px: number, py: number): boolean {
+  for (const q of hkNear(s.course, s.x)) {
+    if (q.w <= HK_LONG || !hkMeets(q, s.x, s.y)) continue;
+    const l = q.x * FP;
+    const t = q.y * FP;
+    const b = t + q.h * FP;
+    if (s.x > l - 9 * FP && (s.y < t + 5 * FP || s.y > b - 5 * FP)) continue;
+    s.x = Math.min(s.x, Math.max(px, l - HK_SHIP_R));
+    const way = hkClear(s.course, s.x, py, true) - py;
+    s.y = py + Math.max(-HK_SLIDE, Math.min(HK_SLIDE, way));
+    s.vy = 0;
+    s.safe = Math.max(s.safe, 2);
+    return true;
+  }
+  return false;
+}
+/** Whether a ship at (x, y) overlaps a block (1/256 px). */
+function hkMeets(q: HkSolid, x: number, y: number): boolean {
+  const dx = x - Math.max(q.x * FP, Math.min((q.x + q.w) * FP, x));
+  const dy = y - Math.max(q.y * FP, Math.min((q.y + q.h) * FP, y));
+  return dx * dx + dy * dy < HK_SHIP_R * HK_SHIP_R;
 }
 
 function touch(s: HoverSkimState): void {
@@ -421,7 +474,7 @@ function touch(s: HoverSkimState): void {
         s.vy = top ? Math.min(s.vy, -Math.trunc(HK_KICK / 2)) : Math.max(0, s.vy);
         s.a = Math.trunc(hkWrap(s.a) / 2);
         s.w = 0;
-      } else if (q.w > 120) {
+      } else if (q.w > HK_LONG) {
         // Never through a long wall: out by its nearer side.
         s.y = s.y - t < b - s.y ? t - HK_SHIP_R : b + HK_SHIP_R;
         s.vy = 0;

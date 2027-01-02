@@ -7,15 +7,16 @@
  *    (HOVER_SKIM_LEVELS_V18: the length, the gates, the tunnels, the heights and how much is packed in);
  *  - the proof player (sees no further than a phone shows, hands that never slip) reaches the line soon enough, and that run scores
  *    exactly 200, unflagged, through the server replay.
- * Seeds are tried in a fixed stream, so a rebuild writes the same file. Kept results go in a cache, so it can be stopped and gone on with.
+ * Seeds are tried in a fixed stream. Kept results go in a cache, so it can be stopped and gone on with. When the slide along a wall came in
+ * (2 Jan 2027, after the deal was built) `--refly` flew the proof again on the seeds whose stored run no longer scored 200, and nothing else.
  *
- *   bun scripts/hover-levels-deal.ts <cache.jsonl> [--jobs=2] [--size=120] [--levels=easy,hard]     (about an hour and a half)
+ *   bun scripts/hover-levels-deal.ts <cache.jsonl> [--jobs=2] [--size=120] [--levels=easy,hard] [--refly]     (about an hour and a half)
  */
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { rngStep, rngValue } from "../src/lib/arcade/engine";
-import { HOVER_REV_LEVELS } from "../src/lib/arcade/hoverSkim";
+import { HOVER_REV_LEVELS, hoverSkimTicks } from "../src/lib/arcade/hoverSkim";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { HK_PLAYERS, hkFly, hkPlay, hkServer, type HkPlayer } from "./hoverSkim-players";
 
@@ -49,7 +50,13 @@ export function tryOne(level: Level, i: number): Found {
   if (out(g.finish, keep.good)) return no(`good ${g.finish.toFixed(1)}`);
   const m = fly(HK_PLAYERS["master"]!, DICE);
   if (out(m.finish, keep.master)) return no(`master ${m.finish.toFixed(1)}`);
-  const P = HK_PLAYERS["proof"]!;
+  return prove(level, i);
+}
+/** The proof player's best run on a seed, and its 200 through the server replay. */
+function prove(level: Level, i: number): Found {
+  const seed = seedOf(level, i), keep = KEEP[level], P = HK_PLAYERS["proof"]!;
+  const no = (why: string): Found => ({ level, i, seed, best: 0, why });
+  const fly = (who: HkPlayer, luck: number) => hkFly(seed, level, who, luck, 60, { beyond: true, rev: HOVER_REV_LEVELS });
   let run = fly(P, 1);
   for (const p of [{ ...P, margin: 12, ahead: 84 }, { ...P, beam: 220, ahead: 96 }]) {
     if (run.finish <= keep.proof) break;
@@ -58,10 +65,14 @@ export function tryOne(level: Level, i: number): Found {
   }
   if (run.finish > keep.proof) return no(`proof ${run.finish.toFixed(1)}`);
   const best = Math.ceil(run.finish);
-  // Flown again judged by its own best (the best is in the run's checksums).
-  const { result } = hkServer(seed, level, best, hkPlay(seed, level, best, run.events.map((e) => [e.t, e.a] as const), HOVER_REV_LEVELS), HOVER_REV_LEVELS);
-  if (result.score !== 200 || result.flagged) return no(`server ${result.score}${result.flagged ? " flagged" : ""}`);
+  if (!holds(level, seed, best, run.events.map((e) => [e.t, e.a]))) return no("server");
   return { level, i, seed, best, why: "", acts: run.events.map((e) => [e.t, e.a]) };
+}
+/** Whether a run scores exactly 200 through the server, unflagged, finishing in the second it is listed at. */
+function holds(level: Level, seed: number, best: number, acts: [number, number][]): boolean {
+  // Flown again judged by its own best (the best is in the run's checksums).
+  const { result } = hkServer(seed, level, best, hkPlay(seed, level, best, acts, HOVER_REV_LEVELS), HOVER_REV_LEVELS);
+  return result.score === 200 && !result.flagged && Math.ceil(hoverSkimTicks(result.state) / 60) === best;
 }
 
 if (import.meta.main) {
@@ -76,6 +87,19 @@ if (import.meta.main) {
     const [level, a, b] = job.split(":") as [Level, string, string];
     for (let i = Number(a); i < Number(b); i++) appendFileSync(cache, `${JSON.stringify(tryOne(level, i))}\n`);
     process.exit(0);
+  }
+  if (process.argv.includes("--refly")) {
+    const k = Number(arg("part", "0"));
+    if (!process.argv.some((a) => a.startsWith("--part="))) await Promise.all(Array.from({ length: JOBS }, (_, n) => new Promise<void>((ok, fail) => spawn("bun", [import.meta.path, cache, "--refly", `--jobs=${JOBS}`, `--part=${n}`], { stdio: "inherit" }).on("close", (c) => (c === 0 ? ok() : fail(new Error(`refly ${n}: ${c}`)))))));
+    else {
+      const rows = [...new Map(read().map((f) => [`${f.level}${f.i}`, f])).values()].filter((f) => f.acts && !holds(f.level, f.seed, f.best, f.acts));
+      for (const [n, f] of rows.entries()) if (n % JOBS === k) {
+        const now = prove(f.level, f.i);
+        appendFileSync(cache, `${JSON.stringify(now)}\n`);
+        console.log(`${f.level} ${f.seed}: ${f.best} s, now ${now.why || `${now.best} s`}`);
+      }
+      process.exit(0);
+    }
   }
   const CHUNK = 12;
   const kept: Record<string, Found[]> = {};

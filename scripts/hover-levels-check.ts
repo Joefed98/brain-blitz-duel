@@ -8,13 +8,15 @@
  *  3. the courses: whole numbers, a way through everywhere, no two alike, at least seven kinds of section, the full length;
  *  4. the race itself is hoverRev 17's: the same inputs on the same course fly the same way; only the table, the courses and the
  *     time's line differ;
- *  5. the score: 150 at the line, all 50 for a finish within the level's seconds of the best run, none at the 90 s.
+ *  5. after a crash: whatever the thumbs do, a ship that can't be hurt moves a believable step a tick, never through a long wall, and never
+ *     gets stuck (hoverRev 17 threw it past a wall's end, up to 124 px in a tick);
+ *  6. the score: 150 at the line, all 50 for a finish within the level's seconds of the best run, none at the 90 s.
  *
  *   bun scripts/hover-levels-check.ts        (the deal's proofs in two processes side by side)
  */
 import { spawn } from "node:child_process";
 import {
-  hkClear, hoverSkimAdvance, hoverSkimCourseOf, hoverSkimGameFor, hoverSkimStdParts, hoverSkimTicks, HK_BOTH, HK_START_TICKS, HOVER_REV_LEVELS, HOVER_REV_SKIM, HOVER_SKIM_LEVELS_V18,
+  hkClear, hoverSkimAdvance, hoverSkimCourseOf, hoverSkimGameFor, hoverSkimStdParts, hoverSkimTicks, HK_BOTH, HK_LONG, HK_START_TICKS, HOVER_REV_LEVELS, HOVER_REV_SKIM, HOVER_SKIM_LEVELS_V18,
   type HoverSkimState,
 } from "../src/lib/arcade/hoverSkim";
 import { withDealOptions } from "../src/lib/duel/dealEra";
@@ -123,7 +125,33 @@ for (const level of LEVELS) {
   ok(same && a.skips > 3, `the same thumbs on the same course fly the same race on both stamps (${a.skips} skips)`);
 }
 
-/* 5. The score. */
+/* 5. After a crash: small steps, never through a long wall, never stuck. Careless thumbs (none at all, and drawn ones) crash 20 or so times a race. */
+{
+  let held = 0, safe = 0, any = 0, through = 0, longest = 0, slid = 0, crashes = 0;
+  for (const level of LEVELS) for (const [n, [seed, best]] of HOVER18_DEALS[level].slice(0, 40).entries()) {
+    const s = hoverSkimGameFor(level, best, REV).init(seed);
+    for (let act = 0, r = seed, still = 0; !s.ended; ) {
+      if (n % 2 && s.tick % 9 === 0) { r = (Math.imul(r, 1_103_515_245) + 12_345) >>> 0; act = (r >>> 16) & 3; }
+      const { x, y, hold } = s;
+      hoverSkimAdvance(s, act);
+      const step = Math.abs(s.y - y) / FP;
+      any = Math.max(any, step);
+      if (hold) held = Math.max(held, step);
+      else if (s.safe > 0) safe = Math.max(safe, step);
+      still = !hold && s.tick > HK_START_TICKS + 1 && s.x - x < FP / 4 ? still + 1 : 0;
+      if (still) slid++;
+      longest = Math.max(longest, still);
+      if ((hold || s.safe > 0) && s.course.solids.some((q) => q.w > HK_LONG && s.x > (q.x + 7) * FP && s.x < (q.x + q.w) * FP && s.y > (q.y + 7) * FP && s.y < (q.y + q.h - 7) * FP)) through++;
+    }
+    crashes += s.crashes;
+  }
+  console.log(`  after ${crashes} crashes: at most ${held.toFixed(1)} px a tick held, ${safe.toFixed(1)} px unhurt, ${any.toFixed(1)} px ever; ${slid} ticks slid along a wall, ${longest} at the longest`);
+  ok(safe <= 12 && held <= 18 && any <= 18, `no jumps: at most 12 px a tick while it can't be hurt and 18 px held or ever (${safe.toFixed(1)}, ${held.toFixed(1)}, ${any.toFixed(1)})`);
+  ok(through === 0, `a ship that can't be hurt never goes through a long wall (${through} ticks inside one)`);
+  ok(slid > 500 && longest <= 90, `a long wall met by a ship that can't be hurt is slid along and left behind, never stuck (${slid} ticks, ${longest} at the longest)`);
+}
+
+/* 6. The score. */
 for (const level of LEVELS) {
   const best = 70;
   const g = hoverSkimGameFor(level, best, REV);
