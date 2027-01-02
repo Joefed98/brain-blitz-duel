@@ -18,7 +18,7 @@ export const TICKER_ROOM: ReadonlyMap<PuzzleType, number> = new Map<PuzzleType, 
   // Cards & Board
   ["freecell", SAFARI],
   // Action
-  ["swing", SAFARI], ["ricochet", SAFARI], ["skyline", SAFARI], ["nightshift", SAFARI], ["swerve", SAFARI],
+  ["ricochet", SAFARI], ["skyline", SAFARI], ["nightshift", SAFARI],
   // Word, Number
   ["swapword", FULL], ["checkout", SAFARI],
   // Pattern
