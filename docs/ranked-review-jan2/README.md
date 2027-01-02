@@ -18,7 +18,7 @@ An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` 
 
 **5. Two of the repo's own test players are out of date.** The scripted players for Pipeline and Safe Cracker in `scripts/puzzle-fairness` don't know the current rules and score 0 on every deal, so the fairness figures for those two games have meant nothing since the rules changed.
 
-**Still to come:** breaker, rally, blockfall, pinball, snake, wavefront, curling, downhill, slipstream, puckrush, racing, freecell, tripeaks, orbit, vertigo, swerve, storm, divide, matchup, bubble, circuit.
+**Still to come:** blockfall, pinball, snake, wavefront, curling, downhill, slipstream, puckrush, racing, freecell, tripeaks, vertigo, swerve, storm, divide, matchup, bubble, circuit.
 
 ## Every game, worst first
 
@@ -33,25 +33,28 @@ An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` 
 | 7 | [Trio](#trio) | **5** | 5 | 8 | 4 | 6 | 6 | Needs a design change | Teach and reward through light: show which features a trio matched on, and pay more for the rare trio where everything differs. |
 | 8 | [Labyrinth](#labyrinth) | **5** | 5 | 6 | 7 | 6 | 6 | Needs a design change | Cut the maze to half the size and fill it with gates on one shared beat, so that a good run is a rhythm. |
 | 9 | [Ballpark](#ballpark) | **5** | 5 | 7 | 7 | 6 | 6 | Needs a design change | Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler. |
-| 10 | [Colour Flood](#colour-flood) | **5** | 6 | 4 | 7 | 8 | 8 | Needs a design change | Make greed cost something. The two floods should be rivals for the board, not partners in it. |
-| 11 | [Moon Climb](#moon-climb) | **5** | 6 | 4 | 8 | 8 | 7 | Needs a design change | Make the second jump something you earn, and let him spring off the swords instead of only dodging them. |
-| 12 | [Matchmaker](#matchmaker) | **5** | 5 | 7 | 9 | 7 | 6 | Needs a design change | Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them. |
-| 13 | [Tessellate](#tessellate) | **6** | 6 | 7 | 6 | 6 | 6 | Needs tuning only | Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps. |
-| 14 | [Grappler](#grappler) | **6** | 6 | 7 | 7 | 8 | 6 | Needs a design change | Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel. |
-| 15 | [Common Ground](#common-ground) | **6** | 7 | 6 | 9 | 7 | 6 | Needs a design change | Use both thumbs: press the shared picture on both cards together and the two discs slam into one. |
-| 16 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
-| 17 | [Crowns](#crowns) | **6** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight. |
-| 18 | [Cue Ball](#cue-ball) | **6** | 7 | 8 | 6 | 8 | 7 | Needs a design change | Make the next ball the game: pay a run of called leaves, lit on the cloth before you shoot, in place of the Position points that a beginner already gets on nine pots in ten. |
-| 19 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
-| 20 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
-| 21 | [Exact](#exact) | **6** | 6 | 8 | 8 | 8 | 7 | Needs tuning only | Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play. |
-| 22 | [Hover](#hover) | **7** | 7 | 8 | 5 | 8 | 7 | Needs tuning only | Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert. |
-| 23 | [Bonk](#bonk) | **7** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them. |
-| 24 | [Pipeline](#pipeline) | **7** | 7 | 7 | 7 | 8 | 7 | Needs tuning only | Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment. |
-| 25 | [Counterweight](#counterweight) | **7** | 7 | 8 | 7 | 8 | 7 | Needs tuning only | Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights. |
-| 26 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
-| 27 | [Gridlock](#gridlock) | **7** | 7 | 8 | 8 | 8 | 8 | Needs tuning only | When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together. |
-| 28 | [One Match](#one-match) | **8** | 8 | 7 | 8 | 9 | 8 | Needs tuning only | Let the player see the chain before striking on Easy, and make the last bomb of a full chain go off in slow motion. |
+| 10 | [Orbit](#orbit) | **5** | 6 | 5 | 7 | 8 | 6 | Needs a design change | Make the charge a choice you can see: show how far this launch will carry, and make passing planets the way a good player wins, not only a master. |
+| 11 | [Colour Flood](#colour-flood) | **5** | 6 | 4 | 7 | 8 | 8 | Needs a design change | Make greed cost something. The two floods should be rivals for the board, not partners in it. |
+| 12 | [Moon Climb](#moon-climb) | **5** | 6 | 4 | 8 | 8 | 7 | Needs a design change | Make the second jump something you earn, and let him spring off the swords instead of only dodging them. |
+| 13 | [Matchmaker](#matchmaker) | **5** | 5 | 7 | 9 | 7 | 6 | Needs a design change | Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them. |
+| 14 | [Tessellate](#tessellate) | **6** | 6 | 7 | 6 | 6 | 6 | Needs tuning only | Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps. |
+| 15 | [Grappler](#grappler) | **6** | 6 | 7 | 7 | 8 | 6 | Needs a design change | Build the prototype: the pull at the bottom of the swing, kicks off the trunks and the over-the-top wheel. |
+| 16 | [Common Ground](#common-ground) | **6** | 7 | 6 | 9 | 7 | 6 | Needs a design change | Use both thumbs: press the shared picture on both cards together and the two discs slam into one. |
+| 17 | [Rally](#rally) | **6** | 6 | 7 | 6 | 9 | 7 | Needs tuning only | Show where the gold ball will go as you slide under it, and pay less for plain returns, so that aiming is both possible and the point. |
+| 18 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
+| 19 | [Crowns](#crowns) | **6** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight. |
+| 20 | [Cue Ball](#cue-ball) | **6** | 7 | 8 | 6 | 8 | 7 | Needs a design change | Make the next ball the game: pay a run of called leaves, lit on the cloth before you shoot, in place of the Position points that a beginner already gets on nine pots in ten. |
+| 21 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
+| 22 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
+| 23 | [Exact](#exact) | **6** | 6 | 8 | 8 | 8 | 7 | Needs tuning only | Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play. |
+| 24 | [Hover](#hover) | **7** | 7 | 8 | 5 | 8 | 7 | Needs tuning only | Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert. |
+| 25 | [Bonk](#bonk) | **7** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them. |
+| 26 | [Pipeline](#pipeline) | **7** | 7 | 7 | 7 | 8 | 7 | Needs tuning only | Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment. |
+| 27 | [Counterweight](#counterweight) | **7** | 7 | 8 | 7 | 8 | 7 | Needs tuning only | Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights. |
+| 28 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
+| 29 | [Breaker](#breaker) | **7** | 7 | 8 | 7 | 8 | 8 | Needs tuning only | Say "stand still to charge" on the first ball and let the player see the charge fill, then cut the dead wait for the last three bricks. |
+| 30 | [Gridlock](#gridlock) | **7** | 7 | 8 | 8 | 8 | 8 | Needs tuning only | When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together. |
+| 31 | [One Match](#one-match) | **8** | 8 | 7 | 8 | 9 | 8 | Needs tuning only | Let the player see the chain before striking on Easy, and make the last bomb of a full chain go off in slow motion. |
 
 ## A page a game
 
@@ -484,6 +487,56 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, to the second question: the scripted hand stopped at the naming turn and was then repaired.
 
+### Orbit
+
+<img src="pics/orbit.jpg" width="260" alt="Orbit in play at 390 by 844">
+
+**The most beautiful idea of these ten, wrapped round a game where the clever part hardly matters.**
+
+Fun **6** · Skill **5** · Clarity **7** · Look **8** · Feel **6** · Overall **5**
+
+*Dealt now:* orbitRev 21 (the batch's game, no open rebuild)  
+*Signature:* sling a rocket from planet to planet up a road of worlds to the sun, one tap at a time.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 105 (85–120) | 67 (55–73) | 47 (36–53) | 38 (31–56) |
+| Good | 185 (179–193) | 177 (167–182) | 146 (131–170) | 135 (112–148) |
+| Master | 200 (200–200) | 200 (200–200) | 195 (189–200) | 195 (187–200) |
+| Rule: tap the instant it points at the next planet | 200 (200–200) | 173 (91–194) | 91 (46–171) | 49 (35–93) |
+| Rule: the same with a good player's hands (30 ms) | 200 (200–200) | 178 (110–187) | 91 (69–124) | 53 (35–82) |
+| Rule: the same with a beginner's hands (65 ms) | 200 (190–200) | 111 (84–155) | 56 (50–73) | 54 (35–69) |
+| Rule: the same, but wait for half a charge | 161 (158–165) | 108 (85–131) | 82 (53–90) | 50 (43–68) |
+| Rule: tap once a second | 1 (1–1) | 7 (1–8) | 1 (1–3) | 2 (1–4) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Yes, just. The sun is at the top, a road of planets leads to it, and the rocket circles the first one. "Tap as the rocket faces the next planet" is all the intro says and all you need. That the glow along the orbit is a charge, and what a black hole or a moon's ring does, nobody says.
+
+**2. Signature.** Partly. Hopping between orbits with a tap is known from other games. Seeing the whole race laid out to the sun in one picture is not, and it is memorable.
+
+**3. Does skill pay?** For timing, yes. Normal: beginner 67 (gets 17 of 40 planets), good 177 (92 % reach the sun, 71 s), master 200 (44 s). What a beginner does not know is odd: **don't wait for the charge.** A beginner who waits for power scores 67; the same unsteady hands tapping as soon as the rocket points at the next planet score 111.
+
+**4. By heart, or by one rule?** By one rule, on most courses. "Tap as soon as it points at the next planet, ignore everything else" scores 178 in the middle with the good player's own steady hands. The good player, who weighs up charge and routes, scores 177. The rule does worse on a bad course (its lowest quarter is under 110, the good player's under 167), because it flies into belts. On Easy it scores 200 on 23 of 24 and beats the good player's 185. Waiting for half a charge makes it far worse (108). A memorised run scores 11.
+
+**5. Levels.** They step down properly for most people: beginner 105, 67, 47, 38 and good 185, 177, 146, 135. The rule falls to 91 and 53 on Hard and Expert. The master hardly notices (200, 200, 195, 195).
+
+**6. Controls.** One tap anywhere. All six kinds were recorded, including a 25 ms tap and one at the screen's edge. But a tap made during a flight does nothing, so an eager second tap is wasted. Taps reached the game 11 to 37 ticks after the finger here, against 3 to 6 for Moon Climb on the same rig. The cause is the heavy drawing on a test machine with no graphics chip. It may be fine on a phone, but this is the game to check first for lag, as it is all timing.
+
+**7. Reads at a glance?** The next planet, yes. The rocket, no: it is about 22 px long on a 390 px screen, smaller than the planets' cloud patterns, and it is the hero. The far half of the road is a heap of coloured beads that says "long way" and nothing more. Belts are faint dotted arcs.
+
+**8. Premium?** Yes, nearly the best here: lit planets, glowing orbits, the sun growing as you climb, a hot trail. The rocket is the one plain thing in it.
+
+**9. Faults.** A miss or a crash sends you back up to five planets and then holds you still, and the score does not move: in the round watched, it stayed on 17 from second 5 to second 16. To a player that looks stuck. In the browser this was the slowest to draw of the first three games; one round ran so slowly that the clock beat it at 103 points.
+
+**10. Exciting?** The sun filling the sky at the end is a fine last ten seconds. Before that, the rhythm is steady, one planet after another, forty times. A black hole that throws you five planets on is the moment to talk about, and there are at most two on a Normal course.
+
+**What is wrong.** The design wants you to weigh power against time. The numbers say nobody should: the wait costs more than the power gives until you are nearly perfect. The good player passes only four or five planets in a whole race.
+
+**The smallest change that would make it great.** 1) Draw the flight: a short bright line ahead of the rocket, growing with the charge, that lights up the planet it would reach. Waiting then visibly turns "the next planet" into "the one after". 2) Make that worth it: fill the charge in 70 ticks on Normal rather than 110, and let a flight that passes a planet keep its speed into a chain ("2 passed", "3 passed", each faster). 3) Send a miss back one planet, not to the last of five, with the short hold as the whole cost. 4) Half as many planets, each twice as big, and a rocket of at least 40 px. Prototype 1 and 2 on the present courses; pass it when the one-line rule scores 40 less than the good player on Normal.
+
+**How this was measured.** 24 dealt courses a level, the repo's own Orbit pilots replayed through the server's grade, plus five one-line rules. The good player's round on Normal watched in Chrome at 390x844 up to 60 s, where the slow machine cut it short; six touch gestures by real touch events. I had read the rules before the first look. Not known: real lag and real frame rate on a phone.
+
 ### Colour Flood
 
 <img src="pics/flood.jpg" width="260" alt="Colour Flood in play at 390 by 844">
@@ -776,6 +829,54 @@ Middle score of 20 deals, with the middle half in brackets.
 **The smallest change that would make it great.** Prototype **the clap**: the player must touch the shared picture on both cards, one thumb on each, within a third of a second. The discs rush together at that picture, ring, and spring apart with the next one. It can't be guessed from one card, it uses the whole phone, and it looks and sounds like nothing else on the list. Show a ring of 22 beads round the edge filling up, and let three claps inside two seconds each light the ring. Keep the single tap for players who have only one hand free, at the same score.
 
 **How this was measured.** 20 deals a level, three computer players I wrote, graded by the server code. Finding the picture is a search whose time grows with the pictures on a card, at speeds I estimated, with slips. Played by real touches at 390x844 on Normal and Expert.
+
+### Rally
+
+<img src="pics/rally.jpg" width="260" alt="Rally in play at 390 by 844">
+
+**The best-looking of these seven, and a proper idea underneath. But the aiming it asks for is finer than a thumb, so most of the score comes from just getting the paddle under things.**
+
+Fun **6** · Skill **7** · Clarity **6** · Look **9** · Feel **7** · Overall **6**
+
+*Dealt now:* rallyRev 17 (in the batch, no open rebuild)  
+*Signature:* Two balls, two jobs: keep blue alive, and steer gold into a pink pad to arm it, then into a panel to cash it.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 145 (135–155) | 115 (95–128) | 122 (120–135) | 88 (56–108) |
+| Good | 180 (160–195) | 155 (140–178) | 155 (140–155) | 133 (83–150) |
+| Master | 200 (200–200) | 180 (150–190) | 190 (175–200) | 170 (155–175) |
+| Rule: stay under the lowest ball | 120 (105–120) | 120 (120–120) | 150 (135–170) | 155 (150–162) |
+| Rule: only the blue ball | 90 (80–105) | 60 (45–70) | 60 (50–70) | 55 (50–65) |
+| Rule: good hands, aims at nothing (no idea of the pads) | 140 (130–155) | 135 (110–140) | 135 (120–155) | 120 (71–135) |
+
+Middle score of 20 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Half. Paddle, ball, far wall: bat and ball, understood at once. "Attack with gold, keep blue alive" is the best single line of any intro here. But gold first comes after 5 seconds, and nothing says that pink comes before the panels. A first guess is that all four far targets are worth hitting now.
+
+**2. Signature.** There is one: arm on pink, finish on a panel, while the other ball still has to be looked after. It is a small combination play of the kind a real rally has. It deserves to be the whole game and is 60% of the score at most.
+
+**3. Does skill pay?** Moderately. On Normal the beginner scored 115, the good player 155, the master 180 (medians). Good hands that aim at nothing at all scored 135. So knowing what the targets are for is worth 20 points to a good player. What the beginner does not know is that the place on the paddle alone sets the angle.
+
+**4. By heart, or by one rule?** Not by heart: a master's run on another deal scored 20. But "stay under the lowest ball", followed exactly, scored 120 on Normal, more than the beginner, 150 on Hard against the good player's 155, and 155 on Expert against his 133. On the top level a tidy paddle with no plan beats a player with one.
+
+**5. Levels.** Uneven. Good: 180, 155, 155, 133 from Easy to Expert. Beginner: 145, 115, 122, 88. Master: 200, 180, 190, 170. Hard is no harder than Normal, because its second gold ball gives more returns and more lucky pads than it takes away. Ranked plays Normal, so this matters to practice only.
+
+**6. Controls.** Exact. The paddle is under the finger in every one of six gestures, flicks included, and stops cleanly at the wall. The trouble is what is asked. A computer player that puts the paddle within 2 px of its aim scored 175 to 200; with 4 px of error, 135. By the last third the paddle is 40 px wide and a thumb is wider than that.
+
+**7. Reads at a glance?** Yes. Blue and gold balls with long trails, pink and blue walls, big lit targets with their light falling on the floor. The bumpers are nearly the same blue as the ball's glow and can be mistaken for it for a moment. An armed gold ball has only a thin white ring to tell it from a plain one. Smallest text 10 px, in the intro.
+
+**8. Premium?** Yes, the strongest picture of these games: a lit court in perspective, coloured light from each target on the floor, a ring of light at each wall hit. The far targets change places with no fuss. It would sell the app on a store page.
+
+**9. Faults.** The finish board (score, PROVISIONAL SCORE, CONTINUE) covers the whole middle of the court while a ball is still bouncing behind it. Nothing else overlapped or stuck.
+
+**10. Exciting?** It builds: about 2 points in the first 4 seconds, 4 by 12, then 78 by 35 and 121 by 50 in the run I watched, with the paddle shrinking and a second ball in play. The moment is a lit gold ball coming back at a small paddle. A finish should stop the room, and at present it is a flash and a number.
+
+**What is wrong.** The opening 12 seconds are plain bat and ball for almost no points. Then the good part starts, and it needs pixel work, so people will give up aiming and return balls.
+
+**The smallest change that would make it great.** (1) When gold is within a third of the court of the paddle, draw a faint gold line from the paddle to the place on the far wall it will reach from where the finger is now, first bounce included. The paddle's place is the only thing that decides it, so the line is honest. (2) Serve gold with the first ball, not 5 seconds in. (3) Move 20 points from gold returns to finishes: returns 30, finishes 100. (4) Stop the paddle shrinking at 60 px. (5) Make an armed ball burn white with a trail of its own, and freeze the court for a tenth of a second when a finish lands.
+
+**How this was measured.** 20 courts a level, scored by the server code. The three players are mine: they differ in reaction (0.38, 0.23, 0.16 s), in how far out the paddle lands (13, 6, 2.5 px) and in how often they aim. The simple rules use a perfect hand, so a person following them would score less. Not known: how exactly a real thumb can place the paddle, which decides whether aiming is fair.
 
 ### Swapword
 
@@ -1303,6 +1404,55 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
 
+### Breaker
+
+<img src="pics/breaker.jpg" width="260" alt="Breaker in play at 390 by 844">
+
+**The best-looking brick breaker I could ask for, with a clever twist that is worth 70 points and is never mentioned. Without it, it is Breakout.**
+
+Fun **7** · Skill **8** · Clarity **7** · Look **8** · Feel **8** · Overall **7**
+
+*Dealt now:* brkRev 17 (in the batch, no open rebuild)  
+*Signature:* Stand still for 0.6 s before the ball lands and it goes back charged, straight through five bricks.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 136 (125–142) | 91 (81–111) | 61 (43–75) | 19 (15–27) |
+| Good | 158 (151–193) | 155 (150–157) | 149 (145–151) | 144 (140–147) |
+| Master | 196 (188–200) | 184 (158–193) | 157 (152–187) | 154 (146–156) |
+| Rule: stay dead centre under the ball | 22 (17–25) | 23 (19–27) | 27 (23–30) | 28 (26–30) |
+| Rule: stay under the ball, a little off centre | 85 (69–91) | 64 (43–70) | 42 (37–47) | 12 (11–17) |
+| Rule: launch and never move | 22 (17–25) | 23 (19–27) | 27 (23–30) | 28 (26–30) |
+| Rule: good hands, never stands still (no charge) | 110 (99–119) | 89 (75–97) | 71 (59–76) | 51 (43–62) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** The basic game, yes, in two: a wall, a ball, a paddle. Everyone alive knows it. The twist, no. The intro says "Clear the wall before time is up. Drag the paddle; tap to launch." The only trace of charging is a score chip that says "Charged hits 60". My first guess was that the paddle turning gold meant I had picked something up.
+
+**2. Signature.** Real, and a good one: it turns the oldest habit in the genre (keep twitching) against you. Get under the ball early, be still, and a gold ball drills through the wall. The end game adds a second trick: with three bricks left a still paddle catches the ball and lets you aim. Few players will find either by themselves.
+
+**3. Does skill pay?** Yes. On Normal the beginner scored 91, the good player 155, the master 184 (medians). The same good player with a paddle that never rests scored 89, no better than the beginner. So the stand is worth 66 points, and the beginner does not know it exists.
+
+**4. By heart, or by one rule?** No. Parked dead centre under the ball scored 23, because the ball then goes straight up and down for ever. A little off centre scored 64. A master's run replayed on another wall scored 43.
+
+**5. Levels.** They ask for more, mostly of the weak. Beginner: 136, 91, 61, 19 from Easy to Expert. Good: 158, 155, 149, 144. Master: 196, 184, 157, 154. On Hard and Expert the good player and the master are only 8 to 10 points apart, because almost nobody clears the wall and the last 40 points are out of reach for both.
+
+**6. Controls.** The paddle goes exactly where the finger is, in all seven gestures tried. One compromise: a finger put down away from the paddle and held waits about 0.15 s before the paddle comes, because the game is deciding whether it was a tap. A tap never moves the paddle. A tap made before the clock started did nothing, and the ball later launched itself.
+
+**7. Reads at a glance?** Yes. Ball, paddle and wall are the brightest things on the screen, and the paddle and ball turn gold when charged. The ball is about 14 px across, small but with a strong tail. Brick markings (shutters, glass, gold) are clear once learned. Smallest text in play 20 px; 10 px once, in the intro.
+
+**8. Premium?** Yes. Glass and metal bricks, a neon court in perspective, a light pool under the paddle, rows of bricks that slide. The middle half of the screen is empty for most of the round, which makes it calmer than it should be.
+
+**9. Faults.** The finish card sits over the last bricks and its "PROVISIONAL SCORE" plate covers part of the wall the player just failed to clear. Nothing else overlapped or broke.
+
+**10. Exciting?** It rises, then stalls. In one typical master run the score went from 149 to 153 between 65 and 75 seconds while the last bricks were hunted. When the last launch comes it is the best moment in the game: everything stops, you aim, you fire. But it needs three or fewer bricks left and then five seconds of nothing.
+
+**What is wrong.** The idea that makes it Joulz's own is a secret, so most players will play an old game beautifully drawn. And the clear, which is what the whole round points at, came for the good player 2 times in 24.
+
+**The smallest change that would make it great.** (1) Teach by doing: the first ball of every round floats down slowly to the paddle with "hold still" under it, and the first charged shot goes through five bricks. (2) Draw the stand: the paddle fills with gold from both ends over the 0.6 s, with a rising note and a click when it is full; today it is two small lights. (3) Last launch at five bricks left instead of three, after two seconds without a hit instead of five. (4) On Hard and Expert pay the clear in halves, 10 points for five or fewer bricks left and 10 for none, so that a master pulls away again.
+
+**How this was measured.** 24 walls a level through the server's own scoring, with the repo's charging computer player at three strengths and four simple rules of mine. Real touches at 390x844 on Normal. The repo's own table says the same about never standing still. Not known: whether a real thumb can stay within the 2 px that counts as still.
+
 ### Gridlock
 
 <img src="pics/unblock.jpg" width="260" alt="Gridlock in play at 390 by 844">
@@ -1403,10 +1553,11 @@ Middle score of 20 deals, with the middle half in brackets.
 
 None.
 
-### Needs tuning only (11)
+### Needs tuning only (13)
 
 - **One Match** (8): Let the player see the chain before striking on Easy, and make the last bomb of a full chain go off in slow motion.
 - **Gridlock** (7): When the last car noses in, let them all go: engines, lights, gates up, everyone drives out together.
+- **Breaker** (7): Say "stand still to charge" on the first ball and let the player see the charge fill, then cut the dead wait for the last three bricks.
 - **Strikeout** (7): Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more.
 - **Counterweight** (7): Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights.
 - **Pipeline** (7): Let the water run from 20 seconds, not 35, and make the last joint before it arrives the big moment.
@@ -1415,9 +1566,10 @@ None.
 - **Exact** (6): Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play.
 - **Crowns** (6): Let a crown rule: when one is placed right, its row, column and neighbours fall dark by themselves, and the last crown sets the whole court alight.
 - **Swapword** (6): Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back.
+- **Rally** (6): Show where the gold ball will go as you slide under it, and pay less for plain returns, so that aiming is both possible and the point.
 - **Tessellate** (6): Make the join the star: bigger studs, a magnetic pull and a snap when two pieces lock, and colour only where it helps.
 
-### Needs a design change (17)
+### Needs a design change (18)
 
 - **Ascend** (6): Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move.
 - **Roundabout** (6): Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses.
@@ -1427,6 +1579,7 @@ None.
 - **Matchmaker** (5): Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them.
 - **Moon Climb** (5): Make the second jump something you earn, and let him spring off the swords instead of only dodging them.
 - **Colour Flood** (5): Make greed cost something. The two floods should be rivals for the board, not partners in it.
+- **Orbit** (5): Make the charge a choice you can see: show how far this launch will carry, and make passing planets the way a good player wins, not only a master.
 - **Ballpark** (5): Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler.
 - **Labyrinth** (5): Cut the maze to half the size and fill it with gates on one shared beat, so that a good run is a rhythm.
 - **Trio** (5): Teach and reward through light: show which features a trio matched on, and pay more for the rare trio where everything differs.

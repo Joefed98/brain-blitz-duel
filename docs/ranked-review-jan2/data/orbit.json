@@ -1382,5 +1382,13 @@
    "hard": "300 of 300",
    "expert": "300 of 300"
   }
- }
+ },
+ "hands": [
+  "a plain tap: 1 recorded (wanted 1), first 37 ticks after the finger; k0 a0 b0",
+  "a very quick tap (25 ms): 1 recorded (wanted 1), first 11 ticks after the finger; k0 a0 b0",
+  "a long press (600 ms): 1 recorded (wanted 1), first 37 ticks after the finger; k0 a0 b0",
+  "two taps 120 ms apart (the second is in the air): 2 recorded, first 35 ticks after the finger; k0 a0 b0 | k0 a0 b0",
+  "a tap that slides 40 px: 1 recorded (wanted 1), first 24 ticks after the finger; k0 a0 b0",
+  "a tap at the edge: 1 recorded (wanted 1), first 16 ticks after the finger; k0 a0 b0"
+ ]
 }
