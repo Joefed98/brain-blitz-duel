@@ -1,5 +1,11 @@
 # Coral Pop (`bubble`)
 
+> **2 Jan 2027, `bubbleRev` 17 (the earned shots and swinging clusters):** the help and the demo now follow
+> `src/lib/duel/instructions.ts` and `scripts/staged-demos/games/bubble.ts`. The demo is 20.6 s in four stages: "Drag to aim, let go to shoot";
+> "Big drops and chests fill a seat" (one shot drops 15 and two chests and fills two seats); "Tap a full seat to load its shot" (the
+> Torpedo); "Cut one root and the rest swings" (the Mine, then three meet and pop). The swap keeps its line in the help. The rest of this page
+> is the 24 December plan, for `bubbleRev` 16. Its two notes for Joe are closed: the seats fill, and the roots swing.
+
 Strategy · 90 s clock · Easy, Normal, Hard, Expert · written for `bubbleRev` 16 and the signed December look
 
 ## 1. How to play

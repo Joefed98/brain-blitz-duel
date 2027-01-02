@@ -3,31 +3,46 @@
 Compared with `docs/design/signed-dec-2026/bubble/` at 390x844 and 375x667, second pass, 24 Dec 2026.
 Sheets: `docs/design/build-sheets-dec-2026/bubble/` (`look-*.jpg`, `finish-*.jpg`, `box-*.jpg` made by
 `bun scripts/shots/signed-compare.ts bubble` on a played run). Drawing code: `src/lib/arcade/bubbleReef.renderer.ts`,
-`src/puzzles/bubbleBox.tsx`. New look for `bubbleRev` 16 only; older rounds keep their own painter.
+`src/puzzles/bubbleBox.tsx`. New look from `bubbleRev` 16 on; older rounds keep their own painter.
 
-## Left, because the game sets it (closing any of these changes play, so a new stamp)
+**2 Jan 2027, `bubbleRev` 17** (the earned shots and swinging clusters). Two of the old list are closed: Normal, Hard and Expert now hang two
+clusters from two double roots, and the seats beside the launcher fill. Compared again at both sizes with the signed look
+(`look/mid`, `look/close`, `full-set/`), in the real play screen with real touches and keys.
 
-1. **Clusters.** The signed picture hangs two clusters from two double roots. The real deals hang three and start fuller.
-2. **375x667: smaller bubbles and launcher.** Bubbles are 32.8 px across, signed 36.5. The game's column of water has a fixed
-   height and the slot is 599 px tall, so the top row sits almost under the header and only the roots' feet show.
-3. **390x844: the top row is about 10 px higher** than signed, for the same reason.
-4. **The rope** lies on the game's own danger line, about 19 px nearer the launcher than signed.
-5. **The specials' chamber is empty.** Its three seats show dim signs (crown, mine, torpedo). Nothing can be earned until the
-   game's Stage 2.
+## At both sizes
 
-## Left, because a played round differs from the picture
+1. **Each seat's ring fills.** Signed shows only dim or full. The ring now counts the way there (5 matches, 10 dropped, 2 chests), and while you
+   aim, white marks and a faint ball show what this shot would add. Added so "how close is the next one" reads at a glance.
+2. **A loaded shot leaves a faint ball in its seat**, and the coloured bubble it replaced waits on the arm. No signed picture shows one loaded.
+3. **The Mine's reach is a thin circle, the Torpedo's path a run of lit bubbles** while aiming, with faint bubbles where a cluster would swing to. No
+   signed picture shows either.
+4. **The roots' arms bend to the bubbles they hold** and a cut arm draws back, so you see which root still holds. Signed draws every pair the same.
+5. **Easy hangs three sections from single roots**, as the agreed rules say; the signed picture is Normal's.
+6. **The reef starts fuller and its colours lie in patches** (big at the tips, small by the roots); signed scatters them.
+7. **Rescued chests are smaller (30, signed 38) in one row** starting clear of the Torpedo's seat, so six never cover it during play. On a win they open in
+   the signed six places.
+8. **The swap arrows** stand over the next bubble. The signed picture has none. They were there before this build and nothing else shows the tap, so they stay.
 
-6. **Win finish, first frame.** Signed shows the last bubbles still falling. In the game the finish begins once the reef is
-   empty, so it opens on the bare water with the chests on the sand.
-7. **Box line on a loss** says "2 chests rescued.", signed "2 of 6 chests rescued.": the six is not stored.
-8. **No signed picture for:** Expert's sixth bubble (pearl white, a seahorse, made with the mockup's own Blender icon
-   script), the loss at the clock (the line loss without its ripple and spark), and the desktop arena.
-9. **The box's shut chest** is slightly soft on a 3x screen for the 0.36 s before the lid opens. The mockup's own source is
-   only that size.
+## At 375x667 only
 
-Nothing here needs painted art or a decision, unless Joe wants a new stamp for 1 to 4.
+9. **Bubbles are 31 px across, signed 36.5**, and the launcher is smaller to match: the column of water has a fixed height and the slot is 599 px tall. (Before
+   this build they were 32.8, with the roots hidden behind the header. Now 30 px of root shows over each cluster, signed about 65.)
+10. **The Mine's seat takes a tap about 41 px tall**; the other two reach further, up and down.
 
-Dropped on purpose, because a build note beats the picture or the brief asks for no words: the swap arrows, the "Fast ×2"
+## At 390x844 only
+
+11. **The top row is about 10 px higher** than signed, for the same reason.
+12. **The rope** lies on the game's own danger line, about 19 px nearer the launcher than signed (also at 375x667, by a like amount).
+
+## Because a played round differs from the picture
+
+13. **Win finish, first frame.** Signed shows the last bubbles still falling. In the game the finish begins once the reef is
+   empty, so it opens on the bare water.
+14. **Box line on a loss** says "2 chests rescued.", signed "2 of 6 chests rescued.".
+15. **No signed picture for:** Expert's sixth bubble (pearl white, a seahorse), the loss at the clock, and the desktop arena.
+16. **The box's shut chest** is slightly soft on a 3x screen for the 0.36 s before the lid opens.
+
+Dropped on purpose, because a build note beats the picture or the brief asks for no words: the "Fast ×2"
 badge, the "n pop · n fall" words, the "BIG POP" and "n DROPPED!" pop-ups, and the Bubbles and Treasure strip above the water.
 
 ## Struck on the polish pass (third pass, 24 Dec; the sheets show they match)

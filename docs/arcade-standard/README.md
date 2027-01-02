@@ -76,7 +76,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Flightpath | `bullseye` | `bullRev` 11 (the agreed gameplay, 22 Dec 2026; 10 the comeback, archery, 18 Dec 2026; 9 before) | B | [bullseye.md](bullseye.md) |
 | Pinball | `pinball` | `pinRev` 6 | B | [pinball.md](pinball.md) |
 | Rally | `rally` | `rallyRev` 12 | B | [rally.md](rally.md) |
-| Coral Pop | `bubble` | `bubbleRev` 16 (coral roots, 22 Dec 2026; 11 to 15 before) | B | [bubble.md](bubble.md) |
+| Coral Pop | `bubble` | `bubbleRev` 17 (earned shots and swinging roots, 2 Jan 2027; 11 to 16 before) | B | [bubble.md](bubble.md) |
 | Tempo | `beat` | `beatRev` 11 | B | [beat.md](beat.md) |
 | Spacewalk (was Jaywalk) | `cross` | `crossRev` 19 (26 Dec 2026, the timetable; 18, the cargo run, and before, back to 10) | C | [cross.md](cross.md) |
 | Wavefront | `wavefront` | `wavRev` 12 | C | [wavefront.md](wavefront.md) |
@@ -229,6 +229,7 @@ replays runs recorded on the live stamp before the change). Per-game notes, assu
 | Rainbow Bridge (26 Dec 2026) | `inkRev` 20 | coins potted 120 (20 a level) | ink efficiency 48 (8 a potted level against its target), completion speed 32 (all six only) | six anchor puzzles in 75 s, each asking the flexible ink for something else |
 | Rainbow Bridge (22 Dec 2026) | `inkRev` 19 | coins potted 120 (12 a level) | ink efficiency 50 (5 a potted level against its par), completion speed 30 (all ten only) | flexible ink and anchors; clovers, trick shots and Overcharge gone, clouds only scenery |
 | Coral Pop (22 Dec 2026) | `bubbleRev` 16 | the reef's own bubbles 120, full at the whole reef | treasure 60 (10 each of 6), shots 20 (a clear reef only) | coral roots hold the reef; the loaded and next bubbles swap |
+| Coral Pop (2 Jan 2027) | `bubbleRev` 17 | as bubbleRev 16 | as bubbleRev 16; earned shots pay nothing of their own | two-root clusters swing; the Joker, Mine and Torpedo are earned and kept |
 | Tempo | `beatRev` 11 | accuracy 130, full at 1,000 per mille (see below) | fever 25 (6/12/18/25 for 1–4 fevers), golden notes 15 (share), double taps 15 (share), Perfect streak 15 (share of the song) | none (fever no longer doubles) |
 
 #### Deviations from Joe's rows (decisions for Joe)

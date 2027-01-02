@@ -61,11 +61,15 @@ export interface ReefLayout {
   foot: number;
 }
 
+/** The well's height in world px, from the roots' feet to the sand. */
+const WELL = 650;
+
 export function reefLayout({ width, height }: CanvasSize): ReefLayout {
   // Wall to wall with a small margin each side, as signed; a short screen shrinks until the whole well fits.
-  const k = Math.min(width / 349, height / 620);
+  // (650: the feet of the coral roots show above the top row at 375x667, or nobody could see what holds a cluster up.)
+  const k = Math.min(width / 349, height / WELL);
   const u = k / UNIT;
-  const spare = Math.max(0, height - 620 * k);
+  const spare = Math.max(0, height - WELL * k);
   const gy = height - 64 * k - Math.min(spare, 14.5 * u);
   return { k, u, x: (width - BUB_WORLD_W * k) / 2, y: gy - GUN_Y * k, gx: width / 2, gy, foot: height - 1 * u };
 }
@@ -923,8 +927,9 @@ function loaded(state: BubState, m: Memo, now: number, still: boolean): { value:
 }
 
 /** A rescued chest's place on the sand, in signed units from the launcher's centre line: pairs outward from the middle. */
-const slotX = (slot: number): number => (slot % 2 ? 1 : -1) * (19.5 + Math.floor(slot / 2) * 40);
-const CHEST_W = 38;
+const slotX = (slot: number, state: BubState): number => (state.seats ? -37 + slot * 30 : (slot % 2 ? 1 : -1) * (19.5 + Math.floor(slot / 2) * 40));
+/** With shots to earn (bubbleRev 17) they are smaller, in a row clear of the Torpedo's seat. */
+const chestW = (state: BubState): number => (state.seats ? 30 : 38);
 
 /** A bubble gone: a ring of its own light and a little air. */
 function burst(ctx: Ctx, value: number, x: number, y: number, r: number, k: number, seed: number): void {
@@ -946,7 +951,7 @@ function burst(ctx: Ctx, value: number, x: number, y: number, r: number, k: numb
 }
 
 /** What has left the reef and is still on its way: pops in the order they went, falls, and chests sinking to the sand. */
-function drawGone(ctx: Ctx, m: Memo, at: ReefLayout, now: number): void {
+function drawGone(ctx: Ctx, state: BubState, m: Memo, at: ReefLayout, now: number): void {
   const X = (x: number): number => at.x + x * at.k;
   const Y = (y: number): number => at.y + y * at.k;
   const r = BUB_R * at.k;
@@ -968,10 +973,10 @@ function drawGone(ctx: Ctx, m: Memo, at: ReefLayout, now: number): void {
       // Off its bubble, down through the water with a trail of air, and onto the sand beside the others.
       const t = clamp(age / CHEST_MS);
       const fall = t * t * (1.7 - 0.7 * t);
-      const x = lerp(X(g.x), at.gx + slotX(g.slot) * at.u, smooth(0.05, 0.95, t));
-      const y = lerp(Y(g.y), at.foot - CHEST_W * 0.42 * at.u, fall);
+      const x = lerp(X(g.x), at.gx + slotX(g.slot, state) * at.u, smooth(0.05, 0.95, t));
+      const y = lerp(Y(g.y), at.foot - chestW(state) * 0.42 * at.u, fall);
       if (t < 0.16) burst(ctx, g.value, X(g.x), Y(g.y), r, t / 0.16, g.seed);
-      sinking(ctx, x, y, lerp(30, CHEST_W, t) * at.u, Math.sin(t * 9 + g.seed) * 0.16 * (1 - t), 1 - 0.6 * t, g.seed);
+      sinking(ctx, x, y, lerp(30, chestW(state), t) * at.u, Math.sin(t * 9 + g.seed) * 0.16 * (1 - t), 1 - 0.6 * t, g.seed);
       continue;
     }
     const y = g.y + 0.5 * FALL_G * s * s;
@@ -1099,7 +1104,7 @@ function drawReef(ctx: Ctx, state: BubState, size: CanvasSize, mood: ReefMood): 
     ctx.restore();
   }
   if (still) m.gone = [];
-  else drawGone(ctx, m, at, now);
+  else drawGone(ctx, state, m, at, now);
   if (state.flightColour) {
     if (!still && !arcadeReducedEffects()) m.trail.slice(0, -1).forEach((p, i) => {
       const t = (i + 1) / m.trail.length;
@@ -1122,7 +1127,7 @@ function drawReef(ctx: Ctx, state: BubState, size: CanvasSize, mood: ReefMood): 
   }
   if (mood.chests) {
     const sinkingNow = still ? 0 : m.gone.filter((g) => g.falls && g.value === BUB_CHEST).length;
-    for (let i = 0; i < Math.min(BUB_V8_CHESTS, (state.chests ?? 0) - sinkingNow); i++) chest(ctx, at.gx + slotX(i) * u, at.foot, CHEST_W * u, 0, i % 2 === 1);
+    for (let i = 0; i < Math.min(BUB_V8_CHESTS, (state.chests ?? 0) - sinkingNow); i++) chest(ctx, at.gx + slotX(i, state) * u, at.foot, chestW(state) * u, 0, i % 2 === 1);
   }
   return { at, m };
 }
@@ -1397,13 +1402,13 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
       const rise = part(180 + i * 60, 960 + i * 64), up = 1 - (1 - rise) ** 2.2;
       const down = part(1330 + (i > 3 ? 150 : 0), land);
       const settle = foot + dy * u;
-      const hx = gx + slotX(i) * u, hy = foot - CHEST_W * 0.42 * u;
+      const hx = gx + slotX(i, state) * u, hy = foot - chestW(state) * 0.42 * u;
       const tx = gx + fx * u, ty = size.height * fy;
       const ex = gx + ax * u, ey = settle - FLOAT_W * 0.42 * u;
       const fall = down * down * (2.2 - 1.2 * down);
       const x = lerp(lerp(hx, tx, up), ex, fall) + (last ? 0 : Math.sin(ms / 170 + i * 1.7) * 3 * u * up * (1 - fall));
       const y = lerp(lerp(hy, ty, up), ey, fall);
-      const ww = lerp(lerp(CHEST_W, 46, up), FLOAT_W, smooth(0.6, 1, fall)) * u;
+      const ww = lerp(lerp(chestW(state), 46, up), FLOAT_W, smooth(0.6, 1, fall)) * u;
       if (ms >= land || last) {
         const wide = last ? 1 : part(open, open + 260);
         const bump = last ? 0 : Math.max(0, 1 - (ms - land) / 180) * 2 * u;
@@ -1459,7 +1464,7 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
   }
   for (let i = 0; i < Math.min(BUB_V8_CHESTS, state.chests ?? 0); i++) {
     const open = last ? 1 : clamp((p - 0.515 - i * 0.05) / 0.06);
-    chest(ctx, at.gx + slotX(i) * u, at.foot, (CHEST_W + 5 * open) * u, open, i % 2 === 1, 1, true);
+    chest(ctx, at.gx + slotX(i, state) * u, at.foot, (chestW(state) + 5 * open) * u, open, i % 2 === 1, 1, true);
   }
 }
 

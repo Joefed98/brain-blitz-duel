@@ -2061,3 +2061,15 @@ through everything in its path; the going-cold rule, the fire, guards, twins and
 Wrecked 30, Big cuts 40, Few throws 50, Speed 60, Shields 20. Few throws is new: with it the two weakest computer players fell from the prototype's 115
 and 141 on Normal to 50 and 83 with no hazard made harsher. Hit-stop is in the sim. Practice only, as before. Check: flail-throw-check;
 `docs/arcade-standard/flail.md` "flailRev 3".
+
+## Coral Pop, the shots you earn (2 Jan 2027): `bubbleRev` 17
+
+Stage 2 of `docs/gameplay/games/bubble.md`, signed 24 December and found unbuilt by the mockup audit (row 1.8). The three dim seats by the gun now fill.
+
+- **Earned, never dealt:** Joker for 5 matches in a row, Mine for 10 dropped by one shot, Torpedo for every second chest. A full seat earns nothing, so holding costs; a
+  shot that does its own job again refills its seat, so holding for the right root pays.
+- **Two roots a cluster** on Normal, Hard and Expert: cut one and it swings up to two bubbles towards the other; three that meet pop and can cut the next root.
+- **What made the levels work** was the colours, not the clock: big patches at the tips and small ones at the roots. Even patches everywhere gave either a beginner
+  on 27 or a master done in 17 seconds. Normal now: beginner 67, good 156, master 187 on all 120 reefs (`scripts/coral-shots-players.ts`).
+- The pin `bubblePreShots` deals bubbleRev 16 as before. Proof: `scripts/coral-shots-check.ts`; older runs: `scripts/fixtures/coral-shots-legacy.json` (174 runs, every stamp,
+  recorded on 18fdbb37b). New deals: `scripts/coral-shots-deal.ts` (rebuild after any change to the reef or the rules).
