@@ -27,6 +27,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { SwingPuzzleData } from "@/lib/duel/types";
 import { grapplerRaceSounds } from "@/lib/fx/gameSounds";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
+import { swing as rivalRead } from "@/lib/live/rival/reads";
 import type { PuzzleStageProps } from "./types";
 
 export const GR_WORLD_W = 390, GR_WORLD_H = 792;
@@ -116,6 +117,7 @@ export function GrapplerRaceStage({ data, stage }: { data: SwingPuzzleData; stag
   return (
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.swing.read}
+      rival={rivalRead}
       diagKey="swing"
       scene={swingFillFor(data.swingRev, () => ({ depth: 0 }))}
       label={`${gameDisplayName("swing")}: hold to catch the lit ring, drag down to pull the rope in, lift to let go, tap to kick or leap`}
