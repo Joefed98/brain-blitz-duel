@@ -44,7 +44,7 @@ const legacy = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/arcade-dif
 
 for (const game of games.filter((g, i) => (asked.length ? asked.includes(g) : i % parts === part - 1))) {
   const proof = (await import(new URL(`${game}.ts`, dir).href)).proof as Proof;
-  const stored = legacy.filter((r) => r.type === game);
+  const stored = (proof.legacy ? (JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${proof.legacy}`, import.meta.url))).toString()) as LegacyRun[]) : legacy).filter((r) => r.type === game);
   ok(stored.length >= LEVELS.length, `${game}: rounds on the stamp before are stored (${stored.length})`);
   for (const r of stored) {
     ok((r.puzzle as any)[proof.field] !== proof.rev, `${game} ${r.level}: the stored round is on an older stamp`);
@@ -58,9 +58,10 @@ for (const game of games.filter((g, i) => (asked.length ? asked.includes(g) : i 
       const p = dealAt(proof.type, level, n) as any;
       ok(p[proof.field] === proof.rev && proof.holds(level, p), `${game} ${level}: rooms deal ${proof.field} ${proof.rev} from the proved list (${p[proof.field]}, ${p.seed})`);
     }
-    const pin = setDealPin("arcadePreDifficulty", true);
-    ok((dealAt(proof.type, level, 0) as any)[proof.field] === was, `${game} ${level}: arcadePreDifficulty deals ${proof.field} ${was}`);
-    setDealPin("arcadePreDifficulty", pin);
+    const era = proof.pin ?? "arcadePreDifficulty";
+    const pin = setDealPin(era, true);
+    ok((dealAt(proof.type, level, 0) as any)[proof.field] === was, `${game} ${level}: ${era} deals ${proof.field} ${was}`);
+    setDealPin(era, pin);
     const count = proof.count(level);
     const which = FULL ? Array.from({ length: count }, (_, i) => i) : Array.from({ length: Math.min(QUICK, count) }, (_, i) => Math.floor((i * count) / QUICK));
     const low: string[] = [];

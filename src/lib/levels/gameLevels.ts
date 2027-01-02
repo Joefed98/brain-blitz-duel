@@ -1166,16 +1166,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { reds: 2, thrown: 1, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
     },
   },
-  // Downhill (Dec 2026, downhillRev 5 since 31 Dec 2026, the race; docs/arcade-standard/downhill.md "Levels"): one length of
-  // mountain, one pair of skis and one 90 s clock for all; the levers are its steepness, the gates of each part (how many, metres/10 between
-  // them, across and half their width), how sharp the rolls' lips are and how far a gate is dealt off its place. Plain data mirroring the
-  // sim's DOWNHILL_LEVELS_V5 (downhill-race-check proves they agree); each level deals from its own proved bank
-  // (downhillDealV5.server.ts), every seed at 200.
+  // Downhill (Dec 2026; the race since 31 Dec 2026, levels that really differ since downhillRev 6, 2 Jan 2027; docs/arcade-standard/downhill.md
+  // "Levels"): one pair of skis and one 90 s clock for all; the levers are the mountain's steepness, the gates of each part (how many, metres/10
+  // between them, across and half their width), how sharp the rolls' lips are, how long the village's run in is and how far a gate is dealt off
+  // its place. Plain data mirroring the sim's DOWNHILL_LEVELS_V6 (downhill-race-check proves they agree); each level deals from its own
+  // proved bank (downhillDealV6.server.ts), every seed at 200.
   downhill: {
     levels: {
-      easy: { settings: { steep: 900, wide: [7, 470, 65, 46], chute: [5, 440, 45, 38], slalom: [12, 170, 20, 25], rollHalf: 42, roundHalf: 48, lip: [130, 160], village: 3100, loose: 10 } },
-      hard: { settings: { steep: 1095, wide: [7, 430, 80, 38], chute: [6, 400, 53, 32], slalom: [13, 147, 23, 22], rollHalf: 33, roundHalf: 40, lip: [160, 200], village: 2500, loose: 14 } },
-      expert: { settings: { steep: 1150, wide: [7, 415, 84, 36], chute: [6, 380, 55, 31], slalom: [13, 140, 24, 21], rollHalf: 30, roundHalf: 36, lip: [170, 215], village: 1900, loose: 16 } },
+      easy: { settings: { steep: 1040, wide: [7, 480, 62, 48], chute: [5, 450, 46, 41], slalom: [12, 178, 20, 27], rollHalf: 42, roundHalf: 48, lip: [130, 160], village: 3500, loose: 10 } },
+      hard: { settings: { steep: 1070, wide: [11, 495, 70, 40], chute: [5, 435, 48, 38], slalom: [16, 168, 18, 26], rollHalf: 33, roundHalf: 40, lip: [160, 200], village: 2600, loose: 14, round: [6, 85, 178] } },
+      expert: { settings: { steep: 1090, wide: [14, 485, 73, 38], chute: [6, 425, 49, 37], slalom: [16, 166, 18, 25], rollHalf: 30, roundHalf: 36, lip: [170, 215], village: 1700, loose: 16, round: [7, 80, 185] } },
     },
   },
 };

@@ -4114,9 +4114,9 @@ export const DOWNHILL5_TIME_MS = 93_000;
 export interface DownhillPuzzleData {
   type: "downhill";
   seed: number;
-  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain), 4 since 26 Dec 2026 (the clean run), 5 since 31 Dec 2026 (the race; downhillDealV5.server.ts). */
-  downhillRev: 1 | 2 | 3 | 4 | 5;
-  /** downhillRev 5: par, the proved best run's clock at the end of each part of the mountain (ticks; the last is the finish). */
+  /** 2 since 22 Dec 2026 (the race), 3 since 23 Dec 2026 (the long mountain), 4 since 26 Dec 2026 (the clean run), 5 since 31 Dec 2026 (the race; downhillDealV5.server.ts), 6 since 2 Jan 2027 (its levels made steps; downhillDealV6.server.ts). */
+  downhillRev: 1 | 2 | 3 | 4 | 5 | 6;
+  /** downhillRev 5 on: par, the proved best run's clock at the end of each part of the mountain (ticks; the last is the finish). */
   parAt?: readonly number[];
   /** The round's own clock (downhillRev 3 on); absent, DOWNHILL_TIME_MS. */
   timeLimitMs?: number;

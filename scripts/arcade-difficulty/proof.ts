@@ -3,6 +3,7 @@
 import { generatePuzzle } from "../../src/lib/duel/generate.server";
 import { withSeededRandom } from "../../src/lib/duel/random";
 import type { PuzzleData, PuzzleType } from "../../src/lib/duel/types";
+import type { DealPin } from "../../src/lib/duel/dealEra";
 import type { Level } from "../../src/lib/levels/levels";
 
 export interface Proof {
@@ -11,6 +12,10 @@ export interface Proof {
   field: string;
   rev: number;
   before: number | Readonly<Record<Level, number>>;
+  /** The era that deals the stamp before, where it is not arcadePreDifficulty (the four races of 31 Dec 2026 have their own). */
+  pin?: DealPin;
+  /** Where the rounds on the stamp before are stored, where not in arcade-difficulty-legacy.json.gz (race-levels-legacy-record.ts). */
+  legacy?: string;
   /** How many deals a level has, and the winning log of the n-th, on the puzzle a room would hold. */
   count: (level: Level) => number;
   win: (level: Level, n: number) => { puzzle: PuzzleData; raw: string };

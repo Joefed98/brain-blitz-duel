@@ -264,14 +264,14 @@ export function playRun(p: DownhillRacePlan, who: Player, seed: number, from?: {
 
 if (import.meta.main) {
   const arg = (k: string, d: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
-  const level = arg("level", "normal") as Level, n = Number(arg("deals", "4")), from = Number(arg("from", "0")), who = arg("who", "best,master,good,beginner").split(","), quiet = process.argv.includes("--quiet");
+  const level = arg("level", "normal") as Level, rev = Number(arg("rev", "6")) as 5 | 6, n = Number(arg("deals", "4")), from = Number(arg("from", "0")), who = arg("who", "best,master,good,beginner").split(","), quiet = process.argv.includes("--quiet");
   const f = (v: number) => (v / 60).toFixed(1).padStart(5), rows: Record<string, RaceRun[]> = {};
   // Tuning: --try='{"greed":0.03}' changes the named player for this run only.
   const tried = JSON.parse(arg("try", "{}")) as Partial<Player>;
   // The rooms' own mountains (--dealt), or any others.
-  const deal = process.argv.includes("--dealt") ? (await import("../src/lib/duel/downhillDealV5.server")).DOWNHILL5_DEAL[level] : null, seedAt = (k: number) => deal?.[k]?.[0] ?? 1000 + k * 7919;
+  const deal = process.argv.includes("--dealt") ? rev === 5 ? (await import("../src/lib/duel/downhillDealV5.server")).DOWNHILL5_DEAL[level] : (await import("../src/lib/duel/downhillDealV6.server")).DOWNHILL6_DEAL[level] : null, seedAt = (k: number) => deal?.[k]?.[0] ?? 1000 + k * 7919;
   for (let k = from; k < from + n; k++) {
-    const p = downhillRaceDeal(seedAt(k), level);
+    const p = downhillRaceDeal(seedAt(k), level, rev);
     for (const w of who) {
       const t0 = performance.now(), run = w === "best" ? bestRun(p, { beam: Number(arg("beam", "400")) }) : playRun(p, { ...PLAYERS[w as "master"], ...tried }, k + 1);
       if (!run) { console.log(level, k, w, "no clean run"); continue; }
@@ -281,8 +281,8 @@ if (import.meta.main) {
     }
   }
   for (const [w, runs] of Object.entries(rows)) {
-    const home = runs.filter((r) => r.home).map((r) => 90 - r.time / 60).sort((a, b) => a - b), far = runs.map((r, i) => (r.home ? 2 : r.end.y / 256 / downhillRaceDeal(seedAt(from + i), level).finish)).filter((v) => v < 2), mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
-    if (process.argv.includes("--rows")) for (const [i, run] of runs.entries()) console.log(`# ${JSON.stringify({ level, who: w, deal: from + i, spare: run.home ? +(90 - run.time / 60).toFixed(2) : null, far: run.home ? 1 : +(run.end.y / 256 / downhillRaceDeal(seedAt(from + i), level).finish).toFixed(3), missed: run.end.missed, falls: run.end.falls, skids: run.end.skids })}`);
+    const home = runs.filter((r) => r.home).map((r) => 90 - r.time / 60).sort((a, b) => a - b), far = runs.map((r, i) => (r.home ? 2 : r.end.y / 256 / downhillRaceDeal(seedAt(from + i), level, rev).finish)).filter((v) => v < 2), mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length);
+    if (process.argv.includes("--rows")) for (const [i, run] of runs.entries()) console.log(`# ${JSON.stringify({ level, who: w, deal: from + i, spare: run.home ? +(90 - run.time / 60).toFixed(2) : null, far: run.home ? 1 : +(run.end.y / 256 / downhillRaceDeal(seedAt(from + i), level, rev).finish).toFixed(3), missed: run.end.missed, falls: run.end.falls, skids: run.end.skids })}`);
     const avg = (k: keyof SkiBody) => mean(runs.map((r) => r.end[k])).toFixed(1);
     console.log(`= ${level.padEnd(6)} ${w.padEnd(8)} home ${home.length}/${runs.length}, to spare median ${home.length ? home[home.length >> 1]!.toFixed(1) : "-"} (${home.length ? `${home[0]!.toFixed(1)} to ${home.at(-1)!.toFixed(1)}` : ""})${far.length ? `, short at ${(mean(far) * 100).toFixed(0)}%` : ""}; missed ${avg("missed")}, falls ${avg("falls")}, poles ${avg("blocks")}, skids ${avg("skids")}, lows ${avg("lows")}`);
   }

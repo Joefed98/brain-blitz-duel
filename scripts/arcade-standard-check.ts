@@ -184,7 +184,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "blockfall", field: "blockfallRev", rev: 7, batch: "Retro" }, // 6 before the difficulty pass (2 Jan 2027). Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Downhill (Sports, Dec 2026): born on the standard at downhillRev 1 (gates 130, gold flags 30, speed 40).
   // downhillRev 5 since 31 Dec 2026 (the race: course 150, time 50).
-  { type: "downhill", field: "downhillRev", rev: 5, batch: "Sports" },
+  { type: "downhill", field: "downhillRev", rev: 6, batch: "Sports" }, // 5 before its levels were made real (2 Jan 2027)
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
   // slipstreamRev 2 since 22 Dec 2026 (the agreed gameplay decisions: the race 150, its finish time 50).
   { type: "slipstream", field: "slipstreamRev", rev: 4, batch: "Sports" }, // 3 before the difficulty pass (2 Jan 2027)

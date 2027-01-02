@@ -2120,7 +2120,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tilt:", detail: "tap the round phone icon, top right, to steer by tilting the phone; your finger still pushes and tucks.", helpOnly: true },
         { action: "Keys:", detail: "← → lean, tap ↑ or Space to push, hold ↓ to tuck.", helpOnly: true },
         { action: "The same course", detail: "for everyone, and a new one each round.", helpOnly: true },
-        { action: "Levels:", detail: "the mountain gets steeper, the gates narrower and closer together, and the rolls sharper from Easy to Expert. The skis are the same on all four.", helpOnly: true },
+        { action: "Levels:", detail: "from Easy to Expert the mountain gets longer, with more gates, set narrower and wider across, and the rolls get sharper. The skis and the 90 seconds are the same on all four.", helpOnly: true },
       ],
       score: liveStdHelp("downhill"),
     } : {

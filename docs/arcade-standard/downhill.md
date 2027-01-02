@@ -1,4 +1,30 @@
-# Downhill (`downhill`, `downhillRev` 5), a Sports game
+# Downhill (`downhill`, `downhillRev` 6), a Sports game
+
+## Levels that really differ (downhillRev 6, 2 Jan 2027)
+
+The ranked review (`docs/ranked-review-jan2/README.md`) found that the level changed nothing: the same skier scored almost the same from Easy to
+Expert, and a beginner did better the harder it got. A harder mountain on downhillRev 5 was steeper, which made him faster, and shorter,
+which took the harder course back again. downhillRev 6 is the same race, the same skis, hut, clock, parts and scoring on four mountains that ask
+for more level by level. Only the numbers of `DOWNHILL_LEVELS_V6` (`src/lib/arcade/downhillRace.ts`) are new. Rooms deal it at every level; 1 to 5
+replay and score as before (`downhill-steps-legacy-check`, `downhill-race-legacy-check`, `race-levels-legacy-check`; era pin `downhillPreLevels`).
+
+| Level | Length | Drop | Gates | Wide gates, across and half width | Slalom, apart and half width | Gates round the trees | Best runs |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Easy | 1,544 m | 335 m | 37 | 6.2 m, 4.8 m | 17.8 m, 2.7 m | 3 and 5 | 66.5 to 70.9 s |
+| Normal | 1,610 m | 360 m | 41 | 6.6 m, 4.3 m | 17.2 m, 2.6 m | 3 and 5 | 68.6 to 73.1 s |
+| Hard | 1,711 m | 385 m | 48 | 7.0 m, 4.0 m | 16.8 m, 2.6 m | 6 and 5 | 73.5 to 78.8 s |
+| Expert | 1,791 m | 420 m | 53 | 7.3 m, 3.8 m | 16.6 m, 2.5 m | 7 and 6 | 78.0 to 82.9 s |
+
+- **Longer, not slower.** Every level is a longer mountain than the one before, and a little steeper, so he is never slower on a harder one.
+- **More asked on the way down**: more gates, each narrower than the level before's and standing wider across, a slalom that is closer and longer, and on
+  Hard and Expert more gates on the long way round the trees (`round`), further from the middle. The rolls sharpen as on downhillRev 5.
+- **Par is still a proved best run** and half a second. Its runs are in `scripts/fixtures/downhill-v6-best.json.gz`, its deal in
+  `src/lib/duel/downhillDealV6.server.ts`: 60 mountains a level, each at exactly 200 through the server's replay.
+
+@TABLE@
+
+Checks: `downhill-race-check` (every dealt mountain at 200 through the server, the rules below and the steps above; `--rev=5` for the stamp before),
+`downhill-steps-legacy-check` (64 downhillRev 5 rounds, tick for tick), `arcade-difficulty-check downhill`.
 
 ## The race (downhillRev 5, 31 Dec 2026)
 

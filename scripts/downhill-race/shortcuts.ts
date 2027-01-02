@@ -6,7 +6,7 @@
  *   bun scripts/downhill-race/shortcuts.ts [--level=<level>] [--from=0] [--to=60] [--gates=3] [--beam=200]
  */
 import { DR_MISS_TICKS, downhillRaceDeal, type DownhillRacePlan, type SkiBody } from "../../src/lib/arcade/downhillRace";
-import { DOWNHILL5_DEAL } from "../../src/lib/duel/downhillDealV5.server";
+import { DOWNHILL6_DEAL } from "../../src/lib/duel/downhillDealV6.server";
 import { quickest } from "../downhill-race-players";
 import { LEVELS, type Level } from "../sports-gameplay/proof";
 import { bestTrail } from "./proof";
@@ -47,8 +47,8 @@ export function saving(p: DownhillRacePlan, g: readonly Taken[], trail: readonly
   return (clean - cut) / out.length;
 }
 /** The most any gate left out of a dealt mountain saves (ticks), with the gates tried: the sharpest `n`, and every other one from the sharpest on. */
-export function worstSaving(level: Level, seed: number, trail: readonly SkiBody[], n = 3): { s: number; out: number[]; all: string } {
-  const p = downhillRaceDeal(seed, level), g = taken(p, trail.at(-1)!.way), top = sharpest(g, n), a = top[0]!;
+export function worstSaving(level: Level, seed: number, trail: readonly SkiBody[], n = 3, rev: 5 | 6 = 6): { s: number; out: number[]; all: string } {
+  const p = downhillRaceDeal(seed, level, rev), g = taken(p, trail.at(-1)!.way), top = sharpest(g, n), a = top[0]!;
   const got = [...top.map((i) => [i]), [a, a + 2, a + 4].filter((i) => i < g.length - 2)].map((out) => ({ out, s: saving(p, g, trail, out) ?? -999 })).sort((x, y) => y.s - x.s);
   return { ...got[0]!, all: got.map((q) => `${q.out.join("+")} ${(q.s / 60).toFixed(2)}`).join(", ") };
 }
@@ -57,9 +57,9 @@ if (import.meta.main) {
   const arg = (k: string, d: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
   for (const level of LEVELS) {
     if (arg("level", level) !== level) continue;
-    for (const [seed] of DOWNHILL5_DEAL[level].slice(Number(arg("from", "0")), Number(arg("to", "60")))) {
+    for (const [seed] of DOWNHILL6_DEAL[level].slice(Number(arg("from", "0")), Number(arg("to", "60")))) {
       const trail = bestTrail(level, seed!), w = worstSaving(level, seed!, trail, Number(arg("gates", "3")));
-      const g = taken(downhillRaceDeal(seed!, level), trail.at(-1)!.way);
+      const g = taken(downhillRaceDeal(seed!, level, 6), trail.at(-1)!.way);
       console.log(`${level} ${seed}: ${(w.s / 60).toFixed(2)} s at most; ${w.all}; demand ${sharpest(g, 3).map((i) => demand(g, i).toFixed(2)).join(" ")}`);
     }
   }
