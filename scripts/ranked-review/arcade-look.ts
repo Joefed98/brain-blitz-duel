@@ -23,6 +23,7 @@ const deal = Number(opt("deal") ?? 0);
 async function play(level: Level, who: string | null, at: number[], toEnd: boolean) {
   const puzzle = dealFor(type, level, deal), tag = who ?? "none";
   const run = who ? await ((P as any)[who] ?? P.rules![who])(puzzle, makeRng(hashText(`${type}:${level}:${deal}:${who}`)), level) : null;
+  for (let i = 0; i < 60 && !(await fetch("http://127.0.0.1:5190/").then((r) => r.ok, () => false)); i++) await rest(3000);
   const o = await openRound(browser, type, puzzle, level), { page } = o;
   const fonts: string[] = [], faults = new Set<string>();
   const shot = async (name: string) => {
@@ -63,5 +64,6 @@ if (parts.includes("none")) await play("normal", null, [1, 10], false);
 if (parts.includes("good")) await play("normal", opt("who") ?? "good", (opt("at") ?? "2,5,8,12,16,20,25,30,40,50,60,70,80").split(",").map(Number), true);
 if (parts.includes("beginner")) await play("normal", "beginner", [3, 8, 15, 30, 60], true);
 if (parts.includes("levels")) for (const l of ["easy", "hard", "expert"] as const) await play(l, "good", l === "expert" ? [5, 15, 28] : [15], false);
+for (const l of ["easy", "hard", "expert"] as const) if (parts.includes(l)) await play(l, "good", [5, 15, 28], false);
 await browser.close();
 process.exit(0);

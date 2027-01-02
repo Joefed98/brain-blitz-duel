@@ -1,0 +1,237 @@
+{
+ "skill": {
+  "deals": 24,
+  "about": "The repo's skill-band player on the park rules. Beginner: about 1.8 s a tap, plays what it sees. Good: 1 s a tap, looks a few plays ahead. Master: 0.4 s a tap, reads the covered cards and the next stock card.",
+  "levels": [
+   {
+    "level": "hard",
+    "clock": 48,
+    "who": {
+     "beginner": {
+      "n": 24,
+      "min": 31,
+      "p25": 41,
+      "med": 52,
+      "p75": 59,
+      "max": 82,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       39,
+       51,
+       54,
+       52,
+       80,
+       31,
+       44,
+       44,
+       36,
+       62,
+       41,
+       82,
+       47,
+       55,
+       65,
+       41,
+       52,
+       60,
+       47,
+       59,
+       54,
+       73,
+       41,
+       39
+      ],
+      "facts": {
+       "cleared": 8.21,
+       "seconds": 45
+      }
+     },
+     "good": {
+      "n": 24,
+      "min": 95,
+      "p25": 117,
+      "med": 123,
+      "p75": 131,
+      "max": 160,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       108,
+       98,
+       123,
+       124,
+       140,
+       131,
+       127,
+       150,
+       97,
+       140,
+       120,
+       122,
+       117,
+       119,
+       130,
+       121,
+       95,
+       116,
+       122,
+       115,
+       155,
+       124,
+       134,
+       160
+      ],
+      "facts": {
+       "cleared": 20.63,
+       "seconds": 45
+      }
+     },
+     "master": {
+      "n": 24,
+      "min": 145,
+      "p25": 164,
+      "med": 170,
+      "p75": 173,
+      "max": 188,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       148,
+       173,
+       161,
+       179,
+       185,
+       182,
+       167,
+       165,
+       151,
+       165,
+       164,
+       173,
+       170,
+       164,
+       185,
+       188,
+       145,
+       173,
+       170,
+       188,
+       173,
+       164,
+       164,
+       160
+      ],
+      "facts": {
+       "cleared": 27.63,
+       "seconds": 31.29
+      }
+     },
+     "rule: tap any card that plays, else the stock (one a second)": {
+      "n": 24,
+      "min": 94,
+      "p25": 143,
+      "med": 153,
+      "p75": 161,
+      "max": 170,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       148,
+       148,
+       155,
+       164,
+       125,
+       161,
+       128,
+       165,
+       132,
+       151,
+       148,
+       153,
+       157,
+       151,
+       165,
+       156,
+       159,
+       111,
+       143,
+       170,
+       136,
+       164,
+       94,
+       161
+      ],
+      "facts": {
+       "cleared": 25.42,
+       "seconds": 44.58
+      }
+     },
+     "rule: tap the lowest card that plays, else the stock (one a second)": {
+      "n": 24,
+      "min": 124,
+      "p25": 150,
+      "med": 156,
+      "p75": 158,
+      "max": 194,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       164,
+       138,
+       155,
+       150,
+       159,
+       151,
+       143,
+       194,
+       137,
+       151,
+       158,
+       173,
+       157,
+       156,
+       185,
+       151,
+       153,
+       142,
+       157,
+       158,
+       124,
+       158,
+       148,
+       161
+      ],
+      "facts": {
+       "cleared": 26.5,
+       "seconds": 44.04
+      }
+     }
+    },
+    "builds": [
+     34,
+     49,
+     64,
+     93,
+     108,
+     128,
+     143,
+     148
+    ],
+    "byHeart": {
+     "n": 8,
+     "min": 1,
+     "p25": 8,
+     "med": 8,
+     "p75": 16,
+     "max": 26,
+     "full": 0,
+     "zero": 2
+    }
+   }
+  ],
+  "variety": {
+   "hard": "150 of 300"
+  }
+ }
+}

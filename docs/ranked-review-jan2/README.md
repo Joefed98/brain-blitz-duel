@@ -6,7 +6,7 @@ An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` 
 
 **Marks:** 4 or less would hurt Ranked. 5 works but is forgettable. 6 is fine. 7 is good. 8 is great and ready. 9 is among the best phone games of its kind. A game with no idea of its own can't pass 6, and a game beaten by a one-line rule can't pass 5.
 
-**Still to come:** target, balance, whack, maze, pairmatch, commonground, pipes, blockparty, trio, unblock, queens, onematch, shikaku, flood, safe, sudoku, nonogram, fillomino, hover, breaker, rally, blockfall, pinball, snake, wavefront, pool, curling, downhill, slipstream, puckrush, racing, freecell, tripeaks, swing, ricochet, orbit, vertigo, swerve, storm, divide, matchup, bubble, circuit.
+**Still to come:** maze, commonground, pipes, blockparty, trio, unblock, queens, onematch, shikaku, flood, safe, sudoku, nonogram, fillomino, breaker, rally, blockfall, pinball, snake, wavefront, pool, curling, downhill, slipstream, puckrush, racing, freecell, tripeaks, swing, ricochet, orbit, vertigo, swerve, storm, divide, matchup, bubble, circuit.
 
 ## Every game, worst first
 
@@ -14,10 +14,15 @@ An independent look at the 49 games in `RANKED_ROSTER`, as `claude/batch-dec30` 
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | [Minefield](#minefield) | **3** | 5 | 3 | 8 | 7 | 7 | Needs a design change | Make a mine hurt: each one locks the board for 3 seconds and takes 15 points, with no floor. Do this before any round of it is ranked again. |
 | 2 | [Ballpark](#ballpark) | **5** | 5 | 7 | 7 | 6 | 6 | Needs a design change | Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler. |
-| 3 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
-| 4 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
-| 5 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
-| 6 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
+| 3 | [Matchmaker](#matchmaker) | **5** | 5 | 7 | 9 | 7 | 6 | Needs a design change | Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them. |
+| 4 | [Swapword](#swapword) | **6** | 6 | 7 | 7 | 8 | 7 | Needs tuning only | Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back. |
+| 5 | [Roundabout](#roundabout) | **6** | 6 | 7 | 9 | 7 | 7 | Needs a design change | Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses. |
+| 6 | [Ascend](#ascend) | **6** | 6 | 7 | 9 | 8 | 7 | Needs a design change | Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move. |
+| 7 | [Exact](#exact) | **6** | 6 | 8 | 8 | 8 | 7 | Needs tuning only | Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play. |
+| 8 | [Hover](#hover) | **7** | 7 | 8 | 5 | 8 | 7 | Needs tuning only | Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert. |
+| 9 | [Bonk](#bonk) | **7** | 7 | 7 | 8 | 7 | 7 | Needs tuning only | Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them. |
+| 10 | [Counterweight](#counterweight) | **7** | 7 | 8 | 7 | 8 | 7 | Needs tuning only | Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights. |
+| 11 | [Strikeout](#strikeout) | **7** | 7 | 8 | 8 | 7 | 7 | Needs tuning only | Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more. |
 
 ## A page a game
 
@@ -114,6 +119,53 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert, to the second question: the scripted hand stopped at the naming turn and was then repaired.
 
+### Matchmaker
+
+<img src="pics/pairmatch.jpg" width="260" alt="Matchmaker in play at 390 by 844">
+
+**Charming pictures on the oldest memory game there is. It asks for a good memory and offers nothing to do with it.**
+
+Fun **5** · Skill **7** · Clarity **9** · Look **7** · Feel **6** · Overall **5**
+
+*Dealt now:* the batch's deal, no open rebuild  
+*Signature:* none. It is Pairs, with a look at the cards first.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 114 (81–168) | 35 (26–43) | 19 (12–25) | 5 (5–9) |
+| Good | 198 (196–200) | 193 (187–196) | 175 (162–177) | 88 (74–93) |
+| Master | 200 (200–200) | 200 (198–200) | 198 (196–200) | 194 (190–194) |
+| Rule: random-pairs | 150 (65–150) | 26 (17–35) | 12 (6–12) | 9 (5–14) |
+| Rule: sweep-in-order | 0 (0–16) | 0 (0–9) | 0 (0–6) | 5 (0–5) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** At once. Cards face up, a count of six seconds, cards face down.
+
+**2. Signature.** None. Nobody will call it anything but Pairs.
+
+**3. Does skill pay?** Yes. Normal: beginner 35, good 193, master 200. It pays memory almost alone. There is a method (learn the cards in rows and name them under your breath) but little to decide.
+
+**4. By heart, or by one rule?** All 300 deals differed. Turning random pairs scored 26 on Normal but **150 on Easy**, more than the beginner who tried to remember (114).
+
+**5. Levels.** They step: good player 198, 193, 175, 88. Expert, with 56 cards after ten seconds of looking, is beyond a good player.
+
+**6. Controls.** Cards are 71 px wide on Normal and 51 px on Expert. No missed taps. You may tap on past a miss without waiting, which keeps it brisk.
+
+**7. Reads at a glance?** Yes. 32 painted pictures that can't be mistaken for each other.
+
+**8. Premium?** The paintings are lovely. The card backs are one flat purple with a small badge, and for most of the round the backs are all you see.
+
+**9. Faults.** "Checking your score" lands on the bottom row at the finish. Nothing else.
+
+**10. Exciting?** The reverse: the first pair is the hardest and the last is free. The tension falls through the round.
+
+**What is wrong.** It gets easier as it goes, it has no decision in it, and it is everybody's game.
+
+**The smallest change that would make it great.** Prototype **the drop**: a matched pair flies off and the cards above each gap fall one place. Now every match changes what you know, and the order of matching is a choice: take the top rows first and little moves, or chase the sure pair low down and pay for it. Show the fall clearly and slowly (a third of a second) so that the eye can carry the map. Keep par as the fewest turns. If it proves too cruel on Normal, drop only whole rows. It changes the December decision that cards stay put, so it needs your yes.
+
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+
 ### Swapword
 
 <img src="pics/swapword.jpg" width="260" alt="Swapword in play at 390 by 844">
@@ -130,7 +182,9 @@ Fun **6** · Skill **7** · Clarity **7** · Look **8** · Feel **7** · Overall
 | Beginner | 170 (83–178) | 73 (65–78) | 28 (19–33) | 23 (14–24) |
 | Good | 200 (195–200) | 196 (188–200) | 98 (81–105) | 76 (65–80) |
 | Master | 200 (200–200) | 200 (200–200) | 200 (200–200) | 196 (193–199) |
-| Rule: spam | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+| Rule: random-swaps | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+| Rule: swap-non-green | 155 (106–161) | 43 (35–61) | 28 (19–37) | 22 (14–30) |
+| Rule: swap-amber | 158 (72–161) | 43 (33–54) | 30 (25–35) | 24 (20–29) |
 
 Middle score of 24 deals, with the middle half in brackets.
 
@@ -255,6 +309,199 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
 
+### Exact
+
+<img src="pics/target.jpg" width="260" alt="Exact in play at 390 by 844">
+
+**The best dressed arithmetic you will see on a phone, and still arithmetic. People who like sums will love it; nobody else is given a reason to.**
+
+Fun **6** · Skill **8** · Clarity **8** · Look **8** · Feel **7** · Overall **6**
+
+*Dealt now:* the batch's deal, no open rebuild  
+*Signature:* none of its own. Six numbers and a target is the numbers round from Countdown.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 198 (189–200) | 65 (65–98) | 65 (65–65) | 32 (11–43) |
+| Good | 200 (200–200) | 197 (192–199) | 104 (91–104) | 76 (54–87) |
+| Master | 200 (200–200) | 200 (200–200) | 189 (187–192) | 121 (113–171) |
+| Rule: random-steps | 28 (4–62) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+| Rule: one-random-chain | 30 (7–54) | 0 (0–0) | 0 (0–2) | 0 (0–0) |
+| Rule: multiply-biggest | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Yes. A big glowing number, six gold tiles, four signs. "Par 4" needs explaining.
+
+**2. Signature.** None. Everyone in Britain knows this from television. It does nothing new with it.
+
+**3. Does skill pay?** Very much. Normal: beginner 65, good 197, master 200. The thing to learn is to make a handy factor (25 for 675) instead of adding towards the target.
+
+**4. By heart, or by one rule?** No. Random sums scored 0 on Normal. No board was seen twice.
+
+**5. Levels.** They step, steeply after Normal: the good player scored 200, 197, 104, 76. Even the master finished only three Expert deals in ten inside the clock, so a 200 on Expert is a rare thing. Hard costs the good player the finish on every one of 24 deals, which is too much in one step.
+
+**6. Controls.** Excellent. Tiles are 120 px wide, the signs 80 px, and nothing was missed.
+
+**7. Reads at a glance?** As well as any game here. Used tiles go blue-grey, new ones come up gold.
+
+**8. Premium?** Yes: brushed gold, blue steel, a lit display with a reflection. It feels like an object.
+
+**9. Faults.** "Checking your score" lands across Undo and Clear at the finish. New deals are slow to make: this machine made about one a second on Hard, which a player would feel as a wait.
+
+**10. Exciting?** Only inside your own head. The screen gives no sign you are getting warm, and the last step has no more weight than the first.
+
+**What is wrong.** All the cleverness is private. A good step and a pointless one look the same.
+
+**The smallest change that would make it great.** Ring the factor. When a tile you make divides the target exactly, it glows the target's own green and the display hums. Two such tiles on the board and the display starts to shake; the last press fuses them with a flash. No rule or score changes, a beginner is taught what the master knows, and the last ten seconds have a build. Then ease Hard: full credit for the first target of two, whatever happens to the second.
+
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+
+### Hover
+
+<img src="pics/hover.jpg" width="260" alt="Hover in play at 390 by 844">
+
+**The best idea of these seven arcade games, with real room to get better. But nobody is told about it, and until you find it your steering is worth no more than drumming your thumbs.**
+
+Fun **7** · Skill **8** · Clarity **5** · Look **8** · Feel **7** · Overall **7**
+
+*Dealt now:* hoverRev 17 (rebuilt 31 Dec, in the batch; its own report is closed PR 1069)  
+*Signature:* An engine under each thumb: skip the saucer off lit ledges like a stone, and roll it right over for speed.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 91 (87–95) | 90 (87–93) | 94 (90–98) | 92 (91–95) |
+| Good | 164 (159–166) | 155 (137–161) | 162 (154–172) | 168 (154–173) |
+| Master | 176 (169–183) | 175 (164–182) | 177 (167–182) | 182 (176–184) |
+| Rule: one dab, then nothing | 57 (54–59) | 56 (54–58) | 60 (58–63) | 63 (60–63) |
+| Rule: both thumbs held all race | 47 (47–48) | 49 (48–49) | 51 (51–51) | 51 (50–52) |
+| Rule: tap both in a steady beat, eyes shut | 86 (82–91) | 88 (87–91) | 92 (89–99) | 90 (85–94) |
+| Rule: both thumbs, aim for the gap, quick hands | 101 (99–101) | 103 (99–105) | 107 (103–108) | 100 (96–103) |
+| Rule: the repo's beginner | 109 (104–113) | 111 (107–113) | 115 (112–119) | 115 (113–120) |
+
+Middle score of 20 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Half. Three lights go green, a saucer flies right, there are gaps to go through. "Hold both sides to climb; let go to fall" is understood at once, and it plays as a Flappy Bird with two thumbs. What I got wrong on a first look: I took the glowing ledges for danger. They are the whole game. The intro's "Skip and roll to the line" is the only hint and means nothing to a newcomer. The screen halves are not marked either.
+
+**2. Signature.** Strong and its own. The saucer is thrown off a lit face if it lands flat, each skip in a chain pays more, and one engine held too long tips it right over for a burst of speed. No other game here feels like it. Keeping a chain going through a tunnel, half of it upside down, is worth showing a friend.
+
+**3. Does skill pay?** Yes at the top, not at the bottom. On Normal the beginner scored 90, the good player 155 and the master 175 (medians). The good player made 37 skips and 13 rolls a race, the beginner 0.65 skips and no rolls. That is the thing to learn. But drumming both thumbs in a steady beat with no looking scored 88, and one dab and then nothing scored 56. A beginner who tries to steer gains 2 points over one who does not look.
+
+**4. By heart, or by one rule?** No. A master's run replayed blind on other courses scored 64. "Both thumbs, aim for the gap", with good hands, scored 103 and never once finished.
+
+**5. Levels.** They do not do their job. Good player: 164, 155, 162, 168 from Easy to Expert. Master: 176, 175, 177, 182. Beginner: 91, 90, 94, 92. Expert is the best place for a good player to score. Base speed rises with the level, the course hardly lengthens, so the faster ship simply gets further. The rebuild's own table shows the same thing and does not remark on it.
+
+**6. Controls.** Exact. Nine gestures, among them a 20 ms dab, two thumbs 60 ms apart, and a touch 2 px from the middle line, were all recorded as meant, 2 to 5 ticks after the finger including the test rig's own delay. A thumb that slides across the middle keeps its first engine, which is right.
+
+**7. Reads at a glance?** Mostly. The ledges are huge and bright. The saucer is small: about 22 px across on a 390 px screen, and when it is tipped over you have to look twice to see which way is up. The walls that kill you glow as strongly down their sides as the ledges you want to touch.
+
+**8. Premium?** Yes. Deep neon brick, a warm exhaust, a ring of light and a ripple at each skip, a gantry with real start lights, a chequered finish with a searchlight. The nebula behind never moves at all, only the stars drift, which quietly takes away from the speed.
+
+**9. Faults.** No errors, nothing overlapping, smallest text 18 px in play. The finish card says "Scoring…" over the saucer's dome and covers most of the finish line. Crashes add up: the good player crashed 7 times a race on Normal and was held still for 0.5 to 1.5 s each time (`HK_HOLD`, `src/lib/arcade/hoverSkim.ts`).
+
+**10. Exciting?** Yes for anyone good enough to be near the line at 80 seconds: 6 good races in 10 finish, most with a few seconds to spare. For a beginner the progress bar stops near 60% every time, so the last ten seconds are about nothing.
+
+**What is wrong.** The learning curve starts with a wall. The beginner's best effort pays the same as noise, the game never says what it is about, and the levels are four names for one difficulty.
+
+**The smallest change that would make it great.** Three numbers and one drawing. (1) Open every course with one long, low, unmissable ledge straight after the lights, with the beat drawn on it: three landing marks a hop apart, so that simply letting go at the start gives a first skip and its burst. (2) Make a first skip pay more than now (12 px a second at present against 24 for the fifth), so that a beginner's two or three lucky ones are felt. (3) Lengthen Hard by about 8% and Expert by about 15%, so that the good player finishes about half the time on Hard and one time in five on Expert, and his score falls with the level. Then dim the glow on the sides of walls so that only what can be skipped off shines.
+
+**How this was measured.** 20 courses a level, graded by the server code. Good and master are the repo's own pilots, which search the real physics one screen ahead; the beginner is mine and uses both thumbs or none, 0.38 s late. I got lower scores for a beginner than the rebuild's report (90 against 109) because its beginner already tips and rolls; with that one I get 111. The good and master figures agree. Not known: whether real thumbs can hold the one-press-a-hop beat.
+
+### Bonk
+
+<img src="pics/whack.jpg" width="260" alt="Bonk in play at 390 by 844">
+
+**Funny, clear and fair, with one good trick. Normal is half empty and never gets frantic, which is the one thing this kind of game must do.**
+
+Fun **7** · Skill **7** · Clarity **8** · Look **7** · Feel **7** · Overall **7**
+
+*Dealt now:* whackRev 8 on Normal, no open rebuild  
+*Signature:* the hat on the banner changes, so the gopher you must hit becomes the one you must not.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 107 (103–113) | 13 (0–19) | 11 (0–26) | 0 (0–9) |
+| Good | 178 (173–184) | 167 (159–174) | 163 (156–165) | 158 (149–166) |
+| Master | 200 (198–200) | 197 (194–200) | 195 (194–199) | 196 (193–198) |
+| Rule: tap-all-burrows | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+| Rule: random-burrows | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+| Rule: hit-every-pop | 101 (88–107) | 10 (0–23) | 0 (0–1) | 0 (0–0) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Yes. Holes, gophers, a hammer. "Now" with a hat picture is read without thinking. That a wrong hat costs points is learnt the first time.
+
+**2. Signature.** Yes, a small one: Now and Next. Holding your hand back from a red hat because red is two seconds away is a real pleasure.
+
+**3. Does skill pay?** Yes: on Normal the beginner scored 13, the good player 167, the master 197. What can be learnt is to read Next and park the eye on the heads that are about to become right.
+
+**4. By heart, or by one rule?** Hitting everything scored 10 on Normal and hitting holes at random 0. The right thing for a game of restraint. But Easy pays 101 for hitting every gopher. Only 119 of 300 Easy deals differed; on Normal all 300 did.
+
+**5. Levels.** Hardly. The good player scored 178, 167, 163, 158 and the master 200, 197, 195, 196. Bigger fields and more hedgehogs look harder but cost a steady player almost nothing. Only the beginner feels it.
+
+**6. Controls.** A hit anywhere on the gopher counts, and the holes are 110 px wide on Normal. No missed taps.
+
+**7. Reads at a glance?** Yes. Hat colours are far apart and the shapes differ as well.
+
+**8. Premium?** The characters and lights are charming. The field itself is flat green with dark ovals, and with one or two heads up it looks unfinished.
+
+**9. Faults.** None found.
+
+**10. Exciting?** Not enough. I counted the heads up through six rounds a level. On Normal the average is 1.1 at the start and 2.2 in the last ten seconds, never more than three, on a field of twelve. Expert has thirty holes and averages 1.3 rising to 2.7, also never more than three. The end feels like the beginning.
+
+**What is wrong.** There is time to think about every hit. The change of hat, its best idea, happens in an empty field.
+
+**The smallest change that would make it great.** Let the crowd grow: from one head at a time at the start to four by 45 seconds on Normal and five or six on Expert, and put two heads of each colour up in the second before every change. Make the change itself a show: the lights flash to the new colour and every head up swaps or ducks. Then Hard and Expert can shorten how long a head stays (by about 15 and 25 in 100) instead of only adding holes.
+
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+
+### Counterweight
+
+<img src="pics/balance.jpg" width="260" alt="Counterweight in play at 390 by 844">
+
+**A handsome, original puzzle. It thinks well but it is silent when it should groan, and it falls off a cliff after Normal.**
+
+Fun **7** · Skill **8** · Clarity **7** · Look **8** · Feel **7** · Overall **7**
+
+*Dealt now:* the batch's deal, no open rebuild  
+*Signature:* one tray of weights to share between scales that all have to balance at once.
+
+| Computer player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Beginner | 200 (195–200) | 61 (30–61) | 0 (0–0) | 0 (0–0) |
+| Good | 200 (200–200) | 193 (190–196) | 186 (176–190) | 80 (40–174) |
+| Master | 200 (200–200) | 200 (200–200) | 200 (200–200) | 200 (200–200) |
+| Rule: place-once | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+| Rule: random-40 | 0 (0–0) | 0 (0–0) | 0 (0–0) | 0 (0–0) |
+
+Middle score of 24 deals, with the middle half in brackets.
+
+**1. Clear in ten seconds?** Nearly. Tilted beams and a tray of weights say "make it level". That weight times distance is what counts is shown by numbers on the pegs, which most people will need one failed try to understand.
+
+**2. Signature.** Yes. The shared tray: the set that balances scale A may leave B impossible. That is a proper idea and it is its own.
+
+**3. Does skill pay?** Yes. Normal: beginner 61, good 193, master 200. What a beginner does not know: work out the turning force still missing on both beams first, then see which weight only one of them can use.
+
+**4. By heart, or by one rule?** Hanging weights at random scored 0. Every deal looked at was different.
+
+**5. Levels.** Easy is no test (beginner 200). Normal is right. Hard keeps the good player at 186 but the beginner falls to 0, and Expert drops the good player to 80 by hiding the numbers. The steps are real but the beginner gets nothing at all from Hard: no part score until a whole scale balances.
+
+**6. Controls.** Tap a weight, tap a peg. Every tap was taken. Targets are 46 px on Normal, but on Expert 30 of 38 are under 44 px (the smallest 36), side by side with pegs that count for a different amount.
+
+**7. Reads at a glance?** Good: silver weights are fixed, mint are yours, the bar above each beam shows the two sides. Two beams on Normal sit comfortably, three on Expert are tight.
+
+**8. Premium?** Yes. Brass and timber against a sunset, chains that hang true. One of the best looking puzzles.
+
+**9. Faults.** When a beam tips fully, the weight on the outer left peg swings past the edge of the screen and is cut off (see the picture: the mint 8). On Expert the "Checking your score" label lands on a weight.
+
+**10. Exciting?** Quietly. The moment both beams level together is lovely and needs more sound and light than it gets.
+
+**What is wrong.** All the drama a balance has in real life, the creak, the slow settle, the hold of breath, is missing. And the good player's best trick, seeing the missing force, is arithmetic done in the head with no help from the picture.
+
+**The smallest change that would make it great.** 1) Inset the beams by 14 px so nothing is cut. 2) Give the beam weight: it overshoots and settles, the creak rises as it nears level, and it locks with a clunk and a wash of gold. 3) When the first beam levels, dim it and bring the camera to the other. 4) On Hard, pay part credit by how near each beam is, so that a beginner's work shows.
+
+**How this was measured.** 24 deals a level, three computer players from the repo's puzzle kit, each answer graded by the server code. They play toward the known answer with human pace and slips, so they measure speed and care, not whether a person can find the idea. Played by real touches at 390x844 on Normal and Expert.
+
 ### Strikeout
 
 <img src="pics/strikeout.jpg" width="260" alt="Strikeout in play at 390 by 844">
@@ -309,14 +556,19 @@ Middle score of 24 deals, with the middle half in brackets.
 
 None.
 
-### Needs tuning only (2)
+### Needs tuning only (6)
 
 - **Strikeout** (7): Make "Solve" the star: name a word with letters still hidden and every hidden letter bursts open, with a strike handed back for three or more.
+- **Counterweight** (7): Let the beam do the talking: real swing and creak by how wrong it is, a hush and a click when it comes level, and no clipped weights.
+- **Bonk** (7): Fill the field. By the last 15 seconds three or four heads should be up at once, with the change of hat landing in the middle of them.
+- **Hover** (7): Teach the skip on the first ledge of every race, and make the four levels actually differ. At present a good player scores 164, 155, 162 and 168 from Easy to Expert.
+- **Exact** (6): Make a useful number ring. When a step makes a factor of the target, the tile lights and chimes, so the hidden skill becomes the thing you play.
 - **Swapword** (6): Name and reward the double: when one swap lands both tiles, they strike together and the swap is handed back.
 
-### Needs a design change (4)
+### Needs a design change (5)
 
 - **Ascend** (6): Make the slide matter: a row you finish stops sliding and locks gold, and the next number is always in a row about to move.
 - **Roundabout** (6): Make the wheel turn: part way through, one letter drives off and a new one joins, at the moment the player chooses.
+- **Matchmaker** (5): Let the board move: when a pair goes, the cards above drop into the gap, and everything you remember has to drop with them.
 - **Ballpark** (5): Show how close you were, loudly, every time: the gap snaps shut, the miss is measured in the open, and a run of near-perfect marks heats the ruler.
 - **Minefield** (3): Make a mine hurt: each one locks the board for 3 seconds and takes 15 points, with no floor. Do this before any round of it is ranked again.
