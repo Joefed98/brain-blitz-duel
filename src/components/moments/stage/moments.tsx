@@ -237,14 +237,14 @@ export function handPlan(from: number, phaseEnds: number, short: boolean): HandP
  * This phone's "Round over" for the round `key`: from the reveal phase's start, or from the moment its own finish and
  * performance box leave. Null before it, after it, and on a phone that never had the round up (a reload into the reveal).
  */
-export function useHand({ key, inReveal, playing, holding, phaseStart, phaseEnds, ms }: { key: string; inReveal: boolean; playing: boolean; holding: boolean; phaseStart: number | null; phaseEnds: number; ms: number }): HandPlan | null {
+export function useHand({ key, inReveal, playing, holding, phaseStart, phaseEnds, ms, sharedStart }: { sharedStart?: boolean; key: string; inReveal: boolean; playing: boolean; holding: boolean; phaseStart: number | null; phaseEnds: number; ms: number }): HandPlan | null {
   const played = useRef<string | null>(null);
   const boxed = useRef<string | null>(null);
   const plan = useRef<{ key: string; plan: HandPlan | null } | null>(null);
   if (playing) played.current = key;
   if (inReveal && holding) boxed.current = key;
   if (ms > 0 && inReveal && !holding && phaseStart !== null && plan.current?.key !== key)
-    plan.current = { key, plan: played.current === key ? handPlan(boxed.current === key ? Math.max(serverNow(), phaseStart) : phaseStart, phaseEnds, ms === HAND_SHORT_MS) : null };
+    plan.current = { key, plan: played.current === key ? handPlan(!sharedStart && boxed.current === key ? Math.max(serverNow(), phaseStart) : phaseStart, phaseEnds, ms === HAND_SHORT_MS) : null };
   const mine = inReveal && !holding && plan.current?.key === key ? plan.current.plan : null;
   useWakeAt([mine?.swapAt ?? 0, mine?.endsAt ?? 0]);
   return mine;
