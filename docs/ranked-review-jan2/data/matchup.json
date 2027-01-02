@@ -929,5 +929,14 @@
    "hard": "103 of 300",
    "expert": "103 of 300"
   }
- }
+ },
+ "hands": [
+  "   board 56 cells",
+  "swipe a gem one place right: 1 recorded (wanted 1), first 39 ticks after the finger; k3 a3 b2",
+  "a very quick swipe down (50 ms): 1 recorded (wanted 1), first 12 ticks after the finger; k3 a3 b3",
+  "tap a gem, then tap its neighbour: 1 recorded (wanted 1), first 19 ticks after the finger; k3 a4 b2",
+  "two swipes 150 ms apart: 1 recorded (wanted 2, DIFFERENT), first 11 ticks after the finger; k3 a2 b1",
+  "a crooked swipe (30 degrees): 1 recorded (wanted 1), first 8 ticks after the finger; k3 a3 b2",
+  "a long swipe across three gems: 1 recorded (wanted 1), first 14 ticks after the finger; k3 a4 b1"
+ ]
 }

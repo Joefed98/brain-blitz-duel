@@ -4,115 +4,308 @@
   "about": "The rebuild's own computer players through the real two-thumb controls. Beginner looks 0.8 s ahead, commits for 0.6 s, thumbs slip a quarter of the stick, never flips; good looks 1.6 s ahead and slips 5 in 100; master 1.8 s, 3 in 100, uses everything.",
   "levels": [
    {
-    "level": "normal",
+    "level": "easy",
     "clock": 93,
     "who": {
      "beginner": {
       "n": 6,
-      "min": 89,
-      "p25": 93,
-      "med": 107,
-      "p75": 112,
-      "max": 114,
+      "min": 98,
+      "p25": 103,
+      "med": 117,
+      "p75": 120,
+      "max": 136,
       "full": 0,
       "zero": 0,
       "scores": [
-       89,
+       120,
+       110,
+       98,
        103,
-       93,
-       107,
-       114,
-       112
+       117,
+       136
       ],
       "facts": {
        "finished": 0,
        "seconds": 90,
-       "way": 69.65,
-       "hits": 11.17,
-       "burns": 12.33,
-       "rolls": 11.83,
+       "way": 76.76,
+       "hits": 10.17,
+       "burns": 11.33,
+       "rolls": 10.67,
        "flips": 0,
-       "boosts": 4.33
+       "boosts": 4.17
       }
      },
      "good": {
       "n": 6,
       "min": 133,
-      "p25": 135,
-      "med": 143,
-      "p75": 143,
-      "max": 151,
+      "p25": 147,
+      "med": 164,
+      "p75": 170,
+      "max": 174,
       "full": 0,
       "zero": 0,
       "scores": [
+       164,
+       147,
+       154,
        133,
-       143,
-       135,
-       151,
-       143,
-       135
+       170,
+       174
       ],
       "facts": {
-       "finished": 0.17,
-       "seconds": 89.86,
-       "way": 94.02,
-       "hits": 8.17,
-       "burns": 23.67,
-       "rolls": 12.5,
-       "flips": 8.5,
-       "boosts": 8.33
+       "finished": 0.67,
+       "seconds": 83.8,
+       "way": 98.05,
+       "hits": 5.33,
+       "burns": 22.67,
+       "rolls": 11.33,
+       "flips": 7,
+       "boosts": 6.67
       }
      },
      "master": {
       "n": 6,
-      "min": 162,
-      "p25": 170,
-      "med": 171,
-      "p75": 188,
-      "max": 190,
+      "min": 152,
+      "p25": 175,
+      "med": 177,
+      "p75": 178,
+      "max": 179,
       "full": 0,
       "zero": 0,
       "scores": [
-       188,
-       170,
-       190,
-       162,
-       171,
-       170
+       176,
+       152,
+       178,
+       175,
+       177,
+       179
       ],
       "facts": {
        "finished": 1,
-       "seconds": 77.88,
+       "seconds": 77.11,
        "way": 100,
-       "hits": 3.83,
-       "burns": 28.67,
-       "rolls": 15.33,
-       "flips": 6.67,
-       "boosts": 10.33
+       "hits": 4,
+       "burns": 25.67,
+       "rolls": 17.67,
+       "flips": 6.17,
+       "boosts": 9.17
       }
      },
      "rule: engine on, just point at the next ring, no tricks": {
       "n": 6,
-      "min": 79,
-      "p25": 90,
-      "med": 94,
-      "p75": 95,
-      "max": 97,
+      "min": 84,
+      "p25": 88,
+      "med": 108,
+      "p75": 119,
+      "max": 129,
       "full": 0,
       "zero": 0,
       "scores": [
-       79,
-       97,
-       91,
-       95,
-       94,
-       90
+       88,
+       84,
+       108,
+       93,
+       119,
+       129
       ],
       "facts": {
        "finished": 0,
        "seconds": 90,
-       "way": 61.41,
-       "hits": 14.5,
+       "way": 69.81,
+       "hits": 11.5,
+       "burns": 0,
+       "rolls": 0,
+       "flips": 0,
+       "boosts": 0
+      }
+     },
+     "rule: the good player who never burns": {
+      "n": 6,
+      "min": 110,
+      "p25": 115,
+      "med": 130,
+      "p75": 160,
+      "max": 166,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       124,
+       110,
+       115,
+       130,
+       160,
+       166
+      ],
+      "facts": {
+       "finished": 0.33,
+       "seconds": 87.31,
+       "way": 87.17,
+       "hits": 6.17,
+       "burns": 0,
+       "rolls": 8.5,
+       "flips": 10.33,
+       "boosts": 6
+      }
+     },
+     "rule: engine held, no steering": {
+      "n": 6,
+      "min": 22,
+      "p25": 27,
+      "med": 32,
+      "p75": 58,
+      "max": 62,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       22,
+       27,
+       58,
+       32,
+       29,
+       62
+      ],
+      "facts": {}
+     }
+    },
+    "builds": [
+     7,
+     17,
+     25,
+     31,
+     41,
+     50,
+     58,
+     63,
+     74,
+     87,
+     98,
+     110,
+     122,
+     132,
+     144,
+     176
+    ],
+    "byHeart": {
+     "n": 6,
+     "min": 12,
+     "p25": 24,
+     "med": 29,
+     "p75": 29,
+     "max": 55,
+     "full": 0,
+     "zero": 0
+    }
+   },
+   {
+    "level": "hard",
+    "clock": 93,
+    "who": {
+     "beginner": {
+      "n": 6,
+      "min": 97,
+      "p25": 107,
+      "med": 112,
+      "p75": 116,
+      "max": 124,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       112,
+       108,
+       116,
+       124,
+       97,
+       107
+      ],
+      "facts": {
+       "finished": 0,
+       "seconds": 90,
+       "way": 74.65,
+       "hits": 11.17,
+       "burns": 11.83,
+       "rolls": 12,
+       "flips": 0,
+       "boosts": 4.83
+      }
+     },
+     "good": {
+      "n": 6,
+      "min": 153,
+      "p25": 162,
+      "med": 164,
+      "p75": 167,
+      "max": 170,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       153,
+       170,
+       167,
+       164,
+       164,
+       162
+      ],
+      "facts": {
+       "finished": 1,
+       "seconds": 82.75,
+       "way": 100,
+       "hits": 6.5,
+       "burns": 24.5,
+       "rolls": 11.67,
+       "flips": 10,
+       "boosts": 8.17
+      }
+     },
+     "master": {
+      "n": 6,
+      "min": 164,
+      "p25": 182,
+      "med": 187,
+      "p75": 188,
+      "max": 188,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       164,
+       188,
+       182,
+       187,
+       188,
+       183
+      ],
+      "facts": {
+       "finished": 1,
+       "seconds": 72.88,
+       "way": 100,
+       "hits": 3,
+       "burns": 28.83,
+       "rolls": 15,
+       "flips": 5.17,
+       "boosts": 9.67
+      }
+     },
+     "rule: engine on, just point at the next ring, no tricks": {
+      "n": 6,
+      "min": 98,
+      "p25": 108,
+      "med": 110,
+      "p75": 115,
+      "max": 115,
+      "full": 0,
+      "zero": 0,
+      "scores": [
+       108,
+       108,
+       115,
+       110,
+       98,
+       115
+      ],
+      "facts": {
+       "finished": 0,
+       "seconds": 90,
+       "way": 73.52,
+       "hits": 10.83,
        "burns": 0,
        "rolls": 0,
        "flips": 0,
@@ -122,272 +315,85 @@
      "rule: the good player who never burns": {
       "n": 6,
       "min": 118,
-      "p25": 122,
-      "med": 138,
-      "p75": 142,
-      "max": 143,
+      "p25": 123,
+      "med": 129,
+      "p75": 133,
+      "max": 155,
       "full": 0,
       "zero": 0,
       "scores": [
-       122,
-       142,
-       138,
-       124,
-       143,
-       118
-      ],
-      "facts": {
-       "finished": 0,
-       "seconds": 90,
-       "way": 88.43,
-       "hits": 8.17,
-       "burns": 0,
-       "rolls": 8.33,
-       "flips": 11.33,
-       "boosts": 6.67
-      }
-     },
-     "rule: engine held, no steering": {
-      "n": 6,
-      "min": 38,
-      "p25": 46,
-      "med": 75,
-      "p75": 82,
-      "max": 98,
-      "full": 0,
-      "zero": 0,
-      "scores": [
-       46,
-       68,
-       98,
-       75,
-       38,
-       82
-      ],
-      "facts": {}
-     }
-    },
-    "builds": [
-     8,
-     15,
-     26,
-     39,
-     52,
-     65,
-     75,
-     80,
-     91,
-     102,
-     114,
-     123,
-     132,
-     142,
-     188
-    ],
-    "byHeart": {
-     "n": 6,
-     "min": 27,
-     "p25": 29,
-     "med": 36,
-     "p75": 36,
-     "max": 39,
-     "full": 0,
-     "zero": 0
-    }
-   },
-   {
-    "level": "expert",
-    "clock": 93,
-    "who": {
-     "beginner": {
-      "n": 6,
-      "min": 102,
-      "p25": 105,
-      "med": 118,
-      "p75": 119,
-      "max": 130,
-      "full": 0,
-      "zero": 0,
-      "scores": [
-       130,
-       105,
-       118,
-       115,
-       102,
-       119
-      ],
-      "facts": {
-       "finished": 0,
-       "seconds": 90,
-       "way": 77.48,
-       "hits": 12.5,
-       "burns": 13.33,
-       "rolls": 13.33,
-       "flips": 0,
-       "boosts": 6.17
-      }
-     },
-     "good": {
-      "n": 6,
-      "min": 131,
-      "p25": 165,
-      "med": 168,
-      "p75": 175,
-      "max": 184,
-      "full": 0,
-      "zero": 0,
-      "scores": [
-       184,
-       131,
-       168,
-       175,
-       166,
-       165
-      ],
-      "facts": {
-       "finished": 0.83,
-       "seconds": 78.54,
-       "way": 98.1,
-       "hits": 5.5,
-       "burns": 25.83,
-       "rolls": 13.17,
-       "flips": 8,
-       "boosts": 8.17
-      }
-     },
-     "master": {
-      "n": 6,
-      "min": 153,
-      "p25": 174,
-      "med": 183,
-      "p75": 186,
-      "max": 196,
-      "full": 0,
-      "zero": 0,
-      "scores": [
-       196,
-       182,
-       183,
-       174,
-       153,
-       186
-      ],
-      "facts": {
-       "finished": 1,
-       "seconds": 71.86,
-       "way": 100,
-       "hits": 3.83,
-       "burns": 29.33,
-       "rolls": 15.17,
-       "flips": 6.17,
-       "boosts": 10.5
-      }
-     },
-     "rule: engine on, just point at the next ring, no tricks": {
-      "n": 6,
-      "min": 89,
-      "p25": 91,
-      "med": 102,
-      "p75": 110,
-      "max": 113,
-      "full": 0,
-      "zero": 0,
-      "scores": [
-       110,
-       94,
-       113,
-       102,
-       89,
-       91
-      ],
-      "facts": {
-       "finished": 0,
-       "seconds": 90,
-       "way": 67.35,
-       "hits": 15.17,
-       "burns": 0,
-       "rolls": 0,
-       "flips": 0,
-       "boosts": 0
-      }
-     },
-     "rule: the good player who never burns": {
-      "n": 6,
-      "min": 113,
-      "p25": 128,
-      "med": 137,
-      "p75": 156,
-      "max": 166,
-      "full": 0,
-      "zero": 0,
-      "scores": [
-       156,
-       137,
-       113,
        128,
-       166,
-       136
+       118,
+       123,
+       155,
+       133,
+       129
       ],
       "facts": {
-       "finished": 0.33,
-       "seconds": 87.72,
-       "way": 91.05,
-       "hits": 6.5,
+       "finished": 0.17,
+       "seconds": 89.45,
+       "way": 87.54,
+       "hits": 6.83,
        "burns": 0,
-       "rolls": 6.67,
-       "flips": 9,
-       "boosts": 6
+       "rolls": 6.33,
+       "flips": 11.17,
+       "boosts": 5.83
       }
      },
      "rule: engine held, no steering": {
       "n": 6,
-      "min": 23,
-      "p25": 25,
-      "med": 32,
-      "p75": 34,
-      "max": 78,
+      "min": 33,
+      "p25": 34,
+      "med": 51,
+      "p75": 54,
+      "max": 70,
       "full": 0,
       "zero": 0,
       "scores": [
-       25,
-       78,
-       32,
-       23,
+       42,
+       70,
+       54,
+       51,
        34,
-       26
+       33
       ],
       "facts": {}
      }
     },
     "builds": [
-     11,
-     25,
-     39,
+     10,
+     17,
+     23,
+     32,
+     37,
      49,
-     66,
-     82,
+     59,
+     68,
+     75,
+     85,
      90,
-     99,
-     112,
-     124,
-     135,
-     196
+     101,
+     114,
+     122,
+     131,
+     144,
+     164
     ],
     "byHeart": {
      "n": 6,
-     "min": 20,
-     "p25": 23,
-     "med": 28,
-     "p75": 40,
-     "max": 65,
+     "min": 15,
+     "p25": 17,
+     "med": 26,
+     "p75": 35,
+     "max": 59,
      "full": 0,
      "zero": 0
     }
    }
   ],
   "variety": {
-   "normal": "103 of 300",
-   "expert": "103 of 300"
+   "easy": "103 of 300",
+   "hard": "103 of 300"
   }
  },
  "hands": [

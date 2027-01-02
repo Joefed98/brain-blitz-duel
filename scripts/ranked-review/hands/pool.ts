@@ -11,6 +11,14 @@ export default async (h: Hand) => {
     h.note(`   went ${((a * 180) / Math.PI).toFixed(1)} deg, ${off.d.toFixed(2)} deg from ball ${off.id}'s middle; power ${e.c}`);
   };
   await h.wait(600);
+  // HANDS_FEW=1: only the strokes that matter, for a run slowed far enough that every touch is seen (slow-hands.ts --slow=15).
+  if (process.env["HANDS_FEW"]) {
+    for (const [name, x, ms] of [["pull back 70 px and push through, 0.5 s", 195, 500], ["the same in 0.18 s", 195, 180], ["the same, 25 px to the side of the cue", 220, 400]] as const) {
+      nearestBall(await h.try(name, 1, () => h.drag([at(x, 600), at(x, 670), at(x, 590)], ms), 500));
+      await still();
+    }
+    return;
+  }
   nearestBall(await h.try("pull the cue back 60 px and push through", 1, () => h.drag([at(195, 600), at(195, 660), at(195, 590)], 500), 500));
   await still();
   await h.try("pull back and let go without pushing (meant: no shot, or a shot as in other pool games?)", 0, () => h.drag([at(195, 600), at(195, 680)], 350), 600);

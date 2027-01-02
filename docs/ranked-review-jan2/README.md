@@ -22,7 +22,7 @@ An independent look at the 49 games in `RANKED_ROSTER` (24 puzzles, 25 arcade), 
 - **Summit:** tap anything that glows: 155. A good player gets 167, and on Hard and Expert the rule wins.
 - **Orbit:** tap whenever the rocket points at the next planet: 178 with a good player's hands. The good player, who weighs up charge and route, gets 177.
 
-**2. The best ideas are secrets.** Breaker's "stand still to charge" is worth about 66 points and is never mentioned. Meteor's skim, Wavefront's heavy blast, Slipstream's banking and dive and the roll under the slab in Vertigo are not explained either, and Hover's skip and roll get five words. Each needs one lesson in the first ten seconds of a round: slow the first chance down, show it, let the player do it. This is the cheapest big gain on the whole roster.
+**2. The best ideas are secrets.** Breaker's "stand still to charge" is worth about 66 points and the game only names it after you have done it by luck. Meteor's skim, Wavefront's heavy blast, Slipstream's banking and dive and the roll under the slab in Vertigo are not explained either, and Hover's skip and roll get five words. Each needs one lesson in the first ten seconds of a round: slow the first chance down, show it, let the player do it. This is the cheapest big gain on the whole roster.
 
 **3. Nearly half the puzzles are somebody else's puzzle.** Eleven of the 24 are a famous one with a good coat of paint: Roundabout (Wordscapes), Swapword (Waffle), Exact (Countdown), Matchmaker (Pairs), Common Ground (Dobble), Trio (Set), Crowns (Queens), Shikaku, Box Six (Killer Sudoku), Mosaic (a nonogram) and Minefield. Blockzone, Cue Ball and Free Cell are the same story in arcade. One Match, Gridlock, Pipeline, Bonk, Counterweight and Strikeout have an idea that shows.
 
@@ -912,7 +912,7 @@ Middle score of 16 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** "Let go." Each row cleared fills a meter; at six rows it is ready, and a long press lets go of the whole stack: every square drops straight down on its own, holes fill, and the rows that form go off one after another, paying 3, 5, 8, 12 and up. So the clever player builds a messy tower on purpose, with the right number of squares in each row, and lets it go at the top. That gives a reason to build high (danger), a choice of when (skill), and a picture nobody else has: a stack turning to rain. Show the rows it would make as faint gold bars on the floor while the thumb is held. Prototype that first with the present pieces; then change the well to 9 by 16 and the pieces to shapes of its own. Also measure a flick from its last 0.1 s, not from the first touch.
 
-**How this was measured.** 16 deals a level, scored by the server code. The three players are mine: 0.9, 0.45 and 0.33 s to look at a piece, with slips. The gestures were real touches at 390x844 on Normal, from a slow test rig, so the soft flick may pass on a phone where the same movement is quicker; the one-stroke case will not.
+**How this was measured.** 16 deals a level, scored by the server code. The three players are mine: 0.9, 0.45 and 0.33 s to look at a piece, with slips. The gestures were real touches at 390x844 on Normal, from a slow test rig, so the soft flick may pass on a phone where the same movement is quicker; the one-stroke case will not. A good player's round was also watched in the browser on all four levels.
 
 ### Pinball
 
@@ -963,7 +963,7 @@ Middle score of 16 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** "Call the shot." Always one lit target, big, with a beam down the table to the flippers: left ramp, right ramp, drop targets, spinner or jackpot, in an order dealt by the seed. Holding a flipper up cradles the ball, and while it is cradled the table slows a little and the line of the shot sweeps along the flipper. Hit the call and the next is worth more: 10, 14, 18, up to 30; miss three times and it drops back. Everything else becomes small change, 40 points at most. That gives every deal its own puzzle, gives the flip a purpose and makes flapping worth about 50. Prototype the cradle and the sweeping line first, with three targets only.
 
-**How this was measured.** 16 deals a level, scored by the server code. The computer players look ahead in the real physics with blurred eyes and late hands; they are mine, and the repo's own best ones reached higher on an older version, so treat the master's 140 as a low figure. Real touches at 390x844 on Normal. Not known: whether the flippers feel quick on a phone, which is most of what pinball is.
+**How this was measured.** 16 deals a level, scored by the server code. The computer players look ahead in the real physics with blurred eyes and late hands; they are mine, and the repo's own best ones reached higher on an older version, so treat the master's 140 as a low figure. Real touches at 390x844 on Normal. Not known: whether the flippers feel quick on a phone, which is most of what pinball is. Rounds were watched in the browser on all four levels, Easy and Hard for part of a round only.
 
 ### Tessellate
 
@@ -1026,12 +1026,12 @@ Fun **6** · Skill **8** · Clarity **4** · Look **8** · Feel **6** · Overall
 
 | Computer player | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
-| Beginner |  | 107 (93–112) |  | 118 (105–119) |
-| Good |  | 143 (135–143) |  | 168 (165–175) |
-| Master |  | 171 (170–188) |  | 183 (174–186) |
-| Rule: engine on, just point at the next ring, no tricks |  | 94 (90–95) |  | 102 (91–110) |
-| Rule: the good player who never burns |  | 138 (122–142) |  | 137 (128–156) |
-| Rule: engine held, no steering |  | 75 (46–82) |  | 32 (25–34) |
+| Beginner | 117 (103–120) |  | 112 (107–116) |  |
+| Good | 164 (147–170) |  | 164 (162–167) |  |
+| Master | 177 (175–178) |  | 187 (182–188) |  |
+| Rule: engine on, just point at the next ring, no tricks | 108 (88–119) |  | 110 (108–115) |  |
+| Rule: the good player who never burns | 130 (115–160) |  | 129 (123–133) |  |
+| Rule: engine held, no steering | 32 (27–58) |  | 51 (34–54) |  |
 
 Middle score of 6 deals, with the middle half in brackets.
 
@@ -1204,7 +1204,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** (1) When gold is within a third of the court of the paddle, draw a faint gold line from the paddle to the place on the far wall it will reach from where the finger is now, first bounce included. The paddle's place is the only thing that decides it, so the line is honest. (2) Serve gold with the first ball, not 5 seconds in. (3) Move 20 points from gold returns to finishes: returns 30, finishes 100. (4) Stop the paddle shrinking at 60 px. (5) Make an armed ball burn white with a trail of its own, and freeze the court for a tenth of a second when a finish lands.
 
-**How this was measured.** 20 courts a level, scored by the server code. The three players are mine: they differ in reaction (0.38, 0.23, 0.16 s), in how far out the paddle lands (13, 6, 2.5 px) and in how often they aim. The simple rules use a perfect hand, so a person following them would score less. Not known: how exactly a real thumb can place the paddle, which decides whether aiming is fair.
+**How this was measured.** 20 courts a level, scored by the server code. The three players are mine: they differ in reaction (0.38, 0.23, 0.16 s), in how far out the paddle lands (13, 6, 2.5 px) and in how often they aim. The simple rules use a perfect hand, so a person following them would score less. Not known: how exactly a real thumb can place the paddle, which decides whether aiming is fair. Rounds were watched in the browser on all four levels, Easy and Hard for part of a round only.
 
 ### Swapword
 
@@ -1351,7 +1351,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Change what pays. Waves 90 (it is 150 now), wings 50, mothership and gunship 30, speed 30. A wing is paid when its leader dies while at least three of its ships still fly, and those ships then lose power, tumble and can be swept up by one blast: that is the picture people will remember. Speed counts from the second the mothership dies, full at 50 seconds instead of 70, so a master keeps gaining. Take a drag from anywhere on the screen. And say "hold, then lift" in the intro with a picture of a volley being turned back. Prototype the tumbling wing first, on Normal: if going for the leader is not visibly the better choice, the numbers will not save it.
 
-**How this was measured.** 20 deals a level, scored by the server code. The computer players are built on the repo's own pilot for this game, with human delays, misses and aim added. They dodge better than people do, so a real good player will not reach 200 as often as 18 in 20; the order of the results, and that leaders and blast change nothing on Normal, should hold. Real touches at 390x844 on Normal.
+**How this was measured.** 20 deals a level, scored by the server code. The computer players are built on the repo's own pilot for this game, with human delays, misses and aim added. They dodge better than people do, so a real good player will not reach 200 as often as 18 in 20; the order of the results, and that leaders and blast change nothing on Normal, should hold. Real touches at 390x844 on Normal. A good player's round was also watched in the browser on all four levels.
 
 ### Crowns
 
@@ -1638,7 +1638,7 @@ Middle score of 20 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** Three numbers and one drawing. (1) Open every course with one long, low, unmissable ledge straight after the lights, with the beat drawn on it: three landing marks a hop apart, so that simply letting go at the start gives a first skip and its burst. (2) Make a first skip pay more than now (12 px a second at present against 24 for the fifth), so that a beginner's two or three lucky ones are felt. (3) Lengthen Hard by about 8% and Expert by about 15%, so that the good player finishes about half the time on Hard and one time in five on Expert, and his score falls with the level. Then dim the glow on the sides of walls so that only what can be skipped off shines.
 
-**How this was measured.** 20 courses a level, graded by the server code. Good and master are the repo's own pilots, which search the real physics one screen ahead; the beginner is mine and uses both thumbs or none, 0.38 s late. I got lower scores for a beginner than the rebuild's report (90 against 109) because its beginner already tips and rolls; with that one I get 111. The good and master figures agree to within about 5 points, except good on Expert (168 here, 154 there), which is the luck of 20 courses. Not known: whether real thumbs can hold the one-press-a-hop beat.
+**How this was measured.** 20 courses a level, graded by the server code. Good and master are the repo's own pilots, which search the real physics one screen ahead; the beginner is mine and uses both thumbs or none, 0.38 s late. I got lower scores for a beginner than the rebuild's report (90 against 109) because its beginner already tips and rolls; with that one I get 111. The good and master figures agree to within about 5 points, except good on Expert (168 here, 154 there), which is the luck of 20 courses. Not known: whether real thumbs can hold the one-press-a-hop beat. Rounds were watched in the browser on all four levels, Easy and Hard for part of a round only.
 
 ### Meteor
 
@@ -1686,7 +1686,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** (1) Star: 28 px, white hot with a beam or a slow pulse of light up and down its row and column, so its place is known without searching; sky dimmed by about 40% and the grid removed. (2) Skim: when the next square would be a skim, the rock's near edge glows gold; the first one in a round shows "SKIM" beside the comet. (3) Lanes at three times the speed instead of two, so the route through a lane is worth learning. (4) Two saves on Normal for the first 20 seconds, one after, so a beginner is still playing at the end. (5) Expert's full mark at 12,000, to put it below Hard.
 
-**How this was measured.** 24 boards a level, scored by the server code, with the repo's three computer players for this game and three simple rules. The repo's own table (beginner 47, steady 109, strong 167 on Normal) agrees in shape; mine ran a little higher for the two better players. Real touches at 390x844 on Normal. Not known: whether a real eye loses the star as often as I think; the computer players always know where it is.
+**How this was measured.** 24 boards a level, scored by the server code, with the repo's three computer players for this game and three simple rules. The repo's own table (beginner 47, steady 109, strong 167 on Normal) agrees in shape; mine ran a little higher for the two better players. Real touches at 390x844 on Normal. Not known: whether a real eye loses the star as often as I think; the computer players always know where it is. Rounds were watched in the browser on all four levels, Easy and Hard for part of a round only.
 
 ### Bonk
 
@@ -1883,7 +1883,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 <img src="pics/breaker.jpg" width="260" alt="Breaker in play at 390 by 844">
 
-**The best-looking brick breaker I could ask for, with a clever twist that is worth 70 points and is never mentioned. Without it, it is Breakout.**
+**The best-looking brick breaker I could ask for, with a clever twist that is worth 66 points and is never taught. Without it, it is Breakout.**
 
 Fun **7** · Skill **8** · Clarity **7** · Look **8** · Feel **8** · Overall **7**
 
@@ -1902,7 +1902,7 @@ Fun **7** · Skill **8** · Clarity **7** · Look **8** · Feel **8** · Overall
 
 Middle score of 24 deals, with the middle half in brackets.
 
-**1. Clear in ten seconds?** The basic game, yes, in two: a wall, a ball, a paddle. Everyone alive knows it. The twist, no. The intro says "Clear the wall before time is up. Drag the paddle; tap to launch." The only trace of charging is a score chip that says "Charged hits 60". My first guess was that the paddle turning gold meant I had picked something up.
+**1. Clear in ten seconds?** The basic game, yes, in two: a wall, a ball, a paddle. Everyone alive knows it. The twist, no. The intro says "Clear the wall before time is up. Drag the paddle; tap to launch." The only trace of charging is a score chip that says "Charged hits 60". The word CHARGED does float up the court, but only after you have done it. My first guess was that the paddle turning gold meant I had picked something up.
 
 **2. Signature.** Real, and a good one: it turns the oldest habit in the genre (keep twitching) against you. Get under the ball early, be still, and a gold ball drills through the wall. The end game adds a second trick: with three bricks left a still paddle catches the ball and lets you aim. Few players will find either by themselves.
 
@@ -1926,7 +1926,7 @@ Middle score of 24 deals, with the middle half in brackets.
 
 **The smallest change that would make it great.** (1) Teach by doing: the first ball of every round floats down slowly to the paddle with "hold still" under it, and the first charged shot goes through five bricks. (2) Draw the stand: the paddle fills with gold from both ends over the 0.6 s, with a rising note and a click when it is full; today it is two small lights. (3) Last launch at five bricks left instead of three, after two seconds without a hit instead of five. (4) On Hard and Expert pay the clear in halves, 10 points for five or fewer bricks left and 10 for none, so that a master pulls away again.
 
-**How this was measured.** 24 walls a level through the server's own scoring, with the repo's charging computer player at three strengths and four simple rules of mine. Real touches at 390x844 on Normal. The repo's own table says the same about never standing still. Not known: whether a real thumb can stay within the 2 px that counts as still.
+**How this was measured.** 24 walls a level through the server's own scoring, with the repo's charging computer player at three strengths and four simple rules of mine. Real touches at 390x844 on Normal. The repo's own table says the same about never standing still. Not known: whether a real thumb can stay within the 2 px that counts as still. A good player's round was also watched in the browser on all four levels.
 
 ### Downhill
 

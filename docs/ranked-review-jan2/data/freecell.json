@@ -930,5 +930,28 @@
    "hard": "111 of 300",
    "expert": "111 of 300"
   }
- }
+ },
+ "hands": [
+  "   a card is 62 px wide but only 46 px of it shows beside the next column; each covered card shows 79 px; a free cell is 44 x 63 px",
+  "tap the bottom card of column 2: 1 recorded (wanted 1), first 7 ticks after the finger; k1 a1 b4",
+  "   tap pile 1 card 4; moves 0 to 1",
+  "a sloppy tap: slides 9 px: 1 recorded (wanted 1), first 14 ticks after the finger; k1 a1 b3",
+  "   tap pile 1 card 3; moves 1 to 2",
+  "drag a card up to a free cell: 1 recorded (wanted 1), first 52 ticks after the finger; k2 a0 b4",
+  "   pile 0 card 4 to pile 11; moves 2 to 3",
+  "tap a card half way up a column that cannot move: 1 recorded (wanted 1), first 6 ticks after the finger; k1 a1 b0",
+  "   tap pile 1 card 0; moves 3 to 3",
+  "Undo: 1 recorded (wanted 1), first 7 ticks after the finger; k3 a0 b0",
+  "   button 3; moves 3 to 4",
+  "two fast Undos: 2 recorded (wanted 2), first 6 ticks after the finger; k3 a0 b0 | k3 a0 b0",
+  "   button 3, button 3; moves 4 to 6",
+  "Reset (should ask first): 0 recorded (wanted 0)",
+  "   nothing sent; moves 6 to 6",
+  "tap the table while it is asking: 0 recorded",
+  "   nothing sent; moves 6 to 6",
+  "and tap the card again: 1 recorded, first 6 ticks after the finger; k1 a1 b4",
+  "   tap pile 1 card 4; moves 6 to 7",
+  "tap in the strip where a card sits over its neighbour: 1 recorded, first 7 ticks after the finger; k1 a2 b3",
+  "   tap pile 2 card 3; moves 7 to 7"
+ ]
 }

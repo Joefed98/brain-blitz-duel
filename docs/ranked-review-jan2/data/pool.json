@@ -1211,19 +1211,16 @@
   }
  },
  "hands": [
-  "pull the cue back 60 px and push through: 1 recorded (wanted 1), first 157 ticks after the finger; k1 a889 b-3998",
-  "   went -77.5 deg, 0.01 deg from ball 7's middle; power 90",
+  "pull the cue back 60 px and push through: 0 recorded (wanted 1, DIFFERENT)",
   "pull back and let go without pushing (meant: no shot, or a shot as in other pool games?): 0 recorded (wanted 0)",
   "drag the aim slowly 40 px on the cloth: 0 recorded (wanted 0)",
-  "quick pull and push, 0.18 s: 1 recorded (wanted 1), first 56 ticks after the finger; k1 a-1306 b-3882",
-  "   went -108.6 deg, 0.55 deg from ball 11's middle; power 212",
-  "crooked pull, 18 px across: 1 recorded (wanted 1), first 120 ticks after the finger; k1 a3506 b-2117",
-  "   went -31.1 deg, 0.00 deg from ball 7's middle; power 322",
-  "starts 25 px to the side of the cue: 1 recorded (wanted 1), first 127 ticks after the finger; k1 a2711 b-3071",
-  "   went -48.6 deg, 0.00 deg from ball 7's middle; power 143",
+  "quick pull and push, 0.18 s: 1 recorded (wanted 1), first 68 ticks after the finger; k1 a972 b-3979",
+  "   went -76.3 deg, 1.11 deg from ball 8's middle; power 212",
+  "crooked pull, 18 px across: 1 recorded (wanted 1), first 190 ticks after the finger; k1 a-1542 b-3795",
+  "   went -112.1 deg, 0.00 deg from ball 3's middle; power 62",
+  "starts 25 px to the side of the cue: 0 recorded (wanted 1, DIFFERENT)",
   "starts 45 px to the side of the cue (the grip is 30): 0 recorded",
-  "tap ahead on the cloth, then shoot: 1 recorded (wanted 1), first 148 ticks after the finger; k1 a2992 b2797",
-  "   went 43.1 deg, 0.00 deg from ball 5's middle; power 207",
-  "two shots in quick succession, the second while balls roll: 1 recorded (wanted 1), first 58 ticks after the finger; k1 a2066 b3537"
+  "tap ahead on the cloth, then shoot: 0 recorded (wanted 1, DIFFERENT)",
+  "two shots in quick succession, the second while balls roll: 1 recorded (wanted 1), first 86 ticks after the finger; k1 a-1683 b-3734"
  ]
 }
