@@ -20,7 +20,7 @@
  *
  *   bun scripts/cross-ladder-check.ts
  */
-import { CROSS_REV_TIMETABLE } from "../src/lib/arcade/crossCargo";
+import { CROSS_REV_KEPT } from "../src/lib/arcade/crossCargo";
 import { CROSS_CARGO_LEVELS } from "../src/lib/arcade/crossCargoTuning";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -94,7 +94,7 @@ section("2. The stamp");
   ok(deal("hard", 11).crossRev === CROSS_REV_KEEP && deal(null, 11).crossRev === CROSS_REV_KEEP, "preRetro pinned: every level deals crossRev 12");
   pinPreRetro(was);
   // Changed 25 Dec 2026 (Joe's standing rule): rooms deal crossRev 18 (the cargo run, 22 Dec 2026); before: LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 2. Changed 27 Dec 2026 (the same): crossRev 19, the timetable; before: CROSS_REV_CARGO.
-  ok(LIVE_BANDS.cross.rev === CROSS_REV_TIMETABLE, "LIVE_BANDS names crossRev 19, the timetable"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  ok(LIVE_BANDS.cross.rev === CROSS_REV_KEPT, "LIVE_BANDS names crossRev 20, the timetable with a swipe kept as a wait ends"); // Changed 2 Jan 2027 (crossRev 20; was CROSS_REV_TIMETABLE). // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   for (const level of CROSS_DEAL_LEVELS) {
     ok(CROSS_LEVEL_DEALS[level].length >= 60, `${level}: ${CROSS_LEVEL_DEALS[level].length} proved seeds (at least 60)`);
     const list = CROSS_LEVEL_DEALS[level];

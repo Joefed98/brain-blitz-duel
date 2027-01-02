@@ -86,12 +86,14 @@ export function isStagedDemo(value: unknown): value is StagedDemoLog {
   return Boolean(v && v.staged === 1 && v.w > 0 && v.h > 0 && v.shell?.w > 0 && Array.isArray(v.clips) && v.clips.length > 0 && v.clips.every((c) => typeof c.caption === "string" && c.ms > 0 && Array.isArray(c.touches)));
 }
 
-const playStamps = (signature: string) => signature.split(" ").filter((s) => !s.startsWith("paceRev=")).join(" ");
+/** Stamps that play a recorded run exactly as the one dealt now: crossRev 20 (2 Jan 2027) is crossRev 19 with a swipe kept that 19 lost. */
+const SAME_PLAY: Readonly<Record<string, string>> = { "crossRev=19": "crossRev=20" };
+const playStamps = (signature: string) => signature.split(" ").filter((s) => !s.startsWith("paceRev=")).map((s) => SAME_PLAY[s] ?? s).join(" ");
 
 /**
  * A staged demo plays while its puzzle carries exactly the stamps this game deals today, on Normal: one rule for every
  * game. A new stamp stops it (the intro shows its still) until it is recorded again. The level pace (`paceRev`, 2 Jan 2027)
- * is the one stamp left out: it moves a level's clock and full-speed time, never how the game is played.
+ * is the one stamp left out: it moves a level's clock and full-speed time, never how the game is played. So is a stamp that plays the recorded run the same (SAME_PLAY).
  */
 export function stagedDemoPlays(type: string, puzzle: unknown): boolean {
   const p = puzzle as { type?: unknown } | null;

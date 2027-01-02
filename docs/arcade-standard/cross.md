@@ -1,4 +1,22 @@
-# Jaywalk on the arcade scoring standard (crossRev 10, 29 Oct 2026; crossRev 11, 3 Nov 2026; crossRev 18, 22 Dec 2026; crossRev 19, 26 Dec 2026)
+# Jaywalk on the arcade scoring standard (crossRev 10, 29 Oct 2026; crossRev 11, 3 Nov 2026; crossRev 18, 22 Dec 2026; crossRev 19, 26 Dec 2026; crossRev 20, 2 Jan 2027)
+
+## crossRev 20 (a swipe kept as the wait ends, 2 Jan 2027)
+
+Every level deals **`crossRev 20`** (`CROSS_REV_KEPT`): crossRev 19's deal, levels, scoring, clock and look. After a delivery, and
+after a hit, there is a wait of one second before the walker can move. On crossRev 19 every swipe made in it was lost, so the first
+hop often needed two.
+
+- **A swipe in the wait's last 10 ticks is kept** (`CROSS_KEEP_TICKS`, a sixth of a second) and goes on the tick the wait ends. The
+  newest one counts. An earlier one is lost as before, so it can't spill into the next crossing. A swipe made during a hop still
+  waits for the landing, and is dropped if that landing is a hit or a delivery, because a whole wait follows it.
+- **Swiping without looking gains nothing.** A hop kept from the wait leaves no sooner than one swipe made as it ends. After a hit,
+  it also spends the ticks it was early by, and 10 more, of the 30 ticks of protection that follow. With full protection, drumming
+  through that wait scored up to a point more than on crossRev 19. Over 480 rounds a level, the best of twelve tappers that only swipe
+  up scores the same on both: 9.7 and 9.6 on Easy, 8.5 and 8.4 on Normal, 8.2 and 8.2 on Hard, 5.1 and 5.2 on Expert.
+- **Proof.** The 120 seeds a level are crossRev 19's, each won again at 200 through the server with the same swipes
+  (`arcade-difficulty-check cross --full`, which also proves the rules above). `arcadePreDifficulty` deals crossRev 19, which
+  replays and grades as before.
+- **Stored:** states add `cargo.kept` and `cargo.early`. A demo recorded on crossRev 19 plays the same run, so it still plays.
 
 ## crossRev 19 (the timetable, 26 Dec 2026)
 
@@ -72,8 +90,8 @@ least 2 s apart; between 1 and 12 orders meet every opening; and the quickest ru
 off and 200 ms between swipes, scores exactly 200 through the server's replay inside the par. Those runs take
 25 to 47 s.
 
-**Stored:** states add `timetable` and `cargo.open`; grades add `openBays`. The intro demo is recorded on crossRev 19 and only such a
-demo plays.
+**Stored:** states add `timetable` and `cargo.open`; grades add `openBays`. The intro demo is recorded on crossRev 19; one on
+crossRev 20 plays too.
 
 ## crossRev 18 (the cargo run, 22 Dec 2026)
 

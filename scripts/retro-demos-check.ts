@@ -39,7 +39,7 @@ const stopRules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
 // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): an Overcharge game's demo stays on the stamp below
 // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
 // against that stamp's example deal (the era pin) and LIVE_BANDS' stamp must keep that stamp's play.
-const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { hover: "hoverPreLevels", snake: "snakePreOvercharge", pinball: "pinballPreTall", beat: "arcadePreDifficulty", burst: "arcadePreDifficulty", breaker: "arcadePreDifficulty", wavefront: "arcadePreDifficulty", rally: "arcadePreDifficulty", blockfall: "arcadePreDifficulty" }; // 22 Dec 2026: the other nine were re-recorded on the stamps rooms deal (Joe, 22 Dec 2026)
+const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { hover: "hoverPreLevels", snake: "snakePreOvercharge", pinball: "pinballPreTall", beat: "arcadePreDifficulty", burst: "arcadePreDifficulty", breaker: "arcadePreDifficulty", wavefront: "arcadePreDifficulty", rally: "arcadePreDifficulty", blockfall: "arcadePreDifficulty", cross: "arcadePreDifficulty" }; // 22 Dec 2026: the other nine were re-recorded on the stamps rooms deal (Joe, 22 Dec 2026)
 // Archive stamp, current stamp, archived recording accepted, current stamp eligible.
 // These pairs preserve the observed gates for review. A later recording change needs its own decision.
 const versions: Record<string, [number, number, boolean, boolean]> = {
@@ -47,7 +47,7 @@ const versions: Record<string, [number, number, boolean, boolean]> = {
   // Meteor's live stamp is snakeRev 19 since 31 Dec 2026 (was 18); its recording still stops.
   // Pinball's was recorded on pinRev 11 and stops playing on pinRev 12's taller table (Joe, 22 Dec 2026: not re-recorded yet).
   snake: [16, 19, false, true], hover: [17, 18, true, true], breaker: [17, 18, false, true], blockfall: [6, 7, false, true], // Hover's live stamp is hoverRev 18 since 2 Jan 2027 (was [17, 17, true, true]; the same race, so its film plays on). hoverRev 17 since 31 Dec 2026 (was [16, 16, true, true]; routine consequence of the new stamp, re-recorded on it)
-  burst: [18, 19, false, true], wavefront: [19, 20, false, true], cross: [19, 19, true, true], // Spacewalk crossRev 19 since 26 Dec 2026 (was [18, 18, true, true]), Breaker brkRev 17 (was [16, 16, true, true])
+  burst: [18, 19, false, true], wavefront: [19, 20, false, true], cross: [19, 20, true, true], // Spacewalk's live stamp is crossRev 20 since 2 Jan 2027 (was [19, 19, true, true]; the same run plays on it, so its film plays on). Spacewalk crossRev 19 since 26 Dec 2026 (was [18, 18, true, true]), Breaker brkRev 17 (was [16, 16, true, true])
   rally: [17, 18, true, true], beat: [16, 17, false, true], pinball: [11, 14, false, true],
 };
 /** The stamps those recordings replaced, and the stamp rooms dealt just before: a demo on either stays stopped. */

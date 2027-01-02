@@ -2132,6 +2132,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/levels8-${level}`, interval: SVR_CHECKPOINT_INTERVAL, game: swerveRaceGame(level, 4200, 8), checkpoint: svrCheckpoint, mode: "events" as const, rate: 10, seedFor: (seed: number) => swerveDealV8(level, seed).seed, encode: encodeSwerveRaceRun, replay: (seed: number, raw: string) => replaySwerveRaceRun(seed, raw, level, 4200, 8) })),
   // Vertigo vertigoRev 5 (2 Jan 2027, the levels made real) at every level on its proved courses, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `vertigo/levels-${lv}`, game: vertigoRollGameFor(lv, 5), checkpoint: vrCheckpoint, mode: "events" as const, rate: 60, encode: encodeVertigoRun, replay: (seed: number, raw: string) => replayVertigoRun(seed, raw, 5, lv), seedFor: (n: number) => VERTIGO_V5_DEAL[lv][n % VERTIGO_V5_DEAL[lv].length]! })),
+  // crossRev 20 (2 Jan 2027, a swipe made as a wait ends kept), at every level on its proved deal.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `cross/kept-${level}`, game: crossGameFor(20, level), checkpoint: crossCheckpoint, mode: "events" as const, rate: 40, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 20, level), seedFor: (n: number) => crossTimetableDealSeed(level, n) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

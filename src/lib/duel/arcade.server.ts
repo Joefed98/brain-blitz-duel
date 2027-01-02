@@ -179,7 +179,7 @@ import { BULLSEYE_REV_BUILD, BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, BULLSEYE_
 
 /** Flightpath bullRev 10's round clock: its 60 s of arrows and the arcade slack. */
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
-import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO, CROSS_REV_TIMETABLE, CROSS_TIMETABLE_RUN_TICKS } from "@/lib/arcade/crossCargo";
+import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO, CROSS_REV_DEALT, CROSS_REV_TIMETABLE, CROSS_TIMETABLE_RUN_TICKS } from "@/lib/arcade/crossCargo";
 import { crossCargoDealSeed } from "./crossCargoDeals.server";
 import { crossTimetableDealSeed } from "./crossTimetableDeals.server";
 import { RALLY_REV_ATTACK, RALLY_REV_BUILD } from "@/lib/arcade/rallyAttack";
@@ -623,10 +623,11 @@ export function generateCross(level?: Level): CrossPuzzleData {
   // one seeded 8 s window of double rows and crossings (crossPreOvercharge: crossRev 13 and 14 as rooms dealt them before).
   // crossRev 18 (the gameplay build, 22 Dec 2026): the cargo run on its own 90 s clock, from its proved deal.
   // crossRev 19 (26 Dec 2026): the timetable, on a 75 s clock, from its own proved deal (crossPreTimetable: crossRev 18).
+  // crossRev 20 (2 Jan 2027): the same round and deal, with a swipe made as a wait ends kept (arcadePreDifficulty: crossRev 19).
   if (!(["preRetro", "crossPreOvercharge", "crossPreRedesign", "crossPreFast", "crossPreCargo"] as const).some((pin) => dealPinned(pin)))
     return dealPinned("crossPreTimetable")
       ? { type: "cross", seed: crossCargoDealSeed(level, arcadeSeed()), crossRev: CROSS_REV_CARGO, timeLimitMs: (CROSS_CARGO_RUN_TICKS / 60) * 1000 + 3000 }
-      : { type: "cross", seed: crossTimetableDealSeed(level, arcadeSeed()), crossRev: CROSS_REV_TIMETABLE, timeLimitMs: (CROSS_TIMETABLE_RUN_TICKS / 60) * 1000 + 3000 };
+      : { type: "cross", seed: crossTimetableDealSeed(level, arcadeSeed()), crossRev: dealPinned("arcadePreDifficulty") ? CROSS_REV_TIMETABLE : CROSS_REV_DEALT, timeLimitMs: (CROSS_TIMETABLE_RUN_TICKS / 60) * 1000 + 3000 };
   if (!dealPinned("preRetro") && !dealPinned("crossPreOvercharge") && !dealPinned("crossPreRedesign"))
     return { type: "cross", seed: retroDeal("cross", level, arcadeSeed()), crossRev: dealPinned("crossPreFast") ? CROSS_REV_RETRO : CROSS_REV_FAST };
   const oc = !dealPinned("crossPreOvercharge");

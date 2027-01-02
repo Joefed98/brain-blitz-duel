@@ -24,7 +24,7 @@ import { BUB_REV_SHOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V17_STD_SPEC } f
 import { WAV_REV_STRICT } from "./wavefront";
 import { FLEET20_STD, WAV_REV_DEALT, WAV_V20_BAND_CURVE } from "./wavefrontFleet";
 import { CROSS_REV_STRICT } from "./cross";
-import { CROSS_REV_TIMETABLE, CROSS_TIMETABLE_STD, CROSS_V19_BAND_CURVE } from "./crossCargo";
+import { CROSS_KEPT_STD, CROSS_REV_DEALT, CROSS_V19_BAND_CURVE } from "./crossCargo";
 import { MINES_REV_NORMAL_BLAST, MINES_STD_SPEC_ACC, MINES_STD_SPEC_BLAST, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
 import { MAHJONG_BRIDGE_SPEC, MAHJONG_CLOCKS_SPEC, MAHJONG_REV_CLOCKS, MAHJONG_TURTLE_SPEC, MAHJONG_TWO_CURVE } from "./mahjong";
 import { RALLY_REV_STRICT } from "./rally";
@@ -180,7 +180,8 @@ export const LIVE_BANDS = {
   // crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): crossRev 13's Normal and 14's levels, one seeded 8 s window of double rows.
   // crossRev 18 (the cargo run, 22 Dec 2026): 20 a delivery; decks, damage-free deliveries and speed add up to 100 more.
   // crossRev 19 (the timetable, 26 Dec 2026): 10 a delivery; docking at open bays, decks, damage-free deliveries and speed add up to 150 more.
-  cross: { field: "crossRev", rev: CROSS_REV_TIMETABLE, curve: CROSS_V19_BAND_CURVE, strictRev: CROSS_REV_STRICT, std: CROSS_TIMETABLE_STD },
+  // crossRev 20 (2 Jan 2027): the same, with a swipe made as a wait ends kept.
+  cross: { field: "crossRev", rev: CROSS_REV_DEALT, curve: CROSS_V19_BAND_CURVE, strictRev: CROSS_REV_STRICT, std: CROSS_KEPT_STD },
   // rallyRev 12 (the arcade scoring standard): gold-ball hits on a straight line, pads and gold targets fixed.
   // rallyRev 13 (the Retro overhaul, 15 Nov 2026): two lives; gold hits 130 + pads 30 + targets 30 + spin shots 10.
   // rallyRev 14 (D5's ladder, 23 Nov 2026): rallyRev 13's play; the lines lowered to the realistic elite's (rally.ts RALLY_V14_LINES).

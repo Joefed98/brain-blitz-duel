@@ -48,7 +48,7 @@ import {
   isCrossDockRev,
   CROSS_WORLD_W,
 } from "@/lib/arcade/cross";
-import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
+import { CROSS_REV_DEALT, crossTakes } from "@/lib/arcade/crossCargo";
 import { decodeCrossRun, encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
 import { ARCADE_CRASH_FREEZE_MS, type CrossPuzzleData } from "@/lib/duel/types";
 import { playWrong } from "@/lib/sound";
@@ -66,9 +66,9 @@ import { holdRoundEnd } from "@/lib/roundEnd/run";
 function IntroExample() {
   return (
     <ArtStill
-      game={crossArtGameFor(CROSS_REV_TIMETABLE)}
+      game={crossArtGameFor(CROSS_REV_DEALT)}
       worldW={CROSS_WORLD_W}
-      worldH={crossWorldHFor(CROSS_REV_TIMETABLE)}
+      worldH={crossWorldHFor(CROSS_REV_DEALT)}
       ticks={60}
       input={null}
       caption="Take a ship’s cargo to its bay while the bay is open."
@@ -109,12 +109,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const submitRef = useRef(onSubmit);
   const draftRef = useRef(onDraftAnswer);
   lockedRef.current = locked;
-  // Desktop keys: the arrows (WASD) step the four swipe directions; nothing is kept on the kerb, as with a swipe.
+  // Desktop keys: the arrows (WASD) step the four swipe directions; one made on the kerb is kept or lost as a swipe is.
   useGameKeys((kind, key, event) => {
     const open = () => !lockedRef.current && !submitted.current && !crossGame.isOver(state.current);
     const dir = directionOf(key);
     if (!dir) return false;
-    if (kind === "down" && !event.repeat && open() && !crossPaused(state.current)) pending.current.push(dir === "up" ? 0 : dir === "down" ? 1 : dir === "left" ? 2 : 3);
+    if (kind === "down" && !event.repeat && open() && crossTakes(state.current)) pending.current.push(dir === "up" ? 0 : dir === "down" ? 1 : dir === "left" ? 2 : 3);
     return true;
   });
   submitRef.current = onSubmit;
@@ -180,11 +180,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (ticks > MAX_CATCH_UP_TICKS) ticks = MAX_CATCH_UP_TICKS;
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
-          // Anything queued while the disc waits on the kerb is thrown away and
-          // never written to the run log.
-          if (crossPaused(state.current)) pending.current = [];
+          // Anything queued while the disc waits on the kerb is thrown away and never written to the run log. crossRev 20: but for
+          // the wait's last moments, when the newest swipe goes to the sim, which keeps it for the tick the wait ends.
+          const waiting = crossPaused(state.current);
+          const takes = crossTakes(state.current);
+          if (waiting) pending.current = takes ? pending.current.slice(-1) : [];
           // A swipe made in the middle of a hop waits for the landing (2 Jan 2027: it was thrown away).
-          const move = crossPaused(state.current) || state.current.hop > 0 ? undefined : pending.current.shift();
+          const move = !takes || state.current.hop > 0 ? undefined : pending.current.shift();
           const applied: ArcadeInputEvent | null =
             move === undefined
               ? null
@@ -264,8 +266,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const swipe = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const start = from.current;
     if (!start || start.id !== event.pointerId || locked || submitted.current || crossGame.isOver(state.current)) return;
-    // Nothing swiped on the kerb is kept, so it cannot spill into the crossing that follows.
-    if (crossPaused(state.current)) return;
+    // A swipe on the kerb is lost, so it cannot spill into the crossing that follows, but for one in the last moments (crossRev 20).
+    if (!crossTakes(state.current)) return;
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) < CROSS_SWIPE_PX && Math.abs(dy) < CROSS_SWIPE_PX) return;
@@ -343,7 +345,7 @@ export const crossPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (CROSS_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "cross", seed: 1, crossRev: CROSS_REV_TIMETABLE }) satisfies CrossPuzzleData,
+  generate: () => ({ type: "cross", seed: 1, crossRev: CROSS_REV_DEALT }) satisfies CrossPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

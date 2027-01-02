@@ -25,7 +25,7 @@ import {
 import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 import { roundMaxFor } from "../duel/roundMax";
 import { stdBandParts, stdCappedPenalty, stdLine, stdLivesCharged, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
-import { cargoBandParts, crossCargoGameFor, CROSS_REV_CARGO, CROSS_REV_TIMETABLE, type BayWindow, type CargoFields } from "./crossCargo";
+import { cargoBandParts, crossCargoGameFor, CROSS_REV_CARGO, CROSS_REV_KEPT, CROSS_REV_TIMETABLE, type BayWindow, type CargoFields } from "./crossCargo";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 
 /* ============================== Constants ============================== */
@@ -1416,7 +1416,7 @@ const crossRev3Game: ArcadeGame<CrossState, ArcadeInputEvent | null> = {
 
 /** Takes puzzle.crossRev (2 or 3); anything else is the original traffic. */
 export function crossGameFor(rev?: number | null, level?: Level | null): ArcadeGame<CrossState, ArcadeInputEvent | null> {
-  if (isCrossCargoRev(rev)) return crossCargoGameFor(level, rev === CROSS_REV_TIMETABLE);
+  if (isCrossCargoRev(rev)) return crossCargoGameFor(level, rev !== CROSS_REV_CARGO, rev === CROSS_REV_KEPT);
   if (isCrossDockRev(rev)) {
     return crossDockGame(level, rev === CROSS_REV_FAST);
   }
@@ -2028,9 +2028,9 @@ export const CROSS_REV_FAST = 17;
 export function isCrossDockRev(rev?: number | null) {
   return rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST || isCrossCargoRev(rev);
 }
-/** The cargo runs: crossRev 18, and 19 with its timetable. */
+/** The cargo runs: crossRev 18, 19 with its timetable, and 20 with the swipe kept at the end of a wait. */
 export function isCrossCargoRev(rev?: number | null) {
-  return rev === CROSS_REV_CARGO || rev === CROSS_REV_TIMETABLE;
+  return rev === CROSS_REV_CARGO || rev === CROSS_REV_TIMETABLE || rev === CROSS_REV_KEPT;
 }
 
 // One point per started second past par. Never debit another scoring pool.

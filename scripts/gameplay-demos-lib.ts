@@ -22,7 +22,7 @@ const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
   blockfall: { field: "blockfallRev", rev: 6, run: async (seed) => (await import("./blockzone6-oracle")).blockzone6OracleRun(seed, "normal").raw },
   rally: { field: "rallyRev", rev: 17, run: async (seed) => won((await import("./rally17-deal")).readWins().normal, seed) },
   wavefront: { field: "wavRev", rev: 20, run: async (seed) => won((await import("./wavefront20-deal")).readWins().normal, seed) },
-  cross: { field: "crossRev", rev: 19, run: async (seed) => won((await import("./cross19-deal")).readWins().normal, seed) },
+  cross: { field: "crossRev", rev: 20, run: async (seed) => { const { onKept, readWins } = await import("./cross19-deal"); const win = readWins().normal.find((w) => w.seed === seed); return win && onKept("normal", win); } },
   beat: {
     field: "beatRev",
     rev: 17,

@@ -26,6 +26,10 @@
  *
  * Scoring (sums to 200): deliveries 50 (10 each), docking while the bay is open 85 (13, 15, 17, 19 and 21: each one worth
  * more than the last), safe decks 30 (3 each), damage-free deliveries 15 (3 each), completion speed 20.
+ *
+ * crossRev 20, the kept swipe (2 Jan 2027; docs/arcade-standard/cross.md "crossRev 20"): crossRev 19 exactly, its deal, scoring and
+ * levels, but a swipe made in the last moments of the wait before a crossing (and after a hit) goes on the tick the wait ends. The
+ * newest one counts; an earlier one is lost, as every one was.
  */
 import type { Level } from "@/lib/levels/levels";
 
@@ -91,6 +95,12 @@ export const CROSS_TIMETABLE_STD: StdSpec = {
     { key: "speed", label: "Completion speed", max: 20, of: 1, how: "for all five deliveries, less the longer you take" },
   ],
 };
+/** crossRev 20: crossRev 19 with the swipe made as the wait ends kept. Rooms deal it. */
+export const CROSS_REV_KEPT = 20;
+export const CROSS_REV_DEALT = CROSS_REV_KEPT;
+/** How long before the end of the wait a swipe is kept (ticks, of its 60). */
+export const CROSS_KEEP_TICKS = 10;
+export const CROSS_KEPT_STD: StdSpec = { ...CROSS_TIMETABLE_STD, rev: CROSS_REV_KEPT };
 /** Points for `n` cargoes docked at open bays. */
 export const cargoOpenPoints = (n: number): number => CROSS_TIMETABLE_POINTS.open.slice(0, n).reduce((a, b) => a + b, 0);
 export const CROSS_V19_BAND_CURVE = bandCurve([0, CROSS_CARGO_JOURNEYS], [0, 50]);
@@ -123,6 +133,15 @@ export interface CargoFields {
   parTick: number;
   /** crossRev 19: cargoes docked while their bay was open. */
   open?: number;
+  /** crossRev 20: the swipe waiting for the wait to end (its direction + 1), or 0. */
+  kept?: number;
+  /** crossRev 20: how many ticks before the wait's end that swipe was made. */
+  early?: number;
+}
+
+/** Whether a swipe made now counts on the next tick: always out on a crossing, and on crossRev 20 in the last moments of the wait too. */
+export function crossTakes(s: CrossState): boolean {
+  return s.tick >= s.pauseUntil || (s.cargo?.kept !== undefined && s.tick + 1 >= s.pauseUntil - CROSS_KEEP_TICKS);
 }
 
 /** The round's length of a cargo run's state. */
@@ -253,7 +272,7 @@ export function cargoShipAt(def: CrossLane, xFp: number, rel: number): number {
 
 const built = new Map<string, { rng: number; courses: CrossCourse[]; windows?: BayWindow[] }>();
 
-function initCargo(seed: number, level: Level, timed: boolean): CrossState {
+function initCargo(seed: number, level: Level, timed: boolean, kept: boolean): CrossState {
   const id = `${timed ? CROSS_REV_TIMETABLE : CROSS_REV_CARGO}:${level}:${seed | 0}`;
   let deal = built.get(id);
   if (!deal) {
@@ -282,7 +301,7 @@ function initCargo(seed: number, level: Level, timed: boolean): CrossState {
     hitThisCrossing: false,
     ghost: false,
     hitTick: -1000,
-    rev: timed ? CROSS_REV_TIMETABLE : CROSS_REV_CARGO,
+    rev: kept ? CROSS_REV_KEPT : timed ? CROSS_REV_TIMETABLE : CROSS_REV_CARGO,
     band: 1,
     acted: 0,
     wide: 1,
@@ -297,6 +316,7 @@ function initCargo(seed: number, level: Level, timed: boolean): CrossState {
       carrying: -1, bays: 0, order: 0, decks: 0, first: 0, second: 0, safe: 0, protectUntil: 0,
       parTick: (timed ? CROSS_TIMETABLE_LEVELS[level].parSeconds : lv.parSeconds) * 60,
       ...(timed ? { open: 0 } : {}),
+      ...(kept ? { kept: 0, early: 0 } : {}),
     },
     ...(deal.windows ? { timetable: deal.windows } : {}),
   };
@@ -323,8 +343,26 @@ function step(state: CrossState, input: ArcadeInputEvent | null): CrossState {
     s.drift = x - crossColumnCentreFp(s.col);
   }
 
-  if (!waiting && s.hop === 0 && input && input.k === CROSS_INPUT_MOVE) {
-    const move = clampInt(input.a, 0, 3);
+  let move = input && input.k === CROSS_INPUT_MOVE ? clampInt(input.a, 0, 3) : -1;
+  // crossRev 20: a swipe in the wait's last moments goes as it ends, unless a newer one comes.
+  if (c.kept !== undefined) {
+    if (waiting) {
+      if (move >= 0 && tick >= state.pauseUntil - CROSS_KEEP_TICKS) {
+        c.kept = move + 1;
+        c.early = state.pauseUntil - tick;
+      }
+    } else if (c.kept > 0) {
+      // After a hit an early swipe takes the protection with it: 10 to 19 of its 30 ticks are left, about what blind tapping was left with
+      // when it was lost, so drumming through the wait gains nothing.
+      if (move < 0) {
+        move = c.kept - 1;
+        c.protectUntil -= c.early! + CROSS_KEEP_TICKS;
+      }
+      c.kept = 0;
+      c.early = 0;
+    }
+  }
+  if (!waiting && s.hop === 0 && move >= 0) {
     if (move === 0) {
       // The last hop goes only into the bay the cargo is for.
       if (s.lane < ROWS || (c.carrying >= 0 && crossBay(s.col, s.drift ?? 0) === c.carrying)) {
@@ -452,20 +490,21 @@ export function cargoScore(s: CrossState): StdBreakdown {
 
 export function cargoBandParts(s: CrossState): BandParts {
   const n = s.crossings;
-  return stdBandParts(s.timetable ? CROSS_TIMETABLE_STD : CROSS_CARGO_STD, cargoScore(s), n, `${n} of ${CROSS_CARGO_JOURNEYS} deliveries`, n >= CROSS_CARGO_JOURNEYS);
+  const c = s.cargo!;
+  return stdBandParts(c.kept !== undefined ? CROSS_KEPT_STD : s.timetable ? CROSS_TIMETABLE_STD : CROSS_CARGO_STD, cargoScore(s), n, `${n} of ${CROSS_CARGO_JOURNEYS} deliveries`, n >= CROSS_CARGO_JOURNEYS);
 }
 
 const games = new Map<string, ArcadeGame<CrossState, ArcadeInputEvent | null>>();
-/** crossRev 18, or 19 with `timed`, at a level (Normal when none). */
-export function crossCargoGameFor(level?: Level | null, timed = false): ArcadeGame<CrossState, ArcadeInputEvent | null> {
+/** crossRev 18, 19 with `timed`, or 20 with `kept` too, at a level (Normal when none). */
+export function crossCargoGameFor(level?: Level | null, timed = false, kept = false): ArcadeGame<CrossState, ArcadeInputEvent | null> {
   const at = level ?? "normal";
-  const id = `${at}:${timed}`;
+  const id = `${at}:${timed}:${kept}`;
   let game = games.get(id);
   if (!game) {
     game = {
       key: "cross",
       runTicks: timed ? CROSS_TIMETABLE_RUN_TICKS : CROSS_CARGO_RUN_TICKS,
-      init: (seed) => initCargo(seed, at, timed),
+      init: (seed) => initCargo(seed, at, timed, kept),
       step,
       isOver,
       score: (s) => stdTotal(cargoScore(s), !!s.acted),

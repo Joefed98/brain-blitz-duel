@@ -197,7 +197,7 @@ for (let n = 0; n < 6; n++) {
   // The scoring audit (Nov 2026): crossRev 12, crossRev 11's play (scoring-audit-arcade-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal crossRev 13 since stage 3.
   // The gameplay build, 22 Dec 2026: rooms deal crossRev 18, the cargo run (cross18-check covers it).
-  ok(generateCross().crossRev === CROSS_REV_FLOW + 8, "rooms deal crossRev 19"); // crossRev 19, the timetable, since 26 Dec 2026 (cross19-check covers it; was + 7, 18)
+  ok(generateCross().crossRev === CROSS_REV_FLOW + 9, "rooms deal crossRev 20"); // crossRev 20 since 2 Jan 2027 (was + 8, 19); crossRev 19, the timetable, since 26 Dec 2026 (cross19-check covers it; was + 7, 18)
 }
 
 /* 4. Features through every recorded and fresh run, tick by tick. */

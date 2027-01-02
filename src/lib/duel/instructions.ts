@@ -219,7 +219,7 @@ import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { BREAKER18_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
 import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
-import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
+import { CROSS_KEPT_STD } from "@/lib/arcade/crossCargo";
 import { CROSS_CARGO_LEVELS, CROSS_TIMETABLE_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { FLEET20_STD, FLEET_STD } from "@/lib/arcade/wavefrontFleet";
 import { FLEET_LEVELS, FLEET20_LEVELS, FLEET_TUNING } from "@/lib/arcade/wavefrontFleetTuning";
@@ -1371,7 +1371,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A hit, or open space with no ship under you,", detail: "costs a life and sends you back to the last safe deck. You keep your cargo, and the clock keeps running.", helpOnly: true },
         { action: "Levels", detail: `On Easy the four cargo rows fly as one deep ship. From Normal each row has its own ships, and Hard and Expert are faster with shorter ships. The openings last ${CROSS_TIMETABLE_LEVELS.easy.openTicks[0] / 60} s at first and ${CROSS_TIMETABLE_LEVELS.easy.openTicks[1] / 60} s at the end on Easy, ${CROSS_TIMETABLE_LEVELS.expert.openTicks[0] / 60} s and ${CROSS_TIMETABLE_LEVELS.expert.openTicks[1] / 60} s on Expert. Easy gives ${CROSS_CARGO_LEVELS.easy.lives} lives, Normal and Hard ${CROSS_CARGO_LEVELS.normal.lives}, Expert ${CROSS_CARGO_LEVELS.expert.lives}.`, helpOnly: true },
       ],
-      score: stdHelp(CROSS_TIMETABLE_STD),
+      score: stdHelp(CROSS_KEPT_STD),
     },
     dual: {
       goal: "Keep both runners alive.",

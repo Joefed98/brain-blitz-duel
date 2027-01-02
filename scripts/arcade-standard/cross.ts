@@ -1,15 +1,16 @@
 /**
- * Spacewalk on the arcade scoring standard (docs/arcade-standard/cross.md): crossRev 19 since 26 Dec 2026, the timetable
- * (`entry`: deliveries, open bays, safe decks, damage-free deliveries, completion speed), and crossRev 18, the cargo run of
+ * Spacewalk on the arcade scoring standard (docs/arcade-standard/cross.md): crossRev 20 since 2 Jan 2027, crossRev 19 with a swipe
+ * made as a wait ends kept (`entry`, on the same deal and the same winning swipes); crossRev 19 of 26 Dec 2026, the timetable
+ * (`earlierToo`: deliveries, open bays, safe decks, damage-free deliveries, completion speed), and crossRev 18, the cargo run of
  * 22 Dec 2026, before it (`earlier`). Perfect runs are each deal's own witnesses (scripts/cross19-deal.ts, cross18-deal.ts),
  * replayed by the server. Played: one sideways step scores 1.
  */
 import { crossCheckpoint, crossGameFor, CROSS_CHECKPOINT_INTERVAL, CROSS_INPUT_MOVE, type CrossState } from "../../src/lib/arcade/cross";
-import { cargoBandParts, cargoOpenPoints, CROSS_CARGO_STD, CROSS_REV_CARGO, CROSS_REV_TIMETABLE, CROSS_TIMETABLE_STD } from "../../src/lib/arcade/crossCargo";
+import { cargoBandParts, cargoOpenPoints, CROSS_CARGO_STD, CROSS_KEPT_STD, CROSS_REV_CARGO, CROSS_REV_KEPT, CROSS_REV_TIMETABLE, CROSS_TIMETABLE_STD } from "../../src/lib/arcade/crossCargo";
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { encodeCrossRun, replayCrossRun } from "../../src/lib/duel/cross";
 import { LEVELS, readWins } from "../cross18-deal";
-import { readWins as readWins19 } from "../cross19-deal";
+import { onKept, readWins as readWins19 } from "../cross19-deal";
 import type { StdEntry, StdRun } from "./entry";
 
 /** A log played through the phone's sim and then the server replay (the server's score). */
@@ -33,7 +34,8 @@ const perfectRuns = (wins: ReturnType<typeof readWins>, rev: number): StdRun[] =
     return { label: `${level} seed ${seed} (five deliveries in ${r.endedSeconds} s)`, score: r.flagged || p.points + p.bonus !== 200 ? -1 : r.score };
   }));
 
-export const entry: StdEntry = {
+/** crossRev 19's entry: its proofs still run as an archived one. */
+export const earlierToo: StdEntry = {
   type: "cross",
   field: "crossRev",
   rev: CROSS_REV_TIMETABLE,
@@ -48,6 +50,21 @@ export const entry: StdEntry = {
   extra(ok) {
     ok([1, 2, 3, 4, 5].map(cargoOpenPoints).join() === "13,28,45,64,85", "cross: the open bays pay 13, 15, 17, 19 and 21");
   },
+};
+
+const keptWins = (): ReturnType<typeof readWins> => {
+  const wins = readWins19();
+  return Object.fromEntries(LEVELS.map((level) => [level, wins[level].slice(0, 3).map((w) => ({ ...w, raw: onKept(level, w) }))])) as ReturnType<typeof readWins>;
+};
+export const entry: StdEntry = {
+  ...earlierToo,
+  rev: CROSS_REV_KEPT,
+  before: CROSS_REV_TIMETABLE,
+  parts: CROSS_KEPT_STD.parts,
+  spec: CROSS_KEPT_STD,
+  perfect: () => perfectRuns(keptWins(), CROSS_REV_KEPT),
+  played: (): StdRun[] => readWins19().normal.slice(0, 2).map(({ seed }) => ({ label: `seed ${seed}: one sideways step`, score: serverScore(seed, step, CROSS_REV_KEPT), want: 1 })),
+  idle: (): StdRun[] => readWins19().normal.slice(0, 2).map(({ seed }) => ({ label: `seed ${seed}: no input`, score: serverScore(seed, [], CROSS_REV_KEPT) })),
 };
 
 const seeds = () => readWins().normal.slice(0, 2).map((w) => w.seed);

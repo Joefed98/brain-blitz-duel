@@ -2,7 +2,7 @@
  * cross19-check (no browser, under a minute): Spacewalk crossRev 19, the timetable (docs/arcade-standard/cross.md
  * "crossRev 19"). crossRev 18 keeps cross18-check, and section 3 proves the two play alike wherever no bridge lies.
  *
- *  1. The deal: rooms deal crossRev 19 on its proved list with a 75 s clock (78 s with the grace); the crossPreTimetable
+ *  1. The deal: rooms deal crossRev 19 (until crossRev 20, 2 Jan 2027: under the arcadePreDifficulty pin; arcade-difficulty-check cross) on its proved list with a 75 s clock (78 s with the grace); the crossPreTimetable
  *     pin deals crossRev 18 on its 90 s clock.
  *  2. Every dealt seed scores exactly 200 through the server's grade on its witness, held to the human limits, docking all
  *     five cargoes at open bays; at a person's pace only some orders meet them all; every bay can also be reached shut.
@@ -23,7 +23,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { decodeCrossRun, encodeCrossRun, replayCrossRun } from "../src/lib/duel/cross";
 import { CROSS_TIMETABLE_DEALS } from "../src/lib/duel/crossTimetableDeals.server";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import type { CrossPuzzleData } from "../src/lib/duel/types";
 import { LOOK_TICKS, playRoutes, routeTable, SWIPE_TICKS } from "./cross-cargo-routes";
@@ -31,6 +31,7 @@ import { LEVELS } from "./cross18-deal";
 import { CROSS19_DEAL, dealSource, ORDERS_MAX, ordersThatMeet, readWins, REST_TICKS } from "./cross19-deal";
 import { dealAt } from "./level-tune";
 
+setDealPin("arcadePreDifficulty", true); // crossRev 20 is dealt since 2 Jan 2027
 const FULL = process.argv.includes("--full") || !!process.env["CHECKS_FULL"];
 const wins = readWins();
 const P = CROSS_TIMETABLE_POINTS;

@@ -16,9 +16,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { crossGameFor } from "../src/lib/arcade/cross";
-import { CROSS_REV_TIMETABLE, CROSS_TIMETABLE_RUN_TICKS, type BayWindow } from "../src/lib/arcade/crossCargo";
+import { CROSS_REV_KEPT, CROSS_REV_TIMETABLE, CROSS_TIMETABLE_RUN_TICKS, type BayWindow } from "../src/lib/arcade/crossCargo";
 import { CROSS_CARGO_TUNING, CROSS_TIMETABLE_LEVELS } from "../src/lib/arcade/crossCargoTuning";
+import { decodeCrossRun } from "../src/lib/duel/cross";
 import type { Level } from "../src/lib/levels/levels";
+import { logOf } from "./arcade-difficulty/bands";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { cargoRoute, LOOK_TICKS, openPlan, playRoutes, replayed, routeTable, type CargoRun } from "./cross-cargo-routes";
 import { CONNECT_SECONDS, LEVELS, slowest, type Wins } from "./cross18-deal";
@@ -36,6 +38,11 @@ const all = (order: number[]) => {
   for (let b = 0; b < 5; b++) if (!order.includes(b)) all([...order, b]);
 };
 all([]);
+
+/** A witness's own swipes on crossRev 20, which deals the same seeds: the log a phone writes there (its checkpoints hold the kept swipe). */
+export function onKept(level: Level, win: { seed: number; raw: string }): string {
+  return logOf({ type: "cross", seed: win.seed, crossRev: CROSS_REV_KEPT, ...(level === "normal" ? {} : { level }) }, { events: decodeCrossRun(win.raw).events }).raw;
+}
 
 /** How many of the 120 orders dock all five cargoes at open bays, at a steady journey. */
 export function ordersThatMeet(table: readonly BayWindow[], journey = ORDER_JOURNEY * 60): number {

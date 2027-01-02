@@ -21,7 +21,7 @@ import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_DRILL } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
 import { TILT_REV_TIMED } from "@/lib/arcade/tiltPlates";
-import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
+import { CROSS_REV_KEPT, CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_LEVELS, HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
 import { WAV_REV_DEALT } from "@/lib/arcade/wavefrontFleet";
@@ -92,7 +92,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // Identical inputs, traffic and docking rules. Only the Fast award differs.
   // crossRev 18 (the cargo run) has its own rules, so only a demo recorded on it plays.
   // crossRev 19 (the timetable) has bays that open and a shorter clock: only a demo recorded on it plays.
-  cross: [CROSS_REV_TIMETABLE],
+  // crossRev 20 (2 Jan 2027) is crossRev 19 with a swipe made as a wait ends kept, so a demo recorded on 19 or 20 plays on its own stamp.
+  cross: [CROSS_REV_TIMETABLE, CROSS_REV_KEPT],
   // rallyRev 13 (the Retro overhaul) plays rallyRev 12 tick for tick until the first miss, so a demo on either plays.
   // rallyRev 14 (D5's ladder, 23 Nov 2026) plays rallyRev 13 exactly at Normal (only the lines moved), so a demo recorded on 13
   // or 14 plays (the dealt stamp and the one before it; 12's is stopped now).

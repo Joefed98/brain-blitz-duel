@@ -31,7 +31,7 @@ import { bot } from "./arcade-skill-bands/bots/cross";
 import { playRevOf } from "./scoring-targets-revs";
 import { crossCeilingRun, crossingPath } from "./cross-ceiling";
 import { digest, stateDigest, type CrossLegacyRecord } from "./cross-rev11-legacy";
-import { CROSS_REV_TIMETABLE } from "../src/lib/arcade/crossCargo";
+import { CROSS_REV_KEPT } from "../src/lib/arcade/crossCargo";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { ROUND_MAX } from "../src/lib/duel/roundMax";
@@ -181,8 +181,8 @@ function scriptedRun(seed: number, waits: readonly number[]): ArcadeInputEvent[]
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal crossRev 13 (crossRev 12's rules on lighter traffic) since stage 3.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15 is crossRev 13's Normal play with Overcharge.
   // Changed 24 Dec 2026 (Joe's standing rule): rooms deal crossRev 18, the cargo run (22 Dec 2026; cross18-check); under its era pin they still deal crossRev 15.
-  ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_TIMETABLE && withDealOptions({ pins: ["crossPreRedesign"] }, () => (generatePuzzle("cross") as any).crossRev) === CROSS_REV_FLOW + 4 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 19, the timetable (crossRev 15, crossRev 13's play with Overcharge on crossRev 12's rules, under its era pin)");
-  ok(LIVE_BANDS.cross.rev === CROSS_REV_TIMETABLE && bandPoints(LIVE_BANDS.cross.curve, 5) === 50, "LIVE_BANDS deals crossRev 19 on its own core line (five cargoes, 50)"); // Changed 26 Dec 2026 (crossRev 19; was CROSS_REV_CARGO, 100). // Changed 24 Dec 2026 (Joe's standing rule): before: crossRev 15 on crossRev 11's core line
+  ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_KEPT && withDealOptions({ pins: ["crossPreRedesign"] }, () => (generatePuzzle("cross") as any).crossRev) === CROSS_REV_FLOW + 4 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 20, the timetable with a swipe kept (crossRev 15, crossRev 13's play with Overcharge on crossRev 12's rules, under its era pin)");
+  ok(LIVE_BANDS.cross.rev === CROSS_REV_KEPT && bandPoints(LIVE_BANDS.cross.curve, 5) === 50, "LIVE_BANDS deals crossRev 20 on crossRev 19's core line (five cargoes, 50)"); // Changed 2 Jan 2027 (crossRev 20; was CROSS_REV_TIMETABLE, both lines). // Changed 26 Dec 2026 (crossRev 19; was CROSS_REV_CARGO, 100). // Changed 24 Dec 2026 (Joe's standing rule): before: crossRev 15 on crossRev 11's core line
   ok(bandPoints(CROSS_V11_BAND_CURVE, 0) === 0 && bandPoints(CROSS_V11_BAND_CURVE, CROSS_V11_CORE_FULL) === CROSS_V11_CORE_MAX && bandPoints(CROSS_V11_BAND_CURVE, 38) === 75, "the core line: 0 → 0, 38 → 75, 76 → 150");
   ok(CROSS_FLOW_STD.parts.reduce((a, p) => a + p.max, 0) === 200 && ROUND_MAX.cross === 200, "the parts add up to 200, the round maximum");
   ok(CROSS_FLOW_STD.parts.map((p) => `${p.key}:${p.max}`).join(" ") === "core:150 streak:40 close:10", "parts: core 150, no-stop streak 40, close calls 10");
