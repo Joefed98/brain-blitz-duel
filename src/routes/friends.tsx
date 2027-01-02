@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { backOrHome } from "@/lib/nav/appBack";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { AccountGate } from "@/components/account/AccountGate";
 import { AddFriend, FriendProfileView, FriendsList, InviteLanding } from "@/components/friends/FriendsScreens";
@@ -10,6 +10,7 @@ import { SkeletonPage } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
 import { APP_NAME } from "@/lib/brand";
 import { inviteTokenFrom, playerIdOk } from "@/lib/friends/friends";
+import { featureBuilt } from "@/lib/roomFeatures/features";
 import {
   clearPendingInvite,
   friendsApi,
@@ -18,13 +19,16 @@ import {
   type FriendCard,
 } from "@/lib/friends/friendsApi";
 
+const FriendWatch = lazy(() => import("@/components/live/look/FriendWatch").then((m) => ({ default: m.FriendWatch })));
+
 /**
  * /friends (wave 2 B1; docs/friends.md): the Friends list, `?add=1` Add a friend, `?player=<id>` a player's profile,
  * `?invite=<token>` an invite link. Accounts only: a guest opening a link sees who asked and is sent through sign-up
  * first (the token kept on the device, the request sent once the account exists); any other guest gets the "needs an
  * account" gate (Profile's Friends button offers them the save-your-progress sheet instead).
+ * `?watch=CODE&who=<username>` (2 Jan 2027, docs/rooms-tv-jan2.md): looking on at a match they are in, only in a build that has it.
  */
-type Search = { add?: "1"; player?: string; invite?: string };
+type Search = { add?: "1"; player?: string; invite?: string; watch?: string; who?: string };
 
 export const Route = createFileRoute("/friends")({
   ssr: false,
@@ -34,6 +38,9 @@ export const Route = createFileRoute("/friends")({
       ...(search["add"] === "1" || search["add"] === 1 ? { add: "1" as const } : {}),
       ...(playerIdOk(search["player"]) ? { player: search["player"] as string } : {}),
       ...(invite ? { invite } : {}),
+      ...(featureBuilt("watch") && typeof search["watch"] === "string" && /^[A-Z0-9]{4,8}$/.test(search["watch"])
+        ? { watch: search["watch"], ...(typeof search["who"] === "string" && search["who"].length <= 24 ? { who: search["who"] } : {}) }
+        : {}),
     };
   },
   head: () => ({
@@ -125,6 +132,13 @@ function FriendsScreen() {
       </PhoneShell>
     );
   }
+
+  if (search.watch)
+    return (
+      <Suspense fallback={null}>
+        <FriendWatch key={search.watch} code={search.watch} who={search.who ?? null} onBack={back} />
+      </Suspense>
+    );
 
   return (
     <PhoneShell skin="profile" bare>

@@ -27,7 +27,7 @@ import {
   type BalanceSharedPuzzle,
   type Spot,
 } from "@/lib/duel/balanceShared";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import type { BalanceScale } from "@/lib/duel/types";
 import { useReducedMotion } from "@/lib/motion";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
@@ -63,10 +63,10 @@ export function BalanceSharedStage({ puzzle, locked, onSubmit, onDraftAnswer, st
   const data = puzzle as BalanceSharedPuzzle;
   const [log, setLog] = useStageState<string>(stateKey, "balanceLog", () => "");
   const run = useMemo(() => replayBalanceShared(data, log), [data, log]);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useShownState<number | null>(stateKey, "picked", null);
   /** The group just confirmed, held on the screen for a moment. */
-  const [held, setHeld] = useState<number | null>(null);
-  const [note, setNote] = useState<{ text: string; n: number } | null>(null);
+  const [held, setHeld] = useShownState<number | null>(stateKey, "held", null);
+  const [note, setNote] = useShownState<{ text: string; n: number } | null>(stateKey, "note", null);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   /** The weight just hung: it swings on its chain as it lands. */
   const [dropped, setDropped] = useState<number | null>(null);

@@ -1,4 +1,5 @@
 import { useLogicCounter } from "./useLogicCounter";
+import { useShownState } from "@/lib/duel/stageState";
 /**
  * Box Six as Killer Sudoku (the Logic redesign, 14 Dec 2026; `sudokuRev 2`, src/lib/duel/killerSudoku.ts): the 6 × 6 grid
  * with 2 × 3 boxes, outlined cages with their sums, the December 2026 signed look (docs/build-dec-2026). Display and input only; the rules, the deal and the
@@ -288,14 +289,14 @@ export function KillerIntroExample() {
 
 /* ------------------------------------------------------------------ the live round */
 
-export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps & { puzzle: KillerPuzzle }) {
+export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps & { puzzle: KillerPuzzle }) {
   const givens = puzzle.givens;
   const cages = puzzle.cages;
-  const [entries, setEntries] = useState<number[]>(() => new Array(SUDOKU_CELLS).fill(0));
-  const [pencil, setPencil] = useState<number[][]>(() => Array.from({ length: SUDOKU_CELLS }, () => [] as number[]));
-  const [selected, setSelected] = useState<number | null>(null);
-  const [pencilMode, setPencilMode] = useState(false);
-  const [placed, setPlaced] = useState<number | null>(null);
+  const [entries, setEntries] = useShownState<number[]>(stateKey, "entries", () => new Array(SUDOKU_CELLS).fill(0));
+  const [pencil, setPencil] = useShownState<number[][]>(stateKey, "pencil", () => Array.from({ length: SUDOKU_CELLS }, () => [] as number[]));
+  const [selected, setSelected] = useShownState<number | null>(stateKey, "selected", null);
+  const [pencilMode, setPencilMode] = useShownState(stateKey, "pencilMode", false);
+  const [placed, setPlaced] = useShownState<number | null>(stateKey, "placed", null);
   const submitted = useRef(false);
   const boardRef = useRef<HTMLDivElement>(null);
   const own = useMemo(() => killerCageOf(cages), [cages]);

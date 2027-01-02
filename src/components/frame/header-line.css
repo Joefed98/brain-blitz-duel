@@ -187,3 +187,15 @@
   align-self: flex-start;
   margin-top: 2px;
 }
+
+/* In a round's header, beside the game's name: a room that has lost its TV. */
+.game-frame-note {
+  min-width: 0;
+  flex: 1 1 auto;
+  color: var(--jz-cyan);
+  font: var(--jz-type-label);
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 1.15;
+  text-align: left;
+}

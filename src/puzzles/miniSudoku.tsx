@@ -1,5 +1,6 @@
 import { sameLockedBoard } from "./sameLockedBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
+import { useShownState } from "@/lib/duel/stageState";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { decodeSudoku, encodeSudoku, sudokuBox, sudokuClashes, sudokuCompleteGroups, sudokuSolved } from "@/lib/duel/logic";
@@ -192,15 +193,15 @@ function Stage(props: PuzzleStageProps) {
   return <ClassicStage {...props} />;
 }
 
-function ClassicStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function ClassicStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const givens = puzzle.type === "sudoku" ? puzzle.givens : [];
-  const [entries, setEntries] = useState<number[]>(() => new Array(SUDOKU_CELLS).fill(0));
-  const [pencil, setPencil] = useState<number[][]>(() =>
+  const [entries, setEntries] = useShownState<number[]>(stateKey, "entries", () => new Array(SUDOKU_CELLS).fill(0));
+  const [pencil, setPencil] = useShownState<number[][]>(stateKey, "pencil", () =>
     Array.from({ length: SUDOKU_CELLS }, () => [] as number[]),
   );
-  const [selected, setSelected] = useState<number | null>(null);
-  const [pencilMode, setPencilMode] = useState(false);
-  const [placed, setPlaced] = useState<number | null>(null);
+  const [selected, setSelected] = useShownState<number | null>(stateKey, "selected", null);
+  const [pencilMode, setPencilMode] = useShownState(stateKey, "pencilMode", false);
+  const [placed, setPlaced] = useShownState<number | null>(stateKey, "placed", null);
   const submitted = useRef(false);
   const gridRef = useRef<HTMLDivElement>(null);
 

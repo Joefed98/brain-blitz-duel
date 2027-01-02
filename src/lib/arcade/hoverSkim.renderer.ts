@@ -11,7 +11,7 @@
 import type { Level } from "@/lib/levels/levels";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
-import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
+import { courseGhostsNow, drawGhostEdge, drawGhostFigure, drawGhostPath, drawGhostTag, nearestCourseGhosts, type CourseGhostView } from "./courseGhosts.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { afterburn, chequers, FINISH_S, HOVER_FINISH_MS, hoverRaceFill, launch, LAUNCH_GONE, lossFinish, paintGhost, saucer, SHOWN, space, strip, winFinish, type View } from "./hoverRace.renderer";
 import {
@@ -279,6 +279,20 @@ function ship(ctx: Ctx, s: HoverSkimState): void {
   ctx.restore();
   ctx.globalAlpha = was;
 }
+/** A live rival's ship, engines and roll as they are, washed and ringed in their own colour; never over the player's. */
+function rival(ctx: Ctx, g: CourseGhostView, x: number, y: number, k: number): void {
+  const named = { ...g, name: "" };
+  drawGhostFigure(ctx, named, { x: x - 40, y: y - 40, w: 80, h: 80 }, (c) => ship(c, g.run as HoverSkimState), Infinity, k);
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.strokeStyle = g.colour;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, R + 1, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
+  drawGhostTag(ctx, g, { x: x - 15, y: y - 16, w: 30, h: 32 }, Infinity, k);
+}
 /** Where it would touch next: a patch of light on the face under it, blue while it is flat enough to skip, orange while it is not. */
 function landing(ctx: Ctx, s: HoverSkimState): void {
   if (s.hold > 0 || s.tick <= HK_START_TICKS) return;
@@ -479,8 +493,14 @@ export function drawHoverSkim(ctx: Ctx, s: HoverSkimState, size: FootSize): void
     for (const g of ghosts.length ? nearestCourseGhosts(ghosts, s.x, s.y) : []) {
       const gx = px(g.gx);
       const gy = px(g.gy);
-      if (gx < left - R || gx > right + R) continue;
-      drawGhostFigure(ctx, g, { x: gx - 14, y: gy - 14, w: 28, h: 28 }, (c) => paintGhost(c, gx, gy), Infinity, k);
+      // A live race: the line they took crosses the screen long after they have.
+      if (g.past) drawGhostPath(ctx, g, (g.past as HoverSkimState[]).filter((r) => r.hold === 0).map((r) => ({ x: px(r.x), y: px(r.y) })).filter((p) => p.x > left - 60 && p.x < right + 60), 5);
+      if (gx < left - R || gx > right + R) {
+        if (g.run) drawGhostEdge(ctx, g, { x: gx < left ? left : right, y: clamp(gy, 24, HK_HIGH - 24) }, gx < left ? -1 : 1, 0, k);
+        continue;
+      }
+      if (g.run) rival(ctx, g, gx, gy, k);
+      else drawGhostFigure(ctx, g, { x: gx - 14, y: gy - 14, w: 28, h: 28 }, (c) => paintGhost(c, gx, gy), Infinity, k);
     }
     landing(ctx, s);
     trail(ctx, s.tick);
@@ -502,7 +522,8 @@ export function drawHoverSkim(ctx: Ctx, s: HoverSkimState, size: FootSize): void
     if (end.won) winFinish(ctx, { y: s.y, shields: 0 }, v, t, end.rest);
     else lossFinish(ctx, { y: s.y, vy: clamp(s.vy >> 8, -2_304, 2_304) }, v, t, end.rest);
   }
-  if (!size.strip) strip(ctx, W, s.x / 256 / s.course.len, v.u);
+  // In a live race the header's own line has everybody on it.
+  if (!size.strip && !courseGhostsNow()[0]?.run) strip(ctx, W, s.x / 256 / s.course.len, v.u);
   if (end) banked(ctx, W, H, end, H * 0.163);
   ctx.restore();
 }

@@ -8,9 +8,9 @@
  *  - `drawSvrWorld` is the whole world in 2D, for a phone with no 3D, Battery saver or reduced motion. A rock's outline
  *    here is worked out from the very shape the sim hits.
  */
+import { drawGhostFigure, liveRivalsNow, rivalGhostNow } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import { actionImage } from "./actionArt";
-import { drawGhostFigure, rivalGhostNow } from "./courseGhosts.renderer";
 import { foldFoot } from "./actionFoot.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {
@@ -1424,6 +1424,20 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
   }
   if (!other) ghost();
   if (!drawn) ship();
+  for (const g of liveRivalsNow<SvrState>()) {
+    const b = svrBody(g.run),
+      vec = (v: readonly number[]): V => [v[0]! / M, v[1]! / M, v[2]! / M],
+      n = vec(b.n),
+      at = add(vec([g.run.x, g.run.y, g.run.z]), vec([g.run.hx, g.run.hy, g.run.hz]), b.hop / M),
+      p = px(at);
+    if (p.z < 8 || p.z > 1200) continue;
+    // Their own ship, never smaller than can be seen.
+    const size = Math.max(1, (p.z * 5) / (3 * foc)),
+      half = (3.6 * size * foc) / p.z,
+      flame = g.run.engine && !g.run.holdT && !g.run.done ? 1 : 0,
+      theirs = { ...q, p: at, n: n.map((e) => e * size) as V, r: vec(b.r).map((e) => e * size) as V, u: vec(b.u).map((e) => e * size) as V, flame, boost: 0, burn: 0 };
+    drawGhostFigure(ctx, g, { x: p.x - half, y: p.y - half, w: half * 2, h: half * 2 }, (c) => drawShip2d(c, theirs, px));
+  }
   for (let i = Math.max(0, s.part - 1); i < Math.min(C.parts.length, s.part + 2); i++)
     for (const w of C.parts[i]!.ways)
       w.posts.forEach((o, j) => {

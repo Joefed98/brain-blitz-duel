@@ -12,6 +12,7 @@
  */
 import { sameLockedBoard } from "./sameLockedBoard";
 import { cupsLine } from "@/components/puzzles/attention/signedLines";
+import { useShownRef } from "@/lib/duel/stageState";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
@@ -207,12 +208,13 @@ function CupsDial({ y, leftMs, ofMs }: { y: number; leftMs: number; ofMs: number
 
 /* ================================ The stage ================================ */
 
-function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const deal = cupsDealOf(puzzle);
   const key = deal ? `${phaseStartedAt}:${deal.rounds.length}:${deal.rounds.map((r) => r.start).join("")}` : "";
   const log = useRef<CupsPick[]>([]);
   const submitted = useRef("");
-  const [logVersion, setLogVersion] = useState(0);
+  const [logged, setLogVersion] = useState(0);
+  const logVersion = useShownRef(stateKey, "log", log, logged);
   const word = deal && cupsHeatOf(deal) ? "heat" : "shuffle";
   const [t, setT] = useState(() => serverNow() - phaseStartedAt);
   const end = useLooksEnd("cups", FINISH_MS, (outcome) => cupsSound(outcome.result === "win" ? "cups.win" : "cups.loss", 0.7), "answer");

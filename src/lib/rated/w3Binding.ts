@@ -305,9 +305,17 @@ export async function bindW3(): Promise<RatedBackend> {
     return busy(r) ? null : r;
   }
 
+  /** What this phone can play live, once the server has said this account is let in (docs/rated/live-ranked.md). Null for everybody else: nothing is loaded, asked or said. */
+  let live: typeof import("@/lib/live/match/rankedWord") | null = null;
+  async function letIn(yes: boolean): Promise<void> {
+    live = yes ? (live ?? (await import("@/lib/live/match/rankedWord").catch(() => null))) : null;
+    live?.rankedWordDue();
+  }
+
   return {
     async status() {
       const s = await rated.ratedStatusFn();
+      await letIn(s.live === true);
       if (!s.open) return null;
       const me = await myId();
       const r = await myRatings();
@@ -332,7 +340,8 @@ export async function bindW3(): Promise<RatedBackend> {
     },
 
     search: (pick, format, progress, signal) => afterLastSearch(async () => {
-      const joined = await rated.ratedQueueJoinFn({ data: { format, choice: pick, accepts: true } });
+      const word = live && (await live.rankedWordReady());
+      const joined = await rated.ratedQueueJoinFn({ data: { format, choice: pick, accepts: true, ...(word ? { live: word } : {}) } });
       if (!joined.ok) {
         if (joined.reason === "in_match") {
           const s = await rated.ratedStatusFn();
@@ -375,7 +384,8 @@ export async function bindW3(): Promise<RatedBackend> {
         {
           offer,
           poll: async () => {
-            const poll = await rated.ratedQueuePollFn();
+            const say = live?.rankedWordDue();
+            const poll = await (say ? rated.ratedQueuePollFn({ data: { live: say } }) : rated.ratedQueuePollFn());
             if (busy(poll)) return "busy";
             // Accept also polls the queue. If that call collected the match first,
             // the ordinary poll sees an empty queue. Only recover the offered
@@ -410,6 +420,8 @@ export async function bindW3(): Promise<RatedBackend> {
     },
 
     async result(matchId) {
+      // A rematch may come next, and its deal wants this phone's word: it is asked for now, and nothing waits for it.
+      live?.rankedWordDue();
       const settled = await rated.ratedSettleFn({ data: { matchId } });
       if (settled.state === "aborted") {
         // W3b's abort (someone left before the first game's intro): no result; the players who stayed search again.
@@ -418,6 +430,7 @@ export async function bindW3(): Promise<RatedBackend> {
         const me = await myId();
         const match = await toMatch(view);
         const aborted = abortedOf(settled.leavers.map((l) => l.playerId), match, me);
+        if (settled.unplayed) return { ...aborted, unplayed: true };
         return aborted.youLeft && settled.youDropped ? { ...aborted, youLeft: "dropped" } : aborted;
       }
       if (settled.state !== "settled") return null;
@@ -508,7 +521,8 @@ export async function bindW3(): Promise<RatedBackend> {
     },
 
     async rematch(matchId): Promise<RematchAnswer> {
-      const r = await rated.ratedRematchFn({ data: { matchId } });
+      const say = live?.rankedWordDue();
+      const r = await rated.ratedRematchFn({ data: { matchId, ...(say ? { live: say } : {}) } });
       if (r.state === "agreed") return { state: "agreed", match: await toMatch(r.match) };
       return r;
     },

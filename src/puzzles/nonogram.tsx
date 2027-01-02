@@ -16,7 +16,7 @@ import {
   nonoSizeOf,
   type NonoMarks,
 } from "@/lib/duel/nonogram";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { NONO_SIZE, NONO_TIME_MS, type NonoPuzzleData } from "@/lib/duel/types";
 import { playLock } from "@/lib/sound";
 
@@ -432,7 +432,7 @@ function Stage({
   // empty → tile → × → empty; Cross starts a well at ×, × → empty, a tile → ×; a drag paints what its first square became,
   // as today), and Undo takes back the last stroke and Reset clears the board, each to a board taps alone can make. The
   // history is this device's memory of the round only.
-  const [mode, setMode] = useState<"fill" | "cross">("fill");
+  const [mode, setMode] = useShownState<"fill" | "cross">(stateKey, "mode", "fill");
   const [history, setHistory] = useState<NonoMarks[]>([]);
 
   /** mosaicRev 1: the filled square the last tap turned into a cross (a note, so not a mistake). */

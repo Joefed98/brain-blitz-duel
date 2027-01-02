@@ -1,0 +1,444 @@
+/* Connect a TV, the phone's pages (signed on PR 958, round 4). The words use the page's own colours in either theme; the TV and the room it
+   stands in are a picture, the same in both. Tokens only. */
+.ct-page {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  overflow: hidden auto;
+  flex-direction: column;
+  align-items: center;
+  background: var(--jz-results-bottom);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  outline: none;
+}
+.ct-back {
+  position: fixed;
+  inset: 0;
+}
+.ct-col {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 480px;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 15px;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+/* The one gold button's metal face, as the tab pages and results draw it. */
+.ct-page .jz-btn[data-variant="gold"]:not(:disabled, [aria-disabled="true"])::before {
+  background:
+    var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
+    var(--jz-gold-ledge);
+}
+.ct-wait {
+  align-items: center;
+  justify-content: center;
+}
+.ct-col .hp-subhead {
+  min-height: 44px;
+  flex: none;
+}
+.ct-col .hp-subhead-title {
+  font: var(--jz-type-heading);
+  font-stretch: 115%;
+}
+.ct-grow {
+  min-height: 0;
+  flex: 1;
+}
+.ct-steps {
+  display: grid;
+  flex: none;
+  gap: var(--jz-space-12);
+}
+.ct-step {
+  display: flex;
+  align-items: center;
+  gap: var(--jz-space-12);
+  font-size: 16px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 1.25;
+}
+.ct-step > i {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  background: var(--jz-set-cyan);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  color: var(--jz-set-ink);
+  font-size: 15px;
+  font-style: normal;
+  font-weight: var(--jz-weight-black);
+}
+.ct-step b {
+  font-weight: var(--jz-weight-black);
+}
+
+/* What the camera sees. */
+.ct-finder {
+  position: relative;
+  min-height: 120px;
+  flex: 1 1 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(60% 50% at 50% 46%, var(--jz-set-wall-1), var(--jz-set-finder) 80%);
+  color: var(--jz-kind-on);
+}
+.ct-finder > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ct-finder:not([data-camera="on"]) > video {
+  visibility: hidden;
+}
+.ct-example {
+  position: absolute;
+  top: 50%;
+  right: 20px;
+  left: 20px;
+  display: grid;
+  justify-items: center;
+  opacity: 0.5;
+  transform: translateY(-50%);
+}
+.ct-finder > p {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: var(--jz-space-12) var(--jz-space-16);
+  background: var(--jz-set-say);
+  font-size: 15px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.ct-aim {
+  --b: var(--jz-set-cyan);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(58%, 210px);
+  aspect-ratio: 1;
+  background:
+    linear-gradient(var(--b) 0 0) 0 0 / 28px 4px,
+    linear-gradient(var(--b) 0 0) 0 0 / 4px 28px,
+    linear-gradient(var(--b) 0 0) 100% 0 / 28px 4px,
+    linear-gradient(var(--b) 0 0) 100% 0 / 4px 28px,
+    linear-gradient(var(--b) 0 0) 0 100% / 28px 4px,
+    linear-gradient(var(--b) 0 0) 0 100% / 4px 28px,
+    linear-gradient(var(--b) 0 0) 100% 100% / 28px 4px,
+    linear-gradient(var(--b) 0 0) 100% 100% / 4px 28px;
+  background-repeat: no-repeat;
+  border-radius: 14px;
+  transform: translate(-50%, -50%);
+}
+.ct-or {
+  display: flex;
+  min-height: 18px;
+  flex: none;
+  align-items: center;
+  gap: var(--jz-space-12);
+  color: var(--jz-text-2);
+  font-size: 14px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 1.28;
+  text-align: center;
+}
+.ct-or::before,
+.ct-or::after {
+  height: 1px;
+  flex: 1;
+  background: var(--jz-lit-line);
+  content: "";
+}
+.ct-or[data-problem] {
+  justify-content: center;
+  color: var(--jz-text);
+  font-weight: var(--jz-weight-bold);
+  text-wrap: balance;
+}
+.ct-or[data-problem]::before,
+.ct-or[data-problem]::after {
+  content: none;
+}
+.ct-page .ct-code {
+  height: 58px;
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 10px repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ct-page .ct-code > span {
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--jz-tvcode-1), var(--jz-tvcode-2));
+  box-shadow: inset 0 0 0 1px var(--jz-lit-line);
+  font-size: 30px;
+  font-stretch: 115%;
+  font-weight: var(--jz-weight-black);
+}
+.ct-page .ct-code > span:nth-of-type(4) {
+  grid-column: 5;
+}
+/* Where the first letter goes, before the boxes are touched (a focused field would bring the keyboard up over the camera). */
+.ct-page .ct-code:has(input:placeholder-shown) > span:first-of-type,
+.ct-page .ct-code > span[data-current] {
+  box-shadow: inset 0 0 0 2px var(--jz-cyan);
+}
+.ct-page .ct-code .jz-code-dash {
+  visibility: hidden;
+}
+.ct-link {
+  min-height: 44px;
+  flex: none;
+  align-self: center;
+  margin: -4px 0 -10px;
+  padding: 0 10px;
+  color: var(--jz-cyan);
+  font-size: 15px;
+  font-weight: var(--jz-weight-bold);
+}
+.ct-link:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--jz-cyan);
+}
+
+/* The room the TV stands in. */
+.ct-hero {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  height: 440px;
+  background: linear-gradient(180deg, var(--jz-set-room-1), var(--jz-set-room-2) 78%, var(--jz-set-room-3) 78.3%, var(--jz-set-room-4));
+}
+.ct-hero[data-light="night"] {
+  height: 400px;
+  background: linear-gradient(180deg, var(--jz-set-night-1), var(--jz-set-night-2) 78%, var(--jz-set-night-3) 78.4%, var(--jz-set-night-4));
+}
+.ct-hero[data-full] {
+  height: 100%;
+  background: linear-gradient(180deg, var(--jz-set-night-1), var(--jz-set-night-2));
+}
+.ct-beam {
+  --c: var(--jz-set-warm);
+  --o: 40%;
+  position: absolute;
+  top: -40px;
+  width: 520px;
+  height: 520px;
+  margin-left: -260px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) var(--o), transparent), color-mix(in srgb, var(--c) 2%, transparent));
+  filter: blur(6px);
+  -webkit-mask: conic-gradient(from 166deg at 50% -8%, transparent, var(--jz-set-black) 9deg 19deg, transparent 28deg);
+  mask: conic-gradient(from 166deg at 50% -8%, transparent, var(--jz-set-black) 9deg 19deg, transparent 28deg);
+}
+.ct-hero[data-light="night"] .ct-beam {
+  --c: var(--jz-set-moon);
+  --o: 26%;
+}
+.ct-hero[data-full] .ct-beam {
+  --c: var(--jz-set-warm);
+  --o: 28%;
+  height: 80%;
+}
+.ct-hero > .ct-tv {
+  position: absolute;
+  top: 118px;
+  left: 50%;
+  width: 350px;
+  transform: translateX(-50%);
+}
+.ct-hero[data-light="night"] > .ct-tv {
+  top: 92px;
+}
+.ct-tv {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+.ct-tv-screen {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  border: 6px solid var(--jz-set-black);
+  border-radius: 7px;
+  aspect-ratio: 16 / 9;
+  background: var(--jz-set-wall-3);
+  box-shadow:
+    0 0 0 1px var(--jz-set-chip),
+    0 12px 30px color-mix(in srgb, var(--jz-set-black) 50%, transparent);
+}
+.ct-tv > i {
+  width: 13%;
+  height: 10px;
+  background: linear-gradient(180deg, var(--jz-set-black), var(--jz-set-chip));
+}
+.ct-tv > i:last-child {
+  width: 34%;
+  height: 5px;
+  border-radius: 9px;
+}
+.ct-under {
+  gap: 14px;
+  padding-top: 464px;
+}
+.ct-hero[data-light="night"] ~ .ct-under {
+  padding-top: 424px;
+}
+.ct-under > .ct-link {
+  margin: -6px 0 -10px;
+}
+.ct-title {
+  flex: none;
+  font-size: 28px;
+  font-stretch: 115%;
+  font-weight: var(--jz-weight-black);
+  line-height: 1.06;
+  text-align: left;
+  text-wrap: balance;
+}
+.ct-words {
+  flex: none;
+  color: var(--jz-text);
+  font-size: 16px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 1.32;
+  text-align: left;
+  text-wrap: pretty;
+}
+
+/* A code for the TV: one dark page in either theme, as the signed sheet. */
+.ct-dark,
+.ct-dark .hp-subhead-title,
+.ct-dark .hp-subhead-back {
+  color: var(--jz-kind-on);
+}
+.ct-col-code {
+  gap: 22px;
+}
+.ct-card {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: var(--jz-space-12);
+  margin: 0 var(--jz-space-8);
+  padding: 20px;
+  background: linear-gradient(180deg, var(--jz-set-card-1), var(--jz-set-card-2));
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  color: var(--jz-set-ink);
+}
+.ct-card > b {
+  width: 100%;
+  text-align: center;
+  font-size: 54px;
+  font-stretch: 120%;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--jz-weight-black);
+  line-height: 1;
+  white-space: nowrap;
+}
+/* M and W are wide: the same size, a little narrower. */
+.ct-card > b[data-wide] {
+  font-stretch: 108%;
+}
+.ct-card > svg {
+  width: 188px;
+  height: 188px;
+  margin: 31px;
+}
+.ct-card path {
+  fill: var(--jz-set-ink);
+}
+.ct-note {
+  flex: none;
+  color: var(--jz-kind-ink);
+  font-size: 15px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 1.32;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+/* A short phone. */
+@media (max-height: 740px) {
+  .ct-col {
+    gap: 10px;
+  }
+  .ct-steps {
+    gap: var(--jz-space-8);
+  }
+  .ct-hero {
+    height: 300px;
+  }
+  .ct-hero[data-light="night"]:not([data-full]) {
+    height: 262px;
+  }
+  .ct-hero > .ct-tv {
+    top: 62px;
+    width: 322px;
+  }
+  .ct-hero[data-light="night"] > .ct-tv {
+    top: 36px;
+  }
+  .ct-under {
+    gap: 10px;
+    padding-top: 316px;
+  }
+  .ct-hero[data-light="night"] ~ .ct-under {
+    gap: 9px;
+    padding-top: 276px;
+  }
+  .ct-col-code {
+    gap: 14px;
+  }
+  .ct-card {
+    gap: var(--jz-space-8);
+    margin: 0 14px;
+    padding: 14px;
+  }
+  .ct-card > b {
+    font-size: 50px;
+  }
+  .ct-card > svg {
+    width: 148px;
+    height: 148px;
+    margin: 24px;
+  }
+}
+
+/* The TV's square opened with the phone's own camera. */
+.ct-here {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--jz-space-16);
+}
+.ct-here-code {
+  padding: var(--jz-space-16) 0;
+  font-size: 46px;
+  font-stretch: 120%;
+  font-weight: var(--jz-weight-black);
+  line-height: 1;
+  text-align: center;
+}
+
+/* The room skin sets its own headings' weight; these are the signed ones. */
+.ct-page.ct-page .ct-title.ct-title,
+.ct-page.ct-page .tp-h1.tp-h1 {
+  font-weight: var(--jz-weight-black);
+}

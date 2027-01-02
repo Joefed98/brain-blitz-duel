@@ -7,6 +7,7 @@
  *   bun scripts/live-rehearse.ts --at=https://joulz.uk           on the real one
  *   … --rounds=5                                                 five of each
  *   … --only=rally,race-16                                       some of them
+ *   … --only=races                                               the eight live races, five racers each (or hover, apex-16 …)
  *
  * `--at` is always said: there is no copy it takes by itself. That copy's secret is read from its file in ~/.joulz
  * (live-real.ts), and is never printed. Each match adds a line to
@@ -16,22 +17,30 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { askLine, askServer, copyAt, liveSecret, stop } from "./live-real";
-import { crowdTickets, fieldTickets, madeUpRoom, newSeed, racePuzzle, rehearseField, rehearseRace, TWO_SEAT, type Rehearsed, type TwoSeat } from "./live-rehearsal";
+import { crowdTickets, fieldTickets, LIVE_RACE_NAMES, liveRaceTickets, madeUpRoom, newSeed, partyPuzzleOf, partyTickets, racePuzzle, rehearseField, rehearseLiveRace, rehearseParty, rehearseRace, ROOM_GAMES, TWO_SEAT, type Rehearsed, type RoomGame, type TwoSeat } from "./live-rehearsal";
 
 const LOG_FILE = join(homedir(), ".joulz", "rehearsals.jsonl");
 const RACES = { "race-3": 3, "race-8": 8, "race-16": 16 } as const;
+/** The live races (docs/live/races.md), played only when they are named: `hover` is five racers, `hover-16` sixteen, `races` all eight. */
+const LIVE_RACES: Record<string, { type: string; n: number }> = Object.fromEntries(Object.entries(LIVE_RACE_NAMES).flatMap(([type, name]) => {
+  const key = name.toLowerCase().replace(" ", "-");
+  return [[key, { type, n: 5 }], ...[2, 3, 8, 16].map((n) => [`${key}-${n}`, { type, n }])];
+}));
+/** The games a whole room plays at one table: "trio-room-8" and the like. */
+const TABLES = new Map(Object.keys(ROOM_GAMES).flatMap((key) => [3, 8, 16].map((n) => [`${key}-${n}`, [key as RoomGame, n]] as const)));
 
 const options = new Map(process.argv.slice(2).map((arg) => [/^--([a-z]+)=/.exec(arg)?.[1] ?? stop(`Unknown option ${arg}.`), arg.slice(arg.indexOf("=") + 1)]));
 for (const name of options.keys()) if (!["at", "rounds", "only"].includes(name)) stop(`Unknown option --${name}. The options: --at, --rounds, --only.`);
 const { at, what } = copyAt(options.get("at"));
 console.log(`POINTED AT: ${what}, ${at}`);
 const rounds = Math.min(50, Math.max(1, Math.round(Number(options.get("rounds") ?? 1)) || 1));
-const all = [...Object.keys(TWO_SEAT), ...Object.keys(RACES)];
-const only = options.get("only")?.split(",") ?? all;
-for (const name of only) if (!all.includes(name)) stop(`There is no "${name}". There are: ${all.join(", ")}.`);
+const all = [...Object.keys(TWO_SEAT), ...Object.keys(RACES), ...TABLES.keys()];
+const races = Object.keys(LIVE_RACES).filter((name) => LIVE_RACES[name]!.n === 5);
+const only = options.get("only")?.split(",").flatMap((name) => (name === "races" ? races : [name])) ?? all;
+for (const name of only) if (!all.includes(name) && !(name in LIVE_RACES)) stop(`There is no "${name}". There are: ${[...all, "races", ...races].join(", ")}.`);
 const secret = liveSecret(at);
 for (const kind of ["field", "crowd"] as const) {
-  const needed = only.some((name) => name in (kind === "field" ? TWO_SEAT : RACES));
+  const needed = only.some((name) => kind === "field" ? name in TWO_SEAT : !(name in TWO_SEAT));
   const why = needed ? ((await askServer(at, kind)) ?? (await askLine(at, kind))) : null;
   if (why) stop(why);
 }
@@ -40,6 +49,13 @@ const one = async (name: string): Promise<Rehearsed> => {
   const place = madeUpRoom();
   const seed = newSeed();
   if (name in TWO_SEAT) return rehearseField(`${at}/live`, name as TwoSeat, place, seed, await fieldTickets(name as TwoSeat, place, seed, secret));
+  const race = LIVE_RACES[name];
+  if (race) return rehearseLiveRace(`${at}/live`, race.type, race.n, place, await liveRaceTickets(race.type, race.n, place, secret));
+  const table = TABLES.get(name);
+  if (table) {
+    const puzzle = partyPuzzleOf(table[0], seed);
+    return rehearseParty(`${at}/live`, ...table, place, puzzle, await partyTickets(...table, place, puzzle, secret));
+  }
   const n = RACES[name as keyof typeof RACES];
   const puzzle = racePuzzle(seed);
   return rehearseRace(`${at}/live`, n, place, puzzle, await crowdTickets(n, place, puzzle, secret));

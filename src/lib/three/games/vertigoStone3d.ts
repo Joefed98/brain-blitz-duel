@@ -13,6 +13,7 @@ import {
   Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshMatcapMaterial, MeshStandardMaterial, BackSide, BufferGeometry as Geometry, OctahedronGeometry, OneMinusSrcAlphaFactor, PlaneGeometry, PMREMGenerator, PointLight, Quaternion, RepeatWrapping,
   Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, SrcAlphaFactor, Texture, Vector3,
 } from "three";
+import { courseGhostsMost } from "@/lib/arcade/courseGhosts.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { VG_GAP, VG_GEM_R, VG_GLASS, VG_MOVER, VG_MOVER_LEAD, VG_MOVER_PW, VG_STRIP_IN, VG_STRIP_OUT, VG_TILE_COLS, VG_TILES, VG_U, vgMoverX, vgNext, type VgPiece, type VgState } from "@/lib/arcade/vertigo";
 import { drawVertigo, vgLiveView } from "@/lib/arcade/vertigo.renderer";
@@ -26,6 +27,7 @@ import { loadProps, type PropSet } from "../loader";
 import { RivalGhost3d } from "../rivalGhost3d";
 import { foot3d } from "./actionFoot3d";
 import type { ThreeView } from "../view";
+import type { CameraMatrices } from "../projection";
 import { VERTIGOSTONE_3D_BOUNDS, VERTIGOSTONE_3D_URL } from "./vertigoStone3d.data";
 
 const TAU = Math.PI * 2;
@@ -952,6 +954,8 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.stand(this.eye);
     this.moving(k, s);
   }
+  /** What the rolling race adds over the picture once it is drawn. */
+  protected after(_cam: CameraMatrices): void {}
   protected gain(s: VgState): number {
     return s.ended ? 0 : Math.min(1, s.boost / 14);
   }
@@ -968,7 +972,8 @@ export class VertigoStoneView implements ThreeView<VgState> {
     const v = k.scene;
     if (!v || !k.gate) return;
     let key = "";
-    if (v.dropView && this.lite && !this.host.lost && s.ended) {
+    // A rival can still move after our own ball leaves the picture.
+    if (v.dropView && this.lite && !this.host.lost && s.ended && courseGhostsMost() === 0) {
       // Test the entire ball against the bottom plane. The side bleed only
       // widens the horizontal view, so it cannot hide a visible ball here.
       const clip = new Matrix4().fromArray(v.cam.proj).multiply(new Matrix4().fromArray(v.cam.view)).elements;
@@ -1020,6 +1025,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     }
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, this.ratio);
+    this.after(v.cam);
     if (key && typeof document !== "undefined") {
       const from = this.host.renderer.domElement;
       const scene = document.createElement("canvas");

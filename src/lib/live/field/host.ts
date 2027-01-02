@@ -27,6 +27,8 @@ import {
   decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_AWAY_MS, FIELD_COUNTDOWN_MS, FIELD_FRAME_MS, FIELD_HERE_MS, FIELD_MSG_RATE, FIELD_RESUME_MS, FIELD_AGAIN_MS, FIELD_SHOW_MS, FIELD_STORE_TICKS, FIELD_WAIT_MS,
   type FieldEcho, type FieldSeatEvent, type FieldServerMessage, type FieldWireEvent, type LiveKept,
 } from "./protocol";
+import { SecretDraw } from "../match/draw";
+import type { OpenedAt, Opening, OwnSecret } from "../match/secrets";
 import type { FieldSettlement } from "./settle";
 import { encodeFieldRecord, FIELD_CHECKPOINT_TICKS, replayFieldRecord, type FieldCheckpoint } from "./record";
 
@@ -73,6 +75,8 @@ export interface FieldRow extends FieldPlace {
   heard?: number[];
   /** How many of each seat's inputs came too late for the tick they were made on. */
   late?: number[];
+  /** In a game with secrets: what has opened so far. Nothing unopened is ever stored. */
+  opened?: OpenedAt[];
   /** Once over: the stored record, or null for a void match. `bad`: the record did not replay, and nothing is to be believed of it. `noShow`: the seat that never came to a ranked one. */
   done?: { record: string | null; result: FieldResult | null; bad?: string; why?: string; noShow?: number[] };
 }
@@ -123,6 +127,9 @@ interface Seat {
   /** What its next frame carries: its own inputs just taken, others' just settled, and its own that didn't count. */
   ev: FieldSeatEvent[];
   no: number[];
+  /** What has opened and it hasn't heard of; and its own secrets as it was last told them. */
+  op: OpenedAt[];
+  told: string;
   /** While the other's play is sealed: the last tick this seat may know of, and its checksum. */
   held: { tick: number; sum: number } | null;
 }
@@ -130,7 +137,7 @@ interface Seat {
 /** The one match a round of a room is: the name of its Durable Object. */
 export const fieldMatchName = (room: string, gi: number | string, round: number | string): string => `${room}:${gi}:${round}`;
 const wire = (e: ArcadeInputEvent): FieldWireEvent => [e.t, e.k, e.a, e.b, e.c, e.d];
-const newSeat = (): Seat => ({ in: false, e: 0, got: 0, tk: 0, seq: 0, c: 0, heardAt: 0, showAt: 0, againAt: 0, windowAt: 0, inWindow: 0, ahead: [], ev: [], no: [], held: null });
+const newSeat = (): Seat => ({ in: false, e: 0, got: 0, tk: 0, seq: 0, c: 0, heardAt: 0, showAt: 0, againAt: 0, windowAt: 0, inWindow: 0, ahead: [], ev: [], no: [], op: [], told: "", held: null });
 
 export class FieldHost {
   private game: AnyFieldGame | null = null;
@@ -145,6 +152,9 @@ export class FieldHost {
   /** Inputs taken and not yet stored. */
   private unsaved: FieldTake[] = [];
   private lastFrame = 0;
+  /** Draws this match's secrets, in a game that has any. */
+  private draw: SecretDraw | null = null;
+  private justOpened = false;
   private storedPoints = "";
   /** A player's time has run out and the other's silence is still in doubt: the match stands still here until then. */
   private pending = false;
@@ -169,6 +179,8 @@ export class FieldHost {
     const game = this.games(row.game, row.rev);
     if (!game) throw new Error(`no field game ${row.game}@${row.rev}`);
     this.game = game;
+    if (game.secrets && game.sealed) throw new Error("a sealed opener and secrets in one game");
+    if (game.secrets && !row.done) this.draw = new SecretDraw(this.secret, row);
     this.seats = Array.from({ length: game.seats }, newSeat);
     this.state = game.init(row.seed, row.setup);
     if (row.done) return;
@@ -182,7 +194,7 @@ export class FieldHost {
     row.taken = [];
     while (this.state.tick < through && !game.isOver(this.state)) this.tick();
     // Every phone starts again from the stored match, so all it is still owed is what is sealed.
-    for (const s of this.everybody()) Object.assign(s, { ev: s.held ? s.ev.filter((e) => e[1] > s.held!.tick) : [], no: [] });
+    for (const s of this.everybody()) Object.assign(s, { ev: s.held ? s.ev.filter((e) => e[1] > s.held!.tick) : [], no: [], op: [] });
     this.storedPoints = game.standing(this.state).points.join();
   }
 
@@ -249,6 +261,10 @@ export class FieldHost {
 
   /** A seat's new connection (it replaces any older one). */
   join(seat: number, c: number, now: number): FieldOut[] {
+    return this.whisper(this.joined(seat, c, now));
+  }
+
+  private joined(seat: number, c: number, now: number): FieldOut[] {
     // What had run out by now is settled first, on when this seat was last heard and not on its coming back.
     const s = this.seats[seat]!;
     const out = this.look(now, seat);
@@ -273,6 +289,11 @@ export class FieldHost {
 
   /** A message from a seat that has said hello. "flood" asks for its socket to be closed. */
   receive(seat: number, raw: unknown, now: number): FieldOut[] | "flood" {
+    const out = this.heard(seat, raw, now);
+    return out === "flood" ? out : this.whisper(out);
+  }
+
+  private heard(seat: number, raw: unknown, now: number): FieldOut[] | "flood" {
     const s = this.seats[seat]!;
     if (now - s.windowAt >= 1000) Object.assign(s, { windowAt: now, inWindow: 0 });
     if (++s.inWindow > FIELD_MSG_RATE) return "flood";
@@ -372,9 +393,37 @@ export class FieldHost {
       if (sealed) s.held ??= { tick: t - 1, sum: fieldChecksum(game.sums(this.state)) };
       s.ev.push(...others);
     });
-    this.state = game.step(this.state, inputs);
+    this.state = game.step(this.state, inputs, this.opening(t));
     if (!game.sealed?.(this.state)) for (const s of this.everybody()) s.held = null;
     if (t % FIELD_CHECKPOINT_TICKS === 0) this.checkpoints.push({ tick: t, checksum: fieldChecksum(game.sums(this.state)) });
+  }
+
+  /** What opens on tick `t`, or null: drawn, or as it was stored before a restart. */
+  private opening(t: number): Opening | null {
+    const asks = this.game!.secrets?.opens(this.state) ?? [];
+    if (!asks.length) return null;
+    const opened = (this.row!.opened ??= []);
+    let at = opened.find(([tick]) => tick === t);
+    if (!at) opened.push((at = [t, this.draw!.open(asks)]));
+    for (const s of this.everybody()) s.op.push(at);
+    this.justOpened = true;
+    return at[1];
+  }
+
+  /** Each phone's own secrets, when they aren't what it was last told. A new `start` has made it forget. */
+  private whisper(out: FieldOut[]): FieldOut[] {
+    const { secrets } = this.game ?? {};
+    if (!secrets || !this.clock || this.done) return out;
+    for (const { seat, msg } of out) if (msg.m === "start") this.seat(seat).told = "[]";
+    const held = secrets.held(this.state);
+    return [...out, ...this.seats.flatMap((s, seat): FieldOut[] => {
+      if (!s.in || !s.e) return [];
+      const own = held.filter((ask) => ask.seat === seat).map((ask): OwnSecret => [ask.hand, this.draw!.draw(ask)]);
+      const told = JSON.stringify(own);
+      if (told === s.told) return [];
+      s.told = told;
+      return [{ seat, msg: { v: 1, m: "own", own } }];
+    })];
   }
 
   /** Settles every tick that is due, storing as it goes. */
@@ -385,7 +434,7 @@ export class FieldHost {
     while (this.state.tick < target && !game.isOver(this.state)) this.tick();
     if (game.isOver(this.state)) return this.finish([]);
     const points = game.standing(this.state).points.join();
-    if (points === this.storedPoints && this.state.tick - row.through < FIELD_STORE_TICKS) return;
+    if (points === this.storedPoints && !this.justOpened && this.state.tick - row.through < FIELD_STORE_TICKS) return;
     this.storedPoints = points;
     this.save();
   }
@@ -394,6 +443,7 @@ export class FieldHost {
     const row = this.row!;
     this.flush();
     row.through = this.state.tick;
+    this.justOpened = false;
     row.heard = this.seats.map((s) => s.heardAt);
     this.store.save(row);
   }
@@ -413,7 +463,7 @@ export class FieldHost {
     const why = fieldNoResult(game, row.setup, row.ranked, this.state, result, row.logs, noShow);
     if (why) return this.void(why);
     const final = { checksum: fieldChecksum(game.sums(this.state)), winner: result.winner };
-    const record = encodeFieldRecord({ seed: row.seed, points: result.points, logs: row.logs, endTick: result.endTick, checkpoints: this.checkpoints, left, final });
+    const record = encodeFieldRecord({ seed: row.seed, points: result.points, logs: row.logs, endTick: result.endTick, checkpoints: this.checkpoints, left, final, ...(game.secrets ? { opened: (row.opened ?? []).map(([, values]) => values) } : {}) });
     const replay = replayFieldRecord(game, row.seed, row.setup, record);
     // The replay is the arbiter, here as everywhere. A difference would be a bug in this file: nobody is told a result, and
     // the main app keeps the record to be looked at.
@@ -450,7 +500,7 @@ export class FieldHost {
 
   /** Whatever is due now: the alarm's call. */
   wake(now: number): FieldOut[] {
-    return this.look(now, FIELD_WATCHERS);
+    return this.whisper(this.look(now, FIELD_WATCHERS));
   }
 
   /** Whatever is due now, `speaker` having just spoken: the first step of every message. */
@@ -511,9 +561,10 @@ export class FieldHost {
       const s = this.seat(seat);
       const at = s.held ?? { tick: this.state.tick, sum };
       const { ev, on, no } = this.news(s, seat, at.tick);
+      const op = s.op.splice(0);
       // Another seat's inputs are known to the settled tick and no further.
       const tk = this.seats.map((o, i) => (!o.in ? -1 : i === seat ? o.tk : Math.min(o.tk, at.tick)));
-      return { v: 1, m: "f", thr: at.tick, sum: at.sum, ev, ...(on.length ? { on } : {}), ...(no.length ? { no } : {}), ack: s.got, tk, ...this.echo(seat, now) };
+      return { v: 1, m: "f", thr: at.tick, sum: at.sum, ev, ...(on.length ? { on } : {}), ...(no.length ? { no } : {}), ack: s.got, tk, ...(op.length ? { op } : {}), ...this.echo(seat, now) };
     });
   }
 
@@ -536,11 +587,12 @@ export class FieldHost {
     this.flush();
     if (s !== this.watchers) Object.assign(s, { e: now, got: 0, tk: this.state.tick });
     const thr = s.held?.tick ?? this.state.tick;
-    const { seed, setup, logs } = this.row!;
+    const { seed, setup, logs, opened } = this.row!;
+    s.op = [];
     // What it is owed is all in here, but for what is still sealed, or (for those watching) what others there are still owed.
     if (s !== this.watchers) this.news(s, seat, thr);
     const known = logs.map((log, i) => (i === seat ? [...log, ...this.seats[i]!.ahead.map(({ e }) => e)] : log.filter((e) => e.t <= thr)).map(wire));
-    return { v: 1, m: "start", seat, seed, setup, at, tick, thr, logs: known, seq: s.seq, ...this.echo(seat, now) };
+    return { v: 1, m: "start", seat, seed, setup, at, tick, thr, logs: known, seq: s.seq, ...(opened?.length ? { op: opened } : {}), ...this.echo(seat, now) };
   }
 
   private doneMessage(): Extract<FieldServerMessage, { m: "done" }> {

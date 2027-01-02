@@ -6,6 +6,7 @@
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { FieldLag, type FieldPhone } from "./phone";
 import { FIELD_AWAY_MS } from "./protocol";
+import { replayFieldRecord } from "./record";
 
 export interface Watched<S> {
   /** The states either side of the moment, and how far it is from the first to the second, 0 to 1. */
@@ -30,10 +31,18 @@ export class FieldWatch<S extends { tick: number }> {
   private heard: { tick: number; at: number }[] = [];
   private last = 0;
   private looked = 0;
+  private final: S | null = null;
 
   constructor(private readonly phone: FieldPhone<S>) {
     // Whichever player's news is older says how far behind to be. One who has left is not waited for.
     this.lag = new FieldLag(phone, ({ known }) => known.reduce((slow, tick, seat) => (tick >= 0 && (known[slow]! < 0 || tick < known[slow]!) ? seat : slow), 0));
+  }
+
+  /** The match as it ended: the settled game here stops a moment short of it, so the last of it comes from the record. */
+  private ended(): S | null {
+    const record = this.phone.done?.record;
+    if (record) this.final ??= replayFieldRecord(this.phone.game, Number.parseInt(record, 10), this.phone.setup, record).state;
+    return this.final;
   }
 
   look(now: number): Watched<S> | null {
@@ -51,18 +60,20 @@ export class FieldWatch<S extends { tick: number }> {
     const held = this.last - at < TICKS_PER_SECOND ? Math.max(this.last, near) : at;
     this.looked = now;
     // Nothing past the settled end: beyond it a frame is only the phone's own guess.
-    const end = phone.settled.tick;
+    const end = over ? (this.ended() ?? phone.settled).tick : phone.settled.tick;
     const tick = over ? end : Math.min(end, Math.max(0, held));
     this.last = tick;
     const i = Math.min(frames.length - 1, Math.max(0, Math.floor(tick) - frames[0]!.tick));
-    const a = over ? phone.settled : frames[i]!;
+    const a = over ? (this.ended() ?? phone.settled) : frames[i]!;
     const b = over ? a : frames[Math.min(frames.length - 1, i + 1)]!;
     const count = Math.max(0, Math.ceil(phone.startsIn(now) / 1000));
     // Only while this screen itself hears the server can it say who is quiet.
     const hearing = now - phone.heardAt < 1_000;
+    // While both play at once and unseen, no news of a player is no silence, unless the server says they are away.
+    const unseen = phone.game.sealed?.(phone.settled) ?? false;
     const quiet = phone.known.map((known, seat) => {
       const was = this.heard[seat];
-      if (!was || known > was.tick || count > 0 || !hearing) this.heard[seat] = { tick: known, at: now };
+      if (!was || known > was.tick || (unseen && known >= 0) || count > 0 || !hearing) this.heard[seat] = { tick: known, at: now };
       const gone = now - this.heard[seat]!.at;
       return over || gone < WATCH_QUIET_MS ? null : Math.max(0, Math.ceil((FIELD_AWAY_MS - gone) / 1000));
     });

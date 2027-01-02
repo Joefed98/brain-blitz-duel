@@ -24,7 +24,7 @@ import {
   type BeamTrace,
 } from "@/lib/duel/laser";
 import { useGameKeys } from "@/lib/desktop";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { appendAction, decodeActionLog, encodeActionLog, usesActionLog, type LoggedAction } from "@/lib/duel/actionLog";
 import { laserAction, replayLaserActions, replayLaserLog } from "@/lib/duel/laserLog";
 import { HudPills, type HudPillItem } from "@/components/puzzles/HudPills";
@@ -454,11 +454,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const splitterTotal = isLaser ? puzzle.splitterPieces ?? 0 : 0;
   // The round's shots: 3, or a level's own (laser.levels.ts: Easy 5, Expert 2).
   const shotsGiven = laserShotsOf(isLaser ? puzzle : null);
-  const [selected, setSelected] = useState<MirrorKind>("/");
+  const [selected, setSelected] = useShownState<MirrorKind>(stateKey, "selected", "/");
   // laserRev 5 (22 Dec 2026): the glass splitter; the last shot stays drawn; no Undo (a change costs nothing).
   const glass = usesPatternDec22(puzzle, "laser");
   const splitterKind: MirrorKind = glass ? "GL" : "S-";
-  const [last, setLast] = useState<BeamTrace | null>(null);
+  const [last, setLast] = useShownState<BeamTrace | null>(stateKey, "last", null);
   // The pieces that shot was fired with (its beam fades once they change), and the best safe shot so far (its loss finish).
   const [lastPlaced, setLastPlaced] = useState<MirrorPlacement[] | null>(null);
   const [safe, setSafe] = useStageState<{ placed: MirrorPlacement[]; gems: number } | null>(stateKey, "safeShot", () => null);
@@ -487,8 +487,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     },
     [logged, setLog, phaseStartedAt, actionNow],
   );
-  const [shot, setShot] = useState<{ trace: BeamTrace; step: number; done: boolean } | null>(null);
-  const [ghost, setGhost] = useState<number | null>(null);
+  const [shot, setShot] = useShownState<{ trace: BeamTrace; step: number; done: boolean } | null>(stateKey, "shot", null);
+  const [ghost, setGhost] = useShownState<number | null>(stateKey, "ghost", null);
   // The near miss (Joe, 15 Nov 2026): the gem a shot left dark and the moment, shown as "1 gem dark" for a moment.
   const [nearMiss, setNearMiss] = useState<{ gem: number; at: number } | null>(null);
   // The round's in-world finish on the board (the puzzle frame; the Pattern redesign, 14 Dec 2026): display only.

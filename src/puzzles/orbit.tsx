@@ -155,7 +155,8 @@ function useRaceHeight(on: boolean, worldW: number): number | null {
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: OrbitPuzzleData | null = puzzle.type === "orbit" ? puzzle : null;
-  const [canSet, setCanSet] = useState(true);
+  // orbitRev 19 on has no SET CHECKPOINT: nor while the 3-2-1 counts, before the run can say so itself.
+  const [canSet, setCanSet] = useState(() => data?.orbitRev !== ORBIT_REV_CHASE && !isOrbitRace(data?.orbitRev));
   const availability = useRef(true);
   // Dev-only practice jump (?planet=N with the accepted key); such runs are never graded.
   const [devPlanet] = useState(() => (data ? orbitDevPlanet() : null));

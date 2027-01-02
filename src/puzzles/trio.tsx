@@ -41,7 +41,7 @@ import { useAnswerAsked } from "@/lib/duel/noClockAnswer";
 import { trioFull, trioRule, trioRuleOf } from "@/lib/duel/standard/trioRules";
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { soundCue } from "@/lib/fx/soundCues";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { RevealBars, RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
@@ -234,7 +234,7 @@ function TrioStage({ puzzle, phaseStartedAt, roundNow = serverNow, locked, onSub
   const [claims, setClaims] = useStageState<TrioClaim[]>(stateKey ?? `trio-local:${localKey}`, `trioClaims:${key}`, () => []);
   const submitted = useRef("");
   const clock = () => roundNow() - phaseStartedAt;
-  const [picked, setPicked] = useState<number[]>([]);
+  const [picked, setPicked] = useShownState<number[]>(stateKey, "picked", []);
   const [t, setT] = useState(clock);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const board = useRef<HTMLDivElement>(null);

@@ -4,7 +4,7 @@ import { APP_BUILD_ID } from "@/lib/appVersion";
 import { trackSubmission } from "@/lib/appUpdate";
 import { POLICIES, fetchFor, supabaseRead } from "@/lib/net/request";
 import { liveInvited, liveWordIn, liveWordReady } from "@/lib/live/match/phoneWord";
-import { showKnowsTv, showWantedFor } from "@/lib/live/show/phoneShow";
+import { showKnowsTv, showTvSays, showWantedFor } from "@/lib/live/show/phoneShow";
 import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import {
   readOwnAnswers,
@@ -33,6 +33,7 @@ import {
   leaveRoomFn,
   continueFn,
   pageDrawnFn,
+  lobbyReadyFn,
   finishNowFn,
   roomPreviewFn,
   readyUpFn,
@@ -62,6 +63,7 @@ import { rememberLook, rememberedLook, type PlayerLook } from "./playerLook";
 import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow, RoundRevealData } from "./types";
 import type { PuzzleCategory } from "./types";
 import type { RoomSettings } from "./roomSettings";
+import { roomKind, type RoomKind } from "@/lib/party/kind";
 import type { ScoringMode } from "./scoringMode";
 
 export class DuelError extends Error {}
@@ -145,10 +147,10 @@ export async function fetchResults(duelId: string, mySlot: number | null): Promi
 /*  Writes — every one goes through a server function                          */
 /* -------------------------------------------------------------------------- */
 
-export async function createRoom(displayName: string): Promise<{ roomCode: string }> {
+export async function createRoom(displayName: string, /** Chosen from the three pictures; left out without them. */ kind?: RoomKind): Promise<{ roomCode: string }> {
   await ensureSession();
   // The colour and icon this device last chose, used when free (playerLook.ts).
-  const result = await createRoomFn({ data: { displayName, look: rememberedLook() } });
+  const result = await createRoomFn({ data: { displayName, look: rememberedLook(), ...(kind ? { kind } : {}) } });
   return { roomCode: result.roomCode };
 }
 
@@ -185,6 +187,7 @@ export async function setRoomModes(
  * column, its scoring (scoringMode.ts; left out before the migration).
  */
 export async function setRoomSettings(roomId: string, settings: RoomSettings, scoring?: ScoringMode): Promise<void> {
+  const kind = roomKind(settings);
   const result = await setRoomSettingsFn({
     data: {
       roomId,
@@ -195,6 +198,8 @@ export async function setRoomSettings(roomId: string, settings: RoomSettings, sc
       ...(settings.format ? { mode: settings.format.mode, extras: [...settings.format.extras] } : {}),
       ...(scoring ? { scoring } : {}),
       ...(settings.joulz !== undefined ? { joulz: settings.joulz } : {}),
+      // Sent for a room that has a kind, every time: a save without it leaves an ordinary room.
+      ...(kind ? { kind, ...(settings.party ? { showLastRound: settings.party.showLastRound } : {}) } : {}),
     },
   });
   if (!result.ok) throw new DuelError(result.message);
@@ -315,10 +320,11 @@ export async function readyUp(roomId: string, roundNumber: number): Promise<void
 export async function heartbeat(roomId: string): Promise<Record<string, string> | null> {
   // Before a game: the live games this phone can play, so the room's rounds can be dealt live (null while they are off).
   const live = liveWordIn(roomId);
-  const reply = (await heartbeatFn({ data: { roomId, ...(live ? { live } : {}) }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string>; tv?: boolean; show?: true; live?: true };
+  const reply = (await heartbeatFn({ data: { roomId, ...(live ? { live } : {}) }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string>; tv?: boolean; show?: true; stage?: true; live?: true };
   // The TV as the show (5 Dec 2026): while the room's TV plays the room's sounds, this phone keeps only its game's own.
   // The show channel says so itself, and sooner, while this phone has a line to it (live/show/phoneShow.ts).
   if (!showKnowsTv()) setRoomSoundsOnTv(reply?.tv === true);
+  if (reply) showTvSays(reply.stage === true);
   if (reply?.show)
     void showWantedFor(roomId, () => import("@/lib/live/show/show.functions").then(({ showTicketFn }) => () => showTicketFn({ data: { roomId } })));
   // This room may be dealt live rounds (live/match/door.server.ts): this phone finds out what it can play, and says so at once.
@@ -356,6 +362,11 @@ export async function checkMoves(
   moves: string,
 ): Promise<MovesView | null> {
   return (await checkMovesFn({ data: { roomId: duelId, roundNumber, moves }, fetch: fetchFor(POLICIES.read) })) as MovesView | null;
+}
+
+/** "I'm ready", in the lobby of a room whose TV has the game show. */
+export async function readyInLobby(roomId: string): Promise<void> {
+  await lobbyReadyFn({ data: { roomId }, fetch: fetchFor(POLICIES.step) });
 }
 
 /** "Continue" on the round results or standings screen. */

@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
 import { decodeGravityTilts, encodeGravityTilts } from "@/lib/duel/gravity";
 import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { BOARD_FINISH_REDUCED_MS, BOARD_LOSS_MS } from "@/lib/frame/puzzleFrame";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { TOPSY_LOSS_RING_MS, TOPSY_WIN_FLARE_MS, easeTo, restSquare, topsySwitchMark, topsyFit, topsyFrame, type Topsy3dFrame } from "@/lib/three/games/topsy3dLayout";
@@ -742,7 +742,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   const inFrame = useInFrame();
 
   // The dial points the way the tray was last tipped; a tray that turned by itself lets the marbles fall down the screen.
-  const [dial, setDial] = useState<GravityDir>(() => (tiltsHere > 0 ? (tilts[tilts.length - 1] ?? "D") : "D"));
+  const [dial, setDial] = useShownState<GravityDir>(stateKey, "dial", () => (tiltsHere > 0 ? (tilts[tilts.length - 1] ?? "D") : "D"));
   useEffect(() => setDial("D"), [shown]);
 
   const shut = locked || submitted.current || full || over || holding || boardDone;

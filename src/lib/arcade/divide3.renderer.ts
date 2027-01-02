@@ -193,20 +193,20 @@ function line(L: DivideLayout, s: Divide3State, x: number, y: number): Point[] {
   return [cellAt(L, s.anchor), ...s.trail.slice(0, divide3Laid(s)).map((cell) => cellAt(L, cell)), [x, y]];
 }
 /** A place on it, `along` in 1/256 cells. */
-function spot(pts: readonly Point[], along: number, head: number): Point {
+export function spot(pts: readonly Point[], along: number, head: number): Point {
   const i = clamp(along >> 8, 0, pts.length - 2);
   const len = i === pts.length - 2 ? Math.max(1, head - i * 256) : 256;
   const k = clamp01((along - i * 256) / len);
   return [lerp(pts[i]![0], pts[i + 1]![0], k), lerp(pts[i]![1], pts[i + 1]![1], k)];
 }
 /** Part of it on the current path. */
-function stretch(c: Ctx, pts: readonly Point[], from: number, to: number, head: number): void {
+export function stretch(c: Ctx, pts: readonly Point[], from: number, to: number, head: number): void {
   c.beginPath();
   c.moveTo(...spot(pts, from, head));
   for (let i = Math.floor(from / 256) + 1; i * 256 < to && i < pts.length - 1; i++) c.lineTo(...pts[i]!);
   c.lineTo(...spot(pts, to, head));
 }
-function flames(c: Ctx, x: number, y: number, z: number, beat: number, seed: number, low: boolean): void {
+export function flames(c: Ctx, x: number, y: number, z: number, beat: number, seed: number, low: boolean): void {
   glow(c, x, y, 46 * z, AMBER, 0.95);
   glow(c, x, y, 24 * z, FLAME, 1);
   const n = low ? 5 : 8;

@@ -9,7 +9,7 @@ import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement
 import { fillominoLine } from "@/components/puzzles/looksA/lines";
 import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useShownValue, useStageState } from "@/lib/duel/stageState";
 import {
   decodeFillomino,
   encodeFillomino,
@@ -93,10 +93,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const givens = useMemo(() => data?.givens ?? new Array<number>(size * size).fill(0), [data, size]);
   const [entries, setEntries] = useStageState<number[]>(stateKey ?? "fillomino", "fillominoValues", () => new Array<number>(size * size).fill(0));
   // The picked number: the deal's smallest size to start (1 on older stamps).
-  const [tool, setTool] = useState<number>(() => fillominoPadSizes(data)[0] ?? 1);
+  const [tool, setTool] = useShownState<number>(stateKey, "tool", () => fillominoPadSizes(data)[0] ?? 1);
   const [history, setHistory] = useState<number[][]>([]);
   /** The desktop keyboard's cursor (null until an arrow key; a phone never shows it). */
-  const [cursor, setCursor] = useState<number | null>(null);
+  const [cursor, setCursor] = useShownState<number | null>(stateKey, "cursor", null);
   const submitted = useRef(false);
   /** The entries as last written (several squares can be crossed between renders). */
   const live = useRef(entries);
@@ -224,7 +224,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     onRelease: lift,
   });
 
-  const canUndo = active && history.length > 0;
+  const canUndo = useShownValue(stateKey, "undo", active && history.length > 0);
   const anyEntry = entries.some((v, c) => v && !givens[c]);
   const undo = () => {
     if (!canUndo || submitted.current) return;

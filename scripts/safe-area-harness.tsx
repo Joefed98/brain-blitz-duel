@@ -76,6 +76,11 @@ import { Route as RoomsRoute } from "@/routes/rooms";
 import { Route as OneGameRoute } from "@/routes/c.$code";
 import { AnswerReveal } from "@/components/duel/AnswerReveal";
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import { showTvSays } from "@/lib/live/show/phoneShow";
+
+// The show on the room's TV (2 Jan 2027, a harness addition; scripts/screens/tv-show-phones.ts): what the room's heartbeat would say.
+if ((window as unknown as { __harnessShowTv?: boolean }).__harnessShowTv) showTvSays(true);
+Object.assign(window, { __harnessTvSays: showTvSays });
 
 interface Verdict {
   isCorrect: boolean;
@@ -499,6 +504,44 @@ async function boardVisibilityFn() {
  * (with each player's card look, as the server sends it) and a friend's profile.
  */
 type HarnessFriends = { account: unknown; overview: unknown; profile: unknown };
+/** Watching a match (scripts/screens/watch-fixture.ts): the room, its clock counted from now, and a channel that hands over what each phone sent. */
+interface HarnessLook {
+  room: { play: { puzzle: unknown; startedAgo: number; lengthMs: number } | null } & Record<string, unknown>;
+  streams: Record<string, unknown[]>;
+  live: Record<string, number>;
+}
+const watchFixture = () => (window as unknown as { __harnessLook?: HarnessLook }).__harnessLook;
+function watchRoom() {
+  const fixture = watchFixture();
+  if (!fixture) return { ok: false, reason: "closed" };
+  const { play } = fixture.room;
+  const startMs = Date.now() - (play?.startedAgo ?? 0);
+  return { ok: true, room: { ...fixture.room, play: play && { puzzle: play.puzzle, startMs, endMs: startMs + play.lengthMs } } };
+}
+if (watchFixture()) {
+  (window as unknown as Record<string, unknown>)["__DUELZ_LIVE_OPENER__"] = {
+    open(topic: string) {
+      let deliver: ((m: { payload: unknown }) => void) | null = null;
+      const look = /^room-look-.*:(\d+)$/.exec(topic);
+      const channel = {
+        on: (_type: string, _filter: unknown, cb: (m: { payload: unknown }) => void) => ((deliver = cb), channel),
+        subscribe: (cb?: (status: string) => void) => {
+          setTimeout(() => {
+            cb?.("SUBSCRIBED");
+            const { streams, live } = watchFixture()!;
+            const payloads = look ? (streams[look[1]!] ?? []) : /^room-live-/.test(topic) ? Object.entries(live).map(([k, sc]) => ({ k, t: Date.now(), sc })) : [];
+            for (const payload of payloads) deliver?.({ payload });
+          }, 50);
+          return channel;
+        },
+        send: async () => "ok",
+      };
+      return channel;
+    },
+    close() {},
+  };
+}
+
 const friendsFixture = () => (window as unknown as { __harnessFriends?: HarnessFriends }).__harnessFriends;
 /** Profile (phase 2 step 3): the badges, practice progress and rated status Profile, Badges and the card page draw. */
 type HarnessProfile = { badges?: unknown; progress?: unknown; rated?: unknown };
@@ -599,8 +642,13 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   tvShowTicketFn: async () => (window as unknown as { __harnessTvTicket?: unknown }).__harnessTvTicket ?? "off",
   // The look pass (5 Dec 2026): the players' cards by seat slot (window.__harnessTvCards); none when unset.
   tvCardsFn: async () => (window as unknown as { __harnessTvCards?: unknown }).__harnessTvCards ?? {},
-  // The TV as the show (5 Dec 2026): the round winner's replay (window.__harnessTvReplay); none when unset.
-  tvReplayFn: async () => (window as unknown as { __harnessTvReplay?: unknown }).__harnessTvReplay ?? null,
+  // The TV as the show (5 Dec 2026): the round winner's replay (window.__harnessTvReplay); none when unset. A list: whichever round is asked for, as its player's.
+  tvReplayFn: async (ask?: { data?: { round?: number; slot?: number } }) => {
+    const held = (window as unknown as { __harnessTvReplay?: unknown }).__harnessTvReplay ?? null;
+    if (!Array.isArray(held)) return held;
+    const run = (held as { round: number; winner: object }[]).find((r) => r.round === ask?.data?.round);
+    return run ? { ...run, winner: { ...run.winner, ...(ask?.data?.slot === undefined ? {} : { slot: ask.data.slot }) } } : null;
+  },
   friendsOverviewFn,
   friendProfileFn,
   friendsWaitingFn,
@@ -671,6 +719,17 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   fetchDuelByCode,
   fetchPlayers,
   DuelError: class DuelError extends Error {},
+  // The kind of room, Connect a TV and watching (2 Jan 2027, scripts/screens/room-features.ts): what this room's host is let in to.
+  roomFeaturesFn: async () => (window as unknown as { __harnessRoomFeatures?: unknown }).__harnessRoomFeatures ?? null,
+  // Connect a TV (scripts/screens/room-features.ts): the TV's code and room, and the room's TV as its phones see it.
+  pairOpenFn: async () => (window as unknown as { __harnessTvPair?: { open?: unknown } }).__harnessTvPair?.open ?? null,
+  pairPollFn: async () => (window as unknown as { __harnessTvPair?: { poll?: unknown } }).__harnessTvPair?.poll ?? { state: "waiting", expiresInMs: 600_000 },
+  roomTvStatusFn: async () => (window as unknown as { __harnessTvPair?: { status?: unknown } }).__harnessTvPair?.status ?? { tv: "none", mine: false },
+  pairClaimFn: async () => (window as unknown as { __harnessTvPair?: { claim?: unknown } }).__harnessTvPair?.claim ?? { ok: false, reason: "code" },
+  // Watching a match (scripts/screens/watch-fixture.ts): the room as a friend's page is told it, and every look let in.
+  lookRoomFn: async () => watchRoom(),
+  lookOnFn: async () => "ok",
+  watchableRoomsFn: async () => (window as unknown as { __harnessWatchable?: string[] }).__harnessWatchable ?? [],
 };
 
 H.chat = (message) => {
@@ -889,7 +948,7 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
     }
     if (w.screen === "name")
       return (
-        <PhoneShell bare slate>
+        <PhoneShell bare>
           <WelcomeName score={197} onKeep={nothing} />
         </PhoneShell>
       );

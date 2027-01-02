@@ -10,7 +10,7 @@ import { bridgesLine } from "@/components/puzzles/looksA/lines";
 import { useLookFinish } from "@/components/puzzles/looksA/play";
 import "@/polish-logic/bridges.css";
 import { useGameKeys } from "@/lib/desktop";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useShownValue, useStageState } from "@/lib/duel/stageState";
 import {
   bridgePairs,
   bridgesSolvedCounts,
@@ -157,7 +157,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const bridgeTap = useRef<{ bridge: number; x: number; y: number; slip: number } | null>(null);
   /** The finger that taps or drags: another one neither moves it nor lets it go. */
   const finger = useRef<number | null>(null);
-  const [preview, setPreview] = useState<number | null>(null);
+  const [preview, setPreview] = useShownState<number | null>(stateKey, "preview", null);
   /** Boards before each change (a built or removed bridge, a reset), newest last; device memory only. */
   const [history, setHistory] = useState<number[][]>([]);
   const deg = islandDegrees(islands, pairs, current);
@@ -364,7 +364,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   };
 
   const built = current.some((v) => v > 0);
-  const canUndo = active && !submitted.current && history.length > 0;
+  const canUndo = useShownValue(stateKey, "undo", active && !submitted.current && history.length > 0);
   const canReset = active && !submitted.current && built;
   const undo = () => {
     if (!canUndo) return;

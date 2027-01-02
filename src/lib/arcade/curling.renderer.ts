@@ -917,6 +917,8 @@ export interface CurlAim {
   /** curlRev 7 (display only): the finger brushing (world px and when it was last there), and the push while it lasts. */
   brush?: { x: number; y: number; at: number } | null;
   pushing?: boolean;
+  /** Live Curl Champ (display only): the stone in hand is the other player's. It is red, with their rail and ring, and no figure of yours. */
+  rival?: boolean;
   /** curlRev 9 (display only): what the player is asked to do now and where everything ends (curlingGuide.ts), and the level's aids. */
   guide?: CurlGuide | null;
   aids9?: Curl9Aids;
@@ -1790,6 +1792,16 @@ const hallPaint = (past = false): CurlHallPaint => ({
   body: curlStoneSkin(L, true) ? (c, x, y, mine, i, v) => stone(c, x, y, mine, i * 7919, false, v) : null,
 });
 let hallFrame: CurlHallFrame | null = null;
+
+/** The hall with what is on its ice and nothing over it: live Curl Champ's screens have words of their own. */
+export function drawCurlingWorld(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, nowMs: number, look: GameLook = NO_LOOK): void {
+  L = look;
+  try {
+    paintCurlHallFrame(ctx, curlHallFrame(s, aim, nowMs, null), hallPaint());
+  } finally {
+    L = NO_LOOK;
+  }
+}
 
 /** curlRev 7's frame (December 2026's signed arena, curlingHall.renderer.ts), then its screen and the push's power. */
 function drawCurlingHall(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, nowMs: number): void {

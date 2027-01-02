@@ -21,7 +21,7 @@ import { dangle } from "./captain2d/dangle.data";
 import { hanglow } from "./captain2d/hanglow.data";
 import { run } from "./captain2d/run.data";
 import { wall } from "./captain2d/wall.data";
-import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
+import { courseGhostsNow, drawGhostEdge, drawGhostFigure, drawGhostPath, nearestCourseGhosts } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import { MR, MR_FLIP, moonRaceBody, moonRaceClimbedPx, moonRaceCfg, moonRaceSurface, SURF_VINE, type MoonRaceState } from "./moonRace";
 import {
@@ -467,6 +467,13 @@ export function mcPlay(c: Ctx, s: MoonRaceState, size: CanvasSize): void {
         under(q, s, sy, events);
         for (const e of nearestCourseGhosts(courseGhostsNow(), s.x, s.y)) {
           const [x, y] = [mcX(e.gx), sy(e.gy >> 8)];
+          if (e.run) {
+            const top = y < 30;
+            if (e.past) drawGhostPath(q, e, (e.past as MoonRaceState[]).map((r) => ({ x: mcX(r.x), y: sy(r.y / 256) })), 4);
+            if (top || y > f.H - 12) drawGhostEdge(q, e, { x, y: top ? 4 : f.H - 4 }, 0, top ? -1 : 1, f.k, MC_W);
+            else drawGhostFigure(q, e, { x: x - 40, y: y - 40, w: 80, h: 80 }, (g2) => mcDraw(g2 as Ctx, sy, moon, mcPose(e.run as MoonRaceState), { plain: true }), MC_W, f.k);
+            continue;
+          }
           drawGhostFigure(q, e, { x: x - 40, y: y - 40, w: 80, h: 80 }, (g2) => mcDraw(g2 as Ctx, sy, moon, mcFlying(celebrate, x, e.gy >> 8, e.gx > 195, 0, mcTall(s)), { plain: true }), MC_W);
         }
       },

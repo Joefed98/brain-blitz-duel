@@ -4,6 +4,7 @@
  */
 
 import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { TV_SHOW_ENABLED } from "@/config/tvShowConfig";
 import { CHAT_MAX, COUNT_MAX, ID_MAX, SHORT_MAX } from "./inputLimits";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -229,7 +230,7 @@ export const sendReactionFn = createServerFn({ method: "POST" })
     if (watch.data === "playing") return { ok: false as const, message: WATCH_REACTION_PLAYING };
     // The show channel: a receipt the phone may show the room's TV, now that the reaction is through. Off: nothing more is said.
     const receipt = async () => {
-      if (!SHOW_CHANNEL_ENABLED) return {};
+      if (!SHOW_CHANNEL_ENABLED && !(TV_SHOW_ENABLED && (await (await import("@/lib/tv/show/door.server")).roomHasShow(await admin(), data.roomId, Date.now())))) return {};
       const { showReceipt } = await import("@/lib/live/show/app.server");
       return showReceipt(data.roomId, approved.sender.player_slot, data.emoji, Date.now()).catch(() => ({}));
     };

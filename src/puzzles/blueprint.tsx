@@ -42,7 +42,7 @@ import {
 import { blueprintInstructions } from "@/lib/duel/blueprintText";
 import { serverNow } from "@/lib/duel/clock";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
@@ -524,7 +524,7 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const framed = usePuzzleFrameOn();
   /** The December 2026 look: blueprintRev 2's live round. The platform's quarter turns are the camera's alone. */
   const look = Boolean(deal && blueprintCheckedRules(deal)) && framed;
-  const [turn, setTurn] = useState(0);
+  const [turn, setTurn] = useShownState(stateKey, "turn", 0);
   const clock = useFinishClock("blueprint", BLUEPRINT_FINISH_MS);
 
   const encoded = encodeBlueprintLog(events);

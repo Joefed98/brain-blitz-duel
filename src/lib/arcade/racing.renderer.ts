@@ -18,6 +18,7 @@ import { slowPaint } from "./slowFrames";
  * racingRev 2 adds the start: the car on its grid box at the line, a gantry of five red lights over the road coming on
  * one a second with a large 5-4-3-2-1, then all out and GO (display of racingLightsOn, the sim's own schedule).
  */
+import { liveRivalsNow } from "./courseGhosts.renderer";
 import { finishPlaqueLive } from "./finishPlaque.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
@@ -58,7 +59,7 @@ import {
 import { lookKey, NO_LOOK, type GameLook } from "./skins/look";
 import { skinReducedMotion, skinTime } from "./skins/motion.renderer";
 import { drawRacing6Flat, racing6Backdrop, type FlatRival } from "./racing6Flat.renderer";
-import { end6Rival, RIVAL6_SIZE } from "@/lib/three/games/racing6Layout";
+import { end6Car, RIVAL6_SIZE } from "@/lib/three/games/racing6Layout";
 import { LAT_M, S_M } from "@/lib/three/games/racing3dLayout";
 import {
   carGoldSparkles,
@@ -1973,9 +1974,10 @@ function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6F
       if (q.rival) return { s: q.s, x: q.x, alpha: 1, ghost: { key: "rival", name: "", colour: q.colour, gx: q.s, gy: q.x, recorded: false, clear: Math.max(up(1, 4.5, dz), up(0.6, 2, dx)) } };
       return { s: q.s, x: q.x, alpha: 0.45 + 0.55 * Math.max(up(3.4, 6.4, dz), up(1.9, 2.5, dx)), paint: racingCarPaint({ skin: q.skin ?? null, world: null }) };
     });
+    if (!fin) for (const q of liveRivalsNow<RacingState>()) rivals.push({ s: q.run.s, x: q.run.x, alpha: q.run.s < state.s ? 0.35 : 0.7, paint: null, live: q });
     if (fin) {
-      const e = end6Rival(run, fin.how, fin.t, lanes);
-      rivals.push({ s: state.s + e.gap / S_M, x: e.x, alpha: 1, size: RIVAL6_SIZE[fin.how], paint: null });
+      const e = end6Car(run, fin.how, fin.t, lanes);
+      if (e) rivals.push({ s: state.s + e.gap / S_M, x: e.x, alpha: 1, size: RIVAL6_SIZE[fin.how], paint: null });
     }
     lay(shake.dx, shake.dy);
     const out = drawRacing6Flat(g, state, v, rivals, { over: !!fin, coarse, still, paint: racingCarPaint(SK) });

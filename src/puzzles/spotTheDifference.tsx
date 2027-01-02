@@ -1,5 +1,6 @@
 import { sameLockedBoard } from "./sameLockedBoard";
 import { spotLine } from "@/components/puzzles/attention/signedLines";
+import { useShownState } from "@/lib/duel/stageState";
 import { SWEET_NAMES } from "@/components/puzzles/refreshIcons";
 import { registerFxPreview, soundCue } from "@/components/puzzles/speedFx";
 import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
@@ -407,7 +408,7 @@ function Stage(props: PuzzleStageProps) {
   return usesPaintedSpot(props.puzzle) ? <PaintedStage {...props} /> : <ShapeStage {...props} />;
 }
 
-function ShapeStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function ShapeStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const data = puzzle.type === "spotdiff" ? puzzle : null;
   // A level's pictures (stage 3 of the Attention overhaul) have their own grid; every other round today's 8 × 6.
   const grid = spotGridOf(data);
@@ -417,9 +418,9 @@ function ShapeStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnsw
   const twoPictures = scenes.length > 1;
   const key = scenes.map((sc) => sc.top.map((s) => `${s.cell}${s.kind}${s.colour}`).join("|")).join("/");
   const allGroups = useMemo(() => scenes.map((sc) => differenceGroups(sc.top, sc.bottom)), [key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [scene, setScene] = useState(0);
-  const [taps, setTaps] = useState<number[][]>(() => scenes.map(() => []));
-  const [wrong, setWrong] = useState<number | null>(null);
+  const [scene, setScene] = useShownState(stateKey, "scene", 0);
+  const [taps, setTaps] = useShownState<number[][]>(stateKey, "taps", () => scenes.map(() => []));
+  const [wrong, setWrong] = useShownState<number | null>(stateKey, "wrong", null);
   // Stage 12 F2: the solve's finish: the last picture's rings redrawn gold in turn, counted, Spotted on a full find.
   const [solved, setSolved] = useState(false);
   // Joe's rule (5 Dec 2026): the differences' own glow plays first, in full; the gold rings and count follow.

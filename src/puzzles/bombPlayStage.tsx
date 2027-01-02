@@ -25,7 +25,7 @@ import {
 } from "@/lib/duel/attentionPlay/bombDefusal";
 import { cutAction, decodeBombActions, isCut, pressAction, type BombAction, type BombButton, type WireColour } from "@/lib/duel/bomb";
 import type { BombClue } from "@/lib/duel/bombClues";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { BOMB_TIME_MS, type BombPuzzleData } from "@/lib/duel/types";
 import { useGameKeys } from "@/lib/desktop";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
@@ -67,7 +67,7 @@ export function BombPlayStage({ puzzle, phaseStartedAt, now, locked, onSubmit, o
   const [actions, setActions] = useStageState<BombAction[]>(stateKey, "bombActions", () => []);
   const [failure, setFailure] = useStageState<Failure | null>(stateKey, "bombFailure", () => null);
   const [frozenAt, setFrozenAt] = useState<number | null>(null);
-  const [tapped, setTapped] = useState<number | null>(null);
+  const [tapped, setTapped] = useShownState<number | null>(stateKey, "tapped", null);
   const submitted = useRef(false);
   const clues = useMemo(() => (bomb && bombPlayClues(bomb)) || [], [bomb]);
   const buttons = useMemo(() => (bomb ? displayButtons(bomb, true) : []), [bomb]);

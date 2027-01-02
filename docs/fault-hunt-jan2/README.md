@@ -131,7 +131,8 @@ High Rise (skylineRev 16) and Grappler (swingRev 24) already keep an early tap: 
 | Second lap. A room of 3, four arcade rounds: the host leaves by the game's menu in round 2, the other two play on | Its first build | To the end. The host is out with nothing scored for that round; the others' totals as stored, the same on both phones |
 | Second lap. A room of 2, three arcade rounds, for the replays and the final board | Its second build | To the end. The scores held still through every replay; totals as stored |
 | Second lap. Two overlapping thumbs on Forage, Roundabout, Swapword, Nucleus, Interlock, Integer Pyramid, Loopline and Checkout; a fast stroke on Mosaic and Chroma Lines (`scripts/fault-hunt/thumbs.ts`) | Its first build | Every touch counted |
-| Second lap, again on the merge with the batch's latest. The room of 3 whose host leaves in round 2; two overlapping thumbs on Forage, Roundabout, Swapword and Nucleus | Its last build | To the end. 124 and 94 on both phones, as stored; the scores held still in both replay folds; every touch counted |
+| Second lap, again on the merge with the batch's latest. The room of 3 whose host leaves in round 2; two overlapping thumbs on Forage, Roundabout, Swapword and Nucleus | Its third build | To the end. 124 and 94 on both phones, as stored; the scores held still in both replay folds; every touch counted |
+| Second lap, on the latest merge. A room of 2, three arcade rounds, for the final board | Its last build | To the end. 81 and 63 on both phones, as stored; the scores, rounds and figures never moved as the play of the game came and went |
 
 “Build” in the rows not marked “Second lap” means the first lap's. A board won by forfeit, which is laid out the same way now, was never played.
 
@@ -162,7 +163,19 @@ results-meter, retirement, reveal-palette, reveal-score, room-practice-parity, r
 security-authority, security-rooms, security-trials, server-functions, server-input, share, show-kit, skyline-overhaul, slipstream, slipstream-v2,
 sound-controls, sound-review-fixes, speed-levels, speed-overhaul, strategy-overhaul, swing-overhaul, tap-mapping, the three-* set (curling, downhill,
 minigolf, outpost, pool, racing, rally, tilt), thumb-row, tightfit, tilt-rev12, untangle, vertigo-race, vertigo-roll, wavefront19, wavefront-phone,
-word-completion, word-demos, word-overhaul, word-star; 95 more puzzle checks run beside each touch fix; types (`tsc --noEmit`).
+word-completion, word-demos, word-overhaul, word-star; types (`tsc --noEmit`).
+
+Passed beside the puzzles' touch fixes. Word: word-polish, word-redesign, puzzle-input-tuning, depth-wordsmith, wordsmith-levels, wordsmith-variable,
+forage-play, forage-verdict, forage-clock, wordhunt-levels, depth-wordhunt, roundabout-play, letterwheel, letterwheel-levels, swapword, swapword-play,
+swapword-levels, interlock-play, tilegrid-levels, tile-grid-word-count. Number: number-pyramid, number-pyramid-partial, number-overhaul-equation-pyramid,
+number-levels-equation-pyramid, number-overhaul-checkout-kakuro, number-levels-checkout-kakuro, number-overhaul-measure-numline,
+number-levels-measure-numline, number-ballpark-bulls, number-redesign. Attention: attention-demos, -levels, -pattern, -play, -redesign and -rework. Pattern:
+pattern-attention-speed-review-fixes, tessellate-joins, pattern-redesign-blockparty, -flow, -gravity, -gravity-browser, -iceslide, -laser and -push, pattern-overhaul-blockparty,
+-blockparty-levels, -unblock, -unblock-levels, -flow, -flow-levels, -gravity, -gravity-levels, -iceslide, -iceslide-levels, -laser, -laser-levels, -push and -push-levels, push-plate, rings5, tiles-rings, gridlock-joint,
+blueprint, blueprint-kept, blueprint-checked, chroma-lanes, gravity4, iceslide-portals, laser, laser-log, laser-tower-maze, lightbender-glass,
+nonogram-pair-flood, push-walk, skid-save, topsy-line, topsy-switch, tubes-safe-bomb. Logic: logic-1-steps, -agreed-b-legacy, -art, -current, -deadline, -demos,
+-overhaul-1, -overhaul-2, -polish and -review-fixes, bridges, depth-labyrinth, fences, fillomino, loopline-agreed, onematch, onematch-polish, roundtrip,
+roundtrip-agreed, roundtrip-200, shikaku-lightup, trail, trail-excursion, turntable-gears, turntable-trains, turntable-turns, untangle-legal.
 
 Run again on the merge with the batch's latest (the puzzle levels' second lap included): fault-hunt, touch, blockzone-soft, security-authority, server-input,
 replay-flow, replay-board, results-meter, rated-screens, link-join, design-lint, nucleus-play, word-overhaul, wordsmith-levels, fragile, fragile-pace,

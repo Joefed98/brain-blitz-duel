@@ -6,6 +6,8 @@ Every app screen on one small set. The set itself, in every state, is `set/set.p
 Each group has four sheets, before on the left of each pair and after on the right: `375-dark`, `375-light`, `390-dark`
 and `390-light` (375×667 and 390×844). They are drawn by `bun scripts/shots/one-style.ts shots <dir> --list=<names>` from the
 screens the checks use, with made-up players; names, times and "s left" differ between two drawings of one screen.
+The batch moved on between the two drawings, so game counts, star totals and round lengths differ too. Promoted and the round
+title are drawn with their lit backdrop on, as on a phone with a graphics chip; a browser without one skips it (the pace work).
 
 Nothing here has been looked at on a phone.
 

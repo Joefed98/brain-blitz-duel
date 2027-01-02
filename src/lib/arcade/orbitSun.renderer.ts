@@ -12,7 +12,7 @@ import { reducedMotion as prefersReducedMotion } from "./art.renderer";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 
 import type { ArenaSceneView } from "./arenaScene.renderer";
-import { courseGhostsNow, drawGhostFigure, ghostHeading, nearestCourseGhosts } from "./courseGhosts.renderer";
+import { courseGhostsNow, drawGhostEdge, drawGhostFigure, drawGhostPath, ghostHeading, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { beginWorlds, BITS, BOOMS, CRAFT, dimRocks, glowOf, orbitArtVersion, orbitImage, plumeOf, RIVER, riverStrip, ROCKS, SMOKE, worldSprite, type World } from "./orbitArt.renderer";
 import { ORBIT_BELT_SPAN, ORBIT_EIGHT, ORBIT_TOTAL, orbitBeltOffset, orbitBeltStart, orbitLobes, orbitPos, pathOffset, type Planet } from "./orbit";
 import { paintOrbitLoss, paintOrbitWin } from "./orbitFinish.renderer";
@@ -1091,7 +1091,11 @@ function paintPlay(v: Scene, m: Memory, sun: Sun, sunlit: boolean): void {
   if (ghosts.length)
     for (const g of nearestCourseGhosts(ghosts, s.x, s.y)) {
       const p = lens.at(g.gx / FP, g.gy / FP), px = Math.min(38, long * p.s);
-      if (p.y < v.top - 10 || p.y > v.foot + 10) continue;
+      if (g.past) drawGhostPath(ctx, g, (g.past as { x: number; y: number }[]).map((r) => lens.at(r.x / FP, r.y / FP)), 3);
+      if (p.y < v.top - 10 || p.y > v.foot + 10) {
+        if (g.run) drawGhostEdge(ctx, g, { x: p.x, y: p.y < v.top ? v.top + 2 : v.foot - 2 }, 0, p.y < v.top ? -1 : 1, 1, PICTURE.w);
+        continue;
+      }
       drawGhostFigure(ctx, g, { x: p.x - px / 2, y: p.y - px / 2, w: px, h: px }, (c) => paintCraft(c, p, ghostHeading(g) + Math.PI / 2, 0, px), PICTURE.w);
     }
   if ((s.warp ?? 0) > 2) {

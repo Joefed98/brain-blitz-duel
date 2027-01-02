@@ -38,7 +38,24 @@ export type ShowClientMessage =
   /** How far through a puzzle, 0 to SHOW_FAR_MAX: a puzzle has no live score. */
   | { v: 1; m: "far"; pr: number; r?: number }
   /** The app's own receipt for a reaction it has let through (`sendReactionFn`). */
-  | { v: 1; m: "react"; ok: string };
+  | { v: 1; m: "react"; ok: string }
+  /** A piece of this phone's own run, in a round the TV may show being played (pictured.ts). */
+  | ({ v: 1; m: "pic"; r: number } & ShowPiece);
+
+/**
+ * A piece of a player's inputs, as they were made: from input `n` of the run up to tick `tk`, every input of which it holds
+ * or an earlier piece did. `e`: input events; `p`: a tap game's ticks (../follow/wire.ts writes and reads both). `at`: the
+ * furthest the player had got along the course by then, where the game is one.
+ */
+export interface ShowPiece {
+  n: number;
+  tk: number;
+  at?: number;
+  e?: string;
+  p?: string;
+}
+/** A piece is never longer than this, so a message stays inside the channel's own limit. */
+export const SHOW_PIECE_CHARS = 3_600;
 
 /** How a room's match on one field stands (section 12), by seat. */
 export interface ShowRace {
@@ -65,6 +82,8 @@ export type ShowServerMessage =
   | ({ v: 1; m: "race" } & ShowRace)
   /** `code`: an emoji, or an emote of a pack its sender has equipped. */
   | { v: 1; m: "react"; id: string; slot: number; code: string }
+  /** Pieces of the runs, each once everyone still playing has been where it is (host.ts `released`): slot, the piece. */
+  | { v: 1; m: "pics"; r: number; s: [number, Omit<ShowPiece, "at">][] }
   /** The code no longer opens this room. */
   | { v: 1; m: "end"; reason: "code" | "ended" | "busy" }
   /* To a phone: whether a TV is showing the room, and has its sound on. */

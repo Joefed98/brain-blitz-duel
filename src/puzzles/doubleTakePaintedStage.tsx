@@ -5,6 +5,7 @@
  * tap grid, doubleTakePainted.ts). Display only.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useShownState } from "@/lib/duel/stageState";
 import { useGoalProgress, useGoalText } from "@/components/duel/GameFrame";
 import { PlayActions, PlayButton } from "@/components/frame/Placement";
 import { attnSound } from "@/components/puzzles/attention/attentionFx";
@@ -257,13 +258,13 @@ export function ScenePanel({
 
 const prefersReduced = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const data = puzzle.type === "spotdiff" ? puzzle : null;
   const pictures = useMemo(() => (data ? paintedPictures(data) : []), [data]);
   const key = JSON.stringify(data?.painted ?? null);
   const mirrored = spotMirrored(data);
-  const [scene, setScene] = useState(0);
-  const [taps, setTaps] = useState<number[][]>(() => pictures.map(() => []));
+  const [scene, setScene] = useShownState(stateKey, "scene", 0);
+  const [taps, setTaps] = useShownState<number[][]>(stateKey, "taps", () => pictures.map(() => []));
   const [wrong, setWrong] = useState<{ panel: number; x: number; y: number; at: number } | null>(null);
   const [foundAt, setFoundAt] = useState<Readonly<Record<string, number>>>({});
   const submitted = useRef("");

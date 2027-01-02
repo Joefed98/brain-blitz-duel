@@ -6,7 +6,8 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { num, oneOf, record, text, uuid } from "@/lib/validate";
+import { rankedDealing } from "@/lib/live/match/rankedGames";
+import { listOf, num, oneOf, optional, record, text, uuid } from "@/lib/validate";
 
 import type { Stakes } from "./stakes.server";
 import { RATED_CHOICES_ON, RATED_FORMATS_ON } from "@/config/matchmakingConfig";
@@ -43,32 +44,60 @@ function idText(value: unknown, field: string): string {
   return text(value, 64, field);
 }
 
+/** This player missed the start of a live game and is back in the room: the match goes on (rated.server.ts stayAfterNoShow). */
+export const ratedStayFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string }) => ({ roomId: uuid(record(input)["roomId"], "roomId") }))
+  .handler(async ({ data, context }): Promise<{ stays: boolean }> => {
+    const from = await setup(context.userId, false);
+    const stays = await from.rated.stayAfterNoShow(from.client, data.roomId, context.userId, Date.now());
+    return { stays: await answered(from, { roomId: data.roomId }, context.userId, stays) };
+  });
+
+/**
+ * Live rounds in Ranked (docs/rated/live-ranked.md). `live`, sent: the live games this phone can play, said only by one the
+ * server has told it may; kept before anything else, so a match made in this very call has it. Answered: this player is let
+ * in, so their phone may ask the live server and say. While the switch is off nothing is sent, read, kept or answered.
+ */
+const liveWordOf = (value: unknown): string[] | undefined => optional(value, (v) => listOf(v, 32, (x, f) => text(x, 40, f), "live"));
+async function hearLive(client: Awaited<ReturnType<typeof setup>>["client"], userId: string, live: string[] | undefined): Promise<void> {
+  if (live && rankedDealing()) await (await import("@/lib/live/match/ranked.server")).noteRankedWord(client, userId, live, Date.now());
+}
+async function letIn(client: Awaited<ReturnType<typeof setup>>["client"], userId: string): Promise<{ live?: true }> {
+  return rankedDealing() && (await (await import("@/lib/live/match/ranked.server")).rankedLetIn(client, userId)) ? { live: true } : {};
+}
+
 export const ratedStatusFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<RatedStatus> => {
+  .handler(async ({ context }): Promise<RatedStatus & { live?: true }> => {
     const { client, rated } = await setup(context.userId, false);
-    return rated.ratedStatus(client, context.userId);
+    const status = await rated.ratedStatus(client, context.userId);
+    return status.open ? { ...status, ...(await letIn(client, context.userId)) } : status;
   });
 
 export const ratedQueueJoinFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { format: string; choice: string; accepts?: boolean }) => {
+  .inputValidator((input: { format: string; choice: string; accepts?: boolean; live?: string[] }) => {
     const body = record(input);
     // `accepts`: this phone knows Accept and Decline (docs/rated/accept.md). Anything but true is a phone that doesn't.
     // Any short string: joinQueue answers an unknown format or choice with its own refusal.
-    return { format: text(body["format"], 16, "format"), choice: text(body["choice"], 32, "choice"), accepts: body["accepts"] === true };
+    return { format: text(body["format"], 16, "format"), choice: text(body["choice"], 32, "choice"), accepts: body["accepts"] === true, live: liveWordOf(body["live"]) };
   })
   .handler(async ({ data, context }): Promise<JoinOutcome> => {
     const { client, rated } = await setup(context.userId, false);
+    await hearLive(client, context.userId, data.live);
     // A guest never sends a name: rated play seats them under their generated energy name (guestName.server.ts).
     return rated.joinQueue(client, context.userId, { format: data.format, choice: data.choice }, Date.now(), undefined, { accepts: data.accepts });
   });
 
 export const ratedQueuePollFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<QueuePoll | { busy: true }> => {
+  // Most phones, and every older page, send nothing at all.
+  .inputValidator((input?: { live?: string[] }) => ({ live: input === undefined ? undefined : liveWordOf(record(input)["live"]) }))
+  .handler(async ({ data, context }): Promise<QueuePoll | { busy: true }> => {
     const { client, allowed, rated } = await setup(context.userId, true);
     if (!allowed) return { busy: true };
+    await hearLive(client, context.userId, data.live);
     return rated.pollQueue(client, context.userId, Date.now());
   });
 
@@ -149,11 +178,12 @@ export const ratedSettleFn = createServerFn({ method: "POST" })
 
 export const ratedRematchFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { matchId: string }) => ({ matchId: idText(record(input)["matchId"], "matchId") }))
+  .inputValidator((input: { matchId: string; live?: string[] }) => ({ matchId: idText(record(input)["matchId"], "matchId"), live: liveWordOf(record(input)["live"]) }))
   .handler(async ({ data, context }): Promise<RematchOutcome> => {
     const id = idOf(data.matchId);
     if (!id) return { state: "closed" };
     const { client, rated } = await setup(context.userId, false);
+    await hearLive(client, context.userId, data.live);
     return rated.requestRematch(client, context.userId, id, Date.now());
   });
 

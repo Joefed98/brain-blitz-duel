@@ -36,6 +36,13 @@ export function hasContinued(player: DuelPlayerRow, round: number, phase: Contin
   return player.ready_round >= continueMark(round, phase);
 }
 
+/**
+ * "I'm ready" in the lobby of a room whose TV has the game show (docs/live/tv-show.md), in the same column: below every mark a
+ * game makes, so once the room has started it says nothing. Shown, never waited for: the host starts when they like.
+ */
+export const LOBBY_READY = 1;
+export const lobbyReady = (player: Pick<DuelPlayerRow, "ready_round">): boolean => player.ready_round >= LOBBY_READY;
+
 /** Seen by the server within the disconnect window. */
 export function isConnected(player: DuelPlayerRow, now: number): boolean {
   const seen = Date.parse(player.last_seen_at);

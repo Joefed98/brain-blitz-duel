@@ -17,8 +17,8 @@ export interface LiveRoundProps {
   round: number;
   puzzle: PuzzleData;
   mySlot: number;
-  /** Nothing more comes down this phone's line, and how it ended. */
-  onOver(how: LiveEnding): void;
+  /** Nothing more comes down this phone's line, and how it ended: with a room's match, once it is stored. */
+  onOver(how: LiveEnding, record?: string): void;
   people: readonly LivePerson[];
   head: HTMLElement | null;
   final: boolean;
@@ -32,8 +32,13 @@ export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, peopl
   const [seat, setSeat] = useState<LiveSeat | null>(null);
   const [said, setSaid] = useState<{ state: MatchLineState; why: string }>({ state: "connecting", why: "" });
   const [Screen, setScreen] = useState<ComponentType<LiveScreenProps> | null>(null);
+  /** How it ended has been said. */
+  const told = useRef(false);
   const over = useRef(onOver);
-  over.current = onOver;
+  over.current = (how, record) => {
+    told.current = true;
+    onOver(how, record);
+  };
   // Mounted once a round (the caller's key), so the puzzle is the round's own.
   useEffect(() => {
     let gone = false;
@@ -48,8 +53,8 @@ export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, peopl
       if (state === "refused") over.current("none");
       if (state !== "settled" || !mine) return;
       const { done } = mine.phone;
-      const began = mine.kind === "crowd" || mine.phone.settled !== null;
-      over.current(done?.kept === "stored" || done?.kept === "held" ? done.kept : began ? "void" : "never");
+      const began = mine.phone.settled !== null;
+      over.current(done?.kept === "stored" || done?.kept === "held" ? done.kept : began ? "void" : "never", (mine.kind === "crowd" && done?.kept === "stored" && done.record) || undefined);
     };
     void Promise.all([load(), take({ roomId, round, puzzle, onState })]).then(
       ([screen, taken]) => {
@@ -67,6 +72,8 @@ export default function LiveRound({ roomId, round, puzzle, mySlot, onOver, peopl
       },
     );
     return () => {
+      // The room moved on with this line never in a match: there was none here.
+      if (!told.current && mine?.kind === "field" && mine.phone.settled === null) over.current("none");
       gone = true;
       mine?.stop();
     };
