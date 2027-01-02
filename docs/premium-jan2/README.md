@@ -46,6 +46,7 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 | Gemstone | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/matchup/look/amethyst-cut-mid-390x844.png) | [Centre][matchup] | [Right][matchup] | Stone contact light, facets and settling | Median 16.7 → 16.7, mean 26.4 → 22.9, p95 50.0 → 49.9. Both means lower, tall p95 up. | PASS assets, reveal-score-check, score-bug-check. Pending arcade-play-check, arcade-fx-check, arcade-self-replay-check |
 | Coral Pop | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/bubble/look/mid-390x844.webp) | [Centre][bubble] | [Right][bubble] | Reef reflections, rim light and burst | Median 16.7 → 16.7, mean 29.7 → 24.1, p95 66.6 → 33.4. Both means and p95 lower. | PASS assets, e6-check, reveal-score-check. Pending arcade-play-check, arcade-fx-check, arcade-self-replay-check |
 | Interlock | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/tilegrid/look/sheet.png) | [Centre][tilegrid] | [Right][tilegrid] | Raised tiles, ring light and a softer landing | Median 16.7 → 16.7, mean 30.9 → 24.5, p95 83.3 → 66.6. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, depth-tilegrid-check |
+| Double Take | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/spotdiff/look/spotdiff.png) | [Centre][spotdiff] | [Right][spotdiff] | Image depth and finish movement | Median 16.7 → 16.7, mean 29.1 → 19.8, p95 66.6 → 33.3. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, depth-doubletake-check |
 
 [letterwheel]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/letterwheel
 [strikeout]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/strikeout
@@ -89,3 +90,4 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 [matchup]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/matchup
 [bubble]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/bubble
 [tilegrid]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/tilegrid
+[spotdiff]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/spotdiff

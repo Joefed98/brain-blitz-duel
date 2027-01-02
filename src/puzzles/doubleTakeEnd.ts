@@ -33,7 +33,9 @@ const circle = (g: Ctx, x: number, y: number, r: number) => {
 /** A gold ring; `tick` 0 … 1 is its small tick (while the round is played). */
 export function drawFound(g: Ctx, at: Point, r: number, pop = 1, tick = 1): void {
   if (pop <= 0) return;
-  const k = 1.35 - 0.35 * pop;
+  // Close quickly on the find, then settle the rim. The still frame has pop = 1.
+  const remaining = 1 - pop;
+  const k = 1 + remaining * remaining * (0.48 * remaining - 0.13);
   g.save();
   g.globalAlpha *= Math.min(1, pop * 1.5);
   g.strokeStyle = EDGE;
@@ -43,9 +45,14 @@ export function drawFound(g: Ctx, at: Point, r: number, pop = 1, tick = 1): void
   g.stroke();
   g.strokeStyle = RING;
   g.lineWidth = tick > 0 ? 3.7 : 2.9;
-  circle(g, at.x, at.y, r * k);
   g.stroke();
   if (tick > 0) {
+    // The brass catches the light above the picture, away from the check.
+    g.beginPath();
+    g.arc(at.x, at.y, r * k - 0.65, Math.PI * 1.08, Math.PI * 1.57);
+    g.strokeStyle = "#FFF6CB";
+    g.lineWidth = 1.2;
+    g.stroke();
     const x = at.x + r * 0.71 * k;
     const y = at.y - r * 0.71 * k;
     g.globalAlpha *= tick;
@@ -75,14 +82,15 @@ export function drawWrong(g: Ctx, at: Point, a: number): void {
   g.globalAlpha = a;
   glow(g, at.x, at.y, 34, "255,40,80", 0.75);
   g.lineCap = "round";
+  // Reuse the centre line for the enamel, its bevel and a reflected edge.
+  g.beginPath();
+  g.moveTo(at.x - 8.5, at.y - 8.5);
+  g.lineTo(at.x + 8.5, at.y + 8.5);
+  g.moveTo(at.x + 8.5, at.y - 8.5);
+  g.lineTo(at.x - 8.5, at.y + 8.5);
   for (const [width, colour] of [[10, "#4A0A22"], [6, "#FF5468"], [1.8, "rgba(255,214,214,0.85)"]] as const) {
     g.strokeStyle = colour;
     g.lineWidth = width;
-    g.beginPath();
-    g.moveTo(at.x - 8.5, at.y - 8.5);
-    g.lineTo(at.x + 8.5, at.y + 8.5);
-    g.moveTo(at.x + 8.5, at.y - 8.5);
-    g.lineTo(at.x - 8.5, at.y + 8.5);
     g.stroke();
   }
   g.restore();
