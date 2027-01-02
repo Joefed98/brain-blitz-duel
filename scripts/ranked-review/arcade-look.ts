@@ -1,6 +1,6 @@
 /**
  * bun scripts/ranked-review/arcade-look.ts <type> [--part=none,good,beginner,levels] : look.ts's pictures for an arcade game in one browser: nobody
- * playing (10 s), the good computer player's whole round on Normal and the beginner's, and the first half minute of Expert and 15 s of Easy and Hard. Writes to
+ * playing (10 s), the good computer player's whole round on Normal, the first half minute of the beginner's and of Expert, and 15 s of Hard. Writes to
  * look.ts's folder as <level>-<shot>-<who>.jpg and prints text sizes, faults and frame gaps (software drawing: not a phone's).
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -62,8 +62,8 @@ async function play(level: Level, who: string | null, at: number[], toEnd: boole
 const parts = (opt("part") ?? "none,good,beginner,levels").split(",");
 if (parts.includes("none")) await play("normal", null, [1, 10], false);
 if (parts.includes("good")) await play("normal", opt("who") ?? "good", (opt("at") ?? "2,5,8,12,16,20,25,30,40,50,60,70,80").split(",").map(Number), true);
-if (parts.includes("beginner")) await play("normal", "beginner", [3, 8, 15, 30, 60], true);
-if (parts.includes("levels")) for (const l of ["easy", "hard", "expert"] as const) await play(l, "good", l === "expert" ? [5, 15, 28] : [15], false);
+if (parts.includes("beginner")) await play("normal", "beginner", [3, 15, 30], false);
+if (parts.includes("levels")) for (const l of ["hard", "expert"] as const) await play(l, "good", l === "expert" ? [5, 15, 28] : [15], false);
 for (const l of ["easy", "hard", "expert"] as const) if (parts.includes(l)) await play(l, "good", [5, 15, 28], false);
 await browser.close();
 process.exit(0);
