@@ -4,6 +4,7 @@
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
+import { foldFoot } from "./actionFoot.renderer";
 import { actionCanvas, actionImage } from "./actionArt";
 import { reducedMotion } from "./art.renderer";
 import { dressPicture } from "./cast/castSuit.renderer";
@@ -934,6 +935,7 @@ export function drawFr(ctx: Ctx, state: FrState, size: CanvasSize, view: FrView,
   ctx.restore();
   over(ctx, view, q);
   if (q.end > 0) endWords(ctx, view, q, state);
+  foldFoot(ctx, size, undefined, calm);
 }
 
 /* ------------------------------------------------ the two finishes */
