@@ -58,7 +58,7 @@ import {
 import { lookKey, NO_LOOK, type GameLook } from "./skins/look";
 import { skinReducedMotion, skinTime } from "./skins/motion.renderer";
 import { drawRacing6Flat, racing6Backdrop, type FlatRival } from "./racing6Flat.renderer";
-import { end6Rival, RIVAL6_SIZE } from "@/lib/three/games/racing6Layout";
+import { end6Car, RIVAL6_SIZE } from "@/lib/three/games/racing6Layout";
 import { LAT_M, S_M } from "@/lib/three/games/racing3dLayout";
 import {
   carGoldSparkles,
@@ -1975,8 +1975,8 @@ function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6F
     });
     if (!fin) for (const q of liveRivalsNow<RacingState>()) rivals.push({ s: q.run.s, x: q.run.x, alpha: q.run.s < state.s ? 0.35 : 0.7, paint: null, live: q });
     if (fin) {
-      const e = end6Rival(run, fin.how, fin.t, lanes);
-      rivals.push({ s: state.s + e.gap / S_M, x: e.x, alpha: 1, size: RIVAL6_SIZE[fin.how], paint: null });
+      const e = end6Car(run, fin.how, fin.t, lanes);
+      if (e) rivals.push({ s: state.s + e.gap / S_M, x: e.x, alpha: 1, size: RIVAL6_SIZE[fin.how], paint: null });
     }
     lay(shake.dx, shake.dy);
     const out = drawRacing6Flat(g, state, v, rivals, { over: !!fin, coarse, still, paint: racingCarPaint(SK) });
