@@ -70,6 +70,7 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 | Island Link | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/bridges/look/mid-play.png) | [Centre][bridges] | [Right][bridges] | Deeper water, bridge contact and eased construction | Median 50.1 → 83.3, mean 136.9 → 193.8, p95 483.3 → 716.6. Short mean up, p95 up. Tall mean up, p95 up. | PASS assets, bridges-check |
 | Three Cups | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/cups/look/cups.png) | [Centre][cups] | [Right][cups] | Felt shadows, spotlights and shared positions | Median 49.9 → 33.3, mean 60.6 → 43.4, p95 150.0 → 133.4. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, cups-check |
 | Snap | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/snap/look/sheet.png) | [Centre][snap] | [Right][snap] | Table light, rule bar reflection and card landing | Median 83.3 → 33.4, mean 111.1 → 71.3, p95 399.9 → 266.7. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, snap-agreed-check |
+| Hundred Metres | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/sprint/look/sheet.png) | [Centre][sprint] | [Right][sprint] | Runner contact, dust and finish landing | Median 83.4 → 83.3, mean 134.6 → 118.2, p95 416.6 → 316.7. Short mean up, p95 up. Tall mean down, p95 down. | PASS assets, sprint-agreed-check |
 
 [letterwheel]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/letterwheel
 [strikeout]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/strikeout
@@ -137,3 +138,4 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 [bridges]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/bridges
 [cups]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/cups
 [snap]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/snap
+[sprint]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/sprint
