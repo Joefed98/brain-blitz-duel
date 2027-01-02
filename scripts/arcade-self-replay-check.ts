@@ -276,6 +276,9 @@ import { vertigoRollGameFor, vrCheckpoint } from "@/lib/arcade/vertigoRoll";
 import { opCheckpoint, outpostGameFor, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
 import { OUTPOST_DEAL_CROSSING } from "@/lib/duel/outpostDealCrossing.server";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
+import { vyCheckpoint, vyGameFor } from "@/lib/arcade/outpostValleys";
+import { OUTPOST_DEAL_VALLEYS } from "@/lib/duel/outpostDealValleys.server";
+import { encodeValleysRun, replayValleysRun } from "@/lib/duel/outpostValleys";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
@@ -1972,6 +1975,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `downhill/race5-${level}`, game: downhillGameFor(level, 5), gameFor: (seed: number) => downhillGameFor(level, 5, downhill5Par(level, seed)), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 5, downhill5Par(level, seed)), seedFor: (n: number) => downhill5DealRow(level, n)[0]! })),
   // Meteor snakeRev 19 (31 Dec 2026, the rush): turns at each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `snake/rush-${lv}`, game: snakeGameFor(19, lv), checkpoint: snakeCheckpoint, mode: "events" as const, rate: 60, encode: encodeSnakeRun, replay: (seed: number, raw: string) => replaySnakeRun(seed, raw, 19, lv), seedFor: (n: number) => SNAKE19_DEALS[lv][n % SNAKE19_DEALS[lv].length]! })),
+  // Outpost outpostRev 3 (2 Jan 2027, the forked valleys) at every level on its proved deal, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `outpost/valleys-${lv}`, game: vyGameFor(lv), checkpoint: vyCheckpoint, mode: "events" as const, rate: 60, encode: encodeValleysRun, replay: (seed: number, raw: string) => replayValleysRun(seed, raw, lv), seedFor: (n: number) => OUTPOST_DEAL_VALLEYS[lv][n % OUTPOST_DEAL_VALLEYS[lv].length]! })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

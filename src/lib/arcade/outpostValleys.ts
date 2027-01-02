@@ -11,6 +11,7 @@ import { stdFinal, stdLine, stdPart, stdSum, type StdPart, type StdSpec } from "
 import { hashInts } from "./cards/cards";
 import { inputRange, isqrt, rngStep, rngValue, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { vyAt, vyMap, VY_U, VY_VALLEYS, type VyLine, type VyMap } from "./outpostValleysMap";
+import { bandCurve } from "./scoreBands";
 
 export const OUTPOST_REV_VALLEYS = 3;
 export const VY_TPS = 60;
@@ -82,11 +83,11 @@ export interface VyFoe {
 }
 export const VY_FOES: readonly VyFoe[] = [
   { key: "foot", name: "Troops", hp: 3100, speed: 66, armour: 0, pay: 22, weight: 7, hurts: 1, hint: "Crowd: blast it", light: true },
-  { key: "bike", name: "Bikes", hp: 2600, speed: 118, armour: 0, pay: 30, weight: 10, hurts: 1, hint: "Fast: slow or stop them", light: true },
-  { key: "tank", name: "Tanks", hp: 13400, speed: 66, armour: 900, pay: 90, weight: 30, hurts: 3, hint: "Armour: small shots bounce off", light: false },
-  { key: "heli", name: "Flyers", hp: 4600, speed: 57, armour: 0, pay: 60, weight: 20, hurts: 2, hint: "Fly over everything", light: false },
-  { key: "shield", name: "Shields", hp: 9200, speed: 66, armour: 0, pay: 80, weight: 30, hurts: 2, hint: "Halve hits on all beside them", light: false },
-  { key: "medic", name: "Medics", hp: 7600, speed: 66, armour: 0, pay: 80, weight: 30, hurts: 2, hint: "Heal all beside them", light: false },
+  { key: "bike", name: "Bikes", hp: 2600, speed: 118, armour: 0, pay: 30, weight: 10, hurts: 1, hint: "Fast: slow them", light: true },
+  { key: "tank", name: "Tanks", hp: 13400, speed: 66, armour: 900, pay: 90, weight: 30, hurts: 3, hint: "Armour: pierce it", light: false },
+  { key: "heli", name: "Flyers", hp: 4600, speed: 57, armour: 0, pay: 60, weight: 20, hurts: 2, hint: "Fly over it all", light: false },
+  { key: "shield", name: "Shields", hp: 9200, speed: 66, armour: 0, pay: 80, weight: 30, hurts: 2, hint: "Halve hits nearby", light: false },
+  { key: "medic", name: "Medics", hp: 7600, speed: 66, armour: 0, pay: 80, weight: 30, hurts: 2, hint: "Heal the others", light: false },
 ];
 const BESIDE2 = (40 * VY_U) ** 2;
 
@@ -123,8 +124,14 @@ export const VY_RULES: Readonly<Record<VyLevel, VyRules>> = {
   easy: { shop: 4, coins: 150, wage: 55, pay: 80, first: 810, pause: 540, hold: 480, hp: 70, ramp: 20, pace: 122, budget: [70, 90, 110, 130, 140, 160], window: 204, kinds: [FOOT, BIKE, TANK], second: 30, third: 0, keep: 130 },
   normal: { shop: 5, coins: 140, wage: 55, pay: 70, first: 750, pause: 510, hold: 450, hp: 76, ramp: 20, pace: 124, budget: [90, 130, 150, 180, 200, 220], window: 190, kinds: [FOOT, BIKE, TANK, HELI], second: 50, third: 0, keep: 130 },
   hard: { shop: 5, coins: 130, wage: 50, pay: 55, first: 720, pause: 480, hold: 435, hp: 80, ramp: 21, pace: 125, budget: [100, 150, 170, 200, 230, 260], window: 210, kinds: [FOOT, BIKE, TANK, HELI, SHIELD], second: 75, third: 0, keep: 120 },
-  expert: { shop: 5, coins: 130, wage: 50, pay: 50, first: 690, pause: 450, hold: 420, hp: 83, ramp: 22, pace: 126, budget: [110, 160, 190, 220, 260, 290], window: 220, kinds: [FOOT, BIKE, TANK, HELI, SHIELD, MEDIC], second: 100, third: 50, keep: 110 },
+  expert: { shop: 5, coins: 130, wage: 50, pay: 50, first: 690, pause: 450, hold: 420, hp: 88, ramp: 22, pace: 126, budget: [110, 160, 190, 220, 260, 290], window: 220, kinds: [FOOT, BIKE, TANK, HELI, SHIELD, MEDIC], second: 100, third: 50, keep: 110 },
 };
+
+/** A level as plain numbers, for the level registry (gameLevels.ts mirrors it; outpost-valleys-check). */
+export function vyLevelSettings(level: VyLevel): Record<string, number> {
+  const r = VY_RULES[level];
+  return { waves: r.budget.length, spots: VY_SPOTS, shop: r.shop, kinds: r.kinds.length, coins: r.coins, wage: r.wage, pay: r.pay, first: r.first, pause: r.pause, hold: r.hold, hp: r.hp, ramp: r.ramp, pace: r.pace, keep: r.keep };
+}
 
 /* ================================ Twists ================================ */
 
@@ -1007,6 +1014,8 @@ export function vyStep(state: VyState, ev: ArcadeInputEvent | null): VyState {
 
 /* ================================ The score ================================ */
 
+/** The base's health on a straight line: its points for the share kept. */
+export const VY_BAND_CURVE = bandCurve([0, 1], [0, 100]);
 export const VY_STD: StdSpec = {
   field: "outpostRev",
   rev: OUTPOST_REV_VALLEYS,
@@ -1022,7 +1031,9 @@ export const vyEarlyFull = (L: VyRules): number => Math.trunc(((VY_WAVES - 1) * 
 export function vyPoints(s: VyState): { base: number; stopped: number; coins: number; early: number } {
   const deal = vyDealOf(s), L = deal.rules;
   return {
-    base: stdLine(100, s.hp, VY_BASE),
+    // Health pays for the waves seen off so far, so a round left early is never paid for a base nobody had yet attacked. At the
+    // buzzer with the base standing it pays in full.
+    base: stdLine(100, s.hp * (s.ended === 3 ? VY_WAVES : s.out.length), VY_BASE * VY_WAVES),
     stopped: stdLine(60, s.stopped, deal.weight),
     coins: s.ended === 1 ? stdLine(20, s.coins, L.keep) : 0,
     early: stdLine(20, s.saved, vyEarlyFull(L)),

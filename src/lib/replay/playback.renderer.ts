@@ -52,7 +52,7 @@ import { blockfallArt } from "@/lib/arcade/blockfall.renderer";
 import { alleyRollArt } from "@/lib/arcade/alleyroll.renderer";
 import { puckRushRevealArt } from "@/lib/arcade/puckrush.renderer";
 import { vertigoRevealArt } from "@/lib/arcade/vertigo.renderer";
-import { outpostRevealArt } from "@/lib/arcade/outpost.renderer";
+import { outpostArt } from "@/lib/arcade/outpostArt";
 import { rallyArtGame } from "@/lib/arcade/rally.renderer";
 import { sliceArtGame } from "@/lib/arcade/slice.renderer";
 import { reactorArtGame } from "@/lib/arcade/reactor.renderer";
@@ -168,7 +168,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   puckrush: () => puckRushRevealArt.draw as Draw,
   vertigo: () => vertigoRevealArt.draw as Draw,
   bringdown: () => bringdownRevealArt.draw as Draw,
-  outpost: () => outpostRevealArt.draw as Draw,
+  outpost: () => outpostArt.draw as Draw,
   pool: (_p, look) => ((ctx, s) => drawPool(ctx, s, null, false, look)) as Draw,
   minigolf: (_p, look) => ((ctx, s) => drawMinigolf(ctx, s, null, look)) as Draw,
   rally: () => rallyArtGame.draw as Draw,

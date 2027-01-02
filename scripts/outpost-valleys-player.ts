@@ -529,7 +529,7 @@ if (import.meta.main) {
       console.table(Object.fromEntries(who.map((w) => [w, line(rows.filter((q) => q.level === l && q.who === w))])));
     }
     if (process.argv.includes("--valleys"))
-      for (const w of who) console.log(w, [0, 1, 2, 3, 4, 5].map((v) => `${v}: ${line(rows.filter((q) => q.who === w && q.valley === v)).mean} (${rows.filter((q) => q.who === w && q.valley === v).length})`).join("  "));
+      for (const w of who) console.log(w, [0, 1, 2, 3, 4, 5].map((v) => `${v}: ${line(rows.filter((q) => q.who === w && q.valley === v))["mean"]} (${rows.filter((q) => q.who === w && q.valley === v).length})`).join("  "));
     if (process.argv.includes("--fights")) console.log("fights s", levels.map((l) => `${l} ${[0, 1, 2, 3, 4, 5].map((w) => mean(rows.filter((q) => q.level === l).map((q) => q.fights[w] ?? NaN).filter((v) => v === v)).toFixed(1)).join("/")}`).join("  "));
     console.log(`${((Date.now() - t) / 1000).toFixed(0)} s`);
   }

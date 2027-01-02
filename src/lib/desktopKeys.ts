@@ -59,7 +59,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   slipstream: [["Hold Space / ↑", "sprint"], ["← →", "change lane (cover an attack)"], ["W / S", "climb the banking / dive"], ["Mouse", "hold below to sprint, swipe to move"]],
   puckrush: [["Mouse", "the stick follows it: strike the puck"], ["← → ↑ ↓", "move the stick"], ["Space", "drive it forward"]],
   reactor: [["Hold A S D", "Rods, Coolant, Vent"], ["Hold Q W E", "Steam, Refill, Start"], ["1–6", "the alarm's steps"]],
-  outpost: [["Click", "socket, tower, special"], ["Hold", "a tower: its upgrades"], ["1 2 3", "build / pick an upgrade"], ["Space", "send early"]],
+  outpost: [["Click", "a spot, then a tower"], ["1–5", "tower, or 1 2 an upgrade"], ["Space", "go / the bridge"], ["Backspace", "sell"]],
   bringdown: [["Mouse drag", "swipe a tower to topple it that way"]],
   fragile: [["Mouse drag", "flick a globe up"]],
   // Sports

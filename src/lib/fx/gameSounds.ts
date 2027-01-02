@@ -125,6 +125,9 @@ import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
 import { HM_EV, type HmState } from "@/lib/arcade/hitme";
 import { OB_EV, type ObState } from "@/lib/arcade/onebolt";
 import type { OpState } from "@/lib/arcade/outpost";
+import {
+  N_ARC, N_BOLT, N_BOOM, N_BUILD, N_DROP, N_FELL, N_FLAME, N_FROST, N_LANCE, N_LEAK, N_MARCH, N_RAISE, N_SELL, N_THUMP, N_TIP, N_UP, type VyState,
+} from "@/lib/arcade/outpostValleys";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
 let quiet: ReadonlySet<string> = new Set();
@@ -3886,6 +3889,48 @@ export function outpostSounds(): GameSounds<OpState> {
           else sfx("outpost.wave", "arc_horn", 0.6);
         }
         if (state.hearts < prev.hearts) {
+          sfx("outpost.heart", "arc_lose_life", 0.85);
+          feel("impact");
+        }
+        if (state.ended === 2 && prev.ended !== 2) sfx("outpost.fall", "arc_crash", 0.9);
+      }
+      prev = state;
+    },
+    stop: () => undefined,
+  };
+}
+
+/**
+ * Outpost on outpostRev 3 (2 Jan 2027): the same game's cues (docs/sound-cues/outpost.md), read from the sim's own notes: a build, an
+ * upgrade, each tower's shot, a blast, an enemy stopped, the wave, Go, the bridge, a tip into the river and the base hit.
+ */
+export function valleysSounds(): GameSounds<VyState> {
+  let prev: VyState | null = null;
+  const finish = plaqueFinish("outpost");
+  return {
+    frame(state) {
+      beginFrame("outpost", state);
+      finish(state.ended === 1);
+      if (prev && state.tick > prev.tick) {
+        const heard = new Set<number>();
+        for (const n of state.notes) if (n[0] > prev.tick) heard.add(n[1]);
+        if (heard.has(N_BUILD) || heard.has(N_SELL)) sfx("outpost.build", "place", 0.8);
+        if (heard.has(N_UP)) sfx("outpost.upgrade", "arc_fair_bell", 0.8);
+        if (heard.has(N_BOLT)) sfx("outpost.bolt", "arc_laser_beam", 0.3, 1.2, true);
+        if (heard.has(N_LANCE)) sfx("outpost.bolt", "arc_laser_beam", 0.6, 0.6, true);
+        if (heard.has(N_THUMP)) sfx("outpost.mortar", "arc_wood_knock", 0.5, 0.8, true);
+        if (heard.has(N_BOOM)) sfx("outpost.barrage", "arc_big_explode", 0.3, 1.25, true);
+        if (heard.has(N_ARC)) sfx("outpost.chain", "arc_blaster", 0.4, 1, true);
+        if (heard.has(N_FLAME)) sfx("outpost.mortar", "arc_wood_knock", 0.2, 1.7, true);
+        if (heard.has(N_FROST)) sfx("outpost.freeze", "arc_rainbow", 0.16, 1.3, true);
+        if (heard.has(N_FELL)) sfx("outpost.pop", "arc_sea_pop", 0.55, 1, true);
+        if (heard.has(N_RAISE) || heard.has(N_DROP)) sfx("outpost.ready", "arc_retro_note", 0.6, heard.has(N_RAISE) ? 1 : 0.7);
+        if (heard.has(N_TIP)) sfx("outpost.barrage", "arc_big_explode", 0.5, 0.8);
+        if (heard.has(N_MARCH)) {
+          if (state.early > 0) sfx("outpost.send", "arc_horn", 0.6);
+          else sfx("outpost.wave", "arc_horn", 0.6);
+        }
+        if (heard.has(N_LEAK)) {
           sfx("outpost.heart", "arc_lose_life", 0.85);
           feel("impact");
         }

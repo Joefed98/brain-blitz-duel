@@ -84,6 +84,7 @@ import { replayLandingRun } from "../src/lib/duel/landing";
 import { replayPuckRushRun } from "../src/lib/duel/puckrush";
 import { replayVertigoRun } from "../src/lib/duel/vertigo";
 import { replayOutpostRun } from "../src/lib/duel/outpost";
+import { replayValleysRun } from "../src/lib/duel/outpostValleys";
 import { puzzleLevel } from "../src/lib/levels/levels";
 
 export interface ServerReplay {
@@ -177,7 +178,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   // Vertigo (vertigoRev 1, Dec 2026): on the stored level.
   vertigo: (p, a) => replayVertigoRun(p.seed, a, p.vertigoRev, p.level),
   // Outpost (outpostRev 1, Dec 2026): on the stored level.
-  outpost: (p, a) => replayOutpostRun(p.seed, a, p.outpostRev, p.level),
+  outpost: (p, a) => (p.outpostRev === 3 ? replayValleysRun(p.seed, a, p.level) : replayOutpostRun(p.seed, a, p.outpostRev, p.level)),
 };
 
 export function serverReplay(puzzle: PuzzleData, answer: string): ServerReplay {

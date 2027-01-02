@@ -214,7 +214,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Outpost (Dec 2026): born on the standard at outpostRev 1, four parts at every level.
   // Changed 22 Dec 2026 (routine consequence of outpostRev 2): 1 → 2, The Crossing, three parts.
-  { type: "outpost", field: "outpostRev", rev: 2, batch: "Strategy" },
+  // Changed 2 Jan 2027 (routine consequence of outpostRev 3): 2 → 3, the forked valleys, four parts.
+  { type: "outpost", field: "outpostRev", rev: 3, batch: "Strategy" },
   // Ricochet (1 Nov 2026): the ninja wall-climb, back from retirement and born on the standard at ricoRev 2; Moon Climb
   // (Ricochet's id) deals ricoRev 3 since 3 Nov 2026 (sky lanterns, mid-ledges, flow; no coins or gold lanterns).
   // ricoRev 4 (15 Nov 2026, the bigger ninja; rev 3's parts). Changed with Joe's approval, 15 Nov 2026 (routine

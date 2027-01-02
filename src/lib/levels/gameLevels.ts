@@ -1141,15 +1141,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { speed: 3.63, deck: 0.72, glass: 0.34, curve: 0.2, weak: 46, swing: 62, platforms: 2 } },
     },
   },
-  // Outpost (outpostRev 2, 22 Dec 2026; docs/arcade-standard/outpost.md "outpostRev 2"): plain data mirroring the sim's
-  // crossingLevelSettings (outpost-crossing-check proves they agree). Waves, gates (portals), sockets; hp is the orbs'
-  // health at wave 1 and ramp its rise each later wave (hundredths of the kind's own); pace in hundredths; gap and spacing
-  // in ticks; coins to start and coins an orb pays for each point of its weight. Every dealt seed is proved at 200.
+  // Outpost (outpostRev 3, 2 Jan 2027; docs/arcade-standard/outpost.md "outpostRev 3"): plain data mirroring the sim's
+  // vyLevelSettings (outpost-valleys-check proves they agree). Waves, build spots, towers in the shop, kinds of enemy; coins
+  // to start, a wave's wage and the percent of an enemy's pay; the first pause, the others and the bridge's hold in ticks;
+  // enemy health, its rise a wave and speed in percent; coins left for that part in full. Every dealt seed is proved at 200.
   outpost: {
     levels: {
-      easy: { settings: { waves: 6, gates: 2, pads: 7, hp: 100, ramp: 60, pace: 130, gap: 840, spacing: 40, coins: 150, pay: 5 } },
-      hard: { settings: { waves: 10, gates: 2, pads: 8, hp: 70, ramp: 45, pace: 160, gap: 510, spacing: 30, coins: 210, pay: 4 } },
-      expert: { settings: { waves: 12, gates: 2, pads: 8, hp: 62, ramp: 34, pace: 168, gap: 400, spacing: 26, coins: 220, pay: 4 } },
+      easy: { settings: { waves: 6, spots: 6, shop: 4, kinds: 3, coins: 150, wage: 55, pay: 80, first: 810, pause: 540, hold: 480, hp: 70, ramp: 20, pace: 122, keep: 130 } },
+      hard: { settings: { waves: 6, spots: 6, shop: 5, kinds: 5, coins: 130, wage: 50, pay: 55, first: 720, pause: 480, hold: 435, hp: 80, ramp: 21, pace: 125, keep: 120 } },
+      expert: { settings: { waves: 6, spots: 6, shop: 5, kinds: 6, coins: 130, wage: 50, pay: 50, first: 690, pause: 450, hold: 420, hp: 88, ramp: 22, pace: 126, keep: 110 } },
     },
   },
   // Bring It Down (bringdownRev 1, 27 Dec 2026; docs/arcade-standard/bringdown.md "Levels"): plain data mirroring the sim's

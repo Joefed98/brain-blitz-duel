@@ -1978,3 +1978,14 @@ beside a rock or your own older tail), a tail that grows about three a star, and
 150 for stars and 50 for gold. Pin `snakePreRush` deals snakeRev 18. Page: `docs/arcade-standard/snake.md`. Checks: `meteor-rush-check`,
 `meteor-rush-deal-check`. Two practice challenges follow the stamp: Star eater (30 stars) and Golden comet (six gold stars).
 - The intro film was recorded on snakeRev 19 and the tile and poster shot from it on 1 Jan 2027 (`scripts/staged-demos/games/snake.ts`, `photoSpecs.ts`).
+
+## Outpost: the forked valleys (2 Jan 2027): `outpostRev` 3
+
+Joe played the prototype (`docs/prototypes/outpost-jan1/`) and passed it with one change: richer valleys. Six short waves against a base
+of 100 health, a pause before each that shows only the next one, eight towers with two paths each (four or five in a round's shop),
+ten twists. Every kind of enemy has its own way through a valley whose roads fork and rejoin; the bridge turns troops and bikes back to the
+ford, holds the heavy ones at its gate and tips what stands on it. Base health 100, enemies stopped 60, coins left 20, sent early
+20. Every level deals from 120 seeds proved at 200 through the server. Pin `outpostPreValleys` deals outpostRev 2. Page:
+`docs/arcade-standard/outpost.md` "outpostRev 3". Checks: `outpost-valleys-check`; `scripts/outpost-legacy-record.ts` recorded 132 runs of the
+older stamps before the change (`scripts/fixtures/outpost-legacy.json.gz`, never to be re-recorded). The practice challenges Bring it on
+and All heart follow the stamp. The 3D view stays with outpostRev 1.

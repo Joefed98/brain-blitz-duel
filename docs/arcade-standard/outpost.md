@@ -1,7 +1,7 @@
 # Outpost on the arcade scoring standard
 
-Rooms deal `outpostRev` 2 since 22 Dec 2026: The Crossing ("outpostRev 2" at the foot of this page). What follows down to
-there is `outpostRev` 1, which stored rounds still replay.
+Rooms deal `outpostRev` 3 since 2 Jan 2027: the forked valleys ("outpostRev 3" at the foot of this page). `outpostRev` 2, The
+Crossing (22 Dec 2026), is above it, and what follows down to there is `outpostRev` 1. Stored rounds still replay on both.
 
 **Outpost** (`outpost`, `outpostRev` 1, Dec 2026; Strategy) is a tower defence on a lit violet-rock diorama, built to
 Joe's signed round-4 mockup (#752: `docs/mockups/new-games-dec-2026/games/outpost.md`, the page `src/pages/outpost.js`
@@ -204,3 +204,89 @@ play should judge whether a special needs a payoff for waiting.
 while they are small. Each is a real overlap by the rule above and the pile-up is a real risk for a slower player, but the
 later, larger waves are then never worth calling for points. If Joe's play agrees, the Trial values to move are the overlap
 share and count (`OP_X_OVERLAP_PCT`, `OP_X_OVERLAP_ORBS`).
+
+# outpostRev 3: the forked valleys (2 Jan 2027)
+
+Joe played the prototype (`docs/prototypes/outpost-jan1/`) and passed it, asking for valleys with more shape: roads that fork
+and rejoin, enemies that take different ways by kind, and some that turn back when the bridge is up. A new game on the same id;
+pin `outpostPreValleys` deals outpostRev 2. Sim `src/lib/arcade/outpostValleys.ts` with the roads in `outpostValleysMap.ts`, art
+`outpostValleys.renderer.ts` and `outpostValleysArmy.ts`, screen `src/puzzles/outpostValleysStage.tsx` and `outpostValleysHud.tsx`,
+replay `src/lib/duel/outpostValleys.ts`. Players `scripts/outpost-valleys-player.ts`, the deal's proof
+`scripts/outpost-valleys-deal.ts`, learned lists `scripts/outpost-valleys-learned.ts`, check `scripts/outpost-valleys-check.ts`.
+
+## The round
+
+- **At most 120 s, six waves, a base of 100 health.** Before each wave a pause shows what comes next and nothing later: each kind,
+  how many, and the way it will take as a line in its own colour. The round ends when the sixth wave is seen off or the base falls.
+- **Go early** pays a coin for each second left. **Build, upgrade or sell at any time**, in the fight too. A sale pays 60 %, or
+  all of it in the pause it was bought in.
+- **Inputs** (k1, `a`): 1 build (`b` spot, `c` tower), 2 upgrade (`b` spot, `c` path), 3 sell (`b`), 4 Go, 5 bridge (`c` 1 up, 0
+  down). A refused one changes nothing but the refusal count.
+
+## The ways
+
+- **Every kind keeps one way for the whole round**, so what is learned in wave 1 holds in wave 6. Flyers keep one line over
+  everything. The ways fork, rejoin and cross the river by the **bridge** or the **ford**.
+- **The bridge up:** the *light* kinds (troops and bikes) still short of its fork turn off to the ford, the longer way round; their way
+  round is drawn dashed. The *heavy* ones (tanks, shields, medics) wait at the gate and bunch up. Whatever stands on the
+  bridge as it rises **tips** into the river: it is hurt and comes out on the bank it came from, before the gate.
+- It can be raised as often as its hold lasts (8 to 7 s a wave by level), and comes down by itself when that is spent.
+- Six valleys (Horseshoe, Two Gates, Crossroads, Delta, Long Loop, High Fork; `outpostValleys.data.ts`), each dealt both ways round. Six build spots, some on high ground
+  (reach +25 %), sit where ways part, meet or pass twice.
+
+## Towers, enemies, twists
+
+Eight towers, two paths each, two steps a path; a round's shop holds four (Easy) or five. Values: `VY_TOWERS`.
+
+| Tower | Cost | Does | Goes with | Path one | Path two |
+| --- | ---: | --- | --- | --- | --- |
+| Bolt | 50 | fast shots, ground and air, weak on armour | Radar, Acid | Piercing | Triple |
+| Lance | 80 | one huge shot, breaks armour | the bridge, with Skewer | Skewer | Heavy |
+| Mortar | 75 | blasts a group, ground only | the bridge | Cluster | Skyburst |
+| Arc | 75 | jumps from one to the next | Frost | Long arc | Overload |
+| Flame | 60 | fire, armour is no help | Tar | Blue flame | Wildfire |
+| Frost | 45 | slows all in reach | Arc | Glacier | Shatter |
+| Tar | 45 | tar on the road, slows | Flame | Deep tar | Acid |
+| Radar | 40 | towers near it fire faster | anything beside it | Fire control | Salvage |
+
+Troops, bikes, tanks; flyers from Normal; shields (halve hits on those beside them) from Hard; medics (heal those beside them) at
+Expert. One of ten twists, shown before the first wave (`VY_TWISTS`).
+
+## Levels (`VY_RULES`; the registry mirrors `vyLevelSettings`)
+
+| Level | Shop | Kinds | First coins, a wave | First pause, the others | Bridge's hold | Health, a wave more | A second kind, a third | Coins for the full part |
+| --- | ---: | ---: | --- | --- | ---: | --- | --- | ---: |
+| Easy | 4 | 3 | 150, 55 | 13.5 s, 9 s | 8 s | 70 %, +20 | 30 %, none | 130 |
+| Normal | 5 | 4 | 140, 55 | 12.5 s, 8.5 s | 7.5 s | 76 %, +20 | 50 %, none | 130 |
+| Hard | 5 | 5 | 130, 50 | 12 s, 8 s | 7.25 s | 80 %, +21 | 75 %, none | 120 |
+| Expert | 5 | 6 | 130, 50 | 11.5 s, 7.5 s | 7 s | 88 %, +22 | always, 50 % | 110 |
+
+## Parts (200 in all)
+
+| Part | Max | How it pays |
+| --- | ---: | --- |
+| Base health (core) | 100 | a point for each health left, for the waves seen off so far (a round left early is not paid for a base nobody had reached) |
+| Enemies stopped | 60 | their weight, on a straight line |
+| Coins left | 20 | on a straight line to the level's figure; only when the last wave is held |
+| Sent early | 20 | the seconds given up by Go, in waves that then hurt nobody; full at half of the five later pauses |
+
+No input scores 0; any played run at least 1.
+
+## The deal's proof
+
+Each level deals from 120 seeds (`OUTPOST_DEAL_VALLEYS`). For each one a player that sees only what a person sees, at a person's pace
+(24 ticks between touches, 34 before a build or an upgrade), has a stored run the server replays to exactly 200 with no action
+refused. `bun scripts/outpost-valleys-deal.ts --check` replays all 480 and rebuilds the list.
+
+## The made-up players
+
+@@TABLE@@
+
+## What was settled
+
+- **Spots and health**: six spots, and 100 health for the prototype's 50, so the base's health is its points.
+- **Pauses** (Expert's 6 s in the prototype is 7.5 s here): time to read two cards, choose and tap. Go cuts them short.
+- **The bridge** turns light ones, holds heavy ones, tips what is on it and can be raised several times a wave. The prototype's
+  one raise a wave only bunched them up, and was its weakest skill.
+- **Expert over Hard**: two or three kinds every wave, medics, tougher enemies and shorter pauses.
+- **A kind keeps its way all round.** Ways that changed by wave were harder to read and no better a puzzle.

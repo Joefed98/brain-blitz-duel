@@ -43,7 +43,7 @@ import { MINES_CHECKPOINT_INTERVAL, minesCheckpoint } from "@/lib/arcade/mineswe
 import { minigolfCheckpoint } from "@/lib/arcade/minigolf";
 import { NS_CHECKPOINT_INTERVAL, nsCheckpoint } from "@/lib/arcade/nightshift";
 import { ORBIT_CHECKPOINT_INTERVAL, orbitCheckpoint } from "@/lib/arcade/orbit";
-import { OP_CHECKPOINT_INTERVAL, opCheckpoint } from "@/lib/arcade/outpost";
+import { vyCheckpoint } from "@/lib/arcade/outpostValleys";
 import { PIN_CHECKPOINT_INTERVAL } from "@/lib/arcade/pinball";
 import { pinCheckpointAny } from "@/lib/arcade/pinball4";
 import { poolCheckpoint } from "@/lib/arcade/pool";
@@ -105,7 +105,7 @@ import { encodeMinesweeperRun } from "@/lib/duel/minesweeper";
 import { encodeMinigolfRun } from "@/lib/duel/minigolf";
 import { encodeNightshiftRun } from "@/lib/duel/nightshift";
 import { encodeOrbitRun } from "@/lib/duel/orbit";
-import { encodeOutpostRun } from "@/lib/duel/outpost";
+import { encodeValleysRun, VY_CHECKPOINT_INTERVAL } from "@/lib/duel/outpostValleys";
 import { encodePinballRun } from "@/lib/duel/pinball";
 import { encodePoolRun } from "@/lib/duel/pool";
 import { encodePuckRushRun } from "@/lib/duel/puckrush";
@@ -183,7 +183,8 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   swallow: { stage: "swallow", names: ["swallowCheckpoint", "SWALLOW_CHECKPOINT_INTERVAL", "encodeSwallowRun"], checkpoint: swallowCheckpoint, interval: SWALLOW_CHECKPOINT_INTERVAL, encode: (run) => encodeSwallowRun(run) },
   flail: { stage: "flail", names: ["flailCheckpoint", "FLAIL_CHECKPOINT_INTERVAL", "encodeFlailRun"], checkpoint: flailCheckpoint, interval: FLAIL_CHECKPOINT_INTERVAL, encode: (run) => encodeFlailRun(run) },
   reactor: { stage: "reactor", names: ["rcCheckpoint", "RC_CHECKPOINT_INTERVAL", "encodeReactorRun"], checkpoint: rcCheckpoint, interval: RC_CHECKPOINT_INTERVAL, encode: (run) => encodeReactorRun(run) },
-  outpost: { stage: "outpost", names: ["opCheckpoint", "OP_CHECKPOINT_INTERVAL", "encodeOutpostRun"], checkpoint: opCheckpoint, interval: OP_CHECKPOINT_INTERVAL, encode: (run) => encodeOutpostRun(run) },
+  // outpostRev 3 (2 Jan 2027, the forked valleys): its own stage file.
+  outpost: { stage: "outpostValleysStage", names: ["vyCheckpoint", "VY_CHECKPOINT_INTERVAL", "encodeValleysRun"], checkpoint: vyCheckpoint, interval: VY_CHECKPOINT_INTERVAL, encode: (run) => encodeValleysRun(run) },
   rally: { stage: "rally", names: ["rallyCheckpoint", "RALLY_CHECKPOINT_INTERVAL", "encodeRallyRun"], checkpoint: rallyCheckpoint, interval: RALLY_CHECKPOINT_INTERVAL, encode: (run) => encodeRallyRun(run) },
   bubble: { stage: "bubble", names: ["bubCheckpoint", "BUB_CHECKPOINT_INTERVAL", "encodeBubbleRun"], checkpoint: bubCheckpoint, interval: BUB_CHECKPOINT_INTERVAL, encode: (run) => encodeBubbleRun(run) },
   beat: { stage: "beat", names: ["beatCheckpoint", "BEAT_CHECKPOINT_INTERVAL", "encodeBeatRun"], checkpoint: beatCheckpoint, interval: BEAT_CHECKPOINT_INTERVAL, encode: (run) => encodeBeatRun(run) },

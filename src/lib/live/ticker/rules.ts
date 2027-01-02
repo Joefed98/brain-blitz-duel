@@ -90,7 +90,7 @@ export function linesFor(puzzle: Pick<PuzzleData, "type">, ranked: boolean): rea
 
 /**
  * How a run that ended early reads in place of "finished": the last life lost ("is out"), or the game's own words. Every game
- * here ends that way and no other (its stored reveal says `crash`, or Outpost's hearts are gone). A game that isn't here only
+ * here ends that way and no other (its stored reveal says `crash`, or Outpost's hearts or health are gone). A game that isn't here only
  * ever finishes.
  */
 export const OUT_WORDS: Readonly<Partial<Record<PuzzleType, string>>> = {
@@ -118,6 +118,6 @@ export const OUT_MIN_LEFT_MS = 3_000;
 /** Whether this phone's own stored result says the run ended that way. */
 export function endedOut(type: PuzzleType, extra: Record<string, unknown> | null | undefined, msLeft: number): boolean {
   if (!OUT_WORDS[type] || !extra || !(msLeft >= OUT_MIN_LEFT_MS)) return false;
-  if (type === "outpost") return extra["hearts"] === 0;
+  if (type === "outpost") return extra["hearts"] === 0 || extra["health"] === 0;
   return (extra["reveal"] as { outcome?: unknown } | undefined)?.outcome === "crash";
 }

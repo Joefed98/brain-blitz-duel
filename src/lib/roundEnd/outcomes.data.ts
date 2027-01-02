@@ -131,7 +131,7 @@ export const OUTCOMES = {
   inkbridge: { win: "every coin is potted", losses: ["clock"] },
   tilt: { win: "every maze is cleared", losses: ["clock"] },
   outpost: {
-    win: "the core still stands when the last enemy is dealt with or time ends",
+    win: "the base still stands when the last enemy is dealt with or time ends",
     losses: ["core"],
   },
   storm: { win: "the full 90 seconds are survived", losses: ["struck"] },

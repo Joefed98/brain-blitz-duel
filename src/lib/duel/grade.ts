@@ -153,6 +153,8 @@ import { decodeHitmeRun, replayHitmeRun } from "./hitme";
 import { decodeOneboltRun, replayOneboltRun } from "./onebolt";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeOutpostRun, replayOutpostRun } from "./outpost";
+import { decodeValleysRun, replayValleysRun } from "./outpostValleys";
+import { OUTPOST_REV_VALLEYS } from "@/lib/arcade/outpostValleys";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -2311,6 +2313,39 @@ function gradeUnderRev(
     // Outpost (outpostRev 1 and 2, Dec 2026): the builds, upgrades, specials and early calls are replayed on the stored seed and level; only that scores.
     case "outpost": {
       const replayStart = performance.now();
+      // outpostRev 3 (2 Jan 2027, the forked valleys): the builds, upgrades, sales, Go and the bridge, replayed the same way.
+      if (puzzle.outpostRev === OUTPOST_REV_VALLEYS) {
+        const run = replayValleysRun(puzzle.seed, answer, puzzle.level);
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        isCorrect = run.finished;
+        correctCount = run.held;
+        score = run.score;
+        const sent = decodeValleysRun(answer);
+        extraDetail = {
+          outpostRev: puzzle.outpostRev,
+          held: run.held,
+          waves: run.waves,
+          clean: run.clean,
+          health: run.health,
+          coins: run.coins,
+          earlyHeld: run.earlyHeld,
+          raises: run.raises,
+          built: run.built,
+          upgrades: run.upgrades,
+          finished: run.finished,
+          ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: sent.events.length,
+          claimedScore: sent.claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       const run = replayOutpostRun(puzzle.seed, answer, puzzle.outpostRev, puzzle.level);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
