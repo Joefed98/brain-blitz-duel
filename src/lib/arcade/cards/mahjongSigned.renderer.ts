@@ -456,7 +456,7 @@ function tileFace(
   const rail = ctx.createLinearGradient(2.4, 0, w + 2.4, 0);
   rail.addColorStop(0, SIGNED_BG);
   rail.addColorStop(0.09, "seagreen");
-  rail.addColorStop(0.17, "#167250");
+  rail.addColorStop(0.23, "#207859");
   rail.addColorStop(0.85, SIGNED_BG);
   rail.addColorStop(0.94, "seagreen");
   rail.addColorStop(1, SIGNED_BG);
@@ -469,8 +469,8 @@ function tileFace(
   const r = 5;
   const ivory = ctx.createLinearGradient(0, 0, w * 0.75, h);
   ivory.addColorStop(0, "#FFFEF9");
-  ivory.addColorStop(0.55, "#FBF5E5");
-  ivory.addColorStop(1, "#ECE0C5");
+  ivory.addColorStop(0.48, "#FFF9EA");
+  ivory.addColorStop(1, "#E9D9B7");
   ctx.fillStyle = ivory;
   roundRect(ctx, 0, 0, w, h, r);
   ctx.fill();
@@ -971,14 +971,16 @@ function drawMoves(
     const meet = easeInOut(Math.min(1, pair.k / 0.42));
     const fly = Math.max(0, (pair.k - 0.52) / 0.48);
     ctx.save();
-    ctx.globalAlpha *= 1 - fly;
+    ctx.globalAlpha *= 1 - fly * fly;
+    const arc = Math.sin(Math.PI * meet);
+    const rise = fly * fly * 150;
     for (const [r, face, side] of [
       [ra, pair.data.fa, -flip],
       [rb, pair.data.fb, flip],
     ] as const) {
       const x = r.x + (mx + (side < 0 ? -r.w - 1 : 1) - r.x) * meet;
-      const y = r.y + (my - r.y) * meet - Math.sin(Math.PI * meet) * 10 - fly * fly * 150;
-      drawSignedTile(ctx, face, x, y, r.w, r.h, { shade: 0, gold: meet, glow: 0.5 * meet });
+      const y = r.y + (my - r.y) * meet - arc * (side < 0 ? 13 : 9) - rise;
+      drawSignedTile(ctx, face, x, y, r.w, r.h, { shade: 0, gold: meet, glow: meet * (0.62 - fly * 0.4) });
     }
     ctx.restore();
     if (pair.k > 0.38 && pair.k < 0.76)

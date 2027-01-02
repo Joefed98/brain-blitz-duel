@@ -54,7 +54,7 @@
     repeating-linear-gradient(181deg, transparent 0 17px, rgb(226 158 104 / 0.6) 17.5px 18.5px, transparent 19px 23px, rgb(60 26 16 / 0.4) 23.5px 24.5px, transparent 25px 29px),
     repeating-linear-gradient(177deg, transparent 0 7px, rgb(196 120 76 / 0.55) 7.5px 8.5px, transparent 9px 15px),
     linear-gradient(180deg, #a5633f, #85492f 40%, #5d2e20); /* design-lint-ignore: game art (the timber frame) */
-  box-shadow: 0 0 0 0.5px #3a211a, 0 5px 9px rgb(4 20 22 / 0.4); /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 0.5px #3a211a, 0 4px 6px rgb(4 20 22 / 0.46); /* design-lint-ignore: game art */
 }
 .camp-board > .camp-field::before {
   content: "";
@@ -120,7 +120,8 @@
   background-image: url("@/assets/looks-dec24/camp-tent.svg");
 }
 .camp-light {
-  background-image: url("@/assets/looks-dec24/camp-tent-light.svg");
+  /* Light spills onto the grass in front of the door, never on a dark tent. */
+  background-image: url("@/assets/looks-dec24/camp-tent-light.svg"), radial-gradient(ellipse 33% 15% at 50% 74%, rgb(255 208 73 / 0.52), transparent); /* design-lint-ignore: game art */
   transition: opacity 220ms ease-out;
 }
 /* A tent with no way to a gate: its lantern is out, the canvas in shade. */
@@ -148,7 +149,7 @@
   inset: -62%;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 226 96 / 0.8), rgb(255 219 90 / 0.36) 45%, transparent); /* design-lint-ignore: game art (lantern light) */
+  background: radial-gradient(closest-side, rgb(255 226 96 / 0.8), rgb(255 196 70 / 0.38) 39%, transparent); /* design-lint-ignore: game art (lantern light) */
   opacity: 0;
 }
 .camp-star {
@@ -460,7 +461,8 @@
 }
 @keyframes camp-warm {
   0% { opacity: 0; }
-  8%, 62% { opacity: 0.42; }
+  12% { opacity: 0.55; }
+  38%, 62% { opacity: 0.42; }
 }
 @keyframes camp-spring {
   0% { transform: scale(1, 1); }
@@ -670,4 +672,15 @@
   .camp-board[data-camp-finish="loss"] .camp-burst {
     animation: none;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .camp-board:not([data-camp-finish], [data-camp-lit]) .camp-cloth {
+    animation: camp-pitch 220ms ease-out backwards;
+  }
+}
+@keyframes camp-pitch {
+  from { translate: 0 1.5px; }
+  55% { translate: 0 -0.5px; }
+  to { translate: none; }
 }

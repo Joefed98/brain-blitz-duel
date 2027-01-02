@@ -310,7 +310,7 @@ export class TiltTableView implements ThreeView<TiltState> {
     for (const c of t.cups) hole(c.x, c.z, c.r * 0.93);
     for (const d of t.dishes) hole(d.x, d.z, t.dish * 0.9);
     const ground = new ExtrudeGeometry(floor, { depth: 0.12, bevelEnabled: false, curveSegments: 28 }).rotateX(-Math.PI / 2);
-    const wood = new MeshPhysicalMaterial({ color: new Color("#CE7A1C").multiplyScalar(1.7), roughness: 0.85, clearcoat: 0.05, clearcoatRoughness: 0.42, envMapIntensity: 0.25 });
+    const wood = new MeshPhysicalMaterial({ color: new Color("#CE7A1C").multiplyScalar(1.7), roughness: 0.76, clearcoat: 0.16, clearcoatRoughness: 0.34, envMapIntensity: 0.25 });
     if (this.walnut) wood.map = this.walnut;
     lay(ground, wood, 0, -0.12, 0).receiveShadow = true;
     // Past the maze's own edge the floor is a step darker, so the way the marbles can go reads at a glance.
@@ -318,11 +318,11 @@ export class TiltTableView implements ThreeView<TiltState> {
     t.beyond.forEach(([x0, z0, x1, z1], i) => dim.setMatrixAt(i, new Matrix4().makeScale(x1 - x0, 1, z1 - z0).setPosition((x0 + x1) / 2, 0.004, (z0 + z1) / 2)));
     dim.frustumCulled = false;
     g.add(dim);
-    const iceM = new MeshPhysicalMaterial({ map: frost(), color: "#789FBC", roughness: 0.62, clearcoat: 0, metalness: 0, envMapIntensity: 0.5, specularIntensity: 0.45 });
+    const iceM = new MeshPhysicalMaterial({ map: frost(), color: "#86ADCA", roughness: 0.48, clearcoat: 0, metalness: 0, envMapIntensity: 0.5, specularIntensity: 0.45 });
     for (const [x, z] of t.ice) box(0.99 * q, 0.03 * q, 0.99 * q, iceM, x, 0.012 * q, z).castShadow = false;
     // The walls: tall and brass, the top edge brightest, never the loudest thing on the board.
     const side = new MeshStandardMaterial({ color: WALL_SIDE, roughness: 0.7, metalness: 0.2 });
-    const cap = new MeshStandardMaterial({ color: CAP, roughness: 0.68, metalness: 0.25 });
+    const cap = new MeshStandardMaterial({ color: CAP, roughness: 0.52, metalness: 0.31 });
     const cube = () => new BoxGeometry(1, 1, 1);
     const sides = new InstancedMesh(cube(), side, t.walls.length), caps = new InstancedMesh(cube(), cap, t.walls.length);
     const at = new Matrix4(), none = new Quaternion();
@@ -457,12 +457,12 @@ export class TiltTableView implements ThreeView<TiltState> {
     now.keys.forEach((u, i) => {
       const k = this.keys[i]!;
       k.visible = u < 1;
-      k.position.y = (0.1 + 1.4 * u) * now.t.q;
+      k.position.y = (0.1 + 1.4 * u * (2 - u)) * now.t.q;
       k.scale.setScalar(1.12 * now.t.q * (1 - u * u));
     });
     now.down.forEach((on, i) => {
       const mats = this.dishes[i]!.material;
-      for (const x of Array.isArray(mats) ? mats : [mats]) if (x.name === "pair") (x as MeshPhysicalMaterial).emissiveIntensity = on ? 1.4 : 0.4;
+      for (const x of Array.isArray(mats) ? mats : [mats]) if (x.name === "pair") (x as MeshPhysicalMaterial).emissiveIntensity = on ? 1.32 : 0.32;
       ((this.dishes[i]!.userData["mark"] as Mesh).material as MeshStandardMaterial).emissiveIntensity = on ? 0.8 : 0.5;
     });
     this.cups.forEach((c, i) => {
