@@ -749,7 +749,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         items={[
           { id: "words", label: "Words found", value: `${v.slots.length}/${words.length}`, tone: v.slots.length === words.length ? "gold" : undefined },
           ...(play
-            ? [{ id: "misses", label: "Not real words", value: misses, ...(misses > 0 ? { tone: "warn" as const } : {}) }]
+            ? [{ id: "missing", label: "Still to find", value: words.length - v.slots.length }, { id: "misses", label: "Invalid words", value: misses, ...(misses > 0 ? { tone: "warn" as const } : {}) }]
             : [
                 { id: "bonus", label: "Bonus words", value: bonusWords, tone: bonusWords > 0 ? ("gold" as const) : undefined },
                 { id: "misses", label: `Misses (${lwFreeMissesOf(puzzle)} free)`, value: misses, tone: misses > lwFreeMissesOf(puzzle) ? ("warn" as const) : undefined },

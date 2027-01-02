@@ -653,7 +653,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         countAfterMs={0}
         items={[
           { id: "placed", label: "Tiles placed", value: `${placedCount(mine)}/${tileGridTiles(puzzle)}` },
-          inWords !== null ? { id: "in-words", label: "Tiles in words", value: inWords, tone: inWords === tileGridTiles(puzzle) ? "gold" : undefined } : null,
+          inWords !== null ? { id: "in-words", label: "Tiles in words", value: `${inWords}/${tileGridTiles(puzzle)}`, tone: inWords === tileGridTiles(puzzle) ? "gold" : undefined } : null,
           num("bigWordPoints") !== null ? { id: "big", label: "Big-word points", value: num("bigWordPoints"), tone: (num("bigWordPoints") ?? 0) > 0 ? "gold" : undefined } : null,
           num("crossings") !== null ? { id: "crosses", label: "Crosses filled", value: `${num("crossings")}/${puzzle.crossings?.length ?? 0}`, tone: num("crossings") === puzzle.crossings?.length ? "gold" : undefined } : null,
         ]}

@@ -853,7 +853,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
             {look ? <ChromaFit grid={grid} pairs={puzzle.pairs} paths={solution} joined={puzzle.pairs.map((_, i) => (solution[i]?.length ?? 0) > 1)} walls={walls} squares={squares} /> : <FlowBoard pairs={puzzle.pairs} paths={solution} walls={walls} cols={grid.cols} cells={grid.cols * grid.rows} squares={squares} redesign={redesign} />}
           </div>
           <span className={`flow-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
-          <span className="flow-reveal-caption">The one way to join all {total} pairs and fill every square</span>
+          <span className="flow-reveal-caption">{hosted && !myCorrect ? `You joined ${view.pairsJoined}/${total} pairs · ${view.squares - view.filled} empty ${view.squares - view.filled === 1 ? "square" : "squares"}` : `All ${total} pairs joined, every square filled`}</span>
         </div>
         <div ref={shown === "yours" ? colRef : undefined} hidden={hosted && shown !== "yours"} className="flow-reveal-col flex min-w-0 flex-1 flex-col items-center gap-1" data-flow-yours="">
           <div ref={shown === "yours" ? boardRef : undefined} className={`flow-reveal-board flow-reveal-board-yours ${boardBox}`.trim()} style={boardStyle}>

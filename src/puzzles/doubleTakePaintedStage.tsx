@@ -570,7 +570,7 @@ export function PaintedReveal({ puzzle, myAnswer }: { puzzle: SpotPuzzleData; my
         <ScenePanel scene={row.info.pic.scene} changes={row.info.pic.changes} mirrored={false} fit={fit} kind={kind} over={over} label={`${PAINT_SCENES[row.info.pic.scene].title} with its differences ringed`} />
       </div>
       <ul className="dt-rv-paint-list" aria-label="The differences" data-dt-diffs="">
-        {row.info.counted.map((d) => (
+        {[...row.info.counted].sort((a, b) => Number(row.found.includes(a)) - Number(row.found.includes(b))).map((d) => (
           <li key={d.id} data-got={row.found.includes(d) ? "" : undefined}>
             {row.found.includes(d) ? "Found: " : "Missed: "}
             {d.what}
